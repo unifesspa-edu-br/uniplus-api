@@ -11,12 +11,14 @@ public sealed class LeiauteDeRetornoDoInep : ILeiauteDeArquivoDoInep
     public const char Separador = ';';
 
     private LeiauteDeRetornoDoInep(
-        string codigo, string versao, string descricao, bool ativo, IReadOnlyList<ColunaDoRetorno> colunas)
+        string codigo, string versao, string descricao, bool ativo, IReadOnlyList<ColunaDoRetorno> colunas, int primeiraEdicaoAtendida, int? ultimaEdicaoAtendida)
     {
         Codigo = codigo;
         Versao = versao;
         Descricao = descricao;
         Ativo = ativo;
+        PrimeiraEdicaoAtendida = primeiraEdicaoAtendida;
+        UltimaEdicaoAtendida = ultimaEdicaoAtendida;
         Colunas = colunas;
         QuantidadeDeCampos = colunas.Count;
         Hash = DefinicaoCanonicaDoLeiaute.Hash(
@@ -37,6 +39,10 @@ public sealed class LeiauteDeRetornoDoInep : ILeiauteDeArquivoDoInep
 
     public int QuantidadeDeCampos { get; }
 
+    public int PrimeiraEdicaoAtendida { get; }
+
+    public int? UltimaEdicaoAtendida { get; }
+
     public IReadOnlyList<ColunaDoRetorno> Colunas { get; }
 
     /// <summary>
@@ -45,36 +51,42 @@ public sealed class LeiauteDeRetornoDoInep : ILeiauteDeArquivoDoInep
     /// Uma definição incoerente é erro de programação do catálogo, não de quem importa o arquivo.
     /// </summary>
     public static LeiauteDeRetornoDoInep Criar(
-        string codigo, string versao, string descricao, bool ativo, IReadOnlyList<ColunaDoRetorno> colunas)
+        string codigo, string versao, string descricao, bool ativo, IReadOnlyList<ColunaDoRetorno> colunas, int primeiraEdicaoAtendida, int? ultimaEdicaoAtendida)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(codigo);
         ArgumentException.ThrowIfNullOrWhiteSpace(versao);
         ArgumentException.ThrowIfNullOrWhiteSpace(descricao);
         ArgumentNullException.ThrowIfNull(colunas);
+        ArgumentOutOfRangeException.ThrowIfLessThan(primeiraEdicaoAtendida, 1);
+        if (ultimaEdicaoAtendida < primeiraEdicaoAtendida)
+        {
+            throw new ArgumentOutOfRangeException(nameof(ultimaEdicaoAtendida));
+        }
 
         ColunaDoRetorno[] ordenadas = [.. colunas.OrderBy(static c => c.Posicao)];
-        for (int i = 0; i < ordenadas.Length; i++)
-        {
-            if (ordenadas[i].Posicao != i)
-            {
-                throw new ArgumentException("As posições das colunas devem ser contíguas a partir de zero.", nameof(colunas));
-            }
-        }
-
-        ConferirCampoUnico(ordenadas, CampoDoRetorno.Cpf, area: null);
-        ConferirCampoUnico(ordenadas, CampoDoRetorno.NumeroDeInscricaoNoEnem, area: null);
-        ConferirCampoUnico(ordenadas, CampoDoRetorno.Nome, area: null);
-        ConferirCampoUnico(ordenadas, CampoDoRetorno.Sexo, area: null);
-        foreach (string area in AreaDoEnem.Todas)
-        {
-            ConferirCampoUnico(ordenadas, CampoDoRetorno.Nota, area);
-            ConferirCampoUnico(ordenadas, CampoDoRetorno.Situacao, area);
-        }
-
-        return new LeiauteDeRetornoDoInep(codigo, versao, descricao, ativo, ordenadas);
+        ConferirColunas(ordenadas);
+        return new LeiauteDeRetornoDoInep(codigo, versao, descricao, ativo, ordenadas, primeiraEdicaoAtendida, ultimaEdicaoAtendida);
     }
 
-    public LeiauteDeRetornoDoInep ComAtivo(bool ativo) => new(Codigo, Versao, Descricao, ativo, Colunas);
+    private static void ConferirColunas(ColunaDoRetorno[] colunas)
+    {
+        if (colunas.Where((coluna, indice) => coluna.Posicao != indice).Any())
+        {
+            throw new ArgumentException("As posições das colunas devem ser contíguas a partir de zero.", nameof(colunas));
+        }
+
+        ConferirCampoUnico(colunas, CampoDoRetorno.Cpf, area: null);
+        ConferirCampoUnico(colunas, CampoDoRetorno.NumeroDeInscricaoNoEnem, area: null);
+        ConferirCampoUnico(colunas, CampoDoRetorno.Nome, area: null);
+        ConferirCampoUnico(colunas, CampoDoRetorno.Sexo, area: null);
+        foreach (string area in AreaDoEnem.Todas)
+        {
+            ConferirCampoUnico(colunas, CampoDoRetorno.Nota, area);
+            ConferirCampoUnico(colunas, CampoDoRetorno.Situacao, area);
+        }
+    }
+
+    public LeiauteDeRetornoDoInep ComAtivo(bool ativo) => new(Codigo, Versao, Descricao, ativo, Colunas, PrimeiraEdicaoAtendida, UltimaEdicaoAtendida);
 
     private static void ConferirCampoUnico(ColunaDoRetorno[] colunas, CampoDoRetorno campo, string? area)
     {

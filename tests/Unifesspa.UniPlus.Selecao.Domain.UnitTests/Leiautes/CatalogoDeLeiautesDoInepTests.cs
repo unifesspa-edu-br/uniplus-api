@@ -18,6 +18,21 @@ public sealed class CatalogoDeLeiautesDoInepTests
     // situação exige uma versão nova, nunca a edição da v1.
     private const string HashDoRetornoV1 = "b9814e669a4f476b8b5ba336a5e4f56aa0d30603be667cffd1a7634b6acae24f";
 
+    [Fact]
+    public void AtendeEdicao_CoberturaComLacuna_ConsideraSomenteRetornosAtivos()
+    {
+        IReadOnlyList<ColunaDoRetorno> colunas = CatalogoDeLeiautesDoInep.EnemRetornoV1.Colunas;
+        LeiauteDeRetornoDoInep primeiro = LeiauteDeRetornoDoInep.Criar("A", "v1", "A", true, colunas, 2020, 2021);
+        LeiauteDeRetornoDoInep segundo = LeiauteDeRetornoDoInep.Criar("B", "v1", "B", true, colunas, 2023, 2024);
+        LeiauteDeRetornoDoInep desativado = LeiauteDeRetornoDoInep.Criar("C", "v1", "C", false, colunas, 2022, null);
+        CatalogoDeLeiautesDoInep catalogo = new([primeiro, segundo, desativado, CatalogoDeLeiautesDoInep.EnemEnvioV1]);
+
+        catalogo.AtendeEdicao(2020).Should().BeTrue();
+        catalogo.AtendeEdicao(2022).Should().BeFalse();
+        catalogo.AtendeEdicao(2024).Should().BeTrue();
+        catalogo.AtendeEdicao(2025).Should().BeFalse();
+    }
+
     [Fact(DisplayName = "o hash da definição publicada do retorno v1 não muda")]
     public void Hash_RetornoV1_EstaFixado()
     {
@@ -32,7 +47,7 @@ public sealed class CatalogoDeLeiautesDoInepTests
         trocadas[3] = original[3] with { Leitor = original[8].Leitor };
         trocadas[8] = original[8] with { Leitor = original[3].Leitor };
 
-        LeiauteDeRetornoDoInep alterado = LeiauteDeRetornoDoInep.Criar("INEP_ENEM_RETORNO", "v1", "alterado", true, trocadas);
+        LeiauteDeRetornoDoInep alterado = LeiauteDeRetornoDoInep.Criar("INEP_ENEM_RETORNO", "v1", "alterado", true, trocadas, 2024, null);
 
         alterado.Hash.Should().NotBe(CatalogoDeLeiautesDoInep.EnemRetornoV1.Hash);
     }
@@ -76,7 +91,7 @@ public sealed class CatalogoDeLeiautesDoInepTests
             ColunaDoRetorno.Situacao(3, AreaDoEnem.Matematica, new LeitorDeCodigoDeSituacaoDaProva(new Dictionary<string, SituacaoDaProvaNoEnem>())),
         ];
 
-        Action montar = () => LeiauteDeRetornoDoInep.Criar("X", "v1", "incompleto", true, colunas);
+        Action montar = () => LeiauteDeRetornoDoInep.Criar("X", "v1", "incompleto", true, colunas, 2024, null);
 
         montar.Should().Throw<ArgumentException>();
     }

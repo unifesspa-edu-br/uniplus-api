@@ -57,7 +57,7 @@ public sealed class CatalogoDeLeiautesDoInep
             ColunaDoRetorno.Ignorada(17),
             ColunaDoRetorno.Ignorada(18),
             ColunaDoRetorno.Vazia(19),
-        ]);
+        ], primeiraEdicaoAtendida: 2024, ultimaEdicaoAtendida: null);
 
     /// <summary>O catálogo em vigor. Declarado depois dos leiautes porque a inicialização estática segue a ordem do texto.</summary>
     public static CatalogoDeLeiautesDoInep Padrao { get; } = new([EnemEnvioV1, EnemRetornoV1]);
@@ -65,6 +65,11 @@ public sealed class CatalogoDeLeiautesDoInep
     /// <summary>Os leiautes que o administrador pode escolher para o tipo de arquivo.</summary>
     public IReadOnlyList<ILeiauteDeArquivoDoInep> Ativos(TipoDeLeiauteDoInep tipo) =>
         [.. _leiautes.Where(l => l.Tipo == tipo && l.Ativo)];
+
+    /// <summary>Indica se algum retorno ativo atende à edição, sem depender da data atual.</summary>
+    public bool AtendeEdicao(int edicao) => _leiautes.OfType<LeiauteDeRetornoDoInep>()
+        .Any(l => l.Ativo && edicao >= l.PrimeiraEdicaoAtendida
+            && (l.UltimaEdicaoAtendida is null || edicao <= l.UltimaEdicaoAtendida));
 
     /// <summary>
     /// O leiaute pelo código, versão e tipo, mesmo desativado: o lote que o usou continua a citá-lo.
