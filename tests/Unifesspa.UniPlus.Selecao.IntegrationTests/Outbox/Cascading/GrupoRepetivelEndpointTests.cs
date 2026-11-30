@@ -180,7 +180,7 @@ public sealed class GrupoRepetivelEndpointTests
     }
 
     private static Task<HttpResponseMessage> DefinirOpcoesDeCategoriaDeRendaAsync(HttpClient client, Guid processoId, string fato) =>
-        EnviarAsync(client, HttpMethod.Put, $"/api/selecao/processos-seletivos/{processoId}/fatos/{fato}/opcoes", new
+        EnviarAsync(client, HttpMethod.Put, $"/api/selecao/processos-seletivos/{processoId}/dados/{fato}/opcoes", new
         {
             opcoes = new[] { new { codigo = "RURAL", rotulo = "Trabalhador rural" }, new { codigo = "URBANA", rotulo = "Trabalhador urbano" } },
         });

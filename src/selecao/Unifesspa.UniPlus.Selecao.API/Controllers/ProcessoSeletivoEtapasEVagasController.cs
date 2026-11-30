@@ -76,36 +76,32 @@ public sealed class ProcessoSeletivoEtapasEVagasController : ControllerBase
     }
 
     /// <summary>
-    /// Substitui as opções que o processo declara para um fato cuja fonte dos valores é o
-    /// processo — por exemplo, as edições do ENEM aceitas —, congeladas no edital na publicação.
-    /// As opções dos fatos de atendimento especializado vêm do que o processo define nele.
+    /// Substitui integralmente as opções e as quantidades mínima e máxima de escolhas que o processo configura
+    /// para um dado cujas opções vêm do processo — por exemplo, as edições do ENEM aceitas —, congeladas no edital
+    /// na publicação. As opções dos dados de atendimento especializado vêm do que o processo define nele.
     /// </summary>
     [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
-    [HttpPut("{id:guid}/fatos/{fatoCodigo}/opcoes")]
-    [EndpointName("DefinirOpcoesDeclaradasDoDado")]
+    [HttpPut("{id:guid}/dados/{dadoCodigo}/opcoes")]
+    [EndpointName("DefinirOpcoesDoDado")]
+    [EndpointSummary("Substitui as opções e as quantidades de escolhas de um dado do processo")]
+    [EndpointDescription("Substitui a configuração inteira do dado: as opções que o corpo não traz deixam de existir, e a quantidade omitida fica sem configuração. As recusas são devolvidas juntas.")]
     [EmiteEsperaEsgotadaPelaTrava]
     [RequiresIdempotencyKey]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> DefinirOpcoesDeclaradas(
+    public async Task<IActionResult> DefinirOpcoesDoDado(
         Guid id,
-        string fatoCodigo,
-        [FromBody] DefinirOpcoesDeclaradasRequest request,
+        string dadoCodigo,
+        [FromBody] DefinirOpcoesDoDadoRequest request,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
         Result resultado = await _commandBus.Send(
-            new DefinirOpcoesDeclaradasCommand(
-                id,
-                fatoCodigo,
-                // A lista nula segue para o handler, que a recusa com 422, e um item nulo segue para o validator —
-                // desreferenciar aqui responderia 500 antes de o comando existir.
-                request.Opcoes is null
-                    ? null
-                    : [.. request.Opcoes.Select(static o => o is null ? null! : new OpcaoDeclaradaInput(o.Codigo, o.Rotulo))]),
+            new DefinirOpcoesDoDadoCommand(
+                id, dadoCodigo, OpcoesDoPedido(request.Opcoes), request.QuantidadeMinimaDeEscolhas, request.QuantidadeMaximaDeEscolhas),
             cancellationToken);
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }
@@ -244,4 +240,9 @@ public sealed class ProcessoSeletivoEtapasEVagasController : ControllerBase
             ? Ok(resultado.Value)
             : resultado.ToActionResult(_mapper);
     }
+
+    // A lista nula segue para o handler, que a recusa com 422, e um item nulo segue para o validator —
+    // desreferenciar aqui responderia 500 antes de o comando existir.
+    private static IReadOnlyList<OpcaoDoDadoInput>? OpcoesDoPedido(IReadOnlyList<OpcaoDoDadoRequest>? opcoes) =>
+        opcoes is null ? null : [.. opcoes.Select(static o => o is null ? null! : new OpcaoDoDadoInput(o.Codigo, o.Rotulo))];
 }

@@ -172,8 +172,8 @@ internal static class PassosDoEnvelopeFechado
         await ExecutarPassoAsync(
             () => c.Ctx.PutClassificacaoAsync(c.ObjetivaId, c.ResolucaoPesoAreaEnem), HttpStatusCode.NoContent, "PUT classificacao", "/classificacao");
         await ExecutarPassoAsync(
-            () => c.Ctx.PutOpcoesDeclaradasAsync("EDICOES_DO_ENEM", [new { codigo = "2026", rotulo = "2026" }]),
-            HttpStatusCode.NoContent, "PUT fatos/EDICOES_DO_ENEM/opcoes", "/fatos/EDICOES_DO_ENEM/opcoes");
+            () => c.Ctx.PutOpcoesDoDadoAsync("EDICOES_DO_ENEM", [new { codigo = "2026", rotulo = "2026" }]),
+            HttpStatusCode.NoContent, "PUT dados/EDICOES_DO_ENEM/opcoes", "/dados/EDICOES_DO_ENEM/opcoes");
     }
 
     // Passo 9 — formulário de inscrição, respondido na fase que coleta a inscrição, e os itens dele

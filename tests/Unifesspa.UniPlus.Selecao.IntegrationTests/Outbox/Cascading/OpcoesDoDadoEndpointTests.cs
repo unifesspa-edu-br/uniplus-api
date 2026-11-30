@@ -14,17 +14,17 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 /// <summary>
-/// As opções que o processo declara para um fato de fonte do processo, como as edições do ENEM
-/// admitidas, voltam na leitura do processo, mesmo que nenhum formulário colete o fato ainda.
+/// As opções que o processo configura para um dado com opções do processo, como as edições do ENEM
+/// aceitas, gravadas pela rota do dado, voltam na leitura do processo, mesmo que nenhum formulário colete o dado ainda.
 /// </summary>
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "OutboxCapability")]
 [Trait("Category", "OutboxCascading")]
-public sealed class OpcoesDeclaradasEndpointTests
+public sealed class OpcoesDoDadoEndpointTests
 {
     private readonly CascadingFixture _fixture;
 
-    public OpcoesDeclaradasEndpointTests(CascadingFixture fixture) => _fixture = fixture;
+    public OpcoesDoDadoEndpointTests(CascadingFixture fixture) => _fixture = fixture;
 
     [Fact(DisplayName = "GET /processos-seletivos/{id} devolve as edições do ENEM declaradas, na ordem, sem o formulário coletá-las")]
     public async Task Obter_EdicoesDeclaradas_VoltamNaLeitura()
@@ -40,13 +40,54 @@ public sealed class OpcoesDeclaradasEndpointTests
         ConfiraAsEdicoesDeclaradasNaOrdem(processo);
     }
 
+    [Fact(DisplayName = "PUT na rota antiga das opções por fato não existe mais")]
+    public async Task Put_RotaAntigaDasOpcoesPorFato_DevolveNaoEncontrado()
+    {
+        Guid processoId = await SemearProcessoDoEnemAsync();
+        using HttpClient client = _fixture.Factory.CreateClient();
+        using HttpRequestMessage request = Requisicao(HttpMethod.Put, $"/api/selecao/processos-seletivos/{processoId}/fatos/EDICOES_DO_ENEM/opcoes");
+        request.Headers.TryAddWithoutValidation("Idempotency-Key", ApoioDaPublicacaoDoProcessoSeletivo.MakeIdempotencyKey());
+        request.Content = JsonContent.Create(new { opcoes = new[] { new { codigo = "2026", rotulo = "ENEM 2026" } } });
+
+        HttpResponseMessage resposta = await client.SendAsync(request);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact(DisplayName = "PUT das opções do dado sem Idempotency-Key é recusado")]
+    public async Task Put_SemChaveDeIdempotencia_Recusa()
+    {
+        Guid processoId = await SemearProcessoDoEnemAsync();
+        using HttpClient client = _fixture.Factory.CreateClient();
+        using HttpRequestMessage request = Requisicao(HttpMethod.Put, $"/api/selecao/processos-seletivos/{processoId}/dados/EDICOES_DO_ENEM/opcoes");
+        request.Content = JsonContent.Create(new { opcoes = new[] { new { codigo = "2026", rotulo = "ENEM 2026" } } });
+
+        HttpResponseMessage resposta = await client.SendAsync(request);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact(DisplayName = "PUT das opções do dado com lista ausente e opção sem rótulo devolve 422 sem gravar")]
+    public async Task Put_ListaAusente_Recusa422()
+    {
+        Guid processoId = await SemearProcessoDoEnemAsync();
+        using HttpClient client = _fixture.Factory.CreateClient();
+        using HttpRequestMessage request = Requisicao(HttpMethod.Put, $"/api/selecao/processos-seletivos/{processoId}/dados/EDICOES_DO_ENEM/opcoes");
+        request.Headers.TryAddWithoutValidation("Idempotency-Key", ApoioDaPublicacaoDoProcessoSeletivo.MakeIdempotencyKey());
+        request.Content = JsonContent.Create(new { quantidadeMinimaDeEscolhas = 1 });
+
+        HttpResponseMessage resposta = await client.SendAsync(request);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, await resposta.Content.ReadAsStringAsync());
+    }
+
     private static async Task DefinaFormularioSemItensAsync(HttpClient client, Guid processoId) =>
         await PutSemConteudoAsync(client, $"/api/selecao/admin/processos-seletivos/{processoId}/formularios/INSCRICAO/itens",
             new { itens = Array.Empty<object>(), grupos = Array.Empty<object>() });
 
     private static async Task DeclareAsEdicoesDoEnemAsync(HttpClient client, Guid processoId) =>
-        await PutSemConteudoAsync(client, $"/api/selecao/processos-seletivos/{processoId}/fatos/EDICOES_DO_ENEM/opcoes",
-            new { opcoes = new[] { new { codigo = "2026", rotulo = "ENEM 2026" }, new { codigo = "2025", rotulo = "ENEM 2025" } } });
+        await PutSemConteudoAsync(client, $"/api/selecao/processos-seletivos/{processoId}/dados/EDICOES_DO_ENEM/opcoes",
+            new { opcoes = new[] { new { codigo = "2026", rotulo = "ENEM 2026" }, new { codigo = "2025", rotulo = "ENEM 2025" } }, quantidadeMinimaDeEscolhas = 1, quantidadeMaximaDeEscolhas = 2 });
 
     private static async Task PutSemConteudoAsync(HttpClient client, string rota, object corpo)
     {
