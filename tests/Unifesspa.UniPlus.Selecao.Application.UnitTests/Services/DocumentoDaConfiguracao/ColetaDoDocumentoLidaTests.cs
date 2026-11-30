@@ -19,6 +19,7 @@ public sealed class ColetaDoDocumentoLidaTests
         {
           "formularios": [
             { "codigo": "INSCRICAO", "obrigatorio": true, "faseChave": "inscricao", "titulo": "Formulário de inscrição",
+              "inicioDoEnvio": "2027-03-01T00:00:00Z", "fimDoEnvio": "2027-03-10T00:00:00Z",
               "consequenciaDaFaltaDeEnvio": "ELIMINA_DO_PROCESSO", "consequenciaDaFaltaDeEnvioRotulo": "só leitura",
               "modeloOrigemCodigo": "MODELO_A", "modeloOrigemNome": "Modelo A",
               "paginas": [
@@ -70,9 +71,11 @@ public sealed class ColetaDoDocumentoLidaTests
         formularios.Select(static f => (f.PosicaoNoDocumento, f.Codigo)).Should().Equal((0, "INSCRICAO"), (1, "COMPLEMENTAR"));
         formularios[0].FaseChave.Should().Be("inscricao");
         formularios[0].Obrigatorio.Should().BeTrue();
+        formularios[0].PrazoDeEnvio!.Inicio.Should().Be(new DateTimeOffset(2027, 3, 1, 0, 0, 0, TimeSpan.Zero));
+        formularios[0].PrazoDeEnvio!.Fim.Should().Be(new DateTimeOffset(2027, 3, 10, 0, 0, 0, TimeSpan.Zero));
         formularios[0].Titulo.Should().Be("Formulário de inscrição");
         formularios[0].ConsequenciaDaFaltaDeEnvio.Should().Be(ConsequenciaDoDescumprimento.EliminaDoProcesso);
-        formularios[1].Should().BeEquivalentTo(new FormularioNoDocumento(1, "COMPLEMENTAR", null));
+        formularios[1].Should().BeEquivalentTo(new FormularioNoDocumento(1, "COMPLEMENTAR", null) { PrazoDeEnvio = new(null, null) });
     }
 
     [Fact(DisplayName = "A página segue a posição na lista, e a ordem escrita é ignorada")]

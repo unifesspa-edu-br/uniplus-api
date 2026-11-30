@@ -145,7 +145,8 @@ public sealed class FormulariosController : ControllerBase
         ArgumentNullException.ThrowIfNull(request);
         return EnviarMutacao(
             new DefinirFormularioCommand(
-                id, codigo, request.FaseId, request.Titulo, request.Obrigatorio, request.Paginas, request.ConsequenciaDaFaltaDeEnvio),
+                id, codigo, request.FaseId, request.Titulo, request.Obrigatorio, request.Paginas, request.ConsequenciaDaFaltaDeEnvio)
+            { PrazoDeEnvio = new(request.InicioDoEnvio, request.FimDoEnvio) },
             cancellationToken);
     }
 

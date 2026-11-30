@@ -33,6 +33,14 @@ public sealed class LeituraDaColetaTests
         Causas(lida).Should().BeEmpty();
     }
 
+    [Fact]
+    public void Coleta_FormularioComPrazo_ConservaDeclaracao()
+    {
+        JanelaDeTempo prazo = new(new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero), null);
+        ColetaLida lida = Ler(DoFormulario(0) with { PrazoDeEnvio = prazo });
+        lida.Coleta.Formularios.Should().ContainSingle().Which.PrazoDeEnvio.Should().Be(prazo);
+    }
+
     private static FormularioNoDocumento FormularioCompleto() =>
         DoFormulario(0)
             .ComItens(Item(0, Renda, 1), Item(1, Escolaridade, 2).ComOpcoes(new(0, "MEDIO", "Ensino médio"), new(1, "SUPERIOR", "Ensino superior")))

@@ -38,6 +38,7 @@ internal static class CondicoesParaRegistrarConfiguracao
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.PendenciaDoConjuntoBasico(configuracao)),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.PendenciaDaEdicaoDoEnem(configuracao)),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.PendenciaDaFaseDosFormularios(configuracao)),
+        new(static (configuracao, _) => PrazosDeEnvioDosFormularios.Causas(configuracao)),
         new(static (configuracao, _) => PendenciasDosFormularios.PendenciasDaIsencao(configuracao)),
         new(static (configuracao, _) => PendenciasDosFormularios.PendenciasDasChamadas(configuracao)),
         new(static (configuracao, _) => PendenciasDosFormularios.PendenciasDaPrimeiraFaseDepoisDaImportacao(configuracao)),

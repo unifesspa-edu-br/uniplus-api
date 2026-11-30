@@ -20565,6 +20565,51 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.formulario_processo.prazo_de_envio_comeca_antes_da_fase",
+      "requisitos": [
+        "UNI-REQ-0144"
+      ],
+      "oQueAconteceu": [
+        "O início do envio do formulário ocorre antes do início da fase."
+      ],
+      "comoResolver": [
+        "Ajuste o início do envio para o início da fase ou depois."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação da configuração do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.formulario_processo.prazo_de_envio_comeca_depois_do_fim",
+      "requisitos": [
+        "UNI-REQ-0144"
+      ],
+      "oQueAconteceu": [
+        "O início do envio do formulário ocorre depois do fim resolvido."
+      ],
+      "comoResolver": [
+        "Ajuste os extremos do envio; os extremos ausentes vêm da fase."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação da configuração do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.formulario_processo.prazo_de_envio_termina_depois_da_fase",
+      "requisitos": [
+        "UNI-REQ-0144"
+      ],
+      "oQueAconteceu": [
+        "O fim do envio do formulário ocorre depois do fim da fase."
+      ],
+      "comoResolver": [
+        "Ajuste o fim do envio para o fim da fase ou antes."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação da configuração do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.formulario_processo.remocao_de_formulario_com_exigencia",
       "requisitos": [
         "UNI-REQ-0144"

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
 using System.Globalization;
+using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
@@ -26,7 +27,7 @@ public sealed class EnvelopeCodecInstantesEmMicrossegundosTests
     [InlineData("cronogramaFases.fases.0.fim", "2026-03-20T23:59:59.000001Z")]
     public void Janela_ComMicrossegundos_ELidaSemPerda(string caminho, string instante)
     {
-        EnvelopeReidratado envelope = ReidratarMutado(caminho, instante);
+        EnvelopeReidratado envelope = ReidratarMutado(mutado => DefinirInstanteEAlinharPrazo(mutado, caminho, instante));
 
         DateTimeOffset esperado = DateTimeOffset.Parse(instante, CultureInfo.InvariantCulture);
         DateTimeOffset?[] lidos = caminho switch
@@ -37,6 +38,16 @@ public sealed class EnvelopeCodecInstantesEmMicrossegundosTests
             _ => [envelope.Configuracao.Cronograma.CronogramaFases[0].Fim],
         };
         lidos.Should().Equal(esperado);
+    }
+
+    private static void DefinirInstanteEAlinharPrazo(JsonObject mutado, string caminho, string instante)
+    {
+        ApoioDoEnvelopeCodecTipos.Definir(mutado, caminho, instante);
+        if (caminho.StartsWith("cronogramaFases.", StringComparison.Ordinal))
+        {
+            string extremo = caminho.EndsWith(".inicio", StringComparison.Ordinal) ? "inicio" : "fim";
+            mutado["formularios"]!.AsArray()[0]!["prazoDeEnvio"]![extremo] = instante;
+        }
     }
 
     [Theory(DisplayName = "O instante com microssegundos na janela da etapa é lido sem perda")]

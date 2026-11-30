@@ -26,6 +26,19 @@ public sealed class ProjecaoDosFormulariosDaVersaoTests
         new("COMPLEMENTO_DA_INSCRICAO", Obrigatorio: true),
     ];
 
+    [Fact]
+    public void Projetar_VersaoPublicada_ResolvePrazoComPeriodoDaFase()
+    {
+        (VersaoConfiguracao versao, EnvelopeReidratado envelope, Guid faseId) = MontarVersaoComFormularioDeInscricao();
+        FaseCronograma fase = envelope.Configuracao.Cronograma.CronogramaFases.Single(f => f.Id == faseId);
+        DateTimeOffset inicio = fase.Inicio!.Value.AddHours(1);
+        envelope.Configuracao.Coleta.Formularios.Single().DeclararPrazoDeEnvio(new(inicio, null));
+        Result<FormularioApresentadoDoProcessoDto?> resultado = ProjecaoDoFormularioDaVersao.Projetar(versao, CodigoDoFormulario.Criar(FormularioDeTeste.CodigoDaInscricao).Value!, RegistroReidratando(envelope), null);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        resultado.Value!.PrazoDeEnvio.Inicio.Should().Be(inicio);
+        resultado.Value.PrazoDeEnvio.Fim.Should().Be(fase.Fim);
+    }
+
     [Fact(DisplayName = "A projeção do código que a versão não declara é sucesso sem formulário, não falha")]
     public void Projetar_VersaoSemOFormularioDoCodigo_SucessoSemFormulario()
     {

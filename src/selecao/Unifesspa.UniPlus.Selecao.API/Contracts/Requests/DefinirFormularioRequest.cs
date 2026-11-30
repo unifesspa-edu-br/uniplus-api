@@ -22,7 +22,9 @@ public sealed record DefinirFormularioRequest(
     IReadOnlyList<PaginaDoFormularioInput>? Paginas,
     Guid? FaseId = null,
     string? Titulo = null,
-    [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDaFaltaDeEnvio = null);
+    [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDaFaltaDeEnvio = null,
+    [property: Description("Opcional; a ausência retira o prazo próprio. Para mantê-lo, devolva os valores.")] DateTimeOffset? InicioDoEnvio = null,
+    [property: Description("Opcional; a ausência retira o prazo próprio. Para mantê-lo, devolva os valores.")] DateTimeOffset? FimDoEnvio = null);
 
 /// <summary>
 /// Corpo de <see cref="FormulariosController.DefinirItens"/>. A lista de itens é obrigatória: só a

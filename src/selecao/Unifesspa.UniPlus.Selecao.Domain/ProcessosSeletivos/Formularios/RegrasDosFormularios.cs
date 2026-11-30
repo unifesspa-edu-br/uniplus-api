@@ -16,7 +16,7 @@ public static class RegrasDosFormularios
         string? titulo,
         IReadOnlyList<PaginaDoFormulario> paginas,
         IReadOnlyList<FatoColetado>? itensDaCriacao,
-        ConsequenciaDoDescumprimento? consequenciaDaFaltaDeEnvio)
+        ConsequenciaDoDescumprimento? consequenciaDaFaltaDeEnvio, JanelaDeTempo? prazoDeEnvio)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(declarado);
@@ -26,16 +26,17 @@ public static class RegrasDosFormularios
         IReadOnlyList<FieldError> recusas = ConferirFormulario(configuracao, declarado, titulo, paginas, itensDaCriacao: itensIniciais);
         return recusas.Count > 0
             ? Result<PlanoDoFormulario>.ValidationFailure(recusas)
-            : MontarPlano(configuracao, NovoFormulario(configuracao, declarado, titulo, paginas, consequenciaDaFaltaDeEnvio), existente, itensIniciais);
+            : MontarPlano(configuracao, NovoFormulario(configuracao, declarado, titulo, paginas, consequenciaDaFaltaDeEnvio, prazoDeEnvio), existente, itensIniciais);
     }
 
     // A conferência anterior já recusou o que a fábrica recusaria.
     private static FormularioProcesso NovoFormulario(
         ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, string? titulo,
-        IReadOnlyList<PaginaDoFormulario> paginas, ConsequenciaDoDescumprimento? consequenciaDaFaltaDeEnvio)
+        IReadOnlyList<PaginaDoFormulario> paginas, ConsequenciaDoDescumprimento? consequenciaDaFaltaDeEnvio, JanelaDeTempo? prazoDeEnvio)
     {
         FormularioProcesso novo = FormularioProcesso.Criar(declarado, configuracao.CronogramaLido(), titulo, paginas).Value!;
         novo.DeclararConsequenciaDaFaltaDeEnvio(consequenciaDaFaltaDeEnvio);
+        novo.DeclararPrazoDeEnvio(prazoDeEnvio);
         return novo;
     }
 

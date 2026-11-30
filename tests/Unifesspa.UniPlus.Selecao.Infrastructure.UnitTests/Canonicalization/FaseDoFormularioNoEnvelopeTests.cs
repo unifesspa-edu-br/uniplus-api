@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
 
@@ -53,6 +54,7 @@ public sealed class FaseDoFormularioNoEnvelopeTests
     {
         JsonObject formulario = FormularioComTermosNoEnvelope.Formulario("INSCRICAO");
         formulario["faseId"] = faseDoFormulario is null ? null : faseDoFormulario.Id.ToString();
+        AcrescentarPrazo(formulario, faseDoFormulario);
         formulario["paginas"]!.AsArray().Insert(0, FormularioComTermosNoEnvelope.Pagina("MODALIDADES", 0, "BLOCO", "MODALIDADES_CALCULADAS"));
         formulario["paginas"]![1]!["ordem"] = 1;
         LeitorEnvelope leitor = new();
@@ -62,4 +64,13 @@ public sealed class FaseDoFormularioNoEnvelopeTests
 
         return (leitor, formularios);
     }
+    private static void AcrescentarPrazo(JsonObject formulario, FaseCronograma? fase)
+    {
+        if (fase is not null)
+        {
+            formulario["prazoDeEnvio"]!["inicio"] = HashCanonicalComputer.SerializeInstantCanonical(fase.Inicio!.Value);
+            formulario["prazoDeEnvio"]!["fim"] = HashCanonicalComputer.SerializeInstantCanonical(fase.Fim!.Value);
+        }
+    }
+
 }

@@ -30,6 +30,16 @@
       "type": "string",
       "maxLength": 300
     },
+    "inicioDoEnvio": {
+      "title": "Início do envio",
+      "description": "Início do envio. Instante em UTC. Ausente: o envio começa com a fase.",
+      "$ref": "comuns.schema.json#/$defs/instante"
+    },
+    "fimDoEnvio": {
+      "title": "Fim do envio",
+      "description": "Fim do envio. Instante em UTC. Ausente: o envio termina com a fase. O prazo fica dentro do período da fase.",
+      "$ref": "comuns.schema.json#/$defs/instante"
+    },
     "consequenciaDaFaltaDeEnvio": {
       "title": "Consequência da falta de envio",
       "description": "Consequência para quem não envia o formulário. Ausente: a falta de envio não tem consequência própria. Só o formulário obrigatório que não coleta a inscrição a declara.",

@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Kernel.Results;
 
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
 
@@ -98,6 +99,64 @@ public sealed class EsquemaDoDocumentoDaConfiguracaoTests
         AvaliarComCabecalho("""
             "formularios": [ { "codigo": "HABILITACAO", "paginas": [], "consequenciaDaFaltaDeEnvio": "DESCONHECIDA" } ]
             """).Select(Resumo).Should().Contain(("/formularios/0/consequenciaDaFaltaDeEnvio", DocumentoDaConfiguracaoErrorCodes.ValorInvalido));
+
+    [Fact]
+    public void Exportacao_PrazoDeclaradoEHeranca_ValidaContraOEsquemaReal()
+    {
+        const string congelado = """{ "formularios": [{ "codigo": "INSCRICAO", "inicioDoEnvio": "2026-03-01T00:00:00Z", "fimDoEnvio": null, "prazoDeEnvio": { "inicio": "2026-03-01T00:00:00Z", "fim": "2026-03-20T00:00:00Z" } }] }""";
+        JsonObject documento = new ProjecaoDaVersaoPublicada(Esquema)
+            .Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
+
+        Esquema.Avaliar(documento).Should().BeEmpty();
+        JsonObject formulario = documento["formularios"]![0]!.AsObject();
+        formulario["inicioDoEnvio"]!.GetValue<string>().Should().Be("2026-03-01T00:00:00Z");
+        formulario.ContainsKey("fimDoEnvio").Should().BeFalse();
+        formulario.ContainsKey("prazoDeEnvio").Should().BeFalse();
+    }
+
+    private const string CongeladoComReferencias = """
+        { "cronogramaFases": { "fases": [
+            { "id": "11111111-1111-1111-1111-111111111111", "chave": "inscricao", "codigo": "INSCRICAO", "ordem": 0 },
+            { "id": "22222222-2222-2222-2222-222222222222", "chave": "analise", "codigo": "HABILITACAO", "ordem": 1,
+              "referenciaTemporalDosDados": { "tipo": "INICIO_FASE", "faseId": "11111111-1111-1111-1111-111111111111" } },
+            { "id": "33333333-3333-3333-3333-333333333333", "chave": "resultado", "codigo": "RESULTADO_FINAL", "ordem": 2,
+              "referenciaTemporalDosDados": { "tipo": "FIM_FASE", "faseId": "11111111-1111-1111-1111-111111111111" } }
+          ] },
+          "formularios": [{ "codigo": "INSCRICAO", "faseId": "11111111-1111-1111-1111-111111111111", "paginas": [],
+            "inicioDoEnvio": "2026-03-01T00:00:00Z", "fimDoEnvio": "2026-03-10T00:00:00Z" }] }
+        """;
+
+    [Fact]
+    public void Exportacao_ReferenciasDeFase_PreservaChavesNoEsquemaReal()
+    {
+        JsonObject documento = new ProjecaoDaVersaoPublicada(Esquema)
+            .Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, CongeladoComReferencias));
+
+        Esquema.Avaliar(documento).Should().BeEmpty();
+        JsonArray fases = documento["cronograma"]!["fases"]!.AsArray();
+        fases.Select(fase => fase!["chave"]!.GetValue<string>()).Should().Equal("inscricao", "analise", "resultado");
+        fases[1]!["referenciaTemporalDosDados"]!["faseChave"]!.GetValue<string>().Should().Be("inscricao");
+        fases[2]!["referenciaTemporalDosDados"]!["faseChave"]!.GetValue<string>().Should().Be("inscricao");
+        JsonNode formulario = documento["formularios"]![0]!;
+        formulario["faseChave"]!.GetValue<string>().Should().Be("inscricao");
+        formulario["inicioDoEnvio"]!.GetValue<string>().Should().Be("2026-03-01T00:00:00Z");
+        formulario["fimDoEnvio"]!.GetValue<string>().Should().Be("2026-03-10T00:00:00Z");
+    }
+
+    [Fact]
+    public void PrazoDoFormulario_InstantesValidosEAusencia_Valida()
+    {
+        AvaliarComCabecalho("\"formularios\": [{\"codigo\":\"HABILITACAO\",\"paginas\":[],\"inicioDoEnvio\":\"2026-03-01T00:00:00Z\",\"fimDoEnvio\":\"2026-03-10T00:00:00Z\"}]").Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("inicioDoEnvio")]
+    [InlineData("fimDoEnvio")]
+    public void PrazoDoFormulario_FormatoInvalido_RecusaNoCampo(string campo)
+    {
+        AvaliarComCabecalho($"\"formularios\": [{{\"codigo\":\"HABILITACAO\",\"paginas\":[],\"{campo}\":\"invalido\"}}]")
+            .Select(Resumo).Should().Contain(causa => causa.Campo == $"/formularios/0/{campo}");
+    }
 
     [Fact(DisplayName = "A chave fora do padrão é recusada como valor inválido")]
     public void ChaveForaDoPadrao_EValorInvalido() =>

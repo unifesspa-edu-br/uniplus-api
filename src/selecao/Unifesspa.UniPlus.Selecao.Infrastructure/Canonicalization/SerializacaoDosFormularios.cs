@@ -16,6 +16,8 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -43,11 +45,18 @@ internal static class SerializacaoDosFormularios
         ["obrigatorio"] = formulario.Obrigatorio,
         ["titulo"] = formulario.Titulo is { } titulo ? HashCanonicalComputer.NormalizeNfc(titulo) : null,
         ["consequenciaDaFaltaDeEnvio"] = formulario.ConsequenciaDaFaltaDeEnvio?.Codigo(),
+        ["inicioDoEnvio"] = Instante(formulario.PrazoDeEnvio?.Inicio),
+        ["fimDoEnvio"] = Instante(formulario.PrazoDeEnvio?.Fim),
+        ["prazoDeEnvio"] = SerializarPrazo(PrazosDeEnvioDosFormularios.Resolvido(formulario, CronogramaDoProcesso.Do(processo.CronogramaFases))),
         ["modeloOrigem"] = SerializarModeloDeOrigem(formulario),
         ["paginas"] = new JsonArray([.. formulario.Paginas.Select(SerializarPagina)]),
         ["termos"] = new JsonArray([.. processo.TermosExigidos.Where(t => t.FormularioId == formulario.Id)
             .Select(SerializarTermoExigido)]),
     };
+
+    private static string? Instante(DateTimeOffset? instante) => instante is { } valor ? HashCanonicalComputer.SerializeInstantCanonical(valor) : null;
+
+    private static JsonObject SerializarPrazo(JanelaDeTempo prazo) => new() { ["inicio"] = Instante(prazo.Inicio), ["fim"] = Instante(prazo.Fim) };
 
     /// <summary>
     /// Os códigos dos formulários do processo, pelo identificador: é por ele que cada campo, grupo e termo se liga ao

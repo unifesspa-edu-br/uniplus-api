@@ -98,3 +98,21 @@ Em "regra de campo, de etapa ou de termo" e "identifica etapas, campos e termos"
 ## Emenda 3 (2026-11-28) — a existência do formulário da exigência é conferida na publicação
 
 A decisão permanece. No item "Exigência", a gravação dos documentos exigidos aceita a exigência que cita um formulário que o processo ainda não tem, também na importação do documento de configuração em rascunho, porque o formulário pode ser criado depois. A falta do formulário é regra de completude ([ADR-0173](0173-regras-da-configuracao-sobre-declaracoes-parciais.md), item 2): é recusada na publicação e na retificação, junto das demais causas, e aparece no painel de conformidade. O formulário que o processo tem, ligado a outra fase que a da exigência, continua recusado já na gravação. O código de erro não muda. O banco não liga a exigência ao formulário por chave estrangeira: a existência é conferida pelo domínio na publicação e na retificação, e depois da publicação a configuração só muda por elas.
+
+## Emenda 4 (2026-11-29) — prazo de envio próprio do formulário
+
+**Contexto.** Os documentos de uma fase podem ir junto com o formulário de dados ou num formulário próprio para cada banca, na mesma fase, e o envio próprio da banca pode ter prazo menor que o da fase. Até aqui todo formulário abria e fechava com a fase (UNI-REQ-0144), e a configuração não tinha onde declarar outro prazo.
+
+**Decisão.** A decisão permanece, com este acréscimo ao item "Fase":
+
+- O formulário pode declarar o início e o fim do envio, cada um opcional, na mesma forma de instante em UTC do período da fase. O que ele não declara vem da fase. O prazo resolvido é o início declarado ou, na falta, o início da fase, e o fim declarado ou, na falta, o fim da fase.
+- Não existe marca de modo de entrega: a forma de entrega sai do formulário que a exigência de documento cita.
+- A versão publicada guarda, em cada formulário, o início e o fim declarados e o prazo resolvido. O resolvido é o que vale para abrir e fechar o envio, para a alteração do que foi enviado e para o momento em que o documento passa a contar como apresentado. O declarado é o que a exportação da versão devolve, para que a retificação que muda o período da fase leve junto o prazo herdado.
+- A gravação aceita qualquer prazo. A publicação e a retificação o conferem, junto das demais causas da configuração (ADR-0174), logo depois da conferência da fase dos formulários. As recusas saem por formulário, na posição dele no documento, e dentro do formulário nesta ordem: início antes do início da fase; fim depois do fim da fase; início depois do fim, conferido com os valores resolvidos. A conferência que depende de um extremo que a fase não tem não é feita. Também não são conferidos o formulário sem fase, o formulário com fase fora do cronograma e o de fase com período invertido, porque essas faltas têm recusa própria. O instante igual ao início ou ao fim da fase está dentro do período.
+- O painel de conformidade ganha um item derivado da mesma conferência. O item fica pendente, e não aprovado, quando a fase do formulário que declara prazo não pôde ser julgada.
+
+**Consequências.**
+
+- O envio próprio de uma banca é configuração, sem código por tipo de fase ou de processo.
+- O envelope da versão publicada muda de forma e de hash. Ele é editado no lugar, sem leitor da forma antiga, porque não há produção.
+- Três códigos de erro novos, com texto público no contrato de descrições de erros e página no portal.

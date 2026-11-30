@@ -155,6 +155,12 @@ public static class ProjecaoDoFormularioDaVersao
             : Result<FormularioApresentadoDoProcessoDto?>.Success(null);
     }
 
+    private static PrazoDeEnvioDoFormularioDto Prazo(FormularioProcesso formulario, ConfiguracaoLida lida)
+    {
+        JanelaDeTempo prazo = PrazosDeEnvioDosFormularios.Resolvido(formulario, CronogramaDoProcesso.Do(lida.Configuracao.Cronograma.CronogramaFases));
+        return new(prazo.Inicio, prazo.Fim);
+    }
+
     private static Result<FormularioApresentadoDoProcessoDto?> ComporFormulario(
         ConfiguracaoLida lida, CodigoDoFormulario codigo, FormularioApresentado formulario, DocumentosDoAtoNoAcervo? acervoDaComprovacao)
     {
@@ -168,7 +174,8 @@ public static class ProjecaoDoFormularioDaVersao
 
         (DependenciasDaAvaliacaoDto? dependencias, DependenciasDaAvaliacaoDto? dependenciasDoFator) = DependenciasDaInscricao(lida, doFormulario);
         return Result<FormularioApresentadoDoProcessoDto?>.Success(
-            new FormularioApresentadoDoProcessoDto(formulario, doFormulario.Codigo.Valor, doFormulario.FaseId, doFormulario.Obrigatorio, comprovacao, dependencias, dependenciasDoFator));
+            new FormularioApresentadoDoProcessoDto(formulario, doFormulario.Codigo.Valor, doFormulario.FaseId, doFormulario.Obrigatorio, comprovacao, dependencias, dependenciasDoFator)
+            { PrazoDeEnvio = Prazo(doFormulario, lida) });
     }
 
     // As dependências são as da avaliação da inscrição: cada formulário que a inscrição responde as carrega.

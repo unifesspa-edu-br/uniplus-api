@@ -45,6 +45,17 @@ public sealed class FormularioProcesso : EntityBase, IParteDoProcesso
     /// </summary>
     public ConsequenciaDoDescumprimento? ConsequenciaDaFaltaDeEnvio { get; private set; }
 
+    public JanelaDeTempo? PrazoDeEnvio { get; private set; }
+
+    public void DeclararPrazoDeEnvio(JanelaDeTempo? prazo) =>
+        PrazoDeEnvio = prazo is { Inicio: null, Fim: null } ? null : prazo;
+
+    public JanelaDeTempo PrazoDeEnvioResolvido(JanelaDeTempo periodoDaFase)
+    {
+        ArgumentNullException.ThrowIfNull(periodoDaFase);
+        return new(PrazoDeEnvio?.Inicio ?? periodoDaFase.Inicio, PrazoDeEnvio?.Fim ?? periodoDaFase.Fim);
+    }
+
     public IReadOnlyList<PaginaDoFormulario> Paginas => [.. OrdemDaConfiguracao.Paginas(_paginas)];
 
     private FormularioProcesso() { }
@@ -126,6 +137,7 @@ public sealed class FormularioProcesso : EntityBase, IParteDoProcesso
         FaseId = outro.FaseId;
         Titulo = outro.Titulo;
         ConsequenciaDaFaltaDeEnvio = outro.ConsequenciaDaFaltaDeEnvio;
+        PrazoDeEnvio = outro.PrazoDeEnvio;
         _paginas.Clear();
         AdicionarPaginas(outro._paginas);
     }
@@ -209,6 +221,10 @@ public sealed class PaginaDoFormulario : EntityBase
 
 public static class FormularioProcessoErrorCodes
 {
+    public const string PrazoDeEnvioComecaAntesDaFase = "FormularioProcesso.PrazoDeEnvioComecaAntesDaFase";
+    public const string PrazoDeEnvioTerminaDepoisDaFase = "FormularioProcesso.PrazoDeEnvioTerminaDepoisDaFase";
+    public const string PrazoDeEnvioComecaDepoisDoFim = "FormularioProcesso.PrazoDeEnvioComecaDepoisDoFim";
+
     /// <summary>Formulário publicado sem a fase em que é respondido.</summary>
     public const string SemFase = "ProcessoSeletivo.FormularioSemFase";
 

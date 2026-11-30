@@ -149,7 +149,7 @@ public static class DefinirFormularioCommandHandler
 
     private static Result Gravar(DefinirFormularioCommand command, FormularioDeclarado declarado, ProcessoSeletivo processo, FormularioLido lido)
     {
-        Result definido = processo.DefinirFormulario(declarado, command.Titulo, lido.Paginas.Montadas, lido.ItensDaCriacao, lido.ConsequenciaDaFaltaDeEnvio);
+        Result definido = processo.DefinirFormulario(declarado, command.Titulo, lido.Paginas.Montadas, lido.ItensDaCriacao, lido.ConsequenciaDaFaltaDeEnvio, command.PrazoDeEnvio);
         return definido.IsFailure ? Result.ValidationFailure(definido.Errors) : Result.Success();
     }
 

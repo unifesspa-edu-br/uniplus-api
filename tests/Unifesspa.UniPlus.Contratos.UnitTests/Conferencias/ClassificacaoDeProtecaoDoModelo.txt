@@ -1659,7 +1659,9 @@ selecao.formularios_processo.codigo: Interno
 selecao.formularios_processo.consequencia_da_falta_de_envio: Publico
 selecao.formularios_processo.created_at: Interno
 selecao.formularios_processo.fase_id: Interno
+selecao.formularios_processo.fim_do_envio: Publico
 selecao.formularios_processo.id: Interno
+selecao.formularios_processo.inicio_do_envio: Publico
 selecao.formularios_processo.modelo_origem_codigo: Interno
 selecao.formularios_processo.modelo_origem_id: Interno
 selecao.formularios_processo.modelo_origem_nome: Interno

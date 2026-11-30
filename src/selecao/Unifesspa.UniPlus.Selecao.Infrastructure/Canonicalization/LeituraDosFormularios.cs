@@ -66,14 +66,26 @@ internal static class LeituraDosFormularios
     private static FormularioComTermosExigidos? LerFormulario(
         LeitorEnvelope leitor, JsonObject bloco, string path, CodigoDoFormulario? codigoAnterior, CronogramaDoProcesso cronograma)
     {
-        leitor.ExigirChaves(bloco, path, "codigo", "faseId", "obrigatorio", "titulo", "consequenciaDaFaltaDeEnvio", "modeloOrigem", "paginas", "termos");
+        leitor.ExigirChaves(bloco, path, "codigo", "faseId", "obrigatorio", "titulo", "consequenciaDaFaltaDeEnvio", "inicioDoEnvio", "fimDoEnvio", "prazoDeEnvio", "modeloOrigem", "paginas", "termos");
         DeclaracaoFormulario declaracao = LerDeclaracaoDoFormulario(leitor, bloco, path);
         if (leitor.Falhou)
         {
             return null;
         }
 
-        return CriarFormulario(leitor, path, codigoAnterior, cronograma, declaracao);
+        FormularioComTermosExigidos? criado = CriarFormulario(leitor, path, codigoAnterior, cronograma, declaracao);
+        return criado is null || !LerPrazo(leitor, bloco, path, criado.Formulario, cronograma) ? null : criado;
+    }
+
+    private static bool LerPrazo(LeitorEnvelope leitor, JsonObject bloco, string path, FormularioProcesso formulario, CronogramaDoProcesso cronograma)
+    {
+        formulario.DeclararPrazoDeEnvio(new(leitor.InstanteOpcional(bloco, "inicioDoEnvio", path), leitor.InstanteOpcional(bloco, "fimDoEnvio", path)));
+        JsonObject prazo = leitor.Objeto(bloco, "prazoDeEnvio", path);
+        leitor.ExigirChaves(prazo, $"{path}.prazoDeEnvio", "inicio", "fim");
+        JanelaDeTempo gravado = new(leitor.InstanteOpcional(prazo, "inicio", path), leitor.InstanteOpcional(prazo, "fim", path));
+        if (!leitor.Falhou && gravado != PrazosDeEnvioDosFormularios.Resolvido(formulario, cronograma))
+            return leitor.Recusar<bool>($"'{path}.prazoDeEnvio' diverge do prazo resolvido.");
+        return !leitor.Falhou;
     }
 
     private static DeclaracaoFormulario LerDeclaracaoDoFormulario(LeitorEnvelope leitor, JsonObject bloco, string path)

@@ -60,6 +60,8 @@ internal static class ProjecaoDaColeta
         [.. processo.TermosExigidos.Where(t => t.FormularioId == formulario.Id).Select(t => t.ToDto(quantidades))])
         {
             ConsequenciaDaFaltaDeEnvio = formulario.ConsequenciaDaFaltaDeEnvio is { } consequencia ? CodigoComRotulo<ConsequenciaDoDescumprimento>.De(consequencia) : null,
+            InicioDoEnvio = formulario.PrazoDeEnvio?.Inicio,
+            FimDoEnvio = formulario.PrazoDeEnvio?.Fim,
         };
 
     private static PaginaDoFormularioDto ProjetarPagina(PaginaDoFormulario pagina, QuantidadesDosDadosCitados quantidades) => new(

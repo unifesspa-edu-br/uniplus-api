@@ -44,4 +44,8 @@ public sealed record FormularioDto(
 {
     /// <summary>O que acontece com quem não envia o formulário; nulo quando a falta de envio não tem consequência própria.</summary>
     public CodigoComRotulo<ConsequenciaDoDescumprimento>? ConsequenciaDaFaltaDeEnvio { get; init; }
+
+    public DateTimeOffset? InicioDoEnvio { get; init; }
+
+    public DateTimeOffset? FimDoEnvio { get; init; }
 }

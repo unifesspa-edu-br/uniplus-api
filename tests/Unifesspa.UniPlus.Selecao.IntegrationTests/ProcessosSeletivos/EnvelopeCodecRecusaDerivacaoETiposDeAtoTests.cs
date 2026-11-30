@@ -100,8 +100,11 @@ public sealed class EnvelopeCodecRecusaDerivacaoETiposDeAtoTests
         JsonArray formularios = envelope["formularios"]!.AsArray();
         JsonObject copia = formularios[0]!.DeepClone().AsObject();
         copia["codigo"] = codigo;
-        copia["faseId"] = envelope["cronogramaFases"]!["fases"]!.AsArray()
-            .First(static fase => !fase!["coletaInscricao"]!.GetValue<bool>())!["id"]!.GetValue<Guid>();
+        JsonNode fase = envelope["cronogramaFases"]!["fases"]!.AsArray()
+            .First(static fase => !fase!["coletaInscricao"]!.GetValue<bool>())!;
+        copia["faseId"] = fase["id"]!.GetValue<Guid>();
+        copia["prazoDeEnvio"]!["inicio"] = fase["inicio"]?.DeepClone();
+        copia["prazoDeEnvio"]!["fim"] = fase["fim"]?.DeepClone();
         copia["termos"] = new JsonArray();
         formularios.Insert(0, copia);
     }
