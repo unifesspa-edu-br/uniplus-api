@@ -36,6 +36,7 @@ public sealed class NumeroDaCinNoRascunhoTests
     public async Task Enviar_CinComNumeroInvalido_GravaCpfDaConta()
     {
         Dictionary<string, JsonElement> respostas = Respostas("mal formado");
+        respostas["CIN_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("SSP");
         respostas["DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("SSP");
         respostas["DOCUMENTO_IDENTIFICACAO_UF"] = JsonSerializer.SerializeToElement("PA");
         respostas["DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO"] = JsonSerializer.SerializeToElement("2010-01-01");

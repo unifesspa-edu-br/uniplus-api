@@ -96,6 +96,7 @@ public sealed class NumeroDaCinNaInscricaoTests
     private static InscricaoRequest Pedido(ProcessoSeletivo processo, string documento) => PedidoDeEnvio(processo, new Dictionary<string, JsonElement>
     {
         ["DOCUMENTO_IDENTIFICACAO"] = JsonSerializer.SerializeToElement(documento),
+        [$"{documento}_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement(documento == "CIN" ? "SSP" : "DETRAN"),
         ["CIN_NUMERO"] = JsonSerializer.SerializeToElement(PersonasDeTeste.KevinCarvalho.Valor),
         ["DOCUMENTO_IDENTIFICACAO_NUMERO"] = JsonSerializer.SerializeToElement("1234567"),
         ["DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("SSP"),
