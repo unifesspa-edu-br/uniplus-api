@@ -212,6 +212,7 @@ jobs:
           no-cache-filters: runtime
           context: .
           file: docker/Dockerfile.${{ matrix.module }}
+          build-args: ESPELHO_DO_UBUNTU=${{ vars.ESPELHO_DO_UBUNTU }}
           platforms: linux/amd64
           push: false
           load: true

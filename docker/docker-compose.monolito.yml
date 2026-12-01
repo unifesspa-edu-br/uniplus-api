@@ -103,6 +103,8 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile.host
+      args:
+        ESPELHO_DO_UBUNTU: ${ESPELHO_DO_UBUNTU:-}
     restart: on-failure:3
     environment:
       ASPNETCORE_ENVIRONMENT: Development
