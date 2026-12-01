@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.ExternalServices;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -123,19 +124,27 @@ public sealed class DocumentoDaInscricaoIntegrationTests : IClassFixture<Inscric
     public async Task Apresentacao_NomeDoDocumentoVazio_BancoRecusa()
     {
         using ArquivoPendenteDaInscricao pendente = await PendenteAsync();
-        UniPlusDbContext context = pendente.Context;
-        Guid preenchimentoId = pendente.Arquivo.ApresentacaoId is { } id
-            ? (await context.ApresentacoesDeDocumento.SingleAsync(a => a.Id == id)).PreenchimentoId : throw new InvalidOperationException();
-
-        Func<Task> inserir = async () => await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO selecao.apresentacoes_de_documento (id, inscricao_id, preenchimento_id, exigencia_id, tipo_documento_codigo, nome_do_documento, created_at) " +
-            "VALUES ({0}, {1}, {2}, {3}, 'LAUDO_MEDICO', ' ', now())",
-            Guid.CreateVersion7(), pendente.Arquivo.InscricaoId, preenchimentoId, Guid.CreateVersion7());
+        Func<Task> inserir = () => InserirApresentacaoSemNomeAsync(pendente);
 
         Npgsql.PostgresException erro = (await inserir.Should().ThrowAsync<Exception>()).Which as Npgsql.PostgresException
             ?? throw new InvalidOperationException("O banco devia recusar com uma violação de CHECK.");
         erro.SqlState.Should().Be("23514");
         erro.ConstraintName.Should().Be("ck_apresentacoes_de_documento_nome_do_documento_preenchido");
+    }
+
+    private static async Task InserirApresentacaoSemNomeAsync(ArquivoPendenteDaInscricao pendente)
+    {
+        UniPlusDbContext context = pendente.Context;
+        Guid preenchimentoId = pendente.Arquivo.ApresentacaoId is { } id
+            ? (await context.ApresentacoesDeDocumento.SingleAsync(a => a.Id == id)).PreenchimentoId : throw new InvalidOperationException();
+        DocumentoExigido exigencia = new DocumentoExigidoBuilder().ComTipo(new CopiaDoTipoDeDocumento(
+            Guid.CreateVersion7(), "LAUDO_MEDICO", "Laudo médico", "SAUDE", ProtecaoDoDocumentoDeTeste.Pessoal)).Construir();
+        DateTimeOffset instante = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+        await context.Database.ExecuteSqlRawAsync(
+            "INSERT INTO selecao.apresentacoes_de_documento (id, inscricao_id, preenchimento_id, exigencia_id, tipo_documento_codigo, nome_do_documento, created_at) " +
+            "VALUES ({0}, {1}, {2}, {3}, {4}, ' ', {5})",
+            Guid.CreateVersion7(), pendente.Arquivo.InscricaoId, preenchimentoId, exigencia.Id, exigencia.TipoDocumentoCodigo, instante);
     }
 
     [Fact(DisplayName = "O pendente vencido sai com a apresentação que ficou sem arquivo, e o arquivo em verificação nunca sai")]
