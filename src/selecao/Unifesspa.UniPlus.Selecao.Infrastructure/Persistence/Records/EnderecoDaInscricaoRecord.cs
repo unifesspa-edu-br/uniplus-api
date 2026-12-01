@@ -9,6 +9,10 @@ public sealed class EnderecoDaInscricaoRecord
 
     public Guid InscricaoId { get; set; }
 
+    public Guid PreenchimentoId { get; set; }
+
+    public Guid? RecursoId { get; set; }
+
     public Guid? OcorrenciaId { get; set; }
 
     public string DadoCodigo { get; set; } = null!;

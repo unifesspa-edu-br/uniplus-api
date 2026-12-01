@@ -31436,10 +31436,12 @@
           "EM_VERIFICACAO",
           "VERIFICADO",
           "RECUSADO",
-          "REENVIO_NECESSARIO"
+          "REENVIO_NECESSARIO",
+          "SUBSTITUIDO",
+          "RETIRADO"
         ],
         "type": "string",
-        "description": "- \u0060PENDENTE\u0060: Pendente \u2014 O envio do arquivo est\u00E1 pendente.\n- \u0060EM_VERIFICACAO\u0060: Em verifica\u00E7\u00E3o \u2014 O arquivo est\u00E1 em verifica\u00E7\u00E3o.\n- \u0060VERIFICADO\u0060: Verificado \u2014 O arquivo foi verificado.\n- \u0060RECUSADO\u0060: Recusado \u2014 O arquivo foi recusado.\n- \u0060REENVIO_NECESSARIO\u0060: Reenvio necess\u00E1rio \u2014 O arquivo precisa ser enviado novamente."
+        "description": "- \u0060PENDENTE\u0060: Pendente \u2014 O envio do arquivo est\u00E1 pendente.\n- \u0060EM_VERIFICACAO\u0060: Em verifica\u00E7\u00E3o \u2014 O arquivo est\u00E1 em verifica\u00E7\u00E3o.\n- \u0060VERIFICADO\u0060: Verificado \u2014 O arquivo foi verificado.\n- \u0060RECUSADO\u0060: Recusado \u2014 O arquivo foi recusado.\n- \u0060REENVIO_NECESSARIO\u0060: Reenvio necess\u00E1rio \u2014 O arquivo precisa ser enviado novamente.\n- \u0060SUBSTITUIDO\u0060: Substitu\u00EDdo \u2014 O arquivo foi substitu\u00EDdo.\n- \u0060RETIRADO\u0060: Retirado \u2014 O arquivo foi retirado."
       },
       "SituacaoDoCertame": {
         "required": [

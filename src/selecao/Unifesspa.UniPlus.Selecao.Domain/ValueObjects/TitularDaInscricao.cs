@@ -29,14 +29,24 @@ public sealed record TitularDaInscricao
     public static Result<TitularDaInscricao> Identificar(Cpf cpf, string contaId, string emissorToken)
     {
         ArgumentNullException.ThrowIfNull(cpf);
+        FieldError[] recusas = [.. RecusasDaIdentificacao(contaId, emissorToken)];
+        return recusas.Length > 0
+            ? Result<TitularDaInscricao>.ValidationFailure(recusas)
+            : Result<TitularDaInscricao>.Success(new(cpf, contaId, emissorToken));
+    }
+
+    // A falta da conta e a do emissor são independentes: as duas saem juntas, nessa ordem.
+    private static IEnumerable<FieldError> RecusasDaIdentificacao(string contaId, string emissorToken)
+    {
         if (string.IsNullOrWhiteSpace(contaId))
         {
-            return Result<TitularDaInscricao>.Failure(new DomainError(InscricaoErrorCodes.ContaIdObrigatorio, "O token precisa trazer o claim sub para iniciar a inscrição."));
+            yield return new FieldError(null, new DomainError(InscricaoErrorCodes.ContaIdObrigatorio, "O token precisa trazer o claim sub para iniciar a inscrição."));
         }
 
-        return string.IsNullOrWhiteSpace(emissorToken)
-            ? Result<TitularDaInscricao>.Failure(new DomainError(InscricaoErrorCodes.EmissorObrigatorio, "O token precisa trazer o emissor para iniciar a inscrição."))
-            : Result<TitularDaInscricao>.Success(new(cpf, contaId, emissorToken));
+        if (string.IsNullOrWhiteSpace(emissorToken))
+        {
+            yield return new FieldError(null, new DomainError(InscricaoErrorCodes.EmissorObrigatorio, "O token precisa trazer o emissor para iniciar a inscrição."));
+        }
     }
 
     public DomainError? ConferirDono(string? contaId)

@@ -359,4 +359,30 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
         return aceite.ValeParaAVersao(termo) ? null : new FieldError(campo, new DomainError(InscricaoErrorCodes.AceiteDeOutraVersao,
             "O aceite do termo não é da versão que o formulário apresenta. Recarregue a página e aceite o termo exibido."));
     }
+
+    public PreenchimentoDoCandidato DescartarValoresOcultosForaDoTipo(RespostasAdmitidas admitidas)
+    {
+        if (_avaliacao is null) return Criar(Opcoes, Respostas, Grupos, Aceites);
+        HashSet<string> ocultos = CamposOcultos(_avaliacao);
+        Dictionary<string, JsonElement> respostas = Descartar(Respostas, string.Empty, ocultos, admitidas);
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = Grupos.ToDictionary(
+            static g => g.Key, g => (IReadOnlyList<OcorrenciaDeGrupoInscricao>)[.. g.Value.Select(o => o with
+            {
+                Respostas = Descartar(o.Respostas, $"{g.Key}.{o.Id}.", ocultos, admitidas),
+            })], StringComparer.Ordinal);
+        return Criar(Opcoes, respostas, grupos, Aceites);
+    }
+
+    private static Dictionary<string, JsonElement> Descartar(IReadOnlyDictionary<string, JsonElement> respostas,
+        string prefixo, HashSet<string> ocultos, RespostasAdmitidas admitidas) =>
+        respostas.ToDictionary(static r => r.Key, r => ValorParaSalvar(r.Key, r.Value, prefixo, ocultos, admitidas), StringComparer.Ordinal);
+
+    private static JsonElement ValorParaSalvar(string codigo, JsonElement valor, string prefixo,
+        HashSet<string> ocultos, RespostasAdmitidas admitidas)
+    {
+        string campo = prefixo + codigo;
+        bool oculto = ocultos.Any(c => c.EndsWith('.') ? campo.StartsWith(c, StringComparison.Ordinal) : campo == c);
+        return oculto && valor.ValueKind != JsonValueKind.Null && admitidas.Definicoes.TryGetValue(codigo, out DefinicaoDaResposta? definicao)
+            && !definicao.Aceita(valor) ? JsonSerializer.SerializeToElement<object?>(null) : valor;
+    }
 }

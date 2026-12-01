@@ -41,6 +41,7 @@ internal static class CpfDaInscricao
             .AsNoTracking()
             .Where(r => r.DadoCodigo == ConjuntoBasicoDaInscricao.Cpf
                 && r.OcorrenciaId == null
+                && r.RecursoId == null
                 && r.Origem == OrigemDaResposta.Informada)
             .Select(static r => new RespostaDoCpf(r.InscricaoId, r.ValorCifrado))
             .ToListAsync(cancellationToken)

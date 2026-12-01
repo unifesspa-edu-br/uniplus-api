@@ -204,7 +204,8 @@ public sealed class ContextoDaVersaoFixadaResolver(
             SubitensDosGruposDaInscricao(configuracaoPublicada, formularios),
             configuracaoPublicada.Vagas.DistribuicaoVagas.Select(static d => d.OfertaCursoOrigemId).ToHashSet(),
             TermosDaInscricao(configuracaoPublicada, formularios),
-            NumeroDeOpcoesDeCurso: configuracaoPublicada.Vagas.NumeroDeOpcoesDeCurso ?? 1);
+            FormulariosDasRespostasDaVersao.Montar(configuracaoPublicada, formularios))
+        { NumeroDeOpcoesDeCurso = configuracaoPublicada.Vagas.NumeroDeOpcoesDeCurso ?? 1 };
     }
 
     private static Dictionary<TermoNoFormulario, TermoAdmitido> TermosDaInscricao(

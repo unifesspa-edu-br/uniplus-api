@@ -28,5 +28,8 @@ internal static class VigenciaDasNotasDoEnem
 
     /// <summary>As respostas que guardam as edições do ENEM escolhidas pelas inscrições.</summary>
     public static IQueryable<RespostaDaInscricaoRecord> EdicoesEscolhidas(UniPlusDbContext context) =>
-        context.RespostasDaInscricao.Where(r => r.OcorrenciaId == null && r.DadoCodigo == EdicaoDoEnem.Dado);
+        EdicoesEscolhidas(context.RespostasDaInscricao);
+
+    internal static IQueryable<RespostaDaInscricaoRecord> EdicoesEscolhidas(IQueryable<RespostaDaInscricaoRecord> respostas) =>
+        respostas.Where(r => r.OcorrenciaId == null && r.RecursoId == null && r.DadoCodigo == EdicaoDoEnem.Dado);
 }

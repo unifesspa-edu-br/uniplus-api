@@ -43,6 +43,20 @@ public sealed class DefinicaoDaRespostaTests
         canonico.GetProperty("cidade").GetProperty("codigoIbge").GetString().Should().Be("1504208");
     }
 
+    [Theory]
+    [InlineData("68500000")]
+    [InlineData("invalido")]
+    public void NaFormaCanonica_EnderecoComComponentesOmitidos_IgualaFormaReidratada(string cep)
+    {
+        DefinicaoDaResposta definicao = new(TipoDoValorDeResposta.Endereco, Multivalorado: false, Identificador: false);
+        JsonElement enviado = JsonSerializer.SerializeToElement(new { cep, cidade = new { codigoIbge = "1504208", uf = "PA" } });
+        JsonElement canonico = definicao.NaFormaCanonica(enviado);
+        EnderecoDeclarado.TentarLer(canonico, out EnderecoDeclarado endereco).Should().BeTrue();
+
+        canonico.GetRawText().Should().Be(endereco.ParaJson().GetRawText());
+        canonico.GetProperty("cep").GetString().Should().Be(cep);
+    }
+
     [Fact(DisplayName = "Código acima do tamanho de uma opção é recusado; texto livre longo, não")]
     public void Codigo_AcimaDoTamanhoDeUmaOpcao_Recusado()
     {

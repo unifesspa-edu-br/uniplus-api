@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 [System.Diagnostics.CodeAnalysis.SuppressMessage(
@@ -28,6 +29,14 @@ internal sealed class ArquivoDaApresentacaoConfiguration : IEntityTypeConfigurat
             t.HasCheckConstraint("ck_arquivos_da_apresentacao_formato", $"formato IN ({SqlDosCodigosDeContrato.Lista<FormatoPermitido>()})");
             t.HasCheckConstraint("ck_arquivos_da_apresentacao_situacao", $"situacao IN ({SqlDosCodigosDeContrato.Lista<SituacaoDoArquivoDoCandidato>()})");
             t.HasCheckConstraint("ck_arquivos_da_apresentacao_motivo_da_recusa", $"motivo_da_recusa IN ({SqlDosCodigosDeContrato.Lista<MotivoDeRecusaDoArquivo>()})");
+            string soltos = $"{SqlDosCodigosDeContrato.Literal(SituacaoDoArquivoDoCandidato.Substituido)}, {SqlDosCodigosDeContrato.Literal(SituacaoDoArquivoDoCandidato.Retirado)}";
+            string verificado = SqlDosCodigosDeContrato.Literal(SituacaoDoArquivoDoCandidato.Verificado);
+            t.HasCheckConstraint("ck_arquivos_da_apresentacao_documento_ou_solto",
+                $"(situacao IN ({soltos}) AND apresentacao_id IS NULL AND apresentacao_da_alteracao_id IS NULL AND apresentado_em IS NOT NULL AND exigencia_id IS NOT NULL) OR (situacao NOT IN ({soltos}) AND num_nonnulls(apresentacao_id, apresentacao_da_alteracao_id) = 1)");
+            t.HasCheckConstraint("ck_arquivos_da_apresentacao_copias_so_no_solto",
+                $"situacao IN ({soltos}) OR num_nonnulls(exigencia_id, recurso_id, grupo_codigo, membro_id) = 0");
+            t.HasCheckConstraint("ck_arquivos_da_apresentacao_apresentado",
+                $"apresentado_em IS NULL OR (situacao IN ({verificado}, {soltos}) AND apresentacao_da_alteracao_id IS NULL)");
             t.HasComment(
             "O arquivo de uma apresentação de documento da inscrição. O conteúdo fica no armazenamento privado, cifrado pelo " +
             "próprio armazenamento; o nome original do arquivo não é guardado.");
@@ -36,6 +45,13 @@ internal sealed class ArquivoDaApresentacaoConfiguration : IEntityTypeConfigurat
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Id).ValueGeneratedNever();
 
+        builder.Property(a => a.ApresentacaoId).HasComment("Identificador da apresentação do documento.");
+        builder.Property(a => a.ApresentacaoDaAlteracaoId).HasComment("Identificador da apresentação da alteração.");
+        builder.Property(a => a.ExigenciaId).HasComment("Identificador da exigência do arquivo guardado.");
+        builder.Property(a => a.RecursoId).HasComment("Identificador do recurso do arquivo guardado.");
+        builder.Property(a => a.GrupoCodigo).HasMaxLength(FormaDoGrupo.CodigoMaxLength).HasComment("Código do grupo do arquivo guardado.");
+        builder.Property(a => a.MembroId).HasComment("Identificador da pessoa do arquivo guardado.");
+        builder.Property(a => a.ApresentadoEm).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Data e hora em que o arquivo foi apresentado.");
         builder.Property(a => a.Formato).HasMaxLength(4).IsRequired()
             .HasComment("Formato do arquivo.");
         builder.Property(a => a.TamanhoMaximoBytes)
@@ -57,8 +73,6 @@ internal sealed class ArquivoDaApresentacaoConfiguration : IEntityTypeConfigurat
             .HasComment("Por que a verificação recusou o arquivo; nulo fora da recusa.");
         builder.Property(a => a.HashSha256).HasMaxLength(64)
             .HasComment("O SHA-256 do conteúdo, calculado pelo verificador; nulo enquanto não verificado.");
-        builder.Property(a => a.ConstouDeEnvio).IsRequired()
-            .HasComment("O arquivo verificado já constou de um envio da inscrição; a limpeza dos envios seguintes nunca o apaga (UNI-REQ-0168).");
         builder.Ignore(a => a.TipoDeMidia);
         builder.Ignore(a => a.ChaveDefinitivaPrevista);
         builder.Ignore(a => a.MensagemAoCandidato);
@@ -69,12 +83,17 @@ internal sealed class ArquivoDaApresentacaoConfiguration : IEntityTypeConfigurat
             .HasForeignKey(a => a.ApresentacaoId)
             .HasConstraintName("fk_arquivos_da_apresentacao_apresentacao_de_documento")
             .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<ApresentacaoDaAlteracao>().WithMany().HasForeignKey(a => a.ApresentacaoDaAlteracaoId)
+            .HasConstraintName("fk_arquivos_da_apresentacao_apresentacoes_da_alteracao").OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<InscricaoRecord>()
             .WithMany()
             .HasForeignKey(a => a.InscricaoId)
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(a => a.ApresentacaoId).HasDatabaseName("ix_arquivos_da_apresentacao_apresentacao");
+        builder.HasIndex(a => a.ApresentacaoDaAlteracaoId).HasDatabaseName("ix_arquivos_da_apresentacao_apresentacao_da_alteracao");
+        builder.HasIndex(a => new { a.InscricaoId, a.ExigenciaId }).HasDatabaseName("ix_arquivos_da_apresentacao_solto_exigencia")
+            .HasFilter("apresentacao_id IS NULL AND apresentacao_da_alteracao_id IS NULL");
         builder.HasIndex(a => a.InscricaoId).HasDatabaseName("ix_arquivos_da_apresentacao_inscricao");
 
         builder.HasIndex(a => a.ProximaPublicacaoEm)

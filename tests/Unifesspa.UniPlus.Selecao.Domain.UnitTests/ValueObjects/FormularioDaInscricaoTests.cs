@@ -37,7 +37,7 @@ public sealed class FormularioDaInscricaoTests
             new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> { ["G"] = [new("1", new Dictionary<string, JsonElement> { ["B"] = JsonSerializer.SerializeToElement(1) })] },
             [new(FormularioDeTeste.CodigoDaInscricao, "T", Guid.Empty, "hash")]),
         new Dictionary<string, JsonElement> { ["D"] = JsonSerializer.SerializeToElement(alteracao == "derivado" ? 2 : 1) },
-        new Dictionary<string, DefinicaoDaResposta> { ["A"] = new(TipoDoValorDeResposta.Texto, alteracao == "definicao", false) });
+        new Dictionary<string, DefinicaoDaResposta> { ["A"] = new(TipoDoValorDeResposta.Texto, alteracao == "definicao", false) }, FormulariosDasRespostas.Vazio);
 
     [Fact]
     public void Reidratar_ColecoesAlteradas_PreservaOsDados()
@@ -47,7 +47,7 @@ public sealed class FormularioDaInscricaoTests
         PreenchimentoDoCandidato preenchimento = PreenchimentoDoCandidato.Criar(
             OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(),
             new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []);
-        FormularioDaInscricao formulario = FormularioDaInscricao.Reidratar(Guid.NewGuid(), preenchimento, derivados, definicoes);
+        FormularioDaInscricao formulario = FormularioDaInscricao.Reidratar(Guid.NewGuid(), preenchimento, derivados, definicoes, FormulariosDasRespostas.Vazio);
         derivados.Clear();
         definicoes.Clear();
         formulario.Derivados["A"].GetInt32().Should().Be(1);
@@ -63,8 +63,8 @@ public sealed class FormularioDaInscricaoTests
         Guid versao = Guid.NewGuid();
         Dictionary<string, JsonElement> derivados = new() { ["A"] = JsonSerializer.SerializeToElement(1) };
         Dictionary<string, DefinicaoDaResposta> definicoes = new();
-        FormularioDaInscricao primeiro = FormularioDaInscricao.Reidratar(versao, preenchimento, derivados, definicoes);
-        FormularioDaInscricao segundo = FormularioDaInscricao.Reidratar(versao, preenchimento, derivados, definicoes);
+        FormularioDaInscricao primeiro = FormularioDaInscricao.Reidratar(versao, preenchimento, derivados, definicoes, FormulariosDasRespostas.Vazio);
+        FormularioDaInscricao segundo = FormularioDaInscricao.Reidratar(versao, preenchimento, derivados, definicoes, FormulariosDasRespostas.Vazio);
         primeiro.Should().Be(segundo);
         primeiro.GetHashCode().Should().Be(segundo.GetHashCode());
     }

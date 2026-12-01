@@ -61,13 +61,13 @@ public sealed class ObterComprovanteDaInscricaoQueryHandlerTests
     }
 
     private static Inscricao Iniciar(Cpf cpf, string contaId, Guid versaoId) =>
-        Inscricao.Iniciar(ProcessoId, cpf, contaId, "https://issuer", versaoId).Value!;
+        Inscricao.Iniciar(ProcessoId, cpf, contaId, "https://issuer", versaoId, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
 
     private static Inscricao Cancelada(Cpf cpf) => Inscricao.Reidratar(Guid.CreateVersion7(), ProcessoId,
             TitularDaInscricao.Reidratar(cpf, "conta-1", "https://issuer"),
             EstadoDaInscricao.Reidratar(SituacaoInscricao.Cancelada, "000123", CancelamentoDaInscricao.Reidratar(Instante, "conta-1", "a pedido do candidato")),
             FormularioDaInscricao.Reidratar(Guid.CreateVersion7(), PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
-                new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>()), 2, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
+                new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio), 2, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
 
     private static ComprovanteNaPosicao Posicao(Inscricao inscricao, int numero, int total) => new(
         ComprovanteInscricao.Emitir(

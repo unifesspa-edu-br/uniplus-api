@@ -20,6 +20,11 @@ internal sealed class OcorrenciaDeGrupoDaInscricaoRecordConfiguration : IEntityT
 
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
 
+        builder.Property(o => o.PreenchimentoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Identificador do preenchimento ao qual pertence.");
+        builder.HasOne<PreenchimentoDoFormularioRecord>().WithMany().HasForeignKey(o => o.PreenchimentoId)
+            .HasConstraintName("fk_grupos_da_inscricao_preenchimentos_do_formulario").OnDelete(DeleteBehavior.NoAction);
+        builder.HasIndex(o => o.PreenchimentoId).HasDatabaseName("ix_grupos_da_inscricao_preenchimento");
+
         builder.ToTable("grupos_da_inscricao", t => t.HasComment(
             "Uma ocorrência de grupo repetível da inscrição, como cada dependente de um grupo de dependentes."));
 
@@ -36,8 +41,7 @@ internal sealed class OcorrenciaDeGrupoDaInscricaoRecordConfiguration : IEntityT
             .HasForeignKey(o => o.InscricaoId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasIndex(o => new { o.InscricaoId, o.GrupoCodigo, o.MembroId })
-            .IsUnique()
-            .HasDatabaseName("ux_grupos_da_inscricao_membro");
+        builder.HasAlternateKey(o => new { o.InscricaoId, o.GrupoCodigo, o.MembroId })
+            .HasName("ux_grupos_da_inscricao_membro");
     }
 }

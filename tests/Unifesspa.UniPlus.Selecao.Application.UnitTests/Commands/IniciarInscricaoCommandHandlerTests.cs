@@ -81,7 +81,7 @@ public sealed class IniciarInscricaoCommandHandlerTests
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
         Cenario cenario = MontarCriacao(cpf);
         Inscricao existente = Inscricao.Iniciar(
-            ProcessoId, cpf, "conta-original", "https://issuer", cenario.Versao.Id).Value!;
+            ProcessoId, cpf, "conta-original", "https://issuer", cenario.Versao.Id, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
 
         IInscricaoRepository inscricaoRepository = cenario.Inscricoes;
         inscricaoRepository.ObterAtivaPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>()).Returns(existente);
@@ -149,10 +149,60 @@ public sealed class IniciarInscricaoCommandHandlerTests
         await cenario.Inscricoes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
     }
 
+    [Fact]
+    public async Task Handle_SemFormularioDoCpf_RecusaSemAdicionar()
+    {
+        Cpf cpf = PersonasDeTeste.FernandaDrumond;
+        Cenario cenario = MontarCriacao(cpf, incluirCpf: false);
+        Result<InscricaoDto> resultado = await Iniciar(cenario, cpf, new RelogioFixo(DentroDoPeriodo));
+
+        resultado.Error!.Code.Should().Be(FormularioProcessoErrorCodes.InscricaoSemConjuntoBasico);
+        await cenario.Inscricoes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task Handle_SemContaESemFormularioDoCpf_DevolveAsDuasRecusas()
+    {
+        Cpf cpf = PersonasDeTeste.FernandaDrumond;
+        Cenario cenario = MontarCriacao(cpf, incluirCpf: false);
+        Result<InscricaoDto> resultado = await Iniciar(cenario, cpf, new RelogioFixo(DentroDoPeriodo), "");
+
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(
+            InscricaoErrorCodes.ContaIdObrigatorio, FormularioProcessoErrorCodes.InscricaoSemConjuntoBasico);
+        await cenario.Inscricoes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task Handle_VersaoDoEnvelopeDesconhecida_RecusaSemAdicionar()
+    {
+        Cpf cpf = PersonasDeTeste.FernandaDrumond;
+        Cenario cenario = MontarCriacao(cpf);
+        cenario.Codecs.LeAVersao(cenario.Versao.SchemaVersion).Returns(false);
+        Result<InscricaoDto> resultado = await Iniciar(cenario, cpf, new RelogioFixo(DentroDoPeriodo));
+
+        resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.VersaoDesconhecida);
+        await cenario.Inscricoes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+    }
+
+    [Fact(DisplayName = "Configuração divulgada ilegível: todos os erros da leitura chegam a quem pediu, e a configuração é aberta uma vez só")]
+    public async Task Handle_ConfiguracaoIlegivel_DevolveTodosOsErrosDaLeitura()
+    {
+        Cpf cpf = PersonasDeTeste.FernandaDrumond;
+        Cenario cenario = MontarCriacao(cpf);
+        cenario.Codecs.Reidratar(cenario.Versao).Returns(Result<EnvelopeReidratado>.ValidationFailure([
+            new FieldError("/primeiro", new DomainError("envelope.primeiro", "Primeiro erro da leitura.")),
+            new FieldError("/segundo", new DomainError("envelope.segundo", "Segundo erro da leitura."))]));
+        Result<InscricaoDto> resultado = await Iniciar(cenario, cpf, new RelogioFixo(DentroDoPeriodo));
+
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal("envelope.primeiro", "envelope.segundo");
+        cenario.Codecs.Received(1).Reidratar(cenario.Versao);
+        await cenario.Inscricoes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+    }
+
     private static (Cenario, Inscricao) ComInscricaoAtiva(Cpf cpf)
     {
         Cenario cenario = MontarCriacao(cpf);
-        Inscricao existente = Inscricao.Iniciar(ProcessoId, cpf, "conta-1", "https://issuer", cenario.Versao.Id).Value!;
+        Inscricao existente = Inscricao.Iniciar(ProcessoId, cpf, "conta-1", "https://issuer", cenario.Versao.Id, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
         cenario.Inscricoes.ObterAtivaPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>()).Returns(existente);
         return (cenario, existente);
     }
@@ -162,7 +212,7 @@ public sealed class IniciarInscricaoCommandHandlerTests
             TitularDaInscricao.Reidratar(cpf, "conta-1", "https://issuer"),
             EstadoDaInscricao.Reidratar(SituacaoInscricao.Cancelada, "000123", CancelamentoDaInscricao.Reidratar(DataHoraFixa, "conta-1", "a pedido do candidato")),
             FormularioDaInscricao.Reidratar(versaoId, PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
-                new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>()), 2, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
+                new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio), 2, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
 
     private static readonly DateTimeOffset DentroDoPeriodo = DivulgacaoDeTeste.DentroDoPeriodo;
 
@@ -173,9 +223,9 @@ public sealed class IniciarInscricaoCommandHandlerTests
         IRegistroCodecsEnvelope Codecs,
         VersaoConfiguracao Versao);
 
-    private static Cenario MontarCriacao(Cpf cpf)
+    private static Cenario MontarCriacao(Cpf cpf, bool incluirCpf = true)
     {
-        ConfiguracaoPublicada configuracao = ConfiguracaoComDocumentoNoGrupo(ProcessoSeletivoConformeBuilder.Criar("PS 2026 — Inscrição"));
+        ConfiguracaoPublicada configuracao = ConfiguracaoComDocumentoNoGrupo(ProcessoSeletivoConformeBuilder.Criar("PS 2026 — Inscrição"), incluirCpf);
         VersaoConfiguracao versao = VersaoDoCenario();
         EnvelopeReidratado envelope = new(
             configuracao,
@@ -200,13 +250,14 @@ public sealed class IniciarInscricaoCommandHandlerTests
         .ComCampos(Dado("RG_NUMERO_MEMBRO", 0, "RG do membro", Obrigatoriedade.Sempre, "IDENTIFICADOR"))
         .Construir();
 
-    private static ConfiguracaoPublicada ConfiguracaoComDocumentoNoGrupo(ProcessoSeletivo processoBase) => new ConfiguracaoPublicada(
+    private static ConfiguracaoPublicada ConfiguracaoComDocumentoNoGrupo(ProcessoSeletivo processoBase, bool incluirCpf) => new ConfiguracaoPublicada(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. processoBase.CronogramaFases]),
             new AvaliacaoDeclarada([.. processoBase.Etapas], [.. processoBase.CriteriosDesempate], processoBase.Classificacao!),
             new VagasDeclaradas([.. processoBase.DistribuicaoVagas], 1, processoBase.Fada is not null,
                 processoBase.Fada, null, processoBase.AtendimentoEspecializado!),
             new ExigenciasDeclaradas([.. processoBase.DocumentosExigidos], []),
             new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([
+            .. incluirCpf ? [DadoColetadoDeTeste.Coletando("CPF", 2).DeTexto("LIVRE").NoFormulario(processoBase.Formularios.Single()).Construir()] : Array.Empty<DadoColetado>(),
             Dado("RG_NUMERO", 0, "RG", Obrigatoriedade.Sempre, "IDENTIFICADOR"),
             Dado("NOME_SOCIAL", 1, "Nome social", Obrigatoriedade.Nunca, "PESSOAL"),
         ], [GrupoComDocumento()]), [GrupoComDocumento()], [.. processoBase.Formularios], [],

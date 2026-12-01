@@ -5,8 +5,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
-using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 [System.Diagnostics.CodeAnalysis.SuppressMessage(
@@ -21,16 +19,15 @@ internal sealed class AceiteDaInscricaoRecordConfiguration : IEntityTypeConfigur
 
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
 
-        builder.ToTable("aceites_da_inscricao", t =>
-        {
-            t.HasComment("O aceite de um termo na inscrição, com a versão e o hash da versão fixada.");
-            t.HasCheckConstraint("ck_aceites_da_inscricao_formulario_codigo_formato", $"formulario_codigo ~ '{FormatoDoCodigo.ExpressaoNoBanco}'");
-        });
+        builder.ToTable("aceites_da_inscricao", t => t.HasComment("O aceite de um termo na inscrição, com a versão e o hash da versão fixada."));
 
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Id).ValueGeneratedNever();
 
-        builder.Property(a => a.FormularioCodigo).HasMaxLength(CodigoDoFormulario.TamanhoMaximo).IsRequired();
+        builder.Property(a => a.PreenchimentoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Identificador do preenchimento ao qual pertence.");
+        builder.HasOne<PreenchimentoDoFormularioRecord>().WithMany().HasForeignKey(a => a.PreenchimentoId)
+            .HasConstraintName("fk_aceites_da_inscricao_preenchimentos_do_formulario").OnDelete(DeleteBehavior.NoAction);
+        builder.HasIndex(a => a.PreenchimentoId).HasDatabaseName("ix_aceites_da_inscricao_preenchimento");
         builder.Property(a => a.TermoCodigo).IsRequired();
         builder.Property(a => a.HashVersao).IsRequired();
 
@@ -39,7 +36,7 @@ internal sealed class AceiteDaInscricaoRecordConfiguration : IEntityTypeConfigur
             .HasForeignKey(a => a.InscricaoId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasIndex(a => new { a.InscricaoId, a.Ordem })
+        builder.HasIndex(a => new { a.PreenchimentoId, a.Ordem })
             .IsUnique()
             .HasDatabaseName("ux_aceites_da_inscricao_ordem");
     }

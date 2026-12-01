@@ -46,28 +46,25 @@ public sealed class Inscricao : EntityBase
     /// Cria o rascunho na versão do formulário divulgada no instante do início, já com a resposta do CPF da conta: a
     /// inscrição não tem outra guarda do CPF, e é por essa resposta que ela volta a ser lida.
     /// </summary>
-    public static Result<Inscricao> Iniciar(
-        Guid processoSeletivoId,
-        Cpf cpf,
-        string contaId,
-        string emissorToken,
-        Guid versaoFormularioId)
+    public static Result<Inscricao> Iniciar(Guid processoSeletivoId, Cpf cpf, string contaId,
+        string emissorToken, Guid versaoFormularioId, RespostasAdmitidas admitidas)
     {
+        ArgumentNullException.ThrowIfNull(admitidas);
         Result<TitularDaInscricao> titular = TitularDaInscricao.Identificar(cpf, contaId, emissorToken);
-        if (titular.IsFailure)
-        {
-            return Result<Inscricao>.Failure(titular.Error!);
-        }
-
-        return Result<Inscricao>.Success(CriarInicial(processoSeletivoId, cpf, titular.Value!, versaoFormularioId));
+        List<FieldError> recusas = [.. titular.Errors];
+        if (admitidas.Formularios.FormularioDoDado(ConjuntoBasicoDaInscricao.Cpf) is null)
+            recusas.Add(new FieldError(null, new DomainError(FormularioProcessoErrorCodes.InscricaoSemConjuntoBasico,
+                "A configuração divulgada não contém formulário para todos os dados básicos da inscrição.")));
+        return recusas.Count > 0 ? Result<Inscricao>.ValidationFailure(recusas)
+            : Result<Inscricao>.Success(CriarInicial(processoSeletivoId, cpf, titular.Value!, versaoFormularioId, admitidas));
     }
 
-    private static Inscricao CriarInicial(Guid processoSeletivoId, Cpf cpf, TitularDaInscricao titular, Guid versaoFormularioId) => new()
+    private static Inscricao CriarInicial(Guid processoSeletivoId, Cpf cpf, TitularDaInscricao titular, Guid versaoFormularioId, RespostasAdmitidas admitidas) => new()
     {
         ProcessoSeletivoId = processoSeletivoId,
         Titular = titular,
         Estado = EstadoDaInscricao.Inicial,
-        Formulario = FormularioDaInscricao.Inicial(versaoFormularioId, cpf),
+        Formulario = FormularioDaInscricao.Inicial(versaoFormularioId, cpf).ComFormulariosDasRespostas(admitidas.Formularios),
         Revisao = 1,
     };
 
@@ -95,6 +92,9 @@ public sealed class Inscricao : EntityBase
     /// O ETag forte da revisão corrente — identidade da inscrição dentro dele (sem ela, descartar e recriar reinicia a revisão e um ETag antigo valeria na nova: ABA)
     /// e a versão do formulário, porque o rascunho adotado na memória e o gravado podem estar na mesma revisão em versões diferentes.
     /// </summary>
+    /// <summary>Registra o início do envio de um documento na revisão da inscrição.</summary>
+    public void RegistrarInicioDoEnvioDeDocumento() => Revisao++;
+
     public string ETag => $"\"{Id}:{Revisao}:{Formulario.VersaoFormularioId}\"";
 
     /// <summary>Confere o <c>If-Match</c> contra o <see cref="ETag"/> corrente — <see langword="null"/> quando a mutação pode prosseguir.</summary>
@@ -241,7 +241,7 @@ public sealed class Inscricao : EntityBase
         Formulario = Formulario.ComRespostasAdmitidas(admitidas);
         Formulario = Formulario.ComGruposAdmitidos(admitidas);
         Formulario = Formulario.ComAceitesAdmitidos(admitidas);
-        Formulario = Formulario.ComDefinicoes(admitidas.Definicoes);
+        Formulario = Formulario.ComDefinicoes(admitidas.Definicoes).ComFormulariosDasRespostas(admitidas.Formularios);
         Revisao++;
     }
 
@@ -262,7 +262,7 @@ public sealed class Inscricao : EntityBase
         if (ConferirAindaEmRascunho() is { } erroRascunho) return Result.Failure(erroRascunho);
         List<FieldError> recusas = RecusasAoSalvar(recebido, admitidas);
         if (recusas.Count > 0) return Result.ValidationFailure(recusas);
-        recebido = PreenchimentoDoCandidato.Criar(recebido.Opcoes, recebido.Respostas, recebido.Grupos, recebido.Aceites);
+        recebido = recebido.DescartarValoresOcultosForaDoTipo(admitidas);
         AplicarSalvamento(recebido, admitidas);
         return Result.Success();
     }
@@ -284,7 +284,7 @@ public sealed class Inscricao : EntityBase
         Formulario = Formulario.SalvoComRespostas(recebido.Respostas, admitidas);
         Formulario = Formulario.SalvoComGrupos(recebido.Grupos, admitidas);
         Formulario = Formulario.ComAceites(recebido.Aceites);
-        Formulario = Formulario.ComDefinicoes(admitidas.Definicoes);
+        Formulario = Formulario.ComDefinicoes(admitidas.Definicoes).ComFormulariosDasRespostas(admitidas.Formularios);
         Revisao++;
     }
 
@@ -348,7 +348,7 @@ public sealed class Inscricao : EntityBase
         Formulario = Formulario.EnviadoComGrupos(recebido.Grupos, admitidas, apuracao.Avaliacao, conferidos);
         Formulario = Formulario.ComAceites(recebido.Aceites);
         Formulario = Formulario.ComDefinicoes(admitidas.Definicoes.Concat(definicoes)
-            .GroupBy(static f => f.Key, StringComparer.Ordinal).ToDictionary(static g => g.Key, static g => g.Last().Value, StringComparer.Ordinal));
+            .GroupBy(static f => f.Key, StringComparer.Ordinal).ToDictionary(static g => g.Key, static g => g.Last().Value, StringComparer.Ordinal)).ComFormulariosDasRespostas(admitidas.Formularios);
         Estado = Estado.SubmeterAposConferencia(numero);
         Revisao++;
     }

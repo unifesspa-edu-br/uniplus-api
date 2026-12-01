@@ -54,7 +54,7 @@ public sealed class DocumentoDaInscricaoIntegrationTests : IClassFixture<Inscric
         UniPlusDbContext context = _db.CreateDbContext();
         Inscricao inscricao = await GravarInscricaoAsync(context);
         DocumentoExigido laudo = ExigenciaDoLaudo();
-        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricao.Id, laudo, null);
+        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricao.Id, context.PreenchimentosDoFormulario.Local.Single(p => p.InscricaoId == inscricao.Id).Id, laudo, null, null).Value!;
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
             apresentacao.Id, inscricao.Id, laudo, "application/pdf", Pdf.Length, TimeProvider.System, PrazosDoArquivoEnviado.Envio).Value!;
         DocumentoDaInscricaoRepository repositorio = new(context);
@@ -67,7 +67,7 @@ public sealed class DocumentoDaInscricaoIntegrationTests : IClassFixture<Inscric
     private async Task<Inscricao> GravarInscricaoAsync(UniPlusDbContext context)
     {
         InscricaoRepository inscricoes = RepositoriosDaInscricaoDeTeste.Inscricoes(context, _db);
-        Inscricao inscricao = Inscricao.Iniciar(Guid.CreateVersion7(), PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer", Guid.CreateVersion7()).Value!;
+        Inscricao inscricao = CenarioDaInscricaoGravada.NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
         await inscricoes.AdicionarAsync(inscricao);
         return inscricao;
     }
@@ -122,12 +122,15 @@ public sealed class DocumentoDaInscricaoIntegrationTests : IClassFixture<Inscric
     [Fact(DisplayName = "O banco recusa a apresentação sem nome do documento")]
     public async Task Apresentacao_NomeDoDocumentoVazio_BancoRecusa()
     {
-        await using UniPlusDbContext context = _db.CreateDbContext();
+        using ArquivoPendenteDaInscricao pendente = await PendenteAsync();
+        UniPlusDbContext context = pendente.Context;
+        Guid preenchimentoId = pendente.Arquivo.ApresentacaoId is { } id
+            ? (await context.ApresentacoesDeDocumento.SingleAsync(a => a.Id == id)).PreenchimentoId : throw new InvalidOperationException();
 
         Func<Task> inserir = async () => await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO selecao.apresentacoes_de_documento (id, inscricao_id, exigencia_id, nome_do_documento, created_at) " +
-            "VALUES ({0}, {1}, {2}, ' ', now())",
-            Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+            "INSERT INTO selecao.apresentacoes_de_documento (id, inscricao_id, preenchimento_id, exigencia_id, nome_do_documento, created_at) " +
+            "VALUES ({0}, {1}, {2}, {3}, ' ', now())",
+            Guid.CreateVersion7(), pendente.Arquivo.InscricaoId, preenchimentoId, Guid.CreateVersion7());
 
         Npgsql.PostgresException erro = (await inserir.Should().ThrowAsync<Exception>()).Which as Npgsql.PostgresException
             ?? throw new InvalidOperationException("O banco devia recusar com uma violação de CHECK.");

@@ -7,6 +7,7 @@ using Commands.DocumentosDaInscricao;
 using Domain.Entities;
 using Domain.Errors;
 using Domain.Interfaces;
+using Domain.ValueObjects;
 
 using DTOs;
 
@@ -59,7 +60,7 @@ public sealed class InicioDoEnvioDeDocumento(
         ExigenciaDaInscricao.Localizada localizada = busca.Value!;
         IReadOnlyList<FieldError> doPrazo = await RecusasDoPrazoAsync(inscricao, localizada, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<FieldError> daOcorrencia = DaOcorrencia(inscricao, localizada, pedido.OcorrenciaId);
-        IReadOnlyList<FieldError> daApresentacao = await RecusasDaApresentacaoAsync(inscricao, pedido, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<FieldError> daApresentacao = await RecusasDaApresentacaoAsync(inscricao, localizada, pedido, cancellationToken).ConfigureAwait(false);
         return [.. doPrazo, .. daOcorrencia, .. daApresentacao,
             .. ArquivoDaApresentacao.RecusasDoArquivo(localizada.Exigencia, pedido.TipoDeMidia, pedido.TamanhoBytes)];
     }
@@ -73,14 +74,14 @@ public sealed class InicioDoEnvioDeDocumento(
     }
 
     private async Task<IReadOnlyList<FieldError>> RecusasDaApresentacaoAsync(
-        Inscricao inscricao, PedidoParcial pedido, CancellationToken cancellationToken)
+        Inscricao inscricao, ExigenciaDaInscricao.Localizada localizada, PedidoParcial pedido, CancellationToken cancellationToken)
     {
         if (pedido is not { ExigenciaId: { } exigenciaId, ApresentacaoId: { } apresentacaoId })
         {
             return [];
         }
 
-        Result<ApresentacaoDeDocumento> conferida = await ConferirApresentacaoAsync(inscricao, exigenciaId, pedido.OcorrenciaId, apresentacaoId, cancellationToken).ConfigureAwait(false);
+        Result<ApresentacaoDeDocumento> conferida = await ConferirApresentacaoAsync(inscricao, exigenciaId, localizada.GrupoRepetido, pedido.OcorrenciaId, apresentacaoId, cancellationToken).ConfigureAwait(false);
         return conferida.IsFailure ? [new FieldError("apresentacaoId", conferida.Error!)] : [];
     }
 
@@ -114,25 +115,12 @@ public sealed class InicioDoEnvioDeDocumento(
     private async Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> IniciarDoPedidoAsync(
         Inscricao inscricao, PedidoDeEnvioCompleto pedido, CancellationToken cancellationToken)
     {
-        int revisaoLida = inscricao.Revisao;
         Result adotada = await versao.AdotarAsync(inscricao, cancellationToken).ConfigureAwait(false);
         if (adotada.IsFailure)
         {
             return Result<IniciarEnvioDeDocumentoDaInscricaoDto>.Failure(adotada.Error!);
         }
-        return await AvancarRevisaoAsync(inscricao, revisaoLida, cancellationToken).ConfigureAwait(false)
-            ? await ResolverExigenciaAsync(inscricao, pedido, cancellationToken).ConfigureAwait(false)
-            : Result<IniciarEnvioDeDocumentoDaInscricaoDto>.Failure(AcessoAoDocumentoDaInscricao.InscricaoAlterada);
-    }
-
-    private async Task<bool> AvancarRevisaoAsync(Inscricao inscricao, int revisaoLida, CancellationToken cancellationToken)
-    {
-        if (inscricao.Revisao != revisaoLida)
-        {
-            await inscricaoRepository.AtualizarAsync(inscricao, cancellationToken).ConfigureAwait(false);
-            return true;
-        }
-        return await inscricaoRepository.TentarAvancarRevisaoAsync(inscricao.Id, revisaoLida, apenasRascunho: false, cancellationToken).ConfigureAwait(false);
+        return await ResolverExigenciaAsync(inscricao, pedido, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> ResolverExigenciaAsync(
@@ -144,14 +132,31 @@ public sealed class InicioDoEnvioDeDocumento(
         {
             return Result<IniciarEnvioDeDocumentoDaInscricaoDto>.Failure(contexto.Error!);
         }
+        return await ConferirPedidoAsync(inscricao, pedido, contexto.Value!, cancellationToken).ConfigureAwait(false);
+    }
 
-        Result<ExigenciaDaInscricao.Localizada> encontrada = LocalizarNaVersao(pedido.ExigenciaId, contexto.Value!);
+    private async Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> ConferirPedidoAsync(
+        Inscricao inscricao, PedidoDeEnvioCompleto pedido, ContextoDaVersaoFixada contexto, CancellationToken cancellationToken)
+    {
+        Result<ExigenciaDaInscricao.Localizada> encontrada = LocalizarNaVersao(pedido.ExigenciaId, contexto);
         IReadOnlyList<FieldError> recusas = await RecusasDoPedidoAsync(
             inscricao, PedidoParcial.De(pedido), encontrada, cancellationToken).ConfigureAwait(false);
 
-        return recusas.Count > 0
-            ? Result<IniciarEnvioDeDocumentoDaInscricaoDto>.ValidationFailure(recusas)
-            : await IniciarArquivoAsync(inscricao, pedido, encontrada.Value!.Exigencia, cancellationToken).ConfigureAwait(false);
+        if (recusas.Count > 0)
+        {
+            return Result<IniciarEnvioDeDocumentoDaInscricaoDto>.ValidationFailure(recusas);
+        }
+
+        return await RegistrarEIniciarArquivoAsync(inscricao, pedido, encontrada.Value!, contexto.Configuracao, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> RegistrarEIniciarArquivoAsync(
+        Inscricao inscricao, PedidoDeEnvioCompleto pedido, ExigenciaDaInscricao.Localizada localizada,
+        ConfiguracaoAvaliavel configuracao, CancellationToken cancellationToken)
+    {
+        inscricao.RegistrarInicioDoEnvioDeDocumento();
+        await inscricaoRepository.AtualizarAsync(inscricao, cancellationToken).ConfigureAwait(false);
+        return await IniciarArquivoAsync(inscricao, pedido, localizada, configuracao, cancellationToken).ConfigureAwait(false);
     }
 
     private static Result<ExigenciaDaInscricao.Localizada> LocalizarNaVersao(Guid exigenciaId, ContextoDaVersaoFixada contexto)
@@ -167,9 +172,10 @@ public sealed class InicioDoEnvioDeDocumento(
     }
 
     private async Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> IniciarArquivoAsync(
-        Inscricao inscricao, PedidoDeEnvioCompleto pedido, DocumentoExigido exigencia, CancellationToken cancellationToken)
+        Inscricao inscricao, PedidoDeEnvioCompleto pedido, ExigenciaDaInscricao.Localizada localizada, ConfiguracaoAvaliavel configuracao, CancellationToken cancellationToken)
     {
-        Result<ApresentacaoDeDocumento> apresentacao = await ResolverApresentacaoAsync(pedido, inscricao, exigencia, cancellationToken).ConfigureAwait(false);
+        (Result<ApresentacaoDeDocumento> apresentacao, bool nova) = await ResolverApresentacaoAsync(pedido, inscricao, localizada, configuracao, cancellationToken).ConfigureAwait(false);
+        DocumentoExigido exigencia = localizada.Exigencia;
         if (apresentacao.IsFailure)
         {
             return Result<IniciarEnvioDeDocumentoDaInscricaoDto>.Failure(apresentacao.Error!);
@@ -178,7 +184,7 @@ public sealed class InicioDoEnvioDeDocumento(
             pedido.TipoDeMidia, pedido.TamanhoBytes, timeProvider, PrazosDoArquivoEnviado.Envio);
         return arquivo.IsFailure
             ? Result<IniciarEnvioDeDocumentoDaInscricaoDto>.ValidationFailure(arquivo.Errors)
-            : await PrepararGravacaoAsync(arquivo.Value!, apresentacao.Value!, pedido.ApresentacaoId is null, cancellationToken).ConfigureAwait(false);
+            : await PrepararGravacaoAsync(arquivo.Value!, apresentacao.Value!, nova, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> PrepararGravacaoAsync(
@@ -213,34 +219,52 @@ public sealed class InicioDoEnvioDeDocumento(
                     : "Esta exigência vale por ocorrência: informe uma ocorrência que a inscrição tenha.");
     }
 
-    /// <summary>
-    /// Uma apresentação só é reaproveitada quando a requisição traz o id dela e ela é desta inscrição,
-    /// desta exigência e desta ocorrência; sem o id, abre-se uma nova — a frente e o verso que o cliente
-    /// não junta não escolhem uma apresentação por conta própria.
-    /// </summary>
-    private async Task<Result<ApresentacaoDeDocumento>> ResolverApresentacaoAsync(
-        PedidoDeEnvioCompleto pedido,
-        Inscricao inscricao,
-        DocumentoExigido exigencia,
-        CancellationToken cancellationToken)
+    private async Task<(Result<ApresentacaoDeDocumento>, bool)> ResolverApresentacaoAsync(
+        PedidoDeEnvioCompleto pedido, Inscricao inscricao, ExigenciaDaInscricao.Localizada localizada, ConfiguracaoAvaliavel configuracao, CancellationToken cancellationToken)
     {
-        if (pedido.ApresentacaoId is not { } id)
+        string? membro = localizada.GrupoRepetido is null ? null : pedido.OcorrenciaId;
+        if (pedido.ApresentacaoId is { } id)
         {
-            return Result<ApresentacaoDeDocumento>.Success(
-                ApresentacaoDeDocumento.Criar(inscricao.Id, exigencia, string.IsNullOrWhiteSpace(pedido.OcorrenciaId) ? null : pedido.OcorrenciaId));
+            return (await ConferirApresentacaoAsync(inscricao, pedido.ExigenciaId, localizada.GrupoRepetido, membro, id, cancellationToken).ConfigureAwait(false), false);
         }
+        return await ResolverApresentacaoVigenteAsync(pedido, inscricao, localizada, configuracao, membro, cancellationToken).ConfigureAwait(false);
+    }
 
-        return await ConferirApresentacaoAsync(inscricao, pedido.ExigenciaId, pedido.OcorrenciaId, id, cancellationToken).ConfigureAwait(false);
+    private async Task<(Result<ApresentacaoDeDocumento>, bool)> ResolverApresentacaoVigenteAsync(
+        PedidoDeEnvioCompleto pedido, Inscricao inscricao, ExigenciaDaInscricao.Localizada localizada,
+        ConfiguracaoAvaliavel configuracao, string? membro, CancellationToken cancellationToken)
+    {
+        ApresentacaoDeDocumento? existente = await documentoRepository.ObterApresentacaoVigenteAsync(
+            inscricao.Id, pedido.ExigenciaId, localizada.GrupoRepetido, membro, cancellationToken).ConfigureAwait(false);
+        if (existente is not null)
+        {
+            return (Result<ApresentacaoDeDocumento>.Success(existente), false);
+        }
+        Guid preenchimento = await ObterOuCriarPreenchimentoAsync(inscricao, localizada.Exigencia, configuracao, cancellationToken).ConfigureAwait(false);
+        return (ApresentacaoDeDocumento.Criar(inscricao.Id, preenchimento, localizada.Exigencia, localizada.GrupoRepetido, membro), true);
+    }
+
+    private async Task<Guid> ObterOuCriarPreenchimentoAsync(
+        Inscricao inscricao, DocumentoExigido exigencia, ConfiguracaoAvaliavel configuracao, CancellationToken cancellationToken)
+    {
+        string codigo = exigencia.FormularioCodigo.Valor;
+        Guid? existente = await documentoRepository.ObterPreenchimentoAsync(inscricao.Id, codigo, cancellationToken).ConfigureAwait(false);
+        if (existente is { } id)
+        {
+            return id;
+        }
+        string fase = configuracao.Fases.Single(f => f.Id == exigencia.ExigidoNaFaseId).Chave.Valor;
+        return await documentoRepository.CriarPreenchimentoAsync(
+            inscricao.Id, codigo, fase, inscricao.Formulario.VersaoFormularioId, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<ApresentacaoDeDocumento>> ConferirApresentacaoAsync(
-        Inscricao inscricao, Guid exigenciaId, string? ocorrenciaId, Guid id, CancellationToken cancellationToken)
+        Inscricao inscricao, Guid exigenciaId, string? grupoCodigo, string? membroId, Guid id, CancellationToken cancellationToken)
     {
         ApresentacaoDeDocumento? existente = await documentoRepository.ObterApresentacaoAsync(id, cancellationToken).ConfigureAwait(false);
-        return existente is not null
-            && existente.InscricaoId == inscricao.Id
-            && existente.ExigenciaId == exigenciaId
-            && string.Equals(existente.OcorrenciaId, string.IsNullOrWhiteSpace(ocorrenciaId) ? null : ocorrenciaId, StringComparison.Ordinal)
+        return existente is not null && existente.InscricaoId == inscricao.Id && existente.ExigenciaId == exigenciaId
+            && string.Equals(existente.GrupoCodigo, grupoCodigo, StringComparison.Ordinal)
+            && string.Equals(existente.MembroId, string.IsNullOrWhiteSpace(membroId) ? null : membroId, StringComparison.Ordinal)
                 ? Result<ApresentacaoDeDocumento>.Success(existente)
                 : Result<ApresentacaoDeDocumento>.Failure(new DomainError(
                     DocumentoDaInscricaoErrorCodes.ApresentacaoNaoEncontrada, "Apresentação não encontrada para esta exigência."));

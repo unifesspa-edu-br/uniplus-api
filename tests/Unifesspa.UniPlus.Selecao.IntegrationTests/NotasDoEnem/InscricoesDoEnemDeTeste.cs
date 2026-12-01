@@ -68,12 +68,34 @@ internal static class InscricoesDoEnemDeTeste
             SelecaoEncryptionKeys.IdentificadoresAesGcm, JsonSerializer.SerializeToUtf8Bytes(dados.Pessoa.Cpf));
         byte[] indice = await new CalculadorDoIndiceCegoDoCpf(blindIndex).ComputarAsync(dados.Pessoa.Cpf);
         Guid id = Guid.CreateVersion7();
-        context.Inscricoes.Add(Inscricao(id, indice, dados));
-        context.RespostasDaInscricao.Add(RespostaDoCpf(id, cifrado));
-        AdicionarRespostasOpcionais(context, id, dados);
+        InscricaoRecord inscricao = Inscricao(id, indice, dados);
+        context.Inscricoes.Add(inscricao);
+        AdicionarRespostas(context, inscricao, cifrado, dados);
         await context.SaveChangesAsync();
         return id;
     }
+
+    private static void AdicionarRespostas(UniPlusDbContext context, InscricaoRecord inscricao, byte[] cifrado, DadosDaInscricaoDoEnem dados)
+    {
+        Guid preenchimentoId = Guid.CreateVersion7();
+        context.PreenchimentosDoFormulario.Add(Preenchimento(preenchimentoId, inscricao));
+        RespostaDaInscricaoRecord cpf = RespostaDoCpf(inscricao.Id, cifrado);
+        cpf.PreenchimentoId = preenchimentoId;
+        context.RespostasDaInscricao.Add(cpf);
+        AdicionarRespostasOpcionais(context, inscricao.Id, preenchimentoId, dados);
+    }
+
+    private static PreenchimentoDoFormularioRecord Preenchimento(Guid id, InscricaoRecord inscricao) => new()
+    {
+        Id = id,
+        InscricaoId = inscricao.Id,
+        FormularioCodigo = "INSCRICAO",
+        FaseChave = "INSCRICAO",
+        VersaoConfiguracaoId = inscricao.VersaoFormularioId,
+        Motivo = MotivoDoPreenchimento.Formulario,
+        Situacao = SituacaoDoPreenchimento.Rascunho,
+        CreatedAt = InstantePadrao,
+    };
 
     private static InscricaoRecord Inscricao(Guid id, byte[] indice, DadosDaInscricaoDoEnem dados) => new()
     {
@@ -101,16 +123,20 @@ internal static class InscricoesDoEnemDeTeste
         ValorCifrado = cifrado,
     };
 
-    private static void AdicionarRespostasOpcionais(UniPlusDbContext context, Guid inscricaoId, DadosDaInscricaoDoEnem dados)
+    private static void AdicionarRespostasOpcionais(UniPlusDbContext context, Guid inscricaoId, Guid preenchimentoId, DadosDaInscricaoDoEnem dados)
     {
         if (dados.Edicao is not null)
         {
-            context.RespostasDaInscricao.Add(RespostaDaEdicao(inscricaoId, dados.Edicao));
+            RespostaDaInscricaoRecord edicao = RespostaDaEdicao(inscricaoId, dados.Edicao);
+            edicao.PreenchimentoId = preenchimentoId;
+            context.RespostasDaInscricao.Add(edicao);
         }
 
         if (dados.Nome is not null)
         {
-            context.RespostasDaInscricao.Add(RespostaDoNome(inscricaoId, dados.Nome));
+            RespostaDaInscricaoRecord nome = RespostaDoNome(inscricaoId, dados.Nome);
+            nome.PreenchimentoId = preenchimentoId;
+            context.RespostasDaInscricao.Add(nome);
         }
     }
 

@@ -152,7 +152,7 @@ public sealed class ProjecaoDaAvaliacaoDaInscricaoTests
             new HashSet<string>(StringComparer.Ordinal),
             new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal),
             new HashSet<Guid>(),
-            new Dictionary<TermoNoFormulario, TermoAdmitido>());
+            new Dictionary<TermoNoFormulario, TermoAdmitido>(), FormulariosDasRespostas.Vazio);
 
     private static DocumentoExigido Documento(FaseCronograma fase, PapelDoFormularioDeTeste papel, ModeloDaExigencia? modelo = null) =>
         DocumentoExigidoDeTeste.Novo()

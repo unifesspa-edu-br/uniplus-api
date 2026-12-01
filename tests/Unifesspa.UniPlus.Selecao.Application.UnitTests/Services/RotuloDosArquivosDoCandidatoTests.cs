@@ -32,7 +32,7 @@ public sealed class RotuloDosArquivosDoCandidatoTests
 
     private ArquivoDaApresentacao Enviar(DocumentoExigido exigencia, string? ocorrencia, int minuto, string hash)
     {
-        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(InscricaoId, exigencia, ocorrencia);
+        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(InscricaoId, Guid.NewGuid(), exigencia, ocorrencia is null ? null : "FAMILIA", ocorrencia).Value!;
         RelogioFixo relogio = new(DateTimeOffset.UnixEpoch.AddMinutes(minuto));
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
             apresentacao.Id, InscricaoId, exigencia, "application/pdf", 1024, relogio, TimeSpan.FromMinutes(15)).Value!;
@@ -93,7 +93,7 @@ public sealed class RotuloDosArquivosDoCandidatoTests
     [Fact(DisplayName = "O arquivo ainda não verificado tem rótulo, mas não tem nome de download")]
     public async Task NaoVerificado_SemNomeDeDownload()
     {
-        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(InscricaoId, _laudo, null);
+        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(InscricaoId, Guid.NewGuid(), _laudo, null, null).Value!;
         ArquivoDaApresentacao emVerificacao = ArquivoDaApresentacao.IniciarPendente(
             apresentacao.Id, InscricaoId, _laudo, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         emVerificacao.Confirmar("\"etag\"", TimeProvider.System);

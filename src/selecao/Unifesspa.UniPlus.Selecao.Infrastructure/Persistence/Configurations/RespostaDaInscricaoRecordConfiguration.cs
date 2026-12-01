@@ -33,6 +33,13 @@ internal sealed class RespostaDaInscricaoRecordConfiguration : IEntityTypeConfig
     {
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Sensivel);
 
+        builder.Property(r => r.PreenchimentoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Identificador do preenchimento ao qual pertence.");
+        builder.HasOne<PreenchimentoDoFormularioRecord>().WithMany().HasForeignKey(r => r.PreenchimentoId)
+            .HasConstraintName("fk_respostas_da_inscricao_preenchimentos_do_formulario").OnDelete(DeleteBehavior.NoAction);
+        builder.HasIndex(r => r.PreenchimentoId).HasDatabaseName("ix_respostas_da_inscricao_preenchimento");
+        builder.Property(r => r.RecursoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Identificador do recurso, quando houver.");
+        builder.Property(r => r.DataDeReferencia).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Data usada para calcular a resposta.");
+
         builder.Property(r => r.InscricaoId).HasComment("Identificador da inscrição à qual pertence.");
         builder.Property(r => r.OcorrenciaId).HasComment("Identificador da ocorrência de grupo, quando a resposta pertence a um grupo repetível.");
         builder.Property(r => r.Posicao).HasComment("Posição do valor em uma resposta com vários valores; nula para valor único.");
@@ -50,6 +57,7 @@ internal sealed class RespostaDaInscricaoRecordConfiguration : IEntityTypeConfig
         {
             t.HasComment("Um valor respondido na inscrição, na coluna do tipo do dado, com a origem: informado pelo candidato ou calculado a partir de outra resposta.");
             t.HasCheckConstraint("ck_respostas_da_inscricao_valor_do_tipo", SqlDaRestricaoDoValor);
+            t.HasCheckConstraint("ck_respostas_da_inscricao_data_de_referencia", $"data_de_referencia IS NULL OR origem = {SqlDosCodigosDeContrato.Literal(OrigemDaResposta.Calculada)}");
             t.HasCheckConstraint("ck_respostas_da_inscricao_origem", $"origem IN ({SqlDosCodigosDeContrato.Lista<OrigemDaResposta>()})");
         });
     }
@@ -106,7 +114,7 @@ internal sealed class RespostaDaInscricaoRecordConfiguration : IEntityTypeConfig
 
     private static void ConfigurarIndices(EntityTypeBuilder<RespostaDaInscricaoRecord> builder)
     {
-        builder.HasIndex(r => new { r.InscricaoId, r.OcorrenciaId, r.DadoCodigo, r.Posicao })
+        builder.HasIndex(r => new { r.InscricaoId, r.OcorrenciaId, r.DadoCodigo, r.Posicao, r.RecursoId })
             .IsUnique()
             .AreNullsDistinct(false)
             .HasDatabaseName("ux_respostas_da_inscricao_valor");

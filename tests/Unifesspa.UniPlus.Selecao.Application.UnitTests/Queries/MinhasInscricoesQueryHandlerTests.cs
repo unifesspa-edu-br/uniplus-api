@@ -48,7 +48,7 @@ public sealed class MinhasInscricoesQueryHandlerTests
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
         IInscricaoRepository inscricaoRepository = Substitute.For<IInscricaoRepository>();
         inscricaoRepository.ObterTodasPorCpfAsync(cpf, Arg.Any<CancellationToken>())
-            .Returns((IReadOnlyList<Inscricao>)[Inscricao.Iniciar(Guid.CreateVersion7(), cpf, "conta-1", "https://issuer", Guid.CreateVersion7()).Value!]);
+            .Returns((IReadOnlyList<Inscricao>)[Inscricao.Iniciar(Guid.CreateVersion7(), cpf, "conta-1", "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!]);
 
         Result<IReadOnlyList<MinhaInscricaoDto>> resultado = await MinhasInscricoesQueryHandler.Handle(new MinhasInscricoesQuery(), inscricaoRepository, SubmeterDeTeste.ComprovantesDe(inscricaoRepository), _apoio.ProcessosSemDivulgacao(), ApoioDaListaDeInscricoes.UsuarioComCpf(cpf, contaId: ""), CancellationToken.None);
 
@@ -74,7 +74,7 @@ public sealed class MinhasInscricoesQueryHandlerTests
     {
         Cpf cpf = PersonasDeTeste.KevinCarvalho;
         Inscricao deOutroContaId = Inscricao.Iniciar(
-            Guid.CreateVersion7(), cpf, "conta-outro", "https://issuer", Guid.CreateVersion7()).Value!;
+            Guid.CreateVersion7(), cpf, "conta-outro", "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
 
         IInscricaoRepository inscricaoRepository = Substitute.For<IInscricaoRepository>();
         inscricaoRepository.ObterTodasPorCpfAsync(cpf, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<Inscricao>)[deOutroContaId]);
@@ -108,7 +108,7 @@ public sealed class MinhasInscricoesQueryHandlerTests
         Cpf cpf = PersonasDeTeste.KevinCarvalho;
         Guid processoId = Guid.CreateVersion7();
         Inscricao cancelada = ApoioDaListaDeInscricoes.InscricaoCancelada(cpf, processoId);
-        Inscricao nova = Inscricao.Iniciar(processoId, cpf, "conta-1", "https://issuer", Guid.CreateVersion7()).Value!;
+        Inscricao nova = Inscricao.Iniciar(processoId, cpf, "conta-1", "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
         Result<IReadOnlyList<MinhaInscricaoDto>> resultado = await _apoio.ListarAsync([cancelada, nova],
             emissoes: [new EmissaoDoComprovante(cancelada.Id, DivulgacaoDeTeste.DentroDoPeriodo)]);
 

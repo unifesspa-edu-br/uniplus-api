@@ -22,7 +22,7 @@ public sealed class InscricaoEquivalenciaTests
         new HashSet<string>(StringComparer.Ordinal) { "CAMPO" },
         new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal),
         new HashSet<Guid>(),
-        new Dictionary<TermoNoFormulario, TermoAdmitido>());
+        new Dictionary<TermoNoFormulario, TermoAdmitido>(), FormulariosDasRespostas.Vazio);
 
     [Fact]
     public void Salvar_RespostasValidas_GravaValorEAvancaRevisao()
@@ -86,7 +86,7 @@ public sealed class InscricaoEquivalenciaTests
         Guid versao = Guid.NewGuid();
         Action adotar = () => inscricao.AdotarVersao(versao, Admitidas with { DoNivelSuperior = null! });
         adotar.Should().Throw<NullReferenceException>();
-        ConferirEstado(inscricao, SituacaoInscricao.Rascunho, null, 1, FormularioDaInscricao.Reidratar(versao, anterior.Preenchimento, anterior.Derivados, anterior.DefinicoesDasRespostas));
+        ConferirEstado(inscricao, SituacaoInscricao.Rascunho, null, 1, FormularioDaInscricao.Reidratar(versao, anterior.Preenchimento, anterior.Derivados, anterior.DefinicoesDasRespostas, anterior.FormulariosDasRespostas));
     }
 
     [Theory]
@@ -114,7 +114,7 @@ public sealed class InscricaoEquivalenciaTests
         Action adotar = () => inscricao.AdotarVersao(versao, Admitidas with { OfertasDeCurso = ofertas });
         adotar.Should().Throw<InvalidOperationException>();
         PreenchimentoDoCandidato preenchimento = anterior.Preenchimento.ComOpcoes(OpcoesDeCursoDaInscricao.Reidratar(anterior.Preenchimento.Opcoes.Primeira, anterior.Preenchimento.Opcoes.Segunda));
-        ConferirEstado(inscricao, SituacaoInscricao.Rascunho, "123", 7, FormularioDaInscricao.Reidratar(versao, preenchimento, anterior.Derivados, anterior.DefinicoesDasRespostas));
+        ConferirEstado(inscricao, SituacaoInscricao.Rascunho, "123", 7, FormularioDaInscricao.Reidratar(versao, preenchimento, anterior.Derivados, anterior.DefinicoesDasRespostas, FormulariosDasRespostas.Vazio));
     }
 
     private static RespostasAdmitidas AdmitidasParaExcecao(string etapa) => Admitidas with
@@ -129,14 +129,14 @@ public sealed class InscricaoEquivalenciaTests
         PreenchimentoDoCandidato preenchimento = anterior.Preenchimento;
         if (etapa != "opcoes") preenchimento = preenchimento.ComOpcoes(OpcoesDeCursoDaInscricao.Reidratar(null, null)).ComRespostas(new Dictionary<string, JsonElement>());
         if (etapa == "aceites") preenchimento = preenchimento.ComGrupos(SemGrupos());
-        return FormularioDaInscricao.Reidratar(versao, preenchimento, anterior.Derivados, anterior.DefinicoesDasRespostas);
+        return FormularioDaInscricao.Reidratar(versao, preenchimento, anterior.Derivados, anterior.DefinicoesDasRespostas, FormulariosDasRespostas.Vazio);
     }
 
     private static Inscricao InscricaoPreenchida() => Inscricao.Reidratar(Guid.NewGuid(), Guid.NewGuid(),
             TitularDaInscricao.Reidratar(PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer"),
             EstadoDaInscricao.Reidratar(SituacaoInscricao.Rascunho, "123", CancelamentoDaInscricao.Reidratar(null, null, null)),
             FormularioDaInscricao.Reidratar(Guid.NewGuid(), PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(Guid.NewGuid(), Guid.NewGuid()), new Dictionary<string, JsonElement> { ["ANTIGO"] = JsonSerializer.SerializeToElement("valor") }, new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> { ["G"] = [new("1", new Dictionary<string, JsonElement>())] }, [new(FormularioDeTeste.CodigoDaInscricao, "T", Guid.NewGuid(), "hash")]),
-                new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>()), 7, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
+                new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio), 7, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
 
     [Fact]
     public void AdotarVersao_ExcecaoNasDefinicoes_PreservaFiltrosAplicados()
@@ -147,7 +147,7 @@ public sealed class InscricaoEquivalenciaTests
         Action adotar = () => inscricao.AdotarVersao(versao, Admitidas with { Definicoes = null! });
         adotar.Should().Throw<ArgumentNullException>();
         PreenchimentoDoCandidato vazio = PreenchimentoDoCandidato.Criar(anterior.Preenchimento.Opcoes, new Dictionary<string, JsonElement>(), SemGrupos(), []);
-        ConferirEstado(inscricao, SituacaoInscricao.Rascunho, null, 1, FormularioDaInscricao.Reidratar(versao, vazio, anterior.Derivados, anterior.DefinicoesDasRespostas));
+        ConferirEstado(inscricao, SituacaoInscricao.Rascunho, null, 1, FormularioDaInscricao.Reidratar(versao, vazio, anterior.Derivados, anterior.DefinicoesDasRespostas, anterior.FormulariosDasRespostas));
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public sealed class InscricaoEquivalenciaTests
         Dictionary<string, JsonElement> derivados = new() { ["D"] = JsonSerializer.SerializeToElement("valor") };
         Action enviar = () => EnviarComMunicipio(inscricao, noGrupo, derivados);
         enviar.Should().Throw<InvalidOperationException>();
-        ConferirEstado(inscricao, SituacaoInscricao.Rascunho, "123", 1, FormularioDaInscricao.Reidratar(anterior.VersaoFormularioId, anterior.Preenchimento, derivados, anterior.DefinicoesDasRespostas));
+        ConferirEstado(inscricao, SituacaoInscricao.Rascunho, "123", 1, FormularioDaInscricao.Reidratar(anterior.VersaoFormularioId, anterior.Preenchimento, derivados, anterior.DefinicoesDasRespostas, anterior.FormulariosDasRespostas));
     }
 
     private static void EnviarComMunicipio(Inscricao inscricao, bool noGrupo, Dictionary<string, JsonElement> derivados)
@@ -199,7 +199,7 @@ public sealed class InscricaoEquivalenciaTests
         Action enviar = () => Enviar(inscricao, new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), null!);
         enviar.Should().Throw<ArgumentNullException>();
         Dictionary<string, DefinicaoDaResposta> definicoes = new(anterior.DefinicoesDasRespostas) { ["CAMPO"] = Admitidas.Definicoes["CAMPO"] };
-        ConferirEstado(inscricao, SituacaoInscricao.Enviada, "123", 2, FormularioDaInscricao.Reidratar(anterior.VersaoFormularioId, anterior.Preenchimento, anterior.Derivados, definicoes));
+        ConferirEstado(inscricao, SituacaoInscricao.Enviada, "123", 2, FormularioDaInscricao.Reidratar(anterior.VersaoFormularioId, anterior.Preenchimento, anterior.Derivados, definicoes, FormulariosDasRespostas.Vazio));
     }
 
     private static void Enviar(Inscricao inscricao, IReadOnlyDictionary<string, JsonElement> derivados,
@@ -218,7 +218,7 @@ public sealed class InscricaoEquivalenciaTests
     }
 
     private static Inscricao NovaInscricao() => Inscricao.Iniciar(
-        Guid.NewGuid(), PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer", Guid.NewGuid()).Value!;
+        Guid.NewGuid(), PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer", Guid.NewGuid(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
 
     private static Dictionary<string, JsonElement> RespostasInvalidas() => new(StringComparer.Ordinal)
     {

@@ -29,6 +29,7 @@
     <Compile Include="../Shared/DecisaoDeAcessoDeTeste.cs" Link="DecisaoDeAcessoDeTeste.cs" />
     <Compile Include="../Shared/TiposDeProcessoDeTeste.cs" Link="TiposDeProcessoDeTeste.cs" />
     <Using Include="Xunit" />
+    <Using Include="Unifesspa.UniPlus.Testes.Compartilhado" />
   </ItemGroup>
 
 
@@ -89,6 +90,7 @@
     <Compile Include="../Shared/ItemBasicoDeTeste.cs" Link="ItemBasicoDeTeste.cs" />
     <Compile Include="../Shared/VersoesPublicadasDeTeste.cs" Link="VersoesPublicadasDeTeste.cs" />
     <Compile Include="../Shared/CatalogoDoConjuntoBasico.cs" Link="CatalogoDoConjuntoBasico.cs" />
+    <Compile Include="../Shared/RespostasAdmitidasDeTeste.cs" Link="RespostasAdmitidasDeTeste.cs" />
     <Compile Include="../Shared/PersonasDeTeste.cs" Link="PersonasDeTeste.cs" />
     <Compile Include="../Shared/ArquivoDoInepSintetico.cs" Link="ArquivoDoInepSintetico.cs" />
     <Compile Include="../Shared/FakeConferenciaEnderecoGeo.cs" Link="FakeConferenciaEnderecoGeo.cs" />

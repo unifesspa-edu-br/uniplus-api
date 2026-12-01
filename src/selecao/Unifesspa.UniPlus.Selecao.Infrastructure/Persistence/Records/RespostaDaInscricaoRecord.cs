@@ -12,6 +12,12 @@ public sealed class RespostaDaInscricaoRecord
 
     public Guid InscricaoId { get; set; }
 
+    public Guid PreenchimentoId { get; set; }
+
+    public Guid? RecursoId { get; set; }
+
+    public DateOnly? DataDeReferencia { get; set; }
+
     /// <summary>A ocorrência do grupo repetível; nula no nível superior do formulário.</summary>
     public Guid? OcorrenciaId { get; set; }
 

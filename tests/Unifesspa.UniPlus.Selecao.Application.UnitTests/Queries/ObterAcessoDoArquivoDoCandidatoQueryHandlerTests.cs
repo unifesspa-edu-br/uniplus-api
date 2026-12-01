@@ -33,7 +33,7 @@ public sealed class ObterAcessoDoArquivoDoCandidatoQueryHandlerTests
 
     public ObterAcessoDoArquivoDoCandidatoQueryHandlerTests()
     {
-        _inscricao = Inscricao.Iniciar(ProcessoId, PersonasDeTeste.KevinCarvalho, "conta-1", "https://issuer", Guid.CreateVersion7()).Value!;
+        _inscricao = Inscricao.Iniciar(ProcessoId, PersonasDeTeste.KevinCarvalho, "conta-1", "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
         _inscricoes.ObterPorIdAsync(_inscricao.Id, Arg.Any<CancellationToken>()).Returns(_inscricao);
         _laudo = DocumentoExigidoDeTeste.Novo()
             .ComTipo("LAUDO", "Laudo médico", "SAUDE")
@@ -49,7 +49,7 @@ public sealed class ObterAcessoDoArquivoDoCandidatoQueryHandlerTests
 
     private ArquivoDaApresentacao Arquivo(Guid inscricaoId, Action<ArquivoDaApresentacao>? estado = null)
     {
-        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricaoId, _laudo, null);
+        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricaoId, Guid.NewGuid(), _laudo, null, null).Value!;
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
             apresentacao.Id, inscricaoId, _laudo, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("\"etag\"", TimeProvider.System);
@@ -121,7 +121,7 @@ public sealed class ObterAcessoDoArquivoDoCandidatoQueryHandlerTests
     [Fact(DisplayName = "O arquivo de outra inscrição recebe a recusa de arquivo inexistente, sem chamar o armazenamento")]
     public async Task DeOutraInscricao_NaoEncontrado()
     {
-        Inscricao deOutraPessoa = Inscricao.Iniciar(ProcessoId, PersonasDeTeste.KevinCarvalho, "conta-2", "https://issuer", Guid.CreateVersion7()).Value!;
+        Inscricao deOutraPessoa = Inscricao.Iniciar(ProcessoId, PersonasDeTeste.KevinCarvalho, "conta-2", "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
         _inscricoes.ObterPorIdAsync(deOutraPessoa.Id, Arg.Any<CancellationToken>()).Returns(deOutraPessoa);
         ArquivoDaApresentacao arquivo = Arquivo(deOutraPessoa.Id, a => a.RegistrarVerificado(1024, new string('a', 64), FormatoPermitido.Pdf));
 

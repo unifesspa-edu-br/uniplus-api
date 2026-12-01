@@ -56,7 +56,7 @@ public sealed record ArquivoDaApresentacaoDto(
 
         string rotulo = $"Arquivo {posicao}";
         return new ArquivoDaApresentacaoDto(
-            arquivo.Id, arquivo.ApresentacaoId, apresentacao.ExigenciaId, apresentacao.OcorrenciaId,
+            arquivo.Id, apresentacao.Id, apresentacao.ExigenciaId, apresentacao.MembroId,
             arquivo.TipoDeMidia, arquivo.TamanhoBytes, arquivo.HashSha256, arquivo.ConfirmadoEm!.Value,
             CodigoComRotulo<SituacaoDoArquivoDoCandidato>.De(arquivo.Situacao), arquivo.MensagemAoCandidato, rotulo, NomeDeDownload(arquivo, apresentacao, rotulo));
     }

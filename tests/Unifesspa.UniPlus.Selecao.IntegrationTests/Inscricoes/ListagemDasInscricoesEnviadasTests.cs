@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.CenarioDaInscricaoGravada;
@@ -48,8 +49,8 @@ public sealed class ListagemDasInscricoesEnviadasTests
             new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal),
             new HashSet<Guid> { OfertaDoProcesso },
             new Dictionary<TermoNoFormulario, TermoAdmitido>(),
-            NomeCivilDoLogin: PersonasDeTeste.NomeFernandaDrumond,
-            NomeSocialDoLogin: "Ariel Drumond");
+            FormulariosDoProcessoDeTeste.Produtores(DefinicoesDasRespostas.Keys.Concat(["NOME", "FAIXA_ETARIA", "MODALIDADE", "MODALIDADE_SEGUNDA_OPCAO"]), []))
+        { NomeCivilDoLogin = PersonasDeTeste.NomeFernandaDrumond, NomeSocialDoLogin = "Ariel Drumond" };
 
     private async Task<Guid> GravarEnvioDeQuemUsaNomeSocialAsync()
     {

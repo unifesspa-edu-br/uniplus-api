@@ -64,7 +64,7 @@ public sealed class MinimoDeEscolhasTests
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes)
     {
         RespostasAdmitidas admitidas = new(definicoes, new HashSet<string>(definicoes.Keys),
-            new Dictionary<string, IReadOnlySet<string>>(), new HashSet<Guid>(), new Dictionary<TermoNoFormulario, TermoAdmitido>());
+            new Dictionary<string, IReadOnlySet<string>>(), new HashSet<Guid>(), new Dictionary<TermoNoFormulario, TermoAdmitido>(), FormulariosDasRespostas.Vazio);
         return PreenchimentoDoCandidato.SemRecusasDeValoresOcultos(PreenchimentoDoCandidato.RecusasDeForma(respostas, grupos, admitidas, envio: true), avaliacao);
     }
 

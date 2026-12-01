@@ -34,6 +34,7 @@ internal static class EnderecoGravadoDaInscricao
     /// <summary>Leva o endereço que a linha guarda para a linha que a substitui na mesma chave natural.</summary>
     public static void CopiarConteudo(EnderecoDaInscricaoRecord de, EnderecoDaInscricaoRecord para)
     {
+        para.PreenchimentoId = de.PreenchimentoId;
         para.Origem = de.Origem;
         GravarComponentes(para, Declarado(de));
     }

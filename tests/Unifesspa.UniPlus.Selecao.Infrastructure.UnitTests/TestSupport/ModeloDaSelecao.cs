@@ -62,6 +62,7 @@ internal static class ModeloDaSelecao
     {
         DbContextOptions<ContextoDaSelecao> opcoes = new DbContextOptionsBuilder<ContextoDaSelecao>()
             .UseNpgsql("Host=modelo-sem-banco;Database=modelo;Username=x;Password=x")
+            .UseSnakeCaseNamingConvention()
             .Options;
         using ContextoDaSelecao contexto = new(opcoes);
 

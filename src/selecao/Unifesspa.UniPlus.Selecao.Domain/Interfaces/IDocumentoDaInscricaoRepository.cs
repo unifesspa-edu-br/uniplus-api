@@ -12,6 +12,13 @@ public interface IDocumentoDaInscricaoRepository : IArquivoEnviadoRepository
 {
     Task<ApresentacaoDeDocumento?> ObterApresentacaoAsync(Guid id, CancellationToken cancellationToken = default);
 
+    Task<Guid?> ObterPreenchimentoAsync(Guid inscricaoId, string formularioCodigo, CancellationToken cancellationToken = default);
+
+    Task<Guid> CriarPreenchimentoAsync(Guid inscricaoId, string formularioCodigo, string faseChave, Guid versaoId, DateTimeOffset agora, CancellationToken cancellationToken = default);
+
+    Task<ApresentacaoDeDocumento?> ObterApresentacaoVigenteAsync(
+        Guid inscricaoId, Guid exigenciaId, string? grupoCodigo, string? membroId, CancellationToken cancellationToken = default);
+
     Task<ArquivoDaApresentacao?> ObterArquivoAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task AdicionarApresentacaoAsync(ApresentacaoDeDocumento apresentacao, CancellationToken cancellationToken = default);

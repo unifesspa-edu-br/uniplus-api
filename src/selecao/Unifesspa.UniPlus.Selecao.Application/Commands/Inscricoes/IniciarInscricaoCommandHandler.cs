@@ -102,7 +102,7 @@ public static class IniciarInscricaoCommandHandler
     {
         if (resultado.IsFailure)
         {
-            return Result<InscricaoDto>.Failure(resultado.Error!);
+            return Result<InscricaoDto>.ValidationFailure(resultado.Errors);
         }
         return resultado.Value!.Titular.ConferirDono(usuario.UserId ?? string.Empty) is { } erroDono
             ? Result<InscricaoDto>.Failure(erroDono)

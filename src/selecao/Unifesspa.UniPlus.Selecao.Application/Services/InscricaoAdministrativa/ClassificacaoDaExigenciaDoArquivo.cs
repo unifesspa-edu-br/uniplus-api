@@ -31,8 +31,9 @@ public sealed class ClassificacaoDaExigenciaDoArquivo
         ArgumentNullException.ThrowIfNull(arquivo);
         ArgumentNullException.ThrowIfNull(inscricao);
 
-        ApresentacaoDeDocumento? apresentacao = await _documentos
-            .ObterApresentacaoAsync(arquivo.ApresentacaoId, cancellationToken).ConfigureAwait(false);
+        ApresentacaoDeDocumento? apresentacao = arquivo.ApresentacaoId is { } id
+            ? await _documentos.ObterApresentacaoAsync(id, cancellationToken).ConfigureAwait(false)
+            : null;
         ClassificacaoDeProtecao? congelada = apresentacao is null
             ? null
             : await CongeladaAsync(apresentacao.ExigenciaId, inscricao, cancellationToken).ConfigureAwait(false);

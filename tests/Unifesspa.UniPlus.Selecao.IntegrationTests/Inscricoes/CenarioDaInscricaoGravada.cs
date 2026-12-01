@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -54,7 +55,7 @@ internal sealed class CenarioDaInscricaoGravada
             ["COMPOSICAO_FAMILIAR"] = new HashSet<string>(StringComparer.Ordinal) { "RG_NUMERO", "PARENTESCO_MEMBRO_FAMILIA" },
         },
         new HashSet<Guid> { OfertaDoProcesso },
-        new Dictionary<TermoNoFormulario, TermoAdmitido>() { [FormularioDeTeste.TermoDaInscricao("TERMO_VERACIDADE")] = new(VersaoDoTermoVeracidade, "sha256-abc") });
+        new Dictionary<TermoNoFormulario, TermoAdmitido>() { [FormularioDeTeste.TermoDaInscricao("TERMO_VERACIDADE")] = new(VersaoDoTermoVeracidade, "sha256-abc") }, FormulariosDoProcessoDeTeste.Produtores(DefinicoesDasRespostas.Keys.Concat(["FAIXA_ETARIA", "UF_RESIDENCIA", "MODALIDADE", "MODALIDADE_SEGUNDA_OPCAO"]), ["COMPOSICAO_FAMILIAR"]));
 
     internal static readonly Dictionary<string, DefinicaoDaResposta> DefinicoesDosDerivados = new(StringComparer.Ordinal)
     {
@@ -73,9 +74,14 @@ internal sealed class CenarioDaInscricaoGravada
     internal static Inscricao NovaInscricao(
         Cpf cpf, Guid processo, string conta = "conta-1", string emissor = "https://issuer", Guid? versaoFormulario = null)
     {
-        Result<Inscricao> inicio = Inscricao.Iniciar(processo, cpf, conta, emissor, versaoFormulario ?? VersaoFormulario);
+        Result<Inscricao> inicio = Inscricao.Iniciar(processo, cpf, conta, emissor, versaoFormulario ?? VersaoFormulario, RespostasAdmitidasDeTeste.ComFormularioDoCpf());
         inicio.IsSuccess.Should().BeTrue();
-        return inicio.Value!;
+        Inscricao inicial = inicio.Value!;
+        FormularioDaInscricao formulario = FormularioDaInscricao.Reidratar(
+            inicial.Formulario.VersaoFormularioId, inicial.Formulario.Preenchimento, inicial.Formulario.Derivados,
+            inicial.Formulario.DefinicoesDasRespostas, Admitidas.Formularios);
+        return Inscricao.Reidratar(inicial.Id, processo, inicial.Titular, inicial.Estado, formulario, inicial.Revisao,
+            new DatasDeGravacaoDaInscricao(inicial.CreatedAt, inicial.UpdatedAt));
     }
 
     internal static PrecondicaoIfMatch PrecondicaoDe(Inscricao inscricao) => PrecondicaoIfMatch.DeTags([inscricao.ETag]);

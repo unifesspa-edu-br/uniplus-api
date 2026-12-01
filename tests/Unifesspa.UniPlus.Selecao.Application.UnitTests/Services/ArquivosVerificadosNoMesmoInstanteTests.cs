@@ -24,7 +24,7 @@ public sealed class ArquivosVerificadosNoMesmoInstanteTests
     {
         RelogioFixo relogio = new(new DateTimeOffset(2027, 3, 10, 12, 0, 0, TimeSpan.Zero).AddTicks(1_234_560));
         DocumentoExigido laudo = Exigencia();
-        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(InscricaoId, laudo, null);
+        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(InscricaoId, Guid.NewGuid(), laudo, null, null).Value!;
         ArquivoDaApresentacao[] verificados = [Verificado(apresentacao, laudo, relogio), Verificado(apresentacao, laudo, relogio)];
 
         ArquivosDaInscricao arquivos = await new DocumentosEnviadosDaInscricao(Repositorio(apresentacao, [.. verificados.OrderByDescending(a => a.Id)])).CarregarAsync(InscricaoId, CancellationToken.None);

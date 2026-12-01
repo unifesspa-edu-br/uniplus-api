@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -52,7 +53,7 @@ public sealed class InscricaoMunicipioPersistenceTests : IClassFixture<Inscricao
             TitularDaInscricao.Reidratar(PersonasDeTeste.ErickIsaacRamos, "conta-erick", "https://issuer"),
             EstadoDaInscricao.Reidratar(situacao, situacao == SituacaoInscricao.Rascunho ? null : "000900", CancelamentoDaInscricao.Reidratar(null, null, null)),
             FormularioDaInscricao.Reidratar(Versao, PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), respostas, grupos, []),
-                derivados, definicoes), 1, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
+                derivados, definicoes, FormulariosDoProcessoDeTeste.Produtores(definicoes.Keys, grupos.Keys)), 1, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
     }
 
     private async Task<Inscricao> GravarELerAsync(Inscricao inscricao)
@@ -149,7 +150,7 @@ public sealed class InscricaoMunicipioPersistenceTests : IClassFixture<Inscricao
     {
         Guid oferta = Guid.CreateVersion7();
         RespostasAdmitidas admitidas = AdmitidasComMunicipio(oferta);
-        Inscricao inscricao = Inscricao.Iniciar(Guid.CreateVersion7(), PersonasDeTeste.ErickIsaacRamos, "conta-erick", "https://issuer", Versao).Value!;
+        Inscricao inscricao = Inscricao.Iniciar(Guid.CreateVersion7(), PersonasDeTeste.ErickIsaacRamos, "conta-erick", "https://issuer", Versao, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
         Dictionary<string, DefinicaoDaResposta> derivados = DerivadosComMunicipio();
 
         ComprovanteInscricao comprovante = SubmeterComMunicipios(inscricao, oferta, admitidas, derivados);
@@ -236,7 +237,7 @@ public sealed class InscricaoMunicipioPersistenceTests : IClassFixture<Inscricao
             new HashSet<string>(StringComparer.Ordinal) { "CPF", "NATURALIDADE_MUNICIPIO" },
             new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal) { ["LOCAIS"] = new HashSet<string>(StringComparer.Ordinal) { "NATURALIDADE_MUNICIPIO" } },
             new HashSet<Guid> { oferta },
-            new Dictionary<TermoNoFormulario, TermoAdmitido>());
+            new Dictionary<TermoNoFormulario, TermoAdmitido>(), FormulariosDoProcessoDeTeste.Produtores(definicoes.Keys, ["LOCAIS"]));
     }
 
     private static Dictionary<string, DefinicaoDaResposta> DerivadosComMunicipio()

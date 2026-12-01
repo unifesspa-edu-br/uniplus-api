@@ -10,8 +10,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
 
 /// <summary>
-/// O formulário pelo código na exigência de documento e no aceite de termo: coluna obrigatória de até 60 caracteres,
-/// vínculo com o formulário do mesmo processo e formato conferido no banco. Não abre conexão: só o modelo.
+/// O formulário da exigência de documento e o preenchimento do aceite no modelo.
 /// </summary>
 public sealed class ExigenciaEAceiteDoFormularioNoModeloTests
 {
@@ -45,17 +44,29 @@ public sealed class ExigenciaEAceiteDoFormularioNoModeloTests
         ModeloDaSelecao.Propriedade(typeof(DocumentoExigido), nameof(DocumentoExigido.FormularioCodigo))
             .GetComment().Should().NotBeNullOrWhiteSpace();
 
-    [Fact(DisplayName = "O aceite do termo guarda o código do formulário, obrigatório e de até 60 caracteres")]
-    public void Aceite_CodigoDoFormulario_EObrigatorioEDeAte60Caracteres()
+    [Fact]
+    public void Aceite_PreenchimentoEOrdem_TemIndiceUnico()
     {
-        IProperty propriedade = ModeloDaSelecao.Propriedade(typeof(AceiteDaInscricaoRecord), nameof(AceiteDaInscricaoRecord.FormularioCodigo));
-
-        propriedade.IsNullable.Should().BeFalse();
-        propriedade.GetMaxLength().Should().Be(TamanhoMaximoDoCodigoDoFormulario);
+        IndiceDoModelo indice = ModeloDaSelecao.Indice("aceites_da_inscricao", "ux_aceites_da_inscricao_ordem");
+        indice.Unico.Should().BeTrue();
+        indice.Colunas.Should().Equal("preenchimento_id", "ordem");
     }
 
-    [Fact(DisplayName = "O aceite do termo só admite o código do formulário na forma do código")]
-    public void Aceite_CodigoDoFormulario_TemRestricaoDeFormato() =>
-        ModeloDaSelecao.SqlDaRestricao(typeof(AceiteDaInscricaoRecord), "ck_aceites_da_inscricao_formulario_codigo_formato")
-            .Should().StartWith("formulario_codigo ~ '");
+    [Fact]
+    public void Aceite_FormularioCodigo_NaoTemColunaNemRestricao()
+    {
+        ModeloDaSelecao.Colunas("aceites_da_inscricao").Should().NotContain(c => c.Nome == "formulario_codigo");
+        ModeloDaSelecao.Entidade(typeof(AceiteDaInscricaoRecord)).GetCheckConstraints()
+            .Should().NotContain(c => c.Name == "ck_aceites_da_inscricao_formulario_codigo_formato");
+    }
+
+    [Fact]
+    public void Aceite_Preenchimento_TemChaveObrigatoriaSemCascata()
+    {
+        IEntityType entidade = ModeloDaSelecao.Entidade(typeof(AceiteDaInscricaoRecord));
+        IProperty propriedade = entidade.FindProperty(nameof(AceiteDaInscricaoRecord.PreenchimentoId))!;
+        propriedade.IsNullable.Should().BeFalse();
+        propriedade.GetComment().Should().NotBeNullOrWhiteSpace();
+        entidade.GetForeignKeys().Should().Contain(f => f.GetConstraintName() == "fk_aceites_da_inscricao_preenchimentos_do_formulario" && f.DeleteBehavior == DeleteBehavior.NoAction);
+    }
 }

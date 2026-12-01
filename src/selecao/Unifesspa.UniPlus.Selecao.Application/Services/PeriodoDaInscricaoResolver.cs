@@ -45,11 +45,13 @@ public sealed class PeriodoDaInscricaoResolver(
         Result<EnvelopeReidratado> reidratado = ContextoDaVersaoFixadaResolver.Reidratar(versaoDivulgada, registroCodecs);
         return reidratado.IsFailure
             ? PeriodoNaoConfirmado(reidratado.Error!)
-            : ConferirNaConfiguracao(reidratado.Value!, instante);
+            : Conferir(reidratado.Value!, instante);
     }
 
-    private InscricoesFechadas? ConferirNaConfiguracao(EnvelopeReidratado envelope, DateTimeOffset instante)
+    /// <summary>A mesma conferência sobre a configuração divulgada já aberta por quem chama.</summary>
+    public InscricoesFechadas? Conferir(EnvelopeReidratado envelope, DateTimeOffset instante)
     {
+        ArgumentNullException.ThrowIfNull(envelope);
         Result<JanelaDaInscricao> janela = JanelaDaInscricao.Da(envelope.Configuracao, envelope.Dados);
         if (janela.IsFailure)
         {

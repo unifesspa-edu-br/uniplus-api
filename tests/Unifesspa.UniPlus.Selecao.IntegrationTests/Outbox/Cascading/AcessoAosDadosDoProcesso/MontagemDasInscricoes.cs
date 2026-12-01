@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -15,6 +16,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -37,8 +40,8 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
         IServiceProvider sp = escopo.ServiceProvider;
         IInscricaoRepository inscricoes = sp.GetRequiredService<IInscricaoRepository>();
         IDocumentoDaInscricaoRepository documentos = sp.GetRequiredService<IDocumentoDaInscricaoRepository>();
-        (Guid fernanda, ArquivosDaInscricao arquivos) = await AdicionarFernandaAsync(inscricoes, sp.GetRequiredService<IComprovanteDaInscricaoRepository>(), documentos, processo);
-        RascunhoDeInscricao rascunho = await AdicionarRascunhoAsync(inscricoes, documentos, processo);
+        (Guid fernanda, ArquivosDaInscricao arquivos) = await AdicionarFernandaAsync(inscricoes, sp.GetRequiredService<IComprovanteDaInscricaoRepository>(), documentos, processo, sp.GetRequiredService<UniPlusDbContext>());
+        RascunhoDeInscricao rascunho = await AdicionarRascunhoAsync(inscricoes, documentos, processo, sp.GetRequiredService<UniPlusDbContext>());
         Guid erick = await AdicionarEnviadaAsync(inscricoes, processo, CpfDeErick, "conta-erick", DadosDoCenario.PassaporteDeErick);
         Guid servidora = await AdicionarEnviadaAsync(inscricoes, processo, CpfDeHelena, PersonasDoAcesso.Caroline, null);
         Guid comGrupo = await AdicionarComGrupoAsync(inscricoes, processo);
@@ -51,14 +54,15 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
         Cpf.Criar(PersonasDeTeste.Candidatas.Single(c => c.Nome.StartsWith(primeiroNome, StringComparison.Ordinal)).Cpf).Value!;
 
     private static async Task<(Guid Id, ArquivosDaInscricao Arquivos)> AdicionarFernandaAsync(
-        IInscricaoRepository inscricoes, IComprovanteDaInscricaoRepository comprovantes, IDocumentoDaInscricaoRepository documentos, ProcessoPublicado processo)
+        IInscricaoRepository inscricoes, IComprovanteDaInscricaoRepository comprovantes, IDocumentoDaInscricaoRepository documentos, ProcessoPublicado processo, UniPlusDbContext db)
     {
-        Inscricao inscricao = Inscricao.Iniciar(processo.Id, PersonasDeTeste.FernandaDrumond, "conta-fernanda", "https://idp.test", processo.VersaoId).Value!;
+        Inscricao inscricao = Inscricao.Iniciar(processo.Id, PersonasDeTeste.FernandaDrumond, "conta-fernanda", "https://idp.test", processo.VersaoId, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
         Result<ComprovanteInscricao> submissao = Submeter(inscricao);
         submissao.IsSuccess.Should().BeTrue(string.Join("; ", submissao.Errors.Select(e => e.Error.Message)));
         await inscricoes.AdicionarAsync(inscricao);
         await comprovantes.AdicionarComprovanteAsync(submissao.Value!);
-        return (inscricao.Id, await AdicionarArquivosAsync(documentos, inscricao.Id, processo));
+        Guid preenchimentoId = db.PreenchimentosDoFormulario.Local.Single(p => p.InscricaoId == inscricao.Id).Id;
+        return (inscricao.Id, await AdicionarArquivosAsync(documentos, inscricao.Id, preenchimentoId, processo));
     }
 
     private static Result<ComprovanteInscricao> Submeter(Inscricao inscricao) => inscricao.Submeter("000001",
@@ -66,23 +70,24 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
             new ApuracaoDoEnvio(FormularioDeTeste.AvaliacaoSemOcultos, new Dictionary<string, JsonElement>(StringComparer.Ordinal), new Dictionary<string, DefinicaoDaResposta>(StringComparer.Ordinal), [], null), PrecondicaoIfMatch.DeTags([inscricao.ETag]), DateTimeOffset.UtcNow);
 
     private static async Task<ArquivosDaInscricao> AdicionarArquivosAsync(
-        IDocumentoDaInscricaoRepository documentos, Guid inscricaoId, ProcessoPublicado processo)
+        IDocumentoDaInscricaoRepository documentos, Guid inscricaoId, Guid preenchimentoId, ProcessoPublicado processo)
     {
-        Guid pessoal = await AdicionarArquivoDoTipoAsync(documentos, inscricaoId, processo, TiposDeDocumentoDoCenario.Pessoal);
-        Guid sensivel = await AdicionarArquivoDoTipoAsync(documentos, inscricaoId, processo, TiposDeDocumentoDoCenario.Sensivel);
-        Guid publico = await AdicionarArquivoDoTipoAsync(documentos, inscricaoId, processo, TiposDeDocumentoDoCenario.Publico);
-        Guid interno = await AdicionarArquivoDoTipoAsync(documentos, inscricaoId, processo, TiposDeDocumentoDoCenario.Interno);
-        Guid identificador = await AdicionarArquivoDoTipoAsync(documentos, inscricaoId, processo, TiposDeDocumentoDoCenario.Identificador);
-        Guid naoResolvido = await AdicionarArquivoVerificadoAsync(documentos, inscricaoId, ExigenciaForaDaVersao(processo.FaseId));
+        Guid pessoal = await AdicionarArquivoDoTipoAsync(documentos, inscricaoId, preenchimentoId, processo, TiposDeDocumentoDoCenario.Pessoal);
+        Guid sensivel = await AdicionarArquivoDoTipoAsync(documentos, inscricaoId, preenchimentoId, processo, TiposDeDocumentoDoCenario.Sensivel);
+        Guid publico = await AdicionarArquivoDoTipoAsync(documentos, inscricaoId, preenchimentoId, processo, TiposDeDocumentoDoCenario.Publico);
+        Guid interno = await AdicionarArquivoDoTipoAsync(documentos, inscricaoId, preenchimentoId, processo, TiposDeDocumentoDoCenario.Interno);
+        Guid identificador = await AdicionarArquivoDoTipoAsync(documentos, inscricaoId, preenchimentoId, processo, TiposDeDocumentoDoCenario.Identificador);
+        Guid naoResolvido = await AdicionarArquivoVerificadoAsync(documentos, inscricaoId, preenchimentoId, ExigenciaForaDaVersao(processo.FaseId));
         return new ArquivosDaInscricao(publico, interno, pessoal, identificador, sensivel, naoResolvido);
     }
 
     private static async Task<RascunhoDeInscricao> AdicionarRascunhoAsync(
-        IInscricaoRepository inscricoes, IDocumentoDaInscricaoRepository documentos, ProcessoPublicado processo)
+        IInscricaoRepository inscricoes, IDocumentoDaInscricaoRepository documentos, ProcessoPublicado processo, UniPlusDbContext db)
     {
-        Inscricao rascunho = Inscricao.Iniciar(processo.Id, PersonasDeTeste.KevinCarvalho, "conta-kevin", "https://idp.test", processo.VersaoId).Value!;
+        Inscricao rascunho = CenarioDaInscricaoGravada.NovaInscricao(PersonasDeTeste.KevinCarvalho, processo.Id, "conta-kevin", "https://idp.test", processo.VersaoId);
         await inscricoes.AdicionarAsync(rascunho);
-        Guid arquivo = await AdicionarArquivoDoTipoAsync(documentos, rascunho.Id, processo, TiposDeDocumentoDoCenario.Pessoal);
+        Guid preenchimentoId = db.PreenchimentosDoFormulario.Local.Single(p => p.InscricaoId == rascunho.Id).Id;
+        Guid arquivo = await AdicionarArquivoDoTipoAsync(documentos, rascunho.Id, preenchimentoId, processo, TiposDeDocumentoDoCenario.Pessoal);
         return new RascunhoDeInscricao(rascunho.Id, arquivo);
     }
 
@@ -122,7 +127,7 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
             TitularDaInscricao.Reidratar(cpf, contaId, TestAuthHandler.DefaultIssuer),
             EstadoDaInscricao.Reidratar(SituacaoInscricao.Enviada, numero, CancelamentoDaInscricao.Reidratar(null, null, null)),
             FormularioDaInscricao.Reidratar(processo.VersaoId, PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), respostas, grupos, []),
-                new Dictionary<string, JsonElement>(StringComparer.Ordinal), definicoes), 1, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
+                new Dictionary<string, JsonElement>(StringComparer.Ordinal), definicoes, FormulariosDoProcessoDeTeste.Produtores(definicoes.Keys, grupos.Keys)), 1, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
 
     private static Dictionary<string, JsonElement> RespostasDoCpf(Cpf cpf) => new(StringComparer.Ordinal)
     {
@@ -177,8 +182,11 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
         new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal),
         new HashSet<Guid>(),
         new Dictionary<TermoNoFormulario, TermoAdmitido>(),
-        PersonasDeTeste.NomeFernandaDrumond,
-        PersonasDeTeste.NomeSocialFernandaDrumond);
+        FormulariosDoProcessoDeTeste.Produtores(DefinicoesDoNome().Keys, []))
+    {
+        NomeCivilDoLogin = PersonasDeTeste.NomeFernandaDrumond,
+        NomeSocialDoLogin = PersonasDeTeste.NomeSocialFernandaDrumond,
+    };
 
     private static DocumentoExigido ExigenciaForaDaVersao(Guid faseId) => DocumentoExigido.Criar(
         Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("exigencia_comprovante_fora_da_versao").Value!,
@@ -190,13 +198,13 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
             null)).Value!;
 
     private static Task<Guid> AdicionarArquivoDoTipoAsync(
-        IDocumentoDaInscricaoRepository documentos, Guid inscricaoId, ProcessoPublicado processo, string prefixoDoTipo) =>
-        AdicionarArquivoVerificadoAsync(documentos, inscricaoId, processo.ExigenciaDoTipo(prefixoDoTipo));
+        IDocumentoDaInscricaoRepository documentos, Guid inscricaoId, Guid preenchimentoId, ProcessoPublicado processo, string prefixoDoTipo) =>
+        AdicionarArquivoVerificadoAsync(documentos, inscricaoId, preenchimentoId, processo.ExigenciaDoTipo(prefixoDoTipo));
 
     private static async Task<Guid> AdicionarArquivoVerificadoAsync(
-        IDocumentoDaInscricaoRepository documentos, Guid inscricaoId, DocumentoExigido exigencia)
+        IDocumentoDaInscricaoRepository documentos, Guid inscricaoId, Guid preenchimentoId, DocumentoExigido exigencia)
     {
-        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricaoId, exigencia, null);
+        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricaoId, preenchimentoId, exigencia, null, null).Value!;
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
             apresentacao.Id, inscricaoId, exigencia, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("\"etag\"", TimeProvider.System).IsSuccess.Should().BeTrue();

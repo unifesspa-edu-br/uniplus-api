@@ -12,6 +12,7 @@ internal static class ConfiguracaoPublicadaDoEnvelope
         DivulgacaoETaxa(blocos), blocos.Publicacao.IdentificadorLegivel)
         {
             DatasDeReferenciaDosDados = blocos.Documentos.DatasDeReferenciaDosDados,
+            DonosDosDadosCalculados = blocos.Documentos.DonosDosDadosCalculados,
             MotivosDeDecisao = blocos.Configuracao.MotivosDeDecisao,
             ProvaPresencial = blocos.Configuracao.ProvaPresencial,
             ImportacaoDoResultado = blocos.Configuracao.ImportacaoDoResultado,

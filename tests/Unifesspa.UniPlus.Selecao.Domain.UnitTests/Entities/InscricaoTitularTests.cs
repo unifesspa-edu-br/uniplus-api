@@ -24,7 +24,7 @@ public sealed class InscricaoTitularTests
     public void Iniciar_FixaVersaoENasceRascunho()
     {
         Result<Inscricao> resultado = Inscricao.Iniciar(
-            Processo, PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer", VersaoFormulario);
+            Processo, PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer", VersaoFormulario, RespostasAdmitidasDeTeste.ComFormularioDoCpf());
 
         resultado.IsSuccess.Should().BeTrue();
         Inscricao inscricao = resultado.Value!;
@@ -38,7 +38,7 @@ public sealed class InscricaoTitularTests
     public void Iniciar_GravaARespostaDoCpfDaConta()
     {
         Inscricao inscricao = Inscricao.Iniciar(
-            Processo, PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer", VersaoFormulario).Value!;
+            Processo, PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer", VersaoFormulario, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
 
         inscricao.Formulario.Preenchimento.Respostas["CPF"].GetString().Should().Be(PersonasDeTeste.FernandaDrumond.Valor);
         inscricao.Formulario.DefinicoesDasRespostas["CPF"].Should().Match<DefinicaoDaResposta>(d => d.Identificador && d.Cifrada);
@@ -48,7 +48,7 @@ public sealed class InscricaoTitularTests
     public void Iniciar_SemContaId_RetornaFalha()
     {
         Result<Inscricao> resultado = Inscricao.Iniciar(
-            Processo, PersonasDeTeste.FernandaDrumond, "", "https://issuer", VersaoFormulario);
+            Processo, PersonasDeTeste.FernandaDrumond, "", "https://issuer", VersaoFormulario, RespostasAdmitidasDeTeste.ComFormularioDoCpf());
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.ContaIdObrigatorio);
@@ -58,7 +58,7 @@ public sealed class InscricaoTitularTests
     public void Iniciar_SemEmissor_RetornaFalha()
     {
         Result<Inscricao> resultado = Inscricao.Iniciar(
-            Processo, PersonasDeTeste.FernandaDrumond, "conta-1", "", VersaoFormulario);
+            Processo, PersonasDeTeste.FernandaDrumond, "conta-1", "", VersaoFormulario, RespostasAdmitidasDeTeste.ComFormularioDoCpf());
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.EmissorObrigatorio);

@@ -149,7 +149,7 @@ internal sealed class InscricaoAdministrativaDeTeste
 
     private void AdicionarArquivoDaExigencia(DocumentoExigido exigencia)
     {
-        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(InscricaoId, exigencia, null);
+        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(InscricaoId, Guid.NewGuid(), exigencia, null, null).Value!;
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
             apresentacao.Id, InscricaoId, exigencia, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("\"etag\"", TimeProvider.System);
@@ -247,7 +247,7 @@ internal sealed class InscricaoAdministrativaDeTeste
             TitularDaInscricao.Reidratar(_cpf, "conta-candidato", "https://idp.test"),
             EstadoDaInscricao.Reidratar(Situacao, Situacao == SituacaoInscricao.Rascunho ? null : "000001", CancelamentoDaInscricao.Reidratar(_cancelamento?.Em, _cancelamento is null ? null : "conta-candidato", _cancelamento?.Motivo)),
             FormularioDaInscricao.Reidratar(versao.Id, PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(OfertaCursoId, null), _respostas, _ocorrencias, []),
-                _derivadas, new Dictionary<string, DefinicaoDaResposta>(StringComparer.Ordinal)), 1, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
+                _derivadas, new Dictionary<string, DefinicaoDaResposta>(StringComparer.Ordinal), FormulariosDasRespostas.Vazio), 1, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
 
     private Dictionary<Guid, DateTimeOffset> PrimeirosEnvios() => _envios.Count == 0
         ? []

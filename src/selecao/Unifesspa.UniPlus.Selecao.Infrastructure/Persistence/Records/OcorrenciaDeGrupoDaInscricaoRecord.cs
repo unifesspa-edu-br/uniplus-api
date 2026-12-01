@@ -7,6 +7,8 @@ public sealed class OcorrenciaDeGrupoDaInscricaoRecord
 
     public Guid InscricaoId { get; set; }
 
+    public Guid PreenchimentoId { get; set; }
+
     public string GrupoCodigo { get; set; } = null!;
 
     public string MembroId { get; set; } = null!;

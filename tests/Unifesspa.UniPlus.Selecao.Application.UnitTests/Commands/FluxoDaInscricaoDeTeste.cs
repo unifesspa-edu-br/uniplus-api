@@ -34,7 +34,7 @@ internal sealed class FluxoDaInscricaoDeTeste
 
     public Task<Result<InscricaoDto>> IniciarAsync(IniciarInscricaoCommand command, CancellationToken cancellationToken) =>
         IniciarInscricaoCommandHandler.Handle(command, Inscricoes, Usuario,
-            new InicioDaInscricao(Inscricoes, Certames, Processos, Periodo, Usuario, Relogio), Leitura, UnitOfWork, cancellationToken);
+            new InicioDaInscricao(Inscricoes, Certames, Processos, Periodo, Usuario, Relogio, Codecs), Leitura, UnitOfWork, cancellationToken);
 
     public Task<Result<InscricaoDto>> ObterAsync(ObterInscricaoQuery query, CancellationToken cancellationToken) =>
         ObterInscricaoQueryHandler.Handle(query, new InscricaoDoDono(Inscricoes, Usuario), Leitura, cancellationToken);

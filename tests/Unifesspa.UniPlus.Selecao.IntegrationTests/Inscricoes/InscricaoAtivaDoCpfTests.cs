@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -120,12 +121,13 @@ public sealed class InscricaoAtivaDoCpfTests
     private async Task<ArquivoDaApresentacao> GravarComArquivoPendenteAsync(Inscricao inscricao)
     {
         DocumentoExigido laudo = LaudoMedico();
-        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricao.Id, laudo, null);
+        await using UniPlusDbContext contexto = _cenario.CriarDbContext();
+        await _cenario.Repositorio(contexto).AdicionarAsync(inscricao);
+        Guid preenchimentoId = contexto.PreenchimentosDoFormulario.Local.Single(p => p.InscricaoId == inscricao.Id).Id;
+        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricao.Id, preenchimentoId, laudo, null, null).Value!;
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
             apresentacao.Id, inscricao.Id, laudo, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
 
-        await using UniPlusDbContext contexto = _cenario.CriarDbContext();
-        await _cenario.Repositorio(contexto).AdicionarAsync(inscricao);
         DocumentoDaInscricaoRepository documentos = new(contexto);
         await documentos.AdicionarApresentacaoAsync(apresentacao);
         await documentos.AdicionarArquivoAsync(arquivo);

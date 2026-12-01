@@ -17,6 +17,7 @@ internal sealed class RespostasLidasDaInscricao
     private readonly Dictionary<string, JsonElement> _derivadas = new(StringComparer.Ordinal);
     private readonly Dictionary<string, DefinicaoDaResposta> _definicoes = new(StringComparer.Ordinal);
     private readonly Dictionary<Guid, Dictionary<string, JsonElement>> _porOcorrencia;
+    private readonly Dictionary<Guid, Dictionary<string, JsonElement>> _calculadasPorOcorrencia;
     private readonly IReadOnlyList<OcorrenciaDeGrupoDaInscricaoRecord> _ocorrencias;
 
     public RespostasLidasDaInscricao(IReadOnlyList<OcorrenciaDeGrupoDaInscricaoRecord> ocorrencias)
@@ -26,6 +27,8 @@ internal sealed class RespostasLidasDaInscricao
         _ocorrencias = ocorrencias;
         _porOcorrencia = ocorrencias.ToDictionary(
             static o => o.Id, static _ => new Dictionary<string, JsonElement>(StringComparer.Ordinal));
+        _calculadasPorOcorrencia = ocorrencias.ToDictionary(
+            static o => o.Id, static _ => new Dictionary<string, JsonElement>(StringComparer.Ordinal));
     }
 
     public IReadOnlyDictionary<string, JsonElement> Informadas => _informadas;
@@ -33,6 +36,8 @@ internal sealed class RespostasLidasDaInscricao
     public IReadOnlyDictionary<string, JsonElement> Derivadas => _derivadas;
 
     public IReadOnlyDictionary<string, DefinicaoDaResposta> Definicoes => _definicoes;
+
+    public IReadOnlyDictionary<string, JsonElement> CalculadasDaOcorrencia(Guid ocorrenciaId) => _calculadasPorOcorrencia[ocorrenciaId];
 
     public void AcrescentarDado(
         Guid? ocorrenciaId, OrigemDaResposta origem, string dadoCodigo, JsonElement valor, DefinicaoDaResposta definicao)
@@ -64,5 +69,7 @@ internal sealed class RespostasLidasDaInscricao
                 StringComparer.Ordinal);
 
     private Dictionary<string, JsonElement> Destino(Guid? ocorrenciaId, OrigemDaResposta origem) =>
-        ocorrenciaId is { } id ? _porOcorrencia[id] : origem == OrigemDaResposta.Calculada ? _derivadas : _informadas;
+        ocorrenciaId is { } id
+            ? origem == OrigemDaResposta.Calculada ? _calculadasPorOcorrencia[id] : _porOcorrencia[id]
+            : origem == OrigemDaResposta.Calculada ? _derivadas : _informadas;
 }

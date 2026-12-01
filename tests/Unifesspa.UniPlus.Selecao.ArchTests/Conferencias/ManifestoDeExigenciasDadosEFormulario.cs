@@ -87,6 +87,8 @@ internal static class ManifestoDeExigenciasDadosEFormulario
             ["Tipo", "Data", "FaseId"],
             []),
 
+        [typeof(FormulariosDonosDosDadosCalculados.DonoDoDado)] = (["Dado", "FormularioCodigo"], []),
+
         [typeof(DatasDeReferenciaDosDados.DataDoDado)] = (["Dado", "Data", "FaseDeOrigemId"], []),
 
         // Coleta de dados + derivação — congeladas nos blocos de topo

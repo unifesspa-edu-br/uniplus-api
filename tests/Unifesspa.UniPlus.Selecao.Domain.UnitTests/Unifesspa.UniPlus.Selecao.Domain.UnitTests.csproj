@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="Unifesspa.UniPlus.Testes.Compartilhado" />
   </ItemGroup>
 
   <ItemGroup>
@@ -80,6 +81,7 @@
     <Compile Include="../Shared/FormularioDeTeste.cs" Link="FormularioDeTeste.cs" />
     <Compile Include="../Shared/ItemBasicoDeTeste.cs" Link="ItemBasicoDeTeste.cs" />
     <Compile Include="../Shared/VersoesPublicadasDeTeste.cs" Link="VersoesPublicadasDeTeste.cs" />
+    <Compile Include="../Shared/RespostasAdmitidasDeTeste.cs" Link="RespostasAdmitidasDeTeste.cs" />
     <Compile Include="../Shared/PersonasDeTeste.cs" Link="PersonasDeTeste.cs" />
     <Compile Include="../Shared/ArquivoDoInepSintetico.cs" Link="ArquivoDoInepSintetico.cs" />
     <Compile Include="../Shared/EnumsDeCodigoDeContratoDeTeste.cs" Link="EnumsDeCodigoDeContratoDeTeste.cs" />
