@@ -127,3 +127,19 @@ Nenhum outro trecho desta ADR muda.
 ## Emenda 3 (2026-11-13) — só a cópia ao acervo continua posterior
 
 A divulgação é gravada na mesma transação da versão e do ato, e o registro do ato no `Publicacoes` é feito nessa transação ([ADR-0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md)). Da "saga de efeitos" sobra apenas a cópia ao acervo ([ADR-0132](0132-armazenamento-publico-separado-para-documento-publicado.md)), que registra o endereço do edital por efeito durável com reentrega. Nenhum outro trecho desta ADR muda.
+
+## Emenda 4 (2026-12-01) — a versão que o certame divulga é a versão atual do processo
+
+A versão de configuração, o ato que a cria e a divulgação do certame são gravados juntos, na mesma transação ([ADR-0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md)). Ato recusado não grava versão nem divulgação. Por isso não existe versão sem divulgação, e a versão que o certame divulga é a **versão atual do processo**, a de maior número. "Vigente" continua significando a versão que vale num instante ([ADR-0104](0104-versao-configuracao-como-agregado-proprio.md)). A divulgação continua sendo a projeção pública e a fonte do nome, das facetas e dos endereços do certame.
+
+**Trechos substituídos.** Leem-se assim:
+
+- **Resultado da decisão**, segundo parágrafo: "Ao gravar a versão de configuração e o ato que a cria, a Seleção materializa na mesma transação a projeção pública do certame a partir dessa versão."
+- **Abertura sem ato confirmado**: "Abertura cujo ato é recusado: nada é gravado, e o certame não é divulgado."
+- **Retificação cujo ato não se confirma**: "Retificação cujo ato é recusado: nada dela é gravado, e o certame permanece no ar com o conteúdo da versão atual."
+- **Parágrafo seguinte a essas duas situações**: "A retificação só se torna pública quando o ato dela é gravado; até lá, o que se serve é a versão atual, que tem ato. A recusa do ato volta a quem publicou, na resposta do próprio pedido."
+- **O que a projeção congela**: a edição posterior do título só alcança o público quando o ato da retificação correspondente é gravado.
+- **Consequências negativas**, primeiro e terceiro itens: "Não há intervalo em que o certame está publicado e ainda não é público: publicar e divulgar são a mesma gravação." e "A recusa do ato volta a quem publicou, na resposta do pedido, e o certame fica no conteúdo anterior."
+- **Confirmação**, primeiro item: "a publicação aceita deixa o certame público na mesma resposta; a publicação recusada não grava versão, ato nem divulgação;".
+- **Emenda 2, item "Comparação pelo fato"**: "O que o certame divulga é lido da divulgação gravada, e a versão que ela divulga é a versão atual do processo."
+- **Emenda 2, item "Recusado por versão defasada"**: "Duas publicações concorrentes do mesmo processo não são gravadas as duas: a segunda é recusada, nada dela é gravado ([ADR-0102](0102-invariantes-coerencia-processo-guard-rails-422.md)) e o documento dela permanece privado ([ADR-0132](0132-armazenamento-publico-separado-para-documento-publicado.md), emenda 2)."
