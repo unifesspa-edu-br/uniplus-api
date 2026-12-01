@@ -74,7 +74,7 @@ public sealed class OpcoesDoDadoEndpointTests
         using HttpClient client = _fixture.Factory.CreateClient();
         using HttpRequestMessage request = Requisicao(HttpMethod.Put, $"/api/selecao/processos-seletivos/{processoId}/dados/EDICOES_DO_ENEM/opcoes");
         request.Headers.TryAddWithoutValidation("Idempotency-Key", ApoioDaPublicacaoDoProcessoSeletivo.MakeIdempotencyKey());
-        request.Content = JsonContent.Create(new { quantidadeMinimaDeEscolhas = 1 });
+        request.Content = JsonContent.Create(new { quantidadeMaximaDeEscolhas = 1 });
 
         HttpResponseMessage resposta = await client.SendAsync(request);
 
@@ -87,7 +87,7 @@ public sealed class OpcoesDoDadoEndpointTests
 
     private static async Task DeclareAsEdicoesDoEnemAsync(HttpClient client, Guid processoId) =>
         await PutSemConteudoAsync(client, $"/api/selecao/processos-seletivos/{processoId}/dados/EDICOES_DO_ENEM/opcoes",
-            new { opcoes = new[] { new { codigo = "2026", rotulo = "ENEM 2026" }, new { codigo = "2025", rotulo = "ENEM 2025" } }, quantidadeMinimaDeEscolhas = 1, quantidadeMaximaDeEscolhas = 2 });
+            new { opcoes = new[] { new { codigo = "2026", rotulo = "ENEM 2026" }, new { codigo = "2025", rotulo = "ENEM 2025" } }, quantidadeMaximaDeEscolhas = 2 });
 
     private static async Task PutSemConteudoAsync(HttpClient client, string rota, object corpo)
     {
