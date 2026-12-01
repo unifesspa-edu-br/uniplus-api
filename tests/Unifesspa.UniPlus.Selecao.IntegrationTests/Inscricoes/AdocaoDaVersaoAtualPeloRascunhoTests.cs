@@ -18,26 +18,26 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.CenarioDeInsc
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.ProcessosDeInscricaoDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.PublicacaoDoProcessoDeTeste;
 
-/// <summary>O rascunho que adota a versão divulgada ao salvar e ao enviar, sem gravar na leitura, e o primeiro envio que congela a versão, mesmo com retificação divulgada depois.</summary>
 [Trait("Category", "Integration")]
 [Collection(InscricaoSobreProcessoPublicadoColecao.Nome)]
-public sealed class AdocaoDaVersaoDivulgadaPeloRascunhoTests
+public sealed class AdocaoDaVersaoAtualPeloRascunhoTests
 {
     private readonly CenarioDeInscricaoPublicada _cenario;
 
-    public AdocaoDaVersaoDivulgadaPeloRascunhoTests(InscricaoDbFixture fixture) => _cenario = new CenarioDeInscricaoPublicada(fixture);
+    public AdocaoDaVersaoAtualPeloRascunhoTests(InscricaoDbFixture fixture) => _cenario = new CenarioDeInscricaoPublicada(fixture);
 
     [Fact(DisplayName = "O rascunho adota a versão divulgada ao salvar e ao enviar, sem gravar na leitura; o primeiro envio congela a versão")]
-    public async Task Rascunho_AdotaAVersaoDivulgada_EOPrimeiroEnvioACongela()
+    public async Task Rascunho_AdotaAVersaoAtual_EOPrimeiroEnvioACongela()
     {
-        string nome = nameof(Rascunho_AdotaAVersaoDivulgada_EOPrimeiroEnvioACongela);
+        string nome = nameof(Rascunho_AdotaAVersaoAtual_EOPrimeiroEnvioACongela);
         ProcessoSeletivo v1 = ProcessoComUmCampo(nome, "ANTIGA", Obrigatoriedade.Nunca);
         ProcessoSeletivo v2 = ProcessoQueDerivaAModalidadeComUmCampo(nome, "NOVA");
         ProcessoSeletivo v3 = ProcessoComUmCampo(nome, "OUTRA", Obrigatoriedade.Sempre);
         (Guid processoId, DadosEdital dados) = await PublicarComRespostaAsync(v1);
-        VersaoConfiguracao retificacao = await PrepararRetificacaoAsync(processoId, v2, dados);
-        await ConferirVersaoAnteriorAsync(processoId);
-        await DivulgarPreparadaAsync(processoId, retificacao);
+        await using (UniPlusDbContext db = _cenario.CriarDbContext())
+        {
+            await PublicarRetificacaoAsync(db, processoId, v2, dados);
+        }
         InscricaoDto lida = await ConferirLeituraDaNovaVersaoAsync(processoId);
         await ConferirFormularioEAvaliacaoAsync(processoId);
         await ConferirRecusaAsync(processoId, v2, lida.ETag);
@@ -55,27 +55,6 @@ public sealed class AdocaoDaVersaoDivulgadaPeloRascunhoTests
         Result<InscricaoDto> resultado = await _cenario.SalvarAsync(db, processoId, pedido, etag);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         return (processoId, dados);
-    }
-
-    private async Task<VersaoConfiguracao> PrepararRetificacaoAsync(Guid processoId, ProcessoSeletivo processo, DadosEdital dados)
-    {
-        await using UniPlusDbContext db = _cenario.CriarDbContext();
-        return await GravarRetificacaoAsync(db, processoId, processo, dados);
-    }
-
-    private async Task DivulgarPreparadaAsync(Guid processoId, VersaoConfiguracao retificacao)
-    {
-        await using UniPlusDbContext db = _cenario.CriarDbContext();
-        await DivulgarAsync(db, processoId, retificacao);
-    }
-
-    private async Task ConferirVersaoAnteriorAsync(Guid processoId)
-    {
-        Guid versao = (await _cenario.RelerAsync(processoId)).Inscricao.Formulario.VersaoFormularioId;
-        await using UniPlusDbContext db = _cenario.CriarDbContext();
-        Result<InscricaoDto> resultado = await _cenario.ObterAsync(db, processoId, UsuarioComCpf(PersonasDeTeste.FernandaDrumond));
-        resultado.Value!.Formulario.VersaoFormularioId.Should().Be(versao);
-        resultado.Value.Formulario.Respostas.Should().ContainKey("ANTIGA");
     }
 
     private async Task<InscricaoDto> ConferirLeituraDaNovaVersaoAsync(Guid processoId)
@@ -150,6 +129,6 @@ public sealed class AdocaoDaVersaoDivulgadaPeloRascunhoTests
         }
 
         await using UniPlusDbContext outroDb = _cenario.CriarDbContext();
-        await DivulgarRetificacaoAsync(outroDb, processoId, v3, dados);
+        await PublicarRetificacaoAsync(outroDb, processoId, v3, dados);
     }
 }

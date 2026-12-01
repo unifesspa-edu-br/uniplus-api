@@ -58,7 +58,7 @@ public sealed class ObterFormularioApresentadoComprovacaoDocumentalTests
 
     private static ModeloDocumentalCertameDto ModeloNoAcervo(Guid processoId) => new(
         "Autodeclaração.odt", "ODT", new string('a', 64),
-        new Uri($"https://acervo.teste/selecao/processos-seletivos/{processoId:D}/atos/{IdDoAtoDaDivulgacao:D}"
+        new Uri($"https://acervo.teste/selecao/processos-seletivos/{processoId:D}/atos/{IdDoAtoDaVersao:D}"
             + $"/modelos-de-documento/0199a000-0000-7000-8000-0000000000aa/{new string('a', 64)}.odt"));
 
     private static string ExigenciasDasFases(Guid faseHabilitacao, Guid faseInscricao) => $$"""

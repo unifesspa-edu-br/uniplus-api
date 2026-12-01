@@ -54,8 +54,8 @@ internal static class SalvarDeTeste
         ICertameDivulgadoRepository certames = DivulgacaoDeTeste.Certame(ProcessoId);
         IResolvedorFusoInstitucional fuso = DivulgacaoDeTeste.Fuso();
         return new RascunhoDoCandidato(
-            new InscricaoAtivaDoCandidato(inscricoes), new PeriodoDaInscricaoResolver(certames, processos, codecs, fuso),
-            new VersaoDaInscricaoResolver(certames, processos, codecs), new ContextoDaVersaoFixadaResolver(processos, codecs), fuso, relogio);
+            new InscricaoAtivaDoCandidato(inscricoes), new PeriodoDaInscricaoResolver(processos, codecs, fuso),
+            new VersaoDaInscricaoResolver(processos, codecs), new ContextoDaVersaoFixadaResolver(processos, codecs), fuso, relogio);
     }
 
     internal static Task<Result<InscricaoDto>> Handle(

@@ -65,7 +65,7 @@ public sealed class FormulariosDaVersaoFixadaDaInscricaoTests
     {
         ProcessoSeletivo retificada = ProcessoComFormulariosObrigatorios(nome, (Complemento, "CAMPO_NOVO_DO_COMPLEMENTO"), ("TERCEIRO_FORMULARIO", "CAMPO_DO_TERCEIRO"));
         await using UniPlusDbContext db = _cenario.CriarDbContext();
-        await DivulgarRetificacaoAsync(db, processoId, retificada, dados);
+        await PublicarRetificacaoAsync(db, processoId, retificada, dados);
     }
 
     private async Task<(Guid ProcessoId, DadosEdital Dados)> EnviarComOsDoisFormulariosAsync(ProcessoSeletivo processo, string numero)

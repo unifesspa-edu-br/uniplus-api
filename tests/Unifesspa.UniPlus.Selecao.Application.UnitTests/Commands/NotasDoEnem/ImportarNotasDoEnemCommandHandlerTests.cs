@@ -69,7 +69,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
 
     private Task<Result<ImportacaoDeNotasDto>> Importar(ImportarNotasDoEnemCommand command, DateTimeOffset agora)
     {
-        ResolvedorDoEscopoDeNotasDoEnem escopos = new(_cenario.Certame, _cenario.Processos, _cenario.Codecs);
+        ResolvedorDoEscopoDeNotasDoEnem escopos = new(_cenario.Processos, _cenario.Codecs);
         RelogioFixo relogio = new(agora);
         ResolvedorFusoDeTeste fuso = new();
         PreparacaoDaImportacaoDeNotas preparacao = new(escopos, _indices, fuso, relogio);

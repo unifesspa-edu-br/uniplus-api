@@ -12,19 +12,15 @@ using Unifesspa.UniPlus.Kernel.Results;
 public sealed class DescricaoDosRascunhos
 {
     private const string DescricaoPadrao = "Inscrições ainda não enviadas";
-    private readonly ICertameDivulgadoRepository _divulgado;
     private readonly IProcessoSeletivoRepository _processos;
     private readonly IRegistroCodecsEnvelope _codecs;
 
     public DescricaoDosRascunhos(
-        ICertameDivulgadoRepository divulgado,
         IProcessoSeletivoRepository processos,
         IRegistroCodecsEnvelope codecs)
     {
-        ArgumentNullException.ThrowIfNull(divulgado);
         ArgumentNullException.ThrowIfNull(processos);
         ArgumentNullException.ThrowIfNull(codecs);
-        _divulgado = divulgado;
         _processos = processos;
         _codecs = codecs;
     }
@@ -38,18 +34,9 @@ public sealed class DescricaoDosRascunhos
         if (estaEmRascunho)
             return Result<string>.Success(DescricaoPadrao);
 
-        Result<VersaoDivulgada> versao = await VersaoDivulgadaResolver
-            .ResolverAsync(processoSeletivoId, _divulgado, _processos, cancellationToken).ConfigureAwait(false);
-        if (versao.IsFailure)
-            return DescricaoDeVersaoAusente(versao.Error!);
-
-        return DescricaoDaVersao(versao.Value!.Versao, consultadoEm);
+        VersaoConfiguracao? versao = await _processos.ObterVersaoAtualAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
+        return versao is null ? Result<string>.Success(DescricaoPadrao) : DescricaoDaVersao(versao, consultadoEm);
     }
-
-    private static Result<string> DescricaoDeVersaoAusente(DomainError erro) =>
-        erro.Code == AcessoAoProcesso.NaoEncontrado().Code
-            ? Result<string>.Success(DescricaoPadrao)
-            : Result<string>.Failure(erro);
 
     private Result<string> DescricaoDaVersao(VersaoConfiguracao versao, DateTimeOffset consultadoEm)
     {

@@ -27,14 +27,14 @@ internal sealed class FluxoDaInscricaoDeTeste
     public IUnitOfWork UnitOfWork { get; init; } = Substitute.For<IUnitOfWork>();
     public IUserContext Usuario { get; init; } = Substitute.For<IUserContext>();
 
-    private PeriodoDaInscricaoResolver Periodo => new(Certames, Processos, Codecs, Fuso);
-    private VersaoDaInscricaoResolver Versao => new(Certames, Processos, Codecs);
+    private PeriodoDaInscricaoResolver Periodo => new(Processos, Codecs, Fuso);
+    private VersaoDaInscricaoResolver Versao => new(Processos, Codecs);
     private LeituraDaInscricao Leitura => new(Versao, new ContextoDaVersaoFixadaResolver(Processos, Codecs),
         new DocumentosEnviadosDaInscricao(Documentos), new PreparacaoDaAvaliacaoDaInscricao(Geo), Enderecos, Fuso, Relogio);
 
     public Task<Result<InscricaoDto>> IniciarAsync(IniciarInscricaoCommand command, CancellationToken cancellationToken) =>
         IniciarInscricaoCommandHandler.Handle(command, Inscricoes, Usuario,
-            new InicioDaInscricao(Inscricoes, Certames, Processos, Periodo, Usuario, Relogio, Codecs), Leitura, UnitOfWork, cancellationToken);
+            new InicioDaInscricao(Inscricoes, Processos, Periodo, Usuario, Relogio, Codecs), Leitura, UnitOfWork, cancellationToken);
 
     public Task<Result<InscricaoDto>> ObterAsync(ObterInscricaoQuery query, CancellationToken cancellationToken) =>
         ObterInscricaoQueryHandler.Handle(query, new InscricaoDoDono(Inscricoes, Usuario), Leitura, cancellationToken);

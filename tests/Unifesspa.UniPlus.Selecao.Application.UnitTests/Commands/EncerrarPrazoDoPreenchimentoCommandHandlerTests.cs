@@ -36,6 +36,24 @@ public sealed class EncerrarPrazoDoPreenchimentoCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_RetificacaoEstendePrazo_EncerraApenasNoNovoFim()
+    {
+        DateTimeOffset novoFim = Fim.AddDays(1);
+        Guid preenchimento = PreenchimentoComPrazoRetificado(novoFim);
+
+        await Handler().Handle(new(preenchimento, Fim), default);
+
+        _encerramento.DidNotReceiveWithAnyArgs().MarcarEncerrado(default, default);
+        await _unidade.DidNotReceive().SalvarAlteracoesAsync(default);
+
+        _relogio.GetUtcNow().Returns(novoFim.AddSeconds(1));
+        await Handler().Handle(new(preenchimento, novoFim), default);
+
+        _encerramento.Received(1).MarcarEncerrado(preenchimento, novoFim);
+        await _unidade.Received(1).SalvarAlteracoesAsync(default);
+    }
+
+    [Fact]
     public async Task Handle_RevisaoDisputada_TerminaSemGravar()
     {
         Guid preenchimento = Guid.NewGuid();
@@ -84,6 +102,18 @@ public sealed class EncerrarPrazoDoPreenchimentoCommandHandlerTests
             .DeclararPrazoDeEnvio(new JanelaDeTempo(null, Fim));
         _relogio.GetUtcNow().Returns(Fim.AddSeconds(1));
         return new(inscricao, _cenario.ProcessoId, _cenario.Laudo.FormularioCodigo.Valor, 1, null, documentos, arquivos, []);
+    }
+
+    private Guid PreenchimentoComPrazoRetificado(DateTimeOffset novoFim)
+    {
+        Guid preenchimento = Guid.NewGuid();
+        Guid inscricao = Guid.NewGuid();
+        ContextoDoEncerramento contexto = Contexto(inscricao, [], []);
+        _encerramento.ObterAsync(preenchimento, default).Returns(contexto);
+        _inscricoes.TentarAvancarRevisaoAsync(inscricao, 1, false, default).Returns(true);
+        VersaoConfiguracao retificada = _cenario.RetificarPrazoDoFormulario(_cenario.Laudo.FormularioCodigo, novoFim);
+        retificada.NumeroVersao.Should().Be(2);
+        return preenchimento;
     }
 
     private EncerrarPrazoDoPreenchimentoCommandHandler Handler() => new(_encerramento, _inscricoes, _unidade, _relogio, _cenario.ResolverPrazo());

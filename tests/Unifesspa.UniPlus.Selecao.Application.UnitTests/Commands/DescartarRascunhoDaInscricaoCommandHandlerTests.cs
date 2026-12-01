@@ -66,13 +66,13 @@ public sealed class DescartarRascunhoDaInscricaoCommandHandlerTests
         }
 
         private DescarteDaInscricao CriarDescarte(IDocumentoDaInscricaoRepository? documentos, DateTimeOffset? agora) =>
-            new(new PeriodoDaInscricaoResolver(DivulgacaoDeTeste.Certame(ProcessoId), Processos, Codecs, DivulgacaoDeTeste.Fuso()),
-                new VersaoDaInscricaoResolver(DivulgacaoDeTeste.Certame(ProcessoId), Processos, Codecs),
+            new(new PeriodoDaInscricaoResolver(Processos, Codecs, DivulgacaoDeTeste.Fuso()),
+                new VersaoDaInscricaoResolver(Processos, Codecs),
                 Inscricoes, documentos ?? Substitute.For<IDocumentoDaInscricaoRepository>(),
                 new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo));
     }
 
-    private static Task<(Result Resultado, IInscricaoRepository Repositorio, IUnitOfWork UnitOfWork)> DescartarNaVersaoDivulgada(
+    private static Task<(Result Resultado, IInscricaoRepository Repositorio, IUnitOfWork UnitOfWork)> DescartarNaVersaoAtual(
         Func<Inscricao, string> precondicao, Func<Guid, Inscricao>? rascunho = null, string contaId = "conta-1", DateTimeOffset? agora = null,
         IDocumentoDaInscricaoRepository? documentos = null)
     {
@@ -83,7 +83,7 @@ public sealed class DescartarRascunhoDaInscricaoCommandHandlerTests
     [Fact(DisplayName = "Descartar o próprio rascunho com o If-Match corrente remove a inscrição e grava")]
     public async Task Handle_RascunhoDoDono_Remove()
     {
-        (Result resultado, IInscricaoRepository repositorio, IUnitOfWork unitOfWork) = await DescartarNaVersaoDivulgada(static r => r.ETag);
+        (Result resultado, IInscricaoRepository repositorio, IUnitOfWork unitOfWork) = await DescartarNaVersaoAtual(static r => r.ETag);
 
         resultado.IsSuccess.Should().BeTrue();
         await repositorio.Received(1).RemoverAsync(Arg.Any<Inscricao>(), Arg.Any<CancellationToken>());
@@ -102,7 +102,7 @@ public sealed class DescartarRascunhoDaInscricaoCommandHandlerTests
             Guid.CreateVersion7(), Guid.CreateVersion7(), laudo, "application/pdf", 10, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         documentos.ListarArquivosDaInscricaoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([arquivo]);
 
-        (Result resultado, _, _) = await DescartarNaVersaoDivulgada(static r => r.ETag, documentos: documentos);
+        (Result resultado, _, _) = await DescartarNaVersaoAtual(static r => r.ETag, documentos: documentos);
 
         resultado.IsSuccess.Should().BeTrue();
         await documentos.DidNotReceive().AgendarLimpezaAsync(arquivo.ObjectKey, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
@@ -112,7 +112,7 @@ public sealed class DescartarRascunhoDaInscricaoCommandHandlerTests
     [Fact(DisplayName = "Com as inscrições encerradas, o rascunho não é descartado")]
     public async Task Handle_ForaDoPeriodo_Recusa()
     {
-        (Result resultado, IInscricaoRepository repositorio, _) = await DescartarNaVersaoDivulgada(
+        (Result resultado, IInscricaoRepository repositorio, _) = await DescartarNaVersaoAtual(
             static r => r.ETag, agora: DivulgacaoDeTeste.DentroDoPeriodo.AddMonths(1));
 
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.ForaDoPeriodo);
@@ -122,7 +122,7 @@ public sealed class DescartarRascunhoDaInscricaoCommandHandlerTests
     [Fact(DisplayName = "Fora do período, a recusa da inscrição enviada é a do período: orientar a cancelar levaria a outra recusa")]
     public async Task Handle_EnviadaForaDoPeriodo_RecusaPeloPeriodo()
     {
-        (Result resultado, _, _) = await DescartarNaVersaoDivulgada(
+        (Result resultado, _, _) = await DescartarNaVersaoAtual(
             static r => r.ETag, rascunho: Enviada, agora: DivulgacaoDeTeste.DentroDoPeriodo.AddMonths(1));
 
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.ForaDoPeriodo);
@@ -131,7 +131,7 @@ public sealed class DescartarRascunhoDaInscricaoCommandHandlerTests
     [Fact(DisplayName = "Inscrição enviada não é descartada: recusa orientando a cancelar")]
     public async Task Handle_InscricaoEnviada_Recusa()
     {
-        (Result resultado, IInscricaoRepository repositorio, IUnitOfWork unitOfWork) = await DescartarNaVersaoDivulgada(
+        (Result resultado, IInscricaoRepository repositorio, IUnitOfWork unitOfWork) = await DescartarNaVersaoAtual(
             static r => r.ETag, rascunho: Enviada);
 
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.DescarteSoDeRascunho);
@@ -145,7 +145,7 @@ public sealed class DescartarRascunhoDaInscricaoCommandHandlerTests
     [Fact(DisplayName = "Rascunho de outro candidato é recusado e não é removido")]
     public async Task Handle_RascunhoDeOutroCandidato_Recusa()
     {
-        (Result resultado, IInscricaoRepository repositorio, _) = await DescartarNaVersaoDivulgada(static r => r.ETag, contaId: "conta-outro");
+        (Result resultado, IInscricaoRepository repositorio, _) = await DescartarNaVersaoAtual(static r => r.ETag, contaId: "conta-outro");
 
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.DonoDivergente);
         await repositorio.DidNotReceive().RemoverAsync(Arg.Any<Inscricao>(), Arg.Any<CancellationToken>());
@@ -154,7 +154,7 @@ public sealed class DescartarRascunhoDaInscricaoCommandHandlerTests
     [Fact(DisplayName = "If-Match que não casa com o estado atual recusa e não remove")]
     public async Task Handle_IfMatchVencido_Recusa()
     {
-        (Result resultado, IInscricaoRepository repositorio, _) = await DescartarNaVersaoDivulgada(static _ => "\"vencido\"");
+        (Result resultado, IInscricaoRepository repositorio, _) = await DescartarNaVersaoAtual(static _ => "\"vencido\"");
 
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.PrecondicaoFalhou);
         await repositorio.DidNotReceive().RemoverAsync(Arg.Any<Inscricao>(), Arg.Any<CancellationToken>());

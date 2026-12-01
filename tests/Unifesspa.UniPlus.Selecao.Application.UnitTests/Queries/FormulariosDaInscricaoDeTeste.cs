@@ -75,7 +75,7 @@ internal static class FormulariosDaInscricaoDeTeste
     internal static Task<Result<IReadOnlyList<FormularioApresentadoDoProcessoDto>>> Obter(PortasDaInscricaoDeTeste portas, IUserContext usuario) =>
         ObterFormulariosDaInscricaoQueryHandler.Handle(
             new ObterFormulariosDaInscricaoQuery(ProcessoId), new InscricaoDoDono(portas.Inscricoes, usuario),
-            new VersaoDaInscricaoResolver(DivulgacaoDeTeste.Certame(ProcessoId), portas.Processos, portas.Codecs),
+            new VersaoDaInscricaoResolver(portas.Processos, portas.Codecs),
             portas.Codecs, CancellationToken.None);
 
     internal static Inscricao Rascunho(Cpf cpf, VersaoConfiguracao versao) =>
@@ -89,7 +89,7 @@ internal static class FormulariosDaInscricaoDeTeste
         PortasDaInscricaoDeTeste portas = new(ProcessoId) { Codecs = codecs };
         portas.ComInscricao(cpf, inscricao);
         portas.Processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([versao]);
-        portas.Processos.ObterVersoesPorAtoCriadorAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([versao]);
+        portas.Processos.ObterVersaoAtualAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(versao);
         return portas;
     }
 

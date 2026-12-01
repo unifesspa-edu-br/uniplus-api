@@ -11,12 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>
-/// Um processo divulgado com o período de inscrição de 1 a 31 de janeiro de 2026, para os testes que conferem
-/// se as inscrições estão abertas. Cada propriedade desfaz um passo da leitura do período: a divulgação, a
-/// versão que ela aponta, a versão que o codec lê e o formulário de inscrição.
-/// </summary>
-internal sealed class ProcessoDivulgadoParaOPeriodoDeTeste
+internal sealed class ProcessoPublicadoParaOPeriodoDeTeste
 {
     private const string VersaoDeEsquemaQueNaoSeLe = "9.9.9";
 
@@ -27,8 +22,6 @@ internal sealed class ProcessoDivulgadoParaOPeriodoDeTeste
     public DateTimeOffset FimDoPeriodo { get; } = DivulgacaoDeTeste.FimDoPeriodo;
 
     public bool Divulgado { get; init; } = true;
-
-    public bool ComVersaoDaDivulgacao { get; init; } = true;
 
     public bool VersaoLegivel { get; init; } = true;
 
@@ -47,20 +40,19 @@ internal sealed class ProcessoDivulgadoParaOPeriodoDeTeste
             certames.ObterParaLeituraAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(Certame());
         }
 
-        IReadOnlyList<VersaoConfiguracao> versoes = ComVersaoDaDivulgacao ? [Versao] : [];
-        processos.ObterVersoesPorAtoCriadorAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(AtoCriadorId)), Arg.Any<CancellationToken>()).Returns(versoes);
+        processos.ObterVersaoAtualAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(Divulgado ? Versao : null);
         codecs.LeAVersao(ApoioDaListaDeInscricoes.SchemaVersion).Returns(true);
         codecs.Reidratar(Arg.Is<VersaoConfiguracao>(v => v.Id == Versao.Id)).Returns(Result<EnvelopeReidratado>.Success(Envelope()));
     }
 
     /// <summary>Os repositórios e o codec que respondem por todos os processos informados.</summary>
     public static (ICertameDivulgadoRepository Certames, IProcessoSeletivoRepository Processos, IRegistroCodecsEnvelope Codecs) Repositorios(
-        params ProcessoDivulgadoParaOPeriodoDeTeste[] processos)
+        params ProcessoPublicadoParaOPeriodoDeTeste[] processos)
     {
         ICertameDivulgadoRepository certames = Substitute.For<ICertameDivulgadoRepository>();
         IProcessoSeletivoRepository repositorioDeProcessos = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
-        foreach (ProcessoDivulgadoParaOPeriodoDeTeste processo in processos)
+        foreach (ProcessoPublicadoParaOPeriodoDeTeste processo in processos)
         {
             processo.Registrar(certames, repositorioDeProcessos, codecs);
         }

@@ -58,7 +58,7 @@ public sealed class ObterFormulariosDaInscricaoQueryHandlerTests
     }
 
     [Fact(DisplayName = "Devolve o formulário da versão divulgada ao rascunho")]
-    public async Task Handle_RascunhoDevolveFormularioDaVersaoDivulgada()
+    public async Task Handle_RascunhoDevolveFormularioDaVersaoAtual()
     {
         Cpf cpf = PersonasDeTeste.KevinCarvalho;
         (VersaoConfiguracao versao, EnvelopeReidratado envelope, _) = MontarVersaoComFormularioDeInscricao();

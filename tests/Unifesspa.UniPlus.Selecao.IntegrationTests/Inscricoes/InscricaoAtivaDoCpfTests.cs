@@ -144,7 +144,7 @@ public sealed class InscricaoAtivaDoCpfTests
         usuario.Cpf.Returns(PersonasDeTeste.FernandaDrumond.Valor);
 
         return await new AcessoAoDocumentoDaInscricao(_cenario.Repositorio(contexto), new DocumentoDaInscricaoRepository(contexto), usuario,
-            new PeriodoDaInscricaoResolver(Substitute.For<ICertameDivulgadoRepository>(), Substitute.For<IProcessoSeletivoRepository>(),
+            new PeriodoDaInscricaoResolver(Substitute.For<IProcessoSeletivoRepository>(),
                 CenarioDeInscricaoPublicada.RegistroCodecs, CenarioDeInscricaoPublicada.Fuso()), TimeProvider.System)
             .ResolverArquivoDoDonoAsync(processo, arquivoId, CancellationToken.None);
     }

@@ -137,7 +137,7 @@ public sealed class EscolhasDasEdicoesTests
         DefinirEdicoesDoEnem(retificado,
             [OpcaoDoDado.Criar(Dado, "2026", "ENEM 2026 retificado", 0).Value!], 1);
         await using UniPlusDbContext divulgacao = _cenario.CriarDbContext();
-        await DivulgarRetificacaoAsync(divulgacao, processoId, retificado, dados);
+        await PublicarRetificacaoAsync(divulgacao, processoId, retificado, dados);
         return retificado;
     }
 
@@ -232,7 +232,7 @@ public sealed class EscolhasDasEdicoesTests
         DefinirEdicoesDoEnem(retificado,
             [OpcaoDoDado.Criar(Dado, "2025", "Novo rótulo", 0).Value!], 1);
         await using UniPlusDbContext divulgacao = _cenario.CriarDbContext();
-        await DivulgarRetificacaoAsync(divulgacao, processoId, retificado, dados);
+        await PublicarRetificacaoAsync(divulgacao, processoId, retificado, dados);
     }
 
     private async Task ConferirComprovantesAsync(UniPlusDbContext db, Guid inscricaoId)
@@ -247,7 +247,7 @@ public sealed class EscolhasDasEdicoesTests
     {
         ProcessoSeletivoRepository processos = ProcessoSeletivoRepositoryDeTeste.Criar(db);
         MontadorDoComprovante montador = new(processos, RegistroCodecs,
-            new PrazoDaCorrecaoDoComprovante(new CertameDivulgadoRepository(db), processos, RegistroCodecs, Fuso(), DentroDoPeriodo),
+            new PrazoDaCorrecaoDoComprovante(processos, RegistroCodecs, Fuso(), DentroDoPeriodo),
             new CancelamentoDoComprovante(Fuso()));
         Inscricao inscricao = (await _cenario.NovoRepositorioDeInscricao(db).ObterPorIdAsync(inscricaoId))!;
         ComprovanteNaPosicao comprovante = (await _cenario.NovoRepositorioDeComprovantes(db).ObterComprovanteAsync(inscricaoId, numero))!;

@@ -25,36 +25,27 @@ public sealed class PeriodoDaInscricaoResolverTests
     private static readonly DateTimeOffset DentroDoPeriodo = DivulgacaoDeTeste.DentroDoPeriodo;
 
     private static Task<InscricoesFechadas?> ConferirAsync(
-        ProcessoDivulgadoParaOPeriodoDeTeste processo, DateTimeOffset instante, IResolvedorFusoInstitucional? fuso = null)
+        ProcessoPublicadoParaOPeriodoDeTeste processo, DateTimeOffset instante, IResolvedorFusoInstitucional? fuso = null)
     {
-        (ICertameDivulgadoRepository certames, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoDivulgadoParaOPeriodoDeTeste.Repositorios(processo);
-        PeriodoDaInscricaoResolver resolver = new(certames, processos, codecs, fuso ?? DivulgacaoDeTeste.Fuso());
+        (ICertameDivulgadoRepository certames, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoPublicadoParaOPeriodoDeTeste.Repositorios(processo);
+        PeriodoDaInscricaoResolver resolver = new(processos, codecs, fuso ?? DivulgacaoDeTeste.Fuso());
 
         return resolver.ConferirAsync(processo.ProcessoId, instante, CancellationToken.None);
     }
 
-    [Fact(DisplayName = "Processo sem divulgação: o período não se confirma, com a recusa de processo não encontrado")]
-    public async Task ConferirAsync_SemDivulgacao_PeriodoNaoConfirmado()
+    [Fact(DisplayName = "Processo sem versão: o período não se confirma, com a recusa de processo não encontrado")]
+    public async Task ConferirAsync_SemVersao_PeriodoNaoConfirmado()
     {
-        InscricoesFechadas? fechadas = await ConferirAsync(new ProcessoDivulgadoParaOPeriodoDeTeste { Divulgado = false }, DentroDoPeriodo);
+        InscricoesFechadas? fechadas = await ConferirAsync(new ProcessoPublicadoParaOPeriodoDeTeste { Divulgado = false }, DentroDoPeriodo);
 
         fechadas!.Motivo.Should().Be(MotivoDasInscricoesFechadas.PeriodoNaoConfirmado);
         fechadas.Recusa.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
     }
 
-    [Fact(DisplayName = "Divulgação que aponta uma versão inexistente: o período não se confirma")]
-    public async Task ConferirAsync_DivulgacaoSemAVersao_PeriodoNaoConfirmado()
-    {
-        InscricoesFechadas? fechadas = await ConferirAsync(new ProcessoDivulgadoParaOPeriodoDeTeste { ComVersaoDaDivulgacao = false }, DentroDoPeriodo);
-
-        fechadas!.Motivo.Should().Be(MotivoDasInscricoesFechadas.PeriodoNaoConfirmado);
-        fechadas.Recusa.Code.Should().Be("Snapshot.VigenteAusente");
-    }
-
     [Fact(DisplayName = "Versão divulgada que o sistema não sabe reabrir: o período não se confirma")]
     public async Task ConferirAsync_VersaoQueNaoReabre_PeriodoNaoConfirmado()
     {
-        InscricoesFechadas? fechadas = await ConferirAsync(new ProcessoDivulgadoParaOPeriodoDeTeste { VersaoLegivel = false }, DentroDoPeriodo);
+        InscricoesFechadas? fechadas = await ConferirAsync(new ProcessoPublicadoParaOPeriodoDeTeste { VersaoLegivel = false }, DentroDoPeriodo);
 
         fechadas!.Motivo.Should().Be(MotivoDasInscricoesFechadas.PeriodoNaoConfirmado);
         fechadas.Recusa.Code.Should().Be(ErrosCodecEnvelope.VersaoDesconhecida);
@@ -63,7 +54,7 @@ public sealed class PeriodoDaInscricaoResolverTests
     [Fact(DisplayName = "Processo sem formulário de inscrição não recebe inscrição pelo sistema")]
     public async Task ConferirAsync_SemFormularioDeInscricao_ProcessoSemInscricao()
     {
-        InscricoesFechadas? fechadas = await ConferirAsync(new ProcessoDivulgadoParaOPeriodoDeTeste { ComFormularioDeInscricao = false }, DentroDoPeriodo);
+        InscricoesFechadas? fechadas = await ConferirAsync(new ProcessoPublicadoParaOPeriodoDeTeste { ComFormularioDeInscricao = false }, DentroDoPeriodo);
 
         fechadas!.Motivo.Should().Be(MotivoDasInscricoesFechadas.ProcessoSemInscricao);
         fechadas.Recusa.Code.Should().Be(InscricaoErrorCodes.ProcessoSemInscricao);
@@ -73,7 +64,7 @@ public sealed class PeriodoDaInscricaoResolverTests
     public async Task ConferirAsync_SemFormularioEFusoIndisponivel_ProcessoSemInscricao()
     {
         InscricoesFechadas? fechadas = await ConferirAsync(
-            new ProcessoDivulgadoParaOPeriodoDeTeste { ComFormularioDeInscricao = false }, DentroDoPeriodo, new ResolvedorFusoIndisponivelDeTeste());
+            new ProcessoPublicadoParaOPeriodoDeTeste { ComFormularioDeInscricao = false }, DentroDoPeriodo, new ResolvedorFusoIndisponivelDeTeste());
 
         fechadas!.Motivo.Should().Be(MotivoDasInscricoesFechadas.ProcessoSemInscricao);
     }
@@ -81,7 +72,7 @@ public sealed class PeriodoDaInscricaoResolverTests
     [Fact(DisplayName = "Fuso institucional que não se resolve: o período não se confirma, com a recusa do fuso")]
     public async Task ConferirAsync_FusoIndisponivel_PeriodoNaoConfirmado()
     {
-        InscricoesFechadas? fechadas = await ConferirAsync(new ProcessoDivulgadoParaOPeriodoDeTeste(), DentroDoPeriodo, new ResolvedorFusoIndisponivelDeTeste());
+        InscricoesFechadas? fechadas = await ConferirAsync(new ProcessoPublicadoParaOPeriodoDeTeste(), DentroDoPeriodo, new ResolvedorFusoIndisponivelDeTeste());
 
         fechadas!.Motivo.Should().Be(MotivoDasInscricoesFechadas.PeriodoNaoConfirmado);
         fechadas.Recusa.Code.Should().Be("ProcessoSeletivo.FusoInstitucionalNaoReconhecido");
@@ -90,7 +81,7 @@ public sealed class PeriodoDaInscricaoResolverTests
     [Fact(DisplayName = "Antes do início do período, o motivo é período não iniciado, com a recusa de fora do período")]
     public async Task ConferirAsync_AntesDoInicio_PeriodoNaoIniciado()
     {
-        ProcessoDivulgadoParaOPeriodoDeTeste processo = new();
+        ProcessoPublicadoParaOPeriodoDeTeste processo = new();
 
         InscricoesFechadas? fechadas = await ConferirAsync(processo, processo.InicioDoPeriodo.AddTicks(-1));
 
@@ -101,7 +92,7 @@ public sealed class PeriodoDaInscricaoResolverTests
     [Fact(DisplayName = "Depois do fim do período, o motivo é período encerrado, com a recusa de fora do período")]
     public async Task ConferirAsync_DepoisDoFim_PeriodoEncerrado()
     {
-        ProcessoDivulgadoParaOPeriodoDeTeste processo = new();
+        ProcessoPublicadoParaOPeriodoDeTeste processo = new();
 
         InscricoesFechadas? fechadas = await ConferirAsync(processo, processo.FimDoPeriodo.AddTicks(1));
 
@@ -112,7 +103,7 @@ public sealed class PeriodoDaInscricaoResolverTests
     [Fact(DisplayName = "No primeiro e no último instante do período, as inscrições estão abertas")]
     public async Task ConferirAsync_NosLimitesDoPeriodo_Abertas()
     {
-        ProcessoDivulgadoParaOPeriodoDeTeste processo = new();
+        ProcessoPublicadoParaOPeriodoDeTeste processo = new();
 
         (await ConferirAsync(processo, processo.InicioDoPeriodo)).Should().BeNull();
         (await ConferirAsync(processo, processo.FimDoPeriodo)).Should().BeNull();
@@ -121,9 +112,9 @@ public sealed class PeriodoDaInscricaoResolverTests
     [Fact(DisplayName = "A conferência sobre a versão já resolvida fecha com o mesmo motivo do período")]
     public void Conferir_SobreAVersaoResolvida_FechaComOMotivoDoPeriodo()
     {
-        ProcessoDivulgadoParaOPeriodoDeTeste processo = new();
-        (ICertameDivulgadoRepository certames, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoDivulgadoParaOPeriodoDeTeste.Repositorios(processo);
-        PeriodoDaInscricaoResolver resolver = new(certames, processos, codecs, DivulgacaoDeTeste.Fuso());
+        ProcessoPublicadoParaOPeriodoDeTeste processo = new();
+        (ICertameDivulgadoRepository certames, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoPublicadoParaOPeriodoDeTeste.Repositorios(processo);
+        PeriodoDaInscricaoResolver resolver = new(processos, codecs, DivulgacaoDeTeste.Fuso());
 
         resolver.Conferir(processo.Versao, processo.FimDoPeriodo.AddTicks(1))!.Motivo.Should().Be(MotivoDasInscricoesFechadas.PeriodoEncerrado);
         resolver.Conferir(processo.Versao, DentroDoPeriodo).Should().BeNull();
@@ -132,9 +123,9 @@ public sealed class PeriodoDaInscricaoResolverTests
     [Fact(DisplayName = "A conferência sobre a versão cujo conteúdo não se reabre não confirma o período")]
     public void Conferir_VersaoQueNaoReabre_PeriodoNaoConfirmado()
     {
-        ProcessoDivulgadoParaOPeriodoDeTeste processo = new() { VersaoLegivel = false };
-        (ICertameDivulgadoRepository certames, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoDivulgadoParaOPeriodoDeTeste.Repositorios(processo);
-        PeriodoDaInscricaoResolver resolver = new(certames, processos, codecs, DivulgacaoDeTeste.Fuso());
+        ProcessoPublicadoParaOPeriodoDeTeste processo = new() { VersaoLegivel = false };
+        (ICertameDivulgadoRepository certames, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoPublicadoParaOPeriodoDeTeste.Repositorios(processo);
+        PeriodoDaInscricaoResolver resolver = new(processos, codecs, DivulgacaoDeTeste.Fuso());
 
         resolver.Conferir(processo.Versao, DentroDoPeriodo)!.Motivo.Should().Be(MotivoDasInscricoesFechadas.PeriodoNaoConfirmado);
     }
@@ -142,10 +133,10 @@ public sealed class PeriodoDaInscricaoResolverTests
     [Fact(DisplayName = "A versão do codec que falha ao reabrir o conteúdo também não confirma o período")]
     public void Conferir_CodecQueFalhaAoReabrir_PeriodoNaoConfirmado()
     {
-        ProcessoDivulgadoParaOPeriodoDeTeste processo = new();
-        (ICertameDivulgadoRepository certames, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoDivulgadoParaOPeriodoDeTeste.Repositorios(processo);
+        ProcessoPublicadoParaOPeriodoDeTeste processo = new();
+        (ICertameDivulgadoRepository certames, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoPublicadoParaOPeriodoDeTeste.Repositorios(processo);
         codecs.Reidratar(processo.Versao).Returns(Result<EnvelopeReidratado>.Failure(new DomainError("EnvelopeCodec.Corrompido", "O conteúdo não pôde ser lido.")));
-        PeriodoDaInscricaoResolver resolver = new(certames, processos, codecs, DivulgacaoDeTeste.Fuso());
+        PeriodoDaInscricaoResolver resolver = new(processos, codecs, DivulgacaoDeTeste.Fuso());
 
         InscricoesFechadas? fechadas = resolver.Conferir(processo.Versao, DentroDoPeriodo);
 

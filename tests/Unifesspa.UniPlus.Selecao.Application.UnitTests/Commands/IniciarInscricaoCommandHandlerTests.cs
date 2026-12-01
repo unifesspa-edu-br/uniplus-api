@@ -122,7 +122,7 @@ public sealed class IniciarInscricaoCommandHandlerTests
     }
 
     [Fact(DisplayName = "Cria a inscrição fixando a versão divulgada")]
-    public async Task Handle_CriaNova_FixaVersaoDivulgada()
+    public async Task Handle_CriaNova_FixaVersaoAtual()
     {
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
         Cenario cenario = MontarCriacao(cpf);
@@ -293,7 +293,7 @@ public sealed class IniciarInscricaoCommandHandlerTests
     private static IProcessoSeletivoRepository ProcessosCom(VersaoConfiguracao versao)
     {
         IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
-        processos.ObterVersoesPorAtoCriadorAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([versao]);
+        processos.ObterVersaoAtualAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(versao);
         processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([versao]);
 
         return processos;

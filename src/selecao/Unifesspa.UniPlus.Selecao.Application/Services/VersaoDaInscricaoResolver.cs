@@ -10,14 +10,8 @@ using Kernel.Results;
 
 using Unifesspa.UniPlus.Regras.Formularios;
 
-/// <summary>
-/// O único ponto que diz em que versão do formulário a inscrição está (UNI-REQ-0084): o rascunho segue a
-/// versão divulgada do certame, e a inscrição enviada, mesmo cancelada depois, fica na que o primeiro envio congelou. Nunca o
-/// relógio: a divulgação aponta o ato que confirmou a publicidade, então uma retificação sem publicidade
-/// não é adotada. Salvar, enviar, avaliar, ler a inscrição e ler o formulário partem daqui.
-/// </summary>
 public sealed class VersaoDaInscricaoResolver(
-    ICertameDivulgadoRepository certameDivulgadoRepository,
+
     IProcessoSeletivoRepository processoSeletivoRepository,
     IRegistroCodecsEnvelope registroCodecs)
 {
@@ -32,12 +26,10 @@ public sealed class VersaoDaInscricaoResolver(
                 .ResolverAsync(inscricao.Formulario.VersaoFormularioId, inscricao.ProcessoSeletivoId, processoSeletivoRepository, cancellationToken)
                 .ConfigureAwait(false);
         }
-        Result<VersaoDivulgada> divulgada = await VersaoDivulgadaResolver
-            .ResolverAsync(inscricao.ProcessoSeletivoId, certameDivulgadoRepository, processoSeletivoRepository, cancellationToken)
+        Result<VersaoConfiguracao> atual = await VersaoAtualDoProcessoResolver
+            .ResolverAsync(inscricao.ProcessoSeletivoId, processoSeletivoRepository, cancellationToken)
             .ConfigureAwait(false);
-        return divulgada.IsFailure
-            ? Result<VersaoConfiguracao>.Failure(divulgada.Error!)
-            : Result<VersaoConfiguracao>.Success(divulgada.Value!.Versao);
+        return atual;
     }
 
     /// <summary>
@@ -54,10 +46,10 @@ public sealed class VersaoDaInscricaoResolver(
             return Result.Success();
         }
 
-        Result<VersaoDivulgada> vigente = await VersaoDivulgadaResolver
-            .ResolverAsync(inscricao.ProcessoSeletivoId, certameDivulgadoRepository, processoSeletivoRepository, cancellationToken)
+        Result<VersaoConfiguracao> atual = await VersaoAtualDoProcessoResolver
+            .ResolverAsync(inscricao.ProcessoSeletivoId, processoSeletivoRepository, cancellationToken)
             .ConfigureAwait(false);
-        return vigente.IsFailure ? Result.Failure(vigente.Error!) : Adotar(inscricao, vigente.Value!.Versao);
+        return atual.IsFailure ? Result.Failure(atual.Error!) : Adotar(inscricao, atual.Value!);
     }
 
     private Result Adotar(Inscricao inscricao, VersaoConfiguracao versao)

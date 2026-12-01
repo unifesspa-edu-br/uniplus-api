@@ -35,7 +35,6 @@ public sealed class LeituraDoProcessoEndpointTests : IAsyncLifetime
     private const string Betina = "betina.neves";
     private const string Leandro = "leandro.viana";
     private const string Diogo = "diogo.souza";
-    private const string LocalidadeNaoDivulgada = "1505502";
 
     private readonly CascadingFixture _fixture;
 
@@ -55,7 +54,7 @@ public sealed class LeituraDoProcessoEndpointTests : IAsyncLifetime
     public async Task Publicado_LidoSemToken()
     {
         Guid processoId = await SemearPublicadoAsync(nameof(Publicado_LidoSemToken));
-        await AguardarDivulgacaoAsync(processoId);
+        await AguardarPublicacaoAsync(processoId);
 
         using HttpResponseMessage porId = await EnviarAsync(null, HttpMethod.Get, $"{Rota}/{processoId}");
         using HttpResponseMessage snapshot = await EnviarAsync(null, HttpMethod.Get, $"{Rota}/{processoId}/snapshot-vigente");
@@ -128,7 +127,7 @@ public sealed class LeituraDoProcessoEndpointTests : IAsyncLifetime
     public async Task Publicado_ConfiguracaoAdministrativaSoParaQuemConfigura()
     {
         Guid processoId = await SemearPublicadoAsync(nameof(Publicado_ConfiguracaoAdministrativaSoParaQuemConfigura));
-        await AguardarDivulgacaoAsync(processoId);
+        await AguardarPublicacaoAsync(processoId);
         await ConcederConfigurarAsync(Betina, await UnidadeDoProcessoAsync(processoId));
 
         using HttpResponseMessage anonimo = await EnviarAsync(null, HttpMethod.Get, $"{Rota}/{processoId}");
@@ -143,7 +142,7 @@ public sealed class LeituraDoProcessoEndpointTests : IAsyncLifetime
     public async Task SnapshotVigente_BlocosInternosSoParaQuemConfigura()
     {
         Guid processoId = await SemearPublicadoAsync(nameof(SnapshotVigente_BlocosInternosSoParaQuemConfigura));
-        await AguardarDivulgacaoAsync(processoId);
+        await AguardarPublicacaoAsync(processoId);
         await ConcederConfigurarAsync(Betina, await UnidadeDoProcessoAsync(processoId));
 
         using HttpResponseMessage anonimo = await EnviarAsync(null, HttpMethod.Get, $"{Rota}/{processoId}/snapshot-vigente");
@@ -155,46 +154,7 @@ public sealed class LeituraDoProcessoEndpointTests : IAsyncLifetime
         deQuemConfigura.Should().Contain(b => ClassificacaoDosBlocosDoCertame.Internos.Contains(b));
     }
 
-    [Fact(DisplayName = "Com a retificação gravada e o ato ainda não divulgado, o snapshot vigente de quem não configura é o da versão divulgada; quem configura lê a nova")]
-    public async Task SnapshotVigente_RetificacaoNaoDivulgada_NaoVazaParaQuemNaoConfigura()
-    {
-        Guid processoId = await SemearPublicadoAsync(nameof(SnapshotVigente_RetificacaoNaoDivulgada_NaoVazaParaQuemNaoConfigura));
-        await ConcederConfigurarAsync(Betina, await UnidadeDoProcessoAsync(processoId));
-        await AguardarDivulgacaoAsync(processoId);
-        string hashDivulgado = await SemearVersaoNaoDivulgadaAsync(processoId);
-
-        using HttpResponseMessage anonimo = await EnviarAsync(null, HttpMethod.Get, $"{Rota}/{processoId}/snapshot-vigente");
-        using HttpResponseMessage quemConfigura = await EnviarAsync(Betina, HttpMethod.Get, $"{Rota}/{processoId}/snapshot-vigente");
-
-        (await HashDaConfiguracaoAsync(anonimo)).Should().Be(hashDivulgado);
-        (await HashDaConfiguracaoAsync(quemConfigura)).Should().NotBe(hashDivulgado);
-    }
-
-    [Fact(DisplayName = "Com a retificação gravada e o ato ainda não divulgado, a localidade de quem não configura é a da versão divulgada")]
-    public async Task Processo_RetificacaoNaoDivulgada_LocalidadeDivulgadaParaQuemNaoConfigura()
-    {
-        Guid processoId = await SemearPublicadoAsync(nameof(Processo_RetificacaoNaoDivulgada_LocalidadeDivulgadaParaQuemNaoConfigura));
-        await AguardarDivulgacaoAsync(processoId);
-        using HttpResponseMessage antes = await EnviarAsync(null, HttpMethod.Get, $"{Rota}/{processoId}");
-        string divulgada = await CodigoIbgeAsync(antes);
-        divulgada.Should().NotBe(LocalidadeNaoDivulgada);
-        await SemearVersaoNaoDivulgadaAsync(processoId);
-
-        using HttpResponseMessage anonimo = await EnviarAsync(null, HttpMethod.Get, $"{Rota}/{processoId}");
-
-        (await CodigoIbgeAsync(anonimo)).Should().Be(divulgada);
-    }
-
-    private static async Task<string> HashDaConfiguracaoAsync(HttpResponseMessage resposta)
-    {
-        string corpo = await resposta.Content.ReadAsStringAsync();
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
-        using JsonDocument json = JsonDocument.Parse(corpo);
-        return json.RootElement.GetProperty("hashConfiguracao").GetString()!;
-    }
-
-    /// <summary>A divulgação nasce na transação da publicação; a leitura pública depende dela.</summary>
-    private async Task AguardarDivulgacaoAsync(Guid processoId)
+    private async Task AguardarPublicacaoAsync(Guid processoId)
     {
         for (int tentativa = 0; tentativa < 100; tentativa++)
         {
@@ -209,23 +169,6 @@ public sealed class LeituraDoProcessoEndpointTests : IAsyncLifetime
         }
 
         Assert.Fail($"O certame {processoId} não foi divulgado a tempo.");
-    }
-
-    /// <summary>Grava a versão seguinte sem avançar a divulgação, como a versão gravada que a divulgação ainda não alcançou. Devolve o hash da versão divulgada.</summary>
-    private async Task<string> SemearVersaoNaoDivulgadaAsync(Guid processoId)
-    {
-        await using AsyncServiceScope scope = _fixture.Factory.Services.CreateAsyncScope();
-        UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        VersaoConfiguracao v1 = await db.VersoesConfiguracao.AsNoTracking().SingleAsync(v => v.ProcessoSeletivoId == processoId);
-        JsonObject configuracao = JsonNode.Parse(v1.ConfiguracaoCongelada)!.AsObject();
-        configuracao["retificacaoNaoDivulgada"] = true;
-        configuracao["localidade"] = new JsonObject { ["codigoIbge"] = LocalidadeNaoDivulgada, ["nome"] = "Marabá", ["uf"] = "PA" };
-
-        db.VersoesConfiguracao.Add(VersaoConfiguracao.Suceder(
-            v1, new DocumentoCongelado(System.Text.Encoding.UTF8.GetBytes(configuracao.ToJsonString()), v1.SchemaVersion, v1.AlgoritmoHash, v1.AtoCriadorHash),
-            Guid.CreateVersion7(), "plataforma-admin", DateTimeOffset.UtcNow));
-        await db.SaveChangesAsync();
-        return v1.HashConfiguracao;
     }
 
     private static async Task<IReadOnlyList<string>> BlocosAsync(HttpResponseMessage resposta)

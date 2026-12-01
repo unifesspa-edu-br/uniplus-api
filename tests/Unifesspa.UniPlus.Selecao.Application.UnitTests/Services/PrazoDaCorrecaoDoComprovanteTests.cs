@@ -45,8 +45,7 @@ public sealed class PrazoDaCorrecaoDoComprovanteTests
             DivulgacaoDeTeste.ConfigurarDivulgada(processos, registro, versao, configuracao);
         }
 
-        return new PrazoDaCorrecaoDoComprovante(
-            DivulgacaoDeTeste.Certame(ProcessoId), processos, registro, fuso ?? DivulgacaoDeTeste.Fuso(), new RelogioFixo(agora));
+        return new PrazoDaCorrecaoDoComprovante(processos, registro, fuso ?? DivulgacaoDeTeste.Fuso(), new RelogioFixo(agora));
     }
 
     [Fact(DisplayName = "O comprovante que não vale não traz prazo")]

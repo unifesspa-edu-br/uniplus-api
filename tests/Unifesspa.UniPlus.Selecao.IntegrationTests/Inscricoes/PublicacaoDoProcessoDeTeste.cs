@@ -176,8 +176,7 @@ internal static class PublicacaoDoProcessoDeTeste
             CancellationToken.None);
     }
 
-    /// <summary>Grava <paramref name="retificado"/> como a versão seguinte do processo, sem divulgá-la: a retificação fechada ainda sem publicidade.</summary>
-    internal static async Task<VersaoConfiguracao> GravarRetificacaoAsync(UniPlusDbContext db, Guid processoId, ProcessoSeletivo retificado, DadosEdital dados)
+    private static async Task<VersaoConfiguracao> GravarRetificacaoAsync(UniPlusDbContext db, Guid processoId, ProcessoSeletivo retificado, DadosEdital dados)
     {
         string hash = new('4', 64);
         ProcessoSeletivoRepository processos = ProcessoSeletivoRepositoryDeTeste.Criar(db);
@@ -185,14 +184,12 @@ internal static class PublicacaoDoProcessoDeTeste
         SnapshotCanonico congelado = CongelarProcesso(retificado, dados, hash, valoresDosCampos: null, new RetificacaoDoEdital(anterior.AtoCriadorId, "Retificação de teste", []));
         VersaoConfiguracao sucessora = VersaoConfiguracao.Suceder(
             anterior, new DocumentoCongelado(congelado.Bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, hash),
-            Guid.CreateVersion7(), "integration-test-user", InstantePadrao);
+            Guid.CreateVersion7(), "integration-test-user", anterior.VigenteAPartirDe.AddSeconds(1));
         await processos.AdicionarVersaoConfiguracaoAsync(sucessora, CancellationToken.None);
-        await db.SaveChangesAsync();
         return sucessora;
     }
 
-    /// <summary>Faz o certame divulgar <paramref name="versao"/>, a que dá publicidade à retificação.</summary>
-    internal static async Task DivulgarAsync(UniPlusDbContext db, Guid processoId, VersaoConfiguracao versao)
+    private static async Task DivulgarAsync(UniPlusDbContext db, Guid processoId, VersaoConfiguracao versao)
     {
         CertameDivulgado divulgado = (await new CertameDivulgadoRepository(db).ObterParaMutacaoAsync(processoId, CancellationToken.None))!;
         divulgado.Avancar(
@@ -203,6 +200,6 @@ internal static class PublicacaoDoProcessoDeTeste
         await db.SaveChangesAsync();
     }
 
-    internal static async Task DivulgarRetificacaoAsync(UniPlusDbContext db, Guid processoId, ProcessoSeletivo retificado, DadosEdital dados) =>
+    internal static async Task PublicarRetificacaoAsync(UniPlusDbContext db, Guid processoId, ProcessoSeletivo retificado, DadosEdital dados) =>
         await DivulgarAsync(db, processoId, await GravarRetificacaoAsync(db, processoId, retificado, dados));
 }

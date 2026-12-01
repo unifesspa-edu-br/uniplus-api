@@ -62,7 +62,7 @@ public sealed class CancelarInscricaoCommandHandlerTests
         IProcessoSeletivoRepository processoRepository = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope registroCodecs = Substitute.For<IRegistroCodecsEnvelope>();
         DivulgacaoDeTeste.ConfigurarVersao(processoRepository, registroCodecs, versao, configuracao);
-        return new PeriodoDaInscricaoResolver(DivulgacaoDeTeste.Certame(ProcessoId), processoRepository, registroCodecs, DivulgacaoDeTeste.Fuso());
+        return new PeriodoDaInscricaoResolver(processoRepository, registroCodecs, DivulgacaoDeTeste.Fuso());
     }
 
     [Fact(DisplayName = "Cancelar a inscrição enviada, com as inscrições abertas, grava o cancelamento com o ator e o motivo")]

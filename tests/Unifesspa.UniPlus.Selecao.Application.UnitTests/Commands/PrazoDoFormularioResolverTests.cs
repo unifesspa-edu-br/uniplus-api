@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
 using AwesomeAssertions;
 
+using NSubstitute;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
@@ -53,10 +55,23 @@ public sealed class PrazoDoFormularioResolverTests
         VersaoConfiguracao divulgada = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(cenario.ProcessoId);
         ConfiguracaoPublicada nova = SemFormulario(anterior, codigo);
         DivulgacaoDeTeste.ConfigurarDivulgada(cenario.Processos, cenario.Codecs, divulgada, nova);
+        cenario.Processos.ObterVersaoAtualAsync(cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns(divulgada);
         inscricao.Formulario.VersaoFormularioId.Should().Be(cenario.VersaoId).And.NotBe(divulgada.Id);
         nova.Coleta.FormularioDe(codigo).Should().BeNull();
         DomainError? recusa = await cenario.ResolverPrazo().ConferirAsync(inscricao.ProcessoSeletivoId, codigo, DivulgacaoDeTeste.DentroDoPeriodo, CancellationToken.None);
         recusa!.Message.Should().Be("Este formulário não recebe mais envios.");
+    }
+
+    [Fact]
+    public async Task PrazosAsync_SemVersaoPublicada_Recusa()
+    {
+        CenarioDosDocumentosDaInscricaoDeTeste cenario = new();
+        cenario.Processos.ObterVersaoAtualAsync(cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns((VersaoConfiguracao?)null);
+
+        Result<IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo>> resultado = await cenario.ResolverPrazo().PrazosAsync(cenario.ProcessoId, CancellationToken.None);
+
+        resultado.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
+        resultado.Error.Message.Should().Be("Processo seletivo não encontrado.");
     }
 
     private static ConfiguracaoPublicada SemFormulario(ConfiguracaoPublicada anterior, CodigoDoFormulario codigo)

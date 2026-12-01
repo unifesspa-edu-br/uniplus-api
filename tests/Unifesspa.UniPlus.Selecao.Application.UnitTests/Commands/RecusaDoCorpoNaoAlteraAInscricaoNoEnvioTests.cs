@@ -55,7 +55,7 @@ public sealed class RecusaDoCorpoNaoAlteraAInscricaoNoEnvioTests
         }.SubmeterAsync(new SubmeterInscricaoCommand(ProcessoId, corpo, PrecondicaoIfMatch.DeTags([rascunho.ETag])));
 
     [Fact(DisplayName = "Enviar com o aceite sem a versão recusa o campo e deixa a inscrição no formulário e na revisão em que estava")]
-    public async Task Submeter_AceiteSemVersao_RecusaSemAdotarAVersaoDivulgada()
+    public async Task Submeter_AceiteSemVersao_RecusaSemAdotarAVersaoAtual()
     {
         (Inscricao rascunho, VersaoConfiguracao fixada, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = RascunhoComRetificacaoDivulgada();
         int revisao = rascunho.Revisao;

@@ -75,7 +75,6 @@ public sealed class ObterFormularioApresentadoVersaoEReidratacaoTests
         Result<FormularioApresentadoDoProcessoDto> resultado = await ObterFormularioApresentadoQueryHandler.Handle(
             new ObterFormularioApresentadoQuery(processoId, FormularioDeTeste.CodigoDaInscricao),
             MockComVersaoVigente(processoId, EnvelopeComReidratacaoRecusada),
-            divulgacao,
             registro,
             Enderecos(divulgacao),
             CancellationToken.None);

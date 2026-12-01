@@ -45,7 +45,7 @@ public sealed class RecusaDoEnvioAposAdocaoTests(InscricaoDbFixture fixture)
         ProcessoSeletivo nova = ProcessoQueDerivaAModalidadeComUmCampo(Nome, "NOVA");
         (Guid processoId, DadosEdital dados, InscricaoDto original) = await SalvarOriginalAsync(antiga);
         await using UniPlusDbContext db = _cenario.CriarDbContext();
-        await DivulgarRetificacaoAsync(db, processoId, nova, dados);
+        await PublicarRetificacaoAsync(db, processoId, nova, dados);
         InscricaoRequest pedido = PedidoDeEnvio(nova, new Dictionary<string, JsonElement>(StringComparer.Ordinal)
         {
             ["CONCORRER_PCD"] = JsonSerializer.SerializeToElement(true),

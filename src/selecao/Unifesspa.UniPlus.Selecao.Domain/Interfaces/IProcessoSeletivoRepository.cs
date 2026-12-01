@@ -91,13 +91,6 @@ public interface IProcessoSeletivoRepository : IRepository<ProcessoSeletivo>
     /// </summary>
     Task AdicionarVersaoConfiguracaoAsync(VersaoConfiguracao versao, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Versão de configuração corrente do processo — a de maior
-    /// <see cref="VersaoConfiguracao.NumeroVersao"/>. <see langword="null"/>
-    /// quando o processo nunca foi publicado. É o insumo de
-    /// <see cref="ProcessoSeletivo.Retificar"/>, que sucede a cadeia a partir
-    /// dela. Leitura <c>AsNoTracking</c>.
-    /// </summary>
     Task<VersaoConfiguracao?> ObterVersaoPorNumeroAsync(Guid processoId, int numero, CancellationToken cancellationToken = default);
 
     Task<VersaoConfiguracao?> ObterVersaoAtualAsync(

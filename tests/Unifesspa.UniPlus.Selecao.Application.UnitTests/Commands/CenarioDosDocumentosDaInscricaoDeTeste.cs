@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
@@ -18,6 +19,9 @@ using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 using Unifesspa.UniPlus.Verificador.Contratos;
@@ -30,11 +34,8 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
 {
     private const string Grupo = "DEPENDENTES";
 
-    private readonly ICertameDivulgadoRepository _certame;
-
     public CenarioDosDocumentosDaInscricaoDeTeste()
     {
-        _certame = DivulgacaoDeTeste.Certame(ProcessoId);
         (VersaoConfiguracao versao, ConfiguracaoPublicada conforme) = DivulgacaoDeTeste.VersaoConforme(ProcessoId);
         FaseCronograma faseDaInscricao = conforme.Cronograma.CronogramaFases.Single(static fase => fase.ColetaInscricao);
         FaseCronograma outraFase = Fase(2, "HABILITACAO", coletaInscricao: false);
@@ -44,6 +45,7 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
         Versao = versao;
         Configuracao = ConfiguracaoComDocumentos(conforme, faseDaInscricao, outraFase);
         DivulgacaoDeTeste.ConfigurarVersao(Processos, Codecs, versao, Configuracao);
+        Processos.ObterVersaoAtualAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(versao);
         ConfigurarRepositorios();
     }
 
@@ -84,7 +86,30 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
         return inscricao;
     }
 
-    public PrazoDoFormularioResolver ResolverPrazo() => new(_certame, Processos, Codecs, DivulgacaoDeTeste.Fuso());
+    public PrazoDoFormularioResolver ResolverPrazo() => new(Processos, Codecs, DivulgacaoDeTeste.Fuso());
+
+    public VersaoConfiguracao RetificarPrazoDoFormulario(CodigoDoFormulario codigo, DateTimeOffset fim)
+    {
+        ColetaDeclarada coleta = Configuracao.Coleta;
+        ColetaDeclarada novaColeta = new(coleta.Campos, coleta.GruposColetados,
+            [.. coleta.Formularios.Select(f => CopiarFormulario(f, Configuracao))],
+            coleta.TermosExigidos, coleta.OpcoesDeclaradas, coleta.RegrasDerivacao, coleta.ReferenciaTemporalDados);
+        novaColeta.Formularios.Single(f => f.Codigo == codigo).DeclararPrazoDeEnvio(new JanelaDeTempo(null, fim));
+        ConfiguracaoPublicada nova = new(Configuracao.Cronograma, Configuracao.Avaliacao, Configuracao.Vagas,
+            Configuracao.Exigencias, novaColeta, Configuracao.DivulgacaoETaxa, Configuracao.IdentificadorLegivel);
+        DocumentoCongelado documento = new(Versao.ConfiguracaoCongeladaCanonica, Versao.SchemaVersion, Versao.AlgoritmoHash, Versao.AtoCriadorHash);
+        VersaoConfiguracao retificada = VersaoConfiguracao.Suceder(Versao, documento, Guid.NewGuid(), "conta-1", Versao.VigenteAPartirDe.AddSeconds(1));
+        DivulgacaoDeTeste.ConfigurarDivulgada(Processos, Codecs, retificada, nova);
+        Processos.ObterVersaoAtualAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(retificada);
+        Processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([Versao, retificada]);
+        return retificada;
+    }
+
+    private static FormularioProcesso CopiarFormulario(FormularioProcesso formulario, ConfiguracaoPublicada configuracao) =>
+        FormularioProcesso.Criar(
+            new FormularioDeclarado(formulario.Codigo, formulario.FaseId, formulario.Obrigatorio),
+            CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases), formulario.Titulo, formulario.Paginas,
+            formulario.ModeloDeOrigem).Value!;
 
     public IUserContext Usuario(string contaId = "conta-1")
     {
@@ -98,8 +123,8 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
         DocumentoExigido exigencia, string? ocorrenciaId = null, Guid? apresentacaoId = null, DateTimeOffset? agora = null) =>
         IniciarEnvioDeDocumentoDaInscricaoCommandHandler.Handle(new IniciarEnvioDeDocumentoDaInscricaoCommand(ProcessoId, exigencia.Id, ocorrenciaId, apresentacaoId, "application/pdf", 2048),
             Acesso(relogio: new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo)),
-            new InicioDoEnvioDeDocumento(new VersaoDaInscricaoResolver(_certame, Processos, Codecs),
-                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Documentos, Armazenamento, new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo), new PrazoDoFormularioResolver(_certame, Processos, Codecs, DivulgacaoDeTeste.Fuso())),
+            new InicioDoEnvioDeDocumento(new VersaoDaInscricaoResolver(Processos, Codecs),
+                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Documentos, Armazenamento, new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo), new PrazoDoFormularioResolver(Processos, Codecs, DivulgacaoDeTeste.Fuso())),
             UnidadeDeTrabalho, CancellationToken.None);
 
     /// <summary>O início do envio com a exigência e o tamanho do pedido tais como informados, inclusive ausentes.</summary>
@@ -107,8 +132,8 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
         Guid? exigenciaId, long? tamanhoBytes, string tipoDeMidia = "application/pdf", string? ocorrenciaId = null, Guid? apresentacaoId = null) =>
         IniciarEnvioDeDocumentoDaInscricaoCommandHandler.Handle(new IniciarEnvioDeDocumentoDaInscricaoCommand(ProcessoId, exigenciaId, ocorrenciaId, apresentacaoId, tipoDeMidia, tamanhoBytes),
             Acesso(relogio: new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
-            new InicioDoEnvioDeDocumento(new VersaoDaInscricaoResolver(_certame, Processos, Codecs),
-                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Documentos, Armazenamento, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo), new PrazoDoFormularioResolver(_certame, Processos, Codecs, DivulgacaoDeTeste.Fuso())),
+            new InicioDoEnvioDeDocumento(new VersaoDaInscricaoResolver(Processos, Codecs),
+                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Documentos, Armazenamento, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo), new PrazoDoFormularioResolver(Processos, Codecs, DivulgacaoDeTeste.Fuso())),
             UnidadeDeTrabalho, CancellationToken.None);
 
     public Task<(Result<ArquivoDaApresentacaoDto> Resposta, IEnumerable<object> Mensagens)> Confirmar(
@@ -118,7 +143,7 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
 
     public AcessoAoDocumentoDaInscricao Acesso(IUserContext? usuario = null, TimeProvider? relogio = null) =>
         new(Inscricoes, Documentos, usuario ?? Usuario(),
-            new PeriodoDaInscricaoResolver(_certame, Processos, Codecs, DivulgacaoDeTeste.Fuso()), relogio ?? DivulgacaoDeTeste.Relogio);
+            new PeriodoDaInscricaoResolver(Processos, Codecs, DivulgacaoDeTeste.Fuso()), relogio ?? DivulgacaoDeTeste.Relogio);
 
     public ConfirmacaoDoEnvioDeDocumento Confirmacao() =>
         new(Inscricoes, Documentos, new DocumentosEnviadosDaInscricao(Documentos),

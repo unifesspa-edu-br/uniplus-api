@@ -74,9 +74,9 @@ public sealed class EnvioAoDocumentoDaPessoaTests(InscricaoDbFixture fixture)
         IProcessoSeletivoRepository processos = ProcessoSeletivoRepositoryDeTeste.Criar(db);
         IArquivoDoCandidatoStorage storage = Substitute.For<IArquivoDoCandidatoStorage>();
         storage.GerarUrlUploadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns("https://armazenamento.exemplo/envio");
-        InicioDoEnvioDeDocumento inicio = new(new VersaoDaInscricaoResolver(new CertameDivulgadoRepository(db), processos, CenarioDeInscricaoPublicada.RegistroCodecs),
+        InicioDoEnvioDeDocumento inicio = new(new VersaoDaInscricaoResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs),
             new ContextoDaVersaoFixadaResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs), inscricoes, new DocumentoDaInscricaoRepository(db), storage, CenarioDeInscricaoPublicada.DentroDoPeriodo,
-            new PrazoDoFormularioResolver(new CertameDivulgadoRepository(db), processos, CenarioDeInscricaoPublicada.RegistroCodecs, CenarioDeInscricaoPublicada.Fuso()));
+            new PrazoDoFormularioResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs, CenarioDeInscricaoPublicada.Fuso()));
         Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await inicio.IniciarAsync(inscricao,
             new IniciarEnvioDeDocumentoDaInscricaoCommand(inscricao.ProcessoSeletivoId, exigenciaId, pessoa, null, "application/pdf", 1024), CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);

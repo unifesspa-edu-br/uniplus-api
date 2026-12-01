@@ -44,7 +44,7 @@ internal sealed class CenarioDoPrazoEmEncerramentoNaConferencia
 
         Result<EnvelopeReidratado> envelope = Envelope(processo, ComOFimPublicado(primeira), posterior);
         ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo);
-        ComAPublicacaoDivulgada(servicos, processo.Id, vigente, envelope);
+        ComAVersaoAtual(servicos, processo.Id, vigente, envelope);
         ComAsDuasFasesIniciadas(servicos, primeira, posterior);
         servicos.EncerramentosDePrazo.ListarPreenchimentosAsync(processo.Id, Arg.Any<string>(), FimPublicadoDaPrimeiraFase, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([Guid.CreateVersion7()]);
 
@@ -105,11 +105,11 @@ internal sealed class CenarioDoPrazoEmEncerramentoNaConferencia
             dadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(TiposDeAtoCongelados: new Dictionary<string, TipoDeAtoCongelado>(StringComparer.Ordinal))));
     }
 
-    private static void ComAPublicacaoDivulgada(ServicosDoCongelamentoDeTeste servicos, Guid processoId, VersaoConfiguracao vigente, Result<EnvelopeReidratado> envelope)
+    private static void ComAVersaoAtual(ServicosDoCongelamentoDeTeste servicos, Guid processoId, VersaoConfiguracao vigente, Result<EnvelopeReidratado> envelope)
     {
         CertameDivulgado divulgado = ApoioDoFormularioApresentado.Divulgado(processoId);
         servicos.Certames.ObterParaLeituraAsync(processoId, Arg.Any<CancellationToken>()).Returns(divulgado);
-        servicos.Repositorio.ObterVersoesPorAtoCriadorAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([vigente]);
+        servicos.Repositorio.ObterVersaoAtualAsync(processoId, Arg.Any<CancellationToken>()).Returns(vigente);
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
         codecs.LeAVersao(Arg.Any<string>()).Returns(true);
         codecs.Reidratar(Arg.Any<VersaoConfiguracao>()).Returns(envelope);

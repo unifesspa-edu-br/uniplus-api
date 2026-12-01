@@ -101,7 +101,7 @@ internal static class DivulgacaoDeTeste
         ConfiguracaoPublicada configuracao,
         DateTimeOffset? fimDoPeriodo = null)
     {
-        processoRepository.ObterVersoesPorAtoCriadorAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([versao]);
+        processoRepository.ObterVersaoAtualAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(versao);
         ConfigurarReidratacao(registroCodecs, versao, configuracao, fimDoPeriodo ?? FimDoPeriodo);
     }
 
