@@ -176,7 +176,7 @@ public sealed class ConformidadePublicabilidadeEstruturalEnemEOpcoesTests
         ProcessoSeletivo processo = ProcessoConformeComEtapaQueCompoeNota();
         processo.DefinirClassificacao(ClassificacaoImportadaBaseadaEmEnem()).IsSuccess.Should().BeTrue();
 
-        Result resultado = processo.DefinirOpcoesDoDado(EdicaoDoEnem.Dado, [new(0, "2026", "2026")], null, 1, new(true, true, []), CatalogoDeLeiautesDoInep.Padrao);
+        Result resultado = processo.DefinirOpcoesDoDado(EdicaoDoEnem.Dado, [new(0, "2026", "2026")], null, 1, new(true, true, [], "Nome do dado"), CatalogoDeLeiautesDoInep.Padrao);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(EdicoesDoEnemErrorCodes.ConfiguracaoNaoPermitida);

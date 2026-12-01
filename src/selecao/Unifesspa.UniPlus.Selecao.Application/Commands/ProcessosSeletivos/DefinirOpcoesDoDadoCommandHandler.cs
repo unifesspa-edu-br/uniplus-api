@@ -4,8 +4,8 @@ using Domain.Entities;
 using Domain.Errors;
 using Domain.Interfaces;
 using Domain.Leiautes;
-using Domain.ProcessosSeletivos.Opcoes;
 using Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Domain.ProcessosSeletivos.Opcoes;
 
 using Kernel.Results;
 
@@ -79,7 +79,7 @@ public static class DefinirOpcoesDoDadoCommandHandler
         // O dado agregado sobre grupo repetível recebe as opções do dado de membro, não do processo.
         bool opcoesDoProcesso = VocabularioDeDados.OpcoesDoProcesso(dado) && !VinculoDeDado.Usa(dado.Binding, MecanismoDoVinculo.ResumoDeGrupo);
         IReadOnlyCollection<string> agregados = await AgregadosDoDadoAsync(dado, dadoCandidatoReader, cancellationToken).ConfigureAwait(false);
-        return new DadoDoCatalogoParaOpcoes(opcoesDoProcesso, dado.CardinalidadeValor == QuantidadeDeValores.VariosValores, agregados);
+        return new DadoDoCatalogoParaOpcoes(opcoesDoProcesso, dado.CardinalidadeValor == QuantidadeDeValores.VariosValores, agregados, dado.Nome);
     }
 
     private static async Task<IReadOnlyCollection<string>> AgregadosDoDadoAsync(

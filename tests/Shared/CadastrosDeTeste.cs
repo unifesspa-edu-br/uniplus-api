@@ -116,5 +116,5 @@ internal static class CadastrosDeTeste
             protecao ?? SemProtecaoVigente,
             motivosEscolhidos ?? SemMotivosEscolhidos,
             HistoricoDasVersoesPublicadas.Lido(dadosDasVersoesPublicadas))
-        { MunicipiosDoGeo = MunicipiosConferidosNoGeo.Nenhum, Precedencias = PrecedenciasDosCadastros.Lidas([]), CatalogoDosDados = ComOsDerivadosDoSistema, DadosParaOpcoes = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal) { ["EDICOES_DO_ENEM"] = new(true, true, []), ["DADO_OPCAO_DE_TESTE"] = new(true, false, []) } };
+        { MunicipiosDoGeo = MunicipiosConferidosNoGeo.Nenhum, Precedencias = PrecedenciasDosCadastros.Lidas([]), CatalogoDosDados = ComOsDerivadosDoSistema, DadosParaOpcoes = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal) { ["EDICOES_DO_ENEM"] = new(true, true, [], "Nome do dado"), ["DADO_OPCAO_DE_TESTE"] = new(true, false, [], "Nome do dado") } };
 }

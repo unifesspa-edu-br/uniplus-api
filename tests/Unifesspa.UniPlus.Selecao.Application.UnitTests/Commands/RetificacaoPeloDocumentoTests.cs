@@ -14,10 +14,10 @@ using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -87,8 +87,11 @@ public sealed class RetificacaoPeloDocumentoTests
         CadastrosDaConfiguracao c = CadastrosDeTeste.Para(processo);
         CadastrosDaConfiguracao cadastros = new(c.ContagemDePrazos, c.DadosDeModalidade, c.TiposDeAtoUnicos, c.Corretores, c.Protecao, c.MotivosEscolhidos, c.Historico)
         {
-            Regras = c.Regras, CatalogoDosDados = c.CatalogoDosDados, MunicipiosDoGeo = c.MunicipiosDoGeo, Precedencias = c.Precedencias,
-            DadosParaOpcoes = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal) { ["DADO_TESTE"] = new(true, false, []) },
+            Regras = c.Regras,
+            CatalogoDosDados = c.CatalogoDosDados,
+            MunicipiosDoGeo = c.MunicipiosDoGeo,
+            Precedencias = c.Precedencias,
+            DadosParaOpcoes = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal) { ["DADO_TESTE"] = new(true, false, [], "Nome do dado") },
         };
         CenarioDeCongelamento congelamento = new() { Dados = DadosDoEdital(), Documento = new DocumentoCongelado(EnvelopeCongeladoDeTeste.SemAnexos(), "1.1", "canonical-json/sha256@v1", ProcessoSeletivoConformeBuilder.HashFixo), Relogio = new RelogioFixo(Agora) };
         return processo.Publicar(congelamento, processo.Declaracao(), cadastros).Value!;

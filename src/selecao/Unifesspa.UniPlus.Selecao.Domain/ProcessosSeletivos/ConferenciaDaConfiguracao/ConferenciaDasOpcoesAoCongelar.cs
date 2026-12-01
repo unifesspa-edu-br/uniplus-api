@@ -1,10 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -47,7 +47,7 @@ public static class ConferenciaDasOpcoesAoCongelar
             .Select(erro => erro with
             {
                 Field = "coleta.opcoesDosDados",
-                Error = erro.Error with { Message = $"Uma condição ou regra ainda usa uma opção do dado {contexto.DadosParaOpcoes.GetValueOrDefault(campo.DadoCodigo)?.Nome ?? campo.DadoCodigo} sem configuração de opções." },
+                Error = erro.Error with { Message = $"Uma condição ou regra ainda usa uma opção {IdentificacaoDoDadoComDe(contexto.DadosParaOpcoes.GetValueOrDefault(campo.DadoCodigo))} sem configuração de opções." },
             });
 
     private static IEnumerable<DadoColetado> Ausentes(ContextoDasOpcoes contexto) =>
@@ -82,10 +82,24 @@ public static class ConferenciaDasOpcoesAoCongelar
             new OpcoesDoDado(campo.DadoCodigo, [], null, null), contexto.DadosParaOpcoes.TryGetValue(campo.DadoCodigo, out DadoDoCatalogoParaOpcoes? catalogo)
                 && catalogo.AceitaVariosValores).Select(erro => erro with
                 {
-                    Field = "/coleta/opcoesDosDados",
-                    Error = erro.Error with { Message = $"Para o dado {campo.DadoCodigo}, preencha a propriedade {erro.Field}." },
+                    Field = "coleta.opcoesDosDados",
+                    Error = erro.Error with { Message = $"Para {IdentificacaoDoDado(catalogo)}, preencha {NomeDaPropriedade(erro.Field)}." },
                 })));
     }
+
+    private static string IdentificacaoDoDado(DadoDoCatalogoParaOpcoes? catalogo) =>
+        catalogo is null ? "um dado que não está mais no catálogo" : $"o dado {catalogo.Nome}";
+
+    private static string IdentificacaoDoDadoComDe(DadoDoCatalogoParaOpcoes? catalogo) =>
+        catalogo is null ? "de um dado que não está mais no catálogo" : $"do dado {catalogo.Nome}";
+
+    private static string NomeDaPropriedade(string? campo) => campo switch
+    {
+        RegrasDasOpcoesDoDado.CampoDasOpcoes => "as opções",
+        RegrasDasOpcoesDoDado.CampoDaMinima => "a quantidade mínima de escolhas",
+        RegrasDasOpcoesDoDado.CampoDaMaxima => "a quantidade máxima de escolhas",
+        _ => throw new ArgumentOutOfRangeException(nameof(campo)),
+    };
 
     private static IEnumerable<FieldError> CompletudeDoDado(ContextoDasOpcoes contexto, OpcoesDoDado dado, DadoDoCatalogoParaOpcoes? catalogo) =>
         RegrasDasOpcoesDoDado.OpcoesCompletasParaPublicar(dado, catalogo?.AceitaVariosValores == true)
@@ -95,7 +109,10 @@ public static class ConferenciaDasOpcoesAoCongelar
         Func<ContextoDasOpcoes, OpcoesDoDado, DadoDoCatalogoParaOpcoes?, IEnumerable<FieldError>> conferir) =>
         contexto.Configuracao.Coleta.OpcoesDosDados.SelectMany((dado, indice) =>
             conferir(contexto, dado, contexto.DadosParaOpcoes.GetValueOrDefault(dado.DadoCodigo))
-                .Select(erro => erro.NoCaminhoDoItem($"coleta.opcoesDosDados[{indice}]")));
+                .Select(erro => (erro with
+                {
+                    Error = erro.Error with { Message = $"Para {IdentificacaoDoDado(contexto.DadosParaOpcoes.GetValueOrDefault(dado.DadoCodigo))}: {erro.Error.Message}" },
+                }).NoCaminhoDoItem($"coleta.opcoesDosDados[{indice}]")));
     /// <summary>As causas das opções na mesma ordem da conferência do congelamento.</summary>
     public static IReadOnlyList<FieldError> Conferir(ConfiguracaoDeclarada configuracao, IReadOnlyDictionary<string, DadoDoCatalogoParaOpcoes> dados)
     {

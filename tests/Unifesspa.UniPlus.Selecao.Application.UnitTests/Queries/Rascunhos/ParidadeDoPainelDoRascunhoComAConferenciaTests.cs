@@ -250,6 +250,16 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
             "OpcoesDoDado.ConfiguracaoIncompleta:/coleta/opcoesDosDados",
             "OpcoesDoDado.ConfiguracaoIncompleta:/coleta/opcoesDosDados",
         ]);
+        ConferirMensagensDeOpcoesAusentes(julgamento.Conferencia.Errors);
+        ConferirMensagensDeOpcoesAusentes(diagnostico);
+    }
+
+    private static void ConferirMensagensDeOpcoesAusentes(IEnumerable<FieldError> causas)
+    {
+        causas.Where(static causa => causa.Error.Code == "OpcoesDoDado.ConfiguracaoIncompleta")
+            .Select(static causa => causa.Error.Message).Should().Equal(
+                "Para o dado Nome legível do dado, preencha as opções.",
+                "Para o dado Nome legível do dado, preencha a quantidade máxima de escolhas.");
     }
 
     private static string[] OrdemDoDiagnosticoComOpcoesVazias() =>
@@ -276,7 +286,7 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
 
     private void ConfigurarDadoParaOpcoes(string codigo = "EDICOES_DO_ENEM")
     {
-        DadoCandidatoView dado = new(Guid.CreateVersion7(), codigo, codigo, "Descrição do dado.",
+        DadoCandidatoView dado = new(Guid.CreateVersion7(), codigo, "Nome legível do dado", "Descrição do dado.",
             CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado),
             CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores), null, "INSCRICAO", $"CAMPO_FORMULARIO:{codigo}", null,
             CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.OpcoesDoProcesso), Ativo: true,

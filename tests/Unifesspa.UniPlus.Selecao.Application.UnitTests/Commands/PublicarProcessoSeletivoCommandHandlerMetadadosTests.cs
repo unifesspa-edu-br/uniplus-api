@@ -61,7 +61,7 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
     private static void CatalogoComCorRacaDoProcesso(Mocks mocks) =>
         mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns([
             .. CatalogoDoConjuntoBasico.Dados.Where(static f => f.Codigo != "COR_RACA"),
-            CatalogoDoConjuntoBasico.Dados.Single(static f => f.Codigo == "COR_RACA") with { FonteValores = CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.OpcoesDoProcesso) },
+            CatalogoDoConjuntoBasico.Dados.Single(static f => f.Codigo == "COR_RACA") with { Nome = "Cor ou raça", FonteValores = CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.OpcoesDoProcesso) },
         ]);
 
     [Fact(DisplayName = "A cópia recopiada do catálogo é a que as verificações avaliam: fonte passada a PROCESSO recusa pela verificação de oferta")]
@@ -75,7 +75,7 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
 
         resposta.IsFailure.Should().BeTrue();
         resposta.Error!.Code.Should().Be("OpcoesDoDado.ConfiguracaoIncompleta");
-        resposta.Error.Message.Should().Be("Para o dado COR_RACA, preencha a propriedade opcoes.");
+        resposta.Error.Message.Should().Be("Para o dado Cor ou raça, preencha as opções.");
         mocks.Canonicalizer.DidNotReceiveWithAnyArgs().Canonicalizar(default!);
     }
 

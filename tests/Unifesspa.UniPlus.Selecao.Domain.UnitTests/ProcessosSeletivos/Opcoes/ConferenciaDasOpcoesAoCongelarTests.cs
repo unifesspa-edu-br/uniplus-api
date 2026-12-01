@@ -3,17 +3,18 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Opcoes;
 using System.Text.Json;
 
 using AwesomeAssertions;
-using Unifesspa.UniPlus.Regras.Enums;
+
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -38,11 +39,15 @@ public sealed class ConferenciaDasOpcoesAoCongelarTests
         CadastrosDaConfiguracao c = CadastrosDeTeste.Para(processo);
         return new(c.ContagemDePrazos, c.DadosDeModalidade, c.TiposDeAtoUnicos, c.Corretores, c.Protecao, c.MotivosEscolhidos, c.Historico)
         {
-            CatalogoDosDados = c.CatalogoDosDados, MunicipiosDoGeo = c.MunicipiosDoGeo, Precedencias = c.Precedencias,
-            Regras = c.Regras, NomesDasFases = c.NomesDasFases,
+            CatalogoDosDados = c.CatalogoDosDados,
+            MunicipiosDoGeo = c.MunicipiosDoGeo,
+            Precedencias = c.Precedencias,
+            Regras = c.Regras,
+            NomesDasFases = c.NomesDasFases,
             DadosParaOpcoes = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal)
             {
-                [Dado] = new(false, true, []), [EdicoesDoEnem.Dado] = new(true, true, []),
+                [Dado] = new(false, true, [], "Nome do dado"),
+                [EdicoesDoEnem.Dado] = new(true, true, [], "Nome do dado"),
             },
         };
     }
@@ -83,7 +88,7 @@ public sealed class ConferenciaDasOpcoesAoCongelarTests
         ConfiguracaoDeclarada configuracao = ConfiguracaoSemEntrada(processo, codigo);
         IReadOnlyList<FieldError> erros = ConfiguracaoAptaACongelar.Conferir(processo.Id, configuracao, Cadastros(processo)).Errors;
 
-        CausasDeCompletude(erros).Should().Equal(CausasEsperadas(codigo, enem));
+        CausasDeCompletude(erros).Should().Equal(CausasEsperadas(enem));
     }
 
     [Theory]
@@ -97,7 +102,10 @@ public sealed class ConferenciaDasOpcoesAoCongelarTests
         CenarioDeCongelamento cenario = new() { Dados = null!, Documento = default, Relogio = relogio };
         Result<VersaoConfiguracao> resultado = processo.Retificar(cenario, configuracao, Cadastros(processo), versao, "Correção");
 
-        CausasDeCompletude(resultado.Errors).Should().Equal(CausasEsperadas(codigo, enem));
+        CausasDeCompletude(resultado.Errors).Should().Equal(CausasEsperadas(enem));
+        PonteiroNoDocumento.Converter(resultado.Errors, configuracao.Origem)
+            .Where(static erro => erro.Error.Code == OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta)
+            .Should().OnlyContain(static erro => erro.Field == "/coleta/opcoesDosDados");
     }
 
     private static ConfiguracaoDeclarada ConfiguracaoSemEntrada(ProcessoSeletivo processo, string codigo)
@@ -114,11 +122,11 @@ public sealed class ConferenciaDasOpcoesAoCongelarTests
     private static string[] CausasDeCompletude(IEnumerable<FieldError> erros) =>
         [.. erros.Where(static e => e.Error.Code == OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta).Select(static e => $"{e.Error.Code}:{e.Field}:{e.Error.Message}")];
 
-    private static string[] CausasEsperadas(string codigo, bool enem)
+    private static string[] CausasEsperadas(bool enem)
     {
-        string prefixo = $"{OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta}:/coleta/opcoesDosDados:Para o dado {codigo}, preencha a propriedade ";
-        return enem ? [$"{prefixo}opcoes.", $"{prefixo}quantidadeMaximaDeEscolhas."]
-            : [$"{prefixo}opcoes.", $"{prefixo}quantidadeMinimaDeEscolhas.", $"{prefixo}quantidadeMaximaDeEscolhas."];
+        string prefixo = $"{OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta}:coleta.opcoesDosDados:Para o dado Nome do dado, preencha ";
+        return enem ? [$"{prefixo}as opções.", $"{prefixo}a quantidade máxima de escolhas."]
+            : [$"{prefixo}as opções.", $"{prefixo}a quantidade mínima de escolhas.", $"{prefixo}a quantidade máxima de escolhas."];
     }
 
     [Theory]
@@ -139,12 +147,95 @@ public sealed class ConferenciaDasOpcoesAoCongelarTests
             ? processo.Retificar(cenario, configuracao, cadastros, versao!, "Correção")
             : processo.Publicar(cenario, configuracao, cadastros);
 
-        FieldError[] erros = [.. resultado.Errors.Where(static e => e.Error.Code == OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada)];
+        ConferirReferenciasAosDoisDados(resultado.Errors, configuracao);
+    }
+
+    private static void ConferirReferenciasAosDoisDados(IReadOnlyList<FieldError> causas, ConfiguracaoDeclarada configuracao)
+    {
+        FieldError[] erros = [.. causas.Where(static e => e.Error.Code == OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada)];
         erros.Select(static e => e.Field).Should().Equal("coleta.opcoesDosDados", "coleta.opcoesDosDados");
         erros.Select(static e => e.Error.Message).Should().Equal(
             "Uma condição ou regra ainda usa uma opção do dado Primeiro dado sem configuração de opções.",
             "Uma condição ou regra ainda usa uma opção do dado Segundo dado sem configuração de opções.");
         PonteiroNoDocumento.Converter(erros, configuracao.Origem).Should().OnlyContain(static e => e.Field == "/coleta/opcoesDosDados");
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, true)]
+    public void Congelar_RecusasPorDado_IdentificaNomeOuAusenciaDoCatalogo(bool retificacao, bool semCatalogo, bool semBloco)
+    {
+        Result<VersaoConfiguracao> resultado = CongelarComReferencia(retificacao, semCatalogo, semBloco);
+
+        ConferirIdentificacao(resultado.Errors, semCatalogo, semBloco);
+    }
+
+    private static Result<VersaoConfiguracao> CongelarComReferencia(bool retificacao, bool semCatalogo, bool semBloco)
+    {
+        ApoioDaRetificacaoDoProcessoSeletivo.RelogioManual relogio = ApoioDaRetificacaoDoProcessoSeletivo.Relogio();
+        VersaoConfiguracao? versao = null;
+        ProcessoSeletivo processo = retificacao
+            ? ApoioDaRetificacaoDoProcessoSeletivo.NovoProcessoPublicado(relogio, out versao)
+            : ProcessoConformeFactory.Criar();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoComReferencia(processo, semBloco);
+        CadastrosDaConfiguracao cadastros = semCatalogo ? Cadastros(processo) : CadastrosComDuasReferencias(processo);
+        CenarioDeCongelamento cenario = new() { Dados = null!, Documento = default, Relogio = relogio };
+
+        return retificacao
+            ? processo.Retificar(cenario, configuracao, cadastros, versao!, "Correção")
+            : processo.Publicar(cenario, configuracao, cadastros);
+    }
+
+    private static void ConferirIdentificacao(IReadOnlyList<FieldError> causas, bool semCatalogo, bool semBloco)
+    {
+        FieldError[] erros = [.. causas.Where(static e => e.Error.Code == OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta
+            || e.Error.Code == OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada)];
+        erros.Select(static e => $"{e.Error.Code}:{e.Error.Message}").Should().Equal(CausasDeIdentificacaoEsperadas(semCatalogo, semBloco));
+        erros.Should().OnlyContain(e => !e.Error.Message.Contains("PRIMEIRO", StringComparison.Ordinal)
+            && !e.Error.Message.Contains("SEGUNDO", StringComparison.Ordinal));
+    }
+
+    private static string[] CausasDeIdentificacaoEsperadas(bool semCatalogo, bool semBloco)
+    {
+        string primeiro = semCatalogo ? "um dado que não está mais no catálogo" : "o dado Primeiro dado";
+        string segundo = semCatalogo ? "um dado que não está mais no catálogo" : "o dado Segundo dado";
+        string dePrimeiro = semCatalogo ? "de um dado que não está mais no catálogo" : "do dado Primeiro dado";
+        string deSegundo = semCatalogo ? "de um dado que não está mais no catálogo" : "do dado Segundo dado";
+        return [ReferenciaEsperada(primeiro, dePrimeiro, semBloco), ReferenciaEsperada(segundo, deSegundo, true),
+            .. CompletudeEsperada(primeiro, semCatalogo, semBloco), .. CompletudeEsperada(segundo, semCatalogo, true)];
+    }
+
+    private static string ReferenciaEsperada(string dado, string deDado, bool semBloco) =>
+        $"{OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada}:" + (semBloco
+            ? $"Uma condição ou regra ainda usa uma opção {deDado} sem configuração de opções."
+            : $"Para {dado}: Uma condição ou regra ainda usa uma opção retirada.");
+
+    private static string[] CompletudeEsperada(string dado, bool semCatalogo, bool semBloco)
+    {
+        string prefixo = $"{OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta}:Para {dado}";
+        if (!semBloco)
+        {
+            string mensagem = $"{prefixo}: Complete a configuração de opções e limites deste dado antes de publicar.";
+            return semCatalogo ? [mensagem] : [mensagem, mensagem, mensagem];
+        }
+        return semCatalogo ? [$"{prefixo}, preencha as opções."] :
+            [$"{prefixo}, preencha as opções.", $"{prefixo}, preencha a quantidade mínima de escolhas.",
+                $"{prefixo}, preencha a quantidade máxima de escolhas."];
+    }
+
+    private static ConfiguracaoDeclarada ConfiguracaoComReferencia(ProcessoSeletivo processo, bool semBloco)
+    {
+        ConfiguracaoDeclarada original = ConfiguracaoComDuasReferenciasSemOpcoes(processo);
+        ColetaDeclarada coleta = original.Coleta;
+        OpcoesDoDado[] opcoes = semBloco ? [] : [new("PRIMEIRO", [], null, null)];
+        ColetaDeclarada nova = ColetaDeclarada.ComOpcoesDosDados(opcoes, coleta.Campos, coleta.GruposColetados,
+            coleta.Formularios, coleta.TermosExigidos, coleta.RegrasDerivacao, coleta.ReferenciaTemporalDados);
+        return new(original.Identidade, original.Cronograma, original.Avaliacao, original.Vagas,
+            original.Exigencias, nova, original.DivulgacaoETaxa);
     }
 
     private static ConfiguracaoDeclarada ConfiguracaoComDuasReferenciasSemOpcoes(ProcessoSeletivo processo)
@@ -166,10 +257,14 @@ public sealed class ConferenciaDasOpcoesAoCongelarTests
         CadastrosDaConfiguracao c = Cadastros(processo);
         return new(c.ContagemDePrazos, c.DadosDeModalidade, c.TiposDeAtoUnicos, c.Corretores, c.Protecao, c.MotivosEscolhidos, c.Historico)
         {
-            CatalogoDosDados = c.CatalogoDosDados, MunicipiosDoGeo = c.MunicipiosDoGeo, Precedencias = c.Precedencias, Regras = c.Regras,
+            CatalogoDosDados = c.CatalogoDosDados,
+            MunicipiosDoGeo = c.MunicipiosDoGeo,
+            Precedencias = c.Precedencias,
+            Regras = c.Regras,
             DadosParaOpcoes = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal)
             {
-                ["PRIMEIRO"] = new(true, true, [], "Primeiro dado"), ["SEGUNDO"] = new(true, true, [], "Segundo dado"),
+                ["PRIMEIRO"] = new(true, true, [], "Primeiro dado"),
+                ["SEGUNDO"] = new(true, true, [], "Segundo dado"),
             },
         };
     }
@@ -214,14 +309,22 @@ public sealed class ConferenciaDasOpcoesAoCongelarTests
         CadastrosDaConfiguracao c = Cadastros(processo);
         return new(c.ContagemDePrazos, c.DadosDeModalidade, c.TiposDeAtoUnicos, c.Corretores, c.Protecao, c.MotivosEscolhidos, c.Historico)
         {
-            CatalogoDosDados = c.CatalogoDosDados, MunicipiosDoGeo = c.MunicipiosDoGeo, Precedencias = c.Precedencias, Regras = c.Regras,
-            DadosParaOpcoes = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal)
-            {
-                [Dado] = new(false, true, []), ["UNICO"] = new(true, false, []), ["RELACAO"] = new(true, true, []),
-                [EdicoesDoEnem.Dado] = new(true, true, []), ["INCOMPLETO"] = new(true, true, []),
-            },
+            CatalogoDosDados = c.CatalogoDosDados,
+            MunicipiosDoGeo = c.MunicipiosDoGeo,
+            Precedencias = c.Precedencias,
+            Regras = c.Regras,
+            DadosParaOpcoes = CatalogoComTodasAsRecusas(),
         };
     }
+
+    private static Dictionary<string, DadoDoCatalogoParaOpcoes> CatalogoComTodasAsRecusas() => new(StringComparer.Ordinal)
+    {
+        [Dado] = new(false, true, [], "Nome do dado"),
+        ["UNICO"] = new(true, false, [], "Nome do dado"),
+        ["RELACAO"] = new(true, true, [], "Nome do dado"),
+        [EdicoesDoEnem.Dado] = new(true, true, [], "Nome do dado"),
+        ["INCOMPLETO"] = new(true, true, [], "Nome do dado"),
+    };
 
     private static string[] CodigosDasRecusasNaOrdem() =>
     [
@@ -273,18 +376,25 @@ public sealed class ConferenciaDasOpcoesAoCongelarTests
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
         OpcoesDoDado opcoes = new(Dado, [Opcao(Dado, "A", 0)], -1, 0);
-        DadoDoCatalogoParaOpcoes catalogo = new(true, false, []);
+        ContextoDaConferencia contexto = ContextoComDadoDeValorUnico(processo, opcoes);
+
+        ConferenciaDasOpcoesAoCongelar.Declaracoes(contexto).Select(static e => e.Error.Code).Should()
+            .Equal(OpcoesDoDadoErrorCodes.LimitesNaoPermitidos, OpcoesDoDadoErrorCodes.LimitesNaoPermitidos);
+    }
+
+    private static ContextoDaConferencia ContextoComDadoDeValorUnico(ProcessoSeletivo processo, OpcoesDoDado opcoes)
+    {
+        DadoDoCatalogoParaOpcoes catalogo = new(true, false, [], "Nome do dado");
         ContextoDaConferencia contexto = ContextoDaConferencia.De(Configuracao(processo, opcoes), Cadastros(processo));
         CadastrosDaConfiguracao c = Cadastros(processo);
         CadastrosDaConfiguracao unico = new(c.ContagemDePrazos, c.DadosDeModalidade, c.TiposDeAtoUnicos, c.Corretores, c.Protecao, c.MotivosEscolhidos)
         {
-            CatalogoDosDados = c.CatalogoDosDados, MunicipiosDoGeo = c.MunicipiosDoGeo, Precedencias = c.Precedencias,
+            CatalogoDosDados = c.CatalogoDosDados,
+            MunicipiosDoGeo = c.MunicipiosDoGeo,
+            Precedencias = c.Precedencias,
             DadosParaOpcoes = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal) { [Dado] = catalogo },
         };
-        contexto = ContextoDaConferencia.De(contexto.Configuracao, unico);
-
-        ConferenciaDasOpcoesAoCongelar.Declaracoes(contexto).Select(static e => e.Error.Code).Should()
-            .Equal(OpcoesDoDadoErrorCodes.LimitesNaoPermitidos, OpcoesDoDadoErrorCodes.LimitesNaoPermitidos);
+        return ContextoDaConferencia.De(contexto.Configuracao, unico);
     }
 
     [Fact]

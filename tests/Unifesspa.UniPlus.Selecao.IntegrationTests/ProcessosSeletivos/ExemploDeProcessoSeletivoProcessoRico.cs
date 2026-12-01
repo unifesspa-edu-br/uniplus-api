@@ -129,7 +129,7 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
         // Classificação baseada em ENEM exige ao menos uma edição admitida; a regra de homologação confirma as edições de 2024 a 2026.
         processo.DefinirOpcoesDoDado(
             "EDICOES_DO_ENEM", [.. new[] { "2024", "2025", "2026" }.Select(static (edicao, ordem) => new OpcaoNoDocumento(ordem, edicao, edicao))],
-            null, 3, new(true, true, []), CatalogoDeLeiautesDoInep.Padrao)
+            null, 3, new(true, true, [], "Nome do dado"), CatalogoDeLeiautesDoInep.Padrao)
             .IsSuccess.Should().BeTrue();
     }
 

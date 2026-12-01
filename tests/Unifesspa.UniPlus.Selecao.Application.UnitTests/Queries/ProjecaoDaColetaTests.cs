@@ -1,18 +1,16 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
-
 using System.Text.Json;
 
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
-
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -85,9 +83,9 @@ public sealed class ProjecaoDaColetaTests
     {
         ProcessoSeletivo processo = ProcessoComOpcoesDeDoisDados();
         processo.DefinirOpcoesDoDado("VAZIO", [], 1, null,
-            new(true, true, []), Unifesspa.UniPlus.Selecao.Domain.Leiautes.CatalogoDeLeiautesDoInep.Padrao).IsSuccess.Should().BeTrue();
+            new(true, true, [], "Nome do dado"), Unifesspa.UniPlus.Selecao.Domain.Leiautes.CatalogoDeLeiautesDoInep.Padrao).IsSuccess.Should().BeTrue();
         processo.DefinirOpcoesDoDado("IDIOMA_DA_PROVA", [new OpcaoNoDocumento(0, "INGLES", "Inglês")], 0, 1,
-            new(true, true, []), Unifesspa.UniPlus.Selecao.Domain.Leiautes.CatalogoDeLeiautesDoInep.Padrao).IsSuccess.Should().BeTrue();
+            new(true, true, [], "Nome do dado"), Unifesspa.UniPlus.Selecao.Domain.Leiautes.CatalogoDeLeiautesDoInep.Padrao).IsSuccess.Should().BeTrue();
         IReadOnlyList<OpcoesDoDado> dados = processo.Declaracao().Coleta.OpcoesDosDados;
         OpcoesDoDado cidades = dados.Single(d => d.DadoCodigo == "CIDADE_DE_PROVA");
         cidades.Opcoes.Select(o => (o.Codigo, o.Rotulo, o.Ordem)).Should().Equal(

@@ -125,27 +125,43 @@ internal static class PublicacaoDoProcessoDeTeste
         ContextoDeContagemDePrazos contagem = ExemploDeProcessoSeletivoDadosDoEdital.ContextoRico();
         CadastrosDaConfiguracao padrao = CadastrosDeTeste.Com(contagem, corretores: CorretoresDeTeste.DoProcesso(processo),
             motivosEscolhidos: MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo)).ComRegrasDo(processo);
-        Dictionary<string, DadoDoCatalogoParaOpcoes> dadosParaOpcoes = new(padrao.DadosParaOpcoes, StringComparer.Ordinal);
-        string[] codigos = [.. processo.OpcoesDeclaradas.Select(static opcao => opcao.DadoCodigo).Distinct(StringComparer.Ordinal)];
-        List<DadoCandidato> dadosDoCatalogo = await db.Set<DadoCandidato>().Where(dado => codigos.Contains(dado.Codigo)).ToListAsync();
-        foreach (DadoCandidato dado in dadosDoCatalogo)
-        {
-            dadosParaOpcoes[dado.Codigo] = new(dado.FonteValores == FonteValoresDado.OpcoesDoProcesso,
-                dado.Cardinalidade == QuantidadeDeValores.VariosValores, []);
-        }
+        Dictionary<string, DadoDoCatalogoParaOpcoes> dadosParaOpcoes = await DadosParaOpcoesAsync(db, processo, padrao);
 
-        CadastrosDaConfiguracao cadastros = new(padrao.ContagemDePrazos, padrao.DadosDeModalidade, padrao.TiposDeAtoUnicos,
-            padrao.Corretores, padrao.Protecao, padrao.MotivosEscolhidos, padrao.Historico)
-        {
-            Regras = padrao.Regras, MunicipiosDoGeo = padrao.MunicipiosDoGeo, Precedencias = padrao.Precedencias,
-            NomesDasFases = padrao.NomesDasFases, CatalogoDosDados = padrao.CatalogoDosDados, DadosParaOpcoes = dadosParaOpcoes,
-        };
+        CadastrosDaConfiguracao cadastros = CadastrosComDadosParaOpcoes(padrao, dadosParaOpcoes);
         Result<VersaoConfiguracao> publicar = processo.Publicar(
             new CenarioDeCongelamento { Dados = dados, Documento = new DocumentoCongelado(congelado.Bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, hash64), AtorUsuarioContaId = "integration-test-user", Contagem = contagem, Relogio = relogio },
             processo.Declaracao(), cadastros);
         publicar.IsSuccess.Should().BeTrue(publicar.Error?.Message);
 
         return publicar.Value!;
+    }
+
+    private static CadastrosDaConfiguracao CadastrosComDadosParaOpcoes(
+        CadastrosDaConfiguracao padrao, Dictionary<string, DadoDoCatalogoParaOpcoes> dadosParaOpcoes) =>
+        new(padrao.ContagemDePrazos, padrao.DadosDeModalidade, padrao.TiposDeAtoUnicos,
+            padrao.Corretores, padrao.Protecao, padrao.MotivosEscolhidos, padrao.Historico)
+        {
+            Regras = padrao.Regras,
+            MunicipiosDoGeo = padrao.MunicipiosDoGeo,
+            Precedencias = padrao.Precedencias,
+            NomesDasFases = padrao.NomesDasFases,
+            CatalogoDosDados = padrao.CatalogoDosDados,
+            DadosParaOpcoes = dadosParaOpcoes,
+        };
+
+    private static async Task<Dictionary<string, DadoDoCatalogoParaOpcoes>> DadosParaOpcoesAsync(
+        UniPlusDbContext db, ProcessoSeletivo processo, CadastrosDaConfiguracao padrao)
+    {
+        Dictionary<string, DadoDoCatalogoParaOpcoes> dadosParaOpcoes = new(padrao.DadosParaOpcoes, StringComparer.Ordinal);
+        string[] codigos = [.. processo.OpcoesDeclaradas.Select(static opcao => opcao.DadoCodigo).Distinct(StringComparer.Ordinal)];
+        List<DadoCandidato> dadosDoCatalogo = await db.Set<DadoCandidato>().Where(dado => codigos.Contains(dado.Codigo)).ToListAsync();
+        foreach (DadoCandidato dado in dadosDoCatalogo)
+        {
+            dadosParaOpcoes[dado.Codigo] = new(dado.FonteValores == FonteValoresDado.OpcoesDoProcesso,
+                dado.Cardinalidade == QuantidadeDeValores.VariosValores, [], dado.Nome);
+        }
+
+        return dadosParaOpcoes;
     }
 
     private static async Task DivulgarAsync(UniPlusDbContext db, ProcessoSeletivo processo, VersaoConfiguracao versao, DadosEdital dados, string hash64, TimeProvider? relogio)
