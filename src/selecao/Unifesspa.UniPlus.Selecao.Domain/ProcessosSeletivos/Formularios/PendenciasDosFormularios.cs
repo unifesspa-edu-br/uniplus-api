@@ -12,9 +12,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Classificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Desempate;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Prazos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
@@ -128,8 +128,9 @@ public static class PendenciasDosFormularios
 
     /// <summary>
     /// Com inscrição própria e cálculo local pelas notas do ENEM, algum formulário da inscrição pede a todo
-    /// candidato a edição do ENEM cujas notas a classificação usa: o item é obrigatório sempre, sem exibição
-    /// condicional, fora de grupo e numa seção que não se esconde, em formulário obrigatório.
+    /// candidato as edições do ENEM que pretende informar. O sistema escolhe a melhor entre elas para a classificação.
+    /// O item aceita várias escolhas, é obrigatório sempre, sem exibição condicional, fora de grupo e numa seção
+    /// que não se esconde, em formulário obrigatório.
     /// </summary>
     public static DomainError? PendenciaDaEdicaoDoEnem(ConfiguracaoDeclarada configuracao)
     {
@@ -144,7 +145,7 @@ public static class PendenciasDosFormularios
             ? null
             : new DomainError(
                 FormularioProcessoErrorCodes.InscricaoSemEdicaoDoEnem,
-                "A classificação usa as notas do ENEM, e os formulários da inscrição não pedem a edição do ENEM a todo candidato: o campo das edições deve aceitar várias escolhas, ser obrigatório sempre, ficar fora de grupo e não ter exibição condicional.");
+                "A classificação usa as notas do ENEM, e os formulários da inscrição não pedem as edições do ENEM a todo candidato: o campo deve aceitar várias escolhas, ser obrigatório sempre, ficar fora de grupo e não ter exibição condicional.");
     }
 
     private static bool PedeAEdicaoDoEnem(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario) =>
@@ -164,7 +165,7 @@ public static class PendenciasDosFormularios
             && campos.Any(static f => string.Equals(f.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal))
             ? new DomainError(
                 FormularioProcessoErrorCodes.EdicaoDoEnemSemClassificacaoEnem,
-                "Um formulário pede a edição do ENEM, mas a classificação do processo não usa as notas do ENEM: retire o campo da edição ou declare a classificação baseada em ENEM.")
+                "Um formulário pede as edições do ENEM, mas o processo não tem inscrição própria com cálculo local pelas notas do ENEM: retire o campo ou ajuste a classificação e a origem dos candidatos.")
             : null;
     }
 

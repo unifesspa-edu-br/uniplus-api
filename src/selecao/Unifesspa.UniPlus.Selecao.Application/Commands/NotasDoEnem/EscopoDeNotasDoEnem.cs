@@ -92,7 +92,7 @@ public sealed class ResolvedorDoEscopoDeNotasDoEnem(
 
     /// <summary>
     /// Recusa o envio e a importação enquanto o período de inscrição da versão divulgada não terminou:
-    /// até lá o candidato ainda troca a edição do ENEM. O período é o da divulgada, que a retificação
+    /// até lá o candidato ainda pode alterar as edições do ENEM informadas. O período é o da divulgada, que a retificação
     /// que prorroga as inscrições já atualizou.
     /// </summary>
     public static DomainError? ConferirInscricoesEncerradas(
