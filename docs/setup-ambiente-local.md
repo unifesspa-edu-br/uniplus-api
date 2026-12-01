@@ -64,7 +64,7 @@ O `docker compose up` já sobe com uma base pronta, restaurada na primeira subid
 e a base de CEP no Geo. Não há passo extra além de `cp .env.example .env`.
 
 - **Processos:** `psm-teste-multicurso-2027` (56 inscrições das personas) e `psm-2027` (Medicina, sem inscrições). A inscrição de `psm-2027` vai de
-  30/11/2026 às 00:00 até 31/12/2026 às 23:59:59, e a de `psm-teste-multicurso-2027`, de 18/11/2026 às 00:00 até 01/12/2026 às 11:18:55, horário de Belém.
+  30/11/2026 às 00:00 até 31/12/2026 às 23:59:59, e a de `psm-teste-multicurso-2027`, de 18/11/2026 às 00:00 até 01/12/2026 às 16:50:38, horário de Belém.
 - **Pessoas:** as 60 personas fictícias do portal, com e-mail `{usuário}-uniplus-dev@unifesspa.edu.br` (os avisos vão só ao Mailpit) e a
   senha de desenvolvimento do `.env.example`. Gestores de acessos: `diogo.souza` e `leandro.viana`; Representantes do controlador:
   `betina.neves` e `caroline.jesus`; Gestor de proteção de dados: `marlene.martins`.
