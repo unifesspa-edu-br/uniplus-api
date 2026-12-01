@@ -205,6 +205,7 @@ jobs:
           no-cache-filters: runtime
           context: .
           file: docker/Dockerfile.${{ matrix.module }}
+          build-args: ESPELHO_DO_UBUNTU=${{ vars.ESPELHO_DO_UBUNTU }}
           # O `load: true` do buildx só funciona com uma plataforma por vez
           # (carrega no daemon Docker local para `docker create`/`docker run`).
           # Uma plataforma só: o ArgoCD puxa a mesma imagem em qualquer cluster

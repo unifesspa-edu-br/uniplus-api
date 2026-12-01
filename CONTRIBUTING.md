@@ -15,6 +15,12 @@ Este documento descreve como contribuir com o backend da plataforma Uni+. Leia-o
 | Git | 2.40+ | `git --version` |
 | GitHub CLI | 2.50+ | `gh --version` |
 
+### Espelho do Ubuntu nas imagens
+
+As imagens do host, portal e verificador usam os servidores oficiais do Ubuntu por padrão: `ESPELHO_DO_UBUNTU` fica vazio. Quando esses servidores estiverem fora, preencha a variável do repositório no GitHub em **Settings > Secrets and variables > Actions > Variables** com o endereço de um espelho. Para voltar aos servidores oficiais quando estiverem disponíveis, esvazie essa mesma variável. Ligar ou desligar o espelho nas montagens do GitHub exige apenas essa alteração. No Compose local, a mesma variável pode ser definida no ambiente ou em `docker/.env`.
+
+O Ubuntu confere a assinatura do arquivo `InRelease` com a chave que já vem na imagem. O risco aceito é um atraso de algumas horas na chegada de correções de segurança ao espelho, por decisão do líder técnico em 01/12/2026.
+
 ### Dependências via Docker Compose
 
 O projeto depende de serviços externos que rodam localmente via Docker. Para subir

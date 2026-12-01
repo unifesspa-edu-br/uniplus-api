@@ -52,10 +52,24 @@ RUN dotnet publish src/host/Unifesspa.UniPlus.Host/Unifesspa.UniPlus.Host.csproj
 # ---- Runtime ----
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
+ARG ESPELHO_DO_UBUNTU=""
 
 # A base atrasa correções de segurança do Ubuntu: os pacotes são atualizados no build.
 # curl para health checks + usuário não-root.
-RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+RUN if [ -n "$ESPELHO_DO_UBUNTU" ]; then \
+        grep -Fq 'http://archive.ubuntu.com/ubuntu' /etc/apt/sources.list.d/ubuntu.sources \
+            || { echo "Erro: URI do archive do Ubuntu não encontrada em ubuntu.sources." >&2; exit 1; }; \
+        grep -Fq 'http://security.ubuntu.com/ubuntu' /etc/apt/sources.list.d/ubuntu.sources \
+            || { echo "Erro: URI de segurança do Ubuntu não encontrada em ubuntu.sources." >&2; exit 1; }; \
+        espelho=$(printf '%s' "$ESPELHO_DO_UBUNTU" | sed 's/[\\&|]/\\&/g') \
+        && sed -i "s|http://archive\.ubuntu\.com/ubuntu|${espelho}|g; s|http://security\.ubuntu\.com/ubuntu|${espelho}|g" /etc/apt/sources.list.d/ubuntu.sources \
+        && if grep -Fq -e 'http://archive.ubuntu.com' -e 'http://security.ubuntu.com' /etc/apt/sources.list.d/ubuntu.sources \
+            || ! grep -Fq -- "$ESPELHO_DO_UBUNTU" /etc/apt/sources.list.d/ubuntu.sources; then \
+            echo "Erro: não foi possível configurar o espelho do Ubuntu em ubuntu.sources." >&2; \
+            exit 1; \
+        fi; \
+    fi \
+    && apt-get update && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd -r appuser && useradd -r -g appuser -s /sbin/nologin appuser

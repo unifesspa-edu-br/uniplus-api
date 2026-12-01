@@ -43,6 +43,8 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile.portal
+      args:
+        ESPELHO_DO_UBUNTU: ${ESPELHO_DO_UBUNTU:-}
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Development
