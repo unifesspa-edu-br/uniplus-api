@@ -56,6 +56,22 @@ public sealed class RemocaoDosDocumentosDaPessoaTests
     }
 
     [Fact]
+    public async Task Remover_ArquivoApresentado_RetiraSemAgendarLimpeza()
+    {
+        using MonolitoDbContext contexto = CriarContexto();
+        ApresentacaoDeDocumento documento = Documento(Pessoa());
+        ArquivoDaApresentacao arquivo = Arquivo(documento, SituacaoDoArquivoDoCandidato.Verificado);
+        contexto.AttachRange(documento, arquivo);
+        contexto.Entry(arquivo).Property(a => a.ApresentadoEm).CurrentValue = Agora;
+        IDocumentoDaInscricaoRepository repositorio = Substitute.For<IDocumentoDaInscricaoRepository>();
+        await new RemocaoDosDocumentosDaPessoa(contexto, repositorio).RemoverAsync([documento], [arquivo], Agora, CancellationToken.None);
+        arquivo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.Retirado);
+        contexto.Entry(arquivo).State.Should().Be(EntityState.Modified);
+        contexto.Entry(documento).State.Should().Be(EntityState.Deleted);
+        await repositorio.DidNotReceiveWithAnyArgs().AgendarLimpezaAsync(default!, default, default);
+    }
+
+    [Fact]
     public void DocumentosDaPessoa_OutrasPessoasInscricoesOuGrupos_PreservaDocumentos()
     {
         OcorrenciaDeGrupoDaInscricaoRecord pessoa = Pessoa();
@@ -72,25 +88,13 @@ public sealed class RemocaoDosDocumentosDaPessoaTests
     }
 
     [Fact]
-    public void DocumentosDaPessoa_DocumentoDoRecurso_NaoSeleciona()
+    public void DocumentosDaPessoa_DocumentoDoRecurso_Seleciona()
     {
         using MonolitoDbContext contexto = CriarContexto();
         OcorrenciaDeGrupoDaInscricaoRecord pessoa = Pessoa();
         ApresentacaoDeDocumento documento = Documento(pessoa);
         contexto.Entry(documento).Property(d => d.RecursoId).CurrentValue = Guid.NewGuid();
-        RemocaoDosDocumentosDaPessoa.DocumentosDaPessoa(new[] { documento }.AsQueryable(), pessoa).Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task Sincronizar_InscricaoEnviada_NaoRemoveDocumentoDaPessoa()
-    {
-        using MonolitoDbContext contexto = CriarContexto();
-        OcorrenciaDeGrupoDaInscricaoRecord pessoa = Pessoa();
-        ApresentacaoDeDocumento documento = Documento(pessoa);
-        contexto.AttachRange(pessoa, documento);
-        await new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IDocumentoDaInscricaoRepository>()).SincronizarAsync(new([], [], [pessoa], [], []), LinhasDaInscricao.Vazias, false, Agora, CancellationToken.None);
-        contexto.Entry(documento).State.Should().Be(EntityState.Unchanged);
-        contexto.Entry(pessoa).State.Should().Be(EntityState.Deleted);
+        RemocaoDosDocumentosDaPessoa.DocumentosDaPessoa(new[] { documento }.AsQueryable(), pessoa).Should().Equal(documento);
     }
 
     private ArquivoDaApresentacao Arquivo(ApresentacaoDeDocumento documento, SituacaoDoArquivoDoCandidato situacao = SituacaoDoArquivoDoCandidato.Pendente)

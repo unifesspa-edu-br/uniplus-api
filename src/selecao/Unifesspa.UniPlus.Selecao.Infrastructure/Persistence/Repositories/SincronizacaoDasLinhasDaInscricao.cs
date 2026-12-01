@@ -24,14 +24,11 @@ internal sealed class SincronizacaoDasLinhasDaInscricao
         _documentos = documentos;
     }
 
-    public async Task SincronizarAsync(LinhasDaInscricao atuais, LinhasDaInscricao desejadas, bool rascunho, DateTimeOffset agora, CancellationToken cancellationToken)
+    public async Task SincronizarAsync(LinhasDaInscricao atuais, LinhasDaInscricao desejadas, DateTimeOffset agora, CancellationToken cancellationToken)
     {
-        if (rascunho)
-        {
-            HashSet<(string, string)> pessoas = [.. desejadas.Ocorrencias.Select(static p => (p.GrupoCodigo, p.MembroId))];
-            IEnumerable<OcorrenciaDeGrupoDaInscricaoRecord> retiradas = atuais.Ocorrencias.Where(p => !pessoas.Contains((p.GrupoCodigo, p.MembroId)));
-            await new RemocaoDosDocumentosDaPessoa(_dbContext, _documentos).RemoverAsync(retiradas, agora, cancellationToken).ConfigureAwait(false);
-        }
+        HashSet<(string, string)> pessoas = [.. desejadas.Ocorrencias.Select(static p => (p.GrupoCodigo, p.MembroId))];
+        IEnumerable<OcorrenciaDeGrupoDaInscricaoRecord> retiradas = atuais.Ocorrencias.Where(p => !pessoas.Contains((p.GrupoCodigo, p.MembroId)));
+        await new RemocaoDosDocumentosDaPessoa(_dbContext, _documentos).RemoverAsync(retiradas, agora, cancellationToken).ConfigureAwait(false);
         Dictionary<(string, string), OcorrenciaDeGrupoDaInscricaoRecord> sobrantes = PrepararOcorrencias(atuais, desejadas);
         SincronizarConteudo(atuais, desejadas, sobrantes);
     }

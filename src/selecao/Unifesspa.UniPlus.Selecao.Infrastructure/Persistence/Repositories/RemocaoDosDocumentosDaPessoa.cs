@@ -25,7 +25,7 @@ internal sealed class RemocaoDosDocumentosDaPessoa(UniPlusDbContext contexto, ID
 
     internal static IQueryable<ApresentacaoDeDocumento> DocumentosDaPessoa(
         IQueryable<ApresentacaoDeDocumento> documentos, OcorrenciaDeGrupoDaInscricaoRecord pessoa) =>
-        documentos.Where(d => d.InscricaoId == pessoa.InscricaoId && d.RecursoId == null
+        documentos.Where(d => d.InscricaoId == pessoa.InscricaoId
             && d.GrupoCodigo == pessoa.GrupoCodigo && d.MembroId == pessoa.MembroId);
 
     internal async Task RemoverAsync(
@@ -34,9 +34,20 @@ internal sealed class RemocaoDosDocumentosDaPessoa(UniPlusDbContext contexto, ID
     {
         foreach (ArquivoDaApresentacao arquivo in arquivos)
         {
-            await AgendaDeLimpezaDoArquivoDoCandidato.AgendarAsync(repositorio, arquivo, agora, cancellationToken).ConfigureAwait(false);
-            contexto.ArquivosDaApresentacao.Remove(arquivo);
+            await TratarArquivoAsync(documentos, arquivo, agora, cancellationToken).ConfigureAwait(false);
         }
         contexto.ApresentacoesDeDocumento.RemoveRange(documentos);
+    }
+
+    private async Task TratarArquivoAsync(IReadOnlyList<ApresentacaoDeDocumento> documentos, ArquivoDaApresentacao arquivo,
+        DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        if (arquivo.ApresentadoEm is not null)
+        {
+            arquivo.Retirar(documentos.Single(d => d.Id == arquivo.ApresentacaoId));
+            return;
+        }
+        await AgendaDeLimpezaDoArquivoDoCandidato.AgendarAsync(repositorio, arquivo, agora, cancellationToken).ConfigureAwait(false);
+        contexto.ArquivosDaApresentacao.Remove(arquivo);
     }
 }

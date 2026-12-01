@@ -204,7 +204,7 @@ public sealed class InscricaoRepository : IInscricaoRepository
         byte[] cpfIndice = await ComputarIndiceAsync(entity.Titular.Cpf, cancellationToken).ConfigureAwait(false);
         PreenchimentosDaInscricao.Atualizar(entity, preenchimentos, agora);
         _dbContext.PreenchimentosDoFormulario.AddRange(preenchimentos.Except(atuais.Preenchimentos));
-        await _sincronizacao.SincronizarAsync(atuais, desejadas, record.Situacao == SituacaoInscricao.Rascunho, agora, cancellationToken).ConfigureAwait(false);
+        await _sincronizacao.SincronizarAsync(atuais, desejadas, agora, cancellationToken).ConfigureAwait(false);
         TraducaoDaInscricao.PreencherRegistro(record, entity, cpfIndice);
         record.UpdatedAt = agora;
         await RemoverPreenchimentosSemLinhasAsync(entity, atuais, cancellationToken).ConfigureAwait(false);

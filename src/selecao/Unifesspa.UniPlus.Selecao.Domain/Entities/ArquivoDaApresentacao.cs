@@ -26,11 +26,8 @@ public sealed class ArquivoDaApresentacao : EntityBase
 {
     /// <summary>O teto do sistema, vigente só quando a exigência não define limite.</summary>
     public const long TetoDoSistemaBytes = 10 * 1024 * 1024;
-
     public const long TetoAbsolutoBytes = 20 * 1024 * 1024;
-
     public Guid? ApresentacaoId { get; private set; }
-
     public Guid? ApresentacaoDaAlteracaoId { get; private set; }
     public Guid? ExigenciaId { get; private set; }
     public Guid? RecursoId { get; private set; }
@@ -40,20 +37,15 @@ public sealed class ArquivoDaApresentacao : EntityBase
 
     /// <summary>A inscrição, repetida aqui para a autorização e a limpeza não dependerem de junção.</summary>
     public Guid InscricaoId { get; private set; }
-
     public FormatoPermitido Formato { get; private set; }
 
     /// <summary>O maior tamanho que a exigência admite para este formato; o teto do sistema quando ela não define limite.</summary>
     public long TamanhoMaximoBytes { get; private set; }
-
     public string ObjectKey { get; private set; } = string.Empty;
     public SituacaoDoArquivoDoCandidato Situacao { get; private set; }
     public DateTimeOffset ExpiraEm { get; private set; }
-
     public long? TamanhoBytes { get; private set; }
-
     public string? HashSha256 { get; private set; }
-
     public DateTimeOffset? ConfirmadoEm { get; private set; }
 
     /// <summary>O ETag que o PUT devolveu ao candidato: fixa a versão do objeto que o verificador confere.</summary>
@@ -67,7 +59,6 @@ public sealed class ArquivoDaApresentacao : EntityBase
     /// republicar a cada execução o pedido que ainda está nas novas tentativas, e cresce a cada publicação.
     /// </summary>
     public DateTimeOffset? ProximaPublicacaoEm { get; private set; }
-
     public string? ChaveDefinitiva { get; private set; }
 
     public MotivoDeRecusaDoArquivo? MotivoDaRecusa { get; private set; }
@@ -275,6 +266,17 @@ public sealed class ArquivoDaApresentacao : EntityBase
         ChaveDefinitiva = ChaveDefinitivaPrevista;
         Situacao = SituacaoDoArquivoDoCandidato.Verificado;
         return true;
+    }
+
+    public void Retirar(ApresentacaoDeDocumento documento)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        Situacao = SituacaoDoArquivoDoCandidato.Retirado;
+        ApresentacaoId = null;
+        ExigenciaId = documento.ExigenciaId;
+        RecursoId = documento.RecursoId;
+        GrupoCodigo = documento.GrupoCodigo;
+        MembroId = documento.MembroId;
     }
 
     public bool RegistrarRecusa(MotivoDeRecusaDoArquivo motivo)
