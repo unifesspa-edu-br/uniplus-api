@@ -112,13 +112,13 @@ public sealed class ConferenciaDasOpcoesAoCongelarTests
     }
 
     private static string[] CausasDeCompletude(IEnumerable<FieldError> erros) =>
-        [.. erros.Where(static e => e.Error.Code == OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta).Select(static e => $"{e.Error.Code}:{e.Field}")];
+        [.. erros.Where(static e => e.Error.Code == OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta).Select(static e => $"{e.Error.Code}:{e.Field}:{e.Error.Message}")];
 
     private static string[] CausasEsperadas(string codigo, bool enem)
     {
-        string prefixo = $"{OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta}:/coleta/opcoesDosDados/{codigo}";
-        return enem ? [$"{prefixo}/opcoes", $"{prefixo}/quantidadeMaximaDeEscolhas"]
-            : [$"{prefixo}/opcoes", $"{prefixo}/quantidadeMinimaDeEscolhas", $"{prefixo}/quantidadeMaximaDeEscolhas"];
+        string prefixo = $"{OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta}:/coleta/opcoesDosDados:Para o dado {codigo}, preencha a propriedade ";
+        return enem ? [$"{prefixo}opcoes.", $"{prefixo}quantidadeMaximaDeEscolhas."]
+            : [$"{prefixo}opcoes.", $"{prefixo}quantidadeMinimaDeEscolhas.", $"{prefixo}quantidadeMaximaDeEscolhas."];
     }
 
     [Theory]

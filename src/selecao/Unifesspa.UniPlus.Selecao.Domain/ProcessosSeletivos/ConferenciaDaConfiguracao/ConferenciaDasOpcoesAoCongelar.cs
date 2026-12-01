@@ -6,7 +6,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Confere as opções da configuração que será congelada contra os cadastros vivos.</summary>
@@ -81,7 +80,11 @@ public static class ConferenciaDasOpcoesAoCongelar
                 ? CompletudeDoDado(c, dado, catalogo) : []);
         return declaradas.Concat(Ausentes(contexto).SelectMany(campo => RegrasDasOpcoesDoDado.OpcoesCompletasParaPublicar(
             new OpcoesDoDado(campo.DadoCodigo, [], null, null), contexto.DadosParaOpcoes.TryGetValue(campo.DadoCodigo, out DadoDoCatalogoParaOpcoes? catalogo)
-                && catalogo.AceitaVariosValores).Select(erro => erro with { Field = $"/coleta/opcoesDosDados/{PonteiroNoDocumento.Escapado(campo.DadoCodigo)}/{erro.Field}" })));
+                && catalogo.AceitaVariosValores).Select(erro => erro with
+                {
+                    Field = "/coleta/opcoesDosDados",
+                    Error = erro.Error with { Message = $"Para o dado {campo.DadoCodigo}, preencha a propriedade {erro.Field}." },
+                })));
     }
 
     private static IEnumerable<FieldError> CompletudeDoDado(ContextoDasOpcoes contexto, OpcoesDoDado dado, DadoDoCatalogoParaOpcoes? catalogo) =>
