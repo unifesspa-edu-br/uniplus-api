@@ -61,11 +61,7 @@ public sealed record CepResolvido(string CodigoIbge, string Cidade, string Uf, s
     /// </summary>
     public bool ExigeConfirmacao => !EhExata;
 
-    /// <summary>
-    /// Logradouro e bairro não saem do CEP: o candidato os informa. Só no CEP geral e no CEP confirmado
-    /// sem ser exato — o de grande usuário chega sem bairro, e o de logradouro tem os dois.
-    /// </summary>
-    public bool ExigeLogradouroEBairro => ExigeConfirmacao || string.Equals(Origem, OrigemCepGeral, StringComparison.Ordinal);
+
 }
 
 /// <summary>Códigos de erro da conferência de endereço no Geo (issue #1865).</summary>

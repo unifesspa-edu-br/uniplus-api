@@ -101,8 +101,8 @@ internal static class ErrosDaInscricao
         new(InscricaoErrorCodes.EnderecoCepNaoEncontrado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.endereco_cep_nao_encontrado", "O CEP informado não foi encontrado")),
         new(InscricaoErrorCodes.EnderecoCepDeOutraCidade, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.endereco_cep_de_outra_cidade", "O CEP informado pertence a outra cidade que a declarada")),
         new(InscricaoErrorCodes.EnderecoCepNaoConfirmado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.endereco_cep_nao_confirmado", "O CEP só resolvido por faixa precisa da confirmação do candidato")),
-        new(InscricaoErrorCodes.EnderecoLogradouroObrigatorio, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.endereco_logradouro_obrigatorio", "O logradouro é obrigatório quando o CEP não identifica a rua")),
-        new(InscricaoErrorCodes.EnderecoBairroObrigatorio, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.endereco_bairro_obrigatorio", "O bairro é obrigatório quando o CEP não identifica a rua")),
+        new(InscricaoErrorCodes.EnderecoLogradouroObrigatorio, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.endereco_logradouro_obrigatorio", "O logradouro é obrigatório no envio da inscrição")),
+        new(InscricaoErrorCodes.EnderecoBairroObrigatorio, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.endereco_bairro_obrigatorio", "O bairro é obrigatório no envio da inscrição")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> OfertaESegundaOpcaoDeCurso() =>

@@ -11,10 +11,10 @@ using Domain.ValueObjects;
 using Kernel.Results;
 
 /// <summary>
-/// As regras do endereço da inscrição que dependem do Geo: o CEP existe, é da cidade declarada e, quando
-/// é o geral da cidade, o candidato descreveu o logradouro e o bairro. O nível da resolução e a cidade
+/// As regras do endereço da inscrição que dependem do Geo: o CEP existe, é da cidade declarada e,
+/// quando necessário, foi confirmado. O nível da resolução e a cidade
 /// vêm do Geo, nunca do que o navegador mandou (<c>nivelResolucao</c> e <c>origem</c> são ignorados).
-/// As regras que não precisam do Geo — CEP presente com 8 dígitos e o limite do complemento — são do
+/// As regras que não precisam do Geo são do
 /// agregado (<c>PreenchimentoDoCandidato.RecusasDoEndereco</c>).
 /// </summary>
 public sealed class ConferenciaDoEnderecoDaInscricao(IConferenciaEnderecoGeo conferencia)
@@ -25,7 +25,7 @@ public sealed class ConferenciaDoEnderecoDaInscricao(IConferenciaEnderecoGeo con
     /// o <see cref="ConferenciaDosEnderecos.GeoIndisponivel"/>; ao salvar, a conferência é adiada para o envio e o
     /// rascunho continua salvável.
     /// </summary>
-    /// <param name="aoEnviar">Envio: exige logradouro e bairro no CEP geral e não tolera Geo fora do ar.</param>
+    /// <param name="aoEnviar">Envio: exige confirmação do CEP de faixa e não tolera Geo fora do ar.</param>
     public async Task<ConferenciaDosEnderecos> ConferirAsync(
         IReadOnlyDictionary<string, JsonElement> respostas,
         RespostasAdmitidas admitidas,
@@ -111,32 +111,15 @@ public sealed class ConferenciaDoEnderecoDaInscricao(IConferenciaEnderecoGeo con
 
     private static IEnumerable<FieldError> RecusasDaConfirmacao(string codigo, EnderecoDeclarado endereco, CepResolvido resolvido)
     {
-        // A confirmação do CEP impreciso precede a exigência de logradouro e bairro.
         if (resolvido.ExigeConfirmacao && endereco.CepConfirmado is not true)
         {
             return [new FieldError(codigo, new DomainError(
                 InscricaoErrorCodes.EnderecoCepNaoConfirmado,
                 "O CEP informado não corresponde a uma rua cadastrada nos Correios. Confira o número; se o seu endereço usa o CEP geral da cidade ou do bairro, confirme no formulário."))];
         }
-        return resolvido.ExigeLogradouroEBairro ? RecusasDoLogradouroEBairro(codigo, endereco) : [];
+        return [];
     }
 
-    private static IEnumerable<FieldError> RecusasDoLogradouroEBairro(string codigo, EnderecoDeclarado endereco)
-    {
-        if (string.IsNullOrWhiteSpace(endereco.Logradouro))
-        {
-            yield return new FieldError(codigo, new DomainError(
-                InscricaoErrorCodes.EnderecoLogradouroObrigatorio,
-                "Informe o logradouro (rua, avenida ou similar) do seu endereço: o CEP informado não identifica uma rua."));
-        }
-
-        if (string.IsNullOrWhiteSpace(endereco.Bairro))
-        {
-            yield return new FieldError(codigo, new DomainError(
-                InscricaoErrorCodes.EnderecoBairroObrigatorio,
-                "Informe o bairro do seu endereço: o CEP informado não identifica o bairro."));
-        }
-    }
 }
 
 /// <summary>

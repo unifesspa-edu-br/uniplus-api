@@ -6409,7 +6409,7 @@
     {
       "codigo": "uniplus.selecao.inscricao.endereco_bairro_obrigatorio",
       "status": 422,
-      "titulo": "O bairro é obrigatório quando o CEP não identifica a rua"
+      "titulo": "O bairro é obrigatório no envio da inscrição"
     },
     {
       "codigo": "uniplus.selecao.inscricao.endereco_cep_de_outra_cidade",
@@ -6434,7 +6434,7 @@
     {
       "codigo": "uniplus.selecao.inscricao.endereco_logradouro_obrigatorio",
       "status": 422,
-      "titulo": "O logradouro é obrigatório quando o CEP não identifica a rua"
+      "titulo": "O logradouro é obrigatório no envio da inscrição"
     },
     {
       "codigo": "uniplus.selecao.inscricao.endereco_sem_cep",

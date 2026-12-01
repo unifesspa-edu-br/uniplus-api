@@ -316,7 +316,7 @@ public sealed class Inscricao : EntityBase
     private IReadOnlyList<FieldError> RecusasDoEnvioCompleto(PreenchimentoDoCandidato recebido, RespostasAdmitidas admitidas, ApuracaoDoEnvio apuracao) =>
     [
         .. recebido.RecusasDeForma(admitidas),
-        .. RecusasDoEnderecoEnviado(recebido.Respostas, admitidas),
+        .. PreenchimentoDoCandidato.SemRecusasDeValoresOcultos(RecusasDoEnderecoEnviado(recebido.Respostas, admitidas), apuracao.Avaliacao.Formulario),
         .. RecusasDoEnvio(recebido, admitidas, apuracao),
         .. ModalidadesDoEnvio.DaAvaliacao(apuracao.Avaliacao, recebido.Opcoes).Recusas(recebido.Opcoes, admitidas),
     ];
@@ -395,6 +395,6 @@ public sealed class Inscricao : EntityBase
     /// <summary>Confere o endereço do que o envio vai gravar: as respostas recebidas sobre as já gravadas.</summary>
     public IReadOnlyList<FieldError> RecusasDoEnderecoEnviado(IReadOnlyDictionary<string, JsonElement> respostasRecebidas, RespostasAdmitidas admitidas) =>
         [.. PreenchimentoDoCandidato.ParaValidacao(Formulario.Preenchimento.Opcoes, Formulario.Preenchimento.RespostasAposMesclar(respostasRecebidas),
-            Formulario.Preenchimento.Grupos, Formulario.Preenchimento.Aceites).RecusasDoEndereco(admitidas)];
+            Formulario.Preenchimento.Grupos, Formulario.Preenchimento.Aceites).RecusasDoEndereco(admitidas, envio: true)];
 
 }

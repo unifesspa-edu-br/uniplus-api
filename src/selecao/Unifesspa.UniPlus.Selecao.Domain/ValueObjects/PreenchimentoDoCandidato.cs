@@ -47,15 +47,12 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
     public static PreenchimentoDoCandidato ParaValidacao(OpcoesDeCursoDaInscricao opcoes, IReadOnlyDictionary<string, JsonElement> respostas,
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos, IReadOnlyList<AceiteDeTermo> aceites) =>
         new(opcoes, respostas, grupos, aceites, copiar: false);
-
     private static ReadOnlyDictionary<string, JsonElement> CopiarRespostas(IReadOnlyDictionary<string, JsonElement> respostas) =>
         new ReadOnlyDictionary<string, JsonElement>(respostas.ToDictionary(static r => r.Key, static r => r.Value.Clone(), StringComparer.Ordinal));
-
     private static ReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> CopiarGrupos(
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos) =>
         new ReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(grupos.ToDictionary(
             static g => g.Key, static g => (IReadOnlyList<OcorrenciaDeGrupoInscricao>)CopiarOcorrencias(g.Value)!, StringComparer.Ordinal));
-
     private static ReadOnlyCollection<OcorrenciaDeGrupoInscricao>? CopiarOcorrencias(IReadOnlyList<OcorrenciaDeGrupoInscricao> ocorrencias) =>
         ocorrencias is null ? null : Array.AsReadOnly(ocorrencias.Select(static o =>
             o is null ? null! : new OcorrenciaDeGrupoInscricao(o.Id, o.Respostas is null ? null! : CopiarRespostas(o.Respostas))).ToArray());
@@ -102,14 +99,12 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
     public override bool Equals(object? obj) => obj is PreenchimentoDoCandidato outro && Equals(outro);
 
     public override int GetHashCode() => HashCode.Combine(Opcoes, Respostas.Count, Grupos.Count, Aceites.Count);
-
     private static bool RespostasIguais(IReadOnlyDictionary<string, JsonElement>? primeira, IReadOnlyDictionary<string, JsonElement>? segunda) =>
         ReferenceEquals(primeira, segunda) || (primeira is not null && segunda is not null && primeira.Count == segunda.Count && primeira.All(r => segunda.TryGetValue(r.Key, out JsonElement valor) && JsonElement.DeepEquals(r.Value, valor)));
 
     private bool GruposIguais(IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> outros) =>
         Grupos.Count == outros.Count && Grupos.All(g => outros.TryGetValue(g.Key, out IReadOnlyList<OcorrenciaDeGrupoInscricao>? ocorrencias)
             && OcorrenciasIguais(g.Value, ocorrencias));
-
     private static bool OcorrenciasIguais(IReadOnlyList<OcorrenciaDeGrupoInscricao>? primeira, IReadOnlyList<OcorrenciaDeGrupoInscricao>? segunda) =>
         ReferenceEquals(primeira, segunda) || (primeira is not null && segunda is not null && primeira.Count == segunda.Count
             && primeira.Zip(segunda).All(par => ReferenceEquals(par.First, par.Second) || (par.First is not null && par.Second is not null
@@ -126,7 +121,6 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
         }
         return Criar(recebido.Opcoes, MesclarRespostas(Respostas, recebido.Respostas), grupos, recebido.Aceites);
     }
-
     private static Dictionary<string, JsonElement> MesclarRespostas(IReadOnlyDictionary<string, JsonElement> atual, IReadOnlyDictionary<string, JsonElement> recebida)
     {
         Dictionary<string, JsonElement> mesclado = new(atual, StringComparer.Ordinal);
@@ -279,9 +273,14 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
         HashSet<string> ocultos = CamposOcultos(avaliacao);
         List<FieldError> aplicaveis = [.. recusas.Where(r => !EhRecusaDeValor(r) || r.Field is null || !ocultos.Any(c =>
             c.EndsWith('.') ? r.Field.StartsWith(c, StringComparison.Ordinal)
-                : r.Field == c || r.Field.StartsWith(c + "[", StringComparison.Ordinal)))];
+                : CampoPertenceAoItem(r.Field, c)))];
         return OrdenarRecusasDeValor(aplicaveis, avaliacao);
     }
+
+    internal static bool CampoPertenceAoItem(string? campo, string codigo) =>
+        campo == codigo || campo?.StartsWith(codigo + "[", StringComparison.Ordinal) == true
+        || campo == codigo + "." + EnderecoDeclarado.ComponenteLogradouro
+        || campo == codigo + "." + EnderecoDeclarado.ComponenteBairro;
 
     private static HashSet<string> CamposOcultos(AvaliacaoFormulario avaliacao)
     {
@@ -306,25 +305,37 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
                 foreach (AvaliacaoOcorrencia ocorrencia in grupo.Ocorrencias)
                     campos.AddRange(ocorrencia.Itens.Select(i => $"{grupo.Codigo}.{ocorrencia.Id}.{i.DadoCodigo}"));
         }
-        int Ordem(FieldError erro) => campos.FindIndex(c => erro.Field == c || erro.Field?.StartsWith(c + "[", StringComparison.Ordinal) == true) is int indice && indice >= 0 ? indice : int.MaxValue;
+        int Ordem(FieldError erro) => campos.FindIndex(c => CampoPertenceAoItem(erro.Field, c)) is int indice && indice >= 0 ? indice : int.MaxValue;
         Queue<FieldError> ordenadas = new(recusas.Where(EhRecusaDeValor).OrderBy(Ordem));
         return [.. recusas.Select(r => EhRecusaDeValor(r) ? ordenadas.Dequeue() : r)];
     }
 
     public static bool EhRecusaDeValor(FieldError recusa) => (recusa ?? throw new ArgumentNullException(nameof(recusa))).Error.Code is
-        InscricaoErrorCodes.ValorForaDoTipo or InscricaoErrorCodes.OpcaoNaoPermitida or InscricaoErrorCodes.ValorRepetido or InscricaoErrorCodes.QuantidadeAcimaDoMaximo or InscricaoErrorCodes.QuantidadeAbaixoDoMinimo;
+        InscricaoErrorCodes.ValorForaDoTipo or InscricaoErrorCodes.OpcaoNaoPermitida or InscricaoErrorCodes.ValorRepetido or InscricaoErrorCodes.QuantidadeAcimaDoMaximo or InscricaoErrorCodes.QuantidadeAbaixoDoMinimo
+        or InscricaoErrorCodes.EnderecoLogradouroObrigatorio or InscricaoErrorCodes.EnderecoBairroObrigatorio;
 
-    public IEnumerable<FieldError> RecusasDoEndereco(RespostasAdmitidas admitidas) =>
-        EnderecosRecusados(admitidas ?? throw new ArgumentNullException(nameof(admitidas)));
+    public IEnumerable<FieldError> RecusasDoEndereco(RespostasAdmitidas admitidas, bool envio = false) =>
+        EnderecosRecusados(admitidas ?? throw new ArgumentNullException(nameof(admitidas)), envio);
 
-    private IEnumerable<FieldError> EnderecosRecusados(RespostasAdmitidas admitidas) =>
+    private IEnumerable<FieldError> EnderecosRecusados(RespostasAdmitidas admitidas, bool envio) =>
         admitidas.Definicoes.Where(d => d.Value.Tipo == TipoDoValorDeResposta.Endereco && Respostas.ContainsKey(d.Key))
-            .SelectMany(d => RecusasDoEnderecoDeclarado(d.Key, Respostas[d.Key]));
+            .SelectMany(d => RecusasDoEnderecoDeclarado(d.Key, Respostas[d.Key], envio));
 
-    private static IEnumerable<FieldError> RecusasDoEnderecoDeclarado(string codigo, JsonElement valor)
+    private static IEnumerable<FieldError> RecusasDoEnderecoDeclarado(string codigo, JsonElement valor, bool envio)
     {
         if (!EnderecoDeclarado.TentarLer(valor, out EnderecoDeclarado endereco) || endereco.EmBranco) return [];
-        return RecusasDoCep(codigo, endereco).Concat(RecusasDoComplemento(codigo, endereco));
+        return RecusasDoCep(codigo, endereco).Concat(RecusasDoComplemento(codigo, endereco))
+            .Concat(envio ? RecusasDoEnderecoNoEnvio(codigo, endereco) : []);
+    }
+
+    private static IEnumerable<FieldError> RecusasDoEnderecoNoEnvio(string codigo, EnderecoDeclarado endereco)
+    {
+        if (string.IsNullOrWhiteSpace(endereco.Logradouro))
+            yield return new FieldError(codigo + "." + EnderecoDeclarado.ComponenteLogradouro, new DomainError(InscricaoErrorCodes.EnderecoLogradouroObrigatorio,
+                "Informe o logradouro (rua, avenida ou similar) do seu endereço."));
+        if (string.IsNullOrWhiteSpace(endereco.Bairro))
+            yield return new FieldError(codigo + "." + EnderecoDeclarado.ComponenteBairro, new DomainError(InscricaoErrorCodes.EnderecoBairroObrigatorio,
+                "Informe o bairro do seu endereço."));
     }
 
     private static IEnumerable<FieldError> RecusasDoCep(string codigo, EnderecoDeclarado endereco) =>
