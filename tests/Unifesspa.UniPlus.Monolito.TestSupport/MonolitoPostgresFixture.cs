@@ -2,9 +2,6 @@ namespace Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 using System.Diagnostics.CodeAnalysis;
 
-using DotNet.Testcontainers.Builders;
-using DotNet.Testcontainers.Containers;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -37,30 +34,13 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 public abstract class MonolitoPostgresFixtureBase<TFactory> : IAsyncLifetime
     where TFactory : MonolitoApiFactory
 {
-    private static readonly string[] ConnectionStringEnvVars = ["ConnectionStrings__UniPlusDb"];
-
-    private const string KafkaBootstrapEnvVar = "Kafka__BootstrapServers";
-    private const string RabbitMqUriEnvVar = "RabbitMq__Uri";
-    private const ushort RabbitMqPort = 5672;
-
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18-alpine")
         .WithDatabase("uniplus")
         .WithUsername("uniplus_test")
         .WithPassword("uniplus_test")
         .Build();
 
-    // O RabbitMQ é obrigatório na configuração da API e o transporte dele não convive com o stub dos transportes
-    // externos do Wolverine, que também apagaria as filas do Postgres que as suítes exercitam.
-    private readonly IContainer _rabbitMq = new ContainerBuilder("rabbitmq:4.1.4-management-alpine")
-        .WithPortBinding(RabbitMqPort, true)
-        .WithEnvironment("RABBITMQ_DEFAULT_USER", "uniplus_test")
-        .WithEnvironment("RABBITMQ_DEFAULT_PASS", "uniplus_test")
-        .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Server startup complete"))
-        .Build();
-
-    private readonly Dictionary<string, string?> _envVarsPrevios = [];
-    private string? _rabbitMqEnvVarPrevio;
-    private string? _kafkaEnvVarPrevio;
+    private readonly AmbienteDoHostDoMonolito _ambiente = new();
     private TFactory? _factory;
 
     public string ConnectionString => _postgres.GetConnectionString();
@@ -86,9 +66,8 @@ public abstract class MonolitoPostgresFixtureBase<TFactory> : IAsyncLifetime
 
     public virtual async Task InitializeAsync()
     {
-        await Task.WhenAll(_postgres.StartAsync(), _rabbitMq.StartAsync(), IniciarDependenciasAsync()).ConfigureAwait(false);
-
-        GuardarEnvVarsPrevias();
+        await Task.WhenAll(_postgres.StartAsync(), _ambiente.IniciarAsync(), IniciarDependenciasAsync()).ConfigureAwait(false);
+        _ambiente.Configurar(ConnectionString);
 
         try
         {
@@ -96,7 +75,7 @@ public abstract class MonolitoPostgresFixtureBase<TFactory> : IAsyncLifetime
         }
         catch
         {
-            RestaurarEnvVars();
+            await _ambiente.DisposeAsync().ConfigureAwait(false);
             throw;
         }
     }
@@ -117,35 +96,8 @@ public abstract class MonolitoPostgresFixtureBase<TFactory> : IAsyncLifetime
         }
     }
 
-    private void GuardarEnvVarsPrevias()
-    {
-        _rabbitMqEnvVarPrevio = Environment.GetEnvironmentVariable(RabbitMqUriEnvVar);
-        _kafkaEnvVarPrevio = Environment.GetEnvironmentVariable(KafkaBootstrapEnvVar);
-        foreach (string envVar in ConnectionStringEnvVars)
-        {
-            _envVarsPrevios[envVar] = Environment.GetEnvironmentVariable(envVar);
-        }
-    }
-
-    private void ConfigurarEnvVars()
-    {
-        foreach (string envVar in ConnectionStringEnvVars)
-        {
-            Environment.SetEnvironmentVariable(envVar, ConnectionString);
-        }
-
-        // Espaço em vez de string.Empty: em runtimes < .NET 9, string.Empty apaga
-        // a variável. O host não configura transporte Kafka em teste, mas
-        // neutralizamos por garantia (o routing Kafka só liga com SR + bootstrap).
-        Environment.SetEnvironmentVariable(KafkaBootstrapEnvVar, " ");
-        Environment.SetEnvironmentVariable(
-            RabbitMqUriEnvVar, $"amqp://uniplus_test:uniplus_test@{_rabbitMq.Hostname}:{_rabbitMq.GetMappedPublicPort(RabbitMqPort)}");
-    }
-
     private async Task IniciarFactoryAsync()
     {
-        ConfigurarEnvVars();
-
         _factory = CreateFactory(ConnectionString);
 
         // Força o boot (build + StartAsync): migrations criam os schemas e o
@@ -162,10 +114,8 @@ public abstract class MonolitoPostgresFixtureBase<TFactory> : IAsyncLifetime
             await _factory.DisposeAsync().ConfigureAwait(false);
         }
 
-        RestaurarEnvVars();
-
+        await _ambiente.DisposeAsync().ConfigureAwait(false);
         await _postgres.DisposeAsync().ConfigureAwait(false);
-        await _rabbitMq.DisposeAsync().ConfigureAwait(false);
     }
 
     /// <summary>
@@ -182,17 +132,6 @@ public abstract class MonolitoPostgresFixtureBase<TFactory> : IAsyncLifetime
             "UPDATE configuracao.dados_do_candidato SET protecao_situacao = 'APROVADA'").ConfigureAwait(false);
         await contexto.Database.ExecuteSqlRawAsync(
             "UPDATE configuracao.tipos_de_documento SET protecao_situacao = 'APROVADA'").ConfigureAwait(false);
-    }
-
-    private void RestaurarEnvVars()
-    {
-        foreach ((string envVar, string? valorPrevio) in _envVarsPrevios)
-        {
-            Environment.SetEnvironmentVariable(envVar, valorPrevio);
-        }
-
-        Environment.SetEnvironmentVariable(KafkaBootstrapEnvVar, _kafkaEnvVarPrevio);
-        Environment.SetEnvironmentVariable(RabbitMqUriEnvVar, _rabbitMqEnvVarPrevio);
     }
 }
 
