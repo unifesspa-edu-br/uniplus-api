@@ -75,6 +75,53 @@ public sealed class ConferenciaDasOpcoesAoCongelarTests
     }
 
     [Theory]
+    [InlineData(Dado, false)]
+    [InlineData(EdicoesDoEnem.Dado, true)]
+    public void Congelar_DadoSemEntrada_RecusaCadaPropriedadeAusente(string codigo, bool enem)
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoSemEntrada(processo, codigo);
+        IReadOnlyList<FieldError> erros = ConfiguracaoAptaACongelar.Conferir(processo.Id, configuracao, Cadastros(processo)).Errors;
+
+        CausasDeCompletude(erros).Should().Equal(CausasEsperadas(codigo, enem));
+    }
+
+    [Theory]
+    [InlineData(Dado, false)]
+    [InlineData(EdicoesDoEnem.Dado, true)]
+    public void Retificar_DadoSemEntrada_RecusaCadaPropriedadeAusente(string codigo, bool enem)
+    {
+        ApoioDaRetificacaoDoProcessoSeletivo.RelogioManual relogio = ApoioDaRetificacaoDoProcessoSeletivo.Relogio();
+        ProcessoSeletivo processo = ApoioDaRetificacaoDoProcessoSeletivo.NovoProcessoPublicado(relogio, out VersaoConfiguracao versao);
+        ConfiguracaoDeclarada configuracao = ConfiguracaoSemEntrada(processo, codigo);
+        CenarioDeCongelamento cenario = new() { Dados = null!, Documento = default, Relogio = relogio };
+        Result<VersaoConfiguracao> resultado = processo.Retificar(cenario, configuracao, Cadastros(processo), versao, "Correção");
+
+        CausasDeCompletude(resultado.Errors).Should().Equal(CausasEsperadas(codigo, enem));
+    }
+
+    private static ConfiguracaoDeclarada ConfiguracaoSemEntrada(ProcessoSeletivo processo, string codigo)
+    {
+        DadoColetado campo = DadoColetadoDeTeste.Coletando(codigo, 0).ComOrigem(OrigemValoresColeta.OpcoesDoProcesso).Construir();
+        ConfiguracaoDeclarada original = Configuracao(processo);
+        ColetaDeclarada coleta = original.Coleta;
+        campo.VincularFormulario(coleta.Formularios[0]);
+        ColetaDeclarada nova = ColetaDeclarada.ComOpcoesDosDados([], [campo], coleta.GruposColetados, coleta.Formularios,
+            coleta.TermosExigidos, coleta.RegrasDerivacao, coleta.ReferenciaTemporalDados);
+        return new(original.Identidade, original.Cronograma, original.Avaliacao, original.Vagas, original.Exigencias, nova, original.DivulgacaoETaxa);
+    }
+
+    private static string[] CausasDeCompletude(IEnumerable<FieldError> erros) =>
+        [.. erros.Where(static e => e.Error.Code == OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta).Select(static e => $"{e.Error.Code}:{e.Field}")];
+
+    private static string[] CausasEsperadas(string codigo, bool enem)
+    {
+        string prefixo = $"{OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta}:/coleta/opcoesDosDados/{codigo}";
+        return enem ? [$"{prefixo}/opcoes", $"{prefixo}/quantidadeMaximaDeEscolhas"]
+            : [$"{prefixo}/opcoes", $"{prefixo}/quantidadeMinimaDeEscolhas", $"{prefixo}/quantidadeMaximaDeEscolhas"];
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Congelar_DoisDadosReferenciadosSemConfiguracao_IdentificaCadaDado(bool retificacao)
@@ -125,19 +172,6 @@ public sealed class ConferenciaDasOpcoesAoCongelarTests
                 ["PRIMEIRO"] = new(true, true, [], "Primeiro dado"), ["SEGUNDO"] = new(true, true, [], "Segundo dado"),
             },
         };
-    }
-
-    [Fact]
-    public void Completude_DadoDeVariosValoresSemEntrada_RecusaUmaVez()
-    {
-        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        DadoColetado campo = DadoColetadoDeTeste.Coletando(Dado, 0).ComOrigem(OrigemValoresColeta.OpcoesDoProcesso).Construir();
-        processo.DefinirItens([campo]).IsSuccess.Should().BeTrue();
-
-        FieldError erro = ConferenciaDasOpcoesAoCongelar.Completude(ContextoDaConferencia.De(Configuracao(processo), Cadastros(processo)))
-            .Should().ContainSingle().Subject;
-        erro.Field.Should().Be("coleta.opcoesDosDados");
-        erro.Error.Code.Should().Be(OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta);
     }
 
     [Fact]
@@ -199,6 +233,7 @@ public sealed class ConferenciaDasOpcoesAoCongelarTests
         EdicoesDoEnemErrorCodes.EdicaoSemLeiaute, OpcoesDoDadoErrorCodes.QuantidadeMaximaInvalida,
         EdicoesDoEnemErrorCodes.QuantidadeMinimaNaoConfiguravel, OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada,
         EdicoesDoEnemErrorCodes.ConfiguracaoNaoPermitida, OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta,
+        OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta, OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta,
     ];
 
     [Fact]
