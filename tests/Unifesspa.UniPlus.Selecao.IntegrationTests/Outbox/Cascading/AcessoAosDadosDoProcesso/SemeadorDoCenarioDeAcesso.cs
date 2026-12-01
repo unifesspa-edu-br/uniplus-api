@@ -9,6 +9,6 @@ internal sealed class SemeadorDoCenarioDeAcesso(CascadingFixture fixture)
     private readonly MontagemDoProcesso _processo = new(fixture, new RequisicoesAutenticadas(fixture));
     private readonly MontagemDasInscricoes _inscricoes = new(fixture);
 
-    public async Task<CenarioDeAcessoAosDados> SemearAsync(string nome) =>
-        await _inscricoes.SemearAsync(await _processo.PublicarAsync(nome));
+    public async Task<CenarioDeAcessoAosDados> SemearAsync(string nome, bool comCin = false) =>
+        await _inscricoes.SemearAsync(await _processo.PublicarAsync(nome), comCin);
 }

@@ -100,7 +100,8 @@ public sealed class RascunhoDoCandidato(
         }
 
         return Result<PedidoDoRascunho>.Success(new PedidoDoRascunho(
-            inscricao.Inscricao, contexto, new EnvioDasRespostas(inscricao.Instante, fusoInstitucional.Value!), corpo));
+            inscricao.Inscricao, contexto, new EnvioDasRespostas(inscricao.Instante, fusoInstitucional.Value!),
+            corpo with { Respostas = NumeroDaCinDoTitular.Aplicar(corpo.Respostas, inscricao.Inscricao.Formulario.Preenchimento.Respostas, contexto.Admitidas, inscricao.Inscricao.Titular) }));
     }
 
     /// <summary>

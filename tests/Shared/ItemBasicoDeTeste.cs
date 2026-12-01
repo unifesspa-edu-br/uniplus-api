@@ -21,6 +21,7 @@ internal static class ItemBasicoDeTeste
         ["NOME_MAE"] = "NOME_PESSOA",
         ["NOME_PAI"] = "NOME_PESSOA",
         ["CPF"] = "CPF",
+        ["CIN_NUMERO"] = "CPF",
         ["EMAIL"] = "EMAIL",
         ["TELEFONE"] = "TELEFONE",
         ["DOCUMENTO_IDENTIFICACAO_NUMERO"] = "LIVRE",
@@ -37,6 +38,7 @@ internal static class ItemBasicoDeTeste
     {
         ["NOME_SOCIAL"] = "PUBLICO",
         ["CPF"] = "IDENTIFICADOR",
+        ["CIN_NUMERO"] = "IDENTIFICADOR",
         ["DOCUMENTO_IDENTIFICACAO_NUMERO"] = "IDENTIFICADOR",
         ["RG_NUMERO"] = "IDENTIFICADOR",
         ["PASSAPORTE_NUMERO"] = "IDENTIFICADOR",

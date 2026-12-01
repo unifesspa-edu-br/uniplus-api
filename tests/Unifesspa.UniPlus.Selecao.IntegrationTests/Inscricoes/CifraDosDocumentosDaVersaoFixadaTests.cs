@@ -48,7 +48,7 @@ public sealed class CifraDosDocumentosDaVersaoFixadaTests
     private static void ConferirProtecoes(ContextoDaVersaoFixada contexto)
     {
         contexto.Admitidas.Definicoes.Where(static f => f.Value.Identificador).Select(static f => f.Key).Should().BeEquivalentTo(
-            ["CPF", "RG_NUMERO", "PASSAPORTE_NUMERO", "RNM_NUMERO", "RG_NUMERO_MEMBRO", "DOCUMENTO_IDENTIFICACAO_NUMERO"]);
+            ["CPF", "CIN_NUMERO", "RG_NUMERO", "PASSAPORTE_NUMERO", "RNM_NUMERO", "RG_NUMERO_MEMBRO", "DOCUMENTO_IDENTIFICACAO_NUMERO"]);
         contexto.Admitidas.Definicoes.Where(static f => f.Value.CifraIndividual).Select(static f => f.Key).Should().BeEquivalentTo(
             ["IDENTIDADE_GENERO", "ORIENTACAO_SEXUAL"]);
     }

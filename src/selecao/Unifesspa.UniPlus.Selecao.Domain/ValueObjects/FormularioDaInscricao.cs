@@ -47,15 +47,23 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
     private static readonly DefinicaoDaResposta DefinicaoDoCpf =
         DefinicaoDaResposta.De(TipoDeCampo.Texto, DefinicaoDaResposta.ClassificacaoIdentificador, dadoCodigo: ConjuntoBasicoDaInscricao.Cpf);
 
-    /// <summary>As definições admitidas pela versão, com a do CPF forçada a identificador cifrado.</summary>
-    private static Dictionary<string, DefinicaoDaResposta> ComCpfCifrado(IEnumerable<KeyValuePair<string, DefinicaoDaResposta>> definicoes) =>
-        new(definicoes, StringComparer.Ordinal) { [ConjuntoBasicoDaInscricao.Cpf] = DefinicaoDoCpf };
+    /// <summary>Força a cifra do CPF e, quando admitida, da CIN.</summary>
+    private static Dictionary<string, DefinicaoDaResposta> ComIdentificadoresCifrados(IEnumerable<KeyValuePair<string, DefinicaoDaResposta>> definicoes)
+    {
+        Dictionary<string, DefinicaoDaResposta> resultado = new(definicoes, StringComparer.Ordinal) { [ConjuntoBasicoDaInscricao.Cpf] = DefinicaoDoCpf };
+        if (resultado.ContainsKey(ConjuntoBasicoDaInscricao.CinNumero))
+        {
+            resultado[ConjuntoBasicoDaInscricao.CinNumero] = DefinicaoDaResposta.De(TipoDeCampo.Texto,
+                DefinicaoDaResposta.ClassificacaoIdentificador, dadoCodigo: ConjuntoBasicoDaInscricao.CinNumero);
+        }
+        return resultado;
+    }
 
     public static FormularioDaInscricao Inicial(Guid versao, Cpf cpf) => new(versao,
         PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null),
             new Dictionary<string, JsonElement>(StringComparer.Ordinal) { [ConjuntoBasicoDaInscricao.Cpf] = JsonSerializer.SerializeToElement((cpf ?? throw new ArgumentNullException(nameof(cpf))).Valor) },
             new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), []),
-        CopiarDerivados(new Dictionary<string, JsonElement>(StringComparer.Ordinal)), CopiarDefinicoes(ComCpfCifrado([])), FormulariosDasRespostas.Vazio);
+        CopiarDerivados(new Dictionary<string, JsonElement>(StringComparer.Ordinal)), CopiarDefinicoes(ComIdentificadoresCifrados([])), FormulariosDasRespostas.Vazio);
 
     public static FormularioDaInscricao Reidratar(Guid versao, PreenchimentoDoCandidato preenchimento,
         IReadOnlyDictionary<string, JsonElement> derivados, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, FormulariosDasRespostas formularios) =>
@@ -117,7 +125,7 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
     internal FormularioDaInscricao ComAceites(IReadOnlyList<AceiteDeTermo> aceites) => ComPreenchimento(Preenchimento.ComAceites(aceites));
     internal FormularioDaInscricao ComPreenchimento(PreenchimentoDoCandidato preenchimento) => new(VersaoFormularioId, preenchimento, Derivados, DefinicoesDasRespostas, FormulariosDasRespostas);
     internal FormularioDaInscricao ComDerivados(IReadOnlyDictionary<string, JsonElement> derivados) => new(VersaoFormularioId, Preenchimento, CopiarDerivados(derivados), DefinicoesDasRespostas, FormulariosDasRespostas);
-    internal FormularioDaInscricao ComDefinicoes(IEnumerable<KeyValuePair<string, DefinicaoDaResposta>> definicoes) => new(VersaoFormularioId, Preenchimento, Derivados, CopiarDefinicoes(ComCpfCifrado(definicoes)), FormulariosDasRespostas);
+    internal FormularioDaInscricao ComDefinicoes(IEnumerable<KeyValuePair<string, DefinicaoDaResposta>> definicoes) => new(VersaoFormularioId, Preenchimento, Derivados, CopiarDefinicoes(ComIdentificadoresCifrados(definicoes)), FormulariosDasRespostas);
 
     internal FormularioDaInscricao ComFormulariosDasRespostas(FormulariosDasRespostas formularios) =>
         new(VersaoFormularioId, Preenchimento, Derivados, DefinicoesDasRespostas, formularios.ComRetiradosDe(FormulariosDasRespostas));

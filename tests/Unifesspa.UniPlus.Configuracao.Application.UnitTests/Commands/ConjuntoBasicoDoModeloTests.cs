@@ -24,6 +24,7 @@ public sealed class ConjuntoBasicoDoModeloTests
         ["NOME"] = "LIVRE",
         ["NOME_SOCIAL"] = "NOME_PESSOA",
         ["CPF"] = "CPF",
+        ["CIN_NUMERO"] = "CPF",
         ["DOCUMENTO_IDENTIFICACAO_NUMERO"] = "LIVRE",
         ["DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR"] = "LIVRE",
         ["RG_NUMERO"] = "LIVRE",

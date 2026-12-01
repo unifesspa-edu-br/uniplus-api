@@ -88,12 +88,13 @@ public sealed class IdentificadoresDosFormulariosAoCongelarTests
     }
 
     [Theory]
-    [InlineData(false, "ProcessoSeletivo.DadoColetadoNaoMaisDeclarado", "/formularios/0/itens/35/codigoDoDado")]
-    [InlineData(true, "ItemFormulario.TipoDeCampoIncoerenteComDominio", "/formularios/0/itens/35/tipoDeCampo")]
-    public async Task Publicar_CatalogoAlterado_IdentificaFormulario(bool formaIncoerente, string codigo, string ponteiro)
+    [InlineData(false, "ProcessoSeletivo.DadoColetadoNaoMaisDeclarado", "codigoDoDado")]
+    [InlineData(true, "ItemFormulario.TipoDeCampoIncoerenteComDominio", "tipoDeCampo")]
+    public async Task Publicar_CatalogoAlterado_IdentificaFormulario(bool formaIncoerente, string codigo, string campo)
     {
         ApoioDosIdentificadoresDoFormulario apoio = new(OperacaoQueCongela.Publicar);
         apoio.AlterarCatalogo(formaIncoerente);
+        string ponteiro = $"/formularios/0/itens/{apoio.IndiceDoItem(DadoCitadoDeTeste.Dado)}/{campo}";
 
         Result resultado = await apoio.CongelarAsync();
 

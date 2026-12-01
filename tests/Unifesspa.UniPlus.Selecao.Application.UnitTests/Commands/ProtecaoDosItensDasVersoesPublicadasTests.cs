@@ -75,7 +75,7 @@ public sealed class ProtecaoDosItensDasVersoesPublicadasTests
         FieldError causa = resposta.Errors.Should().ContainSingle().Subject;
         causa.Error.Code.Should().Be(CodigoDaRecusaDoEixoAlterado);
         causa.Error.Message.Should().Contain(Dado).And.Contain("hipótese legal");
-        causa.Field.Should().Be("/formularios/0/itens/35");
+        causa.Field.Should().Be($"/formularios/0/itens/{FormularioDeTeste.IndiceDoItemDaInscricao(cenario.Processo, Dado)}");
         eventos.Should().BeEmpty();
         cenario.Processo.DomainEvents.Should().BeEmpty();
         await cenario.Servicos.NadaFoiGravadoAsync();

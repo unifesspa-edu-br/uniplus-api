@@ -28,7 +28,7 @@ public sealed class IdentificadoresNaResolucaoDosValoresTests
             ResolvedorValoresSelecionaveisCongelados.Resolver(processo, CatalogoSemValoresAtivos());
         FieldError recusa = IdentificacaoDosItensDaCausa.Identificar(resultado.Errors, processo.Declaracao())
             .Single(c => c.Error.Code == "ProcessoSeletivo.DadoColetadoSemValoresOfertados");
-        recusa.Field.Should().Be("formularios[0].itens[29].dadoCodigo");
+        recusa.Field.Should().Be($"formularios[0].itens[{FormularioDeTeste.IndiceDoItemDaInscricao(processo, "COR_RACA")}].dadoCodigo");
         recusa.Identificadores.Should().Equal(new IdentificadorDoItem("formularios", "INSCRICAO"));
     }
 

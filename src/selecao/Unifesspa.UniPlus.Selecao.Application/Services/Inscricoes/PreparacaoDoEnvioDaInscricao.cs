@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Commands.Inscricoes;
 
 using Domain.Entities;
+using Domain.Services;
 
 using DTOs;
 
@@ -40,7 +41,8 @@ public sealed class PreparacaoDoEnvioDaInscricao(
         Result<ContextoDaVersaoFixada> fixado = await FixarAVersaoAsync(inscricao, command, cancellationToken).ConfigureAwait(false);
         return fixado.IsFailure
             ? Result<EnvioPreparado>.Failure(fixado.Error!)
-            : Result<EnvioPreparado>.Success(new EnvioPreparado(inscricao, fixado.Value!, instante, command.Request, corpo.Value!));
+            : Result<EnvioPreparado>.Success(new EnvioPreparado(inscricao, fixado.Value!, instante, command.Request,
+                corpo.Value! with { Respostas = NumeroDaCinDoTitular.Aplicar(corpo.Value!.Respostas, inscricao.Formulario.Preenchimento.Respostas, fixado.Value!.Admitidas, inscricao.Titular) }));
     }
 
     private async Task<Result<ContextoDaVersaoFixada>> FixarAVersaoAsync(

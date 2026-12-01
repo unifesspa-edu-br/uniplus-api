@@ -104,6 +104,10 @@ internal static class FormularioDeTeste
     /// <summary>A ordem a partir da qual o teste declara os itens do formulário de inscrição.</summary>
     public static int PrimeiraOrdemDeInscricao => ConjuntoBasicoDaInscricao.Itens.Count;
 
+    public static int IndiceDoItemDaInscricao(ProcessoSeletivo processo, string codigo) =>
+        processo.DadosColetados.Where(i => i.FormularioId == processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.Id)
+            .Select((item, indice) => (item, indice)).Single(par => par.item.DadoCodigo == codigo).indice;
+
     /// <summary>
     /// A avaliação de quem responde só o que aparece, para o envio cujo assunto não é o descarte do
     /// que não se aplica nem a modalidade: nenhum dado não aplicável, nada a descartar, e uma versão
