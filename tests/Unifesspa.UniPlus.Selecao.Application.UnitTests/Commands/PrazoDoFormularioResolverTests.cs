@@ -11,6 +11,20 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class PrazoDoFormularioResolverTests
 {
     [Fact]
+    public async Task PrazosAsync_FormularioComPrazoProprio_DevolveFimDeclarado()
+    {
+        CenarioDosDocumentosDaInscricaoDeTeste cenario = new();
+        DateTimeOffset fim = DivulgacaoDeTeste.DentroDoPeriodo.AddDays(-1);
+        cenario.Configuracao.Coleta.Formularios.Single(f => f.Codigo == cenario.Laudo.FormularioCodigo)
+            .DeclararPrazoDeEnvio(new JanelaDeTempo(null, fim));
+
+        Result<IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo>> resultado = await cenario.ResolverPrazo().PrazosAsync(cenario.ProcessoId, CancellationToken.None);
+
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value![cenario.Laudo.FormularioCodigo].Fim.Should().Be(fim);
+    }
+
+    [Fact]
     public async Task ConferirAsync_PrazoEncerrado_Recusa()
     {
         CenarioDosDocumentosDaInscricaoDeTeste cenario = new();

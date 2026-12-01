@@ -89,9 +89,9 @@ public sealed class ArquivoDaApresentacao : EntityBase
         ArgumentNullException.ThrowIfNull(clock);
 
         FormatoPermitido? formato = FormatoDoTipoDeMidia(tipoDeMidia);
-        FormatoPermitidoEntry? entrada = formato is { } declarado ? EntradaDoFormato(exigencia, declarado) : null;
-        long limite = LimiteEfetivo(exigencia, entrada);
-        List<FieldError> erros = [.. RecusasDoFormato(exigencia, formato, entrada), .. RecusasDoTamanhoDoPedido(exigencia, formato, entrada, tamanhoDeclaradoBytes)];
+        FormatoPermitidoEntry? entrada = formato is { } declarado ? LimitesDoArquivoNaExigencia.EntradaDoFormato(exigencia, declarado) : null;
+        long limite = LimitesDoArquivoNaExigencia.LimiteEfetivo(exigencia, entrada);
+        List<FieldError> erros = [.. LimitesDoArquivoNaExigencia.RecusasDoFormato(exigencia, formato, entrada), .. LimitesDoArquivoNaExigencia.RecusasDoTamanhoDoPedido(exigencia, formato, entrada, tamanhoDeclaradoBytes)];
 
         return erros.Count > 0
             ? Result<ArquivoDaApresentacao>.ValidationFailure(erros)
@@ -108,66 +108,24 @@ public sealed class ArquivoDaApresentacao : EntityBase
         ArgumentNullException.ThrowIfNull(exigencia);
 
         FormatoPermitido? formato = FormatoDoTipoDeMidia(tipoDeMidia);
-        FormatoPermitidoEntry? entrada = formato is { } declarado ? EntradaDoFormato(exigencia, declarado) : null;
-        IEnumerable<FieldError> doTamanho = tamanhoDeclaradoBytes is { } tamanho ? RecusasDoTamanhoDoPedido(exigencia, formato, entrada, tamanho) : [];
+        FormatoPermitidoEntry? entrada = formato is { } declarado ? LimitesDoArquivoNaExigencia.EntradaDoFormato(exigencia, declarado) : null;
+        IEnumerable<FieldError> doTamanho = tamanhoDeclaradoBytes is { } tamanho ? LimitesDoArquivoNaExigencia.RecusasDoTamanhoDoPedido(exigencia, formato, entrada, tamanho) : [];
 
-        return [.. RecusasDoFormato(exigencia, formato, entrada), .. doTamanho];
+        return [.. LimitesDoArquivoNaExigencia.RecusasDoFormato(exigencia, formato, entrada), .. doTamanho];
     }
 
-    private static FormatoPermitidoEntry? EntradaDoFormato(DocumentoExigido exigencia, FormatoPermitido formato) =>
-        exigencia.FormatosPermitidos.Qualquer
-            ? null
-            : exigencia.FormatosPermitidos.Lista!.FirstOrDefault(e => e.Formato == formato);
-
-    // O limite da exigência só vale para um formato que ela aceita: com o formato recusado, o limite de qualquer formato seria
-    // inventado (cairia no padrão de 10 MB) e a mensagem de tamanho sairia errada. Ficam só o arquivo vazio e o teto do sistema.
-    private static IEnumerable<FieldError> RecusasDoTamanhoDoPedido(
-        DocumentoExigido exigencia, FormatoPermitido? formato, FormatoPermitidoEntry? entrada, long tamanhoDeclaradoBytes) =>
-        FormatoAceito(exigencia, formato, entrada)
-            ? RecusasDoTamanho(tamanhoDeclaradoBytes, LimiteEfetivo(exigencia, entrada))
-            : RecusasDoTamanhoSemExigencia(tamanhoDeclaradoBytes);
-
-    private static bool FormatoAceito(DocumentoExigido exigencia, FormatoPermitido? formato, FormatoPermitidoEntry? entrada) =>
-        formato is not null && (exigencia.FormatosPermitidos.Qualquer || entrada is not null);
-
-    private static IEnumerable<FieldError> RecusasDoFormato(
-        DocumentoExigido exigencia, FormatoPermitido? formato, FormatoPermitidoEntry? entrada)
-    {
-        if (!FormatoAceito(exigencia, formato, entrada))
-            yield return RecusaDoFormato();
-    }
-
-    private static FieldError RecusaDoFormato() => new("tipoDeMidia", new DomainError(
-        DocumentoDaInscricaoErrorCodes.FormatoNaoAceitoPelaExigencia,
-        "O formato do arquivo não é aceito por esta exigência. Envie um PDF, JPEG ou PNG que ela admita."));
-
-    /// <summary>
-    /// A recusa do tipo de mídia que nenhuma exigência aceita (só PDF, JPEG e PNG valem), conferida sem a exigência:
-    /// quem confere um pedido em que a exigência falta ou não foi achada a obtém sem criar o arquivo.
-    /// </summary>
     public static IReadOnlyList<FieldError> RecusasDoTipoDeMidiaNuncaAceito(string? tipoDeMidia) =>
-        FormatoDoTipoDeMidia(tipoDeMidia) is null ? [RecusaDoFormato()] : [];
+        LimitesDoArquivoNaExigencia.RecusasDoTipoDeMidiaNuncaAceito(tipoDeMidia);
 
-    /// <summary>
-    /// As recusas do tamanho declarado que independem da exigência: vazio ou negativo, e acima do teto absoluto do sistema.
-    /// Tamanho ausente não é recusado aqui.
-    /// </summary>
     public static IReadOnlyList<FieldError> RecusasDoTamanhoSemExigencia(long? tamanhoDeclaradoBytes) =>
-        tamanhoDeclaradoBytes switch
-        {
-            <= 0 => [new FieldError("tamanhoBytes", ArquivoVazio)],
-            > TetoAbsolutoBytes => [new FieldError("tamanhoBytes", new DomainError(
-                DocumentoDaInscricaoErrorCodes.TamanhoExcedido,
-                $"O arquivo excede o tamanho máximo de {MegabytesDe(TetoAbsolutoBytes)} MB que o sistema aceita."))],
-            _ => [],
-        };
+        LimitesDoArquivoNaExigencia.RecusasDoTamanhoSemExigencia(tamanhoDeclaradoBytes);
 
-    private static IEnumerable<FieldError> RecusasDoTamanho(long tamanhoDeclaradoBytes, long limite)
+    public void ApresentarNoFimDoPrazo(DateTimeOffset fim)
     {
-        if (tamanhoDeclaradoBytes <= 0)
-            yield return new FieldError("tamanhoBytes", ArquivoVazio);
-        else if (tamanhoDeclaradoBytes > limite)
-            yield return new FieldError("tamanhoBytes", TamanhoExcedidoAte(limite));
+        if (Situacao == SituacaoDoArquivoDoCandidato.Verificado)
+        {
+            ApresentadoEm ??= fim;
+        }
     }
 
     private static ArquivoDaApresentacao Pendente(
@@ -356,38 +314,11 @@ public sealed class ArquivoDaApresentacao : EntityBase
 
     private const string PrefixoDasChaves = "selecao/documentos-da-inscricao";
 
-    /// <summary>Os formatos que a exigência aceita; "qualquer" são os três que o sistema recebe.</summary>
-    public static IReadOnlyList<FormatoPermitido> FormatosAceitosPor(DocumentoExigido exigencia)
-    {
-        ArgumentNullException.ThrowIfNull(exigencia);
-        return exigencia.FormatosPermitidos.Qualquer
-            ? [FormatoPermitido.Pdf, FormatoPermitido.Jpeg, FormatoPermitido.Png]
-            : [.. exigencia.FormatosPermitidos.Lista!.Select(static e => e.Formato)];
-    }
+    public static IReadOnlyList<FormatoPermitido> FormatosAceitosPor(DocumentoExigido exigencia) =>
+        LimitesDoArquivoNaExigencia.FormatosAceitosPor(exigencia);
 
-    /// <summary>
-    /// O tamanho máximo que o portal pode anunciar para a exigência sem saber o formato: o menor limite
-    /// efetivo entre os formatos aceitos. O servidor confere o do formato escolhido.
-    /// </summary>
-    public static long LimiteAnunciadoDe(DocumentoExigido exigencia)
-    {
-        ArgumentNullException.ThrowIfNull(exigencia);
-        return FormatosAceitosPor(exigencia).Min(formato => LimiteEfetivo(
-            exigencia, exigencia.FormatosPermitidos.Lista?.FirstOrDefault(e => e.Formato == formato)));
-    }
-
-    /// <summary>O limite da exigência (o menor entre o do formato e o global), nunca acima de 20 MB; o teto do sistema só quando ela não define nenhum.</summary>
-    private static long LimiteEfetivo(DocumentoExigido exigencia, FormatoPermitidoEntry? entrada)
-    {
-        long? daExigencia = (exigencia.TamanhoMaximoBytes, entrada?.TamanhoMaximoBytesMax) switch
-        {
-            (int global, int porFormato) => Math.Min(global, porFormato),
-            (int global, null) => global,
-            (null, int porFormato) => porFormato,
-            _ => null,
-        };
-        return Math.Min(daExigencia ?? TetoDoSistemaBytes, TetoAbsolutoBytes);
-    }
+    public static long LimiteAnunciadoDe(DocumentoExigido exigencia) =>
+        LimitesDoArquivoNaExigencia.LimiteAnunciadoDe(exigencia);
 
     public static string TipoDeMidiaDe(FormatoPermitido formato) => formato switch
     {

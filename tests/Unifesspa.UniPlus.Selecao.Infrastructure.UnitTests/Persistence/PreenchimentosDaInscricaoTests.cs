@@ -65,11 +65,49 @@ public sealed class PreenchimentosDaInscricaoTests
         anteriores[0].Situacao = SituacaoDoPreenchimento.Enviado;
         anteriores[0].EnviadoEm = Agora.AddDays(-1);
         List<PreenchimentoDoFormularioRecord> resultado = PreenchimentosDaInscricao.Preparar(inscricao, anteriores, Agora);
-        PreenchimentosDaInscricao.Atualizar(inscricao, resultado, Agora);
+        PreenchimentosDaInscricao.Atualizar(inscricao, resultado, Agora, ["PRIMEIRO", "SEGUNDO"]);
         resultado[0].EnviadoEm.Should().Be(Agora.AddDays(-1));
         resultado[1].Situacao.Should().Be(SituacaoDoPreenchimento.Enviado);
         resultado[1].EnviadoEm.Should().Be(Agora);
         resultado[1].EnviadoPor.Should().Be(inscricao.Titular.ContaId);
+    }
+
+    [Fact]
+    public void Atualizar_FormularioSomenteDeDocumentosEnviado_MarcaComoEnviado()
+    {
+        Inscricao inscricao = CriarInscricao(enviada: true);
+        PreenchimentoDoFormularioRecord preenchimento = new()
+        {
+            FormularioCodigo = "DOCUMENTOS",
+            FaseChave = "FASE_DOCUMENTOS",
+            Motivo = MotivoDoPreenchimento.Formulario,
+            Situacao = SituacaoDoPreenchimento.Rascunho,
+        };
+        PreenchimentosDaInscricao.Atualizar(inscricao, [preenchimento], Agora, ["DOCUMENTOS"]);
+        preenchimento.Situacao.Should().Be(SituacaoDoPreenchimento.Enviado);
+        preenchimento.FaseChave.Should().Be("FASE_DOCUMENTOS");
+        preenchimento.EnviadoEm.Should().Be(Agora);
+        preenchimento.EnviadoPor.Should().Be(inscricao.Titular.ContaId);
+    }
+
+    [Theory]
+    [InlineData("DOCUMENTOS", false)]
+    [InlineData("SEGUNDO", true)]
+    public void Atualizar_FormularioForaDaInscricao_MantemRascunho(string codigo, bool temRespostas)
+    {
+        Inscricao inscricao = CriarInscricao(enviada: true);
+        PreenchimentoDoFormularioRecord preenchimento = new()
+        {
+            FormularioCodigo = codigo,
+            FaseChave = "FASE",
+            Motivo = MotivoDoPreenchimento.Formulario,
+            Situacao = SituacaoDoPreenchimento.Rascunho,
+        };
+        PreenchimentosDaInscricao.Atualizar(inscricao, [preenchimento], Agora, ["PRIMEIRO"]);
+        preenchimento.Situacao.Should().Be(SituacaoDoPreenchimento.Rascunho);
+        preenchimento.EnviadoEm.Should().BeNull();
+        preenchimento.EnviadoPor.Should().BeNull();
+        inscricao.Formulario.FormulariosDasRespostas.FaseDoFormulario(codigo).Should().Be(temRespostas ? "FASE_2" : null);
     }
 
     [Fact]
@@ -79,7 +117,7 @@ public sealed class PreenchimentosDaInscricaoTests
         List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(inscricao, [], Agora);
         Guid versaoAnterior = Guid.CreateVersion7();
         preenchimentos.ForEach(p => p.VersaoConfiguracaoId = versaoAnterior);
-        PreenchimentosDaInscricao.Atualizar(inscricao, preenchimentos, Agora.AddDays(1));
+        PreenchimentosDaInscricao.Atualizar(inscricao, preenchimentos, Agora.AddDays(1), []);
         preenchimentos.Should().OnlyContain(p => p.VersaoConfiguracaoId == inscricao.Formulario.VersaoFormularioId);
         preenchimentos.Should().OnlyContain(p => p.UpdatedAt == Agora.AddDays(1));
     }

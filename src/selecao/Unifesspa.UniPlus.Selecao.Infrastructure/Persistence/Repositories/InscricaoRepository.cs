@@ -186,23 +186,26 @@ public sealed class InscricaoRepository : IInscricaoRepository
         LinhasDaInscricao desejadas = await _traducao.LinhasAsync(entity, preenchimentos, cancellationToken).ConfigureAwait(false);
         byte[] cpfIndice = await ComputarIndiceAsync(entity.Titular.Cpf, cancellationToken).ConfigureAwait(false);
         TraducaoDaInscricao.PreencherRegistro(record, entity, cpfIndice);
-        PreenchimentosDaInscricao.Atualizar(entity, preenchimentos, agora);
+        PreenchimentosDaInscricao.Atualizar(entity, preenchimentos, agora, []);
         _dbContext.Inscricoes.Add(record);
         _dbContext.PreenchimentosDoFormulario.AddRange(preenchimentos);
         _sincronizacao.Sincronizar(LinhasDaInscricao.Vazias, desejadas);
     }
 
-    public async Task AtualizarAsync(Inscricao entity, CancellationToken cancellationToken = default)
+    public Task AtualizarAsync(Inscricao entity, CancellationToken cancellationToken = default) =>
+        AtualizarAsync(entity, [], cancellationToken);
+
+    public async Task AtualizarAsync(Inscricao entity, IReadOnlyList<string> formulariosDaInscricao, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entity);
 
         InscricaoRecord record = await _dbContext.Inscricoes.FirstAsync(r => r.Id == entity.Id, cancellationToken).ConfigureAwait(false);
-        LinhasDaInscricao atuais = await CarregarLinhasParaGravarAsync(entity, cancellationToken).ConfigureAwait(false);
+        LinhasDaInscricao atuais = await CarregarLinhasParaGravarAsync(entity, formulariosDaInscricao, cancellationToken).ConfigureAwait(false);
         DateTimeOffset agora = _timeProvider.GetUtcNow();
         List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(entity, atuais.Preenchimentos, agora);
         LinhasDaInscricao desejadas = await _traducao.LinhasAsync(entity, preenchimentos, cancellationToken).ConfigureAwait(false);
         byte[] cpfIndice = await ComputarIndiceAsync(entity.Titular.Cpf, cancellationToken).ConfigureAwait(false);
-        PreenchimentosDaInscricao.Atualizar(entity, preenchimentos, agora);
+        PreenchimentosDaInscricao.Atualizar(entity, preenchimentos, agora, formulariosDaInscricao);
         _dbContext.PreenchimentosDoFormulario.AddRange(preenchimentos.Except(atuais.Preenchimentos));
         await _sincronizacao.SincronizarAsync(atuais, desejadas, agora, cancellationToken).ConfigureAwait(false);
         TraducaoDaInscricao.PreencherRegistro(record, entity, cpfIndice);
@@ -210,16 +213,17 @@ public sealed class InscricaoRepository : IInscricaoRepository
         await RemoverPreenchimentosSemLinhasAsync(entity, atuais, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<LinhasDaInscricao> CarregarLinhasParaGravarAsync(Inscricao inscricao, CancellationToken cancellationToken)
+    private async Task<LinhasDaInscricao> CarregarLinhasParaGravarAsync(Inscricao inscricao, IReadOnlyList<string> formulariosDaInscricao, CancellationToken cancellationToken)
     {
-        List<PreenchimentoDoFormularioRecord> existentes = await PreenchimentosParaGravarAsync(inscricao, cancellationToken).ConfigureAwait(false);
+        List<PreenchimentoDoFormularioRecord> existentes = await PreenchimentosParaGravarAsync(inscricao, formulariosDaInscricao, cancellationToken).ConfigureAwait(false);
         return await LinhasDaInscricao.CarregarParaGravarAsync(_dbContext, inscricao.Id, existentes, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<List<PreenchimentoDoFormularioRecord>> PreenchimentosParaGravarAsync(Inscricao inscricao, CancellationToken cancellationToken)
+    private async Task<List<PreenchimentoDoFormularioRecord>> PreenchimentosParaGravarAsync(Inscricao inscricao, IReadOnlyList<string> formulariosDaInscricao, CancellationToken cancellationToken)
     {
         string[] formularios = [.. inscricao.Formulario.FormulariosDasRespostas.FasesDosFormularios.Keys];
         string[] retirados = [.. inscricao.Formulario.FormulariosDasRespostas.Retirados];
+        formularios = [.. formularios.Union(formulariosDaInscricao, StringComparer.Ordinal)];
         return await PreenchimentosDaInscricao.ParaGravar(_dbContext.PreenchimentosDoFormulario, inscricao.Id, formularios, retirados)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }

@@ -74,9 +74,9 @@ public sealed class InscricaoDbFixture : IAsyncLifetime
 
     public UniPlusDbContext CreateDbContext()
     {
-        DbContextOptions<MonolitoDbContext> options = new DbContextOptionsBuilder<MonolitoDbContext>()
+        DbContextOptions<MonolitoDbContext> options = new DbContextOptionsBuilder<MonolitoDbContext>(
+                UniPlusDbContextOptionsExtensions.BuildDesignTimeOptions<MonolitoDbContext>(UniPlusDbContext.EsquemaDaPlataforma))
             .UseNpgsql(ConnectionString)
-            .UseSnakeCaseNamingConvention()
             .AddInterceptors(
                 new SoftDeleteInterceptor(TimeProvider.System),
                 new AuditableInterceptor(TimeProvider.System))

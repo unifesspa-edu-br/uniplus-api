@@ -50,8 +50,7 @@ public static class SelecaoModuleRegistration
             .ValidateOnStart();
         RegistrarPermissoes(services);
         RegistrarAplicacaoEInfraestrutura(services);
-        RegistrarRemocaoDeArquivosPendentes(services, configuration);
-        RegistrarReconciliacaoDaVerificacao(services, configuration);
+        RegistrarRotinasDosDocumentos(services, configuration);
 
         return services;
     }
@@ -118,6 +117,13 @@ public static class SelecaoModuleRegistration
         services.AddHostedService<RemocaoDeArquivosPendentesVencidosHostedService>();
     }
 
+    private static void RegistrarRotinasDosDocumentos(IServiceCollection services, IConfiguration configuration)
+    {
+        RegistrarRemocaoDeArquivosPendentes(services, configuration);
+        RegistrarReconciliacaoDaVerificacao(services, configuration);
+        RegistrarEncerramentoDoPrazo(services, configuration);
+    }
+
     private static void RegistrarReconciliacaoDaVerificacao(IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<ReconciliacaoDaVerificacaoOptions>()
@@ -131,4 +137,14 @@ public static class SelecaoModuleRegistration
             .ValidateOnStart();
         services.AddHostedService<ReconciliacaoDaVerificacaoHostedService>();
     }
+    private static void RegistrarEncerramentoDoPrazo(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<EncerramentoDoPrazoOptions>()
+            .Bind(configuration.GetSection(EncerramentoDoPrazoOptions.SectionName))
+            .Validate(static options => options.Intervalo >= EncerramentoDoPrazoOptions.IntervaloMinimo && options.TamanhoDoLote > 0,
+                $"{EncerramentoDoPrazoOptions.SectionName}: intervalo mínimo de {EncerramentoDoPrazoOptions.IntervaloMinimo} e tamanho do lote positivo.")
+            .ValidateOnStart();
+        services.AddHostedService<EncerramentoDoPrazoHostedService>();
+    }
+
 }
