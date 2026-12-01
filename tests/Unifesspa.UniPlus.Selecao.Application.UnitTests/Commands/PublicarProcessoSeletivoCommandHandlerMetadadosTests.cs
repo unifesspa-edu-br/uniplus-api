@@ -75,7 +75,7 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
 
         resposta.IsFailure.Should().BeTrue();
         resposta.Error!.Code.Should().Be("OpcoesDoDado.ConfiguracaoIncompleta");
-        resposta.Error.Message.Should().Contain("Complete a configuração de opções");
+        resposta.Error.Message.Should().Be("Para o dado COR_RACA, preencha a propriedade opcoes.");
         mocks.Canonicalizer.DidNotReceiveWithAnyArgs().Canonicalizar(default!);
     }
 
