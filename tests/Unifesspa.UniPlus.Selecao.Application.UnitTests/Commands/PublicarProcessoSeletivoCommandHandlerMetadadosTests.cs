@@ -74,8 +74,8 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
         (Result resposta, IEnumerable<object> _) = await HandleAsync(mocks, processo, documento);
 
         resposta.IsFailure.Should().BeTrue();
-        resposta.Error!.Code.Should().Be("ProcessoSeletivo.DadoColetadoSemValoresOfertados");
-        resposta.Error.Message.Should().Contain("não declara nenhuma opção");
+        resposta.Error!.Code.Should().Be("OpcoesDoDado.ConfiguracaoIncompleta");
+        resposta.Error.Message.Should().Contain("Complete a configuração de opções");
         mocks.Canonicalizer.DidNotReceiveWithAnyArgs().Canonicalizar(default!);
     }
 

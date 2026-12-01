@@ -84,7 +84,7 @@ public sealed class ProjecaoDaColetaTests
     public void Declaracao_ComOpcoesELimitesDaRaiz_ConservaConfiguracaoCompleta()
     {
         ProcessoSeletivo processo = ProcessoComOpcoesDeDoisDados();
-        processo.DefinirOpcoesDoDado("VAZIO", [], 1, 2,
+        processo.DefinirOpcoesDoDado("VAZIO", [], 1, null,
             new(true, true, []), Unifesspa.UniPlus.Selecao.Domain.Leiautes.CatalogoDeLeiautesDoInep.Padrao).IsSuccess.Should().BeTrue();
         processo.DefinirOpcoesDoDado("IDIOMA_DA_PROVA", [new OpcaoNoDocumento(0, "INGLES", "Inglês")], 0, 1,
             new(true, true, []), Unifesspa.UniPlus.Selecao.Domain.Leiautes.CatalogoDeLeiautesDoInep.Padrao).IsSuccess.Should().BeTrue();
@@ -104,7 +104,7 @@ public sealed class ProjecaoDaColetaTests
         OpcoesDoDado vazio = dados.Single(d => d.DadoCodigo == "VAZIO");
         vazio.Opcoes.Should().BeEmpty();
         vazio.QuantidadeMinimaDeEscolhas.Should().Be(1);
-        vazio.QuantidadeMaximaDeEscolhas.Should().Be(2);
+        vazio.QuantidadeMaximaDeEscolhas.Should().BeNull();
     }
 
     [Fact(DisplayName = "Sem referência temporal declarada a projeção devolve referência ausente")]
