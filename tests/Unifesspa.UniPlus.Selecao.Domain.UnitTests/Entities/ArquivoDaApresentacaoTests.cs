@@ -32,6 +32,21 @@ public sealed class ArquivoDaApresentacaoTests
         ArquivoDaApresentacao.IniciarPendente(
             Guid.CreateVersion7(), Guid.CreateVersion7(), exigencia, tipoDeMidia, tamanhoBytes, TimeProvider.System, TimeSpan.FromMinutes(15));
 
+    [Fact]
+    public void Retirar_DocumentoDaPessoa_CopiaIdentidadeEDesvincula()
+    {
+        DocumentoExigido exigencia = Exigencia();
+        ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(Guid.NewGuid(), Guid.NewGuid(), exigencia, "FAMILIA", "pessoa-1").Value!;
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(documento.Id, documento.InscricaoId, exigencia, "application/pdf", 1024, new RelogioFixo(DateTimeOffset.UnixEpoch), TimeSpan.FromMinutes(15)).Value!;
+        arquivo.Retirar(documento);
+        arquivo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.Retirado);
+        arquivo.ApresentacaoId.Should().BeNull();
+        arquivo.ExigenciaId.Should().Be(documento.ExigenciaId);
+        arquivo.RecursoId.Should().Be(documento.RecursoId);
+        arquivo.GrupoCodigo.Should().Be(documento.GrupoCodigo);
+        arquivo.MembroId.Should().Be(documento.MembroId);
+    }
+
     [Fact(DisplayName = "Formato que a exigência não aceita é recusado já no início do envio")]
     public void IniciarPendente_FormatoForaDaExigencia_Recusa()
     {
