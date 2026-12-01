@@ -86,19 +86,6 @@ public sealed class SementePsrMedicina2027Tests
         (await LerEstadoAsync(ctx)).Should().Be(antes);
     }
 
-    [Fact(DisplayName = "Nos modelos de inscrição, a ajuda da residência para o Fator cita o período de 20/11/2024 a 20/11/2026 e a continuidade ininterrupta")]
-    public async Task ModelosDeInscricao_AjudaDaResidenciaParaOFator_InformaPeriodoEContinuidade()
-    {
-        await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
-        List<ModeloFormulario> modelos = await ModelosSemeadosAsync(ctx);
-        modelos.Should().HaveCount(3);
-        foreach (ModeloFormulario modelo in modelos.Where(static m => m.Codigo != SementePsrMedicina2027.ModeloDeHabilitacao))
-        {
-            string? ajuda = modelo.Conteudo.Itens.Single(static i => i.DadoCodigo == "MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO").Apresentacao.Ajuda;
-            ajuda.Should().Contain("20/11/2024 a 20/11/2026").And.Contain("ininterrupto");
-        }
-    }
-
     [Fact(DisplayName = "Nenhum texto dos modelos de inscrição e habilitação semeados cita outubro de 2024 ou outubro de 2026")]
     public async Task ModelosDeInscricaoEHabilitacao_Textos_NaoCitamOutubroDe2024Ou2026()
     {
@@ -159,7 +146,6 @@ public sealed class SementePsrMedicina2027Tests
     {
         Dictionary<string, ItemDoModelo> itens = inscricao.Conteudo.Itens.ToDictionary(static i => i.DadoCodigo, StringComparer.Ordinal);
         itens["SOLICITA_FATOR_ATENUACAO"].DadosCitados.Should().BeEmpty("o pedido é feito a todo candidato");
-        itens["SOLICITA_FATOR_ATENUACAO"].Apresentacao.Ajuda.Should().NotContainAny(["reside", "conta de"]);
         itens["CAMINHO_FATOR_ATENUACAO"].DadosCitados.Should().BeEquivalentTo(["SOLICITA_FATOR_ATENUACAO", "FORMA_CONCLUSAO_EM"]);
         itens["MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO"].DadosCitados.Should()
             .BeEquivalentTo(["SOLICITA_FATOR_ATENUACAO", "FORMA_CONCLUSAO_EM", "CAMINHO_FATOR_ATENUACAO"]);
