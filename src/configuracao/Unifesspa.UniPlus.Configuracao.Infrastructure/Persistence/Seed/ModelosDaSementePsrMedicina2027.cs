@@ -127,7 +127,7 @@ internal static class ModelosDaSementePsrMedicina2027
     private static ItemDoModelo[] CamposDoPedidoDoFator() =>
     [
         Campo(SolicitaFator, 103, Fator, "Deseja solicitar o Fator de Atenuação das Desigualdades de Acesso?", TipoDeCampo.SimOuNao,
-            "Para quem cursou pelo menos um ano do ensino médio num dos municípios da área que o edital lista ou, se concluiu por certificação, residiu num deles no período do edital. A comprovação é pedida na habilitação."),
+            "Pode solicitar quem está em uma destas situações: (1) cursou pelo menos um ano do ensino médio presencial, em escola pública ou privada, num dos municípios das regiões intermediárias de Marabá e Redenção listados no edital (contam os períodos de ensino remoto emergencial); ou (2) concluiu o ensino médio por certificação (ENCCEJA, exame de proficiência ou ENEM) e morou pelo menos um ano sem interrupção num desses municípios, entre dezembro de 2024 e dezembro de 2026. A comprovação é pedida na habilitação: histórico escolar ou declaração da escola, na situação 1; conta de água ou de luz, na situação 2. Quem não comprovar perde o acréscimo."),
         Campo(CaminhoFator, 104, Fator, "Por qual vínculo com a área você solicita o Fator de Atenuação das Desigualdades de Acesso?", TipoDeCampo.EscolhaUnica,
             "Como você concluiu o ensino médio por certificação, pode usar o ensino médio cursado na área ou a residência na área no período do edital.",
             exibicao: SeAlguma([Condicao(SolicitaFator, Operador.Igual, true), Condicao(OrigemEscolar.DadoFormaDeConclusao, Operador.AlgumDe, OrigemEscolar.Certificacoes)])),
@@ -141,7 +141,7 @@ internal static class ModelosDaSementePsrMedicina2027
                 [Condicao(SolicitaFator, Operador.Igual, true), Condicao(OrigemEscolar.DadoFormaDeConclusao, Operador.AlgumDe, ConclusoesPorCurso)],
                 [Condicao(SolicitaFator, Operador.Igual, true), Condicao(CaminhoFator, Operador.Igual, CaminhoPeloEnsinoMedio)])),
         Campo("MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO", 106, Fator, "Em qual município da área de abrangência você residiu no período? Se foi em mais de um, informe aquele em que residiu mais tempo.", TipoDeCampo.EscolhaUnica,
-            "Vale ter residido pelo menos um ano ininterrupto na área, no período de 20/11/2024 a 20/11/2026, conforme o edital.",
+            "Vale ter residido pelo menos um ano ininterrupto num dos municípios listados no edital, entre dezembro de 2024 e dezembro de 2026.",
             exibicao: SeAlguma([Condicao(SolicitaFator, Operador.Igual, true), Condicao(CaminhoFator, Operador.Igual, CaminhoPelaResidencia)])),
     ];
 

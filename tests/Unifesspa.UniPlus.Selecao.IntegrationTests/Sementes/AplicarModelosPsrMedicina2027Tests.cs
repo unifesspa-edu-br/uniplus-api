@@ -81,14 +81,14 @@ public sealed class AplicarModelosPsrMedicina2027Tests
         processo.Campos.Select(static c => c.DadoCodigo).Should().Contain("TIPO_DEFICIENCIA");
     }
 
-    [Fact(DisplayName = "O formulário apresentado do processo sem prova traz a ajuda da residência do Fator com o período e a continuidade do edital")]
+    [Fact(DisplayName = "O formulário apresentado do processo sem prova traz a ajuda da residência do Fator")]
     public async Task ModeloSemProva_FormularioApresentado_TrazAjudaDaResidenciaDoFator() =>
         await ComTiposDeDeficienciaSemeadosAsync(async (_, _) =>
         {
             ProcessoSeletivo processo = await AplicarInscricaoEHabilitacaoAsync(SementePsrMedicina2027.ModeloDeInscricaoSemProva, ofertarAtendimento: false);
             JsonElement campo = await LerCampoDaInscricaoAsync(processo.Id, "MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO");
             campo.GetProperty("apresentacao").GetProperty("ajuda").GetString().Should()
-                .Be("Vale ter residido pelo menos um ano ininterrupto na área, no período de 20/11/2024 a 20/11/2026, conforme o edital.");
+                .Be("Vale ter residido pelo menos um ano ininterrupto num dos municípios listados no edital, entre dezembro de 2024 e dezembro de 2026.");
         });
 
     [Fact(DisplayName = "No processo sem prova e sem atendimento especializado, o tipo de deficiência da inscrição oferece os tipos ativos do cadastro")]
