@@ -9,6 +9,7 @@ using Domain.ProcessosSeletivos.Formularios;
 using Domain.ValueObjects;
 
 using Kernel.Results;
+using Kernel.Tempo;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 
@@ -16,22 +17,29 @@ public sealed class PrazoDoFormularioResolver(
     ICertameDivulgadoRepository certames, IProcessoSeletivoRepository processos,
     IRegistroCodecsEnvelope codecs, IResolvedorFusoInstitucional fusos)
 {
-    public async Task<DomainError?> ConferirAsync(Guid processoId, CodigoDoFormulario codigo, DateTimeOffset agora, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo>>> PrazosAsync(
+        Guid processoId, CancellationToken cancellationToken)
     {
         Result<VersaoDivulgada> divulgada = await VersaoDivulgadaResolver.ResolverAsync(processoId, certames, processos, cancellationToken).ConfigureAwait(false);
         if (divulgada.IsFailure)
-            return divulgada.Error;
+            return Result<IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo>>.Failure(divulgada.Error!);
         Result<EnvelopeReidratado> envelope = ContextoDaVersaoFixadaResolver.Reidratar(divulgada.Value!.Versao, codecs);
-        return envelope.IsFailure ? envelope.Error : Conferir(envelope.Value!, codigo, agora);
+        if (envelope.IsFailure)
+            return Result<IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo>>.Failure(envelope.Error!);
+        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(envelope.Value!.Configuracao.Cronograma.CronogramaFases);
+        IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo> prazos = envelope.Value.Configuracao.Coleta.Formularios
+            .ToDictionary(f => f.Codigo, f => PrazosDeEnvioDosFormularios.Resolvido(f, cronograma));
+        return Result<IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo>>.Success(prazos);
     }
 
-    private DomainError? Conferir(EnvelopeReidratado envelope, CodigoDoFormulario codigo, DateTimeOffset agora)
+    public async Task<DomainError?> ConferirAsync(Guid processoId, CodigoDoFormulario codigo, DateTimeOffset agora, CancellationToken cancellationToken)
     {
-        FormularioProcesso? formulario = envelope.Configuracao.Coleta.Formularios.FirstOrDefault(f => f.Codigo == codigo);
-        if (formulario is null)
+        Result<IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo>> prazos = await PrazosAsync(processoId, cancellationToken).ConfigureAwait(false);
+        if (prazos.IsFailure)
+            return prazos.Error;
+        if (!prazos.Value!.TryGetValue(codigo, out JanelaDeTempo? prazo))
             return new DomainError(FormularioProcessoErrorCodes.EnvioForaDoPrazo, "Este formulário não recebe mais envios.");
         Result<TimeZoneInfo> fuso = fusos.Resolver();
-        return fuso.IsFailure ? fuso.Error : PrazosDeEnvioDosFormularios.RecusaDoEnvio(formulario,
-            CronogramaDoProcesso.Do(envelope.Configuracao.Cronograma.CronogramaFases), agora, fuso.Value!);
+        return fuso.IsFailure ? fuso.Error : PrazosDeEnvioDosFormularios.RecusaDoEnvio(prazo, agora, fuso.Value!);
     }
 }

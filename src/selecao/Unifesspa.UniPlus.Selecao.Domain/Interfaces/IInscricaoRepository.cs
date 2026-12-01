@@ -69,6 +69,8 @@ public interface IInscricaoRepository
     /// </summary>
     Task AtualizarAsync(Inscricao entity, CancellationToken cancellationToken = default);
 
+    Task AtualizarAsync(Inscricao entity, IReadOnlyList<string> formulariosDaInscricao, CancellationToken cancellationToken = default);
+
     /// <summary>Remove fisicamente a inscrição e as linhas filhas (respostas, grupos, aceites e endereços).</summary>
     Task RemoverAsync(Inscricao entity, CancellationToken cancellationToken = default);
 

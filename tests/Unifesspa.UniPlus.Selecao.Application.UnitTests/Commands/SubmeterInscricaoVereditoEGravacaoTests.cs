@@ -44,7 +44,7 @@ public sealed class SubmeterInscricaoVereditoEGravacaoTests
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         ConferirComprovante(cenario, resultado.Value!);
-        await cenario.Inscricoes.Received(1).AtualizarAsync(cenario.Inscricao, Arg.Any<CancellationToken>());
+        await cenario.Inscricoes.Received(1).AtualizarAsync(cenario.Inscricao, Arg.Is<IReadOnlyList<string>>(codigos => codigos.Contains(FormularioDeTeste.CodigoDaInscricao)), Arg.Any<CancellationToken>());
         await cenario.Comprovantes.Received(1).AdicionarComprovanteAsync(Arg.Any<ComprovanteInscricao>(), Arg.Any<CancellationToken>());
         await cenario.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
@@ -63,7 +63,7 @@ public sealed class SubmeterInscricaoVereditoEGravacaoTests
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Should().ContainSingle(e => e.Field == "APELIDO" && e.Error.Code == "Inscricao.ItemObrigatorioAusente");
         await gerador.DidNotReceive().ProximoAsync(Arg.Any<CancellationToken>());
-        await cenario.Inscricoes.DidNotReceive().AtualizarAsync(Arg.Any<Inscricao>(), Arg.Any<CancellationToken>());
+        await cenario.Inscricoes.DidNotReceive().AtualizarAsync(Arg.Any<Inscricao>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>());
         await cenario.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 

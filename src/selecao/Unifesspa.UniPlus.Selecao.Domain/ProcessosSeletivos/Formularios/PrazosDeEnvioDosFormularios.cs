@@ -20,8 +20,13 @@ public static class PrazosDeEnvioDosFormularios
 
     public static DomainError? RecusaDoEnvio(FormularioProcesso formulario, CronogramaDoProcesso cronograma, DateTimeOffset agora, TimeZoneInfo fuso)
     {
+        return RecusaDoEnvio(Resolvido(formulario, cronograma), agora, fuso);
+    }
+
+    public static DomainError? RecusaDoEnvio(JanelaDeTempo prazo, DateTimeOffset agora, TimeZoneInfo fuso)
+    {
+        ArgumentNullException.ThrowIfNull(prazo);
         ArgumentNullException.ThrowIfNull(fuso);
-        JanelaDeTempo prazo = Resolvido(formulario, cronograma);
         string? mensagem = prazo.Completa ? MensagemDaPosicao(prazo, agora, fuso) : "O prazo de envio deste formulário ainda não está definido.";
         return mensagem is null ? null : new DomainError(FormularioProcessoErrorCodes.EnvioForaDoPrazo, mensagem);
     }

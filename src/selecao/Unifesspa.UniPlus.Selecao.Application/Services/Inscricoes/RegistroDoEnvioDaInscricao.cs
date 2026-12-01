@@ -45,7 +45,8 @@ public sealed class RegistroDoEnvioDaInscricao(
         int numeroDoComprovante, CancellationToken cancellationToken)
     {
         EnvioPreparado pedido = envio.Entrada.Pedido;
-        await inscricoes.AtualizarAsync(pedido.Inscricao, cancellationToken).ConfigureAwait(false);
+        await inscricoes.AtualizarAsync(pedido.Inscricao,
+            [.. envio.Avaliacao.Documentos.CodigosDosFormulariosDaInscricao.Select(static codigo => codigo.Valor)], cancellationToken).ConfigureAwait(false);
         await comprovantes.AdicionarComprovanteAsync(comprovante, cancellationToken).ConfigureAwait(false);
         return Result<ReciboDaInscricaoDto>.Success(new ReciboDaInscricaoDto(
             pedido.Inscricao.Id, comprovante.NumeroInscricao, numeroDoComprovante, comprovante.Instante));
