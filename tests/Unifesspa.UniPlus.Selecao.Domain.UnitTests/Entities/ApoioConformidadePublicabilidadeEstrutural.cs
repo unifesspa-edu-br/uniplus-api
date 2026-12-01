@@ -11,7 +11,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -74,12 +73,12 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
         CadastrosDaConfiguracao cadastros = new(padrao.ContagemDePrazos, padrao.DadosDeModalidade, padrao.TiposDeAtoUnicos,
             padrao.Corretores, padrao.Protecao, padrao.MotivosEscolhidos, padrao.Historico)
         {
-            Regras = padrao.Regras, MunicipiosDoGeo = padrao.MunicipiosDoGeo, Precedencias = padrao.Precedencias,
-            NomesDasFases = padrao.NomesDasFases, CatalogoDosDados = padrao.CatalogoDosDados,
-            DadosParaOpcoes = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal)
-            {
-                ["EDICOES_DO_ENEM"] = new(true, false, []),
-            },
+            Regras = padrao.Regras,
+            MunicipiosDoGeo = padrao.MunicipiosDoGeo,
+            Precedencias = padrao.Precedencias,
+            NomesDasFases = padrao.NomesDasFases,
+            CatalogoDosDados = padrao.CatalogoDosDados,
+            DadosParaOpcoes = padrao.DadosParaOpcoes,
         };
         return processo.Publicar(cenario, processo.Declaracao(), cadastros);
     }
