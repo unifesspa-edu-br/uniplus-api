@@ -3071,21 +3071,21 @@
         ]
       }
     },
-    "/api/configuracao/fatos-candidato": {
+    "/api/configuracao/dados-candidato": {
       "get": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "ListarDadosDoCandidato",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
-              "application/vnd.uniplus.fato-candidato.v1\u002Bjson": {
+              "application/vnd.uniplus.dado-candidato.v1\u002Bjson": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/FatoDoCatalogoDto"
+                    "$ref": "#/components/schemas/DadoDoCatalogoDto"
                   }
                 }
               }
@@ -3104,10 +3104,10 @@
         }
       }
     },
-    "/api/configuracao/fatos-candidato/{codigo}": {
+    "/api/configuracao/dados-candidato/{codigo}": {
       "get": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "ObterDadoDoCandidato",
         "parameters": [
@@ -3124,9 +3124,9 @@
           "200": {
             "description": "OK",
             "content": {
-              "application/vnd.uniplus.fato-candidato.v1\u002Bjson": {
+              "application/vnd.uniplus.dado-candidato.v1\u002Bjson": {
                 "schema": {
-                  "$ref": "#/components/schemas/FatoDoCatalogoDto"
+                  "$ref": "#/components/schemas/DadoDoCatalogoDto"
                 }
               }
             }
@@ -3154,10 +3154,10 @@
         }
       }
     },
-    "/api/configuracao/admin/fatos-candidato": {
+    "/api/configuracao/admin/dados-candidato": {
       "get": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "ListarDadosDoCandidatoParaManutencao",
         "parameters": [
@@ -3165,7 +3165,7 @@
             "name": "origem",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/OrigemFatoCodigo"
+              "$ref": "#/components/schemas/OrigemDadoCodigo"
             }
           },
           {
@@ -3225,11 +3225,11 @@
               }
             },
             "content": {
-              "application/vnd.uniplus.fato-candidato.v1\u002Bjson": {
+              "application/vnd.uniplus.dado-candidato.v1\u002Bjson": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/FatoDeManutencaoDto"
+                    "$ref": "#/components/schemas/DadoDeManutencaoDto"
                   }
                 }
               }
@@ -3305,7 +3305,7 @@
       },
       "post": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "CadastrarDadoDoCandidato",
         "parameters": [
@@ -3326,17 +3326,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CriarFatoCandidatoCommand"
+                "$ref": "#/components/schemas/CriarDadoCandidatoCommand"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/CriarFatoCandidatoCommand"
+                "$ref": "#/components/schemas/CriarDadoCandidatoCommand"
               }
             },
             "application/*\u002Bjson": {
               "schema": {
-                "$ref": "#/components/schemas/CriarFatoCandidatoCommand"
+                "$ref": "#/components/schemas/CriarDadoCandidatoCommand"
               }
             }
           },
@@ -3435,10 +3435,10 @@
         "x-uniplus-idempotent": true
       }
     },
-    "/api/configuracao/admin/fatos-candidato/{id}": {
+    "/api/configuracao/admin/dados-candidato/{id}": {
       "get": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "ObterDadoDoCandidatoParaManutencao",
         "parameters": [
@@ -3456,9 +3456,9 @@
           "200": {
             "description": "OK",
             "content": {
-              "application/vnd.uniplus.fato-candidato.v1\u002Bjson": {
+              "application/vnd.uniplus.dado-candidato.v1\u002Bjson": {
                 "schema": {
-                  "$ref": "#/components/schemas/FatoDeManutencaoDto"
+                  "$ref": "#/components/schemas/DadoDeManutencaoDto"
                 }
               }
             }
@@ -3512,7 +3512,7 @@
       },
       "put": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "AlterarDadoDoCandidato",
         "parameters": [
@@ -3542,17 +3542,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DescritivoDoFatoInput"
+                "$ref": "#/components/schemas/DescritivoDoDadoInput"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/DescritivoDoFatoInput"
+                "$ref": "#/components/schemas/DescritivoDoDadoInput"
               }
             },
             "application/*\u002Bjson": {
               "schema": {
-                "$ref": "#/components/schemas/DescritivoDoFatoInput"
+                "$ref": "#/components/schemas/DescritivoDoDadoInput"
               }
             }
           },
@@ -3642,7 +3642,7 @@
       },
       "delete": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "DesativarDadoDoCandidato",
         "parameters": [
@@ -3718,10 +3718,10 @@
         ]
       }
     },
-    "/api/configuracao/admin/fatos-candidato/derivados": {
+    "/api/configuracao/admin/dados-candidato/derivados": {
       "post": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "CadastrarDadoCalculado",
         "parameters": [
@@ -3742,17 +3742,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CriarFatoDerivadoCommand"
+                "$ref": "#/components/schemas/CriarDadoDerivadoCommand"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/CriarFatoDerivadoCommand"
+                "$ref": "#/components/schemas/CriarDadoDerivadoCommand"
               }
             },
             "application/*\u002Bjson": {
               "schema": {
-                "$ref": "#/components/schemas/CriarFatoDerivadoCommand"
+                "$ref": "#/components/schemas/CriarDadoDerivadoCommand"
               }
             }
           },
@@ -3851,10 +3851,10 @@
         "x-uniplus-idempotent": true
       }
     },
-    "/api/configuracao/admin/fatos-candidato/agregados": {
+    "/api/configuracao/admin/dados-candidato/agregados": {
       "post": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "CadastrarResumoDoGrupo",
         "parameters": [
@@ -3875,17 +3875,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CriarFatoAgregadoCommand"
+                "$ref": "#/components/schemas/CriarDadoAgregadoCommand"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/CriarFatoAgregadoCommand"
+                "$ref": "#/components/schemas/CriarDadoAgregadoCommand"
               }
             },
             "application/*\u002Bjson": {
               "schema": {
-                "$ref": "#/components/schemas/CriarFatoAgregadoCommand"
+                "$ref": "#/components/schemas/CriarDadoAgregadoCommand"
               }
             }
           },
@@ -3984,10 +3984,10 @@
         "x-uniplus-idempotent": true
       }
     },
-    "/api/configuracao/admin/fatos-candidato/{id}/regras-padrao": {
+    "/api/configuracao/admin/dados-candidato/{id}/regras-padrao": {
       "put": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "DefinirRegrasPadraoDoDadoCalculado",
         "parameters": [
@@ -4116,10 +4116,10 @@
         "x-uniplus-idempotent": true
       }
     },
-    "/api/configuracao/admin/fatos-candidato/{id}/definicao": {
+    "/api/configuracao/admin/dados-candidato/{id}/definicao": {
       "put": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "AlterarDefinicaoDoDadoDoCandidato",
         "parameters": [
@@ -4149,17 +4149,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DefinicaoDoFatoInput"
+                "$ref": "#/components/schemas/DefinicaoDoDadoInput"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/DefinicaoDoFatoInput"
+                "$ref": "#/components/schemas/DefinicaoDoDadoInput"
               }
             },
             "application/*\u002Bjson": {
               "schema": {
-                "$ref": "#/components/schemas/DefinicaoDoFatoInput"
+                "$ref": "#/components/schemas/DefinicaoDoDadoInput"
               }
             }
           },
@@ -4248,10 +4248,10 @@
         "x-uniplus-idempotent": true
       }
     },
-    "/api/configuracao/admin/fatos-candidato/{id}/ativacao": {
+    "/api/configuracao/admin/dados-candidato/{id}/ativacao": {
       "post": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "ReativarDadoDoCandidato",
         "parameters": [
@@ -4343,10 +4343,10 @@
         "x-uniplus-idempotent": true
       }
     },
-    "/api/configuracao/admin/fatos-candidato/{id}/aceite-da-recomendacao": {
+    "/api/configuracao/admin/dados-candidato/{id}/aceite-da-recomendacao": {
       "post": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "AceitarRecomendacaoDaProtecaoDoDadoDoCandidato",
         "parameters": [
@@ -4438,10 +4438,10 @@
         "x-uniplus-idempotent": true
       }
     },
-    "/api/configuracao/admin/fatos-candidato/{id}/protecao/atos": {
+    "/api/configuracao/admin/dados-candidato/{id}/protecao/atos": {
       "get": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "ListarAtosDaProtecaoDoDadoDoCandidato",
         "parameters": [
@@ -4527,10 +4527,10 @@
         ]
       }
     },
-    "/api/configuracao/admin/fatos-candidato/{id}/protecao/manifestacoes": {
+    "/api/configuracao/admin/dados-candidato/{id}/protecao/manifestacoes": {
       "get": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "ListarManifestacoesDaProtecaoDoDadoDoCandidato",
         "parameters": [
@@ -4616,10 +4616,10 @@
         ]
       }
     },
-    "/api/configuracao/admin/fatos-candidato/{id}/valores": {
+    "/api/configuracao/admin/dados-candidato/{id}/valores": {
       "post": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "IncluirOpcaoDoDadoDoCandidato",
         "parameters": [
@@ -4748,10 +4748,10 @@
         "x-uniplus-idempotent": true
       }
     },
-    "/api/configuracao/admin/fatos-candidato/{id}/valores/{codigo}": {
+    "/api/configuracao/admin/dados-candidato/{id}/valores/{codigo}": {
       "put": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "CorrigirOpcaoDoDadoDoCandidato",
         "parameters": [
@@ -4889,7 +4889,7 @@
       },
       "delete": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "DesativarOpcaoDoDadoDoCandidato",
         "parameters": [
@@ -4973,10 +4973,10 @@
         ]
       }
     },
-    "/api/configuracao/admin/fatos-candidato/{id}/ordem-dos-valores": {
+    "/api/configuracao/admin/dados-candidato/{id}/ordem-dos-valores": {
       "put": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "ReordenarOpcoesDoDadoDoCandidato",
         "parameters": [
@@ -5105,10 +5105,10 @@
         "x-uniplus-idempotent": true
       }
     },
-    "/api/configuracao/admin/fatos-candidato/{id}/valores/{codigo}/ativacao": {
+    "/api/configuracao/admin/dados-candidato/{id}/valores/{codigo}/ativacao": {
       "post": {
         "tags": [
-          "FatosCandidato"
+          "DadosCandidato"
         ],
         "operationId": "ReativarOpcaoDoDadoDoCandidato",
         "parameters": [
@@ -9104,7 +9104,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "pattern": "^(tipos-documento|fatos)$",
+              "pattern": "^(tipos-documento|dados)$",
               "type": "string"
             }
           },
@@ -9199,7 +9199,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "pattern": "^(tipos-documento|fatos)$",
+              "pattern": "^(tipos-documento|dados)$",
               "type": "string"
             }
           },
@@ -15255,7 +15255,7 @@
         }
       }
     },
-    "/api/configuracao/vocabularios/estados-de-fato": {
+    "/api/configuracao/vocabularios/estados-de-dado": {
       "get": {
         "tags": [
           "Vocabularios"
@@ -15265,11 +15265,11 @@
           "200": {
             "description": "OK",
             "content": {
-              "application/vnd.uniplus.codigo-estado-de-fato.v1\u002Bjson": {
+              "application/vnd.uniplus.codigo-estado-de-dado.v1\u002Bjson": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/EstadoFato"
+                    "$ref": "#/components/schemas/EstadoDado"
                   }
                 }
               }
@@ -15849,21 +15849,21 @@
         }
       }
     },
-    "/api/configuracao/vocabularios/origens-fato": {
+    "/api/configuracao/vocabularios/origens-dado": {
       "get": {
         "tags": [
           "Vocabularios"
         ],
-        "operationId": "ListarOrigensFato",
+        "operationId": "ListarOrigensDado",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
-              "application/vnd.uniplus.origem-fato.v1\u002Bjson": {
+              "application/vnd.uniplus.origem-dado.v1\u002Bjson": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/OrigemFato"
+                    "$ref": "#/components/schemas/OrigemDado"
                   }
                 }
               }
@@ -15882,21 +15882,21 @@
         }
       }
     },
-    "/api/configuracao/vocabularios/fontes-valores-fato": {
+    "/api/configuracao/vocabularios/fontes-valores-dado": {
       "get": {
         "tags": [
           "Vocabularios"
         ],
-        "operationId": "ListarFontesValoresFato",
+        "operationId": "ListarFontesValoresDado",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
-              "application/vnd.uniplus.fonte-valores-fato.v1\u002Bjson": {
+              "application/vnd.uniplus.fonte-valores-dado.v1\u002Bjson": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/FonteValoresFato"
+                    "$ref": "#/components/schemas/FonteValoresDado"
                   }
                 }
               }
@@ -15948,21 +15948,21 @@
         }
       }
     },
-    "/api/configuracao/vocabularios/escopos-fato": {
+    "/api/configuracao/vocabularios/escopos-dado": {
       "get": {
         "tags": [
           "Vocabularios"
         ],
-        "operationId": "ListarEscoposFato",
+        "operationId": "ListarEscoposDado",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
-              "application/vnd.uniplus.escopo-fato.v1\u002Bjson": {
+              "application/vnd.uniplus.escopo-dado.v1\u002Bjson": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/EscopoFato"
+                    "$ref": "#/components/schemas/EscopoDado"
                   }
                 }
               }
@@ -16351,7 +16351,7 @@
         "required": [
           "codigo",
           "grupoCodigo",
-          "fatoDeMembro",
+          "dadoDeMembro",
           "operacao"
         ],
         "type": "object",
@@ -16362,7 +16362,7 @@
           "grupoCodigo": {
             "type": "string"
           },
-          "fatoDeMembro": {
+          "dadoDeMembro": {
             "type": "string"
           },
           "operacao": {
@@ -17530,7 +17530,8 @@
           "paginas",
           "campos",
           "grupos",
-          "termos"
+          "termos",
+          "recusasDasEscolhas"
         ],
         "type": "object",
         "properties": {
@@ -17556,6 +17557,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TermoAvaliado"
+            }
+          },
+          "recusasDasEscolhas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecusaDeEscolhaPortavel"
             }
           }
         }
@@ -17815,7 +17822,7 @@
       },
       "CampoApresentado": {
         "required": [
-          "fatoCodigo",
+          "dadoCodigo",
           "ordem",
           "paginaCodigo",
           "apresentacao",
@@ -17824,7 +17831,7 @@
         ],
         "type": "object",
         "properties": {
-          "fatoCodigo": {
+          "dadoCodigo": {
             "type": "string"
           },
           "ordem": {
@@ -17859,12 +17866,26 @@
             "items": {
               "$ref": "#/components/schemas/ValorSelecionavel"
             }
+          },
+          "quantidadeMinimaDeEscolhas": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "quantidadeMaximaDeEscolhas": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
       "CampoAvaliado": {
         "required": [
-          "fatoCodigo",
+          "dadoCodigo",
           "paginaCodigo",
           "estado",
           "regras",
@@ -17872,14 +17893,14 @@
         ],
         "type": "object",
         "properties": {
-          "fatoCodigo": {
+          "dadoCodigo": {
             "type": "string"
           },
           "paginaCodigo": {
             "type": "string"
           },
           "estado": {
-            "$ref": "#/components/schemas/EstadoFatoCodigo"
+            "$ref": "#/components/schemas/EstadoDadoCodigo"
           },
           "regras": {
             "$ref": "#/components/schemas/RegrasDoCampoAvaliadas"
@@ -18209,13 +18230,13 @@
       },
       "CondicaoDoPredicadoDto": {
         "required": [
-          "fato",
+          "dado",
           "operador",
           "valor"
         ],
         "type": "object",
         "properties": {
-          "fato": {
+          "dado": {
             "type": "string"
           },
           "operador": {
@@ -18228,13 +18249,13 @@
       },
       "CondicaoDoPredicadoInput": {
         "required": [
-          "fato",
+          "dado",
           "operador",
           "valor"
         ],
         "type": "object",
         "properties": {
-          "fato": {
+          "dado": {
             "type": "string"
           },
           "operador": {
@@ -18249,13 +18270,13 @@
       },
       "CondicaoPrecondicaoDto": {
         "required": [
-          "fato",
+          "dado",
           "operador",
           "valor"
         ],
         "type": "object",
         "properties": {
-          "fato": {
+          "dado": {
             "type": "string"
           },
           "operador": {
@@ -18268,13 +18289,13 @@
       },
       "CondicaoPrecondicaoInput": {
         "required": [
-          "fato",
+          "dado",
           "operador",
           "valor"
         ],
         "type": "object",
         "properties": {
-          "fato": {
+          "dado": {
             "type": "string"
           },
           "operador": {
@@ -18412,7 +18433,7 @@
           "itens": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/FatoColetadoInput"
+              "$ref": "#/components/schemas/DadoColetadoInput"
             },
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
@@ -18689,12 +18710,12 @@
           }
         }
       },
-      "CriarFatoAgregadoCommand": {
+      "CriarDadoAgregadoCommand": {
         "required": [
           "codigo",
           "nome",
           "descricao",
-          "fatoDeMembro",
+          "dadoDeMembro",
           "pontoResolucao",
           "classificacaoProtecao",
           "finalidadeTratamento",
@@ -18712,7 +18733,7 @@
             "type": "string",
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
-          "fatoDeMembro": {
+          "dadoDeMembro": {
             "type": "string"
           },
           "pontoResolucao": {
@@ -18739,7 +18760,7 @@
           }
         }
       },
-      "CriarFatoCandidatoCommand": {
+      "CriarDadoCandidatoCommand": {
         "required": [
           "codigo",
           "nome",
@@ -18774,7 +18795,7 @@
             "type": "string"
           },
           "escopo": {
-            "$ref": "#/components/schemas/EscopoFatoCodigo"
+            "$ref": "#/components/schemas/EscopoDadoCodigo"
           },
           "classificacaoProtecao": {
             "$ref": "#/components/schemas/ClassificacaoDeProtecaoCodigo"
@@ -18791,7 +18812,7 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/FonteValoresFatoCodigo"
+                "$ref": "#/components/schemas/FonteValoresDadoCodigo"
               }
             ]
           },
@@ -18817,7 +18838,7 @@
           }
         }
       },
-      "CriarFatoDerivadoCommand": {
+      "CriarDadoDerivadoCommand": {
         "required": [
           "codigo",
           "nome",
@@ -18848,7 +18869,7 @@
             "type": "string"
           },
           "escopo": {
-            "$ref": "#/components/schemas/EscopoFatoCodigo"
+            "$ref": "#/components/schemas/EscopoDadoCodigo"
           },
           "classificacaoProtecao": {
             "$ref": "#/components/schemas/ClassificacaoDeProtecaoCodigo"
@@ -19646,6 +19667,360 @@
           }
         }
       },
+      "DadoCandidatoDto": {
+        "required": [
+          "id",
+          "codigo",
+          "descritivo",
+          "definicao",
+          "regrasPadrao",
+          "semeadoPeloSistema",
+          "ativo"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "descritivo": {
+            "$ref": "#/components/schemas/DescritivoDoDadoDto"
+          },
+          "definicao": {
+            "$ref": "#/components/schemas/DefinicaoDoDadoDto"
+          },
+          "regrasPadrao": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegraPadraoDto"
+            }
+          },
+          "semeadoPeloSistema": {
+            "type": "boolean"
+          },
+          "ativo": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DadoCandidatoView": {
+        "required": [
+          "id",
+          "codigo",
+          "nome",
+          "descricao",
+          "dominio",
+          "origem",
+          "cardinalidade",
+          "valoresDominio",
+          "pontoResolucao",
+          "binding",
+          "valoresDominioDeclarados",
+          "fonteValores",
+          "ativo",
+          "classificacaoProtecao",
+          "hipoteseLegal",
+          "finalidadeTratamento",
+          "protecaoAprovada"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "dominio": {
+            "$ref": "#/components/schemas/TipoDoDado"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemDado"
+          },
+          "cardinalidade": {
+            "$ref": "#/components/schemas/QuantidadeDeValores"
+          },
+          "valoresDominio": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "pontoResolucao": {
+            "type": "string"
+          },
+          "binding": {
+            "type": "string"
+          },
+          "valoresDominioDeclarados": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DadoValorDominioViewItem"
+            }
+          },
+          "fonteValores": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FonteValoresDado"
+              }
+            ]
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "classificacaoProtecao": {
+            "$ref": "#/components/schemas/ClassificacaoDeProtecao"
+          },
+          "hipoteseLegal": {
+            "$ref": "#/components/schemas/HipoteseLegalTratamento"
+          },
+          "finalidadeTratamento": {
+            "type": "string"
+          },
+          "protecaoAprovada": {
+            "type": "boolean"
+          },
+          "formato": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FormatoTexto"
+              }
+            ]
+          },
+          "componenteExibicao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ComponenteDeExibicao"
+              }
+            ]
+          },
+          "escopo": {
+            "$ref": "#/components/schemas/EscopoDado"
+          }
+        }
+      },
+      "DadoColetadoInput": {
+        "required": [
+          "dadoCodigo",
+          "ordem",
+          "apresentacao",
+          "regras"
+        ],
+        "type": "object",
+        "properties": {
+          "dadoCodigo": {
+            "type": "string"
+          },
+          "ordem": {
+            "type": "integer",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "format": "int32"
+          },
+          "apresentacao": {
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/ApresentacaoDoCampoInput"
+          },
+          "regras": {
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/RegrasDoCampoInput"
+          },
+          "paginaCodigo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DadoDeManutencaoDto": {
+        "required": [
+          "dado",
+          "operadoresAdmitidos"
+        ],
+        "type": "object",
+        "properties": {
+          "dado": {
+            "$ref": "#/components/schemas/DadoCandidatoDto"
+          },
+          "operadoresAdmitidos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Operador"
+            }
+          }
+        }
+      },
+      "DadoDoCatalogoDto": {
+        "required": [
+          "dado",
+          "operadoresAdmitidos"
+        ],
+        "type": "object",
+        "properties": {
+          "dado": {
+            "$ref": "#/components/schemas/DadoCandidatoView"
+          },
+          "operadoresAdmitidos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Operador"
+            }
+          }
+        }
+      },
+      "DadoPressuposto": {
+        "required": [
+          "dadoCodigo",
+          "rotulo",
+          "tipoDeCampo",
+          "formato",
+          "valoresSelecionaveis",
+          "calculadoDe"
+        ],
+        "type": "object",
+        "properties": {
+          "dadoCodigo": {
+            "type": "string"
+          },
+          "rotulo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tipoDeCampo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TipoDeCampo"
+              }
+            ]
+          },
+          "formato": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FormatoTexto"
+              }
+            ]
+          },
+          "valoresSelecionaveis": {
+            "minItems": 1,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ValorSelecionavel"
+            }
+          },
+          "calculadoDe": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DadoValorDominioDto": {
+        "required": [
+          "codigo",
+          "descricao",
+          "ordem",
+          "ativo",
+          "orientacao"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ordem": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "orientacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DadoValorDominioViewItem": {
+        "required": [
+          "codigo",
+          "descricao",
+          "ordem",
+          "ativo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ordem": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "orientacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "DataDeReferenciaDoDado": {
         "required": [
           "dado",
@@ -19899,7 +20274,7 @@
           }
         }
       },
-      "DefinicaoDoFatoDto": {
+      "DefinicaoDoDadoDto": {
         "required": [
           "dominio",
           "cardinalidade",
@@ -19918,7 +20293,7 @@
             "$ref": "#/components/schemas/QuantidadeDeValores"
           },
           "escopo": {
-            "$ref": "#/components/schemas/EscopoFato"
+            "$ref": "#/components/schemas/EscopoDado"
           },
           "formato": {
             "oneOf": [
@@ -19931,17 +20306,17 @@
             ]
           },
           "valores": {
-            "$ref": "#/components/schemas/ValoresDoFatoDto"
+            "$ref": "#/components/schemas/ValoresDoDadoDto"
           },
           "resolucao": {
-            "$ref": "#/components/schemas/ResolucaoDoFatoDto"
+            "$ref": "#/components/schemas/ResolucaoDoDadoDto"
           },
           "protecao": {
-            "$ref": "#/components/schemas/ProtecaoDoFatoDto"
+            "$ref": "#/components/schemas/ProtecaoDoDadoDto"
           }
         }
       },
-      "DefinicaoDoFatoInput": {
+      "DefinicaoDoDadoInput": {
         "required": [
           "pontoResolucao",
           "classificacaoProtecao",
@@ -19988,7 +20363,7 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/FonteValoresFatoCodigo"
+                "$ref": "#/components/schemas/FonteValoresDadoCodigo"
               }
             ]
           },
@@ -20008,7 +20383,7 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/EscopoFatoCodigo"
+                "$ref": "#/components/schemas/EscopoDadoCodigo"
               }
             ]
           }
@@ -20101,13 +20476,13 @@
       },
       "DerivacaoPortavel": {
         "required": [
-          "fatoCodigo",
+          "dadoCodigo",
           "booleano",
           "regras"
         ],
         "type": "object",
         "properties": {
-          "fatoCodigo": {
+          "dadoCodigo": {
             "type": "string"
           },
           "booleano": {
@@ -20121,7 +20496,7 @@
           }
         }
       },
-      "DescritivoDoFatoDto": {
+      "DescritivoDoDadoDto": {
         "required": [
           "nome",
           "descricao",
@@ -20147,7 +20522,7 @@
           }
         }
       },
-      "DescritivoDoFatoInput": {
+      "DescritivoDoDadoInput": {
         "required": [
           "nome",
           "descricao"
@@ -20233,7 +20608,7 @@
           "hipoteseLegal",
           "finalidadeTratamento",
           "aprovacao",
-          "fato",
+          "dado",
           "tipoDocumento",
           "atos",
           "manifestacoesVigentes"
@@ -20271,13 +20646,13 @@
           "aprovacao": {
             "$ref": "#/components/schemas/AprovacaoDaProtecaoDto"
           },
-          "fato": {
+          "dado": {
             "oneOf": [
               {
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/DetalheDoFatoDto"
+                "$ref": "#/components/schemas/DetalheDoDadoDto"
               }
             ]
           },
@@ -20305,7 +20680,7 @@
           }
         }
       },
-      "DetalheDoFatoDto": {
+      "DetalheDoDadoDto": {
         "required": [
           "dominio",
           "cardinalidade",
@@ -20337,7 +20712,7 @@
           "valores": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/DetalheDoValorDoFatoDto"
+              "$ref": "#/components/schemas/DetalheDoValorDoDadoDto"
             }
           }
         }
@@ -20368,7 +20743,7 @@
           }
         }
       },
-      "DetalheDoValorDoFatoDto": {
+      "DetalheDoValorDoDadoDto": {
         "required": [
           "codigo",
           "descricao",
@@ -20928,7 +21303,7 @@
         "type": "string",
         "description": "Escolha sobre o prazo de emiss\u00E3o do documento.\n\n- \u0060SEM_PRAZO\u0060: Sem prazo\n- \u0060COM_PRAZO\u0060: Com prazo"
       },
-      "EscopoFato": {
+      "EscopoDado": {
         "required": [
           "codigo",
           "rotulo"
@@ -20936,14 +21311,14 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "$ref": "#/components/schemas/EscopoFatoCodigo"
+            "$ref": "#/components/schemas/EscopoDadoCodigo"
           },
           "rotulo": {
             "type": "string"
           }
         }
       },
-      "EscopoFatoCodigo": {
+      "EscopoDadoCodigo": {
         "enum": [
           "CANDIDATO",
           "MEMBRO_GRUPO"
@@ -20951,7 +21326,7 @@
         "type": "string",
         "description": "Sobre quem o dado do candidato \u00E9 respondido: o pr\u00F3prio candidato ou cada membro de uma lista do formul\u00E1rio.\n\n- \u0060CANDIDATO\u0060: Candidato \u2014 O dado \u00E9 respondido sobre o pr\u00F3prio candidato.\n- \u0060MEMBRO_GRUPO\u0060: Membro do grupo \u2014 O dado \u00E9 respondido sobre cada membro de uma lista do formul\u00E1rio, como a composi\u00E7\u00E3o familiar."
       },
-      "EstadoFato": {
+      "EstadoDado": {
         "required": [
           "codigo",
           "rotulo"
@@ -20959,14 +21334,14 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "$ref": "#/components/schemas/EstadoFatoCodigo"
+            "$ref": "#/components/schemas/EstadoDadoCodigo"
           },
           "rotulo": {
             "type": "string"
           }
         }
       },
-      "EstadoFatoCodigo": {
+      "EstadoDadoCodigo": {
         "enum": [
           "INDETERMINADO",
           "NAO_APLICAVEL",
@@ -20974,7 +21349,7 @@
           "NAO_INFORMADO"
         ],
         "type": "string",
-        "description": "Estado de resolu\u00E7\u00E3o de um fato do candidato: distingue o que n\u00E3o se aplica, o que ainda n\u00E3o se sabe, o que tem valor e o que foi deixado em branco.\n\n- \u0060INDETERMINADO\u0060: Indeterminado\n- \u0060NAO_APLICAVEL\u0060: N\u00E3o se aplica\n- \u0060RESOLVIDO\u0060: Resolvido\n- \u0060NAO_INFORMADO\u0060: N\u00E3o informado"
+        "description": "Estado de resolu\u00E7\u00E3o de um dado do candidato: distingue o que n\u00E3o se aplica, o que ainda n\u00E3o se sabe, o que tem valor e o que foi deixado em branco.\n\n- \u0060INDETERMINADO\u0060: Indeterminado\n- \u0060NAO_APLICAVEL\u0060: N\u00E3o se aplica\n- \u0060RESOLVIDO\u0060: Resolvido\n- \u0060NAO_INFORMADO\u0060: N\u00E3o informado"
       },
       "ExibicaoEObrigatoriedadeAvaliadas": {
         "required": [
@@ -21041,12 +21416,12 @@
       },
       "ExigenciaPorOpcaoDto": {
         "required": [
-          "fatoCodigo",
+          "dadoCodigo",
           "exceto"
         ],
         "type": "object",
         "properties": {
-          "fatoCodigo": {
+          "dadoCodigo": {
             "type": "string"
           },
           "exceto": {
@@ -21059,11 +21434,11 @@
       },
       "ExigenciaPorOpcaoInput": {
         "required": [
-          "fatoCodigo"
+          "dadoCodigo"
         ],
         "type": "object",
         "properties": {
-          "fatoCodigo": {
+          "dadoCodigo": {
             "type": "string"
           },
           "exceto": {
@@ -21077,361 +21452,7 @@
           }
         }
       },
-      "FatoCandidatoDto": {
-        "required": [
-          "id",
-          "codigo",
-          "descritivo",
-          "definicao",
-          "regrasPadrao",
-          "semeadoPeloSistema",
-          "ativo"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "codigo": {
-            "type": "string"
-          },
-          "descritivo": {
-            "$ref": "#/components/schemas/DescritivoDoFatoDto"
-          },
-          "definicao": {
-            "$ref": "#/components/schemas/DefinicaoDoFatoDto"
-          },
-          "regrasPadrao": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RegraPadraoDto"
-            }
-          },
-          "semeadoPeloSistema": {
-            "type": "boolean"
-          },
-          "ativo": {
-            "type": "boolean"
-          }
-        }
-      },
-      "FatoCandidatoView": {
-        "required": [
-          "id",
-          "codigo",
-          "nome",
-          "descricao",
-          "dominio",
-          "origem",
-          "cardinalidade",
-          "valoresDominio",
-          "pontoResolucao",
-          "binding",
-          "valoresDominioDeclarados",
-          "fonteValores",
-          "ativo",
-          "classificacaoProtecao",
-          "hipoteseLegal",
-          "finalidadeTratamento",
-          "protecaoAprovada"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "codigo": {
-            "type": "string"
-          },
-          "nome": {
-            "type": "string"
-          },
-          "descricao": {
-            "type": "string"
-          },
-          "dominio": {
-            "$ref": "#/components/schemas/TipoDoDado"
-          },
-          "origem": {
-            "$ref": "#/components/schemas/OrigemFato"
-          },
-          "cardinalidade": {
-            "$ref": "#/components/schemas/QuantidadeDeValores"
-          },
-          "valoresDominio": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "string"
-            }
-          },
-          "pontoResolucao": {
-            "type": "string"
-          },
-          "binding": {
-            "type": "string"
-          },
-          "valoresDominioDeclarados": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/FatoValorDominioViewItem"
-            }
-          },
-          "fonteValores": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/FonteValoresFato"
-              }
-            ]
-          },
-          "ativo": {
-            "type": "boolean"
-          },
-          "classificacaoProtecao": {
-            "$ref": "#/components/schemas/ClassificacaoDeProtecao"
-          },
-          "hipoteseLegal": {
-            "$ref": "#/components/schemas/HipoteseLegalTratamento"
-          },
-          "finalidadeTratamento": {
-            "type": "string"
-          },
-          "protecaoAprovada": {
-            "type": "boolean"
-          },
-          "formato": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/FormatoTexto"
-              }
-            ]
-          },
-          "componenteExibicao": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ComponenteDeExibicao"
-              }
-            ]
-          },
-          "escopo": {
-            "$ref": "#/components/schemas/EscopoFato"
-          }
-        }
-      },
-      "FatoColetadoInput": {
-        "required": [
-          "fatoCodigo",
-          "ordem",
-          "apresentacao",
-          "regras"
-        ],
-        "type": "object",
-        "properties": {
-          "fatoCodigo": {
-            "type": "string"
-          },
-          "ordem": {
-            "type": "integer",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
-            "format": "int32"
-          },
-          "apresentacao": {
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
-            "$ref": "#/components/schemas/ApresentacaoDoCampoInput"
-          },
-          "regras": {
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
-            "$ref": "#/components/schemas/RegrasDoCampoInput"
-          },
-          "paginaCodigo": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
-      "FatoDeManutencaoDto": {
-        "required": [
-          "fato",
-          "operadoresAdmitidos"
-        ],
-        "type": "object",
-        "properties": {
-          "fato": {
-            "$ref": "#/components/schemas/FatoCandidatoDto"
-          },
-          "operadoresAdmitidos": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Operador"
-            }
-          }
-        }
-      },
-      "FatoDoCatalogoDto": {
-        "required": [
-          "fato",
-          "operadoresAdmitidos"
-        ],
-        "type": "object",
-        "properties": {
-          "fato": {
-            "$ref": "#/components/schemas/FatoCandidatoView"
-          },
-          "operadoresAdmitidos": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Operador"
-            }
-          }
-        }
-      },
-      "FatoPressuposto": {
-        "required": [
-          "fatoCodigo",
-          "rotulo",
-          "tipoDeCampo",
-          "formato",
-          "valoresSelecionaveis",
-          "calculadoDe"
-        ],
-        "type": "object",
-        "properties": {
-          "fatoCodigo": {
-            "type": "string"
-          },
-          "rotulo": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "tipoDeCampo": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/TipoDeCampo"
-              }
-            ]
-          },
-          "formato": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/FormatoTexto"
-              }
-            ]
-          },
-          "valoresSelecionaveis": {
-            "minItems": 1,
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/ValorSelecionavel"
-            }
-          },
-          "calculadoDe": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "FatoValorDominioDto": {
-        "required": [
-          "codigo",
-          "descricao",
-          "ordem",
-          "ativo",
-          "orientacao"
-        ],
-        "type": "object",
-        "properties": {
-          "codigo": {
-            "type": "string"
-          },
-          "descricao": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "ordem": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "ativo": {
-            "type": "boolean"
-          },
-          "orientacao": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
-      "FatoValorDominioViewItem": {
-        "required": [
-          "codigo",
-          "descricao",
-          "ordem",
-          "ativo"
-        ],
-        "type": "object",
-        "properties": {
-          "codigo": {
-            "type": "string"
-          },
-          "descricao": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "ordem": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "ativo": {
-            "type": "boolean"
-          },
-          "orientacao": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
-      "FonteValoresFato": {
+      "FonteValoresDado": {
         "required": [
           "codigo",
           "rotulo"
@@ -21439,14 +21460,14 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "$ref": "#/components/schemas/FonteValoresFatoCodigo"
+            "$ref": "#/components/schemas/FonteValoresDadoCodigo"
           },
           "rotulo": {
             "type": "string"
           }
         }
       },
-      "FonteValoresFatoCodigo": {
+      "FonteValoresDadoCodigo": {
         "enum": [
           "CATALOGO",
           "OPCOES_DO_PROCESSO",
@@ -21707,7 +21728,7 @@
             "type": "string"
           },
           "estado": {
-            "$ref": "#/components/schemas/EstadoFatoCodigo"
+            "$ref": "#/components/schemas/EstadoDadoCodigo"
           },
           "regras": {
             "$ref": "#/components/schemas/ExibicaoEObrigatoriedadeAvaliadas"
@@ -21750,7 +21771,7 @@
           "subitens": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/FatoColetadoInput"
+              "$ref": "#/components/schemas/DadoColetadoInput"
             },
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
@@ -22154,7 +22175,7 @@
       },
       "ItemDoModeloDto": {
         "required": [
-          "fatoCodigo",
+          "dadoCodigo",
           "ordem",
           "paginaCodigo",
           "apresentacao",
@@ -22162,7 +22183,7 @@
         ],
         "type": "object",
         "properties": {
-          "fatoCodigo": {
+          "dadoCodigo": {
             "type": "string"
           },
           "ordem": {
@@ -22207,12 +22228,12 @@
       },
       "ItemPortavel": {
         "required": [
-          "fatoCodigo",
+          "dadoCodigo",
           "regras"
         ],
         "type": "object",
         "properties": {
-          "fatoCodigo": {
+          "dadoCodigo": {
             "type": "string"
           },
           "regras": {
@@ -22237,12 +22258,38 @@
                 "$ref": "#/components/schemas/FormatoTextoCodigo"
               }
             ]
+          },
+          "multivalorado": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "campoDeEscolha": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "quantidadeMinimaDeEscolhas": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "quantidadeMaximaDeEscolhas": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
       "ItemPreVisualizadoDto": {
         "required": [
-          "fatoCodigo",
+          "dadoCodigo",
           "paginaCodigo",
           "visivel",
           "obrigatorio",
@@ -22253,7 +22300,7 @@
         ],
         "type": "object",
         "properties": {
-          "fatoCodigo": {
+          "dadoCodigo": {
             "type": "string"
           },
           "paginaCodigo": {
@@ -22706,7 +22753,7 @@
             "type": "string"
           },
           "estado": {
-            "$ref": "#/components/schemas/EstadoFatoCodigo"
+            "$ref": "#/components/schemas/EstadoDadoCodigo"
           },
           "campos": {
             "type": "array",
@@ -23024,7 +23071,7 @@
           "VALORES_PRESENTES"
         ],
         "type": "string",
-        "description": "O que o fato agregado calcula a partir das ocorr\u00EAncias de um grupo repet\u00EDvel.\n\n- \u0060EXISTE\u0060: Existe alguma ocorr\u00EAncia \u2014 Verdadeiro quando ao menos uma ocorr\u00EAncia do grupo respondeu sim.\n- \u0060VALORES_PRESENTES\u0060: Valores presentes nas ocorr\u00EAncias \u2014 Os valores diferentes que as ocorr\u00EAncias do grupo responderam."
+        "description": "O que o dado agregado calcula a partir das ocorr\u00EAncias de um grupo repet\u00EDvel.\n\n- \u0060EXISTE\u0060: Existe alguma ocorr\u00EAncia \u2014 Verdadeiro quando ao menos uma ocorr\u00EAncia do grupo respondeu sim.\n- \u0060VALORES_PRESENTES\u0060: Valores presentes nas ocorr\u00EAncias \u2014 Os valores diferentes que as ocorr\u00EAncias do grupo responderam."
       },
       "Operador": {
         "required": [
@@ -23068,6 +23115,30 @@
           }
         }
       },
+      "OrigemDado": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/OrigemDadoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "OrigemDadoCodigo": {
+        "enum": [
+          "CALCULADO",
+          "DECLARADO",
+          "INTEGRACAO"
+        ],
+        "type": "string",
+        "description": "Como o valor de um dado do cat\u00E1logo chega ao sistema: calculado, declarado pelo candidato ou recebido de integra\u00E7\u00E3o.\n\n- \u0060CALCULADO\u0060: Calculado \u2014 O valor \u00E9 calculado pelo sistema ou por uma regra; n\u00E3o \u00E9 coletado, \u00E9 resultado.\n- \u0060DECLARADO\u0060: Declarado \u2014 O valor \u00E9 a resposta ou a escolha direta do candidato no formul\u00E1rio.\n- \u0060INTEGRACAO\u0060: Integra\u00E7\u00E3o \u2014 O valor \u00E9 recebido de uma integra\u00E7\u00E3o com outro sistema."
+      },
       "OrigemDataFase": {
         "required": [
           "codigo",
@@ -23090,30 +23161,6 @@
         ],
         "type": "string",
         "description": "- \u0060NO_EDITAL\u0060: No edital \u2014 A data \u00E9 fixada no edital: o per\u00EDodo \u00E9 obrigat\u00F3rio.\n- \u0060NA_EXECUCAO\u0060: Na execu\u00E7\u00E3o do processo \u2014 A data n\u00E3o \u00E9 fixada no edital: a unidade respons\u00E1vel pela fase a define na execu\u00E7\u00E3o, e o per\u00EDodo \u00E9 opcional."
-      },
-      "OrigemFato": {
-        "required": [
-          "codigo",
-          "rotulo"
-        ],
-        "type": "object",
-        "properties": {
-          "codigo": {
-            "$ref": "#/components/schemas/OrigemFatoCodigo"
-          },
-          "rotulo": {
-            "type": "string"
-          }
-        }
-      },
-      "OrigemFatoCodigo": {
-        "enum": [
-          "CALCULADO",
-          "DECLARADO",
-          "INTEGRACAO"
-        ],
-        "type": "string",
-        "description": "Como o valor de um dado do cat\u00E1logo chega ao sistema: calculado, declarado pelo candidato ou recebido de integra\u00E7\u00E3o.\n\n- \u0060CALCULADO\u0060: Calculado \u2014 O valor \u00E9 calculado pelo sistema ou por uma regra; n\u00E3o \u00E9 coletado, \u00E9 resultado.\n- \u0060DECLARADO\u0060: Declarado \u2014 O valor \u00E9 a resposta ou a escolha direta do candidato no formul\u00E1rio.\n- \u0060INTEGRACAO\u0060: Integra\u00E7\u00E3o \u2014 O valor \u00E9 recebido de uma integra\u00E7\u00E3o com outro sistema."
       },
       "PaginaApresentada": {
         "required": [
@@ -23627,16 +23674,16 @@
       },
       "PressupostosDoFormulario": {
         "required": [
-          "fatos",
+          "dados",
           "datasDeReferenciaDosDados",
           "fusoDoEnvio"
         ],
         "type": "object",
         "properties": {
-          "fatos": {
+          "dados": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/FatoPressuposto"
+              "$ref": "#/components/schemas/DadoPressuposto"
             }
           },
           "datasDeReferenciaDosDados": {
@@ -23873,7 +23920,7 @@
         "type": "string",
         "description": "- \u0060REGULAR\u0060: Regular\n- \u0060FORMA_PARA\u0060: Forma Par\u00E1\n- \u0060PARFOR\u0060: Parfor\n- \u0060PRONERA\u0060: Pronera\n- \u0060PEPETI\u0060: PEPETI\n- \u0060CONVENIO_OUTRO\u0060: Outro conv\u00EAnio\n- \u0060OUTRO\u0060: Outro programa"
       },
-      "ProtecaoDoFatoDto": {
+      "ProtecaoDoDadoDto": {
         "required": [
           "classificacao",
           "finalidade",
@@ -23957,6 +24004,21 @@
             "additionalProperties": {
               "type": "string"
             }
+          }
+        }
+      },
+      "RecusaDeEscolhaPortavel": {
+        "required": [
+          "campo",
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "campo": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string"
           }
         }
       },
@@ -24440,7 +24502,7 @@
           }
         }
       },
-      "ResolucaoDoFatoDto": {
+      "ResolucaoDoDadoDto": {
         "required": [
           "origem",
           "pontoResolucao",
@@ -24449,7 +24511,7 @@
         "type": "object",
         "properties": {
           "origem": {
-            "$ref": "#/components/schemas/OrigemFato"
+            "$ref": "#/components/schemas/OrigemDado"
           },
           "pontoResolucao": {
             "type": "string"
@@ -24465,7 +24527,7 @@
           "minimo",
           "maximo",
           "entradas",
-          "fatos",
+          "dados",
           "dataMinima",
           "dataMaxima"
         ],
@@ -24497,7 +24559,7 @@
               "$ref": "#/components/schemas/OpcoesCondicionadasDto"
             }
           },
-          "fatos": {
+          "dados": {
             "type": [
               "null",
               "array"
@@ -24560,7 +24622,7 @@
               "$ref": "#/components/schemas/OpcoesCondicionadasInput"
             }
           },
-          "fatos": {
+          "dados": {
             "type": [
               "null",
               "array"
@@ -24609,7 +24671,7 @@
       "SolicitacaoDaProtecaoDto": {
         "required": [
           "tiposDeDocumento",
-          "fatos"
+          "dados"
         ],
         "type": "object",
         "properties": {
@@ -24617,7 +24679,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "fatos": {
+          "dados": {
             "type": "integer",
             "format": "int32"
           }
@@ -25707,7 +25769,7 @@
           "FAIXA_DE_DATA"
         ],
         "type": "string",
-        "description": "O que a restri\u00E7\u00E3o limita na resposta do candidato a um item do formul\u00E1rio.\n\n- \u0060FAIXA_NUMERICA\u0060: Faixa num\u00E9rica \u2014 A resposta num\u00E9rica fica entre um m\u00EDnimo e um m\u00E1ximo.\n- \u0060TAMANHO_TEXTO\u0060: Tamanho do texto \u2014 A resposta de texto tem de um m\u00EDnimo a um m\u00E1ximo de caracteres.\n- \u0060OPCOES_PERMITIDAS\u0060: Op\u00E7\u00F5es permitidas \u2014 A resposta escolhe entre op\u00E7\u00F5es fixas ou condicionadas a respostas anteriores.\n- \u0060OPCOES_DAS_RESPOSTAS\u0060: Op\u00E7\u00F5es formadas pelas respostas \u2014 A resposta escolhe entre as respostas dadas a itens anteriores.\n- \u0060MUNICIPIOS_DA_UF\u0060: Munic\u00EDpios do estado \u2014 A resposta \u00E9 um munic\u00EDpio do estado respondido num item anterior.\n- \u0060FORMATO_TEXTO\u0060: Formato do texto \u2014 A resposta de texto est\u00E1 no formato do fato no cat\u00E1logo, como CPF ou e-mail. Vem do cat\u00E1logo e n\u00E3o se declara no item.\n- \u0060FAIXA_DE_DATA\u0060: Faixa de data \u2014 A resposta de data fica entre uma data m\u00EDnima e uma m\u00E1xima, fixas ou contadas do dia do envio."
+        "description": "O que a restri\u00E7\u00E3o limita na resposta do candidato a um item do formul\u00E1rio.\n\n- \u0060FAIXA_NUMERICA\u0060: Faixa num\u00E9rica \u2014 A resposta num\u00E9rica fica entre um m\u00EDnimo e um m\u00E1ximo.\n- \u0060TAMANHO_TEXTO\u0060: Tamanho do texto \u2014 A resposta de texto tem de um m\u00EDnimo a um m\u00E1ximo de caracteres.\n- \u0060OPCOES_PERMITIDAS\u0060: Op\u00E7\u00F5es permitidas \u2014 A resposta escolhe entre op\u00E7\u00F5es fixas ou condicionadas a respostas anteriores.\n- \u0060OPCOES_DAS_RESPOSTAS\u0060: Op\u00E7\u00F5es formadas pelas respostas \u2014 A resposta escolhe entre as respostas dadas a itens anteriores.\n- \u0060MUNICIPIOS_DA_UF\u0060: Munic\u00EDpios do estado \u2014 A resposta \u00E9 um munic\u00EDpio do estado respondido num item anterior.\n- \u0060FORMATO_TEXTO\u0060: Formato do texto \u2014 A resposta de texto est\u00E1 no formato do dado no cat\u00E1logo, como CPF ou e-mail. Vem do cat\u00E1logo e n\u00E3o se declara no item.\n- \u0060FAIXA_DE_DATA\u0060: Faixa de data \u2014 A resposta de data fica entre uma data m\u00EDnima e uma m\u00E1xima, fixas ou contadas do dia do envio."
       },
       "TurnoOferta": {
         "required": [
@@ -25992,7 +26054,7 @@
           }
         }
       },
-      "ValoresDoFatoDto": {
+      "ValoresDoDadoDto": {
         "required": [
           "fonte",
           "declarados"
@@ -26005,14 +26067,14 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/FonteValoresFato"
+                "$ref": "#/components/schemas/FonteValoresDado"
               }
             ]
           },
           "declarados": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/FatoValorDominioDto"
+              "$ref": "#/components/schemas/DadoValorDominioDto"
             }
           }
         }
@@ -26115,7 +26177,7 @@
       "name": "Cursos"
     },
     {
-      "name": "FatosCandidato"
+      "name": "DadosCandidato"
     },
     {
       "name": "LocaisOferta"

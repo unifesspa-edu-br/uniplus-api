@@ -1197,6 +1197,16 @@
               }
             }
           },
+          "409": {
+            "description": "A inscri\u00E7\u00E3o foi alterada por uma opera\u00E7\u00E3o simult\u00E2nea (uniplus.selecao.inscricao.conflito_de_concorrencia), ou outra requisi\u00E7\u00E3o com a mesma Idempotency-Key ainda est\u00E1 em processamento (uniplus.idempotency.processing_conflict). Repita depois com a MESMA chave. Conclu\u00EDda a opera\u00E7\u00E3o anterior, a repeti\u00E7\u00E3o recebe em replay o resultado dela quando guard\u00E1vel; caso contr\u00E1rio, a reserva \u00E9 liberada e a repeti\u00E7\u00E3o executa de novo.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -1229,16 +1239,6 @@
           },
           "422": {
             "description": "Unprocessable Entity",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Requisi\u00E7\u00E3o concorrente com a mesma Idempotency-Key ainda em processamento (uniplus.idempotency.processing_conflict). Repetir depois, com a MESMA chave. Conclu\u00EDda a opera\u00E7\u00E3o anterior, a repeti\u00E7\u00E3o recebe em replay o resultado dela quando ele \u00E9 guard\u00E1vel; n\u00E3o sendo (5xx, cancelamento, ou conflito que a pr\u00F3pria resposta declara retent\u00E1vel), a reserva \u00E9 liberada e a repeti\u00E7\u00E3o executa de novo.",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -3969,7 +3969,7 @@
         ]
       }
     },
-    "/api/selecao/processos-seletivos/{id}/inscricoes/{inscricaoId}/campos/{fatoCodigo}/revelacao": {
+    "/api/selecao/processos-seletivos/{id}/inscricoes/{inscricaoId}/campos/{dadoCodigo}/revelacao": {
       "post": {
         "tags": [
           "InscricoesDoProcesso"
@@ -3995,7 +3995,7 @@
             }
           },
           {
-            "name": "fatoCodigo",
+            "name": "dadoCodigo",
             "in": "path",
             "required": true,
             "schema": {
@@ -6960,12 +6960,14 @@
         "x-uniplus-idempotent": true
       }
     },
-    "/api/selecao/processos-seletivos/{id}/fatos/{fatoCodigo}/opcoes": {
+    "/api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes": {
       "put": {
         "tags": [
           "ProcessoSeletivo"
         ],
-        "operationId": "DefinirOpcoesDeclaradasDoDado",
+        "summary": "Substitui as op\u00E7\u00F5es e as quantidades de escolhas de um dado do processo",
+        "description": "Substitui a configura\u00E7\u00E3o inteira do dado: as op\u00E7\u00F5es que o corpo n\u00E3o traz deixam de existir, e a quantidade omitida fica sem configura\u00E7\u00E3o. As recusas s\u00E3o devolvidas juntas.",
+        "operationId": "DefinirOpcoesDoDado",
         "parameters": [
           {
             "name": "id",
@@ -6977,7 +6979,7 @@
             }
           },
           {
-            "name": "fatoCodigo",
+            "name": "dadoCodigo",
             "in": "path",
             "required": true,
             "schema": {
@@ -7001,17 +7003,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DefinirOpcoesDeclaradasRequest"
+                "$ref": "#/components/schemas/DefinirOpcoesDoDadoRequest"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/DefinirOpcoesDeclaradasRequest"
+                "$ref": "#/components/schemas/DefinirOpcoesDoDadoRequest"
               }
             },
             "application/*\u002Bjson": {
               "schema": {
-                "$ref": "#/components/schemas/DefinirOpcoesDeclaradasRequest"
+                "$ref": "#/components/schemas/DefinirOpcoesDoDadoRequest"
               }
             }
           },
@@ -10568,7 +10570,7 @@
         "x-uniplus-idempotent": true
       }
     },
-    "/api/selecao/processos-seletivos/{id}/referencia-temporal-fatos": {
+    "/api/selecao/processos-seletivos/{id}/referencia-temporal-dados": {
       "put": {
         "tags": [
           "ProcessoSeletivo"
@@ -10601,17 +10603,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DefinirReferenciaTemporalFatosRequest"
+                "$ref": "#/components/schemas/DefinirReferenciaTemporalDadosRequest"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/DefinirReferenciaTemporalFatosRequest"
+                "$ref": "#/components/schemas/DefinirReferenciaTemporalDadosRequest"
               }
             },
             "application/*\u002Bjson": {
               "schema": {
-                "$ref": "#/components/schemas/DefinirReferenciaTemporalFatosRequest"
+                "$ref": "#/components/schemas/DefinirReferenciaTemporalDadosRequest"
               }
             }
           },
@@ -12021,7 +12023,7 @@
           "RascunhoDeProcessoSeletivo"
         ],
         "summary": "Substitui o documento inteiro do rascunho",
-        "description": "Substitui o documento inteiro do rascunho. O corpo \u00E9 o documento completo: todo bloco que o corpo n\u00E3o traz \u00E9 apagado, e nada \u00E9 mesclado com o que estava salvo. Uma lista enviada como [] continua presente e declara nenhum item; s\u00F3 o bloco omitido \u00E9 apagado. Para mudar uma parte, leia o rascunho pelo GET, altere a parte e envie o documento inteiro. Devolva a chave de cada parte que o esquema identifica por chave, como a leitura a trouxe, porque as refer\u00EAncias entre as partes (decis\u00F5es, fatos, produtos) usam a chave; essa parte, sem a chave, recusa o salvamento (422). A distribui\u00E7\u00E3o de vagas \u00E9 identificada por ofertaCursoCodigo e n\u00E3o tem chave. O id da raiz e os campos somente de leitura enviados s\u00E3o ignorados: vale o rascunho da rota. Exige o If-Match da revis\u00E3o lida. Se outra altera\u00E7\u00E3o do mesmo rascunho estiver em andamento e a espera passar do limite, a resposta \u00E9 503, nada \u00E9 gravado e o envio pode ser repetido.",
+        "description": "Substitui o documento inteiro do rascunho. O corpo \u00E9 o documento completo: todo bloco que o corpo n\u00E3o traz \u00E9 apagado, e nada \u00E9 mesclado com o que estava salvo. Uma lista enviada como [] continua presente e declara nenhum item; s\u00F3 o bloco omitido \u00E9 apagado. Para mudar uma parte, leia o rascunho pelo GET, altere a parte e envie o documento inteiro. Devolva a chave de cada parte que o esquema identifica por chave, como a leitura a trouxe, porque as refer\u00EAncias entre as partes (decis\u00F5es, dados, produtos) usam a chave; essa parte, sem a chave, recusa o salvamento (422). A distribui\u00E7\u00E3o de vagas \u00E9 identificada por ofertaCursoCodigo e n\u00E3o tem chave. O id da raiz e os campos somente de leitura enviados s\u00E3o ignorados: vale o rascunho da rota. Exige o If-Match da revis\u00E3o lida. Se outra altera\u00E7\u00E3o do mesmo rascunho estiver em andamento e a espera passar do limite, a resposta \u00E9 503, nada \u00E9 gravado e o envio pode ser repetido.",
         "operationId": "SubstituirRascunhoDeProcessoSeletivo",
         "parameters": [
           {
@@ -13782,7 +13784,7 @@
         "required": [
           "codigo",
           "grupoCodigo",
-          "fatoDeMembro",
+          "dadoDeMembro",
           "operacao"
         ],
         "type": "object",
@@ -13793,7 +13795,7 @@
           "grupoCodigo": {
             "type": "string"
           },
-          "fatoDeMembro": {
+          "dadoDeMembro": {
             "type": "string"
           },
           "operacao": {
@@ -14006,8 +14008,8 @@
       "AplicacaoDeModeloDto": {
         "required": [
           "formularioCodigo",
-          "fatosTrazidosParaAInscricao",
-          "fatosMantidosNaInscricao",
+          "dadosTrazidosParaAInscricao",
+          "dadosMantidosNaInscricao",
           "descartados",
           "derivacoesCopiadas",
           "derivacoesMantidas"
@@ -14017,13 +14019,13 @@
           "formularioCodigo": {
             "type": "string"
           },
-          "fatosTrazidosParaAInscricao": {
+          "dadosTrazidosParaAInscricao": {
             "type": "array",
             "items": {
               "type": "string"
             }
           },
-          "fatosMantidosNaInscricao": {
+          "dadosMantidosNaInscricao": {
             "type": "array",
             "items": {
               "type": "string"
@@ -15203,7 +15205,7 @@
       },
       "CampoApresentado": {
         "required": [
-          "fatoCodigo",
+          "dadoCodigo",
           "ordem",
           "paginaCodigo",
           "apresentacao",
@@ -15212,7 +15214,7 @@
         ],
         "type": "object",
         "properties": {
-          "fatoCodigo": {
+          "dadoCodigo": {
             "type": "string"
           },
           "ordem": {
@@ -15247,6 +15249,20 @@
             "items": {
               "$ref": "#/components/schemas/ValorSelecionavel"
             }
+          },
+          "quantidadeMinimaDeEscolhas": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "quantidadeMaximaDeEscolhas": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -15275,12 +15291,12 @@
       },
       "CampoReveladoDto": {
         "required": [
-          "fatoCodigo",
+          "dadoCodigo",
           "valor"
         ],
         "type": "object",
         "properties": {
-          "fatoCodigo": {
+          "dadoCodigo": {
             "type": "string"
           },
           "valor": {
@@ -15747,7 +15763,7 @@
           "itens": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/FatoColetadoDto"
+              "$ref": "#/components/schemas/DadoColetadoDto"
             }
           },
           "grupos": {
@@ -15903,13 +15919,13 @@
       },
       "CondicaoDerivacaoDto": {
         "required": [
-          "fato",
+          "dado",
           "operador",
           "valor"
         ],
         "type": "object",
         "properties": {
-          "fato": {
+          "dado": {
             "type": "string"
           },
           "operador": {
@@ -15924,7 +15940,7 @@
         "required": [
           "id",
           "clausula",
-          "fato",
+          "dado",
           "operador",
           "valor"
         ],
@@ -15938,7 +15954,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "fato": {
+          "dado": {
             "type": "string"
           },
           "operador": {
@@ -15952,7 +15968,7 @@
       "CondicaoGatilhoInput": {
         "required": [
           "clausula",
-          "fato",
+          "dado",
           "operador",
           "valor"
         ],
@@ -15963,7 +15979,7 @@
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "int32"
           },
-          "fato": {
+          "dado": {
             "type": "string",
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
@@ -16004,13 +16020,13 @@
       },
       "CondicaoPrecondicaoDto": {
         "required": [
-          "fato",
+          "dado",
           "operador",
           "valor"
         ],
         "type": "object",
         "properties": {
-          "fato": {
+          "dado": {
             "type": "string"
           },
           "operador": {
@@ -16023,13 +16039,13 @@
       },
       "CondicaoPrecondicaoInput": {
         "required": [
-          "fato",
+          "dado",
           "operador",
           "valor"
         ],
         "type": "object",
         "properties": {
-          "fato": {
+          "dado": {
             "type": "string"
           },
           "operador": {
@@ -16173,12 +16189,12 @@
       },
       "ConfiguracaoDerivacaoDto": {
         "required": [
-          "codigoFato",
+          "codigoDado",
           "regras"
         ],
         "type": "object",
         "properties": {
-          "codigoFato": {
+          "codigoDado": {
             "type": "string"
           },
           "regras": {
@@ -16191,12 +16207,12 @@
       },
       "ConfiguracaoDerivacaoInput": {
         "required": [
-          "codigoFato",
+          "codigoDado",
           "regras"
         ],
         "type": "object",
         "properties": {
-          "codigoFato": {
+          "codigoDado": {
             "type": "string",
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
@@ -16442,7 +16458,7 @@
           "regra",
           "fator",
           "teto",
-          "fatoElegibilidadeCodigo",
+          "dadoElegibilidadeCodigo",
           "baseLegal"
         ],
         "type": "object",
@@ -16465,7 +16481,7 @@
             ],
             "format": "double"
           },
-          "fatoElegibilidadeCodigo": {
+          "dadoElegibilidadeCodigo": {
             "type": [
               "null",
               "string"
@@ -16955,6 +16971,148 @@
           }
         }
       },
+      "DadoColetadoDto": {
+        "required": [
+          "dadoCodigo",
+          "ordem",
+          "paginaCodigo",
+          "apresentacao",
+          "regras",
+          "formato",
+          "opcoes"
+        ],
+        "type": "object",
+        "properties": {
+          "dadoCodigo": {
+            "type": "string"
+          },
+          "ordem": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "paginaCodigo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "apresentacao": {
+            "$ref": "#/components/schemas/ApresentacaoDoCampoDto"
+          },
+          "regras": {
+            "$ref": "#/components/schemas/RegrasDoCampoDto"
+          },
+          "formato": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "opcoes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/OpcaoDoProcessoDto"
+            }
+          }
+        }
+      },
+      "DadoColetadoInput": {
+        "required": [
+          "dadoCodigo",
+          "ordem",
+          "apresentacao",
+          "regras"
+        ],
+        "type": "object",
+        "properties": {
+          "dadoCodigo": {
+            "type": "string"
+          },
+          "ordem": {
+            "type": "integer",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "format": "int32"
+          },
+          "apresentacao": {
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/ApresentacaoDoCampoInput"
+          },
+          "regras": {
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/RegrasDoCampoInput"
+          },
+          "paginaCodigo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DadoPressuposto": {
+        "required": [
+          "dadoCodigo",
+          "rotulo",
+          "tipoDeCampo",
+          "formato",
+          "valoresSelecionaveis",
+          "calculadoDe"
+        ],
+        "type": "object",
+        "properties": {
+          "dadoCodigo": {
+            "type": "string"
+          },
+          "rotulo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tipoDeCampo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TipoDeCampo"
+              }
+            ]
+          },
+          "formato": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FormatoTexto"
+              }
+            ]
+          },
+          "valoresSelecionaveis": {
+            "minItems": 1,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ValorSelecionavel"
+            }
+          },
+          "calculadoDe": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "DadosDoAtoRequest": {
         "required": [
           "orgao",
@@ -17322,7 +17480,7 @@
             ],
             "format": "double"
           },
-          "fatoElegibilidadeCodigo": {
+          "dadoElegibilidadeCodigo": {
             "type": [
               "null",
               "string"
@@ -17441,7 +17599,7 @@
           "itens": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/FatoColetadoInput"
+              "$ref": "#/components/schemas/DadoColetadoInput"
             },
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422). Envie [] quando n\u00E3o houver nenhum."
           },
@@ -17496,21 +17654,6 @@
           }
         }
       },
-      "DefinirOpcoesDeclaradasRequest": {
-        "required": [
-          "opcoes"
-        ],
-        "type": "object",
-        "properties": {
-          "opcoes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OpcaoDeclaradaRequest"
-            },
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
-          }
-        }
-      },
       "DefinirOpcoesDeCursoRequest": {
         "required": [
           "numero"
@@ -17520,6 +17663,37 @@
           "numero": {
             "type": "integer",
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422). Aceita 1 ou 2.",
+            "format": "int32"
+          }
+        }
+      },
+      "DefinirOpcoesDoDadoRequest": {
+        "required": [
+          "opcoes"
+        ],
+        "type": "object",
+        "properties": {
+          "opcoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpcaoDoDadoRequest"
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "quantidadeMinimaDeEscolhas": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Opcional; quantidade m\u00EDnima de op\u00E7\u00F5es que o candidato escolhe. Omitida, fica sem configura\u00E7\u00E3o.",
+            "format": "int32"
+          },
+          "quantidadeMaximaDeEscolhas": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Opcional; quantidade m\u00E1xima de op\u00E7\u00F5es que o candidato escolhe. Omitida, fica sem configura\u00E7\u00E3o.",
             "format": "int32"
           }
         }
@@ -17544,7 +17718,7 @@
           }
         }
       },
-      "DefinirReferenciaTemporalFatosRequest": {
+      "DefinirReferenciaTemporalDadosRequest": {
         "required": [
           "tipo"
         ],
@@ -17621,12 +17795,12 @@
       },
       "DependenciasDaAvaliacaoDto": {
         "required": [
-          "fatos",
+          "dados",
           "grupos"
         ],
         "type": "object",
         "properties": {
-          "fatos": {
+          "dados": {
             "type": "array",
             "items": {
               "type": "string"
@@ -17642,13 +17816,13 @@
       },
       "DerivacaoPortavel": {
         "required": [
-          "fatoCodigo",
+          "dadoCodigo",
           "booleano",
           "regras"
         ],
         "type": "object",
         "properties": {
-          "fatoCodigo": {
+          "dadoCodigo": {
             "type": "string"
           },
           "booleano": {
@@ -18435,8 +18609,8 @@
         }
       },
       "DocumentoDaConfiguracaoColeta": {
-        "title": "Coleta de fatos",
-        "description": "Regras de coleta dos fatos do candidato: a refer\u00EAncia temporal e as regras que derivam fatos das respostas.",
+        "title": "Coleta de dados",
+        "description": "Regras de coleta dos dados do candidato: a refer\u00EAncia temporal e as regras que derivam dados das respostas.",
         "type": "object",
         "additionalProperties": false,
         "properties": {
@@ -18445,7 +18619,7 @@
           },
           "calculosDosDados": {
             "title": "Regras de deriva\u00E7\u00E3o",
-            "description": "Regras que derivam o valor de um fato do cat\u00E1logo a partir de outros fatos. Cada fato derivado aparece uma vez. A deriva\u00E7\u00E3o da modalidade n\u00E3o entra aqui: vem da oferta.",
+            "description": "Regras que derivam o valor de um dado do cat\u00E1logo a partir de outros dados. Cada dado derivado aparece uma vez. A deriva\u00E7\u00E3o da modalidade n\u00E3o entra aqui: vem da oferta.",
             "type": "array",
             "items": {
               "type": "object",
@@ -18455,8 +18629,8 @@
               ],
               "properties": {
                 "codigoDoDado": {
-                  "title": "Fato derivado",
-                  "description": "C\u00F3digo do fato derivado no cat\u00E1logo, de 1 a 50 caracteres.",
+                  "title": "Dado derivado",
+                  "description": "C\u00F3digo do dado derivado no cat\u00E1logo, de 1 a 50 caracteres.",
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 50,
@@ -18472,7 +18646,7 @@
                     "properties": {
                       "contribui": {
                         "title": "Valor contribu\u00EDdo",
-                        "description": "Valor que a regra atribui ao fato quando vale, de at\u00E9 60 caracteres.",
+                        "description": "Valor que a regra atribui ao dado quando vale, de at\u00E9 60 caracteres.",
                         "type": [
                           "string",
                           "null"
@@ -18496,12 +18670,59 @@
                 }
               }
             }
+          },
+          "opcoesDosDados": {
+            "title": "Op\u00E7\u00F5es dos dados",
+            "description": "Op\u00E7\u00F5es definidas pelo processo e quantidades de escolhas. A posi\u00E7\u00E3o de cada op\u00E7\u00E3o na lista determina sua ordem. Para EDICOES_DO_ENEM, a m\u00EDnima \u00E9 sempre 1 e n\u00E3o \u00E9 declarada.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "dadoCodigo",
+                "opcoes"
+              ],
+              "properties": {
+                "dadoCodigo": {
+                  "title": "C\u00F3digo do dado",
+                  "description": "C\u00F3digo do dado cujas op\u00E7\u00F5es s\u00E3o declaradas.",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 50,
+                  "pattern": "\\S"
+                },
+                "opcoes": {
+                  "title": "Op\u00E7\u00F5es",
+                  "description": "Op\u00E7\u00F5es dispon\u00EDveis na ordem declarada.",
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentoDaConfiguracaoItemDoFormularioOpcao"
+                  }
+                },
+                "quantidadeMinimaDeEscolhas": {
+                  "title": "Quantidade m\u00EDnima de escolhas",
+                  "description": "Quantidade m\u00EDnima de op\u00E7\u00F5es que podem ser escolhidas.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "quantidadeMaximaDeEscolhas": {
+                  "title": "Quantidade m\u00E1xima de escolhas",
+                  "description": "Quantidade m\u00E1xima de op\u00E7\u00F5es que podem ser escolhidas.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            }
           }
         }
       },
       "DocumentoDaConfiguracaoColetaReferenciaTemporalDosDados": {
-        "title": "Refer\u00EAncia temporal dos fatos",
-        "description": "Instante a partir do qual se avaliam os fatos que dependem de data, como a idade do candidato. A fase citada \u00E9 a do cronograma deste documento.",
+        "title": "Refer\u00EAncia temporal dos dados",
+        "description": "Instante a partir do qual se avaliam os dados que dependem de data, como a idade do candidato. A fase citada \u00E9 a do cronograma deste documento.",
         "type": "object",
         "additionalProperties": false,
         "properties": {
@@ -18946,7 +19167,7 @@
         "properties": {
           "codigoDoDado": {
             "title": "Dado",
-            "description": "C\u00F3digo do fato que a condi\u00E7\u00E3o examina, de 1 a 50 caracteres (o limite do armazenamento), com ao menos um caractere que n\u00E3o seja espa\u00E7o.",
+            "description": "C\u00F3digo do dado que a condi\u00E7\u00E3o examina, de 1 a 50 caracteres (o limite do armazenamento), com ao menos um caractere que n\u00E3o seja espa\u00E7o.",
             "type": "string",
             "minLength": 1,
             "maxLength": 50,
@@ -18954,7 +19175,7 @@
           },
           "operador": {
             "title": "Operador",
-            "description": "Operador de compara\u00E7\u00E3o entre o fato e o valor.",
+            "description": "Operador de compara\u00E7\u00E3o entre o dado e o valor.",
             "enum": [
               "ALGUM_DE",
               "DIFERENTE",
@@ -19408,7 +19629,7 @@
       },
       "DocumentoDaConfiguracaoDesempateCondicaoDoDesempate": {
         "title": "Condi\u00E7\u00E3o do desempate",
-        "description": "Fato, operador e valor que o desempate por predicado avalia.",
+        "description": "Dado, operador e valor que o desempate por predicado avalia.",
         "$ref": "#/components/schemas/DocumentoDaConfiguracaoCondicoesCondicao"
       },
       "DocumentoDaConfiguracaoDesempateParametrosIdoso": {
@@ -20686,8 +20907,8 @@
             "maximum": 99.9999
           },
           "codigoDoDadoDeElegibilidade": {
-            "title": "Fato de elegibilidade",
-            "description": "C\u00F3digo do fato que decide quem recebe o FADA, quando o processo o declara, de 1 a 50 caracteres.",
+            "title": "Dado de elegibilidade",
+            "description": "C\u00F3digo do dado que decide quem recebe o FADA, quando o processo o declara, de 1 a 50 caracteres.",
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsCodigoDeCadastro",
             "maxLength": 50
           },
@@ -20859,7 +21080,7 @@
           },
           "itens": {
             "title": "Itens",
-            "description": "Fatos coletados pelo formul\u00E1rio.",
+            "description": "Dados coletados pelo formul\u00E1rio.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DocumentoDaConfiguracaoItemDoFormulario"
@@ -20895,7 +21116,7 @@
         "properties": {
           "codigo": {
             "title": "C\u00F3digo",
-            "description": "C\u00F3digo do grupo, \u00FAnico no processo e distinto de qualquer c\u00F3digo de fato.",
+            "description": "C\u00F3digo do grupo, \u00FAnico no processo e distinto de qualquer c\u00F3digo de dado.",
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoItemDoFormularioCodigoLocal"
           },
           "paginaCodigo": {
@@ -21186,7 +21407,7 @@
       },
       "DocumentoDaConfiguracaoIdentificacao": {
         "title": "Identifica\u00E7\u00E3o do processo",
-        "description": "Quem \u00E9 o processo seletivo: nome, tipo, unidade administradora, origem dos candidatos, localidade e identificador leg\u00EDvel, mais as conven\u00E7\u00F5es de contagem de prazo e a refer\u00EAncia temporal dos fatos.",
+        "description": "Quem \u00E9 o processo seletivo: nome, tipo, unidade administradora, origem dos candidatos, localidade e identificador leg\u00EDvel, mais as conven\u00E7\u00F5es de contagem de prazo e a refer\u00EAncia temporal dos dados.",
         "type": "object",
         "additionalProperties": false,
         "properties": {
@@ -21324,7 +21545,7 @@
       },
       "DocumentoDaConfiguracaoItemDoFormulario": {
         "title": "Item do formul\u00E1rio",
-        "description": "Um fato do cat\u00E1logo coletado pelo formul\u00E1rio. O item aponta o fato pelo c\u00F3digo; tipo de campo, formato, classifica\u00E7\u00E3o de prote\u00E7\u00E3o e demais propriedades do fato v\u00EAm do cat\u00E1logo e n\u00E3o se declaram aqui.",
+        "description": "Um dado do cat\u00E1logo coletado pelo formul\u00E1rio. O item aponta o dado pelo c\u00F3digo; tipo de campo, formato, classifica\u00E7\u00E3o de prote\u00E7\u00E3o e demais propriedades do dado v\u00EAm do cat\u00E1logo e n\u00E3o se declaram aqui.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -21332,8 +21553,8 @@
         ],
         "properties": {
           "codigoDoDado": {
-            "title": "Fato",
-            "description": "C\u00F3digo do fato no cat\u00E1logo, de 1 a 50 caracteres. Cada fato \u00E9 coletado por um s\u00F3 formul\u00E1rio do processo.",
+            "title": "Dado",
+            "description": "C\u00F3digo do dado no cat\u00E1logo, de 1 a 50 caracteres. Cada dado \u00E9 coletado por um s\u00F3 formul\u00E1rio do processo.",
             "maxLength": 50,
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsCodigoDeCadastro"
           },
@@ -21379,7 +21600,7 @@
           },
           "exibicao": {
             "title": "Precondi\u00E7\u00E3o",
-            "description": "Condi\u00E7\u00E3o para o fato ser coletado. Nula ou ausente: \u00E9 sempre coletado. A lista vazia nunca \u00E9 verdadeira.",
+            "description": "Condi\u00E7\u00E3o para o dado ser coletado. Nula ou ausente: \u00E9 sempre coletado. A lista vazia nunca \u00E9 verdadeira.",
             "anyOf": [
               {
                 "type": "null"
@@ -21408,21 +21629,12 @@
                 "$ref": "#/components/schemas/DocumentoDaConfiguracaoItemDoFormularioImpedimento"
               }
             ]
-          },
-          "opcoes": {
-            "title": "Op\u00E7\u00F5es declaradas",
-            "description": "Op\u00E7\u00F5es de resposta definidas pelo processo, para fato cujos valores v\u00EAm do processo. Cada c\u00F3digo \u00E9 \u00FAnico no fato.",
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "$ref": "#/components/schemas/DocumentoDaConfiguracaoItemDoFormularioOpcao"
-            }
           }
         }
       },
       "DocumentoDaConfiguracaoItemDoFormularioCodigoDaOpcao": {
         "title": "C\u00F3digo da op\u00E7\u00E3o",
-        "description": "Texto de 1 a 60 caracteres, \u00FAnico no fato.",
+        "description": "Texto de 1 a 60 caracteres, \u00FAnico no dado.",
         "type": "string",
         "minLength": 1,
         "maxLength": 60,
@@ -21461,7 +21673,7 @@
       },
       "DocumentoDaConfiguracaoItemDoFormularioOpcao": {
         "title": "Op\u00E7\u00E3o declarada",
-        "description": "Uma op\u00E7\u00E3o de resposta do fato.",
+        "description": "Uma op\u00E7\u00E3o de resposta do dado.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -21470,7 +21682,7 @@
         "properties": {
           "codigo": {
             "title": "C\u00F3digo",
-            "description": "C\u00F3digo da op\u00E7\u00E3o, de 1 a 60 caracteres, \u00FAnico no fato.",
+            "description": "C\u00F3digo da op\u00E7\u00E3o, de 1 a 60 caracteres, \u00FAnico no dado.",
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoItemDoFormularioCodigoDaOpcao"
           },
           "rotulo": {
@@ -21888,7 +22100,7 @@
       },
       "DocumentoDaConfiguracaoRestricaoDeValor": {
         "title": "Restri\u00E7\u00E3o de valor",
-        "description": "Limite que o formul\u00E1rio imp\u00F5e \u00E0 resposta de um campo. O tipo escolhe quais outras propriedades valem; a coer\u00EAncia com o tipo de campo do fato \u00E9 regra do dom\u00EDnio, n\u00E3o do esquema.",
+        "description": "Limite que o formul\u00E1rio imp\u00F5e \u00E0 resposta de um campo. O tipo escolhe quais outras propriedades valem; a coer\u00EAncia com o tipo de campo do dado \u00E9 regra do dom\u00EDnio, n\u00E3o do esquema.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -21966,8 +22178,8 @@
             }
           },
           "codigosDosDados": {
-            "title": "Fatos de origem",
-            "description": "C\u00F3digos dos fatos cujas respostas formam as op\u00E7\u00F5es (OPCOES_DAS_RESPOSTAS) ou fato com a UF respondida (MUNICIPIOS_DA_UF).",
+            "title": "Dados de origem",
+            "description": "C\u00F3digos dos dados cujas respostas formam as op\u00E7\u00F5es (OPCOES_DAS_RESPOSTAS) ou dado com a UF respondida (MUNICIPIOS_DA_UF).",
             "type": "array",
             "items": {
               "type": "string",
@@ -22334,7 +22546,7 @@
           "aplicabilidade",
           "indeferimento",
           "requisitos",
-          "fatosComprovados",
+          "dadosComprovados",
           "chave"
         ],
         "type": "object",
@@ -22358,7 +22570,7 @@
           "requisitos": {
             "$ref": "#/components/schemas/RequisitosDoDocumentoDto"
           },
-          "fatosComprovados": {
+          "dadosComprovados": {
             "type": "array",
             "items": {
               "type": "string"
@@ -23378,148 +23590,6 @@
           }
         }
       },
-      "FatoColetadoDto": {
-        "required": [
-          "fatoCodigo",
-          "ordem",
-          "paginaCodigo",
-          "apresentacao",
-          "regras",
-          "formato",
-          "opcoes"
-        ],
-        "type": "object",
-        "properties": {
-          "fatoCodigo": {
-            "type": "string"
-          },
-          "ordem": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "paginaCodigo": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "apresentacao": {
-            "$ref": "#/components/schemas/ApresentacaoDoCampoDto"
-          },
-          "regras": {
-            "$ref": "#/components/schemas/RegrasDoCampoDto"
-          },
-          "formato": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "opcoes": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/OpcaoDoProcessoDto"
-            }
-          }
-        }
-      },
-      "FatoColetadoInput": {
-        "required": [
-          "fatoCodigo",
-          "ordem",
-          "apresentacao",
-          "regras"
-        ],
-        "type": "object",
-        "properties": {
-          "fatoCodigo": {
-            "type": "string"
-          },
-          "ordem": {
-            "type": "integer",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
-            "format": "int32"
-          },
-          "apresentacao": {
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
-            "$ref": "#/components/schemas/ApresentacaoDoCampoInput"
-          },
-          "regras": {
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
-            "$ref": "#/components/schemas/RegrasDoCampoInput"
-          },
-          "paginaCodigo": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
-      "FatoPressuposto": {
-        "required": [
-          "fatoCodigo",
-          "rotulo",
-          "tipoDeCampo",
-          "formato",
-          "valoresSelecionaveis",
-          "calculadoDe"
-        ],
-        "type": "object",
-        "properties": {
-          "fatoCodigo": {
-            "type": "string"
-          },
-          "rotulo": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "tipoDeCampo": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/TipoDeCampo"
-              }
-            ]
-          },
-          "formato": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/FormatoTexto"
-              }
-            ]
-          },
-          "valoresSelecionaveis": {
-            "minItems": 1,
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/ValorSelecionavel"
-            }
-          },
-          "calculadoDe": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
       "FinalidadeDoDocumento": {
         "required": [
           "codigo",
@@ -23857,7 +23927,7 @@
           },
           "respostas": {
             "type": "object",
-            "description": "As respostas por c\u00F3digo do fato. O munic\u00EDpio vem como texto, o c\u00F3digo IBGE, no rascunho, e como objeto { \u0022codigo\u0022, \u0022rotulo\u0022 } na inscri\u00E7\u00E3o enviada, com o nome que o Geo conferiu no envio."
+            "description": "As respostas por c\u00F3digo do dado. O munic\u00EDpio vem como texto, o c\u00F3digo IBGE, no rascunho, e como objeto { \u0022codigo\u0022, \u0022rotulo\u0022 } na inscri\u00E7\u00E3o enviada, com o nome que o Geo conferiu no envio."
           },
           "derivados": {
             "type": "object",
@@ -24286,7 +24356,7 @@
           "subitens": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/FatoColetadoDto"
+              "$ref": "#/components/schemas/DadoColetadoDto"
             }
           }
         }
@@ -24324,7 +24394,7 @@
           "subitens": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/FatoColetadoInput"
+              "$ref": "#/components/schemas/DadoColetadoInput"
             },
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
@@ -25455,7 +25525,7 @@
       },
       "ItemDeRespostaDto": {
         "required": [
-          "fatoCodigo",
+          "dadoCodigo",
           "rotulo",
           "descricao",
           "tipo",
@@ -25464,7 +25534,7 @@
         ],
         "type": "object",
         "properties": {
-          "fatoCodigo": {
+          "dadoCodigo": {
             "type": "string"
           },
           "rotulo": {
@@ -25559,7 +25629,7 @@
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "$ref": "#/components/schemas/RequisitosDoDocumentoInput"
           },
-          "fatosComprovados": {
+          "dadosComprovados": {
             "type": [
               "null",
               "array"
@@ -25578,12 +25648,12 @@
       },
       "ItemPortavel": {
         "required": [
-          "fatoCodigo",
+          "dadoCodigo",
           "regras"
         ],
         "type": "object",
         "properties": {
-          "fatoCodigo": {
+          "dadoCodigo": {
             "type": "string"
           },
           "regras": {
@@ -25608,12 +25678,38 @@
                 "$ref": "#/components/schemas/FormatoTextoCodigo"
               }
             ]
+          },
+          "multivalorado": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "campoDeEscolha": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "quantidadeMinimaDeEscolhas": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "quantidadeMaximaDeEscolhas": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
       "ItemSimuladoDto": {
         "required": [
-          "fatoCodigo",
+          "dadoCodigo",
           "paginaCodigo",
           "visivel",
           "obrigatorio",
@@ -25624,7 +25720,7 @@
         ],
         "type": "object",
         "properties": {
-          "fatoCodigo": {
+          "dadoCodigo": {
             "type": "string"
           },
           "paginaCodigo": {
@@ -25719,6 +25815,20 @@
           },
           "quantidadeDeCampos": {
             "type": "integer",
+            "format": "int32"
+          },
+          "primeiraEdicaoAtendida": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "ultimaEdicaoAtendida": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           }
         }
@@ -27179,23 +27289,6 @@
           }
         }
       },
-      "OpcaoDeclaradaRequest": {
-        "required": [
-          "codigo",
-          "rotulo"
-        ],
-        "type": "object",
-        "properties": {
-          "codigo": {
-            "type": "string",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
-          },
-          "rotulo": {
-            "type": "string",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
-          }
-        }
-      },
       "OpcaoDeCursoDaInscricaoDto": {
         "required": [
           "ordem",
@@ -27242,6 +27335,38 @@
             "items": {
               "$ref": "#/components/schemas/ModalidadeDaInscricaoDto"
             }
+          }
+        }
+      },
+      "OpcaoDoDadoDto": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "OpcaoDoDadoRequest": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "rotulo": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -27319,24 +27444,6 @@
           }
         }
       },
-      "OpcoesDeclaradasDoFatoDto": {
-        "required": [
-          "fatoCodigo",
-          "opcoes"
-        ],
-        "type": "object",
-        "properties": {
-          "fatoCodigo": {
-            "type": "string"
-          },
-          "opcoes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OpcaoDoProcessoDto"
-            }
-          }
-        }
-      },
       "OpcoesDeCursoCertameDto": {
         "required": [
           "numero"
@@ -27357,6 +27464,37 @@
         "properties": {
           "numero": {
             "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "OpcoesDoDadoDto": {
+        "required": [
+          "dadoCodigo",
+          "opcoes",
+          "quantidadeMinimaDeEscolhas",
+          "quantidadeMaximaDeEscolhas"
+        ],
+        "type": "object",
+        "properties": {
+          "dadoCodigo": {
+            "type": "string"
+          },
+          "opcoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpcaoDoDadoDto"
+            }
+          },
+          "quantidadeMinimaDeEscolhas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "quantidadeMaximaDeEscolhas": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           }
         }
@@ -27385,7 +27523,7 @@
           "VALORES_PRESENTES"
         ],
         "type": "string",
-        "description": "O que o fato agregado calcula a partir das ocorr\u00EAncias de um grupo repet\u00EDvel.\n\n- \u0060EXISTE\u0060: Existe alguma ocorr\u00EAncia \u2014 Verdadeiro quando ao menos uma ocorr\u00EAncia do grupo respondeu sim.\n- \u0060VALORES_PRESENTES\u0060: Valores presentes nas ocorr\u00EAncias \u2014 Os valores diferentes que as ocorr\u00EAncias do grupo responderam."
+        "description": "O que o dado agregado calcula a partir das ocorr\u00EAncias de um grupo repet\u00EDvel.\n\n- \u0060EXISTE\u0060: Existe alguma ocorr\u00EAncia \u2014 Verdadeiro quando ao menos uma ocorr\u00EAncia do grupo respondeu sim.\n- \u0060VALORES_PRESENTES\u0060: Valores presentes nas ocorr\u00EAncias \u2014 Os valores diferentes que as ocorr\u00EAncias do grupo responderam."
       },
       "Operador": {
         "required": [
@@ -27705,7 +27843,7 @@
         "required": [
           "etapaRef",
           "idadeMinima",
-          "fato",
+          "dado",
           "valor",
           "areas"
         ],
@@ -27725,7 +27863,7 @@
             ],
             "format": "int32"
           },
-          "fato": {
+          "dado": {
             "type": [
               "null",
               "string"
@@ -27775,7 +27913,7 @@
             ],
             "format": "int32"
           },
-          "fato": {
+          "dado": {
             "type": [
               "null",
               "string"
@@ -27984,13 +28122,13 @@
       },
       "PendenciaDaAvaliacaoDto": {
         "required": [
-          "fatoCodigo",
+          "dadoCodigo",
           "rotulo",
           "secaoCodigo"
         ],
         "type": "object",
         "properties": {
-          "fatoCodigo": {
+          "dadoCodigo": {
             "type": "string"
           },
           "rotulo": {
@@ -28433,16 +28571,16 @@
       },
       "PressupostosDoFormulario": {
         "required": [
-          "fatos",
+          "dados",
           "datasDeReferenciaDosDados",
           "fusoDoEnvio"
         ],
         "type": "object",
         "properties": {
-          "fatos": {
+          "dados": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/FatoPressuposto"
+              "$ref": "#/components/schemas/DadoPressuposto"
             }
           },
           "datasDeReferenciaDosDados": {
@@ -28770,10 +28908,10 @@
           "cronogramaFases",
           "documentosExigidos",
           "regrasDeComprovacao",
-          "referenciaTemporalFatos",
+          "referenciaTemporalDados",
           "regrasDerivacao",
           "formularios",
-          "opcoesDeclaradas",
+          "opcoesDosDados",
           "configuracaoDivulgacao",
           "configuracaoTaxaInscricao",
           "algoritmoContagemPrazo",
@@ -28937,13 +29075,13 @@
               "$ref": "#/components/schemas/RegraDeComprovacaoDto"
             }
           },
-          "referenciaTemporalFatos": {
+          "referenciaTemporalDados": {
             "oneOf": [
               {
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/ReferenciaTemporalFatosDto"
+                "$ref": "#/components/schemas/ReferenciaTemporalDadosDto"
               }
             ]
           },
@@ -28959,10 +29097,10 @@
               "$ref": "#/components/schemas/FormularioDto"
             }
           },
-          "opcoesDeclaradas": {
+          "opcoesDosDados": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/OpcoesDeclaradasDoFatoDto"
+              "$ref": "#/components/schemas/OpcoesDoDadoDto"
             }
           },
           "configuracaoDivulgacao": {
@@ -29959,6 +30097,33 @@
           }
         }
       },
+      "ReferenciaTemporalDadosDto": {
+        "required": [
+          "tipo",
+          "data",
+          "faseId"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/ReferenciaTipo"
+          },
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "faseId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "ReferenciaTemporalDaFaseDto": {
         "required": [
           "tipo",
@@ -30008,33 +30173,6 @@
             "format": "date"
           },
           "tipoFaseId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "uuid"
-          }
-        }
-      },
-      "ReferenciaTemporalFatosDto": {
-        "required": [
-          "tipo",
-          "data",
-          "faseId"
-        ],
-        "type": "object",
-        "properties": {
-          "tipo": {
-            "$ref": "#/components/schemas/ReferenciaTipo"
-          },
-          "data": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date"
-          },
-          "faseId": {
             "type": [
               "null",
               "string"
@@ -31058,7 +31196,7 @@
           "minimo",
           "maximo",
           "entradas",
-          "fatos",
+          "dados",
           "dataMinima",
           "dataMaxima"
         ],
@@ -31090,7 +31228,7 @@
               "$ref": "#/components/schemas/OpcoesCondicionadasDto"
             }
           },
-          "fatos": {
+          "dados": {
             "type": [
               "null",
               "array"
@@ -31153,7 +31291,7 @@
               "$ref": "#/components/schemas/OpcoesCondicionadasInput"
             }
           },
-          "fatos": {
+          "dados": {
             "type": [
               "null",
               "array"
@@ -32327,7 +32465,7 @@
           "FAIXA_DE_DATA"
         ],
         "type": "string",
-        "description": "O que a restri\u00E7\u00E3o limita na resposta do candidato a um item do formul\u00E1rio.\n\n- \u0060FAIXA_NUMERICA\u0060: Faixa num\u00E9rica \u2014 A resposta num\u00E9rica fica entre um m\u00EDnimo e um m\u00E1ximo.\n- \u0060TAMANHO_TEXTO\u0060: Tamanho do texto \u2014 A resposta de texto tem de um m\u00EDnimo a um m\u00E1ximo de caracteres.\n- \u0060OPCOES_PERMITIDAS\u0060: Op\u00E7\u00F5es permitidas \u2014 A resposta escolhe entre op\u00E7\u00F5es fixas ou condicionadas a respostas anteriores.\n- \u0060OPCOES_DAS_RESPOSTAS\u0060: Op\u00E7\u00F5es formadas pelas respostas \u2014 A resposta escolhe entre as respostas dadas a itens anteriores.\n- \u0060MUNICIPIOS_DA_UF\u0060: Munic\u00EDpios do estado \u2014 A resposta \u00E9 um munic\u00EDpio do estado respondido num item anterior.\n- \u0060FORMATO_TEXTO\u0060: Formato do texto \u2014 A resposta de texto est\u00E1 no formato do fato no cat\u00E1logo, como CPF ou e-mail. Vem do cat\u00E1logo e n\u00E3o se declara no item.\n- \u0060FAIXA_DE_DATA\u0060: Faixa de data \u2014 A resposta de data fica entre uma data m\u00EDnima e uma m\u00E1xima, fixas ou contadas do dia do envio."
+        "description": "O que a restri\u00E7\u00E3o limita na resposta do candidato a um item do formul\u00E1rio.\n\n- \u0060FAIXA_NUMERICA\u0060: Faixa num\u00E9rica \u2014 A resposta num\u00E9rica fica entre um m\u00EDnimo e um m\u00E1ximo.\n- \u0060TAMANHO_TEXTO\u0060: Tamanho do texto \u2014 A resposta de texto tem de um m\u00EDnimo a um m\u00E1ximo de caracteres.\n- \u0060OPCOES_PERMITIDAS\u0060: Op\u00E7\u00F5es permitidas \u2014 A resposta escolhe entre op\u00E7\u00F5es fixas ou condicionadas a respostas anteriores.\n- \u0060OPCOES_DAS_RESPOSTAS\u0060: Op\u00E7\u00F5es formadas pelas respostas \u2014 A resposta escolhe entre as respostas dadas a itens anteriores.\n- \u0060MUNICIPIOS_DA_UF\u0060: Munic\u00EDpios do estado \u2014 A resposta \u00E9 um munic\u00EDpio do estado respondido num item anterior.\n- \u0060FORMATO_TEXTO\u0060: Formato do texto \u2014 A resposta de texto est\u00E1 no formato do dado no cat\u00E1logo, como CPF ou e-mail. Vem do cat\u00E1logo e n\u00E3o se declara no item.\n- \u0060FAIXA_DE_DATA\u0060: Faixa de data \u2014 A resposta de data fica entre uma data m\u00EDnima e uma m\u00E1xima, fixas ou contadas do dia do envio."
       },
       "UnidadeAdministradoraCertameDto": {
         "required": [
