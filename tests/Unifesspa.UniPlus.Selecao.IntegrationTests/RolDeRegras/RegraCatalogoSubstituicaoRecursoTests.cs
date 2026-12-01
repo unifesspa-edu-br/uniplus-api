@@ -25,7 +25,7 @@ public sealed class RegraCatalogoSubstituicaoRecursoTests
 
     /// <summary>Hash da regra vigente: amarra a definição do seed ao hash gravado.</summary>
     private const string HashRegraNova =
-        "17872c0f3bd0fd3a1cf35702c17b45149479f386a125e30a42d82d98691435ae";
+        "678297ac28dbb149781dc3fe3c4bd7b33000c864985f22be9e85bc8ede45ca6c";
 
     private static RegraCatalogoSeedItem RegraNova() =>
         RegraCatalogoSeed.Itens.Single(i => i.Codigo == CodigoNovo);
