@@ -27,6 +27,7 @@ internal sealed class ValorGravadoDaResposta
     };
 
     private readonly IUniPlusEncryptionService _encryption;
+    private readonly RespostasCifradasLidas _cifrasLidas = new();
 
     private static DateOnly DiaDaResposta(JsonElement valor) =>
         DiaDoCalendario.Ler(valor) ?? throw new InvalidOperationException("A resposta do tipo data não está no formato de dia esperado.");
@@ -38,11 +39,13 @@ internal sealed class ValorGravadoDaResposta
         _encryption = encryption;
     }
 
-    public async Task<JsonElement> LerAsync(RespostaDaInscricaoRecord linha, CancellationToken cancellationToken)
+    public async Task<JsonElement> LerAsync(RespostaDaInscricaoRecord linha, CancellationToken cancellationToken, (string Grupo, string Membro)? ocorrencia = null)
     {
         if (linha.ValorCifrado is { } cifrado)
         {
-            return await DecifrarAsync(ChaveDeCifraDoDado(linha.DadoCodigo), cifrado, cancellationToken).ConfigureAwait(false);
+            JsonElement valor = await DecifrarAsync(ChaveDeCifraDoDado(linha.DadoCodigo), cifrado, cancellationToken).ConfigureAwait(false);
+            _cifrasLidas.Guardar(linha, ocorrencia, valor, cifrado);
+            return valor;
         }
 
         return LerDaColuna(linha);
@@ -53,17 +56,28 @@ internal sealed class ValorGravadoDaResposta
         JsonElement valor,
         DefinicaoDaResposta definicao,
         (string Codigo, string? Rotulo)? municipio,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        (string Grupo, string Membro)? ocorrencia = null)
     {
         if (definicao.Cifrada)
         {
-            linha.ValorCifrado = await _encryption
-                .EncryptAsync(ChaveDeCifraDoDado(linha.DadoCodigo), Encoding.UTF8.GetBytes(valor.GetRawText()), cancellationToken)
-                .ConfigureAwait(false);
+            linha.ValorCifrado = await CifrarOuReaproveitarAsync(linha, valor, ocorrencia, cancellationToken).ConfigureAwait(false);
             return;
         }
 
         GravarNaColuna(linha, valor, definicao.Tipo, municipio);
+    }
+
+    private async Task<byte[]> CifrarOuReaproveitarAsync(
+        RespostaDaInscricaoRecord linha, JsonElement valor, (string Grupo, string Membro)? ocorrencia, CancellationToken cancellationToken)
+    {
+        if (_cifrasLidas.TentarReaproveitar(linha, ocorrencia, valor, out byte[]? cifra))
+        {
+            return cifra!;
+        }
+
+        return await _encryption.EncryptAsync(ChaveDeCifraDoDado(linha.DadoCodigo), Encoding.UTF8.GetBytes(valor.GetRawText()), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <summary>O valor decifrado com a chave da categoria informada; a autorização de quem pode ler é de quem chama.</summary>
@@ -79,6 +93,7 @@ internal sealed class ValorGravadoDaResposta
     /// <summary>Leva o valor que a linha guarda — coluna e cifra — para a linha que a substitui na mesma chave natural.</summary>
     public static void CopiarConteudo(RespostaDaInscricaoRecord de, RespostaDaInscricaoRecord para)
     {
+        para.PreenchimentoId = de.PreenchimentoId;
         para.Origem = de.Origem;
         para.Tipo = de.Tipo;
         para.ValorSimOuNao = de.ValorSimOuNao;

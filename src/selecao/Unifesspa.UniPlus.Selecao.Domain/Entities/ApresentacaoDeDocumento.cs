@@ -1,6 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 /// <summary>
 /// A apresentação de um documento exigido pela inscrição: a unidade lógica que a exigência conta,
@@ -11,29 +13,44 @@ using Unifesspa.UniPlus.Kernel.Domain.Entities;
 /// </summary>
 public sealed class ApresentacaoDeDocumento : EntityBase
 {
+    public Guid PreenchimentoId { get; private set; }
+
+    public Guid? RecursoId { get; private set; }
+
     public Guid InscricaoId { get; private set; }
 
     /// <summary>O <c>DocumentoExigido.Id</c> da configuração congelada da versão da inscrição.</summary>
     public Guid ExigenciaId { get; private set; }
 
     /// <summary>O id da ocorrência do grupo repetível; nulo quando a exigência não se repete.</summary>
-    public string? OcorrenciaId { get; private set; }
+    public string? GrupoCodigo { get; private set; }
+
+    public string? MembroId { get; private set; }
 
     /// <summary>O nome do documento como a exigência o chamava no envio: dá nome ao arquivo baixado sem reler a configuração.</summary>
     public string NomeDoDocumento { get; private set; } = string.Empty;
 
     private ApresentacaoDeDocumento() { }
 
-    public static ApresentacaoDeDocumento Criar(Guid inscricaoId, DocumentoExigido exigencia, string? ocorrenciaId)
+    private ApresentacaoDeDocumento(Guid inscricaoId, Guid preenchimentoId, DocumentoExigido exigencia, string? grupoCodigo, string? membroId)
+    {
+        InscricaoId = inscricaoId;
+        PreenchimentoId = preenchimentoId;
+        ExigenciaId = exigencia.Id;
+        GrupoCodigo = grupoCodigo;
+        MembroId = membroId;
+        NomeDoDocumento = exigencia.TipoDocumentoNome;
+    }
+
+    public static Result<ApresentacaoDeDocumento> Criar(
+        Guid inscricaoId, Guid preenchimentoId, DocumentoExigido exigencia, string? grupoCodigo, string? membroId)
     {
         ArgumentNullException.ThrowIfNull(exigencia);
-
-        return new()
+        if ((grupoCodigo is null) != (membroId is null))
         {
-            InscricaoId = inscricaoId,
-            ExigenciaId = exigencia.Id,
-            OcorrenciaId = ocorrenciaId,
-            NomeDoDocumento = exigencia.TipoDocumentoNome,
-        };
+            return Result<ApresentacaoDeDocumento>.Failure(new DomainError(
+                DocumentoDaInscricaoErrorCodes.OcorrenciaInvalida, "Informe o grupo e a pessoa juntos."));
+        }
+        return Result<ApresentacaoDeDocumento>.Success(new ApresentacaoDeDocumento(inscricaoId, preenchimentoId, exigencia, grupoCodigo, membroId));
     }
 }

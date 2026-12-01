@@ -50,7 +50,7 @@ internal static class LeituraDosDocumentosExigidos
     {
         leitor.ExigirChaves(
             bloco, "documentosExigidos",
-            "exigencias", "obrigatoriedades", "referenciaTemporalDosDados", "datasDeReferenciaDosDados", "definicoesDosDados");
+            "exigencias", "obrigatoriedades", "referenciaTemporalDosDados", "datasDeReferenciaDosDados", "donosDosDadosCalculados", "definicoesDosDados");
 
         IReadOnlyList<DocumentoExigido> exigencias = LeituraDasExigencias.LerExigencias(leitor, bloco);
         ResultadoConformidade? conformidade = LerObrigatoriedades(leitor, bloco);

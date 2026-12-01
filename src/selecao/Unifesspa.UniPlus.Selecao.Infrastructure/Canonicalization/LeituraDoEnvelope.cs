@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -91,21 +92,30 @@ internal static class LeituraDoEnvelope
 
     private static BlocosDosDocumentos LerDocumentos(LeitorEnvelope leitor, JsonObject payload, CronogramaDoProcesso cronograma)
     {
-        (ResultadoConformidade? conformidade, IReadOnlyList<DocumentoExigido> documentos, ReferenciaTemporalDados? referenciaTemporal,
-            IReadOnlyDictionary<string, MetadadoDadoCongelado>? metadados) = LeituraDosDocumentosExigidos.LerDocumentosExigidos(leitor, payload);
-        (IReadOnlyList<FormularioProcesso> formularios, IReadOnlyList<TermoExigidoFormulario> termos) = LeituraDosFormularios.LerFormularios(leitor, payload, cronograma);
-
-        return new BlocosDosDocumentos
-        {
-            Conformidade = conformidade,
-            DocumentosExigidos = documentos,
-            ReferenciaTemporalDados = referenciaTemporal,
-            DatasDeReferenciaDosDados = LeituraDasDatasDeReferencia.Ler(leitor, payload),
-            MetadadosDadosCongelados = metadados,
-            Formularios = formularios,
-            TermosExigidos = termos,
-        };
+        (ResultadoConformidade?, IReadOnlyList<DocumentoExigido>, ReferenciaTemporalDados?, IReadOnlyDictionary<string, MetadadoDadoCongelado>?) exigencias =
+            LeituraDosDocumentosExigidos.LerDocumentosExigidos(leitor, payload);
+        (IReadOnlyList<FormularioProcesso>, IReadOnlyList<TermoExigidoFormulario>) formularios = LeituraDosFormularios.LerFormularios(leitor, payload, cronograma);
+        IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas = LeituraDasDatasDeReferencia.Ler(leitor, payload);
+        IReadOnlyList<FormulariosDonosDosDadosCalculados.DonoDoDado> donos = LeituraDosDonosDosDadosCalculados.Ler(leitor, payload);
+        return MontarDocumentos(exigencias, formularios, datas, donos);
     }
+
+    private static BlocosDosDocumentos MontarDocumentos(
+        (ResultadoConformidade? Conformidade, IReadOnlyList<DocumentoExigido> Documentos, ReferenciaTemporalDados? ReferenciaTemporal,
+            IReadOnlyDictionary<string, MetadadoDadoCongelado>? Metadados) exigencias,
+        (IReadOnlyList<FormularioProcesso> Formularios, IReadOnlyList<TermoExigidoFormulario> Termos) formularios,
+        IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas,
+        IReadOnlyList<FormulariosDonosDosDadosCalculados.DonoDoDado> donos) => new()
+        {
+            Conformidade = exigencias.Conformidade,
+            DocumentosExigidos = exigencias.Documentos,
+            ReferenciaTemporalDados = exigencias.ReferenciaTemporal,
+            MetadadosDadosCongelados = exigencias.Metadados,
+            Formularios = formularios.Formularios,
+            TermosExigidos = formularios.Termos,
+            DatasDeReferenciaDosDados = datas,
+            DonosDosDadosCalculados = donos,
+        };
 
     private static BlocosDaPublicacao LerPublicacao(LeitorEnvelope leitor, JsonObject payload, BlocosDaConfiguracao configuracao)
     {

@@ -23,7 +23,7 @@ internal static class SalvarDeTeste
     internal static readonly Guid ProcessoId = Guid.CreateVersion7();
 
     internal static Inscricao NovaInscricao(Cpf cpf, string contaId, Guid versaoFormularioId) =>
-        Inscricao.Iniciar(ProcessoId, cpf, contaId, "https://issuer", versaoFormularioId).Value!;
+        Inscricao.Iniciar(ProcessoId, cpf, contaId, "https://issuer", versaoFormularioId, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
 
     internal static IUserContext UsuarioComCpf(Cpf cpf, string contaId = "conta-1")
     {

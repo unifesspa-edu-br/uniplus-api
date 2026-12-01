@@ -221,7 +221,7 @@ public sealed class InscricaoPreenchimentoTests
     public void Salvar_CpfDaResposta_TemDeSerODoDono(string cpfRespondido, bool aceito)
     {
         Inscricao inscricao = Inscricao.Iniciar(
-            Processo, PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer", VersaoFormulario).Value!;
+            Processo, PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer", VersaoFormulario, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
         Dictionary<string, JsonElement> respostas = Respostas(("CPF", cpfRespondido));
 
         Result resultado = inscricao.Salvar(PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(null, null), respostas, SemGrupos(), SemAceites()), Admitidas, PrecondicaoIfMatch.DeTags([inscricao.ETag]));

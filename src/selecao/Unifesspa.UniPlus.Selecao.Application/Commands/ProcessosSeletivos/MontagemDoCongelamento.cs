@@ -33,6 +33,7 @@ public sealed class MontagemDoCongelamento(ISnapshotPublicacaoCanonicalizer cano
         canonicalizer.Canonicalizar(entrada with
         {
             DatasDeReferenciaDosDados = ResolverDatas(entrada, conferida),
+            DonosDosDadosCalculados = FormulariosDonosDosDadosCalculados.Resolver(entrada.Configuracao ?? entrada.Processo.Declaracao(), conferida.Cadastros),
             DadosDeCatalogo = entrada.DadosDeCatalogo with { CalendarioDiasUteis = conferida.Cadastros.ContagemDePrazos.CalendarioVigente },
         });
 

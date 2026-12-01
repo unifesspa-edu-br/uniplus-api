@@ -10,6 +10,7 @@ using Services;
 using Services.Inscricoes;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 
 /// <summary>Confere o acesso do titular e confirma a apresentação e o arquivo pendente na mesma transação.</summary>
 public static class IniciarEnvioDeDocumentoDaInscricaoCommandHandler
@@ -33,7 +34,12 @@ public static class IniciarEnvioDeDocumentoDaInscricaoCommandHandler
         InicioDoEnvioDeDocumento inicio, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await inicio.IniciarAsync(inscricao, command, cancellationToken).ConfigureAwait(false);
-        return resultado.IsFailure ? resultado : await ConfirmarAsync(resultado, unitOfWork, cancellationToken).ConfigureAwait(false);
+        if (resultado.IsFailure)
+        {
+            unitOfWork.DescartarAlteracoesNaoSalvas();
+            return resultado;
+        }
+        return await ConfirmarAsync(resultado, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> ConfirmarAsync(
@@ -44,10 +50,13 @@ public static class IniciarEnvioDeDocumentoDaInscricaoCommandHandler
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
             return resultado;
         }
-        catch (Exception ex) when (OptimisticConcurrencyViolation.Is(ex))
+        catch (Exception ex) when (OptimisticConcurrencyViolation.Is(ex) || EhConflitoDeCriacao(ex))
         {
             unitOfWork.DescartarAlteracoesNaoSalvas();
             return Result<IniciarEnvioDeDocumentoDaInscricaoDto>.Failure(AcessoAoDocumentoDaInscricao.InscricaoAlterada);
         }
     }
+    private static bool EhConflitoDeCriacao(Exception excecao) =>
+        ConstraintVioladaNaGravacao.NomeDaConstraintViolada(excecao) is
+            "ux_preenchimentos_do_formulario_formulario" or "ux_apresentacoes_de_documento_vigente";
 }

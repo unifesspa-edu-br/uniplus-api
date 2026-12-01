@@ -19,6 +19,8 @@ internal sealed record BlocosDosDocumentos
 
     public IReadOnlyList<Domain.ProcessosSeletivos.Dados.DatasDeReferenciaDosDados.DataDoDado> DatasDeReferenciaDosDados { get; init; } = [];
 
+    public IReadOnlyList<Domain.ProcessosSeletivos.Dados.FormulariosDonosDosDadosCalculados.DonoDoDado> DonosDosDadosCalculados { get; init; } = [];
+
     public required IReadOnlyDictionary<string, MetadadoDadoCongelado>? MetadadosDadosCongelados { get; init; }
 
     public required IReadOnlyList<FormularioProcesso> Formularios { get; init; }

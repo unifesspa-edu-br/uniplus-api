@@ -27,19 +27,24 @@ internal static class NomeDeExibicaoDaInscricao
         ArgumentNullException.ThrowIfNull(respostas);
         ArgumentNullException.ThrowIfNull(ids);
 
-        var linhas = await respostas
-            .AsNoTracking()
-            .Where(r => ids.Contains(r.InscricaoId)
-                && r.OcorrenciaId == null
-                && r.Origem == OrigemDaResposta.Informada
-                && r.ValorTexto != null
-                && Dados.Contains(r.DadoCodigo))
-            .Select(static r => new { r.InscricaoId, r.DadoCodigo, Texto = r.ValorTexto! })
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+        List<NomeDaInscricao> linhas = await ConsultarNomesAsync(respostas, ids, cancellationToken).ConfigureAwait(false);
+        return NomesDasInscricoes(linhas);
+    }
 
+    private static async Task<List<NomeDaInscricao>> ConsultarNomesAsync(
+        IQueryable<RespostaDaInscricaoRecord> respostas, Guid[] ids, CancellationToken cancellationToken) =>
+        await respostas.AsNoTracking()
+            .Where(r => ids.Contains(r.InscricaoId)
+                && r.OcorrenciaId == null && r.RecursoId == null
+                && r.Origem == OrigemDaResposta.Informada
+                && r.ValorTexto != null && Dados.Contains(r.DadoCodigo))
+            .Select(static r => new NomeDaInscricao(r.InscricaoId, r.DadoCodigo, r.ValorTexto!))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    private static Dictionary<Guid, string> NomesDasInscricoes(IEnumerable<NomeDaInscricao> linhas)
+    {
         Dictionary<Guid, string> nomes = [];
-        foreach (var porInscricao in linhas.GroupBy(static l => l.InscricaoId))
+        foreach (IGrouping<Guid, NomeDaInscricao> porInscricao in linhas.GroupBy(static l => l.InscricaoId))
         {
             string? social = TextoDe(porInscricao.Where(static l => l.DadoCodigo == ConjuntoBasicoDaInscricao.NomeSocial).Select(static l => l.Texto));
             string? civil = TextoDe(porInscricao.Where(static l => l.DadoCodigo == ConjuntoBasicoDaInscricao.Nome).Select(static l => l.Texto));
@@ -51,6 +56,8 @@ internal static class NomeDeExibicaoDaInscricao
 
         return nomes;
     }
+
+    private sealed record NomeDaInscricao(Guid InscricaoId, string DadoCodigo, string Texto);
 
     private static string? TextoDe(IEnumerable<string> textos) =>
         textos.Select(static t => t.Trim()).FirstOrDefault(static t => t.Length > 0);

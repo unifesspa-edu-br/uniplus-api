@@ -94,7 +94,7 @@ public sealed class CancelarInscricaoCommandHandlerTests
     public async Task Handle_RascunhoForaDoPeriodo_RecusaPeloPeriodo()
     {
         (Result resultado, _, _) = await Cancelar(
-            static versao => Inscricao.Iniciar(ProcessoId, Dono, "conta-1", "https://issuer", versao).Value!,
+            static versao => Inscricao.Iniciar(ProcessoId, Dono, "conta-1", "https://issuer", versao, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!,
             DivulgacaoDeTeste.DentroDoPeriodo.AddMonths(1));
 
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.ForaDoPeriodo);
@@ -104,7 +104,7 @@ public sealed class CancelarInscricaoCommandHandlerTests
     public async Task Handle_Rascunho_RecusaOrientandoDescartar()
     {
         (Result resultado, _, IUnitOfWork unitOfWork) = await Cancelar(
-            static versao => Inscricao.Iniciar(ProcessoId, Dono, "conta-1", "https://issuer", versao).Value!,
+            static versao => Inscricao.Iniciar(ProcessoId, Dono, "conta-1", "https://issuer", versao, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!,
             DivulgacaoDeTeste.DentroDoPeriodo);
 
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.CancelamentoSoDeEnviada);

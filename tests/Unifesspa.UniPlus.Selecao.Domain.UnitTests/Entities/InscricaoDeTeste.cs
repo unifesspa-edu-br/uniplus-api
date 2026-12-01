@@ -63,7 +63,7 @@ internal static class InscricaoDeTeste
         {
             [FormularioDeTeste.TermoDaInscricao(TermoLgpd)] = new(VersaoDoTermoLgpd, HashDoTermoLgpd),
             [FormularioDeTeste.TermoDaInscricao(TermoVeracidade)] = new(VersaoDoTermoVeracidade, HashDoTermoVeracidade),
-        });
+        }, FormulariosDasRespostas.Vazio);
 
     internal static readonly Dictionary<string, DefinicaoDaResposta> DefinicoesDosDerivados = new(StringComparer.Ordinal)
     {
@@ -182,7 +182,7 @@ internal static class InscricaoDeTeste
     internal static readonly Guid VersaoRetificada = Guid.CreateVersion7();
 
     internal static Inscricao NovaInscricao() =>
-        Inscricao.Iniciar(Processo, PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer", VersaoFormulario).Value!;
+        Inscricao.Iniciar(Processo, PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer", VersaoFormulario, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
 
     internal static DateTimeOffset Instante() => new(2026, 10, 10, 12, 0, 0, TimeSpan.Zero);
 

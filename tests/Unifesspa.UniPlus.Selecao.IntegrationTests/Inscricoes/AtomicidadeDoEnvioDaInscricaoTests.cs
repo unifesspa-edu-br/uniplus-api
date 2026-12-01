@@ -39,8 +39,9 @@ public sealed class AtomicidadeDoEnvioDaInscricaoTests(InscricaoDbFixture fixtur
         Func<Task> enviar = async () => await _cenario.EnviarAsync(db, processo.Id, PedidoDeEnvio(processo, new Dictionary<string, System.Text.Json.JsonElement>()),
             original.ETag, "00000701", comprovantes, new DocumentoDaInscricaoRepository(db));
         await enviar.Should().ThrowAsync<InvalidOperationException>().WithMessage("Falha simulada na persistência do comprovante.");
-        db.Entry(arquivo).State.Should().Be(EntityState.Deleted);
-        db.ArquivosAApagar.Local.Should().ContainSingle(c => c.ObjectKey == arquivo.ChaveDefinitivaPrevista);
+        // O arquivo cuja exigência deixou de se aplicar fica guardado até o fim do prazo: o envio não o apaga nem agenda a exclusão.
+        db.Entry(arquivo).State.Should().Be(EntityState.Unchanged);
+        db.ArquivosAApagar.Local.Should().NotContain(c => c.ObjectKey == arquivo.ChaveDefinitivaPrevista);
         await ConferirAusenciaDeAlteracoesAsync(original, arquivo);
     }
 
@@ -80,7 +81,7 @@ public sealed class AtomicidadeDoEnvioDaInscricaoTests(InscricaoDbFixture fixtur
     {
         DocumentoExigido exigencia = new DocumentoExigidoBuilder().ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "LAUDO", "Laudo", "SAUDE", ProtecaoDoDocumentoDeTeste.Pessoal))
             .ComIndeferimento(new IndeferimentoDoDocumento(false, null, [])).Construir();
-        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricaoId, exigencia, null);
+        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricaoId, await db.PreenchimentosDoFormulario.Where(p => p.InscricaoId == inscricaoId).Select(p => p.Id).FirstAsync(), exigencia, null, null).Value!;
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(apresentacao.Id, inscricaoId, exigencia,
             "application/pdf", 1024, DentroDoPeriodo, TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("\"etag\"", DentroDoPeriodo).IsSuccess.Should().BeTrue();

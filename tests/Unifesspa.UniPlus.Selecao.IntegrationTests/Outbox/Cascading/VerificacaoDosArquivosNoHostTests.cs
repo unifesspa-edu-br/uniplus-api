@@ -15,6 +15,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 using Unifesspa.UniPlus.Verificador.Contratos;
 
@@ -38,22 +40,22 @@ public sealed class VerificacaoDosArquivosNoHostTests
         IServiceProvider sp = scope.ServiceProvider;
         IInscricaoRepository inscricoes = sp.GetRequiredService<IInscricaoRepository>();
         IDocumentoDaInscricaoRepository documentos = sp.GetRequiredService<IDocumentoDaInscricaoRepository>();
-        Inscricao inscricao = Inscricao.Iniciar(
-            Guid.CreateVersion7(), PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer", Guid.CreateVersion7()).Value!;
+        Inscricao inscricao = CenarioDaInscricaoGravada.NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
         await inscricoes.AdicionarAsync(inscricao);
 
-        (ApresentacaoDeDocumento apresentacao, ArquivoDaApresentacao arquivo) = CriarArquivo(inscricao.Id, publicadoEm);
+        Guid preenchimentoId = sp.GetRequiredService<UniPlusDbContext>().PreenchimentosDoFormulario.Local.Single(p => p.InscricaoId == inscricao.Id).Id;
+        (ApresentacaoDeDocumento apresentacao, ArquivoDaApresentacao arquivo) = CriarArquivo(inscricao.Id, preenchimentoId, publicadoEm);
         await documentos.AdicionarApresentacaoAsync(apresentacao);
         await documentos.AdicionarArquivoAsync(arquivo);
         await sp.GetRequiredService<IUnitOfWork>().SalvarAlteracoesAsync();
         return arquivo.Id;
     }
 
-    private static (ApresentacaoDeDocumento, ArquivoDaApresentacao) CriarArquivo(Guid inscricaoId, DateTimeOffset publicadoEm)
+    private static (ApresentacaoDeDocumento, ArquivoDaApresentacao) CriarArquivo(Guid inscricaoId, Guid preenchimentoId, DateTimeOffset publicadoEm)
     {
         DocumentoExigido laudo = new DocumentoExigidoBuilder().ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "LAUDO", "Laudo médico", "SAUDE", ProtecaoDoDocumentoDeTeste.Pessoal))
             .ComIndeferimento(new IndeferimentoDoDocumento(false, null, [])).Construir();
-        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricaoId, laudo, null);
+        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricaoId, preenchimentoId, laudo, null, null).Value!;
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
             apresentacao.Id, inscricaoId, laudo, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("\"etag\"", new RelogioFixo(publicadoEm)).IsSuccess.Should().BeTrue();

@@ -66,7 +66,7 @@ public sealed class AvaliarInscricaoQueryHandlerTests
         (VersaoConfiguracao versao, ConfiguracaoPublicada configuracaoBase) = DivulgacaoDeTeste.VersaoConforme(ProcessoId);
         ConfiguracaoPublicada configuracao = OfertasDeTeste.ComDistribuicao(
             configuracaoBase, OfertasDeTeste.Distribuicao(OfertaA, "AC"), OfertasDeTeste.Distribuicao(OfertaB, "AC", "AC_FEM"));
-        Inscricao inscricao = Inscricao.Iniciar(ProcessoId, cpf, "conta-1", "https://issuer", versao.Id).Value!;
+        Inscricao inscricao = Inscricao.Iniciar(ProcessoId, cpf, "conta-1", "https://issuer", versao.Id, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
         SalvarOferta(inscricao, gravada, configuracao);
         IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
         inscricoes.ObterAtivaPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>()).Returns(inscricao);

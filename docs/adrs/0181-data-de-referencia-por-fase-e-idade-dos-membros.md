@@ -63,7 +63,7 @@ A habilitação de Medicina 2027 pede documentos de renda só das pessoas da com
 
 - A versão congelada, o formulário apresentado à tela e o contexto da execução passam de uma data a um conjunto de datas por dado. Os processos de homologação são recriados.
 - A tela repete o cálculo para mostrar e esconder campos; a API calcula de novo no envio e não aceita o valor da tela.
-- A data de referência guardada na versão publicada entra até 01/12/2026, antes da primeira produção. A coluna da data de referência na tabela de respostas entra com a estrutura das respostas, numa migration nova antes da abertura das inscrições (ADR-0141).
+- A data de referência guardada na versão publicada entra até 01/12/2026, antes da primeira produção. A coluna da data de referência na tabela de respostas entra na `Inicial` gerada de novo antes de 02/12/2026 (ADR-0141).
 
 ### Neutras
 
@@ -92,3 +92,14 @@ A habilitação de Medicina 2027 pede documentos de renda só das pessoas da com
 - Ajuste da api#2688: no lugar da pergunta, os dois dados calculados; os dados de fonte de renda também terminam em `_MEMBRO_FAMILIA`.
 - UNI-REQ-0075, 0143, 0144, 0146, 0151, 0205 e os requisitos da composição familiar e da idade.
 - ADR-0111, ADR-0136, ADR-0138, ADR-0141, ADR-0171, ADR-0172 e ADR-0174.
+
+## Emenda (2026-11-30) — onde entra a coluna da data de referência
+
+A produção sobe de banco novo em 02/12/2026, e até lá a `Inicial` pode ser gerada de novo (ADR-0170).
+
+- **Decisão.** A coluna `data_de_referencia` e a estrutura de respostas da ADR-0141 entram na `Inicial` gerada antes de 02/12/2026, e não numa migration somada.
+- **Consequência.** Nenhuma migration a somar para a estrutura de respostas. Os históricos da ADR-0141 entram depois, numa migration somada.
+
+## Emenda (2026-11-30) — de que formulário é a resposta calculada
+
+Toda resposta `CALCULADA`, venha ou não de data, pertence ao preenchimento de um formulário tirado da versão publicada. É o formulário que, na fase em que o dado fica conhecido (UNI-REQ-0144), coleta uma das dependências dele, direta ou pela cadeia de dados calculados, contadas as derivações de todas as ofertas do processo. Se mais de um formulário da inscrição se encaixa, vale o de menor código, porque eles são enviados juntos. Se nenhuma dependência é coletada, vale o formulário da inscrição que produz o CPF, que a publicação sempre garante. O formulário dono de cada dado calculado é resolvido na publicação, com o catálogo, pela mesma regra que decide em que fase o dado fica conhecido, e fica guardado na versão publicada; o envio só o lê. O caso de mais de um formulário de fase posterior enviado em separado fica para a decisão do envio de formulário de fase posterior (api#2212).

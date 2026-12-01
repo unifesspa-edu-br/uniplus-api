@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class PreenchimentoDoCandidatoTests
 {
     private static RespostasAdmitidas Admitidas => new(new Dictionary<string, DefinicaoDaResposta>(), new HashSet<string>(),
-        new Dictionary<string, IReadOnlySet<string>>(), new HashSet<Guid>(), new Dictionary<TermoNoFormulario, TermoAdmitido>());
+        new Dictionary<string, IReadOnlySet<string>>(), new HashSet<Guid>(), new Dictionary<TermoNoFormulario, TermoAdmitido>(), FormulariosDasRespostas.Vazio);
 
     private static PreenchimentoDoCandidato Criar(IReadOnlyDictionary<string, JsonElement>? respostas = null,
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>? grupos = null, IReadOnlyList<AceiteDeTermo>? aceites = null) =>

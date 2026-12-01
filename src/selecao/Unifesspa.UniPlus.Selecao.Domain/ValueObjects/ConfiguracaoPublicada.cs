@@ -36,6 +36,10 @@ public sealed class ConfiguracaoPublicada
     }
 
     public IReadOnlyList<ProcessosSeletivos.Dados.DatasDeReferenciaDosDados.DataDoDado> DatasDeReferenciaDosDados { get; init; } = [];
+
+    /// <summary>O formulário dono de cada dado calculado no envio, escolhido na publicação.</summary>
+    public IReadOnlyList<ProcessosSeletivos.Dados.FormulariosDonosDosDadosCalculados.DonoDoDado> DonosDosDadosCalculados { get; init; } = [];
+
     public CronogramaDeclarado Cronograma { get; }
     public AvaliacaoDeclarada Avaliacao { get; }
     public VagasDeclaradas Vagas { get; }

@@ -29,7 +29,8 @@ public sealed class ConfirmacaoDoEnvioDeDocumento(
         ArgumentNullException.ThrowIfNull(inscricao);
         ArgumentNullException.ThrowIfNull(arquivo);
         ArgumentNullException.ThrowIfNull(command);
-        _ = await documentos.ObterApresentacaoAsync(arquivo.ApresentacaoId, cancellationToken).ConfigureAwait(false)
+        Guid apresentacaoId = arquivo.ApresentacaoId ?? throw new InvalidOperationException($"O arquivo {arquivo.Id} não tem apresentação.");
+        _ = await documentos.ObterApresentacaoAsync(apresentacaoId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"O arquivo {arquivo.Id} não tem apresentação.");
         DateTimeOffset agora = timeProvider.GetUtcNow();
         return ConferirArquivo(arquivo, command.ETag, agora) is { } recusa

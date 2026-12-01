@@ -16,7 +16,7 @@ public sealed class ConferenciaDosNomesDoTitularTests
     private static RespostasAdmitidas Admitidas => new(
         new Dictionary<string, DefinicaoDaResposta> { [ConjuntoBasicoDaInscricao.NomeSocial] = new(TipoDoValorDeResposta.Texto, false, false) },
         new HashSet<string>(), new Dictionary<string, IReadOnlySet<string>>(), new HashSet<Guid>(),
-        new Dictionary<TermoNoFormulario, TermoAdmitido>());
+        new Dictionary<TermoNoFormulario, TermoAdmitido>(), FormulariosDasRespostas.Vazio);
 
     private static Dictionary<string, JsonElement> Respostas(string? nome) => new()
     {

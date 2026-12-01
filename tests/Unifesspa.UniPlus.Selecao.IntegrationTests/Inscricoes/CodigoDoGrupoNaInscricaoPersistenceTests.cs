@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class CodigoDoGrupoNaInscricaoPersistenceTests : IClassFixture<InscricaoDbFixture>
@@ -40,7 +41,7 @@ public sealed class CodigoDoGrupoNaInscricaoPersistenceTests : IClassFixture<Ins
             EstadoDaInscricao.Reidratar(SituacaoInscricao.Rascunho, null, CancelamentoDaInscricao.Reidratar(null, null, null)),
             FormularioDaInscricao.Reidratar(Guid.CreateVersion7(), PreenchimentoDoCandidato.Criar(
                 OpcoesDeCursoDaInscricao.Reidratar(null, null), CenarioDaInscricaoGravada.Respostas(("CPF", PersonasDeTeste.ErickIsaacRamos.Valor)), grupos, []),
-                new Dictionary<string, JsonElement>(StringComparer.Ordinal), CenarioDaInscricaoGravada.DefinicoesDasRespostas),
+                new Dictionary<string, JsonElement>(StringComparer.Ordinal), CenarioDaInscricaoGravada.DefinicoesDasRespostas, FormulariosDoProcessoDeTeste.Produtores(["CPF"], [CodigoDoGrupo])),
             1, new DatasDeGravacaoDaInscricao(default, null));
     }
 }

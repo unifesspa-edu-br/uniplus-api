@@ -73,7 +73,7 @@ public sealed class ObterInscricaoQueryHandlerTests
     {
         Cpf cpf = PersonasDeTeste.KevinCarvalho;
         Inscricao existente = Inscricao.Iniciar(
-            ProcessoId, cpf, "conta-original", "https://issuer", Guid.CreateVersion7()).Value!;
+            ProcessoId, cpf, "conta-original", "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
 
         IInscricaoRepository inscricaoRepository = Substitute.For<IInscricaoRepository>();
         inscricaoRepository.ObterAtivaPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>()).Returns(existente);
@@ -106,7 +106,7 @@ public sealed class ObterInscricaoQueryHandlerTests
     {
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
         (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) = DivulgacaoDeTeste.VersaoConforme(ProcessoId);
-        Inscricao existente = Inscricao.Iniciar(ProcessoId, cpf, "conta-1", "https://issuer", versao.Id).Value!;
+        Inscricao existente = Inscricao.Iniciar(ProcessoId, cpf, "conta-1", "https://issuer", versao.Id, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
         IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
         inscricoes.ObterAtivaPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>()).Returns(existente);
         return (existente, LeituraNaVersao(inscricoes, versao, configuracao));

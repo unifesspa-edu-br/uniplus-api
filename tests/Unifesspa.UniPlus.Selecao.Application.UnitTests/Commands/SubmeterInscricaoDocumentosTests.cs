@@ -67,18 +67,34 @@ public sealed class SubmeterInscricaoDocumentosTests
     }
 
     [Fact]
-    public async Task Handle_DocumentoObrigatorioVerificado_FixaArquivoELimpaOInaplicavel()
+    public async Task Handle_DocumentoObrigatorioVerificado_ConstaDoComprovante()
     {
-        (Result<ReciboDaInscricaoDto> resultado, IDocumentoDaInscricaoRepository documentos,
-            ArquivoDaApresentacao fixado, ArquivoDaApresentacao orfao, Inscricao enviada) = await EnviarAsync(comLaudo: true);
+        (Result<ReciboDaInscricaoDto> resultado, _, _, _, Inscricao enviada) = await EnviarAsync(comLaudo: true);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        fixado.ConstouDeEnvio.Should().BeTrue();
         DocumentoDoComprovante comprovante = Emitido(enviada).Documentos.Should().ContainSingle().Subject;
         comprovante.Nome.Should().Be("Laudo");
         comprovante.Situacao.Should().Be(SituacaoDoDocumento.Satisfeita.Codigo());
         comprovante.Arquivos.Should().Equal(new ArquivoDoComprovante(new string('a', 64), 1024, "PDF"));
-        await documentos.Received(1).RemoverArquivoAsync(orfao, Arg.Any<CancellationToken>());
-        await documentos.Received(1).AgendarLimpezaAsync(orfao.ChaveDefinitivaPrevista, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_ExigenciaDeixaDeSeAplicar_ConservaArquivoSemAgendarLimpeza()
+    {
+        (Result<ReciboDaInscricaoDto> resultado, IDocumentoDaInscricaoRepository documentos, _, ArquivoDaApresentacao arquivo, _) = await EnviarAsync(comLaudo: true);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        arquivo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.Verificado);
+        await documentos.DidNotReceive().RemoverArquivoAsync(arquivo, Arg.Any<CancellationToken>());
+        await documentos.DidNotReceiveWithAnyArgs().AgendarLimpezaAsync(default!, default, default);
+    }
+
+    [Fact]
+    public async Task Handle_ExigenciaAplicavel_ConservaArquivoSemAgendarLimpeza()
+    {
+        (Result<ReciboDaInscricaoDto> resultado, IDocumentoDaInscricaoRepository documentos, ArquivoDaApresentacao arquivo, _, _) = await EnviarAsync(comLaudo: true);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        arquivo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.Verificado);
+        await documentos.DidNotReceive().RemoverArquivoAsync(arquivo, Arg.Any<CancellationToken>());
+        await documentos.DidNotReceiveWithAnyArgs().AgendarLimpezaAsync(default!, default, default);
     }
 
     private (IReadOnlyList<DocumentoExigido>, IReadOnlyList<RegraDeComprovacao>) Exigencias(ProcessoSeletivo processo)
@@ -122,23 +138,21 @@ public sealed class SubmeterInscricaoDocumentosTests
 
     private (IDocumentoDaInscricaoRepository, ArquivoDaApresentacao, ArquivoDaApresentacao) MontarDocumentos(Inscricao inscricao, bool comLaudo, bool laudoEmVerificacao)
     {
-        ApresentacaoDeDocumento doLaudo = ApresentacaoDeDocumento.Criar(inscricao.Id, _laudo, null);
-        ApresentacaoDeDocumento doOutro = ApresentacaoDeDocumento.Criar(inscricao.Id, _naoSeAplica, null);
+        ApresentacaoDeDocumento doLaudo = ApresentacaoDeDocumento.Criar(inscricao.Id, Guid.NewGuid(), _laudo, null, null).Value!;
+        ApresentacaoDeDocumento doOutro = ApresentacaoDeDocumento.Criar(inscricao.Id, Guid.NewGuid(), _naoSeAplica, null, null).Value!;
         ArquivoDaApresentacao fixado = Confirmado(inscricao, doLaudo, _laudo, comLaudo);
         ArquivoDaApresentacao orfao = Confirmado(inscricao, doOutro, _naoSeAplica);
         IDocumentoDaInscricaoRepository documentos = Substitute.For<IDocumentoDaInscricaoRepository>();
         documentos.ListarApresentacoesDaInscricaoAsync(inscricao.Id, Arg.Any<CancellationToken>()).Returns([doLaudo, doOutro]);
         documentos.ListarArquivosDaInscricaoAsync(inscricao.Id, Arg.Any<CancellationToken>()).Returns(comLaudo || laudoEmVerificacao ? [fixado, orfao] : [orfao]);
-        documentos.ObterArquivoAsync(fixado.Id, Arg.Any<CancellationToken>()).Returns(fixado);
-        documentos.ObterArquivoAsync(orfao.Id, Arg.Any<CancellationToken>()).Returns(orfao);
         return (documentos, fixado, orfao);
     }
 
     private static ArquivoDaApresentacao Confirmado(Inscricao inscricao, ApresentacaoDeDocumento apresentacao, DocumentoExigido exigencia, bool verificado = true)
     {
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
-            apresentacao.Id, inscricao.Id, exigencia, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        arquivo.Confirmar("\"etag\"", TimeProvider.System);
+            apresentacao.Id, inscricao.Id, exigencia, "application/pdf", 1024, new RelogioFixo(DateTimeOffset.UnixEpoch), TimeSpan.FromMinutes(15)).Value!;
+        arquivo.Confirmar("\"etag\"", new RelogioFixo(DateTimeOffset.UnixEpoch));
         if (verificado)
         {
             arquivo.RegistrarVerificado(1024, new string('a', 64), FormatoPermitido.Pdf);

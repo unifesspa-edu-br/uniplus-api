@@ -9,6 +9,7 @@ using Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoRepository
 {
@@ -22,6 +23,47 @@ public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoReposi
 
     public async Task<ApresentacaoDeDocumento?> ObterApresentacaoAsync(Guid id, CancellationToken cancellationToken = default) =>
         await _context.ApresentacoesDeDocumento.FirstOrDefaultAsync(a => a.Id == id, cancellationToken).ConfigureAwait(false);
+
+    public async Task<Guid?> ObterPreenchimentoAsync(Guid inscricaoId, string formularioCodigo, CancellationToken cancellationToken = default)
+    {
+        PreenchimentoDoFormularioRecord? novo = _context.ChangeTracker.Entries<PreenchimentoDoFormularioRecord>()
+            .Where(static e => e.State == EntityState.Added)
+            .Select(static e => e.Entity)
+            .SingleOrDefault(p => p.InscricaoId == inscricaoId && p.FormularioCodigo == formularioCodigo
+                && p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId == null);
+        return novo?.Id ?? await _context.PreenchimentosDoFormulario.Where(p => p.InscricaoId == inscricaoId && p.FormularioCodigo == formularioCodigo
+            && p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId == null)
+            .Select(p => (Guid?)p.Id)
+            .SingleOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<Guid> CriarPreenchimentoAsync(
+        Guid inscricaoId, string formularioCodigo, string faseChave, Guid versaoId, DateTimeOffset agora, CancellationToken cancellationToken = default)
+    {
+        PreenchimentoDoFormularioRecord preenchimento = NovoPreenchimento(inscricaoId, formularioCodigo, faseChave, versaoId, agora);
+        await _context.PreenchimentosDoFormulario.AddAsync(preenchimento, cancellationToken).ConfigureAwait(false);
+        return preenchimento.Id;
+    }
+
+    private static PreenchimentoDoFormularioRecord NovoPreenchimento(
+        Guid inscricaoId, string formularioCodigo, string faseChave, Guid versaoId, DateTimeOffset agora) => new()
+        {
+            Id = Guid.CreateVersion7(),
+            InscricaoId = inscricaoId,
+            FormularioCodigo = formularioCodigo,
+            FaseChave = faseChave,
+            VersaoConfiguracaoId = versaoId,
+            Motivo = MotivoDoPreenchimento.Formulario,
+            Situacao = SituacaoDoPreenchimento.Rascunho,
+            CreatedAt = agora,
+            UpdatedAt = agora,
+        };
+
+    public async Task<ApresentacaoDeDocumento?> ObterApresentacaoVigenteAsync(
+        Guid inscricaoId, Guid exigenciaId, string? grupoCodigo, string? membroId, CancellationToken cancellationToken = default) =>
+        await _context.ApresentacoesDeDocumento.SingleOrDefaultAsync(a => a.InscricaoId == inscricaoId && a.ExigenciaId == exigenciaId
+            && a.RecursoId == null && a.GrupoCodigo == grupoCodigo && a.MembroId == membroId, cancellationToken).ConfigureAwait(false);
 
     public async Task<ArquivoDaApresentacao?> ObterArquivoAsync(Guid id, CancellationToken cancellationToken = default) =>
         await _context.ArquivosDaApresentacao.FirstOrDefaultAsync(a => a.Id == id, cancellationToken).ConfigureAwait(false);
@@ -50,19 +92,21 @@ public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoReposi
 
         _context.ArquivosDaApresentacao.Remove(arquivo);
 
-        // A apresentação sai com o último arquivo; os irmãos que continuam a seguram. Os irmãos que esta
-        // mesma gravação já remove não contam, ou a apresentação ficaria sem arquivo e sem saída.
-        List<Guid> jaRemovidos = [.. _context.ChangeTracker.Entries<ArquivoDaApresentacao>()
-            .Where(static e => e.State == EntityState.Deleted)
-            .Select(static e => e.Entity.Id)];
-        bool temIrmaos = await _context.ArquivosDaApresentacao
-            .AnyAsync(a => a.ApresentacaoId == arquivo.ApresentacaoId && !jaRemovidos.Contains(a.Id), cancellationToken)
-            .ConfigureAwait(false);
-        if (!temIrmaos
+        if (!await TemOutrosArquivosAsync(arquivo.ApresentacaoId, cancellationToken).ConfigureAwait(false)
             && await _context.ApresentacoesDeDocumento.FirstOrDefaultAsync(a => a.Id == arquivo.ApresentacaoId, cancellationToken).ConfigureAwait(false) is { } apresentacao)
         {
             _context.ApresentacoesDeDocumento.Remove(apresentacao);
         }
+    }
+
+    private async Task<bool> TemOutrosArquivosAsync(Guid? apresentacaoId, CancellationToken cancellationToken)
+    {
+        List<Guid> removidos = [.. _context.ChangeTracker.Entries<ArquivoDaApresentacao>()
+            .Where(static e => e.State == EntityState.Deleted)
+            .Select(static e => e.Entity.Id)];
+        return await _context.ArquivosDaApresentacao
+            .AnyAsync(a => a.ApresentacaoId == apresentacaoId && !removidos.Contains(a.Id), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<ApresentacaoDeDocumento>> ListarApresentacoesDaInscricaoAsync(

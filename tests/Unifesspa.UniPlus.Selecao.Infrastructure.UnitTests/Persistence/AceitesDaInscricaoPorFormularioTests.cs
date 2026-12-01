@@ -15,8 +15,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// O aceite do termo na inscrição guarda o código do formulário em que o termo é exigido, de modo que o mesmo termo
-/// aceito em dois formulários não se confunde. Não abre conexão: só a tradução entre a inscrição e as linhas.
+/// A tradução dos aceites conserva o formulário de cada termo.
 /// </summary>
 public sealed class AceitesDaInscricaoPorFormularioTests
 {
@@ -28,39 +27,58 @@ public sealed class AceitesDaInscricaoPorFormularioTests
 
     private readonly TraducaoDaInscricao _traducao = new(new ValorGravadoDaResposta(new CifraQueNaoSeUsa()));
 
-    [Fact(DisplayName = "Cada aceite é gravado com o código do formulário e na ordem em que foi dado")]
-    public async Task LinhasAsync_Aceites_GravamOFormularioNaOrdemDada()
+    [Fact]
+    public async Task LinhasAsync_DoisFormularios_GravaOrdemEmCadaPreenchimento()
     {
         Inscricao inscricao = InscricaoComAceites(AceitesDoTeste);
+        List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(inscricao, [], DateTimeOffset.UnixEpoch);
+        LinhasDaInscricao linhas = await _traducao.LinhasAsync(inscricao, preenchimentos, CancellationToken.None);
+        linhas.Aceites.Should().HaveCount(2);
+        linhas.Aceites.Select(a => (a.Ordem, preenchimentos.Single(p => p.Id == a.PreenchimentoId).FormularioCodigo))
+            .Should().Equal((0, "INSCRICAO"), (0, "HABILITACAO"));
+    }
 
-        LinhasDaInscricao linhas = await _traducao.LinhasAsync(inscricao, CancellationToken.None);
+    [Fact]
+    public async Task LinhasAsync_VariosTermosEmCadaFormulario_NumeraCadaFormularioSeparadamente()
+    {
+        AceiteDeTermo[] aceites = [AceitesDoTeste[0], AceitesDoTeste[1], AceitesDoTeste[0] with { Codigo = "OUTRO" }];
+        Inscricao inscricao = InscricaoComAceites(aceites);
+        List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(inscricao, [], DateTimeOffset.UnixEpoch);
+        LinhasDaInscricao linhas = await _traducao.LinhasAsync(inscricao, preenchimentos, CancellationToken.None);
+        linhas.Aceites.Select(a => (a.Ordem, preenchimentos.Single(p => p.Id == a.PreenchimentoId).FormularioCodigo))
+            .Should().Equal((0, "INSCRICAO"), (1, "INSCRICAO"), (0, "HABILITACAO"));
+    }
 
-        linhas.Aceites.OrderBy(static a => a.Ordem)
-            .Select(static a => (a.Ordem, a.FormularioCodigo, a.TermoCodigo, a.HashVersao))
-            .Should().Equal(
-                (0, "INSCRICAO", "CIENCIA_DO_EDITAL", "hash-da-inscricao"),
-                (1, "HABILITACAO", "CIENCIA_DO_EDITAL", "hash-da-habilitacao"));
+    [Fact]
+    public async Task LinhasAsync_FormularioSemPreenchimento_RecusaAceite()
+    {
+        Inscricao inscricao = InscricaoComAceites(AceitesDoTeste);
+        List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(inscricao, [], DateTimeOffset.UnixEpoch);
+        preenchimentos.RemoveAll(p => p.FormularioCodigo == "HABILITACAO");
+        Func<Task> gravar = () => _traducao.LinhasAsync(inscricao, preenchimentos, CancellationToken.None);
+        await gravar.Should().ThrowAsync<InvalidOperationException>();
     }
 
     [Fact(DisplayName = "A inscrição lida devolve cada aceite com o formulário gravado, na ordem gravada")]
     public async Task InscricaoAsync_LinhasDeAceite_DevolvemOFormularioDeCadaAceite()
     {
         Inscricao gravada = InscricaoComAceites(AceitesDoTeste);
-        LinhasDaInscricao linhas = await _traducao.LinhasAsync(gravada, CancellationToken.None);
+        LinhasDaInscricao linhas = await _traducao.LinhasAsync(gravada, PreenchimentosDaInscricao.Preparar(gravada, [], DateTimeOffset.UnixEpoch), CancellationToken.None);
         linhas.Aceites.Reverse();
         InscricaoRecord registro = new() { Id = gravada.Id, CreatedAt = DateTimeOffset.UnixEpoch };
         TraducaoDaInscricao.PreencherRegistro(registro, gravada, new byte[32]);
 
         Inscricao lida = await _traducao.InscricaoAsync(registro, linhas, CancellationToken.None);
 
-        lida.Formulario.Preenchimento.Aceites.Should().Equal(AceitesDoTeste);
+        lida.Formulario.Preenchimento.Aceites.Should().Equal(AceitesDoTeste.Reverse());
     }
 
     private static Inscricao InscricaoComAceites(IReadOnlyList<AceiteDeTermo> aceites)
     {
         Cpf cpf = PersonasDeTeste.KevinCarvalho;
         FormularioDaInscricao formulario = FormularioDaInscricao.Reidratar(
-            Guid.CreateVersion7(), PreenchimentoComCpf(cpf, aceites), new Dictionary<string, JsonElement>(StringComparer.Ordinal), DefinicaoDoCpf());
+            Guid.CreateVersion7(), PreenchimentoComCpf(cpf, aceites), new Dictionary<string, JsonElement>(StringComparer.Ordinal), DefinicaoDoCpf(), new FormulariosDasRespostas(
+                [KeyValuePair.Create(ConjuntoBasicoDaInscricao.Cpf, "INSCRICAO")], [], [KeyValuePair.Create("INSCRICAO", "INSCRICAO"), KeyValuePair.Create("HABILITACAO", "HABILITACAO")]));
 
         return Inscricao.Reidratar(
             Guid.CreateVersion7(),

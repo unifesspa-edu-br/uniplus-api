@@ -15,8 +15,7 @@ using Kernel.Results;
 public sealed class RegistroDoEnvioDaInscricao(
     IInscricaoRepository inscricoes,
     IComprovanteDaInscricaoRepository comprovantes,
-    IGeradorDeNumeroInscricao numeros,
-    DocumentosEnviadosDaInscricao documentos)
+    IGeradorDeNumeroInscricao numeros)
 {
     public async Task<Result<ReciboDaInscricaoDto>> RegistrarAsync(
         EnvioConferido envio, PrecondicaoIfMatch precondicao, CancellationToken cancellationToken)
@@ -29,7 +28,7 @@ public sealed class RegistroDoEnvioDaInscricao(
         Result<ComprovanteInscricao> submetido = Submeter(envio, numero, precondicao, arquivos);
         return submetido.IsFailure
             ? Result<ReciboDaInscricaoDto>.ValidationFailure(submetido.Errors)
-            : await RegistrarEvidenciaAsync(envio, submetido.Value!, arquivos, emitidos + 1, cancellationToken).ConfigureAwait(false);
+            : await RegistrarEvidenciaAsync(envio, submetido.Value!, emitidos + 1, cancellationToken).ConfigureAwait(false);
     }
 
     private static Result<ComprovanteInscricao> Submeter(
@@ -42,11 +41,10 @@ public sealed class RegistroDoEnvioDaInscricao(
     }
 
     private async Task<Result<ReciboDaInscricaoDto>> RegistrarEvidenciaAsync(
-        EnvioConferido envio, ComprovanteInscricao comprovante, IReadOnlyList<ArquivoConfirmado> arquivos,
+        EnvioConferido envio, ComprovanteInscricao comprovante,
         int numeroDoComprovante, CancellationToken cancellationToken)
     {
         EnvioPreparado pedido = envio.Entrada.Pedido;
-        await documentos.ConciliarNoEnvioAsync(envio.Arquivos, envio.Avaliacao, arquivos, pedido.Instante, cancellationToken).ConfigureAwait(false);
         await inscricoes.AtualizarAsync(pedido.Inscricao, cancellationToken).ConfigureAwait(false);
         await comprovantes.AdicionarComprovanteAsync(comprovante, cancellationToken).ConfigureAwait(false);
         return Result<ReciboDaInscricaoDto>.Success(new ReciboDaInscricaoDto(

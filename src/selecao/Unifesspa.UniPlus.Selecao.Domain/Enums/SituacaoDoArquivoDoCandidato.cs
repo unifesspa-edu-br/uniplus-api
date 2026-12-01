@@ -19,4 +19,8 @@ public enum SituacaoDoArquivoDoCandidato
     Recusado = 3,
     [CodigoDeContrato("REENVIO_NECESSARIO", "Reenvio necessário", Descricao = "O arquivo precisa ser enviado novamente.")]
     ReenvioNecessario = 4,
+    [CodigoDeContrato("SUBSTITUIDO", "Substituído", Descricao = "O arquivo foi substituído.")]
+    Substituido = 5,
+    [CodigoDeContrato("RETIRADO", "Retirado", Descricao = "O arquivo foi retirado.")]
+    Retirado = 6,
 }

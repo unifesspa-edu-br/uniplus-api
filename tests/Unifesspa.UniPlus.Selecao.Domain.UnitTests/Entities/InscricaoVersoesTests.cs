@@ -20,6 +20,18 @@ using static InscricaoDeTeste;
 
 public sealed class InscricaoVersoesTests
 {
+    [Fact]
+    public void RegistrarInicioDoEnvioDeDocumento_Inscricao_IncrementaRevisaoEAtualizaETag()
+    {
+        Inscricao inscricao = NovaInscricao();
+        int revisao = inscricao.Revisao;
+
+        inscricao.RegistrarInicioDoEnvioDeDocumento();
+
+        inscricao.Revisao.Should().Be(revisao + 1);
+        inscricao.ETag.Should().Be($"\"{inscricao.Id}:{revisao + 1}:{inscricao.Formulario.VersaoFormularioId}\"");
+    }
+
     [Fact(DisplayName = "Reidratar reconstrói o estado persistido, com os valores de domínio e a revisão")]
     public void Reidratar_ReconstroiEstadoPersistido()
     {
@@ -62,7 +74,7 @@ public sealed class InscricaoVersoesTests
             TitularDaInscricao.Reidratar(PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer"),
             EstadoDaInscricao.Reidratar(SituacaoInscricao.Cancelada, "000123", CancelamentoDaInscricao.Reidratar(null, "conta-1", "motivo")),
             FormularioDaInscricao.Reidratar(VersaoFormulario, PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), Respostas(), SemGrupos(), SemAceites()),
-                SemDerivados(), DefinicoesDasRespostas), 3, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
+                SemDerivados(), DefinicoesDasRespostas, FormulariosDasRespostas.Vazio), 3, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
 
         inscricao.UpdatedAt.Should().BeNull();
         inscricao.Estado.Cancelamento!.CanceladaEm.Should().BeNull();
@@ -166,5 +178,5 @@ public sealed class InscricaoVersoesTests
     private static FormularioDaInscricao FormularioComOferta(Guid oferta) =>
         FormularioDaInscricao.Reidratar(VersaoFormulario,
             PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(oferta, null), Respostas(), SemGrupos(), SemAceites()),
-            SemDerivados(), DefinicoesDasRespostas);
+            SemDerivados(), DefinicoesDasRespostas, FormulariosDasRespostas.Vazio);
 }

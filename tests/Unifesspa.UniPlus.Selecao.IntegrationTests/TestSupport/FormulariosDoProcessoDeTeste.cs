@@ -7,7 +7,11 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -16,11 +20,35 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 internal static class FormulariosDoProcessoDeTeste
 {
+    private static readonly DateTimeOffset InstantePadrao = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
     public const string Inscricao = "INSCRICAO";
 
     public const string PedidoDeIsencao = "PEDIDO_DE_ISENCAO";
 
     public const string Habilitacao = "HABILITACAO";
+
+    public static FormulariosDasRespostas Produtores(IEnumerable<string> dados, IEnumerable<string> grupos) => new(
+        dados.Select(codigo => KeyValuePair.Create(codigo, Inscricao)),
+        grupos.Select(codigo => KeyValuePair.Create(codigo, Inscricao)),
+        [KeyValuePair.Create(Inscricao, "INSCRICAO")]);
+
+    public static PreenchimentoDoFormularioRecord CriarPreenchimento(UniPlusDbContext db, Inscricao inscricao)
+    {
+        PreenchimentoDoFormularioRecord preenchimento = new()
+        {
+            Id = Guid.CreateVersion7(),
+            InscricaoId = inscricao.Id,
+            FormularioCodigo = Inscricao,
+            FaseChave = "INSCRICAO",
+            VersaoConfiguracaoId = inscricao.Formulario.VersaoFormularioId,
+            Motivo = MotivoDoPreenchimento.Formulario,
+            Situacao = SituacaoDoPreenchimento.Rascunho,
+            CreatedAt = InstantePadrao,
+        };
+        db.PreenchimentosDoFormulario.Add(preenchimento);
+        return preenchimento;
+    }
 
     public static CodigoDoFormulario Codigo(string valor) => CodigoDoFormulario.Criar(valor).Value!;
 

@@ -2,7 +2,10 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
@@ -12,7 +15,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// O início do envio de documento da inscrição: a exigência na configuração congelada da versão da inscrição,
-/// a ocorrência, a apresentação reaproveitada só por id explícito e a disputa da revisão da inscrição.
+/// a pessoa, a apresentação e a disputa da revisão da inscrição.
 /// </summary>
 public sealed class IniciarEnvioDeDocumentoDaInscricaoCommandHandlerTests
 {
@@ -34,34 +37,68 @@ public sealed class IniciarEnvioDeDocumentoDaInscricaoCommandHandlerTests
         await _cenario.UnidadeDeTrabalho.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "O iniciar avança a revisão da inscrição, e quem perde a disputa não cria arquivo")]
-    public async Task Iniciar_DisputaDaRevisao_PerdidaNaoCriaArquivo()
+    [Fact(DisplayName = "O início avança e grava a revisão junto do arquivo")]
+    public async Task Iniciar_EnvioPendente_GravaRevisao()
     {
         Inscricao inscricao = _cenario.Rascunho();
+        int revisaoLida = inscricao.Revisao;
+
         (await _cenario.Iniciar(_cenario.Laudo)).IsSuccess.Should().BeTrue();
-        await _cenario.Inscricoes.Received(1).TentarAvancarRevisaoAsync(inscricao.Id, inscricao.Revisao, false, Arg.Any<CancellationToken>());
 
-        _cenario.Documentos.ClearReceivedCalls();
-        _cenario.Inscricoes.TentarAvancarRevisaoAsync(inscricao.Id, inscricao.Revisao, false, Arg.Any<CancellationToken>()).Returns(false);
-
-        (await _cenario.Iniciar(_cenario.Laudo)).Error!.Code.Should().Be(DocumentoDaInscricaoErrorCodes.InscricaoAlterada);
-        await _cenario.Documentos.DidNotReceive().AdicionarArquivoAsync(Arg.Any<ArquivoDaApresentacao>(), Arg.Any<CancellationToken>());
+        inscricao.Revisao.Should().Be(revisaoLida + 1);
+        await _cenario.Inscricoes.Received(1).AtualizarAsync(inscricao, Arg.Any<CancellationToken>());
+        await _cenario.UnidadeDeTrabalho.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "O rascunho que adota a versão divulgada tem a adoção gravada junto do envio pendente")]
     public async Task Iniciar_AdocaoDeVersao_EGravada()
     {
         Inscricao inscricao = _cenario.Rascunho();
-        VersaoConfiguracao divulgada = DivulgacaoDeTeste.VersaoConforme(_cenario.ProcessoId).Versao;
-        DivulgacaoDeTeste.ConfigurarFixadaEDivulgada(
-            _cenario.Processos, _cenario.Codecs, _cenario.Configuracao,
-            fixada: (_cenario.Versao, DivulgacaoDeTeste.FimDoPeriodo), divulgada: (divulgada, DivulgacaoDeTeste.FimDoPeriodo));
+        int revisaoLida = inscricao.Revisao;
+        VersaoConfiguracao divulgada = DivulgarNovaVersao();
 
         (await _cenario.Iniciar(_cenario.Laudo)).IsSuccess.Should().BeTrue();
 
         inscricao.Formulario.VersaoFormularioId.Should().Be(divulgada.Id);
+        inscricao.Revisao.Should().Be(revisaoLida + 2);
         await _cenario.Inscricoes.Received(1).AtualizarAsync(inscricao, Arg.Any<CancellationToken>());
-        await _cenario.Inscricoes.DidNotReceive().TentarAvancarRevisaoAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+        await _cenario.UnidadeDeTrabalho.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Conflito de revisão na gravação descarta as alterações e devolve inscrição alterada")]
+    public async Task Iniciar_ConcorrenciaNaGravacao_DescartaAlteracoes()
+    {
+        Inscricao inscricao = _cenario.Rascunho();
+        DivulgarNovaVersao();
+        _cenario.UnidadeDeTrabalho.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
+            .ThrowsAsync(new DbUpdateConcurrencyException("conflito sintético"));
+
+        (await _cenario.Iniciar(_cenario.Laudo)).Error!.Code.Should().Be(DocumentoDaInscricaoErrorCodes.InscricaoAlterada);
+
+        await _cenario.Inscricoes.Received(1).AtualizarAsync(inscricao, Arg.Any<CancellationToken>());
+        await _cenario.Documentos.Received(1).AdicionarArquivoAsync(Arg.Any<ArquivoDaApresentacao>(), Arg.Any<CancellationToken>());
+        _cenario.UnidadeDeTrabalho.Received(1).DescartarAlteracoesNaoSalvas();
+    }
+
+    private VersaoConfiguracao DivulgarNovaVersao()
+    {
+        VersaoConfiguracao divulgada = DivulgacaoDeTeste.VersaoConforme(_cenario.ProcessoId).Versao;
+        DivulgacaoDeTeste.ConfigurarFixadaEDivulgada(_cenario.Processos, _cenario.Codecs, _cenario.Configuracao,
+            fixada: (_cenario.Versao, DivulgacaoDeTeste.FimDoPeriodo), divulgada: (divulgada, DivulgacaoDeTeste.FimDoPeriodo));
+        return divulgada;
+    }
+
+    [Fact(DisplayName = "Falha no início descarta as alterações sem salvar")]
+    public async Task Iniciar_FalhaNoInicio_DescartaSemSalvar()
+    {
+        _cenario.Rascunho();
+
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.Iniciar(CenarioDosDocumentosDaInscricaoDeTeste.Exigencia("OUTRA"));
+
+        resultado.IsFailure.Should().BeTrue();
+        _cenario.UnidadeDeTrabalho.Received(1).DescartarAlteracoesNaoSalvas();
+        await _cenario.UnidadeDeTrabalho.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
     }
 
     [Fact(DisplayName = "Exigência ausente da configuração congelada da inscrição não recebe arquivo")]
@@ -104,11 +141,11 @@ public sealed class IniciarEnvioDeDocumentoDaInscricaoCommandHandlerTests
         }
     }
 
-    [Fact(DisplayName = "A apresentação só é reaproveitada com o id explícito e da mesma exigência; sem o id, abre-se outra")]
-    public async Task Iniciar_Apresentacao_SoReaproveitaPorIdExplicito()
+    [Fact(DisplayName = "A apresentação informada deve ser da mesma exigência e inscrição")]
+    public async Task Iniciar_ApresentacaoInformada_ConfereExigenciaEInscricao()
     {
         Inscricao inscricao = _cenario.Rascunho("dep-1");
-        ApresentacaoDeDocumento doLaudo = ApresentacaoDeDocumento.Criar(inscricao.Id, _cenario.Laudo, null);
+        ApresentacaoDeDocumento doLaudo = ApresentacaoDeDocumento.Criar(inscricao.Id, Guid.NewGuid(), _cenario.Laudo, null, null).Value!;
         _cenario.Documentos.ObterApresentacaoAsync(doLaudo.Id, Arg.Any<CancellationToken>()).Returns(doLaudo);
 
         (await _cenario.Iniciar(_cenario.Certidao, "dep-1", doLaudo.Id)).Error!.Code.Should().Be(DocumentoDaInscricaoErrorCodes.ApresentacaoNaoEncontrada);
@@ -142,7 +179,7 @@ public sealed class IniciarEnvioDeDocumentoDaInscricaoCommandHandlerTests
         resultado.Errors.Select(static e => e.Field).Should().Equal(ausentes);
         resultado.Errors.Should().OnlyContain(static e => e.Error.Code == CodigosDeValidacao.Obrigatorio);
         await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
-        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().TentarAvancarRevisaoAsync(default, default, default, default);
+        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
         await _cenario.Documentos.DidNotReceive().AdicionarArquivoAsync(Arg.Any<ArquivoDaApresentacao>(), Arg.Any<CancellationToken>());
         await _cenario.UnidadeDeTrabalho.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
@@ -171,7 +208,7 @@ public sealed class IniciarEnvioDeDocumentoDaInscricaoCommandHandlerTests
             ("tamanhoBytes", CodigosDeValidacao.Obrigatorio),
             ("tipoDeMidia", DocumentoDaInscricaoErrorCodes.FormatoNaoAceitoPelaExigencia));
         await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
-        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().TentarAvancarRevisaoAsync(default, default, default, default);
+        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
         await _cenario.UnidadeDeTrabalho.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -237,30 +274,33 @@ public sealed class IniciarEnvioDeDocumentoDaInscricaoCommandHandlerTests
         await ConferirInscricaoIntactaAsync();
     }
 
-    [Fact(DisplayName = "Pedido completo com ocorrência inválida, formato que a exigência não aceita e tamanho zero recusa os três juntos")]
-    public async Task Iniciar_PedidoCompletoComTresRecusasIndependentes_RecusaOsTres()
+    [Fact(DisplayName = "Pedido com pessoa ausente, apresentação de outra exigência, formato e tamanho inválidos recusa as quatro causas")]
+    public async Task Iniciar_PedidoComQuatroCausas_RecusaNaOrdem()
     {
-        _cenario.Rascunho();
-
-        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(_cenario.Laudo.Id, 0, "image/png", "ocorrencia-que-nao-existe");
+        Inscricao inscricao = _cenario.Rascunho();
+        ApresentacaoDeDocumento outra = ApresentacaoDeDocumento.Criar(inscricao.Id, Guid.NewGuid(), _cenario.Laudo, null, null).Value!;
+        _cenario.Documentos.ObterApresentacaoAsync(outra.Id, Arg.Any<CancellationToken>()).Returns(outra);
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(
+            _cenario.Certidao.Id, ArquivoDaApresentacao.TetoAbsolutoBytes + 1, "image/png", "pessoa-ausente", outra.Id);
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("ocorrenciaId", DocumentoDaInscricaoErrorCodes.OcorrenciaInvalida),
+            ("apresentacaoId", DocumentoDaInscricaoErrorCodes.ApresentacaoNaoEncontrada),
             ("tipoDeMidia", DocumentoDaInscricaoErrorCodes.FormatoNaoAceitoPelaExigencia),
-            ("tamanhoBytes", DocumentoDaInscricaoErrorCodes.ArquivoVazio));
+            ("tamanhoBytes", DocumentoDaInscricaoErrorCodes.TamanhoExcedido));
     }
 
-    [Fact(DisplayName = "Pedido completo com exigência inexistente, tipo de mídia que a API nunca aceita e tamanho zero recusa os três juntos")]
+    [Fact(DisplayName = "Pedido completo com exigência inexistente, tipo de mídia que a API nunca aceita e tamanho acima do teto recusa os três juntos")]
     public async Task Iniciar_PedidoCompletoComExigenciaInexistente_SomaMidiaETamanho()
     {
         _cenario.Rascunho();
 
-        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(Guid.CreateVersion7(), 0, "text/plain");
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(Guid.CreateVersion7(), ArquivoDaApresentacao.TetoAbsolutoBytes + 1, "text/plain", "pessoa-ausente", Guid.NewGuid());
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("exigenciaId", DocumentoDaInscricaoErrorCodes.ExigenciaNaoEncontrada),
             ("tipoDeMidia", DocumentoDaInscricaoErrorCodes.FormatoNaoAceitoPelaExigencia),
-            ("tamanhoBytes", DocumentoDaInscricaoErrorCodes.ArquivoVazio));
+            ("tamanhoBytes", DocumentoDaInscricaoErrorCodes.TamanhoExcedido));
     }
 
     [Fact(DisplayName = "Tamanho ausente e apresentação que não existe saem juntos, e a inscrição não é alterada")]
@@ -317,7 +357,7 @@ public sealed class IniciarEnvioDeDocumentoDaInscricaoCommandHandlerTests
     private async Task ConferirInscricaoIntactaAsync()
     {
         await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
-        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().TentarAvancarRevisaoAsync(default, default, default, default);
+        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
         await _cenario.Documentos.DidNotReceive().AdicionarArquivoAsync(Arg.Any<ArquivoDaApresentacao>(), Arg.Any<CancellationToken>());
         await _cenario.UnidadeDeTrabalho.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }

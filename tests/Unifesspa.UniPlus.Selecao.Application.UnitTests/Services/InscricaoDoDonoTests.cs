@@ -47,7 +47,7 @@ public sealed class InscricaoDoDonoTests
     public async Task ObterAtivaAsync_InscricaoEncontrada_ConfereConta(string conta, bool aceita)
     {
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
-        Inscricao inscricao = Inscricao.Iniciar(_processoId, cpf, "conta-original", "https://issuer", Guid.CreateVersion7()).Value!;
+        Inscricao inscricao = Inscricao.Iniciar(_processoId, cpf, "conta-original", "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
         _usuario.Cpf.Returns(cpf.Valor);
         _usuario.UserId.Returns(conta);
         _inscricoes.ObterAtivaPorProcessoECpfAsync(_processoId, cpf, Arg.Any<CancellationToken>()).Returns(inscricao);

@@ -182,6 +182,8 @@ public sealed record EntradaCanonicalizacao(
 {
     public IReadOnlyList<Domain.ProcessosSeletivos.Dados.DatasDeReferenciaDosDados.DataDoDado>? DatasDeReferenciaDosDados { get; init; }
 
+    public IReadOnlyList<Domain.ProcessosSeletivos.Dados.FormulariosDonosDosDadosCalculados.DonoDoDado>? DonosDosDadosCalculados { get; init; }
+
     public ConfiguracaoDeclarada? Configuracao { get; init; }
 
     public ConfiguracaoPublicada? ConfiguracaoPublicada { get; init; }

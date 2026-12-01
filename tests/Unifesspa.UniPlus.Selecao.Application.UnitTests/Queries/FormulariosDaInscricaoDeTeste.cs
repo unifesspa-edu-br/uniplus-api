@@ -79,7 +79,7 @@ internal static class FormulariosDaInscricaoDeTeste
             portas.Codecs, CancellationToken.None);
 
     internal static Inscricao Rascunho(Cpf cpf, VersaoConfiguracao versao) =>
-        Inscricao.Iniciar(ProcessoId, cpf, "conta-1", "https://issuer", versao.Id).Value!;
+        Inscricao.Iniciar(ProcessoId, cpf, "conta-1", "https://issuer", versao.Id, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
 
     internal static PortasDaInscricaoDeTeste PortasNaVersao(Cpf cpf, Inscricao inscricao, VersaoConfiguracao versao, EnvelopeReidratado envelope) =>
         PortasNaVersao(cpf, inscricao, versao, RegistroReidratando(envelope));

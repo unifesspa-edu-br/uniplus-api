@@ -88,14 +88,14 @@ internal sealed class ApoioDaListaDeInscricoes(TimeProvider relogio)
     }
 
     internal static Inscricao Rascunho(Cpf cpf, Guid processoId) =>
-        Inscricao.Iniciar(processoId, cpf, "conta-1", "https://issuer", Guid.CreateVersion7()).Value!;
+        Inscricao.Iniciar(processoId, cpf, "conta-1", "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
 
     internal static Inscricao Enviada(Cpf cpf, Guid processoId) => InscricaoEnviadaDeTeste.Enviar(Rascunho(cpf, processoId));
 
     internal static Inscricao ComRespostas(Cpf cpf, string contaId, Guid processoId, Dictionary<string, JsonElement> respostas)
     {
         Inscricao inscricao = Inscricao.Iniciar(
-            processoId, cpf, contaId, "https://issuer", Guid.CreateVersion7()).Value!;
+            processoId, cpf, contaId, "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
         inscricao.Salvar(PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(null, null), respostas, new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), []), DefinicoesDeTeste.Das(respostas) with { NomeCivilDoLogin = cpf.Valor == PersonasDeTeste.KevinCarvalho.Valor ? PersonasDeTeste.NomeKevinCarvalho : PersonasDeTeste.NomeFernandaDrumond, NomeSocialDoLogin = respostas.TryGetValue("NOME_SOCIAL", out JsonElement nomeSocial) ? nomeSocial.GetString() : null }, PrecondicaoIfMatch.DeTags([inscricao.ETag])).IsSuccess.Should().BeTrue();
         return inscricao;
     }
@@ -111,14 +111,14 @@ internal sealed class ApoioDaListaDeInscricoes(TimeProvider relogio)
             TitularDaInscricao.Reidratar(cpf, "conta-1", "https://issuer"),
             EstadoDaInscricao.Reidratar(SituacaoInscricao.Cancelada, "000123", CancelamentoDaInscricao.Reidratar(DivulgacaoDeTeste.DentroDoPeriodo, "conta-1", "a pedido do candidato")),
             FormularioDaInscricao.Reidratar(Guid.CreateVersion7(), PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
-                new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>()), 2, new DatasDeGravacaoDaInscricao(default, null));
+                new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio), 2, new DatasDeGravacaoDaInscricao(default, null));
 
     internal static Inscricao ComOpcoes(Cpf cpf, Guid processoId, Guid versaoId, Guid? primeira, Guid? segunda) =>
         Inscricao.Reidratar(Guid.CreateVersion7(), processoId,
             TitularDaInscricao.Reidratar(cpf, "conta-1", "https://issuer"),
             EstadoDaInscricao.Reidratar(SituacaoInscricao.Rascunho, null, CancelamentoDaInscricao.Reidratar(null, null, null)),
             FormularioDaInscricao.Reidratar(versaoId, PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(primeira, segunda), new Dictionary<string, JsonElement>(), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
-                new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>()), 1, new DatasDeGravacaoDaInscricao(default, null));
+                new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio), 1, new DatasDeGravacaoDaInscricao(default, null));
 
     internal static EnvelopeReidratado EnvelopeComOfertas(params ConfiguracaoDistribuicaoVagas[] distribuicao)
     {

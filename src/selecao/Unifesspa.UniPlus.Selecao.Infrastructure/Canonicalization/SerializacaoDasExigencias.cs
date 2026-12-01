@@ -28,19 +28,31 @@ internal static class SerializacaoDasExigencias
         ProcessoSeletivo processo,
         ResultadoConformidade? conformidade,
         IReadOnlyDictionary<string, MetadadoDadoCongelado>? metadadosDadosCongelados,
-        IReadOnlyList<Domain.ProcessosSeletivos.Dados.DatasDeReferenciaDosDados.DataDoDado> datas) => new()
+        IReadOnlyList<Domain.ProcessosSeletivos.Dados.DatasDeReferenciaDosDados.DataDoDado> datas,
+        IReadOnlyList<Domain.ProcessosSeletivos.Dados.FormulariosDonosDosDadosCalculados.DonoDoDado> donos) => new()
         {
             ["exigencias"] = SerializarExigencias(processo.DocumentosExigidos),
             ["obrigatoriedades"] = SerializarObrigatoriedades(conformidade),
             ["referenciaTemporalDosDados"] = processo.ReferenciaTemporalDados is { } referencia ? SerializacaoDaReferenciaTemporal.Serializar(referencia) : null,
-            ["datasDeReferenciaDosDados"] = new JsonArray([.. datas.OrderBy(static item => item.Dado, StringComparer.Ordinal).Select(static item => (JsonNode)new JsonObject
-            {
-                ["dado"] = item.Dado,
-                ["data"] = item.Data.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                ["faseDeOrigemId"] = item.FaseDeOrigemId,
-            })]),
+            ["datasDeReferenciaDosDados"] = SerializarDatasDeReferencia(datas),
+            ["donosDosDadosCalculados"] = SerializarDonosDosDadosCalculados(donos),
             ["definicoesDosDados"] = SerializacaoDosDados.SerializarMetadadosDados(metadadosDadosCongelados),
         };
+
+    private static JsonArray SerializarDatasDeReferencia(IReadOnlyList<Domain.ProcessosSeletivos.Dados.DatasDeReferenciaDosDados.DataDoDado> datas) =>
+        new([.. datas.OrderBy(static item => item.Dado, StringComparer.Ordinal).Select(static item => (JsonNode)new JsonObject
+        {
+            ["dado"] = item.Dado,
+            ["data"] = item.Data.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["faseDeOrigemId"] = item.FaseDeOrigemId,
+        })]);
+
+    private static JsonArray SerializarDonosDosDadosCalculados(IReadOnlyList<Domain.ProcessosSeletivos.Dados.FormulariosDonosDosDadosCalculados.DonoDoDado> donos) =>
+        new([.. donos.OrderBy(static item => item.Dado, StringComparer.Ordinal).Select(static item => (JsonNode)new JsonObject
+        {
+            ["dado"] = item.Dado,
+            ["formulario"] = item.FormularioCodigo,
+        })]);
 
     internal static JsonArray SerializarRegrasDeComprovacao(ProcessoSeletivo processo) =>
         new([.. processo.RegrasDeComprovacaoSemGrupo.Select(static r => (JsonNode)SerializarRegra(r))]);

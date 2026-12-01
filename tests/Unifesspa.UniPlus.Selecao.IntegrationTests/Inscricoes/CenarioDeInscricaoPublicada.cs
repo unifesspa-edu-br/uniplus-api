@@ -75,7 +75,7 @@ internal sealed class CenarioDeInscricaoPublicada
         UniPlusDbContext db, Guid processoId, IUserContext usuario, IConferenciaEnderecoGeo? geo = null) =>
         await IniciarInscricaoCommandHandler.Handle(new IniciarInscricaoCommand(processoId), NovoRepositorioDeInscricao(db), usuario,
             new InicioDaInscricao(NovoRepositorioDeInscricao(db), new CertameDivulgadoRepository(db), ProcessoSeletivoRepositoryDeTeste.Criar(db),
-                new PeriodoDaInscricaoResolver(new CertameDivulgadoRepository(db), ProcessoSeletivoRepositoryDeTeste.Criar(db), RegistroCodecs, Fuso()), usuario, DentroDoPeriodo),
+                new PeriodoDaInscricaoResolver(new CertameDivulgadoRepository(db), ProcessoSeletivoRepositoryDeTeste.Criar(db), RegistroCodecs, Fuso()), usuario, DentroDoPeriodo, RegistroCodecs),
             Leitura(db, geo ?? Substitute.For<IConferenciaEnderecoGeo>()), db, CancellationToken.None);
 
     /// <summary>Inicia a inscrição da Fernanda no processo publicado e devolve o ETag com que ela é enviada.</summary>
@@ -129,7 +129,7 @@ internal sealed class CenarioDeInscricaoPublicada
                 new VersaoDaInscricaoResolver(certames, processos, RegistroCodecs), new ContextoDaVersaoFixadaResolver(processos, RegistroCodecs), DentroDoPeriodo),
             new ConferenciaDoEnvioDaInscricao(new ConferenciaDoEnderecoDaInscricao(geo), new ConferenciaDosMunicipiosDaInscricao(geo),
                 documentos, Fuso(), UsuarioComCpf(PersonasDeTeste.FernandaDrumond)),
-            new RegistroDoEnvioDaInscricao(NovoRepositorioDeInscricao(db), comprovantes ?? NovoRepositorioDeComprovantes(db), GeradorQueDevolve(numero), documentos));
+            new RegistroDoEnvioDaInscricao(NovoRepositorioDeInscricao(db), comprovantes ?? NovoRepositorioDeComprovantes(db), GeradorQueDevolve(numero)));
     }
 
     public async Task<Result<InscricaoDto>> SalvarAsync(

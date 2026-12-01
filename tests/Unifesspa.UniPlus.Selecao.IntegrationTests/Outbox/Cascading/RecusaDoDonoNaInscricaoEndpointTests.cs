@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -102,7 +103,7 @@ public sealed class RecusaDoDonoNaInscricaoEndpointTests
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         (ProcessoSeletivo processo, _) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"Dono da inscrição {Guid.CreateVersion7()}" });
-        Inscricao rascunho = Inscricao.Iniciar(processo.Id, PersonasDeTeste.FernandaDrumond, Dono, TestAuthHandler.DefaultIssuer, Guid.CreateVersion7()).Value!;
+        Inscricao rascunho = CenarioDaInscricaoGravada.NovaInscricao(PersonasDeTeste.FernandaDrumond, processo.Id, Dono, TestAuthHandler.DefaultIssuer);
         await escopo.ServiceProvider.GetRequiredService<IInscricaoRepository>().AdicionarAsync(rascunho);
         await escopo.ServiceProvider.GetRequiredService<IUnitOfWork>().SalvarAlteracoesAsync();
         return processo.Id;

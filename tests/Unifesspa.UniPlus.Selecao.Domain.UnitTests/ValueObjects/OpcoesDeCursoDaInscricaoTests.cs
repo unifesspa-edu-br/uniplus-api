@@ -13,7 +13,8 @@ public sealed class OpcoesDeCursoDaInscricaoTests
     private static readonly Guid Segunda = Guid.Parse("00000000-0000-0000-0000-000000000002");
     private static RespostasAdmitidas Admitidas => new(new Dictionary<string, DefinicaoDaResposta>(),
         new HashSet<string>(), new Dictionary<string, IReadOnlySet<string>>(), new HashSet<Guid> { Primeira, Segunda },
-        new Dictionary<TermoNoFormulario, TermoAdmitido>(), NumeroDeOpcoesDeCurso: 2);
+        new Dictionary<TermoNoFormulario, TermoAdmitido>(), FormulariosDasRespostas.Vazio)
+    { NumeroDeOpcoesDeCurso = 2 };
 
     [Fact]
     public void Escolher_MesmasOpcoes_PossuiIgualdadePorValor()

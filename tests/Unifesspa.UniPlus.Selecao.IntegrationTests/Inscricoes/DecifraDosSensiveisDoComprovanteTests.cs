@@ -103,8 +103,7 @@ public sealed class DecifraDosSensiveisDoComprovanteTests : IClassFixture<Inscri
 
     private async Task<(Inscricao Inscricao, ComprovanteInscricao Envio, ComprovanteInscricao Correcao)> GravarEnvioECorrecaoAsync()
     {
-        Inscricao inscricao = Inscricao.Iniciar(
-            Guid.CreateVersion7(), PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer", Guid.CreateVersion7()).Value!;
+        Inscricao inscricao = CenarioDaInscricaoGravada.NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
         ComprovanteInscricao envio = Emitir(inscricao, Primeiro, "CIS", "HETEROSSEXUAL");
         ComprovanteInscricao correcao = Emitir(inscricao, Primeiro.AddMinutes(5), "TRANSGENERO", "BISSEXUAL");
         await GravarAsync(inscricao, envio, correcao);

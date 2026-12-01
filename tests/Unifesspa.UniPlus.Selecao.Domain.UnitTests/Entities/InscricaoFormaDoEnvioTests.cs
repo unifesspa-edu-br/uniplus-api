@@ -28,7 +28,7 @@ public sealed class InscricaoFormaDoEnvioTests
         new HashSet<string>(StringComparer.Ordinal) { "CAMPO" },
         new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal),
         new HashSet<Guid>(),
-        new Dictionary<TermoNoFormulario, TermoAdmitido>());
+        new Dictionary<TermoNoFormulario, TermoAdmitido>(), FormulariosDasRespostas.Vazio);
 
     [Fact(DisplayName = "As recusas locais do envio não repetem a conferência da forma")]
     public void RecusasDoEnvio_RespostaForaDaForma_NaoIncluiARecusaDeForma()
@@ -119,6 +119,48 @@ public sealed class InscricaoFormaDoEnvioTests
             PreenchimentoDoCandidato.RecusasDeForma(mesclado, new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), admitidas, envio: true)
                 .Where(PreenchimentoDoCandidato.EhRecusaDeValor), visivel);
         erros.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("CAMPO[1]", InscricaoErrorCodes.ValorRepetido));
+    }
+
+    [Fact]
+    public void Salvar_ValorOcultoForaDoTipo_RemoveValorAnterior()
+    {
+        Inscricao inscricao = NovaInscricao();
+        PreenchimentoDoCandidato valido = Recebido(new Dictionary<string, JsonElement> { ["CAMPO"] = JsonSerializer.SerializeToElement("anterior") });
+        inscricao.Salvar(valido, Admitidas, PrecondicaoIfMatch.DeTags([inscricao.ETag])).IsSuccess.Should().BeTrue();
+        Result resultado = inscricao.Salvar(Recebido(ValorForaDoFormato()).ComAvaliacao(AvaliacaoDoCampo(Ternario.Falso)), Admitidas, PrecondicaoIfMatch.DeTags([inscricao.ETag]));
+        resultado.IsSuccess.Should().BeTrue();
+        inscricao.Formulario.Preenchimento.Respostas.Should().NotContainKey("CAMPO");
+    }
+
+    [Fact]
+    public void Salvar_ValorOcultoValido_ContinuaGuardado()
+    {
+        Inscricao inscricao = NovaInscricao();
+        PreenchimentoDoCandidato recebido = Recebido(new Dictionary<string, JsonElement> { ["CAMPO"] = JsonSerializer.SerializeToElement("válido") });
+        inscricao.Salvar(recebido.ComAvaliacao(AvaliacaoDoCampo(Ternario.Falso)), Admitidas, PrecondicaoIfMatch.DeTags([inscricao.ETag])).IsSuccess.Should().BeTrue();
+        inscricao.Formulario.Preenchimento.Respostas["CAMPO"].GetString().Should().Be("válido");
+    }
+
+    [Fact]
+    public void Salvar_ValorVisivelForaDoTipo_Recusa()
+    {
+        Inscricao inscricao = NovaInscricao();
+        Result resultado = inscricao.Salvar(Recebido(ValorForaDoFormato()).ComAvaliacao(AvaliacaoDoCampo(Ternario.Verdadeiro)), Admitidas, PrecondicaoIfMatch.DeTags([inscricao.ETag]));
+        resultado.Errors.Should().ContainSingle(e => e.Error.Code == InscricaoErrorCodes.ValorForaDoTipo);
+    }
+
+    [Fact]
+    public void Salvar_ValorForaDoTipoEmGrupoOculto_RemoveResposta()
+    {
+        Inscricao inscricao = NovaInscricao();
+        RespostasAdmitidas admitidas = Admitidas with { SubitensPorGrupo = new Dictionary<string, IReadOnlySet<string>> { ["GRUPO"] = new HashSet<string> { "NOME_MEMBRO" } } };
+        AvaliacaoFormulario avaliacao = FormularioDeTeste.AvaliacaoSemOcultos.Formulario with
+        {
+            Grupos = [new AvaliacaoGrupo("GRUPO", "PAGINA", Ternario.Falso, Ternario.Falso, EstadoDado.NaoAplicavel, true, true, [])],
+        };
+        Result resultado = inscricao.Salvar(GrupoComTipoInvalido().ComAvaliacao(avaliacao), admitidas, PrecondicaoIfMatch.DeTags([inscricao.ETag]));
+        resultado.IsSuccess.Should().BeTrue();
+        inscricao.Formulario.Preenchimento.Grupos["GRUPO"].Should().ContainSingle().Which.Respostas.Should().NotContainKey("NOME_MEMBRO");
     }
 
     private static AvaliacaoFormulario AvaliacaoDoCampo(Ternario visibilidade) => FormularioDeTeste.AvaliacaoSemOcultos.Formulario with
@@ -247,5 +289,5 @@ public sealed class InscricaoFormaDoEnvioTests
         new(StringComparer.Ordinal) { ["CAMPO"] = JsonSerializer.SerializeToElement(42) };
 
     private static Inscricao NovaInscricao() => Inscricao.Iniciar(
-        Guid.NewGuid(), PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer", Guid.NewGuid()).Value!;
+        Guid.NewGuid(), PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer", Guid.NewGuid(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
 }

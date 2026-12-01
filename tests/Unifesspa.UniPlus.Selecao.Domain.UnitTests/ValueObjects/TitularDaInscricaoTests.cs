@@ -36,10 +36,10 @@ public sealed class TitularDaInscricaoTests
     }
 
     [Fact]
-    public void Identificar_SemConta_RecusaAntesDoEmissor()
+    public void Identificar_SemContaESemEmissor_RecusaOsDoisNaOrdem()
     {
         Result<TitularDaInscricao> resultado = TitularDaInscricao.Identificar(PersonasDeTeste.FernandaDrumond, "", "");
-        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.ContaIdObrigatorio);
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(InscricaoErrorCodes.ContaIdObrigatorio, InscricaoErrorCodes.EmissorObrigatorio);
     }
 
     [Fact]

@@ -62,7 +62,9 @@ public sealed class CodigosDeContratoDaInscricaoTests
                 (SituacaoDoArquivoDoCandidato.EmVerificacao, "EM_VERIFICACAO"),
                 (SituacaoDoArquivoDoCandidato.Verificado, "VERIFICADO"),
                 (SituacaoDoArquivoDoCandidato.Recusado, "RECUSADO"),
-                (SituacaoDoArquivoDoCandidato.ReenvioNecessario, "REENVIO_NECESSARIO"));
+                (SituacaoDoArquivoDoCandidato.ReenvioNecessario, "REENVIO_NECESSARIO"),
+                (SituacaoDoArquivoDoCandidato.Substituido, "SUBSTITUIDO"),
+                (SituacaoDoArquivoDoCandidato.Retirado, "RETIRADO"));
 
     [Fact]
     public void MotivoDeRecusaDoArquivo_Valores_TemCodigoDeclarado() =>

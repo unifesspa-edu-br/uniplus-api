@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Persistence;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
 
@@ -21,6 +22,6 @@ public sealed class LimitesDeEscolhasDoDadoConfigurationTests
         IndiceDoModelo indice = ModeloDaSelecao.Indice("limites_de_escolhas_do_dado", "ux_limites_de_escolhas_do_dado_processo_dado");
 
         indice.Unico.Should().BeTrue();
-        indice.Colunas.Should().Equal("ProcessoSeletivoId", "CodigoDoDado");
+        indice.Colunas.Should().Equal("processo_seletivo_id", "codigo_do_dado");
     }
 }

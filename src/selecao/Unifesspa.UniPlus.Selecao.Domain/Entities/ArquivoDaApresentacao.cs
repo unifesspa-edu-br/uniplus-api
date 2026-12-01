@@ -29,7 +29,14 @@ public sealed class ArquivoDaApresentacao : EntityBase
 
     public const long TetoAbsolutoBytes = 20 * 1024 * 1024;
 
-    public Guid ApresentacaoId { get; private set; }
+    public Guid? ApresentacaoId { get; private set; }
+
+    public Guid? ApresentacaoDaAlteracaoId { get; private set; }
+    public Guid? ExigenciaId { get; private set; }
+    public Guid? RecursoId { get; private set; }
+    public string? GrupoCodigo { get; private set; }
+    public string? MembroId { get; private set; }
+    public DateTimeOffset? ApresentadoEm { get; private set; }
 
     /// <summary>A inscrição, repetida aqui para a autorização e a limpeza não dependerem de junção.</summary>
     public Guid InscricaoId { get; private set; }
@@ -64,12 +71,6 @@ public sealed class ArquivoDaApresentacao : EntityBase
     public string? ChaveDefinitiva { get; private set; }
 
     public MotivoDeRecusaDoArquivo? MotivoDaRecusa { get; private set; }
-
-    /// <summary>
-    /// O arquivo já constou de um envio da inscrição (UNI-REQ-0168): a prova do que o candidato
-    /// apresentou, que a limpeza dos envios seguintes nunca apaga.
-    /// </summary>
-    public bool ConstouDeEnvio { get; private set; }
 
     public string ChaveDefinitivaPrevista => ChaveDefinitivaDe(Id);
 
@@ -297,14 +298,6 @@ public sealed class ArquivoDaApresentacao : EntityBase
 
         Situacao = SituacaoDoArquivoDoCandidato.ReenvioNecessario;
         return true;
-    }
-
-    public void MarcarComoConstanteDeEnvio()
-    {
-        if (Situacao == SituacaoDoArquivoDoCandidato.Verificado)
-        {
-            ConstouDeEnvio = true;
-        }
     }
 
     /// <summary>A mensagem ao candidato (UNI-REQ-0027); a de recusa nunca nomeia a ameaça.</summary>

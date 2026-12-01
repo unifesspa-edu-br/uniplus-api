@@ -30,7 +30,7 @@ using static FormularioDoEnvioDeTeste;
 internal static class SubmeterDeTeste
 {
     internal static Inscricao NovaInscricao(Cpf cpf, string contaId, Guid versaoFormularioId) =>
-        Inscricao.Iniciar(ProcessoId, cpf, contaId, "https://issuer", versaoFormularioId).Value!;
+        Inscricao.Iniciar(ProcessoId, cpf, contaId, "https://issuer", versaoFormularioId, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
 
     internal static IUserContext UsuarioComCpf(Cpf cpf, string contaId = "conta-1", string? nomeSocial = null)
     {

@@ -44,13 +44,10 @@ public sealed class InscricaoRepository : IInscricaoRepository
         IUniPlusEncryptionService encryption,
         CalculadorDoIndiceCegoDoCpf indiceDoCpf,
         TimeProvider timeProvider,
-        IComprovanteDaInscricaoRepository comprovantes)
+        IComprovanteDaInscricaoRepository comprovantes,
+        IDocumentoDaInscricaoRepository documentos)
     {
-        ArgumentNullException.ThrowIfNull(dbContext);
-        ArgumentNullException.ThrowIfNull(encryption);
-        ArgumentNullException.ThrowIfNull(indiceDoCpf);
-        ArgumentNullException.ThrowIfNull(timeProvider);
-        ArgumentNullException.ThrowIfNull(comprovantes);
+        ValidarDependencias(dbContext, encryption, indiceDoCpf, timeProvider, comprovantes, documentos);
 
         _dbContext = dbContext;
         _encryption = encryption;
@@ -59,7 +56,19 @@ public sealed class InscricaoRepository : IInscricaoRepository
         _comprovantes = comprovantes;
         _valores = new ValorGravadoDaResposta(encryption);
         _traducao = new TraducaoDaInscricao(_valores);
-        _sincronizacao = new SincronizacaoDasLinhasDaInscricao(dbContext);
+        _sincronizacao = new SincronizacaoDasLinhasDaInscricao(dbContext, documentos);
+    }
+
+    private static void ValidarDependencias(
+        UniPlusDbContext dbContext, IUniPlusEncryptionService encryption, CalculadorDoIndiceCegoDoCpf indiceDoCpf,
+        TimeProvider timeProvider, IComprovanteDaInscricaoRepository comprovantes, IDocumentoDaInscricaoRepository documentos)
+    {
+        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(encryption);
+        ArgumentNullException.ThrowIfNull(indiceDoCpf);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        ArgumentNullException.ThrowIfNull(comprovantes);
+        ArgumentNullException.ThrowIfNull(documentos);
     }
 
     public async Task<Inscricao?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default)
@@ -171,12 +180,15 @@ public sealed class InscricaoRepository : IInscricaoRepository
     {
         ArgumentNullException.ThrowIfNull(entity);
 
-        InscricaoRecord record = new() { Id = entity.Id, CreatedAt = _timeProvider.GetUtcNow() };
-        LinhasDaInscricao desejadas = await _traducao.LinhasAsync(entity, cancellationToken).ConfigureAwait(false);
+        DateTimeOffset agora = _timeProvider.GetUtcNow();
+        InscricaoRecord record = new() { Id = entity.Id, CreatedAt = agora };
+        List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(entity, [], agora);
+        LinhasDaInscricao desejadas = await _traducao.LinhasAsync(entity, preenchimentos, cancellationToken).ConfigureAwait(false);
         byte[] cpfIndice = await ComputarIndiceAsync(entity.Titular.Cpf, cancellationToken).ConfigureAwait(false);
         TraducaoDaInscricao.PreencherRegistro(record, entity, cpfIndice);
-
+        PreenchimentosDaInscricao.Atualizar(entity, preenchimentos, agora);
         _dbContext.Inscricoes.Add(record);
+        _dbContext.PreenchimentosDoFormulario.AddRange(preenchimentos);
         _sincronizacao.Sincronizar(LinhasDaInscricao.Vazias, desejadas);
     }
 
@@ -184,17 +196,46 @@ public sealed class InscricaoRepository : IInscricaoRepository
     {
         ArgumentNullException.ThrowIfNull(entity);
 
-        InscricaoRecord record = await _dbContext.Inscricoes
-            .FirstAsync(r => r.Id == entity.Id, cancellationToken)
-            .ConfigureAwait(false);
-
-        LinhasDaInscricao desejadas = await _traducao.LinhasAsync(entity, cancellationToken).ConfigureAwait(false);
+        InscricaoRecord record = await _dbContext.Inscricoes.FirstAsync(r => r.Id == entity.Id, cancellationToken).ConfigureAwait(false);
+        LinhasDaInscricao atuais = await CarregarLinhasParaGravarAsync(entity, cancellationToken).ConfigureAwait(false);
+        DateTimeOffset agora = _timeProvider.GetUtcNow();
+        List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(entity, atuais.Preenchimentos, agora);
+        LinhasDaInscricao desejadas = await _traducao.LinhasAsync(entity, preenchimentos, cancellationToken).ConfigureAwait(false);
         byte[] cpfIndice = await ComputarIndiceAsync(entity.Titular.Cpf, cancellationToken).ConfigureAwait(false);
+        PreenchimentosDaInscricao.Atualizar(entity, preenchimentos, agora);
+        _dbContext.PreenchimentosDoFormulario.AddRange(preenchimentos.Except(atuais.Preenchimentos));
+        await _sincronizacao.SincronizarAsync(atuais, desejadas, record.Situacao == SituacaoInscricao.Rascunho, agora, cancellationToken).ConfigureAwait(false);
         TraducaoDaInscricao.PreencherRegistro(record, entity, cpfIndice);
-        record.UpdatedAt = _timeProvider.GetUtcNow();
+        record.UpdatedAt = agora;
+        await RemoverPreenchimentosSemLinhasAsync(entity, atuais, cancellationToken).ConfigureAwait(false);
+    }
 
-        LinhasDaInscricao atuais = await LinhasDaInscricao.CarregarAsync(_dbContext, [entity.Id], cancellationToken).ConfigureAwait(false);
-        _sincronizacao.Sincronizar(atuais, desejadas);
+    private async Task<LinhasDaInscricao> CarregarLinhasParaGravarAsync(Inscricao inscricao, CancellationToken cancellationToken)
+    {
+        List<PreenchimentoDoFormularioRecord> existentes = await PreenchimentosParaGravarAsync(inscricao, cancellationToken).ConfigureAwait(false);
+        return await LinhasDaInscricao.CarregarParaGravarAsync(_dbContext, inscricao.Id, existentes, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<List<PreenchimentoDoFormularioRecord>> PreenchimentosParaGravarAsync(Inscricao inscricao, CancellationToken cancellationToken)
+    {
+        string[] formularios = [.. inscricao.Formulario.FormulariosDasRespostas.FasesDosFormularios.Keys];
+        string[] retirados = [.. inscricao.Formulario.FormulariosDasRespostas.Retirados];
+        return await PreenchimentosDaInscricao.ParaGravar(_dbContext.PreenchimentosDoFormulario, inscricao.Id, formularios, retirados)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task RemoverPreenchimentosSemLinhasAsync(Inscricao inscricao, LinhasDaInscricao atuais, CancellationToken cancellationToken)
+    {
+        IReadOnlyDictionary<string, string> formularios = inscricao.Formulario.FormulariosDasRespostas.FasesDosFormularios;
+        foreach (PreenchimentoDoFormularioRecord preenchimento in atuais.Preenchimentos.Where(p =>
+            p.Situacao == SituacaoDoPreenchimento.Rascunho && !formularios.ContainsKey(p.FormularioCodigo!)))
+        {
+            Guid[] removidos = [.. _dbContext.ChangeTracker.Entries<ApresentacaoDeDocumento>()
+                .Where(static e => e.State == EntityState.Deleted).Select(static e => e.Entity.Id)];
+            bool temDocumento = await _dbContext.ApresentacoesDeDocumento.AnyAsync(d => d.PreenchimentoId == preenchimento.Id && !removidos.Contains(d.Id), cancellationToken).ConfigureAwait(false);
+            bool temAlteracao = await _dbContext.AlteracoesEmAndamento.AnyAsync(a => a.PreenchimentoId == preenchimento.Id, cancellationToken).ConfigureAwait(false);
+            PreenchimentosDaInscricao.RemoverSemVinculos(_dbContext, preenchimento, temDocumento, temAlteracao);
+        }
     }
 
     public async Task RemoverAsync(Inscricao entity, CancellationToken cancellationToken = default)
@@ -223,8 +264,22 @@ public sealed class InscricaoRepository : IInscricaoRepository
                 setters => setters.SetProperty(r => r.Revisao, revisaoLida + 1).SetProperty(r => r.UpdatedAt, agora),
                 cancellationToken)
             .ConfigureAwait(false);
-
+        if (linhasAfetadas == 1)
+        {
+            SincronizarRevisaoRastreada(id, revisaoLida + 1);
+        }
         return linhasAfetadas == 1;
+    }
+
+    private void SincronizarRevisaoRastreada(Guid id, int revisao)
+    {
+        InscricaoRecord? record = _dbContext.Inscricoes.Local.FirstOrDefault(i => i.Id == id);
+        if (record is not null)
+        {
+            Microsoft.EntityFrameworkCore.ChangeTracking.PropertyEntry<InscricaoRecord, int> propriedade = _dbContext.Entry(record).Property(i => i.Revisao);
+            propriedade.CurrentValue = revisao;
+            propriedade.OriginalValue = revisao;
+        }
     }
 
     private async Task<byte[]> ValorCifradoDaRespostaAsync(Guid respostaId, CancellationToken cancellationToken) =>
@@ -248,19 +303,19 @@ public sealed class InscricaoRepository : IInscricaoRepository
     private async Task<RespostaIdentificadora?> RespostaIdentificadoraAsync(
         Guid inscricaoId, string dadoCodigo, Guid? ocorrencia, CancellationToken cancellationToken)
     {
-        Guid? resposta = await _dbContext.RespostasDaInscricao
-            .AsNoTracking()
-            .Where(r => r.InscricaoId == inscricaoId
-                && r.DadoCodigo == dadoCodigo
-                && r.OcorrenciaId == ocorrencia
-                && r.Origem == OrigemDaResposta.Informada
-                && r.ValorCifrado != null)
+        Guid? resposta = await RespostasIdentificadoras(_dbContext.RespostasDaInscricao, inscricaoId, dadoCodigo, ocorrencia)
             .Select(static r => (Guid?)r.Id)
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
         return resposta is { } respostaId ? new RespostaIdentificadora(respostaId) : null;
     }
+
+    internal static IQueryable<RespostaDaInscricaoRecord> RespostasIdentificadoras(
+        IQueryable<RespostaDaInscricaoRecord> respostas, Guid inscricaoId, string dadoCodigo, Guid? ocorrencia) =>
+        respostas.AsNoTracking().Where(r => r.InscricaoId == inscricaoId
+            && r.DadoCodigo == dadoCodigo && r.OcorrenciaId == ocorrencia && r.RecursoId == null
+            && r.Origem == OrigemDaResposta.Informada && r.ValorCifrado != null);
 
     private async Task<List<ResumoDaInscricaoDoProcesso>> ResumosAsync(
         IReadOnlyList<InscricaoRecord> itens, DadosPessoaisLidosNaListagem dadosPessoais, CancellationToken cancellationToken)
@@ -306,7 +361,7 @@ public sealed class InscricaoRepository : IInscricaoRepository
     private async Task<List<Inscricao>> ParaDominioAsync(List<InscricaoRecord> records, CancellationToken cancellationToken)
     {
         LinhasDaInscricao linhas = await LinhasDaInscricao
-            .CarregarAsync(_dbContext, [.. records.Select(static r => r.Id)], cancellationToken)
+            .LerInscricoesAsync(_dbContext, [.. records.Select(static r => r.Id)], cancellationToken)
             .ConfigureAwait(false);
 
         List<Inscricao> inscricoes = new(records.Count);

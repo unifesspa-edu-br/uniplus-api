@@ -27,10 +27,10 @@ public static class ArquivosAdministrativos
         return
         [
             .. arquivos
-                .Where(a => a.ConfirmadoEm is not null && porId.ContainsKey(a.ApresentacaoId))
+                .Where(a => a.ConfirmadoEm is not null && a.ApresentacaoId is { } id && porId.ContainsKey(id))
                 .OrderBy(static a => a.ConfirmadoEm)
                 .ThenBy(static a => a.Id)
-                .Select(a => Arquivo(a, porId[a.ApresentacaoId], configuracaoPublicada)),
+                .Select(a => Arquivo(a, porId[a.ApresentacaoId!.Value], configuracaoPublicada)),
         ];
     }
 
@@ -42,7 +42,7 @@ public static class ArquivosAdministrativos
         {
             ArquivoId = arquivo.Id,
             ExigenciaId = apresentacao.ExigenciaId,
-            OcorrenciaId = apresentacao.OcorrenciaId,
+            OcorrenciaId = apresentacao.MembroId,
             NomeDoDocumento = apresentacao.NomeDoDocumento,
             TipoDeMidia = arquivo.TipoDeMidia,
             Situacao = CodigoComRotulo<SituacaoDoArquivoDoCandidato>.De(arquivo.Situacao),
