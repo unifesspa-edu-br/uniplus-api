@@ -54,6 +54,7 @@ public sealed class DadoCandidatoSementeTests
     [Theory(DisplayName = "CA-01 — os dados de sistema de número de documento são semeados como Identificador")]
     [InlineData("CPF")]
     [InlineData("DOCUMENTO_IDENTIFICACAO_NUMERO")]
+    [InlineData("CIN_NUMERO")]
     [InlineData("RG_NUMERO")]
     [InlineData("PASSAPORTE_NUMERO")]
     [InlineData("RNM_NUMERO")]
@@ -128,7 +129,7 @@ public sealed class DadoCandidatoSementeTests
     {
         List<DadoCandidato> dados = await DadosDeSistemaAsync();
 
-        dados.Should().HaveCount(DadoCandidatoSeed.Itens.Count).And.HaveCount(74);
+        dados.Should().HaveCount(DadoCandidatoSeed.Itens.Count).And.HaveCount(81);
         dados.Select(f => f.Codigo).Should().OnlyHaveUniqueItems();
 
         foreach (DadoCandidatoSeedItem item in DadoCandidatoSeed.Itens)
@@ -245,7 +246,7 @@ public sealed class DadoCandidatoSementeTests
         List<DadoCandidato> dados = await DadosDeSistemaAsync();
 
         CodigosComClassificacao(dados, ClassificacaoDeProtecao.Identificador).Should().Equal(
-            "CPF", "CPF_MEMBRO_FAMILIA", "DOCUMENTO_IDENTIFICACAO_NUMERO", "PASSAPORTE_NUMERO", "RG_NUMERO", "RNM_NUMERO");
+            "CIN_NUMERO", "CPF", "CPF_MEMBRO_FAMILIA", "DOCUMENTO_IDENTIFICACAO_NUMERO", "PASSAPORTE_NUMERO", "RG_NUMERO", "RNM_NUMERO");
     }
 
     [Fact(DisplayName = "Nenhum dado de sistema é público; o nome social e os demais são pessoais")]

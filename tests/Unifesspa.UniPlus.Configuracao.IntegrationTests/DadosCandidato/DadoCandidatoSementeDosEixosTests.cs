@@ -107,6 +107,13 @@ public sealed class DadoCandidatoSementeDosEixosTests
         ("DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO", "066", TipoDoDado.Data, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO", "INSCRICAO"),
         ("CIN_VALIDADE_INDETERMINADA", "067", TipoDoDado.SimOuNao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CIN_VALIDADE_INDETERMINADA", "INSCRICAO"),
         ("CIN_DATA_VALIDADE", "068", TipoDoDado.Data, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CIN_DATA_VALIDADE", "INSCRICAO"),
+        ("CIN_NUMERO", "083", TipoDoDado.Texto, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CIN_NUMERO", "INSCRICAO"),
+        ("CIN_ORGAO_EMISSOR", "077", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CIN_ORGAO_EMISSOR", "INSCRICAO"),
+        ("CNH_ORGAO_EMISSOR", "078", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CNH_ORGAO_EMISSOR", "INSCRICAO"),
+        ("PASSAPORTE_ORGAO_EMISSOR", "079", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:PASSAPORTE_ORGAO_EMISSOR", "INSCRICAO"),
+        ("CARTEIRA_DE_TRABALHO_ORGAO_EMISSOR", "080", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CARTEIRA_DE_TRABALHO_ORGAO_EMISSOR", "INSCRICAO"),
+        ("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR", "081", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR", "INSCRICAO"),
+        ("IDENTIDADE_MILITAR_ORGAO_EMISSOR", "082", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:IDENTIDADE_MILITAR_ORGAO_EMISSOR", "INSCRICAO"),
     ];
 
     private readonly ConfiguracaoDbFixture _fixture;
@@ -199,7 +206,7 @@ public sealed class DadoCandidatoSementeDosEixosTests
         List<DadoValorDominio> valores = await ctx.DadosValorDominio.AsNoTracking()
             .Where(v => ctx.Set<DadoCandidato>().Any(f => f.Id == v.DadoCandidatoId && f.SemeadoPeloSistema))
             .ToListAsync();
-        valores.Should().HaveCount(DadoValorDominioSeed.Itens.Count).And.HaveCount(95);
+        valores.Should().HaveCount(DadoValorDominioSeed.Itens.Count).And.HaveCount(140);
 
         await ConferirCorRacaAsync(ctx, valores);
         await ConferirSexoENacionalidadeAsync(ctx, valores);

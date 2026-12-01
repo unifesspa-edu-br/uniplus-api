@@ -58,7 +58,7 @@ public sealed class DadoCandidatoLeituraTests
         IReadOnlyList<DadoCandidatoView> views =
             [.. (await new DadoCandidatoReader(ctx).ListarAsync()).Where(static v => DadoCandidatoSeed.Itens.Any(i => i.Codigo == v.Codigo))];
 
-        views.Should().HaveCount(74);
+        views.Should().HaveCount(81);
         views.Select(v => v.Codigo).Should().BeInAscendingOrder(StringComparer.Ordinal);
         ConferirCorRaca(views.Single(v => v.Codigo == "COR_RACA"));
         ConferirFaixaEtaria(views.Single(v => v.Codigo == "FAIXA_ETARIA"));
