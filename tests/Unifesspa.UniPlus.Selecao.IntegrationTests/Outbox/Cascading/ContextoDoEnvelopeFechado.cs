@@ -131,7 +131,7 @@ internal sealed record ContextoDoEnvelopeFechado(CascadingApiFactory Api, HttpCl
     }
 
     public Task<HttpResponseMessage> PutOpcoesDoDadoAsync(string dadoCodigo, object[] opcoes) =>
-        EnviarAsync(HttpMethod.Put, $"{Rota}/{ProcessoId}/dados/{dadoCodigo}/opcoes", new { opcoes });
+        EnviarAsync(HttpMethod.Put, $"{Rota}/{ProcessoId}/dados/{dadoCodigo}/opcoes", new { opcoes, quantidadeMaximaDeEscolhas = opcoes.Length });
 
     public Task<HttpResponseMessage> PutClassificacaoAsync(Guid objetivaId, string resolucaoPesoAreaEnem)
     {

@@ -17,6 +17,8 @@ using Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -119,10 +121,10 @@ internal static class ProcessoDoEnemPublicadoDeTeste
     private static void DefinirDadosDoEnem(ProcessoSeletivo processo)
     {
         // A regra de homologação do processo conforme confirma a edição 2026 do INEP, que o processo precisa declarar.
-        Exigir(processo.DefinirOpcoesSemLimites(
+        Exigir(processo.DefinirOpcoesDoDado(
             Regras.Services.EdicoesDoEnem.Dado,
             [.. new[] { Edicao, EdicaoDaRegraDeHomologacao }.Select(static (edicao, ordem) =>
-                OpcaoDoDado.Criar(Regras.Services.EdicoesDoEnem.Dado, edicao, edicao, ordem).Value!)]));
+                new OpcaoNoDocumento(ordem, edicao, edicao))], null, 2, new(true, true, []), CatalogoDeLeiautesDoInep.Padrao));
 
         DadoColetado[] basicos = [.. FormularioDeTeste.DadosBasicos()];
         Exigir(processo.DefinirItens([.. basicos, FormularioDeTeste.CampoDaEdicaoDoEnem(basicos.Max(static f => f.Ordem) + 1)]));

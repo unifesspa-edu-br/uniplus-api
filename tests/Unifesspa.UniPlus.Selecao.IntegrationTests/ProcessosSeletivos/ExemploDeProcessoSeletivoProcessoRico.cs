@@ -12,8 +12,10 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
@@ -125,8 +127,9 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
         DefinirCriteriosDeDesempate(processo, variante, permutar);
         DefinirClassificacao(processo, variante, permutar);
         // Classificação baseada em ENEM exige ao menos uma edição admitida; a regra de homologação confirma as edições de 2024 a 2026.
-        processo.DefinirOpcoesSemLimites(
-            "EDICOES_DO_ENEM", [.. new[] { "2024", "2025", "2026" }.Select(static (edicao, ordem) => OpcaoDoDado.Criar("EDICOES_DO_ENEM", edicao, edicao, ordem).Value!)])
+        processo.DefinirOpcoesDoDado(
+            "EDICOES_DO_ENEM", [.. new[] { "2024", "2025", "2026" }.Select(static (edicao, ordem) => new OpcaoNoDocumento(ordem, edicao, edicao))],
+            null, 3, new(true, true, []), CatalogoDeLeiautesDoInep.Padrao)
             .IsSuccess.Should().BeTrue();
     }
 

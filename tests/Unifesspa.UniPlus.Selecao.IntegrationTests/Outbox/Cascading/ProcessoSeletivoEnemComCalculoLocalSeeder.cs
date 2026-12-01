@@ -9,6 +9,8 @@ using Kernel.Results;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.ApoioDoProcessoConformeSemeado;
@@ -64,8 +66,8 @@ internal static class ProcessoSeletivoEnemComCalculoLocalSeeder
     private static void AdmitirEdicaoDoEnem(ProcessoSeletivo processo)
     {
         // Classificação baseada em ENEM exige ao menos uma edição admitida.
-        Result opcoesResult = processo.DefinirOpcoesSemLimites(
-            "EDICOES_DO_ENEM", [OpcaoDoDado.Criar("EDICOES_DO_ENEM", "2026", "2026", 0).Value!]);
+        Result opcoesResult = processo.DefinirOpcoesDoDado(
+            "EDICOES_DO_ENEM", [new OpcaoNoDocumento(0, "2026", "2026")], null, 1, new(true, true, []), CatalogoDeLeiautesDoInep.Padrao);
         opcoesResult.IsSuccess.Should().BeTrue(opcoesResult.Error?.Message);
     }
 }
