@@ -33,7 +33,7 @@ internal static class CatalogoDosDadosCitadosDoVivo
         return dados.ToDictionary(static dado => dado.Codigo, dado => new DadoDoCatalogoParaOpcoes(
             VocabularioDeDados.OpcoesDoProcesso(dado) && !VinculoDeDado.Usa(dado.Binding, MecanismoDoVinculo.ResumoDeGrupo),
             dado.CardinalidadeValor == QuantidadeDeValores.VariosValores,
-            [.. membros.Where(par => string.Equals(par.Value, dado.Codigo, StringComparison.Ordinal)).Select(static par => par.Key)]), StringComparer.Ordinal);
+            [.. membros.Where(par => string.Equals(par.Value, dado.Codigo, StringComparison.Ordinal)).Select(static par => par.Key)], dado.Nome), StringComparer.Ordinal);
     }
 
     private static string[] CodigosDeOrigem(DadoCandidatoView[] dados, OrigemDado origem) =>

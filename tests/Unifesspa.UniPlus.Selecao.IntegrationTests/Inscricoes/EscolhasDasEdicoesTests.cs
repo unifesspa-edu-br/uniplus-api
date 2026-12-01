@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
-
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -26,6 +24,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
@@ -275,7 +274,7 @@ public sealed class EscolhasDasEdicoesTests
 
     private static void DefinirEdicoesDoEnem(ProcessoSeletivo processo, IReadOnlyList<OpcaoDoDado> opcoes, int quantidadeMaxima) =>
         processo.DefinirOpcoesDoDado(Dado, [.. opcoes.Select((o, i) => new OpcaoNoDocumento(i, o.Codigo, o.Rotulo))], quantidadeMinimaDeEscolhas: null, quantidadeMaximaDeEscolhas: quantidadeMaxima,
-            new DadoDoCatalogoParaOpcoes(OpcoesVemDoProcesso: true, AceitaVariosValores: true, []), CatalogoDeLeiautesDoInep.Padrao)
+            new DadoDoCatalogoParaOpcoes(OpcoesVemDoProcesso: true, AceitaVariosValores: true, [], "Nome do dado"), CatalogoDeLeiautesDoInep.Padrao)
             .IsSuccess.Should().BeTrue();
 
     private static void DefinirClassificacaoEnem(ProcessoSeletivo processo) =>

@@ -65,6 +65,11 @@ internal static class ProcessoDoGrafoLidoDeTeste
             DefinirColeta(processo, coleta);
         }
 
+        DefinirOpcoesDosDados(processo, grafo);
+    }
+
+    private static void DefinirOpcoesDosDados(ProcessoSeletivo processo, ConfiguracaoPublicada grafo)
+    {
         foreach (OpcoesDoDado dado in grafo.Coleta.OpcoesDosDados)
         {
             // O envelope congela a mínima efetiva do ENEM; na escrita ela é fixa e não deve ser enviada.
@@ -72,7 +77,7 @@ internal static class ProcessoDoGrafoLidoDeTeste
             bool variosValores = dado.QuantidadeMinimaDeEscolhas is not null || dado.QuantidadeMaximaDeEscolhas is not null;
             Aceita(processo.DefinirOpcoesDoDado(dado.DadoCodigo,
                 [.. dado.Opcoes.Select(static opcao => new OpcaoNoDocumento(opcao.Ordem, opcao.Codigo, opcao.Rotulo))],
-                minima, dado.QuantidadeMaximaDeEscolhas, new(true, variosValores, []), CatalogoDeLeiautesDoInep.Padrao));
+                minima, dado.QuantidadeMaximaDeEscolhas, new(true, variosValores, [], dado.DadoCodigo), CatalogoDeLeiautesDoInep.Padrao));
         }
     }
 

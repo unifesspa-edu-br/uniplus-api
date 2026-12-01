@@ -4,14 +4,26 @@ using System.Net;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Configuracao.Domain.Entities;
+using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Monolito.Persistencia;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -53,7 +65,7 @@ public sealed class PrazoDoFormularioNoEnvioDeDocumentoEndpointTests(
 }
 
 [Collection(Unifesspa.UniPlus.Selecao.IntegrationTests.InstantesEmMicrossegundos.ColecaoInstantesEmResiduo.Name)]
-public sealed class PrazoDoFormularioNoInicioDoEnvioEndpointTests(
+public sealed partial class PrazoDoFormularioNoInicioDoEnvioEndpointTests(
     Unifesspa.UniPlus.Selecao.IntegrationTests.InstantesEmMicrossegundos.InstantesEmResiduoFixture fixture)
 {
     private static readonly DateTimeOffset Dia11 = new(2027, 3, 11, 12, 0, 0, TimeSpan.Zero);
@@ -91,6 +103,17 @@ public sealed class PrazoDoFormularioNoInicioDoEnvioEndpointTests(
         fixture.Factory.Relogio.ParaNo(Dia11);
         using HttpResponseMessage depois = await IniciarAsync(processoId, exigencia);
         depois.StatusCode.Should().Be(HttpStatusCode.Created, await depois.Content.ReadAsStringAsync());
+        ConferirPreenchimento(processoId);
+    }
+
+    private void ConferirPreenchimento(Guid processoId)
+    {
+        using IServiceScope escopo = fixture.Factory.Services.CreateScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        InscricaoRecord inscricao = db.Inscricoes.Single(i => i.ProcessoSeletivoId == processoId);
+        PreenchimentoDoFormularioRecord preenchimento = db.PreenchimentosDoFormulario.Single(p => p.InscricaoId == inscricao.Id && p.FormularioCodigo == "COMPLEMENTAR");
+        preenchimento.FaseChave.Should().Be("fase_complementar");
+        preenchimento.VersaoConfiguracaoId.Should().Be(inscricao.VersaoFormularioId);
     }
 
     private async Task ProrrogarAsync(Guid processoId)
@@ -124,6 +147,7 @@ public sealed class PrazoDoFormularioNoInicioDoEnvioEndpointTests(
         Guid semPrazo = Guid.Empty;
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        await SemearDadoDaHabilitacaoAsync(db);
         (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel
         {
             Nome = $"Prazos do envio {Guid.CreateVersion7()}",
@@ -132,6 +156,22 @@ public sealed class PrazoDoFormularioNoInicioDoEnvioEndpointTests(
             Complementar = p => (comPrazo, semPrazo) = ConfigurarFormularios(p, faseAdicional),
         }, fixture.Factory.Relogio);
         return (processo.Id, documento.Id, comPrazo, semPrazo);
+    }
+
+    private static async Task SemearDadoDaHabilitacaoAsync(UniPlusDbContext db)
+    {
+        const string codigo = "DADO_DA_HABILITACAO";
+        if (await db.Set<DadoCandidato>().AnyAsync(d => d.Codigo == codigo))
+        {
+            return;
+        }
+        DadoCandidato dado = CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado(codigo, "Dado da habilitação", "Dado do formulário de habilitação."),
+            new DefinicaoDoDado(TipoDoDado.Texto, QuantidadeDeValores.ValorUnico, null, FormatoTexto.Livre, "INSCRICAO", EscopoDado.Candidato,
+                ClassificacaoDeProtecao.Pessoal, "Habilitação do candidato", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+        db.Add(dado);
+        await db.SaveChangesAsync();
+        await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE configuracao.dados_do_candidato SET protecao_situacao = 'APROVADA' WHERE codigo = {codigo}");
     }
 
     private async Task AguardarAtoAsync(Guid processoId)
@@ -146,17 +186,28 @@ public sealed class PrazoDoFormularioNoInicioDoEnvioEndpointTests(
     {
         Guid faseId = processo.CronogramaFases.Single(f => f.Ordem == 1).Id;
         Guid faseDoFormulario = faseAdicional ? processo.CronogramaFases.Single(f => f.Ordem == 2).Id : faseId;
-        processo.DefinirFormularioSemConjuntoBasico(FormulariosDoProcessoDeTeste.Habilitacao, faseId, false);
-        processo.FormularioDoCodigo(FormulariosDoProcessoDeTeste.Habilitacao)!.DeclararPrazoDeEnvio(
-            new JanelaDeTempo(null, new DateTimeOffset(2027, 3, 10, 23, 59, 0, TimeSpan.Zero)));
+        DefinirFormularioDeHabilitacao(processo, faseId);
         DocumentoExigido primeira = Exigencia(faseId, FormulariosDoProcessoDeTeste.Habilitacao, "documento_habilitacao");
         DefinirFormularioComplementar(processo, faseAdicional, faseDoFormulario);
         DocumentoExigido segunda = Exigencia(faseDoFormulario, faseAdicional ? "COMPLEMENTAR" : FormulariosDoProcessoDeTeste.Inscricao, "documento_inscricao");
+        DocumentoExigido terceira = Exigencia(faseId, FormulariosDoProcessoDeTeste.Habilitacao, "outro_documento_habilitacao");
         processo.DefinirDocumentosExigidos([
             RegraDeComprovacao.CriarRegraDeDocumento(primeira, 0).Value!,
             RegraDeComprovacao.CriarRegraDeDocumento(segunda, 1).Value!,
+            RegraDeComprovacao.CriarRegraDeDocumento(terceira, 2).Value!,
         ]).IsSuccess.Should().BeTrue();
         return (primeira.Id, segunda.Id);
+    }
+
+    private static void DefinirFormularioDeHabilitacao(ProcessoSeletivo processo, Guid faseId)
+    {
+        processo.DefinirFormularioSemConjuntoBasico(FormulariosDoProcessoDeTeste.Habilitacao, faseId, false);
+        DadoColetado dado = DadoColetadoDeTeste.Coletando("DADO_DA_HABILITACAO", 0).DeTexto("LIVRE")
+            .ComObrigatoriedade(Obrigatoriedade.Sempre).NaSecao(FormularioDeTeste.Secao).Construir();
+        processo.DefinirDadosColetados(FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Habilitacao), [dado])
+            .IsSuccess.Should().BeTrue();
+        processo.FormularioDoCodigo(FormulariosDoProcessoDeTeste.Habilitacao)!.DeclararPrazoDeEnvio(
+            new JanelaDeTempo(null, new DateTimeOffset(2027, 3, 10, 23, 59, 0, TimeSpan.Zero)));
     }
 
     private static void DefinirFormularioComplementar(ProcessoSeletivo processo, bool faseAdicional, Guid faseId)
@@ -196,22 +247,29 @@ public sealed class PrazoDoFormularioNoInicioDoEnvioEndpointTests(
         return documento.Id;
     }
 
-    private Task<HttpResponseMessage> IniciarAsync(Guid processoId, Guid exigenciaId) =>
-        EnviarComoCandidatoAsync(HttpMethod.Post, processoId, new { exigenciaId, tipoDeMidia = "application/pdf", tamanhoBytes = 1024 }, false);
+    private Task<HttpResponseMessage> IniciarAsync(Guid processoId, Guid exigenciaId, WebApplicationFactory<HostAssemblyMarker>? host = null) =>
+        EnviarComoCandidatoAsync(HttpMethod.Post, processoId, new { exigenciaId, tipoDeMidia = "application/pdf", tamanhoBytes = 1024 }, false, host: host);
 
-    private async Task<HttpResponseMessage> EnviarComoCandidatoAsync(HttpMethod metodo, Guid processoId, object? corpo, bool inscricao)
+    private async Task<HttpResponseMessage> EnviarComoCandidatoAsync(HttpMethod metodo, Guid processoId, object? corpo, bool inscricao, string? etag = null, string sufixo = "", WebApplicationFactory<HostAssemblyMarker>? host = null)
     {
-        using HttpClient client = fixture.Factory.CreateClient();
-        string rota = $"/api/selecao/processos-seletivos/{processoId}/inscricao" + (inscricao ? "" : "/documentos/envios");
+        using HttpClient client = (host ?? fixture.Factory).CreateClient();
+        string rota = $"/api/selecao/processos-seletivos/{processoId}/inscricao" + (inscricao ? sufixo : "/documentos/envios");
         using HttpRequestMessage pedido = new(metodo, new Uri(rota, UriKind.Relative));
+        PrepararHeaders(pedido, inscricao, sufixo);
+        if (etag is not null)
+            pedido.Headers.TryAddWithoutValidation("If-Match", etag);
+        if (corpo is not null)
+            pedido.Content = System.Net.Http.Json.JsonContent.Create(corpo);
+        return await client.SendAsync(pedido);
+    }
+    private static void PrepararHeaders(HttpRequestMessage pedido, bool inscricao, string sufixo)
+    {
         pedido.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication.TestAuthHandler.AuthorizationScheme, Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication.TestAuthHandler.TokenValue);
         pedido.Headers.TryAddWithoutValidation(Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication.TestAuthHandler.UserIdHeader, "sub-prazos-do-envio");
         pedido.Headers.TryAddWithoutValidation(Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication.TestAuthHandler.CpfHeader, PersonasDeTeste.FernandaDrumond.Valor);
         pedido.Headers.TryAddWithoutValidation(Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication.TestAuthHandler.NameHeader, PersonasDeTeste.NomeFernandaDrumond);
         pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
-        pedido.Headers.TryAddWithoutValidation("Accept", inscricao ? "application/vnd.uniplus.inscricao.v1+json" : "application/json");
-        if (corpo is not null)
-            pedido.Content = System.Net.Http.Json.JsonContent.Create(corpo);
-        return await client.SendAsync(pedido);
+        pedido.Headers.TryAddWithoutValidation("Accept", inscricao ? (sufixo == "/envio" ? "application/vnd.uniplus.recibo-da-inscricao.v1+json" : "application/vnd.uniplus.inscricao.v1+json") : "application/json");
     }
+
 }

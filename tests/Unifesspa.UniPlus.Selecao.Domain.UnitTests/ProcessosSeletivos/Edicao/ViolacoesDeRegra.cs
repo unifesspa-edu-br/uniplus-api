@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
 
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
-
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -15,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
@@ -45,7 +44,7 @@ internal sealed record ViolacaoDeRegra(
         [nameof(ProcessoSeletivo.DefinirOpcoesDoDado)] = new(
             p => p.DefinirOpcoesDoDado(
                 "DADO_DE_TESTE", [new OpcaoNoDocumento(0, "B", "B")], null, 0,
-                new DadoDoCatalogoParaOpcoes(OpcoesVemDoProcesso: true, AceitaVariosValores: true, []), CatalogoDeLeiautesDoInep.Padrao),
+                new DadoDoCatalogoParaOpcoes(OpcoesVemDoProcesso: true, AceitaVariosValores: true, [], "Nome do dado"), CatalogoDeLeiautesDoInep.Padrao),
             OpcoesDoDadoErrorCodes.QuantidadeMaximaInvalida,
             static p => [.. p.OpcoesDeclaradas, .. p.LimitesDeEscolhas]),
         [nameof(ProcessoSeletivo.DefinirEtapas)] = new(

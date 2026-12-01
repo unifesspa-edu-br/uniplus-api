@@ -124,7 +124,7 @@ internal static class ProcessoDoEnemPublicadoDeTeste
         Exigir(processo.DefinirOpcoesDoDado(
             Regras.Services.EdicoesDoEnem.Dado,
             [.. new[] { Edicao, EdicaoDaRegraDeHomologacao }.Select(static (edicao, ordem) =>
-                new OpcaoNoDocumento(ordem, edicao, edicao))], null, 2, new(true, true, []), CatalogoDeLeiautesDoInep.Padrao));
+                new OpcaoNoDocumento(ordem, edicao, edicao))], null, 2, new(true, true, [], "Nome do dado"), CatalogoDeLeiautesDoInep.Padrao));
 
         DadoColetado[] basicos = [.. FormularioDeTeste.DadosBasicos()];
         Exigir(processo.DefinirItens([.. basicos, FormularioDeTeste.CampoDaEdicaoDoEnem(basicos.Max(static f => f.Ordem) + 1)]));

@@ -150,15 +150,27 @@ public sealed class ConformidadePublicabilidadeEstruturalDerivacaoEContraprovaTe
     private static CadastrosDaConfiguracao CadastrosDoProcesso(ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao)
     {
         CadastrosDaConfiguracao padrao = CadastrosDeTeste.Com(motivosEscolhidos: MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo)).ComRegrasDo(processo);
+        return new CadastrosDaConfiguracao(padrao.ContagemDePrazos, padrao.DadosDeModalidade, padrao.TiposDeAtoUnicos, padrao.Corretores, padrao.Protecao, padrao.MotivosEscolhidos, padrao.Historico)
+        {
+            Regras = RegrasComCriterios(padrao, configuracao),
+            MunicipiosDoGeo = padrao.MunicipiosDoGeo,
+            Precedencias = padrao.Precedencias,
+            NomesDasFases = padrao.NomesDasFases,
+            CatalogoDosDados = padrao.CatalogoDosDados,
+            DadosParaOpcoes = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal) { ["EDICOES_DO_ENEM"] = new(true, false, [], "Nome do dado") }
+        };
+    }
+
+    private static Dictionary<(string Codigo, string Versao), RegraDoCatalogoCitada> RegrasComCriterios(
+        CadastrosDaConfiguracao padrao, ConfiguracaoDeclarada configuracao)
+    {
         Dictionary<(string Codigo, string Versao), RegraDoCatalogoCitada> regras = new(padrao.Regras);
         foreach (ReferenciaRegra regra in configuracao.Avaliacao.CriteriosDesempate.Select(static c => c.Regra))
         {
             regras.TryAdd((regra.Codigo, regra.Versao), new RegraDoCatalogoCitada(default, regra, default));
         }
 
-        return new CadastrosDaConfiguracao(padrao.ContagemDePrazos, padrao.DadosDeModalidade, padrao.TiposDeAtoUnicos, padrao.Corretores, padrao.Protecao, padrao.MotivosEscolhidos, padrao.Historico)
-        { Regras = regras, MunicipiosDoGeo = padrao.MunicipiosDoGeo, Precedencias = padrao.Precedencias, NomesDasFases = padrao.NomesDasFases, CatalogoDosDados = padrao.CatalogoDosDados,
-            DadosParaOpcoes = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal) { ["EDICOES_DO_ENEM"] = new(true, false, []) } };
+        return regras;
     }
 
     private static string[] VermelhosDe(ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao) =>
