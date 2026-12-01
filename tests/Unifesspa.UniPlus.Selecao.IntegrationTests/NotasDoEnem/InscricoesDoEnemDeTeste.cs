@@ -26,6 +26,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 internal static class InscricoesDoEnemDeTeste
 {
+    private static readonly DateTimeOffset InstantePadrao = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
     public static async Task<ProcessoSeletivo> NovoProcessoAsync(UniPlusDbContext context)
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar(
@@ -46,7 +48,7 @@ internal static class InscricoesDoEnemDeTeste
         await using UniPlusDbContext context = fixture.CreateDbContext();
         VersaoConfiguracao versao = VersaoConfiguracao.Abrir(
             processoId, new DocumentoCongelado(Encoding.UTF8.GetBytes("{}"), "1", "sha256@v1", new string('a', 64)),
-            Guid.CreateVersion7(), "integration-test-user", DateTimeOffset.UtcNow);
+            Guid.CreateVersion7(), "integration-test-user", InstantePadrao);
         context.VersoesConfiguracao.Add(versao);
         await context.SaveChangesAsync();
         return versao.Id;
@@ -86,7 +88,7 @@ internal static class InscricoesDoEnemDeTeste
         Revisao = 1,
         OfertaCursoId = dados.OfertaCursoId,
         OfertaCursoSegundaOpcaoId = dados.OfertaCursoSegundaOpcaoId,
-        CreatedAt = DateTimeOffset.UtcNow,
+        CreatedAt = InstantePadrao,
     };
 
     private static RespostaDaInscricaoRecord RespostaDoCpf(Guid inscricaoId, byte[] cifrado) => new()
