@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Desempate;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
@@ -166,6 +167,33 @@ public sealed class ConformidadePublicabilidadeEstruturalEnemEOpcoesTests
     {
         ProcessoSeletivo processo = ProcessoConforme([OfertaAmpla(10, grupoAreaEnem: null)]);
         processo.DefinirClassificacao(ClassificacaoImportadaBaseadaEmEnem()).IsSuccess.Should().BeTrue();
+        AfirmarSemItensDaMediaPorAreaEPublicacaoAceita(processo);
+    }
+
+    [Fact]
+    public void DefinirOpcoesDoEnem_ClassificacaoImportada_RecusaConfiguracao()
+    {
+        ProcessoSeletivo processo = ProcessoConformeComEtapaQueCompoeNota();
+        processo.DefinirClassificacao(ClassificacaoImportadaBaseadaEmEnem()).IsSuccess.Should().BeTrue();
+
+        Result resultado = processo.DefinirOpcoesDoDado(EdicaoDoEnem.Dado, [new(0, "2026", "2026")], null, 1, new(true, true, []), CatalogoDeLeiautesDoInep.Padrao);
+
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error!.Code.Should().Be(EdicoesDoEnemErrorCodes.ConfiguracaoNaoPermitida);
+        processo.OpcoesDoProcesso(EdicaoDoEnem.Dado).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Publicar_InscricaoPropriaEClassificacaoImportadaDoEnem_DispensaCampoEOpcoes()
+    {
+        ProcessoSeletivo processo = ProcessoConformeComEtapaQueCompoeNota();
+        processo.DefinirDistribuicaoVagas([OfertaAmpla(10, grupoAreaEnem: null)], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirClassificacao(ClassificacaoImportadaBaseadaEmEnem()).IsSuccess.Should().BeTrue();
+        processo.DefinirItens([]).IsSuccess.Should().BeTrue();
+
+        processo.OpcoesDoProcesso(EdicaoDoEnem.Dado).Should().BeEmpty();
+        Checklist(processo).Single(i => i.Codigo == "formulario_inscricao_sem_edicao_enem").Ok.Should().BeTrue();
+        Checklist(processo).Should().NotContain(i => i.Codigo == "classificacao_edicao_enem_nao_declarada");
         AfirmarSemItensDaMediaPorAreaEPublicacaoAceita(processo);
     }
 
