@@ -50,7 +50,7 @@ internal static class ConfirmacaoDaPoliticaDeDivulgacao
 
         return new(CampoDaConfirmacao, new DomainError(
             AtoDoProcessoErrorCodes.PoliticaDeDivulgacaoNaoConfirmada,
-            $"O tipo de ato é um resultado, e publicá-lo exige confirmar que o PDF segue a política de divulgação do certame, a da versão vigente: campos públicos — {campos}. O sistema não confere o conteúdo do PDF."));
+            $"O tipo de ato é um resultado, e publicá-lo exige confirmar que o PDF segue a política de divulgação do certame, a da versão atual do processo: campos públicos — {campos}. O sistema não confere o conteúdo do PDF."));
     }
 
     private static PoliticaConferida IdentificarQuemConfirmou(string? contaId) =>

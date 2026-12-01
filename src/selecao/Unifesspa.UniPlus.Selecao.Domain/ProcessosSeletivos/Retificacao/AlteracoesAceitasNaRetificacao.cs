@@ -37,7 +37,7 @@ public static class AlteracoesAceitasNaRetificacao
         RetificacaoErrorCodes.AlteracaoAindaNaoAceita,
         alteracao.Campo is null
             ? "A retificação ainda não aceita incluir, retirar nem reordenar partes da configuração: por enquanto, só o início e o fim das fases e das etapas podem mudar. "
-              + "Mantenha neste ponto do documento o que a versão vigente traz e envie de novo."
+              + "Mantenha neste ponto do documento o que a versão atual do processo traz e envie de novo."
             : "A retificação ainda não aceita mudar este valor: por enquanto, só o início e o fim das fases e das etapas podem mudar. "
-              + "Mantenha neste ponto do documento o que a versão vigente traz e envie de novo.");
+              + "Mantenha neste ponto do documento o que a versão atual do processo traz e envie de novo.");
 }

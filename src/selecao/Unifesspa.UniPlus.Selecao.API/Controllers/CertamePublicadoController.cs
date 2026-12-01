@@ -193,9 +193,8 @@ public sealed class CertamePublicadoController : ControllerBase
 
 
     /// <summary>
-    /// Certame publicado, projetado da versão de configuração vigente e visível apenas quando o ato
-    /// normativo que a criou está registrado — localizado pelo Guid do processo ou pelo
-    /// identificador legível congelado na publicação.
+    /// Certame publicado, projetado da versão atual do processo e localizado pelo Guid do processo
+    /// ou pelo identificador legível congelado na publicação.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -205,10 +204,8 @@ public sealed class CertamePublicadoController : ControllerBase
     /// </para>
     /// <para>
     /// <c>404</c> cobre, com a mesma resposta, o processo inexistente, o processo em rascunho, o
-    /// processo sem versão vigente, aquele cujo ato ainda não foi registrado — inclusive quando o
-    /// registro foi recusado — e o valor que não é Guid nem identificador que algum certame público
-    /// traga. A resposta não distingue os casos de propósito: para um chamador anônimo, distinguir
-    /// seria responder "esse identificador é um rascunho?".
+    /// identificador que não corresponde a um certame divulgado. A resposta não distingue os casos de
+    /// propósito: para um chamador anônimo, distinguir seria responder "esse identificador é um rascunho?".
     /// </para>
     /// </remarks>
     [HttpGet("certames/{id}")]

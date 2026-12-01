@@ -4339,7 +4339,7 @@
     {
       "codigo": "uniplus.selecao.ato_do_processo.produto_nao_declarado",
       "status": 422,
-      "titulo": "O item não consta na versão vigente do edital"
+      "titulo": "O item não consta na versão atual do processo"
     },
     {
       "codigo": "uniplus.selecao.ato_do_processo.quantidade_de_anexos_excedida",

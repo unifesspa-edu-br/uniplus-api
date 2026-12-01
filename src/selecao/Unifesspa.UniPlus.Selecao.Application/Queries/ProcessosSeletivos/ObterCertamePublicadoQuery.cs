@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// Resolve o certame publicado para leitura anônima, projetado da versão de configuração vigente
+/// Resolve o certame publicado para leitura anônima, projetado da versão atual
 /// do processo.
 /// </summary>
 /// <remarks>
@@ -17,9 +17,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// a projeção que já está pronta.
 /// </para>
 /// <para>
-/// <b>As recusas colapsam numa só</b>: processo inexistente, processo em rascunho, processo sem
-/// versão vigente e processo cujo ato não está registrado devolvem o mesmo <c>NaoEncontrado</c>,
-/// porque nenhum deles tem linha de divulgação.
+/// <b>As recusas colapsam numa só</b>: processo inexistente e processo em rascunho devolvem o mesmo
+/// <c>NaoEncontrado</c>, porque nenhum deles tem linha de divulgação.
 /// Distinguir responderia "esse identificador é um rascunho?" a um chamador anônimo, que é
 /// exatamente o que a restrição de leitura administrativa existe para impedir.
 /// </para>
