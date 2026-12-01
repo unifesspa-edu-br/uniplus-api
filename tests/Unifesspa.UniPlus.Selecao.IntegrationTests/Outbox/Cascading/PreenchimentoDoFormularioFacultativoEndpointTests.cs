@@ -351,8 +351,8 @@ internal sealed class ColisaoDaApresentacao(IServiceProvider servicos) : SaveCha
         DateTimeOffset instante = new(2027, 3, 5, 12, 0, 0, TimeSpan.Zero);
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO selecao.apresentacoes_de_documento
-                (id, inscricao_id, preenchimento_id, exigencia_id, nome_do_documento, created_at)
-            VALUES ({id}, {apresentacao.InscricaoId}, {preenchimento}, {apresentacao.ExigenciaId}, {apresentacao.NomeDoDocumento}, {instante})
+                (id, inscricao_id, preenchimento_id, exigencia_id, tipo_documento_codigo, nome_do_documento, created_at)
+            VALUES ({id}, {apresentacao.InscricaoId}, {preenchimento}, {apresentacao.ExigenciaId}, {apresentacao.TipoDocumentoCodigo}, {apresentacao.NomeDoDocumento}, {instante})
             """, cancellationToken);
     }
 }

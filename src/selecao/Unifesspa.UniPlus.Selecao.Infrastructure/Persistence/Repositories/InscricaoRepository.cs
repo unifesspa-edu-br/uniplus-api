@@ -233,8 +233,8 @@ public sealed class InscricaoRepository : IInscricaoRepository
             Guid[] removidos = [.. _dbContext.ChangeTracker.Entries<ApresentacaoDeDocumento>()
                 .Where(static e => e.State == EntityState.Deleted).Select(static e => e.Entity.Id)];
             bool temDocumento = await _dbContext.ApresentacoesDeDocumento.AnyAsync(d => d.PreenchimentoId == preenchimento.Id && !removidos.Contains(d.Id), cancellationToken).ConfigureAwait(false);
-            bool temAlteracao = await _dbContext.AlteracoesEmAndamento.AnyAsync(a => a.PreenchimentoId == preenchimento.Id, cancellationToken).ConfigureAwait(false);
-            PreenchimentosDaInscricao.RemoverSemVinculos(_dbContext, preenchimento, temDocumento, temAlteracao);
+            bool temCorrecaoPendente = await _dbContext.CorrecoesPendentes.AnyAsync(a => a.PreenchimentoId == preenchimento.Id, cancellationToken).ConfigureAwait(false);
+            PreenchimentosDaInscricao.RemoverSemVinculos(_dbContext, preenchimento, temDocumento, temCorrecaoPendente);
         }
     }
 

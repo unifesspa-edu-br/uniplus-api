@@ -1,6 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
-public sealed class AlteracaoEmAndamentoRecord
+public sealed class CorrecaoPendenteRecord
 {
     public Guid Id { get; set; }
     public Guid InscricaoId { get; set; }

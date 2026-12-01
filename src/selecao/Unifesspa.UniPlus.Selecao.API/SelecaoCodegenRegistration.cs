@@ -98,6 +98,7 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IRegraCatalogoReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IFasesIniciadasDoProcesso>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICertameDivulgadoRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IHistoricoDaInscricaoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IResolvedorDaUnidadeResponsavel>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IConferenciaEnderecoGeo>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IInscritosDaEdicaoDoEnem>();

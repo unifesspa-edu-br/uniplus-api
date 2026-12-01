@@ -2674,7 +2674,7 @@
       "codigo": "uniplus.concorrencia.espera_esgotada",
       "requisitos": [],
       "oQueAconteceu": [
-        "Cada processo seletivo aceita uma operação de alteração por vez. A requisição chegou enquanto outra operação sobre o mesmo processo ainda estava em andamento, esperou pelo tempo máximo previsto e não conseguiu a vez. Por isso o Uni+ a recusou, **sem gravar nada**.",
+        "Cada processo seletivo aceita uma operação de alteração por vez. A requisição chegou enquanto outra operação sobre o mesmo processo ainda não havia terminado, esperou pelo tempo máximo previsto e não conseguiu a vez. Por isso o Uni+ a recusou, **sem gravar nada**.",
         "A recusa vale apenas para operações que alteram o processo. Consultas não esperam a outra operação e não recebem este erro.",
         "Esta resposta **não traz prazo de nova tentativa** e **não deve ser repetida automaticamente**. Enquanto esperava, a outra operação pode ter mudado o processo, e reenviar a mesma requisição sem olhar o novo estado poderia produzir um efeito diferente do que a pessoa pretendia. Por isso a orientação é sempre reler o estado antes de enviar de novo.",
         "A mensagem da resposta não informa qual operação ocupava o processo nem quem a executava."

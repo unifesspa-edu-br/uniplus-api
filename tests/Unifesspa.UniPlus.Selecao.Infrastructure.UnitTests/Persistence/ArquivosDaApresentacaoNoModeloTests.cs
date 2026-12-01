@@ -17,7 +17,7 @@ public sealed class ArquivosDaApresentacaoNoModeloTests
 {
     [Theory]
     [InlineData("ApresentacaoId", ClassificacaoDeProtecao.Interno)]
-    [InlineData("ApresentacaoDaAlteracaoId", ClassificacaoDeProtecao.Interno)]
+    [InlineData("ApresentacaoDaCorrecaoPendenteId", ClassificacaoDeProtecao.Interno)]
     [InlineData("ExigenciaId", ClassificacaoDeProtecao.Interno)]
     [InlineData("RecursoId", ClassificacaoDeProtecao.Interno)]
     [InlineData("GrupoCodigo", ClassificacaoDeProtecao.Interno)]
@@ -43,7 +43,7 @@ public sealed class ArquivosDaApresentacaoNoModeloTests
     }
 
     [Theory]
-    [InlineData(typeof(ArquivoDaApresentacao), typeof(ApresentacaoDaAlteracao), "fk_arquivos_da_apresentacao_apresentacoes_da_alteracao", "ApresentacaoDaAlteracaoId", DeleteBehavior.Cascade)]
+    [InlineData(typeof(ArquivoDaApresentacao), typeof(ApresentacaoDaCorrecaoPendente), "fk_arquivos_da_apresentacao_apresentacoes_correcao", "ApresentacaoDaCorrecaoPendenteId", DeleteBehavior.Cascade)]
     [InlineData(typeof(ApresentacaoDeDocumento), typeof(PreenchimentoDoFormularioRecord), "fk_apresentacoes_de_documento_preenchimentos_do_formulario", "PreenchimentoId", DeleteBehavior.NoAction)]
     public void Chave_Estrangeira_TemNomeColunaEExclusao(Type entidade, Type principal, string nome, string coluna, DeleteBehavior exclusao)
     {
@@ -54,7 +54,7 @@ public sealed class ArquivosDaApresentacaoNoModeloTests
     }
 
     [Theory]
-    [InlineData("arquivos_da_apresentacao", "ix_arquivos_da_apresentacao_apresentacao_da_alteracao", "apresentacao_da_alteracao_id")]
+    [InlineData("arquivos_da_apresentacao", "ix_arquivos_da_apresentacao_correcao", "apresentacao_correcao_id")]
     [InlineData("arquivos_da_apresentacao", "ix_arquivos_da_apresentacao_solto_exigencia", "inscricao_id,exigencia_id")]
     [InlineData("apresentacoes_de_documento", "ix_apresentacoes_de_documento_preenchimento", "preenchimento_id")]
     public void Indice_DeConsulta_TemColunas(string tabela, string nome, string colunas)
@@ -66,12 +66,12 @@ public sealed class ArquivosDaApresentacaoNoModeloTests
     [Fact]
     public void Indice_DoArquivoSolto_FiltraAsApresentacoes() =>
         ModeloDaSelecao.Indice("arquivos_da_apresentacao", "ix_arquivos_da_apresentacao_solto_exigencia").Filtro
-            .Should().Be("apresentacao_id IS NULL AND apresentacao_da_alteracao_id IS NULL");
+            .Should().Be("apresentacao_id IS NULL AND apresentacao_correcao_id IS NULL");
 
     [Theory]
-    [InlineData("ck_arquivos_da_apresentacao_documento_ou_solto", "(situacao IN ('SUBSTITUIDO', 'RETIRADO') AND apresentacao_id IS NULL AND apresentacao_da_alteracao_id IS NULL AND apresentado_em IS NOT NULL AND exigencia_id IS NOT NULL) OR (situacao NOT IN ('SUBSTITUIDO', 'RETIRADO') AND num_nonnulls(apresentacao_id, apresentacao_da_alteracao_id) = 1)")]
+    [InlineData("ck_arquivos_da_apresentacao_documento_ou_solto", "(situacao IN ('SUBSTITUIDO', 'RETIRADO') AND apresentacao_id IS NULL AND apresentacao_correcao_id IS NULL AND apresentado_em IS NOT NULL AND exigencia_id IS NOT NULL) OR (situacao NOT IN ('SUBSTITUIDO', 'RETIRADO') AND num_nonnulls(apresentacao_id, apresentacao_correcao_id) = 1)")]
     [InlineData("ck_arquivos_da_apresentacao_copias_so_no_solto", "situacao IN ('SUBSTITUIDO', 'RETIRADO') OR num_nonnulls(exigencia_id, recurso_id, grupo_codigo, membro_id) = 0")]
-    [InlineData("ck_arquivos_da_apresentacao_apresentado", "apresentado_em IS NULL OR (situacao IN ('VERIFICADO', 'SUBSTITUIDO', 'RETIRADO') AND apresentacao_da_alteracao_id IS NULL)")]
+    [InlineData("ck_arquivos_da_apresentacao_apresentado", "apresentado_em IS NULL OR (situacao IN ('VERIFICADO', 'SUBSTITUIDO', 'RETIRADO') AND apresentacao_correcao_id IS NULL)")]
     public void Restricao_DoArquivo_TemExpressaoEsperada(string nome, string sql) =>
         ModeloDaSelecao.SqlDaRestricao(typeof(ArquivoDaApresentacao), nome).Should().Be(sql);
 }

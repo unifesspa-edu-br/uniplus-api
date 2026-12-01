@@ -2,21 +2,21 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 
-public sealed class ApresentacaoDaAlteracao : EntityBase
+public sealed class ApresentacaoDaCorrecaoPendente : EntityBase
 {
-    public Guid AlteracaoId { get; private set; }
+    public Guid CorrecaoPendenteId { get; private set; }
     public Guid ExigenciaId { get; private set; }
     public string? MembroId { get; private set; }
     public string NomeDoDocumento { get; private set; } = string.Empty;
 
-    private ApresentacaoDaAlteracao() { }
+    private ApresentacaoDaCorrecaoPendente() { }
 
-    public static ApresentacaoDaAlteracao Criar(Guid alteracaoId, DocumentoExigido exigencia, string? membroId)
+    public static ApresentacaoDaCorrecaoPendente Criar(Guid correcaoPendenteId, DocumentoExigido exigencia, string? membroId)
     {
         ArgumentNullException.ThrowIfNull(exigencia);
         return new()
         {
-            AlteracaoId = alteracaoId,
+            CorrecaoPendenteId = correcaoPendenteId,
             ExigenciaId = exigencia.Id,
             MembroId = membroId,
             NomeDoDocumento = exigencia.TipoDocumentoNome

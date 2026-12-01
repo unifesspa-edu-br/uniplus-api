@@ -128,8 +128,8 @@ public sealed class DocumentoDaInscricaoIntegrationTests : IClassFixture<Inscric
             ? (await context.ApresentacoesDeDocumento.SingleAsync(a => a.Id == id)).PreenchimentoId : throw new InvalidOperationException();
 
         Func<Task> inserir = async () => await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO selecao.apresentacoes_de_documento (id, inscricao_id, preenchimento_id, exigencia_id, nome_do_documento, created_at) " +
-            "VALUES ({0}, {1}, {2}, {3}, ' ', now())",
+            "INSERT INTO selecao.apresentacoes_de_documento (id, inscricao_id, preenchimento_id, exigencia_id, tipo_documento_codigo, nome_do_documento, created_at) " +
+            "VALUES ({0}, {1}, {2}, {3}, 'LAUDO_MEDICO', ' ', now())",
             Guid.CreateVersion7(), pendente.Arquivo.InscricaoId, preenchimentoId, Guid.CreateVersion7());
 
         Npgsql.PostgresException erro = (await inserir.Should().ThrowAsync<Exception>()).Which as Npgsql.PostgresException

@@ -30,6 +30,8 @@ public sealed class ApresentacaoDeDocumento : EntityBase
     /// <summary>O nome do documento como a exigência o chamava no envio: dá nome ao arquivo baixado sem reler a configuração.</summary>
     public string NomeDoDocumento { get; private set; } = string.Empty;
 
+    public string TipoDocumentoCodigo { get; private set; } = string.Empty;
+
     private ApresentacaoDeDocumento() { }
 
     private ApresentacaoDeDocumento(Guid inscricaoId, Guid preenchimentoId, DocumentoExigido exigencia, string? grupoCodigo, string? membroId)
@@ -40,6 +42,7 @@ public sealed class ApresentacaoDeDocumento : EntityBase
         GrupoCodigo = grupoCodigo;
         MembroId = membroId;
         NomeDoDocumento = exigencia.TipoDocumentoNome;
+        TipoDocumentoCodigo = exigencia.TipoDocumentoCodigo;
     }
 
     public static Result<ApresentacaoDeDocumento> Criar(

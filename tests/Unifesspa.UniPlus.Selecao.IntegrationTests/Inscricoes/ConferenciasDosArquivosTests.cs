@@ -11,7 +11,7 @@ public sealed class ConferenciasDosArquivosTests(InscricaoDbFixture fixture)
     private readonly CenarioDosArquivosDaInscricao _cenario = new(fixture);
 
     [Theory(DisplayName = "O arquivo deve apontar para um documento ou estar solto com apresentação e exigência")]
-    [InlineData("situacao = 'VERIFICADO', apresentacao_da_alteracao_id = @alteracao")]
+    [InlineData("situacao = 'VERIFICADO', apresentacao_correcao_id = @correcao")]
     [InlineData("situacao = 'VERIFICADO', apresentacao_id = NULL")]
     [InlineData("situacao = 'RETIRADO', apresentado_em = @instante, exigencia_id = @exigencia")]
     [InlineData("situacao = 'SUBSTITUIDO', apresentacao_id = NULL, exigencia_id = @exigencia")]
@@ -65,13 +65,13 @@ public sealed class ConferenciasDosArquivosTests(InscricaoDbFixture fixture)
         erro.ConstraintName.Should().Be("ck_arquivos_da_apresentacao_copias_so_no_solto");
     }
 
-    [Fact(DisplayName = "Arquivo de alteração em andamento não aceita data de apresentação")]
+    [Fact(DisplayName = "Arquivo de correção pendente não aceita data de apresentação")]
     public async Task ArquivoDaAlteracao_ComDataDeApresentacao_BancoRecusa()
     {
         await _cenario.GravarAsync();
         Func<Task> gravar = () => _cenario.ExecutarAsync("""
             UPDATE selecao.arquivos_da_apresentacao SET apresentacao_id = NULL,
-            apresentacao_da_alteracao_id = @alteracao, apresentado_em = @instante WHERE id = @arquivo
+            apresentacao_correcao_id = @correcao, apresentado_em = @instante WHERE id = @arquivo
             """);
         PostgresException erro = (await gravar.Should().ThrowAsync<PostgresException>()).Which;
         erro.SqlState.Should().Be("23514");

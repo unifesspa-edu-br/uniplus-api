@@ -28,7 +28,7 @@ public sealed class ArquivoDaApresentacao : EntityBase
     public const long TetoDoSistemaBytes = 10 * 1024 * 1024;
     public const long TetoAbsolutoBytes = 20 * 1024 * 1024;
     public Guid? ApresentacaoId { get; private set; }
-    public Guid? ApresentacaoDaAlteracaoId { get; private set; }
+    public Guid? ApresentacaoDaCorrecaoPendenteId { get; private set; }
     public Guid? ExigenciaId { get; private set; }
     public Guid? RecursoId { get; private set; }
     public string? GrupoCodigo { get; private set; }

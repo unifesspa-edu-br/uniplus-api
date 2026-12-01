@@ -22,17 +22,17 @@ internal sealed class CenarioDosIndicesDaInscricao(InscricaoDbFixture fixture)
     private readonly CenarioDaInscricaoGravada _inscricoes = new(fixture);
     public Guid InscricaoId => _arquivos.InscricaoId;
     public Guid ArquivoId => _arquivos.ArquivoId;
-    public Guid ApresentacaoDaAlteracaoId => _arquivos.AlteracaoId;
+    public Guid ApresentacaoDaCorrecaoPendenteId => _arquivos.CorrecaoPendenteId;
     public Guid PreenchimentoId { get; private set; }
-    public Guid AlteracaoId { get; private set; }
-    public const string TextoDaAlteracao = "Conteúdo fictício da alteração";
+    public Guid CorrecaoPendenteId { get; private set; }
+    public const string TextoDaCorrecaoPendente = "Conteúdo fictício da alteração";
 
     public async Task GravarAsync()
     {
         await _arquivos.GravarAsync();
         await using UniPlusDbContext db = _inscricoes.CriarDbContext();
         PreenchimentoId = await db.PreenchimentosDoFormulario.Where(p => p.InscricaoId == InscricaoId).Select(p => p.Id).SingleAsync();
-        AlteracaoId = await db.AlteracoesEmAndamento.Where(a => a.InscricaoId == InscricaoId).Select(a => a.Id).SingleAsync();
+        CorrecaoPendenteId = await db.CorrecoesPendentes.Where(a => a.InscricaoId == InscricaoId).Select(a => a.Id).SingleAsync();
         AdicionarLinhas(db);
         await db.SaveChangesAsync();
         await ExecutarAsync("UPDATE selecao.apresentacoes_de_documento SET grupo_codigo = 'COMPOSICAO_FAMILIAR', membro_id = 'pessoa-1' WHERE inscricao_id = @id");
@@ -54,8 +54,8 @@ internal sealed class CenarioDosIndicesDaInscricao(InscricaoDbFixture fixture)
         await using NpgsqlCommand comando = new(sql, conexao);
         comando.Parameters.AddWithValue("id", InscricaoId);
         comando.Parameters.AddWithValue("preenchimento", PreenchimentoId);
-        comando.Parameters.AddWithValue("alteracao", AlteracaoId);
-        comando.Parameters.AddWithValue("apresentacao_alteracao", ApresentacaoDaAlteracaoId);
+        comando.Parameters.AddWithValue("correcao", CorrecaoPendenteId);
+        comando.Parameters.AddWithValue("apresentacao_correcao", ApresentacaoDaCorrecaoPendenteId);
         comando.Parameters.AddWithValue("arquivo", ArquivoId);
         return await comando.ExecuteNonQueryAsync();
     }
@@ -73,16 +73,16 @@ internal sealed class CenarioDosIndicesDaInscricao(InscricaoDbFixture fixture)
 
     public async Task GravarConteudoCifradoAsync()
     {
-        byte[] cifrado = await _inscricoes.Encryption.EncryptAsync(SelecaoEncryptionKeys.SensiveisAesGcm, Encoding.UTF8.GetBytes(TextoDaAlteracao), CancellationToken.None);
+        byte[] cifrado = await _inscricoes.Encryption.EncryptAsync(SelecaoEncryptionKeys.SensiveisAesGcm, Encoding.UTF8.GetBytes(TextoDaCorrecaoPendente), CancellationToken.None);
         await using UniPlusDbContext db = _inscricoes.CriarDbContext();
-        AlteracaoEmAndamentoRecord alteracao = await db.AlteracoesEmAndamento.SingleAsync(a => a.Id == AlteracaoId);
-        alteracao.ConteudoCifrado = cifrado;
+        CorrecaoPendenteRecord correcao = await db.CorrecoesPendentes.SingleAsync(a => a.Id == CorrecaoPendenteId);
+        correcao.ConteudoCifrado = cifrado;
         await db.SaveChangesAsync();
     }
 
     public async Task<byte[]> LerConteudoCifradoAsync()
     {
-        List<byte[]> linhas = await _inscricoes.ConsultarAsync("SELECT conteudo_cifrado FROM selecao.alteracoes_em_andamento WHERE inscricao_id = @id", InscricaoId, static l => (byte[])l[0]);
+        List<byte[]> linhas = await _inscricoes.ConsultarAsync("SELECT conteudo_cifrado FROM selecao.correcoes_pendentes_inscricao WHERE inscricao_id = @id", InscricaoId, static l => (byte[])l[0]);
         return linhas.Should().ContainSingle().Subject;
     }
 
@@ -91,8 +91,8 @@ internal sealed class CenarioDosIndicesDaInscricao(InscricaoDbFixture fixture)
         await using NpgsqlConnection conexao = await _inscricoes.AbrirConexaoAsync();
         await using NpgsqlCommand comando = new($"SELECT count(*) FROM selecao.{tabela} WHERE {filtro}", conexao);
         comando.Parameters.AddWithValue("id", InscricaoId);
-        comando.Parameters.AddWithValue("alteracao", AlteracaoId);
-        comando.Parameters.AddWithValue("apresentacao_alteracao", ApresentacaoDaAlteracaoId);
+        comando.Parameters.AddWithValue("correcao", CorrecaoPendenteId);
+        comando.Parameters.AddWithValue("apresentacao_correcao", ApresentacaoDaCorrecaoPendenteId);
         comando.Parameters.AddWithValue("arquivo", ArquivoId);
         return (long)(await comando.ExecuteScalarAsync())!;
     }

@@ -81,9 +81,9 @@ public static class SelecaoDbSets
 
         public DbSet<PreenchimentoDoFormularioRecord> PreenchimentosDoFormulario => contexto.Set<PreenchimentoDoFormularioRecord>();
 
-        public DbSet<AlteracaoEmAndamentoRecord> AlteracoesEmAndamento => contexto.Set<AlteracaoEmAndamentoRecord>();
+        public DbSet<CorrecaoPendenteRecord> CorrecoesPendentes => contexto.Set<CorrecaoPendenteRecord>();
 
-        public DbSet<ApresentacaoDaAlteracao> ApresentacoesDaAlteracao => contexto.Set<ApresentacaoDaAlteracao>();
+        public DbSet<ApresentacaoDaCorrecaoPendente> ApresentacoesDaCorrecaoPendente => contexto.Set<ApresentacaoDaCorrecaoPendente>();
 
         public DbSet<InscricaoRecord> Inscricoes => contexto.Set<InscricaoRecord>();
 
