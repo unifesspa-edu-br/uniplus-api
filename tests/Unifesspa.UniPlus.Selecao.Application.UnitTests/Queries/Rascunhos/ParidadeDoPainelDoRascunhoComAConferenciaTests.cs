@@ -243,9 +243,23 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
         "OpcoesDoDado.QuantidadeMaximaInvalida:/coleta/opcoesDosDados/0/quantidadeMaximaDeEscolhas",
     ];
 
-    private void ConfigurarDadoParaOpcoes()
+    [Fact]
+    public async Task OfertaDeAtendimentoVazia_PainelDiagnosticoEConferenciaApontamPendencia()
     {
-        const string codigo = "EDICOES_DO_ENEM";
+        ConfigurarDadoParaOpcoes("CONDICAO_ATENDIMENTO");
+        string documento = DocumentoCom(Identificacao(),
+            """ "cronograma": { "fases": [{ "chave": "inscricao", "tipoFaseCodigo": "INSCRICAO" }] }, "formularios": [{ "codigo": "INSCRICAO", "obrigatorio": true, "faseChave": "inscricao", "titulo": "Inscrição", "inicioDoEnvio": "2027-03-01T00:00:00Z", "fimDoEnvio": "2027-03-10T00:00:00Z", "consequenciaDaFaltaDeEnvio": "ELIMINA_DO_PROCESSO", "paginas": [{ "codigo": "DADOS", "ordem": 0, "tipo": "SECAO", "titulo": "Dados" }, { "codigo": "REVISAO", "ordem": 1, "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE", "titulo": "Revisão" }], "itens": [{ "codigoDoDado": "CONDICAO_ATENDIMENTO", "paginaCodigo": "DADOS", "ordem": 0, "rotulo": "Condição", "obrigatoriedade": { "tipo": "SEMPRE" } }] }], """);
+        Julgamento julgamento = await JulgarODocumentoAsync(documento);
+        IReadOnlyList<FieldError> diagnostico = await _cenario.DiagnosticarOSalvamentoAsync(documento);
+
+        const string codigo = "ProcessoSeletivo.DadoColetadoSemValoresOfertados";
+        Pendentes(julgamento.Painel).Should().Contain("dado_coletavel_sem_valores_ofertados");
+        julgamento.Conferencia.Errors.Should().ContainSingle(causa => causa.Error.Code == codigo);
+        diagnostico.Should().ContainSingle(causa => causa.Error.Code == codigo && causa.Field == "/formularios");
+    }
+
+    private void ConfigurarDadoParaOpcoes(string codigo = "EDICOES_DO_ENEM")
+    {
         DadoCandidatoView dado = new(Guid.CreateVersion7(), codigo, codigo, "Descrição do dado.",
             CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado),
             CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores), null, "INSCRICAO", $"CAMPO_FORMULARIO:{codigo}", null,

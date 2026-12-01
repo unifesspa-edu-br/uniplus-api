@@ -105,11 +105,14 @@ public static class PendenciasDosDados
     /// Dados geridos pelo atendimento exigem oferta; municípios do FADA exigem sua configuração.
     /// As demais opções do processo são conferidas na conferência das opções ao congelar.
     /// </summary>
-    internal static DomainError? PendenciaDeDadoColetadoSemValoresOfertados(ConfiguracaoDeclarada configuracao) =>
-        configuracao.Coleta.Campos
+    public static DomainError? PendenciaDeDadoColetadoSemValoresOfertados(ConfiguracaoDeclarada configuracao)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        return configuracao.Coleta.Campos
             .Where(static dado => dado.TipoDeCampo.EhEscolha())
             .Select(dado => SemValoresOfertados(configuracao, dado))
             .FirstOrDefault(static pendencia => pendencia is not null);
+    }
 
     private static DomainError? SemValoresOfertados(ConfiguracaoDeclarada configuracao, DadoColetado dado) =>
         OpcoesDoProcessoPorDado.OrigemDasOpcoes(dado) switch

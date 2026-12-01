@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
@@ -62,6 +63,10 @@ public sealed class DiagnosticoDoRascunho(
         PendenciasDosFormularios.PendenciaDaEdicaoDoEnem(configuracao) is { } erro
             ? [new FieldError("/formularios", erro)] : [];
 
+    private static IEnumerable<FieldError> CausaDaOfertaDeValores(ConfiguracaoDeclarada configuracao) =>
+        PendenciasDosDados.PendenciaDeDadoColetadoSemValoresOfertados(configuracao) is { } erro
+            ? [new FieldError("/formularios", erro)] : [];
+
     // O motivo desativado é a mesma regra da conferência da publicação, que o aponta pela posição que o documento enviou.
     private static IEnumerable<FieldError> CausasDaLeitura(ConfiguracaoLida lida)
     {
@@ -71,6 +76,7 @@ public sealed class DiagnosticoDoRascunho(
         [
             .. lida.Configuracao.Origem.PartesRecusadas.Select(static parte => parte.Causa),
             .. PonteiroNoDocumento.Converter(ConferenciaDasOpcoesAoCongelar.Conferir(lida.Configuracao, lida.DadosParaOpcoes), lida.Configuracao.Origem),
+            .. CausaDaOfertaDeValores(lida.Configuracao),
             .. CausaDaEdicaoDoEnem(lida.Configuracao),
             .. PonteiroNoDocumento.Converter(motivos.Desativados(LugaresDaDecisao.Da(lida.Configuracao)), lida.Configuracao.Origem),
         ];
