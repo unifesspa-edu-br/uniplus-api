@@ -50,6 +50,7 @@ internal static class CatalogoDoConjuntoBasico
         Categorico("NACIONALIDADE", "NATO", "NATURALIZADO", "ESTRANGEIRO"),
         Texto("CPF", "CPF", classificacao: "IDENTIFICADOR"),
         Categorico("DOCUMENTO_IDENTIFICACAO", "RG", "CIN", "CNH", "CARTEIRA_DE_TRABALHO", "CARTEIRA_CONSELHO_PROFISSIONAL", "PASSAPORTE", "IDENTIDADE_FUNCIONAL", "IDENTIDADE_MILITAR"),
+        Texto("CIN_NUMERO", "CPF", classificacao: "IDENTIFICADOR"),
         Texto("DOCUMENTO_IDENTIFICACAO_NUMERO", "LIVRE", classificacao: "IDENTIFICADOR"),
         Texto("DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR", "LIVRE"),
         Geo("DOCUMENTO_IDENTIFICACAO_UF", FonteValoresDado.UnidadesFederativas),

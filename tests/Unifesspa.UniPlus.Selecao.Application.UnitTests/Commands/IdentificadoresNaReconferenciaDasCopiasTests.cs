@@ -33,7 +33,7 @@ public sealed class IdentificadoresNaReconferenciaDasCopiasTests
         Result resultado = ReconferenciaDeTeste.Aplicar(processo,
             CatalogoDoConjuntoBasico.Com([DadoCitadoDeTeste.DadoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL")]), null);
         FieldError recusa = IdentificacaoDosItensDaCausa.Identificar(resultado.Errors, processo.Declaracao()).Single(c => c.Error.Code == codigo);
-        recusa.Field.Should().Be("formularios[0].itens[35].precondicao");
+        recusa.Field.Should().Be($"formularios[0].itens[{FormularioDeTeste.IndiceDoItemDaInscricao(processo, DadoCitadoDeTeste.Dado)}].precondicao");
         recusa.Identificadores.Should().Equal(new IdentificadorDoItem("formularios", "INSCRICAO"));
     }
 
@@ -68,7 +68,7 @@ public sealed class IdentificadoresNaReconferenciaDasCopiasTests
             .Select(f => f.Codigo == "COR_RACA" ? f with { Dominio = CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Texto) } : f)];
         Result resultado = ReconferenciaDeTeste.Aplicar(processo, catalogo, null);
         FieldError recusa = IdentificacaoDosItensDaCausa.Identificar(resultado.Errors, processo.Declaracao()).Single(c => c.Error.Code == PredicadoDnfErrorCodes.DadoDesconhecido);
-        recusa.Field.Should().Be("formularios[0].itens[35].precondicao");
+        recusa.Field.Should().Be($"formularios[0].itens[{FormularioDeTeste.IndiceDoItemDaInscricao(processo, DadoCitadoDeTeste.Dado)}].precondicao");
         recusa.Identificadores.Should().Equal(new IdentificadorDoItem("formularios", "INSCRICAO"));
     }
 
@@ -85,7 +85,7 @@ public sealed class IdentificadoresNaReconferenciaDasCopiasTests
         IReadOnlyList<DadoCandidatoView> catalogo = CatalogoDoConjuntoBasico.Com([dado, dado with { Codigo = "TEM_FILHOS", Binding = "ATRIBUTO_CANDIDATO:FAIXA_ETARIA" }]);
         Result resultado = ReconferenciaDeTeste.Aplicar(processo, catalogo, null);
         FieldError recusa = IdentificacaoDosItensDaCausa.Identificar(resultado.Errors, processo.Declaracao()).Single(c => c.Error.Code == GrafoFormularioErrorCodes.CitaAtributoDoCandidato);
-        recusa.Field.Should().Be("formularios[0].itens[35]");
+        recusa.Field.Should().Be($"formularios[0].itens[{FormularioDeTeste.IndiceDoItemDaInscricao(processo, DadoCitadoDeTeste.Dado)}]");
         recusa.Identificadores.Should().Equal(new IdentificadorDoItem("formularios", "INSCRICAO"));
     }
 

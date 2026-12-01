@@ -15,7 +15,7 @@ public sealed class IdentificadoresDasRegrasDosFormulariosAoCongelarTests
         apoio.TornarDadoCitadoIntegracao();
         Result resultado = await apoio.CongelarAsync();
         resultado.Errors.Should().Contain(causa => causa.Error.Code == GrafoFormularioErrorCodes.CitaDadoDeIntegracao
-            && causa.Field == "/formularios/0/itens/35/exibicao/0/0/codigoDoDado" && causa.Identificadores != null
+            && causa.Field == $"/formularios/0/itens/{apoio.IndiceDoItem(DadoCitadoDeTeste.Dado)}/exibicao/0/0/codigoDoDado" && causa.Identificadores != null
             && causa.Identificadores.Single() == new IdentificadorDoItem("formularios", "INSCRICAO"));
     }
 
@@ -26,7 +26,7 @@ public sealed class IdentificadoresDasRegrasDosFormulariosAoCongelarTests
         apoio.RetirarValoresDoCatalogo();
         Result resultado = await apoio.CongelarAsync();
         resultado.Errors.Should().Contain(causa => causa.Error.Code == "ProcessoSeletivo.DadoDeSelecaoSemOrigemDeValores"
-            && causa.Field == "/formularios/0/itens/29/codigoDoDado" && causa.Identificadores != null
+            && causa.Field == $"/formularios/0/itens/{apoio.IndiceDoItem("COR_RACA")}/codigoDoDado" && causa.Identificadores != null
             && causa.Identificadores.Single() == new IdentificadorDoItem("formularios", "INSCRICAO"));
     }
 }

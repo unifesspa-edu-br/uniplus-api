@@ -24,6 +24,8 @@ internal sealed class ApoioDosIdentificadoresDoFormulario(OperacaoQueCongela ope
 {
     private readonly CenarioDeRecusaNoCongelamento _cenario = CenarioDeRecusaNoCongelamento.Para(operacao);
 
+    public int IndiceDoItem(string codigo) => FormularioDeTeste.IndiceDoItemDaInscricao(_cenario.Processo, codigo);
+
     public async Task<Result> PublicarResultadoImportadoAsync()
     {
         ProcessoSeletivo original = _cenario.Processo;

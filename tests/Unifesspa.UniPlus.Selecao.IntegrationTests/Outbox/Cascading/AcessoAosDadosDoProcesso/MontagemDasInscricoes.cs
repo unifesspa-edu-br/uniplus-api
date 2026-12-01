@@ -34,7 +34,7 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
     private static readonly Cpf CpfDoResponsavel = Cpf.Criar(PersonasDeTeste.Candidatas
         .First(static c => new[] { "Fernanda", "Erick", "Helena", "Kevin" }.All(n => !c.Nome.StartsWith(n, StringComparison.Ordinal))).Cpf).Value!;
 
-    public async Task<CenarioDeAcessoAosDados> SemearAsync(ProcessoPublicado processo)
+    public async Task<CenarioDeAcessoAosDados> SemearAsync(ProcessoPublicado processo, bool comCin = false)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         IServiceProvider sp = escopo.ServiceProvider;
@@ -42,7 +42,7 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
         IDocumentoDaInscricaoRepository documentos = sp.GetRequiredService<IDocumentoDaInscricaoRepository>();
         (Guid fernanda, ArquivosDaInscricao arquivos) = await AdicionarFernandaAsync(inscricoes, sp.GetRequiredService<IComprovanteDaInscricaoRepository>(), documentos, processo, sp.GetRequiredService<UniPlusDbContext>());
         RascunhoDeInscricao rascunho = await AdicionarRascunhoAsync(inscricoes, documentos, processo, sp.GetRequiredService<UniPlusDbContext>());
-        Guid erick = await AdicionarEnviadaAsync(inscricoes, processo, CpfDeErick, "conta-erick", DadosDoCenario.PassaporteDeErick);
+        Guid erick = await AdicionarEnviadaAsync(inscricoes, processo, CpfDeErick, "conta-erick", comCin ? null : DadosDoCenario.PassaporteDeErick, comCin);
         Guid servidora = await AdicionarEnviadaAsync(inscricoes, processo, CpfDeHelena, PersonasDoAcesso.Caroline, null);
         Guid comGrupo = await AdicionarComGrupoAsync(inscricoes, processo);
         await sp.GetRequiredService<IUnitOfWork>().SalvarAlteracoesAsync();
@@ -91,21 +91,39 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
         return new RascunhoDeInscricao(rascunho.Id, arquivo);
     }
 
-    /// <summary>Uma inscrição enviada, na versão publicada, com o CPF e, se houver, o número do passaporte em claro para o repositório cifrar.</summary>
+    /// <summary>Uma inscrição enviada com CPF e, quando informado, um documento identificador para o repositório cifrar.</summary>
     private static async Task<Guid> AdicionarEnviadaAsync(
-        IInscricaoRepository inscricoes, ProcessoPublicado processo, Cpf cpf, string contaId, string? passaporte)
+        IInscricaoRepository inscricoes, ProcessoPublicado processo, Cpf cpf, string contaId, string? passaporte, bool comCin = false)
     {
         Dictionary<string, JsonElement> respostas = RespostasDoCpf(cpf);
         Dictionary<string, DefinicaoDaResposta> definicoes = DefinicoesDoCpf();
+        AcrescentarDocumento(respostas, definicoes, cpf, passaporte, comCin);
+        Inscricao inscricao = Submetida(processo, cpf, contaId, "000002", respostas, definicoes, SemGrupos());
+        await inscricoes.AdicionarAsync(inscricao);
+        return inscricao.Id;
+    }
+
+    private static void AcrescentarDocumento(
+        Dictionary<string, JsonElement> respostas, Dictionary<string, DefinicaoDaResposta> definicoes, Cpf cpf, string? passaporte, bool comCin)
+    {
         if (passaporte is not null)
         {
             respostas[DadosDoCenario.Identificador] = JsonSerializer.SerializeToElement(passaporte);
             definicoes[DadosDoCenario.Identificador] = IdentificadorEmTexto();
         }
 
-        Inscricao inscricao = Submetida(processo, cpf, contaId, "000002", respostas, definicoes, SemGrupos());
-        await inscricoes.AdicionarAsync(inscricao);
-        return inscricao.Id;
+        if (comCin)
+        {
+            AcrescentarCin(respostas, definicoes, cpf);
+        }
+    }
+
+    private static void AcrescentarCin(Dictionary<string, JsonElement> respostas, Dictionary<string, DefinicaoDaResposta> definicoes, Cpf cpf)
+    {
+        respostas["DOCUMENTO_IDENTIFICACAO"] = JsonSerializer.SerializeToElement("CIN");
+        respostas[ConjuntoBasicoDaInscricao.CinNumero] = JsonSerializer.SerializeToElement(cpf.Valor);
+        definicoes["DOCUMENTO_IDENTIFICACAO"] = new(TipoDoValorDeResposta.Opcao, Multivalorado: false, Identificador: false);
+        definicoes[ConjuntoBasicoDaInscricao.CinNumero] = IdentificadorEmTexto();
     }
 
     /// <summary>Uma inscrição enviada com duas ocorrências do grupo repetível, cada uma com o RG do responsável.</summary>

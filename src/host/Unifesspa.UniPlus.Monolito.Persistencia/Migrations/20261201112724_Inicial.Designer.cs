@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Monolito.Persistencia;
 namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 {
     [DbContext(typeof(MonolitoDbContext))]
-    [Migration("20261201014657_Inicial")]
+    [Migration("20261201112724_Inicial")]
     partial class Inicial
     {
         /// <inheritdoc />
@@ -4761,6 +4761,28 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             FonteValores = "CATALOGO",
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             Nome = "Documento de identificação",
+                            Origem = "DECLARADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000083"),
+                            Ativo = true,
+                            Binding = "CAMPO_FORMULARIO:CIN_NUMERO",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "IDENTIFICADOR",
+                            Codigo = "CIN_NUMERO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new string[0],
+                            Descricao = "Número da CIN do candidato.",
+                            Dominio = "TEXTO",
+                            Escopo = "CANDIDATO",
+                            FinalidadeTratamento = "Identificação do candidato no processo seletivo.",
+                            Formato = "CPF",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "Número da CIN",
                             Origem = "DECLARADO",
                             PontoResolucao = "INSCRICAO",
                             RegrasPadrao = "[]",
@@ -19097,6 +19119,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 new
                                 {
                                     DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000083"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,

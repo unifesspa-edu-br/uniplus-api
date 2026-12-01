@@ -28,6 +28,9 @@ public static class ConjuntoBasicoDaInscricao
     /// <summary>O CPF do candidato, obrigatório de todos, inclusive do estrangeiro, e que tem de ser o do dono da inscrição.</summary>
     public const string Cpf = "CPF";
 
+    /// <summary>O número da CIN, igual ao CPF do titular.</summary>
+    public const string CinNumero = "CIN_NUMERO";
+
     /// <summary>O nome civil do candidato, que tem de ser o do login.</summary>
     public const string Nome = "NOME";
 
@@ -291,7 +294,9 @@ public static class ConjuntoBasicoDaInscricao
     {
         List<DadoColetadoInput> itens =
         [
-            .. Identificacao(), .. DocumentoDeIdentificacaoDaInscricao.Itens, .. Nascimento(), .. Filiacao(), .. Caracterizacao(), .. ContatoEResidencia(),
+            .. Identificacao(), .. DocumentoDeIdentificacaoDaInscricao.Itens.Take(1),
+            Item(CinNumero, "Número da CIN", CampoDeTexto, Quando(ItemComOpcoesConfiguraveis, Operador.Igual.Codigo(), "CIN"), obrigatoriedade: TipoObrigatoriedade.Nunca.Codigo()),
+            .. DocumentoDeIdentificacaoDaInscricao.Itens.Skip(1), .. Nascimento(), .. Filiacao(), .. Caracterizacao(), .. ContatoEResidencia(),
         ];
 
         return [.. itens.Select(static (item, ordem) => item with { Ordem = ordem, PaginaCodigo = CodigoDaSecao })];
