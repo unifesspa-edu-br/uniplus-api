@@ -15,7 +15,7 @@ informed:
 
 ## Contexto e enunciado do problema
 
-A pessoa candidata responde formulários em várias fases: inscrição, habilitação, recurso e outros que o processo configura (ADR-0171). A classificação e as bancas filtram pessoas por dado e valor. Dentro do prazo de cada formulário, a pessoa pode alterar o que enviou numa alteração em andamento, separada do enviado, que só vale quando ela envia de novo. A alteração pode acrescentar ou retirar pessoa da família e trocar ou retirar documento. Quando o prazo termina, os documentos passam a ser apresentados e seguem a guarda legal. Depois disso, só o pedido de correção, o reenvio pedido e a correção pelo recurso mudam algo. Cada mudança precisa de prova de quem a fez.
+A pessoa candidata responde formulários em várias fases: inscrição, habilitação, recurso e outros que o processo configura (ADR-0171). A classificação e as bancas filtram pessoas por dado e valor. Dentro do prazo de cada formulário, a pessoa pode alterar o que enviou numa correção pendente, separada do enviado, que só vale quando ela envia de novo. A alteração pode acrescentar ou retirar pessoa da família e trocar ou retirar documento. Quando o prazo termina, os documentos passam a ser apresentados e seguem a guarda legal. Depois disso, só o pedido de correção, o reenvio pedido e a correção pelo recurso mudam algo. Cada mudança precisa de prova de quem a fez.
 
 Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio (`SincronizacaoDasLinhasDaInscricao`), e nada diz de que formulário veio cada valor. As tabelas de respostas ficam vazias até a abertura das inscrições; a estrutura entra na migration `Inicial`, gerada de novo antes de 02/12/2026 (ADR-0170).
 
@@ -42,7 +42,7 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 
 ## Resultado da decisão
 
-**Escolhida:** um valor vigente por dado, ligado ao preenchimento, com tabelas de histórico só de inserção no próprio banco, sem chave estrangeira.
+**Escolhida:** um valor vigente por dado, ligado ao preenchimento, com tabelas de histórico só de inserção no próprio banco, sem chave estrangeira para não afetar o desempenho da aplicação.
 
 ### Inscrição e preenchimento
 
@@ -74,7 +74,7 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 ### Dados calculados
 
 - São gravados como respostas de origem `CALCULADA`, com a data de referência usada (ADR-0181).
-- Só são calculados de novo quando uma resposta de que dependem muda, pelo novo envio da alteração em andamento ou por correção, e sempre com a data de referência gravada. Para a idade e a maioridade, essa resposta é a data de nascimento (ADR-0181); a retificação da data de referência e a passagem do tempo não recalculam nada.
+- Só são calculados de novo quando uma resposta de que dependem muda, pelo novo envio da correção pendente ou por correção, e sempre com a data de referência gravada. Para a idade e a maioridade, essa resposta é a data de nascimento (ADR-0181); a retificação da data de referência e a passagem do tempo não recalculam nada.
 
 ### Histórico das respostas
 
@@ -95,11 +95,11 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
   - `RETIRADO`, quando saiu sem outro no lugar (retirada do documento ou da pessoa da família, num prazo reaberto).
 - Os dois ficam guardados, com `apresentado_em`, solto do documento, com cópias da exigência, do recurso, do grupo e do membro, sem chave estrangeira. O documento enviado só tem arquivos que valem, e a pessoa da família e o documento enviado podem ser apagados.
 - A marca `constou_de_envio` sai.
-- O arquivo aponta para o documento enviado ou para o documento de uma alteração em andamento, exatamente um dos dois; o `SUBSTITUIDO` e o `RETIRADO` não apontam para nenhum. O banco confere.
+- O arquivo aponta para o documento enviado ou para o documento de uma correção pendente, exatamente um dos dois; o `SUBSTITUIDO` e o `RETIRADO` não apontam para nenhum. O banco confere.
 
-### Alteração em andamento
+### Correção pendente
 
-- Depois do primeiro envio, o que a pessoa altera fica numa alteração em andamento, uma por preenchimento enviado.
+- Depois do primeiro envio, o que a pessoa altera fica numa correção pendente, uma por preenchimento enviado.
 - O estado editado fica num conteúdo cifrado único: respostas, pessoas da família, aceites, opções e a lista de arquivos retirados. A alteração nunca é lida por valor nem por outra pessoa, por isso não tem colunas por dado.
 - O arquivo novo fica ligado ao documento da alteração, na mesma tabela de arquivos e com a mesma verificação de hoje. A pessoa da família nova é identificada pela chave do formulário, porque ainda não existe no enviado.
 - A retirada de um arquivo enviado fica só como marca na alteração.
@@ -118,15 +118,15 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
   - os dados calculados cuja resposta de origem mudou são calculados de novo, com a data de referência gravada (ADR-0181);
   - sai um comprovante novo;
   - a alteração é apagada, salvo quando tem arquivo de documento não obrigatório ainda em verificação: nesse caso a alteração continua, só com esses arquivos, e eles contam no envio seguinte (UNI-REQ-0030).
-- No primeiro envio, o arquivo do rascunho em verificação passa para uma alteração em andamento criada pelo envio. O documento obrigatório continua esperando a verificação (UNI-REQ-0028).
+- No primeiro envio, o arquivo do rascunho em verificação passa para uma correção pendente criada pelo envio. O documento obrigatório continua esperando a verificação (UNI-REQ-0028).
 - Se o histórico falha, nada muda.
 - A concorrência usa a revisão da inscrição, como hoje (ADR-0119).
 - O comprovante anterior não recebe marca gravada, porque os comprovantes não mudam depois de emitidos (UNI-REQ-0029). Vale o último emitido, e os anteriores aparecem como substituídos, por cálculo.
 
-### Desistência ou fim do prazo sem novo envio
+### Descarte ou fim do prazo sem novo envio
 
-- A alteração é apagada de vez, como o descarte do rascunho, sem histórico.
-- Os documentos e os arquivos dela saem junto; os arquivos são agendados na limpeza antes de apagar.
+- A pessoa candidata pode descartar a alteração até o encerramento do processo seletivo. No descarte, ela é apagada de vez, como o descarte do rascunho, sem histórico; os documentos e os arquivos dela saem junto, e os arquivos são agendados na limpeza antes de apagar.
+- Por decisão do líder técnico de 01/12/2026, o fim do prazo mantém guardados a correção pendente e seus arquivos. Se o prazo for reaberto por retificação, a correção volta a valer para a pessoa continuar. Ela também é apagada no novo envio aceito, ressalvada a permanência dos arquivos em verificação, ou no encerramento do processo seletivo.
 - Vale o último envio.
 
 ### Antes do primeiro envio
@@ -135,7 +135,7 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 
 ### Documento apresentado
 
-- No fim do prazo do formulário que a exigência cita, o documento vigente passa a apresentado, pelo encerramento do prazo (abaixo). O prazo é lido da versão publicada mais recente. A exigência e o formulário vêm da versão registrada no preenchimento enviado daquele formulário: a do primeiro envio dele, que no formulário de fase posterior pode ser mais nova que a da inscrição (UNI-REQ-0212).
+- No fim do prazo do formulário que a exigência cita, o documento vigente passa a apresentado, pelo encerramento do prazo (abaixo). O prazo é lido da versão apontada pela divulgação. A exigência e o formulário vêm da versão registrada no preenchimento enviado daquele formulário: a do primeiro envio dele, que no formulário de fase posterior pode ser mais nova que a da inscrição (UNI-REQ-0212).
 - Só conta arquivo de um envio, e o envio espera a verificação dos obrigatórios.
 - Depois de apresentado, o arquivo nunca é apagado pela pessoa nem pela limpeza; segue a guarda legal.
 - A retificação que reabre o prazo não desfaz a apresentação: no prazo reaberto, o novo envio deixa o arquivo apresentado que saiu como `SUBSTITUIDO` ou `RETIRADO`, solto e guardado, sem apagá-lo.
@@ -144,12 +144,9 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 
 ### Encerramento do prazo
 
-- Não há gatilho de horário. Uma rotina de minuto em minuto, no padrão da reconciliação da verificação que já existe, acha os preenchimentos enviados cujo prazo, lido da versão publicada mais recente, já passou e ainda não foi encerrado neles (`prazo_encerrado_no_fim` diferente desse fim).
-- Para cada um, numa transação que disputa a `revisao` da inscrição (ADR-0119), a rotina:
-  1. apaga a alteração em andamento;
-  2. trata os arquivos que deixaram de ser exigidos: o que ainda não foi apresentado é apagado, com registro de autoria do sistema; o já apresentado (só em prazo reaberto) não é apagado: fica `RETIRADO`, solto e guardado, com `REMOVIDO` no histórico, autoria do sistema;
-  3. grava `apresentado_em` com o instante do fim do prazo, e não o da execução, nos arquivos do enviado;
-  4. grava `prazo_encerrado_no_fim`.
+- Não há gatilho de horário. Uma rotina de minuto em minuto, no padrão da reconciliação da verificação que já existe, acha os preenchimentos enviados cujo prazo, lido da versão apontada pela divulgação, já passou e ainda não foi encerrado neles (`prazo_encerrado_no_fim` diferente desse fim).
+- Por decisão do líder técnico de 01/12/2026, para cada preenchimento, numa transação que disputa a `revisao` da inscrição (ADR-0119), a rotina grava `apresentado_em` com o fim do prazo nos arquivos verificados cujo SHA-256 consta do item do último comprovante identificado por exigência e pessoa. Um instante já gravado permanece. Em seguida, grava `prazo_encerrado_no_fim`.
+- A rotina mantém os demais arquivos e a correção pendente como estão, sem agendar limpeza nem gravar histórico.
 - O encerramento e o novo envio da mesma inscrição disputam a `revisao`: um vence, e o outro tenta de novo. Depois do fim, o novo envio é recusado pelo prazo, mesmo com a rotina atrasada.
 - A rotina pode ser repetida sem efeito novo. Não há estado fora do banco: depois de uma falha, a seguinte acha os preenchimentos ainda não encerrados e continua de onde a anterior parou.
 - A retificação que muda um prazo já vencido é recusada enquanto ele não estiver encerrado em todas as inscrições.
@@ -157,9 +154,7 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 
 ### Arquivo que deixou de ser exigido
 
-- Fica guardado até o fim do prazo do formulário, inclusive depois de um novo envio que já não o exige.
-- No fim, se ainda não foi apresentado, o sistema o apaga e registra a remoção e a eliminação do arquivo, com autoria do sistema.
-- Se já foi apresentado (num prazo reaberto por retificação, a exigência deixou de se aplicar no novo envio), não é apagado: fica `RETIRADO`, solto e guardado, como os outros apresentados que saem do enviado.
+- Por decisão do líder técnico de 01/12/2026, o fim do prazo mantém o arquivo como está, mesmo quando a exigência deixou de se aplicar. Ele pode voltar a contar em um novo envio se a exigência voltar a se aplicar.
 
 ### Histórico dos documentos
 
@@ -175,9 +170,8 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 
 ### Proteção dos históricos
 
-- O banco recusa alterar e esvaziar os históricos.
-- Apagar só é aceito quando a inscrição já não existe, e só pelo procedimento de expurgo. A restrição (permissão própria no banco, que só o expurgo terá) entra com os históricos; só o procedimento de expurgo em si fica para issue própria.
-- O expurgo apaga a inscrição e depois os históricos dela, de forma explícita.
+- O banco recusa alterar, apagar e esvaziar os históricos para todos.
+- O tratamento dos históricos no expurgo será definido em issue própria.
 
 ### Gravação na mesma transação
 
@@ -207,7 +201,7 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 - O fim do prazo depende de uma rotina de minuto em minuto, e a retificação que muda um prazo vencido espera o encerramento em todas as inscrições.
 - O arquivo solto guarda cópias da exigência e da pessoa, sem chave estrangeira; o caminho único de gravação as garante.
 - Toda operação que muda dado enviado grava também o histórico.
-- A alteração em andamento é lida e gravada inteira, decifrada a cada abertura.
+- A correção pendente é lida e gravada inteira, decifrada a cada abertura.
 - A tabela de arquivos passa a apontar para o documento enviado ou para o da alteração.
 
 ### Neutras
@@ -225,14 +219,14 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 - Integração: no prazo reaberto, retirar a pessoa da família com documento apresentado apaga a pessoa e o documento enviado. O arquivo apresentado fica `RETIRADO`, solto e achável pela exigência e pelo membro.
 - Integração: o novo envio completo, numa transação só, apaga a pessoa da família retirada, com os documentos e os arquivos dela ainda não apresentados (os já apresentados ficam `RETIRADO`), grava o histórico com autoria da pessoa candidata e emite comprovante novo.
 - Integração: se o histórico falha no novo envio, nada muda.
-- Integração: a desistência e o fim do prazo apagam a alteração e os arquivos dela, sem histórico.
+- Integração: o descarte apaga a alteração e os arquivos dela sem histórico; o fim do prazo os mantém guardados.
 - Banco: o arquivo que aponta para os dois documentos é recusado; o que não aponta para nenhum só é aceito como `SUBSTITUIDO` ou `RETIRADO`, com `apresentado_em` e a exigência preenchidos.
 - Banco: apagar arquivo com `apresentado_em` é recusado enquanto a inscrição existe.
 - Integração: depois do prazo, troca e remoção são recusadas.
-- Integração: o arquivo não obrigatório em verificação no envio fica na alteração em andamento, não consta do comprovante e só conta no envio seguinte; se o prazo termina antes, é apagado sem histórico.
+- Integração: o arquivo não obrigatório em verificação no envio fica na correção pendente, não consta do comprovante e só conta no envio seguinte; se o prazo termina antes, continua guardado.
 - Integração: a exigência acrescentada por retificação antes do primeiro envio da habilitação vale para quem envia depois e entra na marcação do fim do prazo.
-- Integração: no fim do prazo, as alterações em andamento são apagadas, o arquivo que deixou de ser exigido é apagado com autoria do sistema se ainda não foi apresentado, ou fica `RETIRADO` se já foi, e os arquivos vigentes recebem `apresentado_em`, nessa ordem.
-- Integração: prazo reaberto, novo envio que faz a exigência de um arquivo apresentado deixar de se aplicar e novo encerramento: o arquivo fica `RETIRADO`, solto e guardado, e o encerramento termina sem erro.
+- Integração: no fim do prazo, a correção pendente e os arquivos cujo documento não consta do último comprovante permanecem intactos; os arquivos verificados cujos códigos constam dos itens correspondentes recebem `apresentado_em`.
+- Integração: prazo reaberto, novo envio que faz a exigência de um arquivo apresentado deixar de se aplicar e novo encerramento: o arquivo permanece como estava, e o encerramento termina sem erro.
 - Integração: a prorrogação antes do fim adia a marcação; a reabertura depois do fim deixa o anterior `SUBSTITUIDO` e guardado.
 - Integração: com a rotina atrasada, o novo envio depois do fim é recusado e nada é apagado. Quando a rotina roda, `apresentado_em` recebe o instante do fim.
 - Integração com duas conexões: o encerramento e o novo envio da mesma inscrição ao mesmo tempo. Um vence pela `revisao`, e nenhum arquivo apresentado é apagado.
@@ -251,12 +245,12 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 - **Substituídos na mesma tabela:** tudo num lugar; ruim porque toda consulta precisa filtrar o vigente, e esquecer o filtro mistura valores.
 - **Event sourcing:** histórico completo; ruim pela infraestrutura nova e porque o registro não se apaga no expurgo.
 - **Histórico pelo Kafka:** tira o registro do banco; ruim porque não há consumidor nem destino, o Kafka não apaga o registro de uma inscrição, e a entrega garantida custa no banco o mesmo que a tabela.
-- **Vigente mais histórico no banco:** consulta sem filtro, prova na mesma transação e expurgo simples; custa uma inserção por valor mudado.
+- **Vigente mais histórico no banco:** consulta sem filtro e prova na mesma transação; custa uma inserção por valor mudado.
 
 ## Mais informações
 
 - ADR-0063, 0081, 0119, 0121, 0124, 0136, 0138, 0153, 0170, 0171 e 0181.
-- A alteração em andamento é a "correção pendente" do UNI-REQ-0165; telas e mensagens usam o termo do requisito.
+- O código, as telas e as mensagens usam o termo correção pendente do UNI-REQ-0165.
 - UNI-REQ-0028, 0029, 0084, 0131, 0132, 0144, 0146, 0165, 0168 e 0169; os textos da 0132, 0165, 0168 e 0169 foram ajustados em 29/11/2026.
 
 ## Esboço das tabelas
@@ -270,62 +264,46 @@ preenchimentos_do_formulario (nova; parte 1)
 
 respostas_da_inscricao (parte 1)
   + preenchimento_id NOT NULL FK; + recurso_id NULL; + data_de_referencia date NULL (só em CALCULADA)
-  UNIQUE (inscricao_id, codigo_do_dado, ocorrencia_id, posicao, recurso_id) NULLS NOT DISTINCT
+  UNIQUE (inscricao_id, ocorrencia_id, codigo_do_dado, posicao, recurso_id) NULLS NOT DISTINCT
 enderecos_da_inscricao (parte 1)
-  + preenchimento_id; + recurso_id; UNIQUE (inscricao_id, codigo_do_dado, ocorrencia_id, recurso_id) NULLS NOT DISTINCT
+  + preenchimento_id; + recurso_id; UNIQUE (inscricao_id, ocorrencia_id, codigo_do_dado, recurso_id) NULLS NOT DISTINCT
 grupos_da_inscricao (parte 1): + preenchimento_id; único (inscricao_id, grupo_codigo, membro_id) como hoje
 aceites_da_inscricao (parte 1): + preenchimento_id; sai formulario_codigo; UNIQUE (preenchimento_id, ordem)
 apresentacoes_de_documento (parte 1)
-  + preenchimento_id; + recurso_id; - ocorrencia_id texto; + grupo_codigo NULL, membro_id NULL (CHECK: os dois ou nenhum)
+  + preenchimento_id; + recurso_id; + tipo_documento_codigo; - ocorrencia_id texto; + grupo_codigo NULL, membro_id NULL (CHECK: os dois ou nenhum)
   FK (inscricao_id, grupo_codigo, membro_id) -> grupos_da_inscricao NO ACTION
   UNIQUE (inscricao_id, recurso_id, exigencia_id, grupo_codigo, membro_id) NULLS NOT DISTINCT
-alteracoes_em_andamento (nova; parte 1)
+correcoes_pendentes_inscricao (nova; parte 1)
   id; inscricao_id FK cascata; preenchimento_id FK (o enviado que ela altera); UNIQUE (preenchimento_id)
   conteudo_cifrado bytea NOT NULL   -- respostas, pessoas da família, aceites, opções, arquivos retirados
   created_at, updated_at
-apresentacoes_da_alteracao (nova; parte 1)
-  id; alteracao_id FK cascata; exigencia_id; membro_id varchar NULL; nome_do_documento
-  UNIQUE (alteracao_id, exigencia_id, membro_id) NULLS NOT DISTINCT
+apresentacoes_correcao (nova; parte 1)
+  id; correcao_pendente_id FK cascata; exigencia_id; membro_id text NULL; nome_do_documento
+  UNIQUE (correcao_pendente_id, exigencia_id, membro_id) NULLS NOT DISTINCT
 arquivos_da_apresentacao (parte 1)
-  apresentacao_id passa a NULL; + apresentacao_da_alteracao_id NULL FK cascata
-  + exigencia_id uuid NULL, recurso_id uuid NULL, grupo_codigo varchar NULL, membro_id varchar NULL (sem FK)
+  apresentacao_id passa a NULL; + apresentacao_correcao_id NULL FK cascata
+  + exigencia_id uuid NULL, recurso_id uuid NULL, grupo_codigo varchar NULL, membro_id text NULL (sem FK)
     (preenchidos só quando o arquivo fica SUBSTITUIDO ou RETIRADO)
   - constou_de_envio; + apresentado_em timestamptz NULL (não muda depois de gravado)
   situação + SUBSTITUIDO + RETIRADO
   CHECK: SUBSTITUIDO ou RETIRADO -> os dois apontamentos vazios, apresentado_em e exigencia_id preenchidos;
-         outras situações -> num_nonnulls(apresentacao_id, apresentacao_da_alteracao_id) = 1
+         outras situações -> num_nonnulls(apresentacao_id, apresentacao_correcao_id) = 1
 
-historico_das_respostas (nova; parte 2; sem FK)
-  inscricao_id, preenchimento_id, ocorrencia_id, grupo_codigo, membro_id, recurso_id (valores)
-  fase_chave varchar(64); codigo_do_dado, posicao, operacao (GRAVADO, REMOVIDO), origem, tipo
-  valor jsonb NULL | valor_cifrado bytea NULL (GRAVADO: exatamente um; REMOVIDO: nenhum)
-  autoria (PESSOA_CANDIDATA, SERVIDOR, SISTEMA), registrado_por varchar(255) NULL (CHECK: nulo só para SISTEMA), registrado_em
+historicos_das_respostas (nova; parte 2; sem FK)
+  id; inscricao_id, preenchimento_id, ocorrencia_id, grupo_codigo, membro_id, recurso_id (valores)
+  fase_chave text; dado_codigo, posicao, operacao (GRAVADO, REMOVIDO), origem, tipo
+  valor_json jsonb NULL | valor_cifrado bytea NULL (GRAVADO: exatamente um; REMOVIDO: nenhum)
+  autoria (PESSOA_CANDIDATA, SERVIDOR, SISTEMA), conta varchar(255) NULL (obrigatória para pessoa candidata ou servidor), registrado_em
   INDEX (inscricao_id, registrado_em)
-historico_dos_documentos (nova; parte 2; sem FK)
-  inscricao_id, preenchimento_id, apresentacao_id, arquivo_id, exigencia_id, ocorrencia_id, grupo_codigo, membro_id, recurso_id
-  fase_chave varchar(64); operacao (ENVIADO, SUBSTITUIDO, REMOVIDO, ARQUIVO_ELIMINADO); tipo_documento_codigo; nome_do_documento
-  formato, tamanho_bytes, hash_sha256; autoria, registrado_por varchar(255) NULL (CHECK: nulo só para SISTEMA), registrado_em
+historicos_dos_documentos (nova; parte 2; sem FK)
+  id; inscricao_id, preenchimento_id, documento_id, arquivo_id, exigencia_id, ocorrencia_id, grupo_codigo, membro_id, recurso_id
+  fase_chave text; operacao (ENVIADO, SUBSTITUIDO, REMOVIDO, ARQUIVO_ELIMINADO); tipo_documento_codigo; nome_do_documento
+  formato, tamanho_bytes, hash_sha256; autoria, conta varchar(255) NULL (obrigatória para pessoa candidata ou servidor), registrado_em
   INDEX (inscricao_id, registrado_em)
 gatilhos (parte 1), em arquivos_da_apresentacao:
   recusam mudar apresentado_em depois de gravado;
   recusam apagar arquivo com apresentado_em enquanto a inscrição existe
-gatilhos e permissão (parte 2), nos históricos: recusam UPDATE e TRUNCATE;
-  DELETE só pela permissão própria do expurgo e só sem a inscrição
+gatilhos (parte 2), nos históricos: recusam UPDATE, DELETE e TRUNCATE para todos
 ```
 
-A parte 1 (#3263) entra na `Inicial`, gerada de novo antes de 02/12/2026 (ADR-0170). A parte 2 (#3264), com os dois históricos, os gatilhos e a permissão do expurgo, entra numa migration somada às que existem, antes da abertura das inscrições: são tabelas novas e vazias, e as tabelas de respostas ficam vazias até lá (decisão do líder técnico, 30/11/2026). A data de referência guardada na versão publicada não é desta ADR: entra até 01/12/2026 (ADR-0181).
-
-## Histórico das revisões (29/11/2026)
-
-Só registro; a decisão é a do corpo acima.
-
-- A primeira versão previa substituir valores na própria tabela e apagar o documento em cascata com a pessoa da família. Foi trocada pelo valor vigente com histórico separado.
-- Uma versão intermediária previa exclusão lógica da pessoa da família e do documento. Foi trocada pela remoção física com histórico, por decisão do líder técnico.
-- As chaves estrangeiras dos históricos saíram por decisão do líder técnico, por desempenho.
-- O Kafka foi avaliado e descartado.
-- A marca `constou_de_envio` foi trocada pelo marco `apresentado_em`.
-- O arquivo apresentado que sai do enviado passou a ficar solto, como `SUBSTITUIDO` ou `RETIRADO`, para a pessoa da família retirada num prazo reaberto poder ser apagada sem perder o documento guardado.
-- A mensagem agendada do fim do prazo foi trocada por uma rotina de minuto em minuto, com o encerramento gravado em cada preenchimento, para atraso, falha e concorrência não apagarem documento apresentado.
-- O prazo da estrutura passou de 01/12/2026 para antes da abertura das inscrições, porque as tabelas de respostas ficam vazias até lá.
-- A alteração direta dentro do prazo foi trocada pela alteração em andamento, por decisão do líder técnico, para o enviado e o comprovante nunca ficarem inválidos.
-- Em 30/11/2026, a parte 1 passou a entrar na `Inicial` gerada de novo antes de 02/12/2026 (ADR-0170), e o documento passou a apontar a pessoa da família por chave estrangeira composta (inscrição, grupo e pessoa), sobre o índice único que já existe. Os históricos da parte 2 entram numa migration somada.
+Até a implantação em produção, as duas partes entram na única migration `Inicial`, gerada de novo a cada mudança de modelo (ADR-0170). A data de referência guardada na versão publicada é tratada na ADR-0181.
