@@ -114,6 +114,7 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
         grafo.IsSuccess.Should().BeTrue();
         documento["dependenciasEntreItens"] = SerializacaoDosDados.SerializarGrafoDependencia(grafo.Value!);
         documento["modalidadesOfertadas"] = SerializacaoDosDados.SerializarModalidadesOfertadas([]);
+        documento["cronogramaFases"] = new JsonObject { ["origemCandidatos"] = "INSCRICAO_PROPRIA", ["fases"] = new JsonArray() };
     }
 
     private static BlocosDaConfiguracao Configuracao() => new()
