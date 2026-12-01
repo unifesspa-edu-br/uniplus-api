@@ -236,6 +236,22 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
             "OpcoesDoDado.ConfiguracaoIncompleta:/coleta/opcoesDosDados/0/opcoes");
     }
 
+    [Fact]
+    public async Task OpcoesAusentes_DiagnosticoPainelEConferenciaTrazemCadaPropriedade()
+    {
+        ConfigurarDadoParaOpcoes();
+        string documento = DocumentoCom(Identificacao(),
+            """ "cronograma": { "fases": [{ "chave": "inscricao", "tipoFaseCodigo": "INSCRICAO" }] }, "formularios": [{ "codigo": "INSCRICAO", "obrigatorio": true, "faseChave": "inscricao", "titulo": "Inscrição", "inicioDoEnvio": "2027-03-01T00:00:00Z", "fimDoEnvio": "2027-03-10T00:00:00Z", "consequenciaDaFaltaDeEnvio": "ELIMINA_DO_PROCESSO", "paginas": [{ "codigo": "DADOS", "ordem": 0, "tipo": "SECAO", "titulo": "Dados" }, { "codigo": "REVISAO", "ordem": 1, "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE", "titulo": "Revisão" }], "itens": [{ "codigoDoDado": "EDICOES_DO_ENEM", "paginaCodigo": "DADOS", "ordem": 0, "rotulo": "Edições", "obrigatoriedade": { "tipo": "SEMPRE" } }] }], """);
+        Julgamento julgamento = await JulgarODocumentoAsync(documento);
+        IReadOnlyList<FieldError> diagnostico = await _cenario.DiagnosticarOSalvamentoAsync(documento);
+
+        CompararOpcoes(julgamento, diagnostico,
+        [
+            "OpcoesDoDado.ConfiguracaoIncompleta:/coleta/opcoesDosDados/EDICOES_DO_ENEM/opcoes",
+            "OpcoesDoDado.ConfiguracaoIncompleta:/coleta/opcoesDosDados/EDICOES_DO_ENEM/quantidadeMaximaDeEscolhas",
+        ]);
+    }
+
     private static string[] OrdemDoDiagnosticoComOpcoesVazias() =>
     [
         "EdicoesDoEnem.ConfiguracaoNaoPermitida:/coleta/opcoesDosDados/0/dadoCodigo",
