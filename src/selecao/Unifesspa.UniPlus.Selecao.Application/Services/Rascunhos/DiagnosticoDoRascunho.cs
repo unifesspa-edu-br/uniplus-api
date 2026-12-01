@@ -52,7 +52,10 @@ public sealed class DiagnosticoDoRascunho(
 
         JsonObject documento = JsonNode.Parse(rascunho.Documento)!.AsObject();
 
-        return OrdemDasCausas.Ordenar([.. CausasDaLeitura(conferido.Lida), .. conferido.ProvaPresencial.Causas()], documento, todasAsCausas: true);
+        FieldError[] causasDaLeitura = [.. CausasDaLeitura(conferido.Lida)];
+        IEnumerable<FieldError> causasDaProva = conferido.ProvaPresencial.Causas()
+            .Where(prova => !causasDaLeitura.Any(leitura => leitura.Field == prova.Field && leitura.Error == prova.Error));
+        return OrdemDasCausas.Ordenar([.. causasDaLeitura, .. causasDaProva], documento, todasAsCausas: true);
     }
 
     private static IEnumerable<FieldError> CausaDaEdicaoDoEnem(ConfiguracaoDeclarada configuracao) =>
