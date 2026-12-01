@@ -31414,7 +31414,7 @@
             "format": "date-time"
           },
           "configuracao": {
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422). O documento da exporta\u00E7\u00E3o da vers\u00E3o vigente, com as altera\u00E7\u00F5es.",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422). O documento da exporta\u00E7\u00E3o da vers\u00E3o atual do processo, com as altera\u00E7\u00F5es.",
             "$ref": "#/components/schemas/JsonElement"
           },
           "ciclosNovos": {

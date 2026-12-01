@@ -137,7 +137,7 @@ internal static class ErrosDosDocumentosEAtos
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaPublicacaoDoItemDoEdital() =>
     [
         // Publicação de item do edital e correção de resultado (UNI-REQ-0157, UNI-REQ-0158, UNI-REQ-0162, UNI-REQ-0163).
-        new(AtoDoProcessoErrorCodes.ProdutoNaoDeclarado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.produto_nao_declarado", "O item não consta na versão vigente do edital")),
+        new(AtoDoProcessoErrorCodes.ProdutoNaoDeclarado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.produto_nao_declarado", "O item não consta na versão atual do processo")),
         new(AtoDoProcessoErrorCodes.ProdutoJaPublicado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.produto_ja_publicado", "O item do edital já foi publicado neste ciclo; a correção é errata ou retificação do ato")),
         new(AtoDoProcessoErrorCodes.PreliminarNaoPublicado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.preliminar_nao_publicado", "O resultado definitivo só sai depois do preliminar do ciclo vigente da mesma matéria")),
         new(AtoDoProcessoErrorCodes.PoliticaDeDivulgacaoNaoConfirmada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.politica_de_divulgacao_nao_confirmada", "A publicação de resultado exige a confirmação da política de divulgação do certame")),

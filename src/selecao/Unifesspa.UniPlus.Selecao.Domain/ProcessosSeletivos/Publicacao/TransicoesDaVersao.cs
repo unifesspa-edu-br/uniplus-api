@@ -61,7 +61,7 @@ public static class TransicoesDaVersao
             ? exigida
             : Result.Failure(new DomainError(
                 PrecondicaoErrorCodes.Falhou,
-                "O If-Match informado não corresponde à versão vigente do processo — exporte a versão vigente de novo e refaça a retificação."));
+                "O If-Match informado não corresponde à versão atual do processo — exporte a versão atual do processo de novo e refaça a retificação."));
     }
 
     internal static Result<VersaoEmitida> Publicar(Guid processoId, SituacaoDoProcessoSeletivo situacao, PedidoDeCongelamento pedido)

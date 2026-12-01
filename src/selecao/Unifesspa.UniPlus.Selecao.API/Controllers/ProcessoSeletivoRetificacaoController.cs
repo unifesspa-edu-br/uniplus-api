@@ -69,10 +69,10 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
     /// novo ato, que emenda o ato criador da versão corrente e a sucede; a versão anterior permanece imutável. O corpo traz o
     /// documento inteiro, o motivo, o ato e o edital de retificação, e o <c>If-Match</c> traz o ETag da versão que a pessoa leu na
     /// exportação. Por enquanto só o início e o fim de fases e de etapas podem mudar; o resto do documento tem de ser o da versão
-    /// vigente.
+    /// atual do processo.
     /// </summary>
     /// <remarks>
-    /// As permissões de configurar e de publicar o processo (UNI-REQ-0210) e o <c>If-Match</c> são conferidos antes de o corpo ser lido. Sem <c>If-Match</c> a resposta é 428; se a versão vigente já
+    /// As permissões de configurar e de publicar o processo (UNI-REQ-0210) e o <c>If-Match</c> são conferidos antes de o corpo ser lido. Sem <c>If-Match</c> a resposta é 428; se a versão atual do processo já
     /// não é a lida, 412. A recusa não grava nada, e todas as causas conferíveis voltam juntas em <c>errors[]</c>, com o ponteiro no
     /// documento (por exemplo <c>/cronograma/fases/1/fim</c>) nas que apontam o documento. O alvo da retificação não é informado
     /// pelo cliente: o servidor o infere do topo da cadeia de versões (ADR-0101). Repetir o envio com a mesma

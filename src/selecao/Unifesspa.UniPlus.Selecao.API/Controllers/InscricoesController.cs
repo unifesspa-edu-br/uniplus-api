@@ -168,7 +168,7 @@ public sealed class InscricoesController : ControllerBase
     /// Descarta o rascunho do dono do token: remove a inscrição e tudo que ela guarda, sem deixar dado
     /// pessoal sem finalidade. Exige <c>If-Match</c> com o <see cref="InscricaoDto.ETag"/> corrente. A
     /// inscrição já enviada não é descartada (422): sai pelo cancelamento. Iniciar a inscrição de novo
-    /// cria um rascunho novo na versão vigente.
+    /// cria um rascunho novo na versão atual do processo.
     /// </summary>
     [HttpDelete("processos-seletivos/{id:guid}/inscricao")]
     [EndpointName("DescartarInscricao")]

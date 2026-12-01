@@ -183,7 +183,7 @@ candidatos a edital oficial.
 `anexos: [{ "documentoId": "...", "nome": "Quadro de vagas" }]`, na ordem em que o edital os
 apresenta. Cada `documentoId` é de um documento enviado com `finalidade: ANEXO_DO_EDITAL` e já
 confirmado. A coleção manda `anexos: []` (publicação sem anexo). Na retificação, omitir `anexos`
-mantém os da versão vigente, uma lista substitui o conjunto e `[]` retira todos. Para exercitar um
+mantém os da versão atual do processo, uma lista substitui o conjunto e `[]` retira todos. Para exercitar um
 anexo no smoke, repita o ciclo iniciar-envio → PUT → confirmação com `finalidade: ANEXO_DO_EDITAL` e
 use o id devolvido em `anexos`.
 

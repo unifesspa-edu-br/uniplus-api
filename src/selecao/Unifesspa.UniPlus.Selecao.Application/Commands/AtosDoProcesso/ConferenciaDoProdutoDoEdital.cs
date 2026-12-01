@@ -172,7 +172,7 @@ public sealed class ConferenciaDoProdutoDoEdital(
             ? Result<ProjecaoDosProdutosPrevistos.Declarado>.Success(produto)
             : Result<ProjecaoDosProdutosPrevistos.Declarado>.Failure(new DomainError(
                 AtoDoProcessoErrorCodes.ProdutoNaoDeclarado,
-                "O item não consta na versão vigente do edital. Só se publica o que o edital declara; se for preciso publicar outro, retifique o edital."));
+                "O item não consta na versão atual do processo. Só se publica o que o edital declara; se for preciso publicar outro, retifique o edital."));
 
     /// <summary>
     /// O tipo do item no dia da publicação: vigora no catálogo e não congela configuração. O catálogo diz se o

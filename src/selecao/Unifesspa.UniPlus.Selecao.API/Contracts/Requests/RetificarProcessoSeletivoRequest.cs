@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="DocumentoEditalId">O documento confirmado do edital; ausente ou nulo é recusado com 422.</param>
 /// <param name="Ato">Os dados que o documento declara sobre o ato; ausente ou nulo é recusado com 422.</param>
 /// <param name="Anexos">
-/// Os anexos da nova versão. Ausente mantém os da versão vigente; uma lista substitui o conjunto
+/// Os anexos da nova versão. Ausente mantém os da versão atual do processo; uma lista substitui o conjunto
 /// inteiro, e a lista vazia retira todos. O anexo que continua o mesmo (mesmo documento e mesmo
 /// nome) mantém a identidade; o trocado ou renomeado ganha outra. Cada versão publica os anexos nos
 /// seus próprios endereços, e a versão anterior conserva os dela.
@@ -29,7 +29,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="PeriodoInscricaoFim">Idem <paramref name="PeriodoInscricaoInicio"/>.</param>
 /// <remarks>
 /// <c>ciclosNovos</c> fica no nível do pedido, ao lado de <c>configuracao</c> e <c>motivo</c>, e nunca dentro do documento: cada
-/// retificação declara só os ciclos que ela abre. <c>configuracao</c> é o documento que a exportação da versão vigente entrega, com as alterações que a pessoa fez; é obrigatório.
+/// retificação declara só os ciclos que ela abre. <c>configuracao</c> é o documento que a exportação da versão atual do processo entrega, com as alterações que a pessoa fez; é obrigatório.
 /// Hoje a retificação só aceita mudar o início e o fim de fases e de etapas.
 /// </remarks>
 public sealed record RetificarProcessoSeletivoRequest(
@@ -49,7 +49,7 @@ public sealed record RetificarProcessoSeletivoRequest(
 {
     /// <summary>O documento inteiro da configuração; ausente ou nulo é recusado (422).</summary>
     [ObrigatorioNoContrato]
-    [Description("Obrigatório; ausente ou nulo é recusado (422). O documento da exportação da versão vigente, com as alterações.")]
+    [Description("Obrigatório; ausente ou nulo é recusado (422). O documento da exportação da versão atual do processo, com as alterações.")]
     public JsonElement? Configuracao { get; init; }
 
     /// <summary>
