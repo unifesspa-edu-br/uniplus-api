@@ -247,8 +247,8 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
 
         CompararOpcoes(julgamento, diagnostico,
         [
-            "OpcoesDoDado.ConfiguracaoIncompleta:/coleta/opcoesDosDados/EDICOES_DO_ENEM/opcoes",
-            "OpcoesDoDado.ConfiguracaoIncompleta:/coleta/opcoesDosDados/EDICOES_DO_ENEM/quantidadeMaximaDeEscolhas",
+            "OpcoesDoDado.ConfiguracaoIncompleta:/coleta/opcoesDosDados",
+            "OpcoesDoDado.ConfiguracaoIncompleta:/coleta/opcoesDosDados",
         ]);
     }
 
