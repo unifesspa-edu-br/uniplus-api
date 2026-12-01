@@ -5,8 +5,11 @@ using System.Runtime.CompilerServices;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -62,9 +65,14 @@ internal static class ProcessoDoGrafoLidoDeTeste
             DefinirColeta(processo, coleta);
         }
 
-        foreach (IGrouping<string, OpcaoDoDado> opcoes in grafo.Coleta.OpcoesDeclaradas.GroupBy(o => o.DadoCodigo))
+        foreach (OpcoesDoDado dado in grafo.Coleta.OpcoesDosDados)
         {
-            Aceita(processo.DefinirOpcoesSemLimites(opcoes.Key, [.. opcoes]));
+            // O envelope congela a mínima efetiva do ENEM; na escrita ela é fixa e não deve ser enviada.
+            int? minima = dado.DadoCodigo == EdicoesDoEnem.Dado ? null : dado.QuantidadeMinimaDeEscolhas;
+            bool variosValores = dado.QuantidadeMinimaDeEscolhas is not null || dado.QuantidadeMaximaDeEscolhas is not null;
+            Aceita(processo.DefinirOpcoesDoDado(dado.DadoCodigo,
+                [.. dado.Opcoes.Select(static opcao => new OpcaoNoDocumento(opcao.Ordem, opcao.Codigo, opcao.Rotulo))],
+                minima, dado.QuantidadeMaximaDeEscolhas, new(true, variosValores, []), CatalogoDeLeiautesDoInep.Padrao));
         }
     }
 
