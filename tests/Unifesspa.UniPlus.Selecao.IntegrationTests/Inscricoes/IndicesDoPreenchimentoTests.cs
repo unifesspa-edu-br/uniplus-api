@@ -62,12 +62,12 @@ public sealed class IndicesDoPreenchimentoTests(InscricaoDbFixture fixture)
         await _cenario.DuplicarAsync("preenchimentos_do_formulario", "'motivo', 'IMPORTACAO'");
     }
 
-    [Fact(DisplayName = "Uma segunda alteração em andamento do preenchimento é recusada")]
+    [Fact(DisplayName = "Uma segunda correção pendente do preenchimento é recusada")]
     public async Task Alteracoes_MesmoPreenchimento_BancoRecusa()
     {
         await _cenario.GravarAsync();
-        Func<Task> gravar = () => _cenario.DuplicarAsync("alteracoes_em_andamento", "'preenchimento_id', @preenchimento");
-        await ConferirIndiceAsync(gravar, "ux_alteracoes_em_andamento_preenchimento");
+        Func<Task> gravar = () => _cenario.DuplicarAsync("correcoes_pendentes_inscricao", "'preenchimento_id', @preenchimento");
+        await ConferirIndiceAsync(gravar, "ux_correcoes_pendentes_inscricao_preenchimento");
     }
 
     [Fact(DisplayName = "Outro documento vigente da mesma exigência e pessoa é recusado")]

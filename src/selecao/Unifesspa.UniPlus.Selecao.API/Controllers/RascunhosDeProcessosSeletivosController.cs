@@ -62,7 +62,7 @@ public sealed class RascunhosDeProcessosSeletivosController : ControllerBase
         + "parte que o esquema identifica por chave, como a leitura a trouxe, porque as referências entre as partes (decisões, dados, "
         + "produtos) usam a chave; essa parte, sem a chave, recusa o salvamento (422). A distribuição de vagas é identificada por "
         + "ofertaCursoCodigo e não tem chave. O id da raiz e os campos somente de leitura enviados são ignorados: vale o rascunho da "
-        + "rota. Exige o If-Match da revisão lida. Se outra alteração do mesmo rascunho estiver em andamento e a espera passar do "
+        + "rota. Exige o If-Match da revisão lida. Se outra operação no mesmo rascunho ainda não tiver terminado e a espera passar do "
         + "limite, a resposta é 503, nada é gravado e o envio pode ser repetido.";
 
     private readonly ICommandBus _commandBus;

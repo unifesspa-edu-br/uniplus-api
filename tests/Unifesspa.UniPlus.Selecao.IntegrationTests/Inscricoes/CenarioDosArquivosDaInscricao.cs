@@ -23,7 +23,7 @@ internal sealed class CenarioDosArquivosDaInscricao(InscricaoDbFixture fixture)
     private readonly CenarioDaInscricaoGravada _inscricoes = new(fixture);
     public Guid InscricaoId { get; private set; }
     public Guid ArquivoId { get; private set; }
-    public Guid AlteracaoId { get; private set; }
+    public Guid CorrecaoPendenteId { get; private set; }
     public Guid ExigenciaId { get; private set; }
 
     public async Task GravarAsync()
@@ -49,14 +49,14 @@ internal sealed class CenarioDosArquivosDaInscricao(InscricaoDbFixture fixture)
         DocumentoDaInscricaoRepository repositorio = new(db);
         await repositorio.AdicionarApresentacaoAsync(documento);
         await repositorio.AdicionarArquivoAsync(arquivo);
-        AdicionarAlteracao(db, inscricaoId, preenchimentoId, exigencia);
+        AdicionarCorrecaoPendente(db, inscricaoId, preenchimentoId, exigencia);
         await db.SaveChangesAsync();
         ArquivoId = arquivo.Id;
     }
 
-    private void AdicionarAlteracao(UniPlusDbContext db, Guid inscricaoId, Guid preenchimentoId, DocumentoExigido exigencia)
+    private void AdicionarCorrecaoPendente(UniPlusDbContext db, Guid inscricaoId, Guid preenchimentoId, DocumentoExigido exigencia)
     {
-        AlteracaoEmAndamentoRecord alteracao = new()
+        CorrecaoPendenteRecord correcao = new()
         {
             Id = Guid.CreateVersion7(),
             InscricaoId = inscricaoId,
@@ -64,10 +64,10 @@ internal sealed class CenarioDosArquivosDaInscricao(InscricaoDbFixture fixture)
             ConteudoCifrado = [1],
             CreatedAt = Instante,
         };
-        ApresentacaoDaAlteracao documento = ApresentacaoDaAlteracao.Criar(alteracao.Id, exigencia, null);
-        db.AlteracoesEmAndamento.Add(alteracao);
-        db.ApresentacoesDaAlteracao.Add(documento);
-        AlteracaoId = documento.Id;
+        ApresentacaoDaCorrecaoPendente documento = ApresentacaoDaCorrecaoPendente.Criar(correcao.Id, exigencia, null);
+        db.CorrecoesPendentes.Add(correcao);
+        db.ApresentacoesDaCorrecaoPendente.Add(documento);
+        CorrecaoPendenteId = documento.Id;
     }
 
     public async Task<int> ExecutarAsync(string sql)
@@ -76,7 +76,7 @@ internal sealed class CenarioDosArquivosDaInscricao(InscricaoDbFixture fixture)
         await using NpgsqlCommand comando = new(sql, conexao);
         comando.Parameters.AddWithValue("arquivo", ArquivoId);
         comando.Parameters.AddWithValue("inscricao", InscricaoId);
-        comando.Parameters.AddWithValue("alteracao", AlteracaoId);
+        comando.Parameters.AddWithValue("correcao", CorrecaoPendenteId);
         comando.Parameters.AddWithValue("exigencia", ExigenciaId);
         comando.Parameters.AddWithValue("instante", Instante);
         return await comando.ExecuteNonQueryAsync();

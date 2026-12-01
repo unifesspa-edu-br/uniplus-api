@@ -15,17 +15,21 @@ public sealed class PreenchimentoDoFormularioNoModeloTests
 {
     [Theory]
     [InlineData(typeof(PreenchimentoDoFormularioRecord), "preenchimentos_do_formulario")]
-    [InlineData(typeof(AlteracaoEmAndamentoRecord), "alteracoes_em_andamento")]
-    [InlineData(typeof(ApresentacaoDaAlteracao), "apresentacoes_da_alteracao")]
+    [InlineData(typeof(CorrecaoPendenteRecord), "correcoes_pendentes_inscricao")]
+    [InlineData(typeof(ApresentacaoDaCorrecaoPendente), "apresentacoes_correcao")]
+    [InlineData(typeof(HistoricoDaResposta), "historicos_das_respostas")]
+    [InlineData(typeof(HistoricoDoDocumento), "historicos_dos_documentos")]
     public void Tabela_Nova_TemNomeEColunasComentadas(Type tipo, string nome)
     {
         ArgumentNullException.ThrowIfNull(nome);
         IEntityType entidade = ModeloDaSelecao.Entidade(tipo);
         entidade.GetTableName().Should().Be(nome);
+        entidade.GetComment().Should().NotBeNullOrWhiteSpace();
         nome.Length.Should().BeLessThanOrEqualTo(30);
         foreach (IProperty coluna in entidade.GetProperties())
         {
             coluna.GetComment().Should().NotBeNullOrWhiteSpace();
+            coluna.GetColumnName().Length.Should().BeLessThanOrEqualTo(30);
             ClassificacaoDeProtecaoNoModelo.Resolver(coluna).Should().NotBeNull();
         }
     }
@@ -34,7 +38,7 @@ public sealed class PreenchimentoDoFormularioNoModeloTests
     [InlineData(typeof(RespostaDaInscricaoRecord), "fk_respostas_da_inscricao_preenchimentos_do_formulario")]
     [InlineData(typeof(EnderecoDaInscricaoRecord), "fk_enderecos_da_inscricao_preenchimentos_do_formulario")]
     [InlineData(typeof(OcorrenciaDeGrupoDaInscricaoRecord), "fk_grupos_da_inscricao_preenchimentos_do_formulario")]
-    [InlineData(typeof(AlteracaoEmAndamentoRecord), "fk_alteracoes_em_andamento_preenchimentos_do_formulario")]
+    [InlineData(typeof(CorrecaoPendenteRecord), "fk_correcoes_pendentes_inscricao_preenchimentos_do_formulario")]
     public void Preenchimento_Relacionamento_NaoApagaEmCascata(Type tipo, string nome)
     {
         IForeignKey chave = ModeloDaSelecao.Entidade(tipo).GetForeignKeys()
@@ -46,8 +50,8 @@ public sealed class PreenchimentoDoFormularioNoModeloTests
 
     [Theory]
     [InlineData(typeof(PreenchimentoDoFormularioRecord), typeof(InscricaoRecord), "fk_preenchimentos_do_formulario_inscricoes", "InscricaoId")]
-    [InlineData(typeof(AlteracaoEmAndamentoRecord), typeof(InscricaoRecord), "fk_alteracoes_em_andamento_inscricoes", "InscricaoId")]
-    [InlineData(typeof(ApresentacaoDaAlteracao), typeof(AlteracaoEmAndamentoRecord), "fk_apresentacoes_da_alteracao_alteracoes_em_andamento", "AlteracaoId")]
+    [InlineData(typeof(CorrecaoPendenteRecord), typeof(InscricaoRecord), "fk_correcoes_pendentes_inscricao_inscricoes", "InscricaoId")]
+    [InlineData(typeof(ApresentacaoDaCorrecaoPendente), typeof(CorrecaoPendenteRecord), "fk_apresentacoes_correcao_correcoes_pendentes_inscricao", "CorrecaoPendenteId")]
     public void Relacionamento_DaTabelaNova_ApagaEmCascata(Type tipo, Type principal, string nome, string propriedade)
     {
         IForeignKey chave = ModeloDaSelecao.Entidade(tipo).GetForeignKeys().Single(f => f.PrincipalEntityType.ClrType == principal);
@@ -60,8 +64,8 @@ public sealed class PreenchimentoDoFormularioNoModeloTests
     [InlineData("respostas_da_inscricao", "ux_respostas_da_inscricao_valor", "inscricao_id,ocorrencia_id,codigo_do_dado,posicao,recurso_id")]
     [InlineData("enderecos_da_inscricao", "ux_enderecos_da_inscricao_dado", "inscricao_id,ocorrencia_id,codigo_do_dado,recurso_id")]
     [InlineData("preenchimentos_do_formulario", "ux_preenchimentos_do_formulario_formulario", "inscricao_id,formulario_codigo,recurso_id")]
-    [InlineData("alteracoes_em_andamento", "ux_alteracoes_em_andamento_preenchimento", "preenchimento_id")]
-    [InlineData("apresentacoes_da_alteracao", "ux_apresentacoes_da_alteracao_exigencia_membro", "alteracao_id,exigencia_id,membro_id")]
+    [InlineData("correcoes_pendentes_inscricao", "ux_correcoes_pendentes_inscricao_preenchimento", "preenchimento_id")]
+    [InlineData("apresentacoes_correcao", "ux_apresentacoes_correcao_exigencia_membro", "correcao_pendente_id,exigencia_id,membro_id")]
     public void Indice_DeIdentificacao_TemColunasEUnicidade(string tabela, string nome, string colunas)
     {
         ArgumentNullException.ThrowIfNull(colunas);
@@ -85,11 +89,12 @@ public sealed class PreenchimentoDoFormularioNoModeloTests
     [InlineData(typeof(EnderecoDaInscricaoRecord), "PreenchimentoId", ClassificacaoDeProtecao.Interno)]
     [InlineData(typeof(EnderecoDaInscricaoRecord), "RecursoId", ClassificacaoDeProtecao.Interno)]
     [InlineData(typeof(OcorrenciaDeGrupoDaInscricaoRecord), "PreenchimentoId", ClassificacaoDeProtecao.Interno)]
-    [InlineData(typeof(AlteracaoEmAndamentoRecord), "ConteudoCifrado", ClassificacaoDeProtecao.Sensivel)]
+    [InlineData(typeof(CorrecaoPendenteRecord), "ConteudoCifrado", ClassificacaoDeProtecao.Sensivel)]
     public void Coluna_Nova_TemComentarioEClassificacao(Type tipo, string nome, ClassificacaoDeProtecao classificacao)
     {
         IProperty coluna = ModeloDaSelecao.Propriedade(tipo, nome);
         coluna.GetComment().Should().NotBeNullOrWhiteSpace();
+        coluna.GetColumnName().Length.Should().BeLessThanOrEqualTo(30);
         ClassificacaoDeProtecaoNoModelo.Resolver(coluna).Should().Be(classificacao);
     }
 
@@ -100,7 +105,7 @@ public sealed class PreenchimentoDoFormularioNoModeloTests
     [InlineData(typeof(PreenchimentoDoFormularioRecord), "ck_preenchimentos_do_formulario_situacao")]
     [InlineData(typeof(PreenchimentoDoFormularioRecord), "ck_preenchimentos_do_formulario_envio")]
     [InlineData(typeof(RespostaDaInscricaoRecord), "ck_respostas_da_inscricao_data_de_referencia")]
-    [InlineData(typeof(ApresentacaoDaAlteracao), "ck_apresentacoes_da_alteracao_nome_do_documento_preenchido")]
+    [InlineData(typeof(ApresentacaoDaCorrecaoPendente), "ck_apresentacoes_correcao_nome_do_documento_preenchido")]
     public void Restricao_DaTabela_TemNomeESql(Type tipo, string nome)
     {
         ArgumentNullException.ThrowIfNull(nome);
@@ -111,7 +116,7 @@ public sealed class PreenchimentoDoFormularioNoModeloTests
     [InlineData(typeof(RespostaDaInscricaoRecord), "ux_respostas_da_inscricao_valor")]
     [InlineData(typeof(EnderecoDaInscricaoRecord), "ux_enderecos_da_inscricao_dado")]
     [InlineData(typeof(PreenchimentoDoFormularioRecord), "ux_preenchimentos_do_formulario_formulario")]
-    [InlineData(typeof(ApresentacaoDaAlteracao), "ux_apresentacoes_da_alteracao_exigencia_membro")]
+    [InlineData(typeof(ApresentacaoDaCorrecaoPendente), "ux_apresentacoes_correcao_exigencia_membro")]
     public void Indice_Unico_TrataNulosComoIguais(Type tipo, string nome)
     {
         IIndex indice = ModeloDaSelecao.Entidade(tipo).GetIndexes().Single(i => i.GetDatabaseName() == nome);

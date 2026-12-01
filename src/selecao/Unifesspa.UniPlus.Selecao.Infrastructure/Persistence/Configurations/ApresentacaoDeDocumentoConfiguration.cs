@@ -57,6 +57,11 @@ internal sealed class ApresentacaoDeDocumentoConfiguration : IEntityTypeConfigur
             .HasMaxLength(200)
             .HasComment("O nome do documento como a exigência o chamava no envio; dá nome ao arquivo baixado.");
 
+        builder.Property(a => a.TipoDocumentoCodigo)
+            .IsRequired()
+            .HasMaxLength(60)
+            .HasComment("Código copiado da exigência ao criar o documento, para que o histórico e a leitura não dependam da versão.");
+
         // Os arquivos saem junto da inscrição: o descarte do rascunho não deixa linha órfã.
         builder.HasOne<InscricaoRecord>()
             .WithMany()

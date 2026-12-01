@@ -19,6 +19,14 @@ public sealed class ApresentacaoDeDocumentoTests
         (documento.GrupoCodigo, documento.MembroId, documento.PreenchimentoId).Should().Be((grupo, membro, preenchimento));
     }
 
+    [Fact]
+    public void Criar_ExigenciaInformada_CopiaTipoDoDocumento()
+    {
+        ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(Guid.NewGuid(), Guid.NewGuid(), _exigencia, null, null).Value!;
+
+        documento.TipoDocumentoCodigo.Should().Be(_exigencia.TipoDocumentoCodigo);
+    }
+
     [Theory]
     [InlineData("FAMILIA", null)]
     [InlineData(null, "pessoa-1")]

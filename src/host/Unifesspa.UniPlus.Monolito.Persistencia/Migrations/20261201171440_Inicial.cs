@@ -514,6 +514,73 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 comment: "Documentos enviados para publicação em um processo seletivo.");
 
             migrationBuilder.CreateTable(
+                name: "historicos_das_respostas",
+                schema: "selecao",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador próprio do registro de histórico, mantido enquanto o histórico existir."),
+                    inscricao_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Cópia do identificador da inscrição, sem chave estrangeira; permanece após a exclusão da inscrição."),
+                    preenchimento_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Cópia do identificador do preenchimento registrado, sem chave estrangeira; permanece após sua exclusão."),
+                    ocorrencia_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Cópia do identificador da ocorrência do grupo, sem chave estrangeira; permanece após sua exclusão. Vazio quando não há ocorrência associada."),
+                    grupo_codigo = table.Column<string>(type: "text", nullable: true, comment: "Código do grupo ao qual pertence a resposta ou o documento; vazio quando não associado a um grupo."),
+                    membro_id = table.Column<string>(type: "text", nullable: true, comment: "Cópia do identificador da pessoa do grupo, sem chave estrangeira; permanece após sua exclusão. Vazio quando não associado a uma pessoa do grupo."),
+                    recurso_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Cópia do identificador do recurso ao qual pertence o preenchimento, sem chave estrangeira; permanece após sua exclusão. Vazio fora de recurso."),
+                    fase_chave = table.Column<string>(type: "text", nullable: false, comment: "Chave da fase do processo à qual pertence o preenchimento registrado; identifica a fase mesmo após mudanças na configuração."),
+                    autoria = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false, comment: "Quem realizou a ação: PESSOA_CANDIDATA é a pessoa candidata; SERVIDOR é um servidor; SISTEMA é uma rotina automática. Códigos: PESSOA_CANDIDATA, SERVIDOR, SISTEMA."),
+                    conta = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true, comment: "Identificador da conta no login; obrigatório para pessoa candidata ou servidor e dispensado para sistema."),
+                    registrado_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Instante UTC em que a ação foi registrada, obtido do relógio da aplicação (TimeProvider)."),
+                    dado_codigo = table.Column<string>(type: "text", nullable: false, comment: "Código do dado definido no formulário que identifica a pergunta respondida, copiado ao registrar a ação."),
+                    posicao = table.Column<int>(type: "integer", nullable: true, comment: "Posição do valor na resposta com múltiplos valores; vazia para resposta de valor único."),
+                    operacao = table.Column<string>(type: "character varying(8)", maxLength: 8, nullable: false, comment: "GRAVADO registra o valor enviado; REMOVIDO registra sua retirada. Códigos: GRAVADO, REMOVIDO."),
+                    origem = table.Column<string>(type: "character varying(9)", maxLength: 9, nullable: false, comment: "Como a resposta foi obtida no envio: INFORMADA pela pessoa candidata ou CALCULADA pelo sistema a partir de outra resposta. Códigos: INFORMADA, CALCULADA."),
+                    tipo = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false, comment: "Tipo do valor copiado da resposta no envio: SIM_OU_NAO, NUMERO, OPCAO, TEXTO, DATA, ENDERECO ou MUNICIPIO. Códigos: SIM_OU_NAO, NUMERO, OPCAO, TEXTO, DATA, ENDERECO, MUNICIPIO."),
+                    valor_json = table.Column<string>(type: "jsonb", nullable: true, comment: "Valor em jsonb para preservar a estrutura da resposta não cifrada; ausente na remoção ou quando cifrado."),
+                    valor_cifrado = table.Column<byte[]>(type: "bytea", nullable: true, comment: "Bytes cifrados copiados da resposta para manter números de documento protegidos; ausente na remoção ou quando há jsonb.")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_historicos_das_respostas", x => x.id);
+                    table.CheckConstraint("ck_historicos_das_respostas_autoria", "autoria IN ('PESSOA_CANDIDATA', 'SERVIDOR', 'SISTEMA') AND (autoria = 'SISTEMA' OR (conta IS NOT NULL AND btrim(conta) <> ''))");
+                    table.CheckConstraint("ck_historicos_das_respostas_operacao", "operacao IN ('GRAVADO', 'REMOVIDO')");
+                    table.CheckConstraint("ck_historicos_das_respostas_valor", "(operacao = 'GRAVADO' AND num_nonnulls(valor_json, valor_cifrado) = 1) OR (operacao = 'REMOVIDO' AND num_nonnulls(valor_json, valor_cifrado) = 0)");
+                },
+                comment: "Prova das mudanças em respostas enviadas, apenas por inserção. Sem chaves estrangeiras para que o registro sobreviva à remoção do que registra e não afete a aplicação.");
+
+            migrationBuilder.CreateTable(
+                name: "historicos_dos_documentos",
+                schema: "selecao",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador próprio do registro de histórico, mantido enquanto o histórico existir."),
+                    inscricao_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Cópia do identificador da inscrição, sem chave estrangeira; permanece após a exclusão da inscrição."),
+                    preenchimento_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Cópia do identificador do preenchimento registrado, sem chave estrangeira; permanece após sua exclusão."),
+                    ocorrencia_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Cópia do identificador da ocorrência do grupo, sem chave estrangeira; permanece após sua exclusão. Vazio quando não há ocorrência associada."),
+                    grupo_codigo = table.Column<string>(type: "text", nullable: true, comment: "Código do grupo ao qual pertence a resposta ou o documento; vazio quando não associado a um grupo."),
+                    membro_id = table.Column<string>(type: "text", nullable: true, comment: "Cópia do identificador da pessoa do grupo, sem chave estrangeira; permanece após sua exclusão. Vazio quando não associado a uma pessoa do grupo."),
+                    recurso_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Cópia do identificador do recurso ao qual pertence o preenchimento, sem chave estrangeira; permanece após sua exclusão. Vazio fora de recurso."),
+                    fase_chave = table.Column<string>(type: "text", nullable: false, comment: "Chave da fase do processo à qual pertence o preenchimento registrado; identifica a fase mesmo após mudanças na configuração."),
+                    autoria = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false, comment: "Quem realizou a ação: PESSOA_CANDIDATA é a pessoa candidata; SERVIDOR é um servidor; SISTEMA é uma rotina automática. Códigos: PESSOA_CANDIDATA, SERVIDOR, SISTEMA."),
+                    conta = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true, comment: "Identificador da conta no login; obrigatório para pessoa candidata ou servidor e dispensado para sistema."),
+                    registrado_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Instante UTC em que a ação foi registrada, obtido do relógio da aplicação (TimeProvider)."),
+                    documento_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Cópia do identificador do documento registrado, sem chave estrangeira; permanece após sua exclusão."),
+                    arquivo_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Cópia do identificador do arquivo registrado, sem chave estrangeira; permanece após sua exclusão."),
+                    exigencia_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Cópia do identificador da exigência de origem do documento, sem chave estrangeira; permanece após sua exclusão."),
+                    tipo_documento_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: false, comment: "Código do tipo copiado do documento ao registrar a ação, para identificá-lo mesmo após mudanças na exigência."),
+                    nome_do_documento = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false, comment: "Nome do tipo copiado do documento ao registrar a ação; o documento o recebeu da exigência na criação."),
+                    formato = table.Column<string>(type: "character varying(4)", maxLength: 4, nullable: false, comment: "Formato copiado do arquivo ao registrar a ação, conforme informado no início do envio. Códigos: PDF, JPEG, PNG."),
+                    tamanho_bytes = table.Column<long>(type: "bigint", nullable: false, comment: "Tamanho em bytes copiado do arquivo ao registrar a ação; zero quando o tamanho ainda não estava disponível."),
+                    hash_sha256 = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true, comment: "Hash SHA-256 do conteúdo copiado do arquivo após a verificação; vazio quando ainda não disponível."),
+                    operacao = table.Column<string>(type: "character varying(17)", maxLength: 17, nullable: false, comment: "Ação registrada: ENVIADO inclui o arquivo no envio; SUBSTITUIDO troca o arquivo; REMOVIDO o retira do envio; ARQUIVO_ELIMINADO registra sua eliminação. Códigos: ENVIADO, SUBSTITUIDO, REMOVIDO, ARQUIVO_ELIMINADO.")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_historicos_dos_documentos", x => x.id);
+                    table.CheckConstraint("ck_historicos_dos_documentos_autoria", "autoria IN ('PESSOA_CANDIDATA', 'SERVIDOR', 'SISTEMA') AND (autoria = 'SISTEMA' OR (conta IS NOT NULL AND btrim(conta) <> ''))");
+                    table.CheckConstraint("ck_historicos_dos_documentos_operacao", "operacao IN ('ENVIADO', 'SUBSTITUIDO', 'REMOVIDO', 'ARQUIVO_ELIMINADO')");
+                },
+                comment: "Prova das mudanças em documentos enviados, apenas por inserção. Sem chaves estrangeiras para que o registro sobreviva à remoção do que registra e não afete a aplicação.");
+
+            migrationBuilder.CreateTable(
                 name: "implantacoes_das_permissoes",
                 schema: "autorizacao",
                 columns: table => new
@@ -3125,35 +3192,35 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 comment: "O aceite de um termo na inscrição, com a versão e o hash da versão fixada.");
 
             migrationBuilder.CreateTable(
-                name: "alteracoes_em_andamento",
+                name: "correcoes_pendentes_inscricao",
                 schema: "selecao",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da alteração."),
-                    inscricao_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da inscrição."),
-                    preenchimento_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do preenchimento enviado."),
-                    conteudo_cifrado = table.Column<byte[]>(type: "bytea", nullable: false, comment: "Conteúdo cifrado da alteração."),
+                    id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador próprio da correção pendente, mantido até seu descarte ou envio."),
+                    inscricao_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Inscrição a que esta correção pendente pertence; apagada junto com ela."),
+                    preenchimento_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Preenchimento enviado ao qual as alterações pendentes se referem; há no máximo uma correção por preenchimento."),
+                    conteudo_cifrado = table.Column<byte[]>(type: "bytea", nullable: false, comment: "Alterações ainda não enviadas, cifradas por inteiro para proteger as respostas."),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora da última alteração, quando houver.")
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("pk_alteracoes_em_andamento", x => x.id);
+                    table.PrimaryKey("pk_correcoes_pendentes_inscricao", x => x.id);
                     table.ForeignKey(
-                        name: "fk_alteracoes_em_andamento_inscricoes",
+                        name: "fk_correcoes_pendentes_inscricao_inscricoes",
                         column: x => x.inscricao_id,
                         principalSchema: "selecao",
                         principalTable: "inscricoes",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "fk_alteracoes_em_andamento_preenchimentos_do_formulario",
+                        name: "fk_correcoes_pendentes_inscricao_preenchimentos_do_formulario",
                         column: x => x.preenchimento_id,
                         principalSchema: "selecao",
                         principalTable: "preenchimentos_do_formulario",
                         principalColumn: "id");
                 },
-                comment: "Alteração ainda não enviada de um preenchimento.");
+                comment: "O que a pessoa candidata mudou depois do envio e ainda não enviou de novo, cifrado; não vale até o novo envio. Há uma por formulário enviado; é apagada no novo envio aceito, no descarte pela pessoa candidata ou no encerramento do processo seletivo; continua guardada depois do fim do prazo e volta a valer se o prazo for reaberto.");
 
             migrationBuilder.CreateTable(
                 name: "grupos_da_inscricao",
@@ -4254,31 +4321,31 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 comment: "Uma importação do retorno do INEP para um processo, uma etapa e uma edição do ENEM. Os registros não são alterados ou excluídos; vale por inteiro o lote mais recente para esses dados. Do arquivo, guarda-se apenas o resumo do conteúdo.");
 
             migrationBuilder.CreateTable(
-                name: "apresentacoes_da_alteracao",
+                name: "apresentacoes_correcao",
                 schema: "selecao",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da apresentação."),
-                    alteracao_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da alteração."),
-                    exigencia_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da exigência de documento."),
-                    membro_id = table.Column<string>(type: "text", nullable: true, comment: "Identificador da pessoa, quando houver."),
-                    nome_do_documento = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false, comment: "Nome do documento."),
+                    id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador próprio do documento incluído na correção, mantido enquanto ela existir."),
+                    correcao_pendente_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Correção pendente que contém o documento; apagado junto com ela."),
+                    exigencia_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Exigência da configuração para a qual o documento foi incluído na correção."),
+                    membro_id = table.Column<string>(type: "text", nullable: true, comment: "Pessoa do grupo a quem a exigência se aplica; vazio quando o documento não é individualizado por pessoa."),
+                    nome_do_documento = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false, comment: "Nome do tipo de documento copiado da exigência ao incluí-lo na correção, preservado mesmo se a configuração mudar."),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora da última alteração, quando houver.")
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("pk_apresentacoes_da_alteracao", x => x.id);
-                    table.CheckConstraint("ck_apresentacoes_da_alteracao_nome_do_documento_preenchido", "btrim(nome_do_documento) <> ''");
+                    table.PrimaryKey("pk_apresentacoes_correcao", x => x.id);
+                    table.CheckConstraint("ck_apresentacoes_correcao_nome_do_documento_preenchido", "btrim(nome_do_documento) <> ''");
                     table.ForeignKey(
-                        name: "fk_apresentacoes_da_alteracao_alteracoes_em_andamento",
-                        column: x => x.alteracao_id,
+                        name: "fk_apresentacoes_correcao_correcoes_pendentes_inscricao",
+                        column: x => x.correcao_pendente_id,
                         principalSchema: "selecao",
-                        principalTable: "alteracoes_em_andamento",
+                        principalTable: "correcoes_pendentes_inscricao",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                 },
-                comment: "Apresentação de documento em uma alteração em andamento.");
+                comment: "Documento incluído na correção pendente; seus arquivos ainda não integram o envio vigente e saem com a correção.");
 
             migrationBuilder.CreateTable(
                 name: "apresentacoes_de_documento",
@@ -4293,6 +4360,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     grupo_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: true, comment: "Código do grupo da pessoa, quando houver."),
                     membro_id = table.Column<string>(type: "text", nullable: true, comment: "Identificador da pessoa, quando houver."),
                     nome_do_documento = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false, comment: "O nome do documento como a exigência o chamava no envio; dá nome ao arquivo baixado."),
+                    tipo_documento_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: false, comment: "Código copiado da exigência ao criar o documento, para que o histórico e a leitura não dependam da versão."),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora da última alteração, quando houver.")
                 },
@@ -4973,13 +5041,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 columns: table => new
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
-                    apresentacao_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador da apresentação do documento."),
-                    apresentacao_da_alteracao_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador da apresentação da alteração."),
-                    exigencia_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador da exigência do arquivo guardado."),
-                    recurso_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador do recurso do arquivo guardado."),
-                    grupo_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: true, comment: "Código do grupo do arquivo guardado."),
-                    membro_id = table.Column<string>(type: "text", nullable: true, comment: "Identificador da pessoa do arquivo guardado."),
-                    apresentado_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora em que o arquivo foi apresentado."),
+                    apresentacao_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Documento ao qual pertence; fica vazio quando o arquivo é preservado solto."),
+                    apresentacao_correcao_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Documento da correção pendente ao qual o arquivo pertence; vazio quando o arquivo não está ligado a uma correção."),
+                    exigencia_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Copiada do documento quando o arquivo fica solto, para localizar a exigência da qual veio."),
+                    recurso_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Copiado do documento quando o arquivo fica solto, para localizar o recurso ao qual pertencia."),
+                    grupo_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: true, comment: "Copiado do documento quando o arquivo fica solto, para localizar o grupo ao qual pertencia."),
+                    membro_id = table.Column<string>(type: "text", nullable: true, comment: "Copiado do documento quando o arquivo fica solto, para localizar a pessoa à qual pertencia."),
+                    apresentado_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Recebe o fim do prazo e permanece se ele for reaberto."),
                     inscricao_id = table.Column<Guid>(type: "uuid", nullable: false),
                     formato = table.Column<string>(type: "character varying(4)", maxLength: 4, nullable: false, comment: "Formato do arquivo. Códigos: PDF, JPEG, PNG."),
                     tamanho_maximo_bytes = table.Column<long>(type: "bigint", nullable: false, comment: "O maior tamanho que a exigência admite para o formato; o teto do sistema (10 MB) só quando ela não define limite, e nunca acima de 20 MB. Copiado da exigência no início do envio."),
@@ -5000,9 +5068,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_arquivos_da_apresentacao", x => x.id);
-                    table.CheckConstraint("ck_arquivos_da_apresentacao_apresentado", "apresentado_em IS NULL OR (situacao IN ('VERIFICADO', 'SUBSTITUIDO', 'RETIRADO') AND apresentacao_da_alteracao_id IS NULL)");
+                    table.CheckConstraint("ck_arquivos_da_apresentacao_apresentado", "apresentado_em IS NULL OR (situacao IN ('VERIFICADO', 'SUBSTITUIDO', 'RETIRADO') AND apresentacao_correcao_id IS NULL)");
                     table.CheckConstraint("ck_arquivos_da_apresentacao_copias_so_no_solto", "situacao IN ('SUBSTITUIDO', 'RETIRADO') OR num_nonnulls(exigencia_id, recurso_id, grupo_codigo, membro_id) = 0");
-                    table.CheckConstraint("ck_arquivos_da_apresentacao_documento_ou_solto", "(situacao IN ('SUBSTITUIDO', 'RETIRADO') AND apresentacao_id IS NULL AND apresentacao_da_alteracao_id IS NULL AND apresentado_em IS NOT NULL AND exigencia_id IS NOT NULL) OR (situacao NOT IN ('SUBSTITUIDO', 'RETIRADO') AND num_nonnulls(apresentacao_id, apresentacao_da_alteracao_id) = 1)");
+                    table.CheckConstraint("ck_arquivos_da_apresentacao_documento_ou_solto", "(situacao IN ('SUBSTITUIDO', 'RETIRADO') AND apresentacao_id IS NULL AND apresentacao_correcao_id IS NULL AND apresentado_em IS NOT NULL AND exigencia_id IS NOT NULL) OR (situacao NOT IN ('SUBSTITUIDO', 'RETIRADO') AND num_nonnulls(apresentacao_id, apresentacao_correcao_id) = 1)");
                     table.CheckConstraint("ck_arquivos_da_apresentacao_formato", "formato IN ('PDF', 'JPEG', 'PNG')");
                     table.CheckConstraint("ck_arquivos_da_apresentacao_motivo_da_recusa", "motivo_da_recusa IN ('TAMANHO_EXCEDIDO', 'FORMATO_NAO_CORRESPONDE', 'PDF_COM_SENHA', 'NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA')");
                     table.CheckConstraint("ck_arquivos_da_apresentacao_situacao", "situacao IN ('PENDENTE', 'EM_VERIFICACAO', 'VERIFICADO', 'RECUSADO', 'REENVIO_NECESSARIO', 'SUBSTITUIDO', 'RETIRADO')");
@@ -5014,10 +5082,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "fk_arquivos_da_apresentacao_apresentacoes_da_alteracao",
-                        column: x => x.apresentacao_da_alteracao_id,
+                        name: "fk_arquivos_da_apresentacao_apresentacoes_correcao",
+                        column: x => x.apresentacao_correcao_id,
                         principalSchema: "selecao",
-                        principalTable: "apresentacoes_da_alteracao",
+                        principalTable: "apresentacoes_correcao",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
@@ -6208,19 +6276,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 column: "documento_id");
 
             migrationBuilder.CreateIndex(
-                name: "ix_alteracoes_em_andamento_inscricao_id",
-                schema: "selecao",
-                table: "alteracoes_em_andamento",
-                column: "inscricao_id");
-
-            migrationBuilder.CreateIndex(
-                name: "ux_alteracoes_em_andamento_preenchimento",
-                schema: "selecao",
-                table: "alteracoes_em_andamento",
-                column: "preenchimento_id",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
                 name: "ux_anexos_do_ato_nome",
                 schema: "publicacoes",
                 table: "anexos_do_ato",
@@ -6261,10 +6316,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 column: "pedido_id");
 
             migrationBuilder.CreateIndex(
-                name: "ux_apresentacoes_da_alteracao_exigencia_membro",
+                name: "ux_apresentacoes_correcao_exigencia_membro",
                 schema: "selecao",
-                table: "apresentacoes_da_alteracao",
-                columns: new[] { "alteracao_id", "exigencia_id", "membro_id" },
+                table: "apresentacoes_correcao",
+                columns: new[] { "correcao_pendente_id", "exigencia_id", "membro_id" },
                 unique: true)
                 .Annotation("Npgsql:NullsDistinct", false);
 
@@ -6308,10 +6363,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 column: "apresentacao_id");
 
             migrationBuilder.CreateIndex(
-                name: "ix_arquivos_da_apresentacao_apresentacao_da_alteracao",
+                name: "ix_arquivos_da_apresentacao_correcao",
                 schema: "selecao",
                 table: "arquivos_da_apresentacao",
-                column: "apresentacao_da_alteracao_id");
+                column: "apresentacao_correcao_id");
 
             migrationBuilder.CreateIndex(
                 name: "ix_arquivos_da_apresentacao_em_verificacao",
@@ -6331,7 +6386,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 schema: "selecao",
                 table: "arquivos_da_apresentacao",
                 columns: new[] { "inscricao_id", "exigencia_id" },
-                filter: "apresentacao_id IS NULL AND apresentacao_da_alteracao_id IS NULL");
+                filter: "apresentacao_id IS NULL AND apresentacao_correcao_id IS NULL");
 
             migrationBuilder.CreateIndex(
                 name: "ux_atendimentos_especializados_processo_seletivo_id",
@@ -6771,6 +6826,19 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "ix_correcoes_pendentes_inscricao_inscricao_id",
+                schema: "selecao",
+                table: "correcoes_pendentes_inscricao",
+                column: "inscricao_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ux_correcoes_pendentes_inscricao_preenchimento",
+                schema: "selecao",
+                table: "correcoes_pendentes_inscricao",
+                column: "preenchimento_id",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "ux_criterios_desempate_processo_ordem",
                 schema: "selecao",
                 table: "criterios_desempate",
@@ -7173,6 +7241,18 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 table: "historicos_da_obrigatoriedade",
                 columns: new[] { "regra_id", "snapshot_at" },
                 descending: new[] { false, true });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_historicos_das_respostas_inscricao_data",
+                schema: "selecao",
+                table: "historicos_das_respostas",
+                columns: new[] { "inscricao_id", "registrado_em" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_historicos_dos_documentos_inscricao_data",
+                schema: "selecao",
+                table: "historicos_dos_documentos",
+                columns: new[] { "inscricao_id", "registrado_em" });
 
             migrationBuilder.CreateIndex(
                 name: "ix_identificadores_da_unidade_unidade_tipo_inicio",
@@ -8565,6 +8645,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 schema: "selecao");
 
             migrationBuilder.DropTable(
+                name: "historicos_das_respostas",
+                schema: "selecao");
+
+            migrationBuilder.DropTable(
+                name: "historicos_dos_documentos",
+                schema: "selecao");
+
+            migrationBuilder.DropTable(
                 name: "identificadores_da_unidade",
                 schema: "organizacao");
 
@@ -8825,7 +8913,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 schema: "selecao");
 
             migrationBuilder.DropTable(
-                name: "apresentacoes_da_alteracao",
+                name: "apresentacoes_correcao",
                 schema: "selecao");
 
             migrationBuilder.DropTable(
@@ -8961,7 +9049,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 schema: "selecao");
 
             migrationBuilder.DropTable(
-                name: "alteracoes_em_andamento",
+                name: "correcoes_pendentes_inscricao",
                 schema: "selecao");
 
             migrationBuilder.DropTable(
