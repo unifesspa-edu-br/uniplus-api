@@ -39,7 +39,7 @@ public sealed class SubmeterInscricaoMunicipiosTests
     public async Task Handle_MunicipiosConferidos_GravaONomeDoGeo()
     {
         Dictionary<string, JsonElement> respostas = Texto();
-        respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new { cep = "66010000", cidade = new { codigoIbge = Belem, nome = "BELEM-PA", uf = "PA" } });
+        respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new { cep = "66010000", logradouro = "Rua Exemplo", bairro = "Bairro Modelo", cidade = new { codigoIbge = Belem, nome = "BELEM-PA", uf = "PA" } });
 
         (Result<ReciboDaInscricaoDto> resultado, Inscricao inscricao) = await SubmeterComAsync([], null, respostas, geo: GeoQueConhece());
 
@@ -97,7 +97,7 @@ public sealed class SubmeterInscricaoMunicipiosTests
     public async Task Handle_RecusasDeVariosPassos_SaemJuntas()
     {
         Dictionary<string, JsonElement> respostas = Texto(("NATURALIDADE_MUNICIPIO", Salvador), ("APELIDO", ""));
-        respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new { cep = (string?)null, cidade = new { codigoIbge = Belem, uf = "PA" } });
+        respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new { cep = (string?)null, logradouro = "Rua Exemplo", bairro = "Bairro Modelo", cidade = new { codigoIbge = Belem, uf = "PA" } });
         respostas.Remove("NOME_MAE");
 
         (Result<ReciboDaInscricaoDto> resultado, _) = await SubmeterComAsync(
@@ -134,8 +134,8 @@ public sealed class SubmeterInscricaoMunicipiosTests
     {
         DadoColetado comercial = EnderecoComercial();
         Dictionary<string, JsonElement> respostas = Texto();
-        respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new { cep = "66010000", cidade = new { nome = "SSA" } });
-        respostas["ENDERECO_COMERCIAL"] = JsonSerializer.SerializeToElement(new { cep = "66010000", cidade = new { codigoIbge = Belem, nome = "BEL", uf = "PA" } });
+        respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new { cep = "66010000", logradouro = "Rua Exemplo", bairro = "Bairro Modelo", cidade = new { nome = "SSA" } });
+        respostas["ENDERECO_COMERCIAL"] = JsonSerializer.SerializeToElement(new { cep = "66010000", logradouro = "Rua Exemplo", bairro = "Bairro Modelo", cidade = new { codigoIbge = Belem, nome = "BEL", uf = "PA" } });
 
         (Result<ReciboDaInscricaoDto> resultado, Inscricao inscricao) = await SubmeterComAsync([comercial], null, respostas, geo: GeoQueConhece());
 

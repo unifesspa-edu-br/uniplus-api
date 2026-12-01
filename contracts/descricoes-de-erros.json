@@ -21731,10 +21731,10 @@
         "UNI-REQ-0214"
       ],
       "oQueAconteceu": [
-        "O endereço da inscrição é conferido pelo CEP no Geo, o cadastro de localidades\ndo Uni+. Há CEPs que não trazem o bairro, como o CEP geral de uma cidade ou o\nCEP que o candidato confirmou sem que corresponda a uma rua cadastrada. Nesse\ncaso o bairro tem de ser informado pela própria pessoa, e o envio chegou com\nele em branco. O rascunho pode ser salvo sem o bairro; a recusa vem no envio."
+        "O endereço informado na inscrição chegou ao envio sem bairro. O bairro é\nobrigatório no envio, mesmo quando o CEP o preenche automaticamente. O\nrascunho pode ser salvo sem o bairro."
       ],
       "comoResolver": [
-        "Preencha o bairro do endereço e envie a inscrição de novo. Quando o CEP também\nnão identifica a rua, o logradouro é pedido junto\n(`uniplus.selecao.inscricao.endereco_logradouro_obrigatorio`)."
+        "Preencha o bairro do endereço e envie a inscrição de novo. Se o logradouro\ntambém estiver em branco, preencha-o\n(`uniplus.selecao.inscricao.endereco_logradouro_obrigatorio`)."
       ],
       "ondeAparece": [
         "Envio da inscrição do candidato"
@@ -21816,10 +21816,10 @@
         "UNI-REQ-0214"
       ],
       "oQueAconteceu": [
-        "O endereço da inscrição é conferido pelo CEP no Geo, o cadastro de localidades\ndo Uni+. Há CEPs que não identificam a rua, como o CEP geral de uma cidade ou\no CEP que a pessoa confirmou sem que corresponda a uma rua cadastrada. Nesse\ncaso o logradouro (rua, avenida ou similar) tem de ser informado pela própria\npessoa, e o envio chegou com ele em branco. O rascunho pode ser salvo sem o\nlogradouro; a recusa vem no envio."
+        "O endereço informado na inscrição chegou ao envio sem logradouro (rua, avenida\nou similar). O logradouro é obrigatório no envio, mesmo quando o CEP o\npreenche automaticamente. O rascunho pode ser salvo sem o logradouro."
       ],
       "comoResolver": [
-        "Preencha o logradouro do endereço e envie a inscrição de novo. O bairro\ncostuma ser pedido junto\n(`uniplus.selecao.inscricao.endereco_bairro_obrigatorio`), e o complemento\naceita até 300 caracteres para descrever o endereço real."
+        "Preencha o logradouro do endereço e envie a inscrição de novo. Se o bairro\ntambém estiver em branco, preencha-o\n(`uniplus.selecao.inscricao.endereco_bairro_obrigatorio`). O complemento\naceita até 300 caracteres para descrever o endereço real."
       ],
       "ondeAparece": [
         "Envio da inscrição do candidato"

@@ -36,8 +36,14 @@ public sealed record EnderecoDeclarado(
 
     private const int CepDigitos = 8;
 
+    /// <summary>O nome do componente de logradouro no JSON do endereço.</summary>
+    public const string ComponenteLogradouro = "logradouro";
+
+    /// <summary>O nome do componente de bairro no JSON do endereço.</summary>
+    public const string ComponenteBairro = "bairro";
+
     private static readonly string[] Componentes =
-        ["cep", "logradouro", "numero", "complemento", "bairro", "distrito", "latitude", "longitude", "nivelResolucao", "origem"];
+        ["cep", ComponenteLogradouro, "numero", "complemento", ComponenteBairro, "distrito", "latitude", "longitude", "nivelResolucao", "origem"];
 
     /// <summary>O nome do componente de confirmação do CEP no JSON do endereço.</summary>
     public const string ComponenteCepConfirmado = "cepConfirmado";
@@ -79,48 +85,54 @@ public sealed record EnderecoDeclarado(
             return false;
         }
 
-        endereco = new EnderecoDeclarado(
-            Texto(valor, "cep"), Texto(valor, "logradouro"), Texto(valor, "numero"), Texto(valor, "complemento"),
-            Texto(valor, "bairro"), Texto(valor, "distrito"),
-            cidade is { } ci ? Texto(ci, "codigoIbge") : null,
-            cidade is { } cn ? Texto(cn, "nome") : null,
-            cidade is { } cu ? Texto(cu, "uf") : null,
-            Texto(valor, "latitude"), Texto(valor, "longitude"), Texto(valor, "nivelResolucao"), Texto(valor, "origem"),
-            valor.TryGetProperty(ComponenteCepConfirmado, out JsonElement confirmado) && confirmado.ValueKind is JsonValueKind.True or JsonValueKind.False
-                ? confirmado.GetBoolean()
-                : null);
+        endereco = CriarDoJson(valor, cidade);
         return true;
     }
 
-    public JsonElement ParaJson()
-    {
-        JsonObject objeto = new()
-        {
-            ["cep"] = Cep,
-            ["logradouro"] = Logradouro,
-            ["numero"] = Numero,
-            ["complemento"] = Complemento,
-            ["bairro"] = Bairro,
-            ["distrito"] = Distrito,
-            ["cidade"] = CidadeCodigoIbge is null && CidadeNome is null && CidadeUf is null
-                ? null
-                : new JsonObject { ["codigoIbge"] = CidadeCodigoIbge, ["nome"] = CidadeNome, ["uf"] = CidadeUf },
-            ["latitude"] = Latitude,
-            ["longitude"] = Longitude,
-            ["nivelResolucao"] = NivelResolucao,
-            ["origem"] = Procedencia,
-            [ComponenteCepConfirmado] = CepConfirmado,
-        };
+    private static EnderecoDeclarado CriarDoJson(JsonElement valor, JsonElement? cidade) => new(
+        Texto(valor, "cep"), Texto(valor, ComponenteLogradouro), Texto(valor, "numero"), Texto(valor, "complemento"),
+        Texto(valor, ComponenteBairro), Texto(valor, "distrito"),
+        cidade is { } ci ? Texto(ci, "codigoIbge") : null,
+        cidade is { } cn ? Texto(cn, "nome") : null,
+        cidade is { } cu ? Texto(cu, "uf") : null,
+        Texto(valor, "latitude"), Texto(valor, "longitude"), Texto(valor, "nivelResolucao"), Texto(valor, "origem"),
+        Confirmacao(valor));
 
-        return JsonSerializer.SerializeToElement(objeto);
-    }
+    private static bool? Confirmacao(JsonElement valor) =>
+        valor.TryGetProperty(ComponenteCepConfirmado, out JsonElement confirmado) && confirmado.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? confirmado.GetBoolean() : null;
+
+    public JsonElement ParaJson() => JsonSerializer.SerializeToElement(ObjetoJson());
+
+    private JsonObject ObjetoJson() => new()
+    {
+        ["cep"] = Cep,
+        [ComponenteLogradouro] = Logradouro,
+        ["numero"] = Numero,
+        ["complemento"] = Complemento,
+        [ComponenteBairro] = Bairro,
+        ["distrito"] = Distrito,
+        ["cidade"] = CidadeJson(),
+        ["latitude"] = Latitude,
+        ["longitude"] = Longitude,
+        ["nivelResolucao"] = NivelResolucao,
+        ["origem"] = Procedencia,
+        [ComponenteCepConfirmado] = CepConfirmado,
+    };
+
+    private JsonObject? CidadeJson() =>
+        CidadeCodigoIbge is null && CidadeNome is null && CidadeUf is null
+            ? null
+            : new JsonObject { ["codigoIbge"] = CidadeCodigoIbge, ["nome"] = CidadeNome, ["uf"] = CidadeUf };
 
     private static bool ComponentesValidos(JsonElement objeto, string[] componentes, bool permiteCidade) =>
         objeto.ValueKind == JsonValueKind.Object
-        && objeto.EnumerateObject().All(p =>
-            (permiteCidade && p.NameEquals("cidade"))
-            || (permiteCidade && p.NameEquals(ComponenteCepConfirmado) && p.Value.ValueKind is JsonValueKind.True or JsonValueKind.False or JsonValueKind.Null)
-            || (componentes.Contains(p.Name, StringComparer.Ordinal) && p.Value.ValueKind is JsonValueKind.String or JsonValueKind.Null));
+        && objeto.EnumerateObject().All(p => ComponenteValido(p, componentes, permiteCidade));
+
+    private static bool ComponenteValido(JsonProperty propriedade, string[] componentes, bool permiteCidade) =>
+        (permiteCidade && propriedade.NameEquals("cidade"))
+        || (permiteCidade && propriedade.NameEquals(ComponenteCepConfirmado) && propriedade.Value.ValueKind is JsonValueKind.True or JsonValueKind.False or JsonValueKind.Null)
+        || (componentes.Contains(propriedade.Name, StringComparer.Ordinal) && propriedade.Value.ValueKind is JsonValueKind.String or JsonValueKind.Null);
 
     private static string? Texto(JsonElement objeto, string componente) =>
         objeto.TryGetProperty(componente, out JsonElement v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;

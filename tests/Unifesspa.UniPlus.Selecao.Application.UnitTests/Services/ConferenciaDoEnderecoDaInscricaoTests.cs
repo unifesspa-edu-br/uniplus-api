@@ -13,8 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// O endereço da inscrição só é aceito com CEP encontrado no Geo; o CEP geral da cidade exige logradouro
-/// e bairro do candidato. O nível vem do Geo, nunca do navegador (issue #1948).
+/// A conferência dependente do Geo verifica o CEP, a cidade e a confirmação do CEP de faixa.
 /// </summary>
 public sealed class ConferenciaDoEnderecoDaInscricaoTests
 {
@@ -89,19 +88,6 @@ public sealed class ConferenciaDoEnderecoDaInscricaoTests
         resultado.Recusas.Should().BeEmpty();
     }
 
-    [Theory(DisplayName = "CEP geral oficial sem logradouro ou sem bairro é recusado ao enviar")]
-    [InlineData(null, "Laércio Cabeline", InscricaoErrorCodes.EnderecoLogradouroObrigatorio)]
-    [InlineData("  ", "Laércio Cabeline", InscricaoErrorCodes.EnderecoLogradouroObrigatorio)]
-    [InlineData("Rua Brigadeiro Eduardo Gomes", null, InscricaoErrorCodes.EnderecoBairroObrigatorio)]
-    public async Task CepGeral_SemLogradouroOuBairro_RecusaAoEnviar(string? logradouro, string? bairro, string codigo)
-    {
-        FakeConferenciaEnderecoGeo geo = new FakeConferenciaEnderecoGeo().ComCep("68627476", Paragominas, "PA", "cep-geral");
-
-        ConferenciaDosEnderecos resultado = await ConferirAsync(Endereco(logradouro, bairro), geo, aoEnviar: true);
-
-        resultado.Recusas.Should().ContainSingle(e => e.Field == Campo && e.Error.Code == codigo);
-    }
-
     [Theory(DisplayName = "CEP de origem não exata (faixa ou desconhecida), sem a confirmação do candidato, é recusado com a mensagem da confirmação")]
     [InlineData("faixa-cidade")]
     [InlineData("faixa-bairro")]
@@ -138,17 +124,6 @@ public sealed class ConferenciaDoEnderecoDaInscricaoTests
         resultado.Recusas.Should().ContainSingle().Which.Error.Code.Should().Be(InscricaoErrorCodes.EnderecoCepNaoConfirmado);
     }
 
-    [Fact(DisplayName = "CEP resolvido só por faixa e confirmado, mas sem logradouro nem bairro, é recusado")]
-    public async Task CepPorFaixa_ConfirmadoSemLogradouroEBairro_Recusa()
-    {
-        FakeConferenciaEnderecoGeo geo = new FakeConferenciaEnderecoGeo().ComCep("68627476", Paragominas, "PA", "faixa-cidade");
-
-        ConferenciaDosEnderecos resultado = await ConferirAsync(Endereco(logradouro: null, bairro: null, confirmado: true), geo, aoEnviar: true);
-
-        resultado.Recusas.Select(e => e.Error.Code).Should().BeEquivalentTo(
-            [InscricaoErrorCodes.EnderecoLogradouroObrigatorio, InscricaoErrorCodes.EnderecoBairroObrigatorio]);
-    }
-
     [Fact(DisplayName = "CEP resolvido só por faixa com confirmação falsa é recusado como sem confirmação")]
     public async Task CepPorFaixa_ConfirmacaoFalsa_Recusa()
     {
@@ -171,7 +146,7 @@ public sealed class ConferenciaDoEnderecoDaInscricaoTests
         resultado.Recusas.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "O CEP de grande usuário, que chega sem bairro, não exige bairro nem confirmação")]
+    [Fact(DisplayName = "A conferência do Geo não exige bairro para CEP de grande usuário")]
     public async Task GrandeUsuario_SemBairro_Aceita()
     {
         FakeConferenciaEnderecoGeo geo = new FakeConferenciaEnderecoGeo().ComCep("68627476", Paragominas, "PA", "grande-usuario");

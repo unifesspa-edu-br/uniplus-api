@@ -258,7 +258,7 @@ internal sealed class CenarioDeInscricaoPublicada
         respostas["EMAIL"] = JsonSerializer.SerializeToElement("fernanda.drumond@example.com");
         respostas["TELEFONE"] = JsonSerializer.SerializeToElement("94999999999");
         respostas["TIPO_ENDERECO"] = JsonSerializer.SerializeToElement("URBANO");
-        respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new { cep = "68500000", cidade = new { codigoIbge = "1504208", uf = "PA" } });
+        respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new { cep = "68500000", logradouro = "Rua Exemplo", bairro = "Bairro Modelo", cidade = new { codigoIbge = "1504208", uf = "PA" } });
     }
 
     private static Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>> GruposDoPedido() =>

@@ -85,12 +85,16 @@ internal static class FormularioDoEnvioDeTeste
         ["EMAIL"] = JsonSerializer.SerializeToElement("fernanda.drumond@example.com"),
         ["TELEFONE"] = JsonSerializer.SerializeToElement("91999999999"),
         ["TIPO_ENDERECO"] = JsonSerializer.SerializeToElement("URBANO"),
-        ["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new
-        {
-            cep = "66010000",
-            cidade = new { codigoIbge = "1501402", uf = "PA" },
-        }),
+        ["ENDERECO_RESIDENCIAL"] = EnderecoResidencial(),
     };
+
+    private static JsonElement EnderecoResidencial() => JsonSerializer.SerializeToElement(new
+    {
+        cep = "66010000",
+        logradouro = "Rua Exemplo",
+        bairro = "Bairro Modelo",
+        cidade = new { codigoIbge = "1501402", uf = "PA" },
+    });
 
     /// <summary>
     /// Um item obrigatório na seção do formulário, mais um termo obrigatório exigido na mesma

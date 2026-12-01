@@ -52,7 +52,7 @@ public sealed class SubmeterInscricaoEnderecoEIndisponibilidadeDoGeoTests
     {
         Dictionary<string, JsonElement> respostas = RespostasDoConjuntoBasico(cpf);
         respostas["APELIDO"] = JsonSerializer.SerializeToElement("Nanda");
-        respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new { cep, cidade = new { codigoIbge = "1501402", uf = "PA" } });
+        respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new { cep, logradouro = "Rua Exemplo", bairro = "Bairro Modelo", cidade = new { codigoIbge = "1501402", uf = "PA" } });
         return new(OfertaDo(configuracao), respostas, null, [new AceiteDeTermoInput(FormularioDeTeste.CodigoDaInscricao, "TERMO_VERACIDADE", termo.VersaoId, termo.Hash)]);
 
     }
@@ -70,17 +70,61 @@ public sealed class SubmeterInscricaoEnderecoEIndisponibilidadeDoGeoTests
         await unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "CEP geral oficial sem logradouro e bairro recusa o envio no campo do endereço")]
-    public async Task Handle_CepGeralSemLogradouro_Recusa()
+    [Theory]
+    [InlineData("logradouro")]
+    [InlineData("grande-usuario")]
+    public async Task Handle_CepResolvidoSemBairro_RecusaNoEndereco(string origem)
     {
-        IConferenciaEnderecoGeo geo = ConferenciaQueAceitaTudo();
-        geo.ResolverCepAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Result<CepResolvido>.Success(new CepResolvido("1501402", "Marabá", "PA", "cep-geral")));
+        Dictionary<string, JsonElement> respostas = Texto();
+        respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new { cep = "99999-000", logradouro = "Rua Exemplo", cidade = new { codigoIbge = Belem, uf = "PA" } });
+        FakeConferenciaEnderecoGeo geo = GeoQueConhece().ComCep("99999000", Belem, "PA", origem);
 
-        (Result<ReciboDaInscricaoDto> resultado, _) = await SubmeterComEnderecoAsync(geo);
+        (Result<ReciboDaInscricaoDto> resultado, _) = await SubmeterComAsync([], null, respostas, geo: geo);
 
-        resultado.Errors.Select(e => e.Error.Code).Should().BeEquivalentTo(
-            [InscricaoErrorCodes.EnderecoLogradouroObrigatorio, InscricaoErrorCodes.EnderecoBairroObrigatorio]);
+        resultado.Errors.Should().Contain(e => e.Field == "ENDERECO_RESIDENCIAL.bairro" && e.Error.Code == InscricaoErrorCodes.EnderecoBairroObrigatorio);
+    }
+
+    [Fact]
+    public async Task Handle_CepDeFaixaSemConfirmacaoEEnderecoIncompleto_AcumulaAsRecusas()
+    {
+        Dictionary<string, JsonElement> respostas = Texto();
+        respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new { cep = "99999-000", cidade = new { codigoIbge = Belem, uf = "PA" } });
+        FakeConferenciaEnderecoGeo geo = GeoQueConhece().ComCep("99999000", Belem, "PA", "faixa-cidade");
+
+        (Result<ReciboDaInscricaoDto> resultado, _) = await SubmeterComAsync([], null, respostas, geo: geo);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("ENDERECO_RESIDENCIAL.logradouro", InscricaoErrorCodes.EnderecoLogradouroObrigatorio),
+            ("ENDERECO_RESIDENCIAL.bairro", InscricaoErrorCodes.EnderecoBairroObrigatorio),
+            ("ENDERECO_RESIDENCIAL", InscricaoErrorCodes.EnderecoCepNaoConfirmado));
+        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.EnderecoLogradouroObrigatorio);
+    }
+
+    [Theory]
+    [InlineData(null, "Bairro Modelo", InscricaoErrorCodes.EnderecoLogradouroObrigatorio)]
+    [InlineData("Rua Exemplo", null, InscricaoErrorCodes.EnderecoBairroObrigatorio)]
+    public async Task Handle_CepGeralComComponenteAusente_RecusaComponente(string? logradouro, string? bairro, string codigo)
+    {
+        Dictionary<string, JsonElement> respostas = Texto();
+        respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new { cep = "99999-000", logradouro, bairro, cidade = new { codigoIbge = Belem, uf = "PA" } });
+        FakeConferenciaEnderecoGeo geo = GeoQueConhece().ComCep("99999000", Belem, "PA", "cep-geral");
+
+        (Result<ReciboDaInscricaoDto> resultado, _) = await SubmeterComAsync([], null, respostas, geo: geo);
+
+        resultado.Errors.Should().Contain(e => e.Error.Code == codigo);
+    }
+
+    [Fact]
+    public async Task Handle_LogradouroEmBrancoComCidadeDivergente_ConfereCidadeDoEndereco()
+    {
+        Dictionary<string, JsonElement> respostas = Texto();
+        respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new { cep = "99999-000", logradouro = "", bairro = "Bairro Modelo", cidade = new { codigoIbge = "1504208", uf = "PA" } });
+        FakeConferenciaEnderecoGeo geo = GeoQueConhece().ComCep("99999000", Belem, "PA", "logradouro");
+
+        (Result<ReciboDaInscricaoDto> resultado, _) = await SubmeterComAsync([], null, respostas, geo: geo);
+
+        resultado.Errors.Should().Contain(e => e.Field == "ENDERECO_RESIDENCIAL.logradouro" && e.Error.Code == InscricaoErrorCodes.EnderecoLogradouroObrigatorio);
+        resultado.Errors.Should().Contain(e => e.Field == "ENDERECO_RESIDENCIAL" && e.Error.Code == InscricaoErrorCodes.EnderecoCepDeOutraCidade);
     }
 
     [Fact(DisplayName = "Geo fora do ar recusa o envio como indisponível, e não como CEP não encontrado")]
@@ -112,7 +156,7 @@ public sealed class SubmeterInscricaoEnderecoEIndisponibilidadeDoGeoTests
     public async Task Handle_GeoForaDoArComRecusaIndependente_Recusa422()
     {
         Dictionary<string, JsonElement> respostas = Texto();
-        respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new { cep = (string?)null, cidade = new { codigoIbge = Belem, uf = "PA" } });
+        respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new { cep = (string?)null, logradouro = "Rua Exemplo", bairro = "Bairro Modelo", cidade = new { codigoIbge = Belem, uf = "PA" } });
 
         (Result<ReciboDaInscricaoDto> resultado, _) = await SubmeterComAsync([], null, respostas, geo: GeoQueConhece().Indisponivel());
 

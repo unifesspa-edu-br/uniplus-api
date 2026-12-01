@@ -65,11 +65,24 @@ public sealed class InscricaoFormaDoEnvioTests
     public void RecusasDoEnderecoEnviado_GravadoValido_ConfereORecebidoENaoOGravadoSozinho()
     {
         Inscricao inscricao = NovaInscricao();
-        Dictionary<string, JsonElement> valido = new(StringComparer.Ordinal) { ["ENDERECO"] = JsonSerializer.SerializeToElement(new { cep = "68500000" }) };
+        Dictionary<string, JsonElement> valido = new(StringComparer.Ordinal) { ["ENDERECO"] = JsonSerializer.SerializeToElement(new { cep = "99999-000", logradouro = "Rua Exemplo", bairro = "Bairro Modelo" }) };
         inscricao.Salvar(Recebido(valido), AdmitidasComEndereco, PrecondicaoIfMatch.DeTags([inscricao.ETag])).IsSuccess.Should().BeTrue();
 
         inscricao.RecusasDoEnderecoEnviado(new Dictionary<string, JsonElement>(StringComparer.Ordinal), AdmitidasComEndereco).Should().BeEmpty();
         inscricao.RecusasDoEnderecoEnviado(EnderecoSemCep(), AdmitidasComEndereco).Should().ContainSingle(e => e.Error.Code == InscricaoErrorCodes.EnderecoSemCep);
+    }
+
+    [Fact]
+    public void RecusasDoEnderecoEnviado_ComponentesApagadosDepoisDoPreenchimento_RecusaAmbos()
+    {
+        Inscricao inscricao = NovaInscricao();
+        Dictionary<string, JsonElement> preenchido = new() { ["ENDERECO"] = JsonSerializer.SerializeToElement(new { cep = "99999-000", logradouro = "Rua Exemplo", bairro = "Bairro Modelo" }) };
+        inscricao.Salvar(Recebido(preenchido), AdmitidasComEndereco, PrecondicaoIfMatch.DeTags([inscricao.ETag])).IsSuccess.Should().BeTrue();
+        Dictionary<string, JsonElement> apagado = new() { ["ENDERECO"] = JsonSerializer.SerializeToElement(new { cep = "99999-000", logradouro = "", bairro = "", origem = "geo-api" }) };
+
+        inscricao.RecusasDoEnderecoEnviado(apagado, AdmitidasComEndereco).Select(static r => (r.Field, r.Error.Code)).Should().Equal(
+            ("ENDERECO.logradouro", InscricaoErrorCodes.EnderecoLogradouroObrigatorio),
+            ("ENDERECO.bairro", InscricaoErrorCodes.EnderecoBairroObrigatorio));
     }
 
     [Fact(DisplayName = "O envio recusa por conta própria o valor fora do formato, uma só vez")]

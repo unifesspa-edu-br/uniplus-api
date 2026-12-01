@@ -86,7 +86,7 @@ internal static class InscricaoPelaBordaDeTeste
         ["EMAIL"] = "fernanda.drumond@example.com",
         ["TELEFONE"] = "94999999999",
         ["TIPO_ENDERECO"] = "URBANO",
-        ["ENDERECO_RESIDENCIAL"] = new { cep = "68500000", cidade = new { codigoIbge = "1504208", uf = "PA" } },
+        ["ENDERECO_RESIDENCIAL"] = new { cep = "68500000", logradouro = "Rua Exemplo", bairro = "Bairro Modelo", cidade = new { codigoIbge = "1504208", uf = "PA" } },
     };
 
     internal static Dictionary<string, object?> RespostasDoEnvio()

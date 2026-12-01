@@ -111,7 +111,7 @@ public sealed class LinhasDaInscricaoGravadaTests
             ("DATA_NASCIMENTO", "2001-03-09"),
             ("MODALIDADES", new[] { "LB_PPI", "AC" }));
         respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.Deserialize<JsonElement>(
-            """{"cep":"68500000","logradouro":"Folha 31","cidade":{"codigoIbge":"1504208","nome":"Marabá","uf":"PA"},"origem":"geo-api"}""");
+            """{"cep":"68500000","logradouro":"Rua Exemplo","bairro":"Bairro Modelo","cidade":{"codigoIbge":"1504208","nome":"Marabá","uf":"PA"},"origem":"geo-api"}""");
 
         return respostas;
     }
