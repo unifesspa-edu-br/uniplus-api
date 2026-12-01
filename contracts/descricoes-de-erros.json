@@ -3810,23 +3810,6 @@
       ]
     },
     {
-      "codigo": "uniplus.configuracao.dado_candidato.agregado_sobre_dominio_que_nao_agrega",
-      "requisitos": [
-        "UNI-REQ-0143",
-        "UNI-REQ-0146"
-      ],
-      "oQueAconteceu": [
-        "O administrador cadastrou um dado que resume respostas de grupo (`POST /api/configuracao/admin/dados-candidato/agregados`) sobre um dado de membro cujo tipo de dado é número, texto, data ou endereço. Há dois tipos de resumo do grupo repetível (UNI-REQ-0146): \"existe membro que…\", sobre um dado booleano, e \"valores presentes\", sobre um dado categórico. Os outros tipos de dado não têm resumo.",
-        "A recusa vem na lista `errors` da resposta, com `field` igual a `dadoDeMembro`. Ela só é dada quando o dado de membro existe e é declarado de membro de grupo: com um código que não existe a recusa é [a do dado de membro fora do catálogo](/erros/uniplus.configuracao.dado_candidato.agregado_sem_dado_de_membro), e com um dado que não é de membro de grupo, [a do dado que não é de membro de grupo](/erros/uniplus.configuracao.dado_candidato.agregado_sobre_dado_que_nao_eh_campo_de_grupo). Se o dado de membro também estiver desativado, a lista traz ainda a recusa de dado do candidato desativado (`uniplus.vinculo_catalogo.dado_desativado`), com a mensagem que nomeia o dado de membro. Nada é gravado."
-      ],
-      "comoResolver": [
-        "Escolha como dado de membro um dado booleano ou categórico do grupo. Se o dado que se quer resumir é de outro tipo, cadastre um dado de membro booleano ou categórico que o represente, e use esse dado no resumo de grupo."
-      ],
-      "ondeAparece": [
-        "Cadastro de um dado do catálogo que resume respostas de grupo"
-      ]
-    },
-    {
       "codigo": "uniplus.configuracao.dado_candidato.agregado_sobre_dado_que_nao_eh_campo_de_grupo",
       "requisitos": [
         "UNI-REQ-0143",
@@ -3838,6 +3821,23 @@
       ],
       "comoResolver": [
         "Escolha como dado de membro um dado declarado com escopo `MEMBRO_GRUPO`. Se o dado ainda não é coletado por membro, cadastre um dado declarado com esse escopo (`POST /api/configuracao/admin/dados-candidato`) e use-o no resumo de grupo."
+      ],
+      "ondeAparece": [
+        "Cadastro de um dado do catálogo que resume respostas de grupo"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.dado_candidato.agregado_sobre_dominio_que_nao_agrega",
+      "requisitos": [
+        "UNI-REQ-0143",
+        "UNI-REQ-0146"
+      ],
+      "oQueAconteceu": [
+        "O administrador cadastrou um dado que resume respostas de grupo (`POST /api/configuracao/admin/dados-candidato/agregados`) sobre um dado de membro cujo tipo de dado é número, texto, data ou endereço. Há dois tipos de resumo do grupo repetível (UNI-REQ-0146): \"existe membro que…\", sobre um dado booleano, e \"valores presentes\", sobre um dado categórico. Os outros tipos de dado não têm resumo.",
+        "A recusa vem na lista `errors` da resposta, com `field` igual a `dadoDeMembro`. Ela só é dada quando o dado de membro existe e é declarado de membro de grupo: com um código que não existe a recusa é [a do dado de membro fora do catálogo](/erros/uniplus.configuracao.dado_candidato.agregado_sem_dado_de_membro), e com um dado que não é de membro de grupo, [a do dado que não é de membro de grupo](/erros/uniplus.configuracao.dado_candidato.agregado_sobre_dado_que_nao_eh_campo_de_grupo). Se o dado de membro também estiver desativado, a lista traz ainda a recusa de dado do candidato desativado (`uniplus.vinculo_catalogo.dado_desativado`), com a mensagem que nomeia o dado de membro. Nada é gravado."
+      ],
+      "comoResolver": [
+        "Escolha como dado de membro um dado booleano ou categórico do grupo. Se o dado que se quer resumir é de outro tipo, cadastre um dado de membro booleano ou categórico que o represente, e use esse dado no resumo de grupo."
       ],
       "ondeAparece": [
         "Cadastro de um dado do catálogo que resume respostas de grupo"
@@ -17978,6 +17978,91 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.dado_coletado.classificacao_protecao_invalida",
+      "requisitos": [
+        "UNI-REQ-0204"
+      ],
+      "oQueAconteceu": [
+        "A classificação de proteção escolhida para o dado não faz parte das opções previstas."
+      ],
+      "comoResolver": [
+        "Use a classificação aprovada para o dado no catálogo e confira se foi copiada corretamente para a configuração."
+      ],
+      "ondeAparece": [
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.dado_coletado.componente_exibicao_invalido",
+      "requisitos": [
+        "UNI-REQ-0207"
+      ],
+      "oQueAconteceu": [
+        "Ao copiar o dado do catálogo para o processo, a forma de exibição veio com um valor que o Uni+ não reconhece. Isso indica cópia corrompida do catálogo, não um erro no que foi enviado."
+      ],
+      "comoResolver": [
+        "Tente de novo. Se a recusa persistir, informe a equipe do Uni+ com o código deste erro e o dado envolvido."
+      ],
+      "ondeAparece": [
+        "Configuração dos dados coletados de um processo seletivo",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.dado_coletado.dado_duplicado",
+      "requisitos": [
+        "UNI-REQ-0144"
+      ],
+      "oQueAconteceu": [
+        "Um processo pode ter mais de um formulário (a inscrição, o pedido de isenção da taxa, a habilitação e os demais que declarar), mas cada dado é coletado por um só deles (UNI-REQ-0144). Além disso, o código de um grupo de campos não pode repetir o de um dado ou de um grupo de outro formulário; essa segunda regra é da API e o requisito não a declara. O formulário que se tenta gravar repete algum deles. A mensagem traz o código e diz de qual das situações se trata:",
+        "- o dado, ou o campo de um grupo, **já é coletado** por outro formulário;\n- o código do grupo **já é usado** por um dado ou grupo de outro formulário, ou o\n  código de um dado já é usado por um grupo de outro formulário;\n- o dado é um dos **dados básicos do candidato**, que o formulário da inscrição\n  coleta, e está em outro formulário: a mensagem pede para tirá-lo\n  de lá antes.",
+        "A recusa aparece em três operações:",
+        "- **Gravação dos itens do formulário** (`PUT .../formularios/{codigo}/itens`):\n  vem depois das conferências do grafo de dados e da citação dos dados, e é uma\n  recusa única, sem campo, que traz só a primeira ocorrência encontrada.\n- **Gravação do formulário do processo** (`PUT .../formularios/{codigo}`), ao\n  criar o formulário de inscrição, que já nasce com os itens dos dados básicos do\n  candidato: se outro formulário do processo já coleta algum deles, é este erro.\n- **Aplicação de modelo de formulário**\n  (`POST .../formularios/aplicacoes-de-modelo`): vale para o modelo que não serve à\n  fase de inscrição, cujos itens não podem repetir dado de outro\n  formulário (o modelo que serve à fase de inscrição traz para a inscrição o dado que está em\n  outro formulário, e não recusa essa repetição), e para os códigos de grupos e\n  de campos de grupo, em qualquer modelo. As recusas saem no array `errors[]`,\n  no campo `itens` ou `grupos[n]`, uma por dado ou código repetido.",
+        "Nada é gravado."
+      ],
+      "comoResolver": [
+        "Deixe cada dado em um só formulário. Tire o dado do formulário que não deve\ncoletá-lo (regravando os itens desse formulário) antes de gravar o outro; os dados\nbásicos do candidato ficam no formulário da inscrição. Para o código de grupo,\ntroque-o por um que nenhum outro formulário use. Na aplicação de modelo, ajuste\nantes o formulário que já coleta o dado, ou escolha outro modelo."
+      ],
+      "ondeAparece": [
+        "Gravação dos itens do formulário",
+        "Gravação do formulário do processo",
+        "Aplicação de modelo de formulário"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.dado_coletado.obrigatoriedade_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Cada item de um formulário, cada grupo de campos e cada campo dentro de um grupo\ndeclara se é obrigatório. A declaração só tem três formas válidas:",
+        "- `SEMPRE`, sem condição: o candidato sempre responde;\n- `NUNCA`, sem condição: o campo é opcional;\n- `QUANDO`, com a condição (`predicadoObrigatoriedade`): o candidato responde só\n  quando a condição vale.",
+        "A obrigatoriedade veio com outro valor, com `SEMPRE` ou `NUNCA` acompanhado de\ncondição, ou com `QUANDO` sem condição. A recusa vem em\n`itens[n].obrigatoriedade`, `grupos[n].obrigatoriedade` ou\n`grupos[n].subitens[m].obrigatoriedade`, conforme o caso. Se a própria condição\nestiver mal formada, a recusa é da condição (`predicadoObrigatoriedade`), e esta\nnão aparece.",
+        "A conferência é de forma e vem antes de qualquer leitura do catálogo de dados; as\nrecusas de todos os itens e grupos se acumulam no array `errors[]`. Na aplicação de\num modelo de formulário (`POST .../formularios/aplicacoes-de-modelo`), os itens e\nos grupos do modelo passam pela mesma conferência, e a recusa vem na posição do\nmodelo."
+      ],
+      "comoResolver": [
+        "Na gravação, corrija a obrigatoriedade do campo indicado: use `SEMPRE` ou `NUNCA`\nsem condição, ou `QUANDO` com a condição que diz em que caso o campo é obrigatório.\nNa aplicação do modelo, o conteúdo do modelo está inconsistente com a regra, e a\ncorreção é feita no modelo por quem gere os modelos de formulário; enquanto isso,\nconfigure o formulário diretamente no processo."
+      ],
+      "ondeAparece": [
+        "Gravação dos itens do formulário",
+        "Aplicação de modelo de formulário"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.dado_coletado.precondicao_cita_dado_nao_coletado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Uma regra de derivação calcula um dado a partir de condições sobre outros dados. A\ncondição de uma das regras do processo cita um dado que o processo não tem. Para\nesta conferência, só contam como existentes os dados coletados por itens que não\nestão dentro de grupo repetível de nenhum formulário e os dados derivados do\nprocesso, inclusive os que a distribuição de vagas fornece. Um dado que aparece\napenas como campo de um grupo repetível não conta. A mensagem traz o dado\nderivado e o dado citado.",
+        "Os itens dos formulários e as derivações podem mudar depois que a regra foi\ngravada, e por isso a configuração é conferida ao congelar: na publicação e na\nretificação em ato único. As pendências são\navaliadas em ordem fixa e a primeira decide o código: esta vem depois das\nconferências das exigências documentais, da consequência de indeferimento, da\nreferência temporal dos dados e das regras das modalidades. Nada é congelado."
+      ],
+      "comoResolver": [
+        "Escolha o que reflete o edital e repita a operação:",
+        "- se o dado não é coletado nem derivado, inclua-o entre os itens de um dos\n  formulários do processo, fora de grupo repetível\n  (`PUT .../formularios/{codigo}/itens`);\n- se o dado só existe como campo de um grupo repetível, ele não pode alimentar a\n  regra: inclua-o também como item fora de grupo, ou ajuste a regra de derivação\n  para citar um dado que conte (`PUT .../regras-derivacao`);\n- se a citação está errada, ajuste a regra de derivação para não citar o dado\n  (`PUT .../regras-derivacao`)."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.dados_edital.periodo_inscricao_invalido",
       "requisitos": [],
       "oQueAconteceu": [
@@ -18863,85 +18948,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.documento_exigido.etapa_nao_pertence_a_fase",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Um documento exigido declara a fase em que é exigido e, opcionalmente, a etapa em que é\ncoletado, e a etapa tem de acontecer na mesma fase da exigência. Isso deixou de valer em uma\ndestas situações:",
-        "- na definição dos documentos exigidos, a etapa indicada acontece em outra fase. A recusa aponta o campo `regrasDeComprovacao[a].documento.momento.etapaId` (ou `regrasDeComprovacao[a].itens[b].documento.momento.etapaId`, no item de um grupo), e a mensagem de detalhe cita a etapa pelo nome e a fase pela citação do cronograma, sem identificadores;\n- na definição das etapas do processo, uma etapa que já é citada por uma exigência foi movida\n  para outra fase. A mensagem de detalhe cita a etapa, o documento e a fase da exigência, e diz\n  que a etapa não pode passar para outra fase sem antes reconfigurar a exigência.",
-        "Na definição dos documentos, o sistema confere o vínculo de cada exigência: a fase, a etapa no processo (ver\n[`etapa_nao_pertence_ao_processo`](/erros/uniplus.selecao.documento_exigido.etapa_nao_pertence_ao_processo)) e a etapa na fase. Esta última só é conferida quando a fase e a etapa existem no processo: a exigência de fase fora do cronograma não recebe esta recusa. Cada exigência com defeito vira uma recusa própria, e as recusas de todas as exigências, e dos demais assuntos da definição (formulário, repetição por grupo e datas de referência), saem juntas em `errors`, junto com as recusas da montagem das outras exigências.",
-        "Ao reler a configuração congelada da versão publicada (na retificação em ato único e nas demais operações que leem essa versão), o sistema confere de cada exigência só a fase e a etapa, na ordem das exigências e, em cada uma, nesta ordem: a fase no cronograma, a etapa no processo e a etapa na fase. Essa leitura para na primeira recusa, que sai sozinha e sem campo. O formulário da exigência é conferido depois, e a recusa dele tem outro código ([`envelope_malformado`](/erros/uniplus.selecao.envelope_codec.envelope_malformado))."
-      ],
-      "comoResolver": [
-        "Na definição dos documentos, indique uma etapa que aconteça na fase do documento, ou mude a\nfase do documento para a da etapa.",
-        "Na definição das etapas, reconfigure antes a exigência que cita a etapa (outra etapa, nenhuma\netapa ou outra fase) e só então mova a etapa de fase; ou mantenha a etapa na fase em que ela\nestá."
-      ],
-      "ondeAparece": [
-        "Definição de documentos exigidos do processo seletivo",
-        "Definição de etapas do processo seletivo",
-        "Retificação em ato único",
-        "Apresentação do formulário do processo",
-        "Consulta do formulário da inscrição",
-        "Início, salvamento, envio, cancelamento e descarte do rascunho da inscrição",
-        "Avaliação da inscrição",
-        "Início, confirmação e remoção de envio de documento da inscrição",
-        "Consulta e emissão do comprovante da inscrição",
-        "Consulta administrativa da inscrição e dos documentos dela",
-        "Publicação de produto do edital e listagem de produtos previstos do processo",
-        "Notas do ENEM (importação de lote, geração do envio ao INEP e consulta de lotes e de envios)"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.documento_exigido.etapa_nao_pertence_ao_processo",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Um documento exigido pode indicar a etapa em que é coletado. A etapa indicada não está entre as etapas deste processo.",
-        "Na gravação dos documentos, o campo é `regrasDeComprovacao[a].documento.momento.etapaId` ou, para o documento de um item de grupo, `regrasDeComprovacao[a].itens[b].documento.momento.etapaId`, com a posição da regra e a do item no corpo enviado. No diagnóstico do rascunho já gravado, o campo é o ponteiro `/documentosExigidos/exigencias/{n}/etapaChave`. Cada exigência com defeito vira uma recusa própria, e as recusas de todas as exigências saem juntas em `errors`. Esta conferência vale mesmo quando a fase da exigência também foi recusada, e as recusas dos demais assuntos da definição saem na mesma resposta; só a conferência de que a etapa acontece na fase (ver [`etapa_nao_pertence_a_fase`](/erros/uniplus.selecao.documento_exigido.etapa_nao_pertence_a_fase)) depende das duas. A mensagem diz que a etapa da exigência deve ser uma das etapas do processo e não traz o identificador da etapa.",
-        "Ao reler a configuração congelada da versão publicada (na retificação em ato único e nas demais operações que leem essa versão), o sistema confere de cada exigência só a fase e a etapa, na ordem das exigências e, em cada uma, nesta ordem: a fase no cronograma, a etapa no processo e a etapa na fase. Essa leitura para na primeira recusa, que sai sozinha e sem campo. O formulário da exigência é conferido depois, e a recusa dele tem outro código ([`envelope_malformado`](/erros/uniplus.selecao.envelope_codec.envelope_malformado))."
-      ],
-      "comoResolver": [
-        "Na definição, indique uma etapa que seja deste processo ou retire a indicação de etapa da exigência."
-      ],
-      "ondeAparece": [
-        "Definição de documentos exigidos do processo seletivo",
-        "Retificação em ato único",
-        "Apresentação do formulário do processo",
-        "Consulta do formulário da inscrição",
-        "Início, salvamento, envio, cancelamento e descarte do rascunho da inscrição",
-        "Avaliação da inscrição",
-        "Início, confirmação e remoção de envio de documento da inscrição",
-        "Consulta e emissão do comprovante da inscrição",
-        "Consulta administrativa da inscrição e dos documentos dela",
-        "Publicação de produto do edital e listagem de produtos previstos do processo",
-        "Notas do ENEM (importação de lote, geração do envio ao INEP e consulta de lotes e de envios)"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.documento_exigido.fase_nao_pertence_ao_processo",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Todo documento exigido é exigido numa fase do cronograma do processo. A fase indicada para a exigência não está no cronograma deste processo. A exigência sem fase, ou com o identificador da fase vazio, não recebe este código: recebe `uniplus.validacao.obrigatorio`, no mesmo campo, com a mensagem de que a exigência deve indicar a fase do cronograma em que o documento é exigido.",
-        "Na gravação dos documentos, o campo é `regrasDeComprovacao[a].documento.momento.faseId` ou, para o documento de um item de grupo, `regrasDeComprovacao[a].itens[b].documento.momento.faseId`, com a posição da regra e a do item no corpo enviado. No diagnóstico do rascunho já gravado, o campo é o ponteiro `/documentosExigidos/exigencias/{n}/faseChave`, tanto para a fase ausente quanto para a que o cronograma não tem. Cada exigência com defeito vira uma recusa própria, e as recusas de todas as exigências saem juntas em `errors`. A mensagem diz que a fase da exigência deve ser uma das fases do cronograma do processo e não traz o identificador da fase.",
-        "Ao reler a configuração congelada da versão publicada (na retificação em ato único e nas demais operações que leem essa versão), o sistema confere de cada exigência só a fase e a etapa, na ordem das exigências e, em cada uma, nesta ordem: a fase no cronograma, a etapa no processo e a etapa na fase. Essa leitura para na primeira recusa, que sai sozinha e sem campo. O formulário da exigência é conferido depois, e a recusa dele tem outro código ([`envelope_malformado`](/erros/uniplus.selecao.envelope_codec.envelope_malformado)).",
-        "Na definição, as recusas dos demais assuntos saem na mesma resposta, sem esperar a correção desta: o vínculo com a fase e a etapa, o formulário, a repetição por grupo e as datas de referência, nessa ordem, e em cada assunto pela posição da exigência. A exigência de fase fora do cronograma não recebe a recusa de etapa que não acontece na fase nem a de formulário de outra fase, porque não há fase para comparar. Na definição, o formulário que o processo ainda não tem não é recusado: só a publicação e a retificação o recusam. As recusas da montagem de cada exigência (tipo de documento, modelo, forma da condição) saem na mesma resposta, primeiro as da montagem, depois as de vínculo novo com o catálogo e por fim as dos assuntos acima. A exigência recusada na montagem, e o grupo que tem um item recusado, não recebem as conferências seguintes; as demais exigências recebem todas."
-      ],
-      "comoResolver": [
-        "Na definição, indique para cada exigência recusada uma fase que esteja no cronograma deste processo."
-      ],
-      "ondeAparece": [
-        "Definição de documentos exigidos do processo seletivo",
-        "Retificação em ato único",
-        "Apresentação do formulário do processo",
-        "Consulta do formulário da inscrição",
-        "Início, salvamento, envio, cancelamento e descarte do rascunho da inscrição",
-        "Avaliação da inscrição",
-        "Início, confirmação e remoção de envio de documento da inscrição",
-        "Consulta e emissão do comprovante da inscrição",
-        "Consulta administrativa da inscrição e dos documentos dela",
-        "Publicação de produto do edital e listagem de produtos previstos do processo",
-        "Notas do ENEM (importação de lote, geração do envio ao INEP e consulta de lotes e de envios)"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.documento_exigido.dado_comprovado_fora_do_processo",
       "requisitos": [
         "UNI-REQ-0130",
@@ -19028,6 +19034,85 @@
       ],
       "ondeAparece": [
         "Configuração dos documentos exigidos"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.etapa_nao_pertence_a_fase",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Um documento exigido declara a fase em que é exigido e, opcionalmente, a etapa em que é\ncoletado, e a etapa tem de acontecer na mesma fase da exigência. Isso deixou de valer em uma\ndestas situações:",
+        "- na definição dos documentos exigidos, a etapa indicada acontece em outra fase. A recusa aponta o campo `regrasDeComprovacao[a].documento.momento.etapaId` (ou `regrasDeComprovacao[a].itens[b].documento.momento.etapaId`, no item de um grupo), e a mensagem de detalhe cita a etapa pelo nome e a fase pela citação do cronograma, sem identificadores;\n- na definição das etapas do processo, uma etapa que já é citada por uma exigência foi movida\n  para outra fase. A mensagem de detalhe cita a etapa, o documento e a fase da exigência, e diz\n  que a etapa não pode passar para outra fase sem antes reconfigurar a exigência.",
+        "Na definição dos documentos, o sistema confere o vínculo de cada exigência: a fase, a etapa no processo (ver\n[`etapa_nao_pertence_ao_processo`](/erros/uniplus.selecao.documento_exigido.etapa_nao_pertence_ao_processo)) e a etapa na fase. Esta última só é conferida quando a fase e a etapa existem no processo: a exigência de fase fora do cronograma não recebe esta recusa. Cada exigência com defeito vira uma recusa própria, e as recusas de todas as exigências, e dos demais assuntos da definição (formulário, repetição por grupo e datas de referência), saem juntas em `errors`, junto com as recusas da montagem das outras exigências.",
+        "Ao reler a configuração congelada da versão publicada (na retificação em ato único e nas demais operações que leem essa versão), o sistema confere de cada exigência só a fase e a etapa, na ordem das exigências e, em cada uma, nesta ordem: a fase no cronograma, a etapa no processo e a etapa na fase. Essa leitura para na primeira recusa, que sai sozinha e sem campo. O formulário da exigência é conferido depois, e a recusa dele tem outro código ([`envelope_malformado`](/erros/uniplus.selecao.envelope_codec.envelope_malformado))."
+      ],
+      "comoResolver": [
+        "Na definição dos documentos, indique uma etapa que aconteça na fase do documento, ou mude a\nfase do documento para a da etapa.",
+        "Na definição das etapas, reconfigure antes a exigência que cita a etapa (outra etapa, nenhuma\netapa ou outra fase) e só então mova a etapa de fase; ou mantenha a etapa na fase em que ela\nestá."
+      ],
+      "ondeAparece": [
+        "Definição de documentos exigidos do processo seletivo",
+        "Definição de etapas do processo seletivo",
+        "Retificação em ato único",
+        "Apresentação do formulário do processo",
+        "Consulta do formulário da inscrição",
+        "Início, salvamento, envio, cancelamento e descarte do rascunho da inscrição",
+        "Avaliação da inscrição",
+        "Início, confirmação e remoção de envio de documento da inscrição",
+        "Consulta e emissão do comprovante da inscrição",
+        "Consulta administrativa da inscrição e dos documentos dela",
+        "Publicação de produto do edital e listagem de produtos previstos do processo",
+        "Notas do ENEM (importação de lote, geração do envio ao INEP e consulta de lotes e de envios)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.etapa_nao_pertence_ao_processo",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Um documento exigido pode indicar a etapa em que é coletado. A etapa indicada não está entre as etapas deste processo.",
+        "Na gravação dos documentos, o campo é `regrasDeComprovacao[a].documento.momento.etapaId` ou, para o documento de um item de grupo, `regrasDeComprovacao[a].itens[b].documento.momento.etapaId`, com a posição da regra e a do item no corpo enviado. No diagnóstico do rascunho já gravado, o campo é o ponteiro `/documentosExigidos/exigencias/{n}/etapaChave`. Cada exigência com defeito vira uma recusa própria, e as recusas de todas as exigências saem juntas em `errors`. Esta conferência vale mesmo quando a fase da exigência também foi recusada, e as recusas dos demais assuntos da definição saem na mesma resposta; só a conferência de que a etapa acontece na fase (ver [`etapa_nao_pertence_a_fase`](/erros/uniplus.selecao.documento_exigido.etapa_nao_pertence_a_fase)) depende das duas. A mensagem diz que a etapa da exigência deve ser uma das etapas do processo e não traz o identificador da etapa.",
+        "Ao reler a configuração congelada da versão publicada (na retificação em ato único e nas demais operações que leem essa versão), o sistema confere de cada exigência só a fase e a etapa, na ordem das exigências e, em cada uma, nesta ordem: a fase no cronograma, a etapa no processo e a etapa na fase. Essa leitura para na primeira recusa, que sai sozinha e sem campo. O formulário da exigência é conferido depois, e a recusa dele tem outro código ([`envelope_malformado`](/erros/uniplus.selecao.envelope_codec.envelope_malformado))."
+      ],
+      "comoResolver": [
+        "Na definição, indique uma etapa que seja deste processo ou retire a indicação de etapa da exigência."
+      ],
+      "ondeAparece": [
+        "Definição de documentos exigidos do processo seletivo",
+        "Retificação em ato único",
+        "Apresentação do formulário do processo",
+        "Consulta do formulário da inscrição",
+        "Início, salvamento, envio, cancelamento e descarte do rascunho da inscrição",
+        "Avaliação da inscrição",
+        "Início, confirmação e remoção de envio de documento da inscrição",
+        "Consulta e emissão do comprovante da inscrição",
+        "Consulta administrativa da inscrição e dos documentos dela",
+        "Publicação de produto do edital e listagem de produtos previstos do processo",
+        "Notas do ENEM (importação de lote, geração do envio ao INEP e consulta de lotes e de envios)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.fase_nao_pertence_ao_processo",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Todo documento exigido é exigido numa fase do cronograma do processo. A fase indicada para a exigência não está no cronograma deste processo. A exigência sem fase, ou com o identificador da fase vazio, não recebe este código: recebe `uniplus.validacao.obrigatorio`, no mesmo campo, com a mensagem de que a exigência deve indicar a fase do cronograma em que o documento é exigido.",
+        "Na gravação dos documentos, o campo é `regrasDeComprovacao[a].documento.momento.faseId` ou, para o documento de um item de grupo, `regrasDeComprovacao[a].itens[b].documento.momento.faseId`, com a posição da regra e a do item no corpo enviado. No diagnóstico do rascunho já gravado, o campo é o ponteiro `/documentosExigidos/exigencias/{n}/faseChave`, tanto para a fase ausente quanto para a que o cronograma não tem. Cada exigência com defeito vira uma recusa própria, e as recusas de todas as exigências saem juntas em `errors`. A mensagem diz que a fase da exigência deve ser uma das fases do cronograma do processo e não traz o identificador da fase.",
+        "Ao reler a configuração congelada da versão publicada (na retificação em ato único e nas demais operações que leem essa versão), o sistema confere de cada exigência só a fase e a etapa, na ordem das exigências e, em cada uma, nesta ordem: a fase no cronograma, a etapa no processo e a etapa na fase. Essa leitura para na primeira recusa, que sai sozinha e sem campo. O formulário da exigência é conferido depois, e a recusa dele tem outro código ([`envelope_malformado`](/erros/uniplus.selecao.envelope_codec.envelope_malformado)).",
+        "Na definição, as recusas dos demais assuntos saem na mesma resposta, sem esperar a correção desta: o vínculo com a fase e a etapa, o formulário, a repetição por grupo e as datas de referência, nessa ordem, e em cada assunto pela posição da exigência. A exigência de fase fora do cronograma não recebe a recusa de etapa que não acontece na fase nem a de formulário de outra fase, porque não há fase para comparar. Na definição, o formulário que o processo ainda não tem não é recusado: só a publicação e a retificação o recusam. As recusas da montagem de cada exigência (tipo de documento, modelo, forma da condição) saem na mesma resposta, primeiro as da montagem, depois as de vínculo novo com o catálogo e por fim as dos assuntos acima. A exigência recusada na montagem, e o grupo que tem um item recusado, não recebem as conferências seguintes; as demais exigências recebem todas."
+      ],
+      "comoResolver": [
+        "Na definição, indique para cada exigência recusada uma fase que esteja no cronograma deste processo."
+      ],
+      "ondeAparece": [
+        "Definição de documentos exigidos do processo seletivo",
+        "Retificação em ato único",
+        "Apresentação do formulário do processo",
+        "Consulta do formulário da inscrição",
+        "Início, salvamento, envio, cancelamento e descarte do rascunho da inscrição",
+        "Avaliação da inscrição",
+        "Início, confirmação e remoção de envio de documento da inscrição",
+        "Consulta e emissão do comprovante da inscrição",
+        "Consulta administrativa da inscrição e dos documentos dela",
+        "Publicação de produto do edital e listagem de produtos previstos do processo",
+        "Notas do ENEM (importação de lote, geração do envio ao INEP e consulta de lotes e de envios)"
       ]
     },
     {
@@ -20089,91 +20174,6 @@
         "Definição do cronograma de fases do processo seletivo",
         "Publicação do edital",
         "Divulgação de retificação do edital"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.dado_coletado.classificacao_protecao_invalida",
-      "requisitos": [
-        "UNI-REQ-0204"
-      ],
-      "oQueAconteceu": [
-        "A classificação de proteção escolhida para o dado não faz parte das opções previstas."
-      ],
-      "comoResolver": [
-        "Use a classificação aprovada para o dado no catálogo e confira se foi copiada corretamente para a configuração."
-      ],
-      "ondeAparece": [
-        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.dado_coletado.componente_exibicao_invalido",
-      "requisitos": [
-        "UNI-REQ-0207"
-      ],
-      "oQueAconteceu": [
-        "Ao copiar o dado do catálogo para o processo, a forma de exibição veio com um valor que o Uni+ não reconhece. Isso indica cópia corrompida do catálogo, não um erro no que foi enviado."
-      ],
-      "comoResolver": [
-        "Tente de novo. Se a recusa persistir, informe a equipe do Uni+ com o código deste erro e o dado envolvido."
-      ],
-      "ondeAparece": [
-        "Configuração dos dados coletados de um processo seletivo",
-        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.dado_coletado.dado_duplicado",
-      "requisitos": [
-        "UNI-REQ-0144"
-      ],
-      "oQueAconteceu": [
-        "Um processo pode ter mais de um formulário (a inscrição, o pedido de isenção da taxa, a habilitação e os demais que declarar), mas cada dado é coletado por um só deles (UNI-REQ-0144). Além disso, o código de um grupo de campos não pode repetir o de um dado ou de um grupo de outro formulário; essa segunda regra é da API e o requisito não a declara. O formulário que se tenta gravar repete algum deles. A mensagem traz o código e diz de qual das situações se trata:",
-        "- o dado, ou o campo de um grupo, **já é coletado** por outro formulário;\n- o código do grupo **já é usado** por um dado ou grupo de outro formulário, ou o\n  código de um dado já é usado por um grupo de outro formulário;\n- o dado é um dos **dados básicos do candidato**, que o formulário da inscrição\n  coleta, e está em outro formulário: a mensagem pede para tirá-lo\n  de lá antes.",
-        "A recusa aparece em três operações:",
-        "- **Gravação dos itens do formulário** (`PUT .../formularios/{codigo}/itens`):\n  vem depois das conferências do grafo de dados e da citação dos dados, e é uma\n  recusa única, sem campo, que traz só a primeira ocorrência encontrada.\n- **Gravação do formulário do processo** (`PUT .../formularios/{codigo}`), ao\n  criar o formulário de inscrição, que já nasce com os itens dos dados básicos do\n  candidato: se outro formulário do processo já coleta algum deles, é este erro.\n- **Aplicação de modelo de formulário**\n  (`POST .../formularios/aplicacoes-de-modelo`): vale para o modelo que não serve à\n  fase de inscrição, cujos itens não podem repetir dado de outro\n  formulário (o modelo que serve à fase de inscrição traz para a inscrição o dado que está em\n  outro formulário, e não recusa essa repetição), e para os códigos de grupos e\n  de campos de grupo, em qualquer modelo. As recusas saem no array `errors[]`,\n  no campo `itens` ou `grupos[n]`, uma por dado ou código repetido.",
-        "Nada é gravado."
-      ],
-      "comoResolver": [
-        "Deixe cada dado em um só formulário. Tire o dado do formulário que não deve\ncoletá-lo (regravando os itens desse formulário) antes de gravar o outro; os dados\nbásicos do candidato ficam no formulário da inscrição. Para o código de grupo,\ntroque-o por um que nenhum outro formulário use. Na aplicação de modelo, ajuste\nantes o formulário que já coleta o dado, ou escolha outro modelo."
-      ],
-      "ondeAparece": [
-        "Gravação dos itens do formulário",
-        "Gravação do formulário do processo",
-        "Aplicação de modelo de formulário"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.dado_coletado.obrigatoriedade_invalida",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Cada item de um formulário, cada grupo de campos e cada campo dentro de um grupo\ndeclara se é obrigatório. A declaração só tem três formas válidas:",
-        "- `SEMPRE`, sem condição: o candidato sempre responde;\n- `NUNCA`, sem condição: o campo é opcional;\n- `QUANDO`, com a condição (`predicadoObrigatoriedade`): o candidato responde só\n  quando a condição vale.",
-        "A obrigatoriedade veio com outro valor, com `SEMPRE` ou `NUNCA` acompanhado de\ncondição, ou com `QUANDO` sem condição. A recusa vem em\n`itens[n].obrigatoriedade`, `grupos[n].obrigatoriedade` ou\n`grupos[n].subitens[m].obrigatoriedade`, conforme o caso. Se a própria condição\nestiver mal formada, a recusa é da condição (`predicadoObrigatoriedade`), e esta\nnão aparece.",
-        "A conferência é de forma e vem antes de qualquer leitura do catálogo de dados; as\nrecusas de todos os itens e grupos se acumulam no array `errors[]`. Na aplicação de\num modelo de formulário (`POST .../formularios/aplicacoes-de-modelo`), os itens e\nos grupos do modelo passam pela mesma conferência, e a recusa vem na posição do\nmodelo."
-      ],
-      "comoResolver": [
-        "Na gravação, corrija a obrigatoriedade do campo indicado: use `SEMPRE` ou `NUNCA`\nsem condição, ou `QUANDO` com a condição que diz em que caso o campo é obrigatório.\nNa aplicação do modelo, o conteúdo do modelo está inconsistente com a regra, e a\ncorreção é feita no modelo por quem gere os modelos de formulário; enquanto isso,\nconfigure o formulário diretamente no processo."
-      ],
-      "ondeAparece": [
-        "Gravação dos itens do formulário",
-        "Aplicação de modelo de formulário"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.dado_coletado.precondicao_cita_dado_nao_coletado",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Uma regra de derivação calcula um dado a partir de condições sobre outros dados. A\ncondição de uma das regras do processo cita um dado que o processo não tem. Para\nesta conferência, só contam como existentes os dados coletados por itens que não\nestão dentro de grupo repetível de nenhum formulário e os dados derivados do\nprocesso, inclusive os que a distribuição de vagas fornece. Um dado que aparece\napenas como campo de um grupo repetível não conta. A mensagem traz o dado\nderivado e o dado citado.",
-        "Os itens dos formulários e as derivações podem mudar depois que a regra foi\ngravada, e por isso a configuração é conferida ao congelar: na publicação e na\nretificação em ato único. As pendências são\navaliadas em ordem fixa e a primeira decide o código: esta vem depois das\nconferências das exigências documentais, da consequência de indeferimento, da\nreferência temporal dos dados e das regras das modalidades. Nada é congelado."
-      ],
-      "comoResolver": [
-        "Escolha o que reflete o edital e repita a operação:",
-        "- se o dado não é coletado nem derivado, inclua-o entre os itens de um dos\n  formulários do processo, fora de grupo repetível\n  (`PUT .../formularios/{codigo}/itens`);\n- se o dado só existe como campo de um grupo repetível, ele não pode alimentar a\n  regra: inclua-o também como item fora de grupo, ou ajuste a regra de derivação\n  para citar um dado que conte (`PUT .../regras-derivacao`);\n- se a citação está errada, ajuste a regra de derivação para não citar o dado\n  (`PUT .../regras-derivacao`)."
-      ],
-      "ondeAparece": [
-        "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
       ]
     },
     {
@@ -21590,6 +21590,52 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.inscricao.dado_fora_do_formulario",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Toda resposta tem de ser de um campo do formulário da versão em que a\ninscrição está. O corpo traz a resposta de um campo que esse formulário não\ncoleta, e a recusa indica o campo. Isso acontece, por exemplo, quando a tela\nfoi aberta antes de uma retificação que tirou o campo do formulário, ou quando\nquem integra envia um código de campo que o formulário nunca teve."
+      ],
+      "comoResolver": [
+        "Recarregue o formulário da inscrição e responda só os campos que ele\napresenta. Quem integra deve montar o corpo a partir do formulário atual da\ninscrição e retirar a resposta do campo indicado."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho da inscrição",
+        "Envio da inscrição do candidato"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.inscricao.dado_fora_do_grupo",
+      "requisitos": [
+        "UNI-REQ-0146"
+      ],
+      "oQueAconteceu": [
+        "Num grupo repetível, como a composição familiar, cada ocorrência responde só\nos campos do próprio grupo (UNI-REQ-0146). Uma ocorrência traz a resposta de\num campo que não pertence ao grupo, e a recusa indica o campo, com o caminho\nda ocorrência."
+      ],
+      "comoResolver": [
+        "Retire da ocorrência o campo indicado. Se ele é pedido pelo formulário,\nresponda-o fora do grupo, no nível das demais respostas. Quem integra deve\nconferir no formulário atual da inscrição quais campos cada grupo tem."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho da inscrição",
+        "Envio da inscrição do candidato"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.inscricao.dado_so_de_grupo",
+      "requisitos": [
+        "UNI-REQ-0146"
+      ],
+      "oQueAconteceu": [
+        "Um campo que existe só como item de um grupo repetível, como a composição\nfamiliar, responde-se dentro de uma ocorrência do grupo. O corpo traz a\nresposta dele no nível das respostas gerais, onde nenhuma ocorrência o\nreclama. Se fosse aceita, a resposta seria gravada e entraria no comprovante\nfora do lugar a que pertence."
+      ],
+      "comoResolver": [
+        "Remova o campo das respostas gerais e informe-o na ocorrência do grupo a que\nele pertence."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho da inscrição",
+        "Envio da inscrição do candidato"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.inscricao.data_fora_da_faixa",
       "requisitos": [
         "UNI-REQ-0145"
@@ -21807,52 +21853,6 @@
       ],
       "ondeAparece": [
         "Avaliação prévia das respostas da inscrição, sem gravar"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.inscricao.dado_fora_do_formulario",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Toda resposta tem de ser de um campo do formulário da versão em que a\ninscrição está. O corpo traz a resposta de um campo que esse formulário não\ncoleta, e a recusa indica o campo. Isso acontece, por exemplo, quando a tela\nfoi aberta antes de uma retificação que tirou o campo do formulário, ou quando\nquem integra envia um código de campo que o formulário nunca teve."
-      ],
-      "comoResolver": [
-        "Recarregue o formulário da inscrição e responda só os campos que ele\napresenta. Quem integra deve montar o corpo a partir do formulário atual da\ninscrição e retirar a resposta do campo indicado."
-      ],
-      "ondeAparece": [
-        "Gravação do rascunho da inscrição",
-        "Envio da inscrição do candidato"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.inscricao.dado_fora_do_grupo",
-      "requisitos": [
-        "UNI-REQ-0146"
-      ],
-      "oQueAconteceu": [
-        "Num grupo repetível, como a composição familiar, cada ocorrência responde só\nos campos do próprio grupo (UNI-REQ-0146). Uma ocorrência traz a resposta de\num campo que não pertence ao grupo, e a recusa indica o campo, com o caminho\nda ocorrência."
-      ],
-      "comoResolver": [
-        "Retire da ocorrência o campo indicado. Se ele é pedido pelo formulário,\nresponda-o fora do grupo, no nível das demais respostas. Quem integra deve\nconferir no formulário atual da inscrição quais campos cada grupo tem."
-      ],
-      "ondeAparece": [
-        "Gravação do rascunho da inscrição",
-        "Envio da inscrição do candidato"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.inscricao.dado_so_de_grupo",
-      "requisitos": [
-        "UNI-REQ-0146"
-      ],
-      "oQueAconteceu": [
-        "Um campo que existe só como item de um grupo repetível, como a composição\nfamiliar, responde-se dentro de uma ocorrência do grupo. O corpo traz a\nresposta dele no nível das respostas gerais, onde nenhuma ocorrência o\nreclama. Se fosse aceita, a resposta seria gravada e entraria no comprovante\nfora do lugar a que pertence."
-      ],
-      "comoResolver": [
-        "Remova o campo das respostas gerais e informe-o na ocorrência do grupo a que\nele pertence."
-      ],
-      "ondeAparece": [
-        "Gravação do rascunho da inscrição",
-        "Envio da inscrição do candidato"
       ]
     },
     {
@@ -22178,7 +22178,7 @@
         "A resposta de recusa é 422."
       ],
       "comoResolver": [
-        "Confira as opções e quantidades apresentadas no formulário da inscrição, corrija\na resposta e salve ou envie novamente."
+        "Substitua a escolha apontada por uma das opções apresentadas no formulário\nda inscrição e salve ou envie novamente."
       ],
       "ondeAparece": [
         "Gravação do rascunho da inscrição",
@@ -22242,7 +22242,9 @@
     },
     {
       "codigo": "uniplus.selecao.inscricao.quantidade_abaixo_do_minimo",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0145"
+      ],
       "oQueAconteceu": [
         "Informe a quantidade mínima de escolhas exigida para este dado. No envio, um\ncampo visível respondido tem menos escolhas do que a versão exige. A resposta\naponta o código do dado, como `EDICOES_DO_ENEM`. A lista vazia em campo\nobrigatório recebe a recusa de ausência; em campo opcional é aceita, mesmo com\nmínima positiva. A mínima é conferida só no envio; o rascunho pode ficar abaixo\ndela.",
         "As opções e quantidades vêm da versão publicada fixada na inscrição. Se o tipo\nda resposta estiver errado, as demais conferências desse campo não são feitas. A\nrecusa não grava a alteração.",
@@ -22250,7 +22252,7 @@
         "A resposta de recusa é 422."
       ],
       "comoResolver": [
-        "Confira as opções e quantidades apresentadas no formulário da inscrição, corrija\na resposta e salve ou envie novamente."
+        "Escolha pelo menos a quantidade mínima indicada no formulário e envie novamente.\nSe o campo for opcional, você também pode deixá-lo sem resposta."
       ],
       "ondeAparece": [
         "Envio da inscrição do candidato"
@@ -22266,7 +22268,7 @@
         "A resposta de recusa é 422."
       ],
       "comoResolver": [
-        "Confira as opções e quantidades apresentadas no formulário da inscrição, corrija\na resposta e salve ou envie novamente."
+        "Retire escolhas até respeitar a quantidade máxima indicada no formulário e salve\nou envie novamente."
       ],
       "ondeAparece": [
         "Gravação do rascunho da inscrição",
@@ -22393,7 +22395,7 @@
         "A resposta de recusa é 422."
       ],
       "comoResolver": [
-        "Confira as opções e quantidades apresentadas no formulário da inscrição, corrija\na resposta e salve ou envie novamente."
+        "Retire as escolhas repetidas, confira os limites mostrados no formulário e salve\nou envie novamente."
       ],
       "ondeAparece": [
         "Gravação do rascunho da inscrição",
@@ -24833,6 +24835,179 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_coletado_nao_mais_declarado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Um campo de formulário do processo, ou um campo de grupo repetível, coleta um dado que\no catálogo de dados do candidato, no estado atual, não declara mais como coletável: o dado não existe mais no catálogo, ou deixou de ser declarado como dado do candidato respondido em campo (ou, no campo de grupo repetível, como dado de membro do grupo). O vínculo foi feito quando o dado era coletável e o catálogo mudou\ndepois. A mensagem de detalhe cita o código do dado. A recusa sai com **422**.",
+        "O congelamento reconfere os vínculos contra o catálogo vivo antes de gerar a versão, e\nnão grava um vínculo que já não é coletável. Em cada formulário, na ordem do código, conferem-se primeiro os campos individuais e depois os campos dos grupos repetíveis, cada conjunto em ordem, e a recusa cita o primeiro que falha."
+      ],
+      "comoResolver": [
+        "Retire do formulário o campo que coleta esse dado, ou substitua-o por um dado\ncoletável do catálogo\n(`PUT /api/selecao/admin/processos-seletivos/{id}/formularios/{codigo}/itens`), e\nrepita a operação.",
+        "Se o dado deveria continuar coletável, a correção é no catálogo de dados do candidato,\nque é da gestão do cadastro e não do processo."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_coletado_sem_valores_ofertados",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Um campo de escolha (única ou múltipla) do formulário publicaria sem nenhuma opção a\noferecer, obrigatório ou opcional: a pessoa candidata teria um seletor vazio. O rascunho\naceita o vínculo incompleto; quem barra é a operação que gera versão. A mensagem de\ndetalhe cita o código do dado e diz qual é a falta, que pode ser:",
+        "- o campo tem as opções do próprio processo, e o processo não declara nenhuma para ele\n  (é o caso da condição de atendimento, do recurso de acessibilidade e de dados cujas\n  opções o processo declara);\n- o campo oferece os municípios da base legal do Fator de Atenuação das Desigualdades de Acesso (FADA), e o processo não o aplica;\n- o campo oferece os tipos do cadastro de tipos de deficiência, e o cadastro não tem\n  nenhum tipo ativo;\n- o conjunto de opções do campo ficou vazio quando a versão foi montada.",
+        "A recusa sai com **422**, antes de gerar a versão."
+      ],
+      "comoResolver": [
+        "Corrija a falta que a mensagem aponta e repita a operação:",
+        "- para opções do processo, declare ao menos uma\n  (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`); para a\n  condição de atendimento e o recurso de acessibilidade, as opções vêm do atendimento\n  especializado\n  (`PUT /api/selecao/processos-seletivos/{id}/atendimento-especializado`);\n- para os municípios da base legal, declare o Fator de Atenuação das Desigualdades de Acesso (FADA)\n  (`PUT /api/selecao/processos-seletivos/{id}/fada`) ou retire o campo do\n  formulário;\n- para os tipos de deficiência, a gestão do cadastro deve ativar ao menos um tipo.",
+        "Se o campo não é necessário, retire-o do formulário."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_com_protecao_pendente",
+      "requisitos": [
+        "UNI-REQ-0205"
+      ],
+      "oQueAconteceu": [
+        "A publicação e a retificação conferem que todo dado do candidato que o processo coleta, e todo dado derivado do catálogo, que o processo congela, têm a proteção aprovada pelo Representante do controlador. Um deles é novo ou teve a proteção alterada e está pendente. O Gestor de proteção de dados pode se manifestar sobre a proteção, mas não decide a aprovação.",
+        "A mensagem da resposta nomeia o dado do candidato pendente, como aparece no catálogo. Quando mais de um item está pendente, a resposta traz uma causa por item em `errors[]`, sem `field`."
+      ],
+      "comoResolver": [
+        "Peça ao administrador do catálogo que envie a solicitação de aprovação ao Representante do controlador ou, se houver ajuste recomendado, que aceite a recomendação. Também é possível retirar o dado do formulário, da regra, da condição ou da exigência de documento que o usa. Depois disso, publique ou feche a retificação de novo."
+      ],
+      "ondeAparece": [
+        "Publicação de processo seletivo",
+        "Retificação de processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_congelado_nao_encontrado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A condição de gatilho de uma exigência de documento cita um dado que o catálogo de\ndados do candidato não tem. O congelamento guarda, na versão, o que o catálogo diz de\ncada dado citado nas condições; sem o dado, esse registro ficaria incompleto, e a\noperação é recusada em vez de congelá-lo assim. A mensagem de detalhe cita o código do\ndado. A recusa sai com **422**.",
+        "O vocabulário de dados é fechado e só cresce, então a situação não é esperada em\noperação normal; a recusa existe para que, se ela ocorrer, o erro seja nomeado."
+      ],
+      "comoResolver": [
+        "Confira o código do dado na condição da exigência e corrija ou remova a condição\n(`PUT /api/selecao/processos-seletivos/{id}/documentos-exigidos`). Se o código estiver\ncerto e o dado deveria existir, a correção é no catálogo de dados do candidato, da\ngestão do cadastro; abra uma investigação, porque o estado não é esperado."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_de_selecao_sem_origem_de_valores",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Um campo do formulário está vinculado como escolha (única ou múltipla), mas não há de\nonde tirar as opções que a pessoa candidata poderia escolher: o catálogo de dados do\ncandidato não declara valores para o dado, e a fonte das opções do campo não é o\nprocesso nem o Fator de Atenuação das Desigualdades de Acesso (FADA). A mensagem de detalhe cita o código do dado. A recusa\nsai com **422**, antes de gerar a versão."
+      ],
+      "comoResolver": [
+        "Retire o campo do formulário ou troque-o por um dado cujas opções existam\n(`PUT /api/selecao/admin/processos-seletivos/{id}/formularios/{codigo}/itens`). Se\no dado deveria oferecer opções, a correção é no catálogo de dados do candidato, da\ngestão do cadastro. Repita a operação depois do ajuste."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_ausente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O processo recebe candidatos por inscrição própria e aplica o acréscimo, mas não indica o dado que determina quem o recebe. A conferência ocorre na publicação e na retificação, e a causa pode aparecer junto de outras na lista de erros."
+      ],
+      "comoResolver": [
+        "Informe um dado booleano coletado na inscrição ou derivado pelo processo. Se o acréscimo não se aplica, corrija a declaração do fator. Depois, repita a operação."
+      ],
+      "ondeAparece": [
+        "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
+        "Retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_conhecido_depois_da_inscricao",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A declaração do Fator de Atenuação das Desigualdades de Acesso (FADA) cita um dado que decide quem recebe o acréscimo, mas esse dado só é\nconhecido em uma fase posterior à da inscrição. O acréscimo é decidido a partir do que a\npessoa candidata informa ao se inscrever; um dado que só passa a existir depois não\nserve a isso. A mensagem de detalhe cita a fase, pelo nome, em que o dado passa a ser\nconhecido, sem repetir o código do dado. A recusa sai com **422**, antes de gerar a versão.",
+        "A fase em que o dado é conhecido vem do catálogo de dados do candidato; para um dado\nderivado, ela depende da fase dos dados de que ele depende. Por isso a recusa pode\naparecer na hora de gerar a versão mesmo que a consulta de conformidade do processo, que\nnão usa o catálogo nessa conferência, não a tenha apontado."
+      ],
+      "comoResolver": [
+        "Escolha o ajuste que reflete o edital:",
+        "- cite, na declaração do Fator de Atenuação das Desigualdades de Acesso (FADA), um dado booleano conhecido já na inscrição\n  (`PUT /api/selecao/processos-seletivos/{id}/fada`); ou\n- se o dado é derivado, ajuste o formulário e as derivações para que ele dependa só de\n  dados coletados na inscrição.",
+        "Repita então a operação recusada."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_da_isencao",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O processo aplica o Fator de Atenuação das Desigualdades de Acesso (o acréscimo\nna nota) e escolheu um dado booleano para decidir quem o recebe. Esse dado\ndepende, diretamente ou pelos dados de que é calculado, de uma resposta que só o\nformulário de isenção da taxa coleta.",
+        "O acréscimo é decidido na inscrição, e o sistema precisa resolver o dado\nescolhido para todo candidato. Uma resposta que só o formulário de isenção\ncoleta não é conhecida na inscrição, e por isso não pode decidir o acréscimo.",
+        "A conferência só acontece quando o formulário de inscrição já declara a fase em\nque é respondido. Antes disso, a pendência que aparece é a do próprio\nformulário (`uniplus.selecao.processo_seletivo.formulario_sem_fase`). A\npublicação ou a retificação recusadas por esta causa não congelam nenhuma\nversão."
+      ],
+      "comoResolver": [
+        "Escolha, no Fator de Atenuação do processo, um dado que o formulário de\ninscrição pergunta ou que o processo deriva apenas de respostas da inscrição.\nSe o dado escolhido é calculado por uma regra de derivação do processo, ajuste a\nregra para que ela não dependa de resposta do formulário de isenção.",
+        "Em processo já publicado, faça a troca numa retificação e repita a operação\nrecusada."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_de_membro_de_grupo",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O dado indicado para decidir o acréscimo existe apenas como campo de membro de um grupo do formulário, e não como dado da pessoa candidata nem como dado derivado. A conferência ocorre na publicação e na retificação, e a causa pode aparecer junto de outras na lista de erros."
+      ],
+      "comoResolver": [
+        "Escolha um dado booleano da pessoa candidata, fora de grupo repetível, ou um dado derivado pelo processo. Depois, repita a operação."
+      ],
+      "ondeAparece": [
+        "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
+        "Retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_fora_do_processo",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O dado indicado para decidir o acréscimo não é coletado no formulário de inscrição nem derivado pelo processo. A conferência ocorre na publicação e na retificação, e a causa pode aparecer junto de outras na lista de erros."
+      ],
+      "comoResolver": [
+        "Corrija o dado indicado ou configure sua coleta no formulário de inscrição ou sua derivação no processo. Depois, repita a operação."
+      ],
+      "ondeAparece": [
+        "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
+        "Retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_nao_booleano",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O dado indicado para decidir o acréscimo não é booleano. Um dado coletado deve ter resposta sim ou não; um dado derivado não pode contribuir um código de valor. A conferência ocorre na publicação e na retificação, e a causa pode aparecer junto de outras na lista de erros."
+      ],
+      "comoResolver": [
+        "Escolha um dado booleano ou ajuste sua coleta ou derivação para representar uma resposta sim ou não. Depois, repita a operação."
+      ],
+      "ondeAparece": [
+        "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
+        "Retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.processo_seletivo.derivacao_da_oferta",
       "requisitos": [
         "UNI-REQ-0076"
@@ -25403,179 +25578,6 @@
         "Definição do cronograma de fases do processo seletivo",
         "Publicação inicial do processo seletivo",
         "Retificação em ato único"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.dado_coletado_nao_mais_declarado",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Um campo de formulário do processo, ou um campo de grupo repetível, coleta um dado que\no catálogo de dados do candidato, no estado atual, não declara mais como coletável: o dado não existe mais no catálogo, ou deixou de ser declarado como dado do candidato respondido em campo (ou, no campo de grupo repetível, como dado de membro do grupo). O vínculo foi feito quando o dado era coletável e o catálogo mudou\ndepois. A mensagem de detalhe cita o código do dado. A recusa sai com **422**.",
-        "O congelamento reconfere os vínculos contra o catálogo vivo antes de gerar a versão, e\nnão grava um vínculo que já não é coletável. Em cada formulário, na ordem do código, conferem-se primeiro os campos individuais e depois os campos dos grupos repetíveis, cada conjunto em ordem, e a recusa cita o primeiro que falha."
-      ],
-      "comoResolver": [
-        "Retire do formulário o campo que coleta esse dado, ou substitua-o por um dado\ncoletável do catálogo\n(`PUT /api/selecao/admin/processos-seletivos/{id}/formularios/{codigo}/itens`), e\nrepita a operação.",
-        "Se o dado deveria continuar coletável, a correção é no catálogo de dados do candidato,\nque é da gestão do cadastro e não do processo."
-      ],
-      "ondeAparece": [
-        "Publicação inicial do processo seletivo",
-        "Retificação em ato único",
-        "Na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.dado_coletado_sem_valores_ofertados",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Um campo de escolha (única ou múltipla) do formulário publicaria sem nenhuma opção a\noferecer, obrigatório ou opcional: a pessoa candidata teria um seletor vazio. O rascunho\naceita o vínculo incompleto; quem barra é a operação que gera versão. A mensagem de\ndetalhe cita o código do dado e diz qual é a falta, que pode ser:",
-        "- o campo tem as opções do próprio processo, e o processo não declara nenhuma para ele\n  (é o caso da condição de atendimento, do recurso de acessibilidade e de dados cujas\n  opções o processo declara);\n- o campo oferece os municípios da base legal do Fator de Atenuação das Desigualdades de Acesso (FADA), e o processo não o aplica;\n- o campo oferece os tipos do cadastro de tipos de deficiência, e o cadastro não tem\n  nenhum tipo ativo;\n- o conjunto de opções do campo ficou vazio quando a versão foi montada.",
-        "A recusa sai com **422**, antes de gerar a versão."
-      ],
-      "comoResolver": [
-        "Corrija a falta que a mensagem aponta e repita a operação:",
-        "- para opções do processo, declare ao menos uma\n  (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`); para a\n  condição de atendimento e o recurso de acessibilidade, as opções vêm do atendimento\n  especializado\n  (`PUT /api/selecao/processos-seletivos/{id}/atendimento-especializado`);\n- para os municípios da base legal, declare o Fator de Atenuação das Desigualdades de Acesso (FADA)\n  (`PUT /api/selecao/processos-seletivos/{id}/fada`) ou retire o campo do\n  formulário;\n- para os tipos de deficiência, a gestão do cadastro deve ativar ao menos um tipo.",
-        "Se o campo não é necessário, retire-o do formulário."
-      ],
-      "ondeAparece": [
-        "Publicação inicial do processo seletivo",
-        "Retificação em ato único",
-        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.dado_com_protecao_pendente",
-      "requisitos": [
-        "UNI-REQ-0205"
-      ],
-      "oQueAconteceu": [
-        "A publicação e a retificação conferem que todo dado do candidato que o processo coleta, e todo dado derivado do catálogo, que o processo congela, têm a proteção aprovada pelo Representante do controlador. Um deles é novo ou teve a proteção alterada e está pendente. O Gestor de proteção de dados pode se manifestar sobre a proteção, mas não decide a aprovação.",
-        "A mensagem da resposta nomeia o dado do candidato pendente, como aparece no catálogo. Quando mais de um item está pendente, a resposta traz uma causa por item em `errors[]`, sem `field`."
-      ],
-      "comoResolver": [
-        "Peça ao administrador do catálogo que envie a solicitação de aprovação ao Representante do controlador ou, se houver ajuste recomendado, que aceite a recomendação. Também é possível retirar o dado do formulário, da regra, da condição ou da exigência de documento que o usa. Depois disso, publique ou feche a retificação de novo."
-      ],
-      "ondeAparece": [
-        "Publicação de processo seletivo",
-        "Retificação de processo seletivo"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.dado_congelado_nao_encontrado",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A condição de gatilho de uma exigência de documento cita um dado que o catálogo de\ndados do candidato não tem. O congelamento guarda, na versão, o que o catálogo diz de\ncada dado citado nas condições; sem o dado, esse registro ficaria incompleto, e a\noperação é recusada em vez de congelá-lo assim. A mensagem de detalhe cita o código do\ndado. A recusa sai com **422**.",
-        "O vocabulário de dados é fechado e só cresce, então a situação não é esperada em\noperação normal; a recusa existe para que, se ela ocorrer, o erro seja nomeado."
-      ],
-      "comoResolver": [
-        "Confira o código do dado na condição da exigência e corrija ou remova a condição\n(`PUT /api/selecao/processos-seletivos/{id}/documentos-exigidos`). Se o código estiver\ncerto e o dado deveria existir, a correção é no catálogo de dados do candidato, da\ngestão do cadastro; abra uma investigação, porque o estado não é esperado."
-      ],
-      "ondeAparece": [
-        "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.dado_de_selecao_sem_origem_de_valores",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Um campo do formulário está vinculado como escolha (única ou múltipla), mas não há de\nonde tirar as opções que a pessoa candidata poderia escolher: o catálogo de dados do\ncandidato não declara valores para o dado, e a fonte das opções do campo não é o\nprocesso nem o Fator de Atenuação das Desigualdades de Acesso (FADA). A mensagem de detalhe cita o código do dado. A recusa\nsai com **422**, antes de gerar a versão."
-      ],
-      "comoResolver": [
-        "Retire o campo do formulário ou troque-o por um dado cujas opções existam\n(`PUT /api/selecao/admin/processos-seletivos/{id}/formularios/{codigo}/itens`). Se\no dado deveria oferecer opções, a correção é no catálogo de dados do candidato, da\ngestão do cadastro. Repita a operação depois do ajuste."
-      ],
-      "ondeAparece": [
-        "Publicação inicial do processo seletivo",
-        "Retificação em ato único",
-        "Na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_ausente",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O processo recebe candidatos por inscrição própria e aplica o acréscimo, mas não indica o dado que determina quem o recebe. A conferência ocorre na publicação e na retificação, e a causa pode aparecer junto de outras na lista de erros."
-      ],
-      "comoResolver": [
-        "Informe um dado booleano coletado na inscrição ou derivado pelo processo. Se o acréscimo não se aplica, corrija a declaração do fator. Depois, repita a operação."
-      ],
-      "ondeAparece": [
-        "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
-        "Retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_conhecido_depois_da_inscricao",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A declaração do Fator de Atenuação das Desigualdades de Acesso (FADA) cita um dado que decide quem recebe o acréscimo, mas esse dado só é\nconhecido em uma fase posterior à da inscrição. O acréscimo é decidido a partir do que a\npessoa candidata informa ao se inscrever; um dado que só passa a existir depois não\nserve a isso. A mensagem de detalhe cita a fase, pelo nome, em que o dado passa a ser\nconhecido, sem repetir o código do dado. A recusa sai com **422**, antes de gerar a versão.",
-        "A fase em que o dado é conhecido vem do catálogo de dados do candidato; para um dado\nderivado, ela depende da fase dos dados de que ele depende. Por isso a recusa pode\naparecer na hora de gerar a versão mesmo que a consulta de conformidade do processo, que\nnão usa o catálogo nessa conferência, não a tenha apontado."
-      ],
-      "comoResolver": [
-        "Escolha o ajuste que reflete o edital:",
-        "- cite, na declaração do Fator de Atenuação das Desigualdades de Acesso (FADA), um dado booleano conhecido já na inscrição\n  (`PUT /api/selecao/processos-seletivos/{id}/fada`); ou\n- se o dado é derivado, ajuste o formulário e as derivações para que ele dependa só de\n  dados coletados na inscrição.",
-        "Repita então a operação recusada."
-      ],
-      "ondeAparece": [
-        "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_da_isencao",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O processo aplica o Fator de Atenuação das Desigualdades de Acesso (o acréscimo\nna nota) e escolheu um dado booleano para decidir quem o recebe. Esse dado\ndepende, diretamente ou pelos dados de que é calculado, de uma resposta que só o\nformulário de isenção da taxa coleta.",
-        "O acréscimo é decidido na inscrição, e o sistema precisa resolver o dado\nescolhido para todo candidato. Uma resposta que só o formulário de isenção\ncoleta não é conhecida na inscrição, e por isso não pode decidir o acréscimo.",
-        "A conferência só acontece quando o formulário de inscrição já declara a fase em\nque é respondido. Antes disso, a pendência que aparece é a do próprio\nformulário (`uniplus.selecao.processo_seletivo.formulario_sem_fase`). A\npublicação ou a retificação recusadas por esta causa não congelam nenhuma\nversão."
-      ],
-      "comoResolver": [
-        "Escolha, no Fator de Atenuação do processo, um dado que o formulário de\ninscrição pergunta ou que o processo deriva apenas de respostas da inscrição.\nSe o dado escolhido é calculado por uma regra de derivação do processo, ajuste a\nregra para que ela não dependa de resposta do formulário de isenção.",
-        "Em processo já publicado, faça a troca numa retificação e repita a operação\nrecusada."
-      ],
-      "ondeAparece": [
-        "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_de_membro_de_grupo",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O dado indicado para decidir o acréscimo existe apenas como campo de membro de um grupo do formulário, e não como dado da pessoa candidata nem como dado derivado. A conferência ocorre na publicação e na retificação, e a causa pode aparecer junto de outras na lista de erros."
-      ],
-      "comoResolver": [
-        "Escolha um dado booleano da pessoa candidata, fora de grupo repetível, ou um dado derivado pelo processo. Depois, repita a operação."
-      ],
-      "ondeAparece": [
-        "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
-        "Retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_fora_do_processo",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O dado indicado para decidir o acréscimo não é coletado no formulário de inscrição nem derivado pelo processo. A conferência ocorre na publicação e na retificação, e a causa pode aparecer junto de outras na lista de erros."
-      ],
-      "comoResolver": [
-        "Corrija o dado indicado ou configure sua coleta no formulário de inscrição ou sua derivação no processo. Depois, repita a operação."
-      ],
-      "ondeAparece": [
-        "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
-        "Retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_nao_booleano",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O dado indicado para decidir o acréscimo não é booleano. Um dado coletado deve ter resposta sim ou não; um dado derivado não pode contribuir um código de valor. A conferência ocorre na publicação e na retificação, e a causa pode aparecer junto de outras na lista de erros."
-      ],
-      "comoResolver": [
-        "Escolha um dado booleano ou ajuste sua coleta ou derivação para representar uma resposta sim ou não. Depois, repita a operação."
-      ],
-      "ondeAparece": [
-        "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
-        "Retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
       ]
     },
     {
@@ -28454,6 +28456,43 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.retificacao.dado_ausente_de_versao_publicada",
+      "requisitos": [
+        "UNI-REQ-0144"
+      ],
+      "oQueAconteceu": [
+        "Cada processo tem formulários identificados por código (a inscrição, o pedido de isenção da taxa, a habilitação e os demais que o processo declarar), e o candidato pode ter preenchido um formulário em qualquer versão publicada do edital (o primeiro envio fixa a versão). Por isso, quem preencheu o formulário numa versão anterior pode não ter informado um dado que só foi acrescentado depois.",
+        "Na retificação em ato único, a versão nova leva a configuração que o processo já tem. Se essa configuração cita, num formulário, num termo ou numa condição de documento exigido, um dado coletado por **outro formulário**, e esse formulário não coletou o dado em **todas** as versões já publicadas do edital, a retificação é recusada: basta faltar em uma delas. A conferência é por formulário: o formulário que cita os próprios dados segue a versão dele mesmo e não é recusado por esta causa. Também vale para o dado derivado: se ele depende de um dado coletado nessas condições, a recusa é a mesma. O formulário que ainda não existia em nenhuma versão publicada não é recusado, porque ninguém o preencheu antes.",
+        "A recusa sai com **422**. O `detail` diz se o dado é citado por uma regra de formulário ou pela condição de aplicação de um documento exigido e informa que ele vem de outro formulário, que não o coletou em todas as versões publicadas do edital. Em ambos os casos, a mensagem não traz o código do dado nem o do formulário de origem; se o dado citado for calculado a partir de outros dados, também não diz qual desses dados faltou. A recusa aponta o campo da regra ou da condição que cita o dado. Na condição de aplicação de um documento exigido, o campo é `/documentosExigidos/exigencias/e/condicoes/c/k/codigoDoDado`, com uma recusa por ocorrência do dado. A conferência só existe na retificação: sem versão publicada nenhum candidato preencheu versão anterior, e a recusa não ocorre. Ela é feita ao congelar a versão nova e alcança também o dado calculado a partir de outros, quando a regra de cálculo em vigor no cadastro de dados usa um dado coletado nessas condições.",
+        "O motivo é de negócio: o candidato pode ter preenchido o formulário de origem em qualquer versão publicada (UNI-REQ-0144). Exemplo hipotético, porque o pedido de retificação em ato único ainda não altera formulários: o formulário de inscrição passa a perguntar a \"Escola de conclusão do ensino médio\" só depois de uma versão posterior, e o formulário de habilitação cita essa resposta. Quem se inscreveu antes nunca a informou, e a habilitação dele não teria o dado."
+      ],
+      "comoResolver": [
+        "O pedido de retificação em ato único não traz formulário, termo nem exigência de documento, então não há o que ajustar nele. Esses itens vêm da configuração que o processo já tem, e a retificação não os altera.",
+        "Se a recusa aparecer, a causa está na configuração do processo ou na regra de derivação do cadastro de dados, e não no pedido enviado. Procure a equipe técnica do Uni+ e, se a causa for a regra de derivação, quem administra o cadastro de dados."
+      ],
+      "ondeAparece": [
+        "Retificação em ato único",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.dado_ja_coletado_removido",
+      "requisitos": [
+        "UNI-REQ-0144",
+        "UNI-REQ-0212"
+      ],
+      "oQueAconteceu": [
+        "**Hoje**, na retificação, a API recusa só no formulário de inscrição: a inscrição\nfoi regravada (`PUT .../formularios/inscricao/itens`) sem um dado que a versão\npublicada dela já coleta (retirada), ou com esse dado movido de item para campo de\ngrupo, ou de um grupo para outro (mudança de lugar). A recusa sai com **422**, e o\n`detail` cita o dado. A API protege o dado porque quem se inscreveu numa versão\nanterior o informou, e os outros formulários e as versões seguintes contam com ele.",
+        "**Previsto** com o UNI-REQ-0212: a **retirada** de pergunta passa a ser aceita em\nqualquer formulário; se a versão nova ainda usar o dado retirado, a recusa é\n`uniplus.selecao.retificacao.dado_ausente_de_versao_publicada`. A recusa por este\ncódigo fica só para a **mudança de lugar**, que passa a valer para qualquer\nformulário com envio, como a habilitação, com a gravação dos itens dele (`PUT\n.../formularios/{codigo}/itens`). A extensão a outros formulários é regra prevista,\nainda não emitida pela API."
+      ],
+      "comoResolver": [
+        "Se a recusa foi pela retirada (hoje, na inscrição), volte a incluir o dado no\nformulário, no mesmo lugar em que a versão publicada o coleta (como pergunta avulsa\nou no mesmo grupo), e regrave os itens; se a pergunta não deve mais aparecer,\nmantenha-a nesta retificação e registre a necessidade de retirá-la, porque a retirada\npassa a ser aceita quando a API aplicar o UNI-REQ-0212. Se a recusa foi pela mudança\nde lugar, mantenha o dado no lugar em que a versão publicada o coleta (pergunta\navulsa ou o mesmo grupo): a mudança de lugar continua recusada também depois disso,\nem qualquer formulário com envio."
+      ],
+      "ondeAparece": [
+        "Definição dos itens do formulário de inscrição"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.retificacao.eixo_do_dado_ja_coletado_alterado",
       "requisitos": [
         "UNI-REQ-0159",
@@ -28490,43 +28529,6 @@
       ],
       "comoResolver": [
         "Mantenha o início e o fim da fase concluída como estão na versão publicada e altere apenas fases que ainda não terminaram."
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.retificacao.dado_ausente_de_versao_publicada",
-      "requisitos": [
-        "UNI-REQ-0144"
-      ],
-      "oQueAconteceu": [
-        "Cada processo tem formulários identificados por código (a inscrição, o pedido de isenção da taxa, a habilitação e os demais que o processo declarar), e o candidato pode ter preenchido um formulário em qualquer versão publicada do edital (o primeiro envio fixa a versão). Por isso, quem preencheu o formulário numa versão anterior pode não ter informado um dado que só foi acrescentado depois.",
-        "Na retificação em ato único, a versão nova leva a configuração que o processo já tem. Se essa configuração cita, num formulário, num termo ou numa condição de documento exigido, um dado coletado por **outro formulário**, e esse formulário não coletou o dado em **todas** as versões já publicadas do edital, a retificação é recusada: basta faltar em uma delas. A conferência é por formulário: o formulário que cita os próprios dados segue a versão dele mesmo e não é recusado por esta causa. Também vale para o dado derivado: se ele depende de um dado coletado nessas condições, a recusa é a mesma. O formulário que ainda não existia em nenhuma versão publicada não é recusado, porque ninguém o preencheu antes.",
-        "A recusa sai com **422**. O `detail` diz se o dado é citado por uma regra de formulário ou pela condição de aplicação de um documento exigido e informa que ele vem de outro formulário, que não o coletou em todas as versões publicadas do edital. Em ambos os casos, a mensagem não traz o código do dado nem o do formulário de origem; se o dado citado for calculado a partir de outros dados, também não diz qual desses dados faltou. A recusa aponta o campo da regra ou da condição que cita o dado. Na condição de aplicação de um documento exigido, o campo é `/documentosExigidos/exigencias/e/condicoes/c/k/codigoDoDado`, com uma recusa por ocorrência do dado. A conferência só existe na retificação: sem versão publicada nenhum candidato preencheu versão anterior, e a recusa não ocorre. Ela é feita ao congelar a versão nova e alcança também o dado calculado a partir de outros, quando a regra de cálculo em vigor no cadastro de dados usa um dado coletado nessas condições.",
-        "O motivo é de negócio: o candidato pode ter preenchido o formulário de origem em qualquer versão publicada (UNI-REQ-0144). Exemplo hipotético, porque o pedido de retificação em ato único ainda não altera formulários: o formulário de inscrição passa a perguntar a \"Escola de conclusão do ensino médio\" só depois de uma versão posterior, e o formulário de habilitação cita essa resposta. Quem se inscreveu antes nunca a informou, e a habilitação dele não teria o dado."
-      ],
-      "comoResolver": [
-        "O pedido de retificação em ato único não traz formulário, termo nem exigência de documento, então não há o que ajustar nele. Esses itens vêm da configuração que o processo já tem, e a retificação não os altera.",
-        "Se a recusa aparecer, a causa está na configuração do processo ou na regra de derivação do cadastro de dados, e não no pedido enviado. Procure a equipe técnica do Uni+ e, se a causa for a regra de derivação, quem administra o cadastro de dados."
-      ],
-      "ondeAparece": [
-        "Retificação em ato único",
-        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.retificacao.dado_ja_coletado_removido",
-      "requisitos": [
-        "UNI-REQ-0144",
-        "UNI-REQ-0212"
-      ],
-      "oQueAconteceu": [
-        "**Hoje**, na retificação, a API recusa só no formulário de inscrição: a inscrição\nfoi regravada (`PUT .../formularios/inscricao/itens`) sem um dado que a versão\npublicada dela já coleta (retirada), ou com esse dado movido de item para campo de\ngrupo, ou de um grupo para outro (mudança de lugar). A recusa sai com **422**, e o\n`detail` cita o dado. A API protege o dado porque quem se inscreveu numa versão\nanterior o informou, e os outros formulários e as versões seguintes contam com ele.",
-        "**Previsto** com o UNI-REQ-0212: a **retirada** de pergunta passa a ser aceita em\nqualquer formulário; se a versão nova ainda usar o dado retirado, a recusa é\n`uniplus.selecao.retificacao.dado_ausente_de_versao_publicada`. A recusa por este\ncódigo fica só para a **mudança de lugar**, que passa a valer para qualquer\nformulário com envio, como a habilitação, com a gravação dos itens dele (`PUT\n.../formularios/{codigo}/itens`). A extensão a outros formulários é regra prevista,\nainda não emitida pela API."
-      ],
-      "comoResolver": [
-        "Se a recusa foi pela retirada (hoje, na inscrição), volte a incluir o dado no\nformulário, no mesmo lugar em que a versão publicada o coleta (como pergunta avulsa\nou no mesmo grupo), e regrave os itens; se a pergunta não deve mais aparecer,\nmantenha-a nesta retificação e registre a necessidade de retirá-la, porque a retirada\npassa a ser aceita quando a API aplicar o UNI-REQ-0212. Se a recusa foi pela mudança\nde lugar, mantenha o dado no lugar em que a versão publicada o coleta (pergunta\navulsa ou o mesmo grupo): a mudança de lugar continua recusada também depois disso,\nem qualquer formulário com envio."
-      ],
-      "ondeAparece": [
-        "Definição dos itens do formulário de inscrição"
       ]
     },
     {
