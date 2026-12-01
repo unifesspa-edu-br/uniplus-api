@@ -11403,6 +11403,62 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.ToTable("anexos_do_ato_do_processo", "selecao");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ApresentacaoDaAlteracao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da apresentação.");
+
+                    b.Property<Guid>("AlteracaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("alteracao_id")
+                        .HasComment("Identificador da alteração.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<Guid>("ExigenciaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("exigencia_id")
+                        .HasComment("Identificador da exigência de documento.");
+
+                    b.Property<string>("MembroId")
+                        .HasColumnType("text")
+                        .HasColumnName("membro_id")
+                        .HasComment("Identificador da pessoa, quando houver.");
+
+                    b.Property<string>("NomeDoDocumento")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nome_do_documento")
+                        .HasComment("Nome do documento.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_apresentacoes_da_alteracao");
+
+                    b.HasIndex("AlteracaoId", "ExigenciaId", "MembroId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_apresentacoes_da_alteracao_exigencia_membro");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("AlteracaoId", "ExigenciaId", "MembroId"), false);
+
+                    b.ToTable("apresentacoes_da_alteracao", "selecao", t =>
+                        {
+                            t.HasComment("Apresentação de documento em uma alteração em andamento.");
+
+                            t.HasCheckConstraint("ck_apresentacoes_da_alteracao_nome_do_documento_preenchido", "btrim(nome_do_documento) <> ''");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ApresentacaoDeDocumento", b =>
                 {
                     b.Property<Guid>("Id")
@@ -11419,9 +11475,20 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("exigencia_id")
                         .HasComment("O DocumentoExigido.Id da configuração congelada da versão da inscrição. Sem chave estrangeira para a configuração viva (ADR-0070).");
 
+                    b.Property<string>("GrupoCodigo")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("grupo_codigo")
+                        .HasComment("Código do grupo da pessoa, quando houver.");
+
                     b.Property<Guid>("InscricaoId")
                         .HasColumnType("uuid")
                         .HasColumnName("inscricao_id");
+
+                    b.Property<string>("MembroId")
+                        .HasColumnType("text")
+                        .HasColumnName("membro_id")
+                        .HasComment("Identificador da pessoa, quando houver.");
 
                     b.Property<string>("NomeDoDocumento")
                         .IsRequired()
@@ -11430,11 +11497,15 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("nome_do_documento")
                         .HasComment("O nome do documento como a exigência o chamava no envio; dá nome ao arquivo baixado.");
 
-                    b.Property<string>("OcorrenciaId")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("ocorrencia_id")
-                        .HasComment("A ocorrência do grupo repetível a que o documento se refere; nulo quando a exigência não se repete.");
+                    b.Property<Guid>("PreenchimentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("preenchimento_id")
+                        .HasComment("Identificador do preenchimento.");
+
+                    b.Property<Guid?>("RecursoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recurso_id")
+                        .HasComment("Identificador do recurso, quando houver.");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -11444,14 +11515,25 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_apresentacoes_de_documento");
 
-                    b.HasIndex("InscricaoId", "ExigenciaId")
-                        .HasDatabaseName("ix_apresentacoes_de_documento_inscricao_exigencia");
+                    b.HasIndex("PreenchimentoId")
+                        .HasDatabaseName("ix_apresentacoes_de_documento_preenchimento");
+
+                    b.HasIndex("InscricaoId", "GrupoCodigo", "MembroId")
+                        .HasDatabaseName("ix_apresentacoes_de_documento_pessoa");
+
+                    b.HasIndex("InscricaoId", "RecursoId", "ExigenciaId", "GrupoCodigo", "MembroId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_apresentacoes_de_documento_vigente");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("InscricaoId", "RecursoId", "ExigenciaId", "GrupoCodigo", "MembroId"), false);
 
                     b.ToTable("apresentacoes_de_documento", "selecao", t =>
                         {
                             t.HasComment("A apresentação de um documento exigido pela inscrição: a unidade que a exigência conta, com um ou mais arquivos.");
 
                             t.HasCheckConstraint("ck_apresentacoes_de_documento_nome_do_documento_preenchido", "btrim(nome_do_documento) <> ''");
+
+                            t.HasCheckConstraint("ck_apresentacoes_de_documento_pessoa_completa", "num_nulls(grupo_codigo, membro_id) IN (0, 2)");
                         });
                 });
 
@@ -11566,9 +11648,20 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("ApresentacaoId")
+                    b.Property<Guid?>("ApresentacaoDaAlteracaoId")
                         .HasColumnType("uuid")
-                        .HasColumnName("apresentacao_id");
+                        .HasColumnName("apresentacao_da_alteracao_id")
+                        .HasComment("Identificador da apresentação da alteração.");
+
+                    b.Property<Guid?>("ApresentacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("apresentacao_id")
+                        .HasComment("Identificador da apresentação do documento.");
+
+                    b.Property<DateTimeOffset?>("ApresentadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("apresentado_em")
+                        .HasComment("Data e hora em que o arquivo foi apresentado.");
 
                     b.Property<string>("ChaveDefinitiva")
                         .HasMaxLength(500)
@@ -11579,11 +11672,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<DateTimeOffset?>("ConfirmadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("confirmado_em");
-
-                    b.Property<bool>("ConstouDeEnvio")
-                        .HasColumnType("boolean")
-                        .HasColumnName("constou_de_envio")
-                        .HasComment("O arquivo verificado já constou de um envio da inscrição; a limpeza dos envios seguintes nunca o apaga (UNI-REQ-0168).");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -11596,6 +11684,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("etag")
                         .HasComment("O ETag que o PUT devolveu ao candidato, enviado na confirmação; fixa a versão do objeto que o verificador confere.");
 
+                    b.Property<Guid?>("ExigenciaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("exigencia_id")
+                        .HasComment("Identificador da exigência do arquivo guardado.");
+
                     b.Property<DateTimeOffset>("ExpiraEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expira_em");
@@ -11607,6 +11700,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("formato")
                         .HasComment("Formato do arquivo. Códigos: PDF, JPEG, PNG.");
 
+                    b.Property<string>("GrupoCodigo")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("grupo_codigo")
+                        .HasComment("Código do grupo do arquivo guardado.");
+
                     b.Property<string>("HashSha256")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
@@ -11616,6 +11715,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid>("InscricaoId")
                         .HasColumnType("uuid")
                         .HasColumnName("inscricao_id");
+
+                    b.Property<string>("MembroId")
+                        .HasColumnType("text")
+                        .HasColumnName("membro_id")
+                        .HasComment("Identificador da pessoa do arquivo guardado.");
 
                     b.Property<string>("MotivoDaRecusa")
                         .HasMaxLength(38)
@@ -11640,12 +11744,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("publicacoes")
                         .HasComment("Quantas vezes o pedido de verificação foi publicado; o prazo da reconciliação dobra a cada uma.");
 
+                    b.Property<Guid?>("RecursoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recurso_id")
+                        .HasComment("Identificador do recurso do arquivo guardado.");
+
                     b.Property<string>("Situacao")
                         .IsRequired()
                         .HasMaxLength(18)
                         .HasColumnType("character varying(18)")
                         .HasColumnName("situacao")
-                        .HasComment("Situação da verificação; só o arquivo verificado atende à exigência. Códigos: PENDENTE, EM_VERIFICACAO, VERIFICADO, RECUSADO, REENVIO_NECESSARIO.");
+                        .HasComment("Situação da verificação; só o arquivo verificado atende à exigência. Códigos: PENDENTE, EM_VERIFICACAO, VERIFICADO, RECUSADO, REENVIO_NECESSARIO, SUBSTITUIDO, RETIRADO.");
 
                     b.Property<long?>("TamanhoBytes")
                         .HasColumnType("bigint")
@@ -11664,6 +11773,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_arquivos_da_apresentacao");
 
+                    b.HasIndex("ApresentacaoDaAlteracaoId")
+                        .HasDatabaseName("ix_arquivos_da_apresentacao_apresentacao_da_alteracao");
+
                     b.HasIndex("ApresentacaoId")
                         .HasDatabaseName("ix_arquivos_da_apresentacao_apresentacao");
 
@@ -11674,15 +11786,25 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_arquivos_da_apresentacao_em_verificacao")
                         .HasFilter("situacao = 'EM_VERIFICACAO'");
 
+                    b.HasIndex("InscricaoId", "ExigenciaId")
+                        .HasDatabaseName("ix_arquivos_da_apresentacao_solto_exigencia")
+                        .HasFilter("apresentacao_id IS NULL AND apresentacao_da_alteracao_id IS NULL");
+
                     b.ToTable("arquivos_da_apresentacao", "selecao", t =>
                         {
                             t.HasComment("O arquivo de uma apresentação de documento da inscrição. O conteúdo fica no armazenamento privado, cifrado pelo próprio armazenamento; o nome original do arquivo não é guardado.");
+
+                            t.HasCheckConstraint("ck_arquivos_da_apresentacao_apresentado", "apresentado_em IS NULL OR (situacao IN ('VERIFICADO', 'SUBSTITUIDO', 'RETIRADO') AND apresentacao_da_alteracao_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_arquivos_da_apresentacao_copias_so_no_solto", "situacao IN ('SUBSTITUIDO', 'RETIRADO') OR num_nonnulls(exigencia_id, recurso_id, grupo_codigo, membro_id) = 0");
+
+                            t.HasCheckConstraint("ck_arquivos_da_apresentacao_documento_ou_solto", "(situacao IN ('SUBSTITUIDO', 'RETIRADO') AND apresentacao_id IS NULL AND apresentacao_da_alteracao_id IS NULL AND apresentado_em IS NOT NULL AND exigencia_id IS NOT NULL) OR (situacao NOT IN ('SUBSTITUIDO', 'RETIRADO') AND num_nonnulls(apresentacao_id, apresentacao_da_alteracao_id) = 1)");
 
                             t.HasCheckConstraint("ck_arquivos_da_apresentacao_formato", "formato IN ('PDF', 'JPEG', 'PNG')");
 
                             t.HasCheckConstraint("ck_arquivos_da_apresentacao_motivo_da_recusa", "motivo_da_recusa IN ('TAMANHO_EXCEDIDO', 'FORMATO_NAO_CORRESPONDE', 'PDF_COM_SENHA', 'NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA')");
 
-                            t.HasCheckConstraint("ck_arquivos_da_apresentacao_situacao", "situacao IN ('PENDENTE', 'EM_VERIFICACAO', 'VERIFICADO', 'RECUSADO', 'REENVIO_NECESSARIO')");
+                            t.HasCheckConstraint("ck_arquivos_da_apresentacao_situacao", "situacao IN ('PENDENTE', 'EM_VERIFICACAO', 'VERIFICADO', 'RECUSADO', 'REENVIO_NECESSARIO', 'SUBSTITUIDO', 'RETIRADO')");
                         });
                 });
 
@@ -16818,12 +16940,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<string>("FormularioCodigo")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("character varying(60)")
-                        .HasColumnName("formulario_codigo");
-
                     b.Property<string>("HashVersao")
                         .IsRequired()
                         .HasColumnType("text")
@@ -16837,6 +16953,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("ordem");
 
+                    b.Property<Guid>("PreenchimentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("preenchimento_id")
+                        .HasComment("Identificador do preenchimento ao qual pertence.");
+
                     b.Property<string>("TermoCodigo")
                         .IsRequired()
                         .HasColumnType("text")
@@ -16849,15 +16970,68 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_aceites_da_inscricao");
 
-                    b.HasIndex("InscricaoId", "Ordem")
+                    b.HasIndex("InscricaoId")
+                        .HasDatabaseName("ix_aceites_da_inscricao_inscricao_id");
+
+                    b.HasIndex("PreenchimentoId")
+                        .HasDatabaseName("ix_aceites_da_inscricao_preenchimento");
+
+                    b.HasIndex("PreenchimentoId", "Ordem")
                         .IsUnique()
                         .HasDatabaseName("ux_aceites_da_inscricao_ordem");
 
                     b.ToTable("aceites_da_inscricao", "selecao", t =>
                         {
                             t.HasComment("O aceite de um termo na inscrição, com a versão e o hash da versão fixada.");
+                        });
+                });
 
-                            t.HasCheckConstraint("ck_aceites_da_inscricao_formulario_codigo_formato", "formulario_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.AlteracaoEmAndamentoRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da alteração.");
+
+                    b.Property<byte[]>("ConteudoCifrado")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("conteudo_cifrado")
+                        .HasComment("Conteúdo cifrado da alteração.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Identificador da inscrição.");
+
+                    b.Property<Guid>("PreenchimentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("preenchimento_id")
+                        .HasComment("Identificador do preenchimento enviado.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_alteracoes_em_andamento");
+
+                    b.HasIndex("InscricaoId")
+                        .HasDatabaseName("ix_alteracoes_em_andamento_inscricao_id");
+
+                    b.HasIndex("PreenchimentoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_alteracoes_em_andamento_preenchimento");
+
+                    b.ToTable("alteracoes_em_andamento", "selecao", t =>
+                        {
+                            t.HasComment("Alteração ainda não enviada de um preenchimento.");
                         });
                 });
 
@@ -16951,10 +17125,20 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("origem")
                         .HasComment("Origem da resposta. Códigos: INFORMADA, CALCULADA.");
 
+                    b.Property<Guid>("PreenchimentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("preenchimento_id")
+                        .HasComment("Identificador do preenchimento ao qual pertence.");
+
                     b.Property<string>("Procedencia")
                         .HasColumnType("text")
                         .HasColumnName("procedencia")
                         .HasComment("Como o endereço foi preenchido no formulário: pela busca do CEP no Geo ou à mão.");
+
+                    b.Property<Guid?>("RecursoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recurso_id")
+                        .HasComment("Identificador do recurso, quando houver.");
 
                     b.Property<string>("Uf")
                         .HasColumnType("text")
@@ -16967,11 +17151,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasIndex("OcorrenciaId")
                         .HasDatabaseName("ix_enderecos_da_inscricao_ocorrencia_id");
 
-                    b.HasIndex("InscricaoId", "OcorrenciaId", "DadoCodigo")
+                    b.HasIndex("PreenchimentoId")
+                        .HasDatabaseName("ix_enderecos_da_inscricao_preenchimento");
+
+                    b.HasIndex("InscricaoId", "OcorrenciaId", "DadoCodigo", "RecursoId")
                         .IsUnique()
                         .HasDatabaseName("ux_enderecos_da_inscricao_dado");
 
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("InscricaoId", "OcorrenciaId", "DadoCodigo"), false);
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("InscricaoId", "OcorrenciaId", "DadoCodigo", "RecursoId"), false);
 
                     b.ToTable("enderecos_da_inscricao", "selecao", t =>
                         {
@@ -17118,16 +17305,132 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("ordem");
 
+                    b.Property<Guid>("PreenchimentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("preenchimento_id")
+                        .HasComment("Identificador do preenchimento ao qual pertence.");
+
                     b.HasKey("Id")
                         .HasName("pk_grupos_da_inscricao");
 
-                    b.HasIndex("InscricaoId", "GrupoCodigo", "MembroId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_grupos_da_inscricao_membro");
+                    b.HasAlternateKey("InscricaoId", "GrupoCodigo", "MembroId")
+                        .HasName("ux_grupos_da_inscricao_membro");
+
+                    b.HasIndex("PreenchimentoId")
+                        .HasDatabaseName("ix_grupos_da_inscricao_preenchimento");
 
                     b.ToTable("grupos_da_inscricao", "selecao", t =>
                         {
                             t.HasComment("Uma ocorrência de grupo repetível da inscrição, como cada dependente de um grupo de dependentes.");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.PreenchimentoDoFormularioRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do preenchimento.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<DateTimeOffset?>("EnviadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("enviado_em")
+                        .HasComment("Data e hora do envio.");
+
+                    b.Property<string>("EnviadoPor")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("enviado_por")
+                        .HasComment("Identificador da conta que enviou.");
+
+                    b.Property<string>("FaseChave")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("fase_chave")
+                        .HasComment("Chave da fase do preenchimento.");
+
+                    b.Property<string>("FormularioCodigo")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("formulario_codigo")
+                        .HasComment("Código do formulário, quando houver.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Identificador da inscrição.");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(21)
+                        .HasColumnType("character varying(21)")
+                        .HasColumnName("motivo")
+                        .HasComment("Motivo do preenchimento. Códigos: FORMULARIO, CORRECAO_PEDIDA, CORRECAO_PELO_RECURSO, REENVIO_PEDIDO, IMPORTACAO.");
+
+                    b.Property<Guid?>("PedidoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pedido_id")
+                        .HasComment("Identificador do pedido, quando houver.");
+
+                    b.Property<DateTimeOffset?>("PrazoEncerradoNoFim")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("prazo_encerrado_no_fim")
+                        .HasComment("Data e hora do encerramento do prazo.");
+
+                    b.Property<Guid?>("RecursoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recurso_id")
+                        .HasComment("Identificador do recurso, quando houver.");
+
+                    b.Property<string>("Situacao")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("situacao")
+                        .HasComment("Situação do preenchimento. Códigos: RASCUNHO, ENVIADO.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.Property<Guid>("VersaoConfiguracaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("versao_configuracao_id")
+                        .HasComment("Identificador da versão da configuração.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_preenchimentos_do_formulario");
+
+                    b.HasIndex("InscricaoId")
+                        .HasDatabaseName("ix_preenchimentos_do_formulario_inscricao");
+
+                    b.HasIndex("InscricaoId", "FormularioCodigo", "RecursoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_preenchimentos_do_formulario_formulario")
+                        .HasFilter("motivo = 'FORMULARIO'");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("InscricaoId", "FormularioCodigo", "RecursoId"), false);
+
+                    b.ToTable("preenchimentos_do_formulario", "selecao", t =>
+                        {
+                            t.HasComment("Preenchimento de um formulário da inscrição.");
+
+                            t.HasCheckConstraint("ck_preenchimentos_do_formulario_envio", "(situacao = 'ENVIADO') = (enviado_em IS NOT NULL) AND (prazo_encerrado_no_fim IS NULL OR situacao = 'ENVIADO')");
+
+                            t.HasCheckConstraint("ck_preenchimentos_do_formulario_formulario_codigo_formato", "formulario_codigo IS NULL OR formulario_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
+
+                            t.HasCheckConstraint("ck_preenchimentos_do_formulario_formulario_do_motivo", "motivo <> 'FORMULARIO' OR formulario_codigo IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_preenchimentos_do_formulario_motivo", "motivo IN ('FORMULARIO', 'CORRECAO_PEDIDA', 'CORRECAO_PELO_RECURSO', 'REENVIO_PEDIDO', 'IMPORTACAO')");
+
+                            t.HasCheckConstraint("ck_preenchimentos_do_formulario_situacao", "situacao IN ('RASCUNHO', 'ENVIADO')");
                         });
                 });
 
@@ -17143,6 +17446,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("codigo_do_dado")
                         .HasComment("Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
+
+                    b.Property<DateOnly?>("DataDeReferencia")
+                        .HasColumnType("date")
+                        .HasColumnName("data_de_referencia")
+                        .HasComment("Data usada para calcular a resposta.");
 
                     b.Property<Guid>("InscricaoId")
                         .HasColumnType("uuid")
@@ -17165,6 +17473,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("posicao")
                         .HasComment("Posição do valor em uma resposta com vários valores; nula para valor único.");
+
+                    b.Property<Guid>("PreenchimentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("preenchimento_id")
+                        .HasComment("Identificador do preenchimento ao qual pertence.");
+
+                    b.Property<Guid?>("RecursoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recurso_id")
+                        .HasComment("Identificador do recurso, quando houver.");
 
                     b.Property<string>("Tipo")
                         .IsRequired()
@@ -17215,6 +17533,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasIndex("OcorrenciaId")
                         .HasDatabaseName("ix_respostas_da_inscricao_ocorrencia_id");
 
+                    b.HasIndex("PreenchimentoId")
+                        .HasDatabaseName("ix_respostas_da_inscricao_preenchimento");
+
                     b.HasIndex("DadoCodigo", "ValorCodigo")
                         .HasDatabaseName("ix_respostas_da_inscricao_dado_codigo")
                         .HasFilter("valor_codigo IS NOT NULL");
@@ -17231,15 +17552,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_respostas_da_inscricao_dado_sim_ou_nao")
                         .HasFilter("valor_sim_ou_nao IS NOT NULL");
 
-                    b.HasIndex("InscricaoId", "OcorrenciaId", "DadoCodigo", "Posicao")
+                    b.HasIndex("InscricaoId", "OcorrenciaId", "DadoCodigo", "Posicao", "RecursoId")
                         .IsUnique()
                         .HasDatabaseName("ux_respostas_da_inscricao_valor");
 
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("InscricaoId", "OcorrenciaId", "DadoCodigo", "Posicao"), false);
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("InscricaoId", "OcorrenciaId", "DadoCodigo", "Posicao", "RecursoId"), false);
 
                     b.ToTable("respostas_da_inscricao", "selecao", t =>
                         {
                             t.HasComment("Um valor respondido na inscrição, na coluna do tipo do dado, com a origem: informado pelo candidato ou calculado a partir de outra resposta.");
+
+                            t.HasCheckConstraint("ck_respostas_da_inscricao_data_de_referencia", "data_de_referencia IS NULL OR origem = 'CALCULADA'");
 
                             t.HasCheckConstraint("ck_respostas_da_inscricao_origem", "origem IN ('INFORMADA', 'CALCULADA')");
 
@@ -20900,6 +21223,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_anexos_do_ato_do_processo_documento_a_publicar");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ApresentacaoDaAlteracao", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.AlteracaoEmAndamentoRecord", null)
+                        .WithMany()
+                        .HasForeignKey("AlteracaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_apresentacoes_da_alteracao_alteracoes_em_andamento");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ApresentacaoDeDocumento", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
@@ -20908,6 +21241,20 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_apresentacoes_de_documento_inscricao_record_inscricao_id");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.PreenchimentoDoFormularioRecord", null)
+                        .WithMany()
+                        .HasForeignKey("PreenchimentoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_apresentacoes_de_documento_preenchimentos_do_formulario");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.OcorrenciaDeGrupoDaInscricaoRecord", null)
+                        .WithMany()
+                        .HasForeignKey("InscricaoId", "GrupoCodigo", "MembroId")
+                        .HasPrincipalKey("InscricaoId", "GrupoCodigo", "MembroId")
+                        .OnDelete(DeleteBehavior.ClientNoAction)
+                        .HasConstraintName("fk_apresentacoes_de_documento_grupos_da_inscricao");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AreaPesoAreaEnemCongelada", b =>
@@ -20922,11 +21269,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ArquivoDaApresentacao", b =>
                 {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ApresentacaoDaAlteracao", null)
+                        .WithMany()
+                        .HasForeignKey("ApresentacaoDaAlteracaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_arquivos_da_apresentacao_apresentacoes_da_alteracao");
+
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ApresentacaoDeDocumento", null)
                         .WithMany()
                         .HasForeignKey("ApresentacaoId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
                         .HasConstraintName("fk_arquivos_da_apresentacao_apresentacao_de_documento");
 
                     b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
@@ -23746,6 +24098,30 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_aceites_da_inscricao_inscricao_record_inscricao_id");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.PreenchimentoDoFormularioRecord", null)
+                        .WithMany()
+                        .HasForeignKey("PreenchimentoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_aceites_da_inscricao_preenchimentos_do_formulario");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.AlteracaoEmAndamentoRecord", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
+                        .WithMany()
+                        .HasForeignKey("InscricaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_alteracoes_em_andamento_inscricoes");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.PreenchimentoDoFormularioRecord", null)
+                        .WithMany()
+                        .HasForeignKey("PreenchimentoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_alteracoes_em_andamento_preenchimentos_do_formulario");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.EnderecoDaInscricaoRecord", b =>
@@ -23762,6 +24138,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasForeignKey("OcorrenciaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_enderecos_da_inscricao_ocorrencia_de_grupo_da_inscricao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.PreenchimentoDoFormularioRecord", null)
+                        .WithMany()
+                        .HasForeignKey("PreenchimentoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_enderecos_da_inscricao_preenchimentos_do_formulario");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.OcorrenciaDeGrupoDaInscricaoRecord", b =>
@@ -23772,6 +24155,23 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_grupos_da_inscricao_inscricoes_inscricao_id");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.PreenchimentoDoFormularioRecord", null)
+                        .WithMany()
+                        .HasForeignKey("PreenchimentoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_grupos_da_inscricao_preenchimentos_do_formulario");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.PreenchimentoDoFormularioRecord", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
+                        .WithMany()
+                        .HasForeignKey("InscricaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_preenchimentos_do_formulario_inscricoes");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.RespostaDaInscricaoRecord", b =>
@@ -23788,6 +24188,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasForeignKey("OcorrenciaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_respostas_da_inscricao_grupos_da_inscricao_ocorrencia_id");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.PreenchimentoDoFormularioRecord", null)
+                        .WithMany()
+                        .HasForeignKey("PreenchimentoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_respostas_da_inscricao_preenchimentos_do_formulario");
                 });
 
             modelBuilder.Entity("conceitos_do_tipo_de_etapa", b =>
