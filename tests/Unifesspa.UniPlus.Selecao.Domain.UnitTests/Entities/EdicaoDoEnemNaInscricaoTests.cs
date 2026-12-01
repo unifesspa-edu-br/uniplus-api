@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Classificacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
@@ -146,13 +147,36 @@ public sealed class EdicaoDoEnemNaInscricaoTests
     [Fact]
     public void Publicacao_CampoDeEscolhaUnica_ExigeEdicoesComEscolhaMultipla()
     {
+        ProcessoSeletivo processo = ProcessoComCampoDeEscolhaUnica();
+
+        CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be(FormularioProcessoErrorCodes.InscricaoSemEdicaoDoEnem);
+    }
+
+    [Fact]
+    public void Conformidade_CampoDeEscolhaUnica_ApresentaPendencia()
+    {
+        ProcessoSeletivo processo = ProcessoComCampoDeEscolhaUnica();
+
+        ItemOk(processo, ItemDoCampo).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ConferirConfiguracaoDaRetificacao_CampoDeEscolhaUnica_Recusa()
+    {
+        ProcessoSeletivo processo = ProcessoComCampoDeEscolhaUnica();
+
+        ConfiguracaoAptaACongelar.Conferir(processo.Id, processo.Declaracao(), CadastrosDeTeste.Para(processo)).Errors
+            .Should().Contain(e => e.Error.Code == FormularioProcessoErrorCodes.InscricaoSemEdicaoDoEnem);
+    }
+
+    private static ProcessoSeletivo ProcessoComCampoDeEscolhaUnica()
+    {
         ProcessoSeletivo processo = ProcessoDoEnem();
         DadoColetado campo = DadoColetadoDeTeste.Coletando(EdicaoDoEnem.Dado, FormularioDeTeste.PrimeiraOrdemDeInscricao)
             .DoTipo(TipoDeCampo.EscolhaUnica).ComObrigatoriedade(Obrigatoriedade.Sempre)
             .ComOrigem(OrigemValoresColeta.OpcoesDoProcesso).NaSecao(FormularioDeTeste.Secao).Construir();
         processo.DefinirItens([campo]).IsSuccess.Should().BeTrue();
-
-        PendenciasDosFormularios.PendenciaDaEdicaoDoEnem(processo.Declaracao())!.Code.Should().Be(FormularioProcessoErrorCodes.InscricaoSemEdicaoDoEnem);
+        return processo;
     }
 
     private static ConfiguracaoClassificacao ClassificacaoImportadaDoEnem() =>
