@@ -249,10 +249,10 @@ public static class FormularioProcessoErrorCodes
     /// <summary>Formulário de inscrição publicado sem algum dado do conjunto básico do candidato.</summary>
     public const string InscricaoSemConjuntoBasico = "ProcessoSeletivo.InscricaoSemConjuntoBasico";
 
-    /// <summary>Classificação baseada em ENEM com inscrição própria, e o formulário de inscrição não pede a edição do ENEM a todo candidato.</summary>
+    /// <summary>Inscrição própria com cálculo local pelo ENEM, e o formulário não pede as edições do ENEM a todo candidato.</summary>
     public const string InscricaoSemEdicaoDoEnem = "ProcessoSeletivo.InscricaoSemEdicaoDoEnem";
 
-    /// <summary>Formulário que pede a edição do ENEM num processo cuja classificação não é baseada em ENEM.</summary>
+    /// <summary>Formulário que pede as edições do ENEM sem inscrição própria e cálculo local pelo ENEM.</summary>
     public const string EdicaoDoEnemSemClassificacaoEnem = "ProcessoSeletivo.EdicaoDoEnemSemClassificacaoEnem";
 
     /// <summary>O processo com inscrição pelo sistema não tem formulário obrigatório na fase que coleta inscrição.</summary>

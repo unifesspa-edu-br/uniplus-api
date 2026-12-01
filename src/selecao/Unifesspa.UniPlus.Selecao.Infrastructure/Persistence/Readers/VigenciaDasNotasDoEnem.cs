@@ -26,7 +26,7 @@ internal static class VigenciaDasNotasDoEnem
             && (mais.ImportadoEm > lote.ImportadoEm
                 || (mais.ImportadoEm == lote.ImportadoEm && EF.Property<long>(mais, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro) > EF.Property<long>(lote, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro)))));
 
-    /// <summary>A edição do ENEM que cada inscrição escolheu, como a resposta do dado da edição a guarda.</summary>
+    /// <summary>As respostas que guardam as edições do ENEM escolhidas pelas inscrições.</summary>
     public static IQueryable<RespostaDaInscricaoRecord> EdicoesEscolhidas(UniPlusDbContext context) =>
         context.RespostasDaInscricao.Where(r => r.OcorrenciaId == null && r.DadoCodigo == EdicaoDoEnem.Dado);
 }

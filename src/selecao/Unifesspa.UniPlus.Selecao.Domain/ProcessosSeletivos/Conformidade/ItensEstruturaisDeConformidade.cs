@@ -11,8 +11,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cascata;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Prazos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
@@ -133,8 +133,8 @@ internal static class ItensEstruturaisDeConformidade
             ]
             : [];
 
-    // O candidato escolhe na inscrição, entre as edições admitidas, a do ENEM cujas notas a classificação usa. Com o
-    // resultado importado não há inscrição: a edição vem com a importação, e a declaração não teria quem a lesse.
+    // O candidato informa na inscrição as edições do ENEM que pretende usar entre as admitidas; o sistema escolhe
+    // a melhor para a classificação. As edições só são exigidas com inscrição própria e cálculo local pelo ENEM.
     private static List<ItemConformidade> ItensDaClassificacaoBaseadaEmEnem(ConfiguracaoDeclarada configuracao) =>
     [
         .. configuracao.Avaliacao.Classificacao is { CalculaPelosPesosPorAreaDoEnem: true } classificacaoEnem

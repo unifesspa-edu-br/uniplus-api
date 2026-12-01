@@ -7429,7 +7429,7 @@
     {
       "codigo": "uniplus.selecao.processo_seletivo.edicao_do_enem_sem_classificacao_enem",
       "status": 422,
-      "titulo": "Um formulário pede a edição do ENEM, e a classificação não usa as notas do ENEM"
+      "titulo": "Um formulário pede as edições do ENEM sem inscrição própria e cálculo local pelo ENEM"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.eliminacao_enem_fora_de_processo_enem",
