@@ -246,23 +246,15 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
             .ConfigureAwait(false);
     }
 
-    public async Task<IReadOnlyList<VersaoConfiguracao>> ObterVersoesPorAtoCriadorAsync(
-        IReadOnlyCollection<Guid> atoCriadorIds,
+    public async Task<VersaoConfiguracao?> ObterVersaoPorAtoCriadorAsync(
+        Guid atoCriadorId,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(atoCriadorIds);
-        if (atoCriadorIds.Count == 0)
-        {
-            return [];
-        }
-        Guid[] atos = [.. atoCriadorIds];
-
         return await _context.VersoesConfiguracao
             .AsNoTracking()
-            .Where(v => atos.Contains(v.AtoCriadorId)
-                // Processo excluído logicamente não vaza a configuração congelada por nenhuma das portas.
+            .Where(v => v.AtoCriadorId == atoCriadorId
                 && _context.Set<ProcessoSeletivo>().Any(p => p.Id == v.ProcessoSeletivoId))
-            .ToListAsync(cancellationToken)
+            .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
     }
 

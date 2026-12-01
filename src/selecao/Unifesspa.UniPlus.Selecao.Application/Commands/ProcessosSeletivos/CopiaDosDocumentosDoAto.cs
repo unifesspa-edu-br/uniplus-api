@@ -77,12 +77,12 @@ public sealed class CopiaDosDocumentosDoAto(
             return null;
         }
 
-        IReadOnlyList<VersaoConfiguracao> versoes = await processos
-            .ObterVersoesPorAtoCriadorAsync([atoId], cancellationToken)
+        VersaoConfiguracao? versao = await processos
+            .ObterVersaoPorAtoCriadorAsync(atoId, cancellationToken)
             .ConfigureAwait(false);
 
-        return versoes.Count > 0
-            ? await acervo.CopiarVersaoAoAcervoAsync(versoes[0], ato, LerEnvelopeOuFalhar(versoes[0]), cancellationToken).ConfigureAwait(false)
+        return versao is not null
+            ? await acervo.CopiarVersaoAoAcervoAsync(versao, ato, LerEnvelopeOuFalhar(versao), cancellationToken).ConfigureAwait(false)
             : await acervo.CopiarAtoAoAcervoAsync(ato, cancellationToken).ConfigureAwait(false);
     }
 
