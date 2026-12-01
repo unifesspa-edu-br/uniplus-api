@@ -28588,6 +28588,20 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.retificacao.prazo_vencido_ainda_em_encerramento",
+      "requisitos": [
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "O documento altera o fim de um formulário cujo prazo venceu e ainda está sendo encerrado nas inscrições.",
+        "A recusa é **422** e aponta o fim do formulário ou da fase no documento."
+      ],
+      "comoResolver": [
+        "Envie a retificação novamente depois que o sistema terminar o encerramento."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.retificacao.prorrogacao_com_fase_posterior_iniciada",
       "requisitos": [
         "UNI-REQ-0106",

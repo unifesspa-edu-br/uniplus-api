@@ -8447,6 +8447,11 @@
       "titulo": "O período de isenção da taxa não se reduz"
     },
     {
+      "codigo": "uniplus.selecao.retificacao.prazo_vencido_ainda_em_encerramento",
+      "status": 422,
+      "titulo": "O prazo vencido de um formulário só muda depois de encerrado em todas as inscrições"
+    },
+    {
       "codigo": "uniplus.selecao.retificacao.prorrogacao_com_fase_posterior_iniciada",
       "status": 422,
       "titulo": "A fase concluída não é prorrogada depois que uma fase posterior começou"

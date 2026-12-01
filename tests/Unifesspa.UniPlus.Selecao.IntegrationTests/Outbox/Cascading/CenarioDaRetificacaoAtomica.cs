@@ -45,11 +45,11 @@ internal sealed class CenarioDaRetificacaoAtomica : IAsyncDisposable
     private readonly WebApplicationFactory<HostAssemblyMarker> _host;
     private readonly bool _comInscricao;
 
-    private CenarioDaRetificacaoAtomica(CascadingApiFactory preparo, Guid processoId, Guid documentoDaAbertura, bool comInscricao)
+    private CenarioDaRetificacaoAtomica(CascadingApiFactory preparo, Guid processoId, Guid documentoDaAbertura, DateTimeOffset? instanteDoRelogio)
     {
         _preparo = preparo;
-        Relogio = comInscricao ? new FakeTimeProvider(DateTimeOffset.UtcNow) : null;
-        _comInscricao = comInscricao;
+        Relogio = instanteDoRelogio is { } instante ? new FakeTimeProvider(instante) : null;
+        _comInscricao = instanteDoRelogio is not null;
         ProcessoId = processoId;
         DocumentoDaAbertura = documentoDaAbertura;
         _host = preparo.WithWebHostBuilder(ConfigurarOHost);
@@ -79,7 +79,7 @@ internal sealed class CenarioDaRetificacaoAtomica : IAsyncDisposable
 
     /// <summary>Semeia o processo, publica a versão 1 pelo comando real e devolve o cenário pronto para retificar.</summary>
     public static Task<CenarioDaRetificacaoAtomica> PublicadoAsync(CascadingFixture fixture, string nome) =>
-        PublicadoAsync(fixture, nome, fimDasInscricoes: null, comInscricao: false);
+        PublicadoAsync(fixture, nome, fimDasInscricoes: null, instanteDoRelogio: null);
 
     /// <summary>
     /// Como <see cref="PublicadoAsync(CascadingFixture, string)"/>, com o fim do prazo de inscrição dado, o relógio do host nas
@@ -87,14 +87,18 @@ internal sealed class CenarioDaRetificacaoAtomica : IAsyncDisposable
     /// disputam o mesmo processo.
     /// </summary>
     public static Task<CenarioDaRetificacaoAtomica> PublicadoComInscricaoAsync(CascadingFixture fixture, string nome, DateTimeOffset fimDasInscricoes) =>
-        PublicadoAsync(fixture, nome, fimDasInscricoes, comInscricao: true);
+        PublicadoComInscricaoAsync(fixture, nome, DateTimeOffset.UtcNow, fimDasInscricoes);
 
-    private static async Task<CenarioDaRetificacaoAtomica> PublicadoAsync(CascadingFixture fixture, string nome, DateTimeOffset? fimDasInscricoes, bool comInscricao)
+    public static Task<CenarioDaRetificacaoAtomica> PublicadoComInscricaoAsync(
+        CascadingFixture fixture, string nome, DateTimeOffset instanteDoRelogio, DateTimeOffset fimDasInscricoes) =>
+        PublicadoAsync(fixture, nome, fimDasInscricoes, instanteDoRelogio);
+
+    private static async Task<CenarioDaRetificacaoAtomica> PublicadoAsync(CascadingFixture fixture, string nome, DateTimeOffset? fimDasInscricoes, DateTimeOffset? instanteDoRelogio)
     {
         ArgumentNullException.ThrowIfNull(fixture);
         await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
         (Guid processoId, Guid documentoId) = await SemearProcessoAsync(fixture.Factory, nome, fimDasInscricoes);
-        CenarioDaRetificacaoAtomica cenario = new(fixture.Factory, processoId, documentoId, comInscricao);
+        CenarioDaRetificacaoAtomica cenario = new(fixture.Factory, processoId, documentoId, instanteDoRelogio);
         await cenario.PublicarAAberturaAsync();
 
         return cenario;

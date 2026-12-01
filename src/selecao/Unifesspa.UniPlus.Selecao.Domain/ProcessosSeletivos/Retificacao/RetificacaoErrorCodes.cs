@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 /// <summary>Os códigos de recusa das condições da retificação (UNI-REQ-0211, UNI-REQ-0212).</summary>
 public static class RetificacaoErrorCodes
 {
+    public const string PrazoVencidoAindaEmEncerramento = "Retificacao.PrazoVencidoAindaEmEncerramento";
+
     /// <summary>A fase concluída mudou: o que ela declara fica integral.</summary>
     public const string FaseConcluidaAlterada = "Retificacao.FaseConcluidaAlterada";
 

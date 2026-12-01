@@ -21,13 +21,6 @@ internal sealed record CondicoesConferidas(IReadOnlyList<FieldError> Alteracoes,
     public static CondicoesConferidas Nenhuma { get; } = new([], [], []);
 }
 
-/// <summary>
-/// As condições da retificação conferidas no instante único da operação, depois da trava do processo: o corte (só prazo) e as
-/// regras de prazo, o ciclo recursal aberto e o ciclo novo declarado, sobre o cronograma que o processo passou a ter com o documento aplicado e o que a
-/// versão base e a execução já fizeram. Todas as causas se acumulam, sobre os dados que <see cref="LeituraDosDadosDaExecucao"/>
-/// leu uma só vez, inclusive os itens já publicados que o ciclo recursal e o ciclo novo comparam. A ordem das recusas é a dos prazos, da fase ou
-/// etapa iniciada que sai, do ciclo recursal aberto e, por último, do ciclo novo.
-/// </summary>
 public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecucao dados)
 {
     internal async Task<CondicoesConferidas> ConferirAsync(
@@ -45,7 +38,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
             daBase.Cronograma.CronogramaFases, daBase.Avaliacao.Etapas, processo.CronogramaFases, processo.Etapas,
             origem.CiclosNovos, lidos, NomesDaVersaoPublicada(origem));
 
-        return new CondicoesConferidas(AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes), [.. prazos, .. ciclos], ciclosNovos);
+        return new CondicoesConferidas(AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes), [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos);
     }
 
     // Os nomes vêm das cópias que a versão publicada guarda dos tipos de ato, e não do catálogo vivo; a leitura delas já foi conferida antes.
