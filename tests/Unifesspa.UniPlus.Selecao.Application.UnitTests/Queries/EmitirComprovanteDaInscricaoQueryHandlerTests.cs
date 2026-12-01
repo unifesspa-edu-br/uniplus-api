@@ -49,8 +49,7 @@ public sealed class EmitirComprovanteDaInscricaoQueryHandlerTests
     {
         MontadorDoComprovante montador = new(
             mundo.Processos, mundo.Codecs,
-            new PrazoDaCorrecaoDoComprovante(
-                Substitute.For<ICertameDivulgadoRepository>(), mundo.Processos, mundo.Codecs, DivulgacaoDeTeste.Fuso(), TimeProvider.System),
+            new PrazoDaCorrecaoDoComprovante(mundo.Processos, mundo.Codecs, DivulgacaoDeTeste.Fuso(), TimeProvider.System),
             new CancelamentoDoComprovante(DivulgacaoDeTeste.Fuso()));
 
         return EmitirComprovanteDaInscricaoQueryHandler.Handle(

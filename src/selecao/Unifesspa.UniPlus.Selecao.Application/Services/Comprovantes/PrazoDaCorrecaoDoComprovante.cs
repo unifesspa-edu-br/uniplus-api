@@ -10,33 +10,24 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 
-/// <summary>
-/// O prazo que o comprovante que vale mostra para a correção: o fim do período de inscrição da versão divulgada, lido ao vivo
-/// porque a prorrogação vale para quem já se inscreveu, e se a correção ainda cabe agora, pela mesma regra de
-/// <see cref="Inscricao.AcoesPermitidas"/>. A inscrição cancelada não se corrige, e o prazo é informação acessória: se não se lê, o comprovante sai sem ele.
-/// </summary>
 public sealed class PrazoDaCorrecaoDoComprovante
 {
-    private readonly ICertameDivulgadoRepository _certameDivulgadoRepository;
     private readonly IProcessoSeletivoRepository _processoSeletivoRepository;
     private readonly IRegistroCodecsEnvelope _registroCodecs;
     private readonly IResolvedorFusoInstitucional _resolvedorFuso;
     private readonly TimeProvider _timeProvider;
 
     public PrazoDaCorrecaoDoComprovante(
-        ICertameDivulgadoRepository certameDivulgadoRepository,
         IProcessoSeletivoRepository processoSeletivoRepository,
         IRegistroCodecsEnvelope registroCodecs,
         IResolvedorFusoInstitucional resolvedorFuso,
         TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(certameDivulgadoRepository);
         ArgumentNullException.ThrowIfNull(processoSeletivoRepository);
         ArgumentNullException.ThrowIfNull(registroCodecs);
         ArgumentNullException.ThrowIfNull(resolvedorFuso);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _certameDivulgadoRepository = certameDivulgadoRepository;
         _processoSeletivoRepository = processoSeletivoRepository;
         _registroCodecs = registroCodecs;
         _resolvedorFuso = resolvedorFuso;
@@ -53,15 +44,14 @@ public sealed class PrazoDaCorrecaoDoComprovante
             return null;
         }
 
-        Result<VersaoDivulgada> divulgada = await VersaoDivulgadaResolver
-            .ResolverAsync(inscricao.ProcessoSeletivoId, _certameDivulgadoRepository, _processoSeletivoRepository, cancellationToken)
-            .ConfigureAwait(false);
-        return divulgada.IsFailure ? null : PrazoDaVersao(inscricao, divulgada.Value!);
+        VersaoConfiguracao? versao = await _processoSeletivoRepository
+            .ObterVersaoAtualAsync(inscricao.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        return versao is null ? null : PrazoDaVersao(inscricao, versao);
     }
 
-    private PrazoDaCorrecaoDto? PrazoDaVersao(Inscricao inscricao, VersaoDivulgada divulgada)
+    private PrazoDaCorrecaoDto? PrazoDaVersao(Inscricao inscricao, VersaoConfiguracao versao)
     {
-        Result<JanelaDaInscricao> janela = PeriodoDaInscricaoResolver.JanelaDa(divulgada.Versao, _registroCodecs);
+        Result<JanelaDaInscricao> janela = PeriodoDaInscricaoResolver.JanelaDa(versao, _registroCodecs);
         return janela.IsFailure ? null : Prazo(inscricao, janela.Value!);
     }
 

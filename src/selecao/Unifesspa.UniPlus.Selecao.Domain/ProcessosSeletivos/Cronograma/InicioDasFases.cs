@@ -144,8 +144,6 @@ public sealed record InicioDasFases(IReadOnlyList<FasesDaVersaoPublicada> Versoe
     private IEnumerable<DadoQuePodeIniciarAFase> DaAvaliacaoNaEtapa(AvaliacaoIniciadaNoLugar avaliacao) =>
         avaliacao.Lugar.EtapaProcessoId is { } etapa ? DaEtapaNaVersaoVigente(etapa, avaliacao.Instante) : [];
 
-    // A importação executa contra a versão divulgada que a importação fixou, que pode ser anterior a uma retificação já fechada e
-    // ainda não divulgada; só se essa versão não estiver entre as vigentes vale a versão vigente no instante da importação.
     private IEnumerable<DadoQuePodeIniciarAFase> DaImportacaoDeNotas(ImportacaoDeNotasNaEtapa importacao) =>
         DaEtapaNaVersao(
             Versoes.FirstOrDefault(v => v.VersaoId == importacao.VersaoId) ?? VersaoVigenteEm(importacao.Instante),

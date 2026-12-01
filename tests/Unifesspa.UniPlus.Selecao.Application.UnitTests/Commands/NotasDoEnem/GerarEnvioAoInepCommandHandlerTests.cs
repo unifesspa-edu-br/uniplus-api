@@ -49,7 +49,7 @@ public sealed class GerarEnvioAoInepCommandHandlerTests
 
     private Task<Result<EnvioAoInepGeradoDto>> Gerar(GerarEnvioAoInepCommand command, ICertameDivulgadoRepository certame, DateTimeOffset agora)
     {
-        ResolvedorDoEscopoDeNotasDoEnem escopos = new(certame, _cenario.Processos, _cenario.Codecs);
+        ResolvedorDoEscopoDeNotasDoEnem escopos = new(_cenario.Processos, _cenario.Codecs);
         GeracaoDoEnvioAoInep geracao = new(escopos, _inscritos, _geracoes, _usuario, new ResolvedorFusoDeTeste());
         return GerarEnvioAoInepCommandHandler.Handle(command, geracao, _cenario.Processos, _unitOfWork,
             new RelogioFixo(agora), NullLogger.Instance, CancellationToken.None);
@@ -115,6 +115,7 @@ public sealed class GerarEnvioAoInepCommandHandlerTests
     [Fact(DisplayName = "processo sem versão divulgada é recusado")]
     public async Task Gerar_SemVersaoDivulgada_Recusa()
     {
+        _cenario.Processos.ObterVersaoAtualAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns((VersaoConfiguracao?)null);
         Selecao.Domain.Interfaces.ICertameDivulgadoRepository semDivulgacao = Substitute.For<Selecao.Domain.Interfaces.ICertameDivulgadoRepository>();
 
         Result<EnvioAoInepGeradoDto> resultado = await Gerar(

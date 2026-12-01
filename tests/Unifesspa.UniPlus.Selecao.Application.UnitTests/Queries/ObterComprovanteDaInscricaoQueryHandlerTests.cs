@@ -46,8 +46,7 @@ public sealed class ObterComprovanteDaInscricaoQueryHandlerTests
             DivulgacaoDeTeste.ConfigurarVersao(processos, registro, versao, configuracao);
         }
 
-        PrazoDaCorrecaoDoComprovante prazo = new(
-            Substitute.For<ICertameDivulgadoRepository>(), processos, registro, Substitute.For<IResolvedorFusoInstitucional>(), TimeProvider.System);
+        PrazoDaCorrecaoDoComprovante prazo = new(processos, registro, Substitute.For<IResolvedorFusoInstitucional>(), TimeProvider.System);
 
         return new Cenario(inscricoes, Substitute.For<IComprovanteDaInscricaoRepository>(), processos, registro, new MontadorDoComprovante(processos, registro, prazo, new CancelamentoDoComprovante(DivulgacaoDeTeste.Fuso())));
     }
@@ -160,6 +159,7 @@ public sealed class ObterComprovanteDaInscricaoQueryHandlerTests
         (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) = DivulgacaoDeTeste.VersaoConforme(ProcessoId);
         Inscricao inscricao = Iniciar(cpf, "conta-1", versao.Id);
         Cenario cenario = Novo(inscricao, versao, configuracao);
+        cenario.Processos.ObterVersaoAtualAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns((VersaoConfiguracao?)null);
         cenario.Comprovantes.ObterComprovanteAsync(inscricao.Id, 2, Arg.Any<CancellationToken>()).Returns(Posicao(inscricao, 2, 2));
 
         Result<ComprovanteDaInscricaoDto> resultado = await Ler(cenario, inscricao.Id, 2, Usuario(cpf));

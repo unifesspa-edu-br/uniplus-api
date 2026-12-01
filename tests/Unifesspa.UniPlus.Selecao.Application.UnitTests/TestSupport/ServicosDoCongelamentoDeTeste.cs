@@ -312,7 +312,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
     public IEncerramentoDoPrazoRepository EncerramentosDePrazo { get; } = Substitute.For<IEncerramentoDoPrazoRepository>();
 
     public LeituraDosDadosDaExecucao DadosDaExecucao() => new(LeitorDeFasesIniciadas, Atos, Certames,
-        new PrazosAEncerrarDoProcesso(new PrazoDoFormularioResolver(Certames, Repositorio, Codecs, Fuso), EncerramentosDePrazo), Fuso);
+        new PrazosAEncerrarDoProcesso(new PrazoDoFormularioResolver(Repositorio, Codecs, Fuso), EncerramentosDePrazo), Fuso);
 
     public ConferenciaDaOperacaoAoCongelar Operacao() => new(DocumentosDaOperacao(), new ConferenciaDasCondicoesDaRetificacao(DadosDaExecucao()));
 

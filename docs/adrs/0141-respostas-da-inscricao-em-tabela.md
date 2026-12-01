@@ -135,7 +135,7 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 
 ### Documento apresentado
 
-- No fim do prazo do formulário que a exigência cita, o documento vigente passa a apresentado, pelo encerramento do prazo (abaixo). O prazo é lido da versão apontada pela divulgação. A exigência e o formulário vêm da versão registrada no preenchimento enviado daquele formulário: a do primeiro envio dele, que no formulário de fase posterior pode ser mais nova que a da inscrição (UNI-REQ-0212).
+- No fim do prazo do formulário que a exigência cita, o documento vigente passa a apresentado, pelo encerramento do prazo (abaixo). O prazo é lido da versão atual do processo. A exigência e o formulário vêm da versão registrada no preenchimento enviado daquele formulário: a do primeiro envio dele, que no formulário de fase posterior pode ser mais nova que a da inscrição (UNI-REQ-0212).
 - Só conta arquivo de um envio, e o envio espera a verificação dos obrigatórios.
 - Depois de apresentado, o arquivo nunca é apagado pela pessoa nem pela limpeza; segue a guarda legal.
 - A retificação que reabre o prazo não desfaz a apresentação: no prazo reaberto, o novo envio deixa o arquivo apresentado que saiu como `SUBSTITUIDO` ou `RETIRADO`, solto e guardado, sem apagá-lo.
@@ -144,7 +144,7 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 
 ### Encerramento do prazo
 
-- Não há gatilho de horário. Uma rotina de minuto em minuto, no padrão da reconciliação da verificação que já existe, acha os preenchimentos enviados cujo prazo, lido da versão apontada pela divulgação, já passou e ainda não foi encerrado neles (`prazo_encerrado_no_fim` diferente desse fim).
+- Não há gatilho de horário. Uma rotina de minuto em minuto, no padrão da reconciliação da verificação que já existe, acha os preenchimentos enviados cujo prazo, lido da versão atual do processo, já passou e ainda não foi encerrado neles (`prazo_encerrado_no_fim` diferente desse fim).
 - Por decisão do líder técnico de 01/12/2026, para cada preenchimento, numa transação que disputa a `revisao` da inscrição (ADR-0119), a rotina grava `apresentado_em` com o fim do prazo nos arquivos verificados cujo SHA-256 consta do item do último comprovante identificado por exigência e pessoa. Um instante já gravado permanece. Em seguida, grava `prazo_encerrado_no_fim`.
 - A rotina mantém os demais arquivos e a correção pendente como estão, sem agendar limpeza nem gravar histórico.
 - O encerramento e o novo envio da mesma inscrição disputam a `revisao`: um vence, e o outro tenta de novo. Depois do fim, o novo envio é recusado pelo prazo, mesmo com a rotina atrasada.

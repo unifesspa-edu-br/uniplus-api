@@ -138,7 +138,7 @@ internal sealed class CenarioDoEncerramentoDoPrazo(InscricaoDbFixture fixture)
         Result retificacao = _processo.RetificarPeriodos(new([new(fase.Chave.Valor, 0, fase.Inicio, fim)], []));
         retificacao.IsSuccess.Should().BeTrue(retificacao.Error?.Message);
         await using UniPlusDbContext db = fixture.CreateDbContext();
-        await PublicacaoDoProcessoDeTeste.DivulgarRetificacaoAsync(db, _processo.Id, _processo, _dados);
+        await PublicacaoDoProcessoDeTeste.PublicarRetificacaoAsync(db, _processo.Id, _processo, _dados);
     }
 
     internal async Task EncerrarAsync(DateTimeOffset fim, bool disputarRevisao = false)
@@ -150,7 +150,7 @@ internal sealed class CenarioDoEncerramentoDoPrazo(InscricaoDbFixture fixture)
             inscricoes = RepositorioQueDisputa(inscricoes);
         EncerrarPrazoDoPreenchimentoCommandHandler handler = new(new EncerramentoDoPrazoRepository(db),
             inscricoes, db, _relogio,
-            new PrazoDoFormularioResolver(new CertameDivulgadoRepository(db), processos, CenarioDeInscricaoPublicada.RegistroCodecs, CenarioDeInscricaoPublicada.Fuso()));
+            new PrazoDoFormularioResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs, CenarioDeInscricaoPublicada.Fuso()));
         await handler.Handle(new EncerrarPrazoDoPreenchimentoCommand(PreenchimentoId, fim), CancellationToken.None);
     }
     private IInscricaoRepository RepositorioQueDisputa(IInscricaoRepository original)

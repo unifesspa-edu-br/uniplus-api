@@ -119,7 +119,7 @@ public sealed class TestesDaConsultaDosIndicadoresDoProcesso
     public async Task JanelaDivulgada_ClassificaDescricao(int diasDoInicio, int diasDoFim, string esperada)
     {
         Cenario cenario = CriarCenario();
-        ConfigurarVersaoDivulgada(cenario, Agora.AddDays(diasDoInicio), Agora.AddDays(diasDoFim));
+        ConfigurarVersaoAtual(cenario, Agora.AddDays(diasDoInicio), Agora.AddDays(diasDoFim));
 
         Result<IndicadoresDoProcessoDto> resultado = await ExecutarAsync(cenario);
 
@@ -130,14 +130,12 @@ public sealed class TestesDaConsultaDosIndicadoresDoProcesso
     public async Task RetificacaoProrrogandoInscricoes_JanelaDivulgadaDeterminaDescricao()
     {
         Cenario cenario = CriarCenario();
-        Guid atoDaRetificacao = ConfigurarRetificacaoDivulgada(cenario, Agora.AddDays(1));
+        _ = ConfigurarRetificacaoDivulgada(cenario, Agora.AddDays(1));
 
         Result<IndicadoresDoProcessoDto> resultado = await ExecutarAsync(cenario);
 
         resultado.Value!.Indicadores[2].Descricao.Should().Be("Em preenchimento");
-        await cenario.Processos.Received(1).ObterVersoesPorAtoCriadorAsync(
-            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(atoDaRetificacao)),
-            Arg.Any<CancellationToken>());
+        await cenario.Processos.Received(1).ObterVersaoAtualAsync(ProcessoId, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Ausência de versão ou formulário usa a descrição padrão")]
@@ -146,7 +144,7 @@ public sealed class TestesDaConsultaDosIndicadoresDoProcesso
         Cenario cenario = CriarCenario();
 
         Result<IndicadoresDoProcessoDto> semVersao = await ExecutarAsync(cenario);
-        ConfigurarVersaoDivulgada(cenario, Agora.AddDays(-1), Agora.AddDays(1), semFormulario: true);
+        ConfigurarVersaoAtual(cenario, Agora.AddDays(-1), Agora.AddDays(1), semFormulario: true);
         Result<IndicadoresDoProcessoDto> semFormulario = await ExecutarAsync(cenario);
 
         semVersao.Value!.Indicadores[2].Descricao.Should().Be("Inscrições ainda não enviadas");
@@ -157,7 +155,7 @@ public sealed class TestesDaConsultaDosIndicadoresDoProcesso
     public async Task FalhaDeReidratacao_PropagaErro()
     {
         Cenario cenario = CriarCenario();
-        VersaoConfiguracao versao = ConfigurarVersaoDivulgada(cenario, Agora.AddDays(-1), Agora.AddDays(1));
+        VersaoConfiguracao versao = ConfigurarVersaoAtual(cenario, Agora.AddDays(-1), Agora.AddDays(1));
         cenario.Codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Failure(
             new DomainError("Snapshot.Ilegivel", "Falha na leitura.")));
 
@@ -205,7 +203,7 @@ public sealed class TestesDaConsultaDosIndicadoresDoProcesso
         cenario.Processos.ReceivedCalls().Should().ContainSingle();
         await cenario.Leitor.DidNotReceiveWithAnyArgs().LerAsync(default, default);
         await cenario.Divulgado.DidNotReceiveWithAnyArgs().ObterParaLeituraAsync(default, default);
-        await cenario.Processos.DidNotReceiveWithAnyArgs().ObterVersoesPorAtoCriadorAsync(default!, default);
+        await cenario.Processos.DidNotReceiveWithAnyArgs().ObterVersaoAtualAsync(default, default);
     }
 
     private static async Task ConferirPermissaoAsync(IVerificadorDeAcesso verificador, PermissaoSelecao permissao) =>
@@ -225,11 +223,11 @@ public sealed class TestesDaConsultaDosIndicadoresDoProcesso
         IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
         verificador.ExigirAsync(default!, default, default).ReturnsForAnyArgs(acesso);
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
-        DescricaoDosRascunhos descricao = new(divulgado, processos, codecs);
+        DescricaoDosRascunhos descricao = new(processos, codecs);
         return new(processos, divulgado, leitor, verificador, codecs, descricao);
     }
 
-    private static VersaoConfiguracao ConfigurarVersaoDivulgada(
+    private static VersaoConfiguracao ConfigurarVersaoAtual(
         Cenario cenario,
         DateTimeOffset inicio,
         DateTimeOffset fim,
@@ -239,9 +237,7 @@ public sealed class TestesDaConsultaDosIndicadoresDoProcesso
         ConfigurarCertame(cenario, ato);
         VersaoConfiguracao versao = NovaVersao(ato);
         ConfigurarConfiguracaoCongelada(cenario, versao, inicio, fim, semFormulario);
-        cenario.Processos.ObterVersoesPorAtoCriadorAsync(
-                Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(ato)), Arg.Any<CancellationToken>())
-            .Returns([versao]);
+        cenario.Processos.ObterVersaoAtualAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(versao);
         return versao;
     }
 
@@ -265,9 +261,7 @@ public sealed class TestesDaConsultaDosIndicadoresDoProcesso
             Agora);
 
     private static void ConfigurarVersaoLida(Cenario cenario, VersaoConfiguracao versao, Guid ato) =>
-        cenario.Processos.ObterVersoesPorAtoCriadorAsync(
-                Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(ato)), Arg.Any<CancellationToken>())
-            .Returns([versao]);
+        cenario.Processos.ObterVersaoAtualAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(versao);
 
     private static void ConfigurarCertame(Cenario cenario, Guid ato)
     {

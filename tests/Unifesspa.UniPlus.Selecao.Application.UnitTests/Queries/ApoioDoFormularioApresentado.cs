@@ -49,7 +49,7 @@ internal static class ApoioDoFormularioApresentado
     /// são sobre QUAL versão a divulgação aponta — isso é dos testes da vitrine —, e sim sobre o
     /// que a projeção faz com a versão que ela aponta.
     /// </summary>
-    internal static readonly Guid IdDoAtoDaDivulgacao = Guid.CreateVersion7();
+    internal static readonly Guid IdDoAtoDaVersao = Guid.CreateVersion7();
 
     /// <summary>Os endereços do acervo público, com o endereço base da borda fixado para o teste, sobre a divulgação lida.</summary>
     internal static EnderecosDosDocumentosDoAto Enderecos(ICertameDivulgadoRepository divulgacao)
@@ -69,7 +69,6 @@ internal static class ApoioDoFormularioApresentado
         return ObterFormularioApresentadoQueryHandler.Handle(
             new ObterFormularioApresentadoQuery(processoId, formularioCodigo),
             repository,
-            divulgacao,
             RegistroReconhecendoVersaoCorrente,
             Enderecos(divulgacao),
             CancellationToken.None);
@@ -79,7 +78,7 @@ internal static class ApoioDoFormularioApresentado
     internal static ICertameDivulgadoRepository RepositorioComDivulgacao(Guid processoId)
     {
         CertameDivulgado divulgado = Divulgado(processoId);
-        divulgado.RegistrarEnderecos(IdDoAtoDaDivulgacao, "https://acervo.teste/edital.pdf", []);
+        divulgado.RegistrarEnderecos(IdDoAtoDaVersao, "https://acervo.teste/edital.pdf", []);
         return RepositorioDe(divulgado);
     }
 
@@ -88,13 +87,13 @@ internal static class ApoioDoFormularioApresentado
         CertameDivulgado divulgado = CertameDivulgado.Criar(
             processoId,
             numeroVersao: 1,
-            IdDoAtoDaDivulgacao,
+            IdDoAtoDaVersao,
             new string('a', 64),
             versaoProjecao: "1",
             new FacetasDoCertameDivulgado("certame-formulario", "Certame", "001/2026", ["AC"], DataHoraFixa, DataHoraFixa.AddDays(30)),
             """{"nome":"documento"}""",
             DataHoraFixa);
-        divulgado.AbrirEntradaDoAto(IdDoAtoDaDivulgacao, 1);
+        divulgado.AbrirEntradaDoAto(IdDoAtoDaVersao, 1);
         return divulgado;
     }
 
@@ -165,7 +164,6 @@ internal static class ApoioDoFormularioApresentado
         return ObterFormularioApresentadoQueryHandler.Handle(
             new ObterFormularioApresentadoQuery(processoId, formularioCodigo),
             MockComVersaoVigente(processoId, envelopeJson),
-            lida,
             RegistroReidratando(reidratado),
             Enderecos(lida),
             CancellationToken.None);
@@ -176,10 +174,10 @@ internal static class ApoioDoFormularioApresentado
     {
         VersaoConfiguracao versao = VersaoConfiguracao.Abrir(
             processoId, new DocumentoCongelado(Encoding.UTF8.GetBytes(envelopeJson), schemaVersion, "canonical-json/sha256@v1", new string('a', 64)),
-            Guid.CreateVersion7(), "user-conta-123", Relogio.GetUtcNow());
+            IdDoAtoDaVersao, "user-conta-123", DataHoraFixa);
 
         IProcessoSeletivoRepository repository = Substitute.For<IProcessoSeletivoRepository>();
-        repository.ObterVersoesPorAtoCriadorAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([versao]);
+        repository.ObterVersaoAtualAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(versao);
         return repository;
     }
 }

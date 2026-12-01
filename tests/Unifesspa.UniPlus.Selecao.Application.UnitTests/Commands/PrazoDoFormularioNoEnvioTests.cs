@@ -14,6 +14,23 @@ public sealed class PrazoDoFormularioNoEnvioTests
     private readonly CenarioDosDocumentosDaInscricaoDeTeste _cenario = new();
 
     [Fact]
+    public async Task Iniciar_RetificacaoEstendePrazo_AceitaAposFimAntigo()
+    {
+        _cenario.Rascunho();
+        DateTimeOffset agora = DivulgacaoDeTeste.DentroDoPeriodo;
+        _cenario.Configuracao.Coleta.Formularios.Single(f => f.Codigo == _cenario.Laudo.FormularioCodigo)
+            .DeclararPrazoDeEnvio(new JanelaDeTempo(null, agora.AddDays(-1)));
+        VersaoConfiguracao retificada = _cenario.RetificarPrazoDoFormulario(_cenario.Laudo.FormularioCodigo, agora.AddDays(1));
+
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.Iniciar(_cenario.Laudo, agora: agora);
+
+        resultado.IsSuccess.Should().BeTrue(string.Join("; ", resultado.Errors.Select(e => e.Error.Message)));
+        retificada.NumeroVersao.Should().Be(2);
+        _cenario.Configuracao.Coleta.Formularios.Single(f => f.Codigo == _cenario.Laudo.FormularioCodigo)
+            .PrazoDeEnvio!.Fim.Should().Be(agora.AddDays(-1));
+    }
+
+    [Fact]
     public async Task Iniciar_PrazoEncerrado_RecusaAntesDaOcorrenciaEApresentacao()
     {
         _cenario.Rascunho();

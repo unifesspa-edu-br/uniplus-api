@@ -44,8 +44,8 @@ internal sealed class SubmissaoDeTeste(
         IResolvedorFusoInstitucional fuso = DivulgacaoDeTeste.Fuso();
         DocumentosEnviadosDaInscricao enviados = new(Documentos);
         return new SubmissaoDaInscricao(
-            new PreparacaoDoEnvioDaInscricao(new PeriodoDaInscricaoResolver(certames, processos, codecs, fuso),
-                new VersaoDaInscricaoResolver(certames, processos, codecs), new ContextoDaVersaoFixadaResolver(processos, codecs), Relogio),
+            new PreparacaoDoEnvioDaInscricao(new PeriodoDaInscricaoResolver(processos, codecs, fuso),
+                new VersaoDaInscricaoResolver(processos, codecs), new ContextoDaVersaoFixadaResolver(processos, codecs), Relogio),
             new ConferenciaDoEnvioDaInscricao(new ConferenciaDoEnderecoDaInscricao(Geo), new ConferenciaDosMunicipiosDaInscricao(Geo), enviados, fuso, usuario),
             new RegistroDoEnvioDaInscricao(inscricoes, SubmeterDeTeste.ComprovantesDe(inscricoes), Numeros));
     }

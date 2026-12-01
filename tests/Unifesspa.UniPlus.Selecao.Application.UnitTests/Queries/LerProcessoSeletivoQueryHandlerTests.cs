@@ -68,8 +68,7 @@ public sealed class LerProcessoSeletivoQueryHandlerTests
         repositorio.ObterEstadoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((EstadoDoProcesso?)null);
 
         Result<ProcessoSeletivoDto> resultado = await LerProcessoSeletivoQueryHandler.Handle(
-            new LerProcessoSeletivoQuery(Guid.CreateVersion7()), repositorio,
-            Substitute.For<ICertameDivulgadoRepository>(), Substitute.For<IVerificadorDeAcesso>(),
+            new LerProcessoSeletivoQuery(Guid.CreateVersion7()), repositorio, Substitute.For<IVerificadorDeAcesso>(),
             QuantidadesDeTeste.LeitorDoCatalogo(), Substitute.For<IRegistroCodecsEnvelope>(), CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
@@ -90,7 +89,7 @@ public sealed class LerProcessoSeletivoQueryHandlerTests
         resultado.Value.Nome.Should().Be(processo.Identidade.Nome);
         resultado.Value.CadastroDeReserva.Should().BeEmpty();
         resultado.Value.RegrasDerivacao.Should().BeEmpty();
-        await repositorio.DidNotReceiveWithAnyArgs().ObterVersaoAtualAsync(default, default);
+        await repositorio.Received(1).ObterVersaoAtualAsync(processo.Id, Arg.Any<CancellationToken>());
         await catalogo.DidNotReceiveWithAnyArgs().ListarQuantidadesPorCodigoAsync(default!, default);
         codecs.DidNotReceiveWithAnyArgs().Reidratar(default!);
     }
@@ -164,34 +163,34 @@ public sealed class LerProcessoSeletivoQueryHandlerTests
         IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
         verificador.PodeAsync(default!, default, default).ReturnsForAnyArgs(acesso);
         return LerProcessoSeletivoQueryHandler.Handle(
-            new LerProcessoSeletivoQuery(processo.Id), repositorio, Substitute.For<ICertameDivulgadoRepository>(), verificador,
+            new LerProcessoSeletivoQuery(processo.Id), repositorio, verificador,
             catalogo, codecs, CancellationToken.None);
     }
 
     private static async Task<(ProcessoSeletivoDto? Dto, ProcessoSeletivo Processo)> LerSemConfigurarAsync(string envelope)
     {
         ProcessoSeletivo processo = NovoProcessoComProvaECadastroDeReserva();
-        (IProcessoSeletivoRepository repositorio, ICertameDivulgadoRepository divulgacoes) = Repositorios(processo, envelope);
+        IProcessoSeletivoRepository repositorio = Repositorios(processo, envelope);
         IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
         verificador.PodeAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.IdentidadeIncompleta);
 
         Result<ProcessoSeletivoDto> resultado = await LerProcessoSeletivoQueryHandler.Handle(
-            new LerProcessoSeletivoQuery(processo.Id), repositorio, divulgacoes, verificador,
+            new LerProcessoSeletivoQuery(processo.Id), repositorio, verificador,
             QuantidadesDeTeste.LeitorDoCatalogo(), Substitute.For<IRegistroCodecsEnvelope>(), CancellationToken.None);
         return (resultado.Value, processo);
     }
 
-    private static (IProcessoSeletivoRepository, ICertameDivulgadoRepository) Repositorios(ProcessoSeletivo processo, string envelope)
+    private static IProcessoSeletivoRepository Repositorios(ProcessoSeletivo processo, string envelope)
     {
         IProcessoSeletivoRepository repositorio = Substitute.For<IProcessoSeletivoRepository>();
         repositorio.ObterComConfiguracaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
         repositorio.ObterEstadoAsync(processo.Id, Arg.Any<CancellationToken>())
             .Returns(new EstadoDoProcesso(processo.UnidadeAdministradoraOrigemId, SituacaoDoProcessoSeletivo.Publicado, JaPublicado: true));
-        ICertameDivulgadoRepository divulgacoes = Divulgacao(repositorio, processo.Id, envelope);
-        return (repositorio, divulgacoes);
+        ConfigurarVersao(repositorio, processo.Id, envelope);
+        return repositorio;
     }
 
-    private static ICertameDivulgadoRepository Divulgacao(IProcessoSeletivoRepository repositorio, Guid processoId, string envelope)
+    private static void ConfigurarVersao(IProcessoSeletivoRepository repositorio, Guid processoId, string envelope)
     {
         CertamePublicadoDto projecao = CertameDivulgadoDeTeste.Projecao(processoId);
         Guid ato = projecao.AtoCriadorId;
@@ -199,11 +198,6 @@ public sealed class LerProcessoSeletivoQueryHandlerTests
             processoId,
             new DocumentoCongelado(Encoding.UTF8.GetBytes(envelope), "1.1", "canonical-json/sha256@v1", new string('a', 64)),
             ato, "user-conta-1", CertameDivulgadoDeTeste.Agora);
-        CertameDivulgado divulgado = CertameDivulgadoDeTeste.Divulgado(processoId, projecao);
-        ICertameDivulgadoRepository divulgacoes = Substitute.For<ICertameDivulgadoRepository>();
-        divulgacoes.ObterParaLeituraAsync(processoId, Arg.Any<CancellationToken>()).Returns(divulgado);
-        repositorio.ObterVersoesPorAtoCriadorAsync(Arg.Is<IReadOnlyCollection<Guid>>(a => a.Contains(ato)), Arg.Any<CancellationToken>())
-            .Returns([versao]);
-        return divulgacoes;
+        repositorio.ObterVersaoAtualAsync(processoId, Arg.Any<CancellationToken>()).Returns(versao);
     }
 }

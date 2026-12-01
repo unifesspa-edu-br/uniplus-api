@@ -17,7 +17,7 @@ public sealed class ResolvedorDoEscopoDeNotasDoEnemTests
     private readonly CenarioDoEnemDeTeste _cenario = new(semFormularioDeInscricao: true, Edicao);
 
     private Task<Result<EscopoDeNotasDoEnem>> Resolver(bool exigeNotaDoEnem) =>
-        new ResolvedorDoEscopoDeNotasDoEnem(_cenario.Certame, _cenario.Processos, _cenario.Codecs).ResolverAsync(
+        new ResolvedorDoEscopoDeNotasDoEnem(_cenario.Processos, _cenario.Codecs).ResolverAsync(
             _cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, exigeNotaDoEnem,
             CancellationToken.None);
 

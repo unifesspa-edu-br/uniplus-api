@@ -195,14 +195,10 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
         Guid processoSeletivoId,
         CancellationToken cancellationToken = default)
     {
-        // A versão corrente é a de maior NÚMERO — não a de maior vigência nem a
-        // mais recente por id. A numeração é contígua e monotônica por processo
-        // (ux_versoes_configuracao_processo_numero + trigger de sucessão), então
-        // o topo da cadeia é inequívoco mesmo se duas versões compartilharem o
-        // mesmo instante de vigência (permitido por desenho — ADR-0104).
         return await _context.VersoesConfiguracao
             .AsNoTracking()
-            .Where(v => v.ProcessoSeletivoId == processoSeletivoId)
+            .Where(v => v.ProcessoSeletivoId == processoSeletivoId
+                && _context.Set<ProcessoSeletivo>().Any(p => p.Id == v.ProcessoSeletivoId))
             .OrderByDescending(v => v.NumeroVersao)
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);

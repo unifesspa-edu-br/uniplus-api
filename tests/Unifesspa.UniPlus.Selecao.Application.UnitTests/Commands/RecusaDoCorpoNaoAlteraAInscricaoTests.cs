@@ -65,7 +65,7 @@ public sealed class RecusaDoCorpoNaoAlteraAInscricaoTests
     }
 
     [Fact(DisplayName = "Salvar com o aceite sem a versão recusa o campo e deixa a inscrição no formulário e na revisão em que estava")]
-    public async Task Salvar_AceiteSemVersao_RecusaSemAdotarAVersaoDivulgada()
+    public async Task Salvar_AceiteSemVersao_RecusaSemAdotarAVersaoAtual()
     {
         (Inscricao rascunho, VersaoConfiguracao fixada, _, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = RascunhoComRetificacaoDivulgada();
         int revisao = rascunho.Revisao;

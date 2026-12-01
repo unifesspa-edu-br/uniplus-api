@@ -14,16 +14,16 @@ using Kernel.Tempo;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 
 public sealed class PrazoDoFormularioResolver(
-    ICertameDivulgadoRepository certames, IProcessoSeletivoRepository processos,
+    IProcessoSeletivoRepository processos,
     IRegistroCodecsEnvelope codecs, IResolvedorFusoInstitucional fusos)
 {
     public async Task<Result<IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo>>> PrazosAsync(
         Guid processoId, CancellationToken cancellationToken)
     {
-        Result<VersaoDivulgada> divulgada = await VersaoDivulgadaResolver.ResolverAsync(processoId, certames, processos, cancellationToken).ConfigureAwait(false);
-        if (divulgada.IsFailure)
-            return Result<IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo>>.Failure(divulgada.Error!);
-        Result<EnvelopeReidratado> envelope = ContextoDaVersaoFixadaResolver.Reidratar(divulgada.Value!.Versao, codecs);
+        Result<VersaoConfiguracao> versao = await VersaoAtualDoProcessoResolver.ResolverAsync(processoId, processos, cancellationToken).ConfigureAwait(false);
+        if (versao.IsFailure)
+            return Result<IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo>>.Failure(versao.Error!);
+        Result<EnvelopeReidratado> envelope = ContextoDaVersaoFixadaResolver.Reidratar(versao.Value!, codecs);
         if (envelope.IsFailure)
             return Result<IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo>>.Failure(envelope.Error!);
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(envelope.Value!.Configuracao.Cronograma.CronogramaFases);

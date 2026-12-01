@@ -16,11 +16,6 @@ using Services;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Regras.Services;
 
-/// <summary>
-/// O processo, a etapa de nota do ENEM e a edição que a operação alcança, com o edital divulgado que
-/// os confirmou: a versão e o grafo reidratado dela, de onde saem as ofertas e os pesos da apuração.
-/// A janela de inscrição só é resolvida para quem grava; a consulta de histórico a deixa nula.
-/// </summary>
 public sealed record EscopoDeNotasDoEnem(
     Guid ProcessoSeletivoId,
     Guid EtapaProcessoId,
@@ -29,14 +24,8 @@ public sealed record EscopoDeNotasDoEnem(
     ConfiguracaoPublicada Configuracao,
     JanelaDaInscricao? Inscricao);
 
-/// <summary>
-/// Resolve e confere o escopo do envio ao INEP e da importação das notas pela versão divulgada do
-/// certame, e não pelo processo vivo: a edição ou a etapa só mudam no rascunho, e os candidatos
-/// inscrevem-se na versão que o público vê.
-/// Processo sem versão divulgada é recusado.
-/// </summary>
 public sealed class ResolvedorDoEscopoDeNotasDoEnem(
-    ICertameDivulgadoRepository certameDivulgadoRepository,
+
     IProcessoSeletivoRepository processoSeletivoRepository,
     IRegistroCodecsEnvelope registroCodecs)
 {
@@ -48,16 +37,16 @@ public sealed class ResolvedorDoEscopoDeNotasDoEnem(
         Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo,
         bool exigeNotaDoEnem, CancellationToken cancellationToken)
     {
-        Result<VersaoDivulgada> divulgada = await VersaoDivulgadaResolver.ResolverAsync(
-            processoSeletivoId, certameDivulgadoRepository, processoSeletivoRepository, cancellationToken).ConfigureAwait(false);
-        if (divulgada.IsFailure)
+        Result<VersaoConfiguracao> atual = await VersaoAtualDoProcessoResolver.ResolverAsync(
+            processoSeletivoId, processoSeletivoRepository, cancellationToken).ConfigureAwait(false);
+        if (atual.IsFailure)
         {
-            return Result<EscopoDeNotasDoEnem>.Failure(divulgada.Error!);
+            return Result<EscopoDeNotasDoEnem>.Failure(atual.Error!);
         }
-        Result<EnvelopeReidratado> envelope = ContextoDaVersaoFixadaResolver.Reidratar(divulgada.Value!.Versao, registroCodecs);
+        Result<EnvelopeReidratado> envelope = ContextoDaVersaoFixadaResolver.Reidratar(atual.Value!, registroCodecs);
         return envelope.IsFailure
             ? Result<EscopoDeNotasDoEnem>.Failure(envelope.Error!)
-            : Montar(processoSeletivoId, etapaProcessoId, edicaoCodigo, exigeNotaDoEnem, divulgada.Value.Versao.Id, envelope.Value!);
+            : Montar(processoSeletivoId, etapaProcessoId, edicaoCodigo, exigeNotaDoEnem, atual.Value!.Id, envelope.Value!);
     }
 
     private static Result<EscopoDeNotasDoEnem> Montar(
@@ -90,11 +79,6 @@ public sealed class ResolvedorDoEscopoDeNotasDoEnem(
             ? null : new(NotasDoEnemErrorCodes.EdicaoNaoAdmitida, "A edição informada não é uma das edições do ENEM que o processo admite.");
     }
 
-    /// <summary>
-    /// Recusa o envio e a importação enquanto o período de inscrição da versão divulgada não terminou:
-    /// até lá o candidato ainda pode alterar as edições do ENEM informadas. O período é o da divulgada, que a retificação
-    /// que prorroga as inscrições já atualizou.
-    /// </summary>
     public static DomainError? ConferirInscricoesEncerradas(
         EscopoDeNotasDoEnem escopo, DateTimeOffset agora, IResolvedorFusoInstitucional resolvedorFuso)
     {

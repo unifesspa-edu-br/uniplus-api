@@ -65,13 +65,7 @@ public sealed class FormulariosController : ControllerBase
     /// </summary>
     /// <remarks>
     /// <para>
-    /// É a MESMA versão que <c>GET /certames/{id}</c> serve, e não a mais nova por relógio.
-    /// Enquanto o ato de uma retificação não se confirma, ela não tem publicidade: servir o
-    /// formulário dela faria o candidato ler um edital e preencher o de outro.
-    /// </para>
-    /// <para>
-    /// <c>404</c> cobre, com a mesma resposta, o processo inexistente, o em rascunho, o sem versão
-    /// vigente, o sem divulgação, o código fora do padrão e o processo sem formulário com
+    /// <c>404</c> cobre, com a mesma resposta, o processo inexistente, o em rascunho, o processo ainda não publicado, o código fora do padrão e o processo sem formulário com
     /// esse código. Para um chamador anônimo, distinguir seria responder "esse identificador é um
     /// rascunho?".
     /// </para>

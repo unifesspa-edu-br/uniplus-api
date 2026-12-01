@@ -89,7 +89,7 @@ public sealed class ObterAcessoDoArquivoDoCandidatoQueryHandlerTests
 
     private AcessoAoDocumentoDaInscricao Acesso(IUserContext usuario) =>
         new(_inscricoes, _documentos, usuario,
-            new PeriodoDaInscricaoResolver(Substitute.For<ICertameDivulgadoRepository>(), Substitute.For<IProcessoSeletivoRepository>(),
+            new PeriodoDaInscricaoResolver(Substitute.For<IProcessoSeletivoRepository>(),
                 Substitute.For<IRegistroCodecsEnvelope>(), DivulgacaoDeTeste.Fuso()), DivulgacaoDeTeste.Relogio);
 
     [Fact(DisplayName = "O arquivo verificado do dono devolve a URL assinada na chave definitiva, com o nome de download que a listagem informa")]

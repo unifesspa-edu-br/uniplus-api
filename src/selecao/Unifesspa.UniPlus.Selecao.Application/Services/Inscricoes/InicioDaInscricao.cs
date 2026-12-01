@@ -10,10 +10,9 @@ using Kernel.Results;
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 
-/// <summary>Prepara a inscrição nova na versão divulgada, dentro do período publicado.</summary>
 public sealed class InicioDaInscricao(
     IInscricaoRepository inscricoes,
-    ICertameDivulgadoRepository certames,
+
     IProcessoSeletivoRepository processos,
     PeriodoDaInscricaoResolver periodo,
     IUserContext usuario,
@@ -22,16 +21,14 @@ public sealed class InicioDaInscricao(
 {
     public async Task<Result<Inscricao>> IniciarAsync(Guid processoId, Cpf cpf, CancellationToken cancellationToken)
     {
-        Result<VersaoDivulgada> divulgada = await VersaoDivulgadaResolver.ResolverAsync(processoId, certames, processos, cancellationToken).ConfigureAwait(false);
-        if (divulgada.IsFailure)
+        Result<VersaoConfiguracao> atual = await VersaoAtualDoProcessoResolver.ResolverAsync(processoId, processos, cancellationToken).ConfigureAwait(false);
+        if (atual.IsFailure)
         {
-            return Result<Inscricao>.Failure(divulgada.Error!);
+            return Result<Inscricao>.Failure(atual.Error!);
         }
-        return await IniciarNaVersaoAsync(processoId, cpf, divulgada.Value!.Versao, cancellationToken).ConfigureAwait(false);
+        return await IniciarNaVersaoAsync(processoId, cpf, atual.Value!, cancellationToken).ConfigureAwait(false);
     }
 
-    // A configuração divulgada é aberta uma vez só: o período e as respostas admitidas saem da mesma leitura,
-    // e todos os erros dessa leitura chegam a quem pediu.
     private async Task<Result<Inscricao>> IniciarNaVersaoAsync(Guid processoId, Cpf cpf, VersaoConfiguracao versao, CancellationToken cancellationToken)
     {
         Result<EnvelopeReidratado> envelope = ContextoDaVersaoFixadaResolver.Reidratar(versao, registroCodecs);

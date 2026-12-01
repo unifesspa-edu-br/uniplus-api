@@ -51,7 +51,7 @@ internal sealed class ApoioDaListaDeInscricoes(TimeProvider relogio)
         IResolvedorFusoInstitucional? fuso = null) =>
         new(
             divulgados,
-            new PeriodoDaInscricaoResolver(divulgados, processoRepository, registro, fuso ?? DivulgacaoDeTeste.Fuso()),
+            new PeriodoDaInscricaoResolver(processoRepository, registro, fuso ?? DivulgacaoDeTeste.Fuso()),
             new ContextoDaVersaoFixadaResolver(processoRepository, registro),
             relogio,
             Logger);

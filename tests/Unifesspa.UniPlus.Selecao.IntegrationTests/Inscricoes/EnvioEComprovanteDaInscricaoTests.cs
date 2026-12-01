@@ -136,7 +136,7 @@ public sealed class EnvioEComprovanteDaInscricaoTests
     {
         ProcessoSeletivoRepository processos = ProcessoSeletivoRepositoryDeTeste.Criar(leitura);
         return new(
-            processos, RegistroCodecs, new PrazoDaCorrecaoDoComprovante(new CertameDivulgadoRepository(leitura), processos, RegistroCodecs, Fuso(), DentroDoPeriodo),
+            processos, RegistroCodecs, new PrazoDaCorrecaoDoComprovante(processos, RegistroCodecs, Fuso(), DentroDoPeriodo),
             new CancelamentoDoComprovante(Fuso()));
     }
 
