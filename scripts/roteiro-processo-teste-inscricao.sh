@@ -15,7 +15,8 @@
 # cronograma usa datas deslocadas do Anexo I para inscrição, resultado,
 # habilitação, chamada e matrícula; por padrão, a inscrição
 # está aberta no dia da execução. Na habilitação, o roteiro define documentos
-# comuns e documentos para comprovar o FADA, preservando os do modelo.
+# comuns e documentos para comprovar o FADA, preservando os do modelo. Com a
+# opção correspondente, a inscrição também exige comprovante de residência.
 #
 # Sequência:
 #   Setup (Publicações/Organização/Configuração) →
@@ -55,6 +56,8 @@
 #                 simular processo com prova, 5e3d0006-0000-7000-8000-000000000003,
 #                 PSR_INSCRICAO_COM_PROVA)
 #   RESOLUCAO_PESOS (default: Resolução nº 805/2024/Consepe)
+#   EXIGIR_DOCUMENTO_NA_INSCRICAO (padrão: 0) — com 1, exige comprovante de
+#                 residência na inscrição; com 0, o processo padrão não muda.
 #   GEO_URL       (default: http://localhost:5400) — cadastro geográfico local
 #   MUNICIPIOS_DE_PROVA (JSON, na ordem desejada; padrão: Marabá/PA):
 #                 [{"codigoIbge":"1504208","uf":"PA"}]
@@ -83,6 +86,7 @@ ADMIN_USER="${ADMIN_USER:-admin}"
 # diferente, o admin está com esse valor, não com Uni+Teste26.
 ADMIN_PASS="${ADMIN_PASS:-${TEST_PASSWORD:-Uni+Teste26}}"
 MODELO_INSCRICAO_ID="${MODELO_INSCRICAO_ID:-5e3d0006-0000-7000-8000-000000000004}"
+EXIGIR_DOCUMENTO_NA_INSCRICAO="${EXIGIR_DOCUMENTO_NA_INSCRICAO-0}"
 GEO_URL="${GEO_URL:-http://localhost:5400}"
 if [ -z "${MUNICIPIOS_DE_PROVA:-}" ]; then
     MUNICIPIOS_DE_PROVA='[{"codigoIbge":"1504208","uf":"PA"}]'
@@ -124,6 +128,11 @@ source "$(dirname "${BASH_SOURCE[0]}")/acessos-do-roteiro.sh"
 # Os Representantes do controlador e a proteção do catálogo aprovada.
 # shellcheck source=governanca-do-roteiro.sh
 source "$(dirname "${BASH_SOURCE[0]}")/governanca-do-roteiro.sh"
+
+case "$EXIGIR_DOCUMENTO_NA_INSCRICAO" in
+    0|1) ;;
+    *) fail "EXIGIR_DOCUMENTO_NA_INSCRICAO deve ser 0 ou 1" ;;
+esac
 
 # Falha alto quando um id de catálogo (criado ou reaproveitado via fallback
 # de busca) sai vazio, em vez de deixar "" descer em silêncio para o próximo
@@ -1188,7 +1197,32 @@ aplicar_modelo_inscricao() {
         .exibicao == null and any(.itens[]; .dadoCodigo == "EDICOES_DO_ENEM" and
             .regras.exibicao == null and .regras.obrigatoriedade.tipo == "SEMPRE"))' <<< "$apresentado" >/dev/null \
         || fail "formulário de inscrição deve pedir a edição do ENEM a todos, em seção sempre visível"
+    if [ "$EXIGIR_DOCUMENTO_NA_INSCRICAO" = "1" ]; then
+        garantir_bloco_documental_na_inscricao
+    fi
     ok "modelo de inscrição aplicado"
+}
+
+garantir_bloco_documental_na_inscricao() {
+    local processo formulario corpo
+    processo=$(api_get "/api/selecao/processos-seletivos/$PROCESSO_ID")
+    formulario=$(jq -c '[.formularios[] | select(.codigo == "INSCRICAO")][0] // empty' <<< "$processo")
+    [ -n "$formulario" ] || fail "formulário INSCRICAO não encontrado"
+    if jq -e 'any(.paginas[]; .bloco.codigo == "COMPROVACAO_DOCUMENTAL")' <<< "$formulario" >/dev/null; then
+        return
+    fi
+    if jq -e 'any(.paginas[]; .codigo == "DOCUMENTOS_INSCRICAO")' <<< "$formulario" >/dev/null; then
+        fail "já existe página com código DOCUMENTOS_INSCRICAO sem bloco de comprovação documental no formulário INSCRICAO"
+    fi
+    corpo=$(jq -c "$JQ_CODIGO"'
+        {faseId, titulo, obrigatorio, consequenciaDaFaltaDeEnvio: (.consequenciaDaFaltaDeEnvio | codigo), inicioDoEnvio, fimDoEnvio,
+         paginas: ([.paginas[] | {codigo, ordem, tipo: (.tipo | codigo), bloco: (.bloco | codigo), apresentacao,
+             exibicao: (if .exibicao == null then null else [.exibicao[] | [ .[] | {dado, operador: (.operador | codigo), valor} ]] end)}] |
+             map(if .bloco == "REVISAO_E_ACEITE" then .ordem += 1 else . end) |
+             . + [{codigo: "DOCUMENTOS_INSCRICAO", ordem: ([.[] | select(.bloco == "REVISAO_E_ACEITE") | .ordem][0] - 1),
+                 tipo: "BLOCO", bloco: "COMPROVACAO_DOCUMENTAL", apresentacao: {titulo: "Documentos", descricao: null, aviso: null}}])}' <<< "$formulario")
+    api PUT "/api/selecao/admin/processos-seletivos/$PROCESSO_ID/formularios/INSCRICAO" "$corpo" >/dev/null
+    ok "bloco de comprovação documental incluído na inscrição"
 }
 
 aplicar_modelo_habilitacao() {
@@ -1237,6 +1271,17 @@ documentos_do_fada() {
          regra($residencia; [pedido(0), {clausula: 0, dado: "CAMINHO_FATOR_ATENUACAO", operador: "IGUAL", valor: "\"RESIDENCIA\""}]; "Contas de água ou luz que comprovem residência por pelo menos um ano ininterrupto entre 20/11/2024 e 20/11/2026, em nome da pessoa candidata, de seus pais, cônjuge ou irmãos, com documentos pessoais que comprovem o vínculo com o titular.")]'
 }
 
+exigencia_do_comprovante_de_residencia_na_inscricao() {
+    local fase="$1" bases="$2"
+    jq -nc --arg fase "$fase" --arg tipo "$TIPO_DOCUMENTO_RESIDENCIA_ID" --argjson bases "$bases" '
+        [{forma: "DOCUMENTO", documento: {
+            tipoDocumento: {id: $tipo}, momento: {faseId: $fase, formularioCodigo: "INSCRICAO"},
+            aplicabilidade: {tipo: "GERAL", condicoes: []},
+            indeferimento: {obrigatorio: true, consequenciaDoDescumprimento: "ELIMINA_DO_PROCESSO", basesLegais: $bases},
+            requisitos: {formatosPermitidos: "QUALQUER", tamanhoMaximoBytes: null, prazoDeEmissao: {escolha: "SEM_PRAZO"},
+                validade: {escolha: "NAO_EXIGE_DOCUMENTO_VALIDO"}, modelo: null}, dadosComprovados: []}}]'
+}
+
 definir_documentos_exigidos() {
     log "Definir os documentos comuns e do FADA na habilitação"
     local fase_habilitacao_processo_id base_legal processo documentos_do_modelo documentos_comuns documentos_fada
@@ -1282,6 +1327,15 @@ definir_documentos_exigidos() {
 
     documentos_comuns=$(documentos_comuns_da_habilitacao "$fase_habilitacao_processo_id" "$base_legal")
     documentos_fada=$(documentos_do_fada "$fase_habilitacao_processo_id" "$base_legal")
+    if [ "$EXIGIR_DOCUMENTO_NA_INSCRICAO" = "1" ]; then
+        local fase_inscricao exigencia_na_inscricao
+        fase_inscricao=$(jq -r '[.cronogramaFases[] | select(.codigo == "INSCRICAO") | .id][0] // empty' <<< "$processo")
+        [ -n "$fase_inscricao" ] || fail "fase INSCRICAO não encontrada no cronograma do processo $PROCESSO_ID"
+        documentos_do_modelo=$(jq -c --arg tipo "$TIPO_DOCUMENTO_RESIDENCIA_ID" --arg fase "$fase_inscricao" \
+            '[.[] | select(.documento.tipoDocumento.id != $tipo or .documento.momento.faseId != $fase or .documento.momento.formularioCodigo != "INSCRICAO")]' <<< "$documentos_do_modelo")
+        exigencia_na_inscricao=$(exigencia_do_comprovante_de_residencia_na_inscricao "$fase_inscricao" "$base_legal")
+        documentos_do_modelo=$(jq -nc --argjson modelo "$documentos_do_modelo" --argjson inscricao "$exigencia_na_inscricao" '$modelo + $inscricao')
+    fi
     api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/documentos-exigidos" "$(jq -nc \
         --argjson modelo "$documentos_do_modelo" --argjson comuns "$documentos_comuns" --argjson fada "$documentos_fada" \
         '$modelo + $comuns + $fada')" >/dev/null
@@ -1361,8 +1415,33 @@ divulgar() {
     ok "processo divulgado"
 }
 
+conferir_comprovante_de_residencia_na_inscricao() {
+    local processo
+    processo=$(api_get "/api/selecao/processos-seletivos/$PROCESSO_ID")
+    jq -e 'any(.formularios[] | select(.codigo == "INSCRICAO") | .paginas[]; .bloco.codigo == "COMPROVACAO_DOCUMENTAL")' <<< "$processo" >/dev/null \
+        || fail "formulário INSCRICAO sem bloco de comprovação documental — use outro IDENTIFICADOR_PROCESSO"
+    jq -e "$JQ_CODIGO"'
+        ([.cronogramaFases[] | select(.codigo == "INSCRICAO") | .id][0]) as $fase |
+        $fase != null and any(.regrasDeComprovacao[]; .documento as $d |
+            $d != null and $d.tipoDocumento.codigo == "COMPROVANTE_RESIDENCIA" and
+            $d.momento.faseId == $fase and $d.momento.etapaId == null and $d.momento.formularioCodigo == "INSCRICAO" and
+            ($d.aplicabilidade.tipo | codigo) == "GERAL" and ($d.aplicabilidade.condicoes | length) == 0 and
+            $d.indeferimento.obrigatorio == true and
+            ($d.indeferimento.consequenciaDoDescumprimento | codigo) == "ELIMINA_DO_PROCESSO" and
+            any($d.indeferimento.basesLegais[]; .referencia == "Edital nº XX/2026-CEPS/Unifesspa, itens 1.5 a 1.9 e 9" and
+                (.abrangencia | codigo) == "INTERNA_EDITAL" and (.situacao | codigo) == "RESOLVIDO") and
+            $d.requisitos.formatosPermitidos == "QUALQUER" and
+            ($d.requisitos.prazoDeEmissao == null or ($d.requisitos.prazoDeEmissao.escolha | codigo) == "SEM_PRAZO") and
+            ($d.requisitos.validade == null or ($d.requisitos.validade.escolha | codigo) == "NAO_EXIGE_DOCUMENTO_VALIDO"))' <<< "$processo" >/dev/null \
+        || fail "comprovante de residência obrigatório não encontrado na inscrição"
+    ok "comprovante de residência obrigatório conferido na inscrição"
+}
+
 conferir_resultado() {
     log "Conferindo o resultado"
+    if [ "$EXIGIR_DOCUMENTO_NA_INSCRICAO" = "1" ]; then
+        conferir_comprovante_de_residencia_na_inscricao
+    fi
     local snapshot formulario tentativa
     snapshot=$(api_get "/api/selecao/processos-seletivos/$PROCESSO_ID/snapshot-vigente")
     echo "$snapshot" | jq -r '{identificadorLegivel: .configuracao.identificadorLegivel, divulgacao: .configuracao.divulgacao}' >&2
