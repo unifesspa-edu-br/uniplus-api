@@ -102,8 +102,8 @@ public static class PendenciasDosDados
     }
 
     /// <summary>
-    /// Um dado coletável que oferece os municípios do FADA exige a configuração do FADA.
-    /// As opções declaradas pelo processo são conferidas na conferência das opções ao congelar.
+    /// Dados geridos pelo atendimento exigem oferta; municípios do FADA exigem sua configuração.
+    /// As demais opções do processo são conferidas na conferência das opções ao congelar.
     /// </summary>
     internal static DomainError? PendenciaDeDadoColetadoSemValoresOfertados(ConfiguracaoDeclarada configuracao) =>
         configuracao.Coleta.Campos
@@ -114,6 +114,11 @@ public static class PendenciasDosDados
     private static DomainError? SemValoresOfertados(ConfiguracaoDeclarada configuracao, DadoColetado dado) =>
         OpcoesDoProcessoPorDado.OrigemDasOpcoes(dado) switch
         {
+            OrigemValoresColeta.OpcoesDoProcesso when AtendimentoEspecializado.GereOpcoesDoDado(dado.DadoCodigo)
+                && OpcoesDoProcessoPorDado.OpcoesDoProcesso(configuracao, dado.DadoCodigo).Count == 0 =>
+                new DomainError(
+                    "ProcessoSeletivo.DadoColetadoSemValoresOfertados",
+                    $"O dado '{dado.DadoCodigo}' é coletável, mas o processo não declara nenhuma opção para ele."),
             OrigemValoresColeta.MunicipiosDoFada when configuracao.Vagas.Fada is null =>
                 new DomainError(
                     "ProcessoSeletivo.DadoColetadoSemValoresOfertados",
