@@ -44,7 +44,7 @@ public sealed class LimitesDasEscolhasConfiguradosEndpointTests(CascadingFixture
     {
         await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost();
         using HttpClient client = host.CreateClient();
-        (Guid id, ProcessoSeletivo processo) = await PrepararAsync(client, 2, null);
+        (Guid id, ProcessoSeletivo processo) = await PrepararAsync(client, 2, 3);
         JsonElement rascunho = await InscricaoPelaBordaDeTeste.IniciarAsync(client, id);
         await ConferirRecusaAsync(client, id, processo, rascunho, ["2024"], "uniplus.selecao.inscricao.quantidade_abaixo_do_minimo");
         await ConferirAceiteAsync(client, id, processo, rascunho);
@@ -55,7 +55,7 @@ public sealed class LimitesDasEscolhasConfiguradosEndpointTests(CascadingFixture
     {
         await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost();
         using HttpClient client = host.CreateClient();
-        (Guid id, ProcessoSeletivo processo) = await PrepararAsync(client, null, 2);
+        (Guid id, ProcessoSeletivo processo) = await PrepararAsync(client, 0, 2);
         JsonElement rascunho = await InscricaoPelaBordaDeTeste.IniciarAsync(client, id);
         await ConferirRecusaAsync(client, id, processo, rascunho, ["2024", "2025", "2026"], "uniplus.selecao.inscricao.quantidade_acima_do_maximo");
         await ConferirAceiteAsync(client, id, processo, rascunho);

@@ -2,9 +2,13 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+
+using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Kernel.Tempo;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -88,7 +92,7 @@ internal static class PublicacaoDoProcessoDeTeste
 
         DadosEdital dados = DadosDoEdital();
         SnapshotCanonico congelado = CongelarProcesso(processo, dados, HashDoDocumento, valoresDosCampos);
-        VersaoConfiguracao versao = Publicar(processo, dados, congelado, HashDoDocumento, relogio ?? new RelogioFixo(InstantePadrao));
+        VersaoConfiguracao versao = await PublicarAsync(db, processo, dados, congelado, HashDoDocumento, relogio ?? new RelogioFixo(InstantePadrao));
         ProcessoSeletivoRepository processoRepository = ProcessoSeletivoRepositoryDeTeste.Criar(db);
         await processoRepository.AdicionarVersaoConfiguracaoAsync(versao, CancellationToken.None);
         await DivulgarAsync(db, processo, versao, dados, HashDoDocumento, relogio);
@@ -111,10 +115,29 @@ internal static class PublicacaoDoProcessoDeTeste
         "001/2026", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.FromHours(-3)),
         new DateTimeOffset(2026, 1, 31, 23, 59, 59, TimeSpan.FromHours(-3)), Guid.CreateVersion7()).Value!;
 
-    private static VersaoConfiguracao Publicar(ProcessoSeletivo processo, DadosEdital dados, SnapshotCanonico congelado, string hash64, TimeProvider relogio)
+    private static async Task<VersaoConfiguracao> PublicarAsync(UniPlusDbContext db, ProcessoSeletivo processo, DadosEdital dados, SnapshotCanonico congelado, string hash64, TimeProvider relogio)
     {
+        ContextoDeContagemDePrazos contagem = ExemploDeProcessoSeletivoDadosDoEdital.ContextoRico();
+        CadastrosDaConfiguracao padrao = CadastrosDeTeste.Com(contagem, corretores: CorretoresDeTeste.DoProcesso(processo),
+            motivosEscolhidos: MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo)).ComRegrasDo(processo);
+        Dictionary<string, DadoDoCatalogoParaOpcoes> dadosParaOpcoes = new(padrao.DadosParaOpcoes, StringComparer.Ordinal);
+        string[] codigos = [.. processo.OpcoesDeclaradas.Select(static opcao => opcao.DadoCodigo).Distinct(StringComparer.Ordinal)];
+        List<DadoCandidato> dadosDoCatalogo = await db.Set<DadoCandidato>().Where(dado => codigos.Contains(dado.Codigo)).ToListAsync();
+        foreach (DadoCandidato dado in dadosDoCatalogo)
+        {
+            dadosParaOpcoes[dado.Codigo] = new(dado.FonteValores == FonteValoresDado.OpcoesDoProcesso,
+                dado.Cardinalidade == QuantidadeDeValores.VariosValores, []);
+        }
+
+        CadastrosDaConfiguracao cadastros = new(padrao.ContagemDePrazos, padrao.DadosDeModalidade, padrao.TiposDeAtoUnicos,
+            padrao.Corretores, padrao.Protecao, padrao.MotivosEscolhidos, padrao.Historico)
+        {
+            Regras = padrao.Regras, MunicipiosDoGeo = padrao.MunicipiosDoGeo, Precedencias = padrao.Precedencias,
+            NomesDasFases = padrao.NomesDasFases, CatalogoDosDados = padrao.CatalogoDosDados, DadosParaOpcoes = dadosParaOpcoes,
+        };
         Result<VersaoConfiguracao> publicar = processo.Publicar(
-            new CenarioDeCongelamento { Dados = dados, Documento = new DocumentoCongelado(congelado.Bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, hash64), AtorUsuarioContaId = "integration-test-user", Contagem = ExemploDeProcessoSeletivoDadosDoEdital.ContextoRico(), MotivosEscolhidos = MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo), Relogio = relogio });
+            new CenarioDeCongelamento { Dados = dados, Documento = new DocumentoCongelado(congelado.Bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, hash64), AtorUsuarioContaId = "integration-test-user", Contagem = contagem, Relogio = relogio },
+            processo.Declaracao(), cadastros);
         publicar.IsSuccess.Should().BeTrue(publicar.Error?.Message);
 
         return publicar.Value!;
