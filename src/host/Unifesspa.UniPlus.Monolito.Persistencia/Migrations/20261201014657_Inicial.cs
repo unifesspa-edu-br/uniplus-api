@@ -1756,60 +1756,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "aceites_da_inscricao",
-                schema: "selecao",
-                columns: table => new
-                {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    inscricao_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    ordem = table.Column<int>(type: "integer", nullable: false),
-                    formulario_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: false),
-                    termo_codigo = table.Column<string>(type: "text", nullable: false),
-                    versao_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    hash_versao = table.Column<string>(type: "text", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("pk_aceites_da_inscricao", x => x.id);
-                    table.CheckConstraint("ck_aceites_da_inscricao_formulario_codigo_formato", "formulario_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
-                    table.ForeignKey(
-                        name: "fk_aceites_da_inscricao_inscricao_record_inscricao_id",
-                        column: x => x.inscricao_id,
-                        principalSchema: "selecao",
-                        principalTable: "inscricoes",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
-                },
-                comment: "O aceite de um termo na inscrição, com a versão e o hash da versão fixada.");
-
-            migrationBuilder.CreateTable(
-                name: "apresentacoes_de_documento",
-                schema: "selecao",
-                columns: table => new
-                {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    inscricao_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    exigencia_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "O DocumentoExigido.Id da configuração congelada da versão da inscrição. Sem chave estrangeira para a configuração viva (ADR-0070)."),
-                    ocorrencia_id = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true, comment: "A ocorrência do grupo repetível a que o documento se refere; nulo quando a exigência não se repete."),
-                    nome_do_documento = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false, comment: "O nome do documento como a exigência o chamava no envio; dá nome ao arquivo baixado."),
-                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
-                    updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora da última alteração, quando houver.")
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("pk_apresentacoes_de_documento", x => x.id);
-                    table.CheckConstraint("ck_apresentacoes_de_documento_nome_do_documento_preenchido", "btrim(nome_do_documento) <> ''");
-                    table.ForeignKey(
-                        name: "fk_apresentacoes_de_documento_inscricao_record_inscricao_id",
-                        column: x => x.inscricao_id,
-                        principalSchema: "selecao",
-                        principalTable: "inscricoes",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
-                },
-                comment: "A apresentação de um documento exigido pela inscrição: a unidade que a exigência conta, com um ou mais arquivos.");
-
-            migrationBuilder.CreateTable(
                 name: "comprovantes_inscricao",
                 schema: "selecao",
                 columns: table => new
@@ -1845,28 +1791,42 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 comment: "Comprovante de uma submissão da inscrição — append-only, sem nenhum número de documento; uma correção soma uma linha nova, nunca muda a anterior.");
 
             migrationBuilder.CreateTable(
-                name: "grupos_da_inscricao",
+                name: "preenchimentos_do_formulario",
                 schema: "selecao",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    inscricao_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    grupo_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: false),
-                    membro_id = table.Column<string>(type: "text", nullable: false, comment: "O id estável que o formulário dá ao membro — reordenar a lista não troca a identidade dele."),
-                    ordem = table.Column<int>(type: "integer", nullable: false)
+                    id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do preenchimento."),
+                    inscricao_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da inscrição."),
+                    formulario_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: true, comment: "Código do formulário, quando houver."),
+                    fase_chave = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false, comment: "Chave da fase do preenchimento."),
+                    versao_configuracao_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da versão da configuração."),
+                    motivo = table.Column<string>(type: "character varying(21)", maxLength: 21, nullable: false, comment: "Motivo do preenchimento. Códigos: FORMULARIO, CORRECAO_PEDIDA, CORRECAO_PELO_RECURSO, REENVIO_PEDIDO, IMPORTACAO."),
+                    recurso_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador do recurso, quando houver."),
+                    pedido_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador do pedido, quando houver."),
+                    situacao = table.Column<string>(type: "character varying(8)", maxLength: 8, nullable: false, comment: "Situação do preenchimento. Códigos: RASCUNHO, ENVIADO."),
+                    enviado_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora do envio."),
+                    enviado_por = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true, comment: "Identificador da conta que enviou."),
+                    prazo_encerrado_no_fim = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora do encerramento do prazo."),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
+                    updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora da última alteração, quando houver.")
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("pk_grupos_da_inscricao", x => x.id);
+                    table.PrimaryKey("pk_preenchimentos_do_formulario", x => x.id);
+                    table.CheckConstraint("ck_preenchimentos_do_formulario_envio", "(situacao = 'ENVIADO') = (enviado_em IS NOT NULL) AND (prazo_encerrado_no_fim IS NULL OR situacao = 'ENVIADO')");
+                    table.CheckConstraint("ck_preenchimentos_do_formulario_formulario_codigo_formato", "formulario_codigo IS NULL OR formulario_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
+                    table.CheckConstraint("ck_preenchimentos_do_formulario_formulario_do_motivo", "motivo <> 'FORMULARIO' OR formulario_codigo IS NOT NULL");
+                    table.CheckConstraint("ck_preenchimentos_do_formulario_motivo", "motivo IN ('FORMULARIO', 'CORRECAO_PEDIDA', 'CORRECAO_PELO_RECURSO', 'REENVIO_PEDIDO', 'IMPORTACAO')");
+                    table.CheckConstraint("ck_preenchimentos_do_formulario_situacao", "situacao IN ('RASCUNHO', 'ENVIADO')");
                     table.ForeignKey(
-                        name: "fk_grupos_da_inscricao_inscricoes_inscricao_id",
+                        name: "fk_preenchimentos_do_formulario_inscricoes",
                         column: x => x.inscricao_id,
                         principalSchema: "selecao",
                         principalTable: "inscricoes",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                 },
-                comment: "Uma ocorrência de grupo repetível da inscrição, como cada dependente de um grupo de dependentes.");
+                comment: "Preenchimento de um formulário da inscrição.");
 
             migrationBuilder.CreateTable(
                 name: "gestores_da_instalacao",
@@ -3133,140 +3093,99 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "arquivos_da_apresentacao",
+                name: "aceites_da_inscricao",
                 schema: "selecao",
                 columns: table => new
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
-                    apresentacao_id = table.Column<Guid>(type: "uuid", nullable: false),
                     inscricao_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    formato = table.Column<string>(type: "character varying(4)", maxLength: 4, nullable: false, comment: "Formato do arquivo. Códigos: PDF, JPEG, PNG."),
-                    tamanho_maximo_bytes = table.Column<long>(type: "bigint", nullable: false, comment: "O maior tamanho que a exigência admite para o formato; o teto do sistema (10 MB) só quando ela não define limite, e nunca acima de 20 MB. Copiado da exigência no início do envio."),
-                    object_key = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false, comment: "A chave do objeto no bucket de envio (quarentena); só o id do arquivo a compõe."),
-                    situacao = table.Column<string>(type: "character varying(18)", maxLength: 18, nullable: false, comment: "Situação da verificação; só o arquivo verificado atende à exigência. Códigos: PENDENTE, EM_VERIFICACAO, VERIFICADO, RECUSADO, REENVIO_NECESSARIO."),
-                    expira_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                    tamanho_bytes = table.Column<long>(type: "bigint", nullable: true),
-                    hash_sha256 = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true, comment: "O SHA-256 do conteúdo, calculado pelo verificador; nulo enquanto não verificado."),
-                    confirmado_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
-                    etag = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true, comment: "O ETag que o PUT devolveu ao candidato, enviado na confirmação; fixa a versão do objeto que o verificador confere."),
-                    publicacoes = table.Column<int>(type: "integer", nullable: false, comment: "Quantas vezes o pedido de verificação foi publicado; o prazo da reconciliação dobra a cada uma."),
-                    proxima_publicacao_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Quando a reconciliação pode republicar o pedido: a última publicação mais o prazo, que cresce a cada publicação."),
-                    chave_definitiva = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true, comment: "A chave do objeto promovido ao bucket definitivo; nula enquanto não verificado."),
-                    motivo_da_recusa = table.Column<string>(type: "character varying(38)", maxLength: 38, nullable: true, comment: "Por que a verificação recusou o arquivo; nulo fora da recusa. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA."),
-                    constou_de_envio = table.Column<bool>(type: "boolean", nullable: false, comment: "O arquivo verificado já constou de um envio da inscrição; a limpeza dos envios seguintes nunca o apaga (UNI-REQ-0168)."),
+                    ordem = table.Column<int>(type: "integer", nullable: false),
+                    preenchimento_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do preenchimento ao qual pertence."),
+                    termo_codigo = table.Column<string>(type: "text", nullable: false),
+                    versao_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    hash_versao = table.Column<string>(type: "text", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_aceites_da_inscricao", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_aceites_da_inscricao_inscricao_record_inscricao_id",
+                        column: x => x.inscricao_id,
+                        principalSchema: "selecao",
+                        principalTable: "inscricoes",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_aceites_da_inscricao_preenchimentos_do_formulario",
+                        column: x => x.preenchimento_id,
+                        principalSchema: "selecao",
+                        principalTable: "preenchimentos_do_formulario",
+                        principalColumn: "id");
+                },
+                comment: "O aceite de um termo na inscrição, com a versão e o hash da versão fixada.");
+
+            migrationBuilder.CreateTable(
+                name: "alteracoes_em_andamento",
+                schema: "selecao",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da alteração."),
+                    inscricao_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da inscrição."),
+                    preenchimento_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do preenchimento enviado."),
+                    conteudo_cifrado = table.Column<byte[]>(type: "bytea", nullable: false, comment: "Conteúdo cifrado da alteração."),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora da última alteração, quando houver.")
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("pk_arquivos_da_apresentacao", x => x.id);
-                    table.CheckConstraint("ck_arquivos_da_apresentacao_formato", "formato IN ('PDF', 'JPEG', 'PNG')");
-                    table.CheckConstraint("ck_arquivos_da_apresentacao_motivo_da_recusa", "motivo_da_recusa IN ('TAMANHO_EXCEDIDO', 'FORMATO_NAO_CORRESPONDE', 'PDF_COM_SENHA', 'NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA')");
-                    table.CheckConstraint("ck_arquivos_da_apresentacao_situacao", "situacao IN ('PENDENTE', 'EM_VERIFICACAO', 'VERIFICADO', 'RECUSADO', 'REENVIO_NECESSARIO')");
+                    table.PrimaryKey("pk_alteracoes_em_andamento", x => x.id);
                     table.ForeignKey(
-                        name: "fk_arquivos_da_apresentacao_apresentacao_de_documento",
-                        column: x => x.apresentacao_id,
-                        principalSchema: "selecao",
-                        principalTable: "apresentacoes_de_documento",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "fk_arquivos_da_apresentacao_inscricao_record_inscricao_id",
+                        name: "fk_alteracoes_em_andamento_inscricoes",
                         column: x => x.inscricao_id,
                         principalSchema: "selecao",
                         principalTable: "inscricoes",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_alteracoes_em_andamento_preenchimentos_do_formulario",
+                        column: x => x.preenchimento_id,
+                        principalSchema: "selecao",
+                        principalTable: "preenchimentos_do_formulario",
+                        principalColumn: "id");
                 },
-                comment: "O arquivo de uma apresentação de documento da inscrição. O conteúdo fica no armazenamento privado, cifrado pelo próprio armazenamento; o nome original do arquivo não é guardado.");
+                comment: "Alteração ainda não enviada de um preenchimento.");
 
             migrationBuilder.CreateTable(
-                name: "enderecos_da_inscricao",
+                name: "grupos_da_inscricao",
                 schema: "selecao",
                 columns: table => new
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
-                    inscricao_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da inscrição à qual pertence."),
-                    ocorrencia_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador da ocorrência de grupo, quando a resposta pertence a um grupo repetível."),
-                    codigo_do_dado = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false, comment: "Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA."),
-                    origem = table.Column<string>(type: "character varying(9)", maxLength: 9, nullable: false, comment: "Origem da resposta. Códigos: INFORMADA, CALCULADA."),
-                    cep = table.Column<string>(type: "text", nullable: true, comment: "Código postal do endereço, quando informado."),
-                    logradouro = table.Column<string>(type: "text", nullable: true, comment: "Nome do logradouro, quando informado."),
-                    numero = table.Column<string>(type: "text", nullable: true, comment: "Número do endereço, quando informado."),
-                    complemento = table.Column<string>(type: "text", nullable: true, comment: "Complemento do endereço, quando informado."),
-                    bairro = table.Column<string>(type: "text", nullable: true, comment: "Bairro do endereço, quando informado."),
-                    distrito = table.Column<string>(type: "text", nullable: true, comment: "Distrito do endereço, quando informado."),
-                    municipio_codigo_ibge = table.Column<string>(type: "text", nullable: true, comment: "Código IBGE do município, quando informado."),
-                    municipio_nome = table.Column<string>(type: "text", nullable: true, comment: "Nome do município, quando informado."),
-                    uf = table.Column<string>(type: "text", nullable: true, comment: "Sigla da unidade federativa, quando informada."),
-                    latitude = table.Column<string>(type: "text", nullable: true, comment: "Latitude do endereço, quando disponível."),
-                    longitude = table.Column<string>(type: "text", nullable: true, comment: "Longitude do endereço, quando disponível."),
-                    nivel_resolucao = table.Column<string>(type: "text", nullable: true, comment: "Precisão da localização obtida para o endereço, quando disponível."),
-                    procedencia = table.Column<string>(type: "text", nullable: true, comment: "Como o endereço foi preenchido no formulário: pela busca do CEP no Geo ou à mão."),
-                    cep_confirmado = table.Column<bool>(type: "boolean", nullable: true, comment: "O candidato confirmou que o CEP é o geral da cidade ou do bairro, quando o Geo só o resolveu por faixa.")
+                    inscricao_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    preenchimento_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do preenchimento ao qual pertence."),
+                    grupo_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: false),
+                    membro_id = table.Column<string>(type: "text", nullable: false, comment: "O id estável que o formulário dá ao membro — reordenar a lista não troca a identidade dele."),
+                    ordem = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("pk_enderecos_da_inscricao", x => x.id);
-                    table.CheckConstraint("ck_enderecos_da_inscricao_origem", "origem IN ('INFORMADA', 'CALCULADA')");
+                    table.PrimaryKey("pk_grupos_da_inscricao", x => x.id);
+                    table.UniqueConstraint("ux_grupos_da_inscricao_membro", x => new { x.inscricao_id, x.grupo_codigo, x.membro_id });
                     table.ForeignKey(
-                        name: "fk_enderecos_da_inscricao_inscricao_record_inscricao_id",
+                        name: "fk_grupos_da_inscricao_inscricoes_inscricao_id",
                         column: x => x.inscricao_id,
                         principalSchema: "selecao",
                         principalTable: "inscricoes",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "fk_enderecos_da_inscricao_ocorrencia_de_grupo_da_inscricao",
-                        column: x => x.ocorrencia_id,
+                        name: "fk_grupos_da_inscricao_preenchimentos_do_formulario",
+                        column: x => x.preenchimento_id,
                         principalSchema: "selecao",
-                        principalTable: "grupos_da_inscricao",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
+                        principalTable: "preenchimentos_do_formulario",
+                        principalColumn: "id");
                 },
-                comment: "A resposta de um campo de endereço da inscrição, um componente por coluna.");
-
-            migrationBuilder.CreateTable(
-                name: "respostas_da_inscricao",
-                schema: "selecao",
-                columns: table => new
-                {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    inscricao_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da inscrição à qual pertence."),
-                    ocorrencia_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador da ocorrência de grupo, quando a resposta pertence a um grupo repetível."),
-                    codigo_do_dado = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false, comment: "Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA."),
-                    posicao = table.Column<int>(type: "integer", nullable: true, comment: "Posição do valor em uma resposta com vários valores; nula para valor único."),
-                    origem = table.Column<string>(type: "character varying(9)", maxLength: 9, nullable: false, comment: "Origem da resposta. Códigos: INFORMADA, CALCULADA."),
-                    tipo = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false, comment: "Tipo do valor da resposta. O tipo ENDERECO não é gravado aqui, porque o endereço tem registro próprio. Códigos: SIM_OU_NAO, NUMERO, OPCAO, TEXTO, DATA, ENDERECO, MUNICIPIO."),
-                    valor_sim_ou_nao = table.Column<bool>(type: "boolean", nullable: true, comment: "Resposta de sim ou não, quando aplicável."),
-                    valor_numero = table.Column<decimal>(type: "numeric", nullable: true, comment: "Resposta numérica, quando aplicável."),
-                    valor_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: true, comment: "Código da opção ou município respondido, quando aplicável."),
-                    valor_rotulo = table.Column<string>(type: "text", nullable: true, comment: "O nome que o Geo conferiu para o município de valor_codigo; nulo no rascunho e preenchido na inscrição enviada."),
-                    valor_texto = table.Column<string>(type: "text", nullable: true, comment: "Resposta em texto livre, quando aplicável."),
-                    valor_data = table.Column<DateOnly>(type: "date", nullable: true, comment: "Resposta de data, quando aplicável."),
-                    valor_cifrado = table.Column<byte[]>(type: "bytea", nullable: true, comment: "Resposta cifrada (AES-GCM, ADR-0121) — nunca texto claro: o número de documento, com a chave dos identificadores, ou o dado sensível de cifra individual, com a chave dos sensíveis.")
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("pk_respostas_da_inscricao", x => x.id);
-                    table.CheckConstraint("ck_respostas_da_inscricao_origem", "origem IN ('INFORMADA', 'CALCULADA')");
-                    table.CheckConstraint("ck_respostas_da_inscricao_valor_do_tipo", "num_nonnulls(valor_sim_ou_nao, valor_numero, valor_codigo, valor_texto, valor_data, valor_cifrado) = 1 AND tipo IN ('SIM_OU_NAO', 'NUMERO', 'OPCAO', 'TEXTO', 'DATA', 'MUNICIPIO') AND (valor_cifrado IS NOT NULL OR (tipo = 'SIM_OU_NAO' AND valor_sim_ou_nao IS NOT NULL) OR (tipo = 'NUMERO' AND valor_numero IS NOT NULL) OR (tipo = 'OPCAO' AND valor_codigo IS NOT NULL) OR (tipo = 'TEXTO' AND valor_texto IS NOT NULL) OR (tipo = 'DATA' AND valor_data IS NOT NULL) OR (tipo = 'MUNICIPIO' AND valor_codigo IS NOT NULL)) AND (valor_rotulo IS NULL OR (tipo = 'MUNICIPIO' AND valor_codigo IS NOT NULL))");
-                    table.ForeignKey(
-                        name: "fk_respostas_da_inscricao_grupos_da_inscricao_ocorrencia_id",
-                        column: x => x.ocorrencia_id,
-                        principalSchema: "selecao",
-                        principalTable: "grupos_da_inscricao",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "fk_respostas_da_inscricao_inscricoes_inscricao_id",
-                        column: x => x.inscricao_id,
-                        principalSchema: "selecao",
-                        principalTable: "inscricoes",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
-                },
-                comment: "Um valor respondido na inscrição, na coluna do tipo do dado, com a origem: informado pelo candidato ou calculado a partir de outra resposta.");
+                comment: "Uma ocorrência de grupo repetível da inscrição, como cada dependente de um grupo de dependentes.");
 
             migrationBuilder.CreateTable(
                 name: "decisoes_da_retomada",
@@ -4335,6 +4254,182 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 comment: "Uma importação do retorno do INEP para um processo, uma etapa e uma edição do ENEM. Os registros não são alterados ou excluídos; vale por inteiro o lote mais recente para esses dados. Do arquivo, guarda-se apenas o resumo do conteúdo.");
 
             migrationBuilder.CreateTable(
+                name: "apresentacoes_da_alteracao",
+                schema: "selecao",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da apresentação."),
+                    alteracao_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da alteração."),
+                    exigencia_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da exigência de documento."),
+                    membro_id = table.Column<string>(type: "text", nullable: true, comment: "Identificador da pessoa, quando houver."),
+                    nome_do_documento = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false, comment: "Nome do documento."),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
+                    updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora da última alteração, quando houver.")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_apresentacoes_da_alteracao", x => x.id);
+                    table.CheckConstraint("ck_apresentacoes_da_alteracao_nome_do_documento_preenchido", "btrim(nome_do_documento) <> ''");
+                    table.ForeignKey(
+                        name: "fk_apresentacoes_da_alteracao_alteracoes_em_andamento",
+                        column: x => x.alteracao_id,
+                        principalSchema: "selecao",
+                        principalTable: "alteracoes_em_andamento",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                },
+                comment: "Apresentação de documento em uma alteração em andamento.");
+
+            migrationBuilder.CreateTable(
+                name: "apresentacoes_de_documento",
+                schema: "selecao",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    preenchimento_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do preenchimento."),
+                    recurso_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador do recurso, quando houver."),
+                    inscricao_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    exigencia_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "O DocumentoExigido.Id da configuração congelada da versão da inscrição. Sem chave estrangeira para a configuração viva (ADR-0070)."),
+                    grupo_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: true, comment: "Código do grupo da pessoa, quando houver."),
+                    membro_id = table.Column<string>(type: "text", nullable: true, comment: "Identificador da pessoa, quando houver."),
+                    nome_do_documento = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false, comment: "O nome do documento como a exigência o chamava no envio; dá nome ao arquivo baixado."),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
+                    updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora da última alteração, quando houver.")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_apresentacoes_de_documento", x => x.id);
+                    table.CheckConstraint("ck_apresentacoes_de_documento_nome_do_documento_preenchido", "btrim(nome_do_documento) <> ''");
+                    table.CheckConstraint("ck_apresentacoes_de_documento_pessoa_completa", "num_nulls(grupo_codigo, membro_id) IN (0, 2)");
+                    table.ForeignKey(
+                        name: "fk_apresentacoes_de_documento_grupos_da_inscricao",
+                        columns: x => new { x.inscricao_id, x.grupo_codigo, x.membro_id },
+                        principalSchema: "selecao",
+                        principalTable: "grupos_da_inscricao",
+                        principalColumns: new[] { "inscricao_id", "grupo_codigo", "membro_id" });
+                    table.ForeignKey(
+                        name: "fk_apresentacoes_de_documento_inscricao_record_inscricao_id",
+                        column: x => x.inscricao_id,
+                        principalSchema: "selecao",
+                        principalTable: "inscricoes",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_apresentacoes_de_documento_preenchimentos_do_formulario",
+                        column: x => x.preenchimento_id,
+                        principalSchema: "selecao",
+                        principalTable: "preenchimentos_do_formulario",
+                        principalColumn: "id");
+                },
+                comment: "A apresentação de um documento exigido pela inscrição: a unidade que a exigência conta, com um ou mais arquivos.");
+
+            migrationBuilder.CreateTable(
+                name: "enderecos_da_inscricao",
+                schema: "selecao",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    inscricao_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da inscrição à qual pertence."),
+                    preenchimento_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do preenchimento ao qual pertence."),
+                    recurso_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador do recurso, quando houver."),
+                    ocorrencia_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador da ocorrência de grupo, quando a resposta pertence a um grupo repetível."),
+                    codigo_do_dado = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false, comment: "Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA."),
+                    origem = table.Column<string>(type: "character varying(9)", maxLength: 9, nullable: false, comment: "Origem da resposta. Códigos: INFORMADA, CALCULADA."),
+                    cep = table.Column<string>(type: "text", nullable: true, comment: "Código postal do endereço, quando informado."),
+                    logradouro = table.Column<string>(type: "text", nullable: true, comment: "Nome do logradouro, quando informado."),
+                    numero = table.Column<string>(type: "text", nullable: true, comment: "Número do endereço, quando informado."),
+                    complemento = table.Column<string>(type: "text", nullable: true, comment: "Complemento do endereço, quando informado."),
+                    bairro = table.Column<string>(type: "text", nullable: true, comment: "Bairro do endereço, quando informado."),
+                    distrito = table.Column<string>(type: "text", nullable: true, comment: "Distrito do endereço, quando informado."),
+                    municipio_codigo_ibge = table.Column<string>(type: "text", nullable: true, comment: "Código IBGE do município, quando informado."),
+                    municipio_nome = table.Column<string>(type: "text", nullable: true, comment: "Nome do município, quando informado."),
+                    uf = table.Column<string>(type: "text", nullable: true, comment: "Sigla da unidade federativa, quando informada."),
+                    latitude = table.Column<string>(type: "text", nullable: true, comment: "Latitude do endereço, quando disponível."),
+                    longitude = table.Column<string>(type: "text", nullable: true, comment: "Longitude do endereço, quando disponível."),
+                    nivel_resolucao = table.Column<string>(type: "text", nullable: true, comment: "Precisão da localização obtida para o endereço, quando disponível."),
+                    procedencia = table.Column<string>(type: "text", nullable: true, comment: "Como o endereço foi preenchido no formulário: pela busca do CEP no Geo ou à mão."),
+                    cep_confirmado = table.Column<bool>(type: "boolean", nullable: true, comment: "O candidato confirmou que o CEP é o geral da cidade ou do bairro, quando o Geo só o resolveu por faixa.")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_enderecos_da_inscricao", x => x.id);
+                    table.CheckConstraint("ck_enderecos_da_inscricao_origem", "origem IN ('INFORMADA', 'CALCULADA')");
+                    table.ForeignKey(
+                        name: "fk_enderecos_da_inscricao_inscricao_record_inscricao_id",
+                        column: x => x.inscricao_id,
+                        principalSchema: "selecao",
+                        principalTable: "inscricoes",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_enderecos_da_inscricao_ocorrencia_de_grupo_da_inscricao",
+                        column: x => x.ocorrencia_id,
+                        principalSchema: "selecao",
+                        principalTable: "grupos_da_inscricao",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_enderecos_da_inscricao_preenchimentos_do_formulario",
+                        column: x => x.preenchimento_id,
+                        principalSchema: "selecao",
+                        principalTable: "preenchimentos_do_formulario",
+                        principalColumn: "id");
+                },
+                comment: "A resposta de um campo de endereço da inscrição, um componente por coluna.");
+
+            migrationBuilder.CreateTable(
+                name: "respostas_da_inscricao",
+                schema: "selecao",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    inscricao_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da inscrição à qual pertence."),
+                    preenchimento_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do preenchimento ao qual pertence."),
+                    recurso_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador do recurso, quando houver."),
+                    data_de_referencia = table.Column<DateOnly>(type: "date", nullable: true, comment: "Data usada para calcular a resposta."),
+                    ocorrencia_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador da ocorrência de grupo, quando a resposta pertence a um grupo repetível."),
+                    codigo_do_dado = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false, comment: "Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA."),
+                    posicao = table.Column<int>(type: "integer", nullable: true, comment: "Posição do valor em uma resposta com vários valores; nula para valor único."),
+                    origem = table.Column<string>(type: "character varying(9)", maxLength: 9, nullable: false, comment: "Origem da resposta. Códigos: INFORMADA, CALCULADA."),
+                    tipo = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false, comment: "Tipo do valor da resposta. O tipo ENDERECO não é gravado aqui, porque o endereço tem registro próprio. Códigos: SIM_OU_NAO, NUMERO, OPCAO, TEXTO, DATA, ENDERECO, MUNICIPIO."),
+                    valor_sim_ou_nao = table.Column<bool>(type: "boolean", nullable: true, comment: "Resposta de sim ou não, quando aplicável."),
+                    valor_numero = table.Column<decimal>(type: "numeric", nullable: true, comment: "Resposta numérica, quando aplicável."),
+                    valor_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: true, comment: "Código da opção ou município respondido, quando aplicável."),
+                    valor_rotulo = table.Column<string>(type: "text", nullable: true, comment: "O nome que o Geo conferiu para o município de valor_codigo; nulo no rascunho e preenchido na inscrição enviada."),
+                    valor_texto = table.Column<string>(type: "text", nullable: true, comment: "Resposta em texto livre, quando aplicável."),
+                    valor_data = table.Column<DateOnly>(type: "date", nullable: true, comment: "Resposta de data, quando aplicável."),
+                    valor_cifrado = table.Column<byte[]>(type: "bytea", nullable: true, comment: "Resposta cifrada (AES-GCM, ADR-0121) — nunca texto claro: o número de documento, com a chave dos identificadores, ou o dado sensível de cifra individual, com a chave dos sensíveis.")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_respostas_da_inscricao", x => x.id);
+                    table.CheckConstraint("ck_respostas_da_inscricao_data_de_referencia", "data_de_referencia IS NULL OR origem = 'CALCULADA'");
+                    table.CheckConstraint("ck_respostas_da_inscricao_origem", "origem IN ('INFORMADA', 'CALCULADA')");
+                    table.CheckConstraint("ck_respostas_da_inscricao_valor_do_tipo", "num_nonnulls(valor_sim_ou_nao, valor_numero, valor_codigo, valor_texto, valor_data, valor_cifrado) = 1 AND tipo IN ('SIM_OU_NAO', 'NUMERO', 'OPCAO', 'TEXTO', 'DATA', 'MUNICIPIO') AND (valor_cifrado IS NOT NULL OR (tipo = 'SIM_OU_NAO' AND valor_sim_ou_nao IS NOT NULL) OR (tipo = 'NUMERO' AND valor_numero IS NOT NULL) OR (tipo = 'OPCAO' AND valor_codigo IS NOT NULL) OR (tipo = 'TEXTO' AND valor_texto IS NOT NULL) OR (tipo = 'DATA' AND valor_data IS NOT NULL) OR (tipo = 'MUNICIPIO' AND valor_codigo IS NOT NULL)) AND (valor_rotulo IS NULL OR (tipo = 'MUNICIPIO' AND valor_codigo IS NOT NULL))");
+                    table.ForeignKey(
+                        name: "fk_respostas_da_inscricao_grupos_da_inscricao_ocorrencia_id",
+                        column: x => x.ocorrencia_id,
+                        principalSchema: "selecao",
+                        principalTable: "grupos_da_inscricao",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_respostas_da_inscricao_inscricoes_inscricao_id",
+                        column: x => x.inscricao_id,
+                        principalSchema: "selecao",
+                        principalTable: "inscricoes",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_respostas_da_inscricao_preenchimentos_do_formulario",
+                        column: x => x.preenchimento_id,
+                        principalSchema: "selecao",
+                        principalTable: "preenchimentos_do_formulario",
+                        principalColumn: "id");
+                },
+                comment: "Um valor respondido na inscrição, na coluna do tipo do dado, com a origem: informado pelo candidato ou calculado a partir de outra resposta.");
+
+            migrationBuilder.CreateTable(
                 name: "eventos_de_bloqueio_do_perfil",
                 schema: "autorizacao",
                 columns: table => new
@@ -4871,6 +4966,69 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         onDelete: ReferentialAction.Restrict);
                 },
                 comment: "O que não virou nota ao importar um lote: inscrito sem linha, linha de CPF sem inscrito e inscrito em conflito. Nunca guarda o CPF.");
+
+            migrationBuilder.CreateTable(
+                name: "arquivos_da_apresentacao",
+                schema: "selecao",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    apresentacao_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador da apresentação do documento."),
+                    apresentacao_da_alteracao_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador da apresentação da alteração."),
+                    exigencia_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador da exigência do arquivo guardado."),
+                    recurso_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador do recurso do arquivo guardado."),
+                    grupo_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: true, comment: "Código do grupo do arquivo guardado."),
+                    membro_id = table.Column<string>(type: "text", nullable: true, comment: "Identificador da pessoa do arquivo guardado."),
+                    apresentado_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora em que o arquivo foi apresentado."),
+                    inscricao_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    formato = table.Column<string>(type: "character varying(4)", maxLength: 4, nullable: false, comment: "Formato do arquivo. Códigos: PDF, JPEG, PNG."),
+                    tamanho_maximo_bytes = table.Column<long>(type: "bigint", nullable: false, comment: "O maior tamanho que a exigência admite para o formato; o teto do sistema (10 MB) só quando ela não define limite, e nunca acima de 20 MB. Copiado da exigência no início do envio."),
+                    object_key = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false, comment: "A chave do objeto no bucket de envio (quarentena); só o id do arquivo a compõe."),
+                    situacao = table.Column<string>(type: "character varying(18)", maxLength: 18, nullable: false, comment: "Situação da verificação; só o arquivo verificado atende à exigência. Códigos: PENDENTE, EM_VERIFICACAO, VERIFICADO, RECUSADO, REENVIO_NECESSARIO, SUBSTITUIDO, RETIRADO."),
+                    expira_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    tamanho_bytes = table.Column<long>(type: "bigint", nullable: true),
+                    hash_sha256 = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true, comment: "O SHA-256 do conteúdo, calculado pelo verificador; nulo enquanto não verificado."),
+                    confirmado_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    etag = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true, comment: "O ETag que o PUT devolveu ao candidato, enviado na confirmação; fixa a versão do objeto que o verificador confere."),
+                    publicacoes = table.Column<int>(type: "integer", nullable: false, comment: "Quantas vezes o pedido de verificação foi publicado; o prazo da reconciliação dobra a cada uma."),
+                    proxima_publicacao_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Quando a reconciliação pode republicar o pedido: a última publicação mais o prazo, que cresce a cada publicação."),
+                    chave_definitiva = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true, comment: "A chave do objeto promovido ao bucket definitivo; nula enquanto não verificado."),
+                    motivo_da_recusa = table.Column<string>(type: "character varying(38)", maxLength: 38, nullable: true, comment: "Por que a verificação recusou o arquivo; nulo fora da recusa. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA."),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
+                    updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora da última alteração, quando houver.")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_arquivos_da_apresentacao", x => x.id);
+                    table.CheckConstraint("ck_arquivos_da_apresentacao_apresentado", "apresentado_em IS NULL OR (situacao IN ('VERIFICADO', 'SUBSTITUIDO', 'RETIRADO') AND apresentacao_da_alteracao_id IS NULL)");
+                    table.CheckConstraint("ck_arquivos_da_apresentacao_copias_so_no_solto", "situacao IN ('SUBSTITUIDO', 'RETIRADO') OR num_nonnulls(exigencia_id, recurso_id, grupo_codigo, membro_id) = 0");
+                    table.CheckConstraint("ck_arquivos_da_apresentacao_documento_ou_solto", "(situacao IN ('SUBSTITUIDO', 'RETIRADO') AND apresentacao_id IS NULL AND apresentacao_da_alteracao_id IS NULL AND apresentado_em IS NOT NULL AND exigencia_id IS NOT NULL) OR (situacao NOT IN ('SUBSTITUIDO', 'RETIRADO') AND num_nonnulls(apresentacao_id, apresentacao_da_alteracao_id) = 1)");
+                    table.CheckConstraint("ck_arquivos_da_apresentacao_formato", "formato IN ('PDF', 'JPEG', 'PNG')");
+                    table.CheckConstraint("ck_arquivos_da_apresentacao_motivo_da_recusa", "motivo_da_recusa IN ('TAMANHO_EXCEDIDO', 'FORMATO_NAO_CORRESPONDE', 'PDF_COM_SENHA', 'NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA')");
+                    table.CheckConstraint("ck_arquivos_da_apresentacao_situacao", "situacao IN ('PENDENTE', 'EM_VERIFICACAO', 'VERIFICADO', 'RECUSADO', 'REENVIO_NECESSARIO', 'SUBSTITUIDO', 'RETIRADO')");
+                    table.ForeignKey(
+                        name: "fk_arquivos_da_apresentacao_apresentacao_de_documento",
+                        column: x => x.apresentacao_id,
+                        principalSchema: "selecao",
+                        principalTable: "apresentacoes_de_documento",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_arquivos_da_apresentacao_apresentacoes_da_alteracao",
+                        column: x => x.apresentacao_da_alteracao_id,
+                        principalSchema: "selecao",
+                        principalTable: "apresentacoes_da_alteracao",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_arquivos_da_apresentacao_inscricao_record_inscricao_id",
+                        column: x => x.inscricao_id,
+                        principalSchema: "selecao",
+                        principalTable: "inscricoes",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                },
+                comment: "O arquivo de uma apresentação de documento da inscrição. O conteúdo fica no armazenamento privado, cifrado pelo próprio armazenamento; o nome original do arquivo não é guardado.");
 
             migrationBuilder.CreateTable(
                 name: "bases_da_permissao_concedida",
@@ -5960,10 +6118,22 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "ix_aceites_da_inscricao_inscricao_id",
+                schema: "selecao",
+                table: "aceites_da_inscricao",
+                column: "inscricao_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_aceites_da_inscricao_preenchimento",
+                schema: "selecao",
+                table: "aceites_da_inscricao",
+                column: "preenchimento_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ux_aceites_da_inscricao_ordem",
                 schema: "selecao",
                 table: "aceites_da_inscricao",
-                columns: new[] { "inscricao_id", "ordem" },
+                columns: new[] { "preenchimento_id", "ordem" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -5984,6 +6154,19 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 schema: "autorizacao",
                 table: "acessos_ao_documento_da_versao",
                 column: "documento_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_alteracoes_em_andamento_inscricao_id",
+                schema: "selecao",
+                table: "alteracoes_em_andamento",
+                column: "inscricao_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ux_alteracoes_em_andamento_preenchimento",
+                schema: "selecao",
+                table: "alteracoes_em_andamento",
+                column: "preenchimento_id",
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "ux_anexos_do_ato_nome",
@@ -6026,10 +6209,32 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 column: "pedido_id");
 
             migrationBuilder.CreateIndex(
-                name: "ix_apresentacoes_de_documento_inscricao_exigencia",
+                name: "ux_apresentacoes_da_alteracao_exigencia_membro",
+                schema: "selecao",
+                table: "apresentacoes_da_alteracao",
+                columns: new[] { "alteracao_id", "exigencia_id", "membro_id" },
+                unique: true)
+                .Annotation("Npgsql:NullsDistinct", false);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_apresentacoes_de_documento_pessoa",
                 schema: "selecao",
                 table: "apresentacoes_de_documento",
-                columns: new[] { "inscricao_id", "exigencia_id" });
+                columns: new[] { "inscricao_id", "grupo_codigo", "membro_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_apresentacoes_de_documento_preenchimento",
+                schema: "selecao",
+                table: "apresentacoes_de_documento",
+                column: "preenchimento_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ux_apresentacoes_de_documento_vigente",
+                schema: "selecao",
+                table: "apresentacoes_de_documento",
+                columns: new[] { "inscricao_id", "recurso_id", "exigencia_id", "grupo_codigo", "membro_id" },
+                unique: true)
+                .Annotation("Npgsql:NullsDistinct", false);
 
             migrationBuilder.CreateIndex(
                 name: "ux_areas_do_quadro_de_pesos_grupo_do_quadro_codigo",
@@ -6051,6 +6256,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 column: "apresentacao_id");
 
             migrationBuilder.CreateIndex(
+                name: "ix_arquivos_da_apresentacao_apresentacao_da_alteracao",
+                schema: "selecao",
+                table: "arquivos_da_apresentacao",
+                column: "apresentacao_da_alteracao_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_arquivos_da_apresentacao_em_verificacao",
                 schema: "selecao",
                 table: "arquivos_da_apresentacao",
@@ -6062,6 +6273,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 schema: "selecao",
                 table: "arquivos_da_apresentacao",
                 column: "inscricao_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_arquivos_da_apresentacao_solto_exigencia",
+                schema: "selecao",
+                table: "arquivos_da_apresentacao",
+                columns: new[] { "inscricao_id", "exigencia_id" },
+                filter: "apresentacao_id IS NULL AND apresentacao_da_alteracao_id IS NULL");
 
             migrationBuilder.CreateIndex(
                 name: "ux_atendimentos_especializados_processo_seletivo_id",
@@ -6742,10 +6960,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 column: "ocorrencia_id");
 
             migrationBuilder.CreateIndex(
+                name: "ix_enderecos_da_inscricao_preenchimento",
+                schema: "selecao",
+                table: "enderecos_da_inscricao",
+                column: "preenchimento_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ux_enderecos_da_inscricao_dado",
                 schema: "selecao",
                 table: "enderecos_da_inscricao",
-                columns: new[] { "inscricao_id", "ocorrencia_id", "codigo_do_dado" },
+                columns: new[] { "inscricao_id", "ocorrencia_id", "codigo_do_dado", "recurso_id" },
                 unique: true)
                 .Annotation("Npgsql:NullsDistinct", false);
 
@@ -6867,11 +7091,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 descending: new[] { false, false, false, true });
 
             migrationBuilder.CreateIndex(
-                name: "ux_grupos_da_inscricao_membro",
+                name: "ix_grupos_da_inscricao_preenchimento",
                 schema: "selecao",
                 table: "grupos_da_inscricao",
-                columns: new[] { "inscricao_id", "grupo_codigo", "membro_id" },
-                unique: true);
+                column: "preenchimento_id");
 
             migrationBuilder.CreateIndex(
                 name: "ix_grupos_do_quadro_de_pesos_configuracao_classificacao_id",
@@ -7377,6 +7600,21 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 filter: "is_deleted = false");
 
             migrationBuilder.CreateIndex(
+                name: "ix_preenchimentos_do_formulario_inscricao",
+                schema: "selecao",
+                table: "preenchimentos_do_formulario",
+                column: "inscricao_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ux_preenchimentos_do_formulario_formulario",
+                schema: "selecao",
+                table: "preenchimentos_do_formulario",
+                columns: new[] { "inscricao_id", "formulario_codigo", "recurso_id" },
+                unique: true,
+                filter: "motivo = 'FORMULARIO'")
+                .Annotation("Npgsql:NullsDistinct", false);
+
+            migrationBuilder.CreateIndex(
                 name: "ux_processos_seletivos_identificador_legivel",
                 schema: "selecao",
                 table: "processos_seletivos",
@@ -7591,10 +7829,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 column: "ocorrencia_id");
 
             migrationBuilder.CreateIndex(
+                name: "ix_respostas_da_inscricao_preenchimento",
+                schema: "selecao",
+                table: "respostas_da_inscricao",
+                column: "preenchimento_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ux_respostas_da_inscricao_valor",
                 schema: "selecao",
                 table: "respostas_da_inscricao",
-                columns: new[] { "inscricao_id", "ocorrencia_id", "codigo_do_dado", "posicao" },
+                columns: new[] { "inscricao_id", "ocorrencia_id", "codigo_do_dado", "posicao", "recurso_id" },
                 unique: true)
                 .Annotation("Npgsql:NullsDistinct", false);
 
@@ -8529,6 +8773,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 schema: "selecao");
 
             migrationBuilder.DropTable(
+                name: "apresentacoes_da_alteracao",
+                schema: "selecao");
+
+            migrationBuilder.DropTable(
                 name: "regras_de_comprovacao",
                 schema: "selecao");
 
@@ -8633,10 +8881,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 schema: "selecao");
 
             migrationBuilder.DropTable(
-                name: "grupos_da_inscricao",
-                schema: "selecao");
-
-            migrationBuilder.DropTable(
                 name: "instalacoes",
                 schema: "autorizacao");
 
@@ -8658,6 +8902,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
             migrationBuilder.DropTable(
                 name: "configuracoes_classificacao",
+                schema: "selecao");
+
+            migrationBuilder.DropTable(
+                name: "grupos_da_inscricao",
+                schema: "selecao");
+
+            migrationBuilder.DropTable(
+                name: "alteracoes_em_andamento",
                 schema: "selecao");
 
             migrationBuilder.DropTable(
@@ -8697,7 +8949,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 schema: "autorizacao");
 
             migrationBuilder.DropTable(
-                name: "inscricoes",
+                name: "preenchimentos_do_formulario",
                 schema: "selecao");
 
             migrationBuilder.DropTable(
@@ -8719,6 +8971,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
             migrationBuilder.DropTable(
                 name: "versoes_do_perfil",
                 schema: "autorizacao");
+
+            migrationBuilder.DropTable(
+                name: "inscricoes",
+                schema: "selecao");
 
             migrationBuilder.DropTable(
                 name: "processos_seletivos",
