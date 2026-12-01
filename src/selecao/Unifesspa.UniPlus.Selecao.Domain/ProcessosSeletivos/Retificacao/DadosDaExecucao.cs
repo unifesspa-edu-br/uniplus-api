@@ -19,6 +19,10 @@ public sealed record DadosDaExecucao
     /// <summary>Os itens do edital que já tiveram a primeira publicação (ato publicado, ou ainda pendente de confirmação). A fonte que não respondeu não vale "nada publicado": quem monta os dados a lê e deixa a falha propagar.</summary>
     public required IReadOnlySet<IdentidadeDoItemDoEdital> ItensPublicados { get; init; }
 
+    public TimeZoneInfo FusoInstitucional { get; init; } = TimeZoneInfo.Utc;
+
+    public IReadOnlyDictionary<CodigoDoFormulario, DateTimeOffset> PrazosVencidosAEncerrar { get; init; } = new Dictionary<CodigoDoFormulario, DateTimeOffset>();
+
     /// <summary>Os formulários que já receberam ao menos um envio de candidato; o rascunho não conta.</summary>
     public IReadOnlySet<CodigoDoFormulario> FormulariosComEnvio { get; init; } = new HashSet<CodigoDoFormulario>();
 
