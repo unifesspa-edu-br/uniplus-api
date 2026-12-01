@@ -48,6 +48,7 @@ internal static class ConferenciaDasOpcoesAoCongelar
 
     private static IEnumerable<DadoColetado> Ausentes(ContextoDaConferencia contexto) =>
         contexto.Configuracao.Coleta.Campos.Where(campo => campo.OrigemValores == OrigemValoresColeta.OpcoesDoProcesso
+            && !AtendimentoEspecializado.GereOpcoesDoDado(campo.DadoCodigo)
             && !contexto.Configuracao.Coleta.OpcoesDosDados.Any(dado => dado.DadoCodigo == campo.DadoCodigo))
             .DistinctBy(static campo => campo.DadoCodigo, StringComparer.Ordinal);
 
