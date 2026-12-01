@@ -8,8 +8,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -36,6 +36,13 @@ internal static class RegrasDasOpcoesDoDado
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(proposta);
         ArgumentNullException.ThrowIfNull(leiautes);
+        return ComporRecusas(configuracao, proposta, dado, leiautes, recusasDeForma);
+    }
+
+    private static IReadOnlyList<FieldError> ComporRecusas(
+        ConfiguracaoDeclarada configuracao, OpcoesDoDado proposta, DadoDoCatalogoParaOpcoes? dado, CatalogoDeLeiautesDoInep leiautes,
+        IReadOnlyList<RecusaDeUmaParte> recusasDeForma)
+    {
         FieldError[] limitesRecusados = [.. LimitesSoEmDadoDeVariosValores(proposta, dado)];
         return [.. RecusasDasDeclaracoes(proposta, dado, leiautes, recusasDeForma, limitesRecusados),
             .. RecusasDasRelacoesEReferencias(configuracao, proposta, dado, recusasDeForma, limitesRecusados.Length == 0),
