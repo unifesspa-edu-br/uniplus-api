@@ -22,17 +22,22 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
     private static readonly int Teto = ConjuntoBasicoDaInscricao.Itens.Count;
 
     [Theory(DisplayName = "Os itens do cliente sobem acima da seção só quando colidem com ela, e os básicos omitidos entram")]
-    [InlineData(0, 35)]
-    [InlineData(28, 35)]
-    [InlineData(40, 40)]
-    public void MesclarItens_ItemDoCliente_SobeSoQuandoColide(int ordemEnviada, int ordemGravada)
+    [InlineData(0, false)]
+    [InlineData(28, false)]
+    [InlineData(40, false)]
+    [InlineData(-1, true)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    public void MesclarItens_ItemDoCliente_SobeSoQuandoColide(int ordem, bool relativaAoLimite)
     {
+        int proximaOrdem = ConjuntoBasicoDaInscricao.Itens.Max(static i => i.Ordem.GetValueOrDefault()) + 1;
+        int ordemEnviada = relativaAoLimite ? proximaOrdem + ordem : ordem;
         (IReadOnlyList<DadoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
             [ItemDoCliente("QUILOMBOLA", ordemEnviada)], [], ConjuntoBasicoDaInscricao.Itens);
 
         erros.Should().BeEmpty();
         itens.Should().HaveCount(Teto + 1);
-        itens.Single(static i => i.DadoCodigo == "QUILOMBOLA").Ordem.Should().Be(ordemGravada);
+        itens.Single(static i => i.DadoCodigo == "QUILOMBOLA").Ordem.Should().Be(Math.Max(proximaOrdem, ordemEnviada));
         itens.Where(static i => ConjuntoBasicoDaInscricao.Dados.Contains(i.DadoCodigo)).Should().Equal(ConjuntoBasicoDaInscricao.Itens);
     }
 

@@ -133,6 +133,63 @@ public static class DadoValorDominioSeed
         new(SeedId(67), OrgaoEmissor, "MRE", "Ministério das Relações Exteriores (MRE)", 10, true),
         new(SeedId(68), OrgaoEmissor, "OUTRO", "Outro", 11, true),
 
+        // ── CIN_ORGAO_EMISSOR ──
+        new(SeedId(98), DadoCandidatoId("CIN_ORGAO_EMISSOR"), "SSP", "Secretaria de Segurança Pública (SSP)", 0, true),
+        new(SeedId(99), DadoCandidatoId("CIN_ORGAO_EMISSOR"), "PC", "Polícia Civil (PC)", 1, true),
+        new(SeedId(100), DadoCandidatoId("CIN_ORGAO_EMISSOR"), "DETRAN", "Departamento Estadual de Trânsito (DETRAN)", 2, true),
+        new(SeedId(101), DadoCandidatoId("CIN_ORGAO_EMISSOR"), "IFP", "Instituto Félix Pacheco (IFP)", 3, true),
+        new(SeedId(102), DadoCandidatoId("CIN_ORGAO_EMISSOR"), "PM", "Polícia Militar (PM)", 4, true),
+        new(SeedId(103), DadoCandidatoId("CIN_ORGAO_EMISSOR"), "CBM", "Corpo de Bombeiros Militar (CBM)", 5, true),
+        new(SeedId(104), DadoCandidatoId("CIN_ORGAO_EMISSOR"), "EB", "Exército Brasileiro (EB)", 6, true),
+        new(SeedId(105), DadoCandidatoId("CIN_ORGAO_EMISSOR"), "MB", "Marinha do Brasil (MB)", 7, true),
+        new(SeedId(106), DadoCandidatoId("CIN_ORGAO_EMISSOR"), "FAB", "Força Aérea Brasileira (FAB)", 8, true),
+        new(SeedId(107), DadoCandidatoId("CIN_ORGAO_EMISSOR"), "DPF", "Departamento de Polícia Federal (DPF)", 9, true),
+        new(SeedId(108), DadoCandidatoId("CIN_ORGAO_EMISSOR"), "MRE", "Ministério das Relações Exteriores (MRE)", 10, true),
+        new(SeedId(109), DadoCandidatoId("CIN_ORGAO_EMISSOR"), "OUTRO", "Outro", 11, true),
+
+        // ── CNH_ORGAO_EMISSOR ──
+        new(SeedId(110), DadoCandidatoId("CNH_ORGAO_EMISSOR"), "DETRAN", "Departamento Estadual de Trânsito (DETRAN)", 0, true),
+        new(SeedId(111), DadoCandidatoId("CNH_ORGAO_EMISSOR"), "OUTRO", "Outro", 1, true),
+
+        // ── PASSAPORTE_ORGAO_EMISSOR ──
+        new(SeedId(112), DadoCandidatoId("PASSAPORTE_ORGAO_EMISSOR"), "DPF", "Polícia Federal", 0, true),
+        new(SeedId(113), DadoCandidatoId("PASSAPORTE_ORGAO_EMISSOR"), "REPARTICAO_CONSULAR", "Repartição consular (consulado ou embaixada)", 1, true),
+        new(SeedId(114), DadoCandidatoId("PASSAPORTE_ORGAO_EMISSOR"), "MRE", "Ministério das Relações Exteriores (passaporte diplomático e oficial)", 2, true),
+        new(SeedId(115), DadoCandidatoId("PASSAPORTE_ORGAO_EMISSOR"), "OUTRO", "Outro", 3, true),
+
+        // ── CARTEIRA_DE_TRABALHO_ORGAO_EMISSOR ──
+        new(SeedId(116), DadoCandidatoId("CARTEIRA_DE_TRABALHO_ORGAO_EMISSOR"), "MTE", "Ministério do Trabalho e Emprego", 0, true),
+        new(SeedId(117), DadoCandidatoId("CARTEIRA_DE_TRABALHO_ORGAO_EMISSOR"), "OUTRO", "Outro", 1, true),
+
+        // ── CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR ──
+        new(SeedId(118), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "OAB", "Ordem dos Advogados do Brasil (OAB)", 0, true),
+        new(SeedId(119), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "CRM", "Conselho Regional de Medicina (CRM)", 1, true),
+        new(SeedId(120), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "CREA", "Conselho Regional de Engenharia e Agronomia (CREA)", 2, true),
+        new(SeedId(121), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "CRC", "Conselho Regional de Contabilidade (CRC)", 3, true),
+        new(SeedId(122), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "COREN", "Conselho Regional de Enfermagem (COREN)", 4, true),
+        new(SeedId(123), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "CRO", "Conselho Regional de Odontologia (CRO)", 5, true),
+        new(SeedId(124), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "CRF", "Conselho Regional de Farmácia (CRF)", 6, true),
+        new(SeedId(125), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "CRP", "Conselho Regional de Psicologia (CRP)", 7, true),
+        new(SeedId(126), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "CRN", "Conselho Regional de Nutricionistas (CRN)", 8, true),
+        new(SeedId(127), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "CREFITO", "Conselho Regional de Fisioterapia e Terapia Ocupacional (CREFITO)", 9, true),
+        new(SeedId(128), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "CRMV", "Conselho Regional de Medicina Veterinária (CRMV)", 10, true),
+        new(SeedId(129), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "CRBIO", "Conselho Regional de Biologia (CRBio)", 11, true),
+        new(SeedId(130), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "CRQ", "Conselho Regional de Química (CRQ)", 12, true),
+        new(SeedId(131), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "CRA", "Conselho Regional de Administração (CRA)", 13, true),
+        new(SeedId(132), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "CREF", "Conselho Regional de Educação Física (CREF)", 14, true),
+        new(SeedId(133), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "CRESS", "Conselho Regional de Serviço Social (CRESS)", 15, true),
+        new(SeedId(134), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "CAU", "Conselho de Arquitetura e Urbanismo (CAU)", 16, true),
+        new(SeedId(135), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "CRECI", "Conselho Regional de Corretores de Imóveis (CRECI)", 17, true),
+        new(SeedId(136), DadoCandidatoId("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR"), "OUTRO", "Outro", 18, true),
+
+        // ── IDENTIDADE_MILITAR_ORGAO_EMISSOR ──
+        new(SeedId(137), DadoCandidatoId("IDENTIDADE_MILITAR_ORGAO_EMISSOR"), "EB", "Exército", 0, true),
+        new(SeedId(138), DadoCandidatoId("IDENTIDADE_MILITAR_ORGAO_EMISSOR"), "MB", "Marinha", 1, true),
+        new(SeedId(139), DadoCandidatoId("IDENTIDADE_MILITAR_ORGAO_EMISSOR"), "FAB", "Aeronáutica", 2, true),
+        new(SeedId(140), DadoCandidatoId("IDENTIDADE_MILITAR_ORGAO_EMISSOR"), "PM", "Polícia Militar", 3, true),
+        new(SeedId(141), DadoCandidatoId("IDENTIDADE_MILITAR_ORGAO_EMISSOR"), "CBM", "Corpo de Bombeiros Militar", 4, true),
+        new(SeedId(142), DadoCandidatoId("IDENTIDADE_MILITAR_ORGAO_EMISSOR"), "OUTRO", "Outro", 5, true),
+
         // ── TIPO_ENDERECO ────────────────────────────────────────────────
         // O tipo de localidade da residência; aldeia, comunidade tradicional e quilombo pedem o nome.
         new(SeedId(33), DadoCandidatoId("TIPO_ENDERECO"), "URBANO", "Zona urbana", 0, true),

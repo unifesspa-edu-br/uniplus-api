@@ -39,6 +39,37 @@ public sealed class EnvioDoDocumentoDeIdentificacaoTests
         recusa.Errors.Should().Contain(e => e.Field == dadoExigido && e.Error.Code == InscricaoErrorCodes.ItemObrigatorioAusente);
     }
 
+    [Theory]
+    [InlineData("CNH", "DETRAN")]
+    [InlineData("PASSAPORTE", "DPF")]
+    public async Task Submeter_OrgaoEmissorDaListaSemNome_Aceita(string documento, string orgao)
+    {
+        CenarioDoEnvioDeTeste cenario = new(PersonasDeTeste.FernandaDrumond, MontarVersaoComItemObrigatorioETermo());
+        InscricaoRequest pedido = PedidoComDocumento(cenario, documento);
+        Dictionary<string, JsonElement> respostas = new(pedido.Respostas!, StringComparer.Ordinal);
+        respostas[$"{documento}_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement(orgao);
+        respostas.Remove("DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR");
+
+        Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync(pedido with { Respostas = respostas });
+
+        resultado.IsSuccess.Should().BeTrue(string.Join("; ", resultado.Errors.Select(static e => $"{e.Field}: {e.Error.Code}")));
+    }
+
+    [Fact]
+    public async Task Submeter_OutroOrgaoEmissorSemNome_RecusaSomenteONomeObrigatorio()
+    {
+        CenarioDoEnvioDeTeste cenario = new(PersonasDeTeste.FernandaDrumond, MontarVersaoComItemObrigatorioETermo());
+        InscricaoRequest pedido = PedidoComDocumento(cenario, "CNH");
+        Dictionary<string, JsonElement> respostas = new(pedido.Respostas!, StringComparer.Ordinal);
+        respostas.Remove("DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR");
+
+        Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync(pedido with { Respostas = respostas });
+
+        resultado.IsSuccess.Should().BeFalse();
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR", InscricaoErrorCodes.ItemObrigatorioAusente));
+    }
+
     private static InscricaoRequest PedidoComDocumento(CenarioDoEnvioDeTeste cenario, string documento)
     {
         InscricaoRequest pedido = cenario.Pedido;
@@ -51,6 +82,7 @@ public sealed class EnvioDoDocumentoDeIdentificacaoTests
 
     private static void PreencherOutroDocumento(Dictionary<string, JsonElement> respostas, string documento)
     {
+        if (documento != "IDENTIDADE_FUNCIONAL") respostas[$"{documento}_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("OUTRO");
         respostas["DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("Órgão fictício");
         respostas["DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO"] = JsonSerializer.SerializeToElement("2010-01-01");
         if (documento != "PASSAPORTE") respostas["DOCUMENTO_IDENTIFICACAO_UF"] = JsonSerializer.SerializeToElement("PA");

@@ -31,8 +31,69 @@ public class DocumentoDeIdentificacaoDaInscricaoTests : TestesDeAvaliacao
         Visivel(avaliacao, "PASSAPORTE_NUMERO").Should().Be(passaporte);
         Visivel(avaliacao, "CIN_VALIDADE_INDETERMINADA").Should().Be(cin);
         Visivel(avaliacao, "DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO").Should().Be(documento != "RG");
-        Visivel(avaliacao, "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR").Should().Be(documento != "RG");
+        Visivel(avaliacao, "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR").Should().Be(documento == "IDENTIDADE_FUNCIONAL");
         Visivel(avaliacao, "DOCUMENTO_IDENTIFICACAO_UF").Should().Be(documento is not ("RG" or "PASSAPORTE"));
+    }
+
+    [Theory]
+    [InlineData("CIN")]
+    [InlineData("CNH")]
+    [InlineData("PASSAPORTE")]
+    [InlineData("CARTEIRA_DE_TRABALHO")]
+    [InlineData("CARTEIRA_CONSELHO_PROFISSIONAL")]
+    [InlineData("IDENTIDADE_MILITAR")]
+    public void Avaliar_OrgaoDoDocumento_UsaDadoDoCatalogoSomenteParaODocumento(string documento)
+    {
+        string codigo = $"{documento}_ORGAO_EMISSOR";
+        DadoColetadoInput item = ConjuntoBasicoDaInscricao.Itens.Single(i => i.DadoCodigo == codigo);
+        item.Apresentacao!.TipoDeCampo.Should().Be(TipoDeCampo.EscolhaUnica.Codigo());
+        item.Regras!.Restricoes.Should().BeNullOrEmpty();
+        foreach (string escolhido in new[] { "RG", "CIN", "CNH", "PASSAPORTE", "CARTEIRA_DE_TRABALHO", "CARTEIRA_CONSELHO_PROFISSIONAL", "IDENTIDADE_FUNCIONAL", "IDENTIDADE_MILITAR" })
+        {
+            AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", escolhido));
+            Visivel(avaliacao, codigo).Should().Be(escolhido == documento);
+        }
+    }
+
+    [Theory]
+    [InlineData("CIN")]
+    [InlineData("CNH")]
+    [InlineData("PASSAPORTE")]
+    [InlineData("CARTEIRA_DE_TRABALHO")]
+    [InlineData("CARTEIRA_CONSELHO_PROFISSIONAL")]
+    [InlineData("IDENTIDADE_MILITAR")]
+    public void Avaliar_OrgaoOutro_ExigeNomeSomenteParaOutro(string documento)
+    {
+        string codigo = $"{documento}_ORGAO_EMISSOR";
+        AvaliacaoFormulario outro = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", documento), (codigo, "OUTRO"));
+        AvaliacaoFormulario conhecido = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", documento), (codigo, "EXEMPLO"), ("DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR", "Nome antigo"));
+        outro.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR").Obrigatorio.Should().Be(Ternario.Verdadeiro);
+        Visivel(outro, "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR").Should().BeTrue();
+        Visivel(conhecido, "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR").Should().BeFalse();
+        conhecido.Dados["DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR"].Estado.Should().Be(EstadoDado.NaoAplicavel);
+    }
+
+    [Fact]
+    public void Avaliar_IdentidadeFuncional_ExigeSomenteNomeDoOrgao()
+    {
+        AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "IDENTIDADE_FUNCIONAL"));
+        avaliacao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR").Obrigatorio.Should().Be(Ternario.Verdadeiro);
+        Visivel(avaliacao, "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR").Should().BeTrue();
+        ConjuntoBasicoDaInscricao.Itens.Should().NotContain(static i => i.DadoCodigo == "IDENTIDADE_FUNCIONAL_ORGAO_EMISSOR");
+        DadoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR");
+        DadoColetadoInput nomeRg = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "RG_ORGAO_EMISSOR_OUTRO");
+        nome.Apresentacao!.Rotulo.Should().Be("Nome do órgão emissor");
+        nome.Regras!.Restricoes.Should().BeEquivalentTo(nomeRg.Regras!.Restricoes);
+    }
+
+    [Fact]
+    public void Avaliar_TrocaDeIdentidadeMilitarParaCnh_DesconsideraOrgaoAnterior()
+    {
+        AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "CNH"), ("IDENTIDADE_MILITAR_ORGAO_EMISSOR", "EB"), ("CNH_ORGAO_EMISSOR", "DETRAN"));
+        avaliacao.Dados["IDENTIDADE_MILITAR_ORGAO_EMISSOR"].Estado.Should().Be(EstadoDado.NaoAplicavel);
+        avaliacao.Itens.Single(static i => i.DadoCodigo == "IDENTIDADE_MILITAR_ORGAO_EMISSOR").Obrigatorio.Should().Be(Ternario.Falso);
+        Visivel(avaliacao, "CNH_ORGAO_EMISSOR").Should().BeTrue();
+        Visivel(avaliacao, "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR").Should().BeFalse();
     }
 
     [Fact]
@@ -59,7 +120,7 @@ public class DocumentoDeIdentificacaoDaInscricaoTests : TestesDeAvaliacao
     {
         AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "CIN"), ("CIN_VALIDADE_INDETERMINADA", indeterminada));
         Visivel(avaliacao, "CIN_DATA_VALIDADE").Should().Be(exibe);
-        ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "CIN_VALIDADE_INDETERMINADA").Apresentacao!.Ajuda.Should().Contain("CPF");
+        ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "CIN_VALIDADE_INDETERMINADA").Apresentacao!.Ajuda.Should().BeNull();
     }
 
     [Fact]
