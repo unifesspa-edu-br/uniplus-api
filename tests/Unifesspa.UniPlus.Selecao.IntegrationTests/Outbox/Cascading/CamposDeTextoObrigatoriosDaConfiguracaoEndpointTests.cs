@@ -58,12 +58,12 @@ public sealed class CamposDeTextoObrigatoriosDaConfiguracaoEndpointTests(Cascadi
     [InlineData("""{ "opcoes": [{ "codigo": "", "rotulo": "" }] }""")]
     public async Task Opcao_SemCodigoNemRotulo_RecusaOsCampos(string corpo)
     {
-        using HttpResponseMessage resposta = await EnviarAsync(HttpMethod.Put, "dados/EDICOES_DO_ENEM/opcoes", corpo);
+        using HttpResponseMessage resposta = await EnviarAsync(HttpMethod.Put, "dados/EDICOES_DO_ENEM/opcoes", corpo, enem: true);
 
         await RecusaDeCampoObrigatorioNoDominio.ConferirRecusasAsync(
             resposta,
-            ("opcoes[0].codigo", "uniplus.selecao.opcao_declarada_dado.codigo_invalido"),
-            ("opcoes[0].rotulo", "uniplus.selecao.opcao_declarada_dado.rotulo_invalido"));
+            ("opcoes[0].codigo", "uniplus.selecao.opcoes_do_dado.codigo_invalido"),
+            ("opcoes[0].rotulo", "uniplus.selecao.opcoes_do_dado.rotulo_invalido"));
     }
 
     [Fact(DisplayName = "A opção sem código e sem rótulo, em dado cuja fonte não é o processo, é recusada nos dois campos e no dado")]
@@ -73,9 +73,9 @@ public sealed class CamposDeTextoObrigatoriosDaConfiguracaoEndpointTests(Cascadi
 
         await RecusaDeCampoObrigatorioNoDominio.ConferirRecusasAsync(
             resposta,
-            ("opcoes[0].codigo", "uniplus.selecao.opcao_declarada_dado.codigo_invalido"),
-            ("opcoes[0].rotulo", "uniplus.selecao.opcao_declarada_dado.rotulo_invalido"),
-            ("dadoCodigo", "uniplus.selecao.opcao_declarada_dado.fonte_nao_eh_do_processo"));
+            ("opcoes[0].codigo", "uniplus.selecao.opcoes_do_dado.codigo_invalido"),
+            ("opcoes[0].rotulo", "uniplus.selecao.opcoes_do_dado.rotulo_invalido"),
+            ("dadoCodigo", "uniplus.selecao.opcoes_do_dado.origem_das_opcoes_incompativel"));
     }
 
     [Theory(DisplayName = "A aplicação do modelo sem o código do formulário, omitido, nulo, vazio ou só com espaços, é recusada junto do modelo inexistente")]
@@ -129,9 +129,9 @@ public sealed class CamposDeTextoObrigatoriosDaConfiguracaoEndpointTests(Cascadi
             ("regrasEliminacao[0].regraVersao", Obrigatorio));
     }
 
-    private async Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string recurso, string corpo, string raiz = Raiz)
+    private async Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string recurso, string corpo, string raiz = Raiz, bool enem = false)
     {
-        Guid processoId = await SemearAsync();
+        Guid processoId = await SemearAsync(enem);
         using HttpRequestMessage request = new(metodo, new Uri($"{raiz}{processoId}/{recurso}", UriKind.Relative))
         {
             Content = new StringContent(corpo, Encoding.UTF8, "application/json"),
@@ -144,12 +144,14 @@ public sealed class CamposDeTextoObrigatoriosDaConfiguracaoEndpointTests(Cascadi
         return await client.SendAsync(request);
     }
 
-    private async Task<Guid> SemearAsync()
+    private async Task<Guid> SemearAsync(bool enem)
     {
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        (Domain.Entities.ProcessoSeletivo processo, _) = await ProcessoSeletivoPublicavelSeeder
-            .SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"Texto obrigatório {Guid.CreateVersion7()}" });
+        string nome = $"Texto obrigatório {Guid.CreateVersion7()}";
+        (Domain.Entities.ProcessoSeletivo processo, _) = enem
+            ? await ProcessoSeletivoEnemComCalculoLocalSeeder.SemearAsync(db, nome, ofertaComGrupo: true)
+            : await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = nome });
         return processo.Id;
     }
 }
