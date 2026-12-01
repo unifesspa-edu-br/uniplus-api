@@ -7,12 +7,11 @@
 # edições. Ao final imprime o PROCESSO_ID (a variável E2E_PROCESSO_ID do web).
 #
 # É irmão de roteiro-processo-teste-inscricao.sh, que ele lê com `source`: o
-# processo, o edital, o cronograma e o formulário são os mesmos; este roteiro
-# troca a classificação (média ponderada pelos pesos por área, com a eliminação
-# e o quadro da Resolução nº 805/2024/Consepe, como em HML), a distribuição
+# processo, o edital, o cronograma e o formulário são os mesmos; pelo item 1.2
+# da minuta, cada candidato escolhe uma edição do ENEM. Este roteiro
+# troca as regras de eliminação da classificação e a distribuição
 # (Medicina e Pedagogia, em grupos de área diferentes) e o número de opções
-# (duas), e acrescenta a fase de classificação, a etapa de nota do ENEM e as
-# inscrições. Tem identificador e nome próprios, então convive com o processo
+# (duas), e acrescenta as inscrições. Tem identificador e nome próprios, então convive com o processo
 # da Medicina na mesma base.
 #
 # Divulgação antes da publicação, e a publicação só termina quando o ato da
@@ -45,7 +44,6 @@ IDENTIFICADOR_PROCESSO="${IDENTIFICADOR_PROCESSO:-psm-2027-notas-do-enem}"
 # shellcheck source=roteiro-processo-teste-inscricao.sh
 source "$(dirname "${BASH_SOURCE[0]}")/roteiro-processo-teste-inscricao.sh"
 
-RESOLUCAO_PESOS="${RESOLUCAO_PESOS:-Resolução nº 805/2024/Consepe}"
 SENHA_PERSONAS="${SENHA_PERSONAS:-$ADMIN_PASS}"
 NUMERO_OPCOES_DE_CURSO=2
 
@@ -64,21 +62,21 @@ declare -A OFERTA_DO_GRUPO=()
 setup_ofertas_por_grupo() {
     log "Setup — Medicina e Pedagogia em dois grupos de área do ENEM"
     local curso_id oferta_id
-    api PUT "/api/configuracao/admin/cursos/$CURSO_ID" "{
-        \"id\": \"$CURSO_ID\", \"codigo\": \"MEDICINA\", \"nome\": \"Medicina\", \"grau\": \"Bacharelado\",
-        \"nivelEnsino\": \"Graduação\", \"grupoAreaEnem\": \"SAUDE_E_BIOLOGICAS\"
-    }" >/dev/null
     OFERTA_DO_GRUPO[SAUDE_E_BIOLOGICAS]="$OFERTA_CURSO_ID"
 
-    curso_id=$(post_tolerante "/api/configuracao/admin/cursos" '{
+    curso_id=$(post_tolerante "/api/configuracao/admin/cursos" "uniplus.configuracao.curso.codigo_ja_existe" '{
         "codigo": "PEDAGOGIA", "nome": "Pedagogia", "grau": "Licenciatura",
         "nivelEnsino": "Graduação", "grupoAreaEnem": "HUMANISTICA_I"
     }')
     [ -z "$curso_id" ] && curso_id=$(api_get "/api/configuracao/cursos?limit=100" | jq -r '.[] | select(.codigo=="PEDAGOGIA") | .id' | head -1)
     exigir_id "curso PEDAGOGIA" "$curso_id"
+    api PUT "/api/configuracao/admin/cursos/$curso_id" "{
+        \"id\": \"$curso_id\", \"codigo\": \"PEDAGOGIA\", \"nome\": \"Pedagogia\", \"grau\": \"Licenciatura\",
+        \"nivelEnsino\": \"Graduação\", \"grupoAreaEnem\": \"HUMANISTICA_I\"
+    }" >/dev/null
     oferta_id=$(api_get "/api/configuracao/ofertas-curso?limit=100" | jq -r --arg c "$curso_id" '.[] | select(.cursoId==$c) | .id' | head -1)
     if [ -z "$oferta_id" ]; then
-        oferta_id=$(post_tolerante "/api/configuracao/admin/ofertas-curso" "{
+        oferta_id=$(post_tolerante "/api/configuracao/admin/ofertas-curso" "uniplus.configuracao.oferta_curso.codigo_ja_em_uso" "{
             \"cursoId\": \"$curso_id\", \"localOfertaId\": \"$LOCAL_OFERTA_ID\",
             \"unidadeOfertanteOrigemId\": \"$UNIDADE_OFERTANTE_ID\", \"codigo\": \"OFERTA_PEDAGOGIA_NOTURNO\",
             \"programaDeOferta\": \"REGULAR\",
@@ -94,30 +92,8 @@ setup_ofertas_por_grupo() {
     ok "ofertas: ${!OFERTA_DO_GRUPO[*]}"
 }
 
-# O quadro de pesos por área da Resolução nº 805/2024/Consepe (Anexo I), igual ao
-# de HML: o corte de 400 na redação vale em todos os grupos.
-cadastrar_pesos_por_area() {
-    log "Setup — quadro de pesos por área do ENEM ($RESOLUCAO_PESOS)"
-    local quadro grupo
-    quadro='{
-        "HUMANISTICA_I":      {"CIENCIAS_DA_NATUREZA": 2.0, "CIENCIAS_HUMANAS": 2.0, "LINGUAGENS": 2.0, "MATEMATICA": 2.0, "REDACAO": 2.0},
-        "HUMANISTICA_II":     {"CIENCIAS_DA_NATUREZA": 1.5, "CIENCIAS_HUMANAS": 2.5, "LINGUAGENS": 2.5, "MATEMATICA": 1.5, "REDACAO": 2.0},
-        "SAUDE_E_BIOLOGICAS": {"CIENCIAS_DA_NATUREZA": 2.0, "CIENCIAS_HUMANAS": 2.0, "LINGUAGENS": 2.0, "MATEMATICA": 2.0, "REDACAO": 2.0},
-        "TECNOLOGICA":        {"CIENCIAS_DA_NATUREZA": 2.5, "CIENCIAS_HUMANAS": 1.5, "LINGUAGENS": 1.5, "MATEMATICA": 2.5, "REDACAO": 2.0}
-    }'
-    for grupo in $(jq -r 'keys[]' <<< "$quadro"); do
-        post_tolerante "/api/configuracao/admin/pesos-area-enem" "$(jq -nc \
-            --arg r "$RESOLUCAO_PESOS" --arg g "$grupo" --argjson q "$quadro" '{
-            resolucao: $r, grupoCurso: $g, baseLegal: "Resolução nº 805/2024/Consepe - Anexo I",
-            areas: ($q[$g] | to_entries | map({codigo: .key, peso: .value, corte: (if .key == "REDACAO" then 400 else null end)}))
-        }')" >/dev/null
-    done
-    ok "pesos cadastrados para os quatro grupos"
-}
-
-# Sobrescreve a do roteiro original: a nota do ENEM é calculada aqui, pelos pesos
-# por área congelados, e não importada. Eliminação como em HML: redação abaixo
-# de 400 e zero em qualquer área.
+# Sobrescreve a classificação do roteiro original para acrescentar a eliminação
+# como em HML: redação abaixo de 400 e zero em qualquer área.
 definir_classificacao() {
     log "Definir Classificação (média ponderada pelos pesos por área, truncada em 2 casas)"
     api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/classificacao" "$(jq -nc --arg r "$RESOLUCAO_PESOS" '{
@@ -132,26 +108,6 @@ definir_classificacao() {
         baseadoEmEnem: true, resolucaoPesoAreaEnem: $r, escalaNotaFinal: 1000
     }')" >/dev/null
     ok "classificação definida, com o quadro de pesos congelado"
-}
-
-obter_fase_classificacao() {
-    FASE_CLASSIFICACAO_ID=$(api_get "/api/configuracao/tipos-de-fase?limit=100" | jq -r '.[] | select(.codigo=="CLASSIFICACAO") | .id')
-    exigir_id "FASE_CLASSIFICACAO_ID" "$FASE_CLASSIFICACAO_ID"
-}
-
-definir_etapa_nota_do_enem() {
-    log "Definir a etapa de nota do ENEM"
-    local tipo_id
-    tipo_id=$(api_get "/api/configuracao/tipos-etapa?limit=100" | jq -r '.[] | select(.avaliacao.notaDeOrigemNoEnem==true and .ativo==true) | .id' | head -1)
-    exigir_id "tipo de etapa com nota de origem no ENEM" "$tipo_id"
-    api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/etapas" "$(jq -nc --arg t "$tipo_id" '[{
-        nome: "Nota do ENEM", carater: "AMBAS", tipoEtapaOrigemId: $t, peso: 1, notaMinima: null,
-        ordem: 1, faseCodigo: "CLASSIFICACAO", produtos: [], inicio: null, fim: null,
-        bancas: [], recursos: []
-    }]')" >/dev/null
-    ETAPA_ID=$(api_get "/api/selecao/processos-seletivos/$PROCESSO_ID" | jq -r '.etapas[0].id')
-    exigir_id "ETAPA_ID" "$ETAPA_ID"
-    ok "etapa=$ETAPA_ID"
 }
 
 # Espera o Publicações registrar o ato de abertura: a inscrição só abre depois. O

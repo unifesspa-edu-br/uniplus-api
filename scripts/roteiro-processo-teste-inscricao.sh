@@ -10,9 +10,10 @@
 # reaproveitados numa segunda execução, assim como o processo identificado pelo
 # mesmo identificador legível.
 #
-# A minuta remete os pesos à Resolução nº 966/2026 e não os traz; a nota do
-# ENEM entra importada. O cronograma usa datas deslocadas do Anexo I para
-# inscrição, resultado, habilitação, chamada e matrícula; por padrão, a inscrição
+# A minuta remete os pesos à Resolução nº 966/2026 e não os traz; até ela ser
+# fornecida, o cálculo usa os pesos de teste da Resolução nº 805/2024. O
+# cronograma usa datas deslocadas do Anexo I para inscrição, resultado,
+# habilitação, chamada e matrícula; por padrão, a inscrição
 # está aberta no dia da execução. Na habilitação, o roteiro define documentos
 # comuns e documentos para comprovar o FADA, preservando os do modelo.
 #
@@ -20,7 +21,7 @@
 #   Setup (Publicações/Organização/Configuração) →
 #   Criar ProcessoSeletivo → Atendimento Especializado → Distribuição de Vagas
 #   (Anexo II) → Cascata de Remanejamento (Quadro 3) → FADA (item
-#   1.6) → Critério de Desempate → Classificação importada → Taxa de Inscrição
+#   1.6) → Critério de Desempate → Classificação pela média ponderada → Taxa de Inscrição
 #   (gratuita, item 2.2) → Cronograma de Fases → declarar os formulários de
 #   inscrição e de habilitação e aplicar os modelos → documentos comuns e do FADA → Documento do
 #   Edital → Divulgação (sempre ANTES de publicar: depois da publicação o
@@ -53,6 +54,7 @@
 #                 PSR_INSCRICAO_SEM_PROVA, SementePsrMedicina2027; para
 #                 simular processo com prova, 5e3d0006-0000-7000-8000-000000000003,
 #                 PSR_INSCRICAO_COM_PROVA)
+#   RESOLUCAO_PESOS (default: Resolução nº 805/2024/Consepe)
 #   GEO_URL       (default: http://localhost:5400) — cadastro geográfico local
 #   MUNICIPIOS_DE_PROVA (JSON, na ordem desejada; padrão: Marabá/PA):
 #                 [{"codigoIbge":"1504208","uf":"PA"}]
@@ -92,12 +94,23 @@ DADO_CIDADE_DE_PROVA=""
 EDITAL_PDF="${EDITAL_PDF:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/edital-de-teste.pdf}"
 NOME_PROCESSO="${NOME_PROCESSO:-Processo Seletivo para o Curso de Medicina Unifesspa 2027}"
 IDENTIFICADOR_PROCESSO="${IDENTIFICADOR_PROCESSO:-psm-2027}"
+RESOLUCAO_PESOS="${RESOLUCAO_PESOS:-Resolução nº 805/2024/Consepe}"
+# O domínio remove espaços nas pontas e normaliza os caracteres. Para texto
+# fora de ASCII, python3 é necessário para aplicar a mesma normalização.
+if command -v python3 >/dev/null 2>&1; then
+    RESOLUCAO_PESOS=$(python3 -c 'import sys, unicodedata; print(unicodedata.normalize("NFC", sys.argv[1].strip()), end="")' "$RESOLUCAO_PESOS")
+else
+    if [ -n "$(printf '%s' "$RESOLUCAO_PESOS" | LC_ALL=C tr -d '\000-\177')" ]; then
+        printf 'Erro: python3 é necessário para normalizar RESOLUCAO_PESOS com caracteres fora de ASCII.\n' >&2
+        exit 1
+    fi
+    RESOLUCAO_PESOS=$(printf '%s' "$RESOLUCAO_PESOS" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+fi
 # As ofertas de curso da distribuição de vagas e o número de opções que o
 # candidato escolhe. O processo da Medicina tem uma só oferta e uma só opção.
 OFERTAS_DISTRIBUIDAS=()
 NUMERO_OPCOES_DE_CURSO=1
-# A fase de classificação só entra no cronograma quando o roteiro das notas do
-# ENEM a obtém; nunca vem do ambiente.
+# A fase de classificação é obtida do cadastro e nunca vem do ambiente.
 FASE_CLASSIFICACAO_ID=""
 TOKEN=""
 
@@ -167,10 +180,10 @@ obter_token() {
     ok "token obtido"
 }
 
-# POST tolerante a 409 (catálogo singleton ou já existente) — devolve o id
-# capturado do 201, ou vazio em 409 (quem chama resolve via GET).
+# Devolve o id criado, ou vazio para um dos códigos de conflito informados.
+# $1=caminho $2=códigos de conflito separados por espaço $3=corpo
 post_tolerante() {
-    local path="$1" body="$2"
+    local path="$1" codigos="$2" body="$3" codigo
     local resp http_code
     resp=$(curl -sS -w '\n%{http_code}' -X POST "$API_URL$path" \
         -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(idem)" \
@@ -184,7 +197,13 @@ post_tolerante() {
         # "null" como um id válido.
         jq -r 'if type == "object" then (.id // "") else . end' <<< "$payload"
     elif [ "$http_code" = "409" ]; then
-        echo ""
+        for codigo in $codigos; do
+            if jq -e --arg codigo "$codigo" '.code == $codigo' <<< "$payload" >/dev/null 2>&1; then
+                echo ""
+                return
+            fi
+        done
+        fail "POST $path → $http_code: $payload"
     elif [ "$http_code" = "403" ]; then
         explicar_recusa_de_acesso "POST $path"
         fail "POST $path → 403: $payload"
@@ -195,13 +214,13 @@ post_tolerante() {
 
 setup_publicacoes() {
     log "Setup — Publicações (tipos de ato)"
-    post_tolerante "/api/publicacoes/admin/tipos-ato" '{
+    post_tolerante "/api/publicacoes/admin/tipos-ato" "uniplus.publicacoes.tipo_ato.vigencia_sobreposta" '{
         "codigo": "EDITAL_ABERTURA", "nome": "Edital de abertura",
         "congelaConfiguracao": true, "unicoPorObjeto": true,
         "efeitoIrreversivel": false, "ehResultado": false, "publicavelComoAvulso": false, "exigeAtoCorrigido": false, "vigenciaInicio": "2020-01-01",
         "vigenciaFim": null, "baseLegal": null
     }' >/dev/null
-    post_tolerante "/api/publicacoes/admin/tipos-ato" '{
+    post_tolerante "/api/publicacoes/admin/tipos-ato" "uniplus.publicacoes.tipo_ato.vigencia_sobreposta" '{
         "codigo": "RESULTADO_CLASSIFICACAO", "nome": "Resultado da classificação",
         "congelaConfiguracao": false, "unicoPorObjeto": false,
         "efeitoIrreversivel": false, "publicavelComoAvulso": false, "exigeAtoCorrigido": false, "vigenciaInicio": "2020-01-01",
@@ -230,7 +249,7 @@ setup_publicacoes() {
 
 setup_organizacao() {
     log "Setup — Organização"
-    post_tolerante "/api/organizacao/admin/instituicao" '{
+    post_tolerante "/api/organizacao/admin/instituicao" "uniplus.organizacao.instituicao.ja_existe" '{
         "codigoEmec": "3990", "nome": "Universidade Federal do Sul e Sudeste do Pará",
         "sigla": "Unifesspa", "organizacaoAcademica": "Universidade",
         "categoriaAdministrativa": "Pública Federal", "cidadeCodigoIbge": "1504208",
@@ -246,7 +265,7 @@ setup_organizacao() {
 # $1=sigla $2=nome $3=código do tipo (por exemplo CENTRO) $4=unidadeAcademica — devolve o id, criado ou reaproveitado pelo código.
 criar_unidade() {
     local sigla="$1" nome="$2" tipo="$3" academica="$4" id
-    id=$(post_tolerante "/api/organizacao/admin/unidades" "{
+    id=$(post_tolerante "/api/organizacao/admin/unidades" "uniplus.organizacao.unidade.sigla_ja_existe uniplus.organizacao.unidade.codigo_ja_existe uniplus.organizacao.unidade.slug_ja_existe" "{
         \"nome\": \"$nome\", \"alias\": \"$sigla\",
         \"slug\": \"${sigla,,}\", \"sigla\": \"$sigla\",
         \"codigo\": \"$sigla\", \"unidadeSuperiorId\": null,
@@ -261,7 +280,7 @@ criar_unidade() {
 
 setup_configuracao() {
     log "Setup — Configuração (campus, local de oferta, curso, oferta de curso)"
-    CAMPUS_ID=$(post_tolerante "/api/configuracao/admin/campi" '{
+    CAMPUS_ID=$(post_tolerante "/api/configuracao/admin/campi" "uniplus.configuracao.campus.sigla_ja_existe" '{
         "sigla": "MARABA", "nome": "Campus de Marabá",
         "cidadeCodigoIbge": "1504208", "cidadeNome": "Marabá", "cidadeUf": "PA",
         "endereco": null, "codigoEmec": null
@@ -271,22 +290,26 @@ setup_configuracao() {
     # Reaproveita o local pelo campus e a oferta pelo curso antes de criar.
     LOCAL_OFERTA_ID=$(api_get "/api/configuracao/locais-oferta?limit=100" | jq -r --arg c "$CAMPUS_ID" '.[] | select(.campusResponsavelId==$c) | .id' | head -1)
     if [ -z "$LOCAL_OFERTA_ID" ]; then
-        LOCAL_OFERTA_ID=$(post_tolerante "/api/configuracao/admin/locais-oferta" "{
+        LOCAL_OFERTA_ID=$(post_tolerante "/api/configuracao/admin/locais-oferta" "" "{
             \"tipo\": \"CAMPUS_SEDE\", \"campusResponsavelId\": \"$CAMPUS_ID\",
             \"cidadeCodigoIbge\": \"1504208\", \"cidadeNome\": \"Marabá\", \"cidadeUf\": \"PA\",
             \"endereco\": null, \"codigoEmec\": null
         }")
     fi
     exigir_id "LOCAL_OFERTA_ID" "$LOCAL_OFERTA_ID"
-    CURSO_ID=$(post_tolerante "/api/configuracao/admin/cursos" '{
+    CURSO_ID=$(post_tolerante "/api/configuracao/admin/cursos" "uniplus.configuracao.curso.codigo_ja_existe" '{
         "codigo": "MEDICINA", "nome": "Medicina",
-        "grau": "Bacharelado", "nivelEnsino": "Graduação", "grupoAreaEnem": null
+        "grau": "Bacharelado", "nivelEnsino": "Graduação", "grupoAreaEnem": "SAUDE_E_BIOLOGICAS"
     }')
     [ -z "$CURSO_ID" ] && CURSO_ID=$(api_get "/api/configuracao/cursos?limit=100" | jq -r '.[] | select(.codigo=="MEDICINA") | .id' | head -1)
     exigir_id "CURSO_ID" "$CURSO_ID"
+    api PUT "/api/configuracao/admin/cursos/$CURSO_ID" "{
+        \"id\": \"$CURSO_ID\", \"codigo\": \"MEDICINA\", \"nome\": \"Medicina\", \"grau\": \"Bacharelado\",
+        \"nivelEnsino\": \"Graduação\", \"grupoAreaEnem\": \"SAUDE_E_BIOLOGICAS\"
+    }" >/dev/null
     OFERTA_CURSO_ID=$(api_get "/api/configuracao/ofertas-curso?limit=100" | jq -r --arg c "$CURSO_ID" --arg l "$LOCAL_OFERTA_ID" --arg u "$UNIDADE_OFERTANTE_ID" '.[] | select(.cursoId==$c and .localOfertaId==$l and .unidadeOfertante.origemId==$u) | .id' | head -1)
     if [ -z "$OFERTA_CURSO_ID" ]; then
-        OFERTA_CURSO_ID=$(post_tolerante "/api/configuracao/admin/ofertas-curso" "{
+        OFERTA_CURSO_ID=$(post_tolerante "/api/configuracao/admin/ofertas-curso" "uniplus.configuracao.oferta_curso.codigo_ja_em_uso" "{
             \"cursoId\": \"$CURSO_ID\", \"localOfertaId\": \"$LOCAL_OFERTA_ID\",
             \"unidadeOfertanteOrigemId\": \"$UNIDADE_OFERTANTE_ID\", \"codigo\": \"OFERTA_MEDICINA_INTEGRAL\",
             \"programaDeOferta\": \"REGULAR\",
@@ -342,7 +365,7 @@ setup_configuracao() {
 
     # Referência demográfica usada na distribuição de vagas do processo.
     local censo="IBGE 2022/2010 PA" referencia_demografica
-    RESERVA_DEMOGRAFICA_ID=$(post_tolerante "/api/configuracao/admin/referencias-reserva-demografica" "{
+    RESERVA_DEMOGRAFICA_ID=$(post_tolerante "/api/configuracao/admin/referencias-reserva-demografica" "uniplus.configuracao.referencia_reserva_demografica.censo_ja_existe" "{
         \"censoReferencia\": \"$censo\",
         \"ppiPercentual\": 80.49, \"quilombolaPercentual\": 1.66, \"pcdPercentual\": 6.65,
         \"baseLegal\": \"Edital Medicina 2027, Anexo II, nota 2\"
@@ -388,7 +411,7 @@ setup_configuracao() {
         ["OUTRA_CONDICAO", "Outra condição específica", "Condição específica que não consta da lista."]
     ][] | @tsv')
     while IFS=$'\t' read -r codigo nome descricao; do
-        id=$(post_tolerante "/api/configuracao/admin/condicoes-atendimento" "$(jq -nc \
+        id=$(post_tolerante "/api/configuracao/admin/condicoes-atendimento" "uniplus.configuracao.condicao_atendimento.codigo_ja_existe" "$(jq -nc \
             --arg c "$codigo" --arg n "$nome" --arg d "$descricao" '{codigo: $c, nome: $n, descricao: $d}')")
         [ -z "$id" ] && id=$(api_get "/api/configuracao/condicoes-atendimento?limit=100" | jq -r --arg c "$codigo" '.[] | select(.codigo==$c) | .id')
         exigir_id "condição de atendimento $codigo" "$id"
@@ -411,7 +434,7 @@ setup_configuracao() {
         ["TRANSCRITOR", "Transcritor", "Pessoa que transcreve as respostas do candidato."]
     ][] | @tsv')
     while IFS=$'\t' read -r codigo nome descricao; do
-        id=$(post_tolerante "/api/configuracao/admin/recursos-acessibilidade" "$(jq -nc \
+        id=$(post_tolerante "/api/configuracao/admin/recursos-acessibilidade" "uniplus.configuracao.recurso_acessibilidade.codigo_ja_existe uniplus.configuracao.recurso_acessibilidade.nome_ja_existe" "$(jq -nc \
             --arg c "$codigo" --arg n "$nome" --arg d "$descricao" '{codigo: $c, nome: $n, descricao: $d}')")
         [ -z "$id" ] && id=$(api_get "/api/configuracao/recursos-acessibilidade?limit=100" | jq -r --arg c "$codigo" '.[] | select(.codigo==$c) | .id')
         exigir_id "recurso de acessibilidade $codigo" "$id"
@@ -430,7 +453,7 @@ setup_configuracao() {
         ["FIBROMIALGIA", "Fibromialgia"]
     ][] | @tsv')
     while IFS=$'\t' read -r codigo nome; do
-        id=$(post_tolerante "/api/configuracao/admin/tipos-deficiencia" "{
+        id=$(post_tolerante "/api/configuracao/admin/tipos-deficiencia" "uniplus.configuracao.tipo_deficiencia.codigo_ja_existe uniplus.configuracao.tipo_deficiencia.nome_ja_existe" "{
             \"codigo\": \"$codigo\", \"nome\": \"$nome\", \"descricao\": \"$nome, conforme laudo.\", \"permanente\": true
         }")
         [ -z "$id" ] && id=$(api_get "/api/configuracao/tipos-deficiencia?limit=100" | jq -r --arg c "$codigo" '.[] | select(.codigo==$c) | .id')
@@ -484,7 +507,7 @@ setup_configuracao() {
 ]
 JSON
     )
-    BASE_LEGAL_FADA_ID=$(post_tolerante "/api/configuracao/admin/bases-legais-fada" "$(jq -nc \
+    BASE_LEGAL_FADA_ID=$(post_tolerante "/api/configuracao/admin/bases-legais-fada" "uniplus.configuracao.base_legal_do_fada.codigo_ja_existe" "$(jq -nc \
         --arg identificacao "$fada_identificacao" --argjson municipios "$municipios_fada" \
         '{tipoInstrumento: "EDITAL", identificacao: $identificacao,
           descricao: "FADA", municipios: $municipios}')")
@@ -522,7 +545,7 @@ JSON
     local calendario_id
     calendario_id=$(api_get "/api/configuracao/calendarios-dias-uteis?limit=100" | jq -r '.[] | select(.vigente==true) | .id' | head -1)
     if [ -z "$calendario_id" ]; then
-        calendario_id=$(post_tolerante "/api/configuracao/admin/calendarios-dias-uteis" '{
+        calendario_id=$(post_tolerante "/api/configuracao/admin/calendarios-dias-uteis" "" '{
             "versaoDoCalendario": "roteiro-base",
             "diasNaoUteis": [
                 {"abrangencia": "NACIONAL", "municipioIbge": null, "municipioNome": null,
@@ -815,30 +838,107 @@ definir_criterios_desempate() {
     ok "critério de desempate definido (maior idade)"
 }
 
+# Os dois roteiros usam o quadro da Resolução nº 805/2024/Consepe (Anexo I).
+# Cada linha existente é conferida antes de ser reaproveitada; o corte de 400
+# na redação consta do quadro para todos os grupos.
+conferir_pesos_existentes() {
+    local grupo="$1" esperado="$2"
+    local caminho='/api/configuracao/pesos-area-enem?limit=100' resposta codigo corpo cabecalhos proxima encontrado diferencas
+    while [ -n "$caminho" ]; do
+        resposta=$(curl -sS -i -w '\n%{http_code}' "$API_URL$caminho" -H "Authorization: Bearer $TOKEN")
+        codigo=$(tail -n1 <<< "$resposta")
+        corpo=$(sed '1,/^\r\{0,1\}$/d; $d' <<< "$resposta")
+        [ "$codigo" = "200" ] || fail "GET $caminho → $codigo: $corpo"
+        encontrado=$(jq -c --arg r "$RESOLUCAO_PESOS" --arg g "$grupo" \
+            '[.[] | select(.resolucao == $r and .grupoCurso.codigo == $g)]' <<< "$corpo")
+        if [ "$(jq 'length' <<< "$encontrado")" -gt 0 ]; then
+            diferencas=$(jq -r --argjson esperado "$esperado" '
+                def areas: map({codigo, peso, corte}) | sort_by(.codigo, .peso, .corte);
+                (.[0].areas | areas) as $cadastradas |
+                ($esperado.areas | areas) as $previstas |
+                if length != 1 then "mais de um cadastro encontrado"
+                elif $cadastradas != $previstas then
+                    "áreas, pesos ou cortes: cadastrado=\($cadastradas | tojson); esperado=\($previstas | tojson)"
+                else empty end' <<< "$encontrado")
+            [ -z "$diferencas" ] || fail "pesos da resolução '$RESOLUCAO_PESOS', grupo $grupo divergem: $diferencas. Para continuar, corrija o cadastro ou suba a base do zero."
+            return
+        fi
+        cabecalhos=$(sed -n '1,/^\r\{0,1\}$/p' <<< "$resposta")
+        proxima=$(tr -d '\r' <<< "$cabecalhos" | grep -i '^link:' | tr ',' '\n' | grep 'rel="next"' | sed -n 's/.*<[^>?]*?\([^>]*\)>.*/\1/p' || true)
+        caminho="${proxima:+/api/configuracao/pesos-area-enem?$proxima}"
+    done
+    fail "o cadastro da resolução '$RESOLUCAO_PESOS', grupo $grupo não foi encontrado após o conflito. Confira o cadastro ou suba a base do zero."
+}
+
+cadastrar_pesos_por_area() {
+    log "Setup — quadro de pesos por área do ENEM ($RESOLUCAO_PESOS)"
+    local quadro grupo corpo id
+    quadro='{
+        "HUMANISTICA_I":      {"CIENCIAS_DA_NATUREZA": 2.0, "CIENCIAS_HUMANAS": 2.0, "LINGUAGENS": 2.0, "MATEMATICA": 2.0, "REDACAO": 2.0},
+        "HUMANISTICA_II":     {"CIENCIAS_DA_NATUREZA": 1.5, "CIENCIAS_HUMANAS": 2.5, "LINGUAGENS": 2.5, "MATEMATICA": 1.5, "REDACAO": 2.0},
+        "SAUDE_E_BIOLOGICAS": {"CIENCIAS_DA_NATUREZA": 2.0, "CIENCIAS_HUMANAS": 2.0, "LINGUAGENS": 2.0, "MATEMATICA": 2.0, "REDACAO": 2.0},
+        "TECNOLOGICA":        {"CIENCIAS_DA_NATUREZA": 2.5, "CIENCIAS_HUMANAS": 1.5, "LINGUAGENS": 1.5, "MATEMATICA": 2.5, "REDACAO": 2.0}
+    }'
+    for grupo in $(jq -r 'keys[]' <<< "$quadro"); do
+        corpo=$(jq -nc \
+            --arg r "$RESOLUCAO_PESOS" --arg g "$grupo" --argjson q "$quadro" '{
+            resolucao: $r, grupoCurso: $g, baseLegal: "Resolução nº 805/2024/Consepe - Anexo I",
+            areas: ($q[$g] | to_entries | map({codigo: .key, peso: .value, corte: (if .key == "REDACAO" then 400 else null end)}))
+        }')
+        id=$(post_tolerante "/api/configuracao/admin/pesos-area-enem" "uniplus.configuracao.peso_area_enem.par_ja_existe" "$corpo")
+        if [ -z "$id" ]; then
+            conferir_pesos_existentes "$grupo" "$corpo"
+        fi
+    done
+    ok "pesos cadastrados ou reaproveitados para os quatro grupos"
+}
+
 definir_classificacao() {
-    log "Definir Classificação"
-    # A minuta remete os pesos à Resolução nº 966/2026 e não os traz; a nota
-    # do ENEM entra importada.
-    api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/classificacao" '{
-        "regraCalculoCodigo": "CLASSIFICACAO_IMPORTADA", "regraCalculoVersao": "v1",
-        "regraArredondamentoCodigo": null, "regraArredondamentoVersao": null,
-        "casasArredondamento": null,
-        "regraOrdemAlocacaoCodigo": "ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA", "regraOrdemAlocacaoVersao": "v1",
-        "regrasEliminacao": [], "baseadoEmEnem": true
-    }' >/dev/null
-    ok "classificação definida com nota do ENEM importada"
+    log "Definir Classificação (média ponderada pelos pesos por área)"
+    # A minuta cita a Resolução nº 966/2026 sem trazer os pesos. Até ela ser
+    # fornecida, usamos para teste os pesos da Resolução nº 805/2024.
+    api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/classificacao" "$(jq -nc --arg r "$RESOLUCAO_PESOS" '{
+        regraCalculoCodigo: "FORMULA_MEDIA_PONDERADA", regraCalculoVersao: "v1",
+        regraArredondamentoCodigo: "PRECISAO_TRUNCAR", regraArredondamentoVersao: "v1",
+        casasArredondamento: 2,
+        regraOrdemAlocacaoCodigo: "ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA", regraOrdemAlocacaoVersao: "v1",
+        regrasEliminacao: [], baseadoEmEnem: true, resolucaoPesoAreaEnem: $r, escalaNotaFinal: 1000
+    }')" >/dev/null
+    ok "classificação definida pela média ponderada das áreas do ENEM"
+}
+
+obter_fase_classificacao() {
+    FASE_CLASSIFICACAO_ID=$(api_get "/api/configuracao/tipos-de-fase?limit=100" | jq -r '.[] | select(.codigo=="CLASSIFICACAO") | .id')
+    exigir_id "FASE_CLASSIFICACAO_ID" "$FASE_CLASSIFICACAO_ID"
+}
+
+definir_etapa_nota_do_enem() {
+    log "Definir a etapa de nota do ENEM"
+    local tipo_id
+    tipo_id=$(api_get "/api/configuracao/tipos-etapa?limit=100" | jq -r '.[] | select(.avaliacao.notaDeOrigemNoEnem==true and .ativo==true) | .id' | head -1)
+    exigir_id "tipo de etapa com nota de origem no ENEM" "$tipo_id"
+    api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/etapas" "$(jq -nc --arg t "$tipo_id" '[{
+        nome: "Nota do ENEM", carater: "AMBAS", tipoEtapaOrigemId: $t, peso: 1, notaMinima: null,
+        ordem: 1, faseCodigo: "CLASSIFICACAO", produtos: [], inicio: null, fim: null,
+        bancas: [], recursos: []
+    }]')" >/dev/null
+    ETAPA_ID=$(api_get "/api/selecao/processos-seletivos/$PROCESSO_ID" | jq -r '.etapas[0].id')
+    exigir_id "ETAPA_ID" "$ETAPA_ID"
+    ok "etapa=$ETAPA_ID"
 }
 
 definir_edicoes_enem() {
     log "Declarar as edições do ENEM admitidas (2024, 2025 e 2026)"
-    # Item 1.2: o candidato escolhe a edição entre as três, sem troca depois do
-    # fim da inscrição (itens 5.2 e 5.3).
+    # Item 1.2 da minuta: o candidato escolhe uma edição entre as três, sem
+    # troca depois do fim da inscrição (itens 5.2 e 5.3).
     api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/dados/EDICOES_DO_ENEM/opcoes" '{
         "opcoes": [
             {"codigo": "2024", "rotulo": "ENEM 2024"},
             {"codigo": "2025", "rotulo": "ENEM 2025"},
             {"codigo": "2026", "rotulo": "ENEM 2026"}
-        ]
+        ],
+        "quantidadeMinimaDeEscolhas": null,
+        "quantidadeMaximaDeEscolhas": 1
     }' >/dev/null
     ok "edições do ENEM declaradas"
 }
@@ -1020,7 +1120,7 @@ buscar_motivo_da_homologacao() {
 escolher_motivo_da_homologacao() {
     log "Escolher o motivo desfavorável da homologação das inscrições"
     local motivo_id
-    motivo_id=$(post_tolerante "/api/selecao/admin/motivos-de-decisao" '{
+    motivo_id=$(post_tolerante "/api/selecao/admin/motivos-de-decisao" "uniplus.selecao.motivo_de_decisao.codigo_ja_existe" '{
         "tipo": "HOMOLOGACAO_DAS_INSCRICOES", "codigo": "SEM_RESULTADO_INEP",
         "descricao": "Sem resultado no retorno do INEP para a edição indicada",
         "subclassificacao": null, "sentido": "DESFAVORAVEL"
@@ -1084,6 +1184,10 @@ aplicar_modelo_inscricao() {
     apresentado=$(formulario_apresentado INSCRICAO)
     jq -e '(.formulario.titulo | type == "string" and length > 0) and (.formulario.paginas | length > 0)' <<< "$apresentado" >/dev/null \
         || fail "formulário INSCRICAO sem título ou sem páginas — a aplicação do modelo falhou em silêncio?"
+    jq -e 'any(.formulario.regras.paginas[];
+        .exibicao == null and any(.itens[]; .dadoCodigo == "EDICOES_DO_ENEM" and
+            .regras.exibicao == null and .regras.obrigatoriedade.tipo == "SEMPRE"))' <<< "$apresentado" >/dev/null \
+        || fail "formulário de inscrição deve pedir a edição do ENEM a todos, em seção sempre visível"
     ok "modelo de inscrição aplicado"
 }
 
@@ -1306,6 +1410,8 @@ main() {
     setup_organizacao
     garantir_acesso_na_unidade "$UNIDADE_ID"
     setup_configuracao
+    cadastrar_pesos_por_area
+    obter_fase_classificacao
     conferir_modelo_inscricao
     criar_processo
     if [ "$PROCESSO_JA_PUBLICADO" = "true" ]; then
@@ -1327,6 +1433,7 @@ main() {
     definir_taxa_inscricao
     definir_cronograma_fases
     escolher_motivo_da_homologacao
+    definir_etapa_nota_do_enem
     aplicar_modelo_inscricao
     aplicar_modelo_habilitacao
     definir_documentos_exigidos
