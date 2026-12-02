@@ -8,6 +8,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Repositório da inscrição do candidato (issue #1858, ADR-0121).</summary>
 public interface IInscricaoRepository
 {
+    Task<string?> ObterContaPorIdECpfAsync(Guid id, Cpf cpf, CancellationToken cancellationToken = default);
+
+    Task<Inscricao?> ObterPorIdECpfEContaAsync(Guid id, Cpf cpf, string contaId, CancellationToken cancellationToken = default);
+
     Task<Inscricao?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
