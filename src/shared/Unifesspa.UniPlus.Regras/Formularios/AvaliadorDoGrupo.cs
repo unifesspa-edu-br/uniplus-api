@@ -45,13 +45,13 @@ internal sealed class AvaliadorDoGrupo
         {
             throw new ArgumentException($"A identidade '{repetida.Key}' aparece em mais de uma ocorrência do grupo '{_grupo.Codigo}'.", nameof(entrada));
         }
-        return AvaliarOcorrencias(respondidas, semResposta);
+        return AvaliarOcorrencias(respondidas, semResposta, entrada);
     }
 
-    private AvaliacaoGrupo AvaliarOcorrencias(IReadOnlyList<OcorrenciaRespondida> respondidas, EstadoDado semResposta)
+    private AvaliacaoGrupo AvaliarOcorrencias(IReadOnlyList<OcorrenciaRespondida> respondidas, EstadoDado semResposta, EntradaAvaliacaoFormulario entrada)
     {
         AvaliacaoOcorrencia[] ocorrencias = [.. respondidas.Select(ocorrencia =>
-            new AvaliadorDaOcorrencia(_paginaCodigo, _paginaConcluida, _contexto, ocorrencia).Avaliar(_grupo.Subitens))];
+            new AvaliadorDaOcorrencia(_paginaCodigo, _paginaConcluida, _contexto, ocorrencia, entrada).Avaliar(_grupo))];
         bool contagemValida = _grupo.ContagemValida(ocorrencias.Length, _obrigatorio);
         bool candidatoValido = _grupo.OcorrenciaDoCandidatoValida(respondidas);
         if (!contagemValida || !candidatoValido)

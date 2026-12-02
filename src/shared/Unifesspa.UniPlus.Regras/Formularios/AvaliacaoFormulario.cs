@@ -24,6 +24,9 @@ public sealed record EntradaAvaliacaoFormulario(
     EnvioDasRespostas? Envio,
     IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaRespondida>>? RespostasDosGrupos = null)
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyDictionary<string, DateOnly> Referencias { get; init; } = System.Collections.Frozen.FrozenDictionary<string, DateOnly>.Empty;
+
     public static EntradaAvaliacaoFormulario SoComRespostas(IReadOnlyDictionary<string, JsonElement> respostas) =>
         new(respostas, new HashSet<string>(StringComparer.Ordinal), new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), null);
 }
@@ -46,6 +49,12 @@ public sealed record EnvioDasRespostas(DateTimeOffset Instante, TimeZoneInfo Fus
 /// </summary>
 public sealed record OcorrenciaRespondida(string Id, IReadOnlyDictionary<string, JsonElement> Respostas)
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyDictionary<string, RespostaCalculadaComData> Calculadas { get; init; } = System.Collections.Frozen.FrozenDictionary<string, RespostaCalculadaComData>.Empty;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public DateOnly? NascimentoNaRespostaGravada { get; init; }
+
     public string Id { get; } = !string.IsNullOrWhiteSpace(Id) ? Id : throw new ArgumentException("A ocorrência precisa de identidade.", nameof(Id));
 }
 
@@ -120,7 +129,11 @@ public sealed record AvaliacaoOcorrencia(
     string Id,
     IReadOnlyList<AvaliacaoItem> Itens,
     IReadOnlyDictionary<string, DadoResolvido> Dados,
-    EstadoDado Estado);
+    EstadoDado Estado)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyDictionary<string, RespostaCalculadaComData> Calculadas { get; init; } = System.Collections.Frozen.FrozenDictionary<string, RespostaCalculadaComData>.Empty;
+}
 
 /// <summary>
 /// A avaliação de um item: se aparece, se é obrigatório, quais restrições a resposta viola e se a
