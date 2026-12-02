@@ -30,6 +30,16 @@ public sealed class FormularioDaInscricaoTests
         Completo().Should().NotBe(Completo(alteracao));
     }
 
+    [Theory]
+    [InlineData("versao", false)]
+    [InlineData("preenchimento", false)]
+    [InlineData("derivado", true)]
+    [InlineData("definicao", true)]
+    public void TemOMesmoConteudoQue_VariacaoDoFormulario_ComparaVersaoEPreenchimento(string alteracao, bool esperado)
+    {
+        Completo().TemOMesmoConteudoQue(Completo(alteracao)).Should().Be(esperado);
+    }
+
     private static FormularioDaInscricao Completo(string? alteracao = null) => FormularioDaInscricao.Reidratar(
         alteracao == "versao" ? Guid.NewGuid() : Guid.Empty,
         PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null),
