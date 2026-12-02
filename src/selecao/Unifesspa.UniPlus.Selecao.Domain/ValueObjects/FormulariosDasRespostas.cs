@@ -32,14 +32,29 @@ public sealed class FormulariosDasRespostas : IEquatable<FormulariosDasRespostas
         Retirados = anterior.Retirados.Concat(anterior._fases.Keys).Except(_fases.Keys, StringComparer.Ordinal)
             .ToFrozenSet(StringComparer.Ordinal),
     };
+    internal FormulariosDasRespostas Unir(FormulariosDasRespostas parte, string formularioCodigo) => Reidratar(
+        Unir(_dados, parte._dados.Where(p => p.Value == formularioCodigo)),
+        Unir(_grupos, parte._grupos.Where(p => p.Value == formularioCodigo)),
+        Unir(_fases, parte._fases.Where(p => p.Key == formularioCodigo)),
+        Retirados.Concat(parte.Retirados.Where(c => c == formularioCodigo))
+            .Except(_fases.Keys.Concat(parte._fases.Keys.Where(c => c == formularioCodigo)), StringComparer.Ordinal));
+
+    private static Dictionary<string, string> Unir(FrozenDictionary<string, string> atual, IEnumerable<KeyValuePair<string, string>> parte)
+    {
+        Dictionary<string, string> resultado = new(atual, StringComparer.Ordinal);
+        foreach ((string chave, string valor) in parte) resultado[chave] = valor;
+        return resultado;
+    }
     public string? FormularioDoDado(string codigo) => _dados.GetValueOrDefault(codigo);
     public string? FormularioDoGrupo(string codigo) => _grupos.GetValueOrDefault(codigo);
     public string? FaseDoFormulario(string codigo) => _fases.GetValueOrDefault(codigo);
 
     public bool Equals(FormulariosDasRespostas? outro) => outro is not null
-        && Iguais(_dados, outro._dados) && Iguais(_grupos, outro._grupos) && Iguais(_fases, outro._fases);
+        && Iguais(_dados, outro._dados) && Iguais(_grupos, outro._grupos) && Iguais(_fases, outro._fases)
+        && Retirados.SetEquals(outro.Retirados);
     public override bool Equals(object? obj) => obj is FormulariosDasRespostas outro && Equals(outro);
-    public override int GetHashCode() => HashCode.Combine(_dados.Count, _grupos.Count, _fases.Count);
+    public override int GetHashCode() => HashCode.Combine(_dados.Count, _grupos.Count, _fases.Count,
+        Retirados.Aggregate(0, static (hash, codigo) => hash ^ StringComparer.Ordinal.GetHashCode(codigo)));
     private static bool Iguais(FrozenDictionary<string, string> primeiro, FrozenDictionary<string, string> segundo) =>
         primeiro.Count == segundo.Count && primeiro.All(par => segundo.TryGetValue(par.Key, out string? valor) && par.Value == valor);
 }

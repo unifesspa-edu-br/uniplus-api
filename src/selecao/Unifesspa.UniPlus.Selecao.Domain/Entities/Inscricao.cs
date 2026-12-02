@@ -24,7 +24,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// que determina a cifra dos identificadores na persistência (ADR-0121). A revisão e a versão compõem o ETag;
 /// a revisão também detecta gravações concorrentes no banco após a conferência do If-Match (ADR-0119).
 /// </remarks>
-public sealed partial class Inscricao : EntityBase
+public sealed class Inscricao : EntityBase
 {
     public Guid ProcessoSeletivoId { get; private set; }
 
@@ -376,4 +376,23 @@ public sealed partial class Inscricao : EntityBase
         [.. PreenchimentoDoCandidato.ParaValidacao(Formulario.Preenchimento.Opcoes, Formulario.Preenchimento.RespostasAposMesclar(respostasRecebidas),
             Formulario.Preenchimento.Grupos, Formulario.Preenchimento.Aceites).RecusasDoEndereco(admitidas, envio: true)];
 
+    public Result SalvarNaCorrecao(CorrecaoPendente correcao, PreenchimentoDoCandidato recebido,
+        RespostasAdmitidas admitidas, PrecondicaoIfMatch precondicao)
+    {
+        ArgumentNullException.ThrowIfNull(correcao);
+        if (ConferirNaoCancelada() is { } cancelada) return Result.Failure(cancelada);
+        if (ConferirPrecondicao(precondicao) is { } recusada) return Result.Failure(recusada);
+        Result resultado = correcao.Salvar(recebido, admitidas, Titular);
+        if (resultado.IsFailure) return resultado;
+        Revisao++;
+        return Result.Success();
+    }
+
+    // A avaliação e a resposta leem Formulario; esta visão não deve ser gravada.
+    public Inscricao ComACorrecao(CorrecaoPendente correcao)
+    {
+        ArgumentNullException.ThrowIfNull(correcao);
+        return Reidratar(Id, ProcessoSeletivoId, Titular, Estado, correcao.Formulario, Revisao,
+            new DatasDeGravacaoDaInscricao(CreatedAt, UpdatedAt));
+    }
 }

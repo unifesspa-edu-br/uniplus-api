@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -30,6 +31,9 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
     public IReadOnlyDictionary<string, DefinicaoDaResposta> DefinicoesDasRespostas { get; }
 
     public FormulariosDasRespostas FormulariosDasRespostas { get; }
+
+    public bool TemOMesmoConteudoQue(FormularioDaInscricao? outro) => outro is not null
+        && VersaoFormularioId == outro.VersaoFormularioId && Preenchimento.Equals(outro.Preenchimento);
 
     public bool Equals(FormularioDaInscricao? outro) => outro is not null && VersaoFormularioId == outro.VersaoFormularioId
         && Preenchimento.Equals(outro.Preenchimento) && Derivados.Count == outro.Derivados.Count
@@ -130,6 +134,68 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
             })], StringComparer.Ordinal)));
     }
 
+    internal FormularioDaInscricao ParteDoFormulario(string formularioCodigo, bool levaAsOpcoes)
+    {
+        PreenchimentoDoCandidato preenchimento = PreenchimentoDoCandidato.Criar(
+            levaAsOpcoes ? Preenchimento.Opcoes : OpcoesDeCursoDaInscricao.Reidratar(null, null),
+            Selecionar(Preenchimento.Respostas, codigo => FormulariosDasRespostas.FormularioDoDado(codigo) == formularioCodigo),
+            Selecionar(Preenchimento.Grupos, codigo => FormulariosDasRespostas.FormularioDoGrupo(codigo) == formularioCodigo),
+            [.. Preenchimento.Aceites.Where(a => a.FormularioCodigo == formularioCodigo)]);
+        return Reidratar(VersaoFormularioId, preenchimento, new Dictionary<string, JsonElement>(), DefinicoesDasRespostas, FormulariosDasRespostas);
+    }
+
+    internal FormularioDaInscricao ComParte(FormularioDaInscricao parte, string formularioCodigo)
+    {
+        ArgumentNullException.ThrowIfNull(parte);
+        PreenchimentoDoCandidato preenchimento = PreenchimentoDoCandidato.Criar(
+            FormulariosDasRespostas.FormularioDoDado(ConjuntoBasicoDaInscricao.Cpf) == formularioCodigo ? parte.Preenchimento.Opcoes : Preenchimento.Opcoes,
+            Substituir(Preenchimento.Respostas, parte.Preenchimento.Respostas, codigo => FormulariosDasRespostas.FormularioDoDado(codigo) == formularioCodigo,
+                codigo => parte.FormulariosDasRespostas.FormularioDoDado(codigo) == formularioCodigo),
+            Substituir(Preenchimento.Grupos, parte.Preenchimento.Grupos, codigo => FormulariosDasRespostas.FormularioDoGrupo(codigo) == formularioCodigo,
+                codigo => parte.FormulariosDasRespostas.FormularioDoGrupo(codigo) == formularioCodigo),
+            AceitesComParte(parte.Preenchimento.Aceites, formularioCodigo));
+        return new(VersaoFormularioId, preenchimento, Derivados, DefinicoesComParte(parte, formularioCodigo),
+            FormulariosDasRespostas.Unir(parte.FormulariosDasRespostas, formularioCodigo));
+    }
+
+    private ReadOnlyDictionary<string, DefinicaoDaResposta> DefinicoesComParte(FormularioDaInscricao parte, string formularioCodigo)
+    {
+        HashSet<string> codigos = parte.FormulariosDasRespostas.Dados.Where(p => p.Value == formularioCodigo)
+            .Select(static p => p.Key).ToHashSet(StringComparer.Ordinal);
+        foreach ((string grupo, IReadOnlyList<OcorrenciaDeGrupoInscricao> ocorrencias) in parte.Preenchimento.Grupos)
+            if (parte.FormulariosDasRespostas.FormularioDoGrupo(grupo) == formularioCodigo)
+                foreach (OcorrenciaDeGrupoInscricao ocorrencia in ocorrencias) codigos.UnionWith(ocorrencia.Respostas.Keys.Where(c => parte.FormulariosDasRespostas.FormularioDoDado(c) is null));
+        codigos.UnionWith(parte.FormulariosDasRespostas.Grupos.Where(p => p.Value == formularioCodigo).Select(static p => p.Key));
+        Dictionary<string, DefinicaoDaResposta> definicoes = new(DefinicoesDasRespostas, StringComparer.Ordinal);
+        foreach ((string codigo, DefinicaoDaResposta definicao) in parte.DefinicoesDasRespostas.Where(d => codigos.Contains(d.Key)))
+            definicoes[codigo] = definicao;
+        return CopiarDefinicoes(definicoes);
+    }
+
+    private List<AceiteDeTermo> AceitesComParte(IReadOnlyList<AceiteDeTermo> aceites, string formularioCodigo)
+    {
+        using IEnumerator<AceiteDeTermo> substitutos = aceites.Where(a => a.FormularioCodigo == formularioCodigo).GetEnumerator();
+        List<AceiteDeTermo> resultado = [];
+        foreach (AceiteDeTermo aceite in Preenchimento.Aceites)
+        {
+            if (aceite.FormularioCodigo != formularioCodigo) resultado.Add(aceite);
+            else if (substitutos.MoveNext()) resultado.Add(substitutos.Current);
+        }
+        while (substitutos.MoveNext()) resultado.Add(substitutos.Current);
+        return resultado;
+    }
+
+    private static Dictionary<string, T> Selecionar<T>(IReadOnlyDictionary<string, T> itens, Func<string, bool> pertence) =>
+        itens.Where(item => pertence(item.Key)).ToDictionary(static item => item.Key, static item => item.Value, StringComparer.Ordinal);
+
+    private static Dictionary<string, T> Substituir<T>(IReadOnlyDictionary<string, T> atuais, IReadOnlyDictionary<string, T> parte,
+        Func<string, bool> pertenceAoAtual, Func<string, bool> pertenceAParte)
+    {
+        Dictionary<string, T> resultado = Selecionar(atuais, codigo => !pertenceAoAtual(codigo));
+        foreach ((string codigo, T valor) in Selecionar(parte, pertenceAParte)) resultado[codigo] = valor;
+        return resultado;
+    }
+
     internal FormularioDaInscricao NaVersao(Guid versao) => new(versao, Preenchimento, Derivados, DefinicoesDasRespostas, FormulariosDasRespostas);
     internal FormularioDaInscricao ComPrimeiraAdmitida(RespostasAdmitidas admitidas)
     {
@@ -155,6 +221,10 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
         ComPreenchimento(Preenchimento.CanonizarGrupos(grupos, admitidas.Definicoes));
     internal FormularioDaInscricao ComAceites(IReadOnlyList<AceiteDeTermo> aceites) => ComPreenchimento(Preenchimento.ComAceites(aceites));
     internal FormularioDaInscricao ComPreenchimento(PreenchimentoDoCandidato preenchimento) => new(VersaoFormularioId, preenchimento, Derivados, DefinicoesDasRespostas, FormulariosDasRespostas);
+    public FormularioDaInscricao SemDerivadosDe(IReadOnlySet<string> respostasAlteradas) => ComDerivados(
+        Derivados.Where(d => !DerivadosDoSistema.Dependencias.TryGetValue(d.Key, out IReadOnlyList<string>? dependencias)
+            || !dependencias.Any(respostasAlteradas.Contains)).ToDictionary(static d => d.Key, static d => d.Value, StringComparer.Ordinal));
+
     internal FormularioDaInscricao ComDerivados(IReadOnlyDictionary<string, JsonElement> derivados) => new(VersaoFormularioId, Preenchimento, CopiarDerivados(derivados), DefinicoesDasRespostas, FormulariosDasRespostas);
     internal FormularioDaInscricao ComDefinicoes(IEnumerable<KeyValuePair<string, DefinicaoDaResposta>> definicoes) => new(VersaoFormularioId, Preenchimento, Derivados, CopiarDefinicoes(ComIdentificadoresCifrados(definicoes)), FormulariosDasRespostas);
 
