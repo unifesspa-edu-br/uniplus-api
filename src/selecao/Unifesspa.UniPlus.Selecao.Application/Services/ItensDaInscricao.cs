@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Domain.Cidades;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -32,14 +33,15 @@ internal static class ItensDaInscricao
         IReadOnlyDictionary<string, JsonElement> respostas,
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> gruposRespondidos,
         DadosDaVersao dados,
-        bool podeRevelar)
+        bool podeRevelar,
+        IPermissoesDaProjecao? decisoes = null)
     {
         ArgumentNullException.ThrowIfNull(respostas);
         ArgumentNullException.ThrowIfNull(gruposRespondidos);
         ArgumentNullException.ThrowIfNull(dados);
 
         return AgruparPorSecao(
-            ItensDeFora(respostas, dados, podeRevelar), GruposRespondidos(gruposRespondidos, dados, podeRevelar), dados.TitulosDasSecoes);
+            ItensDeFora(respostas, dados, podeRevelar), GruposRespondidos(gruposRespondidos, dados, podeRevelar, decisoes), dados.TitulosDasSecoes);
     }
 
     private sealed record ItemNaSecao(int Ordem, string Secao, ItemDeRespostaDto Item);
@@ -61,24 +63,32 @@ internal static class ItensDaInscricao
     }
 
     private static List<GrupoNaSecao> GruposRespondidos(
-        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> respondidos, DadosDaVersao dados, bool podeRevelar) =>
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> respondidos, DadosDaVersao dados, bool podeRevelar, IPermissoesDaProjecao? decisoes) =>
     [
-        .. dados.Grupos
-            .Where(g => respondidos.ContainsKey(g.Codigo))
-            .Select(g => new GrupoNaSecao(
-                g.Ordem,
-                g.Secao ?? string.Empty,
-                new GrupoDaInscricaoDto(g.Codigo, g.Rotulo, [.. respondidos[g.Codigo].Select(o => Ocorrencia(g, o, podeRevelar))]))),
+        .. dados.Grupos.Where(g => respondidos.ContainsKey(g.Codigo))
+            .Select(g => GrupoRespondido(g, respondidos[g.Codigo], dados, podeRevelar, decisoes)),
     ];
 
-    private static OcorrenciaDaInscricaoDto Ocorrencia(GrupoDoProcesso grupo, OcorrenciaDeGrupoInscricao ocorrencia, bool podeRevelar) =>
+    private static GrupoNaSecao GrupoRespondido(GrupoDoProcesso grupo, IReadOnlyList<OcorrenciaDeGrupoInscricao> pessoas,
+        DadosDaVersao dados, bool podeRevelar, IPermissoesDaProjecao? decisoes)
+    {
+        bool candidataUnica = pessoas.Count(p => CandidatoComoMembro.EhDoCandidato(p.Respostas)) == 1;
+        OcorrenciaDaInscricaoDto[] ocorrencias = [.. pessoas.Select(p => Ocorrencia(grupo, p, candidataUnica, dados, podeRevelar, decisoes))];
+        return new GrupoNaSecao(grupo.Ordem, grupo.Secao ?? string.Empty, new GrupoDaInscricaoDto(grupo.Codigo, grupo.Rotulo, ocorrencias));
+    }
+
+    private static OcorrenciaDaInscricaoDto Ocorrencia(GrupoDoProcesso grupo, OcorrenciaDeGrupoInscricao ocorrencia,
+        bool candidataUnica, DadosDaVersao dados, bool podeRevelar, IPermissoesDaProjecao? decisoes) =>
         new(
             ocorrencia.Id,
             [.. ocorrencia.Respostas
                 .Where(r => grupo.Subitens.ContainsKey(r.Key))
                 .OrderBy(r => grupo.Subitens[r.Key].Ordem)
                 .Select(r => Item(grupo.Subitens[r.Key], r.Value, podeRevelar))
-                .OfType<ItemDeRespostaDto>()]);
+                .OfType<ItemDeRespostaDto>(),
+             .. Derivados(ocorrencia.Calculadas
+                .Where(p => decisoes is null || ProtecaoDaIdadeNaFamilia.Permite(p.Key, grupo, ocorrencia, candidataUnica, dados, decisoes))
+                .ToDictionary(static p => p.Key, static p => p.Value.Resposta, StringComparer.Ordinal), dados)]);
 
     private static List<SecaoDaInscricaoDto> AgruparPorSecao(
         List<ItemNaSecao> itens, List<GrupoNaSecao> grupos, IReadOnlyDictionary<string, string> titulos) =>

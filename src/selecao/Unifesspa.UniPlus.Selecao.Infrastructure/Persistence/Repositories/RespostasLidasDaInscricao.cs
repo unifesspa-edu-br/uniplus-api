@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
+using System.Collections.Frozen;
 using System.Text.Json;
+
+using Unifesspa.UniPlus.Regras.Formularios;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -31,6 +34,9 @@ internal sealed class RespostasLidasDaInscricao
             static o => o.Id, static _ => new Dictionary<string, JsonElement>(StringComparer.Ordinal));
     }
 
+    private readonly Dictionary<(Guid Pessoa, string Codigo), DateOnly> _referencias = [];
+    public DateOnly? ReferenciaDaFaixaEtaria { get; private set; }
+
     public IReadOnlyDictionary<string, JsonElement> Informadas => _informadas;
 
     public IReadOnlyDictionary<string, JsonElement> Derivadas => _derivadas;
@@ -40,9 +46,13 @@ internal sealed class RespostasLidasDaInscricao
     public IReadOnlyDictionary<string, JsonElement> CalculadasDaOcorrencia(Guid ocorrenciaId) => _calculadasPorOcorrencia[ocorrenciaId];
 
     public void AcrescentarDado(
-        Guid? ocorrenciaId, OrigemDaResposta origem, string dadoCodigo, JsonElement valor, DefinicaoDaResposta definicao)
+        Guid? ocorrenciaId, OrigemDaResposta origem, string dadoCodigo, JsonElement valor, DefinicaoDaResposta definicao, DateOnly? referencia = null)
     {
         Destino(ocorrenciaId, origem)[dadoCodigo] = valor;
+        if (ocorrenciaId is { } pessoa && referencia is { } dia)
+            _referencias[(pessoa, dadoCodigo)] = dia;
+        else if (ocorrenciaId is null && dadoCodigo == "FAIXA_ETARIA")
+            ReferenciaDaFaixaEtaria = referencia;
         _definicoes.TryAdd(dadoCodigo, definicao);
     }
 
@@ -65,8 +75,12 @@ internal sealed class RespostasLidasDaInscricao
             .ToDictionary(
                 static g => g.Key,
                 g => (IReadOnlyList<OcorrenciaDeGrupoInscricao>)
-                    [.. g.Select(o => new OcorrenciaDeGrupoInscricao(o.MembroId, _porOcorrencia[o.Id]))],
+                    [.. g.Select(o => new OcorrenciaDeGrupoInscricao(o.MembroId, _porOcorrencia[o.Id]) { Calculadas = ComReferencia(o.Id) })],
                 StringComparer.Ordinal);
+
+    private FrozenDictionary<string, RespostaCalculadaComData> ComReferencia(Guid pessoa) =>
+        _calculadasPorOcorrencia[pessoa].Where(par => _referencias.ContainsKey((pessoa, par.Key)))
+            .ToFrozenDictionary(static par => par.Key, par => new RespostaCalculadaComData(par.Value, _referencias[(pessoa, par.Key)]), StringComparer.Ordinal);
 
     private Dictionary<string, JsonElement> Destino(Guid? ocorrenciaId, OrigemDaResposta origem) =>
         ocorrenciaId is { } id

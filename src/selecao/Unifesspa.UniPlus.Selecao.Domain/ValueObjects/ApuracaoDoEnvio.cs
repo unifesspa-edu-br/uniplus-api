@@ -24,6 +24,7 @@ public sealed record ApuracaoDoEnvio
         Municipios = municipios;
     }
 
+    public DateOnly? ReferenciaDaFaixaEtaria { get; init; }
     public ResultadoDaAvaliacaoDaInscricao Avaliacao { get; }
     public IReadOnlyDictionary<string, JsonElement> Derivados { get; }
     public IReadOnlyDictionary<string, DefinicaoDaResposta> DefinicoesDosDerivados { get; }

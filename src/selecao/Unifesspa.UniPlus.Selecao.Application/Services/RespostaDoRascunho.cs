@@ -48,7 +48,7 @@ public sealed class RespostaDoRascunho(DocumentosEnviadosDaInscricao documentos,
             new Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>(StringComparer.Ordinal),
             pedido.Envio,
             arquivos,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken, pedido.Inscricao.Formulario.Preenchimento).ConfigureAwait(false);
 
     private async Task<Result<InscricaoDto>> ProjetarAsync(
         PedidoDoRascunho pedido, ResultadoDaAvaliacaoDaInscricao avaliada, CancellationToken cancellationToken)

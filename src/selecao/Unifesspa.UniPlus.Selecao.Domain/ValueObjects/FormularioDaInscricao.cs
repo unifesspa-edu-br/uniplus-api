@@ -16,15 +16,17 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
 {
     private FormularioDaInscricao(Guid versaoFormularioId, PreenchimentoDoCandidato preenchimento,
-        IReadOnlyDictionary<string, JsonElement> derivados, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, FormulariosDasRespostas formularios)
+        IReadOnlyDictionary<string, JsonElement> derivados, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, FormulariosDasRespostas formularios, DateOnly? referenciaDaFaixaEtaria = null)
     {
         VersaoFormularioId = versaoFormularioId;
+        ReferenciaDaFaixaEtaria = referenciaDaFaixaEtaria;
         Preenchimento = preenchimento;
         Derivados = derivados;
         DefinicoesDasRespostas = definicoes;
         FormulariosDasRespostas = formularios;
     }
 
+    public DateOnly? ReferenciaDaFaixaEtaria { get; }
     public Guid VersaoFormularioId { get; }
     public PreenchimentoDoCandidato Preenchimento { get; }
     public IReadOnlyDictionary<string, JsonElement> Derivados { get; }
@@ -33,10 +35,12 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
     public FormulariosDasRespostas FormulariosDasRespostas { get; }
 
     public bool Equals(FormularioDaInscricao? outro) => outro is not null && VersaoFormularioId == outro.VersaoFormularioId
-        && Preenchimento.Equals(outro.Preenchimento) && Derivados.Count == outro.Derivados.Count
+        && ReferenciaDaFaixaEtaria == outro.ReferenciaDaFaixaEtaria && Preenchimento.Equals(outro.Preenchimento) && Derivados.Count == outro.Derivados.Count
         && Derivados.All(d => outro.Derivados.TryGetValue(d.Key, out JsonElement valor) && JsonElement.DeepEquals(d.Value, valor))
         && FormulariosDasRespostas.Equals(outro.FormulariosDasRespostas)
-        && DefinicoesDasRespostas.Count == outro.DefinicoesDasRespostas.Count
+        && MesmasDefinicoes(outro);
+
+    private bool MesmasDefinicoes(FormularioDaInscricao outro) => DefinicoesDasRespostas.Count == outro.DefinicoesDasRespostas.Count
         && DefinicoesDasRespostas.All(d => outro.DefinicoesDasRespostas.TryGetValue(d.Key, out DefinicaoDaResposta? valor) && d.Value == valor);
 
     public override bool Equals(object? obj) => obj is FormularioDaInscricao outro && Equals(outro);
@@ -68,8 +72,8 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
         CopiarDerivados(new Dictionary<string, JsonElement>(StringComparer.Ordinal)), CopiarDefinicoes(ComIdentificadoresCifrados([])), FormulariosDasRespostas.Vazio);
 
     public static FormularioDaInscricao Reidratar(Guid versao, PreenchimentoDoCandidato preenchimento,
-        IReadOnlyDictionary<string, JsonElement> derivados, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, FormulariosDasRespostas formularios) =>
-        new(versao, preenchimento, CopiarDerivados(derivados), CopiarDefinicoes(definicoes), formularios);
+        IReadOnlyDictionary<string, JsonElement> derivados, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, FormulariosDasRespostas formularios, DateOnly? referenciaDaFaixaEtaria = null) =>
+        new(versao, preenchimento, CopiarDerivados(derivados), CopiarDefinicoes(definicoes), formularios, referenciaDaFaixaEtaria);
 
     private static ReadOnlyDictionary<string, JsonElement> CopiarDerivados(IReadOnlyDictionary<string, JsonElement> derivados) =>
         new ReadOnlyDictionary<string, JsonElement>(derivados.ToDictionary(static d => d.Key, static d => d.Value.Clone(), StringComparer.Ordinal));
@@ -108,8 +112,9 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
     }
 
     internal FormularioDaInscricao EnviadoComDerivados(IReadOnlyDictionary<string, JsonElement> derivados,
-        IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, MunicipiosConferidos conferidos) =>
-        ComDerivados(conferidos.DerivadosComNomes(derivados, definicoes));
+        IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, MunicipiosConferidos conferidos, DateOnly? referencia) =>
+        new(VersaoFormularioId, Preenchimento, CopiarDerivados(conferidos.DerivadosComNomes(derivados, definicoes)), DefinicoesDasRespostas,
+            FormulariosDasRespostas, derivados.ContainsKey("FAIXA_ETARIA") ? referencia : null);
 
     internal FormularioDaInscricao EnviadoComRespostas(IReadOnlyDictionary<string, JsonElement> respostas,
         RespostasAdmitidas admitidas, ResultadoDaAvaliacaoDaInscricao avaliacao, MunicipiosConferidos conferidos)
@@ -124,9 +129,12 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
         RespostasAdmitidas admitidas, ResultadoDaAvaliacaoDaInscricao avaliacao, MunicipiosConferidos conferidos)
     {
         PreenchimentoDoCandidato aplicaveis = Preenchimento.CanonizarGrupos(grupos, admitidas.Definicoes).FiltrarGrupos(avaliacao.Formulario.Grupos);
+        var calculadas = avaliacao.Formulario.Grupos.SelectMany(g => g.Ocorrencias.Select(o => (Chave: (g.Codigo, o.Id), o.Calculadas)))
+            .ToDictionary(static o => o.Chave, static o => o.Calculadas);
         return ComPreenchimento(Preenchimento.ComGrupos(aplicaveis.Grupos.ToDictionary(static g => g.Key,
             g => (IReadOnlyList<OcorrenciaDeGrupoInscricao>)[.. g.Value.Select(o => o with
             {
+                Calculadas = calculadas.GetValueOrDefault((g.Key, o.Id)) ?? o.Calculadas,
                 Respostas = conferidos.SubitensComNomes(o.Respostas, admitidas.Definicoes),
             })], StringComparer.Ordinal)));
     }
@@ -138,7 +146,7 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
             Selecionar(Preenchimento.Respostas, codigo => FormulariosDasRespostas.FormularioDoDado(codigo) == formularioCodigo),
             Selecionar(Preenchimento.Grupos, codigo => FormulariosDasRespostas.FormularioDoGrupo(codigo) == formularioCodigo),
             [.. Preenchimento.Aceites.Where(a => a.FormularioCodigo == formularioCodigo)]);
-        return Reidratar(VersaoFormularioId, preenchimento, new Dictionary<string, JsonElement>(), DefinicoesDasRespostas, FormulariosDasRespostas);
+        return Reidratar(VersaoFormularioId, preenchimento, new Dictionary<string, JsonElement>(), DefinicoesDasRespostas, FormulariosDasRespostas, ReferenciaDaFaixaEtaria);
     }
 
     internal FormularioDaInscricao ComParte(FormularioDaInscricao parte, string formularioCodigo)
@@ -152,7 +160,7 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
                 codigo => parte.FormulariosDasRespostas.FormularioDoGrupo(codigo) == formularioCodigo),
             AceitesComParte(parte.Preenchimento.Aceites, formularioCodigo));
         return new(VersaoFormularioId, preenchimento, Derivados, DefinicoesComParte(parte, formularioCodigo),
-            FormulariosDasRespostas.Unir(parte.FormulariosDasRespostas, formularioCodigo));
+            FormulariosDasRespostas.Unir(parte.FormulariosDasRespostas, formularioCodigo), ReferenciaDaFaixaEtaria);
     }
 
     private ReadOnlyDictionary<string, DefinicaoDaResposta> DefinicoesComParte(FormularioDaInscricao parte, string formularioCodigo)
@@ -193,7 +201,7 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
         return resultado;
     }
 
-    internal FormularioDaInscricao NaVersao(Guid versao) => new(versao, Preenchimento, Derivados, DefinicoesDasRespostas, FormulariosDasRespostas);
+    internal FormularioDaInscricao NaVersao(Guid versao) => new(versao, Preenchimento, Derivados, DefinicoesDasRespostas, FormulariosDasRespostas, ReferenciaDaFaixaEtaria);
     internal FormularioDaInscricao ComPrimeiraAdmitida(RespostasAdmitidas admitidas)
     {
         Guid? primeira = Preenchimento.Opcoes.Primeira is { } escolhida && admitidas.OfertasDeCurso.Contains(escolhida) ? escolhida : null;
@@ -217,16 +225,16 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
     internal FormularioDaInscricao SalvoComGrupos(IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos, RespostasAdmitidas admitidas) =>
         ComPreenchimento(Preenchimento.CanonizarGrupos(grupos, admitidas.Definicoes));
     internal FormularioDaInscricao ComAceites(IReadOnlyList<AceiteDeTermo> aceites) => ComPreenchimento(Preenchimento.ComAceites(aceites));
-    internal FormularioDaInscricao ComPreenchimento(PreenchimentoDoCandidato preenchimento) => new(VersaoFormularioId, preenchimento, Derivados, DefinicoesDasRespostas, FormulariosDasRespostas);
+    internal FormularioDaInscricao ComPreenchimento(PreenchimentoDoCandidato preenchimento) => new(VersaoFormularioId, preenchimento, Derivados, DefinicoesDasRespostas, FormulariosDasRespostas, ReferenciaDaFaixaEtaria);
     public FormularioDaInscricao SemDerivadosDe(IReadOnlySet<string> respostasAlteradas) => ComDerivados(
         Derivados.Where(d => !DerivadosDoSistema.Dependencias.TryGetValue(d.Key, out IReadOnlyList<string>? dependencias)
             || !dependencias.Any(respostasAlteradas.Contains)).ToDictionary(static d => d.Key, static d => d.Value, StringComparer.Ordinal));
 
-    internal FormularioDaInscricao ComDerivados(IReadOnlyDictionary<string, JsonElement> derivados) => new(VersaoFormularioId, Preenchimento, CopiarDerivados(derivados), DefinicoesDasRespostas, FormulariosDasRespostas);
-    internal FormularioDaInscricao ComDefinicoes(IEnumerable<KeyValuePair<string, DefinicaoDaResposta>> definicoes) => new(VersaoFormularioId, Preenchimento, Derivados, CopiarDefinicoes(ComIdentificadoresCifrados(definicoes)), FormulariosDasRespostas);
+    internal FormularioDaInscricao ComDerivados(IReadOnlyDictionary<string, JsonElement> derivados) => new(VersaoFormularioId, Preenchimento, CopiarDerivados(derivados), DefinicoesDasRespostas, FormulariosDasRespostas, ReferenciaDaFaixaEtaria);
+    internal FormularioDaInscricao ComDefinicoes(IEnumerable<KeyValuePair<string, DefinicaoDaResposta>> definicoes) => new(VersaoFormularioId, Preenchimento, Derivados, CopiarDefinicoes(ComIdentificadoresCifrados(definicoes)), FormulariosDasRespostas, ReferenciaDaFaixaEtaria);
 
     internal FormularioDaInscricao ComFormulariosDasRespostas(FormulariosDasRespostas formularios) =>
-        new(VersaoFormularioId, Preenchimento, Derivados, DefinicoesDasRespostas, formularios.ComRetiradosDe(FormulariosDasRespostas));
+        new(VersaoFormularioId, Preenchimento, Derivados, DefinicoesDasRespostas, formularios.ComRetiradosDe(FormulariosDasRespostas), ReferenciaDaFaixaEtaria);
 
     /// <summary>
     /// O comprovante nunca carrega número de documento — o domínio aplica

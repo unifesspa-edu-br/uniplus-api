@@ -107,7 +107,8 @@ public static class AvaliacaoDaInscricao
                 entrada.Grupos.ToDictionary(
                     static g => g.Key,
                     g => (IReadOnlyList<OcorrenciaRespondida>)[.. g.Value.Select(o => o with { Respostas = RespostaDeCampo.DentroDaOferta(o.Respostas, configuracao.Ofertas) })],
-                    StringComparer.Ordinal)));
+                    StringComparer.Ordinal))
+            { Referencias = entrada.Referencias });
 
     /// <summary>
     /// O que o formulário da inscrição pergunta e de que a avaliação depende, para quem consulta saber

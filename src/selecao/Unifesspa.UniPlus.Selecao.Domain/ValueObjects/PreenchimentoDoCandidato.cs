@@ -55,7 +55,7 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
             static g => g.Key, static g => (IReadOnlyList<OcorrenciaDeGrupoInscricao>)CopiarOcorrencias(g.Value)!, StringComparer.Ordinal));
     private static ReadOnlyCollection<OcorrenciaDeGrupoInscricao>? CopiarOcorrencias(IReadOnlyList<OcorrenciaDeGrupoInscricao> ocorrencias) =>
         ocorrencias is null ? null : Array.AsReadOnly(ocorrencias.Select(static o =>
-            o is null ? null! : new OcorrenciaDeGrupoInscricao(o.Id, o.Respostas is null ? null! : CopiarRespostas(o.Respostas))).ToArray());
+            o is null ? null! : o with { Respostas = o.Respostas is null ? null! : CopiarRespostas(o.Respostas) }).ToArray());
 
     public PreenchimentoDoCandidato ComOpcoes(OpcoesDeCursoDaInscricao opcoes) => Criar(opcoes, Respostas, Grupos, Aceites);
     public PreenchimentoDoCandidato ComRespostas(IReadOnlyDictionary<string, JsonElement> respostas) => Criar(Opcoes, respostas, Grupos, Aceites);
@@ -108,7 +108,7 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
     private static bool OcorrenciasIguais(IReadOnlyList<OcorrenciaDeGrupoInscricao>? primeira, IReadOnlyList<OcorrenciaDeGrupoInscricao>? segunda) =>
         ReferenceEquals(primeira, segunda) || (primeira is not null && segunda is not null && primeira.Count == segunda.Count
             && primeira.Zip(segunda).All(par => ReferenceEquals(par.First, par.Second) || (par.First is not null && par.Second is not null
-                && par.First.Id == par.Second.Id && RespostasIguais(par.First.Respostas, par.Second.Respostas))));
+                && par.First.Id == par.Second.Id && RespostasIguais(par.First.Respostas, par.Second.Respostas) && par.First.MesmosCalculos(par.Second))));
 
 
     public PreenchimentoDoCandidato MescladoCom(PreenchimentoDoCandidato recebido)
@@ -176,7 +176,7 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
         ArgumentNullException.ThrowIfNull(respostas);
         ArgumentNullException.ThrowIfNull(grupos);
         ArgumentNullException.ThrowIfNull(admitidas);
-        bool SoDeGrupo(string dado) => admitidas.Definicoes.ContainsKey(dado) && !admitidas.DoNivelSuperior.Contains(dado);
+        bool SoDeGrupo(string dado) => !IdadeDoMembro.EhCalculado(dado) && admitidas.Definicoes.ContainsKey(dado) && !admitidas.DoNivelSuperior.Contains(dado);
         List<FieldError> recusas = [.. respostas.Keys.Where(SoDeGrupo).Select(dado => new FieldError(dado, new DomainError(
             InscricaoErrorCodes.DadoSoDeGrupo, "Este campo só pode ser respondido dentro de uma ocorrência do grupo. Remova-o das respostas de nível superior e informe-o na ocorrência.")))];
         recusas.AddRange(ConferirValores(respostas.Where(r => !SoDeGrupo(r.Key)).ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal), grupos, admitidas.Definicoes, admitidas.SubitensPorGrupo, envio));
@@ -247,17 +247,20 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
         IReadOnlySet<string> subitens, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, bool envio)
     {
         string prefixo = $"{grupo}.{ocorrencia.Id}.";
-        return ocorrencia.Respostas.Keys.Where(dado => !subitens.Contains(dado)).Select(dado => new FieldError(prefixo + dado,
-            new DomainError(InscricaoErrorCodes.DadoForaDoGrupo, "Este campo não pertence ao grupo. Remova-o desta ocorrência e responda-o fora do grupo, se o formulário o pedir.")))
-            .Concat(RecusasDeValor(ocorrencia.Respostas.Where(r => subitens.Contains(r.Key)).ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal), definicoes, prefixo, envio));
+        return ocorrencia.Respostas.Keys.Where(dado => IdadeDoMembro.EhCalculado(dado) || !subitens.Contains(dado)).Select(dado => new FieldError(prefixo + dado,
+            IdadeDoMembro.EhCalculado(dado) ? CampoForaDoFormulario() : new DomainError(InscricaoErrorCodes.DadoForaDoGrupo, "Este campo não pertence ao grupo. Remova-o desta ocorrência e responda-o fora do grupo, se o formulário o pedir.")))
+            .Concat(RecusasDeValor(ocorrencia.Respostas.Where(r => !IdadeDoMembro.EhCalculado(r.Key) && subitens.Contains(r.Key)).ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal), definicoes, prefixo, envio));
     }
+
+    private static DomainError CampoForaDoFormulario() =>
+        new(InscricaoErrorCodes.DadoForaDoFormulario, "Este campo não pertence ao formulário desta inscrição.");
 
     private static IEnumerable<FieldError> RecusasDeValor(IReadOnlyDictionary<string, JsonElement> respostas, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, string prefixo, bool envio)
     {
         foreach ((string codigo, JsonElement valor) in respostas)
         {
-            if (!definicoes.TryGetValue(codigo, out DefinicaoDaResposta? definicao))
-                yield return new FieldError(prefixo + codigo, new DomainError(InscricaoErrorCodes.DadoForaDoFormulario, "Este campo não pertence ao formulário desta inscrição."));
+            if (IdadeDoMembro.EhCalculado(codigo) || !definicoes.TryGetValue(codigo, out DefinicaoDaResposta? definicao))
+                yield return new FieldError(prefixo + codigo, CampoForaDoFormulario());
             else if (valor.ValueKind != JsonValueKind.Null && !definicao.Aceita(valor))
                 yield return new FieldError(prefixo + codigo, new DomainError(InscricaoErrorCodes.ValorForaDoTipo, "A resposta não tem o tipo que o campo pede."));
             else if (valor.ValueKind != JsonValueKind.Null)
@@ -315,36 +318,7 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
         or InscricaoErrorCodes.EnderecoLogradouroObrigatorio or InscricaoErrorCodes.EnderecoBairroObrigatorio;
 
     public IEnumerable<FieldError> RecusasDoEndereco(RespostasAdmitidas admitidas, bool envio = false) =>
-        EnderecosRecusados(admitidas ?? throw new ArgumentNullException(nameof(admitidas)), envio);
-
-    private IEnumerable<FieldError> EnderecosRecusados(RespostasAdmitidas admitidas, bool envio) =>
-        admitidas.Definicoes.Where(d => d.Value.Tipo == TipoDoValorDeResposta.Endereco && Respostas.ContainsKey(d.Key))
-            .SelectMany(d => RecusasDoEnderecoDeclarado(d.Key, Respostas[d.Key], envio));
-
-    private static IEnumerable<FieldError> RecusasDoEnderecoDeclarado(string codigo, JsonElement valor, bool envio)
-    {
-        if (!EnderecoDeclarado.TentarLer(valor, out EnderecoDeclarado endereco) || endereco.EmBranco) return [];
-        return RecusasDoCep(codigo, endereco).Concat(RecusasDoComplemento(codigo, endereco))
-            .Concat(envio ? RecusasDoEnderecoNoEnvio(codigo, endereco) : []);
-    }
-
-    private static IEnumerable<FieldError> RecusasDoEnderecoNoEnvio(string codigo, EnderecoDeclarado endereco)
-    {
-        if (string.IsNullOrWhiteSpace(endereco.Logradouro))
-            yield return new FieldError(codigo + "." + EnderecoDeclarado.ComponenteLogradouro, new DomainError(InscricaoErrorCodes.EnderecoLogradouroObrigatorio,
-                "Informe o logradouro (rua, avenida ou similar) do seu endereço."));
-        if (string.IsNullOrWhiteSpace(endereco.Bairro))
-            yield return new FieldError(codigo + "." + EnderecoDeclarado.ComponenteBairro, new DomainError(InscricaoErrorCodes.EnderecoBairroObrigatorio,
-                "Informe o bairro do seu endereço."));
-    }
-
-    private static IEnumerable<FieldError> RecusasDoCep(string codigo, EnderecoDeclarado endereco) =>
-        endereco.CepSomenteDigitos is null ? [new FieldError(codigo, new DomainError(InscricaoErrorCodes.EnderecoSemCep,
-            "Informe o CEP do seu endereço, com 8 dígitos. Se você não sabe o CEP, consulte a busca dos Correios; se o seu bairro não tem CEP próprio, use o CEP geral da sua cidade e descreva o endereço real no complemento."))] : [];
-
-    private static IEnumerable<FieldError> RecusasDoComplemento(string codigo, EnderecoDeclarado endereco) =>
-        endereco.Complemento is { Length: > EnderecoDeclarado.ComplementoMaxLength } ? [new FieldError(codigo, new DomainError(InscricaoErrorCodes.EnderecoComplementoLongo,
-            $"O complemento aceita até {EnderecoDeclarado.ComplementoMaxLength} caracteres. Resuma a descrição do seu endereço."))] : [];
+        ConferenciaDoEnderecoDeclarado.Conferir(Respostas, admitidas ?? throw new ArgumentNullException(nameof(admitidas)), envio);
 
     public IEnumerable<FieldError> RecusasDosAceites(IReadOnlyDictionary<TermoNoFormulario, TermoAdmitido> termos) =>
         ConferirAceites(termos ?? throw new ArgumentNullException(nameof(termos)));

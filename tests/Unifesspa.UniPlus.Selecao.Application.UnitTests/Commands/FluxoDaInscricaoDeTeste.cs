@@ -30,7 +30,7 @@ internal sealed class FluxoDaInscricaoDeTeste
 
     private PeriodoDaInscricaoResolver Periodo => new(Processos, Codecs, Fuso);
     private VersaoDaInscricaoResolver Versao => new(Processos, Codecs);
-    private LeituraDaInscricao Leitura => new(Versao, new ContextoDaVersaoFixadaResolver(Processos, Codecs),
+    public LeituraDaInscricao Leitura => new(Versao, new ContextoDaVersaoFixadaResolver(Processos, Codecs),
         new VisaoDaInscricaoDoCandidato(Correcoes, new DocumentosEnviadosDaInscricao(Documentos, Correcoes)), new PreparacaoDaAvaliacaoDaInscricao(Geo), Enderecos, Fuso, Relogio);
 
     public Task<Result<InscricaoDto>> IniciarAsync(IniciarInscricaoCommand command, CancellationToken cancellationToken) =>

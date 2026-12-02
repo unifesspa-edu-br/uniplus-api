@@ -18,7 +18,7 @@ public static class AvaliacaoDaInscricaoPorOpcao
     {
         ArgumentNullException.ThrowIfNull(contexto);
         ArgumentNullException.ThrowIfNull(entrada);
-
+        entrada = entrada with { Referencias = contexto.ReferenciasPorDado() };
         Result<ResultadoDaAvaliacaoDaInscricao> dasEscolhidas = AvaliacaoDaInscricao.Avaliar(contexto.Configuracao, entrada);
         if (contexto.ConfiguracaoDaSegundaOpcao is not { } configuracaoDaSegunda || dasEscolhidas.IsFailure)
         {
