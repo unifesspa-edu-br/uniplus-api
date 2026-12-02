@@ -41,6 +41,29 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
         itens.Where(static i => ConjuntoBasicoDaInscricao.Dados.Contains(i.DadoCodigo)).Should().Equal(ConjuntoBasicoDaInscricao.Itens);
     }
 
+    [Fact(DisplayName = "A data de nascimento vem entre CPF e documento de identificação")]
+    public void Itens_DataDeNascimento_FicaDepoisDoCpf()
+    {
+        string[] codigos = [.. ConjuntoBasicoDaInscricao.Itens.Select(static i => i.DadoCodigo)];
+
+        codigos.SkipWhile(static codigo => codigo != "CPF").Take(3)
+            .Should().Equal("CPF", "DATA_NASCIMENTO", "DOCUMENTO_IDENTIFICACAO");
+    }
+
+    [Fact(DisplayName = "A seção gravada na ordem antiga passa a ter a data de nascimento depois do CPF")]
+    public void Referencia_DataDeNascimentoNaOrdemAntiga_VoltaDepoisDoCpf()
+    {
+        DadoColetadoInput[] itens = [.. ConjuntoBasicoDaInscricao.Itens];
+        DadoColetadoInput nascimento = itens.Single(static i => i.DadoCodigo == "DATA_NASCIMENTO");
+        List<DadoColetadoInput> antigos = [.. itens.Where(static i => i.DadoCodigo != "DATA_NASCIMENTO")];
+        antigos.Insert(antigos.FindIndex(static i => i.DadoCodigo == "NATURALIDADE_UF"), nascimento);
+        IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(
+            antigos.Select(static (item, ordem) => item with { Ordem = ordem }));
+
+        referencia.Select(static i => i.DadoCodigo).Should().Equal(itens.Select(static i => i.DadoCodigo));
+        referencia.Select(static i => i.Ordem.GetValueOrDefault()).Should().Equal(Enumerable.Range(0, itens.Length));
+    }
+
     [Fact(DisplayName = "O conjunto básico traz o sexo biológico, o sexo civil, a identidade de gênero e a orientação sexual, obrigatórios")]
     public void Itens_TrazOsQuatroDadosDeSexoEGenero()
     {
