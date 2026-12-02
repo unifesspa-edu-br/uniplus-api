@@ -30,12 +30,14 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDosDo
 public sealed class DefinirDocumentosExigidosGatilhoPorFaseCommandHandlerTests
 {
     [Theory(DisplayName = "O gatilho da regra de documento repetida cita o campo do grupo, marcada na regra de documento ou herdada do grupo que contém a regra")]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Handle_GatilhoPorCampoDoGrupo_AceitoNasRegrasRepetidas(bool herdadaDoGrupo)
+    [InlineData(false, "DECLARA_IRPF_MEMBRO_FAMILIA")]
+    [InlineData(true, "DECLARA_IRPF_MEMBRO_FAMILIA")]
+    [InlineData(false, IdadeDoMembro.Maioridade)]
+    [InlineData(true, IdadeDoMembro.Maioridade)]
+    public async Task Handle_GatilhoPorCampoDoGrupo_AceitoNasRegrasRepetidas(bool herdadaDoGrupo, string codigo)
     {
         (ProcessoSeletivo processo, FaseCronograma fase, Mocks mocks, Guid tipoDocumentoId) = ProcessoComComposicaoFamiliar();
-        RegraDeComprovacaoDeTeste regraDeDocumento = RegraDeComprovacaoDeTeste.DeDocumento(ItemDoMembroMaiorDeIdade(fase.Id, tipoDocumentoId));
+        RegraDeComprovacaoDeTeste regraDeDocumento = RegraDeComprovacaoDeTeste.DeDocumento(ItemDoMembroMaiorDeIdade(fase.Id, tipoDocumentoId, codigo));
         RegraDeComprovacaoInformada regraSemGrupo = herdadaDoGrupo
             ? RegraDeComprovacaoDeTeste.Grupo("TODOS_OS_ITENS", regraDeDocumento.Construir()).RepetidoPor("COMPOSICAO_FAMILIAR").Construir()
             : regraDeDocumento.RepetidoPor("COMPOSICAO_FAMILIAR").Construir();
@@ -43,7 +45,7 @@ public sealed class DefinirDocumentosExigidosGatilhoPorFaseCommandHandlerTests
         Result resultado = await HandleAsync(mocks, new DefinirDocumentosExigidosCommand(processo.Id, [regraSemGrupo]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        processo.DocumentosExigidos.Should().ContainSingle(d => d.Condicoes.Any(c => c.Dado == "DECLARA_IRPF_MEMBRO_FAMILIA"));
+        processo.DocumentosExigidos.Should().ContainSingle(d => d.Condicoes.Any(c => c.Dado == codigo));
     }
 
     [Fact(DisplayName = "Fora das regras repetidas, o campo do grupo não é citável")]
@@ -179,9 +181,9 @@ public sealed class DefinirDocumentosExigidosGatilhoPorFaseCommandHandlerTests
         return new(processo.Id, [RegraDeComprovacaoDeTeste.DeDocumento(item).Construir()]);
     }
 
-    private static ItemDocumentoExigidoDeTeste ItemDoMembroMaiorDeIdade(Guid faseId, Guid tipoDocumentoId) =>
+    private static ItemDocumentoExigidoDeTeste ItemDoMembroMaiorDeIdade(Guid faseId, Guid tipoDocumentoId, string codigo = IdadeDoMembro.Maioridade) =>
         ApoioDosDocumentosExigidos.GeralNoFormularioDaExigencia(faseId, tipoDocumentoId)
-            .Condicional(new CondicaoGatilhoInput(0, "DECLARA_IRPF_MEMBRO_FAMILIA", "IGUAL", "true"))
+            .Condicional(new CondicaoGatilhoInput(0, codigo, "IGUAL", "true"))
             .Facultativa()
             .ComConsequencia("ELIMINA_DO_PROCESSO");
 }
