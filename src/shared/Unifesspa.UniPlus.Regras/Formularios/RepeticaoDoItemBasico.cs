@@ -17,7 +17,7 @@ internal static class RepeticaoDoItemBasico
     /// </summary>
     internal static List<FieldError> Conferir(IReadOnlyList<DadoColetadoInput> enviados, IReadOnlyList<DadoColetadoInput> referencia)
     {
-        Dictionary<string, string> canonicos = referencia.ToDictionary(static r => r.DadoCodigo, static r => FormaCanonica(SemPartesEditaveis(r)), StringComparer.Ordinal);
+        Dictionary<string, string> canonicos = referencia.ToDictionary(static r => r.DadoCodigo, static r => FormaCanonica(SemOrdemNemRotulo(r)), StringComparer.Ordinal);
         return [.. enviados.Index()
             .Where(p => p.Item is { } item && ConjuntoBasicoDaInscricao.Dados.Contains(item.DadoCodigo) && !RepeteOCanonico(item, canonicos))
             .Select(static p => DadoBasicoAlterado(p.Index, p.Item!.DadoCodigo))];
@@ -26,7 +26,7 @@ internal static class RepeticaoDoItemBasico
     private static bool RepeteOCanonico(DadoColetadoInput item, Dictionary<string, string> canonicos) =>
         canonicos.TryGetValue(item.DadoCodigo, out string? canonico)
         && !TemValorAusente(item)
-        && string.Equals(canonico, FormaCanonica(SemPartesEditaveis(item)), StringComparison.Ordinal);
+        && string.Equals(canonico, FormaCanonica(SemOrdemNemRotulo(item)), StringComparison.Ordinal);
 
     private static FieldError DadoBasicoAlterado(int indice, string dadoCodigo) =>
         new($"itens[{indice}]", new DomainError(
@@ -35,17 +35,6 @@ internal static class RepeticaoDoItemBasico
 
     private static DadoColetadoInput SemOrdemNemRotulo(DadoColetadoInput item) =>
         item with { Ordem = 0, Apresentacao = item.Apresentacao is null ? null : item.Apresentacao with { Rotulo = string.Empty } };
-
-    private static DadoColetadoInput SemPartesEditaveis(DadoColetadoInput item)
-    {
-        DadoColetadoInput semOrdem = SemOrdemNemRotulo(item);
-        return item.DadoCodigo == ConjuntoBasicoDaInscricao.ItemComOpcoesConfiguraveis && semOrdem.Regras is not null
-            ? semOrdem with { Regras = semOrdem.Regras with { Restricoes = SemOpcoes(semOrdem.Regras.Restricoes) } }
-            : semOrdem;
-    }
-
-    private static IReadOnlyList<RestricaoValorInput>? SemOpcoes(IReadOnlyList<RestricaoValorInput>? restricoes) =>
-        restricoes is null ? null : [.. restricoes.Where(static r => r is null || r.Tipo != TipoRestricaoValor.OpcoesPermitidas.Codigo())];
 
     /// <summary>
     /// A forma canônica do item na entrada, para conferir que o item básico enviado é o de

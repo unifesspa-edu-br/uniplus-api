@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class NumeroDaCinDoTitularTests
 {
-    private const string Documento = ConjuntoBasicoDaInscricao.ItemComOpcoesConfiguraveis;
+    private const string Documento = ConjuntoBasicoDaInscricao.DocumentoDeIdentificacao;
     private const string Numero = ConjuntoBasicoDaInscricao.CinNumero;
 
     [Theory]
@@ -38,7 +38,7 @@ public sealed class NumeroDaCinDoTitularTests
     [Fact]
     public void Aplicar_DocumentoDiferenteDeCin_RemoveNumeroDoCorpo()
     {
-        Dictionary<string, JsonElement> resultado = Aplicar(Respostas((Documento, "CNH"), (Numero, "valor")), [], true);
+        Dictionary<string, JsonElement> resultado = Aplicar(Respostas((Documento, "RG"), (Numero, "valor")), [], true);
         resultado.Should().NotContainKey(Numero);
     }
 
@@ -57,9 +57,9 @@ public sealed class NumeroDaCinDoTitularTests
     }
 
     [Fact]
-    public void Aplicar_TrocaCinPorCnh_RemoveNumeroDoCorpo()
+    public void Aplicar_TrocaCinPorRg_RemoveNumeroDoCorpo()
     {
-        Dictionary<string, JsonElement> resultado = Aplicar(Respostas((Documento, "CNH"), (Numero, "valor")), Respostas((Documento, "CIN")), true);
+        Dictionary<string, JsonElement> resultado = Aplicar(Respostas((Documento, "RG"), (Numero, "valor")), Respostas((Documento, "CIN")), true);
         resultado.Should().NotContainKey(Numero);
     }
 

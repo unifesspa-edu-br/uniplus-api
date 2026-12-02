@@ -93,8 +93,8 @@ public static class ConjuntoBasicoDaInscricao
     /// <summary>Os itens da seção, na ordem em que são coletados.</summary>
     public static IReadOnlyList<DadoColetadoInput> Itens { get; } = MontarItens();
 
-    /// <summary>O único item básico que admite ajustar as opções permitidas.</summary>
-    public const string ItemComOpcoesConfiguraveis = "DOCUMENTO_IDENTIFICACAO";
+    /// <summary>O documento de identificação do candidato.</summary>
+    public const string DocumentoDeIdentificacao = "DOCUMENTO_IDENTIFICACAO";
 
     /// <summary>Os códigos dos dados do conjunto básico.</summary>
     public static IReadOnlySet<string> Dados { get; } = Itens.Select(static i => i.DadoCodigo).ToFrozenSet(StringComparer.Ordinal);
@@ -140,6 +140,7 @@ public static class ConjuntoBasicoDaInscricao
         AtualizarCondicoesDoDocumento(gravado, canonico) with { Ordem = ordem, Apresentacao = ComRotuloDe(gravado.Apresentacao, canonico.Apresentacao) };
 
     private static DadoColetadoInput AtualizarCondicoesDoDocumento(DadoColetadoInput gravado, DadoColetadoInput canonico) =>
+        gravado.DadoCodigo == DocumentoDeIdentificacao ? gravado with { Regras = canonico.Regras } :
         DocumentoDeIdentificacaoDaInscricao.ItensCondicionadosAoSeletor.Contains(gravado.DadoCodigo, StringComparer.Ordinal) && gravado.Regras is not null && canonico.Regras is not null
             ? gravado with { Regras = gravado.Regras with { Exibicao = canonico.Regras.Exibicao, Obrigatoriedade = canonico.Regras.Obrigatoriedade } }
             : gravado;
@@ -230,13 +231,8 @@ public static class ConjuntoBasicoDaInscricao
         return enviado with { Ordem = enviado.Ordem + deslocamento };
     }
 
-    private static DadoColetadoInput ItemBasicoMesclado(DadoColetadoInput enviado, Dictionary<string, DadoColetadoInput> basicos)
-    {
-        DadoColetadoInput referencia = basicos.GetValueOrDefault(enviado.DadoCodigo) ?? enviado;
-        return enviado.DadoCodigo == ItemComOpcoesConfiguraveis && enviado.Regras is not null
-            ? referencia with { Regras = referencia.Regras! with { Restricoes = enviado.Regras.Restricoes } }
-            : referencia;
-    }
+    private static DadoColetadoInput ItemBasicoMesclado(DadoColetadoInput enviado, Dictionary<string, DadoColetadoInput> basicos) =>
+        basicos.GetValueOrDefault(enviado.DadoCodigo) ?? enviado;
 
     /// <summary>
     /// Mescla as páginas enviadas com a seção de <paramref name="referencia"/>: a seção que falta
@@ -295,7 +291,7 @@ public static class ConjuntoBasicoDaInscricao
         List<DadoColetadoInput> itens =
         [
             .. Identificacao(), .. DocumentoDeIdentificacaoDaInscricao.Itens.Take(1),
-            Item(CinNumero, "Número da CIN", CampoDeTexto, Quando(ItemComOpcoesConfiguraveis, Operador.Igual.Codigo(), "CIN"), obrigatoriedade: TipoObrigatoriedade.Nunca.Codigo()),
+            Item(CinNumero, "Número da CIN", CampoDeTexto, Quando(DocumentoDeIdentificacao, Operador.Igual.Codigo(), "CIN"), obrigatoriedade: TipoObrigatoriedade.Nunca.Codigo()),
             .. DocumentoDeIdentificacaoDaInscricao.Itens.Skip(1), .. Nascimento(), .. Filiacao(), .. Caracterizacao(), .. ContatoEResidencia(),
         ];
 

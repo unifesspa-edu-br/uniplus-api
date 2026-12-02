@@ -168,7 +168,7 @@ public sealed class ModeloFormularioCriacaoAcumulaRecusasTests
     [Fact]
     public async Task Criar_OpcoesDoDocumentoVazias_RecusaNoCampoDaLista()
     {
-        DadoColetadoInput documento = ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO");
+        DadoColetadoInput documento = ItemComOpcoesBuilder.Criar("CNH_ORGAO_EMISSOR");
         CriarModeloFormularioCommand comando = new("MODELO_INSCRICAO", new DeclaracaoDoModeloInput(ServeAFaseDeInscricao: true, Obrigatorio: true),
             new DescritivoDoModeloInput("Inscrição", null, null), Conteudo(documento));
         Result<Guid> resultado = await _cenario.CriarAsync(comando);
@@ -178,18 +178,27 @@ public sealed class ModeloFormularioCriacaoAcumulaRecusasTests
     [Fact]
     public async Task Criar_OpcaoDoDocumentoForaDoCatalogo_RecusaNoCampoDaLista()
     {
-        DadoCandidato dado = CatalogoDeDadosBuilder.Declarado("DOCUMENTO_IDENTIFICACAO", TipoDoDado.Opcao, FonteValoresDado.Catalogo);
-        string[] codigos = ["RG", "CIN", "CNH", "CARTEIRA_DE_TRABALHO", "CARTEIRA_CONSELHO_PROFISSIONAL", "PASSAPORTE", "IDENTIDADE_FUNCIONAL", "IDENTIDADE_MILITAR"];
-        for (int i = 0; i < codigos.Length; i++) dado.AdicionarValorDominio(codigos[i], codigos[i], i, ativo: true).IsSuccess.Should().BeTrue();
-        CenarioDoHandlerDoModelo.Aprovar(dado);
-        _cenario.Dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([dado]);
-        DadoColetadoInput documento = ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO", "RG", "INVALIDO");
+        ConfigurarCatalogoDeDocumentos();
+        DadoColetadoInput documento = ItemComOpcoesBuilder.Criar("CNH_ORGAO_EMISSOR", "DETRAN", "INVALIDO");
         CriarModeloFormularioCommand comando = new("MODELO_INSCRICAO", new DeclaracaoDoModeloInput(true, true),
             new DescritivoDoModeloInput("Inscrição", null, null), Conteudo(documento));
         Result<Guid> resultado = await _cenario.CriarAsync(comando);
         resultado.IsSuccess.Should().BeFalse();
         Campos(resultado).Should().Contain(("conteudo.itens[0].regras.restricoes[0].entradas[0].valores", "PredicadoDnf.ValorForaDoDominio"));
         await _cenario.Repository.DidNotReceive().AdicionarAsync(Arg.Any<ModeloFormulario>(), Arg.Any<CancellationToken>());
+    }
+
+    private void ConfigurarCatalogoDeDocumentos()
+    {
+        DadoCandidato dado = CatalogoDeDadosBuilder.Declarado("DOCUMENTO_IDENTIFICACAO", TipoDoDado.Opcao, FonteValoresDado.Catalogo);
+        string[] codigos = ["RG", "CIN", "CNH", "CARTEIRA_DE_TRABALHO", "CARTEIRA_CONSELHO_PROFISSIONAL", "PASSAPORTE", "IDENTIDADE_FUNCIONAL", "IDENTIDADE_MILITAR"];
+        for (int i = 0; i < codigos.Length; i++) dado.AdicionarValorDominio(codigos[i], codigos[i], i, ativo: true).IsSuccess.Should().BeTrue();
+        CenarioDoHandlerDoModelo.Aprovar(dado);
+        DadoCandidato orgao = CatalogoDeDadosBuilder.Declarado("CNH_ORGAO_EMISSOR", TipoDoDado.Opcao, FonteValoresDado.Catalogo);
+        orgao.AdicionarValorDominio("DETRAN", "DETRAN", 0, ativo: true).IsSuccess.Should().BeTrue();
+        orgao.AdicionarValorDominio("OUTRO", "OUTRO", 1, ativo: true).IsSuccess.Should().BeTrue();
+        CenarioDoHandlerDoModelo.Aprovar(orgao);
+        _cenario.Dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([dado, orgao]);
     }
 
     private static EntradaDoGrupoColetadoDeTeste Grupo(string codigo, int ordem, string campo) =>
