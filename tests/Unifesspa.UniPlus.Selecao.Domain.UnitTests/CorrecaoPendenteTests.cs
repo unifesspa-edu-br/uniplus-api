@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class CorrecaoPendenteTests
 {
     [Fact]
-    public void Criar_FormularioEnviado_IniciaComMesmoEstadoSemAlterarOEnviado()
+    public void Criar_ParteDoFormulario_IniciaComParteSemAlterarOOriginal()
     {
         FormularioDaInscricao enviado = Formulario("Pessoa fictícia");
         CorrecaoPendente correcao = CorrecaoPendente.Criar(Guid.NewGuid(), Guid.NewGuid(), enviado);

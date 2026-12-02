@@ -376,23 +376,25 @@ public sealed class Inscricao : EntityBase
         [.. PreenchimentoDoCandidato.ParaValidacao(Formulario.Preenchimento.Opcoes, Formulario.Preenchimento.RespostasAposMesclar(respostasRecebidas),
             Formulario.Preenchimento.Grupos, Formulario.Preenchimento.Aceites).RecusasDoEndereco(admitidas, envio: true)];
 
-    public Result SalvarNaCorrecao(CorrecaoPendente correcao, PreenchimentoDoCandidato recebido,
+    public Result SalvarNaCorrecao(CorrecoesDaInscricao correcoes, PreenchimentoDoCandidato recebido,
         RespostasAdmitidas admitidas, PrecondicaoIfMatch precondicao)
     {
-        ArgumentNullException.ThrowIfNull(correcao);
+        ArgumentNullException.ThrowIfNull(correcoes);
         if (ConferirNaoCancelada() is { } cancelada) return Result.Failure(cancelada);
+        if (EhRascunho) throw new InvalidOperationException("Não é possível salvar uma correção para uma inscrição em rascunho.");
         if (ConferirPrecondicao(precondicao) is { } recusada) return Result.Failure(recusada);
-        Result resultado = correcao.Salvar(recebido, admitidas, Titular);
-        if (resultado.IsFailure) return resultado;
+        Result<FormularioDaInscricao> resultado = correcoes.Sobre(Formulario).Salvar(recebido, admitidas, Titular);
+        if (resultado.IsFailure) return Result.ValidationFailure(resultado.Errors);
+        correcoes.Distribuir(resultado.Value!, Formulario);
         Revisao++;
         return Result.Success();
     }
 
-    // A avaliação e a resposta leem Formulario; esta visão não deve ser gravada.
-    public Inscricao ComACorrecao(CorrecaoPendente correcao)
+    // A avaliação e a resposta precisam da visão editada sem alterar o enviado.
+    public Inscricao ComAsCorrecoes(CorrecoesDaInscricao correcoes)
     {
-        ArgumentNullException.ThrowIfNull(correcao);
-        return Reidratar(Id, ProcessoSeletivoId, Titular, Estado, correcao.Formulario, Revisao,
+        ArgumentNullException.ThrowIfNull(correcoes);
+        return Reidratar(Id, ProcessoSeletivoId, Titular, Estado, correcoes.Sobre(Formulario), Revisao,
             new DatasDeGravacaoDaInscricao(CreatedAt, UpdatedAt));
     }
 }
