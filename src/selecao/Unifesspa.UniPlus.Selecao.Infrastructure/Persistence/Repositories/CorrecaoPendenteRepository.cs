@@ -5,7 +5,9 @@ using Microsoft.EntityFrameworkCore;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 public sealed class CorrecaoPendenteRepository(UniPlusDbContext contexto, IUniPlusEncryptionService cifra, TimeProvider relogio) : ICorrecaoPendenteRepository
@@ -18,16 +20,30 @@ public sealed class CorrecaoPendenteRepository(UniPlusDbContext contexto, IUniPl
         return registro is null ? null : await _conteudo.LerAsync(registro, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<IReadOnlyList<CorrecaoPendente>> ObterPorInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken = default)
+    public async Task<CorrecoesDaInscricao> ObterDaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken = default)
     {
-        List<CorrecaoPendenteRecord> registros = await contexto.CorrecoesPendentes.Where(x => x.InscricaoId == inscricaoId).ToListAsync(cancellationToken).ConfigureAwait(false);
+        Dictionary<string, Guid> preenchimentos = await contexto.PreenchimentosDoFormulario.AsNoTracking()
+            .Where(p => p.InscricaoId == inscricaoId && p.Situacao == SituacaoDoPreenchimento.Enviado
+                && p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId == null)
+            .ToDictionaryAsync(p => p.FormularioCodigo!, p => p.Id, StringComparer.Ordinal, cancellationToken).ConfigureAwait(false);
+        List<CorrecaoPendenteRecord> registros = await contexto.CorrecoesPendentes.AsNoTracking()
+            .Where(p => p.InscricaoId == inscricaoId).ToListAsync(cancellationToken).ConfigureAwait(false);
         List<CorrecaoPendente> correcoes = [];
         foreach (CorrecaoPendenteRecord registro in registros)
             correcoes.Add(await _conteudo.LerAsync(registro, cancellationToken).ConfigureAwait(false));
-        return correcoes;
+        return new CorrecoesDaInscricao(inscricaoId, preenchimentos, correcoes);
     }
 
-    public async Task AdicionarAsync(CorrecaoPendente correcao, CancellationToken cancellationToken = default)
+    public async Task GravarAsync(CorrecoesDaInscricao correcoes, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(correcoes);
+        foreach (CorrecaoPendente correcao in correcoes.Novas)
+            await AdicionarAsync(correcao, cancellationToken).ConfigureAwait(false);
+        foreach (CorrecaoPendente correcao in correcoes.Alteradas)
+            await AtualizarAsync(correcao, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task AdicionarAsync(CorrecaoPendente correcao, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(correcao);
         byte[] cifrado = await _conteudo.CifrarAsync(correcao, cancellationToken).ConfigureAwait(false);
@@ -41,7 +57,7 @@ public sealed class CorrecaoPendenteRepository(UniPlusDbContext contexto, IUniPl
         });
     }
 
-    public async Task AtualizarAsync(CorrecaoPendente correcao, CancellationToken cancellationToken = default)
+    private async Task AtualizarAsync(CorrecaoPendente correcao, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(correcao);
         byte[] cifrado = await _conteudo.CifrarAsync(correcao, cancellationToken).ConfigureAwait(false);
