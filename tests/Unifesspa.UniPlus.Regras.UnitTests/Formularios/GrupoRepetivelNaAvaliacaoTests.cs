@@ -179,6 +179,73 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
         avaliacao.Ocorrencias.Should().BeEmpty();
     }
 
+    private static readonly DateOnly Referencia = new(2027, 1, 29);
+    private static readonly Dictionary<string, DateOnly> DatasDaFamilia = new(StringComparer.Ordinal)
+    {
+        [IdadeDoMembro.Idade] = Referencia,
+        [IdadeDoMembro.Maioridade] = Referencia,
+    };
+
+    [Theory]
+    [InlineData("2009-01-30", 17, false)]
+    [InlineData("2009-01-29", 18, true)]
+    [InlineData("2009-01-28", 18, true)]
+    public void Avaliar_AniversarioDoMembro_UsaReferenciaDaFase(string nascimento, int anos, bool maior)
+    {
+        EntradaAvaliacaoFormulario entrada = EntradaComGrupo(true, [Ocorrencia("irma", (IdadeDoMembro.Nascimento, nascimento))]);
+        AvaliacaoOcorrencia pessoa = AvaliarFamilia(entrada);
+        pessoa.Calculadas[IdadeDoMembro.Idade].Resposta.GetInt32().Should().Be(anos);
+        pessoa.Calculadas[IdadeDoMembro.Maioridade].Referencia.Should().Be(Referencia);
+        pessoa.Itens[^1].Visivel.Should().Be(maior ? Ternario.Verdadeiro : Ternario.Falso);
+    }
+
+    [Fact]
+    public void Avaliar_CandidataNaFamilia_UsaNascimentoDaRaizEDispensaOSubitem()
+    {
+        EntradaAvaliacaoFormulario entrada = EntradaComGrupo(true, [Ocorrencia("candidata",
+            (CandidatoComoMembro.DadoParentesco, CandidatoComoMembro.ProprioCandidato))], ("DATA_NASCIMENTO", "2009-01-29"));
+        AvaliacaoOcorrencia pessoa = AvaliarFamilia(entrada);
+        pessoa.Dados[IdadeDoMembro.Nascimento].Estado.Should().Be(EstadoDado.NaoAplicavel);
+        pessoa.Calculadas[IdadeDoMembro.Idade].Resposta.GetInt32().Should().Be(18);
+        pessoa.Estado.Should().Be(EstadoDado.Resolvido);
+    }
+
+    [Fact]
+    public void Avaliar_SemNascimentoDoMembro_MantemIndeterminadaACondicao()
+    {
+        EntradaAvaliacaoFormulario entrada = EntradaComGrupo(true, [Ocorrencia("irma")], ("DATA_NASCIMENTO", "2000-01-01"));
+        AvaliacaoOcorrencia pessoa = AvaliarFamilia(entrada);
+        pessoa.Calculadas.Should().BeEmpty();
+        pessoa.Itens[^1].Visivel.Should().Be(Ternario.Indeterminado);
+    }
+
+    [Theory]
+    [InlineData("2009-01-30", 17)]
+    [InlineData("2009-01-29", 18)]
+    public void Avaliar_Retificacao_PreservaReferenciaAnteriorEUsaANovaSoParaPrimeiraCitacao(string nascimento, int anos)
+    {
+        EntradaAvaliacaoFormulario entrada = EntradaComGrupo(true, [Ocorrencia("irma", (IdadeDoMembro.Nascimento, nascimento))]);
+        OcorrenciaRespondida anterior = entrada.RespostasDosGrupos!["COMPOSICAO"].Single() with
+        {
+            NascimentoNaRespostaGravada = new DateOnly(2009, 1, 30),
+            Calculadas = new Dictionary<string, RespostaCalculadaComData> { [IdadeDoMembro.Idade] = new(JsonSerializer.SerializeToElement(17), Referencia) },
+        };
+        AvaliacaoOcorrencia pessoa = AvaliarFamilia(entrada with
+        {
+            RespostasDosGrupos = new Dictionary<string, IReadOnlyList<OcorrenciaRespondida>> { ["COMPOSICAO"] = [anterior] },
+            Referencias = new Dictionary<string, DateOnly> { [IdadeDoMembro.Maioridade] = Referencia.AddYears(1) },
+        });
+        pessoa.Calculadas[IdadeDoMembro.Idade].Resposta.GetInt32().Should().Be(anos);
+        pessoa.Calculadas[IdadeDoMembro.Maioridade].Resposta.GetBoolean().Should().BeTrue();
+    }
+
+    private AvaliacaoOcorrencia AvaliarFamilia(EntradaAvaliacaoFormulario entrada)
+    {
+        DefinicaoGrupo familia = new("COMPOSICAO", null, Obrigatoriedade.Sempre, 1, 5, [Item(CandidatoComoMembro.DadoParentesco, obrigatoriedade: Obrigatoriedade.Nunca), Item(IdadeDoMembro.Nascimento),
+            Item("DECLARA_IRPF_MEMBRO_FAMILIA", Predicado(Condicao(IdadeDoMembro.Maioridade, Operador.Igual, true)), Obrigatoriedade.Nunca)], incluiCandidato: true);
+        return AvaliarDefinicao(ComGrupo(familia), entrada.Referencias.Count == 0 ? entrada with { Referencias = DatasDaFamilia } : entrada).Grupos.Single().Ocorrencias.Single();
+    }
+
     private static DefinicaoGrupo Grupo(Obrigatoriedade obrigatoriedade, int minimo, int? maximo, params DefinicaoItem[] subitens) =>
         new("COMPOSICAO", exibicao: null, obrigatoriedade, minimo, maximo, subitens, incluiCandidato: false);
 
