@@ -24,7 +24,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// que determina a cifra dos identificadores na persistência (ADR-0121). A revisão e a versão compõem o ETag;
 /// a revisão também detecta gravações concorrentes no banco após a conferência do If-Match (ADR-0119).
 /// </remarks>
-public sealed class Inscricao : EntityBase
+public sealed partial class Inscricao : EntityBase
 {
     public Guid ProcessoSeletivoId { get; private set; }
 
