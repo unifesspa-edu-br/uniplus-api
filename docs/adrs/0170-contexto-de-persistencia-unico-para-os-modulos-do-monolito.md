@@ -170,3 +170,22 @@ Depois da primeira implantação em produção, a Emenda 2 vale sem mudança: a 
 - Os itens da lista da Emenda 2 não mudam de conteúdo. Muda só a data em que passam a valer.
 
 **Consequências.** Até 02/12/2026, a estrutura do banco pode ser corrigida sem migrations somadas, e o banco de produção nasce de uma `Inicial` só, com a estrutura final. Depois da implantação, toda mudança de modelo tem uma migration própria que preserva o dado, como decidido na Emenda 2.
+
+## Emenda 4 (2026-12-02) — ajuste de dado semeado por migration somada
+
+Decisão do líder técnico (02/12/2026).
+
+Depois da primeira implantação em produção, os dados semeados pelo modelo (dados do candidato, opções e demais catálogos de sistema) também mudam por migration somada à `Inicial` (Emenda 2). O EF gera a inserção, a alteração e a remoção desses dados pelo identificador da semente. Num ambiente em que a administração já cadastrou, ou alguém criou à mão, uma linha com o mesmo código e outro identificador, a inserção gerada falha pela unicidade do código, e a alteração gerada não encontra a linha. O código é a identidade do dado (ADR-0136); o identificador não é.
+
+- **Localização pelo código.** Na migration somada que muda um dado semeado, os comandos que o EF gera para esse dado são trocados por SQL escrito na própria migration, que localiza a linha pelo código, nunca pelo identificador. O snapshot do modelo fica como o EF o gera, e o `has-pending-model-changes` continua limpo.
+- **Inserção protegida.** O dado novo entra com `INSERT … SELECT … WHERE NOT EXISTS` pelo código. Se já existe linha com o código, a migration confere os eixos dela (ADR-0136: domínio, origem, cardinalidade, escopo, fonte dos valores, formato do texto, ponto de resolução, vínculo e classificação de proteção de dados com a finalidade e a hipótese legal de tratamento). Com os mesmos eixos, a linha é mantida e marcada como semeada pelo sistema. Com eixo diferente, a migration falha sem gravar e diz o código em conflito.
+- **Sem sobrescrever o que a administração edita.** A migration não altera o nome, a descrição, as opções acrescentadas nem a aprovação da proteção de dados de linha que já existia. Ela só grava o que a ADR-0136 fixa como do sistema.
+- **Nada se apaga.** Um dado ou uma opção de sistema que deixa de ser usado não é removido: a migration o desativa pelo código (`ativo = false`), e a semente o mantém desativado. Os vínculos existentes ficam, e o código não se reutiliza (ADR-0111, ADR-0136).
+- **Exemplo.** A pergunta sobre a validade da CIN mudou: entra o dado `CIN_TEM_DATA_DE_VALIDADE`, inserido pelo código, e adotado onde o ambiente já tem a linha com os mesmos eixos; o dado `CIN_VALIDADE_INDETERMINADA` é desativado, não apagado.
+- **Prova.** A migration somada tem teste de integração contra o banco com a `Inicial` aplicada em três situações: sem a linha; com a linha de mesmos eixos e outro identificador (é adotada, e o nome editado permanece); com a linha de eixo diferente (falha sem gravar). A base local pronta é gerada de novo no último commit do PR.
+
+### Trechos substituídos
+
+- **ADR-0136, "Colisão de código":** a linha de mesmo código e mesmos eixos não é colisão. A migration a adota como dado de sistema. A falha sem gravar continua para a linha de eixo diferente.
+
+**Consequências.** A mudança de dado semeado sobe a ambientes que já têm cadastro sem apagar nada e sem depender do identificador. A migration somada que mexe em dado semeado é escrita à mão nessa parte e tem prova própria.
