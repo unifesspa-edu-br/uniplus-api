@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
@@ -24,18 +25,36 @@ public sealed class ConteudoDaCorrecaoPendenteTests
         ConteudoDaCorrecaoPendente conteudo = new(servicos.GetRequiredService<IUniPlusEncryptionService>());
         CorrecaoPendente original = CriarCorrecao();
         byte[] cifrado = await conteudo.CifrarAsync(original, CancellationToken.None);
-        CorrecaoPendente restaurada = await conteudo.LerAsync(new CorrecaoPendenteRecord
+        CorrecaoPendente restaurada = await RestaurarAsync(conteudo, original, cifrado);
+        restaurada.Formulario.Preenchimento.Should().Be(original.Formulario.Preenchimento);
+        restaurada.Formulario.FormulariosDasRespostas.Should().Be(original.Formulario.FormulariosDasRespostas);
+        restaurada.Formulario.DefinicoesDasRespostas["NOME"].OpcoesPermitidas.Should().BeEquivalentTo("OPCAO");
+        restaurada.ArquivosRetirados.Should().BeEquivalentTo(original.ArquivosRetirados);
+        Encoding.UTF8.GetString(cifrado).Should().NotContain("Pessoa fictícia").And.NotContain("***.999.999-**");
+    }
+
+    private static Task<CorrecaoPendente> RestaurarAsync(ConteudoDaCorrecaoPendente conteudo, CorrecaoPendente original, byte[] cifrado) =>
+        conteudo.LerAsync(new CorrecaoPendenteRecord
         {
             Id = original.Id,
             InscricaoId = original.InscricaoId,
             PreenchimentoId = original.PreenchimentoId,
             ConteudoCifrado = cifrado
         }, CancellationToken.None);
-        restaurada.Formulario.Preenchimento.Should().Be(original.Formulario.Preenchimento);
-        restaurada.Formulario.FormulariosDasRespostas.Should().Be(original.Formulario.FormulariosDasRespostas);
-        restaurada.Formulario.DefinicoesDasRespostas["NOME"].OpcoesPermitidas.Should().BeEquivalentTo("OPCAO");
-        restaurada.ArquivosRetirados.Should().BeEquivalentTo(original.ArquivosRetirados);
-        Encoding.UTF8.GetString(cifrado).Should().NotContain("Pessoa fictícia").And.NotContain("***.999.999-**");
+
+    [Fact]
+    public async Task Cifrar_ConteudoDaCorrecao_MantemFormatoEChaveDosSensiveis()
+    {
+        using ServiceProvider servicos = CriarServicos();
+        IUniPlusEncryptionService cifra = servicos.GetRequiredService<IUniPlusEncryptionService>();
+        CorrecaoPendente correcao = CriarCorrecao();
+        byte[] cifrado = await new ConteudoDaCorrecaoPendente(cifra).CifrarAsync(correcao, CancellationToken.None);
+        byte[] plano = await cifra.DecryptAsync(SelecaoEncryptionKeys.SensiveisAesGcm, cifrado, CancellationToken.None);
+        using JsonDocument documento = JsonDocument.Parse(plano);
+        JsonElement conteudo = documento.RootElement;
+        conteudo.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("Formulario", "ArquivosRetirados");
+        conteudo.GetProperty("Formulario").GetProperty("Preenchimento").GetProperty("Respostas").GetProperty("NOME").GetString().Should().Be("Pessoa fictícia");
+        conteudo.GetProperty("ArquivosRetirados")[0].GetGuid().Should().Be(correcao.ArquivosRetirados.Single());
     }
 
     private static ServiceProvider CriarServicos()
@@ -53,14 +72,20 @@ public sealed class ConteudoDaCorrecaoPendenteTests
             ["NOME"] = JsonSerializer.SerializeToElement("Pessoa fictícia"),
             ["CPF"] = JsonSerializer.SerializeToElement("***.999.999-**")
         };
+        FormularioDaInscricao formulario = CriarFormulario(respostas);
+        CorrecaoPendente correcao = CorrecaoPendente.Criar(Guid.NewGuid(), Guid.NewGuid(), formulario);
+        correcao.MarcarRetirada(Guid.NewGuid());
+        return correcao;
+    }
+    private static FormularioDaInscricao CriarFormulario(Dictionary<string, JsonElement> respostas)
+    {
         Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = new()
         {
-            ["FAMILIA"] =
-            [new OcorrenciaDeGrupoInscricao("pessoa-1", respostas)]
+            ["FAMILIA"] = [new OcorrenciaDeGrupoInscricao("pessoa-1", respostas)]
         };
         PreenchimentoDoCandidato preenchimento = PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(Guid.NewGuid(), null), respostas, grupos,
             [new AceiteDeTermo("FORM", "TERMO", Guid.NewGuid(), "hash")]);
-        FormularioDaInscricao formulario = FormularioDaInscricao.Reidratar(Guid.NewGuid(), preenchimento, respostas,
+        return FormularioDaInscricao.Reidratar(Guid.NewGuid(), preenchimento, respostas,
             new Dictionary<string, DefinicaoDaResposta>
             {
                 ["NOME"] = new(TipoDoValorDeResposta.Texto, false, false)
@@ -68,8 +93,6 @@ public sealed class ConteudoDaCorrecaoPendenteTests
             },
             new FormulariosDasRespostas(new Dictionary<string, string> { ["NOME"] = "FORM" },
                 new Dictionary<string, string> { ["FAMILIA"] = "FORM" }, new Dictionary<string, string> { ["FORM"] = "FASE" }));
-        CorrecaoPendente correcao = CorrecaoPendente.Criar(Guid.NewGuid(), Guid.NewGuid(), formulario);
-        correcao.MarcarRetirada(Guid.NewGuid());
-        return correcao;
     }
+
 }
