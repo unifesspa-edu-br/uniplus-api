@@ -4,6 +4,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Interfaces;
 using Domain.Services;
 
 using Services;
@@ -43,13 +44,15 @@ public sealed record ArquivoDaApresentacaoDto(
     CodigoComRotulo<SituacaoDoArquivoDoCandidato> Situacao,
     string? Mensagem,
     string Rotulo,
-    string? NomeParaDownload)
+    string? NomeParaDownload,
+    bool DaCorrecaoPendente,
+    bool RetiradoNaCorrecaoPendente)
 {
     private const int TamanhoDoHashNoNome = 8;
     /// <summary>Cabe, com o rótulo, o hash e a extensão, nos 255 bytes que os sistemas de arquivos aceitam, mesmo com acentos.</summary>
     private const int TamanhoMaximoDoNomeDoDocumento = 60;
 
-    public static ArquivoDaApresentacaoDto De(ArquivoDaApresentacao arquivo, ApresentacaoDeDocumento apresentacao, int posicao)
+    public static ArquivoDaApresentacaoDto De(ArquivoDaApresentacao arquivo, IDocumentoDaInscricao apresentacao, int posicao, bool retiradoNaCorrecaoPendente)
     {
         ArgumentNullException.ThrowIfNull(arquivo);
         ArgumentNullException.ThrowIfNull(apresentacao);
@@ -58,10 +61,11 @@ public sealed record ArquivoDaApresentacaoDto(
         return new ArquivoDaApresentacaoDto(
             arquivo.Id, apresentacao.Id, apresentacao.ExigenciaId, apresentacao.MembroId,
             arquivo.TipoDeMidia, arquivo.TamanhoBytes, arquivo.HashSha256, arquivo.ConfirmadoEm!.Value,
-            CodigoComRotulo<SituacaoDoArquivoDoCandidato>.De(arquivo.Situacao), arquivo.MensagemAoCandidato, rotulo, NomeDeDownload(arquivo, apresentacao, rotulo));
+            CodigoComRotulo<SituacaoDoArquivoDoCandidato>.De(arquivo.Situacao), arquivo.MensagemAoCandidato, rotulo, NomeDeDownload(arquivo, apresentacao, rotulo),
+            arquivo.ApresentacaoDaCorrecaoPendenteId.HasValue, retiradoNaCorrecaoPendente);
     }
 
-    private static string? NomeDeDownload(ArquivoDaApresentacao arquivo, ApresentacaoDeDocumento apresentacao, string rotulo) =>
+    private static string? NomeDeDownload(ArquivoDaApresentacao arquivo, IDocumentoDaInscricao apresentacao, string rotulo) =>
         arquivo.Situacao == SituacaoDoArquivoDoCandidato.Verificado && arquivo.HashSha256 is { } hash
             ? $"{rotulo} - {NomeSeguroParaArquivo(apresentacao.NomeDoDocumento)} - {hash[..Math.Min(TamanhoDoHashNoNome, hash.Length)].ToLowerInvariant()}"
                 + $".{FormatosDoArquivoDoCandidato.Extensao(arquivo.Formato)}"

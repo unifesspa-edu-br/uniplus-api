@@ -21,7 +21,7 @@ public sealed class DocumentosDoPreenchimentoTests
     {
         RelogioFixo relogio = new(Fim.AddDays(-1));
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
-            documento.Id, documento.InscricaoId, _exigencia, "application/pdf", 100, relogio, TimeSpan.FromHours(1)).Value!;
+            DocumentoDoArquivo.DoPreenchimento(documento.Id), documento.InscricaoId, _exigencia, "application/pdf", 100, relogio, TimeSpan.FromHours(1)).Value!;
         arquivo.Confirmar("etag", relogio);
         if (verificado)
         {

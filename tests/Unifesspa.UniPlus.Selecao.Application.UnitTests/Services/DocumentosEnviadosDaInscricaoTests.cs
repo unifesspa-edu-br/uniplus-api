@@ -33,17 +33,17 @@ public sealed class DocumentosEnviadosDaInscricaoTests
     public async Task Carregar_ArquivoSemDocumentoCorrespondente_NaoEntraNosDocumentosEnviados()
     {
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
-            Guid.NewGuid(), InscricaoId, Exigencia(), "application/pdf", 1024, new RelogioFixo(DateTimeOffset.UnixEpoch), TimeSpan.FromMinutes(15)).Value!;
+            DocumentoDoArquivo.DoPreenchimento(Guid.NewGuid()), InscricaoId, Exigencia(), "application/pdf", 1024, new RelogioFixo(DateTimeOffset.UnixEpoch), TimeSpan.FromMinutes(15)).Value!;
         IDocumentoDaInscricaoRepository repositorio = Substitute.For<IDocumentoDaInscricaoRepository>();
         repositorio.ListarArquivosDaInscricaoAsync(InscricaoId, Arg.Any<CancellationToken>()).Returns([arquivo]);
-        ArquivosDaInscricao arquivos = await new DocumentosEnviadosDaInscricao(repositorio).CarregarAsync(InscricaoId, CancellationToken.None);
+        ArquivosDaInscricao arquivos = await new DocumentosEnviadosDaInscricao(repositorio, NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()).CarregarAsync(InscricaoId, CancellationToken.None);
         arquivos.Arquivos.Should().BeEmpty();
         arquivos.Verificados().Should().BeEmpty();
         arquivos.EmVerificacao().Should().BeEmpty();
     }
 
     private static Task<ArquivosDaInscricao> Carregar(Cenario cenario) =>
-        new DocumentosEnviadosDaInscricao(cenario.Repositorio).CarregarAsync(InscricaoId, CancellationToken.None);
+        new DocumentosEnviadosDaInscricao(cenario.Repositorio, NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()).CarregarAsync(InscricaoId, CancellationToken.None);
 
     private static DocumentoExigido Exigencia() =>
         DocumentoExigidoDeTeste.Novo()
@@ -56,7 +56,7 @@ public sealed class DocumentosEnviadosDaInscricaoTests
         {
             ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(InscricaoId, Guid.NewGuid(), exigencia, ocorrencia is null ? null : "FAMILIA", ocorrencia).Value!;
             ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
-                apresentacao.Id, InscricaoId, exigencia, "application/pdf", 1024, new RelogioFixo(DateTimeOffset.UnixEpoch), TimeSpan.FromMinutes(15)).Value!;
+                DocumentoDoArquivo.DoPreenchimento(apresentacao.Id), InscricaoId, exigencia, "application/pdf", 1024, new RelogioFixo(DateTimeOffset.UnixEpoch), TimeSpan.FromMinutes(15)).Value!;
             arquivo.Confirmar("\"etag\"", new RelogioFixo(DateTimeOffset.UnixEpoch));
             if (verificado)
             {

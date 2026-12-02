@@ -202,7 +202,7 @@ public sealed class ProjecaoDaAvaliacaoDaInscricaoTests
                 .ComTamanhoMaximo(2_000_000)
                 .NoFormulario(PapelDoFormularioDeTeste.Inscricao)
                 .Criar().Value!;
-            ArquivoDaApresentacaoDto arquivo = new(Guid.CreateVersion7(), Guid.CreateVersion7(), laudo.Id, null, "application/pdf", 10, new string('a', 64), DateTimeOffset.UnixEpoch, CodigoComRotulo<SituacaoDoArquivoDoCandidato>.De(SituacaoDoArquivoDoCandidato.Verificado), null, "Arquivo 1", null);
+            ArquivoDaApresentacaoDto arquivo = new(Guid.CreateVersion7(), Guid.CreateVersion7(), laudo.Id, null, "application/pdf", 10, new string('a', 64), DateTimeOffset.UnixEpoch, CodigoComRotulo<SituacaoDoArquivoDoCandidato>.De(SituacaoDoArquivoDoCandidato.Verificado), null, "Arquivo 1", null, false, false);
 
             return new ExigenciasComArquivoEnviado(laudo, Documento(FaseDaInscricao, PapelDoFormularioDeTeste.Inscricao), arquivo);
         }

@@ -32,12 +32,14 @@ public sealed class SalvamentoDoRascunho(ConferenciaDoPedidoDoRascunho conferenc
             return Result.ValidationFailure(recusas);
         }
 
-        Result salvar = SalvarPreenchimento(pedido, request, precondicao, userContext);
+        Result salvar = pedido.Inscricao.Salvar(Preenchimento(pedido, request), pedido.Contexto.Admitidas with { NomeCivilDoLogin = userContext.NomeCompleto, NomeSocialDoLogin = userContext.NomeSocial }, precondicao);
         return salvar.IsFailure ? Result.ValidationFailure(salvar.Errors) : await GravarAsync(pedido.Inscricao, cancellationToken).ConfigureAwait(false);
     }
 
-    private static Result SalvarPreenchimento(PedidoDoRascunho pedido, InscricaoRequest request, PrecondicaoIfMatch precondicao, IUserContext usuario) =>
-        pedido.Inscricao.Salvar(PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(request.OfertaCursoId, request.OfertaCursoSegundaOpcaoId), pedido.Corpo.Respostas, pedido.Corpo.Grupos, pedido.Corpo.Aceites).ComAvaliacao(ConferenciaDoPedidoDoRascunho.AvaliarFormulario(pedido).Value!.Formulario), pedido.Contexto.Admitidas with { NomeCivilDoLogin = usuario.NomeCompleto, NomeSocialDoLogin = usuario.NomeSocial }, precondicao);
+    internal static PreenchimentoDoCandidato Preenchimento(PedidoDoRascunho pedido, InscricaoRequest request) =>
+        PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(request.OfertaCursoId, request.OfertaCursoSegundaOpcaoId),
+            pedido.Corpo.Respostas, pedido.Corpo.Grupos, pedido.Corpo.Aceites)
+            .ComAvaliacao(ConferenciaDoPedidoDoRascunho.AvaliarFormulario(pedido).Value!.Formulario);
 
     private async Task<Result> GravarAsync(Inscricao inscricao, CancellationToken cancellationToken)
     {

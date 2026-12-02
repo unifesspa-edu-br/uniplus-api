@@ -14,12 +14,6 @@ public sealed class CorrecaoPendenteRepository(UniPlusDbContext contexto, IUniPl
 {
     private readonly ConteudoDaCorrecaoPendente _conteudo = new(cifra);
 
-    public async Task<CorrecaoPendente?> ObterPorPreenchimentoAsync(Guid preenchimentoId, CancellationToken cancellationToken = default)
-    {
-        CorrecaoPendenteRecord? registro = await contexto.CorrecoesPendentes.SingleOrDefaultAsync(x => x.PreenchimentoId == preenchimentoId, cancellationToken).ConfigureAwait(false);
-        return registro is null ? null : await _conteudo.LerAsync(registro, cancellationToken).ConfigureAwait(false);
-    }
-
     public async Task<CorrecoesDaInscricao> ObterDaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken = default)
     {
         Dictionary<string, Guid> preenchimentos = await contexto.PreenchimentosDoFormulario.AsNoTracking()

@@ -31,7 +31,7 @@ public sealed class InstantesDeExpiracaoEmMicrossegundosTests
             .Criar().Value!;
 
     private static ArquivoDaApresentacao ArquivoPendente() => ArquivoDaApresentacao.IniciarPendente(
-        Guid.CreateVersion7(), Guid.CreateVersion7(), Exigencia(), "application/pdf", 1024, Relogio, PrazoComResto).Value!;
+        DocumentoDoArquivo.DoPreenchimento(Guid.CreateVersion7()), Guid.CreateVersion7(), Exigencia(), "application/pdf", 1024, Relogio, PrazoComResto).Value!;
 
     [Fact(DisplayName = "O arquivo do candidato pendente vence em microssegundos inteiros")]
     public void ArquivoDaApresentacao_IniciarPendente_VenceEmMicrossegundos() =>

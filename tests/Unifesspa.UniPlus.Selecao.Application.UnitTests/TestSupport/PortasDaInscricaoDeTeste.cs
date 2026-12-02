@@ -25,6 +25,7 @@ internal static class PortasDaInscricaoDeTeste
     private static void AdicionarRepositorios(IServiceCollection servicos)
     {
         servicos.AddSingleton(Substitute.For<IInscricaoRepository>());
+        servicos.AddSingleton(Substitute.For<ICorrecaoPendenteRepository>());
         servicos.AddSingleton(Substitute.For<IDocumentoDaInscricaoRepository>());
         servicos.AddSingleton(Substitute.For<IProcessoSeletivoRepository>());
         servicos.AddSingleton(Substitute.For<ICertameDivulgadoRepository>());

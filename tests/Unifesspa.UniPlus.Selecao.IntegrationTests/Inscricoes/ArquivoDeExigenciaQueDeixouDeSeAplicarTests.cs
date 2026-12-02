@@ -66,7 +66,7 @@ public sealed class ArquivoDeExigenciaQueDeixouDeSeAplicarTests(InscricaoDbFixtu
     {
         Guid preenchimento = await db.PreenchimentosDoFormulario.Where(p => p.InscricaoId == inscricaoId).Select(p => p.Id).SingleAsync();
         ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(inscricaoId, preenchimento, exigencia, null, null).Value!;
-        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(documento.Id, inscricaoId, exigencia, "application/pdf", 1024, DentroDoPeriodo, TimeSpan.FromMinutes(15)).Value!;
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(documento.Id), inscricaoId, exigencia, "application/pdf", 1024, DentroDoPeriodo, TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("etag", DentroDoPeriodo).IsSuccess.Should().BeTrue();
         arquivo.RegistrarVerificado(1024, new string('a', 64), FormatoPermitido.Pdf).Should().BeTrue();
         db.ApresentacoesDeDocumento.Add(documento);

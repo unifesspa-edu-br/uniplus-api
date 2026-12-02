@@ -68,7 +68,6 @@ internal static class ErrosDosDocumentosEAtos
         new(DocumentoDaInscricaoErrorCodes.StatusInvalidoParaConfirmacao, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.documento_da_inscricao.status_invalido_para_confirmacao", "Somente um arquivo pendente pode ser confirmado")),
         new(DocumentoDaInscricaoErrorCodes.ETagObrigatorio, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_da_inscricao.etag_obrigatorio", "O ETag do envio é obrigatório")),
         new(DocumentoDaInscricaoErrorCodes.ArquivoNaoVerificado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_da_inscricao.arquivo_nao_verificado", "O arquivo ainda não foi verificado")),
-        new(DocumentoDaInscricaoErrorCodes.RemocaoSoNoRascunho, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_da_inscricao.remocao_so_no_rascunho", "O arquivo de uma inscrição enviada é retido")),
         new(DocumentoDaInscricaoErrorCodes.InscricaoAlterada, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.documento_da_inscricao.inscricao_alterada", "A inscrição mudou enquanto o arquivo era processado", RetryableConflict: true)),
     ];
 

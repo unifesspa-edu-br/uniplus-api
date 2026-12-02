@@ -71,7 +71,7 @@ public sealed class RetiradaDaPessoaComDocumentoTests(InscricaoDbFixture fixture
         DocumentoExigido exigencia = processo.DocumentosExigidos.Single();
         Guid preenchimento = await db.PreenchimentosDoFormulario.Where(p => p.InscricaoId == inscricaoId).Select(p => p.Id).SingleAsync();
         ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(inscricaoId, preenchimento, exigencia, "COMPOSICAO_FAMILIAR", "membro-1").Value!;
-        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(documento.Id, inscricaoId, exigencia, "application/pdf", 1024, CenarioDeInscricaoPublicada.DentroDoPeriodo, TimeSpan.FromMinutes(15)).Value!;
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(documento.Id), inscricaoId, exigencia, "application/pdf", 1024, CenarioDeInscricaoPublicada.DentroDoPeriodo, TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("etag", CenarioDeInscricaoPublicada.DentroDoPeriodo).IsSuccess.Should().BeTrue();
         arquivo.RegistrarVerificado(1024, new string('a', 64), FormatoPermitido.Pdf).Should().BeTrue();
         db.ApresentacoesDeDocumento.Add(documento);
@@ -133,7 +133,7 @@ public sealed class RetiradaDaPessoaComDocumentoTests(InscricaoDbFixture fixture
         DocumentoExigido exigencia = new DocumentoExigidoBuilder().ComTipo(new CopiaDoTipoDeDocumento(
             Guid.CreateVersion7(), "LAUDO", "Laudo", "SAUDE", ProtecaoDoDocumentoDeTeste.Pessoal)).Construir();
         ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(inscricaoId, preenchimento, exigencia, "COMPOSICAO_FAMILIAR", "pessoa-1").Value!;
-        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(documento.Id, inscricaoId, exigencia, "application/pdf", 1024, Relogio, TimeSpan.FromMinutes(15)).Value!;
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(documento.Id), inscricaoId, exigencia, "application/pdf", 1024, Relogio, TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("etag", Relogio).IsSuccess.Should().BeTrue();
         arquivo.RegistrarVerificado(1024, new string('a', 64), FormatoPermitido.Pdf).Should().BeTrue();
         db.ApresentacoesDeDocumento.Add(documento);

@@ -5592,11 +5592,6 @@
       "titulo": "A ocorrência não confere com a exigência"
     },
     {
-      "codigo": "uniplus.selecao.documento_da_inscricao.remocao_so_no_rascunho",
-      "status": 422,
-      "titulo": "O arquivo de uma inscrição enviada é retido"
-    },
-    {
       "codigo": "uniplus.selecao.documento_da_inscricao.status_invalido_para_confirmacao",
       "status": 409,
       "titulo": "Somente um arquivo pendente pode ser confirmado"
@@ -6342,6 +6337,11 @@
       "titulo": "O token precisa trazer o claim sub"
     },
     {
+      "codigo": "uniplus.selecao.inscricao.correcao_pendente_nao_encontrada",
+      "status": 404,
+      "titulo": "Correção pendente não encontrada"
+    },
+    {
       "codigo": "uniplus.selecao.inscricao.corrida_inconsistente",
       "status": 500,
       "titulo": "A inscrição colidiu no índice único, mas não foi possível relê-la"
@@ -6574,7 +6574,7 @@
     {
       "codigo": "uniplus.selecao.inscricao.rascunho_so_antes_do_envio",
       "status": 422,
-      "titulo": "Depois do envio, a inscrição só muda por um novo envio"
+      "titulo": "Só o rascunho passa para a versão atual do processo"
     },
     {
       "codigo": "uniplus.selecao.inscricao.resposta_invalida",

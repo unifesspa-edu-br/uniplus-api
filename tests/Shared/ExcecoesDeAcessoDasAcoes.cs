@@ -128,6 +128,8 @@ internal static class ExcecoesDeAcessoDasAcoes
         Acao(typeof(InscricoesController), nameof(InscricoesController.Iniciar)),
         Acao(typeof(InscricoesController), nameof(InscricoesController.SalvarRascunho)),
         Acao(typeof(InscricoesController), nameof(InscricoesController.Descartar)),
+        // O serviço de acesso confere a titularidade da inscrição antes do descarte da correção.
+        Acao(typeof(InscricoesController), nameof(InscricoesController.DescartarCorrecaoPendente)),
         Acao(typeof(InscricoesController), nameof(InscricoesController.Cancelar)),
         Acao(typeof(InscricoesController), nameof(InscricoesController.Submeter)),
         Acao(typeof(InscricoesController), nameof(InscricoesController.ObterComprovanteDaInscricao)),

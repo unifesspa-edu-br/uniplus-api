@@ -57,7 +57,7 @@ public sealed class VerificacaoDosArquivosNoHostTests
             .ComIndeferimento(new IndeferimentoDoDocumento(false, null, [])).Construir();
         ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricaoId, preenchimentoId, laudo, null, null).Value!;
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
-            apresentacao.Id, inscricaoId, laudo, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+            DocumentoDoArquivo.DoPreenchimento(apresentacao.Id), inscricaoId, laudo, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("\"etag\"", new RelogioFixo(publicadoEm)).IsSuccess.Should().BeTrue();
         return (apresentacao, arquivo);
     }

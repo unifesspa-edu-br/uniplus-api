@@ -30,7 +30,7 @@ internal sealed class FluxoDaInscricaoDeTeste
     private PeriodoDaInscricaoResolver Periodo => new(Processos, Codecs, Fuso);
     private VersaoDaInscricaoResolver Versao => new(Processos, Codecs);
     private LeituraDaInscricao Leitura => new(Versao, new ContextoDaVersaoFixadaResolver(Processos, Codecs),
-        new DocumentosEnviadosDaInscricao(Documentos), new PreparacaoDaAvaliacaoDaInscricao(Geo), Enderecos, Fuso, Relogio);
+        new DocumentosEnviadosDaInscricao(Documentos, NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()), new PreparacaoDaAvaliacaoDaInscricao(Geo), Enderecos, Fuso, Relogio);
 
     public Task<Result<InscricaoDto>> IniciarAsync(IniciarInscricaoCommand command, CancellationToken cancellationToken) =>
         IniciarInscricaoCommandHandler.Handle(command, Inscricoes, Usuario,
@@ -41,6 +41,6 @@ internal sealed class FluxoDaInscricaoDeTeste
     public Task<Result<AvaliacaoDaInscricaoDto>> AvaliarAsync(AvaliarInscricaoQuery query, CancellationToken cancellationToken) =>
         AvaliarInscricaoQueryHandler.Handle(query, Inscricoes, Usuario,
             new ConsultaDaAvaliacaoDaInscricao(Periodo, Versao, new ContextoDaVersaoFixadaResolver(Processos, Codecs),
-                new DocumentosEnviadosDaInscricao(Documentos), new PreparacaoDaAvaliacaoDaInscricao(Geo), Fuso, Enderecos), Relogio, cancellationToken);
+                new DocumentosEnviadosDaInscricao(Documentos, NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()), new PreparacaoDaAvaliacaoDaInscricao(Geo), Fuso, Enderecos), Relogio, cancellationToken);
 
 }

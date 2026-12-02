@@ -124,7 +124,7 @@ public sealed class Inscricao : EntityBase
         ?? (Estado.Situacao == SituacaoInscricao.Enviada
             ? new DomainError(
                 InscricaoErrorCodes.RascunhoSoAntesDoEnvio,
-                "Sua inscrição já foi enviada. Para corrigi-la, envie de novo: cada envio gera um novo comprovante.")
+                "Só a inscrição em rascunho passa para a versão atual do processo. A inscrição enviada continua na versão do envio.")
             : null);
 
     /// <summary>A inscrição cancelada não salva, não envia, não corrige nem adota versão: para se inscrever de novo, inicia-se outra.</summary>

@@ -27,7 +27,7 @@ public sealed class ArquivosVerificadosNoMesmoInstanteTests
         ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(InscricaoId, Guid.NewGuid(), laudo, null, null).Value!;
         ArquivoDaApresentacao[] verificados = [Verificado(apresentacao, laudo, relogio), Verificado(apresentacao, laudo, relogio)];
 
-        ArquivosDaInscricao arquivos = await new DocumentosEnviadosDaInscricao(Repositorio(apresentacao, [.. verificados.OrderByDescending(a => a.Id)])).CarregarAsync(InscricaoId, CancellationToken.None);
+        ArquivosDaInscricao arquivos = await new DocumentosEnviadosDaInscricao(Repositorio(apresentacao, [.. verificados.OrderByDescending(a => a.Id)]), NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()).CarregarAsync(InscricaoId, CancellationToken.None);
 
         arquivos.Verificados().Select(a => a.ArquivoId).Should().Equal(verificados.Select(a => a.Id).Order());
     }
@@ -35,7 +35,7 @@ public sealed class ArquivosVerificadosNoMesmoInstanteTests
     private static ArquivoDaApresentacao Verificado(ApresentacaoDeDocumento apresentacao, DocumentoExigido exigencia, TimeProvider relogio)
     {
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
-            apresentacao.Id, InscricaoId, exigencia, "application/pdf", 1024, relogio, TimeSpan.FromMinutes(15)).Value!;
+            DocumentoDoArquivo.DoPreenchimento(apresentacao.Id), InscricaoId, exigencia, "application/pdf", 1024, relogio, TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("\"etag\"", relogio);
         arquivo.RegistrarVerificado(1024, new string('a', 64), FormatoPermitido.Pdf);
         return arquivo;

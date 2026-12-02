@@ -75,7 +75,7 @@ public sealed class EncerramentoDeFormularioDeDocumentosTests(InscricaoDbFixture
     private static ArquivoDaApresentacao CriarArquivo(UniPlusDbContext db, Guid inscricaoId, Guid preenchimentoId, DocumentoExigido exigencia)
     {
         ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(inscricaoId, preenchimentoId, exigencia, null, null).Value!;
-        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(documento.Id, inscricaoId, exigencia,
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(documento.Id), inscricaoId, exigencia,
             "application/pdf", 1024, CenarioDeInscricaoPublicada.DentroDoPeriodo, TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("etag", CenarioDeInscricaoPublicada.DentroDoPeriodo).IsSuccess.Should().BeTrue();
         arquivo.RegistrarVerificado(1024, new string('a', 64), FormatoPermitido.Pdf).Should().BeTrue();

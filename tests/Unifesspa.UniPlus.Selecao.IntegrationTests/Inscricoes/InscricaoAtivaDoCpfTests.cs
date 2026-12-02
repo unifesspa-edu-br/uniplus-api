@@ -62,6 +62,24 @@ public sealed class InscricaoAtivaDoCpfTests
         await ConferirQueDuasAtivasSeguemRecusadasAsync(processo);
     }
 
+    [Fact]
+    public async Task UltimaPorProcessoECpf_PrefereAtivaESenaoCanceladaMaisRecente()
+    {
+        Guid processo = Guid.CreateVersion7();
+        Inscricao primeira = NovaInscricao(PersonasDeTeste.FernandaDrumond, processo);
+        Enviar(primeira, "000779", new ConteudoDoEnvio()).IsSuccess.Should().BeTrue();
+        await _cenario.GravarAsync(primeira);
+        await _cenario.CancelarAsync(primeira.Id, null, DateTimeOffset.UtcNow.AddMinutes(-1));
+        Inscricao segunda = NovaInscricao(PersonasDeTeste.FernandaDrumond, processo);
+        Enviar(segunda, "000780", new ConteudoDoEnvio()).IsSuccess.Should().BeTrue();
+        await _cenario.GravarAsync(segunda);
+        await using UniPlusDbContext contexto = _cenario.CriarDbContext();
+        InscricaoRepository repositorio = _cenario.Repositorio(contexto);
+        (await repositorio.ObterUltimaPorProcessoECpfAsync(processo, PersonasDeTeste.FernandaDrumond))!.Id.Should().Be(segunda.Id);
+        await _cenario.CancelarAsync(segunda.Id, null, DateTimeOffset.UtcNow);
+        (await repositorio.ObterUltimaPorProcessoECpfAsync(processo, PersonasDeTeste.FernandaDrumond))!.Id.Should().Be(segunda.Id);
+    }
+
     [Fact(DisplayName = "O dono lê o arquivo da inscrição cancelada, que a busca da ativa não alcança; outra pessoa recebe a recusa do inexistente")]
     public async Task ArquivoDoDono_AlcancaAInscricaoCancelada()
     {
@@ -126,7 +144,7 @@ public sealed class InscricaoAtivaDoCpfTests
         Guid preenchimentoId = contexto.PreenchimentosDoFormulario.Local.Single(p => p.InscricaoId == inscricao.Id).Id;
         ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricao.Id, preenchimentoId, laudo, null, null).Value!;
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
-            apresentacao.Id, inscricao.Id, laudo, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+            DocumentoDoArquivo.DoPreenchimento(apresentacao.Id), inscricao.Id, laudo, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
 
         DocumentoDaInscricaoRepository documentos = new(contexto);
         await documentos.AdicionarApresentacaoAsync(apresentacao);

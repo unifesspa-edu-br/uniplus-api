@@ -124,7 +124,7 @@ internal sealed class CenarioDoEncerramentoDoPrazo(InscricaoDbFixture fixture)
 
     private ArquivoDaApresentacao CriarArquivoDoDocumento(ApresentacaoDeDocumento documento, DocumentoExigido exigencia, char hash)
     {
-        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(documento.Id, InscricaoId, exigencia, "application/pdf", 1024, _relogio, TimeSpan.FromMinutes(15)).Value!;
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(documento.Id), InscricaoId, exigencia, "application/pdf", 1024, _relogio, TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("etag", _relogio).IsSuccess.Should().BeTrue();
         arquivo.RegistrarVerificado(1024, new string(hash, 64), FormatoPermitido.Pdf).Should().BeTrue();
         return arquivo;

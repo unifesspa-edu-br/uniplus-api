@@ -18,9 +18,13 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.InscricaoAdministrativa;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -48,6 +52,10 @@ public sealed class ObterAcessoAoDocumentoDaInscricaoQueryHandlerTests
         Result<AcessoArquivoDoCandidatoDto> resultado = await Abrir(cenario, await Mundo(cenario), erick.Verificador, cenario.ArquivoDe("LAUDO_MEDICO"));
 
         resultado.Value!.Url.Should().Be(new Uri("https://armazenamento.exemplo/leitura"));
+        await erick.Verificador.Received(1).ExigirAsync(
+            Arg.Is<PermissionRequirement>(r => r.Permissao == CodigoDaClasse),
+            Arg.Is<ResourceContext?>(r => r!.ResourceId == cenario.ArquivoDe("LAUDO_MEDICO") && r.InscricaoId == cenario.InscricaoId),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Sem a consulta da inscrição, a abertura é recusada como a do documento inexistente e decide só a consulta da inscrição, que registra a negativa")]
@@ -120,6 +128,59 @@ public sealed class ObterAcessoAoDocumentoDaInscricaoQueryHandlerTests
         await _storage.DidNotReceiveWithAnyArgs().GerarUrlLeituraAsync(default!, default!, default, default);
     }
 
+    [Fact]
+    public async Task ArquivoDaCorrecao_TitularAbre()
+    {
+        InscricaoAdministrativaDeTeste cenario = CenarioComLaudo();
+        InscricaoAdministrativaDeTeste.Mundo mundo = await Mundo(cenario);
+        ArquivoDaApresentacao arquivo = ArquivoDaCorrecao(cenario, mundo);
+        IUserContext titular = Substitute.For<IUserContext>();
+        titular.Cpf.Returns(PersonasDeTeste.FernandaDrumond.Valor);
+        titular.UserId.Returns("conta-candidato");
+        Result<AcessoArquivoDoCandidatoDto> resultado = await AbrirComoTitular(cenario, mundo, arquivo, titular);
+        resultado.IsSuccess.Should().BeTrue();
+        await _storage.Received(1).GerarUrlLeituraAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ArquivoDaCorrecao_OperadorComPermissaoSensivelERecusadoSemDecisao()
+    {
+        InscricaoAdministrativaDeTeste cenario = CenarioComLaudo();
+        InscricaoAdministrativaDeTeste.Mundo mundo = await Mundo(cenario);
+        ArquivoDaApresentacao arquivo = ArquivoDaCorrecao(cenario, mundo);
+        DecisoesDeAcessoDeTeste operador = new("operador", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DocumentosSensiveisConsultar);
+        Result<AcessoArquivoDoCandidatoDto> resultado = await Abrir(cenario, mundo, operador.Verificador, arquivo.Id);
+        resultado.Error!.Code.Should().Be(CodigoDoArquivoNaoEncontrado);
+        await operador.NaoExigiuNadaAsync();
+        await operador.NaoAvaliouNadaAsync();
+        await operador.NaoRegistrouNadaAsync();
+        await _storage.DidNotReceiveWithAnyArgs().GerarUrlLeituraAsync(default!, default!, default, default);
+    }
+
+    private static ArquivoDaApresentacao ArquivoDaCorrecao(InscricaoAdministrativaDeTeste cenario, InscricaoAdministrativaDeTeste.Mundo mundo)
+    {
+        DocumentoExigido exigencia = CenarioDosDocumentosDaInscricaoDeTeste.Exigencia("LAUDO");
+        ApresentacaoDaCorrecaoPendente apresentacao = ApresentacaoDaCorrecaoPendente.Criar(Guid.NewGuid(), exigencia, null);
+        RelogioFixo relogio = new(DateTimeOffset.UnixEpoch);
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DaCorrecaoPendente(apresentacao.Id),
+            cenario.InscricaoId, exigencia, "application/pdf", 1024, relogio, TimeSpan.FromMinutes(15)).Value!;
+        arquivo.Confirmar("\"etag\"", relogio);
+        arquivo.RegistrarVerificado(1024, new string('a', 64), FormatoPermitido.Pdf);
+        mundo.Documentos.ObterArquivoAsync(arquivo.Id, Arg.Any<CancellationToken>()).Returns(arquivo);
+        mundo.Documentos.ListarDocumentosDaCorrecaoAsync(cenario.InscricaoId, Arg.Any<CancellationToken>()).Returns([apresentacao]);
+        mundo.Documentos.ListarArquivosDaInscricaoAsync(cenario.InscricaoId, Arg.Any<CancellationToken>()).Returns([arquivo]);
+        return arquivo;
+    }
+
+    private Task<Result<AcessoArquivoDoCandidatoDto>> AbrirComoTitular(InscricaoAdministrativaDeTeste cenario,
+        InscricaoAdministrativaDeTeste.Mundo mundo, ArquivoDaApresentacao arquivo, IUserContext titular)
+    {
+        AcessoAoDocumentoDaInscricao acesso = new(mundo.Inscricoes, mundo.Documentos, titular,
+            new PeriodoDaInscricaoResolver(mundo.Processos, mundo.Codecs, DivulgacaoDeTeste.Fuso()), DivulgacaoDeTeste.Relogio);
+        EmissaoDoAcessoAoArquivo emissao = new(new DocumentosEnviadosDaInscricao(mundo.Documentos, Substitute.For<ICorrecaoPendenteRepository>()), _storage, DivulgacaoDeTeste.Relogio);
+        return ObterAcessoDoArquivoDoCandidatoQueryHandler.Handle(new(cenario.ProcessoId, arquivo.Id), acesso, emissao, titular, NullLogger.Instance, CancellationToken.None);
+    }
+
     private static InscricaoAdministrativaDeTeste CenarioComLaudo(Guid? processoId = null) =>
         new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond, processoId: processoId)
             .Exigencia("LAUDO_MEDICO", ClassificacaoDeProtecao.Sensivel);
@@ -150,7 +211,7 @@ public sealed class ObterAcessoAoDocumentoDaInscricaoQueryHandlerTests
         return ObterAcessoAoDocumentoDaInscricaoQueryHandler.Handle(
             new ObterAcessoAoDocumentoDaInscricaoQuery(cenario.ProcessoId, cenario.InscricaoId, arquivoId),
             acesso,
-            new EmissaoDoAcessoAoArquivo(new DocumentosEnviadosDaInscricao(mundo.Documentos), _storage, new RelogioFixo(DateTimeOffset.UnixEpoch)),
+            new EmissaoDoAcessoAoArquivo(new DocumentosEnviadosDaInscricao(mundo.Documentos, NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()), _storage, new RelogioFixo(DateTimeOffset.UnixEpoch)),
             Substitute.For<IUserContext>(),
             NullLogger.Instance,
             CancellationToken.None);

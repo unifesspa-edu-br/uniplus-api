@@ -24,6 +24,30 @@ public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoReposi
     public async Task<ApresentacaoDeDocumento?> ObterApresentacaoAsync(Guid id, CancellationToken cancellationToken = default) =>
         await _context.ApresentacoesDeDocumento.FirstOrDefaultAsync(a => a.Id == id, cancellationToken).ConfigureAwait(false);
 
+    public async Task<ApresentacaoDaCorrecaoPendente?> ObterDocumentoDaCorrecaoAsync(
+        Guid correcaoId, Guid exigenciaId, string? membroId, CancellationToken cancellationToken = default) =>
+        await _context.ApresentacoesDaCorrecaoPendente.SingleOrDefaultAsync(
+            d => d.CorrecaoPendenteId == correcaoId && d.ExigenciaId == exigenciaId && d.MembroId == membroId, cancellationToken).ConfigureAwait(false);
+
+    public async Task AdicionarDocumentoDaCorrecaoAsync(ApresentacaoDaCorrecaoPendente documento, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        await _context.ApresentacoesDaCorrecaoPendente.AddAsync(documento, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<ApresentacaoDaCorrecaoPendente>> ListarDocumentosDaCorrecaoAsync(
+        Guid inscricaoId, CancellationToken cancellationToken = default)
+    {
+        IQueryable<Guid> correcoes = _context.CorrecoesPendentes.Where(c => c.InscricaoId == inscricaoId).Select(c => c.Id);
+        return await _context.ApresentacoesDaCorrecaoPendente.AsNoTracking()
+            .Where(d => correcoes.Contains(d.CorrecaoPendenteId))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<string?> ObterFormularioDoPreenchimentoAsync(Guid preenchimentoId, CancellationToken cancellationToken = default) =>
+        await _context.PreenchimentosDoFormulario.Where(p => p.Id == preenchimentoId)
+            .Select(p => p.FormularioCodigo).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+
     public async Task<Guid?> ObterPreenchimentoAsync(Guid inscricaoId, string formularioCodigo, CancellationToken cancellationToken = default)
     {
         PreenchimentoDoFormularioRecord? novo = _context.ChangeTracker.Entries<PreenchimentoDoFormularioRecord>()
@@ -89,24 +113,23 @@ public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoReposi
     public async Task RemoverArquivoAsync(ArquivoDaApresentacao arquivo, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(arquivo);
-
         _context.ArquivosDaApresentacao.Remove(arquivo);
-
-        if (!await TemOutrosArquivosAsync(arquivo.ApresentacaoId, cancellationToken).ConfigureAwait(false)
-            && await _context.ApresentacoesDeDocumento.FirstOrDefaultAsync(a => a.Id == arquivo.ApresentacaoId, cancellationToken).ConfigureAwait(false) is { } apresentacao)
-        {
+        if (await TemOutrosArquivosAsync(arquivo, cancellationToken).ConfigureAwait(false)) return;
+        if (arquivo.ApresentacaoId is { } apresentacaoId &&
+            await _context.ApresentacoesDeDocumento.FindAsync([apresentacaoId], cancellationToken).ConfigureAwait(false) is { } apresentacao)
             _context.ApresentacoesDeDocumento.Remove(apresentacao);
-        }
+        if (arquivo.ApresentacaoDaCorrecaoPendenteId is { } correcaoId &&
+            await _context.ApresentacoesDaCorrecaoPendente.FindAsync([correcaoId], cancellationToken).ConfigureAwait(false) is { } correcao)
+            _context.ApresentacoesDaCorrecaoPendente.Remove(correcao);
     }
 
-    private async Task<bool> TemOutrosArquivosAsync(Guid? apresentacaoId, CancellationToken cancellationToken)
+    private async Task<bool> TemOutrosArquivosAsync(ArquivoDaApresentacao arquivo, CancellationToken cancellationToken)
     {
         List<Guid> removidos = [.. _context.ChangeTracker.Entries<ArquivoDaApresentacao>()
-            .Where(static e => e.State == EntityState.Deleted)
-            .Select(static e => e.Entity.Id)];
-        return await _context.ArquivosDaApresentacao
-            .AnyAsync(a => a.ApresentacaoId == apresentacaoId && !removidos.Contains(a.Id), cancellationToken)
-            .ConfigureAwait(false);
+            .Where(static e => e.State == EntityState.Deleted).Select(static e => e.Entity.Id)];
+        return await _context.ArquivosDaApresentacao.AnyAsync(a => !removidos.Contains(a.Id) &&
+            ((arquivo.ApresentacaoId != null && a.ApresentacaoId == arquivo.ApresentacaoId) ||
+             (arquivo.ApresentacaoDaCorrecaoPendenteId != null && a.ApresentacaoDaCorrecaoPendenteId == arquivo.ApresentacaoDaCorrecaoPendenteId)), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<ApresentacaoDeDocumento>> ListarApresentacoesDaInscricaoAsync(
@@ -197,21 +220,21 @@ public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoReposi
     {
         ArgumentNullException.ThrowIfNull(removerObjetos);
 
-        Guid? apresentacaoId = await _context.ArquivosDaApresentacao
+        var documento = await _context.ArquivosDaApresentacao
             .Where(a => a.Id == id)
-            .Select(a => (Guid?)a.ApresentacaoId)
+            .Select(a => new { a.ApresentacaoId, a.ApresentacaoDaCorrecaoPendenteId })
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
         return await RemocaoDoPendenteVencido.ExecutarAsync(
             _context.Database,
-            ct => RemoverArquivoEApresentacaoSemArquivosAsync(id, apresentacaoId, agora, ct),
+            ct => RemoverArquivoEApresentacaoSemArquivosAsync(id, documento?.ApresentacaoId, documento?.ApresentacaoDaCorrecaoPendenteId, agora, ct),
             removerObjetos,
             cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<int> RemoverArquivoEApresentacaoSemArquivosAsync(
-        Guid id, Guid? apresentacaoId, DateTimeOffset agora, CancellationToken cancellationToken)
+        Guid id, Guid? apresentacaoId, Guid? correcaoId, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         int linhasAfetadas = await _context.ArquivosDaApresentacao
             .Where(a => a.Id == id)
@@ -219,14 +242,18 @@ public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoReposi
             .ExecuteDeleteAsync(cancellationToken)
             .ConfigureAwait(false);
         if (linhasAfetadas == 1)
-        {
-            await _context.ApresentacoesDeDocumento
-                .Where(p => p.Id == apresentacaoId && !_context.Set<ArquivoDaApresentacao>().Any(a => a.ApresentacaoId == p.Id))
-                .ExecuteDeleteAsync(cancellationToken)
-                .ConfigureAwait(false);
-        }
-
+            await RemoverDocumentosVaziosAsync(apresentacaoId, correcaoId, cancellationToken).ConfigureAwait(false);
         return linhasAfetadas;
+    }
+
+    private async Task RemoverDocumentosVaziosAsync(Guid? apresentacaoId, Guid? correcaoId, CancellationToken cancellationToken)
+    {
+        await _context.ApresentacoesDeDocumento
+            .Where(p => p.Id == apresentacaoId && !_context.Set<ArquivoDaApresentacao>().Any(a => a.ApresentacaoId == p.Id))
+            .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        await _context.ApresentacoesDaCorrecaoPendente
+            .Where(p => p.Id == correcaoId && !_context.Set<ArquivoDaApresentacao>().Any(a => a.ApresentacaoDaCorrecaoPendenteId == p.Id))
+            .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task AgendarLimpezaAsync(string objectKey, DateTimeOffset limparApos, CancellationToken cancellationToken = default) =>

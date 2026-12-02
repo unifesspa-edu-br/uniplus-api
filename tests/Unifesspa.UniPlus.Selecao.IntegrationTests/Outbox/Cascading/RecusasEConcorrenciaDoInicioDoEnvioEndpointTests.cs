@@ -28,10 +28,10 @@ public sealed partial class PrazoDoFormularioNoInicioDoEnvioEndpointTests
         (Guid processo, Guid exigencia) = await PrepararComRetificacaoAsync();
         EstadoDaInscricao antes = LerEstado(processo);
         VersaoDivulgada(processo).Should().NotBe(antes.Versao);
-        using HttpResponseMessage prazo = await IniciarAsync(processo, exigencia);
+        using HttpResponseMessage prazo = await _apoioProcesso.IniciarAsync(processo, exigencia);
         prazo.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, await prazo.Content.ReadAsStringAsync());
         LerEstado(processo).Should().Be(antes);
-        using HttpResponseMessage inexistente = await IniciarAsync(processo, Guid.CreateVersion7());
+        using HttpResponseMessage inexistente = await _apoioProcesso.IniciarAsync(processo, Guid.CreateVersion7());
         inexistente.StatusCode.Should().Be(HttpStatusCode.NotFound, await inexistente.Content.ReadAsStringAsync());
         LerEstado(processo).Should().Be(antes);
     }
@@ -44,7 +44,7 @@ public sealed partial class PrazoDoFormularioNoInicioDoEnvioEndpointTests
         EstadoDaInscricao antes = LerEstado(processo);
         FalhaNaGravacaoDoEnvio falha = new();
         await using WebApplicationFactory<HostAssemblyMarker> host = HostComFalha(falha);
-        using HttpResponseMessage resposta = await IniciarAsync(processo, exigencia, host);
+        using HttpResponseMessage resposta = await _apoioProcesso.IniciarAsync(processo, exigencia, host);
         resposta.StatusCode.Should().Be(HttpStatusCode.Conflict, await resposta.Content.ReadAsStringAsync());
         falha.Interceptou.Should().BeTrue();
         LerEstado(processo).Should().Be(antes);
@@ -53,7 +53,7 @@ public sealed partial class PrazoDoFormularioNoInicioDoEnvioEndpointTests
 
     private async Task<(Guid Processo, Guid Exigencia)> PrepararComRetificacaoAsync()
     {
-        (Guid processo, Guid exigencia, _) = await PrepararAsync(
+        (Guid processo, Guid exigencia, _) = await _apoioProcesso.PrepararAsync(
             new DateTimeOffset(2027, 3, 20, 23, 59, 0, TimeSpan.Zero), faseAdicional: true);
         await ProrrogarAsync(processo);
         fixture.Factory.Relogio.ParaNo(Dia11);
@@ -102,7 +102,7 @@ public sealed partial class PrazoDoFormularioNoInicioDoEnvioEndpointTests
     {
         (Guid processo, Guid exigencia) = await PrepararFacultativoAsync();
         PausaNoAvancoDaRevisao pausa = new();
-        await using WebApplicationFactory<HostAssemblyMarker> host = HostComPausa(pausa);
+        await using WebApplicationFactory<HostAssemblyMarker> host = _apoio.HostComPausa(pausa);
         string chave = Guid.CreateVersion7().ToString("N");
         Task<HttpResponseMessage> primeira = IniciarComChaveAsync(processo, exigencia, chave, host);
         try
@@ -118,11 +118,11 @@ public sealed partial class PrazoDoFormularioNoInicioDoEnvioEndpointTests
     private async Task ConferirConflitoERepeticaoAsync(Guid processo, Guid exigencia, string chave,
         WebApplicationFactory<HostAssemblyMarker> host, PausaNoAvancoDaRevisao pausa, Task<HttpResponseMessage> primeira)
     {
-        await pausa.Aguardando.WaitAsync(PrazoDaConcorrencia);
-        using HttpResponseMessage vencedora = await IniciarAsync(processo, exigencia).WaitAsync(PrazoDaConcorrencia);
+        await pausa.Aguardando.WaitAsync(ApoioDaInscricaoEnviadaNoEndpoint.PrazoDaConcorrencia);
+        using HttpResponseMessage vencedora = await _apoioProcesso.IniciarAsync(processo, exigencia).WaitAsync(ApoioDaInscricaoEnviadaNoEndpoint.PrazoDaConcorrencia);
         vencedora.StatusCode.Should().Be(HttpStatusCode.Created, await vencedora.Content.ReadAsStringAsync());
         pausa.Liberar();
-        using HttpResponseMessage conflito = await primeira.WaitAsync(PrazoDaConcorrencia);
+        using HttpResponseMessage conflito = await primeira.WaitAsync(ApoioDaInscricaoEnviadaNoEndpoint.PrazoDaConcorrencia);
         string corpo = await conflito.Content.ReadAsStringAsync();
         conflito.StatusCode.Should().Be(HttpStatusCode.Conflict, corpo);
         corpo.Should().Contain("uniplus.selecao.documento_da_inscricao.inscricao_alterada");
@@ -131,11 +131,11 @@ public sealed partial class PrazoDoFormularioNoInicioDoEnvioEndpointTests
 
     private static async Task ConferirRepeticaoAsync(Guid processo, Guid exigencia, string chave, WebApplicationFactory<HostAssemblyMarker> host)
     {
-        using HttpResponseMessage repeticao = await IniciarComChaveAsync(processo, exigencia, chave, host).WaitAsync(PrazoDaConcorrencia);
+        using HttpResponseMessage repeticao = await IniciarComChaveAsync(processo, exigencia, chave, host).WaitAsync(ApoioDaInscricaoEnviadaNoEndpoint.PrazoDaConcorrencia);
         // O 409 sem gravação libera a reserva; a repetição executa e a resposta 201 fica guardada.
         string corpoRepeticao = await repeticao.Content.ReadAsStringAsync();
         repeticao.StatusCode.Should().Be(HttpStatusCode.Created, corpoRepeticao);
-        using HttpResponseMessage replay = await IniciarComChaveAsync(processo, exigencia, chave, host).WaitAsync(PrazoDaConcorrencia);
+        using HttpResponseMessage replay = await IniciarComChaveAsync(processo, exigencia, chave, host).WaitAsync(ApoioDaInscricaoEnviadaNoEndpoint.PrazoDaConcorrencia);
         replay.StatusCode.Should().Be(HttpStatusCode.Created);
         (await replay.Content.ReadAsStringAsync()).Should().Be(corpoRepeticao);
     }
@@ -145,7 +145,7 @@ public sealed partial class PrazoDoFormularioNoInicioDoEnvioEndpointTests
     {
         using HttpClient client = host.CreateClient();
         using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri($"/api/selecao/processos-seletivos/{processo}/inscricao/documentos/envios", UriKind.Relative));
-        PrepararHeaders(pedido, false, "");
+        ApoioDoProcessoParaEnvioDeDocumento.PrepararHeaders(pedido, false, "");
         pedido.Headers.Remove("Idempotency-Key");
         pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave);
         pedido.Content = JsonContent.Create(new { exigenciaId = exigencia, tipoDeMidia = "application/pdf", tamanhoBytes = 1024 });

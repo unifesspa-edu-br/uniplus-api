@@ -151,7 +151,7 @@ internal sealed class InscricaoAdministrativaDeTeste
     {
         ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(InscricaoId, Guid.NewGuid(), exigencia, null, null).Value!;
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
-            apresentacao.Id, InscricaoId, exigencia, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+            DocumentoDoArquivo.DoPreenchimento(apresentacao.Id), InscricaoId, exigencia, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("\"etag\"", TimeProvider.System);
         arquivo.RegistrarVerificado(1024, new string('c', 64), FormatoPermitido.Pdf);
         _arquivos.Add((exigencia, arquivo, apresentacao));

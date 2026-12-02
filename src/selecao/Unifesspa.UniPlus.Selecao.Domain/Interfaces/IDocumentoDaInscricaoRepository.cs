@@ -10,7 +10,17 @@ using Enums;
 /// </summary>
 public interface IDocumentoDaInscricaoRepository : IArquivoEnviadoRepository
 {
+    Task<ApresentacaoDaCorrecaoPendente?> ObterDocumentoDaCorrecaoAsync(
+        Guid correcaoId, Guid exigenciaId, string? membroId, CancellationToken cancellationToken = default);
+
+    Task AdicionarDocumentoDaCorrecaoAsync(ApresentacaoDaCorrecaoPendente documento, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ApresentacaoDaCorrecaoPendente>> ListarDocumentosDaCorrecaoAsync(
+        Guid inscricaoId, CancellationToken cancellationToken = default);
+
     Task<ApresentacaoDeDocumento?> ObterApresentacaoAsync(Guid id, CancellationToken cancellationToken = default);
+
+    Task<string?> ObterFormularioDoPreenchimentoAsync(Guid preenchimentoId, CancellationToken cancellationToken = default);
 
     Task<Guid?> ObterPreenchimentoAsync(Guid inscricaoId, string formularioCodigo, CancellationToken cancellationToken = default);
 

@@ -30,14 +30,24 @@ public sealed class ArquivoDaApresentacaoTests
 
     private static Result<ArquivoDaApresentacao> Iniciar(DocumentoExigido exigencia, string? tipoDeMidia, long tamanhoBytes) =>
         ArquivoDaApresentacao.IniciarPendente(
-            Guid.CreateVersion7(), Guid.CreateVersion7(), exigencia, tipoDeMidia, tamanhoBytes, TimeProvider.System, TimeSpan.FromMinutes(15));
+            DocumentoDoArquivo.DoPreenchimento(Guid.CreateVersion7()), Guid.CreateVersion7(), exigencia, tipoDeMidia, tamanhoBytes, TimeProvider.System, TimeSpan.FromMinutes(15));
+
+    [Fact]
+    public void IniciarPendente_DocumentoDaCorrecao_VinculaSomenteACorrecao()
+    {
+        Guid id = Guid.NewGuid();
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
+            DocumentoDoArquivo.DaCorrecaoPendente(id), Guid.NewGuid(), Exigencia(), "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+        arquivo.ApresentacaoId.Should().BeNull();
+        arquivo.ApresentacaoDaCorrecaoPendenteId.Should().Be(id);
+    }
 
     [Fact]
     public void Retirar_DocumentoDaPessoa_CopiaIdentidadeEDesvincula()
     {
         DocumentoExigido exigencia = Exigencia();
         ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(Guid.NewGuid(), Guid.NewGuid(), exigencia, "FAMILIA", "pessoa-1").Value!;
-        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(documento.Id, documento.InscricaoId, exigencia, "application/pdf", 1024, new RelogioFixo(DateTimeOffset.UnixEpoch), TimeSpan.FromMinutes(15)).Value!;
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(documento.Id), documento.InscricaoId, exigencia, "application/pdf", 1024, new RelogioFixo(DateTimeOffset.UnixEpoch), TimeSpan.FromMinutes(15)).Value!;
         arquivo.Retirar(documento);
         arquivo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.Retirado);
         arquivo.ApresentacaoId.Should().BeNull();

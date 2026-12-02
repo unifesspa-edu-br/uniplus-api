@@ -151,7 +151,7 @@ public sealed class SubmeterInscricaoDocumentosTests
     private static ArquivoDaApresentacao Confirmado(Inscricao inscricao, ApresentacaoDeDocumento apresentacao, DocumentoExigido exigencia, bool verificado = true)
     {
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
-            apresentacao.Id, inscricao.Id, exigencia, "application/pdf", 1024, new RelogioFixo(DateTimeOffset.UnixEpoch), TimeSpan.FromMinutes(15)).Value!;
+            DocumentoDoArquivo.DoPreenchimento(apresentacao.Id), inscricao.Id, exigencia, "application/pdf", 1024, new RelogioFixo(DateTimeOffset.UnixEpoch), TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("\"etag\"", new RelogioFixo(DateTimeOffset.UnixEpoch));
         if (verificado)
         {

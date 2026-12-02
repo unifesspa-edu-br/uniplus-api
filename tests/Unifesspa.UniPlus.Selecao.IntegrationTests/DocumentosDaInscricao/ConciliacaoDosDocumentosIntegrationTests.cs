@@ -36,7 +36,7 @@ public sealed class ConciliacaoDosDocumentosIntegrationTests : IClassFixture<Ins
         await AdicionarArquivosAsync(repositorio, confirmada, inscricaoId, laudo, 1, verificar: false);
         await context.SaveChangesAsync();
 
-        ArquivosDaInscricao arquivos = await new DocumentosEnviadosDaInscricao(repositorio).CarregarAsync(inscricaoId, CancellationToken.None);
+        ArquivosDaInscricao arquivos = await new DocumentosEnviadosDaInscricao(repositorio, NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()).CarregarAsync(inscricaoId, CancellationToken.None);
 
         arquivos.ApresentacoesVerificadas().Should().ContainSingle()
             .Which.Value.Should().ContainSingle().Which.Id.Should().Be(confirmada.Id);
@@ -87,7 +87,7 @@ public sealed class ConciliacaoDosDocumentosIntegrationTests : IClassFixture<Ins
         ApresentacaoDeDocumento apresentacao, Guid inscricaoId, DocumentoExigido laudo, bool confirmar, bool verificar)
     {
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
-                apresentacao.Id, inscricaoId, laudo, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+                DocumentoDoArquivo.DoPreenchimento(apresentacao.Id), inscricaoId, laudo, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         if (confirmar)
         {
             arquivo.Confirmar("\"etag\"", TimeProvider.System);

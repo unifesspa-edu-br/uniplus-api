@@ -14,6 +14,5 @@ public static class DocumentoDaInscricaoErrorCodes
     public const string StatusInvalidoParaConfirmacao = "DocumentoDaInscricao.StatusInvalidoParaConfirmacao";
     public const string ETagObrigatorio = "DocumentoDaInscricao.ETagObrigatorio";
     public const string ArquivoNaoVerificado = "DocumentoDaInscricao.ArquivoNaoVerificado";
-    public const string RemocaoSoNoRascunho = "DocumentoDaInscricao.RemocaoSoNoRascunho";
     public const string InscricaoAlterada = "DocumentoDaInscricao.InscricaoAlterada";
 }

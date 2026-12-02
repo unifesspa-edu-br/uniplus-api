@@ -26,7 +26,11 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// O que o candidato pediu para salvar na própria inscrição em rascunho, já ligado à versão do formulário em que ela está
 /// e ao instante que conferiu o período, com o corpo lido.
 /// </summary>
-public sealed record PedidoDoRascunho(Inscricao Inscricao, ContextoDaVersaoFixada Contexto, EnvioDasRespostas Envio, CorpoDoRascunho Corpo);
+public sealed record PedidoDoRascunho(Inscricao Inscricao, ContextoDaVersaoFixada Contexto, EnvioDasRespostas Envio, CorpoDoRascunho Corpo)
+{
+    public CorrecoesDaInscricao? Correcoes { get; init; }
+    public Inscricao InscricaoDeAvaliacao => Correcoes is null ? Inscricao : Inscricao.ComAsCorrecoes(Correcoes);
+}
 
 /// <summary>A inscrição editável do candidato e o instante em que o período dela foi conferido.</summary>
 public sealed record InscricaoNoPeriodo(Inscricao Inscricao, DateTimeOffset Instante);

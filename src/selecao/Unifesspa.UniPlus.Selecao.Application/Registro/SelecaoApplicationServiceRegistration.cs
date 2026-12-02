@@ -107,6 +107,7 @@ public static class SelecaoApplicationServiceRegistration
     {
         services.AddScoped<InicioDaInscricao>();
         services.AddScoped<DescarteDaInscricao>();
+        services.AddScoped<DescarteDaCorrecaoPendente>();
         services.AddScoped<CancelamentoDaInscricaoPeloTitular>();
     }
 
@@ -133,6 +134,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<DocumentosEnviadosDaInscricao>();
         services.AddScoped<AcessoAoDocumentoDaInscricao>();
         services.AddScoped<InicioDoEnvioDeDocumento>();
+        services.AddScoped<DocumentoDoArquivoNovo>();
         services.AddScoped<ConfirmacaoDoEnvioDeDocumento>();
         services.AddScoped<RemocaoDoArquivoDaInscricao>();
     }
@@ -207,6 +209,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<RascunhoDoCandidato>();
         services.AddScoped<ConferenciaDoPedidoDoRascunho>();
         services.AddScoped<SalvamentoDoRascunho>();
+        services.AddScoped<SalvamentoDaCorrecao>();
         services.AddScoped<RespostaDoRascunho>();
     }
 

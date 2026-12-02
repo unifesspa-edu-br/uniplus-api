@@ -120,7 +120,7 @@ public sealed class InscricaoCorrecaoPendenteTests
             ["CPF"] = "PRIMEIRO",
             ["RG_NUMERO"] = "PRIMEIRO",
             ["TELEFONE"] = "SEGUNDO",
-        }, [], []);
+        }, [], new Dictionary<string, string> { ["PRIMEIRO"] = "INSCRICAO", ["SEGUNDO"] = "INSCRICAO" });
         FormularioDaInscricao enviado = FormularioDaInscricao.Reidratar(formulario.VersaoFormularioId, formulario.Preenchimento,
             formulario.Derivados, formulario.DefinicoesDasRespostas, formularios);
         return Inscricao.Reidratar(inscricao.Id, inscricao.ProcessoSeletivoId, inscricao.Titular, inscricao.Estado, enviado,

@@ -30,5 +30,4 @@ public sealed class CorrecaoPendente
     public void TrocarFormulario(FormularioDaInscricao formulario) => Formulario = formulario ?? throw new ArgumentNullException(nameof(formulario));
 
     public void MarcarRetirada(Guid arquivoId) => _arquivosRetirados.Add(arquivoId);
-    public void DesmarcarRetirada(Guid arquivoId) => _arquivosRetirados.Remove(arquivoId);
 }

@@ -141,7 +141,7 @@ public sealed class SubmeterInscricaoConsultaDepoisDoEnvioTests
             Result<ContextoDaVersaoFixada> contexto = await new ContextoDaVersaoFixadaResolver(_processos, _codecs).ResolverAsync(
                 Inscricao.Formulario.VersaoFormularioId, ProcessoId, Inscricao.Formulario.Preenchimento.Opcoes.Primeira,
                 Inscricao.Formulario.Preenchimento.Opcoes.Segunda, CancellationToken.None);
-            ArquivosDaInscricao arquivos = await new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>()).CarregarAsync(Inscricao.Id, CancellationToken.None);
+            ArquivosDaInscricao arquivos = await new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(), NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()).CarregarAsync(Inscricao.Id, CancellationToken.None);
             Result<ResultadoDaAvaliacaoDaInscricao> consulta = await new PreparacaoDaAvaliacaoDaInscricao(GeoQueConhece().Indisponivel()).AvaliarAsync(
                 Inscricao, contexto.Value!, respostas ?? new Dictionary<string, JsonElement>(StringComparer.Ordinal),
                 new Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>(StringComparer.Ordinal),

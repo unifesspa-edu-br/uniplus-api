@@ -51,7 +51,7 @@ public sealed class ObterAcessoDoArquivoDoCandidatoQueryHandlerTests
     {
         ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricaoId, Guid.NewGuid(), _laudo, null, null).Value!;
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
-            apresentacao.Id, inscricaoId, _laudo, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+            DocumentoDoArquivo.DoPreenchimento(apresentacao.Id), inscricaoId, _laudo, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("\"etag\"", TimeProvider.System);
         estado?.Invoke(arquivo);
         _documentos.ObterArquivoAsync(arquivo.Id, Arg.Any<CancellationToken>()).Returns(arquivo);
@@ -81,7 +81,7 @@ public sealed class ObterAcessoDoArquivoDoCandidatoQueryHandlerTests
         return ObterAcessoDoArquivoDoCandidatoQueryHandler.Handle(
             new ObterAcessoDoArquivoDoCandidatoQuery(processoId ?? ProcessoId, arquivoId),
             Acesso(usuario),
-            new EmissaoDoAcessoAoArquivo(new DocumentosEnviadosDaInscricao(_documentos), _storage, new RelogioFixo(DateTimeOffset.UnixEpoch)),
+            new EmissaoDoAcessoAoArquivo(new DocumentosEnviadosDaInscricao(_documentos, NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()), _storage, new RelogioFixo(DateTimeOffset.UnixEpoch)),
             usuario,
             NullLogger.Instance,
             CancellationToken.None);

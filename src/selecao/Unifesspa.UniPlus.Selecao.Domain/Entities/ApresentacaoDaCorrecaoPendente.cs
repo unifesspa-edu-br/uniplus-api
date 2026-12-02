@@ -1,8 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
-public sealed class ApresentacaoDaCorrecaoPendente : EntityBase
+public sealed class ApresentacaoDaCorrecaoPendente : EntityBase, IDocumentoDaInscricao
 {
     public Guid CorrecaoPendenteId { get; private set; }
     public Guid ExigenciaId { get; private set; }

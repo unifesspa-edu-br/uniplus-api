@@ -20,7 +20,7 @@ public static class RemoverArquivoDaInscricaoCommandHandler
         ArgumentNullException.ThrowIfNull(acesso);
         ArgumentNullException.ThrowIfNull(remocao);
         ArgumentNullException.ThrowIfNull(unitOfWork);
-        Result<Inscricao> inscricao = await acesso.ResolverInscricaoAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        Result<Inscricao> inscricao = await acesso.ResolverInscricaoParaRemocaoAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         return inscricao.IsFailure
             ? Result.Failure(inscricao.Error!)
             : await ResolverArquivoAsync(inscricao.Value!, command.ArquivoId, acesso, remocao, unitOfWork, cancellationToken).ConfigureAwait(false);
@@ -31,8 +31,10 @@ public static class RemoverArquivoDaInscricaoCommandHandler
         RemocaoDoArquivoDaInscricao remocao, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         Result<ArquivoDaApresentacao> arquivo = await acesso.ResolverArquivoAsync(arquivoId, inscricao, cancellationToken).ConfigureAwait(false);
-        return arquivo.IsFailure ? Result.Failure(arquivo.Error!)
-            : await RemoverEConfirmarAsync(inscricao, arquivo.Value!, remocao, unitOfWork, cancellationToken).ConfigureAwait(false);
+        if (arquivo.IsFailure) return Result.Failure(arquivo.Error!);
+        if (arquivo.Value!.ApresentacaoId is null && arquivo.Value.ApresentacaoDaCorrecaoPendenteId is null)
+            return Result.Failure(AcessoAoDocumentoDaInscricao.ArquivoNaoEncontrado);
+        return await RemoverEConfirmarAsync(inscricao, arquivo.Value!, remocao, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> RemoverEConfirmarAsync(

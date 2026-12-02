@@ -103,6 +103,6 @@ public sealed class ServicosRecebidosPeloConstrutorTests
     private static class ConstrucaoDeExemplo
     {
         internal static async Task CarregarAsync(IDocumentoDaInscricaoRepository repositorio) =>
-            await new DocumentosEnviadosDaInscricao(repositorio).CarregarAsync(Guid.Empty, CancellationToken.None).ConfigureAwait(false);
+            await new DocumentosEnviadosDaInscricao(repositorio, null!).CarregarAsync(Guid.Empty, CancellationToken.None).ConfigureAwait(false);
     }
 }

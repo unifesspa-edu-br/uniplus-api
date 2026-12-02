@@ -9,6 +9,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -56,7 +57,7 @@ public sealed class CorrecaoNoEncerramentoDoPrazoTests
     {
         TimeProvider relogio = Substitute.For<TimeProvider>();
         relogio.GetUtcNow().Returns(DateTimeOffset.UnixEpoch);
-        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(enviado.Id, enviado.InscricaoId, exigencia, "application/pdf", 100, relogio, TimeSpan.FromHours(1)).Value!;
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(enviado.Id), enviado.InscricaoId, exigencia, "application/pdf", 100, relogio, TimeSpan.FromHours(1)).Value!;
         arquivo.Confirmar("etag", relogio);
         arquivo.RegistrarVerificado(100, new string('a', 64), FormatoPermitido.Pdf);
         return arquivo;

@@ -82,7 +82,7 @@ public sealed class AtomicidadeDoEnvioDaInscricaoTests(InscricaoDbFixture fixtur
         DocumentoExigido exigencia = new DocumentoExigidoBuilder().ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "LAUDO", "Laudo", "SAUDE", ProtecaoDoDocumentoDeTeste.Pessoal))
             .ComIndeferimento(new IndeferimentoDoDocumento(false, null, [])).Construir();
         ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricaoId, await db.PreenchimentosDoFormulario.Where(p => p.InscricaoId == inscricaoId).Select(p => p.Id).FirstAsync(), exigencia, null, null).Value!;
-        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(apresentacao.Id, inscricaoId, exigencia,
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(apresentacao.Id), inscricaoId, exigencia,
             "application/pdf", 1024, DentroDoPeriodo, TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("\"etag\"", DentroDoPeriodo).IsSuccess.Should().BeTrue();
         arquivo.RegistrarVerificado(1024, new string('a', 64), FormatoPermitido.Pdf).Should().BeTrue();

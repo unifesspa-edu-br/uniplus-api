@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
 /// A apresentação de um documento exigido pela inscrição: a unidade lógica que a exigência conta,
@@ -11,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 /// ocorrência de um grupo, à ocorrência. A exigência é guardada só pelo id: não há chave estrangeira
 /// para a configuração viva (ADR-0070).
 /// </summary>
-public sealed class ApresentacaoDeDocumento : EntityBase
+public sealed class ApresentacaoDeDocumento : EntityBase, IDocumentoDaInscricao
 {
     public Guid PreenchimentoId { get; private set; }
 
