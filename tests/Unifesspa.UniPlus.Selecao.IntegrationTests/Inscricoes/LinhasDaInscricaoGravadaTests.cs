@@ -9,10 +9,13 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -55,6 +58,72 @@ public sealed class LinhasDaInscricaoGravadaTests
 
         await ConferirAsColunasPorTipoAsync(original.Id);
         await ConferirAInscricaoRelidaAsync(original.Id);
+    }
+
+    [Fact]
+    public async Task Enviar_IdadeNaComposicao_GravaOrigemReferenciaEPreenchimentoDaPessoa()
+    {
+        Inscricao inscricao = NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
+        EnviarComIdadeDaCandidata(inscricao);
+        await _cenario.GravarAsync(inscricao);
+        await using UniPlusDbContext db = _cenario.CriarDbContext();
+        RespostaDaInscricaoRecord linha = await db.RespostasDaInscricao.SingleAsync(r => r.InscricaoId == inscricao.Id && r.DadoCodigo == IdadeDoMembro.Idade);
+        OcorrenciaDeGrupoDaInscricaoRecord pessoa = await db.OcorrenciasDeGrupoDaInscricao.SingleAsync(o => o.Id == linha.OcorrenciaId);
+        ConferirIdadeGravada(linha, pessoa);
+        await ConferirMaioridadeGravadaAsync(db, inscricao.Id, pessoa);
+        Inscricao relida = await _cenario.LerAsync(inscricao.Id);
+        IReadOnlyDictionary<string, RespostaCalculadaComData> calculadas = relida.Formulario.Preenchimento.Grupos["COMPOSICAO_FAMILIAR"].Single().Calculadas;
+        calculadas[IdadeDoMembro.Idade].Resposta.GetInt32().Should().Be(18);
+        calculadas[IdadeDoMembro.Maioridade].Resposta.GetBoolean().Should().BeTrue();
+        calculadas[IdadeDoMembro.Maioridade].Referencia.Should().Be(new DateOnly(2027, 1, 29));
+    }
+
+    private static void ConferirIdadeGravada(RespostaDaInscricaoRecord linha, OcorrenciaDeGrupoDaInscricaoRecord pessoa)
+    {
+        linha.Origem.Should().Be(OrigemDaResposta.Calculada);
+        linha.DataDeReferencia.Should().Be(new DateOnly(2027, 1, 29));
+        linha.ValorNumero.Should().Be(18);
+        linha.PreenchimentoId.Should().Be(pessoa.PreenchimentoId);
+    }
+
+    private static async Task ConferirMaioridadeGravadaAsync(UniPlusDbContext db, Guid inscricaoId, OcorrenciaDeGrupoDaInscricaoRecord pessoa)
+    {
+        RespostaDaInscricaoRecord linha = await db.RespostasDaInscricao.SingleAsync(r => r.InscricaoId == inscricaoId && r.DadoCodigo == IdadeDoMembro.Maioridade);
+        linha.Origem.Should().Be(OrigemDaResposta.Calculada);
+        linha.DataDeReferencia.Should().Be(new DateOnly(2027, 1, 29));
+        linha.ValorSimOuNao.Should().BeTrue();
+        linha.OcorrenciaId.Should().Be(pessoa.Id);
+        linha.PreenchimentoId.Should().Be(pessoa.PreenchimentoId);
+    }
+
+    private static void EnviarComIdadeDaCandidata(Inscricao inscricao)
+    {
+        Dictionary<string, JsonElement> raiz = Respostas(("DATA_NASCIMENTO", "2009-01-29"));
+        OcorrenciaDeGrupoInscricao pessoa = new("candidata", Respostas((CandidatoComoMembro.DadoParentesco, CandidatoComoMembro.ProprioCandidato)));
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = new() { ["COMPOSICAO_FAMILIAR"] = [pessoa] };
+        PreenchimentoDoCandidato recebido = PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(OfertaDoProcesso, null), raiz, grupos, []);
+        ResultadoDaAvaliacaoDaInscricao avaliacao = FormularioDeTeste.AvaliacaoSemOcultos with { Formulario = AvaliarFamilia(raiz, grupos) };
+        ApuracaoDoEnvio apuracao = new(avaliacao, Respostas(), DerivadosDoSistemaInscricao.DefinicoesDasRespostas, []);
+        inscricao.Submeter("000432", recebido, Admitidas, apuracao, PrecondicaoDe(inscricao),
+            new DateTimeOffset(2027, 1, 30, 12, 0, 0, TimeSpan.Zero)).IsSuccess.Should().BeTrue();
+    }
+
+    private static AvaliacaoFormulario AvaliarFamilia(Dictionary<string, JsonElement> raiz, Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos)
+    {
+        DefinicaoItem nascimento = new(IdadeDoMembro.Nascimento, null, Obrigatoriedade.Sempre, []);
+        DefinicaoItem parentesco = new(CandidatoComoMembro.DadoParentesco, null, Obrigatoriedade.Sempre, []);
+        DefinicaoItem nascimentoDaCandidata = new("DATA_NASCIMENTO", null, Obrigatoriedade.Sempre, []);
+        DefinicaoGrupo grupo = new("COMPOSICAO_FAMILIAR", null, Obrigatoriedade.Sempre, 1, null, [parentesco, nascimento], true);
+        DefinicaoFormulario formulario = new([new DefinicaoPagina("FAMILIA", null, [nascimentoDaCandidata], [grupo])], [], []);
+        return AvaliadorFormulario.Avaliar(formulario, EntradaAvaliacaoFormulario.SoComRespostas(raiz) with
+        {
+            RespostasDosGrupos = InscricaoRequestMapper.ParaAvaliacao(grupos),
+            Referencias = new Dictionary<string, DateOnly>
+            {
+                [IdadeDoMembro.Idade] = new(2027, 1, 29),
+                [IdadeDoMembro.Maioridade] = new(2027, 1, 29),
+            },
+        });
     }
 
     [Fact(DisplayName = "Remover apaga a inscrição e todas as linhas filhas: respostas, ocorrências de grupo e aceites")]

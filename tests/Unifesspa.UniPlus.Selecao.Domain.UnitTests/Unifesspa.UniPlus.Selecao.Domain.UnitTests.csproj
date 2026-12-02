@@ -87,4 +87,8 @@
     <Compile Include="../Shared/EnumsDeCodigoDeContratoDeTeste.cs" Link="EnumsDeCodigoDeContratoDeTeste.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Services/Medicina2027/condicoes-documentais.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
