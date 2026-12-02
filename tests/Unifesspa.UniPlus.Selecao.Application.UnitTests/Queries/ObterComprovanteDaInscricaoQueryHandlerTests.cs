@@ -38,7 +38,9 @@ public sealed class ObterComprovanteDaInscricaoQueryHandlerTests
     private static Cenario Novo(Inscricao inscricao, VersaoConfiguracao? versao = null, ConfiguracaoPublicada? configuracao = null)
     {
         IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
-        inscricoes.ObterPorIdAsync(inscricao.Id, Arg.Any<CancellationToken>()).Returns(inscricao);
+        inscricoes.ObterContaPorIdECpfAsync(Arg.Any<Guid>(), Arg.Any<Cpf>(), Arg.Any<CancellationToken>()).Returns((string?)null);
+        inscricoes.ObterContaPorIdECpfAsync(inscricao.Id, inscricao.Titular.Cpf, Arg.Any<CancellationToken>()).Returns(inscricao.Titular.ContaId);
+        inscricoes.ObterPorIdECpfEContaAsync(inscricao.Id, inscricao.Titular.Cpf, inscricao.Titular.ContaId, Arg.Any<CancellationToken>()).Returns(inscricao);
         IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope registro = Substitute.For<IRegistroCodecsEnvelope>();
         if (versao is not null && configuracao is not null)
@@ -88,7 +90,7 @@ public sealed class ObterComprovanteDaInscricaoQueryHandlerTests
         Result<ComprovanteDaInscricaoDto> resultado = await Ler(cenario, Guid.CreateVersion7(), 1, semCpf);
 
         resultado.Error!.Code.Should().Be("Inscricao.CpfAusenteNoToken");
-        await cenario.Inscricoes.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        cenario.Inscricoes.ReceivedCalls().Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A inscrição de outro CPF responde como inexistente, sem confirmar que o id existe")]
@@ -101,6 +103,7 @@ public sealed class ObterComprovanteDaInscricaoQueryHandlerTests
 
         resultado.Error!.Code.Should().Be("Inscricao.NaoEncontrada");
         await cenario.Comprovantes.DidNotReceiveWithAnyArgs().ObterComprovanteAsync(default, default, default);
+        await cenario.Inscricoes.DidNotReceiveWithAnyArgs().ObterPorIdECpfEContaAsync(default, default!, default!, default);
     }
 
     [Fact(DisplayName = "O mesmo CPF com outra conta é recusado como dono divergente")]
@@ -109,9 +112,20 @@ public sealed class ObterComprovanteDaInscricaoQueryHandlerTests
         Cpf cpf = PersonasDeTeste.KevinCarvalho;
         Inscricao inscricao = Iniciar(cpf, "conta-original", Guid.CreateVersion7());
 
-        Result<ComprovanteDaInscricaoDto> resultado = await Ler(Novo(inscricao), inscricao.Id, 1, Usuario(cpf, "conta-outro"));
+        Cenario cenario = Novo(inscricao);
+        Result<ComprovanteDaInscricaoDto> resultado = await Ler(cenario, inscricao.Id, 1, Usuario(cpf, "conta-outro"));
 
         resultado.Error!.Code.Should().Be("Inscricao.DonoDivergente");
+        await cenario.Inscricoes.DidNotReceiveWithAnyArgs().ObterPorIdECpfEContaAsync(default, default!, default!, default);
+    }
+
+    [Fact(DisplayName = "Inscrição inexistente responde como não encontrada")]
+    public async Task Handle_InscricaoInexistente_NaoEncontrada()
+    {
+        Cenario cenario = Novo(Iniciar(PersonasDeTeste.KevinCarvalho, "conta-1", Guid.CreateVersion7()));
+        Result<ComprovanteDaInscricaoDto> resultado = await Ler(cenario, Guid.CreateVersion7(), 1, Usuario(PersonasDeTeste.KevinCarvalho));
+        resultado.Error!.Code.Should().Be("Inscricao.NaoEncontrada");
+        await cenario.Inscricoes.DidNotReceiveWithAnyArgs().ObterPorIdECpfEContaAsync(default, default!, default!, default);
     }
 
     [Fact(DisplayName = "A inscrição cancelada recusa com 422 sem ler o comprovante nem carregar a versão")]

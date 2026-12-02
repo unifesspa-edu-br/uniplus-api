@@ -21,8 +21,25 @@ public sealed class InscricaoDoDono(IInscricaoRepository inscricaoRepository, IU
             return Result<Inscricao>.Failure(cpf.Error!);
         }
 
-        Inscricao? inscricao = await inscricaoRepository.ObterPorIdAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
-        return DoDono(inscricao is not null && inscricao.Titular.Cpf == cpf.Value! ? inscricao : null, userContext);
+        return await ObterDoCpfAsync(inscricaoId, cpf.Value!, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<Inscricao>> ObterDoCpfAsync(Guid inscricaoId, Cpf cpf, CancellationToken cancellationToken)
+    {
+        string? conta = await inscricaoRepository.ObterContaPorIdECpfAsync(inscricaoId, cpf, cancellationToken).ConfigureAwait(false);
+        if (conta is null)
+        {
+            return Result<Inscricao>.Failure(Inscricao.NaoEncontrada);
+        }
+
+        DomainError? erro = TitularDaInscricao.Reidratar(cpf, conta, string.Empty).ConferirDono(userContext.UserId);
+        if (erro is not null)
+        {
+            return Result<Inscricao>.Failure(erro);
+        }
+
+        Inscricao? inscricao = await inscricaoRepository.ObterPorIdECpfEContaAsync(inscricaoId, cpf, conta, cancellationToken).ConfigureAwait(false);
+        return DoDono(inscricao, userContext);
     }
 
     /// <summary>A inscrição ativa do candidato no processo, com a identidade da conta conferida.</summary>

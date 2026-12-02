@@ -71,6 +71,25 @@ public sealed class InscricaoRepository : IInscricaoRepository
         ArgumentNullException.ThrowIfNull(documentos);
     }
 
+    public async Task<string?> ObterContaPorIdECpfAsync(Guid id, Cpf cpf, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(cpf);
+        byte[] indice = await ComputarIndiceAsync(cpf, cancellationToken).ConfigureAwait(false);
+        return await _dbContext.Inscricoes.AsNoTracking()
+            .Where(r => r.Id == id && r.CpfIndice.SequenceEqual(indice))
+            .Select(static r => r.ContaId).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<Inscricao?> ObterPorIdECpfEContaAsync(Guid id, Cpf cpf, string contaId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(cpf);
+        byte[] indice = await ComputarIndiceAsync(cpf, cancellationToken).ConfigureAwait(false);
+        InscricaoRecord? record = await _dbContext.Inscricoes
+            .FirstOrDefaultAsync(r => r.Id == id && r.CpfIndice.SequenceEqual(indice) && r.ContaId == contaId, cancellationToken)
+            .ConfigureAwait(false);
+        return record is null ? null : (await ParaDominioAsync([record], cancellationToken).ConfigureAwait(false))[0];
+    }
+
     public async Task<Inscricao?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         InscricaoRecord? record = await _dbContext.Inscricoes
