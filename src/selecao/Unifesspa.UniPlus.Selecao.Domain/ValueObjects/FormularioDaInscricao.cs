@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Text.Json;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
@@ -74,6 +75,36 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
 
     private static ReadOnlyDictionary<string, DefinicaoDaResposta> CopiarDefinicoes(IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes) =>
         new ReadOnlyDictionary<string, DefinicaoDaResposta>(new Dictionary<string, DefinicaoDaResposta>(definicoes, StringComparer.Ordinal));
+
+    public Result<FormularioDaInscricao> Salvar(PreenchimentoDoCandidato recebido, RespostasAdmitidas admitidas, TitularDaInscricao titular)
+    {
+        ArgumentNullException.ThrowIfNull(recebido);
+        ArgumentNullException.ThrowIfNull(admitidas);
+        ArgumentNullException.ThrowIfNull(titular);
+        List<FieldError> recusas = RecusasAoSalvar(recebido, admitidas, titular);
+        return recusas.Count > 0 ? Result<FormularioDaInscricao>.ValidationFailure(recusas)
+            : Result<FormularioDaInscricao>.Success(AplicarSalvamento(recebido.DescartarValoresOcultosForaDoTipo(admitidas), admitidas));
+    }
+
+    private static List<FieldError> RecusasAoSalvar(PreenchimentoDoCandidato recebido, RespostasAdmitidas admitidas, TitularDaInscricao titular) =>
+    [
+        .. recebido.RecusasDeForma(admitidas),
+        .. titular.RecusasDoCpf(recebido.Respostas),
+        .. ConferenciaDosNomesDoTitular.RecusasDoNome(recebido.Respostas, admitidas),
+        .. ConferenciaDosNomesDoTitular.RecusasDoNomeSocialAoSalvar(recebido.Respostas, admitidas),
+        .. recebido.RecusasDoEndereco(admitidas),
+        .. recebido.Opcoes.RecusasAoSalvar(admitidas),
+        .. recebido.RecusasDosAceites(admitidas.Termos),
+    ];
+
+    private FormularioDaInscricao AplicarSalvamento(PreenchimentoDoCandidato recebido, RespostasAdmitidas admitidas)
+    {
+        FormularioDaInscricao formulario = ComOpcoes(recebido.Opcoes);
+        formulario = formulario.SalvoComRespostas(recebido.Respostas, admitidas);
+        formulario = formulario.SalvoComGrupos(recebido.Grupos, admitidas);
+        formulario = formulario.ComAceites(recebido.Aceites);
+        return formulario.ComDefinicoes(admitidas.Definicoes).ComFormulariosDasRespostas(admitidas.Formularios);
+    }
 
     internal FormularioDaInscricao EnviadoComDerivados(IReadOnlyDictionary<string, JsonElement> derivados,
         IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, MunicipiosConferidos conferidos) =>
