@@ -5,7 +5,6 @@ using System.Text.Json;
 using Abstractions;
 
 using Domain.Entities;
-using Domain.Errors;
 using Domain.Interfaces;
 using Domain.Services;
 using Domain.ValueObjects;
@@ -32,7 +31,8 @@ public sealed class RascunhoDoCandidato(
     VersaoDaInscricaoResolver versao,
     ContextoDaVersaoFixadaResolver contexto,
     IResolvedorFusoInstitucional fuso,
-    TimeProvider relogio)
+    TimeProvider relogio,
+    ICorrecaoPendenteRepository correcoesPendentes)
 {
     public async Task<Result<PedidoDoRascunho>> PedidoAsync(
         Guid processoSeletivoId, InscricaoRequest request, IUserContext userContext, CancellationToken cancellationToken)
@@ -56,18 +56,13 @@ public sealed class RascunhoDoCandidato(
         Guid processoSeletivoId, InscricaoRequest request, InscricaoNoPeriodo inscricao, CorpoDoRascunho corpo, CancellationToken cancellationToken)
     {
         Result<ContextoDaVersaoFixada> contexto = await ContextoDaVersaoAsync(processoSeletivoId, request, inscricao.Inscricao, cancellationToken).ConfigureAwait(false);
-        Result<PedidoDoRascunho> pedido = contexto.IsFailure
-            ? Result<PedidoDoRascunho>.ValidationFailure(contexto.Errors)
-            : PedidoDoCorpo(corpo, inscricao, contexto.Value!);
+        if (contexto.IsFailure) return Result<PedidoDoRascunho>.ValidationFailure(contexto.Errors);
+        CorrecoesDaInscricao? correcoes = inscricao.Inscricao.EhRascunho ? null
+            : await correcoesPendentes.ObterDaInscricaoAsync(inscricao.Inscricao.Id, cancellationToken).ConfigureAwait(false);
+        Result<PedidoDoRascunho> pedido = PedidoDoCorpo(corpo, inscricao, contexto.Value!, correcoes);
         return pedido.IsFailure ? pedido : ComAIdentidadeDasOcorrenciasConferida(pedido.Value!);
     }
 
-    /// <summary>
-    /// A inscrição do candidato no processo, dentro do período e ainda em rascunho, com o instante que conferiu o período: é
-    /// o envio de que se contam os limites da faixa de data. A inscrição enviada não aceita rascunho: recusar antes das
-    /// respostas evita pedir correção de um campo numa gravação que não seria aceita de jeito nenhum. Vem depois do período,
-    /// porque fora dele nem o novo envio que a recusa orienta seria aceito.
-    /// </summary>
     private async Task<Result<InscricaoNoPeriodo>> EditavelAsync(Guid processoSeletivoId, IUserContext userContext, CancellationToken cancellationToken)
     {
         Result<Inscricao> inscricao = await inscricaoAtiva.ObterAsync(processoSeletivoId, userContext, "salvar a inscrição", cancellationToken).ConfigureAwait(false);
@@ -76,22 +71,25 @@ public sealed class RascunhoDoCandidato(
             return Result<InscricaoNoPeriodo>.ValidationFailure(inscricao.Errors);
         }
 
+        DomainError? cancelada = inscricao.Value!.ConferirNaoCancelada();
+        if (cancelada is not null) return Result<InscricaoNoPeriodo>.Failure(cancelada);
         DateTimeOffset instante = relogio.GetUtcNow();
-        DomainError? recusa = (await periodo.ConferirAsync(processoSeletivoId, instante, cancellationToken).ConfigureAwait(false))?.Recusa;
-        recusa ??= inscricao.Value!.ConferirAindaEmRascunho();
+        DomainError? recusa = inscricao.Value!.EhRascunho
+            ? (await periodo.ConferirAsync(processoSeletivoId, instante, cancellationToken).ConfigureAwait(false))?.Recusa
+            : null;
         return recusa is null ? Result<InscricaoNoPeriodo>.Success(new InscricaoNoPeriodo(inscricao.Value!, instante)) : Result<InscricaoNoPeriodo>.Failure(recusa);
     }
 
     private async Task<Result<ContextoDaVersaoFixada>> ContextoDaVersaoAsync(
         Guid processoSeletivoId, InscricaoRequest request, Inscricao inscricao, CancellationToken cancellationToken)
     {
-        Result adotada = await versao.AdotarAsync(inscricao, cancellationToken).ConfigureAwait(false);
+        Result adotada = inscricao.EhRascunho ? await versao.AdotarAsync(inscricao, cancellationToken).ConfigureAwait(false) : Result.Success();
         return adotada.IsFailure
             ? Result<ContextoDaVersaoFixada>.ValidationFailure(adotada.Errors)
             : await contexto.ResolverAsync(inscricao.Formulario.VersaoFormularioId, processoSeletivoId, request.OfertaCursoId, request.OfertaCursoSegundaOpcaoId, cancellationToken).ConfigureAwait(false);
     }
 
-    private Result<PedidoDoRascunho> PedidoDoCorpo(CorpoDoRascunho corpo, InscricaoNoPeriodo inscricao, ContextoDaVersaoFixada contexto)
+    private Result<PedidoDoRascunho> PedidoDoCorpo(CorpoDoRascunho corpo, InscricaoNoPeriodo inscricao, ContextoDaVersaoFixada contexto, CorrecoesDaInscricao? correcoes)
     {
         Result<TimeZoneInfo> fusoInstitucional = fuso.Resolver();
         if (fusoInstitucional.IsFailure)
@@ -101,7 +99,8 @@ public sealed class RascunhoDoCandidato(
 
         return Result<PedidoDoRascunho>.Success(new PedidoDoRascunho(
             inscricao.Inscricao, contexto, new EnvioDasRespostas(inscricao.Instante, fusoInstitucional.Value!),
-            corpo with { Respostas = NumeroDaCinDoTitular.Aplicar(corpo.Respostas, inscricao.Inscricao.Formulario.Preenchimento.Respostas, contexto.Admitidas, inscricao.Inscricao.Titular) }));
+            corpo with { Respostas = NumeroDaCinDoTitular.Aplicar(corpo.Respostas, (correcoes is null ? inscricao.Inscricao : inscricao.Inscricao.ComAsCorrecoes(correcoes)).Formulario.Preenchimento.Respostas, contexto.Admitidas, inscricao.Inscricao.Titular) })
+        { Correcoes = correcoes });
     }
 
     /// <summary>

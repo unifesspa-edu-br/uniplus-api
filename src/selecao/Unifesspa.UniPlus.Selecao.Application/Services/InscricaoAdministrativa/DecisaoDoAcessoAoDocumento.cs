@@ -12,8 +12,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// A decisão de acesso de quem opera o processo ao documento de uma inscrição (ADR-0136, ADR-0153). A ordem: o arquivo e o
 /// vínculo da inscrição, por leituras que não decifram nada; a inscrição alcançada por consultar as inscrições na unidade
 /// dona do processo; e então a permissão que a classificação congelada da exigência pede. O que não existe, é de outra
-/// inscrição ou processo, ou é de inscrição em rascunho recebe a recusa sem decisão gravada, pois não há recurso sobre o
-/// qual decidir. A recusa por falta de permissão cobre numa mesma resposta o que não existe e o que a pessoa não pode ler.
+/// inscrição ou processo, é de correção pendente ou é de inscrição em rascunho recebe a recusa sem decisão gravada,
+/// pois não há recurso administrativo sobre o qual decidir. A recusa por falta de permissão cobre numa mesma resposta o que
+/// não existe e o que a pessoa não pode ler.
 /// </summary>
 public sealed class DecisaoDoAcessoAoDocumento
 {
@@ -53,6 +54,7 @@ public sealed class DecisaoDoAcessoAoDocumento
     {
         ArquivoDaApresentacao? arquivo = await _documentos.ObterArquivoAsync(arquivoId, cancellationToken).ConfigureAwait(false);
         if (arquivo is null
+            || arquivo.ApresentacaoDaCorrecaoPendenteId is not null
             || arquivo.InscricaoId != inscricaoId
             || await AcessoAInscricao
                 .ConferirVinculoAsync(_processos, _inscricoes, processoId, inscricaoId, cancellationToken)

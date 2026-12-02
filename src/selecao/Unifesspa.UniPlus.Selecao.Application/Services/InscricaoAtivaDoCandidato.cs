@@ -30,6 +30,7 @@ public sealed class InscricaoAtivaDoCandidato(IInscricaoRepository inscricoes)
         }
 
         Inscricao? inscricao = await inscricoes.ObterAtivaPorProcessoECpfAsync(processoSeletivoId, cpf.Value!, cancellationToken).ConfigureAwait(false);
+        inscricao ??= await inscricoes.ObterUltimaPorProcessoECpfAsync(processoSeletivoId, cpf.Value!, cancellationToken).ConfigureAwait(false);
         return InscricaoDoDono.DoDono(inscricao, userContext);
     }
 }

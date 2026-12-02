@@ -61,13 +61,13 @@ public sealed class LeituraDaInscricao(
             new Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>(StringComparer.Ordinal), envio, arquivos, cancellationToken).ConfigureAwait(false);
         return avaliacao.IsFailure
             ? Result<InscricaoDto>.Failure(avaliacao.Error!)
-            : await ProjetarAsync(inscricao, fixado, avaliacao.Value!, arquivos, cancellationToken).ConfigureAwait(false);
+            : await ProjetarAsync(inscricao, fixado, avaliacao.Value!, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<InscricaoDto>> ProjetarAsync(
-        Inscricao inscricao, ContextoDaVersaoFixada fixado, ResultadoDaAvaliacaoDaInscricao avaliacao,
-        ArquivosDaInscricao arquivos, CancellationToken cancellationToken)
+        Inscricao inscricao, ContextoDaVersaoFixada fixado, ResultadoDaAvaliacaoDaInscricao avaliacao, CancellationToken cancellationToken)
     {
+        ArquivosDaInscricao arquivos = await documentos.CarregarParaOCandidatoAsync(inscricao.Id, cancellationToken).ConfigureAwait(false);
         DocumentosDoAtoNoAcervo acervo = await enderecos.DoAtoAsync(inscricao.ProcessoSeletivoId, fixado.AtoCriadorId, cancellationToken).ConfigureAwait(false);
         Result<AvaliacaoDaInscricaoDto> projetada = ProjecaoDaAvaliacaoDaInscricao.Projetar(avaliacao, fixado, acervo, arquivos.ParaOCandidato());
         return projetada.IsFailure

@@ -99,7 +99,7 @@ public sealed class DescartarRascunhoDaInscricaoCommandHandlerTests
             .Facultativa()
             .Criar().Value!;
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
-            Guid.CreateVersion7(), Guid.CreateVersion7(), laudo, "application/pdf", 10, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+            DocumentoDoArquivo.DoPreenchimento(Guid.CreateVersion7()), Guid.CreateVersion7(), laudo, "application/pdf", 10, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         documentos.ListarArquivosDaInscricaoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([arquivo]);
 
         (Result resultado, _, _) = await DescartarNaVersaoAtual(static r => r.ETag, documentos: documentos);

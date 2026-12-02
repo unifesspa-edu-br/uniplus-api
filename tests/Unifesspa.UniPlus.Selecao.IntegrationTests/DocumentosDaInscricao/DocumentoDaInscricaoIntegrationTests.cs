@@ -57,7 +57,7 @@ public sealed class DocumentoDaInscricaoIntegrationTests : IClassFixture<Inscric
         DocumentoExigido laudo = ExigenciaDoLaudo();
         ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricao.Id, context.PreenchimentosDoFormulario.Local.Single(p => p.InscricaoId == inscricao.Id).Id, laudo, null, null).Value!;
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
-            apresentacao.Id, inscricao.Id, laudo, "application/pdf", Pdf.Length, TimeProvider.System, PrazosDoArquivoEnviado.Envio).Value!;
+            DocumentoDoArquivo.DoPreenchimento(apresentacao.Id), inscricao.Id, laudo, "application/pdf", Pdf.Length, TimeProvider.System, PrazosDoArquivoEnviado.Envio).Value!;
         DocumentoDaInscricaoRepository repositorio = new(context);
         await repositorio.AdicionarApresentacaoAsync(apresentacao);
         await repositorio.AdicionarArquivoAsync(arquivo);

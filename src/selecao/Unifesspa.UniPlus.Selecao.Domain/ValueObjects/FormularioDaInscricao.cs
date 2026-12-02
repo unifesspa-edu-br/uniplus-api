@@ -32,9 +32,6 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
 
     public FormulariosDasRespostas FormulariosDasRespostas { get; }
 
-    public bool TemOMesmoConteudoQue(FormularioDaInscricao? outro) => outro is not null
-        && VersaoFormularioId == outro.VersaoFormularioId && Preenchimento.Equals(outro.Preenchimento);
-
     public bool Equals(FormularioDaInscricao? outro) => outro is not null && VersaoFormularioId == outro.VersaoFormularioId
         && Preenchimento.Equals(outro.Preenchimento) && Derivados.Count == outro.Derivados.Count
         && Derivados.All(d => outro.Derivados.TryGetValue(d.Key, out JsonElement valor) && JsonElement.DeepEquals(d.Value, valor))

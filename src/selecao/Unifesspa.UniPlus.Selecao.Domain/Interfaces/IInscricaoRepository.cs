@@ -17,6 +17,8 @@ public interface IInscricaoRepository
     /// </summary>
     Task<Inscricao?> ObterAtivaPorProcessoECpfAsync(Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken = default);
 
+    Task<Inscricao?> ObterUltimaPorProcessoECpfAsync(Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Todas as inscrições do dono (CPF), em qualquer processo seletivo (issue #1860, "Minhas
     /// inscrições") — mesmo índice cego de <see cref="ObterAtivaPorProcessoECpfAsync"/>, sem o filtro

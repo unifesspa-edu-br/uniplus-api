@@ -197,6 +197,20 @@ public sealed class InscricoesController : ControllerBase
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }
 
+    /// <summary>Descarta todas as correções pendentes da inscrição do titular.</summary>
+    [HttpDelete("processos-seletivos/{id:guid}/inscricao/correcao-pendente")]
+    [EndpointName("DescartarCorrecaoPendente")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> DescartarCorrecaoPendente(Guid id, CancellationToken cancellationToken)
+    {
+        Result resultado = await _commandBus.Send(new DescartarCorrecaoPendenteCommand(id), cancellationToken).ConfigureAwait(false);
+        return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
+    }
+
     /// <summary>
     /// Cancela a inscrição enviada do dono do token, com as inscrições abertas. O <c>motivo</c> é opcional
     /// (sem ele, grava "a pedido do candidato"). Exige <c>If-Match</c> com o <see cref="InscricaoDto.ETag"/>

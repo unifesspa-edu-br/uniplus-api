@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Interfaces;
 using Domain.ValueObjects;
 
 using DTOs;
@@ -12,11 +13,13 @@ using DTOs;
 /// </summary>
 public sealed class ArquivosDaInscricao
 {
-    private readonly IReadOnlyDictionary<Guid, ApresentacaoDeDocumento> _apresentacoes;
+    private readonly IReadOnlyDictionary<Guid, IDocumentoDaInscricao> _apresentacoes;
+    private readonly HashSet<Guid> _retirados;
 
-    private ArquivosDaInscricao(IReadOnlyDictionary<Guid, ApresentacaoDeDocumento> apresentacoes, IReadOnlyList<ArquivoDaApresentacao> arquivos)
+    private ArquivosDaInscricao(IReadOnlyDictionary<Guid, IDocumentoDaInscricao> apresentacoes, IReadOnlyList<ArquivoDaApresentacao> arquivos, IEnumerable<Guid> retirados)
     {
         _apresentacoes = apresentacoes;
+        _retirados = [.. retirados];
         Arquivos = arquivos;
     }
 
@@ -24,13 +27,13 @@ public sealed class ArquivosDaInscricao
     public IReadOnlyList<ArquivoDaApresentacao> Arquivos { get; }
 
     internal static ArquivosDaInscricao Criar(
-        IReadOnlyDictionary<Guid, ApresentacaoDeDocumento> apresentacoes, IReadOnlyList<ArquivoDaApresentacao> arquivos) =>
-        new(apresentacoes, arquivos);
+        IReadOnlyDictionary<Guid, IDocumentoDaInscricao> apresentacoes, IReadOnlyList<ArquivoDaApresentacao> arquivos, IEnumerable<Guid> retirados) =>
+        new(apresentacoes, arquivos, retirados);
 
-    public ApresentacaoDeDocumento ApresentacaoDe(ArquivoDaApresentacao arquivo)
+    public IDocumentoDaInscricao ApresentacaoDe(ArquivoDaApresentacao arquivo)
     {
         ArgumentNullException.ThrowIfNull(arquivo);
-        return _apresentacoes[arquivo.ApresentacaoId!.Value];
+        return _apresentacoes[(arquivo.ApresentacaoId ?? arquivo.ApresentacaoDaCorrecaoPendenteId)!.Value];
     }
 
     /// <summary>
@@ -72,7 +75,7 @@ public sealed class ArquivosDaInscricao
             .SelectMany(grupo => grupo
                 .OrderBy(static a => a.ConfirmadoEm)
                 .ThenBy(static a => a.Id)
-                .Select((a, indice) => ArquivoDaApresentacaoDto.De(a, ApresentacaoDe(a), indice + 1)))
+                .Select((a, indice) => ArquivoDaApresentacaoDto.De(a, ApresentacaoDe(a), indice + 1, a.ApresentacaoId.HasValue && _retirados.Contains(a.Id))))
             .OrderBy(static d => d.ConfirmadoEm)
             .ThenBy(static d => d.ArquivoId),
     ];

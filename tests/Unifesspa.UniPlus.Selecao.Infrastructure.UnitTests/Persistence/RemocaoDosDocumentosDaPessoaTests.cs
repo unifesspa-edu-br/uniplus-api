@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -99,7 +100,7 @@ public sealed class RemocaoDosDocumentosDaPessoaTests
 
     private ArquivoDaApresentacao Arquivo(ApresentacaoDeDocumento documento, SituacaoDoArquivoDoCandidato situacao = SituacaoDoArquivoDoCandidato.Pendente)
     {
-        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(documento.Id, documento.InscricaoId,
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(documento.Id), documento.InscricaoId,
             Exigencia(), "application/pdf", 1024, _relogio, TimeSpan.FromMinutes(15)).Value!;
         if (situacao != SituacaoDoArquivoDoCandidato.Pendente) arquivo.Confirmar("etag", _relogio);
         if (situacao == SituacaoDoArquivoDoCandidato.Verificado) arquivo.RegistrarVerificado(1024, new string('a', 64), FormatoPermitido.Pdf);

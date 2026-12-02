@@ -30,17 +30,6 @@ public sealed class CorrecaoPendenteTests
         correcao.ArquivosRetirados.Should().Equal(arquivo);
     }
 
-    [Fact]
-    public void DesmarcarRetirada_ArquivoMarcado_RemoveMarca()
-    {
-        CorrecaoPendente correcao = CorrecaoPendente.Criar(Guid.NewGuid(), Guid.NewGuid(), Formulario("Pessoa fictícia"));
-        Guid arquivo = Guid.NewGuid();
-        correcao.MarcarRetirada(arquivo);
-        correcao.DesmarcarRetirada(arquivo);
-        correcao.DesmarcarRetirada(arquivo);
-        correcao.ArquivosRetirados.Should().BeEmpty();
-    }
-
     private static FormularioDaInscricao Formulario(string nome) => FormularioDaInscricao.Reidratar(Guid.NewGuid(),
         PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null),
             new Dictionary<string, JsonElement> { ["NOME"] = JsonSerializer.SerializeToElement(nome) },

@@ -22,8 +22,9 @@ using Wolverine.Attributes;
 /// A ordem (<see cref="DecisaoDoAcessoAoDocumento"/>): o processo e a unidade dona; o arquivo e o vínculo da inscrição,
 /// por leituras que não decifram CPF nem respostas; a consulta da inscrição; e então UMA decisão, com a permissão que a
 /// classificação exige e a sensibilidade real do recurso. O que não existe, é de outra inscrição ou processo, ou é de
-/// inscrição em rascunho recebe a recusa sem decisão gravada, pois não há recurso sobre o qual decidir; assim a trilha
-/// nunca registra uma negativa de permissão que não foi a exigida.
+/// correção pendente ou de inscrição em rascunho recebe a recusa sem decisão gravada, pois não há recurso administrativo
+/// sobre o qual decidir; assim a trilha nunca
+/// registra uma negativa de permissão que não foi a exigida.
 /// </para>
 /// <para>
 /// A recusa cobre numa mesma resposta o que não existe e o que a pessoa não pode ler: nenhum revela o outro. A decisão

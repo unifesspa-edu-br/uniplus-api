@@ -40,11 +40,12 @@ internal static class ErrosDaInscricao
         new(InscricaoErrorCodes.CancelamentoSoDeEnviada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.cancelamento_so_de_enviada", "Só a inscrição enviada pode ser cancelada")),
         new(InscricaoErrorCodes.InscricaoCancelada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.inscricao_cancelada", "A inscrição cancelada não pode mais ser alterada")),
         new(InscricaoErrorCodes.MotivoDoCancelamentoLongo, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.motivo_do_cancelamento_longo", "O motivo do cancelamento excede o tamanho máximo")),
-        new(InscricaoErrorCodes.RascunhoSoAntesDoEnvio, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.rascunho_so_antes_do_envio", "Depois do envio, a inscrição só muda por um novo envio")),
+        new(InscricaoErrorCodes.RascunhoSoAntesDoEnvio, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.rascunho_so_antes_do_envio", "Só o rascunho passa para a versão atual do processo")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> CondicoesDoProcessoParaReceberInscricao() =>
     [
+        new(InscricaoErrorCodes.CorrecaoPendenteNaoEncontrada, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.inscricao.correcao_pendente_nao_encontrada", "Correção pendente não encontrada")),
         new(InscricaoErrorCodes.ForaDoPeriodo, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.fora_do_periodo", "A inscrição está fora do período de inscrição")),
         new(InscricaoErrorCodes.ProcessoSemInscricao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.processo_sem_inscricao", "Este processo seletivo não recebe inscrição pelo sistema")),
     ];

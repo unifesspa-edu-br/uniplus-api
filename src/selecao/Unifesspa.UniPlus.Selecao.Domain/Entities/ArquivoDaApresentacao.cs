@@ -77,7 +77,7 @@ public sealed class ArquivoDaApresentacao : EntityBase
     /// valem, mesmo quando a exigência aceita qualquer formato.
     /// </summary>
     public static Result<ArquivoDaApresentacao> IniciarPendente(
-        Guid apresentacaoId,
+        DocumentoDoArquivo documento,
         Guid inscricaoId,
         DocumentoExigido exigencia,
         string? tipoDeMidia,
@@ -85,6 +85,7 @@ public sealed class ArquivoDaApresentacao : EntityBase
         TimeProvider clock,
         TimeSpan ttl)
     {
+        ArgumentNullException.ThrowIfNull(documento);
         ArgumentNullException.ThrowIfNull(exigencia);
         ArgumentNullException.ThrowIfNull(clock);
 
@@ -96,7 +97,7 @@ public sealed class ArquivoDaApresentacao : EntityBase
         return erros.Count > 0
             ? Result<ArquivoDaApresentacao>.ValidationFailure(erros)
             : Result<ArquivoDaApresentacao>.Success(Pendente(
-                apresentacaoId, inscricaoId, formato!.Value, limite, (clock.GetUtcNow() + ttl).TruncadoEmMicrossegundos()));
+                documento, inscricaoId, formato!.Value, limite, (clock.GetUtcNow() + ttl).TruncadoEmMicrossegundos()));
     }
 
     /// <summary>
@@ -129,11 +130,12 @@ public sealed class ArquivoDaApresentacao : EntityBase
     }
 
     private static ArquivoDaApresentacao Pendente(
-        Guid apresentacaoId, Guid inscricaoId, FormatoPermitido formato, long limite, DateTimeOffset expiraEm)
+        DocumentoDoArquivo documento, Guid inscricaoId, FormatoPermitido formato, long limite, DateTimeOffset expiraEm)
     {
         ArquivoDaApresentacao arquivo = new()
         {
-            ApresentacaoId = apresentacaoId,
+            ApresentacaoId = documento.ApresentacaoId,
+            ApresentacaoDaCorrecaoPendenteId = documento.ApresentacaoDaCorrecaoId,
             InscricaoId = inscricaoId,
             Formato = formato,
             TamanhoMaximoBytes = limite,

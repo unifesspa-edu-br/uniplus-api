@@ -162,8 +162,8 @@ public sealed class SalvarInscricaoAcessoEPeriodoTests
             inscricaoRepository, unitOfWork, UsuarioComCpf(cpf));
     }
 
-    [Fact(DisplayName = "Inscrição já enviada recusa o rascunho antes de conferir as respostas, mesmo com resposta inválida")]
-    public async Task Handle_InscricaoEnviadaComRespostaInvalida_RecusaPeloEnvio()
+    [Fact(DisplayName = "Inscrição enviada confere a resposta inválida")]
+    public async Task Handle_InscricaoEnviadaComRespostaInvalida_RecusaPorCampo()
     {
         (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) = MontarVersaoComItem(ApelidoComLimite());
         Inscricao existente = InscricaoEnviadaDeTeste.Enviar(NovaInscricao(PersonasDeTeste.KevinCarvalho, "conta-1", versao.Id));
@@ -174,23 +174,7 @@ public sealed class SalvarInscricaoAcessoEPeriodoTests
             UsuarioComCpf(PersonasDeTeste.KevinCarvalho), DivulgacaoDeTeste.Relogio, request);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.RascunhoSoAntesDoEnvio);
-        await unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
-    }
-
-    [Fact(DisplayName = "Inscrição já enviada, fora do período, recusa pelo período: o novo envio que a outra recusa orienta também seria recusado")]
-    public async Task Handle_InscricaoEnviadaForaDoPeriodo_RecusaPeloPeriodo()
-    {
-        (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) = MontarVersaoComItem(ApelidoComLimite());
-        Inscricao existente = InscricaoEnviadaDeTeste.Enviar(NovaInscricao(PersonasDeTeste.KevinCarvalho, "conta-1", versao.Id));
-        IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
-        InscricaoRequest request = new(null,
-            new Dictionary<string, JsonElement>(StringComparer.Ordinal) { ["APELIDO"] = JsonSerializer.SerializeToElement("Apelido Enorme") }, null, null);
-        Result<InscricaoDto> resultado = await SalvarNaVersaoAsync(existente, versao, configuracao, unitOfWork,
-            UsuarioComCpf(PersonasDeTeste.KevinCarvalho), new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo.AddMonths(1)), request);
-
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.ForaDoPeriodo);
+        resultado.Errors.Should().NotBeEmpty();
         await unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 

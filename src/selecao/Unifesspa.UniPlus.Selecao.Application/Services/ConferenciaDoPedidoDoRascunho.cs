@@ -45,17 +45,17 @@ public sealed class ConferenciaDoPedidoDoRascunho(ConferenciaDoEnderecoDaInscric
     }
 
     /// <summary>
-    /// A mesma avaliação do envio e da consulta (ADR-0143), sem etapa concluída: o rascunho ainda está sendo preenchido, e só
-    /// o que o corpo traz é conferido. As restrições vêm do formulário, que é um só para as duas opções; as modalidades por
-    /// opção ficam para a avaliação devolvida.
+    /// A avaliação usa a mescla, como no envio e na consulta (ADR-0143). No rascunho a forma também usa a mescla;
+    /// na correção, as respostas já gravadas foram conferidas antes e só as recebidas precisam dessa conferência.
     /// </summary>
     private static IReadOnlyList<FieldError> RecusasDoFormulario(PedidoDoRascunho pedido)
     {
         Result<ResultadoDaAvaliacaoDaInscricao> avaliacao = AvaliarFormulario(pedido);
         if (avaliacao.IsFailure) return avaliacao.Errors;
         AvaliacaoFormulario formulario = avaliacao.Value!.Formulario;
-        IReadOnlyDictionary<string, JsonElement> respostas = pedido.Inscricao.Formulario.Preenchimento.RespostasAposMesclar(pedido.Corpo.Respostas);
-        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = pedido.Inscricao.Formulario.Preenchimento.GruposAposMesclar(pedido.Corpo.Grupos);
+        PreenchimentoDoCandidato anterior = pedido.InscricaoDeAvaliacao.Formulario.Preenchimento;
+        IReadOnlyDictionary<string, JsonElement> respostas = pedido.Correcoes is null ? anterior.RespostasAposMesclar(pedido.Corpo.Respostas) : pedido.Corpo.Respostas;
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = pedido.Correcoes is null ? anterior.GruposAposMesclar(pedido.Corpo.Grupos) : pedido.Corpo.Grupos;
         return [.. PreenchimentoDoCandidato.SemRecusasDeValoresOcultos(
             PreenchimentoDoCandidato.RecusasDeForma(respostas, grupos, pedido.Contexto.Admitidas).Where(PreenchimentoDoCandidato.EhRecusaDeValor), formulario),
             .. RecusasEstruturais(AvaliacaoDaInscricao.DaInscricao(pedido.Contexto.Configuracao, formulario), pedido.Envio.Dia)];
@@ -63,8 +63,8 @@ public sealed class ConferenciaDoPedidoDoRascunho(ConferenciaDoEnderecoDaInscric
 
     internal static Result<ResultadoDaAvaliacaoDaInscricao> AvaliarFormulario(PedidoDoRascunho pedido) => AvaliacaoDaInscricao.Avaliar(pedido.Contexto.Configuracao, EntradaDaAvaliacaoDaInscricao.Montar(
             DerivadosDoSistemaInscricao.ComOsDerivados(pedido.Contexto.Admitidas.Definicoes), new EntradaDaAvaliacaoDaInscricao(
-            pedido.Inscricao.Formulario.Preenchimento.RespostasAposMesclar(pedido.Corpo.Respostas),
-            InscricaoRequestMapper.ParaAvaliacao(pedido.Inscricao.Formulario.Preenchimento.GruposAposMesclar(pedido.Corpo.Grupos)),
+            pedido.InscricaoDeAvaliacao.Formulario.Preenchimento.RespostasAposMesclar(pedido.Corpo.Respostas),
+            InscricaoRequestMapper.ParaAvaliacao(pedido.InscricaoDeAvaliacao.Formulario.Preenchimento.GruposAposMesclar(pedido.Corpo.Grupos)),
             new Dictionary<string, DadoResolvido>(StringComparer.Ordinal),
             new HashSet<string>(StringComparer.Ordinal),
             pedido.Envio,

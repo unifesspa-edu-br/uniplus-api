@@ -6,6 +6,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -17,6 +18,7 @@ public sealed class RotuloDosArquivosDoCandidatoTests
 {
     private static readonly Guid InscricaoId = Guid.CreateVersion7();
 
+    private readonly ICorrecaoPendenteRepository _correcoes = Substitute.For<ICorrecaoPendenteRepository>();
     private readonly IDocumentoDaInscricaoRepository _repositorio = Substitute.For<IDocumentoDaInscricaoRepository>();
     private readonly List<ApresentacaoDeDocumento> _apresentacoes = [];
     private readonly List<ArquivoDaApresentacao> _arquivos = [];
@@ -35,7 +37,7 @@ public sealed class RotuloDosArquivosDoCandidatoTests
         ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(InscricaoId, Guid.NewGuid(), exigencia, ocorrencia is null ? null : "FAMILIA", ocorrencia).Value!;
         RelogioFixo relogio = new(DateTimeOffset.UnixEpoch.AddMinutes(minuto));
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
-            apresentacao.Id, InscricaoId, exigencia, "application/pdf", 1024, relogio, TimeSpan.FromMinutes(15)).Value!;
+            DocumentoDoArquivo.DoPreenchimento(apresentacao.Id), InscricaoId, exigencia, "application/pdf", 1024, relogio, TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("\"etag\"", relogio);
         arquivo.RegistrarVerificado(1024, hash, FormatoPermitido.Pdf);
         _apresentacoes.Add(apresentacao);
@@ -47,7 +49,24 @@ public sealed class RotuloDosArquivosDoCandidatoTests
     {
         _repositorio.ListarApresentacoesDaInscricaoAsync(InscricaoId, Arg.Any<CancellationToken>()).Returns([.. _apresentacoes]);
         _repositorio.ListarArquivosDaInscricaoAsync(InscricaoId, Arg.Any<CancellationToken>()).Returns([.. _arquivos]);
-        return (await new DocumentosEnviadosDaInscricao(_repositorio).CarregarAsync(InscricaoId, CancellationToken.None)).ParaOCandidato();
+        return (await new DocumentosEnviadosDaInscricao(_repositorio, _correcoes).CarregarAsync(InscricaoId, CancellationToken.None)).ParaOCandidato();
+    }
+
+    [Fact]
+    public async Task ParaOCandidato_ArquivoMarcado_IndicaRetirada()
+    {
+        ArquivoDaApresentacao arquivo = Enviar(_laudo, null, 1, new string('a', 64));
+        Guid preenchimentoId = _apresentacoes.Single().PreenchimentoId;
+        Inscricao inscricao = new CenarioDosDocumentosDaInscricaoDeTeste().Rascunho();
+        CorrecaoPendente correcao = CorrecaoPendente.Criar(InscricaoId, preenchimentoId, inscricao.Formulario);
+        correcao.MarcarRetirada(arquivo.Id);
+        _correcoes.ObterDaInscricaoAsync(InscricaoId, Arg.Any<CancellationToken>()).Returns(
+            new CorrecoesDaInscricao(InscricaoId, new Dictionary<string, Guid> { ["INSCRICAO"] = preenchimentoId }, [correcao]));
+
+        ArquivoDaApresentacaoDto dto = (await ParaOCandidato()).Single();
+
+        dto.RetiradoNaCorrecaoPendente.Should().BeTrue();
+        dto.DaCorrecaoPendente.Should().BeFalse();
     }
 
     [Fact(DisplayName = "A posição do arquivo conta por exigência e ocorrência, na ordem da confirmação, e o nome de download leva o início do hash")]
@@ -95,7 +114,7 @@ public sealed class RotuloDosArquivosDoCandidatoTests
     {
         ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(InscricaoId, Guid.NewGuid(), _laudo, null, null).Value!;
         ArquivoDaApresentacao emVerificacao = ArquivoDaApresentacao.IniciarPendente(
-            apresentacao.Id, InscricaoId, _laudo, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+            DocumentoDoArquivo.DoPreenchimento(apresentacao.Id), InscricaoId, _laudo, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         emVerificacao.Confirmar("\"etag\"", TimeProvider.System);
         _apresentacoes.Add(apresentacao);
         _arquivos.Add(emVerificacao);

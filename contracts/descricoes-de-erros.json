@@ -18836,20 +18836,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.documento_da_inscricao.remocao_so_no_rascunho",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O candidato pode remover um arquivo enquanto a inscrição é rascunho. Depois de a inscrição ser\nenviada, o arquivo fica retido e não pode ser removido por esta operação; a mensagem de\ndetalhe diz isso ao candidato: \"Sua inscrição já foi enviada: o arquivo fica retido e não pode\nser removido\".",
-        "A conferência vem depois da busca do arquivo (ver\n[`arquivo_nao_encontrado`](/erros/uniplus.selecao.documento_da_inscricao.arquivo_nao_encontrado)).\nSe a inscrição deixa de ser rascunho durante a própria remoção, a resposta é a de conflito (ver\n[`inscricao_alterada`](/erros/uniplus.selecao.documento_da_inscricao.inscricao_alterada))."
-      ],
-      "comoResolver": [
-        "Esta operação não remove o arquivo de uma inscrição enviada. Para alterar os arquivos depois do\nenvio, o caminho previsto é a correção da inscrição, enquanto as inscrições estão abertas.\nO UNI-REQ-0165 fala em retirar ou substituir arquivos na correção; como isso se\nrelaciona com esta recusa está em confirmação na\n[issue #509](https://github.com/unifesspa-edu-br/uniplus-developers/issues/509)."
-      ],
-      "ondeAparece": [
-        "Remoção de arquivo do rascunho da inscrição"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.documento_da_inscricao.status_invalido_para_confirmacao",
       "requisitos": [],
       "oQueAconteceu": [
@@ -21528,6 +21514,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.inscricao.correcao_pendente_nao_encontrada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Você não tem correção pendente nesta inscrição. Só é possível descartar uma correção que foi começada e ainda não foi enviada."
+      ],
+      "comoResolver": [
+        "Consulte a inscrição antes de tentar descartar a correção."
+      ],
+      "ondeAparece": [
+        "Desistência da correção da inscrição"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.inscricao.corrida_inconsistente",
       "requisitos": [
         "UNI-REQ-0023",
@@ -22282,13 +22281,13 @@
         "UNI-REQ-0165"
       ],
       "oQueAconteceu": [
-        "A inscrição já foi enviada, e só o rascunho é gravado aos poucos. A inscrição\nenviada vale como está, e só muda por um novo envio com todas as respostas,\nque emite outro comprovante (UNI-REQ-0165, UNI-REQ-0023). Por isso o pedido de\ngravar o rascunho é recusado, antes mesmo de conferir as respostas. Esta\nrecusa só vem com as inscrições abertas: fora do período, o código é o do\nperíodo (`uniplus.selecao.inscricao.fora_do_periodo`)."
+        "Só a inscrição em rascunho passa para a versão atual do processo. A inscrição enviada continua na versão do envio."
       ],
       "comoResolver": [
-        "Para corrigir a inscrição, envie-a de novo com as respostas corrigidas,\nenquanto as inscrições estiverem abertas. Cada envio gera um novo comprovante,\ne o de maior número é o que vale."
+        "A inscrição enviada permanece na versão que estava em vigor no envio."
       ],
       "ondeAparece": [
-        "Gravação do rascunho da inscrição"
+        "Adoção da versão atual do processo"
       ]
     },
     {

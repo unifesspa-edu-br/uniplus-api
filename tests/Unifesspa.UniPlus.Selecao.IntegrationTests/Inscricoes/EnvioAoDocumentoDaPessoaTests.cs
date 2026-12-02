@@ -66,6 +66,15 @@ public sealed class EnvioAoDocumentoDaPessoaTests(InscricaoDbFixture fixture)
             new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []), new IndeferimentoDoDocumento(false, null, []),
             RequisitosDoDocumentoDeTeste.Com(FormatosPermitidos.Criar(false, [("PDF", null)]).Value!), null)).Value!;
 
+    private static void ConfigurarUrlDeEnvio(IArquivoDoCandidatoStorage storage) =>
+        storage.GerarUrlUploadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
+            .Returns("https://armazenamento.exemplo/envio");
+
+    private InicioDoEnvioDeDocumento Inicio(UniPlusDbContext db, IInscricaoRepository inscricoes, IProcessoSeletivoRepository processos, IArquivoDoCandidatoStorage storage) => new(new VersaoDaInscricaoResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs),
+            new ContextoDaVersaoFixadaResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs), inscricoes, storage, CenarioDeInscricaoPublicada.DentroDoPeriodo,
+            new PrazoDoFormularioResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs, CenarioDeInscricaoPublicada.Fuso()),
+            new DocumentoDoArquivoNovo(new DocumentoDaInscricaoRepository(db), new CorrecaoPendenteRepository(db, fixture.Encryption, CenarioDeInscricaoPublicada.DentroDoPeriodo), CenarioDeInscricaoPublicada.DentroDoPeriodo));
+
     private async Task<IniciarEnvioDeDocumentoDaInscricaoDto> IniciarAsync(Guid inscricaoId, Guid exigenciaId, string pessoa)
     {
         await using UniPlusDbContext db = _cenario.CriarDbContext();
@@ -73,11 +82,9 @@ public sealed class EnvioAoDocumentoDaPessoaTests(InscricaoDbFixture fixture)
         Inscricao inscricao = (await inscricoes.ObterPorIdAsync(inscricaoId))!;
         IProcessoSeletivoRepository processos = ProcessoSeletivoRepositoryDeTeste.Criar(db);
         IArquivoDoCandidatoStorage storage = Substitute.For<IArquivoDoCandidatoStorage>();
-        storage.GerarUrlUploadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns("https://armazenamento.exemplo/envio");
-        InicioDoEnvioDeDocumento inicio = new(new VersaoDaInscricaoResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs),
-            new ContextoDaVersaoFixadaResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs), inscricoes, new DocumentoDaInscricaoRepository(db), storage, CenarioDeInscricaoPublicada.DentroDoPeriodo,
-            new PrazoDoFormularioResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs, CenarioDeInscricaoPublicada.Fuso()));
-        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await inicio.IniciarAsync(inscricao,
+        ConfigurarUrlDeEnvio(storage);
+        InicioDoEnvioDeDocumento inicio = Inicio(db, inscricoes, processos, storage);
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await inicio.IniciarAsync(inscricao, await new CorrecaoPendenteRepository(db, fixture.Encryption, CenarioDeInscricaoPublicada.DentroDoPeriodo).ObterDaInscricaoAsync(inscricao.Id, CancellationToken.None),
             new IniciarEnvioDeDocumentoDaInscricaoCommand(inscricao.ProcessoSeletivoId, exigenciaId, pessoa, null, "application/pdf", 1024), CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         await db.SaveChangesAsync();

@@ -36,13 +36,13 @@ public sealed class RespostaDoRascunho(DocumentosEnviadosDaInscricao documentos,
         Result<ResultadoDaAvaliacaoDaInscricao> avaliada = await AvaliarOGravadoAsync(pedido, arquivos, cancellationToken).ConfigureAwait(false);
         return avaliada.IsFailure
             ? Result<InscricaoDto>.ValidationFailure(avaliada.Errors)
-            : await ProjetarAsync(pedido, avaliada.Value!, arquivos, cancellationToken).ConfigureAwait(false);
+            : await ProjetarAsync(pedido, avaliada.Value!, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<ResultadoDaAvaliacaoDaInscricao>> AvaliarOGravadoAsync(
         PedidoDoRascunho pedido, ArquivosDaInscricao arquivos, CancellationToken cancellationToken) =>
         await preparacao.AvaliarAsync(
-            pedido.Inscricao,
+            pedido.InscricaoDeAvaliacao,
             pedido.Contexto,
             new Dictionary<string, JsonElement>(StringComparer.Ordinal),
             new Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>(StringComparer.Ordinal),
@@ -51,8 +51,9 @@ public sealed class RespostaDoRascunho(DocumentosEnviadosDaInscricao documentos,
             cancellationToken).ConfigureAwait(false);
 
     private async Task<Result<InscricaoDto>> ProjetarAsync(
-        PedidoDoRascunho pedido, ResultadoDaAvaliacaoDaInscricao avaliada, ArquivosDaInscricao arquivos, CancellationToken cancellationToken)
+        PedidoDoRascunho pedido, ResultadoDaAvaliacaoDaInscricao avaliada, CancellationToken cancellationToken)
     {
+        ArquivosDaInscricao arquivos = await documentos.CarregarParaOCandidatoAsync(pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false);
         DocumentosDoAtoNoAcervo acervo = await enderecos
             .DoAtoAsync(pedido.Inscricao.ProcessoSeletivoId, pedido.Contexto.AtoCriadorId, cancellationToken)
             .ConfigureAwait(false);
@@ -60,6 +61,6 @@ public sealed class RespostaDoRascunho(DocumentosEnviadosDaInscricao documentos,
         return projetada.IsFailure
             ? Result<InscricaoDto>.ValidationFailure(projetada.Errors)
             : Result<InscricaoDto>.Success(InscricaoDto.De(
-                pedido.Inscricao, projetada.Value!, pedido.Contexto.Admitidas.NumeroDeOpcoesDeCurso, pedido.Contexto.OfertasDeCurso));
+                pedido.InscricaoDeAvaliacao, projetada.Value!, pedido.Contexto.Admitidas.NumeroDeOpcoesDeCurso, pedido.Contexto.OfertasDeCurso));
     }
 }

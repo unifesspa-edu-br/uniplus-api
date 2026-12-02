@@ -3211,6 +3211,85 @@
         ]
       }
     },
+    "/api/selecao/processos-seletivos/{id}/inscricao/correcao-pendente": {
+      "delete": {
+        "tags": [
+          "Inscricoes"
+        ],
+        "operationId": "DescartarCorrecaoPendente",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requisi\u00E7\u00E3o n\u00E3o autenticada \u2014 token ausente ou inv\u00E1lido (a rota exige autentica\u00E7\u00E3o). Tamb\u00E9m emitido quando o principal \u00E9 exigido e n\u00E3o est\u00E1 presente (uniplus.idempotency.principal_requerido).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/processos-seletivos/{id}/inscricao/cancelamento": {
       "post": {
         "tags": [
@@ -14276,7 +14355,9 @@
           "situacao",
           "mensagem",
           "rotulo",
-          "nomeParaDownload"
+          "nomeParaDownload",
+          "daCorrecaoPendente",
+          "retiradoNaCorrecaoPendente"
         ],
         "type": "object",
         "properties": {
@@ -14335,6 +14416,12 @@
               "null",
               "string"
             ]
+          },
+          "daCorrecaoPendente": {
+            "type": "boolean"
+          },
+          "retiradoNaCorrecaoPendente": {
+            "type": "boolean"
           }
         }
       },

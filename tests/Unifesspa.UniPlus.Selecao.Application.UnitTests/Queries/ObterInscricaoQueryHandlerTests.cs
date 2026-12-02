@@ -98,6 +98,15 @@ public sealed class ObterInscricaoQueryHandlerTests
         modalidades.Situacao!.Codigo.Should().Be("CONCORRE");
         modalidades.Itens.Select(static m => m.Codigo).Should().Equal(["AC"], "a única ofertada é a ampla, incondicional");
     }
+
+    [Fact]
+    public async Task Handle_InscricaoDoDono_ConsultaDocumentosDaCorrecao()
+    {
+        (Inscricao inscricao, FluxoDaInscricaoDeTeste fluxo) = MontarLeitura();
+        Result<InscricaoDto> resultado = await fluxo.ObterAsync(new ObterInscricaoQuery(ProcessoId), CancellationToken.None);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        await fluxo.Documentos.Received(1).ListarDocumentosDaCorrecaoAsync(inscricao.Id, Arg.Any<CancellationToken>());
+    }
     private static Task<Result<InscricaoDto>> LerAsync(IInscricaoRepository inscricoes, IUserContext usuario) =>
         new FluxoDaInscricaoDeTeste { Inscricoes = inscricoes, Usuario = usuario }
             .ObterAsync(new ObterInscricaoQuery(ProcessoId), CancellationToken.None);

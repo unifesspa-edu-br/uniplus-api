@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 
 /// <summary>
 /// O que os passos do documento da inscrição conferem antes de tudo. No envio: a inscrição ativa é a do dono
-/// do token e as inscrições estão abertas. Na leitura do que já foi enviado: o arquivo é do dono do token. Quem não tem inscrição no processo recebe a
+/// do token e, para o rascunho, as inscrições estão abertas. Na leitura do que já foi enviado: o arquivo é do dono do token. Quem não tem inscrição no processo recebe a
 /// mesma recusa de quem pede um arquivo que não é dele: nada revela dado de outra pessoa.
 /// </summary>
 public sealed class AcessoAoDocumentoDaInscricao(
@@ -21,13 +21,22 @@ public sealed class AcessoAoDocumentoDaInscricao(
 {
     public async Task<Result<Inscricao>> ResolverInscricaoAsync(Guid processoSeletivoId, CancellationToken cancellationToken)
     {
-        Result<Inscricao> doDono = await ResolverInscricaoDoDonoAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
+        Result<Inscricao> doDono = await ResolverInscricaoParaRemocaoAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
         if (doDono.IsFailure)
         {
             return doDono;
         }
+        if (!doDono.Value!.EhRascunho) return doDono;
         DomainError? foraDoPeriodo = (await periodo.ConferirAsync(processoSeletivoId, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false))?.Recusa;
         return foraDoPeriodo is not null ? Result<Inscricao>.Failure(foraDoPeriodo) : doDono;
+    }
+
+    public async Task<Result<Inscricao>> ResolverInscricaoParaRemocaoAsync(Guid processoSeletivoId, CancellationToken cancellationToken)
+    {
+        Result<Inscricao> doDono = await ResolverInscricaoDoDonoAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
+        if (doDono.IsFailure) return doDono;
+        DomainError? cancelada = doDono.Value!.ConferirNaoCancelada();
+        return cancelada is null ? doDono : Result<Inscricao>.Failure(cancelada);
     }
 
     private async Task<Result<Inscricao>> ResolverInscricaoDoDonoAsync(Guid processoSeletivoId, CancellationToken cancellationToken)
@@ -37,7 +46,7 @@ public sealed class AcessoAoDocumentoDaInscricao(
         {
             return Result<Inscricao>.Failure(cpf.Error!);
         }
-        Inscricao? inscricao = await inscricaoRepository.ObterAtivaPorProcessoECpfAsync(processoSeletivoId, cpf.Value!, cancellationToken).ConfigureAwait(false);
+        Inscricao? inscricao = await inscricaoRepository.ObterUltimaPorProcessoECpfAsync(processoSeletivoId, cpf.Value!, cancellationToken).ConfigureAwait(false);
         return InscricaoDoDono.DoDono(inscricao, userContext);
     }
 

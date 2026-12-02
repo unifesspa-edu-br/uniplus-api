@@ -96,6 +96,20 @@ public sealed class InscricaoRepository : IInscricaoRepository
         return record is null ? null : (await ParaDominioAsync([record], cancellationToken).ConfigureAwait(false))[0];
     }
 
+    public async Task<Inscricao?> ObterUltimaPorProcessoECpfAsync(
+        Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(cpf);
+        byte[] indice = await ComputarIndiceAsync(cpf, cancellationToken).ConfigureAwait(false);
+        InscricaoRecord? record = await _dbContext.Inscricoes
+            .Where(r => r.ProcessoSeletivoId == processoSeletivoId && r.CpfIndice.SequenceEqual(indice))
+            .OrderBy(r => r.Situacao == SituacaoInscricao.Cancelada)
+            .ThenByDescending(r => r.CanceladaEm)
+            .ThenByDescending(r => r.Id)
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return record is null ? null : (await ParaDominioAsync([record], cancellationToken).ConfigureAwait(false))[0];
+    }
+
     public async Task<IReadOnlyList<Inscricao>> ObterTodasPorCpfAsync(Cpf cpf, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(cpf);

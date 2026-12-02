@@ -42,7 +42,7 @@ internal sealed class CenarioDosArquivosDaInscricao(InscricaoDbFixture fixture)
     private async Task GravarDocumentosAsync(UniPlusDbContext db, Guid inscricaoId, Guid preenchimentoId, DocumentoExigido exigencia)
     {
         ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(inscricaoId, preenchimentoId, exigencia, null, null).Value!;
-        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(documento.Id, inscricaoId, exigencia,
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(documento.Id), inscricaoId, exigencia,
             "application/pdf", 1024, new RelogioFixo(), TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("\"etag\"", new RelogioFixo()).IsSuccess.Should().BeTrue();
         arquivo.RegistrarVerificado(1024, new string('a', 64), FormatoPermitido.Pdf).Should().BeTrue();
