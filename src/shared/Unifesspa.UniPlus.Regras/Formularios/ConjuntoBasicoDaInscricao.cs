@@ -292,7 +292,7 @@ public static class ConjuntoBasicoDaInscricao
         [
             .. Identificacao(), .. DocumentoDeIdentificacaoDaInscricao.Itens.Take(1),
             Item(CinNumero, "Número da CIN", CampoDeTexto, Quando(DocumentoDeIdentificacao, Operador.Igual.Codigo(), "CIN"), obrigatoriedade: TipoObrigatoriedade.Nunca.Codigo()),
-            .. DocumentoDeIdentificacaoDaInscricao.Itens.Skip(1), .. Nascimento(), .. Filiacao(), .. Caracterizacao(), .. ContatoEResidencia(),
+            .. DocumentoDeIdentificacaoDaInscricao.Itens.Skip(1), .. Naturalidade(), .. Filiacao(), .. Caracterizacao(), .. ContatoEResidencia(),
         ];
 
         return [.. itens.Select(static (item, ordem) => item with { Ordem = ordem, PaginaCodigo = CodigoDaSecao })];
@@ -305,11 +305,11 @@ public static class ConjuntoBasicoDaInscricao
         Item(NomeSocial, "Nome social", CampoDeTexto, Quando(DesejaNomeSocial, Operador.Igual.Codigo(), true), ajuda: AjudaDoNomeSocial),
         Item(Nacionalidade, "Nacionalidade", CampoDeSelecao),
         Item(Cpf, "CPF", CampoDeTexto),
+        Item("DATA_NASCIMENTO", "Data de nascimento", CampoDeData, restricoes: DataPlausivel),
     ];
 
-    private static DadoColetadoInput[] Nascimento() =>
+    private static DadoColetadoInput[] Naturalidade() =>
     [
-        Item("DATA_NASCIMENTO", "Data de nascimento", CampoDeData, restricoes: DataPlausivel),
         Item("NATURALIDADE_UF", "UF de nascimento", CampoDeSelecao, QuandoNaoEstrangeiro),
         Item("NATURALIDADE_MUNICIPIO", "Município de nascimento", TipoDeCampo.Municipio.Codigo(), QuandoNaoEstrangeiro,
             [new RestricaoValorInput(TipoRestricaoValor.MunicipiosDaUf.Codigo(), Dados: ["NATURALIDADE_UF"])]),
