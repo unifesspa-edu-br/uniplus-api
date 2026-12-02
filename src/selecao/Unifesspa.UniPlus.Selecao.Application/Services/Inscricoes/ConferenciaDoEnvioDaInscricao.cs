@@ -49,7 +49,7 @@ public sealed class ConferenciaDoEnvioDaInscricao(
             .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
         ConferenciaDosEnderecos endereco = await enderecos.ConferirAsync(conferiveis, pedido.Contexto.Admitidas, aoEnviar: true, cancellationToken).ConfigureAwait(false);
         recusas.AddRange(endereco.Recusas);
-        DerivadosCalculados derivados = DerivadosDoSistemaInscricao.Calcular(mesclado.Respostas, pedido.Contexto.DatasDeReferenciaDosDados, endereco);
+        DerivadosCalculados derivados = DerivadosDoSistemaInscricao.Calcular(mesclado.Respostas, pedido.Contexto.DatasDeReferenciaDosDados, endereco, pedido.Inscricao.Formulario);
         Result<TimeZoneInfo> resolvido = fuso.Resolver();
         return resolvido.IsFailure
             ? Result<EnvioConferido>.Failure(resolvido.Error!)
@@ -63,7 +63,7 @@ public sealed class ConferenciaDoEnvioDaInscricao(
         ArquivosDaInscricao arquivos = await documentos.CarregarAsync(entrada.Pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false);
         Result<ResultadoDaAvaliacaoDaInscricao> avaliacao = AvaliacaoDaInscricaoPorOpcao.Avaliar(entrada.Pedido.Contexto, EntradaDaAvaliacaoDaInscricao.Montar(
             DerivadosDoSistemaInscricao.ComOsDerivados(entrada.Pedido.Contexto.Admitidas.Definicoes), new EntradaDaAvaliacaoDaInscricao(entrada.Mesclado.Respostas,
-            InscricaoRequestMapper.ParaAvaliacao(entrada.Mesclado.Grupos), DadosConhecidos(entrada.Derivados),
+            CalculosGravadosDaFamilia.Incorporar(InscricaoRequestMapper.ParaAvaliacao(entrada.Mesclado.Grupos), entrada.Pedido.Inscricao.Formulario.Preenchimento), DadosConhecidos(entrada.Derivados),
             AvaliacaoDaInscricao.CodigosDasPaginasDaInscricao(entrada.Pedido.Contexto.Configuracao),
             entrada.Envio, arquivos.ApresentacoesVerificadas(), NaFaseDaInscricao: true)));
         return avaliacao.IsFailure

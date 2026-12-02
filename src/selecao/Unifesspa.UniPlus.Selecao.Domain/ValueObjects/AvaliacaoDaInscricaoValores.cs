@@ -64,6 +64,8 @@ public sealed record EntradaDaAvaliacaoDaInscricao(
     IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> Apresentacoes,
     bool NaFaseDaInscricao = false)
 {
+    public IReadOnlyDictionary<string, DateOnly> Referencias { get; init; } = System.Collections.Frozen.FrozenDictionary<string, DateOnly>.Empty;
+
     /// <summary>Sem documento enviado: o rascunho que ainda não tem arquivo, a pré-visualização e o salvamento.</summary>
     public static IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> SemApresentacoes { get; } =
         new Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>>();
@@ -86,7 +88,7 @@ public sealed record EntradaDaAvaliacaoDaInscricao(
         {
             Respostas = ComoCodigos(definicoes, entrada.Respostas),
             Grupos = entrada.Grupos.ToDictionary(static g => g.Key,
-                g => (IReadOnlyList<OcorrenciaRespondida>)[.. g.Value.Select(o => new OcorrenciaRespondida(o.Id, ComoCodigos(definicoes, o.Respostas)))], StringComparer.Ordinal),
+                g => (IReadOnlyList<OcorrenciaRespondida>)[.. g.Value.Select(o => o with { Respostas = ComoCodigos(definicoes, o.Respostas) })], StringComparer.Ordinal),
             DadosConhecidos = entrada.DadosConhecidos.ToDictionary(static f => f.Key,
                 f => ComoCodigo(definicoes, f.Key, f.Value), StringComparer.Ordinal),
         };

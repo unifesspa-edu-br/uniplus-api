@@ -32,7 +32,8 @@ public sealed class PreparacaoDaAvaliacaoDaInscricao(IConferenciaEnderecoGeo con
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaRespondida>> gruposRecebidos,
         EnvioDasRespostas envio,
         ArquivosDaInscricao arquivos,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        PreenchimentoDoCandidato? preenchimentoOriginal = null)
     {
         ArgumentNullException.ThrowIfNull(inscricao);
         ArgumentNullException.ThrowIfNull(contexto);
@@ -42,7 +43,7 @@ public sealed class PreparacaoDaAvaliacaoDaInscricao(IConferenciaEnderecoGeo con
         ArgumentNullException.ThrowIfNull(arquivos);
 
         IReadOnlyDictionary<string, JsonElement> respostas = inscricao.Formulario.Preenchimento.RespostasAposMesclar(respostasRecebidas);
-        Dictionary<string, IReadOnlyList<OcorrenciaRespondida>> grupos = MesclarGrupos(inscricao, gruposRecebidos);
+        Dictionary<string, IReadOnlyList<OcorrenciaRespondida>> grupos = MesclarGrupos(inscricao, gruposRecebidos, preenchimentoOriginal ?? inscricao.Formulario.Preenchimento);
         Dictionary<string, DadoResolvido> derivados = await ApurarDerivadosAsync(inscricao, contexto, respostasRecebidas, respostas, cancellationToken).ConfigureAwait(false);
 
         return AvaliarMesclado(contexto, respostas, grupos, derivados, envio, arquivos);
@@ -73,7 +74,7 @@ public sealed class PreparacaoDaAvaliacaoDaInscricao(IConferenciaEnderecoGeo con
         Dictionary<string, DadoResolvido> derivados = new(await DerivadosDoSistemaInscricao.ApurarAsync(
             respostas, contexto.DatasDeReferenciaDosDados, conferenciaEnderecoGeo,
             residenciaDoEnvio ? citados.Except(DerivadosDoSistemaInscricao.DadosDaResidencia).ToHashSet(StringComparer.Ordinal) : citados,
-            cancellationToken).ConfigureAwait(false), StringComparer.Ordinal);
+            inscricao.Formulario, cancellationToken).ConfigureAwait(false), StringComparer.Ordinal);
         if (residenciaDoEnvio)
         {
             IncorporarResidenciaGravada(inscricao, citados, derivados);
@@ -90,14 +91,14 @@ public sealed class PreparacaoDaAvaliacaoDaInscricao(IConferenciaEnderecoGeo con
     }
 
     private static Dictionary<string, IReadOnlyList<OcorrenciaRespondida>> MesclarGrupos(
-        Inscricao inscricao, IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaRespondida>> recebidos)
+        Inscricao inscricao, IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaRespondida>> recebidos, PreenchimentoDoCandidato original)
     {
         Dictionary<string, IReadOnlyList<OcorrenciaRespondida>> grupos = InscricaoRequestMapper.ParaAvaliacao(inscricao.Formulario.Preenchimento.Grupos);
         foreach ((string codigo, IReadOnlyList<OcorrenciaRespondida> ocorrencias) in recebidos)
         {
             grupos[codigo] = ocorrencias;
         }
-        return grupos;
+        return CalculosGravadosDaFamilia.Incorporar(grupos, original);
     }
 
     private static bool TrazEnderecoResidencial(IReadOnlyDictionary<string, JsonElement> respostasRecebidas) =>

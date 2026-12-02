@@ -21,6 +21,7 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -103,7 +104,8 @@ internal static class FormularioDoEnvioDeTeste
     /// </summary>
     internal static (VersaoConfiguracao Versao, ConfiguracaoPublicada Configuracao, VersaoTermoEscolhida Termo) MontarVersaoComItemObrigatorioETermo(
         IReadOnlyList<DadoColetado>? outrosItens = null, IReadOnlyList<GrupoColetado>? grupos = null, Action<ProcessoSeletivo>? ajustar = null,
-        Func<ProcessoSeletivo, (IReadOnlyList<DocumentoExigido> Documentos, IReadOnlyList<RegraDeComprovacao> Nos)>? exigencias = null)
+        Func<ProcessoSeletivo, (IReadOnlyList<DocumentoExigido> Documentos, IReadOnlyList<RegraDeComprovacao> Nos)>? exigencias = null,
+        IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>? referencias = null)
     {
         VersaoTermoEscolhida versaoDoTermo = new(
             Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, "Termo de veracidade", "Declaro que as informações são verdadeiras.",
@@ -115,7 +117,7 @@ internal static class FormularioDoEnvioDeTeste
             "o termo não cita dado nenhum, então não tem citação pendente de garantir");
         ajustar?.Invoke(processoBase);
 
-        return (VersaoComDataDeReferenciaFixa(), ConfiguracaoDoProcesso(processoBase, exigencias), versaoDoTermo);
+        return (VersaoComDataDeReferenciaFixa(), ConfiguracaoDoProcesso(processoBase, exigencias, referencias), versaoDoTermo);
     }
 
     internal static DadoColetado ItemApelidoObrigatorio() => DadoColetadoDeTeste.Coletando("APELIDO", 0)
@@ -129,7 +131,8 @@ internal static class FormularioDoEnvioDeTeste
         "TERMO_VERACIDADE", 0, versaoDoTermo, exibicao: null, Obrigatoriedade.Sempre).Value!;
 
     internal static ConfiguracaoPublicada ConfiguracaoDoProcesso(
-        ProcessoSeletivo processoBase, Func<ProcessoSeletivo, (IReadOnlyList<DocumentoExigido> Documentos, IReadOnlyList<RegraDeComprovacao> Nos)>? exigencias)
+        ProcessoSeletivo processoBase, Func<ProcessoSeletivo, (IReadOnlyList<DocumentoExigido> Documentos, IReadOnlyList<RegraDeComprovacao> Nos)>? exigencias,
+        IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>? referencias = null)
     {
         (IReadOnlyList<DocumentoExigido> documentos, IReadOnlyList<RegraDeComprovacao> nos) =
             exigencias?.Invoke(processoBase) ?? ([.. processoBase.DocumentosExigidos], []);
@@ -143,7 +146,7 @@ internal static class FormularioDoEnvioDeTeste
             new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. processoBase.DadosColetados], [.. processoBase.GruposColetados]), [.. processoBase.GruposColetados], [.. processoBase.Formularios], [.. processoBase.TermosExigidos],
                 [], [], null),
             new DivulgacaoETaxaDeclaradas(null, null), null)
-        { DatasDeReferenciaDosDados = [new("FAIXA_ETARIA", new DateOnly(2026, 12, 10), null)] };
+        { DatasDeReferenciaDosDados = referencias ?? [new("FAIXA_ETARIA", new DateOnly(2026, 12, 10), null)] };
     }
 
     // documentosExigidos.dataReferenciaDados congelada: o conjunto básico traz DATA_NASCIMENTO,

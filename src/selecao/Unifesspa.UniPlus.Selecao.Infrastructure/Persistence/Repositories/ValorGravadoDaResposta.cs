@@ -94,6 +94,7 @@ internal sealed class ValorGravadoDaResposta
     public static void CopiarConteudo(RespostaDaInscricaoRecord de, RespostaDaInscricaoRecord para)
     {
         para.PreenchimentoId = de.PreenchimentoId;
+        para.DataDeReferencia = de.DataDeReferencia;
         para.Origem = de.Origem;
         para.Tipo = de.Tipo;
         para.ValorSimOuNao = de.ValorSimOuNao;

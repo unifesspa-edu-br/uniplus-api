@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using System.Text.Json;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -35,7 +36,7 @@ internal sealed class TraducaoDaInscricao
             TitularDaInscricao.Reidratar(cpf, record.ContaId, record.EmissorToken),
             EstadoDaInscricao.Reidratar(record.Situacao, record.NumeroInscricao, CancelamentoDaInscricao.Reidratar(record.CanceladaEm, record.CanceladaPor, record.MotivoDoCancelamento)),
             FormularioDaInscricao.Reidratar(record.VersaoFormularioId, PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(record.OfertaCursoId, record.OfertaCursoSegundaOpcaoId), lidas.Informadas, grupos, aceites),
-                lidas.Derivadas, lidas.Definicoes, PreenchimentosDaInscricao.Ler(linhas)), record.Revisao, new DatasDeGravacaoDaInscricao(record.CreatedAt, record.UpdatedAt));
+                lidas.Derivadas, lidas.Definicoes, PreenchimentosDaInscricao.Ler(linhas), lidas.ReferenciaDaFaixaEtaria), record.Revisao, new DatasDeGravacaoDaInscricao(record.CreatedAt, record.UpdatedAt));
     }
 
     /// <summary>
@@ -110,7 +111,7 @@ internal sealed class TraducaoDaInscricao
             primeira.Origem,
             dado.Key.DadoCodigo,
             multivalorado ? JsonSerializer.SerializeToElement(valores) : valores[0],
-            DefinicaoLida(primeira, multivalorado));
+            DefinicaoLida(primeira, multivalorado), primeira.DataDeReferencia);
     }
 
     private async Task<List<JsonElement>> LerValoresAsync(
@@ -165,9 +166,21 @@ internal sealed class TraducaoDaInscricao
             Ordem = ordem,
         };
         linhas.Ocorrencias.Add(registro);
+        await AcrescentarRespostasAsync(linhas, entity, ocorrencia.Respostas, registro, OrigemDaResposta.Informada, cancellationToken).ConfigureAwait(false);
+        await AcrescentarIdadesAsync(linhas, entity, ocorrencia, registro, cancellationToken).ConfigureAwait(false);
+    }
 
-        await AcrescentarRespostasAsync(linhas, entity, ocorrencia.Respostas, registro, OrigemDaResposta.Informada, cancellationToken)
-            .ConfigureAwait(false);
+    private async Task AcrescentarIdadesAsync(LinhasDaInscricao linhas, Inscricao inscricao, OcorrenciaDeGrupoInscricao pessoa,
+        OcorrenciaDeGrupoDaInscricaoRecord registro, CancellationToken cancellationToken)
+    {
+        foreach ((string codigo, RespostaCalculadaComData calculada) in pessoa.Calculadas)
+        {
+            DefinicaoDaResposta definicao = DefinicaoExigida(inscricao, codigo);
+            RespostaDaInscricaoRecord linha = LinhaDaResposta(inscricao.Id, codigo, definicao, registro.Id, OrigemDaResposta.Calculada, 0);
+            linha.DataDeReferencia = calculada.Referencia;
+            await GravarValorAsync(linha, calculada.Resposta, definicao, inscricao, registro, cancellationToken).ConfigureAwait(false);
+            linhas.Respostas.Add(linha);
+        }
     }
 
     private async Task AcrescentarRespostasAsync(
@@ -222,6 +235,7 @@ internal sealed class TraducaoDaInscricao
         for (int posicao = 0; posicao < valores.Length; posicao++)
         {
             RespostaDaInscricaoRecord linha = LinhaDaResposta(entity.Id, codigo, definicao, ocorrencia?.Id, origem, posicao);
+            if (origem == OrigemDaResposta.Calculada && codigo == "FAIXA_ETARIA") linha.DataDeReferencia = entity.Formulario.ReferenciaDaFaixaEtaria;
             await GravarValorAsync(linha, valores[posicao], definicao, entity, ocorrencia, cancellationToken).ConfigureAwait(false);
             linhas.Add(linha);
         }

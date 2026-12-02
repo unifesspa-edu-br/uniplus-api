@@ -96,6 +96,22 @@ public sealed class InscricaoGruposTests
             .IsSuccess.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(IdadeDoMembro.Idade, "18")]
+    [InlineData(IdadeDoMembro.Maioridade, "true")]
+    public void Submeter_DadoCalculadoRecebido_RecusaNoCampoSemExporResposta(string codigo, string json)
+    {
+        Inscricao inscricao = NovaInscricao();
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> familia = new(StringComparer.Ordinal)
+        {
+            ["COMPOSICAO_FAMILIAR"] = [new("irma", new Dictionary<string, JsonElement> { [codigo] = JsonSerializer.Deserialize<JsonElement>(json) })],
+        };
+        Result<ComprovanteInscricao> resultado = inscricao.Submeter("000123", Recebido(Respostas(), familia, SemAceites()),
+            Admitidas, Apuracao(FormularioDeTeste.AvaliacaoSemOcultos), PrecondicaoIfMatch.DeTags([inscricao.ETag]), Instante());
+        resultado.Errors.Should().Contain(e => e.Field == $"COMPOSICAO_FAMILIAR.irma.{codigo}" && e.Error.Code == InscricaoErrorCodes.DadoForaDoFormulario);
+        resultado.Errors.Should().OnlyContain(e => !e.Error.Message.Contains(json, StringComparison.Ordinal));
+    }
+
     [Fact(DisplayName = "Submeter recusa no nível superior o dado que só existe como subitem de grupo")]
     public void Submeter_SubitemDeGrupoNoNivelSuperior_Recusa()
     {

@@ -64,12 +64,13 @@ public sealed class ConferenciaDoPedidoDoRascunho(ConferenciaDoEnderecoDaInscric
     internal static Result<ResultadoDaAvaliacaoDaInscricao> AvaliarFormulario(PedidoDoRascunho pedido) => AvaliacaoDaInscricao.Avaliar(pedido.Contexto.Configuracao, EntradaDaAvaliacaoDaInscricao.Montar(
             DerivadosDoSistemaInscricao.ComOsDerivados(pedido.Contexto.Admitidas.Definicoes), new EntradaDaAvaliacaoDaInscricao(
             pedido.InscricaoDeAvaliacao.Formulario.Preenchimento.RespostasAposMesclar(pedido.Corpo.Respostas),
-            InscricaoRequestMapper.ParaAvaliacao(pedido.InscricaoDeAvaliacao.Formulario.Preenchimento.GruposAposMesclar(pedido.Corpo.Grupos)),
+            CalculosGravadosDaFamilia.Incorporar(InscricaoRequestMapper.ParaAvaliacao(pedido.InscricaoDeAvaliacao.Formulario.Preenchimento.GruposAposMesclar(pedido.Corpo.Grupos)), pedido.Inscricao.Formulario.Preenchimento),
             new Dictionary<string, DadoResolvido>(StringComparer.Ordinal),
             new HashSet<string>(StringComparer.Ordinal),
             pedido.Envio,
             EntradaDaAvaliacaoDaInscricao.SemApresentacoes,
-            NaFaseDaInscricao: true)));
+            NaFaseDaInscricao: true)
+            { Referencias = pedido.Contexto.ReferenciasPorDado() }));
 
     /// <summary>
     /// Só a resposta que viola uma restrição do formulário é recusada — a ausência de resposta a um item obrigatório não é,

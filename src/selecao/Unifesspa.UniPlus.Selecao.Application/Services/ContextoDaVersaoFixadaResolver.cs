@@ -37,7 +37,11 @@ public sealed record ContextoDaVersaoFixada(
     Guid AtoCriadorId,
     ConfiguracaoAvaliavel ConfiguracaoDaPrimeiraOpcao,
     ConfiguracaoAvaliavel? ConfiguracaoDaSegundaOpcao,
-    IReadOnlyList<OfertaDeCursoCertameDto> OfertasDeCurso);
+    IReadOnlyList<OfertaDeCursoCertameDto> OfertasDeCurso)
+{
+    internal Dictionary<string, DateOnly> ReferenciasPorDado() =>
+        DatasDeReferenciaDosDados.ToDictionary(static d => d.Dado, static d => d.Data, StringComparer.Ordinal);
+}
 
 public sealed class ContextoDaVersaoFixadaResolver(
     IProcessoSeletivoRepository processoSeletivoRepository, IRegistroCodecsEnvelope registroCodecs)
