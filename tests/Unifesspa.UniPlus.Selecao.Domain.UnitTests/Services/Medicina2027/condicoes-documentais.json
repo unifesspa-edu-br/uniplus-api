@@ -1,0 +1,334 @@
+{
+  "DECLARACAO_IRPF": [
+    [
+      {
+        "codigoDoDado": "MODALIDADE_CONVOCACAO",
+        "operador": "ALGUM_DE",
+        "valor": [
+          "LB_EP",
+          "LB_PPI",
+          "LB_Q",
+          "LB_PCD"
+        ]
+      },
+      {
+        "codigoDoDado": "MAIOR_IDADE_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": true
+      },
+      {
+        "codigoDoDado": "DECLARA_IRPF_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": true
+      }
+    ]
+  ],
+  "DECLARACAO_ISENCAO_IRPF": [
+    [
+      {
+        "codigoDoDado": "MODALIDADE_CONVOCACAO",
+        "operador": "ALGUM_DE",
+        "valor": [
+          "LB_EP",
+          "LB_PPI",
+          "LB_Q",
+          "LB_PCD"
+        ]
+      },
+      {
+        "codigoDoDado": "MAIOR_IDADE_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": true
+      },
+      {
+        "codigoDoDado": "DECLARA_IRPF_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": false
+      }
+    ]
+  ],
+  "CARTEIRA_TRABALHO": [
+    [
+      {
+        "codigoDoDado": "MODALIDADE_CONVOCACAO",
+        "operador": "ALGUM_DE",
+        "valor": [
+          "LB_EP",
+          "LB_PPI",
+          "LB_Q",
+          "LB_PCD"
+        ]
+      },
+      {
+        "codigoDoDado": "MAIOR_IDADE_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": true
+      }
+    ]
+  ],
+  "CNIS": [
+    [
+      {
+        "codigoDoDado": "MODALIDADE_CONVOCACAO",
+        "operador": "ALGUM_DE",
+        "valor": [
+          "LB_EP",
+          "LB_PPI",
+          "LB_Q",
+          "LB_PCD"
+        ]
+      },
+      {
+        "codigoDoDado": "MAIOR_IDADE_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": true
+      },
+      {
+        "codigoDoDado": "CATEGORIA_RENDA_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": "ASSALARIADO"
+      }
+    ],
+    [
+      {
+        "codigoDoDado": "MODALIDADE_CONVOCACAO",
+        "operador": "ALGUM_DE",
+        "valor": [
+          "LB_EP",
+          "LB_PPI",
+          "LB_Q",
+          "LB_PCD"
+        ]
+      },
+      {
+        "codigoDoDado": "MAIOR_IDADE_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": true
+      },
+      {
+        "codigoDoDado": "CATEGORIA_RENDA_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": "ATIVIDADE_RURAL"
+      }
+    ],
+    [
+      {
+        "codigoDoDado": "MODALIDADE_CONVOCACAO",
+        "operador": "ALGUM_DE",
+        "valor": [
+          "LB_EP",
+          "LB_PPI",
+          "LB_Q",
+          "LB_PCD"
+        ]
+      },
+      {
+        "codigoDoDado": "MAIOR_IDADE_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": true
+      },
+      {
+        "codigoDoDado": "CATEGORIA_RENDA_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": "APOSENTADO_OU_PENSIONISTA"
+      }
+    ],
+    [
+      {
+        "codigoDoDado": "MODALIDADE_CONVOCACAO",
+        "operador": "ALGUM_DE",
+        "valor": [
+          "LB_EP",
+          "LB_PPI",
+          "LB_Q",
+          "LB_PCD"
+        ]
+      },
+      {
+        "codigoDoDado": "MAIOR_IDADE_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": true
+      },
+      {
+        "codigoDoDado": "CATEGORIA_RENDA_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": "AUTONOMO_OU_PROFISSIONAL_LIBERAL"
+      }
+    ],
+    [
+      {
+        "codigoDoDado": "MODALIDADE_CONVOCACAO",
+        "operador": "ALGUM_DE",
+        "valor": [
+          "LB_EP",
+          "LB_PPI",
+          "LB_Q",
+          "LB_PCD"
+        ]
+      },
+      {
+        "codigoDoDado": "MAIOR_IDADE_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": true
+      },
+      {
+        "codigoDoDado": "CATEGORIA_RENDA_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": "TRABALHO_INFORMAL_OU_ESPORADICO"
+      }
+    ],
+    [
+      {
+        "codigoDoDado": "MODALIDADE_CONVOCACAO",
+        "operador": "ALGUM_DE",
+        "valor": [
+          "LB_EP",
+          "LB_PPI",
+          "LB_Q",
+          "LB_PCD"
+        ]
+      },
+      {
+        "codigoDoDado": "MAIOR_IDADE_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": true
+      },
+      {
+        "codigoDoDado": "CATEGORIA_RENDA_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": "ALUGUEL_OU_ARRENDAMENTO"
+      }
+    ],
+    [
+      {
+        "codigoDoDado": "MODALIDADE_CONVOCACAO",
+        "operador": "ALGUM_DE",
+        "valor": [
+          "LB_EP",
+          "LB_PPI",
+          "LB_Q",
+          "LB_PCD"
+        ]
+      },
+      {
+        "codigoDoDado": "MAIOR_IDADE_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": true
+      },
+      {
+        "codigoDoDado": "CATEGORIA_RENDA_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": "COMERCIANTE_OU_EMPRESARIO"
+      }
+    ],
+    [
+      {
+        "codigoDoDado": "MODALIDADE_CONVOCACAO",
+        "operador": "ALGUM_DE",
+        "valor": [
+          "LB_EP",
+          "LB_PPI",
+          "LB_Q",
+          "LB_PCD"
+        ]
+      },
+      {
+        "codigoDoDado": "MAIOR_IDADE_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": true
+      },
+      {
+        "codigoDoDado": "CATEGORIA_RENDA_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": "MEI"
+      }
+    ],
+    [
+      {
+        "codigoDoDado": "MODALIDADE_CONVOCACAO",
+        "operador": "ALGUM_DE",
+        "valor": [
+          "LB_EP",
+          "LB_PPI",
+          "LB_Q",
+          "LB_PCD"
+        ]
+      },
+      {
+        "codigoDoDado": "MAIOR_IDADE_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": true
+      },
+      {
+        "codigoDoDado": "CATEGORIA_RENDA_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": "DESEMPREGADO"
+      }
+    ],
+    [
+      {
+        "codigoDoDado": "MODALIDADE_CONVOCACAO",
+        "operador": "ALGUM_DE",
+        "valor": [
+          "LB_EP",
+          "LB_PPI",
+          "LB_Q",
+          "LB_PCD"
+        ]
+      },
+      {
+        "codigoDoDado": "MAIOR_IDADE_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": true
+      },
+      {
+        "codigoDoDado": "CATEGORIA_RENDA_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": "SEM_RENDA"
+      }
+    ]
+  ],
+  "EXTRATO_BANCARIO_PF": [
+    [
+      {
+        "codigoDoDado": "MODALIDADE_CONVOCACAO",
+        "operador": "ALGUM_DE",
+        "valor": [
+          "LB_EP",
+          "LB_PPI",
+          "LB_Q",
+          "LB_PCD"
+        ]
+      },
+      {
+        "codigoDoDado": "MAIOR_IDADE_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": true
+      }
+    ]
+  ],
+  "CERTIDAO_NASCIMENTO": [
+    [
+      {
+        "codigoDoDado": "MODALIDADE_CONVOCACAO",
+        "operador": "ALGUM_DE",
+        "valor": [
+          "LB_EP",
+          "LB_PPI",
+          "LB_Q",
+          "LB_PCD"
+        ]
+      },
+      {
+        "codigoDoDado": "PARENTESCO_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": "FILHO_OU_ENTEADO"
+      },
+      {
+        "codigoDoDado": "MAIOR_IDADE_MEMBRO_FAMILIA",
+        "operador": "IGUAL",
+        "valor": false
+      }
+    ]
+  ]
+}
