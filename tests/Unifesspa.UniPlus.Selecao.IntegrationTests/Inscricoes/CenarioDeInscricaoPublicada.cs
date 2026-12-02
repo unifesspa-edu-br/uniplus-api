@@ -145,7 +145,7 @@ internal sealed class CenarioDeInscricaoPublicada
             new RascunhoDoCandidato(
                 new InscricaoAtivaDoCandidato(inscricoes), new PeriodoDaInscricaoResolver(processos, RegistroCodecs, fuso),
                 new VersaoDaInscricaoResolver(processos, RegistroCodecs), new ContextoDaVersaoFixadaResolver(processos, RegistroCodecs), fuso, DentroDoPeriodo),
-            new SalvamentoDoRascunho(new ConferenciaDoEnderecoDaInscricao(geoDoSalvar), inscricoes, db),
+            new SalvamentoDoRascunho(new ConferenciaDoPedidoDoRascunho(new ConferenciaDoEnderecoDaInscricao(geoDoSalvar)), inscricoes, db),
             new RespostaDoRascunho(new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>()), new PreparacaoDaAvaliacaoDaInscricao(geoDoSalvar), EnderecosSemCopia()),
             UsuarioComCpf(PersonasDeTeste.FernandaDrumond),
             CancellationToken.None);

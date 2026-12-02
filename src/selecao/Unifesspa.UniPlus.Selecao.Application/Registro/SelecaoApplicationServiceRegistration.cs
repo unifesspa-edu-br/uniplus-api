@@ -205,6 +205,7 @@ public static class SelecaoApplicationServiceRegistration
     {
         services.AddScoped<InscricaoAtivaDoCandidato>();
         services.AddScoped<RascunhoDoCandidato>();
+        services.AddScoped<ConferenciaDoPedidoDoRascunho>();
         services.AddScoped<SalvamentoDoRascunho>();
         services.AddScoped<RespostaDoRascunho>();
     }
