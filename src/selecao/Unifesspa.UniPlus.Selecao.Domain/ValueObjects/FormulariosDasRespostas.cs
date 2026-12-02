@@ -18,6 +18,12 @@ public sealed class FormulariosDasRespostas : IEquatable<FormulariosDasRespostas
         _fases = fases.ToFrozenDictionary(StringComparer.Ordinal);
     }
 
+    public static FormulariosDasRespostas Reidratar(IEnumerable<KeyValuePair<string, string>> dados,
+        IEnumerable<KeyValuePair<string, string>> grupos, IEnumerable<KeyValuePair<string, string>> fases, IEnumerable<string> retirados) =>
+        new(dados, grupos, fases) { Retirados = retirados.ToFrozenSet(StringComparer.Ordinal) };
+
+    public IReadOnlyDictionary<string, string> Dados => _dados;
+    public IReadOnlyDictionary<string, string> Grupos => _grupos;
     public IReadOnlyDictionary<string, string> FasesDosFormularios => _fases;
     public IReadOnlySet<string> Retirados { get; private init; } = Array.Empty<string>().ToFrozenSet(StringComparer.Ordinal);
 
