@@ -17,7 +17,7 @@ public static class NumeroDaCinDoTitular
         resultado.Remove(ConjuntoBasicoDaInscricao.CinNumero);
         Dictionary<string, JsonElement> mescladas = PreenchimentoDoCandidato.Mesclar(gravadas, enviadas);
         if (admitidas.Definicoes.ContainsKey(ConjuntoBasicoDaInscricao.CinNumero)
-            && mescladas.TryGetValue(ConjuntoBasicoDaInscricao.ItemComOpcoesConfiguraveis, out JsonElement documento)
+            && mescladas.TryGetValue(ConjuntoBasicoDaInscricao.DocumentoDeIdentificacao, out JsonElement documento)
             && documento.ValueKind == JsonValueKind.String && documento.GetString() == "CIN")
         {
             resultado[ConjuntoBasicoDaInscricao.CinNumero] = JsonSerializer.SerializeToElement(titular.Cpf.Valor);

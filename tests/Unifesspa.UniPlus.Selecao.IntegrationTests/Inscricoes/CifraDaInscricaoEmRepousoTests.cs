@@ -91,13 +91,13 @@ public sealed class CifraDaInscricaoEmRepousoTests
     {
         Inscricao original = NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
         original.Salvar(PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(null, null),
-            Respostas(("DOCUMENTO_IDENTIFICACAO", "CNH"), ("DOCUMENTO_IDENTIFICACAO_NUMERO", "DOC-EXEMPLO"),
+            Respostas(("DOCUMENTO_IDENTIFICACAO", "RG"), ("DOCUMENTO_IDENTIFICACAO_NUMERO", "DOC-EXEMPLO"),
                 ("DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR", "Órgão fictício"), ("DOCUMENTO_IDENTIFICACAO_UF", "PA"), ("DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO", "2010-01-01")),
             SemGrupos(), []), Admitidas, PrecondicaoDe(original)).IsSuccess.Should().BeTrue();
         await _cenario.GravarAsync(original);
         await using UniPlusDbContext contexto = _cenario.CriarDbContext();
         Inscricao relida = (await _cenario.Repositorio(contexto).ObterPorIdAsync(original.Id))!;
-        relida.Formulario.Preenchimento.Respostas["DOCUMENTO_IDENTIFICACAO"].GetString().Should().Be("CNH");
+        relida.Formulario.Preenchimento.Respostas["DOCUMENTO_IDENTIFICACAO"].GetString().Should().Be("RG");
         relida.Formulario.Preenchimento.Respostas["DOCUMENTO_IDENTIFICACAO_NUMERO"].GetString().Should().Be("DOC-EXEMPLO");
         relida.Formulario.Preenchimento.Respostas["DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR"].GetString().Should().Be("Órgão fictício");
         relida.Formulario.Preenchimento.Respostas["DOCUMENTO_IDENTIFICACAO_UF"].GetString().Should().Be("PA");

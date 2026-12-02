@@ -154,31 +154,30 @@ public sealed class ConjuntoBasicoDoModeloTests
     }
 
     [Fact]
-    public void ComASecaoDosDadosBasicos_SomenteDocumento_RepoeDemaisEPreservaOpcoes()
+    public void ComASecaoDosDadosBasicos_DocumentoAlterado_Recusa()
     {
-        DadoColetadoInput documento = ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO", "RG", "CIN");
-        ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada() with { Itens = [documento] };
-        (ConteudoDoModeloInput? mesclada, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao, null);
-        erros.Should().BeEmpty();
-        mesclada!.Itens!.Select(static i => i.DadoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Dados);
-        mesclada.Itens!.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO").Regras!.Restricoes.Should().BeEquivalentTo(documento.Regras!.Restricoes);
+        DadoColetadoInput canonico = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO");
+        DadoColetadoInput alterado = canonico with { Regras = canonico.Regras! with { Restricoes = [new RestricaoValorInput("OPCOES_PERMITIDAS", Entradas: [new OpcoesCondicionadasInput(["RG"])])] } };
+        ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada() with { Itens = [alterado] };
+        (_, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao, null);
+        erros.Should().ContainSingle(e => e.Error.Code == "EstruturaFormulario.DadoBasicoAlterado");
     }
 
     [Fact]
-    public void ComASecaoDosDadosBasicos_DocumentoOmitido_PreservaRestricaoGravada()
+    public void ComASecaoDosDadosBasicos_DocumentoOmitido_RepoeOpcoesCanonicas()
     {
         ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada();
-        ConteudoDoModeloInput gravado = entrada with { Itens = [ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO", "RG", "CIN")] };
-        (ConteudoDoModeloInput? mesclada, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao, gravado);
+        (ConteudoDoModeloInput? mesclada, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao, null);
         erros.Should().BeEmpty();
-        mesclada!.Itens!.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO").Regras!.Restricoes.Should().BeEquivalentTo(gravado.Itens![0].Regras!.Restricoes);
+        mesclada!.Itens!.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO").Regras!.Restricoes!
+            .Single().Entradas!.Single().Valores.Should().Equal("RG", "CIN");
     }
 
     [Fact]
     public void Ler_ListaDeValoresVazia_RecusaNoCampoDaLista()
     {
         LeituraDoConteudo leitura = new(Formatos);
-        ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada() with { Itens = [ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO")] };
+        ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada() with { Itens = [ItemComOpcoesBuilder.Criar("CNH_ORGAO_EMISSOR")] };
         leitura.Ler(entrada);
         leitura.Recusas.Select(static e => (e.Field, e.Error.Code)).Should().Contain(
             ("itens[0].regras.restricoes[0].entradas[0].valores", "RestricaoValor.OpcoesVazias"));

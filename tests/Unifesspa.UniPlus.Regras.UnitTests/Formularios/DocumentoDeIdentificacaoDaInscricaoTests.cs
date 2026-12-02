@@ -15,85 +15,43 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public class DocumentoDeIdentificacaoDaInscricaoTests : TestesDeAvaliacao
 {
     [Theory]
-    [InlineData("RG", true, false, false, false)]
-    [InlineData("CIN", false, false, false, true)]
-    [InlineData("CNH", false, true, false, false)]
-    [InlineData("CARTEIRA_DE_TRABALHO", false, true, false, false)]
-    [InlineData("CARTEIRA_CONSELHO_PROFISSIONAL", false, true, false, false)]
-    [InlineData("PASSAPORTE", false, false, true, false)]
-    [InlineData("IDENTIDADE_FUNCIONAL", false, true, false, false)]
-    [InlineData("IDENTIDADE_MILITAR", false, true, false, false)]
-    public void Avaliar_DocumentoEscolhido_ExibeSomenteNumerosAplicaveis(string documento, bool rg, bool numero, bool passaporte, bool cin)
+    [InlineData("RG", true, false)]
+    [InlineData("CIN", false, true)]
+    public void Avaliar_DocumentoEscolhido_ExibeCamposAplicaveis(string documento, bool rg, bool cin)
     {
         AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", documento));
         Visivel(avaliacao, "RG_NUMERO").Should().Be(rg);
-        Visivel(avaliacao, "DOCUMENTO_IDENTIFICACAO_NUMERO").Should().Be(numero);
-        Visivel(avaliacao, "PASSAPORTE_NUMERO").Should().Be(passaporte);
-        Visivel(avaliacao, "CIN_VALIDADE_INDETERMINADA").Should().Be(cin);
-        Visivel(avaliacao, "DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO").Should().Be(documento != "RG");
-        Visivel(avaliacao, "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR").Should().Be(documento == "IDENTIDADE_FUNCIONAL");
-        Visivel(avaliacao, "DOCUMENTO_IDENTIFICACAO_UF").Should().Be(documento is not ("RG" or "PASSAPORTE"));
+        Visivel(avaliacao, "CIN_ORGAO_EMISSOR").Should().Be(cin);
+        Visivel(avaliacao, "DOCUMENTO_IDENTIFICACAO_UF").Should().Be(cin);
+        Visivel(avaliacao, "DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO").Should().Be(cin);
+        Visivel(avaliacao, "PASSAPORTE_NUMERO").Should().BeFalse();
     }
 
-    [Theory]
-    [InlineData("CIN")]
-    [InlineData("CNH")]
-    [InlineData("PASSAPORTE")]
-    [InlineData("CARTEIRA_DE_TRABALHO")]
-    [InlineData("CARTEIRA_CONSELHO_PROFISSIONAL")]
-    [InlineData("IDENTIDADE_MILITAR")]
-    public void Avaliar_OrgaoDoDocumento_UsaDadoDoCatalogoSomenteParaODocumento(string documento)
+    [Fact]
+    public void Avaliar_Brasileiro_OfereceSomenteRgECin()
     {
-        string codigo = $"{documento}_ORGAO_EMISSOR";
-        DadoColetadoInput item = ConjuntoBasicoDaInscricao.Itens.Single(i => i.DadoCodigo == codigo);
-        item.Apresentacao!.TipoDeCampo.Should().Be(TipoDeCampo.EscolhaUnica.Codigo());
-        item.Regras!.Restricoes.Should().BeNullOrEmpty();
-        foreach (string escolhido in new[] { "RG", "CIN", "CNH", "PASSAPORTE", "CARTEIRA_DE_TRABALHO", "CARTEIRA_CONSELHO_PROFISSIONAL", "IDENTIDADE_FUNCIONAL", "IDENTIDADE_MILITAR" })
-        {
-            AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", escolhido));
-            Visivel(avaliacao, codigo).Should().Be(escolhido == documento);
-        }
+        DadoColetadoInput item = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO");
+        item.Regras!.Restricoes!.Should().ContainSingle().Which.Entradas!.Single().Valores.Should().Equal("RG", "CIN");
+        Avaliar(("NACIONALIDADE", "NATO")).Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO")
+            .Opcoes!.Codigos.Should().BeEquivalentTo("RG", "CIN");
     }
 
-    [Theory]
-    [InlineData("CIN")]
-    [InlineData("CNH")]
-    [InlineData("PASSAPORTE")]
-    [InlineData("CARTEIRA_DE_TRABALHO")]
-    [InlineData("CARTEIRA_CONSELHO_PROFISSIONAL")]
-    [InlineData("IDENTIDADE_MILITAR")]
-    public void Avaliar_OrgaoOutro_ExigeNomeSomenteParaOutro(string documento)
+    [Fact]
+    public void Dados_DocumentosNaoOferecidos_NaoIncluiCamposExclusivos()
     {
-        string codigo = $"{documento}_ORGAO_EMISSOR";
-        AvaliacaoFormulario outro = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", documento), (codigo, "OUTRO"));
-        AvaliacaoFormulario conhecido = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", documento), (codigo, "EXEMPLO"), ("DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR", "Nome antigo"));
+        string[] removidos = ["DOCUMENTO_IDENTIFICACAO_NUMERO", "CNH_ORGAO_EMISSOR", "PASSAPORTE_ORGAO_EMISSOR",
+            "CARTEIRA_DE_TRABALHO_ORGAO_EMISSOR", "CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR", "IDENTIDADE_MILITAR_ORGAO_EMISSOR"];
+        ConjuntoBasicoDaInscricao.Dados.Should().NotIntersectWith(removidos);
+    }
+
+    [Fact]
+    public void Avaliar_OrgaoOutro_ExigeNomeSomenteParaOutro()
+    {
+        AvaliacaoFormulario outro = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "CIN"), ("CIN_ORGAO_EMISSOR", "OUTRO"));
+        AvaliacaoFormulario conhecido = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "CIN"), ("CIN_ORGAO_EMISSOR", "SSP"));
         outro.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR").Obrigatorio.Should().Be(Ternario.Verdadeiro);
         Visivel(outro, "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR").Should().BeTrue();
         Visivel(conhecido, "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR").Should().BeFalse();
-        conhecido.Dados["DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR"].Estado.Should().Be(EstadoDado.NaoAplicavel);
-    }
-
-    [Fact]
-    public void Avaliar_IdentidadeFuncional_ExigeSomenteNomeDoOrgao()
-    {
-        AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "IDENTIDADE_FUNCIONAL"));
-        avaliacao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR").Obrigatorio.Should().Be(Ternario.Verdadeiro);
-        Visivel(avaliacao, "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR").Should().BeTrue();
-        ConjuntoBasicoDaInscricao.Itens.Should().NotContain(static i => i.DadoCodigo == "IDENTIDADE_FUNCIONAL_ORGAO_EMISSOR");
-        DadoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR");
-        DadoColetadoInput nomeRg = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "RG_ORGAO_EMISSOR_OUTRO");
-        nome.Apresentacao!.Rotulo.Should().Be("Nome do órgão emissor");
-        nome.Regras!.Restricoes.Should().BeEquivalentTo(nomeRg.Regras!.Restricoes);
-    }
-
-    [Fact]
-    public void Avaliar_TrocaDeIdentidadeMilitarParaCnh_DesconsideraOrgaoAnterior()
-    {
-        AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "CNH"), ("IDENTIDADE_MILITAR_ORGAO_EMISSOR", "EB"), ("CNH_ORGAO_EMISSOR", "DETRAN"));
-        avaliacao.Dados["IDENTIDADE_MILITAR_ORGAO_EMISSOR"].Estado.Should().Be(EstadoDado.NaoAplicavel);
-        avaliacao.Itens.Single(static i => i.DadoCodigo == "IDENTIDADE_MILITAR_ORGAO_EMISSOR").Obrigatorio.Should().Be(Ternario.Falso);
-        Visivel(avaliacao, "CNH_ORGAO_EMISSOR").Should().BeTrue();
-        Visivel(avaliacao, "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR").Should().BeFalse();
     }
 
     [Fact]
@@ -128,28 +86,43 @@ public class DocumentoDeIdentificacaoDaInscricaoTests : TestesDeAvaliacao
     {
         DadoColetadoInput[] antigos = ItensLegados();
         IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(antigos);
-        AvaliacaoFormulario avaliacao = AvaliarItens(referencia, ("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "CNH"));
+        AvaliacaoFormulario avaliacao = AvaliarItens(referencia, ("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "CIN"));
         avaliacao.Itens.Where(static i => i.DadoCodigo.StartsWith("RG_", StringComparison.Ordinal))
             .Should().OnlyContain(static i => i.Visivel == Ternario.Falso && i.Obrigatorio == Ternario.Falso);
         ConferirRegrasDoRg(referencia, antigos);
     }
 
-    [Fact]
-    public void Referencia_PassaporteGravadoAntesDoSeletor_ExigeNumeroParaBrasileiro()
+    [Theory]
+    [InlineData("NATO", false)]
+    [InlineData("ESTRANGEIRO", true)]
+    public void Referencia_PassaporteGravadoAntesDoSeletor_SomenteParaEstrangeiro(string nacionalidade, bool visivel)
     {
         IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(ItensLegados());
-        AvaliacaoFormulario avaliacao = AvaliarItens(referencia, ("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "PASSAPORTE"));
-        avaliacao.Itens.Single(static i => i.DadoCodigo == "PASSAPORTE_NUMERO").Visivel.Should().Be(Ternario.Verdadeiro);
-        avaliacao.Itens.Single(static i => i.DadoCodigo == "PASSAPORTE_NUMERO").Obrigatorio.Should().Be(Ternario.Verdadeiro);
+        AvaliacaoFormulario avaliacao = AvaliarItens(referencia, ("NACIONALIDADE", nacionalidade));
+        Visivel(avaliacao, "PASSAPORTE_NUMERO").Should().Be(visivel);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MesclarItens_OpcoesDoDocumentoAlteradas_Recusa(bool todas)
+    {
+        DadoColetadoInput canonico = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO");
+        string[] valores = todas ? ["RG", "CIN", "CNH", "CARTEIRA_DE_TRABALHO", "CARTEIRA_CONSELHO_PROFISSIONAL", "PASSAPORTE", "IDENTIDADE_FUNCIONAL", "IDENTIDADE_MILITAR"] : ["RG"];
+        DadoColetadoInput documento = canonico with { Regras = canonico.Regras! with { Restricoes = [new RestricaoValorInput("OPCOES_PERMITIDAS", Entradas: [new OpcoesCondicionadasInput(valores)])] } };
+        (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([documento], [], ConjuntoBasicoDaInscricao.Itens);
+        erros.Should().ContainSingle(e => e.Error.Code == "EstruturaFormulario.DadoBasicoAlterado");
     }
 
     [Fact]
-    public void MesclarItens_OpcoesDoDocumento_PreservaRestricao()
+    public void Referencia_DocumentoGravadoSemRestricao_AtualizaEAceitaReenvio()
     {
-        DadoColetadoInput documento = ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO", "RG", "CIN");
-        (IReadOnlyList<DadoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([documento], [], ConjuntoBasicoDaInscricao.Itens);
+        DadoColetadoInput canonico = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO");
+        DadoColetadoInput antigo = canonico with { Regras = canonico.Regras! with { Restricoes = null } };
+        IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia([antigo]);
+        referencia.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO").Regras.Should().BeEquivalentTo(canonico.Regras);
+        (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([canonico], [], referencia);
         erros.Should().BeEmpty();
-        itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO").Regras!.Restricoes.Should().BeEquivalentTo(documento.Regras!.Restricoes);
     }
 
     [Fact]
@@ -159,10 +132,35 @@ public class DocumentoDeIdentificacaoDaInscricaoTests : TestesDeAvaliacao
         erros.Should().ContainSingle();
     }
 
+    [Theory]
+    [InlineData("DOCUMENTO_IDENTIFICACAO_NUMERO")]
+    [InlineData("CNH_ORGAO_EMISSOR")]
+    [InlineData("PASSAPORTE_ORGAO_EMISSOR")]
+    [InlineData("CARTEIRA_DE_TRABALHO_ORGAO_EMISSOR")]
+    [InlineData("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR")]
+    [InlineData("IDENTIDADE_MILITAR_ORGAO_EMISSOR")]
+    [InlineData("CIN_VALIDADE_INDETERMINADA")]
+    public void MesclarItens_ItemLegadoNaSecaoReservada_MantemERecusa(string codigo)
+    {
+        DadoColetadoInput[] antigos = ItensLegados();
+        IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(antigos);
+        int indice = Array.FindIndex(antigos, i => i.DadoCodigo == codigo);
+        referencia.Should().NotContain(i => i.DadoCodigo == codigo);
+        (IReadOnlyList<DadoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(antigos, [], referencia);
+        itens.Should().ContainSingle(i => i.DadoCodigo == codigo);
+        erros.Should().Contain(e => e.Field == $"itens[{indice}].paginaCodigo" && e.Error.Code == "EstruturaFormulario.SecaoReservada");
+    }
+
     private static DadoColetadoInput[] ItensLegados() => [.. ConjuntoBasicoDaInscricao.Itens
-        .Where(static i => i.DadoCodigo != "DOCUMENTO_IDENTIFICACAO")
         .Select(static i => i.DadoCodigo.StartsWith("RG_", StringComparison.Ordinal) || i.DadoCodigo == "PASSAPORTE_NUMERO"
-            ? i with { Regras = i.Regras! with { Exibicao = CondicaoLegada(i.DadoCodigo) } } : i)];
+            ? i with { Regras = i.Regras! with { Exibicao = CondicaoLegada(i.DadoCodigo) } } : i),
+        new("DOCUMENTO_IDENTIFICACAO_NUMERO", 100, null, null, ConjuntoBasicoDaInscricao.CodigoDaSecao),
+        new("CNH_ORGAO_EMISSOR", 101, null, null, ConjuntoBasicoDaInscricao.CodigoDaSecao),
+        new("PASSAPORTE_ORGAO_EMISSOR", 102, null, null, ConjuntoBasicoDaInscricao.CodigoDaSecao),
+        new("CARTEIRA_DE_TRABALHO_ORGAO_EMISSOR", 103, null, null, ConjuntoBasicoDaInscricao.CodigoDaSecao),
+        new("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR", 104, null, null, ConjuntoBasicoDaInscricao.CodigoDaSecao),
+        new("IDENTIDADE_MILITAR_ORGAO_EMISSOR", 105, null, null, ConjuntoBasicoDaInscricao.CodigoDaSecao),
+        new("CIN_VALIDADE_INDETERMINADA", 106, null, null, ConjuntoBasicoDaInscricao.CodigoDaSecao)];
 
     private static void ConferirRegrasDoRg(IReadOnlyList<DadoColetadoInput> referencia, DadoColetadoInput[] antigos)
     {

@@ -18,12 +18,6 @@ public sealed class EnvioDoDocumentoDeIdentificacaoTests
     [Theory]
     [InlineData("RG", "RG_NUMERO")]
     [InlineData("CIN", "CIN_VALIDADE_INDETERMINADA")]
-    [InlineData("CNH", "DOCUMENTO_IDENTIFICACAO_NUMERO")]
-    [InlineData("CARTEIRA_DE_TRABALHO", "DOCUMENTO_IDENTIFICACAO_NUMERO")]
-    [InlineData("CARTEIRA_CONSELHO_PROFISSIONAL", "DOCUMENTO_IDENTIFICACAO_NUMERO")]
-    [InlineData("PASSAPORTE", "PASSAPORTE_NUMERO")]
-    [InlineData("IDENTIDADE_FUNCIONAL", "DOCUMENTO_IDENTIFICACAO_NUMERO")]
-    [InlineData("IDENTIDADE_MILITAR", "DOCUMENTO_IDENTIFICACAO_NUMERO")]
     public async Task Submeter_DocumentoComESemDadoExigido_AceitaERecusa(string documento, string dadoExigido)
     {
         CenarioDoEnvioDeTeste cenario = new(PersonasDeTeste.FernandaDrumond, MontarVersaoComItemObrigatorioETermo());
@@ -39,15 +33,25 @@ public sealed class EnvioDoDocumentoDeIdentificacaoTests
         recusa.Errors.Should().Contain(e => e.Field == dadoExigido && e.Error.Code == InscricaoErrorCodes.ItemObrigatorioAusente);
     }
 
-    [Theory]
-    [InlineData("CNH", "DETRAN")]
-    [InlineData("PASSAPORTE", "DPF")]
-    public async Task Submeter_OrgaoEmissorDaListaSemNome_Aceita(string documento, string orgao)
+    [Fact]
+    public async Task Submeter_Cnh_RecusaRespostaInvalida()
     {
         CenarioDoEnvioDeTeste cenario = new(PersonasDeTeste.FernandaDrumond, MontarVersaoComItemObrigatorioETermo());
-        InscricaoRequest pedido = PedidoComDocumento(cenario, documento);
+        Dictionary<string, JsonElement> respostas = new(cenario.Pedido.Respostas!, StringComparer.Ordinal)
+        {
+            ["DOCUMENTO_IDENTIFICACAO"] = JsonSerializer.SerializeToElement("CNH"),
+        };
+        Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync(cenario.Pedido with { Respostas = respostas });
+        resultado.Errors.Should().Contain(e => e.Field == "DOCUMENTO_IDENTIFICACAO" && e.Error.Code == InscricaoErrorCodes.RespostaInvalida);
+    }
+
+    [Fact]
+    public async Task Submeter_OrgaoEmissorDaListaSemNome_Aceita()
+    {
+        CenarioDoEnvioDeTeste cenario = new(PersonasDeTeste.FernandaDrumond, MontarVersaoComItemObrigatorioETermo());
+        InscricaoRequest pedido = PedidoComDocumento(cenario, "CIN");
         Dictionary<string, JsonElement> respostas = new(pedido.Respostas!, StringComparer.Ordinal);
-        respostas[$"{documento}_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement(orgao);
+        respostas["CIN_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("SSP");
         respostas.Remove("DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR");
 
         Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync(pedido with { Respostas = respostas });
@@ -59,7 +63,7 @@ public sealed class EnvioDoDocumentoDeIdentificacaoTests
     public async Task Submeter_OutroOrgaoEmissorSemNome_RecusaSomenteONomeObrigatorio()
     {
         CenarioDoEnvioDeTeste cenario = new(PersonasDeTeste.FernandaDrumond, MontarVersaoComItemObrigatorioETermo());
-        InscricaoRequest pedido = PedidoComDocumento(cenario, "CNH");
+        InscricaoRequest pedido = PedidoComDocumento(cenario, "CIN");
         Dictionary<string, JsonElement> respostas = new(pedido.Respostas!, StringComparer.Ordinal);
         respostas.Remove("DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR");
 
@@ -82,11 +86,10 @@ public sealed class EnvioDoDocumentoDeIdentificacaoTests
 
     private static void PreencherOutroDocumento(Dictionary<string, JsonElement> respostas, string documento)
     {
-        if (documento != "IDENTIDADE_FUNCIONAL") respostas[$"{documento}_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("OUTRO");
+        respostas[$"{documento}_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("OUTRO");
         respostas["DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("Órgão fictício");
         respostas["DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO"] = JsonSerializer.SerializeToElement("2010-01-01");
-        if (documento != "PASSAPORTE") respostas["DOCUMENTO_IDENTIFICACAO_UF"] = JsonSerializer.SerializeToElement("PA");
-        if (documento == "CIN") respostas["CIN_VALIDADE_INDETERMINADA"] = JsonSerializer.SerializeToElement(true);
-        else respostas[documento == "PASSAPORTE" ? "PASSAPORTE_NUMERO" : "DOCUMENTO_IDENTIFICACAO_NUMERO"] = JsonSerializer.SerializeToElement("DOC-EXEMPLO");
+        respostas["DOCUMENTO_IDENTIFICACAO_UF"] = JsonSerializer.SerializeToElement("PA");
+        respostas["CIN_VALIDADE_INDETERMINADA"] = JsonSerializer.SerializeToElement(true);
     }
 }

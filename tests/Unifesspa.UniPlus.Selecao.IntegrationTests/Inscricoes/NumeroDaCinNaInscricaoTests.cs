@@ -40,7 +40,7 @@ public sealed class NumeroDaCinNaInscricaoTests
 
     [Theory]
     [InlineData("CIN")]
-    [InlineData("CNH")]
+    [InlineData("RG")]
     public async Task Enviar_ComDocumento_CopiaOuDescartaNumero(string documento)
     {
         await using UniPlusDbContext db = _cenario.CriarDbContext();
@@ -51,7 +51,7 @@ public sealed class NumeroDaCinNaInscricaoTests
         enviado.IsSuccess.Should().BeTrue(enviado.Error?.Message ?? string.Join("; ", enviado.Errors.Select(static e => e.Error.Code)));
         (Inscricao inscricao, _) = await _cenario.RelerAsync(processoId);
         ConferirNumero(inscricao, documento);
-        string documentoNoReenvio = documento == "CIN" ? "CNH" : "CIN";
+        string documentoNoReenvio = documento == "CIN" ? "RG" : "CIN";
         Result<ReciboDaInscricaoDto> reenviado = await _cenario.EnviarAsync(db, processoId, Pedido(processo, documentoNoReenvio), inscricao.ETag, "00000907");
         reenviado.IsSuccess.Should().BeTrue(reenviado.Error?.Message);
         ConferirNumero((await _cenario.RelerAsync(processoId)).Inscricao, documentoNoReenvio);
@@ -96,9 +96,11 @@ public sealed class NumeroDaCinNaInscricaoTests
     private static InscricaoRequest Pedido(ProcessoSeletivo processo, string documento) => PedidoDeEnvio(processo, new Dictionary<string, JsonElement>
     {
         ["DOCUMENTO_IDENTIFICACAO"] = JsonSerializer.SerializeToElement(documento),
-        [$"{documento}_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement(documento == "CIN" ? "SSP" : "DETRAN"),
+        [$"{documento}_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("SSP"),
         ["CIN_NUMERO"] = JsonSerializer.SerializeToElement(PersonasDeTeste.KevinCarvalho.Valor),
-        ["DOCUMENTO_IDENTIFICACAO_NUMERO"] = JsonSerializer.SerializeToElement("1234567"),
+        ["RG_NUMERO"] = JsonSerializer.SerializeToElement("1234567"),
+        ["RG_UF"] = JsonSerializer.SerializeToElement("PA"),
+        ["RG_DATA_EMISSAO"] = JsonSerializer.SerializeToElement("2010-01-01"),
         ["DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("SSP"),
         ["DOCUMENTO_IDENTIFICACAO_UF"] = JsonSerializer.SerializeToElement("PA"),
         ["DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO"] = JsonSerializer.SerializeToElement("2010-01-01"),
