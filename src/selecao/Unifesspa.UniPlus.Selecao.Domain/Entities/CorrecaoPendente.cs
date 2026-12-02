@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class CorrecaoPendente
@@ -28,6 +29,15 @@ public sealed class CorrecaoPendente
         new(id, inscricaoId, preenchimentoId, formulario, arquivosRetirados ?? throw new ArgumentNullException(nameof(arquivosRetirados)));
 
     public void TrocarFormulario(FormularioDaInscricao formulario) => Formulario = formulario ?? throw new ArgumentNullException(nameof(formulario));
+
+    public Result Salvar(PreenchimentoDoCandidato recebido, RespostasAdmitidas admitidas, TitularDaInscricao titular)
+    {
+        Result<FormularioDaInscricao> resultado = Formulario.Salvar(recebido, admitidas, titular);
+        if (resultado.IsFailure) return Result.ValidationFailure(resultado.Errors);
+        Formulario = resultado.Value!;
+        return Result.Success();
+    }
+
     public void MarcarRetirada(Guid arquivoId) => _arquivosRetirados.Add(arquivoId);
     public void DesmarcarRetirada(Guid arquivoId) => _arquivosRetirados.Remove(arquivoId);
 }
