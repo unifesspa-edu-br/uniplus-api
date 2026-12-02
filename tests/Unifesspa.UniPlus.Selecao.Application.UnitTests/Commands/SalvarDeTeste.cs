@@ -64,7 +64,7 @@ internal static class SalvarDeTeste
     {
         IConferenciaEnderecoGeo geo = conferencia ?? Substitute.For<IConferenciaEnderecoGeo>();
         return SalvarInscricaoCommandHandler.Handle(
-            command, rascunho, new SalvamentoDoRascunho(new ConferenciaDoEnderecoDaInscricao(geo), inscricoes, unitOfWork),
+            command, rascunho, new SalvamentoDoRascunho(new ConferenciaDoPedidoDoRascunho(new ConferenciaDoEnderecoDaInscricao(geo)), inscricoes, unitOfWork),
             new RespostaDoRascunho(new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>()), new PreparacaoDaAvaliacaoDaInscricao(geo), DivulgacaoDeTeste.Enderecos()),
             usuario, CancellationToken.None);
     }
