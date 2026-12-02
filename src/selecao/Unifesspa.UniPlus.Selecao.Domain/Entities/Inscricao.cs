@@ -260,32 +260,11 @@ public sealed class Inscricao : EntityBase
         ArgumentNullException.ThrowIfNull(admitidas);
         if (ConferirPrecondicao(precondicao) is { } erroPrecondicao) return Result.Failure(erroPrecondicao);
         if (ConferirAindaEmRascunho() is { } erroRascunho) return Result.Failure(erroRascunho);
-        List<FieldError> recusas = RecusasAoSalvar(recebido, admitidas);
-        if (recusas.Count > 0) return Result.ValidationFailure(recusas);
-        recebido = recebido.DescartarValoresOcultosForaDoTipo(admitidas);
-        AplicarSalvamento(recebido, admitidas);
-        return Result.Success();
-    }
-
-    private List<FieldError> RecusasAoSalvar(PreenchimentoDoCandidato recebido, RespostasAdmitidas admitidas) =>
-    [
-        .. recebido.RecusasDeForma(admitidas),
-        .. Titular.RecusasDoCpf(recebido.Respostas),
-        .. ConferenciaDosNomesDoTitular.RecusasDoNome(recebido.Respostas, admitidas),
-        .. ConferenciaDosNomesDoTitular.RecusasDoNomeSocialAoSalvar(recebido.Respostas, admitidas),
-        .. recebido.RecusasDoEndereco(admitidas),
-        .. recebido.Opcoes.RecusasAoSalvar(admitidas),
-        .. recebido.RecusasDosAceites(admitidas.Termos),
-    ];
-
-    private void AplicarSalvamento(PreenchimentoDoCandidato recebido, RespostasAdmitidas admitidas)
-    {
-        Formulario = Formulario.ComOpcoes(recebido.Opcoes);
-        Formulario = Formulario.SalvoComRespostas(recebido.Respostas, admitidas);
-        Formulario = Formulario.SalvoComGrupos(recebido.Grupos, admitidas);
-        Formulario = Formulario.ComAceites(recebido.Aceites);
-        Formulario = Formulario.ComDefinicoes(admitidas.Definicoes).ComFormulariosDasRespostas(admitidas.Formularios);
+        Result<FormularioDaInscricao> resultado = Formulario.Salvar(recebido, admitidas, Titular);
+        if (resultado.IsFailure) return Result.ValidationFailure(resultado.Errors);
+        Formulario = resultado.Value!;
         Revisao++;
+        return Result.Success();
     }
 
     /// <summary>
