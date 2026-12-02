@@ -120,9 +120,15 @@ public static class RegrasDasExigencias
     {
         ArgumentNullException.ThrowIfNull(configuracao);
 
-        return new HashSet<string>(
+        HashSet<string> campos = new(
                 configuracao.Coleta.GruposColetados.Where(g => string.Equals(g.Codigo, codigoDoGrupo, StringComparison.Ordinal))
                     .SelectMany(static g => g.Subitens).Select(static s => s.DadoCodigo),
                 StringComparer.Ordinal);
+        if (campos.Contains(IdadeDoMembro.Nascimento))
+        {
+            campos.Add(IdadeDoMembro.Idade);
+            campos.Add(IdadeDoMembro.Maioridade);
+        }
+        return campos;
     }
 }

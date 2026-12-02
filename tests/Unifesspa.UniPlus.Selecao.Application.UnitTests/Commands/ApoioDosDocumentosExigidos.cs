@@ -107,7 +107,7 @@ internal static class ApoioDosDocumentosExigidos
     /// <summary>Processo com o grupo da composição familiar no formulário, e o catálogo com o campo de membro.</summary>
     internal static (ProcessoSeletivo Processo, FaseCronograma Fase, Mocks Mocks, Guid TipoDocumentoId) ProcessoComComposicaoFamiliar()
     {
-        CenarioDaExigencia cenario = ProcessoComUmaFase([DadoMaiorIdadeDoMembro()]);
+        CenarioDaExigencia cenario = ProcessoComUmaFase([DeclaracaoIrpfDoMembro(), MaioridadeDoMembro()]);
         cenario.Processo.DefinirItens([], grupos: [GrupoDaComposicaoFamiliar()]).IsSuccess.Should().BeTrue();
 
         return (cenario.Processo, cenario.Fase, cenario.Mocks, cenario.TipoDocumentoId);
@@ -117,10 +117,19 @@ internal static class ApoioDosDocumentosExigidos
         GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", 0)
             .ComOcorrencias(1, 10)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
-            .ComCampos(DadoColetadoDeTeste.Coletando("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComRotulo("Declara imposto de renda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
+            .ComCampos(DadoColetadoDeTeste.Coletando(IdadeDoMembro.Nascimento, 0).DoTipo(TipoDeCampo.Data).Construir(),
+                DadoColetadoDeTeste.Coletando("DECLARA_IRPF_MEMBRO_FAMILIA", 1).ComRotulo("Declara imposto de renda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
             .Construir();
 
-    private static DadoCandidatoView DadoMaiorIdadeDoMembro() =>
+    private static DadoCandidatoView MaioridadeDoMembro() => DeclaracaoIrpfDoMembro() with
+    {
+        Codigo = IdadeDoMembro.Maioridade,
+        Nome = "Maioridade do membro",
+        Binding = "ATRIBUTO_CANDIDATO:MAIOR_IDADE_MEMBRO_FAMILIA",
+        Origem = CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado),
+    };
+
+    private static DadoCandidatoView DeclaracaoIrpfDoMembro() =>
         new(Guid.CreateVersion7(), "DECLARA_IRPF_MEMBRO_FAMILIA", "Declara imposto de renda", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
             null, "INSCRICAO", "CAMPO_FORMULARIO:DECLARA_IRPF_MEMBRO_FAMILIA", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, Escopo: CodigoComRotulo<EscopoDado>.De(CatalogoDe<EscopoDado>.Obter("MEMBRO_GRUPO")), ProtecaoAprovada: true);
 
