@@ -23,6 +23,22 @@ public sealed record DefinicaoDaResposta(
     public int? QuantidadeMinimaDeEscolhas { get; init; }
     public int? QuantidadeMaximaDeEscolhas { get; init; }
 
+    public bool Equals(DefinicaoDaResposta? outro) =>
+        outro is not null && Tipo == outro.Tipo && Multivalorado == outro.Multivalorado
+        && Identificador == outro.Identificador && Formato == outro.Formato && CifraIndividual == outro.CifraIndividual
+        && PossuiOpcoesDeclaradas == outro.PossuiOpcoesDeclaradas
+        && QuantidadeMinimaDeEscolhas == outro.QuantidadeMinimaDeEscolhas && QuantidadeMaximaDeEscolhas == outro.QuantidadeMaximaDeEscolhas
+        && OpcoesIguais(outro.OpcoesPermitidas);
+
+    private bool OpcoesIguais(IReadOnlySet<string>? outras) =>
+        OpcoesPermitidas is null ? outras is null : outras is not null
+        && OpcoesPermitidas.Count == outras.Count && OpcoesPermitidas.SetEquals(outras)
+        && outras.SetEquals(OpcoesPermitidas);
+
+    public override int GetHashCode() => HashCode.Combine(
+        HashCode.Combine(Tipo, Multivalorado, Identificador, Formato, CifraIndividual),
+        PossuiOpcoesDeclaradas, QuantidadeMinimaDeEscolhas, QuantidadeMaximaDeEscolhas, OpcoesPermitidas?.Count);
+
     public static int? MinimoEfetivo(string dadoCodigo, int? minimo) =>
         string.Equals(dadoCodigo, "EDICOES_DO_ENEM", StringComparison.Ordinal) ? 1 : minimo;
 
