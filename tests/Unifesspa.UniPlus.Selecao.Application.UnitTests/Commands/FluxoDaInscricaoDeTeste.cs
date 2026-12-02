@@ -18,6 +18,7 @@ internal sealed class FluxoDaInscricaoDeTeste
     public IInscricaoRepository Inscricoes { get; init; } = Substitute.For<IInscricaoRepository>();
     public ICertameDivulgadoRepository Certames { get; init; } = Substitute.For<ICertameDivulgadoRepository>();
     public IProcessoSeletivoRepository Processos { get; init; } = Substitute.For<IProcessoSeletivoRepository>();
+    public ICorrecaoPendenteRepository Correcoes { get; init; } = Substitute.For<ICorrecaoPendenteRepository>();
     public IDocumentoDaInscricaoRepository Documentos { get; init; } = Substitute.For<IDocumentoDaInscricaoRepository>();
     public IRegistroCodecsEnvelope Codecs { get; init; } = Substitute.For<IRegistroCodecsEnvelope>();
     public IResolvedorFusoInstitucional Fuso { get; init; } = DivulgacaoDeTeste.Fuso();
@@ -30,7 +31,7 @@ internal sealed class FluxoDaInscricaoDeTeste
     private PeriodoDaInscricaoResolver Periodo => new(Processos, Codecs, Fuso);
     private VersaoDaInscricaoResolver Versao => new(Processos, Codecs);
     private LeituraDaInscricao Leitura => new(Versao, new ContextoDaVersaoFixadaResolver(Processos, Codecs),
-        new DocumentosEnviadosDaInscricao(Documentos, NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()), new PreparacaoDaAvaliacaoDaInscricao(Geo), Enderecos, Fuso, Relogio);
+        new VisaoDaInscricaoDoCandidato(Correcoes, new DocumentosEnviadosDaInscricao(Documentos, Correcoes)), new PreparacaoDaAvaliacaoDaInscricao(Geo), Enderecos, Fuso, Relogio);
 
     public Task<Result<InscricaoDto>> IniciarAsync(IniciarInscricaoCommand command, CancellationToken cancellationToken) =>
         IniciarInscricaoCommandHandler.Handle(command, Inscricoes, Usuario,

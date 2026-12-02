@@ -42,7 +42,7 @@ internal static class ProcessosDeInscricaoDeTeste
         DefinirClassificacaoImportada(processo);
         DefinirCronogramaEEtapas(processo, comIsencao, enem?.EdicaoDaHomologacao ?? 2026);
         DefinirTaxaEFada(processo, comIsencao, dadoDoFator);
-        DefinirCamposDaInscricao(processo, camposAdicionais);
+        DefinirCamposDaInscricao(processo, camposAdicionais, Obrigatoriedade.Sempre);
         DefinirFormularioDaIsencao(processo, comIsencao);
         processo.DefinirTitulo("Formulário de Inscrição").IsSuccess.Should().BeTrue();
         processo.DefinirTermos([ExemploDeProcessoSeletivoEntrada.Termo("DECLARACAO_VERACIDADE", 0)]).IsSuccess.Should().BeTrue();
@@ -191,11 +191,14 @@ internal static class ProcessosDeInscricaoDeTeste
     }
 
 
-    private static GrupoColetado ComposicaoFamiliar()
+    internal static void DefinirComposicaoFamiliarOpcional(ProcessoSeletivo processo, IReadOnlyList<DadoColetado> camposAdicionais) =>
+        DefinirCamposDaInscricao(processo, camposAdicionais, Obrigatoriedade.Nunca);
+
+    private static GrupoColetado ComposicaoFamiliar(Obrigatoriedade obrigatoriedade)
     {
         GrupoColetado composicaoFamiliar = GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", 0)
             .ComOcorrencias(0, null)
-            .ComObrigatoriedade(Obrigatoriedade.Sempre)
+            .ComObrigatoriedade(obrigatoriedade)
             .ComCampos(
                 CampoTextual("RG_NUMERO_MEMBRO", 0, "RG do membro", "IDENTIFICADOR"),
                 CampoTextual("PARENTESCO_MEMBRO_FAMILIA", 1, "Parentesco", "PESSOAL"))
@@ -204,9 +207,9 @@ internal static class ProcessosDeInscricaoDeTeste
     }
 
 
-    private static void DefinirCamposDaInscricao(ProcessoSeletivo processo, IReadOnlyList<DadoColetado>? camposAdicionais)
+    private static void DefinirCamposDaInscricao(ProcessoSeletivo processo, IReadOnlyList<DadoColetado>? camposAdicionais, Obrigatoriedade obrigatoriedadeDaComposicaoFamiliar)
     {
-        GrupoColetado composicaoFamiliar = ComposicaoFamiliar();
+        GrupoColetado composicaoFamiliar = ComposicaoFamiliar(obrigatoriedadeDaComposicaoFamiliar);
 
         DadoColetado rg = DadoColetadoDeTeste.Coletando("RG_NUMERO", 0)
             .ComRotulo("RG")

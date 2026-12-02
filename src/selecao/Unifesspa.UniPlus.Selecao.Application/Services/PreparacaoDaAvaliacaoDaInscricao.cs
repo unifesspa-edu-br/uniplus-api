@@ -68,7 +68,8 @@ public sealed class PreparacaoDaAvaliacaoDaInscricao(IConferenciaEnderecoGeo con
         CancellationToken cancellationToken)
     {
         IReadOnlySet<string> citados = AvaliacaoDaInscricao.DerivadosDoSistemaCitados(contexto.Configuracao);
-        bool residenciaDoEnvio = !inscricao.EhRascunho && !TrazEnderecoResidencial(respostasRecebidas);
+        bool residenciaDoEnvio = !inscricao.EhRascunho && !TrazEnderecoResidencial(respostasRecebidas)
+            && inscricao.Formulario.Derivados.Keys.Any(DerivadosDoSistemaInscricao.DadosDaResidencia.Contains);
         Dictionary<string, DadoResolvido> derivados = new(await DerivadosDoSistemaInscricao.ApurarAsync(
             respostas, contexto.DatasDeReferenciaDosDados, conferenciaEnderecoGeo,
             residenciaDoEnvio ? citados.Except(DerivadosDoSistemaInscricao.DadosDaResidencia).ToHashSet(StringComparer.Ordinal) : citados,
