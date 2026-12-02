@@ -92,7 +92,8 @@ internal sealed class CenarioDeInscricaoPublicada
     private static LeituraDaInscricao Leitura(UniPlusDbContext db, IConferenciaEnderecoGeo? geo = null) =>
         new(new VersaoDaInscricaoResolver(ProcessoSeletivoRepositoryDeTeste.Criar(db), RegistroCodecs),
             new ContextoDaVersaoFixadaResolver(ProcessoSeletivoRepositoryDeTeste.Criar(db), RegistroCodecs),
-            new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(), NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()),
+            new VisaoDaInscricaoDoCandidato(Substitute.For<ICorrecaoPendenteRepository>(),
+                new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(), Substitute.For<ICorrecaoPendenteRepository>())),
             new PreparacaoDaAvaliacaoDaInscricao(geo ?? Substitute.For<IConferenciaEnderecoGeo>()), EnderecosSemCopia(), Fuso(), DentroDoPeriodo);
 
     public async Task<Result<IReadOnlyList<FormularioApresentadoDoProcessoDto>>> ObterFormulariosAsync(UniPlusDbContext db, Guid processoId, IUserContext usuario) =>

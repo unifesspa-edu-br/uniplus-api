@@ -123,6 +123,7 @@ public static class SelecaoApplicationServiceRegistration
 
     private static void AddConsultaDaInscricaoPeloCandidato(IServiceCollection services)
     {
+        services.AddScoped<VisaoDaInscricaoDoCandidato>();
         services.AddScoped<LeituraDaInscricao>();
         services.AddScoped<ConsultaDaAvaliacaoDaInscricao>();
         services.AddScoped<PreparacaoDaAvaliacaoDaInscricao>();
