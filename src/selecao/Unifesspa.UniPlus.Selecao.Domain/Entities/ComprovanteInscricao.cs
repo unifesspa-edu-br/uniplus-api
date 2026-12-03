@@ -48,6 +48,9 @@ public sealed class ComprovanteInscricao : IForensicEntity
     /// <summary>A oferta de curso da 2ª opção; nula quando a inscrição não a declarou nesta submissão.</summary>
     public Guid? OfertaCursoSegundaOpcaoId { get; private init; }
 
+    /// <summary>A oferta indicada para a lista de espera; nula quando não há participação.</summary>
+    public Guid? OfertaCursoListaDeEsperaId { get; private init; }
+
     /// <summary>O que o candidato informou, no momento da submissão — sem números de documento.</summary>
     public IReadOnlyDictionary<string, JsonElement> Respostas { get; private init; } =
         new Dictionary<string, JsonElement>(StringComparer.Ordinal);
