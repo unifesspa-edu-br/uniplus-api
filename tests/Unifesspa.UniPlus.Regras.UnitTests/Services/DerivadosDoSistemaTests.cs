@@ -15,4 +15,11 @@ public sealed class DerivadosDoSistemaTests
     [InlineData("OUTRO_DADO", "DATA_NASCIMENTO_MEMBRO_FAMILIA", false)]
     public void PodeSerCalculado_DependenciasConhecidas_ConsideraDerivacoesEncadeadas(string dado, string conhecido, bool esperado) =>
         DerivadosDoSistema.PodeSerCalculado(dado, d => d == conhecido).Should().Be(esperado);
+
+    [Fact]
+    public void Dependencias_IdadeNaDataDoEnvio_DependeDoNascimentoSemExigirDataDoProcesso()
+    {
+        DerivadosDoSistema.Dependencias["IDADE_NA_DATA_DO_ENVIO"].Should().Equal("DATA_NASCIMENTO");
+        DerivadosDoSistema.DadosQueDependemDeData.Should().NotContain("IDADE_NA_DATA_DO_ENVIO");
+    }
 }

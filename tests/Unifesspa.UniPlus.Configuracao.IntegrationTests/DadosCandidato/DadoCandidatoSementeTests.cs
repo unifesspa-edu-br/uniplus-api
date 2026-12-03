@@ -129,7 +129,7 @@ public sealed class DadoCandidatoSementeTests
     {
         List<DadoCandidato> dados = await DadosDeSistemaAsync();
 
-        dados.Should().HaveCount(DadoCandidatoSeed.Itens.Count).And.HaveCount(81);
+        dados.Should().HaveCount(DadoCandidatoSeed.Itens.Count).And.HaveCount(83);
         dados.Select(f => f.Codigo).Should().OnlyHaveUniqueItems();
 
         foreach (DadoCandidatoSeedItem item in DadoCandidatoSeed.Itens)
@@ -334,7 +334,7 @@ public sealed class DadoCandidatoSementeTests
         persistido.Escopo.Should().Be(item.Escopo);
         persistido.FinalidadeTratamento.Should().Be(item.FinalidadeTratamento);
         persistido.SemeadoPeloSistema.Should().BeTrue($"{item.Codigo} é semeado pelo sistema");
-        persistido.Ativo.Should().BeTrue();
+        persistido.Ativo.Should().Be(item.Ativo);
     }
 
     private static string[] CodigosComClassificacao(List<DadoCandidato> dados, ClassificacaoDeProtecao classificacao) =>

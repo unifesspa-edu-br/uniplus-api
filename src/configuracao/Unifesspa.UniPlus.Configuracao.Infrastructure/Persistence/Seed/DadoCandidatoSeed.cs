@@ -83,6 +83,9 @@ public static class DadoCandidatoSeed
     internal const string FinalidadeRequisitos =
         "Verificação dos requisitos de participação e das exigências documentais do processo seletivo.";
 
+    internal const string FinalidadeValidadeDaCin =
+        "Conferir a validade da CIN do candidato, que depende da idade dele na data do envio.";
+
     internal const string FinalidadeIsencaoDaTaxa =
         "Análise do pedido de isenção da taxa de inscrição do processo seletivo.";
 
@@ -128,6 +131,11 @@ public static class DadoCandidatoSeed
             TipoDoDado.Numerico, OrigemDado.Calculado, QuantidadeDeValores.ValorUnico, null,
             PontoResolucaoInscricao, "ATRIBUTO_CANDIDATO:FAIXA_ETARIA",
             ClassificacaoDeProtecao.Pessoal, FinalidadeRequisitos),
+
+        new(SeedId(85), "IDADE_NA_DATA_DO_ENVIO", "Idade na data do envio", "Idade em anos completos do candidato no dia do envio da inscrição, no fuso do período de inscrição, calculada pelo sistema a partir da data de nascimento; na correção vale o dia do primeiro envio.",
+            TipoDoDado.Numerico, OrigemDado.Calculado, QuantidadeDeValores.ValorUnico, null,
+            PontoResolucaoInscricao, "ATRIBUTO_CANDIDATO:IDADE_NA_DATA_DO_ENVIO",
+            ClassificacaoDeProtecao.Pessoal, FinalidadeValidadeDaCin),
 
         new(SeedId(7), "SEXO", "Sexo biológico", "Sexo biológico do candidato, conforme ele declara na inscrição.",
             TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, FonteValoresDado.Catalogo,
@@ -340,4 +348,5 @@ public sealed record DadoCandidatoSeedItem(
     FormatoTexto? Formato = null,
     IReadOnlyList<RegraDerivacao>? RegrasPadrao = null,
     ComponenteDeExibicao? ComponenteExibicao = null,
-    HipoteseLegalTratamento HipoteseLegal = DadoCandidatoSeed.HipoteseLegal);
+    HipoteseLegalTratamento HipoteseLegal = DadoCandidatoSeed.HipoteseLegal,
+    bool Ativo = true);
