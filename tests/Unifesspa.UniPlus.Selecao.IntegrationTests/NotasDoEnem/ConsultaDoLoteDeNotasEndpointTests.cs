@@ -77,15 +77,15 @@ public sealed class ConsultaDoLoteDeNotasEndpointTests
         semLinha.GetProperty("nomeDoCandidato").GetString().Should().Be(Pessoas[3].Nome);
         semLinha.GetProperty("cpfMascarado").GetString().Should().Be(Mascara(Pessoas[3]));
         OpcoesDe(semLinha).Should().Equal(
-            "1:Medicina (Bacharelado) — Campus Universitário de Marabá — Matutino e Vespertino",
-            "2:Pedagogia (Licenciatura) — Campus Universitário de Marabá — Noturno");
+            "1:Medicina (Bacharelado) — Campus Universitário de Marabá — Marabá — Integral (Matutino e Vespertino)",
+            "2:Pedagogia (Licenciatura) — Campus Universitário de Marabá — Marabá — Noturno");
     }
 
     private static void ConferirConflito(JsonElement[] ocorrencias)
     {
         JsonElement conflito = Ocorrencia(ocorrencias, "CONFLITO");
         conflito.GetProperty("nomeDoCandidato").GetString().Should().Be(Pessoas[4].Nome);
-        OpcoesDe(conflito).Should().Equal("1:Medicina (Bacharelado) — Campus Universitário de Marabá — Matutino e Vespertino");
+        OpcoesDe(conflito).Should().Equal("1:Medicina (Bacharelado) — Campus Universitário de Marabá — Marabá — Integral (Matutino e Vespertino)");
     }
 
     private static void ConferirLinhaSemInscrito(JsonElement[] ocorrencias)
