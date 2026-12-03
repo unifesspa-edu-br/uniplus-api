@@ -1,7 +1,7 @@
 namespace Unifesspa.UniPlus.Regras.Services;
 
 /// <summary>
-/// Os dados que o sistema calcula de atributos do candidato e os dados de que cada um depende
+/// Os dados que o sistema calcula de atributos da pessoa candidata e os dados de que cada um depende
 /// (ADR-0136, UNI-REQ-0075): a faixa etária, da data de nascimento; a UF e o município de
 /// residência, do endereço residencial. As dependências são do mecanismo que calcula o dado, e não
 /// do administrador; o catálogo as registra pelo seed. A renda per capita fica de fora: depende da
@@ -22,6 +22,13 @@ public static class DerivadosDoSistema
 
     public static IReadOnlyList<string> DadosQueDependemDeData { get; } =
         ["FAIXA_ETARIA", "IDADE_MEMBRO_FAMILIA", "MAIOR_IDADE_MEMBRO_FAMILIA"];
+
+    public static bool PodeSerCalculado(string dado, Func<string, bool> dadoConhecido)
+    {
+        ArgumentNullException.ThrowIfNull(dadoConhecido);
+        return dadoConhecido(dado) || (Dependencias.TryGetValue(dado, out IReadOnlyList<string>? dependencias)
+            && dependencias.All(d => PodeSerCalculado(d, dadoConhecido)));
+    }
 
     /// <summary>As dependências por ocorrência dos dados calculados de membro.</summary>
     public static IEnumerable<string> DependenciasDoMembro(string dado) =>

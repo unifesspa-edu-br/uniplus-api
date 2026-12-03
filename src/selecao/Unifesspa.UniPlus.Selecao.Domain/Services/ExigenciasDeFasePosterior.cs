@@ -18,8 +18,8 @@ using ValueObjects;
 /// dispensadas.
 /// </summary>
 /// <remarks>
-/// Na fase da inscrição se conhece o que os formulários das fases até ela perguntam, o que se deriva
-/// só disso e o que chega de fora como dado conhecido. O resto é de fase posterior: o campo de um
+/// Na fase da inscrição se conhece o que os formulários das fases até ela perguntam, o que se deriva direta ou encadeadamente
+/// desses dados e o que chega de fora como dado conhecido. O resto é de fase posterior: o campo de um
 /// formulário de fase posterior, o grupo dele e o dado que o processo não pergunta nem deriva.
 /// </remarks>
 public static class ExigenciasDeFasePosterior
