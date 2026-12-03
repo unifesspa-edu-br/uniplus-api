@@ -223,6 +223,7 @@ public sealed class SubmeterInscricaoConsultaDepoisDoEnvioTests
 
     internal sealed class Cenario
     {
+        private readonly IConsultasDaInscricaoDoDono _consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
         private readonly IInscricaoRepository _inscricoes = Substitute.For<IInscricaoRepository>();
         private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
         private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
@@ -232,7 +233,7 @@ public sealed class SubmeterInscricaoConsultaDepoisDoEnvioTests
             Cpf cpf = PersonasDeTeste.FernandaDrumond;
             Inscricao = NovaInscricao(cpf, "conta-1", configuracao.Versao.Id);
             Pedido = RequestComApelidoETermoAceito(cpf, configuracao.Termo, configuracao.Configuracao);
-            _inscricoes.ConfigurarLeituraDoDono(Inscricao);
+            _consultas.ConfigurarLeituraDoDono(Inscricao);
             DivulgacaoDeTeste.ConfigurarVersao(_processos, _codecs, configuracao.Versao, configuracao.Configuracao);
         }
 
@@ -266,7 +267,7 @@ public sealed class SubmeterInscricaoConsultaDepoisDoEnvioTests
         {
             Result<ReciboDaInscricaoDto> enviada = await SubmeterAsync(
                 new SubmeterInscricaoCommand(ProcessoId, pedido, PrecondicaoIfMatch.DeTags([Inscricao.ETag])),
-                _inscricoes, _processos, _codecs, Substitute.For<IUnitOfWork>(), UsuarioComCpf(PersonasDeTeste.FernandaDrumond), GeoQueConhece());
+                (_inscricoes, _consultas), _processos, _codecs, Substitute.For<IUnitOfWork>(), UsuarioComCpf(PersonasDeTeste.FernandaDrumond), GeoQueConhece());
             enviada.IsSuccess.Should().BeTrue(enviada.Error?.Message);
         }
 

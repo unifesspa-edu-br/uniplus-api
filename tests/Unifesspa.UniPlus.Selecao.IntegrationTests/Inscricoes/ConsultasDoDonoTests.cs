@@ -34,7 +34,7 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
         GuardaDeConsulta guarda = new("SELECT");
         await using MonolitoDbContext contexto = Contexto(guarda);
-        DonoDaInscricao? dono = await RepositoriosDaInscricaoDeTeste.Inscricoes(contexto, fixture, cifra)
+        DonoDaInscricao? dono = await RepositoriosDaInscricaoDeTeste.Consultas(contexto, fixture, cifra)
             .ObterDonoDaAtivaPorProcessoECpfAsync(inscricao.ProcessoSeletivoId, inscricao.Titular.Cpf);
         dono.Should().Be(new DonoDaInscricao(inscricao.Id, inscricao.Titular.ContaId));
         guarda.Consultas.Should().Be(1);
@@ -49,7 +49,7 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
         GuardaDeConsulta guarda = new("SELECT");
         await using MonolitoDbContext contexto = Contexto(guarda);
-        DonoDaInscricao? dono = await RepositoriosDaInscricaoDeTeste.Inscricoes(contexto, fixture, cifra)
+        DonoDaInscricao? dono = await RepositoriosDaInscricaoDeTeste.Consultas(contexto, fixture, cifra)
             .ObterDonoDaUltimaPorProcessoECpfAsync(inscricao.ProcessoSeletivoId, inscricao.Titular.Cpf);
         dono.Should().Be(new DonoDaInscricao(inscricao.Id, inscricao.Titular.ContaId));
         guarda.Consultas.Should().Be(1);
@@ -65,7 +65,7 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
         Inscricao primeira = await GravarCanceladaAsync(cenario, processo, instante, "001101");
         Inscricao segunda = await GravarCanceladaAsync(cenario, processo, instante, "001102");
         await using UniPlusDbContext contexto = cenario.CriarDbContext();
-        DonoDaInscricao? dono = await cenario.Repositorio(contexto)
+        DonoDaInscricao? dono = await cenario.Consultas(contexto)
             .ObterDonoDaUltimaPorProcessoECpfAsync(processo, primeira.Titular.Cpf);
         dono!.InscricaoId.Should().Be(new[] { primeira.Id, segunda.Id }.Max());
     }
@@ -88,10 +88,10 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
         await cenario.GravarAsync(inscricao);
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
         await using UniPlusDbContext contexto = cenario.CriarDbContext();
-        IReadOnlyList<Inscricao> negadas = await RepositoriosDaInscricaoDeTeste.Inscricoes(contexto, fixture, cifra).ObterTodasPorCpfEContaAsync(inscricao.Titular.Cpf, "outra-conta");
+        IReadOnlyList<Inscricao> negadas = await RepositoriosDaInscricaoDeTeste.Consultas(contexto, fixture, cifra).ObterTodasPorCpfEContaAsync(inscricao.Titular.Cpf, "outra-conta");
         negadas.Should().NotContain(i => i.Id == inscricao.Id);
         await cifra.DidNotReceiveWithAnyArgs().DecryptAsync(default!, default!, default);
-        (await cenario.Repositorio(contexto).ObterTodasPorCpfEContaAsync(inscricao.Titular.Cpf, inscricao.Titular.ContaId)).Should().Contain(i => i.Id == inscricao.Id);
+        (await cenario.Consultas(contexto).ObterTodasPorCpfEContaAsync(inscricao.Titular.Cpf, inscricao.Titular.ContaId)).Should().Contain(i => i.Id == inscricao.Id);
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
         await cenario.GravarAsync(primeira);
         await cenario.GravarAsync(segunda);
         await using UniPlusDbContext contexto = cenario.CriarDbContext();
-        InscricaoRepository repo = cenario.Repositorio(contexto);
+        ConsultasDaInscricaoDoDono repo = cenario.Consultas(contexto);
         IReadOnlyList<Inscricao> conta1 = await repo.ObterTodasPorCpfEContaAsync(primeira.Titular.Cpf, "conta-1");
         IReadOnlyList<Inscricao> conta2 = await repo.ObterTodasPorCpfEContaAsync(primeira.Titular.Cpf, "conta-2");
         conta1.Select(i => i.Id).Should().Contain(primeira.Id).And.NotContain(segunda.Id);
@@ -119,7 +119,7 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
         await outros.GravarAsync();
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         Guid processo = await contexto.Inscricoes.Where(i => i.Id == arquivos.InscricaoId).Select(i => i.ProcessoSeletivoId).SingleAsync();
-        InscricaoRepository repo = RepositoriosDaInscricaoDeTeste.Inscricoes(contexto, fixture);
+        ConsultasDaInscricaoDoDono repo = RepositoriosDaInscricaoDeTeste.Consultas(contexto, fixture);
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
         (await repo.ExisteArquivoDoDonoAsync(arquivos.ArquivoId, processo, cpf, "conta-1")).Should().BeTrue();
         (await repo.ExisteArquivoDoDonoAsync(arquivos.ArquivoId, processo, cpf, "outra-conta")).Should().BeFalse();
@@ -136,7 +136,7 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
         GuardaDeConsulta guarda = new("EXISTS");
         await using MonolitoDbContext contexto = Contexto(guarda);
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
-        bool existe = await RepositoriosDaInscricaoDeTeste.Inscricoes(contexto, fixture, cifra)
+        bool existe = await RepositoriosDaInscricaoDeTeste.Consultas(contexto, fixture, cifra)
             .ExisteArquivoDoDonoAsync(arquivos.ArquivoId, processo, PersonasDeTeste.FernandaDrumond, "conta-1");
         existe.Should().BeTrue();
         guarda.Consultas.Should().Be(1);
@@ -188,7 +188,7 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
     private AcessoAoDocumentoDaInscricao Acesso(MonolitoDbContext contexto, IUniPlusEncryptionService cifra,
         IDocumentoDaInscricaoRepository documentos, IUserContext usuario)
     {
-        InscricaoRepository repo = RepositoriosDaInscricaoDeTeste.Inscricoes(contexto, fixture, cifra);
+        ConsultasDaInscricaoDoDono repo = RepositoriosDaInscricaoDeTeste.Consultas(contexto, fixture, cifra);
         return new(repo, documentos, usuario, null!, TimeProvider.System, new InscricaoDoDono(repo, usuario));
     }
 

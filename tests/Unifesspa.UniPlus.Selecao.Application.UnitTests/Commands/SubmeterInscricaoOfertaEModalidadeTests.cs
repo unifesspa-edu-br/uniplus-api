@@ -107,7 +107,8 @@ public sealed class SubmeterInscricaoOfertaEModalidadeTests
         Guid? segundaOpcaoEnviada = null)
     {
         IInscricaoRepository inscricaoRepository = Substitute.For<IInscricaoRepository>();
-        inscricaoRepository.ConfigurarLeituraDoDono(inscricao);
+        IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
+        consultas.ConfigurarLeituraDoDono(inscricao);
         IProcessoSeletivoRepository processoRepository = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope registroCodecs = Substitute.For<IRegistroCodecsEnvelope>();
         DivulgacaoDeTeste.ConfigurarVersao(processoRepository, registroCodecs, versao, configuracao);
@@ -115,7 +116,7 @@ public sealed class SubmeterInscricaoOfertaEModalidadeTests
         InscricaoRequest request = PedidoDaOferta(cpf, termo, configuracao, ofertaEnviada, segundaOpcaoEnviada);
         Result<ReciboDaInscricaoDto> resultado = await SubmeterAsync(
             new SubmeterInscricaoCommand(ProcessoId, request, PrecondicaoIfMatch.DeTags([inscricao.ETag])),
-            inscricaoRepository, processoRepository, registroCodecs, Substitute.For<IUnitOfWork>(), UsuarioComCpf(cpf));
+            (inscricaoRepository, consultas), processoRepository, registroCodecs, Substitute.For<IUnitOfWork>(), UsuarioComCpf(cpf));
         Guardar(inscricao, inscricaoRepository);
         return resultado;
     }

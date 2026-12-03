@@ -33,7 +33,7 @@ internal sealed class CenarioDoEnvioDeTeste
         Cpf = cpf;
         (Versao, Configuracao, Termo) = configuracao;
         Inscricao = SubmeterDeTeste.NovaInscricao(cpf, "conta-1", Versao.Id);
-        (Inscricoes, Processos, Codecs) = SubmeterDeTeste.PortasPara(Inscricao, Versao, Configuracao);
+        (Inscricoes, Consultas, Processos, Codecs) = SubmeterDeTeste.PortasPara(Inscricao, Versao, Configuracao);
     }
 
     public Cpf Cpf { get; }
@@ -42,6 +42,7 @@ internal sealed class CenarioDoEnvioDeTeste
     public VersaoTermoEscolhida Termo { get; }
     public Inscricao Inscricao { get; }
     public IInscricaoRepository Inscricoes { get; }
+    public IConsultasDaInscricaoDoDono Consultas { get; }
     public IComprovanteDaInscricaoRepository Comprovantes => SubmeterDeTeste.ComprovantesDe(Inscricoes);
     public IProcessoSeletivoRepository Processos { get; }
     public IRegistroCodecsEnvelope Codecs { get; }
@@ -51,6 +52,7 @@ internal sealed class CenarioDoEnvioDeTeste
         InscricaoRequest? pedido = null, IGeradorDeNumeroInscricao? numeros = null, TimeProvider? relogio = null, IConferenciaEnderecoGeo? geo = null) =>
         new SubmissaoDeTeste(Inscricoes, Processos, Codecs, UnitOfWork, SubmeterDeTeste.UsuarioComCpf(Cpf))
         {
+            Consultas = Consultas,
             Geo = geo ?? SubmeterDeTeste.ConferenciaQueAceitaTudo(),
             Numeros = numeros ?? SubmeterDeTeste.GeradorQueDevolve("00000001"),
             Relogio = relogio ?? DivulgacaoDeTeste.Relogio,

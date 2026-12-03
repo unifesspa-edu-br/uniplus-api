@@ -25,7 +25,7 @@ public sealed class AceitesDaInscricaoPorFormularioTests
         new("HABILITACAO", "CIENCIA_DO_EDITAL", new Guid("22222222-2222-4222-8222-222222222222"), "hash-da-habilitacao"),
     ];
 
-    private readonly TraducaoDaInscricao _traducao = new(new ValorGravadoDaResposta(new CifraQueNaoSeUsa()));
+    private readonly TraducaoDaInscricao _traducao = new(new ValorGravadoDaResposta(new CifraQueNaoSeUsa(), new RespostasCifradasLidas()));
 
     [Fact]
     public async Task LinhasAsync_DoisFormularios_GravaOrdemEmCadaPreenchimento()

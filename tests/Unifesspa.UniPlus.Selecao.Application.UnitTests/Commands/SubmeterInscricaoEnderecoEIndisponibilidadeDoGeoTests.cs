@@ -37,14 +37,14 @@ public sealed class SubmeterInscricaoEnderecoEIndisponibilidadeDoGeoTests
         (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao, VersaoTermoEscolhida termo) = MontarVersaoComItemObrigatorioETermo();
         Inscricao existente = NovaInscricao(cpf, "conta-1", versao.Id);
 
-        (IInscricaoRepository inscricaoRepository, IProcessoSeletivoRepository processoRepository, IRegistroCodecsEnvelope registroCodecs) = PortasPara(existente, versao, configuracao);
+        (IInscricaoRepository inscricaoRepository, IConsultasDaInscricaoDoDono consultas, IProcessoSeletivoRepository processoRepository, IRegistroCodecsEnvelope registroCodecs) = PortasPara(existente, versao, configuracao);
         IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
 
         InscricaoRequest request = PedidoComEndereco(cpf, configuracao, termo, cep);
 
         Result<ReciboDaInscricaoDto> resultado = await SubmeterAsync(
             new SubmeterInscricaoCommand(ProcessoId, request, PrecondicaoIfMatch.DeTags([existente.ETag])),
-            inscricaoRepository, processoRepository, registroCodecs, unitOfWork, UsuarioComCpf(cpf), geo);
+            (inscricaoRepository, consultas), processoRepository, registroCodecs, unitOfWork, UsuarioComCpf(cpf), geo);
         return (resultado, unitOfWork);
     }
 

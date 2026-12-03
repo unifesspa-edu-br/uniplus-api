@@ -69,30 +69,32 @@ internal static class SubmeterDeTeste
     }
 
     internal static Task<Result<ReciboDaInscricaoDto>> SubmeterAsync(
-        SubmeterInscricaoCommand command, IInscricaoRepository inscricaoRepository,
+        SubmeterInscricaoCommand command, (IInscricaoRepository Inscricoes, IConsultasDaInscricaoDoDono Consultas) portas,
         IProcessoSeletivoRepository processoSeletivoRepository, IRegistroCodecsEnvelope registroCodecs,
         IUnitOfWork unitOfWork, IUserContext userContext, IConferenciaEnderecoGeo? conferenciaEnderecoGeo = null) =>
-        new SubmissaoDeTeste(inscricaoRepository, processoSeletivoRepository, registroCodecs, unitOfWork, userContext)
+        new SubmissaoDeTeste(portas.Inscricoes, processoSeletivoRepository, registroCodecs, unitOfWork, userContext)
         {
+            Consultas = portas.Consultas,
             Geo = conferenciaEnderecoGeo ?? ConferenciaQueAceitaTudo(),
         }.SubmeterAsync(command);
 
-    internal static IInscricaoRepository InscricoesComAtiva(Inscricao inscricao)
+    internal static (IInscricaoRepository Inscricoes, IConsultasDaInscricaoDoDono Consultas) PortasComAtiva(Inscricao inscricao)
     {
-        IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
-        inscricoes.ConfigurarLeituraDoDono(inscricao);
-        return inscricoes;
+        IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
+        consultas.ConfigurarLeituraDoDono(inscricao);
+        return (Substitute.For<IInscricaoRepository>(), consultas);
     }
 
-    internal static (IInscricaoRepository Inscricoes, IProcessoSeletivoRepository Processos, IRegistroCodecsEnvelope Codecs) PortasPara(
+    internal static (IInscricaoRepository Inscricoes, IConsultasDaInscricaoDoDono Consultas, IProcessoSeletivoRepository Processos, IRegistroCodecsEnvelope Codecs) PortasPara(
         Inscricao inscricao, VersaoConfiguracao versao, ConfiguracaoPublicada configuracao)
     {
         IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
-        inscricoes.ConfigurarLeituraDoDono(inscricao);
+        IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
+        consultas.ConfigurarLeituraDoDono(inscricao);
         IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
         DivulgacaoDeTeste.ConfigurarVersao(processos, codecs, versao, configuracao);
-        return (inscricoes, processos, codecs);
+        return (inscricoes, consultas, processos, codecs);
     }
 
     internal static IGeradorDeNumeroInscricao GeradorQueDevolve(string numero)

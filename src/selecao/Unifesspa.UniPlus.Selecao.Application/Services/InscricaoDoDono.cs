@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// A inscrição de que o token é dono, pelo id: a de outro CPF responde como inexistente, porque o id não confirma a existência da
 /// inscrição de ninguém, e o mesmo CPF com outro <c>contaId</c> é identidade trocada (<see cref="TitularDaInscricao.ConferirDono"/>).
 /// </summary>
-public sealed class InscricaoDoDono(IInscricaoRepository inscricaoRepository, IUserContext userContext)
+public sealed class InscricaoDoDono(IConsultasDaInscricaoDoDono inscricaoRepository, IUserContext userContext)
 {
     public async Task<Result<Inscricao>> ObterAsync(Guid inscricaoId, CancellationToken cancellationToken)
     {

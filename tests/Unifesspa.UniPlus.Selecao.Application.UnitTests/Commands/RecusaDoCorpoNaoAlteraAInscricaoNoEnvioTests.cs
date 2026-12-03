@@ -48,11 +48,16 @@ public sealed class RecusaDoCorpoNaoAlteraAInscricaoNoEnvioTests
     }
 
     private static Task<Result<ReciboDaInscricaoDto>> EnviarAsync(
-        Inscricao rascunho, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs, InscricaoRequest corpo, IUnitOfWork unitOfWork) =>
-        new SubmissaoDeTeste(InscricoesComAtiva(rascunho), processos, codecs, unitOfWork, UsuarioComCpf(rascunho.Titular.Cpf))
+        Inscricao rascunho, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs, InscricaoRequest corpo, IUnitOfWork unitOfWork)
+    {
+        IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
+        consultas.ConfigurarLeituraDoDono(rascunho);
+        return new SubmissaoDeTeste(Substitute.For<IInscricaoRepository>(), processos, codecs, unitOfWork, UsuarioComCpf(rascunho.Titular.Cpf))
         {
+            Consultas = consultas,
             Relogio = new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo),
         }.SubmeterAsync(new SubmeterInscricaoCommand(ProcessoId, corpo, PrecondicaoIfMatch.DeTags([rascunho.ETag])));
+    }
 
     [Fact(DisplayName = "Enviar com o aceite sem a versão recusa o campo e deixa a inscrição no formulário e na revisão em que estava")]
     public async Task Submeter_AceiteSemVersao_RecusaSemAdotarAVersaoAtual()

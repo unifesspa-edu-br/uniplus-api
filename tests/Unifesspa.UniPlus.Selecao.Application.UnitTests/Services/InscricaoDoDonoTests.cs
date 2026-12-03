@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class InscricaoDoDonoTests
 {
-    private readonly IInscricaoRepository _inscricoes = Substitute.For<IInscricaoRepository>();
+    private readonly IConsultasDaInscricaoDoDono _inscricoes = Substitute.For<IConsultasDaInscricaoDoDono>();
     private readonly IUserContext _usuario = Substitute.For<IUserContext>();
     private readonly Guid _processoId = Guid.CreateVersion7();
 

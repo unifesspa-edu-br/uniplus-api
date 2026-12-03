@@ -6,12 +6,13 @@ using Unifesspa.UniPlus.Governance.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Infrastructure.ExternalServices;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
 using Wolverine;
 
 /// <summary>
-/// Opt-ins de codegen Wolverine do módulo Seleção (ADR-0098): portas cujo concreto é interno, ou nasce de
-/// fábrica, e que por isso o código gerado resolve do contêiner em vez de construir, sob
+/// Opt-ins de codegen Wolverine do módulo Seleção (ADR-0098): portas cujo concreto é interno ou nasce de
+/// fábrica, e serviços cuja instância é compartilhada no escopo. O código gerado resolve-os do contêiner sob
 /// <c>ServiceLocationPolicy.NotAllowed</c>. A unidade de trabalho é declarada uma vez, em
 /// <c>MonolitoCodegenRegistration</c>. Composto pelo host no <c>configureRouting</c> de
 /// <c>UseWolverineOutboxCascading</c>, para que <c>WolverineOutboxConfiguration</c> permaneça agnóstico
@@ -35,6 +36,8 @@ public static class SelecaoCodegenRegistration
         OptInDasPortasRegistradasPorFabrica(opts);
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IUnidadeReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IConcessoesAtivasDoSujeito>();
+        // A leitura e a gravação compartilham a memória do escopo com as demais dependências.
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<RespostasCifradasLidas>();
     }
 
     // Leituras de catálogos da Configuração consumidas pelos handlers do processo (ADR-0056): o contrato é

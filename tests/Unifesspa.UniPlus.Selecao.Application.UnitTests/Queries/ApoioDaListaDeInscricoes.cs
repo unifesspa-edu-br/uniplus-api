@@ -69,7 +69,7 @@ internal sealed class ApoioDaListaDeInscricoes(TimeProvider relogio)
     internal static Task<Result<IReadOnlyList<MinhaInscricaoDto>>> ListarAsync(
         IReadOnlyList<Inscricao> inscricoes, ProcessosDasInscricoes processos, IReadOnlyList<EmissaoDoComprovante>? emissoes = null)
     {
-        IInscricaoRepository repositorio = Substitute.For<IInscricaoRepository>();
+        IConsultasDaInscricaoDoDono repositorio = Substitute.For<IConsultasDaInscricaoDoDono>();
         repositorio.ObterTodasPorCpfEContaAsync(inscricoes[0].Titular.Cpf, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(inscricoes);
         IComprovanteDaInscricaoRepository comprovantes = Substitute.For<IComprovanteDaInscricaoRepository>();
         comprovantes.ObterEmissoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(emissoes ?? []);

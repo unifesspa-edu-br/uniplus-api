@@ -117,6 +117,9 @@ internal sealed class CenarioDaInscricaoGravada
 
     public UniPlusDbContext CriarDbContext() => _fixture.CreateDbContext();
 
+    public ConsultasDaInscricaoDoDono Consultas(UniPlusDbContext contexto) =>
+        RepositoriosDaInscricaoDeTeste.Consultas(contexto, _fixture);
+
     public InscricaoRepository Repositorio(UniPlusDbContext contexto) =>
         RepositoriosDaInscricaoDeTeste.Inscricoes(contexto, _fixture);
 

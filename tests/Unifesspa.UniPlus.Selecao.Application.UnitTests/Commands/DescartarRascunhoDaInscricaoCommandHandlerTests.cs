@@ -46,6 +46,7 @@ public sealed class DescartarRascunhoDaInscricaoCommandHandlerTests
 
     private sealed class CenarioDeDescarte(VersaoConfiguracao fixada, VersaoConfiguracao divulgada, ConfiguracaoPublicada configuracao)
     {
+        public IConsultasDaInscricaoDoDono Consultas { get; } = Substitute.For<IConsultasDaInscricaoDoDono>();
         public IInscricaoRepository Inscricoes { get; } = Substitute.For<IInscricaoRepository>();
         public IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
         public IRegistroCodecsEnvelope Codecs { get; } = Substitute.For<IRegistroCodecsEnvelope>();
@@ -55,12 +56,12 @@ public sealed class DescartarRascunhoDaInscricaoCommandHandlerTests
             Func<Inscricao, string> precondicao, Inscricao rascunho, string contaId = "conta-1",
             DateTimeOffset? agora = null, IDocumentoDaInscricaoRepository? documentos = null)
         {
-            Inscricoes.ConfigurarLeituraDoDono(rascunho);
+            Consultas.ConfigurarLeituraDoDono(rascunho);
             DivulgacaoDeTeste.ConfigurarFixadaEDivulgada(Processos, Codecs, configuracao,
                 fixada: (fixada, DivulgacaoDeTeste.FimDoPeriodo), divulgada: (divulgada, DivulgacaoDeTeste.FimDoPeriodo));
             Result resultado = await DescartarRascunhoDaInscricaoCommandHandler.Handle(
                 new DescartarRascunhoDaInscricaoCommand(ProcessoId, PrecondicaoIfMatch.DeTags([precondicao(rascunho)])),
-                new InscricaoDoDono(Inscricoes, Usuario(contaId)),
+                new InscricaoDoDono(Consultas, Usuario(contaId)),
                 CriarDescarte(documentos, agora), UnitOfWork, CancellationToken.None);
             return (resultado, Inscricoes, UnitOfWork);
         }

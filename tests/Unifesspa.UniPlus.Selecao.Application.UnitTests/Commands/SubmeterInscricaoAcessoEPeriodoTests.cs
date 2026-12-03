@@ -39,15 +39,16 @@ public sealed class SubmeterInscricaoAcessoEPeriodoTests
         userContext.Cpf.Returns((string?)null);
 
         IInscricaoRepository inscricaoRepository = Substitute.For<IInscricaoRepository>();
+        IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
 
         Result<ReciboDaInscricaoDto> resultado = await SubmeterAsync(
             new SubmeterInscricaoCommand(ProcessoId, new InscricaoRequest(null, null, null, null), PrecondicaoIfMatch.DeTags(["\"x\""])),
-            inscricaoRepository, Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>(),
+            (inscricaoRepository, consultas), Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>(),
             Substitute.For<IUnitOfWork>(), userContext);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("Inscricao.CpfAusenteNoToken");
-        await inscricaoRepository.DidNotReceive().ObterDonoDaAtivaPorProcessoECpfAsync(Arg.Any<Guid>(), Arg.Any<Cpf>(), Arg.Any<CancellationToken>());
+        await consultas.DidNotReceive().ObterDonoDaAtivaPorProcessoECpfAsync(Arg.Any<Guid>(), Arg.Any<Cpf>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Sem inscrição para o CPF e o processo, recusa como não encontrada")]
@@ -55,11 +56,12 @@ public sealed class SubmeterInscricaoAcessoEPeriodoTests
     {
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
         IInscricaoRepository inscricaoRepository = Substitute.For<IInscricaoRepository>();
-        inscricaoRepository.ObterDonoDaAtivaPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>()).Returns((DonoDaInscricao?)null);
+        IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
+        consultas.ObterDonoDaAtivaPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>()).Returns((DonoDaInscricao?)null);
 
         Result<ReciboDaInscricaoDto> resultado = await SubmeterAsync(
             new SubmeterInscricaoCommand(ProcessoId, new InscricaoRequest(null, null, null, null), PrecondicaoIfMatch.DeTags(["\"x\""])),
-            inscricaoRepository, Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>(),
+            (inscricaoRepository, consultas), Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>(),
             Substitute.For<IUnitOfWork>(), UsuarioComCpf(cpf));
 
         resultado.IsFailure.Should().BeTrue();
@@ -72,12 +74,12 @@ public sealed class SubmeterInscricaoAcessoEPeriodoTests
         Cpf cpf = PersonasDeTeste.KevinCarvalho;
         Inscricao existente = NovaInscricao(cpf, "conta-original", Guid.CreateVersion7());
 
-        IInscricaoRepository inscricaoRepository = InscricoesComAtiva(existente);
+        (IInscricaoRepository inscricaoRepository, IConsultasDaInscricaoDoDono consultas) = PortasComAtiva(existente);
         IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
 
         Result<ReciboDaInscricaoDto> resultado = await SubmeterAsync(
             new SubmeterInscricaoCommand(ProcessoId, new InscricaoRequest(null, null, null, null), PrecondicaoIfMatch.DeTags([existente.ETag])),
-            inscricaoRepository, Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>(),
+            (inscricaoRepository, consultas), Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>(),
             unitOfWork, UsuarioComCpf(cpf, contaId: "conta-outro"));
 
         resultado.IsFailure.Should().BeTrue();
@@ -91,7 +93,7 @@ public sealed class SubmeterInscricaoAcessoEPeriodoTests
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
         Inscricao existente = NovaInscricao(cpf, "conta-1", Guid.CreateVersion7());
 
-        IInscricaoRepository inscricaoRepository = InscricoesComAtiva(existente);
+        (IInscricaoRepository inscricaoRepository, IConsultasDaInscricaoDoDono consultas) = PortasComAtiva(existente);
 
         (IProcessoSeletivoRepository processoRepository, IRegistroCodecsEnvelope registroCodecs) = DivulgadaSemVersoes();
 
@@ -99,7 +101,7 @@ public sealed class SubmeterInscricaoAcessoEPeriodoTests
 
         Result<ReciboDaInscricaoDto> resultado = await SubmeterAsync(
             new SubmeterInscricaoCommand(ProcessoId, new InscricaoRequest(null, null, null, null), PrecondicaoIfMatch.DeTags([existente.ETag])),
-            inscricaoRepository, processoRepository, registroCodecs, unitOfWork, UsuarioComCpf(cpf));
+            (inscricaoRepository, consultas), processoRepository, registroCodecs, unitOfWork, UsuarioComCpf(cpf));
 
         await ConferirVersaoAusenteSemGravacaoAsync(resultado, inscricaoRepository, unitOfWork);
     }
@@ -150,7 +152,7 @@ public sealed class SubmeterInscricaoAcessoEPeriodoTests
     private static Task<Result<ReciboDaInscricaoDto>> SubmeterNoPeriodoProrrogadoAsync(
         Cpf cpf, Inscricao existente, (VersaoConfiguracao Fixada, VersaoConfiguracao Divulgada, ConfiguracaoPublicada Configuracao, VersaoTermoEscolhida Termo) versoes)
     {
-        IInscricaoRepository inscricaoRepository = InscricoesComAtiva(existente);
+        (IInscricaoRepository inscricaoRepository, IConsultasDaInscricaoDoDono consultas) = PortasComAtiva(existente);
         (IProcessoSeletivoRepository processoRepository, IRegistroCodecsEnvelope registroCodecs) = VersoesDoPeriodoProrrogado(versoes.Fixada, versoes.Divulgada, versoes.Configuracao);
         SubmeterInscricaoCommand command = new(
             ProcessoId,
@@ -159,6 +161,7 @@ public sealed class SubmeterInscricaoAcessoEPeriodoTests
 
         return new SubmissaoDeTeste(inscricaoRepository, processoRepository, registroCodecs, Substitute.For<IUnitOfWork>(), UsuarioComCpf(cpf))
         {
+            Consultas = consultas,
             Numeros = GeradorQueDevolve("00000007"),
             Relogio = new RelogioFixo(DivulgacaoDeTeste.FimDoPeriodo.AddDays(10)),
         }.SubmeterAsync(command);

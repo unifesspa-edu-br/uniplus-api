@@ -19,7 +19,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class PreenchimentosDaInscricaoTests
 {
     private static readonly DateTimeOffset Agora = DateTimeOffset.UnixEpoch;
-    private readonly TraducaoDaInscricao _traducao = new(new ValorGravadoDaResposta(Substitute.For<IUniPlusEncryptionService>()));
+    private readonly TraducaoDaInscricao _traducao = new(new ValorGravadoDaResposta(Substitute.For<IUniPlusEncryptionService>(), new RespostasCifradasLidas()));
 
     [Fact]
     public void ParaGravar_DoisRascunhosNaMesmaFase_RetornaSomenteFormularioDaOperacao()

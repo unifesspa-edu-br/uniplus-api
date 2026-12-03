@@ -16,6 +16,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal sealed class PortasDaInscricaoDeTeste(Guid processoId)
 {
+    public IConsultasDaInscricaoDoDono Consultas { get; } = Substitute.For<IConsultasDaInscricaoDoDono>();
+
     public IInscricaoRepository Inscricoes { get; } = Substitute.For<IInscricaoRepository>();
 
     public IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
@@ -29,8 +31,8 @@ internal sealed class PortasDaInscricaoDeTeste(Guid processoId)
     public void ComInscricao(Cpf cpf, Inscricao? inscricao)
     {
         if (inscricao is null)
-            Inscricoes.ObterDonoDaAtivaPorProcessoECpfAsync(processoId, cpf, Arg.Any<CancellationToken>()).Returns((DonoDaInscricao?)null);
+            Consultas.ObterDonoDaAtivaPorProcessoECpfAsync(processoId, cpf, Arg.Any<CancellationToken>()).Returns((DonoDaInscricao?)null);
         else
-            Inscricoes.ConfigurarLeituraDoDono(inscricao);
+            Consultas.ConfigurarLeituraDoDono(inscricao);
     }
 }

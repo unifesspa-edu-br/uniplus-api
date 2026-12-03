@@ -82,7 +82,7 @@ public sealed class AvaliarInscricaoQueryHandlerTests
             configuracaoBase, OfertasDeTeste.Distribuicao(OfertaA, "AC"), OfertasDeTeste.Distribuicao(OfertaB, "AC", "AC_FEM"));
         Inscricao inscricao = Inscricao.Iniciar(ProcessoId, cpf, "conta-1", "https://issuer", versao.Id, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
         SalvarOferta(inscricao, gravada, configuracao);
-        IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
+        IConsultasDaInscricaoDoDono inscricoes = Substitute.For<IConsultasDaInscricaoDoDono>();
         inscricoes.ConfigurarLeituraDoDono(inscricao);
         return FluxoNaVersao(inscricoes, versao, configuracao, cpf);
     }
@@ -95,14 +95,14 @@ public sealed class AvaliarInscricaoQueryHandlerTests
         }
     }
 
-    private static FluxoDaInscricaoDeTeste FluxoNaVersao(IInscricaoRepository inscricoes, VersaoConfiguracao versao, ConfiguracaoPublicada configuracao, Cpf cpf)
+    private static FluxoDaInscricaoDeTeste FluxoNaVersao(IConsultasDaInscricaoDoDono inscricoes, VersaoConfiguracao versao, ConfiguracaoPublicada configuracao, Cpf cpf)
     {
         IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
         DivulgacaoDeTeste.ConfigurarVersao(processos, codecs, versao, configuracao);
         return new FluxoDaInscricaoDeTeste
         {
-            Inscricoes = inscricoes,
+            Consultas = inscricoes,
             Processos = processos,
             Codecs = codecs,
             Certames = DivulgacaoDeTeste.Certame(ProcessoId),

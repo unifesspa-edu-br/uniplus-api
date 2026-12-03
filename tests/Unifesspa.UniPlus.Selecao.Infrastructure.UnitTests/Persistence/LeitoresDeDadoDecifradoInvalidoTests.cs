@@ -64,7 +64,7 @@ public sealed class LeitoresDeDadoDecifradoInvalidoTests
     [Fact(DisplayName = "O valor cifrado da resposta que não é JSON é recusado com mensagem fixa, sem o texto decifrado")]
     public async Task DecifrarAsync_ValorQueNaoEJson_RecusaComMensagemFixa()
     {
-        ValorGravadoDaResposta valor = new(new CifraDeTeste(Marcador));
+        ValorGravadoDaResposta valor = new(new CifraDeTeste(Marcador), new RespostasCifradasLidas());
         Func<Task> leitura = () => valor.DecifrarAsync("chave-ficticia", [1, 2, 3], CancellationToken.None);
 
         await leitura.DeveRecusarComoDocumentoInvalidoAsync(nameof(RespostaDaInscricaoRecord.ValorCifrado), Marcador);
@@ -73,7 +73,7 @@ public sealed class LeitoresDeDadoDecifradoInvalidoTests
     [Fact(DisplayName = "O valor cifrado da resposta que é JSON válido é lido")]
     public async Task DecifrarAsync_ValorJsonValido_DevolveOElemento()
     {
-        ValorGravadoDaResposta valor = new(new CifraDeTeste("\"valor-valido\""));
+        ValorGravadoDaResposta valor = new(new CifraDeTeste("\"valor-valido\""), new RespostasCifradasLidas());
 
         JsonElement lido = await valor.DecifrarAsync("chave-ficticia", [1, 2, 3], CancellationToken.None);
 
@@ -83,7 +83,7 @@ public sealed class LeitoresDeDadoDecifradoInvalidoTests
     [Fact(DisplayName = "A data da resposta fora do formato é recusada na gravação sem repetir o texto recebido")]
     public async Task GravarAsync_DataForaDoFormato_RecusaSemRepetirOTexto()
     {
-        ValorGravadoDaResposta valor = new(new CifraDeTeste("{}"));
+        ValorGravadoDaResposta valor = new(new CifraDeTeste("{}"), new RespostasCifradasLidas());
         RespostaDaInscricaoRecord linha = new() { DadoCodigo = "DATA_FICTICIA", Tipo = TipoDoValorDeResposta.Data };
         DefinicaoDaResposta definicao = new(TipoDoValorDeResposta.Data, false, false);
         JsonElement texto = JsonSerializer.SerializeToElement(Marcador);
@@ -98,7 +98,7 @@ public sealed class LeitoresDeDadoDecifradoInvalidoTests
     [Fact(DisplayName = "A data da resposta no formato do dia é gravada na coluna")]
     public async Task GravarAsync_DataNoFormato_GravaAColuna()
     {
-        ValorGravadoDaResposta valor = new(new CifraDeTeste("{}"));
+        ValorGravadoDaResposta valor = new(new CifraDeTeste("{}"), new RespostasCifradasLidas());
         RespostaDaInscricaoRecord linha = new() { DadoCodigo = "DATA_FICTICIA", Tipo = TipoDoValorDeResposta.Data };
         DefinicaoDaResposta definicao = new(TipoDoValorDeResposta.Data, false, false);
 

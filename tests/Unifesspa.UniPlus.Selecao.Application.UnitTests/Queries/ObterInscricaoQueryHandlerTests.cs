@@ -37,11 +37,11 @@ public sealed class ObterInscricaoQueryHandlerTests
     {
         IUserContext userContext = Substitute.For<IUserContext>();
         userContext.Cpf.Returns((string?)null);
-        IInscricaoRepository inscricaoRepository = Substitute.For<IInscricaoRepository>();
+        IConsultasDaInscricaoDoDono inscricaoRepository = Substitute.For<IConsultasDaInscricaoDoDono>();
 
         Result<InscricaoDto> resultado = await new FluxoDaInscricaoDeTeste
         {
-            Inscricoes = inscricaoRepository,
+            Consultas = inscricaoRepository,
             Usuario = userContext,
         }.ObterAsync(new ObterInscricaoQuery(ProcessoId), CancellationToken.None);
 
@@ -54,12 +54,12 @@ public sealed class ObterInscricaoQueryHandlerTests
     public async Task Handle_SemInscricao_RecusaComoNaoEncontrada()
     {
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
-        IInscricaoRepository inscricaoRepository = Substitute.For<IInscricaoRepository>();
+        IConsultasDaInscricaoDoDono inscricaoRepository = Substitute.For<IConsultasDaInscricaoDoDono>();
         inscricaoRepository.ObterDonoDaAtivaPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>()).Returns((DonoDaInscricao?)null);
 
         Result<InscricaoDto> resultado = await new FluxoDaInscricaoDeTeste
         {
-            Inscricoes = inscricaoRepository,
+            Consultas = inscricaoRepository,
             Usuario = UsuarioComCpf(cpf),
         }.ObterAsync(new ObterInscricaoQuery(ProcessoId), CancellationToken.None);
 
@@ -75,7 +75,7 @@ public sealed class ObterInscricaoQueryHandlerTests
         Inscricao existente = Inscricao.Iniciar(
             ProcessoId, cpf, "conta-original", "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
 
-        IInscricaoRepository inscricaoRepository = Substitute.For<IInscricaoRepository>();
+        IConsultasDaInscricaoDoDono inscricaoRepository = Substitute.For<IConsultasDaInscricaoDoDono>();
         inscricaoRepository.ConfigurarLeituraDoDono(existente);
 
         Result<InscricaoDto> resultado = await LerAsync(inscricaoRepository, UsuarioComCpf(cpf, contaId: "conta-outro"));
@@ -107,8 +107,8 @@ public sealed class ObterInscricaoQueryHandlerTests
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         await fluxo.Documentos.Received(1).ListarDocumentosDaCorrecaoAsync(inscricao.Id, Arg.Any<CancellationToken>());
     }
-    private static Task<Result<InscricaoDto>> LerAsync(IInscricaoRepository inscricoes, IUserContext usuario) =>
-        new FluxoDaInscricaoDeTeste { Inscricoes = inscricoes, Usuario = usuario }
+    private static Task<Result<InscricaoDto>> LerAsync(IConsultasDaInscricaoDoDono inscricoes, IUserContext usuario) =>
+        new FluxoDaInscricaoDeTeste { Consultas = inscricoes, Usuario = usuario }
             .ObterAsync(new ObterInscricaoQuery(ProcessoId), CancellationToken.None);
 
     private static (Inscricao, FluxoDaInscricaoDeTeste) MontarLeitura()
@@ -116,19 +116,19 @@ public sealed class ObterInscricaoQueryHandlerTests
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
         (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) = DivulgacaoDeTeste.VersaoConforme(ProcessoId);
         Inscricao existente = Inscricao.Iniciar(ProcessoId, cpf, "conta-1", "https://issuer", versao.Id, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
-        IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
+        IConsultasDaInscricaoDoDono inscricoes = Substitute.For<IConsultasDaInscricaoDoDono>();
         inscricoes.ConfigurarLeituraDoDono(existente);
         return (existente, LeituraNaVersao(inscricoes, versao, configuracao));
     }
 
-    private static FluxoDaInscricaoDeTeste LeituraNaVersao(IInscricaoRepository inscricoes, VersaoConfiguracao versao, ConfiguracaoPublicada configuracao)
+    private static FluxoDaInscricaoDeTeste LeituraNaVersao(IConsultasDaInscricaoDoDono inscricoes, VersaoConfiguracao versao, ConfiguracaoPublicada configuracao)
     {
         IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
         DivulgacaoDeTeste.ConfigurarVersao(processos, codecs, versao, configuracao);
         return new FluxoDaInscricaoDeTeste
         {
-            Inscricoes = inscricoes,
+            Consultas = inscricoes,
             Certames = DivulgacaoDeTeste.Certame(ProcessoId),
             Processos = processos,
             Codecs = codecs,

@@ -74,7 +74,7 @@ internal static class FormulariosDaInscricaoDeTeste
 
     internal static Task<Result<IReadOnlyList<FormularioApresentadoDoProcessoDto>>> Obter(PortasDaInscricaoDeTeste portas, IUserContext usuario) =>
         ObterFormulariosDaInscricaoQueryHandler.Handle(
-            new ObterFormulariosDaInscricaoQuery(ProcessoId), new InscricaoDoDono(portas.Inscricoes, usuario),
+            new ObterFormulariosDaInscricaoQuery(ProcessoId), new InscricaoDoDono(portas.Consultas, usuario),
             new VersaoDaInscricaoResolver(portas.Processos, portas.Codecs),
             portas.Codecs, CancellationToken.None);
 
