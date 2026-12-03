@@ -20,7 +20,6 @@ using Unifesspa.UniPlus.Monolito.Persistencia;
 /// </summary>
 public sealed class PreparacaoDoBancoInexistenteIntegrationTests : IAsyncLifetime
 {
-    private const string SqlDoHistorico = "SELECT count(*) FROM plataforma.\"__EFMigrationsHistory\"";
     private const string SenhaDoPapel = "sem_permissao";
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18-alpine")
@@ -44,7 +43,7 @@ public sealed class PreparacaoDoBancoInexistenteIntegrationTests : IAsyncLifetim
 
         await preparacao.Should().NotThrowAsync();
         outraReplica.CriouOBanco.Should().BeTrue();
-        (await EscalarAsync(conexao, SqlDoHistorico)).Should().Be(1);
+        await HistoricoDasMigrations.VerificarAsync(conexao);
     }
 
     [Fact(DisplayName = "Duas réplicas que preparam o mesmo banco inexistente ao mesmo tempo terminam sem erro")]
@@ -55,7 +54,7 @@ public sealed class PreparacaoDoBancoInexistenteIntegrationTests : IAsyncLifetim
         Func<Task> preparacoes = () => Task.WhenAll(PrepararAsync(conexao), PrepararAsync(conexao));
 
         await preparacoes.Should().NotThrowAsync();
-        (await EscalarAsync(conexao, SqlDoHistorico)).Should().Be(1);
+        await HistoricoDasMigrations.VerificarAsync(conexao);
     }
 
     [Fact(DisplayName = "A falha de criação que não é de banco já existente propaga")]
@@ -98,14 +97,6 @@ public sealed class PreparacaoDoBancoInexistenteIntegrationTests : IAsyncLifetim
         await admin.OpenAsync();
         await using NpgsqlCommand criar = new($"CREATE ROLE sem_permissao LOGIN PASSWORD '{SenhaDoPapel}'", admin);
         await criar.ExecuteNonQueryAsync();
-    }
-
-    private static async Task<long> EscalarAsync(string conexao, string sql)
-    {
-        await using NpgsqlConnection banco = new(conexao);
-        await banco.OpenAsync();
-        await using NpgsqlCommand comando = new(sql, banco);
-        return (long)(await comando.ExecuteScalarAsync())!;
     }
 
     // A verificação do EF abre a conexão e interpreta a falha de banco ausente como "não existe": criar o banco nesse
