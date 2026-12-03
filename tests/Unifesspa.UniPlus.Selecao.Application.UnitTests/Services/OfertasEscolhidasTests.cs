@@ -18,18 +18,34 @@ public sealed class OfertasEscolhidasTests
     public void Nome_UmTurno()
     {
         Dictionary<Guid, string> nomes = OfertasEscolhidas.NomesDe(
-            [new OfertaDeCursoCertameDto(Primeira, "Medicina", "Bacharelado", "Instituto de Estudos em Saúde e Biológicas", ["MATUTINO"])]);
+            [new OfertaDeCursoCertameDto(Primeira, "Medicina", "Bacharelado", "Instituto de Estudos em Saúde e Biológicas", "Marabá", "REGULAR", ["MATUTINO"])]);
 
-        nomes[Primeira].Should().Be("Medicina (Bacharelado) — Instituto de Estudos em Saúde e Biológicas — Matutino");
+        nomes[Primeira].Should().Be("Medicina (Bacharelado) — Instituto de Estudos em Saúde e Biológicas — Marabá — Matutino");
     }
 
     [Fact(DisplayName = "Com dois turnos, o nome junta os turnos por 'e'")]
     public void Nome_DoisTurnos()
     {
         Dictionary<Guid, string> nomes = OfertasEscolhidas.NomesDe(
-            [new OfertaDeCursoCertameDto(Primeira, "Direito", "Bacharelado", "Faculdade de Direito", ["MATUTINO", "NOTURNO"])]);
+            [new OfertaDeCursoCertameDto(Primeira, "Direito", "Bacharelado", "Faculdade de Direito", "Marabá", "INTEGRAL", ["MATUTINO", "NOTURNO"])]);
 
-        nomes[Primeira].Should().Be("Direito (Bacharelado) — Faculdade de Direito — Matutino e Noturno");
+        nomes[Primeira].Should().Be("Direito (Bacharelado) — Faculdade de Direito — Marabá — Integral (Matutino e Noturno)");
+    }
+
+    [Fact]
+    public void Nome_MesmoCursoEmCidadesDiferentes_DistingueOfertas()
+    {
+        OfertaDeCursoCertameDto primeira = new(Primeira, "História", "Licenciatura", "Unidade", "Marabá", "REGULAR", ["MATUTINO"]);
+        OfertaDeCursoCertameDto segunda = primeira with { OfertaCursoOrigemId = Segunda, CidadeDoLocalDeOferta = "Xinguara" };
+        primeira.Nome.Should().NotBe(segunda.Nome);
+        segunda.Nome.Should().Contain("Xinguara");
+    }
+
+    [Fact]
+    public void Nome_TurnoDesconhecido_PreservaToken()
+    {
+        OfertaDeCursoCertameDto oferta = new(Primeira, "Curso", "Grau", "Unidade", "Marabá", "REGULAR", ["OUTRO"]);
+        oferta.Nome.Should().EndWith(" — OUTRO");
     }
 
     [Fact(DisplayName = "As duas opções saem na ordem da escolha, com os nomes da versão")]

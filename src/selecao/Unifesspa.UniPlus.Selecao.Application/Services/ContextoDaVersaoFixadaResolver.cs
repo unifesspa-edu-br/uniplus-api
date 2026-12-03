@@ -193,7 +193,7 @@ public sealed class ContextoDaVersaoFixadaResolver(
                 .Where(static d => d.OfertaCurso is not null)
                 .OrderBy(static d => d.OfertaCursoOrigemId.ToString(), StringComparer.Ordinal)
                 .Select(static d => new OfertaDeCursoCertameDto(
-                    d.OfertaCursoOrigemId, d.OfertaCurso!.CursoNome, d.OfertaCurso.CursoGrau, d.OfertaCurso.UnidadeOfertanteNome, d.OfertaCurso.Turnos)),
+                    d.OfertaCursoOrigemId, d.OfertaCurso!.CursoNome, d.OfertaCurso.CursoGrau, d.OfertaCurso.UnidadeOfertanteNome, d.OfertaCurso.CidadeDoLocalDeOferta, d.OfertaCurso.RegimeDeTurno, d.OfertaCurso.Turnos)),
         ];
     }
 

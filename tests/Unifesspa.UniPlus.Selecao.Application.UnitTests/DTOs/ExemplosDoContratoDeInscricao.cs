@@ -45,8 +45,8 @@ internal static class ExemplosDoContratoDeInscricao
         EscolhasDeCurso = new EscolhasDeCursoDaInscricaoDto(
                 Guid.Parse("0199e000-0000-7000-8000-000000000001"),
                 Guid.Parse("0199e000-0000-7000-8000-000000000003"), 2,
-                [new OfertaDeCursoCertameDto(Guid.Parse("0199e000-0000-7000-8000-000000000001"), "Direito", "Bacharelado", "Campus de Marabá", ["MATUTINO"]),
-                 new OfertaDeCursoCertameDto(Guid.Parse("0199e000-0000-7000-8000-000000000003"), "Engenharia da Computação", "Bacharelado", "Campus de Marabá", ["VESPERTINO"])], null, false),
+                [new OfertaDeCursoCertameDto(Guid.Parse("0199e000-0000-7000-8000-000000000001"), "Direito", "Bacharelado", "Campus de Marabá", "Marabá", "REGULAR", ["MATUTINO"]),
+                 new OfertaDeCursoCertameDto(Guid.Parse("0199e000-0000-7000-8000-000000000003"), "Engenharia da Computação", "Bacharelado", "Campus de Marabá", "Marabá", "REGULAR", ["VESPERTINO"])], null, false),
         ETag = "\"42\"",
         Avaliacao = new AvaliacaoDaInscricaoDto(new ModalidadesDaInscricaoDto(
                 Derivada: true, Situacao: CodigoComRotulo<SituacaoDasModalidades>.De(SituacaoDasModalidades.Concorre), [new ModalidadeDaInscricaoDto("AC", "Ampla concorrência", 0)], []),
