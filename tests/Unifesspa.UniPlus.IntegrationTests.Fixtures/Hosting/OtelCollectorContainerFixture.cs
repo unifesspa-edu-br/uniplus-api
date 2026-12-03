@@ -40,7 +40,7 @@ public sealed class OtelCollectorContainerFixture : IAsyncLifetime
         _container = new ContainerBuilder(Image)
             .WithPortBinding(GrpcPort, true)
             .WithPortBinding(HttpPort, true)
-            .WithResourceMapping(config, ConfigPath)
+            .WithResourceMapping(config, FilePath.Of(ConfigPath))
             .WithCommand("--config", ConfigPath)
             .WithWaitStrategy(
                 Wait.ForUnixContainer()
