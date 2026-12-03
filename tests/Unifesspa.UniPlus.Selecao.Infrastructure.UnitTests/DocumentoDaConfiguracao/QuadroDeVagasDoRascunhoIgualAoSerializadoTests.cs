@@ -138,7 +138,7 @@ public sealed class QuadroDeVagasDoRascunhoIgualAoSerializadoTests
 
     private static OfertaCursoView OfertaVista() => new(
         Guid.CreateVersion7(), Oferta, Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "CAMAR", "Campus Universitário de Marabá", "CAMPUS",
-        "REGULAR", "PRESENCIAL", "EXTENSIVO", "REGULAR", ["MATUTINO"], null, null, null, null, null, null, "Medicina", "Bacharelado");
+        "REGULAR", "PRESENCIAL", "EXTENSIVO", "REGULAR", ["MATUTINO"], null, null, null, null, null, null, "Medicina", "Bacharelado", "Marabá");
 
     private static ModalidadeView ModalidadeVista(string codigo)
     {

@@ -30,6 +30,7 @@ namespace Unifesspa.UniPlus.Configuracao.Contracts;
 /// <param name="GrupoAreaEnem">Grupo de área do ENEM do curso da oferta, com código e rótulo, ou null quando o curso não o declara.</param>
 /// <param name="CursoNome">Nome do curso da oferta.</param>
 /// <param name="CursoGrau">Grau do curso da oferta (ex.: "Bacharelado").</param>
+/// <param name="CidadeDoLocalDeOferta">Nome da cidade do local de oferta.</param>
 public sealed record OfertaCursoView(
     Guid Id,
     string Codigo,
@@ -51,4 +52,5 @@ public sealed record OfertaCursoView(
     string? AtoAutorizacaoMec,
     GrupoAreaEnemView? GrupoAreaEnem,
     string CursoNome,
-    string CursoGrau);
+    string CursoGrau,
+    string CidadeDoLocalDeOferta);

@@ -36,10 +36,7 @@ internal sealed class OfertaCursoReader : IOfertaCursoReader
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        Dictionary<Guid, CursoDaOferta> cursos = await ObterCursosAsync(
-            [.. entidades.Select(o => o.CursoId).Distinct()], cancellationToken).ConfigureAwait(false);
-
-        return [.. entidades.Select(o => ParaView(o, cursos.GetValueOrDefault(o.CursoId)))];
+        return await ParaViewsAsync(entidades, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<OfertaCursoView?> ObterPorIdAsync(
@@ -51,7 +48,7 @@ internal sealed class OfertaCursoReader : IOfertaCursoReader
             .FirstOrDefaultAsync(o => o.Id == id, cancellationToken)
             .ConfigureAwait(false);
 
-        return entidade is null ? null : await ParaViewComCursoAsync(entidade, cancellationToken).ConfigureAwait(false);
+        return entidade is null ? null : await ParaViewComCadastrosAsync(entidade, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<OfertaCursoView>> ListarVivasPorCodigosAsync(
@@ -68,18 +65,29 @@ internal sealed class OfertaCursoReader : IOfertaCursoReader
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+        return await ParaViewsAsync(entidades, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyList<OfertaCursoView>> ParaViewsAsync(List<OfertaCurso> entidades, CancellationToken cancellationToken)
+    {
         Dictionary<Guid, CursoDaOferta> cursos = await ObterCursosAsync(
             [.. entidades.Select(o => o.CursoId).Distinct()], cancellationToken).ConfigureAwait(false);
 
-        return [.. entidades.Select(o => ParaView(o, cursos.GetValueOrDefault(o.CursoId)))];
+        Dictionary<Guid, string> cidades = await ObterCidadesAsync(
+            [.. entidades.Select(o => o.LocalOfertaId).Distinct()], cancellationToken).ConfigureAwait(false);
+
+        return [.. entidades.Select(o => ParaView(o, cursos.GetValueOrDefault(o.CursoId), cidades[o.LocalOfertaId]))];
     }
 
-    private async Task<OfertaCursoView> ParaViewComCursoAsync(OfertaCurso entidade, CancellationToken cancellationToken)
+    private async Task<OfertaCursoView> ParaViewComCadastrosAsync(OfertaCurso entidade, CancellationToken cancellationToken)
     {
         Dictionary<Guid, CursoDaOferta> cursos = await ObterCursosAsync(
             [entidade.CursoId], cancellationToken).ConfigureAwait(false);
 
-        return ParaView(entidade, cursos.GetValueOrDefault(entidade.CursoId));
+        Dictionary<Guid, string> cidades = await ObterCidadesAsync(
+            [entidade.LocalOfertaId], cancellationToken).ConfigureAwait(false);
+
+        return ParaView(entidade, cursos.GetValueOrDefault(entidade.CursoId), cidades[entidade.LocalOfertaId]);
     }
 
     /// <summary>
@@ -96,7 +104,14 @@ internal sealed class OfertaCursoReader : IOfertaCursoReader
             .Select(c => new { c.Id, c.Nome, c.Grau, c.GrupoAreaEnem })
             .ToDictionaryAsync(c => c.Id, c => new CursoDaOferta(c.Nome, c.Grau, c.GrupoAreaEnem), cancellationToken);
 
-    private static OfertaCursoView ParaView(OfertaCurso o, CursoDaOferta? curso)
+    private Task<Dictionary<Guid, string>> ObterCidadesAsync(List<Guid> localIds, CancellationToken cancellationToken) =>
+        _dbContext.LocaisOferta
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(l => localIds.Contains(l.Id))
+            .ToDictionaryAsync(l => l.Id, l => l.CidadeNome, cancellationToken);
+
+    private static OfertaCursoView ParaView(OfertaCurso o, CursoDaOferta? curso, string cidade)
     {
         UnidadeOfertante unidade = o.UnidadeOfertante;
         GrupoCurso? grupoAreaEnem = curso?.GrupoAreaEnem;
@@ -108,7 +123,7 @@ internal sealed class OfertaCursoReader : IOfertaCursoReader
             [.. TurnosOferta.OrdenarCanonicamente(o.Turnos).Select(static turno => turno.Codigo())],
             o.CodigoEmec, o.CodigoNoSistemaAcademico, o.VagasAnuaisAutorizadas, o.BaseLegal, o.AtoAutorizacaoMec,
             grupoAreaEnem is null ? null : new GrupoAreaEnemView(grupoAreaEnem.Codigo, grupoAreaEnem.Rotulo),
-            curso?.Nome ?? string.Empty, curso?.Grau ?? string.Empty);
+            curso?.Nome ?? string.Empty, curso?.Grau ?? string.Empty, cidade);
     }
 
     private sealed record CursoDaOferta(string Nome, string Grau, GrupoCurso? GrupoAreaEnem);

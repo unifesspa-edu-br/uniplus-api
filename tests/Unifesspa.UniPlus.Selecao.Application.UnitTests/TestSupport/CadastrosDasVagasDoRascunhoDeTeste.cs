@@ -67,7 +67,7 @@ internal static class CadastrosDasVagasDoRascunhoDeTeste
 
     private static OfertaCursoView Oferta(string codigo, string curso) => new(
         Guid.CreateVersion7(), codigo, Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "CAMAR", "Campus Universitário de Marabá", "CAMPUS",
-        "REGULAR", "PRESENCIAL", "EXTENSIVO", "REGULAR", ["NOTURNO"], null, null, null, null, null, null, curso, "Bacharelado");
+        "REGULAR", "PRESENCIAL", "EXTENSIVO", "REGULAR", ["NOTURNO"], null, null, null, null, null, null, curso, "Bacharelado", "Marabá");
 
     private static ModalidadeView[] Modalidades() =>
     [
