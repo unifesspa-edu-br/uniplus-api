@@ -23003,7 +23003,8 @@
       "EscolhasDeCursoNoComprovanteDto": {
         "required": [
           "numeroDeOpcoesDeCurso",
-          "opcoesDeCurso"
+          "opcoesDeCurso",
+          "indicaCursoDaListaDeEspera"
         ],
         "type": "object",
         "properties": {
@@ -27388,7 +27389,8 @@
           "unidadeOfertanteNome",
           "cidadeDoLocalDeOferta",
           "regimeDeTurno",
-          "turnos"
+          "turnos",
+          "nome"
         ],
         "type": "object",
         "properties": {
@@ -27418,10 +27420,7 @@
             }
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string"
           }
         }
       },
