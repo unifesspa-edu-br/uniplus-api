@@ -59,7 +59,7 @@ internal sealed class InscricaoAdministrativaDeTeste
 
     public const string NomeDoProcesso = "PSR 2027";
 
-    public const string NomeDaOferta = "Medicina (Bacharelado) — Campus Universitário de Marabá — Matutino e Vespertino";
+    public const string NomeDaOferta = "Medicina (Bacharelado) — Campus Universitário de Marabá — Marabá — Integral (Matutino e Vespertino)";
 
     public Guid OfertaCursoId { get; } = Guid.CreateVersion7();
 

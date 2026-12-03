@@ -12,13 +12,6 @@ using DTOs.NotasDoEnem;
 /// </summary>
 public static class OfertasEscolhidas
 {
-    private static readonly Dictionary<string, string> RotuloDoTurno = new(StringComparer.Ordinal)
-    {
-        ["MATUTINO"] = "Matutino",
-        ["VESPERTINO"] = "Vespertino",
-        ["NOTURNO"] = "Noturno",
-    };
-
     /// <summary>
     /// As ofertas escolhidas, na ordem da escolha, a partir de 1 e sem lacuna. A oferta que a versão não nomeia sai com o
     /// nome nulo: a escolha nunca é descartada.
@@ -41,7 +34,7 @@ public static class OfertasEscolhidas
     {
         ArgumentNullException.ThrowIfNull(ofertas);
 
-        return ofertas.ToDictionary(static o => o.OfertaCursoOrigemId, Nome);
+        return ofertas.ToDictionary(static o => o.OfertaCursoOrigemId, static o => o.Nome);
     }
 
     /// <summary>As ofertas de cada inscrito do lote, pelo nome congelado na versão dele.</summary>
@@ -62,10 +55,4 @@ public static class OfertasEscolhidas
         return resultado;
     }
 
-    private static string Nome(OfertaDeCursoCertameDto oferta) =>
-        string.Join(
-            " — ",
-            $"{oferta.CursoNome} ({oferta.CursoGrau})",
-            oferta.UnidadeOfertanteNome,
-            string.Join(" e ", oferta.Turnos.Select(static t => RotuloDoTurno.GetValueOrDefault(t, t))));
 }

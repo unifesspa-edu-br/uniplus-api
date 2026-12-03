@@ -130,7 +130,25 @@ public sealed record OfertaDeCursoCertameDto(
     string CursoNome,
     string CursoGrau,
     string UnidadeOfertanteNome,
-    IReadOnlyList<string> Turnos);
+    string CidadeDoLocalDeOferta,
+    string RegimeDeTurno,
+    IReadOnlyList<string> Turnos)
+{
+    private static readonly Dictionary<string, string> Rotulos = new(StringComparer.Ordinal)
+    {
+        ["MATUTINO"] = "Matutino", ["VESPERTINO"] = "Vespertino", ["NOTURNO"] = "Noturno", ["INTEGRAL"] = "Integral",
+    };
+
+    public string Nome
+    {
+        get
+        {
+            string turnos = string.Join(" e ", Turnos.Select(static turno => Rotulos.GetValueOrDefault(turno, turno)));
+            string periodo = RegimeDeTurno == "INTEGRAL" ? $"{Rotulos[RegimeDeTurno]} ({turnos})" : turnos;
+            return $"{CursoNome} ({CursoGrau}) — {UnidadeOfertanteNome} — {CidadeDoLocalDeOferta} — {periodo}";
+        }
+    }
+}
 
 /// <summary>
 /// Quantas opções de curso a inscrição admite neste certame — uma ou duas. É regra do edital: o

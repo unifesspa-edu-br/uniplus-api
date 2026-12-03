@@ -34,12 +34,14 @@ internal static class LeituraDoCertameVagas
             || !PrimitivasDaProjecao.TentarTexto(objeto, "cursoNome", out string cursoNome)
             || !PrimitivasDaProjecao.TentarTexto(objeto, "cursoGrau", out string cursoGrau)
             || !PrimitivasDaProjecao.TentarTexto(objeto, "unidadeOfertanteNome", out string unidade)
+            || !PrimitivasDaProjecao.TentarTexto(objeto, "cidadeDoLocalDeOferta", out string cidade)
+            || !PrimitivasDaProjecao.TentarTexto(objeto, "regimeDeTurno", out string regime)
             || !PrimitivasDaProjecao.TentarTextos(objeto, "turnos", out List<string>? turnos))
         {
             return false;
         }
 
-        oferta = new OfertaDeCursoCertameDto(id, cursoNome, cursoGrau, unidade, turnos);
+        oferta = new OfertaDeCursoCertameDto(id, cursoNome, cursoGrau, unidade, cidade, regime, turnos);
         return true;
     }
 

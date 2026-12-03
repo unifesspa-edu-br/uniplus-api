@@ -38,8 +38,8 @@ public sealed class DetalheDoLoteDeNotasMontadorTests
     private static void ConferirOfertas(LoteDeNotasDoEnemDto resultado, Guid inscricaoA, Guid inscricaoB, Guid ofertaId)
     {
         IReadOnlyList<AusenteDoLoteDto> ausentes = resultado.Ausentes ?? throw new InvalidOperationException("Ausentes não foram montados.");
-        ausentes.Single(a => a.InscricaoId == inscricaoA).Ofertas.Should().Equal(new OfertaEscolhidaDto(ofertaId, "Curso A (Bacharelado) — Campus Universitário de Marabá — Matutino", 1));
-        ausentes.Single(a => a.InscricaoId == inscricaoB).Ofertas.Should().Equal(new OfertaEscolhidaDto(ofertaId, "Curso B (Bacharelado) — Campus Universitário de Marabá — Matutino", 1));
+        ausentes.Single(a => a.InscricaoId == inscricaoA).Ofertas.Should().Equal(new OfertaEscolhidaDto(ofertaId, "Curso A (Bacharelado) — Campus Universitário de Marabá — Marabá — Matutino", 1));
+        ausentes.Single(a => a.InscricaoId == inscricaoB).Ofertas.Should().Equal(new OfertaEscolhidaDto(ofertaId, "Curso B (Bacharelado) — Campus Universitário de Marabá — Marabá — Matutino", 1));
     }
 
     private static void ConfigurarVersoes(IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs,
