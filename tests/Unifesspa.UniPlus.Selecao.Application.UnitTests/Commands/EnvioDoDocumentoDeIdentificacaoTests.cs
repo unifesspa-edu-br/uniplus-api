@@ -36,18 +36,22 @@ public sealed class EnvioDoDocumentoDeIdentificacaoTests
     }
 
     [Theory]
-    [InlineData(null)]
-    [InlineData("2040-01-01")]
-    public async Task Submeter_CinComDataDeValidadeOpcional_AceitaEGravaQuandoInformada(string? data)
+    [InlineData("1966-01-16", null, "CIN_DATA_VALIDADE")]
+    [InlineData("1966-01-15", false, null)]
+    [InlineData("1966-01-15", true, "CIN_DATA_VALIDADE")]
+    [InlineData(null, null, "DATA_NASCIMENTO")]
+    public async Task Submeter_ValidadeDaCin_DependeDaIdadeNoEnvio(string? nascimento, bool? temValidade, string? obrigatorio)
     {
         CenarioDoEnvioDeTeste cenario = new(PersonasDeTeste.FernandaDrumond, MontarVersaoComItemObrigatorioETermo());
         InscricaoRequest pedido = PedidoComDocumento(cenario, "CIN");
         Dictionary<string, JsonElement> respostas = new(pedido.Respostas!, StringComparer.Ordinal);
-        if (data is not null) respostas["CIN_DATA_VALIDADE"] = JsonSerializer.SerializeToElement(data);
+        respostas.Remove("CIN_DATA_VALIDADE");
+        if (nascimento is null) respostas.Remove("DATA_NASCIMENTO");
+        else respostas["DATA_NASCIMENTO"] = JsonSerializer.SerializeToElement(nascimento);
+        if (temValidade.HasValue) respostas["CIN_TEM_DATA_DE_VALIDADE"] = JsonSerializer.SerializeToElement(temValidade.Value);
         Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync(pedido with { Respostas = respostas });
-        resultado.IsSuccess.Should().BeTrue(string.Join("; ", resultado.Errors.Select(static e => $"{e.Field}: {e.Error.Code}")));
-        if (data is null) cenario.Inscricao.Formulario.Preenchimento.Respostas.Should().NotContainKey("CIN_DATA_VALIDADE");
-        else cenario.Inscricao.Formulario.Preenchimento.Respostas["CIN_DATA_VALIDADE"].GetString().Should().Be(data);
+        if (obrigatorio is null) resultado.IsSuccess.Should().BeTrue(string.Join("; ", resultado.Errors.Select(static e => e.Error.Code)));
+        else resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal((obrigatorio, InscricaoErrorCodes.ItemObrigatorioAusente));
     }
 
     [Fact]
@@ -127,5 +131,6 @@ public sealed class EnvioDoDocumentoDeIdentificacaoTests
         respostas["DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("Órgão fictício");
         respostas["DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO"] = JsonSerializer.SerializeToElement("2010-01-01");
         respostas["DOCUMENTO_IDENTIFICACAO_UF"] = JsonSerializer.SerializeToElement("PA");
+        respostas["CIN_DATA_VALIDADE"] = JsonSerializer.SerializeToElement("2040-01-01");
     }
 }

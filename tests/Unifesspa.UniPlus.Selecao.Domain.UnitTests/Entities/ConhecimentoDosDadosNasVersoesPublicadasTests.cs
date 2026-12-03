@@ -39,7 +39,7 @@ public sealed class ConhecimentoDosDadosNasVersoesPublicadasTests
     private static CodigoDoFormulario Codigo(PapelDoFormularioDeTeste papel) => FormularioDeTeste.CodigoDoPapel(papel);
 
     private static ConhecimentoDosDados DoProcesso(Cenario cenario) =>
-        ConhecimentoDosDados.Da(cenario.Processo.Declaracao(), CadastrosDeTeste.SemDadosNoCatalogo) with { Publicadas = HistoricoDasVersoesPublicadas.Lido(cenario.Publicadas) };
+        ConhecimentoDosDados.Da(cenario.Processo.Declaracao(), CadastrosDeTeste.ComOsDerivadosDoSistema) with { Publicadas = HistoricoDasVersoesPublicadas.Lido(cenario.Publicadas) };
 
     [Fact(DisplayName = "Antes da primeira publicação toda resposta é garantida")]
     public void SemVersoesPublicadas_NadaEhRecusado()

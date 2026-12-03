@@ -47,9 +47,12 @@ internal sealed class CenarioDaInscricaoGravada
         ["ORIENTACAO_SEXUAL"] = new(TipoDoValorDeResposta.Opcao, Multivalorado: false, Identificador: false, CifraIndividual: true),
     };
 
+    // O número genérico é um campo adicional do cenário, usado nas provas de cifra; não integra o conjunto básico.
+    private static readonly string[] DadosAdicionais = ["DOCUMENTO_IDENTIFICACAO_NUMERO"];
+
     internal static readonly RespostasAdmitidas Admitidas = new(
         DefinicoesDasRespostas,
-        new HashSet<string>(StringComparer.Ordinal) { "CPF", "NOME_SOCIAL", "DESEJA_NOME_SOCIAL", "DATA_NASCIMENTO", "MODALIDADES", "ENDERECO_RESIDENCIAL", "RG_NUMERO", "DOCUMENTO_IDENTIFICACAO", "DOCUMENTO_IDENTIFICACAO_NUMERO", "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR", "DOCUMENTO_IDENTIFICACAO_UF", "DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO", "SEXO_CIVIL", "IDENTIDADE_GENERO", "ORIENTACAO_SEXUAL" },
+        new HashSet<string>(["CPF", "NOME_SOCIAL", "DESEJA_NOME_SOCIAL", "DATA_NASCIMENTO", "MODALIDADES", "ENDERECO_RESIDENCIAL", "RG_NUMERO", "DOCUMENTO_IDENTIFICACAO", "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR", "DOCUMENTO_IDENTIFICACAO_UF", "DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO", "SEXO_CIVIL", "IDENTIDADE_GENERO", "ORIENTACAO_SEXUAL", .. DadosAdicionais], StringComparer.Ordinal),
         new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
         {
             ["COMPOSICAO_FAMILIAR"] = new HashSet<string>(StringComparer.Ordinal) { "RG_NUMERO", "PARENTESCO_MEMBRO_FAMILIA" },

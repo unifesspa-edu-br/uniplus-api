@@ -120,7 +120,7 @@ public sealed class OrgaosEmissoresNaInscricaoTests
         (Guid processoId, _) = await PublicarEDivulgarAsync(db, processo, await OpcoesDaPublicacaoAsync(db, processo), relogio: DentroDoPeriodo);
         string etag = await _cenario.IniciarComoFernandaAsync(db, processoId);
         Result<InscricaoDto> salvo = await SalvarCinAsync(db, processo, processoId, etag);
-        InscricaoRequest rg = PedidoDeEnvio(processo, new Dictionary<string, JsonElement> { ["DOCUMENTO_IDENTIFICACAO"] = JsonSerializer.SerializeToElement("RG") });
+        InscricaoRequest rg = PedidoDeEnvio(processo, RespostasDoDocumento("RG", "RG_ORGAO_EMISSOR", "SSP"));
 
         Result<ReciboDaInscricaoDto> envio = await _cenario.EnviarAsync(db, processoId, rg, salvo.Value!.ETag, "00000873");
 
@@ -177,6 +177,7 @@ public sealed class OrgaosEmissoresNaInscricaoTests
         ["NACIONALIDADE"] = JsonSerializer.SerializeToElement("NATO"),
         ["COR_RACA"] = JsonSerializer.SerializeToElement("NAO_INFORMADO"),
         ["DOCUMENTO_IDENTIFICACAO"] = JsonSerializer.SerializeToElement(documento),
+        ["CIN_DATA_VALIDADE"] = JsonSerializer.SerializeToElement("2030-01-01"),
         ["DOCUMENTO_IDENTIFICACAO_UF"] = JsonSerializer.SerializeToElement("PA"),
         ["DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO"] = JsonSerializer.SerializeToElement("2010-01-01"),
         [campo] = JsonSerializer.SerializeToElement(orgao),

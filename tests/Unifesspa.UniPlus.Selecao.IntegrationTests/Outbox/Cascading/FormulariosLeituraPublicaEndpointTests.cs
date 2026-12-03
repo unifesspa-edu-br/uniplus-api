@@ -81,7 +81,9 @@ public sealed class FormulariosLeituraPublicaEndpointTests
         root.GetProperty("paginas").EnumerateArray().Select(static e => e.GetProperty("codigo").GetString())
             .Should().Equal(ConjuntoBasicoDaInscricao.CodigoDaSecao, "DADOS", "REVISAO");
         root.GetProperty("termos").GetArrayLength().Should().Be(0);
-        root.GetProperty("pressupostos").GetProperty("dados").GetArrayLength().Should().Be(0);
+        JsonElement pressuposto = root.GetProperty("pressupostos").GetProperty("dados").EnumerateArray().Should().ContainSingle().Subject;
+        pressuposto.GetProperty("dadoCodigo").GetString().Should().Be("IDADE_NA_DATA_DO_ENVIO");
+        pressuposto.GetProperty("calculadoDe").EnumerateArray().Select(static d => d.GetString()).Should().Equal("DATA_NASCIMENTO");
     }
 
     private static void ConferirCorRacaDoFormularioPublicado(JsonElement raiz)

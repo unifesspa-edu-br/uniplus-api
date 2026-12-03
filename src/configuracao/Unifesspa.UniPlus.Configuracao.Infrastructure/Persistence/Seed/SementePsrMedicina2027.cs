@@ -282,11 +282,11 @@ public static class SementePsrMedicina2027
     /// cotas da lei, que deriva do egresso e da opção pelas vagas de escola pública.
     /// </summary>
     private static IReadOnlyDictionary<string, IReadOnlyCollection<string>> DerivacoesDaInscricao { get; } =
-        new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)
+        DerivadosDoSistema.ComAsDoSistema(new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)
         {
             [OrigemEscolar.DadoEgresso] = [.. OrigemEscolar.DependenciasDoEgresso],
             [OpcaoPelasCotasDaLei.Dado] = [.. OpcaoPelasCotasDaLei.DependenciasDaOpcao],
-        };
+        });
 
     /// <summary>
     /// O formato da resposta de cada dado de texto que o modelo de inscrição coleta, os de sistema e os
