@@ -54,14 +54,14 @@ public sealed class DerivadosDoSistemaInscricaoTests
     public void Calcular_SemDataDaFaixaNaLista_NaoCalculaIdade()
     {
         DerivadosCalculados resultado = DerivadosDoSistemaInscricao.Calcular(
-            Respostas(("DATA_NASCIMENTO", Texto("2008-12-10"))), [new("IDADE_MEMBRO_FAMILIA", new DateOnly(2030, 1, 1), null)], SemEnderecoConferido());
+            Respostas(("DATA_NASCIMENTO", Texto("2008-12-10"))), [new("IDADE_MEMBRO_FAMILIA", new DateOnly(2030, 1, 1), null)], SemEnderecoConferido(), new DateOnly(2026, 12, 10));
         resultado.Valores.Should().NotContainKey("FAIXA_ETARIA");
     }
 
     [Fact(DisplayName = "Sem DATA_NASCIMENTO nem ENDERECO_RESIDENCIAL, não deriva nada")]
     public void Calcular_SemRespostaNenhuma_NaoDerivaNada()
     {
-        DerivadosCalculados resultado = DerivadosDoSistemaInscricao.Calcular(Respostas(), Datas(), SemEnderecoConferido());
+        DerivadosCalculados resultado = DerivadosDoSistemaInscricao.Calcular(Respostas(), Datas(), SemEnderecoConferido(), new DateOnly(2026, 12, 10));
 
         resultado.Valores.Should().BeEmpty();
         resultado.Indeterminados.Should().BeEmpty();
@@ -74,7 +74,7 @@ public sealed class DerivadosDoSistemaInscricaoTests
     public void Calcular_ComDataNascimento_CalculaFaixaEtariaNaDataDeReferencia(string nascimento, int idadeEsperada)
     {
         DerivadosCalculados resultado = DerivadosDoSistemaInscricao.Calcular(
-            Respostas(("DATA_NASCIMENTO", Texto(nascimento))), Datas(), SemEnderecoConferido());
+            Respostas(("DATA_NASCIMENTO", Texto(nascimento))), Datas(), SemEnderecoConferido(), new DateOnly(2026, 12, 10));
 
         resultado.Valores["FAIXA_ETARIA"].GetInt32().Should().Be(idadeEsperada);
     }
@@ -82,9 +82,9 @@ public sealed class DerivadosDoSistemaInscricaoTests
     [Fact(DisplayName = "Sem data de referência no processo ou com data de nascimento que não é data, não há faixa etária, e nunca se calcula contra hoje")]
     public void Calcular_SemReferenciaOuComDataInvalida_NaoApuraFaixaEtaria()
     {
-        DerivadosDoSistemaInscricao.Calcular(Respostas(("DATA_NASCIMENTO", Texto("2008-12-10"))), [], SemEnderecoConferido())
+        DerivadosDoSistemaInscricao.Calcular(Respostas(("DATA_NASCIMENTO", Texto("2008-12-10"))), [], SemEnderecoConferido(), new DateOnly(2026, 12, 10))
             .Valores.Should().NotContainKey("FAIXA_ETARIA");
-        DerivadosDoSistemaInscricao.Calcular(Respostas(("DATA_NASCIMENTO", Texto("não é uma data"))), Datas(), SemEnderecoConferido())
+        DerivadosDoSistemaInscricao.Calcular(Respostas(("DATA_NASCIMENTO", Texto("não é uma data"))), Datas(), SemEnderecoConferido(), new DateOnly(2026, 12, 10))
             .Valores.Should().NotContainKey("FAIXA_ETARIA");
     }
 
@@ -93,7 +93,7 @@ public sealed class DerivadosDoSistemaInscricaoTests
     {
         DerivadosCalculados resultado = DerivadosDoSistemaInscricao.Calcular(
             Respostas(("ENDERECO_RESIDENCIAL", Endereco("40020000", "1504208", "PA"))), Datas(),
-            ComResidenciaResolvida("2927408", "Salvador", "BA"));
+            ComResidenciaResolvida("2927408", "Salvador", "BA"), new DateOnly(2026, 12, 10));
 
         resultado.Valores["UF_RESIDENCIA"].GetString().Should().Be("BA");
         resultado.Valores["MUNICIPIO_RESIDENCIA"].GetString().Should().Be("2927408");
@@ -105,7 +105,7 @@ public sealed class DerivadosDoSistemaInscricaoTests
     public void Calcular_EnderecoNaoResolvido_DeixaIndeterminado()
     {
         DerivadosCalculados resultado = DerivadosDoSistemaInscricao.Calcular(
-            Respostas(("ENDERECO_RESIDENCIAL", Endereco("68500000", "1504208", "PA"))), Datas(), SemEnderecoConferido());
+            Respostas(("ENDERECO_RESIDENCIAL", Endereco("68500000", "1504208", "PA"))), Datas(), SemEnderecoConferido(), new DateOnly(2026, 12, 10));
 
         resultado.Valores.Should().NotContainKey("UF_RESIDENCIA").And.NotContainKey("MUNICIPIO_RESIDENCIA");
         resultado.Indeterminados.Should().BeEquivalentTo(["UF_RESIDENCIA", "MUNICIPIO_RESIDENCIA"]);
@@ -118,7 +118,7 @@ public sealed class DerivadosDoSistemaInscricaoTests
         DomainError fora = new(ConferenciaEnderecoGeoErrorCodes.GeoIndisponivel, "O Geo não respondeu.");
 
         DerivadosCalculados resultado = DerivadosDoSistemaInscricao.Calcular(
-            Respostas(("ENDERECO_RESIDENCIAL", Endereco("68500000", "1504208", "PA"))), Datas(), SemEnderecoConferido(fora));
+            Respostas(("ENDERECO_RESIDENCIAL", Endereco("68500000", "1504208", "PA"))), Datas(), SemEnderecoConferido(fora), new DateOnly(2026, 12, 10));
 
         resultado.Indeterminados.Should().BeEquivalentTo(["UF_RESIDENCIA", "MUNICIPIO_RESIDENCIA"]);
         resultado.GeoIndisponivel.Should().Be(fora);
@@ -145,7 +145,7 @@ public sealed class DerivadosDoSistemaInscricaoTests
 
         IReadOnlyDictionary<string, DadoResolvido> apurados = await DerivadosDoSistemaInscricao.ApurarAsync(
             Respostas(("ENDERECO_RESIDENCIAL", Endereco("68500000", "1504208", "PA"))), Datas(), conferencia,
-            new HashSet<string>(["UF_RESIDENCIA"], StringComparer.Ordinal));
+            new HashSet<string>(["UF_RESIDENCIA"], StringComparer.Ordinal), new DateOnly(2026, 12, 10));
 
         apurados["UF_RESIDENCIA"].Estado.Should().Be(EstadoDado.Indeterminado);
         apurados["MUNICIPIO_RESIDENCIA"].Estado.Should().Be(EstadoDado.Indeterminado);
@@ -158,7 +158,7 @@ public sealed class DerivadosDoSistemaInscricaoTests
 
         IReadOnlyDictionary<string, DadoResolvido> apurados = await DerivadosDoSistemaInscricao.ApurarAsync(
             Respostas(("ENDERECO_RESIDENCIAL", Endereco("68500000", "1504208", "PA")), ("DATA_NASCIMENTO", Texto("2008-12-10"))),
-            Datas(), conferencia, new HashSet<string>(["FAIXA_ETARIA"], StringComparer.Ordinal));
+            Datas(), conferencia, new HashSet<string>(["FAIXA_ETARIA"], StringComparer.Ordinal), new DateOnly(2026, 12, 10));
 
         apurados.Should().ContainKey("FAIXA_ETARIA").And.NotContainKey("UF_RESIDENCIA");
         await conferencia.DidNotReceiveWithAnyArgs().ConferirCepAsync(default!, default!, default!, default);

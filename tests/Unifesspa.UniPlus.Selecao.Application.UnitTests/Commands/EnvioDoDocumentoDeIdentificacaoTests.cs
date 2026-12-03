@@ -8,7 +8,9 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static FormularioDoEnvioDeTeste;
@@ -46,6 +48,26 @@ public sealed class EnvioDoDocumentoDeIdentificacaoTests
         resultado.IsSuccess.Should().BeTrue(string.Join("; ", resultado.Errors.Select(static e => $"{e.Field}: {e.Error.Code}")));
         if (data is null) cenario.Inscricao.Formulario.Preenchimento.Respostas.Should().NotContainKey("CIN_DATA_VALIDADE");
         else cenario.Inscricao.Formulario.Preenchimento.Respostas["CIN_DATA_VALIDADE"].GetString().Should().Be(data);
+    }
+
+    [Fact]
+    public async Task Submeter_VersaoAnteriorSemIdade_NaoGravaDerivado()
+    {
+        (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao, VersaoTermoEscolhida termo) = MontarVersaoComItemObrigatorioETermo();
+        CenarioDoEnvioDeTeste cenario = new(PersonasDeTeste.FernandaDrumond, (versao, VersaoSemIdade(configuracao), termo));
+        Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync();
+        resultado.IsSuccess.Should().BeTrue(string.Join("; ", resultado.Errors.Select(static e => e.Error.Message)));
+        cenario.Inscricao.Formulario.Derivados.Should().NotContainKey("IDADE_NA_DATA_DO_ENVIO");
+        cenario.Inscricao.Formulario.DatasDeReferenciaDosDerivados.Should().NotContainKey("IDADE_NA_DATA_DO_ENVIO");
+    }
+
+    private static ConfiguracaoPublicada VersaoSemIdade(ConfiguracaoPublicada original)
+    {
+        ColetaDeclarada anterior = original.Coleta;
+        ColetaDeclarada coleta = new([.. anterior.Campos.Where(static c => c.DadoCodigo is not ("CIN_TEM_DATA_DE_VALIDADE" or "CIN_DATA_VALIDADE"))],
+            anterior.GruposColetados, anterior.Formularios, anterior.TermosExigidos, anterior.OpcoesDeclaradas, anterior.RegrasDerivacao, anterior.ReferenciaTemporalDados);
+        return new ConfiguracaoPublicada(original.Cronograma, original.Avaliacao, original.Vagas, original.Exigencias, coleta, original.DivulgacaoETaxa, original.IdentificadorLegivel)
+        { DatasDeReferenciaDosDados = original.DatasDeReferenciaDosDados };
     }
 
     [Fact]

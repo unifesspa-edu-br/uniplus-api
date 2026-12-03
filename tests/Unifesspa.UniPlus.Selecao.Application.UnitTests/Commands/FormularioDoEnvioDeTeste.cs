@@ -146,7 +146,7 @@ internal static class FormularioDoEnvioDeTeste
             new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. processoBase.DadosColetados], [.. processoBase.GruposColetados]), [.. processoBase.GruposColetados], [.. processoBase.Formularios], [.. processoBase.TermosExigidos],
                 [], [], null),
             new DivulgacaoETaxaDeclaradas(null, null), null)
-        { DatasDeReferenciaDosDados = referencias ?? [new("FAIXA_ETARIA", new DateOnly(2026, 12, 10), null)] };
+        { DatasDeReferenciaDosDados = referencias ?? [new("FAIXA_ETARIA", new DateOnly(2026, 12, 10), null)], DonosDosDadosCalculados = [new("IDADE_NA_DATA_DO_ENVIO", FormularioDeTeste.CodigoDaInscricao)] };
     }
 
     // documentosExigidos.dataReferenciaDados congelada: o conjunto básico traz DATA_NASCIMENTO,

@@ -4,8 +4,10 @@ using System.Text.Json;
 
 using Abstractions;
 
+using Domain.Entities;
 using Domain.Enums;
 using Domain.ProcessosSeletivos.Dados;
+using Domain.Services;
 using Domain.ValueObjects;
 
 using Kernel.Results;
@@ -24,6 +26,7 @@ public static class DerivadosDoSistemaInscricao
 {
     public static readonly IReadOnlyDictionary<string, DefinicaoDaResposta> DefinicoesDasRespostas = new Dictionary<string, DefinicaoDaResposta>(StringComparer.Ordinal)
     {
+        [IdadeNaDataDoEnvio] = new(TipoDoValorDeResposta.Numero, Multivalorado: false, Identificador: false),
         ["FAIXA_ETARIA"] = new(TipoDoValorDeResposta.Numero, Multivalorado: false, Identificador: false),
         [IdadeDoMembro.Idade] = new(TipoDoValorDeResposta.Numero, Multivalorado: false, Identificador: false),
         [IdadeDoMembro.Maioridade] = new(TipoDoValorDeResposta.SimOuNao, Multivalorado: false, Identificador: false),
@@ -40,6 +43,8 @@ public static class DerivadosDoSistemaInscricao
             .Concat(DefinicoesDasRespostas.Where(d => !definicoes.ContainsKey(d.Key)))
             .ToDictionary(static d => d.Key, static d => d.Value, StringComparer.Ordinal);
     }
+
+    public const string IdadeNaDataDoEnvio = "IDADE_NA_DATA_DO_ENVIO";
 
     /// <summary>O dado do endereço de que saem os derivados de residência.</summary>
     public const string EnderecoResidencial = "ENDERECO_RESIDENCIAL";
@@ -62,7 +67,7 @@ public static class DerivadosDoSistemaInscricao
     /// <param name="respostas">As respostas do estado final do envio, inclusive o endereço residencial já recusado.</param>
     /// <param name="enderecos">O que a conferência dos endereços apurou.</param>
     public static DerivadosCalculados Calcular(
-        IReadOnlyDictionary<string, JsonElement> respostas, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas, ConferenciaDosEnderecos enderecos, FormularioDaInscricao? anterior = null)
+        IReadOnlyDictionary<string, JsonElement> respostas, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas, ConferenciaDosEnderecos enderecos, DateOnly? diaDaIdade, FormularioDaInscricao? anterior = null)
     {
         ArgumentNullException.ThrowIfNull(respostas);
         ArgumentNullException.ThrowIfNull(enderecos);
@@ -74,6 +79,7 @@ public static class DerivadosDoSistemaInscricao
         {
             valores["FAIXA_ETARIA"] = JsonSerializer.SerializeToElement(idade);
         }
+        AcrescentarIdadeCalculada(valores, IdadeNaDataDoEnvio, respostas, diaDaIdade);
 
         return ResidenciaPreservada(respostas, anterior, valores, nomes) ?? CalcularResidencia(respostas, enderecos, valores, nomes);
     }
@@ -96,6 +102,12 @@ public static class DerivadosDoSistemaInscricao
     private static bool DependenciaPreservada(string codigo, IReadOnlyDictionary<string, JsonElement> respostas, FormularioDaInscricao anterior) =>
         respostas.TryGetValue(codigo, out JsonElement declarada) && anterior.Preenchimento.Respostas.TryGetValue(codigo, out JsonElement gravada)
         && JsonElement.DeepEquals(declarada, gravada);
+
+    private static void AcrescentarIdadeCalculada(Dictionary<string, JsonElement> valores, string codigo,
+        IReadOnlyDictionary<string, JsonElement> respostas, DateOnly? dia)
+    {
+        if (FaixaEtaria(respostas, dia) is { } idade) valores[codigo] = JsonSerializer.SerializeToElement(idade);
+    }
 
     private static DerivadosCalculados CalcularResidencia(
         IReadOnlyDictionary<string, JsonElement> respostas, ConferenciaDosEnderecos enderecos,
@@ -128,12 +140,12 @@ public static class DerivadosDoSistemaInscricao
         IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas,
         IConferenciaEnderecoGeo conferencia,
         IReadOnlySet<string> pedidos,
-        CancellationToken cancellationToken = default) =>
-        ApurarAsync(respostas, datas, conferencia, pedidos, null, cancellationToken);
+        DateOnly? diaDaIdade, CancellationToken cancellationToken = default) =>
+        ApurarAsync(respostas, datas, conferencia, pedidos, diaDaIdade, null, cancellationToken);
 
     internal static async Task<IReadOnlyDictionary<string, DadoResolvido>> ApurarAsync(
         IReadOnlyDictionary<string, JsonElement> respostas, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas,
-        IConferenciaEnderecoGeo conferencia, IReadOnlySet<string> pedidos, FormularioDaInscricao? anterior, CancellationToken cancellationToken)
+        IConferenciaEnderecoGeo conferencia, IReadOnlySet<string> pedidos, DateOnly? diaDaIdade, FormularioDaInscricao? anterior, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(respostas);
         ArgumentNullException.ThrowIfNull(conferencia);
@@ -141,18 +153,31 @@ public static class DerivadosDoSistemaInscricao
 
         Dictionary<string, DadoResolvido> apurados = new(StringComparer.Ordinal);
         AcrescentarFaixaEtaria(apurados, respostas, ReferenciaDaFaixaEtaria(datas, anterior), pedidos, anterior);
+        AcrescentarIdadeNoEnvio(apurados, respostas, diaDaIdade, pedidos);
 
-        if (pedidos.Overlaps(DadosDaResidencia))
-        {
-            ResidenciaApurada residencia = await ResidenciaAsync(respostas, conferencia, cancellationToken).ConfigureAwait(false);
-            AcrescentarResidencia(apurados, residencia);
-        }
-
+        await ApurarResidenciaAsync(apurados, respostas, conferencia, pedidos, cancellationToken).ConfigureAwait(false);
         return apurados;
+    }
+
+    private static async Task ApurarResidenciaAsync(Dictionary<string, DadoResolvido> apurados,
+        IReadOnlyDictionary<string, JsonElement> respostas, IConferenciaEnderecoGeo conferencia,
+        IReadOnlySet<string> pedidos, CancellationToken cancellationToken)
+    {
+        if (pedidos.Overlaps(DadosDaResidencia))
+            AcrescentarResidencia(apurados, await ResidenciaAsync(respostas, conferencia, cancellationToken).ConfigureAwait(false));
     }
 
     internal static DateOnly? ReferenciaDaFaixaEtaria(IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas, FormularioDaInscricao? anterior) =>
         anterior?.ReferenciaDaFaixaEtaria ?? datas.FirstOrDefault(static item => string.Equals(item.Dado, "FAIXA_ETARIA", StringComparison.Ordinal))?.Data;
+
+    internal static bool IdadeCitada(ConfiguracaoAvaliavel configuracao) =>
+        AvaliacaoDaInscricao.DerivadosDoSistemaCitados(configuracao).Contains(IdadeNaDataDoEnvio)
+        || RecorteDoFormulario.DaDefinicaoInteira(configuracao.Definicao).Pressupostos.Contains(IdadeNaDataDoEnvio, StringComparer.Ordinal);
+
+    internal static DateOnly? DiaDaIdade(Inscricao inscricao, DateOnly dia) =>
+        inscricao.Formulario.DatasDeReferenciaDosDerivados.TryGetValue(IdadeNaDataDoEnvio, out DateOnly gravado)
+            ? gravado : inscricao.EhRascunho ? dia : null;
+
 
     private static void AcrescentarFaixaEtaria(
         Dictionary<string, DadoResolvido> apurados, IReadOnlyDictionary<string, JsonElement> respostas,
@@ -161,6 +186,18 @@ public static class DerivadosDoSistemaInscricao
         if (pedidos.Contains("FAIXA_ETARIA"))
         {
             apurados["FAIXA_ETARIA"] = FaixaEtaria(respostas, dataReferenciaDados, anterior) is { } idade
+                ? DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(idade))
+                : DadoResolvido.Indeterminado();
+        }
+    }
+
+    private static void AcrescentarIdadeNoEnvio(
+        Dictionary<string, DadoResolvido> apurados, IReadOnlyDictionary<string, JsonElement> respostas,
+        DateOnly? dia, IReadOnlySet<string> pedidos)
+    {
+        if (pedidos.Contains(IdadeNaDataDoEnvio))
+        {
+            apurados[IdadeNaDataDoEnvio] = FaixaEtaria(respostas, dia) is { } idade
                 ? DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(idade))
                 : DadoResolvido.Indeterminado();
         }
@@ -205,7 +242,7 @@ public static class DerivadosDoSistemaInscricao
         return dataReferenciaDados is { } referencia
         && respostas.TryGetValue("DATA_NASCIMENTO", out JsonElement dataNascimentoElemento)
         && DiaDoCalendario.Ler(dataNascimentoElemento) is { } nascimento
-            ? IdadeDoMembro.AnosCompletos(nascimento, referencia)
+            ? IdadeEmAnos(nascimento, referencia)
             : null;
     }
 
@@ -238,6 +275,7 @@ public static class DerivadosDoSistemaInscricao
             : await conferencia.ConferirMunicipioAsync(codigoIbge, uf, cancellationToken).ConfigureAwait(false);
         return conferido.IsSuccess ? new ResidenciaApurada(uf, codigoIbge) : ResidenciaApurada.Indeterminada;
     }
+    internal static int IdadeEmAnos(DateOnly nascimento, DateOnly referencia) => IdadeDoMembro.AnosCompletos(nascimento, referencia);
 }
 
 /// <summary>

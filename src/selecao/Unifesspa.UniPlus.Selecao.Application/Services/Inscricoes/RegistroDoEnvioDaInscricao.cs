@@ -37,8 +37,16 @@ public sealed class RegistroDoEnvioDaInscricao(
         EnvioPreparado pedido = envio.Entrada.Pedido;
         return pedido.Inscricao.Submeter(numero,
             PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(pedido.Request.OfertaCursoId, pedido.Request.OfertaCursoSegundaOpcaoId), pedido.Recebido.Respostas, pedido.Recebido.Grupos, pedido.Recebido.Aceites).ComAvaliacao(envio.Avaliacao.Formulario), envio.Admitidas,
-            new ApuracaoDoEnvio(envio.Avaliacao, envio.Entrada.Derivados.Valores, DerivadosDoSistemaInscricao.DefinicoesDasRespostas, arquivos, new MunicipiosConferidos(envio.Municipios.Nomes, envio.Entrada.Endereco.Cidades, envio.Entrada.Derivados.Nomes))
+            new ApuracaoDoEnvio(envio.Avaliacao, envio.Entrada.Derivados.Valores, DerivadosDoSistemaInscricao.DefinicoesDasRespostas, arquivos, new MunicipiosConferidos(envio.Municipios.Nomes, envio.Entrada.Endereco.Cidades, envio.Entrada.Derivados.Nomes), DatasDaIdade(envio))
             { ReferenciaDaFaixaEtaria = DerivadosDoSistemaInscricao.ReferenciaDaFaixaEtaria(pedido.Contexto.DatasDeReferenciaDosDados, pedido.Inscricao.Formulario) }, precondicao, pedido.Instante);
+    }
+
+    private static Dictionary<string, DateOnly> DatasDaIdade(EnvioConferido envio)
+    {
+        string codigo = DerivadosDoSistemaInscricao.IdadeNaDataDoEnvio;
+        if (!envio.Entrada.Derivados.Valores.ContainsKey(codigo)) return new Dictionary<string, DateOnly>();
+        DateOnly dia = envio.Entrada.Pedido.Inscricao.Formulario.DatasDeReferenciaDosDerivados.GetValueOrDefault(codigo, envio.Entrada.Envio.Dia);
+        return new Dictionary<string, DateOnly>(StringComparer.Ordinal) { [codigo] = dia };
     }
 
     private async Task<Result<ReciboDaInscricaoDto>> RegistrarEvidenciaAsync(

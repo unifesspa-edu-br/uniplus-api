@@ -24003,6 +24003,7 @@
           "versaoFormularioId",
           "respostas",
           "derivados",
+          "datasDeReferenciaDosDerivados",
           "grupos",
           "aceites"
         ],
@@ -24019,6 +24020,13 @@
           "derivados": {
             "type": "object",
             "description": "O que o sistema calculou das respostas. O munic\u00EDpio de resid\u00EAncia vem na mesma forma do munic\u00EDpio das respostas: { \u0022codigo\u0022, \u0022rotulo\u0022 } na inscri\u00E7\u00E3o enviada."
+          },
+          "datasDeReferenciaDosDerivados": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "format": "date"
+            }
           },
           "grupos": {
             "type": "object",

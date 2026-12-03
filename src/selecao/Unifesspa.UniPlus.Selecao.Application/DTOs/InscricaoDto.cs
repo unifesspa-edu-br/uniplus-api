@@ -90,6 +90,7 @@ public sealed record InscricaoDto
         inscricao.Formulario.VersaoFormularioId,
         inscricao.Formulario.Preenchimento.Respostas,
         inscricao.Formulario.Derivados,
+        inscricao.Formulario.DatasDeReferenciaDosDerivados,
         inscricao.Formulario.Preenchimento.Grupos.ToDictionary(
             static g => g.Key,
             g => (IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>)
