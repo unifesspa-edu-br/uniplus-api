@@ -332,19 +332,11 @@ public sealed class Inscricao : EntityBase
     }
 
     private ComprovanteInscricao EmitirComprovante(string numero, DateTimeOffset instante, ApuracaoDoEnvio apuracao, ModalidadesDoEnvio modalidades) =>
-        ComprovanteInscricao.Emitir(Id, numero, instante, PreenchimentoDoComprovante(),
+        ComprovanteInscricao.Emitir(Id, numero, instante, Formulario.PreenchimentoParaOComprovante(),
             Formulario.SemNumerosDeDocumento(Formulario.Derivados)
                 .Where(static d => d.Key is not (AvaliacaoDaInscricao.DadoDaModalidade or AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao))
                 .ToDictionary(static d => d.Key, static d => d.Value, StringComparer.Ordinal),
             apuracao.DocumentosDoComprovante(), modalidades);
-
-    private PreenchimentoDoCandidato PreenchimentoDoComprovante()
-    {
-        IReadOnlyDictionary<string, JsonElement> respostas = Formulario.SemNumerosDeDocumento(Formulario.Preenchimento.Respostas);
-        return PreenchimentoDoCandidato.Criar(Formulario.Preenchimento.Opcoes, Formulario.SemCifraIndividual(respostas),
-            Formulario.SemNumerosDeDocumentoNosGrupos(Formulario.Preenchimento.Grupos), Formulario.Preenchimento.Aceites)
-            .ComRespostasSensiveis(Formulario.ApenasCifraIndividual(respostas));
-    }
 
     /// <summary>
     /// Acumula as recusas locais na ordem do envio, antes das modalidades e das conferências externas.
