@@ -143,8 +143,7 @@ public sealed class ComprovanteDaInscricaoEndpointTests
     }
 
     private static ComprovanteInscricao Comprovante(Guid inscricaoId) =>
-        ComprovanteInscricao.Emitir(
-                inscricaoId, "000001", DateTimeOffset.UtcNow, null,
-                new Dictionary<string, JsonElement>(StringComparer.Ordinal), new Dictionary<string, JsonElement>(StringComparer.Ordinal),
-                new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), [], []);
+        ComprovanteInscricao.Emitir(inscricaoId, "000001", DateTimeOffset.UtcNow,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(StringComparer.Ordinal), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), []),
+            new Dictionary<string, JsonElement>(StringComparer.Ordinal), [], ModalidadesDoEnvio.DoComprovante(null, null));
 }

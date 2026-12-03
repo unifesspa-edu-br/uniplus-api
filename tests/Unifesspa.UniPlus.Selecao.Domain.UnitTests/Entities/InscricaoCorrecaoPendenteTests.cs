@@ -111,6 +111,23 @@ public sealed class InscricaoCorrecaoPendenteTests
         inscricao.Revisao.Should().Be(revisao + 1);
     }
 
+    [Fact]
+    public void Submeter_CorrecaoPendenteComIndicacao_EmiteNovoComprovante()
+    {
+        Inscricao inscricao = InscricaoEnviadaComFormularios();
+        CorrecoesDaInscricao correcoes = CriarCorrecoes(inscricao);
+        RespostasAdmitidas admitidas = AdmitidasPara(inscricao) with { OpcoesDeCurso = new(1, true) };
+        PreenchimentoDoCandidato pedido = PreenchimentoDoCandidato.Criar(
+            OpcoesDeCursoDaInscricao.Reidratar(OfertaDoProcesso, null, OfertaDoProcesso), Respostas(), SemGrupos(), SemAceites());
+        inscricao.SalvarNaCorrecao(correcoes, pedido, admitidas, PrecondicaoIfMatch.DeTags([inscricao.ETag])).IsSuccess.Should().BeTrue();
+        Inscricao visao = inscricao.ComAsCorrecoes(correcoes);
+        Result<ComprovanteInscricao> resultado = visao.Submeter("000123", visao.Formulario.Preenchimento, admitidas,
+            Apuracao(FormularioDeTeste.AvaliacaoSemOcultos), PrecondicaoIfMatch.DeTags([visao.ETag]), Instante());
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.OfertaCursoListaDeEsperaId.Should().Be(OfertaDoProcesso);
+        resultado.Value.IntegridadeConfere().Should().BeTrue();
+    }
+
     private static Inscricao InscricaoEnviadaComFormularios()
     {
         Inscricao inscricao = NovaInscricaoEnviada();

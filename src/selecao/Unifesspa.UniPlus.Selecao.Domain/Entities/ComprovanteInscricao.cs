@@ -102,56 +102,38 @@ public sealed class ComprovanteInscricao : IForensicEntity
     // Construtor de materialização do EF Core.
     private ComprovanteInscricao() { }
 
-    public static ComprovanteInscricao Emitir(
-        Guid inscricaoId,
-        string numeroInscricao,
-        DateTimeOffset instante,
-        Guid? ofertaCursoId,
-        IReadOnlyDictionary<string, JsonElement> respostas,
-        IReadOnlyDictionary<string, JsonElement> derivados,
-        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos,
-        IReadOnlyList<AceiteDeTermo> aceites,
-        IReadOnlyList<DocumentoDoComprovante> documentos,
-        IReadOnlyList<ModalidadeDeConcorrencia>? modalidades = null,
-        IReadOnlyDictionary<string, JsonElement>? respostasSensiveis = null,
-        Guid? ofertaCursoSegundaOpcaoId = null,
-        IReadOnlyList<ModalidadeDeConcorrencia>? modalidadesSegundaOpcao = null)
+    public static ComprovanteInscricao Emitir(Guid inscricaoId, string numeroInscricao, DateTimeOffset instante,
+        PreenchimentoDoCandidato preenchimento, IReadOnlyDictionary<string, JsonElement> derivados,
+        IReadOnlyList<DocumentoDoComprovante> documentos, ModalidadesDoEnvio modalidades)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(numeroInscricao);
-        ArgumentNullException.ThrowIfNull(respostas);
+        ArgumentNullException.ThrowIfNull(preenchimento);
         ArgumentNullException.ThrowIfNull(derivados);
-        ArgumentNullException.ThrowIfNull(grupos);
-        ArgumentNullException.ThrowIfNull(aceites);
         ArgumentNullException.ThrowIfNull(documentos);
-
-        Dictionary<string, JsonElement> respostasGravadas = NaFormaGravada(respostas);
-        Dictionary<string, JsonElement> derivadosGravados = NaFormaGravada(derivados);
-        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> gruposGravados = grupos.ToDictionary(
-            static g => g.Key,
-            static g => (IReadOnlyList<OcorrenciaDeGrupoInscricao>)
-                [.. g.Value.Select(static o => o with { Respostas = NaFormaGravada(o.Respostas) })],
-            StringComparer.Ordinal);
-
-        return new ComprovanteInscricao
-        {
-            InscricaoId = inscricaoId,
-            NumeroInscricao = numeroInscricao,
-            Instante = instante,
-            HashIntegridade = HashDoConteudo(
-                numeroInscricao, instante, ofertaCursoId, respostasGravadas, derivadosGravados, gruposGravados, aceites, documentos, modalidades,
-                (respostasSensiveis ?? new Dictionary<string, JsonElement>()).Keys, ofertaCursoSegundaOpcaoId, modalidadesSegundaOpcao),
-            Grupos = gruposGravados,
-            OfertaCursoId = ofertaCursoId,
-            OfertaCursoSegundaOpcaoId = ofertaCursoSegundaOpcaoId,
-            Respostas = respostasGravadas,
-            Derivados = derivadosGravados,
-            Aceites = aceites,
-            Documentos = documentos,
-            Modalidades = modalidades,
-            ModalidadesSegundaOpcao = modalidadesSegundaOpcao,
-            RespostasSensiveis = NaFormaGravada(respostasSensiveis),
-        };
+        ArgumentNullException.ThrowIfNull(modalidades);
+        PreenchimentoDoCandidato gravado = NaFormaGravada(preenchimento);
+        return Criar(inscricaoId, numeroInscricao, instante, gravado, NaFormaGravada(derivados), documentos, modalidades);
     }
+
+    private static PreenchimentoDoCandidato NaFormaGravada(PreenchimentoDoCandidato preenchimento) =>
+        PreenchimentoDoCandidato.Criar(preenchimento.Opcoes, NaFormaGravada(preenchimento.Respostas),
+            preenchimento.Grupos.ToDictionary(static g => g.Key, static g => (IReadOnlyList<OcorrenciaDeGrupoInscricao>)
+                [.. g.Value.Select(static o => o with { Respostas = NaFormaGravada(o.Respostas) })], StringComparer.Ordinal),
+            preenchimento.Aceites).ComRespostasSensiveis(NaFormaGravada(preenchimento.RespostasSensiveis));
+
+    private static ComprovanteInscricao Criar(Guid inscricaoId, string numero, DateTimeOffset instante,
+        PreenchimentoDoCandidato preenchimento, IReadOnlyDictionary<string, JsonElement> derivados,
+        IReadOnlyList<DocumentoDoComprovante> documentos, ModalidadesDoEnvio modalidades) => new()
+    {
+        InscricaoId = inscricaoId, NumeroInscricao = numero, Instante = instante,
+        HashIntegridade = HashDoConteudo(numero, instante, preenchimento, derivados, documentos, modalidades),
+        OfertaCursoId = preenchimento.Opcoes.Primeira, OfertaCursoSegundaOpcaoId = preenchimento.Opcoes.Segunda,
+        OfertaCursoListaDeEsperaId = preenchimento.Opcoes.ListaDeEspera,
+        Respostas = preenchimento.Respostas, Grupos = preenchimento.Grupos, Aceites = preenchimento.Aceites,
+        RespostasSensiveis = preenchimento.RespostasSensiveis, Derivados = derivados, Documentos = documentos,
+        Modalidades = modalidades.Primeira.Derivada ? modalidades.Primeira.Itens : null,
+        ModalidadesSegundaOpcao = modalidades.Segunda is { Derivada: true } ? modalidades.Segunda.Itens : null,
+    };
 
     /// <summary>Guarda as respostas de cifra individual cifradas; só o repositório, ao gravar, chama.</summary>
     public void GuardarSensiveisCifrados(byte[]? cifrados, byte[]? hmac)
@@ -175,9 +157,10 @@ public sealed class ComprovanteInscricao : IForensicEntity
     public bool IntegridadeConfere() =>
         string.Equals(
             HashIntegridade,
-            HashDoConteudo(
-                NumeroInscricao, Instante, OfertaCursoId, Respostas, Derivados, Grupos, Aceites, Documentos, Modalidades, RespostasSensiveis.Keys,
-                OfertaCursoSegundaOpcaoId, ModalidadesSegundaOpcao),
+            HashDoConteudo(NumeroInscricao, Instante,
+                PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(OfertaCursoId, OfertaCursoSegundaOpcaoId, OfertaCursoListaDeEsperaId),
+                    Respostas, Grupos, Aceites).ComRespostasSensiveis(RespostasSensiveis),
+                Derivados, Documentos, ModalidadesDoEnvio.DoComprovante(Modalidades, ModalidadesSegundaOpcao)),
             StringComparison.Ordinal);
 
     /// <summary>
@@ -232,62 +215,40 @@ public sealed class ComprovanteInscricao : IForensicEntity
         }
     }
 
-    private static string HashDoConteudo(
-        string numeroInscricao,
-        DateTimeOffset instante,
-        Guid? ofertaCursoId,
-        IReadOnlyDictionary<string, JsonElement> respostas,
-        IReadOnlyDictionary<string, JsonElement> derivados,
-        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos,
-        IReadOnlyList<AceiteDeTermo> aceites,
-        IReadOnlyList<DocumentoDoComprovante> documentos,
-        IReadOnlyList<ModalidadeDeConcorrencia>? modalidades,
-        IEnumerable<string> codigosSensiveis,
-        Guid? ofertaCursoSegundaOpcaoId,
-        IReadOnlyList<ModalidadeDeConcorrencia>? modalidadesSegundaOpcao)
+    private static string HashDoConteudo(string numeroInscricao, DateTimeOffset instante,
+        PreenchimentoDoCandidato preenchimento, IReadOnlyDictionary<string, JsonElement> derivados,
+        IReadOnlyList<DocumentoDoComprovante> documentos, ModalidadesDoEnvio modalidades)
     {
         JsonObject conteudo = new()
         {
             ["numeroInscricao"] = numeroInscricao,
             ["instante"] = HashCanonicalComputer.SerializeInstantCanonical(instante),
-            ["ofertaCursoId"] = ofertaCursoId?.ToString(),
-            ["respostas"] = Nodo(respostas),
+            ["ofertaCursoId"] = preenchimento.Opcoes.Primeira?.ToString(),
+            ["respostas"] = Nodo(preenchimento.Respostas),
             ["derivados"] = Nodo(derivados),
-            ["grupos"] = Nodo(grupos),
-            ["aceites"] = Nodo(aceites),
+            ["grupos"] = Nodo(preenchimento.Grupos),
+            ["aceites"] = Nodo(preenchimento.Aceites),
         };
 
-        // Só entra quando há documentos: o comprovante sem eles segue com o hash que sempre teve.
-        if (documentos.Count > 0)
-        {
-            conteudo["documentos"] = Nodo(documentos);
-        }
-
-        if (modalidades is not null)
-        {
-            conteudo["modalidades"] = Nodo(modalidades);
-        }
-
-        // A 2ª opção só entra quando declarada: o comprovante sem ela segue com o hash que sempre teve.
-        if (ofertaCursoSegundaOpcaoId is { } segundaOpcao)
-        {
-            conteudo["ofertaCursoSegundaOpcaoId"] = segundaOpcao.ToString();
-        }
-
-        if (modalidadesSegundaOpcao is not null)
-        {
-            conteudo["modalidadesSegundaOpcao"] = Nodo(modalidadesSegundaOpcao);
-        }
-
-        // Só os códigos, nunca os valores: apagar as colunas dos sensíveis muda o hash, e o comprovante
-        // sem sensíveis segue com o hash que sempre teve.
-        string[] codigos = [.. codigosSensiveis.Order(StringComparer.Ordinal)];
-        if (codigos.Length > 0)
-        {
-            conteudo["sensiveis"] = Nodo(codigos);
-        }
-
+        AcrescentarDocumentosEModalidades(conteudo, documentos, modalidades);
+        AcrescentarOpcoesESensiveis(conteudo, preenchimento);
         return HashCanonicalComputer.ComputeSha256Hex(HashCanonicalComputer.ComputeSnapshotBytes(conteudo));
+    }
+
+    private static void AcrescentarDocumentosEModalidades(JsonObject conteudo,
+        IReadOnlyList<DocumentoDoComprovante> documentos, ModalidadesDoEnvio modalidades)
+    {
+        if (documentos.Count > 0) conteudo["documentos"] = Nodo(documentos);
+        if (modalidades.Primeira.Derivada) conteudo["modalidades"] = Nodo(modalidades.Primeira.Itens);
+        if (modalidades.Segunda is { Derivada: true } segunda) conteudo["modalidadesSegundaOpcao"] = Nodo(segunda.Itens);
+    }
+
+    private static void AcrescentarOpcoesESensiveis(JsonObject conteudo, PreenchimentoDoCandidato preenchimento)
+    {
+        if (preenchimento.Opcoes.Segunda is { } segunda) conteudo["ofertaCursoSegundaOpcaoId"] = segunda.ToString();
+        if (preenchimento.Opcoes.ListaDeEspera is { } espera) conteudo["ofertaCursoListaDeEsperaId"] = espera.ToString();
+        string[] codigos = [.. preenchimento.RespostasSensiveis.Keys.Order(StringComparer.Ordinal)];
+        if (codigos.Length > 0) conteudo["sensiveis"] = Nodo(codigos);
     }
 
     private static JsonNode? Nodo<T>(T valor) => JsonSerializer.SerializeToNode(valor, HashCanonicalComputer.CanonicalOptions);

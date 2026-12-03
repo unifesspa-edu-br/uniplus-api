@@ -121,16 +121,9 @@ public sealed class LeitoresDeDadoDecifradoInvalidoTests
 
     private static ComprovanteInscricao ComprovanteComVinculo(byte[] vinculo)
     {
-        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(
-            Guid.NewGuid(),
-            "000001",
-            new DateTimeOffset(2026, 10, 10, 12, 0, 0, TimeSpan.Zero),
-            null,
-            new Dictionary<string, JsonElement>(),
-            new Dictionary<string, JsonElement>(),
-            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(),
-            [],
-            []);
+        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(Guid.NewGuid(), "000001", new DateTimeOffset(2026, 10, 10, 12, 0, 0, TimeSpan.Zero),
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
+            new Dictionary<string, JsonElement>(), [], ModalidadesDoEnvio.DoComprovante(null, null));
         comprovante.GuardarSensiveisCifrados([1, 2, 3], vinculo);
         return comprovante;
     }

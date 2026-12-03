@@ -71,9 +71,9 @@ public sealed class ObterComprovanteDaInscricaoQueryHandlerTests
                 new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio), 2, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
 
     private static ComprovanteNaPosicao Posicao(Inscricao inscricao, int numero, int total) => new(
-        ComprovanteInscricao.Emitir(
-            inscricao.Id, "00000001", Instante, null, new Dictionary<string, JsonElement>(), new Dictionary<string, JsonElement>(),
-            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), [], []),
+        ComprovanteInscricao.Emitir(inscricao.Id, "00000001", Instante,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
+            new Dictionary<string, JsonElement>(), [], ModalidadesDoEnvio.DoComprovante(null, null)),
         numero, total);
 
     private static Task<Result<ComprovanteDaInscricaoDto>> Ler(Cenario cenario, Guid inscricaoId, int numero, IUserContext usuario) =>

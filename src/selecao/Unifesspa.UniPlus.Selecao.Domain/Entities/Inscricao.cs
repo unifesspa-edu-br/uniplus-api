@@ -332,15 +332,19 @@ public sealed class Inscricao : EntityBase
     }
 
     private ComprovanteInscricao EmitirComprovante(string numero, DateTimeOffset instante, ApuracaoDoEnvio apuracao, ModalidadesDoEnvio modalidades) =>
-        ComprovanteInscricao.Emitir(Id, numero, instante, Formulario.Preenchimento.Opcoes.Primeira,
-            Formulario.SemCifraIndividual(Formulario.SemNumerosDeDocumento(Formulario.Preenchimento.Respostas)),
+        ComprovanteInscricao.Emitir(Id, numero, instante, PreenchimentoDoComprovante(),
             Formulario.SemNumerosDeDocumento(Formulario.Derivados)
                 .Where(static d => d.Key is not (AvaliacaoDaInscricao.DadoDaModalidade or AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao))
                 .ToDictionary(static d => d.Key, static d => d.Value, StringComparer.Ordinal),
-            Formulario.SemNumerosDeDocumentoNosGrupos(Formulario.Preenchimento.Grupos), Formulario.Preenchimento.Aceites,
-            apuracao.DocumentosDoComprovante(), modalidades.Primeira.Derivada ? modalidades.Primeira.Itens : null,
-            Formulario.ApenasCifraIndividual(Formulario.SemNumerosDeDocumento(Formulario.Preenchimento.Respostas)),
-            Formulario.Preenchimento.Opcoes.Segunda, modalidades.Segunda is { Derivada: true } ? modalidades.Segunda.Itens : null);
+            apuracao.DocumentosDoComprovante(), modalidades);
+
+    private PreenchimentoDoCandidato PreenchimentoDoComprovante()
+    {
+        IReadOnlyDictionary<string, JsonElement> respostas = Formulario.SemNumerosDeDocumento(Formulario.Preenchimento.Respostas);
+        return PreenchimentoDoCandidato.Criar(Formulario.Preenchimento.Opcoes, Formulario.SemCifraIndividual(respostas),
+            Formulario.SemNumerosDeDocumentoNosGrupos(Formulario.Preenchimento.Grupos), Formulario.Preenchimento.Aceites)
+            .ComRespostasSensiveis(Formulario.ApenasCifraIndividual(respostas));
+    }
 
     /// <summary>
     /// Acumula as recusas locais na ordem do envio, antes das modalidades e das conferências externas.
