@@ -23,12 +23,12 @@
     <PackageVersion Include="VaultSharp" Version="1.17.5.1" />
 
     <!-- CQRS & Messaging -->
-    <PackageVersion Include="WolverineFx" Version="5.41.0" />
-    <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="5.41.0" />
-    <PackageVersion Include="WolverineFx.Postgresql" Version="5.41.0" />
-    <PackageVersion Include="WolverineFx.Kafka" Version="5.41.0" />
-    <PackageVersion Include="WolverineFx.RabbitMQ" Version="5.41.0" />
-    <PackageVersion Include="WolverineFx.FluentValidation" Version="5.41.0" />
+    <PackageVersion Include="WolverineFx" Version="5.41.1" />
+    <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="5.41.1" />
+    <PackageVersion Include="WolverineFx.Postgresql" Version="5.41.1" />
+    <PackageVersion Include="WolverineFx.Kafka" Version="5.41.1" />
+    <PackageVersion Include="WolverineFx.RabbitMQ" Version="5.41.1" />
+    <PackageVersion Include="WolverineFx.FluentValidation" Version="5.41.1" />
     <PackageVersion Include="FluentValidation" Version="12.1.1" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />
 
@@ -36,7 +36,7 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.15" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
     <!-- snake_case automático para tabelas, colunas, índices, FKs (ADR-0054). -->
     <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
@@ -80,12 +80,12 @@
 
     <!-- Health Checks -->
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="10.0.5" />
-    <PackageVersion Include="Npgsql" Version="10.0.3" />
+    <PackageVersion Include="Npgsql" Version="10.0.4" />
 
     <!-- Logging & Observability -->
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
-    <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.2.0" />
+    <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.0" />
     <!-- ≥1.15.3 obrigatório no Exporter — 1.15.2 carrega GHSA-4625-4j76-fww9 + GHSA-mr8r-92fq-pj8p (NU1902 como erro). -->
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
@@ -107,8 +107,8 @@
     <!-- Validador de JSON Schema (MIT) dos testes de contrato das mensagens publicadas. -->
     <PackageVersion Include="JsonSchema.Net" Version="8.0.5" />
     <PackageVersion Include="Bogus" Version="35.6.5" />
-    <PackageVersion Include="Testcontainers" Version="4.16.0" />
-    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.16.0" />
+    <PackageVersion Include="Testcontainers" Version="4.17.0" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <!--
       SSH.NET chega como dependência transitiva do Testcontainers, que ainda resolve a
       2025.1.0 — alcançada pelo aviso GHSA-q939-rpr3-3284 (escrita arbitrária de arquivo

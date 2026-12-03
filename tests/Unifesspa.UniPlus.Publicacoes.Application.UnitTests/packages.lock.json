@@ -50,9 +50,9 @@
       },
       "Npgsql": {
         "type": "Direct",
-        "requested": "[10.0.3, )",
-        "resolved": "10.0.3",
-        "contentHash": "7nb5YzXuvWWJxB0J8DiyL3we+X4FOctZrt0fIBnucOIaIevFEEwGQVZKtiu9olXdlNAK1eNgqSral6r/jlhI4w==",
+        "requested": "[10.0.4, )",
+        "resolved": "10.0.4",
+        "contentHash": "m2VCpcU9MKD8lLxTn+YaNIRWd+Gz3y/9wIaM+2ifDF24xZ2Kvvjx4CDB2BIgobr1Gj6a/gsdmfz1sQ+kmd7liw==",
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "10.0.0"
         }
@@ -764,7 +764,7 @@
           "Unifesspa.UniPlus.Kernel": "[1.0.0, )",
           "Unifesspa.UniPlus.Publicacoes.Contracts": "[1.0.0, )",
           "Unifesspa.UniPlus.Publicacoes.Domain": "[1.0.0, )",
-          "WolverineFx": "[5.41.0, )"
+          "WolverineFx": "[5.41.1, )"
         }
       },
       "unifesspa.uniplus.publicacoes.contracts": {
@@ -806,9 +806,9 @@
       },
       "WolverineFx": {
         "type": "CentralTransitive",
-        "requested": "[5.41.0, )",
-        "resolved": "5.41.0",
-        "contentHash": "bOFNyk+q2uUOV5bgRNrRK78EjiV+BiM0W7/HSOubGlJ0rTpmyjxfYBApxPUMnLUMFJHebXEhYSfON71VxowNtA==",
+        "requested": "[5.41.1, )",
+        "resolved": "5.41.1",
+        "contentHash": "FHlBnASS5KEHV1Yt1uSSN8w+MqaFbhOib0JpgzDs7ZOQh2CwPjwIyAfVJ7xn0ti7bCHaPn/p9SLSLq+MRtROEg==",
         "dependencies": {
           "JasperFx": "1.31.0",
           "JasperFx.Events": "1.36.0",
