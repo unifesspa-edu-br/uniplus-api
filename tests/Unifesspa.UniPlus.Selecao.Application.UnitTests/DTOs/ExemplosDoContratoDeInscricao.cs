@@ -92,7 +92,7 @@ internal static class ExemplosDoContratoDeInscricao
         NomeDoProcesso = "PSS Medicina 2027",
         NumeroInscricao = "000123",
         Situacao = CodigoComRotulo<SituacaoInscricao>.De(SituacaoInscricao.Enviada),
-        OpcoesDeCurso = [new OpcaoDeCursoDaInscricaoDto(1, "Medicina", "Bacharelado"), new OpcaoDeCursoDaInscricaoDto(2, "Direito", "Bacharelado")],
+        OpcoesDeCurso = [new OpcaoDeCursoDaInscricaoDto(1, "Medicina (Bacharelado) — Unidade — Marabá — Matutino"), new OpcaoDeCursoDaInscricaoDto(2, "Direito (Bacharelado) — Unidade — Marabá — Noturno")],
         CanceladaEm = null,
         MotivoDoCancelamento = null,
         Acoes = new AcoesDaInscricaoDto(PodeContinuar: false, PodeCorrigir: true, PodeCancelar: true, PodeDescartar: false),

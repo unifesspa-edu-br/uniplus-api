@@ -152,7 +152,7 @@ public sealed class MinhasInscricoesQueryHandlerTests
         Result<IReadOnlyList<MinhaInscricaoDto>> resultado = await _apoio.ListarAsync([inscricao], [versao], registro);
 
         resultado.Value!.Single().OpcoesDeCurso.Should().Equal(
-            new OpcaoDeCursoDaInscricaoDto(1, "Direito", "Bacharelado"), new OpcaoDeCursoDaInscricaoDto(2, "Medicina", "Bacharelado"));
+            new OpcaoDeCursoDaInscricaoDto(1, "Direito (Bacharelado) — Campus Universitário de Marabá — Marabá — Matutino"), new OpcaoDeCursoDaInscricaoDto(2, "Medicina (Bacharelado) — Campus Universitário de Marabá — Marabá — Matutino"));
     }
 
     [Fact(DisplayName = "Rascunho que ainda não escolheu curso vem sem opções, e uma versão que não se lê não derruba a lista")]
@@ -185,7 +185,7 @@ public sealed class MinhasInscricoesQueryHandlerTests
         Inscricao inscricao = ApoioDaListaDeInscricoes.ComOpcoes(cpf, processoId, daInscricao.Id, primeira: medicina, segunda: null);
         Result<IReadOnlyList<MinhaInscricaoDto>> resultado = await _apoio.ListarAsync([inscricao], [daInscricao, retificada], registro);
 
-        resultado.Value!.Single().OpcoesDeCurso.Should().Equal(new OpcaoDeCursoDaInscricaoDto(1, "Medicina", "Bacharelado"));
+        resultado.Value!.Single().OpcoesDeCurso.Should().Equal(new OpcaoDeCursoDaInscricaoDto(1, "Medicina (Bacharelado) — Campus Universitário de Marabá — Marabá — Matutino"));
     }
 
     [Fact(DisplayName = "Sem a 1ª opção nomeada pela versão, a 2ª não sobe para o lugar dela")]
