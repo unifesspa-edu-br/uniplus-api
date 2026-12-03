@@ -54,7 +54,7 @@ public sealed class ListaDeEsperaNoEnvelopeFixadoTests(InscricaoDbFixture fixtur
         EnvelopeReidratado envelope = new(configuracao, original.Dados, original.HashDocumento, original.FusoHorario, original.Retificacao, original.Conformidade, original.DadosDeCatalogo);
         IRegistroCodecsEnvelope codec = Substitute.For<IRegistroCodecsEnvelope>();
         codec.LeAVersao(versao.SchemaVersion).Returns(true);
-        codec.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(envelope));
+        codec.Reidratar(Arg.Is<VersaoConfiguracao>(v => v.Id == versao.Id)).Returns(Result<EnvelopeReidratado>.Success(envelope));
         return codec;
     }
 }
