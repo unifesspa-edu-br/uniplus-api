@@ -139,6 +139,7 @@ public sealed record OfertaDeCursoCertameDto(
         ["MATUTINO"] = "Matutino", ["VESPERTINO"] = "Vespertino", ["NOTURNO"] = "Noturno", ["INTEGRAL"] = "Integral",
     };
 
+    [ObrigatorioNoContrato]
     public string Nome
     {
         get
