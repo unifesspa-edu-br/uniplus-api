@@ -108,7 +108,7 @@ internal static class VagasDoDocumentoDeTeste
         [.. partes.Select(static parte => (parte.Causa.Field, parte.Causa.Error.Code))];
 
     private static OfertaDeCursoCitada Oferta(string codigo, string curso) =>
-        new(Guid.CreateVersion7(), codigo, curso, "Bacharelado", "Campus de Marabá", ["NOTURNO"], null, null, null);
+        new(Guid.CreateVersion7(), codigo, curso, "Bacharelado", "Campus de Marabá", "Marabá", "REGULAR", ["NOTURNO"], null, null, null);
 
     private static Dictionary<string, OpcaoDeAtendimentoCitada> Opcoes(params string[] codigos) =>
         codigos.ToDictionary(static codigo => codigo, static codigo => new OpcaoDeAtendimentoCitada(Guid.CreateVersion7(), codigo, $"Nome de {codigo}"), StringComparer.Ordinal);

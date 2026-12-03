@@ -102,7 +102,7 @@ internal static class CadastrosCitadosDoProcessoDeTeste
 
     private static OfertaDeCursoCitada OfertaDeCurso(ConfiguracaoDistribuicaoVagas oferta) => new(
         oferta.OfertaCursoOrigemId, oferta.OfertaCurso!.Codigo, oferta.OfertaCurso.CursoNome, oferta.OfertaCurso.CursoGrau, oferta.OfertaCurso.UnidadeOfertanteNome,
-        oferta.OfertaCurso.Turnos, null, oferta.GrupoAreaEnem?.Codigo, oferta.GrupoAreaEnem?.Rotulo);
+        oferta.OfertaCurso.CidadeDoLocalDeOferta, oferta.OfertaCurso.RegimeDeTurno, oferta.OfertaCurso.Turnos, null, oferta.GrupoAreaEnem?.Codigo, oferta.GrupoAreaEnem?.Rotulo);
 
     private static ModalidadeNoCadastro ModalidadeNoCadastro(ModalidadeSelecionada modalidade) => Identificada(modalidade) with
     {

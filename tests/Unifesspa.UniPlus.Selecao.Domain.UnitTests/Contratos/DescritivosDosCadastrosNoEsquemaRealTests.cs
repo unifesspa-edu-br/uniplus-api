@@ -157,7 +157,7 @@ public sealed class DescritivosDosCadastrosNoEsquemaRealTests
     ];
 
     private static OfertaDeCursoCitada OfertaDeMedicina() => new(
-        Guid.CreateVersion7(), "MEDICINA_MARABA", "Medicina", "Bacharelado", "Campus Universitário de Marabá", ["MATUTINO", "VESPERTINO"], null, null, null);
+        Guid.CreateVersion7(), "MEDICINA_MARABA", "Medicina", "Bacharelado", "Campus Universitário de Marabá", "Marabá", "INTEGRAL", ["MATUTINO", "VESPERTINO"], null, null, null);
 
     private static IDescricaoDeCadastro[] DescricoesDoAtendimento()
     {

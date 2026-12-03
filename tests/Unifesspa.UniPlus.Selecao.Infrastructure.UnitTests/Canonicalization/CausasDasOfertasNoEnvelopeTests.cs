@@ -19,7 +19,7 @@ public sealed class CausasDasOfertasNoEnvelopeTests
         LeitorEnvelope leitor = new();
         LeituraDasOfertas.LerOfertas(leitor, documento);
         FieldError causa = leitor.Falha<object>().Errors.Single();
-        DomainError erro = CopiaDaOfertaDeCurso.Criar(valor, "Curso", "Grau", "Unidade", ["MATUTINO"]).Error!;
+        DomainError erro = CopiaDaOfertaDeCurso.Criar(valor, "Curso", "Grau", "Unidade", "Marabá", "REGULAR", ["MATUTINO"]).Error!;
         ConferirCausaNoDocumento.Conferir(documento, causa, "ofertas[0].ofertaCursoCodigo", erro.Code, erro.Message);
         causa.Field.Should().NotContain(valor);
         causa.Error.Message.Should().NotContain(valor);

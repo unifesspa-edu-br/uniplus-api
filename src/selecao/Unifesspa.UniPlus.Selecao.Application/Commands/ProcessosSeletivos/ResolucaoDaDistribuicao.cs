@@ -102,7 +102,7 @@ internal sealed class ResolucaoDaDistribuicao(
         }
 
         Result<CopiaDaOfertaDeCurso> nome = CopiaDaOfertaDeCurso.Criar(
-            oferta.Codigo, oferta.CursoNome, oferta.CursoGrau, oferta.UnidadeOfertanteNome, oferta.Turnos);
+            oferta.Codigo, oferta.CursoNome, oferta.CursoGrau, oferta.UnidadeOfertanteNome, oferta.CidadeDoLocalDeOferta, oferta.RegimeDeTurno, oferta.Turnos);
         _oferta = oferta;
         _nomeDaOferta = nome.Value;
         _recusasDoCadastro.AddRange(nome.Errors.Select(static causa => new FieldError("ofertaCursoId", causa.Error)));

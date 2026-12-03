@@ -78,7 +78,7 @@ public sealed class QuadroDeVagasDoRascunhoIgualAoSerializadoTests
         },
         VagasEExigencias = new()
         {
-            OfertasDeCurso = new Dictionary<string, OfertaDeCursoCitada> { [Oferta] = new(Guid.CreateVersion7(), Oferta, "Medicina", "Bacharelado", "Campus Universitário de Marabá", ["MATUTINO"], null, null, null) },
+            OfertasDeCurso = new Dictionary<string, OfertaDeCursoCitada> { [Oferta] = new(Guid.CreateVersion7(), Oferta, "Medicina", "Bacharelado", "Campus Universitário de Marabá", "Marabá", "REGULAR", ["MATUTINO"], null, null, null) },
             Modalidades = ModalidadesForaDeOrdem.ToDictionary(static modalidade => modalidade.Codigo, static modalidade => ModalidadeNoCadastro(modalidade.Codigo), StringComparer.Ordinal),
         },
     };

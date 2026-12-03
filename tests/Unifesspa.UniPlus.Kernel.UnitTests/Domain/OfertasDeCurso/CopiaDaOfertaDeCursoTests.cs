@@ -49,6 +49,8 @@ public sealed class CopiaDaOfertaDeCursoTests
     [InlineData("cursoNome", 200)]
     [InlineData("cursoGrau", 60)]
     [InlineData("unidadeOfertanteNome", 250)]
+    [InlineData("cidadeDoLocalDeOferta", 250)]
+    [InlineData("regimeDeTurno", 30)]
     [InlineData("turnos", 30)]
     public void Criar_TamanhoDosTextos_ConfereCadaLimite(string campo, int limite)
     {
@@ -63,7 +65,7 @@ public sealed class CopiaDaOfertaDeCursoTests
     public void Criar_TentativaDeAlterarTurnos_PreservaCopia()
     {
         List<string> turnos = ["MATUTINO"];
-        CopiaDaOfertaDeCurso oferta = CopiaDaOfertaDeCurso.Criar("OFERTA", "Curso", "Grau", "Unidade", turnos).Value!;
+        CopiaDaOfertaDeCurso oferta = CopiaDaOfertaDeCurso.Criar("OFERTA", "Curso", "Grau", "Unidade", "Marabá", "REGULAR", turnos).Value!;
         turnos[0] = "NOTURNO";
 
         IList<string> turnosDaCopia = (IList<string>)oferta.Turnos;
@@ -75,7 +77,7 @@ public sealed class CopiaDaOfertaDeCursoTests
     [Fact]
     public void Criar_TextosComEspacos_AparaTextosEPreservaCodigo()
     {
-        CopiaDaOfertaDeCurso oferta = CopiaDaOfertaDeCurso.Criar("OFERTA_1", " Curso ", " Grau ", " Unidade ", [" MATUTINO "]).Value!;
+        CopiaDaOfertaDeCurso oferta = CopiaDaOfertaDeCurso.Criar("OFERTA_1", " Curso ", " Grau ", " Unidade ", "Marabá", "REGULAR", [" MATUTINO "]).Value!;
         oferta.Codigo.Should().Be("OFERTA_1");
         oferta.CursoNome.Should().Be("Curso");
         oferta.CursoGrau.Should().Be("Grau");
@@ -86,11 +88,11 @@ public sealed class CopiaDaOfertaDeCursoTests
     [Fact]
     public void Criar_VariosCamposInvalidos_AcumulaNaOrdemSemRepetirValores()
     {
-        string[] valores = ["codigo!", new('N', 201), new('G', 61), new('U', 251), new('T', 31)];
-        Result<CopiaDaOfertaDeCurso> resultado = CopiaDaOfertaDeCurso.Criar(valores[0], valores[1], valores[2], valores[3], [valores[4]]);
-        resultado.Errors.Select(static erro => erro.Field).Should().Equal("ofertaCursoCodigo", "cursoNome", "cursoGrau", "unidadeOfertanteNome", "turnos");
+        string[] valores = ["codigo!", new('N', 201), new('G', 61), new('U', 251), new('C', 251), new('R', 31), new('T', 31)];
+        Result<CopiaDaOfertaDeCurso> resultado = CopiaDaOfertaDeCurso.Criar(valores[0], valores[1], valores[2], valores[3], valores[4], valores[5], [valores[6]]);
+        resultado.Errors.Select(static erro => erro.Field).Should().Equal("ofertaCursoCodigo", "cursoNome", "cursoGrau", "unidadeOfertanteNome", "cidadeDoLocalDeOferta", "regimeDeTurno", "turnos");
         resultado.Errors.Select(static erro => erro.Error.Code).Should().Equal(CopiaDaOfertaDeCursoErrorCodes.CodigoFormatoInvalido,
-            CopiaDaOfertaDeCursoErrorCodes.Invalida, CopiaDaOfertaDeCursoErrorCodes.Invalida, CopiaDaOfertaDeCursoErrorCodes.Invalida, CopiaDaOfertaDeCursoErrorCodes.Invalida);
+            CopiaDaOfertaDeCursoErrorCodes.Invalida, CopiaDaOfertaDeCursoErrorCodes.Invalida, CopiaDaOfertaDeCursoErrorCodes.Invalida, CopiaDaOfertaDeCursoErrorCodes.Invalida, CopiaDaOfertaDeCursoErrorCodes.Invalida, CopiaDaOfertaDeCursoErrorCodes.Invalida);
         foreach (FieldError erro in resultado.Errors)
         {
             foreach (string valor in valores)
@@ -100,10 +102,20 @@ public sealed class CopiaDaOfertaDeCursoTests
         }
     }
 
+    [Fact]
+    public void Equals_CidadeOuRegimeDiferente_DistingueAsCopias()
+    {
+        CopiaDaOfertaDeCurso original = CopiaDaOfertaDeCurso.Criar("OFERTA", "Curso", "Grau", "Unidade", "Marabá", "REGULAR", ["MATUTINO"]).Value!;
+        CopiaDaOfertaDeCurso cidade = CopiaDaOfertaDeCurso.Criar("OFERTA", "Curso", "Grau", "Unidade", "Xinguara", "REGULAR", ["MATUTINO"]).Value!;
+        CopiaDaOfertaDeCurso regime = CopiaDaOfertaDeCurso.Criar("OFERTA", "Curso", "Grau", "Unidade", "Marabá", "INTEGRAL", ["MATUTINO"]).Value!;
+        original.Should().NotBe(cidade).And.NotBe(regime);
+        original.ParaNovoDono().Should().Be(original);
+    }
+
     private static Result<CopiaDaOfertaDeCurso> Criar(string? codigo) =>
-        CopiaDaOfertaDeCurso.Criar(codigo, "Curso", "Grau", "Unidade", ["MATUTINO"]);
+        CopiaDaOfertaDeCurso.Criar(codigo, "Curso", "Grau", "Unidade", "Marabá", "REGULAR", ["MATUTINO"]);
 
     private static Result<CopiaDaOfertaDeCurso> CriarComTexto(string campo, string texto) =>
         CopiaDaOfertaDeCurso.Criar("OFERTA", campo == "cursoNome" ? texto : "Curso", campo == "cursoGrau" ? texto : "Grau",
-            campo == "unidadeOfertanteNome" ? texto : "Unidade", [campo == "turnos" ? texto : "MATUTINO"]);
+            campo == "unidadeOfertanteNome" ? texto : "Unidade", campo == "cidadeDoLocalDeOferta" ? texto : "Marabá", campo == "regimeDeTurno" ? texto : "REGULAR", [campo == "turnos" ? texto : "MATUTINO"]);
 }

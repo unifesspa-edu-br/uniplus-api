@@ -138,7 +138,9 @@
       "cursoNome": "Engenharia Civil",
       "cursoGrau": "Bacharelado",
       "unidadeOfertanteNome": "Faculdade de Engenharia",
-      "turnos": ["INTEGRAL"],
+      "cidadeDoLocalDeOferta": "Marabá",
+      "regimeDeTurno": "INTEGRAL",
+      "turnos": ["MATUTINO", "VESPERTINO"],
       "quadro": [{"modalidadeCodigo": "AC", "quantidade": 20}, {"modalidadeCodigo": "LB_PPI", "quantidade": 20}],
       "totalDeVagasDoEdital": 40
     }

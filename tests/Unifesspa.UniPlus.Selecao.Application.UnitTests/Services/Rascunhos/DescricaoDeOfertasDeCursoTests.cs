@@ -24,7 +24,7 @@ public sealed class DescricaoDeOfertasDeCursoTests
     };
 
     private static OfertaDeCursoCitada Oferta(string codigo, string curso, string grau, string unidade, params string[] turnos) =>
-        new(Guid.CreateVersion7(), codigo, curso, grau, unidade, turnos, null, null, null);
+        new(Guid.CreateVersion7(), codigo, curso, grau, unidade, "Marabá", "REGULAR", turnos, null, null, null);
 
     [Fact(DisplayName = "O curso, o grau, a unidade ofertante e os turnos entram depois do código da oferta, com os turnos na ordem do cadastro")]
     public async Task Descrever_OfertaViva_TrazOsDadosDaOfertaAoLadoDoCodigo()
@@ -33,7 +33,7 @@ public sealed class DescricaoDeOfertasDeCursoTests
 
         JsonNode? distribuicao = documento["distribuicaoVagas"]![0];
         DocumentoDescritoDeTeste.Chaves(distribuicao).Should().Equal(
-            "ofertaCursoCodigo", "cursoNome", "cursoGrau", "unidadeOfertanteNome", "turnos");
+            "ofertaCursoCodigo", "cursoNome", "cursoGrau", "unidadeOfertanteNome", "cidadeDoLocalDeOferta", "regimeDeTurno", "turnos");
         distribuicao!["cursoNome"]!.GetValue<string>().Should().Be("Medicina");
         distribuicao["cursoGrau"]!.GetValue<string>().Should().Be("Bacharelado");
         distribuicao["unidadeOfertanteNome"]!.GetValue<string>().Should().Be("Campus Universitário de Marabá");
