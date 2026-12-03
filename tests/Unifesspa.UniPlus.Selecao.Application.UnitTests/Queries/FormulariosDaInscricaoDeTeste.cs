@@ -106,7 +106,7 @@ internal static class FormulariosDaInscricaoDeTeste
     private static ConfiguracaoPublicada ConfiguracaoComFormularios(ProcessoSeletivo processoBase, IReadOnlyList<FormularioProcesso> formularios) => new ConfiguracaoPublicada(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. processoBase.CronogramaFases]),
             new AvaliacaoDeclarada([.. processoBase.Etapas], [.. processoBase.CriteriosDesempate], processoBase.Classificacao!),
-            new VagasDeclaradas([.. processoBase.DistribuicaoVagas], 1, processoBase.Fada is not null,
+            new VagasDeclaradas([.. processoBase.DistribuicaoVagas], new(1, false), processoBase.Fada is not null,
                 processoBase.Fada, null, processoBase.AtendimentoEspecializado!),
             new ExigenciasDeclaradas([.. processoBase.DocumentosExigidos], []),
             new ColetaDeclarada([], [], [.. formularios], [],

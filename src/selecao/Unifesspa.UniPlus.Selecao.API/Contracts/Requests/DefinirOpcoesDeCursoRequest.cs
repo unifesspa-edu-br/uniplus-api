@@ -14,4 +14,6 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 public sealed record DefinirOpcoesDeCursoRequest(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422). Aceita 1 ou 2.")]
-    int? Numero);
+    int? Numero,
+    [property: Description("O corpo substitui toda a declaração; ausente desliga o pedido do curso da lista de espera.")]
+    bool IndicaCursoDaListaDeEspera = false);

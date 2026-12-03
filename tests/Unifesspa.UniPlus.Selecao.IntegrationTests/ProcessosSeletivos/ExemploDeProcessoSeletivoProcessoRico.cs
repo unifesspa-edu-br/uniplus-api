@@ -353,7 +353,7 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
                 valor: 150.00m,
                 fundamentosCodigos: Ordem(["CADASTRO_UNICO", "DOACAO_MEDULA_OSSEA"], permutar)).Value!).IsSuccess.Should().BeTrue();
         // O exemplo rico oferta dois cursos e admite a segunda opção.
-        processo.DefinirOpcoesDeCurso(2).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesDeCurso(new(2, false)).IsSuccess.Should().BeTrue();
         DeclaracoesObrigatoriasDeTeste.Declarar(processo);
     }
 

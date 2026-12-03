@@ -14,7 +14,7 @@ public sealed class OpcoesDeCursoDaInscricaoTests
     private static RespostasAdmitidas Admitidas => new(new Dictionary<string, DefinicaoDaResposta>(),
         new HashSet<string>(), new Dictionary<string, IReadOnlySet<string>>(), new HashSet<Guid> { Primeira, Segunda },
         new Dictionary<TermoNoFormulario, TermoAdmitido>(), FormulariosDasRespostas.Vazio)
-    { NumeroDeOpcoesDeCurso = 2 };
+    { OpcoesDeCurso = new(2, false) };
 
     [Fact]
     public void Escolher_MesmasOpcoes_PossuiIgualdadePorValor()
@@ -47,7 +47,7 @@ public sealed class OpcoesDeCursoDaInscricaoTests
     {
         Guid foraDoProcesso = Guid.CreateVersion7();
         OpcoesDeCursoDaInscricao opcoes = OpcoesDeCursoDaInscricao.Reidratar(foraDoProcesso, foraDoProcesso);
-        RespostasAdmitidas admitidas = Admitidas with { NumeroDeOpcoesDeCurso = 1 };
+        RespostasAdmitidas admitidas = Admitidas with { OpcoesDeCurso = new(1, false) };
         IEnumerable<FieldError> recusas = aoEnviar ? opcoes.RecusasAoEnviar(admitidas) : opcoes.RecusasAoSalvar(admitidas);
         recusas.Select(static recusa => (recusa.Field, recusa.Error.Code, recusa.Error.Message)).Should().Equal(
             ("ofertaCursoId", InscricaoErrorCodes.OfertaForaDoProcesso, "A oferta de curso escolhida não é deste processo seletivo."),

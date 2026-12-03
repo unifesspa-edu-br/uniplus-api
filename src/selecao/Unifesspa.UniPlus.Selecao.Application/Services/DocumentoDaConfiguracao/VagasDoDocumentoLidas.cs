@@ -21,6 +21,7 @@ internal static class VagasDoDocumentoLidas
             Valor<int>(Objeto(documento, "opcoesDeCurso"), "numero"),
             [.. Itens(documento, "distribuicaoVagas").Select(static item => Distribuicao(item.Posicao, item.Item))])
         {
+            IndicaCursoDaListaDeEspera = Valor<bool>(Objeto(documento, "opcoesDeCurso"), "indicaCursoDaListaDeEspera") ?? false,
             Cascata = Cascata(Objeto(documento, "ordemDeRemanejamento")),
             Fada = Fada(Objeto(documento, "fada")),
             Atendimento = Atendimento(Objeto(documento, "atendimento")),

@@ -65,8 +65,8 @@ internal static class ItensEstruturaisDeConformidade
             "Nome de cada oferta congelado na distribuição de vagas",
             [.. configuracao.Vagas.DistribuicaoVagas.Where(static oferta => oferta.OfertaCurso is null)],
             static oferta => $"{oferta.OfertaCursoOrigemId}"),
-        new ItemConformidade("opcoes_de_curso_nao_declaradas", DimensaoConformidade.DistribuicaoVagas, "Número de opções de curso", configuracao.Vagas.NumeroDeOpcoesDeCurso is not null),
-        new ItemConformidade("opcoes_de_curso_acima_das_ofertas", DimensaoConformidade.DistribuicaoVagas, "Opções de curso: a distribuição de vagas tem ao menos tantos cursos quanto o número de opções", !RegrasDaDistribuicaoDeVagas.OpcoesDeCursoAcimaDasOfertas(configuracao.Vagas.NumeroDeOpcoesDeCurso, configuracao.Vagas.DistribuicaoVagas.Count)),
+        new ItemConformidade("opcoes_de_curso_nao_declaradas", DimensaoConformidade.DistribuicaoVagas, "Número de opções de curso", configuracao.Vagas.OpcoesDeCurso.Numero is not null),
+        new ItemConformidade("opcoes_de_curso_acima_das_ofertas", DimensaoConformidade.DistribuicaoVagas, "Opções de curso: a distribuição de vagas tem ao menos tantos cursos quanto o número de opções", !RegrasDaDistribuicaoDeVagas.OpcoesDeCursoAcimaDasOfertas(configuracao.Vagas.OpcoesDeCurso.Numero, configuracao.Vagas.DistribuicaoVagas.Count)),
     ];
 
     private static List<ItemConformidade> ItensDaClassificacao(ConfiguracaoDeclarada configuracao) =>

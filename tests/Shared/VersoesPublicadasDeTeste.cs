@@ -24,7 +24,7 @@ internal static class VersoesPublicadasDeTeste
         IEnumerable<FormularioProcesso> formularios, IEnumerable<DadoColetado> itens, IEnumerable<GrupoColetado>? grupos = null, IEnumerable<FaseCronograma>? fases = null) => new ConfiguracaoPublicada(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. fases ?? []]),
             new AvaliacaoDeclarada([], [], ClassificacaoMinima),
-            new VagasDeclaradas([], null, false,
+            new VagasDeclaradas([], new(null, false), false,
                 null, null, AtendimentoEspecializado.Criar([], [], []).Value!),
             new ExigenciasDeclaradas([], []),
             new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. itens], [.. grupos ?? []]), [.. grupos ?? []], [.. formularios], [],

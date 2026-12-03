@@ -58,6 +58,16 @@ public sealed class VagasDoDocumentoLidasTests
         vagas.Atendimento.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("{\"opcoesDeCurso\":{\"numero\":1,\"indicaCursoDaListaDeEspera\":true}}", true)]
+    [InlineData("{\"opcoesDeCurso\":{\"numero\":1}}", false)]
+    public void OpcoesDeCurso_LeAIndicacaoOuUsaFalso(string documento, bool esperado)
+    {
+        VagasNoDocumento vagas = Lidas(documento);
+
+        vagas.IndicaCursoDaListaDeEspera.Should().Be(esperado);
+    }
+
     [Fact(DisplayName = "A distribuição guarda a posição na lista enviada, a oferta e os códigos como escritos, mesmo fora de ordem")]
     public void Distribuicao_TemAPosicaoEOsCodigosComoEscritos()
     {

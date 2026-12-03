@@ -51,7 +51,7 @@ public sealed class ImportacaoDaVersaoPublicadaNaBaseDaRetificacaoTests
         TaxaInscricao = null,
         Localidade = LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!,
         FusoHorario = "America/Belem",
-        NumeroDeOpcoesDeCurso = null,
+        OpcoesDeCurso = new(null, false),
         AlgoritmoContagemPrazo = null,
         CalendarioDiasUteis = null,
         IdentificadorLegivel = null,

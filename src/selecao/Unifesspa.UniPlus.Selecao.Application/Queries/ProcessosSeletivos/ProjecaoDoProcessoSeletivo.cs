@@ -30,7 +30,7 @@ internal static class ProjecaoDoProcessoSeletivo
         ProjecaoDaEtapaDoProcesso.ProjetarEtapas(processo),
         ProjecaoDasVagas.ProjetarAtendimento(processo.AtendimentoEspecializado), ProjecaoDasVagas.ProjetarDistribuicoes(processo, quantidades),
         ProjecaoDasVagas.ProjetarFada(processo.Fada), processo.AplicaFada,
-        processo.NumeroDeOpcoesDeCurso is { } opcoesDeCurso ? new OpcoesDeCursoDto(opcoesDeCurso) : null,
+        processo.OpcoesDeCurso.Numero is { } numero ? new OpcoesDeCursoDto(numero, processo.OpcoesDeCurso.IndicaCursoDaListaDeEspera) : null,
         ProjetarProvaPresencial(processo.ProvaPresencial), ProjetarImportacaoDoResultado(processo.ImportacaoDoResultado), ProjetarCadastroDeReserva(processo.CadastroDeReserva),
         ProjetarManifestacaoDeInteresse(processo.ManifestacaoDeInteresse), ProjecaoDasVagas.ProjetarCascata(processo.Cascata),
         ProjecaoDaClassificacao.ProjetarCriteriosDeDesempate(processo, quantidades), ProjecaoDaClassificacao.Projetar(processo),

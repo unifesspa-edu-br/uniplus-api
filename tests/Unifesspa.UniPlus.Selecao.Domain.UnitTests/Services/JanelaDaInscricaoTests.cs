@@ -59,7 +59,7 @@ public sealed class JanelaDaInscricaoTests
     private static ConfiguracaoPublicada Configuracao(LocalidadeRegente localidade, FaseCronograma[] fases, FormularioProcesso[] formularios) => new ConfiguracaoPublicada(
             new CronogramaDeclarado(localidade, null, fases),
             new AvaliacaoDeclarada([], [], VersoesPublicadasDeTeste.Versao([], []).Avaliacao.Classificacao),
-            new VagasDeclaradas([], 1, false,
+            new VagasDeclaradas([], new(1, false), false,
                 null, null, AtendimentoEspecializado.Criar([], [], []).Value!),
             new ExigenciasDeclaradas([], []),
             new ColetaDeclarada([], [], formularios, [],

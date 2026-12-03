@@ -38,10 +38,22 @@ public sealed class OpcoesDeCursoTests
         DefinirOfertas(processo, quantidade);
         if (declararOpcoes)
         {
-            processo.DefinirOpcoesDeCurso(2).IsSuccess.Should().BeTrue();
+            processo.DefinirOpcoesDeCurso(new(2, false)).IsSuccess.Should().BeTrue();
         }
 
         return processo;
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DefinirOpcoesDeCurso_GravaDeclaracaoCompleta(bool indica)
+    {
+        ProcessoSeletivo processo = ProcessoComOfertas(1);
+
+        processo.DefinirOpcoesDeCurso(new(1, indica)).IsSuccess.Should().BeTrue();
+
+        processo.Declaracao().Vagas.OpcoesDeCurso.Should().Be(new OpcoesDeCursoDoProcesso(1, indica));
     }
 
     [Fact(DisplayName = "1 opção com 1 curso é aceita e gravada")]
@@ -49,9 +61,9 @@ public sealed class OpcoesDeCursoTests
     {
         ProcessoSeletivo processo = ProcessoComOfertas(1);
 
-        processo.DefinirOpcoesDeCurso(1).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesDeCurso(new(1, false)).IsSuccess.Should().BeTrue();
 
-        processo.NumeroDeOpcoesDeCurso.Should().Be(1);
+        processo.OpcoesDeCurso.Numero.Should().Be(1);
     }
 
     [Fact(DisplayName = "2 opções com 1 curso são recusadas no campo numero, e nada é gravado")]
@@ -59,14 +71,14 @@ public sealed class OpcoesDeCursoTests
     {
         ProcessoSeletivo processo = ProcessoComOfertas(1);
 
-        Result resultado = processo.DefinirOpcoesDeCurso(2);
+        Result resultado = processo.DefinirOpcoesDeCurso(new(2, false));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Should().ContainSingle();
         resultado.Errors[0].Field.Should().Be("numero");
         resultado.Errors[0].Error.Code.Should().Be(ProcessoSeletivoErrorCodes.OpcoesDeCursoAcimaDasOfertas);
         resultado.Errors[0].Error.Message.Should().Be(MensagemAcimaDasOfertas);
-        processo.NumeroDeOpcoesDeCurso.Should().BeNull("a recusa não declara nada");
+        processo.OpcoesDeCurso.Numero.Should().BeNull("a recusa não declara nada");
     }
 
     [Theory(DisplayName = "Número fora de 1 e 2 é recusado no campo numero")]
@@ -76,12 +88,12 @@ public sealed class OpcoesDeCursoTests
     {
         ProcessoSeletivo processo = ProcessoComOfertas(2);
 
-        Result resultado = processo.DefinirOpcoesDeCurso(numero);
+        Result resultado = processo.DefinirOpcoesDeCurso(new(numero, false));
 
         resultado.Errors.Should().ContainSingle();
         resultado.Errors[0].Field.Should().Be("numero");
         resultado.Errors[0].Error.Code.Should().Be(ProcessoSeletivoErrorCodes.OpcoesDeCursoInvalido);
-        processo.NumeroDeOpcoesDeCurso.Should().BeNull();
+        processo.OpcoesDeCurso.Numero.Should().BeNull();
     }
 
     [Fact(DisplayName = "Reduzir a distribuição abaixo do número de opções é recusado, sem campo, e a distribuição fica como estava")]
@@ -114,7 +126,7 @@ public sealed class OpcoesDeCursoTests
     {
         ProcessoSeletivo processo = ProcessoSemOfertas();
 
-        processo.DefinirOpcoesDeCurso(2).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesDeCurso(new(2, false)).IsSuccess.Should().BeTrue();
 
         Vermelhos(processo).Should().Contain("distribuicao_vagas_ausente").And.NotContain("opcoes_de_curso_acima_das_ofertas",
             "sem distribuição gravada a pendência é a da distribuição ausente");
@@ -139,7 +151,7 @@ public sealed class OpcoesDeCursoTests
         Vermelhos(processo).Should().Equal("opcoes_de_curso_nao_declaradas");
         CausasDeConformidadeDeTeste.De(processo).Should().ContainSingle().Which.Error.Message.Should().Contain("Número de opções de curso");
 
-        processo.DefinirOpcoesDeCurso(1).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesDeCurso(new(1, false)).IsSuccess.Should().BeTrue();
 
         Vermelhos(processo).Should().BeEmpty();
         CausasDeConformidadeDeTeste.De(processo).Should().BeEmpty();
@@ -177,7 +189,7 @@ public sealed class OpcoesDeCursoTests
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(declararOpcoesDeCurso: false);
         DefinirOfertas(processo, 2);
-        processo.DefinirOpcoesDeCurso(2).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesDeCurso(new(2, false)).IsSuccess.Should().BeTrue();
 
         Result<VersaoConfiguracao> publicacao = processo.Publicar(
             new CenarioDeCongelamento { Dados = DadosEdital.Criar("001/2026", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(30), Guid.CreateVersion7()).Value!, Documento = new DocumentoCongelado(Encoding.UTF8.GetBytes("{}"), "1.0", "canonical-json/sha256@v1", new string('a', 64)) });
@@ -192,7 +204,7 @@ public sealed class OpcoesDeCursoTests
         ConfiguracaoDeclarada original = processo.Declaracao();
         VagasDeclaradas vagas = original.Vagas;
         VagasDeclaradas inconsistentes = new(
-            [vagas.DistribuicaoVagas[0]], 2, vagas.AplicaFada,
+            [vagas.DistribuicaoVagas[0]], new(2, false), vagas.AplicaFada,
             vagas.Fada, vagas.Cascata, vagas.AtendimentoEspecializado);
         return new ConfiguracaoDeclarada(original.Identidade, original.Cronograma, original.Avaliacao,
             inconsistentes, original.Exigencias, original.Coleta, original.DivulgacaoETaxa)
@@ -209,7 +221,7 @@ public sealed class OpcoesDeCursoTests
     {
         ProcessoSeletivo processo = ProcessoSemDistribuicao();
 
-        processo.DefinirOpcoesDeCurso(1).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesDeCurso(new(1, false)).IsSuccess.Should().BeTrue();
 
         Vermelhos(processo).Should().NotContain("opcoes_de_curso_acima_das_ofertas");
     }

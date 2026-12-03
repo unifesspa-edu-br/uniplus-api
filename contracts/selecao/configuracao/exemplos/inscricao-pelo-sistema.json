@@ -122,7 +122,7 @@
       "paginas": [{"codigo": "REVISAO_E_ACEITE", "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE", "titulo": "Revisão e aceite"}]
     }
   ],
-  "opcoesDeCurso": {"numero": 1},
+  "opcoesDeCurso": {"numero": 1, "indicaCursoDaListaDeEspera": false},
   "distribuicaoVagas": [
     {
       "ofertaCursoCodigo": "ENG_CIVIL_MARABA",

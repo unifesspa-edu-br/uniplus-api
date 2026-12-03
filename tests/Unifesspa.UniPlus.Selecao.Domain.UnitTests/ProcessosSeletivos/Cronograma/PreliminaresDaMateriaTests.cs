@@ -48,7 +48,7 @@ public sealed class PreliminaresDaMateriaTests
     private static ConfiguracaoPublicada Configuracao(FaseCronograma[] fases, EtapaProcesso[] etapas) => new ConfiguracaoPublicada(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, fases),
             new AvaliacaoDeclarada(etapas, [], Classificacao()),
-            new VagasDeclaradas([], 1, false,
+            new VagasDeclaradas([], new(1, false), false,
                 null, null, AtendimentoEspecializado.Criar([], [], []).Value!),
             new ExigenciasDeclaradas([], []),
             new ColetaDeclarada([], [], [], [],

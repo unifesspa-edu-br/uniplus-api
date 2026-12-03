@@ -331,7 +331,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
             return new ConfiguracaoPublicada(
                 new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. cenario.Fases]),
                 new AvaliacaoDeclarada([.. estrutura.Etapas], [.. estrutura.CriteriosDesempate], estrutura.Classificacao!),
-                new VagasDeclaradas([.. estrutura.DistribuicaoVagas], 1, estrutura.Fada is not null,
+                new VagasDeclaradas([.. estrutura.DistribuicaoVagas], new(1, false), estrutura.Fada is not null,
                     estrutura.Fada, null, estrutura.AtendimentoEspecializado!),
                 new ExigenciasDeclaradas([.. estrutura.DocumentosExigidos], []),
                 new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta(Dados, Grupos), Grupos, Formularios, Termos,

@@ -146,7 +146,7 @@ internal static class InscricaoDeTeste
     internal static readonly RespostasAdmitidas AdmitidasComDuasOpcoes = Admitidas with
     {
         OfertasDeCurso = new HashSet<Guid> { OfertaDoProcesso, SegundaOfertaDoProcesso },
-        NumeroDeOpcoesDeCurso = 2,
+        OpcoesDeCurso = new(2, false),
     };
 
     internal static Result SalvarOpcoes(Inscricao inscricao, Guid? primeira, Guid? segunda, RespostasAdmitidas admitidas) =>

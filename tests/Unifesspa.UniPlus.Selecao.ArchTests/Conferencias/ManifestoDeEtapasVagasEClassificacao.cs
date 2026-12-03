@@ -13,7 +13,7 @@ internal static class ManifestoDeEtapasVagasEClassificacao
     {
         [typeof(AvaliacaoDeclarada)] = (["Etapas", "CriteriosDesempate", "Classificacao"], []),
         [typeof(VagasDeclaradas)] = (
-            ["DistribuicaoVagas", "NumeroDeOpcoesDeCurso", "Fada", "Cascata", "AtendimentoEspecializado"],
+            ["DistribuicaoVagas", "OpcoesDeCurso", "Fada", "Cascata", "AtendimentoEspecializado"],
             [("AplicaFada", "A configuração publicada deriva o sinalizador da presença do FADA congelado."),
              ("HaVagasOfertadas", "Derivada das quantidades de vagas declaradas nas ofertas.")]),
 

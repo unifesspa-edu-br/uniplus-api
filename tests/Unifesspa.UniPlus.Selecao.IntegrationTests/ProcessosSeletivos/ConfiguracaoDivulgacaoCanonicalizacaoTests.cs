@@ -71,7 +71,7 @@ public sealed class ConfiguracaoDivulgacaoCanonicalizacaoTests
             RegraCalculo = ReferenciaRegra.De(RegraDeCalculoDaNota.ClassificacaoImportada.Codigo(), "v1", HashFixo),
             RegraOrdemAlocacao = ReferenciaRegra.De(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), "v1", HashFixo),
         }).Value!).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesDeCurso(1).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesDeCurso(new(1, false)).IsSuccess.Should().BeTrue();
     }
 
     private static void DefinirEtapaEAtendimento(ProcessoSeletivo processo)

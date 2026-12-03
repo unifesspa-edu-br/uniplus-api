@@ -60,7 +60,7 @@ public sealed record OpcoesDeCursoDaInscricao
             return [];
         }
 
-        if (admitidas.NumeroDeOpcoesDeCurso < 2)
+        if (admitidas.OpcoesDeCurso.Numero < 2)
         {
             return [new FieldError(CampoDaSegundaOpcao, new DomainError(InscricaoErrorCodes.SegundaOpcaoNaoAdmitida,
                 "Este processo seletivo admite uma só opção de curso. Retire a 2ª opção."))];
@@ -91,7 +91,7 @@ public sealed record OpcoesDeCursoDaInscricao
             yield return recusa;
         }
 
-        if (Segunda is not null && Primeira is null && admitidas.NumeroDeOpcoesDeCurso >= 2)
+        if (Segunda is not null && Primeira is null && admitidas.OpcoesDeCurso.Numero >= 2)
         {
             yield return new FieldError(CampoDaSegundaOpcao, new DomainError(InscricaoErrorCodes.SegundaOpcaoSemPrimeira,
                 "Escolha a 1ª opção de curso antes da 2ª, ou retire a 2ª opção."));

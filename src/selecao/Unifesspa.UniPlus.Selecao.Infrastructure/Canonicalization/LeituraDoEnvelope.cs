@@ -128,7 +128,7 @@ internal static class LeituraDoEnvelope
             TaxaInscricao = taxa,
             Localidade = localidade,
             FusoHorario = fusoHorario,
-            NumeroDeOpcoesDeCurso = LeituraDasOpcoesDeCurso.Ler(leitor, payload),
+            OpcoesDeCurso = LeituraDasOpcoesDeCurso.Ler(leitor, payload),
             AlgoritmoContagemPrazo = LeituraDoCalendario.LerAlgoritmoContagemPrazo(leitor, payload),
             CalendarioDiasUteis = LeituraDoCalendario.LerCalendarioDiasUteis(leitor, payload, configuracao.CronogramaFases, configuracao.Etapas),
             IdentificadorLegivel = LeituraDoEdital.LerIdentificadorLegivel(leitor, payload),

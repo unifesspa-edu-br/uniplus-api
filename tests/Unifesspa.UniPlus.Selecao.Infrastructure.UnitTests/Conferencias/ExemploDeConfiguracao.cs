@@ -81,6 +81,6 @@ internal static class ExemploDeConfiguracao
             RegraCalculo = Regra(RegraDeCalculoDaNota.ClassificacaoImportada.Codigo(), 'b'),
             RegraOrdemAlocacao = Regra(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), 'c'),
         }).Value!);
-        processo.DefinirOpcoesDeCurso(1);
+        processo.DefinirOpcoesDeCurso(new(1, false));
     }
 }

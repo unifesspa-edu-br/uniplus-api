@@ -183,7 +183,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     public bool? AplicaFada { get; private set; }
 
     /// <summary>Quantos cursos o candidato escolhe na inscrição; nulo bloqueia a publicação e o número não passa do de ofertas.</summary>
-    public int? NumeroDeOpcoesDeCurso { get; private set; }
+    public OpcoesDeCursoDoProcesso OpcoesDeCurso { get; private set; } = new(null, false);
 
     /// <summary>O maior número de opções de curso que a inscrição admite.</summary>
     public const int MaximoDeOpcoesDeCurso = 2;
@@ -214,7 +214,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         Identidade,
         new CronogramaDeclarado(Localidade, AlgoritmoContagemPrazo, CronogramaFases),
         new AvaliacaoDeclarada(Etapas, CriteriosDesempate, Classificacao),
-        new VagasDeclaradas([.. _distribuicaoVagas], NumeroDeOpcoesDeCurso, AplicaFada, Fada, Cascata, AtendimentoEspecializado),
+        new VagasDeclaradas([.. _distribuicaoVagas], OpcoesDeCurso, AplicaFada, Fada, Cascata, AtendimentoEspecializado),
         new ExigenciasDeclaradas([.. _documentosExigidos], RegrasDeComprovacao),
         ColetaDeclarada.ComOpcoesDosDados(OpcoesDosDados, Campos, GruposColetados, Formularios, TermosExigidos, [.. _regrasDerivacao], ReferenciaTemporalDados),
         new DivulgacaoETaxaDeclaradas(ConfiguracaoDivulgacao, ConfiguracaoTaxaInscricao))
@@ -271,7 +271,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     private void AdotarDeclaracoesUnicas(ConfiguracaoDeclarada declarada)
     {
         (Localidade, AlgoritmoContagemPrazo) = (declarada.Cronograma.Localidade, declarada.Cronograma.AlgoritmoContagemPrazo);
-        (NumeroDeOpcoesDeCurso, AplicaFada, Fada) = (declarada.Vagas.NumeroDeOpcoesDeCurso, declarada.Vagas.AplicaFada, Vincular(declarada.Vagas.Fada));
+        (OpcoesDeCurso, AplicaFada, Fada) = (declarada.Vagas.OpcoesDeCurso, declarada.Vagas.AplicaFada, Vincular(declarada.Vagas.Fada));
         (Cascata, AtendimentoEspecializado) = (Vincular(declarada.Vagas.Cascata), Vincular(declarada.Vagas.AtendimentoEspecializado));
         (ConfiguracaoDivulgacao, ConfiguracaoTaxaInscricao) = (Vincular(declarada.DivulgacaoETaxa.ConfiguracaoDivulgacao), Vincular(declarada.DivulgacaoETaxa.ConfiguracaoTaxaInscricao));
         (Classificacao, ReferenciaTemporalDados) = (Vincular(declarada.Avaliacao.Classificacao), declarada.Coleta.ReferenciaTemporalDados);
@@ -313,10 +313,10 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     }
 
     /// <summary>Declara quantos cursos o candidato escolhe (1 ou 2), sem superar o de ofertas já gravadas.</summary>
-    public Result DefinirOpcoesDeCurso(int? numero) =>
+    public Result DefinirOpcoesDeCurso(OpcoesDeCursoDoProcesso opcoes) =>
         Editar(
-            () => RegrasDaDistribuicaoDeVagas.ConferirOpcoesDeCurso(Declaracao(), numero).Com(numero),
-            declarado => NumeroDeOpcoesDeCurso = declarado);
+            () => RegrasDaDistribuicaoDeVagas.ConferirOpcoesDeCurso(Declaracao(), opcoes.Numero).Com(opcoes),
+            declarado => OpcoesDeCurso = declarado);
 
     /// <summary>Declara se o processo aplica o Fator de Atenuação das Desigualdades de Acesso (FADA) (UNI-REQ-0015); a declaração e a configuração não podem divergir.</summary>
     public Result DefinirFada(bool aplica, ConfiguracaoDoFada? configuracao) =>

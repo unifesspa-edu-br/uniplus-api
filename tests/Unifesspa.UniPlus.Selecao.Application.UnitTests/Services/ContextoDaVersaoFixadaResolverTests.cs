@@ -89,7 +89,7 @@ public sealed class ContextoDaVersaoFixadaResolverTests
         Result<ContextoDaVersaoFixada> contexto = await ResolverAsync(
             numeroDeOpcoes: 1, primeira: OfertaA, segunda: OfertaB, ofertaA: ["AC"], ofertaB: ["AC", "AC_FEM"]);
 
-        contexto.Value!.Admitidas.NumeroDeOpcoesDeCurso.Should().Be(1);
+        contexto.Value!.Admitidas.OpcoesDeCurso.Numero.Should().Be(1);
         contexto.Value.ConfiguracaoDaSegundaOpcao.Should().BeNull();
         contexto.Value.Configuracao.ModalidadesOfertadas.Select(static m => m.Codigo).Should().Equal("AC");
     }

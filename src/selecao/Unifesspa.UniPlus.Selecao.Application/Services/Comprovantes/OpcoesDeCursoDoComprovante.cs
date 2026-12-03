@@ -29,7 +29,7 @@ internal static class OpcoesDeCursoDoComprovante
     }
 
     /// <summary>Quantas opções de curso a versão admite; uma só quando a versão não declara.</summary>
-    public static int NumeroDeOpcoes(InsumosDoComprovante insumos) => insumos.Envelope.Configuracao.Vagas.NumeroDeOpcoesDeCurso ?? 1;
+    public static int NumeroDeOpcoes(InsumosDoComprovante insumos) => insumos.Envelope.Configuracao.Vagas.OpcoesDeCurso.Numero ?? 1;
 
     private static List<ModalidadeDaInscricaoDto>? ModalidadesDa(ComprovanteInscricao comprovante, int ordem)
     {

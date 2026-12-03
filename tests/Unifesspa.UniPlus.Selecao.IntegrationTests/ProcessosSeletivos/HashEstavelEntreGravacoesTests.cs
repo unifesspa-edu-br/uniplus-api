@@ -133,7 +133,7 @@ public sealed class HashEstavelEntreGravacoesTests
         DefinirOfertaDeAmplaConcorrencia(processo);
 
         DefinirClassificacaoImportada(processo);
-        processo.DefinirOpcoesDeCurso(1).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesDeCurso(new(1, false)).IsSuccess.Should().BeTrue();
 
         DefinirCronogramaEEtapas(processo);
 

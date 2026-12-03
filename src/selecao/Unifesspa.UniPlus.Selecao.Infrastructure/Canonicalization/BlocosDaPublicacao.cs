@@ -19,7 +19,7 @@ internal sealed record BlocosDaPublicacao
 
     public required string? FusoHorario { get; init; }
 
-    public required int? NumeroDeOpcoesDeCurso { get; init; }
+    public required OpcoesDeCursoDoProcesso OpcoesDeCurso { get; init; }
 
     public required ReferenciaRegra? AlgoritmoContagemPrazo { get; init; }
 
