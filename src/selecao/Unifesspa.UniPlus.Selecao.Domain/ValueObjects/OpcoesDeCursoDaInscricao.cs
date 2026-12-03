@@ -7,22 +7,25 @@ public sealed record OpcoesDeCursoDaInscricao
 {
     private const string CampoDaOferta = "ofertaCursoId";
     private const string CampoDaSegundaOpcao = "ofertaCursoSegundaOpcaoId";
+    private const string CampoDaListaDeEspera = "ofertaCursoListaDeEsperaId";
 
-    private OpcoesDeCursoDaInscricao(Guid? primeira, Guid? segunda)
+    private OpcoesDeCursoDaInscricao(Guid? primeira, Guid? segunda, Guid? listaDeEspera)
     {
         Primeira = primeira;
         Segunda = segunda;
+        ListaDeEspera = listaDeEspera;
     }
 
     public Guid? Primeira { get; }
     public Guid? Segunda { get; }
+    public Guid? ListaDeEspera { get; }
 
-    public static OpcoesDeCursoDaInscricao Reidratar(Guid? primeira, Guid? segunda) => new(primeira, segunda);
+    public static OpcoesDeCursoDaInscricao Reidratar(Guid? primeira, Guid? segunda, Guid? listaDeEspera = null) => new(primeira, segunda, listaDeEspera);
 
     public static Result<OpcoesDeCursoDaInscricao> Escolher(Guid? primeira, Guid? segunda, RespostasAdmitidas admitidas)
     {
         ArgumentNullException.ThrowIfNull(admitidas);
-        OpcoesDeCursoDaInscricao opcoes = new(primeira, segunda);
+        OpcoesDeCursoDaInscricao opcoes = new(primeira, segunda, null);
         IReadOnlyList<FieldError> recusas = [.. opcoes.RecusasAoSalvar(admitidas)];
         return recusas.Count > 0
             ? Result<OpcoesDeCursoDaInscricao>.ValidationFailure(recusas)
@@ -32,13 +35,13 @@ public sealed record OpcoesDeCursoDaInscricao
     public IEnumerable<FieldError> RecusasAoSalvar(RespostasAdmitidas admitidas)
     {
         ArgumentNullException.ThrowIfNull(admitidas);
-        return RecusasDaPrimeira(admitidas).Concat(RecusasDaSegunda(admitidas));
+        return RecusasDaPrimeira(admitidas).Concat(RecusasDaSegunda(admitidas)).Concat(RecusasDaListaDeEspera(admitidas, false));
     }
 
     public IEnumerable<FieldError> RecusasAoEnviar(RespostasAdmitidas admitidas)
     {
         ArgumentNullException.ThrowIfNull(admitidas);
-        return RecusasDaPrimeiraAoEnviar(admitidas).Concat(RecusasDaSegundaAoEnviar(admitidas));
+        return RecusasDaPrimeiraAoEnviar(admitidas).Concat(RecusasDaSegundaAoEnviar(admitidas)).Concat(RecusasDaListaDeEspera(admitidas, true));
     }
 
     private IEnumerable<FieldError> RecusasDaPrimeira(RespostasAdmitidas admitidas) =>
@@ -98,11 +101,49 @@ public sealed record OpcoesDeCursoDaInscricao
         }
     }
 
+    private IEnumerable<FieldError> RecusasDaListaDeEspera(RespostasAdmitidas admitidas, bool aoEnviar)
+    {
+        if (ListaDeEspera is not { } indicada)
+        {
+            return [];
+        }
+
+        if (!admitidas.OpcoesDeCurso.IndicaCursoDaListaDeEspera)
+        {
+            return [new FieldError(CampoDaListaDeEspera, new DomainError(InscricaoErrorCodes.ListaDeEsperaNaoPrevista,
+                "Este processo seletivo não pede que você indique o curso da lista de espera. Retire essa escolha."))];
+        }
+
+        return ListaDeEsperaAdmissivel(indicada, admitidas, aoEnviar) ? [] :
+            [new FieldError(CampoDaListaDeEspera, new DomainError(InscricaoErrorCodes.ListaDeEsperaForaDasOpcoes,
+                "O curso da lista de espera precisa ser o da 1ª ou o da 2ª opção de curso escolhida. Escolha um deles ou retire a indicação."))];
+    }
+
+    private bool ListaDeEsperaAdmissivel(Guid indicada, RespostasAdmitidas admitidas, bool aoEnviar)
+    {
+        if (Primeira is not null)
+        {
+            return indicada == Primeira || indicada == Segunda;
+        }
+
+        return indicada == Segunda && (aoEnviar ? RecusasDaSegundaAoEnviar(admitidas) : RecusasDaSegunda(admitidas)).Any();
+    }
+
+    public OpcoesDeCursoDaInscricao AdmitidasNaVersao(RespostasAdmitidas admitidas)
+    {
+        ArgumentNullException.ThrowIfNull(admitidas);
+        Guid? primeira = Primeira is { } oferta && admitidas.OfertasDeCurso.Contains(oferta) ? oferta : null;
+        Guid? segunda = SegundaAdmissivel(primeira, Segunda, admitidas) ? Segunda : null;
+        Guid? espera = admitidas.OpcoesDeCurso.IndicaCursoDaListaDeEspera && ListaDeEspera is { } indicada
+            && (indicada == primeira || indicada == segunda) ? indicada : null;
+        return new(primeira, segunda, espera);
+    }
+
     public static bool SegundaAdmissivel(Guid? primeira, Guid? segunda, RespostasAdmitidas admitidas)
     {
         ArgumentNullException.ThrowIfNull(admitidas);
         return segunda is not null && primeira is { } escolhida && admitidas.OfertasDeCurso.Contains(escolhida)
-            && !new OpcoesDeCursoDaInscricao(primeira, segunda).RecusasAoSalvar(admitidas)
+            && !new OpcoesDeCursoDaInscricao(primeira, segunda, null).RecusasAoSalvar(admitidas)
                 .Any(static r => r.Field == CampoDaSegundaOpcao);
     }
 }

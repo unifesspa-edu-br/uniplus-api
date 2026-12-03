@@ -45,6 +45,8 @@ public static class InscricaoErrorCodes
     public const string EnderecoBairroObrigatorio = "Inscricao.EnderecoBairroObrigatorio";
     public const string OfertaForaDoProcesso = "Inscricao.OfertaForaDoProcesso";
     public const string OfertaObrigatoria = "Inscricao.OfertaObrigatoria";
+    public const string ListaDeEsperaNaoPrevista = "Inscricao.ListaDeEsperaNaoPrevista";
+    public const string ListaDeEsperaForaDasOpcoes = "Inscricao.ListaDeEsperaForaDasOpcoes";
 
     /// <summary>A versão fixada da inscrição declara uma só opção de curso, e a inscrição traz a 2ª.</summary>
     public const string SegundaOpcaoNaoAdmitida = "Inscricao.SegundaOpcaoNaoAdmitida";
