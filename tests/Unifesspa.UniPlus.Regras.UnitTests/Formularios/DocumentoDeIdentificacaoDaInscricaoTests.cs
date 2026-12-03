@@ -72,13 +72,16 @@ public class DocumentoDeIdentificacaoDaInscricaoTests : TestesDeAvaliacao
     }
 
     [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public void Avaliar_Cin_ExigeDataSomenteQuandoDeterminada(bool indeterminada, bool exibe)
+    [InlineData("CIN", true)]
+    [InlineData("RG", false)]
+    public void Avaliar_DocumentoEscolhido_ExibeDataDeValidadeOpcionalParaCin(string documento, bool visivel)
     {
-        AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "CIN"), ("CIN_VALIDADE_INDETERMINADA", indeterminada));
-        Visivel(avaliacao, "CIN_DATA_VALIDADE").Should().Be(exibe);
-        ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "CIN_VALIDADE_INDETERMINADA").Apresentacao!.Ajuda.Should().BeNull();
+        AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", documento));
+        Visivel(avaliacao, "CIN_DATA_VALIDADE").Should().Be(visivel);
+        avaliacao.Itens.Single(static i => i.DadoCodigo == "CIN_DATA_VALIDADE").Obrigatorio.Should().Be(Ternario.Falso);
+        DadoColetadoInput item = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "CIN_DATA_VALIDADE");
+        item.Apresentacao!.Ajuda.Should().Be("Deixe em branco se a sua CIN não tem data de validade.");
+        item.Regras!.Restricoes.Should().BeNullOrEmpty();
     }
 
     [Fact]
