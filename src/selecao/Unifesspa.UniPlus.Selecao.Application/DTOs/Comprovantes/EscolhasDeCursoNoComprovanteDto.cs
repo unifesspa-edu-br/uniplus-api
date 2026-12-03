@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+
 /// <summary>Dados de escolhas de curso no comprovante.</summary>
 public sealed record EscolhasDeCursoNoComprovanteDto
 {
@@ -7,6 +9,7 @@ public sealed record EscolhasDeCursoNoComprovanteDto
     public required int NumeroDeOpcoesDeCurso { get; init; }
 
     /// <summary>Se a versão do edital pede a indicação para a lista de espera.</summary>
+    [ObrigatorioNoContrato]
     public bool IndicaCursoDaListaDeEspera { get; init; }
 
     /// <summary>A ordem da opção indicada para a lista de espera, ou nulo quando não participa.</summary>
