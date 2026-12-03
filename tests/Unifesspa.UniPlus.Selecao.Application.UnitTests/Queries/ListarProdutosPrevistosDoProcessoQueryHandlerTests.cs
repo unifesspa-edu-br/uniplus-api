@@ -82,7 +82,7 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
         new(new ConfiguracaoPublicada(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, fases),
             new AvaliacaoDeclarada(etapas ?? [.. processo.Etapas], [.. processo.CriteriosDesempate], processo.Classificacao!),
-            new VagasDeclaradas([.. processo.DistribuicaoVagas], 1, processo.Fada is not null,
+            new VagasDeclaradas([.. processo.DistribuicaoVagas], new(1, false), processo.Fada is not null,
                 processo.Fada, null, processo.AtendimentoEspecializado!),
             new ExigenciasDeclaradas([.. processo.DocumentosExigidos], []),
             new ColetaDeclarada([], [], [], [],

@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.Entities;
 using Domain.Interfaces;
+using Domain.ValueObjects;
 
 using Kernel.Results;
 
@@ -37,7 +38,7 @@ public static class DefinirOpcoesDeCursoCommandHandler
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
-        Result definido = processo.DefinirOpcoesDeCurso(command.Numero);
+        Result definido = processo.DefinirOpcoesDeCurso(new OpcoesDeCursoDoProcesso(command.Numero, command.IndicaCursoDaListaDeEspera));
         return definido.IsFailure
             ? RecusaDaDefinicao(definido)
             : await GravarAsync(unitOfWork, cancellationToken).ConfigureAwait(false);

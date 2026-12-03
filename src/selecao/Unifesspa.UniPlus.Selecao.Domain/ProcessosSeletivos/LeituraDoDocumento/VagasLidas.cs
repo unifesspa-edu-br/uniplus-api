@@ -20,7 +20,7 @@ public sealed record VagasLidas(VagasDeclaradas Vagas, OrigemNoDocumento Origem)
 
         return declaracoes.Vagas is { } vagas
             ? LerBloco(vagas, cadastros)
-            : new(new([], null, null, null, null, null), OrigemNoDocumento.Identidade);
+            : new(new([], new(null, false), null, null, null, null), OrigemNoDocumento.Identidade);
     }
 
     /// <summary>
@@ -39,14 +39,14 @@ public sealed record VagasLidas(VagasDeclaradas Vagas, OrigemNoDocumento Origem)
         FadaLido fada = LeituraDoFada.Ler(vagas.Fada, cadastros);
 
         return new(
-            Declaradas(opcoes, distribuicoes, cascata, atendimento, fada),
+            Declaradas(opcoes, distribuicoes, cascata, atendimento, fada, vagas.IndicaCursoDaListaDeEspera),
             OrigemNoDocumento.Reunir([opcoes.Origem(), distribuicoes.Origem(), cascata.Origem(), atendimento.Origem(), fada.Origem()]));
     }
 
     private static VagasDeclaradas Declaradas(
-        OpcoesDeCursoLidas opcoes, DistribuicoesLidas distribuicoes, CascataLida cascata, AtendimentoLido atendimento, FadaLido fada) => new(
+        OpcoesDeCursoLidas opcoes, DistribuicoesLidas distribuicoes, CascataLida cascata, AtendimentoLido atendimento, FadaLido fada, bool indica) => new(
         [.. distribuicoes.Adotadas.Select(static adotada => adotada.Distribuicao!)],
-        opcoes.Numero,
+        new(opcoes.Numero, indica),
         fada.Aplica,
         fada.Fada,
         cascata.Cascata,

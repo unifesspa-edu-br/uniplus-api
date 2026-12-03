@@ -17,5 +17,5 @@ public sealed record RespostasAdmitidas(
 {
     public string? NomeCivilDoLogin { get; init; }
     public string? NomeSocialDoLogin { get; init; }
-    public int NumeroDeOpcoesDeCurso { get; init; } = 1;
+    public OpcoesDeCursoDoProcesso OpcoesDeCurso { get; init; } = new(1, false);
 }

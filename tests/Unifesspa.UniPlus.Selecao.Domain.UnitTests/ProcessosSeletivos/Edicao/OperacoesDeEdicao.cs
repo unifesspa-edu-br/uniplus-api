@@ -37,7 +37,7 @@ internal sealed record OperacaoDeEdicao(
             p => p.DefinirDistribuicaoVagas([.. p.DistribuicaoVagas], DadosDeModalidadeDeTeste.DoCatalogo),
             p => p.DefinirDistribuicaoVagas(null!, DadosDeModalidadeDeTeste.DoCatalogo)),
         new(nameof(ProcessoSeletivo.DefinirOpcoesDeCurso),
-            p => p.DefinirOpcoesDeCurso(p.NumeroDeOpcoesDeCurso!.Value)),
+            p => p.DefinirOpcoesDeCurso(new(p.OpcoesDeCurso.Numero!.Value, false))),
         new(nameof(ProcessoSeletivo.DefinirFada),
             p => p.DefinirFada(p.AplicaFada!.Value, p.Fada)),
         new(nameof(ProcessoSeletivo.DefinirConfiguracaoDivulgacao),

@@ -112,7 +112,7 @@ public sealed class DefinirOpcoesDeCursoEndpointTests
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         return await db.Set<ProcessoSeletivo>().AsNoTracking()
             .Where(p => p.Id == processoId)
-            .Select(p => p.NumeroDeOpcoesDeCurso)
+            .Select(p => p.OpcoesDeCurso.Numero)
             .SingleAsync();
     }
 

@@ -81,7 +81,7 @@ public sealed class EnvelopeCanonicoOrdemDasEtapasPelosTiposTests
         (ProcessoSeletivo processo, _) = ApoioDoEnvelopeCodec.ProcessoDeInscricao("PS Tipos");
         Result definicao = processo.DefinirEtapas(etapas);
         definicao.IsSuccess.Should().BeTrue(definicao.Error?.Message);
-        processo.DefinirOpcoesDeCurso(1).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesDeCurso(new(1, false)).IsSuccess.Should().BeTrue();
 
         return Canonicalizer.Canonicalizar(EntradaDeReferencia(
             processo, DadosDeReferencia(), valoresSelecionaveis: CatalogoDoConjuntoBasico.ComValoresCongelados()));

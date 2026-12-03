@@ -176,7 +176,7 @@ public sealed class ProcessoSeletivoOfertaEClassificacaoController : ControllerB
         ArgumentNullException.ThrowIfNull(request);
 
         Result resultado = await _commandBus.Send(
-            new DefinirOpcoesDeCursoCommand(id, request.Numero),
+            new DefinirOpcoesDeCursoCommand(id, request.Numero, request.IndicaCursoDaListaDeEspera),
             cancellationToken);
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }

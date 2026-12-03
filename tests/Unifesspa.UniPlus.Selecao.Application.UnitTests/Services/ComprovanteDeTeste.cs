@@ -53,7 +53,7 @@ internal static class ComprovanteDeTeste
         int numeroDeOpcoes, IdentificadorLegivel? identificador) => new(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. processo.CronogramaFases]),
             new AvaliacaoDeclarada([.. processo.Etapas], [.. processo.CriteriosDesempate], processo.Classificacao!),
-            new VagasDeclaradas([.. ofertas ?? [.. processo.DistribuicaoVagas]], numeroDeOpcoes, processo.Fada is not null,
+            new VagasDeclaradas([.. ofertas ?? [.. processo.DistribuicaoVagas]], new(numeroDeOpcoes, false), processo.Fada is not null,
                 processo.Fada, null, processo.AtendimentoEspecializado!),
             new ExigenciasDeclaradas([.. processo.DocumentosExigidos], []),
             new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. processo.DadosColetados], [.. processo.GruposColetados]), [.. processo.GruposColetados], [.. processo.Formularios], [],

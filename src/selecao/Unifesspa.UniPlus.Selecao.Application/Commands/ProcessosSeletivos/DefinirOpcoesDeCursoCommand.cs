@@ -12,4 +12,5 @@ using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 /// </summary>
 public sealed record DefinirOpcoesDeCursoCommand(
     Guid ProcessoSeletivoId,
-    int? Numero) : ICommand<Result>;
+    int? Numero,
+    bool IndicaCursoDaListaDeEspera = false) : ICommand<Result>;

@@ -30,7 +30,7 @@ internal static class CodecsDeTeste
     private static ConfiguracaoPublicada ConfiguracaoDoProcesso(ProcessoSeletivo processo) => new(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, []),
             new AvaliacaoDeclarada([.. processo.Etapas], [.. processo.CriteriosDesempate], processo.Classificacao!),
-            new VagasDeclaradas([.. processo.DistribuicaoVagas], 1, processo.Fada is not null,
+            new VagasDeclaradas([.. processo.DistribuicaoVagas], new(1, false), processo.Fada is not null,
                 processo.Fada, null, processo.AtendimentoEspecializado!),
             new ExigenciasDeclaradas([.. processo.DocumentosExigidos], []),
             new ColetaDeclarada([], [], [], [],

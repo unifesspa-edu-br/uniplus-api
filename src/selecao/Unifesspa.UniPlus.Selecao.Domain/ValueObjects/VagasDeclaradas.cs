@@ -7,7 +7,7 @@ public sealed class VagasDeclaradas
 {
     public VagasDeclaradas(
         IReadOnlyList<ConfiguracaoDistribuicaoVagas> distribuicaoVagas,
-        int? numeroDeOpcoesDeCurso,
+        OpcoesDeCursoDoProcesso opcoesDeCurso,
         bool? aplicaFada,
         ConfiguracaoDoFada? fada,
         ConfiguracaoCascataRemanejamento? cascata,
@@ -15,7 +15,7 @@ public sealed class VagasDeclaradas
     {
         ArgumentNullException.ThrowIfNull(distribuicaoVagas);
         DistribuicaoVagas = [.. distribuicaoVagas];
-        NumeroDeOpcoesDeCurso = numeroDeOpcoesDeCurso;
+        OpcoesDeCurso = opcoesDeCurso;
         AplicaFada = aplicaFada;
         Fada = fada;
         Cascata = cascata;
@@ -24,7 +24,7 @@ public sealed class VagasDeclaradas
 
     public IReadOnlyList<ConfiguracaoDistribuicaoVagas> DistribuicaoVagas { get; }
 
-    public int? NumeroDeOpcoesDeCurso { get; }
+    public OpcoesDeCursoDoProcesso OpcoesDeCurso { get; }
 
     public bool? AplicaFada { get; }
 

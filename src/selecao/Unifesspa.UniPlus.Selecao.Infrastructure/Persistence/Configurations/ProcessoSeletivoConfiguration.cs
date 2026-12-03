@@ -76,8 +76,14 @@ public sealed class ProcessoSeletivoConfiguration : IEntityTypeConfiguration<Pro
             .HasComment("Indica se o processo aplica o Fator de Atenuação das Desigualdades de Acesso (FADA); ausente quando ainda não declarado.");
         // Quantos cursos o candidato escolhe na inscrição: nulo = ainda não declarado, o que bloqueia
         // a publicação. O intervalo é invariante do domínio e fica espelhado no banco.
-        builder.Property(p => p.NumeroDeOpcoesDeCurso)
-            .HasComment("Quantos cursos o candidato escolhe na inscrição (1 ou 2). Nulo = ainda não declarado.");
+        builder.OwnsOne(p => p.OpcoesDeCurso, opcoes =>
+        {
+            opcoes.Property(p => p.Numero).HasColumnName("numero_de_opcoes_de_curso")
+                .HasComment("Quantos cursos o candidato escolhe na inscrição (1 ou 2). Nulo = ainda não declarado.");
+            opcoes.Property(p => p.IndicaCursoDaListaDeEspera).HasColumnName("indica_curso_da_lista_de_espera")
+                .HasDefaultValue(false).IsRequired().HasComment("Indica se o edital pede o curso da lista de espera.");
+        });
+        builder.Navigation(p => p.OpcoesDeCurso).IsRequired();
         // Como o edital prevê a manifestação de interesse: nulo = não prevista, que não bloqueia a publicação. Parte pública do edital.
         builder.Property(p => p.ManifestacaoDeInteresse)
             .HasColumnName("manifestacao_de_interesse")

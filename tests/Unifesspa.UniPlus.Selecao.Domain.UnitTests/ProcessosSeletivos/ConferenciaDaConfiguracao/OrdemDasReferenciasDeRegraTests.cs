@@ -138,7 +138,7 @@ public sealed class OrdemDasReferenciasDeRegraTests
     private static ConfiguracaoDeclarada ComOfertasEmOutraOrdem()
     {
         ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
-        VagasDeclaradas vagas = new([ProcessoConformeFactory.Oferta(), ProcessoConformeFactory.Oferta()], null, false, null, null, null);
+        VagasDeclaradas vagas = new([ProcessoConformeFactory.Oferta(), ProcessoConformeFactory.Oferta()], new(null, false), false, null, null, null);
         return new ConfiguracaoDeclarada(original.Identidade, original.Cronograma, original.Avaliacao, vagas,
             original.Exigencias, original.Coleta, original.DivulgacaoETaxa)
         {

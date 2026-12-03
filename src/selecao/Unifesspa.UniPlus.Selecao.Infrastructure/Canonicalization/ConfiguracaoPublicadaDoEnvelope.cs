@@ -27,7 +27,7 @@ internal static class ConfiguracaoPublicadaDoEnvelope
         blocos.Configuracao.Etapas, blocos.Configuracao.Desempate, blocos.Configuracao.Classificacao);
 
     private static VagasDeclaradas Vagas(BlocosDoEnvelope blocos) => new(
-        blocos.Configuracao.Distribuicao, blocos.Publicacao.NumeroDeOpcoesDeCurso,
+        blocos.Configuracao.Distribuicao, blocos.Publicacao.OpcoesDeCurso,
         // A presença do FADA é o que o envelope conserva; a declaração negativa não tem bloco próprio.
         blocos.Configuracao.Fada is not null, blocos.Configuracao.Fada, blocos.Configuracao.Cascata, blocos.Configuracao.Atendimento);
 

@@ -37,9 +37,9 @@ internal static class ProcessoDoGrafoLidoDeTeste
         Aceita(processo.DefinirEtapas(grafo.Avaliacao.Etapas));
         Aceita(processo.DefinirAtendimentoEspecializado(grafo.Vagas.AtendimentoEspecializado!));
         Aceita(processo.DefinirDistribuicaoVagas(grafo.Vagas.DistribuicaoVagas, DadosDeModalidadeDeTeste.DoCatalogo));
-        if (grafo.Vagas.NumeroDeOpcoesDeCurso is { } numero)
+        if (grafo.Vagas.OpcoesDeCurso.Numero is not null)
         {
-            Aceita(processo.DefinirOpcoesDeCurso(numero));
+            Aceita(processo.DefinirOpcoesDeCurso(grafo.Vagas.OpcoesDeCurso));
         }
     }
 

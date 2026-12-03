@@ -287,3 +287,8 @@ Embora esta ADR preveja uma `v2` para a retirada de propriedade, a mudança é f
 Ao salvar e importar o rascunho, as recusas de negócio não impedem o salvamento e aparecem como diagnóstico. Na publicação e na retificação, impedem a operação com resposta 422. O erro de domínio aponta o caminho no documento, por exemplo `/coleta/opcoesDosDados/0/opcoes/1/codigo`, conforme as [ADR-0173](0173-regras-da-configuracao-sobre-declaracoes-parciais.md) e [ADR-0174](0174-conferencia-unica-da-configuracao-do-processo-com-todas-as-causas.md).
 
 **Confirmação:** o teste de contrato valida o exemplo publicado e recusa o item que ainda traz `opcoes`.
+
+
+## Emenda (2026-12-03) — curso da lista de espera
+
+O bloco `opcoesDeCurso` passa a admitir `indicaCursoDaListaDeEspera`, booleano opcional. A ausência equivale a `false`. O documento congelado registra a declaração junto ao número de opções para que a inscrição siga a versão publicada.

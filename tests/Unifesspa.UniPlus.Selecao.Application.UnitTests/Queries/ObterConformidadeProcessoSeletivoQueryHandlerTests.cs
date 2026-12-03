@@ -358,7 +358,7 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
         new(new ConfiguracaoPublicada(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. processo.CronogramaFases]),
             new AvaliacaoDeclarada([.. processo.Etapas], [.. processo.CriteriosDesempate], ClassificacaoImportada()),
-            new VagasDeclaradas([.. processo.DistribuicaoVagas], 1, processo.Fada is not null,
+            new VagasDeclaradas([.. processo.DistribuicaoVagas], new(1, false), processo.Fada is not null,
                 processo.Fada, null, AtendimentoEspecializado.Criar([], [], []).Value!),
             new ExigenciasDeclaradas([.. processo.DocumentosExigidos], []),
             new ColetaDeclarada([], [], [], [],

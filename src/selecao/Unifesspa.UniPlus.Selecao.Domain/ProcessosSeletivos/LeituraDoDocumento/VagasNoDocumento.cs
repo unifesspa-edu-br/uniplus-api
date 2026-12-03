@@ -8,6 +8,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento
 /// </summary>
 public sealed record VagasNoDocumento(int? OpcoesDeCurso, IReadOnlyList<DistribuicaoNoDocumento> Distribuicoes)
 {
+    public bool IndicaCursoDaListaDeEspera { get; init; }
+
     public CascataNoDocumento? Cascata { get; init; }
 
     public FadaNoDocumento? Fada { get; init; }

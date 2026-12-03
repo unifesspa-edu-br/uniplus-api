@@ -135,7 +135,7 @@ public sealed class ComprovanteGravadoDaInscricaoTests
         new()
         {
             Respostas = Respostas(("NOME_SOCIAL", "Ariel")),
-            Admitidas = Admitidas with { OfertasDeCurso = new HashSet<Guid> { OfertaDoProcesso, segundaOferta }, NumeroDeOpcoesDeCurso = 2 },
+            Admitidas = Admitidas with { OfertasDeCurso = new HashSet<Guid> { OfertaDoProcesso, segundaOferta }, OpcoesDeCurso = new(2, false) },
             SegundaOfertaDeCurso = segundaOferta,
             Avaliacao = FormularioDeTeste.AvaliacaoSemOcultos with
             {

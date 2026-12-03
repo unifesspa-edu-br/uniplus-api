@@ -25,12 +25,22 @@ public sealed class VagasLidasTests
         VagasLidas lidas = Ler(Completas());
 
         lidas.Origem.PartesRecusadas.Should().BeEmpty();
-        lidas.Vagas.NumeroDeOpcoesDeCurso.Should().Be(1);
+        lidas.Vagas.OpcoesDeCurso.Numero.Should().Be(1);
         lidas.Vagas.DistribuicaoVagas.Should().HaveCount(2);
         lidas.Vagas.AplicaFada.Should().BeTrue();
         lidas.Vagas.Fada.Should().NotBeNull();
         lidas.Vagas.Cascata.Should().NotBeNull();
         lidas.Vagas.AtendimentoEspecializado.Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OpcoesDeCurso_LeADeclaracaoCompleta(bool indica)
+    {
+        VagasLidas lidas = Ler(Completas() with { IndicaCursoDaListaDeEspera = indica });
+
+        lidas.Vagas.OpcoesDeCurso.IndicaCursoDaListaDeEspera.Should().Be(indica);
     }
 
     [Fact(DisplayName = "O documento sem o bloco das vagas é a declaração vazia, sem recusa")]
@@ -39,7 +49,7 @@ public sealed class VagasLidasTests
         VagasLidas lidas = Ler(null);
 
         lidas.Vagas.DistribuicaoVagas.Should().BeEmpty();
-        lidas.Vagas.NumeroDeOpcoesDeCurso.Should().BeNull();
+        lidas.Vagas.OpcoesDeCurso.Numero.Should().BeNull();
         lidas.Vagas.AplicaFada.Should().BeNull();
         lidas.Origem.PartesRecusadas.Should().BeEmpty();
     }
@@ -60,7 +70,7 @@ public sealed class VagasLidasTests
         VagasLidas lidas = Ler(Completas() with { OpcoesDeCurso = 3 });
 
         Causas(lidas.Origem.PartesRecusadas).Should().Equal(("/opcoesDeCurso/numero", "ProcessoSeletivo.OpcoesDeCursoInvalido"));
-        lidas.Vagas.NumeroDeOpcoesDeCurso.Should().BeNull();
+        lidas.Vagas.OpcoesDeCurso.Numero.Should().BeNull();
         lidas.Vagas.DistribuicaoVagas.Should().HaveCount(2);
     }
 

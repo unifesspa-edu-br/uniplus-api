@@ -67,6 +67,11 @@
             1,
             2
           ]
+        },
+        "indicaCursoDaListaDeEspera": {
+          "title": "Indicação de curso da lista de espera",
+          "description": "Indica se o edital pede que a pessoa escolha um curso para a lista de espera. Ausente equivale a falso.",
+          "type": "boolean"
         }
       }
     },

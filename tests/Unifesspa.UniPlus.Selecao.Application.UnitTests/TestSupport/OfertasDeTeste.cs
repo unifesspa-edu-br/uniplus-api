@@ -36,7 +36,7 @@ internal static class OfertasDeTeste
 
     /// <summary>A mesma configuração, com a distribuição de vagas dada no lugar da que ela tinha.</summary>
     public static ConfiguracaoPublicada ComDistribuicao(ConfiguracaoPublicada configuracao, params ConfiguracaoDistribuicaoVagas[] distribuicao) =>
-        Reconstruir(configuracao, distribuicao, configuracao.Vagas.NumeroDeOpcoesDeCurso);
+        Reconstruir(configuracao, distribuicao, configuracao.Vagas.OpcoesDeCurso.Numero);
 
     /// <summary>A mesma configuração, declarando quantas opções de curso a inscrição admite.</summary>
     public static ConfiguracaoPublicada ComOpcoesDeCurso(ConfiguracaoPublicada configuracao, int numeroDeOpcoesDeCurso) =>
@@ -44,7 +44,7 @@ internal static class OfertasDeTeste
 
     private static ConfiguracaoPublicada Reconstruir(
         ConfiguracaoPublicada configuracao, ConfiguracaoDistribuicaoVagas[] distribuicao, int? numeroDeOpcoesDeCurso) =>
-        ConfiguracaoPublicadaDeTeste.ComVagas(configuracao, new VagasDeclaradas(distribuicao, numeroDeOpcoesDeCurso,
+        ConfiguracaoPublicadaDeTeste.ComVagas(configuracao, new VagasDeclaradas(distribuicao, new(numeroDeOpcoesDeCurso, false),
             configuracao.Vagas.AplicaFada, configuracao.Vagas.Fada, configuracao.Vagas.Cascata, configuracao.Vagas.AtendimentoEspecializado));
 
     private static ModalidadeSelecionada Modalidade(string codigo) =>

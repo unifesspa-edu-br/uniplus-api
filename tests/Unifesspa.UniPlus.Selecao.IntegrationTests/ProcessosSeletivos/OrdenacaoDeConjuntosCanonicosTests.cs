@@ -116,7 +116,7 @@ public sealed class OrdenacaoDeConjuntosCanonicosTests
             RegraCalculo = Regra(RegraDeCalculoDaNota.ClassificacaoImportada.Codigo(), 'b'),
             RegraOrdemAlocacao = Regra(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), 'c'),
         }).Value!).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesDeCurso(1).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesDeCurso(new(1, false)).IsSuccess.Should().BeTrue();
     }
 
     private static void DefinirDistribuicao(ProcessoSeletivo processo)

@@ -92,7 +92,7 @@ public sealed class FaixaDeDataDoEsquemaTests
             RegraCalculo = ReferenciaRegra.De(RegraDeCalculoDaNota.ClassificacaoImportada.Codigo(), "v1", new string('a', 64)),
             RegraOrdemAlocacao = ReferenciaRegra.De(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), "v1", new string('b', 64)),
         }).Value!).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesDeCurso(1).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesDeCurso(new(1, false)).IsSuccess.Should().BeTrue();
         processo.DefinirFormulario(PapelDoFormularioDeTeste.Inscricao, null, null, FormularioDeTeste.Paginas(), FormularioDeTeste.DadosBasicos())
             .IsSuccess.Should().BeTrue();
         return processo;

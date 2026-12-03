@@ -61,9 +61,9 @@ internal sealed record ViolacaoDeRegra(
             "ProcessoSeletivo.DistribuicaoVagasVazia",
             static p => [.. p.DistribuicaoVagas]),
         [nameof(ProcessoSeletivo.DefinirOpcoesDeCurso)] = new(
-            p => p.DefinirOpcoesDeCurso(3),
+            p => p.DefinirOpcoesDeCurso(new(3, false)),
             ProcessoSeletivoErrorCodes.OpcoesDeCursoInvalido,
-            static p => [p.NumeroDeOpcoesDeCurso]),
+            static p => [p.OpcoesDeCurso.Numero]),
         [nameof(ProcessoSeletivo.DefinirFada)] = new(
             p => p.DefinirFada(aplica: true, configuracao: null),
             ProcessoSeletivoErrorCodes.FadaAplicaSemConfiguracao,

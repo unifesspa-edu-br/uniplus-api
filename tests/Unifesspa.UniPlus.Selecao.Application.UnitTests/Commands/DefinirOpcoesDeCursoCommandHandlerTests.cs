@@ -54,8 +54,22 @@ public sealed class DefinirOpcoesDeCursoCommandHandlerTests
             new DefinirOpcoesDeCursoCommand(processo.Id, 1), repository, unitOfWork, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        processo.NumeroDeOpcoesDeCurso.Should().Be(1);
+        processo.OpcoesDeCurso.Numero.Should().Be(1);
         await unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_IndicacaoOmitida_SubstituiDeclaracaoAnterior()
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS opções", out _);
+        processo.DefinirOpcoesDeCurso(new(1, true)).IsSuccess.Should().BeTrue();
+        (IProcessoSeletivoRepository repository, IUnitOfWork unitOfWork) = NovosMocks(processo, processo.Id);
+
+        Result result = await DefinirOpcoesDeCursoCommandHandler.Handle(
+            new DefinirOpcoesDeCursoCommand(processo.Id, 1), repository, unitOfWork, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        processo.OpcoesDeCurso.IndicaCursoDaListaDeEspera.Should().BeFalse();
     }
 
     [Fact(DisplayName = "Handle com 2 opções sobre 1 curso recusa no campo numero e não persiste")]
@@ -70,7 +84,7 @@ public sealed class DefinirOpcoesDeCursoCommandHandlerTests
         result.IsFailure.Should().BeTrue();
         result.Errors.Should().ContainSingle(e =>
             e.Field == "numero" && e.Error.Code == "ProcessoSeletivo.OpcoesDeCursoAcimaDasOfertas");
-        processo.NumeroDeOpcoesDeCurso.Should().Be(1, "a recusa mantém a declaração anterior");
+        processo.OpcoesDeCurso.Numero.Should().Be(1, "a recusa mantém a declaração anterior");
         await unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -78,14 +92,14 @@ public sealed class DefinirOpcoesDeCursoCommandHandlerTests
     public async Task Handle_ProcessoPublicado_RecusaSemPersistir()
     {
         ProcessoSeletivo processo = ApoioDaCascataDeRemanejamento.NovoProcessoPublicado();
-        int? declarada = processo.NumeroDeOpcoesDeCurso;
+        int? declarada = processo.OpcoesDeCurso.Numero;
         (IProcessoSeletivoRepository repository, IUnitOfWork unitOfWork) = NovosMocks(processo, processo.Id);
 
         Result result = await DefinirOpcoesDeCursoCommandHandler.Handle(
             new DefinirOpcoesDeCursoCommand(processo.Id, 1), repository, unitOfWork, CancellationToken.None);
 
         result.Error!.Code.Should().Be("ProcessoSeletivo.MutacaoPosPublicacaoBloqueada");
-        processo.NumeroDeOpcoesDeCurso.Should().Be(declarada);
+        processo.OpcoesDeCurso.Numero.Should().Be(declarada);
         await unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 

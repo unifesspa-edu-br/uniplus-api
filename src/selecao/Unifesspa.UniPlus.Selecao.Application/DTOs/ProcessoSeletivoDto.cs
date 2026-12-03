@@ -96,7 +96,7 @@ public sealed record ReferenciaTemporalDadosDto(CodigoComRotulo<ReferenciaTipo> 
 /// DTO de leitura do número de opções de curso do processo (1 ou 2). Mesmo formato do corpo de
 /// <c>PUT /opcoes-de-curso</c> — round-trip GET→PUT direto.
 /// </summary>
-public sealed record OpcoesDeCursoDto(int Numero);
+public sealed record OpcoesDeCursoDto(int Numero, bool IndicaCursoDaListaDeEspera);
 
 /// <summary>
 /// DTO de leitura de <see cref="Domain.ValueObjects.UnidadeAdministradoraSnapshot"/>

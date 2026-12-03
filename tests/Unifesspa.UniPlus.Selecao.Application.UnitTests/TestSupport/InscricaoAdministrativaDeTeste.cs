@@ -204,7 +204,7 @@ internal sealed class InscricaoAdministrativaDeTeste
         return new ConfiguracaoPublicada(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. _processo.CronogramaFases]),
             new AvaliacaoDeclarada([.. _processo.Etapas], [.. _processo.CriteriosDesempate], _processo.Classificacao!),
-            new VagasDeclaradas([ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(ofertaCursoOrigemId: OfertaCursoId)], 1, _processo.Fada is not null,
+            new VagasDeclaradas([ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(ofertaCursoOrigemId: OfertaCursoId)], new(1, false), _processo.Fada is not null,
                 _processo.Fada, null, _processo.AtendimentoEspecializado!),
             new ExigenciasDeclaradas(_exigencias, []),
             new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta(dados, grupos), grupos, [formulario], [],

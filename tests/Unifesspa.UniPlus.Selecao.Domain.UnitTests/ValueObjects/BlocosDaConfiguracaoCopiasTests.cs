@@ -31,7 +31,7 @@ public sealed class BlocosDaConfiguracaoCopiasTests
     public void VagasDeclaradas_ListaOriginalMutada_ConservaDistribuicao()
     {
         List<ConfiguracaoDistribuicaoVagas> ofertas = [];
-        VagasDeclaradas bloco = new(ofertas, null, null, null, null, null);
+        VagasDeclaradas bloco = new(ofertas, new(null, false), null, null, null, null);
 
         ConferirCopia(ofertas, bloco.DistribuicaoVagas);
     }

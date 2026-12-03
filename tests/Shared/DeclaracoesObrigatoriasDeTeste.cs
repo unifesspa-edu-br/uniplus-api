@@ -35,9 +35,9 @@ internal static class DeclaracoesObrigatoriasDeTeste
 
     private static void DeclararOpcoesDeCurso(ProcessoSeletivo processo, bool opcoesDeCurso)
     {
-        if (opcoesDeCurso && processo.NumeroDeOpcoesDeCurso is null)
+        if (opcoesDeCurso && processo.OpcoesDeCurso.Numero is null)
         {
-            ExigirSucesso(processo.DefinirOpcoesDeCurso(1));
+            ExigirSucesso(processo.DefinirOpcoesDeCurso(new(1, false)));
         }
     }
 

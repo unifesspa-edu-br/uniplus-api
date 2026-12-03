@@ -196,7 +196,7 @@ public sealed class EnvelopeCanonicoGoldenTests
         classificacao.IsSuccess.Should().BeTrue(classificacao.Error?.Message);
 
         processo.DefinirClassificacao(classificacao.Value!).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesDeCurso(1).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesDeCurso(new(1, false)).IsSuccess.Should().BeTrue();
 
         return Canonicalizer.Canonicalizar(EntradaDeReferencia(
             processo, DadosDeReferencia(), valoresSelecionaveis: CatalogoDoConjuntoBasico.ComValoresCongelados())).Bytes;

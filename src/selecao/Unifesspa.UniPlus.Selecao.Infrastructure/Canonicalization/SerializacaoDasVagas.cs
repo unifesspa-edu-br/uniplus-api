@@ -125,8 +125,9 @@ internal static class SerializacaoDasVagas
     internal static JsonObject SerializarOpcoesDeCurso(ProcessoSeletivo processo) =>
         new()
         {
-            ["numero"] = processo.NumeroDeOpcoesDeCurso
+            ["numero"] = processo.OpcoesDeCurso.Numero
                 ?? throw new InvalidOperationException(
                     "Canonicalização de processo sem número de opções de curso — a verificação de conformidade deveria ter recusado a transição antes deste ponto."),
+            ["indicaCursoDaListaDeEspera"] = processo.OpcoesDeCurso.IndicaCursoDaListaDeEspera,
         };
 }
