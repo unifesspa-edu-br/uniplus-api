@@ -65,6 +65,8 @@ public sealed class ListaDeEsperaNaInscricaoGravadaTests(InscricaoDbFixture fixt
         relida.Formulario.Preenchimento.Opcoes.ListaDeEspera.Should().Be(escolha);
         gravado.OfertaCursoListaDeEsperaId.Should().Be(escolha);
         gravado.IntegridadeConfere().Should().BeTrue();
+        gravado.OfertaCursoId.Should().Be(OfertaDoProcesso);
+        gravado.OfertaCursoSegundaOpcaoId.Should().Be(Segunda);
     }
 
     [Fact]
