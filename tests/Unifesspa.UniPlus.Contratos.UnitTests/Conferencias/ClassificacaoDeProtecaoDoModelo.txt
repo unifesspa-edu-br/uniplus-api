@@ -990,9 +990,11 @@ ingresso.convocacoes.deleted_by: Pessoal
 ingresso.convocacoes.id: Pessoal
 ingresso.convocacoes.inscricao_id: Pessoal
 ingresso.convocacoes.is_deleted: Pessoal
+ingresso.convocacoes.oferta_cidade_do_local: Pessoal
 ingresso.convocacoes.oferta_curso_codigo: Pessoal
 ingresso.convocacoes.oferta_curso_grau: Pessoal
 ingresso.convocacoes.oferta_curso_nome: Pessoal
+ingresso.convocacoes.oferta_regime_de_turno: Pessoal
 ingresso.convocacoes.oferta_turnos: Pessoal
 ingresso.convocacoes.oferta_unidade_ofertante_nome: Pessoal
 ingresso.convocacoes.posicao: Pessoal
@@ -1020,9 +1022,11 @@ ingresso.matriculas.deleted_by: Pessoal
 ingresso.matriculas.id: Pessoal
 ingresso.matriculas.is_deleted: Pessoal
 ingresso.matriculas.observacoes: Pessoal
+ingresso.matriculas.oferta_cidade_do_local: Pessoal
 ingresso.matriculas.oferta_curso_codigo: Pessoal
 ingresso.matriculas.oferta_curso_grau: Pessoal
 ingresso.matriculas.oferta_curso_nome: Pessoal
+ingresso.matriculas.oferta_regime_de_turno: Pessoal
 ingresso.matriculas.oferta_turnos: Pessoal
 ingresso.matriculas.oferta_unidade_ofertante_nome: Pessoal
 ingresso.matriculas.status: Pessoal
@@ -1370,6 +1374,7 @@ selecao.comprovantes_inscricao.modalidades: Sensivel
 selecao.comprovantes_inscricao.modalidades_segunda_opcao: Sensivel
 selecao.comprovantes_inscricao.numero_inscricao: Interno
 selecao.comprovantes_inscricao.oferta_curso_id: Interno
+selecao.comprovantes_inscricao.oferta_curso_lista_de_espera_id: Interno
 selecao.comprovantes_inscricao.oferta_curso_segunda_opcao_id: Interno
 selecao.comprovantes_inscricao.respostas: Sensivel
 selecao.comprovantes_inscricao.sensiveis_cifrados: Sensivel
@@ -1437,10 +1442,12 @@ selecao.configuracoes_de_vagas.excedente_sobre_reserva_legal: Interno
 selecao.configuracoes_de_vagas.grupo_area_enem_codigo: Interno
 selecao.configuracoes_de_vagas.grupo_area_enem_rotulo: Interno
 selecao.configuracoes_de_vagas.id: Interno
+selecao.configuracoes_de_vagas.oferta_cidade_do_local: Interno
 selecao.configuracoes_de_vagas.oferta_curso_codigo: Interno
 selecao.configuracoes_de_vagas.oferta_curso_grau: Interno
 selecao.configuracoes_de_vagas.oferta_curso_nome: Interno
 selecao.configuracoes_de_vagas.oferta_curso_origem_id: Interno
+selecao.configuracoes_de_vagas.oferta_regime_de_turno: Interno
 selecao.configuracoes_de_vagas.oferta_turnos: Interno
 selecao.configuracoes_de_vagas.oferta_unidade_ofertante_nome: Interno
 selecao.configuracoes_de_vagas.percentual_da_reserva_legal: Interno
@@ -1804,6 +1811,7 @@ selecao.inscricoes.id: Publico
 selecao.inscricoes.motivo_do_cancelamento: Pessoal
 selecao.inscricoes.numero_inscricao: Interno
 selecao.inscricoes.oferta_curso_id: Publico
+selecao.inscricoes.oferta_curso_lista_de_espera_id: Publico
 selecao.inscricoes.oferta_curso_segunda_opcao_id: Publico
 selecao.inscricoes.processo_seletivo_id: Interno
 selecao.inscricoes.revisao: Interno
@@ -1988,6 +1996,7 @@ selecao.processos_seletivos.deleted_by: Pessoal
 selecao.processos_seletivos.id: Interno
 selecao.processos_seletivos.identificador_legivel: Interno
 selecao.processos_seletivos.importacao_declarada: Publico
+selecao.processos_seletivos.indica_curso_da_lista_de_espera: Interno
 selecao.processos_seletivos.is_deleted: Interno
 selecao.processos_seletivos.localidade_codigo_ibge: Interno
 selecao.processos_seletivos.localidade_nome: Interno

@@ -78,6 +78,7 @@ public sealed class ProcessoSeletivoConfiguration : IEntityTypeConfiguration<Pro
         // a publicação. O intervalo é invariante do domínio e fica espelhado no banco.
         builder.OwnsOne(p => p.OpcoesDeCurso, opcoes =>
         {
+            opcoes.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
             opcoes.Property(p => p.Numero).HasColumnName("numero_de_opcoes_de_curso")
                 .HasComment("Quantos cursos o candidato escolhe na inscrição (1 ou 2). Nulo = ainda não declarado.");
             opcoes.Property(p => p.IndicaCursoDaListaDeEspera).HasColumnName("indica_curso_da_lista_de_espera")
