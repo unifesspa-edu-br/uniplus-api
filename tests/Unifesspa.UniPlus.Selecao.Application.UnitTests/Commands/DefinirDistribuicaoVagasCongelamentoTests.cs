@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
@@ -19,9 +20,8 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaDistribuicaoDeVagas;
@@ -94,7 +94,8 @@ public sealed class DefinirDistribuicaoVagasCongelamentoTests
     private static ISnapshotPublicacaoCanonicalizer CanonicalizadorDaOferta()
     {
         ISnapshotPublicacaoCanonicalizer canonicalizador = Substitute.For<ISnapshotPublicacaoCanonicalizer>();
-        canonicalizador.Canonicalizar(Arg.Any<EntradaCanonicalizacao>()).Returns(chamada => {
+        canonicalizador.Canonicalizar(Arg.Any<EntradaCanonicalizacao>()).Returns(chamada =>
+        {
             ConfiguracaoDistribuicaoVagas distribuicao = chamada.Arg<EntradaCanonicalizacao>().Processo.DistribuicaoVagas.Single();
             JsonObject envelope = JsonNode.Parse(EnvelopeProjetavelDeTeste.Bytes)!.AsObject();
             envelope["ofertas"] = new JsonArray(OfertaNoEnvelope(distribuicao));
@@ -108,9 +109,12 @@ public sealed class DefinirDistribuicaoVagasCongelamentoTests
         CopiaDaOfertaDeCurso copia = distribuicao.OfertaCurso!;
         return new JsonObject
         {
-            ["ofertaCursoOrigemId"] = distribuicao.OfertaCursoOrigemId, ["cursoNome"] = copia.CursoNome,
-            ["cursoGrau"] = copia.CursoGrau, ["unidadeOfertanteNome"] = copia.UnidadeOfertanteNome,
-            ["cidadeDoLocalDeOferta"] = copia.CidadeDoLocalDeOferta, ["regimeDeTurno"] = copia.RegimeDeTurno,
+            ["ofertaCursoOrigemId"] = distribuicao.OfertaCursoOrigemId,
+            ["cursoNome"] = copia.CursoNome,
+            ["cursoGrau"] = copia.CursoGrau,
+            ["unidadeOfertanteNome"] = copia.UnidadeOfertanteNome,
+            ["cidadeDoLocalDeOferta"] = copia.CidadeDoLocalDeOferta,
+            ["regimeDeTurno"] = copia.RegimeDeTurno,
             ["turnos"] = new JsonArray([.. copia.Turnos.Select(t => (JsonNode?)JsonValue.Create(t))]),
         };
     }
