@@ -35,14 +35,20 @@ internal static class LeituraDoCertameVagas
             || !PrimitivasDaProjecao.TentarTexto(objeto, "cursoGrau", out string cursoGrau)
             || !PrimitivasDaProjecao.TentarTexto(objeto, "unidadeOfertanteNome", out string unidade)
             || !PrimitivasDaProjecao.TentarTexto(objeto, "cidadeDoLocalDeOferta", out string cidade)
-            || !PrimitivasDaProjecao.TentarTexto(objeto, "regimeDeTurno", out string regime)
-            || !PrimitivasDaProjecao.TentarTextos(objeto, "turnos", out List<string>? turnos))
+            || !TentarTurnoDaOferta(objeto, out string regime, out List<string>? turnos))
         {
             return false;
         }
 
         oferta = new OfertaDeCursoCertameDto(id, cursoNome, cursoGrau, unidade, cidade, regime, turnos);
         return true;
+    }
+
+    private static bool TentarTurnoDaOferta(JsonObject objeto, out string regime, [NotNullWhen(true)] out List<string>? turnos)
+    {
+        turnos = null;
+        return PrimitivasDaProjecao.TentarTexto(objeto, "regimeDeTurno", out regime)
+            && PrimitivasDaProjecao.TentarTextos(objeto, "turnos", out turnos);
     }
 
     internal static bool TentarOpcoesDeCurso(JsonObject envelope, [NotNullWhen(true)] out OpcoesDeCursoCertameDto? opcoesDeCurso)
