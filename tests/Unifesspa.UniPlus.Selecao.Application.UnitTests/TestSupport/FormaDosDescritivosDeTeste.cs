@@ -63,6 +63,8 @@ internal static class FormaDosDescritivosDeTeste
         ["cursoNome"] = FormaDeTeste.Valor(somenteLeitura),
         ["cursoGrau"] = FormaDeTeste.Valor(somenteLeitura),
         ["unidadeOfertanteNome"] = FormaDeTeste.Valor(somenteLeitura),
+        ["cidadeDoLocalDeOferta"] = FormaDeTeste.Valor(somenteLeitura),
+        ["regimeDeTurno"] = FormaDeTeste.Valor(somenteLeitura),
         ["turnos"] = FormaDeTeste.Lista(FormaDeTeste.Valor(), somenteLeitura),
         ["modalidades"] = FormaDeTeste.Lista(FormaDeTeste.Objeto(new()
         {

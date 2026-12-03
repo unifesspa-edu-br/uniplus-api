@@ -50,7 +50,7 @@ public sealed class DefinirDistribuicaoVagasCongelamentoTests
         Mocks mocks = NovosMocks(processo, processo.Id).ComOferta(ofertaId).ComRegraInstitucional().ComModalidadeAmpla(modalidadeId);
         OfertaCursoView original = NovaOferta(ofertaId) with { CidadeDoLocalDeOferta = "Marabá", RegimeDeTurno = "INTEGRAL" };
         mocks.OfertaCursoReader.ObterPorIdAsync(ofertaId, Arg.Any<CancellationToken>()).Returns(original);
-        var resultado = await mocks.DefinirAsync(ComandoDaDistribuicao(processo, DistribuicaoInstitucional(ofertaId, modalidadeId, 60)));
+        Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>> resultado = await mocks.DefinirAsync(ComandoDaDistribuicao(processo, DistribuicaoInstitucional(ofertaId, modalidadeId, 60)));
         resultado.IsSuccess.Should().BeTrue();
         mocks.OfertaCursoReader.ObterPorIdAsync(ofertaId, Arg.Any<CancellationToken>()).Returns(original with { CidadeDoLocalDeOferta = "Xinguara", RegimeDeTurno = "REGULAR" });
         CopiaDaOfertaDeCurso copia = processo.DistribuicaoVagas.Single().OfertaCurso!;
