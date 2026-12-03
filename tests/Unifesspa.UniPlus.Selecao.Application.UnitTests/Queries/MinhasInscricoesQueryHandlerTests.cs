@@ -81,7 +81,7 @@ public sealed class MinhasInscricoesQueryHandlerTests
             Substitute.For<IComprovanteDaInscricaoRepository>(), _apoio.ProcessosSemDivulgacao(), ApoioDaListaDeInscricoes.UsuarioComCpf(cpf), CancellationToken.None);
         resultado.Value!.Should().BeEmpty();
         await repositorio.Received(1).ObterTodasPorCpfEContaAsync(cpf, "conta-1", Arg.Any<CancellationToken>());
-        await inscricoes.DidNotReceiveWithAnyArgs().ObterTodasPorCpfAsync(default!, default);
+        await repositorio.DidNotReceive().ObterTodasPorCpfEContaAsync(cpf, "outra-conta", Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Cada inscrição vem com o nome divulgado do processo e os comprovantes numerados na ordem de emissão")]

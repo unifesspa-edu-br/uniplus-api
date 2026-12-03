@@ -55,11 +55,24 @@ public sealed class InscricaoDoDono(IConsultasDaInscricaoDoDono inscricaoReposit
             return Result<Inscricao>.Failure(cpf.Error!);
         }
 
+        return await ObterAtivaDoCpfAsync(processoSeletivoId, cpf.Value!, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<Result<Inscricao>> ObterAtivaDoCpfAsync(Guid processoId, Cpf cpf, CancellationToken cancellationToken)
+    {
         DonoDaInscricao? dono = await inscricaoRepository
-            .ObterDonoDaAtivaPorProcessoECpfAsync(processoSeletivoId, cpf.Value!, cancellationToken).ConfigureAwait(false);
+            .ObterDonoDaAtivaPorProcessoECpfAsync(processoId, cpf, cancellationToken).ConfigureAwait(false);
         return dono is null
             ? Result<Inscricao>.Failure(Inscricao.NaoEncontrada)
-            : await LerDoDonoAsync(dono, cpf.Value!, cancellationToken).ConfigureAwait(false);
+            : await LerDoDonoAsync(dono, cpf, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<DomainError?> ConferirContasDoProcessoAsync(Guid processoId, Cpf cpf, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<string> contas = await inscricaoRepository
+            .ObterContasPorProcessoECpfAsync(processoId, cpf, cancellationToken).ConfigureAwait(false);
+        return contas.Select(conta => TitularDaInscricao.Reidratar(cpf, conta, string.Empty).ConferirDono(userContext.UserId))
+            .FirstOrDefault(static erro => erro is not null);
     }
 
     public async Task<Result<Inscricao>> ObterUltimaAsync(Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken)

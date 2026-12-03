@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
-using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -9,20 +8,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public interface IInscricaoRepository
 {
     Task<Inscricao?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Localiza a inscrição ATIVA (rascunho ou enviada, nunca a cancelada) do dono (CPF) num processo —
-    /// a mesma chave do índice único parcial <c>(processo_seletivo_id, cpf_indice)</c>. Assíncrono: a implementação computa o índice
-    /// cego via <c>IUniPlusBlindIndexService</c>, que não tem versão síncrona.
-    /// </summary>
-    Task<Inscricao?> ObterAtivaPorProcessoECpfAsync(Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Todas as inscrições do dono (CPF), em qualquer processo seletivo (issue #1860, "Minhas
-    /// inscrições") — mesmo índice cego de <see cref="ObterAtivaPorProcessoECpfAsync"/>, sem o filtro
-    /// de processo e com as canceladas: é o histórico do candidato.
-    /// </summary>
-    Task<IReadOnlyList<Inscricao>> ObterTodasPorCpfAsync(Cpf cpf, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// O vínculo da inscrição com o processo e a versão fixada, sem decifrar CPF nem respostas. <see langword="null"/>

@@ -118,13 +118,13 @@ public sealed class InscricaoAtivaDoCpfTests
         await using UniPlusDbContext contexto = _cenario.CriarDbContext();
         InscricaoRepository repositorio = _cenario.Repositorio(contexto);
         ConferirDadosDoCancelamento((await repositorio.ObterPorIdAsync(canceladaId))!, canceladaEm);
-        (await repositorio.ObterAtivaPorProcessoECpfAsync(processo, PersonasDeTeste.FernandaDrumond))
+        (await _cenario.Consultas(contexto).ObterDonoDaAtivaPorProcessoECpfAsync(processo, PersonasDeTeste.FernandaDrumond))
             .Should().BeNull("a cancelada não é a inscrição ativa");
 
         Inscricao nova = NovaInscricao(PersonasDeTeste.FernandaDrumond, processo);
         await repositorio.AdicionarAsync(nova);
         await contexto.SaveChangesAsync();
-        (await repositorio.ObterAtivaPorProcessoECpfAsync(processo, PersonasDeTeste.FernandaDrumond))!.Id.Should().Be(nova.Id);
+        (await _cenario.Consultas(contexto).ObterDonoDaAtivaPorProcessoECpfAsync(processo, PersonasDeTeste.FernandaDrumond))!.InscricaoId.Should().Be(nova.Id);
     }
 
     private async Task ConferirQueDuasAtivasSeguemRecusadasAsync(Guid processo)

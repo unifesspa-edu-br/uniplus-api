@@ -29,6 +29,16 @@ public sealed class ConsultasDaInscricaoDoDono : IConsultasDaInscricaoDoDono
         _montagem = new MontagemDaInscricaoGravada(dbContext, new TraducaoDaInscricao(new ValorGravadoDaResposta(encryption, cifrasLidas)));
     }
 
+    public async Task<IReadOnlyList<string>> ObterContasPorProcessoECpfAsync(
+        Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(cpf);
+        byte[] indice = await _indiceDoCpf.ComputarAsync(cpf.Valor, cancellationToken).ConfigureAwait(false);
+        return await _dbContext.Inscricoes.AsNoTracking()
+            .Where(r => r.ProcessoSeletivoId == processoSeletivoId && r.CpfIndice.SequenceEqual(indice))
+            .Select(static r => r.ContaId).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<DonoDaInscricao?> ObterDonoDaAtivaPorProcessoECpfAsync(Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(cpf);

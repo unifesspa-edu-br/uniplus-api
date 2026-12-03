@@ -149,7 +149,9 @@ internal sealed class CenarioDaInscricaoGravada
     public async Task<Inscricao> LerAtivaAsync(Inscricao inscricao, Cpf cpf)
     {
         await using UniPlusDbContext contexto = CriarDbContext();
-        return (await Repositorio(contexto).ObterAtivaPorProcessoECpfAsync(inscricao.ProcessoSeletivoId, cpf))!;
+        ConsultasDaInscricaoDoDono consultas = Consultas(contexto);
+        DonoDaInscricao dono = (await consultas.ObterDonoDaAtivaPorProcessoECpfAsync(inscricao.ProcessoSeletivoId, cpf))!;
+        return (await consultas.ObterPorIdECpfEContaAsync(dono.InscricaoId, cpf, dono.ContaId))!;
     }
 
     public async Task<IReadOnlyList<ComprovanteInscricao>> ComprovantesGravadosAsync(Guid inscricaoId)

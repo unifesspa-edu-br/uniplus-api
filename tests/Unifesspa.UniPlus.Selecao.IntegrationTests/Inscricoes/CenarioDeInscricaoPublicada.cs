@@ -10,6 +10,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -77,8 +78,8 @@ internal sealed class CenarioDeInscricaoPublicada
 
     /// <summary>Inicia a inscrição do usuário no processo publicado, sem conferência de endereço pelo geo.</summary>
     public async Task<Result<InscricaoDto>> IniciarRascunhoAsync(
-        UniPlusDbContext db, Guid processoId, IUserContext usuario, IConferenciaEnderecoGeo? geo = null) =>
-        await IniciarInscricaoCommandHandler.Handle(new IniciarInscricaoCommand(processoId), NovoRepositorioDeInscricao(db), usuario,
+        UniPlusDbContext db, Guid processoId, IUserContext usuario, IConferenciaEnderecoGeo? geo = null, IUniPlusEncryptionService? cifra = null) =>
+        await IniciarInscricaoCommandHandler.Handle(new IniciarInscricaoCommand(processoId), new InscricaoDoDono(RepositoriosDaInscricaoDeTeste.Consultas(db, _fixture, cifra ?? _fixture.Encryption), usuario), usuario,
             new InicioDaInscricao(NovoRepositorioDeInscricao(db), ProcessoSeletivoRepositoryDeTeste.Criar(db),
                 new PeriodoDaInscricaoResolver(ProcessoSeletivoRepositoryDeTeste.Criar(db), RegistroCodecs, Fuso()), usuario, DentroDoPeriodo, RegistroCodecs),
             Leitura(db, geo ?? Substitute.For<IConferenciaEnderecoGeo>()), db, CancellationToken.None);
@@ -165,8 +166,9 @@ internal sealed class CenarioDeInscricaoPublicada
     public async Task<(Inscricao Inscricao, IReadOnlyList<ComprovanteInscricao> Comprovantes)> RelerAsync(Guid processoId)
     {
         await using UniPlusDbContext leitura = _fixture.CreateDbContext();
-        InscricaoRepository repositorio = RepositoriosDaInscricaoDeTeste.Inscricoes(leitura, _fixture);
-        Inscricao inscricao = (await repositorio.ObterAtivaPorProcessoECpfAsync(processoId, PersonasDeTeste.FernandaDrumond, CancellationToken.None))!;
+        ConsultasDaInscricaoDoDono consultas = RepositoriosDaInscricaoDeTeste.Consultas(leitura, _fixture);
+        DonoDaInscricao dono = (await consultas.ObterDonoDaAtivaPorProcessoECpfAsync(processoId, PersonasDeTeste.FernandaDrumond))!;
+        Inscricao inscricao = (await consultas.ObterPorIdECpfEContaAsync(dono.InscricaoId, PersonasDeTeste.FernandaDrumond, dono.ContaId))!;
         return (inscricao, await NovoRepositorioDeComprovantes(leitura).ObterComprovantesAsync([inscricao.Id], CancellationToken.None));
     }
 
