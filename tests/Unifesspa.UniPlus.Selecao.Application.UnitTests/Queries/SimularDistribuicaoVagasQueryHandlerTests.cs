@@ -56,7 +56,7 @@ public sealed class SimularDistribuicaoVagasQueryHandlerTests
     private static OfertaCursoView NovaOferta(Guid id) => new(
         id, "MEDICINA_MARABA", Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(),
         "CTIC", "Centro de Tecnologia", "CAMPUS", "REGULAR", "PRESENCIAL", "EXTENSIVO",
-        "REGULAR", ["MATUTINO"], null, null, 100, null, null, null, "Medicina", "Bacharelado");
+        "REGULAR", ["MATUTINO"], null, null, 100, null, null, null, "Medicina", "Bacharelado", "Marabá");
 
     private static ModalidadeView NovaModalidadeAmpla(Guid id) => new(
         id, "AC", "Ampla concorrência", "Vagas sem reserva", "AMPLA", "RESTANTE_DAS_VAGAS_OFERTADAS",

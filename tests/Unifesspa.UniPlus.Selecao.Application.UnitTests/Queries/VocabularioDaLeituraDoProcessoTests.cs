@@ -127,7 +127,7 @@ public sealed class VocabularioDaLeituraDoProcessoTests
         ofertas.ObterPorIdAsync(ofertaId, Arg.Any<CancellationToken>()).Returns(new OfertaCursoView(
             ofertaId, "MEDICINA_MARABA", Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(),
             "CTIC", "Centro de Tecnologia", "CAMPUS", "REGULAR", "PRESENCIAL", "EXTENSIVO",
-            "REGULAR", ["MATUTINO"], null, null, 100, null, null, null, "Medicina", "Bacharelado"));
+            "REGULAR", ["MATUTINO"], null, null, 100, null, null, null, "Medicina", "Bacharelado", "Marabá"));
         return new ConfiguracaoDistribuicaoVagasResolver(regras, ofertas, CriarModalidades(modalidadeId),
             Substitute.For<IReferenciaReservaDemograficaReader>());
     }

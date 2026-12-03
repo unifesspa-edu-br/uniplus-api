@@ -33,7 +33,7 @@ public sealed class LeituraDosCadastrosDasVagasCitadosTests
     private static OfertaCursoView Oferta(string codigo) => new(
         Guid.CreateVersion7(), codigo, Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(),
         "CTIC", "Centro de Tecnologia", "CAMPUS", "REGULAR", "PRESENCIAL", "EXTENSIVO",
-        "REGULAR", ["MATUTINO"], null, null, 80, null, null, new GrupoAreaEnemView("GRUPO_A", "Grupo A"), $"Curso {codigo}", "Bacharelado");
+        "REGULAR", ["MATUTINO"], null, null, 80, null, null, new GrupoAreaEnemView("GRUPO_A", "Grupo A"), $"Curso {codigo}", "Bacharelado", "Marabá");
 
     private static ReferenciaReservaDemograficaView Referencia(string censo, decimal ppi = 50m) =>
         new(Guid.CreateVersion7(), censo, ppi, 10m, 10m, "Censo de teste");
