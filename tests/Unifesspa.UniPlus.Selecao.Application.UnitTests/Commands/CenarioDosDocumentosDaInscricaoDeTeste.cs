@@ -83,7 +83,7 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
             EstadoDaInscricao.Reidratar(SituacaoInscricao.Rascunho, null, CancelamentoDaInscricao.Reidratar(null, null, null)),
             FormularioDaInscricao.Reidratar(VersaoId, PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(StringComparer.Ordinal), grupos, []),
                 new Dictionary<string, JsonElement>(StringComparer.Ordinal), new Dictionary<string, DefinicaoDaResposta>(StringComparer.Ordinal), FormulariosDasRespostas.Vazio), 3, new DatasDeGravacaoDaInscricao(default, null));
-        Inscricoes.ObterUltimaPorProcessoECpfAsync(ProcessoId, Dono, Arg.Any<CancellationToken>()).Returns(inscricao);
+        Inscricoes.ConfigurarLeituraDoDono(inscricao);
         return inscricao;
     }
 
@@ -137,6 +137,13 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
                 new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Armazenamento, new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo), new PrazoDoFormularioResolver(Processos, Codecs, DivulgacaoDeTeste.Fuso()), new DocumentoDoArquivoNovo(Documentos, Correcoes, new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo))),
             Correcoes, UnidadeDeTrabalho, CancellationToken.None);
 
+    public Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> IniciarComo(IUserContext usuario) =>
+        IniciarEnvioDeDocumentoDaInscricaoCommandHandler.Handle(new IniciarEnvioDeDocumentoDaInscricaoCommand(ProcessoId, Laudo.Id, null, null, "application/pdf", 2048),
+            Acesso(usuario), new InicioDoEnvioDeDocumento(new VersaoDaInscricaoResolver(Processos, Codecs),
+                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Armazenamento, DivulgacaoDeTeste.Relogio,
+                ResolverPrazo(), new DocumentoDoArquivoNovo(Documentos, Correcoes, DivulgacaoDeTeste.Relogio)),
+            Correcoes, UnidadeDeTrabalho, CancellationToken.None);
+
     /// <summary>O início do envio com a exigência e o tamanho do pedido tais como informados, inclusive ausentes.</summary>
     public Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> IniciarComCamposDoPedido(
         Guid? exigenciaId, long? tamanhoBytes, string tipoDeMidia = "application/pdf", string? ocorrenciaId = null, Guid? apresentacaoId = null) =>
@@ -151,9 +158,13 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
         ConfirmarEnvioDeDocumentoDaInscricaoCommandHandler.Handle(new ConfirmarEnvioDeDocumentoDaInscricaoCommand(ProcessoId, arquivoId, etag),
             Acesso(usuario), Confirmacao(), UnidadeDeTrabalho, CancellationToken.None);
 
-    public AcessoAoDocumentoDaInscricao Acesso(IUserContext? usuario = null, TimeProvider? relogio = null) =>
-        new(Inscricoes, Documentos, usuario ?? Usuario(),
-            new PeriodoDaInscricaoResolver(Processos, Codecs, DivulgacaoDeTeste.Fuso()), relogio ?? DivulgacaoDeTeste.Relogio);
+    public AcessoAoDocumentoDaInscricao Acesso(IUserContext? usuario = null, TimeProvider? relogio = null)
+    {
+        IUserContext candidato = usuario ?? Usuario();
+        return new(Inscricoes, Documentos, candidato,
+            new PeriodoDaInscricaoResolver(Processos, Codecs, DivulgacaoDeTeste.Fuso()), relogio ?? DivulgacaoDeTeste.Relogio,
+            new InscricaoDoDono(Inscricoes, candidato));
+    }
 
     public ConfirmacaoDoEnvioDeDocumento Confirmacao() =>
         new(Inscricoes, Documentos, new DocumentosEnviadosDaInscricao(Documentos, Correcoes),

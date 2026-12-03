@@ -70,7 +70,7 @@ internal sealed class ApoioDaListaDeInscricoes(TimeProvider relogio)
         IReadOnlyList<Inscricao> inscricoes, ProcessosDasInscricoes processos, IReadOnlyList<EmissaoDoComprovante>? emissoes = null)
     {
         IInscricaoRepository repositorio = Substitute.For<IInscricaoRepository>();
-        repositorio.ObterTodasPorCpfAsync(inscricoes[0].Titular.Cpf, Arg.Any<CancellationToken>()).Returns(inscricoes);
+        repositorio.ObterTodasPorCpfEContaAsync(inscricoes[0].Titular.Cpf, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(inscricoes);
         IComprovanteDaInscricaoRepository comprovantes = Substitute.For<IComprovanteDaInscricaoRepository>();
         comprovantes.ObterEmissoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(emissoes ?? []);
         return MinhasInscricoesQueryHandler.Handle(new MinhasInscricoesQuery(), repositorio, comprovantes, processos,

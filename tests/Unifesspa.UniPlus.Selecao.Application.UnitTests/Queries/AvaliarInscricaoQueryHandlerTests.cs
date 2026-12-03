@@ -47,6 +47,20 @@ public sealed class AvaliarInscricaoQueryHandlerTests
         semOferta.Modalidades.Itens.Select(static m => m.Codigo).Should().Equal("AC", "AC_FEM");
     }
 
+    [Theory]
+    [InlineData(null, "O token não traz o claim cpf — só um candidato autenticado com CPF pode consultar a inscrição.")]
+    [InlineData("inválido", "O claim cpf do token não é um CPF válido.")]
+    public async Task Handle_CpfAusenteOuInvalido_RecusaSemConsultar(string? cpf, string mensagem)
+    {
+        FluxoDaInscricaoDeTeste fluxo = MontarAvaliacao(null);
+        fluxo.Usuario.Cpf.Returns(cpf);
+        AvaliacaoDaInscricaoRequest corpo = new(null, null);
+        Result<AvaliacaoDaInscricaoDto> resultado = await fluxo.AvaliarAsync(new AvaliarInscricaoQuery(ProcessoId, corpo), CancellationToken.None);
+        resultado.Error!.Code.Should().Be("Inscricao.CpfAusenteNoToken");
+        resultado.Error.Message.Should().Be(mensagem);
+        fluxo.Inscricoes.ReceivedCalls().Should().BeEmpty();
+    }
+
     private static async Task<AvaliacaoDaInscricaoDto> AvaliarAsync(Guid? gravada, Guid? noCorpo)
     {
         FluxoDaInscricaoDeTeste fluxo = MontarAvaliacao(gravada);
@@ -69,7 +83,7 @@ public sealed class AvaliarInscricaoQueryHandlerTests
         Inscricao inscricao = Inscricao.Iniciar(ProcessoId, cpf, "conta-1", "https://issuer", versao.Id, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
         SalvarOferta(inscricao, gravada, configuracao);
         IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
-        inscricoes.ObterAtivaPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>()).Returns(inscricao);
+        inscricoes.ConfigurarLeituraDoDono(inscricao);
         return FluxoNaVersao(inscricoes, versao, configuracao, cpf);
     }
 

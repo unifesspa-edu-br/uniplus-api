@@ -121,7 +121,7 @@ public sealed class SubmeterInscricaoConsultaDepoisDoEnvioTests
             Cpf cpf = PersonasDeTeste.FernandaDrumond;
             Inscricao = NovaInscricao(cpf, "conta-1", configuracao.Versao.Id);
             Pedido = RequestComApelidoETermoAceito(cpf, configuracao.Termo, configuracao.Configuracao);
-            _inscricoes.ObterAtivaPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>()).Returns(Inscricao);
+            _inscricoes.ConfigurarLeituraDoDono(Inscricao);
             DivulgacaoDeTeste.ConfigurarVersao(_processos, _codecs, configuracao.Versao, configuracao.Configuracao);
         }
 

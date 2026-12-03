@@ -80,7 +80,7 @@ internal static class SubmeterDeTeste
     internal static IInscricaoRepository InscricoesComAtiva(Inscricao inscricao)
     {
         IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
-        inscricoes.ObterAtivaPorProcessoECpfAsync(inscricao.ProcessoSeletivoId, inscricao.Titular.Cpf, Arg.Any<CancellationToken>()).Returns(inscricao);
+        inscricoes.ConfigurarLeituraDoDono(inscricao);
         return inscricoes;
     }
 
@@ -88,7 +88,7 @@ internal static class SubmeterDeTeste
         Inscricao inscricao, VersaoConfiguracao versao, ConfiguracaoPublicada configuracao)
     {
         IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
-        inscricoes.ObterAtivaPorProcessoECpfAsync(inscricao.ProcessoSeletivoId, inscricao.Titular.Cpf, Arg.Any<CancellationToken>()).Returns(inscricao);
+        inscricoes.ConfigurarLeituraDoDono(inscricao);
         IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
         DivulgacaoDeTeste.ConfigurarVersao(processos, codecs, versao, configuracao);

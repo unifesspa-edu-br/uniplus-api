@@ -40,7 +40,7 @@ internal sealed class FormularioASubmeterDeTeste
         (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao, VersaoTermoEscolhida termo) = MontarVersaoComItemObrigatorioETermo(itens, grupos, ajustar);
         _inscricao = SubmeterDeTeste.NovaInscricao(cpf, "conta-1", versao.Id);
         _pedido = RequestComApelidoETermoAceito(cpf, termo, configuracao);
-        _inscricoes.ObterAtivaPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>()).Returns(_inscricao);
+        _inscricoes.ConfigurarLeituraDoDono(_inscricao);
         DivulgacaoDeTeste.ConfigurarVersao(_processos, _codecs, versao, configuracao);
     }
 

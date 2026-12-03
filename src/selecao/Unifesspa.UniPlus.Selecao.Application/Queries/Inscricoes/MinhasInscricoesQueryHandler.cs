@@ -14,9 +14,7 @@ using Services;
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 
 /// <summary>
-/// Lista as inscrições do dono do token — nunca de outro CPF, mesmo que o <c>contaId</c> coincida por
-/// engano de emissor (<see cref="Inscricao.ConferirDono"/> confere o <c>contaId</c> gravado em cada
-/// uma).
+/// Lista as inscrições filtradas pelo CPF e pela conta do token.
 /// </summary>
 public static class MinhasInscricoesQueryHandler
 {
@@ -58,8 +56,8 @@ public static class MinhasInscricoesQueryHandler
             return Result<IReadOnlyList<Inscricao>>.Failure(recusa);
         }
 
-        IReadOnlyList<Inscricao> inscricoes = await inscricaoRepository.ObterTodasPorCpfAsync(cpf.Value!, cancellationToken).ConfigureAwait(false);
-        return Result<IReadOnlyList<Inscricao>>.Success([.. inscricoes.Where(i => i.Titular.ConferirDono(userContext.UserId) is null)]);
+        IReadOnlyList<Inscricao> inscricoes = await inscricaoRepository.ObterTodasPorCpfEContaAsync(cpf.Value!, userContext.UserId!, cancellationToken).ConfigureAwait(false);
+        return Result<IReadOnlyList<Inscricao>>.Success(inscricoes);
     }
 
     private static DomainError? ContaAusenteNoToken(IUserContext userContext) =>

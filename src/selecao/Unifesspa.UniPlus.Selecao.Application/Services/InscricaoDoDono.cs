@@ -32,13 +32,17 @@ public sealed class InscricaoDoDono(IInscricaoRepository inscricaoRepository, IU
             return Result<Inscricao>.Failure(Inscricao.NaoEncontrada);
         }
 
-        DomainError? erro = TitularDaInscricao.Reidratar(cpf, conta, string.Empty).ConferirDono(userContext.UserId);
+        return await LerDoDonoAsync(new DonoDaInscricao(inscricaoId, conta), cpf, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<Inscricao>> LerDoDonoAsync(DonoDaInscricao dono, Cpf cpf, CancellationToken cancellationToken)
+    {
+        DomainError? erro = TitularDaInscricao.Reidratar(cpf, dono.ContaId, string.Empty).ConferirDono(userContext.UserId);
         if (erro is not null)
         {
             return Result<Inscricao>.Failure(erro);
         }
-
-        Inscricao? inscricao = await inscricaoRepository.ObterPorIdECpfEContaAsync(inscricaoId, cpf, conta, cancellationToken).ConfigureAwait(false);
+        Inscricao? inscricao = await inscricaoRepository.ObterPorIdECpfEContaAsync(dono.InscricaoId, cpf, dono.ContaId, cancellationToken).ConfigureAwait(false);
         return DoDono(inscricao, userContext);
     }
 
@@ -51,9 +55,20 @@ public sealed class InscricaoDoDono(IInscricaoRepository inscricaoRepository, IU
             return Result<Inscricao>.Failure(cpf.Error!);
         }
 
-        Inscricao? inscricao = await inscricaoRepository
-            .ObterAtivaPorProcessoECpfAsync(processoSeletivoId, cpf.Value!, cancellationToken).ConfigureAwait(false);
-        return DoDono(inscricao, userContext);
+        DonoDaInscricao? dono = await inscricaoRepository
+            .ObterDonoDaAtivaPorProcessoECpfAsync(processoSeletivoId, cpf.Value!, cancellationToken).ConfigureAwait(false);
+        return dono is null
+            ? Result<Inscricao>.Failure(Inscricao.NaoEncontrada)
+            : await LerDoDonoAsync(dono, cpf.Value!, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<Result<Inscricao>> ObterUltimaAsync(Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken)
+    {
+        DonoDaInscricao? dono = await inscricaoRepository
+            .ObterDonoDaUltimaPorProcessoECpfAsync(processoSeletivoId, cpf, cancellationToken).ConfigureAwait(false);
+        return dono is null
+            ? Result<Inscricao>.Failure(Inscricao.NaoEncontrada)
+            : await LerDoDonoAsync(dono, cpf, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>A inscrição como do dono do token: ausente responde como inexistente e a de outra conta é identidade trocada.</summary>

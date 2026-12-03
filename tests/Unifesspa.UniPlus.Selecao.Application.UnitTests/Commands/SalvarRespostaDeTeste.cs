@@ -33,7 +33,7 @@ internal sealed class SalvarRespostaDeTeste
     {
         Inscricao = NovaInscricao(cpf ?? PersonasDeTeste.FernandaDrumond, "conta-1", versao.Id);
         Configuracao = configuracao;
-        Inscricoes.ObterAtivaPorProcessoECpfAsync(ProcessoId, Inscricao.Titular.Cpf, Arg.Any<CancellationToken>()).Returns(Inscricao);
+        Inscricoes.ConfigurarLeituraDoDono(Inscricao);
         DivulgacaoDeTeste.ConfigurarVersao(_processos, _codecs, versao, configuracao);
     }
 

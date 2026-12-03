@@ -382,7 +382,7 @@ public sealed class SalvarCorrecaoFormaTests
     internal static Cenario PrepararRepositorios(Inscricao inscricao, VersaoConfiguracao versao, ConfiguracaoPublicada configuracao, RespostasAdmitidas admitidas)
     {
         IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
-        inscricoes.ObterAtivaPorProcessoECpfAsync(ProcessoId, inscricao.Titular.Cpf, Arg.Any<CancellationToken>()).Returns(inscricao);
+        inscricoes.ConfigurarLeituraDoDono(inscricao);
         inscricoes.TentarAvancarRevisaoAsync(inscricao.Id, inscricao.Revisao, false, Arg.Any<CancellationToken>()).Returns(true);
         IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();

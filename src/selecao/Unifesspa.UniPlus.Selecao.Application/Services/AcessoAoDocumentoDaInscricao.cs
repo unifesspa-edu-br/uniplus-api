@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 /// </summary>
 public sealed class AcessoAoDocumentoDaInscricao(
     IInscricaoRepository inscricaoRepository, IDocumentoDaInscricaoRepository documentoRepository,
-    IUserContext userContext, PeriodoDaInscricaoResolver periodo, TimeProvider timeProvider)
+    IUserContext userContext, PeriodoDaInscricaoResolver periodo, TimeProvider timeProvider, InscricaoDoDono inscricaoDoDono)
 {
     public async Task<Result<Inscricao>> ResolverInscricaoAsync(Guid processoSeletivoId, CancellationToken cancellationToken)
     {
@@ -46,8 +46,7 @@ public sealed class AcessoAoDocumentoDaInscricao(
         {
             return Result<Inscricao>.Failure(cpf.Error!);
         }
-        Inscricao? inscricao = await inscricaoRepository.ObterUltimaPorProcessoECpfAsync(processoSeletivoId, cpf.Value!, cancellationToken).ConfigureAwait(false);
-        return InscricaoDoDono.DoDono(inscricao, userContext);
+        return await inscricaoDoDono.ObterUltimaAsync(processoSeletivoId, cpf.Value!, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -83,12 +82,14 @@ public sealed class AcessoAoDocumentoDaInscricao(
     private async Task<Result<ArquivoDaApresentacao>> ResolverArquivoDoCpfAsync(
         Guid processoSeletivoId, Guid arquivoId, Cpf cpf, CancellationToken cancellationToken)
     {
+        string? conta = userContext.UserId;
+        if (string.IsNullOrWhiteSpace(conta) || !await inscricaoRepository
+            .ExisteArquivoDoDonoAsync(arquivoId, processoSeletivoId, cpf, conta, cancellationToken).ConfigureAwait(false))
+        {
+            return Result<ArquivoDaApresentacao>.Failure(ArquivoNaoEncontrado);
+        }
         ArquivoDaApresentacao? arquivo = await documentoRepository.ObterArquivoAsync(arquivoId, cancellationToken).ConfigureAwait(false);
-        Inscricao? inscricao = arquivo is null ? null : await inscricaoRepository.ObterPorIdAsync(arquivo.InscricaoId, cancellationToken).ConfigureAwait(false);
-        return arquivo is not null && inscricao is not null && inscricao.ProcessoSeletivoId == processoSeletivoId
-            && inscricao.Titular.Cpf == cpf && inscricao.Titular.ConferirDono(userContext.UserId) is null
-                ? Result<ArquivoDaApresentacao>.Success(arquivo)
-                : Result<ArquivoDaApresentacao>.Failure(ArquivoNaoEncontrado);
+        return arquivo is null ? Result<ArquivoDaApresentacao>.Failure(ArquivoNaoEncontrado) : Result<ArquivoDaApresentacao>.Success(arquivo);
     }
 
     private static Result<Cpf> CpfDoToken(IUserContext userContext)

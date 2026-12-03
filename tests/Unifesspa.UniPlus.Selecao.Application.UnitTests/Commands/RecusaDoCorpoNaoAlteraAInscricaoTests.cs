@@ -49,7 +49,7 @@ public sealed class RecusaDoCorpoNaoAlteraAInscricaoTests
     private static IInscricaoRepository InscricoesCom(Inscricao rascunho)
     {
         IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
-        inscricoes.ObterAtivaPorProcessoECpfAsync(ProcessoId, rascunho.Titular.Cpf, Arg.Any<CancellationToken>()).Returns(rascunho);
+        inscricoes.ConfigurarLeituraDoDono(rascunho);
         return inscricoes;
     }
 

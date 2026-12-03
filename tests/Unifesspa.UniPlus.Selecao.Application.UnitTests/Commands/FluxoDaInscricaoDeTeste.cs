@@ -40,7 +40,7 @@ internal sealed class FluxoDaInscricaoDeTeste
     public Task<Result<InscricaoDto>> ObterAsync(ObterInscricaoQuery query, CancellationToken cancellationToken) =>
         ObterInscricaoQueryHandler.Handle(query, new InscricaoDoDono(Inscricoes, Usuario), Leitura, cancellationToken);
     public Task<Result<AvaliacaoDaInscricaoDto>> AvaliarAsync(AvaliarInscricaoQuery query, CancellationToken cancellationToken) =>
-        AvaliarInscricaoQueryHandler.Handle(query, Inscricoes, Usuario,
+        AvaliarInscricaoQueryHandler.Handle(query, new InscricaoDoDono(Inscricoes, Usuario),
             new ConsultaDaAvaliacaoDaInscricao(Periodo, Versao, new ContextoDaVersaoFixadaResolver(Processos, Codecs),
                 new DocumentosEnviadosDaInscricao(Documentos, NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()), new PreparacaoDaAvaliacaoDaInscricao(Geo), Fuso, Enderecos), Relogio, cancellationToken);
 

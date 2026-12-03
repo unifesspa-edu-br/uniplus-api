@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// As portas dos serviços de aplicação da inscrição, todas substitutas; o teste configura só a que o
@@ -25,9 +26,11 @@ internal sealed class PortasDaInscricaoDeTeste(Guid processoId)
 
     public IDocumentoDaInscricaoRepository Documentos { get; init; } = Substitute.For<IDocumentoDaInscricaoRepository>();
 
-    public void ComInscricao(Cpf cpf, Inscricao? inscricao) =>
-        Inscricoes.ObterAtivaPorProcessoECpfAsync(processoId, cpf, Arg.Any<CancellationToken>()).Returns(inscricao);
-
-    public InscricaoAtivaDoCandidato InscricaoAtiva() => new(Inscricoes);
-
+    public void ComInscricao(Cpf cpf, Inscricao? inscricao)
+    {
+        if (inscricao is null)
+            Inscricoes.ObterDonoDaAtivaPorProcessoECpfAsync(processoId, cpf, Arg.Any<CancellationToken>()).Returns((DonoDaInscricao?)null);
+        else
+            Inscricoes.ConfigurarLeituraDoDono(inscricao);
+    }
 }

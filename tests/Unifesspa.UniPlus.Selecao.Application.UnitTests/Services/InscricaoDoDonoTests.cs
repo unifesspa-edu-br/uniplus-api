@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class InscricaoDoDonoTests
@@ -19,45 +20,110 @@ public sealed class InscricaoDoDonoTests
     private readonly Guid _processoId = Guid.CreateVersion7();
 
     [Theory]
+    [InlineData(null, "O token não traz o claim cpf — só um candidato autenticado com CPF pode salvar a inscrição.")]
+    [InlineData("inválido", "O claim cpf do token não é um CPF válido.")]
+    public async Task InscricaoAtivaDoCandidato_CpfAusenteOuInvalido_RecusaSemConsultar(string? cpf, string mensagem)
+    {
+        _usuario.Cpf.Returns(cpf);
+        InscricaoAtivaDoCandidato acesso = new(new InscricaoDoDono(_inscricoes, _usuario));
+        Result<Inscricao> resultado = await acesso.ObterAsync(_processoId, _usuario, "salvar a inscrição", CancellationToken.None);
+        resultado.Error!.Code.Should().Be("Inscricao.CpfAusenteNoToken");
+        resultado.Error.Message.Should().Be(mensagem);
+        _inscricoes.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("inválido")]
     public async Task ObterAtivaAsync_CpfAusenteOuInvalido_RecusaSemConsultar(string? cpf)
     {
         _usuario.Cpf.Returns(cpf);
-
-        Result<Inscricao> resultado = await new InscricaoDoDono(_inscricoes, _usuario).ObterAtivaAsync(_processoId, "enviar a inscrição", CancellationToken.None);
-
+        Result<Inscricao> resultado = await ObterAsync();
         resultado.Error!.Code.Should().Be("Inscricao.CpfAusenteNoToken");
-        await _inscricoes.DidNotReceiveWithAnyArgs().ObterAtivaPorProcessoECpfAsync(default, default!, default);
+        _inscricoes.ReceivedCalls().Should().BeEmpty();
     }
 
     [Fact]
-    public async Task ObterAtivaAsync_InscricaoAusente_RecusaComoNaoEncontrada()
+    public async Task ObterAtivaAsync_SemInscricaoESemSub_RecusaSemLerConteudo()
     {
         _usuario.Cpf.Returns(PersonasDeTeste.FernandaDrumond.Valor);
-
-        Result<Inscricao> resultado = await new InscricaoDoDono(_inscricoes, _usuario).ObterAtivaAsync(_processoId, "enviar a inscrição", CancellationToken.None);
-
+        Result<Inscricao> resultado = await ObterAsync();
         resultado.Error!.Code.Should().Be("Inscricao.NaoEncontrada");
+        await NaoLeuConteudoAsync();
     }
 
     [Theory]
-    [InlineData("conta-original", true)]
-    [InlineData("outra-conta", false)]
-    public async Task ObterAtivaAsync_InscricaoEncontrada_ConfereConta(string conta, bool aceita)
+    [InlineData("outra-conta", "Inscricao.DonoDivergente")]
+    [InlineData("", "Inscricao.ContaIdObrigatorio")]
+    [InlineData(null, "Inscricao.ContaIdObrigatorio")]
+    public async Task ObterAtivaAsync_ContaInvalida_RecusaSemLerConteudo(string? conta, string erro)
+    {
+        PrepararInscricao(conta);
+        Result<Inscricao> resultado = await ObterAsync();
+        resultado.Error!.Code.Should().Be(erro);
+        await NaoLeuConteudoAsync();
+        _inscricoes.ReceivedCalls().Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task ObterAtivaAsync_Dono_DevolveInscricao()
+    {
+        Inscricao inscricao = PrepararInscricao("conta-original");
+        Result<Inscricao> resultado = await ObterAsync();
+        resultado.Value.Should().BeSameAs(inscricao);
+        await _inscricoes.Received(1).ObterPorIdECpfEContaAsync(inscricao.Id, inscricao.Titular.Cpf, "conta-original", Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("outra-conta", "Inscricao.DonoDivergente")]
+    [InlineData(null, "Inscricao.ContaIdObrigatorio")]
+    public async Task ObterUltimaAsync_ContaInvalida_RecusaSemLerConteudo(string? conta, string erro)
+    {
+        Inscricao inscricao = PrepararUltima(conta);
+        Result<Inscricao> resultado = await ObterUltimaAsync(inscricao.Titular.Cpf);
+        resultado.Error!.Code.Should().Be(erro);
+        await NaoLeuConteudoAsync();
+    }
+
+    [Fact]
+    public async Task ObterUltimaAsync_SemInscricao_RecusaSemLerConteudo()
+    {
+        Result<Inscricao> resultado = await ObterUltimaAsync(PersonasDeTeste.FernandaDrumond);
+        resultado.Error!.Code.Should().Be("Inscricao.NaoEncontrada");
+        await NaoLeuConteudoAsync();
+    }
+
+    [Fact]
+    public async Task ObterUltimaAsync_Dono_DevolveInscricao()
+    {
+        Inscricao inscricao = PrepararUltima("conta-original");
+        Result<Inscricao> resultado = await ObterUltimaAsync(inscricao.Titular.Cpf);
+        resultado.Value.Should().BeSameAs(inscricao);
+    }
+
+    private Inscricao PrepararUltima(string? conta)
+    {
+        Inscricao inscricao = PrepararInscricao(conta);
+        _inscricoes.ObterDonoDaUltimaPorProcessoECpfAsync(_processoId, inscricao.Titular.Cpf, Arg.Any<CancellationToken>())
+            .Returns(new DonoDaInscricao(inscricao.Id, inscricao.Titular.ContaId));
+        return inscricao;
+    }
+
+    private Task<Result<Inscricao>> ObterUltimaAsync(Cpf cpf) =>
+        new InscricaoDoDono(_inscricoes, _usuario).ObterUltimaAsync(_processoId, cpf, CancellationToken.None);
+
+    private Inscricao PrepararInscricao(string? conta)
     {
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
         Inscricao inscricao = Inscricao.Iniciar(_processoId, cpf, "conta-original", "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
         _usuario.Cpf.Returns(cpf.Valor);
         _usuario.UserId.Returns(conta);
-        _inscricoes.ObterAtivaPorProcessoECpfAsync(_processoId, cpf, Arg.Any<CancellationToken>()).Returns(inscricao);
-
-        Result<Inscricao> resultado = await new InscricaoDoDono(_inscricoes, _usuario).ObterAtivaAsync(_processoId, "enviar a inscrição", CancellationToken.None);
-
-        resultado.IsSuccess.Should().Be(aceita);
-        if (!aceita)
-        {
-            resultado.Error!.Code.Should().Be("Inscricao.DonoDivergente");
-        }
+        _inscricoes.ObterDonoDaAtivaPorProcessoECpfAsync(_processoId, cpf, Arg.Any<CancellationToken>()).Returns(new DonoDaInscricao(inscricao.Id, "conta-original"));
+        _inscricoes.ObterPorIdECpfEContaAsync(inscricao.Id, cpf, "conta-original", Arg.Any<CancellationToken>()).Returns(inscricao);
+        return inscricao;
     }
+
+    private Task<Result<Inscricao>> ObterAsync() => new InscricaoDoDono(_inscricoes, _usuario).ObterAtivaAsync(_processoId, "enviar a inscrição", CancellationToken.None);
+
+    private async Task NaoLeuConteudoAsync() => await _inscricoes.DidNotReceiveWithAnyArgs().ObterPorIdECpfEContaAsync(default, default!, default!, default);
 }

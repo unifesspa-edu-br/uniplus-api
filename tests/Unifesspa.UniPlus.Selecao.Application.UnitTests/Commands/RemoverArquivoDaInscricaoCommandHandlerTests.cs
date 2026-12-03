@@ -93,7 +93,8 @@ public sealed class RemoverArquivoDaInscricaoCommandHandlerTests
     public async Task Remover_OutraPessoa_RecusaAntesDeLerArquivoECorrecoes()
     {
         _cenario.Rascunho();
-        (await _cenario.Remover(Guid.NewGuid(), _cenario.Usuario("outra-conta"))).IsFailure.Should().BeTrue();
+        (await _cenario.Remover(Guid.NewGuid(), _cenario.Usuario("outra-conta"))).Error!.Code.Should().Be(InscricaoErrorCodes.DonoDivergente);
+        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().ObterPorIdECpfEContaAsync(default, default!, default!, default);
         await _cenario.Documentos.DidNotReceiveWithAnyArgs().ObterArquivoAsync(default, default);
         await _cenario.Correcoes.DidNotReceiveWithAnyArgs().ObterDaInscricaoAsync(default, default);
     }

@@ -55,7 +55,7 @@ public sealed class DescartarRascunhoDaInscricaoCommandHandlerTests
             Func<Inscricao, string> precondicao, Inscricao rascunho, string contaId = "conta-1",
             DateTimeOffset? agora = null, IDocumentoDaInscricaoRepository? documentos = null)
         {
-            Inscricoes.ObterAtivaPorProcessoECpfAsync(ProcessoId, Dono, Arg.Any<CancellationToken>()).Returns(rascunho);
+            Inscricoes.ConfigurarLeituraDoDono(rascunho);
             DivulgacaoDeTeste.ConfigurarFixadaEDivulgada(Processos, Codecs, configuracao,
                 fixada: (fixada, DivulgacaoDeTeste.FimDoPeriodo), divulgada: (divulgada, DivulgacaoDeTeste.FimDoPeriodo));
             Result resultado = await DescartarRascunhoDaInscricaoCommandHandler.Handle(

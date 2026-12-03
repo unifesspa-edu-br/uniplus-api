@@ -105,7 +105,7 @@ internal sealed class CenarioDeInscricaoPublicada
     public async Task<Result<AvaliacaoDaInscricaoDto>> AvaliarAsync(
         UniPlusDbContext db, Guid processoId, IUserContext usuario, Dictionary<string, JsonElement>? respostas,
         Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>>? grupos = null, Guid? faseId = null) =>
-        await AvaliarInscricaoQueryHandler.Handle(new AvaliarInscricaoQuery(processoId, new AvaliacaoDaInscricaoRequest(respostas, grupos), faseId), NovoRepositorioDeInscricao(db), usuario,
+        await AvaliarInscricaoQueryHandler.Handle(new AvaliarInscricaoQuery(processoId, new AvaliacaoDaInscricaoRequest(respostas, grupos), faseId), new InscricaoDoDono(NovoRepositorioDeInscricao(db), usuario),
             new ConsultaDaAvaliacaoDaInscricao(new PeriodoDaInscricaoResolver(ProcessoSeletivoRepositoryDeTeste.Criar(db), RegistroCodecs, Fuso()),
                 new VersaoDaInscricaoResolver(ProcessoSeletivoRepositoryDeTeste.Criar(db), RegistroCodecs), new ContextoDaVersaoFixadaResolver(ProcessoSeletivoRepositoryDeTeste.Criar(db), RegistroCodecs),
                 new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(), NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()), new PreparacaoDaAvaliacaoDaInscricao(Substitute.For<IConferenciaEnderecoGeo>()), Fuso(), EnderecosSemCopia()), DentroDoPeriodo, CancellationToken.None);
@@ -133,8 +133,8 @@ internal sealed class CenarioDeInscricaoPublicada
     }
 
     private static RascunhoDoCandidato Rascunho(IInscricaoRepository inscricoes, IProcessoSeletivoRepository processos,
-        IResolvedorFusoInstitucional fuso, ICorrecaoPendenteRepository correcoes) => new(
-            new InscricaoAtivaDoCandidato(inscricoes), new PeriodoDaInscricaoResolver(processos, RegistroCodecs, fuso),
+        IResolvedorFusoInstitucional fuso, ICorrecaoPendenteRepository correcoes, IUserContext usuario) => new(
+            new InscricaoAtivaDoCandidato(new InscricaoDoDono(inscricoes, usuario)), new PeriodoDaInscricaoResolver(processos, RegistroCodecs, fuso),
             new VersaoDaInscricaoResolver(processos, RegistroCodecs), new ContextoDaVersaoFixadaResolver(processos, RegistroCodecs),
             fuso, DentroDoPeriodo, correcoes);
 
@@ -142,18 +142,18 @@ internal sealed class CenarioDeInscricaoPublicada
         UniPlusDbContext db, Guid processoId, InscricaoRequest pedido, string etag, IConferenciaEnderecoGeo? geo = null)
     {
         IInscricaoRepository inscricoes = NovoRepositorioDeInscricao(db);
-        IConferenciaEnderecoGeo geoDoSalvar = geo ?? GeoQueConfirma();
         IProcessoSeletivoRepository processos = ProcessoSeletivoRepositoryDeTeste.Criar(db);
         IResolvedorFusoInstitucional fuso = Fuso();
         CorrecaoPendenteRepository correcoes = new(db, _fixture.Encryption, DentroDoPeriodo);
+        IUserContext usuario = UsuarioComCpf(PersonasDeTeste.FernandaDrumond);
         return await SalvarInscricaoCommandHandler.Handle(
             new SalvarInscricaoCommand(processoId, pedido, PrecondicaoIfMatch.DeTags([etag])),
-            Rascunho(inscricoes, processos, fuso, correcoes),
-            new SalvamentoDoRascunho(new ConferenciaDoPedidoDoRascunho(new ConferenciaDoEnderecoDaInscricao(geoDoSalvar)), inscricoes, db),
-            new SalvamentoDaCorrecao(new ConferenciaDoPedidoDoRascunho(new ConferenciaDoEnderecoDaInscricao(geoDoSalvar)), inscricoes, correcoes, db,
+            Rascunho(inscricoes, processos, fuso, correcoes, usuario),
+            new SalvamentoDoRascunho(new ConferenciaDoPedidoDoRascunho(new ConferenciaDoEnderecoDaInscricao(geo ?? GeoQueConfirma())), inscricoes, db),
+            new SalvamentoDaCorrecao(new ConferenciaDoPedidoDoRascunho(new ConferenciaDoEnderecoDaInscricao(geo ?? GeoQueConfirma())), inscricoes, correcoes, db,
                 new PrazoDoFormularioResolver(processos, RegistroCodecs, fuso)),
-            new RespostaDoRascunho(new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(), NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()), new PreparacaoDaAvaliacaoDaInscricao(geoDoSalvar), EnderecosSemCopia()),
-            UsuarioComCpf(PersonasDeTeste.FernandaDrumond),
+            new RespostaDoRascunho(new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(), NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()), new PreparacaoDaAvaliacaoDaInscricao(geo ?? GeoQueConfirma()), EnderecosSemCopia()),
+            usuario,
             CancellationToken.None);
     }
 
