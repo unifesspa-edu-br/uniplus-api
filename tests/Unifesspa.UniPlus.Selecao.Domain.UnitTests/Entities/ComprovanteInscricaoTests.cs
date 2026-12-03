@@ -172,6 +172,18 @@ public sealed class ComprovanteInscricaoTests
             .HashIntegridade.Should().Be(Hash(c)).And.Be("5d757a55ba2a6727c97e9f3bde0edf0e859bc5182a027cc7ad64fbaf1db6e289", "o hash do conteúdo canônico, com a lista de documentos, é estável");
     }
 
+    [Fact]
+    public void IntegridadeConfere_ComprovanteAnteriorAoNomeDaOferta_MantemCodigo()
+    {
+        Conteudo c = Base() with { Oferta = Guid.Parse("01a12693-0000-7000-8000-0000000000aa") };
+        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(Inscricao, c.Numero, c.Instante,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(c.Oferta, null), c.Respostas, c.Grupos, c.Aceites),
+            c.Derivados, c.Documentos, ModalidadesDoEnvio.DoComprovante(c.Modalidades, null));
+
+        comprovante.HashIntegridade.Should().Be("5d757a55ba2a6727c97e9f3bde0edf0e859bc5182a027cc7ad64fbaf1db6e289");
+        comprovante.IntegridadeConfere().Should().BeTrue();
+    }
+
     [Fact(DisplayName = "O comprovante sem documentos tem o hash golden")]
     public void Hash_SemDocumentos_TemOHashGolden()
     {
