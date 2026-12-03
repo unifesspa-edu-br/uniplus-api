@@ -55,6 +55,10 @@ public static class CopiaDaOfertaDeCursoOwnedConfiguration
         oferta.Property(copia => copia.UnidadeOfertanteNome).HasColumnName("oferta_unidade_ofertante_nome")
             .HasMaxLength(CopiaDaOfertaDeCurso.TamanhoMaximoDoNomeDaUnidadeOfertante).IsRequired()
             .HasComment($"Nome da unidade ofertante, copiado {origem}.");
+        oferta.Property(copia => copia.CidadeDoLocalDeOferta).HasColumnName("oferta_cidade_do_local")
+            .HasMaxLength(CopiaDaOfertaDeCurso.TamanhoMaximoDaCidade).IsRequired();
+        oferta.Property(copia => copia.RegimeDeTurno).HasColumnName("oferta_regime_de_turno")
+            .HasMaxLength(CopiaDaOfertaDeCurso.TamanhoMaximoDoRegime).IsRequired();
         oferta.PrimitiveCollection(copia => copia.Turnos).HasColumnName("oferta_turnos")
             .UsePropertyAccessMode(PropertyAccessMode.Property)
             .HasColumnType($"character varying({CopiaDaOfertaDeCurso.TamanhoMaximoDoTurno})[]").IsRequired()

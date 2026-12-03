@@ -34,15 +34,17 @@ internal static class LeituraDasOfertas
 
     private static (Guid, CopiaDaOfertaDeCurso)? LerOferta(LeitorEnvelope leitor, JsonObject item, string path)
     {
-        leitor.ExigirChaves(item, path, "ofertaCursoOrigemId", "ofertaCursoCodigo", "cursoNome", "cursoGrau", "unidadeOfertanteNome", "turnos");
+        leitor.ExigirChaves(item, path, "ofertaCursoOrigemId", "ofertaCursoCodigo", "cursoNome", "cursoGrau", "unidadeOfertanteNome", "cidadeDoLocalDeOferta", "regimeDeTurno", "turnos");
         Guid id = leitor.Identificador(item, "ofertaCursoOrigemId", path);
         string codigo = leitor.TextoNaoVazio(item, "ofertaCursoCodigo", path, CopiaDaOfertaDeCurso.TamanhoMaximoDoCodigo);
         string cursoNome = leitor.TextoNaoVazio(item, "cursoNome", path, CopiaDaOfertaDeCurso.TamanhoMaximoDoNomeDoCurso);
         string cursoGrau = leitor.TextoNaoVazio(item, "cursoGrau", path, CopiaDaOfertaDeCurso.TamanhoMaximoDoGrauDoCurso);
         string unidade = leitor.TextoNaoVazio(item, "unidadeOfertanteNome", path, CopiaDaOfertaDeCurso.TamanhoMaximoDoNomeDaUnidadeOfertante);
+        string cidade = leitor.TextoNaoVazio(item, "cidadeDoLocalDeOferta", path, CopiaDaOfertaDeCurso.TamanhoMaximoDaCidade);
+        string regime = leitor.TextoNaoVazio(item, "regimeDeTurno", path, CopiaDaOfertaDeCurso.TamanhoMaximoDoRegime);
         IReadOnlyList<string> turnos = leitor.Textos(item, "turnos", path);
 
-        return leitor.Falhou ? null : Congelar(leitor, id, path, CopiaDaOfertaDeCurso.Criar(codigo, cursoNome, cursoGrau, unidade, turnos));
+        return leitor.Falhou ? null : Congelar(leitor, id, path, CopiaDaOfertaDeCurso.Criar(codigo, cursoNome, cursoGrau, unidade, cidade, regime, turnos));
     }
 
     private static (Guid, CopiaDaOfertaDeCurso)? Congelar(LeitorEnvelope leitor, Guid id, string caminho, Result<CopiaDaOfertaDeCurso> oferta)

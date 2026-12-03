@@ -12,5 +12,5 @@ public sealed class DescricaoDeOfertasDeCurso(IReadOnlyDictionary<string, Oferta
         Task.FromResult(AtributosDosCodigos.DosPedidos(ofertas.Values, codigos, static oferta => oferta.Codigo, Atributos));
 
     private static IReadOnlyList<object?> Atributos(OfertaDeCursoCitada oferta) =>
-        [oferta.CursoNome, oferta.CursoGrau, oferta.UnidadeOfertanteNome, oferta.Turnos];
+        [oferta.CursoNome, oferta.CursoGrau, oferta.UnidadeOfertanteNome, oferta.CidadeDoLocalDeOferta, oferta.RegimeDeTurno, oferta.Turnos];
 }

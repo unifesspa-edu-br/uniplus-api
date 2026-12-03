@@ -14,6 +14,8 @@ public sealed record OfertaDeCursoCitada(
     string CursoNome,
     string CursoGrau,
     string UnidadeOfertanteNome,
+    string CidadeDoLocalDeOferta,
+    string RegimeDeTurno,
     IReadOnlyList<string> Turnos,
     int? VagasAnuaisAutorizadas,
     string? GrupoAreaEnemCodigo,

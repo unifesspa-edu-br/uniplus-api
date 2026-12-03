@@ -20,6 +20,8 @@ internal static class CopiaDosCadastrosDasVagas
         oferta.CursoNome,
         oferta.CursoGrau,
         oferta.UnidadeOfertanteNome,
+        oferta.CidadeDoLocalDeOferta,
+        oferta.RegimeDeTurno,
         oferta.Turnos,
         oferta.VagasAnuaisAutorizadas,
         oferta.GrupoAreaEnem?.Codigo,

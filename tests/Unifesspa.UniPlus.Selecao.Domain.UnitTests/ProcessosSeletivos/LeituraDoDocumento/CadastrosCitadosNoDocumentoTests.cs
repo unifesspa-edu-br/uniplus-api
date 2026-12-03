@@ -105,7 +105,7 @@ public sealed class CadastrosCitadosNoDocumentoTests
     public void CadastrosDasVagasEDasExigencias_DevolvemOQueFoiAchado()
     {
         OpcaoDeAtendimentoCitada condicao = new(Guid.CreateVersion7(), "PCD", "Pessoa com deficiência");
-        OfertaDeCursoCitada oferta = new(Guid.CreateVersion7(), "OFERTA", "Curso", "BACHARELADO", "Unidade", ["NOTURNO"], 40, null, null);
+        OfertaDeCursoCitada oferta = new(Guid.CreateVersion7(), "OFERTA", "Curso", "BACHARELADO", "Unidade", "Marabá", "REGULAR", ["NOTURNO"], 40, null, null);
         CadastrosCitadosNoDocumento cadastros = CadastrosDasVagas(oferta, condicao);
 
         cadastros.OfertaDeCurso("OFERTA").Should().BeSameAs(oferta);

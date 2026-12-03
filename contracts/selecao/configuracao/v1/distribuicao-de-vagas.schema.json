@@ -100,6 +100,18 @@
       "maxLength": 250,
       "readOnly": true
     },
+    "cidadeDoLocalDeOferta": {
+      "title": "Cidade do local de oferta",
+      "type": "string",
+      "maxLength": 250,
+      "readOnly": true
+    },
+    "regimeDeTurno": {
+      "title": "Regime de turno",
+      "type": "string",
+      "maxLength": 30,
+      "readOnly": true
+    },
     "turnos": {
       "title": "Turnos",
       "description": "Turnos da oferta. Campo só de leitura: ignorado na importação.",

@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Kernel.Extensions;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// Cópia por valor do código, nome do curso, grau, unidade ofertante e turnos de uma oferta de curso.
+/// Cópia por valor do código, nome do curso, grau, unidade ofertante, cidade, regime e turnos de uma oferta de curso.
 /// Os dados preservam os valores informados no momento da cópia (ADR-0061).
 /// </summary>
 public sealed record CopiaDaOfertaDeCurso
@@ -24,18 +24,24 @@ public sealed record CopiaDaOfertaDeCurso
     /// <summary>Tamanho máximo do nome da unidade ofertante — o mesmo do cadastro de ofertas.</summary>
     public const int TamanhoMaximoDoNomeDaUnidadeOfertante = 250;
 
+    public const int TamanhoMaximoDaCidade = 250;
+
+    public const int TamanhoMaximoDoRegime = 30;
+
     /// <summary>Tamanho máximo do token de um turno.</summary>
     public const int TamanhoMaximoDoTurno = 30;
 
     // EF Core materialization
     private CopiaDaOfertaDeCurso() { }
 
-    private CopiaDaOfertaDeCurso(string codigo, string cursoNome, string cursoGrau, string unidadeOfertanteNome, IReadOnlyList<string> turnos)
+    private CopiaDaOfertaDeCurso(string codigo, string cursoNome, string cursoGrau, string unidadeOfertanteNome, string cidade, string regime, IReadOnlyList<string> turnos)
     {
         Codigo = codigo;
         CursoNome = cursoNome;
         CursoGrau = cursoGrau;
         UnidadeOfertanteNome = unidadeOfertanteNome;
+        CidadeDoLocalDeOferta = cidade;
+        RegimeDeTurno = regime;
         Turnos = turnos;
     }
 
@@ -48,6 +54,10 @@ public sealed record CopiaDaOfertaDeCurso
 
     public string UnidadeOfertanteNome { get; private set; } = string.Empty;
 
+    public string CidadeDoLocalDeOferta { get; private set; } = string.Empty;
+
+    public string RegimeDeTurno { get; private set; } = string.Empty;
+
     /// <summary>Os turnos que a oferta ocupa (tokens), na ordem canônica do cadastro.</summary>
     public IReadOnlyList<string> Turnos
     {
@@ -56,22 +66,26 @@ public sealed record CopiaDaOfertaDeCurso
     }
 
     public CopiaDaOfertaDeCurso ParaNovoDono() =>
-        new(Codigo, CursoNome, CursoGrau, UnidadeOfertanteNome, Turnos);
+        new(Codigo, CursoNome, CursoGrau, UnidadeOfertanteNome, CidadeDoLocalDeOferta, RegimeDeTurno, Turnos);
 
     public static Result<CopiaDaOfertaDeCurso> Criar(
-        string? codigo, string? cursoNome, string? cursoGrau, string? unidadeOfertanteNome, IReadOnlyList<string>? turnos)
+        string? codigo, string? cursoNome, string? cursoGrau, string? unidadeOfertanteNome, string? cidade, string? regime, IReadOnlyList<string>? turnos)
     {
         string? nome = Texto(cursoNome, TamanhoMaximoDoNomeDoCurso);
         string? grau = Texto(cursoGrau, TamanhoMaximoDoGrauDoCurso);
         string? unidade = Texto(unidadeOfertanteNome, TamanhoMaximoDoNomeDaUnidadeOfertante);
+        cidade = Texto(cidade, TamanhoMaximoDaCidade);
+        regime = Texto(regime, TamanhoMaximoDoRegime);
         List<string?> turnosNormalizados = [.. (turnos ?? []).Select(static turno => Texto(turno, TamanhoMaximoDoTurno))];
         List<FieldError> recusas = [];
         ConferirCodigo(codigo, recusas);
         ConferirDadosDoCurso(nome, grau, unidade, recusas);
+        ConferirTexto(cidade, "cidadeDoLocalDeOferta", "A cidade do local de oferta é obrigatória e deve ter até 250 caracteres válidos.", recusas);
+        ConferirTexto(regime, "regimeDeTurno", "O regime de turno é obrigatório e deve ter até 30 caracteres válidos.", recusas);
         ConferirTurnos(turnosNormalizados, recusas);
         return recusas.Count > 0
             ? Result<CopiaDaOfertaDeCurso>.ValidationFailure(recusas)
-            : Result<CopiaDaOfertaDeCurso>.Success(new CopiaDaOfertaDeCurso(codigo!, nome!, grau!, unidade!, [.. turnosNormalizados.Select(static turno => turno!)]));
+            : Result<CopiaDaOfertaDeCurso>.Success(new CopiaDaOfertaDeCurso(codigo!, nome!, grau!, unidade!, cidade!, regime!, [.. turnosNormalizados.Select(static turno => turno!)]));
     }
 
     private static void ConferirDadosDoCurso(string? nome, string? grau, string? unidade, List<FieldError> recusas)
@@ -114,9 +128,11 @@ public sealed record CopiaDaOfertaDeCurso
         && string.Equals(CursoNome, outra.CursoNome, StringComparison.Ordinal)
         && string.Equals(CursoGrau, outra.CursoGrau, StringComparison.Ordinal)
         && string.Equals(UnidadeOfertanteNome, outra.UnidadeOfertanteNome, StringComparison.Ordinal)
+        && string.Equals(CidadeDoLocalDeOferta, outra.CidadeDoLocalDeOferta, StringComparison.Ordinal)
+        && string.Equals(RegimeDeTurno, outra.RegimeDeTurno, StringComparison.Ordinal)
         && Turnos.SequenceEqual(outra.Turnos, StringComparer.Ordinal);
 
-    public override int GetHashCode() => HashCode.Combine(Codigo, CursoNome, CursoGrau, UnidadeOfertanteNome, Turnos.Count);
+    public override int GetHashCode() => HashCode.Combine(Codigo, CursoNome, CursoGrau, UnidadeOfertanteNome, CidadeDoLocalDeOferta, RegimeDeTurno, Turnos.Count);
 
     /// <summary>
     /// O texto em NFC, como entra no envelope canônico; nulo quando vazio, longo demais ou com

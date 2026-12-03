@@ -118,6 +118,8 @@ internal static class SerializacaoDasVagas
             ["cursoNome"] = HashCanonicalComputer.NormalizeNfc(oferta.CursoNome),
             ["cursoGrau"] = HashCanonicalComputer.NormalizeNfc(oferta.CursoGrau),
             ["unidadeOfertanteNome"] = HashCanonicalComputer.NormalizeNfc(oferta.UnidadeOfertanteNome),
+            ["cidadeDoLocalDeOferta"] = HashCanonicalComputer.NormalizeNfc(oferta.CidadeDoLocalDeOferta),
+            ["regimeDeTurno"] = HashCanonicalComputer.NormalizeNfc(oferta.RegimeDeTurno),
             ["turnos"] = new JsonArray([.. oferta.Turnos.Select(static t => (JsonNode?)JsonValue.Create(HashCanonicalComputer.NormalizeNfc(t)))]),
         };
     }
