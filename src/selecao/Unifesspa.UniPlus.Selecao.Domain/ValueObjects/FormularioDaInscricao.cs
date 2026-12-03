@@ -243,6 +243,14 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
     internal FormularioDaInscricao ComFormulariosDasRespostas(FormulariosDasRespostas formularios) =>
         new(VersaoFormularioId, Preenchimento, Derivados, DefinicoesDasRespostas, formularios.ComRetiradosDe(FormulariosDasRespostas), DatasDeReferenciaDosDerivados);
 
+    internal PreenchimentoDoCandidato PreenchimentoParaOComprovante()
+    {
+        IReadOnlyDictionary<string, JsonElement> respostas = SemNumerosDeDocumento(Preenchimento.Respostas);
+        return PreenchimentoDoCandidato.Criar(Preenchimento.Opcoes, SemCifraIndividual(respostas),
+            SemNumerosDeDocumentoNosGrupos(Preenchimento.Grupos), Preenchimento.Aceites)
+            .ComRespostasSensiveis(ApenasCifraIndividual(respostas));
+    }
+
     /// <summary>
     /// O comprovante nunca carrega número de documento — o domínio aplica
     /// esta invariante por si, independente do que a Infrastructure faça com o jsonb de respostas.
