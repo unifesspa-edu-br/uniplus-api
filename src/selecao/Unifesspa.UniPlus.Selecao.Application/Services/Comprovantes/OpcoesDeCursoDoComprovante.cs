@@ -14,6 +14,8 @@ internal static class OpcoesDeCursoDoComprovante
     public static EscolhasDeCursoNoComprovanteDto Montar(InsumosDoComprovante insumos) => new()
     {
         NumeroDeOpcoesDeCurso = NumeroDeOpcoes(insumos),
+        IndicaCursoDaListaDeEspera = insumos.Envelope.Configuracao.Vagas.OpcoesDeCurso.IndicaCursoDaListaDeEspera,
+        OrdemDaOpcaoNaListaDeEspera = OrdemDaIndicacao(insumos.Comprovante),
         OpcoesDeCurso = De(insumos),
     };
 
@@ -27,6 +29,14 @@ internal static class OpcoesDeCursoDoComprovante
 
         return [.. ofertas.Select(o => new OpcaoDeCursoDoComprovanteDto(o.Ordem, o.Nome, ModalidadesDa(comprovante, o.Ordem)))];
     }
+
+    private static int? OrdemDaIndicacao(ComprovanteInscricao comprovante) => comprovante.OfertaCursoListaDeEsperaId switch
+    {
+        null => null,
+        Guid indicada when indicada == comprovante.OfertaCursoId => 1,
+        Guid indicada when indicada == comprovante.OfertaCursoSegundaOpcaoId => 2,
+        _ => null,
+    };
 
     /// <summary>Quantas opções de curso a versão admite; uma só quando a versão não declara.</summary>
     public static int NumeroDeOpcoes(InsumosDoComprovante insumos) => insumos.Envelope.Configuracao.Vagas.OpcoesDeCurso.Numero ?? 1;

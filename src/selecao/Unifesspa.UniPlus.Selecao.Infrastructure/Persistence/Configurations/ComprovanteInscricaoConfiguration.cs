@@ -56,6 +56,9 @@ internal sealed class ComprovanteInscricaoConfiguration : IEntityTypeConfigurati
         builder.Property(c => c.OfertaCursoSegundaOpcaoId)
             .HasComment("A oferta de curso da 2ª opção; nulo quando a inscrição não a declarou nesta submissão.");
 
+        builder.Property(c => c.OfertaCursoListaDeEsperaId)
+            .HasComment("A oferta indicada para a lista de espera; nulo quando não há participação.");
+
         builder.Property(c => c.Respostas).ClassificaComo(ClassificacaoDeProtecao.Sensivel)
             .HasConversion(RespostasConverter, RespostasComparer)
             .HasColumnType("jsonb")
