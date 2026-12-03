@@ -40,7 +40,7 @@ internal static class CamposDeContextoDoDocumento
         new("/cronograma/fases/*/bancasRequeridas/*", "tipoBancaCodigo", TiposDeBanca, ["tipoBancaNome"]),
         new("/etapas/*/bancas/*", "tipoBancaCodigo", TiposDeBanca, ["tipoBancaNome"]),
         new("/etapas/*", "tipoEtapaCodigo", TiposDeEtapa, ["tipoEtapaNome"]),
-        new("/distribuicaoVagas/*", "ofertaCursoCodigo", OfertasDeCurso, ["cursoNome", "cursoGrau", "unidadeOfertanteNome", "turnos"]),
+        new("/distribuicaoVagas/*", "ofertaCursoCodigo", OfertasDeCurso, ["cursoNome", "cursoGrau", "unidadeOfertanteNome", "cidadeDoLocalDeOferta", "regimeDeTurno", "turnos"]),
         new("/distribuicaoVagas/*/modalidades/*", "codigo", Modalidades, ["nome", "descricao"]),
         new("/atendimento/condicoes/*", "condicaoCodigo", CondicoesDeAtendimento, ["condicaoNome"]),
         new("/atendimento/recursos/*", "recursoCodigo", RecursosDeAcessibilidade, ["recursoNome"]),

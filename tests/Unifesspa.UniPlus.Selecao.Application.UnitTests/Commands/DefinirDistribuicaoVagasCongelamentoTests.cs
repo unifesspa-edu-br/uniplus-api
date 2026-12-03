@@ -41,6 +41,22 @@ public sealed class DefinirDistribuicaoVagasCongelamentoTests
         congelado.Turnos.Should().Equal("MATUTINO");
     }
 
+    [Fact]
+    public async Task Handle_CadastroMudaCidadeERegime_MantemCopiaDaDistribuicao()
+    {
+        ProcessoSeletivo processo = NovoProcesso();
+        Guid ofertaId = Guid.CreateVersion7();
+        Guid modalidadeId = Guid.CreateVersion7();
+        Mocks mocks = NovosMocks(processo, processo.Id).ComOferta(ofertaId).ComRegraInstitucional().ComModalidadeAmpla(modalidadeId);
+        OfertaCursoView original = NovaOferta(ofertaId) with { CidadeDoLocalDeOferta = "Marabá", RegimeDeTurno = "INTEGRAL" };
+        mocks.OfertaCursoReader.ObterPorIdAsync(ofertaId, Arg.Any<CancellationToken>()).Returns(original);
+        var resultado = await mocks.DefinirAsync(ComandoDaDistribuicao(processo, DistribuicaoInstitucional(ofertaId, modalidadeId, 60)));
+        resultado.IsSuccess.Should().BeTrue();
+        mocks.OfertaCursoReader.ObterPorIdAsync(ofertaId, Arg.Any<CancellationToken>()).Returns(original with { CidadeDoLocalDeOferta = "Xinguara", RegimeDeTurno = "REGULAR" });
+        CopiaDaOfertaDeCurso copia = processo.DistribuicaoVagas.Single().OfertaCurso!;
+        (copia.CidadeDoLocalDeOferta, copia.RegimeDeTurno).Should().Be(("Marabá", "INTEGRAL"));
+    }
+
     [Theory(DisplayName = "Handle congela código e rótulo do grupo de área do curso da oferta, inclusive a ausência dele")]
     [InlineData("HUMANISTICA_I", "Humanística I")]
     [InlineData(null, null)]
