@@ -72,7 +72,8 @@ public sealed class DescartarCorrecaoPendenteCommandHandlerTests
     public async Task Descartar_OutraPessoa_RecusaAntesDeLerCorrecoes()
     {
         _cenario.ComFormularioEnviado();
-        (await Descartar(_cenario.Usuario("outra-conta"))).IsFailure.Should().BeTrue();
+        (await Descartar(_cenario.Usuario("outra-conta"))).Error!.Code.Should().Be(InscricaoErrorCodes.DonoDivergente);
+        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().ObterPorIdECpfEContaAsync(default, default!, default!, default);
         await _cenario.Correcoes.DidNotReceiveWithAnyArgs().ObterDaInscricaoAsync(default, default);
         await _cenario.Documentos.DidNotReceiveWithAnyArgs().ListarArquivosDaInscricaoAsync(default, default);
     }

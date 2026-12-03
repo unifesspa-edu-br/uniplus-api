@@ -31,14 +31,32 @@ public sealed class AcessoAoDocumentoDaInscricaoTests
         (Result<ArquivoDaApresentacaoDto> resposta, IEnumerable<object> mensagens) = await _cenario.Confirmar(Guid.CreateVersion7(), usuario);
         resposta.Error!.Code.Should().Be("Inscricao.CpfAusenteNoToken");
         mensagens.Should().BeEmpty();
-        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().ObterUltimaPorProcessoECpfAsync(default, default!, default);
+        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().ObterDonoDaUltimaPorProcessoECpfAsync(default, default!, default);
         await _cenario.UnidadeDeTrabalho.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Fact]
+    public async Task Iniciar_ContaDivergente_RecusaSemLerConteudo()
+    {
+        _cenario.Rascunho();
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComo(_cenario.Usuario("outra-conta"));
+        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.DonoDivergente);
+        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().ObterPorIdECpfEContaAsync(default, default!, default!, default);
+    }
+
+    [Fact]
+    public async Task Confirmar_ContaDivergente_RecusaSemLerConteudo()
+    {
+        _cenario.Rascunho();
+        (Result<ArquivoDaApresentacaoDto> resposta, _) = await _cenario.Confirmar(Guid.NewGuid(), _cenario.Usuario("outra-conta"));
+        resposta.Error!.Code.Should().Be(InscricaoErrorCodes.DonoDivergente);
+        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().ObterPorIdECpfEContaAsync(default, default!, default!, default);
     }
 
     [Fact(DisplayName = "Quem não tem inscrição no processo recebe a recusa neutra de inscrição não encontrada")]
     public async Task Iniciar_SemInscricao_Recusa()
     {
-        _cenario.Inscricoes.ObterUltimaPorProcessoECpfAsync(_cenario.ProcessoId, _cenario.Dono, Arg.Any<CancellationToken>()).Returns((Inscricao?)null);
+        _cenario.Inscricoes.ObterDonoDaUltimaPorProcessoECpfAsync(_cenario.ProcessoId, _cenario.Dono, Arg.Any<CancellationToken>()).Returns((Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DonoDaInscricao?)null);
 
         (await _cenario.Iniciar(_cenario.Laudo)).Error!.Code.Should().Be(InscricaoErrorCodes.NaoEncontrada);
     }

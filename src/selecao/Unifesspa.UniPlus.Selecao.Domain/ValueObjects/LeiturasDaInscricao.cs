@@ -3,6 +3,9 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
+/// <summary>A identidade e a conta da inscrição, sem ler seu conteúdo.</summary>
+public sealed record DonoDaInscricao(Guid InscricaoId, string ContaId);
+
 /// <summary>
 /// O vínculo de uma inscrição com o processo e com a versão fixada, lido sem decifrar CPF nem respostas: serve a quem só
 /// precisa saber a que processo e versão a inscrição pertence, e se ela já foi enviada.

@@ -175,8 +175,9 @@ public sealed class ObterAcessoAoDocumentoDaInscricaoQueryHandlerTests
     private Task<Result<AcessoArquivoDoCandidatoDto>> AbrirComoTitular(InscricaoAdministrativaDeTeste cenario,
         InscricaoAdministrativaDeTeste.Mundo mundo, ArquivoDaApresentacao arquivo, IUserContext titular)
     {
+        mundo.Inscricoes.ExisteArquivoDoDonoAsync(arquivo.Id, cenario.ProcessoId, PersonasDeTeste.FernandaDrumond, "conta-candidato", Arg.Any<CancellationToken>()).Returns(true);
         AcessoAoDocumentoDaInscricao acesso = new(mundo.Inscricoes, mundo.Documentos, titular,
-            new PeriodoDaInscricaoResolver(mundo.Processos, mundo.Codecs, DivulgacaoDeTeste.Fuso()), DivulgacaoDeTeste.Relogio);
+            new PeriodoDaInscricaoResolver(mundo.Processos, mundo.Codecs, DivulgacaoDeTeste.Fuso()), DivulgacaoDeTeste.Relogio, new InscricaoDoDono(mundo.Inscricoes, titular));
         EmissaoDoAcessoAoArquivo emissao = new(new DocumentosEnviadosDaInscricao(mundo.Documentos, Substitute.For<ICorrecaoPendenteRepository>()), _storage, DivulgacaoDeTeste.Relogio);
         return ObterAcessoDoArquivoDoCandidatoQueryHandler.Handle(new(cenario.ProcessoId, arquivo.Id), acesso, emissao, titular, NullLogger.Instance, CancellationToken.None);
     }

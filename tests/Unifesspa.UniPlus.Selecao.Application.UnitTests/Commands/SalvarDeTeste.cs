@@ -48,7 +48,7 @@ internal static class SalvarDeTeste
         return (DivulgacaoDeTeste.VersaoSemReferenciaTemporal(ProcessoId), DivulgacaoDeTeste.ConfiguracaoDe(processoBase));
     }
 
-    internal static RascunhoDoCandidato Rascunho(
+    internal static Func<IUserContext, RascunhoDoCandidato> Rascunho(
         IInscricaoRepository inscricoes, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs, TimeProvider relogio, ICorrecaoPendenteRepository? repositorio = null)
     {
         ICertameDivulgadoRepository certames = DivulgacaoDeTeste.Certame(ProcessoId);
@@ -56,24 +56,24 @@ internal static class SalvarDeTeste
         ICorrecaoPendenteRepository correcoes = repositorio ?? Substitute.For<ICorrecaoPendenteRepository>();
         if (repositorio is null) correcoes.ObterDaInscricaoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(chamada => new CorrecoesDaInscricao(chamada.ArgAt<Guid>(0), new Dictionary<string, Guid>(StringComparer.Ordinal), []));
-        return new RascunhoDoCandidato(
-            new InscricaoAtivaDoCandidato(inscricoes), new PeriodoDaInscricaoResolver(processos, codecs, fuso),
+        return usuario => new RascunhoDoCandidato(
+            new InscricaoAtivaDoCandidato(new InscricaoDoDono(inscricoes, usuario)), new PeriodoDaInscricaoResolver(processos, codecs, fuso),
             new VersaoDaInscricaoResolver(processos, codecs), new ContextoDaVersaoFixadaResolver(processos, codecs), fuso, relogio, correcoes);
     }
 
     internal static Task<Result<InscricaoDto>> Handle(
-        SalvarInscricaoCommand command, RascunhoDoCandidato rascunho, IInscricaoRepository inscricoes,
+        SalvarInscricaoCommand command, Func<IUserContext, RascunhoDoCandidato> rascunho, IInscricaoRepository inscricoes,
         IUnitOfWork unitOfWork, IUserContext usuario, IConferenciaEnderecoGeo? conferencia = null, ICorrecaoPendenteRepository? correcoes = null) =>
         HandleComPrazo(command, rascunho, inscricoes, unitOfWork, usuario, conferencia, (correcoes, null));
 
     internal static Task<Result<InscricaoDto>> HandleComPrazo(
-        SalvarInscricaoCommand command, RascunhoDoCandidato rascunho, IInscricaoRepository inscricoes,
+        SalvarInscricaoCommand command, Func<IUserContext, RascunhoDoCandidato> rascunho, IInscricaoRepository inscricoes,
         IUnitOfWork unitOfWork, IUserContext usuario, IConferenciaEnderecoGeo? conferencia,
         (ICorrecaoPendenteRepository? Correcoes, PrazoDoFormularioResolver? Prazo) servicos)
     {
         IConferenciaEnderecoGeo geo = conferencia ?? Substitute.For<IConferenciaEnderecoGeo>();
         return SalvarInscricaoCommandHandler.Handle(
-            command, rascunho, new SalvamentoDoRascunho(new ConferenciaDoPedidoDoRascunho(new ConferenciaDoEnderecoDaInscricao(geo)), inscricoes, unitOfWork),
+            command, rascunho(usuario), new SalvamentoDoRascunho(new ConferenciaDoPedidoDoRascunho(new ConferenciaDoEnderecoDaInscricao(geo)), inscricoes, unitOfWork),
             new SalvamentoDaCorrecao(new ConferenciaDoPedidoDoRascunho(new ConferenciaDoEnderecoDaInscricao(geo)), inscricoes, servicos.Correcoes ?? Substitute.For<ICorrecaoPendenteRepository>(), unitOfWork,
                 servicos.Prazo ?? new PrazoDoFormularioResolver(Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>(), DivulgacaoDeTeste.Fuso())),
             new RespostaDoRascunho(new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(), NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()), new PreparacaoDaAvaliacaoDaInscricao(geo), DivulgacaoDeTeste.Enderecos()),

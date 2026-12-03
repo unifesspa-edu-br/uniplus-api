@@ -55,6 +55,7 @@ public sealed class ObterAcessoDoArquivoDoCandidatoQueryHandlerTests
         arquivo.Confirmar("\"etag\"", TimeProvider.System);
         estado?.Invoke(arquivo);
         _documentos.ObterArquivoAsync(arquivo.Id, Arg.Any<CancellationToken>()).Returns(arquivo);
+        if (inscricaoId == _inscricao.Id) _inscricoes.ExisteArquivoDoDonoAsync(arquivo.Id, ProcessoId, _inscricao.Titular.Cpf, "conta-1", Arg.Any<CancellationToken>()).Returns(true);
         ListarNaInscricao(inscricaoId, arquivo, apresentacao);
         return arquivo;
     }
@@ -90,7 +91,7 @@ public sealed class ObterAcessoDoArquivoDoCandidatoQueryHandlerTests
     private AcessoAoDocumentoDaInscricao Acesso(IUserContext usuario) =>
         new(_inscricoes, _documentos, usuario,
             new PeriodoDaInscricaoResolver(Substitute.For<IProcessoSeletivoRepository>(),
-                Substitute.For<IRegistroCodecsEnvelope>(), DivulgacaoDeTeste.Fuso()), DivulgacaoDeTeste.Relogio);
+                Substitute.For<IRegistroCodecsEnvelope>(), DivulgacaoDeTeste.Fuso()), DivulgacaoDeTeste.Relogio, new InscricaoDoDono(_inscricoes, usuario));
 
     [Fact(DisplayName = "O arquivo verificado do dono devolve a URL assinada na chave definitiva, com o nome de download que a listagem informa")]
     public async Task Verificado_DoDono_DevolveAUrl()

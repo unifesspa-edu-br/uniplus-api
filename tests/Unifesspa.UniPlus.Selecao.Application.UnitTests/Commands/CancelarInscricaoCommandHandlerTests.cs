@@ -46,7 +46,7 @@ public sealed class CancelarInscricaoCommandHandlerTests
         (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) = SalvarDeTeste.MontarVersaoComItem(Item);
         Inscricao existente = inscricao(versao.Id);
         IInscricaoRepository repositorio = Substitute.For<IInscricaoRepository>();
-        repositorio.ObterAtivaPorProcessoECpfAsync(ProcessoId, Dono, Arg.Any<CancellationToken>()).Returns(existente);
+        repositorio.ConfigurarLeituraDoDono(existente);
         IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
 
         Result resultado = await CancelarInscricaoCommandHandler.Handle(
@@ -56,6 +56,10 @@ public sealed class CancelarInscricaoCommandHandlerTests
             unitOfWork, CancellationToken.None);
         return (resultado, existente, unitOfWork);
     }
+
+    private static Inscricao Enviada(Guid versaoId) =>
+        InscricaoEnviadaDeTeste.Enviar(Inscricao.Iniciar(ProcessoId, Dono, "conta-1", "https://issuer",
+            versaoId, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!);
 
     private static PeriodoDaInscricaoResolver Periodo(VersaoConfiguracao versao, ConfiguracaoPublicada configuracao)
     {
@@ -69,7 +73,7 @@ public sealed class CancelarInscricaoCommandHandlerTests
     public async Task Handle_EnviadaNoPeriodo_Cancela()
     {
         (Result resultado, Inscricao inscricao, IUnitOfWork unitOfWork) = await Cancelar(
-            DescartarRascunhoDaInscricaoCommandHandlerTests.Enviada, DivulgacaoDeTeste.DentroDoPeriodo, motivo: "Desisti");
+            Enviada, DivulgacaoDeTeste.DentroDoPeriodo, motivo: "Desisti");
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         inscricao.Estado.Situacao.Should().Be(SituacaoInscricao.Cancelada);
@@ -83,7 +87,7 @@ public sealed class CancelarInscricaoCommandHandlerTests
     public async Task Handle_ForaDoPeriodo_Recusa()
     {
         (Result resultado, Inscricao inscricao, IUnitOfWork unitOfWork) = await Cancelar(
-            DescartarRascunhoDaInscricaoCommandHandlerTests.Enviada, DivulgacaoDeTeste.DentroDoPeriodo.AddMonths(1));
+            Enviada, DivulgacaoDeTeste.DentroDoPeriodo.AddMonths(1));
 
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.ForaDoPeriodo);
         inscricao.Estado.Situacao.Should().Be(SituacaoInscricao.Enviada);
@@ -115,7 +119,7 @@ public sealed class CancelarInscricaoCommandHandlerTests
     public async Task Handle_DeOutroCandidato_Recusa()
     {
         (Result resultado, Inscricao inscricao, _) = await Cancelar(
-            DescartarRascunhoDaInscricaoCommandHandlerTests.Enviada, DivulgacaoDeTeste.DentroDoPeriodo, contaId: "conta-outro");
+            Enviada, DivulgacaoDeTeste.DentroDoPeriodo, contaId: "conta-outro");
 
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.DonoDivergente);
         inscricao.Estado.Situacao.Should().Be(SituacaoInscricao.Enviada);

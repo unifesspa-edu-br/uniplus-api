@@ -64,7 +64,7 @@ public sealed class LeituraDaCorrecaoPendenteTests
         Inscricao inscricao, VersaoConfiguracao versao, ConfiguracaoPublicada configuracao)
     {
         IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
-        inscricoes.ObterAtivaPorProcessoECpfAsync(ProcessoId, inscricao.Titular.Cpf, Arg.Any<CancellationToken>()).Returns(inscricao);
+        inscricoes.ConfigurarLeituraDoDono(inscricao);
         IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
         DivulgacaoDeTeste.ConfigurarVersao(processos, codecs, versao, configuracao);

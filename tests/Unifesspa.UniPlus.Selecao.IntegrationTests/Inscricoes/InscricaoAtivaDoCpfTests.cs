@@ -75,9 +75,9 @@ public sealed class InscricaoAtivaDoCpfTests
         await _cenario.GravarAsync(segunda);
         await using UniPlusDbContext contexto = _cenario.CriarDbContext();
         InscricaoRepository repositorio = _cenario.Repositorio(contexto);
-        (await repositorio.ObterUltimaPorProcessoECpfAsync(processo, PersonasDeTeste.FernandaDrumond))!.Id.Should().Be(segunda.Id);
+        (await repositorio.ObterDonoDaUltimaPorProcessoECpfAsync(processo, PersonasDeTeste.FernandaDrumond))!.InscricaoId.Should().Be(segunda.Id);
         await _cenario.CancelarAsync(segunda.Id, null, DateTimeOffset.UtcNow);
-        (await repositorio.ObterUltimaPorProcessoECpfAsync(processo, PersonasDeTeste.FernandaDrumond))!.Id.Should().Be(segunda.Id);
+        (await repositorio.ObterDonoDaUltimaPorProcessoECpfAsync(processo, PersonasDeTeste.FernandaDrumond))!.InscricaoId.Should().Be(segunda.Id);
     }
 
     [Fact(DisplayName = "O dono lê o arquivo da inscrição cancelada, que a busca da ativa não alcança; outra pessoa recebe a recusa do inexistente")]
@@ -163,7 +163,7 @@ public sealed class InscricaoAtivaDoCpfTests
 
         return await new AcessoAoDocumentoDaInscricao(_cenario.Repositorio(contexto), new DocumentoDaInscricaoRepository(contexto), usuario,
             new PeriodoDaInscricaoResolver(Substitute.For<IProcessoSeletivoRepository>(),
-                CenarioDeInscricaoPublicada.RegistroCodecs, CenarioDeInscricaoPublicada.Fuso()), TimeProvider.System)
+                CenarioDeInscricaoPublicada.RegistroCodecs, CenarioDeInscricaoPublicada.Fuso()), TimeProvider.System, new InscricaoDoDono(_cenario.Repositorio(contexto), usuario))
             .ResolverArquivoDoDonoAsync(processo, arquivoId, CancellationToken.None);
     }
 }

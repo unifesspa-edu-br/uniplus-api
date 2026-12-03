@@ -99,34 +99,57 @@ public sealed class InscricaoRepository : IInscricaoRepository
         return record is null ? null : (await ParaDominioAsync([record], cancellationToken).ConfigureAwait(false))[0];
     }
 
-    public async Task<Inscricao?> ObterAtivaPorProcessoECpfAsync(
+    private IQueryable<InscricaoRecord> UltimasPorProcessoECpf(Guid processoSeletivoId, byte[] indice) =>
+        _dbContext.Inscricoes.Where(r => r.ProcessoSeletivoId == processoSeletivoId && r.CpfIndice.SequenceEqual(indice))
+            .OrderBy(r => r.Situacao == SituacaoInscricao.Cancelada)
+            .ThenByDescending(r => r.CanceladaEm).ThenByDescending(r => r.Id);
+
+    public async Task<DonoDaInscricao?> ObterDonoDaUltimaPorProcessoECpfAsync(
         Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(cpf);
-
         byte[] indice = await ComputarIndiceAsync(cpf, cancellationToken).ConfigureAwait(false);
+        return await UltimasPorProcessoECpf(processoSeletivoId, indice).AsNoTracking()
+            .Select(static r => new DonoDaInscricao(r.Id, r.ContaId)).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+    }
 
-        InscricaoRecord? record = await _dbContext.Inscricoes
-            .FirstOrDefaultAsync(
-                r => r.ProcessoSeletivoId == processoSeletivoId && r.Situacao != SituacaoInscricao.Cancelada && r.CpfIndice.SequenceEqual(indice),
-                cancellationToken)
-            .ConfigureAwait(false);
+    private IQueryable<InscricaoRecord> AtivasPorProcessoECpf(Guid processoSeletivoId, byte[] indice) =>
+        _dbContext.Inscricoes.Where(r => r.ProcessoSeletivoId == processoSeletivoId
+            && r.Situacao != SituacaoInscricao.Cancelada && r.CpfIndice.SequenceEqual(indice));
 
+    public async Task<Inscricao?> ObterAtivaPorProcessoECpfAsync(Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(cpf);
+        byte[] indice = await ComputarIndiceAsync(cpf, cancellationToken).ConfigureAwait(false);
+        InscricaoRecord? record = await AtivasPorProcessoECpf(processoSeletivoId, indice).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         return record is null ? null : (await ParaDominioAsync([record], cancellationToken).ConfigureAwait(false))[0];
     }
 
-    public async Task<Inscricao?> ObterUltimaPorProcessoECpfAsync(
-        Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken = default)
+    public async Task<DonoDaInscricao?> ObterDonoDaAtivaPorProcessoECpfAsync(Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(cpf);
         byte[] indice = await ComputarIndiceAsync(cpf, cancellationToken).ConfigureAwait(false);
-        InscricaoRecord? record = await _dbContext.Inscricoes
-            .Where(r => r.ProcessoSeletivoId == processoSeletivoId && r.CpfIndice.SequenceEqual(indice))
-            .OrderBy(r => r.Situacao == SituacaoInscricao.Cancelada)
-            .ThenByDescending(r => r.CanceladaEm)
-            .ThenByDescending(r => r.Id)
-            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return record is null ? null : (await ParaDominioAsync([record], cancellationToken).ConfigureAwait(false))[0];
+        return await AtivasPorProcessoECpf(processoSeletivoId, indice).AsNoTracking()
+            .Select(static r => new DonoDaInscricao(r.Id, r.ContaId)).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<Inscricao>> ObterTodasPorCpfEContaAsync(Cpf cpf, string contaId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(cpf);
+        byte[] indice = await ComputarIndiceAsync(cpf, cancellationToken).ConfigureAwait(false);
+        List<InscricaoRecord> records = await _dbContext.Inscricoes.AsNoTracking().Where(r => r.CpfIndice.SequenceEqual(indice) && r.ContaId == contaId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return await ParaDominioAsync(records, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<bool> ExisteArquivoDoDonoAsync(Guid arquivoId, Guid processoSeletivoId, Cpf cpf, string contaId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(cpf);
+        byte[] indice = await ComputarIndiceAsync(cpf, cancellationToken).ConfigureAwait(false);
+        DbSet<ArquivoDaApresentacao> arquivos = _dbContext.ArquivosDaApresentacao;
+        return await _dbContext.Inscricoes.AsNoTracking().AnyAsync(r => r.ProcessoSeletivoId == processoSeletivoId
+            && r.CpfIndice.SequenceEqual(indice) && r.ContaId == contaId
+            && arquivos.Any(a => a.Id == arquivoId && a.InscricaoId == r.Id), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<Inscricao>> ObterTodasPorCpfAsync(Cpf cpf, CancellationToken cancellationToken = default)
