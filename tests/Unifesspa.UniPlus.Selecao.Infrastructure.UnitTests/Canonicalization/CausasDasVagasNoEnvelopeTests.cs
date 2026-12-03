@@ -102,7 +102,7 @@ public sealed class CausasDasVagasNoEnvelopeTests
         "percentualDaReservaLegal":null,"regraDistribuicao":{"codigo":"DISTRIBUICAO_INSTITUCIONAL","versao":"v1","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
         "regraAjuste":null,"ajusteDoQuadro":null,"referenciaDemografica":null,"grupoAreaEnem":null}],
         "ofertas":[{"ofertaCursoOrigemId":"11111111-1111-1111-1111-111111111111","ofertaCursoCodigo":"VALOR_FICTICIO_X",
-        "cursoNome":"Curso fictício","cursoGrau":"Grau","unidadeOfertanteNome":"Unidade","turnos":["MATUTINO"]}],
+        "cursoNome":"Curso fictício","cursoGrau":"Grau","unidadeOfertanteNome":"Unidade","cidadeDoLocalDeOferta":"Marabá","regimeDeTurno":"REGULAR","turnos":["MATUTINO"]}],
         "modalidades":[{"ofertaCursoOrigemId":"11111111-1111-1111-1111-111111111111","modalidadeOrigemId":"22222222-2222-2222-2222-222222222222",
         "codigo":"AC","nome":"Ampla concorrência","descricao":null,"naturezaLegal":"AMPLA","composicaoVagas":"RESTANTE_DAS_VAGAS_OFERTADAS",
         "composicaoOrigemCodigo":null,"regraRemanejamento":null,"remanejamentoDestino":null,"remanejamentoPar":null,

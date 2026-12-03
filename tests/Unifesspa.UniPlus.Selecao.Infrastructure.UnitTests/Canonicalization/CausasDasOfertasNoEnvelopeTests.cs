@@ -15,7 +15,7 @@ public sealed class CausasDasOfertasNoEnvelopeTests
     public void LerOfertas_CodigoInvalido_ApontaOferta()
     {
         const string valor = "VALOR_FICTICIO_X!";
-        JsonObject documento = JsonNode.Parse("""{"ofertas":[{"ofertaCursoOrigemId":"11111111-1111-1111-1111-111111111111","ofertaCursoCodigo":"VALOR_FICTICIO_X!","cursoNome":"Curso","cursoGrau":"Grau","unidadeOfertanteNome":"Unidade","turnos":["MATUTINO"]}]}""")!.AsObject();
+        JsonObject documento = JsonNode.Parse("""{"ofertas":[{"ofertaCursoOrigemId":"11111111-1111-1111-1111-111111111111","ofertaCursoCodigo":"VALOR_FICTICIO_X!","cursoNome":"Curso","cursoGrau":"Grau","unidadeOfertanteNome":"Unidade","cidadeDoLocalDeOferta":"Marabá","regimeDeTurno":"REGULAR","turnos":["MATUTINO"]}]}""")!.AsObject();
         LeitorEnvelope leitor = new();
         LeituraDasOfertas.LerOfertas(leitor, documento);
         FieldError causa = leitor.Falha<object>().Errors.Single();
@@ -23,6 +23,18 @@ public sealed class CausasDasOfertasNoEnvelopeTests
         ConferirCausaNoDocumento.Conferir(documento, causa, "ofertas[0].ofertaCursoCodigo", erro.Code, erro.Message);
         causa.Field.Should().NotContain(valor);
         causa.Error.Message.Should().NotContain(valor);
+    }
+
+    [Theory]
+    [InlineData("cidadeDoLocalDeOferta")]
+    [InlineData("regimeDeTurno")]
+    public void LerOfertas_CampoAusente_RecusaDocumento(string campo)
+    {
+        JsonObject documento = JsonNode.Parse("""{"ofertas":[{"ofertaCursoOrigemId":"11111111-1111-1111-1111-111111111111","ofertaCursoCodigo":"OFERTA","cursoNome":"Curso","cursoGrau":"Grau","unidadeOfertanteNome":"Unidade","cidadeDoLocalDeOferta":"Marabá","regimeDeTurno":"REGULAR","turnos":["MATUTINO"]}]}""")!.AsObject();
+        documento["ofertas"]![0]!.AsObject().Remove(campo);
+        LeitorEnvelope leitor = new();
+        LeituraDasOfertas.LerOfertas(leitor, documento);
+        leitor.Falhou.Should().BeTrue();
     }
 
     [Fact]
