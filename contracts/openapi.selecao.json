@@ -19887,12 +19887,14 @@
           },
           "cidadeDoLocalDeOferta": {
             "title": "Cidade do local de oferta",
+            "description": "Cidade do local em que o curso \u00E9 ofertado. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o.",
             "type": "string",
             "maxLength": 250,
             "readOnly": true
           },
           "regimeDeTurno": {
             "title": "Regime de turno",
+            "description": "Regime de turno da oferta de curso. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o.",
             "type": "string",
             "maxLength": 30,
             "readOnly": true
