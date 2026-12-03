@@ -236,8 +236,7 @@ public sealed class Inscricao : EntityBase
     private void AplicarVersao(Guid versaoVigenteId, RespostasAdmitidas admitidas)
     {
         Formulario = Formulario.NaVersao(versaoVigenteId);
-        Formulario = Formulario.ComPrimeiraAdmitida(admitidas);
-        Formulario = Formulario.ComSegundaAdmitida(admitidas);
+        Formulario = Formulario.ComOpcoesAdmitidas(admitidas);
         Formulario = Formulario.ComRespostasAdmitidas(admitidas);
         Formulario = Formulario.ComGruposAdmitidos(admitidas);
         Formulario = Formulario.ComAceitesAdmitidos(admitidas);

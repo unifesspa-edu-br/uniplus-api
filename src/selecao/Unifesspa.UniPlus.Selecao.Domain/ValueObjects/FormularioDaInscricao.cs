@@ -216,19 +216,8 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
     }
 
     internal FormularioDaInscricao NaVersao(Guid versao) => new(versao, Preenchimento, Derivados, DefinicoesDasRespostas, FormulariosDasRespostas, DatasDeReferenciaDosDerivados);
-    internal FormularioDaInscricao ComPrimeiraAdmitida(RespostasAdmitidas admitidas)
-    {
-        Guid? primeira = Preenchimento.Opcoes.Primeira is { } escolhida && admitidas.OfertasDeCurso.Contains(escolhida) ? escolhida : null;
-        return ComOpcoes(OpcoesDeCursoDaInscricao.Reidratar(primeira, Preenchimento.Opcoes.Segunda));
-    }
-
-    internal FormularioDaInscricao ComSegundaAdmitida(RespostasAdmitidas admitidas)
-    {
-        Guid? primeira = Preenchimento.Opcoes.Primeira;
-        Guid? segunda = Preenchimento.Opcoes.Segunda;
-        return ComOpcoes(OpcoesDeCursoDaInscricao.Reidratar(primeira,
-            OpcoesDeCursoDaInscricao.SegundaAdmissivel(primeira, segunda, admitidas) ? segunda : null));
-    }
+    internal FormularioDaInscricao ComOpcoesAdmitidas(RespostasAdmitidas admitidas) =>
+        ComOpcoes(Preenchimento.Opcoes.AdmitidasNaVersao(admitidas));
 
     internal FormularioDaInscricao ComOpcoes(OpcoesDeCursoDaInscricao opcoes) => ComPreenchimento(Preenchimento.ComOpcoes(opcoes));
     internal FormularioDaInscricao ComRespostasAdmitidas(RespostasAdmitidas admitidas) => ComPreenchimento(Preenchimento.ComRespostasAdmitidas(admitidas));
