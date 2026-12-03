@@ -6492,6 +6492,16 @@
       "titulo": "Um item visível e obrigatório está sem resposta"
     },
     {
+      "codigo": "uniplus.selecao.inscricao.lista_de_espera_fora_das_opcoes",
+      "status": 422,
+      "titulo": "O curso da lista de espera não está entre as opções escolhidas"
+    },
+    {
+      "codigo": "uniplus.selecao.inscricao.lista_de_espera_nao_prevista",
+      "status": 422,
+      "titulo": "O edital não pede a indicação do curso da lista de espera"
+    },
+    {
       "codigo": "uniplus.selecao.inscricao.modalidade_nao_decidida",
       "status": 422,
       "titulo": "As respostas ainda não decidem as modalidades em que o candidato concorre"
