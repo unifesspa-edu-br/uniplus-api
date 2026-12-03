@@ -136,7 +136,10 @@ public sealed record OfertaDeCursoCertameDto(
 {
     private static readonly Dictionary<string, string> Rotulos = new(StringComparer.Ordinal)
     {
-        ["MATUTINO"] = "Matutino", ["VESPERTINO"] = "Vespertino", ["NOTURNO"] = "Noturno", ["INTEGRAL"] = "Integral",
+        ["MATUTINO"] = "Matutino",
+        ["VESPERTINO"] = "Vespertino",
+        ["NOTURNO"] = "Noturno",
+        ["INTEGRAL"] = "Integral",
     };
 
     [ObrigatorioNoContrato]

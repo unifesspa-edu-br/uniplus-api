@@ -6,20 +6,19 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
-using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
-
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static CenarioDeInscricaoPublicada;
@@ -166,9 +165,13 @@ public sealed class ListaDeEsperaNaVersaoPublicadaTests(InscricaoDbFixture fixtu
         ReferenciaRegra regra = primeira.RegraDistribuicao;
         ModalidadeSelecionada modalidade = ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with { RegraRemanejamento = null, BaseLegal = "Res. Unifesspa 532/2021" }, 40).Value!;
         ConfiguracaoDistribuicaoVagas segunda = ConfiguracaoDistribuicaoVagas.Criar(Guid.NewGuid(),
-            new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = primeira.VagasOfertadasBase,
-                PercentualDaReservaLegal = primeira.PercentualDaReservaLegal, RegraDeDistribuicao = ReferenciaRegra.De(regra.Codigo, regra.Versao, regra.Hash),
-                Modalidades = [modalidade] }, new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Pedagogia }).Value!;
+            new DistribuicaoDeVagasDeclarada
+            {
+                VagasOfertadasBase = primeira.VagasOfertadasBase,
+                PercentualDaReservaLegal = primeira.PercentualDaReservaLegal,
+                RegraDeDistribuicao = ReferenciaRegra.De(regra.Codigo, regra.Versao, regra.Hash),
+                Modalidades = [modalidade]
+            }, new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Pedagogia }).Value!;
         processo.DefinirDistribuicaoVagas([primeira, segunda], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         processo.DefinirOpcoesDeCurso(new(2, true)).IsSuccess.Should().BeTrue();
     }

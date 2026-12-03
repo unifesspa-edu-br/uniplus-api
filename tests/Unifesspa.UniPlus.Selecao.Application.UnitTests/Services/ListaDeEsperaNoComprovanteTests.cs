@@ -1,8 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services;
 
-using AwesomeAssertions;
-
 using System.Text.Json;
+
+using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;

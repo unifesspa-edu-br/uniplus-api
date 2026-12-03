@@ -124,16 +124,23 @@ public sealed class ComprovanteInscricao : IForensicEntity
     private static ComprovanteInscricao Criar(Guid inscricaoId, string numero, DateTimeOffset instante,
         PreenchimentoDoCandidato preenchimento, IReadOnlyDictionary<string, JsonElement> derivados,
         IReadOnlyList<DocumentoDoComprovante> documentos, ModalidadesDoEnvio modalidades) => new()
-    {
-        InscricaoId = inscricaoId, NumeroInscricao = numero, Instante = instante,
-        HashIntegridade = HashDoConteudo(numero, instante, preenchimento, derivados, documentos, modalidades),
-        OfertaCursoId = preenchimento.Opcoes.Primeira, OfertaCursoSegundaOpcaoId = preenchimento.Opcoes.Segunda,
-        OfertaCursoListaDeEsperaId = preenchimento.Opcoes.ListaDeEspera,
-        Respostas = preenchimento.Respostas, Grupos = preenchimento.Grupos, Aceites = preenchimento.Aceites,
-        RespostasSensiveis = preenchimento.RespostasSensiveis, Derivados = derivados, Documentos = documentos,
-        Modalidades = modalidades.Primeira.Derivada ? modalidades.Primeira.Itens : null,
-        ModalidadesSegundaOpcao = modalidades.Segunda is { Derivada: true } ? modalidades.Segunda.Itens : null,
-    };
+        {
+            InscricaoId = inscricaoId,
+            NumeroInscricao = numero,
+            Instante = instante,
+            HashIntegridade = HashDoConteudo(numero, instante, preenchimento, derivados, documentos, modalidades),
+            OfertaCursoId = preenchimento.Opcoes.Primeira,
+            OfertaCursoSegundaOpcaoId = preenchimento.Opcoes.Segunda,
+            OfertaCursoListaDeEsperaId = preenchimento.Opcoes.ListaDeEspera,
+            Respostas = preenchimento.Respostas,
+            Grupos = preenchimento.Grupos,
+            Aceites = preenchimento.Aceites,
+            RespostasSensiveis = preenchimento.RespostasSensiveis,
+            Derivados = derivados,
+            Documentos = documentos,
+            Modalidades = modalidades.Primeira.Derivada ? modalidades.Primeira.Itens : null,
+            ModalidadesSegundaOpcao = modalidades.Segunda is { Derivada: true } ? modalidades.Segunda.Itens : null,
+        };
 
     /// <summary>Guarda as respostas de cifra individual cifradas; só o repositório, ao gravar, chama.</summary>
     public void GuardarSensiveisCifrados(byte[]? cifrados, byte[]? hmac)
