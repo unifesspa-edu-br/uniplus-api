@@ -267,7 +267,7 @@ public sealed class DadoCandidatoConfiguration : IEntityTypeConfiguration<DadoCa
             item.FinalidadeTratamento,
             item.HipoteseLegal,
             SemeadoPeloSistema = true,
-            Ativo = true,
+            Ativo = item.Ativo,
             RegrasPadrao = item.RegrasPadrao ?? (IReadOnlyList<RegraDerivacao>)[],
             Dependencias = DerivadosDoSistema.Dependencias.GetValueOrDefault(item.Codigo) ?? [],
             CreatedAt = seedCriadoEm,

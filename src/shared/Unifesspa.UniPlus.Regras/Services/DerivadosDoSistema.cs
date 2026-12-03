@@ -14,6 +14,7 @@ public static class DerivadosDoSistema
         new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
         {
             ["FAIXA_ETARIA"] = ["DATA_NASCIMENTO"],
+            ["IDADE_NA_DATA_DO_ENVIO"] = ["DATA_NASCIMENTO"],
             ["IDADE_MEMBRO_FAMILIA"] = ["DATA_NASCIMENTO_MEMBRO_FAMILIA"],
             ["MAIOR_IDADE_MEMBRO_FAMILIA"] = ["IDADE_MEMBRO_FAMILIA"],
             ["UF_RESIDENCIA"] = ["ENDERECO_RESIDENCIAL"],

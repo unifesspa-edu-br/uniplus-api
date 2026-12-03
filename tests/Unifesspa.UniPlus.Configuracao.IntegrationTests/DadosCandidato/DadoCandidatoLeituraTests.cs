@@ -58,7 +58,9 @@ public sealed class DadoCandidatoLeituraTests
         IReadOnlyList<DadoCandidatoView> views =
             [.. (await new DadoCandidatoReader(ctx).ListarAsync()).Where(static v => DadoCandidatoSeed.Itens.Any(i => i.Codigo == v.Codigo))];
 
-        views.Should().HaveCount(81);
+        views.Should().HaveCount(83);
+        DadoCandidatoSementeDosEixosTests.ConferirDadosDaValidade(await ctx.DadosCandidato.AsNoTracking().ToListAsync());
+        ConferirDadosDaValidade(views);
         views.Select(v => v.Codigo).Should().BeInAscendingOrder(StringComparer.Ordinal);
         ConferirCorRaca(views.Single(v => v.Codigo == "COR_RACA"));
         ConferirFaixaEtaria(views.Single(v => v.Codigo == "FAIXA_ETARIA"));
@@ -107,6 +109,14 @@ public sealed class DadoCandidatoLeituraTests
         sexo!.Dado.Codigo.Should().Be("SEXO");
         sexo.OperadoresAdmitidos.Should().NotBeEmpty();
         (await reader.ObterPorCodigoAsync("NAO_EXISTE")).Should().BeNull();
+    }
+
+    private static void ConferirDadosDaValidade(IReadOnlyList<DadoCandidatoView> views)
+    {
+        DadoCandidatoView pergunta = views.Single(static v => v.Codigo == "CIN_TEM_DATA_DE_VALIDADE");
+        (pergunta.DominioValor, pergunta.OrigemValor).Should().Be((TipoDoDado.SimOuNao, OrigemDado.Declarado));
+        DadoCandidatoView idade = views.Single(static v => v.Codigo == "IDADE_NA_DATA_DO_ENVIO");
+        (idade.DominioValor, idade.OrigemValor).Should().Be((TipoDoDado.Numerico, OrigemDado.Calculado));
     }
 
     private static void ConferirCorRaca(DadoCandidatoView corRaca)

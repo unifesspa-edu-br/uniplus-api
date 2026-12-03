@@ -39,6 +39,7 @@ public sealed class DadoCandidatoSementeDosEixosTests
         ("EGRESSO_ESCOLA_PUBLICA", "004", TipoDoDado.SimOuNao, OrigemDado.Calculado, QuantidadeDeValores.ValorUnico, "REGRA_DE_CALCULO:EGRESSO_ESCOLA_PUBLICA", "INSCRICAO"),
         ("RENDA_PER_CAPITA", "005", TipoDoDado.Numerico, OrigemDado.Calculado, QuantidadeDeValores.ValorUnico, "ATRIBUTO_CANDIDATO:RENDA_PER_CAPITA", "INSCRICAO"),
         ("FAIXA_ETARIA", "006", TipoDoDado.Numerico, OrigemDado.Calculado, QuantidadeDeValores.ValorUnico, "ATRIBUTO_CANDIDATO:FAIXA_ETARIA", "INSCRICAO"),
+        ("IDADE_NA_DATA_DO_ENVIO", "085", TipoDoDado.Numerico, OrigemDado.Calculado, QuantidadeDeValores.ValorUnico, "ATRIBUTO_CANDIDATO:IDADE_NA_DATA_DO_ENVIO", "INSCRICAO"),
         ("SEXO", "007", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:SEXO", "INSCRICAO"),
         ("MODALIDADE", "008", TipoDoDado.Opcao, OrigemDado.Calculado, QuantidadeDeValores.VariosValores, "REGRA_DE_CALCULO:MODALIDADE", "INSCRICAO"),
         ("CONDICAO_ATENDIMENTO", "009", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.VariosValores, "CAMPO_FORMULARIO:CONDICAO_ATENDIMENTO", "INSCRICAO"),
@@ -107,6 +108,7 @@ public sealed class DadoCandidatoSementeDosEixosTests
         ("DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO", "066", TipoDoDado.Data, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO", "INSCRICAO"),
         ("CIN_VALIDADE_INDETERMINADA", "067", TipoDoDado.SimOuNao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CIN_VALIDADE_INDETERMINADA", "INSCRICAO"),
         ("CIN_DATA_VALIDADE", "068", TipoDoDado.Data, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CIN_DATA_VALIDADE", "INSCRICAO"),
+        ("CIN_TEM_DATA_DE_VALIDADE", "084", TipoDoDado.SimOuNao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CIN_TEM_DATA_DE_VALIDADE", "INSCRICAO"),
         ("CIN_NUMERO", "083", TipoDoDado.Texto, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CIN_NUMERO", "INSCRICAO"),
         ("CIN_ORGAO_EMISSOR", "077", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CIN_ORGAO_EMISSOR", "INSCRICAO"),
         ("CNH_ORGAO_EMISSOR", "078", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CNH_ORGAO_EMISSOR", "INSCRICAO"),
@@ -121,6 +123,14 @@ public sealed class DadoCandidatoSementeDosEixosTests
     public DadoCandidatoSementeDosEixosTests(ConfiguracaoDbFixture fixture)
     {
         _fixture = fixture;
+    }
+
+    [Fact]
+    public async Task Seed_ValidadeDaCin_DesativaPerguntaAntigaEAtivaNova()
+    {
+        await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
+        (await ctx.DadosCandidato.SingleAsync(static d => d.Codigo == "CIN_VALIDADE_INDETERMINADA")).Ativo.Should().BeFalse();
+        (await ctx.DadosCandidato.SingleAsync(static d => d.Codigo == "CIN_TEM_DATA_DE_VALIDADE")).Ativo.Should().BeTrue();
     }
 
     [Fact(DisplayName = "Seed: as regras padrão dos derivados semeados passam pela conferência do catálogo")]
@@ -162,8 +172,9 @@ public sealed class DadoCandidatoSementeDosEixosTests
         // dos dados declarados contra as regras congeladas do processo (ADR-0116, emenda 2026-07-22).
         // O egresso de escola pública deriva das duas perguntas da origem escolar (UNI-REQ-0148).
         derivados.Should().Equal(
-            "EGRESSO_ESCOLA_PUBLICA", "FAIXA_ETARIA", "IDADE_MEMBRO_FAMILIA", "MAIOR_IDADE_MEMBRO_FAMILIA", "MODALIDADE", "MODALIDADE_CONVOCACAO", "MODALIDADE_SEGUNDA_OPCAO",
+            "EGRESSO_ESCOLA_PUBLICA", "FAIXA_ETARIA", "IDADE_MEMBRO_FAMILIA", "IDADE_NA_DATA_DO_ENVIO", "MAIOR_IDADE_MEMBRO_FAMILIA", "MODALIDADE", "MODALIDADE_CONVOCACAO", "MODALIDADE_SEGUNDA_OPCAO",
             "MUNICIPIO_RESIDENCIA", "OPTOU_PELAS_COTAS_DA_LEI", "RENDA_PER_CAPITA", "UF_RESIDENCIA");
+        ConferirDadosDaValidade(dados);
         dados.Where(f => f.Origem != OrigemDado.Calculado)
             .Should().OnlyContain(f => f.Origem == OrigemDado.Declarado);
     }
@@ -302,6 +313,7 @@ public sealed class DadoCandidatoSementeDosEixosTests
         dados.Should().HaveCount(DadosEsperados.Length);
 
         ConferirDadosEsperados(dados);
+        ConferirDadosDaValidade(dados);
 
         // O egresso de escola pública chega ao banco com a regra padrão que deriva das duas perguntas.
         dados.Single(static f => f.Codigo == "EGRESSO_ESCOLA_PUBLICA").RegrasPadrao.SelectMany(static r => r.DadosCitados).Distinct()
@@ -322,9 +334,20 @@ public sealed class DadoCandidatoSementeDosEixosTests
         }
     }
 
+    internal static void ConferirDadosDaValidade(IEnumerable<DadoCandidato> dados)
+    {
+        DadoCandidato pergunta = dados.Single(static d => d.Codigo == "CIN_TEM_DATA_DE_VALIDADE");
+        (pergunta.Dominio, pergunta.Origem).Should().Be((TipoDoDado.SimOuNao, OrigemDado.Declarado));
+        pergunta.Dependencias.Should().BeEmpty();
+        DadoCandidato idade = dados.Single(static d => d.Codigo == "IDADE_NA_DATA_DO_ENVIO");
+        (idade.Dominio, idade.Origem).Should().Be((TipoDoDado.Numerico, OrigemDado.Calculado));
+        idade.Dependencias.Should().Equal("DATA_NASCIMENTO");
+    }
+
     private static Dictionary<string, string[]> DependenciasDosDados() => new(StringComparer.Ordinal)
     {
         ["FAIXA_ETARIA"] = ["DATA_NASCIMENTO"],
+        ["IDADE_NA_DATA_DO_ENVIO"] = ["DATA_NASCIMENTO"],
         ["IDADE_MEMBRO_FAMILIA"] = ["DATA_NASCIMENTO_MEMBRO_FAMILIA"],
         ["MAIOR_IDADE_MEMBRO_FAMILIA"] = ["IDADE_MEMBRO_FAMILIA"],
         ["UF_RESIDENCIA"] = ["ENDERECO_RESIDENCIAL"],

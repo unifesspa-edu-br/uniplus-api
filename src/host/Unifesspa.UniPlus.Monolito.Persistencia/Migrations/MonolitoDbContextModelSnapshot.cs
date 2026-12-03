@@ -4056,6 +4056,27 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         },
                         new
                         {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000085"),
+                            Ativo = true,
+                            Binding = "ATRIBUTO_CANDIDATO:IDADE_NA_DATA_DO_ENVIO",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "IDADE_NA_DATA_DO_ENVIO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new[] { "DATA_NASCIMENTO" },
+                            Descricao = "Idade em anos completos do candidato no dia do envio da inscrição, no fuso do período de inscrição, calculada pelo sistema a partir da data de nascimento; na correção vale o dia do primeiro envio.",
+                            Dominio = "NUMERICO",
+                            Escopo = "CANDIDATO",
+                            FinalidadeTratamento = "Conferir a validade da CIN do candidato, que depende da idade dele na data do envio.",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "Idade na data do envio",
+                            Origem = "CALCULADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
                             Id = new Guid("fa700000-0000-7000-8000-000000000007"),
                             Ativo = true,
                             Binding = "CAMPO_FORMULARIO:SEXO",
@@ -4875,7 +4896,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         new
                         {
                             Id = new Guid("fa700000-0000-7000-8000-000000000067"),
-                            Ativo = true,
+                            Ativo = false,
                             Binding = "CAMPO_FORMULARIO:CIN_VALIDADE_INDETERMINADA",
                             Cardinalidade = "VALOR_UNICO",
                             ClassificacaoProtecao = "PESSOAL",
@@ -4888,6 +4909,27 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             FinalidadeTratamento = "Identificação do candidato no processo seletivo.",
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             Nome = "Validade indeterminada da CIN",
+                            Origem = "DECLARADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000084"),
+                            Ativo = true,
+                            Binding = "CAMPO_FORMULARIO:CIN_TEM_DATA_DE_VALIDADE",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "CIN_TEM_DATA_DE_VALIDADE",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new string[0],
+                            Descricao = "Se a CIN do candidato tem data de validade impressa.",
+                            Dominio = "SIM_OU_NAO",
+                            Escopo = "CANDIDATO",
+                            FinalidadeTratamento = "Identificação do candidato no processo seletivo.",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "A CIN tem data de validade",
                             Origem = "DECLARADO",
                             PontoResolucao = "INSCRICAO",
                             RegrasPadrao = "[]",
@@ -19700,6 +19742,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000085"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
                                     DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000007"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
@@ -20005,6 +20055,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 new
                                 {
                                     DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000067"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000084"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,

@@ -22,6 +22,12 @@ public class DocumentoDeIdentificacaoSeedTests
         ConjuntoBasicoDaInscricao.Dados.Should().BeSubsetOf(DadoCandidatoSeed.Itens.Select(static f => f.Codigo));
     }
     [Fact]
+    public void Seed_DadosDoConjuntoBasico_EstaoAtivos()
+    {
+        ConjuntoBasicoDaInscricao.Dados.Should().BeSubsetOf(DadoCandidatoSeed.Itens.Where(static item => item.Ativo).Select(static item => item.Codigo));
+    }
+
+    [Fact]
     public void Seed_OrgaoEmissorRG_TemListaExataNaOrdem()
     {
         ConferirOrgaos("RG_ORGAO_EMISSOR",
