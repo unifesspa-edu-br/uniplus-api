@@ -112,7 +112,7 @@ public sealed class InscricaoContratoProvisorioTests
     {
         JsonNode json = JsonSerializer.SerializeToNode(ExemplosDoContratoDeInscricao.MinhaInscricao, Opcoes)!;
 
-        json["opcoesDeCurso"]!.AsArray().Select(static o => o!["cursoNome"]!.GetValue<string>()).Should().Equal("Medicina", "Direito");
+        json["opcoesDeCurso"]!.AsArray().Select(static o => o!["nome"]!.GetValue<string>()).Should().Equal("Medicina (Bacharelado) — Unidade — Marabá — Matutino", "Direito (Bacharelado) — Unidade — Marabá — Noturno");
     }
 
     [Fact]

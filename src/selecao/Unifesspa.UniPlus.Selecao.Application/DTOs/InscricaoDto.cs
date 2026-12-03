@@ -194,15 +194,15 @@ public sealed record MinhaInscricaoDto
                 break;
             }
 
-            opcoes.Add(new OpcaoDeCursoDaInscricaoDto(opcoes.Count + 1, oferta.CursoNome, oferta.CursoGrau));
+            opcoes.Add(new OpcaoDeCursoDaInscricaoDto(opcoes.Count + 1, oferta.Nome));
         }
 
         return opcoes;
     }
 }
 
-/// <summary>Um curso escolhido na inscrição: a ordem da opção (1ª ou 2ª), o curso e o grau como a versão da inscrição os nomeia.</summary>
-public sealed record OpcaoDeCursoDaInscricaoDto(int Ordem, string CursoNome, string CursoGrau);
+/// <summary>Um curso escolhido na inscrição: a ordem da opção (1ª ou 2ª), o nome como a versão da inscrição o apresenta.</summary>
+public sealed record OpcaoDeCursoDaInscricaoDto(int Ordem, string Nome);
 
 /// <summary>O que o candidato pode fazer agora com a inscrição (<see cref="AcoesDaInscricao"/>).</summary>
 public sealed record AcoesDaInscricaoDto(bool PodeContinuar, bool PodeCorrigir, bool PodeCancelar, bool PodeDescartar);
