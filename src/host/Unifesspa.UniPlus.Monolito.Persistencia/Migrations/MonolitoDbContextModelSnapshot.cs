@@ -21850,6 +21850,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnType("uuid")
                                 .HasColumnName("id");
 
+                            b1.Property<string>("CidadeDoLocalDeOferta")
+                                .IsRequired()
+                                .HasMaxLength(250)
+                                .HasColumnType("character varying(250)")
+                                .HasColumnName("oferta_cidade_do_local")
+                                .HasComment("Cidade do local da oferta, copiada da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação.");
+
                             b1.Property<string>("Codigo")
                                 .IsRequired()
                                 .HasMaxLength(50)
@@ -21870,6 +21877,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnType("character varying(200)")
                                 .HasColumnName("oferta_curso_nome")
                                 .HasComment("Nome do curso da oferta, copiado da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação.");
+
+                            b1.Property<string>("RegimeDeTurno")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)")
+                                .HasColumnName("oferta_regime_de_turno")
+                                .HasComment("Regime de turno da oferta, copiado da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação.");
 
                             b1.PrimitiveCollection<string[]>("Turnos")
                                 .IsRequired()
@@ -21944,6 +21958,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnType("uuid")
                                 .HasColumnName("id");
 
+                            b1.Property<string>("CidadeDoLocalDeOferta")
+                                .IsRequired()
+                                .HasMaxLength(250)
+                                .HasColumnType("character varying(250)")
+                                .HasColumnName("oferta_cidade_do_local")
+                                .HasComment("Cidade do local da oferta, copiada da convocação que originou a matrícula.");
+
                             b1.Property<string>("Codigo")
                                 .IsRequired()
                                 .HasMaxLength(50)
@@ -21964,6 +21985,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnType("character varying(200)")
                                 .HasColumnName("oferta_curso_nome")
                                 .HasComment("Nome do curso da oferta, copiado da convocação que originou a matrícula.");
+
+                            b1.Property<string>("RegimeDeTurno")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)")
+                                .HasColumnName("oferta_regime_de_turno")
+                                .HasComment("Regime de turno da oferta, copiado da convocação que originou a matrícula.");
 
                             b1.PrimitiveCollection<string[]>("Turnos")
                                 .IsRequired()
@@ -22865,6 +22893,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnType("uuid")
                                 .HasColumnName("id");
 
+                            b1.Property<string>("CidadeDoLocalDeOferta")
+                                .IsRequired()
+                                .HasMaxLength(250)
+                                .HasColumnType("character varying(250)")
+                                .HasColumnName("oferta_cidade_do_local")
+                                .HasComment("Cidade do local da oferta, copiada do cadastro na definição da distribuição e na publicação.");
+
                             b1.Property<string>("Codigo")
                                 .IsRequired()
                                 .HasMaxLength(50)
@@ -22885,6 +22920,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnType("character varying(200)")
                                 .HasColumnName("oferta_curso_nome")
                                 .HasComment("Nome do curso da oferta, copiado do cadastro na definição da distribuição e na publicação.");
+
+                            b1.Property<string>("RegimeDeTurno")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)")
+                                .HasColumnName("oferta_regime_de_turno")
+                                .HasComment("Regime de turno da oferta, copiado do cadastro na definição da distribuição e na publicação.");
 
                             b1.Property<string[]>("Turnos")
                                 .IsRequired()
