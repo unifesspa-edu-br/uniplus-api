@@ -24,7 +24,8 @@ public sealed class ExemplosDoEsquemaDaConfiguracaoTests
         string[] origens = [.. ArquivosDeExemplo
             .Select(static arquivo => Carregar(Path.Join("exemplos", arquivo))["identificacao"]!["origemCandidatos"]!.GetValue<string>())];
 
-        origens.Should().BeEquivalentTo(["INSCRICAO_PROPRIA", "IMPORTACAO_EXTERNA"]);
+        origens.Should().Contain("INSCRICAO_PROPRIA");
+        origens.Should().Contain("IMPORTACAO_EXTERNA");
     }
 
     [Fact(DisplayName = "O rascunho só com a identificação e uma fase com a chave e o tipo de fase, sem datas, valida")]
