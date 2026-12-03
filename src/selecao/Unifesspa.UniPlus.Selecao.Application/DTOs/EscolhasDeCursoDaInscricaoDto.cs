@@ -5,4 +5,6 @@ public sealed record EscolhasDeCursoDaInscricaoDto(
     Guid? OfertaCursoId,
     Guid? OfertaCursoSegundaOpcaoId,
     int NumeroDeOpcoesDeCurso,
-    IReadOnlyList<OfertaDeCursoCertameDto> Ofertas);
+    IReadOnlyList<OfertaDeCursoCertameDto> Ofertas,
+    Guid? OfertaCursoListaDeEsperaId,
+    bool IndicaCursoDaListaDeEspera);

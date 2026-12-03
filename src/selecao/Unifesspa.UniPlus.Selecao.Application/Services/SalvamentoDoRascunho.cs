@@ -37,7 +37,7 @@ public sealed class SalvamentoDoRascunho(ConferenciaDoPedidoDoRascunho conferenc
     }
 
     internal static PreenchimentoDoCandidato Preenchimento(PedidoDoRascunho pedido, InscricaoRequest request) =>
-        PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(request.OfertaCursoId, request.OfertaCursoSegundaOpcaoId),
+        PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(request.OfertaCursoId, request.OfertaCursoSegundaOpcaoId, request.OfertaCursoListaDeEsperaId),
             pedido.Corpo.Respostas, pedido.Corpo.Grupos, pedido.Corpo.Aceites)
             .ComAvaliacao(ConferenciaDoPedidoDoRascunho.AvaliarFormulario(pedido).Value!.Formulario);
 

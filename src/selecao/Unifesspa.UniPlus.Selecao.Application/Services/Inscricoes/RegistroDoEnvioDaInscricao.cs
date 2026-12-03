@@ -36,7 +36,7 @@ public sealed class RegistroDoEnvioDaInscricao(
     {
         EnvioPreparado pedido = envio.Entrada.Pedido;
         return pedido.Inscricao.Submeter(numero,
-            PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(pedido.Request.OfertaCursoId, pedido.Request.OfertaCursoSegundaOpcaoId), pedido.Recebido.Respostas, pedido.Recebido.Grupos, pedido.Recebido.Aceites).ComAvaliacao(envio.Avaliacao.Formulario), envio.Admitidas,
+            PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(pedido.Request.OfertaCursoId, pedido.Request.OfertaCursoSegundaOpcaoId, pedido.Request.OfertaCursoListaDeEsperaId), pedido.Recebido.Respostas, pedido.Recebido.Grupos, pedido.Recebido.Aceites).ComAvaliacao(envio.Avaliacao.Formulario), envio.Admitidas,
             new ApuracaoDoEnvio(envio.Avaliacao, envio.Entrada.Derivados.Valores, DerivadosDoSistemaInscricao.DefinicoesDasRespostas, arquivos, new MunicipiosConferidos(envio.Municipios.Nomes, envio.Entrada.Endereco.Cidades, envio.Entrada.Derivados.Nomes), DatasDaIdade(envio))
             { ReferenciaDaFaixaEtaria = DerivadosDoSistemaInscricao.ReferenciaDaFaixaEtaria(pedido.Contexto.DatasDeReferenciaDosDados, pedido.Inscricao.Formulario) }, precondicao, pedido.Instante);
     }

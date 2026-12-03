@@ -61,6 +61,6 @@ public sealed class RespostaDoRascunho(DocumentosEnviadosDaInscricao documentos,
         return projetada.IsFailure
             ? Result<InscricaoDto>.ValidationFailure(projetada.Errors)
             : Result<InscricaoDto>.Success(InscricaoDto.De(
-                pedido.InscricaoDeAvaliacao, projetada.Value!, pedido.Contexto.Admitidas.OpcoesDeCurso.Numero ?? 1, pedido.Contexto.OfertasDeCurso));
+                pedido.InscricaoDeAvaliacao, projetada.Value!, pedido.Contexto.Admitidas.OpcoesDeCurso, pedido.Contexto.OfertasDeCurso));
     }
 }

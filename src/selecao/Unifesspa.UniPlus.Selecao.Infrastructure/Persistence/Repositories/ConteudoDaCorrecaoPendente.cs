@@ -57,13 +57,13 @@ internal sealed record FormularioGravado(
 
 internal sealed record PreenchimentoGravado(Guid? Primeira, Guid? Segunda,
     IReadOnlyDictionary<string, JsonElement> Respostas,
-    IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> Grupos, IReadOnlyList<AceiteDeTermo> Aceites)
+    IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> Grupos, IReadOnlyList<AceiteDeTermo> Aceites, Guid? ListaDeEspera = null)
 {
     public static PreenchimentoGravado De(PreenchimentoDoCandidato preenchimento) => new(preenchimento.Opcoes.Primeira,
-        preenchimento.Opcoes.Segunda, preenchimento.Respostas, preenchimento.Grupos, preenchimento.Aceites);
+        preenchimento.Opcoes.Segunda, preenchimento.Respostas, preenchimento.Grupos, preenchimento.Aceites, preenchimento.Opcoes.ListaDeEspera);
 
     public PreenchimentoDoCandidato Restaurar() => PreenchimentoDoCandidato.Criar(
-        OpcoesDeCursoDaInscricao.Reidratar(Primeira, Segunda), Respostas, Grupos, Aceites);
+        OpcoesDeCursoDaInscricao.Reidratar(Primeira, Segunda, ListaDeEspera), Respostas, Grupos, Aceites);
 }
 
 internal sealed record VinculosDosFormularios(IReadOnlyDictionary<string, string> Dados,
