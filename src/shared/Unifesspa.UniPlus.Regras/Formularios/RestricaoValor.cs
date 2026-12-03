@@ -243,8 +243,7 @@ public sealed record OpcoesCondicionadas
 }
 
 /// <summary>
-/// A resposta escolhe só entre as respostas dadas a itens anteriores — por exemplo, a opção de curso
-/// da lista de espera entre as opções de curso que o candidato marcou (UNI-REQ-0145).
+/// A resposta escolhe só entre as respostas dadas a itens anteriores (UNI-REQ-0145).
 /// </summary>
 /// <remarks>
 /// Um dado citado não aplicável ou não informado não contribui com opção; só um dado citado ainda
