@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 
 /// <summary>
-/// A preparaÃ§Ã£o do banco do contexto único: scripts <c>Pre</c>, migration e scripts pós, sob a trava do banco, aplicados em
+/// A preparação do banco do contexto único: scripts <c>Pre</c>, migration e scripts pós, sob a trava do banco, aplicados em
 /// bancos vazios e descartáveis dentro do mesmo servidor.
 /// </summary>
 public sealed class PreparacaoDoBancoIntegrationTests : IAsyncLifetime
@@ -43,7 +43,7 @@ public sealed class PreparacaoDoBancoIntegrationTests : IAsyncLifetime
 
     public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
 
-    [Fact(DisplayName = "A preparaÃ§Ã£o do banco vazio cria o que cada fase declara: extensão, função da plataforma, restrição do módulo e um só histórico")]
+    [Fact(DisplayName = "A preparação do banco vazio cria o que cada fase declara: extensão, função da plataforma, restrição do módulo e histórico das migrations")]
     public async Task SubirOBanco_BancoVazio_AplicaTodasAsFases()
     {
         string conexao = await NovoBancoAsync();
@@ -53,7 +53,7 @@ public sealed class PreparacaoDoBancoIntegrationTests : IAsyncLifetime
         (await EscalarAsync(conexao, "SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'")).Should().Be(1);
         (await EscalarAsync(conexao, "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'plataforma' AND p.proname = 'normalizar_para_comparacao'")).Should().Be(1);
         (await EscalarAsync(conexao, "SELECT count(*) FROM pg_constraint WHERE conname = 'ex_tipos_de_ato_publicado_codigo_vigencia'")).Should().Be(1);
-        (await EscalarAsync(conexao, "SELECT count(*) FROM plataforma.\"__EFMigrationsHistory\"")).Should().Be(1);
+        await HistoricoDasMigrations.VerificarAsync(conexao);
     }
 
     [Fact(DisplayName = "Reaplicar a subida num banco já subido não altera o catálogo")]
@@ -76,7 +76,7 @@ public sealed class PreparacaoDoBancoIntegrationTests : IAsyncLifetime
         Func<Task> subidas = () => Task.WhenAll(SubirAsync(conexao), SubirAsync(conexao));
 
         await subidas.Should().NotThrowAsync();
-        (await EscalarAsync(conexao, "SELECT count(*) FROM plataforma.\"__EFMigrationsHistory\"")).Should().Be(1);
+        await HistoricoDasMigrations.VerificarAsync(conexao);
     }
 
     [Theory(DisplayName = "A função de normalização do banco devolve o mesmo texto que a normalização da aplicação")]
