@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -162,10 +163,12 @@ public sealed class ListaDeEsperaNaVersaoPublicadaTests(InscricaoDbFixture fixtu
     private static void AcrescentarSegundaOferta(ProcessoSeletivo processo)
     {
         ConfiguracaoDistribuicaoVagas primeira = processo.DistribuicaoVagas.Single();
+        ReferenciaRegra regra = primeira.RegraDistribuicao;
+        ModalidadeSelecionada modalidade = ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with { RegraRemanejamento = null, BaseLegal = "Res. Unifesspa 532/2021" }, 40).Value!;
         ConfiguracaoDistribuicaoVagas segunda = ConfiguracaoDistribuicaoVagas.Criar(Guid.NewGuid(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = primeira.VagasOfertadasBase,
-                PercentualDaReservaLegal = primeira.PercentualDaReservaLegal, RegraDeDistribuicao = primeira.RegraDistribuicao,
-                Modalidades = [.. primeira.Modalidades] }, new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Pedagogia }).Value!;
+                PercentualDaReservaLegal = primeira.PercentualDaReservaLegal, RegraDeDistribuicao = ReferenciaRegra.De(regra.Codigo, regra.Versao, regra.Hash),
+                Modalidades = [modalidade] }, new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Pedagogia }).Value!;
         processo.DefinirDistribuicaoVagas([primeira, segunda], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         processo.DefinirOpcoesDeCurso(new(2, true)).IsSuccess.Should().BeTrue();
     }
