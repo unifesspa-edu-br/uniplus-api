@@ -10,8 +10,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using ValueObjects;
 
 /// <summary>
-/// O que se conhece na fase da inscrição: os dados que os formulários das fases até ela perguntam, o que se deriva só
-/// disso e o que chega de fora como dado conhecido.
+/// O que se conhece na fase da inscrição: os dados que os formulários das fases até ela perguntam, o que se deriva direta ou encadeadamente
+/// desses dados e o que chega de fora como dado conhecido.
 /// </summary>
 internal sealed class ConhecimentoAteAInscricao
 {
@@ -38,10 +38,7 @@ internal sealed class ConhecimentoAteAInscricao
         grupoRepetido is null || _ateAInscricao.Grupos.Contains(grupoRepetido);
 
     internal bool ConheceODado(string dado) =>
-        _ateAInscricao.Fechamento([dado]).Pressupostos.All(ConhecePressuposto);
+        _ateAInscricao.Fechamento([dado]).Pressupostos.All(p => DerivadosDoSistema.PodeSerCalculado(p, ProduzidoOuConhecido));
 
-    private bool ConhecePressuposto(string pressuposto) =>
-        _dadosConhecidos.ContainsKey(pressuposto)
-        || (DerivadosDoSistema.Dependencias.TryGetValue(pressuposto, out IReadOnlyList<string>? dependencias)
-            && dependencias.All(_ateAInscricao.Produzidos.Contains));
+    private bool ProduzidoOuConhecido(string dado) => _ateAInscricao.Produzidos.Contains(dado) || _dadosConhecidos.ContainsKey(dado);
 }
