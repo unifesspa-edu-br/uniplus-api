@@ -17,7 +17,7 @@ public sealed class EnvioDoDocumentoDeIdentificacaoTests
 {
     [Theory]
     [InlineData("RG", "RG_NUMERO")]
-    [InlineData("CIN", "CIN_VALIDADE_INDETERMINADA")]
+    [InlineData("CIN", "CIN_ORGAO_EMISSOR")]
     public async Task Submeter_DocumentoComESemDadoExigido_AceitaERecusa(string documento, string dadoExigido)
     {
         CenarioDoEnvioDeTeste cenario = new(PersonasDeTeste.FernandaDrumond, MontarVersaoComItemObrigatorioETermo());
@@ -31,6 +31,21 @@ public sealed class EnvioDoDocumentoDeIdentificacaoTests
         Result<ReciboDaInscricaoDto> recusa = await cenarioIncompleto.SubmeterAsync(incompleto with { Respostas = respostas });
         recusa.IsSuccess.Should().BeFalse();
         recusa.Errors.Should().Contain(e => e.Field == dadoExigido && e.Error.Code == InscricaoErrorCodes.ItemObrigatorioAusente);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("2040-01-01")]
+    public async Task Submeter_CinComDataDeValidadeOpcional_AceitaEGravaQuandoInformada(string? data)
+    {
+        CenarioDoEnvioDeTeste cenario = new(PersonasDeTeste.FernandaDrumond, MontarVersaoComItemObrigatorioETermo());
+        InscricaoRequest pedido = PedidoComDocumento(cenario, "CIN");
+        Dictionary<string, JsonElement> respostas = new(pedido.Respostas!, StringComparer.Ordinal);
+        if (data is not null) respostas["CIN_DATA_VALIDADE"] = JsonSerializer.SerializeToElement(data);
+        Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync(pedido with { Respostas = respostas });
+        resultado.IsSuccess.Should().BeTrue(string.Join("; ", resultado.Errors.Select(static e => $"{e.Field}: {e.Error.Code}")));
+        if (data is null) cenario.Inscricao.Formulario.Preenchimento.Respostas.Should().NotContainKey("CIN_DATA_VALIDADE");
+        else cenario.Inscricao.Formulario.Preenchimento.Respostas["CIN_DATA_VALIDADE"].GetString().Should().Be(data);
     }
 
     [Fact]
@@ -90,6 +105,5 @@ public sealed class EnvioDoDocumentoDeIdentificacaoTests
         respostas["DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("Órgão fictício");
         respostas["DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO"] = JsonSerializer.SerializeToElement("2010-01-01");
         respostas["DOCUMENTO_IDENTIFICACAO_UF"] = JsonSerializer.SerializeToElement("PA");
-        respostas["CIN_VALIDADE_INDETERMINADA"] = JsonSerializer.SerializeToElement(true);
     }
 }

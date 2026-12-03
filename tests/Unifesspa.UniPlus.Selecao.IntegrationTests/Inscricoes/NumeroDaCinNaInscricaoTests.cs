@@ -104,6 +104,5 @@ public sealed class NumeroDaCinNaInscricaoTests
         ["DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("SSP"),
         ["DOCUMENTO_IDENTIFICACAO_UF"] = JsonSerializer.SerializeToElement("PA"),
         ["DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO"] = JsonSerializer.SerializeToElement("2010-01-01"),
-        ["CIN_VALIDADE_INDETERMINADA"] = JsonSerializer.SerializeToElement(true),
     });
 }

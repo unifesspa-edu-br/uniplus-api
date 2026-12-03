@@ -40,7 +40,6 @@ public sealed class NumeroDaCinNoRascunhoTests
         respostas["DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("SSP");
         respostas["DOCUMENTO_IDENTIFICACAO_UF"] = JsonSerializer.SerializeToElement("PA");
         respostas["DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO"] = JsonSerializer.SerializeToElement("2010-01-01");
-        respostas["CIN_VALIDADE_INDETERMINADA"] = JsonSerializer.SerializeToElement(true);
         (Result<ReciboDaInscricaoDto> resultado, Inscricao inscricao) = await new FormularioASubmeterDeTeste([], null).SubmeterAsync(respostas);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         inscricao.Formulario.Preenchimento.Respostas["CIN_NUMERO"].GetString().Should().Be(PersonasDeTeste.FernandaDrumond.Valor);

@@ -177,7 +177,6 @@ public sealed class OrgaosEmissoresNaInscricaoTests
         ["NACIONALIDADE"] = JsonSerializer.SerializeToElement("NATO"),
         ["COR_RACA"] = JsonSerializer.SerializeToElement("NAO_INFORMADO"),
         ["DOCUMENTO_IDENTIFICACAO"] = JsonSerializer.SerializeToElement(documento),
-        ["CIN_VALIDADE_INDETERMINADA"] = JsonSerializer.SerializeToElement(true),
         ["DOCUMENTO_IDENTIFICACAO_UF"] = JsonSerializer.SerializeToElement("PA"),
         ["DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO"] = JsonSerializer.SerializeToElement("2010-01-01"),
         [campo] = JsonSerializer.SerializeToElement(orgao),

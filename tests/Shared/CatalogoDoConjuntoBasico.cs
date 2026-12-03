@@ -54,7 +54,6 @@ internal static class CatalogoDoConjuntoBasico
         Texto("DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR", "LIVRE"),
         Geo("DOCUMENTO_IDENTIFICACAO_UF", FonteValoresDado.UnidadesFederativas),
         Declarado("DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO", TipoDoDado.Data),
-        Declarado("CIN_VALIDADE_INDETERMINADA", TipoDoDado.SimOuNao),
         Declarado("CIN_DATA_VALIDADE", TipoDoDado.Data),
         Texto("RG_NUMERO", "LIVRE", classificacao: "IDENTIFICADOR"),
         Categorico("RG_ORGAO_EMISSOR", "SSP", "PC", "DETRAN", "IFP", "PM", "CBM", "EB", "MB", "FAB", "DPF", "MRE", "OUTRO"),
