@@ -13136,6 +13136,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("oferta_curso_id");
 
+                    b.Property<Guid?>("OfertaCursoListaDeEsperaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("oferta_curso_lista_de_espera_id")
+                        .HasComment("A oferta indicada para a lista de espera; nulo quando não há participação.");
+
                     b.Property<Guid?>("OfertaCursoSegundaOpcaoId")
                         .HasColumnType("uuid")
                         .HasColumnName("oferta_curso_segunda_opcao_id")
@@ -16523,11 +16528,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("manifestacao_de_interesse")
                         .HasComment("Manifestação de interesse declarada pelo edital. Nulo = não prevista. Códigos: UMA_VEZ, CONFIRMA_A_CADA_CHAMADA.");
 
-                    b.Property<int?>("NumeroDeOpcoesDeCurso")
-                        .HasColumnType("integer")
-                        .HasColumnName("numero_de_opcoes_de_curso")
-                        .HasComment("Quantos cursos o candidato escolhe na inscrição (1 ou 2). Nulo = ainda não declarado.");
-
                     b.Property<string>("Situacao")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -18130,6 +18130,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid?>("OfertaCursoId")
                         .HasColumnType("uuid")
                         .HasColumnName("oferta_curso_id");
+
+                    b.Property<Guid?>("OfertaCursoListaDeEsperaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("oferta_curso_lista_de_espera_id")
+                        .HasComment("Oferta escolhida para a lista de espera; nulo indica que a pessoa não participa.");
 
                     b.Property<Guid?>("OfertaCursoSegundaOpcaoId")
                         .HasColumnType("uuid")
@@ -24549,6 +24554,33 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasConstraintName("fk_processos_seletivos_processos_seletivos_id");
                         });
 
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.OpcoesDeCursoDoProcesso", "OpcoesDeCurso", b1 =>
+                        {
+                            b1.Property<Guid>("ProcessoSeletivoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<bool>("IndicaCursoDaListaDeEspera")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("boolean")
+                                .HasDefaultValue(false)
+                                .HasColumnName("indica_curso_da_lista_de_espera")
+                                .HasComment("Indica se o edital pede o curso da lista de espera.");
+
+                            b1.Property<int?>("Numero")
+                                .HasColumnType("integer")
+                                .HasColumnName("numero_de_opcoes_de_curso")
+                                .HasComment("Quantos cursos o candidato escolhe na inscrição (1 ou 2). Nulo = ainda não declarado.");
+
+                            b1.HasKey("ProcessoSeletivoId");
+
+                            b1.ToTable("processos_seletivos", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProcessoSeletivoId")
+                                .HasConstraintName("fk_processos_seletivos_processos_seletivos_id");
+                        });
+
                     b.Navigation("AlgoritmoContagemPrazo");
 
                     b.Navigation("Identidade")
@@ -24557,6 +24589,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("ImportacaoDoResultado");
 
                     b.Navigation("Localidade")
+                        .IsRequired();
+
+                    b.Navigation("OpcoesDeCurso")
                         .IsRequired();
 
                     b.Navigation("ProvaPresencial");
