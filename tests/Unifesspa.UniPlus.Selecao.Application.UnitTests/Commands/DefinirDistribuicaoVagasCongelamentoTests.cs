@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
@@ -19,6 +20,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaDistribuicaoDeVagas;
@@ -42,19 +45,74 @@ public sealed class DefinirDistribuicaoVagasCongelamentoTests
     }
 
     [Fact]
-    public async Task Handle_CadastroMudaCidadeERegime_MantemCopiaDaDistribuicao()
+    public async Task Handle_CadastroMudaCidadeERegime_PublicacaoMantemOfertaOriginal()
     {
-        ProcessoSeletivo processo = NovoProcesso();
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo");
         Guid ofertaId = Guid.CreateVersion7();
         Guid modalidadeId = Guid.CreateVersion7();
         Mocks mocks = NovosMocks(processo, processo.Id).ComOferta(ofertaId).ComRegraInstitucional().ComModalidadeAmpla(modalidadeId);
+        mocks.RegraCatalogoReader.ObterAsync(CadastrosDasVagasDoRascunhoDeTeste.RegraInstitucional, "v1", Arg.Any<CancellationToken>()).Returns(RegrasDoCatalogoDeTeste.DistribuicaoInstitucional);
         OfertaCursoView original = NovaOferta(ofertaId) with { CidadeDoLocalDeOferta = "Marabá", RegimeDeTurno = "INTEGRAL" };
         mocks.OfertaCursoReader.ObterPorIdAsync(ofertaId, Arg.Any<CancellationToken>()).Returns(original);
         Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>> resultado = await mocks.DefinirAsync(ComandoDaDistribuicao(processo, DistribuicaoInstitucional(ofertaId, modalidadeId, 60)));
-        resultado.IsSuccess.Should().BeTrue();
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         mocks.OfertaCursoReader.ObterPorIdAsync(ofertaId, Arg.Any<CancellationToken>()).Returns(original with { CidadeDoLocalDeOferta = "Xinguara", RegimeDeTurno = "REGULAR" });
-        CopiaDaOfertaDeCurso copia = processo.DistribuicaoVagas.Single().OfertaCurso!;
-        (copia.CidadeDoLocalDeOferta, copia.RegimeDeTurno).Should().Be(("Marabá", "INTEGRAL"));
+        await ConferirPublicacaoAsync(processo);
+    }
+
+    [Fact]
+    public async Task Documento_CadastroMudaCidadeERegime_PublicacaoMantemOfertaOriginal()
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo");
+        CenarioDoRascunho cenario = new();
+        CadastrosDasVagasDoRascunhoDeTeste.Cadastrar(cenario);
+        CadastrosDasVagasDoRascunhoDeTeste.CadastrarModalidades(cenario, [NovaModalidadeAmpla(Guid.CreateVersion7())]);
+        cenario.Regras.ListarPorReferenciasAsync(default!, default).ReturnsForAnyArgs([RegrasDoCatalogoDeTeste.DistribuicaoInstitucional]);
+        OfertaCursoView original = NovaOferta(Guid.CreateVersion7()) with { CidadeDoLocalDeOferta = "Marabá", RegimeDeTurno = "INTEGRAL" };
+        cenario.Ofertas.ListarVivasPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns([original]);
+        string documento = CadastrosDasVagasDoRascunhoDeTeste.Documento($$"""{ "ofertaCursoCodigo": "{{original.Codigo}}", "vagasOfertadasBase": 10, "percentualDaReservaLegal": 1, "regraDistribuicao": { "codigo": "{{CadastrosDasVagasDoRascunhoDeTeste.RegraInstitucional}}", "versao": "v1" }, "modalidades": [{ "codigo": "AC", "quantidadeDeclarada": 10 }] }""");
+        Result<ConfiguracaoLida> lida = await cenario.Leitura.LerAsync(JsonNode.Parse(documento)!.AsObject(), processo.Id, 1, CancellationToken.None);
+        lida.IsSuccess.Should().BeTrue(lida.Error?.Message);
+        processo.DefinirDistribuicaoVagas(lida.Value!.Configuracao.Vagas.DistribuicaoVagas, DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        cenario.Ofertas.ListarVivasPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns([original with { CidadeDoLocalDeOferta = "Xinguara", RegimeDeTurno = "REGULAR" }]);
+        await ConferirPublicacaoAsync(processo);
+    }
+
+    private static async Task ConferirPublicacaoAsync(ProcessoSeletivo processo)
+    {
+        ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo).ComCanonicalizer(CanonicalizadorDaOferta());
+        VersaoConfiguracao? versao = null;
+        servicos.Repositorio.AdicionarVersaoConfiguracaoAsync(Arg.Do<VersaoConfiguracao>(v => versao = v), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        (Result resultado, _) = await servicos.PublicarAsync(processo.Id);
+        resultado.IsSuccess.Should().BeTrue(string.Join(", ", resultado.Errors.Select(e => e.Error.Message)));
+        JsonObject envelope = JsonNode.Parse(versao!.ConfiguracaoCongelada)!.AsObject();
+        LeituraDoCertameVagas.TentarOfertas(envelope, out List<OfertaDeCursoCertameDto>? ofertas).Should().BeTrue();
+        OfertaDeCursoCertameDto oferta = ofertas!.Single();
+        (oferta.CidadeDoLocalDeOferta, oferta.RegimeDeTurno, oferta.Nome).Should().Be(("Marabá", "INTEGRAL", "Medicina (Bacharelado) — Centro de Tecnologia — Marabá — Integral (Matutino)"));
+    }
+
+    private static ISnapshotPublicacaoCanonicalizer CanonicalizadorDaOferta()
+    {
+        ISnapshotPublicacaoCanonicalizer canonicalizador = Substitute.For<ISnapshotPublicacaoCanonicalizer>();
+        canonicalizador.Canonicalizar(Arg.Any<EntradaCanonicalizacao>()).Returns(chamada => {
+            ConfiguracaoDistribuicaoVagas distribuicao = chamada.Arg<EntradaCanonicalizacao>().Processo.DistribuicaoVagas.Single();
+            JsonObject envelope = JsonNode.Parse(EnvelopeProjetavelDeTeste.Bytes)!.AsObject();
+            envelope["ofertas"] = new JsonArray(OfertaNoEnvelope(distribuicao));
+            return new SnapshotCanonico(System.Text.Encoding.UTF8.GetBytes(envelope.ToJsonString()), "1.1", "canonical-json/sha256@v1");
+        });
+        return canonicalizador;
+    }
+
+    private static JsonObject OfertaNoEnvelope(ConfiguracaoDistribuicaoVagas distribuicao)
+    {
+        CopiaDaOfertaDeCurso copia = distribuicao.OfertaCurso!;
+        return new JsonObject
+        {
+            ["ofertaCursoOrigemId"] = distribuicao.OfertaCursoOrigemId, ["cursoNome"] = copia.CursoNome,
+            ["cursoGrau"] = copia.CursoGrau, ["unidadeOfertanteNome"] = copia.UnidadeOfertanteNome,
+            ["cidadeDoLocalDeOferta"] = copia.CidadeDoLocalDeOferta, ["regimeDeTurno"] = copia.RegimeDeTurno,
+            ["turnos"] = new JsonArray([.. copia.Turnos.Select(t => (JsonNode?)JsonValue.Create(t))]),
+        };
     }
 
     [Theory(DisplayName = "Handle congela código e rótulo do grupo de área do curso da oferta, inclusive a ausência dele")]
