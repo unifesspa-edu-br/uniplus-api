@@ -166,8 +166,8 @@ public sealed class ListaDeEsperaNaVersaoPublicadaTests(InscricaoDbFixture fixtu
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = primeira.VagasOfertadasBase,
                 PercentualDaReservaLegal = primeira.PercentualDaReservaLegal, RegraDeDistribuicao = primeira.RegraDistribuicao,
                 Modalidades = [.. primeira.Modalidades] }, new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Pedagogia }).Value!;
-        processo.DefinirOpcoesDeCurso(new(2, true)).IsSuccess.Should().BeTrue();
         processo.DefinirDistribuicaoVagas([primeira, segunda], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesDeCurso(new(2, true)).IsSuccess.Should().BeTrue();
     }
 
     private async Task ConferirUltimoComprovanteAsync(Guid inscricaoId)
