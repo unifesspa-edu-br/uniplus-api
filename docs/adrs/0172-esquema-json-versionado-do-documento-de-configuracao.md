@@ -288,7 +288,6 @@ Ao salvar e importar o rascunho, as recusas de negócio não impedem o salvament
 
 **Confirmação:** o teste de contrato valida o exemplo publicado e recusa o item que ainda traz `opcoes`.
 
-
 ## Emenda (2026-12-03) — curso da lista de espera
 
 O bloco `opcoesDeCurso` passa a admitir `indicaCursoDaListaDeEspera`, booleano opcional. A ausência equivale a `false`. O documento congelado registra a declaração junto ao número de opções para que a inscrição siga a versão publicada.
