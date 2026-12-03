@@ -39,8 +39,13 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 internal sealed class CenarioDeInscricaoPublicada
 {
     private readonly InscricaoDbFixture _fixture;
+    private readonly TimeProvider _relogio;
 
-    public CenarioDeInscricaoPublicada(InscricaoDbFixture fixture) => _fixture = fixture;
+    public CenarioDeInscricaoPublicada(InscricaoDbFixture fixture, TimeProvider? relogio = null)
+    {
+        _fixture = fixture;
+        _relogio = relogio ?? DentroDoPeriodo;
+    }
 
     internal static IRegistroCodecsEnvelope RegistroCodecs { get; } = new EnvelopeCodec();
 
@@ -89,12 +94,12 @@ internal sealed class CenarioDeInscricaoPublicada
     public async Task<Result<InscricaoDto>> ObterAsync(UniPlusDbContext db, Guid processoId, IUserContext usuario) =>
         await ObterInscricaoQueryHandler.Handle(new ObterInscricaoQuery(processoId), new InscricaoDoDono(NovoRepositorioDeInscricao(db), usuario), Leitura(db), CancellationToken.None);
 
-    private static LeituraDaInscricao Leitura(UniPlusDbContext db, IConferenciaEnderecoGeo? geo = null) =>
+    private LeituraDaInscricao Leitura(UniPlusDbContext db, IConferenciaEnderecoGeo? geo = null) =>
         new(new VersaoDaInscricaoResolver(ProcessoSeletivoRepositoryDeTeste.Criar(db), RegistroCodecs),
             new ContextoDaVersaoFixadaResolver(ProcessoSeletivoRepositoryDeTeste.Criar(db), RegistroCodecs),
             new VisaoDaInscricaoDoCandidato(Substitute.For<ICorrecaoPendenteRepository>(),
                 new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(), Substitute.For<ICorrecaoPendenteRepository>())),
-            new PreparacaoDaAvaliacaoDaInscricao(geo ?? Substitute.For<IConferenciaEnderecoGeo>()), EnderecosSemCopia(), Fuso(), DentroDoPeriodo);
+            new PreparacaoDaAvaliacaoDaInscricao(geo ?? Substitute.For<IConferenciaEnderecoGeo>()), EnderecosSemCopia(), Fuso(), _relogio);
 
     public async Task<Result<IReadOnlyList<FormularioApresentadoDoProcessoDto>>> ObterFormulariosAsync(UniPlusDbContext db, Guid processoId, IUserContext usuario) =>
         await ObterFormulariosDaInscricaoQueryHandler.Handle(
@@ -126,7 +131,7 @@ internal sealed class CenarioDeInscricaoPublicada
         IConferenciaEnderecoGeo geo = GeoQueConfirma();
         return new SubmissaoDaInscricao(
             new PreparacaoDoEnvioDaInscricao(new PeriodoDaInscricaoResolver(processos, RegistroCodecs, Fuso()),
-                new VersaoDaInscricaoResolver(processos, RegistroCodecs), new ContextoDaVersaoFixadaResolver(processos, RegistroCodecs), DentroDoPeriodo),
+                new VersaoDaInscricaoResolver(processos, RegistroCodecs), new ContextoDaVersaoFixadaResolver(processos, RegistroCodecs), _relogio),
             new ConferenciaDoEnvioDaInscricao(new ConferenciaDoEnderecoDaInscricao(geo), new ConferenciaDosMunicipiosDaInscricao(geo),
                 documentos, Fuso(), UsuarioComCpf(PersonasDeTeste.FernandaDrumond)),
             new RegistroDoEnvioDaInscricao(NovoRepositorioDeInscricao(db), comprovantes ?? NovoRepositorioDeComprovantes(db), GeradorQueDevolve(numero)));

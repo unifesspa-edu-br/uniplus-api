@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 /// </summary>
 internal sealed class RespostasLidasDaInscricao
 {
+    private readonly Dictionary<string, DateOnly> _datas = new(StringComparer.Ordinal);
     private readonly Dictionary<string, JsonElement> _informadas = new(StringComparer.Ordinal);
     private readonly Dictionary<string, JsonElement> _derivadas = new(StringComparer.Ordinal);
     private readonly Dictionary<string, DefinicaoDaResposta> _definicoes = new(StringComparer.Ordinal);
@@ -36,6 +37,10 @@ internal sealed class RespostasLidasDaInscricao
 
     private readonly Dictionary<(Guid Pessoa, string Codigo), DateOnly> _referencias = [];
     public DateOnly? ReferenciaDaFaixaEtaria { get; private set; }
+
+    public IReadOnlyDictionary<string, DateOnly> DatasDeReferencia => _datas;
+
+    public void AcrescentarData(string codigo, DateOnly data) => _datas[codigo] = data;
 
     public IReadOnlyDictionary<string, JsonElement> Informadas => _informadas;
 

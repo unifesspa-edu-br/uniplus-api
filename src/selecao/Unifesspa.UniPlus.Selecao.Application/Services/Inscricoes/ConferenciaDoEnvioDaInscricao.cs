@@ -49,12 +49,21 @@ public sealed class ConferenciaDoEnvioDaInscricao(
             .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
         ConferenciaDosEnderecos endereco = await enderecos.ConferirAsync(conferiveis, pedido.Contexto.Admitidas, aoEnviar: true, cancellationToken).ConfigureAwait(false);
         recusas.AddRange(endereco.Recusas);
-        DerivadosCalculados derivados = DerivadosDoSistemaInscricao.Calcular(mesclado.Respostas, pedido.Contexto.DatasDeReferenciaDosDados, endereco, pedido.Inscricao.Formulario);
         Result<TimeZoneInfo> resolvido = fuso.Resolver();
         return resolvido.IsFailure
             ? Result<EnvioConferido>.Failure(resolvido.Error!)
-            : await AvaliarAsync(new AvaliacaoDoEnvio(pedido, mesclado, endereco, derivados, new EnvioDasRespostas(pedido.Instante, resolvido.Value!)),
+            : await AvaliarAsync(PrepararAvaliacao(pedido, mesclado, endereco, resolvido.Value!),
                 recusas, camposRecusados, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static AvaliacaoDoEnvio PrepararAvaliacao(EnvioPreparado pedido, CorpoDoRascunho mesclado, ConferenciaDosEnderecos endereco, TimeZoneInfo fuso)
+    {
+        EnvioDasRespostas envio = new(pedido.Instante, fuso);
+        DateOnly? dia = DerivadosDoSistemaInscricao.IdadeCitada(pedido.Contexto.Configuracao)
+            && pedido.Contexto.Admitidas.Formularios.FormularioDoDado(DerivadosDoSistemaInscricao.IdadeNaDataDoEnvio) is not null
+                ? DerivadosDoSistemaInscricao.DiaDaIdade(pedido.Inscricao, envio.Dia) : null;
+        DerivadosCalculados derivados = DerivadosDoSistemaInscricao.Calcular(mesclado.Respostas, pedido.Contexto.DatasDeReferenciaDosDados, endereco, dia, pedido.Inscricao.Formulario);
+        return new AvaliacaoDoEnvio(pedido, mesclado, endereco, derivados, envio);
     }
 
     private async Task<Result<EnvioConferido>> AvaliarAsync(

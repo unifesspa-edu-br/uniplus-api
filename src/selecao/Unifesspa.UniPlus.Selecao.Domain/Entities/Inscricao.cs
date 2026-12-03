@@ -310,7 +310,7 @@ public sealed class Inscricao : EntityBase
         ModalidadesDoEnvio modalidades = ModalidadesDoEnvio.DaAvaliacao(apuracao.Avaliacao, recebido.Opcoes);
         Dictionary<string, JsonElement> derivados = modalidades.ComDerivados(apuracao.Derivados);
         Dictionary<string, DefinicaoDaResposta> definicoes = modalidades.ComDefinicoes(apuracao.DefinicoesDosDerivados);
-        Formulario = Formulario.EnviadoComDerivados(derivados, definicoes, apuracao.Municipios ?? MunicipiosConferidos.Nenhum, apuracao.ReferenciaDaFaixaEtaria);
+        Formulario = Formulario.EnviadoComDerivados(derivados, definicoes, apuracao.Municipios ?? MunicipiosConferidos.Nenhum, apuracao.ReferenciaDaFaixaEtaria).ComDatasDeReferencia(apuracao.DatasDeReferenciaDosDerivados);
         AplicarRespostasDoEnvio(recebido, admitidas, apuracao, definicoes, numero);
         ComprovanteInscricao comprovante = EmitirComprovante(numero, instante, apuracao, modalidades);
         AddDomainEvent(primeiraSubmissao

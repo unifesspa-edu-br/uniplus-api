@@ -10,5 +10,6 @@ public sealed record FormularioDaInscricaoDto(
     IReadOnlyDictionary<string, JsonElement> Respostas,
     [property: Description("O que o sistema calculou das respostas. O município de residência vem na mesma forma do município das respostas: { \"codigo\", \"rotulo\" } na inscrição enviada.")]
     IReadOnlyDictionary<string, JsonElement> Derivados,
+    IReadOnlyDictionary<string, DateOnly> DatasDeReferenciaDosDerivados,
     IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>> Grupos,
     IReadOnlyList<AceiteDeTermoInput> Aceites);

@@ -41,10 +41,11 @@ public sealed class PreparacaoDaAvaliacaoDaInscricao(IConferenciaEnderecoGeo con
         ArgumentNullException.ThrowIfNull(gruposRecebidos);
         ArgumentNullException.ThrowIfNull(conferenciaEnderecoGeo);
         ArgumentNullException.ThrowIfNull(arquivos);
+        ArgumentNullException.ThrowIfNull(envio);
 
         IReadOnlyDictionary<string, JsonElement> respostas = inscricao.Formulario.Preenchimento.RespostasAposMesclar(respostasRecebidas);
         Dictionary<string, IReadOnlyList<OcorrenciaRespondida>> grupos = MesclarGrupos(inscricao, gruposRecebidos, preenchimentoOriginal ?? inscricao.Formulario.Preenchimento);
-        Dictionary<string, DadoResolvido> derivados = await ApurarDerivadosAsync(inscricao, contexto, respostasRecebidas, respostas, cancellationToken).ConfigureAwait(false);
+        Dictionary<string, DadoResolvido> derivados = await ApurarDerivadosAsync(inscricao, contexto, respostasRecebidas, respostas, envio.Dia, cancellationToken).ConfigureAwait(false);
 
         return AvaliarMesclado(contexto, respostas, grupos, derivados, envio, arquivos);
     }
@@ -66,21 +67,26 @@ public sealed class PreparacaoDaAvaliacaoDaInscricao(IConferenciaEnderecoGeo con
     private async Task<Dictionary<string, DadoResolvido>> ApurarDerivadosAsync(
         Inscricao inscricao, ContextoDaVersaoFixada contexto,
         IReadOnlyDictionary<string, JsonElement> respostasRecebidas, IReadOnlyDictionary<string, JsonElement> respostas,
-        CancellationToken cancellationToken)
+        DateOnly dia, CancellationToken cancellationToken)
     {
-        IReadOnlySet<string> citados = AvaliacaoDaInscricao.DerivadosDoSistemaCitados(contexto.Configuracao);
+        HashSet<string> citados = new(AvaliacaoDaInscricao.DerivadosDoSistemaCitados(contexto.Configuracao), StringComparer.Ordinal);
+        if (DerivadosDoSistemaInscricao.IdadeCitada(contexto.Configuracao)) citados.Add(DerivadosDoSistemaInscricao.IdadeNaDataDoEnvio);
         bool residenciaDoEnvio = !inscricao.EhRascunho && !TrazEnderecoResidencial(respostasRecebidas)
             && inscricao.Formulario.Derivados.Keys.Any(DerivadosDoSistemaInscricao.DadosDaResidencia.Contains);
         Dictionary<string, DadoResolvido> derivados = new(await DerivadosDoSistemaInscricao.ApurarAsync(
             respostas, contexto.DatasDeReferenciaDosDados, conferenciaEnderecoGeo,
             residenciaDoEnvio ? citados.Except(DerivadosDoSistemaInscricao.DadosDaResidencia).ToHashSet(StringComparer.Ordinal) : citados,
-            inscricao.Formulario, cancellationToken).ConfigureAwait(false), StringComparer.Ordinal);
+            DiaDaIdade(inscricao, contexto, dia), inscricao.Formulario, cancellationToken).ConfigureAwait(false), StringComparer.Ordinal);
         if (residenciaDoEnvio)
         {
             IncorporarResidenciaGravada(inscricao, citados, derivados);
         }
         return derivados;
     }
+
+    private static DateOnly? DiaDaIdade(Inscricao inscricao, ContextoDaVersaoFixada contexto, DateOnly dia) =>
+        contexto.Admitidas.Formularios.FormularioDoDado(DerivadosDoSistemaInscricao.IdadeNaDataDoEnvio) is not null
+            ? DerivadosDoSistemaInscricao.DiaDaIdade(inscricao, dia) : null;
 
     private static void IncorporarResidenciaGravada(Inscricao inscricao, IReadOnlySet<string> citados, Dictionary<string, DadoResolvido> derivados)
     {

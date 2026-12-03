@@ -36,7 +36,7 @@ internal sealed class TraducaoDaInscricao
             TitularDaInscricao.Reidratar(cpf, record.ContaId, record.EmissorToken),
             EstadoDaInscricao.Reidratar(record.Situacao, record.NumeroInscricao, CancelamentoDaInscricao.Reidratar(record.CanceladaEm, record.CanceladaPor, record.MotivoDoCancelamento)),
             FormularioDaInscricao.Reidratar(record.VersaoFormularioId, PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(record.OfertaCursoId, record.OfertaCursoSegundaOpcaoId), lidas.Informadas, grupos, aceites),
-                lidas.Derivadas, lidas.Definicoes, PreenchimentosDaInscricao.Ler(linhas), lidas.ReferenciaDaFaixaEtaria), record.Revisao, new DatasDeGravacaoDaInscricao(record.CreatedAt, record.UpdatedAt));
+                lidas.Derivadas, lidas.Definicoes, PreenchimentosDaInscricao.Ler(linhas), lidas.DatasDeReferencia), record.Revisao, new DatasDeGravacaoDaInscricao(record.CreatedAt, record.UpdatedAt));
     }
 
     /// <summary>
@@ -103,6 +103,8 @@ internal sealed class TraducaoDaInscricao
         CancellationToken cancellationToken)
     {
         RespostaDaInscricaoRecord primeira = dado.First();
+        if (primeira is { OcorrenciaId: null, Origem: OrigemDaResposta.Calculada, DataDeReferencia: { } data })
+            lidas.AcrescentarData(primeira.DadoCodigo, data);
         bool multivalorado = primeira.Posicao is not null;
         List<JsonElement> valores = await LerValoresAsync(dado, ocorrencias, cancellationToken).ConfigureAwait(false);
 
@@ -235,7 +237,8 @@ internal sealed class TraducaoDaInscricao
         for (int posicao = 0; posicao < valores.Length; posicao++)
         {
             RespostaDaInscricaoRecord linha = LinhaDaResposta(entity.Id, codigo, definicao, ocorrencia?.Id, origem, posicao);
-            if (origem == OrigemDaResposta.Calculada && codigo == "FAIXA_ETARIA") linha.DataDeReferencia = entity.Formulario.ReferenciaDaFaixaEtaria;
+            if (origem == OrigemDaResposta.Calculada && ocorrencia is null
+                && entity.Formulario.DatasDeReferenciaDosDerivados.TryGetValue(codigo, out DateOnly data)) linha.DataDeReferencia = data;
             await GravarValorAsync(linha, valores[posicao], definicao, entity, ocorrencia, cancellationToken).ConfigureAwait(false);
             linhas.Add(linha);
         }
