@@ -4,6 +4,9 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -68,6 +71,45 @@ public sealed class ComprovanteInscricaoTests
         comprovante.IntegridadeConfere().Should().BeTrue();
         if (indicada) comprovante.HashIntegridade.Should().NotBe(Hash(c));
         else comprovante.HashIntegridade.Should().Be(Hash(c));
+    }
+
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(1, null)]
+    [InlineData(null, 1)]
+    public void IntegridadeConfere_ListaDeEsperaAlterada_Acusa(int? original, int? adulterada)
+    {
+        Conteudo c = Base();
+        Guid segunda = Guid.CreateVersion7();
+        Guid? Escolha(int? ordem) => ordem == 1 ? c.Oferta : ordem == 2 ? segunda : null;
+        PreenchimentoDoCandidato preenchimento = PreenchimentoDoCandidato.Criar(
+            OpcoesDeCursoDaInscricao.Reidratar(c.Oferta, segunda, Escolha(original)), c.Respostas, c.Grupos, c.Aceites);
+        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(Inscricao, c.Numero, c.Instante,
+            preenchimento, c.Derivados, c.Documentos, ModalidadesDoEnvio.DoComprovante(c.Modalidades, null));
+        comprovante.IntegridadeConfere().Should().BeTrue();
+
+        using ContextoDeAdulteracao contexto = new();
+        contexto.Entry(comprovante).Property(c => c.OfertaCursoListaDeEsperaId).CurrentValue = Escolha(adulterada);
+
+        comprovante.IntegridadeConfere().Should().BeFalse();
+    }
+
+    private sealed class ContextoDeAdulteracao : DbContext
+    {
+        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) => optionsBuilder.UseNpgsql();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            EntityTypeBuilder<ComprovanteInscricao> comprovante = modelBuilder.Entity<ComprovanteInscricao>();
+            comprovante.Ignore(c => c.Respostas);
+            comprovante.Ignore(c => c.Derivados);
+            comprovante.Ignore(c => c.Grupos);
+            comprovante.Ignore(c => c.Aceites);
+            comprovante.Ignore(c => c.Documentos);
+            comprovante.Ignore(c => c.RespostasSensiveis);
+            comprovante.Ignore(c => c.Modalidades);
+            comprovante.Ignore(c => c.ModalidadesSegundaOpcao);
+        }
     }
 
     [Fact(DisplayName = "O mesmo conteúdo dá o mesmo hash, em qualquer emissão")]
