@@ -82,9 +82,10 @@ public sealed class PutDaCorrecaoEndpointTests(CascadingFixture fixture)
     private static async Task<Guid> CriarCorrecaoDeArquivoAsync(WebApplicationFactory<HostAssemblyMarker> host, Guid processoId)
     {
         await using AsyncServiceScope escopo = host.Services.CreateAsyncScope();
-        IInscricaoRepository inscricoes = escopo.ServiceProvider.GetRequiredService<IInscricaoRepository>();
+        IConsultasDaInscricaoDoDono inscricoes = escopo.ServiceProvider.GetRequiredService<IConsultasDaInscricaoDoDono>();
         ICorrecaoPendenteRepository repositorio = escopo.ServiceProvider.GetRequiredService<ICorrecaoPendenteRepository>();
-        Inscricao inscricao = (await inscricoes.ObterAtivaPorProcessoECpfAsync(processoId, PersonasDeTeste.FernandaDrumond))!;
+        DonoDaInscricao dono = (await inscricoes.ObterDonoDaAtivaPorProcessoECpfAsync(processoId, PersonasDeTeste.FernandaDrumond))!;
+        Inscricao inscricao = (await inscricoes.ObterPorIdECpfEContaAsync(dono.InscricaoId, PersonasDeTeste.FernandaDrumond, dono.ContaId))!;
         inscricao.Formulario.Preenchimento.Respostas["NATURALIDADE_MUNICIPIO"].ValueKind.Should().Be(JsonValueKind.Object);
         CorrecoesDaInscricao correcoes = await repositorio.ObterDaInscricaoAsync(inscricao.Id);
         string codigo = inscricao.Formulario.FormulariosDasRespostas.FormularioDoDado("NATURALIDADE_MUNICIPIO")!;
@@ -258,8 +259,9 @@ public sealed class PutDaCorrecaoEndpointTests(CascadingFixture fixture)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        IInscricaoRepository inscricoes = escopo.ServiceProvider.GetRequiredService<IInscricaoRepository>();
-        Inscricao inscricao = (await inscricoes.ObterAtivaPorProcessoECpfAsync(processo, PersonasDeTeste.FernandaDrumond))!;
+        IConsultasDaInscricaoDoDono inscricoes = escopo.ServiceProvider.GetRequiredService<IConsultasDaInscricaoDoDono>();
+        DonoDaInscricao dono = (await inscricoes.ObterDonoDaAtivaPorProcessoECpfAsync(processo, PersonasDeTeste.FernandaDrumond))!;
+        Inscricao inscricao = (await inscricoes.ObterPorIdECpfEContaAsync(dono.InscricaoId, PersonasDeTeste.FernandaDrumond, dono.ContaId))!;
         inscricao.Formulario.Preenchimento.Respostas[Campo].GetString().Should().Be(Original);
         List<CorrecaoPendenteRecord> correcoes = await db.Set<CorrecaoPendenteRecord>().AsNoTracking().Where(c => c.InscricaoId == inscricaoId).ToListAsync();
         correcoes.Should().ContainSingle();

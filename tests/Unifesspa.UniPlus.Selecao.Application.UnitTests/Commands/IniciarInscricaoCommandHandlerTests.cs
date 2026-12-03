@@ -35,7 +35,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 public sealed class IniciarInscricaoCommandHandlerTests
 {
-    private static readonly Guid ProcessoId = Guid.CreateVersion7();
+    internal static readonly Guid ProcessoId = Guid.CreateVersion7();
     private static readonly Guid AtoDaDivulgacao = Guid.CreateVersion7();
     private static readonly DateTimeOffset DataHoraFixa = new(2026, 10, 10, 12, 0, 0, TimeSpan.Zero);
 
@@ -43,19 +43,18 @@ public sealed class IniciarInscricaoCommandHandlerTests
     public async Task Handle_SemCpfNoToken_Recusa()
     {
         IUserContext userContext = Substitute.For<IUserContext>();
-
-        IInscricaoRepository inscricaoRepository = Substitute.For<IInscricaoRepository>();
+        IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
 
         Result<InscricaoDto> resultado = await new FluxoDaInscricaoDeTeste
         {
-            Inscricoes = inscricaoRepository,
+            Consultas = consultas,
             Relogio = TimeProvider.System,
             Usuario = userContext,
         }.IniciarAsync(new IniciarInscricaoCommand(ProcessoId), CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("Inscricao.CpfAusenteNoToken");
-        await inscricaoRepository.DidNotReceive().ObterAtivaPorProcessoECpfAsync(Arg.Any<Guid>(), Arg.Any<Cpf>(), Arg.Any<CancellationToken>());
+        consultas.ReceivedCalls().Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Inscrição já existente para o CPF e o processo: devolve a existente, mesmo fora do período, sem gravar nada")]
@@ -83,8 +82,7 @@ public sealed class IniciarInscricaoCommandHandlerTests
         Inscricao existente = Inscricao.Iniciar(
             ProcessoId, cpf, "conta-original", "https://issuer", cenario.Versao.Id, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
 
-        IInscricaoRepository inscricaoRepository = cenario.Inscricoes;
-        inscricaoRepository.ObterAtivaPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>()).Returns(existente);
+        ConfigurarAtiva(cenario.Consultas, cpf, existente);
 
         Result<InscricaoDto> resultado = await Iniciar(cenario, cpf, new RelogioFixo(DentroDoPeriodo), "conta-outro");
 
@@ -98,7 +96,8 @@ public sealed class IniciarInscricaoCommandHandlerTests
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
         Cenario cenario = MontarCriacao(cpf);
         Inscricao cancelada = Cancelada(cpf, cenario.Versao.Id);
-        cenario.Inscricoes.ObterTodasPorCpfAsync(cpf, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<Inscricao>)[cancelada]);
+        cenario.Consultas.ObterContasPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<string>)[cancelada.Titular.ContaId]);
 
         Result<InscricaoDto> deOutro = await Iniciar(cenario, cpf, new RelogioFixo(DentroDoPeriodo), "conta-outro");
         deOutro.Error!.Code.Should().Be(InscricaoErrorCodes.DonoDivergente);
@@ -199,11 +198,11 @@ public sealed class IniciarInscricaoCommandHandlerTests
         await cenario.Inscricoes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
     }
 
-    private static (Cenario, Inscricao) ComInscricaoAtiva(Cpf cpf)
+    internal static (Cenario, Inscricao) ComInscricaoAtiva(Cpf cpf)
     {
         Cenario cenario = MontarCriacao(cpf);
         Inscricao existente = Inscricao.Iniciar(ProcessoId, cpf, "conta-1", "https://issuer", cenario.Versao.Id, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
-        cenario.Inscricoes.ObterAtivaPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>()).Returns(existente);
+        ConfigurarAtiva(cenario.Consultas, cpf, existente);
         return (cenario, existente);
     }
 
@@ -214,16 +213,17 @@ public sealed class IniciarInscricaoCommandHandlerTests
             FormularioDaInscricao.Reidratar(versaoId, PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
                 new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio), 2, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
 
-    private static readonly DateTimeOffset DentroDoPeriodo = DivulgacaoDeTeste.DentroDoPeriodo;
+    internal static readonly DateTimeOffset DentroDoPeriodo = DivulgacaoDeTeste.DentroDoPeriodo;
 
-    private sealed record Cenario(
+    internal sealed record Cenario(
         IInscricaoRepository Inscricoes,
+        IConsultasDaInscricaoDoDono Consultas,
         ICertameDivulgadoRepository Divulgados,
         IProcessoSeletivoRepository Processos,
         IRegistroCodecsEnvelope Codecs,
         VersaoConfiguracao Versao);
 
-    private static Cenario MontarCriacao(Cpf cpf, bool incluirCpf = true)
+    internal static Cenario MontarCriacao(Cpf cpf, bool incluirCpf = true)
     {
         ConfiguracaoPublicada configuracao = ConfiguracaoComDocumentoNoGrupo(ProcessoSeletivoConformeBuilder.Criar("PS 2026 — Inscrição"), incluirCpf);
         VersaoConfiguracao versao = VersaoDoCenario();
@@ -232,7 +232,7 @@ public sealed class IniciarInscricaoCommandHandlerTests
             DadosEdital.Criar("001/2026", DivulgacaoDeTeste.InicioDoPeriodo, DivulgacaoDeTeste.FimDoPeriodo, Guid.CreateVersion7()).Value!,
             new string('a', 64), "America/Belem", retificacao: null, conformidade: null, dadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada());
 
-        return new Cenario(InscricoesSemAtiva(cpf), DivulgadosCom(DivulgadoDoCenario()), ProcessosCom(versao), CodecsQueLem(versao, envelope), versao);
+        return new Cenario(Substitute.For<IInscricaoRepository>(), Substitute.For<IConsultasDaInscricaoDoDono>(), DivulgadosCom(DivulgadoDoCenario()), ProcessosCom(versao), CodecsQueLem(versao, envelope), versao);
     }
 
     private static DadoColetado Dado(string codigo, int ordem, string rotulo, Obrigatoriedade obrigatoriedade, string classificacao) =>
@@ -274,12 +274,12 @@ public sealed class IniciarInscricaoCommandHandlerTests
         new FacetasDoCertameDivulgado("certame-inscricao", "Certame", "001/2026", ["AC"], DataHoraFixa, DataHoraFixa.AddDays(30)),
         """{"nome":"documento"}""", DataHoraFixa);
 
-    private static IInscricaoRepository InscricoesSemAtiva(Cpf cpf)
+    private static void ConfigurarAtiva(IConsultasDaInscricaoDoDono consultas, Cpf cpf, Inscricao inscricao)
     {
-        IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
-        inscricoes.ObterAtivaPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>()).Returns((Inscricao?)null);
-
-        return inscricoes;
+        string conta = inscricao.Titular.ContaId;
+        consultas.ObterDonoDaAtivaPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>())
+            .Returns(new DonoDaInscricao(inscricao.Id, conta));
+        consultas.ObterPorIdECpfEContaAsync(inscricao.Id, cpf, conta, Arg.Any<CancellationToken>()).Returns(inscricao);
     }
 
     private static ICertameDivulgadoRepository DivulgadosCom(CertameDivulgado divulgado)
@@ -308,10 +308,11 @@ public sealed class IniciarInscricaoCommandHandlerTests
         return codecs;
     }
 
-    private static Task<Result<InscricaoDto>> Iniciar(Cenario cenario, Cpf cpf, TimeProvider relogio, string contaId = "conta-1", IUnitOfWork? unitOfWork = null) =>
+    internal static Task<Result<InscricaoDto>> Iniciar(Cenario cenario, Cpf cpf, TimeProvider relogio, string contaId = "conta-1", IUnitOfWork? unitOfWork = null) =>
         new FluxoDaInscricaoDeTeste
         {
             Inscricoes = cenario.Inscricoes,
+            Consultas = cenario.Consultas,
             Certames = cenario.Divulgados,
             Processos = cenario.Processos,
             Codecs = cenario.Codecs,

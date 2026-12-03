@@ -72,12 +72,13 @@ public sealed class LeituraDaInscricaoGravadaTests
         await _cenario.GravarAsync(original);
 
         await using UniPlusDbContext contexto = _cenario.CriarDbContext();
-        InscricaoRepository repositorio = _cenario.Repositorio(contexto);
-        Inscricao? lida = await repositorio.ObterAtivaPorProcessoECpfAsync(processo, PersonasDeTeste.KevinCarvalho);
+        ConsultasDaInscricaoDoDono consultas = _cenario.Consultas(contexto);
+        DonoDaInscricao dono = (await consultas.ObterDonoDaAtivaPorProcessoECpfAsync(processo, PersonasDeTeste.KevinCarvalho))!;
+        Inscricao? lida = await consultas.ObterPorIdECpfEContaAsync(dono.InscricaoId, PersonasDeTeste.KevinCarvalho, dono.ContaId);
 
         lida.Should().NotBeNull();
         lida!.Id.Should().Be(original.Id);
-        (await repositorio.ObterAtivaPorProcessoECpfAsync(Guid.CreateVersion7(), PersonasDeTeste.KevinCarvalho))
+        (await consultas.ObterDonoDaAtivaPorProcessoECpfAsync(Guid.CreateVersion7(), PersonasDeTeste.KevinCarvalho))
             .Should().BeNull("o mesmo CPF noutro processo não é a mesma inscrição");
     }
 
@@ -183,7 +184,7 @@ public sealed class LeituraDaInscricaoGravadaTests
     private async Task<IReadOnlySet<Guid>> IdentificadoresDasInscricoesDoCpfAsync(Cpf cpf)
     {
         await using UniPlusDbContext contexto = _cenario.CriarDbContext();
-        IReadOnlyList<Inscricao> lidas = await _cenario.Repositorio(contexto).ObterTodasPorCpfAsync(cpf);
+        IReadOnlyList<Inscricao> lidas = await _cenario.Consultas(contexto).ObterTodasPorCpfEContaAsync(cpf, "conta-1");
 
         return lidas.Select(static i => i.Id).ToHashSet();
     }

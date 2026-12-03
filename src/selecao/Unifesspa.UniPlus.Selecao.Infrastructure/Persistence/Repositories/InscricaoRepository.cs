@@ -84,28 +84,6 @@ public sealed class InscricaoRepository : IInscricaoRepository
         return record is null ? null : (await _montagem.MontarAsync([record], cancellationToken).ConfigureAwait(false))[0];
     }
 
-    public async Task<Inscricao?> ObterAtivaPorProcessoECpfAsync(Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(cpf);
-        byte[] indice = await ComputarIndiceAsync(cpf, cancellationToken).ConfigureAwait(false);
-        InscricaoRecord? record = await ConsultasDaInscricaoDoDono.AtivasPorProcessoECpf(_dbContext, processoSeletivoId, indice).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return record is null ? null : (await _montagem.MontarAsync([record], cancellationToken).ConfigureAwait(false))[0];
-    }
-
-    public async Task<IReadOnlyList<Inscricao>> ObterTodasPorCpfAsync(Cpf cpf, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(cpf);
-
-        byte[] indice = await ComputarIndiceAsync(cpf, cancellationToken).ConfigureAwait(false);
-
-        List<InscricaoRecord> records = await _dbContext.Inscricoes
-            .Where(r => r.CpfIndice.SequenceEqual(indice))
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        return await _montagem.MontarAsync(records, cancellationToken).ConfigureAwait(false);
-    }
-
     public Task<VinculoDaInscricao?> ObterVinculoAsync(Guid id, CancellationToken cancellationToken = default) =>
         _dbContext.Inscricoes
             .AsNoTracking()

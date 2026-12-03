@@ -101,6 +101,52 @@ public sealed class InscricaoDoDonoTests
         resultado.Value.Should().BeSameAs(inscricao);
     }
 
+    [Fact]
+    public async Task ObterAtivaDoCpfAsync_ContaDivergente_RecusaAntesDaLeitura()
+    {
+        Inscricao inscricao = PrepararInscricao("outra-conta");
+        Result<Inscricao> resultado = await new InscricaoDoDono(_inscricoes, _usuario)
+            .ObterAtivaDoCpfAsync(_processoId, inscricao.Titular.Cpf, CancellationToken.None);
+        resultado.Error!.Code.Should().Be("Inscricao.DonoDivergente");
+        await NaoLeuConteudoAsync();
+    }
+
+    [Fact]
+    public async Task ObterAtivaDoCpfAsync_InscricaoDesapareceu_DevolveNaoEncontrada()
+    {
+        Inscricao inscricao = PrepararInscricao("conta-original");
+        _inscricoes.ObterPorIdECpfEContaAsync(inscricao.Id, inscricao.Titular.Cpf, "conta-original", Arg.Any<CancellationToken>())
+            .Returns((Inscricao?)null);
+        Result<Inscricao> resultado = await new InscricaoDoDono(_inscricoes, _usuario)
+            .ObterAtivaDoCpfAsync(_processoId, inscricao.Titular.Cpf, CancellationToken.None);
+        resultado.Error.Should().Be(Inscricao.NaoEncontrada);
+    }
+
+    [Theory]
+    [InlineData("outra-conta", "Inscricao.DonoDivergente")]
+    [InlineData(null, "Inscricao.ContaIdObrigatorio")]
+    public async Task ConferirContasDoProcessoAsync_ContaInvalida_Recusa(string? conta, string codigo)
+    {
+        Cpf cpf = PersonasDeTeste.FernandaDrumond;
+        _usuario.UserId.Returns(conta);
+        _inscricoes.ObterContasPorProcessoECpfAsync(_processoId, cpf, Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<string>)["conta-original"]);
+        DomainError? erro = await new InscricaoDoDono(_inscricoes, _usuario).ConferirContasDoProcessoAsync(_processoId, cpf, CancellationToken.None);
+        erro!.Code.Should().Be(codigo);
+        await NaoLeuConteudoAsync();
+    }
+
+    [Fact]
+    public async Task ConferirContasDoProcessoAsync_ContasDoToken_NaoRecusa()
+    {
+        Cpf cpf = PersonasDeTeste.FernandaDrumond;
+        _usuario.UserId.Returns("conta-original");
+        _inscricoes.ObterContasPorProcessoECpfAsync(_processoId, cpf, Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<string>)["conta-original"]);
+        DomainError? erro = await new InscricaoDoDono(_inscricoes, _usuario).ConferirContasDoProcessoAsync(_processoId, cpf, CancellationToken.None);
+        erro.Should().BeNull();
+    }
+
     private Inscricao PrepararUltima(string? conta)
     {
         Inscricao inscricao = PrepararInscricao(conta);

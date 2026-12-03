@@ -6,6 +6,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public interface IConsultasDaInscricaoDoDono
 {
+    Task<IReadOnlyList<string>> ObterContasPorProcessoECpfAsync(Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken = default);
+
     Task<DonoDaInscricao?> ObterDonoDaAtivaPorProcessoECpfAsync(Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken = default);
 
     Task<DonoDaInscricao?> ObterDonoDaUltimaPorProcessoECpfAsync(Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken = default);

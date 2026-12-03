@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.Inscricoes;
 
 using Domain.Entities;
-using Domain.Interfaces;
 
 using DTOs;
 
@@ -19,11 +18,11 @@ using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 public static class IniciarInscricaoCommandHandler
 {
     public static async Task<Result<InscricaoDto>> Handle(
-        IniciarInscricaoCommand command, IInscricaoRepository inscricoes, IUserContext usuario,
+        IniciarInscricaoCommand command, InscricaoDoDono dono, IUserContext usuario,
         InicioDaInscricao inicio, LeituraDaInscricao leitura, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        ArgumentNullException.ThrowIfNull(inscricoes);
+        ArgumentNullException.ThrowIfNull(dono);
         ArgumentNullException.ThrowIfNull(usuario);
         ArgumentNullException.ThrowIfNull(inicio);
         ArgumentNullException.ThrowIfNull(leitura);
@@ -33,35 +32,27 @@ public static class IniciarInscricaoCommandHandler
         {
             return Result<InscricaoDto>.Failure(cpf.Error!);
         }
-        Result<Inscricao> resultado = await IniciarOuLerAsync(command.ProcessoSeletivoId, cpf.Value!, inscricoes, usuario, inicio, unitOfWork, cancellationToken).ConfigureAwait(false);
-        return await LerResultadoAsync(resultado, leitura, usuario, cancellationToken).ConfigureAwait(false);
+        Result<Inscricao> resultado = await IniciarOuLerAsync(command.ProcessoSeletivoId, cpf.Value!, dono, inicio, unitOfWork, cancellationToken).ConfigureAwait(false);
+        return await LerResultadoAsync(resultado, leitura, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<Inscricao>> IniciarOuLerAsync(
-        Guid processoId, Cpf cpf, IInscricaoRepository inscricoes, IUserContext usuario,
-        InicioDaInscricao inicio, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        Guid processoId, Cpf cpf, InscricaoDoDono dono, InicioDaInscricao inicio,
+        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        Inscricao? existente = await inscricoes.ObterAtivaPorProcessoECpfAsync(processoId, cpf, cancellationToken).ConfigureAwait(false);
-        if (existente is not null)
+        Result<Inscricao> ativa = await dono.ObterAtivaDoCpfAsync(processoId, cpf, cancellationToken).ConfigureAwait(false);
+        if (ativa.IsSuccess || ativa.Error != Inscricao.NaoEncontrada)
         {
-            return Result<Inscricao>.Success(existente);
+            return ativa;
         }
-        DomainError? donoDivergente = await ConferirCanceladasAsync(processoId, cpf, inscricoes, usuario, cancellationToken).ConfigureAwait(false);
-        return donoDivergente is not null
-            ? Result<Inscricao>.Failure(donoDivergente)
-            : await IniciarEConfirmarAsync(processoId, cpf, inscricoes, inicio, unitOfWork, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task<DomainError?> ConferirCanceladasAsync(
-        Guid processoId, Cpf cpf, IInscricaoRepository inscricoes, IUserContext usuario, CancellationToken cancellationToken)
-    {
-        IReadOnlyList<Inscricao> doCpf = await inscricoes.ObterTodasPorCpfAsync(cpf, cancellationToken).ConfigureAwait(false);
-        return doCpf.Where(i => i.ProcessoSeletivoId == processoId)
-            .Select(i => i.Titular.ConferirDono(usuario.UserId ?? string.Empty)).FirstOrDefault(static erro => erro is not null);
+        DomainError? erro = await dono.ConferirContasDoProcessoAsync(processoId, cpf, cancellationToken).ConfigureAwait(false);
+        return erro is not null
+            ? Result<Inscricao>.Failure(erro)
+            : await IniciarEConfirmarAsync(processoId, cpf, dono, inicio, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<Inscricao>> IniciarEConfirmarAsync(
-        Guid processoId, Cpf cpf, IInscricaoRepository inscricoes, InicioDaInscricao inicio,
+        Guid processoId, Cpf cpf, InscricaoDoDono dono, InicioDaInscricao inicio,
         IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         Result<Inscricao> criada = await inicio.IniciarAsync(processoId, cpf, cancellationToken).ConfigureAwait(false);
@@ -69,11 +60,11 @@ public static class IniciarInscricaoCommandHandler
         {
             return criada;
         }
-        return await ConfirmarAsync(criada, processoId, cpf, inscricoes, unitOfWork, cancellationToken).ConfigureAwait(false);
+        return await ConfirmarAsync(criada, processoId, cpf, dono, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<Inscricao>> ConfirmarAsync(
-        Result<Inscricao> criada, Guid processoId, Cpf cpf, IInscricaoRepository inscricoes,
+        Result<Inscricao> criada, Guid processoId, Cpf cpf, InscricaoDoDono dono,
         IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         try
@@ -84,28 +75,26 @@ public static class IniciarInscricaoCommandHandler
         catch (Exception ex) when (ConstraintVioladaNaGravacao.NomeDaConstraintViolada(ex) == InscricaoConstraintViolation.ProcessoCpfConstraint)
         {
             unitOfWork.DescartarAlteracoesNaoSalvas();
-            return await RelerVencedoraAsync(processoId, cpf, inscricoes, cancellationToken).ConfigureAwait(false);
+            return await RelerVencedoraAsync(processoId, cpf, dono, cancellationToken).ConfigureAwait(false);
         }
     }
 
     private static async Task<Result<Inscricao>> RelerVencedoraAsync(
-        Guid processoId, Cpf cpf, IInscricaoRepository inscricoes, CancellationToken cancellationToken)
+        Guid processoId, Cpf cpf, InscricaoDoDono dono, CancellationToken cancellationToken)
     {
-        Inscricao? vencedora = await inscricoes.ObterAtivaPorProcessoECpfAsync(processoId, cpf, cancellationToken).ConfigureAwait(false);
-        return vencedora is null
+        Result<Inscricao> vencedora = await dono.ObterAtivaDoCpfAsync(processoId, cpf, cancellationToken).ConfigureAwait(false);
+        return vencedora.Error == Inscricao.NaoEncontrada
             ? Result<Inscricao>.Failure(new DomainError("Inscricao.CorridaInconsistente", "A inscrição colidiu no índice único, mas não foi possível relê-la."))
-            : Result<Inscricao>.Success(vencedora);
+            : vencedora;
     }
 
     private static async Task<Result<InscricaoDto>> LerResultadoAsync(
-        Result<Inscricao> resultado, LeituraDaInscricao leitura, IUserContext usuario, CancellationToken cancellationToken)
+        Result<Inscricao> resultado, LeituraDaInscricao leitura, CancellationToken cancellationToken)
     {
         if (resultado.IsFailure)
         {
             return Result<InscricaoDto>.ValidationFailure(resultado.Errors);
         }
-        return resultado.Value!.Titular.ConferirDono(usuario.UserId ?? string.Empty) is { } erroDono
-            ? Result<InscricaoDto>.Failure(erroDono)
-            : await leitura.LerAsync(resultado.Value!, cancellationToken).ConfigureAwait(false);
+        return await leitura.LerAsync(resultado.Value!, cancellationToken).ConfigureAwait(false);
     }
 }
