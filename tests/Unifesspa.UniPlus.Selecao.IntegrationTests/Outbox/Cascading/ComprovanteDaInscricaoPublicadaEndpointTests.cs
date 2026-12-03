@@ -167,15 +167,13 @@ public sealed class ComprovanteDaInscricaoPublicadaEndpointTests
     }
 
     private static ComprovanteInscricao Comprovante(Guid inscricaoId) =>
-        ComprovanteInscricao.Emitir(
-            inscricaoId, "000321", DateTimeOffset.UtcNow, null,
-            new Dictionary<string, JsonElement>(StringComparer.Ordinal)
+        ComprovanteInscricao.Emitir(inscricaoId, "000321", DateTimeOffset.UtcNow,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(StringComparer.Ordinal)
             {
                 ["NOME"] = JsonSerializer.SerializeToElement(PersonasDeTeste.NomeFernandaDrumond),
                 ["DESEJA_NOME_SOCIAL"] = JsonSerializer.SerializeToElement(false),
-            },
-            new Dictionary<string, JsonElement>(StringComparer.Ordinal),
-            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), [], []);
+            }, new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), []),
+            new Dictionary<string, JsonElement>(StringComparer.Ordinal), [], ModalidadesDoEnvio.DoComprovante(null, null));
 
     private static void ConferirIdentificacaoDoComprovante(JsonElement raiz, Guid inscricaoId, Guid processoId)
     {

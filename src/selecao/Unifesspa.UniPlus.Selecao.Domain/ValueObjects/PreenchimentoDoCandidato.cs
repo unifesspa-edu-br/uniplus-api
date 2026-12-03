@@ -28,6 +28,11 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
     public PreenchimentoDoCandidato ComAvaliacao(AvaliacaoFormulario avaliacao) =>
         new(Opcoes, Respostas, Grupos, Aceites, copiar: false, avaliacao: avaliacao ?? throw new ArgumentNullException(nameof(avaliacao)));
 
+    public IReadOnlyDictionary<string, JsonElement> RespostasSensiveis { get; private init; } = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+
+    public PreenchimentoDoCandidato ComRespostasSensiveis(IReadOnlyDictionary<string, JsonElement> respostas) =>
+        new(Opcoes, Respostas, Grupos, Aceites) { RespostasSensiveis = CopiarRespostas(respostas) };
+
     public OpcoesDeCursoDaInscricao Opcoes { get; }
     public IReadOnlyDictionary<string, JsonElement> Respostas { get; }
     public IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> Grupos { get; }

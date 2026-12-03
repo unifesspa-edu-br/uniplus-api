@@ -27,6 +27,12 @@ public sealed record ModalidadesDoEnvio
     };
     private const string CampoDaSegundaOpcao = "ofertaCursoSegundaOpcaoId";
 
+    public static ModalidadesDoEnvio DoComprovante(IReadOnlyList<ModalidadeDeConcorrencia>? primeira, IReadOnlyList<ModalidadeDeConcorrencia>? segunda) =>
+        new(ParaComprovante(primeira), segunda is null ? null : ParaComprovante(segunda));
+
+    private static ModalidadesDeConcorrencia ParaComprovante(IReadOnlyList<ModalidadeDeConcorrencia>? itens) =>
+        itens is null ? ModalidadesDeConcorrencia.SemDerivacao : new(SituacaoDasModalidades.Concorre, itens, [], new([], []));
+
     public static ModalidadesDoEnvio DaAvaliacao(ResultadoDaAvaliacaoDaInscricao avaliacao, OpcoesDeCursoDaInscricao opcoes)
     {
         ArgumentNullException.ThrowIfNull(avaliacao);

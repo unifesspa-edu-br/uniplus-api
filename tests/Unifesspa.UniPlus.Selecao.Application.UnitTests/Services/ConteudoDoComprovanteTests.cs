@@ -195,17 +195,17 @@ public sealed class ConteudoDoComprovanteTests
     }
 
     private static ComprovanteInscricao EmitirComAceites(Inscricao inscricao, params AceiteDeTermo[] aceites) =>
-        ComprovanteInscricao.Emitir(
-            inscricao.Id, "00000001", Instante, null, Respostas(), new Dictionary<string, JsonElement>(),
-            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), aceites, []);
+        ComprovanteInscricao.Emitir(inscricao.Id, "00000001", Instante,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), Respostas(), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), aceites),
+            new Dictionary<string, JsonElement>(), [], ModalidadesDoEnvio.DoComprovante(null, null));
 
     private static DocumentoDoComprovante Documento(string nome, string situacao, params ArquivoDoComprovante[] arquivos) =>
         new(Guid.CreateVersion7(), nome.ToUpperInvariant(), nome, Obrigatorio: true, situacao, null, "Sem o documento, a vantagem não é concedida.", arquivos);
 
     private static ComprovanteInscricao ComprovanteComDocumentos(Inscricao inscricao, params DocumentoDoComprovante[] documentos) =>
-        ComprovanteInscricao.Emitir(
-            inscricao.Id, "00000001", Instante, null, Respostas(), new Dictionary<string, JsonElement>(),
-            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), [], documentos);
+        ComprovanteInscricao.Emitir(inscricao.Id, "00000001", Instante,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), Respostas(), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
+            new Dictionary<string, JsonElement>(), documentos, ModalidadesDoEnvio.DoComprovante(null, null));
 
     private static ComprovanteInscricao ComprovanteComSituacoes(Inscricao inscricao)
     {

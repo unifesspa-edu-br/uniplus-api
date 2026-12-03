@@ -128,17 +128,13 @@ public sealed class DecifraDosSensiveisDoComprovanteTests : IClassFixture<Inscri
     }
 
     private static ComprovanteInscricao Emitir(Inscricao inscricao, DateTimeOffset instante, string identidadeDeGenero, string orientacaoSexual) =>
-        ComprovanteInscricao.Emitir(
-            inscricao.Id, "000901", instante, null,
-            new Dictionary<string, JsonElement>(StringComparer.Ordinal),
-            new Dictionary<string, JsonElement>(StringComparer.Ordinal),
-            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), [], [],
-            modalidades: null,
-            respostasSensiveis: new Dictionary<string, JsonElement>(StringComparer.Ordinal)
+        ComprovanteInscricao.Emitir(inscricao.Id, "000901", instante,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(StringComparer.Ordinal), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), []).ComRespostasSensiveis(new Dictionary<string, JsonElement>(StringComparer.Ordinal)
             {
                 ["IDENTIDADE_GENERO"] = JsonSerializer.SerializeToElement(identidadeDeGenero),
                 ["ORIENTACAO_SEXUAL"] = JsonSerializer.SerializeToElement(orientacaoSexual),
-            });
+            }),
+            new Dictionary<string, JsonElement>(StringComparer.Ordinal), [], ModalidadesDoEnvio.DoComprovante(null, null));
 
     private async Task GravarAsync(Inscricao inscricao, params ComprovanteInscricao[] comprovantes)
     {

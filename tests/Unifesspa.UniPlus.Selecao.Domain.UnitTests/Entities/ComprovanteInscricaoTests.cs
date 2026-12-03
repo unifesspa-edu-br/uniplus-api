@@ -50,8 +50,25 @@ public sealed class ComprovanteInscricaoTests
         valores.ToDictionary(static v => v.Dado, static v => JsonSerializer.SerializeToElement(v.Valor), StringComparer.Ordinal);
 
     private static string Hash(Conteudo c) =>
-        ComprovanteInscricao.Emitir(Inscricao, c.Numero, c.Instante, c.Oferta, c.Respostas, c.Derivados, c.Grupos, c.Aceites, c.Documentos, c.Modalidades,
-            ofertaCursoSegundaOpcaoId: c.OfertaSegundaOpcao, modalidadesSegundaOpcao: c.ModalidadesSegundaOpcao).HashIntegridade;
+        ComprovanteInscricao.Emitir(Inscricao, c.Numero, c.Instante,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(c.Oferta, c.OfertaSegundaOpcao), c.Respostas, c.Grupos, c.Aceites),
+            c.Derivados, c.Documentos, ModalidadesDoEnvio.DoComprovante(c.Modalidades, c.ModalidadesSegundaOpcao)).HashIntegridade;
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Emitir_ListaDeEspera_GravaEConfereIntegridade(bool indicada)
+    {
+        Conteudo c = Base();
+        PreenchimentoDoCandidato preenchimento = PreenchimentoDoCandidato.Criar(
+            OpcoesDeCursoDaInscricao.Reidratar(c.Oferta, null, indicada ? c.Oferta : null), c.Respostas, c.Grupos, c.Aceites);
+        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(Inscricao, c.Numero, c.Instante,
+            preenchimento, c.Derivados, c.Documentos, ModalidadesDoEnvio.DoComprovante(c.Modalidades, null));
+        comprovante.OfertaCursoListaDeEsperaId.Should().Be(indicada ? c.Oferta : null);
+        comprovante.IntegridadeConfere().Should().BeTrue();
+        if (indicada) comprovante.HashIntegridade.Should().NotBe(Hash(c));
+        else comprovante.HashIntegridade.Should().Be(Hash(c));
+    }
 
     [Fact(DisplayName = "O mesmo conteúdo dá o mesmo hash, em qualquer emissão")]
     public void Hash_MesmoConteudo_MesmoHash()
@@ -107,7 +124,9 @@ public sealed class ComprovanteInscricaoTests
     {
         Conteudo c = Base() with { Oferta = Guid.Parse("01a12693-0000-7000-8000-0000000000aa") };
 
-        ComprovanteInscricao.Emitir(Inscricao, c.Numero, c.Instante, c.Oferta, c.Respostas, c.Derivados, c.Grupos, c.Aceites, c.Documentos, c.Modalidades, new Dictionary<string, JsonElement>())
+        ComprovanteInscricao.Emitir(Inscricao, c.Numero, c.Instante,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(c.Oferta, null), c.Respostas, c.Grupos, c.Aceites).ComRespostasSensiveis(new Dictionary<string, JsonElement>()),
+            c.Derivados, c.Documentos, ModalidadesDoEnvio.DoComprovante(c.Modalidades, null))
             .HashIntegridade.Should().Be(Hash(c)).And.Be("5d757a55ba2a6727c97e9f3bde0edf0e859bc5182a027cc7ad64fbaf1db6e289", "o hash do conteúdo canônico, com a lista de documentos, é estável");
     }
 
@@ -124,8 +143,9 @@ public sealed class ComprovanteInscricaoTests
     {
         Conteudo c = Base() with { Instante = Instante.AddMicroseconds(123456) };
 
-        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(
-            Inscricao, c.Numero, c.Instante, c.Oferta, c.Respostas, c.Derivados, c.Grupos, c.Aceites, c.Documentos, c.Modalidades);
+        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(Inscricao, c.Numero, c.Instante,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(c.Oferta, null), c.Respostas, c.Grupos, c.Aceites),
+            c.Derivados, c.Documentos, ModalidadesDoEnvio.DoComprovante(c.Modalidades, null));
 
         comprovante.IntegridadeConfere().Should().BeTrue();
     }
@@ -134,9 +154,9 @@ public sealed class ComprovanteInscricaoTests
     public void Hash_Sensiveis_CobreOsCodigosENaoOsValores()
     {
         Conteudo c = Base();
-        string Emitir(string genero) => ComprovanteInscricao.Emitir(
-            Inscricao, c.Numero, c.Instante, c.Oferta, c.Respostas, c.Derivados, c.Grupos, c.Aceites, c.Documentos, c.Modalidades,
-            Valores(("IDENTIDADE_GENERO", genero))).HashIntegridade;
+        string Emitir(string genero) => ComprovanteInscricao.Emitir(Inscricao, c.Numero, c.Instante,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(c.Oferta, null), c.Respostas, c.Grupos, c.Aceites).ComRespostasSensiveis(Valores(("IDENTIDADE_GENERO", genero))),
+            c.Derivados, c.Documentos, ModalidadesDoEnvio.DoComprovante(c.Modalidades, null)).HashIntegridade;
 
         Emitir("PESSOA_CIS").Should().Be(Emitir("PESSOA_NAO_BINARIA"), "o valor fica fora do hash: de poucas opções, seria recuperável por tentativa");
         Emitir("PESSOA_CIS").Should().NotBe(Hash(c), "o código do dado sensível está no hash");
@@ -146,9 +166,9 @@ public sealed class ComprovanteInscricaoTests
     public void IntegridadeConfere_SensiveisApagados_Acusa()
     {
         Conteudo c = Base();
-        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(
-            Inscricao, c.Numero, c.Instante, c.Oferta, c.Respostas, c.Derivados, c.Grupos, c.Aceites, c.Documentos, c.Modalidades,
-            Valores(("IDENTIDADE_GENERO", "PESSOA_CIS")));
+        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(Inscricao, c.Numero, c.Instante,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(c.Oferta, null), c.Respostas, c.Grupos, c.Aceites).ComRespostasSensiveis(Valores(("IDENTIDADE_GENERO", "PESSOA_CIS"))),
+            c.Derivados, c.Documentos, ModalidadesDoEnvio.DoComprovante(c.Modalidades, null));
         comprovante.IntegridadeConfere().Should().BeTrue();
 
         comprovante.RestaurarSensiveis(new Dictionary<string, JsonElement>());
@@ -160,9 +180,9 @@ public sealed class ComprovanteInscricaoTests
     public void TodasAsRespostas_JuntaComunsESensiveis()
     {
         Conteudo c = Base();
-        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(
-            Inscricao, c.Numero, c.Instante, c.Oferta, Valores(("APELIDO", "Nanda")), c.Derivados, c.Grupos, c.Aceites, c.Documentos, c.Modalidades,
-            Valores(("IDENTIDADE_GENERO", "PESSOA_CIS")));
+        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(Inscricao, c.Numero, c.Instante,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(c.Oferta, null), Valores(("APELIDO", "Nanda")), c.Grupos, c.Aceites).ComRespostasSensiveis(Valores(("IDENTIDADE_GENERO", "PESSOA_CIS"))),
+            c.Derivados, c.Documentos, ModalidadesDoEnvio.DoComprovante(c.Modalidades, null));
 
         comprovante.TodasAsRespostas().Keys.Should().BeEquivalentTo(["APELIDO", "IDENTIDADE_GENERO"]);
     }
@@ -171,8 +191,9 @@ public sealed class ComprovanteInscricaoTests
     public void ComprovanteNaPosicao_ValeEVizinhos()
     {
         Conteudo c = Base();
-        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(
-            Inscricao, c.Numero, c.Instante, c.Oferta, c.Respostas, c.Derivados, c.Grupos, c.Aceites, c.Documentos, c.Modalidades);
+        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(Inscricao, c.Numero, c.Instante,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(c.Oferta, null), c.Respostas, c.Grupos, c.Aceites),
+            c.Derivados, c.Documentos, ModalidadesDoEnvio.DoComprovante(c.Modalidades, null));
 
         ComprovanteNaPosicao primeiro = new(comprovante, 1, 3);
         ComprovanteNaPosicao ultimo = new(comprovante, 3, 3);

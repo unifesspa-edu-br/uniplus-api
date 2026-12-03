@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services;
 
 using AwesomeAssertions;
 
+using System.Text.Json;
+
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -22,6 +24,23 @@ public sealed class ListaDeEsperaNoComprovanteTests
 
         dto.EscolhasDeCurso.IndicaCursoDaListaDeEspera.Should().BeTrue();
         dto.EscolhasDeCurso.OrdemDaOpcaoNaListaDeEspera.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Montar_Indicacao_RetornaOrdemDaOpcao(int ordem)
+    {
+        Inscricao inscricao = UmaInscricao();
+        Guid primeira = Guid.NewGuid();
+        Guid segunda = Guid.NewGuid();
+        PreenchimentoDoCandidato preenchimento = PreenchimentoDoCandidato.Criar(
+            OpcoesDeCursoDaInscricao.Reidratar(primeira, segunda, ordem == 1 ? primeira : segunda),
+            Respostas(), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []);
+        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(inscricao.Id, "00000001", Instante,
+            preenchimento, new Dictionary<string, JsonElement>(), [], ModalidadesDoEnvio.DoComprovante(null, null));
+        ComprovanteDaInscricaoDto dto = Montar(inscricao, comprovante, ComPergunta(Envelope()));
+        dto.EscolhasDeCurso.OrdemDaOpcaoNaListaDeEspera.Should().Be(ordem);
     }
 
     private static EnvelopeReidratado ComPergunta(EnvelopeReidratado anterior)

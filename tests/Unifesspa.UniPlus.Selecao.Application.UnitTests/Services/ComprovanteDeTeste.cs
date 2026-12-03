@@ -68,10 +68,9 @@ internal static class ComprovanteDeTeste
         IReadOnlyDictionary<string, JsonElement>? sensiveis = null,
         (Guid? Primeira, Guid? Segunda)? opcoes = null,
         IReadOnlyList<ModalidadeDeConcorrencia>? modalidades = null) =>
-        ComprovanteInscricao.Emitir(
-            inscricao.Id, "00000001", Instante, opcoes?.Primeira, respostas, derivados ?? new Dictionary<string, JsonElement>(),
-            grupos ?? new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), [], [],
-            modalidades, sensiveis, opcoes?.Segunda);
+        ComprovanteInscricao.Emitir(inscricao.Id, "00000001", Instante,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(opcoes?.Primeira, opcoes?.Segunda), respostas, grupos ?? new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []).ComRespostasSensiveis(sensiveis ?? new Dictionary<string, JsonElement>()),
+            derivados ?? new Dictionary<string, JsonElement>(), [], ModalidadesDoEnvio.DoComprovante(modalidades, null));
 
     public static ComprovanteDaInscricaoDto Montar(
         Inscricao inscricao, ComprovanteInscricao comprovante, EnvelopeReidratado envelope, int numero = 1, int total = 1) =>

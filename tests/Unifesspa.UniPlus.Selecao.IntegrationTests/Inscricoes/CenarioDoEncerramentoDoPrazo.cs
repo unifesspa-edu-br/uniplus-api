@@ -84,8 +84,9 @@ internal sealed class CenarioDoEncerramentoDoPrazo(InscricaoDbFixture fixture)
     {
         DocumentoDoComprovante item = new(documento.ExigenciaId, "LAUDO", "Laudo", true, "SATISFEITA", null, null,
             [new(new string('a', 64), 1024, "PDF")]);
-        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(InscricaoId, "12345678", Fim.AddDays(-2), null,
-            CenarioDaInscricaoGravada.Respostas(), CenarioDaInscricaoGravada.Respostas(), CenarioDaInscricaoGravada.SemGrupos(), [], [item]);
+        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(InscricaoId, "12345678", Fim.AddDays(-2),
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), CenarioDaInscricaoGravada.Respostas(), CenarioDaInscricaoGravada.SemGrupos(), []),
+            CenarioDaInscricaoGravada.Respostas(), [item], ModalidadesDoEnvio.DoComprovante(null, null));
         await _inscricoes.Comprovantes(db).AdicionarComprovanteAsync(comprovante);
     }
 
@@ -108,8 +109,9 @@ internal sealed class CenarioDoEncerramentoDoPrazo(InscricaoDbFixture fixture)
     private async Task GravarComprovanteAsync(UniPlusDbContext db, DocumentoExigido exigencia)
     {
         DocumentoDoComprovante item = new(exigencia.Id, "LAUDO", "Laudo", true, "SATISFEITA", null, null, [new(new string('a', 64), 1024, "PDF")]);
-        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(InscricaoId, "12345678", Fim.AddDays(-1), null,
-            CenarioDaInscricaoGravada.Respostas(), CenarioDaInscricaoGravada.Respostas(), CenarioDaInscricaoGravada.SemGrupos(), [], [item]);
+        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(InscricaoId, "12345678", Fim.AddDays(-1),
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), CenarioDaInscricaoGravada.Respostas(), CenarioDaInscricaoGravada.SemGrupos(), []),
+            CenarioDaInscricaoGravada.Respostas(), [item], ModalidadesDoEnvio.DoComprovante(null, null));
         await _inscricoes.Comprovantes(db).AdicionarComprovanteAsync(comprovante);
     }
 
