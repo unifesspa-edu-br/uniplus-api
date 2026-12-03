@@ -37,12 +37,13 @@ public sealed class SalvarInscricaoAcessoEPeriodoTests
         userContext.Cpf.Returns((string?)null);
 
         IInscricaoRepository inscricaoRepository = Substitute.For<IInscricaoRepository>();
+        IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
 
-        Result<InscricaoDto> resultado = await SalvarSemDivulgacaoAsync(inscricaoRepository, Substitute.For<IUnitOfWork>(), userContext, "\"x\"");
+        Result<InscricaoDto> resultado = await SalvarSemDivulgacaoAsync(inscricaoRepository, consultas, Substitute.For<IUnitOfWork>(), userContext, "\"x\"");
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("Inscricao.CpfAusenteNoToken");
-        await inscricaoRepository.DidNotReceive().ObterDonoDaUltimaPorProcessoECpfAsync(Arg.Any<Guid>(), Arg.Any<Cpf>(), Arg.Any<CancellationToken>());
+        await consultas.DidNotReceive().ObterDonoDaUltimaPorProcessoECpfAsync(Arg.Any<Guid>(), Arg.Any<Cpf>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Sem inscrição para o CPF e o processo, recusa como não encontrada")]
@@ -50,9 +51,10 @@ public sealed class SalvarInscricaoAcessoEPeriodoTests
     {
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
         IInscricaoRepository inscricaoRepository = Substitute.For<IInscricaoRepository>();
-        inscricaoRepository.ObterDonoDaUltimaPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>()).Returns((DonoDaInscricao?)null);
+        IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
+        consultas.ObterDonoDaUltimaPorProcessoECpfAsync(ProcessoId, cpf, Arg.Any<CancellationToken>()).Returns((DonoDaInscricao?)null);
 
-        Result<InscricaoDto> resultado = await SalvarSemDivulgacaoAsync(inscricaoRepository, Substitute.For<IUnitOfWork>(), UsuarioComCpf(cpf), "\"x\"");
+        Result<InscricaoDto> resultado = await SalvarSemDivulgacaoAsync(inscricaoRepository, consultas, Substitute.For<IUnitOfWork>(), UsuarioComCpf(cpf), "\"x\"");
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("Inscricao.NaoEncontrada");
@@ -64,11 +66,12 @@ public sealed class SalvarInscricaoAcessoEPeriodoTests
         Inscricao existente = NovaInscricao(PersonasDeTeste.KevinCarvalho, "conta-original", Guid.CreateVersion7());
 
         IInscricaoRepository inscricaoRepository = Substitute.For<IInscricaoRepository>();
-        inscricaoRepository.ConfigurarLeituraDoDono(existente);
+        IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
+        consultas.ConfigurarLeituraDoDono(existente);
         IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
 
         Result<InscricaoDto> resultado = await SalvarSemDivulgacaoAsync(
-            inscricaoRepository, unitOfWork, UsuarioComCpf(PersonasDeTeste.KevinCarvalho, contaId: "conta-outro"), existente.ETag);
+            inscricaoRepository, consultas, unitOfWork, UsuarioComCpf(PersonasDeTeste.KevinCarvalho, contaId: "conta-outro"), existente.ETag);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("Inscricao.DonoDivergente");
@@ -81,10 +84,11 @@ public sealed class SalvarInscricaoAcessoEPeriodoTests
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
         Inscricao existente = NovaInscricao(cpf, "conta-1", Guid.CreateVersion7());
         IInscricaoRepository inscricaoRepository = Substitute.For<IInscricaoRepository>();
-        inscricaoRepository.ConfigurarLeituraDoDono(existente);
+        IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
+        consultas.ConfigurarLeituraDoDono(existente);
         IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
 
-        Result<InscricaoDto> resultado = await SalvarSemAVersaoFixadaAsync(existente, inscricaoRepository, unitOfWork);
+        Result<InscricaoDto> resultado = await SalvarSemAVersaoFixadaAsync(existente, inscricaoRepository, consultas, unitOfWork);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("Snapshot.VigenteAusente");
@@ -93,15 +97,15 @@ public sealed class SalvarInscricaoAcessoEPeriodoTests
     }
 
     private static Task<Result<InscricaoDto>> SalvarSemDivulgacaoAsync(
-        IInscricaoRepository inscricoes, IUnitOfWork unitOfWork, IUserContext usuario, string etag)
+        IInscricaoRepository inscricoes, IConsultasDaInscricaoDoDono consultas, IUnitOfWork unitOfWork, IUserContext usuario, string etag)
     {
-        Func<IUserContext, RascunhoDoCandidato> rascunho = Rascunho(inscricoes, Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>(), DivulgacaoDeTeste.Relogio);
+        Func<IUserContext, RascunhoDoCandidato> rascunho = Rascunho(consultas, Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>(), DivulgacaoDeTeste.Relogio);
         SalvarInscricaoCommand command = new(ProcessoId, new InscricaoRequest(null, null, null, null), PrecondicaoIfMatch.DeTags([etag]));
         return SalvarDeTeste.Handle(command, rascunho, inscricoes, unitOfWork, usuario);
     }
 
     // A versão divulgada existe e o período está aberto; só a versão fixada pela inscrição sumiu.
-    private static Task<Result<InscricaoDto>> SalvarSemAVersaoFixadaAsync(Inscricao existente, IInscricaoRepository inscricaoRepository, IUnitOfWork unitOfWork)
+    private static Task<Result<InscricaoDto>> SalvarSemAVersaoFixadaAsync(Inscricao existente, IInscricaoRepository inscricaoRepository, IConsultasDaInscricaoDoDono consultas, IUnitOfWork unitOfWork)
     {
         IProcessoSeletivoRepository processoRepository = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope registroCodecs = Substitute.For<IRegistroCodecsEnvelope>();
@@ -111,7 +115,7 @@ public sealed class SalvarInscricaoAcessoEPeriodoTests
 
         return SalvarDeTeste.Handle(
             new SalvarInscricaoCommand(ProcessoId, new InscricaoRequest(null, null, null, null), PrecondicaoIfMatch.DeTags([existente.ETag])),
-            Rascunho(inscricaoRepository, processoRepository, registroCodecs, DivulgacaoDeTeste.Relogio),
+            Rascunho(consultas, processoRepository, registroCodecs, DivulgacaoDeTeste.Relogio),
             inscricaoRepository, unitOfWork, UsuarioComCpf(PersonasDeTeste.FernandaDrumond));
     }
 
@@ -150,7 +154,8 @@ public sealed class SalvarInscricaoAcessoEPeriodoTests
     {
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
         IInscricaoRepository inscricaoRepository = Substitute.For<IInscricaoRepository>();
-        inscricaoRepository.ConfigurarLeituraDoDono(existente);
+        IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
+        consultas.ConfigurarLeituraDoDono(existente);
         IProcessoSeletivoRepository processoRepository = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope registroCodecs = Substitute.For<IRegistroCodecsEnvelope>();
         DivulgacaoDeTeste.ConfigurarFixadaEDivulgada(
@@ -158,7 +163,7 @@ public sealed class SalvarInscricaoAcessoEPeriodoTests
 
         return SalvarDeTeste.Handle(
             new SalvarInscricaoCommand(ProcessoId, new InscricaoRequest(null, null, null, null), PrecondicaoIfMatch.DeTags([DivulgacaoDeTeste.ETagDepoisDeAdotar(existente, versoes.Divulgada)])),
-            Rascunho(inscricaoRepository, processoRepository, registroCodecs, new RelogioFixo(DivulgacaoDeTeste.FimDoPeriodo.AddDays(10))),
+            Rascunho(consultas, processoRepository, registroCodecs, new RelogioFixo(DivulgacaoDeTeste.FimDoPeriodo.AddDays(10))),
             inscricaoRepository, unitOfWork, UsuarioComCpf(cpf));
     }
 
@@ -189,13 +194,14 @@ public sealed class SalvarInscricaoAcessoEPeriodoTests
         ConfiguracaoPublicada configuracao, IUnitOfWork unitOfWork, IUserContext usuario, TimeProvider relogio, InscricaoRequest? request = null)
     {
         IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
-        inscricoes.ConfigurarLeituraDoDono(existente);
+        IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
+        consultas.ConfigurarLeituraDoDono(existente);
         IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
         DivulgacaoDeTeste.ConfigurarVersao(processos, codecs, versao, configuracao);
         return SalvarDeTeste.Handle(
             new SalvarInscricaoCommand(ProcessoId, request ?? new(null, null, null, null), PrecondicaoIfMatch.DeTags([existente.ETag])),
-            Rascunho(inscricoes, processos, codecs, relogio),
+            Rascunho(consultas, processos, codecs, relogio),
             inscricoes, unitOfWork, usuario);
     }
 }

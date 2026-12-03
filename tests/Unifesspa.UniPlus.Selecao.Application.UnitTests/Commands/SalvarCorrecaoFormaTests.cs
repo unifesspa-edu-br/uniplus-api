@@ -29,7 +29,6 @@ public sealed class SalvarCorrecaoFormaTests
 {
     private const string Municipio = "NATURALIDADE_MUNICIPIO";
     private static JsonElement MunicipioGravado => ValorDeMunicipio.Gravado("1501402", "Belém");
-
     [Fact]
     public async Task Handle_FormularioAlteradoDentroDoPeriodo_GravaCorrecao()
     {
@@ -40,7 +39,6 @@ public sealed class SalvarCorrecaoFormaTests
         await cenario.Repositorio.Received(1).GravarAsync(Arg.Any<CorrecoesDaInscricao>(), Arg.Any<CancellationToken>());
         await cenario.Inscricoes.Received(1).TentarAvancarRevisaoAsync(cenario.Inscricao.Id, revisao, false, Arg.Any<CancellationToken>());
     }
-
     [Fact]
     public async Task Handle_FormularioAlteradoDepoisDoPeriodo_RecusaSemGravar()
     {
@@ -51,7 +49,6 @@ public sealed class SalvarCorrecaoFormaTests
         await cenario.Repositorio.DidNotReceiveWithAnyArgs().GravarAsync(default!, default);
         await cenario.Inscricoes.DidNotReceiveWithAnyArgs().TentarAvancarRevisaoAsync(default, default, default, default);
     }
-
     [Fact]
     public async Task Handle_InscricaoIdenticaDepoisDoPeriodo_AceitaSemCriarCorrecao()
     {
@@ -61,7 +58,6 @@ public sealed class SalvarCorrecaoFormaTests
         cenario.Correcoes.Novas.Should().BeEmpty();
         cenario.UnidadeDeTrabalho.DidNotReceive().DescartarAlteracoesNaoSalvas();
     }
-
     [Fact]
     public async Task Handle_FormularioAbertoAlteradoComCorrecaoDeOutroEncerrado_PreservaCorrecaoExistente()
     {
@@ -131,7 +127,6 @@ public sealed class SalvarCorrecaoFormaTests
         correcao.Formulario.DefinicoesDasRespostas.Should().NotContainKey("PREFERENCIA_TESTE");
         correcao.ArquivosRetirados.Should().ContainSingle();
     }
-
     [Fact]
     public async Task Handle_CampoDeFaseQueNaoColetaInscricao_RecusaSemGravar()
     {
@@ -248,7 +243,7 @@ public sealed class SalvarCorrecaoFormaTests
 
     internal static Task<Result<InscricaoDto>> SalvarAsync(Cenario cenario, InscricaoRequest request, TimeProvider? relogio = null) =>
         HandleComPrazo(new SalvarInscricaoCommand(ProcessoId, request, PrecondicaoIfMatch.DeTags([cenario.Inscricao.ETag])),
-            Rascunho(cenario.Inscricoes, cenario.Processos, cenario.Codecs, relogio ?? DivulgacaoDeTeste.Relogio, cenario.Repositorio),
+            Rascunho(cenario.Consultas, cenario.Processos, cenario.Codecs, relogio ?? DivulgacaoDeTeste.Relogio, cenario.Repositorio),
             cenario.Inscricoes, cenario.UnidadeDeTrabalho, UsuarioComCpf(PersonasDeTeste.KevinCarvalho), null,
             (cenario.Repositorio, new PrazoDoFormularioResolver(cenario.Processos, cenario.Codecs, DivulgacaoDeTeste.Fuso())));
 
@@ -382,7 +377,8 @@ public sealed class SalvarCorrecaoFormaTests
     internal static Cenario PrepararRepositorios(Inscricao inscricao, VersaoConfiguracao versao, ConfiguracaoPublicada configuracao, RespostasAdmitidas admitidas)
     {
         IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
-        inscricoes.ConfigurarLeituraDoDono(inscricao);
+        IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
+        consultas.ConfigurarLeituraDoDono(inscricao);
         inscricoes.TentarAvancarRevisaoAsync(inscricao.Id, inscricao.Revisao, false, Arg.Any<CancellationToken>()).Returns(true);
         IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
@@ -392,9 +388,13 @@ public sealed class SalvarCorrecaoFormaTests
         CorrecoesDaInscricao correcoes = new(inscricao.Id, preenchimentos, []);
         ICorrecaoPendenteRepository repositorio = Substitute.For<ICorrecaoPendenteRepository>();
         repositorio.ObterDaInscricaoAsync(inscricao.Id, Arg.Any<CancellationToken>()).Returns(correcoes);
-        return new(inscricao, inscricoes, processos, codecs, repositorio, correcoes, Substitute.For<IUnitOfWork>(), configuracao);
+        return new(inscricao, inscricoes, processos, codecs, repositorio, correcoes, Substitute.For<IUnitOfWork>()) { Consultas = consultas, Configuracao = configuracao };
     }
 
     internal sealed record Cenario(Inscricao Inscricao, IInscricaoRepository Inscricoes, IProcessoSeletivoRepository Processos,
-        IRegistroCodecsEnvelope Codecs, ICorrecaoPendenteRepository Repositorio, CorrecoesDaInscricao Correcoes, IUnitOfWork UnidadeDeTrabalho, ConfiguracaoPublicada Configuracao);
+        IRegistroCodecsEnvelope Codecs, ICorrecaoPendenteRepository Repositorio, CorrecoesDaInscricao Correcoes, IUnitOfWork UnidadeDeTrabalho)
+    {
+        public required IConsultasDaInscricaoDoDono Consultas { get; init; }
+        public required ConfiguracaoPublicada Configuracao { get; init; }
+    }
 }

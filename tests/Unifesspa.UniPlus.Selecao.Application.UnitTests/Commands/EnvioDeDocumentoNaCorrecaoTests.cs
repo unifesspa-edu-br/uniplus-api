@@ -88,7 +88,7 @@ public sealed class EnvioDeDocumentoNaCorrecaoTests
         Inscricao enviada = Inscricao.Reidratar(rascunho.Id, rascunho.ProcessoSeletivoId, rascunho.Titular,
             EstadoDaInscricao.Reidratar(SituacaoInscricao.Enviada, null, CancelamentoDaInscricao.Reidratar(null, null, null)),
             formulario, rascunho.Revisao, new DatasDeGravacaoDaInscricao(default, null));
-        _cenario.Inscricoes.ConfigurarLeituraDoDono(enviada);
+        _cenario.Consultas.ConfigurarLeituraDoDono(enviada);
         return enviada;
     }
 

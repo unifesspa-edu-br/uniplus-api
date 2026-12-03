@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class LeituraDoDonoDeTeste
 {
-    internal static void ConfigurarLeituraDoDono(this IInscricaoRepository repositorio, Inscricao inscricao)
+    internal static void ConfigurarLeituraDoDono(this IConsultasDaInscricaoDoDono repositorio, Inscricao inscricao)
     {
         repositorio.ObterDonoDaUltimaPorProcessoECpfAsync(inscricao.ProcessoSeletivoId, inscricao.Titular.Cpf, Arg.Any<CancellationToken>())
             .Returns(new DonoDaInscricao(inscricao.Id, inscricao.Titular.ContaId));

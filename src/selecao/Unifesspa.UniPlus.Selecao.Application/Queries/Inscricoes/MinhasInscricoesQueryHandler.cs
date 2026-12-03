@@ -20,7 +20,7 @@ public static class MinhasInscricoesQueryHandler
 {
     public static async Task<Result<IReadOnlyList<MinhaInscricaoDto>>> Handle(
         MinhasInscricoesQuery query,
-        IInscricaoRepository inscricaoRepository,
+        IConsultasDaInscricaoDoDono inscricaoRepository,
         IComprovanteDaInscricaoRepository comprovanteRepository,
         ProcessosDasInscricoes processos,
         IUserContext userContext,
@@ -47,7 +47,7 @@ public static class MinhasInscricoesQueryHandler
     /// candidato que ele não tem inscrição.
     /// </summary>
     private static async Task<Result<IReadOnlyList<Inscricao>>> InscricoesDoDonoAsync(
-        IInscricaoRepository inscricaoRepository, IUserContext userContext, CancellationToken cancellationToken)
+        IConsultasDaInscricaoDoDono inscricaoRepository, IUserContext userContext, CancellationToken cancellationToken)
     {
         Result<Cpf> cpf = InscricaoDoDono.CpfDoToken(userContext, "acessar as próprias inscrições");
         DomainError? recusa = cpf.IsFailure ? cpf.Error : ContaAusenteNoToken(userContext);

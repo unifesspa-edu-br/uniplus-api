@@ -57,6 +57,7 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
     public DocumentoExigido Laudo { get; }
     public DocumentoExigido Certidao { get; }
     public DocumentoExigido DeOutraFase { get; }
+    public IConsultasDaInscricaoDoDono Consultas { get; } = Substitute.For<IConsultasDaInscricaoDoDono>();
     public IInscricaoRepository Inscricoes { get; } = Substitute.For<IInscricaoRepository>();
     public IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
     public IRegistroCodecsEnvelope Codecs { get; } = Substitute.For<IRegistroCodecsEnvelope>();
@@ -83,7 +84,7 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
             EstadoDaInscricao.Reidratar(SituacaoInscricao.Rascunho, null, CancelamentoDaInscricao.Reidratar(null, null, null)),
             FormularioDaInscricao.Reidratar(VersaoId, PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(StringComparer.Ordinal), grupos, []),
                 new Dictionary<string, JsonElement>(StringComparer.Ordinal), new Dictionary<string, DefinicaoDaResposta>(StringComparer.Ordinal), FormulariosDasRespostas.Vazio), 3, new DatasDeGravacaoDaInscricao(default, null));
-        Inscricoes.ConfigurarLeituraDoDono(inscricao);
+        Consultas.ConfigurarLeituraDoDono(inscricao);
         return inscricao;
     }
 
@@ -161,9 +162,9 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
     public AcessoAoDocumentoDaInscricao Acesso(IUserContext? usuario = null, TimeProvider? relogio = null)
     {
         IUserContext candidato = usuario ?? Usuario();
-        return new(Inscricoes, Documentos, candidato,
+        return new(Consultas, Documentos, candidato,
             new PeriodoDaInscricaoResolver(Processos, Codecs, DivulgacaoDeTeste.Fuso()), relogio ?? DivulgacaoDeTeste.Relogio,
-            new InscricaoDoDono(Inscricoes, candidato));
+            new InscricaoDoDono(Consultas, candidato));
     }
 
     public ConfirmacaoDoEnvioDeDocumento Confirmacao() =>

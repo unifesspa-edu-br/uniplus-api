@@ -8,16 +8,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Repositório da inscrição do candidato (issue #1858, ADR-0121).</summary>
 public interface IInscricaoRepository
 {
-    Task<DonoDaInscricao?> ObterDonoDaAtivaPorProcessoECpfAsync(Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken = default);
-
-    Task<IReadOnlyList<Inscricao>> ObterTodasPorCpfEContaAsync(Cpf cpf, string contaId, CancellationToken cancellationToken = default);
-
-    Task<bool> ExisteArquivoDoDonoAsync(Guid arquivoId, Guid processoSeletivoId, Cpf cpf, string contaId, CancellationToken cancellationToken = default);
-
-    Task<string?> ObterContaPorIdECpfAsync(Guid id, Cpf cpf, CancellationToken cancellationToken = default);
-
-    Task<Inscricao?> ObterPorIdECpfEContaAsync(Guid id, Cpf cpf, string contaId, CancellationToken cancellationToken = default);
-
     Task<Inscricao?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -26,8 +16,6 @@ public interface IInscricaoRepository
     /// cego via <c>IUniPlusBlindIndexService</c>, que não tem versão síncrona.
     /// </summary>
     Task<Inscricao?> ObterAtivaPorProcessoECpfAsync(Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken = default);
-
-    Task<DonoDaInscricao?> ObterDonoDaUltimaPorProcessoECpfAsync(Guid processoSeletivoId, Cpf cpf, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Todas as inscrições do dono (CPF), em qualquer processo seletivo (issue #1860, "Minhas

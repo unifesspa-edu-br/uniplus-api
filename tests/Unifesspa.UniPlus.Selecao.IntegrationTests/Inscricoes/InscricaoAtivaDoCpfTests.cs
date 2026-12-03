@@ -74,10 +74,10 @@ public sealed class InscricaoAtivaDoCpfTests
         Enviar(segunda, "000780", new ConteudoDoEnvio()).IsSuccess.Should().BeTrue();
         await _cenario.GravarAsync(segunda);
         await using UniPlusDbContext contexto = _cenario.CriarDbContext();
-        InscricaoRepository repositorio = _cenario.Repositorio(contexto);
-        (await repositorio.ObterDonoDaUltimaPorProcessoECpfAsync(processo, PersonasDeTeste.FernandaDrumond))!.InscricaoId.Should().Be(segunda.Id);
+        ConsultasDaInscricaoDoDono consultas = _cenario.Consultas(contexto);
+        (await consultas.ObterDonoDaUltimaPorProcessoECpfAsync(processo, PersonasDeTeste.FernandaDrumond))!.InscricaoId.Should().Be(segunda.Id);
         await _cenario.CancelarAsync(segunda.Id, null, DateTimeOffset.UtcNow);
-        (await repositorio.ObterDonoDaUltimaPorProcessoECpfAsync(processo, PersonasDeTeste.FernandaDrumond))!.InscricaoId.Should().Be(segunda.Id);
+        (await consultas.ObterDonoDaUltimaPorProcessoECpfAsync(processo, PersonasDeTeste.FernandaDrumond))!.InscricaoId.Should().Be(segunda.Id);
     }
 
     [Fact(DisplayName = "O dono lê o arquivo da inscrição cancelada, que a busca da ativa não alcança; outra pessoa recebe a recusa do inexistente")]
@@ -161,9 +161,9 @@ public sealed class InscricaoAtivaDoCpfTests
         usuario.UserId.Returns(contaId);
         usuario.Cpf.Returns(PersonasDeTeste.FernandaDrumond.Valor);
 
-        return await new AcessoAoDocumentoDaInscricao(_cenario.Repositorio(contexto), new DocumentoDaInscricaoRepository(contexto), usuario,
+        return await new AcessoAoDocumentoDaInscricao(_cenario.Consultas(contexto), new DocumentoDaInscricaoRepository(contexto), usuario,
             new PeriodoDaInscricaoResolver(Substitute.For<IProcessoSeletivoRepository>(),
-                CenarioDeInscricaoPublicada.RegistroCodecs, CenarioDeInscricaoPublicada.Fuso()), TimeProvider.System, new InscricaoDoDono(_cenario.Repositorio(contexto), usuario))
+                CenarioDeInscricaoPublicada.RegistroCodecs, CenarioDeInscricaoPublicada.Fuso()), TimeProvider.System, new InscricaoDoDono(_cenario.Consultas(contexto), usuario))
             .ResolverArquivoDoDonoAsync(processo, arquivoId, CancellationToken.None);
     }
 }

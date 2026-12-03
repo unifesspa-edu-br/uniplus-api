@@ -48,7 +48,7 @@ public sealed class LeituraDoArquivoDoDonoTests
         Inscricao inscricao = InscricaoEnviadaDeTeste.Enviar(_cenario.Rascunho());
         inscricao.Cancelar(null, "titular", DateTimeOffset.UnixEpoch, PrecondicaoIfMatch.DeTags([inscricao.ETag])).IsSuccess.Should().BeTrue();
         ArquivoDaApresentacao arquivo = _cenario.ArquivoPendente(inscricao);
-        _cenario.Inscricoes.ExisteArquivoDoDonoAsync(arquivo.Id, _cenario.ProcessoId, _cenario.Dono, "conta-1", Arg.Any<CancellationToken>()).Returns(true);
+        _cenario.Consultas.ExisteArquivoDoDonoAsync(arquivo.Id, _cenario.ProcessoId, _cenario.Dono, "conta-1", Arg.Any<CancellationToken>()).Returns(true);
         Result<ArquivoDaApresentacao> resultado = await _cenario.Acesso().ResolverArquivoDoDonoAsync(_cenario.ProcessoId, arquivo.Id, CancellationToken.None);
         resultado.Value.Should().BeSameAs(arquivo);
     }

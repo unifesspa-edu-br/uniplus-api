@@ -80,7 +80,7 @@ public sealed class SalvarCorrecaoConcorrenciaTests
         Cenario cenario = CriarCenario();
         Result<InscricaoDto> resultado = await Handle(
             new SalvarInscricaoCommand(ProcessoId, new InscricaoRequest(null, null, null, null), PrecondicaoIfMatch.DeTags([cenario.Inscricao.ETag])),
-            Rascunho(cenario.Inscricoes, cenario.Processos, cenario.Codecs, DivulgacaoDeTeste.Relogio, cenario.Correcoes),
+            Rascunho(cenario.Consultas, cenario.Processos, cenario.Codecs, DivulgacaoDeTeste.Relogio, cenario.Correcoes),
             cenario.Inscricoes, cenario.UnidadeDeTrabalho, UsuarioComCpf(PersonasDeTeste.KevinCarvalho, "outra-conta"), correcoes: cenario.Correcoes);
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.DonoDivergente);
         await cenario.Correcoes.DidNotReceiveWithAnyArgs().ObterDaInscricaoAsync(default, default);
@@ -101,9 +101,9 @@ public sealed class SalvarCorrecaoConcorrenciaTests
     {
         Cenario cenario = CriarCenario();
         cenario.Inscricao.Cancelar(null, "titular", DateTimeOffset.UnixEpoch, PrecondicaoIfMatch.DeTags([cenario.Inscricao.ETag])).IsSuccess.Should().BeTrue();
-        cenario.Inscricoes.ConfigurarLeituraDoDono(cenario.Inscricao);
+        cenario.Consultas.ConfigurarLeituraDoDono(cenario.Inscricao);
         Result<InscricaoDto> resultado = await Handle(new SalvarInscricaoCommand(ProcessoId, new InscricaoRequest(null, null, null, null), PrecondicaoIfMatch.DeTags([cenario.Inscricao.ETag])),
-            Rascunho(cenario.Inscricoes, cenario.Processos, cenario.Codecs, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo.AddMonths(1)), cenario.Correcoes),
+            Rascunho(cenario.Consultas, cenario.Processos, cenario.Codecs, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo.AddMonths(1)), cenario.Correcoes),
             cenario.Inscricoes, cenario.UnidadeDeTrabalho, UsuarioComCpf(PersonasDeTeste.KevinCarvalho), correcoes: cenario.Correcoes);
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.InscricaoCancelada);
         await cenario.Correcoes.DidNotReceiveWithAnyArgs().ObterDaInscricaoAsync(default, default);
@@ -111,7 +111,7 @@ public sealed class SalvarCorrecaoConcorrenciaTests
 
     private static Task<Result<InscricaoDto>> SalvarAsync(Cenario cenario, string etag, InscricaoRequest? request = null) =>
         HandleComPrazo(new SalvarInscricaoCommand(ProcessoId, request ?? new InscricaoRequest(null, null, null, null), PrecondicaoIfMatch.DeTags([etag])),
-            Rascunho(cenario.Inscricoes, cenario.Processos, cenario.Codecs, DivulgacaoDeTeste.Relogio, cenario.Correcoes),
+            Rascunho(cenario.Consultas, cenario.Processos, cenario.Codecs, DivulgacaoDeTeste.Relogio, cenario.Correcoes),
             cenario.Inscricoes, cenario.UnidadeDeTrabalho, UsuarioComCpf(PersonasDeTeste.KevinCarvalho), null,
             (cenario.Correcoes, new PrazoDoFormularioResolver(cenario.Processos, cenario.Codecs, DivulgacaoDeTeste.Fuso())));
 
@@ -121,7 +121,8 @@ public sealed class SalvarCorrecaoConcorrenciaTests
             DadoColetadoDeTeste.Coletando("APELIDO", 0).ComRotulo("Apelido").DeTexto("LIVRE").Construir());
         Inscricao inscricao = InscricaoEnviada(versao, configuracao);
         IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
-        inscricoes.ConfigurarLeituraDoDono(inscricao);
+        IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
+        consultas.ConfigurarLeituraDoDono(inscricao);
         IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
         DivulgacaoDeTeste.ConfigurarVersao(processos, codecs, versao, configuracao);
@@ -129,7 +130,7 @@ public sealed class SalvarCorrecaoConcorrenciaTests
         correcoes.ObterDaInscricaoAsync(inscricao.Id, Arg.Any<CancellationToken>())
             .Returns(new CorrecoesDaInscricao(inscricao.Id, new Dictionary<string, Guid>(StringComparer.Ordinal)
             { [ContextoDaVersaoFixadaResolver.Admitidas(configuracao).Formularios.FormularioDoDado("APELIDO")!] = Guid.CreateVersion7() }, []));
-        return new Cenario(inscricao, inscricoes, processos, codecs, correcoes, Substitute.For<IUnitOfWork>(), (versao, configuracao));
+        return new Cenario(inscricao, inscricoes, processos, codecs, correcoes, Substitute.For<IUnitOfWork>(), (versao, configuracao)) { Consultas = consultas };
     }
 
     private static Inscricao InscricaoEnviada(VersaoConfiguracao versao, ConfiguracaoPublicada configuracao)
@@ -145,5 +146,8 @@ public sealed class SalvarCorrecaoConcorrenciaTests
 
     private sealed record Cenario(Inscricao Inscricao, IInscricaoRepository Inscricoes, IProcessoSeletivoRepository Processos,
         IRegistroCodecsEnvelope Codecs, ICorrecaoPendenteRepository Correcoes, IUnitOfWork UnidadeDeTrabalho,
-        (VersaoConfiguracao Versao, ConfiguracaoPublicada Configuracao) Publicacao);
+        (VersaoConfiguracao Versao, ConfiguracaoPublicada Configuracao) Publicacao)
+    {
+        public required IConsultasDaInscricaoDoDono Consultas { get; init; }
+    }
 }

@@ -46,12 +46,13 @@ public sealed class CancelarInscricaoCommandHandlerTests
         (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) = SalvarDeTeste.MontarVersaoComItem(Item);
         Inscricao existente = inscricao(versao.Id);
         IInscricaoRepository repositorio = Substitute.For<IInscricaoRepository>();
-        repositorio.ConfigurarLeituraDoDono(existente);
+        IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
+        consultas.ConfigurarLeituraDoDono(existente);
         IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
 
         Result resultado = await CancelarInscricaoCommandHandler.Handle(
             new CancelarInscricaoCommand(ProcessoId, motivo, PrecondicaoIfMatch.DeTags([existente.ETag])),
-            new InscricaoDoDono(repositorio, Usuario(contaId)),
+            new InscricaoDoDono(consultas, Usuario(contaId)),
             new CancelamentoDaInscricaoPeloTitular(Periodo(versao, configuracao), repositorio, Usuario(contaId), new RelogioFixo(agora)),
             unitOfWork, CancellationToken.None);
         return (resultado, existente, unitOfWork);

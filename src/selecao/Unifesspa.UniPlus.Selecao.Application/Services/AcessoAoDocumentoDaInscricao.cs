@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 /// mesma recusa de quem pede um arquivo que não é dele: nada revela dado de outra pessoa.
 /// </summary>
 public sealed class AcessoAoDocumentoDaInscricao(
-    IInscricaoRepository inscricaoRepository, IDocumentoDaInscricaoRepository documentoRepository,
+    IConsultasDaInscricaoDoDono inscricaoRepository, IDocumentoDaInscricaoRepository documentoRepository,
     IUserContext userContext, PeriodoDaInscricaoResolver periodo, TimeProvider timeProvider, InscricaoDoDono inscricaoDoDono)
 {
     public async Task<Result<Inscricao>> ResolverInscricaoAsync(Guid processoSeletivoId, CancellationToken cancellationToken)

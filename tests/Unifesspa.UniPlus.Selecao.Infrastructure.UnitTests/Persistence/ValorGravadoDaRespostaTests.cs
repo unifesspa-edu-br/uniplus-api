@@ -20,7 +20,7 @@ public sealed class ValorGravadoDaRespostaTests
     {
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
         cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(Encoding.UTF8.GetBytes("\"valor ficticio\""));
-        ValorGravadoDaResposta valores = new(cifra);
+        ValorGravadoDaResposta valores = new(cifra, new RespostasCifradasLidas());
         RespostaDaInscricaoRecord lida = Linha();
         JsonElement valor = await valores.LerAsync(lida, CancellationToken.None, ("FAMILIA", "pessoa-1"));
         RespostaDaInscricaoRecord gravada = Linha(lida.InscricaoId);
@@ -35,7 +35,7 @@ public sealed class ValorGravadoDaRespostaTests
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
         cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(Encoding.UTF8.GetBytes("\"valor ficticio\""));
         cifra.EncryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(new byte[] { 9 });
-        ValorGravadoDaResposta valores = new(cifra);
+        ValorGravadoDaResposta valores = new(cifra, new RespostasCifradasLidas());
         RespostaDaInscricaoRecord lida = Linha();
         JsonElement valor = await valores.LerAsync(lida, CancellationToken.None, ("FAMILIA", "pessoa-1"));
         RespostaDaInscricaoRecord gravada = Linha(lida.InscricaoId);

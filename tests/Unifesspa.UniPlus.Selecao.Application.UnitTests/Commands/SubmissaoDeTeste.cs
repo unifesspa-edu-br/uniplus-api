@@ -30,13 +30,14 @@ internal sealed class SubmissaoDeTeste(
     IInscricaoRepository inscricoes, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs,
     IUnitOfWork unitOfWork, IUserContext usuario)
 {
+    public required IConsultasDaInscricaoDoDono Consultas { get; init; }
     public IConferenciaEnderecoGeo Geo { get; init; } = SubmeterDeTeste.ConferenciaQueAceitaTudo();
     public IGeradorDeNumeroInscricao Numeros { get; init; } = SubmeterDeTeste.GeradorQueDevolve("00000001");
     public TimeProvider Relogio { get; init; } = DivulgacaoDeTeste.Relogio;
     public IDocumentoDaInscricaoRepository Documentos { get; init; } = Substitute.For<IDocumentoDaInscricaoRepository>();
 
     public Task<Result<ReciboDaInscricaoDto>> SubmeterAsync(SubmeterInscricaoCommand command) =>
-        SubmeterInscricaoCommandHandler.Handle(command, processos, new InscricaoDoDono(inscricoes, usuario), CriarSubmissao(), unitOfWork, CancellationToken.None);
+        SubmeterInscricaoCommandHandler.Handle(command, processos, new InscricaoDoDono(Consultas, usuario), CriarSubmissao(), unitOfWork, CancellationToken.None);
 
     private SubmissaoDaInscricao CriarSubmissao()
     {

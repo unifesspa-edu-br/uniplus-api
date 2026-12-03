@@ -33,11 +33,11 @@ public sealed class ObterComprovanteDaInscricaoQueryHandlerTests
     private static readonly DateTimeOffset Instante = new(2026, 1, 15, 12, 0, 0, TimeSpan.Zero);
 
     private sealed record Cenario(
-        IInscricaoRepository Inscricoes, IComprovanteDaInscricaoRepository Comprovantes, IProcessoSeletivoRepository Processos, IRegistroCodecsEnvelope Registro, MontadorDoComprovante Montador);
+        IConsultasDaInscricaoDoDono Inscricoes, IComprovanteDaInscricaoRepository Comprovantes, IProcessoSeletivoRepository Processos, IRegistroCodecsEnvelope Registro, MontadorDoComprovante Montador);
 
     private static Cenario Novo(Inscricao inscricao, VersaoConfiguracao? versao = null, ConfiguracaoPublicada? configuracao = null)
     {
-        IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
+        IConsultasDaInscricaoDoDono inscricoes = Substitute.For<IConsultasDaInscricaoDoDono>();
         inscricoes.ObterContaPorIdECpfAsync(Arg.Any<Guid>(), Arg.Any<Cpf>(), Arg.Any<CancellationToken>()).Returns((string?)null);
         inscricoes.ObterContaPorIdECpfAsync(inscricao.Id, inscricao.Titular.Cpf, Arg.Any<CancellationToken>()).Returns(inscricao.Titular.ContaId);
         inscricoes.ObterPorIdECpfEContaAsync(inscricao.Id, inscricao.Titular.Cpf, inscricao.Titular.ContaId, Arg.Any<CancellationToken>()).Returns(inscricao);

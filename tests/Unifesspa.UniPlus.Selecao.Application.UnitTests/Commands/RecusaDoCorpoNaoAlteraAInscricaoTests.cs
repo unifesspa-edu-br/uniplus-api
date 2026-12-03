@@ -46,21 +46,16 @@ public sealed class RecusaDoCorpoNaoAlteraAInscricaoTests
         return (rascunho, fixada, divulgada, processos, codecs);
     }
 
-    private static IInscricaoRepository InscricoesCom(Inscricao rascunho)
-    {
-        IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
-        inscricoes.ConfigurarLeituraDoDono(rascunho);
-        return inscricoes;
-    }
-
     private static Task<Result<InscricaoDto>> SalvarAsync(
         Inscricao rascunho, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs, InscricaoRequest corpo, IUnitOfWork unitOfWork)
     {
-        IInscricaoRepository inscricoes = InscricoesCom(rascunho);
+        IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
+        IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
+        consultas.ConfigurarLeituraDoDono(rascunho);
 
         return Handle(
             new SalvarInscricaoCommand(ProcessoId, corpo, PrecondicaoIfMatch.DeTags([rascunho.ETag])),
-            Rascunho(inscricoes, processos, codecs, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
+            Rascunho(consultas, processos, codecs, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
             inscricoes, unitOfWork, UsuarioComCpf(rascunho.Titular.Cpf));
     }
 

@@ -49,7 +49,7 @@ internal static class SalvarDeTeste
     }
 
     internal static Func<IUserContext, RascunhoDoCandidato> Rascunho(
-        IInscricaoRepository inscricoes, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs, TimeProvider relogio, ICorrecaoPendenteRepository? repositorio = null)
+        IConsultasDaInscricaoDoDono consultas, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs, TimeProvider relogio, ICorrecaoPendenteRepository? repositorio = null)
     {
         ICertameDivulgadoRepository certames = DivulgacaoDeTeste.Certame(ProcessoId);
         IResolvedorFusoInstitucional fuso = DivulgacaoDeTeste.Fuso();
@@ -57,7 +57,7 @@ internal static class SalvarDeTeste
         if (repositorio is null) correcoes.ObterDaInscricaoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(chamada => new CorrecoesDaInscricao(chamada.ArgAt<Guid>(0), new Dictionary<string, Guid>(StringComparer.Ordinal), []));
         return usuario => new RascunhoDoCandidato(
-            new InscricaoAtivaDoCandidato(new InscricaoDoDono(inscricoes, usuario)), new PeriodoDaInscricaoResolver(processos, codecs, fuso),
+            new InscricaoAtivaDoCandidato(new InscricaoDoDono(consultas, usuario)), new PeriodoDaInscricaoResolver(processos, codecs, fuso),
             new VersaoDaInscricaoResolver(processos, codecs), new ContextoDaVersaoFixadaResolver(processos, codecs), fuso, relogio, correcoes);
     }
 

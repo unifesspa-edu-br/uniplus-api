@@ -30,6 +30,7 @@ internal sealed class FormularioASubmeterDeTeste
 {
     private readonly Inscricao _inscricao;
     private readonly InscricaoRequest _pedido;
+    private readonly IConsultasDaInscricaoDoDono _consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
     private readonly IInscricaoRepository _inscricoes = Substitute.For<IInscricaoRepository>();
     private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
     private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
@@ -40,7 +41,7 @@ internal sealed class FormularioASubmeterDeTeste
         (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao, VersaoTermoEscolhida termo) = MontarVersaoComItemObrigatorioETermo(itens, grupos, ajustar);
         _inscricao = SubmeterDeTeste.NovaInscricao(cpf, "conta-1", versao.Id);
         _pedido = RequestComApelidoETermoAceito(cpf, termo, configuracao);
-        _inscricoes.ConfigurarLeituraDoDono(_inscricao);
+        _consultas.ConfigurarLeituraDoDono(_inscricao);
         DivulgacaoDeTeste.ConfigurarVersao(_processos, _codecs, versao, configuracao);
     }
 
@@ -55,7 +56,7 @@ internal sealed class FormularioASubmeterDeTeste
         InscricaoRequest pedido = _pedido with { Respostas = MesclarRespostas(respostas), Grupos = respostasDosGrupos };
         Result<ReciboDaInscricaoDto> resultado = await new SubmissaoDeTeste(_inscricoes, _processos, _codecs, Substitute.For<IUnitOfWork>(),
             SubmeterDeTeste.UsuarioComCpf(PersonasDeTeste.FernandaDrumond, nomeSocial: NomeSocialDaConta))
-        { Geo = Geo }
+        { Geo = Geo, Consultas = _consultas }
             .SubmeterAsync(new SubmeterInscricaoCommand(ProcessoId, pedido, PrecondicaoIfMatch.DeTags([_inscricao.ETag])));
         SubmeterDeTeste.Guardar(_inscricao, _inscricoes);
         return (resultado, _inscricao);

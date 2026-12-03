@@ -25,7 +25,8 @@ public sealed class ObterAcessoDoArquivoDoCandidatoQueryHandlerTests
 {
     private static readonly Guid ProcessoId = Guid.CreateVersion7();
 
-    private readonly IInscricaoRepository _inscricoes = Substitute.For<IInscricaoRepository>();
+    private readonly IConsultasDaInscricaoDoDono _consultas = Substitute.For<IConsultasDaInscricaoDoDono, IInscricaoRepository>();
+    private IInscricaoRepository Inscricoes => (IInscricaoRepository)_consultas;
     private readonly IDocumentoDaInscricaoRepository _documentos = Substitute.For<IDocumentoDaInscricaoRepository>();
     private readonly IArquivoDoCandidatoStorage _storage = Substitute.For<IArquivoDoCandidatoStorage>();
     private readonly Inscricao _inscricao;
@@ -34,7 +35,7 @@ public sealed class ObterAcessoDoArquivoDoCandidatoQueryHandlerTests
     public ObterAcessoDoArquivoDoCandidatoQueryHandlerTests()
     {
         _inscricao = Inscricao.Iniciar(ProcessoId, PersonasDeTeste.KevinCarvalho, "conta-1", "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
-        _inscricoes.ObterPorIdAsync(_inscricao.Id, Arg.Any<CancellationToken>()).Returns(_inscricao);
+        Inscricoes.ObterPorIdAsync(_inscricao.Id, Arg.Any<CancellationToken>()).Returns(_inscricao);
         _laudo = DocumentoExigidoDeTeste.Novo()
             .ComTipo("LAUDO", "Laudo médico", "SAUDE")
             .Facultativa()
@@ -55,7 +56,7 @@ public sealed class ObterAcessoDoArquivoDoCandidatoQueryHandlerTests
         arquivo.Confirmar("\"etag\"", TimeProvider.System);
         estado?.Invoke(arquivo);
         _documentos.ObterArquivoAsync(arquivo.Id, Arg.Any<CancellationToken>()).Returns(arquivo);
-        if (inscricaoId == _inscricao.Id) _inscricoes.ExisteArquivoDoDonoAsync(arquivo.Id, ProcessoId, _inscricao.Titular.Cpf, "conta-1", Arg.Any<CancellationToken>()).Returns(true);
+        if (inscricaoId == _inscricao.Id) _consultas.ExisteArquivoDoDonoAsync(arquivo.Id, ProcessoId, _inscricao.Titular.Cpf, "conta-1", Arg.Any<CancellationToken>()).Returns(true);
         ListarNaInscricao(inscricaoId, arquivo, apresentacao);
         return arquivo;
     }
@@ -89,9 +90,9 @@ public sealed class ObterAcessoDoArquivoDoCandidatoQueryHandlerTests
     }
 
     private AcessoAoDocumentoDaInscricao Acesso(IUserContext usuario) =>
-        new(_inscricoes, _documentos, usuario,
+        new(_consultas, _documentos, usuario,
             new PeriodoDaInscricaoResolver(Substitute.For<IProcessoSeletivoRepository>(),
-                Substitute.For<IRegistroCodecsEnvelope>(), DivulgacaoDeTeste.Fuso()), DivulgacaoDeTeste.Relogio, new InscricaoDoDono(_inscricoes, usuario));
+                Substitute.For<IRegistroCodecsEnvelope>(), DivulgacaoDeTeste.Fuso()), DivulgacaoDeTeste.Relogio, new InscricaoDoDono(_consultas, usuario));
 
     [Fact(DisplayName = "O arquivo verificado do dono devolve a URL assinada na chave definitiva, com o nome de download que a listagem informa")]
     public async Task Verificado_DoDono_DevolveAUrl()
@@ -123,7 +124,7 @@ public sealed class ObterAcessoDoArquivoDoCandidatoQueryHandlerTests
     public async Task DeOutraInscricao_NaoEncontrado()
     {
         Inscricao deOutraPessoa = Inscricao.Iniciar(ProcessoId, PersonasDeTeste.KevinCarvalho, "conta-2", "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
-        _inscricoes.ObterPorIdAsync(deOutraPessoa.Id, Arg.Any<CancellationToken>()).Returns(deOutraPessoa);
+        Inscricoes.ObterPorIdAsync(deOutraPessoa.Id, Arg.Any<CancellationToken>()).Returns(deOutraPessoa);
         ArquivoDaApresentacao arquivo = Arquivo(deOutraPessoa.Id, a => a.RegistrarVerificado(1024, new string('a', 64), FormatoPermitido.Pdf));
 
         Result<AcessoArquivoDoCandidatoDto> resultado = await Acessar(arquivo.Id);

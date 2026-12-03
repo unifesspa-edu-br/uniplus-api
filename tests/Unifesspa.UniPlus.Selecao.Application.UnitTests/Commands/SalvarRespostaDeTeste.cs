@@ -33,12 +33,13 @@ internal sealed class SalvarRespostaDeTeste
     {
         Inscricao = NovaInscricao(cpf ?? PersonasDeTeste.FernandaDrumond, "conta-1", versao.Id);
         Configuracao = configuracao;
-        Inscricoes.ConfigurarLeituraDoDono(Inscricao);
+        Consultas.ConfigurarLeituraDoDono(Inscricao);
         DivulgacaoDeTeste.ConfigurarVersao(_processos, _codecs, versao, configuracao);
     }
 
     public Inscricao Inscricao { get; }
     public ConfiguracaoPublicada Configuracao { get; }
+    public IConsultasDaInscricaoDoDono Consultas { get; } = Substitute.For<IConsultasDaInscricaoDoDono>();
     public IInscricaoRepository Inscricoes { get; } = Substitute.For<IInscricaoRepository>();
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
 
@@ -58,6 +59,6 @@ internal sealed class SalvarRespostaDeTeste
     public Task<Result<InscricaoDto>> SalvarAsync(InscricaoRequest request, IConferenciaEnderecoGeo? geo = null, PrecondicaoIfMatch? precondicao = null) =>
         SalvarDeTeste.Handle(
             new(ProcessoId, request, precondicao ?? PrecondicaoIfMatch.DeTags([Inscricao.ETag])),
-            Rascunho(Inscricoes, _processos, _codecs, DivulgacaoDeTeste.Relogio),
+            Rascunho(Consultas, _processos, _codecs, DivulgacaoDeTeste.Relogio),
             Inscricoes, UnitOfWork, UsuarioComCpf(Inscricao.Titular.Cpf), geo);
 }

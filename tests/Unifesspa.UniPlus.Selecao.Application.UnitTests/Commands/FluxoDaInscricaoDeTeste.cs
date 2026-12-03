@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 internal sealed class FluxoDaInscricaoDeTeste
 {
+    public IConsultasDaInscricaoDoDono Consultas { get; init; } = Substitute.For<IConsultasDaInscricaoDoDono>();
     public IInscricaoRepository Inscricoes { get; init; } = Substitute.For<IInscricaoRepository>();
     public ICertameDivulgadoRepository Certames { get; init; } = Substitute.For<ICertameDivulgadoRepository>();
     public IProcessoSeletivoRepository Processos { get; init; } = Substitute.For<IProcessoSeletivoRepository>();
@@ -38,9 +39,9 @@ internal sealed class FluxoDaInscricaoDeTeste
             new InicioDaInscricao(Inscricoes, Processos, Periodo, Usuario, Relogio, Codecs), Leitura, UnitOfWork, cancellationToken);
 
     public Task<Result<InscricaoDto>> ObterAsync(ObterInscricaoQuery query, CancellationToken cancellationToken) =>
-        ObterInscricaoQueryHandler.Handle(query, new InscricaoDoDono(Inscricoes, Usuario), Leitura, cancellationToken);
+        ObterInscricaoQueryHandler.Handle(query, new InscricaoDoDono(Consultas, Usuario), Leitura, cancellationToken);
     public Task<Result<AvaliacaoDaInscricaoDto>> AvaliarAsync(AvaliarInscricaoQuery query, CancellationToken cancellationToken) =>
-        AvaliarInscricaoQueryHandler.Handle(query, new InscricaoDoDono(Inscricoes, Usuario),
+        AvaliarInscricaoQueryHandler.Handle(query, new InscricaoDoDono(Consultas, Usuario),
             new ConsultaDaAvaliacaoDaInscricao(Periodo, Versao, new ContextoDaVersaoFixadaResolver(Processos, Codecs),
                 new DocumentosEnviadosDaInscricao(Documentos, NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()), new PreparacaoDaAvaliacaoDaInscricao(Geo), Fuso, Enderecos), Relogio, cancellationToken);
 

@@ -63,14 +63,14 @@ public sealed class LeituraDaCorrecaoPendenteTests
     private static (Inscricao, FluxoDaInscricaoDeTeste, CorrecoesDaInscricao) MontarFluxo(
         Inscricao inscricao, VersaoConfiguracao versao, ConfiguracaoPublicada configuracao)
     {
-        IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
+        IConsultasDaInscricaoDoDono inscricoes = Substitute.For<IConsultasDaInscricaoDoDono>();
         inscricoes.ConfigurarLeituraDoDono(inscricao);
         IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
         DivulgacaoDeTeste.ConfigurarVersao(processos, codecs, versao, configuracao);
         FluxoDaInscricaoDeTeste fluxo = new()
         {
-            Inscricoes = inscricoes,
+            Consultas = inscricoes,
             Processos = processos,
             Codecs = codecs,
             Usuario = UsuarioComCpf(PersonasDeTeste.KevinCarvalho)

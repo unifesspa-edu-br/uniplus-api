@@ -33,7 +33,7 @@ public sealed class ConferenciaAntesDaLeituraTests(InscricaoDbFixture fixture) :
         ApenasConsultaDaConta guarda = new();
         await using MonolitoDbContext contexto = ContextoComGuarda(guarda);
         guarda.ConsultaPermitida = ConsultaDaConta(contexto, inscricao.Id);
-        InscricaoDoDono servico = new(RepositoriosDaInscricaoDeTeste.Inscricoes(contexto, fixture, cifra), usuario);
+        InscricaoDoDono servico = new(RepositoriosDaInscricaoDeTeste.Consultas(contexto, fixture, cifra), usuario);
 
         Result<Inscricao> resultado = await servico.ObterAsync(inscricao.Id, CancellationToken.None);
 

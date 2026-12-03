@@ -27,16 +27,18 @@ internal sealed class ValorGravadoDaResposta
     };
 
     private readonly IUniPlusEncryptionService _encryption;
-    private readonly RespostasCifradasLidas _cifrasLidas = new();
+    private readonly RespostasCifradasLidas _cifrasLidas;
 
     private static DateOnly DiaDaResposta(JsonElement valor) =>
         DiaDoCalendario.Ler(valor) ?? throw new InvalidOperationException("A resposta do tipo data não está no formato de dia esperado.");
 
-    public ValorGravadoDaResposta(IUniPlusEncryptionService encryption)
+    public ValorGravadoDaResposta(IUniPlusEncryptionService encryption, RespostasCifradasLidas cifrasLidas)
     {
         ArgumentNullException.ThrowIfNull(encryption);
 
+        ArgumentNullException.ThrowIfNull(cifrasLidas);
         _encryption = encryption;
+        _cifrasLidas = cifrasLidas;
     }
 
     public async Task<JsonElement> LerAsync(RespostaDaInscricaoRecord linha, CancellationToken cancellationToken, (string Grupo, string Membro)? ocorrencia = null)

@@ -120,10 +120,11 @@ public sealed class SubmeterInscricaoDocumentosTests
     {
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
         Inscricao inscricao = NovaInscricao(cpf, "conta-1", _versao.Id);
-        (IInscricaoRepository inscricoes, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = PortasPara(inscricao, _versao, _configuracao);
+        (IInscricaoRepository inscricoes, IConsultasDaInscricaoDoDono consultas, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = PortasPara(inscricao, _versao, _configuracao);
         (IDocumentoDaInscricaoRepository documentos, ArquivoDaApresentacao fixado, ArquivoDaApresentacao orfao) = MontarDocumentos(inscricao, comLaudo, laudoEmVerificacao);
         Result<ReciboDaInscricaoDto> resultado = await new SubmissaoDeTeste(inscricoes, processos, codecs, Substitute.For<IUnitOfWork>(), UsuarioComCpf(cpf))
         {
+            Consultas = consultas,
             Documentos = documentos,
         }.SubmeterAsync(new SubmeterInscricaoCommand(ProcessoId, Pedido(cpf, semApelido), PrecondicaoIfMatch.DeTags([inscricao.ETag])));
         Guardar(inscricao, inscricoes);
