@@ -97,6 +97,7 @@ public sealed class NumeroDaCinNaInscricaoTests
     {
         ["DOCUMENTO_IDENTIFICACAO"] = JsonSerializer.SerializeToElement(documento),
         [$"{documento}_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("SSP"),
+        ["CIN_DATA_VALIDADE"] = JsonSerializer.SerializeToElement("2030-01-01"),
         ["CIN_NUMERO"] = JsonSerializer.SerializeToElement(PersonasDeTeste.KevinCarvalho.Valor),
         ["RG_NUMERO"] = JsonSerializer.SerializeToElement("1234567"),
         ["RG_UF"] = JsonSerializer.SerializeToElement("PA"),

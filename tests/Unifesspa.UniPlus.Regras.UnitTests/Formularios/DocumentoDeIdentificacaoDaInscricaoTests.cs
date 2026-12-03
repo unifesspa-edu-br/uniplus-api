@@ -72,16 +72,29 @@ public class DocumentoDeIdentificacaoDaInscricaoTests : TestesDeAvaliacao
     }
 
     [Theory]
-    [InlineData("CIN", true)]
-    [InlineData("RG", false)]
-    public void Avaliar_DocumentoEscolhido_ExibeDataDeValidadeOpcionalParaCin(string documento, bool visivel)
+    [InlineData("CIN", 59, false, false, true)]
+    [InlineData("CIN", 60, false, true, false)]
+    [InlineData("CIN", 60, true, true, true)]
+    [InlineData("RG", 60, true, false, false)]
+    public void Avaliar_IdadeEDocumento_ExigeValidadeQuandoAplicavel(
+        string documento, int idade, bool resposta, bool perguntaVisivel, bool dataVisivel)
     {
-        AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", documento));
-        Visivel(avaliacao, "CIN_DATA_VALIDADE").Should().Be(visivel);
-        avaliacao.Itens.Single(static i => i.DadoCodigo == "CIN_DATA_VALIDADE").Obrigatorio.Should().Be(Ternario.Falso);
-        DadoColetadoInput item = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "CIN_DATA_VALIDADE");
-        item.Apresentacao!.Ajuda.Should().Be("Deixe em branco se a sua CIN não tem data de validade.");
-        item.Regras!.Restricoes.Should().BeNullOrEmpty();
+        AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", documento),
+            ("IDADE_NA_DATA_DO_ENVIO", idade), ("CIN_TEM_DATA_DE_VALIDADE", resposta));
+        Visivel(avaliacao, "CIN_TEM_DATA_DE_VALIDADE").Should().Be(perguntaVisivel);
+        Visivel(avaliacao, "CIN_DATA_VALIDADE").Should().Be(dataVisivel);
+        avaliacao.Itens.Single(static i => i.DadoCodigo == "CIN_DATA_VALIDADE").Obrigatorio
+            .Should().Be(dataVisivel ? Ternario.Verdadeiro : Ternario.Falso);
+    }
+
+    [Fact]
+    public void Avaliar_IdadeAusente_NaoExigeItensDaValidade()
+    {
+        AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "CIN"));
+        Visivel(avaliacao, "CIN_TEM_DATA_DE_VALIDADE").Should().BeFalse();
+        Visivel(avaliacao, "CIN_DATA_VALIDADE").Should().BeFalse();
+        avaliacao.Itens.Where(static i => i.DadoCodigo is "CIN_TEM_DATA_DE_VALIDADE" or "CIN_DATA_VALIDADE")
+            .Should().OnlyContain(static i => i.Obrigatorio != Ternario.Verdadeiro);
     }
 
     [Fact]
@@ -193,7 +206,8 @@ public class DocumentoDeIdentificacaoDaInscricaoTests : TestesDeAvaliacao
         AvaliarDefinicao(new DefinicaoFormulario([new DefinicaoPagina(ConjuntoBasicoDaInscricao.CodigoDaSecao, null,
             [.. itens.Select(DefinicaoDoItem)])], termos: [], derivacoes: []),
             new EntradaAvaliacaoFormulario(respostas.ToDictionary(static r => r.Dado, static r => JsonSerializer.SerializeToElement(r.Valor), StringComparer.Ordinal),
-                new HashSet<string>(StringComparer.Ordinal), new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), Envio: null));
+                new HashSet<string>(StringComparer.Ordinal), respostas.Where(static r => r.Dado == "IDADE_NA_DATA_DO_ENVIO")
+                    .ToDictionary(static r => r.Dado, static r => DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(r.Valor)), StringComparer.Ordinal), Envio: null));
 
     private static DefinicaoItem DefinicaoDoItem(DadoColetadoInput item)
     {

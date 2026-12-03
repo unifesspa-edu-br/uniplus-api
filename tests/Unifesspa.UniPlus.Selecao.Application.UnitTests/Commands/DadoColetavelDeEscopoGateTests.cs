@@ -55,7 +55,7 @@ public sealed class DadoColetavelDeEscopoGateTests
     private static ServicosDoCongelamentoDeTeste ServicosSemOferta(ProcessoSeletivo processo, ISnapshotPublicacaoCanonicalizer canonicalizer) =>
         ServicosDoCongelamentoDeTeste.Para(processo)
             .ComCanonicalizer(canonicalizer)
-            .ComCatalogoDeDados(Substitute.For<IDadoCandidatoReader>())
+            .ComCatalogoDeDados(CadastrosVivos.CatalogoDeDados())
             .ComCalendario(Substitute.For<ICalendarioVigenteReader>());
 
     private static void AfirmarRecusaDoDadoSemOferta(Result resposta, IEnumerable<object> eventos, ISnapshotPublicacaoCanonicalizer canonicalizer)
