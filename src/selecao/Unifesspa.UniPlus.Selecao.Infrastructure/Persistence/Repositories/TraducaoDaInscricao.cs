@@ -35,7 +35,7 @@ internal sealed class TraducaoDaInscricao
         return Inscricao.Reidratar(record.Id, record.ProcessoSeletivoId,
             TitularDaInscricao.Reidratar(cpf, record.ContaId, record.EmissorToken),
             EstadoDaInscricao.Reidratar(record.Situacao, record.NumeroInscricao, CancelamentoDaInscricao.Reidratar(record.CanceladaEm, record.CanceladaPor, record.MotivoDoCancelamento)),
-            FormularioDaInscricao.Reidratar(record.VersaoFormularioId, PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(record.OfertaCursoId, record.OfertaCursoSegundaOpcaoId), lidas.Informadas, grupos, aceites),
+            FormularioDaInscricao.Reidratar(record.VersaoFormularioId, PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(record.OfertaCursoId, record.OfertaCursoSegundaOpcaoId, record.OfertaCursoListaDeEsperaId), lidas.Informadas, grupos, aceites),
                 lidas.Derivadas, lidas.Definicoes, PreenchimentosDaInscricao.Ler(linhas), lidas.DatasDeReferencia), record.Revisao, new DatasDeGravacaoDaInscricao(record.CreatedAt, record.UpdatedAt));
     }
 
@@ -71,6 +71,7 @@ internal sealed class TraducaoDaInscricao
         record.VersaoFormularioId = entity.Formulario.VersaoFormularioId;
         record.OfertaCursoId = entity.Formulario.Preenchimento.Opcoes.Primeira;
         record.OfertaCursoSegundaOpcaoId = entity.Formulario.Preenchimento.Opcoes.Segunda;
+        record.OfertaCursoListaDeEsperaId = entity.Formulario.Preenchimento.Opcoes.ListaDeEspera;
         record.NumeroInscricao = entity.Estado.NumeroInscricao;
         record.CanceladaEm = entity.Estado.Cancelamento?.CanceladaEm;
         record.CanceladaPor = entity.Estado.Cancelamento?.CanceladaPor;

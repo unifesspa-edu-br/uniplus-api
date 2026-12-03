@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Persistence;
 
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
@@ -55,6 +56,45 @@ public sealed class ConteudoDaCorrecaoPendenteTests
         conteudo.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("Formulario", "ArquivosRetirados");
         conteudo.GetProperty("Formulario").GetProperty("Preenchimento").GetProperty("Respostas").GetProperty("NOME").GetString().Should().Be("Pessoa fictícia");
         conteudo.GetProperty("ArquivosRetirados")[0].GetGuid().Should().Be(correcao.ArquivosRetirados.Single());
+    }
+
+    [Fact]
+    public async Task CifrarELer_ComIndicacao_PreservaOferta()
+    {
+        using ServiceProvider servicos = CriarServicos();
+        ConteudoDaCorrecaoPendente conteudo = new(servicos.GetRequiredService<IUniPlusEncryptionService>());
+        Guid oferta = Guid.CreateVersion7();
+        CorrecaoPendente original = ComIndicacao(oferta);
+
+        CorrecaoPendente restaurada = await RestaurarAsync(conteudo, original, await conteudo.CifrarAsync(original, CancellationToken.None));
+
+        restaurada.Formulario.Preenchimento.Opcoes.ListaDeEspera.Should().Be(oferta);
+    }
+
+    [Fact]
+    public async Task Ler_ConteudoAnteriorSemIndicacao_RestauraSemEscolha()
+    {
+        using ServiceProvider servicos = CriarServicos();
+        IUniPlusEncryptionService cifra = servicos.GetRequiredService<IUniPlusEncryptionService>();
+        ConteudoDaCorrecaoPendente conteudo = new(cifra);
+        CorrecaoPendente original = CriarCorrecao();
+        byte[] gravado = await conteudo.CifrarAsync(original, CancellationToken.None);
+        byte[] plano = await cifra.DecryptAsync(SelecaoEncryptionKeys.SensiveisAesGcm, gravado, CancellationToken.None);
+        JsonNode documento = JsonNode.Parse(plano)!;
+        documento["Formulario"]!["Preenchimento"]!.AsObject().Remove("ListaDeEspera").Should().BeTrue();
+        byte[] antigo = await cifra.EncryptAsync(SelecaoEncryptionKeys.SensiveisAesGcm, JsonSerializer.SerializeToUtf8Bytes(documento), CancellationToken.None);
+
+        (await RestaurarAsync(conteudo, original, antigo)).Formulario.Preenchimento.Opcoes.ListaDeEspera.Should().BeNull();
+    }
+
+    private static CorrecaoPendente ComIndicacao(Guid oferta)
+    {
+        CorrecaoPendente modelo = CriarCorrecao();
+        FormularioDaInscricao anterior = modelo.Formulario;
+        PreenchimentoDoCandidato preenchimento = anterior.Preenchimento.ComOpcoes(OpcoesDeCursoDaInscricao.Reidratar(oferta, null, oferta));
+        FormularioDaInscricao formulario = FormularioDaInscricao.Reidratar(anterior.VersaoFormularioId, preenchimento,
+            anterior.Derivados, anterior.DefinicoesDasRespostas, anterior.FormulariosDasRespostas);
+        return CorrecaoPendente.Criar(modelo.InscricaoId, modelo.PreenchimentoId, formulario);
     }
 
     private static ServiceProvider CriarServicos()

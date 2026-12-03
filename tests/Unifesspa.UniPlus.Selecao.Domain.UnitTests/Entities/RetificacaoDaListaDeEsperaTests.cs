@@ -17,6 +17,20 @@ public sealed class RetificacaoDaListaDeEsperaTests
         OpcoesDeCurso = new(2, true),
     };
 
+    [Fact]
+    public void Salvar_SemIndicacao_SubstituiEscolhaAnterior()
+    {
+        Inscricao inscricao = NovaInscricao();
+        OpcoesDeCursoDaInscricao anterior = OpcoesDeCursoDaInscricao.Reidratar(OfertaDoProcesso, Segunda, Segunda);
+        PreenchimentoDoCandidato primeiro = PreenchimentoDoCandidato.ParaValidacao(anterior, Respostas(), SemGrupos(), SemAceites());
+        inscricao.Salvar(primeiro, ComPergunta, PrecondicaoIfMatch.DeTags([inscricao.ETag])).IsSuccess.Should().BeTrue();
+        PreenchimentoDoCandidato semIndicacao = primeiro.ComOpcoes(OpcoesDeCursoDaInscricao.Reidratar(OfertaDoProcesso, Segunda));
+
+        inscricao.Salvar(semIndicacao, ComPergunta, PrecondicaoIfMatch.DeTags([inscricao.ETag])).IsSuccess.Should().BeTrue();
+
+        inscricao.Formulario.Preenchimento.Opcoes.ListaDeEspera.Should().BeNull();
+    }
+
     [Theory]
     [InlineData(false, true)]
     [InlineData(true, false)]

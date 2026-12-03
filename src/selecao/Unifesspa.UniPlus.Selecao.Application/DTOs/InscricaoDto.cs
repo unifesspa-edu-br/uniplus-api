@@ -21,7 +21,8 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 /// <para>
 /// <see cref="OfertaCursoId"/> é a 1ª opção de curso e <see cref="OfertaCursoSegundaOpcaoId"/> a 2ª, que
 /// é opcional. Os dois campos substituem o que está gravado: omitidos ou nulos, a opção fica sem oferta,
-/// e é assim que o candidato retira a 2ª opção.
+/// e é assim que o candidato retira a 2ª opção. A indicação para a lista de espera também substitui
+/// a anterior: omitida ou nula significa que a pessoa não participa.
 /// </para>
 /// </remarks>
 public sealed record InscricaoRequest(
@@ -29,7 +30,8 @@ public sealed record InscricaoRequest(
     IReadOnlyDictionary<string, JsonElement>? Respostas = null,
     IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>>? Grupos = null,
     IReadOnlyList<AceiteDeTermoInput>? Aceites = null,
-    Guid? OfertaCursoSegundaOpcaoId = null);
+    Guid? OfertaCursoSegundaOpcaoId = null,
+    Guid? OfertaCursoListaDeEsperaId = null);
 
 /// <summary>
 /// Uma ocorrência de grupo repetível da inscrição, pelo id estável do membro — nunca pela posição,
@@ -68,7 +70,7 @@ public sealed record InscricaoDto
 
     /// <summary>Projeta o agregado e os dados da versão no contrato da inscrição.</summary>
     public static InscricaoDto De(
-        Inscricao inscricao, AvaliacaoDaInscricaoDto avaliacao, int numeroDeOpcoesDeCurso, IReadOnlyList<OfertaDeCursoCertameDto> ofertas)
+        Inscricao inscricao, AvaliacaoDaInscricaoDto avaliacao, OpcoesDeCursoDoProcesso opcoesDoProcesso, IReadOnlyList<OfertaDeCursoCertameDto> ofertas)
     {
         ArgumentNullException.ThrowIfNull(inscricao);
         ArgumentNullException.ThrowIfNull(avaliacao);
@@ -80,7 +82,7 @@ public sealed record InscricaoDto
             Situacao = CodigoComRotulo<SituacaoInscricao>.De(inscricao.Estado.Situacao),
             NumeroInscricao = inscricao.Estado.NumeroInscricao,
             Formulario = FormularioDe(inscricao),
-            EscolhasDeCurso = EscolhasDe(inscricao, numeroDeOpcoesDeCurso, ofertas),
+            EscolhasDeCurso = EscolhasDe(inscricao, opcoesDoProcesso ?? throw new ArgumentNullException(nameof(opcoesDoProcesso)), ofertas),
             ETag = inscricao.ETag,
             Avaliacao = avaliacao,
         };
@@ -99,14 +101,16 @@ public sealed record InscricaoDto
         [.. inscricao.Formulario.Preenchimento.Aceites.Select(static a => new AceiteDeTermoInput(a.FormularioCodigo, a.Codigo, a.VersaoId, a.HashVersao))]);
 
     private static EscolhasDeCursoDaInscricaoDto EscolhasDe(
-        Inscricao inscricao, int numeroDeOpcoesDeCurso, IReadOnlyList<OfertaDeCursoCertameDto> ofertas)
+        Inscricao inscricao, OpcoesDeCursoDoProcesso opcoesDoProcesso, IReadOnlyList<OfertaDeCursoCertameDto> ofertas)
     {
         ArgumentNullException.ThrowIfNull(ofertas);
         return new EscolhasDeCursoDaInscricaoDto(
             inscricao.Formulario.Preenchimento.Opcoes.Primeira,
             inscricao.Formulario.Preenchimento.Opcoes.Segunda,
-            numeroDeOpcoesDeCurso,
-            ofertas);
+            opcoesDoProcesso.Numero ?? 1,
+            ofertas,
+            inscricao.Formulario.Preenchimento.Opcoes.ListaDeEspera,
+            opcoesDoProcesso.IndicaCursoDaListaDeEspera);
     }
 }
 

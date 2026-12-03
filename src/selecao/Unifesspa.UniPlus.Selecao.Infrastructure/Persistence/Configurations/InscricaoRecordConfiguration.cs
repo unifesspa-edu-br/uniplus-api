@@ -70,6 +70,8 @@ internal sealed class InscricaoRecordConfiguration : IEntityTypeConfiguration<In
         // A identificação útil da inscrição (curso da primeira e da segunda opção) é dado público.
         builder.Property(i => i.OfertaCursoId).ClassificaComo(ClassificacaoDeProtecao.Publico);
         builder.Property(i => i.OfertaCursoSegundaOpcaoId).ClassificaComo(ClassificacaoDeProtecao.Publico);
+        builder.Property(i => i.OfertaCursoListaDeEsperaId).ClassificaComo(ClassificacaoDeProtecao.Publico)
+            .HasComment("Oferta escolhida para a lista de espera; nulo indica que a pessoa não participa.");
 
         builder.Property(i => i.NumeroInscricao)
             .HasMaxLength(20)

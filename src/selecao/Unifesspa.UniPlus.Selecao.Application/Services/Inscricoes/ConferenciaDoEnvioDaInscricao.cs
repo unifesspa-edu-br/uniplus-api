@@ -123,7 +123,7 @@ public sealed class ConferenciaDoEnvioDaInscricao(
         EnvioPreparado pedido = entrada.Pedido;
         DependenciaDoGeo? dependencia = entrada.Endereco.GeoIndisponivel is null ? null
             : new DependenciaDoGeo(pedido.Contexto.Configuracao.Definicao, entrada.Derivados.Indeterminados, CaminhosRespondidos(entrada.Mesclado));
-        OpcoesDeCursoDaInscricao opcoes = OpcoesDeCursoDaInscricao.Reidratar(pedido.Request.OfertaCursoId, pedido.Request.OfertaCursoSegundaOpcaoId);
+        OpcoesDeCursoDaInscricao opcoes = OpcoesDeCursoDaInscricao.Reidratar(pedido.Request.OfertaCursoId, pedido.Request.OfertaCursoSegundaOpcaoId, pedido.Request.OfertaCursoListaDeEsperaId);
         return pedido.Inscricao.RecusasDoEnvio(PreenchimentoDoCandidato.ParaValidacao(opcoes, pedido.Recebido.Respostas, pedido.Recebido.Grupos, pedido.Recebido.Aceites), admitidas,
                 new ApuracaoDoEnvio(avaliacao, entrada.Derivados.Valores, DerivadosDoSistemaInscricao.DefinicoesDasRespostas, []), arquivos.EmVerificacao())
             .Concat(ModalidadesDoEnvio.DaAvaliacao(dependencia?.SemAsModalidadesDoGeo(avaliacao,

@@ -39,6 +39,8 @@ public sealed class InscricaoRecord : IIdentificavel
 
     public Guid? OfertaCursoSegundaOpcaoId { get; set; }
 
+    public Guid? OfertaCursoListaDeEsperaId { get; set; }
+
     public string? NumeroInscricao { get; set; }
 
     public DateTimeOffset? CanceladaEm { get; set; }
