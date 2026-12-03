@@ -4,7 +4,14 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+
+using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
@@ -120,6 +127,47 @@ public sealed class ListaDeEsperaNaVersaoPublicadaTests(InscricaoDbFixture fixtu
         comprovantes[1].OfertaCursoListaDeEsperaId.Should().BeNull();
         enviadaNovamente.NumeroDoComprovante.Should().Be(2);
         await ConferirUltimoComprovanteAsync(atual.Id);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Enviar_ComprovanteLido_ProjetaOrdemENome(int ordem)
+    {
+        ProcessoSeletivo processo = Processo(true);
+        InscricaoRequest pedidoBase = PedidoDeEnvio(processo, new Dictionary<string, JsonElement>());
+        AcrescentarSegundaOferta(processo);
+        await using UniPlusDbContext db = _cenario.CriarDbContext();
+        (Guid id, InscricaoDto inicial) = await _cenario.PublicarEIniciarAsync(db, processo, PersonasDeTeste.FernandaDrumond);
+        Guid primeira = processo.DistribuicaoVagas.First().OfertaCursoOrigemId;
+        Guid segunda = processo.DistribuicaoVagas.Last().OfertaCursoOrigemId;
+        InscricaoRequest pedido = pedidoBase with
+        { OfertaCursoId = primeira, OfertaCursoSegundaOpcaoId = segunda, OfertaCursoListaDeEsperaId = ordem == 1 ? primeira : segunda };
+        (await _cenario.EnviarAsync(db, id, pedido, inicial.ETag, "00000913")).IsSuccess.Should().BeTrue();
+        await ConferirProjecaoAsync(id, ordem);
+    }
+
+    private async Task ConferirProjecaoAsync(Guid processoId, int ordem)
+    {
+        (Inscricao inscricao, IReadOnlyList<ComprovanteInscricao> comprovantes) = await _cenario.RelerAsync(processoId);
+        await using UniPlusDbContext db = _cenario.CriarDbContext();
+        VersaoConfiguracao versao = await db.VersoesConfiguracao.SingleAsync(v => v.Id == inscricao.Formulario.VersaoFormularioId);
+        EnvelopeReidratado envelope = ContextoDaVersaoFixadaResolver.Reidratar(versao, RegistroCodecs).Value!;
+        InsumosDoComprovante insumos = new InsumosDoComprovante(inscricao, new ComprovanteNaPosicao(comprovantes.Single(), 1, 1), envelope, "Processo", "Unidade", null, null);
+        EscolhasDeCursoNoComprovanteDto escolhas = OpcoesDeCursoDoComprovante.Montar(insumos);
+        escolhas.OrdemDaOpcaoNaListaDeEspera.Should().Be(ordem);
+        escolhas.OpcoesDeCurso[ordem - 1].Nome.Should().Contain(ordem == 1 ? "Medicina" : "Pedagogia");
+    }
+
+    private static void AcrescentarSegundaOferta(ProcessoSeletivo processo)
+    {
+        ConfiguracaoDistribuicaoVagas primeira = processo.DistribuicaoVagas.Single();
+        ConfiguracaoDistribuicaoVagas segunda = ConfiguracaoDistribuicaoVagas.Criar(Guid.NewGuid(),
+            new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = primeira.VagasOfertadasBase,
+                PercentualDaReservaLegal = primeira.PercentualDaReservaLegal, RegraDeDistribuicao = primeira.RegraDistribuicao,
+                Modalidades = [.. primeira.Modalidades] }, new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Pedagogia }).Value!;
+        processo.DefinirOpcoesDeCurso(new(2, true)).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([primeira, segunda], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
     }
 
     private async Task ConferirUltimoComprovanteAsync(Guid inscricaoId)

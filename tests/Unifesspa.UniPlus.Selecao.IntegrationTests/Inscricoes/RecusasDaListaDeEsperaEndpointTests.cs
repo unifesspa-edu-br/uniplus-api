@@ -47,6 +47,24 @@ public sealed class RecusasDaListaDeEsperaEndpointTests(CascadingFixture fixture
             e.GetProperty("field").GetString() == "ofertaCursoListaDeEsperaId" && e.GetProperty("code").GetString() == codigo);
     }
 
+    [Fact]
+    public async Task Salvar_DepoisDoEncerramento_RecusaForaDoPeriodo()
+    {
+        ProcessoSeletivo processo = await PublicarAsync(true);
+        await using WebApplicationFactory<HostAssemblyMarker> aberto = CriarHost();
+        using HttpClient clienteAberto = aberto.CreateClient();
+        JsonElement rascunho = await InscricaoPelaBordaDeTeste.IniciarAsync(clienteAberto, processo.Id);
+        await using WebApplicationFactory<HostAssemblyMarker> fechado = CriarHost(new RelogioFixo(new DateTimeOffset(2026, 2, 2, 12, 0, 0, TimeSpan.Zero)));
+        using HttpClient clienteFechado = fechado.CreateClient();
+        Guid oferta = processo.DistribuicaoVagas.Single().OfertaCursoOrigemId;
+        InscricaoRequest pedido = PedidoDeEnvio(processo, new Dictionary<string, JsonElement>()) with { OfertaCursoListaDeEsperaId = oferta };
+        using HttpResponseMessage resposta = await InscricaoPelaBordaDeTeste.EnviarAsync(clienteFechado, HttpMethod.Put,
+            $"/api/selecao/processos-seletivos/{processo.Id}/inscricao", "inscricao", pedido, rascunho.GetProperty("eTag").GetString(), null);
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, corpo);
+        corpo.Should().Contain("uniplus.selecao.inscricao.fora_do_periodo");
+    }
+
     private async Task<ProcessoSeletivo> PublicarAsync(bool indica)
     {
         ProcessoSeletivo processo = NovoProcessoDeInscricao("Processo fictício para recusa de lista de espera");
@@ -57,10 +75,10 @@ public sealed class RecusasDaListaDeEsperaEndpointTests(CascadingFixture fixture
         return processo;
     }
 
-    private WebApplicationFactory<HostAssemblyMarker> CriarHost() => fixture.Factory.WithWebHostBuilder(builder =>
+    private WebApplicationFactory<HostAssemblyMarker> CriarHost(TimeProvider? relogio = null) => fixture.Factory.WithWebHostBuilder(builder =>
         builder.ConfigureTestServices(servicos =>
         {
-            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(DentroDoPeriodo));
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(relogio ?? DentroDoPeriodo));
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IConferenciaEnderecoGeo>(new FakeConferenciaEnderecoGeo()
                 .ComMunicipio("1504208", "PA", "Marabá").ComCep("68500000", "1504208", "PA")));
         }));
