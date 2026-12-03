@@ -70,25 +70,20 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     oferta_regime_de_turno = oferta.regime_de_turno
                 FROM configuracao.ofertas_de_curso AS oferta
                 JOIN configuracao.locais_de_oferta AS local ON local.id = oferta.local_oferta_id
-                WHERE oferta.id = distribuicao.oferta_curso_origem_id;
+                WHERE oferta.id = distribuicao.oferta_curso_origem_id
+                  AND distribuicao.oferta_curso_codigo IS NOT NULL;
 
                 DO $$
                 BEGIN
                     IF EXISTS (SELECT 1 FROM selecao.configuracoes_de_vagas
-                               WHERE oferta_cidade_do_local IS NULL OR oferta_regime_de_turno IS NULL) THEN
+                               WHERE oferta_curso_codigo IS NOT NULL
+                                 AND (oferta_cidade_do_local IS NULL OR oferta_regime_de_turno IS NULL)) THEN
                         RAISE EXCEPTION 'Não foi possível preencher a cidade e o regime de todas as ofertas.';
                     END IF;
                 END $$;
                 """);
 
-            migrationBuilder.AlterColumn<string>(
-                name: "oferta_cidade_do_local", schema: "selecao", table: "configuracoes_de_vagas",
-                type: "character varying(250)", maxLength: 250, nullable: false,
-                oldClrType: typeof(string), oldType: "character varying(250)", oldMaxLength: 250, oldNullable: true);
-            migrationBuilder.AlterColumn<string>(
-                name: "oferta_regime_de_turno", schema: "selecao", table: "configuracoes_de_vagas",
-                type: "character varying(30)", maxLength: 30, nullable: false,
-                oldClrType: typeof(string), oldType: "character varying(30)", oldMaxLength: 30, oldNullable: true);
+
         }
 
         /// <inheritdoc />
