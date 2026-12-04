@@ -21,7 +21,7 @@ public sealed class TermoDeConfidencialidadeNoHostTests : TermoNoHostTestBase
     {
         using HttpClient betina = Cliente(Betina);
 
-        using HttpResponseMessage resposta = await PublicarAsync(betina, "sem permissão", Vigente!.Id);
+        using HttpResponseMessage resposta = await PublicarAsync(betina, "sem permissão", Vigente!.Id, false);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await ContarVersoesAsync()).Should().Be(1);
@@ -32,7 +32,7 @@ public sealed class TermoDeConfidencialidadeNoHostTests : TermoNoHostTestBase
     {
         using HttpClient diogo = await PublicadorAsync();
 
-        JsonElement versao = await CorpoAsync(await PublicarAsync(diogo, "segunda versão", Vigente!.Id), HttpStatusCode.Created);
+        JsonElement versao = await CorpoAsync(await PublicarAsync(diogo, "segunda versão", Vigente!.Id, false), HttpStatusCode.Created);
 
         versao.GetProperty("numero").GetInt32().Should().Be(2);
         versao.GetProperty("vigente").GetBoolean().Should().BeTrue();
@@ -46,7 +46,7 @@ public sealed class TermoDeConfidencialidadeNoHostTests : TermoNoHostTestBase
         using HttpClient publicador = await PublicadorAsync();
         string texto = TermoNoHostDeTeste.Texto("formato") + "\n![imagem](https://exemplo.test/a)\n`código`";
         using HttpResponseMessage resposta = await EnviarAsync(publicador, HttpMethod.Post, $"{RotaDoTermo}/versoes",
-            new { texto, ato = "", versaoVigenteEsperadaId = Vigente!.Id });
+            new { texto, ato = "", exigeNovoAceiteDeQuemJaTemAcesso = false, versaoVigenteEsperadaId = Vigente!.Id });
         JsonElement corpo = await CorpoAsync(resposta, HttpStatusCode.UnprocessableEntity);
         JsonElement.ArrayEnumerator erros = corpo.GetProperty("errors").EnumerateArray();
         JsonElement[] lista = erros.ToArray();
@@ -105,7 +105,7 @@ public sealed class TermoDeConfidencialidadeNoHostTests : TermoNoHostTestBase
         (Guid perfil, Guid unidade) = await CenarioAsync();
         using HttpClient betina = Cliente(Betina);
         Guid antiga = Vigente!.Id;
-        await TermoNoHostDeTeste.PublicarAsync(Fixture.Factory.Services, "segunda versão");
+        await TermoNoHostDeTeste.PublicarSemExigirNovoAceiteAsync(Fixture.Factory.Services, "segunda versão");
 
         await ConferirAsync(await PedirParaLeandroAsync(betina, perfil, unidade, null), HttpStatusCode.UnprocessableEntity, "pedido.apresentacao_do_termo_invalida");
         await ConferirAsync(await PedirParaLeandroAsync(betina, perfil, unidade, antiga), HttpStatusCode.Conflict, "pedido.termo_divergente");

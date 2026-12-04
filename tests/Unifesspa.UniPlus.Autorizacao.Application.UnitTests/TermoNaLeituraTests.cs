@@ -51,6 +51,7 @@ public sealed class TermoNaLeituraTests
             new(null, null, 10, Kernel.Pagination.PaginationDirection.Next), _termos, CancellationToken.None);
 
         resultado.Value!.Items.Should().ContainSingle().Which.Vigente.Should().BeTrue();
+        resultado.Value.Items.Single().ExigeNovoAceiteDeQuemJaTemAcesso.Should().BeTrue();
     }
 
     [Fact(DisplayName = "O aceite do termo aparece na trilha com a versão e o resumo, e não com o texto")]

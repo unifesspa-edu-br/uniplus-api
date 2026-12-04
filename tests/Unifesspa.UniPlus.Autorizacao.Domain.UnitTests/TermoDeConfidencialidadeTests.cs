@@ -2,8 +2,10 @@ namespace Unifesspa.UniPlus.Autorizacao.Domain.UnitTests;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Autorizacao.Application.TextoFormatado;
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.Errors;
+using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>A publicação das versões do termo e a vigência.</summary>
@@ -19,6 +21,8 @@ public sealed class TermoDeConfidencialidadeTests
         versao.Numero.Should().Be(1);
         termo.VersaoVigenteId.Should().Be(versao.Id);
         termo.UltimoNumero.Should().Be(1);
+        termo.NumeroDaVersaoExigida.Should().Be(1);
+        versao.ExigeNovoAceite.Should().BeTrue();
         versao.AutorContaId.Should().Be("diogo.souza");
         versao.Resumo.Should().Be(TermosDeTeste.Conteudo().Resumo);
     }
@@ -32,6 +36,7 @@ public sealed class TermoDeConfidencialidadeTests
         VersaoDoTermoDeConfidencialidade segunda = termo.Publicar(TermosDeTeste.Conteudo("segunda"), TermosDeTeste.Autor, primeira, primeira.Id, TermosDeTeste.PublicadoEm).Value!;
 
         segunda.Numero.Should().Be(2);
+        termo.NumeroDaVersaoExigida.Should().Be(2);
         termo.VersaoVigenteId.Should().Be(segunda.Id);
     }
 
@@ -69,5 +74,41 @@ public sealed class TermoDeConfidencialidadeTests
 
         publicar.Should().Throw<InvalidOperationException>();
     }
+
+    [Fact(DisplayName = "A primeira versão sem exigência é recusada sem alterar o registro")]
+    public void Publicar_PrimeiraSemExigencia_Recusa()
+    {
+        TermoDeConfidencialidade termo = TermoDeConfidencialidade.RegistroInicial();
+        Result<VersaoDoTermoDeConfidencialidade> resultado = termo.Publicar(ConteudoSemExigencia(), TermosDeTeste.Autor, null, null, TermosDeTeste.PublicadoEm);
+
+        resultado.Errors.Should().ContainSingle().Which.Should().Be(new FieldError("exigeNovoAceiteDeQuemJaTemAcesso",
+            new DomainError(CodigosDeValidacao.Regra, "A primeira versão do termo é sempre exigida de quem tem perfil protegido. Informe que ela exige novo aceite.")));
+        (termo.UltimoNumero, termo.NumeroDaVersaoExigida, termo.VersaoVigenteId).Should().Be((0, 0, (Guid?)null));
+    }
+
+    [Fact(DisplayName = "A segunda versão sem exigência mantém o número exigido")]
+    public void Publicar_SegundaSemExigencia_MantemNumeroDaVersaoExigida()
+    {
+        TermoDeConfidencialidade termo = TermoDeConfidencialidade.RegistroInicial();
+        VersaoDoTermoDeConfidencialidade primeira = termo.Publicar(TermosDeTeste.Conteudo(), TermosDeTeste.Autor, null, null, TermosDeTeste.PublicadoEm).Value!;
+        VersaoDoTermoDeConfidencialidade segunda = termo.Publicar(ConteudoSemExigencia(), TermosDeTeste.Autor, primeira, primeira.Id, TermosDeTeste.PublicadoEm).Value!;
+
+        segunda.ExigeNovoAceite.Should().BeFalse();
+        (termo.UltimoNumero, termo.NumeroDaVersaoExigida, termo.VersaoVigenteId).Should().Be((2, 1, (Guid?)segunda.Id));
+    }
+
+    [Fact(DisplayName = "A vigente alterada é recusada antes da declaração da primeira versão")]
+    public void Publicar_PrimeiraSemExigenciaEVigenteAlterada_RecusaConflito()
+    {
+        TermoDeConfidencialidade termo = TermoDeConfidencialidade.RegistroInicial();
+        Result<VersaoDoTermoDeConfidencialidade> resultado = termo.Publicar(ConteudoSemExigencia(), TermosDeTeste.Autor, null, Guid.NewGuid(), TermosDeTeste.PublicadoEm);
+
+        resultado.Error!.Code.Should().Be(TermoErrorCodes.VigenteAlterado);
+        resultado.Errors[0].Field.Should().BeNull();
+        termo.NumeroDaVersaoExigida.Should().Be(0);
+    }
+
+    private static ConteudoDoTermo ConteudoSemExigencia() =>
+        ConteudoDoTermo.Criar(TermosDeTeste.Texto("segunda"), TermosDeTeste.Ato, false, new ConferenciaDoTextoFormatado()).Value!;
 
 }

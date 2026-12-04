@@ -2490,6 +2490,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
 
+                    b.Property<int>("NumeroDaVersaoExigida")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_da_versao_exigida");
+
                     b.Property<int>("UltimoNumero")
                         .HasColumnType("integer")
                         .HasColumnName("ultimo_numero");
@@ -2518,6 +2522,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.ToTable("termos_de_responsabilidade", "autorizacao", t =>
                         {
+                            t.HasCheckConstraint("ck_termos_de_responsabilidade_numero_da_versao_exigida", "numero_da_versao_exigida BETWEEN 0 AND ultimo_numero AND (numero_da_versao_exigida = 0) = (ultimo_numero = 0)");
+
                             t.HasCheckConstraint("ck_termos_de_responsabilidade_vigente", "(versao_vigente_id IS NULL) = (ultimo_numero = 0)");
                         });
 
@@ -2526,6 +2532,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             Id = new Guid("019a0000-0000-7000-8000-0000000000a1"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 11, 12, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            NumeroDaVersaoExigida = 0,
                             UltimoNumero = 0
                         });
                 });
@@ -2788,6 +2795,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("autor_nome");
 
+                    b.Property<bool>("ExigeNovoAceite")
+                        .HasColumnType("boolean")
+                        .HasColumnName("exige_novo_aceite");
+
                     b.Property<int>("Numero")
                         .HasColumnType("integer")
                         .HasColumnName("numero");
@@ -2828,6 +2839,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.ToTable("versoes_do_termo", "autorizacao", t =>
                         {
                             t.HasCheckConstraint("ck_versoes_do_termo_numero", "numero >= 1");
+
+                            t.HasCheckConstraint("ck_versoes_do_termo_primeira_exigida", "numero > 1 OR exige_novo_aceite");
 
                             t.HasCheckConstraint("ck_versoes_do_termo_resumo", "resumo ~ '^[0-9a-f]{64}$'");
 

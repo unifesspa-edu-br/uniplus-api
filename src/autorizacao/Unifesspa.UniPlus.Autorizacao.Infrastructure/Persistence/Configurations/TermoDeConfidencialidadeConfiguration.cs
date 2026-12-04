@@ -22,12 +22,17 @@ public sealed class TermoDeConfidencialidadeConfiguration : IEntityTypeConfigura
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
 
         builder.ToTable("termos_de_responsabilidade", tabela =>
+        {
             tabela.HasCheckConstraint(
                 "ck_termos_de_responsabilidade_vigente",
-                "(versao_vigente_id IS NULL) = (ultimo_numero = 0)"));
+                "(versao_vigente_id IS NULL) = (ultimo_numero = 0)");
+            tabela.HasCheckConstraint("ck_termos_de_responsabilidade_numero_da_versao_exigida",
+                "numero_da_versao_exigida BETWEEN 0 AND ultimo_numero AND (numero_da_versao_exigida = 0) = (ultimo_numero = 0)");
+        });
         builder.HasKey(t => t.Id);
         builder.Property(t => t.Id).ValueGeneratedNever();
         builder.Property(t => t.UltimoNumero).IsRequired();
+        builder.Property(t => t.NumeroDaVersaoExigida).IsRequired();
 
         // A vigente é sempre uma versão deste termo.
         builder.HasOne<VersaoDoTermoDeConfidencialidade>()
@@ -44,6 +49,7 @@ public sealed class TermoDeConfidencialidadeConfiguration : IEntityTypeConfigura
         {
             inicial.Id,
             inicial.UltimoNumero,
+            inicial.NumeroDaVersaoExigida,
             CreatedAt = CargaInicial,
         });
     }

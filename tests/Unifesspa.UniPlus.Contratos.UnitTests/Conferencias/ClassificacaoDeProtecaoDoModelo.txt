@@ -399,6 +399,7 @@ autorizacao.tentativas_de_instalacao.instante: Pessoal
 autorizacao.tentativas_de_instalacao.resultado: Pessoal
 autorizacao.termos_de_responsabilidade.created_at: Interno
 autorizacao.termos_de_responsabilidade.id: Interno
+autorizacao.termos_de_responsabilidade.numero_da_versao_exigida: Interno
 autorizacao.termos_de_responsabilidade.ultimo_numero: Interno
 autorizacao.termos_de_responsabilidade.updated_at: Interno
 autorizacao.termos_de_responsabilidade.versao_vigente_id: Interno
@@ -444,6 +445,7 @@ autorizacao.versoes_do_termo.ato: Interno
 autorizacao.versoes_do_termo.autor_conta_id: Pessoal
 autorizacao.versoes_do_termo.autor_emissor: Pessoal
 autorizacao.versoes_do_termo.autor_nome: Pessoal
+autorizacao.versoes_do_termo.exige_novo_aceite: Interno
 autorizacao.versoes_do_termo.id: Interno
 autorizacao.versoes_do_termo.numero: Interno
 autorizacao.versoes_do_termo.publicada_em: Interno

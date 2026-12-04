@@ -51,7 +51,7 @@ public sealed class PedidoSemCampoTests
         ["IniciarInstalacaoRequest"] = (typeof(IniciarInstalacaoRequest), CorpoDoInicioDaInstalacao),
         ["MotivoDaContencaoRequest"] = (typeof(MotivoDaContencaoRequest), () => new() { ["motivo"] = "Motivo." }),
         ["ProporVersaoRequest"] = (typeof(ProporVersaoRequest), CorpoDaProposta),
-        ["PublicarVersaoDoTermoRequest"] = (typeof(PublicarVersaoDoTermoRequest), () => new() { ["texto"] = TextoDoTermo, ["ato"] = "Portaria 1/2026", ["versaoVigenteEsperadaId"] = null }),
+        ["PublicarVersaoDoTermoRequest"] = (typeof(PublicarVersaoDoTermoRequest), () => new() { ["texto"] = TextoDoTermo, ["ato"] = "Portaria 1/2026", ["exigeNovoAceiteDeQuemJaTemAcesso"] = true, ["versaoVigenteEsperadaId"] = null }),
         ["RecusarEtapaDaVersaoRequest"] = (typeof(RecusarEtapaDaVersaoRequest), () => new() { ["etapa"] = "GESTAO_DE_ACESSOS", ["motivo"] = "Motivo." }),
         ["RecusarPedidoDeConcessaoRequest"] = (typeof(RecusarPedidoDeConcessaoRequest), () => new() { ["motivo"] = "Motivo." }),
         ["RemoverPermissoesRequest"] = (typeof(RemoverPermissoesRequest), () => new() { ["permissoes"] = new JsonArray("A"), ["motivo"] = "Motivo.", ["categoria"] = "ERRO_DE_COMPOSICAO" }),
@@ -82,7 +82,7 @@ public sealed class PedidoSemCampoTests
         ["IniciarInstalacaoRequest"] = ["numeroDoDocumento"],
         ["MotivoDaContencaoRequest"] = ["motivo"],
         ["ProporVersaoRequest"] = ["descricao", "nome", "permissoes", "protocolo"],
-        ["PublicarVersaoDoTermoRequest"] = ["ato", "texto"],
+        ["PublicarVersaoDoTermoRequest"] = ["ato", "texto", "exigeNovoAceiteDeQuemJaTemAcesso"],
         ["RecusarEtapaDaVersaoRequest"] = ["etapa", "motivo"],
         ["RecusarPedidoDeConcessaoRequest"] = ["motivo"],
         ["RemoverPermissoesRequest"] = ["motivo", "permissoes"],
@@ -132,7 +132,7 @@ public sealed class PedidoSemCampoTests
     {
         var pedido = (PublicarVersaoDoTermoRequest)Ausente("PublicarVersaoDoTermoRequest", "texto", "ato");
 
-        Result<ConteudoDoTermo> resultado = ConteudoDoTermo.Criar(pedido.Texto, pedido.Ato, new Autorizacao.Application.TextoFormatado.ConferenciaDoTextoFormatado());
+        Result<ConteudoDoTermo> resultado = ConteudoDoTermo.Criar(pedido.Texto, pedido.Ato, pedido.ExigeNovoAceiteDeQuemJaTemAcesso, new Autorizacao.Application.TextoFormatado.ConferenciaDoTextoFormatado());
 
         Resumo(resultado.Errors).Should().Equal(("texto", TermoErrorCodes.TextoInvalido), ("ato", TermoErrorCodes.AtoInvalido));
     }

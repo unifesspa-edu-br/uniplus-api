@@ -11,13 +11,32 @@ public static class TermoMapping
     {
         ArgumentNullException.ThrowIfNull(v);
 
-        return new VersaoDoTermoDto(v.Id, v.Numero, v.Texto, v.Resumo, v.Ato, v.PublicadaEm, v.Id == vigenteId);
+        return new VersaoDoTermoDto
+        {
+            Id = v.Id,
+            Numero = v.Numero,
+            Texto = v.Texto,
+            Resumo = v.Resumo,
+            Ato = v.Ato,
+            PublicadaEm = v.PublicadaEm,
+            Vigente = v.Id == vigenteId,
+            ExigeNovoAceiteDeQuemJaTemAcesso = v.ExigeNovoAceite,
+        };
     }
 
     public static VersaoDoTermoResumoDto ToResumo(VersaoDoTermoDeConfidencialidade v, Guid? vigenteId)
     {
         ArgumentNullException.ThrowIfNull(v);
 
-        return new VersaoDoTermoResumoDto(v.Id, v.Numero, v.Resumo, v.Ato, v.PublicadaEm, v.Id == vigenteId);
+        return new VersaoDoTermoResumoDto
+        {
+            Id = v.Id,
+            Numero = v.Numero,
+            Resumo = v.Resumo,
+            Ato = v.Ato,
+            PublicadaEm = v.PublicadaEm,
+            Vigente = v.Id == vigenteId,
+            ExigeNovoAceiteDeQuemJaTemAcesso = v.ExigeNovoAceite,
+        };
     }
 }

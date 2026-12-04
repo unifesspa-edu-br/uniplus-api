@@ -36,7 +36,7 @@ public sealed class PublicacaoDoTermo
     internal async Task<Result<VersaoDoTermoDto>> PublicarAsync(
         PublicarVersaoDoTermoDeConfidencialidadeCommand command, Identidade autor, CancellationToken cancellationToken)
     {
-        Result<ConteudoDoTermo> conteudo = ConteudoDoTermo.Criar(command.Texto, command.Ato, _conferencia);
+        Result<ConteudoDoTermo> conteudo = ConteudoDoTermo.Criar(command.Texto, command.Ato, command.ExigeNovoAceite, _conferencia);
         if (conteudo.IsFailure)
         {
             return Result<VersaoDoTermoDto>.ValidationFailure(conteudo.Errors);

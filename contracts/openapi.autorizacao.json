@@ -10939,6 +10939,7 @@
         "required": [
           "texto",
           "ato",
+          "exigeNovoAceiteDeQuemJaTemAcesso",
           "versaoVigenteEsperadaId"
         ],
         "type": "object",
@@ -10950,6 +10951,10 @@
           "ato": {
             "type": "string",
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "exigeNovoAceiteDeQuemJaTemAcesso": {
+            "type": "boolean",
+            "description": "Obrigat\u00F3rio; informe se quem j\u00E1 tem acesso precisa aceitar a vers\u00E3o novamente. Ausente ou nulo \u00E9 recusado (422)."
           },
           "versaoVigenteEsperadaId": {
             "type": [
@@ -12195,7 +12200,8 @@
           "resumo",
           "ato",
           "publicadaEm",
-          "vigente"
+          "vigente",
+          "exigeNovoAceiteDeQuemJaTemAcesso"
         ],
         "type": "object",
         "properties": {
@@ -12222,6 +12228,9 @@
           },
           "vigente": {
             "type": "boolean"
+          },
+          "exigeNovoAceiteDeQuemJaTemAcesso": {
+            "type": "boolean"
           }
         }
       },
@@ -12232,7 +12241,8 @@
           "resumo",
           "ato",
           "publicadaEm",
-          "vigente"
+          "vigente",
+          "exigeNovoAceiteDeQuemJaTemAcesso"
         ],
         "type": "object",
         "properties": {
@@ -12255,6 +12265,9 @@
             "format": "date-time"
           },
           "vigente": {
+            "type": "boolean"
+          },
+          "exigeNovoAceiteDeQuemJaTemAcesso": {
             "type": "boolean"
           }
         }

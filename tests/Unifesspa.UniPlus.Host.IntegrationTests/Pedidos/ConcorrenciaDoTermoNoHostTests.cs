@@ -38,7 +38,7 @@ public sealed class ConcorrenciaDoTermoNoHostTests : TermoNoHostTestBase
         await using TransacaoRetidaDeTeste criacao = await TransacaoRetidaDeTeste.AbrirAsync(Fixture.Factory.Services);
         PedidoDeConcessao pedido = await CriarNaTransacaoAsync(criacao.Servicos, perfil, EscopoDaConcessao.DaUnidade(unidade));
 
-        Task<HttpResponseMessage> publicacao = PublicarAsync(diogo, "segunda versão", Vigente!.Id);
+        Task<HttpResponseMessage> publicacao = PublicarAsync(diogo, "segunda versão", Vigente!.Id, false);
         await criacao.AguardarBloqueioAsync();
         publicacao.IsCompleted.Should().BeFalse();
         await criacao.ConfirmarAsync();
@@ -71,7 +71,7 @@ public sealed class ConcorrenciaDoTermoNoHostTests : TermoNoHostTestBase
         await using TransacaoRetidaDeTeste primeira = await TransacaoRetidaDeTeste.AbrirAsync(Fixture.Factory.Services);
         await PublicarNaTransacaoAsync(primeira.Servicos);
 
-        Task<HttpResponseMessage> segunda = PublicarAsync(diogo, "concorrente", Vigente!.Id);
+        Task<HttpResponseMessage> segunda = PublicarAsync(diogo, "concorrente", Vigente!.Id, false);
         await primeira.AguardarBloqueioAsync();
         await primeira.ConfirmarAsync();
 
@@ -84,10 +84,10 @@ public sealed class ConcorrenciaDoTermoNoHostTests : TermoNoHostTestBase
     {
         using HttpClient diogo = await PublicadorAsync();
         string chave = Guid.NewGuid().ToString();
-        JsonElement nova = await CorpoAsync(await PublicarAsync(diogo, "segunda versão", Vigente!.Id, chave), HttpStatusCode.Created);
+        JsonElement nova = await CorpoAsync(await PublicarAsync(diogo, "segunda versão", Vigente!.Id, false, chave), HttpStatusCode.Created);
 
         // Executada de novo, a publicação seria recusada: a vigente esperada já não é a vigente.
-        JsonElement repetida = await CorpoAsync(await PublicarAsync(diogo, "segunda versão", Vigente.Id, chave), HttpStatusCode.Created);
+        JsonElement repetida = await CorpoAsync(await PublicarAsync(diogo, "segunda versão", Vigente.Id, false, chave), HttpStatusCode.Created);
 
         repetida.GetProperty("id").GetGuid().Should().Be(nova.GetProperty("id").GetGuid());
         (await ContarVersoesAsync()).Should().Be(2, "a repetição não gravou outra versão");
@@ -100,7 +100,7 @@ public sealed class ConcorrenciaDoTermoNoHostTests : TermoNoHostTestBase
         using HttpClient betina = Cliente(Betina);
         string chave = Guid.NewGuid().ToString();
         Guid anterior = Vigente!.Id;
-        await TermoNoHostDeTeste.PublicarAsync(Fixture.Factory.Services, "segunda versão");
+        await TermoNoHostDeTeste.PublicarSemExigirNovoAceiteAsync(Fixture.Factory.Services, "segunda versão");
         await ConferirAsync(await PedirAsync(betina, perfil, unidade, anterior, chave: chave), HttpStatusCode.Conflict, "pedido.termo_divergente");
 
         // O 409 não grava nada e por isso não fica guardado na chave (ADR-0027): sem versão vigente, a mesma chave executa
@@ -150,7 +150,7 @@ public sealed class ConcorrenciaDoTermoNoHostTests : TermoNoHostTestBase
         ITermoDeConfidencialidadeRepository termos = servicos.GetRequiredService<ITermoDeConfidencialidadeRepository>();
         (TermoDeConfidencialidade termo, VersaoDoTermoDeConfidencialidade? vigente) = await termos.ObterParaPublicarAsync();
         VersaoDoTermoDeConfidencialidade nova = termo.Publicar(
-            ConteudoDoTermo.Criar(TermoNoHostDeTeste.Texto("publicada na transação retida"), TermoNoHostDeTeste.Ato, servicos.GetRequiredService<IConferenciaDoTextoFormatado>()).Value!,
+            ConteudoDoTermo.Criar(TermoNoHostDeTeste.Texto("publicada na transação retida"), TermoNoHostDeTeste.Ato, false, servicos.GetRequiredService<IConferenciaDoTextoFormatado>()).Value!,
             new Identidade(TestAuthHandler.DefaultIssuer, Diogo.ContaId.ToString()), vigente, vigente?.Id, DateTimeOffset.UtcNow).Value!;
         await termos.AdicionarVersaoAsync(nova);
         await servicos.GetRequiredService<UniPlusDbContext>().SaveChangesAsync();

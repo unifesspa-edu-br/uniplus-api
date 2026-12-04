@@ -28,9 +28,10 @@ public sealed class PublicacaoDoTermoTests
     [Fact(DisplayName = "A primeira publicação grava a versão 1, vigente, com o resumo do texto devolvido")]
     public async Task Publicar_Primeira_Grava()
     {
-        Result<VersaoDoTermoDto> resultado = await PublicarAsync(new(TermosDeTeste.Texto(), TermosDeTeste.Ato, null));
+        Result<VersaoDoTermoDto> resultado = await PublicarAsync(new(TermosDeTeste.Texto(), TermosDeTeste.Ato, true, null));
 
-        resultado.Value!.Numero.Should().Be(1);
+        resultado.Value!.ExigeNovoAceiteDeQuemJaTemAcesso.Should().BeTrue();
+        resultado.Value.Numero.Should().Be(1);
         resultado.Value.Vigente.Should().BeTrue();
         resultado.Value.Resumo.Should().Be(Domain.ValueObjects.ConteudoDoTermo.Resumir(resultado.Value.Texto));
         await _termos.Received(1).AdicionarVersaoAsync(Arg.Any<VersaoDoTermoDeConfidencialidade>(), Arg.Any<CancellationToken>());
@@ -40,7 +41,7 @@ public sealed class PublicacaoDoTermoTests
     [Fact(DisplayName = "O texto inválido é recusado antes de travar a vigência")]
     public async Task Publicar_TextoInvalido_NaoTrava()
     {
-        Result<VersaoDoTermoDto> resultado = await PublicarAsync(new("curto", TermosDeTeste.Ato, null));
+        Result<VersaoDoTermoDto> resultado = await PublicarAsync(new("curto", TermosDeTeste.Ato, true, null));
 
         resultado.Error!.Code.Should().Be(TermoErrorCodes.TextoInvalido);
         await _termos.DidNotReceive().ObterParaPublicarAsync(Arg.Any<CancellationToken>());
@@ -49,7 +50,7 @@ public sealed class PublicacaoDoTermoTests
     [Fact(DisplayName = "O formato recusado não lê nem grava a versão")]
     public async Task Publicar_FormatoInvalido_NaoLeNemGrava()
     {
-        Result<VersaoDoTermoDto> resultado = await PublicarAsync(new(TermosDeTeste.Texto() + "\n![imagem](https://exemplo.test/a)", "", null));
+        Result<VersaoDoTermoDto> resultado = await PublicarAsync(new(TermosDeTeste.Texto() + "\n![imagem](https://exemplo.test/a)", "", true, null));
 
         resultado.Errors.Select(e => e.Field).Should().Equal("texto", "ato");
         await _termos.DidNotReceive().ObterParaPublicarAsync(Arg.Any<CancellationToken>());
@@ -57,10 +58,22 @@ public sealed class PublicacaoDoTermoTests
         _unidade.Gravacoes.Should().Be(0);
     }
 
+    [Fact(DisplayName = "Os três campos inválidos são recusados antes de acessar o repositório")]
+    public async Task Publicar_TresCamposInvalidos_RecusaAntesDaTrava()
+    {
+        Result<VersaoDoTermoDto> resultado = await PublicarAsync(new("curto", "", null, null));
+
+        resultado.Errors.Select(e => e.Field).Should().Equal("texto", "ato", "exigeNovoAceiteDeQuemJaTemAcesso");
+        resultado.Errors[2].Error.Code.Should().Be(CodigosDeValidacao.Obrigatorio);
+        await _termos.DidNotReceiveWithAnyArgs().ObterParaPublicarAsync(default);
+        await _termos.DidNotReceiveWithAnyArgs().AdicionarVersaoAsync(default!, default);
+        _unidade.Gravacoes.Should().Be(0);
+    }
+
     [Fact(DisplayName = "A vigente esperada errada é recusada sem gravar, com o rastreamento descartado")]
     public async Task Publicar_VigenteAlterada_Descarta()
     {
-        Result<VersaoDoTermoDto> resultado = await PublicarAsync(new(TermosDeTeste.Texto(), TermosDeTeste.Ato, Guid.NewGuid()));
+        Result<VersaoDoTermoDto> resultado = await PublicarAsync(new(TermosDeTeste.Texto(), TermosDeTeste.Ato, true, Guid.NewGuid()));
 
         resultado.Error!.Code.Should().Be(TermoErrorCodes.VigenteAlterado);
         (_unidade.Gravacoes, _unidade.Descartes).Should().Be((0, 1));
@@ -71,7 +84,7 @@ public sealed class PublicacaoDoTermoTests
     {
         _unidade.Falha = new DbUpdateConcurrencyException();
 
-        Result<VersaoDoTermoDto> resultado = await PublicarAsync(new(TermosDeTeste.Texto(), TermosDeTeste.Ato, null));
+        Result<VersaoDoTermoDto> resultado = await PublicarAsync(new(TermosDeTeste.Texto(), TermosDeTeste.Ato, true, null));
 
         resultado.Error!.Code.Should().Be(TermoErrorCodes.ConflitoDeConcorrencia);
         _unidade.Descartes.Should().Be(1);
@@ -81,7 +94,7 @@ public sealed class PublicacaoDoTermoTests
     public async Task Publicar_SemAutor_Recusa()
     {
         Result<VersaoDoTermoDto> resultado = await PublicarVersaoDoTermoDeConfidencialidadeCommandHandler.Handle(
-            new(TermosDeTeste.Texto(), TermosDeTeste.Ato, null), Publicacao(), new Usuario(null), CancellationToken.None);
+            new(TermosDeTeste.Texto(), TermosDeTeste.Ato, true, null), Publicacao(), new Usuario(null), CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(TermoErrorCodes.AutorNaoIdentificado);
     }

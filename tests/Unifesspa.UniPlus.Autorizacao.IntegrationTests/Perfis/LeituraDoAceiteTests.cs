@@ -21,7 +21,7 @@ public sealed class LeituraDoAceiteTests(AutorizacaoEndpointFixture fixture)
     public async Task Listar_ComVersaoSemAceite_ApenasProtegidoEGovernancaAguardam()
     {
         await using CenarioDaLeituraDoAceite cenario = await CenarioDaLeituraDoAceite.CriarAsync(fixture);
-        await cenario.PublicarAsync();
+        await cenario.PublicarAsync(true);
         IReadOnlyList<ConcessaoAtiva> concessoes = await cenario.LerAsync();
         concessoes.Single(c => c.PerfilId == cenario.Protegido).AguardaAceiteDoTermo.Should().BeTrue();
         concessoes.Single(c => c.PerfilId == cenario.Governanca).AguardaAceiteDoTermo.Should().BeTrue();
@@ -34,7 +34,7 @@ public sealed class LeituraDoAceiteTests(AutorizacaoEndpointFixture fixture)
     public async Task Listar_ComAceiteNoPedidoOuNoUso_NinguemAguarda(bool noPedido)
     {
         await using CenarioDaLeituraDoAceite cenario = await CenarioDaLeituraDoAceite.CriarAsync(fixture);
-        await cenario.PublicarAsync();
+        await cenario.PublicarAsync(true);
         await cenario.AceitarAsync(noPedido, cenario.Conta, 1);
         (await cenario.LerAsync()).Should().NotBeEmpty().And.OnlyContain(c => !c.AguardaAceiteDoTermo);
     }
@@ -45,7 +45,7 @@ public sealed class LeituraDoAceiteTests(AutorizacaoEndpointFixture fixture)
     public async Task Listar_ComAceiteDeOutraPessoaOuNumeroMenor_ContinuaPendente(bool outraPessoa)
     {
         await using CenarioDaLeituraDoAceite cenario = await CenarioDaLeituraDoAceite.CriarAsync(fixture);
-        await cenario.PublicarAsync();
+        await cenario.PublicarAsync(true);
         await cenario.AceitarAsync(false, outraPessoa ? "leandro.viana" : cenario.Conta, outraPessoa ? 1 : 0);
         (await cenario.LerAsync()).Single(c => c.PerfilId == cenario.Protegido).AguardaAceiteDoTermo.Should().BeTrue();
     }
@@ -54,7 +54,7 @@ public sealed class LeituraDoAceiteTests(AutorizacaoEndpointFixture fixture)
     public async Task Listar_PerfilSuspenso_ContinuaListadoSemPermissoes()
     {
         await using CenarioDaLeituraDoAceite cenario = await CenarioDaLeituraDoAceite.CriarAsync(fixture);
-        await cenario.PublicarAsync();
+        await cenario.PublicarAsync(true);
         await cenario.SuspenderAsync(cenario.Protegido);
         ConcessaoAtiva concessao = (await cenario.LerAsync()).Single(c => c.PerfilId == cenario.Protegido);
         concessao.Permissoes.Should().BeEmpty();
@@ -65,7 +65,7 @@ public sealed class LeituraDoAceiteTests(AutorizacaoEndpointFixture fixture)
     public async Task Listar_GovernancaSuspensa_AguardaMesmoSemPermissoes()
     {
         await using CenarioDaLeituraDoAceite cenario = await CenarioDaLeituraDoAceite.CriarAsync(fixture);
-        await cenario.PublicarAsync();
+        await cenario.PublicarAsync(true);
         await cenario.SuspenderAsync(cenario.Governanca);
         ConcessaoAtiva concessao = (await cenario.LerAsync()).Single(c => c.PerfilId == cenario.Governanca);
         concessao.Permissoes.Should().BeEmpty();
@@ -76,7 +76,7 @@ public sealed class LeituraDoAceiteTests(AutorizacaoEndpointFixture fixture)
     public async Task Listar_ConcessoesComTermo_ExecutaUmaInstrucao()
     {
         await using CenarioDaLeituraDoAceite cenario = await CenarioDaLeituraDoAceite.CriarAsync(fixture);
-        await cenario.PublicarAsync();
+        await cenario.PublicarAsync(true);
         using ContagemDasConsultas contagem = new();
         await cenario.LerAsync();
         contagem.Total.Should().Be(1);

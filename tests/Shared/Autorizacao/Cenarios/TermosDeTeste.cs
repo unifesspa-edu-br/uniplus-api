@@ -22,5 +22,5 @@ internal static class TermosDeTeste
     public static VersaoDoTermoDeConfidencialidade Publicada(string marca = "primeira versão") =>
         TermoDeConfidencialidade.RegistroInicial().Publicar(Conteudo(marca), Autor, null, null, PublicadoEm).Value!;
 
-    public static ConteudoDoTermo Conteudo(string marca = "primeira versão") => ConteudoDoTermo.Criar(Texto(marca), Ato, new ConferenciaDoTextoFormatado()).Value!;
+    public static ConteudoDoTermo Conteudo(string marca = "primeira versão") => ConteudoDoTermo.Criar(Texto(marca), Ato, true, new ConferenciaDoTextoFormatado()).Value!;
 }

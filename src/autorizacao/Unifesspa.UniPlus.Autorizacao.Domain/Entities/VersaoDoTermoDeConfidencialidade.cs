@@ -25,6 +25,8 @@ public sealed class VersaoDoTermoDeConfidencialidade : IForensicEntity
     /// <summary>O ato institucional que aprova a versão.</summary>
     public string Ato { get; private init; } = string.Empty;
 
+    public bool ExigeNovoAceite { get; private init; }
+
     public string AutorEmissor { get; private init; } = string.Empty;
 
     public string AutorContaId { get; private init; } = string.Empty;
@@ -46,6 +48,7 @@ public sealed class VersaoDoTermoDeConfidencialidade : IForensicEntity
             Texto = conteudo.Texto,
             Resumo = conteudo.Resumo,
             Ato = conteudo.Ato,
+            ExigeNovoAceite = conteudo.ExigeNovoAceite,
             AutorEmissor = autor.Emissor,
             AutorContaId = autor.ContaId,
             AutorNome = autor.Nome,
