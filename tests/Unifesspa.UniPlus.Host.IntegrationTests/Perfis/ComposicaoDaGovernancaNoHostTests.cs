@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Autorizacao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
+using Unifesspa.UniPlus.Host.IntegrationTests.Pedidos;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
@@ -106,6 +107,7 @@ public sealed class ComposicaoDaGovernancaNoHostTests
     [InlineData(TipoDeGovernanca.GestorDeProtecaoDeDados)]
     public async Task CatalogoDePermissoes_ConsultadoPelosTresPerfis(TipoDeGovernanca governanca)
     {
+        await TermoNoHostDeTeste.ReiniciarAsync(_fixture.Factory.Services);
         string contaId = $"catalogo.{governanca}".ToLowerInvariant();
         await ConcessoesDeTeste.RemoverDaPessoaAsync(_fixture.Factory.Services, contaId);
         await ConcessoesDeTeste.ConcederGovernancaAsync(_fixture.Factory.Services, contaId, governanca);

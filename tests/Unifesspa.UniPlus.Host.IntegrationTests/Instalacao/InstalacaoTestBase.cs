@@ -67,7 +67,7 @@ public abstract partial class InstalacaoTestBase
     {
         await ConcessoesDeTeste.ConcederGovernancaAsync(
             Fixture.Factory.Services, Isabella.ContaId.ToString(), TipoDeGovernanca.RepresentanteDoControlador);
-        return Cliente(Isabella, papel: false);
+        return await AceitesNoHostDeTeste.PrepararAsync(Cliente(Isabella, papel: false));
     }
 
     private protected HttpClient Cliente(Persona persona, bool papel = true, string? email = null, string emailVerificado = "true")

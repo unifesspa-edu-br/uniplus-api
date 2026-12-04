@@ -47,7 +47,7 @@ public abstract class ProvidenciasNoHostTestBase : PedidosDeConcessaoTestBase
         await ConcessoesDeTeste.ConcederGovernancaAsync(Fixture.Factory.Services, Cecilia.ContaId.ToString(), TipoDeGovernanca.GestorDeProtecaoDeDados, Cecilia.Email);
         return new Governanca(
             await ClienteComPermissoesAsync(Diogo, Administrar), await ClienteComPermissoesAsync(Isabella, Administrar),
-            await ClienteComPermissoesAsync(Betina, Administrar), await ClienteComPermissoesAsync(Marlene, AprovarProtecaoDeDados), Cliente(Cecilia));
+            await ClienteComPermissoesAsync(Betina, Administrar), await ClienteComPermissoesAsync(Marlene, AprovarProtecaoDeDados), await AceitesNoHostDeTeste.PrepararAsync(Cliente(Cecilia)));
     }
 
     /// <summary>A concessão de Leandro num perfil sensível novo, com o e-mail dele e o fim da vigência informado.</summary>
@@ -57,6 +57,7 @@ public abstract class ProvidenciasNoHostTestBase : PedidosDeConcessaoTestBase
 
     private protected static async Task<Guid> SolicitarAsync(HttpClient gestorDeProtecaoDeDados, Guid concessaoId)
     {
+        await AceitesNoHostDeTeste.RegistrarSePendenteAsync(gestorDeProtecaoDeDados);
         using HttpResponseMessage resposta = await SolicitarBrutoAsync(gestorDeProtecaoDeDados, concessaoId);
         return (await CorpoAsync(resposta, HttpStatusCode.Created)).GetProperty("id").GetGuid();
     }

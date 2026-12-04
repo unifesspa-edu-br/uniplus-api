@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
+using Unifesspa.UniPlus.Host.IntegrationTests.Pedidos;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 using Resposta = (System.Net.HttpStatusCode Status, string Corpo);
@@ -67,13 +68,13 @@ public sealed class ConcorrenciaDaReclassificacaoNoHostTests : ReclassificacaoNo
         Envio nova = await NovaVersaoAprovadaPelaGestaoAsync();
         using HttpClient protecao = await ProtecaoAsync();
         HttpStatusCode? antes = null;
-
         await EnquantoEmEsperaAsync(
             nova.PerfilId,
             ImplantarRealAsync,
             async () => antes = (await LerRespostaAsync(AprovarBrutoAsync(protecao, nova, EtapaProtecao))).Status);
 
         antes.Should().Be(HttpStatusCode.ServiceUnavailable);
+        await AceitesNoHostDeTeste.RegistrarSePendenteAsync(protecao);
         await AprovarAsync(protecao, nova, EtapaProtecao);
         await ConcederDepoisAsync(new Cenario(nova.PerfilId, await SemearUnidadeAsync(), new Dictionary<Persona, Guid>()), Betina);
         (await ReclassificacoesAsync(nova.PerfilId)).Should().Be(1);

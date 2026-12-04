@@ -122,6 +122,7 @@ public sealed class GovernancaDesignadaAposAInstalacaoTests : InstalacaoTestBase
 
     private static async Task<string> AprovarAsync(HttpClient decisor, Guid id)
     {
+        await AceitesNoHostDeTeste.RegistrarSePendenteAsync(decisor);
         using HttpResponseMessage resposta = await PedidosDeConcessaoTestBase.EnviarAsync(decisor, HttpMethod.Post, $"{Pedidos}/{id}/aprovacoes");
         return (await PedidosDeConcessaoTestBase.CorpoAsync(resposta, HttpStatusCode.OK)).GetProperty("situacao").GetProperty("codigo").GetString()!;
     }
