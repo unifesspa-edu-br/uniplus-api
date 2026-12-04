@@ -46,6 +46,12 @@ internal static class ReferenciaReservaDemograficaErrorMappings
                 "uniplus.configuracao.referencia_reserva_demografica.base_legal_tamanho",
                 "Tamanho da base legal inválido")),
 
+        new(ReferenciaReservaDemograficaErrorCodes.RemocaoBloqueadaPorProcessoSeletivo,
+            new DomainErrorMapping(
+                StatusCodes.Status409Conflict,
+                "uniplus.configuracao.referencia_reserva_demografica.remocao_bloqueada_por_processo_seletivo",
+                "Referência demográfica citada por processo seletivo")),
+
         new(ReferenciaReservaDemograficaErrorCodes.NaoEncontrada,
             new DomainErrorMapping(
                 StatusCodes.Status404NotFound,

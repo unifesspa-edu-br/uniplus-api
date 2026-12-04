@@ -7922,6 +7922,21 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.referencia_reserva_demografica.remocao_bloqueada_por_processo_seletivo",
+      "requisitos": [
+        "UNI-REQ-0603"
+      ],
+      "oQueAconteceu": [
+        "A exclusão de referência demográfica foi recusada porque sua identidade é citada em distribuição de vagas de pelo menos um processo seletivo não excluído. O processo guarda essa identidade para identificar a referência usada no cálculo da reserva de vagas; excluí-la deixaria o processo apontando para um cadastro inexistente, e um novo cadastro com o mesmo código teria outra identidade. O rascunho de processo seletivo ainda não publicado, documento de configuração em elaboração, não impede a exclusão; impedem os processos seletivos registrados que a mensagem identifica ou conta."
+      ],
+      "comoResolver": [
+        "A mensagem mostra, pelo identificador, até cinco processos já publicados que citam a referência demográfica, e informa quantos outros a citam. Os processos ainda não publicados são apenas contados, porque só quem configura processos na unidade dona pode vê-los. Num processo ainda não publicado e não cancelado, quem configura na unidade dona retira ou substitui a referência na distribuição de vagas. Num processo publicado, a retirada só é possível por retificação. Num processo encerrado ou cancelado, publicado antes ou não, não há retificação nem outra alteração: a referência demográfica faz parte do histórico dele e não pode ser excluída. Depois que nenhum processo não excluído citar a referência demográfica, tente excluir de novo."
+      ],
+      "ondeAparece": [
+        "Exclusão de referência demográfica"
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.termo_consentimento.base_legal_tamanho",
       "requisitos": [],
       "oQueAconteceu": [

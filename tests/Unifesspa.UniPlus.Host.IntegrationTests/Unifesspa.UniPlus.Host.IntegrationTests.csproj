@@ -45,6 +45,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Shared/DadosDeModalidadeDeTeste.cs" Link="DadosDeModalidadeDeTeste.cs" />
+    <Compile Include="../Shared/ModalidadesNoCadastroDeTeste.cs" Link="ModalidadesNoCadastroDeTeste.cs" />
+    <Compile Include="../Shared/RegrasDeAplicabilidadeDeTeste.cs" Link="RegrasDeAplicabilidadeDeTeste.cs" />
+    <Compile Include="../Shared/OfertaCursoDeTeste.cs" Link="OfertaCursoDeTeste.cs" />
     <Compile Include="../Shared/EnumsDePermissoesDoProduto.cs" Link="EnumsDePermissoesDoProduto.cs" />
     <Compile Include="../Shared/OrigensDoTipoDeFaseDeTeste.cs" Link="OrigensDoTipoDeFaseDeTeste.cs" />
     <Compile Include="../Shared/ProtecaoDoDocumentoDeTeste.cs" Link="ProtecaoDoDocumentoDeTeste.cs" />
