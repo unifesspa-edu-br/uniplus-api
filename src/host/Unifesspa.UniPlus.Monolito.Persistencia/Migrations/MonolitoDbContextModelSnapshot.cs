@@ -1889,7 +1889,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Id = new Guid("019a0000-0000-7000-8000-000000000001"),
                             Ativo = true,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 10, 28, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Descricao = "Opera as concessões de acesso, mantém os perfis de acesso e publica o termo de responsabilidade.",
+                            Descricao = "Opera as concessões de acesso, mantém os perfis de acesso e publica o Termo de Confidencialidade e Responsabilidade.",
                             Governanca = "GESTOR_DE_ACESSOS",
                             Nome = "Gestor de acessos"
                         },

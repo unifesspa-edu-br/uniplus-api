@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 
 /// <summary>
-/// A leitura do termo de responsabilidade que a criação do pedido confere e fixa. Só o pedido de perfil protegido lê a vigência, e a lê
+/// A leitura do Termo de Confidencialidade e Responsabilidade que a criação do pedido confere e fixa. Só o pedido de perfil protegido lê a vigência, e a lê
 /// com <c>FOR SHARE</c> até o fim da transação, depois da trava do perfil e antes da inserção do pedido (ADR-0162): a
 /// publicação concorrente espera esta criação, e a criação que chega durante a publicação espera e relê a versão nova.
 /// </summary>

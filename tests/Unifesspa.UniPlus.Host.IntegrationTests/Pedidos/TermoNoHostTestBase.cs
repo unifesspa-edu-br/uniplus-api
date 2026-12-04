@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
 /// <summary>
-/// Base das suítes do termo de responsabilidade pelo host real: a publicação pela rota, a leitura da versão fixada no
+/// Base das suítes do Termo de Confidencialidade e Responsabilidade pelo host real: a publicação pela rota, a leitura da versão fixada no
 /// pedido e o pedido protegido de cada caso da ordem documento, aceite e gestor.
 /// </summary>
 public abstract class TermoNoHostTestBase : PedidosDeConcessaoTestBase, IAsyncLifetime

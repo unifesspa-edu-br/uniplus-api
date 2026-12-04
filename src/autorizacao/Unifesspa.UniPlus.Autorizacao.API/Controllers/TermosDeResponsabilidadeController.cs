@@ -18,7 +18,7 @@ using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// O termo de responsabilidade sob <c>/api/autorizacao/termos-de-responsabilidade</c>: o gestor de acessos publica versões
+/// O Termo de Confidencialidade e Responsabilidade sob <c>/api/autorizacao/termos-de-responsabilidade</c>: o gestor de acessos publica versões
 /// imutáveis, e quem pede acesso a dado pessoal ou sensível lê a vigente; o beneficiário lê a versão fixada no pedido.
 /// </summary>
 /// <remarks>

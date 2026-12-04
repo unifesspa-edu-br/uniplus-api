@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 
 /// <summary>
-/// O termo de responsabilidade no banco do host sob teste: volta ao estado da carga inicial, publica versões como a
+/// O Termo de Confidencialidade e Responsabilidade no banco do host sob teste: volta ao estado da carga inicial, publica versões como a
 /// produção (pelo agregado, sob a trava exclusiva) e informa a versão que um pedido fixou ou que a criação deve apresentar.
 /// </summary>
 internal static class TermoNoHostDeTeste
@@ -23,7 +23,7 @@ internal static class TermoNoHostDeTeste
     private static readonly Identidade Publicador = new(TestAuthHandler.DefaultIssuer, "diogo.souza", "Diogo Bruno Filipe Souza");
 
     public static string Texto(string marca) =>
-        $"Termo de responsabilidade ({marca}). Declaro que usarei o acesso concedido somente para as finalidades da minha função, "
+        $"Termo de Confidencialidade e Responsabilidade ({marca}). Declaro que usarei o acesso concedido somente para as finalidades da minha função, "
         + "que guardarei sigilo sobre os dados pessoais a que tiver acesso e que comunicarei à unidade responsável qualquer incidente de segurança.";
 
     /// <summary>Apaga os aceites, as exceções da instalação e as versões, e deixa o registro sem vigente.</summary>

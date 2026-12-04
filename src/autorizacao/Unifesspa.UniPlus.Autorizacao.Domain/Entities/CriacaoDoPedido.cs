@@ -7,8 +7,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// A criação do pedido de concessão: confere o perfil, o escopo, a justificativa, a validade e o beneficiário, acumulando toda
-/// violação independente num só conjunto de erros (ADR-0125), e só então cria o pedido. Que a unidade exista, que o termo
-/// de responsabilidade e os papéis estejam em ordem e que o pedido ativo igual não exista são conferências de quem lê o
+/// violação independente num só conjunto de erros (ADR-0125), e só então cria o pedido. Que a unidade exista, que o Termo de
+/// Confidencialidade e Responsabilidade e os papéis estejam em ordem e que o pedido ativo igual não exista são conferências de quem lê o
 /// banco, que somam as recusas delas às desta criação; o índice único continua valendo contra a corrida. O termo se fixa em
 /// seguida, por <see cref="PedidoDeConcessao.FixarTermo"/>.
 /// </summary>

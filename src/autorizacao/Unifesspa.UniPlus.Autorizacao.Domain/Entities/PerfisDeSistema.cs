@@ -24,7 +24,7 @@ public static class PerfisDeSistema
     private static readonly DadosDoPerfilDeSistema DadosDoGestorDeAcessos = new(
         GestorDeAcessosId,
         "Gestor de acessos",
-        "Opera as concessões de acesso, mantém os perfis de acesso e publica o termo de responsabilidade.");
+        "Opera as concessões de acesso, mantém os perfis de acesso e publica o Termo de Confidencialidade e Responsabilidade.");
 
     private static readonly DadosDoPerfilDeSistema DadosDoRepresentanteDoControlador = new(
         RepresentanteDoControladorId,

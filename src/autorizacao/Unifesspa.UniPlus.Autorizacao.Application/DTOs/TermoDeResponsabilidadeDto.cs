@@ -5,7 +5,7 @@ using System.ComponentModel;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
-/// Uma versão publicada do termo de responsabilidade. O resumo é o SHA-256, em hexadecimal minúsculo, dos bytes UTF-8 do
+/// Uma versão publicada do Termo de Confidencialidade e Responsabilidade. O resumo é o SHA-256, em hexadecimal minúsculo, dos bytes UTF-8 do
 /// texto devolvido, que já vem normalizado: quem recebe recalcula o resumo sem normalizar de novo. O autor da publicação
 /// fica gravado para auditoria e não é exposto.
 /// </summary>

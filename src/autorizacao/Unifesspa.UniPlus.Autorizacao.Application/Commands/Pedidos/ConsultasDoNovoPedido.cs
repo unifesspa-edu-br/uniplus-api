@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Governance.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// O que a criação do pedido confere lendo o banco, na ordem das recusas: a unidade do escopo, o termo de responsabilidade, os
+/// O que a criação do pedido confere lendo o banco, na ordem das recusas: a unidade do escopo, o Termo de Confidencialidade e Responsabilidade, os
 /// papéis incompatíveis e o pedido ativo igual. Cada conferência roda quando o dado dela foi aceito, e as recusas se somam às
 /// do domínio (ADR-0125).
 /// </summary>

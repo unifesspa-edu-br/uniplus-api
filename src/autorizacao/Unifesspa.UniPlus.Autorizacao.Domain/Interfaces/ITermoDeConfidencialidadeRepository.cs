@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Pagination;
 
 /// <summary>
-/// O registro da vigência do termo de responsabilidade, as versões publicadas. A linha do
+/// O registro da vigência do Termo de Confidencialidade e Responsabilidade, as versões publicadas. A linha do
 /// registro é a trava da vigência na ordem única da ADR-0162: exclusiva na publicação, compartilhada na criação de pedido
 /// protegido.
 /// </summary>

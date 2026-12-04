@@ -53,7 +53,7 @@ public enum TipoDoEventoDoHistoricoDaConcessao
     [CodigoDeContrato("BENEFICIARIO_ACEITOU", "Beneficiário aceitou o pedido")]
     BeneficiarioAceitou = 16,
 
-    [CodigoDeContrato("TERMO_ACEITO", "Termo de responsabilidade aceito")]
+    [CodigoDeContrato("TERMO_ACEITO", "Termo de Confidencialidade e Responsabilidade aceito")]
     TermoAceito = 17,
 
     [CodigoDeContrato("ANEXO_ENVIADO", "Documento enviado")]
@@ -80,7 +80,7 @@ public enum TipoDoEventoDoHistoricoDaConcessao
     [CodigoDeContrato("PRAZO_VENCIDO_ENTRE_ETAPAS", "Prazo vencido entre as etapas")]
     PrazoVencidoEntreEtapas = 25,
 
-    [CodigoDeContrato("PEDIDO_DEVOLVIDO_POR_TERMO_EXIGIDO", "Pedido devolvido por exigência do termo de responsabilidade")]
+    [CodigoDeContrato("PEDIDO_DEVOLVIDO_POR_TERMO_EXIGIDO", "Pedido devolvido por exigência do Termo de Confidencialidade e Responsabilidade")]
     PedidoDevolvidoPorTermoExigido = 26,
 
     [CodigoDeContrato("SEGUNDA_APROVACAO_DISPENSADA", "Segunda aprovação dispensada")]
