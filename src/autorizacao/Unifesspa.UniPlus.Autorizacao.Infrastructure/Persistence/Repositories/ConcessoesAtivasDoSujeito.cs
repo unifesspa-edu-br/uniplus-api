@@ -7,6 +7,8 @@ using Unifesspa.UniPlus.Authorization.Catalogo;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Authorization.ValueObjects;
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
+using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
+using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
@@ -28,11 +30,12 @@ public sealed class ConcessoesAtivasDoSujeito : IConcessoesAtivasDoSujeito
     private readonly UniPlusDbContext _context;
     private readonly TimeProvider _relogio;
     private readonly CatalogoDaAplicacao _catalogo;
+    private readonly ICatalogoDePermissoesConsultavel _catalogoDePermissoes;
 
     private UsuarioRef? _pessoaLida;
     private IReadOnlyList<ConcessaoAtiva>? _concessoesLidas;
 
-    public ConcessoesAtivasDoSujeito(UniPlusDbContext context, TimeProvider relogio, CatalogoDaAplicacao catalogo)
+    public ConcessoesAtivasDoSujeito(UniPlusDbContext context, TimeProvider relogio, CatalogoDaAplicacao catalogo, ICatalogoDePermissoesConsultavel catalogoDePermissoes)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(relogio);
@@ -40,6 +43,7 @@ public sealed class ConcessoesAtivasDoSujeito : IConcessoesAtivasDoSujeito
         _context = context;
         _relogio = relogio;
         _catalogo = catalogo;
+        _catalogoDePermissoes = catalogoDePermissoes ?? throw new ArgumentNullException(nameof(catalogoDePermissoes));
     }
 
     public async Task<IReadOnlyList<ConcessaoAtiva>> ListarAsync(UsuarioRef pessoa, CancellationToken cancellationToken)
@@ -53,7 +57,7 @@ public sealed class ConcessoesAtivasDoSujeito : IConcessoesAtivasDoSujeito
 
         List<LinhaDoAcesso> lidas = await LerLinhasAsync(pessoa, cancellationToken).ConfigureAwait(false);
         ConferirOCatalogo(lidas);
-        _concessoesLidas = Agrupar([.. lidas.Select(static l => l.Linha).OfType<LinhaDaConcessao>()]);
+        _concessoesLidas = Agrupar(lidas);
         _pessoaLida = pessoa;
 
         return _concessoesLidas;
@@ -83,13 +87,17 @@ public sealed class ConcessoesAtivasDoSujeito : IConcessoesAtivasDoSujeito
     }
 
     // A concessão sem permissão continua listada, com a lista vazia; só o código nulo é descartado.
-    private static List<ConcessaoAtiva> Agrupar(List<LinhaDaConcessao> linhas) =>
+    private List<ConcessaoAtiva> Agrupar(List<LinhaDoAcesso> linhas) =>
     [
-        .. linhas
-            .GroupBy(l => l.Concessao)
-            .Select(g => ConcessaoAtivaDe(g.Key, [.. g.Select(l => l.Codigo).OfType<CodigoDePermissao>().Select(static c => c.Valor)])),
+        .. linhas.Where(l => l.Linha is not null)
+            .GroupBy(l => (l.Linha!.Concessao, l.AceiteValido, l.Governanca))
+            .Select(g => ConcessaoAtivaDe(g.Key.Concessao, g.Key.AceiteValido, g.Key.Governanca,
+                [.. g.Select(l => l.Linha!.Codigo).OfType<CodigoDePermissao>().Select(static c => c.Valor)])),
     ];
 
-    private static ConcessaoAtiva ConcessaoAtivaDe(ConcessaoLida c, IReadOnlyList<string> permissoes) =>
-        new(c.Id, c.PerfilId, c.VersaoId, c.PerfilNome.Valor, c.UnidadeId, c.EscopoTipo == TipoDeEscopo.Instituicao, c.ValidaAte, permissoes);
+    private ConcessaoAtiva ConcessaoAtivaDe(ConcessaoLida c, bool aceiteValido, bool governanca, IReadOnlyList<string> permissoes) =>
+        new(c.Id, c.PerfilId, c.VersaoId, c.PerfilNome.Valor, c.UnidadeId, c.EscopoTipo == TipoDeEscopo.Instituicao, c.ValidaAte, permissoes)
+        {
+            AguardaAceiteDoTermo = ExigenciaDoTermo.AguardaAceite(aceiteValido, governanca, permissoes, _catalogoDePermissoes),
+        };
 }

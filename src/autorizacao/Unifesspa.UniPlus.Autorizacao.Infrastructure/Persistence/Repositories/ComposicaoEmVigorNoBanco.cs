@@ -50,16 +50,33 @@ internal static class ComposicaoEmVigorNoBanco
         IQueryable<LinhaPlana> linhas = context.LinhasPlanas(concessoes, context.CodigosDeAcesso(concessoes, agora));
         IQueryable<ResumoSha256> impressao = context.ImplantacoesDasPermissoes.OrderByDescending(c => c.Sequencia).Select(c => c.Impressao);
 
-        return from s in context.Database.SqlQuery<int>($"SELECT 1 AS \"Value\"")
+        return context.ProjetarAcesso(linhas, impressao);
+    }
+
+    private static IQueryable<LinhaDoAcesso> ProjetarAcesso(
+        this UniPlusDbContext context, IQueryable<LinhaPlana> linhas, IQueryable<ResumoSha256> impressao)
+    {
+        return ProjetarAcesso(context.Database.SqlQuery<int>($"SELECT 1 AS \"Value\""), linhas, impressao,
+            context.Set<TermoDeConfidencialidade>(), context.Set<AceiteDoTermoDeConfidencialidade>());
+    }
+
+    private static IQueryable<LinhaDoAcesso> ProjetarAcesso(
+        IQueryable<int> origem, IQueryable<LinhaPlana> linhas, IQueryable<ResumoSha256> impressao,
+        IQueryable<TermoDeConfidencialidade> termos, IQueryable<AceiteDoTermoDeConfidencialidade> aceites) =>
+               from s in origem
                from l in linhas.DefaultIfEmpty()
                orderby l.Concessao.ConcedidaEm, l.Concessao.Id
                select new LinhaDoAcesso
                {
                    Impressao = impressao.FirstOrDefault(),
+                   Governanca = l.PerfilNome != null && l.Governanca,
+                   AceiteValido = !termos.Any(t => t.VersaoVigenteId != null)
+                       || aceites.Any(a => a.PessoaEmissor == l.Concessao.BeneficiarioEmissor
+                           && a.PessoaContaId == l.Concessao.BeneficiarioContaId
+                           && a.Numero >= ExigenciaDoTermo.NumeroExigidoParaExercicioDoPerfil),
                    Linha = l.PerfilNome == null ? null : new LinhaDaConcessao(
                        new ConcessaoLida(l.Concessao.Id, l.Concessao.PerfilId, NomeDoPerfil.Reidratar(l.PerfilNome), l.Concessao.UnidadeId, l.Concessao.EscopoTipo, l.Concessao.ValidaAte, l.Concessao.VersaoId), l.Codigo),
                };
-    }
 
     private static IQueryable<LinhaDaConcessao> ComCodigos(
         this UniPlusDbContext context, IQueryable<Concessao> concessoes, IQueryable<CodigoDaConcessao> codigos) =>
@@ -74,7 +91,7 @@ internal static class ComposicaoEmVigorNoBanco
         join p in context.Perfis on c.PerfilId equals p.Id
         join k in codigos on c.Id equals k.ConcessaoId into doCodigo
         from k in doCodigo.DefaultIfEmpty()
-        select new LinhaPlana { Concessao = c, PerfilNome = p.Nome, Codigo = k == null ? null : k.Codigo };
+        select new LinhaPlana { Concessao = c, PerfilNome = p.Nome, Governanca = p.Governanca != null, Codigo = k == null ? null : k.Codigo };
 
     /// <summary>As concessões, entre todas, que dão o código.</summary>
     public static IQueryable<Guid> ConcessoesComPermissaoEmVigor(
@@ -179,6 +196,10 @@ internal sealed class LinhaDoAcesso
     public ResumoSha256? Impressao { get; init; }
 
     public LinhaDaConcessao? Linha { get; init; }
+
+    public bool Governanca { get; init; }
+
+    public bool AceiteValido { get; init; }
 }
 
 /// <summary>A concessão e um dos seus códigos, achatados para a instrução SQL.</summary>
@@ -189,4 +210,6 @@ internal sealed class LinhaPlana
     public string PerfilNome { get; init; } = string.Empty;
 
     public CodigoDePermissao? Codigo { get; init; }
+
+    public bool Governanca { get; init; }
 }
