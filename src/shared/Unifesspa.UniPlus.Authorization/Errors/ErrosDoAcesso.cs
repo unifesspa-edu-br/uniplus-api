@@ -11,5 +11,5 @@ public static class ErrosDoAcesso
     /// <summary>Recusa sem dados pessoais para o aceite pendente.</summary>
     public static DomainError AceiteDoTermoDeConfidencialidadePendente => new(
         CodigoAceiteDoTermoDeConfidencialidadePendente,
-        "É necessário aceitar o Termo de Confidencialidade para realizar esta ação.");
+        "Para usar as ações deste perfil, leia e aceite o Termo de Confidencialidade e Responsabilidade. As demais funções do sistema continuam disponíveis.");
 }

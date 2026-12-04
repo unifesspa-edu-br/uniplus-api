@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.Profile;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
@@ -22,4 +23,9 @@ public sealed record PerfilConcedidoResponse(
     Guid? UnidadeId,
     string? UnidadeSigla,
     string? UnidadeNome,
-    DateTimeOffset? ValidaAte);
+    DateTimeOffset? ValidaAte)
+{
+    /// <summary>Indica se a concessão aguarda o aceite do termo.</summary>
+    [ObrigatorioNoContrato]
+    public bool AguardaAceiteDoTermo { get; init; }
+}

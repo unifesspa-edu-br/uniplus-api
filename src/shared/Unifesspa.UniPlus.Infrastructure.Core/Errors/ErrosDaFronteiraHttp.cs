@@ -20,7 +20,7 @@ public static class ErrosDaFronteiraHttp
         StatusCodes.Status403Forbidden, "uniplus.auth.forbidden", "Acesso negado");
 
     public static readonly DomainErrorMapping AceiteDoTermoDeConfidencialidadePendente = new(
-        StatusCodes.Status403Forbidden, ErrosDoAcesso.CodigoAceiteDoTermoDeConfidencialidadePendente, "Aceite do Termo de Confidencialidade pendente");
+        StatusCodes.Status403Forbidden, ErrosDoAcesso.CodigoAceiteDoTermoDeConfidencialidadePendente, "Aceite do termo de confidencialidade pendente");
 
     public static readonly DomainErrorMapping VersaoDeMidiaNaoSuportada = new(
         StatusCodes.Status406NotAcceptable, "uniplus.contract.versao_nao_suportada", "Versão de mídia não suportada");
