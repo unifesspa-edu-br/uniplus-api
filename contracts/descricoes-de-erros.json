@@ -5774,6 +5774,21 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.modalidade.remocao_bloqueada_por_processo_seletivo",
+      "requisitos": [
+        "UNI-REQ-0599"
+      ],
+      "oQueAconteceu": [
+        "A exclusão de modalidade foi recusada porque sua identidade é citada em qualquer um destes lugares de pelo menos um processo seletivo não excluído: modalidades selecionadas ou distribuição de vagas. O processo guarda essa identidade para definir a concorrência e a distribuição das vagas; excluí-la deixaria o processo apontando para um cadastro inexistente, e um novo cadastro com o mesmo código teria outra identidade. O rascunho de processo seletivo ainda não publicado, documento de configuração em elaboração, não impede a exclusão; impedem os processos seletivos registrados que a mensagem identifica ou conta."
+      ],
+      "comoResolver": [
+        "A mensagem mostra, pelo identificador, até cinco processos já publicados que citam a modalidade, e informa quantos outros a citam. Os processos ainda não publicados são apenas contados, porque só quem configura processos na unidade dona pode vê-los. Num processo ainda não publicado e não cancelado, quem configura na unidade dona retira a modalidade das modalidades selecionadas e da distribuição de vagas. Num processo publicado, a retirada só é possível por retificação. Num processo encerrado ou cancelado, publicado antes ou não, não há retificação nem outra alteração: a modalidade faz parte do histórico dele e não pode ser excluída. Depois que nenhum processo não excluído citar a modalidade, tente excluir de novo."
+      ],
+      "ondeAparece": [
+        "Exclusão de modalidade"
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.modalidade.remocao_bloqueada_por_referencia",
       "requisitos": [],
       "oQueAconteceu": [

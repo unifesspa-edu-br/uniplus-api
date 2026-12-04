@@ -1777,6 +1777,11 @@
       "titulo": "A modalidade legal fixa não pode ser removida"
     },
     {
+      "codigo": "uniplus.configuracao.modalidade.remocao_bloqueada_por_processo_seletivo",
+      "status": 409,
+      "titulo": "Modalidade citada por processo seletivo"
+    },
+    {
       "codigo": "uniplus.configuracao.modalidade.remocao_bloqueada_por_referencia",
       "status": 409,
       "titulo": "Não é possível remover uma modalidade referenciada por outra modalidade ativa"

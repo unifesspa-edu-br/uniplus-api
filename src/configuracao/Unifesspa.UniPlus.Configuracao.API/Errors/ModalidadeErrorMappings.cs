@@ -130,6 +130,12 @@ internal static class ModalidadeErrorMappings
                 "uniplus.configuracao.modalidade.referencia_inexistente_ou_inativa",
                 "Modalidade referenciada (origem/destino/par/fallback) inexistente ou inativa")),
 
+        new(ModalidadeErrorCodes.RemocaoBloqueadaPorProcessoSeletivo,
+            new DomainErrorMapping(
+                StatusCodes.Status409Conflict,
+                "uniplus.configuracao.modalidade.remocao_bloqueada_por_processo_seletivo",
+                "Modalidade citada por processo seletivo")),
+
         new(ModalidadeErrorCodes.RemocaoBloqueadaPorReferencia,
             new DomainErrorMapping(
                 StatusCodes.Status409Conflict,
