@@ -6,7 +6,6 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 using AwesomeAssertions;
 
@@ -184,66 +183,6 @@ public abstract partial class InstalacaoTestBase
         await InjetarResultadoAsync(id, VeredictoDaVerificacao.Verificado);
         await AguardarSituacaoAsync(executor, id, "DOCUMENTO_VERIFICADO");
         return id;
-    }
-
-    private protected async Task<Guid> ChegarAoCodigoEnviadoAsync(HttpClient executor)
-    {
-        Guid id = await ChegarAoDocumentoVerificadoAsync(executor);
-        await PedirCodigoAsync(executor, id, Paulo);
-        return id;
-    }
-
-    private protected async Task<string> PedirCodigoAsync(HttpClient executor, Guid id, Persona destinatario)
-    {
-        await LimparCaixaAsync();
-        using HttpResponseMessage resposta = await EnviarAsync(executor, HttpMethod.Post, $"{Rota}/{id}/codigo");
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
-        (await resposta.Content.ReadAsStringAsync()).Should().NotMatchRegex("(?<![0-9a-f])\\d{8}(?![0-9a-f])", "a resposta nunca traz o código");
-        return await UltimoCodigoAsync(destinatario);
-    }
-
-    private protected async Task<string> UltimoCodigoAsync(Persona destinatario)
-    {
-        string? texto = null;
-        await AguardarAsync(
-            async () =>
-            {
-                JsonElement[] mensagens = await MensagensPara(destinatario);
-                texto = mensagens.Length == 0 ? null : mensagens[0].GetProperty("Text").GetString();
-                return texto is not null;
-            },
-            "o e-mail com o código não chegou ao Mailpit");
-
-        Match codigo = CodigoNoEmail().Match(texto!);
-        codigo.Success.Should().BeTrue();
-        return codigo.Groups[1].Value;
-    }
-
-    [GeneratedRegex("código de confirmação é (\\d{8})\\.")]
-    private protected static partial Regex CodigoNoEmail();
-
-    private protected async Task<JsonElement[]> MensagensPara(Persona destinatario)
-    {
-        using HttpClient mailpit = new() { BaseAddress = Fixture.ApiDoMailpit };
-        JsonElement lista = await mailpit.GetFromJsonAsync<JsonElement>("/api/v1/messages");
-        List<JsonElement> completas = [];
-        IEnumerable<string> idsDoDestinatario = lista.GetProperty("messages").EnumerateArray()
-            .Where(resumo => resumo.GetProperty("To").EnumerateArray().Any(t => string.Equals(
-                t.GetProperty("Address").GetString(), destinatario.Email, StringComparison.OrdinalIgnoreCase)))
-            .Select(resumo => resumo.GetProperty("ID").GetString()!);
-        foreach (string idDaMensagem in idsDoDestinatario)
-        {
-            completas.Add(await mailpit.GetFromJsonAsync<JsonElement>($"/api/v1/message/{idDaMensagem}"));
-        }
-
-        return [.. completas];
-    }
-
-    private protected async Task LimparCaixaAsync()
-    {
-        using HttpClient mailpit = new() { BaseAddress = Fixture.ApiDoMailpit };
-        using HttpResponseMessage resposta = await mailpit.DeleteAsync(new Uri("/api/v1/messages", UriKind.Relative));
-        resposta.EnsureSuccessStatusCode();
     }
 
     private protected static async Task ConferirRecusaAsync(HttpResponseMessage resposta, string motivo)

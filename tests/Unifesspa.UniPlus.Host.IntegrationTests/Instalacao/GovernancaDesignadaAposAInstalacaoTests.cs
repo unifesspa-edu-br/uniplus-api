@@ -76,8 +76,7 @@ public sealed class GovernancaDesignadaAposAInstalacaoTests : InstalacaoTestBase
         await ResetarAsync();
         await LimparDesignacoesAsync();
         using HttpClient paulo = Cliente(Paulo);
-        await ChegarAoCodigoEnviadoAsync(paulo);
-        string codigo = await UltimoCodigoAsync(Paulo);
+        (_, string codigo) = await ChegarAoCodigoEnviadoAsync(paulo);
 
         (await EnviarAsync(paulo, HttpMethod.Post, $"{Rota}/confirmacao", new { codigo })).StatusCode.Should().Be(HttpStatusCode.NoContent);
         await TermoNoHostDeTeste.PublicarAsync(Fixture.Factory.Services, "publicada pelos gestores instalados");

@@ -48,10 +48,10 @@ public sealed class InstalacaoDosGestoresTests : InstalacaoTestBase
     {
         await ResetarAsync();
         using HttpClient paulo = Cliente(Paulo);
-        Guid id = await ChegarAoCodigoEnviadoAsync(paulo);
+        (Guid id, string codigo) = await ChegarAoCodigoEnviadoAsync(paulo);
         (await ListarGestoresAtivosAsync()).Should().BeEmpty("os gestores só valem depois da confirmação");
 
-        using HttpResponseMessage confirmada = await EnviarAsync(paulo, HttpMethod.Post, $"{Rota}/confirmacao", new { codigo = await UltimoCodigoAsync(Paulo) });
+        using HttpResponseMessage confirmada = await EnviarAsync(paulo, HttpMethod.Post, $"{Rota}/confirmacao", new { codigo });
 
         confirmada.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await ListarGestoresAtivosAsync()).Should().BeEquivalentTo(Diogo.ContaId.ToString(), Isabella.ContaId.ToString());
@@ -177,8 +177,7 @@ public sealed class InstalacaoDosGestoresTests : InstalacaoTestBase
     {
         await ResetarAsync();
         using HttpClient paulo = Cliente(Paulo);
-        Guid id = await ChegarAoCodigoEnviadoAsync(paulo);
-        string codigo = await UltimoCodigoAsync(Paulo);
+        (Guid id, string codigo) = await ChegarAoCodigoEnviadoAsync(paulo);
         (await EnviarAsync(paulo, HttpMethod.Post, $"{Rota}/confirmacao", new { codigo })).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         return (id, codigo);
