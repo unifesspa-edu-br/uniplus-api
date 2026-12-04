@@ -32,8 +32,15 @@ public sealed record EffectiveGrant
     /// <summary>Versão do perfil a que a concessão está presa; nula quando a concessão não é de perfil comum.</summary>
     public Guid? VersaoId { get; private init; }
 
+    /// <summary>A concessão aguarda o aceite do termo exigido.</summary>
+    public bool AguardaAceiteDoTermo { get; private init; }
+
     /// <summary>Validade da concessão. Obrigatória para vínculo de grupo e concessão excepcional; opcional para a concessão de perfil.</summary>
     public DateTimeOffset? ValidoAte { get; }
+
+    /// <summary>Indica se a concessão autoriza no instante informado.</summary>
+    public bool AutorizaEm(DateTimeOffset instante) =>
+        ConcessaoAtiva.VigenteEm(ValidoAte, instante) && !AguardaAceiteDoTermo;
 
     /// <summary>Quem concedeu, para concessões excepcionais. Opcional.</summary>
     public UsuarioRef? ConcedidoPor { get; }
@@ -77,7 +84,7 @@ public sealed record EffectiveGrant
             permissao, escopo.Value!, concessao.ConcessaoId, concessao.PerfilId, concessao.ValidaAte);
 
         return grant.IsSuccess
-            ? Result<EffectiveGrant>.Success(grant.Value! with { VersaoId = concessao.VersaoId })
+            ? Result<EffectiveGrant>.Success(grant.Value! with { VersaoId = concessao.VersaoId, AguardaAceiteDoTermo = concessao.AguardaAceiteDoTermo })
             : grant;
     }
 

@@ -36,7 +36,10 @@ public sealed class HttpAuthorizationSubjectResolverTests
     {
         ConcessaoAtiva gravada = new(
             Guid.CreateVersion7(), Guid.CreateVersion7(), null, "Perfil", Unidade, false,
-            DateTimeOffset.UnixEpoch.AddDays(30), [Permissao, "selecao:outra-coisa:ler"]);
+            DateTimeOffset.UnixEpoch.AddDays(30), [Permissao, "selecao:outra-coisa:ler"])
+        {
+            AguardaAceiteDoTermo = true,
+        };
 
         Result<AuthorizationSubject> resultado = await Resolver(
             [gravada], new Claim("iss", Emissor), new Claim("sub", "conta-opaco-1"), new Claim("jti", "jti-1"));
@@ -55,6 +58,7 @@ public sealed class HttpAuthorizationSubjectResolverTests
         concessao.Escopo.UnidadeId.Should().Be(gravada.UnidadeId);
         concessao.Escopo.Institucional.Should().BeFalse();
         concessao.ValidoAte.Should().Be(gravada.ValidaAte);
+        concessao.AguardaAceiteDoTermo.Should().BeTrue();
     }
 
     [Fact]

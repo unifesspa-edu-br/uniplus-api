@@ -12,7 +12,7 @@ public static class RespostaDoAcesso
 {
     /// <summary>
     /// Traduz o desfecho: permitido segue (<see langword="null"/>), identidade incompleta desafia com <c>401</c>, e
-    /// negado e impedido respondem como o atributo recusa.
+    /// aceite pendente responde <c>403</c>; negado e impedido respondem como o atributo recusa.
     /// </summary>
     /// <remarks>
     /// Challenge, e não Unauthorized: o <c>401</c> canônico carrega <c>WWW-Authenticate</c> e o corpo problem+json
@@ -29,6 +29,7 @@ public static class RespostaDoAcesso
         {
             ResultadoDoAcesso.Permitido => null,
             ResultadoDoAcesso.IdentidadeIncompleta => new ChallengeResult(),
+            ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente => new RespostaDeAceiteDoTermoPendente(),
             ResultadoDoAcesso.Impedido when impedido is not null => impedido(),
             _ => recusa(),
         };

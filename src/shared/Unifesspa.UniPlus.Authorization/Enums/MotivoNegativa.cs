@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Authorization.Enums;
 /// <summary>
 /// Conjunto fechado de motivos pelos quais a decisão de autorização nega o
 /// acesso (ADR-0078). O motivo é estável e <b>sem dados pessoais</b> — serve a
-/// diagnóstico e auditoria. São exatamente 16 motivos; o identificador C# está
+/// diagnóstico e auditoria. São exatamente 17 motivos; o identificador C# está
 /// em PascalCase e o valor canônico de serialização externa em <c>snake_case</c>
 /// está indicado em cada membro.
 /// </summary>
@@ -56,4 +56,7 @@ public enum MotivoNegativa
 
     /// <summary>Valor canônico: <c>fora_da_designacao</c>.</summary>
     ForaDaDesignacao = 15,
+
+    /// <summary>Valor canônico: <c>aceite_do_termo_de_confidencialidade_pendente</c>.</summary>
+    AceiteDoTermoDeConfidencialidadePendente = 16,
 }

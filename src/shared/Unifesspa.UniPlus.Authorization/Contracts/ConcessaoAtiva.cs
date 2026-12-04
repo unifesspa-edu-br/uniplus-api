@@ -24,6 +24,9 @@ public sealed record ConcessaoAtiva(
     DateTimeOffset? ValidaAte,
     IReadOnlyList<string> Permissoes)
 {
+    /// <summary>A concessão aguarda o aceite do termo exigido.</summary>
+    public bool AguardaAceiteDoTermo { get; init; }
+
     /// <summary>A concessão está vigente em <paramref name="agora"/>: sem prazo, ou com prazo ainda por vencer.</summary>
     public bool VigenteEm(DateTimeOffset agora) => VigenteEm(ValidaAte, agora);
 

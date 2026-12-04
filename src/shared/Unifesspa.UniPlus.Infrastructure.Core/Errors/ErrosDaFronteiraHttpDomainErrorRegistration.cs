@@ -6,6 +6,7 @@ internal sealed class ErrosDaFronteiraHttpDomainErrorRegistration : IDomainError
     [
         ErrosDaFronteiraHttp.NaoAutenticado,
         ErrosDaFronteiraHttp.AcessoNegado,
+        ErrosDaFronteiraHttp.AceiteDoTermoDeConfidencialidadePendente,
         ErrosDaFronteiraHttp.VersaoDeMidiaNaoSuportada,
         ErrosDaFronteiraHttp.IdDaRotaDivergenteDoCorpo,
         ErrosDaFronteiraHttp.ErroDeDominioNaoMapeado,

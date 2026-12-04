@@ -316,7 +316,7 @@ public sealed class VerificadorDeAcessoHttpTests
                 ? AuthorizationDecision.Permitir(concessao)
                 : AuthorizationDecision.Negar(MotivoNegativa.SemConcessaoAplicavel));
 
-    private static async Task<AuthorizationFilterContext> FiltrarAsync(IVerificadorDeAcesso verificador, ExigePermissaoAttribute<PermissaoAutorizacao> filtro)
+    internal static async Task<AuthorizationFilterContext> FiltrarAsync(IVerificadorDeAcesso verificador, ExigePermissaoAttribute<PermissaoAutorizacao> filtro)
     {
         ServiceProvider servicos = new ServiceCollection().AddSingleton(verificador).BuildServiceProvider();
         AuthorizationFilterContext contexto = new(
@@ -334,7 +334,7 @@ public sealed class VerificadorDeAcessoHttpTests
         && lote[1].Permissao == "autorizacao:pedidos:aprovar-funcional"
         && lote[1].MotivoNegativa == "concessao_em_unidade_exigida";
 
-    private static VerificadorDeAcessoHttp Verificador(
+    internal static VerificadorDeAcessoHttp Verificador(
         IAuthorizationDecisionService decisao, IRegistroOperacionalRestrito registro, AuthorizationSubject? sujeito)
     {
         IAuthorizationSubjectResolver resolver = Substitute.For<IAuthorizationSubjectResolver>();
@@ -346,10 +346,10 @@ public sealed class VerificadorDeAcessoHttpTests
         correlacao.CorrelationId.Returns("req-1244");
 
         return new VerificadorDeAcessoHttp(
-            Substitute.For<IUserContext>(), resolver, decisao, registro, Substitute.For<IHttpContextAccessor>(), correlacao, TimeProvider.System);
+            Substitute.For<IUserContext>(), resolver, decisao, registro, Substitute.For<IHttpContextAccessor>(), correlacao, new RelogioFixo());
     }
 
-    private static AuthorizationSubject Sujeito(EffectiveGrant concessao) =>
+    internal static AuthorizationSubject Sujeito(EffectiveGrant concessao) =>
         AuthorizationSubject.From(
             UsuarioRef.From("https://idp.exemplo/realms/unifesspa", "conta-opaco-123").Value!,
             "jti-abc",
@@ -358,11 +358,16 @@ public sealed class VerificadorDeAcessoHttpTests
     private static EffectiveGrant ConcessaoGlobal() =>
         EffectiveGrant.DaConcessaoDePerfil(Permissao, EscopoDaPermissaoEfetiva.Instituicao).Value!;
 
-    private static PermissionRequirement RequisitoPessoal() => Requisito(ClassificacaoDeProtecao.Pessoal);
+    internal static PermissionRequirement RequisitoPessoal() => Requisito(ClassificacaoDeProtecao.Pessoal);
 
     private static PermissionRequirement Requisito(ClassificacaoDeProtecao sensibilidade = ClassificacaoDeProtecao.Interno) =>
         PermissionRequirement.From(
             Permissao,
             sensibilidade,
             sensibilidade >= ClassificacaoDeProtecao.Pessoal ? "Lei nº 13.709/2018 (LGPD), art. 7º, III" : null).Value!;
+    private sealed class RelogioFixo : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch;
+    }
+
 }

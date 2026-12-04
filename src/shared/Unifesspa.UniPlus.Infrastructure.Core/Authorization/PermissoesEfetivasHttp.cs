@@ -57,20 +57,23 @@ public sealed class PermissoesEfetivasHttp : IPermissoesEfetivas
             return null;
         }
 
-        Result<AuthorizationSubject> sujeito = await _resolver
-            .ResolveAsync(_userContext, contexto.Value!, cancellationToken)
-            .ConfigureAwait(false);
+        return await ObterDoSujeitoAsync(contexto.Value!, cancellationToken).ConfigureAwait(false);
+    }
 
+    private async Task<IReadOnlyList<DefinicaoDePermissao>?> ObterDoSujeitoAsync(
+        AuthorizationRequestContext contexto, CancellationToken cancellationToken)
+    {
+        Result<AuthorizationSubject> sujeito = await _resolver
+            .ResolveAsync(_userContext, contexto, cancellationToken)
+            .ConfigureAwait(false);
         if (sujeito.IsFailure)
         {
             return null;
         }
 
-        DateTimeOffset agora = contexto.Value!.DataAcesso;
-        HashSet<string> vigentes = [.. sujeito.Value!.ConcessoesEfetivas
-            .Where(concessao => ConcessaoAtiva.VigenteEm(concessao.ValidoAte, agora))
+        HashSet<string> autorizadas = [.. sujeito.Value!.ConcessoesEfetivas
+            .Where(concessao => concessao.AutorizaEm(contexto.DataAcesso))
             .Select(static concessao => concessao.PermissaoCodigo)];
-
-        return [.. _catalogo.Definicoes.Where(d => vigentes.Contains(d.Codigo))];
+        return [.. _catalogo.Definicoes.Where(d => autorizadas.Contains(d.Codigo))];
     }
 }

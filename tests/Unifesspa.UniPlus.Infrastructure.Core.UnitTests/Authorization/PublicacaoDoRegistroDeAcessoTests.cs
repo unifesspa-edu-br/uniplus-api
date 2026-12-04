@@ -111,6 +111,8 @@ public sealed class PublicacaoDoRegistroDeAcessoTests
     [InlineData(new[] { ResultadoDoAcesso.Permitido, ResultadoDoAcesso.Permitido }, "permitido")]
     [InlineData(new[] { ResultadoDoAcesso.Negado, ResultadoDoAcesso.Negado }, "negado")]
     [InlineData(new[] { ResultadoDoAcesso.Impedido }, "impedido")]
+    [InlineData(new[] { ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente }, "aceite_do_termo_de_confidencialidade_pendente")]
+    [InlineData(new[] { ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente, ResultadoDoAcesso.Permitido }, "misto")]
     [InlineData(new[] { ResultadoDoAcesso.Permitido, ResultadoDoAcesso.Negado }, "misto")]
     [InlineData(new[] { ResultadoDoAcesso.Negado, ResultadoDoAcesso.Impedido }, "misto")]
     public async Task Resultado_DerivaDosRegistros(ResultadoDoAcesso[] resultados, string esperado)
@@ -124,6 +126,15 @@ public sealed class PublicacaoDoRegistroDeAcessoTests
         mensagem.Headers.Select(static h => Encoding.UTF8.GetString(h.GetValueBytes())).Should()
             .NotContain(static v => v.Contains("sem_concessao", StringComparison.Ordinal)
                 || v.Contains("impedido_por", StringComparison.Ordinal), "o motivo da negativa não sai em cabeçalho");
+    }
+
+    [Fact]
+    public void Registro_AceitePendente_PublicaResultadoEMotivoNoConteudo()
+    {
+        RegistroDecisaoAcesso pendente = Registro(resultado: ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente);
+        RegistroDeAcesso valor = Infrastructure.Core.Authorization.Avro.MapeadorDoRegistroDeAcesso.ParaLote([pendente, Registro()]).Registros[0].Registro;
+        valor.Resultado.Should().Be("aceite_do_termo_de_confidencialidade_pendente");
+        valor.MotivoNegativa.Should().Be("aceite_do_termo_de_confidencialidade_pendente");
     }
 
     [Fact(DisplayName = "Nenhum cabeçalho leva o identificador da conta, o requestId nem o id da inscrição, ainda que o requestId traga dígitos de CPF")]

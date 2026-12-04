@@ -206,10 +206,7 @@ internal sealed class VerificadorDeAcessoHttp : IVerificadorDeAcesso
         return decisoes;
     }
 
-    // Sem concessão da permissão em unidade, a decisão é a da operação sem unidade. Quem não tem concessão alguma da
-    // permissão recebe a negativa de ausência de concessão. A concessão global, ainda que permitisse, não autoriza a
-    // alternativa, que exige concessão em unidade: a decisão que permitiria é negada com o motivo próprio, em vez de
-    // afirmar uma falta de concessão que não existe.
+    // Aceitar o termo de uma concessão global não satisfaz a exigência de concessão em unidade.
     private async Task<DecisaoDeAcesso> DecidirSemUnidadeAsync(
         AuthorizationSubject sujeito, AuthorizationRequestContext contexto, PermissionRequirement requisito, CancellationToken cancellationToken)
     {
@@ -221,10 +218,13 @@ internal sealed class VerificadorDeAcessoHttp : IVerificadorDeAcesso
 
         DecisaoDeAcesso semUnidade = await DecidirAsync(sujeito, contexto, requisito, operacao, cancellationToken).ConfigureAwait(false);
 
-        return semUnidade is DecisaoPermitida
+        return ServiriaSeNaoExigisseUnidade(semUnidade)
             ? Negar(sujeito, contexto, requisito, operacao, MotivoNegativa.ConcessaoEmUnidadeExigida)
             : semUnidade;
     }
+
+    private static bool ServiriaSeNaoExigisseUnidade(DecisaoDeAcesso decisao) =>
+        decisao is DecisaoPermitida || decisao.Resultado == ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente;
 
     private static IEnumerable<EffectiveGrant> ConcessoesDa(AuthorizationSubject sujeito, PermissionRequirement requisito) =>
         sujeito.ConcessoesEfetivas.Where(concessao => string.Equals(concessao.PermissaoCodigo, requisito.Permissao, StringComparison.Ordinal));

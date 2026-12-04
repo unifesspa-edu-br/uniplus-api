@@ -41,6 +41,7 @@ internal static class DecisaoDeAcessoDeTeste
             ResultadoDoAcesso.Permitido => AuthorizationDecision.Permitir(
                 EffectiveGrant.DaConcessaoDePerfil(requisito.Permissao, EscopoDaPermissaoEfetiva.Instituicao).Value!),
             ResultadoDoAcesso.Impedido => AuthorizationDecision.Negar(MotivoNegativa.ImpedidoPorInscricaoNoProcesso),
+            ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente => AuthorizationDecision.Negar(MotivoNegativa.AceiteDoTermoDeConfidencialidadePendente),
             _ => AuthorizationDecision.Negar(MotivoNegativa.SemConcessaoAplicavel),
         };
 }
