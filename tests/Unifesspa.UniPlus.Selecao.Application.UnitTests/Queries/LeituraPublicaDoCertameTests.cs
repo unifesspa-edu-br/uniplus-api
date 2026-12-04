@@ -9,6 +9,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
@@ -38,7 +39,7 @@ public sealed class LeituraPublicaDoCertameTests
             .Returns((CertameDivulgado?)null);
 
         Result<CertamePublicadoDto> resultado = await ObterCertamePublicadoQueryHandler.Handle(
-            new ObterCertamePublicadoQuery(Guid.CreateVersion7(), Agora), repository, CancellationToken.None);
+            new ObterCertamePublicadoQuery(Guid.CreateVersion7(), Agora), repository, Substitute.For<IEnderecoNoAcervoPublico>(), CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
@@ -54,7 +55,7 @@ public sealed class LeituraPublicaDoCertameTests
             .Returns(Divulgado(processoId, esperado));
 
         Result<CertamePublicadoDto> resultado = await ObterCertamePublicadoQueryHandler.Handle(
-            new ObterCertamePublicadoQuery(processoId, Agora), repository, CancellationToken.None);
+            new ObterCertamePublicadoQuery(processoId, Agora), repository, Substitute.For<IEnderecoNoAcervoPublico>(), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         resultado.Value!.AtoCriadorId.Should().Be(esperado.AtoCriadorId);
@@ -77,7 +78,7 @@ public sealed class LeituraPublicaDoCertameTests
                 inscricoesDe: Agora.AddDays(diasAteAbrir), inscricoesAte: Agora.AddDays(diasAteFechar)));
 
         Result<CertamePublicadoDto> resultado = await ObterCertamePublicadoQueryHandler.Handle(
-            new ObterCertamePublicadoQuery(processoId, Agora), repository, CancellationToken.None);
+            new ObterCertamePublicadoQuery(processoId, Agora), repository, Substitute.For<IEnderecoNoAcervoPublico>(), CancellationToken.None);
 
         resultado.Value!.Situacao.Should().Be(CodigoComRotulo<SituacaoDoCertame>.De(esperada));
     }
@@ -175,7 +176,7 @@ public sealed class LeituraPublicaDoCertameTests
             .Returns(Divulgado(processoId, Projecao(processoId)));
 
         Result<CertamePublicadoDto> resultado = await ObterCertamePublicadoQueryHandler.Handle(
-            new ObterCertamePublicadoQuery(processoId, Agora), repository, CancellationToken.None);
+            new ObterCertamePublicadoQuery(processoId, Agora), repository, Substitute.For<IEnderecoNoAcervoPublico>(), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         resultado.Value!.EditaisPublicados.Should().NotBeNull().And.BeEmpty();
@@ -308,7 +309,7 @@ public sealed class LeituraPublicaDoCertameTests
         ICertameDivulgadoRepository repository = Substitute.For<ICertameDivulgadoRepository>();
         repository.ObterParaLeituraAsync(processoId, Arg.Any<CancellationToken>()).Returns(divulgado);
         return await ObterCertamePublicadoQueryHandler.Handle(
-            new ObterCertamePublicadoQuery(processoId, Agora), repository, CancellationToken.None);
+            new ObterCertamePublicadoQuery(processoId, Agora), repository, Substitute.For<IEnderecoNoAcervoPublico>(), CancellationToken.None);
     }
 
     private static void ConferirDocumentosDosEditais(IReadOnlyList<EditalPublicadoCertameDto> editais)
