@@ -211,6 +211,7 @@ npx markdownlint-cli2 'docs/adrs/**/*.md'
 
 | [0181](0181-data-de-referencia-por-fase-e-idade-dos-membros.md) | A data de referência é por fase e os dados de idade e maioridade dos membros são calculados pelo sistema | accepted | 2026-11-29 |
 | [0182](0182-cpf-mascarado-tambem-ao-titular.md) | O CPF sai mascarado também ao titular, e a máscara devolvida mantém o CPF gravado | deprecated | 2026-11-30 |
+| [0184](0184-texto-formatado-em-markdown-com-conjunto-fechado.md) | Texto formatado do Uni+ em Markdown com conjunto fechado, conferido ao gravar | accepted | 2026-12-03 |
 
 > **Nota de numeração:** a sequência de `0001` a `0167` está completa. O número `0168` (migration inicial por módulo) foi usado e não se reaproveita; ao adicionar uma ADR nova, use o próximo número livre depois da maior da tabela.
 
