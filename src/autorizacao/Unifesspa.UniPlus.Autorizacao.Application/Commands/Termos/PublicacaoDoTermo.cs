@@ -18,22 +18,25 @@ public sealed class PublicacaoDoTermo
     private readonly ITermoDeResponsabilidadeRepository _termos;
     private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _clock;
+    private readonly IConferenciaDoTextoFormatado _conferencia;
 
-    public PublicacaoDoTermo(ITermoDeResponsabilidadeRepository termos, IUnitOfWork unitOfWork, TimeProvider clock)
+    public PublicacaoDoTermo(ITermoDeResponsabilidadeRepository termos, IUnitOfWork unitOfWork, TimeProvider clock, IConferenciaDoTextoFormatado conferencia)
     {
         ArgumentNullException.ThrowIfNull(termos);
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(conferencia);
 
         _termos = termos;
         _unitOfWork = unitOfWork;
         _clock = clock;
+        _conferencia = conferencia;
     }
 
     internal async Task<Result<VersaoDoTermoDto>> PublicarAsync(
         PublicarVersaoDoTermoCommand command, Identidade autor, CancellationToken cancellationToken)
     {
-        Result<ConteudoDoTermo> conteudo = ConteudoDoTermo.Criar(command.Texto, command.Ato);
+        Result<ConteudoDoTermo> conteudo = ConteudoDoTermo.Criar(command.Texto, command.Ato, _conferencia);
         if (conteudo.IsFailure)
         {
             return Result<VersaoDoTermoDto>.ValidationFailure(conteudo.Errors);

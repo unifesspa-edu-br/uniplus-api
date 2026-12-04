@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.Errors;
+using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Extensions;
 using Unifesspa.UniPlus.Kernel.Results;
 
@@ -39,12 +40,14 @@ public sealed record ConteudoDoTermo
     }
 
     /// <summary>Normaliza e confere o texto e o ato, acumulando as violações por campo (ADR-0125).</summary>
-    public static Result<ConteudoDoTermo> Criar(string? texto, string? ato)
+    public static Result<ConteudoDoTermo> Criar(string? texto, string? ato, IConferenciaDoTextoFormatado conferencia)
     {
+        ArgumentNullException.ThrowIfNull(conferencia);
+
         string? textoNormalizado = NormalizarTexto(texto);
         string? atoNormalizado = NormalizarAto(ato);
 
-        List<FieldError> erros = [.. ErrosDoTexto(textoNormalizado), .. ErrosDoAto(atoNormalizado)];
+        List<FieldError> erros = [.. ErrosDoTexto(textoNormalizado, conferencia), .. ErrosDoAto(atoNormalizado)];
 
         return erros.Count > 0
             ? Result<ConteudoDoTermo>.ValidationFailure(erros)
@@ -82,13 +85,20 @@ public sealed record ConteudoDoTermo
             : normalizado;
     }
 
-    private static IEnumerable<FieldError> ErrosDoTexto(string? texto)
+    private static IEnumerable<FieldError> ErrosDoTexto(string? texto, IConferenciaDoTextoFormatado conferencia)
     {
         if (texto is null)
         {
             yield return new("texto", new DomainError(
                 TermoErrorCodes.TextoInvalido,
                 $"O texto do termo é obrigatório, tem entre {TextoMinLength} e {TextoMaxLength} caracteres depois de normalizado e não contém caractere de controle além da quebra de linha e da tabulação."));
+            yield break;
+        }
+
+        foreach (RecusaDoTextoFormatado recusa in conferencia.Conferir(texto))
+        {
+            yield return new FieldError("texto", new DomainError(TermoErrorCodes.TextoInvalido, $"Linha {recusa.Linha}: {recusa.Mensagem}"),
+                Posicao: new PosicaoNoArquivo(recusa.Linha, null));
         }
     }
 

@@ -1858,7 +1858,7 @@
                     "linha": {
                       "minimum": 1,
                       "type": "integer",
-                      "description": "Linha do arquivo, come\u00E7ando em 1."
+                      "description": "Linha do arquivo ou do texto, come\u00E7ando em 1."
                     },
                     "coluna": {
                       "minimum": 1,
@@ -1866,7 +1866,7 @@
                       "description": "Coluna, come\u00E7ando em 1; ausente para causa da linha inteira."
                     }
                   },
-                  "description": "Posi\u00E7\u00E3o da causa no arquivo enviado, sem o conte\u00FAdo da c\u00E9lula; ausente quando n\u00E3o h\u00E1 posi\u00E7\u00E3o."
+                  "description": "Posi\u00E7\u00E3o da causa no arquivo ou no texto enviado, sem o conte\u00FAdo; ausente quando n\u00E3o h\u00E1 posi\u00E7\u00E3o."
                 }
               }
             },

@@ -150,7 +150,7 @@ public sealed class ConcorrenciaDoTermoNoHostTests : TermoNoHostTestBase
         ITermoDeResponsabilidadeRepository termos = servicos.GetRequiredService<ITermoDeResponsabilidadeRepository>();
         (TermoDeResponsabilidade termo, VersaoDoTermo? vigente) = await termos.ObterParaPublicarAsync();
         VersaoDoTermo nova = termo.Publicar(
-            ConteudoDoTermo.Criar(TermoNoHostDeTeste.Texto("publicada na transação retida"), TermoNoHostDeTeste.Ato).Value!,
+            ConteudoDoTermo.Criar(TermoNoHostDeTeste.Texto("publicada na transação retida"), TermoNoHostDeTeste.Ato, servicos.GetRequiredService<IConferenciaDoTextoFormatado>()).Value!,
             new Identidade(TestAuthHandler.DefaultIssuer, Diogo.ContaId.ToString()), vigente, vigente?.Id, DateTimeOffset.UtcNow).Value!;
         await termos.AdicionarVersaoAsync(nova);
         await servicos.GetRequiredService<UniPlusDbContext>().SaveChangesAsync();

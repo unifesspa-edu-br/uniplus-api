@@ -40,6 +40,23 @@ public sealed class TermoDeResponsabilidadeNoHostTests : TermoNoHostTestBase
         versao.TryGetProperty("autorContaId", out _).Should().BeFalse("o autor fica gravado para auditoria e não é exposto");
     }
 
+    [Fact(DisplayName = "Formato e ato inválidos são recusados sem alterar a vigente")]
+    public async Task Publicar_FormatoEAtoInvalidos_ConservaVigente()
+    {
+        using HttpClient publicador = await PublicadorAsync();
+        string texto = TermoNoHostDeTeste.Texto("formato") + "\n![imagem](https://exemplo.test/a)\n`código`";
+        using HttpResponseMessage resposta = await EnviarAsync(publicador, HttpMethod.Post, $"{RotaDoTermo}/versoes",
+            new { texto, ato = "", versaoVigenteEsperadaId = Vigente!.Id });
+        JsonElement corpo = await CorpoAsync(resposta, HttpStatusCode.UnprocessableEntity);
+        JsonElement.ArrayEnumerator erros = corpo.GetProperty("errors").EnumerateArray();
+        JsonElement[] lista = erros.ToArray();
+        lista.Select(e => e.GetProperty("field").GetString()).Should().Equal("texto", "texto", "ato");
+        lista.Take(2).Select(e => e.GetProperty("posicaoNoArquivo").GetProperty("linha").GetInt32()).Should().Equal(2, 3);
+        lista.Take(2).Select(e => e.GetProperty("code").GetString()).Should().OnlyContain(c => c == "uniplus.autorizacao.termo.texto_invalido");
+        (await LerAsync(publicador, $"{RotaDoTermo}/vigente")).GetProperty("id").GetGuid().Should().Be(Vigente.Id);
+        (await ContarVersoesAsync()).Should().Be(1);
+    }
+
     [Fact(DisplayName = "Quem pede lê a vigente e a versão pelo id; o histórico é de quem publica")]
     public async Task Ler_VigenteVersaoEHistorico()
     {

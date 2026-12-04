@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Autorizacao.Domain.UnitTests;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Autorizacao.Application.TextoFormatado;
+
 using Unifesspa.UniPlus.Autorizacao.Domain.Errors;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -16,7 +18,7 @@ public sealed class ConteudoDoTermoTests
     {
         string texto = "Termo de teste. " + new string('a', 190);
 
-        ConteudoDoTermo conteudo = ConteudoDoTermo.Criar(texto, Ato).Value!;
+        ConteudoDoTermo conteudo = Criar(texto, Ato).Value!;
 
         conteudo.Resumo.Should().Be("83939c533bf808e0a577e88f9c59faeacbd1057d4e7a737e78dbeb9934f3ab96");
         conteudo.Texto.Should().Be(texto);
@@ -28,8 +30,8 @@ public sealed class ConteudoDoTermoTests
         string composto = TermosDeTeste.Texto("versão é");
         string decomposto = composto.Replace("é", "é", StringComparison.Ordinal);
 
-        ConteudoDoTermo deComposto = ConteudoDoTermo.Criar(composto, Ato).Value!;
-        ConteudoDoTermo deDecomposto = ConteudoDoTermo.Criar(decomposto, Ato).Value!;
+        ConteudoDoTermo deComposto = Criar(composto, Ato).Value!;
+        ConteudoDoTermo deDecomposto = Criar(decomposto, Ato).Value!;
 
         deDecomposto.Resumo.Should().Be(deComposto.Resumo);
         deDecomposto.Texto.Should().Be(composto);
@@ -42,7 +44,7 @@ public sealed class ConteudoDoTermoTests
         string normalizado = $"{texto}\nSegunda linha.\nTerceira linha.";
         string desalinhado = $"  {texto}  \r\nSegunda linha.\t \rTerceira linha.   \n\n";
 
-        ConteudoDoTermo conteudo = ConteudoDoTermo.Criar(desalinhado, Ato).Value!;
+        ConteudoDoTermo conteudo = Criar(desalinhado, Ato).Value!;
 
         conteudo.Texto.Should().Be(normalizado);
         conteudo.Resumo.Should().Be(ConteudoDoTermo.Resumir(normalizado));
@@ -57,14 +59,14 @@ public sealed class ConteudoDoTermoTests
     [InlineData("controle")]
     [InlineData("surrogate")]
     public void Criar_TextoInvalido_Recusa(string? caso) =>
-        Erros(ConteudoDoTermo.Criar(TextoDoCaso(caso), Ato)).Should().Equal(("texto", TermoErrorCodes.TextoInvalido));
+        Erros(Criar(TextoDoCaso(caso), Ato)).Should().Equal(("texto", TermoErrorCodes.TextoInvalido));
 
     [Fact(DisplayName = "O texto de 200 caracteres e o de 20 000, depois de normalizados, são aceitos")]
     public void Criar_NosLimites_Aceita()
     {
-        ConteudoDoTermo.Criar(new string('a', ConteudoDoTermo.TextoMinLength) + "   ", Ato).IsSuccess.Should().BeTrue();
-        ConteudoDoTermo.Criar(new string('a', ConteudoDoTermo.TextoMaxLength), Ato).IsSuccess.Should().BeTrue();
-        ConteudoDoTermo.Criar(new string('a', ConteudoDoTermo.TextoMinLength - 1), Ato).IsFailure.Should().BeTrue();
+        Criar(new string('a', ConteudoDoTermo.TextoMinLength) + "   ", Ato).IsSuccess.Should().BeTrue();
+        Criar(new string('a', ConteudoDoTermo.TextoMaxLength), Ato).IsSuccess.Should().BeTrue();
+        Criar(new string('a', ConteudoDoTermo.TextoMinLength - 1), Ato).IsFailure.Should().BeTrue();
     }
 
     [Fact(DisplayName = "O caractere suplementar conta como um só nos limites, como o banco conta")]
@@ -72,24 +74,27 @@ public sealed class ConteudoDoTermoTests
     {
         const string Suplementar = "\U0001F600";
 
-        ConteudoDoTermo.Criar(new string('a', ConteudoDoTermo.TextoMinLength - 2) + Suplementar, Ato).IsFailure.Should().BeTrue();
-        ConteudoDoTermo.Criar(new string('a', ConteudoDoTermo.TextoMinLength - 1) + Suplementar, Ato).IsSuccess.Should().BeTrue();
-        ConteudoDoTermo.Criar(new string('a', ConteudoDoTermo.TextoMaxLength - 1) + Suplementar, Ato).IsSuccess.Should().BeTrue();
-        ConteudoDoTermo.Criar(new string('a', ConteudoDoTermo.TextoMaxLength) + Suplementar, Ato).IsFailure.Should().BeTrue();
+        Criar(new string('a', ConteudoDoTermo.TextoMinLength - 2) + Suplementar, Ato).IsFailure.Should().BeTrue();
+        Criar(new string('a', ConteudoDoTermo.TextoMinLength - 1) + Suplementar, Ato).IsSuccess.Should().BeTrue();
+        Criar(new string('a', ConteudoDoTermo.TextoMaxLength - 1) + Suplementar, Ato).IsSuccess.Should().BeTrue();
+        Criar(new string('a', ConteudoDoTermo.TextoMaxLength) + Suplementar, Ato).IsFailure.Should().BeTrue();
     }
 
     [Fact(DisplayName = "O ato vazio ou longo é recusado, e as violações do texto e do ato se acumulam")]
     public void Criar_AtoInvalido_AcumulaComOTexto()
     {
-        Erros(ConteudoDoTermo.Criar(TermosDeTeste.Texto(), new string('a', ConteudoDoTermo.AtoMaxLength + 1)))
+        Erros(Criar(TermosDeTeste.Texto(), new string('a', ConteudoDoTermo.AtoMaxLength + 1)))
             .Should().Equal(("ato", TermoErrorCodes.AtoInvalido));
-        Erros(ConteudoDoTermo.Criar("curto", "  ")).Should().Equal(("texto", TermoErrorCodes.TextoInvalido), ("ato", TermoErrorCodes.AtoInvalido));
+        Erros(Criar("curto", "  ")).Should().Equal(("texto", TermoErrorCodes.TextoInvalido), ("ato", TermoErrorCodes.AtoInvalido));
     }
 
     [Fact(DisplayName = "O ato fica fora do resumo: o mesmo texto com outro ato tem o mesmo resumo")]
     public void Criar_AtoForaDoResumo() =>
-        ConteudoDoTermo.Criar(TermosDeTeste.Texto(), "Outro ato").Value!.Resumo
+        Criar(TermosDeTeste.Texto(), "Outro ato").Value!.Resumo
             .Should().Be(TermosDeTeste.Conteudo().Resumo);
+
+    private static Result<ConteudoDoTermo> Criar(string? texto, string? ato) =>
+        ConteudoDoTermo.Criar(texto, ato, new ConferenciaDoTextoFormatado());
 
     private static string? TextoDoCaso(string? caso) => caso switch
     {

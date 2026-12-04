@@ -46,6 +46,17 @@ public sealed class PublicacaoDoTermoTests
         await _termos.DidNotReceive().ObterParaPublicarAsync(Arg.Any<CancellationToken>());
     }
 
+    [Fact(DisplayName = "O formato recusado não lê nem grava a versão")]
+    public async Task Publicar_FormatoInvalido_NaoLeNemGrava()
+    {
+        Result<VersaoDoTermoDto> resultado = await PublicarAsync(new(TermosDeTeste.Texto() + "\n![imagem](https://exemplo.test/a)", "", null));
+
+        resultado.Errors.Select(e => e.Field).Should().Equal("texto", "ato");
+        await _termos.DidNotReceive().ObterParaPublicarAsync(Arg.Any<CancellationToken>());
+        await _termos.DidNotReceive().AdicionarVersaoAsync(Arg.Any<VersaoDoTermo>(), Arg.Any<CancellationToken>());
+        _unidade.Gravacoes.Should().Be(0);
+    }
+
     [Fact(DisplayName = "A vigente esperada errada é recusada sem gravar, com o rastreamento descartado")]
     public async Task Publicar_VigenteAlterada_Descarta()
     {
@@ -78,5 +89,5 @@ public sealed class PublicacaoDoTermoTests
     private Task<Result<VersaoDoTermoDto>> PublicarAsync(PublicarVersaoDoTermoCommand command) =>
         PublicarVersaoDoTermoCommandHandler.Handle(command, Publicacao(), new Usuario(TermosDeTeste.Autor), CancellationToken.None);
 
-    private PublicacaoDoTermo Publicacao() => new(_termos, _unidade, TimeProvider.System);
+    private PublicacaoDoTermo Publicacao() => new(_termos, _unidade, TimeProvider.System, new Autorizacao.Application.TextoFormatado.ConferenciaDoTextoFormatado());
 }
