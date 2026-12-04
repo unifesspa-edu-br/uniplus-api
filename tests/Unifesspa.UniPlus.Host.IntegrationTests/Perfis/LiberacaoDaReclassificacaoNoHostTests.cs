@@ -176,6 +176,7 @@ public sealed class LiberacaoDaReclassificacaoNoHostTests : ReclassificacaoNoHos
         await ImplantarRealAsync();
         Guid reclassificacao = await ReclassificacaoAsync(perfil.Perfil, Sensivel);
         await LiberarAsync(Isabella, EtapaProtecao, perfil.Perfil, reclassificacao);
+        await TrocaDeGovernancaDeTeste.TrocarAsync(Fixture.Factory.Services, Isabella.ContaId.ToString(), Isabella.Email, TipoDeGovernanca.RepresentanteDoControlador, TipoDeGovernanca.GestorDeAcessos);
 
         using HttpResponseMessage segunda = await DecidirAsync(Isabella, EtapaGestao, perfil.Perfil, reclassificacao, perfil.De(Leandro));
 
@@ -190,6 +191,7 @@ public sealed class LiberacaoDaReclassificacaoNoHostTests : ReclassificacaoNoHos
         await ImplantarRealAsync();
         Guid reclassificacao = await ReclassificacaoAsync(perfil.Perfil, Sensivel);
         await LiberarAsync(Isabella, EtapaProtecao, perfil.Perfil, reclassificacao, perfil.De(Leandro));
+        await TrocaDeGovernancaDeTeste.TrocarAsync(Fixture.Factory.Services, Isabella.ContaId.ToString(), Isabella.Email, TipoDeGovernanca.RepresentanteDoControlador, TipoDeGovernanca.GestorDeAcessos);
 
         using HttpResponseMessage lote = await DecidirAsync(Isabella, EtapaGestao, perfil.Perfil, reclassificacao);
 

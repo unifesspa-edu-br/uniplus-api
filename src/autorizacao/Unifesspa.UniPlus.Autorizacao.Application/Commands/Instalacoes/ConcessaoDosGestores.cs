@@ -15,8 +15,9 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <remarks>
 /// A ordem de travas é a única de todo caminho que concede ou revoga concessão de governança: o perfil de gestor, a
 /// vigência do termo de responsabilidade (compartilhada), as pessoas dos gestores, em ordem de emissor e <c>contaId</c>, e por
-/// último a trava dos gestores, que a revogação também toma depois da pessoa. O gestor acumula com qualquer outro papel, e
-/// a instalação nunca recusa por incompatibilidade. Os gestores instalados não aceitam o termo: a exceção fica registrada
+/// último a trava dos gestores, que a revogação também toma depois da pessoa. A instalação não confere a incompatibilidade
+/// dos papéis: sem gestor ativo não há outra designação de governança vigente, porque toda designação passa pela aprovação
+/// de um gestor e a revogação mantém o mínimo de dois. Os gestores instalados não aceitam o termo: a exceção fica registrada
 /// com a vigência lida, e a instalação segue (ADR-0162).
 /// </remarks>
 public sealed class ConcessaoDosGestores

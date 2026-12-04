@@ -1,14 +1,12 @@
 namespace Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 
 /// <summary>
-/// Os papéis de governança que uma mesma pessoa não exerce ao mesmo tempo: o Representante do controlador decide em nome
-/// da instituição, e o Gestor de proteção de dados acompanha essas decisões; quem decide não acompanha a si mesmo (ADR-0162). O
-/// gestor de acessos acumula com qualquer um dos dois.
+/// Os papéis de governança que uma mesma pessoa não exerce ao mesmo tempo: gestor de acessos, Representante do controlador
+/// e gestor de proteção de dados são incompatíveis dois a dois, em qualquer ordem (ADR-0162).
 /// </summary>
 public static class PapeisIncompativeis
 {
+    /// <summary>Os perfis que a pessoa não pode ter vigentes para receber perfilId; vazia no perfil comum.</summary>
     public static IReadOnlyList<Guid> PerfisIncompativeisCom(Guid perfilId) =>
-        perfilId == PerfisDeSistema.RepresentanteDoControladorId ? [PerfisDeSistema.GestorDeProtecaoDeDadosId]
-        : perfilId == PerfisDeSistema.GestorDeProtecaoDeDadosId ? [PerfisDeSistema.RepresentanteDoControladorId]
-        : [];
+        PerfisDeSistema.EhDeGovernanca(perfilId) ? [.. PerfisDeSistema.DeGovernanca.Where(id => id != perfilId)] : [];
 }

@@ -43,7 +43,7 @@ internal static class PedidoHandlerErros
     // O texto não nomeia o papel que o beneficiário já exerce: quem pede para outra pessoa não precisa sabê-lo.
     public static DomainError PapeisIncompativeis() =>
         new(PedidoErrorCodes.PapeisIncompativeis,
-            "Uma mesma pessoa não pode ter, ao mesmo tempo, concessões vigentes de Representante do controlador e de Gestor de proteção de dados. O beneficiário tem concessão vigente do outro papel; ela precisa ser revogada ou vencer antes desta designação.");
+            "Uma mesma pessoa não pode ter, ao mesmo tempo, concessões vigentes de dois papéis de governança: gestor de acessos, Representante do controlador e Gestor de proteção de dados. O beneficiário tem concessão vigente de outro desses papéis; ela precisa ser revogada antes desta designação, ou vencer, quando tiver prazo.");
 
     public static DomainError AnexoNaoVerificado() =>
         new(PedidoErrorCodes.AnexoNaoVerificado, "O anexo só se lê depois de verificado.");

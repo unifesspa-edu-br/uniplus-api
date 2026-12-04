@@ -3,8 +3,7 @@ namespace Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 
 /// <summary>
-/// A trava transacional por pessoa e a conferência dos papéis incompatíveis (Representante do controlador e Gestor de proteção de dados
-/// de dados), que todo caminho que concede ou revoga concessão de perfil de governança usa (ADR-0162).
+/// A trava transacional por pessoa, usada pelos caminhos de concessão e revogação de papéis de governança, e a conferência de incompatibilidade nos caminhos de pedido (ADR-0162).
 /// </summary>
 /// <remarks>
 /// Ordem única das travas, do primeiro ao último recurso: a revisão, o perfil (a trava do papel de Representante é a linha
@@ -20,7 +19,7 @@ public interface IIncompatibilidadeDosPapeis
     Task TravarAsync(IEnumerable<Identidade> pessoas, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// A pessoa tem, no instante, concessão vigente do papel incompatível com o perfil pedido; a vencida ou revogada não
+    /// A pessoa tem, no instante, concessão vigente de algum papel incompatível com o perfil pedido; a vencida ou revogada não
     /// conta, e o perfil sem papel incompatível nunca tem.
     /// </summary>
     Task<bool> TemPapelIncompativelAsync(Identidade pessoa, Guid perfilId, DateTimeOffset agora, CancellationToken cancellationToken = default);

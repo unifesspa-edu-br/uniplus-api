@@ -25,13 +25,12 @@ public sealed class AvisosDaProvidenciaNoHostTests : ProvidenciasNoHostTestBase
     {
     }
 
-    [Fact(DisplayName = "A abertura avisa os gestores e o Representante do controlador, inclusive o gestor que solicitou, e não avisa o beneficiário que também é gestor")]
+    [Fact(DisplayName = "A abertura avisa os gestores e o Representante do controlador, e não avisa o beneficiário que também é gestor")]
     public async Task Abertura_AvisaAdministracaoMenosOBeneficiario()
     {
         Governanca g = await GovernancaAsync();
-        await ConcessoesDeTeste.ConcederGovernancaAsync(Fixture.Factory.Services, Betina.ContaId.ToString(), TipoDeGovernanca.GestorDeProtecaoDeDados, Betina.Email);
         await ClienteComPermissoesAsync(Leandro, Administrar);
-        Guid providencia = await SolicitarAsync(g.Betina, await ConcessaoDeLeandroAsync());
+        Guid providencia = await SolicitarAsync(g.Cecilia, await ConcessaoDeLeandroAsync());
 
         JsonElement[] avisos = [.. await Task.WhenAll(new[] { Diogo, Isabella, Betina, Marlene }.Select(p => AguardarAvisoAsync(p, providencia, AssuntoDaAbertura)))];
 

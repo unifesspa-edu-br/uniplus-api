@@ -40,7 +40,7 @@ public sealed class GovernancaDaAprovacaoNoHostTests : AprovacaoDaVersaoNoHostTe
     public async Task OperacoesNoPerfilDeGovernanca_Recusadas()
     {
         await ResetarAsync();
-        using HttpClient gestor = await GestorComAmbasAsync();
+        using HttpClient gestor = await GestaoAsync();
         using HttpClient diogo = await GestorAsync();
         Envio alvo = new(PerfisDeSistema.GestorDeAcessosId, Guid.NewGuid(), Guid.NewGuid(), string.Empty);
 

@@ -10,9 +10,7 @@ using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
 using Unifesspa.UniPlus.Host.IntegrationTests.Pedidos;
 
 /// <summary>
-/// O conflito de designações recusado nas duas ordens, sem concorrência: o Gestor de proteção de dados vigente não pede para si o
-/// papel de Representante do controlador, e o Representante vigente, gestor ou não, não aceita o pedido de Gestor de proteção de dados.
-/// O gestor de acessos acumula com o papel de Representante (ADR-0162).
+/// Os papéis de governança vigentes recusam a designação para outro papel incompatível (ADR-0162).
 /// </summary>
 [Collection(MonolitoDaInstalacaoCollection.Name)]
 public sealed class PapeisIncompativeisEmSequenciaNoHostTests : PedidosDeConcessaoTestBase
@@ -37,14 +35,13 @@ public sealed class PapeisIncompativeisEmSequenciaNoHostTests : PedidosDeConcess
         await ConferirRecusaAsync(resposta, HttpStatusCode.Conflict, "papeis_incompativeis");
     }
 
-    [Theory(DisplayName = "O Representante vigente, gestor ou não, não aceita o pedido de Gestor de proteção de dados: 409 no aceite, e o pedido fica onde estava")]
+    [Theory(DisplayName = "O Representante ou gestor vigente não aceita o pedido de Gestor de proteção de dados: 409 no aceite, e o pedido fica onde estava")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task RepresentanteVigente_AceitaGestorDeProtecaoDeDados_RecusadoNoAceite(bool tambemGestor)
+    public async Task RepresentanteVigente_AceitaGestorDeProtecaoDeDados_RecusadoNoAceite(bool gestor)
     {
         await ResetarAsync();
-        await SemearConcessaoAsync(Leandro, Representante, EscopoDaConcessao.DaInstituicao());
-        await SemearSeAsync(tambemGestor, Leandro, Gestor);
+        await SemearConcessaoAsync(Leandro, gestor ? Gestor : Representante, EscopoDaConcessao.DaInstituicao());
         using HttpClient betina = Cliente(Betina);
         Guid id = await CriarAsync(betina, GestorDeProtecaoDeDados, null, Leandro);
         await AnexarVerificadoAsync(betina, id);
@@ -55,22 +52,17 @@ public sealed class PapeisIncompativeisEmSequenciaNoHostTests : PedidosDeConcess
         (await SituacaoAsync(betina, id)).Should().Be(antes);
     }
 
-    [Fact(DisplayName = "O gestor de acessos designado Representante do controlador acumula os dois papéis")]
-    public async Task Gestor_DesignadoRepresentante_Conclui()
+    [Fact(DisplayName = "O gestor designado Representante é recusado no aceite")]
+    public async Task Gestor_DesignadoRepresentante_Recusado()
     {
         await ResetarAsync();
         await SemearConcessaoAsync(Marlene, Gestor, EscopoDaConcessao.DaInstituicao());
-        using HttpClient diogo = await ClienteComPermissoesAsync(Diogo, AprovarFuncional);
         Guid id = await CriarAsync(Cliente(Betina), Representante, null, Marlene);
         await AnexarVerificadoAsync(Cliente(Betina), id);
-        await AceitarAsync(Cliente(Marlene), id);
 
-        (await EnviarAsync(diogo, HttpMethod.Post, $"{Rota}/{id}/aprovacoes")).StatusCode.Should().Be(HttpStatusCode.OK);
-
+        using HttpResponseMessage resposta = await AceitarAsync(Cliente(Marlene), id);
+        await ConferirRecusaAsync(resposta, HttpStatusCode.Conflict, "papeis_incompativeis");
         (await ConcessoesAsync(Marlene, Gestor)).Should().ContainSingle();
-        (await ConcessoesAsync(Marlene, Representante)).Should().ContainSingle();
+        (await ConcessoesAsync(Marlene, Representante)).Should().BeEmpty();
     }
-
-    private Task SemearSeAsync(bool semear, Persona pessoa, Guid perfilId) =>
-        semear ? SemearConcessaoAsync(pessoa, perfilId, EscopoDaConcessao.DaInstituicao()) : Task.CompletedTask;
 }

@@ -39,17 +39,17 @@ public sealed class TramitacaoDaProvidenciaNoHostTests : ProvidenciasNoHostTestB
         (await ProvidenciaAsync(g.Cecilia, providencia)).GetProperty("impedidoDeResponder").GetBoolean().Should().BeTrue();
     }
 
-    [Fact(DisplayName = "O gestor que também é Gestor de proteção de dados não responde a providência que solicitou, e o beneficiário não responde sobre a própria concessão")]
+    [Fact(DisplayName = "Quem solicitou não responde após mudar de função, e o beneficiário não responde sobre a própria concessão")]
     public async Task Impedimentos_DeQuemSolicitouEDoBeneficiario()
     {
         Governanca g = await GovernancaAsync();
-        await ConcessoesDeTeste.ConcederGovernancaAsync(Fixture.Factory.Services, Betina.ContaId.ToString(), TipoDeGovernanca.GestorDeProtecaoDeDados, Betina.Email);
-        Guid providencia = await SolicitarAsync(g.Betina, await ConcessaoDeLeandroAsync());
+        Guid providencia = await SolicitarAsync(g.Cecilia, await ConcessaoDeLeandroAsync());
         Guid concessaoDeDiogo = await ConcessoesDeTeste.ConcederAsync(
             Fixture.Factory.Services, Diogo.ContaId.ToString(), await SemearPerfilInternoAsync(), EscopoDaConcessao.DaUnidade(await SemearUnidadeAsync()), email: Diogo.Email);
         Guid sobreDiogo = await SolicitarAsync(g.Cecilia, concessaoDeDiogo);
+        await TrocaDeGovernancaDeTeste.TrocarAsync(Fixture.Factory.Services, Cecilia.ContaId.ToString(), Cecilia.Email, TipoDeGovernanca.GestorDeProtecaoDeDados, TipoDeGovernanca.GestorDeAcessos);
 
-        await ConferirCodigoAsync(await ResponderAsync(g.Betina, providencia), HttpStatusCode.UnprocessableEntity, "uniplus.autorizacao.providencia.solicitante_nao_responde");
+        await ConferirCodigoAsync(await ResponderAsync(g.Cecilia, providencia), HttpStatusCode.UnprocessableEntity, "uniplus.autorizacao.providencia.solicitante_nao_responde");
         await ConferirCodigoAsync(await ResponderAsync(g.Diogo, sobreDiogo), HttpStatusCode.UnprocessableEntity, "uniplus.autorizacao.providencia.beneficiario_nao_responde");
     }
 

@@ -5,6 +5,7 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
 
 /// <summary>
@@ -89,9 +90,10 @@ public sealed class FilaDeRevisoesNoHostTests : RevisaoDasConcessoesNoHostTestBa
     public async Task Protecao_QuemDecidiuAGestao_NaoEncontraAMesmaConcessao()
     {
         RevisaoAberta cenario = await AbrirRevisaoAsync(Leandro);
-        using HttpClient ambas = await GestorComAmbasAsync();
+        using HttpClient ambas = await GestaoAsync();
         using HttpResponseMessage envio = await EnviarDecisoesDaGestaoAsync(ambas, cenario.PerfilId, [Decisao(cenario.Concessoes[Leandro], "MIGRAR")]);
         await CorpoAsync(envio, HttpStatusCode.OK);
+        await TrocaDeGovernancaDeTeste.TrocarAsync(Fixture.Factory.Services, Isabella.ContaId.ToString(), Isabella.Email, TipoDeGovernanca.GestorDeAcessos, TipoDeGovernanca.RepresentanteDoControlador);
         using HttpClient marlene = await ProtecaoAsync();
 
         PerfisDa(await FilaAsync(ambas, EtapaProtecao)).Should().NotContain(cenario.PerfilId);

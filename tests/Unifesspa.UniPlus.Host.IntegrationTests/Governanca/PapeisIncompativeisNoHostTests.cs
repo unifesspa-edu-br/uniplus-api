@@ -15,10 +15,7 @@ using Unifesspa.UniPlus.Host.IntegrationTests.Perfis;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
 /// <summary>
-/// A mesma pessoa não tem, ao mesmo tempo, concessões vigentes de Representante do controlador e de Gestor de proteção de dados,
-/// pelo host real e com transações concorrentes de verdade (ADR-0162). Leandro Viana é designado para os dois papéis ao
-/// mesmo tempo, cada pedido aprovado na segunda etapa por um Representante diferente; a trava da pessoa serializa as duas
-/// aprovações, e a que chega depois lê a concessão gravada pela outra.
+/// Designações concorrentes para papéis incompatíveis são serializadas pela trava da pessoa (ADR-0162).
 /// </summary>
 [Collection(MonolitoDaInstalacaoCollection.Name)]
 public sealed class PapeisIncompativeisNoHostTests : PedidosDeConcessaoTestBase
@@ -26,6 +23,7 @@ public sealed class PapeisIncompativeisNoHostTests : PedidosDeConcessaoTestBase
     private const string TravaDaGravacaoDeConcessoes = "LOCK TABLE autorizacao.concessoes IN SHARE ROW EXCLUSIVE MODE";
     private const string NaSegundaEtapa = "AGUARDANDO_PROTECAO_DE_DADOS";
 
+    private static readonly Guid Gestor = PerfisDeSistema.GestorDeAcessosId;
     private static readonly Guid Representante = PerfisDeSistema.RepresentanteDoControladorId;
     private static readonly Guid GestorDeProtecaoDeDados = PerfisDeSistema.GestorDeProtecaoDeDadosId;
 
@@ -45,6 +43,15 @@ public sealed class PapeisIncompativeisNoHostTests : PedidosDeConcessaoTestBase
         await ConferirUmaSoDesignacaoAsync(respostas);
     }
 
+    [Fact(DisplayName = "Designações simultâneas de gestor e Representante: só uma conclui")]
+    public async Task GestorERepresentante_DesignacoesSimultaneas_SoUmaConclui()
+    {
+        await ResetarAsync();
+        Guid[] pedidos = await DesignacoesCruzadasNaSegundaEtapaAsync(Gestor);
+        HttpResponseMessage[] respostas = await AprovarSobrepostasAsync(pedidos);
+        await ConferirUmaSoDesignacaoAsync(respostas);
+    }
+
     public static TheoryData<Guid> PapeisVencidos => new() { GestorDeProtecaoDeDados, Representante };
 
     [Theory(DisplayName = "Com a concessão vencida de um dos papéis, as designações cruzadas e simultâneas ainda concluem uma só")]
@@ -60,14 +67,12 @@ public sealed class PapeisIncompativeisNoHostTests : PedidosDeConcessaoTestBase
         await ConferirUmaSoDesignacaoAsync(respostas);
     }
 
-    // Os dois pedidos de Leandro, um para cada papel, aprovados pelo gestor e à espera da segunda etapa. Marlene e Isabella
-    // são Representantes, e Leandro ainda não exerce papel nenhum.
-    private async Task<Guid[]> DesignacoesCruzadasNaSegundaEtapaAsync()
+    private async Task<Guid[]> DesignacoesCruzadasNaSegundaEtapaAsync(Guid outroPerfil = default)
     {
         await SemearConcessaoAsync(Marlene, Representante, EscopoDaConcessao.DaInstituicao());
         await SemearConcessaoAsync(Isabella, Representante, EscopoDaConcessao.DaInstituicao());
         using HttpClient diogo = await ClienteComPermissoesAsync(Diogo, AprovarFuncional);
-        Guid[] pedidos = [await DesignacaoAceitaAsync(Representante, Leandro), await DesignacaoAceitaAsync(GestorDeProtecaoDeDados, Leandro)];
+        Guid[] pedidos = [await DesignacaoAceitaAsync(Representante, Leandro), await DesignacaoAceitaAsync(outroPerfil == default ? GestorDeProtecaoDeDados : outroPerfil, Leandro)];
         foreach (Guid id in pedidos)
         {
             (await EnviarAsync(diogo, HttpMethod.Post, $"{Rota}/{id}/aprovacoes")).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -105,7 +110,7 @@ public sealed class PapeisIncompativeisNoHostTests : PedidosDeConcessaoTestBase
     private async Task<Concessao[]> VigentesAsync(Persona pessoa)
     {
         DateTimeOffset agora = DateTimeOffset.UtcNow;
-        Concessao[] concessoes = [.. await ConcessoesAsync(pessoa, Representante), .. await ConcessoesAsync(pessoa, GestorDeProtecaoDeDados)];
+        Concessao[] concessoes = [.. await ConcessoesAsync(pessoa, Representante), .. await ConcessoesAsync(pessoa, GestorDeProtecaoDeDados), .. await ConcessoesAsync(pessoa, Gestor)];
         return [.. concessoes.Where(c => c.EstaAtiva(agora))];
     }
 

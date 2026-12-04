@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Verificador.Contratos;
 /// <summary>
 /// A governança montada na ordem em que um ambiente novo a recebe, pelo host real: a instalação concede os dois primeiros
 /// gestores de acessos (Diogo e Isabella), o primeiro Representante do controlador (Manoel) é designado só pelo gestor, o
-/// segundo (a gestora Isabella, que acumula os dois papéis) passa pela segunda etapa decidida pelo primeiro, e a
+/// segundo (Paulo) passa pela segunda etapa decidida pelo primeiro, e a
 /// Gestor de proteção de dados (Betina) também. A designação cruzada do Representante como Gestor de proteção de dados é recusada (ADR-0162).
 /// </summary>
 [Collection(MonolitoDaInstalacaoCollection.Name)]
@@ -53,8 +53,17 @@ public sealed class GovernancaDesignadaAposAInstalacaoTests : InstalacaoTestBase
         using HttpClient manoel = Cliente(Manoel, papel: false);
 
         (await AprovarAsync(diogo, await DesignacaoAceitaAsync(Representante, Manoel))).Should().Be("APROVADO", "o primeiro Representante só passa pelo gestor");
-        (await AprovarNasDuasEtapasAsync(diogo, manoel, await DesignacaoAceitaAsync(Representante, Isabella))).Should().Be("APROVADO");
+        (await AprovarNasDuasEtapasAsync(diogo, manoel, await DesignacaoAceitaAsync(Representante, Paulo))).Should().Be("APROVADO");
         (await AprovarNasDuasEtapasAsync(diogo, manoel, await DesignacaoAceitaAsync(GestorDeProtecaoDeDados, Betina))).Should().Be("APROVADO");
+
+        await ConferirRecusasPorPapelIncompativelAsync(manoel);
+    }
+
+    private async Task ConferirRecusasPorPapelIncompativelAsync(HttpClient manoel)
+    {
+        Guid gestora = await DesignacaoComDocumentoAsync(Representante, Isabella);
+        using HttpResponseMessage aceiteGestora = await TermoNoHostDeTeste.AceitarAsync(Fixture.Factory.Services, Cliente(Isabella, papel: false), gestora);
+        await PedidosDeConcessaoTestBase.ConferirRecusaAsync(aceiteGestora, HttpStatusCode.Conflict, "papeis_incompativeis");
 
         Guid cruzado = await DesignacaoComDocumentoAsync(GestorDeProtecaoDeDados, Manoel);
         using HttpResponseMessage aceite = await TermoNoHostDeTeste.AceitarAsync(Fixture.Factory.Services, manoel, cruzado);
