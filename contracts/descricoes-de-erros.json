@@ -22005,7 +22005,7 @@
     {
       "codigo": "uniplus.selecao.inscricao.lista_de_espera_fora_das_opcoes",
       "requisitos": [
-        "UNI-REQ-0047"
+        "UNI-REQ-0584"
       ],
       "oQueAconteceu": [
         "O curso indicado para a lista de espera não está entre as opções escolhidas na inscrição."
@@ -22021,7 +22021,7 @@
     {
       "codigo": "uniplus.selecao.inscricao.lista_de_espera_nao_prevista",
       "requisitos": [
-        "UNI-REQ-0047"
+        "UNI-REQ-0584"
       ],
       "oQueAconteceu": [
         "O edital não pede a indicação de curso para a lista de espera, mas a inscrição trouxe essa escolha."
