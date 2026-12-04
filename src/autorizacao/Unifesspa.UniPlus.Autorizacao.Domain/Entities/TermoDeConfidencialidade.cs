@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// A linha deste registro é a trava da vigência na ordem única da ADR-0162: a publicação a toma para escrita, e a criação
 /// de pedido protegido e a instalação, compartilhada. O registro existe desde a carga inicial, sem versão vigente.
 /// </remarks>
-public sealed class TermoDeResponsabilidade : EntityBase
+public sealed class TermoDeConfidencialidade : EntityBase
 {
     /// <summary>Identificador fixo do registro único, gravado pela carga inicial.</summary>
     public static readonly Guid RegistroUnicoId = new("019a0000-0000-7000-8000-0000000000a1");
@@ -28,12 +28,12 @@ public sealed class TermoDeResponsabilidade : EntityBase
     public int UltimoNumero { get; private set; }
 
     // Construtor de materialização do EF Core.
-    private TermoDeResponsabilidade()
+    private TermoDeConfidencialidade()
     {
     }
 
     /// <summary>O registro único como a carga inicial o grava: sem versão vigente e com a numeração em zero.</summary>
-    public static TermoDeResponsabilidade RegistroInicial() => new() { Id = RegistroUnicoId, UltimoNumero = 0 };
+    public static TermoDeConfidencialidade RegistroInicial() => new() { Id = RegistroUnicoId, UltimoNumero = 0 };
 
     /// <summary>
     /// Publica a versão seguinte e a torna vigente. Recusa com conflito se a vigente não é a que o publicador viu, e recusa
@@ -41,24 +41,24 @@ public sealed class TermoDeResponsabilidade : EntityBase
     /// </summary>
     /// <param name="vigente">A versão vigente lida sob a trava; nula antes da primeira publicação.</param>
     /// <param name="vigenteEsperada">A vigente que o publicador viu na tela; nula se ele não viu nenhuma.</param>
-    public Result<VersaoDoTermo> Publicar(ConteudoDoTermo conteudo, Identidade autor, VersaoDoTermo? vigente, Guid? vigenteEsperada, DateTimeOffset instante)
+    public Result<VersaoDoTermoDeConfidencialidade> Publicar(ConteudoDoTermo conteudo, Identidade autor, VersaoDoTermoDeConfidencialidade? vigente, Guid? vigenteEsperada, DateTimeOffset instante)
     {
         ArgumentNullException.ThrowIfNull(conteudo);
         ArgumentNullException.ThrowIfNull(autor);
 
         if (RecusaDaPublicacao(conteudo, vigente, vigenteEsperada) is { } recusa)
         {
-            return Result<VersaoDoTermo>.Failure(recusa);
+            return Result<VersaoDoTermoDeConfidencialidade>.Failure(recusa);
         }
 
-        VersaoDoTermo nova = VersaoDoTermo.Registrar(Id, UltimoNumero + 1, conteudo, autor, instante);
+        VersaoDoTermoDeConfidencialidade nova = VersaoDoTermoDeConfidencialidade.Registrar(Id, UltimoNumero + 1, conteudo, autor, instante);
         UltimoNumero = nova.Numero;
         VersaoVigenteId = nova.Id;
 
-        return Result<VersaoDoTermo>.Success(nova);
+        return Result<VersaoDoTermoDeConfidencialidade>.Success(nova);
     }
 
-    private DomainError? RecusaDaPublicacao(ConteudoDoTermo conteudo, VersaoDoTermo? vigente, Guid? vigenteEsperada)
+    private DomainError? RecusaDaPublicacao(ConteudoDoTermo conteudo, VersaoDoTermoDeConfidencialidade? vigente, Guid? vigenteEsperada)
     {
         if (vigente?.Id != VersaoVigenteId)
         {

@@ -79,7 +79,7 @@ public sealed class ConfirmacaoDaInstalacaoTests
         ConfirmarInstalacaoCommandHandler.Handle(
             new ConfirmarInstalacaoCommand("12345678"),
             new TentativaDeConfirmacao(instalacoes, new ResumoFixo(), unidade, NullLogger<TentativaDeConfirmacao>.Instance),
-            new ConcessaoDosGestores(instalacoes, concessoes, new CatalogoInstitucional(), papeis, unidade, Substitute.For<ITermoDeResponsabilidadeRepository>()),
+            new ConcessaoDosGestores(instalacoes, concessoes, new CatalogoInstitucional(), papeis, unidade, Substitute.For<ITermoDeConfidencialidadeRepository>()),
             new Usuario(Executor),
             TimeProvider.System,
             CancellationToken.None);

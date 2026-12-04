@@ -23,7 +23,7 @@ internal sealed class PedidoDeConcessaoBuilder
     private bool _protegido;
 
     /// <summary>A versão vigente do termo no instante da criação.</summary>
-    public VersaoDoTermo Vigente { get; private set; } = TermosDeTeste.Publicada();
+    public VersaoDoTermoDeConfidencialidade Vigente { get; private set; } = TermosDeTeste.Publicada();
 
     public static PedidoDeConcessaoBuilder Pedido() => new();
 
@@ -65,7 +65,7 @@ internal sealed class PedidoDeConcessaoBuilder
         return this;
     }
 
-    public PedidoDeConcessaoBuilder ComVigente(VersaoDoTermo vigente)
+    public PedidoDeConcessaoBuilder ComVigente(VersaoDoTermoDeConfidencialidade vigente)
     {
         Vigente = vigente;
         return this;

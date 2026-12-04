@@ -56,11 +56,11 @@ public static class AutorizacaoDbSets
 
         public DbSet<LeituraDoAnexoDoPedido> LeiturasDosAnexos => contexto.Set<LeituraDoAnexoDoPedido>();
 
-        public DbSet<TermoDeResponsabilidade> TermosDeResponsabilidade => contexto.Set<TermoDeResponsabilidade>();
+        public DbSet<TermoDeConfidencialidade> TermosDeConfidencialidade => contexto.Set<TermoDeConfidencialidade>();
 
-        public DbSet<VersaoDoTermo> VersoesDoTermo => contexto.Set<VersaoDoTermo>();
+        public DbSet<VersaoDoTermoDeConfidencialidade> VersoesDoTermo => contexto.Set<VersaoDoTermoDeConfidencialidade>();
 
-        public DbSet<AceiteDoTermo> AceitesDoTermo => contexto.Set<AceiteDoTermo>();
+        public DbSet<AceiteDoTermoDeConfidencialidade> AceitesDoTermo => contexto.Set<AceiteDoTermoDeConfidencialidade>();
 
         public DbSet<TermoNaInstalacao> TermosNaInstalacao => contexto.Set<TermoNaInstalacao>();
 

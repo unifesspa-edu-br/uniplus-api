@@ -19,11 +19,11 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 /// é o Gestor de proteção de dados.
 /// </summary>
 [Collection(MonolitoDaInstalacaoCollection.Name)]
-public sealed class AceiteDoTermoNaConsultaDoGestorDeProtecaoDeDadosNoHostTests : TermoNoHostTestBase
+public sealed class AceiteDoTermoDeConfidencialidadeNaConsultaDoGestorDeProtecaoDeDadosNoHostTests : TermoNoHostTestBase
 {
     private static readonly Persona Cecilia = new("cecilia.moura", "Cecília Ester Aurora Moura", "cecilia_ester_moura@uniplus-test.local");
 
-    public AceiteDoTermoNaConsultaDoGestorDeProtecaoDeDadosNoHostTests(MonolitoDaInstalacaoFixture fixture)
+    public AceiteDoTermoDeConfidencialidadeNaConsultaDoGestorDeProtecaoDeDadosNoHostTests(MonolitoDaInstalacaoFixture fixture)
         : base(fixture)
     {
     }

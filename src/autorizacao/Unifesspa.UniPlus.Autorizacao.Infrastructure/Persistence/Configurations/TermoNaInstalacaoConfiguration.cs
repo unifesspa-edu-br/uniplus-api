@@ -34,9 +34,11 @@ public sealed class TermoNaInstalacaoConfiguration : IEntityTypeConfiguration<Te
             .HasForeignKey(t => t.InstalacaoId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne<VersaoDoTermo>()
+        builder.Property(a => a.VersaoDoTermoDeConfidencialidadeId).HasColumnName("versao_do_termo_id");
+
+        builder.HasOne<VersaoDoTermoDeConfidencialidade>()
             .WithMany()
-            .HasForeignKey(t => t.VersaoDoTermoId)
+            .HasForeignKey(t => t.VersaoDoTermoDeConfidencialidadeId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(t => t.InstalacaoId).IsUnique().HasDatabaseName("ux_termos_na_instalacao_instalacao");

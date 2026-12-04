@@ -76,7 +76,7 @@ public sealed class EventosDoPedido : IEventosDaOrigem
             yield return EventoDaTrilhaDto.DaPessoa(TipoDoEventoDoHistoricoDaConcessao.BeneficiarioAceitou, aceitouEm, Dto(beneficiario.Emissor, beneficiario.ContaId, beneficiario.Nome), null);
         }
 
-        if (pedido.AceiteDoTermo is { } aceite)
+        if (pedido.AceiteDoTermoDeConfidencialidade is { } aceite)
         {
             yield return EventoDaTrilhaDto.DaPessoa(TipoDoEventoDoHistoricoDaConcessao.TermoAceito, aceite.AceitoEm, Dto(aceite.PessoaEmissor, aceite.PessoaContaId, aceite.PessoaNome), $"Versão {aceite.Numero}, resumo {aceite.Resumo}.");
         }

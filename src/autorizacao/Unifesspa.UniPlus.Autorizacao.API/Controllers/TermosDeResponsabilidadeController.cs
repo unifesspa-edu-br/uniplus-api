@@ -50,23 +50,23 @@ public sealed class TermosDeResponsabilidadeController : ControllerBase
     [HttpPost("termos-de-responsabilidade/versoes")]
     [EndpointName("PublicarVersaoDoTermoDeResponsabilidade")]
     [RequiresIdempotencyKey]
-    [ExigePermissao<PermissaoAutorizacao>(PermissaoAutorizacao.TermosPublicar, ResourceTipo = ResourceTiposAutorizacao.TermoDeResponsabilidade)]
+    [ExigePermissao<PermissaoAutorizacao>(PermissaoAutorizacao.TermosPublicar, ResourceTipo = ResourceTiposAutorizacao.TermoDeConfidencialidade)]
     [ProducesResponseType(typeof(VersaoDoTermoDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Publicar([FromBody] PublicarVersaoDoTermoRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> PublicarVersaoDoTermoDeResponsabilidade([FromBody] PublicarVersaoDoTermoRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
         Result<VersaoDoTermoDto> resultado = await _commandBus
-            .Send(new PublicarVersaoDoTermoCommand(request.Texto, request.Ato, request.VersaoVigenteEsperadaId), cancellationToken)
+            .Send(new PublicarVersaoDoTermoDeConfidencialidadeCommand(request.Texto, request.Ato, request.VersaoVigenteEsperadaId), cancellationToken)
             .ConfigureAwait(false);
 
         return resultado.IsSuccess
-            ? CreatedAtAction(nameof(ObterVersao), new { id = resultado.Value!.Id }, resultado.Value)
+            ? CreatedAtAction(nameof(ObterVersaoDoTermoDeResponsabilidade), new { id = resultado.Value!.Id }, resultado.Value)
             : resultado.ToActionResult(_mapper);
     }
 
@@ -78,8 +78,8 @@ public sealed class TermosDeResponsabilidadeController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
-    public async Task<IActionResult> ObterVigente(CancellationToken cancellationToken) =>
-        Resposta(await _queryBus.Send(new ObterTermoVigenteQuery(), cancellationToken).ConfigureAwait(false));
+    public async Task<IActionResult> ObterTermoDeResponsabilidadeVigente(CancellationToken cancellationToken) =>
+        Resposta(await _queryBus.Send(new ObterTermoDeConfidencialidadeVigenteQuery(), cancellationToken).ConfigureAwait(false));
 
     /// <summary>Uma versão pelo id, vigente ou não: a tela de aceite mostra a versão fixada no pedido.</summary>
     [HttpGet("termos-de-responsabilidade/versoes/{id:guid}")]
@@ -89,8 +89,8 @@ public sealed class TermosDeResponsabilidadeController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
-    public async Task<IActionResult> ObterVersao(Guid id, CancellationToken cancellationToken) =>
-        Resposta(await _queryBus.Send(new ObterVersaoDoTermoQuery(id), cancellationToken).ConfigureAwait(false));
+    public async Task<IActionResult> ObterVersaoDoTermoDeResponsabilidade(Guid id, CancellationToken cancellationToken) =>
+        Resposta(await _queryBus.Send(new ObterVersaoDoTermoDeConfidencialidadeQuery(id), cancellationToken).ConfigureAwait(false));
 
     /// <summary>
     /// O histórico das versões, sem o texto, em ordem crescente de número, paginado por cursor opaco bidirecional
@@ -98,7 +98,7 @@ public sealed class TermosDeResponsabilidadeController : ControllerBase
     /// </summary>
     [HttpGet("termos-de-responsabilidade/versoes")]
     [EndpointName("ListarVersoesDoTermoDeResponsabilidade")]
-    [ExigePermissao<PermissaoAutorizacao>(PermissaoAutorizacao.TermosPublicar, ResourceTipo = ResourceTiposAutorizacao.TermoDeResponsabilidade)]
+    [ExigePermissao<PermissaoAutorizacao>(PermissaoAutorizacao.TermosPublicar, ResourceTipo = ResourceTiposAutorizacao.TermoDeConfidencialidade)]
     [VendorMediaType(Resource = "versao-do-termo", Versions = [1])]
     [ProducesResponseType(typeof(IEnumerable<VersaoDoTermoResumoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -107,12 +107,12 @@ public sealed class TermosDeResponsabilidadeController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status410Gone)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> ListarVersoes([FromCursor(ResourceTag)] PageRequest page, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> ListarVersoesDoTermoDeResponsabilidade([FromCursor(ResourceTag)] PageRequest page, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        Result<ListarVersoesDoTermoResult> resultado = await _queryBus
-            .Send(new ListarVersoesDoTermoQuery(page.AfterSortKey, page.AfterId, page.Limit, page.Direction), cancellationToken)
+        Result<ListarVersoesDoTermoDeConfidencialidadeResult> resultado = await _queryBus
+            .Send(new ListarVersoesDoTermoDeConfidencialidadeQuery(page.AfterSortKey, page.AfterId, page.Limit, page.Direction), cancellationToken)
             .ConfigureAwait(false);
 
         return resultado.IsFailure

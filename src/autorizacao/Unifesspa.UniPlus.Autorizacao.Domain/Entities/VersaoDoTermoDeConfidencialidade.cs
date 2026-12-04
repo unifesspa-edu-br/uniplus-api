@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 /// Uma versão publicada do termo de responsabilidade. Só se acrescenta, nunca se altera nem se apaga: é evidência
 /// forense (ADR-0063), porque pedidos e aceites apontam para ela. O autor fica gravado para auditoria e nunca traz CPF.
 /// </summary>
-public sealed class VersaoDoTermo : IForensicEntity
+public sealed class VersaoDoTermoDeConfidencialidade : IForensicEntity
 {
     public Guid Id { get; private init; } = Guid.CreateVersion7();
 
@@ -34,11 +34,11 @@ public sealed class VersaoDoTermo : IForensicEntity
     public DateTimeOffset PublicadaEm { get; private init; }
 
     // Construtor de materialização do EF Core.
-    private VersaoDoTermo()
+    private VersaoDoTermoDeConfidencialidade()
     {
     }
 
-    internal static VersaoDoTermo Registrar(Guid termoId, int numero, ConteudoDoTermo conteudo, Identidade autor, DateTimeOffset instante) =>
+    internal static VersaoDoTermoDeConfidencialidade Registrar(Guid termoId, int numero, ConteudoDoTermo conteudo, Identidade autor, DateTimeOffset instante) =>
         new()
         {
             TermoId = termoId,

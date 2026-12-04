@@ -12,11 +12,11 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 /// Configuração EF Core das versões publicadas do termo de responsabilidade. O texto é institucional; só o autor é dado
 /// pessoal, gravado para auditoria e nunca exposto nas consultas.
 /// </summary>
-public sealed class VersaoDoTermoConfiguration : IEntityTypeConfiguration<VersaoDoTermo>
+public sealed class VersaoDoTermoDeConfidencialidadeConfiguration : IEntityTypeConfiguration<VersaoDoTermoDeConfidencialidade>
 {
     private const int IdentidadeMaxLength = 255;
 
-    public void Configure(EntityTypeBuilder<VersaoDoTermo> builder)
+    public void Configure(EntityTypeBuilder<VersaoDoTermoDeConfidencialidade> builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
 
@@ -42,7 +42,7 @@ public sealed class VersaoDoTermoConfiguration : IEntityTypeConfiguration<Versao
         builder.Property(v => v.AutorNome).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasMaxLength(NomeDeExibicao.MaxLength);
         builder.Property(v => v.PublicadaEm).IsRequired();
 
-        builder.HasOne<TermoDeResponsabilidade>()
+        builder.HasOne<TermoDeConfidencialidade>()
             .WithMany()
             .HasForeignKey(v => v.TermoId)
             .OnDelete(DeleteBehavior.Restrict);

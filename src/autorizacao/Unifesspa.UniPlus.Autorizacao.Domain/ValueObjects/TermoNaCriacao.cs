@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <param name="Vigente">A versão vigente; nula se nenhuma foi publicada ou se o pedido não exige termo e ela não foi lida.</param>
 /// <param name="Apresentada">A versão que o cliente diz ter apresentado; nula se não apresentou nenhuma.</param>
 /// <param name="Exigido">O perfil do pedido exige o termo (<see cref="ExigenciaDoTermo"/>).</param>
-public sealed record TermoNaCriacao(VersaoDoTermo? Vigente, Guid? Apresentada, bool Exigido)
+public sealed record TermoNaCriacao(VersaoDoTermoDeConfidencialidade? Vigente, Guid? Apresentada, bool Exigido)
 {
     internal TermoFixado? Fixado => Exigido && Vigente is { } vigente ? new TermoFixado(vigente.Id, vigente.Numero, vigente.Resumo) : null;
 

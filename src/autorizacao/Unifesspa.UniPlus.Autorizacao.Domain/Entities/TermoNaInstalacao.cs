@@ -18,7 +18,7 @@ public sealed class TermoNaInstalacao : IForensicEntity
     public SituacaoDoTermoNaInstalacao Situacao { get; private init; }
 
     /// <summary>A versão vigente lida na confirmação; nula quando não havia termo publicado.</summary>
-    public Guid? VersaoDoTermoId { get; private init; }
+    public Guid? VersaoDoTermoDeConfidencialidadeId { get; private init; }
 
     public int? Numero { get; private init; }
 
@@ -30,12 +30,12 @@ public sealed class TermoNaInstalacao : IForensicEntity
     }
 
     /// <summary>Registra a exceção da instalação confirmada, com a vigência lida sob a trava compartilhada do termo.</summary>
-    public static TermoNaInstalacao Registrar(Guid instalacaoId, VersaoDoTermo? vigente, DateTimeOffset instante) =>
+    public static TermoNaInstalacao Registrar(Guid instalacaoId, VersaoDoTermoDeConfidencialidade? vigente, DateTimeOffset instante) =>
         new()
         {
             InstalacaoId = instalacaoId,
             Situacao = vigente is null ? SituacaoDoTermoNaInstalacao.SemTermoPublicado : SituacaoDoTermoNaInstalacao.TermoVigenteSemAceite,
-            VersaoDoTermoId = vigente?.Id,
+            VersaoDoTermoDeConfidencialidadeId = vigente?.Id,
             Numero = vigente?.Numero,
             RegistradaEm = instante,
         };

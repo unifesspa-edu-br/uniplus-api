@@ -115,7 +115,7 @@ public sealed class ConcorrenciaDoTermoNoHostTests : TermoNoHostTestBase
     // A reapresentação é outro pedido de gravação: a versão nova, com chave nova, cria o pedido.
     private async Task ReapresentarComChaveNovaAsync(HttpClient betina, Guid perfil, Guid unidade)
     {
-        VersaoDoTermo terceira = await TermoNoHostDeTeste.PublicarAsync(Fixture.Factory.Services, "terceira versão");
+        VersaoDoTermoDeConfidencialidade terceira = await TermoNoHostDeTeste.PublicarAsync(Fixture.Factory.Services, "terceira versão");
         (await PedirAsync(betina, perfil, unidade, terceira.Id)).StatusCode.Should().Be(HttpStatusCode.Created);
         (await ContarPedidosAsync()).Should().Be(1);
     }
@@ -125,7 +125,7 @@ public sealed class ConcorrenciaDoTermoNoHostTests : TermoNoHostTestBase
     private static async Task<PedidoDeConcessao> CriarNaTransacaoAsync(IServiceProvider servicos, Guid perfilId, EscopoDaConcessao escopo)
     {
         Perfil perfil = (await servicos.GetRequiredService<IConcessaoRepository>().ObterParaConcederAsync(perfilId))!;
-        VersaoDoTermo? vigente = await servicos.GetRequiredService<ITermoDeResponsabilidadeRepository>().ObterVigenteSobTravaCompartilhadaAsync();
+        VersaoDoTermoDeConfidencialidade? vigente = await servicos.GetRequiredService<ITermoDeConfidencialidadeRepository>().ObterVigenteSobTravaCompartilhadaAsync();
         PedidoDeConcessao pedido = ParaSiMesmo(servicos, perfil, escopo);
         pedido.FixarTermo(new TermoNaCriacao(vigente, vigente!.Id, true), DateTimeOffset.UtcNow).IsSuccess.Should().BeTrue();
         await servicos.GetRequiredService<IPedidoDeConcessaoRepository>().AdicionarAsync(pedido);
@@ -147,9 +147,9 @@ public sealed class ConcorrenciaDoTermoNoHostTests : TermoNoHostTestBase
     // A publicação no banco, sob a trava exclusiva da vigência, sem confirmar.
     private static async Task PublicarNaTransacaoAsync(IServiceProvider servicos)
     {
-        ITermoDeResponsabilidadeRepository termos = servicos.GetRequiredService<ITermoDeResponsabilidadeRepository>();
-        (TermoDeResponsabilidade termo, VersaoDoTermo? vigente) = await termos.ObterParaPublicarAsync();
-        VersaoDoTermo nova = termo.Publicar(
+        ITermoDeConfidencialidadeRepository termos = servicos.GetRequiredService<ITermoDeConfidencialidadeRepository>();
+        (TermoDeConfidencialidade termo, VersaoDoTermoDeConfidencialidade? vigente) = await termos.ObterParaPublicarAsync();
+        VersaoDoTermoDeConfidencialidade nova = termo.Publicar(
             ConteudoDoTermo.Criar(TermoNoHostDeTeste.Texto("publicada na transação retida"), TermoNoHostDeTeste.Ato, servicos.GetRequiredService<IConferenciaDoTextoFormatado>()).Value!,
             new Identidade(TestAuthHandler.DefaultIssuer, Diogo.ContaId.ToString()), vigente, vigente?.Id, DateTimeOffset.UtcNow).Value!;
         await termos.AdicionarVersaoAsync(nova);

@@ -11,10 +11,10 @@ using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 /// </summary>
 public sealed class FixacaoDoTermo
 {
-    private readonly ITermoDeResponsabilidadeRepository _termos;
+    private readonly ITermoDeConfidencialidadeRepository _termos;
     private readonly ICatalogoDePermissoesConsultavel _catalogo;
 
-    public FixacaoDoTermo(ITermoDeResponsabilidadeRepository termos, ICatalogoDePermissoesConsultavel catalogo)
+    public FixacaoDoTermo(ITermoDeConfidencialidadeRepository termos, ICatalogoDePermissoesConsultavel catalogo)
     {
         ArgumentNullException.ThrowIfNull(termos);
         ArgumentNullException.ThrowIfNull(catalogo);
@@ -27,7 +27,7 @@ public sealed class FixacaoDoTermo
     internal async Task<TermoNaCriacao> LerAsync(Perfil perfil, Guid? apresentada, CancellationToken cancellationToken)
     {
         bool exigido = ExigenciaDoTermo.Do(perfil, _catalogo);
-        VersaoDoTermo? vigente = exigido
+        VersaoDoTermoDeConfidencialidade? vigente = exigido
             ? await _termos.ObterVigenteSobTravaCompartilhadaAsync(cancellationToken).ConfigureAwait(false)
             : null;
 

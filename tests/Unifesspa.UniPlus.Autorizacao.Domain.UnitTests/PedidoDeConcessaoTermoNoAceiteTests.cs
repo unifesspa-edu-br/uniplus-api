@@ -23,7 +23,7 @@ public sealed class PedidoDeConcessaoTermoNoAceiteTests
         pedido.Aceitar(Betina, pedido.Termo?.VersaoId, Agora).IsSuccess.Should().BeTrue();
 
         pedido.Andamento.Situacao.Should().Be(SituacaoDoPedido.AguardandoGestor);
-        pedido.AceiteDoTermo!.Pessoa.Should().Be(Betina.Identidade);
+        pedido.AceiteDoTermoDeConfidencialidade!.Pessoa.Should().Be(Betina.Identidade);
     }
 
     [Fact(DisplayName = "Pedido próprio comum com documento: depois da verificação vai direto ao gestor")]
@@ -50,7 +50,7 @@ public sealed class PedidoDeConcessaoTermoNoAceiteTests
 
         pedido.Aceitar(Leandro, pedido.Termo?.VersaoId, Agora).IsSuccess.Should().BeTrue();
 
-        pedido.AceiteDoTermo!.Pessoa.Should().Be(Leandro.Identidade);
+        pedido.AceiteDoTermoDeConfidencialidade!.Pessoa.Should().Be(Leandro.Identidade);
         pedido.Andamento.Situacao.Should().Be(SituacaoDoPedido.AguardandoGestor);
     }
 
@@ -83,10 +83,10 @@ public sealed class PedidoDeConcessaoTermoNoAceiteTests
     {
         PedidoDeConcessaoBuilder cenario = Pedido().Protegido();
         PedidoDeConcessao pedido = cenario.Criado();
-        VersaoDoTermo nova = TermosDeTeste.Publicada("segunda versão");
+        VersaoDoTermoDeConfidencialidade nova = TermosDeTeste.Publicada("segunda versão");
 
         Codigos(pedido.Aceitar(Leandro, nova.Id, Agora)).Should().Equal(PedidoErrorCodes.TermoDivergente);
         pedido.Aceitar(Leandro, cenario.Vigente.Id, Agora).IsSuccess.Should().BeTrue();
-        pedido.AceiteDoTermo!.VersaoDoTermoId.Should().Be(cenario.Vigente.Id);
+        pedido.AceiteDoTermoDeConfidencialidade!.VersaoDoTermoDeConfidencialidadeId.Should().Be(cenario.Vigente.Id);
     }
 }

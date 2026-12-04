@@ -29,7 +29,7 @@ public sealed class ReavaliacaoDosPedidosNaTrocaTests
     private static readonly Identidade Diogo = new(Emissor, "diogo.souza");
     private static readonly PessoaNoToken Betina = new(new Identidade(Emissor, "betina.neves"), "Betina Marina Valentina das Neves", "betina-dasneves81@uniplus-test.local", true);
     private static readonly PessoaNoToken Leandro = new(new Identidade(Emissor, "leandro.viana"), "Leandro Caleb Viana", "leandro-viana84@uniplus-test.local", true);
-    private static readonly VersaoDoTermo Vigente = TermosDeTeste.Publicada();
+    private static readonly VersaoDoTermoDeConfidencialidade Vigente = TermosDeTeste.Publicada();
 
     [Fact(DisplayName = "Sem acréscimo, o pedido no gestor troca de versão e segue sem aviso")]
     public async Task SemAcrescimo_PedidoNoGestor_SoTrocaAVersao()

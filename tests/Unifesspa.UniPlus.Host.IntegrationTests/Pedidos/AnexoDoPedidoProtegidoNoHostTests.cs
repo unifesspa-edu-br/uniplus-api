@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
 /// <summary>
 /// O anexo do pedido protegido que declarou o documento na criação: só o solicitante anexa, o PDF tem de 1 byte a 10 MB,
 /// e depois da primeira decisão o envio é recusado. O pedido protegido que não declarou é coberto em
-/// <see cref="AceiteDoTermoNoHostTests"/>.
+/// <see cref="AceiteDoTermoDeConfidencialidadeNoHostTests"/>.
 /// </summary>
 [Collection(MonolitoDaInstalacaoCollection.Name)]
 public sealed class AnexoDoPedidoProtegidoNoHostTests : TermoNoHostTestBase

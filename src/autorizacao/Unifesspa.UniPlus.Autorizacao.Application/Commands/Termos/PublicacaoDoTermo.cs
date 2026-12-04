@@ -15,12 +15,12 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 public sealed class PublicacaoDoTermo
 {
-    private readonly ITermoDeResponsabilidadeRepository _termos;
+    private readonly ITermoDeConfidencialidadeRepository _termos;
     private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _clock;
     private readonly IConferenciaDoTextoFormatado _conferencia;
 
-    public PublicacaoDoTermo(ITermoDeResponsabilidadeRepository termos, IUnitOfWork unitOfWork, TimeProvider clock, IConferenciaDoTextoFormatado conferencia)
+    public PublicacaoDoTermo(ITermoDeConfidencialidadeRepository termos, IUnitOfWork unitOfWork, TimeProvider clock, IConferenciaDoTextoFormatado conferencia)
     {
         ArgumentNullException.ThrowIfNull(termos);
         ArgumentNullException.ThrowIfNull(unitOfWork);
@@ -34,7 +34,7 @@ public sealed class PublicacaoDoTermo
     }
 
     internal async Task<Result<VersaoDoTermoDto>> PublicarAsync(
-        PublicarVersaoDoTermoCommand command, Identidade autor, CancellationToken cancellationToken)
+        PublicarVersaoDoTermoDeConfidencialidadeCommand command, Identidade autor, CancellationToken cancellationToken)
     {
         Result<ConteudoDoTermo> conteudo = ConteudoDoTermo.Criar(command.Texto, command.Ato, _conferencia);
         if (conteudo.IsFailure)
@@ -42,8 +42,8 @@ public sealed class PublicacaoDoTermo
             return Result<VersaoDoTermoDto>.ValidationFailure(conteudo.Errors);
         }
 
-        (TermoDeResponsabilidade termo, VersaoDoTermo? vigente) = await _termos.ObterParaPublicarAsync(cancellationToken).ConfigureAwait(false);
-        Result<VersaoDoTermo> publicada = termo.Publicar(conteudo.Value!, autor, vigente, command.VersaoVigenteEsperadaId, _clock.GetUtcNow());
+        (TermoDeConfidencialidade termo, VersaoDoTermoDeConfidencialidade? vigente) = await _termos.ObterParaPublicarAsync(cancellationToken).ConfigureAwait(false);
+        Result<VersaoDoTermoDeConfidencialidade> publicada = termo.Publicar(conteudo.Value!, autor, vigente, command.VersaoVigenteEsperadaId, _clock.GetUtcNow());
 
         return publicada.IsFailure
             ? Recusar(publicada.Errors)
@@ -56,7 +56,7 @@ public sealed class PublicacaoDoTermo
         return Result<VersaoDoTermoDto>.ValidationFailure(erros);
     }
 
-    private async Task<Result<VersaoDoTermoDto>> GravarAsync(VersaoDoTermo versao, CancellationToken cancellationToken)
+    private async Task<Result<VersaoDoTermoDto>> GravarAsync(VersaoDoTermoDeConfidencialidade versao, CancellationToken cancellationToken)
     {
         await _termos.AdicionarVersaoAsync(versao, cancellationToken).ConfigureAwait(false);
 

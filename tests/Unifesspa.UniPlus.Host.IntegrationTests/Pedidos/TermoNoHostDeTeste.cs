@@ -39,14 +39,14 @@ internal static class TermoNoHostDeTeste
     }
 
     /// <summary>Publica a versão seguinte, numa transação própria, e a devolve.</summary>
-    public static async Task<VersaoDoTermo> PublicarAsync(IServiceProvider servicos, string marca)
+    public static async Task<VersaoDoTermoDeConfidencialidade> PublicarAsync(IServiceProvider servicos, string marca)
     {
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
         UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        ITermoDeResponsabilidadeRepository termos = escopo.ServiceProvider.GetRequiredService<ITermoDeResponsabilidadeRepository>();
+        ITermoDeConfidencialidadeRepository termos = escopo.ServiceProvider.GetRequiredService<ITermoDeConfidencialidadeRepository>();
         await using IDbContextTransaction transacao = await contexto.Database.BeginTransactionAsync();
-        (TermoDeResponsabilidade termo, VersaoDoTermo? vigente) = await termos.ObterParaPublicarAsync();
-        VersaoDoTermo nova = termo.Publicar(ConteudoDoTermo.Criar(Texto(marca), Ato, escopo.ServiceProvider.GetRequiredService<IConferenciaDoTextoFormatado>()).Value!, Publicador, vigente, vigente?.Id, DateTimeOffset.UtcNow).Value!;
+        (TermoDeConfidencialidade termo, VersaoDoTermoDeConfidencialidade? vigente) = await termos.ObterParaPublicarAsync();
+        VersaoDoTermoDeConfidencialidade nova = termo.Publicar(ConteudoDoTermo.Criar(Texto(marca), Ato, escopo.ServiceProvider.GetRequiredService<IConferenciaDoTextoFormatado>()).Value!, Publicador, vigente, vigente?.Id, DateTimeOffset.UtcNow).Value!;
         await termos.AdicionarVersaoAsync(nova);
         await contexto.SaveChangesAsync();
         await transacao.CommitAsync();
@@ -77,6 +77,6 @@ internal static class TermoNoHostDeTeste
         bool exigido = perfil is not null
             && ExigenciaDoTermo.Do(perfil, escopo.ServiceProvider.GetRequiredService<ICatalogoDePermissoesConsultavel>());
 
-        return exigido ? (await escopo.ServiceProvider.GetRequiredService<ITermoDeResponsabilidadeRepository>().ObterVigenteAsync())?.Id : null;
+        return exigido ? (await escopo.ServiceProvider.GetRequiredService<ITermoDeConfidencialidadeRepository>().ObterVigenteAsync())?.Id : null;
     }
 }

@@ -19,8 +19,8 @@ internal static class TermosDeTeste
         + "que guardarei sigilo sobre os dados pessoais a que tiver acesso e que comunicarei à unidade responsável qualquer incidente de segurança.";
 
     /// <summary>A primeira versão publicada de um registro novo.</summary>
-    public static VersaoDoTermo Publicada(string marca = "primeira versão") =>
-        TermoDeResponsabilidade.RegistroInicial().Publicar(Conteudo(marca), Autor, null, null, PublicadoEm).Value!;
+    public static VersaoDoTermoDeConfidencialidade Publicada(string marca = "primeira versão") =>
+        TermoDeConfidencialidade.RegistroInicial().Publicar(Conteudo(marca), Autor, null, null, PublicadoEm).Value!;
 
     public static ConteudoDoTermo Conteudo(string marca = "primeira versão") => ConteudoDoTermo.Criar(Texto(marca), Ato, new ConferenciaDoTextoFormatado()).Value!;
 }

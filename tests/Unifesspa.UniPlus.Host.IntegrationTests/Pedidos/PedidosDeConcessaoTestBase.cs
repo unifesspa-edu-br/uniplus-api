@@ -226,7 +226,7 @@ public abstract class PedidosDeConcessaoTestBase
     }
 
     /// <summary>A versão do termo publicada pelo último <see cref="ResetarAsync"/>.</summary>
-    private protected VersaoDoTermo? Vigente { get; private set; }
+    private protected VersaoDoTermoDeConfidencialidade? Vigente { get; private set; }
 
     /// <summary>O beneficiário aceita o pedido apresentando a versão do termo que ele fixou, se fixou.</summary>
     private protected Task<HttpResponseMessage> AceitarAsync(HttpClient beneficiario, Guid pedidoId, string? chave = null) =>
