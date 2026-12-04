@@ -21,6 +21,8 @@ using Persistence.Interceptors;
 using Persistence.Readers;
 using Persistence.Repositories;
 
+using Readers;
+
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
@@ -28,6 +30,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Storage;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Contracts;
 
 public static class SelecaoInfrastructureRegistration
 {
@@ -83,6 +86,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IIndicadoresDoProcessoReader, IndicadoresDoProcessoReader>();
         services.AddScoped<IAvaliacoesDaEtapaReader, AvaliacoesDaEtapaReader>();
         services.AddScoped<IRegraCatalogoReader, RegraCatalogoReader>();
+        services.AddScoped<IProcessosQueCitamOfertaDeCursoReader, ProcessosQueCitamOfertaDeCursoReader>();
 
         // O esquema do documento é montado uma vez, dos arquivos embutidos no assembly, e é compartilhado por todas as requisições.
         services.AddSingleton<IEsquemaDoDocumentoDaConfiguracao, EsquemaDoDocumentoDaConfiguracao>();

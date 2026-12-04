@@ -5,6 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Selecao.Contracts;
 
 using Wolverine;
 
@@ -42,6 +43,7 @@ public static class ConfiguracaoCodegenRegistration
         // leitores que a Seleção usa, também internal.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITermoConsentimentoReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITipoProcessoReader>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IProcessosQueCitamOfertaDeCursoReader>();
     }
 
     private static void UsarServiceLocationNaAutorizacao(WolverineOptions opts)

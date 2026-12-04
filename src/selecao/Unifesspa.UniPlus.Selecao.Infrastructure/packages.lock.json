@@ -1339,6 +1339,12 @@
           "WolverineFx": "[5.41.1, )"
         }
       },
+      "unifesspa.uniplus.selecao.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Unifesspa.UniPlus.Kernel": "[1.0.0, )"
+        }
+      },
       "unifesspa.uniplus.selecao.domain": {
         "type": "Project",
         "dependencies": {
