@@ -132,7 +132,7 @@ public sealed class PedidoSemCampoTests
     {
         var pedido = (PublicarVersaoDoTermoRequest)Ausente("PublicarVersaoDoTermoRequest", "texto", "ato");
 
-        Result<ConteudoDoTermo> resultado = ConteudoDoTermo.Criar(pedido.Texto, pedido.Ato);
+        Result<ConteudoDoTermo> resultado = ConteudoDoTermo.Criar(pedido.Texto, pedido.Ato, new Autorizacao.Application.TextoFormatado.ConferenciaDoTextoFormatado());
 
         Resumo(resultado.Errors).Should().Equal(("texto", TermoErrorCodes.TextoInvalido), ("ato", TermoErrorCodes.AtoInvalido));
     }

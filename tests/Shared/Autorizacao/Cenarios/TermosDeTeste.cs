@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Autorizacao.Domain.UnitTests;
 
+using Unifesspa.UniPlus.Autorizacao.Application.TextoFormatado;
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 
@@ -21,5 +22,5 @@ internal static class TermosDeTeste
     public static VersaoDoTermo Publicada(string marca = "primeira versão") =>
         TermoDeResponsabilidade.RegistroInicial().Publicar(Conteudo(marca), Autor, null, null, PublicadoEm).Value!;
 
-    public static ConteudoDoTermo Conteudo(string marca = "primeira versão") => ConteudoDoTermo.Criar(Texto(marca), Ato).Value!;
+    public static ConteudoDoTermo Conteudo(string marca = "primeira versão") => ConteudoDoTermo.Criar(Texto(marca), Ato, new ConferenciaDoTextoFormatado()).Value!;
 }

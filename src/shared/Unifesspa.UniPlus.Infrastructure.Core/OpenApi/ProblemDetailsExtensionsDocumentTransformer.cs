@@ -207,11 +207,11 @@ public sealed class ProblemDetailsExtensionsDocumentTransformer : IOpenApiDocume
     private static OpenApiSchema PosicaoNoArquivo() => new()
     {
         Type = JsonSchemaType.Object,
-        Description = "Posição da causa no arquivo enviado, sem o conteúdo da célula; ausente quando não há posição.",
+        Description = "Posição da causa no arquivo ou no texto enviado, sem o conteúdo; ausente quando não há posição.",
         Required = new HashSet<string>(["linha"], StringComparer.Ordinal),
         Properties = new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal)
         {
-            ["linha"] = new OpenApiSchema { Type = JsonSchemaType.Integer, Minimum = "1", Description = "Linha do arquivo, começando em 1." },
+            ["linha"] = new OpenApiSchema { Type = JsonSchemaType.Integer, Minimum = "1", Description = "Linha do arquivo ou do texto, começando em 1." },
             ["coluna"] = new OpenApiSchema { Type = JsonSchemaType.Integer, Minimum = "1", Description = "Coluna, começando em 1; ausente para causa da linha inteira." },
         },
     };

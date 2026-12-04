@@ -46,7 +46,7 @@ internal static class TermoNoHostDeTeste
         ITermoDeResponsabilidadeRepository termos = escopo.ServiceProvider.GetRequiredService<ITermoDeResponsabilidadeRepository>();
         await using IDbContextTransaction transacao = await contexto.Database.BeginTransactionAsync();
         (TermoDeResponsabilidade termo, VersaoDoTermo? vigente) = await termos.ObterParaPublicarAsync();
-        VersaoDoTermo nova = termo.Publicar(ConteudoDoTermo.Criar(Texto(marca), Ato).Value!, Publicador, vigente, vigente?.Id, DateTimeOffset.UtcNow).Value!;
+        VersaoDoTermo nova = termo.Publicar(ConteudoDoTermo.Criar(Texto(marca), Ato, escopo.ServiceProvider.GetRequiredService<IConferenciaDoTextoFormatado>()).Value!, Publicador, vigente, vigente?.Id, DateTimeOffset.UtcNow).Value!;
         await termos.AdicionarVersaoAsync(nova);
         await contexto.SaveChangesAsync();
         await transacao.CommitAsync();

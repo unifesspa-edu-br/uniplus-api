@@ -2450,6 +2450,7 @@
       "oQueAconteceu": [
         "O texto do termo é obrigatório, tem entre 200 e 20 000 caracteres depois de normalizado e não contém caractere de controle além da quebra de linha e da tabulação.",
         "A normalização junta as formas compostas dos caracteres, troca as quebras de linha por uma só forma, tira os espaços do fim das linhas e das pontas do texto. O texto gravado é o normalizado, e é sobre ele que se calcula o código de verificação (SHA-256). Nenhuma versão foi publicada.",
+        "O texto usa o formato aceito na ADR-0184. Cada trecho recusado aparece em `errors` com o campo `texto`, o motivo e `posicaoNoArquivo.linha`, contada a partir de 1 no texto normalizado; a coluna não é informada.",
         "Regra do termo de responsabilidade definida na ADR-0162 da uniplus-api."
       ],
       "comoResolver": [
