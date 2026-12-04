@@ -72,7 +72,7 @@ public sealed class AceitesNoUsoNoHostTests(MonolitoDaInstalacaoFixture fixture)
         using HttpClient pessoa = Cliente(Betina);
         await ConferirAsync(await EnviarAsync(pessoa, HttpMethod.Post, RotaDoAceite(Guid.NewGuid())), HttpStatusCode.NotFound, "termo.versao_nao_encontrada");
         Guid antiga = Vigente!.Id;
-        await TermoNoHostDeTeste.PublicarAsync(Fixture.Factory.Services, "versão seguinte");
+        await TermoNoHostDeTeste.PublicarSemExigirNovoAceiteAsync(Fixture.Factory.Services, "versão seguinte");
         await ConferirAsync(await EnviarAsync(pessoa, HttpMethod.Post, RotaDoAceite(antiga)), HttpStatusCode.Conflict, "termo.vigente_alterado");
     }
 

@@ -104,7 +104,7 @@ public sealed class AceiteDoTermoDeConfidencialidadeNoHostTests : TermoNoHostTes
         using HttpClient leandro = Cliente(Leandro);
         using HttpClient diogo = await PublicadorAsync();
         Guid id = await CriarAsync(leandro, perfil, unidade, null);
-        await CorpoAsync(await PublicarAsync(diogo, "segunda versão", Vigente!.Id), HttpStatusCode.Created);
+        await CorpoAsync(await PublicarAsync(diogo, "segunda versão", Vigente!.Id, false), HttpStatusCode.Created);
 
         Guid concessao = await AprovarNasDuasEtapasAsync(id);
 

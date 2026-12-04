@@ -29,8 +29,8 @@ public sealed class HistoricoDoTermoNoHostTests : TermoNoHostTestBase
     [Fact(DisplayName = "O histórico pagina pelo número da versão, sem repetir nem pular, mesmo com os ids fora da ordem dos números")]
     public async Task Historico_PaginaPeloNumero()
     {
-        await TermoNoHostDeTeste.PublicarAsync(Fixture.Factory.Services, "segunda versão");
-        await TermoNoHostDeTeste.PublicarAsync(Fixture.Factory.Services, "terceira versão");
+        await TermoNoHostDeTeste.PublicarSemExigirNovoAceiteAsync(Fixture.Factory.Services, "segunda versão");
+        await TermoNoHostDeTeste.PublicarSemExigirNovoAceiteAsync(Fixture.Factory.Services, "terceira versão");
         await EmbaralharOsIdsAsync();
         using HttpClient diogo = await PublicadorAsync();
 

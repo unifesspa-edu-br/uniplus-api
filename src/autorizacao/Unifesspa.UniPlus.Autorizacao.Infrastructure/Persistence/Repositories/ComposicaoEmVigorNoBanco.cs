@@ -70,10 +70,10 @@ internal static class ComposicaoEmVigorNoBanco
                {
                    Impressao = impressao.FirstOrDefault(),
                    Governanca = l.PerfilNome != null && l.Governanca,
-                   AceiteValido = !termos.Any(t => t.VersaoVigenteId != null)
-                       || aceites.Any(a => a.PessoaEmissor == l.Concessao.BeneficiarioEmissor
+                   AceiteValido = !termos.Any(t => t.NumeroDaVersaoExigida > 0
+                       && !aceites.Any(a => a.PessoaEmissor == l.Concessao.BeneficiarioEmissor
                            && a.PessoaContaId == l.Concessao.BeneficiarioContaId
-                           && a.Numero >= ExigenciaDoTermo.NumeroExigidoParaExercicioDoPerfil),
+                           && a.Numero >= t.NumeroDaVersaoExigida)),
                    Linha = l.PerfilNome == null ? null : new LinhaDaConcessao(
                        new ConcessaoLida(l.Concessao.Id, l.Concessao.PerfilId, NomeDoPerfil.Reidratar(l.PerfilNome), l.Concessao.UnidadeId, l.Concessao.EscopoTipo, l.Concessao.ValidaAte, l.Concessao.VersaoId), l.Codigo),
                };

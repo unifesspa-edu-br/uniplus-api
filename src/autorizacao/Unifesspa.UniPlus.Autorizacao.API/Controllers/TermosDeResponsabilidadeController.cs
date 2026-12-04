@@ -62,7 +62,7 @@ public sealed class TermosDeResponsabilidadeController : ControllerBase
         ArgumentNullException.ThrowIfNull(request);
 
         Result<VersaoDoTermoDto> resultado = await _commandBus
-            .Send(new PublicarVersaoDoTermoDeConfidencialidadeCommand(request.Texto, request.Ato, request.VersaoVigenteEsperadaId), cancellationToken)
+            .Send(new PublicarVersaoDoTermoDeConfidencialidadeCommand(request.Texto, request.Ato, request.ExigeNovoAceiteDeQuemJaTemAcesso, request.VersaoVigenteEsperadaId), cancellationToken)
             .ConfigureAwait(false);
 
         return resultado.IsSuccess

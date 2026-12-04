@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Kernel.Extensions;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// O texto de uma versão do termo de responsabilidade, já normalizado, o ato que a aprova e o resumo do texto. O que se
+/// O texto normalizado, o ato, o resumo e a declaração de novo aceite de uma versão do termo. O que se
 /// grava é o que se exibe e o que se resume, de modo que qualquer um recalcula o resumo do texto que recebeu.
 /// </summary>
 /// <remarks>
@@ -32,26 +32,32 @@ public sealed record ConteudoDoTermo
     /// <summary>SHA-256 do texto normalizado, em hexadecimal minúsculo.</summary>
     public string Resumo { get; }
 
-    private ConteudoDoTermo(string texto, string ato)
+    public bool ExigeNovoAceite { get; }
+
+    private ConteudoDoTermo(string texto, string ato, bool exigeNovoAceite)
     {
         Texto = texto;
         Ato = ato;
+        ExigeNovoAceite = exigeNovoAceite;
         Resumo = Resumir(texto);
     }
 
-    /// <summary>Normaliza e confere o texto e o ato, acumulando as violações por campo (ADR-0125).</summary>
-    public static Result<ConteudoDoTermo> Criar(string? texto, string? ato, IConferenciaDoTextoFormatado conferencia)
+    /// <summary>Normaliza e confere o texto, o ato e a declaração, acumulando as violações por campo (ADR-0125).</summary>
+    public static Result<ConteudoDoTermo> Criar(string? texto, string? ato, bool? exigeNovoAceite, IConferenciaDoTextoFormatado conferencia)
     {
         ArgumentNullException.ThrowIfNull(conferencia);
-
         string? textoNormalizado = NormalizarTexto(texto);
         string? atoNormalizado = NormalizarAto(ato);
-
         List<FieldError> erros = [.. ErrosDoTexto(textoNormalizado, conferencia), .. ErrosDoAto(atoNormalizado)];
+
+        if (exigeNovoAceite is null)
+        {
+            erros.Add(new("exigeNovoAceiteDeQuemJaTemAcesso", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe se esta versão exige novo aceite de quem já tem acesso.")));
+        }
 
         return erros.Count > 0
             ? Result<ConteudoDoTermo>.ValidationFailure(erros)
-            : Result<ConteudoDoTermo>.Success(new ConteudoDoTermo(textoNormalizado!, atoNormalizado!));
+            : Result<ConteudoDoTermo>.Success(new ConteudoDoTermo(textoNormalizado!, atoNormalizado!, exigeNovoAceite!.Value));
     }
 
     /// <summary>O SHA-256, em hexadecimal minúsculo, dos bytes UTF-8 sem BOM do texto.</summary>

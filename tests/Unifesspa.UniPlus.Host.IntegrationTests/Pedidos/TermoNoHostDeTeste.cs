@@ -34,19 +34,25 @@ internal static class TermoNoHostDeTeste
         await banco.ExecuteSqlRawAsync("DELETE FROM autorizacao.aceites_do_termo");
         await banco.ExecuteSqlRawAsync("DELETE FROM autorizacao.termos_na_instalacao");
         await banco.ExecuteSqlRawAsync("UPDATE autorizacao.pedidos_de_concessao SET termo_versao_id = NULL, termo_numero = NULL, termo_resumo = NULL");
-        await banco.ExecuteSqlRawAsync("UPDATE autorizacao.termos_de_responsabilidade SET versao_vigente_id = NULL, ultimo_numero = 0");
+        await banco.ExecuteSqlRawAsync("UPDATE autorizacao.termos_de_responsabilidade SET versao_vigente_id = NULL, ultimo_numero = 0, numero_da_versao_exigida = 0");
         await banco.ExecuteSqlRawAsync("DELETE FROM autorizacao.versoes_do_termo");
     }
 
     /// <summary>Publica a versão seguinte, numa transação própria, e a devolve.</summary>
     public static async Task<VersaoDoTermoDeConfidencialidade> PublicarAsync(IServiceProvider servicos, string marca)
+        => await PublicarAsync(servicos, marca, true);
+
+    public static async Task<VersaoDoTermoDeConfidencialidade> PublicarSemExigirNovoAceiteAsync(IServiceProvider servicos, string marca)
+        => await PublicarAsync(servicos, marca, false);
+
+    private static async Task<VersaoDoTermoDeConfidencialidade> PublicarAsync(IServiceProvider servicos, string marca, bool exigeNovoAceite)
     {
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
         UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         ITermoDeConfidencialidadeRepository termos = escopo.ServiceProvider.GetRequiredService<ITermoDeConfidencialidadeRepository>();
         await using IDbContextTransaction transacao = await contexto.Database.BeginTransactionAsync();
         (TermoDeConfidencialidade termo, VersaoDoTermoDeConfidencialidade? vigente) = await termos.ObterParaPublicarAsync();
-        VersaoDoTermoDeConfidencialidade nova = termo.Publicar(ConteudoDoTermo.Criar(Texto(marca), Ato, escopo.ServiceProvider.GetRequiredService<IConferenciaDoTextoFormatado>()).Value!, Publicador, vigente, vigente?.Id, DateTimeOffset.UtcNow).Value!;
+        VersaoDoTermoDeConfidencialidade nova = termo.Publicar(ConteudoDoTermo.Criar(Texto(marca), Ato, exigeNovoAceite, escopo.ServiceProvider.GetRequiredService<IConferenciaDoTextoFormatado>()).Value!, Publicador, vigente, vigente?.Id, DateTimeOffset.UtcNow).Value!;
         await termos.AdicionarVersaoAsync(nova);
         await contexto.SaveChangesAsync();
         await transacao.CommitAsync();

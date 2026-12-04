@@ -27,13 +27,16 @@ public sealed class TermoDeConfidencialidade : EntityBase
     /// <summary>O número da última versão publicada; zero antes da primeira.</summary>
     public int UltimoNumero { get; private set; }
 
+    /// <summary>Número da versão exigida; zero antes da primeira publicação.</summary>
+    public int NumeroDaVersaoExigida { get; private set; }
+
     // Construtor de materialização do EF Core.
     private TermoDeConfidencialidade()
     {
     }
 
     /// <summary>O registro único como a carga inicial o grava: sem versão vigente e com a numeração em zero.</summary>
-    public static TermoDeConfidencialidade RegistroInicial() => new() { Id = RegistroUnicoId, UltimoNumero = 0 };
+    public static TermoDeConfidencialidade RegistroInicial() => new() { Id = RegistroUnicoId, UltimoNumero = 0, NumeroDaVersaoExigida = 0 };
 
     /// <summary>
     /// Publica a versão seguinte e a torna vigente. Recusa com conflito se a vigente não é a que o publicador viu, e recusa
@@ -48,12 +51,11 @@ public sealed class TermoDeConfidencialidade : EntityBase
 
         if (RecusaDaPublicacao(conteudo, vigente, vigenteEsperada) is { } recusa)
         {
-            return Result<VersaoDoTermoDeConfidencialidade>.Failure(recusa);
+            return Result<VersaoDoTermoDeConfidencialidade>.ValidationFailure([recusa]);
         }
 
         VersaoDoTermoDeConfidencialidade nova = VersaoDoTermoDeConfidencialidade.Registrar(Id, UltimoNumero + 1, conteudo, autor, instante);
-        UltimoNumero = nova.Numero;
-        VersaoVigenteId = nova.Id;
+        TornarVigente(nova);
 
         return Result<VersaoDoTermoDeConfidencialidade>.Success(nova);
     }
@@ -80,20 +82,34 @@ public sealed class TermoDeConfidencialidade : EntityBase
         : vigente.Id != versaoAceitaId ? new(TermoErrorCodes.VigenteAlterado, "Outra versão do termo foi publicada depois que a tela foi aberta. Leia a versão nova e aceite de novo.")
         : null;
 
-    private DomainError? RecusaDaPublicacao(ConteudoDoTermo conteudo, VersaoDoTermoDeConfidencialidade? vigente, Guid? vigenteEsperada)
+    private void TornarVigente(VersaoDoTermoDeConfidencialidade nova)
+    {
+        UltimoNumero = nova.Numero;
+        VersaoVigenteId = nova.Id;
+        if (nova.ExigeNovoAceite)
+        {
+            NumeroDaVersaoExigida = nova.Numero;
+        }
+    }
+
+    private FieldError? RecusaDaPublicacao(ConteudoDoTermo conteudo, VersaoDoTermoDeConfidencialidade? vigente, Guid? vigenteEsperada)
     {
         if (vigente?.Id != VersaoVigenteId)
         {
             throw new InvalidOperationException($"A versão informada como vigente não é a {VersaoVigenteId} do registro do termo.");
         }
-
         if (vigenteEsperada != VersaoVigenteId)
         {
-            return new DomainError(TermoErrorCodes.VigenteAlterado, MensagemDaVigenteAlterada);
+            return new(null, new DomainError(TermoErrorCodes.VigenteAlterado, MensagemDaVigenteAlterada));
         }
 
-        return vigente is not null && string.Equals(vigente.Resumo, conteudo.Resumo, StringComparison.Ordinal)
-            ? new DomainError(TermoErrorCodes.TextoIgualAoVigente, "O texto é igual ao da versão vigente; não há o que publicar.")
-            : null;
+        return RecusaDoConteudo(conteudo, vigente);
     }
+
+    private FieldError? RecusaDoConteudo(ConteudoDoTermo conteudo, VersaoDoTermoDeConfidencialidade? vigente) =>
+        vigente is not null && string.Equals(vigente.Resumo, conteudo.Resumo, StringComparison.Ordinal)
+            ? new(null, new DomainError(TermoErrorCodes.TextoIgualAoVigente, "O texto é igual ao da versão vigente; não há o que publicar."))
+            : UltimoNumero == 0 && !conteudo.ExigeNovoAceite
+                ? new("exigeNovoAceiteDeQuemJaTemAcesso", new DomainError(CodigosDeValidacao.Regra, "A primeira versão do termo é sempre exigida de quem tem perfil protegido. Informe que ela exige novo aceite."))
+                : null;
 }

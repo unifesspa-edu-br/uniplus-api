@@ -66,7 +66,7 @@ garantir_termo_vigente() {
     log "Publicando o termo de responsabilidade do ambiente local (${LISTA_DE_GESTORES[0]})"
     como "a publicação do termo de responsabilidade" "$gestor" POST "/api/autorizacao/termos-de-responsabilidade/versoes" \
         "$(jq -nc --arg t "$(printf 'Termo de responsabilidade fictício do ambiente local de desenvolvimento. %.0s' {1..5})" \
-            '{texto: $t, ato: "Portaria fictícia do ambiente local nº 1/2026", versaoVigenteEsperadaId: null}')" >/dev/null
+            '{texto: $t, ato: "Portaria fictícia do ambiente local nº 1/2026", exigeNovoAceiteDeQuemJaTemAcesso: true, versaoVigenteEsperadaId: null}')" >/dev/null
 }
 
 # O pedido ativo de Representante da pessoa, criado se não existe; devolve o id. $1=token da pessoa

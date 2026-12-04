@@ -39,10 +39,10 @@ public abstract class TermoNoHostTestBase : PedidosDeConcessaoTestBase, IAsyncLi
     /// <summary>O SHA-256, em hexadecimal minúsculo, dos bytes UTF-8 do texto.</summary>
     internal static string Sha256(string texto) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(texto)));
 
-    internal static Task<HttpResponseMessage> PublicarAsync(HttpClient publicador, string marca, Guid? esperada, string? chave = null) =>
+    internal static Task<HttpResponseMessage> PublicarAsync(HttpClient publicador, string marca, Guid? esperada, bool exigeNovoAceite, string? chave = null) =>
         EnviarAsync(
             publicador, HttpMethod.Post, $"{RotaDoTermo}/versoes",
-            new { texto = TermoNoHostDeTeste.Texto(marca), ato = TermoNoHostDeTeste.Ato, versaoVigenteEsperadaId = esperada }, chave);
+            new { texto = TermoNoHostDeTeste.Texto(marca), ato = TermoNoHostDeTeste.Ato, exigeNovoAceiteDeQuemJaTemAcesso = exigeNovoAceite, versaoVigenteEsperadaId = esperada }, chave);
 
     /// <summary>O corpo da criação como a tela o envia, com a versão apresentada explícita.</summary>
     internal static Task<HttpResponseMessage> PedirAsync(

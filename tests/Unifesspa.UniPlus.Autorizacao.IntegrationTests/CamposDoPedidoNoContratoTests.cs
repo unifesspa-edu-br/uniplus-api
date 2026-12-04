@@ -35,7 +35,7 @@ public sealed class CamposDoPedidoNoContratoTests : IClassFixture<AutorizacaoApi
         ["IniciarInstalacaoRequest"] = ["numeroDoDocumento"],
         ["MotivoDaContencaoRequest"] = ["motivo"],
         ["ProporVersaoRequest"] = ["descricao", "nome", "permissoes", "protocolo"],
-        ["PublicarVersaoDoTermoRequest"] = ["ato", "texto"],
+        ["PublicarVersaoDoTermoRequest"] = ["ato", "texto", "exigeNovoAceiteDeQuemJaTemAcesso"],
         ["RecusarEtapaDaVersaoRequest"] = ["etapa", "motivo"],
         ["RecusarPedidoDeConcessaoRequest"] = ["motivo"],
         ["RemoverPermissoesRequest"] = ["motivo", "permissoes"],

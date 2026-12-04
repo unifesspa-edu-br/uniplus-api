@@ -15,7 +15,7 @@ public sealed class ConferenciaNaCriacaoDoTermoTests
     {
         var conferencia = new ConferenciaSubstituta();
 
-        Result<ConteudoDoTermo> resultado = ConteudoDoTermo.Criar("curto", "", conferencia);
+        Result<ConteudoDoTermo> resultado = ConteudoDoTermo.Criar("curto", "", true, conferencia);
 
         conferencia.TextoRecebido.Should().BeNull();
         resultado.Errors.Select(e => e.Field).Should().Equal("texto", "ato");
@@ -27,7 +27,7 @@ public sealed class ConferenciaNaCriacaoDoTermoTests
         var conferencia = new ConferenciaSubstituta();
         string texto = TermosDeTeste.Texto();
 
-        Result<ConteudoDoTermo> resultado = ConteudoDoTermo.Criar($"  {texto}  ", "", conferencia);
+        Result<ConteudoDoTermo> resultado = ConteudoDoTermo.Criar($"  {texto}  ", "", true, conferencia);
 
         conferencia.TextoRecebido.Should().Be(texto);
         resultado.Errors.Select(e => e.Field).Should().Equal("texto", "texto", "ato");

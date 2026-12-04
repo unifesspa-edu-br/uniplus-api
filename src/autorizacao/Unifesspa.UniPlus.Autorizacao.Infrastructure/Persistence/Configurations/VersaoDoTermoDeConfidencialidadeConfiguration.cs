@@ -25,6 +25,7 @@ public sealed class VersaoDoTermoDeConfidencialidadeConfiguration : IEntityTypeC
         builder.ToTable("versoes_do_termo", tabela =>
         {
             tabela.HasCheckConstraint("ck_versoes_do_termo_numero", "numero >= 1");
+            tabela.HasCheckConstraint("ck_versoes_do_termo_primeira_exigida", "numero > 1 OR exige_novo_aceite");
             tabela.HasCheckConstraint(
                 "ck_versoes_do_termo_texto",
                 $"char_length(texto) BETWEEN {ConteudoDoTermo.TextoMinLength} AND {ConteudoDoTermo.TextoMaxLength}");
@@ -34,6 +35,7 @@ public sealed class VersaoDoTermoDeConfidencialidadeConfiguration : IEntityTypeC
         builder.Property(v => v.Id).ValueGeneratedNever();
 
         builder.Property(v => v.Numero).IsRequired();
+        builder.Property(v => v.ExigeNovoAceite).IsRequired();
         builder.Property(v => v.Texto).HasColumnType("text").IsRequired();
         builder.Property(v => v.Resumo).HasMaxLength(ConteudoDoTermo.ResumoLength).IsFixedLength().IsRequired();
         builder.Property(v => v.Ato).HasMaxLength(ConteudoDoTermo.AtoMaxLength).IsRequired();

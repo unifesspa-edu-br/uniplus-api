@@ -7,9 +7,6 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 /// <summary>Quando o perfil do pedido exige o termo de responsabilidade (ADR-0162).</summary>
 public static class ExigenciaDoTermo
 {
-    /// <summary>Menor versão cujo aceite permite exercer o perfil.</summary>
-    public const int NumeroExigidoParaExercicioDoPerfil = 1;
-
     /// <summary>
     /// O perfil exige o termo: a composição em vigor tem permissão pessoal, identificadora ou sensível, ou o perfil é de
     /// governança, que exige o termo mesmo que uma recomposição futura o deixe sem permissão pessoal (UNI-REQ-0377).

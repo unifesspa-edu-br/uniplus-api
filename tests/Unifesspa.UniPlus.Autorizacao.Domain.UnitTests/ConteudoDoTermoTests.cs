@@ -93,8 +93,18 @@ public sealed class ConteudoDoTermoTests
         Criar(TermosDeTeste.Texto(), "Outro ato").Value!.Resumo
             .Should().Be(TermosDeTeste.Conteudo().Resumo);
 
+    [Fact(DisplayName = "A declaração ausente é recusada após as violações do texto e do ato")]
+    public void Criar_CamposInvalidos_AcumulaNaOrdem()
+    {
+        Result<ConteudoDoTermo> resultado = ConteudoDoTermo.Criar("curto", "", null, new ConferenciaDoTextoFormatado());
+
+        Erros(resultado).Should().Equal(("texto", TermoErrorCodes.TextoInvalido), ("ato", TermoErrorCodes.AtoInvalido),
+            ("exigeNovoAceiteDeQuemJaTemAcesso", CodigosDeValidacao.Obrigatorio));
+        resultado.Errors[2].Error.Message.Should().Be("Informe se esta versão exige novo aceite de quem já tem acesso.");
+    }
+
     private static Result<ConteudoDoTermo> Criar(string? texto, string? ato) =>
-        ConteudoDoTermo.Criar(texto, ato, new ConferenciaDoTextoFormatado());
+        ConteudoDoTermo.Criar(texto, ato, true, new ConferenciaDoTextoFormatado());
 
     private static string? TextoDoCaso(string? caso) => caso switch
     {
