@@ -27,7 +27,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
             modelBuilder.HasSequence("ordem_do_historico_de_acesso", "autorizacao");
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.AceiteDoTermo", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.AceiteDoTermoDeConfidencialidade", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -37,11 +37,18 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("aceito_em");
 
+                    b.PrimitiveCollection<Guid[]>("ConcessoesCobertas")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("concessoes_cobertas")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
                     b.Property<int>("Numero")
                         .HasColumnType("integer")
                         .HasColumnName("numero");
 
-                    b.Property<Guid>("PedidoId")
+                    b.Property<Guid?>("PedidoId")
                         .HasColumnType("uuid")
                         .HasColumnName("pedido_id");
 
@@ -69,7 +76,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("resumo")
                         .IsFixedLength();
 
-                    b.Property<Guid>("VersaoDoTermoId")
+                    b.Property<Guid>("VersaoDoTermoDeConfidencialidadeId")
                         .HasColumnType("uuid")
                         .HasColumnName("versao_do_termo_id");
 
@@ -78,12 +85,21 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.HasIndex("PedidoId")
                         .IsUnique()
-                        .HasDatabaseName("ux_aceites_do_termo_pedido");
+                        .HasDatabaseName("ux_aceites_do_termo_pedido")
+                        .HasFilter("pedido_id IS NOT NULL");
 
-                    b.HasIndex("VersaoDoTermoId")
-                        .HasDatabaseName("ix_aceites_do_termo_versao_do_termo_id");
+                    b.HasIndex("PessoaEmissor", "PessoaContaId", "Numero")
+                        .HasDatabaseName("ix_aceites_do_termo_pessoa_numero");
 
-                    b.ToTable("aceites_do_termo", "autorizacao");
+                    b.HasIndex("VersaoDoTermoDeConfidencialidadeId", "PessoaEmissor", "PessoaContaId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_aceites_do_termo_uso")
+                        .HasFilter("pedido_id IS NULL");
+
+                    b.ToTable("aceites_do_termo", "autorizacao", t =>
+                        {
+                            t.HasCheckConstraint("ck_aceites_do_termo_origem", "(pedido_id IS NULL) = (cardinality(concessoes_cobertas) > 0)");
+                        });
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.AnexoDoPedido", b =>
@@ -2463,7 +2479,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.ToTable("tentativas_de_instalacao", "autorizacao");
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.TermoDeResponsabilidade", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.TermoDeConfidencialidade", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -2511,51 +2527,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Id = new Guid("019a0000-0000-7000-8000-0000000000a1"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 11, 12, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             UltimoNumero = 0
-                        });
-                });
-
-            modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.TermoNaInstalacao", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid>("InstalacaoId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("instalacao_id");
-
-                    b.Property<int?>("Numero")
-                        .HasColumnType("integer")
-                        .HasColumnName("numero");
-
-                    b.Property<DateTimeOffset>("RegistradaEm")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("registrada_em");
-
-                    b.Property<string>("Situacao")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)")
-                        .HasColumnName("situacao")
-                        .HasComment("Códigos: SEM_TERMO_PUBLICADO, TERMO_VIGENTE_SEM_ACEITE.");
-
-                    b.Property<Guid?>("VersaoDoTermoId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("versao_do_termo_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_termos_na_instalacao");
-
-                    b.HasIndex("InstalacaoId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_termos_na_instalacao_instalacao");
-
-                    b.HasIndex("VersaoDoTermoId")
-                        .HasDatabaseName("ix_termos_na_instalacao_versao_do_termo_id");
-
-                    b.ToTable("termos_na_instalacao", "autorizacao", t =>
-                        {
-                            t.HasCheckConstraint("ck_termos_na_instalacao_versao", "(situacao = 'SEM_TERMO_PUBLICADO') = (versao_do_termo_id IS NULL) AND (versao_do_termo_id IS NULL) = (numero IS NULL)");
                         });
                 });
 
@@ -2788,7 +2759,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.VersaoDoTermo", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.VersaoDoTermoDeConfidencialidade", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -18504,18 +18475,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.AceiteDoTermo", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.AceiteDoTermoDeConfidencialidade", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Autorizacao.Domain.Entities.PedidoDeConcessao", null)
-                        .WithOne("AceiteDoTermo")
-                        .HasForeignKey("Unifesspa.UniPlus.Autorizacao.Domain.Entities.AceiteDoTermo", "PedidoId")
+                        .WithOne("AceiteDoTermoDeConfidencialidade")
+                        .HasForeignKey("Unifesspa.UniPlus.Autorizacao.Domain.Entities.AceiteDoTermoDeConfidencialidade", "PedidoId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_aceites_do_termo_pedidos_de_concessao_pedido_id");
 
-                    b.HasOne("Unifesspa.UniPlus.Autorizacao.Domain.Entities.VersaoDoTermo", null)
+                    b.HasOne("Unifesspa.UniPlus.Autorizacao.Domain.Entities.VersaoDoTermoDeConfidencialidade", null)
                         .WithMany()
-                        .HasForeignKey("VersaoDoTermoId")
+                        .HasForeignKey("VersaoDoTermoDeConfidencialidadeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_aceites_do_termo_versao_do_termo_versao_do_termo_id");
@@ -19092,7 +19062,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasForeignKey("PedidoDeConcessaoId")
                                 .HasConstraintName("fk_pedidos_de_concessao_pedidos_de_concessao_id");
 
-                            b1.HasOne("Unifesspa.UniPlus.Autorizacao.Domain.Entities.VersaoDoTermo", null)
+                            b1.HasOne("Unifesspa.UniPlus.Autorizacao.Domain.Entities.VersaoDoTermoDeConfidencialidade", null)
                                 .WithMany()
                                 .HasForeignKey("VersaoId")
                                 .OnDelete(DeleteBehavior.Restrict)
@@ -19340,29 +19310,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_tentativas_de_instalacao_instalacoes_instalacao_id");
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.TermoDeResponsabilidade", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.TermoDeConfidencialidade", b =>
                 {
-                    b.HasOne("Unifesspa.UniPlus.Autorizacao.Domain.Entities.VersaoDoTermo", null)
+                    b.HasOne("Unifesspa.UniPlus.Autorizacao.Domain.Entities.VersaoDoTermoDeConfidencialidade", null)
                         .WithMany()
                         .HasForeignKey("VersaoVigenteId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_termos_de_responsabilidade_versao_do_termo_vigente");
-                });
-
-            modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.TermoNaInstalacao", b =>
-                {
-                    b.HasOne("Unifesspa.UniPlus.Autorizacao.Domain.Entities.Instalacao", null)
-                        .WithMany()
-                        .HasForeignKey("InstalacaoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_termos_na_instalacao_instalacoes_instalacao_id");
-
-                    b.HasOne("Unifesspa.UniPlus.Autorizacao.Domain.Entities.VersaoDoTermo", null)
-                        .WithMany()
-                        .HasForeignKey("VersaoDoTermoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_termos_na_instalacao_versao_do_termo_versao_do_termo_id");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.TrocaDeVersaoDoPedido", b =>
@@ -19426,9 +19380,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("Permissoes");
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.VersaoDoTermo", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.VersaoDoTermoDeConfidencialidade", b =>
                 {
-                    b.HasOne("Unifesspa.UniPlus.Autorizacao.Domain.Entities.TermoDeResponsabilidade", null)
+                    b.HasOne("Unifesspa.UniPlus.Autorizacao.Domain.Entities.TermoDeConfidencialidade", null)
                         .WithMany()
                         .HasForeignKey("TermoId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -25280,7 +25234,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.PedidoDeConcessao", b =>
                 {
-                    b.Navigation("AceiteDoTermo");
+                    b.Navigation("AceiteDoTermoDeConfidencialidade");
 
                     b.Navigation("Anexos");
 

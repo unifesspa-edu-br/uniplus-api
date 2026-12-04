@@ -56,7 +56,7 @@ public sealed class InstalacaoDosGestoresTests : InstalacaoTestBase
         confirmada.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await ListarGestoresAtivosAsync()).Should().BeEquivalentTo(Diogo.ContaId.ToString(), Isabella.ContaId.ToString());
         (await TiposDaTrilhaDaInstalacaoAsync(id)).Should().Equal(
-            "INSTALACAO_INICIADA", "DOCUMENTO_DE_DESIGNACAO_VERIFICADO", "CODIGO_DE_CONFIRMACAO_ENVIADO", "TENTATIVAS_DE_CONFIRMACAO", "INSTALACAO_CONFIRMADA", "INSTALACAO_SEM_ACEITE_DO_TERMO");
+            "INSTALACAO_INICIADA", "DOCUMENTO_DE_DESIGNACAO_VERIFICADO", "CODIGO_DE_CONFIRMACAO_ENVIADO", "TENTATIVAS_DE_CONFIRMACAO", "INSTALACAO_CONFIRMADA");
         (await TiposDaTrilhaDaConcessaoAsync(id, Diogo)).Should().Contain(
             ["CONCEDIDA", "INSTALACAO_INICIADA", "DOCUMENTO_DE_DESIGNACAO_VERIFICADO", "CODIGO_DE_CONFIRMACAO_ENVIADO", "INSTALACAO_CONFIRMADA"]);
     }
