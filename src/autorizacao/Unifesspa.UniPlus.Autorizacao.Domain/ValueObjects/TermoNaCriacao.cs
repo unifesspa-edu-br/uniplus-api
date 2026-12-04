@@ -17,6 +17,6 @@ public sealed record TermoNaCriacao(VersaoDoTermoDeConfidencialidade? Vigente, G
         Exigido && Vigente is null
             ? Result.Failure(new DomainError(
                 PedidoErrorCodes.SemTermoVigente,
-                "O perfil pedido dá acesso a dado pessoal ou sensível e exige o aceite do termo de responsabilidade, mas nenhuma versão foi publicada. Peça ao gestor de acessos que publique o termo."))
+                "O perfil pedido dá acesso a dado pessoal ou sensível e exige o aceite do Termo de Confidencialidade e Responsabilidade, mas nenhuma versão foi publicada. Peça ao gestor de acessos que publique o termo."))
             : ApresentacaoDoTermo.Conferir(Apresentada, Exigido ? Vigente!.Id : null);
 }

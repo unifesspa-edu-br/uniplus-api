@@ -22,5 +22,5 @@ internal sealed record DevolucaoNaAprovacao(ResultadoDaDecisao Resultado, Domain
         ResultadoDaDecisao.TermoExigido,
         new DomainError(
             PedidoErrorCodes.TermoExigido,
-            "O perfil passou a dar acesso a dado pessoal ou sensível depois da criação do pedido, que não tem termo de responsabilidade fixado. O pedido foi devolvido; refaça-o para aceitar o termo."));
+            "O perfil passou a dar acesso a dado pessoal ou sensível depois da criação do pedido, que não tem o Termo de Confidencialidade e Responsabilidade fixado. O pedido foi devolvido; refaça-o para aceitar o termo."));
 }

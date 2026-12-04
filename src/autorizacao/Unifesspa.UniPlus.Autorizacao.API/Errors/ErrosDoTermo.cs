@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Unifesspa.UniPlus.Autorizacao.Domain.Errors;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 
-/// <summary>Mapeamento HTTP dos erros de domínio de: termo de responsabilidade.</summary>
+/// <summary>Mapeamento HTTP dos erros de domínio de: Termo de Confidencialidade e Responsabilidade.</summary>
 internal static class ErrosDoTermo
 {
     public static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
@@ -13,7 +13,7 @@ internal static class ErrosDoTermo
 
     private static KeyValuePair<string, DomainErrorMapping>[] Consulta() =>
     [
-        new(TermoErrorCodes.SemVersaoVigente, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.autorizacao.termo.sem_versao_vigente", "Não há termo de responsabilidade publicado")),
+        new(TermoErrorCodes.SemVersaoVigente, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.autorizacao.termo.sem_versao_vigente", "Não há Termo de Confidencialidade e Responsabilidade publicado")),
         new(TermoErrorCodes.VersaoNaoEncontrada, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.autorizacao.termo.versao_nao_encontrada", "Versão do termo não encontrada")),
     ];
 

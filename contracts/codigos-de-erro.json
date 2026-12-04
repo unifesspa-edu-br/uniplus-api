@@ -274,7 +274,7 @@
     {
       "codigo": "uniplus.autorizacao.pedido.sem_termo_vigente",
       "status": 422,
-      "titulo": "Não há termo de responsabilidade publicado"
+      "titulo": "Não há Termo de Confidencialidade e Responsabilidade publicado"
     },
     {
       "codigo": "uniplus.autorizacao.pedido.situacao_invalida",
@@ -294,7 +294,7 @@
     {
       "codigo": "uniplus.autorizacao.pedido.termo_exigido",
       "status": 409,
-      "titulo": "O perfil passou a exigir o termo de responsabilidade"
+      "titulo": "O perfil passou a exigir o Termo de Confidencialidade e Responsabilidade"
     },
     {
       "codigo": "uniplus.autorizacao.pedido.unidade_inexistente",
@@ -764,7 +764,7 @@
     {
       "codigo": "uniplus.autorizacao.termo.sem_versao_vigente",
       "status": 404,
-      "titulo": "Não há termo de responsabilidade publicado"
+      "titulo": "Não há Termo de Confidencialidade e Responsabilidade publicado"
     },
     {
       "codigo": "uniplus.autorizacao.termo.texto_igual_ao_vigente",
