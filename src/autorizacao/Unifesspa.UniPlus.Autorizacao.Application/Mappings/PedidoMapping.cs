@@ -80,10 +80,10 @@ public static class PedidoMapping
         [.. p.TrocasDeVersao.OrderBy(t => t.Instante).ThenBy(t => t.Id).Select(ToDto)];
 
     private static TermoDoPedidoDto? Termo(PedidoDeConcessao p) =>
-        p.Termo is { } termo ? new TermoDoPedidoDto(termo.VersaoId, termo.Numero, termo.Resumo, Aceite(p.AceiteDoTermo)) : null;
+        p.Termo is { } termo ? new TermoDoPedidoDto(termo.VersaoId, termo.Numero, termo.Resumo, Aceite(p.AceiteDoTermoDeConfidencialidade)) : null;
 
-    private static AceiteDoTermoDto? Aceite(AceiteDoTermo? a) =>
-        a is null ? null : new AceiteDoTermoDto(new IdentidadeDto(a.PessoaEmissor, a.PessoaContaId, a.PessoaNome), a.AceitoEm, a.VersaoDoTermoId, a.Numero, a.Resumo);
+    private static AceiteDoTermoDto? Aceite(AceiteDoTermoDeConfidencialidade? a) =>
+        a is null ? null : new AceiteDoTermoDto(new IdentidadeDto(a.PessoaEmissor, a.PessoaContaId, a.PessoaNome), a.AceitoEm, a.VersaoDoTermoDeConfidencialidadeId, a.Numero, a.Resumo);
 
     private static EscopoDto Escopo(PedidoDeConcessao p) => new(CodigoComRotulo<TipoDeEscopo>.De(p.Escopo.Tipo), p.UnidadeId);
 

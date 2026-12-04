@@ -23,12 +23,12 @@ public sealed class FixacaoDoTermoTests
 
     private static readonly Identidade Executor = new(Emissor, "0e6b9a40-1c11-4f8e-9d52-6a1f0b2c0001");
 
-    private readonly ITermoDeResponsabilidadeRepository _termos = Substitute.For<ITermoDeResponsabilidadeRepository>();
+    private readonly ITermoDeConfidencialidadeRepository _termos = Substitute.For<ITermoDeConfidencialidadeRepository>();
 
     [Fact(DisplayName = "O pedido protegido lê a vigente sob a trava compartilhada e a fixa")]
     public async Task Ler_Protegido_LeSobATrava()
     {
-        VersaoDoTermo vigente = TermosDeTeste.Publicada();
+        VersaoDoTermoDeConfidencialidade vigente = TermosDeTeste.Publicada();
         _termos.ObterVigenteSobTravaCompartilhadaAsync(Arg.Any<CancellationToken>()).Returns(vigente);
         PedidoDeConcessao pedido = Novo(Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos));
 

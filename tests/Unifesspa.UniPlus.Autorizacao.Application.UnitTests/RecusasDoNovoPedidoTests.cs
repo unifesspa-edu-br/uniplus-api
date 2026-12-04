@@ -153,7 +153,7 @@ public sealed class RecusasDoNovoPedidoTests
     {
         Perfil perfil = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos);
         _cenario.ComPerfil(perfil);
-        VersaoDoTermo vigente = TermosDeTeste.Publicada();
+        VersaoDoTermoDeConfidencialidade vigente = TermosDeTeste.Publicada();
         _cenario.Termos.ObterVigenteSobTravaCompartilhadaAsync(Arg.Any<CancellationToken>()).Returns(vigente);
 
         Result<NovoPedido> resultado = await Conferir(

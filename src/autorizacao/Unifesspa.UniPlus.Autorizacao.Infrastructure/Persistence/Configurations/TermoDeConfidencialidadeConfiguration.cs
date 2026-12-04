@@ -11,11 +11,11 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 /// Configuração EF Core do registro único da vigência do termo de responsabilidade. A linha nasce com a carga inicial, sem
 /// versão vigente, para que a trava da vigência exista antes da primeira publicação.
 /// </summary>
-public sealed class TermoDeResponsabilidadeConfiguration : IEntityTypeConfiguration<TermoDeResponsabilidade>
+public sealed class TermoDeConfidencialidadeConfiguration : IEntityTypeConfiguration<TermoDeConfidencialidade>
 {
     private static readonly DateTimeOffset CargaInicial = new(2026, 11, 12, 0, 0, 0, TimeSpan.Zero);
 
-    public void Configure(EntityTypeBuilder<TermoDeResponsabilidade> builder)
+    public void Configure(EntityTypeBuilder<TermoDeConfidencialidade> builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
 
@@ -30,7 +30,7 @@ public sealed class TermoDeResponsabilidadeConfiguration : IEntityTypeConfigurat
         builder.Property(t => t.UltimoNumero).IsRequired();
 
         // A vigente é sempre uma versão deste termo.
-        builder.HasOne<VersaoDoTermo>()
+        builder.HasOne<VersaoDoTermoDeConfidencialidade>()
             .WithMany()
             .HasForeignKey(t => t.VersaoVigenteId)
             .HasConstraintName("fk_termos_de_responsabilidade_versao_do_termo_vigente")
@@ -39,7 +39,7 @@ public sealed class TermoDeResponsabilidadeConfiguration : IEntityTypeConfigurat
         // Concorrência otimista pela coluna de sistema xmin (ADR-0119), além da trava pessimista da publicação.
         builder.Property<uint>("Version").IsRowVersion();
 
-        TermoDeResponsabilidade inicial = TermoDeResponsabilidade.RegistroInicial();
+        TermoDeConfidencialidade inicial = TermoDeConfidencialidade.RegistroInicial();
         builder.HasData(new
         {
             inicial.Id,

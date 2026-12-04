@@ -19,11 +19,11 @@ using static Unifesspa.UniPlus.Autorizacao.Application.UnitTests.DoublesDePerfis
 /// <summary>A publicação de uma versão do termo pelo handler: autor, validação, conflito e gravação.</summary>
 public sealed class PublicacaoDoTermoTests
 {
-    private readonly ITermoDeResponsabilidadeRepository _termos = Substitute.For<ITermoDeResponsabilidadeRepository>();
+    private readonly ITermoDeConfidencialidadeRepository _termos = Substitute.For<ITermoDeConfidencialidadeRepository>();
     private readonly UnidadeDeTrabalho _unidade = new();
 
     public PublicacaoDoTermoTests() =>
-        _termos.ObterParaPublicarAsync(Arg.Any<CancellationToken>()).Returns((TermoDeResponsabilidade.RegistroInicial(), (VersaoDoTermo?)null));
+        _termos.ObterParaPublicarAsync(Arg.Any<CancellationToken>()).Returns((TermoDeConfidencialidade.RegistroInicial(), (VersaoDoTermoDeConfidencialidade?)null));
 
     [Fact(DisplayName = "A primeira publicação grava a versão 1, vigente, com o resumo do texto devolvido")]
     public async Task Publicar_Primeira_Grava()
@@ -33,7 +33,7 @@ public sealed class PublicacaoDoTermoTests
         resultado.Value!.Numero.Should().Be(1);
         resultado.Value.Vigente.Should().BeTrue();
         resultado.Value.Resumo.Should().Be(Domain.ValueObjects.ConteudoDoTermo.Resumir(resultado.Value.Texto));
-        await _termos.Received(1).AdicionarVersaoAsync(Arg.Any<VersaoDoTermo>(), Arg.Any<CancellationToken>());
+        await _termos.Received(1).AdicionarVersaoAsync(Arg.Any<VersaoDoTermoDeConfidencialidade>(), Arg.Any<CancellationToken>());
         _unidade.Gravacoes.Should().Be(1);
     }
 
@@ -53,7 +53,7 @@ public sealed class PublicacaoDoTermoTests
 
         resultado.Errors.Select(e => e.Field).Should().Equal("texto", "ato");
         await _termos.DidNotReceive().ObterParaPublicarAsync(Arg.Any<CancellationToken>());
-        await _termos.DidNotReceive().AdicionarVersaoAsync(Arg.Any<VersaoDoTermo>(), Arg.Any<CancellationToken>());
+        await _termos.DidNotReceive().AdicionarVersaoAsync(Arg.Any<VersaoDoTermoDeConfidencialidade>(), Arg.Any<CancellationToken>());
         _unidade.Gravacoes.Should().Be(0);
     }
 
@@ -80,14 +80,14 @@ public sealed class PublicacaoDoTermoTests
     [Fact(DisplayName = "Sem autor identificado no token, nada é publicado")]
     public async Task Publicar_SemAutor_Recusa()
     {
-        Result<VersaoDoTermoDto> resultado = await PublicarVersaoDoTermoCommandHandler.Handle(
+        Result<VersaoDoTermoDto> resultado = await PublicarVersaoDoTermoDeConfidencialidadeCommandHandler.Handle(
             new(TermosDeTeste.Texto(), TermosDeTeste.Ato, null), Publicacao(), new Usuario(null), CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(TermoErrorCodes.AutorNaoIdentificado);
     }
 
-    private Task<Result<VersaoDoTermoDto>> PublicarAsync(PublicarVersaoDoTermoCommand command) =>
-        PublicarVersaoDoTermoCommandHandler.Handle(command, Publicacao(), new Usuario(TermosDeTeste.Autor), CancellationToken.None);
+    private Task<Result<VersaoDoTermoDto>> PublicarAsync(PublicarVersaoDoTermoDeConfidencialidadeCommand command) =>
+        PublicarVersaoDoTermoDeConfidencialidadeCommandHandler.Handle(command, Publicacao(), new Usuario(TermosDeTeste.Autor), CancellationToken.None);
 
     private PublicacaoDoTermo Publicacao() => new(_termos, _unidade, TimeProvider.System, new Autorizacao.Application.TextoFormatado.ConferenciaDoTextoFormatado());
 }

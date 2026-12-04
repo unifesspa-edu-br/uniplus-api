@@ -17,12 +17,12 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <summary>As consultas do termo e a evidência do aceite na trilha do pedido.</summary>
 public sealed class TermoNaLeituraTests
 {
-    private readonly ITermoDeResponsabilidadeRepository _termos = Substitute.For<ITermoDeResponsabilidadeRepository>();
+    private readonly ITermoDeConfidencialidadeRepository _termos = Substitute.For<ITermoDeConfidencialidadeRepository>();
 
     [Fact(DisplayName = "Sem versão publicada, a consulta da vigente responde que não há termo")]
     public async Task ObterVigente_SemVersao_Recusa()
     {
-        Result<VersaoDoTermoDto> resultado = await ObterTermoVigenteQueryHandler.Handle(new(), _termos, CancellationToken.None);
+        Result<VersaoDoTermoDto> resultado = await ObterTermoDeConfidencialidadeVigenteQueryHandler.Handle(new(), _termos, CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(TermoErrorCodes.SemVersaoVigente);
     }
@@ -30,31 +30,31 @@ public sealed class TermoNaLeituraTests
     [Fact(DisplayName = "A versão lida pelo id diz se é a vigente, e a inexistente é recusada")]
     public async Task ObterVersao_MarcaAVigente()
     {
-        VersaoDoTermo antiga = TermosDeTeste.Publicada();
+        VersaoDoTermoDeConfidencialidade antiga = TermosDeTeste.Publicada();
         _termos.ObterVersaoAsync(antiga.Id, Arg.Any<CancellationToken>()).Returns(antiga);
         _termos.ObterVigenteAsync(Arg.Any<CancellationToken>()).Returns(TermosDeTeste.Publicada("segunda"));
 
-        (await ObterVersaoDoTermoQueryHandler.Handle(new(antiga.Id), _termos, CancellationToken.None)).Value!.Vigente.Should().BeFalse();
-        (await ObterVersaoDoTermoQueryHandler.Handle(new(Guid.NewGuid()), _termos, CancellationToken.None)).Error!.Code
+        (await ObterVersaoDoTermoDeConfidencialidadeQueryHandler.Handle(new(antiga.Id), _termos, CancellationToken.None)).Value!.Vigente.Should().BeFalse();
+        (await ObterVersaoDoTermoDeConfidencialidadeQueryHandler.Handle(new(Guid.NewGuid()), _termos, CancellationToken.None)).Error!.Code
             .Should().Be(TermoErrorCodes.VersaoNaoEncontrada);
     }
 
     [Fact(DisplayName = "O histórico lista as versões sem o texto e marca a vigente")]
     public async Task Listar_MarcaAVigente()
     {
-        VersaoDoTermo vigente = TermosDeTeste.Publicada();
+        VersaoDoTermoDeConfidencialidade vigente = TermosDeTeste.Publicada();
         _termos.ListarVersoesAsync(null, null, 10, Kernel.Pagination.PaginationDirection.Next, Arg.Any<CancellationToken>())
             .Returns(([vigente], ((string, Guid)?)null, ((string, Guid)?)null));
         _termos.ObterVigenteAsync(Arg.Any<CancellationToken>()).Returns(vigente);
 
-        Result<ListarVersoesDoTermoResult> resultado = await ListarVersoesDoTermoQueryHandler.Handle(
+        Result<ListarVersoesDoTermoDeConfidencialidadeResult> resultado = await ListarVersoesDoTermoDeConfidencialidadeQueryHandler.Handle(
             new(null, null, 10, Kernel.Pagination.PaginationDirection.Next), _termos, CancellationToken.None);
 
         resultado.Value!.Items.Should().ContainSingle().Which.Vigente.Should().BeTrue();
     }
 
     [Fact(DisplayName = "O aceite do termo aparece na trilha com a versão e o resumo, e não com o texto")]
-    public void Trilha_MostraOAceiteDoTermo()
+    public void Trilha_MostraOAceiteDoTermoDeConfidencialidade()
     {
         PedidoDeConcessaoBuilder cenario = PedidoDeConcessaoBuilder.Pedido().ParaSiMesmo().Protegido();
         PedidoDeConcessao pedido = cenario.Criado();

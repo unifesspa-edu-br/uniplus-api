@@ -134,7 +134,7 @@ public sealed class PedidoDeConcessao : EntityBase
         }
 
         Beneficiario = BeneficiarioDoPedido.AceitoPor(pessoa, instante);
-        RegistrarAceiteDoTermo(instante);
+        RegistrarAceiteDoTermoDeConfidencialidade(instante);
         Andamento = Andamento.Em(SituacaoDoPedido.AguardandoGestor);
 
         return Result.Success();
@@ -153,7 +153,7 @@ public sealed class PedidoDeConcessao : EntityBase
     public TermoFixado? Termo { get; private set; }
 
     /// <summary>O aceite do termo pelo beneficiário; nulo até ele aceitar ou no pedido sem termo.</summary>
-    public AceiteDoTermo? AceiteDoTermo { get; private set; }
+    public AceiteDoTermoDeConfidencialidade? AceiteDoTermoDeConfidencialidade { get; private set; }
 
     /// <summary>O pedido espera, do beneficiário, o aceite do termo fixado.</summary>
     public bool AguardaAceiteDoTermo => Termo is not null && Andamento.Situacao == SituacaoDoPedido.AguardandoBeneficiario;
@@ -184,23 +184,23 @@ public sealed class PedidoDeConcessao : EntityBase
 
         if (EnvioEOAceite)
         {
-            RegistrarAceiteDoTermo(instante);
+            RegistrarAceiteDoTermoDeConfidencialidade(instante);
         }
     }
 
     private bool EnvioEOAceite => Beneficiario.Identidade is not null && !Declaracao.AnexaraDocumento;
 
-    private void RegistrarAceiteDoTermo(DateTimeOffset instante)
+    private void RegistrarAceiteDoTermoDeConfidencialidade(DateTimeOffset instante)
     {
         if (Termo is { } fixado)
         {
-            AceiteDoTermo = AceiteDoTermo.Registrar(Id, fixado, Beneficiario.Identidade!, instante);
+            AceiteDoTermoDeConfidencialidade = AceiteDoTermoDeConfidencialidade.Registrar(Id, fixado, Beneficiario.Identidade!, instante);
         }
     }
 
     // O pedido aguarda o aceite enquanto o beneficiário é desconhecido ou não aceitou o termo fixado; só então vai ao gestor.
     private SituacaoDoPedido SituacaoSeguinte() =>
-        Beneficiario.Identidade is null || (Termo is not null && AceiteDoTermo is null)
+        Beneficiario.Identidade is null || (Termo is not null && AceiteDoTermoDeConfidencialidade is null)
             ? SituacaoDoPedido.AguardandoBeneficiario
             : SituacaoDoPedido.AguardandoGestor;
 
@@ -306,7 +306,7 @@ public sealed class PedidoDeConcessao : EntityBase
 
     // Defesa contra estado corrompido: a máquina de estados não leva ao gestor o pedido com termo e sem aceite.
     private DomainError? RecusaDoTermoSemAceite() =>
-        Termo is not null && AceiteDoTermo is null
+        Termo is not null && AceiteDoTermoDeConfidencialidade is null
             ? SituacaoInvalida("O pedido com termo fixado só se decide depois do aceite do beneficiário.")
             : null;
 

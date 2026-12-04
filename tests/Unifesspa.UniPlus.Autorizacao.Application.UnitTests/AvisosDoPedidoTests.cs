@@ -206,7 +206,7 @@ public sealed class AvisosDoPedidoTests
             TimeProvider.System)
             .AvisarAsync(pedido, PerfilNome, situacaoAnterior, CancellationToken.None);
 
-    private static readonly VersaoDoTermo Vigente = TermosDeTeste.Publicada();
+    private static readonly VersaoDoTermoDeConfidencialidade Vigente = TermosDeTeste.Publicada();
 
     private static PedidoDeConcessao Pedido(bool paraSiMesmo, Guid? unidade = null, Perfil? perfil = null)
     {

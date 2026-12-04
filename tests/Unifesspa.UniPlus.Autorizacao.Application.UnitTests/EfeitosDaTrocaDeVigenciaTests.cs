@@ -160,7 +160,7 @@ public sealed class EfeitosDaTrocaDeVigenciaTests
         PerfisDeTeste.Trocar(perfil, permissoes, Catalogo)[^1];
 
     // O pedido segue um perfil que os testes avaliam como sensível: o termo fica fixado na criação.
-    private static readonly VersaoDoTermo Vigente = TermosDeTeste.Publicada();
+    private static readonly VersaoDoTermoDeConfidencialidade Vigente = TermosDeTeste.Publicada();
 
     private static PedidoDeConcessao Pedido(Perfil perfil, bool paraSiMesmo)
     {

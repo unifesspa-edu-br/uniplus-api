@@ -48,7 +48,7 @@ public static class AutorizacaoInfrastructureRegistration
         services.AddScoped<IConcessoesAtivasDoSujeito, ConcessoesAtivasDoSujeito>();
         services.AddScoped<ITitularesDaPermissao, TitularesDaPermissao>();
         services.AddScoped<IPedidoDeConcessaoRepository, PedidoDeConcessaoRepository>();
-        services.AddScoped<ITermoDeResponsabilidadeRepository, TermoDeResponsabilidadeRepository>();
+        services.AddScoped<ITermoDeConfidencialidadeRepository, TermoDeConfidencialidadeRepository>();
         services.AddScoped<IRevisaoDeAcessosRepository, RevisaoDeAcessosRepository>();
         services.AddScoped<IProvidenciaRepository, ProvidenciaRepository>();
         services.AddScoped<IReclassificacaoRepository, ReclassificacaoRepository>();

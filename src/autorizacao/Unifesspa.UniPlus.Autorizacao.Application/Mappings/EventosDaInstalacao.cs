@@ -16,9 +16,9 @@ public sealed class EventosDaInstalacao : IEventosDaOrigem
     private static readonly IdentidadeDto Sistema = new("uniplus:sistema", "instalacao");
 
     private readonly IInstalacaoRepository _repositorio;
-    private readonly ITermoDeResponsabilidadeRepository _termos;
+    private readonly ITermoDeConfidencialidadeRepository _termos;
 
-    public EventosDaInstalacao(IInstalacaoRepository repositorio, ITermoDeResponsabilidadeRepository termos)
+    public EventosDaInstalacao(IInstalacaoRepository repositorio, ITermoDeConfidencialidadeRepository termos)
     {
         ArgumentNullException.ThrowIfNull(repositorio);
         ArgumentNullException.ThrowIfNull(termos);

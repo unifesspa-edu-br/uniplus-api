@@ -9,13 +9,13 @@ using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 /// evidência forense (ADR-0063). É assinatura eletrônica simples, autenticada pelo login institucional (ADR-0162), e não
 /// grava dado de rede.
 /// </summary>
-public sealed class AceiteDoTermo : IForensicEntity
+public sealed class AceiteDoTermoDeConfidencialidade : IForensicEntity
 {
     public Guid Id { get; private init; } = Guid.CreateVersion7();
 
     public Guid PedidoId { get; private init; }
 
-    public Guid VersaoDoTermoId { get; private init; }
+    public Guid VersaoDoTermoDeConfidencialidadeId { get; private init; }
 
     public int Numero { get; private init; }
 
@@ -32,15 +32,15 @@ public sealed class AceiteDoTermo : IForensicEntity
     public Identidade Pessoa => new(PessoaEmissor, PessoaContaId, PessoaNome);
 
     // Construtor de materialização do EF Core.
-    private AceiteDoTermo()
+    private AceiteDoTermoDeConfidencialidade()
     {
     }
 
-    internal static AceiteDoTermo Registrar(Guid pedidoId, TermoFixado termo, Identidade pessoa, DateTimeOffset instante) =>
+    internal static AceiteDoTermoDeConfidencialidade Registrar(Guid pedidoId, TermoFixado termo, Identidade pessoa, DateTimeOffset instante) =>
         new()
         {
             PedidoId = pedidoId,
-            VersaoDoTermoId = termo.VersaoId,
+            VersaoDoTermoDeConfidencialidadeId = termo.VersaoId,
             Numero = termo.Numero,
             Resumo = termo.Resumo,
             PessoaEmissor = pessoa.Emissor,

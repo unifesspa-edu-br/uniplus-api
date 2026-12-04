@@ -18,7 +18,7 @@ internal sealed class CenarioDoNovoPedido
 {
     private readonly IConcessaoRepository _concessoes = Substitute.For<IConcessaoRepository>();
 
-    public ITermoDeResponsabilidadeRepository Termos { get; } = Substitute.For<ITermoDeResponsabilidadeRepository>();
+    public ITermoDeConfidencialidadeRepository Termos { get; } = Substitute.For<ITermoDeConfidencialidadeRepository>();
 
     public IIncompatibilidadeDosPapeis Papeis { get; } = Substitute.For<IIncompatibilidadeDosPapeis>();
 

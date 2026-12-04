@@ -9,11 +9,11 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>Configuração EF Core do aceite do termo de responsabilidade, um por pedido.</summary>
-public sealed class AceiteDoTermoConfiguration : IEntityTypeConfiguration<AceiteDoTermo>
+public sealed class AceiteDoTermoDeConfidencialidadeConfiguration : IEntityTypeConfiguration<AceiteDoTermoDeConfidencialidade>
 {
     private const int IdentidadeMaxLength = 255;
 
-    public void Configure(EntityTypeBuilder<AceiteDoTermo> builder)
+    public void Configure(EntityTypeBuilder<AceiteDoTermoDeConfidencialidade> builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
 
@@ -31,9 +31,11 @@ public sealed class AceiteDoTermoConfiguration : IEntityTypeConfiguration<Aceite
         builder.Property(a => a.AceitoEm).IsRequired();
         builder.Ignore(a => a.Pessoa);
 
-        builder.HasOne<VersaoDoTermo>()
+        builder.Property(a => a.VersaoDoTermoDeConfidencialidadeId).HasColumnName("versao_do_termo_id");
+
+        builder.HasOne<VersaoDoTermoDeConfidencialidade>()
             .WithMany()
-            .HasForeignKey(a => a.VersaoDoTermoId)
+            .HasForeignKey(a => a.VersaoDoTermoDeConfidencialidadeId)
             .OnDelete(DeleteBehavior.Restrict);
 
         // Um aceite por pedido: a rede do aceite duplo, além do controle otimista do pedido.

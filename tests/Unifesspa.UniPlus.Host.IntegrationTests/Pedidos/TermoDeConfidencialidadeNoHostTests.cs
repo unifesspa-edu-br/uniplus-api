@@ -9,9 +9,9 @@ using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
 
 /// <summary>A publicação e a leitura das versões do termo, e o pedido protegido sem termo publicado.</summary>
 [Collection(MonolitoDaInstalacaoCollection.Name)]
-public sealed class TermoDeResponsabilidadeNoHostTests : TermoNoHostTestBase
+public sealed class TermoDeConfidencialidadeNoHostTests : TermoNoHostTestBase
 {
-    public TermoDeResponsabilidadeNoHostTests(MonolitoDaInstalacaoFixture fixture)
+    public TermoDeConfidencialidadeNoHostTests(MonolitoDaInstalacaoFixture fixture)
         : base(fixture)
     {
     }

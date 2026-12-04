@@ -115,7 +115,7 @@ internal sealed class PedidoDeConcessaoConfiguration : IEntityTypeConfiguration<
             termo.Property(t => t.Resumo).HasColumnName("termo_resumo").HasMaxLength(ConteudoDoTermo.ResumoLength).IsFixedLength();
 
             // A versão fixada é imutável e não se apaga: a chave estrangeira impede o pedido de apontar para versão inexistente.
-            termo.HasOne<VersaoDoTermo>().WithMany().HasForeignKey(t => t.VersaoId).OnDelete(DeleteBehavior.Restrict);
+            termo.HasOne<VersaoDoTermoDeConfidencialidade>().WithMany().HasForeignKey(t => t.VersaoId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 
@@ -176,11 +176,11 @@ internal sealed class PedidoDeConcessaoConfiguration : IEntityTypeConfiguration<
             .OnDelete(DeleteBehavior.Restrict);
 
         // O aceite acompanha toda leitura do pedido: a trilha, o detalhe e a aprovação o conferem.
-        builder.HasOne(p => p.AceiteDoTermo)
+        builder.HasOne(p => p.AceiteDoTermoDeConfidencialidade)
             .WithOne()
-            .HasForeignKey<AceiteDoTermo>(a => a.PedidoId)
+            .HasForeignKey<AceiteDoTermoDeConfidencialidade>(a => a.PedidoId)
             .OnDelete(DeleteBehavior.Restrict);
-        builder.Navigation(p => p.AceiteDoTermo).AutoInclude();
+        builder.Navigation(p => p.AceiteDoTermoDeConfidencialidade).AutoInclude();
 
         builder.Navigation(p => p.TrocasDeVersao).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.HasMany(p => p.TrocasDeVersao)

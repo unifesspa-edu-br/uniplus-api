@@ -20,7 +20,7 @@ internal static class ArquiteturaDasTravas
             typeof(Unifesspa.UniPlus.Verificador.Contratos.DestinoDoResultado).Assembly,
             typeof(Unifesspa.UniPlus.Autorizacao.API.AutorizacaoApiAssemblyMarker).Assembly,
             typeof(Unifesspa.UniPlus.Autorizacao.Application.Abstractions.IArmazenamentoDosDocumentosDaAutorizacao).Assembly,
-            typeof(Unifesspa.UniPlus.Autorizacao.Domain.Entities.AceiteDoTermo).Assembly,
+            typeof(Unifesspa.UniPlus.Autorizacao.Domain.Entities.AceiteDoTermoDeConfidencialidade).Assembly,
             typeof(Unifesspa.UniPlus.Autorizacao.Infrastructure.Catalogo.CatalogoDePermissoesDaAplicacao).Assembly,
             typeof(Unifesspa.UniPlus.Configuracao.API.ConfiguracaoApiAssemblyMarker).Assembly,
             typeof(Unifesspa.UniPlus.Configuracao.Application.ConfiguracaoApplicationAssemblyMarker).Assembly,

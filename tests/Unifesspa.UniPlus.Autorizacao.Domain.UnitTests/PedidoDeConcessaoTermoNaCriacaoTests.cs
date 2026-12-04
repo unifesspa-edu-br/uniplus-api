@@ -13,7 +13,7 @@ using static Unifesspa.UniPlus.Autorizacao.Domain.UnitTests.PedidoDeConcessaoBui
 /// <summary>A fixação do termo de responsabilidade na criação do pedido protegido.</summary>
 public sealed class PedidoDeConcessaoTermoNaCriacaoTests
 {
-    private static readonly VersaoDoTermo Vigente = TermosDeTeste.Publicada();
+    private static readonly VersaoDoTermoDeConfidencialidade Vigente = TermosDeTeste.Publicada();
 
     [Fact(DisplayName = "Pedido protegido para si sem documento nasce aguardando o gestor, com o aceite registrado no envio")]
     public void Fixar_ParaSiSemDocumento_EnvioEOAceite()
@@ -22,9 +22,9 @@ public sealed class PedidoDeConcessaoTermoNaCriacaoTests
 
         pedido.Andamento.Situacao.Should().Be(SituacaoDoPedido.AguardandoGestor);
         pedido.Termo.Should().Be(new TermoFixado(Vigente.Id, 1, Vigente.Resumo));
-        pedido.AceiteDoTermo!.Pessoa.Should().Be(Betina.Identidade);
-        pedido.AceiteDoTermo.AceitoEm.Should().Be(Agora);
-        pedido.AceiteDoTermo.Resumo.Should().Be(Vigente.Resumo);
+        pedido.AceiteDoTermoDeConfidencialidade!.Pessoa.Should().Be(Betina.Identidade);
+        pedido.AceiteDoTermoDeConfidencialidade.AceitoEm.Should().Be(Agora);
+        pedido.AceiteDoTermoDeConfidencialidade.Resumo.Should().Be(Vigente.Resumo);
     }
 
     [Fact(DisplayName = "Pedido protegido para outra pessoa fixa a versão sem registrar aceite de quem pede")]
@@ -34,7 +34,7 @@ public sealed class PedidoDeConcessaoTermoNaCriacaoTests
 
         pedido.Andamento.Situacao.Should().Be(SituacaoDoPedido.AguardandoBeneficiario);
         pedido.Termo?.VersaoId.Should().Be(Vigente.Id);
-        pedido.AceiteDoTermo.Should().BeNull();
+        pedido.AceiteDoTermoDeConfidencialidade.Should().BeNull();
         pedido.AguardaAceiteDoTermo.Should().BeTrue();
     }
 
@@ -45,7 +45,7 @@ public sealed class PedidoDeConcessaoTermoNaCriacaoTests
 
         pedido.Andamento.Situacao.Should().Be(SituacaoDoPedido.AguardandoDocumento);
         pedido.Declaracao.AnexaraDocumento.Should().BeTrue();
-        pedido.AceiteDoTermo.Should().BeNull();
+        pedido.AceiteDoTermoDeConfidencialidade.Should().BeNull();
     }
 
     [Fact(DisplayName = "Pedido protegido sem termo publicado é recusado")]
@@ -83,7 +83,7 @@ public sealed class PedidoDeConcessaoTermoNaCriacaoTests
         PedidoDeConcessao pedido = Novo(paraSiMesmo: false);
 
         pedido.FixarTermo(new TermoNaCriacao(Vigente, Vigente.Id, true), Agora).IsSuccess.Should().BeTrue();
-        (pedido.Termo?.VersaoId, pedido.AceiteDoTermo).Should().Be((Vigente.Id, null));
+        (pedido.Termo?.VersaoId, pedido.AceiteDoTermoDeConfidencialidade).Should().Be((Vigente.Id, null));
     }
 
     [Fact(DisplayName = "Pedido não protegido não fixa termo e recusa a versão apresentada")]

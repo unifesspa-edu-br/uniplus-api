@@ -13,9 +13,9 @@ using Unifesspa.UniPlus.Verificador.Contratos;
 /// a aprovação com documento pendente e a versão fixada depois de nova publicação.
 /// </summary>
 [Collection(MonolitoDaInstalacaoCollection.Name)]
-public sealed class AceiteDoTermoNoHostTests : TermoNoHostTestBase
+public sealed class AceiteDoTermoDeConfidencialidadeNoHostTests : TermoNoHostTestBase
 {
-    public AceiteDoTermoNoHostTests(MonolitoDaInstalacaoFixture fixture)
+    public AceiteDoTermoDeConfidencialidadeNoHostTests(MonolitoDaInstalacaoFixture fixture)
         : base(fixture)
     {
     }

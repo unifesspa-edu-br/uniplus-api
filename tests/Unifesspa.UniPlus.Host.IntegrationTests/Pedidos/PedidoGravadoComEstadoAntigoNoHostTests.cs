@@ -47,7 +47,7 @@ public sealed class PedidoGravadoComEstadoAntigoNoHostTests : TermoNoHostTestBas
 
         PedidoDeConcessao relido = await LerPedidoAsync(id);
         relido.Termo.Should().NotBeNull();
-        relido.AceiteDoTermo.Should().BeNull();
+        relido.AceiteDoTermoDeConfidencialidade.Should().BeNull();
         relido.Decisoes.Should().BeEmpty();
         (await SituacaoAsync(diogo, id)).Should().Be("AGUARDANDO_GESTOR");
     }

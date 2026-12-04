@@ -178,7 +178,7 @@ public sealed class EfeitosDaTrocaNaRevisaoEAsConcessoesTests
             new DominiosDeTeste(),
             Catalogo,
             DateTimeOffset.UtcNow).Value!;
-        VersaoDoTermo vigente = TermosDeTeste.Publicada();
+        VersaoDoTermoDeConfidencialidade vigente = TermosDeTeste.Publicada();
         pedido.FixarTermo(new TermoNaCriacao(vigente, vigente.Id, true), DateTimeOffset.UtcNow).IsSuccess.Should().BeTrue();
 
         return pedido;
