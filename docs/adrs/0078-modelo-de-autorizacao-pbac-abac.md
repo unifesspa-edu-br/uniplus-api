@@ -139,3 +139,13 @@ Em respeito à regra "1 ADR = 1 decisão", esta ADR fixa **apenas** o modelo de 
 - **Refina** a [ADR-0055](0055-organizacao-institucional-bounded-context.md) (Organização como bounded context): a Unidade permanece o escopo institucional, mas a autorização sobre ela passa a ser PBAC + ABAC, não papel global por Unidade.
 - Relaciona-se com: [ADR-0033](0033-icurrentuser-abstraction-via-iusercontext.md) (`IUserContext`, estendido para expor o sujeito), [ADR-0010](0010-audience-unica-uniplus-em-tokens-oidc.md) (audience OIDC), [ADR-0034](0034-problemdetails-em-401-403-via-jwtbearer-events.md) (ProblemDetails em 401/403), [ADR-0019](0019-proibir-pii-em-path-segments-de-url.md) (sem dado pessoal em URL) e [ADR-0063](0063-entidades-forensics-isentas-de-soft-delete.md) (trilha forense isenta de soft-delete).
 - A **hierarquia institucional sem herança de permissão** (unidades irmãs; auditoria explícita) é decidida na ADR seguinte deste trabalho; o catálogo de permissões, a proteção de dado por permissão e o provisionamento OIDC seguem em ADRs próprias.
+
+## Emenda (2026-12-04) — aceite do Termo de Confidencialidade e Responsabilidade na decisão de acesso
+
+A [ADR-0183](0183-aceite-do-termo-de-confidencialidade-conferido-no-uso.md) acrescenta o aceite pendente ao conjunto fechado de motivos de negativa, que passa de 16 para 17, e um desfecho específico de aceite do Termo de Confidencialidade e Responsabilidade pendente.
+
+Na montagem do sujeito, o estado do aceite de cada concessão é obtido na mesma instrução que lê as concessões. A regra que define se o perfil é protegido pertence ao domínio; a consulta ao banco informa apenas se a pessoa tem aceite válido. Não há cache entre requisições.
+
+Na seleção, uma concessão que aguarda aceite não autoriza. Outra concessão vigente, aplicável e sem pendência pode autorizar a mesma permissão. Sem concessão que autorize, o motivo segue a ordem: aceite pendente, concessão expirada, ausência de concessão. O motivo de aceite pendente só decorre de concessão cujo escopo alcança o recurso e resulta em 403 em todas as portas de entrada, inclusive quando a recusa comum seria 404. Nas projeções, o campo protegido é omitido.
+
+Quando várias permissões são avaliadas, o resultado combinado segue a ordem: permitido, identidade incompleta, impedido, aceite pendente e negado. Assim, uma permissão satisfeita por perfil comum continua autorizando.

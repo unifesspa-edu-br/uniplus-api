@@ -221,3 +221,11 @@ Pela Portaria nº 1915/2026, art. 8º, § 2º, e pela Portaria nº 1870/2026, ar
 - **Consequência.** A governança passa a exigir ao menos quatro pessoas distintas: dois gestores, um Representante e um gestor de proteção de dados.
 
 **Confirmação.** Testes de domínio dos seis pares; testes no host da recusa nas seis ordens, na criação e no aceite, com concessão revogada e vencida; designações cruzadas simultâneas de gestor e Representante, das quais só uma conclui.
+
+## Emenda (2026-12-04) — aceite do termo no uso
+
+A [ADR-0183](0183-aceite-do-termo-de-confidencialidade-conferido-no-uso.md) acrescenta a conferência do aceite no uso. Em “Termo de responsabilidade”, o aceite também pode ser registrado sem pedido, pela própria pessoa, com as concessões cobertas; o aceite feito no pedido vale no uso. A pendência impede as ações da concessão protegida ou de governança, mas não muda sua vigência para a contagem de gestores, a proteção do último Representante do controlador, os avisos e a revisão.
+
+A regra “Termo na instalação” deixa de valer. A instalação não recebe texto nem ato, não registra exceção e não lê a vigência do termo. Sem versão publicada, ninguém fica pendente; antes da publicação, somente os dois gestores instalados podem ter perfil protegido, cobertos pela assinatura no processo de designação enquanto o aceite no sistema não existir. Depois da instalação, um gestor de acessos publica a versão 1 e os dois gestores a aceitam no sistema.
+
+Em “Concorrência”, a instalação deixa de tomar a trava da vigência do termo e segue a ordem: perfil de gestor, pessoas dos gestores e trava dos gestores. As demais regras de travas permanecem. Em “Confirmação”, saem os testes da exceção do termo na instalação; permanece o teste de devolução do pedido cujo perfil passou a protegido depois da criação.
