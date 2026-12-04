@@ -94,6 +94,12 @@ internal static class TipoFaseErrorMappings
                 "uniplus.configuracao.tipo_fase.unidade_sugerida_nao_encontrada",
                 "Unidade sugerida do tipo de fase não encontrada ou não está mais viva")),
 
+        new(TipoFaseErrorCodes.RemocaoBloqueadaPorProcessoSeletivo,
+            new DomainErrorMapping(
+                StatusCodes.Status409Conflict,
+                "uniplus.configuracao.tipo_fase.remocao_bloqueada_por_processo_seletivo",
+                "Tipo de fase citado por processo seletivo")),
+
         new(TipoFaseErrorCodes.NaoEncontrado,
             new DomainErrorMapping(
                 StatusCodes.Status404NotFound,

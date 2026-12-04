@@ -151,7 +151,7 @@ public sealed class TiposDeFaseController : ControllerBase
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }
 
-    /// <summary>Remove (soft-delete) um tipo de fase. Exige a permissão de manutenção.</summary>
+    /// <summary>Remove um tipo de fase não citado por processo seletivo. Exige a permissão de manutenção.</summary>
     [HttpDelete("admin/tipos-de-fase/{id:guid}")]
     [EndpointName("ExcluirTipoDeFase")]
     [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.TiposFaseManter, ResourceTipo = ResourceTiposConfiguracao.TipoFase)]
@@ -159,6 +159,7 @@ public sealed class TiposDeFaseController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Remover(Guid id, CancellationToken cancellationToken)
     {
         Result resultado = await _commandBus
