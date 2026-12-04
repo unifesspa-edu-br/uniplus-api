@@ -73,6 +73,7 @@ internal static class CabecalhosDoRegistroDeAcesso
     {
         ResultadoDoAcesso.Permitido => "permitido",
         ResultadoDoAcesso.Impedido => "impedido",
+        ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente => ValoresCanonicos.De(registro.Resultado),
         _ => "negado",
     };
 

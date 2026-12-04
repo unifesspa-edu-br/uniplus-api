@@ -41,6 +41,7 @@ public static class ValoresCanonicos
         [MotivoNegativa.ImpedidoPorInscricaoNoProcesso] = "impedido_por_inscricao_no_processo",
         [MotivoNegativa.ConcessaoEmUnidadeExigida] = "concessao_em_unidade_exigida",
         [MotivoNegativa.ForaDaDesignacao] = "fora_da_designacao",
+        [MotivoNegativa.AceiteDoTermoDeConfidencialidadePendente] = "aceite_do_termo_de_confidencialidade_pendente",
     }.ToFrozenDictionary();
 
     /// <summary>Valor canônico do motivo de negativa.</summary>
@@ -58,6 +59,7 @@ public static class ValoresCanonicos
         ResultadoDoAcesso.Permitido => "permitido",
         ResultadoDoAcesso.Negado => "negado",
         ResultadoDoAcesso.Impedido => "impedido",
+        ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente => "aceite_do_termo_de_confidencialidade_pendente",
         _ => throw new InvalidEnumArgumentException(nameof(resultado), (int)resultado, typeof(ResultadoDoAcesso)),
     };
 

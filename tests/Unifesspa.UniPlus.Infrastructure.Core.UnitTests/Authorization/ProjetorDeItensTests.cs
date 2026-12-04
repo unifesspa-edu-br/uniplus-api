@@ -121,6 +121,19 @@ public sealed class ProjetorDeItensTests
         await _verificador.DidNotReceiveWithAnyArgs().RegistrarDesfechoAsync(default!, default, default);
     }
 
+    [Fact]
+    public async Task Decidir_AceitePendente_OmiteCampoProtegido()
+    {
+        PermissionRequirement requisito = Requisito("selecao:dados-sensiveis:consultar", ClassificacaoDeProtecao.Sensivel);
+        _verificador.AvaliarAsync(requisito, Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
+            .Returns(DecisaoDeAcessoDeTeste.Tomada(ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente, requisito));
+
+        DecisoesDaProjecao decisoes = await _projetor.DecidirAsync(
+            Porta(requisito), _inscricao, Pares(ClassificacaoDeProtecao.Sensivel), default);
+
+        decisoes.Permite(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Sensivel).Should().BeFalse();
+    }
+
     private static IEnumerable<(NaturezaDoItem, ClassificacaoDeProtecao)> Pares(params ClassificacaoDeProtecao[] classes) =>
         classes.Select(static c => (NaturezaDoItem.Dado, c));
 

@@ -11,8 +11,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// Exige uma permissão do catálogo antes do <i>model binding</i> (ADR-0151). Preserva
-/// os três desfechos da borda: permitido segue; negado responde <c>403</c>; identidade
-/// incompleta responde <c>401</c>.
+/// os desfechos da borda: permitido segue; a identidade incompleta responde <c>401</c>;
+/// as demais recusas respondem <c>403</c>.
 /// </summary>
 /// <typeparam name="TPermissao">Enum de permissões do módulo.</typeparam>
 /// <remarks>
@@ -121,17 +121,17 @@ public sealed class ExigePermissaoAttribute<TPermissao> : Attribute, IAsyncAutho
 
         List<DecisaoDeAcesso> decisoes = await AvaliarAsync(acesso, cancellationToken).ConfigureAwait(false);
         await acesso.RegistrarDesfechoAsync(decisoes, IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
-        context.Result = RespostaDoAcesso.Para(Desfecho(decisoes), static () => new ForbidResult());
+        context.Result = RespostaDoAcesso.Para(DesfechoCombinadoDoAcesso.De(decisoes), static () => new ForbidResult());
     }
 
     private async Task<List<DecisaoDeAcesso>> AvaliarAsync(IVerificadorDeAcesso acesso, CancellationToken cancellationToken)
     {
         DecisaoDeAcesso principal = await acesso.AvaliarAsync(Definicao.Requisito, ResourceDe(Definicao), cancellationToken).ConfigureAwait(false);
         List<DecisaoDeAcesso> decisoes = [principal];
-        if (principal.Resultado == ResultadoDoAcesso.Negado)
+        if (PodeAvaliarAlternativa(principal.Resultado))
         {
             decisoes.AddRange(await AvaliarAlternativaAsync(acesso, cancellationToken).ConfigureAwait(false));
-            if (Desfecho(decisoes) == ResultadoDoAcesso.Negado && SegundaAlternativaEmUnidade is not null)
+            if (PodeAvaliarAlternativa(DesfechoCombinadoDoAcesso.De(decisoes)) && SegundaAlternativaEmUnidade is not null)
             {
                 decisoes.AddRange(await acesso.AvaliarEmAlgumaUnidadeAsync(SegundaAlternativaEmUnidade.Requisito, cancellationToken).ConfigureAwait(false));
             }
@@ -151,9 +151,8 @@ public sealed class ExigePermissaoAttribute<TPermissao> : Attribute, IAsyncAutho
             : [await acesso.AvaliarAsync(AlternativaNoResource.Requisito, ResourceDe(AlternativaNoResource), cancellationToken).ConfigureAwait(false)];
     }
 
-    // Alguma permitida autoriza; sem nenhuma, vale o desfecho da última avaliada.
-    private static ResultadoDoAcesso Desfecho(List<DecisaoDeAcesso> decisoes) =>
-        decisoes.Exists(static d => d is DecisaoPermitida) ? ResultadoDoAcesso.Permitido : decisoes[^1].Resultado;
+    private static bool PodeAvaliarAlternativa(ResultadoDoAcesso resultado) =>
+        resultado is ResultadoDoAcesso.Negado or ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente;
 
     // Cada permissão leva ao resource a própria sensibilidade, para que a decisão e o registro da alternativa tragam a
     // classe dela, e não a da principal.

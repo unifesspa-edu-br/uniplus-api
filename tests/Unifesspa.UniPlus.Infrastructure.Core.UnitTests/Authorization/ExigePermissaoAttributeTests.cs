@@ -91,6 +91,19 @@ public sealed class ExigePermissaoAttributeTests
             Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task OnAuthorizationAsync_AceitePendenteNaPrincipal_AvaliaAlternativaPermitida()
+    {
+        Principal(Decisao(ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente));
+        Alternativa(Decisao(ResultadoDoAcesso.Permitido, PermissaoAutorizacao.PerfisManter));
+        AuthorizationFilterContext contexto = Contexto();
+
+        await ComAlternativa(PermissaoAutorizacao.ConsultarCatalogo).OnAuthorizationAsync(contexto);
+
+        contexto.Result.Should().BeNull();
+        await _acesso.Received(1).AvaliarEmAlgumaUnidadeAsync(Arg.Any<PermissionRequirement>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact(DisplayName = "Permitido na principal, a alternativa nem é consultada")]
     public async Task OnAuthorizationAsync_ComAlternativa_PermitidoNaPrincipal_NaoConsultaAlgumaUnidade()
     {
@@ -141,7 +154,7 @@ public sealed class ExigePermissaoAttributeTests
         contexto.Result.Should().BeOfType<ForbidResult>();
         Registrados().Select(static r => r.Resultado).Should().Equal(
             [ResultadoDoAcesso.Negado, primeira, segunda], "a negativa de cada unidade é gravada, na ordem em que foram avaliadas");
-        DesfechoEntregue().Last().Resultado.Should().Be(segunda, "sem unidade que permita, vale o desfecho da última avaliada");
+        DesfechoCombinadoDoAcesso.De(DesfechoEntregue()).Should().Be(ResultadoDoAcesso.Impedido);
     }
 
     [Fact(DisplayName = "Negado na principal, a outra permissão decide sobre o mesmo resource, com a sensibilidade dela")]

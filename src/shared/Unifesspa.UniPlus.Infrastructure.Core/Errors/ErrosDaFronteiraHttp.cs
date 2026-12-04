@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Infrastructure.Core.Errors;
 
 using Microsoft.AspNetCore.Http;
 
+using Unifesspa.UniPlus.Authorization.Errors;
+
 /// <summary>
 /// As respostas de erro que a fronteira HTTP emite sozinha, sem passar por um <c>DomainError</c>:
 /// o middleware de exceção, a camada de autenticação, a negociação de versão de mídia, a recusa
@@ -16,6 +18,9 @@ public static class ErrosDaFronteiraHttp
 
     public static readonly DomainErrorMapping AcessoNegado = new(
         StatusCodes.Status403Forbidden, "uniplus.auth.forbidden", "Acesso negado");
+
+    public static readonly DomainErrorMapping AceiteDoTermoDeConfidencialidadePendente = new(
+        StatusCodes.Status403Forbidden, ErrosDoAcesso.CodigoAceiteDoTermoDeConfidencialidadePendente, "Aceite do Termo de Confidencialidade pendente");
 
     public static readonly DomainErrorMapping VersaoDeMidiaNaoSuportada = new(
         StatusCodes.Status406NotAcceptable, "uniplus.contract.versao_nao_suportada", "Versão de mídia não suportada");

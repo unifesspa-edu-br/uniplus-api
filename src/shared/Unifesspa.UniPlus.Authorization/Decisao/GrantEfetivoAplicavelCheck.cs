@@ -54,9 +54,10 @@ public sealed class GrantEfetivoAplicavelCheck : IPermissaoCheck
 
         EffectiveGrant[] aplicaveis = [.. subject.ConcessoesEfetivas.Where(grant => Aplicavel(grant, requirement, resource))];
 
-        EffectiveGrant? selecionada = MaisEspecifica(VigentesEm(aplicaveis, request.DataAcesso));
+        EffectiveGrant[] vigentes = [.. VigentesEm(aplicaveis, request.DataAcesso)];
+        EffectiveGrant? selecionada = MaisEspecifica(aplicaveis.Where(grant => grant.AutorizaEm(request.DataAcesso)));
 
-        return Task.FromResult(selecionada is not null ? CheckResult.Aprovado(selecionada) : CheckResult.Reprovado(MotivoDaNegativa(aplicaveis)));
+        return Task.FromResult(selecionada is not null ? CheckResult.Aprovado(selecionada) : CheckResult.Reprovado(MotivoDaNegativa(aplicaveis, vigentes)));
     }
 
     private static bool Aplicavel(EffectiveGrant grant, PermissionRequirement requirement, ResourceContext resource) =>
@@ -68,10 +69,9 @@ public sealed class GrantEfetivoAplicavelCheck : IPermissaoCheck
     private static IEnumerable<EffectiveGrant> VigentesEm(IEnumerable<EffectiveGrant> aplicaveis, DateTimeOffset instante) =>
         aplicaveis.Where(grant => ConcessaoAtiva.VigenteEm(grant.ValidoAte, instante));
 
-    // Distinguir os dois motivos importa ao diagnóstico: "expirou" manda renovar a concessão; "não existe" manda
-    // concedê-la. Havendo concessão aplicável e nenhuma vigente, todas expiraram.
-    private static MotivoNegativa MotivoDaNegativa(EffectiveGrant[] aplicaveis) =>
-        aplicaveis.Length > 0 ? MotivoNegativa.ConcessaoExpirada : MotivoNegativa.SemConcessaoAplicavel;
+    private static MotivoNegativa MotivoDaNegativa(EffectiveGrant[] aplicaveis, EffectiveGrant[] vigentes) =>
+        vigentes.Any(static grant => grant.AguardaAceiteDoTermo) ? MotivoNegativa.AceiteDoTermoDeConfidencialidadePendente
+        : aplicaveis.Length > 0 ? MotivoNegativa.ConcessaoExpirada : MotivoNegativa.SemConcessaoAplicavel;
 
     // Vence a concessão mais específica; o desempate é a ordem da lista do sujeito, que é estável (a ordenação do LINQ
     // preserva a ordem dos empates). Sem isso, duas concessões igualmente aplicáveis fariam a trilha registrar ora uma,

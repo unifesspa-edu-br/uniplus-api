@@ -25,4 +25,7 @@ public enum ResultadoDoAcesso
     /// responde <c>403</c> com o código próprio do impedimento: quem tem a concessão já sabe que o processo existe.
     /// </summary>
     Impedido = 3,
+
+    /// <summary>A concessão aplicável aguarda o aceite do termo; a borda responde <c>403</c>.</summary>
+    AceiteDoTermoDeConfidencialidadePendente = 4,
 }
