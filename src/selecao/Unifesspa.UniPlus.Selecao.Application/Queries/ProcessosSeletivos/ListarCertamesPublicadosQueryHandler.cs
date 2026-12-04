@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 
+using DivulgacaoProvisoria;
+
 using Domain.Entities;
 using Domain.Interfaces;
 
@@ -14,11 +16,6 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// Handler da vitrine pública: uma página da tabela de divulgações, ordenada por urgência.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Só existe linha para certame público, então a página sai do banco com o tamanho pedido e não há
-/// descarte depois, nem pergunta a outro módulo no caminho da requisição. A página e os contadores
-/// vêm da mesma leitura, porque descrevem o mesmo conjunto.
-/// </para>
 /// <para>
 /// Um item cuja divulgação não se deserializa é omitido, não derruba a lista: o defeito de uma
 /// linha não é culpa dos outros certames, e ele aflora no detalhe, que recusa.
@@ -54,7 +51,22 @@ public static class ListarCertamesPublicadosQueryHandler
 
         PaginaDaVitrine pagina = await ListarPaginaAsync(query, certameDivulgadoRepository, ordenacao.Value!, cancellationToken).ConfigureAwait(false);
         return Result<ListarCertamesPublicadosResult>.Success(
-            new ListarCertamesPublicadosResult(ItensDaVitrine(pagina), pagina.Anterior, pagina.Proximo, pagina.Contadores, pagina.Revisao));
+            ComOsProcessosDivulgadosProvisoriamente(query, pagina));
+    }
+
+    private static ListarCertamesPublicadosResult ComOsProcessosDivulgadosProvisoriamente(
+        ListarCertamesPublicadosQuery query, PaginaDaVitrine pagina)
+    {
+        List<CertameNaVitrineDto> itens = ItensDaVitrine(pagina);
+        if (query.AfterSortKey is null || (pagina.Anterior is null && pagina.Itens.Count > 0))
+        {
+            itens.InsertRange(0, ItensProvisoriosDaVitrine.Filtrados(query.Filtro));
+        }
+
+        ContadoresDaVitrine? contadores = pagina.Contadores is { } contagem && query.IncluirContadores
+            ? contagem with { EmBreve = contagem.EmBreve + ItensProvisoriosDaVitrine.Contagem(query.Filtro) }
+            : pagina.Contadores;
+        return new ListarCertamesPublicadosResult(itens, pagina.Anterior, pagina.Proximo, contadores, pagina.Revisao);
     }
 
     private static Task<PaginaDaVitrine> ListarPaginaAsync(
