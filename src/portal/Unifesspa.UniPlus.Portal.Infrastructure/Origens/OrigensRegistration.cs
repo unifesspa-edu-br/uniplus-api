@@ -79,8 +79,7 @@ public static class OrigensRegistration
     private static void RegistrarComposicaoDaPagina(IServiceCollection services)
     {
         services.AddScoped<IContratoPublicoDoCertame, ContratoPublicoDoCertameHttp>();
-        services.AddScoped<RegistroDeAtosDoCertameHttp>();
-        services.AddScoped<IRegistroDeAtosDoCertame>(p => new RegistroDeAtosComEditalProvisorio(p.GetRequiredService<RegistroDeAtosDoCertameHttp>()));
+        services.AddScoped<IRegistroDeAtosDoCertame, RegistroDeAtosDoCertameHttp>();
         services.AddScoped<ComposicaoDaPaginaDoCertame>();
     }
 
