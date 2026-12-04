@@ -1,5 +1,6 @@
 # MonolitoDbContext
 autorizacao.aceites_do_termo.aceito_em: Pessoal
+autorizacao.aceites_do_termo.concessoes_cobertas: Pessoal
 autorizacao.aceites_do_termo.id: Pessoal
 autorizacao.aceites_do_termo.numero: Pessoal
 autorizacao.aceites_do_termo.pedido_id: Pessoal
@@ -402,12 +403,6 @@ autorizacao.termos_de_responsabilidade.ultimo_numero: Interno
 autorizacao.termos_de_responsabilidade.updated_at: Interno
 autorizacao.termos_de_responsabilidade.versao_vigente_id: Interno
 autorizacao.termos_de_responsabilidade.xmin: Interno
-autorizacao.termos_na_instalacao.id: Interno
-autorizacao.termos_na_instalacao.instalacao_id: Interno
-autorizacao.termos_na_instalacao.numero: Interno
-autorizacao.termos_na_instalacao.registrada_em: Interno
-autorizacao.termos_na_instalacao.situacao: Interno
-autorizacao.termos_na_instalacao.versao_do_termo_id: Interno
 autorizacao.trocas_de_versao_do_pedido.desfecho: Interno
 autorizacao.trocas_de_versao_do_pedido.id: Interno
 autorizacao.trocas_de_versao_do_pedido.instante: Interno

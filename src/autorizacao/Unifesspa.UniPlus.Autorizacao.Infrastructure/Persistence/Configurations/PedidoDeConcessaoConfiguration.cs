@@ -115,7 +115,8 @@ internal sealed class PedidoDeConcessaoConfiguration : IEntityTypeConfiguration<
             termo.Property(t => t.Resumo).HasColumnName("termo_resumo").HasMaxLength(ConteudoDoTermo.ResumoLength).IsFixedLength();
 
             // A versão fixada é imutável e não se apaga: a chave estrangeira impede o pedido de apontar para versão inexistente.
-            termo.HasOne<VersaoDoTermoDeConfidencialidade>().WithMany().HasForeignKey(t => t.VersaoId).OnDelete(DeleteBehavior.Restrict);
+            termo.HasOne<VersaoDoTermoDeConfidencialidade>().WithMany().HasForeignKey(t => t.VersaoId)
+                .HasConstraintName("fk_pedidos_de_concessao_versao_do_termo_termo_versao_id").OnDelete(DeleteBehavior.Restrict);
         });
     }
 
