@@ -154,7 +154,7 @@ public sealed class BaseLegalDoFadaController : ControllerBase
     public async Task<IActionResult> Remover(Guid id, CancellationToken cancellationToken)
     {
         Result resultado = await _commandBus
-            .Send(new DesativarBaseLegalDoFadaCommand(id), cancellationToken)
+            .Send(new RemoverBaseLegalDoFadaCommand(id), cancellationToken)
             .ConfigureAwait(false);
 
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);

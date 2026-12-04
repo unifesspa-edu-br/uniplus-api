@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 
-public sealed class DesativarBaseLegalDoFadaCommandHandlerTests
+public sealed class RemoverBaseLegalDoFadaCommandHandlerTests
 {
     private readonly IBaseLegalDoFadaRepository _repository = Substitute.For<IBaseLegalDoFadaRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
@@ -29,8 +29,8 @@ public sealed class DesativarBaseLegalDoFadaCommandHandlerTests
         BaseLegalDoFada existente = Existente();
         _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
 
-        Result resultado = await DesativarBaseLegalDoFadaCommandHandler.Handle(
-            new DesativarBaseLegalDoFadaCommand(existente.Id), _repository, _unitOfWork, CancellationToken.None);
+        Result resultado = await RemoverBaseLegalDoFadaCommandHandler.Handle(
+            new RemoverBaseLegalDoFadaCommand(existente.Id), _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         _repository.Received(1).Remover(existente);
@@ -43,8 +43,8 @@ public sealed class DesativarBaseLegalDoFadaCommandHandlerTests
         Guid id = Guid.CreateVersion7();
         _repository.ObterPorIdAsync(id, Arg.Any<CancellationToken>()).Returns((BaseLegalDoFada?)null);
 
-        Result resultado = await DesativarBaseLegalDoFadaCommandHandler.Handle(
-            new DesativarBaseLegalDoFadaCommand(id), _repository, _unitOfWork, CancellationToken.None);
+        Result resultado = await RemoverBaseLegalDoFadaCommandHandler.Handle(
+            new RemoverBaseLegalDoFadaCommand(id), _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(BaseLegalDoFadaErrorCodes.NaoEncontrado);
