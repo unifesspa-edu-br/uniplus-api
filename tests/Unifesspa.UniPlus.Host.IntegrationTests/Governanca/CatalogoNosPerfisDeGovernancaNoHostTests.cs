@@ -29,6 +29,7 @@ public sealed class CatalogoNosPerfisDeGovernancaNoHostTests : PedidosDeConcessa
     [InlineData(TipoDeGovernanca.GestorDeProtecaoDeDados)]
     public async Task PerfilDeGovernancaIsolado_LeOCatalogo(TipoDeGovernanca governanca)
     {
+        await TermoNoHostDeTeste.ReiniciarAsync(Fixture.Factory.Services);
         await ConcessoesDeTeste.RemoverDaPessoaAsync(Fixture.Factory.Services, Cecilia.ContaId.ToString());
         await ConcessoesDeTeste.ConcederGovernancaAsync(Fixture.Factory.Services, Cecilia.ContaId.ToString(), governanca, Cecilia.Email);
 

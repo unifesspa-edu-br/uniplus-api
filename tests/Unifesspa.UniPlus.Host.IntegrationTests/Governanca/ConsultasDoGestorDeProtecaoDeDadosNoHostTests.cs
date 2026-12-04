@@ -197,6 +197,6 @@ public sealed class ConsultasDoGestorDeProtecaoDeDadosNoHostTests : PedidosDeCon
     {
         await ConcessoesDeTeste.RemoverDaPessoaAsync(Fixture.Factory.Services, Cecilia.ContaId.ToString());
         await ConcessoesDeTeste.ConcederGovernancaAsync(Fixture.Factory.Services, Cecilia.ContaId.ToString(), TipoDeGovernanca.GestorDeProtecaoDeDados, Cecilia.Email);
-        return Cliente(Cecilia);
+        return await AceitesNoHostDeTeste.PrepararAsync(Cliente(Cecilia));
     }
 }

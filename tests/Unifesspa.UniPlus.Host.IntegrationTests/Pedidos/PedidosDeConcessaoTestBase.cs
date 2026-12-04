@@ -93,13 +93,13 @@ public abstract class PedidosDeConcessaoTestBase
     private protected async Task<HttpClient> ClienteComPermissoesAsync(Persona persona, params string[] permissoes)
     {
         await ConcederPermissoesDeGovernancaAsync(persona, permissoes);
-        return Cliente(persona);
+        return await AceitesNoHostDeTeste.PrepararAsync(Cliente(persona));
     }
 
     private protected async Task<HttpClient> ClienteSemJtiAsync(Persona persona, params string[] permissoes)
     {
         await ConcederPermissoesDeGovernancaAsync(persona, permissoes);
-        return Cliente(persona, null, "true", true);
+        return await AceitesNoHostDeTeste.PrepararAsync(Cliente(persona), Cliente(persona, null, "true", true));
     }
 
     private async Task ConcederPermissoesDeGovernancaAsync(Persona persona, string[] permissoes)
@@ -361,13 +361,13 @@ public abstract class PedidosDeConcessaoTestBase
         IConcessaoRepository repositorio = scope.ServiceProvider.GetRequiredService<IConcessaoRepository>();
         Perfil perfil = (await repositorio.ObterParaConcederAsync(perfilId))!;
         Concessao concessao = ConcessaoBuilder.DoPerfil(perfil, scope.ServiceProvider.GetRequiredService<ICatalogoDePermissoesConsultavel>())
-            .Para(IdentidadeDe(beneficiario))
-            .NoEscopo(escopo)
-            .ConcedidaPor(IdentidadeDe(Diogo))
-            .Em(DateTimeOffset.UtcNow)
+            .Para(IdentidadeDe(beneficiario)).NoEscopo(escopo)
+            .ConcedidaPor(IdentidadeDe(Diogo)).Em(DateTimeOffset.UtcNow)
             .Construir();
         await repositorio.AdicionarAsync(concessao);
         await scope.ServiceProvider.GetRequiredService<UniPlusDbContext>().SaveChangesAsync();
+        using HttpClient pessoa = Cliente(beneficiario);
+        await AceitesNoHostDeTeste.RegistrarSePendenteAsync(pessoa);
     }
 
     /// <summary>Sobe o PDF pela URL de PUT assinada e devolve o ETag.</summary>

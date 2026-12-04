@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Unifesspa.UniPlus.Authorization.Catalogo;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
+using Unifesspa.UniPlus.Host.IntegrationTests.Pedidos;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Verificador.Contratos;
 
@@ -116,9 +117,9 @@ public sealed class AprovacaoContraAConciliacaoNoHostTests : ReclassificacaoNoHo
         await AprovarAsync(gestao, nova, EtapaGestao);
         await ImplantarAsync(Sensivel, ClassificacaoDeProtecao.Interno);
         using HttpClient protecao = await ProtecaoAsync();
-
         (HttpStatusCode status, string corpo) = await LerRespostaAsync(AprovarBrutoAsync(protecao, nova, EtapaProtecao));
         await ImplantarRealAsync();
+        await AceitesNoHostDeTeste.RegistrarSePendenteAsync(protecao);
         await AprovarAsync(protecao, nova, EtapaProtecao);
 
         status.Should().Be(HttpStatusCode.ServiceUnavailable, corpo);

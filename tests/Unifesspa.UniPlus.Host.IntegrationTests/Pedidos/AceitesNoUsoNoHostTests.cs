@@ -21,7 +21,7 @@ public sealed class AceitesNoUsoNoHostTests(MonolitoDaInstalacaoFixture fixture)
     {
         Guid concessao = await ConcederAsync();
         using HttpClient pessoa = Cliente(Betina);
-        (await pessoa.GetAsync("/api/autorizacao/concessoes")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        await AceitesNoHostDeTeste.ConferirBloqueioAsync(await pessoa.GetAsync("/api/autorizacao/concessoes"));
         JsonElement pendencia = (await ListarAsync(pessoa)).EnumerateArray().Single();
         pendencia.GetProperty("perfis")[0].GetProperty("concessaoId").GetGuid().Should().Be(concessao);
         await ConferirPerfilAsync(pessoa, concessao, true);
