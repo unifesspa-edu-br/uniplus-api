@@ -14,9 +14,12 @@ public static class PerfisDeSistema
 
     public static readonly Guid GestorDeProtecaoDeDadosId = new("019a0000-0000-7000-8000-000000000003");
 
+    public static IReadOnlyList<Guid> DeGovernanca { get; } =
+        Array.AsReadOnly<Guid>([GestorDeAcessosId, RepresentanteDoControladorId, GestorDeProtecaoDeDadosId]);
+
     /// <summary>O perfil é um dos perfis de governança, que só a carga inicial cria.</summary>
     public static bool EhDeGovernanca(Guid perfilId) =>
-        perfilId == GestorDeAcessosId || perfilId == RepresentanteDoControladorId || perfilId == GestorDeProtecaoDeDadosId;
+        DeGovernanca.Contains(perfilId);
 
     private static readonly DadosDoPerfilDeSistema DadosDoGestorDeAcessos = new(
         GestorDeAcessosId,
