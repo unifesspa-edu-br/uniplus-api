@@ -28,26 +28,37 @@ internal static class AcessoAProvidencia
     public static async Task<IReadOnlyList<T>> LiberarAsync<T>(
         IVerificadorDeAcesso verificador, IReadOnlyList<T> providencias, CancellationToken cancellationToken)
         where T : IIdentificavel
+        => (await LiberarComDesfechoAsync(verificador, providencias, cancellationToken).ConfigureAwait(false)).Itens;
+
+    public static async Task<(IReadOnlyList<T> Itens, ResultadoDoAcesso Resultado)> LiberarComDesfechoAsync<T>(
+        IVerificadorDeAcesso verificador, IReadOnlyList<T> providencias, CancellationToken cancellationToken)
+        where T : IIdentificavel
     {
         ArgumentNullException.ThrowIfNull(providencias);
 
-        if (providencias.Count == 0 || await LeituraPermitidaAsync(verificador, cancellationToken).ConfigureAwait(false) is not { } permitida)
+        if (providencias.Count == 0)
         {
-            return [];
+            return ([], ResultadoDoAcesso.Negado);
         }
+
+        (DecisaoPermitida? permitida, ResultadoDoAcesso resultado) = await AvaliarLeituraAsync(verificador, cancellationToken).ConfigureAwait(false);
+        if (permitida is null) return ([], resultado);
 
         await verificador.RegistrarParaCadaAsync(
             permitida, ResourceTiposAutorizacao.Providencia, [.. providencias.Select(static p => p.Id)], cancellationToken: cancellationToken).ConfigureAwait(false);
-        return providencias;
+        return (providencias, resultado);
     }
 
     // Administrar, se a pessoa a tem, senão solicitar; nula quando nenhuma das duas autoriza.
-    private static async Task<DecisaoPermitida?> LeituraPermitidaAsync(IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
+    internal static async Task<(DecisaoPermitida? Permitida, ResultadoDoAcesso Resultado)> AvaliarLeituraAsync(
+        IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
     {
         DecisaoDeAcesso leitura = await AvaliarAsync(verificador, Administrar, cancellationToken).ConfigureAwait(false);
 
-        return leitura as DecisaoPermitida
-            ?? await AvaliarAsync(verificador, Solicitar, cancellationToken).ConfigureAwait(false) as DecisaoPermitida;
+        DecisaoDeAcesso alternativa = leitura is DecisaoPermitida ? leitura
+            : await AvaliarAsync(verificador, Solicitar, cancellationToken).ConfigureAwait(false);
+        return (leitura as DecisaoPermitida ?? alternativa as DecisaoPermitida,
+            DesfechoCombinadoDoAcesso.De([leitura, alternativa]));
     }
 
     private static Task<DecisaoDeAcesso> AvaliarAsync(

@@ -62,7 +62,7 @@ public sealed class PreparoDaDecisaoDoItem
 
         return acesso.DecideAlgum
             ? await CarregarAsync(new Pedido(revisaoId, itemId, verificador, acesso, decisor), cancellationToken).ConfigureAwait(false)
-            : await RecusarAsync(acesso, verificador, RevisaoHandlerErros.SemPermissao(), cancellationToken).ConfigureAwait(false);
+            : await RecusarAsync(acesso, verificador, acesso.RecusaDaDecisao(), cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<DecisaoDoItem>> RecusarAsync(
@@ -115,7 +115,8 @@ public sealed class PreparoDaDecisaoDoItem
 
         return pedido.Acesso.Decide(decisor.Como)
             ? Result<DecisaoDoItem>.Success(new DecisaoDoItem(carregado.Revisao, carregado.Item, carregado.Concessao, decisor, agora))
-            : Result<DecisaoDoItem>.Failure(RevisaoHandlerErros.DecisorNaoDecideOItem());
+            : Result<DecisaoDoItem>.Failure(AcessoDaRevisao.RecusaDaPermissao(
+                pedido.Acesso.DecisaoDe(decisor.Como), RevisaoHandlerErros.DecisorNaoDecideOItem()));
     }
 
     private sealed record ItemCarregado(RevisaoDeAcessos Revisao, ItemDaRevisao Item, Concessao Concessao);

@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Catalogo;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Errors;
 using Unifesspa.UniPlus.Autorizacao.Application.Commands.Pedidos;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 using Unifesspa.UniPlus.Autorizacao.Application.Mappings;
@@ -70,6 +71,7 @@ public sealed class OfertaDePerfis
         {
             ResultadoDoAcesso.Permitido => null,
             ResultadoDoAcesso.IdentidadeIncompleta => PedidoHandlerErros.IdentidadeIncompleta(),
+            ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente => ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente,
             _ => PedidoHandlerErros.SolicitanteNaoInstitucional(),
         };
     }

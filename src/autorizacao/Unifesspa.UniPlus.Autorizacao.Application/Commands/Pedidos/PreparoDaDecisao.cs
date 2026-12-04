@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Autorizacao.Application.Commands.Pedidos;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Catalogo;
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Errors;
 using Unifesspa.UniPlus.Autorizacao.Application.Mappings;
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
@@ -34,8 +36,15 @@ internal sealed record PreparoDaDecisao(
                 .ConfigureAwait(false);
         }
 
-        return Result<DecisaoDaEtapa>.Failure(PedidoHandlerErros.SemPermissao());
+        return Result<DecisaoDaEtapa>.Failure(RecusaDoDesfecho());
     }
+
+    private DomainError RecusaDoDesfecho() => Acesso.Desfecho switch
+    {
+        ResultadoDoAcesso.IdentidadeIncompleta => PedidoHandlerErros.IdentidadeIncompleta(),
+        ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente => ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente,
+        _ => PedidoHandlerErros.SemPermissao(),
+    };
 
     public async Task<Result<DecisaoDaEtapa>> CarregarAsync(Guid pedidoId, CancellationToken cancellationToken)
     {
@@ -60,7 +69,8 @@ internal sealed record PreparoDaDecisao(
         await RegistrarQuemGovernaAsync(pedido.Andamento.EtapaAtual, cancellationToken).ConfigureAwait(false);
         if (pedido.Andamento.EtapaAtual is { } etapa && !Acesso.Decide(etapa))
         {
-            return Result<DecisaoDaEtapa>.Failure(PedidoHandlerErros.EtapaInvalida());
+            return Result<DecisaoDaEtapa>.Failure(Acesso.DecisaoDaEtapa(etapa).Resultado == ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente
+                ? ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente : PedidoHandlerErros.EtapaInvalida());
         }
 
         pedido.ExigirVersaoEmVigorDe(perfil);

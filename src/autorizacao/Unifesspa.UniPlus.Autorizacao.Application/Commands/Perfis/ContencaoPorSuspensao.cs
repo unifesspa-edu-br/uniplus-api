@@ -110,7 +110,7 @@ public sealed class ContencaoPorSuspensao
         if (!acesso.Habilitado)
         {
             await acesso.RegistrarDoDesfechoAsync(verificador, cancellationToken).ConfigureAwait(false);
-            return PerfilErros.SemPermissaoNaEtapa();
+            return acesso.RecusaSemEtapa();
         }
 
         await AcessoDaVersao.RegistrarAsync(verificador, acesso.DecisaoDa(acesso.Papel), cancellationToken).ConfigureAwait(false);

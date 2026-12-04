@@ -1,6 +1,8 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.Queries.Providencias;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Errors;
 using Unifesspa.UniPlus.Autorizacao.Application.Commands.Providencias;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 using Unifesspa.UniPlus.Autorizacao.Application.Mappings;
@@ -32,12 +34,18 @@ public sealed class LeituraDaProvidencia
     {
         if (await _providencias.ObterComConcessaoAsync(id, cancellationToken).ConfigureAwait(false) is not { } item)
         {
-            return Result<ProvidenciaDto>.Failure(ProvidenciaHandlerErros.NaoEncontrada());
+            (DecisaoPermitida? Permitida, ResultadoDoAcesso Resultado) acessoDoInexistente =
+                await AcessoAProvidencia.AvaliarLeituraAsync(verificador, cancellationToken).ConfigureAwait(false);
+            return Result<ProvidenciaDto>.Failure(acessoDoInexistente.Resultado == ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente
+                ? ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente : ProvidenciaHandlerErros.NaoEncontrada());
         }
 
-        return (await AcessoAProvidencia.LiberarAsync(verificador, [item], cancellationToken).ConfigureAwait(false)).Count > 0
+        (IReadOnlyList<ProvidenciaComConcessao> itens, ResultadoDoAcesso resultado) =
+            await AcessoAProvidencia.LiberarComDesfechoAsync(verificador, [item], cancellationToken).ConfigureAwait(false);
+        return itens.Count > 0
             ? Result<ProvidenciaDto>.Success(ProvidenciaMapping.ToDto(item, _clock.GetUtcNow(), leitor))
-            : Result<ProvidenciaDto>.Failure(ProvidenciaHandlerErros.SemPermissao());
+            : Result<ProvidenciaDto>.Failure(resultado == ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente
+                ? ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente : ProvidenciaHandlerErros.SemPermissao());
     }
 
     /// <param name="leitor">Quem lê, para dizer se está impedido de responder; nulo quando o token não o identifica.</param>

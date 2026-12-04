@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Autorizacao.Application.Queries.Pedidos;
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Errors;
 using Unifesspa.UniPlus.Autorizacao.Application.Abstractions;
 using Unifesspa.UniPlus.Autorizacao.Application.Commands.Pedidos;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
@@ -61,8 +62,15 @@ public static class ListarPedidosDeConcessaoQueryHandler
         DecisaoPermitida? governante = acesso is null ? null : await acesso.AutorizarFilaAsync(verificador, fila, cancellationToken).ConfigureAwait(false);
 
         return governante is not null ? Result<DecisaoPermitida?>.Success(governante)
-            : Result<DecisaoPermitida?>.Failure(acesso is null ? PedidoHandlerErros.IdentidadeIncompleta() : PedidoHandlerErros.SemPermissao());
+            : Result<DecisaoPermitida?>.Failure(RecusaDaFila(acesso, fila));
     }
+
+    private static DomainError RecusaDaFila(AcessoDoAprovador? acesso, FilaDePedidos fila) => acesso?.DesfechoDaFila(fila) switch
+    {
+        null or ResultadoDoAcesso.IdentidadeIncompleta => PedidoHandlerErros.IdentidadeIncompleta(),
+        ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente => ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente,
+        _ => PedidoHandlerErros.SemPermissao(),
+    };
 
     private static async Task<Result<ListarPedidosDeConcessaoResult>> ListarERegistrarAsync(
         ListarPedidosDeConcessaoQuery query,

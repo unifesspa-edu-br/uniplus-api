@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Autorizacao.Application.Commands.Pedidos;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Errors;
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
@@ -16,8 +17,8 @@ internal static class VisibilidadeDoPedido
 {
     /// <summary>
     /// O pedido que a pessoa vê, com a leitura registrada, ou a recusa que a borda responde. O pedido inexistente tem a
-    /// mesma resposta do pedido que a pessoa não vê: 404 a quem o token identifica, com a negativa registrada, e 401 a quem
-    /// não identifica, como no pedido existente. Assim nem a resposta nem a falha do registro revelam se o pedido existe.
+    /// mesma resposta do pedido que a pessoa não vê: 404 na negativa comum, 403 no aceite pendente e 401 na identidade
+    /// incompleta. Assim nem a resposta nem a falha do registro revelam se o pedido existe.
     /// </summary>
     public static async Task<Result<PedidoDeConcessao>> ObterAsync(
         Guid id, PessoaNoToken pessoa, IPedidoDeConcessaoRepository repository, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
@@ -73,6 +74,14 @@ internal static class VisibilidadeDoPedido
 
         await acesso.RegistrarDoDesfechoAsync(verificador, cancellationToken).ConfigureAwait(false);
 
-        return acesso.VeTodos ? null : PedidoHandlerErros.NaoEncontrado();
+        return RecusaDaLeitura(acesso.Desfecho);
     }
+
+    private static DomainError? RecusaDaLeitura(ResultadoDoAcesso desfecho) => desfecho switch
+    {
+        ResultadoDoAcesso.Permitido => null,
+        ResultadoDoAcesso.IdentidadeIncompleta => PedidoHandlerErros.IdentidadeIncompleta(),
+        ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente => ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente,
+        _ => PedidoHandlerErros.NaoEncontrado(),
+    };
 }

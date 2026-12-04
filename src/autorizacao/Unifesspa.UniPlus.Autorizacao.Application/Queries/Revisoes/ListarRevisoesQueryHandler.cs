@@ -36,7 +36,7 @@ public static class ListarRevisoesQueryHandler
         await acesso.RegistrarLeituraAsync(verificador, cancellationToken).ConfigureAwait(false);
         return acesso.Leitura is { } leitura
             ? Result<ListarRevisoesResult>.Success(await ListarAsync(query, repository, verificador, leitura, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false))
-            : Result<ListarRevisoesResult>.Failure(RevisaoHandlerErros.SemPermissao());
+            : Result<ListarRevisoesResult>.Failure(acesso.RecusaDaLeitura());
     }
 
     private static async Task<ListarRevisoesResult> ListarAsync(

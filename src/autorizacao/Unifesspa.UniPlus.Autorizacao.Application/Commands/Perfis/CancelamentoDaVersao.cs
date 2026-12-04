@@ -64,9 +64,8 @@ public sealed class CancelamentoDaVersao
         DecisaoDeAcesso decisao = await AcessoDaVersao.AvaliarManterAsync(verificador, perfilId, cancellationToken).ConfigureAwait(false);
         await AcessoDaVersao.RegistrarAsync(verificador, decisao, cancellationToken).ConfigureAwait(false);
 
-        return decisao is DecisaoPermitida
-            ? naoEncontrado
-            : GravacaoDaOperacao<PerfilDto>.Sem(Result<PerfilDto>.Failure(PerfilErros.SemPermissaoNaEtapa()));
+        DomainError? recusa = AcessoAvaliadoExtensions.DoResultado(decisao.Resultado).Recusa(PerfilErros.SemPermissaoNaEtapa);
+        return recusa is null ? naoEncontrado : GravacaoDaOperacao<PerfilDto>.Sem(Result<PerfilDto>.Failure(recusa));
     }
 
     private async Task<DesfechoDaOperacao<PerfilDto>> CancelarNoPerfilAsync(
@@ -78,9 +77,10 @@ public sealed class CancelamentoDaVersao
         IVerificadorDeAcesso verificador,
         CancellationToken cancellationToken)
     {
-        if (!await PodeCancelarAsync(perfil, versaoId, autor, verificador, cancellationToken).ConfigureAwait(false))
+        DomainError? recusa = await RecusaDoCancelamentoAsync(perfil, versaoId, autor, verificador, cancellationToken).ConfigureAwait(false);
+        if (recusa is not null)
         {
-            return new DesfechoDaOperacao<PerfilDto>(Result<PerfilDto>.Failure(PerfilErros.SemPermissaoNaEtapa()));
+            return new DesfechoDaOperacao<PerfilDto>(Result<PerfilDto>.Failure(recusa));
         }
 
         DesfechoDaVersao desfecho = perfil.CancelarVersao(versaoId, autor, motivo, agora);
@@ -89,17 +89,17 @@ public sealed class CancelamentoDaVersao
     }
 
     // Só quem criou a versão cancela sem a permissão; a versão que não existe também a pede, para não revelar o que há.
-    private static async Task<bool> PodeCancelarAsync(
+    private static async Task<DomainError?> RecusaDoCancelamentoAsync(
         Perfil perfil, Guid versaoId, Identidade autor, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
     {
         if (perfil.Versoes.FirstOrDefault(v => v.Id == versaoId) is { } versao && versao.CriadaPor.Equals(autor))
         {
-            return true;
+            return null;
         }
 
         DecisaoDeAcesso decisao = await AcessoDaVersao.AvaliarManterAsync(verificador, perfil.Id, cancellationToken).ConfigureAwait(false);
         await AcessoDaVersao.RegistrarAsync(verificador, decisao, cancellationToken).ConfigureAwait(false);
 
-        return decisao is DecisaoPermitida;
+        return AcessoAvaliadoExtensions.DoResultado(decisao.Resultado).Recusa(PerfilErros.SemPermissaoNaEtapa);
     }
 }

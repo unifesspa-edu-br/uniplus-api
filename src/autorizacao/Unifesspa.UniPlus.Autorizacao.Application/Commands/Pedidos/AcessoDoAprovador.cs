@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Autorizacao.Application.Commands.Pedidos;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Catalogo;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Errors;
 using Unifesspa.UniPlus.Autorizacao.Application.Permissoes;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
@@ -63,6 +64,18 @@ internal sealed record AcessoDoAprovador(
     private DecisaoDeAcesso[] Avaliadas =>
         [DecisaoFuncional, DecisaoProtecaoDeDados, .. new[] { DecisaoAdministrar, DecisaoConsultar }.OfType<DecisaoDeAcesso>()];
 
+    /// <summary>Desfecho das permissões avaliadas para a finalidade solicitada.</summary>
+    public ResultadoDoAcesso Desfecho => DesfechoCombinadoDoAcesso.De(Avaliadas);
+
+    public ResultadoDoAcesso DesfechoDaFila(FilaDePedidos fila) => DesfechoCombinadoDoAcesso.De(DecisoesDaFila(fila));
+
+    private DecisaoDeAcesso[] DecisoesDaFila(FilaDePedidos fila) => fila switch
+    {
+        FilaDePedidos.Gestor => [DecisaoFuncional],
+        FilaDePedidos.ProtecaoDeDados => [DecisaoProtecaoDeDados],
+        _ => Avaliadas,
+    };
+
     /// <summary>A permissão da etapa que o pedido aguarda.</summary>
     public bool Decide(EtapaDoPedido etapa) => etapa == EtapaDoPedido.Gestor ? Funcional : ProtecaoDeDados;
 
@@ -101,7 +114,7 @@ internal sealed record AcessoDoAprovador(
     /// </summary>
     /// <returns>
     /// A identidade incompleta quando o token não identifica o solicitante por completo, sem registro, como no pedido
-    /// existente, para que a resposta não revele se o pedido existe; nulo nos demais casos.
+    /// existente, ou o aceite pendente quando esse é o desfecho; nulo nos demais casos.
     /// </returns>
     public static async Task<DomainError?> RegistrarNegativasDoInexistenteAsync(
         IVerificadorDeAcesso verificador, FinalidadeDoAcesso finalidade, CancellationToken cancellationToken)
@@ -117,7 +130,8 @@ internal sealed record AcessoDoAprovador(
             await acesso.RegistrarDoDesfechoAsync(verificador, cancellationToken).ConfigureAwait(false);
         }
 
-        return null;
+        return acesso.Desfecho == ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente
+            ? ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente : null;
     }
 
     /// <summary>
@@ -192,12 +206,7 @@ internal sealed record AcessoDoAprovador(
     {
         ArgumentNullException.ThrowIfNull(verificador);
 
-        DecisaoDeAcesso[] governantes = fila switch
-        {
-            FilaDePedidos.Gestor => [DecisaoFuncional],
-            FilaDePedidos.ProtecaoDeDados => [DecisaoProtecaoDeDados],
-            _ => Avaliadas,
-        };
+        DecisaoDeAcesso[] governantes = DecisoesDaFila(fila);
         await verificador.RegistrarDesfechoAsync(governantes, IntencaoDoRegistro.Aprovador, cancellationToken).ConfigureAwait(false);
 
         return governantes.OfType<DecisaoPermitida>().FirstOrDefault();
