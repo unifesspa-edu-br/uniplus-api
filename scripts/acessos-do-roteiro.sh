@@ -271,6 +271,8 @@ garantir_perfil() {
 }
 
 garantir_acesso_institucional() {
+    # Os gestores precisam ter aceitado o termo antes de conceder perfil protegido; a repetição não registra nada.
+    garantir_representantes
     garantir_perfil "$PERFIL_INSTITUCIONAL" "$PERMISSOES_INSTITUCIONAIS"
     garantir_perfil "$PERFIL_DE_MOTIVOS" '["selecao:motivos-de-decisao:manter"]'
 }

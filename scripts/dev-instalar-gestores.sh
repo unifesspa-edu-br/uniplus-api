@@ -32,6 +32,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PDF_DE_DESIGNACAO="$SCRIPT_DIR/edital-de-teste.pdf"
 
+# shellcheck source=chamadas-a-api.sh
+source "$SCRIPT_DIR/chamadas-a-api.sh"
+
 KC_URL="${KC_URL:-http://localhost:${KEYCLOAK_PORT:-8080}}"
 API_URL="${API_URL:-http://localhost:${API_PORT:-5200}}"
 MAILPIT_URL="${MAILPIT_URL:-http://localhost:${MAILPIT_UI_PORT:-8025}}"
@@ -219,12 +222,25 @@ instalar() {
 
 main() {
     local situacao
+    local gestor
+    if ambiente_de_aceite_local; then
+        for gestor in "${LISTA_DE_GESTORES[@]}"; do
+            aceitar_termo_no_ambiente_local "$(token_do_usuario "$gestor")"
+        done
+    else
+        log "aceite o termo pela tela e rode de novo."
+    fi
     situacao=$(acesso_as_concessoes "${LISTA_DE_GESTORES[0]}")
     case "$situacao" in
         200) log "Gestores já instalados; nada a fazer." ;;
         403)
             instalar
             log "Gestores instalados: ${LISTA_DE_GESTORES[*]}"
+            if ambiente_de_aceite_local; then
+                for gestor in "${LISTA_DE_GESTORES[@]}"; do
+                    aceitar_termo_no_ambiente_local "$(token_do_usuario "$gestor")"
+                done
+            fi
             ;;
         *) falha "não deu para saber se os gestores já estão instalados (GET /api/autorizacao/concessoes respondeu '${situacao}'). Confira a API e rode de novo." ;;
     esac

@@ -56,8 +56,13 @@ eh_representante() {
 garantir_termo_vigente() {
     local gestor status
     gestor=$(token_de "${LISTA_DE_GESTORES[0]}" "$SENHA_GESTORES")
-    status=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $gestor" "$API_URL/api/autorizacao/termos-de-responsabilidade/vigente")
-    [ "$status" = 404 ] || return 0
+    status=$(curl -sS -o /dev/null -w '%{http_code}' -K <(printf 'header = "Authorization: Bearer %s"\n' "$gestor") "$API_URL/api/autorizacao/termos-de-responsabilidade/vigente") \
+        || fail "não foi possível consultar o termo vigente."
+    case "$status" in
+        200) return 0 ;;
+        404) ;;
+        *) fail "não foi possível consultar o termo vigente (HTTP $status)." ;;
+    esac
     log "Publicando o termo de responsabilidade do ambiente local (${LISTA_DE_GESTORES[0]})"
     como "a publicação do termo de responsabilidade" "$gestor" POST "/api/autorizacao/termos-de-responsabilidade/versoes" \
         "$(jq -nc --arg t "$(printf 'Termo de responsabilidade fictício do ambiente local de desenvolvimento. %.0s' {1..5})" \
@@ -101,6 +106,7 @@ situacao_do_pedido() {
 }
 
 aceitar_termo_do_pedido() {
+    exigir_ambiente_de_aceite_local
     local termo
     termo=$(como "a leitura do pedido $1" "$2" GET "/api/autorizacao/pedidos-de-concessao/$1" | jq -r '.termo.versaoId')
     como "o aceite do termo no pedido $1" "$2" POST "/api/autorizacao/pedidos-de-concessao/$1/aceite" \
@@ -140,14 +146,17 @@ representante_que_decide() {
 }
 
 designar_representante() {
+    exigir_ambiente_de_aceite_local
     local pessoa="$1" token
     if eh_representante "$pessoa"; then
+        aceitar_termo_no_ambiente_local "$(token_de "$pessoa" "$SENHA_REPRESENTANTES")"
         ok "$pessoa já é Representante do controlador"
         return 0
     fi
     log "Designando $pessoa Representante do controlador"
     token=$(token_de "$pessoa" "$SENHA_REPRESENTANTES")
     avancar_pedido "$(pedido_de_representante "$token")" "$pessoa" "$token"
+    aceitar_termo_no_ambiente_local "$token"
     eh_representante "$pessoa" || fail "o pedido foi aprovado, mas GET /api/profile/me de $pessoa não mostra o perfil de Representante."
     ok "$pessoa designado Representante do controlador"
 }
@@ -158,6 +167,11 @@ garantir_representantes() {
     [ "${#LISTA_DE_REPRESENTANTES[@]}" -eq 2 ] && [ "${LISTA_DE_REPRESENTANTES[0]}" != "${LISTA_DE_REPRESENTANTES[1]}" ] \
         || fail "REPRESENTANTES deve ter duas pessoas distintas (recebido: '$REPRESENTANTES')."
     garantir_termo_vigente
+    exigir_ambiente_de_aceite_local
+    local gestor
+    for gestor in "${LISTA_DE_GESTORES[@]}"; do
+        aceitar_termo_no_ambiente_local "$(token_de "$gestor" "$SENHA_GESTORES")"
+    done
     designar_representante "${LISTA_DE_REPRESENTANTES[0]}"
     designar_representante "${LISTA_DE_REPRESENTANTES[1]}"
 }
