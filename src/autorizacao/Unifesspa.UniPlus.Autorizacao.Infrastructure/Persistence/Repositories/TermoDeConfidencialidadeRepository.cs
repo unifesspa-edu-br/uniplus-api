@@ -78,6 +78,14 @@ public sealed class TermoDeConfidencialidadeRepository : ITermoDeConfidencialida
         return (page.Items, page.Previous, page.Next);
     }
 
+    public async Task AdicionarAceiteAsync(AceiteDoTermoDeConfidencialidade aceite, CancellationToken cancellationToken = default) =>
+        await _context.AceitesDoTermo.AddAsync(aceite, cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<AceiteDoTermoDeConfidencialidade>> ListarAceitesDaConcessaoAsync(Guid concessaoId, CancellationToken cancellationToken = default) =>
+        await _context.AceitesDoTermo.AsNoTracking()
+            .Where(a => a.PedidoId == null && a.ConcessoesCobertas.Contains(concessaoId))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public async Task AdicionarVersaoAsync(VersaoDoTermoDeConfidencialidade versao, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(versao);

@@ -50,6 +50,7 @@ public sealed class TipoDoEventoDoHistoricoDaConcessaoCodigosTests
         [TipoDoEventoDoHistoricoDaConcessao.TentativasDeConfirmacao] = "TENTATIVAS_DE_CONFIRMACAO",
         [TipoDoEventoDoHistoricoDaConcessao.InstalacaoConfirmada] = "INSTALACAO_CONFIRMADA",
         [TipoDoEventoDoHistoricoDaConcessao.InstalacaoCancelada] = "INSTALACAO_CANCELADA",
+        [TipoDoEventoDoHistoricoDaConcessao.AceiteDoTermoNoUso] = "ACEITE_DO_TERMO_NO_USO",
         [TipoDoEventoDoHistoricoDaConcessao.InstalacaoExpirada] = "INSTALACAO_EXPIRADA",
     };
 }

@@ -31,5 +31,9 @@ public interface ITermoDeConfidencialidadeRepository
     Task<(IReadOnlyList<VersaoDoTermoDeConfidencialidade> Itens, (string SortKey, Guid Id)? Anterior, (string SortKey, Guid Id)? Proximo)> ListarVersoesAsync(
         string? afterSortKey, Guid? afterId, int limit, PaginationDirection direction, CancellationToken cancellationToken = default);
 
+    Task AdicionarAceiteAsync(AceiteDoTermoDeConfidencialidade aceite, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<AceiteDoTermoDeConfidencialidade>> ListarAceitesDaConcessaoAsync(Guid concessaoId, CancellationToken cancellationToken = default);
+
     Task AdicionarVersaoAsync(VersaoDoTermoDeConfidencialidade versao, CancellationToken cancellationToken = default);
 }

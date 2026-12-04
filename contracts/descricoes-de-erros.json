@@ -2513,10 +2513,12 @@
         "Regra do termo de responsabilidade definida na ADR-0162 da uniplus-api."
       ],
       "comoResolver": [
-        "Recarregue a tela, leia a versão nova e confira se ainda é preciso publicar outra. Se for, publique a partir da versão nova."
+        "Recarregue a tela, leia a versão nova e confira se ainda é preciso publicar outra. Se for, publique a partir da versão nova.",
+        "No aceite, leia a versão nova do termo e aceite de novo com uma chave de idempotência nova."
       ],
       "ondeAparece": [
-        "Publicação de versão do termo de responsabilidade (`POST /api/autorizacao/termos-de-responsabilidade/versoes`)"
+        "Publicação de versão do termo de responsabilidade (`POST /api/autorizacao/termos-de-responsabilidade/versoes`)",
+        "Aceite do termo de confidencialidade (`POST /api/autorizacao/termos-de-responsabilidade/versoes/{id}/aceites`)"
       ]
     },
     {

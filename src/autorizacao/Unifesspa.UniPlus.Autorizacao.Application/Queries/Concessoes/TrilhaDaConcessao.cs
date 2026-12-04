@@ -20,25 +20,29 @@ public sealed class TrilhaDaConcessao
     private readonly IProvidenciaRepository _providencias;
     private readonly IEnumerable<IEventosDaOrigem> _origens;
     private readonly TimeProvider _clock;
+    private readonly ITermoDeConfidencialidadeRepository _termos;
 
     public TrilhaDaConcessao(
         IRevisaoDeAcessosRepository revisoes,
         IRevisaoDasConcessoesRepository revisoesDasConcessoes,
         IProvidenciaRepository providencias,
         IEnumerable<IEventosDaOrigem> origens,
-        TimeProvider clock)
+        TimeProvider clock,
+        ITermoDeConfidencialidadeRepository termos)
     {
         ArgumentNullException.ThrowIfNull(revisoes);
         ArgumentNullException.ThrowIfNull(revisoesDasConcessoes);
         ArgumentNullException.ThrowIfNull(providencias);
         ArgumentNullException.ThrowIfNull(origens);
         ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(termos);
 
         _revisoes = revisoes;
         _revisoesDasConcessoes = revisoesDasConcessoes;
         _providencias = providencias;
         _origens = origens;
         _clock = clock;
+        _termos = termos;
     }
 
     /// <summary>
@@ -53,6 +57,7 @@ public sealed class TrilhaDaConcessao
 
         List<EventoDaTrilhaDto> eventos = [.. ConcessaoMapping.EventosDaConcessao(concessao, _clock.GetUtcNow())];
         eventos.AddRange(await DaOrigemAsync(concessao, cancellationToken).ConfigureAwait(false));
+        eventos.AddRange(await DosAceitesAsync(concessao.Id, cancellationToken).ConfigureAwait(false));
 
         // A decisão da revisão é lida dos itens, e as da revisão das concessões, das decisões dela: o decisor humano da recusa
         // aparece com sua identidade, e o sistema como ator.
@@ -61,6 +66,15 @@ public sealed class TrilhaDaConcessao
         eventos.AddRange(await DasProvidenciasAsync(concessao.Id, verificador, cancellationToken).ConfigureAwait(false));
 
         return [.. eventos.OrderBy(static e => e.Instante)];
+    }
+
+    private async Task<IEnumerable<EventoDaTrilhaDto>> DosAceitesAsync(Guid concessaoId, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<AceiteDoTermoDeConfidencialidade> aceites = await _termos.ListarAceitesDaConcessaoAsync(concessaoId, cancellationToken).ConfigureAwait(false);
+        return aceites.Select(static aceite => EventoDaTrilhaDto.DaPessoa(
+            TipoDoEventoDoHistoricoDaConcessao.AceiteDoTermoNoUso, aceite.AceitoEm,
+            new IdentidadeDto(aceite.PessoaEmissor, aceite.PessoaContaId, aceite.PessoaNome),
+            $"Versão {aceite.Numero}, resumo {aceite.Resumo}."));
     }
 
     private async Task<IEnumerable<EventoDaTrilhaDto>> DasProvidenciasAsync(Guid concessaoId, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)

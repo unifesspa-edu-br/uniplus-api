@@ -28,6 +28,7 @@ public sealed class TrilhaDaConcessaoTests
     private readonly IRevisaoDasConcessoesRepository _revisoesDasConcessoes = Substitute.For<IRevisaoDasConcessoesRepository>();
     private readonly IProvidenciaRepository _providencias = Substitute.For<IProvidenciaRepository>();
     private readonly IEventosDaOrigem _origem = Substitute.For<IEventosDaOrigem>();
+    private readonly ITermoDeConfidencialidadeRepository _termos = Substitute.For<ITermoDeConfidencialidadeRepository>();
     private readonly IConcessaoRepository _concessoes = Substitute.For<IConcessaoRepository>();
 
     private static EventoDaTrilhaDto PedidoCriadoAntesDaConcessao() =>
@@ -89,6 +90,20 @@ public sealed class TrilhaDaConcessaoTests
         verificador.Gravados.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Montar_ComAceiteNoUso_MostraPessoaEVersao()
+    {
+        Concessao concessao = new ProvidenciaBuilder().Concessao;
+        VersaoDoTermoDeConfidencialidade versao = TermosDeTeste.Publicada();
+        AceiteDoTermoDeConfidencialidade aceite = AceiteDoTermoDeConfidencialidade.RegistrarNoUso(
+            versao, TermosDeTeste.Autor, [concessao.Id], TermosDeTeste.PublicadoEm);
+        _termos.ListarAceitesDaConcessaoAsync(concessao.Id, Arg.Any<CancellationToken>()).Returns([aceite]);
+        Result<IReadOnlyList<EventoDaTrilhaDto>> trilha = await ObterAsync(concessao);
+        EventoDaTrilhaDto evento = trilha.Value!.Single(e => e.Tipo.Codigo == "ACEITE_DO_TERMO_NO_USO");
+        evento.Autor!.ContaId.Should().Be(TermosDeTeste.Autor.ContaId);
+        evento.Detalhe.Should().Be($"Versão {versao.Numero}, resumo {versao.Resumo}.");
+    }
+
     private Task<Result<IReadOnlyList<EventoDaTrilhaDto>>> ObterAsync(Concessao concessao, VerificadorDeTeste? verificador = null)
     {
         _concessoes.ObterComPerfilAsync(concessao.Id, Arg.Any<CancellationToken>()).Returns(new ConcessaoComPerfil(concessao, NomeDoPerfil.Reidratar(CenarioDaProvidencia.PerfilNome), 1));
@@ -98,5 +113,5 @@ public sealed class TrilhaDaConcessaoTests
     }
 
     private TrilhaDaConcessao Trilha() =>
-        new(_revisoes, _revisoesDasConcessoes, _providencias, [_origem], new CenarioDaGovernancaDaVersao.RelogioFixo(ProvidenciaBuilder.Agora.AddHours(1)));
+        new(_revisoes, _revisoesDasConcessoes, _providencias, [_origem], new CenarioDaGovernancaDaVersao.RelogioFixo(ProvidenciaBuilder.Agora.AddHours(1)), _termos);
 }
