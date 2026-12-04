@@ -9053,6 +9053,21 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.tipo_documento.remocao_bloqueada_por_processo_seletivo",
+      "requisitos": [
+        "UNI-REQ-0600"
+      ],
+      "oQueAconteceu": [
+        "A exclusão de tipo de documento foi recusada porque sua identidade é citada em exigências de documentos de pelo menos um processo seletivo não excluído. O processo guarda essa identidade para identificar o documento exigido e conferir a conformidade da configuração; excluí-la deixaria o processo apontando para um cadastro inexistente, e um novo cadastro com o mesmo código teria outra identidade. O rascunho de processo seletivo ainda não publicado, documento de configuração em elaboração, não impede a exclusão; impedem os processos seletivos registrados que a mensagem identifica ou conta."
+      ],
+      "comoResolver": [
+        "A mensagem mostra, pelo identificador, até cinco processos já publicados que citam o tipo de documento, e informa quantos outros o citam. Os processos ainda não publicados são apenas contados, porque só quem configura processos na unidade dona pode vê-los. Num processo ainda não publicado e não cancelado, quem configura na unidade dona retira o tipo das exigências de documentos. Num processo publicado, a retirada só é possível por retificação. Num processo encerrado ou cancelado, publicado antes ou não, não há retificação nem outra alteração: o tipo de documento faz parte do histórico dele e não pode ser excluído. Depois que nenhum processo não excluído citar o tipo de documento, tente excluir de novo."
+      ],
+      "ondeAparece": [
+        "Exclusão de tipo de documento"
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.tipo_documento.tamanho_maximo_invalido",
       "requisitos": [],
       "oQueAconteceu": [

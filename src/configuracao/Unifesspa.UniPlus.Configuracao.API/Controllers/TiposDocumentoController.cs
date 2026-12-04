@@ -237,7 +237,7 @@ public sealed class TiposDocumentoController : ControllerBase
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
     }
 
-    /// <summary>Remove (soft-delete) um tipo de documento. Exige a permissão de manutenção.</summary>
+    /// <summary>Remove um tipo de documento, salvo quando citado por processo seletivo. Exige a permissão de manutenção.</summary>
     [HttpDelete("admin/tipos-documento/{id:guid}")]
     [EndpointName("ExcluirTipoDeDocumento")]
     [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.TiposDocumentoManter, ResourceTipo = ResourceTiposConfiguracao.TipoDocumento)]
@@ -245,6 +245,7 @@ public sealed class TiposDocumentoController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Remover(Guid id, CancellationToken cancellationToken)
     {
         Result resultado = await _commandBus

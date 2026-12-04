@@ -118,6 +118,12 @@ internal static class TipoDocumentoErrorMappings
                 "uniplus.configuracao.tipo_documento.hipotese_legal_incompativel_com_classificacao",
                 "A hipótese legal não cabe na classificação de proteção do tipo de documento")),
 
+        new(TipoDocumentoErrorCodes.RemocaoBloqueadaPorProcessoSeletivo,
+            new DomainErrorMapping(
+                StatusCodes.Status409Conflict,
+                "uniplus.configuracao.tipo_documento.remocao_bloqueada_por_processo_seletivo",
+                "Tipo de documento citado por processo seletivo")),
+
         new(TipoDocumentoErrorCodes.NaoEncontrado,
             new DomainErrorMapping(
                 StatusCodes.Status404NotFound,

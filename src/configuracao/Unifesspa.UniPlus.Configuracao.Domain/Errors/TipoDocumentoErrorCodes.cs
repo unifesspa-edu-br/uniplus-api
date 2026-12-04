@@ -26,6 +26,7 @@ public static class TipoDocumentoErrorCodes
     public const string TamanhoMaximoInvalido = "TipoDocumento.TamanhoMaximoInvalido";
     public const string TipoEquivalenteTamanho = "TipoDocumento.TipoEquivalenteTamanho";
     public const string TipoEquivalenteIgualCodigo = "TipoDocumento.TipoEquivalenteIgualCodigo";
+    public const string RemocaoBloqueadaPorProcessoSeletivo = "TipoDocumento.RemocaoBloqueadaPorProcessoSeletivo";
     public const string NaoEncontrado = "TipoDocumento.NaoEncontrado";
 
     /// <summary>O tipo foi alterado concorrentemente entre a leitura e a gravação.</summary>
