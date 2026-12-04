@@ -46,6 +46,22 @@
 
   <ItemGroup>
     <Compile Include="../Shared/EnumsDePermissoesDoProduto.cs" Link="EnumsDePermissoesDoProduto.cs" />
+    <Compile Include="../Shared/OrigensDoTipoDeFaseDeTeste.cs" Link="OrigensDoTipoDeFaseDeTeste.cs" />
+    <Compile Include="../Shared/ProtecaoDoDocumentoDeTeste.cs" Link="ProtecaoDoDocumentoDeTeste.cs" />
+    <Compile Include="../Shared/RequisitosDoDocumentoDeTeste.cs" Link="RequisitosDoDocumentoDeTeste.cs" />
+    <Compile Include="../Shared/Cenarios/DataDeReferenciaBuilder.cs" Link="Cenarios/DataDeReferenciaBuilder.cs" />
+    <Compile Include="../Shared/Cenarios/PrazoDeEmissaoBuilder.cs" Link="Cenarios/PrazoDeEmissaoBuilder.cs" />
+    <Compile Include="../Shared/Cenarios/ValidadeDoDocumentoBuilder.cs" Link="Cenarios/ValidadeDoDocumentoBuilder.cs" />
+    <Compile Include="../Shared/DeclaracoesObrigatoriasDeTeste.cs" Link="DeclaracoesObrigatoriasDeTeste.cs" />
+    <Compile Include="../Shared/UnidadesDeTeste.cs" Link="UnidadesDeTeste.cs" />
+    <Compile Include="../Shared/FormularioDeTeste.cs" Link="FormularioDeTeste.cs" />
+    <Compile Include="../Shared/DadoColetadoDeTeste.cs" Link="DadoColetadoDeTeste.cs" />
+    <Compile Include="../Shared/ProtecaoDoDadoDeTeste.cs" Link="ProtecaoDoDadoDeTeste.cs" />
+    <Compile Include="../Shared/OpcoesDoDadoDeTeste.cs" Link="OpcoesDoDadoDeTeste.cs" />
+    <Compile Include="../Shared/GrupoColetadoDeTeste.cs" Link="GrupoColetadoDeTeste.cs" />
+    <Compile Include="../Shared/ExibicaoDeTeste.cs" Link="ExibicaoDeTeste.cs" />
+    <Compile Include="../Shared/ItemBasicoDeTeste.cs" Link="ItemBasicoDeTeste.cs" />
+    <Compile Include="../Shared/CatalogoDoConjuntoBasico.cs" Link="CatalogoDoConjuntoBasico.cs" />
     <Compile Include="../Shared/TiposDeProcessoDeTeste.cs" Link="TiposDeProcessoDeTeste.cs" />
   </ItemGroup>
 

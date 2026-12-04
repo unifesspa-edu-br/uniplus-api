@@ -2832,6 +2832,11 @@
       "titulo": "Classificação, finalidade e hipótese legal do tipo de documento são obrigatórias"
     },
     {
+      "codigo": "uniplus.configuracao.tipo_documento.remocao_bloqueada_por_processo_seletivo",
+      "status": 409,
+      "titulo": "Tipo de documento citado por processo seletivo"
+    },
+    {
       "codigo": "uniplus.configuracao.tipo_documento.tamanho_maximo_invalido",
       "status": 422,
       "titulo": "Tamanho máximo em MB do tipo de documento deve ser positivo"
