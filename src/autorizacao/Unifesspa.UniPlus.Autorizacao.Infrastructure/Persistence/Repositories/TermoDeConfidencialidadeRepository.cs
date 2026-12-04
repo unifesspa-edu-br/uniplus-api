@@ -84,15 +84,6 @@ public sealed class TermoDeConfidencialidadeRepository : ITermoDeConfidencialida
         await _context.VersoesDoTermo.AddAsync(versao, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task AdicionarExcecaoDaInstalacaoAsync(TermoNaInstalacao excecao, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(excecao);
-        await _context.TermosNaInstalacao.AddAsync(excecao, cancellationToken).ConfigureAwait(false);
-    }
-
-    public async Task<TermoNaInstalacao?> ObterExcecaoDaInstalacaoAsync(Guid instalacaoId, CancellationToken cancellationToken = default) =>
-        await _context.TermosNaInstalacao.AsNoTracking().SingleOrDefaultAsync(t => t.InstalacaoId == instalacaoId, cancellationToken).ConfigureAwait(false);
-
     private static int NumeroDaChave(string chave) =>
         int.TryParse(chave, NumberStyles.None, CultureInfo.InvariantCulture, out int numero) ? numero : throw new CursorAnchorMismatchException();
 

@@ -62,7 +62,6 @@ public static class AutorizacaoDbSets
 
         public DbSet<AceiteDoTermoDeConfidencialidade> AceitesDoTermo => contexto.Set<AceiteDoTermoDeConfidencialidade>();
 
-        public DbSet<TermoNaInstalacao> TermosNaInstalacao => contexto.Set<TermoNaInstalacao>();
 
         public DbSet<RevisaoDeAcessos> Revisoes => contexto.Set<RevisaoDeAcessos>();
 

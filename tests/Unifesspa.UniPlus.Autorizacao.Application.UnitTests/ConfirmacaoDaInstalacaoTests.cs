@@ -21,12 +21,14 @@ using static Unifesspa.UniPlus.Autorizacao.Application.UnitTests.DoublesDaInstal
 /// </summary>
 public sealed class ConfirmacaoDaInstalacaoTests
 {
+    private static readonly DateTimeOffset Agora = new(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
+
     [Theory(DisplayName = "Código certo com gestor já instalado cancela a instalação, grava a tentativa como já havia gestor e recusa")]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Confirmar_OutraInstalacaoVenceuACorrida_RecusaSemGravarComoAceita(bool conflitoNaGravacao)
     {
-        Instalacao instalacao = AguardandoCodigo();
+        Instalacao instalacao = AguardandoCodigo(Agora);
         RepositorioDaCorrida instalacoes = new(instalacao);
         UnidadeDeTrabalho unidade = conflitoNaGravacao ? UnidadeDeTrabalho.ComConflito() : new();
 
@@ -44,7 +46,7 @@ public sealed class ConfirmacaoDaInstalacaoTests
         UnidadeDeTrabalho unidade = UnidadeDeTrabalho.ComConcessaoDuplicada();
 
         Result resultado = await ConfirmarAsync(
-            new RepositorioDaCorrida(AguardandoCodigo()), new ConcessoesDaInstalacao(gestoresAtivos: 0, travas: []), unidade, new PapeisDeTeste());
+            new RepositorioDaCorrida(AguardandoCodigo(Agora)), new ConcessoesDaInstalacao(gestoresAtivos: 0, travas: []), unidade, new PapeisDeTeste());
 
         resultado.Errors.Single().Error.Code.Should().Be(InstalacaoErrorCodes.JaHaGestorAoIniciar);
         unidade.Descartou.Should().BeTrue();
@@ -56,7 +58,7 @@ public sealed class ConfirmacaoDaInstalacaoTests
         List<string> travas = [];
         ConcessoesDaInstalacao concessoes = new(gestoresAtivos: 0, travas);
 
-        Result resultado = await ConfirmarAsync(new RepositorioDaCorrida(AguardandoCodigo()), concessoes, new UnidadeDeTrabalho(), new PapeisDeTeste(travas));
+        Result resultado = await ConfirmarAsync(new RepositorioDaCorrida(AguardandoCodigo(Agora)), concessoes, new UnidadeDeTrabalho(), new PapeisDeTeste(travas));
 
         resultado.IsSuccess.Should().BeTrue();
         travas.Should().Equal("perfil", "pessoa:" + Gestores()[0].ContaId, "pessoa:" + Gestores()[1].ContaId, "gestores");
@@ -79,8 +81,14 @@ public sealed class ConfirmacaoDaInstalacaoTests
         ConfirmarInstalacaoCommandHandler.Handle(
             new ConfirmarInstalacaoCommand("12345678"),
             new TentativaDeConfirmacao(instalacoes, new ResumoFixo(), unidade, NullLogger<TentativaDeConfirmacao>.Instance),
-            new ConcessaoDosGestores(instalacoes, concessoes, new CatalogoInstitucional(), papeis, unidade, Substitute.For<ITermoDeConfidencialidadeRepository>()),
+            new ConcessaoDosGestores(instalacoes, concessoes, new CatalogoInstitucional(), papeis, unidade),
             new Usuario(Executor),
-            TimeProvider.System,
+            Relogio(),
             CancellationToken.None);
+    private static TimeProvider Relogio()
+    {
+        TimeProvider relogio = Substitute.For<TimeProvider>();
+        relogio.GetUtcNow().Returns(Agora);
+        return relogio;
+    }
 }

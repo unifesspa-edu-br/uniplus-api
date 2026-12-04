@@ -8,23 +8,17 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 
 /// <summary>
 /// Os eventos que a instalação acrescenta à trilha da concessão que ela gerou, montados na leitura a partir das colunas,
-/// das tentativas e da exceção do termo de responsabilidade. Nunca trazem o código.
+/// e das tentativas. Nunca trazem o código.
 /// </summary>
 public sealed class EventosDaInstalacao : IEventosDaOrigem
 {
-    // A exceção do termo é registrada pela própria confirmação, não por uma pessoa.
-    private static readonly IdentidadeDto Sistema = new("uniplus:sistema", "instalacao");
-
     private readonly IInstalacaoRepository _repositorio;
-    private readonly ITermoDeConfidencialidadeRepository _termos;
 
-    public EventosDaInstalacao(IInstalacaoRepository repositorio, ITermoDeConfidencialidadeRepository termos)
+    public EventosDaInstalacao(IInstalacaoRepository repositorio)
     {
         ArgumentNullException.ThrowIfNull(repositorio);
-        ArgumentNullException.ThrowIfNull(termos);
 
         _repositorio = repositorio;
-        _termos = termos;
     }
 
     public TipoDeOrigem Tipo => TipoDeOrigem.Instalacao;
@@ -39,13 +33,12 @@ public sealed class EventosDaInstalacao : IEventosDaOrigem
 
         IReadOnlyList<TentativaDeInstalacao> tentativas = await _repositorio
             .ListarTentativasAsync(origemId, cancellationToken).ConfigureAwait(false);
-        TermoNaInstalacao? termo = await _termos.ObterExcecaoDaInstalacaoAsync(origemId, cancellationToken).ConfigureAwait(false);
 
-        return Montar(instalacao, tentativas, termo);
+        return Montar(instalacao, tentativas);
     }
 
     private static IReadOnlyList<EventoDaTrilhaDto> Montar(
-        Instalacao instalacao, IReadOnlyList<TentativaDeInstalacao> tentativas, TermoNaInstalacao? termo)
+        Instalacao instalacao, IReadOnlyList<TentativaDeInstalacao> tentativas)
     {
         IdentidadeDto executor = new(instalacao.ExecutorEmissor, instalacao.ExecutorContaId, instalacao.ExecutorNome);
         IEnumerable<EventoDaTrilhaDto> eventos =
@@ -54,7 +47,6 @@ public sealed class EventosDaInstalacao : IEventosDaOrigem
             .. DoDocumento(instalacao, executor),
             .. DasTentativas(tentativas, executor),
             .. DoDesfecho(instalacao, executor),
-            .. DoTermo(termo),
         ];
 
         return [.. eventos.OrderBy(e => e.Instante)];
@@ -114,16 +106,4 @@ public sealed class EventosDaInstalacao : IEventosDaOrigem
         }
     }
 
-    private static IEnumerable<EventoDaTrilhaDto> DoTermo(TermoNaInstalacao? termo)
-    {
-        if (termo is null)
-        {
-            yield break;
-        }
-
-        string detalhe = termo.Situacao == SituacaoDoTermoNaInstalacao.SemTermoPublicado
-            ? "Gestores instalados antes de existir termo de responsabilidade publicado."
-            : $"Gestores instalados sem aceite do termo de responsabilidade vigente, versão {termo.Numero}.";
-        yield return EventoDaTrilhaDto.DoSistema(TipoDoEventoDoHistoricoDaConcessao.InstalacaoSemAceiteDoTermo, termo.RegistradaEm, Sistema, detalhe);
-    }
 }

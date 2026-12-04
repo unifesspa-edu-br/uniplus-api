@@ -22,7 +22,9 @@ public sealed class PedidoDeConcessaoTermoNaCriacaoTests
 
         pedido.Andamento.Situacao.Should().Be(SituacaoDoPedido.AguardandoGestor);
         pedido.Termo.Should().Be(new TermoFixado(Vigente.Id, 1, Vigente.Resumo));
-        pedido.AceiteDoTermoDeConfidencialidade!.Pessoa.Should().Be(Betina.Identidade);
+        pedido.AceiteDoTermoDeConfidencialidade!.PedidoId.Should().Be(pedido.Id);
+        pedido.AceiteDoTermoDeConfidencialidade.ConcessoesCobertas.Should().BeEmpty();
+        pedido.AceiteDoTermoDeConfidencialidade.Pessoa.Should().Be(Betina.Identidade);
         pedido.AceiteDoTermoDeConfidencialidade.AceitoEm.Should().Be(Agora);
         pedido.AceiteDoTermoDeConfidencialidade.Resumo.Should().Be(Vigente.Resumo);
     }

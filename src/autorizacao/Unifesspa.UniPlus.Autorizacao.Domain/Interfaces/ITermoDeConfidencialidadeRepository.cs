@@ -4,9 +4,9 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Pagination;
 
 /// <summary>
-/// O registro da vigência do termo de responsabilidade, as versões publicadas e a exceção da instalação. A linha do
+/// O registro da vigência do termo de responsabilidade, as versões publicadas. A linha do
 /// registro é a trava da vigência na ordem única da ADR-0162: exclusiva na publicação, compartilhada na criação de pedido
-/// protegido e na instalação.
+/// protegido.
 /// </summary>
 public interface ITermoDeConfidencialidadeRepository
 {
@@ -32,8 +32,4 @@ public interface ITermoDeConfidencialidadeRepository
         string? afterSortKey, Guid? afterId, int limit, PaginationDirection direction, CancellationToken cancellationToken = default);
 
     Task AdicionarVersaoAsync(VersaoDoTermoDeConfidencialidade versao, CancellationToken cancellationToken = default);
-
-    Task AdicionarExcecaoDaInstalacaoAsync(TermoNaInstalacao excecao, CancellationToken cancellationToken = default);
-
-    Task<TermoNaInstalacao?> ObterExcecaoDaInstalacaoAsync(Guid instalacaoId, CancellationToken cancellationToken = default);
 }

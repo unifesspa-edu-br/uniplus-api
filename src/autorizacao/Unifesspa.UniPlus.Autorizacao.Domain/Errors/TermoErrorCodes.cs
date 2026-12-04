@@ -6,6 +6,7 @@ namespace Unifesspa.UniPlus.Autorizacao.Domain.Errors;
 /// </summary>
 public static class TermoErrorCodes
 {
+    public const string SemAceitePendente = "Termo.SemAceitePendente";
     public const string SemVersaoVigente = "Termo.SemVersaoVigente";
     public const string VersaoNaoEncontrada = "Termo.VersaoNaoEncontrada";
     public const string TextoInvalido = "Termo.TextoInvalido";

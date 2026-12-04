@@ -13,7 +13,9 @@ public sealed class AceiteDoTermoDeConfidencialidade : IForensicEntity
 {
     public Guid Id { get; private init; } = Guid.CreateVersion7();
 
-    public Guid PedidoId { get; private init; }
+    public Guid? PedidoId { get; private init; }
+
+    public IReadOnlyList<Guid> ConcessoesCobertas { get; private init; } = Array.Empty<Guid>();
 
     public Guid VersaoDoTermoDeConfidencialidadeId { get; private init; }
 
@@ -34,6 +36,34 @@ public sealed class AceiteDoTermoDeConfidencialidade : IForensicEntity
     // Construtor de materialização do EF Core.
     private AceiteDoTermoDeConfidencialidade()
     {
+    }
+
+    public static AceiteDoTermoDeConfidencialidade RegistrarNoUso(
+        VersaoDoTermoDeConfidencialidade versao, Identidade pessoa, IReadOnlyCollection<Guid> concessoes, DateTimeOffset instante)
+    {
+        ExigirDadosDoAceiteNoUso(versao, pessoa, concessoes);
+        return new AceiteDoTermoDeConfidencialidade
+        {
+            VersaoDoTermoDeConfidencialidadeId = versao.Id,
+            Numero = versao.Numero,
+            Resumo = versao.Resumo,
+            PessoaEmissor = pessoa.Emissor,
+            PessoaContaId = pessoa.ContaId,
+            PessoaNome = pessoa.Nome,
+            AceitoEm = instante,
+            ConcessoesCobertas = Array.AsReadOnly(concessoes.ToArray()),
+        };
+    }
+
+    private static void ExigirDadosDoAceiteNoUso(VersaoDoTermoDeConfidencialidade versao, Identidade pessoa, IReadOnlyCollection<Guid> concessoes)
+    {
+        ArgumentNullException.ThrowIfNull(versao);
+        ArgumentNullException.ThrowIfNull(pessoa);
+        ArgumentNullException.ThrowIfNull(concessoes);
+        if (concessoes.Count == 0)
+        {
+            throw new ArgumentException("O aceite no uso exige ao menos uma concessão.", nameof(concessoes));
+        }
     }
 
     internal static AceiteDoTermoDeConfidencialidade Registrar(Guid pedidoId, TermoFixado termo, Identidade pessoa, DateTimeOffset instante) =>
