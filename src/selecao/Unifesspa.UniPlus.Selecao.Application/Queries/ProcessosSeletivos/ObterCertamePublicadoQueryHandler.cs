@@ -1,9 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 
-using Abstractions;
-
-using DivulgacaoProvisoria;
-
 using Domain.Entities;
 using Domain.Interfaces;
 using Domain.ValueObjects;
@@ -13,7 +9,6 @@ using DTOs;
 using Services;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
-using Unifesspa.UniPlus.Kernel.Domain.DivulgacaoProvisoria;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -40,17 +35,10 @@ public static class ObterCertamePublicadoQueryHandler
     public static async Task<Result<CertamePublicadoDto>> Handle(
         ObterCertamePublicadoQuery query,
         ICertameDivulgadoRepository certameDivulgadoRepository,
-        IEnderecoNoAcervoPublico enderecoNoAcervo,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(certameDivulgadoRepository);
-        ArgumentNullException.ThrowIfNull(enderecoNoAcervo);
-
-        if (ProvisorioPorGuid(query.ProcessoSeletivoId, enderecoNoAcervo) is { } provisorio)
-        {
-            return provisorio;
-        }
 
         CertameDivulgado? divulgado = await certameDivulgadoRepository
             .ObterParaLeituraAsync(query.ProcessoSeletivoId, cancellationToken)
@@ -62,17 +50,10 @@ public static class ObterCertamePublicadoQueryHandler
     public static async Task<Result<CertamePublicadoDto>> Handle(
         ObterCertamePublicadoPorIdentificadorQuery query,
         ICertameDivulgadoRepository certameDivulgadoRepository,
-        IEnderecoNoAcervoPublico enderecoNoAcervo,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(certameDivulgadoRepository);
-        ArgumentNullException.ThrowIfNull(enderecoNoAcervo);
-
-        if (ProvisorioPorIdentificador(query.IdentificadorLegivel, enderecoNoAcervo) is { } provisorio)
-        {
-            return provisorio;
-        }
 
         CertameDivulgado? divulgado = await certameDivulgadoRepository
             .ObterParaLeituraPorIdentificadorAsync(query.IdentificadorLegivel, cancellationToken)
@@ -80,15 +61,6 @@ public static class ObterCertamePublicadoQueryHandler
 
         return Servir(divulgado, query.Instante);
     }
-
-    private static Result<CertamePublicadoDto>? ProvisorioPorGuid(Guid id, IEnderecoNoAcervoPublico acervo) =>
-        MontarProvisorio(ProcessosDivulgadosProvisoriamente.PorProcessoSeletivoId(id), acervo);
-
-    private static Result<CertamePublicadoDto>? ProvisorioPorIdentificador(string identificador, IEnderecoNoAcervoPublico acervo) =>
-        MontarProvisorio(ProcessosDivulgadosProvisoriamente.PorIdentificador(identificador), acervo);
-
-    private static Result<CertamePublicadoDto>? MontarProvisorio(ProcessoDivulgadoProvisoriamente? processo, IEnderecoNoAcervoPublico acervo) =>
-        processo is null ? null : Result<CertamePublicadoDto>.Success(DetalheProvisorioDoCertame.De(processo, acervo));
 
     /// <summary>
     /// A leitura comum às duas chaves: a ausência da linha é a única recusa de visibilidade, e uma
