@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.OrganizacaoInstitucional.Application.Commands.Unidades;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Entities;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Enums;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class RemoverUnidadeCommandHandlerTests
@@ -42,4 +43,28 @@ public sealed class RemoverUnidadeCommandHandlerTests
         await _cadastro.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
         await _cadastro.Cache.Received(1).InvalidarAsync(Arg.Any<CancellationToken>());
     }
+    [Fact]
+    public async Task Remover_TresImpedimentos_AcumulaRecusasEmOrdem()
+    {
+        Unidade unidade = _cadastro.UnidadeCadastrada();
+        _cadastro.Unidades.PossuiSubordinadasVivasAsync(unidade.Id, Arg.Any<CancellationToken>()).Returns(true);
+        _cadastro.Instituicoes.ExisteComUnidadeRaizAsync(unidade.Id, Arg.Any<CancellationToken>()).Returns(true);
+        _cadastro.Processos.ListarAsync(CadastroCitadoPorProcesso.Unidade, unidade.Id, 5, Arg.Any<CancellationToken>())
+            .Returns(new ProcessosQueCitamCadastro(["ps-publicado"], 1, 1));
+        Result resultado = await RemoverAsync(unidade.Id);
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(UnidadeErrorCodes.RemocaoBloqueadaPorSubordinadas,
+            UnidadeErrorCodes.RemocaoBloqueadaPorInstituicao, UnidadeErrorCodes.RemocaoBloqueadaPorProcessoSeletivo);
+        resultado.Errors[^1].Error.Message.Should().Be("A unidade CEPS não pode ser excluída porque é citada por 2 processos seletivos: ps-publicado e mais 1 não publicado.");
+        _cadastro.Unidades.DidNotReceive().Remover(Arg.Any<Unidade>());
+        _cadastro.UnitOfWork.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Remover_UnidadeInexistente_NaoConsultaProcessos()
+    {
+        await RemoverAsync(Guid.NewGuid());
+        await _cadastro.Processos.DidNotReceive().ListarAsync(Arg.Any<CadastroCitadoPorProcesso>(),
+            Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+    }
+
 }

@@ -1796,7 +1796,8 @@
           "Unifesspa.UniPlus.Authorization": "[1.0.0, )",
           "Unifesspa.UniPlus.Governance.Contracts": "[1.0.0, )",
           "Unifesspa.UniPlus.Kernel": "[1.0.0, )",
-          "Unifesspa.UniPlus.OrganizacaoInstitucional.Domain": "[1.0.0, )"
+          "Unifesspa.UniPlus.OrganizacaoInstitucional.Domain": "[1.0.0, )",
+          "Unifesspa.UniPlus.Selecao.Contracts": "[1.0.0, )"
         }
       },
       "unifesspa.uniplus.organizacaoinstitucional.domain": {

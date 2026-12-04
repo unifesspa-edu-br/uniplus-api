@@ -11,6 +11,7 @@
     <!-- O catálogo de permissões do módulo (ADR-0078, ADR-0151). -->
     <ProjectReference Include="..\..\shared\Unifesspa.UniPlus.Authorization\Unifesspa.UniPlus.Authorization.csproj" />
     <ProjectReference Include="..\..\shared\Unifesspa.UniPlus.Governance.Contracts\Unifesspa.UniPlus.Governance.Contracts.csproj" />
+    <ProjectReference Include="..\..\selecao\Unifesspa.UniPlus.Selecao.Contracts\Unifesspa.UniPlus.Selecao.Contracts.csproj" />
     <ProjectReference Include="..\Unifesspa.UniPlus.OrganizacaoInstitucional.Domain\Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.csproj" />
   </ItemGroup>
 

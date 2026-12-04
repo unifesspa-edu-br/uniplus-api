@@ -160,7 +160,7 @@ public sealed class GravacaoDaUnidadeCorridaTests : IClassFixture<UnidadeDbFixtu
     {
         var unidades = new UnidadeComConsultaObsoleta(new UnidadeRepository(ctx));
         return (
-            new ConferenciaDoCadastroDaUnidade(unidades, new InstituicaoRepository(ctx)),
+            new ConferenciaDoCadastroDaUnidade(unidades, new InstituicaoRepository(ctx), Substitute.For<Unifesspa.UniPlus.Selecao.Contracts.IProcessosQueCitamCadastroReader>()),
             new GravacaoDaUnidade(unidades, ctx, Substitute.For<IUnidadeCacheInvalidator>()));
     }
 }

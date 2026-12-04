@@ -12297,6 +12297,21 @@
       ]
     },
     {
+      "codigo": "uniplus.organizacao.unidade.remocao_bloqueada_por_processo_seletivo",
+      "requisitos": [
+        "UNI-REQ-0606"
+      ],
+      "oQueAconteceu": [
+        "A exclusão de unidade foi recusada porque um processo seletivo não excluído cita sua identidade em qualquer um destes lugares: unidade responsável pelo processo ou unidades responsáveis pelas fases; ou porque ela é a unidade dona de um rascunho ainda não publicado. O processo guarda essa identidade para identificar a unidade responsável pelo processo e pelas ações das fases; excluí-la deixaria o processo apontando para um cadastro inexistente, e um novo cadastro com o mesmo código teria outra identidade. O rascunho ainda não publicado também protege a unidade quando é sua dona; se não for sua dona, a citação nesse documento não impede a exclusão."
+      ],
+      "comoResolver": [
+        "A mensagem mostra, pelo identificador, até cinco processos já publicados que citam a unidade, e informa quantos outros a citam. Os processos ainda não publicados são apenas contados, porque só quem configura processos na unidade dona pode vê-los. Num processo ainda não publicado e não cancelado, quem configura na unidade dona retira ou substitui a unidade nas responsabilidades do processo e das fases, quando permitido. Num processo publicado, a retirada só é possível por retificação. Num processo encerrado ou cancelado, publicado antes ou não, não há retificação nem outra alteração: a unidade faz parte do histórico dele e não pode ser excluída. O rascunho ainda não publicado do qual a unidade é dona também é apenas contado; quem configura processos na unidade dona transfere o rascunho para outra unidade, observadas as permissões do UNI-REQ-0419, ou o descarta. Depois que nenhum processo não excluído citar a unidade e nenhum rascunho tiver essa unidade como dona, tente excluir de novo."
+      ],
+      "ondeAparece": [
+        "Exclusão de unidade"
+      ]
+    },
+    {
       "codigo": "uniplus.organizacao.unidade.remocao_bloqueada_por_subordinadas",
       "requisitos": [
         "UNI-REQ-0008"

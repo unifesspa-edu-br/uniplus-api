@@ -204,7 +204,7 @@ public sealed class UnidadesController : ControllerBase
 
     /// <summary>
     /// Remove (soft-delete) uma unidade organizacional. Exige a permissão de
-    /// manutenção.
+    /// manutenção. Recusa a exclusão se a unidade for citada por processo seletivo ou for dona de rascunho.
     /// </summary>
     [HttpDelete("admin/unidades/{id:guid}")]
     [EndpointName("ExcluirUnidadeInstitucional")]

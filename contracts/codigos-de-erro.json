@@ -3797,6 +3797,11 @@
       "titulo": "Não é possível remover uma unidade que é raiz de uma instituição"
     },
     {
+      "codigo": "uniplus.organizacao.unidade.remocao_bloqueada_por_processo_seletivo",
+      "status": 409,
+      "titulo": "Unidade citada por processo seletivo"
+    },
+    {
       "codigo": "uniplus.organizacao.unidade.remocao_bloqueada_por_subordinadas",
       "status": 409,
       "titulo": "Não é possível remover uma unidade que possui subordinadas ativas"

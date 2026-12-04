@@ -39,4 +39,7 @@ internal static class UnidadeHandlerErros
         new(
             UnidadeErrorCodes.RemocaoBloqueadaPorInstituicao,
             "Não é possível remover uma Unidade que é raiz de uma Instituição.");
+    internal static DomainError RemocaoBloqueadaPorProcessoSeletivo(string sigla, string relacao) =>
+        new(UnidadeErrorCodes.RemocaoBloqueadaPorProcessoSeletivo,
+            $"A unidade {sigla} não pode ser excluída porque é citada por {relacao}.");
 }

@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Entities;
 /// <summary>
 /// Handler do <see cref="RemoverUnidadeCommand"/>. Executa soft-delete via
 /// <c>SoftDeleteInterceptor</c> — bloqueia se a unidade for superior de outra
-/// unidade viva, ou se for a raiz (reitoria) de uma Instituição viva.
+/// unidade viva, raiz de uma Instituição viva, citada por processo seletivo ou dona de rascunho.
 /// </summary>
 /// <remarks>
 /// O bloqueio por <c>instituicoes.reitoria_id</c> preserva a integridade do
