@@ -86,7 +86,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IIndicadoresDoProcessoReader, IndicadoresDoProcessoReader>();
         services.AddScoped<IAvaliacoesDaEtapaReader, AvaliacoesDaEtapaReader>();
         services.AddScoped<IRegraCatalogoReader, RegraCatalogoReader>();
-        services.AddScoped<IProcessosQueCitamOfertaDeCursoReader, ProcessosQueCitamOfertaDeCursoReader>();
+        services.AddScoped<IProcessosQueCitamCadastroReader, ProcessosQueCitamCadastroReader>();
 
         // O esquema do documento é montado uma vez, dos arquivos embutidos no assembly, e é compartilhado por todas as requisições.
         services.AddSingleton<IEsquemaDoDocumentoDaConfiguracao, EsquemaDoDocumentoDaConfiguracao>();

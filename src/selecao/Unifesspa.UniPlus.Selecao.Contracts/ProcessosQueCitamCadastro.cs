@@ -1,6 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Contracts;
 
-public sealed record ProcessosQueCitamOfertaDeCurso(IReadOnlyList<string> JaPublicadosListados, int TotalDeJaPublicados, int NaoPublicados)
+public sealed record ProcessosQueCitamCadastro(IReadOnlyList<string> JaPublicadosListados, int TotalDeJaPublicados, int NaoPublicados)
 {
     public int Total => TotalDeJaPublicados + NaoPublicados;
 
