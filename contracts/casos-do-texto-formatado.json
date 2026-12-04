@@ -1,6 +1,635 @@
 {
   "casos": [
     {
+      "nome": "citação com 127 níveis é aceita quanto ao aninhamento",
+      "texto": ">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>x",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        }
+      ]
+    },
+    {
+      "nome": "citação com 128 níveis é recusada por aninhamento",
+      "texto": ">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>x",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Marcações aninhadas demais; simplifique o texto."
+        }
+      ]
+    },
+    {
+      "nome": "lista com marcador de 63 níveis é aceita quanto ao aninhamento",
+      "texto": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - x",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Lista com mais de 4 níveis não é aceita."
+        }
+      ]
+    },
+    {
+      "nome": "lista com marcador de 64 níveis é recusada por aninhamento",
+      "texto": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - x",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Marcações aninhadas demais; simplifique o texto."
+        }
+      ]
+    },
+    {
+      "nome": "lista numerada de 63 níveis é aceita quanto ao aninhamento",
+      "texto": "1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. x",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Lista com mais de 4 níveis não é aceita."
+        }
+      ]
+    },
+    {
+      "nome": "lista numerada de 64 níveis é recusada por aninhamento",
+      "texto": "1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. x",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Marcações aninhadas demais; simplifique o texto."
+        }
+      ]
+    },
+    {
+      "nome": "dez citações com lista de 58 níveis são aceitas quanto ao aninhamento",
+      "texto": "> > > > > > > > > > - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - x",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        },
+        {
+          "linha": 1,
+          "motivo": "Lista com mais de 4 níveis não é aceita."
+        }
+      ]
+    },
+    {
+      "nome": "dez citações com lista de 59 níveis são recusadas por aninhamento",
+      "texto": "> > > > > > > > > > - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - x",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Marcações aninhadas demais; simplifique o texto."
+        }
+      ]
+    },
+    {
+      "nome": "150 colchetes abertos não são recusados por aninhamento",
+      "texto": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[",
+      "recusas": []
+    },
+    {
       "nome": "aninhamento excessivo é recusado",
       "texto": ">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>x",
       "recusas": [
