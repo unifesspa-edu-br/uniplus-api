@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 
 /// <summary>
-/// Uma versão publicada do termo de responsabilidade. Só se acrescenta, nunca se altera nem se apaga: é evidência
+/// Uma versão publicada do Termo de Confidencialidade e Responsabilidade. Só se acrescenta, nunca se altera nem se apaga: é evidência
 /// forense (ADR-0063), porque pedidos e aceites apontam para ela. O autor fica gravado para auditoria e nunca traz CPF.
 /// </summary>
 public sealed class VersaoDoTermoDeConfidencialidade : IForensicEntity

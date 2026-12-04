@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 
-/// <summary>A versão vigente do termo de responsabilidade, que a tela mostra a quem vai pedir.</summary>
+/// <summary>A versão vigente do Termo de Confidencialidade e Responsabilidade, que a tela mostra a quem vai pedir.</summary>
 public sealed record ObterTermoDeConfidencialidadeVigenteQuery : IQuery<Result<VersaoDoTermoDto>>;
 
 /// <summary>Uma versão do termo pelo id: a fixada no pedido, que a tela de aceite mostra ao beneficiário.</summary>

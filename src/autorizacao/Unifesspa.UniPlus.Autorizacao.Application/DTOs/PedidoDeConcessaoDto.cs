@@ -44,7 +44,7 @@ public sealed record TrocaDeVersaoDoPedidoDto(int VersaoAnterior, int VersaoNova
 /// <param name="AdmitePrazo">Se a concessão pode ter prazo; falso para os perfis de gestor de acessos e de Representante do controlador.</param>
 /// <param name="ConcessaoId">A concessão que a última aprovação gerou; nula até lá.</param>
 /// <param name="AnexaraDocumento">O solicitante declarou, na criação, que anexaria documento; sempre verdadeiro no perfil de governança.</param>
-/// <param name="Termo">O termo de responsabilidade fixado no pedido protegido e o aceite dele; nulo no pedido sem termo.</param>
+/// <param name="Termo">O Termo de Confidencialidade e Responsabilidade fixado no pedido protegido e o aceite dele; nulo no pedido sem termo.</param>
 public sealed record PedidoDeConcessaoDto(
     Guid Id,
     CodigoComRotulo<SituacaoDoPedido> Situacao,
@@ -68,7 +68,7 @@ public sealed record PedidoDeConcessaoDto(
     TermoDoPedidoDto? Termo);
 
 /// <summary>
-/// A versão do termo de responsabilidade fixada no pedido. O texto não vem aqui: a tela o lê pela versão, em
+/// A versão do Termo de Confidencialidade e Responsabilidade fixada no pedido. O texto não vem aqui: a tela o lê pela versão, em
 /// <c>GET /api/autorizacao/termos-de-responsabilidade/versoes/{versaoId}</c>.
 /// </summary>
 /// <param name="Aceite">O aceite do beneficiário; nulo até ele aceitar.</param>
@@ -78,7 +78,7 @@ public sealed record TermoDoPedidoDto(Guid VersaoId, int Numero, string Resumo, 
 public sealed record AceiteDoTermoDto(IdentidadeDto Pessoa, DateTimeOffset AceitoEm, Guid VersaoId, int Numero, string Resumo);
 
 /// <summary>Pedido como aparece nas listas e nas filas dos aprovadores.</summary>
-/// <param name="AguardaAceiteDoTermo">O pedido aguarda, do beneficiário, o aceite do termo de responsabilidade fixado.</param>
+/// <param name="AguardaAceiteDoTermo">O pedido aguarda, do beneficiário, o aceite do Termo de Confidencialidade e Responsabilidade fixado.</param>
 public sealed record PedidoResumoDto(
     Guid Id,
     CodigoComRotulo<SituacaoDoPedido> Situacao,
@@ -111,7 +111,7 @@ public sealed record LeituraDoAnexoDto(Uri Url, DateTimeOffset ExpiraEm);
 /// só o documento declarado aqui se anexa; o perfil de governança o exige sempre.
 /// </param>
 /// <param name="TermoVersaoApresentadaId">
-/// A versão do termo de responsabilidade que a tela apresentou. Obrigatória em todo pedido protegido e conferida com a
+/// A versão do Termo de Confidencialidade e Responsabilidade que a tela apresentou. Obrigatória em todo pedido protegido e conferida com a
 /// vigente (UNI-REQ-0377); no pedido para si mesmo sem documento, o envio é também o aceite. Proibida no pedido sem termo.
 /// Divergente da vigente, a resposta é conflito e a reapresentação usa chave de idempotência nova.
 /// </param>

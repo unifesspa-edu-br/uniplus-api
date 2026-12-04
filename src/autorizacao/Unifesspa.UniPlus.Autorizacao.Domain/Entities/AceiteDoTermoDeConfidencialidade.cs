@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 
 /// <summary>
-/// O aceite do termo de responsabilidade pelo beneficiário do pedido: quem aceitou, quando, e a versão e o resumo do texto
+/// O aceite do Termo de Confidencialidade e Responsabilidade pelo beneficiário do pedido: quem aceitou, quando, e a versão e o resumo do texto
 /// apresentado, copiados para que a evidência se leia sem consultar a versão. Só se acrescenta, nunca se altera: é
 /// evidência forense (ADR-0063). É assinatura eletrônica simples, autenticada pelo login institucional (ADR-0162), e não
 /// grava dado de rede.

@@ -101,7 +101,7 @@ internal static class ExcecoesDeAcessoDasAcoes
     /// <summary>
     /// Actions de qualquer pessoa autenticada: pedir acesso não dá acesso, porque o filtro é a aprovação; o aceite é só
     /// do beneficiário nomeado, conferido pelo e-mail verificado do token; anexar e cancelar são só do solicitante,
-    /// antes da primeira decisão; o termo de responsabilidade, texto institucional sem dado pessoal, é lido por quem vai
+    /// antes da primeira decisão; o Termo de Confidencialidade e Responsabilidade, texto institucional sem dado pessoal, é lido por quem vai
     /// pedir ou aceitar; as permissões efetivas são as do próprio token de quem consulta.
     /// </summary>
     internal static readonly HashSet<string> DePessoaAutenticada = new(StringComparer.Ordinal)

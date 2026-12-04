@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
-/// Configuração EF Core das versões publicadas do termo de responsabilidade. O texto é institucional; só o autor é dado
+/// Configuração EF Core das versões publicadas do Termo de Confidencialidade e Responsabilidade. O texto é institucional; só o autor é dado
 /// pessoal, gravado para auditoria e nunca exposto nas consultas.
 /// </summary>
 public sealed class VersaoDoTermoDeConfidencialidadeConfiguration : IEntityTypeConfiguration<VersaoDoTermoDeConfidencialidade>

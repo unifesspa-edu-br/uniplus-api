@@ -139,7 +139,7 @@ public sealed class EventosDoPedido : IEventosDaOrigem
     {
         ResultadoDaDecisao.PerfilAlterado => "O perfil mudou depois da aprovação do gestor, e o pedido voltou a aguardá-lo.",
         ResultadoDaDecisao.PrazoVencido => "O prazo definido pelo gestor venceu antes desta aprovação, e o pedido voltou a aguardá-lo.",
-        ResultadoDaDecisao.TermoExigido => "O perfil passou a exigir o termo de responsabilidade depois da criação, e o pedido foi devolvido.",
+        ResultadoDaDecisao.TermoExigido => "O perfil passou a exigir o Termo de Confidencialidade e Responsabilidade depois da criação, e o pedido foi devolvido.",
         _ => null,
     };
 

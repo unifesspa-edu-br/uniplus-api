@@ -163,7 +163,7 @@ public sealed class ConferenciaDoCatalogoTests
         ComposicaoDaGovernanca.Admite(new PermissaoDoCatalogo(CodigoDePermissao.De(modulo + ":a:b"), ClassificacaoDeProtecao.Pessoal, false, reservada))
             .Should().Be(admite);
 
-    [Fact(DisplayName = "A publicação do termo de responsabilidade é só do gestor de acessos")]
+    [Fact(DisplayName = "A publicação do Termo de Confidencialidade e Responsabilidade é só do gestor de acessos")]
     public void Composicao_PublicacaoDoTermo_SoNoGestor()
     {
         ComposicaoDaGovernanca.Esperada.Where(p => p.Codigo == PublicacaoDoTermo)

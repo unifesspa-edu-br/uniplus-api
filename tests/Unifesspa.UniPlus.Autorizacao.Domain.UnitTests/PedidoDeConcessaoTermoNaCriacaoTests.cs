@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using static Unifesspa.UniPlus.Autorizacao.Domain.UnitTests.ApoioDoPedido;
 using static Unifesspa.UniPlus.Autorizacao.Domain.UnitTests.PedidoDeConcessaoBuilder;
 
-/// <summary>A fixação do termo de responsabilidade na criação do pedido protegido.</summary>
+/// <summary>A fixação do Termo de Confidencialidade e Responsabilidade na criação do pedido protegido.</summary>
 public sealed class PedidoDeConcessaoTermoNaCriacaoTests
 {
     private static readonly VersaoDoTermoDeConfidencialidade Vigente = TermosDeTeste.Publicada();

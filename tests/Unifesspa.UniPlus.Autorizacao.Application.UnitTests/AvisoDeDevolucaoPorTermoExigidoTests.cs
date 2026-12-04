@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.UnitTests;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 
-/// <summary>O aviso próprio do pedido devolvido porque o perfil passou a exigir o termo de responsabilidade.</summary>
+/// <summary>O aviso próprio do pedido devolvido porque o perfil passou a exigir o Termo de Confidencialidade e Responsabilidade.</summary>
 public sealed class AvisoDeDevolucaoPorTermoExigidoTests
 {
     private readonly CenarioDaGovernancaDaVersao.RegistroDeAvisosNaMemoria _registro = new();
@@ -25,6 +25,8 @@ public sealed class AvisoDeDevolucaoPorTermoExigidoTests
 
         aviso.Destinatario.Should().Be(ApoioDoPedido.Betina.Email);
         aviso.Finalidade.Should().Be("perfil.pedido_devolvido_por_termo_exigido");
+        aviso.Assunto.Should().Contain("Termo de Confidencialidade e Responsabilidade");
+        aviso.CorpoTexto.Should().Contain("Termo de Confidencialidade e Responsabilidade");
         aviso.CorpoTexto.Should().Contain("refaça-o").And.Contain($"/acessos/pedidos/{pedido.Id}")
             .And.NotContain(ApoioDoPedido.Betina.Nome!).And.NotContain(ApoioDoPedido.Justificativa);
     }

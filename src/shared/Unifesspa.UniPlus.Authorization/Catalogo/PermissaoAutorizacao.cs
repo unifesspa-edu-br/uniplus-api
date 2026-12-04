@@ -94,11 +94,11 @@ public enum PermissaoAutorizacao
         ReservadaAGovernanca = true)]
     PerfisAprovarProtecaoDeDados = 9,
 
-    /// <summary>Publicar uma versão do termo de responsabilidade, como gestor de acessos.</summary>
+    /// <summary>Publicar uma versão do Termo de Confidencialidade e Responsabilidade, como gestor de acessos.</summary>
     [Permissao(
         "autorizacao:termos:publicar",
-        "Publicar o termo de responsabilidade",
-        "Publica uma nova versão do termo de responsabilidade que o beneficiário aceita antes de receber acesso a dado pessoal ou sensível.",
+        "Publicar o Termo de Confidencialidade e Responsabilidade",
+        "Publica uma nova versão do Termo de Confidencialidade e Responsabilidade que o beneficiário aceita antes de receber acesso a dado pessoal ou sensível.",
         ClassificacaoDeProtecao.Interno,
         ReservadaAGovernanca = true)]
     TermosPublicar = 10,

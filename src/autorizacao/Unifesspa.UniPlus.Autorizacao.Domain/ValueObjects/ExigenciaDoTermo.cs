@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
-/// <summary>Quando o perfil do pedido exige o termo de responsabilidade (ADR-0162).</summary>
+/// <summary>Quando o perfil do pedido exige o Termo de Confidencialidade e Responsabilidade (ADR-0162).</summary>
 public static class ExigenciaDoTermo
 {
     /// <summary>

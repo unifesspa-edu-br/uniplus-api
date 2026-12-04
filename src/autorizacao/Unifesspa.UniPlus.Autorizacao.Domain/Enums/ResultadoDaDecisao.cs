@@ -19,7 +19,7 @@ public enum ResultadoDaDecisao
     PrazoVencido = 4,
 
     /// <summary>
-    /// A etapa não decidiu: o perfil passou a exigir o termo de responsabilidade depois da criação, e o pedido, sem versão
+    /// A etapa não decidiu: o perfil passou a exigir o Termo de Confidencialidade e Responsabilidade depois da criação, e o pedido, sem versão
     /// fixada, foi devolvido.
     /// </summary>
     [CodigoDeContrato("TERMO_EXIGIDO", "Termo exigido")]

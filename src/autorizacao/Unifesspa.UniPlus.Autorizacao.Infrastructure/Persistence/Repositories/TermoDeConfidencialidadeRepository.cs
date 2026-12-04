@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Pagination;
 
 /// <summary>
-/// Repositório do termo de responsabilidade. A trava vem antes da leitura rastreada, que então enxerga o que a transação
+/// Repositório do Termo de Confidencialidade e Responsabilidade. A trava vem antes da leitura rastreada, que então enxerga o que a transação
 /// anterior confirmou: em READ COMMITTED, quem esperou a trava relê a linha nova.
 /// </summary>
 public sealed class TermoDeConfidencialidadeRepository : ITermoDeConfidencialidadeRepository

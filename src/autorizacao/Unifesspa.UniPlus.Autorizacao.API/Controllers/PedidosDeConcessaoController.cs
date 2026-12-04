@@ -52,7 +52,7 @@ public sealed class PedidosDeConcessaoController : ControllerBase
     /// <summary>
     /// Cria o pedido. O beneficiário é o próprio solicitante (e-mail em branco ou o da sessão verificado) ou outra
     /// pessoa, nomeada pelo e-mail institucional; neste caso o pedido espera o aceite dela. O pedido de perfil protegido
-    /// fixa a versão vigente do termo de responsabilidade e é recusado sem termo publicado; no pedido para si mesmo sem
+    /// fixa a versão vigente do Termo de Confidencialidade e Responsabilidade e é recusado sem termo publicado; no pedido para si mesmo sem
     /// documento, o envio é o aceite do termo. A versão apresentada divergente da vigente responde 409, e a reapresentação
     /// usa chave de idempotência nova.
     /// </summary>

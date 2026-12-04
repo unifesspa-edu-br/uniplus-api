@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// </summary>
 public enum TipoDeGovernanca
 {
-    /// <summary>Opera as concessões: concede, revoga, mantém os perfis e publica o termo de responsabilidade.</summary>
+    /// <summary>Opera as concessões: concede, revoga, mantém os perfis e publica o Termo de Confidencialidade e Responsabilidade.</summary>
     [CodigoDeContrato("GESTOR_DE_ACESSOS", "Gestor de acessos")]
     GestorDeAcessos = 1,
 

@@ -36,7 +36,7 @@ public sealed class DevolucaoPorTermoExigidoNoHostTests : PedidosDeConcessaoTest
 
         await ConferirRecusaAsync(await EnviarAsync(diogo, HttpMethod.Post, $"{Rota}/{id}/aprovacoes"), HttpStatusCode.Conflict, "termo_exigido");
 
-        JsonElement aviso = await AguardarAvisoAsync(Betina, id, "passou a exigir o termo de responsabilidade");
+        JsonElement aviso = await AguardarAvisoAsync(Betina, id, "passou a exigir o Termo de Confidencialidade e Responsabilidade");
         aviso.GetProperty("Text").GetString().Should().Contain($"/acessos/pedidos/{id}").And.NotContain(Betina.Nome).And.NotContain(Justificativa);
         (await SituacaoAsync(diogo, id)).Should().Be("DEVOLVIDO");
         (await TiposDaTrilhaAsync(diogo, id)).Should().Contain("PEDIDO_DEVOLVIDO_POR_TERMO_EXIGIDO");

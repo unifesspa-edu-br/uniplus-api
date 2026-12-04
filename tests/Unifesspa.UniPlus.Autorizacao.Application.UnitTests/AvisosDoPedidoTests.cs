@@ -55,8 +55,8 @@ public sealed class AvisosDoPedidoTests
 
         aviso.Destinatario.Should().Be(ApoioDoPedido.Betina.Email);
         aviso.Finalidade.Should().Be("pedido.aceite_do_termo_pendente");
-        aviso.Assunto.Should().Be("Seu pedido de acesso aguarda o aceite do termo de responsabilidade");
-        aviso.CorpoTexto.Should().Contain("Aguardando o aceite do termo de responsabilidade").And.NotContain("em seu nome");
+        aviso.Assunto.Should().Be("Seu pedido de acesso aguarda o aceite do Termo de Confidencialidade e Responsabilidade");
+        aviso.CorpoTexto.Should().Contain("Aguardando o aceite do Termo de Confidencialidade e Responsabilidade").And.NotContain("em seu nome");
     }
 
     [Fact(DisplayName = "O corpo traz perfil, escopo, situação e link, escapa o HTML e não traz nome, justificativa nem motivo")]

@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// O registro único da vigência do termo de responsabilidade: qual versão vale agora e quantas já se publicaram. A
+/// O registro único da vigência do Termo de Confidencialidade e Responsabilidade: qual versão vale agora e quantas já se publicaram. A
 /// vigente é sempre a publicada mais recente (UNI-REQ-0377); não há revogação de versão, e a correção é publicar outra.
 /// </summary>
 /// <remarks>

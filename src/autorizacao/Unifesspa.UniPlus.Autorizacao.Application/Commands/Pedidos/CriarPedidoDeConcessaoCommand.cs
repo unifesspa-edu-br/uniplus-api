@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 /// <param name="AnexaraDocumento">O solicitante vai anexar documento; o perfil de governança o exige sempre.</param>
 /// <param name="TermoVersaoApresentadaId">
-/// A versão do termo de responsabilidade que o cliente apresentou; obrigatória em todo pedido protegido, conferida com a
+/// A versão do Termo de Confidencialidade e Responsabilidade que o cliente apresentou; obrigatória em todo pedido protegido, conferida com a
 /// vigente, e proibida no pedido sem termo.
 /// </param>
 public sealed record CriarPedidoDeConcessaoCommand(

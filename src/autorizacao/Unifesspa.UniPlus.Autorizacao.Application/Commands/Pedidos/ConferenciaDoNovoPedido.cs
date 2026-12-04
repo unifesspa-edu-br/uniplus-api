@@ -12,8 +12,8 @@ public sealed record NovoPedido(PedidoDeConcessao Pedido, Perfil Perfil);
 
 /// <summary>
 /// O que a criação do pedido confere antes de gravar: o perfil que se pode pedir e as regras do agregado, que o domínio
-/// confere, e as conferências que leem o banco (<see cref="ConsultasDoNovoPedido"/>): a unidade do escopo, o termo de
-/// responsabilidade, os papéis de governança incompatíveis e o pedido ativo igual. Todas rodam quando o dado delas foi aceito, e
+/// confere, e as conferências que leem o banco (<see cref="ConsultasDoNovoPedido"/>): a unidade do escopo, o Termo de
+/// Confidencialidade e Responsabilidade, os papéis de governança incompatíveis e o pedido ativo igual. Todas rodam quando o dado delas foi aceito, e
 /// as recusas saem juntas, na ordem: perfil, escopo, justificativa, validade, beneficiário, unidade, termo, papéis e pedido
 /// duplicado (ADR-0125).
 /// </summary>

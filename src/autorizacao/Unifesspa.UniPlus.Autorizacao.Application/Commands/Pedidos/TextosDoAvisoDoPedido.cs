@@ -52,9 +52,9 @@ internal static class TextosDoAvisoDoPedido
     // próprio solicitante, e o texto não pode falar de um pedido feito por outra pessoa.
     private static readonly TextoDoAviso AceiteDoProprioTermo = new(
         "pedido.aceite_do_termo_pendente",
-        "Seu pedido de acesso aguarda o aceite do termo de responsabilidade",
-        "O documento do seu pedido de acesso foi verificado. Para o pedido seguir ao gestor de acessos, leia e aceite o termo de responsabilidade.",
-        "Aguardando o aceite do termo de responsabilidade");
+        "Seu pedido de acesso aguarda o aceite do Termo de Confidencialidade e Responsabilidade",
+        "O documento do seu pedido de acesso foi verificado. Para o pedido seguir ao gestor de acessos, leia e aceite o Termo de Confidencialidade e Responsabilidade.",
+        "Aguardando o aceite do Termo de Confidencialidade e Responsabilidade");
 
     /// <summary>O texto do aviso da situação em que o pedido ficou.</summary>
     public static TextoDoAviso Do(PedidoDeConcessao pedido)

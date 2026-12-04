@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
-/// Configuração EF Core do registro único da vigência do termo de responsabilidade. A linha nasce com a carga inicial, sem
+/// Configuração EF Core do registro único da vigência do Termo de Confidencialidade e Responsabilidade. A linha nasce com a carga inicial, sem
 /// versão vigente, para que a trava da vigência exista antes da primeira publicação.
 /// </summary>
 public sealed class TermoDeConfidencialidadeConfiguration : IEntityTypeConfiguration<TermoDeConfidencialidade>

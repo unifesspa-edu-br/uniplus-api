@@ -85,7 +85,7 @@ public enum TipoDeAviso
     [CodigoDeContrato("PEDIDO_DEVOLVIDO_PELA_REVISAO", "Pedido Devolvido Pela Revisão")]
     PedidoDevolvidoPelaRevisao = 20,
 
-    /// <summary>O pedido foi devolvido porque o perfil passou a exigir o termo de responsabilidade depois da criação.</summary>
+    /// <summary>O pedido foi devolvido porque o perfil passou a exigir o Termo de Confidencialidade e Responsabilidade depois da criação.</summary>
     [CodigoDeContrato("PEDIDO_DEVOLVIDO_POR_TERMO_EXIGIDO", "Pedido Devolvido Por Termo Exigido")]
     PedidoDevolvidoPorTermoExigido = 21,
 
