@@ -9,6 +9,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Host.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
@@ -90,8 +91,9 @@ public sealed class RemocaoDeRecursoCitadoTests(MonolitoPostgresFixture fixture)
 
     private async Task<RecursoAcessibilidade> SemearRecursoAsync()
     {
-        await ConcessaoParaManterRecursos.ConcederAsync(fixture.Factory.Services, Conta);
-        RecursoAcessibilidade recurso = RecursoAcessibilidade.Criar($"REC_{Guid.NewGuid():N}"[..15].ToUpperInvariant(), "Recurso de teste", null).Value!;
+        await ConcessaoParaManterCadastro.ConcederAsync(fixture.Factory.Services, Conta, PermissaoConfiguracao.RecursosAcessibilidadeManter);
+        string codigo = $"REC_{Guid.NewGuid():N}"[..15].ToUpperInvariant();
+        RecursoAcessibilidade recurso = RecursoAcessibilidade.Criar(codigo, $"Recurso de teste {codigo}", null).Value!;
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         banco.Add(recurso);
@@ -102,9 +104,7 @@ public sealed class RemocaoDeRecursoCitadoTests(MonolitoPostgresFixture fixture)
     private async Task<(Guid Id, string Identificador)> SemearProcessoAsync(RecursoAcessibilidade recurso)
     {
         string identificador = $"ps-{Guid.NewGuid():N}";
-        ProcessoSeletivo processo = ProcessoSeletivo.Criar("Processo de teste", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
-            UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
-            LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadorLegivel.Criar(identificador).Value!);
+        ProcessoSeletivo processo = ProcessoParaRemocaoDeCadastro.Criar(identificador);
         AtendimentoEspecializado atendimento = AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(recurso.Id, recurso.Codigo.Valor, recurso.Nome)], []).Value!;
         processo.DefinirAtendimentoEspecializado(atendimento).IsSuccess.Should().BeTrue();
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();

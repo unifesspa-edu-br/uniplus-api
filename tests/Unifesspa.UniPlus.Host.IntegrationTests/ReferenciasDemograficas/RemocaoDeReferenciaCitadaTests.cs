@@ -8,6 +8,7 @@ using AwesomeAssertions;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Host.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
@@ -76,7 +77,7 @@ public sealed class RemocaoDeReferenciaCitadaTests(MonolitoPostgresFixture fixtu
 
     private async Task<ReferenciaReservaDemografica> SemearReferenciaAsync()
     {
-        await ConcessaoParaManterReferencias.ConcederAsync(fixture.Factory.Services, Conta);
+        await ConcessaoParaManterCadastro.ConcederAsync(fixture.Factory.Services, Conta, PermissaoConfiguracao.ReferenciasReservaDemograficaManter);
         ReferenciaReservaDemografica referencia = ReferenciaReservaDemografica.Criar($"Censo {Guid.NewGuid():N}"[..16], 79m, 1.5m, 8.5m, "Lei 12.711/2012").Value!;
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
@@ -88,9 +89,7 @@ public sealed class RemocaoDeReferenciaCitadaTests(MonolitoPostgresFixture fixtu
     private async Task<string> SemearProcessoAsync(Guid referencia)
     {
         string identificador = $"ps-{Guid.NewGuid():N}";
-        ProcessoSeletivo processo = ProcessoSeletivo.Criar("Processo de teste", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
-            UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
-            LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadorLegivel.Criar(identificador).Value!);
+        ProcessoSeletivo processo = ProcessoParaRemocaoDeCadastro.Criar(identificador);
         processo.DefinirDistribuicaoVagas([Distribuicao(referencia)], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();

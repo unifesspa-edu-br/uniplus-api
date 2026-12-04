@@ -64,7 +64,7 @@ public sealed class RemocaoDeTipoDocumentoCitadoTests(MonolitoPostgresFixture fi
 
     private async Task<TipoDocumento> SemearTipoAsync()
     {
-        await ConcessoesDeTeste.ConcederPermissoesAsync(fixture.Factory.Services, Conta, PermissaoConfiguracao.TiposDocumentoManter.Codigo);
+        await ConcessaoParaManterCadastro.ConcederAsync(fixture.Factory.Services, Conta, PermissaoConfiguracao.TiposDocumentoManter);
         string codigo = $"DOC_{Guid.NewGuid():N}"[..14].ToUpperInvariant();
         TipoDocumento tipo = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, "Documento de teste", null, "IDENTIFICACAO", null, null, null, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
@@ -77,10 +77,7 @@ public sealed class RemocaoDeTipoDocumentoCitadoTests(MonolitoPostgresFixture fi
     private async Task<string> SemearProcessoAsync(TipoDocumento tipo)
     {
         string identificador = $"ps-{Guid.NewGuid():N}";
-        ProcessoSeletivo processo = ProcessoSeletivo.Criar("Processo de teste", TiposDeProcessoDeTeste.Sisu,
-            OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
-            UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
-            LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadorLegivel.Criar(identificador).Value!);
+        ProcessoSeletivo processo = ProcessoParaRemocaoDeCadastro.Criar(identificador);
         DefinirDocumento(processo, tipo);
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();

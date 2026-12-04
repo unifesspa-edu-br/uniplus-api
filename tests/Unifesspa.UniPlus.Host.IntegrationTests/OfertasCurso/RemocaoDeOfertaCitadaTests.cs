@@ -9,6 +9,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Host.IntegrationTests.Infrastructure;
@@ -98,7 +99,7 @@ public sealed class RemocaoDeOfertaCitadaTests(MonolitoPostgresFixture fixture)
 
     private async Task<OfertaCurso> SemearOfertaAsync()
     {
-        await ConcessaoParaManterOfertas.ConcederAsync(fixture.Factory.Services, ContaQueExclui);
+        await ConcessaoParaManterCadastro.ConcederAsync(fixture.Factory.Services, ContaQueExclui, PermissaoConfiguracao.OfertasCursoManter);
         string sufixo = Guid.NewGuid().ToString("N")[..10].ToUpperInvariant();
         Curso curso = Curso.Criar($"CUR_{sufixo}", "Curso de teste", "Bacharelado", "Graduação", null).Value!;
         LocalOferta local = LocalOferta.Criar(new("CAMPUS_SEDE", null, "1504208", "Marabá", "PA", null, null), DateTimeOffset.UtcNow).Value!;
@@ -115,10 +116,7 @@ public sealed class RemocaoDeOfertaCitadaTests(MonolitoPostgresFixture fixture)
     private async Task<(Guid Id, string Identificador)> SemearProcessoAsync(Guid oferta)
     {
         string identificador = $"ps-{Guid.NewGuid():N}";
-        ProcessoSeletivo processo = ProcessoSeletivo.Criar("Processo de teste", TiposDeProcessoDeTeste.Sisu,
-            OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
-            UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
-            LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadorLegivel.Criar(identificador).Value!);
+        ProcessoSeletivo processo = ProcessoParaRemocaoDeCadastro.Criar(identificador);
         processo.DefinirDistribuicaoVagas([Distribuicao(oferta)], new DadosDeModalidade(["MODALIDADE", "MODALIDADE_CONVOCACAO"],
             new Dictionary<string, string>(StringComparer.Ordinal))).IsSuccess.Should().BeTrue();
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
