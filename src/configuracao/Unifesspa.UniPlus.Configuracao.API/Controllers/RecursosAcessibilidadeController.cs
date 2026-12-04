@@ -158,7 +158,7 @@ public sealed class RecursosAcessibilidadeController : ControllerBase
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }
 
-    /// <summary>Remove (soft-delete) um recurso de acessibilidade. Exige a permissão de manutenção.</summary>
+    /// <summary>Remove um recurso de acessibilidade quando não é citado por processo seletivo. Exige a permissão de manutenção.</summary>
     [HttpDelete("admin/recursos-acessibilidade/{id:guid}")]
     [EndpointName("ExcluirRecursoDeAcessibilidade")]
     [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.RecursosAcessibilidadeManter, ResourceTipo = ResourceTiposConfiguracao.RecursoAcessibilidade)]
@@ -166,6 +166,7 @@ public sealed class RecursosAcessibilidadeController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Remover(Guid id, CancellationToken cancellationToken)
     {
         Result resultado = await _commandBus

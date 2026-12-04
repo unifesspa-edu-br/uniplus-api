@@ -20,5 +20,6 @@ public static class RecursoAcessibilidadeErrorCodes
     public const string NomeTamanho = "RecursoAcessibilidade.NomeTamanho";
     public const string NomeJaExiste = "RecursoAcessibilidade.NomeJaExiste";
     public const string DescricaoTamanho = "RecursoAcessibilidade.DescricaoTamanho";
+    public const string RemocaoBloqueadaPorProcessoSeletivo = "RecursoAcessibilidade.RemocaoBloqueadaPorProcessoSeletivo";
     public const string NaoEncontrado = "RecursoAcessibilidade.NaoEncontrado";
 }
