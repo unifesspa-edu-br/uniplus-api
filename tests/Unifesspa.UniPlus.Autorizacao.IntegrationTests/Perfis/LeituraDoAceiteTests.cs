@@ -50,6 +50,41 @@ public sealed class LeituraDoAceiteTests(AutorizacaoEndpointFixture fixture)
         (await cenario.LerAsync()).Single(c => c.PerfilId == cenario.Protegido).AguardaAceiteDoTermo.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task Listar_AceiteDaPrimeiraEVersaoSeguinte_RespeitaExigencia(bool noPedido, bool exige)
+    {
+        await using CenarioDaLeituraDoAceite cenario = await CenarioDaLeituraDoAceite.CriarAsync(fixture);
+        await cenario.PublicarAsync(true);
+        await cenario.AceitarAsync(noPedido, cenario.Conta, 1);
+        await cenario.PublicarAsync(exige);
+        (await cenario.LerAsync()).Single(c => c.PerfilId == cenario.Protegido).AguardaAceiteDoTermo.Should().Be(exige);
+    }
+
+    [Fact]
+    public async Task Listar_AceiteDaSegundaETerceiraNaoExigente_ContinuaEmDia()
+    {
+        await using CenarioDaLeituraDoAceite cenario = await CenarioDaLeituraDoAceite.CriarAsync(fixture);
+        await cenario.PublicarAsync(true);
+        await cenario.PublicarAsync(true);
+        await cenario.AceitarAsync(false, cenario.Conta, 2);
+        await cenario.PublicarAsync(false);
+        (await cenario.LerAsync()).Should().OnlyContain(c => !c.AguardaAceiteDoTermo);
+    }
+
+    [Fact]
+    public async Task Listar_AceiteDeVersaoPosteriorAExigida_ContinuaEmDia()
+    {
+        await using CenarioDaLeituraDoAceite cenario = await CenarioDaLeituraDoAceite.CriarAsync(fixture);
+        await cenario.PublicarAsync(true);
+        await cenario.PublicarAsync(true);
+        await cenario.PublicarAsync(false);
+        await cenario.AceitarAsync(false, cenario.Conta, 3);
+        (await cenario.LerAsync()).Should().OnlyContain(c => !c.AguardaAceiteDoTermo);
+    }
+
     [Fact]
     public async Task Listar_PerfilSuspenso_ContinuaListadoSemPermissoes()
     {
@@ -76,6 +111,8 @@ public sealed class LeituraDoAceiteTests(AutorizacaoEndpointFixture fixture)
     public async Task Listar_ConcessoesComTermo_ExecutaUmaInstrucao()
     {
         await using CenarioDaLeituraDoAceite cenario = await CenarioDaLeituraDoAceite.CriarAsync(fixture);
+        await cenario.PublicarAsync(true);
+        await cenario.AceitarAsync(false, cenario.Conta, 1);
         await cenario.PublicarAsync(true);
         using ContagemDasConsultas contagem = new();
         await cenario.LerAsync();
