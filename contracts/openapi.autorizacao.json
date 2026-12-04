@@ -62,6 +62,166 @@
         ]
       }
     },
+    "/api/autorizacao/aceites-pendentes": {
+      "get": {
+        "tags": [
+          "AceitesDoTermo"
+        ],
+        "operationId": "ListarAceitesPendentes",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.aceite-pendente.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AceitePendenteDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/autorizacao/termos-de-responsabilidade/versoes/{id}/aceites": {
+      "post": {
+        "tags": [
+          "AceitesDoTermo"
+        ],
+        "operationId": "AceitarVersaoDoTermoDeResponsabilidade",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chave opaca (1-255 ASCII printable, sem \u0027,\u0027 ou \u0027;\u0027) para retry seguro do comando. Replay com mesma key \u002B mesmo body retorna response cacheada (ADR-0027).",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[\\x21-\\x2B\\x2D-\\x3A\\x3C-\\x7E]\u002B$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AceiteDoTermoNoUsoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AceiteDoTermoNoUsoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AceiteDoTermoNoUsoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Mesma Idempotency-Key reusada com corpo diferente (uniplus.idempotency.body_mismatch) \u2014 a chave identifica a requisi\u00E7\u00E3o pelo hash do corpo."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-uniplus-idempotent": true
+      }
+    },
     "/api/autorizacao/pedidos-de-concessao/{id}/anexos": {
       "post": {
         "tags": [
@@ -8106,6 +8266,67 @@
           }
         }
       },
+      "AceiteDoTermoNoUsoDto": {
+        "required": [
+          "id",
+          "aceitoEm",
+          "versaoId",
+          "numero",
+          "resumo",
+          "concessoesCobertas"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "aceitoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "versaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "resumo": {
+            "type": "string"
+          },
+          "concessoesCobertas": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "AceitePendenteDto": {
+        "required": [
+          "tipo",
+          "versao",
+          "perfis"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeTermoPendente"
+          },
+          "versao": {
+            "$ref": "#/components/schemas/VersaoDoTermoDto"
+          },
+          "perfis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PerfilComAceitePendenteDto"
+            }
+          }
+        }
+      },
       "AnexoDoPedidoDto": {
         "required": [
           "id",
@@ -10043,6 +10264,27 @@
           }
         }
       },
+      "PerfilComAceitePendenteDto": {
+        "required": [
+          "concessaoId",
+          "perfilId",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "concessaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "perfilId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          }
+        }
+      },
       "PerfilConcedidoResponse": {
         "required": [
           "concessaoId",
@@ -10052,7 +10294,8 @@
           "unidadeId",
           "unidadeSigla",
           "unidadeNome",
-          "validaAte"
+          "validaAte",
+          "aguardaAceiteDoTermo"
         ],
         "type": "object",
         "properties": {
@@ -10095,6 +10338,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "aguardaAceiteDoTermo": {
+            "type": "boolean"
           }
         }
       },
@@ -11727,6 +11973,28 @@
         "type": "string",
         "description": "- \u0060PEDIDO\u0060: Pedido\n- \u0060INSTALACAO\u0060: Instala\u00E7\u00E3o"
       },
+      "TipoDeTermoPendente": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/TipoDeTermoPendenteCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "TipoDeTermoPendenteCodigo": {
+        "enum": [
+          "TERMO_DE_CONFIDENCIALIDADE"
+        ],
+        "type": "string",
+        "description": "- \u0060TERMO_DE_CONFIDENCIALIDADE\u0060: Termo de Confidencialidade e Responsabilidade"
+      },
       "TipoDoEventoDoHistoricoDaConcessao": {
         "required": [
           "codigo",
@@ -11781,10 +12049,10 @@
           "INSTALACAO_CONFIRMADA",
           "INSTALACAO_CANCELADA",
           "INSTALACAO_EXPIRADA",
-          "INSTALACAO_SEM_ACEITE_DO_TERMO"
+          "ACEITE_DO_TERMO_NO_USO"
         ],
         "type": "string",
-        "description": "- \u0060CONCEDIDA\u0060: Acesso concedido\n- \u0060VENCIDA\u0060: Acesso vencido\n- \u0060REVOGADA\u0060: Acesso revogado\n- \u0060REVOGADA_PELA_MIGRACAO\u0060: Acesso revogado pela revis\u00E3o das concess\u00F5es\n- \u0060CONFIRMADA_NA_REVISAO\u0060: Acesso mantido na revis\u00E3o peri\u00F3dica\n- \u0060REVOGADA_NA_REVISAO\u0060: Acesso revogado na revis\u00E3o peri\u00F3dica\n- \u0060MIGRACAO_APROVADA\u0060: Migra\u00E7\u00E3o aprovada\n- \u0060MIGRACAO_RECUSADA\u0060: Migra\u00E7\u00E3o recusada\n- \u0060RETIDA_NA_MIGRACAO\u0060: Concess\u00E3o retida na migra\u00E7\u00E3o\n- \u0060NAO_MIGRADA\u0060: Concess\u00E3o n\u00E3o migrada\n- \u0060FORA_DA_LISTA_DA_MIGRACAO\u0060: Retirada da lista da migra\u00E7\u00E3o\n- \u0060PROVIDENCIA_SOLICITADA\u0060: Provid\u00EAncia solicitada\n- \u0060PROVIDENCIA_RESPONDIDA\u0060: Provid\u00EAncia respondida\n- \u0060PROVIDENCIA_ATENDIDA\u0060: Provid\u00EAncia atendida\n- \u0060PEDIDO_CRIADO\u0060: Pedido criado\n- \u0060BENEFICIARIO_ACEITOU\u0060: Benefici\u00E1rio aceitou o pedido\n- \u0060TERMO_ACEITO\u0060: Termo de responsabilidade aceito\n- \u0060ANEXO_ENVIADO\u0060: Documento enviado\n- \u0060ANEXO_VERIFICADO\u0060: Documento verificado\n- \u0060ANEXO_RECUSADO\u0060: Documento recusado na verifica\u00E7\u00E3o\n- \u0060ANEXO_LIDO\u0060: Documento consultado\n- \u0060PEDIDO_APROVADO_NA_ETAPA\u0060: Aprova\u00E7\u00E3o\n- \u0060PEDIDO_RECUSADO_NA_ETAPA\u0060: Recusa\n- \u0060PERFIL_ALTERADO_ENTRE_ETAPAS\u0060: Perfil alterado entre as etapas\n- \u0060PRAZO_VENCIDO_ENTRE_ETAPAS\u0060: Prazo vencido entre as etapas\n- \u0060PEDIDO_DEVOLVIDO_POR_TERMO_EXIGIDO\u0060: Pedido devolvido por exig\u00EAncia do termo de responsabilidade\n- \u0060SEGUNDA_APROVACAO_DISPENSADA\u0060: Segunda aprova\u00E7\u00E3o dispensada\n- \u0060PEDIDO_CANCELADO\u0060: Pedido cancelado\n- \u0060INSTALACAO_INICIADA\u0060: Instala\u00E7\u00E3o iniciada\n- \u0060DOCUMENTO_DE_DESIGNACAO_VERIFICADO\u0060: Documento de designa\u00E7\u00E3o verificado\n- \u0060DOCUMENTO_DE_DESIGNACAO_RECUSADO\u0060: Documento de designa\u00E7\u00E3o recusado na verifica\u00E7\u00E3o\n- \u0060CODIGO_DE_CONFIRMACAO_ENVIADO\u0060: C\u00F3digo de confirma\u00E7\u00E3o enviado\n- \u0060CODIGO_DE_CONFIRMACAO_REENVIADO\u0060: C\u00F3digo de confirma\u00E7\u00E3o reenviado\n- \u0060TENTATIVAS_DE_CONFIRMACAO\u0060: Tentativas de confirma\u00E7\u00E3o\n- \u0060INSTALACAO_CONFIRMADA\u0060: Instala\u00E7\u00E3o confirmada\n- \u0060INSTALACAO_CANCELADA\u0060: Instala\u00E7\u00E3o cancelada\n- \u0060INSTALACAO_EXPIRADA\u0060: Instala\u00E7\u00E3o expirada\n- \u0060INSTALACAO_SEM_ACEITE_DO_TERMO\u0060: Instala\u00E7\u00E3o sem aceite do termo de responsabilidade"
+        "description": "- \u0060CONCEDIDA\u0060: Acesso concedido\n- \u0060VENCIDA\u0060: Acesso vencido\n- \u0060REVOGADA\u0060: Acesso revogado\n- \u0060REVOGADA_PELA_MIGRACAO\u0060: Acesso revogado pela revis\u00E3o das concess\u00F5es\n- \u0060CONFIRMADA_NA_REVISAO\u0060: Acesso mantido na revis\u00E3o peri\u00F3dica\n- \u0060REVOGADA_NA_REVISAO\u0060: Acesso revogado na revis\u00E3o peri\u00F3dica\n- \u0060MIGRACAO_APROVADA\u0060: Migra\u00E7\u00E3o aprovada\n- \u0060MIGRACAO_RECUSADA\u0060: Migra\u00E7\u00E3o recusada\n- \u0060RETIDA_NA_MIGRACAO\u0060: Concess\u00E3o retida na migra\u00E7\u00E3o\n- \u0060NAO_MIGRADA\u0060: Concess\u00E3o n\u00E3o migrada\n- \u0060FORA_DA_LISTA_DA_MIGRACAO\u0060: Retirada da lista da migra\u00E7\u00E3o\n- \u0060PROVIDENCIA_SOLICITADA\u0060: Provid\u00EAncia solicitada\n- \u0060PROVIDENCIA_RESPONDIDA\u0060: Provid\u00EAncia respondida\n- \u0060PROVIDENCIA_ATENDIDA\u0060: Provid\u00EAncia atendida\n- \u0060PEDIDO_CRIADO\u0060: Pedido criado\n- \u0060BENEFICIARIO_ACEITOU\u0060: Benefici\u00E1rio aceitou o pedido\n- \u0060TERMO_ACEITO\u0060: Termo de responsabilidade aceito\n- \u0060ANEXO_ENVIADO\u0060: Documento enviado\n- \u0060ANEXO_VERIFICADO\u0060: Documento verificado\n- \u0060ANEXO_RECUSADO\u0060: Documento recusado na verifica\u00E7\u00E3o\n- \u0060ANEXO_LIDO\u0060: Documento consultado\n- \u0060PEDIDO_APROVADO_NA_ETAPA\u0060: Aprova\u00E7\u00E3o\n- \u0060PEDIDO_RECUSADO_NA_ETAPA\u0060: Recusa\n- \u0060PERFIL_ALTERADO_ENTRE_ETAPAS\u0060: Perfil alterado entre as etapas\n- \u0060PRAZO_VENCIDO_ENTRE_ETAPAS\u0060: Prazo vencido entre as etapas\n- \u0060PEDIDO_DEVOLVIDO_POR_TERMO_EXIGIDO\u0060: Pedido devolvido por exig\u00EAncia do termo de responsabilidade\n- \u0060SEGUNDA_APROVACAO_DISPENSADA\u0060: Segunda aprova\u00E7\u00E3o dispensada\n- \u0060PEDIDO_CANCELADO\u0060: Pedido cancelado\n- \u0060INSTALACAO_INICIADA\u0060: Instala\u00E7\u00E3o iniciada\n- \u0060DOCUMENTO_DE_DESIGNACAO_VERIFICADO\u0060: Documento de designa\u00E7\u00E3o verificado\n- \u0060DOCUMENTO_DE_DESIGNACAO_RECUSADO\u0060: Documento de designa\u00E7\u00E3o recusado na verifica\u00E7\u00E3o\n- \u0060CODIGO_DE_CONFIRMACAO_ENVIADO\u0060: C\u00F3digo de confirma\u00E7\u00E3o enviado\n- \u0060CODIGO_DE_CONFIRMACAO_REENVIADO\u0060: C\u00F3digo de confirma\u00E7\u00E3o reenviado\n- \u0060TENTATIVAS_DE_CONFIRMACAO\u0060: Tentativas de confirma\u00E7\u00E3o\n- \u0060INSTALACAO_CONFIRMADA\u0060: Instala\u00E7\u00E3o confirmada\n- \u0060INSTALACAO_CANCELADA\u0060: Instala\u00E7\u00E3o cancelada\n- \u0060INSTALACAO_EXPIRADA\u0060: Instala\u00E7\u00E3o expirada\n- \u0060ACEITE_DO_TERMO_NO_USO\u0060: Aceite do termo no uso"
       },
       "TipoDoRegistroDoBloqueio": {
         "required": [
@@ -12138,6 +12406,9 @@
   "tags": [
     {
       "name": "Profile"
+    },
+    {
+      "name": "AceitesDoTermo"
     },
     {
       "name": "AnexosDoPedido"

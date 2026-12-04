@@ -23399,7 +23399,8 @@
           "unidadeId",
           "unidadeSigla",
           "unidadeNome",
-          "validaAte"
+          "validaAte",
+          "aguardaAceiteDoTermo"
         ],
         "type": "object",
         "properties": {
@@ -23442,6 +23443,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "aguardaAceiteDoTermo": {
+            "type": "boolean"
           }
         }
       },
