@@ -2,6 +2,19 @@
   "versaoDoFormato": 1,
   "descricoes": [
     {
+      "codigo": "uniplus.auth.aceite_do_termo_de_confidencialidade_pendente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Para usar as ações deste perfil, leia e aceite o Termo de Confidencialidade e Responsabilidade. As demais funções do sistema continuam disponíveis."
+      ],
+      "comoResolver": [
+        "Leia e aceite o termo nas pendências da sua conta."
+      ],
+      "ondeAparece": [
+        "Ações de perfis que aguardam aceite."
+      ]
+    },
+    {
       "codigo": "uniplus.auth.forbidden",
       "requisitos": [],
       "oQueAconteceu": [
@@ -2410,6 +2423,19 @@
       ]
     },
     {
+      "codigo": "uniplus.autorizacao.termo.sem_aceite_pendente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Você já aceitou a versão exigida do Termo de Confidencialidade e Responsabilidade, ou não tem perfil que o exija. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Feche a tela de aceite; a pendência já foi resolvida."
+      ],
+      "ondeAparece": [
+        "Aceite do termo no uso."
+      ]
+    },
+    {
       "codigo": "uniplus.autorizacao.termo.sem_versao_vigente",
       "requisitos": [
         "UNI-REQ-0377"
@@ -2482,7 +2508,7 @@
         "UNI-REQ-0377"
       ],
       "oQueAconteceu": [
-        "Outra versão do termo foi publicada depois que a tela foi aberta. Confira a versão vigente antes de publicar outra.",
+        "Outra versão do termo foi publicada depois que a tela foi aberta. Leia a versão nova e aceite de novo. Na publicação, confira a versão vigente antes de publicar outra.",
         "A publicação informa a versão vigente que a tela carregou (`versaoVigenteEsperadaId`), e ela não é mais a vigente. Nada foi publicado.",
         "Regra do termo de responsabilidade definida na ADR-0162 da uniplus-api."
       ],

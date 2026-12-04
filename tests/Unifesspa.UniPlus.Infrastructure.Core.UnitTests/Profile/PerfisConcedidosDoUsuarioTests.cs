@@ -53,6 +53,18 @@ public sealed class PerfisConcedidosDoUsuarioTests
             .Should().Be((concessao.ConcessaoId, concessao.PerfilId, Gestor, "UNIDADE", Ceps, "CEPS", "Centro de Processos Seletivos", Agora.AddDays(1)));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Concessao_ComPendencia_InformaSituacaoNoPerfil(bool pendente)
+    {
+        Dado(Concessao(Gestor, Ceps) with { AguardaAceiteDoTermo = pendente });
+
+        PerfilConcedidoResponse perfil = (await ListarAsync()).Should().ContainSingle().Subject;
+
+        perfil.AguardaAceiteDoTermo.Should().Be(pendente);
+    }
+
     [Fact]
     public async Task EscopoDoPerfil_TrazCodigoERotuloPorExtenso()
     {

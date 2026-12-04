@@ -36,40 +36,39 @@ internal static class PerfisConcedidosDoUsuario
             return Result<IReadOnlyList<PerfilConcedidoResponse>>.Failure(pessoa.Error!);
         }
 
-        IReadOnlyList<ConcessaoAtiva> gravadas = await concessoes
-            .ListarAsync(pessoa.Value!, cancellationToken)
-            .ConfigureAwait(false);
-
+        IReadOnlyList<ConcessaoAtiva> gravadas = await concessoes.ListarAsync(pessoa.Value!, cancellationToken).ConfigureAwait(false);
         List<ConcessaoAtiva> vigentes = [.. gravadas.Where(c => c.VigenteEm(agora))];
+        Dictionary<Guid, UnidadeView?> unidadesLidas = await LerUnidadesAsync(vigentes, unidades, cancellationToken).ConfigureAwait(false);
+        return Result<IReadOnlyList<PerfilConcedidoResponse>>.Success(Ordenar(vigentes, unidadesLidas));
+    }
 
-        Dictionary<Guid, UnidadeView?> unidadesLidas = [];
-        foreach (Guid unidadeId in vigentes.Where(static c => c.UnidadeId is not null).Select(static c => c.UnidadeId!.Value).Distinct())
+    private static async Task<Dictionary<Guid, UnidadeView?>> LerUnidadesAsync(
+        List<ConcessaoAtiva> vigentes, IUnidadeReader unidades, CancellationToken cancellationToken)
+    {
+        Dictionary<Guid, UnidadeView?> lidas = [];
+        foreach (Guid id in vigentes.Where(static c => c.UnidadeId is not null).Select(static c => c.UnidadeId!.Value).Distinct())
         {
-            unidadesLidas[unidadeId] = await unidades
-                .ObterPorIdAsync(unidadeId, cancellationToken)
-                .ConfigureAwait(false);
+            lidas[id] = await unidades.ObterPorIdAsync(id, cancellationToken).ConfigureAwait(false);
         }
 
-        // OrderBy é estável: no empate final vale a ordem da porta, que é a da data da concessão.
-        IReadOnlyList<PerfilConcedidoResponse> perfis =
-        [
-            .. vigentes
-                .Select(c => (Concessao: c, Unidade: c.UnidadeId is { } id ? unidadesLidas[id] : null))
-                .OrderBy(static x => x.Concessao.PerfilNome, ComparadorDeTexto)
-                .ThenBy(static x => x.Concessao.Institucional ? 0 : 1)
-                .ThenBy(static x => x.Unidade is null ? 1 : 0)
-                .ThenBy(static x => x.Unidade?.Sigla, ComparadorDeTexto)
-                .Select(static x => new PerfilConcedidoResponse(
-                    x.Concessao.ConcessaoId,
-                    x.Concessao.PerfilId,
-                    x.Concessao.PerfilNome,
-                    CodigoComRotulo<TipoDeEscopo>.De(x.Concessao.Institucional ? TipoDeEscopo.Instituicao : TipoDeEscopo.Unidade),
-                    x.Concessao.UnidadeId,
-                    x.Unidade?.Sigla,
-                    x.Unidade?.Nome,
-                    x.Concessao.ValidaAte)),
-        ];
-
-        return Result<IReadOnlyList<PerfilConcedidoResponse>>.Success(perfis);
+        return lidas;
     }
+
+    private static IReadOnlyList<PerfilConcedidoResponse> Ordenar(
+        List<ConcessaoAtiva> vigentes, Dictionary<Guid, UnidadeView?> unidades) =>
+    [
+        .. vigentes.Select(c => (Concessao: c, Unidade: c.UnidadeId is { } id ? unidades[id] : null))
+            .OrderBy(static x => x.Concessao.PerfilNome, ComparadorDeTexto)
+            .ThenBy(static x => x.Concessao.Institucional ? 0 : 1)
+            .ThenBy(static x => x.Unidade is null ? 1 : 0)
+            .ThenBy(static x => x.Unidade?.Sigla, ComparadorDeTexto)
+            .Select(static x => MontarPerfil(x.Concessao, x.Unidade)),
+    ];
+
+    private static PerfilConcedidoResponse MontarPerfil(ConcessaoAtiva concessao, UnidadeView? unidade) =>
+        new(concessao.ConcessaoId, concessao.PerfilId, concessao.PerfilNome,
+            CodigoComRotulo<TipoDeEscopo>.De(concessao.Institucional ? TipoDeEscopo.Instituicao : TipoDeEscopo.Unidade),
+            concessao.UnidadeId, unidade?.Sigla, unidade?.Nome, concessao.ValidaAte)
+        { AguardaAceiteDoTermo = concessao.AguardaAceiteDoTermo };
+
 }

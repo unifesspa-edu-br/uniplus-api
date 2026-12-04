@@ -34,7 +34,7 @@ public sealed class RespostaDoAceitePendenteTests
     private static bool ConfereResposta(ObjectResult resultado) =>
         resultado.StatusCode == StatusCodes.Status403Forbidden
         && resultado.Value is ProblemDetails problema
-        && problema.Detail == "É necessário aceitar o Termo de Confidencialidade para realizar esta ação."
+        && problema.Detail == "Para usar as ações deste perfil, leia e aceite o Termo de Confidencialidade e Responsabilidade. As demais funções do sistema continuam disponíveis."
         && Equals(problema.Extensions["code"], "uniplus.auth.aceite_do_termo_de_confidencialidade_pendente");
 
     private static ActionContext Contexto(IActionResultExecutor<ObjectResult> executor)
