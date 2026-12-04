@@ -9,7 +9,6 @@ using NSubstitute;
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
@@ -39,10 +38,26 @@ public sealed class LeituraPublicaDoCertameTests
             .Returns((CertameDivulgado?)null);
 
         Result<CertamePublicadoDto> resultado = await ObterCertamePublicadoQueryHandler.Handle(
-            new ObterCertamePublicadoQuery(Guid.CreateVersion7(), Agora), repository, Substitute.For<IEnderecoNoAcervoPublico>(), CancellationToken.None);
+            new ObterCertamePublicadoQuery(Guid.CreateVersion7(), Agora), repository, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
+    }
+
+    [Fact(DisplayName = "Identificador sem certame publicado responde não encontrado")]
+    public async Task DetalhePorIdentificador_SemDivulgacao_NaoEncontrado()
+    {
+        const string identificador = "processo-2026";
+        ICertameDivulgadoRepository repository = Substitute.For<ICertameDivulgadoRepository>();
+        repository.ObterParaLeituraPorIdentificadorAsync(identificador, Arg.Any<CancellationToken>())
+            .Returns((CertameDivulgado?)null);
+
+        Result<CertamePublicadoDto> resultado = await ObterCertamePublicadoQueryHandler.Handle(
+            new ObterCertamePublicadoPorIdentificadorQuery(identificador, Agora), repository, CancellationToken.None);
+
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
+        await repository.Received(1).ObterParaLeituraPorIdentificadorAsync(identificador, CancellationToken.None);
     }
 
     [Fact(DisplayName = "Certame divulgado devolve a projeção que foi materializada")]
@@ -55,7 +70,7 @@ public sealed class LeituraPublicaDoCertameTests
             .Returns(Divulgado(processoId, esperado));
 
         Result<CertamePublicadoDto> resultado = await ObterCertamePublicadoQueryHandler.Handle(
-            new ObterCertamePublicadoQuery(processoId, Agora), repository, Substitute.For<IEnderecoNoAcervoPublico>(), CancellationToken.None);
+            new ObterCertamePublicadoQuery(processoId, Agora), repository, CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         resultado.Value!.AtoCriadorId.Should().Be(esperado.AtoCriadorId);
@@ -78,7 +93,7 @@ public sealed class LeituraPublicaDoCertameTests
                 inscricoesDe: Agora.AddDays(diasAteAbrir), inscricoesAte: Agora.AddDays(diasAteFechar)));
 
         Result<CertamePublicadoDto> resultado = await ObterCertamePublicadoQueryHandler.Handle(
-            new ObterCertamePublicadoQuery(processoId, Agora), repository, Substitute.For<IEnderecoNoAcervoPublico>(), CancellationToken.None);
+            new ObterCertamePublicadoQuery(processoId, Agora), repository, CancellationToken.None);
 
         resultado.Value!.Situacao.Should().Be(CodigoComRotulo<SituacaoDoCertame>.De(esperada));
     }
@@ -176,7 +191,7 @@ public sealed class LeituraPublicaDoCertameTests
             .Returns(Divulgado(processoId, Projecao(processoId)));
 
         Result<CertamePublicadoDto> resultado = await ObterCertamePublicadoQueryHandler.Handle(
-            new ObterCertamePublicadoQuery(processoId, Agora), repository, Substitute.For<IEnderecoNoAcervoPublico>(), CancellationToken.None);
+            new ObterCertamePublicadoQuery(processoId, Agora), repository, CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         resultado.Value!.EditaisPublicados.Should().NotBeNull().And.BeEmpty();
@@ -233,7 +248,7 @@ public sealed class LeituraPublicaDoCertameTests
     [InlineData(-30, -1, SituacaoDoCertame.Encerradas)]
     public async Task Handle_QuandoPeriodoEmCadaPonto_DeveMarcarASituacaoDoInstante(int diasAteAbrir, int diasAteFechar, SituacaoDoCertame esperada)
     {
-        // O fuso de quem lê não decide prazo de edital, e o perÃ­odo tem dois lados: um edital
+        // O fuso de quem lê não decide prazo de edital, e o período tem dois lados: um edital
         // publicado antes de a inscrição abrir não está recebendo inscrição.
         Guid processoId = Guid.CreateVersion7();
         CertameDivulgado linha = Divulgado(
@@ -309,7 +324,7 @@ public sealed class LeituraPublicaDoCertameTests
         ICertameDivulgadoRepository repository = Substitute.For<ICertameDivulgadoRepository>();
         repository.ObterParaLeituraAsync(processoId, Arg.Any<CancellationToken>()).Returns(divulgado);
         return await ObterCertamePublicadoQueryHandler.Handle(
-            new ObterCertamePublicadoQuery(processoId, Agora), repository, Substitute.For<IEnderecoNoAcervoPublico>(), CancellationToken.None);
+            new ObterCertamePublicadoQuery(processoId, Agora), repository, CancellationToken.None);
     }
 
     private static void ConferirDocumentosDosEditais(IReadOnlyList<EditalPublicadoCertameDto> editais)

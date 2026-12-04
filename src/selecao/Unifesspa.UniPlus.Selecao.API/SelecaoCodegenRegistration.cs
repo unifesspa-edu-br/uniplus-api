@@ -118,7 +118,6 @@ public static class SelecaoCodegenRegistration
     private static void OptInDasPortasRegistradasPorFabrica(WolverineOptions opts)
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAcervoPublico>();
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<IEnderecoNoAcervoPublico>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ArmazenamentoDoCandidato>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IInscricaoDoSujeitoNoProcesso>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDesignacaoDeBanca>();
