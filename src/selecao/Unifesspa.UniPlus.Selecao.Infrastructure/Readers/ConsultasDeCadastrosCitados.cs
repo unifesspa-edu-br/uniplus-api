@@ -9,21 +9,23 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 
 internal static class ConsultasDeCadastrosCitados
 {
-    internal static IQueryable<Guid> Consultar(UniPlusDbContext contexto, CadastroCitadoPorProcesso cadastro, Guid id) =>
-        cadastro == CadastroCitadoPorProcesso.Unidade ? Unidade(contexto, id) : ConsultarDemais(contexto, cadastro, id);
-
-    private static IQueryable<Guid> ConsultarDemais(UniPlusDbContext contexto, CadastroCitadoPorProcesso cadastro, Guid id) => cadastro switch
+    private static readonly Dictionary<CadastroCitadoPorProcesso, Func<UniPlusDbContext, Guid, IQueryable<Guid>>> Consultas = new()
     {
-        CadastroCitadoPorProcesso.OfertaDeCurso => Oferta(contexto, id),
-        CadastroCitadoPorProcesso.Modalidade => Modalidade(contexto, id),
-        CadastroCitadoPorProcesso.TipoDeDocumento => Documento(contexto, id),
-        CadastroCitadoPorProcesso.TipoDeFase => Fase(contexto, id),
-        CadastroCitadoPorProcesso.BaseLegalDoFada => Fada(contexto, id),
-        CadastroCitadoPorProcesso.ReferenciaDemografica => Demografia(contexto, id),
-        CadastroCitadoPorProcesso.CondicaoDeAtendimento => Condicao(contexto, id),
-        CadastroCitadoPorProcesso.RecursoDeAtendimento => Recurso(contexto, id),
-        _ => throw new ArgumentOutOfRangeException(nameof(cadastro)),
+        [CadastroCitadoPorProcesso.Unidade] = Unidade,
+        [CadastroCitadoPorProcesso.OfertaDeCurso] = Oferta,
+        [CadastroCitadoPorProcesso.Modalidade] = Modalidade,
+        [CadastroCitadoPorProcesso.TipoDeDocumento] = Documento,
+        [CadastroCitadoPorProcesso.TipoDeFase] = Fase,
+        [CadastroCitadoPorProcesso.BaseLegalDoFada] = Fada,
+        [CadastroCitadoPorProcesso.ReferenciaDemografica] = Demografia,
+        [CadastroCitadoPorProcesso.CondicaoDeAtendimento] = Condicao,
+        [CadastroCitadoPorProcesso.RecursoDeAtendimento] = Recurso,
     };
+
+    internal static IQueryable<Guid> Consultar(UniPlusDbContext contexto, CadastroCitadoPorProcesso cadastro, Guid id) =>
+        Consultas.TryGetValue(cadastro, out Func<UniPlusDbContext, Guid, IQueryable<Guid>>? consulta)
+            ? consulta(contexto, id)
+            : throw new ArgumentOutOfRangeException(nameof(cadastro));
 
     private static IQueryable<Guid> Oferta(UniPlusDbContext c, Guid id) =>
         c.Set<ConfiguracaoDistribuicaoVagas>().AsNoTracking().Where(v => v.OfertaCursoOrigemId == id).Select(v => v.ProcessoSeletivoId);
