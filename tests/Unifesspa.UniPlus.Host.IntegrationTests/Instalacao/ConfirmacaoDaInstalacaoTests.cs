@@ -52,8 +52,7 @@ public sealed class ConfirmacaoDaInstalacaoTests : InstalacaoTestBase
     {
         await ResetarAsync();
         using HttpClient paulo = Cliente(Paulo);
-        Guid id = await ChegarAoCodigoEnviadoAsync(paulo);
-        string codigoDePaulo = await UltimoCodigoAsync(Paulo);
+        (Guid id, string codigoDePaulo) = await ChegarAoCodigoEnviadoAsync(paulo);
         using HttpClient manoel = Cliente(Manoel);
 
         using HttpResponseMessage resposta = await EnviarAsync(manoel, HttpMethod.Post, $"{Rota}/confirmacao", new { codigo = codigoDePaulo });
@@ -71,8 +70,7 @@ public sealed class ConfirmacaoDaInstalacaoTests : InstalacaoTestBase
     {
         await ResetarAsync();
         using HttpClient paulo = Cliente(Paulo);
-        Guid id = await ChegarAoCodigoEnviadoAsync(paulo);
-        string antigo = await UltimoCodigoAsync(Paulo);
+        (Guid id, string antigo) = await ChegarAoCodigoEnviadoAsync(paulo);
         await ExecutarSqlAsync("UPDATE autorizacao.instalacoes SET codigo_enviado_em = now() - interval '3 hours', codigo_expira_em = now() - interval '1 hour' WHERE id = {0}", id);
 
         string novo = await PedirCodigoAsync(paulo, id, Paulo);
@@ -89,8 +87,7 @@ public sealed class ConfirmacaoDaInstalacaoTests : InstalacaoTestBase
     {
         await ResetarAsync();
         using HttpClient paulo = Cliente(Paulo);
-        Guid id = await ChegarAoCodigoEnviadoAsync(paulo);
-        string antigo = await UltimoCodigoAsync(Paulo);
+        (Guid id, string antigo) = await ChegarAoCodigoEnviadoAsync(paulo);
 
         string novo = await PedirCodigoAsync(paulo, id, Paulo);
 
@@ -104,8 +101,7 @@ public sealed class ConfirmacaoDaInstalacaoTests : InstalacaoTestBase
     {
         await ResetarAsync();
         using HttpClient paulo = Cliente(Paulo);
-        Guid id = await ChegarAoCodigoEnviadoAsync(paulo);
-        string codigoDePaulo = await UltimoCodigoAsync(Paulo);
+        (Guid id, string codigoDePaulo) = await ChegarAoCodigoEnviadoAsync(paulo);
         await LimparCaixaAsync();
         using HttpClient manoel = Cliente(Manoel);
 
@@ -123,8 +119,7 @@ public sealed class ConfirmacaoDaInstalacaoTests : InstalacaoTestBase
     {
         await ResetarAsync();
         using HttpClient paulo = Cliente(Paulo);
-        Guid id = await ChegarAoCodigoEnviadoAsync(paulo);
-        string codigo = await UltimoCodigoAsync(Paulo);
+        (Guid id, string codigo) = await ChegarAoCodigoEnviadoAsync(paulo);
         await ExecutarSqlAsync("UPDATE autorizacao.instalacoes SET codigo_enviado_em = now() - interval '3 hours', codigo_expira_em = now() - interval '1 hour' WHERE id = {0}", id);
 
         using HttpResponseMessage resposta = await EnviarAsync(paulo, HttpMethod.Post, $"{Rota}/confirmacao", new { codigo });
@@ -140,8 +135,7 @@ public sealed class ConfirmacaoDaInstalacaoTests : InstalacaoTestBase
     {
         await ResetarAsync();
         using HttpClient paulo = Cliente(Paulo);
-        Guid primeira = await ChegarAoCodigoEnviadoAsync(paulo);
-        string codigoDaPrimeira = await UltimoCodigoAsync(Paulo);
+        (Guid primeira, string codigoDaPrimeira) = await ChegarAoCodigoEnviadoAsync(paulo);
 
         (Guid segunda, _) = await IniciarAsync(paulo, Diogo, Betina);
 
@@ -158,8 +152,7 @@ public sealed class ConfirmacaoDaInstalacaoTests : InstalacaoTestBase
     {
         await ResetarAsync();
         using HttpClient paulo = Cliente(Paulo);
-        Guid id = await ChegarAoCodigoEnviadoAsync(paulo);
-        string certo = await UltimoCodigoAsync(Paulo);
+        (Guid id, string certo) = await ChegarAoCodigoEnviadoAsync(paulo);
 
         for (int i = 1; i <= Instalacao.MaximoDeTentativas; i++)
         {
@@ -176,8 +169,8 @@ public sealed class ConfirmacaoDaInstalacaoTests : InstalacaoTestBase
     {
         await ResetarAsync();
         using HttpClient paulo = Cliente(Paulo);
-        Guid id = await ChegarAoCodigoEnviadoAsync(paulo);
-        string errado = Errado(await UltimoCodigoAsync(Paulo));
+        (Guid id, string codigo) = await ChegarAoCodigoEnviadoAsync(paulo);
+        string errado = Errado(codigo);
         string chave = Guid.NewGuid().ToString();
         await ConferirRecusaAsync(await ConfirmarAsync(paulo, errado, chave), "codigo_invalido");
 
@@ -194,8 +187,8 @@ public sealed class ConfirmacaoDaInstalacaoTests : InstalacaoTestBase
     {
         await ResetarAsync();
         using HttpClient paulo = Cliente(Paulo);
-        Guid id = await ChegarAoCodigoEnviadoAsync(paulo);
-        string errado = Errado(await UltimoCodigoAsync(Paulo));
+        (Guid id, string codigo) = await ChegarAoCodigoEnviadoAsync(paulo);
+        string errado = Errado(codigo);
 
         HttpResponseMessage[] respostas = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => ConfirmarAsync(paulo, errado)));
         foreach (HttpResponseMessage resposta in respostas)
@@ -213,8 +206,7 @@ public sealed class ConfirmacaoDaInstalacaoTests : InstalacaoTestBase
     {
         await ResetarAsync();
         using HttpClient paulo = Cliente(Paulo);
-        Guid id = await ChegarAoCodigoEnviadoAsync(paulo);
-        string codigo = await UltimoCodigoAsync(Paulo);
+        (Guid id, string codigo) = await ChegarAoCodigoEnviadoAsync(paulo);
         await SemearConcessaoRevogadaDaOrigemAsync(id, Isabella);
 
         using HttpResponseMessage resposta = await EnviarAsync(paulo, HttpMethod.Post, $"{Rota}/confirmacao", new { codigo });

@@ -45,8 +45,7 @@ public sealed class TermoNaInstalacaoNoHostTests : InstalacaoTestBase, IAsyncLif
     private async Task<Guid> ConfirmarAsync()
     {
         using HttpClient paulo = Cliente(Paulo);
-        Guid id = await ChegarAoCodigoEnviadoAsync(paulo);
-        string codigo = await UltimoCodigoAsync(Paulo);
+        (Guid id, string codigo) = await ChegarAoCodigoEnviadoAsync(paulo);
         (await EnviarAsync(paulo, HttpMethod.Post, $"{Rota}/confirmacao", new { codigo })).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         return id;
