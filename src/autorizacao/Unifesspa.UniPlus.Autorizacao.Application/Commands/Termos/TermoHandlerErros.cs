@@ -3,14 +3,14 @@ namespace Unifesspa.UniPlus.Autorizacao.Application.Commands.Termos;
 using Unifesspa.UniPlus.Autorizacao.Domain.Errors;
 using Unifesspa.UniPlus.Kernel.Results;
 
-/// <summary>Erros que os handlers do termo de responsabilidade produzem por si: os do repositório, do token e da gravação.</summary>
+/// <summary>Erros que os handlers do Termo de Confidencialidade e Responsabilidade produzem por si: os do repositório, do token e da gravação.</summary>
 internal static class TermoHandlerErros
 {
     public static DomainError SemVersaoVigente() =>
-        new(TermoErrorCodes.SemVersaoVigente, "Nenhuma versão do termo de responsabilidade foi publicada até agora.");
+        new(TermoErrorCodes.SemVersaoVigente, "Nenhuma versão do Termo de Confidencialidade e Responsabilidade foi publicada até agora.");
 
     public static DomainError VersaoNaoEncontrada() =>
-        new(TermoErrorCodes.VersaoNaoEncontrada, "A versão do termo de responsabilidade informada não existe.");
+        new(TermoErrorCodes.VersaoNaoEncontrada, "A versão do Termo de Confidencialidade e Responsabilidade informada não existe.");
 
     public static DomainError AutorNaoIdentificado() =>
         new(TermoErrorCodes.AutorNaoIdentificado, "Não foi possível identificar quem publica o termo; nada foi registrado.");

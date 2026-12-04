@@ -3,9 +3,13 @@
   "descricoes": [
     {
       "codigo": "uniplus.auth.aceite_do_termo_de_confidencialidade_pendente",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0586",
+        "UNI-REQ-0597"
+      ],
       "oQueAconteceu": [
-        "Para usar as ações deste perfil, leia e aceite o Termo de Confidencialidade e Responsabilidade. As demais funções do sistema continuam disponíveis."
+        "Para usar as ações deste perfil, leia e aceite o Termo de Confidencialidade e Responsabilidade. As demais funções do sistema continuam disponíveis.",
+        "Regra do Termo de Confidencialidade e Responsabilidade definida nas ADR-0162 e ADR-0183 da uniplus-api."
       ],
       "comoResolver": [
         "Leia e aceite o termo nas pendências da sua conta."
@@ -452,7 +456,7 @@
       "oQueAconteceu": [
         "O documento só se anexa ao pedido que declarou, na criação, que o anexaria. Cancele e refaça o pedido declarando o documento.",
         "A regra vale para o pedido de perfil protegido; o pedido de perfil comum continua aceitando anexo até a primeira decisão. A intenção de anexar documento (`anexaraDocumento`) é declarada na criação do pedido de perfil protegido, porque ela define a ordem entre a verificação do documento, o aceite do termo e a decisão do gestor. Nada foi anexado.",
-        "Regra do termo de responsabilidade definida na ADR-0162 da uniplus-api."
+        "Regra do Termo de Confidencialidade e Responsabilidade definida nas ADR-0162 e ADR-0183 da uniplus-api."
       ],
       "comoResolver": [
         "Cancele o pedido e faça um novo declarando que vai anexar o documento. Enquanto o pedido atual estiver em andamento, o novo é recusado como pedido duplicado; por isso o cancelamento vem antes."
@@ -487,9 +491,9 @@
       ],
       "oQueAconteceu": [
         "O campo `termoVersaoApresentadaId` não combina com o pedido. Há dois casos:",
-        "- o pedido exige o termo e a versão apresentada não foi informada: \"Este pedido exige informar a versão do termo de responsabilidade apresentada.\";\n- o perfil não dá acesso a dado pessoal ou sensível, o pedido não exige o termo e a versão foi informada: \"Este pedido não exige o termo de responsabilidade, e a versão não deve ser informada.\"",
+        "- o pedido exige o termo e a versão apresentada não foi informada: \"Este pedido exige informar a versão do Termo de Confidencialidade e Responsabilidade apresentada.\";\n- o perfil não dá acesso a dado pessoal ou sensível, o pedido não exige o termo e a versão foi informada: \"Este pedido não exige o Termo de Confidencialidade e Responsabilidade, e a versão não deve ser informada.\"",
         "Todo pedido de perfil protegido informa a versão apresentada na criação, inclusive o feito para outra pessoa e o com documento; no aceite, informa a versão fixada no pedido.",
-        "Regra do termo de responsabilidade definida na ADR-0162 da uniplus-api."
+        "Regra do Termo de Confidencialidade e Responsabilidade definida nas ADR-0162 e ADR-0183 da uniplus-api."
       ],
       "comoResolver": [
         "Informe em `termoVersaoApresentadaId` a versão do termo que foi mostrada em todo pedido de perfil protegido, qualquer que seja o caso, ou envie o campo vazio quando o perfil não exige termo."
@@ -839,12 +843,12 @@
         "UNI-REQ-0378"
       ],
       "oQueAconteceu": [
-        "O perfil pedido dá acesso a dado pessoal ou sensível e exige o aceite do termo de responsabilidade, mas nenhuma versão foi publicada. Peça ao gestor de acessos que publique o termo.",
+        "O perfil pedido dá acesso a dado pessoal ou sensível e exige o aceite do Termo de Confidencialidade e Responsabilidade, mas nenhuma versão foi publicada. Peça ao gestor de acessos que publique o termo.",
         "O pedido fixa a versão vigente do termo na criação, e sem versão publicada não há o que fixar. Nenhum pedido foi criado.",
-        "Regra do termo de responsabilidade definida na ADR-0162 da uniplus-api."
+        "Regra do Termo de Confidencialidade e Responsabilidade definida nas ADR-0162 e ADR-0183 da uniplus-api."
       ],
       "comoResolver": [
-        "Peça ao gestor de acessos que publique o termo de responsabilidade. Depois da publicação, faça o pedido de novo."
+        "Peça ao gestor de acessos que publique o Termo de Confidencialidade e Responsabilidade. Depois da publicação, faça o pedido de novo."
       ],
       "ondeAparece": [
         "Criação do pedido de concessão de acesso (`POST /api/autorizacao/pedidos-de-concessao`)"
@@ -891,7 +895,7 @@
       "oQueAconteceu": [
         "A versão do termo apresentada não é a vigente (na criação) ou a fixada no pedido (no aceite). Leia o termo novamente e repita a operação.",
         "Na criação, outra versão foi publicada entre a exibição do termo e o envio. No aceite, a versão informada não é a que o pedido fixou na criação. Nada foi gravado.",
-        "Regra do termo de responsabilidade definida na ADR-0162 da uniplus-api."
+        "Regra do Termo de Confidencialidade e Responsabilidade definida nas ADR-0162 e ADR-0183 da uniplus-api."
       ],
       "comoResolver": [
         "- **Na criação do pedido:** leia de novo a versão vigente do termo, apresente-a e repita o envio informando essa versão, como uma nova requisição, com nova chave de idempotência.\n- **No aceite:** leia a versão fixada no pedido, que não é necessariamente a vigente, apresente-a e repita o aceite informando essa versão."
@@ -907,8 +911,8 @@
         "UNI-REQ-0378"
       ],
       "oQueAconteceu": [
-        "O perfil passou a dar acesso a dado pessoal ou sensível depois da criação do pedido, que não tem termo de responsabilidade fixado. O pedido foi devolvido; refaça-o para aceitar o termo.",
-        "Quando o pedido foi criado, o perfil não exigia o termo, e por isso nenhuma versão foi fixada nem aceita. Na aprovação pelo gestor de acessos, o perfil já é protegido, e nenhuma concessão protegida nasce sem o aceite do termo (ADR-0162 da uniplus-api). A aprovação não foi registrada e não houve concessão: o pedido foi encerrado como devolvido, e a trilha do pedido registra a devolução por termo exigido. Diferentemente das demais recusas, essa devolução fica gravada."
+        "O perfil passou a dar acesso a dado pessoal ou sensível depois da criação do pedido, que não tem o Termo de Confidencialidade e Responsabilidade fixado. O pedido foi devolvido; refaça-o para aceitar o termo.",
+        "Quando o pedido foi criado, o perfil não exigia o termo, e por isso nenhuma versão foi fixada nem aceita. Na aprovação pelo gestor de acessos, o perfil já é protegido, e nenhuma concessão protegida nasce sem o aceite do termo (ADR-0162 e ADR-0183 da uniplus-api). A aprovação não foi registrada e não houve concessão: o pedido foi encerrado como devolvido, e a trilha do pedido registra a devolução por termo exigido. Diferentemente das demais recusas, essa devolução fica gravada."
       ],
       "comoResolver": [
         "O pedido devolvido não volta à fila. Quem pediu faz um pedido novo do mesmo perfil, que agora fixa a versão vigente do termo; a pessoa beneficiária aceita o termo, depois da verificação do documento quando houver, e o novo pedido segue para o gestor de acessos."
@@ -2396,13 +2400,13 @@
       ],
       "oQueAconteceu": [
         "O ato que aprova a versão é obrigatório e tem até 500 caracteres, sem caractere de controle. Nenhuma versão foi publicada.",
-        "Regra do termo de responsabilidade definida na ADR-0162 da uniplus-api."
+        "Regra do Termo de Confidencialidade e Responsabilidade definida na ADR-0162 da uniplus-api."
       ],
       "comoResolver": [
         "Informe a identificação do ato que aprova a versão, como o número e o órgão da portaria. O ato é obrigatório, tem até 500 caracteres e não pode conter caractere de controle; remova-os, se houver, e publique de novo."
       ],
       "ondeAparece": [
-        "Publicação de versão do termo de responsabilidade (`POST /api/autorizacao/termos-de-responsabilidade/versoes`)"
+        "Publicação de versão do Termo de Confidencialidade e Responsabilidade (`POST /api/autorizacao/termos-de-responsabilidade/versoes`)"
       ]
     },
     {
@@ -2413,20 +2417,23 @@
       "oQueAconteceu": [
         "Não foi possível identificar quem publica o termo; nada foi registrado.",
         "Toda versão do termo registra quem a publicou, e a sessão não identifica a pessoa.",
-        "Regra do termo de responsabilidade definida na ADR-0162 da uniplus-api."
+        "Regra do Termo de Confidencialidade e Responsabilidade definida na ADR-0162 da uniplus-api."
       ],
       "comoResolver": [
         "Saia e entre de novo no Uni+. Se persistir, procure o suporte."
       ],
       "ondeAparece": [
-        "Publicação de versão do termo de responsabilidade (`POST /api/autorizacao/termos-de-responsabilidade/versoes`)"
+        "Publicação de versão do Termo de Confidencialidade e Responsabilidade (`POST /api/autorizacao/termos-de-responsabilidade/versoes`)"
       ]
     },
     {
       "codigo": "uniplus.autorizacao.termo.sem_aceite_pendente",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0597"
+      ],
       "oQueAconteceu": [
-        "Você já aceitou a versão exigida do Termo de Confidencialidade e Responsabilidade, ou não tem perfil que o exija. Nada foi registrado."
+        "Você já aceitou a versão exigida do Termo de Confidencialidade e Responsabilidade, ou não tem perfil que o exija. Nada foi registrado.",
+        "Regra do Termo de Confidencialidade e Responsabilidade definida nas ADR-0162 e ADR-0183 da uniplus-api."
       ],
       "comoResolver": [
         "Feche a tela de aceite; a pendência já foi resolvida."
@@ -2441,8 +2448,8 @@
         "UNI-REQ-0377"
       ],
       "oQueAconteceu": [
-        "Nenhuma versão do termo de responsabilidade foi publicada até agora.",
-        "Regra do termo de responsabilidade definida na ADR-0162 da uniplus-api."
+        "Nenhuma versão do Termo de Confidencialidade e Responsabilidade foi publicada até agora.",
+        "Regra do Termo de Confidencialidade e Responsabilidade definida nas ADR-0162 e ADR-0183 da uniplus-api."
       ],
       "comoResolver": [
         "Peça ao gestor de acessos que publique o termo. Enquanto não houver versão publicada, os pedidos de perfil protegido não são criados."
@@ -2459,13 +2466,13 @@
       "oQueAconteceu": [
         "O texto é igual ao da versão vigente; não há o que publicar.",
         "A comparação é feita depois da normalização, pelo código de verificação: textos que só diferem em espaços nas pontas das linhas ou na forma da quebra de linha são iguais. Nenhuma versão foi publicada.",
-        "Regra do termo de responsabilidade definida na ADR-0162 da uniplus-api."
+        "Regra do Termo de Confidencialidade e Responsabilidade definida na ADR-0162 da uniplus-api."
       ],
       "comoResolver": [
         "Publique só quando o texto mudar. Se a intenção era registrar outro ato para o mesmo texto, a versão vigente continua valendo."
       ],
       "ondeAparece": [
-        "Publicação de versão do termo de responsabilidade (`POST /api/autorizacao/termos-de-responsabilidade/versoes`)"
+        "Publicação de versão do Termo de Confidencialidade e Responsabilidade (`POST /api/autorizacao/termos-de-responsabilidade/versoes`)"
       ]
     },
     {
@@ -2477,13 +2484,13 @@
         "O texto do termo é obrigatório, tem entre 200 e 20 000 caracteres depois de normalizado e não contém caractere de controle além da quebra de linha e da tabulação.",
         "A normalização junta as formas compostas dos caracteres, troca as quebras de linha por uma só forma, tira os espaços do fim das linhas e das pontas do texto. O texto gravado é o normalizado, e é sobre ele que se calcula o código de verificação (SHA-256). Nenhuma versão foi publicada.",
         "O texto usa o formato aceito na ADR-0184. Cada trecho recusado aparece em `errors` com o campo `texto`, o motivo e `posicaoNoArquivo.linha`, contada a partir de 1 no texto normalizado; a coluna não é informada.",
-        "Regra do termo de responsabilidade definida na ADR-0162 da uniplus-api."
+        "Regra do Termo de Confidencialidade e Responsabilidade definida na ADR-0162 da uniplus-api."
       ],
       "comoResolver": [
         "Corrija o texto e publique de novo. O limite de 200 a 20 000 caracteres é conferido depois da normalização, e por isso espaços nas pontas e no fim das linhas não contam. Quebra de linha e tabulação são permitidas; os demais caracteres de controle não."
       ],
       "ondeAparece": [
-        "Publicação de versão do termo de responsabilidade (`POST /api/autorizacao/termos-de-responsabilidade/versoes`)"
+        "Publicação de versão do Termo de Confidencialidade e Responsabilidade (`POST /api/autorizacao/termos-de-responsabilidade/versoes`)"
       ]
     },
     {
@@ -2492,8 +2499,8 @@
         "UNI-REQ-0377"
       ],
       "oQueAconteceu": [
-        "A versão do termo de responsabilidade informada não existe.",
-        "Regra do termo de responsabilidade definida na ADR-0162 da uniplus-api."
+        "A versão do Termo de Confidencialidade e Responsabilidade informada não existe.",
+        "Regra do Termo de Confidencialidade e Responsabilidade definida nas ADR-0162 e ADR-0183 da uniplus-api."
       ],
       "comoResolver": [
         "Confira o identificador da versão. O pedido informa a versão fixada (`termo.versaoId`); use esse valor para ler o texto aceito."
@@ -2505,20 +2512,22 @@
     {
       "codigo": "uniplus.autorizacao.termo.vigente_alterado",
       "requisitos": [
-        "UNI-REQ-0377"
+        "UNI-REQ-0377",
+        "UNI-REQ-0597"
       ],
       "oQueAconteceu": [
-        "Outra versão do termo foi publicada depois que a tela foi aberta. Leia a versão nova e aceite de novo. Na publicação, confira a versão vigente antes de publicar outra.",
+        "Outra versão do termo foi publicada depois que a tela foi aberta. Confira a versão vigente antes de publicar outra.",
         "A publicação informa a versão vigente que a tela carregou (`versaoVigenteEsperadaId`), e ela não é mais a vigente. Nada foi publicado.",
-        "Regra do termo de responsabilidade definida na ADR-0162 da uniplus-api."
+        "Outra versão do termo foi publicada depois que a tela foi aberta. Leia a versão nova e aceite de novo.",
+        "Regra do Termo de Confidencialidade e Responsabilidade definida nas ADR-0162 e ADR-0183 da uniplus-api."
       ],
       "comoResolver": [
         "Recarregue a tela, leia a versão nova e confira se ainda é preciso publicar outra. Se for, publique a partir da versão nova.",
         "No aceite, leia a versão nova do termo e aceite de novo com uma chave de idempotência nova."
       ],
       "ondeAparece": [
-        "Publicação de versão do termo de responsabilidade (`POST /api/autorizacao/termos-de-responsabilidade/versoes`)",
-        "Aceite do termo de confidencialidade (`POST /api/autorizacao/termos-de-responsabilidade/versoes/{id}/aceites`)"
+        "Publicação de versão do Termo de Confidencialidade e Responsabilidade (`POST /api/autorizacao/termos-de-responsabilidade/versoes`)",
+        "Aceite do Termo de Confidencialidade e Responsabilidade (`POST /api/autorizacao/termos-de-responsabilidade/versoes/{id}/aceites`)"
       ]
     },
     {
@@ -2678,17 +2687,17 @@
         "Este código é comum a toda a API. Ele sai quando, entre a leitura do registro e a gravação da alteração, outra pessoa ou outro processo alterou o mesmo registro. O Uni+ recusa a gravação em vez de sobrescrever a alteração que chegou primeiro, e nada da requisição recusada é gravado.",
         "Há um segundo caso, só na instalação do sistema: duas iniciações simultâneas da instalação pelo mesmo executor disputam a criação da instalação pendente, que só pode existir uma por executor. A que perde a disputa recebe este mesmo código, porque o registro pendente foi criado por outra requisição no mesmo instante.",
         "Há dois caminhos de emissão, com o mesmo código e o mesmo status 409:",
-        "- **Resposta geral.** Qualquer escrita que encontra o conflito e não o trata com código próprio recebe a mensagem \"Este recurso foi modificado por outra operação concorrente. Recarregue os dados e tente novamente.\"\n- **Tratamento específico no módulo de Autorização.** As operações listadas em `emitido_em` capturam o conflito na própria gravação e o respondem com este mesmo código, com mensagem que cita o registro alterado (por exemplo, \"A providência foi alterada por outra operação. Consulte o estado atual antes de repetir.\"). Nessas respostas a API informa também `retryable: true`, porque o conflito descreve uma disputa que já terminou. A publicação de versão do termo de responsabilidade tem mensagem própria: \"O termo foi alterado por outra operação ao mesmo tempo; repita a requisição.\"",
+        "- **Resposta geral.** Qualquer escrita que encontra o conflito e não o trata com código próprio recebe a mensagem \"Este recurso foi modificado por outra operação concorrente. Recarregue os dados e tente novamente.\"\n- **Tratamento específico no módulo de Autorização.** As operações listadas em `emitido_em` capturam o conflito na própria gravação e o respondem com este mesmo código, com mensagem que cita o registro alterado (por exemplo, \"A providência foi alterada por outra operação. Consulte o estado atual antes de repetir.\"). Nessas respostas a API informa também `retryable: true`, porque o conflito descreve uma disputa que já terminou. A publicação de versão do Termo de Confidencialidade e Responsabilidade tem mensagem própria: \"O termo foi alterado por outra operação ao mesmo tempo; repita a requisição.\"",
         "Os demais módulos têm códigos próprios para o conflito de concorrência dos seus registros (por exemplo, `uniplus.selecao.inscricao.conflito_de_concorrencia`), cada um com a sua página neste catálogo."
       ],
       "comoResolver": [
-        "- **Resposta geral:** recarregue os dados, confira o estado atual do registro e refaça a alteração, se ela ainda for necessária.\n- **Operações de Autorização:** consulte o estado atual do registro antes de repetir. Se a alteração pretendida continua válida, repita a mesma requisição; ela passa a ler o estado novo. Se a outra operação já fez o que se pretendia, não há o que repetir.\n- **Iniciação da instalação (`POST /api/autorizacao/instalacao`):** se duas iniciações do mesmo executor correram juntas, a que recebeu este erro perdeu a disputa. A instalação pendente é a da outra iniciação, que recebeu o identificador na resposta de sucesso. A API não tem consulta que encontre a instalação pendente sem esse identificador, e a resposta de erro não o traz. Há duas saídas: siga com a instalação da outra iniciação, usando o identificador que ela recebeu, ou repita `POST /api/autorizacao/instalacao`, que cancela a instalação pendente do mesmo executor e devolve uma instalação nova, com novo identificador. Neste segundo caso, a instalação da outra iniciação deixa de valer.\n- **Publicação de versão do termo de responsabilidade:** consulte a versão vigente do termo e repita a requisição.",
+        "- **Resposta geral:** recarregue os dados, confira o estado atual do registro e refaça a alteração, se ela ainda for necessária.\n- **Operações de Autorização:** consulte o estado atual do registro antes de repetir. Se a alteração pretendida continua válida, repita a mesma requisição; ela passa a ler o estado novo. Se a outra operação já fez o que se pretendia, não há o que repetir.\n- **Iniciação da instalação (`POST /api/autorizacao/instalacao`):** se duas iniciações do mesmo executor correram juntas, a que recebeu este erro perdeu a disputa. A instalação pendente é a da outra iniciação, que recebeu o identificador na resposta de sucesso. A API não tem consulta que encontre a instalação pendente sem esse identificador, e a resposta de erro não o traz. Há duas saídas: siga com a instalação da outra iniciação, usando o identificador que ela recebeu, ou repita `POST /api/autorizacao/instalacao`, que cancela a instalação pendente do mesmo executor e devolve uma instalação nova, com novo identificador. Neste segundo caso, a instalação da outra iniciação deixa de valer.\n- **Publicação de versão do Termo de Confidencialidade e Responsabilidade:** consulte a versão vigente do termo e repita a requisição.",
         "Se o erro persistir, informe o `traceId` à equipe responsável."
       ],
       "ondeAparece": [
         "Transversal - qualquer escrita da API cuja gravação encontra o registro alterado por outra operação e que não tem tratamento próprio (resposta geral)",
         "Autorização, instalação - `POST /api/autorizacao/instalacao`, `POST /api/autorizacao/instalacao/{id}/documento/confirmacao`, `POST /api/autorizacao/instalacao/{id}/codigo` e `POST /api/autorizacao/instalacao/confirmacao`",
-        "Autorização, termo de responsabilidade - `POST /api/autorizacao/termos-de-responsabilidade/versoes`",
+        "Autorização, Termo de Confidencialidade e Responsabilidade - `POST /api/autorizacao/termos-de-responsabilidade/versoes`",
         "Autorização, perfis - `POST /api/autorizacao/perfis/{id}/versoes`, `POST /api/autorizacao/perfis/{id}/versoes/{versaoId}/documento`, `POST /api/autorizacao/perfis/{id}/versoes/{versaoId}/documento/envio`, `POST /api/autorizacao/perfis/{id}/versoes/{versaoId}/aprovacao`, `POST /api/autorizacao/perfis/{id}/versoes/{versaoId}/recusa`, `POST /api/autorizacao/perfis/{id}/versoes/{versaoId}/cancelamento` e `POST /api/autorizacao/perfis/{id}/remocoes`",
         "Autorização, suspensão e desativação de perfis - `POST /api/autorizacao/perfis/{id}/suspensao`, `POST /api/autorizacao/perfis/{id}/suspensao/retomada`, `POST /api/autorizacao/perfis/{id}/desativacao` e `POST /api/autorizacao/perfis/{id}/reativacao`",
         "Autorização, reclassificações - `POST /api/autorizacao/reclassificacoes/{id}/decisoes`",

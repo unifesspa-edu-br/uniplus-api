@@ -44,11 +44,11 @@ internal static class ErrosDoPedido
 
     private static KeyValuePair<string, DomainErrorMapping>[] Termo() =>
     [
-        new(PedidoErrorCodes.SemTermoVigente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.autorizacao.pedido.sem_termo_vigente", "Não há termo de responsabilidade publicado")),
+        new(PedidoErrorCodes.SemTermoVigente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.autorizacao.pedido.sem_termo_vigente", "Não há Termo de Confidencialidade e Responsabilidade publicado")),
         new(PedidoErrorCodes.TermoDivergente, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.autorizacao.pedido.termo_divergente", "O termo apresentado não é o vigente")),
         new(PedidoErrorCodes.ApresentacaoDoTermoInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.autorizacao.pedido.apresentacao_do_termo_invalida", "Versão do termo ausente ou indevida")),
         new(PedidoErrorCodes.AnexoNaoDeclarado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.autorizacao.pedido.anexo_nao_declarado", "O pedido não declarou documento")),
-        new(PedidoErrorCodes.TermoExigido, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.autorizacao.pedido.termo_exigido", "O perfil passou a exigir o termo de responsabilidade", RecusaAposGravacao: true)),
+        new(PedidoErrorCodes.TermoExigido, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.autorizacao.pedido.termo_exigido", "O perfil passou a exigir o Termo de Confidencialidade e Responsabilidade", RecusaAposGravacao: true)),
     ];
 
     private static KeyValuePair<string, DomainErrorMapping>[] Consulta() =>

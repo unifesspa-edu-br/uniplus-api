@@ -17,13 +17,13 @@ internal static class ApresentacaoDoTermo
         esperada is { } fixada ? ConferirExigida(apresentada, fixada) : ConferirNaoExigida(apresentada);
 
     private static Result? ConferirNaoExigida(Guid? apresentada) =>
-        apresentada is null ? null : Invalida("Este pedido não exige o termo de responsabilidade, e a versão não deve ser informada.");
+        apresentada is null ? null : Invalida("Este pedido não exige o Termo de Confidencialidade e Responsabilidade, e a versão não deve ser informada.");
 
     private static Result? ConferirExigida(Guid? apresentada, Guid esperada)
     {
         if (apresentada is null)
         {
-            return Invalida("Este pedido exige informar a versão do termo de responsabilidade apresentada.");
+            return Invalida("Este pedido exige informar a versão do Termo de Confidencialidade e Responsabilidade apresentada.");
         }
 
         return apresentada == esperada

@@ -1,7 +1,7 @@
 namespace Unifesspa.UniPlus.Autorizacao.Domain.Errors;
 
 /// <summary>
-/// Códigos de erro de domínio do termo de responsabilidade, declarados uma vez para que o domínio, os handlers e o
+/// Códigos de erro de domínio do Termo de Confidencialidade e Responsabilidade, declarados uma vez para que o domínio, os handlers e o
 /// registro de erros da API não divirjam.
 /// </summary>
 public static class TermoErrorCodes
