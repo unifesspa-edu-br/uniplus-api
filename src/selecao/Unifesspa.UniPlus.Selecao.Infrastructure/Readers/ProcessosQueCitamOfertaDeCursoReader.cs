@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Contracts;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 
 internal sealed class ProcessosQueCitamOfertaDeCursoReader(UniPlusDbContext contexto) : IProcessosQueCitamOfertaDeCursoReader
@@ -12,12 +12,13 @@ internal sealed class ProcessosQueCitamOfertaDeCursoReader(UniPlusDbContext cont
     public async Task<ProcessosQueCitamOfertaDeCurso> ListarAsync(
         Guid ofertaCursoOrigemId, int quantidadeListada, CancellationToken cancellationToken = default)
     {
-        List<IdentificadorLegivel?> encontrados = await (from processo in contexto.ProcessosSeletivos.AsNoTracking()
-                                                         join vaga in contexto.ConfiguracoesDistribuicaoVagas.AsNoTracking() on processo.Id equals vaga.ProcessoSeletivoId
-                                                         where vaga.OfertaCursoOrigemId == ofertaCursoOrigemId
-                                                         select processo.Identidade.IdentificadorLegivel).ToListAsync(cancellationToken).ConfigureAwait(false);
-        string[] identificadores = [.. encontrados.Select(static identificador => identificador!.Value.Valor)
-            .Order(StringComparer.Ordinal)];
-        return new(identificadores.Length, [.. identificadores.Take(quantidadeListada)]);
+        IQueryable<ProcessoSeletivo> citantes = contexto.ProcessosSeletivos.Where(processo => contexto.Set<ConfiguracaoDistribuicaoVagas>()
+            .Any(vaga => vaga.ProcessoSeletivoId == processo.Id && vaga.OfertaCursoOrigemId == ofertaCursoOrigemId));
+        List<ProcessoComEstado> encontrados = await ProjecaoDoEstadoDoProcesso.Projetar(citantes, contexto)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        string[] publicados = [.. encontrados.Where(static p => p.Estado.LeituraAberta)
+            .Select(static p => p.Identificador!.Value.Valor).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+        int naoPublicados = encontrados.Count(static p => !p.Estado.LeituraAberta);
+        return new([.. publicados.Take(quantidadeListada)], publicados.Length, naoPublicados);
     }
 }

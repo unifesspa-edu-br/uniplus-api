@@ -287,13 +287,8 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
             .FirstOrDefaultAsync(cancellationToken);
 
     public Task<EstadoDoProcesso?> ObterEstadoAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default) =>
-        _context.ProcessosSeletivos
-            .AsNoTracking()
-            .Where(p => p.Id == processoSeletivoId)
-            .Select(p => new EstadoDoProcesso(
-                p.UnidadeAdministradoraOrigemId,
-                p.Situacao,
-                _context.Set<VersaoConfiguracao>().Any(v => v.ProcessoSeletivoId == p.Id)))
+        ProjecaoDoEstadoDoProcesso.Projetar(_context.ProcessosSeletivos.Where(p => p.Id == processoSeletivoId), _context)
+            .Select(p => p.Estado)
             .FirstOrDefaultAsync(cancellationToken);
 
     public async Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken = default)

@@ -211,9 +211,9 @@ public sealed class OfertasCursoController : ControllerBase
     }
 
     /// <summary>
-    /// Remove (soft-delete) uma oferta de curso. Exige a permissão de
-    /// manutenção. Sem 409: a remoção não é bloqueada por snapshots
-    /// congelados em outros módulos (cópias desacopladas — ADR-0061).
+    /// Remove uma oferta de curso. Recusa (409) quando algum processo seletivo não excluído
+    /// cita a oferta na distribuição de vagas: a identidade da oferta decide no processo
+    /// (ADR-0061, emenda de 2026-12-04).
     /// </summary>
     [HttpDelete("admin/ofertas-curso/{id:guid}")]
     [EndpointName("ExcluirOfertaDeCurso")]
@@ -222,6 +222,7 @@ public sealed class OfertasCursoController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Remover(Guid id, CancellationToken cancellationToken)
     {
         Result resultado = await _commandBus
