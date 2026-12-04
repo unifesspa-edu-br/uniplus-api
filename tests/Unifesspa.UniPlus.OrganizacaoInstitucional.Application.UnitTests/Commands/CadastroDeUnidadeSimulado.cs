@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Entities;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Enums;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Interfaces;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -20,9 +21,13 @@ internal sealed class CadastroDeUnidadeSimulado
 {
     public CadastroDeUnidadeSimulado()
     {
-        Conferencia = new ConferenciaDoCadastroDaUnidade(Unidades, Instituicoes);
+        Conferencia = new ConferenciaDoCadastroDaUnidade(Unidades, Instituicoes, Processos);
+        Processos.ListarAsync(Arg.Any<CadastroCitadoPorProcesso>(), Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(new ProcessosQueCitamCadastro([], 0, 0));
         Gravacao = new GravacaoDaUnidade(Unidades, UnitOfWork, Cache);
     }
+
+    public IProcessosQueCitamCadastroReader Processos { get; } = Substitute.For<IProcessosQueCitamCadastroReader>();
 
     public IUnidadeRepository Unidades { get; } = Substitute.For<IUnidadeRepository>();
 

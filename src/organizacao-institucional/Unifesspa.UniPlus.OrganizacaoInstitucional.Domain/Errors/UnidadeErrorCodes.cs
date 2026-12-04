@@ -25,4 +25,5 @@ public static class UnidadeErrorCodes
     public const string FiltroDeTipoInvalido = "Unidade.FiltroDeTipoInvalido";
     public const string RemocaoBloqueadaPorSubordinadas = "Unidade.RemocaoBloqueadaPorSubordinadas";
     public const string RemocaoBloqueadaPorInstituicao = "Unidade.RemocaoBloqueadaPorInstituicao";
+    public const string RemocaoBloqueadaPorProcessoSeletivo = "Unidade.RemocaoBloqueadaPorProcessoSeletivo";
 }

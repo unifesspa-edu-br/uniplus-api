@@ -40,8 +40,8 @@ public sealed class ConferenciaDaRemocaoDaUnidadeTests
         resultado.Error!.Code.Should().Be(UnidadeErrorCodes.RemocaoBloqueadaPorSubordinadas);
     }
 
-    [Fact(DisplayName = "Subordinadas vivas e raiz de Instituição recusam pelas subordinadas, sem consultar a Instituição")]
-    public async Task ComSubordinadasERaiz_RecusaPelasSubordinadasSemConsultarAInstituicao()
+    [Fact(DisplayName = "Subordinadas vivas e raiz de Instituição acumulam as duas recusas")]
+    public async Task ComSubordinadasERaiz_AcumulaRecusas()
     {
         Unidade unidade = _cadastro.UnidadeCadastrada();
         _cadastro.Unidades.PossuiSubordinadasVivasAsync(unidade.Id, Arg.Any<CancellationToken>()).Returns(true);
@@ -49,8 +49,8 @@ public sealed class ConferenciaDaRemocaoDaUnidadeTests
 
         Result<Unidade> resultado = await ConferirAsync(unidade.Id);
 
-        resultado.Error!.Code.Should().Be(UnidadeErrorCodes.RemocaoBloqueadaPorSubordinadas);
-        await _cadastro.Instituicoes.DidNotReceive().ExisteComUnidadeRaizAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(
+            UnidadeErrorCodes.RemocaoBloqueadaPorSubordinadas, UnidadeErrorCodes.RemocaoBloqueadaPorInstituicao);
     }
 
     [Fact(DisplayName = "Raiz de Instituição viva recusa RemocaoBloqueadaPorInstituicao")]

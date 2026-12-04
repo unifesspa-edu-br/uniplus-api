@@ -146,5 +146,10 @@ internal static class UnidadeErrorMappings
                 StatusCodes.Status409Conflict,
                 "uniplus.organizacao.unidade.remocao_bloqueada_por_instituicao",
                 "Não é possível remover uma unidade que é raiz de uma instituição")),
+        new(UnidadeErrorCodes.RemocaoBloqueadaPorProcessoSeletivo,
+            new DomainErrorMapping(
+                StatusCodes.Status409Conflict,
+                "uniplus.organizacao.unidade.remocao_bloqueada_por_processo_seletivo",
+                "Unidade citada por processo seletivo")),
     ];
 }

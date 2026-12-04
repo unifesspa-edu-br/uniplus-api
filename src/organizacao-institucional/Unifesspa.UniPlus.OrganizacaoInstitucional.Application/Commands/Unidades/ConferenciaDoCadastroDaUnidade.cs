@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Entities;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Enums;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Interfaces;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
 /// As conferências que antecedem a gravação da Unidade, na ordem em que recusam: o payload inteiro
@@ -16,14 +17,19 @@ using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.ValueObjects;
 /// </summary>
 public sealed class ConferenciaDoCadastroDaUnidade
 {
+    private const int LimiteDeProcessos = 5;
     private readonly IUnidadeRepository _unidades;
+    private readonly IProcessosQueCitamCadastroReader _processos;
     private readonly IInstituicaoRepository _instituicoes;
 
-    public ConferenciaDoCadastroDaUnidade(IUnidadeRepository unidades, IInstituicaoRepository instituicoes)
+    public ConferenciaDoCadastroDaUnidade(
+        IUnidadeRepository unidades, IInstituicaoRepository instituicoes, IProcessosQueCitamCadastroReader processos)
     {
         ArgumentNullException.ThrowIfNull(unidades);
         ArgumentNullException.ThrowIfNull(instituicoes);
 
+        ArgumentNullException.ThrowIfNull(processos);
+        _processos = processos;
         _unidades = unidades;
         _instituicoes = instituicoes;
     }
@@ -61,10 +67,9 @@ public sealed class ConferenciaDoCadastroDaUnidade
     internal async Task<Result<Unidade>> ConferirRemocaoAsync(Guid unidadeId, CancellationToken cancellationToken)
     {
         Unidade? unidade = await _unidades.ObterPorIdAsync(unidadeId, cancellationToken).ConfigureAwait(false);
-        DomainError? recusa = unidade is null
-            ? UnidadeHandlerErros.NaoEncontrada()
-            : await RecusaDaRemocaoAsync(unidadeId, cancellationToken).ConfigureAwait(false);
-        return recusa is null ? Result<Unidade>.Success(unidade!) : Result<Unidade>.Failure(recusa);
+        if (unidade is null) return Result<Unidade>.Failure(UnidadeHandlerErros.NaoEncontrada());
+        List<FieldError> recusas = await RecusasDaRemocaoAsync(unidade, cancellationToken).ConfigureAwait(false);
+        return recusas.Count == 0 ? Result<Unidade>.Success(unidade) : Result<Unidade>.ValidationFailure(recusas);
     }
 
     private static Result ValidarPayloadDaCriacao(CriarUnidadeCommand command) =>
@@ -173,22 +178,17 @@ public sealed class ConferenciaDoCadastroDaUnidade
             : null;
     }
 
-    /// <remarks>
-    /// A conferência da Instituição é check-then-act, simétrica à das subordinadas. Sob concorrência (remoção
-    /// desta Unidade × criação/edição de uma Instituição que a escolhe como raiz) ela pode ver <c>false</c>
-    /// antes do commit da Instituição, e como a remoção é soft-delete a FK Restrict não barra o estado final
-    /// (Instituição viva → Unidade removida). A serialização estrita (lock/isolamento serializável) é controle
-    /// de concorrência transversal a todos os cadastros.
-    /// </remarks>
-    private async Task<DomainError?> RecusaDaRemocaoAsync(Guid unidadeId, CancellationToken cancellationToken)
+    private async Task<List<FieldError>> RecusasDaRemocaoAsync(Unidade unidade, CancellationToken cancellationToken)
     {
-        if (await _unidades.PossuiSubordinadasVivasAsync(unidadeId, cancellationToken).ConfigureAwait(false))
-        {
-            return UnidadeHandlerErros.RemocaoBloqueadaPorSubordinadas();
-        }
-
-        return await _instituicoes.ExisteComUnidadeRaizAsync(unidadeId, cancellationToken).ConfigureAwait(false)
-            ? UnidadeHandlerErros.RemocaoBloqueadaPorInstituicao()
-            : null;
+        List<FieldError> recusas = [];
+        if (await _unidades.PossuiSubordinadasVivasAsync(unidade.Id, cancellationToken).ConfigureAwait(false))
+            recusas.Add(new FieldError(null, UnidadeHandlerErros.RemocaoBloqueadaPorSubordinadas()));
+        if (await _instituicoes.ExisteComUnidadeRaizAsync(unidade.Id, cancellationToken).ConfigureAwait(false))
+            recusas.Add(new FieldError(null, UnidadeHandlerErros.RemocaoBloqueadaPorInstituicao()));
+        ProcessosQueCitamCadastro processos = await _processos.ListarAsync(
+            CadastroCitadoPorProcesso.Unidade, unidade.Id, LimiteDeProcessos, cancellationToken).ConfigureAwait(false);
+        if (processos.Total > 0)
+            recusas.Add(new FieldError(null, UnidadeHandlerErros.RemocaoBloqueadaPorProcessoSeletivo(unidade.Sigla, processos.Relacao())));
+        return recusas;
     }
 }
