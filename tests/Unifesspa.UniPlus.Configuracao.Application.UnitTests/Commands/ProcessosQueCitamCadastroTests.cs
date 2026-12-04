@@ -4,7 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Contracts;
 
-public sealed class ProcessosQueCitamOfertaDeCursoTests
+public sealed class ProcessosQueCitamCadastroTests
 {
     [Theory]
     [InlineData("psr-2027", 1, 0, "1 processo seletivo: psr-2027")]
@@ -18,7 +18,7 @@ public sealed class ProcessosQueCitamOfertaDeCursoTests
     {
         ArgumentNullException.ThrowIfNull(lista);
         string[] identificadores = lista.Length == 0 ? [] : lista.Split(',');
-        ProcessosQueCitamOfertaDeCurso processos = new(identificadores, publicados, naoPublicados);
+        ProcessosQueCitamCadastro processos = new(identificadores, publicados, naoPublicados);
         processos.Relacao().Should().Be(esperado);
     }
 }

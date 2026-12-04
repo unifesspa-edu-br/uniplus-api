@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Selecao.Contracts;
 public sealed class RemoverOfertaCursoCommandHandlerTests
 {
     private readonly IOfertaCursoRepository _repository = Substitute.For<IOfertaCursoRepository>();
-    private readonly IProcessosQueCitamOfertaDeCursoReader _reader = Substitute.For<IProcessosQueCitamOfertaDeCursoReader>();
+    private readonly IProcessosQueCitamCadastroReader _reader = Substitute.For<IProcessosQueCitamCadastroReader>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
     private static OfertaCurso NovaOferta()
@@ -41,7 +41,7 @@ public sealed class RemoverOfertaCursoCommandHandlerTests
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(OfertaCursoErrorCodes.NaoEncontrada);
         _repository.DidNotReceive().Remover(Arg.Any<OfertaCurso>());
-        await _reader.DidNotReceive().ListarAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+        await _reader.DidNotReceive().ListarAsync(CadastroCitadoPorProcesso.OfertaDeCurso, Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Oferta sem citação é removida")]
@@ -50,7 +50,7 @@ public sealed class RemoverOfertaCursoCommandHandlerTests
         OfertaCurso oferta = NovaOferta();
         _repository.ObterPorIdAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
 
-        _reader.ListarAsync(oferta.Id, 5, Arg.Any<CancellationToken>()).Returns(new ProcessosQueCitamOfertaDeCurso([], 0, 0));
+        _reader.ListarAsync(CadastroCitadoPorProcesso.OfertaDeCurso, oferta.Id, 5, Arg.Any<CancellationToken>()).Returns(new ProcessosQueCitamCadastro([], 0, 0));
 
         Result resultado = await RemoverOfertaCursoCommandHandler.Handle(
             new RemoverOfertaCursoCommand(oferta.Id), _repository, _reader, _unitOfWork, CancellationToken.None);
@@ -70,7 +70,7 @@ public sealed class RemoverOfertaCursoCommandHandlerTests
         OfertaCurso oferta = NovaOferta();
         string[] identificadores = [.. new[] { "ps-a", "ps-b", "ps-c", "ps-d", "ps-e" }.Take(total)];
         _repository.ObterPorIdAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
-        _reader.ListarAsync(oferta.Id, 5, Arg.Any<CancellationToken>()).Returns(new ProcessosQueCitamOfertaDeCurso(identificadores, total, naoPublicados));
+        _reader.ListarAsync(CadastroCitadoPorProcesso.OfertaDeCurso, oferta.Id, 5, Arg.Any<CancellationToken>()).Returns(new ProcessosQueCitamCadastro(identificadores, total, naoPublicados));
         Result resultado = await RemoverOfertaCursoCommandHandler.Handle(new(oferta.Id), _repository, _reader, _unitOfWork, CancellationToken.None);
         resultado.Error!.Code.Should().Be(OfertaCursoErrorCodes.RemocaoBloqueadaPorProcessoSeletivo);
         resultado.Error.Message.Should().Be($"A oferta de curso {oferta.Codigo} não pode ser excluída porque é citada por {trecho}");

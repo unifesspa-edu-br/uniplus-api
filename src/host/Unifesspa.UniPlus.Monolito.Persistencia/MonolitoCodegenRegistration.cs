@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Contracts;
 
 using Wolverine;
 
@@ -25,6 +26,7 @@ public static class MonolitoCodegenRegistration
         ArgumentNullException.ThrowIfNull(opts);
 
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IUnitOfWork>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IProcessosQueCitamCadastroReader>();
 
         // Trocados em teste; o código gerado deve buscá-los no contêiner (ADR-0180).
         opts.CodeGeneration.AlwaysUseServiceLocationFor<UniPlusDbContext>();

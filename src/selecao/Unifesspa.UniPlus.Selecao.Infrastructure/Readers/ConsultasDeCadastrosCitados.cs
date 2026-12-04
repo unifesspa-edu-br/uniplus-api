@@ -1,0 +1,65 @@
+namespace Unifesspa.UniPlus.Selecao.Infrastructure.Readers;
+
+using Microsoft.EntityFrameworkCore;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Contracts;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+
+internal static class ConsultasDeCadastrosCitados
+{
+    internal static IQueryable<Guid> Consultar(UniPlusDbContext contexto, CadastroCitadoPorProcesso cadastro, Guid id) =>
+        cadastro == CadastroCitadoPorProcesso.Unidade ? Unidade(contexto, id) : ConsultarDemais(contexto, cadastro, id);
+
+    private static IQueryable<Guid> ConsultarDemais(UniPlusDbContext contexto, CadastroCitadoPorProcesso cadastro, Guid id) => cadastro switch
+    {
+        CadastroCitadoPorProcesso.OfertaDeCurso => Oferta(contexto, id),
+        CadastroCitadoPorProcesso.Modalidade => Modalidade(contexto, id),
+        CadastroCitadoPorProcesso.TipoDeDocumento => Documento(contexto, id),
+        CadastroCitadoPorProcesso.TipoDeFase => Fase(contexto, id),
+        CadastroCitadoPorProcesso.BaseLegalDoFada => Fada(contexto, id),
+        CadastroCitadoPorProcesso.ReferenciaDemografica => Demografia(contexto, id),
+        CadastroCitadoPorProcesso.CondicaoDeAtendimento => Condicao(contexto, id),
+        CadastroCitadoPorProcesso.RecursoDeAtendimento => Recurso(contexto, id),
+        _ => throw new ArgumentOutOfRangeException(nameof(cadastro)),
+    };
+
+    private static IQueryable<Guid> Oferta(UniPlusDbContext c, Guid id) =>
+        c.Set<ConfiguracaoDistribuicaoVagas>().AsNoTracking().Where(v => v.OfertaCursoOrigemId == id).Select(v => v.ProcessoSeletivoId);
+
+    private static IQueryable<Guid> Modalidade(UniPlusDbContext c, Guid id) =>
+        from v in c.Set<ConfiguracaoDistribuicaoVagas>().AsNoTracking()
+        join m in c.Set<ModalidadeSelecionada>().AsNoTracking() on v.Id equals m.ConfiguracaoDistribuicaoVagasId
+        where m.ModalidadeOrigemId == id
+        select v.ProcessoSeletivoId;
+
+    private static IQueryable<Guid> Documento(UniPlusDbContext c, Guid id) =>
+        c.Set<DocumentoExigido>().AsNoTracking().Where(d => d.TipoDocumentoOrigemId == id).Select(d => d.ProcessoSeletivoId);
+
+    private static IQueryable<Guid> Fase(UniPlusDbContext c, Guid id) =>
+        c.Set<FaseCronograma>().AsNoTracking().Where(f => f.TipoFaseOrigemId == id).Select(f => f.ProcessoSeletivoId)
+            .Union(c.Set<MotivoDeDecisaoDoProcesso>().AsNoTracking().Where(m => m.Lugar.TipoFaseOrigemId == id).Select(m => m.ProcessoSeletivoId));
+
+    private static IQueryable<Guid> Fada(UniPlusDbContext c, Guid id) =>
+        c.Set<ConfiguracaoDoFada>().AsNoTracking().Where(f => f.BaseLegalId == id).Select(f => f.ProcessoSeletivoId);
+
+    private static IQueryable<Guid> Demografia(UniPlusDbContext c, Guid id) =>
+        c.Set<ConfiguracaoDistribuicaoVagas>().AsNoTracking().Where(v => v.ReferenciaDemografica != null && v.ReferenciaDemografica.OrigemId == id).Select(v => v.ProcessoSeletivoId);
+
+    private static IQueryable<Guid> Condicao(UniPlusDbContext c, Guid id) =>
+        from a in c.Set<AtendimentoEspecializado>().AsNoTracking()
+        join item in c.Set<CondicaoOfertada>().AsNoTracking() on a.Id equals item.AtendimentoEspecializadoId
+        where item.CondicaoOrigemId == id
+        select a.ProcessoSeletivoId;
+
+    private static IQueryable<Guid> Recurso(UniPlusDbContext c, Guid id) =>
+        from a in c.Set<AtendimentoEspecializado>().AsNoTracking()
+        join item in c.Set<RecursoOfertado>().AsNoTracking() on a.Id equals item.AtendimentoEspecializadoId
+        where item.RecursoOrigemId == id
+        select a.ProcessoSeletivoId;
+
+    private static IQueryable<Guid> Unidade(UniPlusDbContext c, Guid id) =>
+        c.ProcessosSeletivos.AsNoTracking().Where(p => p.UnidadeAdministradoraOrigemId == id).Select(p => p.Id)
+            .Union(c.Set<FaseCronograma>().AsNoTracking().Where(f => f.UnidadeResponsavel != null && f.UnidadeResponsavel.OrigemId == id).Select(f => f.ProcessoSeletivoId));
+}

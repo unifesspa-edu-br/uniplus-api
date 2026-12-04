@@ -43,7 +43,7 @@ public static class ConfiguracaoCodegenRegistration
         // leitores que a Seleção usa, também internal.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITermoConsentimentoReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITipoProcessoReader>();
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<IProcessosQueCitamOfertaDeCursoReader>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IProcessosQueCitamCadastroReader>();
     }
 
     private static void UsarServiceLocationNaAutorizacao(WolverineOptions opts)

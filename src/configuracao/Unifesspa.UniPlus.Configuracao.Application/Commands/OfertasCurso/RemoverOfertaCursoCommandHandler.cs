@@ -17,7 +17,7 @@ public static class RemoverOfertaCursoCommandHandler
 
     public static async Task<Result> Handle(
         RemoverOfertaCursoCommand command, IOfertaCursoRepository repository,
-        IProcessosQueCitamOfertaDeCursoReader reader, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        IProcessosQueCitamCadastroReader reader, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(repository);
@@ -30,10 +30,10 @@ public static class RemoverOfertaCursoCommandHandler
     }
 
     private static async Task<Result> RemoverSeNaoCitadaAsync(
-        OfertaCurso oferta, IOfertaCursoRepository repository, IProcessosQueCitamOfertaDeCursoReader reader,
+        OfertaCurso oferta, IOfertaCursoRepository repository, IProcessosQueCitamCadastroReader reader,
         IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        ProcessosQueCitamOfertaDeCurso processos = await reader.ListarAsync(oferta.Id, LimiteDeProcessos, cancellationToken).ConfigureAwait(false);
+        ProcessosQueCitamCadastro processos = await reader.ListarAsync(CadastroCitadoPorProcesso.OfertaDeCurso, oferta.Id, LimiteDeProcessos, cancellationToken).ConfigureAwait(false);
         if (processos.Total > 0)
         {
             return Result.Failure(new DomainError(OfertaCursoErrorCodes.RemocaoBloqueadaPorProcessoSeletivo, MensagemDeRecusa(oferta, processos)));
@@ -44,6 +44,6 @@ public static class RemoverOfertaCursoCommandHandler
         return Result.Success();
     }
 
-    private static string MensagemDeRecusa(OfertaCurso oferta, ProcessosQueCitamOfertaDeCurso processos) =>
+    private static string MensagemDeRecusa(OfertaCurso oferta, ProcessosQueCitamCadastro processos) =>
         $"A oferta de curso {oferta.Codigo} não pode ser excluída porque é citada por {processos.Relacao()}.";
 }

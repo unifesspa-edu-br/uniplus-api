@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Readers;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-public sealed class ProcessosQueCitamOfertaDeCursoReaderTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
+public sealed class ProcessosQueCitamCadastroReaderTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
 {
     [Fact]
     public async Task ListarAsync_ComCitacoes_RetornaEmOrdemOrdinalAteOLimite()
@@ -26,7 +26,7 @@ public sealed class ProcessosQueCitamOfertaDeCursoReaderTests(ProcessoSeletivoDb
         await PersistirAsync(oferta, $"{prefixo}-b", publicado: true);
         await PersistirAsync(Guid.NewGuid(), $"{prefixo}-outra");
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
-        ProcessosQueCitamOfertaDeCurso resultado = await new ProcessosQueCitamOfertaDeCursoReader(contexto).ListarAsync(oferta, 2);
+        ProcessosQueCitamCadastro resultado = await new ProcessosQueCitamCadastroReader(contexto).ListarAsync(CadastroCitadoPorProcesso.OfertaDeCurso, oferta, 2);
         resultado.Total.Should().Be(3);
         resultado.JaPublicadosListados.Should().Equal($"{prefixo}-a", $"{prefixo}-b");
         resultado.JaPublicadosListados.Should().OnlyHaveUniqueItems();
@@ -41,10 +41,10 @@ public sealed class ProcessosQueCitamOfertaDeCursoReaderTests(ProcessoSeletivoDb
         await PersistirAsync(oferta, $"{prefixo}-ativo", publicado: true);
         await PersistirAsync(oferta, $"{prefixo}-excluido", excluido: true);
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
-        ProcessosQueCitamOfertaDeCurso resultado = await new ProcessosQueCitamOfertaDeCursoReader(contexto).ListarAsync(oferta, 5);
+        ProcessosQueCitamCadastro resultado = await new ProcessosQueCitamCadastroReader(contexto).ListarAsync(CadastroCitadoPorProcesso.OfertaDeCurso, oferta, 5);
         resultado.Total.Should().Be(1);
         resultado.JaPublicadosListados.Should().Equal($"{prefixo}-ativo");
-        (await new ProcessosQueCitamOfertaDeCursoReader(contexto).ListarAsync(Guid.NewGuid(), 5)).Total.Should().Be(0);
+        (await new ProcessosQueCitamCadastroReader(contexto).ListarAsync(CadastroCitadoPorProcesso.OfertaDeCurso, Guid.NewGuid(), 5)).Total.Should().Be(0);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public sealed class ProcessosQueCitamOfertaDeCursoReaderTests(ProcessoSeletivoDb
         string identificador = $"ps-{Guid.NewGuid():N}";
         await PersistirAsync(oferta, identificador);
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
-        ProcessosQueCitamOfertaDeCurso resultado = await new ProcessosQueCitamOfertaDeCursoReader(contexto).ListarAsync(oferta, 5);
+        ProcessosQueCitamCadastro resultado = await new ProcessosQueCitamCadastroReader(contexto).ListarAsync(CadastroCitadoPorProcesso.OfertaDeCurso, oferta, 5);
         resultado.NaoPublicados.Should().Be(1);
         resultado.JaPublicadosListados.Should().NotContain(identificador);
         resultado.TotalDeJaPublicados.Should().Be(0);
@@ -69,7 +69,7 @@ public sealed class ProcessosQueCitamOfertaDeCursoReaderTests(ProcessoSeletivoDb
         await CancelarAsync(await PersistirAsync(oferta, publicado), comVersao: true);
         await CancelarAsync(await PersistirAsync(oferta, naoPublicado), comVersao: false);
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
-        ProcessosQueCitamOfertaDeCurso resultado = await new ProcessosQueCitamOfertaDeCursoReader(contexto).ListarAsync(oferta, 5);
+        ProcessosQueCitamCadastro resultado = await new ProcessosQueCitamCadastroReader(contexto).ListarAsync(CadastroCitadoPorProcesso.OfertaDeCurso, oferta, 5);
         resultado.Total.Should().Be(2);
         resultado.TotalDeJaPublicados.Should().Be(1);
         resultado.NaoPublicados.Should().Be(1);
@@ -106,12 +106,12 @@ public sealed class ProcessosQueCitamOfertaDeCursoReaderTests(ProcessoSeletivoDb
         return processo.Id;
     }
 
-    private static Task PublicarAsync(UniPlusDbContext contexto, Guid id, bool publicado) => publicado
+    internal static Task PublicarAsync(UniPlusDbContext contexto, Guid id, bool publicado) => publicado
         ? contexto.Database.ExecuteSqlInterpolatedAsync($"UPDATE selecao.processos_seletivos SET situacao = 'PUBLICADO' WHERE id = {id}")
         : Task.CompletedTask;
 
-    private static ProcessoSeletivo NovoProcesso(string identificador) => ProcessoSeletivo.Criar(
-        "Processo de teste", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
+    internal static ProcessoSeletivo NovoProcesso(string identificador, Guid? unidade = null) => ProcessoSeletivo.Criar(
+        "Processo de teste", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, unidade ?? Guid.NewGuid(),
         UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
         LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadorLegivel.Criar(identificador).Value!);
 }
