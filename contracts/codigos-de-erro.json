@@ -2,6 +2,11 @@
   "versaoDoFormato": 1,
   "codigos": [
     {
+      "codigo": "uniplus.auth.aceite_do_termo_de_confidencialidade_pendente",
+      "status": 403,
+      "titulo": "Aceite do termo de confidencialidade pendente"
+    },
+    {
       "codigo": "uniplus.auth.forbidden",
       "status": 403,
       "titulo": "Acesso negado"
@@ -750,6 +755,11 @@
       "codigo": "uniplus.autorizacao.termo.autor_nao_identificado",
       "status": 403,
       "titulo": "Autor da operação não identificado"
+    },
+    {
+      "codigo": "uniplus.autorizacao.termo.sem_aceite_pendente",
+      "status": 409,
+      "titulo": "Não há aceite pendente"
     },
     {
       "codigo": "uniplus.autorizacao.termo.sem_versao_vigente",
