@@ -9653,6 +9653,21 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.tipo_fase.remocao_bloqueada_por_processo_seletivo",
+      "requisitos": [
+        "UNI-REQ-0601"
+      ],
+      "oQueAconteceu": [
+        "A exclusão de tipo de fase foi recusada porque sua identidade é citada em uma fase do cronograma ou em um motivo de decisão de pelo menos um processo seletivo não excluído. O processo guarda essa identidade para identificar a fase e suas regras ou o motivo de decisão; excluí-la deixaria o processo apontando para um cadastro inexistente, e um novo cadastro com o mesmo código teria outra identidade. O rascunho de processo seletivo ainda não publicado, documento de configuração em elaboração, não impede a exclusão; impedem os processos seletivos registrados que a mensagem identifica ou conta."
+      ],
+      "comoResolver": [
+        "A mensagem mostra, pelo identificador, até cinco processos já publicados que citam o tipo de fase, e informa quantos outros o citam. Os processos ainda não publicados são apenas contados, porque só quem configura processos na unidade dona pode vê-los. Num processo ainda não publicado e não cancelado, quem configura na unidade dona retira a fase do cronograma ou o motivo de decisão que cita o tipo de fase, quando permitido. Num processo publicado, alterações dependem de retificação, e um motivo de decisão mantido no histórico pode continuar impedindo a exclusão. Num processo encerrado ou cancelado, publicado antes ou não, não há retificação nem outra alteração: o tipo de fase faz parte do histórico dele e não pode ser excluído. Depois que nenhum processo não excluído citar o tipo de fase, tente excluir de novo."
+      ],
+      "ondeAparece": [
+        "Exclusão de tipo de fase"
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.tipo_fase.solicitacao_isencao_apenas_na_fase_de_isencao",
       "requisitos": [
         "UNI-REQ-0106"

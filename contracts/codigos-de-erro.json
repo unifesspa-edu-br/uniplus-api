@@ -3032,6 +3032,11 @@
       "titulo": "Origem da data do tipo de fase é obrigatória"
     },
     {
+      "codigo": "uniplus.configuracao.tipo_fase.remocao_bloqueada_por_processo_seletivo",
+      "status": 409,
+      "titulo": "Tipo de fase citado por processo seletivo"
+    },
+    {
       "codigo": "uniplus.configuracao.tipo_fase.solicitacao_isencao_apenas_na_fase_de_isencao",
       "status": 422,
       "titulo": "Apenas a fase de solicitação de isenção abre a janela de pedido de isenção"
