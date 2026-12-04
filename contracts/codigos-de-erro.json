@@ -1137,6 +1137,11 @@
       "titulo": "A condição reservada não pode ser removida"
     },
     {
+      "codigo": "uniplus.configuracao.condicao_atendimento.remocao_bloqueada_por_processo_seletivo",
+      "status": 409,
+      "titulo": "Condição de atendimento citada por processo seletivo"
+    },
+    {
       "codigo": "uniplus.configuracao.curso.codigo_formato_invalido",
       "status": 422,
       "titulo": "Código do curso fora do formato"

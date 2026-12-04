@@ -3658,6 +3658,21 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.condicao_atendimento.remocao_bloqueada_por_processo_seletivo",
+      "requisitos": [
+        "UNI-REQ-0604"
+      ],
+      "oQueAconteceu": [
+        "A exclusão de condição de atendimento foi recusada porque sua identidade é citada em oferta de atendimento especializado de pelo menos um processo seletivo não excluído. O processo guarda essa identidade para identificar as condições oferecidas para o atendimento na prova; excluí-la deixaria o processo apontando para um cadastro inexistente, e um novo cadastro com o mesmo código teria outra identidade. O rascunho de processo seletivo ainda não publicado, documento de configuração em elaboração, não impede a exclusão; impedem os processos seletivos registrados que a mensagem identifica ou conta."
+      ],
+      "comoResolver": [
+        "A mensagem mostra, pelo identificador, até cinco processos já publicados que citam a condição de atendimento, e informa quantos outros a citam. Os processos ainda não publicados são apenas contados, porque só quem configura processos na unidade dona pode vê-los. Num processo ainda não publicado e não cancelado, quem configura na unidade dona retira a condição da oferta de atendimento especializado. Num processo publicado, a retirada só é possível por retificação. Num processo encerrado ou cancelado, publicado antes ou não, não há retificação nem outra alteração: a condição de atendimento faz parte do histórico dele e não pode ser excluída. Depois que nenhum processo não excluído citar a condição de atendimento, tente excluir de novo."
+      ],
+      "ondeAparece": [
+        "Exclusão de condição de atendimento"
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.curso.codigo_formato_invalido",
       "requisitos": [],
       "oQueAconteceu": [

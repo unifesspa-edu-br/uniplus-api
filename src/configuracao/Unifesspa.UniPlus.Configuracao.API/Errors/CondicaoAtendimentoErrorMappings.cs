@@ -58,6 +58,12 @@ internal static class CondicaoAtendimentoErrorMappings
                 "uniplus.configuracao.condicao_atendimento.nao_encontrada",
                 "Condição de atendimento não encontrada")),
 
+        new(CondicaoAtendimentoErrorCodes.RemocaoBloqueadaPorProcessoSeletivo,
+            new DomainErrorMapping(
+                StatusCodes.Status409Conflict,
+                "uniplus.configuracao.condicao_atendimento.remocao_bloqueada_por_processo_seletivo",
+                "Condição de atendimento citada por processo seletivo")),
+
         new(CondicaoAtendimentoErrorCodes.RemocaoBloqueadaCodigoProtegido,
             new DomainErrorMapping(
                 StatusCodes.Status409Conflict,

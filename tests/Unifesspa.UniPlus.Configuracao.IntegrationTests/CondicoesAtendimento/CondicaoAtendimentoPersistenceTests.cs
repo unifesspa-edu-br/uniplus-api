@@ -4,6 +4,8 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using NSubstitute;
+
 using Unifesspa.UniPlus.Configuracao.Application.Commands.CondicoesAtendimento;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Contracts;
@@ -16,6 +18,7 @@ using Unifesspa.UniPlus.Configuracao.Infrastructure.Readers;
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
 /// Integração ponta-a-ponta da CondicaoAtendimentoEspecializado contra Postgres
@@ -195,8 +198,11 @@ public sealed class CondicaoAtendimentoPersistenceTests
     {
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(AdminB);
         var repository = new CondicaoAtendimentoRepository(ctx);
+        IProcessosQueCitamCadastroReader semCitacao = Substitute.For<IProcessosQueCitamCadastroReader>();
+        semCitacao.ListarAsync(CadastroCitadoPorProcesso.CondicaoDeAtendimento, id, Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(new ProcessosQueCitamCadastro([], 0, 0));
         Result resultado = await RemoverCondicaoAtendimentoCommandHandler.Handle(
-            new RemoverCondicaoAtendimentoCommand(id), repository, ctx, CancellationToken.None);
+            new RemoverCondicaoAtendimentoCommand(id), repository, semCitacao, ctx, CancellationToken.None);
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(CondicaoAtendimentoErrorCodes.RemocaoBloqueadaCodigoProtegido);
     }

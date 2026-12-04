@@ -158,7 +158,7 @@ public sealed class CondicoesAtendimentoController : ControllerBase
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }
 
-    /// <summary>Remove (soft-delete) uma condição. Exige a permissão de manutenção.</summary>
+    /// <summary>Remove uma condição não reservada e não citada por processo seletivo. Exige a permissão de manutenção.</summary>
     [HttpDelete("admin/condicoes-atendimento/{id:guid}")]
     [EndpointName("ExcluirCondicaoDeAtendimento")]
     [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.CondicoesAtendimentoManter, ResourceTipo = ResourceTiposConfiguracao.CondicaoAtendimento)]
