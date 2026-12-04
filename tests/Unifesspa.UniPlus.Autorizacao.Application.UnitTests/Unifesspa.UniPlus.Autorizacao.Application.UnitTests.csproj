@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <AdditionalFiles Include="../../BannedSymbols.txt" />
+    <None Include="../../contracts/casos-do-texto-formatado.json" Link="casos-do-texto-formatado.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
