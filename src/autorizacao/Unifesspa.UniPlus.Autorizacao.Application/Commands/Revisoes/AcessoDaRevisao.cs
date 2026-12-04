@@ -3,8 +3,10 @@ namespace Unifesspa.UniPlus.Autorizacao.Application.Commands.Revisoes;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Catalogo;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Errors;
 using Unifesspa.UniPlus.Autorizacao.Application.Permissoes;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// O que o solicitante da requisição pode fazer na revisão dos acessos: conduzi-la como Representante do controlador e
@@ -42,6 +44,20 @@ internal sealed record AcessoDaRevisao(
 
     private DecisaoDeAcesso[] DasDecisoesDeLeitura => [DecisaoConduzir, DecisaoReverProtecaoDeDados, DecisaoConsultar];
 
+    public DomainError RecusaDaLeitura() => Recusa(DasDecisoesDeLeitura, RevisaoHandlerErros.SemPermissao());
+
+    public DomainError RecusaDaDecisao() => Recusa([DecisaoConduzir, DecisaoReverProtecaoDeDados], RevisaoHandlerErros.SemPermissao());
+
+    public static DomainError RecusaDaPermissao(DecisaoDeAcesso decisao, DomainError recusa) => Recusa([decisao], recusa);
+
+    private static DomainError Recusa(IEnumerable<DecisaoDeAcesso> decisoes, DomainError recusa) =>
+        DesfechoCombinadoDoAcesso.De(decisoes) switch
+        {
+            ResultadoDoAcesso.IdentidadeIncompleta => RevisaoHandlerErros.IdentidadeIncompleta(),
+            ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente => ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente,
+            _ => recusa,
+        };
+
     /// <summary>A permissão de quem decide o item: o Representante decide os comuns, e os gestores, os de quem é Representante.</summary>
     public bool Decide(TipoDeGovernanca quemDecide) =>
         quemDecide == TipoDeGovernanca.RepresentanteDoControlador ? Conduz : ReveProtecaoDeDados;
@@ -62,12 +78,11 @@ internal sealed record AcessoDaRevisao(
 
         DecisaoDeAcesso conduzir = await AvaliarAsync(verificador, PermissaoConduzir, revisaoId, cancellationToken).ConfigureAwait(false);
 
-        return conduzir is SemSujeito
-            ? null
-            : new AcessoDaRevisao(
-                conduzir,
-                await AvaliarAsync(verificador, PermissaoReverProtecaoDeDados, revisaoId, cancellationToken).ConfigureAwait(false),
-                await AvaliarAsync(verificador, PermissaoConsultar, revisaoId, cancellationToken).ConfigureAwait(false));
+        AcessoDaRevisao acesso = new(
+            conduzir,
+            await AvaliarAsync(verificador, PermissaoReverProtecaoDeDados, revisaoId, cancellationToken).ConfigureAwait(false),
+            await AvaliarAsync(verificador, PermissaoConsultar, revisaoId, cancellationToken).ConfigureAwait(false));
+        return DesfechoCombinadoDoAcesso.De(acesso.DasDecisoesDeLeitura) == ResultadoDoAcesso.IdentidadeIncompleta ? null : acesso;
     }
 
     /// <summary>

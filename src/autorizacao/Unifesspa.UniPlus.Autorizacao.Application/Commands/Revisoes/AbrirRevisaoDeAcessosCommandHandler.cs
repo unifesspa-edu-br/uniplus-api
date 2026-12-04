@@ -42,6 +42,7 @@ public static class AbrirRevisaoDeAcessosCommandHandler
 
         return acesso.Conduz
             ? await abertura.AbrirAsync(abertaPor, cancellationToken).ConfigureAwait(false)
-            : Result<RevisaoDeAcessosDto>.Failure(RevisaoHandlerErros.SemPermissao());
+            : Result<RevisaoDeAcessosDto>.Failure(AcessoDaRevisao.RecusaDaPermissao(
+                acesso.DecisaoConduzir, RevisaoHandlerErros.SemPermissao()));
     }
 }

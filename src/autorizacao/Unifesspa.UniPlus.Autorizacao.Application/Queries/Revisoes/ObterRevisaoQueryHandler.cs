@@ -34,7 +34,7 @@ public static class ObterRevisaoQueryHandler
         await acesso.RegistrarLeituraAsync(verificador, cancellationToken).ConfigureAwait(false);
         return acesso.Le
             ? await LerAsync(leitura, query.Id, timeProvider.GetUtcNow(), IdentidadeDoToken.De(userContext), cancellationToken).ConfigureAwait(false)
-            : Result<RevisaoDeAcessosDto>.Failure(RevisaoHandlerErros.SemPermissao());
+            : Result<RevisaoDeAcessosDto>.Failure(acesso.RecusaDaLeitura());
     }
 
     private static async Task<Result<RevisaoDeAcessosDto>> LerAsync(

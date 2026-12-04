@@ -24,13 +24,13 @@ public static class ListarConcessoesQueryHandler
         {
             return new ListarConcessoesResult([], anterior, proximo);
         }
-        (DecisaoPermitida? Permitida, bool ComEmail) acesso = await LiberarAsync(verificador, itens, cancellationToken).ConfigureAwait(false);
+        (DecisaoPermitida? Permitida, bool ComEmail, ResultadoDoAcesso Resultado) acesso = await LiberarAsync(verificador, itens, cancellationToken).ConfigureAwait(false);
         return CriarResultado(itens, anterior, proximo, agora, acesso);
     }
 
     private static ListarConcessoesResult CriarResultado(
         IReadOnlyList<ConcessaoComPerfil> itens, (string SortKey, Guid Id)? anterior, (string SortKey, Guid Id)? proximo,
-        DateTimeOffset agora, (DecisaoPermitida? Permitida, bool ComEmail) acesso) =>
+        DateTimeOffset agora, (DecisaoPermitida? Permitida, bool ComEmail, ResultadoDoAcesso Resultado) acesso) =>
         acesso.Permitida is null
             ? new ListarConcessoesResult([], null, null)
             : new ListarConcessoesResult([.. itens.Select(i => ConcessaoMapping.ToDto(i, agora, acesso.ComEmail))], anterior, proximo);
@@ -43,7 +43,7 @@ public static class ListarConcessoesQueryHandler
         return repository.ListarPaginadoAsync(filtro, query.AfterSortKey, query.AfterId, query.Limit, query.Direction, cancellationToken);
     }
 
-    private static Task<(DecisaoPermitida? Permitida, bool ComEmail)> LiberarAsync(
+    private static Task<(DecisaoPermitida? Permitida, bool ComEmail, ResultadoDoAcesso Resultado)> LiberarAsync(
         IVerificadorDeAcesso verificador, IReadOnlyList<ConcessaoComPerfil> itens, CancellationToken cancellationToken) =>
         AcessoAConcessao.LiberarAsync(verificador, [.. itens.Select(static i => i.Id)], cancellationToken);
 

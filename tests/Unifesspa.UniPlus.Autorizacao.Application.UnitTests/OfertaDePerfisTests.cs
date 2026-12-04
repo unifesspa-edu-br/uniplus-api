@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Catalogo;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Errors;
 using Unifesspa.UniPlus.Autorizacao.Application.Commands.Pedidos;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 using Unifesspa.UniPlus.Autorizacao.Application.Queries.Pedidos;
@@ -59,6 +60,15 @@ public sealed class OfertaDePerfisTests
             .ListarAsync(Consulta, Externa, Verificador(ResultadoDoAcesso.Negado), CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(PedidoErrorCodes.SolicitanteNaoInstitucional);
+    }
+
+    [Fact]
+    public async Task Listar_ExternoComAceitePendente_RecusaComErroCompartilhado()
+    {
+        Result<ListarPerfisParaPedirResult> resultado = await Oferta().ListarAsync(
+            Consulta, Externa, Verificador(ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente), CancellationToken.None);
+
+        resultado.Error!.Code.Should().Be(ErrosDoAcesso.CodigoAceiteDoTermoDeConfidencialidadePendente);
     }
 
     [Fact(DisplayName = "O externo com identidade incompleta recebe a recusa de identidade")]

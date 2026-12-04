@@ -132,7 +132,7 @@ internal static class AcessoDaVersao
 
         await RegistrarAsync(verificador, acesso.DecisaoDa(etapa), cancellationToken).ConfigureAwait(false);
 
-        return acesso.Decide(etapa) ? null : semPermissao;
+        return acesso.RecusaDaEtapa(etapa, semPermissao);
     }
 
     /// <summary>Registra a decisão que governou o desfecho, permitida ou negada.</summary>
@@ -181,18 +181,20 @@ internal static class AcessoDaVersao
             decisoes.Add(await AvaliarAsync(verificador, permissao, recursoId, cancellationToken, tipoDoRecurso).ConfigureAwait(false));
         }
 
-        return decisoes.Exists(static d => d is SemSujeito)
-            ? AcessoAvaliado.SemAutorIdentificado
-            : await RegistrarODesfechoAsync(verificador, decisoes, cancellationToken).ConfigureAwait(false);
+        return await RegistrarODesfechoAsync(verificador, decisoes, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Registra o desfecho das decisões de uma só vez; o acesso é permitido quando alguma delas habilitou.</summary>
     private static async Task<AcessoAvaliado> RegistrarODesfechoAsync(
         IVerificadorDeAcesso verificador, IReadOnlyCollection<DecisaoDeAcesso> decisoes, CancellationToken cancellationToken)
     {
-        await verificador.RegistrarDesfechoAsync(decisoes, IntencaoDoRegistro.Aprovador, cancellationToken).ConfigureAwait(false);
+        ResultadoDoAcesso resultado = DesfechoCombinadoDoAcesso.De(decisoes);
+        if (resultado != ResultadoDoAcesso.IdentidadeIncompleta)
+        {
+            await verificador.RegistrarDesfechoAsync(decisoes, IntencaoDoRegistro.Aprovador, cancellationToken).ConfigureAwait(false);
+        }
 
-        return decisoes.Any(static d => d is DecisaoPermitida) ? AcessoAvaliado.Permitido : AcessoAvaliado.Negado;
+        return AcessoAvaliadoExtensions.DoResultado(resultado);
     }
 
     private static PermissionRequirement PermissaoDaEtapa(EtapaDaVersao etapa) =>

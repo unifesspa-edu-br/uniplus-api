@@ -18,18 +18,19 @@ internal static class AcessoAConcessao
     private static readonly PermissionRequirement Consultar =
         CatalogoDePermissoes<PermissaoAutorizacao>.Obter(PermissaoAutorizacao.ConcessoesConsultar).Requisito;
 
-    public static async Task<(DecisaoPermitida? Permitida, bool ComEmail)> LiberarAsync(
+    public static async Task<(DecisaoPermitida? Permitida, bool ComEmail, ResultadoDoAcesso Resultado)> LiberarAsync(
         IVerificadorDeAcesso verificador, IReadOnlyList<Guid> ids, CancellationToken cancellationToken)
     {
-        DecisaoPermitida? permitida = await AvaliarAsync(verificador, Administrar, cancellationToken).ConfigureAwait(false) as DecisaoPermitida;
-        bool comEmail = permitida is not null;
-        permitida ??= await AvaliarAsync(verificador, Consultar, cancellationToken).ConfigureAwait(false) as DecisaoPermitida;
-        if (permitida is not null)
+        DecisaoDeAcesso administracao = await AvaliarAsync(verificador, Administrar, cancellationToken).ConfigureAwait(false);
+        DecisaoDeAcesso consulta = administracao is DecisaoPermitida ? administracao
+            : await AvaliarAsync(verificador, Consultar, cancellationToken).ConfigureAwait(false);
+        DecisaoPermitida? permitida = administracao as DecisaoPermitida ?? consulta as DecisaoPermitida;
+        if (permitida is not null && ids.Count > 0)
         {
             await verificador.RegistrarParaCadaAsync(permitida, ResourceTiposAutorizacao.Concessao, ids, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        return (permitida, comEmail);
+        return (permitida, administracao is DecisaoPermitida, DesfechoCombinadoDoAcesso.De([administracao, consulta]));
     }
 
     private static Task<DecisaoDeAcesso> AvaliarAsync(

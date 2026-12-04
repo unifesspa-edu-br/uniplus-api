@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Autorizacao.Application.Commands.Perfis;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Errors;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.Domain.Errors;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -43,15 +44,27 @@ internal sealed record AcessoDasEtapas(DecisaoDeAcesso DecisaoDaGestao, DecisaoD
         if (!Habilitado || etapa is null)
         {
             await RegistrarDoDesfechoAsync(verificador, cancellationToken).ConfigureAwait(false);
-            return Result<EtapaDaVersao>.Failure(Habilitado ? PerfilErros.EtapaInvalida() : PerfilErros.SemPermissaoNaEtapa());
+            return Result<EtapaDaVersao>.Failure(Habilitado ? PerfilErros.EtapaInvalida() : RecusaSemEtapa());
         }
 
         await AcessoDaVersao.RegistrarAsync(verificador, DecisaoDa(etapa.Value), cancellationToken).ConfigureAwait(false);
 
         return Decide(etapa.Value)
             ? Result<EtapaDaVersao>.Success(etapa.Value)
-            : Result<EtapaDaVersao>.Failure(PerfilErros.EtapaInvalida());
+            : Result<EtapaDaVersao>.Failure(RecusaDaEtapa(etapa.Value, PerfilErros.EtapaInvalida())!);
     }
+
+    public DomainError RecusaSemEtapa() => DesfechoCombinadoDoAcesso.De([DecisaoDaGestao, DecisaoDaProtecaoDeDados])
+        == ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente
+            ? ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente
+            : PerfilErros.SemPermissaoNaEtapa();
+
+    public DomainError? RecusaDaEtapa(EtapaDaVersao etapa, DomainError semPermissao) => DecisaoDa(etapa).Resultado switch
+    {
+        ResultadoDoAcesso.Permitido => null,
+        ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente => ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente,
+        _ => semPermissao,
+    };
 
     /// <summary>
     /// Registra o desfecho quando nenhuma etapa o governou: as decisões permitidas que habilitaram ou, se nenhuma
