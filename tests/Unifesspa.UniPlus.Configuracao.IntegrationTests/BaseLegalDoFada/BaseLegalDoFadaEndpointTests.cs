@@ -259,7 +259,7 @@ public sealed class BaseLegalDoFadaEndpointTests
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
-    [Fact(DisplayName = "DELETE desativa (soft-delete): some do GET por id e não é mais recuperável")]
+    [Fact(DisplayName = "DELETE exclui: o GET por id retorna 404")]
     public async Task Remover_ComAuth_FazSoftDelete()
     {
         using HttpClient client = _fixture.Factory.CreateClient();
