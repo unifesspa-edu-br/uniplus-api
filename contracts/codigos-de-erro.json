@@ -2472,6 +2472,11 @@
       "titulo": "Percentual fora do intervalo válido (0 a 100)"
     },
     {
+      "codigo": "uniplus.configuracao.referencia_reserva_demografica.remocao_bloqueada_por_processo_seletivo",
+      "status": 409,
+      "titulo": "Referência demográfica citada por processo seletivo"
+    },
+    {
       "codigo": "uniplus.configuracao.termo_consentimento.base_legal_tamanho",
       "status": 422,
       "titulo": "Tamanho da base legal do rascunho inválido"

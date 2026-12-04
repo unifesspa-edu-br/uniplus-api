@@ -158,7 +158,7 @@ public sealed class ReferenciasReservaDemograficaController : ControllerBase
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }
 
-    /// <summary>Remove (soft-delete) uma referência. Exige a permissão de manutenção.</summary>
+    /// <summary>Remove uma referência não citada por processo seletivo. Exige a permissão de manutenção.</summary>
     [HttpDelete("admin/referencias-reserva-demografica/{id:guid}")]
     [EndpointName("ExcluirReferenciaDaReservaDemografica")]
     [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.ReferenciasReservaDemograficaManter, ResourceTipo = ResourceTiposConfiguracao.ReferenciaReservaDemografica)]
@@ -166,6 +166,7 @@ public sealed class ReferenciasReservaDemograficaController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Remover(Guid id, CancellationToken cancellationToken)
     {
         Result resultado = await _commandBus
