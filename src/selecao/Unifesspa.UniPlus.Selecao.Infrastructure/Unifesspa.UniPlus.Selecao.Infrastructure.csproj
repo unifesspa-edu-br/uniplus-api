@@ -48,6 +48,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\shared\Unifesspa.UniPlus.Infrastructure.Core\Unifesspa.UniPlus.Infrastructure.Core.csproj" />
+    <ProjectReference Include="..\Unifesspa.UniPlus.Selecao.Contracts\Unifesspa.UniPlus.Selecao.Contracts.csproj" />
     <ProjectReference Include="..\Unifesspa.UniPlus.Selecao.Application\Unifesspa.UniPlus.Selecao.Application.csproj" />
   </ItemGroup>
 

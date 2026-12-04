@@ -12,6 +12,7 @@
   <Folder Name="/src/selecao/">
     <Project Path="src/selecao/Unifesspa.UniPlus.Selecao.API/Unifesspa.UniPlus.Selecao.API.csproj" />
     <Project Path="src/selecao/Unifesspa.UniPlus.Selecao.Application/Unifesspa.UniPlus.Selecao.Application.csproj" />
+    <Project Path="src/selecao/Unifesspa.UniPlus.Selecao.Contracts/Unifesspa.UniPlus.Selecao.Contracts.csproj" />
     <Project Path="src/selecao/Unifesspa.UniPlus.Selecao.Domain/Unifesspa.UniPlus.Selecao.Domain.csproj" />
     <Project Path="src/selecao/Unifesspa.UniPlus.Selecao.Infrastructure/Unifesspa.UniPlus.Selecao.Infrastructure.csproj" />
   </Folder>

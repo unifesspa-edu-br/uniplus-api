@@ -1224,6 +1224,7 @@
           "Unifesspa.UniPlus.Configuracao.Domain": "[1.0.0, )",
           "Unifesspa.UniPlus.Governance.Contracts": "[1.0.0, )",
           "Unifesspa.UniPlus.Kernel": "[1.0.0, )",
+          "Unifesspa.UniPlus.Selecao.Contracts": "[1.0.0, )",
           "WolverineFx": "[5.41.1, )"
         }
       },
@@ -1295,6 +1296,12 @@
         "type": "Project"
       },
       "unifesspa.uniplus.regras": {
+        "type": "Project",
+        "dependencies": {
+          "Unifesspa.UniPlus.Kernel": "[1.0.0, )"
+        }
+      },
+      "unifesspa.uniplus.selecao.contracts": {
         "type": "Project",
         "dependencies": {
           "Unifesspa.UniPlus.Kernel": "[1.0.0, )"

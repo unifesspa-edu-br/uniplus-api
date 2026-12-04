@@ -49,6 +49,7 @@ internal static class ArquiteturaDasTravas
             typeof(Unifesspa.UniPlus.Publicacoes.Infrastructure.PublicacoesInfrastructureRegistration).Assembly,
             typeof(Unifesspa.UniPlus.Selecao.API.Authorization.ExigeLeituraDoProcessoAttribute).Assembly,
             typeof(Unifesspa.UniPlus.Selecao.Application.Abstractions.AcervoPublicoIndisponivelException).Assembly,
+            typeof(Unifesspa.UniPlus.Selecao.Contracts.SelecaoContractsAssemblyMarker).Assembly,
             typeof(Unifesspa.UniPlus.Selecao.Domain.Entities.AnexoDoAtoDoProcesso).Assembly,
             typeof(Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization.ComparadorLexicograficoDeBytes).Assembly,
             typeof(ArquiteturaDasTravas).Assembly,

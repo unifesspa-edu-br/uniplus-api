@@ -937,6 +937,12 @@
           "WolverineFx": "[5.41.1, )"
         }
       },
+      "unifesspa.uniplus.selecao.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Unifesspa.UniPlus.Kernel": "[1.0.0, )"
+        }
+      },
       "unifesspa.uniplus.selecao.domain": {
         "type": "Project",
         "dependencies": {
@@ -958,7 +964,8 @@
           "Refit": "[15.2.0, )",
           "Refit.HttpClientFactory": "[15.2.0, )",
           "Unifesspa.UniPlus.Infrastructure.Core": "[1.0.0, )",
-          "Unifesspa.UniPlus.Selecao.Application": "[1.0.0, )"
+          "Unifesspa.UniPlus.Selecao.Application": "[1.0.0, )",
+          "Unifesspa.UniPlus.Selecao.Contracts": "[1.0.0, )"
         }
       },
       "unifesspa.uniplus.verificador.contratos": {
