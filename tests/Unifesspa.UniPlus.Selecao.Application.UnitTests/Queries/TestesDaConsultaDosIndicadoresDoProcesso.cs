@@ -8,6 +8,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Errors;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
@@ -92,6 +93,19 @@ public sealed class TestesDaConsultaDosIndicadoresDoProcesso
         resultado.Error!.Code.Should().Be(AcessoAoProcesso.NaoEncontrado().Code);
         await cenario.Leitor.DidNotReceiveWithAnyArgs().LerAsync(default, default);
         await ConferirPermissaoAsync(cenario.Verificador, PermissaoSelecao.ProcessosConfigurar);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ProcessoComAceitePendente_DevolveErroCompartilhadoSemConsultarContagens(bool rascunho)
+    {
+        Cenario cenario = CriarCenario(estaEmRascunho: rascunho, acesso: ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente);
+
+        Result<IndicadoresDoProcessoDto> resultado = await ExecutarAsync(cenario);
+
+        resultado.Error.Should().BeEquivalentTo(ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente);
+        await ConferirAusenciaDeLeiturasAdicionaisAsync(cenario);
     }
 
     [Fact(DisplayName = "Processo publicado sem permissão de acompanhar é ocultado como inexistente")]

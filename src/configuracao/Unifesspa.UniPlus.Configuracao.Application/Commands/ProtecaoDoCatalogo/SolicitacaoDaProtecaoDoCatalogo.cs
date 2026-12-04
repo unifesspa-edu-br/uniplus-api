@@ -101,7 +101,7 @@ public sealed class SolicitacaoDaProtecaoDoCatalogo
         }
 
         await decidido.Value.RegistrarRecusaDosCadastrosAsync(verificador, tipos: true, dados: true, cancellationToken).ConfigureAwait(false);
-        return Result<AcessoAoCatalogoDeProtecao>.Failure(AcessoAoCatalogoDeProtecao.SemPermissao);
+        return Result<AcessoAoCatalogoDeProtecao>.Failure(decidido.Value.ErroDosCadastros(tipos: true, dados: true));
     }
 
     private static async Task<Result> ConferirCadastrosAsync(
@@ -112,7 +112,7 @@ public sealed class SolicitacaoDaProtecaoDoCatalogo
         if ((pedeTipos && !acesso.ManterTipos) || (pedeDados && !acesso.ManterDados))
         {
             await acesso.RegistrarRecusaDosCadastrosAsync(verificador, pedeTipos, pedeDados, cancellationToken).ConfigureAwait(false);
-            return Result.Failure(AcessoAoCatalogoDeProtecao.SemPermissao);
+            return Result.Failure(acesso.ErroDosCadastros(pedeTipos, pedeDados));
         }
 
         return Result.Success();

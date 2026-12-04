@@ -36,6 +36,20 @@ public sealed class AcessoAoProcessoUnidadesTests
         resultado.Should().Equal(permitida);
     }
 
+    [Fact]
+    public async Task UnidadesOndeConfigura_AceitePendente_OmiteUnidadeDaListagem()
+    {
+        Guid unidade = Guid.CreateVersion7();
+        IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
+        verificador.PodeAsync(default!, default, default).ReturnsForAnyArgs(
+            ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente);
+
+        Guid[] resultado = await AcessoAoProcesso.UnidadesOndeConfiguraAsync(
+            verificador, [Concessao(unidade)], CancellationToken.None);
+
+        resultado.Should().BeEmpty();
+    }
+
     private static ConcessaoAtiva Concessao(Guid? unidade) =>
         new(Guid.CreateVersion7(), Guid.CreateVersion7(), null, "Perfil", unidade, unidade is null, null, []);
 }

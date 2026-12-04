@@ -49,7 +49,7 @@ public static class ListarProtecaoDoCatalogoQueryHandler
         Result<AcessoAoCatalogoDeProtecao> decidido = await AcessoAoCatalogoDeProtecao.VerificarAsync(verificador, cancellationToken).ConfigureAwait(false);
         if (decidido.IsFailure || !decidido.Value.Algum)
         {
-            return Result<AcessoAoCatalogoDeProtecao>.Failure(decidido.Error ?? AcessoAoCatalogoDeProtecao.SemPermissao);
+            return Result<AcessoAoCatalogoDeProtecao>.Failure(decidido.Error ?? decidido.Value.ErroDaConsulta);
         }
 
         await decidido.Value.RegistrarLeituraAsync(verificador, cancellationToken).ConfigureAwait(false);

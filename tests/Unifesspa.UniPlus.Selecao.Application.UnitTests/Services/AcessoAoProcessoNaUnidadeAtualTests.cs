@@ -6,10 +6,12 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Errors;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 public sealed class AcessoAoProcessoNaUnidadeAtualTests
 {
@@ -78,5 +80,28 @@ public sealed class AcessoAoProcessoNaUnidadeAtualTests
         Result resultado = await Exigir();
 
         resultado.Error!.Code.Should().Be(ProcessoSeletivoErrorCodes.ImpedidoPorInscricaoNoProcesso);
+    }
+    [Fact]
+    public async Task ExigirNaUnidadeAtual_AceitePendente_RecusaComErroCompartilhado()
+    {
+        Decide(ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente);
+
+        Result resultado = await Exigir();
+
+        resultado.Error.Should().BeEquivalentTo(ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente);
+    }
+
+    [Fact]
+    public async Task ExigirNaFase_AceitePendente_PreservaDesfecho()
+    {
+        Guid faseId = Guid.CreateVersion7();
+        IUnidadeDaFaseNaVersaoVigente fases = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
+        fases.DaFaseAsync(_processoId, faseId, Arg.Any<CancellationToken>()).Returns(new UnidadeDaFase(faseId, _unidadeId));
+        Decide(ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente);
+
+        ResultadoDoAcesso resultado = await AcessoAoProcesso.ExigirNaFaseAsync(
+            _verificador, fases, _processoId, faseId, PermissaoSelecao.ProcessosConfigurar, CancellationToken.None);
+
+        resultado.Should().Be(ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente);
     }
 }

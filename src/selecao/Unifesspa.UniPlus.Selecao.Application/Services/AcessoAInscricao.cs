@@ -120,9 +120,7 @@ public static class AcessoAInscricao
         ArgumentNullException.ThrowIfNull(recusada);
         ArgumentNullException.ThrowIfNull(naoEncontrada);
 
-        return recusada.Resultado is ResultadoDoAcesso.IdentidadeIncompleta or ResultadoDoAcesso.Impedido
-            ? AcessoAoProcesso.Recusa(recusada.Resultado)
-            : naoEncontrada;
+        return AcessoAoProcesso.RecusaOuNaoEncontrado(recusada.Resultado, naoEncontrada);
     }
 }
 

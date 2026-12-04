@@ -96,9 +96,7 @@ public static class ObterIndicadoresDoProcessoQueryHandler
                 cancellationToken).ConfigureAwait(false);
 
     private static DomainError ErroDoAcesso(ResultadoDoAcesso acesso) =>
-        acesso is ResultadoDoAcesso.Impedido or ResultadoDoAcesso.IdentidadeIncompleta
-            ? AcessoAoProcesso.Recusa(acesso)
-            : AcessoAoProcesso.NaoEncontrado();
+        AcessoAoProcesso.RecusaOuNaoEncontrado(acesso, AcessoAoProcesso.NaoEncontrado());
 
     private static async Task<Result<IndicadoresDoProcessoDto>> MontarRespostaAsync(
         Guid processoSeletivoId,

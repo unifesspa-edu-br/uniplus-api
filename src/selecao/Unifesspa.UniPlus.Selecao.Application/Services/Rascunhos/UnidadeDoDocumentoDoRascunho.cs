@@ -51,11 +51,8 @@ public sealed class UnidadeDoDocumentoDoRascunho(IUnidadeReader unidades, IVerif
                 id => AcessoAoProcesso.ResourceDoProcesso(id, processoId: null), cancellationToken)
             .ConfigureAwait(false);
 
-        return acesso switch
-        {
-            ResultadoDoAcesso.Permitido => Result<UnidadeView>.Success(unidade!),
-            ResultadoDoAcesso.Negado => Result<UnidadeView>.Failure(ForaDaPermissao),
-            _ => Result<UnidadeView>.Failure(AcessoAoProcesso.Recusa(acesso)),
-        };
+        return acesso == ResultadoDoAcesso.Permitido
+            ? Result<UnidadeView>.Success(unidade!)
+            : Result<UnidadeView>.Failure(AcessoAoProcesso.RecusaOuNaoEncontrado(acesso, ForaDaPermissao));
     }
 }

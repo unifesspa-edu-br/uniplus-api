@@ -4,6 +4,10 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using NSubstitute;
+
+using Unifesspa.UniPlus.Authorization.Contracts;
+
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
@@ -21,6 +25,24 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport.Consult
 /// </summary>
 public sealed class ObterInscricaoAdministrativaProjecaoDosDadosTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DadoPessoal_AceitePendente_OmiteOItem(bool pendente)
+    {
+        DecisoesDeAcessoDeTeste persona = new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPessoaisConsultar);
+        if (pendente)
+        {
+            PermissionRequirement requisito = PermissaoSelecao.DadosPessoaisConsultar.Requisito;
+            persona.Verificador.AvaliarAsync(requisito, Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
+                .Returns(DecisaoDeAcessoDeTeste.Tomada(ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente, requisito));
+        }
+
+        InscricaoAdministrativaDto dto = await ConsultarDto(DeFernanda(), persona);
+
+        ItensDe(dto).Any(static item => item.DadoCodigo == "NOME").Should().Be(!pendente);
+    }
+
     [Fact(DisplayName = "Kevin com dados pessoais e identificadores e sem sensíveis recebe nome e CPF mascarado, sem o tipo de deficiência e sem indício de omissão")]
     public async Task DadoSensivel_OmitidoParaQuemNaoTemAPermissao()
     {
