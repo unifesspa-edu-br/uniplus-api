@@ -110,6 +110,8 @@ internal static class ExcecoesDeAcessoDasAcoes
         Acao(typeof(PedidosDeConcessaoController), nameof(PedidosDeConcessaoController.Aceitar)),
         Acao(typeof(AnexosDoPedidoController), nameof(AnexosDoPedidoController.EnviarAnexo)),
         Acao(typeof(AnexosDoPedidoController), nameof(AnexosDoPedidoController.ConfirmarAnexo)),
+        Acao(typeof(AceitesDoTermoController), nameof(AceitesDoTermoController.ListarAceitesPendentes)),
+        Acao(typeof(AceitesDoTermoController), nameof(AceitesDoTermoController.AceitarVersaoDoTermoDeResponsabilidade)),
         Acao(typeof(TermosDeResponsabilidadeController), nameof(TermosDeResponsabilidadeController.ObterTermoDeResponsabilidadeVigente)),
         Acao(typeof(TermosDeResponsabilidadeController), nameof(TermosDeResponsabilidadeController.ObterVersaoDoTermoDeResponsabilidade)),
         Acao(typeof(PedidosDeConcessaoController), nameof(PedidosDeConcessaoController.Cancelar)),
