@@ -2442,6 +2442,11 @@
       "titulo": "Tamanho do nome do recurso de acessibilidade inválido"
     },
     {
+      "codigo": "uniplus.configuracao.recurso_acessibilidade.remocao_bloqueada_por_processo_seletivo",
+      "status": 409,
+      "titulo": "Recurso de atendimento citado por processo seletivo"
+    },
+    {
       "codigo": "uniplus.configuracao.referencia_reserva_demografica.base_legal_obrigatoria",
       "status": 422,
       "titulo": "Base legal é obrigatória"

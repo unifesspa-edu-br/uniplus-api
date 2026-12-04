@@ -52,6 +52,12 @@ internal static class RecursoAcessibilidadeErrorMappings
                 "uniplus.configuracao.recurso_acessibilidade.descricao_tamanho",
                 "Tamanho da descrição do recurso de acessibilidade inválido")),
 
+        new(RecursoAcessibilidadeErrorCodes.RemocaoBloqueadaPorProcessoSeletivo,
+            new DomainErrorMapping(
+                StatusCodes.Status409Conflict,
+                "uniplus.configuracao.recurso_acessibilidade.remocao_bloqueada_por_processo_seletivo",
+                "Recurso de atendimento citado por processo seletivo")),
+
         new(RecursoAcessibilidadeErrorCodes.NaoEncontrado,
             new DomainErrorMapping(
                 StatusCodes.Status404NotFound,

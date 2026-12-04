@@ -7837,6 +7837,21 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.recurso_acessibilidade.remocao_bloqueada_por_processo_seletivo",
+      "requisitos": [
+        "UNI-REQ-0605"
+      ],
+      "oQueAconteceu": [
+        "A exclusão de recurso de atendimento foi recusada porque sua identidade é citada em oferta de atendimento especializado de pelo menos um processo seletivo não excluído. O processo guarda essa identidade para identificar os recursos de acessibilidade oferecidos para a prova; excluí-la deixaria o processo apontando para um cadastro inexistente, e um novo cadastro com o mesmo código teria outra identidade. O rascunho de processo seletivo ainda não publicado, documento de configuração em elaboração, não impede a exclusão; impedem os processos seletivos registrados que a mensagem identifica ou conta."
+      ],
+      "comoResolver": [
+        "A mensagem mostra, pelo identificador, até cinco processos já publicados que citam o recurso de atendimento, e informa quantos outros o citam. Os processos ainda não publicados são apenas contados, porque só quem configura processos na unidade dona pode vê-los. Num processo ainda não publicado e não cancelado, quem configura na unidade dona retira o recurso da oferta de atendimento especializado. Num processo publicado, a retirada só é possível por retificação. Num processo encerrado ou cancelado, publicado antes ou não, não há retificação nem outra alteração: o recurso de atendimento faz parte do histórico dele e não pode ser excluído. Depois que nenhum processo não excluído citar o recurso de atendimento, tente excluir de novo."
+      ],
+      "ondeAparece": [
+        "Exclusão de recurso de atendimento"
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.referencia_reserva_demografica.base_legal_obrigatoria",
       "requisitos": [],
       "oQueAconteceu": [
