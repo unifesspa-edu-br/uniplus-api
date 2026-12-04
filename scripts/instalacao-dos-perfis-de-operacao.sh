@@ -99,6 +99,27 @@ renovar_token_se_preciso() {
     guardar_token "$resposta"
 }
 
+conferir_termo() {
+    local pendencias status
+    pendencias=$(curl -fsS -H "Accept: $MIDIA_DAS_PENDENCIAS_DO_TERMO" \
+        -K <(printf 'header = "Authorization: Bearer %s"\n' "$ACCESS_TOKEN") \
+        "$API_URL/api/autorizacao/aceites-pendentes") \
+        || fail "não foi possível consultar as pendências do termo."
+    jq -e 'type == "array"' <<< "$pendencias" >/dev/null \
+        || fail "não foi possível entender as pendências do termo."
+    status=$(curl -sS -o /dev/null -w '%{http_code}' \
+        -K <(printf 'header = "Authorization: Bearer %s"\n' "$ACCESS_TOKEN") \
+        "$API_URL/api/autorizacao/termos-de-responsabilidade/vigente") \
+        || fail "não foi possível consultar o termo vigente."
+    case "$status" in
+        200) ;;
+        404) fail "publique a versão 1 do termo pela tela ou pela rota de publicação antes de continuar." ;;
+        *) fail "não foi possível consultar o termo vigente (HTTP $status)." ;;
+    esac
+    jq -e 'length == 0' <<< "$pendencias" >/dev/null \
+        || fail "aceite o termo pela tela antes de continuar."
+}
+
 total_de_perfis() { jq length "$PERFIS_DE_OPERACAO"; }
 campo_do_perfil() { jq -r ".[$1].$2" "$PERFIS_DE_OPERACAO"; }
 permissoes_do_perfil() { jq -c ".[$1].permissoes" "$PERFIS_DE_OPERACAO"; }
@@ -186,6 +207,7 @@ etapa_criar() {
     exigir_parametro PROTOCOLO_DO_DOCUMENTO
     [ -s "$DOCUMENTO_INSTITUIDOR" ] || fail "o documento instituidor '$DOCUMENTO_INSTITUIDOR' não existe ou está vazio."
     entrar_com_codigo_de_dispositivo
+    conferir_termo
     planejar_perfis
     for ((i = 0; i < $(total_de_perfis); i++)); do executar_acao "$i"; done
     relatar_pendencias
@@ -242,6 +264,7 @@ conferir_perfil() {
 etapa_conferir() {
     local i pedidos saida=0
     entrar_com_codigo_de_dispositivo
+    conferir_termo
     renovar_token_se_preciso
     pedidos=$(listar_paginas "$ACCESS_TOKEN" "/api/autorizacao/perfis-para-pedido?limit=100")
     for ((i = 0; i < $(total_de_perfis); i++)); do
