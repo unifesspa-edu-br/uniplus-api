@@ -21,5 +21,6 @@ public static class CondicaoAtendimentoErrorCodes
     public const string NomeTamanho = "CondicaoAtendimento.NomeTamanho";
     public const string DescricaoTamanho = "CondicaoAtendimento.DescricaoTamanho";
     public const string NaoEncontrada = "CondicaoAtendimento.NaoEncontrada";
+    public const string RemocaoBloqueadaPorProcessoSeletivo = "CondicaoAtendimento.RemocaoBloqueadaPorProcessoSeletivo";
     public const string RemocaoBloqueadaCodigoProtegido = "CondicaoAtendimento.RemocaoBloqueadaCodigoProtegido";
 }
