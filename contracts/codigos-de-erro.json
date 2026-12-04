@@ -907,6 +907,11 @@
       "titulo": "Base legal do Fator de Atenuação das Desigualdades de Acesso (FADA) não encontrada"
     },
     {
+      "codigo": "uniplus.configuracao.base_legal_do_fada.remocao_bloqueada_por_processo_seletivo",
+      "status": 409,
+      "titulo": "Base legal do FADA citada por processo seletivo"
+    },
+    {
       "codigo": "uniplus.configuracao.base_legal_do_fada.sem_municipios",
       "status": 422,
       "titulo": "A base legal do Fator de Atenuação das Desigualdades de Acesso (FADA) deve abranger pelo menos um município"

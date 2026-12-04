@@ -2976,6 +2976,21 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.base_legal_do_fada.remocao_bloqueada_por_processo_seletivo",
+      "requisitos": [
+        "UNI-REQ-0602"
+      ],
+      "oQueAconteceu": [
+        "A exclusão de base legal do Fator de Atenuação das Desigualdades de Acesso (FADA) foi recusada porque sua identidade é citada em configuração do FADA de pelo menos um processo seletivo não excluído. O processo guarda essa identidade para identificar a base legal e os municípios usados na configuração do FADA; excluí-la deixaria o processo apontando para um cadastro inexistente, e um novo cadastro com o mesmo código teria outra identidade. O rascunho de processo seletivo ainda não publicado, documento de configuração em elaboração, não impede a exclusão; impedem os processos seletivos registrados que a mensagem identifica ou conta."
+      ],
+      "comoResolver": [
+        "A mensagem mostra, pelo identificador, até cinco processos já publicados que citam a base legal do FADA, e informa quantos outros a citam. Os processos ainda não publicados são apenas contados, porque só quem configura processos na unidade dona pode vê-los. Num processo ainda não publicado e não cancelado, quem configura na unidade dona retira ou substitui a base legal na configuração do FADA. Num processo publicado, a retirada só é possível por retificação. Num processo encerrado ou cancelado, publicado antes ou não, não há retificação nem outra alteração: a base legal do FADA faz parte do histórico dele e não pode ser excluída. Depois que nenhum processo não excluído citar a base legal do FADA, tente excluir de novo."
+      ],
+      "ondeAparece": [
+        "Exclusão de base legal do Fator de Atenuação das Desigualdades de Acesso (FADA)"
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.base_legal_do_fada.sem_municipios",
       "requisitos": [],
       "oQueAconteceu": [

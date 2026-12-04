@@ -63,6 +63,12 @@ internal static class BaseLegalDoFadaErrorMappings
                 "uniplus.configuracao.base_legal_do_fada.municipio_invalido",
                 "Município informado é inválido")),
 
+        new(BaseLegalDoFadaErrorCodes.RemocaoBloqueadaPorProcessoSeletivo,
+            new DomainErrorMapping(
+                StatusCodes.Status409Conflict,
+                "uniplus.configuracao.base_legal_do_fada.remocao_bloqueada_por_processo_seletivo",
+                "Base legal do FADA citada por processo seletivo")),
+
         new(BaseLegalDoFadaErrorCodes.NaoEncontrado,
             new DomainErrorMapping(
                 StatusCodes.Status404NotFound,

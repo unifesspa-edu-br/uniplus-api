@@ -144,6 +144,7 @@ public sealed class BaseLegalDoFadaController : ControllerBase
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }
 
+    /// <summary>Exclui a base legal do FADA quando não é citada por processo seletivo.</summary>
     [HttpDelete("admin/bases-legais-fada/{id:guid}")]
     [EndpointName("ExcluirBaseLegalDoFada")]
     [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.BaseLegalDoFadaManter, ResourceTipo = ResourceTiposConfiguracao.BaseLegalDoFada)]
@@ -151,6 +152,7 @@ public sealed class BaseLegalDoFadaController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Remover(Guid id, CancellationToken cancellationToken)
     {
         Result resultado = await _commandBus
