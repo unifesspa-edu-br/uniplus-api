@@ -70,17 +70,4 @@ public sealed class TermoDeConfidencialidadeTests
         publicar.Should().Throw<InvalidOperationException>();
     }
 
-    [Fact(DisplayName = "A exceção da instalação registra a ausência de termo ou a vigente lida")]
-    public void TermoNaInstalacao_RegistraASituacao()
-    {
-        VersaoDoTermoDeConfidencialidade vigente = TermosDeTeste.Publicada();
-
-        TermoNaInstalacao sem = TermoNaInstalacao.Registrar(Guid.NewGuid(), null, TermosDeTeste.PublicadoEm);
-        TermoNaInstalacao com = TermoNaInstalacao.Registrar(Guid.NewGuid(), vigente, TermosDeTeste.PublicadoEm);
-
-        sem.Situacao.Should().Be(Enums.SituacaoDoTermoNaInstalacao.SemTermoPublicado);
-        sem.VersaoDoTermoDeConfidencialidadeId.Should().BeNull();
-        com.Situacao.Should().Be(Enums.SituacaoDoTermoNaInstalacao.TermoVigenteSemAceite);
-        com.Numero.Should().Be(1);
-    }
 }

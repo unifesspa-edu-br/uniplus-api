@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>Quando o perfil do pedido exige o termo de responsabilidade (ADR-0162).</summary>
 public static class ExigenciaDoTermo
@@ -15,6 +16,14 @@ public static class ExigenciaDoTermo
         ArgumentNullException.ThrowIfNull(perfil);
 
         return perfil.Governanca is not null || perfil.Protegido(catalogo);
+    }
+
+    /// <summary>As permissões exigem o termo quando alguma trata dados pessoais.</summary>
+    public static bool DasPermissoes(IEnumerable<string> permissoes, ICatalogoDePermissoesConsultavel catalogo)
+    {
+        ArgumentNullException.ThrowIfNull(permissoes);
+        ArgumentNullException.ThrowIfNull(catalogo);
+        return permissoes.Any(codigo => catalogo.Sensibilidade(codigo) >= ClassificacaoDeProtecao.Pessoal);
     }
 
     /// <summary>O perfil que o aprovador avaliou exige o termo: a segunda etapa de aprovação ou a governança.</summary>

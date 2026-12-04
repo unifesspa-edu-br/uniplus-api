@@ -13,12 +13,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// como valer.
 /// </summary>
 /// <remarks>
-/// A ordem de travas é a única de todo caminho que concede ou revoga concessão de governança: o perfil de gestor, a
-/// vigência do termo de responsabilidade (compartilhada), as pessoas dos gestores, em ordem de emissor e <c>contaId</c>, e por
-/// último a trava dos gestores, que a revogação também toma depois da pessoa. A instalação não confere a incompatibilidade
-/// dos papéis: sem gestor ativo não há outra designação de governança vigente, porque toda designação passa pela aprovação
-/// de um gestor e a revogação mantém o mínimo de dois. Os gestores instalados não aceitam o termo: a exceção fica registrada
-/// com a vigência lida, e a instalação segue (ADR-0162).
+/// A ordem de travas é perfil de gestor, pessoas dos gestores em ordem de emissor e conta e trava dos gestores.
+/// A instalação não confere incompatibilidade de papéis porque não há gestor ativo para ter aprovado outra designação.
 /// </remarks>
 public sealed class ConcessaoDosGestores
 {
@@ -27,34 +23,30 @@ public sealed class ConcessaoDosGestores
     private readonly ICatalogoDePermissoesConsultavel _catalogo;
     private readonly IIncompatibilidadeDosPapeis _papeis;
     private readonly IUnitOfWork _unitOfWork;
-    private readonly ITermoDeConfidencialidadeRepository _termos;
 
     public ConcessaoDosGestores(
         IInstalacaoRepository instalacoes,
         IConcessaoRepository concessoes,
         ICatalogoDePermissoesConsultavel catalogo,
         IIncompatibilidadeDosPapeis papeis,
-        IUnitOfWork unitOfWork,
-        ITermoDeConfidencialidadeRepository termos)
+        IUnitOfWork unitOfWork)
     {
         ArgumentNullException.ThrowIfNull(instalacoes);
         ArgumentNullException.ThrowIfNull(concessoes);
         ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(papeis);
         ArgumentNullException.ThrowIfNull(unitOfWork);
-        ArgumentNullException.ThrowIfNull(termos);
 
         _instalacoes = instalacoes;
         _concessoes = concessoes;
         _catalogo = catalogo;
         _papeis = papeis;
         _unitOfWork = unitOfWork;
-        _termos = termos;
     }
 
     internal async Task<Result> ConcederAsync(Instalacao instalacao, Identidade autor, DateTimeOffset agora, CancellationToken cancellationToken)
     {
-        (Perfil perfil, VersaoDoTermoDeConfidencialidade? vigente) = await TravarAsync(instalacao, cancellationToken).ConfigureAwait(false);
+        Perfil perfil = await TravarAsync(instalacao, cancellationToken).ConfigureAwait(false);
 
         // A contagem roda sob a trava dos gestores: duas confirmações simultâneas de instalações diferentes não passam as duas.
         bool haGestor = await _concessoes
@@ -63,19 +55,18 @@ public sealed class ConcessaoDosGestores
 
         return haGestor
             ? await RecusarCorridaPerdidaAsync(instalacao, autor, agora, cancellationToken).ConfigureAwait(false)
-            : await InstalarAsync(instalacao, perfil, vigente, autor, agora, cancellationToken).ConfigureAwait(false);
+            : await InstalarAsync(instalacao, perfil, autor, agora, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<(Perfil Perfil, VersaoDoTermoDeConfidencialidade? Vigente)> TravarAsync(Instalacao instalacao, CancellationToken cancellationToken)
+    private async Task<Perfil> TravarAsync(Instalacao instalacao, CancellationToken cancellationToken)
     {
         Perfil perfil = await _concessoes.ObterParaConcederAsync(PerfisDeSistema.GestorDeAcessosId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("O perfil de sistema do gestor de acessos não existe: a carga inicial não rodou.");
-        VersaoDoTermoDeConfidencialidade? vigente = await _termos.ObterVigenteSobTravaCompartilhadaAsync(cancellationToken).ConfigureAwait(false);
 
         await _papeis.TravarAsync(instalacao.Gestores.Select(static g => new Identidade(g.Emissor, g.ContaId)), cancellationToken).ConfigureAwait(false);
         await _concessoes.TravarGovernancaParaEscritaAsync(cancellationToken).ConfigureAwait(false);
 
-        return (perfil, vigente);
+        return perfil;
     }
 
     // Outra instalação venceu a corrida: esta não tem mais como valer, e o código certo não a mantém pendente. A tentativa
@@ -91,7 +82,7 @@ public sealed class ConcessaoDosGestores
     }
 
     private async Task<Result> InstalarAsync(
-        Instalacao instalacao, Perfil perfil, VersaoDoTermoDeConfidencialidade? vigente, Identidade autor, DateTimeOffset agora, CancellationToken cancellationToken)
+        Instalacao instalacao, Perfil perfil, Identidade autor, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         instalacao.Confirmar(agora);
         Result<IReadOnlyList<Concessao>> concessoes = Conceder(instalacao, perfil, autor, agora);
@@ -102,7 +93,6 @@ public sealed class ConcessaoDosGestores
         }
 
         await AdicionarAsync(concessoes.Value!, cancellationToken).ConfigureAwait(false);
-        await _termos.AdicionarExcecaoDaInstalacaoAsync(TermoNaInstalacao.Registrar(instalacao.Id, vigente, agora), cancellationToken).ConfigureAwait(false);
         await RegistrarTentativaAsync(instalacao, autor, ResultadoDaTentativaDeInstalacao.Aceita, agora, cancellationToken).ConfigureAwait(false);
         DomainError? falha = await GravacaoDaInstalacao.GravarAsync(_unitOfWork, cancellationToken).ConfigureAwait(false);
 

@@ -302,7 +302,7 @@ public sealed class Perfil : EntityBase
     {
         ArgumentNullException.ThrowIfNull(catalogo);
 
-        return ComposicaoEmVigor.Any(c => catalogo.Sensibilidade(c) >= ClassificacaoDeProtecao.Pessoal);
+        return ExigenciaDoTermo.DasPermissoes(ComposicaoEmVigor, catalogo);
     }
 
     /// <summary>Suspende o perfil: nenhuma concessão dele vale até a retomada. Suspender o perfil suspenso é recusado.</summary>

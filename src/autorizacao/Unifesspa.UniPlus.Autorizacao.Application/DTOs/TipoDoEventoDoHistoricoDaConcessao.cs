@@ -116,6 +116,4 @@ public enum TipoDoEventoDoHistoricoDaConcessao
     [CodigoDeContrato("INSTALACAO_EXPIRADA", "Instalação expirada")]
     InstalacaoExpirada = 37,
 
-    [CodigoDeContrato("INSTALACAO_SEM_ACEITE_DO_TERMO", "Instalação sem aceite do termo de responsabilidade")]
-    InstalacaoSemAceiteDoTermo = 38,
 }

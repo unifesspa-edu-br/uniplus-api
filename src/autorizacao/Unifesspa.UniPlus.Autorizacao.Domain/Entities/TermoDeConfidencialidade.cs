@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 /// <remarks>
 /// A linha deste registro é a trava da vigência na ordem única da ADR-0162: a publicação a toma para escrita, e a criação
-/// de pedido protegido e a instalação, compartilhada. O registro existe desde a carga inicial, sem versão vigente.
+/// de pedido protegido, compartilhada. O registro existe desde a carga inicial, sem versão vigente.
 /// </remarks>
 public sealed class TermoDeConfidencialidade : EntityBase
 {
@@ -57,6 +57,28 @@ public sealed class TermoDeConfidencialidade : EntityBase
 
         return Result<VersaoDoTermoDeConfidencialidade>.Success(nova);
     }
+
+    public Result<AceiteDoTermoDeConfidencialidade> AceitarNoUso(
+        VersaoDoTermoDeConfidencialidade? vigente, Guid versaoAceitaId, Identidade pessoa,
+        IReadOnlyCollection<Guid> concessoesPendentes, DateTimeOffset instante)
+    {
+        ArgumentNullException.ThrowIfNull(pessoa);
+        ArgumentNullException.ThrowIfNull(concessoesPendentes);
+        if (vigente?.Id != VersaoVigenteId)
+        {
+            throw new InvalidOperationException("A versão informada não é a vigente do registro do termo.");
+        }
+        DomainError? recusa = RecusaDoAceite(vigente, versaoAceitaId, concessoesPendentes);
+        return recusa is not null
+            ? Result<AceiteDoTermoDeConfidencialidade>.Failure(recusa)
+            : Result<AceiteDoTermoDeConfidencialidade>.Success(AceiteDoTermoDeConfidencialidade.RegistrarNoUso(vigente!, pessoa, concessoesPendentes, instante));
+    }
+
+    private static DomainError? RecusaDoAceite(VersaoDoTermoDeConfidencialidade? vigente, Guid versaoAceitaId, IReadOnlyCollection<Guid> concessoes) =>
+        vigente is null ? new(TermoErrorCodes.SemVersaoVigente, "Não há versão vigente do termo.")
+        : concessoes.Count == 0 ? new(TermoErrorCodes.SemAceitePendente, "Você já aceitou a versão exigida do Termo de Confidencialidade e Responsabilidade, ou não tem perfil que o exija. Nada foi registrado.")
+        : vigente.Id != versaoAceitaId ? new(TermoErrorCodes.VigenteAlterado, "Outra versão do termo foi publicada depois que a tela foi aberta. Leia a versão nova e aceite de novo.")
+        : null;
 
     private DomainError? RecusaDaPublicacao(ConteudoDoTermo conteudo, VersaoDoTermoDeConfidencialidade? vigente, Guid? vigenteEsperada)
     {

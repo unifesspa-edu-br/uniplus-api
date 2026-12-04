@@ -24,16 +24,17 @@ internal static class DoublesDaInstalacao
     ];
 
     /// <summary>Uma instalação do executor de teste aguardando o documento.</summary>
-    public static Instalacao Iniciada(long tamanho = 1024) =>
-        Instalacao.Iniciar(Executor, Gestores(), Emissor, "123", tamanho, DateTimeOffset.UtcNow).Value!;
+    public static Instalacao Iniciada(long tamanho = 1024, DateTimeOffset? instante = null) =>
+        Instalacao.Iniciar(Executor, Gestores(), Emissor, "123", tamanho, instante ?? DateTimeOffset.UtcNow).Value!;
 
     /// <summary>Uma instalação do executor de teste aguardando o código, já enviado.</summary>
-    public static Instalacao AguardandoCodigo()
+    public static Instalacao AguardandoCodigo(DateTimeOffset? instante = null)
     {
-        Instalacao instalacao = Iniciada();
+        DateTimeOffset agora = instante ?? DateTimeOffset.UtcNow;
+        Instalacao instalacao = Iniciada(instante: agora);
         instalacao.ConfirmarDocumento("etag");
-        instalacao.RegistrarDocumentoVerificado("sha", DateTimeOffset.UtcNow);
-        instalacao.EnviarCodigo([1, 2, 3], DateTimeOffset.UtcNow);
+        instalacao.RegistrarDocumentoVerificado("sha", agora);
+        instalacao.EnviarCodigo([1, 2, 3], agora);
 
         return instalacao;
     }
