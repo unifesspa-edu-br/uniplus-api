@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Kernel.Results;
 
@@ -53,6 +54,17 @@ public readonly record struct AcessoAoCatalogoDeProtecao
 
     // Da permissão de classe mais alta para a mais baixa: é a primeira permitida que a leitura registra.
     private DecisaoDeAcesso[] Avaliadas => [.. new[] { Aprovacao, Consulta, Tipos, Dados }.OfType<DecisaoDeAcesso>()];
+
+    /// <summary>O erro para a consulta, considerando as permissões alternativas.</summary>
+    public DomainError ErroDaConsulta => RecusaDoAcesso.Para(DesfechoCombinadoDoAcesso.De(Avaliadas), SemPermissao);
+
+    /// <summary>O erro para os cadastros que a solicitação exige e não alcança.</summary>
+    public DomainError ErroDosCadastros(bool tipos, bool dados)
+    {
+        DecisaoDeAcesso[] recusadas = [.. new[] { tipos && !ManterTipos ? Tipos : null, dados && !ManterDados ? Dados : null }
+            .OfType<DecisaoDeAcesso>()];
+        return RecusaDoAcesso.Para(DesfechoCombinadoDoAcesso.De(recusadas), SemPermissao);
+    }
 
     /// <summary>
     /// Avalia as quatro permissões sem registrar e, se nenhuma delas autoriza o pedido, grava as negativas pela política de

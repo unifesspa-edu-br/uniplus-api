@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Errors;
 using Unifesspa.UniPlus.Authorization.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -330,16 +331,18 @@ public static class AcessoAoProcesso
                 verificador, unidadeId, permissao, unidade => ResourceDoProcesso(unidade, processoId), cancellationToken)
             .ConfigureAwait(false);
 
-        return acesso switch
-        {
-            ResultadoDoAcesso.Permitido => Result.Success(),
-            ResultadoDoAcesso.Negado => Result.Failure(NaoEncontrado()),
-            _ => Result.Failure(Recusa(acesso)),
-        };
+        return acesso == ResultadoDoAcesso.Permitido
+            ? Result.Success()
+            : Result.Failure(RecusaOuNaoEncontrado(acesso, NaoEncontrado()));
     }
 
+    /// <summary>O erro da porta que oculta a ausência de permissão.</summary>
+    public static DomainError RecusaOuNaoEncontrado(ResultadoDoAcesso resultado, DomainError naoEncontrado) =>
+        RecusaDoAcesso.Para(resultado, resultado is ResultadoDoAcesso.IdentidadeIncompleta or ResultadoDoAcesso.Impedido
+            ? Recusa(resultado) : naoEncontrado);
+
     /// <summary>O erro com que um handler recusa o acesso que o ponto de decisão não permitiu.</summary>
-    public static DomainError Recusa(ResultadoDoAcesso resultado) => resultado switch
+    public static DomainError Recusa(ResultadoDoAcesso resultado) => RecusaDoAcesso.Para(resultado, resultado switch
     {
         ResultadoDoAcesso.IdentidadeIncompleta => new DomainError(
             ProcessoSeletivoErrorCodes.IdentidadeIncompleta,
@@ -348,7 +351,7 @@ public static class AcessoAoProcesso
         _ => new DomainError(
             ProcessoSeletivoErrorCodes.SemPermissaoNaUnidade,
             "Token autenticado, mas sem permissão para esta operação na unidade."),
-    };
+    });
 
     /// <summary>
     /// A recusa de quem tem a permissão mas está inscrito no processo. Orienta a operação por outra pessoa da equipe e
