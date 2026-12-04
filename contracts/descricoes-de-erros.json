@@ -6500,6 +6500,21 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.oferta_curso.remocao_bloqueada_por_processo_seletivo",
+      "requisitos": [
+        "UNI-REQ-0598"
+      ],
+      "oQueAconteceu": [
+        "A oferta de curso que a operação tentou excluir é citada pela distribuição de vagas de pelo menos um processo seletivo. O processo guarda a identidade da oferta para decidir inscrição, convocação e matrícula; excluí-la deixaria o processo apontando para uma oferta que não existe mais, e uma oferta nova com o mesmo código teria outra identidade. O rascunho de processo seletivo ainda não publicado, documento de configuração em elaboração, não impede a exclusão; impedem os processos seletivos registrados que a mensagem identifica ou conta."
+      ],
+      "comoResolver": [
+        "A mensagem mostra, pelo identificador, até cinco processos já publicados que citam a oferta, e informa quantos outros a citam. Os processos ainda não publicados são apenas contados, porque só quem configura processos na unidade dona pode vê-los. Num processo ainda não publicado e não cancelado, quem configura na unidade dona retira a oferta da distribuição de vagas. Num processo publicado, a retirada só é possível por retificação. Num processo encerrado ou cancelado, publicado antes ou não, não há retificação nem outra alteração: a oferta faz parte do histórico dele e não pode ser excluída. Depois que nenhum processo não excluído citar a oferta, tente excluir de novo."
+      ],
+      "ondeAparece": [
+        "Exclusão de uma oferta de curso"
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.oferta_curso.turno_invalido",
       "requisitos": [
         "UNI-REQ-0137"
@@ -16217,18 +16232,22 @@
     {
       "codigo": "uniplus.selecao.configuracao_distribuicao_vagas.oferta_curso_nao_encontrada",
       "requisitos": [
-        "UNI-REQ-0134"
+        "UNI-REQ-0134",
+        "UNI-REQ-0598"
       ],
       "oQueAconteceu": [
         "A oferta de curso (`ofertaCursoId`) de uma das distribuições de vagas do pedido não existe no cadastro de ofertas de curso de Configuração ou foi removida. A mensagem não repete o identificador. Esta é a primeira consulta a outro módulo na resolução de cada distribuição: roda antes de resolver a regra de distribuição, a referência demográfica e as modalidades da mesma distribuição.",
-        "As recusas de todas as distribuições do pedido são reunidas e saem juntas em `errors`, cada uma com o campo da distribuição a que pertence; uma distribuição recusada não impede a conferência das demais."
+        "As recusas de todas as distribuições do pedido são reunidas e saem juntas em `errors`, cada uma com o campo da distribuição a que pertence; uma distribuição recusada não impede a conferência das demais.",
+        "A conformidade e a publicação do rascunho de processo seletivo conferem novamente a oferta. Se ela foi excluída depois de escolhida no rascunho, a publicação é recusada com este código, apontando a distribuição."
       ],
       "comoResolver": [
-        "Confirme, no cadastro de ofertas de curso de Configuração, que a oferta indicada existe. Se a oferta foi encerrada ou removida, ou foi escolhida por engano, corrija o pedido antes de reenviar. Corrija também as demais recusas que a resposta trouxer."
+        "Confirme, no cadastro de ofertas de curso de Configuração, que a oferta indicada existe. Se a oferta foi encerrada ou removida, ou foi escolhida por engano, corrija o pedido antes de reenviar. Corrija também as demais recusas que a resposta trouxer.",
+        "No rascunho, troque a oferta na distribuição ou peça que a oferta seja cadastrada de novo."
       ],
       "ondeAparece": [
         "Definição de distribuição de vagas do processo seletivo",
-        "Simulação da distribuição de vagas do processo seletivo"
+        "Simulação da distribuição de vagas do processo seletivo",
+        "Conformidade e publicação do rascunho de processo seletivo"
       ]
     },
     {

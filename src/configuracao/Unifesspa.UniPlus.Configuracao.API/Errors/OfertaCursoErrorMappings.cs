@@ -190,6 +190,12 @@ internal static class OfertaCursoErrorMappings
                 "uniplus.configuracao.oferta_curso.codigo_ja_em_uso",
                 "Já existe uma oferta de curso ativa com este código")),
 
+        new(OfertaCursoErrorCodes.RemocaoBloqueadaPorProcessoSeletivo,
+            new DomainErrorMapping(
+                StatusCodes.Status409Conflict,
+                "uniplus.configuracao.oferta_curso.remocao_bloqueada_por_processo_seletivo",
+                "Oferta de curso citada por processo seletivo")),
+
         new(OfertaCursoErrorCodes.NaoEncontrada,
             new DomainErrorMapping(
                 StatusCodes.Status404NotFound,

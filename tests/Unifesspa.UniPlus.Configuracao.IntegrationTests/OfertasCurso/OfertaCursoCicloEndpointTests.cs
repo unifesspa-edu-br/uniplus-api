@@ -140,7 +140,7 @@ public sealed class OfertaCursoCicloEndpointTests
             .Should().Be("ISAUDE", "o snapshot congelado é imutável pós-criação");
     }
 
-    // DELETE: soft-delete simples — sem 409 (snapshots externos são desacoplados).
+    // DELETE de oferta que nenhum processo seletivo cita: soft delete simples.
     private static async Task ConferirRemocaoComoSoftDeleteAsync(HttpClient client, Guid id)
     {
         (await RemoverOfertaAsync(client, id)).Should().Be(HttpStatusCode.NoContent);

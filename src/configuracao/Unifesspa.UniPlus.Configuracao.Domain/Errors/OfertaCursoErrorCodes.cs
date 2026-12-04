@@ -43,6 +43,7 @@ public static class OfertaCursoErrorCodes
     public const string BaseLegalTamanho = "OfertaCurso.BaseLegalTamanho";
     public const string AtoAutorizacaoMecTamanho = "OfertaCurso.AtoAutorizacaoMecTamanho";
 
+    public const string RemocaoBloqueadaPorProcessoSeletivo = "OfertaCurso.RemocaoBloqueadaPorProcessoSeletivo";
     public const string NaoEncontrada = "OfertaCurso.NaoEncontrada";
 
     // Código da oferta, informado pela gestão e único entre as ofertas vivas.

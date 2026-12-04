@@ -11,10 +11,12 @@ using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Contracts;
 
 public sealed class RemoverOfertaCursoCommandHandlerTests
 {
     private readonly IOfertaCursoRepository _repository = Substitute.For<IOfertaCursoRepository>();
+    private readonly IProcessosQueCitamOfertaDeCursoReader _reader = Substitute.For<IProcessosQueCitamOfertaDeCursoReader>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
     private static OfertaCurso NovaOferta()
@@ -34,24 +36,45 @@ public sealed class RemoverOfertaCursoCommandHandlerTests
         _repository.ObterPorIdAsync(id, Arg.Any<CancellationToken>()).Returns((OfertaCurso?)null);
 
         Result resultado = await RemoverOfertaCursoCommandHandler.Handle(
-            new RemoverOfertaCursoCommand(id), _repository, _unitOfWork, CancellationToken.None);
+            new RemoverOfertaCursoCommand(id), _repository, _reader, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(OfertaCursoErrorCodes.NaoEncontrada);
         _repository.DidNotReceive().Remover(Arg.Any<OfertaCurso>());
+        await _reader.DidNotReceive().ListarAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Oferta existente é removida (soft-delete) sem bloqueio — snapshots externos são desacoplados (ADR-0061)")]
+    [Fact(DisplayName = "Oferta sem citação é removida")]
     public async Task Handle_Existente_RemoveSemBloqueio()
     {
         OfertaCurso oferta = NovaOferta();
         _repository.ObterPorIdAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
 
+        _reader.ListarAsync(oferta.Id, 5, Arg.Any<CancellationToken>()).Returns(new ProcessosQueCitamOfertaDeCurso([], 0, 0));
+
         Result resultado = await RemoverOfertaCursoCommandHandler.Handle(
-            new RemoverOfertaCursoCommand(oferta.Id), _repository, _unitOfWork, CancellationToken.None);
+            new RemoverOfertaCursoCommand(oferta.Id), _repository, _reader, _unitOfWork, CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         _repository.Received(1).Remover(oferta);
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+    [Theory]
+    [InlineData(1, 0, "1 processo seletivo: ps-a.")]
+    [InlineData(2, 0, "2 processos seletivos: ps-a, ps-b.")]
+    [InlineData(7, 0, "7 processos seletivos: ps-a, ps-b, ps-c, ps-d, ps-e e mais 2.")]
+    [InlineData(2, 1, "3 processos seletivos: ps-a, ps-b e mais 1 não publicado.")]
+    [InlineData(0, 1, "1 processo seletivo não publicado.")]
+    public async Task Handle_Citada_RecusaSemRemover(int total, int naoPublicados, string trecho)
+    {
+        OfertaCurso oferta = NovaOferta();
+        string[] identificadores = [.. new[] { "ps-a", "ps-b", "ps-c", "ps-d", "ps-e" }.Take(total)];
+        _repository.ObterPorIdAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
+        _reader.ListarAsync(oferta.Id, 5, Arg.Any<CancellationToken>()).Returns(new ProcessosQueCitamOfertaDeCurso(identificadores, total, naoPublicados));
+        Result resultado = await RemoverOfertaCursoCommandHandler.Handle(new(oferta.Id), _repository, _reader, _unitOfWork, CancellationToken.None);
+        resultado.Error!.Code.Should().Be(OfertaCursoErrorCodes.RemocaoBloqueadaPorProcessoSeletivo);
+        resultado.Error.Message.Should().Be($"A oferta de curso {oferta.Codigo} não pode ser excluída porque é citada por {trecho}");
+        _repository.DidNotReceive().Remover(Arg.Any<OfertaCurso>());
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 }

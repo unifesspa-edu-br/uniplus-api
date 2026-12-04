@@ -2007,6 +2007,11 @@
       "titulo": "Regime de turno é obrigatório"
     },
     {
+      "codigo": "uniplus.configuracao.oferta_curso.remocao_bloqueada_por_processo_seletivo",
+      "status": 409,
+      "titulo": "Oferta de curso citada por processo seletivo"
+    },
+    {
       "codigo": "uniplus.configuracao.oferta_curso.turno_invalido",
       "status": 422,
       "titulo": "Turno não é um dos códigos aceitos"
