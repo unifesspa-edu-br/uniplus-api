@@ -1,0 +1,271 @@
+{
+  "casos": [
+    {
+      "nome": "aninhamento excessivo é recusado",
+      "texto": ">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>x",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Marcações aninhadas demais; simplifique o texto."
+        }
+      ]
+    },
+    {
+      "nome": "parágrafo",
+      "texto": "Texto &amp; **forte** e _ênfase_",
+      "recusas": []
+    },
+    {
+      "nome": "título quatro",
+      "texto": "#### Título",
+      "recusas": []
+    },
+    {
+      "nome": "título cinco",
+      "texto": "##### Título",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Título de nível 5 ou 6 não é aceito; use até o nível 4."
+        }
+      ]
+    },
+    {
+      "nome": "imagem",
+      "texto": "![figura](https://exemplo.org/a)",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Imagem não é aceita."
+        }
+      ]
+    },
+    {
+      "nome": "html",
+      "texto": "<b>",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "HTML escrito no texto não é aceito."
+        }
+      ]
+    },
+    {
+      "nome": "código",
+      "texto": "`x`",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Código, entre crases, cercado ou recuado em quatro espaços, não é aceito."
+        }
+      ]
+    },
+    {
+      "nome": "código recuado",
+      "texto": "Texto\n\n    código",
+      "recusas": [
+        {
+          "linha": 3,
+          "motivo": "Código, entre crases, cercado ou recuado em quatro espaços, não é aceito."
+        }
+      ]
+    },
+    {
+      "nome": "riscado",
+      "texto": "~~texto~~",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Texto riscado não é aceito."
+        }
+      ]
+    },
+    {
+      "nome": "link relativo",
+      "texto": "[x](caminho)",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Link só pode levar a endereço http, https ou mailto."
+        }
+      ]
+    },
+    {
+      "nome": "link âncora",
+      "texto": "[x](#parte)",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Link só pode levar a endereço http, https ou mailto."
+        }
+      ]
+    },
+    {
+      "nome": "link javascript",
+      "texto": "[x](JaVaScRiPt:alerta)",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Link só pode levar a endereço http, https ou mailto."
+        }
+      ]
+    },
+    {
+      "nome": "link com espaço",
+      "texto": "[x](<https://exemplo.org/a b>)",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Link só pode levar a endereço http, https ou mailto."
+        }
+      ]
+    },
+    {
+      "nome": "link web",
+      "texto": "[x](https://exemplo.org \"título\")",
+      "recusas": []
+    },
+    {
+      "nome": "link correio",
+      "texto": "[x](mailto:contato@exemplo.org)",
+      "recusas": []
+    },
+    {
+      "nome": "link automático",
+      "texto": "<https://exemplo.org>",
+      "recusas": []
+    },
+    {
+      "nome": "correio automático",
+      "texto": "<contato@exemplo.org>",
+      "recusas": []
+    },
+    {
+      "nome": "endereço solto",
+      "texto": "https://exemplo.org",
+      "recusas": []
+    },
+    {
+      "nome": "destaque minúsculo",
+      "texto": "> [!informacao]\n> Texto",
+      "recusas": []
+    },
+    {
+      "nome": "destaque acentuado",
+      "texto": "> [!INFORMAÇÃO]\n> Texto",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Destaque fora do formato: use INFORMACAO, ERRO, ATENCAO ou SUCESSO, sozinho na primeira linha."
+        }
+      ]
+    },
+    {
+      "nome": "destaque desconhecido",
+      "texto": "> [!OUTRO]\n> Texto",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Destaque fora do formato: use INFORMACAO, ERRO, ATENCAO ou SUCESSO, sozinho na primeira linha."
+        }
+      ]
+    },
+    {
+      "nome": "destaque em lista",
+      "texto": "- item\n  > [!ERRO]\n  > Texto",
+      "recusas": [
+        {
+          "linha": 2,
+          "motivo": "Destaque só pode ficar no nível de cima do texto, fora de lista, citação ou outro destaque."
+        }
+      ]
+    },
+    {
+      "nome": "citação",
+      "texto": "> Texto",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Citação não é aceita; use um dos destaques."
+        }
+      ]
+    },
+    {
+      "nome": "separação",
+      "texto": "---",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Linha de separação não é aceita."
+        }
+      ]
+    },
+    {
+      "nome": "lista quatro",
+      "texto": "- um\n  - dois\n    - três\n      - quatro",
+      "recusas": []
+    },
+    {
+      "nome": "lista cinco",
+      "texto": "- um\n  - dois\n    - três\n      - quatro\n        - cinco",
+      "recusas": [
+        {
+          "linha": 5,
+          "motivo": "Lista com mais de 4 níveis não é aceita."
+        }
+      ]
+    },
+    {
+      "nome": "quebra",
+      "texto": "primeira\\\nsegunda",
+      "recusas": []
+    },
+    {
+      "nome": "tabela",
+      "texto": "| A | B |\n|---|---|\n| C | D |",
+      "recusas": []
+    },
+    {
+      "nome": "várias recusas",
+      "texto": "##### ![x](https://exemplo.org/a)\n\n`x` e ~~y~~",
+      "recusas": [
+        {
+          "linha": 1,
+          "motivo": "Título de nível 5 ou 6 não é aceito; use até o nível 4."
+        },
+        {
+          "linha": 1,
+          "motivo": "Imagem não é aceita."
+        },
+        {
+          "linha": 3,
+          "motivo": "Código, entre crases, cercado ou recuado em quatro espaços, não é aceito."
+        },
+        {
+          "linha": 3,
+          "motivo": "Texto riscado não é aceito."
+        }
+      ]
+    },
+    {
+      "nome": "referência",
+      "texto": "[x][a]\n\n[a]: https://exemplo.org",
+      "recusas": []
+    },
+    {
+      "nome": "texto institucional do termo de confidencialidade da versão 1",
+      "texto": "# TERMO DE CONFIDENCIALIDADE E RESPONSABILIDADE\n\nAo aceitar este Termo no Sistema Unificado Unifesspa – Uni+, autenticado(a) com a minha conta institucional pessoal, para o perfil protegido indicado na tela de aceite, declaro que li a Portaria nº 1915/2026, que dispõe sobre a gestão de acessos ao Uni+, e assumo os compromissos a seguir.\n\n## Cláusula primeira – Do objeto\n\nEste Termo estabelece os deveres de sigilo e as responsabilidades de quem recebe, no Uni+, perfil de acesso que envolva dados pessoais, inclusive dados pessoais sensíveis, ou perfil de Gestor de Acessos, de Representante do Controlador ou de Encarregado pelo Tratamento de Dados Pessoais.\n\nParágrafo único. O perfil de acesso autoriza apenas as ações e a unidade nele indicadas. A designação para qualquer das funções previstas na Portaria nº 1915/2026 não confere, por si só, acesso a dados pessoais de candidatos, de estudantes ou de servidores.\n\n## Cláusula segunda – Das informações protegidas\n\nConsideram-se informações protegidas as sujeitas a sigilo ou a restrição de acesso previstos em lei, de que eu tiver conhecimento em razão do acesso, inclusive:\n\n- I – os dados pessoais e os dados pessoais sensíveis definidos, respectivamente, nos incisos I e II do art. 5º da Lei nº 13.709, de 14 de agosto de 2018 (Lei Geral de Proteção de Dados Pessoais – LGPD), como dados de identificação, de contato e de endereço e, entre os sensíveis, os referentes à saúde e à origem racial ou étnica;\n\n- II – as informações pessoais de que trata o art. 31 da Lei nº 12.527, de 18 de novembro de 2011 (Lei de Acesso à Informação); e\n\n- III – as informações sobre as medidas de segurança do Uni+ cuja divulgação possa facilitar o acesso indevido ao sistema.\n\n## Cláusula terceira – Dos compromissos\n\nComprometo-me a:\n\n- I – usar o acesso e as informações protegidas exclusivamente nas atividades da minha função e para as finalidades institucionais da Unifesspa;\n\n- II – guardar sigilo sobre as informações protegidas e não as divulgar, copiar, transmitir ou repassar a terceiros, por qualquer meio, salvo quando exigido pela atividade, por determinação legal ou por ordem judicial;\n\n- III – usar apenas a minha conta institucional pessoal, manter a senha em sigilo, não permitir que outra pessoa a utilize e adotar os mecanismos adicionais de proteção da conta que a Universidade disponibilizar;\n\n- IV – não consultar dados pessoais desnecessários à minha atividade, nem dados aos quais eu não tenha acesso próprio;\n\n- V – não extrair nem guardar fora do Uni+ informações protegidas, salvo quando a atividade o exigir, e, nesse caso, protegê-las e descartá-las quando deixarem de ser necessárias;\n\n- VI – sair do sistema ao me ausentar do equipamento e não usar equipamentos ou redes que coloquem em risco a segurança das informações;\n\n- VII – comunicar imediatamente ao Representante do Controlador, ao Encarregado pelo Tratamento de Dados Pessoais e ao Centro de Tecnologia da Informação e Comunicação (CTIC) qualquer suspeita de incidente de segurança, de uso indevido da minha conta ou de acesso não autorizado a dados pessoais;\n\n- VIII – comunicar aos gestores de acessos, sem demora, a mudança de função, de lotação ou de atribuições, o afastamento e o término da atividade que justificou o acesso, para que o acesso seja retirado; e\n\n- IX – observar a legislação de proteção de dados pessoais, de acesso à informação e de segurança da informação, bem como as normas internas da Unifesspa sobre o tema.\n\n## Cláusula quarta – Dos compromissos de quem exerce as funções de gestão de acessos\n\nQuando eu exercer a função de gestor de acessos, de Representante do Controlador ou de Encarregado pelo Tratamento de Dados Pessoais, comprometo-me também a:\n\n- I – não decidir pedido de acesso, etapa de pedido ou item de revisão em que eu figure como solicitante ou como beneficiário;\n\n- II – não exercer, ao mesmo tempo, mais de uma dessas funções;\n\n- III – não conceder nem aprovar acesso por meio diferente do pedido registrado e aprovado no Uni+; e\n\n- IV – cumprir as atribuições e os impedimentos previstos na Portaria nº 1915/2026, em especial os dos seus arts. 8º e 9º.\n\n## Cláusula quinta – Do registro das ações\n\nDeclaro estar ciente de que as ações no Uni+, inclusive os pedidos, as decisões, os aceites e as recusas deste Termo e as retiradas de acesso, são registradas com a identificação da pessoa, a data e a hora, e podem ser auditadas, observadas as normas aplicáveis.\n\nParágrafo único. O aceite deste Termo no Uni+ constitui a minha assinatura eletrônica, nos termos da Lei nº 14.063, de 23 de setembro de 2020, e fica registrado com a data, a hora, o perfil, a versão do Termo e uma marca que identifica o texto exato que me foi apresentado.\n\n## Cláusula sexta – Da duração das obrigações\n\nAs obrigações de sigilo começam no aceite deste Termo e permanecem após a retirada do acesso, o término da designação ou o fim do meu vínculo com a Unifesspa, enquanto a informação estiver legalmente protegida.\n\n## Cláusula sétima – Das responsabilidades\n\nDeclaro estar ciente de que o descumprimento deste Termo poderá resultar:\n\n- I – em responsabilidade administrativa, nos termos da Lei nº 8.112, de 11 de dezembro de 1990, que impõe ao servidor o dever de guardar sigilo sobre assunto da repartição (art. 116, inciso VIII) e prevê a pena de demissão para a revelação de segredo apropriado em razão do cargo (art. 132, inciso IX);\n\n- II – em responsabilidade por ato de improbidade administrativa, se presentes o dolo e os demais requisitos do art. 11, inciso III, da Lei nº 8.429, de 2 de junho de 1992;\n\n- III – em responsabilidade penal, quando a conduta preencher os requisitos legais, inclusive os dos arts. 153, § 1º-A, 313-A, 313-B e 325 do Decreto-Lei nº 2.848, de 7 de dezembro de 1940 (Código Penal); e\n\n- IV – em responsabilidade civil pelos danos causados, nos termos do art. 122 da Lei nº 8.112, de 1990.\n\n## Cláusula oitava – Da declaração final\n\nDeclaro que li este Termo na íntegra e que estou ciente das suas disposições e das disposições da Portaria nº 1915/2026.",
+      "recusas": []
+    },
+    {
+      "nome": "texto institucional do termo de uso",
+      "texto": "# Termo de Uso\n\nEste Termo apresenta as regras do Sistema Unificado Unifesspa – Uni+, que reúne os processos seletivos e o ingresso na Universidade Federal do Sul e Sudeste do Pará (Unifesspa). Ao entrar com sua conta, você aceita o compromisso de seguir essas regras, seja candidato ou servidor.\n\n## 1. Seus dados\n\nAceitar este Termo não significa consentir com o tratamento dos seus dados pessoais. A Unifesspa usa esses dados para realizar a seleção e o ingresso, conforme a Lei Geral de Proteção de Dados Pessoais (LGPD, Lei nº 13.709/2018, arts. 7º, III, e 23). Para saber quais dados a Universidade usa e por quê, consulte o Aviso de Privacidade no rodapé do Uni+.\n\n## 2. Seus compromissos\n\n- Preste informações verdadeiras. Você responde pelo que informa.\n- Só informe dados de outra pessoa, como familiar, dependente ou responsável, quando o processo pedir e com o conhecimento ou a autorização dela.\n- Guarde sigilo sobre os dados de outras pessoas a que tiver acesso. Não os exponha em capturas de tela, publicações ou mensagens.\n- Use apenas sua conta e mantenha sua senha em segredo.\n- Se identificar uso indevido ou suspeitar que alguém entrou na sua conta, avise imediatamente pelo \\[canal de suporte do Uni+\\].\n\n## 3. Limites de uso\n\n- Não tente acessar dados ou funções sem autorização.\n- Não tente contornar as medidas de segurança.\n- Não automatize acessos que prejudiquem o funcionamento do Uni+.\n\n## 4. Proteção e responsabilidade\n\nA Unifesspa protege os dados com medidas como a criptografia, que impede a leitura sem a chave adequada. Registra as ações para verificar quem fez o quê no sistema. Em caso de uso indevido, pode suspender a conta e apurar a responsabilidade de quem descumpriu estas regras.\n\nEm cada processo seletivo, valem o edital e os termos que você aceita na inscrição. Se você é servidor com perfil de acesso protegido, também deve cumprir o Termo de Confidencialidade e Responsabilidade.\n\n## 5. Novo aceite\n\nCada versão tem número e data. Sempre que a Unifesspa publicar uma nova versão, todos deverão aceitá-la para continuar a usar o Uni+ com sua conta.",
+      "recusas": []
+    },
+    {
+      "nome": "texto institucional do aviso de privacidade",
+      "texto": "# Aviso de Privacidade\n\n## Resumo\n\n- A Unifesspa usa seus dados no Sistema Unificado Unifesspa – Uni+ para cuidar da seleção e do ingresso, da inscrição à matrícula.\n- Os dados pedidos dependem da etapa, da vaga e do atendimento de que você precisa.\n- As listas públicas mostram resultados. Seus documentos e laudos ficam protegidos.\n- O Uni+ usa cookies para o login e guarda preferências no seu navegador.\n- Você pode consultar e corrigir seus dados pelo \\[canal do Encarregado\\].\n- Este Aviso está sempre no rodapé do Uni+. Você pode lê-lo sem entrar na conta e sem dar aceite.\n\n## 1. Quem responde pelos dados\n\nA Universidade Federal do Sul e Sudeste do Pará (Unifesspa) é a controladora, ou seja, decide como e para que usa seus dados. O Representante do Controlador é o servidor designado por portaria para tomar decisões de proteção de dados em nome da Universidade.\n\n## 2. Quais dados usamos\n\n- **Identificação, contato e endereço.** Nome, CPF, data de nascimento, e-mail, telefone e endereço.\n- **Documentos.** Documentos de identificação e comprovantes que o edital exige, como o histórico escolar.\n- **Escolaridade e situação familiar.** Informações como o tipo de escola em que você estudou, notas, composição da família e renda.\n- **Cotas e atendimento especializado.** Quando necessário, pedimos dados sobre origem racial ou étnica, deficiência ou condição de saúde. São dados pessoais sensíveis, que a lei protege de forma especial.\n- **Uso do sistema.** Registramos quem realizou uma ação, a data e a hora para verificar o uso dos acessos.\n\n## 3. Para que usamos os dados\n\nUsamos seus dados para receber a inscrição, analisar documentos e pedidos, classificar o candidato e divulgar resultados. Também servem para analisar recursos, fazer chamadas, convocar o candidato e realizar a matrícula.\n\nA Unifesspa executa políticas públicas de seleção e ingresso e cumpre suas atribuições e obrigações legais. Essas são as bases previstas na Lei Geral de Proteção de Dados Pessoais (LGPD, Lei nº 13.709/2018, arts. 7º, II e III, e 23). Para dados sensíveis, aplicam-se as hipóteses do art. 11, II, como o cumprimento de obrigação legal. O edital e os termos da inscrição detalham os usos próprios de cada seleção.\n\n## 4. O que aparece nas listas públicas\n\nAs listas de resultado e de convocação identificam o candidato pelo número de inscrição. Conforme o processo, podem incluir nome abreviado, pontuação e classificação. A publicação do nome completo exige justificativa. As listas nunca exibem CPF, telefone, endereço, cópias de documentos ou laudos de saúde.\n\n## 5. Com quem há troca de dados\n\nQuando você entra pelo [gov.br](https://gov.br), o serviço de identificação da Universidade (Keycloak) recebe dados como CPF, nome e e-mail para reconhecer sua conta. Os servidores entram pelo serviço institucional.\n\nNos processos que usam notas do Enem, o Uni+ gera um arquivo com o CPF dos inscritos para consultar as notas junto ao Inep, órgão responsável pelo exame.\n\nPara conferir o endereço informado, o Uni+ consulta o CEP no serviço de endereços da Unifesspa.\n\nSe você usar a tradução em Libras, o recurso VLibras envia o texto escolhido ao serviço de tradução.\n\n## 6. Cookies e preferências\n\nCookies são pequenos registros que o navegador guarda. O serviço de login usa cookies para reconhecer sua sessão enquanto você usa o Uni+. O Uni+ não usa cookies de propaganda nem de rastreamento da navegação.\n\nO navegador também guarda suas escolhas de acessibilidade e de exibição em lista ou cartões. O recurso VLibras pode guardar preferências e consultas ao dicionário no dispositivo.\n\n## 7. Proteção e prazo de guarda\n\nO Uni+ protege cada número de documento e cada dado sensível com criptografia, que impede a leitura sem a chave adequada. Para consultar dados protegidos de outra pessoa, o servidor precisa de um perfil de acesso concedido e aprovado para seu trabalho. O sistema registra as ações para permitir a verificação posterior.\n\nA Universidade ainda precisa definir por quanto tempo guardará os dados. Prazo pendente de definição: \\[prazo de guarda\\].\n\n## 8. Como exercer seus direitos\n\nO Encarregado pelo Tratamento de Dados Pessoais é quem recebe suas dúvidas e pedidos sobre o uso dos seus dados. Você pode falar com \\[nome do Encarregado\\] pelo \\[canal do Encarregado\\]. O art. 18 da LGPD garante a você o direito de pedir, entre outras medidas:\n\n- Confirmar se a Universidade usa seus dados e ter acesso a eles.\n- Corrigir dados incompletos, incorretos ou desatualizados.\n- Saber com quais entidades a Universidade compartilhou seus dados.\n- Pedir que a Universidade retire sua identificação, bloqueie o uso ou elimine dados desnecessários, excessivos ou tratados em desacordo com a lei.\n- Retirar o consentimento quando ele for a base para um uso específico.\n\n## 9. Atualizações\n\nCada versão deste Aviso tem número e data. A Unifesspa publica as novas versões neste mesmo endereço.",
+      "recusas": []
+    }
+  ]
+}

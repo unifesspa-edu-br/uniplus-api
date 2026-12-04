@@ -24,6 +24,8 @@ using Unifesspa.UniPlus.Autorizacao.Application.Queries.Pedidos;
 using Unifesspa.UniPlus.Autorizacao.Application.Queries.Perfis;
 using Unifesspa.UniPlus.Autorizacao.Application.Queries.Providencias;
 using Unifesspa.UniPlus.Autorizacao.Application.Queries.Reclassificacoes;
+using Unifesspa.UniPlus.Autorizacao.Application.TextoFormatado;
+using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 
 /// <summary>
 /// Registra a camada Application do módulo Autorização. O CQRS roda sobre Wolverine, então
@@ -77,6 +79,7 @@ public static class AutorizacaoApplicationServiceRegistration
 
     private static void AdicionarAnexosDoPedido(IServiceCollection services)
     {
+        services.AddScoped<IConferenciaDoTextoFormatado, ConferenciaDoTextoFormatado>();
         services.AddScoped<EmissaoDaLeituraDoAnexo>();
         services.AddScoped<EmissaoDoEnvioDoAnexo>();
         services.AddScoped<ConfirmacaoDoAnexoDoPedido>();

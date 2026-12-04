@@ -4,6 +4,8 @@ Specs OpenAPI 3.1 versionados como **fonte de verdade do contrato V1** da `unipl
 
 ## Arquivos
 
+- `casos-do-texto-formatado.json` — exemplos aceitos e recusados do texto formatado, com linha e motivo de cada recusa.
+
 - `openapi.selecao.json` — spec do módulo Seleção (endpoints `/api/selecao/processos-seletivos`, `/api/selecao/obrigatoriedades-legais`, `/api/profile/me`).
 - `openapi.ingresso.json` — spec do módulo Ingresso (stub atual; endpoints próprios chegam em sprints posteriores).
 - `openapi.autorizacao.json` — spec do módulo Autorização (perfis de acesso, sob o prefixo `/api/autorizacao/*`).
