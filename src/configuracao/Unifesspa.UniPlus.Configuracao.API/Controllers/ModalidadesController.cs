@@ -157,7 +157,7 @@ public sealed class ModalidadesController : ControllerBase
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }
 
-    /// <summary>Remove (soft-delete) uma modalidade. Exige a permissão de manutenção.</summary>
+    /// <summary>Remove uma modalidade. Recusa a exclusão quando ela é citada por processo seletivo. Exige a permissão de manutenção.</summary>
     [HttpDelete("admin/modalidades/{id:guid}")]
     [EndpointName("ExcluirModalidade")]
     [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.ModalidadesManter, ResourceTipo = ResourceTiposConfiguracao.Modalidade)]

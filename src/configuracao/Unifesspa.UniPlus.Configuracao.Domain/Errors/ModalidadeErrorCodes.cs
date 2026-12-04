@@ -32,6 +32,7 @@ public static class ModalidadeErrorCodes
     public const string ParametrosRemanejamentoObrigatorio = "Modalidade.ParametrosRemanejamentoObrigatorio";
     public const string AcaoIndeferimentoInvalida = "Modalidade.AcaoIndeferimentoInvalida";
     public const string ReferenciaInexistenteOuInativa = "Modalidade.ReferenciaInexistenteOuInativa";
+    public const string RemocaoBloqueadaPorProcessoSeletivo = "Modalidade.RemocaoBloqueadaPorProcessoSeletivo";
     public const string RemocaoBloqueadaPorReferencia = "Modalidade.RemocaoBloqueadaPorReferencia";
 
     /// <summary>
