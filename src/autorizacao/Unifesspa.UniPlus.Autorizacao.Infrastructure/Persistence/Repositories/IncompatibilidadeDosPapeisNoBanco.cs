@@ -43,12 +43,13 @@ public sealed class IncompatibilidadeDosPapeisNoBanco : IIncompatibilidadeDosPap
     {
         ArgumentNullException.ThrowIfNull(pessoa);
 
-        return PapeisIncompativeis.PerfilIncompativelCom(perfilId) is { } incompativel
+        IReadOnlyList<Guid> incompativeis = PapeisIncompativeis.PerfisIncompativeisCom(perfilId);
+        return incompativeis.Count > 0
             ? _context.Concessoes
                 .AsNoTracking()
                 .VigentesDaInstituicao(agora)
                 .AnyAsync(
-                    c => c.PerfilId == incompativel && c.BeneficiarioEmissor == pessoa.Emissor && c.BeneficiarioContaId == pessoa.ContaId,
+                    c => incompativeis.Contains(c.PerfilId) && c.BeneficiarioEmissor == pessoa.Emissor && c.BeneficiarioContaId == pessoa.ContaId,
                     cancellationToken)
             : Task.FromResult(false);
     }

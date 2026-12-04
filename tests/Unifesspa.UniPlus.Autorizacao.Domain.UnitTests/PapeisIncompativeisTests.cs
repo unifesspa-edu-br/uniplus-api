@@ -13,15 +13,15 @@ public sealed class PapeisIncompativeisTests
     [Fact(DisplayName = "Representante do controlador e Gestor de proteção de dados são incompatíveis nas duas ordens")]
     public void RepresentanteEGestorDeProtecaoDeDados_IncompativeisNasDuasOrdens()
     {
-        PapeisIncompativeis.PerfilIncompativelCom(PerfisDeSistema.RepresentanteDoControladorId).Should().Be(PerfisDeSistema.GestorDeProtecaoDeDadosId);
-        PapeisIncompativeis.PerfilIncompativelCom(PerfisDeSistema.GestorDeProtecaoDeDadosId).Should().Be(PerfisDeSistema.RepresentanteDoControladorId);
+        PapeisIncompativeis.PerfisIncompativeisCom(PerfisDeSistema.RepresentanteDoControladorId).Should().Equal(PerfisDeSistema.GestorDeProtecaoDeDadosId);
+        PapeisIncompativeis.PerfisIncompativeisCom(PerfisDeSistema.GestorDeProtecaoDeDadosId).Should().Equal(PerfisDeSistema.RepresentanteDoControladorId);
     }
 
     [Fact(DisplayName = "O gestor de acessos e o perfil comum não têm papel incompatível")]
     public void GestorEPerfilComum_SemIncompatibilidade()
     {
-        PapeisIncompativeis.PerfilIncompativelCom(PerfisDeSistema.GestorDeAcessosId).Should().BeNull();
-        PapeisIncompativeis.PerfilIncompativelCom(Guid.CreateVersion7()).Should().BeNull();
+        PapeisIncompativeis.PerfisIncompativeisCom(PerfisDeSistema.GestorDeAcessosId).Should().BeEmpty();
+        PapeisIncompativeis.PerfisIncompativeisCom(Guid.CreateVersion7()).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Os três perfis de sistema são de governança, e nenhum outro é")]
@@ -29,6 +29,8 @@ public sealed class PapeisIncompativeisTests
     {
         new[] { PerfisDeSistema.GestorDeAcessosId, PerfisDeSistema.RepresentanteDoControladorId, PerfisDeSistema.GestorDeProtecaoDeDadosId }
             .Should().OnlyContain(static id => PerfisDeSistema.EhDeGovernanca(id));
+        PerfisDeSistema.DeGovernanca.Should().BeEquivalentTo(
+            new[] { PerfisDeSistema.GestorDeAcessosId, PerfisDeSistema.RepresentanteDoControladorId, PerfisDeSistema.GestorDeProtecaoDeDadosId });
         PerfisDeSistema.EhDeGovernanca(Guid.CreateVersion7()).Should().BeFalse();
     }
 }

@@ -7,9 +7,8 @@ namespace Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 /// </summary>
 public static class PapeisIncompativeis
 {
-    /// <summary>O perfil que a pessoa não pode ter vigente para receber <paramref name="perfilId"/>; nulo quando não há.</summary>
-    public static Guid? PerfilIncompativelCom(Guid perfilId) =>
-        perfilId == PerfisDeSistema.RepresentanteDoControladorId ? PerfisDeSistema.GestorDeProtecaoDeDadosId
-        : perfilId == PerfisDeSistema.GestorDeProtecaoDeDadosId ? PerfisDeSistema.RepresentanteDoControladorId
-        : null;
+    public static IReadOnlyList<Guid> PerfisIncompativeisCom(Guid perfilId) =>
+        perfilId == PerfisDeSistema.RepresentanteDoControladorId ? [PerfisDeSistema.GestorDeProtecaoDeDadosId]
+        : perfilId == PerfisDeSistema.GestorDeProtecaoDeDadosId ? [PerfisDeSistema.RepresentanteDoControladorId]
+        : [];
 }
