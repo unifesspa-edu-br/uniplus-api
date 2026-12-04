@@ -64,7 +64,7 @@ O `docker compose up` já sobe com uma base pronta, restaurada na primeira subid
 e a base de CEP no Geo. Não há passo extra além de `cp .env.example .env`.
 
 - **Processos:** `psm-teste-multicurso-2027` (56 inscrições das personas) e `psm-2027` (Medicina, sem inscrições). A inscrição de `psm-2027` vai de
-  02/12/2026 às 00:00 até 02/01/2027 às 23:59:59, e a de `psm-teste-multicurso-2027`, de 20/11/2026 às 00:00 até 03/12/2026 às 17:28:48, horário de Belém.
+  03/12/2026 às 00:00 até 03/01/2027 às 23:59:59, e a de `psm-teste-multicurso-2027`, de 21/11/2026 às 00:00 até 04/12/2026 às 06:30:37, horário de Belém.
 - **Pessoas:** as 60 personas fictícias do portal, com e-mail `{usuário}-uniplus-dev@unifesspa.edu.br` (os avisos vão só ao Mailpit) e a
   senha de desenvolvimento do `.env.example`. Gestores de acessos: `diogo.souza` e `leandro.viana`; Representantes do controlador:
   `betina.neves` e `caroline.jesus`; Gestor de proteção de dados: `marlene.martins`.
@@ -80,7 +80,12 @@ e a base de CEP no Geo. Não há passo extra além de `cp .env.example .env`.
   `INGRESSO_WEB_PORT`, `PORTAL_WEB_PORT` e `CONFIGURACAO_WEB_PORT`. Com outros valores a restauração para com uma mensagem de erro que lista os
   divergentes; ajuste o `.env` e rode `docker compose down -v`, ou suba sem a base pronta. As demais portas (inclusive `API_PORT`) podem mudar: o
   `localhost:5200` que aparece no banco é só o cache de idempotência de respostas antigas, que nunca é reproduzido.
-- **Versão da base:** vale para a migration `Inicial` da `main`. Quando a migration for regerada, os dumps precisam ser gerados de novo.
+- **Termo de Confidencialidade e Responsabilidade:** a base já traz a versão 1 do termo publicada (texto fictício, só para desenvolvimento) e o aceite
+  de cada pessoa que tem perfil protegido ou de governança, registrado pelos roteiros. Por isso quem entra com uma persona da base pronta não vê aceite
+  pendente nem janela de aceite. Numa base nova, sem versão publicada, ninguém fica pendente; depois que um gestor de acessos publicar o termo,
+  cada pessoa com perfil protegido precisa aceitá-lo pela tela antes de usar as ações do perfil. Os roteiros em `scripts/` só aceitam por
+  personas no ambiente local e param com instrução clara fora dele.
+- **Versão da base:** vale para a última migration da `main` (hoje, `ConfereAceiteDoTermoNoUso`). Quando a migration for regerada, os dumps precisam ser gerados de novo.
   Com dumps de outra versão da migration, a API para na subida com a mensagem "tem migration aplicada que esta versão não conhece", que traz o comando `docker compose down -v && docker compose up`; se o volume já era novo, os dumps estão defasados e precisam ser regerados.
 
 ### Gerar de novo a base local
