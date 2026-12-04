@@ -29,7 +29,7 @@ public sealed class RemocaoDeTipoFaseCitadoTests(MonolitoPostgresFixture fixture
     [Fact]
     public async Task Remover_CitadoPorProcesso_RetornaConflitoEPreservaTipo()
     {
-        await ConcessoesDeTeste.ConcederPermissoesAsync(fixture.Factory.Services, Conta, PermissaoConfiguracao.TiposFaseManter.Codigo);
+        await ConcessaoParaManterCadastro.ConcederAsync(fixture.Factory.Services, Conta, PermissaoConfiguracao.TiposFaseManter);
         string identificador = await SemearProcessoAsync();
         using HttpClient cliente = fixture.Factory.CreateClient();
         using HttpResponseMessage resposta = await RemoverAsync(cliente, Conta);
@@ -65,10 +65,7 @@ public sealed class RemocaoDeTipoFaseCitadoTests(MonolitoPostgresFixture fixture
     private async Task<string> SemearProcessoAsync()
     {
         string identificador = $"ps-{Guid.NewGuid():N}";
-        ProcessoSeletivo processo = ProcessoSeletivo.Criar("Processo de teste", TiposDeProcessoDeTeste.Sisu,
-            OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
-            UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
-            LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadorLegivel.Criar(identificador).Value!);
+        ProcessoSeletivo processo = ProcessoParaRemocaoDeCadastro.Criar(identificador);
         DefinirFase(processo);
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();

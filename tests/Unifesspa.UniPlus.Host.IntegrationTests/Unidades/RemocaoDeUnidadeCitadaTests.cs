@@ -51,7 +51,7 @@ public sealed class RemocaoDeUnidadeCitadaTests(MonolitoPostgresFixture fixture)
 
     private async Task<Unidade> SemearAsync()
     {
-        await ConcessoesDeTeste.ConcederPermissoesAsync(fixture.Factory.Services, Conta, PermissaoOrganizacao.UnidadesManter.Codigo);
+        await ConcessaoParaManterCadastro.ConcederAsync(fixture.Factory.Services, Conta, PermissaoOrganizacao.UnidadesManter.Codigo);
         string sufixo = Guid.NewGuid().ToString("N")[..10];
         Unidade unidade = Unidade.Criar("Unidade de teste", new($"unidade-{sufixo}", $"U{sufixo}", $"U{sufixo}", null),
             CidadeDaUnidade.Nenhuma, new VigenciaDaUnidade(new DateOnly(2026, 1, 1), null), null, TipoUnidade.Centro, false).Value!;

@@ -10,6 +10,7 @@ using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Host.IntegrationTests.Infrastructure;
@@ -73,7 +74,7 @@ public sealed class RemocaoDeOfertaCitadaEmRascunhoTests(MonolitoPostgresFixture
 
     private async Task ConcederPermissoesAsync(Guid unidade)
     {
-        await ConcessaoParaManterOfertas.ConcederAsync(fixture.Factory.Services, Conta);
+        await ConcessaoParaManterCadastro.ConcederAsync(fixture.Factory.Services, Conta, PermissaoConfiguracao.OfertasCursoManter);
         Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(fixture.Factory.Services,
             PermissaoSelecao.ProcessosConfigurar.Codigo, PermissaoSelecao.ProcessosPublicar.Codigo);
         await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, Conta, perfil, EscopoDaConcessao.DaUnidade(unidade));

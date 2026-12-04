@@ -8,6 +8,7 @@ using AwesomeAssertions;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Host.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
@@ -73,7 +74,7 @@ public sealed class RemocaoDeCondicaoCitadaTests(MonolitoPostgresFixture fixture
 
     private async Task<CondicaoAtendimentoEspecializado> SemearCondicaoAsync()
     {
-        await ConcessaoParaManterCondicoes.ConcederAsync(fixture.Factory.Services, Conta);
+        await ConcessaoParaManterCadastro.ConcederAsync(fixture.Factory.Services, Conta, PermissaoConfiguracao.CondicoesAtendimentoManter);
         CondicaoAtendimentoEspecializado condicao = CondicaoAtendimentoEspecializado.Criar($"COND_{Guid.NewGuid():N}"[..15].ToUpperInvariant(), "Condição de teste", null).Value!;
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
@@ -85,9 +86,7 @@ public sealed class RemocaoDeCondicaoCitadaTests(MonolitoPostgresFixture fixture
     private async Task<string> SemearProcessoAsync(CondicaoAtendimentoEspecializado condicao)
     {
         string identificador = $"ps-{Guid.NewGuid():N}";
-        ProcessoSeletivo processo = ProcessoSeletivo.Criar("Processo de teste", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
-            UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
-            LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadorLegivel.Criar(identificador).Value!);
+        ProcessoSeletivo processo = ProcessoParaRemocaoDeCadastro.Criar(identificador);
         AtendimentoEspecializado atendimento = AtendimentoEspecializado.Criar([CondicaoOfertada.Criar(condicao.Id, condicao.Codigo.Valor, condicao.Nome)], [], []).Value!;
         processo.DefinirAtendimentoEspecializado(atendimento).IsSuccess.Should().BeTrue();
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();

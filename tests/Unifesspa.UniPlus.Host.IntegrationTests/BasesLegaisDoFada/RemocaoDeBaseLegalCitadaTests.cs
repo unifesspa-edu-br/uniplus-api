@@ -8,6 +8,7 @@ using AwesomeAssertions;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Host.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
@@ -75,7 +76,7 @@ public sealed class RemocaoDeBaseLegalCitadaTests(MonolitoPostgresFixture fixtur
 
     private async Task<BaseLegalDoFada> SemearBaseAsync()
     {
-        await ConcessaoParaManterBasesLegais.ConcederAsync(fixture.Factory.Services, Conta);
+        await ConcessaoParaManterCadastro.ConcederAsync(fixture.Factory.Services, Conta, PermissaoConfiguracao.BaseLegalDoFadaManter);
         BaseLegalDoFada cadastro = BaseLegalDoFada.Criar("PORTARIA", $"Portaria {Guid.NewGuid():N}",
             "Inclusão regional", [("1504208", "Marabá", "PA")]).Value!;
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();

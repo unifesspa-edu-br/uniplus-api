@@ -8,6 +8,7 @@ using AwesomeAssertions;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Host.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
@@ -62,10 +63,10 @@ public sealed class RemocaoDeModalidadeCitadaTests(MonolitoPostgresFixture fixtu
 
     private async Task<Modalidade> SemearModalidadeAsync()
     {
-        await ConcessaoParaManterModalidades.ConcederAsync(fixture.Factory.Services, Conta);
+        await ConcessaoParaManterCadastro.ConcederAsync(fixture.Factory.Services, Conta, PermissaoConfiguracao.ModalidadesManter);
         string codigo = $"MOD_{Guid.NewGuid():N}"[..14].ToUpperInvariant();
         Modalidade modalidade = Modalidade.Criar(codigo, new DeclaracaoDaModalidade(
-            "Modalidade de teste", null, "AMPLA", "RESTANTE_DAS_VAGAS_OFERTADAS", null, null, null, null, null,
+            $"Modalidade de teste {codigo}", null, "AMPLA", "RESTANTE_DAS_VAGAS_OFERTADAS", null, null, null, null, null,
             PredicadoDnf.SemClausula, null, null)).Value!;
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
@@ -76,10 +77,7 @@ public sealed class RemocaoDeModalidadeCitadaTests(MonolitoPostgresFixture fixtu
 
     private async Task SemearProcessoAsync(Modalidade modalidade)
     {
-        ProcessoSeletivo processo = ProcessoSeletivo.Criar("Processo de teste", TiposDeProcessoDeTeste.Sisu,
-            OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
-            UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
-            LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadorLegivel.Criar($"ps-{Guid.NewGuid():N}").Value!);
+        ProcessoSeletivo processo = ProcessoParaRemocaoDeCadastro.Criar($"ps-{Guid.NewGuid():N}");
         processo.DefinirDistribuicaoVagas([Distribuicao(modalidade)], new DadosDeModalidade(["MODALIDADE", "MODALIDADE_CONVOCACAO"],
             new Dictionary<string, string>(StringComparer.Ordinal))).IsSuccess.Should().BeTrue();
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
