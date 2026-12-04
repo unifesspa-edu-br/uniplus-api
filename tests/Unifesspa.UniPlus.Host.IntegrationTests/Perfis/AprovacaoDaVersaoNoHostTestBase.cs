@@ -25,10 +25,6 @@ public abstract class AprovacaoDaVersaoNoHostTestBase : VersoesDoPerfilNoHostTes
     {
     }
 
-    /// <summary>Gestor que também exerce a proteção de dados, como a persona do portal.</summary>
-    private protected Task<HttpClient> GestorComAmbasAsync() =>
-        ClienteComPermissoesAsync(Isabella, AprovarFuncional, AprovarProtecaoDeDados);
-
     private protected static Task<JsonElement> PerfilAsync(HttpClient cliente, Guid perfilId) =>
         LerAsync(cliente, $"{RotaPerfis}/{perfilId}");
 

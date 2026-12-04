@@ -5,6 +5,7 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
 using Unifesspa.UniPlus.Verificador.Contratos;
@@ -58,10 +59,11 @@ public sealed class AprovacaoDaVersaoNoHostTests : AprovacaoDaVersaoNoHostTestBa
     {
         await ResetarAsync();
         using HttpClient diogo = await GestorAsync();
-        using HttpClient isabella = await GestorComAmbasAsync();
+        using HttpClient isabella = await GestaoAsync();
         Envio vigente = await PerfilVigenteAsync(diogo, Consultar);
         Envio versao = await PendenteVerificadaAsync(diogo, vigente.PerfilId, Consultar, Sensivel);
         await AprovarAsync(isabella, versao, EtapaGestao);
+        await TrocaDeGovernancaDeTeste.TrocarAsync(Fixture.Factory.Services, Isabella.ContaId.ToString(), Isabella.Email, TipoDeGovernanca.GestorDeAcessos, TipoDeGovernanca.RepresentanteDoControlador);
 
         using HttpResponseMessage recusa = await AprovarBrutoAsync(isabella, versao, EtapaProtecao);
 

@@ -7,6 +7,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
+using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
 
 /// <summary>
@@ -161,14 +162,15 @@ public sealed class PedidosDeConcessaoFluxoTests : PedidosDeConcessaoTestBase
         (await ConcessoesAsync(Leandro, perfil)).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A mesma pessoa não aprova as duas etapas, mesmo com as duas permissões")]
+    [Fact(DisplayName = "A mesma pessoa não aprova as duas etapas após mudar de função")]
     public async Task MesmaPessoaNasDuasEtapas_Recusa()
     {
         (Guid perfil, Guid unidade) = await PerfilEUnidadeAsync(sensivel: true);
         using HttpClient betina = Cliente(Betina);
-        using HttpClient isabella = await ClienteComPermissoesAsync(Isabella, AprovarFuncional, AprovarProtecaoDeDados);
+        using HttpClient isabella = await ClienteComPermissoesAsync(Isabella, AprovarFuncional);
         Guid id = await AceitoPorLeandroAsync(perfil, unidade);
         (await EnviarAsync(isabella, HttpMethod.Post, $"{Rota}/{id}/aprovacoes")).StatusCode.Should().Be(HttpStatusCode.OK);
+        await TrocaDeGovernancaDeTeste.TrocarAsync(Fixture.Factory.Services, Isabella.ContaId.ToString(), Isabella.Email, TipoDeGovernanca.GestorDeAcessos, TipoDeGovernanca.RepresentanteDoControlador);
 
         await ConferirRecusaAsync(await EnviarAsync(isabella, HttpMethod.Post, $"{Rota}/{id}/aprovacoes"), HttpStatusCode.UnprocessableEntity, "mesmo_decisor_nas_duas_etapas");
         await ConferirRecusaAsync(await EnviarAsync(isabella, HttpMethod.Post, $"{Rota}/{id}/recusa", new { motivo = "De novo." }), HttpStatusCode.UnprocessableEntity, "mesmo_decisor_nas_duas_etapas");

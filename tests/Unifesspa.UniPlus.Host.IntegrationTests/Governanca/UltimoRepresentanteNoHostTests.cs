@@ -84,9 +84,9 @@ public sealed class UltimoRepresentanteNoHostTests : UltimoRepresentanteNoHostTe
         await EstadoAnteriorAoRepresentanteSemPrazo.GravarPrazoNaDesignacaoAsync(Fixture.Factory.Services, leandro, DateTimeOffset.UtcNow.AddMinutes(-1));
         (await VigentesAsync()).Should().BeEmpty();
 
-        Guid pedido = await DesignacaoAceitaAsync(Isabella);
+        Guid pedido = await DesignacaoAceitaAsync(Marlene);
         (await EnviarAsync(g.Diogo, HttpMethod.Post, $"{Rota}/{pedido}/aprovacoes")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await SituacaoAsync(g.Diogo, pedido)).Should().Be("APROVADO");
-        (await VigentesAsync()).Should().Equal(Isabella.ContaId.ToString());
+        (await VigentesAsync()).Should().Equal(Marlene.ContaId.ToString());
     }
 }

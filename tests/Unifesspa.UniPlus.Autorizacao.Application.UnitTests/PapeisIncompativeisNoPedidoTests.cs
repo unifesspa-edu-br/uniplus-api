@@ -66,6 +66,25 @@ public sealed class PapeisIncompativeisNoPedidoTests
         await concessoes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
     }
 
+    [Fact(DisplayName = "A aprovação de gestor recusa beneficiário que já é Representante")]
+    public async Task Aprovacao_GestorComRepresentanteVigente_TravaERecusa()
+    {
+        List<string> travas = [];
+        IConcessaoRepository concessoes = Substitute.For<IConcessaoRepository>();
+        IIncompatibilidadeDosPapeis papeis = Substitute.For<IIncompatibilidadeDosPapeis>();
+        papeis.TravarAsync(Arg.Any<IEnumerable<Identidade>>(), Arg.Any<CancellationToken>())
+            .Returns(call => { travas.AddRange(call.Arg<IEnumerable<Identidade>>().Select(p => p.ContaId)); return Task.CompletedTask; });
+        papeis.TemPapelIncompativelAsync(Betina.Identidade, PerfisDeSistema.GestorDeAcessosId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(PapeisIncompativeis.PerfisIncompativeisCom(PerfisDeSistema.GestorDeAcessosId).Contains(PerfisDeSistema.RepresentanteDoControladorId));
+
+        Result resultado = await new ConcessaoDoPedidoAprovado(concessoes, new CatalogoInstitucional(), papeis)
+            .ConcederAsync(Decisao(Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos)), DateTimeOffset.UtcNow, CancellationToken.None);
+
+        resultado.Error!.Code.Should().Be(PedidoErrorCodes.PapeisIncompativeis);
+        travas.Should().Equal(Betina.Identidade.ContaId);
+        await concessoes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+    }
+
     [Fact(DisplayName = "A aprovação que concede perfil comum não trava a pessoa nem confere papel, e segue para a concessão igual")]
     public async Task Aprovacao_PerfilComum_NaoTrava()
     {

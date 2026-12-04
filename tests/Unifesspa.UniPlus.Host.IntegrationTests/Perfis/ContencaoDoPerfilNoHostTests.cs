@@ -6,6 +6,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
+using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
@@ -172,7 +173,7 @@ public sealed class ContencaoDoPerfilNoHostTests : ContencaoDoPerfilNoHostTestBa
     {
         await PrepararAsync();
         using HttpClient diogo = await GestorAsync();
-        using HttpClient isabella = await GestorComAmbasAsync();
+        using HttpClient isabella = await GestaoAsync();
         Guid perfilId = await PerfilProtegidoComConcessaoAsync(diogo);
         await ConferirRecusaDoPerfilAsync(await RetomarAsync(isabella, perfilId, EtapaGestao), HttpStatusCode.UnprocessableEntity, "nao_suspenso");
         await SuspenderComSucessoAsync(diogo, perfilId);
@@ -180,6 +181,7 @@ public sealed class ContencaoDoPerfilNoHostTests : ContencaoDoPerfilNoHostTestBa
         await ConferirRecusaDoPerfilAsync(await RetomarAsync(diogo, perfilId, EtapaGestao), HttpStatusCode.UnprocessableEntity, "retomada_por_quem_suspendeu");
         await RetomarComSucessoAsync(isabella, perfilId, EtapaGestao);
         await ConferirRecusaDoPerfilAsync(await RetomarAsync(isabella, perfilId, EtapaGestao), HttpStatusCode.Conflict, "etapa_da_retomada_ja_decidida");
+        await TrocaDeGovernancaDeTeste.TrocarAsync(Fixture.Factory.Services, Isabella.ContaId.ToString(), Isabella.Email, TipoDeGovernanca.GestorDeAcessos, TipoDeGovernanca.RepresentanteDoControlador);
         await ConferirRecusaDoPerfilAsync(await RetomarAsync(isabella, perfilId, EtapaProtecao), HttpStatusCode.UnprocessableEntity, "mesmo_decisor_nas_duas_etapas");
     }
 

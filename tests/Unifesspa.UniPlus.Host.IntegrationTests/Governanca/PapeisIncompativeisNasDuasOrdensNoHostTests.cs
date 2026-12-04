@@ -10,9 +10,7 @@ using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
 using Unifesspa.UniPlus.Host.IntegrationTests.Pedidos;
 
 /// <summary>
-/// O conflito entre Representante do controlador e Gestor de proteção de dados nas duas ordens, pelo host real (ADR-0162): o papel
-/// vigente recusa o outro na criação do pedido próprio e no aceite do pedido feito por terceiro; o papel vencido não conta
-/// como vigente, e o outro segue pelo fluxo comum.
+/// Os três papéis de governança são incompatíveis em todas as ordens; concessões vencidas ou revogadas não contam.
 /// </summary>
 [Collection(MonolitoDaInstalacaoCollection.Name)]
 public sealed class PapeisIncompativeisNasDuasOrdensNoHostTests : PedidosDeConcessaoTestBase
@@ -26,9 +24,19 @@ public sealed class PapeisIncompativeisNasDuasOrdensNoHostTests : PedidosDeConce
     {
         { PerfisDeSistema.RepresentanteDoControladorId, PerfisDeSistema.GestorDeProtecaoDeDadosId },
         { PerfisDeSistema.GestorDeProtecaoDeDadosId, PerfisDeSistema.RepresentanteDoControladorId },
+        { PerfisDeSistema.GestorDeAcessosId, PerfisDeSistema.RepresentanteDoControladorId },
+        { PerfisDeSistema.RepresentanteDoControladorId, PerfisDeSistema.GestorDeAcessosId },
+        { PerfisDeSistema.GestorDeAcessosId, PerfisDeSistema.GestorDeProtecaoDeDadosId },
+        { PerfisDeSistema.GestorDeProtecaoDeDadosId, PerfisDeSistema.GestorDeAcessosId },
     };
 
-    [Theory(DisplayName = "Com um papel vigente, o pedido próprio do outro papel é recusado na criação com 409, nas duas ordens")]
+    public static TheoryData<Guid, Guid> Vencidas => new()
+    {
+        { PerfisDeSistema.GestorDeProtecaoDeDadosId, PerfisDeSistema.GestorDeAcessosId },
+        { PerfisDeSistema.GestorDeProtecaoDeDadosId, PerfisDeSistema.RepresentanteDoControladorId },
+    };
+
+    [Theory(DisplayName = "Com um papel vigente, o pedido próprio do outro papel é recusado na criação com 409, em todas as ordens")]
     [MemberData(nameof(Ordens))]
     public async Task PapelVigente_PedidoProprioDoOutro_409(Guid exercido, Guid pedido)
     {
@@ -40,7 +48,7 @@ public sealed class PapeisIncompativeisNasDuasOrdensNoHostTests : PedidosDeConce
         await ConferirRecusaAsync(resposta, HttpStatusCode.Conflict, "papeis_incompativeis");
     }
 
-    [Theory(DisplayName = "Com um papel vigente, o aceite do pedido do outro papel feito por terceiro é recusado com 409, nas duas ordens")]
+    [Theory(DisplayName = "Com um papel vigente, o aceite do pedido do outro papel feito por terceiro é recusado com 409, em todas as ordens")]
     [MemberData(nameof(Ordens))]
     public async Task PapelVigente_AceiteDoOutro_409(Guid exercido, Guid pedido)
     {
@@ -53,8 +61,8 @@ public sealed class PapeisIncompativeisNasDuasOrdensNoHostTests : PedidosDeConce
         await ConferirRecusaAsync(aceite, HttpStatusCode.Conflict, "papeis_incompativeis");
     }
 
-    [Theory(DisplayName = "Com o papel vencido, o pedido próprio do outro papel é criado, nas duas ordens")]
-    [MemberData(nameof(Ordens))]
+    [Theory(DisplayName = "Com o papel de proteção de dados vencido, o pedido próprio de outro papel é criado")]
+    [MemberData(nameof(Vencidas))]
     public async Task PapelVencido_PedidoProprioDoOutro_Criado(Guid vencido, Guid pedido)
     {
         await ResetarAsync();
@@ -65,8 +73,8 @@ public sealed class PapeisIncompativeisNasDuasOrdensNoHostTests : PedidosDeConce
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
     }
 
-    [Theory(DisplayName = "Com o papel vencido, o aceite do pedido do outro papel feito por terceiro segue, nas duas ordens")]
-    [MemberData(nameof(Ordens))]
+    [Theory(DisplayName = "Com o papel de proteção de dados vencido, o aceite do pedido de outro papel segue")]
+    [MemberData(nameof(Vencidas))]
     public async Task PapelVencido_AceiteDoOutro_Segue(Guid vencido, Guid pedido)
     {
         await ResetarAsync();
@@ -76,6 +84,20 @@ public sealed class PapeisIncompativeisNasDuasOrdensNoHostTests : PedidosDeConce
         using HttpResponseMessage aceite = await AceitarAsync(Cliente(Leandro), id);
 
         aceite.StatusCode.Should().Be(HttpStatusCode.OK, await aceite.Content.ReadAsStringAsync());
+    }
+
+    [Theory(DisplayName = "Com o papel revogado, o pedido do outro papel é criado")]
+    [MemberData(nameof(Ordens))]
+    public async Task PapelRevogado_PedidoProprioDoOutro_Criado(Guid revogado, Guid pedido)
+    {
+        await ResetarAsync();
+        await SemearConcessaoAsync(Leandro, revogado, EscopoDaConcessao.DaInstituicao());
+        await ExecutarSqlAsync(
+            "UPDATE autorizacao.concessoes SET revogada_em = now(), revogada_por_emissor = beneficiario_emissor, revogada_por_conta_id = beneficiario_conta_id, motivo_revogacao = 'Teste' WHERE beneficiario_conta_id = {0} AND perfil_id = {1}",
+            Leandro.ContaId.ToString(), revogado);
+
+        using HttpResponseMessage resposta = await CriarBrutoAsync(Cliente(Leandro), pedido, null, null);
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
     }
 
     // O pedido de Betina para Leandro, com o documento verificado, à espera do aceite dele.

@@ -715,12 +715,12 @@
         "UNI-REQ-0184"
       ],
       "oQueAconteceu": [
-        "Uma mesma pessoa não pode ter, ao mesmo tempo, concessões vigentes de Representante do controlador e de Gestor de proteção de dados. O beneficiário tem concessão vigente do outro papel; ela precisa ser revogada ou vencer antes desta designação.",
-        "Quem decide a etapa da proteção de dados não fiscaliza a própria decisão. Gestor de acessos e Representante do controlador podem ser a mesma pessoa. Concessão vencida ou revogada não conta."
+        "Uma mesma pessoa não pode ter, ao mesmo tempo, concessões vigentes de dois papéis de governança: gestor de acessos, Representante do controlador e Gestor de proteção de dados. O beneficiário tem concessão vigente de outro desses papéis; ela precisa ser revogada antes desta designação, ou vencer, quando tiver prazo.",
+        "Os três papéis são incompatíveis entre si, em qualquer ordem. Concessão vencida ou revogada não conta."
       ],
       "comoResolver": [
         "Depende do momento em que a recusa aconteceu:",
-        "- **Na criação do pedido próprio:** o pedido não foi criado. Revogue a concessão do outro papel, ou aguarde que ela vença, e só então faça o pedido de novo.\n- **No aceite da pessoa beneficiária ou na aprovação de um pedido já existente:** o aceite ou a aprovação foi recusado, mas o pedido continua em andamento. Revogue a concessão do outro papel, ou aguarde que ela vença, e depois repita o aceite ou a aprovação no mesmo pedido. Não faça outro pedido enquanto este estiver em andamento, porque ele seria recusado como [pedido duplicado](/erros/uniplus.autorizacao.pedido.pedido_duplicado); se a intenção for pedir de novo, cancele antes o pedido existente."
+        "- **Na criação do pedido próprio:** o pedido não foi criado. Revogue a concessão do outro papel, ou, se for uma concessão com prazo de gestor de proteção de dados, aguarde que ela vença, e só então faça o pedido de novo.\n- **No aceite da pessoa beneficiária ou na aprovação de um pedido já existente:** o aceite ou a aprovação foi recusado, mas o pedido continua em andamento. Revogue a concessão do outro papel, ou, se for uma concessão com prazo de gestor de proteção de dados, aguarde que ela vença, e depois repita o aceite ou a aprovação no mesmo pedido. Não faça outro pedido enquanto este estiver em andamento, porque ele seria recusado como [pedido duplicado](/erros/uniplus.autorizacao.pedido.pedido_duplicado); se a intenção for pedir de novo, cancele antes o pedido existente."
       ],
       "ondeAparece": [
         "Criação do pedido próprio de concessão de acesso",
