@@ -43,6 +43,7 @@ internal static class CondicoesParaRegistrarConfiguracao
         new(static (configuracao, _) => PendenciasDosFormularios.PendenciasDaPrimeiraFaseDepoisDaImportacao(configuracao)),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.PendenciaDosItensForaDeSecao(configuracao)),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.PendenciaDosItensEmExcesso(configuracao)),
+        Conferencia.Unica("distribuicaoVagas", static (configuracao, _) => RegrasDaDistribuicaoDeVagas.RegraDeAplicabilidadeDivergenteEntreOfertas(configuracao.Vagas.DistribuicaoVagas)),
         Conferencia.Unica("distribuicaoVagas", static (configuracao, _) => RegrasDaDistribuicaoDeVagas.RegraIncoerenteComANatureza(configuracao.Vagas.DistribuicaoVagas)),
         Conferencia.Unica("distribuicaoVagas", static (configuracao, _) => RegrasDaDistribuicaoDeVagas.RemanejamentoIncoerenteComANatureza(configuracao.Vagas.DistribuicaoVagas)),
         Conferencia.Unica("distribuicaoVagas", static (configuracao, _) => PendenciasDaDistribuicaoDeVagas.PendenciaDasCotasDaLeiEntreOfertas(configuracao)),

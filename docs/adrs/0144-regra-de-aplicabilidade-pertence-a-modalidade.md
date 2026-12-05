@@ -61,3 +61,7 @@ O conjunto de modalidades em que o candidato concorre é derivado das respostas 
 ## Mais informações
 
 - [ADR-0136](0136-catalogo-de-fatos-do-candidato-administravel.md), [ADR-0061](0061-referencia-cross-modulo-via-snapshot-copy.md).
+
+## Emenda (2026-12-05) — regra única por modalidade
+
+O processo guarda uma regra de aplicabilidade por código de modalidade. Cópias diferentes da mesma modalidade são recusadas na gravação e na publicação com `RegraDeAplicabilidadeDivergente`.

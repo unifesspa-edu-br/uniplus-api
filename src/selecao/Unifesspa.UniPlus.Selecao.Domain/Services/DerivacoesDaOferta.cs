@@ -117,8 +117,9 @@ public static class DerivacoesDaOferta
 
     /// <summary>
     /// A regra de cada modalidade ofertada como ela vale na oferta — lida com a opção pelas cotas
-    /// valendo falso quando nenhuma cota da lei é ofertada —, uma por código, na ordem do código. A
-    /// modalidade que não vale para ninguém nessa oferta fica de fora.
+    /// valendo falso quando nenhuma cota da lei é ofertada —, uma por código, na ordem do código. A regra
+    /// é única por código no processo, conforme conferido na gravação e na publicação. A modalidade
+    /// que não vale para ninguém nessa oferta fica de fora.
     /// </summary>
     public static IReadOnlyList<(ModalidadeSelecionada Modalidade, PredicadoDnf Regra)> RegrasNaOferta(IEnumerable<ModalidadeSelecionada> modalidades)
     {

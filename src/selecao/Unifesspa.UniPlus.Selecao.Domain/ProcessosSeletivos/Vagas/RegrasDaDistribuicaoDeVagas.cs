@@ -189,14 +189,13 @@ public static class RegrasDaDistribuicaoDeVagas
 
     /// <summary>
     /// A modalidade tem uma regra de aplicabilidade só no processo, porque é dela que sai quem
-    /// concorre a ela (ADR-0144). Todas as distribuições são copiadas do cadastro na mesma gravação,
-    /// então duas cópias diferentes da mesma modalidade só aparecem se o cadastro mudou no meio dela,
-    /// ou num envelope adulterado.
+    /// concorre a ela (ADR-0144). A gravação e a publicação recusam cópias diferentes.
     /// </summary>
     internal static DomainError? RegraDeAplicabilidadeDivergenteEntreOfertas(IEnumerable<ConfiguracaoDistribuicaoVagas> distribuicaoVagas) =>
-        distribuicaoVagas
-            .SelectMany(static d => d.Modalidades)
-            .GroupBy(static m => m.Codigo, StringComparer.Ordinal)
+        RegraDeAplicabilidadeDivergente(distribuicaoVagas.SelectMany(static d => d.Modalidades));
+
+    internal static DomainError? RegraDeAplicabilidadeDivergente(IEnumerable<ModalidadeSelecionada> modalidades) =>
+        modalidades.GroupBy(static m => m.Codigo, StringComparer.Ordinal)
             .FirstOrDefault(static grupo => grupo.Skip(1).Any(m => !m.RegraDeAplicabilidade.MesmoConteudo(grupo.First().RegraDeAplicabilidade)))
             is { } divergente
             ? new DomainError(

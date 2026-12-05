@@ -55,17 +55,8 @@ public static class ConferenciaDaOfertaDeVagas
                 "O mesmo código de modalidade não pode ter ações divergentes de vaga quando indeferido em ofertas distintas do processo.")
             : null;
 
-    // A modalidade tem uma regra de aplicabilidade só no processo, porque é dela que sai quem concorre a
-    // ela (ADR-0144). Todas as distribuições são copiadas do cadastro na mesma gravação, então duas cópias
-    // diferentes da mesma modalidade só aparecem se o cadastro mudou no meio dela, ou num envelope adulterado.
     private static DomainError? RegraDeAplicabilidadeDivergente(IReadOnlyList<DistribuicaoDeVagasDaOferta> ofertas) =>
-        ModalidadesPorCodigo(ofertas)
-            .FirstOrDefault(static grupo => grupo.Skip(1).Any(m => !m.RegraDeAplicabilidade.MesmoConteudo(grupo.First().RegraDeAplicabilidade)))
-            is { } divergente
-            ? new DomainError(
-                ProcessoSeletivoErrorCodes.RegraDeAplicabilidadeDivergente,
-                $"A modalidade {divergente.Key} foi copiada com regras de aplicabilidade diferentes em ofertas do processo; grave a distribuição de vagas de novo.")
-            : null;
+        RegrasDaDistribuicaoDeVagas.RegraDeAplicabilidadeDivergente(ofertas.SelectMany(static oferta => oferta.Modalidades));
 
     private static DomainError? OpcoesDeCursoAcimaDasOfertas(IReadOnlyList<DistribuicaoDeVagasDaOferta> ofertas, int? numeroDeOpcoesDeCurso) =>
         RegrasDaDistribuicaoDeVagas.OpcoesDeCursoAcimaDasOfertas(numeroDeOpcoesDeCurso, ofertas.Count)
