@@ -4,7 +4,6 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Extensions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
-using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
@@ -62,11 +61,12 @@ public static class CitacoesDosFormularios
         ConfiguracaoDeclarada configuracao,
         IReadOnlySet<string> daInscricaoDepois,
         Func<FormularioProcesso, DadoColetado[]> itensDepois,
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoesDepois)
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoesDepois,
+        CatalogoDosDadosCitados? catalogo = null)
     {
         HashSet<string> atuais = configuracao.DadosDaInscricao();
         IReadOnlySet<Guid> daInscricao = configuracao.IdsDaInscricao();
-        Dictionary<string, IReadOnlyCollection<string>> derivacoesAntes = DependenciasDasDerivacoes(configuracao);
+        Dictionary<string, IReadOnlyCollection<string>> derivacoesAntes = DependenciasDasDerivacoes(configuracao, catalogo);
         foreach (FormularioProcesso formulario in configuracao.Coleta.Formularios.Where(f => !daInscricao.Contains(f.Id)))
         {
             DadoColetado[] itens = itensDepois(formulario);
@@ -175,7 +175,8 @@ public static class CitacoesDosFormularios
         IReadOnlyCollection<DadoColetado> dados,
         IReadOnlyCollection<TermoExigidoFormulario> termos,
         IReadOnlyCollection<ConfiguracaoDerivacaoDado> derivacoes,
-        IReadOnlyCollection<GrupoColetado>? grupos = null)
+        IReadOnlyCollection<GrupoColetado>? grupos = null,
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>>? dependenciasDoCatalogo = null)
     {
         ArgumentNullException.ThrowIfNull(cronograma);
         ArgumentNullException.ThrowIfNull(formularios);
@@ -185,7 +186,7 @@ public static class CitacoesDosFormularios
 
         HashSet<CodigoDoFormulario> codigosDaInscricao = [.. FormulariosDaInscricao.De([.. formularios.Select(static f => f.Declarado)], cronograma).Select(static f => f.Codigo)];
         IReadOnlySet<Guid> daInscricao = formularios.Where(f => codigosDaInscricao.Contains(f.Codigo)).Select(static f => f.Id).ToHashSet();
-        Dictionary<string, IReadOnlyCollection<string>> dependenciasDasDerivacoes = MapaDeDerivacoes(derivacoes);
+        Dictionary<string, IReadOnlyCollection<string>> dependenciasDasDerivacoes = ConhecimentoDosDados.MapaDeDerivacoes(derivacoes, dependenciasDoCatalogo);
         return formularios.Select(formulario => CitacaoInvalidaDoFormulario(
             formulario, dados, termos, grupos ?? [], daInscricao, dependenciasDasDerivacoes))
             .FirstOrDefault(static recusa => recusa is not null);
@@ -205,7 +206,7 @@ public static class CitacoesDosFormularios
             itens,
             termos.Where(t => t.FormularioId == formulario.Id),
             grupos.Where(g => g.FormularioId == formulario.Id),
-            DependenciasDe(itens, citaveisDaInscricao, derivacoes));
+            DependenciasDe(itens, citaveisDaInscricao, derivacoes, grupos.Where(g => g.FormularioId == formulario.Id)));
     }
 
     /// <summary>A primeira regra de item, de seção, de grupo ou de termo que cita dado que as dependências dadas não alcançam.</summary>
@@ -239,8 +240,8 @@ public static class CitacoesDosFormularios
     internal static DependenciasDoFormulario DependenciasDe(
         IEnumerable<DadoColetado> itens,
         IReadOnlySet<string> daInscricao,
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes) =>
-        GrafoDoFormulario.Dependencias(itens.Select(static f => f.ParaGrafo()), daInscricao, derivacoes);
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes, IEnumerable<GrupoColetado>? grupos = null) =>
+        GrafoDoFormulario.Dependencias(itens.Select(static f => f.ParaGrafo()), daInscricao, derivacoes, grupos?.Select(static g => g.ParaGrafo()));
 
     /// <summary>
     /// O que as regras do formulário declarado podem citar na configuração: o formulário da inscrição cita só os campos
@@ -253,13 +254,6 @@ public static class CitacoesDosFormularios
             configuracao.EhDaInscricao(declarado) ? new HashSet<string>(StringComparer.Ordinal) : configuracao.DadosDaInscricao(),
             DependenciasDasDerivacoes(configuracao));
 
-    internal static Dictionary<string, IReadOnlyCollection<string>> DependenciasDasDerivacoes(ConfiguracaoDeclarada configuracao) =>
-        MapaDeDerivacoes(configuracao.DerivacoesEfetivas());
-
-    /// <summary>
-    /// As dependências de cada derivado que uma regra do formulário pode citar: os derivados por regra
-    /// do processo e os derivados do sistema, com as dependências declaradas pelo mecanismo deles.
-    /// </summary>
-    internal static Dictionary<string, IReadOnlyCollection<string>> MapaDeDerivacoes(IEnumerable<ConfiguracaoDerivacaoDado> derivacoes) =>
-        DerivadosDoSistema.ComAsDoSistema(derivacoes.Select(static c => KeyValuePair.Create(c.CodigoDado, c.DadosCitados)));
+    internal static Dictionary<string, IReadOnlyCollection<string>> DependenciasDasDerivacoes(ConfiguracaoDeclarada configuracao, CatalogoDosDadosCitados? catalogo = null) =>
+        ConhecimentoDosDados.MapaDeDerivacoes(configuracao.DerivacoesEfetivas(), catalogo?.DependenciasDosDerivados);
 }

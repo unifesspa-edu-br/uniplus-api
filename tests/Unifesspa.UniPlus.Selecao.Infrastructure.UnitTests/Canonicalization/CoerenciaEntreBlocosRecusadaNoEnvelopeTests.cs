@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Services;
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
@@ -71,6 +72,50 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
         documento["dadosDosFormularios"] = new JsonArray(dado);
         ConferirRecusa(documento, valor, "a edição do ENEM exige classificação pelo ENEM");
     }
+
+    [Fact]
+    public void Conferir_TermoCitaResumoCongelado_LeSemErro()
+    {
+        JsonObject formulario = FormularioComTermosNoEnvelope.Formulario("INSCRICAO", FormularioComTermosNoEnvelope.Termo("TERMO", 0, CitacaoDeDado("TOTAL")));
+        formulario["paginas"]!.AsArray().Insert(0, FormularioComTermosNoEnvelope.Pagina("DADOS", 0, "SECAO", null));
+        formulario["paginas"]![1]!["ordem"] = 1;
+        JsonObject documento = FormularioComTermosNoEnvelope.Documento(formulario);
+        LeitorEnvelope leitor = new();
+        (IReadOnlyList<FormularioProcesso> formularios, IReadOnlyList<TermoExigidoFormulario> termos) = LeituraDosFormularios.LerFormularios(leitor, documento, FormulariosDoDocumentoDeTeste.SemFases);
+        GrupoColetado grupo = ItensDoFormularioDeTeste.Grupo("FAMILIA", 0, formularios[0], "DADOS");
+        DefinicaoAgregado agregado = new("TOTAL", "FAMILIA", "FAMILIA_DADO", OperacaoAgregado.Existe);
+        ConferirResumoCongelado(documento, leitor, formularios, termos, grupo, agregado);
+    }
+
+    private static void ConferirResumoCongelado(JsonObject documento, LeitorEnvelope leitor, IReadOnlyList<FormularioProcesso> formularios,
+        IReadOnlyList<TermoExigidoFormulario> termos, GrupoColetado grupo, DefinicaoAgregado agregado)
+    {
+        documento["gruposDosFormularios"] = SerializacaoDosDados.SerializarGruposColetados([grupo], formularios, null, [agregado]);
+        List<DefinicaoAgregado> agregados = [];
+        IReadOnlyList<GrupoColetado> grupos = LeituraDosGrupos.LerGruposColetados(leitor, documento, new(StringComparer.Ordinal), agregados, FormulariosDoDocumentoDeTeste.De(formularios));
+        leitor.Falhou.Should().BeFalse();
+        PrepararTestemunhosDoGrupo(documento, formularios, termos, grupos);
+        BlocosDoEnvelope blocos = Blocos([], new(StringComparer.Ordinal), formularios);
+        blocos = blocos with { Configuracao = Configuracao() with { Dados = ExemploDeConfiguracao.Entrada().Dados }, Documentos = blocos.Documentos with { TermosExigidos = termos }, Coleta = blocos.Coleta with { GruposColetados = grupos, AgregadosDosGrupos = agregados }, Publicacao = Publicacao() };
+        VersaoConfiguracao versao = VersaoConfiguracao.Abrir(Guid.NewGuid(), Congelado(blocos.Configuracao.HashDocumento), Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch);
+        CoerenciaEntreBlocos.Conferir(blocos, versao, documento).IsSuccess.Should().BeTrue();
+    }
+
+    private static void PrepararTestemunhosDoGrupo(JsonObject documento, IReadOnlyList<FormularioProcesso> formularios,
+        IReadOnlyList<TermoExigidoFormulario> termos, IReadOnlyList<GrupoColetado> grupos)
+    {
+        Result<GrafoDependenciaConjunta> grafo = GrafoDependenciaConjunta.Construir([], [], [], formularios, termos, grupos);
+        grafo.IsSuccess.Should().BeTrue();
+        documento["dependenciasEntreItens"] = SerializacaoDosDados.SerializarGrafoDependencia(grafo.Value!);
+        documento["modalidadesOfertadas"] = SerializacaoDosDados.SerializarModalidadesOfertadas([]);
+        documento["cronogramaFases"] = new JsonObject { ["origemCandidatos"] = "INSCRICAO_PROPRIA", ["fases"] = new JsonArray() };
+    }
+
+    private static BlocosDaPublicacao Publicacao() => new()
+    {
+        Divulgacao = null, TaxaInscricao = null, Localidade = null, FusoHorario = "UTC", OpcoesDeCurso = null!,
+        AlgoritmoContagemPrazo = null, CalendarioDiasUteis = null, IdentificadorLegivel = null,
+    };
 
     private static void ConferirRecusa(JsonObject documento, string valor, string mensagem)
     {

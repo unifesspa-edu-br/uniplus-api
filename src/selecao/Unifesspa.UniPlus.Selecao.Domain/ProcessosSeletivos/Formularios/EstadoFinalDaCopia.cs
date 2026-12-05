@@ -19,7 +19,7 @@ internal sealed record EstadoFinalDaCopia(
     private IReadOnlyList<ConfiguracaoDerivacaoDado> Derivacoes => DerivacoesDaOferta.Efetivas(
         [.. configuracao.Coleta.RegrasDerivacao, .. copia.DerivacoesNovas], configuracao.Vagas.DistribuicaoVagas);
 
-    private Dictionary<string, IReadOnlyCollection<string>> Dependencias => CitacoesDosFormularios.MapaDeDerivacoes(Derivacoes);
+    private Dictionary<string, IReadOnlyCollection<string>> Dependencias => ConhecimentoDosDados.MapaDeDerivacoes(Derivacoes, copia.CatalogoDosDados.DependenciasDosDerivados);
 
     private bool DaInscricao => configuracao.EhDaInscricao(existente.Declarado);
 
@@ -32,7 +32,7 @@ internal sealed record EstadoFinalDaCopia(
     {
         IReadOnlyList<FieldError> erros = RecusasDasCitacoes(novo);
         if (erros.Count > 0) return erros;
-        return CitacoesOrfas(novo, CitacoesDosFormularios.DependenciasDe(copia.Itens, Citaveis(novo), Dependencias));
+        return CitacoesOrfas(novo, CitacoesDosFormularios.DependenciasDe(copia.Itens, Citaveis(novo), Dependencias, copia.Grupos));
     }
 
     public IReadOnlyList<FieldError> RecusasDasCitacoes(FormularioProcesso novo)
@@ -60,7 +60,7 @@ internal sealed record EstadoFinalDaCopia(
         if (CitacoesDosFormularios.ValidarGrafoDeDados(novo.Paginas, copia.Itens, copia.Grupos, citaveis, Dependencias) is { } grafo)
             return [new("itens", grafo)];
         List<FieldError> erros = FormaDoTermo.ConferirUnicidade([.. copia.Termos.Select(static t => ((string?, int)?)(t.Codigo, t.Ordem))]);
-        DependenciasDoFormulario dependencias = CitacoesDosFormularios.DependenciasDe(copia.Itens, citaveis, Dependencias);
+        DependenciasDoFormulario dependencias = CitacoesDosFormularios.DependenciasDe(copia.Itens, citaveis, Dependencias, copia.Grupos);
         erros.AddRange(CitacoesDosFormularios.RecusasDosTermos(copia.Termos, dependencias));
         return erros;
     }
@@ -69,7 +69,7 @@ internal sealed record EstadoFinalDaCopia(
     {
         IEnumerable<DomainError> dosOutros = DaInscricao
             ? CitacoesDosFormularios.CitacoesQueFicariamOrfas(
-                configuracao, DaInscricaoDepois(), outro => [.. Itens.Where(f => f.FormularioId == outro.Id)], Dependencias)
+                configuracao, DaInscricaoDepois(), outro => [.. Itens.Where(f => f.FormularioId == outro.Id)], Dependencias, copia.CatalogoDosDados)
             : [];
         DomainError? doNovo = CitacoesDosFormularios.CitacaoInvalida(novo.Paginas, copia.Itens, copia.Termos, copia.Grupos, dependencias);
         return [.. dosOutros.Concat(doNovo is null ? [] : [doNovo]).Select(static recusa => new FieldError(null, recusa))];

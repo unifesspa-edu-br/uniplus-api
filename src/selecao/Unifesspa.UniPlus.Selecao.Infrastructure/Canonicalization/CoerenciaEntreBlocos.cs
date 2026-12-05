@@ -111,7 +111,8 @@ internal static class CoerenciaEntreBlocos
             blocos.Coleta.DadosColetados,
             blocos.Documentos.TermosExigidos,
             DerivacoesDaOferta.Efetivas(blocos.Coleta.RegrasDerivacao, blocos.Configuracao.Distribuicao),
-            blocos.Coleta.GruposColetados) is not null
+            blocos.Coleta.GruposColetados,
+            blocos.Coleta.AgregadosDosGrupos.ToDictionary(static a => a.Codigo, static a => (IReadOnlyCollection<string>)[a.DadoDeMembro], StringComparer.Ordinal)) is not null
             ? new DomainError(ErrosCodecEnvelope.EnvelopeMalformado, "'dadosDosFormularios': uma citação não corresponde aos dados conhecidos pelo formulário.")
             : null;
 

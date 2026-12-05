@@ -237,7 +237,7 @@ public static class ConferenciaDoConteudoDoModelo
         IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes = calculados.Dependencias;
 
         return NoConteudoDoGrafo(GrafoDoFormulario.ValidarColeta(itens, paginas, pressupostos, derivacoes, grupos))
-            ?? ConferirCitacoesDosTermosEDosDocumentos(conteudo, GrafoDoFormulario.Dependencias(itens, pressupostos, derivacoes))
+            ?? ConferirCitacoesDosTermosEDosDocumentos(conteudo, GrafoDoFormulario.Dependencias(itens, pressupostos, derivacoes, grupos))
             ?? NoConteudoDoGrafo(ConferirCampoOpcionalQueAlimentaRegra(conteudo, derivacoes));
     }
 

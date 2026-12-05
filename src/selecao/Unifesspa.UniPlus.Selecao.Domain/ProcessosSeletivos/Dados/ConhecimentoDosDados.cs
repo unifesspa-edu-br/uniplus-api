@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -35,7 +36,7 @@ public sealed record ConhecimentoDosDados(
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(catalogo);
 
-        return new(ColetaDoFormulario.DosFormularios(configuracao), ComAsDerivacoesDoProcesso(catalogo, configuracao.DerivacoesEfetivas()), configuracao.Cronograma.CronogramaFases) { Origem = configuracao.Origem };
+        return new(ColetaDoFormulario.DosFormularios(configuracao), catalogo.ComAsDerivacoesDoProcesso(configuracao.DerivacoesEfetivas()), configuracao.Cronograma.CronogramaFases) { Origem = configuracao.Origem };
     }
 
     /// <summary>O conhecimento da configuração com o que as versões publicadas coletaram, como a publicação e o painel o usam.</summary>
@@ -149,23 +150,21 @@ public sealed record ConhecimentoDosDados(
         this with
         {
             Coletas = [.. Coletas.Where(c => c.Formulario.Codigo != coleta.Formulario.Codigo), coleta],
-            Catalogo = ComAsDerivacoesDoProcesso(Catalogo, derivacoesNovas),
+            Catalogo = Catalogo.ComAsDerivacoesDoProcesso(derivacoesNovas),
         };
+
+    /// <summary>As dependências dos dados calculados pelo processo e pelo sistema.</summary>
+    public static Dictionary<string, IReadOnlyCollection<string>> MapaDeDerivacoes(
+        IEnumerable<ConfiguracaoDerivacaoDado> derivacoes, IReadOnlyDictionary<string, IReadOnlyCollection<string>>? dependencias = null)
+    {
+        ArgumentNullException.ThrowIfNull(derivacoes);
+        CatalogoDosDadosCitados catalogo = CatalogoDosDadosCitados.Vazio with
+        { DependenciasDosDerivados = dependencias ?? CatalogoDosDadosCitados.Vazio.DependenciasDosDerivados };
+        return DerivadosDoSistema.ComAsDoSistema(catalogo.ComAsDerivacoesDoProcesso(derivacoes).DependenciasDosDerivados);
+    }
 
     internal IEnumerable<string> CalculadosQueNaoDependemDeResposta() =>
         Catalogo.DadosCalculados.Where(dado => !Catalogo.DependenciasDosDerivados.ContainsKey(dado));
-
-    private static CatalogoDosDadosCitados ComAsDerivacoesDoProcesso(CatalogoDosDadosCitados catalogo, IEnumerable<ConfiguracaoDerivacaoDado> derivacoes)
-    {
-        Dictionary<string, IReadOnlyCollection<string>> dependencias = new(catalogo.DependenciasDosDerivados, StringComparer.Ordinal);
-        foreach (ConfiguracaoDerivacaoDado regra in derivacoes)
-        {
-            IEnumerable<string> doCatalogo = dependencias.TryGetValue(regra.CodigoDado, out IReadOnlyCollection<string>? jaConhecidas) ? jaConhecidas : [];
-            dependencias[regra.CodigoDado] = [.. doCatalogo.Concat(regra.DadosCitados).Distinct(StringComparer.Ordinal)];
-        }
-
-        return catalogo with { DependenciasDosDerivados = dependencias };
-    }
 
     private ConhecimentoDoDadoNoPonto Conhecimento(
         string dado, PontoDeUso ponto, HashSet<string> emAvaliacao, Func<string, PontoDeUso, ConhecimentoDoDadoNoPonto> faseDoCatalogo)
