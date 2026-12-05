@@ -40,20 +40,17 @@ internal static class ConferenciaDoItemNoCatalogo
     }
 
     /// <summary>
-    /// A semântica das regras do item contra o catálogo. <paramref name="dadosDaPrecondicao"/> são os
-    /// dados que a pré-condição cita, inclusive quando a forma dela foi recusada e não há predicado.
+    /// A semântica das regras do item contra o vocabulário e os domínios do catálogo.
     /// </summary>
     public static List<FieldError> Semantica(
-        DadoCandidatoView dado, TipoDeCampo tipoDeCampo, RegrasDoCampo regras, IEnumerable<string> dadosDaPrecondicao, ContextoDoCatalogo contexto)
+        DadoCandidatoView dado, TipoDeCampo tipoDeCampo, RegrasDoCampo regras, ContextoDoCatalogo contexto)
     {
         ArgumentNullException.ThrowIfNull(dado);
         ArgumentNullException.ThrowIfNull(regras);
-        ArgumentNullException.ThrowIfNull(dadosDaPrecondicao);
         ArgumentNullException.ThrowIfNull(contexto);
         return
         [
             .. SemanticaDasRegras(dado, tipoDeCampo, regras, contexto).Select(static erro => erro.NoCaminhoDe(DadoColetadoInput.CaminhoDasRegras)),
-            .. RecusaDeAtributoDoCandidato(dadosDaPrecondicao.Concat(DadosDasRegrasSemExibicao(regras)), contexto),
         ];
     }
 
@@ -66,11 +63,6 @@ internal static class ConferenciaDoItemNoCatalogo
         .. SemanticaDoPredicado("impedimento.quando", regras.Impedimento?.Quando, contexto),
     ];
 
-    private static IEnumerable<string> DadosDasRegrasSemExibicao(RegrasDoCampo regras) =>
-        regras.Obrigatoriedade.DadosCitados
-            .Concat(regras.Restricoes.SelectMany(static r => r.DadosCitados))
-            .Concat(regras.Impedimento?.DadosCitados ?? []);
-
     /// <summary>O predicado, quando há, confere com o vocabulário e os domínios do catálogo; a recusa aponta a regra.</summary>
     private static IEnumerable<FieldError> SemanticaDoPredicado(string regra, PredicadoDnf? predicado, ContextoDoCatalogo contexto) =>
         predicado is not null
@@ -78,13 +70,8 @@ internal static class ConferenciaDoItemNoCatalogo
             ? [new(regra, semantica.Error!)]
             : [];
 
-    /// <summary>As regras não citam atributo do candidato, que não se responde; a recusa é do campo inteiro.</summary>
-    private static IEnumerable<FieldError> RecusaDeAtributoDoCandidato(IEnumerable<string> citados, ContextoDoCatalogo contexto) =>
-        VocabularioDeDados.CitacaoDeAtributoDoCandidato(citados, contexto.Dados) is { } atributo ? [new(string.Empty, atributo)] : [];
-
     /// <summary>
-    /// A semântica da exibição e da obrigatoriedade do grupo contra o catálogo e a recusa de citar
-    /// atributo do candidato, como na gravação do grupo. O campo vazio é o grupo inteiro.
+    /// A semântica da exibição e da obrigatoriedade do grupo contra o catálogo.
     /// </summary>
     public static List<FieldError> DoGrupo(ExibicaoEObrigatoriedade regras, ContextoDoCatalogo contexto)
     {
@@ -94,7 +81,6 @@ internal static class ConferenciaDoItemNoCatalogo
         [
             .. SemanticaDoPredicado($"{GrupoColetadoInput.CaminhoDasRegras}.exibicao", regras.Exibicao, contexto),
             .. SemanticaDoPredicado($"{GrupoColetadoInput.CaminhoDasRegras}.obrigatoriedade.predicado", regras.Obrigatoriedade.Predicado, contexto),
-            .. RecusaDeAtributoDoCandidato(regras.DadosCitados, contexto),
         ];
     }
 
@@ -137,6 +123,6 @@ internal static class ConferenciaDoItemNoCatalogo
             return [];
         }
 
-        return [.. Semantica(dado, item.TipoDeCampo, item.Regras, item.Precondicoes.Select(static c => c.Dado), contexto).Select(static erro => NoPlano(erro, RegrasNoItem, CamposPlanosDoItem))];
+        return [.. Semantica(dado, item.TipoDeCampo, item.Regras, contexto).Select(static erro => NoPlano(erro, RegrasNoItem, CamposPlanosDoItem))];
     }
 }

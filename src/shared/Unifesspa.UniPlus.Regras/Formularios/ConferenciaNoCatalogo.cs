@@ -104,29 +104,6 @@ public static class ConferenciaNoCatalogo
     }
 
     /// <summary>
-    /// A recusa de citar, numa regra do formulário, um dado que o sistema calcula de atributos do
-    /// candidato sem dependências declaradas (<see cref="DerivadosDoSistema"/>), como a renda per
-    /// capita: o formulário não tem como saber em que ponto ele fica conhecido. O que declara as
-    /// dependências é conferido pelo grafo do formulário, como o derivado por regra.
-    /// </summary>
-    public static DomainError? CitacaoDeAtributoDoCandidato(IEnumerable<string> citados, IReadOnlyDictionary<string, DadoDoCatalogo> catalogo) =>
-        AtributoCitado(citados, catalogo) is { } atributo
-            ? new DomainError(
-                GrafoFormularioErrorCodes.CitaAtributoDoCandidato,
-                $"O dado '{atributo}' é calculado pelo sistema a partir de atributos do candidato sem dependências declaradas e não pode ser citado em regra do formulário.")
-            : null;
-
-    /// <summary>O primeiro dado citado que é atributo do candidato sem dependências declaradas.</summary>
-    public static string? AtributoCitado(IEnumerable<string> citados, IReadOnlyDictionary<string, DadoDoCatalogo> catalogo)
-    {
-        ArgumentNullException.ThrowIfNull(citados);
-        ArgumentNullException.ThrowIfNull(catalogo);
-        return citados.FirstOrDefault(c => c is not null && catalogo.TryGetValue(c, out DadoDoCatalogo? dado)
-            && VinculoDeDado.Usa(dado.Binding, MecanismoDoVinculo.AtributoCandidato)
-            && !DerivadosDoSistema.Dependencias.ContainsKey(c));
-    }
-
-    /// <summary>
     /// As restrições contra o catálogo: a condição de cada grupo de opções valida como qualquer
     /// predicado; os valores permitidos são do domínio do próprio dado, conferidos como a condição
     /// <c>DADO ALGUM_DE [valores]</c>; e as respostas que formam as opções vêm de campos categóricos cujas

@@ -73,7 +73,7 @@ public sealed class IdentificadoresNaReconferenciaDasCopiasTests
     }
 
     [Fact]
-    public void Conferir_CitacaoDeAtributoDoCandidato_IdentificaFormulario()
+    public void Conferir_CondicaoCitaDadoCalculado_Aceita()
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo", out _);
         processo.DefinirRegrasDerivacao([ConfiguracaoDerivacaoDado.Criar("TEM_FILHOS", [RegraDerivacaoConfigurada.Criar(0, "SIM", null).Value!]).Value!]).IsSuccess.Should().BeTrue();
@@ -84,8 +84,22 @@ public sealed class IdentificadoresNaReconferenciaDasCopiasTests
         DadoCandidatoView dado = DadoCitadoDeTeste.DadoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL");
         IReadOnlyList<DadoCandidatoView> catalogo = CatalogoDoConjuntoBasico.Com([dado, dado with { Codigo = "TEM_FILHOS", Binding = "ATRIBUTO_CANDIDATO:FAIXA_ETARIA" }]);
         Result resultado = ReconferenciaDeTeste.Aplicar(processo, catalogo, null);
-        FieldError recusa = IdentificacaoDosItensDaCausa.Identificar(resultado.Errors, processo.Declaracao()).Single(c => c.Error.Code == GrafoFormularioErrorCodes.CitaAtributoDoCandidato);
-        recusa.Field.Should().Be($"formularios[0].itens[{FormularioDeTeste.IndiceDoItemDaInscricao(processo, DadoCitadoDeTeste.Dado)}]");
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+    }
+
+    [Fact]
+    public void Conferir_ValorForaDoCatalogo_IdentificaFormularioECampo()
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo", out _);
+        DadoColetado fonte = DadoColetadoDeTeste.Coletando("COR_RACA", 0).DoTipo(TipoDeCampo.EscolhaUnica).Construir();
+        PredicadoDnf condicao = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar("COR_RACA", Operador.Igual, JsonSerializer.SerializeToElement("PRETA")).Value!)]).Value!;
+        DadoColetado item = DadoColetadoDeTeste.Coletando(DadoCitadoDeTeste.Dado, 1).ExibidoQuando(condicao).Construir();
+        processo.DefinirItens([fonte, item]).IsSuccess.Should().BeTrue();
+        IReadOnlyList<DadoCandidatoView> catalogo = [.. CatalogoDoConjuntoBasico.Com([DadoCitadoDeTeste.DadoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL")])
+            .Select(f => f.Codigo == "COR_RACA" ? f with { ValoresDominio = ["BRANCA"] } : f)];
+        Result resultado = ReconferenciaDeTeste.Aplicar(processo, catalogo, null);
+        FieldError recusa = IdentificacaoDosItensDaCausa.Identificar(resultado.Errors, processo.Declaracao()).Single(c => c.Error.Code == PredicadoDnfErrorCodes.ValorForaDoDominio);
+        recusa.Field.Should().Be($"formularios[0].itens[{FormularioDeTeste.IndiceDoItemDaInscricao(processo, DadoCitadoDeTeste.Dado)}].precondicao");
         recusa.Identificadores.Should().Equal(new IdentificadorDoItem("formularios", "INSCRICAO"));
     }
 

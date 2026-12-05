@@ -128,11 +128,10 @@ internal static class EscritaDosItens
     {
         Result<PredicadoDnf?> exibicao = EntradaDeRegras.Predicado(input.Regras?.Exibicao);
         RegrasDoCampo lidas = configuracao.RegrasComExibicao(exibicao.IsSuccess ? exibicao.Value : null);
-        IEnumerable<string> dadosDaExibicao = (input.Regras?.Exibicao ?? []).SelectMany(static c => c).Where(static c => c is not null).Select(static c => c.Dado);
         List<FieldError> erros =
         [
             .. exibicao.Errors.Select(static e => e.NoCaminhoDoItem(ConferenciaDoItemNoCatalogo.CaminhoDaExibicao)),
-            .. ConferenciaDoItemNoCatalogo.Semantica(dado, configuracao.TipoDeCampo, lidas, dadosDaExibicao, contexto),
+            .. ConferenciaDoItemNoCatalogo.Semantica(dado, configuracao.TipoDeCampo, lidas, contexto),
         ];
         bool exibicaoRecusada = erros.Any(static e => e.Field is { } campo && campo.StartsWith(ConferenciaDoItemNoCatalogo.CaminhoDaExibicao, StringComparison.Ordinal));
         return (exibicaoRecusada ? configuracao.RegrasComExibicao(null) : lidas, erros);

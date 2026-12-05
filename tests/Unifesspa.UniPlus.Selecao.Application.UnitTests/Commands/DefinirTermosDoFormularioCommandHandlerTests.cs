@@ -174,21 +174,32 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
         processo.TermosExigidos.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Condição que cita dado calculado de atributos do candidato sem dependências declaradas é recusada pelo nome, sem esconder a outra condição")]
-    public async Task Handle_CondicaoCitaAtributoDoCandidato_RecusaNomeadaEAcumula()
+    [Fact]
+    public async Task Handle_ExibicaoEObrigatoriedadeCitamDadosNaoColetados_AcumulaRecusas()
+    {
+        ProcessoSeletivo processo = ProcessoQueColetaCorRaca();
+        Result resultado = await HandleAsync(NovosMocks(processo), processo,
+            Termo("CONSULTA", TermoId, VersaoId).ExibidoQuando(Quando("BAIXA_RENDA", true))
+                .ComObrigatoriedade("QUANDO", Quando("FAIXA_DE_RENDA", "DE_18_A_59")).Construir());
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
+        [
+            ("termos[0].regras.exibicao", "PredicadoDnf.DadoNaoColetadoPeloProcesso"),
+            ("termos[0].regras.obrigatoriedade.predicado", "PredicadoDnf.DadoNaoColetadoPeloProcesso"),
+        ]);
+        processo.TermosExigidos.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Condição do termo recusa faixa de renda desconhecida no processo")]
+    public async Task Handle_CondicaoCitaFaixaDeRendaNaoConhecida_Recusa()
     {
         ProcessoSeletivo processo = ProcessoQueColetaCorRaca();
         Mocks mocks = NovosMocks(processo);
 
         Result resultado = await HandleAsync(mocks, processo,
-            Termo("CONSULTA", TermoId, VersaoId).ExibidoQuando(Quando("FAIXA_DE_RENDA", "DE_18_A_59"))
-                .ComObrigatoriedade("QUANDO", Quando("BAIXA_RENDA", true)).Construir());
+            Termo("CONSULTA", TermoId, VersaoId).ExibidoQuando(Quando("FAIXA_DE_RENDA", "DE_18_A_59")).Construir());
 
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
-        [
-            ("termos[0].regras.exibicao", GrafoFormularioErrorCodes.CitaAtributoDoCandidato),
-            ("termos[0].regras.obrigatoriedade.predicado", "PredicadoDnf.DadoNaoColetadoPeloProcesso"),
-        ]);
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("PredicadoDnf.DadoNaoColetadoPeloProcesso");
+        processo.TermosExigidos.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Versão inexistente não esconde a condição inválida do mesmo termo: as duas recusas saem juntas")]

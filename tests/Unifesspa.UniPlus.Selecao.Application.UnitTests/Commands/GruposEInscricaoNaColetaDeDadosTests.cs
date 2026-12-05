@@ -25,7 +25,7 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaCol
 /// <summary>
 /// Os grupos repetíveis, as citações entre campos e o formulário de inscrição no handler de coleta de dados.
 /// </summary>
-public sealed class GruposEInscricaoNaColetaDeDadosTests
+public sealed partial class GruposEInscricaoNaColetaDeDadosTests
 {
     [Fact(DisplayName = "Grupo de opções condicionado a campo posterior é recusado")]
     public async Task Handle_CondicaoDasOpcoesSobreCampoPosterior_Recusa()
@@ -57,22 +57,6 @@ public sealed class GruposEInscricaoNaColetaDeDadosTests
 
         resultado.IsSuccess.Should().Be(recusa is null, resultado.Error?.Message);
         resultado.Errors.Select(static e => e.Error.Code).Should().Equal(recusa is null ? [] : [recusa]);
-    }
-
-    [Fact(DisplayName = "Regra do item que cita dado calculado de atributos do candidato sem dependências declaradas é recusada pelo nome")]
-    public async Task Handle_CitaAtributoDoCandidato_RecusaNomeada()
-    {
-        Result resultado = await DefinirNaHabilitacaoAsync(
-            ProcessoEmRascunho(),
-            [
-            EntradaDoDadoColetadoDeTeste.Coletando("BAIXA_RENDA").ComRotulo("Baixa renda").ComObrigatoriedade("NUNCA").ExibidoQuando([[Condicao("FAIXA_DE_RENDA", "IGUAL", "DE_18_A_59")]]).Construir(),
-        ]);
-
-        resultado.Errors.Should().ContainSingle().Which.Should().BeEquivalentTo(new
-        {
-            Field = "itens[0]",
-            Error = new { Code = GrafoFormularioErrorCodes.CitaAtributoDoCandidato },
-        });
     }
 
     [Fact(DisplayName = "Condição sem dado é recusada, nunca estoura")]
@@ -168,18 +152,6 @@ public sealed class GruposEInscricaoNaColetaDeDadosTests
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
         erro.Field.Should().Be("grupos[0].regras.obrigatoriedade");
         erro.Error.Code.Should().Be(DadoColetadoErrorCodes.ObrigatoriedadeInvalida);
-    }
-
-    [Fact(DisplayName = "Exibição do grupo que cita dado calculado de atributo do candidato sem dependências declaradas é recusada, como nas demais regras")]
-    public async Task Handle_ExibicaoDoGrupoCitandoAtributo_Recusa()
-    {
-        ProcessoSeletivo processo = ProcessoEmRascunho();
-        Mocks mocks = NovosMocks(processo, processo.Id);
-        GrupoColetadoInput grupo = ComExibicao(Composicao(), [[Condicao("FAIXA_DE_RENDA", "IGUAL", "MENOR_DE_18")]]);
-
-        Result resultado = await HandleAsync(mocks, ComGrupo(processo, grupo));
-
-        resultado.Errors.Should().Contain(static e => e.Field == "grupos[0]" && e.Error.Code == GrafoFormularioErrorCodes.CitaAtributoDoCandidato);
     }
 
     [Fact]

@@ -93,17 +93,6 @@ internal static class VocabularioDeDados
         return catalogo.ToDictionary(static f => f.Codigo, ParaRegras, StringComparer.Ordinal);
     }
 
-    /// <summary>
-    /// A recusa de citar, numa regra do formulário, dado que o sistema calcula de atributos do
-    /// candidato (<see cref="ConferenciaNoCatalogo.CitacaoDeAtributoDoCandidato"/>).
-    /// </summary>
-    public static DomainError? CitacaoDeAtributoDoCandidato(
-        IEnumerable<string> citados, IReadOnlyDictionary<string, DadoCandidatoView> catalogo)
-    {
-        ArgumentNullException.ThrowIfNull(catalogo);
-        return ConferenciaNoCatalogo.CitacaoDeAtributoDoCandidato(citados, ParaRegras(catalogo.Values));
-    }
-
     /// <summary>Se o vínculo é de dado que o sistema calcula de atributos do candidato, como a faixa etária.</summary>
     public static bool CalculadoDeAtributo(string binding) => VinculoDeDado.Usa(binding, MecanismoDoVinculo.AtributoCandidato);
 

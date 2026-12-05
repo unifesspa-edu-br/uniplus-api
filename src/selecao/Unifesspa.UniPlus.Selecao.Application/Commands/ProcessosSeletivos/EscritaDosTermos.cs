@@ -110,13 +110,12 @@ internal static class EscritaDosTermos
         .. RecusaDoPredicado($"{campo}.obrigatoriedade.predicado", regras.Obrigatoriedade.Predicado, contexto, universo),
     ];
 
-    /// <summary>O predicado, quando há, não cita atributo do candidato e confere com o vocabulário e os domínios do catálogo.</summary>
+    /// <summary>O predicado, quando há, confere com o vocabulário e os domínios do catálogo.</summary>
     private static IEnumerable<FieldError> RecusaDoPredicado(string caminho, PredicadoDnf? predicado, ContextoDoCatalogo contexto, IReadOnlySet<string> universo)
     {
         DomainError? recusa = predicado is null
             ? null
-            : VocabularioDeDados.CitacaoDeAtributoDoCandidato(predicado.DadosCitados, contexto.Dados)
-                ?? PredicadoDnfValidador.Validar(predicado, contexto.Vocabulario, universo, contexto.DominiosDinamicos).Error;
+            : PredicadoDnfValidador.Validar(predicado, contexto.Vocabulario, universo, contexto.DominiosDinamicos).Error;
         return recusa is null ? [] : [new FieldError(caminho, recusa)];
     }
 
