@@ -226,3 +226,61 @@ A separação em dois armazenamentos, o endereço derivado do conteúdo, os cabe
 - **Documento das decisões do recurso.** O documento que reúne as decisões de uma janela de recurso ([ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md)) é **arquivado** no armazenamento privado, à parte dos documentos do candidato, e nunca vai ao acervo público nem é enviado ao candidato.
 
 Nenhum outro trecho desta ADR muda.
+
+## Emenda 3 (2026-12-05) — modelo de documento ativado como segunda origem de escrita no acervo
+
+Decisão do líder técnico (05/12/2026). Os modelos de documento da Configuração, como declarações e requerimentos prometidos pelo edital, precisam ser acessíveis ao cidadão anônimo pelo portal. Cada modelo pode ter mais de um arquivo, um por formato: PDF, DOCX, XLSX, ODT ou ODS.
+
+**Trechos substituídos.** Em "O único caminho de escrita no acervo público é a publicação de um ato" e na confirmação "caminho único de escrita", passam a existir dois movimentos autorizados: a publicação de um ato e a cópia de cada arquivo confirmado de um modelo de documento ativo da Configuração. A cópia do ato continua sujeita à divulgação efetivada, conforme a emenda 2.
+
+### 3.1 — Entrada pelo armazenamento privado
+
+O envio direto ao acervo público continua proibido. Cada arquivo do modelo entra no armazenamento privado em três passos: pedir o envio, enviar pelo endereço assinado e confirmar, com conferência no servidor. Só um arquivo confirmado pode ser copiado ao acervo público depois da ativação do modelo. Documento do candidato continua sem caminho até o acervo público.
+
+### 3.2 — Nada antes da ativação
+
+Antes da primeira ativação do modelo com o arquivo confirmado, esse arquivo não é servido e não tem objeto no acervo público. Modelo em cadastro ou inativo e arquivo pendente de confirmação não são oferecidos na lista pública. A inativação posterior preserva os objetos já copiados, conforme 3.4. Uma ativação desfeita, cuja transação não grava, não deixa objeto.
+
+A cópia ocorre depois da gravação da ativação, por efeito durável, com nova tentativa e fila de falhas, como já ocorre com a cópia do ato, que continua posterior à gravação ([ADR-0133](0133-divulgacao-do-certame-materializada-no-registro-do-ato.md), emenda 3, e [ADR-0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md)). Há um efeito para cada arquivo confirmado. A confirmação de um arquivo acrescentado a modelo que já está ativo também gera esse efeito. Ao executar, o efeito só copia se o modelo ainda estiver ativo e o arquivo ainda confirmado: arquivo retirado ou modelo inativado antes da cópia não ganha objeto novo, sem apagar o que já tenha sido copiado, e um modelo reativado volta a ter copiados os arquivos que ainda não tinham objeto. Se a retirada ou a inativação acontecer entre essa conferência e a gravação no acervo, a cópia pode terminar: o objeto é o mesmo que a cópia normal do arquivo confirmado produziria, a lista pública não oferece o seu endereço, e ele passa a seguir a regra de 3.4, de não ser apagado. A condição para copiar é a ativação gravada; não existe registro de ato em Publicações para o modelo. O encadeamento ao registro do ato descrito no corpo trata apenas de ato e foi substituído pela emenda 2, que exige a divulgação efetivada.
+
+O contrato público só lista o modelo quando todos os seus arquivos confirmados já foram copiados, para não oferecer endereço de arquivo inexistente. A resposta enquanto houver cópia pendente não é guardada em cache, em nenhuma camada, para que o portal não continue sem o modelo depois de o arquivo já estar disponível; é a mesma regra que o corpo desta ADR aplica ao estado transitório da cópia do ato.
+
+### 3.3 — Chave e cabeçalhos de cada arquivo
+
+A chave é `configuracao/modelos-documento/{modeloId}/arquivos/{arquivoId}/{hash}.{ext}`. O prefixo é próprio e não colide com `editais/` nem `selecao/`. Os identificadores do modelo e do arquivo preservam a procedência, como para os atos; o resumo do arquivo, calculado pelo servidor, dá a imutabilidade, e a extensão segue o tipo de mídia. Nenhum segmento identifica pessoa ([ADR-0019](0019-proibir-pii-em-path-segments-de-url.md)). O mesmo endereço serve sempre o mesmo conteúdo.
+
+Na cópia, a aplicação grava no objeto o tipo de conteúdo, a validade de cache e um nome de apresentação legível, além dos metadados de procedência: modelo, arquivo e resumo. A leitura pública continua somente pela borda, como decidido no corpo desta ADR.
+
+### 3.4 — Inativar ou retirar não apaga
+
+Inativar o modelo o retira da lista pública, mas não remove seus objetos do acervo. Retirar um arquivo do modelo também não remove o objeto; trocar um formato é retirar um arquivo e acrescentar outro. A lista pública deixa de oferecer o endereço retirado, mas o endereço já divulgado continua servindo o mesmo arquivo, o que importa porque os processos publicados guardam esses endereços. A remoção de um objeto do acervo continua sendo ato deliberado.
+
+### 3.5 — Confirmação da emenda 3
+
+- **Duas origens de escrita:** o teste de arquitetura admite exatamente dois serviços com permissão de escrita no acervo público: o da publicação de ato e o da cópia de arquivo confirmado de modelo ativo. Qualquer outro é recusado, inclusive um caminho para documento do candidato.
+- **Ativação e cópia:** ensaios verificam que não há objeto antes da primeira ativação, com arquivo pendente ou com ativação desfeita; verificam também um efeito por arquivo confirmado, novas tentativas e encaminhamento à fila de falhas.
+- **Lista pública:** um modelo com qualquer arquivo confirmado ainda não copiado não aparece na lista, e a resposta nesse estado não é guardada em cache. Depois da cópia de todos, os endereços oferecidos servem os arquivos correspondentes.
+- **Entrada e chave:** ensaios conferem que o arquivo só chega ao acervo depois de confirmado no armazenamento privado, que o envio direto ao acervo é recusado, que a chave tem exatamente a forma da seção 3.3 e que nenhum objeto de modelo é gravado sob `editais/` ou `selecao/`.
+- **Arquivo acrescentado, retirado e reativação:** ensaios conferem a cópia do arquivo acrescentado a modelo ativo, a ausência de objeto novo quando a retirada ou a inativação ocorre antes da conferência que precede a cópia, a conclusão da cópia quando ela ocorre entre a conferência e a gravação (sem que a lista pública ofereça o endereço), a preservação de objeto já existente, e a cópia, ao reativar, só dos arquivos que ainda não tinham objeto.
+- **Chave e leitura:** os ensaios conferem a procedência, o resumo, a extensão e os cabeçalhos; o mesmo endereço serve o mesmo conteúdo. O arquivo é legível pela borda e sua leitura anônima é recusada pela porta de dados do armazenamento.
+- **Inativação e retirada:** os ensaios conferem que a lista deixa de oferecer o modelo inativo ou o arquivo retirado, mas os objetos permanecem acessíveis pelos endereços já divulgados.
+- **Metadados de autoria:** a verificação do tratamento desses dados pertence à issue uniplus-api#3438.
+
+### 3.6 — Fora do alcance
+
+Documento do candidato continua sem caminho até o acervo público. Arquivos DOCX, XLSX, ODT, ODS e PDF podem guardar o nome de quem os criou. Se esses dados serão retirados antes da cópia é decisão técnica da issue uniplus-api#3438; esta emenda não a decide, nem estende ao modelo a regra da emenda 1 de copiar o ato byte a byte, nem a dispensa: isso fica com aquela issue.
+
+### Mais informações da emenda 3
+
+- [ADR-0132](0132-armazenamento-publico-separado-para-documento-publicado.md) — separação dos armazenamentos, endereço imutável e leitura pela borda, estendidos aos modelos por esta emenda.
+- [ADR-0146](0146-cifra-e-verificacao-dos-arquivos-do-candidato-no-armazenamento.md) — trata do arquivo do candidato. O arquivo de modelo é fornecido pela instituição para uso público, não é arquivo enviado pelo candidato.
+- [ADR-0105](0105-modulo-publicacoes-registro-central-dos-atos.md) — trata dos atos em Publicações; o modelo não cria ato nesse módulo.
+- [ADR-0108](0108-registro-do-ato-por-mensagem-duravel.md) — substituída pela ADR-0170; só é citada porque a emenda 2 desta ADR a invoca para o tratamento da cópia como efeito posterior, hoje descrito pela ADR-0133 (emenda 3) e pela ADR-0170.
+- [ADR-0019](0019-proibir-pii-em-path-segments-de-url.md) — proíbe dado pessoal nos segmentos do endereço.
+- [ADR-0131](0131-portal-como-bff-publico-de-dominio.md) — trata do contrato público e do cuidado com respostas transitórias em cache.
+- [ADR-0022](0022-contrato-rest-canonico-umbrella.md), [ADR-0023](0023-wire-formato-erro-rfc-9457.md) e [ADR-0030](0030-openapi-3-1-contract-first-microsoft-aspnetcore-openapi.md) — tratam das regras gerais do contrato, do formato de erros e da descrição OpenAPI.
+- [ADR-0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md) e [ADR-0133](0133-divulgacao-do-certame-materializada-no-registro-do-ato.md) — o ato e a divulgação são gravados na mesma transação, e só a cópia ao acervo continua posterior, com reentrega; a cópia do modelo segue esse mesmo tratamento.
+
+**Divergências.** O corpo da ADR-0132 exige encadear a cópia ao registro do ato, mas sua emenda 2 substitui essa condição pela divulgação efetivada. A ADR-0108 descreve o registro do ato por mensagem; a ADR-0170 substitui essa decisão e determina o registro na transação da divulgação. Para modelos, esta emenda exige ativação gravada e não exige ato. Não foram encontradas outras divergências nas ADRs consultadas.
+
+Nenhum outro trecho desta ADR muda.
