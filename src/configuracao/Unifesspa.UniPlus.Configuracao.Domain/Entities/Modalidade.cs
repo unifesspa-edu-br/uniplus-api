@@ -30,10 +30,9 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// <see cref="Criar"/>/<see cref="Atualizar"/>. A integridade referencial (todos
 /// os códigos referenciados existem vivos; bloqueio de remoção quando referenciada)
 /// exige consulta ao banco e mora no handler via repositório.</para>
-/// <para>A remoção é sempre soft-delete; nunca bloqueada por snapshot-copy de
-/// Seleção (ADR-0061), apenas por referência intra-banco viva (outra modalidade
-/// viva que a aponte como origem ou destino/par/fallback) — ou por ser uma
-/// modalidade do catálogo legal fixo.</para>
+/// <para>A remoção é lógica e é recusada quando um processo seletivo não excluído
+/// cita a modalidade, quando outra modalidade viva a referencia como origem ou
+/// destino/par/fallback, ou quando pertence ao catálogo legal fixo.</para>
 /// <para>As 12 modalidades do <b>catálogo legal fixo</b>
 /// (<see cref="CodigoModalidade.CodigosLegaisFixos"/>) são cadastro só na forma: a
 /// estrutura de vagas de cada uma vem de norma — a Lei 12.711/2012 (red. Lei

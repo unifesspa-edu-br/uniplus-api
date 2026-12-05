@@ -12,7 +12,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// próprio) permanecem intactos sob a linha soft-deleted (ADR do padrão
 /// Unidade/Historico). Recusa remover o calendário vigente — trocar de vigente é
 /// operação explícita (<c>MarcarVigenteCalendarioDiasUteisCommand</c>), nunca
-/// efeito colateral de uma remoção.
+/// efeito colateral de uma remoção. O processo seletivo guarda os dias por valor;
+/// a origem serve apenas para rastrear o calendário utilizado.
 /// </summary>
 public static class RemoverCalendarioDiasUteisCommandHandler
 {

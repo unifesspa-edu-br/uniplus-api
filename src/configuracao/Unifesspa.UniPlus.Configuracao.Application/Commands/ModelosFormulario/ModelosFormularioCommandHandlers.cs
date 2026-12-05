@@ -109,6 +109,9 @@ public static class AtivarModeloFormularioCommandHandler
     }
 }
 
+/// <summary>
+/// A exclusão apenas desativa o modelo; o processo recebe uma cópia dele ao ser criado.
+/// </summary>
 public static class DesativarModeloFormularioCommandHandler
 {
     public static Task<Result> Handle(

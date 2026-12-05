@@ -23,8 +23,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <para>O código reservado <see cref="CodigoCondicao.Pcd"/> não pode ser
 /// renomeado (este agregado bloqueia em <see cref="Atualizar"/>) nem removido (o
 /// handler de remoção bloqueia) — a ADR-0067 o referencia literalmente.</para>
-/// <para>A remoção é sempre soft-delete e nunca bloqueada por consumo de Seleção
-/// (snapshot-copy desacoplado).</para>
+/// <para>A remoção é lógica e é recusada quando um processo seletivo não excluído
+/// cita a condição.</para>
 /// </remarks>
 public sealed class CondicaoAtendimentoEspecializado : SoftDeletableEntity, IAuditableEntity
 {

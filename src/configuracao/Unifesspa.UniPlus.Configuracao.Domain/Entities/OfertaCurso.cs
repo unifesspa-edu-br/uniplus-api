@@ -47,9 +47,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// das duas dimensões é convertida para acomodar a outra.</para>
 /// <para>Não há chave natural única entre ofertas vivas — a repetição
 /// curso×local×unidade é admitida (ex.: turnos ou programas distintos). A
-/// remoção é soft-delete simples e <b>não</b> é bloqueada por snapshots
-/// congelados em outros módulos (as cópias de Seleção são desacopladas —
-/// ADR-0061). Dado institucional sem PII (LGPD inaplicável).</para>
+/// remoção é lógica e é recusada quando um processo seletivo não excluído cita
+/// a oferta. Dado institucional sem PII (LGPD inaplicável).</para>
 /// </remarks>
 public sealed class OfertaCurso : SoftDeletableEntity, IAuditableEntity
 {
