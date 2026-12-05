@@ -42,12 +42,25 @@ public static class GrafoDoFormulario
     public static DependenciasDoFormulario Dependencias(
         IEnumerable<ItemDoGrafo> itens,
         IReadOnlySet<string> conhecidosAntes,
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes)
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes,
+        IEnumerable<GrupoDoGrafo>? grupos = null)
     {
         ArgumentNullException.ThrowIfNull(itens);
-        return DependenciasDoFormulario.Criar(
-            itens.ToDictionary(static i => i.DadoCodigo, static i => i.Ordem, StringComparer.Ordinal), conhecidosAntes, derivacoes);
+        Dictionary<string, int> posicoes = itens.ToDictionary(static i => i.DadoCodigo, static i => i.Ordem, StringComparer.Ordinal);
+        HashSet<string> camposDeMembros = new(StringComparer.Ordinal);
+        foreach (GrupoDoGrafo grupo in grupos ?? [])
+            foreach (ItemDoGrafo membro in grupo.Subitens.Where(m => !posicoes.ContainsKey(m.DadoCodigo)))
+            {
+                posicoes.Add(membro.DadoCodigo, grupo.Ordem);
+                camposDeMembros.Add(membro.DadoCodigo);
+            }
+        return DependenciasDoFormulario.Criar(posicoes, conhecidosAntes, DerivacoesDeValoresUnicos(derivacoes), camposDeMembros);
     }
+
+    private static Dictionary<string, IReadOnlyCollection<string>> DerivacoesDeValoresUnicos(
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes) =>
+        derivacoes.Where(static par => DerivadosDoSistema.DependenciasDoMembro(par.Key).SequenceEqual([par.Key], StringComparer.Ordinal))
+            .ToDictionary(static par => par.Key, static par => par.Value, StringComparer.Ordinal);
 
     /// <summary>
     /// A coleta do formulário: dado uma vez, contando os subitens, e código de grupo que não é código
@@ -89,7 +102,7 @@ public static class GrafoDoFormulario
         IReadOnlyList<ItemDoGrafo> itens, IReadOnlyCollection<PaginaDoGrafo> paginas, IReadOnlySet<string> conhecidosAntes,
         IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes, IReadOnlyList<GrupoDoGrafo> grupos)
     {
-        DependenciasDoFormulario dependencias = Dependencias(itens, conhecidosAntes, derivacoes);
+        DependenciasDoFormulario dependencias = Dependencias(itens, conhecidosAntes, derivacoes, grupos);
         return CitacaoDeMembroForaDoGrupo(itens, paginas, [], grupos)
             ?? CitacaoInvalidaDosItens(itens, dependencias)
             ?? CitacaoInvalidaDosGrupos(grupos, dependencias)

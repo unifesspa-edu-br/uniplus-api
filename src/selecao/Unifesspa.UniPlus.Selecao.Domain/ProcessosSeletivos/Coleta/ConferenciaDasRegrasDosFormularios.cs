@@ -45,7 +45,7 @@ public static class ConferenciaDasRegrasDosFormularios
             conhecimento,
             coleta,
             ponto,
-            GrafoDoFormulario.Dependencias(coleta.Itens, conhecimento.ConhecidosAntesDoFormulario(ponto), conhecimento.Catalogo.DependenciasDosDerivados),
+            GrafoDoFormulario.Dependencias(coleta.Itens, conhecimento.ConhecidosAntesDoFormulario(ponto), conhecimento.Catalogo.DependenciasDosDerivados, coleta.Grupos),
             doCiclo);
 
     private static IEnumerable<FieldError> CausasDasCitacoes(ContextoDaConferencia contexto, string formulario) =>

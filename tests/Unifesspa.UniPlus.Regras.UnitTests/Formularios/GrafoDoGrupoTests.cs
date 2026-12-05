@@ -15,6 +15,21 @@ public sealed class GrafoDoGrupoTests
     private static readonly HashSet<string> NenhumConhecidoAntes = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, IReadOnlyCollection<string>> SemDerivacoes = new(StringComparer.Ordinal);
 
+    [Theory]
+    [InlineData("IDADE_MEMBRO_FAMILIA", GrafoFormularioErrorCodes.CitaDadoNaoConhecido)]
+    [InlineData("RESUMO", null)]
+    public void ValidarColeta_DadoCalculadoCitadoDepoisDoGrupo_DistingueValorPorMembroDeResumo(string citado, string? esperado)
+    {
+        Dictionary<string, IReadOnlyCollection<string>> derivacoes = new(StringComparer.Ordinal)
+        {
+            ["IDADE_MEMBRO_FAMILIA"] = ["DATA_NASCIMENTO_MEMBRO_FAMILIA"],
+            ["RESUMO"] = ["DATA_NASCIMENTO_MEMBRO_FAMILIA"],
+        };
+        DomainError? erro = GrafoDoFormulario.ValidarColeta([Item("RENDA", 2, citado)], [], NenhumConhecidoAntes,
+            derivacoes, [Grupo("COMPOSICAO", 1, [], Subitem("DATA_NASCIMENTO_MEMBRO_FAMILIA", 0))]);
+        (erro?.Code).Should().Be(esperado);
+    }
+
     [Fact]
     public void ValidarColeta_ItemQueCitaCampoDoGrupo_RecusaComoMembroForaDoGrupo()
     {

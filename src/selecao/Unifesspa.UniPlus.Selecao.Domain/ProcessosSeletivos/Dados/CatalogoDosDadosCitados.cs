@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+
 /// <summary>
 /// A visão do catálogo dos dados citados pelo processo (UNI-REQ-0078), tal como a cópia congelada com ele:
 /// o código da fase do cronograma em que cada dado fica conhecido, os dados declarados, que só existem se
@@ -26,6 +28,18 @@ public sealed record CatalogoDosDadosCitados(
 
     /// <summary>Indica se falta cálculo para o dado no processo.</summary>
     public bool ProcessoNaoCalcula(string dado) => DadosQueExigemCalculo.Contains(dado) && !DependenciasDosDerivados.ContainsKey(dado);
+
+    internal CatalogoDosDadosCitados ComAsDerivacoesDoProcesso(IEnumerable<ConfiguracaoDerivacaoDado> derivacoes)
+    {
+        Dictionary<string, IReadOnlyCollection<string>> dependencias = new(DependenciasDosDerivados, StringComparer.Ordinal);
+        foreach (ConfiguracaoDerivacaoDado regra in derivacoes)
+        {
+            IEnumerable<string> existentes = dependencias.GetValueOrDefault(regra.CodigoDado) ?? [];
+            dependencias[regra.CodigoDado] = [.. existentes.Concat(regra.DadosCitados).Distinct(StringComparer.Ordinal)];
+        }
+
+        return this with { DependenciasDosDerivados = dependencias };
+    }
 
     /// <summary>O dado "veio na importação" de cada dado básico importável, com os dados que formam o dado (UNI-REQ-0151).</summary>
     public IReadOnlyCollection<PresencaNaImportacao> PresencasNaImportacao { get; init; } = [];
