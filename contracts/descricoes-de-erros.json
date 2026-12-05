@@ -8140,16 +8140,34 @@
     },
     {
       "codigo": "uniplus.configuracao.termo_consentimento.remocao_bloqueada_com_versao_promovida",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0612"
+      ],
       "oQueAconteceu": [
         "A remoção (`DELETE /api/configuracao/admin/termos-consentimento/{id}`) só vale para um termo que nunca teve uma versão promovida, isto é, que só tem rascunho. Uma versão promovida é um registro imutável do texto, da base legal e da forma de aceite que foram aprovados, e o termo que a guarda não é removido.",
-        "A busca do termo vem antes: com um `{id}` que não existe, a resposta é a de termo não encontrado (`uniplus.configuracao.termo_consentimento.nao_encontrado`). Nada é alterado."
+        "A busca do termo vem antes: com um `{id}` que não existe, a resposta é a de termo não encontrado (`uniplus.configuracao.termo_consentimento.nao_encontrado`). Nada é alterado.",
+        "Quando um processo seletivo não excluído exige o termo, a recusa por processo é apresentada antes desta recusa por versão promovida."
       ],
       "comoResolver": [
         "O termo com versão promovida permanece no catálogo. Para mudar o que ele diz, edite o rascunho (`PUT /api/configuracao/admin/termos-consentimento/{id}/rascunho`), marque-o como revisado e promova uma nova versão; a versão anterior continua imutável."
       ],
       "ondeAparece": [
         "Remoção de um termo de consentimento"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.termo_consentimento.remocao_bloqueada_por_processo_seletivo",
+      "requisitos": [
+        "UNI-REQ-0610"
+      ],
+      "oQueAconteceu": [
+        "A exclusão de termo de consentimento foi recusada porque o cadastro é citado nos termos exigidos dos formulários de pelo menos um processo seletivo não excluído, que guardam a identidade do termo e da versão. O processo guarda a identidade do cadastro; outro cadastro com o mesmo código teria identidade diferente. Um documento de rascunho ainda não publicado e sem processo registrado não impede a exclusão."
+      ],
+      "comoResolver": [
+        "A mensagem identifica até cinco processos já publicados e conta os demais; processos ainda não publicados são apenas contados. Quem configura processos na unidade dona pode retirar a citação de um processo ainda não publicado e não cancelado ou excluir seu rascunho. Em processo publicado, a retirada depende de retificação enquanto não estiver encerrado nem cancelado. Processo encerrado ou cancelado não pode ser retificado. A recusa por processo deixa de existir somente quando nenhum processo seletivo não excluído citar o cadastro. Mesmo assim, uma versão promovida ainda impede a exclusão do termo (UNI-REQ-0612)."
+      ],
+      "ondeAparece": [
+        "Exclusão de termo de consentimento"
       ]
     },
     {

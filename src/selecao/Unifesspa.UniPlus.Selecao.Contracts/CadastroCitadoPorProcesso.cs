@@ -14,4 +14,5 @@ public enum CadastroCitadoPorProcesso
     TipoDeDeficiencia,
     TipoDeBanca,
     CategoriaDeDocumento,
+    TermoDeConsentimento,
 }

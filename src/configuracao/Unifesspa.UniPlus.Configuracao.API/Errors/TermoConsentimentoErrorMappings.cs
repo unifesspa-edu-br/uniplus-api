@@ -58,6 +58,12 @@ internal static class TermoConsentimentoErrorMappings
                 "uniplus.configuracao.termo_consentimento.promocao_sem_revisao",
                 "Só um rascunho marcado como revisado pode ser promovido a versão")),
 
+        new(TermoConsentimentoErrorCodes.RemocaoBloqueadaPorProcessoSeletivo,
+            new DomainErrorMapping(
+                StatusCodes.Status409Conflict,
+                "uniplus.configuracao.termo_consentimento.remocao_bloqueada_por_processo_seletivo",
+                "Termo de consentimento citado por processo seletivo")),
+
         new(TermoConsentimentoErrorCodes.RemocaoBloqueadaComVersaoPromovida,
             new DomainErrorMapping(
                 StatusCodes.Status409Conflict,

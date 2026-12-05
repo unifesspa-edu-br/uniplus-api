@@ -23,6 +23,7 @@ internal static class ConsultasDeCadastrosCitados
         [CadastroCitadoPorProcesso.TipoDeDeficiencia] = Deficiencia,
         [CadastroCitadoPorProcesso.TipoDeBanca] = Banca,
         [CadastroCitadoPorProcesso.CategoriaDeDocumento] = Categoria,
+        [CadastroCitadoPorProcesso.TermoDeConsentimento] = Termo,
     };
 
     internal static IQueryable<Guid> Consultar(UniPlusDbContext contexto, CadastroCitadoPorProcesso cadastro, Guid id) =>
@@ -73,6 +74,9 @@ internal static class ConsultasDeCadastrosCitados
         join banca in c.Set<BancaRequerida>().AsNoTracking() on categoria.BancaRequeridaId equals banca.Id
         where categoria.CategoriaDocumentoOrigemId == id
         select EF.Property<Guid>(banca, "ProcessoSeletivoId");
+
+    private static IQueryable<Guid> Termo(UniPlusDbContext c, Guid id) =>
+        c.Set<TermoExigidoFormulario>().AsNoTracking().Where(t => t.TermoId == id).Select(t => t.ProcessoSeletivoId);
 
     private static IQueryable<Guid> Recurso(UniPlusDbContext c, Guid id) =>
         from a in c.Set<AtendimentoEspecializado>().AsNoTracking()

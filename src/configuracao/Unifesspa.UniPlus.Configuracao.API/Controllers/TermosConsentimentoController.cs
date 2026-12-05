@@ -238,7 +238,7 @@ public sealed class TermosConsentimentoController : ControllerBase
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }
 
-    /// <summary>Remove (soft-delete) um termo sem nenhuma versão promovida. Exige a permissão de manutenção.</summary>
+    /// <summary>Remove um termo sem versão promovida quando não é exigido por processo seletivo. Exige a permissão de manutenção.</summary>
     [HttpDelete("admin/termos-consentimento/{id:guid}")]
     [EndpointName("ExcluirTermoDeConsentimento")]
     [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.TermosConsentimentoManter, ResourceTipo = ResourceTiposConfiguracao.TermoConsentimento)]

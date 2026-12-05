@@ -10,6 +10,7 @@ public static class TermoConsentimentoErrorCodes
     public const string RevisaoSemTexto = "TermoConsentimento.RevisaoSemTexto";
     public const string RevisaoSemBaseLegal = "TermoConsentimento.RevisaoSemBaseLegal";
     public const string PromocaoSemRevisao = "TermoConsentimento.PromocaoSemRevisao";
+    public const string RemocaoBloqueadaPorProcessoSeletivo = "TermoConsentimento.RemocaoBloqueadaPorProcessoSeletivo";
     public const string RemocaoBloqueadaComVersaoPromovida = "TermoConsentimento.RemocaoBloqueadaComVersaoPromovida";
     public const string NaoEncontrado = "TermoConsentimento.NaoEncontrado";
     public const string CodigoFormatoInvalido = "TermoConsentimento.CodigoFormatoInvalido";
