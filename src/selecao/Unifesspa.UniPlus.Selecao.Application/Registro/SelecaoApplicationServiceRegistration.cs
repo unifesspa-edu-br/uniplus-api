@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Registro;
 using FluentValidation;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Services;
 using Services.AcessoPelaBanca;
@@ -17,6 +18,7 @@ using Services.Rascunhos;
 using Services.Rascunhos.Descricoes;
 using Services.Retificacao;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
@@ -51,8 +53,12 @@ public static class SelecaoApplicationServiceRegistration
     private static void AddDescricaoDosRascunhos(IServiceCollection services) =>
         services.AddScoped<DescricaoDosRascunhos>();
 
-    private static void AddRemocaoDeArquivosPendentesVencidos(IServiceCollection services) =>
+    private static void AddRemocaoDeArquivosPendentesVencidos(IServiceCollection services)
+    {
+        services.TryAddScoped<RemocaoDeEnviosPendentesVencidos>();
+        services.AddScoped<RemocaoDosArquivosAApagar>();
         services.AddScoped<RemocaoDeArquivosPendentesVencidos>();
+    }
 
     private static void AddPortaDePermissao(IServiceCollection services) =>
         services.AddSingleton<IPortaDePermissaoPorPar, PortaDePermissaoPorPar<PermissaoSelecao>>();

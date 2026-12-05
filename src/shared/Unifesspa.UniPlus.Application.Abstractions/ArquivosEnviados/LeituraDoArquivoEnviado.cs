@@ -1,6 +1,6 @@
-namespace Unifesspa.UniPlus.Selecao.Application.Services;
+namespace Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
 
 /// <summary>
 /// Lê, na confirmação, o arquivo que o cliente enviou direto ao storage — o documento a publicar e
@@ -27,6 +27,18 @@ public static class LeituraDoArquivoEnviado
         ArgumentNullException.ThrowIfNull(storage);
 
         InfoObjetoArmazenado? info = await storage.ObterInfoAsync(objectKey, cancellationToken).ConfigureAwait(false);
+        ArquivoEnviadoLido? desfecho = AvaliarMetadados(info, tamanhoMaximoBytes);
+        if (desfecho is not null)
+        {
+            return desfecho;
+        }
+
+        byte[] conteudo = await LerConteudoAsync(storage, objectKey, tamanhoMaximoBytes, cancellationToken).ConfigureAwait(false);
+        return conteudo.LongLength > tamanhoMaximoBytes ? ArquivoEnviadoLido.Excedido : ArquivoEnviadoLido.Lido(conteudo, info!.ContentType);
+    }
+
+    private static ArquivoEnviadoLido? AvaliarMetadados(InfoObjetoArmazenado? info, long tamanhoMaximoBytes)
+    {
         if (info is null)
         {
             return ArquivoEnviadoLido.Ausente;
@@ -37,22 +49,21 @@ public static class LeituraDoArquivoEnviado
             return ArquivoEnviadoLido.Excedido;
         }
 
-        if (info.TamanhoBytes == 0)
-        {
-            return ArquivoEnviadoLido.Lido([], info.ContentType);
-        }
+        return info.TamanhoBytes == 0 ? ArquivoEnviadoLido.Lido([], info.ContentType) : null;
+    }
 
-        byte[] conteudo;
+    private static async Task<byte[]> LerConteudoAsync(
+        IArquivoArmazenadoStorage storage, string objectKey, long tamanhoMaximoBytes, CancellationToken cancellationToken)
+    {
         Stream stream = await storage.AbrirLeituraAsync(objectKey, tamanhoMaximoBytes + 1, cancellationToken).ConfigureAwait(false);
         await using (stream.ConfigureAwait(false))
         {
             using MemoryStream buffer = new();
             await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
-            conteudo = buffer.ToArray();
+            return buffer.ToArray();
         }
-
-        return conteudo.LongLength > tamanhoMaximoBytes ? ArquivoEnviadoLido.Excedido : ArquivoEnviadoLido.Lido(conteudo, info.ContentType);
     }
+
 }
 
 /// <summary>

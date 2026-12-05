@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.DocumentosAPublicar;
 
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
+
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 
 /// <summary>Grava a cópia do arquivo de verdade e então falha, como o armazenamento que cai entre a gravação e o fim da confirmação.</summary>

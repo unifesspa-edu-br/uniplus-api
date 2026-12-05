@@ -4,6 +4,8 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Interfaces;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
+
 /// <summary>
 /// Quando a chave definitiva de um arquivo removido pode ser apagada. O objeto já promovido sai já; o arquivo em
 /// verificação pode ser promovido a qualquer momento, e a chave dele espera o prazo da URL de envio e a tolerância.
@@ -27,7 +29,7 @@ public static class AgendaDeLimpezaDoArquivoDoCandidato
                 break;
             case SituacaoDoArquivoDoCandidato.EmVerificacao:
                 await repositorio.AgendarLimpezaAsync(
-                    arquivo.ChaveDefinitivaPrevista, arquivo.ExpiraEm + RemocaoDeArquivosPendentesVencidos.Tolerancia, cancellationToken).ConfigureAwait(false);
+                    arquivo.ChaveDefinitivaPrevista, arquivo.ExpiraEm + RemocaoDeEnviosPendentesVencidos.Tolerancia, cancellationToken).ConfigureAwait(false);
                 break;
         }
     }

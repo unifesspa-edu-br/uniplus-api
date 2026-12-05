@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.DocumentosAPublicar;
 
-using Unifesspa.UniPlus.ArquivosEnviados;
-
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
@@ -9,8 +7,10 @@ using Microsoft.Extensions.Time.Testing;
 
 using Npgsql;
 
-
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Infrastructure.Core.Storage;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -30,7 +30,7 @@ public sealed class DocumentoAPublicarSemLinhaDeProcessoIntegrationTests
     : IClassFixture<ProcessoSeletivoDbFixture>, IClassFixture<MinioContainerFixture>
 {
     private const string TestBucket = "uniplus-documentos-sem-processo-test";
-    private static readonly TimeSpan Vencido = -(RemocaoDeArquivosPendentesVencidos.Tolerancia + TimeSpan.FromMinutes(1));
+    private static readonly TimeSpan Vencido = -(RemocaoDeEnviosPendentesVencidos.Tolerancia + TimeSpan.FromMinutes(1));
     private static readonly byte[] Conteudo = [.. "%PDF-1.7 envio de teste"u8];
 
     private readonly FakeTimeProvider _relogio = new(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));

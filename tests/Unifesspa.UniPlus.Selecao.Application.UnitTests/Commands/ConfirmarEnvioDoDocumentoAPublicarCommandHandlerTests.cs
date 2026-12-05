@@ -1,13 +1,13 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
-using Unifesspa.UniPlus.ArquivosEnviados;
-
 using System.Security.Cryptography;
 
 using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;

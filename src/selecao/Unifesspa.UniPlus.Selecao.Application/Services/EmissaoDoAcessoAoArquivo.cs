@@ -7,6 +7,7 @@ using Domain.Enums;
 
 using DTOs;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>

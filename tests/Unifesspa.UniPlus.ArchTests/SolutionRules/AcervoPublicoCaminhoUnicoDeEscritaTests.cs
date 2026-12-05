@@ -12,6 +12,14 @@ using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
 public sealed class AcervoPublicoCaminhoUnicoDeEscritaTests
 {
+    [Fact(DisplayName = "O acervo usa o bucket compartilhado dos arquivos enviados")]
+    public void AcervoUsaOBucketCompartilhado()
+    {
+        Types().That().HaveFullName("Unifesspa.UniPlus.Selecao.Infrastructure.ExternalServices.AcervoPublicoService")
+            .Should().DependOnAny(Types().That().Are(typeof(BucketDosArquivosEnviados)))
+            .Check(ArquiteturaDasTravas.Produto);
+    }
+
     [Fact(DisplayName = "Só o serviço do acervo público copia para o bucket público")]
     public void SoOAcervoDeSelecaoUsaACopiaPublica()
     {

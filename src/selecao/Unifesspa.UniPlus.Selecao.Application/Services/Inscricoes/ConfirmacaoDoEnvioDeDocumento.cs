@@ -16,6 +16,8 @@ using Kernel.Results;
 
 using Microsoft.Extensions.Options;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
+
 /// <summary>Prepara o arquivo para verificação, disputando a revisão da inscrição antes de confirmar o envio.</summary>
 public sealed class ConfirmacaoDoEnvioDeDocumento(
     IInscricaoRepository inscricoes,
@@ -68,7 +70,7 @@ public sealed class ConfirmacaoDoEnvioDeDocumento(
         {
             return ArquivoDaApresentacao.StatusInvalidoParaConfirmacao;
         }
-        return arquivo.ExpiraEm + RemocaoDeArquivosPendentesVencidos.Tolerancia <= agora ? ArquivoDaApresentacao.ObjetoNaoEncontrado : null;
+        return arquivo.ExpiraEm + RemocaoDeEnviosPendentesVencidos.Tolerancia <= agora ? ArquivoDaApresentacao.ObjetoNaoEncontrado : null;
     }
 
     private async Task<Result<ArquivoDaApresentacao>> ReivindicarAsync(

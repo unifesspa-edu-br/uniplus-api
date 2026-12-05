@@ -9,6 +9,8 @@ using Microsoft.Extensions.Options;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Storage;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
@@ -226,5 +228,8 @@ public sealed class DocumentoDaInscricaoIntegrationTests : IClassFixture<Inscric
 
     private RemocaoDeArquivosPendentesVencidos Rotina(ArquivoPendenteDaInscricao pendente) => new(
         new DocumentoAPublicarRepository(pendente.Context), new ModeloDeDocumentoRepository(pendente.Context), pendente.Repositorio,
-        Substitute.For<IArquivoArmazenadoStorage>(), _storage, new RelogioFixo(DateTimeOffset.UtcNow), NullLogger<RemocaoDeArquivosPendentesVencidos>.Instance);
+        Substitute.For<IArquivoArmazenadoStorage>(),
+        new RemocaoDeEnviosPendentesVencidos(new RelogioFixo(DateTimeOffset.UtcNow), NullLogger<RemocaoDeEnviosPendentesVencidos>.Instance),
+        new RemocaoDosArquivosAApagar(pendente.Repositorio, _storage, new RelogioFixo(DateTimeOffset.UtcNow),
+            NullLogger<RemocaoDosArquivosAApagar>.Instance));
 }

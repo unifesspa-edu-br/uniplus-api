@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.DocumentosAPublicar;
 
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
+
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 
 /// <summary>

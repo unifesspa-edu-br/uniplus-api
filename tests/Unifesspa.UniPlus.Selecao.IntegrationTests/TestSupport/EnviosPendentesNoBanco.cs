@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -55,14 +57,15 @@ internal sealed class EnviosPendentesNoBanco(ProcessoSeletivoDbFixture banco, IA
     public async Task ExecutarRemocaoAsync(IArquivoArmazenadoStorage? armazenamentoDaRotina = null)
     {
         await using UniPlusDbContext context = banco.CreateDbContext();
+        DocumentoDaInscricaoRepository inscricoes = new(context);
         RemocaoDeArquivosPendentesVencidos remocao = new(
             new DocumentoAPublicarRepository(context),
             new ModeloDeDocumentoRepository(context),
-            new DocumentoDaInscricaoRepository(context),
+            inscricoes,
             armazenamentoDaRotina ?? armazenamento,
-            Substitute.For<IArquivoDoCandidatoStorage>(),
-            TimeProvider.System,
-            NullLogger<RemocaoDeArquivosPendentesVencidos>.Instance);
+            new RemocaoDeEnviosPendentesVencidos(TimeProvider.System, NullLogger<RemocaoDeEnviosPendentesVencidos>.Instance),
+            new RemocaoDosArquivosAApagar(inscricoes, Substitute.For<IArquivoDoCandidatoStorage>(), TimeProvider.System,
+                NullLogger<RemocaoDosArquivosAApagar>.Instance));
         await remocao.ExecutarAsync(CancellationToken.None);
     }
 }

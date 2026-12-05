@@ -1,10 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 
-using Unifesspa.UniPlus.ArquivosEnviados;
-
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;

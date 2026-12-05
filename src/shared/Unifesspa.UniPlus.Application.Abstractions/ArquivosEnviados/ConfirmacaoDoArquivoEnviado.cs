@@ -1,14 +1,11 @@
-namespace Unifesspa.UniPlus.Selecao.Application.Services;
-
-using Unifesspa.UniPlus.ArquivosEnviados;
+namespace Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 
 using System.Security.Cryptography;
 
-using Abstractions;
-
-using Domain.Interfaces;
-
 using Kernel.Results;
+
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
+using Unifesspa.UniPlus.ArquivosEnviados;
 
 /// <summary>
 /// O passo 3 do envio direto, comum ao modelo de documento e ao documento a publicar: lê o arquivo
@@ -29,7 +26,7 @@ public static class ConfirmacaoDoArquivoEnviado
         IArquivoEnviado arquivo,
         long tamanhoMaximoBytes,
         Recusas recusas,
-        IArquivoDoAdministradorRepository repositorio,
+        IArquivoConfirmadoPeloServidorRepository repositorio,
         IArquivoArmazenadoStorage storage,
         TimeProvider clock,
         CancellationToken cancellationToken)
@@ -39,10 +36,32 @@ public static class ConfirmacaoDoArquivoEnviado
         ArgumentNullException.ThrowIfNull(repositorio);
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(clock);
-
         ArquivoEnviadoLido lido = await LeituraDoArquivoEnviado
-            .LerAsync(storage, arquivo.ObjectKey, tamanhoMaximoBytes, cancellationToken)
+            .LerAsync(storage, arquivo.ObjectKey, tamanhoMaximoBytes, cancellationToken).ConfigureAwait(false);
+        Result validacao = ValidarLeitura(arquivo, lido, recusas);
+        return validacao.IsFailure
+            ? validacao
+            : await ReivindicarEGravarAsync(arquivo, lido, recusas, repositorio, storage, clock, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result> ReivindicarEGravarAsync(
+        IArquivoEnviado arquivo, ArquivoEnviadoLido lido, Recusas recusas, IArquivoConfirmadoPeloServidorRepository repositorio,
+        IArquivoArmazenadoStorage storage, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        string hashSha256 = Convert.ToHexStringLower(SHA256.HashData(lido.Conteudo));
+        if (!await repositorio.TentarReivindicarConfirmacaoAsync(arquivo.Id, cancellationToken).ConfigureAwait(false))
+        {
+            return Result.Failure(recusas.StatusInvalido);
+        }
+
+        Confirmar(arquivo, lido, hashSha256, clock);
+        await storage.SalvarConteudoSeladoAsync(arquivo.ObjectKeyConfirmado!, lido.Conteudo, arquivo.TipoDeMidia, cancellationToken)
             .ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    private static Result ValidarLeitura(IArquivoEnviado arquivo, ArquivoEnviadoLido lido, Recusas recusas)
+    {
         if (lido.Situacao == SituacaoDoArquivoEnviado.Ausente)
         {
             return Result.Failure(recusas.ObjetoNaoEncontrado);
@@ -53,40 +72,16 @@ public static class ConfirmacaoDoArquivoEnviado
             return Result.Failure(recusas.TamanhoExcedido);
         }
 
-        Result validacao = arquivo.ValidarConteudo(lido.Conteudo.LongLength, lido.ContentType, lido.Conteudo);
-        if (validacao.IsFailure)
-        {
-            return validacao;
-        }
+        return arquivo.ValidarConteudo(lido.Conteudo.LongLength, lido.ContentType, lido.Conteudo);
+    }
 
-        string hashSha256 = Convert.ToHexStringLower(SHA256.HashData(lido.Conteudo));
-
-        // A reivindicação vem depois de validar — reivindicar antes deixaria o arquivo confirmado
-        // se a validação recusasse — e garante que, entre confirmações concorrentes, só a
-        // vencedora escreve a cópia.
-        if (!await repositorio.TentarReivindicarConfirmacaoAsync(arquivo.Id, cancellationToken).ConfigureAwait(false))
-        {
-            return Result.Failure(recusas.StatusInvalido);
-        }
-
-        // A reivindicação não sincroniza o rastreamento, então o arquivo segue pendente em memória
-        // e a guarda de Confirmar não dispara. Se disparar, o UPDATE já saiu e não há resposta de
-        // negócio segura: lançar reverte a transação em vez de confirmar sem hash, tamanho e cópia.
+    private static void Confirmar(IArquivoEnviado arquivo, ArquivoEnviadoLido lido, string hashSha256, TimeProvider clock)
+    {
         Result confirmacao = arquivo.Confirmar(lido.Conteudo.LongLength, hashSha256, clock);
         if (confirmacao.IsFailure)
         {
             throw new InvalidOperationException(
                 $"A confirmação do arquivo {arquivo.Id} falhou após a reivindicação atômica ({confirmacao.Error!.Code}); revertendo a transação.");
         }
-
-        // A cópia é o que torna o arquivo confirmado imutável de dado: a chave de envio segue
-        // sobrescrevível até o TTL da URL expirar, mas a da cópia nunca foi exposta por URL
-        // pré-assinada. Ela é gravada antes do commit do registro; se o commit é desfeito, a
-        // rotina de pendentes vencidos remove a cópia junto do registro pendente.
-        await storage
-            .SalvarConteudoSeladoAsync(arquivo.ObjectKeyConfirmado!, lido.Conteudo, arquivo.TipoDeMidia, cancellationToken)
-            .ConfigureAwait(false);
-
-        return Result.Success();
     }
 }

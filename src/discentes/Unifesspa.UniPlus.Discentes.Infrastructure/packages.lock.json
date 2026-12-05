@@ -1197,7 +1197,14 @@
         "dependencies": {
           "FluentValidation": "[12.1.1, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.12, )",
+          "Unifesspa.UniPlus.ArquivosEnviados": "[1.0.0, )",
           "Unifesspa.UniPlus.Governance.Contracts": "[1.0.0, )",
+          "Unifesspa.UniPlus.Kernel": "[1.0.0, )"
+        }
+      },
+      "unifesspa.uniplus.arquivosenviados": {
+        "type": "Project",
+        "dependencies": {
           "Unifesspa.UniPlus.Kernel": "[1.0.0, )"
         }
       },

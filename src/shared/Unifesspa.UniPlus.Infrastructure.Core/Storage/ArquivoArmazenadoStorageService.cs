@@ -1,9 +1,8 @@
-namespace Unifesspa.UniPlus.Selecao.Infrastructure.ExternalServices;
+namespace Unifesspa.UniPlus.Infrastructure.Core.Storage;
 
 using Microsoft.Extensions.Options;
 
-using Unifesspa.UniPlus.Infrastructure.Core.Storage;
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
 
 /// <summary>
 /// Implementação de <see cref="IArquivoArmazenadoStorage"/> que envolve o <see cref="IStorageService"/> compartilhado de

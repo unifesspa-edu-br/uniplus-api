@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ArquivosEnviados;
 
-using Unifesspa.UniPlus.ArquivosEnviados;
-
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +8,11 @@ using Microsoft.EntityFrameworkCore.Storage;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Infrastructure.Core.Storage;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -33,7 +35,7 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
     : IClassFixture<ProcessoSeletivoDbFixture>, IClassFixture<MinioContainerFixture>
 {
     private const string TestBucket = "uniplus-copia-gravada-test";
-    private static readonly TimeSpan Vencido = -(RemocaoDeArquivosPendentesVencidos.Tolerancia + TimeSpan.FromMinutes(1));
+    private static readonly TimeSpan Vencido = -(RemocaoDeEnviosPendentesVencidos.Tolerancia + TimeSpan.FromMinutes(1));
     private const string DeleteDoDocumento = "DELETE FROM selecao.documentos_a_publicar";
     private const string UpdateDoDocumento = "UPDATE selecao.documentos_a_publicar";
     private static readonly byte[] Conteudo = [.. "%PDF-1.7 envio de teste"u8];

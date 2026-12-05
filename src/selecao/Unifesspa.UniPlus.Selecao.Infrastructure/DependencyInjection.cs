@@ -23,6 +23,7 @@ using Persistence.Repositories;
 
 using Readers;
 
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
@@ -66,6 +67,11 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<ICorrecaoPendenteRepository, CorrecaoPendenteRepository>();
         services.AddScoped<IRascunhoDeProcessoSeletivoRepository, RascunhoDeProcessoSeletivoRepository>();
         services.AddScoped<RespostasCifradasLidas>();
+        services.AddInscricoesEPrazos();
+    }
+
+    private static void AddInscricoesEPrazos(this IServiceCollection services)
+    {
         services.AddScoped<IInscricaoRepository, InscricaoRepository>();
         services.AddScoped<IConsultasDaInscricaoDoDono, ConsultasDaInscricaoDoDono>();
         services.AddScoped<IHistoricoDaInscricaoRepository, HistoricoDaInscricaoRepository>();
@@ -103,11 +109,6 @@ public static class SelecaoInfrastructureRegistration
 
     private static void AddArmazenamentoDosArquivos(this IServiceCollection services)
     {
-        // Storage dos arquivos enviados ao processo — envolve o
-        // IStorageService compartilhado (registrado uma vez no host via
-        // AddUniPlusStorage). Não registra AddUniPlusStorage aqui: é
-        // cross-cutting compartilhado entre módulos, já ligado no host.
-        services.AddScoped<IArquivoArmazenadoStorage, ArquivoArmazenadoStorageService>();
         services.AddSingleton(static sp =>
         {
             ArquivosDoCandidatoOptions candidato = sp.GetRequiredService<IOptions<ArquivosDoCandidatoOptions>>().Value;

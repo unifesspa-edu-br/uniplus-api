@@ -5,7 +5,9 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Infrastructure.Core.Storage;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -28,7 +30,7 @@ public sealed class ModeloPendenteSemDonoIntegrationTests(ProcessoSeletivoDbFixt
         contexto.ModelosDeDocumento.Add(modelo);
         await contexto.SaveChangesAsync();
         await GravarObjetosAsync(armazenamento, modelo);
-        relogio.Advance(EnviosPendentesDeTeste.PrazoDeEnvio + RemocaoDeArquivosPendentesVencidos.Tolerancia + TimeSpan.FromMinutes(1));
+        relogio.Advance(EnviosPendentesDeTeste.PrazoDeEnvio + RemocaoDeEnviosPendentesVencidos.Tolerancia + TimeSpan.FromMinutes(1));
         await RemocaoDePendentesDeTeste.ExecutarAsync(fixture, armazenamento, relogio);
         (await contexto.ModelosDeDocumento.AsNoTracking().AnyAsync(item => item.Id == modelo.Id)).Should().BeFalse();
         (await armazenamento.ObterInfoAsync(modelo.ObjectKey)).Should().BeNull();

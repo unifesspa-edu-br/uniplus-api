@@ -14,7 +14,9 @@ using Mappings;
 
 using Services;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
 
 /// <summary>
 /// Handler de <see cref="ConfirmarEnvioDoModeloDeDocumentoCommand"/>. Bloqueia o dono antes de qualquer leitura do

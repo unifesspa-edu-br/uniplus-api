@@ -1,11 +1,11 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
-using Unifesspa.UniPlus.ArquivosEnviados;
-
 using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;

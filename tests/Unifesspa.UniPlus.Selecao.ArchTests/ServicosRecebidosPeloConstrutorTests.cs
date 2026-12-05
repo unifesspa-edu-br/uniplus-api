@@ -12,6 +12,7 @@ using FluentValidation;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Selecao.Application.Registro;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -34,6 +35,14 @@ public sealed class ServicosRecebidosPeloConstrutorTests
             .And.Contain(typeof(ContextoDaVersaoFixadaResolver).FullName)
             .And.Contain(typeof(DocumentosEnviadosDaInscricao).FullName)
             .And.Contain(typeof(CalculadorDoIndiceCegoDoCpf).FullName);
+    }
+
+    [Fact]
+    public void Limpeza_RecebeServicoCompartilhadoPeloConstrutor()
+    {
+        Types().That().Are(typeof(RemocaoDeArquivosPendentesVencidos))
+            .Should().DependOnAny(Types().That().Are(typeof(RemocaoDeEnviosPendentesVencidos)))
+            .Check(Arquitetura);
     }
 
     [Fact]

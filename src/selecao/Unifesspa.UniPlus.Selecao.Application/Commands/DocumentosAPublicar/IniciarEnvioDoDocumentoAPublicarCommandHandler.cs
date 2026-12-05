@@ -13,7 +13,9 @@ using Kernel.Results;
 
 using Services;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
 
 /// <summary>
 /// Handler de <see cref="IniciarEnvioDoDocumentoAPublicarCommand"/>: confere que há dono — o rascunho ou o processo —,

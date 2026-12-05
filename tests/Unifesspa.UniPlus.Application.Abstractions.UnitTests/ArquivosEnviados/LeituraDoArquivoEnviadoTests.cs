@@ -1,11 +1,12 @@
-namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services;
+namespace Unifesspa.UniPlus.Application.Abstractions.UnitTests.ArquivosEnviados;
 
 using AwesomeAssertions;
 
 using NSubstitute;
 
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
-using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
+
 
 /// <summary>
 /// A leitura do arquivo enviado na confirmação: a chave de envio segue sobrescrevível até a URL

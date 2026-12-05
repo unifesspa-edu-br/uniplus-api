@@ -1,5 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.ModelosDeDocumento;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
+
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;

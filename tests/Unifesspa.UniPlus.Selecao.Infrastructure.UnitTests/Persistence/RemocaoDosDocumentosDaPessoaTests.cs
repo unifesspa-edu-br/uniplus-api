@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore.Update;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -52,7 +53,7 @@ public sealed class RemocaoDosDocumentosDaPessoaTests
         IDocumentoDaInscricaoRepository repositorio = Substitute.For<IDocumentoDaInscricaoRepository>();
         await new RemocaoDosDocumentosDaPessoa(contexto, repositorio).RemoverAsync([documento], [arquivo], Agora, CancellationToken.None);
         int chamadas = situacao == SituacaoDoArquivoDoCandidato.Pendente ? 0 : 1;
-        DateTimeOffset prazo = situacao == SituacaoDoArquivoDoCandidato.Verificado ? Agora : arquivo.ExpiraEm + RemocaoDeArquivosPendentesVencidos.Tolerancia;
+        DateTimeOffset prazo = situacao == SituacaoDoArquivoDoCandidato.Verificado ? Agora : arquivo.ExpiraEm + RemocaoDeEnviosPendentesVencidos.Tolerancia;
         await repositorio.Received(chamadas).AgendarLimpezaAsync(arquivo.ChaveDefinitivaPrevista, prazo, Arg.Any<CancellationToken>());
     }
 
