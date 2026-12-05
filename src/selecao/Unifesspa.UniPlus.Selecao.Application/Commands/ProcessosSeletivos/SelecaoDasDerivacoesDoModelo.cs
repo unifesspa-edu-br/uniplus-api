@@ -76,7 +76,7 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
         Queue<string> pendentes = new(citados.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
         while (pendentes.TryDequeue(out string? codigo))
         {
-            if (vistos.Add(codigo) && UsaRegraDeDerivacao(codigo))
+            if (vistos.Add(codigo) && ExigeCalculo(codigo))
             {
                 Visita visita = Visitar(codigo, regrasPadrao);
                 visita.Dependencias.ToList().ForEach(pendentes.Enqueue);
@@ -85,8 +85,10 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
         }
     }
 
-    private bool UsaRegraDeDerivacao(string codigo) =>
-        contexto.Dados.TryGetValue(codigo, out DadoCandidatoView? dado) && VinculoDeDado.Usa(dado.Binding, MecanismoDoVinculo.RegraDeDerivacao);
+    private bool ExigeCalculo(string codigo) =>
+        contexto.Dados.TryGetValue(codigo, out DadoCandidatoView? dado)
+        && (VinculoDeDado.Usa(dado.Binding, MecanismoDoVinculo.RegraDeDerivacao)
+            || VinculoDeDado.Usa(dado.Binding, MecanismoDoVinculo.AtributoCandidato));
 
     private Visita Visitar(string codigo, IReadOnlyDictionary<string, IReadOnlyList<RegraDerivacao>> regrasPadrao) =>
         _derivados.TryGetValue(codigo, out ConfiguracaoDerivacaoDado? derivado)
@@ -112,10 +114,19 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
             return Visita.Ignorada;
         }
 
-        return regrasPadrao.TryGetValue(codigo, out IReadOnlyList<RegraDerivacao>? regras)
+        return VinculoDeDado.Usa(contexto.Dados[codigo].Binding, MecanismoDoVinculo.AtributoCandidato)
+            ? DoAtributo(codigo)
+            : DaRegraPadrao(codigo, regrasPadrao);
+    }
+
+    private Visita DoAtributo(string codigo) =>
+        CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values).ProcessoNaoCalcula(codigo)
+            ? Visita.Recusada(AtributoSemCalculo(codigo)) : Visita.Ignorada;
+
+    private Visita DaRegraPadrao(string codigo, IReadOnlyDictionary<string, IReadOnlyList<RegraDerivacao>> regrasPadrao) =>
+        regrasPadrao.TryGetValue(codigo, out IReadOnlyList<RegraDerivacao>? regras)
             ? Copiada(codigo, regras)
             : Visita.Recusada(DerivadoSemRegraPadrao(codigo));
-    }
 
     private Visita Copiada(string codigo, IReadOnlyList<RegraDerivacao> regras)
     {
@@ -130,6 +141,11 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
         codigo,
         AplicacaoDeModeloErrorCodes.SemCotaDaLeiOfertada,
         $"O modelo cita {NomeDoDado(codigo, "a opção pelas cotas da lei", "a opção pelas cotas da lei")}, que só existe no processo que oferta cota da lei; oferte as cotas na distribuição de vagas antes.");
+
+    private FieldError AtributoSemCalculo(string codigo) => Recusa(
+        codigo,
+        AplicacaoDeModeloErrorCodes.DerivadoSemRegra,
+        $"O modelo cita {NomeDoDado(codigo, "dado calculado", "um dado calculado")}, que o processo não calcula: o sistema não tem cálculo para ele. Retire a citação ou use outro dado.");
 
     private FieldError DerivadoSemRegraPadrao(string codigo) => Recusa(
         codigo,

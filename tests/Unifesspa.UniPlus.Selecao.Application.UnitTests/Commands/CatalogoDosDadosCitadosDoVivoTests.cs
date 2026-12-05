@@ -31,6 +31,7 @@ public sealed class CatalogoDosDadosCitadosDoVivoTests
         Dado("FAIXA_ETARIA", OrigemDado.Calculado, "INSCRICAO", VinculoDeDado.De(MecanismoDoVinculo.AtributoCandidato, "FAIXA_ETARIA")),
         Dado("NOTA_EXTERNA", OrigemDado.Integracao, "HABILITACAO", VinculoDeDado.De(MecanismoDoVinculo.Integracao, "SIGAA")),
         Dado("RENDA_DE_MEMBRO", OrigemDado.Declarado, "INSCRICAO"),
+        Dado("REGRA", OrigemDado.Calculado, "INSCRICAO", VinculoDeDado.De(MecanismoDoVinculo.RegraDeDerivacao, "REGRA")),
         Dado("RENDA_TOTAL", OrigemDado.Calculado, "INSCRICAO", VinculoDeDado.De(MecanismoDoVinculo.ResumoDeGrupo, "RENDA_DE_MEMBRO")),
     ];
 
@@ -46,6 +47,7 @@ public sealed class CatalogoDosDadosCitadosDoVivoTests
             ["NOTA_EXTERNA"] = "HABILITACAO",
             ["RENDA_DE_MEMBRO"] = "INSCRICAO",
             ["RENDA_TOTAL"] = "INSCRICAO",
+            ["REGRA"] = "INSCRICAO",
         });
     }
 
@@ -56,6 +58,15 @@ public sealed class CatalogoDosDadosCitadosDoVivoTests
 
         catalogo.DadosDeclarados.Should().BeEquivalentTo("DATA_NASCIMENTO", "RENDA_DE_MEMBRO");
         catalogo.DadosDeIntegracao.Should().BeEquivalentTo("NOTA_EXTERNA");
+    }
+
+    [Fact]
+    public void DadosCalculados_EOsQueExigemCalculo_SeguemOrigemEVinculo()
+    {
+        CatalogoDosDadosCitados catalogo = CatalogoDosDadosCitadosDoVivo.De(Vivo);
+
+        catalogo.DadosCalculados.Should().BeEquivalentTo("FAIXA_ETARIA", "RENDA_TOTAL", "REGRA");
+        catalogo.DadosQueExigemCalculo.Should().BeEquivalentTo("FAIXA_ETARIA", "REGRA");
     }
 
     [Fact(DisplayName = "O resumo de grupo depende do dado de membro e o derivado do sistema, dos dados que o mecanismo declara")]

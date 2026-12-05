@@ -236,8 +236,7 @@ public sealed record ConhecimentoDosDados(
     private ConhecimentoDoDadoNoPonto DoCatalogo(string dado)
     {
         bool situadoNoCatalogo = Catalogo.FaseDoCatalogoPorDado.ContainsKey(dado) || Catalogo.DependenciasDosDerivados.ContainsKey(dado);
-        bool derivadoSemRegraNoProcesso = Catalogo.DadosDerivadosPorRegra.Contains(dado) && !Catalogo.DependenciasDosDerivados.ContainsKey(dado);
-        return situadoNoCatalogo && !derivadoSemRegraNoProcesso && !Catalogo.DadosDeclarados.Contains(dado)
+        return situadoNoCatalogo && !Catalogo.ProcessoNaoCalcula(dado) && !Catalogo.DadosDeclarados.Contains(dado)
             ? ConhecimentoDoDadoNoPonto.Conhecido
             : ConhecimentoDoDadoNoPonto.ForaDoProcesso;
     }

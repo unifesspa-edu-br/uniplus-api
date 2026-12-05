@@ -23,7 +23,9 @@ internal static class CatalogoDosDadosCitadosDoVivo
         return new(VocabularioDeDados.PontoResolucaoPorDado(dados), CodigosDeOrigem(dados, OrigemDado.Declarado), DependenciasDosDerivados(dados))
         {
             DadosDeIntegracao = CodigosDeOrigem(dados, OrigemDado.Integracao),
-            DadosDerivadosPorRegra = [.. dados.Where(static dado => VinculoDeDado.Usa(dado.Binding, MecanismoDoVinculo.RegraDeDerivacao)).Select(static dado => dado.Codigo)],
+            DadosQueExigemCalculo = [.. dados.Where(static dado => VinculoDeDado.Usa(dado.Binding, MecanismoDoVinculo.RegraDeDerivacao)
+                || VinculoDeDado.Usa(dado.Binding, MecanismoDoVinculo.AtributoCandidato)).Select(static dado => dado.Codigo)],
+            DadosCalculados = CodigosDeOrigem(dados, OrigemDado.Calculado),
         };
     }
 
