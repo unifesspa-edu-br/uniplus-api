@@ -50,6 +50,14 @@ public sealed class ContextoDaVersaoFixadaResolverTests
         CodigosDaDerivada(daB).Should().Equal("AC", "AC_FEM");
     }
 
+    [Fact(DisplayName = "Quem escolhe a segunda oferta não vê no formulário a modalidade exclusiva da primeira")]
+    public async Task SegundaOferta_ModalidadeExclusivaDaPrimeira_NaoApareceNoDado()
+    {
+        ResultadoDaAvaliacaoDaInscricao resultado = await AvaliarAsync(OfertaB, ofertaA: ["AC", "AC_FEM"], ofertaB: ["AC"]);
+
+        CodigosDaDerivada(resultado).Should().Equal("AC");
+    }
+
     [Fact(DisplayName = "Sem oferta escolhida e com mais de uma distribuição, valem as modalidades de todas")]
     public async Task SemOferta_ComVariasDistribuicoes_UneAsModalidades()
     {

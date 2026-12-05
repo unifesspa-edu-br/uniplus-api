@@ -195,6 +195,7 @@ internal static class ItensDoChecklistDoEnvelopeFechado
         "formulario_chamadas_sem_obrigatorio",
         "formulario_item_fora_de_secao",
         "formulario_itens_em_excesso",
+        "modalidade_regra_de_aplicabilidade_divergente",
         "modalidade_regra_incoerente_com_a_natureza",
         "modalidade_remanejamento_incoerente_com_a_natureza",
         "modalidade_cotas_da_lei_diferentes_entre_ofertas",
