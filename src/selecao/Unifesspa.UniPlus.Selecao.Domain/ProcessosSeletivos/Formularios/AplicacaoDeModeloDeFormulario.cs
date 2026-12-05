@@ -85,7 +85,7 @@ internal static class AplicacaoDeModeloDeFormulario
 
         erros.AddRange(CodigosDeOutrosFormularios(configuracao, copia, existente));
         erros.AddRange(copia.DerivacoesNovas
-            .Where(static c => FatosDerivadosDaOferta.Dados.Contains(c.CodigoDado))
+            .Where(static c => CalculadosPelaOfertaDeVagas.Dados.Contains(c.CodigoDado))
             .Select(static c => new FieldError("derivacoes", DerivacoesDaOferta.RecusaDeConfiguracao())));
 
         erros.AddRange(DerivacoesRepetidas(configuracao, copia));

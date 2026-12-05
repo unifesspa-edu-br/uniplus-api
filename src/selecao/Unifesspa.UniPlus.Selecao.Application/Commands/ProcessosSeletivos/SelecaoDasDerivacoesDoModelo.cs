@@ -98,7 +98,7 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
     private Visita Mantida(string codigo, ConfiguracaoDerivacaoDado derivado)
     {
         relatorio.Mantidas.Add(codigo);
-        return new Visita(null, null, FatosDerivadosDaOferta.Dados.Contains(codigo) ? derivado.DadosCitados : []);
+        return new Visita(null, null, CalculadosPelaOfertaDeVagas.Dados.Contains(codigo) ? derivado.DadosCitados : []);
     }
 
     private Visita DoCatalogo(string codigo, IReadOnlyDictionary<string, IReadOnlyList<RegraDerivacao>> regrasPadrao)
@@ -109,7 +109,7 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
         }
 
         // A modalidade sem modalidade ofertada: a recusa é a da distribuição de vagas que falta.
-        if (FatosDerivadosDaOferta.Dados.Contains(codigo))
+        if (CalculadosPelaOfertaDeVagas.Dados.Contains(codigo))
         {
             return Visita.Ignorada;
         }
@@ -159,7 +159,7 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
 
     private static Dictionary<string, ConfiguracaoDerivacaoDado> DerivadosDoProcesso(ProcessoSeletivo processo) =>
         processo.DerivacoesEfetivas()
-            .Where(r => FatosDerivadosDaOferta.Dados.Contains(r.CodigoDado)
+            .Where(r => CalculadosPelaOfertaDeVagas.Dados.Contains(r.CodigoDado)
                 || processo.RegrasDerivacao.Any(g => string.Equals(g.CodigoDado, r.CodigoDado, StringComparison.Ordinal)))
             .ToDictionary(static r => r.CodigoDado, StringComparer.Ordinal);
 

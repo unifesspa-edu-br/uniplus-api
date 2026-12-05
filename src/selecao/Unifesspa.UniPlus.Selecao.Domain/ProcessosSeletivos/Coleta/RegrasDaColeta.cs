@@ -98,7 +98,7 @@ public static class RegrasDaColeta
     private static DomainError? RecusaDaDerivacao(
         ConfiguracaoDerivacaoDado configuracao, HashSet<string> codigos, HashSet<string> dosGrupos)
     {
-        return FatosDerivadosDaOferta.Dados.Contains(configuracao.CodigoDado)
+        return CalculadosPelaOfertaDeVagas.Dados.Contains(configuracao.CodigoDado)
             ? DerivacoesDaOferta.RecusaDeConfiguracao()
             : !codigos.Add(configuracao.CodigoDado)
                 ? new DomainError(
