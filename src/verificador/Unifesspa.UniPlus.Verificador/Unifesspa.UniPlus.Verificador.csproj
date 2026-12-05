@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
 
   <!--
-    Deployable autônomo do verificador de arquivos do candidato (ADR-0146). Não referencia módulo
+    Deployable autônomo do verificador de arquivos do candidato: compartilha a assinatura de PDF. Não referencia módulo
     de negócio, DbContext, EF Core nem Npgsql: o conteúdo sensível que ele manipula não tem
     credencial nem conexão no banco da API. Quem garante isso é o teste de arquitetura.
   -->
@@ -18,6 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\shared\Unifesspa.UniPlus.ArquivosEnviados\Unifesspa.UniPlus.ArquivosEnviados.csproj" />
     <ProjectReference Include="..\..\shared\Unifesspa.UniPlus.Kernel\Unifesspa.UniPlus.Kernel.csproj" />
     <ProjectReference Include="..\Unifesspa.UniPlus.Verificador.Contratos\Unifesspa.UniPlus.Verificador.Contratos.csproj" />
   </ItemGroup>
