@@ -6174,6 +6174,46 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         },
                         new
                         {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000143"),
+                            Ativo = true,
+                            Codigo = "TRABALHO_INFORMAL_OU_ESPORADICO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
+                            Descricao = "Trabalho informal ou esporádico",
+                            Ordem = 7
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000144"),
+                            Ativo = true,
+                            Codigo = "COMERCIANTE_OU_EMPRESARIO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
+                            Descricao = "Comerciante ou empresário",
+                            Ordem = 8
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000145"),
+                            Ativo = true,
+                            Codigo = "MEI",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
+                            Descricao = "Microempreendedor individual (MEI)",
+                            Ordem = 9
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000146"),
+                            Ativo = true,
+                            Codigo = "PENSAO_ALIMENTICIA_OU_AUXILIO_TERCEIROS",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
+                            Descricao = "Pensão alimentícia ou auxílio financeiro de terceiros",
+                            Ordem = 10
+                        },
+                        new
+                        {
                             Id = new Guid("fa70d000-0000-7000-8000-000000000027"),
                             Ativo = true,
                             Codigo = "SOLTEIRO",

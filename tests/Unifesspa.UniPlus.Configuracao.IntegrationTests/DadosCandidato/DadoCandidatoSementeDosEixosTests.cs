@@ -217,7 +217,7 @@ public sealed class DadoCandidatoSementeDosEixosTests
         List<DadoValorDominio> valores = await ctx.DadosValorDominio.AsNoTracking()
             .Where(v => ctx.Set<DadoCandidato>().Any(f => f.Id == v.DadoCandidatoId && f.SemeadoPeloSistema))
             .ToListAsync();
-        valores.Should().HaveCount(DadoValorDominioSeed.Itens.Count).And.HaveCount(140);
+        valores.Should().HaveCount(DadoValorDominioSeed.Itens.Count).And.HaveCount(144);
 
         await ConferirCorRacaAsync(ctx, valores);
         await ConferirSexoENacionalidadeAsync(ctx, valores);
