@@ -38,7 +38,11 @@ internal sealed class ConhecimentoAteAInscricao
         grupoRepetido is null || _ateAInscricao.Grupos.Contains(grupoRepetido);
 
     internal bool ConheceODado(string dado) =>
-        _ateAInscricao.Fechamento([dado]).Pressupostos.All(p => DerivadosDoSistema.PodeSerCalculado(p, ProduzidoOuConhecido));
+        _ateAInscricao.Fechamento([dado]).Pressupostos.All(ConhecePressuposto);
+
+    private bool ConhecePressuposto(string dado) =>
+        ProduzidoOuConhecido(dado) || (DerivadosDoSistema.Dependencias.TryGetValue(dado, out IReadOnlyList<string>? dependencias)
+            && dependencias.All(ConheceODado));
 
     private bool ProduzidoOuConhecido(string dado) => _ateAInscricao.Produzidos.Contains(dado) || _dadosConhecidos.ContainsKey(dado);
 }

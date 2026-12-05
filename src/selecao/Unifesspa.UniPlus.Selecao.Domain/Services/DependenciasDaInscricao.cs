@@ -33,9 +33,8 @@ internal static class DependenciasDaInscricao
             .Where(a => fechamento.Agregados.Contains(a.Codigo) && gruposDaInscricao.Contains(a.GrupoCodigo))];
         (string Grupo, string Dado)[] deMembro = [.. citacoes.DeMembro.Where(m => gruposDaInscricao.Contains(m.Grupo))];
         string[] repetidos = [.. citacoes.Repetidos.Where(gruposDaInscricao.Contains)];
-
         return new DependenciasDaAvaliacao(
-            DadosDasDependencias(fechamento, camposDaInscricao, agregados, deMembro),
+            DadosDasDependencias(fechamento, definicao, camposDaInscricao, agregados, deMembro),
             GruposDasDependencias(agregados, deMembro, repetidos));
     }
 
@@ -51,9 +50,9 @@ internal static class DependenciasDaInscricao
         new(paginas.SelectMany(static e => e.Grupos).Select(static g => g.Codigo), StringComparer.Ordinal);
 
     private static string[] DadosDasDependencias(
-        FechamentoDasDependencias fechamento, HashSet<string> camposDaInscricao,
+        FechamentoDasDependencias fechamento, DefinicaoFormulario definicao, HashSet<string> camposDaInscricao,
         DefinicaoAgregado[] agregados, (string Grupo, string Dado)[] deMembro) =>
-            [.. CamposAlcancados(fechamento)
+            [.. CamposAlcancados(fechamento, definicao)
                 .Where(camposDaInscricao.Contains)
                 .Concat(agregados.Select(static a => $"{a.GrupoCodigo}.{a.DadoDeMembro}"))
                 .Concat(deMembro.Select(static m => $"{m.Grupo}.{m.Dado}"))
@@ -131,9 +130,19 @@ internal static class DependenciasDaInscricao
                 StringComparer.Ordinal);
 
     /// <summary>Os campos perguntados que o fechamento alcança, direto ou pelo derivado do sistema que se calcula deles.</summary>
-    private static IEnumerable<string> CamposAlcancados(FechamentoDasDependencias fechamento) =>
-        fechamento.Perguntados.Concat(fechamento.Pressupostos
-            .Where(DerivadosDoSistema.Dependencias.ContainsKey)
-            .SelectMany(static p => DerivadosDoSistema.Dependencias[p]));
+    private static HashSet<string> CamposAlcancados(FechamentoDasDependencias fechamento, DefinicaoFormulario definicao)
+    {
+        HashSet<string> campos = new(fechamento.Perguntados, StringComparer.Ordinal);
+        Queue<string> pendentes = new(fechamento.Pressupostos);
+        HashSet<string> vistos = new(StringComparer.Ordinal);
+        while (pendentes.TryDequeue(out string? dado))
+        {
+            if (!vistos.Add(dado) || !DerivadosDoSistema.Dependencias.TryGetValue(dado, out IReadOnlyList<string>? dependencias)) continue;
+            FechamentoDasDependencias seguinte = Fechamento(definicao, dependencias);
+            campos.UnionWith(seguinte.Perguntados);
+            foreach (string pressuposto in seguinte.Pressupostos) pendentes.Enqueue(pressuposto);
+        }
 
+        return campos;
+    }
 }

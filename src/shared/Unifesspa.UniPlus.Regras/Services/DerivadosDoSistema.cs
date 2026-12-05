@@ -17,9 +17,12 @@ public static class DerivadosDoSistema
             ["IDADE_NA_DATA_DO_ENVIO"] = ["DATA_NASCIMENTO"],
             ["IDADE_MEMBRO_FAMILIA"] = ["DATA_NASCIMENTO_MEMBRO_FAMILIA"],
             ["MAIOR_IDADE_MEMBRO_FAMILIA"] = ["IDADE_MEMBRO_FAMILIA"],
+            ["MODALIDADE_SEGUNDA_OPCAO"] = ["MODALIDADE"],
             ["UF_RESIDENCIA"] = ["ENDERECO_RESIDENCIAL"],
             ["MUNICIPIO_RESIDENCIA"] = ["ENDERECO_RESIDENCIAL"],
         };
+
+    public static IReadOnlyList<string> CalculadosPorOpcaoDeCurso { get; } = ["MODALIDADE_SEGUNDA_OPCAO"];
 
     public static IReadOnlyList<string> DadosQueDependemDeData { get; } =
         ["FAIXA_ETARIA", "IDADE_MEMBRO_FAMILIA", "MAIOR_IDADE_MEMBRO_FAMILIA"];

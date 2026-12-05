@@ -133,7 +133,7 @@ internal static class VocabularioDeDados
             coletados
                 .Concat(processo.DerivacoesEfetivas().Select(static r => r.CodigoDado))
                 .Concat(AgregadosSobreCamposDeGrupo(processo, dados))
-                .Concat(CalculadosEProduzidosQueOSistemaResolve(dados, coletados)),
+                .Concat(CalculadosEProduzidosQueOSistemaResolve(processo, dados, coletados)),
             StringComparer.Ordinal);
     }
 
@@ -149,9 +149,9 @@ internal static class VocabularioDeDados
     /// Os dados que o sistema calcula de atributos do candidato, só quando o processo coleta todas as
     /// dependências deles, e os que a classificação produz.
     /// </summary>
-    private static IEnumerable<string> CalculadosEProduzidosQueOSistemaResolve(IEnumerable<DadoCandidatoView> dados, IReadOnlySet<string> coletados)
+    private static IEnumerable<string> CalculadosEProduzidosQueOSistemaResolve(ProcessoSeletivo processo, IEnumerable<DadoCandidatoView> dados, IReadOnlySet<string> coletados)
     {
-        HashSet<string> resolvidos = new(DerivadosDoSistemaResolvidos(coletados), StringComparer.Ordinal);
+        HashSet<string> resolvidos = new(DerivadosDoSistemaResolvidos(processo, coletados.Concat(processo.DerivacoesEfetivas().Select(static r => r.CodigoDado)).ToHashSet(StringComparer.Ordinal)), StringComparer.Ordinal);
         return dados
             .Where(f => f.Binding is { } binding
                 && ((CalculadoDeAtributo(binding) && (!DerivadosDoSistema.Dependencias.ContainsKey(f.Codigo) || resolvidos.Contains(f.Codigo))) || ProduzidoPelaClassificacao(binding)))
@@ -162,10 +162,13 @@ internal static class VocabularioDeDados
     /// Os derivados do sistema que o processo resolve com os dados coletados dados: os que têm todas
     /// as dependências declaradas (<see cref="DerivadosDoSistema"/>) entre eles.
     /// </summary>
-    public static IEnumerable<string> DerivadosDoSistemaResolvidos(IReadOnlySet<string> coletados)
+    public static IEnumerable<string> DerivadosDoSistemaResolvidos(ProcessoSeletivo processo, IReadOnlySet<string> conhecidos)
     {
-        ArgumentNullException.ThrowIfNull(coletados);
-        return DerivadosDoSistema.Dependencias.Where(d => d.Value.All(coletados.Contains)).Select(static d => d.Key);
+        ArgumentNullException.ThrowIfNull(processo);
+        ArgumentNullException.ThrowIfNull(conhecidos);
+        return DerivadosDoSistema.Dependencias.Keys
+            .Where(dado => processo.OpcoesDeCurso.Numero == 2 || !DerivadosDoSistema.CalculadosPorOpcaoDeCurso.Contains(dado))
+            .Where(dado => DerivadosDoSistema.PodeSerCalculado(dado, conhecidos.Contains));
     }
 
     /// <summary>Os dados do catálogo cujos valores são as modalidades que o processo oferta.</summary>
