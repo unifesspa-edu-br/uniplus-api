@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -25,15 +27,27 @@ internal sealed record EstadoFinalDaCopia(
         ? new(StringComparer.Ordinal)
         : PartesDoFormulario.DadosDosFormularios(Itens, configuracao.IdsDaInscricao());
 
-    public IReadOnlyList<FieldError> Conferir(FormularioProcesso novo)
+    public IReadOnlyList<FieldError> Conferir(FormularioProcesso novo, IReadOnlySet<string> dadosRecusados)
     {
+        ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(configuracao, copia.CatalogoDosDados)
+            .ComACopia(ColetaDoFormulario.DaCopia(novo, copia), copia.DerivacoesNovas);
         HashSet<string> citaveis = CitaveisDaInscricao;
+        citaveis.UnionWith(conhecimento.CalculadosQueNaoDependemDeResposta());
+        citaveis.UnionWith(dadosRecusados);
+        List<FieldError> erros = [.. ConferenciaDaFaseDosDadosCalculados.Conferir(conhecimento, copia, novo)];
+        erros.AddRange(RecusasDaOrdem(novo, citaveis));
+        if (erros.Count > 0) return erros;
+        return CitacoesOrfas(novo, CitacoesDosFormularios.DependenciasDe(copia.Itens, citaveis, Dependencias));
+    }
+
+    private List<FieldError> RecusasDaOrdem(FormularioProcesso novo, HashSet<string> citaveis)
+    {
         if (CitacoesDosFormularios.ValidarGrafoDeDados(novo.Paginas, copia.Itens, copia.Grupos, citaveis, Dependencias) is { } grafo)
             return [new("itens", grafo)];
         List<FieldError> erros = FormaDoTermo.ConferirUnicidade([.. copia.Termos.Select(static t => ((string?, int)?)(t.Codigo, t.Ordem))]);
         DependenciasDoFormulario dependencias = CitacoesDosFormularios.DependenciasDe(copia.Itens, citaveis, Dependencias);
         erros.AddRange(CitacoesDosFormularios.RecusasDosTermos(copia.Termos, dependencias));
-        return erros.Count > 0 ? erros : CitacoesOrfas(novo, dependencias);
+        return erros;
     }
 
     private FieldError[] CitacoesOrfas(FormularioProcesso novo, DependenciasDoFormulario dependencias)

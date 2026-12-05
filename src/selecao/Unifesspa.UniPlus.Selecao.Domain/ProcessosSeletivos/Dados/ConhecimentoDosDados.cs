@@ -35,7 +35,7 @@ public sealed record ConhecimentoDosDados(
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(catalogo);
 
-        return new(ColetaDoFormulario.DosFormularios(configuracao), ComAsDerivacoesDoProcesso(catalogo, configuracao), configuracao.Cronograma.CronogramaFases) { Origem = configuracao.Origem };
+        return new(ColetaDoFormulario.DosFormularios(configuracao), ComAsDerivacoesDoProcesso(catalogo, configuracao.DerivacoesEfetivas()), configuracao.Cronograma.CronogramaFases) { Origem = configuracao.Origem };
     }
 
     /// <summary>O conhecimento da configuração com o que as versões publicadas coletaram, como a publicação e o painel o usam.</summary>
@@ -145,10 +145,20 @@ public sealed record ConhecimentoDosDados(
             .Select(static dado => dado.DadoCodigo)
             .Concat(Catalogo.PresencasNaImportacao.Select(static presenca => presenca.Dado));
 
-    private static CatalogoDosDadosCitados ComAsDerivacoesDoProcesso(CatalogoDosDadosCitados catalogo, ConfiguracaoDeclarada configuracao)
+    internal ConhecimentoDosDados ComACopia(ColetaDoFormulario coleta, IEnumerable<ConfiguracaoDerivacaoDado> derivacoesNovas) =>
+        this with
+        {
+            Coletas = [.. Coletas.Where(c => c.Formulario.Codigo != coleta.Formulario.Codigo), coleta],
+            Catalogo = ComAsDerivacoesDoProcesso(Catalogo, derivacoesNovas),
+        };
+
+    internal IEnumerable<string> CalculadosQueNaoDependemDeResposta() =>
+        Catalogo.DadosCalculados.Where(dado => !Catalogo.DependenciasDosDerivados.ContainsKey(dado));
+
+    private static CatalogoDosDadosCitados ComAsDerivacoesDoProcesso(CatalogoDosDadosCitados catalogo, IEnumerable<ConfiguracaoDerivacaoDado> derivacoes)
     {
         Dictionary<string, IReadOnlyCollection<string>> dependencias = new(catalogo.DependenciasDosDerivados, StringComparer.Ordinal);
-        foreach (ConfiguracaoDerivacaoDado regra in configuracao.DerivacoesEfetivas())
+        foreach (ConfiguracaoDerivacaoDado regra in derivacoes)
         {
             IEnumerable<string> doCatalogo = dependencias.TryGetValue(regra.CodigoDado, out IReadOnlyCollection<string>? jaConhecidas) ? jaConhecidas : [];
             dependencias[regra.CodigoDado] = [.. doCatalogo.Concat(regra.DadosCitados).Distinct(StringComparer.Ordinal)];

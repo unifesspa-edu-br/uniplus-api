@@ -126,7 +126,8 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
         new(
             new CopiaDeModeloDeFormulario(
                 formularioDoProcesso.Codigo, conteudo.Titulo, formulario.Paginas.Montadas, formulario.Itens.Itens, formulario.Grupos.Grupos,
-                copia.Termos, copia.Derivacoes, new ModeloDeOrigem(modelo.Id, modelo.Codigo, modelo.Nome)),
+                copia.Termos, copia.Derivacoes, new ModeloDeOrigem(modelo.Id, modelo.Codigo, modelo.Nome))
+                { CatalogoDosDados = CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values) },
             new IndicesNoModelo(formulario.Itens.IndicesNoModelo, formulario.Grupos.IndicesNoModelo, termos.IndicesNoModelo),
             _relatorio,
             contexto);
