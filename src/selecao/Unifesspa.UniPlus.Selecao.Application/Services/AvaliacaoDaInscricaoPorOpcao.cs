@@ -5,6 +5,8 @@ using Domain.ValueObjects;
 
 using Kernel.Results;
 
+using Unifesspa.UniPlus.Regras.ValueObjects;
+
 /// <summary>
 /// A avaliação da inscrição diante das opções de curso que ela escolhe. O formulário, os valores
 /// admitidos e os documentos saem de uma avaliação só, sobre a união das distribuições das ofertas
@@ -19,16 +21,28 @@ public static class AvaliacaoDaInscricaoPorOpcao
         ArgumentNullException.ThrowIfNull(contexto);
         ArgumentNullException.ThrowIfNull(entrada);
         entrada = entrada with { Referencias = contexto.ReferenciasPorDado() };
+        (entrada, ModalidadesDeConcorrencia? segunda) = ComAModalidadeDaSegundaOpcao(contexto, entrada);
         Result<ResultadoDaAvaliacaoDaInscricao> dasEscolhidas = AvaliacaoDaInscricao.Avaliar(contexto.Configuracao, entrada);
-        if (contexto.ConfiguracaoDaSegundaOpcao is not { } configuracaoDaSegunda || dasEscolhidas.IsFailure)
-        {
-            return dasEscolhidas;
-        }
+        if (segunda is null || dasEscolhidas.IsFailure) return dasEscolhidas;
 
         return Result<ResultadoDaAvaliacaoDaInscricao>.Success(dasEscolhidas.Value! with
         {
             Modalidades = AvaliacaoDaInscricao.AvaliarModalidades(contexto.ConfiguracaoDaPrimeiraOpcao, entrada),
-            ModalidadesSegundaOpcao = AvaliacaoDaInscricao.AvaliarModalidades(configuracaoDaSegunda, entrada),
+            ModalidadesSegundaOpcao = segunda,
         });
+    }
+
+    public static (EntradaDaAvaliacaoDaInscricao Entrada, ModalidadesDeConcorrencia? Segunda) ComAModalidadeDaSegundaOpcao(
+        ContextoDaVersaoFixada contexto, EntradaDaAvaliacaoDaInscricao entrada)
+    {
+        ArgumentNullException.ThrowIfNull(contexto);
+        ArgumentNullException.ThrowIfNull(entrada);
+        ModalidadesDeConcorrencia? segunda = contexto.ConfiguracaoDaSegundaOpcao is { } configuracao
+            ? AvaliacaoDaInscricao.AvaliarModalidades(configuracao, entrada) : null;
+        Dictionary<string, DadoResolvido> conhecidos = new(entrada.DadosConhecidos, StringComparer.Ordinal)
+        {
+            [AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao] = segunda?.ComoDadoDasRegras() ?? DadoResolvido.NaoInformado(),
+        };
+        return (entrada with { DadosConhecidos = conhecidos }, segunda);
     }
 }

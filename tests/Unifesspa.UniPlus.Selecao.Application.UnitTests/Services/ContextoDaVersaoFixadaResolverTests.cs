@@ -91,6 +91,30 @@ public sealed class ContextoDaVersaoFixadaResolverTests
         bPrimeiro.ModalidadesSegundaOpcao!.Itens.Select(static m => m.Codigo).Should().Equal("AC");
     }
 
+    [Fact]
+    public async Task Avaliar_ComSegundaOpcao_DadoDasRegrasIgualAoResultado()
+    {
+        ResultadoDaAvaliacaoDaInscricao resultado = await AvaliarComOpcoesAsync(2, OfertaA, OfertaB, ["AC"], ["AC", "AC_FEM"]);
+
+        DadoResolvido dado = resultado.Formulario.Dados[AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao];
+        RespostaDeCampo.Codigos(dado.Valor!.Value).Should().Equal(resultado.ModalidadesSegundaOpcao!.Itens.Select(static m => m.Codigo));
+    }
+
+    [Fact]
+    public async Task ComAModalidadeDaSegundaOpcao_SemSegundaOpcao_SubstituiValorAnterior()
+    {
+        ContextoDaVersaoFixada contexto = (await ResolverAsync(2, OfertaA, null, ["AC"], ["AC"])).Value!;
+        EntradaDaAvaliacaoDaInscricao entrada = EntradaDaCandidata() with
+        {
+            DadosConhecidos = new Dictionary<string, DadoResolvido>(StringComparer.Ordinal)
+            { [AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(new[] { "AC" })) },
+        };
+
+        (EntradaDaAvaliacaoDaInscricao atualizada, ModalidadesDeConcorrencia? segunda) = AvaliacaoDaInscricaoPorOpcao.ComAModalidadeDaSegundaOpcao(contexto, entrada);
+        segunda.Should().BeNull();
+        atualizada.DadosConhecidos[AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao].Estado.Should().Be(EstadoDado.NaoInformado);
+    }
+
     [Fact(DisplayName = "A 2ª opção só conta se a versão fixada declara duas opções")]
     public async Task VersaoComUmaOpcao_IgnoraASegunda()
     {

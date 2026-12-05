@@ -185,6 +185,13 @@ public sealed record ModalidadesDeConcorrencia(
     public bool Derivada => Situacao.HasValue;
 
     public static ModalidadesDeConcorrencia SemDerivacao { get; } = new(null, [], [], new DependenciasDaAvaliacao([], []));
+
+    public DadoResolvido ComoDadoDasRegras() => Situacao switch
+    {
+        null => DadoResolvido.NaoInformado(),
+        SituacaoDasModalidades.FaltaResponder => DadoResolvido.Indeterminado(),
+        _ => DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(Itens.Select(static m => m.Codigo))),
+    };
 }
 
 /// <summary>Uma modalidade em que o candidato concorre: o código, o nome congelado e a posição na ordem das ofertadas.</summary>
