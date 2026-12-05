@@ -24,7 +24,7 @@ internal sealed record DadosDoGatilho(
 {
     /// <summary>Lê o catálogo de dados, a única consulta cross-módulo da conferência dos gatilhos.</summary>
     public static async Task<DadosDoGatilho> LerAsync(
-        ProcessoSeletivo processo, IDadoCandidatoReader dadoCandidatoReader, CancellationToken cancellationToken)
+        ProcessoSeletivo processo, IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader, CancellationToken cancellationToken)
     {
         IReadOnlyList<DadoCandidatoView> catalogo = await dadoCandidatoReader
             .ListarAsync(cancellationToken)
@@ -34,7 +34,7 @@ internal sealed record DadosDoGatilho(
             VocabularioDeDados.PontoResolucaoPorDado(catalogo),
             VocabularioDeDados.MembroPorAgregado(catalogo),
             VocabularioDeDados.QueOProcessoResolve(processo, catalogo),
-            VocabularioDeDados.DominiosDinamicos(processo, catalogo),
+            VocabularioDeDados.DominiosDinamicos(processo, catalogo, await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false)),
             catalogo.ToDictionary(static f => f.Codigo, StringComparer.Ordinal));
     }
 
@@ -43,18 +43,18 @@ internal sealed record DadosDoGatilho(
         Dictionary<string, DescritorDadoCandidato> vocabulario = [];
         foreach (DadoCandidatoView dado in catalogo)
         {
-            if (VocabularioDeDados.Classificar(dado) is not { } tipo)
-            {
-                continue;
-            }
-
-            Result<DescritorDadoCandidato> descritor = DescritorDadoCandidato.Criar(dado.Codigo, tipo, dado.ValoresDominio);
-            if (descritor.IsSuccess)
-            {
-                vocabulario[dado.Codigo] = descritor.Value!;
-            }
+            AcrescentarDescritor(vocabulario, dado);
         }
 
         return vocabulario;
+    }
+
+    private static void AcrescentarDescritor(Dictionary<string, DescritorDadoCandidato> vocabulario, DadoCandidatoView dado)
+    {
+        if (VocabularioDeDados.Classificar(dado) is { } tipo &&
+            DescritorDadoCandidato.Criar(dado.Codigo, tipo, dado.ValoresDominio) is { IsSuccess: true } descritor)
+        {
+            vocabulario[dado.Codigo] = descritor.Value!;
+        }
     }
 }

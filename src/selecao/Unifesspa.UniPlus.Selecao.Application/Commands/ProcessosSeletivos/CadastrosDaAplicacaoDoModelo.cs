@@ -8,11 +8,14 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 public sealed class CadastrosDaAplicacaoDoModelo(
     IDadoCandidatoReader dados,
     ITermoConsentimentoReader termos,
+    IModalidadeReader modalidades,
     CadastrosDosDocumentosExigidos documentos)
 {
     internal IDadoCandidatoReader Dados { get; } = dados;
 
     internal ITermoConsentimentoReader Termos { get; } = termos;
+
+    internal IModalidadeReader Modalidades { get; } = modalidades;
 
     internal CadastrosDosDocumentosExigidos Documentos { get; } = documentos;
 }

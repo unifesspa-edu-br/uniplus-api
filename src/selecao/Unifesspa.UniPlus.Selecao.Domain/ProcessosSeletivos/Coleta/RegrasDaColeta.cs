@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Extensions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
@@ -97,7 +98,7 @@ public static class RegrasDaColeta
     private static DomainError? RecusaDaDerivacao(
         ConfiguracaoDerivacaoDado configuracao, HashSet<string> codigos, HashSet<string> dosGrupos)
     {
-        return DerivacoesDaOferta.Deriva(configuracao.CodigoDado)
+        return FatosDerivadosDaOferta.Dados.Contains(configuracao.CodigoDado)
             ? DerivacoesDaOferta.RecusaDeConfiguracao()
             : !codigos.Add(configuracao.CodigoDado)
                 ? new DomainError(

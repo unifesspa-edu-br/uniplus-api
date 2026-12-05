@@ -20,7 +20,8 @@ internal sealed class CadastrosDasFases(
     ITipoBancaReader tipoBancaReader,
     ICategoriaDocumentoReader categoriaDocumentoReader,
     IRegraCatalogoReader regraCatalogoReader,
-    IDadoCandidatoReader dadoCandidatoReader)
+    IDadoCandidatoReader dadoCandidatoReader,
+    IModalidadeReader modalidadeReader)
 {
     public ITipoFaseReader TiposFase { get; } = tipoFaseReader;
 
@@ -36,5 +37,6 @@ internal sealed class CadastrosDasFases(
 
     public LeituraMemoizada<ProcessoSeletivo, ContextoDoCatalogo> Catalogos { get; } =
         new(async (processo, cancellationToken) => ContextoDoCatalogo.De(
-            processo, await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false)));
+            processo, await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false),
+            await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false)));
 }

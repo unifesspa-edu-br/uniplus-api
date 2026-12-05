@@ -29,15 +29,29 @@ internal sealed record ContextoDoCatalogo(
     IReadOnlyDictionary<string, DescritorDadoCandidato> Vocabulario,
     IReadOnlyDictionary<string, DominioDeValores> DominiosDinamicos)
 {
+    public IReadOnlySet<string> DadosDeModalidadeSemConferenciaDeValor { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+
+    public ContextoDoCatalogo ComModalidadesSemConferenciaDeValor()
+    {
+        HashSet<string> codigos = new(VocabularioDeDados.ComValoresDeModalidade(Dados.Values).Codigos, StringComparer.Ordinal);
+        Dictionary<string, DominioDeValores> dominios = new(DominiosDinamicos, StringComparer.Ordinal);
+        foreach (string codigo in codigos)
+        {
+            dominios[codigo] = DominioDeValores.PorFormato(static _ => true);
+        }
+
+        return this with { DominiosDinamicos = dominios, DadosDeModalidadeSemConferenciaDeValor = codigos };
+    }
+
     /// <summary>
     /// O contexto do catálogo lido para o processo: o domínio dos dados categóricos cuja fonte é o
     /// processo vem dele mesmo, nunca de um catálogo global.
     /// </summary>
-    public static ContextoDoCatalogo De(ProcessoSeletivo processo, IReadOnlyList<DadoCandidatoView> catalogo) => new(
+    public static ContextoDoCatalogo De(ProcessoSeletivo processo, IReadOnlyList<DadoCandidatoView> catalogo, IReadOnlyDictionary<string, string>? descricoesDasModalidades = null) => new(
         catalogo.ToDictionary(static f => f.Codigo, StringComparer.Ordinal),
         VocabularioDeDados.ParaRegras(catalogo),
         VocabularioDeDados.Descritores(catalogo),
-        VocabularioDeDados.DominiosDinamicos(processo, catalogo));
+        VocabularioDeDados.DominiosDinamicos(processo, catalogo, descricoesDasModalidades));
 
     /// <summary>O formato da resposta do dado no catálogo, em código; nulo quando o dado não é de texto ou não é conhecido.</summary>
     public string? FormatoDoDado(string? codigo) =>

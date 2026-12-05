@@ -13,6 +13,8 @@ using Kernel.Results;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Regras.Entradas;
+using Unifesspa.UniPlus.Regras.Errors;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
@@ -22,8 +24,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// sai da cópia, e que a quantidade caiba nos itens e que eles sejam da mesma fase quem confere é o processo. Os documentos do formulário que recebe o modelo que o
 /// processo já tinha são trocados pelos do modelo, como o formulário; os dos outros
 /// formulários ficam. Modelo sem conjunto não altera as regras. A cláusula que cita valor que o processo não
-/// oferta — a condição de atendimento fora das condições ofertadas — não tem como valer e sai da cópia; o documento sem
-/// nenhuma cláusula que valha sai com ela. O documento que o modelo multiplica pelas opções de um dado
+/// oferta é recusada. O documento que o modelo multiplica pelas opções de um dado
 /// entra uma vez por opção ofertada. O prazo de emissão e a validade que o modelo escolheu vão junto, com a
 /// fase de cada referência trocada pela do cronograma do processo (ver <see cref="CopiaDoPrazoEValidadeDoModelo"/>).
 /// </summary>
@@ -37,7 +38,7 @@ internal sealed class SelecaoDosDocumentosDoModelo(
         StringComparer.Ordinal);
 
     public async Task<Result> CopiarAsync(
-        ConjuntoDeDocumentosDoModeloInput conjunto, IReadOnlyList<DadoCandidatoView> catalogo, CancellationToken cancellationToken)
+        ConjuntoDeDocumentosDoModeloInput conjunto, ContextoDoCatalogo catalogo, CancellationToken cancellationToken)
     {
         if (!conjunto.TodosOsDocumentos().Any())
         {
@@ -106,38 +107,21 @@ internal sealed class SelecaoDosDocumentosDoModelo(
         };
     }
 
-    /// <summary>
-    /// As cláusulas cujos valores o processo oferta: a que afirma (IGUAL) valor fora do que ele oferece para
-    /// o dado não vale. As de outro operador seguem intactas para o validador do gatilho: negar um valor não
-    /// ofertado não é o mesmo que ele não existir.
-    /// </summary>
-    public static List<IReadOnlyList<CondicaoPrecondicaoInput>>? ClausulasOfertadas(
-        IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? quando, IReadOnlyDictionary<string, DominioDeValores> ofertados) =>
-        quando is null
-            ? null
-            : [.. quando.Where(clausula => clausula.All(c =>
-                !ofertados.TryGetValue(c.Dado, out DominioDeValores? dominio)
-                || dominio.Valores is null
-                || c.Operador != "IGUAL"
-                || c.Valor.ValueKind != JsonValueKind.String
-                || dominio.Valores.Contains(c.Valor.GetString()!)))];
-
     private async Task<Result<List<RegraCopiadaDoModelo>>> CopiasAsync(
         ConjuntoDeDocumentosDoModeloInput conjunto,
-        IReadOnlyList<DadoCandidatoView> catalogo,
+        ContextoDoCatalogo catalogo,
         CancellationToken cancellationToken)
     {
         List<FieldError> erros = [];
         List<RegraCopiadaDoModelo> copiadas = [];
-        IReadOnlyDictionary<string, DominioDeValores> ofertados = VocabularioDeDados.DominiosDinamicos(processo, catalogo);
         foreach ((int i, DocumentoExigidoDoModeloInput documento) in (conjunto.DocumentosExigidos ?? []).Index())
         {
-            copiadas.AddRange(await DocumentoAsync(documento, ConjuntoDeDocumentosDoModeloInput.CaminhoDoDocumento(i), ofertados, erros, cancellationToken).ConfigureAwait(false));
+            copiadas.AddRange(await DocumentoAsync(documento, ConjuntoDeDocumentosDoModeloInput.CaminhoDoDocumento(i), catalogo, erros, cancellationToken).ConfigureAwait(false));
         }
 
         foreach ((int g, GrupoDeDocumentosDoModeloInput grupo) in (conjunto.GruposDeDocumentos ?? []).Index())
         {
-            copiadas.AddRange(await GrupoAsync(grupo, g, ofertados, erros, cancellationToken).ConfigureAwait(false));
+            copiadas.AddRange(await GrupoAsync(grupo, g, catalogo, erros, cancellationToken).ConfigureAwait(false));
         }
 
         return ResultadoDasCopias(erros, copiadas);
@@ -147,20 +131,20 @@ internal sealed class SelecaoDosDocumentosDoModelo(
     private async Task<List<RegraCopiadaDoModelo>> DocumentoAsync(
         DocumentoExigidoDoModeloInput documento,
         string caminho,
-        IReadOnlyDictionary<string, DominioDeValores> ofertados,
+        ContextoDoCatalogo catalogo,
         List<FieldError> erros,
         CancellationToken cancellationToken)
     {
+        List<FieldError> recusas = RecusasDaOferta(documento, caminho, catalogo);
+        erros.AddRange(recusas);
         List<RegraCopiadaDoModelo> regras = [];
-        foreach (DocumentoExigidoDoModeloInput copia in PorOpcaoOfertada(documento, ofertados))
+        List<DocumentoExigidoDoModeloInput> copias = [.. PorOpcaoOfertada(documento, catalogo.DominiosDinamicos)];
+        if (copias.Count == 0 && recusas.Count > 0) copias.Add(documento);
+        foreach (DocumentoExigidoDoModeloInput copia in copias)
         {
-            if (ComClausulasOfertadas(copia, ofertados) is { } comClausulas
-                && await EntradaAsync(comClausulas, caminho, erros, cancellationToken).ConfigureAwait(false) is { } entrada)
-            {
-                regras.Add(new RegraCopiadaDoModelo(entrada, caminho, []));
-            }
+            RegraDeComprovacaoInformada? entrada = await EntradaAsync(copia, caminho, erros, cancellationToken).ConfigureAwait(false);
+            if (entrada is not null && recusas.Count == 0) regras.Add(new RegraCopiadaDoModelo(entrada, caminho, []));
         }
-
         return regras;
     }
 
@@ -168,7 +152,7 @@ internal sealed class SelecaoDosDocumentosDoModelo(
     private async Task<List<RegraCopiadaDoModelo>> GrupoAsync(
         GrupoDeDocumentosDoModeloInput grupo,
         int posicao,
-        IReadOnlyDictionary<string, DominioDeValores> ofertados,
+        ContextoDoCatalogo catalogo,
         List<FieldError> erros,
         CancellationToken cancellationToken)
     {
@@ -176,7 +160,7 @@ internal sealed class SelecaoDosDocumentosDoModelo(
         foreach ((int j, DocumentoExigidoDoModeloInput documento) in (grupo.Documentos ?? []).Index())
         {
             string caminho = ConjuntoDeDocumentosDoModeloInput.CaminhoDoDocumentoDoGrupo(posicao, j);
-            itens.AddRange(await DocumentoAsync(documento, caminho, ofertados, erros, cancellationToken).ConfigureAwait(false));
+            itens.AddRange(await DocumentoAsync(documento, caminho, catalogo, erros, cancellationToken).ConfigureAwait(false));
         }
 
         return itens.Count == 0
@@ -198,19 +182,38 @@ internal sealed class SelecaoDosDocumentosDoModelo(
                 indeferimento.ConsequenciaDoDescumprimento,
                 [.. (indeferimento.BasesLegais ?? []).OfType<BaseLegalDoModeloInput>().Select(static b => new BaseLegalInput(b.Referencia, b.Abrangencia, b.Situacao, b.Observacao))]);
 
-    // O documento sem nenhuma cláusula que valha sai da cópia, junto com elas.
-    private static DocumentoExigidoDoModeloInput? ComClausulasOfertadas(
-        DocumentoExigidoDoModeloInput copia, IReadOnlyDictionary<string, DominioDeValores> ofertados)
+    internal static List<FieldError> RecusasDaOferta(DocumentoExigidoDoModeloInput documento, string caminho, ContextoDoCatalogo catalogo)
     {
-        DocumentoExigidoDoModeloInput documento = copia with { Quando = ClausulasOfertadas(copia.Quando, ofertados) };
-        return copia.Quando is { Count: > 0 } && documento.Quando is not { Count: > 0 } ? null : documento;
+        List<FieldError> recusas = [];
+        if (documento.PorOpcao is { } porOpcao &&
+            (!catalogo.DominiosDinamicos.TryGetValue(porOpcao.DadoCodigo, out DominioDeValores? dominio) || dominio.Valores is null or { Count: 0 }))
+        {
+            recusas.Add(new FieldError(caminho, new DomainError("ProcessoSeletivo.DadoColetadoSemValoresOfertados",
+                $"O documento '{documento.TipoDocumentoCodigo}' exige opções do dado '{porOpcao.DadoCodigo}', mas o processo não declara nenhuma opção para ele.")));
+        }
+        recusas.AddRange((documento.Quando ?? []).SelectMany(static clausula => clausula)
+            .Select(condicao => RecusaDoValor(condicao, caminho, catalogo)).OfType<FieldError>());
+        return recusas;
+    }
+
+    private static FieldError? RecusaDoValor(CondicaoPrecondicaoInput condicao, string caminho, ContextoDoCatalogo catalogo)
+    {
+        if (!catalogo.DominiosDinamicos.TryGetValue(condicao.Dado, out DominioDeValores? dominio) || dominio.Valores is null) return null;
+        Result<CondicaoDnf> lida = CondicaoDnf.CriarInformada(condicao.Dado, condicao.Operador, condicao.Valor);
+        if (lida.IsFailure) return null;
+        PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, lida.Value!)]).Value!;
+        Result resultado = PredicadoDnfValidador.Validar(predicado, catalogo.Vocabulario, null, catalogo.DominiosDinamicos);
+        if (resultado.Error?.Code != PredicadoDnfErrorCodes.ValorForaDoDominio) return null;
+        bool modalidade = VocabularioDeDados.ComValoresDeModalidade(catalogo.Dados.Values).Contem(condicao.Dado);
+        DomainError erro = modalidade ? resultado.Error : new DomainError(resultado.Error.Code, "O valor informado não está entre os valores permitidos para o dado.");
+        return new FieldError(caminho, erro);
     }
 
     // As cópias de um documento multiplicado pelas opções têm a mesma fase e o mesmo tipo: a recusa sai
     // uma vez, na posição do documento no modelo.
     private static Result<List<RegraCopiadaDoModelo>> ResultadoDasCopias(List<FieldError> erros, List<RegraCopiadaDoModelo> copiadas) =>
         erros.Count > 0
-            ? Result<List<RegraCopiadaDoModelo>>.ValidationFailure([.. erros.DistinctBy(static e => (e.Field, e.Error.Code))])
+            ? Result<List<RegraCopiadaDoModelo>>.ValidationFailure([.. erros.DistinctBy(static e => (e.Field, e.Error.Code, e.Error.Message))])
             : Result<List<RegraCopiadaDoModelo>>.Success(copiadas);
 
     private async Task<RegraDeComprovacaoInformada?> EntradaAsync(

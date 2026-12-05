@@ -77,6 +77,8 @@ internal sealed class CenarioDaAplicacaoDoModeloDeFormulario
 
     public ITermoConsentimentoReader Termos { get; } = Substitute.For<ITermoConsentimentoReader>();
 
+    public IModalidadeReader Modalidades { get; } = Substitute.For<IModalidadeReader>();
+
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
 
     public List<DadoCandidatoView> Catalogo { get; } =
@@ -197,12 +199,19 @@ internal sealed class CenarioDaAplicacaoDoModeloDeFormulario
         _tiposDocumento.ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call => tipos.Single(t => t.Id == call.Arg<Guid>()));
     }
 
+    public void SemTipoDeDocumento(string codigo) =>
+        _tiposDocumento.ObterVivoPorCodigoAsync(codigo, Arg.Any<CancellationToken>()).Returns((TipoDocumentoView?)null);
+
     public void Ofertar(params ModalidadeSelecionada[] modalidades)
     {
         DeclararDadosDaOpcaoPelasCotas();
-        Processo.DefinirDistribuicaoVagas(
-            [DistribuicaoDeVagasCom(modalidades)], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        Result resultado = AlterarOferta(modalidades);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
+
+    public Result AlterarOferta(params ModalidadeSelecionada[] modalidades) =>
+        Processo.DefinirDistribuicaoVagas(
+            [DistribuicaoDeVagasCom(modalidades)], DadosDeModalidadeDeTeste.DoCatalogo);
 
     /// <summary>Aplica o modelo ao formulário de inscrição, criado antes quando o processo não o tem.</summary>
     public Task<Result<AplicacaoDeModeloDto>> AplicarAsync(ModeloFormularioView modelo) =>
@@ -248,7 +257,7 @@ internal sealed class CenarioDaAplicacaoDoModeloDeFormulario
             new AplicarModeloFormularioCommand(processoId, modeloId, formularioCodigo),
             _repository,
             _modelos,
-            new CadastrosDaAplicacaoDoModelo(Dados, Termos, new CadastrosDosDocumentosExigidos(_tiposDocumento, Dados, _modelosDeDocumento)),
+            new CadastrosDaAplicacaoDoModelo(Dados, Termos, Modalidades, new CadastrosDosDocumentosExigidos(_tiposDocumento, Dados, _modelosDeDocumento, Modalidades)),
             UnitOfWork,
             CancellationToken.None);
 

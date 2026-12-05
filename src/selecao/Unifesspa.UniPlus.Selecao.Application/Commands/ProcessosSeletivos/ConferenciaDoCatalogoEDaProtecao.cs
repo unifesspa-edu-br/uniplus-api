@@ -17,18 +17,17 @@ internal sealed record CatalogoVivo(
     IReadOnlyList<DadoCandidatoView> Dados,
     IReadOnlyDictionary<string, DadoCandidatoView> PorCodigo,
     DadosDeModalidade DadosDeModalidade,
+    IReadOnlyDictionary<string, string> DescricoesDasModalidades,
     IReadOnlyDictionary<Guid, TipoDocumentoView> TiposVivos,
     IReadOnlyDictionary<Guid, string> NomesDasFases);
 
 /// <summary>Lê o catálogo de dados e os tipos de documento vivos, uma só vez por operação.</summary>
-public sealed class ConferenciaDoCatalogoEDaProtecao(IDadoCandidatoReader dados, ITipoDocumentoReader tiposDeDocumento, ITipoFaseReader fases)
+public sealed class ConferenciaDoCatalogoEDaProtecao(IDadoCandidatoReader dados, ITipoDocumentoReader tiposDeDocumento, ITipoFaseReader fases, IModalidadeReader modalidades)
 {
     internal async Task<CatalogoVivo> LerAsync(ProcessoSeletivo processo, CancellationToken cancellationToken)
     {
         IReadOnlyList<DadoCandidatoView> catalogoDeDados = await dados.ListarAsync(cancellationToken).ConfigureAwait(false);
-        IReadOnlyDictionary<Guid, TipoDocumentoView> tiposVivos = await ProtecaoVigenteDasExigenciasDoProcesso
-            .LerTiposVivosAsync(processo, tiposDeDocumento, cancellationToken)
-            .ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, TipoDocumentoView> tiposVivos = await ProtecaoVigenteDasExigenciasDoProcesso.LerTiposVivosAsync(processo, tiposDeDocumento, cancellationToken).ConfigureAwait(false);
 
         IReadOnlyList<TipoFaseView> fasesVivas = await fases.ListarVivasPorCodigosAsync(
             [.. processo.CronogramaFases.Select(static fase => fase.Codigo).Distinct(StringComparer.Ordinal)], cancellationToken).ConfigureAwait(false);
@@ -37,6 +36,7 @@ public sealed class ConferenciaDoCatalogoEDaProtecao(IDadoCandidatoReader dados,
             catalogoDeDados,
             catalogoDeDados.ToDictionary(static f => f.Codigo, StringComparer.Ordinal),
             VocabularioDeDados.ComValoresDeModalidade(catalogoDeDados),
+            await DescricoesDasModalidades.LerAsync(modalidades, cancellationToken).ConfigureAwait(false),
             tiposVivos,
             fasesVivas.ToDictionary(static fase => fase.Id, static fase => fase.Nome));
     }

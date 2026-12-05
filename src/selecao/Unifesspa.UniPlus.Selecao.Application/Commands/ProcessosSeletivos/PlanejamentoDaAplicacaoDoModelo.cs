@@ -31,25 +31,32 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
     public async Task<Result<PlanoDaAplicacaoDoModelo>> PlanejarAsync(CancellationToken cancellationToken)
     {
         IReadOnlyList<DadoCandidatoView> catalogo = await cadastros.Dados.ListarAsync(cancellationToken).ConfigureAwait(false);
-        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, catalogo);
+        IReadOnlyDictionary<string, string> descricoes = await DescricoesDasModalidades.LerAsync(cadastros.Modalidades, cancellationToken).ConfigureAwait(false);
+        ContextoDoCatalogo contexto = PrepararCatalogoParaAplicacao(catalogo, descricoes);
         ConteudoDoModeloInput conteudo = modelo.Conteudo;
         FormularioSelecionado formulario = new SelecaoDoFormularioDoModelo(processo, formularioDoProcesso, contexto, _relatorio).Copiar(conteudo);
         TermosSelecionados termos = await new SelecaoDosTermosDoModelo(cadastros.Termos, _relatorio)
             .SelecionarAsync(conteudo.Termos ?? [], cancellationToken).ConfigureAwait(false);
 
         PartesResolvidas copia = await ResolverAsync(contexto, conteudo, formulario, termos, cancellationToken).ConfigureAwait(false);
-        return Concluir(contexto, conteudo, formulario, termos, copia, catalogo);
+        return Concluir(contexto, conteudo, formulario, termos, copia);
+    }
+
+    private ContextoDoCatalogo PrepararCatalogoParaAplicacao(IReadOnlyList<DadoCandidatoView> catalogo, IReadOnlyDictionary<string, string> descricoes)
+    {
+        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, catalogo, descricoes);
+        return processo.DistribuicaoVagas.Count == 0 ? contexto.ComModalidadesSemConferenciaDeValor() : contexto;
     }
 
     private Result<PlanoDaAplicacaoDoModelo> Concluir(ContextoDoCatalogo contexto, ConteudoDoModeloInput conteudo,
-        FormularioSelecionado formulario, TermosSelecionados termos, PartesResolvidas copia, IReadOnlyList<DadoCandidatoView> catalogo)
+        FormularioSelecionado formulario, TermosSelecionados termos, PartesResolvidas copia)
     {
         List<FieldError> recusas = [.. formulario.Recusas, .. copia.Recusas];
         if (recusas.Count > 0) return Result<PlanoDaAplicacaoDoModelo>.ValidationFailure(recusas);
         Result vinculoNovo = ConferirVinculoNovo(contexto, formulario, copia);
         return vinculoNovo.IsFailure
             ? Result<PlanoDaAplicacaoDoModelo>.ValidationFailure([.. vinculoNovo.Errors.Select(static e => PosicaoNoModelo.NoModelo(e))])
-            : Result<PlanoDaAplicacaoDoModelo>.Success(NovoPlano(conteudo, formulario, termos, copia, catalogo));
+            : Result<PlanoDaAplicacaoDoModelo>.Success(NovoPlano(conteudo, formulario, termos, copia, contexto));
     }
 
     // Os derivados citados vêm das partes que entram na cópia e das regras padrão do catálogo, e o universo
@@ -75,8 +82,7 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
     {
         HashSet<string> coletados = new(processo.DadosColetados.Select(static f => f.DadoCodigo)
             .Concat(formulario.Itens.Itens.Select(static i => i.DadoCodigo)), StringComparer.Ordinal);
-        HashSet<string> universo = new(coletados.Concat(processo.DerivacoesEfetivas().Select(static r => r.CodigoDado))
-            .Concat(escolhidas.ACopiar.Select(static d => d.CodigoDado).OfType<string>()), StringComparer.Ordinal);
+        HashSet<string> universo = DadosDisponiveisNaAplicacao(contexto, coletados, escolhidas);
         DerivacoesResolvidas resolvidas = derivacoes.Resolver(escolhidas.ACopiar, universo);
         TermosResolvidos termosResolvidos = SelecaoDosTermosDoModelo.Resolver(termos, contexto,
             new HashSet<string>(universo.Concat(VocabularioDeDados.DerivadosDoSistemaResolvidos(coletados)), StringComparer.Ordinal));
@@ -86,6 +92,11 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
         recusas.AddRange(termosResolvidos.Recusas);
         return new PartesResolvidas(resolvidas.Derivacoes, termosResolvidos.Termos, recusas);
     }
+
+    private HashSet<string> DadosDisponiveisNaAplicacao(ContextoDoCatalogo contexto, HashSet<string> coletados, DerivacoesEscolhidas escolhidas) =>
+        new(coletados.Concat(processo.DerivacoesEfetivas().Select(static r => r.CodigoDado))
+            .Concat(escolhidas.ACopiar.Select(static d => d.CodigoDado).OfType<string>())
+            .Concat(contexto.DadosDeModalidadeSemConferenciaDeValor), StringComparer.Ordinal);
 
     // O valor desativado no catálogo é recusado como vínculo novo; o que o processo já citava continua.
     private Result ConferirVinculoNovo(ContextoDoCatalogo contexto, FormularioSelecionado formulario, PartesResolvidas copia) =>
@@ -111,14 +122,14 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
         FormularioSelecionado formulario,
         TermosSelecionados termos,
         PartesResolvidas copia,
-        IReadOnlyList<DadoCandidatoView> catalogo) =>
+        ContextoDoCatalogo contexto) =>
         new(
             new CopiaDeModeloDeFormulario(
                 formularioDoProcesso.Codigo, conteudo.Titulo, formulario.Paginas.Montadas, formulario.Itens.Itens, formulario.Grupos.Grupos,
                 copia.Termos, copia.Derivacoes, new ModeloDeOrigem(modelo.Id, modelo.Codigo, modelo.Nome)),
             new IndicesNoModelo(formulario.Itens.IndicesNoModelo, formulario.Grupos.IndicesNoModelo, termos.IndicesNoModelo),
             _relatorio,
-            catalogo);
+            contexto);
 
     private sealed record PartesResolvidas(
         List<ConfiguracaoDerivacaoDado> Derivacoes, List<TermoExigidoFormulario> Termos, List<FieldError> Recusas);

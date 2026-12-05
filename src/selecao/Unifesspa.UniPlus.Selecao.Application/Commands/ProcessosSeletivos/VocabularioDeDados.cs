@@ -231,24 +231,24 @@ internal static class VocabularioDeDados
     /// repetível não tem opções próprias: as do processo são as do dado de membro.
     /// </summary>
     public static Dictionary<string, DominioDeValores> DominiosDinamicos(
-        ProcessoSeletivo processo, IEnumerable<DadoCandidatoView> catalogo)
+        ProcessoSeletivo processo, IEnumerable<DadoCandidatoView> catalogo, IReadOnlyDictionary<string, string>? descricoesDasModalidades = null)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(catalogo);
 
         return catalogo
-            .Select(dado => (dado.Codigo, Dominio: DominioDinamico(processo, dado)))
+            .Select(dado => (dado.Codigo, Dominio: DominioDinamico(processo, dado, descricoesDasModalidades)))
             .Where(static dado => dado.Dominio is not null)
             .ToDictionary(static dado => dado.Codigo, static dado => dado.Dominio!, StringComparer.Ordinal);
     }
 
-    private static DominioDeValores? DominioDinamico(ProcessoSeletivo processo, DadoCandidatoView dado) =>
+    private static DominioDeValores? DominioDinamico(ProcessoSeletivo processo, DadoCandidatoView dado, IReadOnlyDictionary<string, string>? descricoesDasModalidades) =>
         dado.DominioValor != TipoDoDado.Opcao
             ? null
             : dado.FonteValoresValor switch
             {
                 FonteValoresDado.OpcoesDoProcesso => OpcoesDeclaradasPeloProcesso(processo, dado),
-                FonteValoresDado.Modalidade => DominioDeValores.OfertadoPeloProcesso(processo.DistribuicaoVagas.SelectMany(static d => d.Modalidades).Select(static m => m.Codigo)),
+                FonteValoresDado.Modalidade => DominioDeValores.OfertadoPeloProcesso(processo.DistribuicaoVagas.SelectMany(static d => d.Modalidades).Select(static m => m.Codigo), descricoesDasModalidades),
                 FonteValoresDado.MunicipiosDoFada or FonteValoresDado.MunicipiosProvaPresencial => DominioDosMunicipios(processo, dado.FonteValoresValor),
                 FonteValoresDado.UnidadesFederativas => DominioDeValores.Enumerado(ReferenciaCidadeGeo.Ufs),
 

@@ -20,7 +20,8 @@ public sealed class MontagemDasFases(
     ITipoBancaReader tipoBancaReader,
     ICategoriaDocumentoReader categoriaDocumentoReader,
     IRegraCatalogoReader regraCatalogoReader,
-    IDadoCandidatoReader dadoCandidatoReader)
+    IDadoCandidatoReader dadoCandidatoReader,
+    IModalidadeReader modalidadeReader)
 {
     internal Task<Result<List<FaseCronograma>>> MontarAsync(
         ProcessoSeletivo processo,
@@ -29,7 +30,7 @@ public sealed class MontagemDasFases(
         CancellationToken cancellationToken)
     {
         CadastrosDasFases cadastros = new(
-            tipoFaseReader, unidadeResponsavelResolvedor, tipoBancaReader, categoriaDocumentoReader, regraCatalogoReader, dadoCandidatoReader);
+            tipoFaseReader, unidadeResponsavelResolvedor, tipoBancaReader, categoriaDocumentoReader, regraCatalogoReader, dadoCandidatoReader, modalidadeReader);
         return new FasesEmMontagem(processo, cadastros, atos).MontarAsync(fases, cancellationToken);
     }
 }

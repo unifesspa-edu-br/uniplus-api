@@ -36,7 +36,7 @@ public static class DefinicaoAvaliavelDoProcesso
     /// A definição da configuração viva, com o catálogo vivo. O
     /// campo que o catálogo deixou de aceitar é recusado antes, como na publicação.
     /// </summary>
-    public static Result<DefinicaoAvaliavel> DaConfiguracaoViva(ProcessoSeletivo processo, IReadOnlyCollection<DadoCandidatoView> catalogo)
+    public static Result<DefinicaoAvaliavel> DaConfiguracaoViva(ProcessoSeletivo processo, IReadOnlyCollection<DadoCandidatoView> catalogo, IReadOnlyDictionary<string, string>? descricoesDasModalidades = null)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(catalogo);
@@ -47,11 +47,11 @@ public static class DefinicaoAvaliavelDoProcesso
             return Result<DefinicaoAvaliavel>.Failure(naoColetavel.Error!);
         }
 
-        return ResolverOfertaDaConfiguracaoViva(processo, porCodigo);
+        return ResolverOfertaDaConfiguracaoViva(processo, porCodigo, descricoesDasModalidades);
     }
 
     private static Result<DefinicaoAvaliavel> ResolverOfertaDaConfiguracaoViva(ProcessoSeletivo processo,
-        IReadOnlyDictionary<string, DadoCandidatoView> porCodigo)
+        IReadOnlyDictionary<string, DadoCandidatoView> porCodigo, IReadOnlyDictionary<string, string>? descricoesDasModalidades)
     {
         Result<IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>> oferta =
             ResolvedorValoresSelecionaveisCongelados.Resolver(processo, porCodigo);
@@ -60,14 +60,14 @@ public static class DefinicaoAvaliavelDoProcesso
             return Result<DefinicaoAvaliavel>.Failure(oferta.Error!);
         }
 
-        return ComOfertaDaConfiguracaoViva(processo, porCodigo, oferta.Value!);
+        return ComOfertaDaConfiguracaoViva(processo, porCodigo, oferta.Value!, descricoesDasModalidades);
     }
 
     private static Result<DefinicaoAvaliavel> ComOfertaDaConfiguracaoViva(ProcessoSeletivo processo,
         IReadOnlyDictionary<string, DadoCandidatoView> porCodigo,
-        IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> oferta)
+        IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> oferta, IReadOnlyDictionary<string, string>? descricoesDasModalidades)
     {
-        Result<IReadOnlyList<DerivacaoDoDado>> derivacoes = Derivacoes(processo, porCodigo);
+        Result<IReadOnlyList<DerivacaoDoDado>> derivacoes = Derivacoes(processo, porCodigo, descricoesDasModalidades);
         if (derivacoes.IsFailure)
         {
             return Result<DefinicaoAvaliavel>.Failure(derivacoes.Error!);
@@ -180,9 +180,9 @@ public static class DefinicaoAvaliavelDoProcesso
     /// do processo, o do catálogo ou, quando o servidor não enumera a fonte, o das próprias regras.
     /// </summary>
     private static Result<IReadOnlyList<DerivacaoDoDado>> Derivacoes(
-        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogo)
+        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogo, IReadOnlyDictionary<string, string>? descricoesDasModalidades)
     {
-        Dictionary<string, DominioDeValores> dominios = VocabularioDeDados.DominiosDinamicos(processo, catalogo.Values);
+        Dictionary<string, DominioDeValores> dominios = VocabularioDeDados.DominiosDinamicos(processo, catalogo.Values, descricoesDasModalidades);
         List<DerivacaoDoDado> derivacoes = [];
         return DerivacoesOrdenadas(processo.DerivacoesEfetivas(), catalogo, dominios, derivacoes);
     }

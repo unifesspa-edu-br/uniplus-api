@@ -52,7 +52,7 @@ public static class PreVisualizarProcessoSeletivoQueryHandler
     public static async Task<Result<PreVisualizacaoDoProcessoDto>> Handle(
         PreVisualizarProcessoSeletivoQuery query,
         IProcessoSeletivoRepository repository,
-        IDadoCandidatoReader dadoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
@@ -65,17 +65,17 @@ public static class PreVisualizarProcessoSeletivoQueryHandler
             return Result<PreVisualizacaoDoProcessoDto>.Failure(AcessoAoProcesso.NaoEncontrado());
         }
 
-        return await AvaliarAsync(processo, query.Simulacao ?? new(null, null, null, null), dadoCandidatoReader, cancellationToken).ConfigureAwait(false);
+        return await AvaliarAsync(processo, query.Simulacao ?? new(null, null, null, null), dadoCandidatoReader, modalidadeReader, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<PreVisualizacaoDoProcessoDto>> AvaliarAsync(
-        ProcessoSeletivo processo, PreVisualizacaoDoProcessoInput simulacao, IDadoCandidatoReader dados, CancellationToken cancellationToken)
+        ProcessoSeletivo processo, PreVisualizacaoDoProcessoInput simulacao, IDadoCandidatoReader dados, IModalidadeReader modalidadeReader, CancellationToken cancellationToken)
     {
         (Dictionary<string, IReadOnlyList<OcorrenciaRespondida>> ocorrencias, List<FieldError> erros) = OcorrenciasRecebidas.Ler(
             simulacao.Grupos?.Select(static g => KeyValuePair.Create(
                 g.Key, (IReadOnlyList<OcorrenciaRecebida>?)g.Value?.Select(static o => new OcorrenciaRecebida(o?.Id, o?.Respostas)).ToList())), OcorrenciaInvalida);
         IReadOnlyList<DadoCandidatoView> catalogo = await dados.ListarAsync(cancellationToken).ConfigureAwait(false);
-        Result<DefinicaoAvaliavel> montada = DefinicaoAvaliavelDoProcesso.DaConfiguracaoViva(processo, catalogo);
+        Result<DefinicaoAvaliavel> montada = DefinicaoAvaliavelDoProcesso.DaConfiguracaoViva(processo, catalogo, await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false));
         if (montada.IsFailure) return Result<PreVisualizacaoDoProcessoDto>.Failure(montada.Error!);
         if (erros.Count > 0) return Result<PreVisualizacaoDoProcessoDto>.ValidationFailure(erros);
         Result<ResultadoDaAvaliacaoDaInscricao> avaliada = AvaliacaoDaInscricao.Avaliar(

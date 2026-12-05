@@ -76,7 +76,7 @@ public sealed class CodigoDoFormularioNaEscritaTests
     public async Task DefinirItens_CodigoForaDoFormato_RecusaAntesDoCatalogo()
     {
         Result resultado = await DefinirDadosColetadosCommandHandler.Handle(
-            new DefinirDadosColetadosCommand(_processo.Id, "inscricao", []), _repository, _catalogo, _unitOfWork, CancellationToken.None);
+            new DefinirDadosColetadosCommand(_processo.Id, "inscricao", []), _repository, _catalogo, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), _unitOfWork, CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(FormularioProcessoErrorCodes.NaoEncontrado);
         resultado.Error.Message.Should().NotContain("inscricao");
@@ -100,7 +100,7 @@ public sealed class CodigoDoFormularioNaEscritaTests
     public async Task DefinirItens_CodigoInexistenteOuForaDoFormato_NaoRepeteOCodigo(string codigo)
     {
         Result resultado = await DefinirDadosColetadosCommandHandler.Handle(
-            new DefinirDadosColetadosCommand(_processo.Id, codigo, []), _repository, _catalogo, _unitOfWork, CancellationToken.None);
+            new DefinirDadosColetadosCommand(_processo.Id, codigo, []), _repository, _catalogo, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), _unitOfWork, CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(FormularioProcessoErrorCodes.NaoEncontrado);
         resultado.Error.Message.Should().NotContain(codigo);
@@ -108,7 +108,7 @@ public sealed class CodigoDoFormularioNaEscritaTests
 
     private Task<Result> DefinirAsync(string codigo) =>
         DefinirFormularioCommandHandler.Handle(
-            new DefinirFormularioCommand(_processo.Id, codigo, null, null, true, []), _repository, _catalogo, _unitOfWork, CancellationToken.None);
+            new DefinirFormularioCommand(_processo.Id, codigo, null, null, true, []), _repository, _catalogo, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), _unitOfWork, CancellationToken.None);
 
     private async Task ConferirQueNadaFoiLidoNemGravadoAsync()
     {

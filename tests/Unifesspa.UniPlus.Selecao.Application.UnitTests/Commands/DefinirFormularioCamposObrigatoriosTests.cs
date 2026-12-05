@@ -147,7 +147,7 @@ public sealed class DefinirFormularioCamposObrigatoriosTests
         return DefinirFormularioCommandHandler.Handle(
             new DefinirFormularioCommand(
                 processo.Id, PapelDoFormularioDeTeste.Habilitacao.Codigo(), FaseId: null, pedido.Titulo, pedido.Obrigatorio, pedido.Paginas, pedido.Consequencia),
-            repository, reader, unitOfWork ?? Substitute.For<IUnitOfWork>(), CancellationToken.None);
+            repository, reader, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), unitOfWork ?? Substitute.For<IUnitOfWork>(), CancellationToken.None);
     }
 
     /// <summary>O corpo do pedido: o que o teste varia, com título e consequência ausentes por padrão.</summary>

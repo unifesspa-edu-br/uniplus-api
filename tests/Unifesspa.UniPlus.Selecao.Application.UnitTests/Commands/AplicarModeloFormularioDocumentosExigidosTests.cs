@@ -205,18 +205,6 @@ public sealed class AplicarModeloFormularioDocumentosExigidosTests
         resultado.Value!.DerivacoesCopiadas.Should().Contain("FLAG");
     }
 
-    [Theory(DisplayName = "O filtro de oferta poda só a cláusula que afirma valor não ofertado; a de outro operador segue para o validador")]
-    [InlineData("IGUAL", 0)]
-    [InlineData("DIFERENTE", 1)]
-    public void ClausulasOfertadas_PodaSoAAfirmacaoDeValorNaoOfertado(string operador, int esperadas)
-    {
-        IReadOnlyDictionary<string, DominioDeValores> ofertados = CondicoesDeAtendimentoOfertadas("PCD");
-        IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> quando =
-            [[new CondicaoPrecondicaoInput("CONDICAO_ATENDIMENTO", operador, JsonSerializer.SerializeToElement("LACTANTE"))]];
-
-        SelecaoDosDocumentosDoModelo.ClausulasOfertadas(quando, ofertados)!.Should().HaveCount(esperadas);
-    }
-
     [Fact(DisplayName = "O documento multiplicado pelas opções do dado entra uma vez por opção ofertada, menos as excetuadas, e cada cópia vale só para quem declarou a opção")]
     public void PorOpcaoOfertada_UmaCopiaPorOpcaoOfertadaNaoExcetuada()
     {
@@ -231,8 +219,6 @@ public sealed class AplicarModeloFormularioDocumentosExigidosTests
             "SOLICITA_ATENDIMENTO_ESPECIALIZADO=true e CONDICAO_ATENDIMENTO=\"PCD\"",
             "SOLICITA_ATENDIMENTO_ESPECIALIZADO=true e CONDICAO_ATENDIMENTO=\"VISAO_MONOCULAR\"",
         ]);
-        SelecaoDosDocumentosDoModelo.PorOpcaoOfertada(laudo, new Dictionary<string, DominioDeValores>(StringComparer.Ordinal))
-            .Should().BeEmpty("sem opção ofertada não há o que comprovar");
     }
 
     [Fact(DisplayName = "O documento do modelo numa fase que o cronograma não tem é recusado, e nada é gravado")]

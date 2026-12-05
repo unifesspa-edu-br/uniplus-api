@@ -36,7 +36,7 @@ public sealed class RecopiaAoCongelarTests
             [.. CatalogoDoConjuntoBasico.Dados.Select(static f => f.Codigo == "RG_UF" ? f with { FonteValores = CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Municipios) } : f)];
 
         return new CatalogoVivo(
-            dados, dados.ToDictionary(static f => f.Codigo, StringComparer.Ordinal), DadosDeModalidadeDeTeste.DoCatalogo,
+            dados, dados.ToDictionary(static f => f.Codigo, StringComparer.Ordinal), DadosDeModalidadeDeTeste.DoCatalogo, new Dictionary<string, string>(),
             new Dictionary<Guid, TipoDocumentoView>(), new Dictionary<Guid, string>());
     }
 }

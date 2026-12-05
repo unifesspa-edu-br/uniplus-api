@@ -11,11 +11,14 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 public sealed class CadastrosDosDocumentosExigidos(
     ITipoDocumentoReader tiposDeDocumento,
     IDadoCandidatoReader dados,
-    IModeloDeDocumentoRepository modelos)
+    IModeloDeDocumentoRepository modelos,
+    IModalidadeReader modalidades)
 {
     internal ITipoDocumentoReader TiposDeDocumento { get; } = tiposDeDocumento;
 
     internal IDadoCandidatoReader Dados { get; } = dados;
+
+    internal IModalidadeReader Modalidades { get; } = modalidades;
 
     internal IModeloDeDocumentoRepository Modelos { get; } = modelos;
 }

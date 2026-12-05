@@ -43,7 +43,7 @@ public sealed class DefinirFormularioCommandHandlerTests
         IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
 
         Result result = await DefinirFormularioCommandHandler.Handle(
-            command, Substitute.For<IProcessoSeletivoRepository>(), reader, unitOfWork, CancellationToken.None);
+            command, Substitute.For<IProcessoSeletivoRepository>(), reader, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), unitOfWork, CancellationToken.None);
 
         result.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
         result.Errors.Should().ContainSingle().Which.Field.Should().BeNull();
@@ -60,7 +60,7 @@ public sealed class DefinirFormularioCommandHandlerTests
         IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
         DefinirFormularioCommand command = new(processo.Id, PapelDoFormularioDeTeste.Inscricao.Codigo(), null, null, true, []);
 
-        Result result = await DefinirFormularioCommandHandler.Handle(command, repository, reader, unitOfWork, CancellationToken.None);
+        Result result = await DefinirFormularioCommandHandler.Handle(command, repository, reader, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), unitOfWork, CancellationToken.None);
 
         result.Error!.Code.Should().Be("ProcessoSeletivo.MutacaoPosPublicacaoBloqueada");
         await ConferirQueNadaFoiLidoNemGravadoAsync(reader, unitOfWork);
@@ -295,9 +295,9 @@ public sealed class DefinirFormularioCommandHandlerTests
         repository.ObterParaMutacaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
         JanelaDeTempo prazo = new(new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero), null);
         DefinirFormularioCommand command = new(processo.Id, PapelDoFormularioDeTeste.Habilitacao.Codigo(), null, null, true, PaginasValidas()) { PrazoDeEnvio = prazo };
-        (await DefinirFormularioCommandHandler.Handle(command, repository, Substitute.For<IDadoCandidatoReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None)).IsSuccess.Should().BeTrue();
+        (await DefinirFormularioCommandHandler.Handle(command, repository, Substitute.For<IDadoCandidatoReader>(), Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None)).IsSuccess.Should().BeTrue();
         processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.PrazoDeEnvio.Should().Be(prazo);
-        (await DefinirFormularioCommandHandler.Handle(command with { PrazoDeEnvio = null }, repository, Substitute.For<IDadoCandidatoReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None)).IsSuccess.Should().BeTrue();
+        (await DefinirFormularioCommandHandler.Handle(command with { PrazoDeEnvio = null }, repository, Substitute.For<IDadoCandidatoReader>(), Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None)).IsSuccess.Should().BeTrue();
         processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.PrazoDeEnvio.Should().BeNull();
     }
 
@@ -313,7 +313,7 @@ public sealed class DefinirFormularioCommandHandlerTests
         repository.ObterParaMutacaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
         return DefinirFormularioCommandHandler.Handle(
             new DefinirFormularioCommand(processo.Id, PapelDoFormularioDeTeste.Habilitacao.Codigo(), null, null, true, paginas, consequencia),
-            repository, Substitute.For<IDadoCandidatoReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
+            repository, Substitute.For<IDadoCandidatoReader>(), Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
     }
 
     private static Task<Result> DefinirAsync(
@@ -334,6 +334,6 @@ public sealed class DefinirFormularioCommandHandlerTests
         reader.ListarAsync(Arg.Any<CancellationToken>()).Returns(catalogo);
         return DefinirFormularioCommandHandler.Handle(
             new DefinirFormularioCommand(
-                processo.Id, papel.Codigo(), faseId, titulo, FormularioDeTeste.DeclaradoNoPapel(papel, faseId).Obrigatorio, paginas), repository, reader, Substitute.For<IUnitOfWork>(), CancellationToken.None);
+                processo.Id, papel.Codigo(), faseId, titulo, FormularioDeTeste.DeclaradoNoPapel(papel, faseId).Obrigatorio, paginas), repository, reader, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
     }
 }

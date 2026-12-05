@@ -52,7 +52,7 @@ public sealed class RecopiaAoCongelar(IResolvedorDaUnidadeResponsavel unidadeRes
         MunicipiosConferidosNoGeo municipios,
         CancellationToken cancellationToken)
     {
-        Result<CopiasConferidas> copias = ReconferenciaDasCopiasDoItem.Conferir(processo, catalogo.Dados, dadosJaColetados);
+        Result<CopiasConferidas> copias = ReconferenciaDasCopiasDoItem.Conferir(processo, catalogo.Dados, dadosJaColetados, catalogo.DescricoesDasModalidades);
         Result<IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot>> unidades = await ReconferenciaDasUnidadesDasFases
             .ConferirAsync(processo, unidadeResponsavelResolvedor, cancellationToken)
             .ConfigureAwait(false);

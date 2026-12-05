@@ -34,11 +34,6 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </remarks>
 public static class DerivacoesDaOferta
 {
-    /// <summary>Se o dado é derivado pela oferta, e não pela configuração do processo.</summary>
-    public static bool Deriva(string codigoDado) =>
-        string.Equals(codigoDado, ModalidadeDoCandidato.Dado, StringComparison.Ordinal)
-        || string.Equals(codigoDado, OpcaoPelasCotasDaLei.Dado, StringComparison.Ordinal);
-
     /// <summary>A recusa de configurar no processo um dado que a oferta deriva.</summary>
     public static DomainError RecusaDeConfiguracao() => new(
         ProcessoSeletivoErrorCodes.DerivacaoDaOferta,

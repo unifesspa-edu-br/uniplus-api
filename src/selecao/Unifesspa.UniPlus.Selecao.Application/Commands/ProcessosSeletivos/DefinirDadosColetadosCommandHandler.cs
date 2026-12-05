@@ -37,7 +37,7 @@ public static class DefinirDadosColetadosCommandHandler
     public static async Task<Result> Handle(
         DefinirDadosColetadosCommand command,
         IProcessoSeletivoRepository processoSeletivoRepository,
-        IDadoCandidatoReader dadoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
@@ -50,14 +50,14 @@ public static class DefinirDadosColetadosCommandHandler
             .ObterAsync(processoSeletivoRepository, command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         return obtido.IsFailure
             ? Result.Failure(obtido.Error!)
-            : await EscreverESalvarAsync(command, obtido.Value!, dadoCandidatoReader, unitOfWork, cancellationToken).ConfigureAwait(false);
+            : await EscreverESalvarAsync(command, obtido.Value!, dadoCandidatoReader, modalidadeReader, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> EscreverESalvarAsync(
-        DefinirDadosColetadosCommand command, ProcessoSeletivo processo, IDadoCandidatoReader dadoCandidatoReader, IUnitOfWork unitOfWork,
+        DefinirDadosColetadosCommand command, ProcessoSeletivo processo, IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader, IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
-        Result escrita = await EscreverAsync(command, processo, dadoCandidatoReader, cancellationToken).ConfigureAwait(false);
+        Result escrita = await EscreverAsync(command, processo, dadoCandidatoReader, modalidadeReader, cancellationToken).ConfigureAwait(false);
         if (escrita.IsSuccess)
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
@@ -67,7 +67,7 @@ public static class DefinirDadosColetadosCommandHandler
     }
 
     private static async Task<Result> EscreverAsync(
-        DefinirDadosColetadosCommand command, ProcessoSeletivo processo, IDadoCandidatoReader dadoCandidatoReader, CancellationToken cancellationToken)
+        DefinirDadosColetadosCommand command, ProcessoSeletivo processo, IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader, CancellationToken cancellationToken)
     {
         if (RecusaDaQuantidade(command) is { } recusa)
         {
@@ -81,7 +81,7 @@ public static class DefinirDadosColetadosCommandHandler
         }
 
         ColetaMesclada coleta = SecaoDadosBasicosDoProcesso.Mesclar(processo, codigo.Value!, command);
-        ColetaResolvida resolvida = await ResolverNoCatalogoAsync(processo, coleta, dadoCandidatoReader, cancellationToken).ConfigureAwait(false);
+        ColetaResolvida resolvida = await ResolverNoCatalogoAsync(processo, coleta, dadoCandidatoReader, modalidadeReader, cancellationToken).ConfigureAwait(false);
         return resolvida.Erros.Count > 0 ? Result.ValidationFailure(resolvida.Erros) : Gravar(codigo.Value!, command, processo, coleta, resolvida);
     }
 
@@ -100,10 +100,10 @@ public static class DefinirDadosColetadosCommandHandler
     /// seção dos dados básicos e do vínculo novo acumulam no mesmo <c>errors[]</c> (ADR-0125).
     /// </summary>
     private static async Task<ColetaResolvida> ResolverNoCatalogoAsync(
-        ProcessoSeletivo processo, ColetaMesclada coleta, IDadoCandidatoReader dadoCandidatoReader, CancellationToken cancellationToken)
+        ProcessoSeletivo processo, ColetaMesclada coleta, IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader, CancellationToken cancellationToken)
     {
         IReadOnlyList<DadoCandidatoView> dadosDoCatalogo = await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
-        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, dadosDoCatalogo);
+        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, dadosDoCatalogo, await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false));
         ItensLidos itensLidos = LeituraDosItensDoFormulario.Ler(coleta.Itens, contexto);
         GruposLidos gruposLidos = LeituraDosItensDoFormulario.LerGrupos(coleta.Grupos, contexto);
         (List<DadoColetado> dados, List<FieldError> erros) = EscritaDosItens.Resolver(itensLidos, contexto);

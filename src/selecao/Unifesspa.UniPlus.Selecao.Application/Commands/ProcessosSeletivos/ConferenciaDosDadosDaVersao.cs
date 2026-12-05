@@ -48,7 +48,7 @@ public static class ConferenciaDosDadosDaVersao
     {
         IReadOnlyList<DefinicaoAgregado> agregados = AgregadosDosDadosColetaveis(processo, lidos, resolucao.Excluidos);
         Result<DefinicaoAvaliavel>? avaliavel = naoColetaveis.Count == 0 && resolucao.Valores.IsSuccess
-            ? DefinicaoAvaliavelDoProcesso.DaConfiguracaoViva(processo, lidos.Catalogo.Dados)
+            ? DefinicaoAvaliavelDoProcesso.DaConfiguracaoViva(processo, lidos.Catalogo.Dados, lidos.Catalogo.DescricoesDasModalidades)
             : null;
         IEnumerable<FieldError> eixo = EixoTrocado(processo, lidos, resolucao, agregados);
 

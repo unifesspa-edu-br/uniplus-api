@@ -145,7 +145,7 @@ public sealed class ConferenciaDaAprovacaoDaProtecaoTests
         RegraDeComprovacaoInformada[] regras = [.. tipos.Select(tipo => RegraDeComprovacaoDeTeste.DeDocumento(ApoioDosDocumentosExigidos.GeralNoFormularioDaExigencia(fase.Id, tipo.Id)).Construir())];
         Result definido = await DefinicaoDosDocumentosExigidos.DefinirAsync(
             processo, regras, [],
-            new CadastrosDosDocumentosExigidos(leitor, Substitute.For<IDadoCandidatoReader>(), Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.IModeloDeDocumentoRepository>()),
+            new CadastrosDosDocumentosExigidos(leitor, Substitute.For<IDadoCandidatoReader>(), Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.IModeloDeDocumentoRepository>(), Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>()),
             CancellationToken.None);
         definido.IsSuccess.Should().BeTrue(definido.Error?.Message);
     }
@@ -176,7 +176,7 @@ public sealed class ConferenciaDaAprovacaoDaProtecaoTests
         ItemDocumentoExigidoDeTeste item = ApoioDosDocumentosExigidos.GeralNoFormularioDaExigencia(fase.Id, tipo.Id).ComDadosComprovados(dadosComprovados);
         Result definido = await DefinicaoDosDocumentosExigidos.DefinirAsync(
             processo, [RegraDeComprovacaoDeTeste.DeDocumento(item).Construir()], [],
-            new CadastrosDosDocumentosExigidos(leitor, Substitute.For<IDadoCandidatoReader>(), Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.IModeloDeDocumentoRepository>()),
+            new CadastrosDosDocumentosExigidos(leitor, Substitute.For<IDadoCandidatoReader>(), Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.IModeloDeDocumentoRepository>(), Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>()),
             CancellationToken.None);
         definido.IsSuccess.Should().BeTrue(definido.Error?.Message);
     }
