@@ -6,6 +6,7 @@ using Domain.Errors;
 using Domain.Interfaces;
 using Domain.Services;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 

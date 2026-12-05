@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+namespace Unifesspa.UniPlus.ArquivosEnviados;
 
 /// <summary>
 /// Os registros de arquivo enviado por URL pré-assinada que ficaram pendentes além do prazo — o

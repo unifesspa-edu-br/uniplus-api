@@ -10,6 +10,7 @@ using Domain.Services;
 using Services;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.ArquivosEnviados;
 
 /// <summary>
 /// Resposta do passo 1 do envio de um documento da inscrição. <paramref name="ContentTypeExigido"/> é o

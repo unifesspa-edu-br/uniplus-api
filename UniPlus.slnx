@@ -55,6 +55,7 @@
     <Project Path="src/portal/Unifesspa.UniPlus.Portal.Infrastructure/Unifesspa.UniPlus.Portal.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/shared/">
+    <Project Path="src/shared/Unifesspa.UniPlus.ArquivosEnviados/Unifesspa.UniPlus.ArquivosEnviados.csproj" />
     <Project Path="src/shared/Unifesspa.UniPlus.Application.Abstractions/Unifesspa.UniPlus.Application.Abstractions.csproj" />
     <Project Path="src/shared/Unifesspa.UniPlus.Authorization/Unifesspa.UniPlus.Authorization.csproj" />
     <Project Path="src/shared/Unifesspa.UniPlus.Governance.Contracts/Unifesspa.UniPlus.Governance.Contracts.csproj" />
@@ -68,6 +69,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Unifesspa.UniPlus.Application.Abstractions.UnitTests/Unifesspa.UniPlus.Application.Abstractions.UnitTests.csproj" />
+    <Project Path="tests/Unifesspa.UniPlus.ArquivosEnviados.UnitTests/Unifesspa.UniPlus.ArquivosEnviados.UnitTests.csproj" />
     <Project Path="tests/Unifesspa.UniPlus.ArchTests/Unifesspa.UniPlus.ArchTests.csproj" />
     <Project Path="tests/Unifesspa.UniPlus.TrocaDeServico.ArchTests/Unifesspa.UniPlus.TrocaDeServico.ArchTests.csproj" />
     <Project Path="tests/Unifesspa.UniPlus.Authorization.UnitTests/Unifesspa.UniPlus.Authorization.UnitTests.csproj" />

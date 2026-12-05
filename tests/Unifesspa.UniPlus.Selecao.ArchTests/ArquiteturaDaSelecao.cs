@@ -8,6 +8,7 @@ internal static class ArquiteturaDaSelecao
     internal static readonly Architecture Produto = new ArchLoader()
         .LoadAssemblies(
             typeof(global::Unifesspa.UniPlus.Application.Abstractions.Messaging.ICommandBus).Assembly,
+            typeof(global::Unifesspa.UniPlus.ArquivosEnviados.NomeDeArquivoEnviado).Assembly,
             typeof(Domain.Entities.ProcessoSeletivo).Assembly,
             typeof(Application.Commands.ProcessosSeletivos.CriarProcessoSeletivoCommand).Assembly,
             typeof(Infrastructure.Persistence.SelecaoContribuicao).Assembly,

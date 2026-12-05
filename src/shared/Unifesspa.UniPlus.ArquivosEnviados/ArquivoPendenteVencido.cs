@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+namespace Unifesspa.UniPlus.ArquivosEnviados;
 
 /// <summary>
 /// O registro pendente vencido e as chaves que ele deixou no armazenamento: a do objeto que a URL de

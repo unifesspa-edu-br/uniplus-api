@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+
 using System.Security.Cryptography;
 
 using Abstractions;

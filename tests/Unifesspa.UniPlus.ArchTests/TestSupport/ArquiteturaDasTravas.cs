@@ -9,6 +9,7 @@ internal static class ArquiteturaDasTravas
     internal static readonly Architecture Produto = new ArchLoader()
         .LoadAssemblies(
             typeof(Unifesspa.UniPlus.Application.Abstractions.Authentication.IRequiredUserContext).Assembly,
+            typeof(global::Unifesspa.UniPlus.ArquivosEnviados.NomeDeArquivoEnviado).Assembly,
             typeof(Unifesspa.UniPlus.Authorization.Abstractions.CatalogoDesatualizadoException).Assembly,
             typeof(Unifesspa.UniPlus.Governance.Contracts.IInstituicaoReader).Assembly,
             typeof(Unifesspa.UniPlus.Infrastructure.Core.Authentication.AuthenticationProblemDetailsWriter).Assembly,

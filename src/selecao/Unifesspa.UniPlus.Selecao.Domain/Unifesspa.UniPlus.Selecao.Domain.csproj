@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\..\shared\Unifesspa.UniPlus.ArquivosEnviados\Unifesspa.UniPlus.ArquivosEnviados.csproj" />
     <ProjectReference Include="..\..\shared\Unifesspa.UniPlus.Kernel\Unifesspa.UniPlus.Kernel.csproj" />
     <!--
       Governance.Contracts entra no Domain do Selecao na Story #460:

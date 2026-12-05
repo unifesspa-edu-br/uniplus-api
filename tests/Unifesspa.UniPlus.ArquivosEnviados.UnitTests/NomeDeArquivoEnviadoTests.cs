@@ -1,8 +1,7 @@
-namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services;
+namespace Unifesspa.UniPlus.ArquivosEnviados.UnitTests;
 
 using AwesomeAssertions;
 
-using Unifesspa.UniPlus.Selecao.Domain.Services;
 
 public sealed class NomeDeArquivoEnviadoTests
 {
