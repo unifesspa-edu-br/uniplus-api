@@ -74,13 +74,16 @@ public static class ConferenciaDasRegrasDosFormularios
     {
         if (noPonto == ConhecimentoDoDadoNoPonto.ConhecidoEmFasePosterior || EmOrdemPosterior(contexto, regra, dado))
         {
-            return new DomainError(GrafoFormularioErrorCodes.CitaDadoPosterior, "A regra cita dado que só é conhecido depois dela: numa fase posterior ou mais adiante no formulário.");
+            return DadoPosterior();
         }
 
         return noPonto == ConhecimentoDoDadoNoPonto.Conhecido
             ? null
             : new DomainError(GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "A regra cita dado que não é conhecido no formulário.");
     }
+
+    internal static DomainError DadoPosterior() => new(GrafoFormularioErrorCodes.CitaDadoPosterior,
+        "A regra cita dado que só é conhecido depois dela: numa fase posterior ou mais adiante no formulário.");
 
     private static bool EmOrdemPosterior(ContextoDaConferencia contexto, RegraDoFormulario regra, string dado) =>
         IrmaoDoCampo(contexto.Coleta, regra, dado) is { } irmao

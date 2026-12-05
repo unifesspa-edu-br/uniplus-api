@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 
 /// <summary>
 /// A cópia de um modelo de formulário pronta para o processo: o formulário do código informado
@@ -17,4 +18,7 @@ public sealed record CopiaDeModeloDeFormulario(
     IReadOnlyList<GrupoColetado> Grupos,
     IReadOnlyList<TermoExigidoFormulario> Termos,
     IReadOnlyList<ConfiguracaoDerivacaoDado> DerivacoesNovas,
-    ModeloDeOrigem Origem);
+    ModeloDeOrigem Origem)
+{
+    public CatalogoDosDadosCitados CatalogoDosDados { get; init; } = CatalogoDosDadosCitados.Vazio;
+}

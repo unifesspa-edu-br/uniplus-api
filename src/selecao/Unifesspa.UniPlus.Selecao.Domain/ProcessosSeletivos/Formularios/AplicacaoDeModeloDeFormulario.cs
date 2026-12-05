@@ -155,7 +155,7 @@ internal static class AplicacaoDeModeloDeFormulario
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo, FormularioProcesso existente, HashSet<string> daCopia)
     {
         EstadoFinalDaCopia estado = new(configuracao, copia, existente, daCopia);
-        IReadOnlyList<FieldError> recusas = estado.Conferir(novo);
+        IReadOnlyList<FieldError> recusas = estado.Conferir(novo, new HashSet<string>(StringComparer.Ordinal));
         return recusas.Count > 0
             ? Result<PlanoDaCopiaDoModelo>.ValidationFailure(recusas)
             : Result<PlanoDaCopiaDoModelo>.Success(new PlanoDaCopiaDoModelo(copia, novo, existente, MudancaDaCopia(configuracao, copia, existente, daCopia)));
