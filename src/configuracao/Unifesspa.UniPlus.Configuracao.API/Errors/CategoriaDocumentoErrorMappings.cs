@@ -52,6 +52,12 @@ internal static class CategoriaDocumentoErrorMappings
                 "uniplus.configuracao.categoria_documento.ordem_invalida",
                 "Ordem de exibição da categoria de documento inválida")),
 
+        new(CategoriaDocumentoErrorCodes.RemocaoBloqueadaPorProcessoSeletivo,
+            new DomainErrorMapping(
+                StatusCodes.Status409Conflict,
+                "uniplus.configuracao.categoria_documento.remocao_bloqueada_por_processo_seletivo",
+                "Categoria de documento citada por processo seletivo")),
+
         new(CategoriaDocumentoErrorCodes.NaoEncontrada,
             new DomainErrorMapping(
                 StatusCodes.Status404NotFound,

@@ -19,6 +19,13 @@ internal static class ProcessoParaRemocaoDeCadastro
             new DecisoesDeCronogramaDaFase(1, null, null, UnidadesDeTeste.Ceps), new PublicacoesDaFase([], null),
             [BancaRequerida.Criar(ChaveLocal.Criar("banca").Value!, TiposDeBancaCopiadosDeTeste.De(tipo, id), [], BancasDeTeste.Regra())]).Value!;
 
+    internal static FaseCronograma FaseComCategoria(Guid id, string codigo, string nome) =>
+        FaseCronograma.Criar(ChaveLocal.Criar("fase").Value!,
+            OrigensDoTipoDeFaseDeTeste.Da(Guid.NewGuid(), "ANALISE_DOCUMENTAL", OrigemDataFase.NaExecucao, false, false, false, false),
+            new DecisoesDeCronogramaDaFase(1, null, null, UnidadesDeTeste.Ceps), new PublicacoesDaFase([], null),
+            [BancaRequerida.Criar(ChaveLocal.Criar("banca").Value!, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental),
+                [CategoriaJulgada.Criar(id, codigo, nome)], BancasDeTeste.Regra())]).Value!;
+
     internal static ProcessoSeletivo Criar(string identificador) =>
         ProcessoSeletivo.Criar("Processo de teste", TiposDeProcessoDeTeste.Sisu,
             OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),

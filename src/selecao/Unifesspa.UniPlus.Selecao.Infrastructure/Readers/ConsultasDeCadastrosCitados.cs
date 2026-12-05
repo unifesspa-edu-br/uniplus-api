@@ -22,6 +22,7 @@ internal static class ConsultasDeCadastrosCitados
         [CadastroCitadoPorProcesso.RecursoDeAtendimento] = Recurso,
         [CadastroCitadoPorProcesso.TipoDeDeficiencia] = Deficiencia,
         [CadastroCitadoPorProcesso.TipoDeBanca] = Banca,
+        [CadastroCitadoPorProcesso.CategoriaDeDocumento] = Categoria,
     };
 
     internal static IQueryable<Guid> Consultar(UniPlusDbContext contexto, CadastroCitadoPorProcesso cadastro, Guid id) =>
@@ -66,6 +67,12 @@ internal static class ConsultasDeCadastrosCitados
     private static IQueryable<Guid> Banca(UniPlusDbContext c, Guid id) =>
         c.Set<BancaRequerida>().AsNoTracking().Where(b => b.Tipo.OrigemId == id).Select(b => EF.Property<Guid>(b, "ProcessoSeletivoId"))
             .Union(c.Set<BancaDaEtapa>().AsNoTracking().Where(b => b.Tipo.OrigemId == id).Select(b => EF.Property<Guid>(b, "ProcessoSeletivoId")));
+
+    private static IQueryable<Guid> Categoria(UniPlusDbContext c, Guid id) =>
+        from categoria in c.Set<CategoriaJulgada>().AsNoTracking()
+        join banca in c.Set<BancaRequerida>().AsNoTracking() on categoria.BancaRequeridaId equals banca.Id
+        where categoria.CategoriaDocumentoOrigemId == id
+        select EF.Property<Guid>(banca, "ProcessoSeletivoId");
 
     private static IQueryable<Guid> Recurso(UniPlusDbContext c, Guid id) =>
         from a in c.Set<AtendimentoEspecializado>().AsNoTracking()
