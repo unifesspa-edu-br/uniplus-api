@@ -7780,7 +7780,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         new
                         {
                             Id = new Guid("70da1000-0000-7000-8000-000000000010"),
-                            BaseLegal = "Res. Unifesspa 532/2021, art. 1º (reserva de vaga para pessoa com deficiência)",
+                            BaseLegal = "Res. CONSEPE 967/2026, art. 1º",
                             Codigo = "AC_PCD",
                             ComposicaoOrigem = "AC",
                             ComposicaoVagas = "RETIRADA_DE_OUTRA_MODALIDADE",
@@ -7795,7 +7795,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         new
                         {
                             Id = new Guid("70da1000-0000-7000-8000-000000000012"),
-                            BaseLegal = "Res. Unifesspa 532/2021-CONSEPE, art. 2º (vagas por acréscimo para candidatos indígenas e quilombolas)",
+                            BaseLegal = "Res. CONSEPE 967/2026, art. 2º, I",
                             Codigo = "AC_I",
                             ComposicaoVagas = "SUPLEMENTAR_AO_TOTAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -7809,7 +7809,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         new
                         {
                             Id = new Guid("70da1000-0000-7000-8000-000000000013"),
-                            BaseLegal = "Res. Unifesspa 532/2021-CONSEPE, art. 2º (vagas por acréscimo para candidatos indígenas e quilombolas)",
+                            BaseLegal = "Res. CONSEPE 967/2026, art. 2º, II",
                             Codigo = "AC_Q",
                             ComposicaoVagas = "SUPLEMENTAR_AO_TOTAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -17208,11 +17208,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         new
                         {
                             Id = new Guid("d0a00000-0000-7000-8000-000000000024"),
-                            BaseLegal = "Res. Unifesspa 532/2021 (vagas PcD/Indígena/Quilombola); Portaria MEC 18/2012 art. 12 (reservas suplementares e outras ações afirmativas)",
+                            BaseLegal = "Res. CONSEPE 967/2026, art. 1º e art. 2º, I e II (vagas PcD/Indígena/Quilombola); Portaria MEC 18/2012 art. 12 (reservas suplementares e outras ações afirmativas)",
                             Codigo = "DISTRIBUICAO_INSTITUCIONAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DeclaracaoDaRegra = "{\"quadro_fixo_por_modalidade\":\"objeto {codigo: quantidade} fixado por edital (NÃO art. 10)\",\"aplicacao\":\"quadro institucional não nomeado por regra própria\",\"modalidades_admitidas\":null}",
-                            Hash = "9b2c768ff2a081cf5989ad584754a3a5b532e3e2f7c5168d81d28e7e354d1880",
+                            Hash = "190f3b85b20e2e3e38c3f12c1580c4fb352bf3e4beb5e6f9ca51217280c0a6f0",
                             Invariantes = "[\"quadro fixo por edital (não recalculado pelo art. 10)\",\"a soma das quantidades declaradas é o total publicado, e fecha no VO_base\",\"modalidades_admitidas nulo: rol aberto, para o certame institucional que ainda não tem regra própria\"]",
                             Tipo = "REGRA_DISTRIBUICAO_VAGAS",
                             Versao = "v1"
@@ -17220,11 +17220,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         new
                         {
                             Id = new Guid("d0a00000-0000-7000-8000-000000000025"),
-                            BaseLegal = "Res. Unifesspa 532/2021-CONSEPE, art. 2º (vagas por acréscimo para candidatos indígenas e quilombolas)",
+                            BaseLegal = "Res. CONSEPE 967/2026, art. 2º, I e II (vagas por acréscimo para candidatos indígenas e quilombolas)",
                             Codigo = "DISTRIBUICAO_POR_ACRESCIMO_INDIGENA_E_QUILOMBOLA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DeclaracaoDaRegra = "{\"quadro_fixo_por_modalidade\":\"objeto {codigo: quantidade} fixado por edital (NÃO art. 10)\",\"aplicacao\":\"Processo Seletivo Indígena e Quilombola\",\"modalidades_admitidas\":[\"AC_I\",\"AC_Q\"]}",
-                            Hash = "1c03f5d1c364ea02380c4239594082799c9b14d1366b9b81eff391fd3f136de0",
+                            Hash = "85ea92af8fc6e0d4a2e00ea468333d8e66c25bd7d09ca91270f441850bdf894d",
                             Invariantes = "[\"quadro fixo por edital (não recalculado pelo art. 10)\",\"certame exclusivo: não há ampla concorrência\",\"rol composto só de vagas por acréscimo — sem outro conjunto ao qual se somem, a soma delas é o total publicado\"]",
                             Tipo = "REGRA_DISTRIBUICAO_VAGAS",
                             Versao = "v1"
@@ -17232,11 +17232,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         new
                         {
                             Id = new Guid("d0a00000-0000-7000-8000-000000000026"),
-                            BaseLegal = "Res. Unifesspa 532/2021-CONSEPE, art. 1º (reserva de vaga para pessoa com deficiência); Portaria MEC 18/2012 art. 12",
+                            BaseLegal = "Res. CONSEPE 967/2026, art. 1º (reserva de vaga para pessoa com deficiência); Portaria MEC 18/2012 art. 12",
                             Codigo = "DISTRIBUICAO_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DeclaracaoDaRegra = "{\"quadro_fixo_por_modalidade\":\"objeto {codigo: quantidade} fixado por edital (NÃO art. 10)\",\"aplicacao\":\"quadro fixo sem as cotas federais — AC_PCD como reserva de pessoa com deficiência fora do regime federal\",\"modalidades_admitidas\":[\"AC\",\"AC_PCD\"]}",
-                            Hash = "7af723f2b051599d743058d8a80a9cc8b78742c40e028c31c83d59b1faa89c20",
+                            Hash = "34a8534c10d64f6e561a312a3915255bbf6bc78a69473a34b2fc2d46a646c560",
                             Invariantes = "[\"quadro fixo por edital (não recalculado pelo art. 10)\",\"certame sem as cotas da Lei 12.711\",\"AC_PCD retira de AC: o par fecha no VO_base\"]",
                             Tipo = "REGRA_DISTRIBUICAO_VAGAS",
                             Versao = "v1"

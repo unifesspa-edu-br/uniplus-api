@@ -77,7 +77,7 @@ public sealed record CodigoModalidade
     /// <summary>
     /// Os doze códigos do catálogo legal fixo — as oito cotas da Lei 12.711/2012 (red. Lei
     /// 14.723/2023), a ampla concorrência e as três ações afirmativas da Resolução Unifesspa
-    /// 532/2021 (UNI-REQ-0141): a reserva de pessoa com deficiência (<see cref="AcPcd"/>, a
+    /// 967/2026 (UNI-REQ-0141): a reserva de pessoa com deficiência (<see cref="AcPcd"/>, a
     /// mesma com ou sem as cotas da lei no processo) e as duas vagas por acréscimo do PSIQ
     /// (<see cref="AcI"/> e <see cref="AcQ"/>, par cruzado uma da outra). Não são cadastro: nascem do seed, e a estrutura de vagas de cada um
     /// (natureza, composição, remanejamento) é ditada por norma, não pela universidade.

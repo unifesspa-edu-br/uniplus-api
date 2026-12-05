@@ -282,21 +282,16 @@ public sealed class RegraCatalogoSeedTests : IClassFixture<RegraCatalogoDbFixtur
         v2.Should().BeNull();
     }
 
-    [Theory(DisplayName = "A base legal das regras de ação afirmativa é a Res. 532/2021, sem resolução revogada")]
-    [InlineData("DISTRIBUICAO_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA", "532/2021-CONSEPE, art. 1º")]
-    [InlineData("DISTRIBUICAO_POR_ACRESCIMO_INDIGENA_E_QUILOMBOLA", "532/2021-CONSEPE, art. 2º")]
-    public async Task RegraDeAcaoAfirmativa_FundamentadaNaResolucao532(string codigo, string normaEsperada)
+    [Theory(DisplayName = "A base legal atual das regras cita a Resolução 967/2026")]
+    [InlineData("DISTRIBUICAO_INSTITUCIONAL", "art. 1º e art. 2º, I e II")]
+    [InlineData("DISTRIBUICAO_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA", "art. 1º")]
+    [InlineData("DISTRIBUICAO_POR_ACRESCIMO_INDIGENA_E_QUILOMBOLA", "art. 2º, I e II")]
+    public async Task RegraDeAcaoAfirmativa_V1_FundamentadaNaResolucao967(string codigo, string artigo)
     {
         await using UniPlusDbContext context = _fixture.CreateDbContext();
-
         RegraCatalogo regra = await context.RolDeRegras.AsNoTracking()
             .SingleAsync(r => r.Codigo == codigo && r.Versao == RegraCatalogoSeed.VersaoV1, CancellationToken.None);
-
-        // A base legal entra no hash e congela com a regra no edital: citar resolução revogada
-        // pelo art. 3º da 532/2021 fundamentaria a vaga numa norma sem vigência.
-        regra.BaseLegal.Should().Contain(normaEsperada)
-            .And.NotContain("22/2014")
-            .And.NotContain("64/2015");
+        regra.BaseLegal.Should().Contain("Res. CONSEPE 967/2026").And.Contain(artigo).And.NotContain("532/2021");
     }
 
     [Fact(DisplayName = "Toda regra de consolidação do rol se lê pelos dois leitores, o dos corretores e o das naturezas")]

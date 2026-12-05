@@ -5459,7 +5459,7 @@
       "codigo": "uniplus.configuracao.modalidade.estrutura_protegida_nao_editavel",
       "requisitos": [],
       "oQueAconteceu": [
-        "A modalidade é uma das doze do **catálogo legal fixo** — as oito cotas da Lei 12.711/2012 (redação da Lei 14.723/2023), a ampla\nconcorrência (`AC`) e as três ações afirmativas institucionais da\nResolução nº 532/2021 (`AC_PCD`, `AC_I` e `AC_Q`) — e a atualização tentou mudar um campo além de nome,\ndescrição e base legal.",
+        "A modalidade é uma das doze do **catálogo legal fixo** — as oito cotas da Lei 12.711/2012 (redação da Lei 14.723/2023), a ampla\nconcorrência (`AC`) e as três ações afirmativas institucionais da\nResolução nº 967/2026 (`AC_PCD`, `AC_I` e `AC_Q`) — e a atualização tentou mudar um campo além de nome,\ndescrição e base legal.",
         "Nessas doze, a estrutura de vagas (natureza legal, composição, remanejamento,\ncritérios cumulativos, ação no indeferimento) vem da norma que institui a\nmodalidade — a lei de cotas ou a resolução do conselho superior —, não do\ncadastro administrativo, e só nasce do seed. Só nome, descrição e base legal permanecem\neditáveis por cadastro; qualquer divergência em outro campo é recusada antes\nmesmo de conferir se o valor enviado seria, isoladamente, coerente."
       ],
       "comoResolver": [
@@ -5808,7 +5808,7 @@
       "codigo": "uniplus.configuracao.modalidade.remocao_bloqueada_codigo_protegido",
       "requisitos": [],
       "oQueAconteceu": [
-        "A modalidade que a operação tentou remover é uma das doze do **catálogo\nlegal fixo** — as oito cotas da Lei 12.711/2012 (redação da Lei 14.723/2023), a ampla\nconcorrência (`AC`) e as três ações afirmativas institucionais da\nResolução nº 532/2021 (`AC_PCD`, `AC_I` e `AC_Q`).",
+        "A modalidade que a operação tentou remover é uma das doze do **catálogo\nlegal fixo** — as oito cotas da Lei 12.711/2012 (redação da Lei 14.723/2023), a ampla\nconcorrência (`AC`) e as três ações afirmativas institucionais da\nResolução nº 967/2026 (`AC_PCD`, `AC_I` e `AC_Q`).",
         "Sem essas doze, não há como configurar a distribuição de vagas de um edital\nque aplique a lei de cotas ou as ações afirmativas da instituição. Esta conferência precede a de referência por outra\nmodalidade — é determinística e não depende de consultar o banco."
       ],
       "comoResolver": [
