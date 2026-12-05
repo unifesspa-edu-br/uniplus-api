@@ -13,4 +13,5 @@ public enum CadastroCitadoPorProcesso
     Unidade,
     TipoDeDeficiencia,
     TipoDeBanca,
+    CategoriaDeDocumento,
 }

@@ -23,6 +23,7 @@ public sealed class ProcessosQueCitamCadastroQueryTests
     [InlineData(CadastroCitadoPorProcesso.Unidade)]
     [InlineData(CadastroCitadoPorProcesso.TipoDeDeficiencia)]
     [InlineData(CadastroCitadoPorProcesso.TipoDeBanca)]
+    [InlineData(CadastroCitadoPorProcesso.CategoriaDeDocumento)]
     public void Consultar_ParaCadaCadastro_TraduzParaSql(CadastroCitadoPorProcesso cadastro)
     {
         using Contexto contexto = new(new DbContextOptionsBuilder<Contexto>()

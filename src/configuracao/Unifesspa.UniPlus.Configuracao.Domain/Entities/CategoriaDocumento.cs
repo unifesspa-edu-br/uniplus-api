@@ -24,8 +24,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <para>A <see cref="Ordem"/> é o critério de exibição do catálogo — permite ao
 /// operador dispor as categorias na sequência que faz sentido para quem preenche
 /// o cadastro, em vez de depender da ordem alfabética do código.</para>
-/// <para>Nenhuma categoria é reservada: a remoção é sempre soft-delete e nunca
-/// bloqueada por referência, e o soft-delete libera o código para novo cadastro.</para>
+/// <para>Nenhuma categoria é reservada: a remoção é recusada quando um processo
+/// seletivo não excluído a cita. O soft-delete libera o código para novo cadastro.</para>
 /// </remarks>
 public sealed class CategoriaDocumento : SoftDeletableEntity, IAuditableEntity
 {

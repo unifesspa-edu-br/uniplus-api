@@ -1092,6 +1092,11 @@
       "titulo": "Ordem de exibição da categoria de documento inválida"
     },
     {
+      "codigo": "uniplus.configuracao.categoria_documento.remocao_bloqueada_por_processo_seletivo",
+      "status": 409,
+      "titulo": "Categoria de documento citada por processo seletivo"
+    },
+    {
       "codigo": "uniplus.configuracao.condicao_atendimento.codigo_formato_invalido",
       "status": 422,
       "titulo": "Código da condição de atendimento em formato inválido"

@@ -147,7 +147,7 @@ public sealed class CategoriasDocumentoController : ControllerBase
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }
 
-    /// <summary>Remove (soft-delete) uma categoria. Exige a permissão de manutenção.</summary>
+    /// <summary>Remove uma categoria quando não é citada por processo seletivo. Exige a permissão de manutenção.</summary>
     [HttpDelete("admin/categorias-documento/{id:guid}")]
     [EndpointName("ExcluirCategoriaDeDocumento")]
     [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.CategoriasDocumentoManter, ResourceTipo = ResourceTiposConfiguracao.CategoriaDocumento)]
@@ -155,6 +155,7 @@ public sealed class CategoriasDocumentoController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Remover(Guid id, CancellationToken cancellationToken)
     {
         Result resultado = await _commandBus
