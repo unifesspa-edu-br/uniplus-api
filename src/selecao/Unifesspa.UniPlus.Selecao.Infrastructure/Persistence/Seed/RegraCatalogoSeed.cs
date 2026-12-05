@@ -263,7 +263,7 @@ public static class RegraCatalogoSeed
             """
             ["quadro fixo por edital (não recalculado pelo art. 10)","a soma das quantidades declaradas é o total publicado, e fecha no VO_base","modalidades_admitidas nulo: rol aberto, para o certame institucional que ainda não tem regra própria"]
             """,
-            "Res. Unifesspa 532/2021 (vagas PcD/Indígena/Quilombola); Portaria MEC 18/2012 art. 12 (reservas suplementares e outras ações afirmativas)"),
+            "Res. CONSEPE 967/2026, art. 1º e art. 2º, I e II (vagas PcD/Indígena/Quilombola); Portaria MEC 18/2012 art. 12 (reservas suplementares e outras ações afirmativas)"),
 
         new(SeedId(25), RegraDeDistribuicaoDeVagas.PorAcrescimoIndigenaEQuilombola.Codigo(), VersaoV1, TipoRegra.RegraDistribuicaoVagas,
             """
@@ -272,7 +272,7 @@ public static class RegraCatalogoSeed
             """
             ["quadro fixo por edital (não recalculado pelo art. 10)","certame exclusivo: não há ampla concorrência","rol composto só de vagas por acréscimo — sem outro conjunto ao qual se somem, a soma delas é o total publicado"]
             """,
-            "Res. Unifesspa 532/2021-CONSEPE, art. 2º (vagas por acréscimo para candidatos indígenas e quilombolas)"),
+            "Res. CONSEPE 967/2026, art. 2º, I e II (vagas por acréscimo para candidatos indígenas e quilombolas)"),
 
         // O processo que reserva vaga de pessoa com deficiência sem ofertar as cotas
         // federais, como o PSE Educação do Campo. A reserva é a mesma AC_PCD do ramo federal —
@@ -286,7 +286,7 @@ public static class RegraCatalogoSeed
             """
             ["quadro fixo por edital (não recalculado pelo art. 10)","certame sem as cotas da Lei 12.711","AC_PCD retira de AC: o par fecha no VO_base"]
             """,
-            "Res. Unifesspa 532/2021-CONSEPE, art. 1º (reserva de vaga para pessoa com deficiência); Portaria MEC 18/2012 art. 12"),
+            "Res. CONSEPE 967/2026, art. 1º (reserva de vaga para pessoa com deficiência); Portaria MEC 18/2012 art. 12"),
 
         // regra_consolidacao — como as notas lançadas pelos avaliadores de uma etapa de avaliação
         // humana viram a nota da etapa. A entrada descreve e congela a regra; quem a executa é a

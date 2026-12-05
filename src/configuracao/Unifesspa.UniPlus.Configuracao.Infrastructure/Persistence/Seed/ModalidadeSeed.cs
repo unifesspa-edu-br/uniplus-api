@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// <summary>
 /// Seed do catálogo de <c>modalidade</c>: as oito modalidades federais da Lei 12.711/2012
 /// (red. Lei 14.723/2023) mais a ampla concorrência e as três ações afirmativas da Resolução
-/// Unifesspa 532/2021: a reserva de pessoa com deficiência (<c>AC_PCD</c>) e as duas vagas por
+/// CONSEPE 967/2026: a reserva de pessoa com deficiência (<c>AC_PCD</c>) e as duas vagas por
 /// acréscimo do PSIQ (<c>AC_I</c> e <c>AC_Q</c>). Cada uma traz a sua regra de aplicabilidade, de
 /// <see cref="SementeDeAplicabilidadeLegal"/>.
 /// </summary>
@@ -64,12 +64,14 @@ public static class ModalidadeSeed
     // Lei 12.711/2012 não prevê modalidade de PcD fora das suas oito, e citar a Lei aqui
     // fundamentaria a reserva num texto que não a institui (UNI-REQ-0141).
     private const string BaseLegalReservaPcdNaAmplaConcorrencia =
-        "Res. Unifesspa 532/2021, art. 1º (reserva de vaga para pessoa com deficiência)";
+        "Res. CONSEPE 967/2026, art. 1º";
 
     // As vagas por acréscimo do PSIQ: duas de cada por curso, em todos os cursos.
-    private const string BaseLegalVagasPorAcrescimo =
-        "Res. Unifesspa 532/2021-CONSEPE, art. 2º "
-        + "(vagas por acréscimo para candidatos indígenas e quilombolas)";
+    private const string BaseLegalVagasIndigenas =
+        "Res. CONSEPE 967/2026, art. 2º, I";
+
+    private const string BaseLegalVagasQuilombolas =
+        "Res. CONSEPE 967/2026, art. 2º, II";
 
     // Prefixo determinístico próprio do catálogo de modalidades (distinto de dado/valor de domínio).
     private static Guid SeedId(int n) => Guid.Parse($"70da1000-0000-7000-8000-{n:D12}");
@@ -121,12 +123,12 @@ public static class ModalidadeSeed
         new(SeedId(12), CodigoModalidade.AcI, "Ampla concorrência, ação afirmativa da Unifesspa para indígenas", "Vaga por acréscimo — candidato indígena (PSIQ)",
             NaturezaLegal.AcaoAfirmativa, ComposicaoVagas.SuplementarAoTotal, ComposicaoOrigem: null,
             RegraRemanejamento.Cruzado, RemanejamentoParametros.Criar(destino: null, par: CodigoModalidade.AcQ, destinoFinal: null),
-            BaseLegalVagasPorAcrescimo, SementeDeAplicabilidadeLegal.AcI),
+            BaseLegalVagasIndigenas, SementeDeAplicabilidadeLegal.AcI),
 
         new(SeedId(13), CodigoModalidade.AcQ, "Ampla concorrência, ação afirmativa da Unifesspa para quilombolas", "Vaga por acréscimo — candidato quilombola (PSIQ)",
             NaturezaLegal.AcaoAfirmativa, ComposicaoVagas.SuplementarAoTotal, ComposicaoOrigem: null,
             RegraRemanejamento.Cruzado, RemanejamentoParametros.Criar(destino: null, par: CodigoModalidade.AcI, destinoFinal: null),
-            BaseLegalVagasPorAcrescimo, SementeDeAplicabilidadeLegal.AcQ),
+            BaseLegalVagasQuilombolas, SementeDeAplicabilidadeLegal.AcQ),
     ];
 }
 

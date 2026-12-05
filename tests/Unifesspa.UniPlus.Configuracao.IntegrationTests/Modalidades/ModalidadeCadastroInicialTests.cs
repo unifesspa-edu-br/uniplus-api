@@ -128,14 +128,15 @@ public sealed class ModalidadeCadastroInicialTests(ConfiguracaoDbFixture fixture
         modalidade.RemanejamentoParametros.Destino.Should().BeNull();
         modalidade.RemanejamentoParametros.DestinoFinal.Should().BeNull();
         modalidade.RemanejamentoParametros.Par.Should().Be(par);
-        modalidade.BaseLegal.Should().NotBeNullOrWhiteSpace().And.NotContain("12.711");
+        modalidade.BaseLegal.Should().NotBeNullOrWhiteSpace().And.NotContain("532/2021")
+            .And.NotContain("12.711");
     }
 
-    [Theory(DisplayName = "Seed: a base legal das ações afirmativas é a Resolução 532/2021, não a Lei de Cotas")]
-    [InlineData("AC_PCD", "532/2021, art. 1º")]
-    [InlineData("AC_I", "532/2021-CONSEPE, art. 2º")]
-    [InlineData("AC_Q", "532/2021-CONSEPE, art. 2º")]
-    public async Task Seed_AcaoAfirmativa_FundamentadaNaResolucao532(string codigo, string normaEsperada)
+    [Theory(DisplayName = "Seed: a base legal das ações afirmativas é a Resolução 967/2026, não a Lei de Cotas")]
+    [InlineData("AC_PCD", "Res. CONSEPE 967/2026, art. 1º")]
+    [InlineData("AC_I", "Res. CONSEPE 967/2026, art. 2º, I")]
+    [InlineData("AC_Q", "Res. CONSEPE 967/2026, art. 2º, II")]
+    public async Task Seed_AcaoAfirmativa_FundamentadaNaResolucao967(string codigo, string normaEsperada)
     {
         CodigoModalidade codigoModalidade = CodigoModalidade.Criar(codigo).Value!;
 
@@ -145,6 +146,7 @@ public sealed class ModalidadeCadastroInicialTests(ConfiguracaoDbFixture fixture
             .SingleAsync(m => !m.IsDeleted && m.Codigo == codigoModalidade);
 
         modalidade.BaseLegal.Should().NotBeNullOrWhiteSpace()
+            .And.NotContain("532/2021")
             .And.NotContain("12.711")
             .And.NotContain("64/2015")
             .And.NotContain("22/2014")

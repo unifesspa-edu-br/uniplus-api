@@ -727,7 +727,7 @@ definir_atendimento_especializado() {
 
 definir_distribuicao_vagas() {
     log "Definir Distribuição de Vagas (Anexo II: 30 vagas, 2 delas V)"
-    # AC e as oito cotas da Lei 12.711, mais a V (AC_PCD, Res. CONSEPE 532/2021),
+    # AC e as oito cotas da Lei 12.711, mais a V (AC_PCD, Res. CONSEPE 967/2026),
     # retirada da ampla concorrência com quantidade fixa (item 3.3). Com a
     # reserva de 50% do item 3.2, o arredondamento do art. 11 dá as 18 vagas
     # de cota do quadro.

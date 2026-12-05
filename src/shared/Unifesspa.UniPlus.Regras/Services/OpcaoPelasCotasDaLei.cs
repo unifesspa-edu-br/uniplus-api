@@ -23,7 +23,7 @@ public static class OpcaoPelasCotasDaLei
 
     /// <summary>
     /// O código da reserva de vagas para pessoa com deficiência, a única ação afirmativa a que quem
-    /// optou pelas cotas da lei também concorre: a Resolução Unifesspa 532/2021 (art. 1º) a prevê
+    /// optou pelas cotas da lei também concorre: a Resolução CONSEPE 967/2026 (art. 1º) a prevê
     /// em qualquer processo, com ou sem cotas (UNI-REQ-0142 e UNI-REQ-0266).
     /// </summary>
     public const string AcaoAfirmativaQueSeSomaAsCotas = "AC_PCD";
