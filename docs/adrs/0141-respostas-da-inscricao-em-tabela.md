@@ -14,6 +14,8 @@ informed:
 # ADR-0141: Respostas e documentos da pessoa candidata em todas as fases, com um valor vigente por dado, ligado ao preenchimento, e histórico só de inserção
 
 > **Emendada em 2026-12-06** (Emenda 1, no fim deste documento) quanto à correção pelo recurso.
+>
+> **Emendada pela [ADR-0187](0187-cada-convocacao-tem-a-propria-habilitacao.md)** quanto à unicidade e à versão do preenchimento de formulário de fase organizada em chamadas. Os valores e documentos vigentes continuam por inscrição.
 
 ## Contexto e enunciado do problema
 
