@@ -5,7 +5,6 @@ using Enums;
 using Events;
 
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
-using Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
 
 using ValueObjects;
 
@@ -17,7 +16,7 @@ public sealed class Convocacao : SoftDeletableEntity
     public ProtocoloConvocacao Protocolo { get; private set; } = null!;
     public StatusConvocacao Status { get; private set; }
     public int Posicao { get; private set; }
-    public CopiaDaOfertaDeCurso OfertaCurso { get; private set; } = null!;
+    public GrupoDeVagasDeOrigem GrupoDeVagasDeOrigem { get; private set; } = null!;
     public DateTimeOffset? DataManifestacao { get; private set; }
 
     private Convocacao() { }
@@ -28,7 +27,7 @@ public sealed class Convocacao : SoftDeletableEntity
         Guid candidatoId,
         ProtocoloConvocacao protocolo,
         int posicao,
-        CopiaDaOfertaDeCurso ofertaCurso,
+        GrupoDeVagasDeOrigem grupoDeVagasDeOrigem,
         DateTimeOffset convocadaEm)
     {
         ChamadaId = chamadaId;
@@ -37,18 +36,18 @@ public sealed class Convocacao : SoftDeletableEntity
         Protocolo = protocolo;
         Status = StatusConvocacao.Pendente;
         Posicao = posicao;
-        OfertaCurso = ofertaCurso.ParaNovoDono();
+        GrupoDeVagasDeOrigem = grupoDeVagasDeOrigem.ParaNovoDono();
 
         AddDomainEvent(new CandidatoConvocadoEvent(inscricaoId, candidatoId, chamadaId, protocolo.Valor, convocadaEm));
     }
 
-    public static Convocacao Criar(Guid chamadaId, Guid inscricaoId, Guid candidatoId, ProtocoloConvocacao protocolo, int posicao, CopiaDaOfertaDeCurso ofertaCurso, TimeProvider clock)
+    internal static Convocacao Criar(Guid chamadaId, Guid inscricaoId, Guid candidatoId, ProtocoloConvocacao protocolo, int posicao, GrupoDeVagasDeOrigem grupoDeVagasDeOrigem, TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(protocolo);
-        ArgumentNullException.ThrowIfNull(ofertaCurso);
+        ArgumentNullException.ThrowIfNull(grupoDeVagasDeOrigem);
         ArgumentNullException.ThrowIfNull(clock);
 
-        return new Convocacao(chamadaId, inscricaoId, candidatoId, protocolo, posicao, ofertaCurso, clock.GetUtcNow());
+        return new Convocacao(chamadaId, inscricaoId, candidatoId, protocolo, posicao, grupoDeVagasDeOrigem, clock.GetUtcNow());
     }
 
     public void Aceitar(TimeProvider clock)

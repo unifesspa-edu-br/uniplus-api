@@ -18,13 +18,13 @@ public sealed class MatriculaTests
     public void Criar_CopiaDaConvocacao_PreservaOferta()
     {
         FakeTimeProvider relogio = new(Instante);
-        Convocacao convocacao = Convocacao.Criar(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
-            ProtocoloConvocacao.Gerar(1, 1, relogio), 1, new CopiaDaOfertaDeCursoDeTeste().Construir(), relogio);
-        Matricula matricula = Matricula.Criar(convocacao.Id, convocacao.CandidatoId, convocacao.OfertaCurso);
-        Matricula outra = Matricula.Criar(convocacao.Id, convocacao.CandidatoId, convocacao.OfertaCurso);
-        matricula.OfertaCurso.Should().NotBeSameAs(convocacao.OfertaCurso).And.NotBeSameAs(outra.OfertaCurso);
-        matricula.OfertaCurso.Should().Be(convocacao.OfertaCurso);
-        matricula.OfertaCurso.Turnos.Should().Equal(convocacao.OfertaCurso.Turnos);
+        Convocacao convocacao = Chamada.Criar(Guid.NewGuid(), 1, Instante, Instante.AddDays(5)).Convocar(Guid.NewGuid(), Guid.NewGuid(),
+            ProtocoloConvocacao.Gerar(1, 1, relogio), 1, new GrupoDeVagasDeOrigem(new CopiaDaOfertaDeCursoDeTeste().Construir(), new ModalidadeDaConvocacao("GERAL", "Ampla concorrência")), relogio);
+        Matricula matricula = Matricula.Criar(convocacao.Id, convocacao.CandidatoId, convocacao.GrupoDeVagasDeOrigem.Oferta);
+        Matricula outra = Matricula.Criar(convocacao.Id, convocacao.CandidatoId, convocacao.GrupoDeVagasDeOrigem.Oferta);
+        matricula.OfertaCurso.Should().NotBeSameAs(convocacao.GrupoDeVagasDeOrigem.Oferta).And.NotBeSameAs(outra.OfertaCurso);
+        matricula.OfertaCurso.Should().Be(convocacao.GrupoDeVagasDeOrigem.Oferta);
+        matricula.OfertaCurso.Turnos.Should().Equal(convocacao.GrupoDeVagasDeOrigem.Oferta.Turnos);
     }
 
     [Fact]

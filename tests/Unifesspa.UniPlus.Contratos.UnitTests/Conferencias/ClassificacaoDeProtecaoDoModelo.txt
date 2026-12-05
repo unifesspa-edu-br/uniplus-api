@@ -1010,6 +1010,8 @@ ingresso.convocacoes.deleted_by: Pessoal
 ingresso.convocacoes.id: Pessoal
 ingresso.convocacoes.inscricao_id: Pessoal
 ingresso.convocacoes.is_deleted: Pessoal
+ingresso.convocacoes.modalidade_codigo: Interno
+ingresso.convocacoes.modalidade_nome: Interno
 ingresso.convocacoes.oferta_cidade_do_local: Pessoal
 ingresso.convocacoes.oferta_curso_codigo: Pessoal
 ingresso.convocacoes.oferta_curso_grau: Pessoal

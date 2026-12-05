@@ -32,6 +32,32 @@ public sealed class ConvocacaoModeloTests
             .Should().Be("ux_convocacoes_protocolo");
     }
 
+    [Fact]
+    public void Modelo_GrupoDeOrigem_ColunasEIndicePreservamOContrato()
+    {
+        using MonolitoDbContext contexto = new(UniPlusDbContextOptionsExtensions.BuildDesignTimeOptions<MonolitoDbContext>());
+        IEntityType convocacao = contexto.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Convocacao))!;
+        IEntityType grupo = convocacao.FindNavigation(nameof(Convocacao.GrupoDeVagasDeOrigem))!.TargetEntityType;
+        IEntityType modalidade = grupo.FindNavigation(nameof(GrupoDeVagasDeOrigem.Modalidade))!.TargetEntityType;
+        StoreObjectIdentifier tabela = StoreObjectIdentifier.Table("convocacoes", "ingresso");
+        ConferirModalidade(modalidade, tabela, nameof(ModalidadeDaConvocacao.Codigo), "modalidade_codigo", 60);
+        ConferirModalidade(modalidade, tabela, nameof(ModalidadeDaConvocacao.Nome), "modalidade_nome", 200);
+        IIndex indice = convocacao.GetIndexes().Single(item => item.GetDatabaseName() == "ux_convocacoes_chamada_inscricao");
+        indice.IsUnique.Should().BeTrue();
+        indice.Properties.Select(item => item.GetColumnName(tabela)).Should().Equal("chamada_id", "inscricao_id");
+        indice.GetFilter().Should().Be("is_deleted = false");
+    }
+
+    private static void ConferirModalidade(IEntityType modalidade, StoreObjectIdentifier tabela, string nome, string coluna, int limite)
+    {
+        IProperty propriedade = modalidade.FindProperty(nome)!;
+        propriedade.GetColumnName(tabela).Should().Be(coluna);
+        propriedade.GetMaxLength().Should().Be(limite);
+        propriedade.IsColumnNullable(tabela).Should().BeFalse();
+        ClassificacaoDeProtecaoNoModelo.Resolver(propriedade).Should().Be(ClassificacaoDeProtecao.Interno);
+        propriedade.GetComment().Should().NotBeNullOrWhiteSpace();
+    }
+
     [Fact(DisplayName = "O modelo materializa a convocação pelo construtor sem parâmetros, que não registra evento")]
     public void Modelo_MaterializaAConvocacaoPeloConstrutorSemParametros()
     {
@@ -49,7 +75,9 @@ public sealed class ConvocacaoModeloTests
     {
         using MonolitoDbContext contexto = new(UniPlusDbContextOptionsExtensions.BuildDesignTimeOptions<MonolitoDbContext>());
         IEntityType dono = contexto.GetService<IDesignTimeModel>().Model.FindEntityType(tipo)!;
-        IEntityType copia = dono.FindNavigation("OfertaCurso")!.TargetEntityType;
+        IEntityType copia = tipo == typeof(Convocacao)
+            ? dono.FindNavigation(nameof(Convocacao.GrupoDeVagasDeOrigem))!.TargetEntityType.FindNavigation(nameof(GrupoDeVagasDeOrigem.Oferta))!.TargetEntityType
+            : dono.FindNavigation(nameof(Matricula.OfertaCurso))!.TargetEntityType;
         StoreObjectIdentifier identificador = StoreObjectIdentifier.Table(tabela, "ingresso");
         ConferirColuna(copia, identificador, nameof(CopiaDaOfertaDeCurso.Codigo), "oferta_curso_codigo", 50);
         ConferirColuna(copia, identificador, nameof(CopiaDaOfertaDeCurso.CursoNome), "oferta_curso_nome", 200);

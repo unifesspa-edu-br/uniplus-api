@@ -28,14 +28,14 @@ public sealed class ConvocacaoPersistenceTests(MonolitoPostgresFixture fixture)
     {
         Chamada chamada = NovaChamada();
         CopiaDaOfertaDeCurso oferta = new CopiaDaOfertaDeCursoDeTeste().Construir();
-        Convocacao primeira = NovaConvocacao(chamada.Id, oferta, 1, Random.Shared.Next(1, 49999));
-        Convocacao segunda = NovaConvocacao(chamada.Id, oferta, 2, Random.Shared.Next(50000, 99998));
+        Convocacao primeira = NovaConvocacao(chamada, oferta, 1, Random.Shared.Next(1, 49999));
+        Convocacao segunda = NovaConvocacao(chamada, oferta, 2, Random.Shared.Next(50000, 99998));
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         contexto.Set<Chamada>().Add(chamada);
         await GravarELimparAsync(contexto, primeira, segunda);
 
-        ConferirOfertas(await contexto.Set<Convocacao>().AsNoTracking().Where(c => c.ChamadaId == chamada.Id).Select(c => c.OfertaCurso).ToArrayAsync());
+        ConferirOfertas(await contexto.Set<Convocacao>().AsNoTracking().Where(c => c.ChamadaId == chamada.Id).Select(c => c.GrupoDeVagasDeOrigem.Oferta).ToArrayAsync());
     }
 
     [Fact]
@@ -56,14 +56,16 @@ public sealed class ConvocacaoPersistenceTests(MonolitoPostgresFixture fixture)
     public async Task Convocacao_GravadaELida_MantemProtocoloEStatusESemEventos()
     {
         Chamada chamada = NovaChamada();
-        Convocacao gravada = NovaConvocacao(chamada.Id);
+        Convocacao gravada = NovaConvocacao(chamada);
         await GravarAsync(chamada, gravada);
 
         Convocacao lida = await LerAsync(gravada.Id);
 
         lida.Protocolo.Valor.Should().Be(gravada.Protocolo.Valor);
         lida.Status.Should().Be(StatusConvocacao.Pendente);
-        ConferirOferta(lida.OfertaCurso);
+        ConferirOferta(lida.GrupoDeVagasDeOrigem.Oferta);
+        lida.GrupoDeVagasDeOrigem.Modalidade.Codigo.Should().Be(gravada.GrupoDeVagasDeOrigem.Modalidade.Codigo);
+        lida.GrupoDeVagasDeOrigem.Modalidade.Nome.Should().Be(gravada.GrupoDeVagasDeOrigem.Modalidade.Nome);
         lida.DomainEvents.Should().BeEmpty("a materialização não registra o evento de candidato convocado de novo");
     }
 
@@ -153,9 +155,9 @@ public sealed class ConvocacaoPersistenceTests(MonolitoPostgresFixture fixture)
         ? contexto.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO ingresso.convocacoes (id, chamada_id, inscricao_id, candidato_id, protocolo, status, posicao,
                 oferta_curso_codigo, oferta_curso_nome, oferta_curso_grau, oferta_unidade_ofertante_nome,
-                oferta_cidade_do_local, oferta_regime_de_turno, oferta_turnos, created_at, is_deleted)
+                oferta_cidade_do_local, oferta_regime_de_turno, oferta_turnos, modalidade_codigo, modalidade_nome, created_at, is_deleted)
             VALUES ({Guid.NewGuid()}, {chamadaId}, {Guid.NewGuid()}, {Guid.NewGuid()}, {$"{Guid.NewGuid()}"}, 'PENDENTE', 1,
-                'invalido', 'Engenharia Civil', 'Bacharelado', 'Unidade de Marabá', 'Marabá', 'REGULAR', ARRAY['MATUTINO'], {Relogio.GetUtcNow()}, false)
+                'invalido', 'Engenharia Civil', 'Bacharelado', 'Unidade de Marabá', 'Marabá', 'REGULAR', ARRAY['MATUTINO'], 'GERAL', 'Ampla concorrência', {Relogio.GetUtcNow()}, false)
             """)
         : contexto.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO ingresso.matriculas (id, convocacao_id, candidato_id, status, oferta_curso_codigo, oferta_curso_nome,
@@ -168,7 +170,7 @@ public sealed class ConvocacaoPersistenceTests(MonolitoPostgresFixture fixture)
     {
         if (convocacao)
         {
-            await contexto.Set<Convocacao>().AsNoTracking().Where(item => item.OfertaCurso.Codigo == "invalido").ToListAsync();
+            await contexto.Set<Convocacao>().AsNoTracking().Where(item => item.GrupoDeVagasDeOrigem.Oferta.Codigo == "invalido").ToListAsync();
         }
         else
         {
@@ -183,14 +185,13 @@ public sealed class ConvocacaoPersistenceTests(MonolitoPostgresFixture fixture)
         return Chamada.Criar(Guid.NewGuid(), numero: 1, publicacao, publicacao.AddDays(5));
     }
 
-    private static Convocacao NovaConvocacao(Guid chamadaId, CopiaDaOfertaDeCurso? oferta = null, int posicao = 1, int? sequencia = null) =>
-        Convocacao.Criar(
-            chamadaId,
+    private static Convocacao NovaConvocacao(Chamada chamada, CopiaDaOfertaDeCurso? oferta = null, int posicao = 1, int? sequencia = null) =>
+        chamada.Convocar(
             Guid.NewGuid(),
             Guid.NewGuid(),
             ProtocoloConvocacao.Gerar(1, sequencia ?? Random.Shared.Next(1, 99999), Relogio),
             posicao: posicao,
-            ofertaCurso: oferta ?? new CopiaDaOfertaDeCursoDeTeste().Construir(),
+            grupoDeVagasDeOrigem: new GrupoDeVagasDeOrigem(oferta ?? new CopiaDaOfertaDeCursoDeTeste().Construir(), new ModalidadeDaConvocacao("GERAL", "Ampla concorrência")),
             clock: Relogio);
 
     private async Task GravarAsync(Chamada chamada, Convocacao convocacao)

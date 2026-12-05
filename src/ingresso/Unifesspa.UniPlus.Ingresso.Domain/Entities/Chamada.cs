@@ -4,6 +4,8 @@ using Enums;
 
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 
+using ValueObjects;
+
 public sealed class Chamada : SoftDeletableEntity
 {
     public Guid EditalId { get; private set; }
@@ -29,8 +31,17 @@ public sealed class Chamada : SoftDeletableEntity
         };
     }
 
-    public void AdicionarConvocacao(Convocacao convocacao) =>
+    public Convocacao Convocar(Guid inscricaoId, Guid candidatoId, ProtocoloConvocacao protocolo, int posicao, GrupoDeVagasDeOrigem grupoDeVagasDeOrigem, TimeProvider clock)
+    {
+        if (_convocacoes.Any(item => item.InscricaoId == inscricaoId && !item.IsDeleted))
+        {
+            throw new InvalidOperationException("A inscrição já foi convocada nesta chamada.");
+        }
+
+        Convocacao convocacao = Convocacao.Criar(Id, inscricaoId, candidatoId, protocolo, posicao, grupoDeVagasDeOrigem, clock);
         _convocacoes.Add(convocacao);
+        return convocacao;
+    }
 
     public void Iniciar() => Status = StatusChamada.EmAndamento;
 
