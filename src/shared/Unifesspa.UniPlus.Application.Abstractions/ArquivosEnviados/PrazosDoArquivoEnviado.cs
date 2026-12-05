@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Selecao.Application.Services;
+namespace Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 
 /// <summary>
 /// Prazos das URLs pré-assinadas dos arquivos que o administrador envia ao processo — o documento

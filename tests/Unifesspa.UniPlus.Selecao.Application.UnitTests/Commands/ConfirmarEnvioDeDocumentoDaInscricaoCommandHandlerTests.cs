@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
@@ -121,7 +122,7 @@ public sealed class ConfirmarEnvioDeDocumentoDaInscricaoCommandHandlerTests
         await _cenario.Armazenamento.ReceivedWithAnyArgs(0).RemoverDefinitivoAsync(default!, default);
     }
 
-    private static TimeSpan PrazoDeConfirmacao => PrazosDoArquivoEnviado.Envio + RemocaoDeArquivosPendentesVencidos.Tolerancia;
+    private static TimeSpan PrazoDeConfirmacao => PrazosDoArquivoEnviado.Envio + RemocaoDeEnviosPendentesVencidos.Tolerancia;
 
     private static RelogioFixo CriadoAntesDeConfirmar(TimeSpan antes) => new(DivulgacaoDeTeste.DentroDoPeriodo - antes);
 

@@ -9,6 +9,8 @@ using Minio;
 
 using Storage;
 
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
+
 /// <summary>
 /// Registra <see cref="IMinioClient"/> e <see cref="IStorageService"/> no container DI a partir
 /// da seção <c>Storage</c> do <see cref="IConfiguration"/>.
@@ -169,6 +171,7 @@ public static class StorageServiceCollectionExtensions
     {
         services.AddHttpClient();
         services.AddScoped<IStorageService, MinioStorageService>();
+        services.AddScoped<IArquivoArmazenadoStorage, ArquivoArmazenadoStorageService>();
     }
 
     private static StorageOptions OpcoesComCredencialPropria(StorageOptions geral, string accessKey, string secretKey) =>

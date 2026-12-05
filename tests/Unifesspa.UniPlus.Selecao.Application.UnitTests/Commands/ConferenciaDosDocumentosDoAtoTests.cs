@@ -1,11 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
-using Unifesspa.UniPlus.ArquivosEnviados;
-
 using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -69,19 +68,26 @@ public sealed class ConferenciaDosDocumentosDoAtoTests
         Guid processoId = Guid.CreateVersion7();
         DocumentoAPublicar principal = Documento(processoId);
         DocumentoAPublicar anexo = Documento(processoId);
-        IDocumentoAPublicarRepository documentos = Substitute.For<IDocumentoAPublicarRepository>();
-        documentos.ListarDoProcessoAsync(processoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([principal, anexo]);
-        IAtoDoProcessoRepository atos = Substitute.For<IAtoDoProcessoRepository>();
-        atos.ListarDocumentosJaUsadosAsync(processoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new HashSet<Guid> { anexo.Id });
+        ConferenciaDosDocumentosDoAto conferencia = ConferenciaComAnexoJaUsado(processoId, principal, anexo);
 
-        ResultadoDosDocumentos resultado = await new ConferenciaDosDocumentosDoAto(documentos, atos).ConferirAsync(
+        ResultadoDosDocumentos resultado = await conferencia.ConferirAsync(
             processoId, PedidoDosDocumentosDoAto.De(principal.Id, [new(anexo.Id, "a/b")]), CancellationToken.None);
 
         resultado.Recusas.Select(static r => (r.Field, r.Error.Code)).Should().Equal(
             ("anexos[0].nome", AtoDoProcessoErrorCodes.AnexoNomeInvalido),
             ("anexos[0].documentoId", AtoDoProcessoErrorCodes.DocumentoJaUsadoEmOutroAto));
         resultado.Conferidos.Should().BeNull();
+    }
+
+    private static ConferenciaDosDocumentosDoAto ConferenciaComAnexoJaUsado(
+        Guid processoId, DocumentoAPublicar principal, DocumentoAPublicar anexo)
+    {
+        IDocumentoAPublicarRepository documentos = Substitute.For<IDocumentoAPublicarRepository>();
+        documentos.ListarDoProcessoAsync(processoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([principal, anexo]);
+        IAtoDoProcessoRepository atos = Substitute.For<IAtoDoProcessoRepository>();
+        atos.ListarDocumentosJaUsadosAsync(processoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new HashSet<Guid> { anexo.Id });
+        return new(documentos, atos);
     }
 
     private static Task<ResultadoDosDocumentos> ConferirAsync(

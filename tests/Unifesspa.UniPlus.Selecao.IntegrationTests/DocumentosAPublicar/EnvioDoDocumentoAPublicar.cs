@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.DocumentosAPublicar;
 
-using Unifesspa.UniPlus.ArquivosEnviados;
-
 using System.Net.Http.Headers;
 
 using AwesomeAssertions;
@@ -9,6 +7,8 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
 
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;

@@ -11,7 +11,9 @@ using Kernel.Results;
 
 using Services;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
 
 /// <summary>
 /// Inicia o envio para o rascunho ou processo existente, sem bloquear o dono. O modelo pendente criado

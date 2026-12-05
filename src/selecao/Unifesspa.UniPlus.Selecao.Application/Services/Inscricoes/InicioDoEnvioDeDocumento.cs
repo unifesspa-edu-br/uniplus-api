@@ -13,6 +13,8 @@ using DTOs;
 
 using Kernel.Results;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
+
 /// <summary>Prepara a apresentação e o arquivo pendente na versão divulgada e obtém a URL de envio.</summary>
 public sealed class InicioDoEnvioDeDocumento(
     VersaoDaInscricaoResolver versao, ContextoDaVersaoFixadaResolver contextos,

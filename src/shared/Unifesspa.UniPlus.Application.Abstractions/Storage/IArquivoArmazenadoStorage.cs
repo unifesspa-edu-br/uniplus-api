@@ -1,14 +1,6 @@
-namespace Unifesspa.UniPlus.Selecao.Application.Abstractions;
+namespace Unifesspa.UniPlus.Application.Abstractions.Storage;
 
-/// <summary>
-/// Port de storage de objeto para os arquivos que o administrador envia ao processo — o
-/// documento a publicar e o modelo de documento de uma exigência. Não expõe conceitos de vendor
-/// (bucket, cliente MinIO) — só operações por <c>objectKey</c>, resolvido pela implementação em
-/// <c>Selecao.Infrastructure</c> (que é quem conhece o bucket via <c>StorageOptions</c> e envolve
-/// o <c>IStorageService</c> compartilhado de <c>Infrastructure.Core</c>). Application não
-/// referencia <c>Infrastructure.Core</c> diretamente (ADR-0042 — Application depende só de
-/// Domain/SharedKernel; as referências dos projetos garantem a direção de dependência).
-/// </summary>
+/// <summary>Operações de armazenamento dos arquivos enviados.</summary>
 public interface IArquivoArmazenadoStorage
 {
     /// <summary>Gera a URL pre-assinada de PUT para upload direto do cliente, com o content-type do arquivo.</summary>
