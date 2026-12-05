@@ -231,7 +231,7 @@ public sealed class ConhecimentoDosDadosTests
     public void DerivadoPorRegraSemRegraNoProcesso_EstaForaDoProcesso()
     {
         FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
-        CatalogoDosDadosCitados catalogo = Catalogo(fases: new() { ["faixa_etaria"] = "INSCRICAO" }) with { DadosDerivadosPorRegra = ["faixa_etaria"] };
+        CatalogoDosDadosCitados catalogo = Catalogo(fases: new() { ["faixa_etaria"] = "INSCRICAO" }) with { DadosQueExigemCalculo = ["faixa_etaria"] };
         ConhecimentoDosDados conhecimento = Conhecimento(catalogo, ColetaDeTeste.Coleta(inscricao, OrigemEscolar));
 
         conhecimento.NoPonto("faixa_etaria", new PontoDeUso(_inscricao, inscricao)).Should().Be(ConhecimentoDoDadoNoPonto.ForaDoProcesso);
@@ -244,9 +244,31 @@ public sealed class ConhecimentoDosDadosTests
         CatalogoDosDadosCitados catalogo = Catalogo(
             fases: new() { ["faixa_etaria"] = "INSCRICAO" },
             derivados: new() { ["faixa_etaria"] = [OrigemEscolar] }) with
-        { DadosDerivadosPorRegra = ["faixa_etaria"] };
+        { DadosQueExigemCalculo = ["faixa_etaria"] };
         ConhecimentoDosDados conhecimento = Conhecimento(catalogo, ColetaDeTeste.Coleta(inscricao, OrigemEscolar));
 
         conhecimento.NoPonto("faixa_etaria", new PontoDeUso(_inscricao, inscricao)).Should().Be(ConhecimentoDoDadoNoPonto.Conhecido);
     }
+    [Fact]
+    public void AtributoSemCalculoRegistrado_FicaForaDoProcesso()
+    {
+        FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
+        CatalogoDosDadosCitados catalogo = Catalogo(fases: new() { ["renda_por_pessoa"] = "INSCRICAO" }) with { DadosQueExigemCalculo = ["renda_por_pessoa"] };
+        ConhecimentoDosDados conhecimento = Conhecimento(catalogo, ColetaDeTeste.Coleta(inscricao, OrigemEscolar));
+
+        conhecimento.NoPonto("renda_por_pessoa", new PontoDeUso(_inscricao, inscricao)).Should().Be(ConhecimentoDoDadoNoPonto.ForaDoProcesso);
+    }
+
+    [Fact]
+    public void AtributoComCalculoRegistrado_EConhecido()
+    {
+        FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
+        CatalogoDosDadosCitados catalogo = Catalogo(fases: new() { ["faixa_etaria"] = "INSCRICAO" },
+            derivados: new() { ["faixa_etaria"] = [OrigemEscolar] }) with
+        { DadosQueExigemCalculo = ["faixa_etaria"] };
+        ConhecimentoDosDados conhecimento = Conhecimento(catalogo, ColetaDeTeste.Coleta(inscricao, OrigemEscolar));
+
+        conhecimento.NoPonto("faixa_etaria", new PontoDeUso(_inscricao, inscricao)).Should().Be(ConhecimentoDoDadoNoPonto.Conhecido);
+    }
+
 }

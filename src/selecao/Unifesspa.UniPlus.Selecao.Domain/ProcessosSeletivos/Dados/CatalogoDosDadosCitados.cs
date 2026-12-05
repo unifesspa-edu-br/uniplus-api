@@ -18,8 +18,14 @@ public sealed record CatalogoDosDadosCitados(
     /// <summary>Os dados de integração externa: valor trazido de sistema externo, sem a imunidade da publicação, e por isso fora das regras dos formulários (UNI-REQ-0089).</summary>
     public IReadOnlyCollection<string> DadosDeIntegracao { get; init; } = [];
 
-    /// <summary>Os dados cujo valor vem da regra de derivação do próprio dado; sem regra no processo, o dado não é resolvido por ele.</summary>
-    public IReadOnlyCollection<string> DadosDerivadosPorRegra { get; init; } = [];
+    /// <summary>Os dados que exigem regra de cálculo ou cálculo do sistema.</summary>
+    public IReadOnlyCollection<string> DadosQueExigemCalculo { get; init; } = [];
+
+    /// <summary>Os dados de origem calculada no catálogo.</summary>
+    public IReadOnlyCollection<string> DadosCalculados { get; init; } = [];
+
+    /// <summary>Indica se falta cálculo para o dado no processo.</summary>
+    public bool ProcessoNaoCalcula(string dado) => DadosQueExigemCalculo.Contains(dado) && !DependenciasDosDerivados.ContainsKey(dado);
 
     /// <summary>O dado "veio na importação" de cada dado básico importável, com os dados que formam o dado (UNI-REQ-0151).</summary>
     public IReadOnlyCollection<PresencaNaImportacao> PresencasNaImportacao { get; init; } = [];
