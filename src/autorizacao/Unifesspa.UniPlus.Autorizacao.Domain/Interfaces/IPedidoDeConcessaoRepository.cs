@@ -47,6 +47,9 @@ public sealed record PedidoComPerfil(PedidoDeConcessao Pedido, NomeDoPerfil Perf
 /// <summary>Repositório dos pedidos de concessão, de seus anexos e dos acessos a eles.</summary>
 public interface IPedidoDeConcessaoRepository : IRepository<PedidoDeConcessao>
 {
+    /// <summary>Confere se o pedido existe.</summary>
+    Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken = default);
+
     /// <summary>O pedido com decisões, anexos e trocas de versão, rastreado, para quem o altera.</summary>
     Task<PedidoDeConcessao?> ObterParaAlterarAsync(Guid id, CancellationToken cancellationToken = default);
 

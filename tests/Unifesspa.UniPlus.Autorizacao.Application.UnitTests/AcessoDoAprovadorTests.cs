@@ -78,7 +78,7 @@ public sealed class AcessoDoAprovadorTests
     {
         VerificadorDeTeste verificador = new("diogo.souza", permitidas: [Funcional]);
 
-        Unifesspa.UniPlus.Kernel.Results.Result<DecisaoDaEtapa> resultado = await DecisaoDaEtapa.PrepararAsync(
+        Unifesspa.UniPlus.Kernel.Results.Result<PreparoDaDecisao> resultado = await DecisaoDaEtapa.ConferirAcessoAsync(
             Guid.CreateVersion7(), null!, null!, verificador, null!, decisor: null, default);
 
         resultado.IsFailure.Should().BeTrue();
@@ -90,7 +90,7 @@ public sealed class AcessoDoAprovadorTests
     {
         VerificadorDeTeste verificador = new("paulo.nogueira", permitidas: []);
 
-        Unifesspa.UniPlus.Kernel.Results.Result<DecisaoDaEtapa> resultado = await DecisaoDaEtapa.PrepararAsync(
+        Unifesspa.UniPlus.Kernel.Results.Result<PreparoDaDecisao> resultado = await DecisaoDaEtapa.ConferirAcessoAsync(
             Guid.CreateVersion7(), new PedidosInexistentes(), null!, verificador, null!, new Identidade("https://idp/x", "paulo.nogueira"), default);
 
         resultado.IsFailure.Should().BeTrue();
@@ -151,6 +151,8 @@ public sealed class AcessoDoAprovadorTests
 
     private sealed class PedidosInexistentes : IPedidoDeConcessaoRepository
     {
+        public Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(false);
+
         public Task<PedidoDeConcessao?> ObterParaAlterarAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<PedidoDeConcessao?>(null);
 
         public Task<Guid?> ObterPerfilIdAsync(Guid id, CancellationToken cancellationToken = default) => throw new InvalidOperationException();

@@ -54,6 +54,9 @@ public sealed class PedidoDeConcessaoRepository : IPedidoDeConcessaoRepository
         throw new NotSupportedException("Pedido de concessão não é removido — ele se encerra por aprovação, recusa ou cancelamento.");
     }
 
+    public async Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken = default) =>
+        await _context.Pedidos.AsNoTracking().AnyAsync(p => p.Id == id, cancellationToken).ConfigureAwait(false);
+
     public async Task<PedidoDeConcessao?> ObterParaAlterarAsync(Guid id, CancellationToken cancellationToken = default) =>
         await ComDecisoesEmOrdem(_context.Pedidos)
             .Include(p => p.Anexos)

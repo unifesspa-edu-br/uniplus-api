@@ -45,11 +45,16 @@ public sealed class RecusaDoPedido
         RecusarPedidoDeConcessaoCommand command, IVerificadorDeAcesso verificador, Identidade? decisor, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-
-        Result<DecisaoDaEtapa> preparada = await DecisaoDaEtapa
-            .PrepararAsync(command.Id, _pedidos, _concessoes, verificador, _catalogo, decisor, cancellationToken)
+        Result<PreparoDaDecisao> acesso = await DecisaoDaEtapa
+            .ConferirAcessoAsync(command.Id, _pedidos, _concessoes, verificador, _catalogo, decisor, cancellationToken)
             .ConfigureAwait(false);
 
+        if (acesso.IsFailure)
+        {
+            return GravacaoDaDecisaoDoPedido.Recusa(acesso.Error!);
+        }
+
+        Result<DecisaoDaEtapa> preparada = await acesso.Value!.CarregarAsync(command.Id, cancellationToken).ConfigureAwait(false);
         return preparada.IsFailure
             ? GravacaoDaDecisaoDoPedido.Recusa(preparada.Error!)
             : await RecusarNaEtapaAsync(preparada.Value!, command.Motivo, cancellationToken).ConfigureAwait(false);

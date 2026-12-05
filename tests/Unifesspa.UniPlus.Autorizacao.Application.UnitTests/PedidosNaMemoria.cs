@@ -9,6 +9,8 @@ internal sealed class PedidosNaMemoria(PedidoDeConcessao? pedido = null) : IPedi
 {
     public List<PedidoDeConcessao> Adicionados { get; } = [];
 
+    public Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(pedido?.Id == id);
+
     public Task<PedidoDeConcessao?> ObterParaAlterarAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(pedido?.Id == id ? pedido : null);
 

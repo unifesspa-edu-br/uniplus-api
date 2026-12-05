@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 internal sealed record DecisaoDaEtapa(PedidoDeConcessao Pedido, Perfil Perfil, PerfilAvaliado Avaliado, Identidade Decisor)
 {
-    public static async Task<Result<DecisaoDaEtapa>> PrepararAsync(
+    public static async Task<Result<PreparoDaDecisao>> ConferirAcessoAsync(
         Guid pedidoId,
         IPedidoDeConcessaoRepository pedidos,
         IConcessaoRepository concessoes,
@@ -30,13 +30,13 @@ internal sealed record DecisaoDaEtapa(PedidoDeConcessao Pedido, Perfil Perfil, P
         // A recusa por autor não identificado não é de autorização: nenhum acesso ocorreu, e nada se registra.
         if (acesso is null || decisor is null)
         {
-            return Result<DecisaoDaEtapa>.Failure(
+            return Result<PreparoDaDecisao>.Failure(
                 acesso is null ? PedidoHandlerErros.IdentidadeIncompleta() : PedidoHandlerErros.AutorNaoIdentificado());
         }
 
         PreparoDaDecisao preparo = new(pedidos, concessoes, verificador, catalogo, acesso, decisor);
         return acesso.Aprova
-            ? await preparo.CarregarAsync(pedidoId, cancellationToken).ConfigureAwait(false)
+            ? Result<PreparoDaDecisao>.Success(preparo)
             : await preparo.NegarAsync(pedidoId, cancellationToken).ConfigureAwait(false);
     }
 }
