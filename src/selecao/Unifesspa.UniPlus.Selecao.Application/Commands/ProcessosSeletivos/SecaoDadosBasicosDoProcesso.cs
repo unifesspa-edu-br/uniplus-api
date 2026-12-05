@@ -20,8 +20,7 @@ internal sealed record ColetaMesclada(
     bool GruposOmitidosRegravados);
 
 /// <summary>
-/// A seção dos dados básicos do formulário que coleta a inscrição, na forma de entrada: a gravada é a
-/// referência, e a do conjunto básico só vale enquanto o formulário não a tem. O conjunto básico fica em
+/// A seção dos dados básicos do formulário que coleta a inscrição vem do conjunto definido no código. O conjunto básico fica em
 /// um só dos formulários da inscrição (<see cref="ConjuntoBasicoNaInscricao"/>), porque cada dado é coletado por um
 /// só formulário do processo.
 /// </summary>
@@ -29,8 +28,7 @@ internal static class SecaoDadosBasicosDoProcesso
 {
     /// <summary>
     /// O formulário que guarda o conjunto básico o coleta na seção reservada: o item básico, omitido ou
-    /// enviado, entra pela referência, com a ordem e o rótulo do conjunto, e o enviado só pode diferir dela
-    /// nessas duas coisas. O item básico que falta no formulário gravado entra na seção e desloca o que vem
+    /// enviado, entra pelo conjunto definido no código, e o enviado tem de ser igual a ele ou ao gravado. O item básico que falta no formulário gravado entra na seção e desloca o que vem
     /// depois dela; os grupos omitidos, que ficam como estão gravados, entram então na mescla e são regravados,
     /// para o deslocamento ter uma fonte só e a ordem seguir única. Nos demais formulários nada se mescla, nem quando o pedido não
     /// envia os itens: a mescla depende deles, e a recusa da lista ausente é da leitura dos itens.
@@ -48,26 +46,13 @@ internal static class SecaoDadosBasicosDoProcesso
 
         bool regravaGrupos = command.Grupos is null && SecaoGanhaBasicos(processo, formulario);
         (IReadOnlyList<DadoColetadoInput> itens, IReadOnlyList<GrupoColetadoInput> grupos, List<FieldError> recusas) = ConjuntoBasicoDaInscricao.MesclarItens(
-            command.Itens, regravaGrupos ? Grupos(processo, formulario) : command.Grupos ?? [], Itens(processo, formulario));
+            command.Itens, regravaGrupos ? Grupos(processo, formulario) : command.Grupos ?? [], ItensBasicosGravados(processo, formulario));
         return new ColetaMesclada(itens, grupos, recusas, regravaGrupos);
     }
 
-    /// <summary>A seção gravada no formulário do código, ou a do conjunto básico.</summary>
-    public static PaginaDoFormularioInput Secao(ProcessoSeletivo processo, CodigoDoFormulario codigo)
-    {
-        ArgumentNullException.ThrowIfNull(processo);
-        ArgumentNullException.ThrowIfNull(codigo);
-        return ConjuntoBasicoDaInscricao.SecaoDe((processo.Declaracao().Coleta.FormularioDe(codigo)?.Paginas ?? [])
-            .Select(static gravada => new PaginaDoFormularioInput(
-                gravada.Codigo, gravada.Ordem, gravada.Tipo.Codigo(),
-                new ApresentacaoDaPaginaInput(gravada.Titulo, gravada.Descricao, gravada.Aviso), gravada.Bloco?.Codigo(), EntradaDeRegras.ParaEntrada(gravada.Exibicao))));
-    }
-
-    /// <summary>Os itens básicos gravados no formulário e, onde faltam, os do conjunto básico.</summary>
-    private static IReadOnlyList<DadoColetadoInput> Itens(ProcessoSeletivo processo, FormularioProcesso formulario) =>
-        ConjuntoBasicoDaInscricao.Referencia(processo.DadosColetados
-            .Where(f => f.FormularioId == formulario.Id)
-            .Select(Entrada));
+    private static IReadOnlyList<DadoColetadoInput> ItensBasicosGravados(ProcessoSeletivo processo, FormularioProcesso formulario) =>
+        [.. processo.DadosColetados.Where(d => d.FormularioId == formulario.Id && d.PaginaCodigo == ConjuntoBasicoDaInscricao.CodigoDaSecao
+            && ConjuntoBasicoDaInscricao.Dados.Contains(d.DadoCodigo)).Select(Entrada)];
 
     /// <summary>Os grupos gravados no formulário, na forma de entrada.</summary>
     private static IReadOnlyList<GrupoColetadoInput> Grupos(ProcessoSeletivo processo, FormularioProcesso formulario) =>

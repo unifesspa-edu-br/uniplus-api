@@ -2,11 +2,13 @@ namespace Unifesspa.UniPlus.Configuracao.Application.Queries.ModelosFormulario;
 
 using Unifesspa.UniPlus.Application.Abstractions.Consultas;
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Configuracao.Application.Commands.ModelosFormulario;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Mappings;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
+using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -42,9 +44,17 @@ public static class ObterModeloFormularioQueryHandler
             return Result<ModeloFormularioDto>.Failure(new DomainError(ModeloFormularioErrorCodes.NaoEncontrado, "Modelo de formulário não encontrado."));
         }
 
+        ConteudoDoModelo conteudo = await ConteudoCompletoAsync(modelo, dados, cancellationToken).ConfigureAwait(false);
         QuantidadesDosDadosCitados quantidades = await QuantidadesDoCatalogo
-            .LerAsync(dados, modelo.Conteudo.DadosCitadosNasCondicoes(), cancellationToken).ConfigureAwait(false);
-        return Result<ModeloFormularioDto>.Success(modelo.ToDto(quantidades));
+            .LerAsync(dados, conteudo.DadosCitadosNasCondicoes(), cancellationToken).ConfigureAwait(false);
+        return Result<ModeloFormularioDto>.Success(modelo.ToDto(quantidades, conteudo));
+    }
+    private static async Task<ConteudoDoModelo> ConteudoCompletoAsync(
+        ModeloFormulario modelo, IDadoCandidatoRepository dados, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<DadoCandidato> catalogo = modelo.ServeAFaseDeInscricao
+            ? await dados.ListarTodosAsync(cancellationToken).ConfigureAwait(false) : [];
+        return ConjuntoBasicoDoModelo.ComoAplicado(modelo, catalogo);
     }
 }
 
@@ -66,9 +76,12 @@ public static class ListarModelosFormularioQueryHandler
         (IReadOnlyList<ModeloFormulario> itens, (string SortKey, Guid Id)? anterior, (string SortKey, Guid Id)? proximo) = await repository
             .ListarPaginadoAsync(query.AfterSortKey, query.AfterId, query.Limit, query.Direction, FiltroDe(query), cancellationToken)
             .ConfigureAwait(false);
+        IReadOnlyList<DadoCandidato> catalogo = itens.Any(static m => m.ServeAFaseDeInscricao)
+            ? await dados.ListarTodosAsync(cancellationToken).ConfigureAwait(false) : [];
+        List<ConteudoDoModelo> conteudos = [.. itens.Select(m => ConjuntoBasicoDoModelo.ComoAplicado(m, catalogo))];
         QuantidadesDosDadosCitados quantidades = await QuantidadesDoCatalogo
-            .LerAsync(dados, itens.SelectMany(static m => m.Conteudo.DadosCitadosNasCondicoes()), cancellationToken).ConfigureAwait(false);
-        return new ListarModelosFormularioResult([.. itens.Select(m => m.ToDto(quantidades))], anterior, proximo);
+            .LerAsync(dados, conteudos.SelectMany(static c => c.DadosCitadosNasCondicoes()), cancellationToken).ConfigureAwait(false);
+        return new ListarModelosFormularioResult([.. itens.Select((m, i) => m.ToDto(quantidades, conteudos[i]))], anterior, proximo);
     }
 
     private static FiltroDosModelosDeFormulario FiltroDe(ListarModelosFormularioQuery query) =>

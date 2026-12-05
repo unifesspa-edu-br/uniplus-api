@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Assertions;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -58,6 +59,18 @@ public sealed class AplicarModeloFormularioEndpointTests
         processo.DadosColetados.ForaDoConjuntoBasico().Select(static f => f.DadoCodigo).Should().Equal("QUILOMBOLA");
         processo.FormularioDoCodigo(FormulariosDoProcessoDeTeste.Inscricao)!.ModeloDeOrigem!.Id.Should().Be(modeloId);
         ExigirItensLigadosAoFormularioDaInscricao(processo);
+    }
+
+    [Fact]
+    public async Task AplicarModelo_ModeloAntigoNoBanco_UsaConjuntoDoCodigo()
+    {
+        Guid processoId = await SemearProcessoAsync(nameof(AplicarModelo_ModeloAntigoNoBanco_UsaConjuntoDoCodigo));
+        ConteudoDoModelo antigo = ConteudoAntigo();
+        Guid modeloId = await SemearModeloAsync(DeclaracaoDoFormulario.DaInscricao, antigo);
+        HttpResponseMessage resposta = await AplicarAsync(processoId, modeloId, FormulariosDoProcessoDeTeste.Inscricao);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        ProcessoSeletivo processo = await LerProcessoAsync(processoId);
+        processo.DadosColetados.Select(static i => i.DadoCodigo).Should().Contain(ConjuntoBasicoDaInscricao.Dados).And.NotContain("DOCUMENTO_IDENTIFICACAO_NUMERO");
     }
 
     [Fact(DisplayName = "O dado de um formulário passa para o formulário da inscrição na mesma gravação, sem colidir nos índices únicos")]
@@ -151,6 +164,17 @@ public sealed class AplicarModeloFormularioEndpointTests
         processo.DadosColetados.ForaDoConjuntoBasico().Select(static f => f.DadoCodigo).Should().Equal("QUILOMBOLA");
     }
 
+    private static ConteudoDoModelo ConteudoAntigo() => Conteudo("QUILOMBOLA") with
+    {
+        Paginas = [new(ConjuntoBasicoDaInscricao.CodigoDaSecao, 0, TipoPaginaFormulario.Secao, null, "Dados antigos", null, null, null),
+                new("DADOS", 1, TipoPaginaFormulario.Secao, null, "Dados", null, null, null),
+                new("REVISAO", 2, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite, "Revisão", null, null, null)],
+        Itens = [new("NOME", 0, ConjuntoBasicoDaInscricao.CodigoDaSecao, new ApresentacaoDoCampo("Nome antigo", TipoDeCampo.Texto), "LIVRE",
+                new RegrasDoCampo(null, Obrigatoriedade.Sempre, [])),
+                new("DOCUMENTO_IDENTIFICACAO_NUMERO", 1, ConjuntoBasicoDaInscricao.CodigoDaSecao, new ApresentacaoDoCampo("Documento", TipoDeCampo.Texto), "LIVRE",
+                new RegrasDoCampo(null, Obrigatoriedade.Sempre, []))],
+    };
+
     private static void ExigirItensLigadosAoFormularioDaInscricao(ProcessoSeletivo processo)
     {
         Guid formularioId = processo.FormularioDoCodigo(FormulariosDoProcessoDeTeste.Inscricao)!.Id;
@@ -187,9 +211,11 @@ public sealed class AplicarModeloFormularioEndpointTests
 
     private async Task<Guid> SemearModeloAsync(DeclaracaoDoFormulario declaracao, ConteudoDoModelo conteudo)
     {
-        ModeloFormulario modelo = ModeloFormulario.Criar(
+        Result<ModeloFormulario> resultado = ModeloFormulario.Criar(
             $"MODELO_{Guid.NewGuid():N}"[..30].ToUpperInvariant(), new DescritivoDoModelo("Modelo", null, null), declaracao, conteudo,
-            new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)).Value!;
+            new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal));
+        resultado.IsSuccess.Should().BeTrue(string.Join("; ", resultado.Errors.Select(static e => $"{e.Field}: {e.Error.Message}")));
+        ModeloFormulario modelo = resultado.Value!;
         modelo.Ativar().IsSuccess.Should().BeTrue();
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();

@@ -78,7 +78,7 @@ public sealed class FormatoDosCodigosDoFormularioTests
     public void MesclarItens_PaginaBasicaComEspaco_NaoEhASecaoReservada()
     {
         DadoColetadoInput item = ConjuntoBasicoDaInscricao.Itens[0] with { PaginaCodigo = " DADOS_BASICOS" };
-        (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([item], [], ConjuntoBasicoDaInscricao.Itens);
+        (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([item], []);
         erros.Should().ContainSingle().Which.Error.Code.Should().Be(EstruturaFormularioErrorCodes.DadoBasicoAlterado);
     }
 
@@ -90,7 +90,7 @@ public sealed class FormatoDosCodigosDoFormularioTests
             PaginaCodigo = " DADOS_BASICOS",
             Apresentacao = ConjuntoBasicoDaInscricao.Itens[0].Apresentacao! with { Ajuda = "Ajuda diferente" },
         };
-        ConjuntoBasicoDaInscricao.Referencia([item])[0].Apresentacao!.Ajuda.Should().NotBe("Ajuda diferente");
+        ConjuntoBasicoDaInscricao.CompletarComOConjuntoAtual([item], [], []).Itens[0].Apresentacao!.Ajuda.Should().NotBe("Ajuda diferente");
     }
 
     private static List<FieldError> Recusas(string codigo) =>

@@ -43,11 +43,12 @@ public sealed class OpcoesDoDocumentoDeIdentificacaoTests
     }
 
     [Fact]
-    public async Task Aplicar_ModeloComOutraLista_Recusa()
+    public async Task Aplicar_ModeloComOutraLista_UsaOpcoesDoConjunto()
     {
         CenarioDaAplicacaoDoModeloDeFormulario cenario = new();
         Result<AplicacaoDeModeloDto> resultado = await cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [DocumentoAlterado()]));
-        resultado.Errors.Should().Contain(e => e.Error.Code == "EstruturaFormulario.DadoBasicoAlterado");
+        resultado.IsSuccess.Should().BeTrue();
+        await ConferirApresentacaoAsync(cenario.Processo, ["RG", "CIN"]);
     }
 
     private static DadoColetadoInput DocumentoAlterado()

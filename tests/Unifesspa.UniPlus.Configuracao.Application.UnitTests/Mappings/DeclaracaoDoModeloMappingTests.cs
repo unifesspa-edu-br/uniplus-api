@@ -27,7 +27,7 @@ public sealed class DeclaracaoDoModeloMappingTests
     {
         ModeloFormulario modelo = ModeloDeOutraFase(new DeclaracaoDoFormulario(serveAFaseDeInscricao, obrigatorio));
 
-        ModeloFormularioDto dto = modelo.ToDto(QuantidadesDeTeste.DeUmValor());
+        ModeloFormularioDto dto = modelo.ToDto(QuantidadesDeTeste.DeUmValor(), modelo.Conteudo);
 
         dto.Declaracao.Should().Be(new DeclaracaoDoModeloDto(serveAFaseDeInscricao, obrigatorio));
         JsonSerializer.Serialize(dto.Declaracao, JsonSerializerOptions.Web).Should().Be(

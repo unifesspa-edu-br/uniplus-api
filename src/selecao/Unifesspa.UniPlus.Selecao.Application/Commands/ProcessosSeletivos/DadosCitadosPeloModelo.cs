@@ -13,7 +13,7 @@ internal static class DadosCitadosPeloModelo
     public static string[] Todos(ConteudoDoModeloInput conteudo, FormularioSelecionado formulario, TermosSelecionados termos)
     {
         IEnumerable<DocumentoExigidoDoModeloInput> documentos = (conteudo.ConjuntoDeDocumentos?.TodosOsDocumentos() ?? []).Select(static c => c.Documento);
-        return [.. DasPartes(formulario.Itens.Entradas, formulario.Grupos.Entradas, conteudo.Paginas ?? [], termos.Entradas)
+        return [.. DasPartes(formulario.Itens.Entradas, formulario.Grupos.Entradas, formulario.EntradasDasPaginas, termos.Entradas)
             .Concat(documentos.SelectMany(static d => Do(d.Quando)))
             .Concat(documentos.Select(static d => d.PorOpcao?.DadoCodigo).OfType<string>())
             .Distinct(StringComparer.Ordinal)];

@@ -21,14 +21,14 @@ internal sealed class SelecaoDosTermosDoModelo(ITermoConsentimentoReader termoCo
             .ListarVersoesAsync([.. termosDoModelo.Select(static t => t.Termo?.VersaoId).OfType<Guid>().Distinct()], cancellationToken)
             .ConfigureAwait(false);
         Dictionary<Guid, VersaoTermoConsentimentoView> versaoPorId = versoes.ToDictionary(static v => v.VersaoId);
-        (List<int> indices, List<TermoExigidoInput> aCopiar) = SepararOsVigentes(termosDoModelo, versaoPorId);
+        (List<int?> indices, List<TermoExigidoInput> aCopiar) = SepararOsVigentes(termosDoModelo, versaoPorId);
         return new TermosSelecionados(EscritaDosTermos.Ler(aCopiar), versaoPorId, indices, aCopiar);
     }
 
-    private (List<int> Indices, List<TermoExigidoInput> ACopiar) SepararOsVigentes(
+    private (List<int?> Indices, List<TermoExigidoInput> ACopiar) SepararOsVigentes(
         IReadOnlyList<TermoExigidoInput> termosDoModelo, Dictionary<Guid, VersaoTermoConsentimentoView> versaoPorId)
     {
-        List<int> indices = [];
+        List<int?> indices = [];
         List<TermoExigidoInput> aCopiar = [];
         for (int i = 0; i < termosDoModelo.Count; i++)
         {
@@ -68,7 +68,7 @@ internal sealed class SelecaoDosTermosDoModelo(ITermoConsentimentoReader termoCo
 internal sealed record TermosSelecionados(
     TermosLidos Lidos,
     IReadOnlyDictionary<Guid, VersaoTermoConsentimentoView> VersaoPorId,
-    List<int> IndicesNoModelo,
+    List<int?> IndicesNoModelo,
     List<TermoExigidoInput> Entradas);
 
 /// <summary>Os termos resolvidos e as recusas, na posição do modelo.</summary>

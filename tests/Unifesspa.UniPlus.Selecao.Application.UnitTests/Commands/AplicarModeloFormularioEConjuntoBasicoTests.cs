@@ -8,7 +8,6 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
-using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Leituras;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
@@ -143,7 +142,7 @@ public sealed class AplicarModeloFormularioEConjuntoBasicoTests
         DadoColetadoInput[] enviados = [.. lidos.Select(static item => LerParaEscrita(JsonSerializer.SerializeToNode(item)!))];
 
         enviados.Select(static i => i.DadoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Dados);
-        (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(enviados, [], ConjuntoBasicoDaInscricao.Itens);
+        (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(enviados, []);
         erros.Should().BeEmpty();
     }
 
@@ -175,15 +174,72 @@ public sealed class AplicarModeloFormularioEConjuntoBasicoTests
         }
     }
 
-    [Fact(DisplayName = "O modelo de inscrição que altera um dado básico é recusado na posição do item no modelo")]
-    public async Task Handle_ModeloDeInscricaoComDadoBasicoAlterado_Recusa()
+    [Fact(DisplayName = "O modelo antigo recebe os dados básicos do código")]
+    public async Task Handle_ModeloComDadoBasicoAntigo_UsaConjuntoAtual()
     {
-        Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [Item("QUILOMBOLA", 0), Item("DATA_NASCIMENTO", 1, "DATA")]));
-
-        resultado.Errors.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        DadoColetadoInput retirado = Item("RETIRADO", 2) with { PaginaCodigo = ConjuntoBasicoDaInscricao.CodigoDaSecao };
+        DadoColetadoInput documento = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO");
+        documento = documento with
         {
-            Field = "modelo.itens[1]",
-            Error = new { Code = EstruturaFormularioErrorCodes.DadoBasicoAlterado },
-        });
+            Ordem = 0,
+            Apresentacao = documento.Apresentacao! with { Rotulo = "Rótulo antigo" },
+            Regras = documento.Regras! with { Restricoes = [new RestricaoValorInput("OPCOES_PERMITIDAS", Entradas: [new OpcoesCondicionadasInput(["CNH"])])] }
+        };
+        Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(
+            Modelo(PapelDoFormularioDeTeste.Inscricao, [documento, Item("DATA_NASCIMENTO", 1, "DATA"), retirado]));
+        resultado.IsSuccess.Should().BeTrue();
+        DadoColetado[] basicos = [.. _cenario.Processo.DadosColetados.OrderBy(static i => i.Ordem)];
+        basicos.Select(static i => (i.DadoCodigo, i.Ordem, i.Rotulo)).Should().Equal(
+            ConjuntoBasicoDaInscricao.Itens.Select(static i => (i.DadoCodigo!, i.Ordem!.Value, i.Apresentacao!.Rotulo!)));
+        basicos.Select(static i => i.Ordem).Should().Equal(Enumerable.Range(0, ConjuntoBasicoDaInscricao.Itens.Count));
+        basicos.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO").Restricoes.OfType<OpcoesPermitidas>()
+            .Single().ValoresCitados.Should().BeEquivalentTo("RG", "CIN");
     }
+    [Fact]
+    public async Task Handle_ItemQueCitaDadoRetirado_Recusa()
+    {
+        DadoColetadoInput retirado = Item("DOCUMENTO_IDENTIFICACAO_NUMERO", 0) with { PaginaCodigo = ConjuntoBasicoDaInscricao.CodigoDaSecao };
+        DadoColetadoInput cliente = ItemQueCita(Item("QUILOMBOLA", 1), "DOCUMENTO_IDENTIFICACAO_NUMERO", "IGUAL", "X");
+        Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [retirado, cliente]));
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Contain(
+            ("modelo.itens[1].regras.exibicao", "PredicadoDnf.DadoDesconhecido"));
+    }
+
+    [Fact]
+    public async Task Handle_GrupoDepoisDeGrupoRetirado_RecusaNaPosicaoGravada()
+    {
+        GrupoColetadoInput retirado = Composicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0)) with
+        { Codigo = "ANTIGO", PaginaCodigo = ConjuntoBasicoDaInscricao.CodigoDaSecao };
+        GrupoColetadoInput grupo = Composicao(ItemQueCita(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0), "DOCUMENTO_IDENTIFICACAO_NUMERO", "IGUAL", "X"));
+        Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [], grupos: [retirado, grupo]));
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Contain(
+            ("modelo.grupos[1].subitens[0].regras.exibicao", "PredicadoDnf.DadoDesconhecido"));
+    }
+
+    [Fact]
+    public async Task Handle_PaginaDepoisDaSecaoRetirada_RecusaNaPosicaoGravada()
+    {
+        ModeloFormularioView modelo = Modelo(PapelDoFormularioDeTeste.Inscricao, []);
+        PaginaDoFormularioInput invalida = EntradaDaPaginaDoFormularioDeTeste.Secao("OUTRA", 1).ComTitulo("").Construir();
+        modelo = modelo with { Conteudo = modelo.Conteudo with { Paginas = [ConjuntoBasicoDaInscricao.Secao, invalida] } };
+        Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(modelo);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Contain(
+            ("modelo.paginas[1].apresentacao.titulo", EstruturaFormularioErrorCodes.PaginaTituloInvalido));
+    }
+
+    [Fact]
+    public async Task Handle_SecaoAntigaCitaDerivadoSemRegra_AplicaSemExigirDerivacao()
+    {
+        ModeloFormularioView modelo = Modelo(PapelDoFormularioDeTeste.Inscricao, []);
+        PaginaDoFormularioInput secao = ConjuntoBasicoDaInscricao.Secao with
+        {
+            Exibicao = [[new CondicaoPrecondicaoInput("SEM_REGRA", "ALGUM_DE", JsonSerializer.SerializeToElement(new[] { "X" }))]],
+        };
+        modelo = modelo with { Conteudo = modelo.Conteudo with { Paginas = [secao, .. modelo.Conteudo.Paginas!] } };
+        Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(modelo);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        resultado.Value!.DerivacoesCopiadas.Should().BeEmpty();
+    }
+
 }
