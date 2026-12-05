@@ -105,9 +105,10 @@ public static class RetificarProcessoSeletivoCommandHandler
         ServicosDaRetificacao servicos,
         CancellationToken cancellationToken)
     {
-        DocumentoDaRetificacao doDocumento = new(
+        DocumentoDaRetificacao doDocumento = DocumentoDaRetificacao.DoProcesso(
             servicos.Comparacao.Comparar(baseDaRetificacao.VersaoVigente, lido.Documento.Documento),
-            PeriodosRetificados.Das(DeclaracoesDoDocumentoLidas.De(lido.Documento.Documento)));
+            PeriodosRetificados.Das(DeclaracoesDoDocumentoLidas.De(lido.Documento.Documento)),
+            processo);
 
         return servicos.Congelamento.CongelarAsync(
             processo, command.Edital, command.Ato, new RetificacaoPeloDocumento(baseDaRetificacao, doDocumento, lido.CiclosNovos),
