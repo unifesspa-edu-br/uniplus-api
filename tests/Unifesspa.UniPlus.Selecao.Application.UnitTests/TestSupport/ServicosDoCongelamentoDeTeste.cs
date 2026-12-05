@@ -387,7 +387,8 @@ internal sealed class ServicosDoCongelamentoDeTeste
         new LeituraDaVersaoPublicadaDoPainel(Repositorio, Codecs, new LeituraDasVersoesPublicadas(Repositorio, Codecs)),
         new LeituraDosCadastrosDoPainel(
             Repositorio, Contextos(), Corretores(), TiposDeAtoUnicos(), new LeituraDasPrecedenciasDosCadastros(Precedencias), MunicipiosNoGeo()),
-        MotivosEscolhidos, Catalogos(), Microsoft.Extensions.Options.Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = LimiteDeMunicipios }));
+        MotivosEscolhidos, Catalogos(), Microsoft.Extensions.Options.Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = LimiteDeMunicipios }),
+        Recopia());
 
     public Task<Result<ConformidadeProcessoSeletivoDto>> ConformidadeAsync(ObterConformidadeProcessoSeletivoQuery consulta) =>
         ObterConformidadeProcessoSeletivoQueryHandler.Handle(consulta, Repositorio, Avaliacao(), CancellationToken.None);

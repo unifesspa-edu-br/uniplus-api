@@ -35,6 +35,19 @@ internal static class ItensDoFormularioNoDocumento
         return caminhos;
     }
 
+    /// <summary>O caminho no documento de cada dado coletado pelo formulário da posição dada: o dado que outro formulário coleta não conta.</summary>
+    public static IReadOnlyDictionary<string, string> CaminhosDoFormulario(ProcessoSeletivo processo, int posicaoDoFormulario)
+    {
+        FormularioComOsSeusItens formulario = De(processo)[posicaoDoFormulario];
+        Dictionary<string, string> caminhos = new(StringComparer.Ordinal);
+        foreach (ItemNoDocumento campo in formulario.Itens.Concat(formulario.Grupos.SelectMany(static g => g.Campos)))
+        {
+            caminhos.TryAdd(campo.Item.DadoCodigo, campo.Caminho);
+        }
+
+        return caminhos;
+    }
+
     private static FormularioComOsSeusItens DoFormulario(ProcessoSeletivo processo, FormularioProcesso formulario, int posicaoDoFormulario)
     {
         string caminho = $"formularios[{posicaoDoFormulario}]";

@@ -34,11 +34,13 @@ public static class PendenciasDosFormularios
         return historico.Falha ?? (historico.Dados?.PrimeiroDaInscricaoQueDeixaDeSerColetado(
             configuracao.Coleta.Itens.Where(f => f.FormularioId is { } id && daInscricao.Contains(id)),
             configuracao.Coleta.GruposColetados.Where(g => g.FormularioId is { } id && daInscricao.Contains(id))) is { } retirado
-            ? new DomainError(
-                RetificacaoErrorCodes.DadoJaColetadoRemovido,
-                $"O dado '{retirado}' já é coletado pelos formulários da inscrição do edital publicado: a retificação não o retira deles nem o passa de item para campo de grupo, ou de um grupo para outro.")
+            ? DadoJaColetadoRemovido(retirado)
             : null);
     }
+
+    internal static DomainError DadoJaColetadoRemovido(string retirado) => new(
+        RetificacaoErrorCodes.DadoJaColetadoRemovido,
+        $"O dado '{retirado}' já é coletado pelos formulários da inscrição do edital publicado: a retificação não o retira deles nem o passa de item para campo de grupo, ou de um grupo para outro.");
 
     /// <summary>
     /// A obrigatoriedade dos formulários, conferida como a regra de formulários por fase a declara (UNI-REQ-0144):
@@ -95,36 +97,6 @@ public static class PendenciasDosFormularios
             ColetaDoFormulario.DosFormularios(configuracao),
             configuracao.Cronograma.CronogramaFases,
             configuracao.Origem);
-
-    /// <summary>
-    /// Os formulários da inscrição coletam, juntos, todo o conjunto básico de dados do candidato, na seção
-    /// reservada: a escrita o garante, e a publicação recusa o conjunto a que falta algum dado básico nela.
-    /// </summary>
-    internal static DomainError? PendenciaDoConjuntoBasico(ConfiguracaoDeclarada configuracao)
-    {
-        if (configuracao.DaInscricao().Count == 0)
-        {
-            return null;
-        }
-
-        HashSet<string> coletados = DadosColetadosNaSecaoDosDadosBasicos(configuracao);
-        int faltam = ConjuntoBasicoDaInscricao.Dados.Count(f => !coletados.Contains(f));
-        return faltam == 0
-            ? null
-            : new DomainError(
-                FormularioProcessoErrorCodes.InscricaoSemConjuntoBasico,
-                $"Os formulários da inscrição não coletam {faltam} dos dados básicos do candidato. Grave de novo o formulário e, depois, os itens dele: a gravação repõe a seção dos dados básicos.");
-    }
-
-    private static HashSet<string> DadosColetadosNaSecaoDosDadosBasicos(ConfiguracaoDeclarada configuracao)
-    {
-        IReadOnlySet<Guid> daInscricao = configuracao.IdsDaInscricao();
-        return new(
-            configuracao.Coleta.Itens.Where(f => f.FormularioId is { } id && daInscricao.Contains(id)
-                    && string.Equals(f.PaginaCodigo, ConjuntoBasicoDaInscricao.CodigoDaSecao, StringComparison.Ordinal))
-                .Select(static f => f.DadoCodigo),
-            StringComparer.Ordinal);
-    }
 
     /// <summary>
     /// Com inscrição própria e cálculo local pelas notas do ENEM, algum formulário da inscrição pede a todo

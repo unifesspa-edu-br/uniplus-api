@@ -40,6 +40,19 @@ public sealed class ObterConformidadeDoRascunhoQueryHandlerTests
         resultado.Value.Revisao.Should().Be(rascunho.ETag);
     }
 
+    [Fact(DisplayName = "O painel do rascunho não grava o rascunho nem o processo e não gera evento, mesmo com a recópia do conjunto básico")]
+    public async Task Painel_NaoGravaENaoGeraEvento()
+    {
+        RascunhoDeProcessoSeletivo rascunho = _cenario.Rascunho.ExisteUmRascunhoNaRevisao1(CenarioDoRascunho.Ceps);
+
+        await _cenario.PainelAsync(rascunho.Id);
+
+        _cenario.Rascunho.Rascunhos.DidNotReceiveWithAnyArgs().Remover(default!);
+        await _cenario.Rascunho.Rascunhos.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+        _cenario.Servicos.Repositorio.ReceivedCalls().Should().NotContain(chamada => chamada.GetMethodInfo().Name.StartsWith("Adicionar", StringComparison.Ordinal)
+            || chamada.GetMethodInfo().Name.StartsWith("Remover", StringComparison.Ordinal));
+    }
+
     [Fact(DisplayName = "O painel de documento sem tipo de processo nem origem dos candidatos mostra os dois itens da identificação pendentes")]
     public async Task Painel_SemTipoNemOrigem_MostraOsItensDaIdentificacaoPendentes()
     {

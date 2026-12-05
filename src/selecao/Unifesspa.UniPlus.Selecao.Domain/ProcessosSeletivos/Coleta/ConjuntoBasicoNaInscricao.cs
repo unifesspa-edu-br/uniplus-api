@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>
 /// Quem guarda o conjunto básico de dados do candidato (UNI-REQ-0151) quando a inscrição tem mais de um
 /// formulário: cada dado é coletado por um só formulário do processo, e o conjunto fica em um só dos
-/// formulários da inscrição. A falta de dado básico nos formulários da inscrição é recusa da publicação, e não desta regra.
+/// formulários da inscrição. A falta de dado básico não é recusa desta regra: a publicação e a retificação recopiam o conjunto no formulário que o guarda.
 /// </summary>
 public static class ConjuntoBasicoNaInscricao
 {

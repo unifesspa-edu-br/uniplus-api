@@ -163,6 +163,19 @@ public sealed class GrupoColetado : EntityBase, IParteDoProcesso
         }
     }
 
+    internal void DeslocarOrdem(int ordem)
+    {
+        if (Ordem != ordem) Ordem = ordem;
+    }
+
+    /// <summary>Uma cópia solta do grupo, só para conferir como ficaria a ordem; nunca entra no processo.</summary>
+    internal GrupoColetado ComOrdem(int ordem)
+    {
+        GrupoColetado copia = (GrupoColetado)MemberwiseClone();
+        copia.Ordem = ordem;
+        return copia;
+    }
+
     internal void VincularFormulario(FormularioProcesso formulario)
     {
         FormularioId = formulario.Id;

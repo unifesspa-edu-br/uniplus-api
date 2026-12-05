@@ -37,7 +37,7 @@ public sealed class RecopiaAoCongelar(IResolvedorDaUnidadeResponsavel unidadeRes
         }
 
         Result<ProtecaoVigenteDoProcesso> recopia = await RecopiarCopiasEUnidadesAsync(
-            processo, catalogo, publicadas.Value?.DadosJaColetados, origem.CongeladoNaVersaoVigente, municipios, cancellationToken)
+            processo, catalogo, publicadas.Value?.DadosJaColetados, origem.CongeladoNaVersaoVigente, municipios, origem.DeclaracaoConferida(processo), cancellationToken)
             .ConfigureAwait(false);
         return recopia.IsFailure
             ? Result<RecopiadoAoCongelar>.ValidationFailure(recopia.Errors)
@@ -50,9 +50,10 @@ public sealed class RecopiaAoCongelar(IResolvedorDaUnidadeResponsavel unidadeRes
         IReadOnlySet<string>? dadosJaColetados,
         CongeladoNaVersaoVigente? daVersaoVigente,
         MunicipiosConferidosNoGeo municipios,
+        ConfiguracaoDeclarada conferida,
         CancellationToken cancellationToken)
     {
-        Result<CopiasConferidas> copias = ReconferenciaDasCopiasDoItem.Conferir(processo, catalogo.Dados, dadosJaColetados, catalogo.DescricoesDasModalidades);
+        Result<CopiasConferidas> copias = ReconferenciaDosItensAoCongelar.Conferir(processo, catalogo, dadosJaColetados, conferida);
         Result<IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot>> unidades = await ReconferenciaDasUnidadesDasFases
             .ConferirAsync(processo, unidadeResponsavelResolvedor, cancellationToken)
             .ConfigureAwait(false);
@@ -75,7 +76,7 @@ public sealed class RecopiaAoCongelar(IResolvedorDaUnidadeResponsavel unidadeRes
         ProtecaoVigenteDoProcesso protecao,
         MunicipiosConferidosNoGeo municipios)
     {
-        Result recopiado = processo.RecopiarAoCongelar(new CopiasDoCongelamento(copias.Copias, copias.DadosJaColetados, unidades, protecao.Exigencias, municipios));
+        Result recopiado = processo.RecopiarAoCongelar(new CopiasDoCongelamento(copias.Copias, copias.DadosJaColetados, unidades, protecao.Exigencias, municipios, copias.ConjuntoBasico));
 
         return recopiado.IsSuccess
             ? Result<ProtecaoVigenteDoProcesso>.Success(protecao)

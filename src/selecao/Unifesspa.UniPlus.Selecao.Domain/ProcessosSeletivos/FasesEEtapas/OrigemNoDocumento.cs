@@ -21,6 +21,11 @@ public sealed record OrigemNoDocumento
 
     private readonly IReadOnlyList<ProcedimentosInformadosNoLugar> _procedimentosInformados;
 
+    private readonly IReadOnlyDictionary<object, int> _posicoesDasPartes;
+
+    /// <summary>A posição de origem das posições canônicas que o documento não trouxe: o que o congelamento acrescenta à coleta.</summary>
+    internal const int SemOrigem = -1;
+
     internal OrigemNoDocumento(IReadOnlyDictionary<string, IReadOnlyList<int>> posicoesDeOrigem, IReadOnlyList<ParteRecusada> partesRecusadas)
         : this(posicoesDeOrigem, partesRecusadas, [])
     {
@@ -29,7 +34,8 @@ public sealed record OrigemNoDocumento
     private OrigemNoDocumento(
         IReadOnlyDictionary<string, IReadOnlyList<int>> posicoesDeOrigem,
         IReadOnlyList<ParteRecusada> partesRecusadas,
-        IReadOnlyList<ProcedimentosInformadosNoLugar> procedimentosInformados)
+        IReadOnlyList<ProcedimentosInformadosNoLugar> procedimentosInformados,
+        IReadOnlyDictionary<object, int>? posicoesDasPartes = null)
     {
         ArgumentNullException.ThrowIfNull(posicoesDeOrigem);
         ArgumentNullException.ThrowIfNull(partesRecusadas);
@@ -37,7 +43,41 @@ public sealed record OrigemNoDocumento
         _posicoesDeOrigem = posicoesDeOrigem;
         PartesRecusadas = partesRecusadas;
         _procedimentosInformados = procedimentosInformados;
+        _posicoesDasPartes = posicoesDasPartes ?? new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
     }
+
+    /// <summary>A posição no documento de cada parte adotada da coleta (item, grupo, campo de grupo e página), por referência da entidade.</summary>
+    internal IReadOnlyDictionary<object, int> PosicoesDasPartes => _posicoesDasPartes;
+
+    /// <summary>
+    /// A origem das listas da coleta e a posição de cada parte adotada, para as conferências que roda depois de a recópia refazer
+    /// a coleta: a lista guarda, em cada posição canônica, a posição no documento ou <see cref="SemOrigem"/>.
+    /// </summary>
+    internal static OrigemNoDocumento DasPartes(
+        IReadOnlyDictionary<string, IReadOnlyList<int>> listas, IReadOnlyDictionary<object, int> posicoesDasPartes) =>
+        new(listas, [], [], posicoesDasPartes);
+
+    /// <summary>
+    /// A mesma origem com as listas da coleta refeitas: as listas de itens, grupos, campos e páginas dos formulários são
+    /// substituídas pelas dadas; as demais, inclusive a dos termos, ficam como estão.
+    /// </summary>
+    internal OrigemNoDocumento ComAsListasDaColeta(IReadOnlyDictionary<string, IReadOnlyList<int>> refeitas)
+    {
+        ArgumentNullException.ThrowIfNull(refeitas);
+
+        Dictionary<string, IReadOnlyList<int>> listas = _posicoesDeOrigem
+            .Where(static lista => !DaColetaDoFormulario(lista.Key))
+            .ToDictionary(static lista => lista.Key, static lista => lista.Value, StringComparer.Ordinal);
+        foreach ((string nome, IReadOnlyList<int> posicoes) in refeitas)
+        {
+            listas[nome] = posicoes;
+        }
+
+        return new(listas, PartesRecusadas, _procedimentosInformados, _posicoesDasPartes);
+    }
+
+    private static bool DaColetaDoFormulario(string lista) =>
+        lista.StartsWith("formularios[", StringComparison.Ordinal) && !lista.EndsWith(".termos", StringComparison.Ordinal);
 
     /// <summary>As partes que a leitura recusou, na ordem em que o documento as traz.</summary>
     public IReadOnlyList<ParteRecusada> PartesRecusadas { get; }
@@ -71,7 +111,7 @@ public sealed record OrigemNoDocumento
 
         ParteRecusada parte = new(campo, null, 0, new FieldError(PonteiroNoDocumento.Converter(campo, Identidade), causa));
 
-        return new(_posicoesDeOrigem, [.. PartesRecusadas, parte], _procedimentosInformados);
+        return new(_posicoesDeOrigem, [.. PartesRecusadas, parte], _procedimentosInformados, _posicoesDasPartes);
     }
 
     /// <summary>Se a leitura recusou alguma parte no caminho dado: a lista (<c>fases</c>) ou o campo (<c>fases[1].unidadeResponsavel</c>).</summary>
@@ -127,7 +167,21 @@ public sealed record OrigemNoDocumento
         return new(
             blocos.SelectMany(static bloco => bloco._posicoesDeOrigem).ToDictionary(static lista => lista.Key, static lista => lista.Value, StringComparer.Ordinal),
             [.. blocos.SelectMany(static bloco => bloco.PartesRecusadas)],
-            [.. blocos.SelectMany(static bloco => bloco._procedimentosInformados)]);
+            [.. blocos.SelectMany(static bloco => bloco._procedimentosInformados)],
+            blocos.SelectMany(static bloco => bloco._posicoesDasPartes).ToDictionary(static parte => parte.Key, static parte => parte.Value, ReferenceEqualityComparer.Instance));
+    }
+
+    /// <summary>
+    /// Se o documento recebido trouxe o item que a declaração entrega na posição canônica dada. Falso só quando a origem guarda a lista
+    /// e aquela posição não veio do documento: a parte que o congelamento acrescentou. A posição fora da lista é defeito de quem a emitiu.
+    /// </summary>
+    public bool TemPosicaoDeOrigem(string lista, int posicaoCanonica)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(lista);
+
+        return !_posicoesDeOrigem.TryGetValue(lista, out IReadOnlyList<int>? posicoes)
+            || (uint)posicaoCanonica >= (uint)posicoes.Count
+            || posicoes[posicaoCanonica] != SemOrigem;
     }
 
     /// <summary>A posição, na lista do documento recebido, do item que a declaração entrega na posição canônica dada.</summary>
@@ -140,16 +194,18 @@ public sealed record OrigemNoDocumento
             return posicaoCanonica;
         }
 
-        return (uint)posicaoCanonica < (uint)posicoes.Count
+        return (uint)posicaoCanonica < (uint)posicoes.Count && posicoes[posicaoCanonica] != SemOrigem
             ? posicoes[posicaoCanonica]
             : throw new ArgumentOutOfRangeException(
                 nameof(posicaoCanonica), posicaoCanonica, $"A lista '{lista}' não tem a posição canônica {posicaoCanonica} na origem.");
     }
 
     /// <summary>
-    /// As posições canônicas da lista, de 0 a <paramref name="quantidade"/> menos 1, na ordem em que o documento recebido as trouxe.
-    /// A lista que a origem não guarda já está na ordem do documento.
+    /// As posições canônicas da lista, de 0 a <paramref name="quantidade"/> menos 1, na ordem em que o documento recebido as trouxe; as
+    /// que o documento não trouxe vêm depois, na ordem da configuração. A lista que a origem não guarda já está na ordem do documento.
     /// </summary>
     public IEnumerable<int> NaOrdemDeOrigem(string lista, int quantidade) =>
-        Enumerable.Range(0, quantidade).OrderBy(posicaoCanonica => PosicaoDeOrigem(lista, posicaoCanonica));
+        Enumerable.Range(0, quantidade)
+            .OrderBy(posicaoCanonica => TemPosicaoDeOrigem(lista, posicaoCanonica) ? 0 : 1)
+            .ThenBy(posicaoCanonica => TemPosicaoDeOrigem(lista, posicaoCanonica) ? PosicaoDeOrigem(lista, posicaoCanonica) : posicaoCanonica);
 }

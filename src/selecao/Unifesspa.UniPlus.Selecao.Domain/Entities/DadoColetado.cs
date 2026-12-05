@@ -1,10 +1,13 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
+using System.Text.Json;
+
 using Enums;
 
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
@@ -237,6 +240,39 @@ public sealed class DadoColetado : EntityBase, IParteDoProcesso
         Restricoes = regras.Restricoes;
         Impedimento = regras.Impedimento;
         _precondicoes.AddRange(CondicaoPrecondicaoDado.DaExibicao(regras.Exibicao, Id));
+    }
+
+    internal void AdotarDoConjuntoBasico(DadoColetado novo)
+    {
+        if (Ordem != novo.Ordem) Ordem = novo.Ordem;
+        if (!string.Equals(PaginaCodigo, novo.PaginaCodigo, StringComparison.Ordinal)) PaginaCodigo = novo.PaginaCodigo;
+        if (Apresentacao != novo.Apresentacao) AdotarApresentacao(novo.Apresentacao);
+        if (MesmasRegras(novo)) return;
+        _precondicoes.Clear();
+        AdotarRegras(novo.Regras);
+    }
+
+    private bool MesmasRegras(DadoColetado outro) =>
+        string.Equals(JsonSerializer.Serialize(EntradaDeRegras.ParaEntrada(Regras)),
+            JsonSerializer.Serialize(EntradaDeRegras.ParaEntrada(outro.Regras)), StringComparison.Ordinal);
+
+    internal void DeslocarOrdem(int ordem)
+    {
+        if (Ordem != ordem) Ordem = ordem;
+    }
+
+    internal bool TemOConteudoDoConjunto(DadoColetado novo) =>
+        Ordem == novo.Ordem
+        && string.Equals(PaginaCodigo, novo.PaginaCodigo, StringComparison.Ordinal)
+        && Apresentacao == novo.Apresentacao
+        && MesmasRegras(novo);
+
+    /// <summary>Uma cópia solta do item, só para conferir como ficaria a ordem; nunca entra no processo.</summary>
+    internal DadoColetado ComOrdem(int ordem)
+    {
+        DadoColetado copia = (DadoColetado)MemberwiseClone();
+        copia.Ordem = ordem;
+        return copia;
     }
 
     /// <summary>

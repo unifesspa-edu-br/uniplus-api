@@ -90,7 +90,10 @@ internal static class EscritaDosItens
         }
 
         (RegrasDoCampo regras, List<FieldError> erros) = ConferirSemanticaDasRegras(input, dado.Value!, configuracao, contexto);
-        return CriarComAsCopiasDoCatalogo(input, configuracao.TipoDeCampo, regras, dado.Value!, erros);
+        Result<DadoColetado> item = CriarComAsCopiasDoCatalogo(input, configuracao.TipoDeCampo, regras, dado.Value!);
+        return erros.Count == 0
+            ? item
+            : Result<DadoColetado>.ValidationFailure([.. erros, .. item.IsFailure ? item.Errors : []]);
     }
 
     /// <summary>
@@ -136,21 +139,16 @@ internal static class EscritaDosItens
     }
 
     /// <summary>
-    /// O item criado com as cópias tiradas do catálogo. As recusas do próprio item (coerência das
-    /// restrições com o campo, autorreferência, ajuda) são acumuladas na mesma resposta que as semânticas.
+    /// O item criado com as cópias tiradas do catálogo, sem conferir as regras contra o catálogo. As recusas do próprio item
+    /// (coerência das restrições com o campo, autorreferência, ajuda) saem no resultado.
     /// </summary>
-    private static Result<DadoColetado> CriarComAsCopiasDoCatalogo(
-        DadoColetadoInput input, TipoDeCampo tipoDeCampo, RegrasDoCampo regras, DadoCandidatoView dado, List<FieldError> erros)
-    {
-        Result<DadoColetado> item = DadoColetado.Criar(
+    internal static Result<DadoColetado> CriarComAsCopiasDoCatalogo(
+        DadoColetadoInput input, TipoDeCampo tipoDeCampo, RegrasDoCampo regras, DadoCandidatoView dado) =>
+        DadoColetado.Criar(
             input.DadoCodigo,
             input.Ordem,
             input.PaginaCodigo,
             EntradaDeRegras.Apresentacao(input.Apresentacao, tipoDeCampo),
             regras,
             VocabularioDeDados.CopiaNoCatalogo(dado));
-        return erros.Count == 0
-            ? item
-            : Result<DadoColetado>.ValidationFailure([.. erros, .. item.IsFailure ? item.Errors : []]);
-    }
 }

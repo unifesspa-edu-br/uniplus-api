@@ -46,21 +46,13 @@ internal static class SecaoDadosBasicosDoProcesso
 
         bool regravaGrupos = command.Grupos is null && SecaoGanhaBasicos(processo, formulario);
         (IReadOnlyList<DadoColetadoInput> itens, IReadOnlyList<GrupoColetadoInput> grupos, List<FieldError> recusas) = ConjuntoBasicoDaInscricao.MesclarItens(
-            command.Itens, regravaGrupos ? Grupos(processo, formulario) : command.Grupos ?? [], ItensBasicosGravados(processo, formulario));
+            command.Itens, regravaGrupos ? EntradasDoFormulario.Grupos(processo, formulario) : command.Grupos ?? [], ItensBasicosGravados(processo, formulario));
         return new ColetaMesclada(itens, grupos, recusas, regravaGrupos);
     }
 
     private static IReadOnlyList<DadoColetadoInput> ItensBasicosGravados(ProcessoSeletivo processo, FormularioProcesso formulario) =>
         [.. processo.DadosColetados.Where(d => d.FormularioId == formulario.Id && d.PaginaCodigo == ConjuntoBasicoDaInscricao.CodigoDaSecao
-            && ConjuntoBasicoDaInscricao.Dados.Contains(d.DadoCodigo)).Select(Entrada)];
-
-    /// <summary>Os grupos gravados no formulário, na forma de entrada.</summary>
-    private static IReadOnlyList<GrupoColetadoInput> Grupos(ProcessoSeletivo processo, FormularioProcesso formulario) =>
-        [.. processo.GruposColetados
-            .Where(g => g.FormularioId == formulario.Id)
-            .Select(static g => new GrupoColetadoInput(
-                g.Codigo, g.Ordem, g.Rotulo, EntradaDeRegras.ParaEntrada(g.Ocorrencias), EntradaDeRegras.ParaEntrada(g.Regras),
-                [.. g.Subitens.Select(Entrada)], g.PaginaCodigo))];
+            && ConjuntoBasicoDaInscricao.Dados.Contains(d.DadoCodigo)).Select(EntradasDoFormulario.Entrada)];
 
     /// <summary>
     /// A seção gravada ganha itens básicos na próxima gravação: ela já tem algum, mas não todos. O
@@ -76,7 +68,4 @@ internal static class SecaoDadosBasicosDoProcesso
         return naSecao > 0 && naSecao < ConjuntoBasicoDaInscricao.Dados.Count;
     }
 
-    /// <summary>O item gravado na forma de entrada.</summary>
-    private static DadoColetadoInput Entrada(DadoColetado dado) =>
-        new(dado.DadoCodigo, dado.Ordem, EntradaDeRegras.ParaEntrada(dado.Apresentacao), EntradaDeRegras.ParaEntrada(dado.Regras), dado.PaginaCodigo);
 }
