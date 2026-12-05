@@ -26,7 +26,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// corrida pelos índices (a violação 23505 é traduzida em <c>CodigoJaExiste</c> ou
 /// <c>NomeJaExiste</c> conforme a constraint).</para>
 /// <para>Dado institucional sem PII (LGPD inaplicável). A remoção é sempre
-/// soft-delete e nunca bloqueada por referência.</para>
+/// soft-delete e é recusada quando um processo seletivo não excluído cita o cadastro.</para>
 /// <para>
 /// <c>Descricao</c> é <b>obrigatória</b> (ADR-0116): serve também como a
 /// descrição por valor exigida pela spec para o dado <c>TIPO_DEFICIENCIA</c>

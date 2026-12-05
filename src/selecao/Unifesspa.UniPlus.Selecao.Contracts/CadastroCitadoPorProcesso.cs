@@ -11,4 +11,5 @@ public enum CadastroCitadoPorProcesso
     CondicaoDeAtendimento,
     RecursoDeAtendimento,
     Unidade,
+    TipoDeDeficiencia,
 }

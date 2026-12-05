@@ -20,6 +20,7 @@ internal static class ConsultasDeCadastrosCitados
         [CadastroCitadoPorProcesso.ReferenciaDemografica] = Demografia,
         [CadastroCitadoPorProcesso.CondicaoDeAtendimento] = Condicao,
         [CadastroCitadoPorProcesso.RecursoDeAtendimento] = Recurso,
+        [CadastroCitadoPorProcesso.TipoDeDeficiencia] = Deficiencia,
     };
 
     internal static IQueryable<Guid> Consultar(UniPlusDbContext contexto, CadastroCitadoPorProcesso cadastro, Guid id) =>
@@ -53,6 +54,12 @@ internal static class ConsultasDeCadastrosCitados
         from a in c.Set<AtendimentoEspecializado>().AsNoTracking()
         join item in c.Set<CondicaoOfertada>().AsNoTracking() on a.Id equals item.AtendimentoEspecializadoId
         where item.CondicaoOrigemId == id
+        select a.ProcessoSeletivoId;
+
+    private static IQueryable<Guid> Deficiencia(UniPlusDbContext c, Guid id) =>
+        from a in c.Set<AtendimentoEspecializado>().AsNoTracking()
+        join item in c.Set<DeficienciaAtendida>().AsNoTracking() on a.Id equals item.AtendimentoEspecializadoId
+        where item.TipoDeficienciaOrigemId == id
         select a.ProcessoSeletivoId;
 
     private static IQueryable<Guid> Recurso(UniPlusDbContext c, Guid id) =>

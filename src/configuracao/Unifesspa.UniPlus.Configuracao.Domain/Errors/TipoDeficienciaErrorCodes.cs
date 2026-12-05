@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.Errors;
 // Mapeamentos esperados em ConfiguracaoDomainErrorRegistration (UNI-REQ-0012):
 //   CodigoJaExiste        → 409 Conflict
 //   NomeJaExiste          → 409 Conflict
+//   RemocaoBloqueadaPorProcessoSeletivo → 409 Conflict
 //   CodigoObrigatorio     → 422 UnprocessableEntity
 //   CodigoFormatoInvalido → 422 UnprocessableEntity
 //   NomeObrigatorio       → 422 UnprocessableEntity
@@ -24,5 +25,6 @@ public static class TipoDeficienciaErrorCodes
     /// <summary>Descrição ausente (ADR-0116): serve à descrição por valor do dado <c>TIPO_DEFICIENCIA</c>.</summary>
     public const string DescricaoObrigatoria = "TipoDeficiencia.DescricaoObrigatoria";
     public const string DescricaoTamanho = "TipoDeficiencia.DescricaoTamanho";
+    public const string RemocaoBloqueadaPorProcessoSeletivo = "TipoDeficiencia.RemocaoBloqueadaPorProcessoSeletivo";
     public const string NaoEncontrado = "TipoDeficiencia.NaoEncontrado";
 }

@@ -58,6 +58,12 @@ internal static class TipoDeficienciaErrorMappings
                 "uniplus.configuracao.tipo_deficiencia.descricao_tamanho",
                 "Tamanho da descrição do tipo de deficiência inválido")),
 
+        new(TipoDeficienciaErrorCodes.RemocaoBloqueadaPorProcessoSeletivo,
+            new DomainErrorMapping(
+                StatusCodes.Status409Conflict,
+                "uniplus.configuracao.tipo_deficiencia.remocao_bloqueada_por_processo_seletivo",
+                "Tipo de deficiência citado por processo seletivo")),
+
         new(TipoDeficienciaErrorCodes.NaoEncontrado,
             new DomainErrorMapping(
                 StatusCodes.Status404NotFound,
