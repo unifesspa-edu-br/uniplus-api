@@ -88,7 +88,7 @@ public sealed class AplicarModelosPsrMedicina2027Tests
             ProcessoSeletivo processo = await AplicarInscricaoEHabilitacaoAsync(SementePsrMedicina2027.ModeloDeInscricaoSemProva, ofertarAtendimento: false);
             JsonElement campo = await LerCampoDaInscricaoAsync(processo.Id, "MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO");
             campo.GetProperty("apresentacao").GetProperty("ajuda").GetString().Should()
-                .Be("Vale ter residido pelo menos um ano ininterrupto num dos municípios listados no edital, entre dezembro de 2024 e dezembro de 2026.");
+                .Be("Como você concluiu o ensino médio por certificação, deverá comprovar residência ininterrupta de 12 meses na região no período de dezembro de 2024 a dezembro de 2026.");
         });
 
     [Fact(DisplayName = "No processo sem prova e sem atendimento especializado, o tipo de deficiência da inscrição oferece os tipos ativos do cadastro")]
@@ -134,8 +134,9 @@ public sealed class AplicarModelosPsrMedicina2027Tests
 
     private static void AfirmarCamposDoFadaEDoAtendimento(ProcessoSeletivo processo)
     {
+        processo.Campos.Select(static c => c.DadoCodigo).Should().NotContain("CAMINHO_FATOR_ATENUACAO");
         processo.Campos.Select(static c => c.DadoCodigo).Should().Contain(
-            ["CAMINHO_FATOR_ATENUACAO", "MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO", "MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO"]);
+            ["MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO", "MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO"]);
         processo.Campos.Select(static c => c.DadoCodigo).Should().Contain(
             ["SOLICITA_ATENDIMENTO_ESPECIALIZADO", "CONDICAO_ATENDIMENTO", "DESCRICAO_OUTRA_CONDICAO_ATENDIMENTO", "RECURSO_ACESSIBILIDADE"]);
     }
