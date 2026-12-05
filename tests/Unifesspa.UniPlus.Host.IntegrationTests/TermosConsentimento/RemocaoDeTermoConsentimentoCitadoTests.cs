@@ -90,7 +90,7 @@ public sealed class RemocaoDeTermoConsentimentoCitadoTests(MonolitoPostgresFixtu
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        TermoConsentimento termo = TermoConsentimento.Criar($"Termo {Guid.NewGuid():N}", "Texto", "Lei", null).Value!;
+        TermoConsentimento termo = TermoConsentimento.Criar($"Termo {Guid.NewGuid():N}", "Texto", "Lei").Value!;
         if (promover)
             Promover(termo);
         banco.Add(termo);

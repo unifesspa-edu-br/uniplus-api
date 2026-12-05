@@ -168,12 +168,11 @@ internal static class ManifestoDeExigenciasDadosEFormulario
             ]),
 
         [typeof(TermoExigidoFormulario)] = (
-            ["Codigo", "Ordem", "TermoId", "VersaoId", "TermoCodigo", "VersaoNumero", "Nome", "Texto", "BaseLegal", "FormaAceite", "HashVersao", "Exibicao", "Obrigatoriedade"],
+            ["Codigo", "Ordem", "TermoId", "VersaoId", "TermoCodigo", "VersaoNumero", "Nome", "Texto", "BaseLegal", "HashVersao", "Exibicao", "Obrigatoriedade"],
             [
                 ("ProcessoSeletivoId", "FK interna — reconstruída junto com o grafo, nunca congelada (ADR-0110 D2)."),
                 ("DadosCitados", "Derivada da exibição e da obrigatoriedade — recomputada, nunca persistida."),
                 ("Condicoes", "Derivada da exibição e da obrigatoriedade — recomputada, nunca persistida."),
-                ("SemFormaDeAceite", "Derivada de FormaAceite — congelá-la duplicaria a fonte de verdade."),
                 ("FormularioId", "FK interna — o termo é congelado dentro do formulário que o exige, e o vínculo é reconstruído junto com o grafo."),
             ]),
 

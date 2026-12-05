@@ -184,7 +184,6 @@ internal static class ItensDoChecklistDoEnvelopeFechado
         "formulario_edicao_enem_sem_classificacao_enem",
         "dado_coletavel_sem_valores_ofertados",
         "dado_coletavel_municipio_citado_fora_da_area_do_fada",
-        "termo_exigido_sem_forma_de_aceite",
         "formulario_inscricao_ausente",
         "importacao_do_resultado",
         "formulario_pos_importacao_sem_obrigatorio",

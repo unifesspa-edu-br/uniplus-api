@@ -152,25 +152,15 @@ public sealed class OpenApiEndpointTests : IClassFixture<ConfiguracaoApiFactory>
     public Task OrigemDataFaseCodigo_EComponenteDeTextoComEnum() =>
         ConferirComponenteDeCodigosAsync("OrigemDataFaseCodigo", ["NO_EDITAL", "NA_EXECUCAO"]);
 
-    [Fact(DisplayName = "O código da forma de aceite é componente de texto com enum, sem o valor nenhuma")]
-    public Task FormaAceiteCodigo_EComponenteDeTextoComEnum() =>
-        ConferirComponenteDeCodigosAsync(
-            "FormaAceiteCodigo", ["A_DEFINIR", "REGISTRO_SEM_ENDERECO_IP", "REGISTRO_COM_ENDERECO_IP"]);
-
-    [Theory(DisplayName = "O código da resposta de fase e de termo referencia o componente do enum")]
+    [Theory(DisplayName = "O código da resposta de fase referencia o componente do enum")]
     [InlineData("OrigemDataFase", "origemData", "OrigemDataFaseCodigo", "TipoFaseDto")]
-    [InlineData("FormaAceite", "formaAceiteRascunho", "FormaAceiteCodigo", "TermoConsentimentoDto")]
-    [InlineData("FormaAceite", "formaAceiteRascunho", "FormaAceiteCodigo", "TermoConsentimentoResumoDto")]
-    [InlineData("FormaAceite", "formaAceite", "FormaAceiteCodigo", "TermoConsentimentoVersaoDto")]
-    public Task RespostaDeFaseETermo_ReferenciaOComponenteDoEnum(string resposta, string campo, string componente, string dto) =>
+    public Task RespostaDeFase_ReferenciaOComponenteDoEnum(string resposta, string campo, string componente, string dto) =>
         ConferirReferenciaDaRespostaAsync(resposta, campo, componente, dto);
 
     [Theory(DisplayName = "Os pedidos de fase e de termo documentam o código com o componente dos códigos")]
     [InlineData("CriarTipoFaseCommand", "origemData", "OrigemDataFaseCodigo")]
     [InlineData("AtualizarTipoFaseCommand", "origemData", "OrigemDataFaseCodigo")]
-    [InlineData("CriarTermoConsentimentoCommand", "formaAceiteRascunho", "FormaAceiteCodigo")]
-    [InlineData("EditarRascunhoTermoConsentimentoCommand", "formaAceiteRascunho", "FormaAceiteCodigo")]
-    public async Task PedidosDeFaseETermo_ReferenciamOComponenteDoCodigo(string pedido, string campo, string componente)
+    public async Task PedidosDeFase_ReferenciamOComponenteDoCodigo(string pedido, string campo, string componente)
     {
         JsonElement propriedades = (await ObterSchemasAsync()).GetProperty(pedido).GetProperty("properties");
 

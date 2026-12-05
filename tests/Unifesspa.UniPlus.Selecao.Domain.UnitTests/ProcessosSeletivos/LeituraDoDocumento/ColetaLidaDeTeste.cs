@@ -5,6 +5,7 @@ using System.Text.Json;
 
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
@@ -48,7 +49,7 @@ internal static class ColetaLidaDeTeste
             copiaCompleta ? ProtecaoDoDadoDeTeste.Copia() : ProtecaoDoDadoDeTeste.Copia() with { HipoteseLegal = string.Empty });
 
     internal static VersaoTermoEscolhida Termo(string codigo, int numero) =>
-        new(Guid.CreateVersion7(), Guid.CreateVersion7(), codigo, numero, "Declaração de veracidade", "Declaro que as informações são verdadeiras.", "Lei nº 9.784/1999", FormaAceite.RegistroSemEnderecoIp, new string('a', 64));
+        new(Guid.CreateVersion7(), Guid.CreateVersion7(), codigo, numero, new ConteudoDaVersaoDoTermo("Declaração de veracidade", "Declaro que as informações são verdadeiras.", "Lei nº 9.784/1999", new string('a', 64)));
 
     internal static FaseNoDocumento[] Fases() => [Fase(0, "inscricao", "INSCRICAO"), Fase(1, FaseDeResultado, "RESULTADO")];
 

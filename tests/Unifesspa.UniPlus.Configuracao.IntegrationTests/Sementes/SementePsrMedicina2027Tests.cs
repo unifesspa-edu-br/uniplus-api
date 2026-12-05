@@ -272,7 +272,6 @@ public sealed class SementePsrMedicina2027Tests
         IReadOnlyList<VersaoTermoConsentimentoView> versoes = await new TermoConsentimentoReader(ctx).ListarVersoesAsync(
             [.. SementePsrMedicina2027.Termos.Select(static t => t.VersaoId)], CancellationToken.None);
         versoes.Select(static v => v.TermoId).Should().BeEquivalentTo(SementePsrMedicina2027.Termos.Select(static t => t.TermoId));
-        versoes.Should().OnlyContain(static v => v.FormaAceite == FormaAceite.RegistroComEnderecoIp && v.Hash.Length == 64);
     }
 
     private static async Task ConferirDadosDoAdministradorAsync(UniPlusDbContext ctx)

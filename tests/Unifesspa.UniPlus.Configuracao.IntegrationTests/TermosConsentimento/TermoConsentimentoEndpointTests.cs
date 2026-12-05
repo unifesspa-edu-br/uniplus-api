@@ -282,7 +282,6 @@ public sealed class TermoConsentimentoEndpointTests
             nome = $"DECLARACAO DE VERACIDADE - {sufixo}!",
             textoRascunho = (string?)null,
             baseLegalRascunho = (string?)null,
-            formaAceiteRascunho = (string?)null,
         });
 
         repetido.StatusCode.Should().Be(HttpStatusCode.Conflict);
@@ -334,7 +333,7 @@ public sealed class TermoConsentimentoEndpointTests
     {
         using HttpResponseMessage editar = await EnviarAdmin(
             client, HttpMethod.Put, $"{AdminPath}/{id}/rascunho",
-            new { id, textoRascunho = texto, baseLegalRascunho = "Lei 13.709/2018", formaAceiteRascunho = (string?)null });
+            new { id, textoRascunho = texto, baseLegalRascunho = "Lei 13.709/2018" });
 
         editar.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }

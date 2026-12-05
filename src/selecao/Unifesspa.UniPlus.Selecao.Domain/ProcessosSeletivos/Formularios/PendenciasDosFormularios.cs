@@ -220,14 +220,4 @@ public static class PendenciasDosFormularios
             ? excesso.Error
             : null;
 
-    /// <summary>
-    /// Termo exigido cuja versão ainda não definiu a forma de aceite não é publicável
-    /// (UNI-REQ-0086): só o registro digital, com ou sem o endereço IP, é forma resolvida.
-    /// </summary>
-    internal static DomainError? PendenciaDeTermoSemFormaDeAceite(ConfiguracaoDeclarada configuracao) =>
-        configuracao.Coleta.TermosExigidos.FirstOrDefault(static t => t.SemFormaDeAceite) is { } termo
-            ? new DomainError(
-                TermoExigidoFormularioErrorCodes.SemFormaDeAceite,
-                "A versão do termo exigido não tem forma de aceite definida; escolha uma versão com registro digital.")
-            : null;
 }

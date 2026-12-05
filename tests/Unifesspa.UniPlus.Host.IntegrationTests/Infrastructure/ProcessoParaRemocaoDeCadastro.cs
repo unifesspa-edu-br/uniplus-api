@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Host.IntegrationTests.Infrastructure;
 
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -29,7 +30,7 @@ internal static class ProcessoParaRemocaoDeCadastro
 
     internal static TermoExigidoFormulario Termo(Guid id, Guid versaoId) =>
         TermoExigidoFormulario.Criar("TERMO_TESTE", 0,
-            new VersaoTermoEscolhida(id, versaoId, "TERMO_TESTE", 1, "Termo", "Texto", "Lei", FormaAceite.RegistroSemEnderecoIp, new string('a', 64)),
+            new VersaoTermoEscolhida(id, versaoId, "TERMO_TESTE", 1, new ConteudoDaVersaoDoTermo("Termo", "Texto", "Lei", new string('a', 64))),
             null, Obrigatoriedade.Sempre).Value!;
 
     internal static ProcessoSeletivo Criar(string identificador) =>

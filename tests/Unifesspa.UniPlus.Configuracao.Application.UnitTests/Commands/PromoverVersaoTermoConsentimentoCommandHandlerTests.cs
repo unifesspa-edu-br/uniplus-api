@@ -35,7 +35,7 @@ public sealed class PromoverVersaoTermoConsentimentoCommandHandlerTests
 
     private static TermoConsentimento TermoRevisado()
     {
-        TermoConsentimento termo = TermoConsentimento.Criar("Termo LGPD", "Texto", "Lei 13.709/2018", null).Value!;
+        TermoConsentimento termo = TermoConsentimento.Criar("Termo LGPD", "Texto", "Lei 13.709/2018").Value!;
         termo.MarcarRevisado("usuario.revisor", Agora);
         return termo;
     }
@@ -111,7 +111,7 @@ public sealed class PromoverVersaoTermoConsentimentoCommandHandlerTests
     [Fact(DisplayName = "Rascunho não revisado falha sem persistir")]
     public async Task Handle_RascunhoNaoRevisado_RetornaErroSemPersistir()
     {
-        TermoConsentimento termo = TermoConsentimento.Criar("Termo LGPD", "Texto", "Lei 13.709/2018", null).Value!;
+        TermoConsentimento termo = TermoConsentimento.Criar("Termo LGPD", "Texto", "Lei 13.709/2018").Value!;
         _repository.ObterPorIdAsync(termo.Id, Arg.Any<CancellationToken>()).Returns(termo);
 
         Result resultado = await PromoverVersaoTermoConsentimentoCommandHandler.Handle(

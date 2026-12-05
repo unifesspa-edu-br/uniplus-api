@@ -32,7 +32,7 @@ public sealed class RemoverTermoConsentimentoCommandHandlerTests
     [Fact(DisplayName = "Remove termo sem nenhuma versão promovida")]
     public async Task Handle_SemVersaoPromovida_RemoveEPersiste()
     {
-        TermoConsentimento termo = TermoConsentimento.Criar("Termo LGPD", null, null, null).Value!;
+        TermoConsentimento termo = TermoConsentimento.Criar("Termo LGPD", null, null).Value!;
         _repository.ObterPorIdAsync(termo.Id, Arg.Any<CancellationToken>()).Returns(termo);
 
         Result resultado = await RemoverTermoConsentimentoCommandHandler.Handle(
@@ -46,7 +46,7 @@ public sealed class RemoverTermoConsentimentoCommandHandlerTests
     [Fact(DisplayName = "Recusa remover termo com versão promovida")]
     public async Task Handle_ComVersaoPromovida_RecusaSemPersistir()
     {
-        TermoConsentimento termo = TermoConsentimento.Criar("Termo LGPD", "Texto", "Lei 13.709/2018", null).Value!;
+        TermoConsentimento termo = TermoConsentimento.Criar("Termo LGPD", "Texto", "Lei 13.709/2018").Value!;
         termo.MarcarRevisado("usuario.revisor", Agora);
         termo.Promover("usuario.revisor", Agora);
         _repository.ObterPorIdAsync(termo.Id, Arg.Any<CancellationToken>()).Returns(termo);
@@ -63,7 +63,7 @@ public sealed class RemoverTermoConsentimentoCommandHandlerTests
     [Fact(DisplayName = "Conflito de concorrência (xmin) propaga sem catch local (ADR-0119) — endpoint DELETE não é idempotency-protected")]
     public async Task Handle_ConcorrenciaOtimista_PropagaSemCatchLocal()
     {
-        TermoConsentimento termo = TermoConsentimento.Criar("Termo LGPD", null, null, null).Value!;
+        TermoConsentimento termo = TermoConsentimento.Criar("Termo LGPD", null, null).Value!;
         _repository.ObterPorIdAsync(termo.Id, Arg.Any<CancellationToken>()).Returns(termo);
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
             .ThrowsAsync(new DbUpdateConcurrencyException("conflito sintético de teste"));
@@ -96,7 +96,7 @@ public sealed class RemoverTermoConsentimentoCommandHandlerTests
     [InlineData(0, 1, "1 processo seletivo não publicado.")]
     public async Task Handle_ExigidoComVersaoPromovida_RecusaPorProcesso(int publicados, int naoPublicados, string relacao)
     {
-        TermoConsentimento termo = TermoConsentimento.Criar("Termo LGPD", "Texto", "Lei 13.709/2018", null).Value!;
+        TermoConsentimento termo = TermoConsentimento.Criar("Termo LGPD", "Texto", "Lei 13.709/2018").Value!;
         termo.MarcarRevisado("usuario.revisor", Agora);
         termo.Promover("usuario.revisor", Agora);
         _repository.ObterPorIdAsync(termo.Id, Arg.Any<CancellationToken>()).Returns(termo);

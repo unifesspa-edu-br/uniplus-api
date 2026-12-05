@@ -16,7 +16,6 @@ internal static class RequisicoesDeTermoConsentimento
         nome = $"Termo LGPD {Guid.NewGuid():N}",
         textoRascunho = "Texto do termo",
         baseLegalRascunho = "Lei 13.709/2018",
-        formaAceiteRascunho = "REGISTRO_SEM_ENDERECO_IP",
     };
 
     internal static object CorpoVazio() => new
@@ -24,7 +23,6 @@ internal static class RequisicoesDeTermoConsentimento
         nome = $"Termo em branco {Guid.NewGuid():N}",
         textoRascunho = (string?)null,
         baseLegalRascunho = (string?)null,
-        formaAceiteRascunho = (string?)null,
     };
 
     internal static async Task<Guid> CriarTermo(HttpClient client, object corpo)
@@ -39,7 +37,6 @@ internal static class RequisicoesDeTermoConsentimento
         nome,
         textoRascunho = (string?)null,
         baseLegalRascunho = (string?)null,
-        formaAceiteRascunho = (string?)null,
     });
 
     internal static async Task<HttpResponseMessage> EnviarAdmin(HttpClient client, HttpMethod method, string path, object? body)

@@ -12,7 +12,7 @@ public sealed record VersaoDoTermoExigidoDto(Guid TermoId, Guid VersaoId, string
 
 /// <summary>Conteúdo da versão do termo exigido pelo formulário.</summary>
 public sealed record ConteudoDoTermoExigidoDto(
-    string Nome, string Texto, string BaseLegal, CodigoComRotulo<FormaAceite> FormaAceite, string HashVersao);
+    string Nome, string Texto, string BaseLegal, string HashVersao);
 
 /// <summary>
 /// Um termo exigido pelo formulário (UNI-REQ-0086): a exigência, a versão escolhida no catálogo com o conteúdo

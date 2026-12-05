@@ -108,7 +108,7 @@ public static class ObterFormularioApresentadoDoModeloQueryHandler
             throw new InvalidOperationException($"A versão {termo.VersaoId} do termo '{termo.Codigo}' do modelo {modeloId} não está no catálogo.");
         }
 
-        ConteudoDoTermoDto conteudo = new(doCatalogo.Nome, versao.Texto, versao.BaseLegal, CodigoComRotulo<FormaAceite>.De(versao.FormaAceite), versao.Hash);
+        ConteudoDoTermoDto conteudo = new(doCatalogo.Nome, versao.Texto, versao.BaseLegal, versao.Hash);
         return new TermoApresentado(termo.Codigo, termo.Codigo, termo.Ordem, termo.TermoId, termo.VersaoId, conteudo);
     }
 

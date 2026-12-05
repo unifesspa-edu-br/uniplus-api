@@ -161,7 +161,7 @@ public sealed class TermosConsentimentoController : ControllerBase
     }
 
     /// <summary>
-    /// Edita o rascunho corrente (texto, base legal, forma de aceite). Se o
+    /// Edita o rascunho corrente (texto e base legal). Se o
     /// rascunho já estava revisado, a edição reverte o status para
     /// <c>EM_ELABORACAO</c> e limpa a marca de revisão. Exige a permissão de manutenção.
     /// </summary>

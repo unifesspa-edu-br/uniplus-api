@@ -276,7 +276,7 @@ public sealed class GrafoDependenciaConjuntaTests
     {
         TermoExigidoFormulario termo = TermoExigidoFormulario.Criar(
             "CONSULTA", 0,
-            new VersaoTermoEscolhida(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, "Consulta", "Texto", "Base", FormaAceite.RegistroSemEnderecoIp, new string('a', 64)),
+            new VersaoTermoEscolhida(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, new ConteudoDaVersaoDoTermo("Consulta", "Texto", "Base", new string('a', 64))),
             Cita("EGRESSO"), Obrigatoriedade.Sempre).Value!.Em(FormularioDaInscricao);
 
         GrafoDependenciaConjunta grafo = Construir([NoFormulario(FormularioDaInscricao, "EGRESSO", 0, "DADOS")], termos: [termo]).Value!;
@@ -321,7 +321,7 @@ public sealed class GrafoDependenciaConjuntaTests
     [Fact(DisplayName = "Termos condicionados mantêm a ordem declarada entre si, depois dos campos")]
     public void TermosCondicionados_NaOrdemDeclarada()
     {
-        VersaoTermoEscolhida versao = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, "Termo", "Texto", "Base", FormaAceite.RegistroSemEnderecoIp, new string('a', 64));
+        VersaoTermoEscolhida versao = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, new ConteudoDaVersaoDoTermo("Termo", "Texto", "Base", new string('a', 64)));
         TermoExigidoFormulario primeiro = TermoExigidoFormulario.Criar("Z_PRIMEIRO", 0, versao, Cita("EGRESSO"), Obrigatoriedade.Sempre).Value!.Em(FormularioDaInscricao);
         TermoExigidoFormulario segundo = TermoExigidoFormulario.Criar("A_SEGUNDO", 1, versao, Cita("EGRESSO"), Obrigatoriedade.Sempre).Value!.Em(FormularioDaInscricao);
 
@@ -335,7 +335,7 @@ public sealed class GrafoDependenciaConjuntaTests
     [Fact(DisplayName = "Seção condicional sem campos seguintes fica entre os campos e os termos")]
     public void SecaoSemCamposSeguintes_FicaEntreCamposETermos()
     {
-        VersaoTermoEscolhida versao = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, "Termo", "Texto", "Base", FormaAceite.RegistroSemEnderecoIp, new string('a', 64));
+        VersaoTermoEscolhida versao = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, new ConteudoDaVersaoDoTermo("Termo", "Texto", "Base", new string('a', 64)));
         FormularioProcesso inscricao = InscricaoComSecaoDeCotasCondicionada();
         TermoExigidoFormulario termo = TermoExigidoFormulario.Criar("CONSULTA", 0, versao, Cita("EGRESSO"), Obrigatoriedade.Sempre).Value!.Em(inscricao);
         GrafoDependenciaConjunta grafo = Construir([NoFormulario(inscricao, "EGRESSO", 0, "DADOS")],

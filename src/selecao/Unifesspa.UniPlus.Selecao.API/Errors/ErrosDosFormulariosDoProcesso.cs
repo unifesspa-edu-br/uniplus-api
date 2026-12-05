@@ -83,6 +83,5 @@ internal static class ErrosDosFormulariosDoProcesso
         new("TermoExigidoFormulario.ObrigatoriedadeInvalida", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.termo_exigido_formulario.obrigatoriedade_invalida", "A obrigatoriedade do termo é SEMPRE ou NUNCA sem predicado, ou QUANDO com predicado")),
         new("TermoExigidoFormulario.EntradaMalformada", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.termo_exigido_formulario.entrada_malformada", "A lista de termos ou um dos termos veio nulo")),
         new("TermoExigidoFormulario.VersaoNaoEncontrada", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.termo_exigido_formulario.versao_nao_encontrada", "A versão não existe no catálogo de termos ou pertence a outro termo")),
-        new("ProcessoSeletivo.TermoExigidoSemFormaDeAceite", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.termo_exigido_sem_forma_de_aceite", "Termo exigido usa versão sem forma de aceite definida")),
     ];
 }

@@ -185,7 +185,7 @@ public sealed class RetificacaoDadosDasVersoesPublicadasTests
     private static TermoExigidoFormulario TermoQueCita(string dado) =>
         TermoExigidoFormulario.Criar(
             "TERMO_0", 0,
-            new VersaoTermoEscolhida(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, "Declaração", "Texto", "Base legal", FormaAceite.RegistroSemEnderecoIp, new string('a', 64)),
+            new VersaoTermoEscolhida(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, new ConteudoDaVersaoDoTermo("Declaração", "Texto", "Base legal", new string('a', 64))),
             Cita(dado), Obrigatoriedade.Sempre).Value!;
 
     /// <summary>As páginas mínimas da habilitação com uma segunda seção, que a exibição dada condiciona.</summary>
