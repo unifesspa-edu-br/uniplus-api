@@ -8,6 +8,7 @@ using Errors;
 
 using Services;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>

@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+namespace Unifesspa.UniPlus.ArquivosEnviados;
 
 using Unifesspa.UniPlus.Kernel.Results;
 

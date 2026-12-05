@@ -8,6 +8,7 @@ using Domain.Interfaces;
 
 using Microsoft.EntityFrameworkCore;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
 public sealed class ModeloDeDocumentoRepository : IModeloDeDocumentoRepository

@@ -4,6 +4,8 @@ using Entities;
 
 using Enums;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+
 /// <summary>
 /// Os documentos que o candidato envia para atender as exigências da inscrição: a apresentação e os
 /// arquivos dela. Implementa também a limpeza dos pendentes vencidos.
