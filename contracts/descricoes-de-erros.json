@@ -8840,6 +8840,21 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.tipo_deficiencia.remocao_bloqueada_por_processo_seletivo",
+      "requisitos": [
+        "UNI-REQ-0607"
+      ],
+      "oQueAconteceu": [
+        "A exclusão de tipo de deficiência foi recusada porque o cadastro é citado nas deficiências atendidas da oferta de atendimento especializado de pelo menos um processo seletivo não excluído. O processo guarda a identidade do cadastro; outro cadastro com o mesmo código teria identidade diferente. Um documento de rascunho ainda não publicado e sem processo registrado não impede a exclusão."
+      ],
+      "comoResolver": [
+        "A mensagem identifica até cinco processos já publicados e conta os demais; processos ainda não publicados são apenas contados. Quem configura processos na unidade dona pode retirar a citação de um processo ainda não publicado e não cancelado ou excluir seu rascunho. Em processo publicado, a retirada depende de retificação enquanto não estiver encerrado nem cancelado. Processo encerrado ou cancelado não pode ser retificado. A recusa por processo deixa de existir somente quando nenhum processo seletivo não excluído citar o cadastro. Depois disso, tente a exclusão novamente, observadas outras recusas aplicáveis."
+      ],
+      "ondeAparece": [
+        "Exclusão de tipo de deficiência"
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.tipo_documento.categoria_formato_invalido",
       "requisitos": [
         "UNI-REQ-0013"

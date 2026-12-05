@@ -7,6 +7,11 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 internal static class ProcessoParaRemocaoDeCadastro
 {
+    internal static AtendimentoEspecializado AtendimentoComDeficiencia(Guid id, string codigo, string nome) =>
+        AtendimentoEspecializado.Criar(
+            [CondicaoOfertada.Criar(Guid.NewGuid(), "PCD", "Pessoa com deficiência")], [],
+            [DeficienciaAtendida.Criar(id, codigo, nome)]).Value!;
+
     internal static ProcessoSeletivo Criar(string identificador) =>
         ProcessoSeletivo.Criar("Processo de teste", TiposDeProcessoDeTeste.Sisu,
             OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
