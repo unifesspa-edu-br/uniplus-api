@@ -1,10 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
-
 using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.AtosDoProcesso;
@@ -45,7 +45,7 @@ public sealed class ListarAtosDoProcessoQueryHandlerTests
     private DocumentoAPublicar Confirmado(string hash = HashDoEdital, FinalidadeDoDocumento finalidade = FinalidadeDoDocumento.DocumentoDoEdital)
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
-            _processoId, finalidade, "documento.pdf", TiposDeMidiaDeDocumento.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+            _processoId, finalidade, "documento.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         documento.Confirmar(2048, hash, TimeProvider.System).IsSuccess.Should().BeTrue();
         return documento;
     }

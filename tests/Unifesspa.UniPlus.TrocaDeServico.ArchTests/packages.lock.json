@@ -2065,6 +2065,7 @@
           "OpenTelemetry.Extensions.Hosting": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.Runtime": "[1.21.0, )",
           "PdfPig": "[0.1.16, )",
+          "Unifesspa.UniPlus.ArquivosEnviados": "[1.0.0, )",
           "Unifesspa.UniPlus.Kernel": "[1.0.0, )",
           "Unifesspa.UniPlus.Verificador.Contratos": "[1.0.0, )",
           "WolverineFx": "[5.41.1, )",

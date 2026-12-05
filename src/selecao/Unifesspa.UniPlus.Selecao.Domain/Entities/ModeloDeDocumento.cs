@@ -67,10 +67,10 @@ public sealed class ModeloDeDocumento : EntityBase, IArquivoEnviado
         $"O modelo excede o tamanho máximo permitido de {TamanhoMaximoBytes / (1024 * 1024)} MB.");
 
     /// <summary>A extensão do arquivo no formato, sem o ponto.</summary>
-    public string Extensao => FormatosDeDocumento.Extensao(Formato);
+    public string Extensao => FormatosDeArquivo.Extensao(FormatosDeDocumento.ParaFormatoDeArquivo(Formato));
 
     /// <summary>O content-type do arquivo no formato.</summary>
-    public string ContentType => FormatosDeDocumento.TipoDeMidia(Formato);
+    public string ContentType => FormatosDeArquivo.TipoDeMidia(FormatosDeDocumento.ParaFormatoDeArquivo(Formato));
 
     string IArquivoEnviado.TipoDeMidia => ContentType;
 
@@ -88,7 +88,7 @@ public sealed class ModeloDeDocumento : EntityBase, IArquivoEnviado
 
         FormatoDeDocumento? formatoDoModelo = FormatoDoToken(formato);
         string? nome = NomeDeArquivoEnviado.Normalizar(
-            nomeArquivo, formatoDoModelo is { } f ? FormatosDeDocumento.Extensao(f) : string.Empty);
+            nomeArquivo, formatoDoModelo is { } f ? FormatosDeArquivo.Extensao(FormatosDeDocumento.ParaFormatoDeArquivo(f)) : string.Empty);
         List<FieldError> erros = [.. RecusasDoModelo(formatoDoModelo, nome)];
 
         return erros.Count > 0
@@ -154,7 +154,7 @@ public sealed class ModeloDeDocumento : EntityBase, IArquivoEnviado
     /// <summary>
     /// Valida o conteúdo lido na confirmação contra o formato declarado no início. O content-type
     /// que o objeto declara é só uma triagem — o cliente o escolhe no envio —; o que decide é a
-    /// estrutura do pacote (<see cref="PacoteDeDocumentoDeTexto"/>). O pacote com macro é recusado:
+    /// estrutura do pacote (a conferência compartilhada). O pacote com macro é recusado:
     /// o modelo vai a público com a chancela da instituição. Regra pura, sem I/O.
     /// </summary>
     public Result ValidarConteudo(long tamanhoBytes, string contentType, byte[] conteudo)
@@ -171,12 +171,10 @@ public sealed class ModeloDeDocumento : EntityBase, IArquivoEnviado
             : ConteudoDiverge();
     }
 
-    private Result ResultadoDoPacote(byte[] conteudo) => (Formato == FormatoDeDocumento.Docx
-        ? PacoteDeDocumentoDeTexto.ValidarDocx(conteudo)
-        : PacoteDeDocumentoDeTexto.ValidarOdt(conteudo)) switch
+    private Result ResultadoDoPacote(byte[] conteudo) => ConteudoDoArquivo.Conferir(FormatosDeDocumento.ParaFormatoDeArquivo(Formato), conteudo) switch
     {
-        VeredictoDoPacote.Valido => Result.Success(),
-        VeredictoDoPacote.ContemMacro => ComMacro(),
+        VeredictoDoConteudo.Valido => Result.Success(),
+        VeredictoDoConteudo.ContemMacro => ComMacro(),
         _ => ConteudoDiverge(),
     };
 

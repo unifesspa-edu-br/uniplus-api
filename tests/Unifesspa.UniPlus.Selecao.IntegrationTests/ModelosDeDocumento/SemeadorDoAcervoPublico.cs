@@ -7,6 +7,7 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
@@ -58,7 +59,7 @@ internal sealed class SemeadorDoAcervoPublico(AcervoPublicoDeTeste acervo)
     /// <summary>Um documento do edital confirmado, com a cópia selada no bucket privado.</summary>
     public Task<DocumentoAPublicar> EditalAsync(Guid processoId, byte[]? conteudo = null) =>
         DocumentoConfirmadoAsync(
-            processoId, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeDocumento.Pdf, conteudo ?? ArquivoDeEdital());
+            processoId, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, conteudo ?? ArquivoDeEdital());
 
     /// <summary>Um documento de ato confirmado, com a cópia selada no bucket privado.</summary>
     public Task<DocumentoAPublicar> DocumentoDoAtoAsync(Guid processoId, string nome, string tipoDeMidia, byte[] conteudo) =>
@@ -73,7 +74,7 @@ internal sealed class SemeadorDoAcervoPublico(AcervoPublicoDeTeste acervo)
 
     /// <summary>Um anexo em PDF; o texto distingue anexos diferentes pelo conteúdo, e portanto pelo hash.</summary>
     public Task<AnexoSemeado> AnexoPdfAsync(Guid processoId, string nome, string texto) =>
-        AnexoAsync(processoId, nome, TiposDeMidiaDeDocumento.Pdf, ArquivoDeEdital(texto));
+        AnexoAsync(processoId, nome, TiposDeMidiaDeArquivo.Pdf, ArquivoDeEdital(texto));
 
     public async Task<VersaoConfiguracao> VersaoAsync(
         ProcessoSeletivo processo,

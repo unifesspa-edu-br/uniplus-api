@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -14,7 +16,7 @@ internal static class EnviosPendentesDeTeste
         TimeSpan? prazo = null,
         FinalidadeDoDocumento finalidade = FinalidadeDoDocumento.DocumentoDoEdital,
         string nomeArquivo = "edital.pdf",
-        string tipoDeMidia = TiposDeMidiaDeDocumento.Pdf,
+        string tipoDeMidia = TiposDeMidiaDeArquivo.Pdf,
         TimeProvider? relogio = null) =>
         DocumentoAPublicar.IniciarPendente(processoId, finalidade, nomeArquivo, tipoDeMidia, relogio ?? TimeProvider.System, prazo ?? PrazoDeEnvio).Value!;
 

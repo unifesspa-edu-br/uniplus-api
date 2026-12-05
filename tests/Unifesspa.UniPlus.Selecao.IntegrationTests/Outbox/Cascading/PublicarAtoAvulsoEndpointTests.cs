@@ -14,6 +14,7 @@ using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -39,8 +40,8 @@ public sealed class PublicarAtoAvulsoEndpointTests
     {
         (CascadingApiFactory api, HttpClient client) = await Preparar();
         (Guid processoId, _) = await PublicarEditalAsync(api, client);
-        Guid principal = await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, "aviso.pdf");
-        Guid anexo = await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Docx, "quadro.docx");
+        Guid principal = await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, "aviso.pdf");
+        Guid anexo = await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Docx, "quadro.docx");
         string chave = Guid.CreateVersion7().ToString("N");
 
         Guid atoId = await PublicarAvisoComAnexoAsync(client, processoId, principal, anexo, chave);
@@ -93,14 +94,14 @@ public sealed class PublicarAtoAvulsoEndpointTests
         naConsulta.GetProperty("motivoDaCorrecao").GetString().Should().Be("Data errada");
         await ExigirRecusaDeSegundaErrataAsync(api, client, processoId, aviso);
         using HttpResponseMessage daErrata = await PublicarAvisoAsync(
-            client, processoId, await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, "errata4.pdf"), correcao: new(errata, "Corrige a errata"));
+            client, processoId, await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, "errata4.pdf"), correcao: new(errata, "Corrige a errata"));
         daErrata.StatusCode.Should().Be(HttpStatusCode.Created, "a correção seguinte aponta o ato mais recente da cadeia");
     }
 
     private static async Task<Guid> PublicarPrimeiraErrataAsync(CascadingApiFactory api, HttpClient client, Guid processoId, Guid aviso)
     {
         using HttpResponseMessage primeira = await PublicarAvisoAsync(
-            client, processoId, await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, "errata.pdf"), correcao: new(aviso, "Data errada"));
+            client, processoId, await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, "errata.pdf"), correcao: new(aviso, "Data errada"));
         primeira.StatusCode.Should().Be(HttpStatusCode.Created, await primeira.Content.ReadAsStringAsync());
         return (await primeira.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("atoId").GetGuid();
     }
@@ -108,7 +109,7 @@ public sealed class PublicarAtoAvulsoEndpointTests
     private static async Task ExigirRecusaDeSegundaErrataAsync(CascadingApiFactory api, HttpClient client, Guid processoId, Guid aviso)
     {
         using HttpResponseMessage segunda = await PublicarAvisoAsync(
-            client, processoId, await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, "errata2.pdf"), correcao: new(aviso, "Outra"));
+            client, processoId, await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, "errata2.pdf"), correcao: new(aviso, "Outra"));
         await ExigirProblemaAsync(segunda, "uniplus.selecao.ato_do_processo.ato_corrigido_ja_corrigido");
     }
 
@@ -119,7 +120,7 @@ public sealed class PublicarAtoAvulsoEndpointTests
         (Guid processoId, _) = await PublicarEditalAsync(api, client);
         Guid aviso = await PublicarEObterOAtoAsync(api, client, processoId);
         Guid[] documentos = [.. await Task.WhenAll(Enumerable.Range(0, 4).Select(i =>
-            SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, $"errata{i}.pdf")))];
+            SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, $"errata{i}.pdf")))];
 
         HttpResponseMessage[] respostas = await Task.WhenAll(documentos.Select(d =>
             PublicarAvisoAsync(client, processoId, d, correcao: new(aviso, "Corrida"))));
@@ -147,7 +148,7 @@ public sealed class PublicarAtoAvulsoEndpointTests
     {
         (CascadingApiFactory api, HttpClient client) = await Preparar();
         (Guid processoId, _) = await PublicarEditalAsync(api, client);
-        Guid documento = await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, "aviso.pdf");
+        Guid documento = await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, "aviso.pdf");
 
         HttpResponseMessage[] respostas = await Task.WhenAll(
             PublicarAvisoAsync(client, processoId, documento),
@@ -163,7 +164,7 @@ public sealed class PublicarAtoAvulsoEndpointTests
         (CascadingApiFactory api, HttpClient client) = await Preparar();
         (Guid processoId, _) = await PublicarEditalAsync(api, client);
         Guid[] documentos = [.. await Task.WhenAll(Enumerable.Range(0, 2).Select(i =>
-            SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, $"comunicado{i}.pdf")))];
+            SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, $"comunicado{i}.pdf")))];
 
         HttpResponseMessage[] respostas = await Task.WhenAll(documentos.Select(d =>
             PublicarAvisoAsync(client, processoId, d, tipo: DadosDoAtoDeTeste.TipoAvulsoUnico)));
@@ -182,7 +183,7 @@ public sealed class PublicarAtoAvulsoEndpointTests
         Guid avisoDoOutro = await PublicarEObterOAtoAsync(api, client, outroProcessoId);
 
         using HttpResponseMessage resposta = await PublicarAvisoAsync(
-            client, processoId, await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, "errata.pdf"), correcao: new(avisoDoOutro, "Erro"));
+            client, processoId, await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, "errata.pdf"), correcao: new(avisoDoOutro, "Erro"));
 
         await ExigirProblemaAsync(resposta, "uniplus.selecao.ato_do_processo.ato_corrigido_de_outro_processo");
     }
@@ -194,7 +195,7 @@ public sealed class PublicarAtoAvulsoEndpointTests
         (Guid processoId, Guid editalAtoId) = await PublicarEditalAsync(api, client);
 
         using HttpResponseMessage resposta = await PublicarAvisoAsync(
-            client, processoId, await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, "errata.pdf"), correcao: new(editalAtoId, null));
+            client, processoId, await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, "errata.pdf"), correcao: new(editalAtoId, null));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         JsonElement problema = await resposta.Content.ReadFromJsonAsync<JsonElement>();
@@ -209,7 +210,7 @@ public sealed class PublicarAtoAvulsoEndpointTests
         (Guid processoId, Guid editalAtoId) = await PublicarEditalAsync(api, client);
 
         using HttpResponseMessage resposta = await PublicarAvisoAsync(
-            client, processoId, await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, "errata.pdf"), correcao: new(editalAtoId, "Erro"));
+            client, processoId, await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, "errata.pdf"), correcao: new(editalAtoId, "Erro"));
 
         await ExigirProblemaAsync(resposta, "uniplus.selecao.ato_do_processo.ato_corrigido_de_outra_classe");
     }
@@ -219,7 +220,7 @@ public sealed class PublicarAtoAvulsoEndpointTests
     {
         (CascadingApiFactory api, HttpClient client) = await Preparar();
         (Guid processoId, _) = await PublicarEditalAsync(api, client);
-        Guid documento = await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, "aviso.pdf");
+        Guid documento = await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, "aviso.pdf");
         using (HttpResponseMessage primeiro = await PublicarAvisoAsync(client, processoId, documento))
         {
             primeiro.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -237,7 +238,7 @@ public sealed class PublicarAtoAvulsoEndpointTests
         (Guid processoId, _) = await PublicarEditalAsync(api, client);
 
         using HttpResponseMessage resposta = await PublicarAvisoAsync(
-            client, processoId, await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, "retificacao.pdf"), tipo: DadosDoAtoDeTeste.TipoRetificacao);
+            client, processoId, await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, "retificacao.pdf"), tipo: DadosDoAtoDeTeste.TipoRetificacao);
 
         await ExigirProblemaAsync(resposta, "uniplus.selecao.ato_do_processo.tipo_congela_configuracao");
     }
@@ -254,7 +255,7 @@ public sealed class PublicarAtoAvulsoEndpointTests
         }
 
         using HttpResponseMessage resposta = await PublicarAvisoAsync(
-            client, processoId, await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, "aviso.pdf"));
+            client, processoId, await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, "aviso.pdf"));
 
         await ExigirProblemaAsync(resposta, "uniplus.selecao.ato_do_processo.certame_nao_divulgado");
     }
@@ -272,7 +273,7 @@ public sealed class PublicarAtoAvulsoEndpointTests
 
     private static async Task<Guid> PublicarEObterOAtoAsync(CascadingApiFactory api, HttpClient client, Guid processoId)
     {
-        Guid documento = await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, "aviso.pdf");
+        Guid documento = await SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, "aviso.pdf");
         using HttpResponseMessage resposta = await PublicarAvisoAsync(client, processoId, documento);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
         Guid atoId = (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("atoId").GetGuid();

@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ArquivosEnviados;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
@@ -56,7 +58,7 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
         ModeloDeDocumento modelo = EnviosPendentesDeTeste.Modelo(processoId, Vencido);
         await _envios.PersistirAsync(documento);
         await _envios.PersistirAsync(modelo);
-        await GravarObjetosAsync(documento.ObjectKey, documento.ChaveDaCopiaGravada, TiposDeMidiaDeDocumento.Pdf);
+        await GravarObjetosAsync(documento.ObjectKey, documento.ChaveDaCopiaGravada, TiposDeMidiaDeArquivo.Pdf);
         await GravarObjetosAsync(modelo.ObjectKey, modelo.ChaveDaCopiaGravada, modelo.ContentType);
 
         await _envios.ExecutarRemocaoAsync();
@@ -192,7 +194,7 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
     {
         DocumentoAPublicar documento = EnviosPendentesDeTeste.Documento(await _envios.NovoProcessoAsync(), Vencido);
         await _envios.PersistirAsync(documento);
-        await GravarObjetosAsync(documento.ObjectKey, documento.ChaveDaCopiaGravada, TiposDeMidiaDeDocumento.Pdf);
+        await GravarObjetosAsync(documento.ObjectKey, documento.ChaveDaCopiaGravada, TiposDeMidiaDeArquivo.Pdf);
         return documento;
     }
 

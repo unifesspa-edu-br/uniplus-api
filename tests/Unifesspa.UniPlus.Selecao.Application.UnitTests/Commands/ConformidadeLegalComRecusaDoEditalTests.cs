@@ -6,6 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
@@ -160,7 +161,7 @@ public sealed class ConformidadeLegalComRecusaDoEditalTests
     private static DocumentoAPublicar AnexoConfirmado(Guid processoId, string nome)
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
-            processoId, FinalidadeDoDocumento.AnexoDoEdital, nome, TiposDeMidiaDeDocumento.Pdf, Relogio, TimeSpan.FromMinutes(15)).Value!;
+            processoId, FinalidadeDoDocumento.AnexoDoEdital, nome, TiposDeMidiaDeArquivo.Pdf, Relogio, TimeSpan.FromMinutes(15)).Value!;
         documento.Confirmar(1024, new string('a', 64), Relogio).IsSuccess.Should().BeTrue();
 
         return documento;

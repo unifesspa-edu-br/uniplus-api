@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ModelosDeDocumento;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -61,7 +62,7 @@ public sealed class AtoAvulsoNoAcervoPublicoIntegrationTests
     {
         (ProcessoSeletivo processo, string identificador) = await _semeador.CertameDivulgadoAsync();
         DocumentoAPublicar principal = await _semeador.DocumentoDoAtoAsync(
-            processo.Id, "aviso.pdf", TiposDeMidiaDeDocumento.Pdf, SemeadorDoAcervoPublico.ArquivoDeEdital("aviso"));
+            processo.Id, "aviso.pdf", TiposDeMidiaDeArquivo.Pdf, SemeadorDoAcervoPublico.ArquivoDeEdital("aviso"));
         Guid ato = Guid.CreateVersion7();
         await _semeador.AtoDoProcessoAsync(processo.Id, identificador, ato, principal);
 
@@ -86,8 +87,8 @@ public sealed class AtoAvulsoNoAcervoPublicoIntegrationTests
         (ProcessoSeletivo processo, string identificador) = await _semeador.CertameDivulgadoAsync();
         byte[] docx = ArquivosDeModeloDeTeste.Docx();
         byte[] odt = ArquivosDeModeloDeTeste.Odt();
-        DocumentoAPublicar principal = await _semeador.DocumentoDoAtoAsync(processo.Id, "aviso.docx", TiposDeMidiaDeDocumento.Docx, docx);
-        DocumentoAPublicar anexo = await _semeador.DocumentoDoAtoAsync(processo.Id, "relacao.odt", TiposDeMidiaDeDocumento.Odt, odt);
+        DocumentoAPublicar principal = await _semeador.DocumentoDoAtoAsync(processo.Id, "aviso.docx", TiposDeMidiaDeArquivo.Docx, docx);
+        DocumentoAPublicar anexo = await _semeador.DocumentoDoAtoAsync(processo.Id, "relacao.odt", TiposDeMidiaDeArquivo.Odt, odt);
         Guid ato = Guid.CreateVersion7();
         AtoDoProcesso registro = await _semeador.AtoDoProcessoAsync(processo.Id, identificador, ato, principal, anexo);
 
@@ -114,10 +115,10 @@ public sealed class AtoAvulsoNoAcervoPublicoIntegrationTests
         registrado.Documentos.Should().Equal(
         [
             new DocumentoDivulgado(
-                PapelDoDocumentoDivulgado.Principal, $"{avulso.Identificador}-aviso.docx", TiposDeMidiaDeDocumento.Docx,
+                PapelDoDocumentoDivulgado.Principal, $"{avulso.Identificador}-aviso.docx", TiposDeMidiaDeArquivo.Docx,
                 avulso.Principal.Conteudo.LongLength, avulso.Principal.Documento.HashSha256!, AcervoDeTeste.Endereco.De(avulso.ChaveDoPrincipal).OriginalString),
             new DocumentoDivulgado(
-                PapelDoDocumentoDivulgado.Anexo, "Relação de inscritos", TiposDeMidiaDeDocumento.Odt,
+                PapelDoDocumentoDivulgado.Anexo, "Relação de inscritos", TiposDeMidiaDeArquivo.Odt,
                 avulso.Anexo.Conteudo.LongLength, avulso.Anexo.Documento.HashSha256!, AcervoDeTeste.Endereco.De(avulso.ChaveDoAnexo).OriginalString),
         ]);
     }

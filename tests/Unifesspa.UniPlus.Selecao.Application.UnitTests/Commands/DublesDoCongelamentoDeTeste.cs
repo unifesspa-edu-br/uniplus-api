@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
@@ -71,7 +72,7 @@ internal static class DublesDoCongelamentoDeTeste
     public static DocumentoAPublicar DocumentoConfirmado(Guid processoSeletivoId)
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
-            processoSeletivoId, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeDocumento.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+            processoSeletivoId, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         documento.Confirmar(1024, ProcessoSeletivoConformeBuilder.HashFixo, TimeProvider.System).IsSuccess.Should().BeTrue();
         return documento;
     }

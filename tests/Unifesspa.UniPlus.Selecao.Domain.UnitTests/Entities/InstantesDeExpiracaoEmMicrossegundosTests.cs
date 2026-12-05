@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -50,7 +51,7 @@ public sealed class InstantesDeExpiracaoEmMicrossegundosTests
     public void DocumentoAPublicar_IniciarPendente_VenceEmMicrossegundos()
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
-            Guid.CreateVersion7(), FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeDocumento.Pdf, Relogio, PrazoComResto).Value!;
+            Guid.CreateVersion7(), FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, Relogio, PrazoComResto).Value!;
 
         documento.ExpiraEm.Should().Be(VencimentoEsperado);
     }

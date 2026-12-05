@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -25,7 +27,7 @@ public sealed class ObterAcessoDocumentoAPublicarQueryHandlerTests
     private readonly RelogioFixo _clock = new(Agora);
 
     private DocumentoAPublicar Pendente(Guid processoSeletivoId) =>
-        DocumentoAPublicar.IniciarPendente(processoSeletivoId, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeDocumento.Pdf, _clock, TimeSpan.FromMinutes(15)).Value!;
+        DocumentoAPublicar.IniciarPendente(processoSeletivoId, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, _clock, TimeSpan.FromMinutes(15)).Value!;
 
     private DocumentoAPublicar Confirmado(Guid processoSeletivoId)
     {

@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -138,7 +139,7 @@ public sealed class RecusasDosAnexosEDoPeriodoNoEditalEndpointTests
         await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         DocumentoAPublicar anexo = DocumentoAPublicar.IniciarPendente(
-            processoId, FinalidadeDoDocumento.AnexoDoEdital, "quadro.pdf", TiposDeMidiaDeDocumento.Pdf, Relogio, TimeSpan.FromMinutes(15)).Value!;
+            processoId, FinalidadeDoDocumento.AnexoDoEdital, "quadro.pdf", TiposDeMidiaDeArquivo.Pdf, Relogio, TimeSpan.FromMinutes(15)).Value!;
         anexo.Confirmar(2048, string.Concat(Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N")), Relogio).IsSuccess.Should().BeTrue();
         await db.DocumentosAPublicar.AddAsync(anexo);
         await db.SaveChangesAsync();

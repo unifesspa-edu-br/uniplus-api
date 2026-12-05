@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -107,7 +108,7 @@ public sealed class DocumentoAPublicarNoBancoIntegrationTests : IClassFixture<Pr
         Guid processoId,
         FinalidadeDoDocumento finalidade = FinalidadeDoDocumento.DocumentoDoEdital,
         string nomeArquivo = "edital.pdf",
-        string tipoDeMidia = TiposDeMidiaDeDocumento.Pdf)
+        string tipoDeMidia = TiposDeMidiaDeArquivo.Pdf)
     {
         DocumentoAPublicar documento = EnviosPendentesDeTeste.Documento(processoId, finalidade: finalidade, nomeArquivo: nomeArquivo, tipoDeMidia: tipoDeMidia);
         context.DocumentosAPublicar.Add(documento);
@@ -119,5 +120,5 @@ public sealed class DocumentoAPublicarNoBancoIntegrationTests : IClassFixture<Pr
         UniPlusDbContext context, Guid processoId) =>
         (await GravarPendenteAsync(context, processoId),
          await GravarPendenteAsync(context, processoId, FinalidadeDoDocumento.AnexoDoEdital, "quadro.pdf"),
-         await GravarPendenteAsync(context, processoId, FinalidadeDoDocumento.AnexoDoEdital, "formulario.docx", TiposDeMidiaDeDocumento.Docx));
+         await GravarPendenteAsync(context, processoId, FinalidadeDoDocumento.AnexoDoEdital, "formulario.docx", TiposDeMidiaDeArquivo.Docx));
 }

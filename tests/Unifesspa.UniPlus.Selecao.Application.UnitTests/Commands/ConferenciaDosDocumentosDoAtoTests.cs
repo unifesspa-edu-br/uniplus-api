@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -96,7 +98,7 @@ public sealed class ConferenciaDosDocumentosDoAtoTests
     private static DocumentoAPublicar Documento(Guid processoId)
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
-            processoId, FinalidadeDoDocumento.DocumentoDeAto, "arquivo.pdf", TiposDeMidiaDeDocumento.Pdf,
+            processoId, FinalidadeDoDocumento.DocumentoDeAto, "arquivo.pdf", TiposDeMidiaDeArquivo.Pdf,
             TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         documento.Confirmar(1024, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
         return documento;

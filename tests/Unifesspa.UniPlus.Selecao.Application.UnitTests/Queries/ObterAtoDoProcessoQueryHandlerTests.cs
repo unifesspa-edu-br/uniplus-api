@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.AtosDoProcesso;
@@ -42,7 +43,7 @@ public sealed class ObterAtoDoProcessoQueryHandlerTests
     private static DocumentoAPublicar Confirmado(Guid processoId)
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
-            processoId, FinalidadeDoDocumento.DocumentoDoEdital, "aviso.pdf", TiposDeMidiaDeDocumento.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+            processoId, FinalidadeDoDocumento.DocumentoDoEdital, "aviso.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         documento.Confirmar(2048, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
         return documento;
     }

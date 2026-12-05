@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
@@ -72,7 +73,7 @@ public sealed class PublicarAtoAvulsoDoProcessoCommandHandlerTests
         entregue.Retificacao.Should().BeNull();
         entregue.Vinculos.Should().ContainSingle().Which.EntidadeId.Should().Be(_cenario.ProcessoId);
         entregue.Anexos.Should().ContainSingle().Which.Should().Be(
-            new AnexoDoAtoPublicado("Quadro de vagas.docx", TiposDeMidiaDeDocumento.Docx, _cenario.Anexo.HashSha256!));
+            new AnexoDoAtoPublicado("Quadro de vagas.docx", TiposDeMidiaDeArquivo.Docx, _cenario.Anexo.HashSha256!));
     }
 
     [Fact(DisplayName = "O ato avulso lê o relógio uma vez e usa o instante no registro gravado e no ato entregue à porta")]

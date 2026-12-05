@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.DocumentosAPublicar;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+
 using System.Net.Http.Headers;
 
 using AwesomeAssertions;
@@ -94,7 +96,7 @@ internal sealed class EnvioDoDocumentoAPublicar : IAsyncDisposable
         return new EnvioDoDocumentoAPublicar(db.CreateDbContext(), ProcessoId, _storage);
     }
 
-    public static async Task EnviarAsync(Uri urlDeUpload, byte[] conteudo, string tipoDeMidia = TiposDeMidiaDeDocumento.Pdf)
+    public static async Task EnviarAsync(Uri urlDeUpload, byte[] conteudo, string tipoDeMidia = TiposDeMidiaDeArquivo.Pdf)
     {
         using HttpClient http = new();
         using ByteArrayContent corpo = new(conteudo);
@@ -106,7 +108,7 @@ internal sealed class EnvioDoDocumentoAPublicar : IAsyncDisposable
     public Task<Result<IniciarEnvioDoDocumentoAPublicarDto>> TentarIniciarAsync(
         FinalidadeDoDocumento finalidade = FinalidadeDoDocumento.DocumentoDoEdital,
         string nomeArquivo = "edital.pdf",
-        string tipoDeMidia = TiposDeMidiaDeDocumento.Pdf) =>
+        string tipoDeMidia = TiposDeMidiaDeArquivo.Pdf) =>
         IniciarEnvioDoDocumentoAPublicarCommandHandler.Handle(
             new IniciarEnvioDoDocumentoAPublicarCommand(ProcessoId, finalidade.Codigo(), nomeArquivo, tipoDeMidia),
             new UnidadeDonaDoProcesso(Context), Documentos, _storage, Context, TimeProvider.System, CancellationToken.None);
@@ -114,7 +116,7 @@ internal sealed class EnvioDoDocumentoAPublicar : IAsyncDisposable
     public async Task<IniciarEnvioDoDocumentoAPublicarDto> IniciarAsync(
         FinalidadeDoDocumento finalidade = FinalidadeDoDocumento.DocumentoDoEdital,
         string nomeArquivo = "edital.pdf",
-        string tipoDeMidia = TiposDeMidiaDeDocumento.Pdf)
+        string tipoDeMidia = TiposDeMidiaDeArquivo.Pdf)
     {
         Result<IniciarEnvioDoDocumentoAPublicarDto> iniciar = await TentarIniciarAsync(finalidade, nomeArquivo, tipoDeMidia);
         iniciar.IsSuccess.Should().BeTrue(iniciar.Error?.Message);
@@ -123,7 +125,7 @@ internal sealed class EnvioDoDocumentoAPublicar : IAsyncDisposable
 
     public async Task<IniciarEnvioDoDocumentoAPublicarDto> IniciarEEnviarAsync(
         byte[] conteudo,
-        string tipoDeMidia = TiposDeMidiaDeDocumento.Pdf,
+        string tipoDeMidia = TiposDeMidiaDeArquivo.Pdf,
         FinalidadeDoDocumento finalidade = FinalidadeDoDocumento.DocumentoDoEdital,
         string nomeArquivo = "edital.pdf")
     {

@@ -7,6 +7,7 @@ using AwesomeAssertions;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -52,7 +53,7 @@ public sealed class EnvioDoDocumentoDoAdministradorE2ETests(AcervoPublicoE2EFixt
         {
             finalidade = FinalidadeDoDocumento.DocumentoDoEdital.Codigo(),
             nomeArquivo = "edital.pdf",
-            tipoDeMidia = TiposDeMidiaDeDocumento.Pdf,
+            tipoDeMidia = TiposDeMidiaDeArquivo.Pdf,
         });
         request.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
 

@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.DocumentosAPublicar;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
@@ -120,7 +122,7 @@ public sealed class DocumentoAPublicarSemLinhaDeProcessoIntegrationTests
     {
         foreach (string chave in new[] { documento.ObjectKey, documento.ChaveDaCopiaGravada })
         {
-            await _storage.SalvarConteudoSeladoAsync(chave, Conteudo, TiposDeMidiaDeDocumento.Pdf);
+            await _storage.SalvarConteudoSeladoAsync(chave, Conteudo, TiposDeMidiaDeArquivo.Pdf);
             (await _storage.ObterInfoAsync(chave)).Should().NotBeNull();
         }
     }

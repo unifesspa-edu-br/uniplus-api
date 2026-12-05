@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
@@ -52,12 +54,12 @@ internal sealed class CenarioDoDocumentoAPublicar
         return this;
     }
 
-    public static DocumentoAPublicar Pendente(Guid processoId, string tipoDeMidia = TiposDeMidiaDeDocumento.Pdf) =>
+    public static DocumentoAPublicar Pendente(Guid processoId, string tipoDeMidia = TiposDeMidiaDeArquivo.Pdf) =>
         DocumentoAPublicar.IniciarPendente(
             processoId, FinalidadeDoDocumento.AnexoDoEdital, "Anexo I", tipoDeMidia, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
 
     /// <summary>O documento pendente do processo do cenário, já gravado, sem objeto no armazenamento.</summary>
-    public DocumentoAPublicar PendenteSemObjetoEnviado(string tipoDeMidia = TiposDeMidiaDeDocumento.Pdf)
+    public DocumentoAPublicar PendenteSemObjetoEnviado(string tipoDeMidia = TiposDeMidiaDeArquivo.Pdf)
     {
         DocumentoAPublicar documento = Pendente(ProcessoId, tipoDeMidia);
         Documentos.ObterPorIdAsync(documento.Id, Arg.Any<CancellationToken>()).Returns(documento);
@@ -66,7 +68,7 @@ internal sealed class CenarioDoDocumentoAPublicar
     }
 
     /// <summary>O documento pendente já gravado, com o objeto enviado ao armazenamento.</summary>
-    public DocumentoAPublicar PendenteComObjetoEnviado(byte[]? conteudo = null, string tipoDeMidia = TiposDeMidiaDeDocumento.Pdf)
+    public DocumentoAPublicar PendenteComObjetoEnviado(byte[]? conteudo = null, string tipoDeMidia = TiposDeMidiaDeArquivo.Pdf)
     {
         DocumentoAPublicar documento = PendenteSemObjetoEnviado(tipoDeMidia);
         ObjetoEnviado(documento.ObjectKey, conteudo ?? ConteudoPdf, tipoDeMidia);
@@ -84,7 +86,7 @@ internal sealed class CenarioDoDocumentoAPublicar
             new ConfirmarEnvioDoDocumentoAPublicarCommand(ProcessoId, documentoId),
             Bloqueio, Documentos, Storage, UnitOfWork, TimeProvider.System, CancellationToken.None);
 
-    public Task<Result<IniciarEnvioDoDocumentoAPublicarDto>> IniciarAsync(string tipoDeMidia = TiposDeMidiaDeDocumento.Pdf) =>
+    public Task<Result<IniciarEnvioDoDocumentoAPublicarDto>> IniciarAsync(string tipoDeMidia = TiposDeMidiaDeArquivo.Pdf) =>
         IniciarEnvioDoDocumentoAPublicarCommandHandler.Handle(
             new IniciarEnvioDoDocumentoAPublicarCommand(ProcessoId, FinalidadeDoDocumento.AnexoDoEdital.Codigo(), "Anexo I", tipoDeMidia),
             Donos, Documentos, Storage, UnitOfWork, TimeProvider.System, CancellationToken.None);

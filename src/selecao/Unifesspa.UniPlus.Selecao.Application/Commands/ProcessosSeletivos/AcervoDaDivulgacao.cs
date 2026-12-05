@@ -12,6 +12,8 @@ using Domain.ValueObjects;
 
 using Queries.ProcessosSeletivos;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+
 /// <summary>
 /// Copia para o acervo público o que a divulgação publica — o documento do edital, os anexos e os
 /// modelos que a versão congelou, e os documentos de um ato do processo — e monta o ato divulgado,
@@ -186,7 +188,7 @@ public sealed class AcervoDaDivulgacao
                 chavePrivada,
                 ChaveNoAcervoPublico.DoModelo(versao.ProcessoSeletivoId, versao.AtoCriadorId, modelo),
                 new DocumentoNoAcervo(
-                    FormatosDeDocumento.TipoDeMidia(modelo.Formato),
+                    FormatosDeArquivo.TipoDeMidia(FormatosDeDocumento.ParaFormatoDeArquivo(modelo.Formato)),
                     modelo.NomeArquivo,
                     versao.AtoCriadorId,
                     versao.ProcessoSeletivoId,
@@ -252,7 +254,7 @@ public sealed class AcervoDaDivulgacao
             ato.Id,
             documento.Hash,
             documento.Formato);
-        string nome = $"{ato.IdentificadorLegivelDoProcesso}-{ChaveNoAcervoPublico.SegmentoDoTipo(ato.TipoCodigo)}.{FormatosDeDocumento.Extensao(documento.Formato)}";
+        string nome = $"{ato.IdentificadorLegivelDoProcesso}-{ChaveNoAcervoPublico.SegmentoDoTipo(ato.TipoCodigo)}.{FormatosDeArquivo.Extensao(FormatosDeDocumento.ParaFormatoDeArquivo(documento.Formato))}";
 
         return await CopiarDocumentoDoAtoAsync(
             PapelDoDocumentoDivulgado.Principal, nome, nome, chave, ato, documento, cancellationToken)
@@ -269,7 +271,7 @@ public sealed class AcervoDaDivulgacao
 
         // O rótulo exibido não carrega extensão; o nome de download precisa dela para o arquivo abrir
         // no programa certo.
-        string extensao = FormatosDeDocumento.Extensao(documento.Formato);
+        string extensao = FormatosDeArquivo.Extensao(FormatosDeDocumento.ParaFormatoDeArquivo(documento.Formato));
         string nomeDeDownload = anexo.NomeDeExibicao.EndsWith($".{extensao}", StringComparison.OrdinalIgnoreCase)
             ? anexo.NomeDeExibicao
             : $"{anexo.NomeDeExibicao}.{extensao}";

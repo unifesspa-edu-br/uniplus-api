@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+
 using System.Security.Cryptography;
 
 using AwesomeAssertions;
@@ -92,7 +94,7 @@ public sealed class ConfirmarEnvioDoDocumentoAPublicarCommandHandlerTests
         _cenario.Documentos.Received(1).Atualizar(documento);
         await _cenario.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
         await _cenario.Storage.Received(1).SalvarConteudoSeladoAsync(
-            documento.ObjectKeyConfirmado!, Arg.Is<byte[]>(b => b.SequenceEqual(ConteudoPdf)), TiposDeMidiaDeDocumento.Pdf, Arg.Any<CancellationToken>());
+            documento.ObjectKeyConfirmado!, Arg.Is<byte[]>(b => b.SequenceEqual(ConteudoPdf)), TiposDeMidiaDeArquivo.Pdf, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Quem perde a reivindicação atômica recusa sem escrever no armazenamento")]
@@ -136,13 +138,13 @@ public sealed class ConfirmarEnvioDoDocumentoAPublicarCommandHandlerTests
     public async Task DocxValido_SelaComOTipoDeMidiaDoFormato()
     {
         byte[] docx = ArquivosDeModeloDeTeste.Docx();
-        DocumentoAPublicar documento = _cenario.PendenteComObjetoEnviado(docx, TiposDeMidiaDeDocumento.Docx);
+        DocumentoAPublicar documento = _cenario.PendenteComObjetoEnviado(docx, TiposDeMidiaDeArquivo.Docx);
 
         Result<DocumentoAPublicarDto> resultado = await _cenario.ConfirmarAsync(documento.Id);
 
-        resultado.Value!.TipoDeMidia.Should().Be(TiposDeMidiaDeDocumento.Docx);
+        resultado.Value!.TipoDeMidia.Should().Be(TiposDeMidiaDeArquivo.Docx);
         await _cenario.Storage.Received(1).SalvarConteudoSeladoAsync(
-            documento.ObjectKeyConfirmado!, Arg.Any<byte[]>(), TiposDeMidiaDeDocumento.Docx, Arg.Any<CancellationToken>());
+            documento.ObjectKeyConfirmado!, Arg.Any<byte[]>(), TiposDeMidiaDeArquivo.Docx, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Objeto de 0 bytes recusa 422 sem tentar ler: o Range não é satisfazível sobre objeto vazio")]

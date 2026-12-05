@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
@@ -163,7 +164,7 @@ public sealed class CampoObrigatorioAusenteNoAtoAvulsoTests
     private static DocumentoAPublicar DocumentoConfirmado()
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
-            Guid.CreateVersion7(), FinalidadeDoDocumento.DocumentoDeAto, "aviso.pdf", TiposDeMidiaDeDocumento.Pdf, new RelogioFixo(Agora), TimeSpan.FromMinutes(15)).Value!;
+            Guid.CreateVersion7(), FinalidadeDoDocumento.DocumentoDeAto, "aviso.pdf", TiposDeMidiaDeArquivo.Pdf, new RelogioFixo(Agora), TimeSpan.FromMinutes(15)).Value!;
         documento.Confirmar(1024, new string('a', 64), new RelogioFixo(Agora)).IsSuccess.Should().BeTrue();
         return documento;
     }

@@ -4,6 +4,8 @@ using Entities;
 
 using Enums;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+
 using ValueObjects;
 
 /// <summary>
@@ -33,7 +35,7 @@ public static class ChaveNoAcervoPublico
     {
         ArgumentNullException.ThrowIfNull(modelo);
 
-        return $"selecao/processos-seletivos/{processoSeletivoId:D}/atos/{atoId:D}/modelos-de-documento/{modelo.ModeloId:D}/{modelo.HashSha256}.{FormatosDeDocumento.Extensao(modelo.Formato)}";
+        return $"selecao/processos-seletivos/{processoSeletivoId:D}/atos/{atoId:D}/modelos-de-documento/{modelo.ModeloId:D}/{modelo.HashSha256}.{FormatosDeArquivo.Extensao(FormatosDeDocumento.ParaFormatoDeArquivo(modelo.Formato))}";
     }
 
     /// <summary>
@@ -56,7 +58,7 @@ public static class ChaveNoAcervoPublico
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(hashSha256);
 
-        return $"selecao/processos-seletivos/{processoSeletivoId:D}/atos/{atoId:D}/anexos/{anexoId:D}/{hashSha256}.{FormatosDeDocumento.Extensao(formato)}";
+        return $"selecao/processos-seletivos/{processoSeletivoId:D}/atos/{atoId:D}/anexos/{anexoId:D}/{hashSha256}.{FormatosDeArquivo.Extensao(FormatosDeDocumento.ParaFormatoDeArquivo(formato))}";
     }
 
     /// <summary>
@@ -82,7 +84,7 @@ public static class ChaveNoAcervoPublico
         ArgumentException.ThrowIfNullOrWhiteSpace(identificadorLegivelDoProcesso);
         ArgumentException.ThrowIfNullOrWhiteSpace(hashSha256);
 
-        return $"editais/{anoDoAto:D4}/{unidadeAdministradora}/{SegmentoDoTipo(tipoDoAto)}/{identificadorLegivelDoProcesso}/{atoId:D}/{hashSha256}.{FormatosDeDocumento.Extensao(formato)}";
+        return $"editais/{anoDoAto:D4}/{unidadeAdministradora}/{SegmentoDoTipo(tipoDoAto)}/{identificadorLegivelDoProcesso}/{atoId:D}/{hashSha256}.{FormatosDeArquivo.Extensao(FormatosDeDocumento.ParaFormatoDeArquivo(formato))}";
     }
 
     /// <summary>
