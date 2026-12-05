@@ -5,7 +5,8 @@ WORKDIR /src
 # .editorconfig vive junto da solution porque as políticas de análise por glob estão nele.
 COPY Directory.Build.props Directory.Packages.props SonarLint.xml .globalconfig global.json UniPlus.slnx .editorconfig ./
 
-# O verificador não depende de módulo de negócio: só do Kernel compartilhado (relógio único) e dos seus dois projetos.
+# O verificador não depende de módulo de negócio: apenas dos projetos compartilhados necessários e dos seus contratos.
+COPY src/shared/Unifesspa.UniPlus.ArquivosEnviados/ src/shared/Unifesspa.UniPlus.ArquivosEnviados/
 COPY src/shared/Unifesspa.UniPlus.Kernel/ src/shared/Unifesspa.UniPlus.Kernel/
 COPY src/verificador/ src/verificador/
 
