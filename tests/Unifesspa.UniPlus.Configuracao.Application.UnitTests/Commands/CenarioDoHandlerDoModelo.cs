@@ -107,7 +107,7 @@ internal sealed class CenarioDoHandlerDoModelo
         return ModeloFormulario.Criar(
             "HABILITACAO_MEDICINA", new DescritivoDoModelo("Habilitação Medicina", null, tipo), DeOutraFaseObrigatoria,
             new ConteudoDoModelo("Habilitação", [Secao, Revisao], [item], [], [], []),
-            new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)).Value!;
+            DadosCalculadosDoCatalogo.Nenhum).Value!;
     }
 
     public static readonly PaginaDoModelo Secao = new("DADOS", 0, TipoPaginaFormulario.Secao, null, "Dados", null, null, null);

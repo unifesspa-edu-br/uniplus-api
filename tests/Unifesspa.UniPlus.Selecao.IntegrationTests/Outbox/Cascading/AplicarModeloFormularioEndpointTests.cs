@@ -188,7 +188,7 @@ public sealed class AplicarModeloFormularioEndpointTests
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext configuracao = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         ModeloFormulario modelo = await configuracao.ModelosFormulario.SingleAsync(m => m.Id == modeloId);
-        modelo.Atualizar(new DescritivoDoModelo("Editado", null, null), conteudo, new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal))
+        modelo.Atualizar(new DescritivoDoModelo("Editado", null, null), conteudo, DadosCalculadosDoCatalogo.Nenhum)
             .IsSuccess.Should().BeTrue();
         await configuracao.SaveChangesAsync();
     }
@@ -213,7 +213,7 @@ public sealed class AplicarModeloFormularioEndpointTests
     {
         Result<ModeloFormulario> resultado = ModeloFormulario.Criar(
             $"MODELO_{Guid.NewGuid():N}"[..30].ToUpperInvariant(), new DescritivoDoModelo("Modelo", null, null), declaracao, conteudo,
-            new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal));
+            DadosCalculadosDoCatalogo.Nenhum);
         resultado.IsSuccess.Should().BeTrue(string.Join("; ", resultado.Errors.Select(static e => $"{e.Field}: {e.Error.Message}")));
         ModeloFormulario modelo = resultado.Value!;
         modelo.Ativar().IsSuccess.Should().BeTrue();

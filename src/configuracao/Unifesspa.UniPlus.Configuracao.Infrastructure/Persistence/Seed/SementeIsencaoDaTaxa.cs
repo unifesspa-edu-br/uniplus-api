@@ -80,7 +80,7 @@ public static class SementeIsencaoDaTaxa
                     "Pedido de isenção da taxa de inscrição pela Lei nº 12.799/2013, para qualquer processo seletivo que cobre taxa.",
                     TipoProcessoCodigo: null),
                 new DeclaracaoDoFormulario(ServeAFaseDeInscricao: false, Obrigatorio: false), Conteudo(),
-                new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)),
+                DadosCalculadosDoCatalogo.Nenhum),
             $"modelo {ModeloDeIsencao}");
         Declaracao.Exigir(modelo.Ativar(), $"ativação do modelo {ModeloDeIsencao}");
         return SqlDaSemente.ComandoDoModelo(Id(TabelaModelo, 1), modelo, Declaracao);

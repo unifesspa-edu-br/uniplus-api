@@ -69,7 +69,7 @@ internal static class CitacoesDoDadoBuilder
     private static ModeloFormulario Modelo(ConteudoDoModelo conteudo) =>
         Conferido(ModeloFormulario.Criar(
             CodigoDoModelo, new DescritivoDoModelo("Habilitação Medicina", null, null), DeOutraFaseObrigatoria, conteudo,
-            new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)));
+            DadosCalculadosDoCatalogo.Nenhum));
 
     private static ConteudoDoModelo Conteudo(ItemDoModelo[] itens) =>
         new("Habilitação", PaginasDoModelo(), itens, [], [], []);

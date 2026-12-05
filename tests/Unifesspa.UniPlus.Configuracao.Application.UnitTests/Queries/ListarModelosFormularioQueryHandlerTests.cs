@@ -106,7 +106,7 @@ public sealed class ListarModelosFormularioQueryHandlerTests
         Kernel.Results.Result<ModeloFormulario> modelo = ModeloFormulario.Criar(
             "MODELO_DE_TESTE", new DescritivoDoModelo("Modelo de teste", null, null), DeOutraFaseObrigatoria,
             new ConteudoDoModelo("Habilitação", [dados, revisao], [], [], [], []),
-            new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal));
+            DadosCalculadosDoCatalogo.Nenhum);
         modelo.IsSuccess.Should().BeTrue(modelo.Error?.Message);
         return modelo.Value!;
     }

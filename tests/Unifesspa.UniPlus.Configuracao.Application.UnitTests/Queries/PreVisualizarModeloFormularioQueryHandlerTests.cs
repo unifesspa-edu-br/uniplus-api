@@ -237,7 +237,7 @@ public sealed class PreVisualizarModeloFormularioQueryHandlerTests
         Kernel.Results.Result<ModeloFormulario> modelo = ModeloFormulario.Criar(
             "HABILITACAO_MEDICINA", new DescritivoDoModelo("Habilitação", null, null), DeOutraFaseObrigatoria,
             new ConteudoDoModelo("Habilitação", [Dados, Revisao], itens, termos ?? [], pressupostos ?? [], grupos ?? []),
-            derivacoes ?? new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal));
+            derivacoes is null ? DadosCalculadosDoCatalogo.Nenhum : DadosCalculadosDoCatalogo.De(derivacoes.Select(static d => new DadoCalculadoDoCatalogo(d.Key, d.Key, "INSCRICAO", d.Value))));
         modelo.IsSuccess.Should().BeTrue(modelo.Error?.Message);
         return modelo.Value!;
     }

@@ -49,7 +49,7 @@ public sealed class ConsultaDoConjuntoBasicoDoModeloTests
     {
         ConteudoDoModelo conteudo = ConteudoComPartesProprias(ModeloDeInscricaoAntigo().Conteudo);
         Result<ModeloFormulario> resultado = ModeloFormulario.Criar("MODELO_PROPRIO", new("Modelo", null, null), new(true, true), conteudo,
-            new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal));
+            DadosCalculadosDoCatalogo.Nenhum);
         resultado.IsSuccess.Should().BeTrue(string.Join(", ", resultado.Errors.Select(static e => $"{e.Field}: {e.Error.Message}")));
         return resultado.Value!;
     }
@@ -97,7 +97,7 @@ public sealed class ConsultaDoConjuntoBasicoDoModeloTests
         PaginaDoModelo secao = new(ConjuntoBasicoDaInscricao.CodigoDaSecao, 0, TipoPaginaFormulario.Secao, null, "Dados antigos", null, null, null);
         PaginaDoModelo revisao = new("REVISAO", 1, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite, "Revisão", null, null, null);
         Result<ModeloFormulario> resultado = ModeloFormulario.Criar("MODELO_TESTE", new("Modelo", null, null), declaracao,
-            new ConteudoDoModelo("Modelo", [secao, revisao], ItensAntigos(), [], [], []), new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal));
+            new ConteudoDoModelo("Modelo", [secao, revisao], ItensAntigos(), [], [], []), DadosCalculadosDoCatalogo.Nenhum);
         resultado.IsSuccess.Should().BeTrue();
         return resultado.Value!;
     }

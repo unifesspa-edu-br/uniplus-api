@@ -140,7 +140,7 @@ public sealed class ConjuntoBasicoDoModeloTests
 
         List<FieldError> erros = ModeloFormulario.ConferirCriacao(
             "MODELO_DO_TESTE", new DescritivoDoModelo("Modelo do teste", null, null), DaInscricao, mesclado,
-            DerivadosDoSistema.ComAsDoSistema([]), conteudoPorInteiro: true);
+            DadosCalculadosDoCatalogo.De(DerivadosDoSistema.ComAsDoSistema([]).Select(static d => new DadoCalculadoDoCatalogo(d.Key, d.Key, "INSCRICAO", d.Value))), conteudoPorInteiro: true);
 
         erros.Select(static e => (e.Field, e.Error.Code)).Should().BeEmpty();
     }
@@ -228,7 +228,7 @@ public sealed class ConjuntoBasicoDoModeloTests
         ConteudoDoModelo conteudo = ConjuntoBasicoDoModelo.Mesclar(new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []), Formatos);
         Result<ModeloFormulario> criado = ModeloFormulario.Criar(
             "MODELO_DO_TESTE", new DescritivoDoModelo("Modelo do teste", null, null), declaracao, conteudo,
-            DerivadosDoSistema.ComAsDoSistema([]));
+            DadosCalculadosDoCatalogo.De(DerivadosDoSistema.ComAsDoSistema([]).Select(static d => new DadoCalculadoDoCatalogo(d.Key, d.Key, "INSCRICAO", d.Value))));
         criado.IsSuccess.Should().BeTrue(string.Join("; ", criado.Errors.Select(static e => $"{e.Field}: {e.Error.Code}")));
         return criado.Value!;
     }

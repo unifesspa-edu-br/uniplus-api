@@ -45,7 +45,7 @@ public sealed class ModeloFormularioVinculoNovoTests
         return ModeloFormulario.Criar(
             "HABILITACAO_MEDICINA", new DescritivoDoModelo("Habilitação Medicina", null, null), DeOutraFaseObrigatoria,
             new ConteudoDoModelo("Habilitação", [Secao, Revisao], [item], [termo], [], []),
-            new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)).Value!;
+            DadosCalculadosDoCatalogo.Nenhum).Value!;
     }
 
     [Fact(DisplayName = "Termo que o catálogo já não traz continua no modelo que o escolheu; o termo novo é recusado")]

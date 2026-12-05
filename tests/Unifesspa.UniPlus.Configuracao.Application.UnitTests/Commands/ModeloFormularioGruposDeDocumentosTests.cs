@@ -35,7 +35,7 @@ public sealed class ModeloFormularioGruposDeDocumentosTests
         return ModeloFormulario.Criar(
             existente.Codigo, new DescritivoDoModelo(existente.Nome, null, null), existente.Declaracao,
             existente.Conteudo with { ConjuntoDeDocumentos = conjunto },
-            new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)).Value!;
+            DadosCalculadosDoCatalogo.Nenhum).Value!;
     }
 
     [Fact(DisplayName = "O grupo de documentos cujo documento cita dado do catálogo que o modelo coleta é gravado como veio")]

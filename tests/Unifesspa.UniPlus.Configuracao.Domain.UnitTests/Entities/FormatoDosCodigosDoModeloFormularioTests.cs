@@ -48,18 +48,18 @@ public sealed class FormatoDosCodigosDoModeloFormularioTests
     public void CriarECorrigir_CodigosValidos_GravaComoRecebidos()
     {
         ConteudoDoModelo conteudo = Conteudo([Item("CERTIFICADO", 0)]);
-        Result<ModeloFormulario> criado = ModeloFormulario.Criar("MODELO_1", new DescritivoDoModelo("Modelo", null, "TIPO_1"), DeOutraFaseObrigatoria, conteudo, SemDerivacoes);
+        Result<ModeloFormulario> criado = ModeloFormulario.Criar("MODELO_1", new DescritivoDoModelo("Modelo", null, "TIPO_1"), DeOutraFaseObrigatoria, conteudo, SemCalculados);
         criado.IsSuccess.Should().BeTrue();
         ModeloFormulario modelo = criado.Value!;
         modelo.Codigo.Should().Be("MODELO_1");
         modelo.TipoProcessoCodigo.Should().Be("TIPO_1");
-        modelo.Atualizar(new DescritivoDoModelo("Modelo", null, "TIPO_2"), conteudo, SemDerivacoes).IsSuccess.Should().BeTrue();
+        modelo.Atualizar(new DescritivoDoModelo("Modelo", null, "TIPO_2"), conteudo, SemCalculados).IsSuccess.Should().BeTrue();
         modelo.TipoProcessoCodigo.Should().Be("TIPO_2");
     }
 
     private static List<FieldError> Conferir(string codigo, string? tipo) =>
         ModeloFormulario.ConferirCriacao(
-            codigo, new DescritivoDoModelo("Modelo", null, tipo), DeOutraFaseObrigatoria, Conteudo([Item("CERTIFICADO", 0)]), SemDerivacoes, conteudoPorInteiro: true);
+            codigo, new DescritivoDoModelo("Modelo", null, tipo), DeOutraFaseObrigatoria, Conteudo([Item("CERTIFICADO", 0)]), SemCalculados, conteudoPorInteiro: true);
 
     private static void ConferirRecusa(List<FieldError> erros, string codigo, string valor)
     {

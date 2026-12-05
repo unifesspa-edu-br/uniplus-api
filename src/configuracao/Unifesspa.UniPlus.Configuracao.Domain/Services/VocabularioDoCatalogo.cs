@@ -255,14 +255,6 @@ public static class VocabularioDoCatalogo
     private static Dictionary<string, DadoCandidato> PorCodigo(IEnumerable<DadoCandidato> dados) =>
         dados.ToDictionary(static dado => dado.Codigo, StringComparer.Ordinal);
 
-    /// <summary>
-    /// As dependências de cada derivado que o catálogo sabe derivar: os dados citados pelas regras
-    /// padrão do derivado por regra, e os declarados pelo mecanismo do derivado do sistema. O derivado
-    /// por regra sem regra padrão não entra — quem o deriva é o processo.
-    /// </summary>
-    public static Dictionary<string, IReadOnlyCollection<string>> Derivacoes(IEnumerable<DadoCandidato> dados) =>
-        DerivadosDoSistema.ComAsDoSistema(DerivacoesDosDados(dados).Select(static derivacao => KeyValuePair.Create(derivacao.CodigoDado, derivacao.DependenciasDeclaradas)));
-
     /// <summary>O formato da resposta de cada dado de texto, em token canônico.</summary>
     public static Dictionary<string, string> Formatos(IEnumerable<DadoCandidato> dados)
     {
