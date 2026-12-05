@@ -25,7 +25,7 @@ public static class EditarRascunhoTermoConsentimentoCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         Result conferenciaDaDeclaracao = TermoConsentimento.ValidarCamposDoPayload(
-            command.TextoRascunho, command.BaseLegalRascunho, command.FormaAceiteRascunho);
+            command.TextoRascunho, command.BaseLegalRascunho);
 
         return conferenciaDaDeclaracao.IsFailure
             ? Result.ValidationFailure(conferenciaDaDeclaracao.Errors)
@@ -46,7 +46,7 @@ public static class EditarRascunhoTermoConsentimentoCommandHandler
                 "Termo de consentimento não encontrado."));
         }
 
-        Result editado = termo.EditarRascunho(command.TextoRascunho, command.BaseLegalRascunho, command.FormaAceiteRascunho);
+        Result editado = termo.EditarRascunho(command.TextoRascunho, command.BaseLegalRascunho);
 
         return editado.IsFailure
             ? editado

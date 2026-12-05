@@ -134,7 +134,7 @@ public static class ProjecaoDoFormularioApresentado
         termo.Ordem,
         termo.TermoId,
         termo.VersaoId,
-        new ConteudoDoTermoDto(termo.Nome, termo.Texto, termo.BaseLegal, CodigoComRotulo<FormaAceite>.De(termo.FormaAceite), termo.HashVersao));
+        new ConteudoDoTermoDto(termo.Nome, termo.Texto, termo.BaseLegal, termo.HashVersao));
 
     /// <summary>
     /// Como o campo se apresenta: os valores selecionáveis na ordem de apresentação quando é de seleção, e a ajuda

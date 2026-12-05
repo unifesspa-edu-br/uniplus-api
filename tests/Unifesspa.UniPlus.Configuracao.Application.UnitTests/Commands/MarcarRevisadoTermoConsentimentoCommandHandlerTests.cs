@@ -23,7 +23,7 @@ public sealed class MarcarRevisadoTermoConsentimentoCommandHandlerTests
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
     private static TermoConsentimento TermoRevisavel() =>
-        TermoConsentimento.Criar("Termo LGPD", "Texto", "Lei 13.709/2018", null).Value!;
+        TermoConsentimento.Criar("Termo LGPD", "Texto", "Lei 13.709/2018").Value!;
 
     private static IUserContext UsuarioAutenticado()
     {
@@ -84,7 +84,7 @@ public sealed class MarcarRevisadoTermoConsentimentoCommandHandlerTests
     [Fact(DisplayName = "Rascunho sem texto falha sem persistir")]
     public async Task Handle_RascunhoSemTexto_RetornaErroSemPersistir()
     {
-        TermoConsentimento termo = TermoConsentimento.Criar("Termo LGPD", null, "Lei 13.709/2018", null).Value!;
+        TermoConsentimento termo = TermoConsentimento.Criar("Termo LGPD", null, "Lei 13.709/2018").Value!;
         _repository.ObterPorIdAsync(termo.Id, Arg.Any<CancellationToken>()).Returns(termo);
 
         Result resultado = await MarcarRevisadoTermoConsentimentoCommandHandler.Handle(

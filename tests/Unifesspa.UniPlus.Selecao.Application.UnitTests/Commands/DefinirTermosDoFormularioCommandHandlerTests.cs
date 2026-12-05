@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -51,8 +52,8 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
         mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(DadosDoCatalogo()));
         mocks.TermoReader.ListarVersoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(
         [
-            new VersaoTermoConsentimentoView(TermoId, VersaoId, "AUTORIZACAO_DE_CONSULTA", 1, "Autorização de consulta", "Autorizo a consulta.", "Lei 12.711/2012",
-                FormaAceite.RegistroComEnderecoIp, new string('b', 64)),
+            new VersaoTermoConsentimentoView(TermoId, VersaoId, "AUTORIZACAO_DE_CONSULTA", 1, new ConteudoDaVersaoDoTermo("Autorização de consulta", "Autorizo a consulta.", "Lei 12.711/2012",
+                new string('b', 64))),
         ]);
         return mocks;
     }
@@ -127,9 +128,21 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         TermoExigidoFormulario termo = processo.TermosExigidos.Should().ContainSingle().Which;
-        termo.Should().BeEquivalentTo(new { Texto = "Autorizo a consulta.", FormaAceite = FormaAceite.RegistroComEnderecoIp, HashVersao = new string('b', 64) });
+        termo.Should().BeEquivalentTo(new { Texto = "Autorizo a consulta.", HashVersao = new string('b', 64) });
         termo.Obrigatoriedade.Tipo.Should().Be(TipoObrigatoriedade.Quando);
         termo.Exibicao!.DadosCitados.Should().Equal("COR_RACA");
+    }
+
+    [Fact(DisplayName = "O termo exigido copia o resumo da versão como o catálogo o guarda")]
+    public async Task Handle_TermoEscolhido_CopiaResumoDoCatalogo()
+    {
+        ProcessoSeletivo processo = ProcessoQueColetaCorRaca();
+        Mocks mocks = NovosMocks(processo);
+
+        Result resultado = await HandleAsync(mocks, processo, Termo("CONSULTA", TermoId, VersaoId).Construir());
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        processo.TermosExigidos.Should().ContainSingle().Which.HashVersao.Should().Be(new string('b', 64));
     }
 
     [Fact(DisplayName = "Versão que pertence a outro termo é recusada no índice do termo")]

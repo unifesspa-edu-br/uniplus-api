@@ -26,7 +26,7 @@ public static class CriarTermoConsentimentoCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         Result<TermoConsentimento> termoResult = TermoConsentimento.Criar(
-            command.Nome, command.TextoRascunho, command.BaseLegalRascunho, command.FormaAceiteRascunho);
+            command.Nome, command.TextoRascunho, command.BaseLegalRascunho);
 
         return termoResult.IsFailure
             ? Result<Guid>.ValidationFailure(termoResult.Errors)

@@ -213,6 +213,7 @@ npx markdownlint-cli2 'docs/adrs/**/*.md'
 | [0182](0182-cpf-mascarado-tambem-ao-titular.md) | O CPF sai mascarado também ao titular, e a máscara devolvida mantém o CPF gravado | deprecated | 2026-11-30 |
 | [0183](0183-aceite-do-termo-de-confidencialidade-conferido-no-uso.md) | O aceite do Termo de Confidencialidade é conferido no uso das concessões protegidas ou de governança; emenda as ADRs 0078 e 0162 | accepted | 2026-12-04 |
 | [0184](0184-texto-formatado-em-markdown-com-conjunto-fechado.md) | Texto formatado do Uni+ em Markdown com conjunto fechado, conferido ao gravar | accepted | 2026-12-03 |
+| [0185](0185-aceite-do-termo-de-consentimento-como-registro-unico.md) | O aceite do termo de consentimento é registro único; retira formas e colunas, preserva resumos anteriores e define implantação única | accepted | 2026-12-05 |
 
 > **Nota de numeração:** a sequência de `0001` a `0167` está completa. O número `0168` (migration inicial por módulo) foi usado e não se reaproveita; ao adicionar uma ADR nova, use o próximo número livre depois da maior da tabela.
 

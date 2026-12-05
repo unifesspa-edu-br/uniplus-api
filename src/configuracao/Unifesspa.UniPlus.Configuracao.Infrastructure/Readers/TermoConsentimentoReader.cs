@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
 /// Implementação de <see cref="ITermoConsentimentoReader"/> (ADR-0056). A junção com o termo aplica
@@ -97,19 +97,15 @@ internal sealed class TermoConsentimentoReader : ITermoConsentimentoReader
 
     private static IQueryable<LinhaDaVersao> Juntar(IQueryable<TermoConsentimentoVersao> versoes, IQueryable<TermoConsentimento> termos) =>
         versoes.Join(termos, v => v.TermoConsentimentoId, t => t.Id, (v, t) => new LinhaDaVersao(
-            t.Id, v.Id, t.Codigo, v.Numero, t.Nome, v.Texto, v.BaseLegal, v.FormaAceite, v.Hash));
+            t.Id, v.Id, t.Codigo, v.Numero, new ConteudoDaVersaoDoTermo(t.Nome, v.Texto, v.BaseLegal, v.Hash)));
 
     private static VersaoTermoConsentimentoView ParaVisao(LinhaDaVersao l) => new(
         l.TermoId,
         l.VersaoId,
         l.Codigo.Valor,
         l.Numero,
-        l.Nome,
-        l.Texto,
-        l.BaseLegal,
-        l.FormaAceite,
-        l.Hash);
+        l.Conteudo);
 
     private sealed record LinhaDaVersao(
-        Guid TermoId, Guid VersaoId, CodigoTermoConsentimento Codigo, int Numero, string Nome, string Texto, string BaseLegal, FormaAceite FormaAceite, string Hash);
+        Guid TermoId, Guid VersaoId, CodigoTermoConsentimento Codigo, int Numero, ConteudoDaVersaoDoTermo Conteudo);
 }

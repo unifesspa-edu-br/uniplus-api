@@ -7,7 +7,6 @@ using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Converters;
-using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
@@ -15,7 +14,6 @@ using Unifesspa.UniPlus.Regras.Enums;
 
 internal sealed class TermoConsentimentoConfiguration : IEntityTypeConfiguration<TermoConsentimento>
 {
-    private const int CodigoDeContratoMaxLength = 30;
     private const int NomeMaxLength = 200;
     private const int TextoMaxLength = 20_000;
     private const int BaseLegalMaxLength = 500;
@@ -39,9 +37,6 @@ internal sealed class TermoConsentimentoConfiguration : IEntityTypeConfiguration
 
     private static void ConfigurarChecks(TableBuilder<TermoConsentimento> table)
     {
-        table.HasCheckConstraint(
-            "ck_termos_de_consentimento_forma_aceite_rascunho",
-            $"forma_aceite_rascunho IN ({SqlDosCodigosDeContrato.Lista<FormaAceite>()})");
         table.HasCheckConstraint("ck_termos_de_consentimento_codigo_formato", $"codigo ~ '{FormatoDoCodigo.ExpressaoNoBanco}'");
     }
 
@@ -58,10 +53,6 @@ internal sealed class TermoConsentimentoConfiguration : IEntityTypeConfiguration
     {
         builder.Property(t => t.TextoRascunho).HasMaxLength(TextoMaxLength);
         builder.Property(t => t.BaseLegalRascunho).HasMaxLength(BaseLegalMaxLength);
-
-        builder.Property(t => t.FormaAceiteRascunho)
-            .HasMaxLength(CodigoDeContratoMaxLength)
-            .IsRequired();
     }
 
     private static void ConfigurarRevisao(EntityTypeBuilder<TermoConsentimento> builder)

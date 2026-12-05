@@ -51,7 +51,7 @@ internal static class SerializacaoDosFormularios
         ["modeloOrigem"] = SerializarModeloDeOrigem(formulario),
         ["paginas"] = new JsonArray([.. formulario.Paginas.Select(SerializarPagina)]),
         ["termos"] = new JsonArray([.. processo.TermosExigidos.Where(t => t.FormularioId == formulario.Id)
-            .Select(SerializarTermoExigido)]),
+            .Select(DadosDoTermo)]),
     };
 
     private static string? Instante(DateTimeOffset? instante) => instante is { } valor ? HashCanonicalComputer.SerializeInstantCanonical(valor) : null;
@@ -101,13 +101,6 @@ internal static class SerializacaoDosFormularios
         ["exibicao"] = pagina.Exibicao is { } exibicao ? SerializacaoDosPredicados.SerializarDnf(SerializacaoDosPredicados.LinhasDoPredicado(exibicao)) : null,
     };
 
-    private static JsonNode SerializarTermoExigido(TermoExigidoFormulario termo)
-    {
-        JsonObject objeto = DadosDoTermo(termo);
-        ContextoDosRotulos.Acrescentar(objeto, "formaAceite", (FormaAceite?)termo.FormaAceite);
-        return objeto;
-    }
-
     private static JsonObject DadosDoTermo(TermoExigidoFormulario termo)
     {
         JsonObject objeto = IdentificacaoDoTermo(termo);
@@ -128,7 +121,6 @@ internal static class SerializacaoDosFormularios
         ["nome"] = HashCanonicalComputer.NormalizeNfc(termo.Nome),
         ["texto"] = HashCanonicalComputer.NormalizeNfc(termo.Texto),
         ["baseLegal"] = HashCanonicalComputer.NormalizeNfc(termo.BaseLegal),
-        ["formaAceite"] = termo.FormaAceite.Codigo(),
     };
 
     internal static JsonObject SerializarObrigatoriedade(Obrigatoriedade obrigatoriedade)

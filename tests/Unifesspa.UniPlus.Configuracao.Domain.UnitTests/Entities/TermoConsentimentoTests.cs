@@ -5,26 +5,25 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Regras.Enums;
 
 public sealed class TermoConsentimentoTests
 {
     private static readonly DateTimeOffset Agora = new(2027, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
     private static TermoConsentimento CriarRevisavel(
-        string texto = "Texto do termo", string baseLegal = "Lei 13.709/2018", string? formaAceite = "REGISTRO_SEM_ENDERECO_IP")
+        string texto = "Texto do termo", string baseLegal = "Lei 13.709/2018")
     {
-        Result<TermoConsentimento> resultado = TermoConsentimento.Criar("Termo LGPD", texto, baseLegal, formaAceite);
+        Result<TermoConsentimento> resultado = TermoConsentimento.Criar("Termo LGPD", texto, baseLegal);
         resultado.IsSuccess.Should().BeTrue();
         return resultado.Value!;
     }
 
     // ── Criar ──────────────────────────────────────────────────────────
 
-    [Fact(DisplayName = "Criar com rascunho vazio nasce EM_ELABORACAO e forma A_DEFINIR")]
+    [Fact(DisplayName = "Criar com rascunho vazio nasce EM_ELABORACAO")]
     public void Criar_RascunhoVazio_NasceEmElaboracao()
     {
-        Result<TermoConsentimento> resultado = TermoConsentimento.Criar("Declaração de veracidade", null, null, null);
+        Result<TermoConsentimento> resultado = TermoConsentimento.Criar("Declaração de veracidade", null, null);
 
         resultado.IsSuccess.Should().BeTrue();
         TermoConsentimento termo = resultado.Value!;
@@ -32,7 +31,6 @@ public sealed class TermoConsentimentoTests
         termo.Nome.Should().Be("Declaração de veracidade");
         termo.TextoRascunho.Should().BeNull();
         termo.BaseLegalRascunho.Should().BeNull();
-        termo.FormaAceiteRascunho.Should().Be(FormaAceite.ADefinir);
         termo.Revisado.Should().BeFalse();
         termo.RevisadoPor.Should().BeNull();
         termo.RevisadoEm.Should().BeNull();
@@ -43,13 +41,12 @@ public sealed class TermoConsentimentoTests
     public void Criar_ComCamposIniciais_PreencheRascunho()
     {
         Result<TermoConsentimento> resultado = TermoConsentimento.Criar(
-            "Termo de consentimento LGPD", "Texto do termo", "Lei 13.709/2018", "REGISTRO_SEM_ENDERECO_IP");
+            "Termo de consentimento LGPD", "Texto do termo", "Lei 13.709/2018");
 
         resultado.IsSuccess.Should().BeTrue();
         TermoConsentimento termo = resultado.Value!;
         termo.TextoRascunho.Should().Be("Texto do termo");
         termo.BaseLegalRascunho.Should().Be("Lei 13.709/2018");
-        termo.FormaAceiteRascunho.Should().Be(FormaAceite.RegistroSemEnderecoIp);
         termo.Revisado.Should().BeFalse();
     }
 
@@ -58,7 +55,7 @@ public sealed class TermoConsentimentoTests
     [InlineData("   ")]
     public void Criar_NomeVazio_Falha(string nome)
     {
-        Result<TermoConsentimento> resultado = TermoConsentimento.Criar(nome, null, null, null);
+        Result<TermoConsentimento> resultado = TermoConsentimento.Criar(nome, null, null);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TermoConsentimentoErrorCodes.NomeObrigatorio);
@@ -67,7 +64,7 @@ public sealed class TermoConsentimentoTests
     [Fact(DisplayName = "Criar com nome acima de 200 caracteres falha")]
     public void Criar_NomeMuitoLongo_Falha()
     {
-        Result<TermoConsentimento> resultado = TermoConsentimento.Criar(new string('A', 201), null, null, null);
+        Result<TermoConsentimento> resultado = TermoConsentimento.Criar(new string('A', 201), null, null);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TermoConsentimentoErrorCodes.NomeTamanho);
@@ -76,7 +73,7 @@ public sealed class TermoConsentimentoTests
     [Fact(DisplayName = "Criar com texto do rascunho acima de 20000 caracteres falha")]
     public void Criar_TextoMuitoLongo_Falha()
     {
-        Result<TermoConsentimento> resultado = TermoConsentimento.Criar("Termo", new string('A', 20_001), null, null);
+        Result<TermoConsentimento> resultado = TermoConsentimento.Criar("Termo", new string('A', 20_001), null);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TermoConsentimentoErrorCodes.TextoTamanho);
@@ -85,54 +82,31 @@ public sealed class TermoConsentimentoTests
     [Fact(DisplayName = "Criar com base legal acima de 500 caracteres falha")]
     public void Criar_BaseLegalMuitoLonga_Falha()
     {
-        Result<TermoConsentimento> resultado = TermoConsentimento.Criar("Termo", null, new string('A', 501), null);
+        Result<TermoConsentimento> resultado = TermoConsentimento.Criar("Termo", null, new string('A', 501));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TermoConsentimentoErrorCodes.BaseLegalTamanho);
     }
 
-    [Fact(DisplayName = "Nome ausente, texto longo e forma de aceite inválida acumulam as três violações")]
+    [Fact(DisplayName = "Nome ausente, texto longo e base legal longa acumulam as três violações")]
     public void Criar_TresViolacoesIndependentes_AcumulaAsTres()
     {
         Result<TermoConsentimento> resultado = TermoConsentimento.Criar(
-            "", new string('A', 20_001), null, "FORMA_INEXISTENTE");
+            "", new string('A', 20_001), new string('A', 501));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Should().HaveCount(3);
         resultado.Errors[0].Field.Should().Be("nome");
         resultado.Errors[1].Field.Should().Be("textoRascunho");
-        resultado.Errors[2].Field.Should().Be("formaAceiteRascunho");
+        resultado.Errors[2].Field.Should().Be("baseLegalRascunho");
     }
 
     [Fact(DisplayName = "ValidarCamposDoPayload isolado é público e reusável sem instanciar o agregado")]
     public void ValidarCamposDoPayload_CamposValidos_Aceita()
     {
-        Result resultado = TermoConsentimento.ValidarCamposDoPayload("Texto", "Base legal", null);
+        Result resultado = TermoConsentimento.ValidarCamposDoPayload("Texto", "Base legal");
 
         resultado.IsSuccess.Should().BeTrue();
-    }
-
-    [Theory(DisplayName = "Criar com forma de aceite fora do contrato falha, sem tolerância a espaço nem a caixa")]
-    [InlineData("")]
-    [InlineData("   ")]
-    [InlineData("FORMA_INEXISTENTE")]
-    [InlineData(" A_DEFINIR")]
-    [InlineData("registro_digital_sem_log_ip")]
-    public void Criar_FormaAceiteInvalida_Falha(string forma)
-    {
-        Result<TermoConsentimento> resultado = TermoConsentimento.Criar("Termo", null, null, forma);
-
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(TermoConsentimentoErrorCodes.FormaAceiteInvalida);
-    }
-
-    [Fact(DisplayName = "Forma de aceite recusada lista os códigos aceitos e não repete o valor recebido")]
-    public void Criar_FormaAceiteInvalida_ListaOsCodigosSemRepetirOValor()
-    {
-        Result<TermoConsentimento> resultado = TermoConsentimento.Criar("Termo", null, null, "FORMA_INEXISTENTE");
-
-        resultado.Error!.Message.Should().Be(
-            "Forma de aceite deve ser uma de: A_DEFINIR, REGISTRO_SEM_ENDERECO_IP, REGISTRO_COM_ENDERECO_IP.");
     }
 
     // ── EditarRascunho ─────────────────────────────────────────────────
@@ -142,12 +116,11 @@ public sealed class TermoConsentimentoTests
     {
         TermoConsentimento termo = CriarRevisavel();
 
-        Result resultado = termo.EditarRascunho("Novo texto", "Nova base legal", "A_DEFINIR");
+        Result resultado = termo.EditarRascunho("Novo texto", "Nova base legal");
 
         resultado.IsSuccess.Should().BeTrue();
         termo.TextoRascunho.Should().Be("Novo texto");
         termo.BaseLegalRascunho.Should().Be("Nova base legal");
-        termo.FormaAceiteRascunho.Should().Be(FormaAceite.ADefinir);
         termo.Revisado.Should().BeFalse();
     }
 
@@ -157,23 +130,12 @@ public sealed class TermoConsentimentoTests
         TermoConsentimento termo = CriarRevisavel();
         termo.MarcarRevisado("usuario.revisor", Agora).IsSuccess.Should().BeTrue();
 
-        Result resultado = termo.EditarRascunho("Texto ajustado", "Lei 13.709/2018", "REGISTRO_SEM_ENDERECO_IP");
+        Result resultado = termo.EditarRascunho("Texto ajustado", "Lei 13.709/2018");
 
         resultado.IsSuccess.Should().BeTrue();
         termo.Revisado.Should().BeFalse();
         termo.RevisadoPor.Should().BeNull();
         termo.RevisadoEm.Should().BeNull();
-    }
-
-    [Fact(DisplayName = "EditarRascunho com forma de aceite inválida falha")]
-    public void EditarRascunho_FormaAceiteInvalida_Falha()
-    {
-        TermoConsentimento termo = CriarRevisavel();
-
-        Result resultado = termo.EditarRascunho("Texto", "Base legal", "FORMA_INEXISTENTE");
-
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(TermoConsentimentoErrorCodes.FormaAceiteInvalida);
     }
 
     // ── MarcarRevisado ─────────────────────────────────────────────────
@@ -195,7 +157,7 @@ public sealed class TermoConsentimentoTests
     public void MarcarRevisado_SemTexto_Falha()
     {
         TermoConsentimento termo = CriarRevisavel(texto: null!);
-        termo.EditarRascunho(null, "Lei 13.709/2018", null);
+        termo.EditarRascunho(null, "Lei 13.709/2018");
 
         Result resultado = termo.MarcarRevisado("usuario.revisor", Agora);
 
@@ -208,7 +170,7 @@ public sealed class TermoConsentimentoTests
     public void MarcarRevisado_SemBaseLegal_Falha()
     {
         TermoConsentimento termo = CriarRevisavel();
-        termo.EditarRascunho("Texto do termo", null, null);
+        termo.EditarRascunho("Texto do termo", null);
 
         Result resultado = termo.MarcarRevisado("usuario.revisor", Agora);
 
@@ -241,7 +203,6 @@ public sealed class TermoConsentimentoTests
         versao.TermoConsentimentoId.Should().Be(termo.Id);
         versao.Texto.Should().Be("Texto do termo");
         versao.BaseLegal.Should().Be("Lei 13.709/2018");
-        versao.FormaAceite.Should().Be(FormaAceite.RegistroSemEnderecoIp);
         versao.PromovidaPor.Should().Be("usuario.revisor");
         versao.PromovidaEm.Should().Be(Agora);
         versao.Hash.Should().NotBeNullOrWhiteSpace();
@@ -319,7 +280,7 @@ public sealed class TermoConsentimentoTests
     {
         TermoConsentimento termo = CriarRevisavel();
         termo.MarcarRevisado("usuario.revisor", Agora);
-        termo.EditarRascunho("Texto ajustado", "Lei 13.709/2018", null);
+        termo.EditarRascunho("Texto ajustado", "Lei 13.709/2018");
 
         Result<TermoConsentimentoVersao> resultado = termo.Promover("usuario.revisor", Agora);
 
@@ -330,10 +291,10 @@ public sealed class TermoConsentimentoTests
     [Fact(DisplayName = "O código nasce do nome e não muda quando o rascunho é editado")]
     public void Criar_GeraCodigoDoNome_EEditarNaoOMuda()
     {
-        TermoConsentimento termo = TermoConsentimento.Criar("Termo de uso e privacidade", null, null, null).Value!;
+        TermoConsentimento termo = TermoConsentimento.Criar("Termo de uso e privacidade", null, null).Value!;
         string codigo = termo.Codigo.Valor;
 
-        termo.EditarRascunho("Texto", "Lei 13.709/2018", null);
+        termo.EditarRascunho("Texto", "Lei 13.709/2018");
 
         codigo.Should().Be("TERMO_DE_USO_E_PRIVACIDADE");
         termo.Codigo.Valor.Should().Be(codigo);
@@ -342,7 +303,7 @@ public sealed class TermoConsentimentoTests
     [Fact(DisplayName = "Nome que não forma código é recusado no campo nome")]
     public void Criar_NomeSemLetraNemDigito_RecusaNoCampoNome()
     {
-        Result<TermoConsentimento> resultado = TermoConsentimento.Criar("---", null, null, null);
+        Result<TermoConsentimento> resultado = TermoConsentimento.Criar("---", null, null);
 
         resultado.Errors.Should().ContainSingle(e => e.Field == "nome" && e.Error.Code == TermoConsentimentoErrorCodes.CodigoFormatoInvalido);
     }
@@ -350,7 +311,7 @@ public sealed class TermoConsentimentoTests
     [Fact(DisplayName = "Nome que forma código acima de 80 caracteres é recusado no campo nome")]
     public void Criar_CodigoAcimaDoLimite_RecusaNoCampoNome()
     {
-        Result<TermoConsentimento> resultado = TermoConsentimento.Criar(new string('a', 81), null, null, null);
+        Result<TermoConsentimento> resultado = TermoConsentimento.Criar(new string('a', 81), null, null);
 
         resultado.Errors.Should().ContainSingle(e => e.Field == "nome" && e.Error.Code == TermoConsentimentoErrorCodes.CodigoTamanho);
     }
@@ -358,7 +319,7 @@ public sealed class TermoConsentimentoTests
     [Fact(DisplayName = "As versões promovidas recebem números sequenciais a partir de 1")]
     public void Promover_NumeraAsVersoesEmSequencia()
     {
-        TermoConsentimento termo = TermoConsentimento.Criar("Termo", "Texto", "Lei 13.709/2018", null).Value!;
+        TermoConsentimento termo = TermoConsentimento.Criar("Termo", "Texto", "Lei 13.709/2018").Value!;
 
         int primeira = Promovido(termo).Numero;
         int segunda = Promovido(termo).Numero;

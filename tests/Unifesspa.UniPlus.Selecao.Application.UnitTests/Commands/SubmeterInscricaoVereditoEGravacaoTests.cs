@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
@@ -74,7 +75,7 @@ public sealed class SubmeterInscricaoVereditoEGravacaoTests
         Dictionary<string, JsonElement> respostas = RespostasDoConjuntoBasico(cenario.Cpf);
         respostas["APELIDO"] = JsonSerializer.SerializeToElement(new[] { "Nanda" });
         InscricaoRequest pedido = new(OfertaDo(cenario.Configuracao), respostas, null,
-            [new AceiteDeTermoInput(FormularioDeTeste.CodigoDaInscricao, "TERMO_VERACIDADE", cenario.Termo.VersaoId, cenario.Termo.Hash)]);
+            [new AceiteDeTermoInput(FormularioDeTeste.CodigoDaInscricao, "TERMO_VERACIDADE", cenario.Termo.VersaoId, cenario.Termo.Conteudo.HashVersao)]);
         Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync(pedido);
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("APELIDO", InscricaoErrorCodes.ValorForaDoTipo));
     }
@@ -119,7 +120,7 @@ public sealed class SubmeterInscricaoVereditoEGravacaoTests
 
         Dictionary<string, JsonElement> respostas = RespostasDoEstrangeiro(cenario.Cpf, informado);
         InscricaoRequest request = new(
-            OfertaDo(cenario.Configuracao), respostas, null, [new AceiteDeTermoInput(FormularioDeTeste.CodigoDaInscricao, "TERMO_VERACIDADE", cenario.Termo.VersaoId, cenario.Termo.Hash)]);
+            OfertaDo(cenario.Configuracao), respostas, null, [new AceiteDeTermoInput(FormularioDeTeste.CodigoDaInscricao, "TERMO_VERACIDADE", cenario.Termo.VersaoId, cenario.Termo.Conteudo.HashVersao)]);
 
         Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync(request);
 
@@ -138,7 +139,7 @@ public sealed class SubmeterInscricaoVereditoEGravacaoTests
         // Só o aceite do termo vem nesta chamada — APELIDO já estava gravado pela chamada de Salvar.
         InscricaoRequest request = new(
             OfertaDo(cenario.Configuracao), new Dictionary<string, JsonElement>(StringComparer.Ordinal), null,
-            [new AceiteDeTermoInput(FormularioDeTeste.CodigoDaInscricao, "TERMO_VERACIDADE", cenario.Termo.VersaoId, cenario.Termo.Hash)]);
+            [new AceiteDeTermoInput(FormularioDeTeste.CodigoDaInscricao, "TERMO_VERACIDADE", cenario.Termo.VersaoId, cenario.Termo.Conteudo.HashVersao)]);
 
         Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync(request);
 
@@ -187,7 +188,7 @@ public sealed class SubmeterInscricaoVereditoEGravacaoTests
     private static InscricaoRequest PedidoSemApelido(CenarioDoEnvioDeTeste cenario)
     {
         return new InscricaoRequest(OfertaDo(cenario.Configuracao), RespostasDoConjuntoBasico(cenario.Cpf), null,
-            [new AceiteDeTermoInput(FormularioDeTeste.CodigoDaInscricao, "TERMO_VERACIDADE", cenario.Termo.VersaoId, cenario.Termo.Hash)]);
+            [new AceiteDeTermoInput(FormularioDeTeste.CodigoDaInscricao, "TERMO_VERACIDADE", cenario.Termo.VersaoId, cenario.Termo.Conteudo.HashVersao)]);
     }
 
     private static Dictionary<string, JsonElement> RespostasDoEstrangeiro(Cpf cpf, string informado)
@@ -219,7 +220,7 @@ public sealed class SubmeterInscricaoVereditoEGravacaoTests
     {
         FormularioDeTeste.DefinirItens(processo, [RendaDeclarada()], papel: PapelDoFormularioDeTeste.IsencaoTaxa).IsSuccess.Should().BeTrue();
         VersaoTermoEscolhida termo = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1,
-            "Termo da isenção", "Declaro a renda informada.", "Lei 12.799/2013", FormaAceite.RegistroSemEnderecoIp, new string('d', 64));
+            new ConteudoDaVersaoDoTermo("Termo da isenção", "Declaro a renda informada.", "Lei 12.799/2013", new string('d', 64)));
         FormularioDeTeste.DefinirTermos(processo,
             [TermoExigidoFormulario.Criar("TERMO_ISENCAO", 0, termo, exibicao: null, Obrigatoriedade.Sempre).Value!],
             papel: PapelDoFormularioDeTeste.IsencaoTaxa).IsSuccess.Should().BeTrue();

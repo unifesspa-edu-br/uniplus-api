@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -45,7 +46,7 @@ public sealed class ProcessosQueCitamTermoDeConsentimentoReaderTests(ProcessoSel
     private static ProcessoSeletivo Criar(Guid id, string identificador)
     {
         ProcessoSeletivo processo = NovoProcesso(identificador);
-        VersaoTermoEscolhida versao = new(id, Guid.NewGuid(), "TERMO_TESTE", 1, "Termo", "Texto", "Lei", FormaAceite.RegistroSemEnderecoIp, new string('a', 64));
+        VersaoTermoEscolhida versao = new(id, Guid.NewGuid(), "TERMO_TESTE", 1, new ConteudoDaVersaoDoTermo("Termo", "Texto", "Lei", new string('a', 64)));
         TermoExigidoFormulario termo = TermoExigidoFormulario.Criar("TERMO_TESTE", 0, versao, null, Obrigatoriedade.Sempre).Value!;
         processo.DefinirTermos([termo]).IsSuccess.Should().BeTrue();
         return processo;

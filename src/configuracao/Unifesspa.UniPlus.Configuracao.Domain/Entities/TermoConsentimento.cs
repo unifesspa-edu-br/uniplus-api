@@ -2,11 +2,9 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.Entities;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
 /// Um termo de consentimento/declaração do catálogo administrável
@@ -40,7 +38,6 @@ public sealed class TermoConsentimento : SoftDeletableEntity, IAuditableEntity
     public CodigoTermoConsentimento Codigo { get; private set; } = null!;
     public string? TextoRascunho { get; private set; }
     public string? BaseLegalRascunho { get; private set; }
-    public FormaAceite FormaAceiteRascunho { get; private set; }
     public bool Revisado { get; private set; }
     public string? RevisadoPor { get; private set; }
     public DateTimeOffset? RevisadoEm { get; private set; }
@@ -61,15 +58,15 @@ public sealed class TermoConsentimento : SoftDeletableEntity, IAuditableEntity
     /// subsequentes, nunca implícitas na criação.
     /// </summary>
     public static Result<TermoConsentimento> Criar(
-        string? nome, string? textoRascunho, string? baseLegalRascunho, string? formaAceiteRascunhoToken)
+        string? nome, string? textoRascunho, string? baseLegalRascunho)
     {
         Result<IdentificacaoDoTermo> identificacao = Identificar(nome);
-        Result<FormaAceite> campos = ValidarCamposEditaveis(textoRascunho, baseLegalRascunho, formaAceiteRascunhoToken);
+        Result campos = ValidarCamposEditaveis(textoRascunho, baseLegalRascunho);
         List<FieldError> erros = [.. ErrosDoNome(identificacao), .. campos.Errors];
 
         return erros.Count > 0
             ? Result<TermoConsentimento>.ValidationFailure(erros)
-            : Result<TermoConsentimento>.Success(Novo(identificacao.Value!, textoRascunho, baseLegalRascunho, campos.Value));
+            : Result<TermoConsentimento>.Success(Novo(identificacao.Value!, textoRascunho, baseLegalRascunho));
     }
 
     /// <summary>
@@ -77,12 +74,12 @@ public sealed class TermoConsentimento : SoftDeletableEntity, IAuditableEntity
     /// rascunho já estava <see cref="Revisado"/>, a edição é aceita mas devolve o
     /// status a <c>EM_ELABORACAO</c> e limpa a marca de revisão — nunca falha por
     /// já estar revisado. O <c>Nome</c> não é campo deste comando (imutável desde
-    /// a criação, nunca fica inválido depois de já criado) — só os três campos
+    /// a criação, nunca fica inválido depois de já criado) — só os dois campos
     /// editáveis do rascunho são revalidados aqui.
     /// </summary>
-    public Result EditarRascunho(string? textoRascunho, string? baseLegalRascunho, string? formaAceiteRascunhoToken)
+    public Result EditarRascunho(string? textoRascunho, string? baseLegalRascunho)
     {
-        Result<FormaAceite> validacao = ValidarCamposEditaveis(textoRascunho, baseLegalRascunho, formaAceiteRascunhoToken);
+        Result validacao = ValidarCamposEditaveis(textoRascunho, baseLegalRascunho);
         if (validacao.IsFailure)
         {
             return Result.ValidationFailure(validacao.Errors);
@@ -90,7 +87,6 @@ public sealed class TermoConsentimento : SoftDeletableEntity, IAuditableEntity
 
         TextoRascunho = NormalizarOpcional(textoRascunho);
         BaseLegalRascunho = NormalizarOpcional(baseLegalRascunho);
-        FormaAceiteRascunho = validacao.Value;
 
         DescartarRevisao();
 
@@ -98,22 +94,20 @@ public sealed class TermoConsentimento : SoftDeletableEntity, IAuditableEntity
     }
 
     /// <summary>
-    /// Valida os três campos editáveis do rascunho (texto, base legal, forma de
-    /// aceite), sem I/O e sem mutar nada — para o handler de edição falhar rápido
+    /// Valida os campos editáveis do rascunho (texto e base legal), sem I/O e sem mutar nada — para o handler de edição falhar rápido
     /// antes de buscar o termo por Id (validação sempre vence 404).
     /// </summary>
     public static Result ValidarCamposDoPayload(
-        string? textoRascunho, string? baseLegalRascunho, string? formaAceiteRascunhoToken)
+        string? textoRascunho, string? baseLegalRascunho)
     {
-        Result<FormaAceite> resultado = ValidarCamposEditaveis(textoRascunho, baseLegalRascunho, formaAceiteRascunhoToken);
+        Result resultado = ValidarCamposEditaveis(textoRascunho, baseLegalRascunho);
         return resultado.IsFailure ? Result.ValidationFailure(resultado.Errors) : Result.Success();
     }
 
     /// <summary>
     /// Marca o rascunho corrente como revisado — etapa distinta da edição comum,
     /// grava o ator explícito da chamada. Recusa rascunho sem texto ou sem base
-    /// legal (a forma de aceite pode continuar <c>A_DEFINIR</c>: é a promoção que
-    /// bloqueia essa forma na publicação de um processo, não a revisão do cadastro).
+    /// legal.
     /// </summary>
     public Result MarcarRevisado(string revisadoPor, DateTimeOffset agora)
     {
@@ -164,7 +158,7 @@ public sealed class TermoConsentimento : SoftDeletableEntity, IAuditableEntity
         }
 
         TermoConsentimentoVersao versao = TermoConsentimentoVersao.Promover(
-            Id, ProximoNumeroDeVersao(), TextoRascunho!, BaseLegalRascunho!, FormaAceiteRascunho, agora, promovidoPor);
+            Id, ProximoNumeroDeVersao(), TextoRascunho!, BaseLegalRascunho!, agora, promovidoPor);
         _versoes.Add(versao);
         DescartarRevisao();
 
@@ -200,28 +194,26 @@ public sealed class TermoConsentimento : SoftDeletableEntity, IAuditableEntity
         identificacao.IsFailure ? [new FieldError("nome", identificacao.Error!)] : [];
 
     private static TermoConsentimento Novo(
-        IdentificacaoDoTermo identificacao, string? textoRascunho, string? baseLegalRascunho, FormaAceite formaAceite) =>
+        IdentificacaoDoTermo identificacao, string? textoRascunho, string? baseLegalRascunho) =>
         new()
         {
             Nome = identificacao.Nome,
             Codigo = identificacao.Codigo,
             TextoRascunho = NormalizarOpcional(textoRascunho),
             BaseLegalRascunho = NormalizarOpcional(baseLegalRascunho),
-            FormaAceiteRascunho = formaAceite,
             Revisado = false,
         };
 
-    private static Result<FormaAceite> ValidarCamposEditaveis(
-        string? textoRascunho, string? baseLegalRascunho, string? formaAceiteRascunhoToken)
+    private static Result ValidarCamposEditaveis(
+        string? textoRascunho, string? baseLegalRascunho)
     {
         List<FieldError> erros = [];
         ConferirLimite(erros, "textoRascunho", textoRascunho, TextoMaxLength, TermoConsentimentoErrorCodes.TextoTamanho, "Texto do rascunho");
         ConferirLimite(erros, "baseLegalRascunho", baseLegalRascunho, BaseLegalMaxLength, TermoConsentimentoErrorCodes.BaseLegalTamanho, "Base legal do rascunho");
-        FormaAceite formaAceite = ResolverFormaDeAceite(formaAceiteRascunhoToken, erros);
 
         return erros.Count == 0
-            ? Result<FormaAceite>.Success(formaAceite)
-            : Result<FormaAceite>.ValidationFailure(erros);
+            ? Result.Success()
+            : Result.ValidationFailure(erros);
     }
 
     private static void ConferirLimite(
@@ -231,23 +223,6 @@ public sealed class TermoConsentimento : SoftDeletableEntity, IAuditableEntity
         {
             erros.Add(new(campo, new DomainError(codigoDoErro, $"{rotulo} deve ter no máximo {maximo} caracteres.")));
         }
-    }
-
-    private static FormaAceite ResolverFormaDeAceite(string? token, List<FieldError> erros)
-    {
-        if (token is null)
-        {
-            return FormaAceite.ADefinir;
-        }
-
-        if (!CatalogoDe<FormaAceite>.TentarObter(token, out FormaAceite formaAceite))
-        {
-            string aceitos = string.Join(", ", CatalogoDe<FormaAceite>.Todos().Select(static declarado => declarado.Codigo));
-            erros.Add(new("formaAceiteRascunho", new DomainError(
-                TermoConsentimentoErrorCodes.FormaAceiteInvalida, $"Forma de aceite deve ser uma de: {aceitos}.")));
-        }
-
-        return formaAceite;
     }
 
     // As versões do termo são carregadas com ele; duas promoções concorrentes leem o mesmo número e a segunda falha no

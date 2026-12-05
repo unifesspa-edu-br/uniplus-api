@@ -33,7 +33,6 @@ internal static class CondicoesParaRegistrarConfiguracao
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.EdicaoDoEnemSemClassificacaoEnem(configuracao.Coleta.Campos, configuracao.Identidade.OrigemCandidatos ?? default, configuracao.Avaliacao.Classificacao)),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosDados.PendenciaDeDadoColetadoSemValoresOfertados(configuracao)),
         Conferencia.Unica("fada", static (configuracao, _) => PendenciasDosDados.PendenciaDeMunicipioDoFadaForaDaArea(configuracao)),
-        Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.PendenciaDeTermoSemFormaDeAceite(configuracao)),
         new(static (configuracao, _) => PendenciasDosFormularios.PendenciasDaInscricao(configuracao)),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.PendenciaDoConjuntoBasico(configuracao)),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.PendenciaDaEdicaoDoEnem(configuracao)),
