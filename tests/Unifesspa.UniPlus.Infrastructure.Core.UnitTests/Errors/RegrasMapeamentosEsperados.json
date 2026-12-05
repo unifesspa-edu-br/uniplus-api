@@ -150,12 +150,6 @@
     "titulo": "Uma regra do formulário cita dado conhecido só depois dela"
   },
   {
-    "chave": "GrafoFormulario.CitaAtributoDoCandidato",
-    "status": 422,
-    "codigo": "uniplus.grafo_formulario.cita_atributo_do_candidato",
-    "titulo": "A regra do formulário cita dado calculado de atributos do candidato"
-  },
-  {
     "chave": "GrafoFormulario.CitaDadoDeMembroForaDoGrupo",
     "status": 422,
     "codigo": "uniplus.grafo_formulario.cita_dado_de_membro_fora_do_grupo",

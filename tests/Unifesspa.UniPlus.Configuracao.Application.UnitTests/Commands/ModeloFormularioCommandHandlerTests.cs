@@ -216,15 +216,14 @@ public sealed class ModeloFormularioCommandHandlerTests
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("conteudo.itens[1].regras.exibicao");
     }
 
-    [Fact(DisplayName = "Regra que cita dado calculado de atributos do candidato é recusada")]
-    public async Task Criar_RegraCitaAtributo_Recusa()
+    [Fact(DisplayName = "Idade sem dependências conhecidas é recusada pelo grafo")]
+    public async Task Criar_RegraCitaIdadeNaoConhecida_RecusaPeloGrafo()
     {
         DadoColetadoInput exibido = Montar("CERTIFICADO", 0).ExibidoQuando(Quando("IDADE", 18)).Construir();
 
         Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(exibido));
 
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should()
-            .Contain(("conteudo.itens[0].regras.exibicao", GrafoFormularioErrorCodes.CitaAtributoDoCandidato));
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
     [Fact(DisplayName = "Termo cuja versão não existe no catálogo é recusado")]

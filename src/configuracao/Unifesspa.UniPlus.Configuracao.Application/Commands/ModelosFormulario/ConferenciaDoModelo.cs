@@ -260,20 +260,13 @@ internal static class ConferenciaDoModelo
             .OfType<FieldError>();
 
     /// <summary>
-    /// A regra que cita dado calculado de atributos do candidato é recusada antes da semântica; a
-    /// citação de dado fora do formulário é do grafo do modelo. A recusa leva o dado (e o valor, quando
-    /// é do valor) que a causa.
+    /// A recusa leva o dado e, quando aplicável, o valor que a causa.
     /// </summary>
     private static FieldError? ConferirPredicado(string campo, PredicadoDnf? predicado, CatalogoDoModelo catalogo)
     {
         if (predicado is null)
         {
             return null;
-        }
-
-        if (ConferenciaNoCatalogo.AtributoCitado(predicado.DadosCitados, catalogo.Dados) is { } atributo)
-        {
-            return new(campo, ConferenciaNoCatalogo.CitacaoDeAtributoDoCandidato([atributo], catalogo.Dados)!, atributo);
         }
 
         return PredicadoDnfValidador.ValidarComCausa(predicado, catalogo.Vocabulario, null, catalogo.DominiosDinamicos)

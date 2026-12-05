@@ -106,7 +106,7 @@ internal static class EscritaDasPaginasDoFormulario
     private static IEnumerable<FieldError> Recusa<T>(Result<T> lido, string campo) =>
         lido.IsFailure ? [new(campo, lido.Error!)] : [];
 
-    /// <summary>A exibição de cada seção pelo vocabulário e pelos domínios do processo, sem dado calculado de atributos.</summary>
+    /// <summary>A exibição de cada seção pelo vocabulário e pelos domínios do processo.</summary>
     public static IEnumerable<FieldError> ConferirExibicoes(PaginasDoFormularioLidas lidas, ContextoDoCatalogo contexto)
     {
         ArgumentNullException.ThrowIfNull(lidas);
@@ -114,8 +114,7 @@ internal static class EscritaDasPaginasDoFormulario
         for (int i = 0; i < lidas.Exibicoes.Count; i++)
         {
             if (lidas.Exibicoes[i] is { } exibicao
-                && (VocabularioDeDados.CitacaoDeAtributoDoCandidato(exibicao.DadosCitados, contexto.Dados)
-                    ?? PredicadoDnfValidador.Validar(exibicao, contexto.Vocabulario, null, contexto.DominiosDinamicos).Error) is { } semantica)
+                && PredicadoDnfValidador.Validar(exibicao, contexto.Vocabulario, null, contexto.DominiosDinamicos).Error is { } semantica)
             {
                 yield return new($"{EstruturaFormulario.CaminhoDasPaginas}[{i}].exibicao", semantica);
             }
