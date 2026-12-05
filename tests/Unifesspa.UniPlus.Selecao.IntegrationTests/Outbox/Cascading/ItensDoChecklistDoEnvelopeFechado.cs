@@ -187,7 +187,6 @@ internal static class ItensDoChecklistDoEnvelopeFechado
         "formulario_inscricao_ausente",
         "importacao_do_resultado",
         "formulario_pos_importacao_sem_obrigatorio",
-        "formulario_inscricao_sem_conjunto_basico",
         "formulario_inscricao_sem_edicao_enem",
         "formulario_fase_incoerente",
         "formulario_prazo_de_envio_fora_da_fase",
