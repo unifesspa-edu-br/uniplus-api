@@ -5948,6 +5948,19 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.modelo_formulario.dado_conhecido_depois_da_inscricao",
+      "requisitos": [
+        "UNI-REQ-0144",
+        "UNI-REQ-0145"
+      ],
+      "oQueAconteceu": [
+        "Uma regra do modelo de inscrição cita um dado que só fica conhecido depois da inscrição."
+      ],
+      "comoResolver": [
+        "Altere a regra para usar dados conhecidos na inscrição ou use o dado em um modelo de outra fase."
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.modelo_formulario.declaracao_incompleta",
       "requisitos": [
         "UNI-REQ-0144"
@@ -10999,26 +11012,6 @@
       ],
       "ondeAparece": [
         "Avaliação de formulário sem cadastro"
-      ]
-    },
-    {
-      "codigo": "uniplus.grafo_formulario.cita_atributo_do_candidato",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Uma regra do formulário cita um dado que o sistema calcula a partir de atributos do candidato e que não declara as dependências dele, como a renda per capita. O formulário não tem como saber em que ponto da coleta esse dado fica conhecido, e por isso nenhuma regra o cita. Os dados calculados que declaram as dependências, como a faixa etária, passam, e a conferência das dependências os trata como o derivado por regra. A mensagem é \"O dado '`{código\\}`' é calculado pelo sistema a partir de atributos do candidato sem dependências declaradas e não pode ser citado em regra do formulário.\"",
-        "A conferência vale para as regras de item e de grupo (pré-condição, obrigatoriedade, restrições e impedimento), para a exibição das seções e para a exibição e a obrigatoriedade dos termos; nos modelos, também para a condição dos documentos exigidos. Nos modelos, a recusa vem na lista `errors`, com `field` igual ao da regra que cita, como `conteudo.paginas[i].exibicao`. Nas gravações do processo, o `field` é `paginas[i].exibicao` na seção, `termos[i].exibicao` ou `termos[i].predicadoObrigatoriedade` no termo, e `itens[i]` ou `grupos[i]` no item ou no grupo. Nada é gravado.",
-        "Nos modelos de formulário, a conferência só ocorre quando o conteúdo foi lido sem recusa de leitura (como a de [conteúdo malformado](/erros/uniplus.configuracao.modelo_formulario.entrada_malformada)), e na atualização um `{id}` que não existe é recusado antes, como [modelo de formulário não encontrado](/erros/uniplus.configuracao.modelo_formulario.nao_encontrado)."
-      ],
-      "comoResolver": [
-        "Retire a citação ao dado calculado. Se a decisão depende da mesma informação, use na regra o dado que o candidato responde, ou um dos dados calculados que declaram as dependências."
-      ],
-      "ondeAparece": [
-        "Criação de um modelo de formulário",
-        "Atualização de um modelo de formulário",
-        "Gravação dos itens do formulário",
-        "Gravação do formulário do processo",
-        "Gravação dos termos do formulário",
-        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {

@@ -12,6 +12,7 @@ public static class ModeloFormularioErrorCodes
     public const string DescricaoTamanho = "ModeloFormulario.DescricaoTamanho";
     public const string TipoProcessoCodigoFormatoInvalido = "ModeloFormulario.TipoProcessoCodigoFormatoInvalido";
     public const string CodigoDoConteudoFormatoInvalido = "ModeloFormulario.CodigoDoConteudoFormatoInvalido";
+    public const string DadoConhecidoDepoisDaInscricao = "ModeloFormulario.DadoConhecidoDepoisDaInscricao";
     public const string PressupostoNaInscricao = "ModeloFormulario.PressupostoNaInscricao";
     public const string PressupostoRepetido = "ModeloFormulario.PressupostoRepetido";
     public const string PressupostoEmBranco = "ModeloFormulario.PressupostoEmBranco";
