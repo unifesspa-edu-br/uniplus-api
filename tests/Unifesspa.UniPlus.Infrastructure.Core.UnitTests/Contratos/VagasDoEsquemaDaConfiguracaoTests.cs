@@ -20,7 +20,7 @@ public sealed class VagasDoEsquemaDaConfiguracaoTests
     private const string DistribuicaoValida = """
         {
           "ofertaCursoCodigo": "ENG_CIVIL_MARABA", "vagasOfertadasBase": 40, "percentualDaReservaLegal": 0.5,
-          "regraDistribuicao": { "codigo": "DISTRIB-VAGAS-LEI-12711", "versao": "v1" },
+          "regraDistribuicao": { "codigo": "DISTRIBUICAO_LEI_12711", "versao": "v1" },
           "regraAjuste": null, "ajusteDoQuadro": null, "referenciaDemograficaCodigo": "CENSO_2022",
           "modalidades": [ { "codigo": "AC" }, { "codigo": "LB_PPI", "quantidadeDeclarada": null } ],
           "cursoNome": "Engenharia Civil", "cursoGrau": "Bacharelado", "unidadeOfertanteNome": "Faculdade de Engenharia", "turnos": [ "INTEGRAL" ],
