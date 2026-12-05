@@ -71,14 +71,12 @@ public sealed class DefinirDadosColetadosCommandHandlerTests
     {
         (ProcessoSeletivo processo, DadoColetado baixaRenda) = ProcessoComInscricaoGravadaSemOsTresDados(
             ConjuntoBasicoDaInscricao.Itens.Count - 3, ConjuntoBasicoDaInscricao.Itens.Count - 2);
-        CodigosDaConferencia(processo).Should().Contain(FormularioProcessoErrorCodes.InscricaoSemConjuntoBasico);
 
         Result resultado = await RegravarSoOsItensAsync(processo, baixaRenda);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         List<DadoColetado> daInscricao = [.. processo.DadosColetados.Where(f => f.FormularioId == processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.Id)];
         daInscricao.Select(static f => f.DadoCodigo).Should().Contain(ConjuntoBasicoDaInscricao.Dados);
-        CodigosDaConferencia(processo).Should().NotContain(FormularioProcessoErrorCodes.InscricaoSemConjuntoBasico, "a regravação repõe o conjunto básico");
         daInscricao.Select(static f => f.Ordem).Concat(processo.GruposColetados.Select(static g => g.Ordem)).Should().OnlyHaveUniqueItems();
         processo.GruposColetados.Single().Ordem.Should().Be(baixaRenda.Ordem + 1 + 3, "o grupo omitido sobe com os itens, para a ordem seguir única");
         daInscricao.Where(static f => ConjuntoBasicoDaInscricao.Dados.Contains(f.DadoCodigo))

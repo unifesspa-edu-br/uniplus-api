@@ -462,13 +462,13 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     {
         ArgumentNullException.ThrowIfNull(copias);
 
-        Result<PlanoDaRecopiaDoCatalogo> plano = RegrasDaColeta.PlanejarRecopia(Declaracao(), copias.CopiasDoCatalogo, copias.DadosJaColetados);
+        Result<PlanoDosItensDoCongelamento> plano = PlanoDosItensDoCongelamento.Planejar(Declaracao(), copias);
         if (plano.IsFailure)
         {
             return Result.ValidationFailure(plano.Errors);
         }
 
-        plano.Value!.Aplicar();
+        plano.Value!.Aplicar(AplicarMudanca);
         RegrasDoCronograma.AplicarUnidadesVivas(CronogramaFases, copias.UnidadesVivas);
         ProtecaoDasExigencias.Planejar(Declaracao(), copias.ProtecaoVigente).Aplicar();
         ProvaPresencial = ProvaPresencial?.ComNomesDoGeo(copias.MunicipiosDoGeo);

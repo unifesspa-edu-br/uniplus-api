@@ -98,7 +98,7 @@ public sealed class RepeticaoPorGrupoNaPublicacaoTests
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS repetição por grupo", out Guid faseId);
         DadoColetado[] itens = ItensDaInscricao(processo);
-        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Inscricao, itens, [GrupoDaComposicao(itens.First().PaginaCodigo!)]).IsSuccess.Should().BeTrue();
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Inscricao, itens, [GrupoDaComposicao(FormularioDeTeste.Secao)]).IsSuccess.Should().BeTrue();
         DocumentoExigido exigencia = DocumentoExigidoDeTeste.Novo()
             .NaFase(faseId)
             .ComTipoDeOrigem(Tipo.Id)

@@ -7,6 +7,7 @@ using Domain.Interfaces;
 using Domain.MotivosDeDecisao;
 using Domain.ProcessosSeletivos.Edicao;
 using Domain.ProcessosSeletivos.FasesEEtapas;
+using Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Domain.ProcessosSeletivos.Publicacao;
 using Domain.ProcessosSeletivos.Retificacao;
 using Domain.ValueObjects;
@@ -176,7 +177,10 @@ internal sealed record PrimeiraPublicacaoDoRascunho(
     {
         ArgumentNullException.ThrowIfNull(processo);
 
-        return processo.Declaracao().ComOrigemDoDocumento(PosicoesNoDocumento).ComOpcoesDoDocumento(OpcoesDoDocumento);
+        ConfiguracaoDeclarada declaracao = processo.Declaracao();
+
+        return declaracao.ComOrigemDoDocumento(PosicoesNoDocumento.ComAsListasDaColeta(ListasDaColeta.Refeitas(declaracao, PosicoesNoDocumento)))
+            .ComOpcoesDoDocumento(OpcoesDoDocumento);
     }
 
     public override Task<MotivosEscolhidos> EscolhaDeMotivosAsync(
@@ -188,8 +192,21 @@ internal sealed record PrimeiraPublicacaoDoRascunho(
 internal sealed record BaseDaRetificacao(
     VersaoConfiguracao VersaoVigente, PrecondicaoIfMatch Precondicao, string Motivo, Result<EnvelopeReidratado> VersaoReidratada);
 
-/// <summary>O que o documento enviado muda em relação à versão base: as diferenças que ele traz e os períodos que ele escreve.</summary>
-internal sealed record DocumentoDaRetificacao(AlteracoesDoDocumento Alteracoes, PeriodosRetificados Periodos);
+/// <summary>
+/// O que o documento enviado muda em relação à versão base: as diferenças que ele traz e os períodos que ele escreve. A retificação parte
+/// da exportação da versão vigente: a posição de cada parte da coleta no documento enviado é a que ela tem no processo antes de o
+/// congelamento refazer a coleta, e a parte que a recópia acrescenta não está nele.
+/// </summary>
+/// <param name="Alteracoes">As diferenças do documento em relação à versão vigente.</param>
+/// <param name="Periodos">Os períodos que o documento escreve.</param>
+/// <param name="PosicoesDaColeta">A posição no documento enviado de cada parte da coleta, por referência da entidade; sem ela, a coleta segue a ordem canônica.</param>
+internal sealed record DocumentoDaRetificacao(
+    AlteracoesDoDocumento Alteracoes, PeriodosRetificados Periodos, IReadOnlyDictionary<object, int>? PosicoesDaColeta = null)
+{
+    /// <summary>O documento de uma retificação sobre o processo como está agora, antes de o congelamento refazer a coleta.</summary>
+    internal static DocumentoDaRetificacao DoProcesso(AlteracoesDoDocumento alteracoes, PeriodosRetificados periodos, ProcessoSeletivo processo) =>
+        new(alteracoes, periodos, ListasDaColeta.PosicoesNaExportacao(processo.Declaracao()));
+}
 
 /// <summary>
 /// A retificação pelo envio único do documento: parte da versão vigente, e os dados já coletados saem das versões publicadas.
@@ -209,8 +226,19 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
     public override Result ConferirPrecondicao() =>
         TransicoesDaVersao.ConferirPrecondicaoDaRetificacao(Base.Precondicao, Base.VersaoVigente);
 
-    public override OrigemNoDocumento OrigemDasCausas(ConfiguracaoDeclarada declaracao) =>
-        Documento.Periodos.OrigemDasPosicoes(declaracao);
+    public override OrigemNoDocumento OrigemDasCausas(ConfiguracaoDeclarada declaracao)
+    {
+        OrigemNoDocumento dosPeriodos = Documento.Periodos.OrigemDasPosicoes(declaracao);
+        if (Documento.PosicoesDaColeta is null)
+        {
+            return dosPeriodos;
+        }
+
+        OrigemNoDocumento daColeta = OrigemNoDocumento.DasPartes(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), Documento.PosicoesDaColeta);
+
+        return OrigemNoDocumento.Reunir(
+            [dosPeriodos, daColeta.ComAsListasDaColeta(ListasDaColeta.Refeitas(declaracao, daColeta))]);
+    }
 
     public override Result AplicarAoProcesso(ProcessoSeletivo processo) =>
         processo.RetificarPeriodos(Documento.Periodos.SomenteDasPartesDe(processo.Declaracao()));

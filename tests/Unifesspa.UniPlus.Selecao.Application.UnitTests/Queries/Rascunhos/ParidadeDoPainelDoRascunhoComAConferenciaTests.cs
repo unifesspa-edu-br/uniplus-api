@@ -25,60 +25,24 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.PublicacaoDeTeste;
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.Rascunhos.JulgamentoDoRascunhoDeTeste;
 
 /// <summary>
 /// O painel do rascunho e a conferência da primeira publicação julgam a mesma configuração lida do documento: todos os itens do painel
 /// conformes é a conferência sem causa, e cada parte que a leitura recusou aparece nos dois, no mesmo ponteiro e com o mesmo código.
+/// A igualdade vale para os itens que vêm da recópia do conjunto básico e para o caso em que a recópia não recusa. Quando a recópia
+/// recusa, o painel mostra os itens dela e continua o checklist sobre a declaração sem a recópia, para mostrar tudo de uma vez; a
+/// conferência da publicação para nas causas da recópia. Nesse caso o painel traz mais itens do que a conferência traz causas.
 /// </summary>
 public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
 {
-    private static readonly InstanteDoComando Instante = new(new DateTimeOffset(2026, 11, 28, 9, 0, 0, TimeSpan.Zero), new DateOnly(2026, 11, 28));
-
-    private readonly CenarioDoRascunho _cenario = new();
+    private readonly JulgamentoDoRascunhoDeTeste _julgador = new();
     private readonly FakeTimeProvider _relogio = new();
-    private bool _catalogoConfigurado;
-
-    private static string DocumentoCom(string identificacao, string outrosBlocos = "") => $$"""
-        { "formato": "uniplus.selecao.configuracao", "versaoFormato": 1,
-          "identificacao": { {{identificacao}} }, {{outrosBlocos}} {{CenarioDoRascunho.SemProvaPresencial}} }
-        """;
-
-    private static string Identificacao(bool comLocalidade = false) =>
-        """ "nome": "Processo fictício", "unidadeAdministradoraCodigo": "CEPS", "tipoProcessoCodigo": "SISU", "origemCandidatos": "IMPORTACAO_EXTERNA", "identificadorLegivel": "processo-ficticio-2027" """
-        + (comLocalidade ? """, "localidadeCodigoIbge": "1505304" """ : string.Empty);
-
-    private static string[] Pendentes(ConformidadeProcessoSeletivoDto painel) =>
-        [.. painel.Itens.Where(static item => !item.Ok).Select(static item => item.Codigo)];
 
     private static string[] CodigosDasCausas(Result<ConfiguracaoConferida> conferencia) =>
         [.. conferencia.Errors.Select(static causa => causa.Error.Code)];
 
-    private async Task<Julgamento> JulgarAsync(ProcessoSeletivo processo, PrimeiraPublicacaoDoRascunho origem)
-    {
-        ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo);
-        if (_catalogoConfigurado) servicos.ComCatalogoDeDados(_cenario.DadosDoCandidato);
-        ConformidadeProcessoSeletivoDto painel = await servicos.Avaliacao().AvaliarAntesDaPrimeiraPublicacaoAsync(processo, origem, CancellationToken.None);
-        EditalDeclarado edital = new(null, null, null, Guid.CreateVersion7(), null);
-        Result<AtoEDocumentoConferidos> ato = await servicos.AtoEDocumento().ConferirAsync(processo.Id, edital, NovoAto(), origem, CancellationToken.None);
-        ato.IsSuccess.Should().BeTrue(ato.Error?.Message);
-
-        return new(painel, await servicos.Conferencia().ConferirAsync(processo, edital, ato.Value!, origem, CancellationToken.None), origem);
-    }
-
-    private async Task<Julgamento> JulgarODocumentoAsync(string documento)
-    {
-        _cenario.Tipos.ObterAtivoPorCodigoAsync("SISU", Arg.Any<CancellationToken>()).Returns(new TipoProcessoView(Guid.CreateVersion7(), "SISU", "Sistema de Seleção Unificada", null));
-        _cenario.TiposFase.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs(
-            [new TipoFaseView(Guid.CreateVersion7(), "INSCRICAO", "Inscrição", null, false, false, null, true, false, false, "NO_EDITAL")]);
-        RascunhoDeProcessoSeletivo rascunho = _cenario.ExisteUmRascunhoNaRevisao1(CenarioDoRascunho.Ceps, documento);
-        Result<ConfiguracaoDoRascunho> montada = await new ConfiguracaoDoRascunhoAPublicar(_cenario.Leitura, _cenario.UnidadesDoDocumento)
-            .MontarAsync(rascunho, Instante, CancellationToken.None);
-        montada.IsSuccess.Should().BeTrue(montada.Error?.Message);
-
-        return await JulgarAsync(montada.Value!.Processo, montada.Value.Origem);
-    }
-
-    private static void ParidadeDasPartesRecusadas(Julgamento julgamento)
+    private static void ParidadeDasPartesRecusadas(ResultadoDoJulgamento julgamento)
     {
         julgamento.Origem.PosicoesNoDocumento.PartesRecusadas.Should().NotBeEmpty();
         foreach (ParteRecusada parte in julgamento.Origem.PosicoesNoDocumento.PartesRecusadas)
@@ -88,7 +52,7 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
         }
     }
 
-    private static void TodoConformeSeESoSeSemCausa(Julgamento julgamento)
+    private static void TodoConformeSeESoSeSemCausa(ResultadoDoJulgamento julgamento)
     {
         julgamento.Painel.Itens.Should().Contain(item => item.Codigo == "nome_do_processo_nao_declarado");
         julgamento.Painel.Itens.All(static item => item.Ok).Should().Be(julgamento.Conferencia.IsSuccess);
@@ -99,9 +63,10 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
     {
         ProcessoSeletivo conforme = NovoProcessoConforme();
         ProcessoSeletivo nascido = ProcessoSeletivo.NascerNaPrimeiraPublicacao(Guid.CreateVersion7(), conforme.UnidadeAdministradoraOrigemId, conforme.Declaracao());
-        PrimeiraPublicacaoDoRascunho origem = new(Instante, OrigemNoDocumento.Identidade, MotivosDeDecisaoDoProcessoDeTeste.Escolha(conforme), conforme.Declaracao().Coleta.OpcoesDosDados);
+        PrimeiraPublicacaoDoRascunho origem = new(JulgamentoDoRascunhoDeTeste.Instante, OrigemNoDocumento.Identidade, MotivosDeDecisaoDoProcessoDeTeste.Escolha(conforme), conforme.Declaracao().Coleta.OpcoesDosDados);
 
-        Julgamento julgamento = await JulgarAsync(nascido, origem);
+        ProcessoSeletivo nascidoParaAConferencia = ProcessoSeletivo.NascerNaPrimeiraPublicacao(Guid.CreateVersion7(), conforme.UnidadeAdministradoraOrigemId, conforme.Declaracao());
+        ResultadoDoJulgamento julgamento = await _julgador.JulgarAsync(nascido, origem, nascidoParaAConferencia, origem);
 
         Pendentes(julgamento.Painel).Should().BeEmpty();
         julgamento.Conferencia.IsSuccess.Should().BeTrue(julgamento.Conferencia.Error?.Message);
@@ -111,7 +76,7 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
     [Fact(DisplayName = "Sem nome, sem tipo de processo, sem unidade e sem origem dos candidatos, o painel tem 4 itens pendentes e a conferência 4 causas da identificação")]
     public async Task IdentificacaoVazia_QuatroItensEQuatroCausas()
     {
-        Julgamento julgamento = await JulgarODocumentoAsync(DocumentoCom(string.Empty));
+        ResultadoDoJulgamento julgamento = await _julgador.JulgarODocumentoAsync(DocumentoCom(string.Empty));
 
         string[] daIdentificacao = ["nome_do_processo_nao_declarado", "tipo_processo_nao_declarado", "unidade_administradora_nao_declarada", "origem_candidatos_nao_declarada"];
         Pendentes(julgamento.Painel).Where(daIdentificacao.Contains).Should().BeEquivalentTo(daIdentificacao);
@@ -123,7 +88,7 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
     [Fact(DisplayName = "Sem localidade, o item da localidade pende no painel e a conferência traz a causa dela")]
     public async Task SemLocalidade_ItemPendenteECausa()
     {
-        Julgamento julgamento = await JulgarODocumentoAsync(DocumentoCom(Identificacao(comLocalidade: false)));
+        ResultadoDoJulgamento julgamento = await _julgador.JulgarODocumentoAsync(DocumentoCom(Identificacao(comLocalidade: false)));
 
         Pendentes(julgamento.Painel).Should().Contain("localidade_nao_declarada");
         julgamento.Conferencia.Errors.Should().Contain(causa => causa.Error.Code == ProcessoSeletivoErrorCodes.LocalidadeAusente && causa.Field == "/identificacao/localidadeCodigoIbge");
@@ -133,7 +98,7 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
     [Fact(DisplayName = "A exigência sem faseChave aparece nos dois, no ponteiro da propriedade que falta")]
     public async Task ExigenciaSemFase_AparecemNosDois()
     {
-        Julgamento julgamento = await JulgarODocumentoAsync(DocumentoCom(
+        ResultadoDoJulgamento julgamento = await _julgador.JulgarODocumentoAsync(DocumentoCom(
             Identificacao(), """ "cronograma": { "fases": [ { "chave": "inscricao", "tipoFaseCodigo": "INSCRICAO" } ] }, "documentosExigidos": { "exigencias": [ { "chave": "a" } ] }, """));
 
         julgamento.Origem.PosicoesNoDocumento.PartesRecusadas.Should().Contain(parte => parte.Causa.Field == "/documentosExigidos/exigencias/0/faseChave");
@@ -145,9 +110,9 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
     public async Task ModeloNaoConfirmado_AparecemNosDois()
     {
         ModeloDeDocumento pendente = ModeloDeDocumento.IniciarPendente(Guid.CreateVersion7(), "Declaração", "ODT", _relogio, TimeSpan.FromMinutes(15)).Value!;
-        _cenario.Modelos.ListarDoProcessoAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([pendente]);
+        _julgador.Cenario.Modelos.ListarDoProcessoAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([pendente]);
 
-        Julgamento julgamento = await JulgarODocumentoAsync(DocumentoCom(
+        ResultadoDoJulgamento julgamento = await _julgador.JulgarODocumentoAsync(DocumentoCom(
             Identificacao(),
             $$""" "cronograma": { "fases": [ { "chave": "inscricao", "tipoFaseCodigo": "INSCRICAO" } ] }, "documentosExigidos": { "exigencias": [ { "chave": "a", "faseChave": "inscricao", "modeloId": "{{pendente.Id}}" } ] }, """));
 
@@ -159,11 +124,9 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
     [Fact(DisplayName = "A unidade do documento diferente da unidade da linha, quando a leitura a recusa, aparece nos dois no mesmo ponteiro")]
     public async Task UnidadeDoDocumentoDiferenteDaLinha_QuandoRecusada_AparecemNosDois()
     {
-        RascunhoDeProcessoSeletivo daLinha = _cenario.ExisteUmRascunhoNaRevisao1(CenarioDoRascunho.Cga, DocumentoCom(Identificacao()));
-        Result<ConfiguracaoDoRascunho> montada = await new ConfiguracaoDoRascunhoAPublicar(_cenario.Leitura, _cenario.UnidadesDoDocumento)
-            .MontarAsync(daLinha, Instante, CancellationToken.None);
+        RascunhoDeProcessoSeletivo daLinha = _julgador.Cenario.ExisteUmRascunhoNaRevisao1(CenarioDoRascunho.Cga, DocumentoCom(Identificacao()));
 
-        Julgamento julgamento = await JulgarAsync(montada.Value!.Processo, montada.Value.Origem);
+        ResultadoDoJulgamento julgamento = await _julgador.JulgarORascunhoAsync(daLinha);
 
         julgamento.Origem.PosicoesNoDocumento.PartesRecusadas.Should().Contain(parte =>
             parte.Causa.Field == "/identificacao/unidadeAdministradoraCodigo" && parte.Causa.Error.Code == ProcessoSeletivoErrorCodes.UnidadeAdministradoraNaoEncontrada);
@@ -174,7 +137,7 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
     [Fact(DisplayName = "A parte recusada do cadastro de reserva aparece nos dois, no ponteiro do campo, e o painel a mostra na dimensão do cadastro de reserva")]
     public async Task ParteRecusadaNoCadastroDeReserva_AparecemNosDois()
     {
-        Julgamento julgamento = await JulgarODocumentoAsync(DocumentoCom(
+        ResultadoDoJulgamento julgamento = await _julgador.JulgarODocumentoAsync(DocumentoCom(
             Identificacao(), """ "cadastroDeReserva": [ { "numeroDaChamada": 1, "pessoasDaReservaPorVaga": 2 } ], """));
 
         julgamento.Origem.PosicoesNoDocumento.PartesRecusadas.Should().Contain(parte => parte.Causa.Field == "/cadastroDeReserva/0/participacaoDaReserva");
@@ -188,7 +151,7 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
         [.. causas.Where(static causa => causa.Field?.StartsWith("/coleta/opcoesDosDados", StringComparison.Ordinal) == true)
             .Select(static causa => $"{causa.Error.Code}:{causa.Field}")];
 
-    private static void CompararOpcoes(Julgamento julgamento, IReadOnlyList<FieldError> diagnostico, string[] ordemDoDiagnostico)
+    private static void CompararOpcoes(ResultadoDoJulgamento julgamento, IReadOnlyList<FieldError> diagnostico, string[] ordemDoDiagnostico)
     {
         string[] conferencia = CausasDasOpcoes(julgamento.Conferencia.Errors);
         string[] painel = [.. Pendentes(julgamento.Painel).Where(static codigo => codigo.Contains(":/coleta/opcoesDosDados", StringComparison.Ordinal))];
@@ -205,8 +168,8 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
     {
         string documento = DocumentoCom(Identificacao(),
             """ "coleta": { "opcoesDosDados": [{ "dadoCodigo": "EDICOES_DO_ENEM", "opcoes": [{ "codigo": "24", "rotulo": "Edição" }, { "codigo": "24", "rotulo": "Edição" }], "quantidadeMaximaDeEscolhas": 3 }] }, """);
-        Julgamento julgamento = await JulgarODocumentoAsync(documento);
-        IReadOnlyList<FieldError> diagnostico = await _cenario.DiagnosticarOSalvamentoAsync(documento);
+        ResultadoDoJulgamento julgamento = await _julgador.JulgarODocumentoAsync(documento);
+        IReadOnlyList<FieldError> diagnostico = await _julgador.Cenario.DiagnosticarOSalvamentoAsync(documento);
 
         CompararOpcoes(julgamento, diagnostico,
         [
@@ -225,8 +188,8 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
         ConfigurarDadoParaOpcoes();
         string documento = DocumentoCom(Identificacao(),
             """ "cronograma": { "fases": [{ "chave": "inscricao", "tipoFaseCodigo": "INSCRICAO" }] }, "formularios": [{ "codigo": "INSCRICAO", "obrigatorio": true, "faseChave": "inscricao", "titulo": "Inscrição", "inicioDoEnvio": "2027-03-01T00:00:00Z", "fimDoEnvio": "2027-03-10T00:00:00Z", "consequenciaDaFaltaDeEnvio": "ELIMINA_DO_PROCESSO", "paginas": [{ "codigo": "DADOS", "ordem": 0, "tipo": "SECAO", "titulo": "Dados" }, { "codigo": "REVISAO", "ordem": 1, "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE", "titulo": "Revisão" }], "itens": [{ "codigoDoDado": "EDICOES_DO_ENEM", "paginaCodigo": "DADOS", "ordem": 0, "rotulo": "Edições", "obrigatoriedade": { "tipo": "SEMPRE" } }] }], "coleta": { "opcoesDosDados": [{ "dadoCodigo": "EDICOES_DO_ENEM", "opcoes": [], "quantidadeMaximaDeEscolhas": 0 }] }, """);
-        Julgamento julgamento = await JulgarODocumentoAsync(documento);
-        IReadOnlyList<FieldError> diagnostico = await _cenario.DiagnosticarOSalvamentoAsync(documento);
+        ResultadoDoJulgamento julgamento = await _julgador.JulgarODocumentoAsync(documento);
+        IReadOnlyList<FieldError> diagnostico = await _julgador.Cenario.DiagnosticarOSalvamentoAsync(documento);
 
         julgamento.Origem.PosicoesNoDocumento.PartesRecusadas.Should().BeEmpty();
         CompararOpcoes(julgamento, diagnostico, OrdemDoDiagnosticoComOpcoesVazias());
@@ -242,8 +205,8 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
         ConfigurarDadoParaOpcoes();
         string documento = DocumentoCom(Identificacao(),
             """ "cronograma": { "fases": [{ "chave": "inscricao", "tipoFaseCodigo": "INSCRICAO" }] }, "formularios": [{ "codigo": "INSCRICAO", "obrigatorio": true, "faseChave": "inscricao", "titulo": "Inscrição", "inicioDoEnvio": "2027-03-01T00:00:00Z", "fimDoEnvio": "2027-03-10T00:00:00Z", "consequenciaDaFaltaDeEnvio": "ELIMINA_DO_PROCESSO", "paginas": [{ "codigo": "DADOS", "ordem": 0, "tipo": "SECAO", "titulo": "Dados" }, { "codigo": "REVISAO", "ordem": 1, "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE", "titulo": "Revisão" }], "itens": [{ "codigoDoDado": "EDICOES_DO_ENEM", "paginaCodigo": "DADOS", "ordem": 0, "rotulo": "Edições", "obrigatoriedade": { "tipo": "SEMPRE" } }] }], """);
-        Julgamento julgamento = await JulgarODocumentoAsync(documento);
-        IReadOnlyList<FieldError> diagnostico = await _cenario.DiagnosticarOSalvamentoAsync(documento);
+        ResultadoDoJulgamento julgamento = await _julgador.JulgarODocumentoAsync(documento);
+        IReadOnlyList<FieldError> diagnostico = await _julgador.Cenario.DiagnosticarOSalvamentoAsync(documento);
 
         CompararOpcoes(julgamento, diagnostico,
         [
@@ -275,8 +238,8 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
         ConfigurarDadoParaOpcoes("CONDICAO_ATENDIMENTO");
         string documento = DocumentoCom(Identificacao(),
             """ "cronograma": { "fases": [{ "chave": "inscricao", "tipoFaseCodigo": "INSCRICAO" }] }, "formularios": [{ "codigo": "INSCRICAO", "obrigatorio": true, "faseChave": "inscricao", "titulo": "Inscrição", "inicioDoEnvio": "2027-03-01T00:00:00Z", "fimDoEnvio": "2027-03-10T00:00:00Z", "consequenciaDaFaltaDeEnvio": "ELIMINA_DO_PROCESSO", "paginas": [{ "codigo": "DADOS", "ordem": 0, "tipo": "SECAO", "titulo": "Dados" }, { "codigo": "REVISAO", "ordem": 1, "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE", "titulo": "Revisão" }], "itens": [{ "codigoDoDado": "CONDICAO_ATENDIMENTO", "paginaCodigo": "DADOS", "ordem": 0, "rotulo": "Condição", "obrigatoriedade": { "tipo": "SEMPRE" } }] }], """);
-        Julgamento julgamento = await JulgarODocumentoAsync(documento);
-        IReadOnlyList<FieldError> diagnostico = await _cenario.DiagnosticarOSalvamentoAsync(documento);
+        ResultadoDoJulgamento julgamento = await _julgador.JulgarODocumentoAsync(documento);
+        IReadOnlyList<FieldError> diagnostico = await _julgador.Cenario.DiagnosticarOSalvamentoAsync(documento);
 
         const string codigo = "ProcessoSeletivo.DadoColetadoSemValoresOfertados";
         Pendentes(julgamento.Painel).Should().Contain("dado_coletavel_sem_valores_ofertados");
@@ -293,9 +256,8 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
             ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")),
             HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)),
             FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
-        _cenario.DadosDoCandidato.ListarAsync(Arg.Any<CancellationToken>()).Returns([dado]);
-        _catalogoConfigurado = true;
+        _julgador.Cenario.DadosDoCandidato.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com([dado]));
+        _julgador.CatalogoConfigurado = true;
     }
 
-    private sealed record Julgamento(ConformidadeProcessoSeletivoDto Painel, Result<ConfiguracaoConferida> Conferencia, PrimeiraPublicacaoDoRascunho Origem);
 }

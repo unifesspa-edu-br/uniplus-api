@@ -112,9 +112,10 @@ public static class RegrasDaColeta
     }
 
     internal static Result<PlanoDaRecopiaDoCatalogo> PlanejarRecopia(
-        ConfiguracaoDeclarada configuracao, IReadOnlyDictionary<string, CopiaDoItemNoCatalogo> catalogo, IReadOnlySet<string> dadosJaColetados)
+        ConfiguracaoDeclarada configuracao, IReadOnlyDictionary<string, CopiaDoItemNoCatalogo> catalogo, IReadOnlySet<string> dadosJaColetados,
+        IReadOnlySet<DadoColetado>? ignorados = null)
     {
-        IReadOnlyList<RecusaDaCopiaDoItem> recusas = ConferirCopiasDoCatalogo(configuracao, catalogo, dadosJaColetados);
+        IReadOnlyList<RecusaDaCopiaDoItem> recusas = ConferirCopiasDoCatalogo(configuracao, catalogo, dadosJaColetados, ignorados);
         if (recusas.Count > 0)
         {
             return Result<PlanoDaRecopiaDoCatalogo>.ValidationFailure([.. recusas.Select(static r => r.Erro)]);
@@ -122,7 +123,7 @@ public static class RegrasDaColeta
 
         return Result<PlanoDaRecopiaDoCatalogo>.Success(new PlanoDaRecopiaDoCatalogo(
             [.. configuracao.Coleta.Campos
-                .Where(item => catalogo.ContainsKey(item.DadoCodigo))
+                .Where(item => !(ignorados?.Contains(item) ?? false) && catalogo.ContainsKey(item.DadoCodigo))
                 .Select(item => (item, catalogo[item.DadoCodigo], dadosJaColetados.Contains(item.DadoCodigo)))]));
     }
 
@@ -136,17 +137,18 @@ public static class RegrasDaColeta
     /// <param name="dadosJaColetados">Os dados que alguma versão publicada coletou, por código ordinal.</param>
     public static IReadOnlyList<RecusaDaCopiaDoItem> ConferirCopiasDoCatalogo(
         ConfiguracaoDeclarada configuracao,
-        IReadOnlyDictionary<string, CopiaDoItemNoCatalogo> catalogo, IReadOnlySet<string> dadosJaColetados)
+        IReadOnlyDictionary<string, CopiaDoItemNoCatalogo> catalogo, IReadOnlySet<string> dadosJaColetados,
+        IReadOnlySet<DadoColetado>? ignorados = null)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
 
         ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(dadosJaColetados);
 
-        return [.. RecusasDasCopias(configuracao.Coleta.Campos, catalogo, dadosJaColetados)];
+        return [.. RecusasDasCopias(configuracao.Coleta.Campos.Where(item => !(ignorados?.Contains(item) ?? false)), catalogo, dadosJaColetados)];
     }
 
-    private static IEnumerable<RecusaDaCopiaDoItem> RecusasDasCopias(
+    internal static IEnumerable<RecusaDaCopiaDoItem> RecusasDasCopias(
         IEnumerable<DadoColetado> itens, IReadOnlyDictionary<string, CopiaDoItemNoCatalogo> catalogo, IReadOnlySet<string> dadosJaColetados)
     {
         foreach (DadoColetado item in itens)

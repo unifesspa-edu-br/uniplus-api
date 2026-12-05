@@ -1,0 +1,35 @@
+namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+
+using Domain.Entities;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Entradas;
+using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
+
+/// <summary>Resolve os itens e grupos contra o catálogo já lido.</summary>
+internal static class ResolucaoDosItensNoCatalogo
+{
+    internal static ColetaResolvida Resolver(ProcessoSeletivo processo, ColetaMesclada coleta, ContextoDoCatalogo contexto)
+    {
+        ItensLidos itensLidos = LeituraDosItensDoFormulario.Ler(coleta.Itens, contexto);
+        GruposLidos gruposLidos = LeituraDosItensDoFormulario.LerGrupos(coleta.Grupos, contexto);
+        (List<DadoColetado> dados, List<FieldError> erros) = EscritaDosItens.Resolver(itensLidos, contexto);
+        (List<GrupoColetado> grupos, List<FieldError> errosDosGrupos) = EscritaDosItens.ResolverGrupos(gruposLidos, contexto);
+        List<FieldError> vinculoNovo = RecusasDoVinculoNovo(processo, contexto, itensLidos, gruposLidos);
+        return new ColetaResolvida(dados, grupos, [.. erros, .. errosDosGrupos, .. coleta.RecusasDaSecao, .. vinculoNovo]);
+    }
+
+    internal static List<FieldError> RecusasDoVinculoNovo(ProcessoSeletivo processo, ContextoDoCatalogo contexto, ItensLidos itens, GruposLidos grupos) =>
+        [.. ConferenciaDeVinculoNovo.Conferir(
+            contexto.Dados,
+            ReferenciasVivas.Vinculos(processo.Declaracao()),
+            VinculosDeDados.De(
+                itens.CodigosEnviados.Concat(grupos.CodigosEnviados),
+                itens.CondicoesLidas.Concat(grupos.CondicoesLidas).Select(static c => (c.Dado, c.Valor)))).Errors];
+
+}
+
+/// <summary>Os itens e grupos resolvidos e as recusas da leitura.</summary>
+internal sealed record ColetaResolvida(List<DadoColetado> Dados, List<GrupoColetado> Grupos, List<FieldError> Erros);

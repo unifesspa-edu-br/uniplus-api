@@ -164,6 +164,7 @@ public static class PonteiroNoDocumento
 
     private static (string SemIndices, List<string> Indices) SemIndices(string campo, OrigemNoDocumento origem)
     {
+        campo = AteAParteAcrescentada(campo, origem);
         StringBuilder semIndices = new(campo.Length);
         List<string> indices = [];
         int inicio = 0;
@@ -176,6 +177,27 @@ public static class PonteiroNoDocumento
 
         return (semIndices.Append(campo, inicio, campo.Length - inicio).ToString(), indices);
     }
+
+    private static string AteAParteAcrescentada(string campo, OrigemNoDocumento origem)
+    {
+        int inicio = 0;
+        while (campo.IndexOf('[', inicio) is >= 0 and var abre && campo.IndexOf(']', abre) is >= 0 and var fecha)
+        {
+            if (SemOrigemNoDocumento(campo, abre, campo[(abre + 1)..fecha], origem))
+            {
+                return campo[..abre];
+            }
+
+            inicio = fecha + 1;
+        }
+
+        return campo;
+    }
+
+    // A parte que o congelamento acrescentou não está no documento: o ponteiro termina na lista dela.
+    private static bool SemOrigemNoDocumento(string campo, int abre, string indice, OrigemNoDocumento origem) =>
+        int.TryParse(indice, NumberStyles.None, CultureInfo.InvariantCulture, out int posicaoCanonica)
+        && !origem.TemPosicaoDeOrigem(campo[..abre], posicaoCanonica);
 
     // A lista se nomeia pelo trecho do campo antes do colchete, que já traz a posição canônica de cada item do caminho.
     private static string PosicaoDeOrigem(string campo, int abre, string indice, OrigemNoDocumento origem) =>

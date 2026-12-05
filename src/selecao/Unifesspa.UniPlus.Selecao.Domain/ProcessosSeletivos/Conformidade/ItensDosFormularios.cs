@@ -12,7 +12,6 @@ internal static class ItensDosFormularios
     internal static IReadOnlyList<ItemConformidade> Avaliar(ConfiguracaoDeclarada configuracao) =>
     [
         new ItemConformidade("formulario_inscricao_ausente", DimensaoConformidade.ColetaDeDados, "Formulários: a inscrição pelo sistema tem formulário obrigatório na fase que coleta inscrição", PendenciasDosFormularios.PendenciasDaInscricao(configuracao).Count == 0),
-        new ItemConformidade("formulario_inscricao_sem_conjunto_basico", DimensaoConformidade.ColetaDeDados, "Formulários: os da inscrição coletam o conjunto básico de dados do candidato", PendenciasDosFormularios.PendenciaDoConjuntoBasico(configuracao) is null),
         new ItemConformidade("formulario_inscricao_sem_edicao_enem", DimensaoConformidade.ColetaDeDados, "Formulários: com inscrição própria e cálculo local pelo ENEM, pedem as edições a todo candidato em campo de várias escolhas", PendenciasDosFormularios.PendenciaDaEdicaoDoEnem(configuracao) is null),
         new ItemConformidade("formulario_fase_incoerente", DimensaoConformidade.ColetaDeDados, "Formulários: cada um na fase do cronograma, com as páginas que a fase pede", PendenciasDosFormularios.PendenciaDaFaseDosFormularios(configuracao) is null),
         new ItemConformidade("formulario_prazo_de_envio_fora_da_fase", DimensaoConformidade.ColetaDeDados, "Formulários: o prazo de envio de cada um fica dentro do período da fase", !PrazosDeEnvioDosFormularios.Causas(configuracao).Any() && !PrazosDeEnvioDosFormularios.ComFaseSemJulgar(configuracao, configuracao.CronogramaLido())),

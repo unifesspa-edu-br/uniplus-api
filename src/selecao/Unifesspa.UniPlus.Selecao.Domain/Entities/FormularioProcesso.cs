@@ -142,6 +142,49 @@ public sealed class FormularioProcesso : EntityBase, IParteDoProcesso
         AdicionarPaginas(outro._paginas);
     }
 
+    internal void AjustarSecaoDosDadosBasicos(PaginaDoFormulario secao, IReadOnlyDictionary<string, int> ordens)
+    {
+        PaginaDoFormulario? existente = _paginas.Find(p => string.Equals(p.Codigo, secao.Codigo, StringComparison.Ordinal));
+        if (existente is null)
+        {
+            AdicionarPaginas([secao]);
+        }
+        else
+        {
+            existente.AdotarSecao(secao);
+        }
+
+        foreach (PaginaDoFormulario pagina in _paginas.Where(p => !string.Equals(p.Codigo, secao.Codigo, StringComparison.Ordinal) && ordens.ContainsKey(p.Codigo)))
+            pagina.DeslocarOrdem(ordens[pagina.Codigo]);
+    }
+
+    /// <summary>
+    /// O formulário como ficaria com a seção reservada e as ordens do conjunto básico, sem mudar este: uma cópia solta, com a
+    /// mesma identidade, só para conferir a estrutura final antes de aplicá-la.
+    /// </summary>
+    internal FormularioProcesso ComASecaoAjustada(PaginaDoFormulario secao, IReadOnlyDictionary<string, int> ordens)
+    {
+        FormularioProcesso copia = new()
+        {
+            Id = Id,
+            ProcessoSeletivoId = ProcessoSeletivoId,
+            Codigo = Codigo,
+            Obrigatorio = Obrigatorio,
+            FaseId = FaseId,
+            Titulo = Titulo,
+        };
+        copia.AdicionarPaginas([.. _paginas.Where(p => !EhASecao(p, secao)).Select(p => p.ComOrdem(ordens.GetValueOrDefault(p.Codigo, p.Ordem))), secao.ComOrdem(secao.Ordem)]);
+        return copia;
+    }
+
+    internal bool TemASecaoAjustada(PaginaDoFormulario secao, IReadOnlyDictionary<string, int> ordens) =>
+        _paginas.Find(p => EhASecao(p, secao)) is { } existente
+        && existente.TemOConteudoDaSecao(secao)
+        && _paginas.Where(p => !EhASecao(p, secao)).All(p => p.Ordem == ordens.GetValueOrDefault(p.Codigo, p.Ordem));
+
+    private static bool EhASecao(PaginaDoFormulario pagina, PaginaDoFormulario secao) =>
+        string.Equals(pagina.Codigo, secao.Codigo, StringComparison.Ordinal);
+
     /// <summary>Registra o modelo de que o conteúdo atual partiu; a cópia continua sendo a que vale.</summary>
     internal void RegistrarOrigem(ModeloDeOrigem modeloDeOrigem) => ModeloDeOrigem = modeloDeOrigem;
 
@@ -215,6 +258,34 @@ public sealed class PaginaDoFormulario : EntityBase
             Aviso = FormaDoItem.TextoOpcional(aviso),
             Exibicao = exibicao,
         };
+
+    internal void AdotarSecao(PaginaDoFormulario secao)
+    {
+        if (Ordem != secao.Ordem) Ordem = secao.Ordem;
+        if (Tipo != secao.Tipo) Tipo = secao.Tipo;
+        if (Bloco != secao.Bloco) Bloco = secao.Bloco;
+        if (Titulo != secao.Titulo) Titulo = secao.Titulo;
+        if (Descricao != secao.Descricao) Descricao = secao.Descricao;
+        if (Aviso != secao.Aviso) Aviso = secao.Aviso;
+        if (Exibicao is not null) Exibicao = null;
+    }
+
+    internal void DeslocarOrdem(int ordem)
+    {
+        if (Ordem != ordem) Ordem = ordem;
+    }
+
+    internal bool TemOConteudoDaSecao(PaginaDoFormulario secao) =>
+        Ordem == secao.Ordem && Tipo == secao.Tipo && Bloco == secao.Bloco && Titulo == secao.Titulo
+        && Descricao == secao.Descricao && Aviso == secao.Aviso && Exibicao is null;
+
+    /// <summary>Uma cópia solta da página, só para conferir como ficaria a ordem; nunca entra no processo.</summary>
+    internal PaginaDoFormulario ComOrdem(int ordem)
+    {
+        PaginaDoFormulario copia = (PaginaDoFormulario)MemberwiseClone();
+        copia.Ordem = ordem;
+        return copia;
+    }
 
     internal void VincularFormulario(Guid formularioProcessoId) => FormularioProcessoId = formularioProcessoId;
 }

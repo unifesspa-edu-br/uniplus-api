@@ -81,7 +81,7 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
 
     // Os identificadores se tiram antes da conversão, porque leem o índice canônico que a causa emitiu e o ponteiro o troca pela posição de origem.
     // A posição de origem vem da operação: a do documento enviado na retificação, e a da própria declaração na publicação.
-    private static IReadOnlyList<FieldError> NoDocumento(IReadOnlyList<FieldError> causas, ConfiguracaoDeclarada declaracao, OrigemDoCongelamento origem) =>
+    internal static IReadOnlyList<FieldError> NoDocumento(IReadOnlyList<FieldError> causas, ConfiguracaoDeclarada declaracao, OrigemDoCongelamento origem) =>
         PonteiroNoDocumento.Converter(IdentificacaoDosItensDaCausa.Identificar(causas, declaracao), origem.OrigemDasCausas(declaracao));
 
     // O fuso ausente é defeito de instalação (500), e não causa da configuração: recusa sozinho, sem ler os demais cadastros. O catálogo com a cópia refeita dos dados do item e os

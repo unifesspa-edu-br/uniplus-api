@@ -18,50 +18,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// O formulário de inscrição coleta o conjunto básico do candidato: nasce com ele, e a publicação
-/// recusa o formulário de inscrição a que falta algum dado básico.
+/// O formulário de inscrição coleta o conjunto básico do candidato: nasce com ele, e a publicação e a retificação
+/// reconferem e recopiam o conjunto como o código o define, sem recusar a falta de um dado básico.
 /// </summary>
 public sealed class ConjuntoBasicoNoFormularioDeInscricaoTests
 {
-    [Theory(DisplayName = "O formulário de inscrição sem algum dado básico é recusado na publicação e no checklist")]
-    [InlineData(null)]
-    [InlineData("NOME_PAI")]
-    [InlineData("SEXO_CIVIL")]
-    [InlineData("IDENTIDADE_GENERO")]
-    [InlineData("ORIENTACAO_SEXUAL")]
-    public void Publicacao_InscricaoSemDadoBasico_Recusa(string? semODado)
-    {
-        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirDadosColetados(
-                PapelDoFormularioDeTeste.Inscricao, FormularioDeTeste.DadosBasicos(semODado is null ? [] : [semODado]))
-            .IsSuccess.Should().BeTrue();
-
-        DomainError? pendencia = CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo);
-
-        (pendencia?.Code).Should().Be(semODado is null ? null : FormularioProcessoErrorCodes.InscricaoSemConjuntoBasico);
-        ChecklistDeConformidade.AvaliarConformidade(processo.Declaracao(), CadastrosDeTeste.Para(processo))
-            .Single(static i => i.Codigo == "formulario_inscricao_sem_conjunto_basico").Ok.Should().Be(semODado is null);
-    }
-
-    [Fact(DisplayName = "O dado básico gravado fora da seção reservada é recusado na publicação")]
-    public void Publicacao_DadoBasicoForaDaSecao_Recusa()
-    {
-        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        DadoColetado nome = FormularioDeTeste.DadosBasicos()[0];
-        DadoColetado nomeEmDados = DadoColetadoDeTeste.Coletando(nome.DadoCodigo, FormularioDeTeste.PrimeiraOrdemDeInscricao)
-            .ComRotulo(nome.Rotulo)
-            .DoTipo(nome.TipoDeCampo)
-            .ComFormato(nome.Formato)
-            .ComObrigatoriedade(nome.Obrigatoriedade)
-            .NaSecao(FormularioDeTeste.Secao)
-            .Construir();
-        processo.DefinirDadosColetados(
-                PapelDoFormularioDeTeste.Inscricao, [.. FormularioDeTeste.DadosBasicos([nome.DadoCodigo]), nomeEmDados])
-            .IsSuccess.Should().BeTrue();
-
-        CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be(FormularioProcessoErrorCodes.InscricaoSemConjuntoBasico);
-    }
-
     [Theory(DisplayName = "O formulário de inscrição nasce com os dados básicos, e uma seção já pode citá-los")]
     [InlineData(true)]
     [InlineData(false)]

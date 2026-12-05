@@ -49,7 +49,8 @@ public sealed class AvaliacaoDaConformidade(
     LeituraDosCadastrosDoPainel cadastros,
     IMotivoDeDecisaoDoProcessoRepository motivos,
     ConferenciaDoCatalogoEDaProtecao catalogos,
-    IOptions<ProvaPresencialOptions> options)
+    IOptions<ProvaPresencialOptions> options,
+    RecopiaAoCongelar recopia)
 {
     /// <summary>
     /// Item do checklist para a versão publicada que o codec não lê: sem ela não há classificação
@@ -65,13 +66,19 @@ public sealed class AvaliacaoDaConformidade(
         VersaoPublicadaNoPainel publicada = await versaoPublicada.LerAsync(processo.Id, cancellationToken).ConfigureAwait(false);
         MotivosEscolhidos escolhidos = new(
             await motivos.ListarEscolhaAtualComOrigemAsync(processo.Id, cancellationToken).ConfigureAwait(false), publicada.NumeroDaVersaoQueNasce);
+        LeiturasDoPainel leituras = await cadastros.LerAsync(processo, publicada, escolhidos, cancellationToken).ConfigureAwait(false);
+        CatalogoVivo catalogo = await catalogos.LerAsync(processo, cancellationToken).ConfigureAwait(false);
 
-        return await AvaliarAsync(processo, processo.Declaracao(), publicada, escolhidos, cancellationToken).ConfigureAwait(false);
+        return Projetar(processo, processo.Declaracao(), leituras, catalogo, publicada, ItensDaAprovacao(processo, catalogo));
     }
 
     /// <summary>
-    /// O painel do processo que ainda não foi publicado, calculado sobre o documento do rascunho: a declaração traz a posição enviada
-    /// e as partes que a leitura recusou, não há versão publicada e os motivos escolhidos são os do documento. Não grava nada.
+    /// O painel do processo que ainda não foi publicado, calculado sobre o documento do rascunho e na ordem da publicação: a aprovação da
+    /// proteção, depois a recópia que o congelamento faz da coleta, das unidades e da proteção, e então o checklist sobre a declaração já
+    /// recopiada, com a posição enviada e as partes que a leitura recusou. A recusa da recópia aparece como itens pendentes e o checklist
+    /// segue sobre a declaração sem a recópia. Não grava nada: o processo nasce em memória em <c>ConfiguracaoDoRascunhoAPublicar</c> e nunca
+    /// entra no contexto do banco, e a recópia não gera evento (só a emissão da versão gera). Não há versão publicada e os motivos
+    /// escolhidos são os do documento.
     /// </summary>
     internal async Task<ConformidadeProcessoSeletivoDto> AvaliarAntesDaPrimeiraPublicacaoAsync(
         ProcessoSeletivo processo, PrimeiraPublicacaoDoRascunho origem, CancellationToken cancellationToken)
@@ -80,29 +87,24 @@ public sealed class AvaliacaoDaConformidade(
         ArgumentNullException.ThrowIfNull(origem);
 
         MotivosEscolhidos escolhidos = await origem.EscolhaDeMotivosAsync(motivos, processo.Id, cancellationToken).ConfigureAwait(false);
-
-        return await AvaliarAsync(processo, origem.DeclaracaoConferida(processo), VersaoPublicadaNoPainel.Nenhuma, escolhidos, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<ConformidadeProcessoSeletivoDto> AvaliarAsync(
-        ProcessoSeletivo processo, ConfiguracaoDeclarada declaracao, VersaoPublicadaNoPainel publicada, MotivosEscolhidos escolhidos, CancellationToken cancellationToken)
-    {
-        LeiturasDoPainel leituras = await cadastros.LerAsync(processo, publicada, escolhidos, cancellationToken).ConfigureAwait(false);
+        LeiturasDoPainel leituras = await cadastros.LerAsync(processo, VersaoPublicadaNoPainel.Nenhuma, escolhidos, cancellationToken).ConfigureAwait(false);
         CatalogoVivo catalogo = await catalogos.LerAsync(processo, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<ItemConformidadeDto> daAprovacao = ItensDaAprovacao(processo, catalogo);
+        Result<RecopiadoAoCongelar> recopiado = await recopia
+            .RecopiarAsync(processo, catalogo, origem, leituras.MunicipiosDoGeo, cancellationToken).ConfigureAwait(false);
+        ConfiguracaoDeclarada declaracao = origem.DeclaracaoConferida(processo);
 
-        return Projetar(processo, declaracao, leituras, catalogo, publicada);
+        return Projetar(processo, declaracao, leituras, catalogo, VersaoPublicadaNoPainel.Nenhuma, [.. daAprovacao, .. ItensDaRecopia(recopiado, declaracao, origem)]);
     }
 
     private ConformidadeProcessoSeletivoDto Projetar(
-        ProcessoSeletivo processo, ConfiguracaoDeclarada declaracao, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada)
+        ProcessoSeletivo processo, ConfiguracaoDeclarada declaracao, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada,
+        IReadOnlyList<ItemConformidadeDto> antesDoChecklist)
     {
         ItemConformidadeDto[] itens =
         [
+            .. antesDoChecklist,
             .. ItensDoChecklist(processo, declaracao, leituras, catalogo, publicada),
-            .. ConferenciaDaAprovacaoDaProtecao.PendenciasDosTiposDeDocumento(processo, catalogo.TiposVivos)
-                .Select(static erro => ItemDaProtecaoPendente(erro, DimensaoConformidade.ExigenciasDocumentais)),
-            .. ConferenciaDaAprovacaoDaProtecao.PendenciasDosDados(processo, catalogo.Dados)
-                .Select(static erro => ItemDaProtecaoPendente(erro, DimensaoConformidade.ColetaDeDados)),
             .. ItemDaVersaoIlegivel(publicada.Falha ?? publicada.Historico.Falha),
         ];
         AvisoConformidadeDto[] avisos = [.. ChecklistDeConformidade.AvaliarAvisos(declaracao, leituras.TiposDeAtoUnicos.Nomes)
@@ -110,6 +112,23 @@ public sealed class AvaliacaoDaConformidade(
 
         return new ConformidadeProcessoSeletivoDto(processo.Id, itens, avisos);
     }
+
+    // A aprovação da proteção se avalia antes da recópia, como a publicação faz.
+    private static ItemConformidadeDto[] ItensDaAprovacao(ProcessoSeletivo processo, CatalogoVivo catalogo) =>
+    [
+        .. ConferenciaDaAprovacaoDaProtecao.PendenciasDosTiposDeDocumento(processo, catalogo.TiposVivos)
+            .Select(static erro => ItemDaProtecaoPendente(erro, DimensaoConformidade.ExigenciasDocumentais)),
+        .. ConferenciaDaAprovacaoDaProtecao.PendenciasDosDados(processo, catalogo.Dados)
+            .Select(static erro => ItemDaProtecaoPendente(erro, DimensaoConformidade.ColetaDeDados)),
+    ];
+
+    // Cada recusa da recópia é um item pendente com o código e o ponteiro, como o de cada parte que a leitura recusou.
+    private static IEnumerable<ItemConformidadeDto> ItensDaRecopia(Result<RecopiadoAoCongelar> recopiado, ConfiguracaoDeclarada declaracao, PrimeiraPublicacaoDoRascunho origem) =>
+        recopiado.IsSuccess
+            ? []
+            : ConferenciaDaConfiguracaoAoCongelar.NoDocumento(recopiado.Errors, declaracao, origem).Select(static causa => new ItemConformidadeDto(
+                $"{causa.Error.Code}:{causa.Field}", causa.Field is null ? DimensaoConformidade.ColetaDeDados : DimensaoConformidade.DoBlocoDoDocumento(causa.Field),
+                causa.Error.Message, Ok: false));
 
     // A mesma proteção e a mesma aprovação que a publicação e a retificação avaliam, sobre a mesma leitura dos tipos de
     // documento: o painel não aprova o que elas recusam.

@@ -104,21 +104,8 @@ public static class DefinirDadosColetadosCommandHandler
     {
         IReadOnlyList<DadoCandidatoView> dadosDoCatalogo = await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
         ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, dadosDoCatalogo, await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false));
-        ItensLidos itensLidos = LeituraDosItensDoFormulario.Ler(coleta.Itens, contexto);
-        GruposLidos gruposLidos = LeituraDosItensDoFormulario.LerGrupos(coleta.Grupos, contexto);
-        (List<DadoColetado> dados, List<FieldError> erros) = EscritaDosItens.Resolver(itensLidos, contexto);
-        (List<GrupoColetado> grupos, List<FieldError> errosDosGrupos) = EscritaDosItens.ResolverGrupos(gruposLidos, contexto);
-        List<FieldError> vinculoNovo = RecusasDoVinculoNovo(processo, contexto, itensLidos, gruposLidos);
-        return new ColetaResolvida(dados, grupos, [.. erros, .. errosDosGrupos, .. coleta.RecusasDaSecao, .. vinculoNovo]);
+        return ResolucaoDosItensNoCatalogo.Resolver(processo, coleta, contexto);
     }
-
-    private static List<FieldError> RecusasDoVinculoNovo(ProcessoSeletivo processo, ContextoDoCatalogo contexto, ItensLidos itens, GruposLidos grupos) =>
-        [.. ConferenciaDeVinculoNovo.Conferir(
-            contexto.Dados,
-            ReferenciasVivas.Vinculos(processo.Declaracao()),
-            VinculosDeDados.De(
-                itens.CodigosEnviados.Concat(grupos.CodigosEnviados),
-                itens.CondicoesLidas.Concat(grupos.CondicoesLidas).Select(static c => (c.Dado, c.Valor)))).Errors];
 
     private static Result Gravar(
         CodigoDoFormulario codigo, DefinirDadosColetadosCommand command, ProcessoSeletivo processo, ColetaMesclada coleta, ColetaResolvida resolvida)
@@ -128,6 +115,4 @@ public static class DefinirDadosColetadosCommandHandler
         return gravado.IsFailure ? Result.ValidationFailure(gravado.Errors) : Result.Success();
     }
 
-    /// <summary>Os itens e grupos criados contra o catálogo e as recusas de toda a leitura.</summary>
-    private sealed record ColetaResolvida(List<DadoColetado> Dados, List<GrupoColetado> Grupos, List<FieldError> Erros);
 }

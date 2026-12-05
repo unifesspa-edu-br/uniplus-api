@@ -83,7 +83,6 @@ public sealed class PrimeiraPublicacaoDoRascunhoTests
 
         ConfiguracaoDeclarada conferida = origem.DeclaracaoConferida(processo);
 
-        conferida.Origem.Should().BeSameAs(lida.Configuracao.Origem);
         processo.Declaracao().Origem.Should().BeSameAs(OrigemNoDocumento.Identidade);
         Enumerable.Range(0, 2).Select(posicao => conferida.Origem.PosicaoDeOrigem("fases", posicao)).Should().Equal(1, 2);
     }

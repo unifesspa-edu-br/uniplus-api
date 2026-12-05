@@ -43,54 +43,62 @@ internal static class ReconferenciaDasCopiasDoItem
     /// refazer. A configuração com dado não coletável fica para a conferência de coletabilidade, que a
     /// recusa adiante. <paramref name="dadosJaColetados"/> traz, com <see cref="StringComparer.Ordinal"/>,
     /// os dados que alguma versão publicada coletou; nulo, nenhum. Toda recusa de todo item sai no mesmo
-    /// lote (ADR-0125).
+    /// lote (ADR-0125). <paramref name="substituidos"/> são os itens que o conjunto básico troca ou retira ao congelar: a cópia
+    /// antiga deles sai do formulário e não é conferida.
     /// </summary>
     public static Result<CopiasConferidas> Conferir(
         ProcessoSeletivo processo, IReadOnlyList<DadoCandidatoView> catalogoDeDados, IReadOnlySet<string>? dadosJaColetados,
-        IReadOnlyDictionary<string, string>? descricoesDasModalidades = null)
+        IReadOnlyDictionary<string, string>? descricoesDasModalidades = null, IReadOnlySet<DadoColetado>? substituidos = null)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(catalogoDeDados);
 
         ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, catalogoDeDados, descricoesDasModalidades);
+        IReadOnlySet<DadoColetado> trocados = substituidos ?? new HashSet<DadoColetado>();
 
-        return DadoNaoColetavel(processo, contexto)
+        return DadoNaoColetavel(processo, contexto, trocados)
             ? Result<CopiasConferidas>.Success(new CopiasConferidas(new Dictionary<string, CopiaDoItemNoCatalogo>(), Nenhum))
-            : ConferirAsCopias(processo, catalogoDeDados, contexto, dadosJaColetados ?? Nenhum);
+            : ConferirAsCopias(processo, catalogoDeDados, contexto, dadosJaColetados ?? Nenhum, trocados);
     }
 
     // O dado que deixou de ser coletável (ou saiu do catálogo) é recusado pela conferência de coletabilidade, com a causa
-    // certa; recopiar ou recusar o campo dele antes só trocaria a causa.
-    private static bool DadoNaoColetavel(ProcessoSeletivo processo, ContextoDoCatalogo contexto) =>
-        ConferenciaDeColetabilidadeDeDados.Conferir(processo, contexto.Dados).IsFailure;
+    // certa; recopiar ou recusar o campo dele antes só trocaria a causa. O item que o conjunto básico troca ou retira não conta:
+    // o dado dele é conferido na reconferência do conjunto.
+    private static bool DadoNaoColetavel(ProcessoSeletivo processo, ContextoDoCatalogo contexto, IReadOnlySet<DadoColetado> substituidos) =>
+        ConferenciaDeColetabilidadeDeDados.NaoColetaveis(processo, contexto.Dados).Any(n => !substituidos.Contains(n.Item));
 
     private static Result<CopiasConferidas> ConferirAsCopias(
-        ProcessoSeletivo processo, IReadOnlyList<DadoCandidatoView> catalogoDeDados, ContextoDoCatalogo contexto, IReadOnlySet<string> jaColetados)
+        ProcessoSeletivo processo, IReadOnlyList<DadoCandidatoView> catalogoDeDados, ContextoDoCatalogo contexto,
+        IReadOnlySet<string> jaColetados, IReadOnlySet<DadoColetado> substituidos)
     {
         Dictionary<string, CopiaDoItemNoCatalogo> copias = CopiasDoCatalogo(catalogoDeDados);
-        ILookup<DadoColetado, FieldError> daForma = RecusasDaFormaPorItem(processo, copias, jaColetados);
-        List<FieldError> erros = [.. RecusasDoDocumento(processo, contexto, jaColetados, daForma)];
+        ILookup<DadoColetado, FieldError> daForma = RecusasDaFormaPorItem(processo, copias, jaColetados, substituidos);
+        List<FieldError> erros = [.. RecusasDoDocumento(processo, contexto, jaColetados, daForma, substituidos)];
 
         return erros.Count == 0
             ? Result<CopiasConferidas>.Success(new CopiasConferidas(copias, jaColetados))
             : Result<CopiasConferidas>.ValidationFailure(erros);
     }
 
-    private static Dictionary<string, CopiaDoItemNoCatalogo> CopiasDoCatalogo(IReadOnlyList<DadoCandidatoView> catalogoDeDados) =>
+    internal static Dictionary<string, CopiaDoItemNoCatalogo> CopiasDoCatalogo(IEnumerable<DadoCandidatoView> catalogoDeDados) =>
         catalogoDeDados.ToDictionary(static f => f.Codigo, VocabularioDeDados.CopiaNoCatalogo, StringComparer.Ordinal);
 
     // A forma das cópias é conferida pelo agregado sem mudá-lo; o caminho e a orientação de cada
     // recusa são montados aqui, no mesmo percurso das demais.
     private static ILookup<DadoColetado, FieldError> RecusasDaFormaPorItem(
-        ProcessoSeletivo processo, Dictionary<string, CopiaDoItemNoCatalogo> copias, IReadOnlySet<string> jaColetados) =>
-        RegrasDaColeta.ConferirCopiasDoCatalogo(processo.Declaracao(), copias, jaColetados)
+        ProcessoSeletivo processo, Dictionary<string, CopiaDoItemNoCatalogo> copias, IReadOnlySet<string> jaColetados, IReadOnlySet<DadoColetado> substituidos) =>
+        RegrasDaColeta.ConferirCopiasDoCatalogo(processo.Declaracao(), copias, jaColetados, substituidos)
             .ToLookup<RecusaDaCopiaDoItem, DadoColetado, FieldError>(static r => r.Item, static r => r.Erro, (IEqualityComparer<DadoColetado>)ReferenceEqualityComparer.Instance);
 
     private static IEnumerable<FieldError> RecusasDoDocumento(
-        ProcessoSeletivo processo, ContextoDoCatalogo contexto, IReadOnlySet<string> jaColetados, ILookup<DadoColetado, FieldError> daForma) =>
+        ProcessoSeletivo processo, ContextoDoCatalogo contexto, IReadOnlySet<string> jaColetados,
+        ILookup<DadoColetado, FieldError> daForma, IReadOnlySet<DadoColetado> substituidos) =>
         ItensDoFormularioNoDocumento.De(processo).SelectMany(formulario =>
-            formulario.Itens.SelectMany(i => Conferir(i.Item, i.Caminho, contexto, jaColetados, daForma))
-                .Concat(formulario.Grupos.SelectMany(g => ConferirGrupo(g, contexto, jaColetados, daForma))));
+            formulario.Itens.Where(i => !substituidos.Contains(i.Item)).SelectMany(i => Conferir(i.Item, i.Caminho, contexto, jaColetados, daForma))
+                .Concat(formulario.Grupos.Where(g => !GrupoSubstituido(g, substituidos)).SelectMany(g => ConferirGrupo(g, contexto, jaColetados, daForma))));
+
+    private static bool GrupoSubstituido(GrupoNoDocumento grupo, IReadOnlySet<DadoColetado> substituidos) =>
+        grupo.Campos.Count > 0 && grupo.Campos.All(c => substituidos.Contains(c.Item));
 
     private static IEnumerable<FieldError> ConferirGrupo(
         GrupoNoDocumento grupo, ContextoDoCatalogo contexto, IReadOnlySet<string> jaColetados, ILookup<DadoColetado, FieldError> daForma)
@@ -121,11 +129,16 @@ internal static class ReconferenciaDasCopiasDoItem
             erro, caminho, $"Item '{item.Rotulo}' (dado '{item.DadoCodigo}')", orientacao));
     }
 
+    /// <summary>A recusa do item com o caminho, o item e a orientação que a reconferência das cópias dá, para o conjunto básico recusar igual.</summary>
+    internal static FieldError DoItem(FieldError erro, string caminho, string? rotulo, string dadoCodigo, bool jaColetado) =>
+        Decorar(erro, caminho, $"Item '{rotulo}' (dado '{dadoCodigo}')", jaColetado ? OrientacaoDoJaColetado : OrientacaoDoRascunho);
+
     private static FieldError Decorar(FieldError erro, string caminho, string quem, string orientacao) =>
         erro.NoCaminhoDe(caminho) with { Error = erro.Error with { Message = $"{erro.Error.Message} {quem}. {orientacao}" } };
 }
 
-/// <summary>As cópias do catálogo conferidas e os dados já coletados que o agregado usa para refazê-las.</summary>
+/// <summary>As cópias do catálogo conferidas, os dados já coletados e o conjunto básico recopiado que o agregado usa para refazê-los.</summary>
 internal sealed record CopiasConferidas(
     IReadOnlyDictionary<string, CopiaDoItemNoCatalogo> Copias,
-    IReadOnlySet<string> DadosJaColetados);
+    IReadOnlySet<string> DadosJaColetados,
+    ConjuntoBasicoRecopiado? ConjuntoBasico = null);
