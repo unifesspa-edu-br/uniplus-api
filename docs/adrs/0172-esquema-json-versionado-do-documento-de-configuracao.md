@@ -270,7 +270,7 @@ A `v1` ganha a propriedade `manifestacaoDeInteresse` em `documento.schema.json`,
 
 **Decisão.** Páginas, termos, opções e regras de cálculo seguem a posição na lista, como já diz a emenda de 2026-11-17. Itens e grupos mantêm `ordem`, única no formulário.
 
-**Consequência.** O esquema perde o campo `ordem` da página, do termo e da regra de cálculo; a opção já não o tinha. O documento que ainda o traz nesses lugares é recusado como propriedade desconhecida. Como a `v1` ainda não congelou, o esquema e o envelope 0.0.57 são editados no lugar (ADR-0109), sem versão nova.
+**Consequência.** O esquema perde o campo `ordem` da página, do termo e da regra de cálculo; a opção já não o tinha. O documento que ainda o traz nesses lugares é recusado como propriedade desconhecida. Como a `v1` ainda não congelou, o esquema e o envelope `0.0.57` (número da época; hoje é `0.0.59`) são editados no lugar (ADR-0109), sem versão nova.
 
 ## Emenda (2026-11-29) — a fase e a etapa não declaram parecer individual, dentro da `v1`
 

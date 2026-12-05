@@ -129,5 +129,5 @@ Pela [ADR-0179](0179-consequencia-do-descumprimento-declarada-na-parte-do-proces
 **Consequências.**
 
 - As primeiras causas não mudam para quem já declarava tudo.
-- O hash do envelope muda, e o envelope `0.0.57` é editado no lugar, sem leitor da forma antiga, porque não há produção.
+- O hash do envelope muda, e o envelope `0.0.57` (número da época; hoje é `0.0.59`) é editado no lugar, sem leitor da forma antiga, porque não há produção.
 - Sete códigos de erro novos, com prefixo `uniplus.selecao.importacao_resultado.`, ganham página no portal depois do merge da API.
