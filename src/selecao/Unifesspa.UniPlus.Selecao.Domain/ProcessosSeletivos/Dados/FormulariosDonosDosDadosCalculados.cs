@@ -35,12 +35,6 @@ public static class FormulariosDonosDosDadosCalculados
     {
         Dictionary<string, string> donos = DonosDosDados(configuracao, conhecimento, dados);
 
-        // A modalidade da segunda opção é a mesma derivação aplicada à segunda oferta: pertence ao formulário da primeira.
-        if (donos.TryGetValue(ModalidadeDoCandidato.Dado, out string? daModalidade))
-        {
-            donos[ModalidadeDoCandidato.DadoSegundaOpcao] = daModalidade;
-        }
-
         return [.. donos.OrderBy(static par => par.Key, StringComparer.Ordinal).Select(static par => new DonoDoDado(par.Key, par.Value))];
     }
 

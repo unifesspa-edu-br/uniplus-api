@@ -88,7 +88,7 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
         HashSet<string> universo = DadosDisponiveisNaAplicacao(contexto, coletados, escolhidas);
         DerivacoesResolvidas resolvidas = derivacoes.Resolver(escolhidas.ACopiar, universo);
         TermosResolvidos termosResolvidos = SelecaoDosTermosDoModelo.Resolver(termos, contexto,
-            new HashSet<string>(universo.Concat(VocabularioDeDados.DerivadosDoSistemaResolvidos(coletados)), StringComparer.Ordinal));
+            new HashSet<string>(universo.Concat(VocabularioDeDados.DerivadosDoSistemaResolvidos(processo, universo)), StringComparer.Ordinal));
         List<FieldError> recusas = [.. escolhidas.Recusas];
         if (semDistribuicaoDeVagas is not null) recusas.Add(semDistribuicaoDeVagas);
         recusas.AddRange(resolvidas.Recusas);

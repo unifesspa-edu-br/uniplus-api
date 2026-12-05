@@ -36,7 +36,7 @@ public sealed record ConhecimentoDosDados(
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(catalogo);
 
-        return new(ColetaDoFormulario.DosFormularios(configuracao), catalogo.ComAsDerivacoesDoProcesso(configuracao.DerivacoesEfetivas()), configuracao.Cronograma.CronogramaFases) { Origem = configuracao.Origem };
+        return new(ColetaDoFormulario.DosFormularios(configuracao), catalogo.ComAsDerivacoesDoProcesso(configuracao.DerivacoesEfetivas()), configuracao.Cronograma.CronogramaFases) { Origem = configuracao.Origem, NumeroDeOpcoesDeCurso = configuracao.Vagas.OpcoesDeCurso.Numero };
     }
 
     /// <summary>O conhecimento da configuração com o que as versões publicadas coletaram, como a publicação e o painel o usam.</summary>
@@ -46,6 +46,8 @@ public sealed record ConhecimentoDosDados(
 
         return Da(configuracao, cadastros.CatalogoDosDados) with { Publicadas = cadastros.Historico };
     }
+
+    public int? NumeroDeOpcoesDeCurso { get; init; }
 
     /// <summary>Os relatórios da importação do resultado; vazio até existir o catálogo de leiautes: o dado que só o arquivo importado traz fica fora do processo.</summary>
     public RelatoriosConsiderados Relatorios { get; init; } = RelatoriosConsiderados.Nenhum;
@@ -245,7 +247,8 @@ public sealed record ConhecimentoDosDados(
     private ConhecimentoDoDadoNoPonto DoCatalogo(string dado)
     {
         bool situadoNoCatalogo = Catalogo.FaseDoCatalogoPorDado.ContainsKey(dado) || Catalogo.DependenciasDosDerivados.ContainsKey(dado);
-        return situadoNoCatalogo && !Catalogo.ProcessoNaoCalcula(dado) && !Catalogo.DadosDeclarados.Contains(dado)
+        return situadoNoCatalogo && !(NumeroDeOpcoesDeCurso == 1 && DerivadosDoSistema.CalculadosPorOpcaoDeCurso.Contains(dado))
+            && !Catalogo.ProcessoNaoCalcula(dado) && !Catalogo.DadosDeclarados.Contains(dado)
             ? ConhecimentoDoDadoNoPonto.Conhecido
             : ConhecimentoDoDadoNoPonto.ForaDoProcesso;
     }

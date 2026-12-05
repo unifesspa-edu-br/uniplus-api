@@ -178,7 +178,8 @@ public static class AvaliacaoDaInscricao
             alvos = alvos.Append(DadoDaModalidade);
         }
 
-        return DependenciasDaInscricao.Fechamento(configuracao.Definicao, alvos).Pressupostos.Where(DerivadosDoSistema.Dependencias.ContainsKey).ToHashSet(StringComparer.Ordinal);
+        return DependenciasDaInscricao.Fechamento(configuracao.Definicao, alvos).Pressupostos.Where(DerivadosDoSistema.Dependencias.ContainsKey)
+            .Except(DerivadosDoSistema.CalculadosPorOpcaoDeCurso, StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
     }
 
     /// <summary>

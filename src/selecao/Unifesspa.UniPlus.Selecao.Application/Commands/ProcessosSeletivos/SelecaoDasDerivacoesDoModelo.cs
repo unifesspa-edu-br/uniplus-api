@@ -103,6 +103,16 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
 
     private Visita DoCatalogo(string codigo, IReadOnlyDictionary<string, IReadOnlyList<RegraDerivacao>> regrasPadrao)
     {
+        if (processo.OpcoesDeCurso.Numero == 1 && DerivadosDoSistema.CalculadosPorOpcaoDeCurso.Contains(codigo))
+        {
+            return Visita.Recusada(SegundaOpcaoNaoOferecida(codigo));
+        }
+
+        return DaOfertaOuDoCatalogo(codigo, regrasPadrao);
+    }
+
+    private Visita DaOfertaOuDoCatalogo(string codigo, IReadOnlyDictionary<string, IReadOnlyList<RegraDerivacao>> regrasPadrao)
+    {
         if (string.Equals(codigo, OpcaoPelasCotasDaLei.Dado, StringComparison.Ordinal))
         {
             return Visita.Recusada(CotaDaLeiNaoOfertada(codigo));
@@ -114,14 +124,17 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
             return Visita.Ignorada;
         }
 
-        return VinculoDeDado.Usa(contexto.Dados[codigo].Binding, MecanismoDoVinculo.AtributoCandidato)
-            ? DoAtributo(codigo)
-            : DaRegraPadrao(codigo, regrasPadrao);
+        return DoAtributoOuDaRegraPadrao(codigo, regrasPadrao);
     }
+
+    private Visita DoAtributoOuDaRegraPadrao(string codigo, IReadOnlyDictionary<string, IReadOnlyList<RegraDerivacao>> regrasPadrao) =>
+        VinculoDeDado.Usa(contexto.Dados[codigo].Binding, MecanismoDoVinculo.AtributoCandidato)
+            ? DoAtributo(codigo) : DaRegraPadrao(codigo, regrasPadrao);
 
     private Visita DoAtributo(string codigo) =>
         CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values).ProcessoNaoCalcula(codigo)
-            ? Visita.Recusada(AtributoSemCalculo(codigo)) : Visita.Ignorada;
+            ? Visita.Recusada(AtributoSemCalculo(codigo))
+            : new Visita(null, null, DerivadosDoSistema.Dependencias.GetValueOrDefault(codigo) ?? []);
 
     private Visita DaRegraPadrao(string codigo, IReadOnlyDictionary<string, IReadOnlyList<RegraDerivacao>> regrasPadrao) =>
         regrasPadrao.TryGetValue(codigo, out IReadOnlyList<RegraDerivacao>? regras)
@@ -141,6 +154,11 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
         codigo,
         AplicacaoDeModeloErrorCodes.SemCotaDaLeiOfertada,
         $"O modelo cita {NomeDoDado(codigo, "a opção pelas cotas da lei", "a opção pelas cotas da lei")}, que só existe no processo que oferta cota da lei; oferte as cotas na distribuição de vagas antes.");
+
+    private FieldError SegundaOpcaoNaoOferecida(string codigo) => Recusa(
+        codigo,
+        AplicacaoDeModeloErrorCodes.DerivadoSemRegra,
+        $"O modelo cita {NomeDoDado(codigo, "dado calculado", "um dado calculado")}, que o processo não calcula: o processo oferece uma só opção de curso. Retire a citação ou habilite a segunda opção.");
 
     private FieldError AtributoSemCalculo(string codigo) => Recusa(
         codigo,

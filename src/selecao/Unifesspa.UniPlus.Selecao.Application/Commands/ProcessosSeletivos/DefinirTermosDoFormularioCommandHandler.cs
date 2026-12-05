@@ -103,7 +103,7 @@ public static class DefinirTermosDoFormularioCommandHandler
     {
         HashSet<string> coletados = new(processo.DadosColetados.Select(static f => f.DadoCodigo), StringComparer.Ordinal);
         return new(
-            coletados.Concat(processo.DerivacoesEfetivas().Select(static r => r.CodigoDado)).Concat(VocabularioDeDados.DerivadosDoSistemaResolvidos(coletados)),
+            coletados.Concat(processo.DerivacoesEfetivas().Select(static r => r.CodigoDado)).Concat(VocabularioDeDados.DerivadosDoSistemaResolvidos(processo, coletados.Concat(processo.DerivacoesEfetivas().Select(static r => r.CodigoDado)).ToHashSet(StringComparer.Ordinal))),
             StringComparer.Ordinal);
     }
 
