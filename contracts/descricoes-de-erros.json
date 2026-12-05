@@ -26127,13 +26127,13 @@
         "UNI-REQ-0151"
       ],
       "oQueAconteceu": [
-        "O processo declara que a inscrição é feita pelo sistema, e os formulários obrigatórios da fase que coleta inscrição não coletam, juntos, todos os dados do conjunto básico do candidato (UNI-REQ-0151: nome, CPF, RG, nacionalidade, data de nascimento, endereço e os demais dados básicos). Os dados do conjunto ficam num formulário obrigatório da fase de inscrição, em campo de resposta única, e falta pelo menos um. A recusa sai com **422**, e o `detail` diz quantos dados faltam."
+        "O candidato tentou iniciar a inscrição, mas a configuração divulgada do processo não tem formulário apto a coletar o CPF (UNI-REQ-0151). A publicação e a retificação repõem o conjunto básico de dados do candidato no formulário de inscrição antes de congelar a versão, então a falta só aparece em versão divulgada antes disso. A recusa sai com **422**, e a inscrição não é criada."
       ],
       "comoResolver": [
-        "Coloque os dados que faltam num formulário obrigatório da fase de inscrição: grave de novo o formulário e, depois, os itens dele, o que repõe a seção reservada com todos os dados do conjunto. Ou parta do modelo de inscrição do tipo do processo, que já traz o conjunto básico completo. Depois disso, publique de novo."
+        "Retifique o processo seletivo para que a nova versão divulgada resulte em formulário apto a coletar o CPF e, depois, inicie a inscrição de novo."
       ],
       "ondeAparece": [
-        "Publicação do processo seletivo"
+        "Início da inscrição (`POST /api/selecao/processos-seletivos/{id}/inscricao`)"
       ]
     },
     {
