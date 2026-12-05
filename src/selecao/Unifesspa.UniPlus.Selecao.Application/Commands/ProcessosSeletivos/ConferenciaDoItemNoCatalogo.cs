@@ -64,11 +64,14 @@ internal static class ConferenciaDoItemNoCatalogo
     ];
 
     /// <summary>O predicado, quando há, confere com o vocabulário e os domínios do catálogo; a recusa aponta a regra.</summary>
-    private static IEnumerable<FieldError> SemanticaDoPredicado(string regra, PredicadoDnf? predicado, ContextoDoCatalogo contexto) =>
-        predicado is not null
-        && PredicadoDnfValidador.Validar(predicado, contexto.Vocabulario, null, contexto.DominiosDinamicos) is { IsFailure: true } semantica
-            ? [new(regra, semantica.Error!)]
-            : [];
+    private static IEnumerable<FieldError> SemanticaDoPredicado(string regra, PredicadoDnf? predicado, ContextoDoCatalogo contexto)
+    {
+        if (predicado is null) return [];
+        (Result resultado, string? causa, _) = PredicadoDnfValidador.ValidarComCausa(predicado, contexto.Vocabulario, null, contexto.DominiosDinamicos);
+        return resultado.IsFailure ? [new(regra, resultado.Error!, CodigoDoDado(causa))] : [];
+    }
+
+    internal static string? CodigoDoDado(string? causa) => causa?.Split('=', 2)[0];
 
     /// <summary>
     /// A semântica da exibição e da obrigatoriedade do grupo contra o catálogo.
@@ -116,13 +119,14 @@ internal static class ConferenciaDoItemNoCatalogo
             return [new("tipoDeCampo", incoerencia)];
         }
 
-        // O dado que a regra cita e o catálogo não tem é recusado adiante pelo gate dos pressupostos,
-        // com a causa certa; a semântica do predicado só trocaria a causa.
-        if (jaColetado || item.DadosCitados.Any(f => !contexto.Dados.ContainsKey(f)))
+        if (jaColetado || CitaDadoAusenteDoCatalogo(item, contexto))
         {
             return [];
         }
 
         return [.. Semantica(dado, item.TipoDeCampo, item.Regras, contexto).Select(static erro => NoPlano(erro, RegrasNoItem, CamposPlanosDoItem))];
     }
+
+    private static bool CitaDadoAusenteDoCatalogo(DadoColetado item, ContextoDoCatalogo contexto) =>
+        item.DadosCitados.Any(f => !contexto.Dados.ContainsKey(f));
 }

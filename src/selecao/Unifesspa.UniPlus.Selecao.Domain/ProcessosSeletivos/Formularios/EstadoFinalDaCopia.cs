@@ -10,7 +10,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>O estado do processo depois da cópia substituir o conteúdo do formulário existente, conferido antes de qualquer mutação.</summary>
 internal sealed record EstadoFinalDaCopia(
-    ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso existente, HashSet<string> daCopia)
+    ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso existente, HashSet<string> daCopia,
+    IReadOnlySet<string> dadosRecusados)
 {
     private DadoColetado[] Itens =>
         [.. configuracao.Coleta.Itens.Where(f => f.FormularioId != existente.Id && !daCopia.Contains(f.DadoCodigo)), .. copia.Itens];
@@ -27,17 +28,31 @@ internal sealed record EstadoFinalDaCopia(
         ? new(StringComparer.Ordinal)
         : PartesDoFormulario.DadosDosFormularios(Itens, configuracao.IdsDaInscricao());
 
-    public IReadOnlyList<FieldError> Conferir(FormularioProcesso novo, IReadOnlySet<string> dadosRecusados)
+    public IReadOnlyList<FieldError> Conferir(FormularioProcesso novo)
+    {
+        IReadOnlyList<FieldError> erros = RecusasDasCitacoes(novo);
+        if (erros.Count > 0) return erros;
+        return CitacoesOrfas(novo, CitacoesDosFormularios.DependenciasDe(copia.Itens, Citaveis(novo), Dependencias));
+    }
+
+    public IReadOnlyList<FieldError> RecusasDasCitacoes(FormularioProcesso novo)
     {
         ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(configuracao, copia.CatalogoDosDados)
             .ComACopia(ColetaDoFormulario.DaCopia(novo, copia), copia.DerivacoesNovas);
-        HashSet<string> citaveis = CitaveisDaInscricao;
-        citaveis.UnionWith(conhecimento.CalculadosQueNaoDependemDeResposta());
-        citaveis.UnionWith(dadosRecusados);
-        List<FieldError> erros = [.. ConferenciaDaFaseDosDadosCalculados.Conferir(conhecimento, copia, novo)];
+        HashSet<string> citaveis = Citaveis(novo);
+        List<FieldError> erros = [.. ConferenciaDaFaseDosDadosCalculados.Conferir(conhecimento, copia, novo)
+            .Where(e => e.Origem is null || !dadosRecusados.Contains(e.Origem))];
         erros.AddRange(RecusasDaOrdem(novo, citaveis));
-        if (erros.Count > 0) return erros;
-        return CitacoesOrfas(novo, CitacoesDosFormularios.DependenciasDe(copia.Itens, citaveis, Dependencias));
+        return erros;
+    }
+
+    private HashSet<string> Citaveis(FormularioProcesso novo)
+    {
+        HashSet<string> citaveis = CitaveisDaInscricao;
+        citaveis.UnionWith(ConhecimentoDosDados.Da(configuracao, copia.CatalogoDosDados)
+            .ComACopia(ColetaDoFormulario.DaCopia(novo, copia), copia.DerivacoesNovas).CalculadosQueNaoDependemDeResposta());
+        citaveis.UnionWith(dadosRecusados);
+        return citaveis;
     }
 
     private List<FieldError> RecusasDaOrdem(FormularioProcesso novo, HashSet<string> citaveis)

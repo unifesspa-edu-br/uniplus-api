@@ -113,10 +113,9 @@ internal static class EscritaDosTermos
     /// <summary>O predicado, quando há, confere com o vocabulário e os domínios do catálogo.</summary>
     private static IEnumerable<FieldError> RecusaDoPredicado(string caminho, PredicadoDnf? predicado, ContextoDoCatalogo contexto, IReadOnlySet<string> universo)
     {
-        DomainError? recusa = predicado is null
-            ? null
-            : PredicadoDnfValidador.Validar(predicado, contexto.Vocabulario, universo, contexto.DominiosDinamicos).Error;
-        return recusa is null ? [] : [new FieldError(caminho, recusa)];
+        if (predicado is null) return [];
+        (Result resultado, string? causa, _) = PredicadoDnfValidador.ValidarComCausa(predicado, contexto.Vocabulario, universo, contexto.DominiosDinamicos);
+        return resultado.IsFailure ? [new FieldError(caminho, resultado.Error!, ConferenciaDoItemNoCatalogo.CodigoDoDado(causa))] : [];
     }
 
     /// <summary>
