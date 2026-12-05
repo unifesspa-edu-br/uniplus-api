@@ -214,6 +214,7 @@ npx markdownlint-cli2 'docs/adrs/**/*.md'
 | [0183](0183-aceite-do-termo-de-confidencialidade-conferido-no-uso.md) | O aceite do Termo de Confidencialidade é conferido no uso das concessões protegidas ou de governança; emenda as ADRs 0078 e 0162 | accepted | 2026-12-04 |
 | [0184](0184-texto-formatado-em-markdown-com-conjunto-fechado.md) | Texto formatado do Uni+ em Markdown com conjunto fechado, conferido ao gravar | accepted | 2026-12-03 |
 | [0185](0185-aceite-do-termo-de-consentimento-como-registro-unico.md) | O aceite do termo de consentimento é registro único; retira formas e colunas, preserva resumos anteriores e define implantação única | accepted | 2026-12-05 |
+| [0186](0186-pecas-genericas-de-arquivo-enviado-em-projeto-compartilhado.md) | Regras e contratos genéricos de arquivo enviado em projeto compartilhado, com fluxo e armazenamento nas camadas compartilhadas | accepted | 2026-12-05 |
 
 > **Nota de numeração:** a sequência de `0001` a `0167` está completa. O número `0168` (migration inicial por módulo) foi usado e não se reaproveita; ao adicionar uma ADR nova, use o próximo número livre depois da maior da tabela.
 
