@@ -142,14 +142,12 @@ internal static class ConferenciaDoVocabularioDeDados
             return Malformado("'calculosDosDados': um dado tem mais de uma configuração de derivação.");
         }
 
-        // A modalidade do candidato e a opção pelas cotas saem da oferta, e o encoder não as grava.
-        if (FatosDerivadosDaOferta.Dados.Contains(config.CodigoDado))
-        {
-            return Malformado("'calculosDosDados': um dado derivado da oferta de vagas não pode ser gravado.");
-        }
-
-        return ConferirColisaoDoDerivado(config.CodigoDado, coletados, codigosDeGrupo);
+        return ConferirDadoDaOferta(config.CodigoDado) ?? ConferirColisaoDoDerivado(config.CodigoDado, coletados, codigosDeGrupo);
     }
+
+    private static DomainError? ConferirDadoDaOferta(string codigo) =>
+        CalculadosPelaOfertaDeVagas.Dados.Contains(codigo)
+            ? Malformado("'calculosDosDados': um dado derivado da oferta de vagas não pode ser gravado.") : null;
 
     private static DomainError? ConferirColisaoDoDerivado(string codigo, HashSet<string> coletados, HashSet<string> codigosDeGrupo) =>
         coletados.Contains(codigo) || codigosDeGrupo.Contains(codigo)
