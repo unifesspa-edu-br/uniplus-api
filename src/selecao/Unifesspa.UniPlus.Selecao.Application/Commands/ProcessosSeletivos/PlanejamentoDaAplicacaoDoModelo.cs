@@ -51,12 +51,15 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
     private Result<PlanoDaAplicacaoDoModelo> Concluir(ContextoDoCatalogo contexto, ConteudoDoModeloInput conteudo,
         FormularioSelecionado formulario, TermosSelecionados termos, PartesResolvidas copia)
     {
-        List<FieldError> recusas = [.. formulario.Recusas, .. copia.Recusas];
+        PlanoDaAplicacaoDoModelo plano = NovoPlano(conteudo, formulario, termos, copia, contexto);
+        IReadOnlySet<string> recusados = DadosRecusadosDaAplicacao.Obter(formulario, [.. formulario.Recusas, .. copia.Recusas], contexto);
+        List<FieldError> recusas = [.. formulario.Recusas, .. copia.Recusas, .. ConferenciaDasCitacoesDaCopiaDoModelo
+            .Conferir(processo.Declaracao(), plano.Copia, recusados).Select(plano.Indices.RecusaDoAgregado)];
         if (recusas.Count > 0) return Result<PlanoDaAplicacaoDoModelo>.ValidationFailure(recusas);
         Result vinculoNovo = ConferirVinculoNovo(contexto, formulario, copia);
         return vinculoNovo.IsFailure
             ? Result<PlanoDaAplicacaoDoModelo>.ValidationFailure([.. vinculoNovo.Errors.Select(static e => PosicaoNoModelo.NoModelo(e))])
-            : Result<PlanoDaAplicacaoDoModelo>.Success(NovoPlano(conteudo, formulario, termos, copia, contexto));
+            : Result<PlanoDaAplicacaoDoModelo>.Success(plano);
     }
 
     // Os derivados citados vêm das partes que entram na cópia e das regras padrão do catálogo, e o universo
@@ -128,9 +131,22 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
                 formularioDoProcesso.Codigo, conteudo.Titulo, formulario.Paginas.Montadas, formulario.Itens.Itens, formulario.Grupos.Grupos,
                 copia.Termos, copia.Derivacoes, new ModeloDeOrigem(modelo.Id, modelo.Codigo, modelo.Nome))
                 { CatalogoDosDados = CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values) },
-            new IndicesNoModelo(formulario.Itens.IndicesNoModelo, formulario.Grupos.IndicesNoModelo, termos.IndicesNoModelo),
+            IndicesDaCopia(formulario, termos, copia),
             _relatorio,
             contexto);
+
+    private static IndicesNoModelo IndicesDaCopia(FormularioSelecionado formulario, TermosSelecionados termos, PartesResolvidas copia) =>
+        new(
+            IndicesPresentes(formulario.Itens.Entradas.Select(static i => i.DadoCodigo), formulario.Itens.IndicesNoModelo, formulario.Itens.Itens.Select(static i => i.DadoCodigo)),
+            IndicesPresentes(formulario.Grupos.Entradas.Select(static g => g.Codigo), formulario.Grupos.IndicesNoModelo, formulario.Grupos.Grupos.Select(static g => g.Codigo)),
+            IndicesPresentes(termos.Entradas.Select(static t => t.Codigo), termos.IndicesNoModelo, copia.Termos.Select(static t => t.Codigo)));
+
+    private static List<int?> IndicesPresentes(IEnumerable<string?> entradas, List<int?> indices, IEnumerable<string> presentes)
+    {
+        HashSet<string> codigos = new(presentes, StringComparer.Ordinal);
+        return [.. entradas.Select((codigo, i) => (codigo, i)).Where(p => p.codigo is not null && codigos.Contains(p.codigo))
+            .Select(p => indices[p.i])];
+    }
 
     private sealed record PartesResolvidas(
         List<ConfiguracaoDerivacaoDado> Derivacoes, List<TermoExigidoFormulario> Termos, List<FieldError> Recusas);

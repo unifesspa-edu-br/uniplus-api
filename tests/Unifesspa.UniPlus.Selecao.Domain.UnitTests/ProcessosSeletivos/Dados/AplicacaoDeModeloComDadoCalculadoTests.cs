@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -61,6 +62,37 @@ public sealed class AplicacaoDeModeloComDadoCalculadoTests
         };
         Result resultado = processo.AplicarModeloDeFormulario(copia);
         resultado.Errors.Should().Contain(e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoPosterior && e.Error.Message == Mensagem);
+    }
+
+    [Fact]
+    public void Conferir_CopiaValida_NaoAlteraOProcesso()
+    {
+        ProcessoSeletivo processo = Processo(comResultado: true);
+        DadoColetado[] itens = processo.DadosColetados.ToArray();
+        ConfiguracaoDerivacaoDado[] derivacoes = processo.DerivacoesEfetivas().ToArray();
+        FormularioProcesso[] formularios = processo.Formularios.ToArray();
+        ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), Copia(PapelDoFormularioDeTeste.Habilitacao), new HashSet<string>());
+        processo.DadosColetados.Should().Equal(itens);
+        processo.DerivacoesEfetivas().Should().Equal(derivacoes);
+        processo.Formularios.Should().Equal(formularios);
+    }
+
+    [Fact]
+    public void Conferir_DadoJaRecusado_NaoRepeteARecusa()
+    {
+        ProcessoSeletivo processo = Processo(comResultado: true);
+        IReadOnlyList<FieldError> recusas = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), Copia(PapelDoFormularioDeTeste.Inscricao),
+            new HashSet<string> { Modalidade });
+        recusas.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Conferir_FormularioAusente_NaoRecusa()
+    {
+        ProcessoSeletivo processo = Processo(comResultado: true);
+        IReadOnlyList<FieldError> recusas = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), Copia(PapelDoFormularioDeTeste.IsencaoTaxa),
+            new HashSet<string>());
+        recusas.Should().BeEmpty();
     }
 
     private static ProcessoSeletivo Processo(bool comResultado)

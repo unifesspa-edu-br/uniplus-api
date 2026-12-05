@@ -113,11 +113,10 @@ internal static class EscritaDasPaginasDoFormulario
         ArgumentNullException.ThrowIfNull(contexto);
         for (int i = 0; i < lidas.Exibicoes.Count; i++)
         {
-            if (lidas.Exibicoes[i] is { } exibicao
-                && PredicadoDnfValidador.Validar(exibicao, contexto.Vocabulario, null, contexto.DominiosDinamicos).Error is { } semantica)
-            {
-                yield return new($"{EstruturaFormulario.CaminhoDasPaginas}[{i}].exibicao", semantica);
-            }
+            if (lidas.Exibicoes[i] is not { } exibicao) continue;
+            (Result resultado, string? causa, _) = PredicadoDnfValidador.ValidarComCausa(exibicao, contexto.Vocabulario, null, contexto.DominiosDinamicos);
+            if (resultado.IsFailure)
+                yield return new($"{EstruturaFormulario.CaminhoDasPaginas}[{i}].exibicao", resultado.Error!, ConferenciaDoItemNoCatalogo.CodigoDoDado(causa));
         }
     }
 }
