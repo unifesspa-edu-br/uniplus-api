@@ -6,6 +6,7 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.Errors;
 /// <c>ConfiguracaoDomainErrorRegistration</c>:
 /// <list type="bullet">
 ///   <item><description><see cref="CodigoJaExiste"/> → 409 Conflict</description></item>
+///   <item><description><see cref="RemocaoBloqueadaPorProcessoSeletivo"/> → 409 Conflict</description></item>
 ///   <item><description><see cref="NaoEncontrado"/> → 404 Not Found</description></item>
 ///   <item><description>demais → 422 Unprocessable Entity</description></item>
 /// </list>
@@ -19,6 +20,7 @@ public static class TipoBancaErrorCodes
     public const string NomeTamanho = "TipoBanca.NomeTamanho";
     public const string FaseTipicaTamanho = "TipoBanca.FaseTipicaTamanho";
     public const string DescricaoTamanho = "TipoBanca.DescricaoTamanho";
+    public const string RemocaoBloqueadaPorProcessoSeletivo = "TipoBanca.RemocaoBloqueadaPorProcessoSeletivo";
     public const string NaoEncontrado = "TipoBanca.NaoEncontrado";
     public const string PapelObrigatorio = "TipoBanca.PapelObrigatorio";
     public const string PapelForaDoVocabulario = "TipoBanca.PapelForaDoVocabulario";

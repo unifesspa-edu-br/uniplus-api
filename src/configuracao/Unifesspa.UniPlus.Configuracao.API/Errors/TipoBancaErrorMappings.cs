@@ -52,6 +52,12 @@ internal static class TipoBancaErrorMappings
                 "uniplus.configuracao.tipo_banca.descricao_tamanho",
                 "Tamanho da descrição do tipo de banca inválido")),
 
+        new(TipoBancaErrorCodes.RemocaoBloqueadaPorProcessoSeletivo,
+            new DomainErrorMapping(
+                StatusCodes.Status409Conflict,
+                "uniplus.configuracao.tipo_banca.remocao_bloqueada_por_processo_seletivo",
+                "Tipo de banca citado por processo seletivo")),
+
         new(TipoBancaErrorCodes.NaoEncontrado,
             new DomainErrorMapping(
                 StatusCodes.Status404NotFound,

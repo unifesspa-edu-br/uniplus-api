@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Host.IntegrationTests.Infrastructure;
 
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -11,6 +12,12 @@ internal static class ProcessoParaRemocaoDeCadastro
         AtendimentoEspecializado.Criar(
             [CondicaoOfertada.Criar(Guid.NewGuid(), "PCD", "Pessoa com deficiência")], [],
             [DeficienciaAtendida.Criar(id, codigo, nome)]).Value!;
+
+    internal static FaseCronograma FaseComBanca(Guid id, TipoDeBanca tipo) =>
+        FaseCronograma.Criar(ChaveLocal.Criar("fase").Value!,
+            OrigensDoTipoDeFaseDeTeste.Da(Guid.NewGuid(), "ANALISE_DOCUMENTAL", OrigemDataFase.NaExecucao, false, false, false, false),
+            new DecisoesDeCronogramaDaFase(1, null, null, UnidadesDeTeste.Ceps), new PublicacoesDaFase([], null),
+            [BancaRequerida.Criar(ChaveLocal.Criar("banca").Value!, TiposDeBancaCopiadosDeTeste.De(tipo, id), [], BancasDeTeste.Regra())]).Value!;
 
     internal static ProcessoSeletivo Criar(string identificador) =>
         ProcessoSeletivo.Criar("Processo de teste", TiposDeProcessoDeTeste.Sisu,

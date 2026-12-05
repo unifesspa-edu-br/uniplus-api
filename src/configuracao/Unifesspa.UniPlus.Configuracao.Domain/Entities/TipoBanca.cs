@@ -27,8 +27,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// <para>A <see cref="Atuacao"/> (o papel, as duas marcas e os tipos de decisão julgados) diz como as
 /// bancas do tipo atuam; as regras da seleção decidem por eles, nunca pelo código do tipo. Só o papel que avalia
 /// o mérito declara tipos de decisão (ao menos um, sem repetição).</para>
-/// <para>A remoção é sempre soft-delete; nunca bloqueada — o único consumo é por
-/// snapshot-copy desacoplado no Módulo Seleção (ADR-0061).</para>
+/// <para>A remoção é sempre soft-delete e é recusada quando um processo seletivo não excluído cita o cadastro.</para>
 /// </remarks>
 public sealed class TipoBanca : SoftDeletableEntity, IAuditableEntity
 {
