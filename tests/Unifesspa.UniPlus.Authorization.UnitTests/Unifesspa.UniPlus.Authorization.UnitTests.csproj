@@ -19,6 +19,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Unifesspa.UniPlus.Host.IntegrationTests/Infrastructure/ClassificadorDeLeituras.cs" Link="ClassificadorDeLeituras.cs" />
+    <Compile Include="../Unifesspa.UniPlus.Host.IntegrationTests/Infrastructure/ClassificadorDeLeiturasTests.cs" Link="ClassificadorDeLeiturasTests.cs" />
     <Compile Include="../Shared/DecisaoDeAcessoDeTeste.cs" Link="DecisaoDeAcessoDeTeste.cs" />
     <Using Include="Xunit" />
   </ItemGroup>

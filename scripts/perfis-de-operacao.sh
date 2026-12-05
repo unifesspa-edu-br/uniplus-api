@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# perfis-de-operacao.sh — cria, pela API, os perfis de operação, as unidades CEPS e CGA e as concessões às personas
+# perfis-de-operacao.sh — cria, pela API, os perfis de operação, as unidades CEPS e CRCA e as concessões às personas
 # fictícias da base local pronta (docker/base-local). É o que dá à base os perfis e as concessões sem depender de uma
 # geração anterior dos dados: ver "Gerar de novo a base local" em docs/setup-ambiente-local.md.
 #
@@ -136,9 +136,9 @@ conceder_perfis_da_instituicao() {
     conceder_perfil marlene.martins "Gestor de proteção de dados" ""
 }
 
-# As concessões nas unidades. $1=unidade CEPS $2=unidade CGA
+# As concessões nas unidades. $1=unidade CEPS $2=unidade CRCA
 conceder_perfis_das_unidades() {
-    local ceps="$1" cga="$2"
+    local ceps="$1" crca="$2"
     conceder_perfil betina.neves "Coordenação de processo seletivo" "$ceps"
     conceder_perfil isabella.figueiredo "Equipe de inscrições" "$ceps"
     conceder_perfil kevin.carvalho "Equipe de inscrições" "$ceps"
@@ -146,11 +146,11 @@ conceder_perfis_das_unidades() {
     conceder_perfil helena.rezende "Equipe de inscrições" "$ceps"
     conceder_perfil helena.rezende "Dados e documentos sensíveis" "$ceps"
     conceder_perfil erick.ramos "Consulta sem dados pessoais" "$ceps"
-    conceder_perfil breno.novaes "Equipe de inscrições" "$cga"
+    conceder_perfil breno.novaes "Equipe de inscrições" "$crca"
 }
 
 main_perfis() {
-    local ceps cga
+    local ceps crca
     for cmd in jq curl; do command -v "$cmd" >/dev/null 2>&1 || fail "comando ausente: $cmd"; done
     obter_token
     read -r -a LISTA_DE_GESTORES <<< "$GESTORES"
@@ -159,8 +159,8 @@ main_perfis() {
     conceder_perfis_da_instituicao
     renovar_token_do_executor
     ceps=$(criar_unidade CEPS "Centro de Processos Seletivos" CENTRO false)
-    cga=$(criar_unidade CGA "Centro de Gestão Acadêmica" CENTRO false)
-    conceder_perfis_das_unidades "$ceps" "$cga"
+    crca=$(criar_unidade CRCA "Centro de Registro e Controle Acadêmico" CENTRO false)
+    conceder_perfis_das_unidades "$ceps" "$crca"
     ok "perfis de operação e concessões prontos"
 }
 
