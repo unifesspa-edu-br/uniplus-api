@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Ingresso.Infrastructure.Persistence.Configurations;
 
 using Domain.Entities;
 using Domain.Enums;
+using Domain.ValueObjects;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -27,13 +28,21 @@ public sealed class ConvocacaoConfiguration : IEntityTypeConfiguration<Convocaca
         builder.HasKey(c => c.Id);
 
         ConfigurarProtocolo(builder);
+        ConfigurarSituacao(builder);
+        builder.Property(c => c.Posicao).IsRequired();
+        ConfigurarUnicidadeDaInscricao(builder);
+        ConfigurarGrupoDeOrigem(builder);
+    }
+
+    private static void ConfigurarSituacao(EntityTypeBuilder<Convocacao> builder) =>
         builder.Property(c => c.Status)
             .HasMaxLength(CodigoDeContratoMaxLength)
             .HasComment("Situação da convocação.")
             .IsRequired();
-        builder.Property(c => c.Posicao).IsRequired();
-        ConfigurarOferta(builder);
-    }
+
+    private static void ConfigurarUnicidadeDaInscricao(EntityTypeBuilder<Convocacao> builder) =>
+        builder.HasIndex(c => new { c.ChamadaId, c.InscricaoId }).IsUnique()
+            .HasDatabaseName("ux_convocacoes_chamada_inscricao").HasFilter("is_deleted = false");
 
     private static void ConfigurarProtocolo(EntityTypeBuilder<Convocacao> builder)
     {
@@ -45,11 +54,27 @@ public sealed class ConvocacaoConfiguration : IEntityTypeConfiguration<Convocaca
         });
     }
 
-    private static void ConfigurarOferta(EntityTypeBuilder<Convocacao> builder)
+    private static void ConfigurarGrupoDeOrigem(EntityTypeBuilder<Convocacao> builder)
     {
-        builder.OwnsOne(c => c.OfertaCurso, oferta => CopiaDaOfertaDeCursoOwnedConfiguration.Configure(
-            oferta, "da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação", ClassificacaoDeProtecao.Pessoal));
-        builder.Navigation(c => c.OfertaCurso).IsRequired();
+        builder.OwnsOne(c => c.GrupoDeVagasDeOrigem, grupo =>
+        {
+            grupo.ClassificaPorPadrao(ClassificacaoDeProtecao.Pessoal);
+            grupo.OwnsOne(g => g.Oferta, oferta => CopiaDaOfertaDeCursoOwnedConfiguration.Configure(
+                oferta, "da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação", ClassificacaoDeProtecao.Pessoal));
+            grupo.Navigation(g => g.Oferta).IsRequired();
+            grupo.OwnsOne(g => g.Modalidade, ConfigurarModalidade);
+            grupo.Navigation(g => g.Modalidade).IsRequired();
+        });
+        builder.Navigation(c => c.GrupoDeVagasDeOrigem).IsRequired();
+    }
+
+    private static void ConfigurarModalidade(OwnedNavigationBuilder<GrupoDeVagasDeOrigem, ModalidadeDaConvocacao> modalidade)
+    {
+        modalidade.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
+        modalidade.Property(m => m.Codigo).HasColumnName("modalidade_codigo").HasMaxLength(ModalidadeDaConvocacao.TamanhoMaximoDoCodigo)
+            .HasComment("Código da modalidade do grupo de origem.").IsRequired();
+        modalidade.Property(m => m.Nome).HasColumnName("modalidade_nome").HasMaxLength(ModalidadeDaConvocacao.TamanhoMaximoDoNome)
+            .HasComment("Nome da modalidade do grupo de origem.").IsRequired();
     }
 
     private static void ConfigurarTabela(EntityTypeBuilder<Convocacao> builder)

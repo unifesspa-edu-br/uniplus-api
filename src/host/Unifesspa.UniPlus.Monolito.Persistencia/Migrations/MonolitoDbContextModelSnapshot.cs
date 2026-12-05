@@ -11176,8 +11176,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_convocacoes");
 
-                    b.HasIndex("ChamadaId")
-                        .HasDatabaseName("ix_convocacoes_chamada_id");
+                    b.HasIndex("ChamadaId", "InscricaoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_convocacoes_chamada_inscricao")
+                        .HasFilter("is_deleted = false");
 
                     b.ToTable("convocacoes", "ingresso", t =>
                         {
@@ -22032,59 +22034,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_convocacoes_chamadas_chamada_id");
 
-                    b.OwnsOne("Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso.CopiaDaOfertaDeCurso", "OfertaCurso", b1 =>
+                    b.OwnsOne("Unifesspa.UniPlus.Ingresso.Domain.ValueObjects.GrupoDeVagasDeOrigem", "GrupoDeVagasDeOrigem", b1 =>
                         {
                             b1.Property<Guid>("ConvocacaoId")
                                 .HasColumnType("uuid")
                                 .HasColumnName("id");
-
-                            b1.Property<string>("CidadeDoLocalDeOferta")
-                                .IsRequired()
-                                .HasMaxLength(250)
-                                .HasColumnType("character varying(250)")
-                                .HasColumnName("oferta_cidade_do_local")
-                                .HasComment("Cidade do local da oferta, copiada da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação.");
-
-                            b1.Property<string>("Codigo")
-                                .IsRequired()
-                                .HasMaxLength(50)
-                                .HasColumnType("character varying(50)")
-                                .HasColumnName("oferta_curso_codigo")
-                                .HasComment("Código da oferta de curso, copiado da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação.");
-
-                            b1.Property<string>("CursoGrau")
-                                .IsRequired()
-                                .HasMaxLength(60)
-                                .HasColumnType("character varying(60)")
-                                .HasColumnName("oferta_curso_grau")
-                                .HasComment("Grau do curso da oferta, copiado da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação.");
-
-                            b1.Property<string>("CursoNome")
-                                .IsRequired()
-                                .HasMaxLength(200)
-                                .HasColumnType("character varying(200)")
-                                .HasColumnName("oferta_curso_nome")
-                                .HasComment("Nome do curso da oferta, copiado da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação.");
-
-                            b1.Property<string>("RegimeDeTurno")
-                                .IsRequired()
-                                .HasMaxLength(30)
-                                .HasColumnType("character varying(30)")
-                                .HasColumnName("oferta_regime_de_turno")
-                                .HasComment("Regime de turno da oferta, copiado da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação.");
-
-                            b1.PrimitiveCollection<string[]>("Turnos")
-                                .IsRequired()
-                                .HasColumnType("character varying(30)[]")
-                                .HasColumnName("oferta_turnos")
-                                .HasComment("Turnos que a oferta ocupa (tokens), copiados da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação.");
-
-                            b1.Property<string>("UnidadeOfertanteNome")
-                                .IsRequired()
-                                .HasMaxLength(250)
-                                .HasColumnType("character varying(250)")
-                                .HasColumnName("oferta_unidade_ofertante_nome")
-                                .HasComment("Nome da unidade ofertante, copiado da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação.");
 
                             b1.HasKey("ConvocacaoId");
 
@@ -22093,6 +22047,104 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("ConvocacaoId")
                                 .HasConstraintName("fk_convocacoes_convocacoes_id");
+
+                            b1.OwnsOne("Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso.CopiaDaOfertaDeCurso", "Oferta", b2 =>
+                                {
+                                    b2.Property<Guid>("GrupoDeVagasDeOrigemConvocacaoId")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("id");
+
+                                    b2.Property<string>("CidadeDoLocalDeOferta")
+                                        .IsRequired()
+                                        .HasMaxLength(250)
+                                        .HasColumnType("character varying(250)")
+                                        .HasColumnName("oferta_cidade_do_local")
+                                        .HasComment("Cidade do local da oferta, copiada da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação.");
+
+                                    b2.Property<string>("Codigo")
+                                        .IsRequired()
+                                        .HasMaxLength(50)
+                                        .HasColumnType("character varying(50)")
+                                        .HasColumnName("oferta_curso_codigo")
+                                        .HasComment("Código da oferta de curso, copiado da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação.");
+
+                                    b2.Property<string>("CursoGrau")
+                                        .IsRequired()
+                                        .HasMaxLength(60)
+                                        .HasColumnType("character varying(60)")
+                                        .HasColumnName("oferta_curso_grau")
+                                        .HasComment("Grau do curso da oferta, copiado da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação.");
+
+                                    b2.Property<string>("CursoNome")
+                                        .IsRequired()
+                                        .HasMaxLength(200)
+                                        .HasColumnType("character varying(200)")
+                                        .HasColumnName("oferta_curso_nome")
+                                        .HasComment("Nome do curso da oferta, copiado da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação.");
+
+                                    b2.Property<string>("RegimeDeTurno")
+                                        .IsRequired()
+                                        .HasMaxLength(30)
+                                        .HasColumnType("character varying(30)")
+                                        .HasColumnName("oferta_regime_de_turno")
+                                        .HasComment("Regime de turno da oferta, copiado da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação.");
+
+                                    b2.PrimitiveCollection<string[]>("Turnos")
+                                        .IsRequired()
+                                        .HasColumnType("character varying(30)[]")
+                                        .HasColumnName("oferta_turnos")
+                                        .HasComment("Turnos que a oferta ocupa (tokens), copiados da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação.");
+
+                                    b2.Property<string>("UnidadeOfertanteNome")
+                                        .IsRequired()
+                                        .HasMaxLength(250)
+                                        .HasColumnType("character varying(250)")
+                                        .HasColumnName("oferta_unidade_ofertante_nome")
+                                        .HasComment("Nome da unidade ofertante, copiado da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação.");
+
+                                    b2.HasKey("GrupoDeVagasDeOrigemConvocacaoId");
+
+                                    b2.ToTable("convocacoes", "ingresso");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("GrupoDeVagasDeOrigemConvocacaoId")
+                                        .HasConstraintName("fk_convocacoes_convocacoes_id");
+                                });
+
+                            b1.OwnsOne("Unifesspa.UniPlus.Ingresso.Domain.ValueObjects.ModalidadeDaConvocacao", "Modalidade", b2 =>
+                                {
+                                    b2.Property<Guid>("GrupoDeVagasDeOrigemConvocacaoId")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("id");
+
+                                    b2.Property<string>("Codigo")
+                                        .IsRequired()
+                                        .HasMaxLength(60)
+                                        .HasColumnType("character varying(60)")
+                                        .HasColumnName("modalidade_codigo")
+                                        .HasComment("Código da modalidade do grupo de origem.");
+
+                                    b2.Property<string>("Nome")
+                                        .IsRequired()
+                                        .HasMaxLength(200)
+                                        .HasColumnType("character varying(200)")
+                                        .HasColumnName("modalidade_nome")
+                                        .HasComment("Nome da modalidade do grupo de origem.");
+
+                                    b2.HasKey("GrupoDeVagasDeOrigemConvocacaoId");
+
+                                    b2.ToTable("convocacoes", "ingresso");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("GrupoDeVagasDeOrigemConvocacaoId")
+                                        .HasConstraintName("fk_convocacoes_convocacoes_id");
+                                });
+
+                            b1.Navigation("Modalidade")
+                                .IsRequired();
+
+                            b1.Navigation("Oferta")
+                                .IsRequired();
                         });
 
                     b.OwnsOne("Unifesspa.UniPlus.Ingresso.Domain.ValueObjects.ProtocoloConvocacao", "Protocolo", b1 =>
@@ -22121,7 +22173,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasConstraintName("fk_convocacoes_convocacoes_id");
                         });
 
-                    b.Navigation("OfertaCurso")
+                    b.Navigation("GrupoDeVagasDeOrigem")
                         .IsRequired();
 
                     b.Navigation("Protocolo")
