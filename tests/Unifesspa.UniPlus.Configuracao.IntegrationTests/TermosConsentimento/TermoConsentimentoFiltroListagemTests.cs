@@ -211,7 +211,7 @@ public sealed class TermoConsentimentoFiltroListagemTests
 
     private async Task<Guid> SeedAsync(string nome)
     {
-        TermoConsentimento termo = TermoConsentimento.Criar(nome, null, null, null).Value!;
+        TermoConsentimento termo = TermoConsentimento.Criar(nome, null, null).Value!;
 
         await using UniPlusDbContext ctx = _fixture.CreateDbContext("admin-1105");
         ctx.TermosConsentimento.Add(termo);

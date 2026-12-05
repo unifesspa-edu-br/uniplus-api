@@ -166,7 +166,7 @@ public sealed class FormularioDosItensNoEnvelopeTests
         TermoExigidoFormulario.Criar(
             codigo,
             ordem,
-            new VersaoTermoEscolhida(Guid.NewGuid(), Guid.NewGuid(), "CATALOGO", 1, "Termo fictício", "Texto fictício", "Base fictícia", FormaAceite.RegistroSemEnderecoIp, "hash fictício"),
+            new VersaoTermoEscolhida(Guid.NewGuid(), Guid.NewGuid(), "CATALOGO", 1, new ConteudoDaVersaoDoTermo("Termo fictício", "Texto fictício", "Base fictícia", "hash fictício")),
             null,
             Obrigatoriedade.Sempre).Value!;
 

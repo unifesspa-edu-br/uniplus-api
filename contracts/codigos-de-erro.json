@@ -2517,11 +2517,6 @@
       "titulo": "O rascunho foi modificado concorrentemente"
     },
     {
-      "codigo": "uniplus.configuracao.termo_consentimento.forma_aceite_invalida",
-      "status": 422,
-      "titulo": "Forma de aceite do termo não é um dos códigos aceitos"
-    },
-    {
       "codigo": "uniplus.configuracao.termo_consentimento.nao_encontrado",
       "status": 404,
       "titulo": "Termo de consentimento não encontrado"
@@ -7950,11 +7945,6 @@
       "codigo": "uniplus.selecao.processo_seletivo.sobreposicao_de_janelas_nao_permitida",
       "status": 422,
       "titulo": "Os períodos de duas fases coincidem em parte, e o cadastro não permite essa coincidência"
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.termo_exigido_sem_forma_de_aceite",
-      "status": 422,
-      "titulo": "Termo exigido usa versão sem forma de aceite definida"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.tipo_de_ato_nao_congela_configuracao",

@@ -4,7 +4,6 @@ public static class TermoConsentimentoErrorCodes
 {
     public const string NomeObrigatorio = "TermoConsentimento.NomeObrigatorio";
     public const string NomeTamanho = "TermoConsentimento.NomeTamanho";
-    public const string FormaAceiteInvalida = "TermoConsentimento.FormaAceiteInvalida";
     public const string TextoTamanho = "TermoConsentimento.TextoTamanho";
     public const string BaseLegalTamanho = "TermoConsentimento.BaseLegalTamanho";
     public const string RevisaoSemTexto = "TermoConsentimento.RevisaoSemTexto";

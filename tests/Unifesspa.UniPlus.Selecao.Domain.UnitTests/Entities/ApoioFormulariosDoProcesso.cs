@@ -34,7 +34,7 @@ internal static class ApoioFormulariosDoProcesso
     internal static TermoExigidoFormulario Termo(string codigo) =>
         TermoExigidoFormulario.Criar(
             codigo, 0,
-            new VersaoTermoEscolhida(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, "Declaração", "Texto", "Base legal", FormaAceite.RegistroSemEnderecoIp, new string('a', 64)),
+            new VersaoTermoEscolhida(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, new ConteudoDaVersaoDoTermo("Declaração", "Texto", "Base legal", new string('a', 64))),
             null, Obrigatoriedade.Sempre).Value!;
 
     internal static DadoColetado ItemQueCita(string codigo, int ordem, string citado) =>
@@ -89,7 +89,7 @@ internal static class ApoioFormulariosDoProcesso
     internal static TermoExigidoFormulario TermoQueCita(string dado, int ordem = 0) =>
         TermoExigidoFormulario.Criar(
             $"TERMO_{ordem}", ordem,
-            new VersaoTermoEscolhida(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, "Declaração", "Texto", "Base legal", FormaAceite.RegistroSemEnderecoIp, new string('a', 64)),
+            new VersaoTermoEscolhida(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, new ConteudoDaVersaoDoTermo("Declaração", "Texto", "Base legal", new string('a', 64))),
             PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!,
             Obrigatoriedade.Sempre).Value!;
 }

@@ -17,6 +17,6 @@ internal static class TermoExigidoMapping
                 termo.VersaoId,
                 termo.TermoCodigo,
                 termo.VersaoNumero,
-                new ConteudoDoTermoExigidoDto(termo.Nome, termo.Texto, termo.BaseLegal, CodigoComRotulo<FormaAceite>.De(termo.FormaAceite), termo.HashVersao)),
+                new ConteudoDoTermoExigidoDto(termo.Nome, termo.Texto, termo.BaseLegal, termo.HashVersao)),
             new ExibicaoEObrigatoriedadeDto(termo.Exibicao?.ToDto(quantidades), termo.Obrigatoriedade.ToDto(quantidades)));
 }

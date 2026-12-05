@@ -20,7 +20,7 @@ public sealed class EditarRascunhoTermoConsentimentoCommandHandlerTests
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
     private static TermoConsentimento TermoExistente() =>
-        TermoConsentimento.Criar("Termo LGPD", "Texto", "Lei 13.709/2018", null).Value!;
+        TermoConsentimento.Criar("Termo LGPD", "Texto", "Lei 13.709/2018").Value!;
 
     [Fact(DisplayName = "Edita o rascunho de um termo existente e persiste")]
     public async Task Handle_TermoExistente_EditaEPersiste()
@@ -29,7 +29,7 @@ public sealed class EditarRascunhoTermoConsentimentoCommandHandlerTests
         _repository.ObterPorIdAsync(termo.Id, Arg.Any<CancellationToken>()).Returns(termo);
 
         EditarRascunhoTermoConsentimentoCommand comando = new(
-            termo.Id, "Novo texto", "Nova base legal", "REGISTRO_SEM_ENDERECO_IP");
+            termo.Id, "Novo texto", "Nova base legal");
 
         Result resultado = await EditarRascunhoTermoConsentimentoCommandHandler.Handle(
             comando, _repository, _unitOfWork, CancellationToken.None);
@@ -47,7 +47,7 @@ public sealed class EditarRascunhoTermoConsentimentoCommandHandlerTests
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
             .ThrowsAsync(new DbUpdateConcurrencyException("conflito sintético de teste"));
 
-        EditarRascunhoTermoConsentimentoCommand comando = new(termo.Id, "Texto", "Base legal", null);
+        EditarRascunhoTermoConsentimentoCommand comando = new(termo.Id, "Texto", "Base legal");
 
         Result resultado = await EditarRascunhoTermoConsentimentoCommandHandler.Handle(
             comando, _repository, _unitOfWork, CancellationToken.None);
@@ -63,7 +63,7 @@ public sealed class EditarRascunhoTermoConsentimentoCommandHandlerTests
         Guid id = Guid.CreateVersion7();
         _repository.ObterPorIdAsync(id, Arg.Any<CancellationToken>()).Returns((TermoConsentimento?)null);
 
-        EditarRascunhoTermoConsentimentoCommand comando = new(id, "Texto", "Base legal", null);
+        EditarRascunhoTermoConsentimentoCommand comando = new(id, "Texto", "Base legal");
 
         Result resultado = await EditarRascunhoTermoConsentimentoCommandHandler.Handle(
             comando, _repository, _unitOfWork, CancellationToken.None);
@@ -73,19 +73,19 @@ public sealed class EditarRascunhoTermoConsentimentoCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Forma de aceite inválida falha sem persistir")]
-    public async Task Handle_FormaAceiteInvalida_RetornaErroSemPersistir()
+    [Fact(DisplayName = "Texto longo falha sem persistir")]
+    public async Task Handle_TextoLongo_RetornaErroSemPersistir()
     {
         TermoConsentimento termo = TermoExistente();
         _repository.ObterPorIdAsync(termo.Id, Arg.Any<CancellationToken>()).Returns(termo);
 
-        EditarRascunhoTermoConsentimentoCommand comando = new(termo.Id, "Texto", "Base legal", "FORMA_INEXISTENTE");
+        EditarRascunhoTermoConsentimentoCommand comando = new(termo.Id, new string('A', 20_001), "Base legal");
 
         Result resultado = await EditarRascunhoTermoConsentimentoCommandHandler.Handle(
             comando, _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(TermoConsentimentoErrorCodes.FormaAceiteInvalida);
+        resultado.Error!.Code.Should().Be(TermoConsentimentoErrorCodes.TextoTamanho);
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -93,13 +93,13 @@ public sealed class EditarRascunhoTermoConsentimentoCommandHandlerTests
     public async Task Handle_CampoInvalido_RetornaErroSemBuscarPorId()
     {
         EditarRascunhoTermoConsentimentoCommand comando = new(
-            Guid.CreateVersion7(), "Texto", "Base legal", "FORMA_INEXISTENTE");
+            Guid.CreateVersion7(), new string('A', 20_001), "Base legal");
 
         Result resultado = await EditarRascunhoTermoConsentimentoCommandHandler.Handle(
             comando, _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(TermoConsentimentoErrorCodes.FormaAceiteInvalida);
+        resultado.Error!.Code.Should().Be(TermoConsentimentoErrorCodes.TextoTamanho);
         await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }

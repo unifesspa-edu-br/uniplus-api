@@ -25,7 +25,6 @@ public sealed class RotulosDoContextoNaExportacaoTests
         "documentosExigidos.definicoesDosDados.origemRotulo", "documentosExigidos.definicoesDosDados.quantidadeDeValoresRotulo",
         "documentosExigidos.definicoesDosDados.tipoRotulo",
         "calendarioDiasUteis.diasNaoUteis.abrangenciaRotulo",
-        "formularios.termos.formaAceiteRotulo",
         "dadosDosFormularios.origemValoresRotulo", "dadosDosFormularios.tipoDeCampoRotulo",
         "gruposDosFormularios.agregados.operacaoRotulo", "gruposDosFormularios.subitens.origemValoresRotulo",
         "gruposDosFormularios.subitens.tipoDeCampoRotulo",

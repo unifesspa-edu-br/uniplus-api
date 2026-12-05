@@ -56,11 +56,11 @@ public sealed class CodigoDoTermoPersistenceTests
     [Fact(DisplayName = "Duas versões com o mesmo número no mesmo termo violam o índice único nomeado")]
     public async Task DuasVersoesComOMesmoNumero_ViolamOIndice()
     {
-        TermoConsentimento termo = TermoConsentimento.Criar(NomeUnico(), "Texto", "Lei 13.709/2018", null).Value!;
+        TermoConsentimento termo = TermoConsentimento.Criar(NomeUnico(), "Texto", "Lei 13.709/2018").Value!;
         termo.MarcarRevisado(Admin, Agora);
         TermoConsentimentoVersao primeira = termo.Promover(Admin, Agora).Value!;
         TermoConsentimentoVersao repetida = TermoConsentimentoVersao.Promover(
-            termo.Id, primeira.Numero, "Outro texto", "Lei 13.709/2018", primeira.FormaAceite, Agora, Admin);
+            termo.Id, primeira.Numero, "Outro texto", "Lei 13.709/2018", Agora, Admin);
 
         await using UniPlusDbContext contexto = _fixture.CreateDbContext(Admin);
         contexto.TermosConsentimento.Add(termo);
@@ -112,7 +112,7 @@ public sealed class CodigoDoTermoPersistenceTests
 
     private async Task<Guid> Gravar(string nome)
     {
-        TermoConsentimento termo = TermoConsentimento.Criar(nome, null, null, null).Value!;
+        TermoConsentimento termo = TermoConsentimento.Criar(nome, null, null).Value!;
 
         await using UniPlusDbContext contexto = _fixture.CreateDbContext(Admin);
         contexto.TermosConsentimento.Add(termo);

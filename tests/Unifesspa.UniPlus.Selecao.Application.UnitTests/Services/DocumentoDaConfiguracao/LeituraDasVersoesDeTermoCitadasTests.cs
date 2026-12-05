@@ -6,6 +6,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
@@ -18,7 +19,7 @@ public sealed class LeituraDasVersoesDeTermoCitadasTests
     private static readonly Guid VersaoDaConsulta = new("0a1b2c3d-0000-4000-8000-000000000002");
 
     private static VersaoTermoConsentimentoView Versao(string codigo, int numero, Guid? termoId = null, Guid? versaoId = null) =>
-        new(termoId ?? new("0a1b2c3d-0000-4000-8000-000000000003"), versaoId ?? new("0a1b2c3d-0000-4000-8000-000000000004"), codigo, numero, "Consulta de dados", "Autorizo a consulta.", "Lei 12.711/2012", FormaAceite.RegistroSemEnderecoIp, new string('a', 64));
+        new(termoId ?? new("0a1b2c3d-0000-4000-8000-000000000003"), versaoId ?? new("0a1b2c3d-0000-4000-8000-000000000004"), codigo, numero, new ConteudoDaVersaoDoTermo("Consulta de dados", "Autorizo a consulta.", "Lei 12.711/2012", new string('a', 64)));
 
     [Fact(DisplayName = "Os pares citados vão ao catálogo numa só chamada, e cada versão fica pelo código e pelo número, com o conteúdo que o processo congela")]
     public async Task ParesCitados_VaoNumaSoChamada()
@@ -31,7 +32,7 @@ public sealed class LeituraDasVersoesDeTermoCitadasTests
 
         lidas.Keys.Should().BeEquivalentTo([("CONSULTA_DE_DADOS", 2), ("USO_DE_IMAGEM", 1)]);
         lidas[("CONSULTA_DE_DADOS", 2)].Should().Be(new VersaoTermoEscolhida(
-            TermoDaConsulta, VersaoDaConsulta, "CONSULTA_DE_DADOS", 2, "Consulta de dados", "Autorizo a consulta.", "Lei 12.711/2012", FormaAceite.RegistroSemEnderecoIp, new string('a', 64)));
+            TermoDaConsulta, VersaoDaConsulta, "CONSULTA_DE_DADOS", 2, new ConteudoDaVersaoDoTermo("Consulta de dados", "Autorizo a consulta.", "Lei 12.711/2012", new string('a', 64))));
         (string Codigo, int Numero)[] pedidos = [("CONSULTA_DE_DADOS", 2), ("USO_DE_IMAGEM", 1), ("OUTRO_TERMO", 1)];
         await _termos.Received(1).ListarVersoesPorCodigoENumeroAsync(
             Arg.Is<IReadOnlyCollection<(string Codigo, int Numero)>>(c => c.SequenceEqual(pedidos)), Arg.Any<CancellationToken>());

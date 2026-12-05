@@ -56,7 +56,6 @@ internal static class FormularioComTermosNoEnvelope
         ["nome"] = "Termo fictício",
         ["texto"] = "Texto fictício",
         ["baseLegal"] = "Base fictícia",
-        ["formaAceite"] = "REGISTRO_SEM_ENDERECO_IP",
         ["hashVersao"] = "hash fictício",
         ["exibicao"] = exibicao,
         ["obrigatoriedade"] = new JsonObject { ["tipo"] = "SEMPRE", ["quando"] = null },

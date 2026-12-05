@@ -88,7 +88,7 @@ public sealed class TermoConsentimentoConcorrenciaTests
     {
         await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        TermoConsentimento criado = TermoConsentimento.Criar($"Termo LGPD {Guid.NewGuid():N}", null, null, null).Value!;
+        TermoConsentimento criado = TermoConsentimento.Criar($"Termo LGPD {Guid.NewGuid():N}", null, null).Value!;
         db.TermosConsentimento.Add(criado);
         await db.SaveChangesAsync();
         return criado.Id;

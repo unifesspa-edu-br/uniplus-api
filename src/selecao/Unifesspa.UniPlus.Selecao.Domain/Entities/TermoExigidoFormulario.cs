@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// podem depender das respostas do candidato (UNI-REQ-0145).
 /// </summary>
 /// <remarks>
-/// O conteúdo da versão — código do termo, número da versão, nome, texto, base legal, forma de aceite e hash — é copiado quando o
+/// O conteúdo da versão — código do termo, número da versão, nome, texto, base legal e hash — é copiado quando o
 /// termo é escolhido. A versão promovida é imutável no catálogo, então a cópia é o que o edital
 /// congela, e mudar o catálogo depois não altera o processo (ADR-0061).
 /// </remarks>
@@ -49,9 +49,6 @@ public sealed class TermoExigidoFormulario : EntityBase, IParteDoProcesso
 
     public string BaseLegal { get; private set; } = string.Empty;
 
-    /// <summary>Forma de aceite da versão do catálogo.</summary>
-    public FormaAceite FormaAceite { get; private set; }
-
     public string HashVersao { get; private set; } = string.Empty;
 
     /// <summary>Quando o termo aparece; <see langword="null"/> é sempre.</summary>
@@ -83,11 +80,10 @@ public sealed class TermoExigidoFormulario : EntityBase, IParteDoProcesso
         VersaoId = versao.VersaoId;
         TermoCodigo = versao.TermoCodigo;
         VersaoNumero = versao.VersaoNumero;
-        Nome = versao.Nome;
-        Texto = versao.Texto;
-        BaseLegal = versao.BaseLegal;
-        FormaAceite = versao.FormaAceite;
-        HashVersao = versao.Hash;
+        Nome = versao.Conteudo.Nome;
+        Texto = versao.Conteudo.Texto;
+        BaseLegal = versao.Conteudo.BaseLegal;
+        HashVersao = versao.Conteudo.HashVersao;
     }
 
     /// <summary>Os dados que as condições do termo citam, sem repetição.</summary>
@@ -129,9 +125,6 @@ public sealed class TermoExigidoFormulario : EntityBase, IParteDoProcesso
         return Result<TermoExigidoFormulario>.Success(new TermoExigidoFormulario(codigo, ordem.GetValueOrDefault(), versao, exibicao, obrigatoriedade, formulario));
     }
 
-    /// <summary>A forma de aceite ainda não foi definida no catálogo: o termo não pode ser publicado.</summary>
-    public bool SemFormaDeAceite => FormaAceite == FormaAceite.ADefinir;
-
     void IParteDoProcesso.VincularProcesso(Guid processoSeletivoId) => ProcessoSeletivoId = processoSeletivoId;
 
     internal void VincularFormulario(FormularioProcesso formulario) => FormularioId = formulario.Id;
@@ -139,12 +132,11 @@ public sealed class TermoExigidoFormulario : EntityBase, IParteDoProcesso
 
 /// <summary>A versão do catálogo escolhida para o termo, com o conteúdo que o processo congela.</summary>
 public sealed record VersaoTermoEscolhida(
-    Guid TermoId, Guid VersaoId, string TermoCodigo, int VersaoNumero, string Nome, string Texto, string BaseLegal, FormaAceite FormaAceite, string Hash);
+    Guid TermoId, Guid VersaoId, string TermoCodigo, int VersaoNumero, ConteudoDaVersaoDoTermo Conteudo);
 
 public static class TermoExigidoFormularioErrorCodes
 {
     public const string ObrigatoriedadeInvalida = "TermoExigidoFormulario.ObrigatoriedadeInvalida";
     public const string VersaoNaoEncontrada = "TermoExigidoFormulario.VersaoNaoEncontrada";
     public const string EntradaMalformada = "TermoExigidoFormulario.EntradaMalformada";
-    public const string SemFormaDeAceite = "ProcessoSeletivo.TermoExigidoSemFormaDeAceite";
 }

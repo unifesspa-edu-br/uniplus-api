@@ -31,32 +31,14 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDosDocumen
 public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
 {
     private static TermoExigidoFormulario Termo(
-        string codigo, int ordem, FormaAceite formaAceite = FormaAceite.RegistroSemEnderecoIp, PredicadoDnf? exibicao = null) =>
+        string codigo, int ordem, PredicadoDnf? exibicao = null) =>
         TermoExigidoFormulario.Criar(
             codigo, ordem,
-            new VersaoTermoEscolhida(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, "Declaração", "Texto", "Base legal", formaAceite, new string('a', 64)),
+            new VersaoTermoEscolhida(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, new ConteudoDaVersaoDoTermo("Declaração", "Texto", "Base legal", new string('a', 64))),
             exibicao, Obrigatoriedade.Sempre).Value!;
 
     private static PredicadoDnf CondicaoDeOpcaoDeTeste(string opcao) => PredicadoDnf.CriarDeCondicoesAgrupadas(
         [(0, CondicaoDnf.Criar("DADO_OPCAO_DE_TESTE", Operador.Igual, JsonSerializer.SerializeToElement(opcao)).Value!)]).Value!;
-
-    [Fact(DisplayName = "Termo cuja versão não definiu a forma de aceite: item vermelho e publicação recusada; com registro digital, liberado")]
-    public void TermoSemFormaDeAceite_RecusaAteHaverRegistroDigital()
-    {
-        ProcessoSeletivo processo = ProcessoConforme();
-        processo.DefinirItensNaFaseDaImportacao([]).IsSuccess.Should().BeTrue();
-        processo.DefinirTermosNaFaseDaImportacao([Termo("DECLARACAO", 0, FormaAceite.ADefinir)]).IsSuccess.Should().BeTrue();
-
-        DomainError semForma = CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!;
-        semForma.Code.Should().Be("ProcessoSeletivo.TermoExigidoSemFormaDeAceite");
-        semForma.Message.Should().NotContain("DECLARACAO");
-        VermelhosForaDoFormulario(processo).Should().ContainSingle()
-            .Which.Codigo.Should().Be("termo_exigido_sem_forma_de_aceite");
-
-        processo.DefinirTermosNaFaseDaImportacao([Termo("DECLARACAO", 0)]).IsSuccess.Should().BeTrue();
-
-        CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo).Should().BeNull();
-    }
 
     [Fact(DisplayName = "Termos com código ou ordem repetidos são recusados, cada recusa no índice do termo")]
     public void DefinirTermos_CodigoEOrdemRepetidos_Recusa()

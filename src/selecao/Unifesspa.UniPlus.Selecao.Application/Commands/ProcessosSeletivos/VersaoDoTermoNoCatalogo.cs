@@ -10,6 +10,6 @@ internal static class VersaoDoTermoNoCatalogo
     {
         ArgumentNullException.ThrowIfNull(versao);
 
-        return new(versao.TermoId, versao.VersaoId, versao.Codigo, versao.Numero, versao.Nome, versao.Texto, versao.BaseLegal, versao.FormaAceite, versao.Hash);
+        return new(versao.TermoId, versao.VersaoId, versao.Codigo, versao.Numero, versao.Conteudo);
     }
 }

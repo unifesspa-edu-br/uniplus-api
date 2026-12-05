@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -27,7 +28,7 @@ internal static class ColetaNoFormularioDeTeste
         TermoExigidoFormulario.Criar(
             termo.Codigo,
             termo.Ordem,
-            new VersaoTermoEscolhida(termo.TermoId, termo.VersaoId, termo.TermoCodigo, termo.VersaoNumero, termo.Nome, termo.Texto, termo.BaseLegal, termo.FormaAceite, termo.HashVersao),
+            new VersaoTermoEscolhida(termo.TermoId, termo.VersaoId, termo.TermoCodigo, termo.VersaoNumero, new ConteudoDaVersaoDoTermo(termo.Nome, termo.Texto, termo.BaseLegal, termo.HashVersao)),
             termo.Exibicao,
             termo.Obrigatoriedade,
             formulario).Value!;

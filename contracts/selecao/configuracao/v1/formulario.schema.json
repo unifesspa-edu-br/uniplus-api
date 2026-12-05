@@ -271,7 +271,7 @@
     },
     "termoExigido": {
       "title": "Termo exigido pelo formulário",
-      "description": "Um termo de consentimento que o candidato aceita, apontando uma versão publicada do catálogo. Nome, texto, base legal e forma de aceite vêm da versão e não se declaram aqui.",
+      "description": "Um termo de consentimento que o candidato aceita, apontando uma versão publicada do catálogo. Nome, texto, base legal e resumo vêm da versão e não se declaram aqui.",
       "type": "object",
       "additionalProperties": false,
       "required": [

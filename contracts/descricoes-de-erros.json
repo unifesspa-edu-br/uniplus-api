@@ -8060,23 +8060,6 @@
       ]
     },
     {
-      "codigo": "uniplus.configuracao.termo_consentimento.forma_aceite_invalida",
-      "requisitos": [
-        "UNI-REQ-0086"
-      ],
-      "oQueAconteceu": [
-        "Cada termo tem uma forma de aceite, que só pode ser uma destas três (UNI-REQ-0086): `A_DEFINIR`, `REGISTRO_SEM_ENDERECO_IP` ou `REGISTRO_COM_ENDERECO_IP`. O campo `formaAceiteRascunho`, no cadastro (`POST /api/configuracao/admin/termos-consentimento`) ou na edição do rascunho (`PUT /api/configuracao/admin/termos-consentimento/{id}/rascunho`), trouxe outro valor. A comparação é exata: espaços nas pontas e diferença entre maiúsculas e minúsculas não são aceitos, e nomes por extenso ou números não valem. A lista, com o rótulo de cada forma, está em `GET /api/configuracao/vocabularios/formas-aceite`.",
-        "A recusa vem na lista `errors` da resposta, com `field` igual a `formaAceiteRascunho`, e a mensagem lista as formas aceitas. As demais recusas do corpo vêm na mesma resposta, e nada é gravado. Na edição, o `id` do corpo diferente do da rota é recusado com 400 antes das demais conferências, e em seguida o corpo é conferido, antes da busca do termo: um `{id}` que não existe só responde como não encontrado quando o corpo é válido."
-      ],
-      "comoResolver": [
-        "Envie uma das três formas, exatamente como escritas acima, ou omita o campo: sem forma de aceite informada, o rascunho fica em `A_DEFINIR`, e na edição a omissão também devolve a forma a `A_DEFINIR`. A publicação de um processo recusa o termo exigido que ainda esteja em `A_DEFINIR`."
-      ],
-      "ondeAparece": [
-        "Cadastro de um termo de consentimento",
-        "Edição do rascunho de um termo de consentimento"
-      ]
-    },
-    {
       "codigo": "uniplus.configuracao.termo_consentimento.nao_encontrado",
       "requisitos": [],
       "oQueAconteceu": [
@@ -8128,7 +8111,7 @@
       ],
       "oQueAconteceu": [
         "A promoção (`POST /api/configuracao/admin/termos-consentimento/{id}/promover`) transforma o rascunho numa versão imutável do termo, e só aceita um rascunho marcado como revisado por uma verificação própria (UNI-REQ-0086). O rascunho do termo não está nesse estado. Isso acontece em três situações:",
-        "- a revisão nunca foi marcada;\n- o texto, a base legal ou a forma de aceite do rascunho foi editado depois da revisão, o que limpa a marca, porque a revisão vale para o conteúdo exato que foi lido;\n- a revisão já foi usada por uma promoção: cada versão exige a sua própria revisão, e uma segunda chamada de promoção logo em seguida recebe esta recusa em vez de duplicar a versão.",
+        "- a revisão nunca foi marcada;\n- o texto ou a base legal do rascunho foi editado depois da revisão, o que limpa a marca, porque a revisão vale para o conteúdo exato que foi lido;\n- a revisão já foi usada por uma promoção: cada versão exige a sua própria revisão, e uma segunda chamada de promoção logo em seguida recebe esta recusa em vez de duplicar a versão.",
         "A busca do termo vem antes: com um `{id}` que não existe, a resposta é a de termo não encontrado (`uniplus.configuracao.termo_consentimento.nao_encontrado`). Nada é gravado."
       ],
       "comoResolver": [
@@ -8144,7 +8127,7 @@
         "UNI-REQ-0612"
       ],
       "oQueAconteceu": [
-        "A remoção (`DELETE /api/configuracao/admin/termos-consentimento/{id}`) só vale para um termo que nunca teve uma versão promovida, isto é, que só tem rascunho. Uma versão promovida é um registro imutável do texto, da base legal e da forma de aceite que foram aprovados, e o termo que a guarda não é removido.",
+        "A remoção (`DELETE /api/configuracao/admin/termos-consentimento/{id}`) só vale para um termo que nunca teve uma versão promovida, isto é, que só tem rascunho. Uma versão promovida é um registro imutável do texto e da base legal que foram aprovados, e o termo que a guarda não é removido.",
         "A busca do termo vem antes: com um `{id}` que não existe, a resposta é a de termo não encontrado (`uniplus.configuracao.termo_consentimento.nao_encontrado`). Nada é alterado.",
         "Quando um processo seletivo não excluído exige o termo, a recusa por processo é apresentada antes desta recusa por versão promovida."
       ],
@@ -8176,12 +8159,12 @@
         "UNI-REQ-0086"
       ],
       "oQueAconteceu": [
-        "A revisão institucional é a verificação que antecede a promoção do rascunho a versão do termo, e só se marca um rascunho que tenha texto e base legal (UNI-REQ-0086). O pedido (`POST /api/configuracao/admin/termos-consentimento/{id}/revisar`) chegou para um termo cujo rascunho tem texto, mas está sem base legal, vazia ou só com espaços. A forma de aceite não é exigida nesta etapa: ela pode continuar em `A_DEFINIR` até a publicação de um processo.",
+        "A revisão institucional é a verificação que antecede a promoção do rascunho a versão do termo, e só se marca um rascunho que tenha texto e base legal (UNI-REQ-0086). O pedido (`POST /api/configuracao/admin/termos-consentimento/{id}/revisar`) chegou para um termo cujo rascunho tem texto, mas está sem base legal, vazia ou só com espaços.",
         "A busca do termo vem antes: com um `{id}` que não existe, a resposta é a de termo não encontrado (`uniplus.configuracao.termo_consentimento.nao_encontrado`). O texto é conferido antes da base legal: sem texto, a recusa é `uniplus.configuracao.termo_consentimento.revisao_sem_texto`. Nada é gravado.",
         "A promoção de um rascunho sem base legal não chega a esta conferência: ela exige a revisão antes, e a revisão não é marcada sem base legal (`uniplus.configuracao.termo_consentimento.promocao_sem_revisao`)."
       ],
       "comoResolver": [
-        "Informe a base legal do rascunho, com até 500 caracteres (`PUT /api/configuracao/admin/termos-consentimento/{id}/rascunho`, com o texto, a base legal e a forma de aceite), e peça a revisão de novo."
+        "Informe a base legal do rascunho, com até 500 caracteres (`PUT /api/configuracao/admin/termos-consentimento/{id}/rascunho`, com o texto e a base legal), e peça a revisão de novo."
       ],
       "ondeAparece": [
         "Marcação do rascunho de um termo de consentimento como revisado"
@@ -8198,7 +8181,7 @@
         "A promoção de um rascunho sem texto não chega a esta conferência: ela exige a revisão antes, e a revisão não é marcada sem texto (`uniplus.configuracao.termo_consentimento.promocao_sem_revisao`)."
       ],
       "comoResolver": [
-        "Escreva o texto do rascunho (`PUT /api/configuracao/admin/termos-consentimento/{id}/rascunho`, com o texto, a base legal e a forma de aceite) e peça a revisão de novo."
+        "Escreva o texto do rascunho (`PUT /api/configuracao/admin/termos-consentimento/{id}/rascunho`, com o texto e a base legal) e peça a revisão de novo."
       ],
       "ondeAparece": [
         "Marcação do rascunho de um termo de consentimento como revisado"
@@ -26906,24 +26889,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.termo_exigido_sem_forma_de_aceite",
-      "requisitos": [
-        "UNI-REQ-0086"
-      ],
-      "oQueAconteceu": [
-        "O formulário do processo exige o aceite de um termo, e a versão do termo\nescolhida ainda não tem a forma de aceite definida. Só é forma resolvida o\nregistro digital do aceite, com ou sem registro do endereço de rede do\ncandidato; versão cuja forma de aceite está por definir não pode ser congelada\nno processo.",
-        "A recusa acontece ao tentar congelar uma versão (publicação inicial ou retificação em ato único), e nada é congelado.\nHavendo mais de um termo nessa situação, a recusa aponta o primeiro na ordem do\nformulário. A mensagem da resposta diz que a versão do termo exigido não tem forma de aceite definida, sem\ntrazer o código do termo."
-      ],
-      "comoResolver": [
-        "Como a mensagem não nomeia o termo, confira os termos exigidos do formulário, na ordem, e troque a\nversão do que está sem forma de aceite por uma versão com registro digital do aceite,\nentre as versões que o catálogo de termos oferece. Se nenhuma versão do termo\ntem a forma de aceite definida, a definição é feita por quem mantém o catálogo\nde termos.",
-        "Em processo já publicado, a troca é feita numa retificação. Depois, repita a\noperação recusada."
-      ],
-      "ondeAparece": [
-        "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.processo_seletivo.tipo_de_ato_nao_congela_configuracao",
       "requisitos": [
         "UNI-REQ-0019"
@@ -28973,7 +28938,7 @@
         "UNI-REQ-0086"
       ],
       "oQueAconteceu": [
-        "Os termos que um formulário exige são escolhidos num catálogo de termos, por termo e por versão: o\nprocesso não digita o texto do termo, e congela a versão escolhida (texto, base legal, forma de aceite e\nresumo da versão) com o processo. Um termo da lista enviada indica um par `termoId` e `versaoId` que o\ncatálogo não tem: ou a versão não existe, ou ela existe, mas pertence a outro termo.",
+        "Os termos que um formulário exige são escolhidos num catálogo de termos, por termo e por versão: o\nprocesso não digita o texto do termo, e congela a versão escolhida (texto, base legal e\nresumo da versão) com o processo. Um termo da lista enviada indica um par `termoId` e `versaoId` que o\ncatálogo não tem: ou a versão não existe, ou ela existe, mas pertence a outro termo.",
         "A resposta traz o erro no campo `termos[i].versaoId`, em `errors[]`, e acumula com as demais violações\ndos termos. A conferência vem depois da de forma de cada termo\n([`obrigatoriedade_invalida`](/erros/uniplus.selecao.termo_exigido_formulario.obrigatoriedade_invalida)):\num termo com violação de forma não chega a ser conferido contra o catálogo. Nada foi alterado."
       ],
       "comoResolver": [

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Contracts;
 
-using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.ValueObjects;
+
 
 /// <summary>
 /// Leitura cross-módulo das versões promovidas do catálogo de termos de consentimento (UNI-REQ-0086):
@@ -31,15 +32,11 @@ public interface ITermoConsentimentoReader
 }
 
 /// <summary>
-/// Uma versão promovida de termo, imutável: código e nome do termo, número da versão, texto, base legal, forma de aceite e o hash do conteúdo.
+/// Uma versão promovida de termo, imutável: código e nome do termo, número da versão, texto, base legal e o hash do conteúdo.
 /// </summary>
 public sealed record VersaoTermoConsentimentoView(
     Guid TermoId,
     Guid VersaoId,
     string Codigo,
     int Numero,
-    string Nome,
-    string Texto,
-    string BaseLegal,
-    FormaAceite FormaAceite,
-    string Hash);
+    ConteudoDaVersaoDoTermo Conteudo);

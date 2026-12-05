@@ -154,8 +154,8 @@ public sealed class SementeDeTermoRemovidoTests
         await ctx.Database.ExecuteSqlInterpolatedAsync(
             $"""
             INSERT INTO configuracao.termos_de_consentimento
-                (id, codigo, nome, forma_aceite_rascunho, revisado, is_deleted, deleted_at, deleted_by, created_at)
-            VALUES ({id}, {codigo}, {nome}, 'REGISTRO_COM_ENDERECO_IP', FALSE, {removido},
+                (id, codigo, nome, revisado, is_deleted, deleted_at, deleted_by, created_at)
+            VALUES ({id}, {codigo}, {nome}, FALSE, {removido},
                     CASE WHEN {removido} THEN now() END, CASE WHEN {removido} THEN 'administracao-de-teste' END, now())
             """);
 

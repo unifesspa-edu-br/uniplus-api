@@ -16255,39 +16255,6 @@
         }
       }
     },
-    "/api/configuracao/vocabularios/formas-aceite": {
-      "get": {
-        "tags": [
-          "Vocabularios"
-        ],
-        "operationId": "ListarFormasDeAceite",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/vnd.uniplus.codigo-forma-aceite.v1\u002Bjson": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/FormaAceite"
-                  }
-                }
-              }
-            }
-          },
-          "406": {
-            "description": "Not Acceptable",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/configuracao/vocabularios/naturezas-conceito": {
       "get": {
         "tags": [
@@ -18571,7 +18538,6 @@
           "nome",
           "texto",
           "baseLegal",
-          "formaAceite",
           "hashVersao"
         ],
         "type": "object",
@@ -18584,9 +18550,6 @@
           },
           "baseLegal": {
             "type": "string"
-          },
-          "formaAceite": {
-            "$ref": "#/components/schemas/FormaAceite"
           },
           "hashVersao": {
             "type": "string"
@@ -19397,16 +19360,6 @@
             "type": [
               "null",
               "string"
-            ]
-          },
-          "formaAceiteRascunho": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/FormaAceiteCodigo"
-              }
             ]
           }
         }
@@ -21094,16 +21047,6 @@
               "null",
               "string"
             ]
-          },
-          "formaAceiteRascunho": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/FormaAceiteCodigo"
-              }
-            ]
           }
         }
       },
@@ -21570,30 +21513,6 @@
         ],
         "type": "string",
         "description": "De onde v\u00EAm os valores de um dado de op\u00E7\u00E3o do cat\u00E1logo.\n\n- \u0060CATALOGO\u0060: Cat\u00E1logo \u2014 Os valores vivem no pr\u00F3prio cat\u00E1logo, como a cor ou ra\u00E7a, o sexo e a nacionalidade.\n- \u0060OPCOES_DO_PROCESSO\u0060: Op\u00E7\u00F5es do processo \u2014 Os valores s\u00E3o as op\u00E7\u00F5es que cada processo declara, congeladas no edital.\n- \u0060MODALIDADE\u0060: Modalidades do processo \u2014 Os valores s\u00E3o as modalidades de concorr\u00EAncia ofertadas pelo processo.\n- \u0060MUNICIPIOS_DO_FADA\u0060: Munic\u00EDpios do Fator de Atenua\u00E7\u00E3o das Desigualdades de Acesso (FADA) \u2014 Os valores s\u00E3o os munic\u00EDpios da \u00E1rea do Fator de Atenua\u00E7\u00E3o das Desigualdades de Acesso (FADA) que o processo configurou, pelo c\u00F3digo do IBGE.\n- \u0060UNIDADES_FEDERATIVAS\u0060: Unidades federativas \u2014 Os valores s\u00E3o as 27 unidades federativas, pela sigla: as do dado calculado de resid\u00EAncia e as que o candidato declara.\n- \u0060MUNICIPIOS\u0060: Munic\u00EDpios \u2014 Os valores s\u00E3o os munic\u00EDpios do m\u00F3dulo de geografia, pelo c\u00F3digo do IBGE, entre os da unidade federativa respondida antes.\n- \u0060TIPOS_DE_DEFICIENCIA\u0060: Tipos de defici\u00EAncia \u2014 Os valores s\u00E3o os tipos do cadastro de tipos de defici\u00EAncia, todos os vivos, em qualquer processo.\n- \u0060MUNICIPIOS_PROVA_PRESENCIAL\u0060: Munic\u00EDpios da prova presencial \u2014 Os valores s\u00E3o os munic\u00EDpios declarados para a prova presencial, pelo c\u00F3digo do IBGE."
-      },
-      "FormaAceite": {
-        "required": [
-          "codigo",
-          "rotulo"
-        ],
-        "type": "object",
-        "properties": {
-          "codigo": {
-            "$ref": "#/components/schemas/FormaAceiteCodigo"
-          },
-          "rotulo": {
-            "type": "string"
-          }
-        }
-      },
-      "FormaAceiteCodigo": {
-        "enum": [
-          "A_DEFINIR",
-          "REGISTRO_SEM_ENDERECO_IP",
-          "REGISTRO_COM_ENDERECO_IP"
-        ],
-        "type": "string",
-        "description": "Como o candidato registra o aceite de um termo de consentimento ou declara\u00E7\u00E3o.\n\n- \u0060A_DEFINIR\u0060: A definir \u2014 Forma ainda n\u00E3o definida; a publica\u00E7\u00E3o de um processo recusa termo exigido nesta forma.\n- \u0060REGISTRO_SEM_ENDERECO_IP\u0060: Registro digital sem o endere\u00E7o IP \u2014 O aceite \u00E9 registrado no sistema sem guardar o endere\u00E7o IP do candidato.\n- \u0060REGISTRO_COM_ENDERECO_IP\u0060: Registro digital com o endere\u00E7o IP \u2014 O aceite \u00E9 registrado no sistema guardando o endere\u00E7o IP do candidato."
       },
       "FormaDoConceito": {
         "required": [
@@ -24862,7 +24781,6 @@
           "nome",
           "textoRascunho",
           "baseLegalRascunho",
-          "formaAceiteRascunho",
           "revisado",
           "revisadoEm",
           "versoes",
@@ -24891,9 +24809,6 @@
               "null",
               "string"
             ]
-          },
-          "formaAceiteRascunho": {
-            "$ref": "#/components/schemas/FormaAceite"
           },
           "revisado": {
             "type": "boolean"
@@ -24931,7 +24846,6 @@
           "id",
           "codigo",
           "nome",
-          "formaAceiteRascunho",
           "revisado",
           "criadoEm"
         ],
@@ -24946,9 +24860,6 @@
           },
           "nome": {
             "type": "string"
-          },
-          "formaAceiteRascunho": {
-            "$ref": "#/components/schemas/FormaAceite"
           },
           "revisado": {
             "type": "boolean"
@@ -24974,7 +24885,6 @@
           "numero",
           "texto",
           "baseLegal",
-          "formaAceite",
           "hash",
           "promovidaEm"
         ],
@@ -24993,9 +24903,6 @@
           },
           "baseLegal": {
             "type": "string"
-          },
-          "formaAceite": {
-            "$ref": "#/components/schemas/FormaAceite"
           },
           "hash": {
             "type": "string"

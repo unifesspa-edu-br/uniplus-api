@@ -22,12 +22,6 @@ internal static class TermoConsentimentoErrorMappings
                 "uniplus.configuracao.termo_consentimento.nome_tamanho",
                 "Tamanho do nome do termo de consentimento inválido")),
 
-        new(TermoConsentimentoErrorCodes.FormaAceiteInvalida,
-            new DomainErrorMapping(
-                StatusCodes.Status422UnprocessableEntity,
-                "uniplus.configuracao.termo_consentimento.forma_aceite_invalida",
-                "Forma de aceite do termo não é um dos códigos aceitos")),
-
         new(TermoConsentimentoErrorCodes.TextoTamanho,
             new DomainErrorMapping(
                 StatusCodes.Status422UnprocessableEntity,
