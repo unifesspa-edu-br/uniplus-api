@@ -130,3 +130,13 @@ A decisão permanece. No item "Exigência", a gravação dos documentos exigidos
 Modalidade citada e não ofertada é recusada com sua identificação. Citar o valor de modalidade é exceção consciente à regra geral de não ecoar valor rejeitado da ADR-0022, pois ele vem do cadastro de modalidades do processo, é configuração e não dado de pessoa. No documento do modelo, a cláusula "igual a" de valor não ofertado e o documento por opção cujo dado não tem nenhuma opção ofertada pelo processo são recusados. Se todas as opções ofertadas forem excetuadas pelo modelo, o documento não gera regra nem recusa, pois a exceção é decisão do modelo. Um modelo serve a um tipo específico de documento que comprova algo específico; se o processo não oferece aquilo, o modelo não faz sentido nele, e descartar a exigência em silêncio é perigoso. Em qualquer gravação ou aplicação, a mensagem cita o valor de modalidade como "código — nome" quando o cadastro vivo o contém. A alteração da distribuição que retiraria modalidade citada continua recusada e informa qual modalidade.
 
 **Consequência.** O modelo da inscrição com prova só se aplica a processo que oferta a condição de atendimento Lactante, para o documento `CERTIDAO_NASCIMENTO` da lactante, e ao menos uma condição que exige `LAUDO_MEDICO`, um por condição ofertada, exceto Lactante e Pessoa idosa. Caso contrário, a aplicação é recusada e o processo ou o modelo deve ser ajustado. A regra geral de citação de dados calculados pelo sistema no modelo será tratada em emenda seguinte.
+
+## Emenda 7 (2026-12-05) — o conjunto básico é reconferido e recopiado ao congelar
+
+Ao publicar e ao retificar, o sistema reconfere e recopia no formulário o conjunto básico de dados do candidato como o código o define naquele momento. Os itens, a ordem e os rótulos da seção básica vêm do código. Se o formulário já estiver igual, ele não muda e o conteúdo congelado permanece idêntico.
+
+O dado já coletado mantém a proteção da recópia do catálogo, e sua retirada continua recusada. As recusas são acumuladas nesta ordem: cadastro do item básico no catálogo, seção e páginas, estrutura final, cópias dos itens do autor e unidades das fases.
+
+O painel do rascunho simula essa recópia em memória, sem gravar. A recusa sobre parte que a recópia acrescentou aponta a lista do formulário no documento (`/formularios/k/itens`); a parte que o documento já trazia mantém a posição dela nele.
+
+A reconferência do conjunto não roda quando a leitura recusou parte do formulário que o guarda ou da lista de formulários: o dado que a leitura tirou do formulário não seria reposto para repetir a recusa que a leitura já deu.
