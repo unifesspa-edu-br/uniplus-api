@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.DocumentosAPublicar;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+
 using System.Security.Cryptography;
 
 using AwesomeAssertions;
@@ -59,12 +61,12 @@ public sealed class DocumentoAPublicarEnvioIntegrationTests : IClassFixture<Proc
     }
 
     [Theory(DisplayName = "DOCX e ODT seguem o mesmo fluxo: o conteúdo da cópia gravada tem o hash do arquivo e o tipo de mídia do formato")]
-    [InlineData(TiposDeMidiaDeDocumento.Docx)]
-    [InlineData(TiposDeMidiaDeDocumento.Odt)]
+    [InlineData(TiposDeMidiaDeArquivo.Docx)]
+    [InlineData(TiposDeMidiaDeArquivo.Odt)]
     public async Task FluxoCompleto_DocumentoDeTexto_HashConfereESelaComOTipoDeMidia(string tipoDeMidia)
     {
         await using EnvioDoDocumentoAPublicar envio = await NovoEnvioAsync();
-        byte[] arquivo = tipoDeMidia == TiposDeMidiaDeDocumento.Docx ? ArquivosDeModeloDeTeste.Docx() : ArquivosDeModeloDeTeste.Odt();
+        byte[] arquivo = tipoDeMidia == TiposDeMidiaDeArquivo.Docx ? ArquivosDeModeloDeTeste.Docx() : ArquivosDeModeloDeTeste.Odt();
         IniciarEnvioDoDocumentoAPublicarDto iniciar =
             await envio.IniciarEEnviarAsync(arquivo, tipoDeMidia, FinalidadeDoDocumento.AnexoDoEdital, "Anexo I");
 

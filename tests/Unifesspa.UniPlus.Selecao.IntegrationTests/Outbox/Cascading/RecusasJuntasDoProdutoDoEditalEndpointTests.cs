@@ -6,6 +6,8 @@ using AwesomeAssertions;
 
 using Domain.Services;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.ApoioDasRecusasJuntasDosAtos;
 
 /// <summary>
@@ -115,5 +117,5 @@ public sealed class RecusasJuntasDoProdutoDoEditalEndpointTests
     }
 
     private static Task<Guid> DocumentoAsync(CascadingApiFactory api, Guid processoId) =>
-        PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, "lista.pdf");
+        PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, "lista.pdf");
 }

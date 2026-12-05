@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
@@ -27,9 +28,9 @@ public sealed class IniciarEnvioDoDocumentoAPublicarCommandHandlerTests
     }
 
     [Theory(DisplayName = "Com dono, o rascunho ou o processo, cria o pendente ligado ao identificador e devolve a URL pré-assinada do tipo de mídia")]
-    [InlineData(TiposDeMidiaDeDocumento.Pdf)]
-    [InlineData(TiposDeMidiaDeDocumento.Docx)]
-    [InlineData(TiposDeMidiaDeDocumento.Odt)]
+    [InlineData(TiposDeMidiaDeArquivo.Pdf)]
+    [InlineData(TiposDeMidiaDeArquivo.Docx)]
+    [InlineData(TiposDeMidiaDeArquivo.Odt)]
     public async Task ComDono_CriaPendenteEDevolveUrl(string tipoDeMidia)
     {
         _cenario.Donos.DoProcessoAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns(Guid.CreateVersion7());

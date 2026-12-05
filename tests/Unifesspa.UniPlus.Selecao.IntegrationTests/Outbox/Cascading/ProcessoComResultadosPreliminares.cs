@@ -8,6 +8,7 @@ using AwesomeAssertions;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -70,7 +71,7 @@ internal sealed class ProcessoComResultadosPreliminares
 
     /// <summary>Um documento confirmado para o ato de um item do edital.</summary>
     internal Task<Guid> DocumentoDoItemAsync() =>
-        PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(Api, ProcessoId, TiposDeMidiaDeDocumento.Pdf, "lista.pdf");
+        PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(Api, ProcessoId, TiposDeMidiaDeArquivo.Pdf, "lista.pdf");
 
     /// <summary>Publica o item pelo endpoint e espera o registro do ato e a cópia dos documentos na página pública.</summary>
     internal async Task<Guid> PublicarOItemAsync(Guid itemId)

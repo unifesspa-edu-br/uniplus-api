@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
@@ -35,8 +36,8 @@ public sealed class AnexosDoEditalNosHandlersTests
     public async Task Publicar_ComDoisAnexos_EntregaOsDoisAoCanonicalizador()
     {
         ProcessoSeletivo processo = NovoProcessoConforme();
-        DocumentoAPublicar quadro = Anexo(processo.Id, "quadro", TiposDeMidiaDeDocumento.Pdf, 2048);
-        DocumentoAPublicar formulario = Anexo(processo.Id, "formulario", TiposDeMidiaDeDocumento.Docx, 4096);
+        DocumentoAPublicar quadro = Anexo(processo.Id, "quadro", TiposDeMidiaDeArquivo.Pdf, 2048);
+        DocumentoAPublicar formulario = Anexo(processo.Id, "formulario", TiposDeMidiaDeArquivo.Docx, 4096);
         EntradaCanonicalizacao? entrada = null;
 
         (Result resposta, _) = await PublicarAsync(
@@ -46,16 +47,16 @@ public sealed class AnexosDoEditalNosHandlersTests
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         entrada.Should().NotBeNull();
         entrada!.Dados.Anexos.Select(static a => (a.DocumentoId, a.NomeArquivo, a.TipoDeMidia, a.TamanhoBytes, a.HashSha256)).Should().Equal(
-            (quadro.Id, "Quadro de vagas.pdf", TiposDeMidiaDeDocumento.Pdf, 2048L, quadro.HashSha256!),
-            (formulario.Id, "Formulário.docx", TiposDeMidiaDeDocumento.Docx, 4096L, formulario.HashSha256!));
+            (quadro.Id, "Quadro de vagas.pdf", TiposDeMidiaDeArquivo.Pdf, 2048L, quadro.HashSha256!),
+            (formulario.Id, "Formulário.docx", TiposDeMidiaDeArquivo.Docx, 4096L, formulario.HashSha256!));
     }
 
     [Fact(DisplayName = "Publicar com anexos registra o ato da versão com os mesmos anexos, na ordem do edital")]
     public async Task Publicar_ComAnexos_RegistraOAtoComOsAnexosDoEdital()
     {
         ProcessoSeletivo processo = NovoProcessoConforme();
-        DocumentoAPublicar quadro = Anexo(processo.Id, "quadro", TiposDeMidiaDeDocumento.Pdf, 2048);
-        DocumentoAPublicar formulario = Anexo(processo.Id, "formulario", TiposDeMidiaDeDocumento.Docx, 4096);
+        DocumentoAPublicar quadro = Anexo(processo.Id, "quadro", TiposDeMidiaDeArquivo.Pdf, 2048);
+        DocumentoAPublicar formulario = Anexo(processo.Id, "formulario", TiposDeMidiaDeArquivo.Docx, 4096);
         IAtoDoProcessoRepository atos = Substitute.For<IAtoDoProcessoRepository>();
 
         (Result resposta, _) = await PublicarAsync(
@@ -89,7 +90,7 @@ public sealed class AnexosDoEditalNosHandlersTests
     public async Task Publicar_ComAnexoDeOutroProcesso_Recusa()
     {
         ProcessoSeletivo processo = NovoProcessoConforme();
-        DocumentoAPublicar doOutro = Anexo(Guid.CreateVersion7(), "quadro", TiposDeMidiaDeDocumento.Pdf, 10);
+        DocumentoAPublicar doOutro = Anexo(Guid.CreateVersion7(), "quadro", TiposDeMidiaDeArquivo.Pdf, 10);
         ISnapshotPublicacaoCanonicalizer canonicalizer = CanonicalizerSubstituto();
 
         (Result resposta, _) = await PublicarAsync(
@@ -134,7 +135,7 @@ public sealed class AnexosDoEditalNosHandlersTests
     public async Task Retificar_ComLista_MantemAIdentidadeSoDoQueNaoMudou(string nomePedido, bool mantemAIdentidade)
     {
         Guid anexoId = Guid.CreateVersion7();
-        DocumentoAPublicar documento = Anexo(Guid.CreateVersion7(), "Cronograma", TiposDeMidiaDeDocumento.Pdf, 777);
+        DocumentoAPublicar documento = Anexo(Guid.CreateVersion7(), "Cronograma", TiposDeMidiaDeArquivo.Pdf, 777);
         (ProcessoSeletivo processo, VersaoConfiguracao vigente) = ProcessoPublicado(EnvelopeComAnexo(anexoId, documento.Id));
         EntradaCanonicalizacao? entrada = null;
 
@@ -150,7 +151,7 @@ public sealed class AnexosDoEditalNosHandlersTests
     public async Task Retificar_ComLista_NaoLancaComEnvelopeIlegivelDaVigente()
     {
         (ProcessoSeletivo processo, VersaoConfiguracao vigente) = ProcessoPublicado("{}"u8.ToArray());
-        DocumentoAPublicar novo = Anexo(processo.Id, "quadro", TiposDeMidiaDeDocumento.Pdf, 10);
+        DocumentoAPublicar novo = Anexo(processo.Id, "quadro", TiposDeMidiaDeArquivo.Pdf, 10);
         EntradaCanonicalizacao? entrada = null;
 
         (Result resposta, _) = await RetificarAsync(
@@ -187,7 +188,7 @@ public sealed class AnexosDoEditalNosHandlersTests
         ["anexoId"] = anexoId,
         ["documentoId"] = documentoId,
         ["nomeArquivo"] = "Cronograma.pdf",
-        ["tipoDeMidia"] = TiposDeMidiaDeDocumento.Pdf,
+        ["tipoDeMidia"] = TiposDeMidiaDeArquivo.Pdf,
         ["tamanhoBytes"] = 777,
         ["hashSha256"] = new string('a', 64),
     };

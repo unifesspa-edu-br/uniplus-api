@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -23,7 +24,7 @@ public sealed class ConferenciaDoDocumentoDoEditalTests
     [Fact(DisplayName = "Documento confirmado, do processo e em PDF é aceito")]
     public async Task Confere_DocumentoValido_Aceita()
     {
-        DocumentoAPublicar documento = Documento(TiposDeMidiaDeDocumento.Pdf, confirmado: true);
+        DocumentoAPublicar documento = Documento(TiposDeMidiaDeArquivo.Pdf, confirmado: true);
 
         Result<DocumentoAPublicar> resultado = await ConferirAsync(documento, ProcessoId);
 
@@ -34,7 +35,7 @@ public sealed class ConferenciaDoDocumentoDoEditalTests
     [Fact(DisplayName = "Documento inexistente ou de outro processo é recusado do mesmo modo")]
     public async Task Confere_InexistenteOuDeOutroProcesso_Recusa()
     {
-        DocumentoAPublicar documento = Documento(TiposDeMidiaDeDocumento.Pdf, confirmado: true);
+        DocumentoAPublicar documento = Documento(TiposDeMidiaDeArquivo.Pdf, confirmado: true);
 
         ExigirRecusaDoDocumentoDoEdital(await ConferirAsync(null, ProcessoId));
         ExigirRecusaDoDocumentoDoEdital(await ConferirAsync(documento, Guid.CreateVersion7()));
@@ -62,7 +63,7 @@ public sealed class ConferenciaDoDocumentoDoEditalTests
     [Fact(DisplayName = "Documento pendente é recusado, com o uso na mensagem")]
     public async Task Confere_Pendente_Recusa()
     {
-        Result<DocumentoAPublicar> resultado = await ConferirAsync(Documento(TiposDeMidiaDeDocumento.Pdf, confirmado: false), ProcessoId);
+        Result<DocumentoAPublicar> resultado = await ConferirAsync(Documento(TiposDeMidiaDeArquivo.Pdf, confirmado: false), ProcessoId);
 
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be(ConferenciaDoDocumentoDoEdital.CampoDoDocumento);
         resultado.Error!.Code.Should().Be(ConferenciaDoDocumentoDoEdital.NaoConfirmado);
@@ -75,7 +76,7 @@ public sealed class ConferenciaDoDocumentoDoEditalTests
     public async Task Confere_OutraFinalidade_Recusa(FinalidadeDoDocumento finalidade)
     {
         Result<DocumentoAPublicar> resultado = await ConferirAsync(
-            Documento(TiposDeMidiaDeDocumento.Pdf, confirmado: true, finalidade), ProcessoId);
+            Documento(TiposDeMidiaDeArquivo.Pdf, confirmado: true, finalidade), ProcessoId);
 
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be(ConferenciaDoDocumentoDoEdital.CampoDoDocumento);
         resultado.Error!.Code.Should().Be(ConferenciaDoDocumentoDoEdital.FinalidadeIncompativel);

@@ -9,6 +9,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
@@ -103,7 +104,7 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
 
     private static DocumentoAPublicar DocumentoDeTeste(ProcessoSeletivo processo)
     {
-        DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processo.Id, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeDocumento.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+        DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processo.Id, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         documento.Confirmar(1024, HashFixo, TimeProvider.System).IsSuccess.Should().BeTrue();
         return documento;
     }
@@ -213,8 +214,8 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
     }
 
     [Theory(DisplayName = "O documento do edital que não é PDF é recusado antes de qualquer escrita")]
-    [InlineData(TiposDeMidiaDeDocumento.Docx)]
-    [InlineData(TiposDeMidiaDeDocumento.Odt)]
+    [InlineData(TiposDeMidiaDeArquivo.Docx)]
+    [InlineData(TiposDeMidiaDeArquivo.Odt)]
     public async Task Handle_DocumentoDoEditalNaoEPdf_Recusa(string tipoDeMidia)
     {
         ProcessoSeletivo processo = NovoProcessoConforme(out _);

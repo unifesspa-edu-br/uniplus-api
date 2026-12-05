@@ -10,6 +10,7 @@ using Kernel.Results;
 
 using Microsoft.EntityFrameworkCore;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -255,7 +256,7 @@ internal static class ProcessoSeletivoPublicavelSeeder
 
     private static DocumentoAPublicar CriarDocumentoConfirmado(ProcessoSeletivo processo, TimeProvider relogio)
     {
-        DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processo.Id, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeDocumento.Pdf, relogio, TimeSpan.FromMinutes(15)).Value!;
+        DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processo.Id, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, relogio, TimeSpan.FromMinutes(15)).Value!;
         Result confirmarResult = documento.Confirmar(1024, HashFixo, relogio);
         confirmarResult.IsSuccess.Should().BeTrue(confirmarResult.Error?.Message);
         return documento;

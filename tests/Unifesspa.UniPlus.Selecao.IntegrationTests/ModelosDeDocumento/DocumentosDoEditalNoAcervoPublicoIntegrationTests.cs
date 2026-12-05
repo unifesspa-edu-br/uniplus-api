@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
@@ -64,7 +65,7 @@ public sealed class DocumentosDoEditalNoAcervoPublicoIntegrationTests
         DocumentoAPublicar edital = await _semeador.EditalAsync(processo.Id);
         AnexoSemeado quadro = await _semeador.AnexoPdfAsync(processo.Id, "Quadro de vagas", "quadro");
         AnexoSemeado formulario = await _semeador.AnexoAsync(
-            processo.Id, "Formulário de recurso", TiposDeMidiaDeDocumento.Docx, ArquivosDeModeloDeTeste.Docx());
+            processo.Id, "Formulário de recurso", TiposDeMidiaDeArquivo.Docx, ArquivosDeModeloDeTeste.Docx());
         string identificador = IdentificadoresDeTeste.NovoValor();
         Guid ato = Guid.CreateVersion7();
         await _semeador.VersaoAsync(processo, modelo, ato, identificador, edital, anexos: [quadro.Anexo, formulario.Anexo]);
@@ -252,7 +253,7 @@ public sealed class DocumentosDoEditalNoAcervoPublicoIntegrationTests
         using HttpResponseMessage resposta = await AcervoPublicoDeTeste.LerAnonimamenteAsync(_acervo.EnderecoDoEdital(identificador, ato, edital));
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         (await resposta.Content.ReadAsByteArrayAsync()).Should().Equal(pdf);
-        resposta.Content.Headers.ContentType!.MediaType.Should().Be(TiposDeMidiaDeDocumento.Pdf);
+        resposta.Content.Headers.ContentType!.MediaType.Should().Be(TiposDeMidiaDeArquivo.Pdf);
         string disposicao = resposta.Content.Headers.NonValidated["Content-Disposition"].ToString();
         disposicao.Should().StartWith("inline;", "o link do portal abre o edital em nova aba; como anexo, a aba ficaria em branco");
         AcervoPublicoDeTeste.ConferirNomeDeDownload(
@@ -270,7 +271,7 @@ public sealed class DocumentosDoEditalNoAcervoPublicoIntegrationTests
         AtoDivulgado registrado = divulgado.AtosDivulgados.Should().ContainSingle().Subject;
         registrado.UrlDownload.Should().Be(endereco.OriginalString, "o endereço registrado para o ato é o da chave para a qual a cópia foi feita");
         registrado.Documentos.Should().ContainSingle().Which.Should().Be(new DocumentoDivulgado(
-            PapelDoDocumentoDivulgado.Principal, $"{identificador}-edital-abertura.pdf", TiposDeMidiaDeDocumento.Pdf, tamanhoDoPdf, edital.HashSha256!, endereco.OriginalString));
+            PapelDoDocumentoDivulgado.Principal, $"{identificador}-edital-abertura.pdf", TiposDeMidiaDeArquivo.Pdf, tamanhoDoPdf, edital.HashSha256!, endereco.OriginalString));
     }
 
     private async Task ConferirAnexoLidoAnonimamenteAsync(Guid processoId, Guid ato, AnexoSemeado semeado)

@@ -4,6 +4,7 @@ using System.Net;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 
 /// <summary>
@@ -60,7 +61,7 @@ public sealed class OrdemDeTravasDasPublicacoesNoHostTests
         await TiposDeAtoSeeder.SemearAsync(_fixture.Factory.Services);
         using HttpClient client = _fixture.Factory.CreateClient();
         (Guid processoId, _) = await PublicarAtoAvulsoEndpointTests.PublicarEditalAsync(_fixture.Factory, client);
-        Guid documentoId = await PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(_fixture.Factory, processoId, TiposDeMidiaDeDocumento.Pdf, "aviso.pdf");
+        Guid documentoId = await PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(_fixture.Factory, processoId, TiposDeMidiaDeArquivo.Pdf, "aviso.pdf");
 
         await ConferirEsperaPeloProcessoAsync(
             processoId, () => PublicarAtoAvulsoEndpointTests.PublicarAvisoAsync(client, processoId, documentoId), HttpStatusCode.Created);
@@ -74,7 +75,7 @@ public sealed class OrdemDeTravasDasPublicacoesNoHostTests
         (Guid processoId, _) = await PublicarAtoAvulsoEndpointTests.PublicarEditalAsync(
             _fixture.Factory, client, PublicarProdutoDoEditalEndpointTests.ProdutosDaHomologacao());
         Guid itemId = await ItemPreliminarAsync(client, processoId);
-        Guid documentoId = await PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(_fixture.Factory, processoId, TiposDeMidiaDeDocumento.Pdf, "lista.pdf");
+        Guid documentoId = await PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(_fixture.Factory, processoId, TiposDeMidiaDeArquivo.Pdf, "lista.pdf");
 
         await ConferirEsperaPeloProcessoAsync(
             processoId, () => PublicarProdutoDoEditalEndpointTests.PublicarAsync(client, processoId, itemId, documentoId), HttpStatusCode.Created);

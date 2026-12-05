@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ArquivosEnviados;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
@@ -97,7 +99,7 @@ public sealed class RemocaoDeArquivosPendentesVencidosIntegrationTests
     {
         Guid processoId = await _envios.NovoProcessoAsync();
         // O bucket existe — o que falta é só o objeto do pendente.
-        await _storage.SalvarConteudoSeladoAsync($"selecao/outro/{Guid.CreateVersion7():D}.pdf", Conteudo, TiposDeMidiaDeDocumento.Pdf);
+        await _storage.SalvarConteudoSeladoAsync($"selecao/outro/{Guid.CreateVersion7():D}.pdf", Conteudo, TiposDeMidiaDeArquivo.Pdf);
         DocumentoAPublicar documento = EnviosPendentesDeTeste.Documento(processoId, Vencido);
         await _envios.PersistirAsync(documento);
 
@@ -165,7 +167,7 @@ public sealed class RemocaoDeArquivosPendentesVencidosIntegrationTests
     {
         await _envios.PersistirAsync(documento);
         await _envios.PersistirAsync(modelo);
-        await _storage.SalvarConteudoSeladoAsync(chaveDoDocumento, Conteudo, TiposDeMidiaDeDocumento.Pdf);
+        await _storage.SalvarConteudoSeladoAsync(chaveDoDocumento, Conteudo, TiposDeMidiaDeArquivo.Pdf);
         await _storage.SalvarConteudoSeladoAsync(chaveDoModelo, Conteudo, modelo.ContentType);
     }
 }

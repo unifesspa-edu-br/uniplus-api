@@ -6,6 +6,7 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 
 /// <summary>
@@ -29,7 +30,7 @@ public sealed class LocationDosAtosPublicadosEndpointTests
         await TiposDeAtoSeeder.SemearAsync(api.Services);
         HttpClient client = api.CreateClient();
         (Guid processoId, _) = await PublicarAtoAvulsoEndpointTests.PublicarEditalAsync(api, client);
-        Guid documento = await PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, "aviso.pdf");
+        Guid documento = await PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, "aviso.pdf");
 
         using HttpResponseMessage resposta = await PublicarAtoAvulsoEndpointTests.PublicarAvisoAsync(client, processoId, documento);
 
@@ -45,7 +46,7 @@ public sealed class LocationDosAtosPublicadosEndpointTests
         (Guid processoId, _) = await PublicarAtoAvulsoEndpointTests.PublicarEditalAsync(
             api, client, PublicarProdutoDoEditalEndpointTests.ProdutosDaHomologacao());
         Guid preliminar = await ProdutoPreliminarAsync(client, processoId);
-        Guid documento = await PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, "lista.pdf");
+        Guid documento = await PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, "lista.pdf");
 
         using HttpResponseMessage resposta = await PublicarProdutoDoEditalEndpointTests.PublicarAsync(client, processoId, preliminar, documento);
 

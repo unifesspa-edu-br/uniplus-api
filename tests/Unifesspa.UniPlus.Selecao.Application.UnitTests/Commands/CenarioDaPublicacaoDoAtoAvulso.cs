@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
@@ -32,10 +33,10 @@ public sealed class CenarioDaPublicacaoDoAtoAvulso
 
     public CenarioDaPublicacaoDoAtoAvulso()
     {
-        Principal = Documento(FinalidadeDoDocumento.DocumentoDeAto, TiposDeMidiaDeDocumento.Pdf, "aviso.pdf", 'a');
-        Anexo = Documento(FinalidadeDoDocumento.DocumentoDeAto, TiposDeMidiaDeDocumento.Docx, "quadro.docx", 'b');
-        AnexoPdf = Documento(FinalidadeDoDocumento.DocumentoDeAto, TiposDeMidiaDeDocumento.Pdf, "tabela.pdf", 'd');
-        OutroAnexoPdf = Documento(FinalidadeDoDocumento.DocumentoDeAto, TiposDeMidiaDeDocumento.Pdf, "outro.pdf", 'c');
+        Principal = Documento(FinalidadeDoDocumento.DocumentoDeAto, TiposDeMidiaDeArquivo.Pdf, "aviso.pdf", 'a');
+        Anexo = Documento(FinalidadeDoDocumento.DocumentoDeAto, TiposDeMidiaDeArquivo.Docx, "quadro.docx", 'b');
+        AnexoPdf = Documento(FinalidadeDoDocumento.DocumentoDeAto, TiposDeMidiaDeArquivo.Pdf, "tabela.pdf", 'd');
+        OutroAnexoPdf = Documento(FinalidadeDoDocumento.DocumentoDeAto, TiposDeMidiaDeArquivo.Pdf, "outro.pdf", 'c');
 
         ConfigurarProcesso();
         Tipo(congela: false);

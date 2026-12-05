@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -25,7 +26,7 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     [Fact(DisplayName = "Sem anexos pedidos, a versão nova herda os da vigente sem consultar documento")]
     public async Task SemPedido_HerdaOsDaVigente()
     {
-        AnexoDoEdital vigente = AnexoVigente(Documento("Quadro", TiposDeMidiaDeDocumento.Pdf));
+        AnexoDoEdital vigente = AnexoVigente(Documento("Quadro", TiposDeMidiaDeArquivo.Pdf));
         IDocumentoAPublicarRepository repositorio = Substitute.For<IDocumentoAPublicarRepository>();
 
         AnexosConferidos resultado = await new ConferenciaDosAnexosDoEdital(repositorio)
@@ -38,7 +39,7 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     [Fact(DisplayName = "Lista vazia retira todos os anexos da vigente")]
     public async Task ListaVazia_RetiraTodos()
     {
-        AnexoDoEdital vigente = AnexoVigente(Documento("Quadro", TiposDeMidiaDeDocumento.Pdf));
+        AnexoDoEdital vigente = AnexoVigente(Documento("Quadro", TiposDeMidiaDeArquivo.Pdf));
 
         AnexosConferidos resultado = await ConferirAsync([], [vigente]);
 
@@ -50,7 +51,7 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     {
         (DocumentoAPublicar quadro, AnexoDoEdital vigenteQuadro) = DocumentoEAnexoVigente("Quadro");
         (DocumentoAPublicar cronograma, AnexoDoEdital vigenteCronograma) = DocumentoEAnexoVigente("Cronograma");
-        DocumentoAPublicar quadroNovo = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf);
+        DocumentoAPublicar quadroNovo = Documento("Quadro", TiposDeMidiaDeArquivo.Pdf);
 
         AnexosConferidos resultado = await ConferirAsync(
             AnexosSolicitadosNaRetificacao(quadro, cronograma, quadroNovo),
@@ -79,7 +80,7 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     [Fact(DisplayName = "Cada anexo recusado traz a sua recusa, apontando a posição dele no pedido")]
     public async Task DocumentosInexistentes_AcumulamUmaRecusaPorAnexo()
     {
-        DocumentoAPublicar existente = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf);
+        DocumentoAPublicar existente = Documento("Quadro", TiposDeMidiaDeArquivo.Pdf);
 
         AnexosConferidos resultado = await ConferirAsync(
             [
@@ -97,7 +98,7 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     [Fact(DisplayName = "Documento ainda pendente é recusado com erro nomeado")]
     public async Task DocumentoPendente_Recusa()
     {
-        DocumentoAPublicar pendente = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf, confirmado: false);
+        DocumentoAPublicar pendente = Documento("Quadro", TiposDeMidiaDeArquivo.Pdf, confirmado: false);
 
         AnexosConferidos resultado = await ConferirAsync(
             [new AnexoSolicitadoDoEdital(pendente.Id, "Quadro")], [], pendente);
@@ -110,7 +111,7 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     [InlineData(FinalidadeDoDocumento.DocumentoDeAto)]
     public async Task OutraFinalidade_Recusa(FinalidadeDoDocumento finalidade)
     {
-        DocumentoAPublicar documento = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf, finalidade: finalidade);
+        DocumentoAPublicar documento = Documento("Quadro", TiposDeMidiaDeArquivo.Pdf, finalidade: finalidade);
 
         AnexosConferidos resultado = await ConferirAsync(
             [new AnexoSolicitadoDoEdital(documento.Id, "Quadro")], [], documento);
@@ -121,7 +122,7 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     [Fact(DisplayName = "Finalidade incompatível prevalece sobre documento não confirmado e nome com substituto isolado")]
     public void Criar_OutraFinalidadeENomeComSubstitutoIsolado_RecusaFinalidade()
     {
-        DocumentoAPublicar documento = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf, confirmado: false, finalidade: FinalidadeDoDocumento.DocumentoDoEdital);
+        DocumentoAPublicar documento = Documento("Quadro", TiposDeMidiaDeArquivo.Pdf, confirmado: false, finalidade: FinalidadeDoDocumento.DocumentoDoEdital);
 
         Result<AnexoDoEdital> resultado = AnexoDoEdital.Criar(Guid.CreateVersion7(), documento, "Quadro\uD800");
 
@@ -131,7 +132,7 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     [Fact(DisplayName = "Documento não confirmado prevalece sobre nome com substituto isolado")]
     public void Criar_NaoConfirmadoENomeComSubstitutoIsolado_RecusaDocumentoNaoConfirmado()
     {
-        DocumentoAPublicar documento = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf, confirmado: false);
+        DocumentoAPublicar documento = Documento("Quadro", TiposDeMidiaDeArquivo.Pdf, confirmado: false);
 
         Result<AnexoDoEdital> resultado = AnexoDoEdital.Criar(Guid.CreateVersion7(), documento, "Quadro\uD800");
 
@@ -141,7 +142,7 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     [Fact]
     public void Criar_ConfirmadoENomeComSubstitutoIsolado_RecusaNome()
     {
-        DocumentoAPublicar documento = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf);
+        DocumentoAPublicar documento = Documento("Quadro", TiposDeMidiaDeArquivo.Pdf);
 
         Result<AnexoDoEdital> resultado = AnexoDoEdital.Criar(Guid.CreateVersion7(), documento, "Quadro\uD800");
 
@@ -151,7 +152,7 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     [Fact(DisplayName = "Nome que o download não aceita é recusado com erro nomeado")]
     public async Task NomeInvalido_Recusa()
     {
-        DocumentoAPublicar documento = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf);
+        DocumentoAPublicar documento = Documento("Quadro", TiposDeMidiaDeArquivo.Pdf);
 
         AnexosConferidos resultado = await ConferirAsync(
             [new AnexoSolicitadoDoEdital(documento.Id, "a/b")], [], documento);
@@ -162,9 +163,9 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     [Fact(DisplayName = "As recusas de nome e de documento apontam o campo do anexo na posição em que ele veio no pedido")]
     public async Task RecusasDeNomeEDeDocumento_ApontamOCampoDoItem()
     {
-        DocumentoAPublicar primeiro = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf);
-        DocumentoAPublicar segundo = Documento("Cronograma", TiposDeMidiaDeDocumento.Pdf);
-        DocumentoAPublicar pendente = Documento("Pendente", TiposDeMidiaDeDocumento.Pdf, confirmado: false);
+        DocumentoAPublicar primeiro = Documento("Quadro", TiposDeMidiaDeArquivo.Pdf);
+        DocumentoAPublicar segundo = Documento("Cronograma", TiposDeMidiaDeArquivo.Pdf);
+        DocumentoAPublicar pendente = Documento("Pendente", TiposDeMidiaDeArquivo.Pdf, confirmado: false);
 
         AnexosConferidos resultado = await ConferirAsync(
             [new(primeiro.Id, "a/b"), new(pendente.Id, "Pendente"), new(segundo.Id, "c/d")], [], primeiro, segundo, pendente);
@@ -178,7 +179,7 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     [Fact(DisplayName = "O anexo sem documento não é consultado nem recusado aqui, e os demais mantêm a posição que têm no pedido")]
     public async Task AnexoSemDocumento_NaoEscondeAsRecusasDosDemais()
     {
-        DocumentoAPublicar segundo = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf);
+        DocumentoAPublicar segundo = Documento("Quadro", TiposDeMidiaDeArquivo.Pdf);
 
         AnexosConferidos resultado = await ConferirAsync(
             [new AnexoSolicitadoDoEdital(null, "Primeiro"), new AnexoSolicitadoDoEdital(segundo.Id, "a/b")],
@@ -191,7 +192,7 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     [Fact(DisplayName = "O documento recusado e o nome inválido do mesmo anexo saem juntos, cada um no seu campo")]
     public async Task DocumentoNaoConfirmadoENomeInvalido_SomamAsDuasRecusas()
     {
-        DocumentoAPublicar pendente = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf, confirmado: false);
+        DocumentoAPublicar pendente = Documento("Quadro", TiposDeMidiaDeArquivo.Pdf, confirmado: false);
 
         AnexosConferidos resultado = await ConferirAsync(
             [new AnexoSolicitadoDoEdital(pendente.Id, "a/b")], [], pendente);
@@ -229,7 +230,7 @@ public sealed class ConferenciaDosAnexosDoEditalTests
 
     private static DocumentoAPublicar[] DocumentosAcimaDoLimite(bool primeiroPendente) =>
         [.. Enumerable.Range(0, AnexoDoEdital.QuantidadeMaxima + 1)
-            .Select(i => Documento($"Anexo {i}", TiposDeMidiaDeDocumento.Pdf, confirmado: !(primeiroPendente && i == 0)))];
+            .Select(i => Documento($"Anexo {i}", TiposDeMidiaDeArquivo.Pdf, confirmado: !(primeiroPendente && i == 0)))];
 
     private static Task<AnexosConferidos> ConferirAsync(
         IReadOnlyList<AnexoSolicitadoDoEdital> pedidos,
@@ -248,7 +249,7 @@ public sealed class ConferenciaDosAnexosDoEditalTests
 
     private static (DocumentoAPublicar Documento, AnexoDoEdital Anexo) DocumentoEAnexoVigente(string nome)
     {
-        DocumentoAPublicar documento = Documento(nome, TiposDeMidiaDeDocumento.Pdf);
+        DocumentoAPublicar documento = Documento(nome, TiposDeMidiaDeArquivo.Pdf);
         return (documento, AnexoVigente(documento));
     }
 

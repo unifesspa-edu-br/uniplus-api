@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Npgsql;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -121,7 +122,7 @@ public sealed class RetencaoDocumentoAPublicarTests : IClassFixture<ProcessoSele
     {
         ProcessoSeletivo processo = CriarProcesso();
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
-            processo.Id, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeDocumento.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+            processo.Id, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         if (confirmado)
         {
             documento.Confirmar(1024, HashFixo, TimeProvider.System).IsSuccess.Should().BeTrue();

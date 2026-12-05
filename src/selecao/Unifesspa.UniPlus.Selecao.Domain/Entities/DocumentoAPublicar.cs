@@ -35,8 +35,6 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
     /// <summary>Tamanho máximo do nome do arquivo, com a extensão.</summary>
     public const int NomeArquivoMaxLength = NomeDeArquivoEnviado.TamanhoMaximo;
 
-    private static readonly byte[] AssinaturaPdf = "%PDF-"u8.ToArray();
-
     /// <summary>
     /// A identidade do processo a que o documento serve. Antes da primeira publicação o processo não tem linha e esta é a
     /// identidade do rascunho, que a publicação mantém como a do processo; por isso não há chave estrangeira, e a
@@ -85,10 +83,10 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
     public string ChaveDaCopiaGravada => $"selecao/documentos-a-publicar/{ProcessoSeletivoId:D}/{Id:D}/confirmado.{Extensao}";
 
     /// <summary>A extensão do arquivo no formato, sem o ponto.</summary>
-    public string Extensao => FormatosDeDocumento.Extensao(Formato);
+    public string Extensao => FormatosDeArquivo.Extensao(FormatosDeDocumento.ParaFormatoDeArquivo(Formato));
 
     /// <summary>O tipo de mídia do arquivo no formato.</summary>
-    public string TipoDeMidia => FormatosDeDocumento.TipoDeMidia(Formato);
+    public string TipoDeMidia => FormatosDeArquivo.TipoDeMidia(FormatosDeDocumento.ParaFormatoDeArquivo(Formato));
 
     private DocumentoAPublicar() { }
 
@@ -113,7 +111,7 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
         ArgumentNullException.ThrowIfNull(clock);
 
         FormatoDeDocumento? formato = FormatosDeDocumento.DoTipoDeMidia(tipoDeMidia);
-        string? nome = NomeDeArquivoEnviado.Normalizar(nomeArquivo, formato is { } f ? FormatosDeDocumento.Extensao(f) : string.Empty);
+        string? nome = NomeDeArquivoEnviado.Normalizar(nomeArquivo, formato is { } f ? FormatosDeArquivo.Extensao(FormatosDeDocumento.ParaFormatoDeArquivo(f)) : string.Empty);
         List<FieldError> erros =
         [
             .. new[] { RecusaDoFormato(formato), RecusaDaFinalidade(finalidade, formato), RecusaDoNome(nome) }.OfType<FieldError>(),
@@ -130,7 +128,7 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
         ? null
         : new FieldError("tipoDeMidia", new DomainError(
             DocumentoAPublicarErrorCodes.TipoDeMidiaNaoAceito,
-            $"O tipo de mídia deve ser {TiposDeMidiaDeDocumento.Pdf}, {TiposDeMidiaDeDocumento.Docx} ou {TiposDeMidiaDeDocumento.Odt}."));
+            $"O tipo de mídia deve ser {TiposDeMidiaDeArquivo.Pdf}, {TiposDeMidiaDeArquivo.Docx} ou {TiposDeMidiaDeArquivo.Odt}."));
 
     private static FieldError? RecusaDoNome(string? nome) => nome is not null
         ? null
@@ -155,7 +153,7 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
 
     private static string MensagemDoFormatoRecusado(FinalidadeDoDocumento finalidade) =>
         finalidade == FinalidadeDoDocumento.DocumentoDoEdital
-            ? $"O documento do edital deve ser um PDF ({TiposDeMidiaDeDocumento.Pdf})."
+            ? $"O documento do edital deve ser um PDF ({TiposDeMidiaDeArquivo.Pdf})."
             : "O formato do documento não é aceito para a finalidade declarada.";
 
     private static DocumentoAPublicar Pendente(
@@ -203,8 +201,8 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
     /// Valida o conteúdo lido na confirmação contra o formato declarado no início: tamanho, tipo de
     /// mídia que o objeto declara e estrutura. O tipo de mídia que o objeto declara é só uma
     /// triagem — o cliente o escolhe no envio —; o que decide é o conteúdo: a assinatura
-    /// <c>%PDF-</c> no PDF e a estrutura do pacote no DOCX e no ODT
-    /// (<see cref="PacoteDeDocumentoDeTexto"/>). O pacote com macro é recusado: o documento vai a
+    /// a assinatura no PDF e a estrutura do pacote no DOCX e no ODT
+    /// (a conferência compartilhada). O pacote com macro é recusado: o documento vai a
     /// público com a chancela da instituição. Regra pura, sem I/O.
     /// </summary>
     public Result ValidarConteudo(long tamanhoBytes, string contentType, byte[] conteudo)
@@ -230,18 +228,11 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
         return string.Equals(contentType, TipoDeMidia, StringComparison.OrdinalIgnoreCase) ? null : ConteudoDiverge();
     }
 
-    private Result ResultadoDoConteudo(byte[] conteudo) => VeredictoDoConteudo(conteudo) switch
+    private Result ResultadoDoConteudo(byte[] conteudo) => ConteudoDoArquivo.Conferir(FormatosDeDocumento.ParaFormatoDeArquivo(Formato), conteudo) switch
     {
-        VeredictoDoPacote.Valido => Result.Success(),
-        VeredictoDoPacote.ContemMacro => Result.Failure(ContemMacro),
+        VeredictoDoConteudo.Valido => Result.Success(),
+        VeredictoDoConteudo.ContemMacro => Result.Failure(ContemMacro),
         _ => Result.Failure(ConteudoDiverge()),
-    };
-
-    private VeredictoDoPacote VeredictoDoConteudo(byte[] conteudo) => Formato switch
-    {
-        FormatoDeDocumento.Pdf => conteudo.AsSpan().StartsWith(AssinaturaPdf) ? VeredictoDoPacote.Valido : VeredictoDoPacote.Diverge,
-        FormatoDeDocumento.Docx => PacoteDeDocumentoDeTexto.ValidarDocx(conteudo),
-        _ => PacoteDeDocumentoDeTexto.ValidarOdt(conteudo),
     };
 
     private static DomainError StatusInvalidoParaConfirmacao { get; } = new(

@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ModelosDeDocumento.AcervoPublico;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -99,7 +101,7 @@ public sealed class LinkDoModeloNoCertamePublicadoE2ETests(AcervoPublicoE2EFixtu
     {
         IArquivoArmazenadoStorage storage = servicos.GetRequiredService<IArquivoArmazenadoStorage>();
         await storage.SalvarConteudoSeladoAsync(modelo.ObjectKeyConfirmado!, conteudo, modelo.ContentType);
-        await storage.SalvarConteudoSeladoAsync(documento.ObjectKeyConfirmado!, PdfDoEdital, TiposDeMidiaDeDocumento.Pdf);
+        await storage.SalvarConteudoSeladoAsync(documento.ObjectKeyConfirmado!, PdfDoEdital, TiposDeMidiaDeArquivo.Pdf);
     }
 
     private static ModeloDeDocumento OferecerModeloConfirmado(UniPlusDbContext db, ProcessoSeletivo processo, byte[] conteudo, string hash)

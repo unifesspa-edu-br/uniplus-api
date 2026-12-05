@@ -12,6 +12,7 @@ using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -35,7 +36,7 @@ public sealed class PublicarProdutoDoEditalEndpointTests
     public async Task Preliminar_PublicadoApareceNaPaginaPublica()
     {
         (CascadingApiFactory api, HttpClient client, Guid processoId, ItensDoTeste itens) = await Preparar();
-        Guid documento = await PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, "lista.pdf");
+        Guid documento = await PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, "lista.pdf");
 
         await AfirmarCampoPublicoPadraoAsync(client, processoId);
         Guid atoId = await PublicarERepetirComAMesmaChaveAsync(client, processoId, itens.Preliminar, documento);
@@ -210,7 +211,7 @@ public sealed class PublicarProdutoDoEditalEndpointTests
     ];
 
     private static Task<Guid> DocumentoAsync(CascadingApiFactory api, Guid processoId) =>
-        PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(api, processoId, TiposDeMidiaDeDocumento.Pdf, "lista.pdf");
+        PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(api, processoId, TiposDeMidiaDeArquivo.Pdf, "lista.pdf");
 
     private static async Task<Guid> PublicarEObterOAtoAsync(CascadingApiFactory api, HttpClient client, Guid processoId, Guid produtoId)
     {

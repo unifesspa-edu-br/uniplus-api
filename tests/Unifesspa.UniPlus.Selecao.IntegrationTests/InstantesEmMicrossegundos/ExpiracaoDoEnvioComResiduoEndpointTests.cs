@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -38,7 +39,7 @@ public sealed class ExpiracaoDoEnvioComResiduoEndpointTests
         JsonElement corpo = await EnviarComORelogioNoResiduoAsync(
             HttpMethod.Post,
             $"/api/selecao/processos-seletivos/{processoId}/documentos-a-publicar",
-            new { finalidade = FinalidadeDoDocumento.DocumentoDoEdital.Codigo(), nomeArquivo = "edital.pdf", tipoDeMidia = TiposDeMidiaDeDocumento.Pdf });
+            new { finalidade = FinalidadeDoDocumento.DocumentoDoEdital.Codigo(), nomeArquivo = "edital.pdf", tipoDeMidia = TiposDeMidiaDeArquivo.Pdf });
 
         DateTimeOffset esperado = InstantesDeTeste.EmMicrossegundos + PrazoDoEnvio;
         corpo.GetProperty("expiraEm").GetDateTimeOffset().Should().Be(esperado);

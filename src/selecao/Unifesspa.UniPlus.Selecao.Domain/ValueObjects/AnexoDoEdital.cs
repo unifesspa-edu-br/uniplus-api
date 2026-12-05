@@ -54,7 +54,7 @@ public sealed record AnexoDoEdital(
         $"O nome do anexo é obrigatório, tem até {NomeArquivoMaxLength} caracteres com a extensão e não tem separador de caminho, caractere de controle nem {NomeDeArquivoEnviado.CaracteresProibidos}.");
 
     /// <summary>O tipo de mídia do arquivo no formato.</summary>
-    public string TipoDeMidia => FormatosDeDocumento.TipoDeMidia(Formato);
+    public string TipoDeMidia => FormatosDeArquivo.TipoDeMidia(FormatosDeDocumento.ParaFormatoDeArquivo(Formato));
 
     public DocumentoDivulgado DivulgadoEm(string urlDownload) => new(
         PapelDoDocumentoDivulgado.Anexo, NomeArquivo, TipoDeMidia, TamanhoBytes, HashSha256, urlDownload);

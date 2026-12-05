@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
@@ -34,7 +35,7 @@ public sealed class RecusasDosDocumentosDoAtoAvulsoTests
     public async Task DocumentoNaoConfirmado_Recusa()
     {
         DocumentoAPublicar pendente = DocumentoAPublicar.IniciarPendente(
-            _cenario.ProcessoId, FinalidadeDoDocumento.DocumentoDeAto, "aviso.pdf", TiposDeMidiaDeDocumento.Pdf, new RelogioFixo(Agora), TimeSpan.FromMinutes(15)).Value!;
+            _cenario.ProcessoId, FinalidadeDoDocumento.DocumentoDeAto, "aviso.pdf", TiposDeMidiaDeArquivo.Pdf, new RelogioFixo(Agora), TimeSpan.FromMinutes(15)).Value!;
         _cenario.Documentos.ListarDoProcessoAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([pendente]);
 
@@ -44,7 +45,7 @@ public sealed class RecusasDosDocumentosDoAtoAvulsoTests
     [Fact(DisplayName = "Documento enviado como anexo do edital não serve a um ato")]
     public async Task DocumentoDeOutraFinalidade_Recusa()
     {
-        DocumentoAPublicar doEdital = Documento(FinalidadeDoDocumento.AnexoDoEdital, TiposDeMidiaDeDocumento.Pdf, "quadro.pdf", 'c');
+        DocumentoAPublicar doEdital = Documento(FinalidadeDoDocumento.AnexoDoEdital, TiposDeMidiaDeArquivo.Pdf, "quadro.pdf", 'c');
         _cenario.Documentos.ListarDoProcessoAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([doEdital]);
 
@@ -55,7 +56,7 @@ public sealed class RecusasDosDocumentosDoAtoAvulsoTests
     [Fact(DisplayName = "O documento principal que não é PDF é recusado")]
     public async Task PrincipalQueNaoEPdf_Recusa()
     {
-        DocumentoAPublicar docx = Documento(FinalidadeDoDocumento.DocumentoDeAto, TiposDeMidiaDeDocumento.Docx, "aviso.docx", 'c');
+        DocumentoAPublicar docx = Documento(FinalidadeDoDocumento.DocumentoDeAto, TiposDeMidiaDeArquivo.Docx, "aviso.docx", 'c');
         _cenario.Documentos.ListarDoProcessoAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([docx]);
 

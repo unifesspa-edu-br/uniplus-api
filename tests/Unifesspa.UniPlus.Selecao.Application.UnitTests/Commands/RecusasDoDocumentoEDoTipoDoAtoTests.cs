@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
@@ -211,7 +212,7 @@ public sealed class RecusasDoDocumentoEDoTipoDoAtoTests
         Guid processoId, FinalidadeDoDocumento finalidade = FinalidadeDoDocumento.DocumentoDoEdital, bool confirmado = false)
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
-            processoId, finalidade, "edital.pdf", TiposDeMidiaDeDocumento.Pdf, Relogio, TimeSpan.FromMinutes(15)).Value!;
+            processoId, finalidade, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, Relogio, TimeSpan.FromMinutes(15)).Value!;
         if (confirmado)
         {
             documento.Confirmar(1024, ProcessoSeletivoConformeBuilder.HashFixo, Relogio).IsSuccess.Should().BeTrue();

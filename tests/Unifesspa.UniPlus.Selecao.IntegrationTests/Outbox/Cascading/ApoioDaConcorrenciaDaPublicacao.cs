@@ -14,6 +14,7 @@ using Kernel.Results;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -168,7 +169,7 @@ internal static class ApoioDaConcorrenciaDaPublicacao
     {
         string hash = string.Concat(Enumerable.Repeat("ab01234567", 7))[..64];
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
-            processoId, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeDocumento.Pdf,
+            processoId, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf,
             TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         documento.Confirmar(1024, hash, TimeProvider.System).IsSuccess.Should().BeTrue();
         return documento;

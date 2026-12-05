@@ -14,6 +14,7 @@ using Microsoft.Extensions.Options;
 
 using Npgsql;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -154,7 +155,7 @@ public sealed class EsperaPelaTravaDoProcessoEndpointTests : IAsyncLifetime
             using HttpClient cliente = cenario.Preparo.CreateClient();
             (Guid processoId, _) = await PublicarAtoAvulsoEndpointTests.PublicarEditalAsync(cenario.Preparo, cliente);
             Guid documentoId = await PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(
-                cenario.Preparo, processoId, TiposDeMidiaDeDocumento.Pdf, "aviso.pdf");
+                cenario.Preparo, processoId, TiposDeMidiaDeArquivo.Pdf, "aviso.pdf");
             return new PedidoDeAtoAvulso(cenario, processoId, documentoId);
         }
 

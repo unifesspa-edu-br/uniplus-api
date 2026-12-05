@@ -5,6 +5,7 @@ using System.Text;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -26,7 +27,7 @@ public sealed class DocumentoAPublicarTests
     public void IniciarPendente_NomeComSubstitutoIsolado_RecusaNome()
     {
         Result<DocumentoAPublicar> resultado = DocumentoAPublicar.IniciarPendente(
-            ProcessoSeletivoId, FinalidadeDoDocumento.AnexoDoEdital, "anexo\uD800", TiposDeMidiaDeDocumento.Pdf, Relogio, TimeSpan.FromMinutes(15));
+            ProcessoSeletivoId, FinalidadeDoDocumento.AnexoDoEdital, "anexo\uD800", TiposDeMidiaDeArquivo.Pdf, Relogio, TimeSpan.FromMinutes(15));
 
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoAPublicarErrorCodes.NomeArquivoInvalido);
     }
@@ -37,7 +38,7 @@ public sealed class DocumentoAPublicarTests
         TimeSpan ttl = TimeSpan.FromMinutes(15);
 
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
-            ProcessoSeletivoId, FinalidadeDoDocumento.DocumentoDoEdital, "Edital 2027", TiposDeMidiaDeDocumento.Pdf, Relogio, ttl).Value!;
+            ProcessoSeletivoId, FinalidadeDoDocumento.DocumentoDoEdital, "Edital 2027", TiposDeMidiaDeArquivo.Pdf, Relogio, ttl).Value!;
 
         documento.ProcessoSeletivoId.Should().Be(ProcessoSeletivoId);
         documento.Situacao.Should().Be(StatusArquivoEnviado.Pendente);
@@ -51,13 +52,13 @@ public sealed class DocumentoAPublicarTests
     }
 
     [Theory(DisplayName = "O edital só admite PDF; o anexo e o documento de ato admitem PDF, DOCX e ODT")]
-    [InlineData(FinalidadeDoDocumento.DocumentoDoEdital, TiposDeMidiaDeDocumento.Pdf, true)]
-    [InlineData(FinalidadeDoDocumento.DocumentoDoEdital, TiposDeMidiaDeDocumento.Docx, false)]
-    [InlineData(FinalidadeDoDocumento.DocumentoDoEdital, TiposDeMidiaDeDocumento.Odt, false)]
-    [InlineData(FinalidadeDoDocumento.AnexoDoEdital, TiposDeMidiaDeDocumento.Pdf, true)]
-    [InlineData(FinalidadeDoDocumento.AnexoDoEdital, TiposDeMidiaDeDocumento.Docx, true)]
-    [InlineData(FinalidadeDoDocumento.AnexoDoEdital, TiposDeMidiaDeDocumento.Odt, true)]
-    [InlineData(FinalidadeDoDocumento.DocumentoDeAto, TiposDeMidiaDeDocumento.Docx, true)]
+    [InlineData(FinalidadeDoDocumento.DocumentoDoEdital, TiposDeMidiaDeArquivo.Pdf, true)]
+    [InlineData(FinalidadeDoDocumento.DocumentoDoEdital, TiposDeMidiaDeArquivo.Docx, false)]
+    [InlineData(FinalidadeDoDocumento.DocumentoDoEdital, TiposDeMidiaDeArquivo.Odt, false)]
+    [InlineData(FinalidadeDoDocumento.AnexoDoEdital, TiposDeMidiaDeArquivo.Pdf, true)]
+    [InlineData(FinalidadeDoDocumento.AnexoDoEdital, TiposDeMidiaDeArquivo.Docx, true)]
+    [InlineData(FinalidadeDoDocumento.AnexoDoEdital, TiposDeMidiaDeArquivo.Odt, true)]
+    [InlineData(FinalidadeDoDocumento.DocumentoDeAto, TiposDeMidiaDeArquivo.Docx, true)]
     public void IniciarPendente_FormatoPorFinalidade(FinalidadeDoDocumento finalidade, string tipoDeMidia, bool aceito)
     {
         Result<DocumentoAPublicar> resultado = DocumentoAPublicar.IniciarPendente(
@@ -88,7 +89,7 @@ public sealed class DocumentoAPublicarTests
     public void IniciarPendente_FinalidadeInvalida_Recusa(int? valor)
     {
         Result<DocumentoAPublicar> resultado = DocumentoAPublicar.IniciarPendente(
-            ProcessoSeletivoId, (FinalidadeDoDocumento?)valor, "documento", TiposDeMidiaDeDocumento.Pdf, Relogio, TimeSpan.FromMinutes(15));
+            ProcessoSeletivoId, (FinalidadeDoDocumento?)valor, "documento", TiposDeMidiaDeArquivo.Pdf, Relogio, TimeSpan.FromMinutes(15));
 
         resultado.Errors.Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
@@ -98,9 +99,9 @@ public sealed class DocumentoAPublicarTests
     }
 
     [Theory(DisplayName = "O tipo de mídia define o formato e a extensão da chave de envio e da chave da cópia gravada")]
-    [InlineData(TiposDeMidiaDeDocumento.Pdf, FormatoDeDocumento.Pdf, "pdf")]
-    [InlineData(TiposDeMidiaDeDocumento.Docx, FormatoDeDocumento.Docx, "docx")]
-    [InlineData(TiposDeMidiaDeDocumento.Odt, FormatoDeDocumento.Odt, "odt")]
+    [InlineData(TiposDeMidiaDeArquivo.Pdf, FormatoDeDocumento.Pdf, "pdf")]
+    [InlineData(TiposDeMidiaDeArquivo.Docx, FormatoDeDocumento.Docx, "docx")]
+    [InlineData(TiposDeMidiaDeArquivo.Odt, FormatoDeDocumento.Odt, "odt")]
     public void IniciarPendente_FormatoPeloTipoDeMidia(string tipoDeMidia, FormatoDeDocumento formato, string extensao)
     {
         DocumentoAPublicar documento = Pendente(tipoDeMidia);
@@ -139,7 +140,7 @@ public sealed class DocumentoAPublicarTests
     public void IniciarPendente_NomeInvalido_Recusa(string nome)
     {
         Result<DocumentoAPublicar> resultado = DocumentoAPublicar.IniciarPendente(
-            ProcessoSeletivoId, FinalidadeDoDocumento.AnexoDoEdital, nome, TiposDeMidiaDeDocumento.Docx, Relogio, TimeSpan.FromMinutes(15));
+            ProcessoSeletivoId, FinalidadeDoDocumento.AnexoDoEdital, nome, TiposDeMidiaDeArquivo.Docx, Relogio, TimeSpan.FromMinutes(15));
 
         resultado.Errors.Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
@@ -164,7 +165,7 @@ public sealed class DocumentoAPublicarTests
     [Fact(DisplayName = "Confirmar a partir de Pendente finaliza o documento como imutável")]
     public void Confirmar_APartirDePendente_Finaliza()
     {
-        DocumentoAPublicar documento = Pendente(TiposDeMidiaDeDocumento.Pdf);
+        DocumentoAPublicar documento = Pendente(TiposDeMidiaDeArquivo.Pdf);
 
         Result resultado = documento.Confirmar(1024, "hash-sha256-fake", Relogio);
 
@@ -178,7 +179,7 @@ public sealed class DocumentoAPublicarTests
     [Fact(DisplayName = "A chave da cópia confirmada é determinística e existe desde o documento pendente")]
     public void ChaveDaCopiaGravada_DeterministicaDesdeOPendente()
     {
-        DocumentoAPublicar documento = Pendente(TiposDeMidiaDeDocumento.Pdf);
+        DocumentoAPublicar documento = Pendente(TiposDeMidiaDeArquivo.Pdf);
 
         documento.ObjectKeyConfirmado.Should().BeNull();
         documento.ChaveDaCopiaGravada.Should().Be(
@@ -189,7 +190,7 @@ public sealed class DocumentoAPublicarTests
     [Fact(DisplayName = "A confirmação grava como chave da cópia a mesma chave que o pendente já calculava")]
     public void Confirmar_GravaAChaveDaCopiaGravadaCalculadaAntes()
     {
-        DocumentoAPublicar documento = Pendente(TiposDeMidiaDeDocumento.Docx);
+        DocumentoAPublicar documento = Pendente(TiposDeMidiaDeArquivo.Docx);
         string chaveCalculadaAntes = documento.ChaveDaCopiaGravada;
 
         documento.Confirmar(1024, new string('a', 64), Relogio).IsSuccess.Should().BeTrue();
@@ -201,7 +202,7 @@ public sealed class DocumentoAPublicarTests
     [Fact(DisplayName = "Confirmar um documento já confirmado é recusado (imutabilidade)")]
     public void Confirmar_DocumentoJaConfirmado_Recusa()
     {
-        DocumentoAPublicar documento = Pendente(TiposDeMidiaDeDocumento.Pdf);
+        DocumentoAPublicar documento = Pendente(TiposDeMidiaDeArquivo.Pdf);
         documento.Confirmar(1024, "hash-original", Relogio);
 
         Result resultado = documento.Confirmar(2048, "hash-novo", Relogio);
@@ -212,9 +213,9 @@ public sealed class DocumentoAPublicarTests
     }
 
     [Theory(DisplayName = "PDF com a assinatura, DOCX e ODT de texto, cada um com o tipo de mídia do formato, são aceitos")]
-    [InlineData(TiposDeMidiaDeDocumento.Pdf)]
-    [InlineData(TiposDeMidiaDeDocumento.Docx)]
-    [InlineData(TiposDeMidiaDeDocumento.Odt)]
+    [InlineData(TiposDeMidiaDeArquivo.Pdf)]
+    [InlineData(TiposDeMidiaDeArquivo.Docx)]
+    [InlineData(TiposDeMidiaDeArquivo.Odt)]
     public void ValidarConteudo_ArquivoDoFormato_Aceita(string tipoDeMidia)
     {
         byte[] conteudo = ConteudoValido(tipoDeMidia);
@@ -227,21 +228,21 @@ public sealed class DocumentoAPublicarTests
     {
         byte[] conteudo = Docx(ContentTypesValido, RelsValido);
 
-        Pendente(TiposDeMidiaDeDocumento.Docx).ValidarConteudo(conteudo.Length, TiposDeMidiaDeDocumento.Docx, conteudo).IsSuccess.Should().BeTrue();
+        Pendente(TiposDeMidiaDeArquivo.Docx).ValidarConteudo(conteudo.Length, TiposDeMidiaDeArquivo.Docx, conteudo).IsSuccess.Should().BeTrue();
     }
 
     public static TheoryData<string, string, byte[], string> Recusados => new()
     {
-        { TiposDeMidiaDeDocumento.Pdf, TiposDeMidiaDeDocumento.Pdf, [.. "não é um pdf de verdade"u8], DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
-        { TiposDeMidiaDeDocumento.Pdf, "image/png", ConteudoPdfValido, DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
-        { TiposDeMidiaDeDocumento.Docx, TiposDeMidiaDeDocumento.Docx, ArquivosDeModeloDeTeste.Pdf(), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
-        { TiposDeMidiaDeDocumento.Docx, TiposDeMidiaDeDocumento.Docx, ArquivosDeModeloDeTeste.PlanilhaComoDocx(), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
-        { TiposDeMidiaDeDocumento.Docx, TiposDeMidiaDeDocumento.Docx, DocxComContentTypesMalFormado(), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
-        { TiposDeMidiaDeDocumento.Docx, TiposDeMidiaDeDocumento.Docx, DocxComRelsMalFormado(), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
-        { TiposDeMidiaDeDocumento.Docx, TiposDeMidiaDeDocumento.Docx, ArquivosDeModeloDeTeste.DocxComMacro(), DocumentoAPublicarErrorCodes.ContemMacro },
-        { TiposDeMidiaDeDocumento.Odt, TiposDeMidiaDeDocumento.Odt, ArquivosDeModeloDeTeste.Docx(), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
-        { TiposDeMidiaDeDocumento.Odt, TiposDeMidiaDeDocumento.Odt, ArquivosDeModeloDeTeste.Odt("application/vnd.oasis.opendocument.spreadsheet"), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
-        { TiposDeMidiaDeDocumento.Odt, TiposDeMidiaDeDocumento.Odt, ArquivosDeModeloDeTeste.Odt(entradaExtra: "Scripts/macro.py"), DocumentoAPublicarErrorCodes.ContemMacro },
+        { TiposDeMidiaDeArquivo.Pdf, TiposDeMidiaDeArquivo.Pdf, [.. "não é um pdf de verdade"u8], DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
+        { TiposDeMidiaDeArquivo.Pdf, "image/png", ConteudoPdfValido, DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
+        { TiposDeMidiaDeArquivo.Docx, TiposDeMidiaDeArquivo.Docx, ArquivosDeModeloDeTeste.Pdf(), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
+        { TiposDeMidiaDeArquivo.Docx, TiposDeMidiaDeArquivo.Docx, ArquivosDeModeloDeTeste.PlanilhaComoDocx(), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
+        { TiposDeMidiaDeArquivo.Docx, TiposDeMidiaDeArquivo.Docx, DocxComContentTypesMalFormado(), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
+        { TiposDeMidiaDeArquivo.Docx, TiposDeMidiaDeArquivo.Docx, DocxComRelsMalFormado(), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
+        { TiposDeMidiaDeArquivo.Docx, TiposDeMidiaDeArquivo.Docx, ArquivosDeModeloDeTeste.DocxComMacro(), DocumentoAPublicarErrorCodes.ContemMacro },
+        { TiposDeMidiaDeArquivo.Odt, TiposDeMidiaDeArquivo.Odt, ArquivosDeModeloDeTeste.Docx(), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
+        { TiposDeMidiaDeArquivo.Odt, TiposDeMidiaDeArquivo.Odt, ArquivosDeModeloDeTeste.Odt("application/vnd.oasis.opendocument.spreadsheet"), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
+        { TiposDeMidiaDeArquivo.Odt, TiposDeMidiaDeArquivo.Odt, ArquivosDeModeloDeTeste.Odt(entradaExtra: "Scripts/macro.py"), DocumentoAPublicarErrorCodes.ContemMacro },
     };
 
     [Theory(DisplayName = "PDF sem %PDF-, tipo de mídia que o objeto não declara, pacote que não é do formato, XML malformado e pacote com macro são recusados")]
@@ -254,9 +255,9 @@ public sealed class DocumentoAPublicarTests
     }
 
     [Theory(DisplayName = "O arquivo vazio é recusado em qualquer formato")]
-    [InlineData(TiposDeMidiaDeDocumento.Pdf)]
-    [InlineData(TiposDeMidiaDeDocumento.Docx)]
-    [InlineData(TiposDeMidiaDeDocumento.Odt)]
+    [InlineData(TiposDeMidiaDeArquivo.Pdf)]
+    [InlineData(TiposDeMidiaDeArquivo.Docx)]
+    [InlineData(TiposDeMidiaDeArquivo.Odt)]
     public void ValidarConteudo_ArquivoVazio_Recusa(string tipoDeMidia)
     {
         Pendente(tipoDeMidia).ValidarConteudo(0, tipoDeMidia, []).Error!.Code
@@ -266,11 +267,11 @@ public sealed class DocumentoAPublicarTests
     [Fact(DisplayName = "O arquivo acima de 20 MB é recusado e o de exatamente 20 MB passa do tamanho")]
     public void ValidarConteudo_Tamanho_LimiteDeVinteMegabytes()
     {
-        DocumentoAPublicar documento = Pendente(TiposDeMidiaDeDocumento.Pdf);
+        DocumentoAPublicar documento = Pendente(TiposDeMidiaDeArquivo.Pdf);
 
-        documento.ValidarConteudo(DocumentoAPublicar.TamanhoMaximoBytes + 1, TiposDeMidiaDeDocumento.Pdf, ConteudoPdfValido).Error!.Code
+        documento.ValidarConteudo(DocumentoAPublicar.TamanhoMaximoBytes + 1, TiposDeMidiaDeArquivo.Pdf, ConteudoPdfValido).Error!.Code
             .Should().Be(DocumentoAPublicarErrorCodes.TamanhoExcedido);
-        documento.ValidarConteudo(DocumentoAPublicar.TamanhoMaximoBytes, TiposDeMidiaDeDocumento.Pdf, ConteudoPdfValido).IsSuccess
+        documento.ValidarConteudo(DocumentoAPublicar.TamanhoMaximoBytes, TiposDeMidiaDeArquivo.Pdf, ConteudoPdfValido).IsSuccess
             .Should().BeTrue();
     }
 
@@ -279,8 +280,8 @@ public sealed class DocumentoAPublicarTests
 
     private static byte[] ConteudoValido(string tipoDeMidia) => tipoDeMidia switch
     {
-        TiposDeMidiaDeDocumento.Docx => ArquivosDeModeloDeTeste.Docx(),
-        TiposDeMidiaDeDocumento.Odt => ArquivosDeModeloDeTeste.Odt(),
+        TiposDeMidiaDeArquivo.Docx => ArquivosDeModeloDeTeste.Docx(),
+        TiposDeMidiaDeArquivo.Odt => ArquivosDeModeloDeTeste.Odt(),
         _ => ConteudoPdfValido,
     };
 
