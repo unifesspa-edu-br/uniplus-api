@@ -8493,13 +8493,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("deleted_by")
                         .HasComment("Identificador do responsável pela exclusão lógica, quando disponível.");
 
-                    b.Property<string>("FormaAceiteRascunho")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("forma_aceite_rascunho")
-                        .HasComment("Códigos: A_DEFINIR, REGISTRO_SEM_ENDERECO_IP, REGISTRO_COM_ENDERECO_IP.");
-
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted")
@@ -8562,8 +8555,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.ToTable("termos_de_consentimento", "configuracao", t =>
                         {
                             t.HasCheckConstraint("ck_termos_de_consentimento_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
-
-                            t.HasCheckConstraint("ck_termos_de_consentimento_forma_aceite_rascunho", "forma_aceite_rascunho IN ('A_DEFINIR', 'REGISTRO_SEM_ENDERECO_IP', 'REGISTRO_COM_ENDERECO_IP')");
                         });
                 });
 
@@ -8578,13 +8569,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("base_legal");
-
-                    b.Property<string>("FormaAceite")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("forma_aceite")
-                        .HasComment("Códigos: A_DEFINIR, REGISTRO_SEM_ENDERECO_IP, REGISTRO_COM_ENDERECO_IP.");
 
                     b.Property<string>("Hash")
                         .IsRequired()
@@ -8628,8 +8612,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.ToTable("versoes_do_termo_consentimento", "configuracao", t =>
                         {
-                            t.HasCheckConstraint("ck_versoes_do_termo_consentimento_forma_aceite", "forma_aceite IN ('A_DEFINIR', 'REGISTRO_SEM_ENDERECO_IP', 'REGISTRO_COM_ENDERECO_IP')");
-
                             t.HasCheckConstraint("ck_versoes_do_termo_consentimento_numero", "numero >= 1");
                         });
                 });
@@ -17617,13 +17599,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<string>("Exibicao")
                         .HasColumnType("jsonb")
                         .HasColumnName("exibicao");
-
-                    b.Property<string>("FormaAceite")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("forma_aceite")
-                        .HasComment("Códigos: A_DEFINIR, REGISTRO_SEM_ENDERECO_IP, REGISTRO_COM_ENDERECO_IP.");
 
                     b.Property<Guid>("FormularioId")
                         .HasColumnType("uuid")

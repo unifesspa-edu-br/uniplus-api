@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Configuracao.Application.Mappings;
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
-using Unifesspa.UniPlus.Regras.Enums;
 
 public static class TermoConsentimentoMapping
 {
@@ -16,7 +15,6 @@ public static class TermoConsentimentoMapping
             termo.Nome,
             termo.TextoRascunho,
             termo.BaseLegalRascunho,
-            CodigoComRotulo<FormaAceite>.De(termo.FormaAceiteRascunho),
             termo.Revisado,
             termo.RevisadoEm,
             [.. termo.Versoes.Select(ToDto)],
@@ -30,7 +28,6 @@ public static class TermoConsentimentoMapping
             termo.Id,
             termo.Codigo.Valor,
             termo.Nome,
-            CodigoComRotulo<FormaAceite>.De(termo.FormaAceiteRascunho),
             termo.Revisado,
             termo.CreatedAt);
     }
@@ -41,7 +38,6 @@ public static class TermoConsentimentoMapping
             versao.Numero,
             versao.Texto,
             versao.BaseLegal,
-            CodigoComRotulo<FormaAceite>.De(versao.FormaAceite),
             versao.Hash,
             versao.PromovidaEm);
 }

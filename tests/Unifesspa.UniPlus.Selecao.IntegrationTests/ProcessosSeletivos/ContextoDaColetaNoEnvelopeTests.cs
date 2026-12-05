@@ -26,7 +26,6 @@ public sealed class ContextoDaColetaNoEnvelopeTests
             ConferirIdentificadoPeloCodigo(formulario!, "codigo");
             foreach (JsonNode? termo in formulario!["termos"]!.AsArray())
             {
-                Conferir<FormaAceite>(termo!, "formaAceite");
             }
         }
     }

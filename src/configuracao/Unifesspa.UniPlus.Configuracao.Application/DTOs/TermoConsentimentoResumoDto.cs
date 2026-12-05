@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using System.Text.Json.Serialization;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
-using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
 /// DTO de resposta HTTP para <c>TermoConsentimento</c> na listagem — sem as
@@ -15,7 +14,6 @@ public sealed record TermoConsentimentoResumoDto(
     Guid Id,
     string Codigo,
     string Nome,
-    CodigoComRotulo<FormaAceite> FormaAceiteRascunho,
     bool Revisado,
     DateTimeOffset CriadoEm)
 {

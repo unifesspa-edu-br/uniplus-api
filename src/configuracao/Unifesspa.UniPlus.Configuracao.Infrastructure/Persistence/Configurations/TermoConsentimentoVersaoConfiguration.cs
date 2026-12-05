@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
-using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -17,7 +16,6 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// </summary>
 internal sealed class TermoConsentimentoVersaoConfiguration : IEntityTypeConfiguration<TermoConsentimentoVersao>
 {
-    private const int CodigoDeContratoMaxLength = 30;
     private const int HashLength = 64;
     private const int PromovidaPorMaxLength = 255;
 
@@ -28,16 +26,13 @@ internal sealed class TermoConsentimentoVersaoConfiguration : IEntityTypeConfigu
         builder.ToTable("versoes_do_termo_consentimento", ConfigurarChecks);
         builder.HasKey(v => v.Id);
         ConfigurarConteudo(builder);
-        ConfigurarFormaDeAceiteEIntegridade(builder);
+        ConfigurarIntegridade(builder);
         ConfigurarPromocao(builder);
         ConfigurarIndices(builder);
     }
 
     private static void ConfigurarChecks(TableBuilder<TermoConsentimentoVersao> table)
     {
-        table.HasCheckConstraint(
-            "ck_versoes_do_termo_consentimento_forma_aceite",
-            $"forma_aceite IN ({SqlDosCodigosDeContrato.Lista<FormaAceite>()})");
         table.HasCheckConstraint("ck_versoes_do_termo_consentimento_numero", "numero >= 1");
     }
 
@@ -49,12 +44,8 @@ internal sealed class TermoConsentimentoVersaoConfiguration : IEntityTypeConfigu
         builder.Property(v => v.BaseLegal).IsRequired();
     }
 
-    private static void ConfigurarFormaDeAceiteEIntegridade(EntityTypeBuilder<TermoConsentimentoVersao> builder)
+    private static void ConfigurarIntegridade(EntityTypeBuilder<TermoConsentimentoVersao> builder)
     {
-        builder.Property(v => v.FormaAceite)
-            .HasMaxLength(CodigoDeContratoMaxLength)
-            .IsRequired();
-
         builder.Property(v => v.Hash)
             .HasMaxLength(HashLength)
             .IsFixedLength()

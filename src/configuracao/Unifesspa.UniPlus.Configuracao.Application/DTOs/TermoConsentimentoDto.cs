@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using System.Text.Json.Serialization;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
-using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
 /// DTO de resposta HTTP para <c>TermoConsentimento</c>, com a lista completa de
@@ -25,7 +24,6 @@ public sealed record TermoConsentimentoDto(
     string Nome,
     string? TextoRascunho,
     string? BaseLegalRascunho,
-    CodigoComRotulo<FormaAceite> FormaAceiteRascunho,
     bool Revisado,
     DateTimeOffset? RevisadoEm,
     IReadOnlyList<TermoConsentimentoVersaoDto> Versoes,

@@ -2,9 +2,7 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.Entities;
 
 using System.Text;
 
-using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
-using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
 /// Uma versão promovida e imutável de um <see cref="TermoConsentimento"/>
@@ -30,8 +28,6 @@ public sealed class TermoConsentimentoVersao : IForensicEntity
 
     public string BaseLegal { get; private init; } = null!;
 
-    public FormaAceite FormaAceite { get; private init; }
-
     public string Hash { get; private init; } = null!;
 
     public DateTimeOffset PromovidaEm { get; private init; }
@@ -50,7 +46,6 @@ public sealed class TermoConsentimentoVersao : IForensicEntity
         Numero = numero;
         Texto = conteudo.Texto;
         BaseLegal = conteudo.BaseLegal;
-        FormaAceite = conteudo.FormaAceite;
         Hash = conteudo.Hash;
         PromovidaEm = promovidaEm;
         PromovidaPor = promovidaPor;
@@ -76,32 +71,29 @@ public sealed class TermoConsentimentoVersao : IForensicEntity
         int numero,
         string texto,
         string baseLegal,
-        FormaAceite formaAceite,
         DateTimeOffset promovidaEm,
         string promovidaPor)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(numero, 1);
-        ConteudoDaVersao conteudo = ConteudoDaVersao.De(texto, baseLegal, formaAceite);
+        ConteudoDaVersao conteudo = ConteudoDaVersao.De(texto, baseLegal);
         ArgumentException.ThrowIfNullOrWhiteSpace(promovidaPor);
 
         return new TermoConsentimentoVersao(termoConsentimentoId, numero, conteudo, promovidaEm, promovidaPor);
     }
 
     /// <summary>
-    /// SHA-256 hex do conteúdo semântico da versão (texto + base legal + forma de
-    /// aceite). Cada campo entra prefixado pelo próprio tamanho em bytes UTF-8,
+    /// SHA-256 hex do conteúdo semântico da versão (texto + base legal). Cada campo entra prefixado pelo próprio tamanho em bytes UTF-8,
     /// em ordem de bytes big-endian explícita — codificação sem delimitador
     /// reservado e sem dependência da endianness do host, então nenhum conteúdo de
     /// entrada consegue produzir uma colisão de concatenação ambígua nem um hash
     /// diferente conforme a arquitetura de quem promoveu ou verificou depois.
     /// Determinístico: o mesmo conteúdo produz o mesmo hash em qualquer runtime.
     /// </summary>
-    private static string CalcularHash(string texto, string baseLegal, string formaAceiteToken)
+    private static string CalcularHash(string texto, string baseLegal)
     {
         using MemoryStream buffer = new();
         EscreverComPrefixoDeTamanho(buffer, texto);
         EscreverComPrefixoDeTamanho(buffer, baseLegal);
-        EscreverComPrefixoDeTamanho(buffer, formaAceiteToken);
 
         byte[] hash = System.Security.Cryptography.SHA256.HashData(buffer.ToArray());
         return Convert.ToHexStringLower(hash);
@@ -118,20 +110,20 @@ public sealed class TermoConsentimentoVersao : IForensicEntity
     }
 
     /// <summary>
-    /// O conteúdo da versão como é congelado: texto e base legal em NFC, a forma que o processo seletivo congela, e o hash
+    /// O conteúdo da versão como é congelado: texto e base legal em NFC e o hash
     /// calculado aqui dentro, a partir do próprio conteúdo.
     /// </summary>
-    private sealed record ConteudoDaVersao(string Texto, string BaseLegal, FormaAceite FormaAceite, string Hash)
+    private sealed record ConteudoDaVersao(string Texto, string BaseLegal, string Hash)
     {
-        public static ConteudoDaVersao De(string texto, string baseLegal, FormaAceite formaAceite)
+        public static ConteudoDaVersao De(string texto, string baseLegal)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(texto);
             ArgumentException.ThrowIfNullOrWhiteSpace(baseLegal);
 
             string textoNfc = texto.Normalize(NormalizationForm.FormC);
             string baseLegalNfc = baseLegal.Normalize(NormalizationForm.FormC);
-            string hash = CalcularHash(textoNfc, baseLegalNfc, formaAceite.Codigo());
-            return new(textoNfc, baseLegalNfc, formaAceite, hash);
+            string hash = CalcularHash(textoNfc, baseLegalNfc);
+            return new(textoNfc, baseLegalNfc, hash);
         }
     }
 }

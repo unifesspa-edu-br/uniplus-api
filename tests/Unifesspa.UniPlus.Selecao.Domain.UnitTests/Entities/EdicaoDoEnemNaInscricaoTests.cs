@@ -308,28 +308,6 @@ public sealed class EdicaoDoEnemNaInscricaoTests
             .Should().Equal(FormularioProcessoErrorCodes.EdicaoDoEnemSemClassificacaoEnem);
     }
 
-    private static TermoExigidoFormulario TermoSemFormaDeAceite() => TermoExigidoFormulario.Criar(
-            "DECLARACAO", 0,
-            new VersaoTermoEscolhida(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, "Declaração", "Texto", "Base legal", FormaAceite.ADefinir, new string('a', 64)),
-            null, Obrigatoriedade.Sempre).Value!;
-
-    [Fact(DisplayName = "Sem ENEM, o campo da edição vem antes do termo sem forma de aceite no checklist, na ordem em que a publicação recusa")]
-    public void Checklist_CampoDaEdicaoSemEnem_NaOrdemDaPublicacao()
-    {
-        ProcessoSeletivo processo = ProcessoDoEnem();
-        processo.DefinirItens([CampoDaEdicao()]).IsSuccess.Should().BeTrue();
-        processo.DefinirTermos([TermoSemFormaDeAceite()]).IsSuccess.Should().BeTrue();
-        processo.DefinirClassificacao(ClassificacaoImportadaSemEnem()).IsSuccess.Should().BeTrue();
-
-        List<string> vermelhos = [.. ChecklistDeConformidade.AvaliarConformidade(processo.Declaracao(), CadastrosDeTeste.Para(processo))
-            .Where(static i => !i.Ok).Select(static i => i.Codigo)];
-
-        CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code
-            .Should().Be(FormularioProcessoErrorCodes.EdicaoDoEnemSemClassificacaoEnem);
-        vermelhos.IndexOf("formulario_edicao_enem_sem_classificacao_enem")
-            .Should().BeGreaterThanOrEqualTo(0).And.BeLessThan(vermelhos.IndexOf("termo_exigido_sem_forma_de_aceite"));
-    }
-
     [Fact(DisplayName = "Com inscrição própria e sem formulário de inscrição, faltam o formulário e as edições")]
     public void Conformidade_SemFormularioDeInscricao_ExigeEdicoesDoEnem()
     {

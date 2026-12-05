@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
@@ -108,8 +109,8 @@ internal static class FormularioDoEnvioDeTeste
         IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>? referencias = null)
     {
         VersaoTermoEscolhida versaoDoTermo = new(
-            Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, "Termo de veracidade", "Declaro que as informações são verdadeiras.",
-            "Lei 9.784/1999", FormaAceite.RegistroSemEnderecoIp, new string('b', 64));
+            Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, new ConteudoDaVersaoDoTermo("Termo de veracidade", "Declaro que as informações são verdadeiras.",
+            "Lei 9.784/1999", new string('b', 64)));
         ProcessoSeletivo processoBase = ProcessoSeletivoConformeBuilder.Criar("PS 2026 — Submeter inscrição");
         Result itensDefinidos = processoBase.DefinirItens([ItemApelidoObrigatorio(), .. outrosItens ?? []], grupos: grupos);
         itensDefinidos.IsSuccess.Should().BeTrue(itensDefinidos.Error?.Message);
@@ -161,7 +162,7 @@ internal static class FormularioDoEnvioDeTeste
     {
         Dictionary<string, JsonElement> respostas = RespostasDoConjuntoBasico(cpf);
         respostas["APELIDO"] = JsonSerializer.SerializeToElement(apelido);
-        return new(OfertaDo(configuracao), respostas, null, [new AceiteDeTermoInput(FormularioDeTeste.CodigoDaInscricao, "TERMO_VERACIDADE", termo.VersaoId, termo.Hash)]);
+        return new(OfertaDo(configuracao), respostas, null, [new AceiteDeTermoInput(FormularioDeTeste.CodigoDaInscricao, "TERMO_VERACIDADE", termo.VersaoId, termo.Conteudo.HashVersao)]);
     }
 
     internal static Guid OfertaDo(ConfiguracaoPublicada configuracao) => configuracao.Vagas.DistribuicaoVagas[0].OfertaCursoOrigemId;

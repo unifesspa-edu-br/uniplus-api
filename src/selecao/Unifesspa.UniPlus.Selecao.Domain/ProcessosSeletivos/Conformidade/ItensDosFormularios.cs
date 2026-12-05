@@ -11,7 +11,6 @@ internal static class ItensDosFormularios
 {
     internal static IReadOnlyList<ItemConformidade> Avaliar(ConfiguracaoDeclarada configuracao) =>
     [
-        new ItemConformidade("termo_exigido_sem_forma_de_aceite", DimensaoConformidade.ColetaDeDados, "Termos do formulário: toda versão escolhida tem forma de aceite definida", PendenciasDosFormularios.PendenciaDeTermoSemFormaDeAceite(configuracao) is null),
         new ItemConformidade("formulario_inscricao_ausente", DimensaoConformidade.ColetaDeDados, "Formulários: a inscrição pelo sistema tem formulário obrigatório na fase que coleta inscrição", PendenciasDosFormularios.PendenciasDaInscricao(configuracao).Count == 0),
         new ItemConformidade("formulario_inscricao_sem_conjunto_basico", DimensaoConformidade.ColetaDeDados, "Formulários: os da inscrição coletam o conjunto básico de dados do candidato", PendenciasDosFormularios.PendenciaDoConjuntoBasico(configuracao) is null),
         new ItemConformidade("formulario_inscricao_sem_edicao_enem", DimensaoConformidade.ColetaDeDados, "Formulários: com inscrição própria e cálculo local pelo ENEM, pedem as edições a todo candidato em campo de várias escolhas", PendenciasDosFormularios.PendenciaDaEdicaoDoEnem(configuracao) is null),

@@ -5,7 +5,6 @@ using System.ComponentModel;
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
 /// Cria um termo de consentimento/declaração no catálogo (termos imunes após a publicação, UNI-REQ-0086).
@@ -22,5 +21,4 @@ public sealed record CriarTermoConsentimentoCommand(
     [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Nome,
     string? TextoRascunho = null,
-    string? BaseLegalRascunho = null,
-    [property: AceitaCodigosDe<FormaAceite>] string? FormaAceiteRascunho = null) : ICommand<Result<Guid>>;
+    string? BaseLegalRascunho = null) : ICommand<Result<Guid>>;

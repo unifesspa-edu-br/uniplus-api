@@ -800,7 +800,6 @@ configuracao.termos_de_consentimento.created_at: Interno
 configuracao.termos_de_consentimento.created_by: Pessoal
 configuracao.termos_de_consentimento.deleted_at: Interno
 configuracao.termos_de_consentimento.deleted_by: Pessoal
-configuracao.termos_de_consentimento.forma_aceite_rascunho: Interno
 configuracao.termos_de_consentimento.id: Interno
 configuracao.termos_de_consentimento.is_deleted: Interno
 configuracao.termos_de_consentimento.nome: Interno
@@ -931,7 +930,6 @@ configuracao.tipos_processo.updated_at: Interno
 configuracao.tipos_processo.updated_by: Pessoal
 configuracao.tipos_processo.xmin: Interno
 configuracao.versoes_do_termo_consentimento.base_legal: Interno
-configuracao.versoes_do_termo_consentimento.forma_aceite: Interno
 configuracao.versoes_do_termo_consentimento.hash: Interno
 configuracao.versoes_do_termo_consentimento.id: Interno
 configuracao.versoes_do_termo_consentimento.numero: Interno
@@ -2147,7 +2145,6 @@ selecao.termos_exigidos_formulario.base_legal: Interno
 selecao.termos_exigidos_formulario.codigo: Interno
 selecao.termos_exigidos_formulario.created_at: Interno
 selecao.termos_exigidos_formulario.exibicao: Interno
-selecao.termos_exigidos_formulario.forma_aceite: Interno
 selecao.termos_exigidos_formulario.formulario_id: Interno
 selecao.termos_exigidos_formulario.hash_versao: Interno
 selecao.termos_exigidos_formulario.id: Interno

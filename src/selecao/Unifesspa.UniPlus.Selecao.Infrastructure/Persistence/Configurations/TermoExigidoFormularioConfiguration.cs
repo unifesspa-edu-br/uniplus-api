@@ -21,7 +21,6 @@ public sealed class TermoExigidoFormularioConfiguration : IEntityTypeConfigurati
     private const int NomeMaxLength = 200;
     private const int TextoMaxLength = 20_000;
     private const int BaseLegalMaxLength = 500;
-    private const int FormaAceiteMaxLength = 30;
     private const int HashMaxLength = 64;
 
     public void Configure(EntityTypeBuilder<TermoExigidoFormulario> builder)
@@ -48,7 +47,6 @@ public sealed class TermoExigidoFormularioConfiguration : IEntityTypeConfigurati
         builder.Property(t => t.Nome).HasMaxLength(NomeMaxLength).IsRequired();
         builder.Property(t => t.Texto).HasMaxLength(TextoMaxLength).IsRequired();
         builder.Property(t => t.BaseLegal).HasMaxLength(BaseLegalMaxLength).IsRequired();
-        builder.Property(t => t.FormaAceite).HasMaxLength(FormaAceiteMaxLength).IsRequired();
         builder.Property(t => t.HashVersao).HasMaxLength(HashMaxLength).IsRequired();
 
         builder.Property(t => t.Exibicao)
@@ -59,7 +57,6 @@ public sealed class TermoExigidoFormularioConfiguration : IEntityTypeConfigurati
             .HasColumnType("jsonb")
             .IsRequired();
 
-        builder.Ignore(t => t.SemFormaDeAceite);
         builder.Ignore(t => t.Condicoes);
         builder.Ignore(t => t.DadosCitados);
 

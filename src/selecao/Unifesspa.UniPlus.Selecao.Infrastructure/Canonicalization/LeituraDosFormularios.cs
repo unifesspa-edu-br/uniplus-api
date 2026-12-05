@@ -259,7 +259,7 @@ internal static class LeituraDosFormularios
         }
 
         leitor.ExigirChaves(item, path, "codigo", "ordem", "termoId", "versaoId", "termoCodigo", "versaoNumero", "nome", "texto", "baseLegal",
-            "formaAceite", "hashVersao", "exibicao", "obrigatoriedade");
+            "hashVersao", "exibicao", "obrigatoriedade");
 
         DeclaracaoTermo declaracao = LerDeclaracaoDoTermo(leitor, item, path);
         return leitor.Falhou ? null : CriarTermo(leitor, item, path, (formulario, anteriores), declaracao);
@@ -314,9 +314,11 @@ internal static class LeituraDosFormularios
         leitor.Identificador(item, "versaoId", path),
         leitor.TextoNaoVazio(item, "termoCodigo", path, LimitesDoEnvelope.CodigoDoTermoNoCatalogo),
         LerNumeroDaVersao(leitor, item, path),
+        LerConteudoDoTermo(leitor, item, path));
+
+    private static ConteudoDaVersaoDoTermo LerConteudoDoTermo(LeitorEnvelope leitor, JsonObject item, string path) => new(
         leitor.TextoNaoVazio(item, "nome", path, LimitesDoEnvelope.NomeDoTermo),
         leitor.TextoNaoVazio(item, "texto", path, LimitesDoEnvelope.TextoDoTermo),
         leitor.TextoNaoVazio(item, "baseLegal", path, LimitesDoEnvelope.BaseLegalDoTermo),
-        leitor.CodigoDeContrato<FormaAceite>(item, "formaAceite", path),
         leitor.TextoNaoVazio(item, "hashVersao", path, LimitesDoEnvelope.HashDaVersaoDoTermo));
 }

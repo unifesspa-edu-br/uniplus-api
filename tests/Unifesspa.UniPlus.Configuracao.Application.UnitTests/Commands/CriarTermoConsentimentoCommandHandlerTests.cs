@@ -27,7 +27,7 @@ public sealed class CriarTermoConsentimentoCommandHandlerTests
     [Fact(DisplayName = "Cria o termo com rascunho vazio, persiste e retorna o Id")]
     public async Task Handle_RascunhoVazio_CriaEPersiste()
     {
-        CriarTermoConsentimentoCommand comando = new("Declaração de veracidade", null, null, null);
+        CriarTermoConsentimentoCommand comando = new("Declaração de veracidade", null, null);
 
         Result<Guid> resultado = await CriarTermoConsentimentoCommandHandler.Handle(
             comando, _repository, _unitOfWork, CancellationToken.None);
@@ -41,7 +41,7 @@ public sealed class CriarTermoConsentimentoCommandHandlerTests
     [Fact(DisplayName = "Comando com nome vazio falha sem persistir")]
     public async Task Handle_NomeVazio_RetornaErroSemPersistir()
     {
-        CriarTermoConsentimentoCommand comando = new(string.Empty, null, null, null);
+        CriarTermoConsentimentoCommand comando = new(string.Empty, null, null);
 
         Result<Guid> resultado = await CriarTermoConsentimentoCommandHandler.Handle(
             comando, _repository, _unitOfWork, CancellationToken.None);
@@ -59,7 +59,7 @@ public sealed class CriarTermoConsentimentoCommandHandlerTests
             .Returns(true);
 
         Result<Guid> resultado = await CriarTermoConsentimentoCommandHandler.Handle(
-            new CriarTermoConsentimentoCommand("Declaração de veracidade", null, null, null), _repository, _unitOfWork, CancellationToken.None);
+            new CriarTermoConsentimentoCommand("Declaração de veracidade", null, null), _repository, _unitOfWork, CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(TermoConsentimentoErrorCodes.CodigoJaExiste);
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<TermoConsentimento>(), Arg.Any<CancellationToken>());
@@ -75,7 +75,7 @@ public sealed class CriarTermoConsentimentoCommandHandlerTests
                 new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: RestricoesDoBanco.TermoDeConsentimentoCodigoAtivos)));
 
         Result<Guid> resultado = await CriarTermoConsentimentoCommandHandler.Handle(
-            new CriarTermoConsentimentoCommand("Declaração de veracidade", null, null, null), _repository, _unitOfWork, CancellationToken.None);
+            new CriarTermoConsentimentoCommand("Declaração de veracidade", null, null), _repository, _unitOfWork, CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(TermoConsentimentoErrorCodes.CodigoJaExiste);
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
@@ -88,7 +88,7 @@ public sealed class CriarTermoConsentimentoCommandHandlerTests
             .ThrowsAsync(new DbUpdateException("outra", new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: "ix_outro")));
 
         Func<Task> acao = () => CriarTermoConsentimentoCommandHandler.Handle(
-            new CriarTermoConsentimentoCommand("Declaração de veracidade", null, null, null), _repository, _unitOfWork, CancellationToken.None);
+            new CriarTermoConsentimentoCommand("Declaração de veracidade", null, null), _repository, _unitOfWork, CancellationToken.None);
 
         await acao.Should().ThrowAsync<DbUpdateException>();
     }

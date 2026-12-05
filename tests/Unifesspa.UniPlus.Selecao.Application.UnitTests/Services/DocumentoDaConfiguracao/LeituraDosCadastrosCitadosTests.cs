@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
@@ -185,7 +186,7 @@ public sealed class LeituraDosCadastrosCitadosTests
     {
         _dadosDoCandidato.ListarAsync(Arg.Any<CancellationToken>()).Returns(CenarioDosCriteriosDeDesempate.DadosDoCatalogo());
         _termos.ListarVersoesPorCodigoENumeroAsync(default!, default).ReturnsForAnyArgs(
-            [new VersaoTermoConsentimentoView(TermoDaConsulta, VersaoDaConsulta, "CONSULTA_DE_DADOS", 2, "Consulta", "Autorizo.", "Lei 12.711/2012", FormaAceite.RegistroSemEnderecoIp, new string('a', 64))]);
+            [new VersaoTermoConsentimentoView(TermoDaConsulta, VersaoDaConsulta, "CONSULTA_DE_DADOS", 2, new ConteudoDaVersaoDoTermo("Consulta", "Autorizo.", "Lei 12.711/2012", new string('a', 64)))]);
 
         Result<CadastrosCitadosNoDocumento> lidos = await Ler(SemCodigos with { DadosDoCandidato = ["PROFESSOR_RURAL", "INEXISTENTE"], VersoesDeTermo = [("CONSULTA_DE_DADOS", 2)] });
 

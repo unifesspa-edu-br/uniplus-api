@@ -16703,7 +16703,6 @@
           "nome",
           "texto",
           "baseLegal",
-          "formaAceite",
           "hashVersao"
         ],
         "type": "object",
@@ -16716,9 +16715,6 @@
           },
           "baseLegal": {
             "type": "string"
-          },
-          "formaAceite": {
-            "$ref": "#/components/schemas/FormaAceite"
           },
           "hashVersao": {
             "type": "string"
@@ -16730,7 +16726,6 @@
           "nome",
           "texto",
           "baseLegal",
-          "formaAceite",
           "hashVersao"
         ],
         "type": "object",
@@ -16743,9 +16738,6 @@
           },
           "baseLegal": {
             "type": "string"
-          },
-          "formaAceite": {
-            "$ref": "#/components/schemas/FormaAceite"
           },
           "hashVersao": {
             "type": "string"
@@ -21385,7 +21377,7 @@
       },
       "DocumentoDaConfiguracaoFormularioTermoExigido": {
         "title": "Termo exigido pelo formul\u00E1rio",
-        "description": "Um termo de consentimento que o candidato aceita, apontando uma vers\u00E3o publicada do cat\u00E1logo. Nome, texto, base legal e forma de aceite v\u00EAm da vers\u00E3o e n\u00E3o se declaram aqui.",
+        "description": "Um termo de consentimento que o candidato aceita, apontando uma vers\u00E3o publicada do cat\u00E1logo. Nome, texto, base legal e resumo v\u00EAm da vers\u00E3o e n\u00E3o se declaram aqui.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -23747,30 +23739,6 @@
         ],
         "type": "string",
         "description": "- \u0060DOCUMENTO_DO_EDITAL\u0060: Documento do edital \u2014 Documento principal do edital.\n- \u0060ANEXO_DO_EDITAL\u0060: Anexo do edital \u2014 Documento que acompanha o edital.\n- \u0060DOCUMENTO_DE_ATO\u0060: Documento de ato \u2014 Documento de um ato do processo."
-      },
-      "FormaAceite": {
-        "required": [
-          "codigo",
-          "rotulo"
-        ],
-        "type": "object",
-        "properties": {
-          "codigo": {
-            "$ref": "#/components/schemas/FormaAceiteCodigo"
-          },
-          "rotulo": {
-            "type": "string"
-          }
-        }
-      },
-      "FormaAceiteCodigo": {
-        "enum": [
-          "A_DEFINIR",
-          "REGISTRO_SEM_ENDERECO_IP",
-          "REGISTRO_COM_ENDERECO_IP"
-        ],
-        "type": "string",
-        "description": "Como o candidato registra o aceite de um termo de consentimento ou declara\u00E7\u00E3o.\n\n- \u0060A_DEFINIR\u0060: A definir \u2014 Forma ainda n\u00E3o definida; a publica\u00E7\u00E3o de um processo recusa termo exigido nesta forma.\n- \u0060REGISTRO_SEM_ENDERECO_IP\u0060: Registro digital sem o endere\u00E7o IP \u2014 O aceite \u00E9 registrado no sistema sem guardar o endere\u00E7o IP do candidato.\n- \u0060REGISTRO_COM_ENDERECO_IP\u0060: Registro digital com o endere\u00E7o IP \u2014 O aceite \u00E9 registrado no sistema guardando o endere\u00E7o IP do candidato."
       },
       "FormaDeAvaliacao": {
         "required": [

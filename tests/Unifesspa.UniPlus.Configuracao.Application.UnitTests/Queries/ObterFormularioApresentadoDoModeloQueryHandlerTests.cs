@@ -139,17 +139,7 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
             3,
             termo.Id,
             versao.Id,
-            new ConteudoDoTermoDto(termo.Nome, versao.Texto, versao.BaseLegal, CodigoComRotulo<FormaAceite>.De(FormaAceite.RegistroSemEnderecoIp), versao.Hash)));
-    }
-
-    [Fact(DisplayName = "O conteúdo do termo serializa a forma de aceite com código e rótulo")]
-    public void ConteudoDoTermo_Serializado_ExibeCodigoERotulo()
-    {
-        ConteudoDoTermoDto conteudo = new("Termo", "Texto", "Base", CodigoComRotulo<FormaAceite>.De(FormaAceite.RegistroSemEnderecoIp), "hash");
-        using JsonDocument json = JsonDocument.Parse(JsonSerializer.Serialize(conteudo, JsonSerializerOptions.Web));
-        JsonElement forma = json.RootElement.GetProperty("formaAceite");
-        forma.GetProperty("codigo").GetString().Should().Be("REGISTRO_SEM_ENDERECO_IP");
-        forma.GetProperty("rotulo").GetString().Should().NotBeNullOrWhiteSpace();
+            new ConteudoDoTermoDto(termo.Nome, versao.Texto, versao.BaseLegal, versao.Hash)));
     }
 
     [Fact(DisplayName = "A versão do termo que não está mais no catálogo é defeito do cadastro, não estado a esconder")]
@@ -234,7 +224,7 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
     private static TermoConsentimento TermoPromovido(out TermoConsentimentoVersao versao)
     {
         DateTimeOffset agora = new(2027, 1, 1, 12, 0, 0, TimeSpan.Zero);
-        TermoConsentimento termo = TermoConsentimento.Criar("Termo LGPD", "Texto do termo", "Lei 13.709/2018", "REGISTRO_SEM_ENDERECO_IP").Value!;
+        TermoConsentimento termo = TermoConsentimento.Criar("Termo LGPD", "Texto do termo", "Lei 13.709/2018").Value!;
         termo.MarcarRevisado("usuario.revisor", agora).IsSuccess.Should().BeTrue();
         versao = termo.Promover("usuario.promotor", agora).Value!;
         return termo;

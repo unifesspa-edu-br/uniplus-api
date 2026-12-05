@@ -104,5 +104,5 @@ public sealed record PaginaDoFormularioDto(
     ApresentacaoDaPaginaDto Apresentacao,
     IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>>? Exibicao);
 
-/// <summary>O conteúdo congelado da versão do termo: o nome, o texto, a base legal, a forma de aceite e o hash.</summary>
-public sealed record ConteudoDoTermoDto(string Nome, string Texto, string BaseLegal, CodigoComRotulo<FormaAceite> FormaAceite, string HashVersao);
+/// <summary>O conteúdo congelado da versão do termo: o nome, o texto, a base legal e o hash.</summary>
+public sealed record ConteudoDoTermoDto(string Nome, string Texto, string BaseLegal, string HashVersao);
