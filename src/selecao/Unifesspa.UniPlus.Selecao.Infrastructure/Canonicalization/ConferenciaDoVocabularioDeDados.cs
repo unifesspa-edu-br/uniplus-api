@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -142,7 +143,7 @@ internal static class ConferenciaDoVocabularioDeDados
         }
 
         // A modalidade do candidato e a opção pelas cotas saem da oferta, e o encoder não as grava.
-        if (DerivacoesDaOferta.Deriva(config.CodigoDado))
+        if (FatosDerivadosDaOferta.Dados.Contains(config.CodigoDado))
         {
             return Malformado("'calculosDosDados': um dado derivado da oferta de vagas não pode ser gravado.");
         }

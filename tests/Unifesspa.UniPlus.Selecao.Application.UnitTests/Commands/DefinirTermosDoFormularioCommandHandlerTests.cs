@@ -73,7 +73,7 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
     private static Task<Result> HandleAsync(Mocks mocks, ProcessoSeletivo processo, params TermoExigidoInput[] termos) =>
         DefinirTermosDoFormularioCommandHandler.Handle(
             new DefinirTermosDoFormularioCommand(processo.Id, PapelDoFormularioDeTeste.Habilitacao.Codigo(), termos),
-            mocks.Repository, mocks.DadoCandidatoReader, mocks.TermoReader, mocks.UnitOfWork, CancellationToken.None);
+            mocks.Repository, mocks.DadoCandidatoReader, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), mocks.TermoReader, mocks.UnitOfWork, CancellationToken.None);
 
     private static ProcessoSeletivo ProcessoQueColetaCorRaca() => ProcessoQueColeta(ItemCorRaca());
 
@@ -289,7 +289,7 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
     private static Task<Result> HandleSemListaAsync(Mocks mocks, Guid processoId) =>
         DefinirTermosDoFormularioCommandHandler.Handle(
             new DefinirTermosDoFormularioCommand(processoId, PapelDoFormularioDeTeste.Habilitacao.Codigo(), null),
-            mocks.Repository, mocks.DadoCandidatoReader, mocks.TermoReader, mocks.UnitOfWork, CancellationToken.None);
+            mocks.Repository, mocks.DadoCandidatoReader, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), mocks.TermoReader, mocks.UnitOfWork, CancellationToken.None);
 
     private static async Task ConferirQueNadaFoiLidoNemGravadoAsync(Mocks mocks)
     {

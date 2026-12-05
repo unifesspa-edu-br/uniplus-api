@@ -28,7 +28,7 @@ public static class DefinirFormularioCommandHandler
     public static async Task<Result> Handle(
         DefinirFormularioCommand command,
         IProcessoSeletivoRepository processoSeletivoRepository,
-        IDadoCandidatoReader dadoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
@@ -41,14 +41,14 @@ public static class DefinirFormularioCommandHandler
             .ObterAsync(processoSeletivoRepository, command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         return obtido.IsFailure
             ? Result.Failure(obtido.Error!)
-            : await DefinirESalvarAsync(command, obtido.Value!, dadoCandidatoReader, unitOfWork, cancellationToken).ConfigureAwait(false);
+            : await DefinirESalvarAsync(command, obtido.Value!, dadoCandidatoReader, modalidadeReader, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> DefinirESalvarAsync(
-        DefinirFormularioCommand command, ProcessoSeletivo processo, IDadoCandidatoReader dadoCandidatoReader, IUnitOfWork unitOfWork,
+        DefinirFormularioCommand command, ProcessoSeletivo processo, IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader, IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
-        Result definido = await DefinirAsync(command, processo, dadoCandidatoReader, cancellationToken).ConfigureAwait(false);
+        Result definido = await DefinirAsync(command, processo, dadoCandidatoReader, modalidadeReader, cancellationToken).ConfigureAwait(false);
         if (definido.IsSuccess)
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
@@ -58,7 +58,7 @@ public static class DefinirFormularioCommandHandler
     }
 
     private static async Task<Result> DefinirAsync(
-        DefinirFormularioCommand command, ProcessoSeletivo processo, IDadoCandidatoReader dadoCandidatoReader, CancellationToken cancellationToken)
+        DefinirFormularioCommand command, ProcessoSeletivo processo, IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader, CancellationToken cancellationToken)
     {
         Result<CodigoDoFormulario> codigo = CodigoDoFormulario.Criar(command.FormularioCodigo);
         if (codigo.IsFailure)
@@ -67,15 +67,15 @@ public static class DefinirFormularioCommandHandler
         }
 
         (FormularioDeclarado declarado, List<FieldError> recusasDaDeclaracao) = FormularioDeclarado.Declarar(codigo.Value!, command.FaseId, command.Obrigatorio);
-        return await LerEGravarAsync(command, declarado, recusasDaDeclaracao, processo, dadoCandidatoReader, cancellationToken).ConfigureAwait(false);
+        return await LerEGravarAsync(command, declarado, recusasDaDeclaracao, processo, dadoCandidatoReader, modalidadeReader, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>As recusas da declaração, as das páginas e as da estrutura acumulam no mesmo <c>errors[]</c>, nessa ordem (ADR-0125).</summary>
     private static async Task<Result> LerEGravarAsync(
         DefinirFormularioCommand command, FormularioDeclarado declarado, List<FieldError> recusasDaDeclaracao, ProcessoSeletivo processo,
-        IDadoCandidatoReader dadoCandidatoReader, CancellationToken cancellationToken)
+        IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader, CancellationToken cancellationToken)
     {
-        FormularioLido lido = await LerAsync(command, declarado, processo, dadoCandidatoReader, cancellationToken).ConfigureAwait(false);
+        FormularioLido lido = await LerAsync(command, declarado, processo, dadoCandidatoReader, modalidadeReader, cancellationToken).ConfigureAwait(false);
         return recusasDaDeclaracao.Count > 0 || lido.Erros.Count > 0 || lido.RecusasDoVinculoNovo.Count > 0
             ? Result.ValidationFailure([.. recusasDaDeclaracao, .. lido.Erros, .. ConferirEstrutura(command, declarado, processo, lido), .. lido.RecusasDoVinculoNovo])
             : Gravar(command, declarado, processo, lido);
@@ -87,7 +87,7 @@ public static class DefinirFormularioCommandHandler
     /// básicos, a primeira: o que nasce agora nasce também com os itens dela.
     /// </summary>
     private static async Task<FormularioLido> LerAsync(
-        DefinirFormularioCommand command, FormularioDeclarado declarado, ProcessoSeletivo processo, IDadoCandidatoReader dadoCandidatoReader, CancellationToken cancellationToken)
+        DefinirFormularioCommand command, FormularioDeclarado declarado, ProcessoSeletivo processo, IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader, CancellationToken cancellationToken)
     {
         bool guardaOConjuntoBasico = ConjuntoBasicoNaInscricao.Guarda(processo.Declaracao(), declarado);
         (IReadOnlyList<PaginaDoFormularioInput>? entradas, List<FieldError> daSecao) = guardaOConjuntoBasico && command.Paginas is { } enviadas
@@ -98,7 +98,7 @@ public static class DefinirFormularioCommandHandler
         IReadOnlyList<DadoCandidatoView> catalogo = criaInscricao || lidas.Exibicoes.Any(static e => e is not null)
             ? await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false)
             : [];
-        return LerContraOCatalogo(command, declarado, processo, new PaginasEmLeitura(lidas, daSecao, criaInscricao), ContextoDoCatalogo.De(processo, catalogo));
+        return LerContraOCatalogo(command, declarado, processo, new PaginasEmLeitura(lidas, daSecao, criaInscricao), ContextoDoCatalogo.De(processo, catalogo, await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false)));
     }
 
     private static FormularioLido LerContraOCatalogo(

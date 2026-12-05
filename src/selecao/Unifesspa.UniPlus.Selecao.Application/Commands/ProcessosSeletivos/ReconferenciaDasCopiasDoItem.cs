@@ -46,12 +46,13 @@ internal static class ReconferenciaDasCopiasDoItem
     /// lote (ADR-0125).
     /// </summary>
     public static Result<CopiasConferidas> Conferir(
-        ProcessoSeletivo processo, IReadOnlyList<DadoCandidatoView> catalogoDeDados, IReadOnlySet<string>? dadosJaColetados)
+        ProcessoSeletivo processo, IReadOnlyList<DadoCandidatoView> catalogoDeDados, IReadOnlySet<string>? dadosJaColetados,
+        IReadOnlyDictionary<string, string>? descricoesDasModalidades = null)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(catalogoDeDados);
 
-        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, catalogoDeDados);
+        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, catalogoDeDados, descricoesDasModalidades);
 
         return DadoNaoColetavel(processo, contexto)
             ? Result<CopiasConferidas>.Success(new CopiasConferidas(new Dictionary<string, CopiaDoItemNoCatalogo>(), Nenhum))

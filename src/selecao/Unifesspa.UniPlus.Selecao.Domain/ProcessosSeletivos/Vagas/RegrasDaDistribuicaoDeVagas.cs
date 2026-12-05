@@ -98,11 +98,15 @@ public static class RegrasDaDistribuicaoDeVagas
     // recusa se um código hoje referenciado por condição viva deixaria de existir.
     private static DomainError? ModalidadeCitadaPorExigenciaViva(
         ConfiguracaoDeclarada configuracao, DadosDeModalidade dadosDeModalidade, HashSet<string> novosCodigos) =>
-        dadosDeModalidade.Codigos.Any(dado => ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, dado, novosCodigos))
+        dadosDeModalidade.Codigos.Select(dado => ReferenciasVivas.PrimeiroValorRemovido(configuracao, dado, novosCodigos))
+            .FirstOrDefault(static codigo => codigo is not null) is { } codigo
             ? new DomainError(
                 "ProcessoSeletivo.ModalidadeReferenciadaPorExigenciaViva",
-                "Existe condição de gatilho documental referenciando um código de modalidade que deixaria de ser ofertado — ajuste ou remova a condição antes de redefinir a distribuição de vagas.")
+                $"Uma condição do formulário ou de um documento cita a modalidade '{DescricaoDaModalidade(configuracao, codigo)}', que deixaria de ser ofertada. Ajuste ou remova a condição antes de redefinir a distribuição de vagas.")
             : null;
+
+    private static string DescricaoDaModalidade(ConfiguracaoDeclarada configuracao, string codigo) =>
+        ModalidadesOfertadas(configuracao).FirstOrDefault(modalidade => modalidade.Codigo == codigo)?.CodigoENome ?? codigo;
 
     // Só vale com distribuição gravada: sem ela a pendência é a da distribuição ausente, e com
     // ao menos uma oferta o único número que a supera é 2.

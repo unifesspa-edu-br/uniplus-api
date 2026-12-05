@@ -113,6 +113,6 @@ public sealed class ObterFormularioApresentadoDoRascunhoTests
         catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(dadosDoCatalogo));
 
         return ObterFormularioApresentadoDoRascunhoQueryHandler.Handle(
-            new ObterFormularioApresentadoDoRascunhoQuery(processo.Id, formularioCodigo), repositorio, catalogo, new ResolvedorFusoDeTeste(), CancellationToken.None);
+            new ObterFormularioApresentadoDoRascunhoQuery(processo.Id, formularioCodigo), repositorio, catalogo, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), new ResolvedorFusoDeTeste(), CancellationToken.None);
     }
 }

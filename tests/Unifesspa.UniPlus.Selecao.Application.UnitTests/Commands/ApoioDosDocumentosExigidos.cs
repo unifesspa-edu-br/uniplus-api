@@ -69,7 +69,7 @@ internal static class ApoioDosDocumentosExigidos
         DefinirDocumentosExigidosCommandHandler.Handle(
             command,
             mocks.Repository,
-            new CadastrosDosDocumentosExigidos(mocks.TipoDocumentoReader, mocks.DadoCandidatoReader, mocks.Modelos),
+            new CadastrosDosDocumentosExigidos(mocks.TipoDocumentoReader, mocks.DadoCandidatoReader, mocks.Modelos, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>()),
             mocks.UnitOfWork,
             CancellationToken.None);
 

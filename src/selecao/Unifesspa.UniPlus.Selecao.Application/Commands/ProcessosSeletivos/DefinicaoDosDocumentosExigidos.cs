@@ -90,7 +90,7 @@ internal static class DefinicaoDosDocumentosExigidos
                 .ToDictionary(static m => m.Id);
         bool existeGatilho = RegrasDeComprovacaoInformadas.ExisteGatilho(regrasParaDados) || RegrasDeComprovacaoInformadas.ExisteDadoComprovado(entradas);
         DadosDoGatilho? dados = existeGatilho
-            ? await DadosDoGatilho.LerAsync(processo, cadastros.Dados, cancellationToken).ConfigureAwait(false)
+            ? await DadosDoGatilho.LerAsync(processo, cadastros.Dados, cadastros.Modalidades, cancellationToken).ConfigureAwait(false)
             : null;
         return new ContextoDaMontagemDasExigencias(processo, cadastros.TiposDeDocumento, modelos, dados, new ReconhecimentoDasExigencias(processo.DocumentosExigidos, mantidas, entradas));
     }

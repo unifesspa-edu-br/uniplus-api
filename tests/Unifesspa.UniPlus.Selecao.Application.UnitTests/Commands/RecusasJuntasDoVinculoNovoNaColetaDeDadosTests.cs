@@ -189,7 +189,7 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
         reader.ListarAsync(Arg.Any<CancellationToken>()).Returns(catalogo);
         return DefinirFormularioCommandHandler.Handle(
             new DefinirFormularioCommand(processo.Id, PapelDoFormularioDeTeste.Inscricao.Codigo(), faseId, null, true, paginas),
-            repository, reader, unitOfWork ?? Substitute.For<IUnitOfWork>(), CancellationToken.None);
+            repository, reader, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), unitOfWork ?? Substitute.For<IUnitOfWork>(), CancellationToken.None);
     }
 
     private static PaginaDoFormularioInput SecaoQueCitaBaixaRenda(string titulo = "Dados") =>

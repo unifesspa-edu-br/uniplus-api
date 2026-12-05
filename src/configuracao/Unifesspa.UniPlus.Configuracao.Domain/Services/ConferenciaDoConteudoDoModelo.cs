@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Services;
 
 /// <summary>
 /// As regras do conteúdo do modelo de formulário, as mesmas do formulário do processo, aplicadas por
@@ -230,6 +231,10 @@ public static class ConferenciaDoConteudoDoModelo
         GrupoDoGrafo[] grupos = [.. conteudo.Grupos.Select(static g => new GrupoDoGrafo(
             g.Codigo, g.Ordem, g.PaginaCodigo, g.DadosCitados, [.. g.Subitens.OrderBy(static s => s.Ordem).Select(ParaGrafo)]))];
         HashSet<string> pressupostos = new(conteudo.Pressupostos, StringComparer.Ordinal);
+        if (!derivacoes.ContainsKey(ModalidadeDoCandidato.Dado))
+        {
+            pressupostos.Add(ModalidadeDoCandidato.Dado);
+        }
 
         return NoConteudoDoGrafo(GrafoDoFormulario.ValidarColeta(itens, paginas, pressupostos, derivacoes, grupos))
             ?? ConferirCitacoesDosTermosEDosDocumentos(conteudo, GrafoDoFormulario.Dependencias(itens, pressupostos, derivacoes))

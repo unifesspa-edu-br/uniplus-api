@@ -19,7 +19,7 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.CenarioDaA
 
 /// <summary>
 /// Os grupos de documentos do modelo na aplicação ao processo: o grupo vira uma regra de quantidade mínima
-/// de itens com os documentos que valem, o grupo sem documento que valha sai da cópia, e a recusa do processo
+/// de itens com os documentos que valem, e a recusa do processo
 /// volta com o caminho do grupo no modelo.
 /// </summary>
 public sealed class AplicarModeloFormularioGruposDeDocumentosTests
@@ -72,8 +72,8 @@ public sealed class AplicarModeloFormularioGruposDeDocumentosTests
         RegraDoGrupoCopiado().QuantidadeMinima.Should().Be(RegraDeComprovacao.QuantidadeMinimaPadrao);
     }
 
-    [Fact(DisplayName = "O grupo cujo único documento se multiplica por opção que o processo não oferece sai da cópia, e o grupo que ainda tem documento fica")]
-    public async Task Handle_GrupoSemDocumentoQueValha_SaiDaCopia()
+    [Fact(DisplayName = "O grupo cujo documento não tem opções ofertadas é recusado no caminho do documento")]
+    public async Task Handle_GrupoSemOpcaoOfertada_RecusaDocumento()
     {
         _cenario.FaseDoCronograma("INSCRICAO");
         _cenario.DeclararAtendimentoEspecializado();
@@ -83,8 +83,9 @@ public sealed class AplicarModeloFormularioGruposDeDocumentosTests
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(ModeloComGrupos(semDocumentoQueValha, comDocumento));
 
-        resultado.IsSuccess.Should().BeTrue(Recusas(resultado));
-        RegraDoGrupoCopiado().Itens.Should().ContainSingle();
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ($"{CaminhoDoGrupo}.documentos[0]", "ProcessoSeletivo.DadoColetadoSemValoresOfertados"));
+        await _cenario.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "O grupo com menos documentos que a quantidade mínima é recusado no caminho da quantidade do grupo, e nada é gravado")]

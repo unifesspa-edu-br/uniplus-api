@@ -31,7 +31,7 @@ internal sealed class DerivacaoInformada
         _regras = [.. (entrada.Regras ?? []).Select(RegraDeDerivacaoInformada.De)];
         _recusasDeForma = [.. ConfiguracaoDerivacaoDado.ValidarFormaBasica(
             entrada.CodigoDado, entrada.Regras is null ? null : [.. entrada.Regras.Select(static r => (r.Ordem, r.Contribui))])];
-        bool daOferta = entrada.CodigoDado is { } codigo && DerivacoesDaOferta.Deriva(codigo);
+        bool daOferta = entrada.CodigoDado is { } codigo && FatosDerivadosDaOferta.Dados.Contains(codigo);
         if (daOferta)
         {
             _recusasDeForma.Add(new("codigoDado", DerivacoesDaOferta.RecusaDeConfiguracao()));

@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
@@ -84,7 +85,7 @@ internal static class AplicacaoDeModeloDeFormulario
 
         erros.AddRange(CodigosDeOutrosFormularios(configuracao, copia, existente));
         erros.AddRange(copia.DerivacoesNovas
-            .Where(static c => DerivacoesDaOferta.Deriva(c.CodigoDado))
+            .Where(static c => FatosDerivadosDaOferta.Dados.Contains(c.CodigoDado))
             .Select(static c => new FieldError("derivacoes", DerivacoesDaOferta.RecusaDeConfiguracao())));
 
         erros.AddRange(DerivacoesRepetidas(configuracao, copia));

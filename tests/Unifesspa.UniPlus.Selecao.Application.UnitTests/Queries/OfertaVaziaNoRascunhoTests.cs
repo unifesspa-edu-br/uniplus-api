@@ -36,7 +36,7 @@ public sealed class OfertaVaziaNoRascunhoTests
 
         Result<PreVisualizacaoDoProcessoDto> resultado = await PreVisualizarProcessoSeletivoQueryHandler.Handle(
             new PreVisualizarProcessoSeletivoQuery(processo.Id, new PreVisualizacaoDoProcessoInput(null, null, null, null)),
-            repository, CatalogoComODado(), CancellationToken.None);
+            repository, CatalogoComODado(), Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         resultado.Value!.Formularios.SelectMany(static f => f.Itens).Should().ContainSingle(i => i.DadoCodigo == Dado);
@@ -49,7 +49,7 @@ public sealed class OfertaVaziaNoRascunhoTests
 
         Result<FormularioApresentadoDoProcessoDto> resultado = await ObterFormularioApresentadoDoRascunhoQueryHandler.Handle(
             new ObterFormularioApresentadoDoRascunhoQuery(processo.Id, PapelDoFormularioDeTeste.Habilitacao.Codigo()),
-            RepositorioDo(processo), CatalogoComODado(), new ResolvedorFusoDeTeste(), CancellationToken.None);
+            RepositorioDo(processo), CatalogoComODado(), Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), new ResolvedorFusoDeTeste(), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         resultado.Value!.Formulario.Coleta.Itens.Should().ContainSingle(c => c.DadoCodigo == Dado)

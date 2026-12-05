@@ -54,7 +54,7 @@ internal static class ApoioDaDefinicaoDasRegrasDeDerivacao
 
     internal static Task<Result> HandleAsync(Mocks mocks, DefinirRegrasDerivacaoCommand command) =>
         DefinirRegrasDerivacaoCommandHandler.Handle(
-            command, mocks.Repository, mocks.DadoCandidatoReader, mocks.UnitOfWork, CancellationToken.None);
+            command, mocks.Repository, mocks.DadoCandidatoReader, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), mocks.UnitOfWork, CancellationToken.None);
 
     internal static IReadOnlyList<DadoCandidatoView> VocabularioSeed() =>
     [

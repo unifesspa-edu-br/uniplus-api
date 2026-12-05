@@ -29,7 +29,7 @@ public static class DefinirTermosDoFormularioCommandHandler
     public static async Task<Result> Handle(
         DefinirTermosDoFormularioCommand command,
         IProcessoSeletivoRepository processoSeletivoRepository,
-        IDadoCandidatoReader dadoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader,
         ITermoConsentimentoReader termoConsentimentoReader,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
@@ -44,13 +44,13 @@ public static class DefinirTermosDoFormularioCommandHandler
             .ObterAsync(processoSeletivoRepository, command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         return obtido.IsFailure
             ? Result.Failure(obtido.Error!)
-            : await DefinirAsync(command, obtido.Value!, dadoCandidatoReader, termoConsentimentoReader, unitOfWork, cancellationToken).ConfigureAwait(false);
+            : await DefinirAsync(command, obtido.Value!, dadoCandidatoReader, modalidadeReader, termoConsentimentoReader, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> DefinirAsync(
         DefinirTermosDoFormularioCommand command,
         ProcessoSeletivo processo,
-        IDadoCandidatoReader dadoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader,
         ITermoConsentimentoReader termoConsentimentoReader,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
@@ -61,7 +61,7 @@ public static class DefinirTermosDoFormularioCommandHandler
         }
 
         TermosResolvidosNoCatalogo resolvidos =
-            await ResolverNoCatalogoAsync(termos, processo, dadoCandidatoReader, termoConsentimentoReader, cancellationToken).ConfigureAwait(false);
+            await ResolverNoCatalogoAsync(termos, processo, dadoCandidatoReader, modalidadeReader, termoConsentimentoReader, cancellationToken).ConfigureAwait(false);
         return resolvidos.Erros.Count > 0
             ? Result.ValidationFailure(resolvidos.Erros)
             : await GravarAsync(command, processo, resolvidos, unitOfWork, cancellationToken).ConfigureAwait(false);
@@ -80,7 +80,7 @@ public static class DefinirTermosDoFormularioCommandHandler
     private static async Task<TermosResolvidosNoCatalogo> ResolverNoCatalogoAsync(
         IReadOnlyList<TermoExigidoInput?> entradas,
         ProcessoSeletivo processo,
-        IDadoCandidatoReader dadoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader,
         ITermoConsentimentoReader termoConsentimentoReader,
         CancellationToken cancellationToken)
     {
@@ -88,7 +88,8 @@ public static class DefinirTermosDoFormularioCommandHandler
         IReadOnlyList<VersaoTermoConsentimentoView> versoes = await termoConsentimentoReader
             .ListarVersoesAsync([.. entradas.OfType<TermoExigidoInput>().Select(static t => t.Termo?.VersaoId).OfType<Guid>().Distinct()], cancellationToken)
             .ConfigureAwait(false);
-        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false));
+        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false),
+            await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false));
         (List<TermoExigidoFormulario> termos, List<FieldError> erros) =
             EscritaDosTermos.Resolver(lidos, contexto, versoes.ToDictionary(static v => v.VersaoId), UniversoDeDados(processo));
         return new TermosResolvidosNoCatalogo(contexto, termos, erros);

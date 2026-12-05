@@ -117,7 +117,7 @@ internal sealed class CenarioDeFormularioPublicado
         await using UniPlusDbContext rascunhoContext = _fixture.CreateDbContext();
         Result<FormularioApresentadoDoProcessoDto> rascunho = await ObterFormularioApresentadoDoRascunhoQueryHandler.Handle(
             new ObterFormularioApresentadoDoRascunhoQuery(processoId, FormulariosDoProcessoDeTeste.Inscricao),
-            ProcessoSeletivoRepositoryDeTeste.Criar(rascunhoContext), leitor, FusoInstitucionalDeTeste(), CancellationToken.None);
+            ProcessoSeletivoRepositoryDeTeste.Criar(rascunhoContext), leitor, Substitute.For<IModalidadeReader>(), FusoInstitucionalDeTeste(), CancellationToken.None);
 
         rascunho.IsSuccess.Should().BeTrue(rascunho.Error?.Message);
         return rascunho.Value!;

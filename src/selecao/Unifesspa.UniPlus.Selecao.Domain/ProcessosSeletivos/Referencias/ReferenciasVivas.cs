@@ -60,28 +60,19 @@ public static class ReferenciasVivas
     /// um valor hoje referenciado por uma condição viva — redefinir preservando (ou
     /// ampliando) a oferta é sempre aceito.
     /// </summary>
-    internal static bool ReferenciaDinamicaSeriaInvalidada(ConfiguracaoDeclarada configuracao, string dado, HashSet<string> novosCodigosValidos)
+    internal static bool ReferenciaDinamicaSeriaInvalidada(ConfiguracaoDeclarada configuracao, string dado, HashSet<string> novosCodigosValidos) =>
+        PrimeiroValorRemovido(configuracao, dado, novosCodigosValidos) is not null;
+
+    internal static string? PrimeiroValorRemovido(ConfiguracaoDeclarada configuracao, string dado, HashSet<string> novosCodigosValidos) =>
+        CondicoesVivas(configuracao)
+            .Where(condicao => string.Equals(condicao.Dado, dado, StringComparison.Ordinal))
+            .SelectMany(static condicao => ValoresCitados(condicao.Valor))
+            .FirstOrDefault(valor => !novosCodigosValidos.Contains(valor));
+
+    private static IEnumerable<string> ValoresCitados(JsonElement valor) => valor.ValueKind switch
     {
-        // Uma opção removida que qualquer predicado vivo ainda cita faria o edital congelar uma
-        // condição que nunca se satisfaz.
-        foreach ((string dadoCitado, JsonElement valor) in CondicoesVivas(configuracao))
-        {
-            if (!string.Equals(dadoCitado, dado, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            if (ContemValorRemovido(valor, novosCodigosValidos)) return true;
-        }
-
-        return false;
-    }
-    private static bool ContemValorRemovido(JsonElement valor, HashSet<string> novosCodigosValidos)
-    {
-        IEnumerable<string?> valores = valor.ValueKind == JsonValueKind.Array
-            ? valor.EnumerateArray().Select(static v => v.GetString())
-            : [valor.ValueKind == JsonValueKind.String ? valor.GetString() : null];
-        return valores.Any(v => v is not null && !novosCodigosValidos.Contains(v));
-    }
-
+        JsonValueKind.Array => valor.EnumerateArray().Select(static item => item.GetString()).OfType<string>(),
+        JsonValueKind.String => [valor.GetString()!],
+        _ => [],
+    };
 }

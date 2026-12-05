@@ -52,7 +52,7 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
         IEnumerable<string> fechamento = citados.Concat(aCopiar
             .SelectMany(static d => d.Regras ?? []).SelectMany(static r => r.Quando ?? []).SelectMany(static c => c).Select(static c => c.Dado));
         return processo.DistribuicaoVagas.Count == 0
-            && fechamento.Any(c => contexto.Dados.TryGetValue(c, out DadoCandidatoView? dado) && dado.FonteValoresValor == FonteValoresDado.Modalidade)
+            && fechamento.Any(VocabularioDeDados.ComValoresDeModalidade(contexto.Dados.Values).Contem)
                 ? new FieldError(PosicaoNoModelo.Campo, new DomainError(
                     AplicacaoDeModeloErrorCodes.SemDistribuicaoDeVagas,
                     "O modelo cita a modalidade de concorrência, que depende da distribuição de vagas do processo; defina a distribuição de vagas antes."))
@@ -96,7 +96,7 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
     private Visita Mantida(string codigo, ConfiguracaoDerivacaoDado derivado)
     {
         relatorio.Mantidas.Add(codigo);
-        return new Visita(null, null, DerivacoesDaOferta.Deriva(codigo) ? derivado.DadosCitados : []);
+        return new Visita(null, null, FatosDerivadosDaOferta.Dados.Contains(codigo) ? derivado.DadosCitados : []);
     }
 
     private Visita DoCatalogo(string codigo, IReadOnlyDictionary<string, IReadOnlyList<RegraDerivacao>> regrasPadrao)
@@ -107,7 +107,7 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
         }
 
         // A modalidade sem modalidade ofertada: a recusa é a da distribuição de vagas que falta.
-        if (DerivacoesDaOferta.Deriva(codigo))
+        if (FatosDerivadosDaOferta.Dados.Contains(codigo))
         {
             return Visita.Ignorada;
         }
@@ -143,7 +143,7 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
 
     private static Dictionary<string, ConfiguracaoDerivacaoDado> DerivadosDoProcesso(ProcessoSeletivo processo) =>
         processo.DerivacoesEfetivas()
-            .Where(r => DerivacoesDaOferta.Deriva(r.CodigoDado)
+            .Where(r => FatosDerivadosDaOferta.Dados.Contains(r.CodigoDado)
                 || processo.RegrasDerivacao.Any(g => string.Equals(g.CodigoDado, r.CodigoDado, StringComparison.Ordinal)))
             .ToDictionary(static r => r.CodigoDado, StringComparer.Ordinal);
 

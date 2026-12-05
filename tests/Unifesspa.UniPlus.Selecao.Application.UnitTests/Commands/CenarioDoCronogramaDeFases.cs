@@ -52,6 +52,8 @@ internal sealed class CenarioDoCronogramaDeFases
 
     public IDadoCandidatoReader DadoCandidatoReader { get; } = Substitute.For<IDadoCandidatoReader>();
 
+    public IModalidadeReader Modalidades { get; } = Substitute.For<IModalidadeReader>();
+
     public ITipoAtoPublicadoReader TipoAtoPublicadoReader { get; } = Substitute.For<ITipoAtoPublicadoReader>();
 
     public IRegistroCodecsEnvelope Codecs { get; } = Substitute.For<IRegistroCodecsEnvelope>();
@@ -181,7 +183,7 @@ internal sealed class CenarioDoCronogramaDeFases
     }
 
     private DefinicaoDoCronogramaDeFases DefinicaoSobre(IProcessoSeletivoRepository repositorio) => new(
-        new MontagemDasFases(TipoFaseReader, UnidadeResponsavel, TipoBancaReader, CategoriaDocumentoReader, RegraCatalogoReader, DadoCandidatoReader),
+        new MontagemDasFases(TipoFaseReader, UnidadeResponsavel, TipoBancaReader, CategoriaDocumentoReader, RegraCatalogoReader, DadoCandidatoReader, Modalidades),
         new LeituraDasPrecedenciasDosCadastros(PrecedenciaFaseReader), TipoAtoPublicadoReader, repositorio, Codecs, new MotivosDosLugaresQueSaem(MotivosEscolhidos));
 
     private static IProcessoSeletivoRepository RepositorioQueDevolve(ProcessoSeletivo processo)

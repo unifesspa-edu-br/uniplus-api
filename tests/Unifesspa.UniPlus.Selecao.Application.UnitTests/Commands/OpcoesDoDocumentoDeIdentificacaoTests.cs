@@ -63,7 +63,7 @@ public sealed class OpcoesDoDocumentoDeIdentificacaoTests
         IDadoCandidatoReader catalogo = Substitute.For<IDadoCandidatoReader>();
         catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Dados);
         Result<FormularioApresentadoDoProcessoDto> apresentado = await ObterFormularioApresentadoDoRascunhoQueryHandler.Handle(
-            new ObterFormularioApresentadoDoRascunhoQuery(processo.Id, FormularioDeTeste.CodigoDaInscricao), repositorio, catalogo, new ResolvedorFusoDeTeste(), CancellationToken.None);
+            new ObterFormularioApresentadoDoRascunhoQuery(processo.Id, FormularioDeTeste.CodigoDaInscricao), repositorio, catalogo, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), new ResolvedorFusoDeTeste(), CancellationToken.None);
         apresentado.IsSuccess.Should().BeTrue(apresentado.Error?.Message);
         Dictionary<string, JsonElement> respostas = new() { ["NACIONALIDADE"] = JsonSerializer.SerializeToElement("NATO") };
         AvaliacaoFormulario avaliacao = apresentado.Value!.Formulario.Regras.Avaliar(EntradaAvaliacaoFormulario.SoComRespostas(respostas)).Value!;

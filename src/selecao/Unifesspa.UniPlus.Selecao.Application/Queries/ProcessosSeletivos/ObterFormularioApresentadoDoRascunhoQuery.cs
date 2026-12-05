@@ -39,7 +39,7 @@ public static class ObterFormularioApresentadoDoRascunhoQueryHandler
     public static async Task<Result<FormularioApresentadoDoProcessoDto>> Handle(
         ObterFormularioApresentadoDoRascunhoQuery query,
         IProcessoSeletivoRepository repository,
-        IDadoCandidatoReader dadoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader,
         IResolvedorFusoInstitucional resolvedorFuso,
         CancellationToken cancellationToken)
     {
@@ -52,13 +52,13 @@ public static class ObterFormularioApresentadoDoRascunhoQueryHandler
         // Código fora do formato não designa formulário nenhum: é o mesmo não encontrado do formulário ausente.
         return processo is null || CodigoDoFormulario.Criar(query.FormularioCodigo) is not { IsSuccess: true } codigo
             ? NaoEncontrado()
-            : await ProjetarAsync(processo, codigo.Value!, dadoCandidatoReader, resolvedorFuso, cancellationToken).ConfigureAwait(false);
+            : await ProjetarAsync(processo, codigo.Value!, dadoCandidatoReader, modalidadeReader, resolvedorFuso, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<FormularioApresentadoDoProcessoDto>> ProjetarAsync(
         ProcessoSeletivo processo,
         CodigoDoFormulario codigo,
-        IDadoCandidatoReader dadoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader,
         IResolvedorFusoInstitucional resolvedorFuso,
         CancellationToken cancellationToken)
     {
@@ -69,7 +69,7 @@ public static class ObterFormularioApresentadoDoRascunhoQueryHandler
         }
 
         IReadOnlyList<DadoCandidatoView> catalogo = await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
-        Result<DefinicaoAvaliavel> avaliavel = DefinicaoAvaliavelDoProcesso.DaConfiguracaoViva(processo, catalogo);
+        Result<DefinicaoAvaliavel> avaliavel = DefinicaoAvaliavelDoProcesso.DaConfiguracaoViva(processo, catalogo, await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false));
         return avaliavel.IsFailure
             ? Result<FormularioApresentadoDoProcessoDto>.Failure(avaliavel.Error!)
             : Projetar(processo, codigo, avaliavel.Value!, fuso.Value!, catalogo);

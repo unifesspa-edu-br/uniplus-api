@@ -288,7 +288,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public LeituraDasVersoesPublicadas VersoesPublicadas() => new(Repositorio, Codecs);
 
-    public ConferenciaDoCatalogoEDaProtecao Catalogos() => new(CatalogoDeDados, TiposDocumento, Substitute.For<ITipoFaseReader>());
+    public ConferenciaDoCatalogoEDaProtecao Catalogos() => new(CatalogoDeDados, TiposDocumento, Substitute.For<ITipoFaseReader>(), Substitute.For<IModalidadeReader>());
 
     public RecopiaAoCongelar Recopia() => new(Unidades, VersoesPublicadas());
 

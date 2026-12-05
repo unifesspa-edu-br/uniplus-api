@@ -192,7 +192,7 @@ public sealed class PreVisualizarProcessoSeletivoQueryHandlerTests
     {
         Result<PreVisualizacaoDoProcessoDto> resultado = await PreVisualizarProcessoSeletivoQueryHandler.Handle(
             new PreVisualizarProcessoSeletivoQuery(Guid.NewGuid(), new(null, null, null, null)),
-            Substitute.For<IProcessoSeletivoRepository>(), Leitor(), CancellationToken.None);
+            Substitute.For<IProcessoSeletivoRepository>(), Leitor(), Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), CancellationToken.None);
 
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
     }
@@ -210,7 +210,7 @@ public sealed class PreVisualizarProcessoSeletivoQueryHandlerTests
         IProcessoSeletivoRepository repository = Substitute.For<IProcessoSeletivoRepository>();
         repository.ObterComConfiguracaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
         return PreVisualizarProcessoSeletivoQueryHandler.Handle(
-            new PreVisualizarProcessoSeletivoQuery(processo.Id, perfil), repository, Leitor(), CancellationToken.None);
+            new PreVisualizarProcessoSeletivoQuery(processo.Id, perfil), repository, Leitor(), Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), CancellationToken.None);
     }
 
     /// <summary>Os documentos exigidos, pelo código, com a identidade da ocorrência quando repetidos por membro.</summary>

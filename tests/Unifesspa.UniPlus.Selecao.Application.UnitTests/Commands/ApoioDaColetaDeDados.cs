@@ -45,7 +45,7 @@ internal static class ApoioDaColetaDeDados
 
     internal static Task<Result> HandleAsync(Mocks mocks, DefinirDadosColetadosCommand command) =>
         DefinirDadosColetadosCommandHandler.Handle(
-            command, mocks.Repository, mocks.DadoCandidatoReader, mocks.UnitOfWork, CancellationToken.None);
+            command, mocks.Repository, mocks.DadoCandidatoReader, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), mocks.UnitOfWork, CancellationToken.None);
 
     internal static DadoColetadoInput[] ItensAcimaDoTeto() =>
         [.. Enumerable.Range(0, FormaDoItem.MaximoDeItens + 1)

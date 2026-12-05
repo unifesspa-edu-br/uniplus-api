@@ -33,7 +33,7 @@ public static class DefinirRegrasDerivacaoCommandHandler
     public static async Task<Result> Handle(
         DefinirRegrasDerivacaoCommand command,
         IProcessoSeletivoRepository processoSeletivoRepository,
-        IDadoCandidatoReader dadoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
@@ -45,18 +45,18 @@ public static class DefinirRegrasDerivacaoCommandHandler
         Result<ProcessoSeletivo> obtido = await ProcessoSeletivoEmEdicao.ObterAsync(processoSeletivoRepository, command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         return obtido.IsFailure
             ? Result.Failure(obtido.Error!)
-            : await DefinirEGravarAsync(obtido.Value!, command, dadoCandidatoReader, unitOfWork, cancellationToken).ConfigureAwait(false);
+            : await DefinirEGravarAsync(obtido.Value!, command, dadoCandidatoReader, modalidadeReader, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> DefinirEGravarAsync(
         ProcessoSeletivo processo,
         DefinirRegrasDerivacaoCommand command,
-        IDadoCandidatoReader dadoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader, IModalidadeReader modalidadeReader,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
         IReadOnlyList<DadoCandidatoView> dados = await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
-        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, dados);
+        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, dados, await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false));
         Result<List<ConfiguracaoDerivacaoDado>> configuracoes = ResolucaoDasDerivacoes.Resolver(processo, command.Configuracoes, contexto);
         Result definido = configuracoes.IsFailure
             ? Result.ValidationFailure(configuracoes.Errors)
