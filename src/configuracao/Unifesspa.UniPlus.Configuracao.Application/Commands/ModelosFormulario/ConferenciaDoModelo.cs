@@ -25,14 +25,14 @@ internal sealed record CatalogoDoModelo(
     IReadOnlyDictionary<string, DadoDoCatalogo> Dados,
     IReadOnlyDictionary<string, DescritorDadoCandidato> Vocabulario,
     IReadOnlyDictionary<string, DominioDeValores> DominiosDinamicos,
-    IReadOnlyDictionary<string, IReadOnlyCollection<string>> Derivacoes,
+    DadosCalculadosDoCatalogo Calculados,
     IReadOnlyDictionary<string, string> Formatos)
 {
     public static CatalogoDoModelo De(IReadOnlyList<DadoCandidato> dados) => new(
         VocabularioDoCatalogo.ParaRegras(dados),
         VocabularioDoCatalogo.DescritoresDoFormulario(dados),
         VocabularioDoCatalogo.DominiosDinamicos(dados),
-        VocabularioDoCatalogo.Derivacoes(dados),
+        DadosCalculadosDoCatalogo.De(dados),
         VocabularioDoCatalogo.Formatos(dados));
 }
 
@@ -259,9 +259,6 @@ internal static class ConferenciaDoModelo
             .Select(predicado => ConferirPredicado($"{caminhoDaParte}.{predicado.Caminho}", predicado.Predicado, catalogo))
             .OfType<FieldError>();
 
-    /// <summary>
-    /// A recusa leva o dado e, quando aplicável, o valor que a causa.
-    /// </summary>
     private static FieldError? ConferirPredicado(string campo, PredicadoDnf? predicado, CatalogoDoModelo catalogo)
     {
         if (predicado is null)

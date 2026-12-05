@@ -15,7 +15,7 @@ using static Unifesspa.UniPlus.Configuracao.Domain.UnitTests.TestSupport.Declara
 /// <summary>Os pressupostos do modelo (UNI-REQ-0144): dado coletado pela inscrição, fora do formulário que o cita.</summary>
 public sealed class ModeloFormularioPressupostosTests
 {
-    private static readonly Dictionary<string, IReadOnlyCollection<string>> SemDerivacoes = new(StringComparer.Ordinal);
+    private static readonly DadosCalculadosDoCatalogo SemCalculados = DadosCalculadosDoCatalogo.Nenhum;
 
     private static readonly PaginaDoModelo Dados = new("DADOS", 0, TipoPaginaFormulario.Secao, null, "Dados", null, null, null);
     private static readonly PaginaDoModelo Revisao = new("REVISAO", 1, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite, "Revisão", null, null, null);
@@ -27,7 +27,7 @@ public sealed class ModeloFormularioPressupostosTests
         new("Habilitação", [Dados, Revisao], itens, [], pressupostos, grupos);
 
     private static Result<ModeloFormulario> Criar(DeclaracaoDoFormulario declaracao, ConteudoDoModelo conteudo) =>
-        ModeloFormulario.Criar("HABILITACAO_MEDICINA", new DescritivoDoModelo("Habilitação Medicina 2027", null, "REGULAR_UNIFICADO"), declaracao, conteudo, SemDerivacoes);
+        ModeloFormulario.Criar("HABILITACAO_MEDICINA", new DescritivoDoModelo("Habilitação Medicina 2027", null, "REGULAR_UNIFICADO"), declaracao, conteudo, SemCalculados);
 
     [Fact(DisplayName = "Modelo que serve à fase de inscrição não tem pressupostos")]
     public void Inscricao_ComPressuposto_Recusa()

@@ -25,26 +25,26 @@ public static class ConferenciaDoConteudoDoModelo
 
     /// <summary>
     /// Confere o conteúdo na forma gravada (<see cref="ConteudoDoModelo.NaFormaGravada"/>), com as recusas
-    /// no caminho do conteúdo. As <paramref name="derivacoes"/> são as dependências de cada derivado por
+    /// no caminho do conteúdo. As <paramref name="calculados"/> são as dependências de cada derivado por
     /// regra do catálogo, para o grafo. Com <paramref name="conteudoPorInteiro"/> falso, parte do que foi enviado
     /// não está em <paramref name="conteudo"/>: a estrutura e o grafo não são conferidos, mas as demais regras sim.
     /// </summary>
     public static List<FieldError> Conferir(
         DeclaracaoDoFormulario? declaracao,
         ConteudoDoModelo conteudo,
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes,
+        DadosCalculadosDoCatalogo calculados,
         bool conteudoPorInteiro)
     {
         ArgumentNullException.ThrowIfNull(conteudo);
-        ArgumentNullException.ThrowIfNull(derivacoes);
+        ArgumentNullException.ThrowIfNull(calculados);
 
-        return [.. NoConteudo(ConferirNormalizado(declaracao, conteudo, derivacoes, conteudoPorInteiro))];
+        return [.. NoConteudo(ConferirNormalizado(declaracao, conteudo, calculados, conteudoPorInteiro))];
     }
 
     private static List<FieldError> ConferirNormalizado(
         DeclaracaoDoFormulario? declaracao,
         ConteudoDoModelo conteudo,
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes,
+        DadosCalculadosDoCatalogo calculados,
         bool conteudoPorInteiro)
     {
         List<FieldError> erros = ConferirPartesDoConteudo(declaracao, conteudo, conteudoPorInteiro);
@@ -52,7 +52,7 @@ public static class ConferenciaDoConteudoDoModelo
         // A estrutura depende da declaração, recusada no cadastro quando incompleta.
         return erros.Count > 0 || !conteudoPorInteiro || declaracao is not { } declarada
             ? erros
-            : ConferirEstruturaEGrafo(declarada, conteudo, derivacoes);
+            : ConferirEstruturaEGrafo(declarada, conteudo, calculados);
     }
 
     private static List<FieldError> ConferirPartesDoConteudo(
@@ -68,10 +68,10 @@ public static class ConferenciaDoConteudoDoModelo
     ];
 
     private static List<FieldError> ConferirEstruturaEGrafo(
-        DeclaracaoDoFormulario declaracao, ConteudoDoModelo conteudo, IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes)
+        DeclaracaoDoFormulario declaracao, ConteudoDoModelo conteudo, DadosCalculadosDoCatalogo calculados)
     {
         List<FieldError> erros = ConferirEstruturaPelaDeclaracao(declaracao, conteudo);
-        if (erros.Count == 0 && ConferirGrafo(conteudo, derivacoes) is { } recusa)
+        if (erros.Count == 0 && ConferirGrafo(conteudo, calculados) is { } recusa)
         {
             erros.Add(recusa);
         }
@@ -224,17 +224,15 @@ public static class ConferenciaDoConteudoDoModelo
     /// e as derivações, as do catálogo. Depois, as citações dos termos e dos documentos exigidos, que só
     /// podem citar o que o modelo coleta, e o campo opcional que alimenta derivação ou negação.
     /// </summary>
-    private static FieldError? ConferirGrafo(ConteudoDoModelo conteudo, IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes)
+    private static FieldError? ConferirGrafo(ConteudoDoModelo conteudo, DadosCalculadosDoCatalogo calculados)
     {
         ItemDoGrafo[] itens = [.. conteudo.Itens.Select(ParaGrafo)];
         PaginaDoGrafo[] paginas = [.. conteudo.Paginas.Select(static e => new PaginaDoGrafo(e.Codigo, e.Ordem, e.DadosCitados))];
         GrupoDoGrafo[] grupos = [.. conteudo.Grupos.Select(static g => new GrupoDoGrafo(
             g.Codigo, g.Ordem, g.PaginaCodigo, g.DadosCitados, [.. g.Subitens.OrderBy(static s => s.Ordem).Select(ParaGrafo)]))];
         HashSet<string> pressupostos = new(conteudo.Pressupostos, StringComparer.Ordinal);
-        if (!derivacoes.ContainsKey(ModalidadeDoCandidato.Dado))
-        {
-            pressupostos.Add(ModalidadeDoCandidato.Dado);
-        }
+        pressupostos.UnionWith(calculados.SemDependenciasDeclaradas);
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes = calculados.Dependencias;
 
         return NoConteudoDoGrafo(GrafoDoFormulario.ValidarColeta(itens, paginas, pressupostos, derivacoes, grupos))
             ?? ConferirCitacoesDosTermosEDosDocumentos(conteudo, GrafoDoFormulario.Dependencias(itens, pressupostos, derivacoes))

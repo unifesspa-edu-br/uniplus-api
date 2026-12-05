@@ -58,7 +58,7 @@ public sealed class ModeloAntigoConjuntoBasicoEndpointTests(ConfiguracaoEndpoint
         ItemDoModelo nome = new("NOME", 1, basicos.Codigo, new ApresentacaoDoCampo("Nome antigo", TipoDeCampo.Texto), "LIVRE", new RegrasDoCampo(null, Obrigatoriedade.Sempre, []));
         ItemDoModelo retirado = new("DOCUMENTO_IDENTIFICACAO_NUMERO", 2, basicos.Codigo, new ApresentacaoDoCampo("Documento", TipoDeCampo.Texto), "LIVRE", new RegrasDoCampo(null, Obrigatoriedade.Sempre, []));
         Result<ModeloFormulario> modelo = ModeloFormulario.Criar(CodigoUnico(), new("Modelo antigo", null, null), DeclaracaoDoFormulario.DaInscricao,
-            new ConteudoDoModelo("Inscrição", [basicos, revisao], [nome, retirado], [], [], []), new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal));
+            new ConteudoDoModelo("Inscrição", [basicos, revisao], [nome, retirado], [], [], []), DadosCalculadosDoCatalogo.Nenhum);
         modelo.IsSuccess.Should().BeTrue(string.Join("; ", modelo.Errors.Select(static e => $"{e.Field}: {e.Error.Message}")));
         return modelo.Value!;
     }

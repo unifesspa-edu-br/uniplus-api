@@ -88,7 +88,7 @@ public sealed class ModeloFormularioReaderTests
             $"A_{Guid.NewGuid():N}"[..30].ToUpperInvariant(), new DescritivoDoModelo("Habilitação", null, null),
             new DeclaracaoDoFormulario(ServeAFaseDeInscricao: false, Obrigatorio: true),
             ConteudoDeHabilitacao(),
-            new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)).Value!;
+            DadosCalculadosDoCatalogo.Nenhum).Value!;
 
     private static ConteudoDoModelo ConteudoDeHabilitacao() =>
         new(

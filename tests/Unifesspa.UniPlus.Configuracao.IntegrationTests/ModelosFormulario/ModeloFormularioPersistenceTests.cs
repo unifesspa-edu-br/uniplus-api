@@ -45,7 +45,7 @@ public sealed class ModeloFormularioPersistenceTests
         Result<ModeloFormulario> modelo = ModeloFormulario.Criar(
             codigo, new DescritivoDoModelo("Habilitação Medicina 2027", "Modelo do PSR", "REGULAR_UNIFICADO"),
             new DeclaracaoDoFormulario(ServeAFaseDeInscricao: false, Obrigatorio: true), conteudo,
-            new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal));
+            DadosCalculadosDoCatalogo.Nenhum);
         modelo.IsSuccess.Should().BeTrue(modelo.Error?.Message);
         return modelo.Value!;
     }
@@ -95,7 +95,7 @@ public sealed class ModeloFormularioPersistenceTests
         Result<ModeloFormulario> criado = ModeloFormulario.Criar(
             $"INS_{Guid.NewGuid():N}"[..30].ToUpperInvariant(), new DescritivoDoModelo("Inscrição PSIQ 2027", null, "INDIGENA_E_QUILOMBOLA"), DeclaracaoDoFormulario.DaInscricao,
             ConteudoDaInscricaoComImpedimento(impedimento),
-            new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal));
+            DadosCalculadosDoCatalogo.Nenhum);
         criado.IsSuccess.Should().BeTrue(criado.Error?.Message);
         return criado.Value!;
     }

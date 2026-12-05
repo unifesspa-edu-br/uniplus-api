@@ -18,7 +18,7 @@ public sealed class ModeloFormularioTipoDeProcessoTests
 {
     private const string Codigo = "POS";
 
-    private static readonly Dictionary<string, IReadOnlyCollection<string>> SemDerivacoes = new(StringComparer.Ordinal);
+    private static readonly DadosCalculadosDoCatalogo SemCalculados = DadosCalculadosDoCatalogo.Nenhum;
 
     private static ConteudoDoModelo Conteudo() => new(
         "Habilitação",
@@ -35,7 +35,7 @@ public sealed class ModeloFormularioTipoDeProcessoTests
     public void Criar_TipoValido_GuardaCodigoRecebido()
     {
         Result<ModeloFormulario> modelo = ModeloFormulario.Criar(
-            "HABILITACAO", new DescritivoDoModelo("Habilitação", null, Codigo), DeOutraFaseObrigatoria, Conteudo(), SemDerivacoes);
+            "HABILITACAO", new DescritivoDoModelo("Habilitação", null, Codigo), DeOutraFaseObrigatoria, Conteudo(), SemCalculados);
 
         modelo.Value!.TipoProcessoCodigo.Should().Be(Codigo);
     }
@@ -44,9 +44,9 @@ public sealed class ModeloFormularioTipoDeProcessoTests
     public void Atualizar_TipoValido_GuardaCodigoRecebido()
     {
         ModeloFormulario modelo = ModeloFormulario.Criar(
-            "HABILITACAO", new DescritivoDoModelo("Habilitação", null, null), DeOutraFaseObrigatoria, Conteudo(), SemDerivacoes).Value!;
+            "HABILITACAO", new DescritivoDoModelo("Habilitação", null, null), DeOutraFaseObrigatoria, Conteudo(), SemCalculados).Value!;
 
-        Result atualizado = modelo.Atualizar(new DescritivoDoModelo("Habilitação", null, Codigo), Conteudo(), SemDerivacoes);
+        Result atualizado = modelo.Atualizar(new DescritivoDoModelo("Habilitação", null, Codigo), Conteudo(), SemCalculados);
 
         atualizado.IsSuccess.Should().BeTrue(atualizado.Error?.Message);
         modelo.TipoProcessoCodigo.Should().Be(Codigo);

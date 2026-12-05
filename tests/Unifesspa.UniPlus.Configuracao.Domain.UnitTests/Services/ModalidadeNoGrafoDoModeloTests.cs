@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
@@ -17,8 +18,9 @@ using static Unifesspa.UniPlus.Configuracao.Domain.UnitTests.TestSupport.Declara
 
 public sealed class ModalidadeNoGrafoDoModeloTests
 {
-    private static readonly IReadOnlyDictionary<string, IReadOnlyCollection<string>> SemDerivacoes =
-        new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal);
+    private static readonly DadosCalculadosDoCatalogo Calculados = DadosCalculadosDoCatalogo.De(
+        new[] { "MODALIDADE", "MODALIDADE_SEGUNDA_OPCAO", "MODALIDADE_CONVOCACAO", "RENDA_PER_CAPITA" }
+            .Select(static codigo => new DadoCalculadoDoCatalogo(codigo, codigo, "INSCRICAO", [])));
 
     private static PredicadoDnf Condicao(string dado) => Quando(dado, Operador.Igual, JsonSerializer.SerializeToElement("AC_PCD"));
 
@@ -27,7 +29,7 @@ public sealed class ModalidadeNoGrafoDoModeloTests
         [item], [], [], []);
 
     private static List<FieldError> Conferir(ConteudoDoModelo conteudo) =>
-        ConferenciaDoConteudoDoModelo.Conferir(DaInscricao, conteudo, SemDerivacoes, conteudoPorInteiro: true);
+        ConferenciaDoConteudoDoModelo.Conferir(DaInscricao, conteudo, Calculados, conteudoPorInteiro: true);
 
     [Fact]
     public void Item_CitaModalidadeSemRegraPadrao_Aceita() =>
@@ -52,10 +54,15 @@ public sealed class ModalidadeNoGrafoDoModeloTests
         }).Should().BeEmpty();
 
     [Theory]
-    [InlineData("OUTRO_CALCULADO")]
     [InlineData("MODALIDADE_SEGUNDA_OPCAO")]
     [InlineData("MODALIDADE_CONVOCACAO")]
-    public void Item_CitaOutroDadoSemRegraPadrao_Recusa(string dado) =>
+    [InlineData("RENDA_PER_CAPITA")]
+    public void Item_CitaDadoCalculadoSemDependencias_Aceita(string dado) =>
         Conferir(Conteudo(Item("CERTIFICADO", exibicao: Condicao(dado))))
+            .Should().BeEmpty();
+    [Fact]
+    public void Item_CitaDadoNaoCalculado_RecusaComoDesconhecido() =>
+        Conferir(Conteudo(Item("CERTIFICADO", exibicao: Condicao("OUTRO_CALCULADO"))))
             .Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
+
 }

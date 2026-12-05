@@ -124,5 +124,5 @@ public sealed class FormatoDosCodigosDoConteudoTests
     private static List<FieldError> ErrosDoDocumento(string codigo) =>
         Conferir(Vazio with { ConjuntoDeDocumentos = Conjunto(Documento(codigo)) });
     private static List<FieldError> Conferir(ConteudoDoModelo conteudo) =>
-        ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, conteudo.NaFormaGravada(), new Dictionary<string, IReadOnlyCollection<string>>(), conteudoPorInteiro: true);
+        ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, conteudo.NaFormaGravada(), DadosCalculadosDoCatalogo.Nenhum, conteudoPorInteiro: true);
 }

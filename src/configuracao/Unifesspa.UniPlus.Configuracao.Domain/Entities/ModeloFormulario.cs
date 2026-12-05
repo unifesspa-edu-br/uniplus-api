@@ -61,32 +61,38 @@ public sealed class ModeloFormulario : EntityBase, IAuditableEntity
     /// na escolha de processos novos quando o administrador o ativa, depois de montá-lo. A unicidade do
     /// código e a conferência contra o catálogo são de quem chama.
     /// </summary>
-    /// <param name="derivacoes">As dependências de cada derivado por regra do catálogo, para o grafo.</param>
+    /// <param name="calculados">As dependências de cada derivado por regra do catálogo, para o grafo.</param>
     public static Result<ModeloFormulario> Criar(
         string? codigo,
         DescritivoDoModelo descritivo,
         DeclaracaoDoFormulario? declaracao,
         ConteudoDoModelo conteudo,
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes)
+        DadosCalculadosDoCatalogo calculados)
     {
-        List<FieldError> erros = ConferirCriacao(codigo, descritivo, declaracao, conteudo, derivacoes, conteudoPorInteiro: true);
+        List<FieldError> erros = ConferirCriacao(codigo, descritivo, declaracao, conteudo, calculados, conteudoPorInteiro: true);
         if (erros.Count > 0)
         {
             return Result<ModeloFormulario>.ValidationFailure(erros);
         }
 
-        ModeloFormulario modelo = Declarado(codigo!, declaracao!.Value);
+        return Result<ModeloFormulario>.Success(CriarModeloDeclarado(codigo!, declaracao!.Value, descritivo, conteudo));
+    }
+
+    private static ModeloFormulario CriarModeloDeclarado(
+        string codigo, DeclaracaoDoFormulario declaracao, DescritivoDoModelo descritivo, ConteudoDoModelo conteudo)
+    {
+        ModeloFormulario modelo = Declarado(codigo, declaracao);
         modelo.Aplicar(descritivo, conteudo.NaFormaGravada());
-        return Result<ModeloFormulario>.Success(modelo);
+        return modelo;
     }
 
     /// <summary>Substitui o descritivo e o conteúdo; o código e a declaração são imutáveis.</summary>
     public Result Atualizar(
         DescritivoDoModelo descritivo,
         ConteudoDoModelo conteudo,
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes)
+        DadosCalculadosDoCatalogo calculados)
     {
-        List<FieldError> erros = ConferirAtualizacao(descritivo, conteudo, derivacoes, conteudoPorInteiro: true);
+        List<FieldError> erros = ConferirAtualizacao(descritivo, conteudo, calculados, conteudoPorInteiro: true);
         if (erros.Count > 0)
         {
             return Result.ValidationFailure(erros);
@@ -126,44 +132,42 @@ public sealed class ModeloFormulario : EntityBase, IAuditableEntity
     /// o que depende do conteúdo inteiro — a estrutura e o grafo de coleta — não é conferido.
     /// </summary>
     public static List<FieldError> ConferirCriacao(
-        string? codigo,
-        DescritivoDoModelo descritivo,
-        DeclaracaoDoFormulario? declaracao,
-        ConteudoDoModelo conteudo,
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes,
-        bool conteudoPorInteiro)
+        string? codigo, DescritivoDoModelo descritivo, DeclaracaoDoFormulario? declaracao,
+        ConteudoDoModelo conteudo, DadosCalculadosDoCatalogo calculados, bool conteudoPorInteiro)
     {
         ArgumentNullException.ThrowIfNull(descritivo);
         ArgumentNullException.ThrowIfNull(conteudo);
-        ArgumentNullException.ThrowIfNull(derivacoes);
+        ArgumentNullException.ThrowIfNull(calculados);
 
-        return
-        [
-            .. ValidarCodigo(codigo),
-            .. descritivo.Conferir(),
-            .. ValidarDeclaracao(declaracao),
-            .. ConferenciaDoConteudoDoModelo.Conferir(declaracao, conteudo.NaFormaGravada(), derivacoes, conteudoPorInteiro),
-        ];
+        return RecusasDaCriacao(codigo, descritivo, declaracao, conteudo, calculados, conteudoPorInteiro);
     }
+
+    private static List<FieldError> RecusasDaCriacao(
+        string? codigo, DescritivoDoModelo descritivo, DeclaracaoDoFormulario? declaracao,
+        ConteudoDoModelo conteudo, DadosCalculadosDoCatalogo calculados, bool conteudoPorInteiro) =>
+    [
+        .. ValidarCodigo(codigo),
+        .. descritivo.Conferir(),
+        .. ValidarDeclaracao(declaracao),
+        .. ConferenciaDoConteudoDoModelo.Conferir(declaracao, conteudo.NaFormaGravada(), calculados, conteudoPorInteiro),
+    ];
 
     /// <summary>
     /// Todas as recusas da edição, na ordem das regras: descritivo e conteúdo, com a declaração do modelo
     /// gravado. Não muda nada; <paramref name="conteudoPorInteiro"/> tem o sentido de <see cref="ConferirCriacao"/>.
     /// </summary>
     public List<FieldError> ConferirAtualizacao(
-        DescritivoDoModelo descritivo,
-        ConteudoDoModelo conteudo,
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes,
-        bool conteudoPorInteiro)
+        DescritivoDoModelo descritivo, ConteudoDoModelo conteudo,
+        DadosCalculadosDoCatalogo calculados, bool conteudoPorInteiro)
     {
         ArgumentNullException.ThrowIfNull(descritivo);
         ArgumentNullException.ThrowIfNull(conteudo);
-        ArgumentNullException.ThrowIfNull(derivacoes);
+        ArgumentNullException.ThrowIfNull(calculados);
 
         return
         [
             .. descritivo.Conferir(),
-            .. ConferenciaDoConteudoDoModelo.Conferir(Declaracao, conteudo.NaFormaGravada(), derivacoes, conteudoPorInteiro),
+            .. ConferenciaDoConteudoDoModelo.Conferir(Declaracao, conteudo.NaFormaGravada(), calculados, conteudoPorInteiro),
         ];
     }
 

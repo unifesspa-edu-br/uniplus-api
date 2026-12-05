@@ -216,14 +216,14 @@ public sealed class ModeloFormularioCommandHandlerTests
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("conteudo.itens[1].regras.exibicao");
     }
 
-    [Fact(DisplayName = "Idade sem dependências conhecidas é recusada pelo grafo")]
-    public async Task Criar_RegraCitaIdadeNaoConhecida_RecusaPeloGrafo()
+    [Fact(DisplayName = "Idade sem dependências declaradas pode ser citada")]
+    public async Task Criar_RegraCitaIdadeSemDependenciasDeclaradas_Aceita()
     {
         DadoColetadoInput exibido = Montar("CERTIFICADO", 0).ExibidoQuando(Quando("IDADE", 18)).Construir();
 
         Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(exibido));
 
-        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
+        resultado.IsSuccess.Should().BeTrue();
     }
 
     [Fact(DisplayName = "Termo cuja versão não existe no catálogo é recusado")]

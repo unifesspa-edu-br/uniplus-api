@@ -267,26 +267,18 @@ public static class SementePsrMedicina2027
     [
         ComandoDoModelo(4, ModeloDeInscricaoSemProva, "Inscrição — PSR sem prova",
             "Formulário de inscrição do Processo Seletivo Regular Unificado sem aplicação de prova, que classifica pela nota do ENEM.",
-            DeclaracaoDoFormulario.DaInscricao, ConjuntoBasicoDoModelo.Mesclar(ModelosDaSementePsrMedicina2027.Inscricao(comProva: false), FormatosDoCatalogo()), DerivacoesDaInscricao),
+            DeclaracaoDoFormulario.DaInscricao, ConjuntoBasicoDoModelo.Mesclar(ModelosDaSementePsrMedicina2027.Inscricao(comProva: false), FormatosDoCatalogo()), CalculadosDoCatalogo),
         ComandoDoModelo(2, ModeloDeHabilitacao, "Habilitação — Medicina 2027",
             "Formulário de habilitação dos convocados no Processo Seletivo Regular Unificado de Medicina 2027.",
             new DeclaracaoDoFormulario(ServeAFaseDeInscricao: false, Obrigatorio: true), ModelosDaSementePsrMedicina2027.Habilitacao(),
-            new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)),
+            CalculadosDoCatalogo),
         ComandoDoModelo(3, ModeloDeInscricaoComProva, "Inscrição — PSR com prova",
             "Formulário de inscrição do Processo Seletivo Regular Unificado com aplicação de prova, com o pedido de atendimento especializado nas etapas presenciais.",
-            DeclaracaoDoFormulario.DaInscricao, ConjuntoBasicoDoModelo.Mesclar(ModelosDaSementePsrMedicina2027.Inscricao(comProva: true), FormatosDoCatalogo()), DerivacoesDaInscricao),
+            DeclaracaoDoFormulario.DaInscricao, ConjuntoBasicoDoModelo.Mesclar(ModelosDaSementePsrMedicina2027.Inscricao(comProva: true), FormatosDoCatalogo()), CalculadosDoCatalogo),
     ];
 
-    /// <summary>
-    /// A inscrição cita o egresso de escola pública, que deriva da origem escolar, e a opção pelas
-    /// cotas da lei, que deriva do egresso e da opção pelas vagas de escola pública.
-    /// </summary>
-    private static IReadOnlyDictionary<string, IReadOnlyCollection<string>> DerivacoesDaInscricao { get; } =
-        DerivadosDoSistema.ComAsDoSistema(new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)
-        {
-            [OrigemEscolar.DadoEgresso] = [.. OrigemEscolar.DependenciasDoEgresso],
-            [OpcaoPelasCotasDaLei.Dado] = [.. OpcaoPelasCotasDaLei.DependenciasDaOpcao],
-        });
+    private static DadosCalculadosDoCatalogo CalculadosDoCatalogo { get; } = DadosCalculadosDoCatalogo.De(
+        DadoCandidatoSeed.Itens.Select(static dado => (dado.Codigo, dado.Nome, dado.PontoResolucao, dado.Binding, dado.RegrasPadrao ?? [])));
 
     /// <summary>
     /// O formato da resposta de cada dado de texto que o modelo de inscrição coleta, os de sistema e os
@@ -301,10 +293,10 @@ public static class SementePsrMedicina2027
 
     private static ComandoDaSemente ComandoDoModelo(
         int n, string codigo, string nome, string descricao, DeclaracaoDoFormulario declaracao, ConteudoDoModelo conteudo,
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes)
+        DadosCalculadosDoCatalogo calculados)
     {
         ModeloFormulario modelo = Declaracao.Exigir(
-            ModeloFormulario.Criar(codigo, new DescritivoDoModelo(nome, descricao, TipoProcessoCodigo), declaracao, conteudo, derivacoes), $"modelo {codigo}");
+            ModeloFormulario.Criar(codigo, new DescritivoDoModelo(nome, descricao, TipoProcessoCodigo), declaracao, conteudo, calculados), $"modelo {codigo}");
         Declaracao.Exigir(modelo.Ativar(), $"ativação do modelo {codigo}");
         return SqlDaSemente.ComandoDoModelo(Id(TabelaModelo, n), modelo, Declaracao);
     }

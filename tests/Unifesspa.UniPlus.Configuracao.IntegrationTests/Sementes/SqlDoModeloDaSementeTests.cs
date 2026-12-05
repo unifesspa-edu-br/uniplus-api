@@ -153,7 +153,7 @@ public sealed class SqlDoModeloDaSementeTests
             ModeloFormulario.Criar(
                 "MODELO_DE_TESTE", new DescritivoDoModelo("Modelo de teste", null, null),
                 new DeclaracaoDoFormulario(ServeAFaseDeInscricao: false, Obrigatorio: true), ConteudoQueCita(pares),
-                new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)),
+                DadosCalculadosDoCatalogo.Nenhum),
             "modelo de teste");
         return SqlDaSemente.ComandoDoModelo(ModeloId, modelo, Declaracao);
     }

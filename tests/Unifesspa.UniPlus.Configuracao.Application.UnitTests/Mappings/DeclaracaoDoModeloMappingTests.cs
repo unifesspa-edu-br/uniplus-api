@@ -51,7 +51,7 @@ public sealed class DeclaracaoDoModeloMappingTests
         Result<ModeloFormulario> modelo = ModeloFormulario.Criar(
             "MODELO_DE_TESTE", new DescritivoDoModelo("Modelo de teste", null, null), declaracao,
             new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []),
-            new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal));
+            DadosCalculadosDoCatalogo.Nenhum);
         return modelo.Value ?? throw new InvalidOperationException(string.Join("; ", modelo.Errors.Select(static e => e.Error.Code)));
     }
 }

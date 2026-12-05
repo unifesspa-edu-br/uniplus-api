@@ -22,7 +22,7 @@ using static Unifesspa.UniPlus.Configuracao.Domain.UnitTests.TestSupport.Declara
 /// </summary>
 public sealed class ConferenciaDoConteudoDoModeloGrafoTests
 {
-    private static readonly Dictionary<string, IReadOnlyCollection<string>> SemDerivacoes = new(StringComparer.Ordinal);
+    private static readonly DadosCalculadosDoCatalogo SemCalculados = DadosCalculadosDoCatalogo.Nenhum;
 
     private static readonly PaginaDoModelo Revisao = new("REVISAO", 1, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite, "Revisão", null, null, null);
 
@@ -32,7 +32,7 @@ public sealed class ConferenciaDoConteudoDoModeloGrafoTests
         ConteudoDoModelo conteudo,
         DeclaracaoDoFormulario? declaracao = null,
         IReadOnlyDictionary<string, IReadOnlyCollection<string>>? derivacoes = null) =>
-        ConferenciaDoConteudoDoModelo.Conferir(declaracao ?? DeOutraFaseObrigatoria, conteudo, derivacoes ?? SemDerivacoes, conteudoPorInteiro: true);
+        ConferenciaDoConteudoDoModelo.Conferir(declaracao ?? DeOutraFaseObrigatoria, conteudo, derivacoes is null ? SemCalculados : DadosCalculadosDoCatalogo.De(derivacoes.Select(static d => new DadoCalculadoDoCatalogo(d.Key, d.Key, "INSCRICAO", d.Value))), conteudoPorInteiro: true);
 
     private static ItemDoModelo Opcional(string dado, int ordem = 0) => Item(dado, ordem).ComObrigatoriedade(Obrigatoriedade.Nunca);
 
