@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Autorizacao.Application.Commands.Pedidos;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Catalogo;
+using Unifesspa.UniPlus.Autorizacao.Application.Commands.RevisoesDasConcessoes;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
@@ -24,6 +25,7 @@ public sealed class AprovacaoDoPedido
     private readonly IConcessaoRepository _concessoes;
     private readonly CatalogoDaAplicacao _catalogo;
     private readonly IPapelDoRepresentante _papel;
+    private readonly MaterializacaoPrevia _previa;
     private readonly GravacaoDaDecisaoDoPedido _gravacao;
     private readonly TimeProvider _clock;
 
@@ -32,6 +34,7 @@ public sealed class AprovacaoDoPedido
         IConcessaoRepository concessoes,
         CatalogoDaAplicacao catalogo,
         IPapelDoRepresentante papel,
+        MaterializacaoPrevia previa,
         GravacaoDaDecisaoDoPedido gravacao,
         TimeProvider clock)
     {
@@ -39,13 +42,14 @@ public sealed class AprovacaoDoPedido
         ArgumentNullException.ThrowIfNull(concessoes);
         ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(papel);
+        ArgumentNullException.ThrowIfNull(previa);
         ArgumentNullException.ThrowIfNull(gravacao);
         ArgumentNullException.ThrowIfNull(clock);
-
         _pedidos = pedidos;
         _concessoes = concessoes;
         _catalogo = catalogo;
         _papel = papel;
+        _previa = previa;
         _gravacao = gravacao;
         _clock = clock;
     }
@@ -54,21 +58,30 @@ public sealed class AprovacaoDoPedido
         AprovarPedidoDeConcessaoCommand command, IVerificadorDeAcesso verificador, Identidade? decisor, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-
-        await TravarPapelSeForDoRepresentanteAsync(command.Id, cancellationToken).ConfigureAwait(false);
-        Result<DecisaoDaEtapa> preparada = await DecisaoDaEtapa
-            .PrepararAsync(command.Id, _pedidos, _concessoes, verificador, _catalogo, decisor, cancellationToken)
+        Result<PreparoDaDecisao> acesso = await DecisaoDaEtapa
+            .ConferirAcessoAsync(command.Id, _pedidos, _concessoes, verificador, _catalogo, decisor, cancellationToken)
             .ConfigureAwait(false);
+        if (acesso.IsFailure)
+        {
+            return GravacaoDaDecisaoDoPedido.Recusa(acesso.Error!);
+        }
 
+        await MaterializarRevisaoETravarPapelAsync(command.Id, cancellationToken).ConfigureAwait(false);
+        Result<DecisaoDaEtapa> preparada = await acesso.Value!.CarregarAsync(command.Id, cancellationToken).ConfigureAwait(false);
         return preparada.IsFailure
             ? GravacaoDaDecisaoDoPedido.Recusa(preparada.Error!)
             : await AprovarNaEtapaAsync(preparada.Value!, command.ValidaAte, cancellationToken).ConfigureAwait(false);
     }
 
-    // O perfil do pedido não muda depois da criação: a leitura sem trava basta para decidir se a trava do papel vale.
-    private async Task TravarPapelSeForDoRepresentanteAsync(Guid pedidoId, CancellationToken cancellationToken)
+    private async Task MaterializarRevisaoETravarPapelAsync(Guid pedidoId, CancellationToken cancellationToken)
     {
-        if (await _pedidos.ObterPerfilIdAsync(pedidoId, cancellationToken).ConfigureAwait(false) == PerfisDeSistema.RepresentanteDoControladorId)
+        Guid? perfilId = await _pedidos.ObterPerfilIdAsync(pedidoId, cancellationToken).ConfigureAwait(false);
+        if (perfilId is { } id)
+        {
+            await _previa.GarantirAsync(id, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (perfilId == PerfisDeSistema.RepresentanteDoControladorId)
         {
             await _papel.TravarAsync(cancellationToken).ConfigureAwait(false);
         }

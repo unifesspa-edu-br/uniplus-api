@@ -28,7 +28,7 @@ public sealed class AceitePendenteNosPedidosTests
         PreparoDaDecisao preparo = new(Substitute.For<IPedidoDeConcessaoRepository>(), Substitute.For<IConcessaoRepository>(),
             verificador, new CatalogoDaAplicacao([]), CriarAcesso(resultado, resultado), DoublesDaInstalacao.Executor);
 
-        Result<DecisaoDaEtapa> recusa = await preparo.NegarAsync(Guid.Empty, CancellationToken.None);
+        Result<PreparoDaDecisao> recusa = await preparo.NegarAsync(Guid.Empty, CancellationToken.None);
 
         recusa.Error!.Code.Should().Be(codigo);
     }

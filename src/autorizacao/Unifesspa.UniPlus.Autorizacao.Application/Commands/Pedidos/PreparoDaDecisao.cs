@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// Os passos de <see cref="DecisaoDaEtapa.PrepararAsync"/> depois da conferência de acesso: ou a recusa por falta de
+/// Os passos de <see cref="DecisaoDaEtapa.ConferirAcessoAsync"/> depois da conferência de acesso: ou a recusa por falta de
 /// permissão, ou a carga do perfil e do pedido na ordem única de travas, o perfil antes do pedido.
 /// </summary>
 internal sealed record PreparoDaDecisao(
@@ -23,10 +23,10 @@ internal sealed record PreparoDaDecisao(
     AcessoDoAprovador Acesso,
     Identidade Decisor)
 {
-    public async Task<Result<DecisaoDaEtapa>> NegarAsync(Guid pedidoId, CancellationToken cancellationToken)
+    public async Task<Result<PreparoDaDecisao>> NegarAsync(Guid pedidoId, CancellationToken cancellationToken)
     {
         // O id da rota só entra na trilha se o pedido existe; o inexistente registra a negativa sem o id.
-        if (await Pedidos.ObterParaLeituraAsync(pedidoId, cancellationToken).ConfigureAwait(false) is not null)
+        if (await Pedidos.ExisteAsync(pedidoId, cancellationToken).ConfigureAwait(false))
         {
             await Acesso.RegistrarDoDesfechoAsync(Verificador, cancellationToken).ConfigureAwait(false);
         }
@@ -36,7 +36,7 @@ internal sealed record PreparoDaDecisao(
                 .ConfigureAwait(false);
         }
 
-        return Result<DecisaoDaEtapa>.Failure(RecusaDoDesfecho());
+        return Result<PreparoDaDecisao>.Failure(RecusaDoDesfecho());
     }
 
     private DomainError RecusaDoDesfecho() => Acesso.Desfecho switch

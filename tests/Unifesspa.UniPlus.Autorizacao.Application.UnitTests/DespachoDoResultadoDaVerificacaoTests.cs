@@ -225,6 +225,8 @@ internal class PedidosComAnexo(AnexoDoPedido? anexo, PedidoDeConcessao? pedido =
     public Task AdicionarAsync(PedidoDeConcessao entity, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
     public void Atualizar(PedidoDeConcessao entity) => Atualizados.Add(entity);
     public void Remover(PedidoDeConcessao entity) => throw new InvalidOperationException();
+    public Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
+
     public Task<PedidoDeConcessao?> ObterParaAlterarAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(pedido is not null && pedido.Id == id ? pedido : null);
 
