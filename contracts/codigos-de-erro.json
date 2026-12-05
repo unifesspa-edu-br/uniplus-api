@@ -1837,6 +1837,11 @@
       "titulo": "Consequência do descumprimento do modelo de formulário desconhecida"
     },
     {
+      "codigo": "uniplus.configuracao.modelo_formulario.dado_conhecido_depois_da_inscricao",
+      "status": 422,
+      "titulo": "Dado conhecido depois da inscrição"
+    },
+    {
       "codigo": "uniplus.configuracao.modelo_formulario.declaracao_incompleta",
       "status": 422,
       "titulo": "A declaração do modelo de formulário está ausente ou incompleta"
@@ -3430,11 +3435,6 @@
       "codigo": "uniplus.formulario_portavel.operacao_de_agregado_invalida",
       "status": 422,
       "titulo": "A operação do agregado é EXISTE ou VALORES_PRESENTES"
-    },
-    {
-      "codigo": "uniplus.grafo_formulario.cita_atributo_do_candidato",
-      "status": 422,
-      "titulo": "A regra do formulário cita dado calculado de atributos do candidato"
     },
     {
       "codigo": "uniplus.grafo_formulario.cita_dado_de_integracao",

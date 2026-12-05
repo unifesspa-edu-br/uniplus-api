@@ -49,10 +49,12 @@ public static class ConferenciaDoConteudoDoModelo
     {
         List<FieldError> erros = ConferirPartesDoConteudo(declaracao, conteudo, conteudoPorInteiro);
 
-        // A estrutura depende da declaração, recusada no cadastro quando incompleta.
-        return erros.Count > 0 || !conteudoPorInteiro || declaracao is not { } declarada
-            ? erros
-            : ConferirEstruturaEGrafo(declarada, conteudo, calculados);
+        bool partesValidas = erros.Count == 0 && conteudoPorInteiro;
+        erros.AddRange(declaracao is { ServeAFaseDeInscricao: true }
+            ? ConferenciaDosDadosCalculadosNaInscricao.Conferir(conteudo, calculados) : []);
+        erros.AddRange(partesValidas && declaracao is { } declarada
+            ? ConferirEstruturaEGrafo(declarada, conteudo, calculados) : []);
+        return erros;
     }
 
     private static List<FieldError> ConferirPartesDoConteudo(

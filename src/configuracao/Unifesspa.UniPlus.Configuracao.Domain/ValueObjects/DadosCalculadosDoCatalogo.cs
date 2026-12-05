@@ -36,6 +36,8 @@ public sealed class DadosCalculadosDoCatalogo
 
     public static DadosCalculadosDoCatalogo De(IEnumerable<DadoCalculadoDoCatalogo> dados) => new(dados);
 
+    public DadoCalculadoDoCatalogo? Buscar(string codigo) => _dados.GetValueOrDefault(codigo);
+
     public bool ConhecidoNaInscricao(string dado) => ConhecidoNaInscricao(dado, new HashSet<string>(StringComparer.Ordinal));
 
     private bool ConhecidoNaInscricao(string dado, HashSet<string> visitados) =>
