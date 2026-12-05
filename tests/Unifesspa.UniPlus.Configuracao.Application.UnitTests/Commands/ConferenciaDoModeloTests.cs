@@ -186,7 +186,7 @@ public sealed class ConferenciaDoModeloTests
         DadoInexistenteNoPredicado("itens[2].regras.impedimento.quando"),
         DadoInexistenteNoPredicado("itens[3].regras.restricoes[0].entradas[0].quando"),
         ("itens[3].regras.restricoes[0].entradas[1].valores", PredicadoDnfErrorCodes.ValorForaDoDominio,
-            "O valor 'Z' da condição ALGUM_DE sobre 'CONDICAO' não pertence ao domínio declarado."),
+            "O valor 'Z' da condição sobre 'CONDICAO' não pertence ao domínio declarado."),
         ("itens[3].regras.restricoes[1].dados", ItemFormularioErrorCodes.OpcoesDeOutroDominio,
             "As opções formadas pelas respostas vêm de campos de seleção cujas opções são todas opções do campo."),
         DadoInexistenteNoPredicado("itens[3].regras.impedimento.quando"),
