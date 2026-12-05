@@ -11,22 +11,22 @@ using Unifesspa.UniPlus.Regras.Errors;
 internal static class RepeticaoDoItemBasico
 {
     /// <summary>
-    /// Recusa o item básico enviado que difere do de <paramref name="referencia"/>: o conjunto
-    /// básico não é alterado pela escrita, só repetido ou omitido. A ordem e o rótulo são do
-    /// conjunto, não do cliente: o item gravado antes de uma mudança neles continua repetível.
+    /// Recusa o item básico enviado que difere do conjunto e do item gravado.
     /// </summary>
-    internal static List<FieldError> Conferir(IReadOnlyList<DadoColetadoInput> enviados, IReadOnlyList<DadoColetadoInput> referencia)
+    internal static List<FieldError> Conferir(IReadOnlyList<DadoColetadoInput> enviados, IReadOnlyList<DadoColetadoInput> doConjunto, IReadOnlyList<DadoColetadoInput> gravados)
     {
-        Dictionary<string, string> canonicos = referencia.ToDictionary(static r => r.DadoCodigo, static r => FormaCanonica(SemOrdemNemRotulo(r)), StringComparer.Ordinal);
+        Dictionary<string, string> itensDoConjunto = doConjunto.ToDictionary(static r => r.DadoCodigo, static r => FormaComparavel(SemOrdemNemRotulo(r)), StringComparer.Ordinal);
+        Dictionary<string, string> itensGravados = gravados.GroupBy(static r => r.DadoCodigo, StringComparer.Ordinal)
+            .ToDictionary(static g => g.Key, static g => FormaComparavel(SemOrdemNemRotulo(g.First())), StringComparer.Ordinal);
         return [.. enviados.Index()
-            .Where(p => p.Item is { } item && ConjuntoBasicoDaInscricao.Dados.Contains(item.DadoCodigo) && !RepeteOCanonico(item, canonicos))
+            .Where(p => p.Item is { } item && ConjuntoBasicoDaInscricao.Dados.Contains(item.DadoCodigo) && !RepeteOItemDoConjunto(item, itensDoConjunto) && !RepeteOItemDoConjunto(item, itensGravados))
             .Select(static p => DadoBasicoAlterado(p.Index, p.Item!.DadoCodigo))];
     }
 
-    private static bool RepeteOCanonico(DadoColetadoInput item, Dictionary<string, string> canonicos) =>
-        canonicos.TryGetValue(item.DadoCodigo, out string? canonico)
+    private static bool RepeteOItemDoConjunto(DadoColetadoInput item, Dictionary<string, string> itensDoConjunto) =>
+        itensDoConjunto.TryGetValue(item.DadoCodigo, out string? doConjunto)
         && !TemValorAusente(item)
-        && string.Equals(canonico, FormaCanonica(SemOrdemNemRotulo(item)), StringComparison.Ordinal);
+        && string.Equals(doConjunto, FormaComparavel(SemOrdemNemRotulo(item)), StringComparison.Ordinal);
 
     private static FieldError DadoBasicoAlterado(int indice, string dadoCodigo) =>
         new($"itens[{indice}]", new DomainError(
@@ -36,21 +36,18 @@ internal static class RepeticaoDoItemBasico
     private static DadoColetadoInput SemOrdemNemRotulo(DadoColetadoInput item) =>
         item with { Ordem = 0, Apresentacao = item.Apresentacao is null ? null : item.Apresentacao with { Rotulo = string.Empty } };
 
-    /// <summary>
-    /// A forma canônica do item na entrada, para conferir que o item básico enviado é o de
-    /// referência: os textos aparados, as listas vazias como nulas e o token da obrigatoriedade.
-    /// </summary>
-    private static string FormaCanonica(DadoColetadoInput item)
+    /// <summary>A forma do item usada na comparação, com textos e regras ajustados à escrita.</summary>
+    private static string FormaComparavel(DadoColetadoInput item)
     {
         ArgumentNullException.ThrowIfNull(item);
         return JsonSerializer.Serialize(item with
         {
-            Apresentacao = ApresentacaoCanonica(item.Apresentacao),
-            Regras = RegrasCanonicas(item.Regras),
+            Apresentacao = ApresentacaoComparavel(item.Apresentacao),
+            Regras = RegrasComparaveis(item.Regras),
         });
     }
 
-    private static ApresentacaoDoCampoInput? ApresentacaoCanonica(ApresentacaoDoCampoInput? apresentacao) =>
+    private static ApresentacaoDoCampoInput? ApresentacaoComparavel(ApresentacaoDoCampoInput? apresentacao) =>
         apresentacao is null
             ? null
             : apresentacao with
@@ -59,17 +56,17 @@ internal static class RepeticaoDoItemBasico
                 Ajuda = string.IsNullOrWhiteSpace(apresentacao.Ajuda) ? null : apresentacao.Ajuda.Trim(),
             };
 
-    private static RegrasDoCampoInput RegrasCanonicas(RegrasDoCampoInput? regras) => new(
-        ObrigatoriedadeCanonica(regras?.Obrigatoriedade),
-        regras?.Exibicao is { Count: > 0 } exibicao ? PredicadoCanonico(exibicao) : null,
-        regras?.Restricoes is { Count: > 0 } restricoes ? [.. restricoes.Select(static r => RestricaoCanonica(r)!)] : null,
-        regras?.Impedimento is { } impedimento ? impedimento with { Quando = PredicadoCanonico(impedimento.Quando) } : null);
+    private static RegrasDoCampoInput RegrasComparaveis(RegrasDoCampoInput? regras) => new(
+        ObrigatoriedadeComparavel(regras?.Obrigatoriedade),
+        regras?.Exibicao is { Count: > 0 } exibicao ? PredicadoComparavel(exibicao) : null,
+        regras?.Restricoes is { Count: > 0 } restricoes ? [.. restricoes.Select(static r => RestricaoComparavel(r)!)] : null,
+        regras?.Impedimento is { } impedimento ? impedimento with { Quando = PredicadoComparavel(impedimento.Quando) } : null);
 
-    private static ObrigatoriedadeInput ObrigatoriedadeCanonica(ObrigatoriedadeInput? obrigatoriedade) => new(
+    private static ObrigatoriedadeInput ObrigatoriedadeComparavel(ObrigatoriedadeInput? obrigatoriedade) => new(
         obrigatoriedade?.Tipo is { } tipo && !string.IsNullOrWhiteSpace(tipo) ? tipo.Trim() : TipoObrigatoriedade.Sempre.Codigo(),
-        obrigatoriedade?.Predicado is { Count: > 0 } predicado ? PredicadoCanonico(predicado) : null);
+        obrigatoriedade?.Predicado is { Count: > 0 } predicado ? PredicadoComparavel(predicado) : null);
 
-    private static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? PredicadoCanonico(
+    private static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? PredicadoComparavel(
         IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? predicado) =>
         predicado is null ? null :
             [.. predicado.Select(static clausula => clausula is null ? null! :
@@ -80,7 +77,7 @@ internal static class RepeticaoDoItemBasico
     /// deslocamento omitido de um limite de data e o explícito em zero sejam a mesma restrição. A
     /// restrição ausente ou que o domínio recusa fica como veio, e a recusa sai na própria escrita.
     /// </summary>
-    private static RestricaoValorInput? RestricaoCanonica(RestricaoValorInput? restricao) =>
+    private static RestricaoValorInput? RestricaoComparavel(RestricaoValorInput? restricao) =>
         restricao is not null && EntradaDeRegras.Restricao(restricao) is { IsSuccess: true } lida
             ? OrdenarPredicados(EntradaDeRegras.ParaEntrada(lida.Value!))
             : OrdenarPredicados(restricao);
@@ -88,10 +85,10 @@ internal static class RepeticaoDoItemBasico
     private static RestricaoValorInput? OrdenarPredicados(RestricaoValorInput? restricao) =>
         restricao?.Entradas is not { } entradas ? restricao : restricao with
         {
-            Entradas = [.. entradas.Select(static e => e is null ? null! : e with { Quando = PredicadoCanonico(e.Quando) })],
+            Entradas = [.. entradas.Select(static e => e is null ? null! : e with { Quando = PredicadoComparavel(e.Quando) })],
         };
 
-    /// <summary>A condição sem valor não tem forma canônica, e o item que a traz não é o de referência.</summary>
+    /// <summary>A condição sem valor impede a comparação com o item do conjunto do código.</summary>
     private static bool TemValorAusente(DadoColetadoInput item) =>
         (item.Regras?.Predicados() ?? [])
             .SelectMany(static predicado => predicado ?? [])

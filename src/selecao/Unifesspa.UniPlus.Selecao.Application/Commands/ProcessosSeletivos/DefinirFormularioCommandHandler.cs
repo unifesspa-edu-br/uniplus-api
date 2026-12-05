@@ -91,7 +91,7 @@ public static class DefinirFormularioCommandHandler
     {
         bool guardaOConjuntoBasico = ConjuntoBasicoNaInscricao.Guarda(processo.Declaracao(), declarado);
         (IReadOnlyList<PaginaDoFormularioInput>? entradas, List<FieldError> daSecao) = guardaOConjuntoBasico && command.Paginas is { } enviadas
-            ? ConjuntoBasicoDaInscricao.MesclarPaginas(enviadas, SecaoDadosBasicosDoProcesso.Secao(processo, declarado.Codigo))
+            ? ConjuntoBasicoDaInscricao.MesclarPaginas(enviadas)
             : (command.Paginas, []);
         PaginasDoFormularioLidas lidas = EscritaDasPaginasDoFormulario.Ler(entradas);
         bool criaInscricao = guardaOConjuntoBasico && processo.Declaracao().Coleta.FormularioDe(declarado.Codigo) is null;

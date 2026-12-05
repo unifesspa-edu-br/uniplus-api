@@ -50,47 +50,58 @@ internal sealed class SelecaoDoFormularioDoModelo
     /// <summary>Copia as partes do formulário; as recusas vêm já na posição do modelo.</summary>
     public FormularioSelecionado Copiar(ConteudoDoModeloInput conteudo)
     {
-        (ConteudoDoModeloInput conteudoFinal, List<FieldError> recusasDaMescla) =
-            _guardaOConjuntoBasico ? ComConjuntoBasico(conteudo) : (conteudo, []);
-        ItensSelecionados itens = CopiarItens(conteudoFinal.Itens ?? []);
-        GruposSelecionados grupos = CopiarGrupos(conteudoFinal.Grupos ?? []);
+        ConteudoDoModeloInput conteudoFinal = _guardaOConjuntoBasico ? ComConjuntoBasico(conteudo) : conteudo;
+        ItensSelecionados itens = CopiarItens(conteudoFinal.Itens ?? [], conteudo.Itens ?? []);
+        GruposSelecionados grupos = CopiarGrupos(conteudoFinal.Grupos ?? [], conteudo.Grupos ?? []);
         PaginasDoFormularioLidas paginas = EscritaDasPaginasDoFormulario.Ler(conteudoFinal.Paginas ?? []);
+        List<int?> indicesDasPaginas = Posicoes(conteudoFinal.Paginas ?? [], conteudo.Paginas ?? [], static p => p.Codigo);
         IEnumerable<FieldError> recusasDasPaginas = paginas.Erros
             .Concat(EscritaDasPaginasDoFormulario.ConferirExibicoes(paginas, _contexto))
-            .Select(static e => PosicaoNoModelo.NoModelo(e));
-        return new FormularioSelecionado(itens, grupos, paginas, [.. recusasDaMescla, .. itens.Recusas, .. grupos.Recusas, .. recusasDasPaginas]);
+            .Select(e => PosicaoNoModelo.NoModelo(e, "paginas", indicesDasPaginas));
+        return new FormularioSelecionado(itens, grupos, paginas, conteudoFinal.Paginas ?? [], [.. itens.Recusas, .. grupos.Recusas, .. recusasDasPaginas]);
     }
 
-    // O formulário de inscrição coleta o conjunto básico na seção reservada: o básico que o modelo não traz
-    // entra como o conjunto básico o define.
-    private static (ConteudoDoModeloInput Conteudo, List<FieldError> Recusas) ComConjuntoBasico(ConteudoDoModeloInput conteudo)
+    // O conteúdo do modelo foi conferido quando gravado, por isso a complementação não recusa.
+    private static ConteudoDoModeloInput ComConjuntoBasico(ConteudoDoModeloInput conteudo)
     {
-        IReadOnlyList<DadoColetadoInput> itens = conteudo.Itens ?? [];
-        IReadOnlyList<PaginaDoFormularioInput> paginas = conteudo.Paginas ?? [];
-        (IReadOnlyList<DadoColetadoInput> itensMesclados, IReadOnlyList<GrupoColetadoInput> gruposMesclados, List<FieldError> mescla) =
-            ConjuntoBasicoDaInscricao.MesclarItens(itens, conteudo.Grupos ?? [], ConjuntoBasicoDaInscricao.Referencia(itens));
-        (IReadOnlyList<PaginaDoFormularioInput> paginasMescladas, List<FieldError> mesclaDasPaginas) =
-            ConjuntoBasicoDaInscricao.MesclarPaginas(paginas, ConjuntoBasicoDaInscricao.SecaoDe(paginas));
-        return (
-            conteudo with { Itens = itensMesclados, Grupos = gruposMesclados, Paginas = paginasMescladas },
-            [.. mescla.Concat(mesclaDasPaginas).Select(static e => PosicaoNoModelo.NoModelo(e))]);
+        (IReadOnlyList<DadoColetadoInput> itens, IReadOnlyList<GrupoColetadoInput> grupos, IReadOnlyList<PaginaDoFormularioInput> paginas) =
+            ConjuntoBasicoDaInscricao.CompletarComOConjuntoAtual(conteudo.Itens ?? [], conteudo.Grupos ?? [], conteudo.Paginas ?? []);
+        return conteudo with { Itens = itens, Grupos = grupos, Paginas = paginas };
     }
 
-    private ItensSelecionados CopiarItens(IReadOnlyList<DadoColetadoInput> itensDoModelo)
+    private ItensSelecionados CopiarItens(IReadOnlyList<DadoColetadoInput> itensDoModelo, IReadOnlyList<DadoColetadoInput> gravados)
     {
-        List<int> indices = [];
+        List<int?> posicoes = Posicoes(itensDoModelo, gravados, static i => i.DadoCodigo);
+        List<int?> indices = [];
         List<DadoColetadoInput> aCopiar = [];
         for (int i = 0; i < itensDoModelo.Count; i++)
         {
             if (ItemEntraNaCopia(itensDoModelo[i]))
             {
-                indices.Add(i);
+                indices.Add(posicoes[i]);
                 aCopiar.Add(itensDoModelo[i]);
             }
         }
 
         (List<DadoColetado> itens, List<FieldError> errosDosItens) = EscritaDosItens.Resolver(LeituraDosItensDoFormulario.Ler(aCopiar, _contexto), _contexto);
         return new ItensSelecionados(itens, indices, aCopiar, [.. errosDosItens.Select(e => PosicaoNoModelo.NoModelo(e, "itens", indices))]);
+    }
+
+    private static List<int?> Posicoes<T>(IReadOnlyList<T> completos, IReadOnlyList<T> gravados, Func<T, string?> codigo)
+    {
+        Dictionary<string, int> posicoes = new(StringComparer.Ordinal);
+        int? posicaoSemCodigo = null;
+        for (int i = 0; i < gravados.Count; i++)
+        {
+            if (codigo(gravados[i]) is { } chave)
+                posicoes.TryAdd(chave, i);
+            else
+                posicaoSemCodigo ??= i;
+        }
+
+        return [.. completos.Select(parte => codigo(parte) is { } chave
+            ? posicoes.TryGetValue(chave, out int posicao) ? (int?)posicao : null
+            : posicaoSemCodigo)];
     }
 
     private bool ItemEntraNaCopia(DadoColetadoInput item)
@@ -128,15 +139,16 @@ internal sealed class SelecaoDoFormularioDoModelo
 
     // O grupo com campo que o catálogo mudou sai da cópia inteiro: a ocorrência sem o campo seria outra
     // lista que o modelo não compôs.
-    private GruposSelecionados CopiarGrupos(IReadOnlyList<GrupoColetadoInput> gruposDoModelo)
+    private GruposSelecionados CopiarGrupos(IReadOnlyList<GrupoColetadoInput> gruposDoModelo, IReadOnlyList<GrupoColetadoInput> gravados)
     {
-        List<int> indices = [];
+        List<int?> posicoes = Posicoes(gruposDoModelo, gravados, static g => g.Codigo);
+        List<int?> indices = [];
         List<GrupoColetadoInput> aCopiar = [];
         for (int i = 0; i < gruposDoModelo.Count; i++)
         {
             if (GrupoEntraNaCopia(gruposDoModelo[i]))
             {
-                indices.Add(i);
+                indices.Add(posicoes[i]);
                 aCopiar.Add(gruposDoModelo[i]);
             }
         }
@@ -174,11 +186,11 @@ internal sealed class SelecaoDoFormularioDoModelo
 
 /// <summary>Os itens que entram na cópia, o índice de cada um no modelo, a entrada que os originou e as recusas.</summary>
 internal sealed record ItensSelecionados(
-    List<DadoColetado> Itens, List<int> IndicesNoModelo, List<DadoColetadoInput> Entradas, List<FieldError> Recusas);
+    List<DadoColetado> Itens, List<int?> IndicesNoModelo, List<DadoColetadoInput> Entradas, List<FieldError> Recusas);
 
 /// <summary>Os grupos que entram na cópia, o índice de cada um no modelo, a entrada que os originou e as recusas.</summary>
 internal sealed record GruposSelecionados(
-    List<GrupoColetado> Grupos, List<int> IndicesNoModelo, List<GrupoColetadoInput> Entradas, List<FieldError> Recusas);
+    List<GrupoColetado> Grupos, List<int?> IndicesNoModelo, List<GrupoColetadoInput> Entradas, List<FieldError> Recusas);
 
 /// <summary>As partes do formulário copiadas do modelo e as recusas de todas elas, na ordem de avaliação.</summary>
-internal sealed record FormularioSelecionado(ItensSelecionados Itens, GruposSelecionados Grupos, PaginasDoFormularioLidas Paginas, List<FieldError> Recusas);
+internal sealed record FormularioSelecionado(ItensSelecionados Itens, GruposSelecionados Grupos, PaginasDoFormularioLidas Paginas, IReadOnlyList<PaginaDoFormularioInput> EntradasDasPaginas, List<FieldError> Recusas);

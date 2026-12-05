@@ -18,7 +18,7 @@ using Unifesspa.UniPlus.Regras.Leituras;
 public static class ModeloFormularioMapping
 {
     /// <summary>O modelo na forma de leitura da manutenção, que volta à escrita sem transformação.</summary>
-    public static ModeloFormularioDto ToDto(this ModeloFormulario modelo, QuantidadesDosDadosCitados quantidades)
+    public static ModeloFormularioDto ToDto(this ModeloFormulario modelo, QuantidadesDosDadosCitados quantidades, ConteudoDoModelo conteudo)
     {
         ArgumentNullException.ThrowIfNull(modelo);
         return new ModeloFormularioDto(
@@ -27,7 +27,7 @@ public static class ModeloFormularioMapping
             new DeclaracaoDoModeloDto(modelo.ServeAFaseDeInscricao, modelo.Obrigatorio),
             modelo.Ativo,
             new DescritivoDoModeloDto(modelo.Nome, modelo.Descricao, modelo.TipoProcessoCodigo),
-            modelo.Conteudo.ToDto(quantidades));
+            conteudo.ToDto(quantidades));
     }
 
     /// <summary>O conteúdo do modelo na forma de leitura da manutenção.</summary>

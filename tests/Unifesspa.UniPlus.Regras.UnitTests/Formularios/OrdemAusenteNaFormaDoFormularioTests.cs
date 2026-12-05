@@ -48,18 +48,18 @@ public sealed class OrdemAusenteNaFormaDoFormularioTests
         DadoColetadoInput semOrdem = EntradaDoDadoColetadoDeTeste.Coletando("DECLARA_IRPF_MEMBRO_FAMILIA").ComRotulo("Declara imposto de renda").DoTipo("SIM_OU_NAO").Construir() with { Ordem = null };
 
         (IReadOnlyList<DadoColetadoInput> itens, _, _) =
-            ConjuntoBasicoDaInscricao.MesclarItens([semOrdem], [], ConjuntoBasicoDaInscricao.Referencia([]));
+            ConjuntoBasicoDaInscricao.MesclarItens([semOrdem], []);
 
         itens.Single(static i => i.DadoCodigo == "DECLARA_IRPF_MEMBRO_FAMILIA").Ordem.Should().BeNull();
     }
 
-    [Fact(DisplayName = "O item básico igual à referência, mas sem ordem, não é coberto pela ordem da referência")]
+    [Fact(DisplayName = "O item básico igual ao conjunto do código, mas sem ordem, não recebe a ordem do código")]
     public void ConjuntoBasico_BasicoSemOrdem_MantemAAusenciaParaARecusa()
     {
         DadoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens[0];
 
         (IReadOnlyList<DadoColetadoInput> itens, _, List<FieldError> erros) =
-            ConjuntoBasicoDaInscricao.MesclarItens([nome with { Ordem = null }], [], ConjuntoBasicoDaInscricao.Itens);
+            ConjuntoBasicoDaInscricao.MesclarItens([nome with { Ordem = null }], []);
 
         erros.Should().BeEmpty();
         itens.Where(i => i.DadoCodigo == nome.DadoCodigo).Should().ContainSingle().Which.Ordem.Should().BeNull();

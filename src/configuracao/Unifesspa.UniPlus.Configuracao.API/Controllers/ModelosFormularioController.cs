@@ -179,7 +179,8 @@ public sealed class ModelosFormularioController : ControllerBase
     /// <summary>
     /// Cadastra o modelo desativado; ele entra na escolha de processos novos pela ativação. O código
     /// e a declaração — se serve à fase de inscrição e se é obrigatório — são imutáveis; o conteúdo é conferido contra o catálogo de dados, de termos e de
-    /// tipos de processo.
+    /// tipos de processo. Em modelos de inscrição, os itens básicos e a seção Dados do candidato podem ser
+    /// omitidos; a API os completa com o conjunto básico atual.
     /// </summary>
     [HttpPost("admin/modelos-formulario")]
     [EndpointName("CadastrarModeloDeFormulario")]
@@ -202,7 +203,8 @@ public sealed class ModelosFormularioController : ControllerBase
     /// <summary>
     /// Substitui o descritivo e o conteúdo do modelo. O corpo é o <c>descritivo</c> e o <c>conteudo</c> da leitura
     /// do modelo, e o conteúdo substitui o gravado em bloco; <c>id</c>, <c>codigo</c>, <c>declaracao</c> e
-    /// <c>ativo</c> são ignorados.
+    /// <c>ativo</c> são ignorados. Em modelos de inscrição, os itens básicos e a seção Dados do candidato
+    /// podem ser omitidos; a API os completa com o conjunto básico atual.
     /// </summary>
     [HttpPut("admin/modelos-formulario/{id:guid}")]
     [EndpointName("AlterarModeloDeFormulario")]

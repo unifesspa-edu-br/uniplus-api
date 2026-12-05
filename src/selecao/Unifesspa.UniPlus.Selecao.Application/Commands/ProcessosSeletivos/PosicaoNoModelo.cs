@@ -17,10 +17,10 @@ internal static partial class PosicaoNoModelo
     /// <summary>Prefixa o campo da recusa com <c>modelo</c>.</summary>
     public static FieldError NoModelo(FieldError erro) => erro.NoCaminhoDe(Campo);
 
-    public static FieldError NoModelo(FieldError erro, string lista, List<int> indices) =>
+    public static FieldError NoModelo(FieldError erro, string lista, List<int?> indices) =>
         NoModelo(NaPosicaoDoModelo(erro, lista, indices));
 
-    public static FieldError NaPosicaoDoModelo(FieldError erro, string lista, List<int> indices)
+    public static FieldError NaPosicaoDoModelo(FieldError erro, string lista, List<int?> indices)
     {
         string campo = erro.Field ?? string.Empty;
         if (IndiceDaLista().Match(campo) is not { Success: true } posicao
@@ -30,7 +30,7 @@ internal static partial class PosicaoNoModelo
         }
 
         int indice = int.Parse(posicao.Groups["indice"].Value, CultureInfo.InvariantCulture);
-        return erro with { Field = $"{lista}[{indices[indice]}]{campo[posicao.Length..]}" };
+        return erro with { Field = indices[indice] is { } gravado ? $"{lista}[{gravado}]{campo[posicao.Length..]}" : lista };
     }
 
     [GeneratedRegex(@"^(?<lista>[a-z]+)\[(?<indice>\d+)\]")]

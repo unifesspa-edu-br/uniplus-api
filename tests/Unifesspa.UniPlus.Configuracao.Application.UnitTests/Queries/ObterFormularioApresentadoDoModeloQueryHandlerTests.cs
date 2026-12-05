@@ -59,6 +59,23 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
         await _dados.DidNotReceiveWithAnyArgs().ListarTodosAsync(default);
     }
 
+    [Fact]
+    public async Task Handle_ModeloAntigoDeInscricao_MostraConjuntoDoCodigo()
+    {
+        DadoCandidato documento = Dado("DOCUMENTO_IDENTIFICACAO", FonteValoresDado.Catalogo);
+        documento.AdicionarValorDominio("RG", "RG", 0, true).IsSuccess.Should().BeTrue();
+        documento.AdicionarValorDominio("CIN", "CIN", 1, true).IsSuccess.Should().BeTrue();
+        documento.AdicionarValorDominio("CNH", "CNH", 2, true).IsSuccess.Should().BeTrue();
+        _dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [documento]);
+        FormularioApresentado resultado = (await ObterAsync(ConsultaDoConjuntoBasicoDoModeloTests.ModeloDeInscricaoAntigo())).Value!;
+        resultado.Coleta.Itens.Select(static i => (i.DadoCodigo, i.Ordem, i.Apresentacao.Rotulo)).Should().Equal(
+            ConjuntoBasicoDaInscricao.Itens.Select(static i => (i.DadoCodigo!, i.Ordem!.Value, i.Apresentacao!.Rotulo!)));
+        resultado.Coleta.Itens.Select(static i => i.Ordem).Should().Equal(Enumerable.Range(0, ConjuntoBasicoDaInscricao.Itens.Count));
+        resultado.Regras.Paginas!.SelectMany(static p => p.Itens ?? [])
+            .Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO").Regras!.Restricoes!
+            .Single().Entradas!.Single().Valores.Should().BeEquivalentTo("RG", "CIN");
+    }
+
     [Fact(DisplayName = "As seções e os campos saem na ordem, com o título")]
     public async Task Handle_Modelo_ProjetaSecoesECamposNaOrdem()
     {

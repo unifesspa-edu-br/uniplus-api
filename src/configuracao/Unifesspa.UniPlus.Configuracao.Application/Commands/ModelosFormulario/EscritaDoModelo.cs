@@ -20,7 +20,7 @@ internal sealed class EscritaDoModelo(
     /// <summary>
     /// O conteúdo lido e as recusas acumuladas da leitura e do catálogo (ADR-0125). O modelo
     /// que serve à fase de inscrição coleta o conjunto básico na seção reservada, como o formulário do processo: o item
-    /// básico omitido entra como está gravado no modelo, e o enviado tem de ser igual a ele. O tipo
+    /// básico omitido entra como definido no código, e o enviado tem de ser igual a ele. O tipo
     /// de processo é conferido só quando muda: desativar o tipo recusa vínculo novo, e o modelo que
     /// já o usava continua com ele.
     /// </summary>
@@ -33,7 +33,7 @@ internal sealed class EscritaDoModelo(
     {
         IReadOnlyList<DadoCandidato> dados = await dadoRepository.ListarTodosAsync(cancellationToken).ConfigureAwait(false);
         CatalogoDoModelo catalogo = CatalogoDoModelo.De(dados);
-        (ConteudoDoModeloInput? mesclada, List<FieldError> daSecao) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, declaracao, gravado.Conteudo);
+        (ConteudoDoModeloInput? mesclada, List<FieldError> daSecao) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, declaracao);
         LeituraDoConteudo leitura = new(catalogo.Formatos);
         ConteudoLido conteudo = leitura.Ler(mesclada);
 

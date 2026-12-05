@@ -98,23 +98,23 @@ public class DocumentoDeIdentificacaoDaInscricaoTests : TestesDeAvaliacao
     }
 
     [Fact]
-    public void Referencia_RgGravadoAntesDoSeletor_AtualizaCondicoes()
+    public void Completar_RgGravadoAntesDoSeletor_AtualizaCondicoes()
     {
         DadoColetadoInput[] antigos = ItensLegados();
-        IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(antigos);
-        AvaliacaoFormulario avaliacao = AvaliarItens(referencia, ("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "CIN"));
+        IReadOnlyList<DadoColetadoInput> doConjunto = ConjuntoBasicoDaInscricao.CompletarComOConjuntoAtual(antigos, [], []).Itens;
+        AvaliacaoFormulario avaliacao = AvaliarItens(doConjunto, ("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "CIN"));
         avaliacao.Itens.Where(static i => i.DadoCodigo.StartsWith("RG_", StringComparison.Ordinal))
             .Should().OnlyContain(static i => i.Visivel == Ternario.Falso && i.Obrigatorio == Ternario.Falso);
-        ConferirRegrasDoRg(referencia, antigos);
+        ConferirRegrasDoRg(doConjunto, antigos);
     }
 
     [Theory]
     [InlineData("NATO", false)]
     [InlineData("ESTRANGEIRO", true)]
-    public void Referencia_PassaporteGravadoAntesDoSeletor_SomenteParaEstrangeiro(string nacionalidade, bool visivel)
+    public void Completar_PassaporteGravadoAntesDoSeletor_SomenteParaEstrangeiro(string nacionalidade, bool visivel)
     {
-        IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(ItensLegados());
-        AvaliacaoFormulario avaliacao = AvaliarItens(referencia, ("NACIONALIDADE", nacionalidade));
+        IReadOnlyList<DadoColetadoInput> doConjunto = ConjuntoBasicoDaInscricao.CompletarComOConjuntoAtual(ItensLegados(), [], []).Itens;
+        AvaliacaoFormulario avaliacao = AvaliarItens(doConjunto, ("NACIONALIDADE", nacionalidade));
         Visivel(avaliacao, "PASSAPORTE_NUMERO").Should().Be(visivel);
     }
 
@@ -123,28 +123,28 @@ public class DocumentoDeIdentificacaoDaInscricaoTests : TestesDeAvaliacao
     [InlineData(true)]
     public void MesclarItens_OpcoesDoDocumentoAlteradas_Recusa(bool todas)
     {
-        DadoColetadoInput canonico = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO");
+        DadoColetadoInput doConjunto = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO");
         string[] valores = todas ? ["RG", "CIN", "CNH", "CARTEIRA_DE_TRABALHO", "CARTEIRA_CONSELHO_PROFISSIONAL", "PASSAPORTE", "IDENTIDADE_FUNCIONAL", "IDENTIDADE_MILITAR"] : ["RG"];
-        DadoColetadoInput documento = canonico with { Regras = canonico.Regras! with { Restricoes = [new RestricaoValorInput("OPCOES_PERMITIDAS", Entradas: [new OpcoesCondicionadasInput(valores)])] } };
-        (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([documento], [], ConjuntoBasicoDaInscricao.Itens);
+        DadoColetadoInput documento = doConjunto with { Regras = doConjunto.Regras! with { Restricoes = [new RestricaoValorInput("OPCOES_PERMITIDAS", Entradas: [new OpcoesCondicionadasInput(valores)])] } };
+        (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([documento], []);
         erros.Should().ContainSingle(e => e.Error.Code == "EstruturaFormulario.DadoBasicoAlterado");
     }
 
     [Fact]
-    public void Referencia_DocumentoGravadoSemRestricao_AtualizaEAceitaReenvio()
+    public void Completar_DocumentoGravadoSemRestricao_AtualizaEAceitaReenvio()
     {
-        DadoColetadoInput canonico = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO");
-        DadoColetadoInput antigo = canonico with { Regras = canonico.Regras! with { Restricoes = null } };
-        IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia([antigo]);
-        referencia.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO").Regras.Should().BeEquivalentTo(canonico.Regras);
-        (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([canonico], [], referencia);
+        DadoColetadoInput doConjunto = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO");
+        DadoColetadoInput antigo = doConjunto with { Regras = doConjunto.Regras! with { Restricoes = null } };
+        IReadOnlyList<DadoColetadoInput> completos = ConjuntoBasicoDaInscricao.CompletarComOConjuntoAtual([antigo], [], []).Itens;
+        completos.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO").Regras.Should().BeEquivalentTo(doConjunto.Regras);
+        (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([doConjunto], []);
         erros.Should().BeEmpty();
     }
 
     [Fact]
     public void MesclarItens_OpcoesDeOutroItemBasico_Recusa()
     {
-        (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([ItemComOpcoesBuilder.Criar("COR_RACA", "BRANCA")], [], ConjuntoBasicoDaInscricao.Itens);
+        (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([ItemComOpcoesBuilder.Criar("COR_RACA", "BRANCA")], []);
         erros.Should().ContainSingle();
     }
 
@@ -159,10 +159,10 @@ public class DocumentoDeIdentificacaoDaInscricaoTests : TestesDeAvaliacao
     public void MesclarItens_ItemLegadoNaSecaoReservada_MantemERecusa(string codigo)
     {
         DadoColetadoInput[] antigos = ItensLegados();
-        IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(antigos);
+        IReadOnlyList<DadoColetadoInput> doConjunto = ConjuntoBasicoDaInscricao.CompletarComOConjuntoAtual(antigos, [], []).Itens;
         int indice = Array.FindIndex(antigos, i => i.DadoCodigo == codigo);
-        referencia.Should().NotContain(i => i.DadoCodigo == codigo);
-        (IReadOnlyList<DadoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(antigos, [], referencia);
+        doConjunto.Should().NotContain(i => i.DadoCodigo == codigo);
+        (IReadOnlyList<DadoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(antigos, []);
         itens.Should().ContainSingle(i => i.DadoCodigo == codigo);
         erros.Should().Contain(e => e.Field == $"itens[{indice}].paginaCodigo" && e.Error.Code == "EstruturaFormulario.SecaoReservada");
     }
@@ -178,13 +178,13 @@ public class DocumentoDeIdentificacaoDaInscricaoTests : TestesDeAvaliacao
         new("IDENTIDADE_MILITAR_ORGAO_EMISSOR", 105, null, null, ConjuntoBasicoDaInscricao.CodigoDaSecao),
         new("CIN_VALIDADE_INDETERMINADA", 106, null, null, ConjuntoBasicoDaInscricao.CodigoDaSecao)];
 
-    private static void ConferirRegrasDoRg(IReadOnlyList<DadoColetadoInput> referencia, DadoColetadoInput[] antigos)
+    private static void ConferirRegrasDoRg(IReadOnlyList<DadoColetadoInput> completos, DadoColetadoInput[] antigos)
     {
-        foreach (DadoColetadoInput item in referencia.Where(static i => i.DadoCodigo.StartsWith("RG_", StringComparison.Ordinal)))
+        foreach (DadoColetadoInput item in completos.Where(static i => i.DadoCodigo.StartsWith("RG_", StringComparison.Ordinal)))
         {
-            DadoColetadoInput canonico = ConjuntoBasicoDaInscricao.Itens.Single(i => i.DadoCodigo == item.DadoCodigo);
-            item.Regras!.Exibicao.Should().BeEquivalentTo(canonico.Regras!.Exibicao);
-            item.Regras.Obrigatoriedade.Should().BeEquivalentTo(canonico.Regras.Obrigatoriedade);
+            DadoColetadoInput doConjunto = ConjuntoBasicoDaInscricao.Itens.Single(i => i.DadoCodigo == item.DadoCodigo);
+            item.Regras!.Exibicao.Should().BeEquivalentTo(doConjunto.Regras!.Exibicao);
+            item.Regras.Obrigatoriedade.Should().BeEquivalentTo(doConjunto.Regras.Obrigatoriedade);
             item.Regras.Restricoes.Should().BeEquivalentTo(antigos.Single(i => i.DadoCodigo == item.DadoCodigo).Regras!.Restricoes);
         }
     }

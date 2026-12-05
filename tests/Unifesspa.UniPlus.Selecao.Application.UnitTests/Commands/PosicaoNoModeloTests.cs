@@ -24,4 +24,12 @@ public sealed class PosicaoNoModeloTests
     [Fact(DisplayName = "A recusa sem campo não é movida para a posição de uma lista do modelo")]
     public void NoModelo_ComListaERecusaSemCampo_ContinuaSemCampo() =>
         PosicaoNoModelo.NoModelo(new FieldError(null, Erro), "itens", [3, 5]).Field.Should().BeNull();
+    [Theory]
+    [InlineData("itens")]
+    [InlineData("grupos")]
+    [InlineData("paginas")]
+    public void NoModelo_ParteSemPosicaoGravada_ApontaALista(string lista) =>
+        PosicaoNoModelo.NoModelo(new FieldError($"{lista}[0].campo[2]", Erro), lista, [null])
+            .Field.Should().Be($"modelo.{lista}");
+
 }

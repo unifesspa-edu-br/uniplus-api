@@ -46,13 +46,12 @@ public sealed class ModelosSemeadosTests
     private static void ConferirIdaEVolta(ComandoDaSemente modelo)
     {
         ConteudoDoModeloInput conteudo = LerConteudo(modelo);
-        IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(conteudo.Itens!);
         (IReadOnlyList<DadoColetadoInput> mesclados, _, List<FieldError> erros) =
-            ConjuntoBasicoDaInscricao.MesclarItens(conteudo.Itens!, conteudo.Grupos ?? [], ConjuntoBasicoDaInscricao.Itens);
+            ConjuntoBasicoDaInscricao.MesclarItens(conteudo.Itens!, conteudo.Grupos ?? []);
         erros.Should().BeEmpty($"aplicação de {modelo.Item!.Codigo}");
         DadoColetadoInput[] enviados = LerItensBasicos(mesclados);
         enviados.Select(static item => item.DadoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Dados);
-        (_, _, List<FieldError> errosEdicao) = ConjuntoBasicoDaInscricao.MesclarItens(enviados, [], referencia);
+        (_, _, List<FieldError> errosEdicao) = ConjuntoBasicoDaInscricao.MesclarItens(enviados, []);
         errosEdicao.Should().BeEmpty($"edição de {modelo.Item.Codigo}");
     }
 
@@ -102,13 +101,7 @@ public sealed class ModelosSemeadosTests
     private static IEnumerable<string> RecusasDoModelo(ComandoDaSemente modelo)
     {
         ConteudoDoModeloInput conteudo = LerConteudo(modelo);
-        List<string> recusas = [];
-        foreach (IReadOnlyList<DadoColetadoInput> referencia in new[] { ConjuntoBasicoDaInscricao.Itens, ConjuntoBasicoDaInscricao.Referencia(conteudo.Itens!) })
-        {
-            (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(conteudo.Itens!, conteudo.Grupos ?? [], referencia);
-            recusas.AddRange(erros.Select(e => $"{modelo.Item!.Codigo}: {e}"));
-        }
-
-        return recusas;
+        (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(conteudo.Itens!, conteudo.Grupos ?? []);
+        return erros.Select(e => $"{modelo.Item!.Codigo}: {e}");
     }
 }

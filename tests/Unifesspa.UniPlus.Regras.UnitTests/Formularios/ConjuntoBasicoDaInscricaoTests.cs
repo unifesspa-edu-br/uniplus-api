@@ -33,7 +33,7 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
         int proximaOrdem = ConjuntoBasicoDaInscricao.Itens.Max(static i => i.Ordem.GetValueOrDefault()) + 1;
         int ordemEnviada = relativaAoLimite ? proximaOrdem + ordem : ordem;
         (IReadOnlyList<DadoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
-            [ItemDoCliente("QUILOMBOLA", ordemEnviada)], [], ConjuntoBasicoDaInscricao.Itens);
+            [ItemDoCliente("QUILOMBOLA", ordemEnviada)], []);
 
         erros.Should().BeEmpty();
         itens.Should().HaveCount(Teto + 1);
@@ -48,20 +48,6 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
 
         codigos.SkipWhile(static codigo => codigo != "CPF").Take(3)
             .Should().Equal("CPF", "DATA_NASCIMENTO", "DOCUMENTO_IDENTIFICACAO");
-    }
-
-    [Fact(DisplayName = "A seção gravada na ordem antiga passa a ter a data de nascimento depois do CPF")]
-    public void Referencia_DataDeNascimentoNaOrdemAntiga_VoltaDepoisDoCpf()
-    {
-        DadoColetadoInput[] itens = [.. ConjuntoBasicoDaInscricao.Itens];
-        DadoColetadoInput nascimento = itens.Single(static i => i.DadoCodigo == "DATA_NASCIMENTO");
-        List<DadoColetadoInput> antigos = [.. itens.Where(static i => i.DadoCodigo != "DATA_NASCIMENTO")];
-        antigos.Insert(antigos.FindIndex(static i => i.DadoCodigo == "NATURALIDADE_UF"), nascimento);
-        IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(
-            antigos.Select(static (item, ordem) => item with { Ordem = ordem }));
-
-        referencia.Select(static i => i.DadoCodigo).Should().Equal(itens.Select(static i => i.DadoCodigo));
-        referencia.Select(static i => i.Ordem.GetValueOrDefault()).Should().Equal(Enumerable.Range(0, itens.Length));
     }
 
     [Fact(DisplayName = "O conjunto básico traz o sexo biológico, o sexo civil, a identidade de gênero e a orientação sexual, obrigatórios")]
@@ -82,7 +68,7 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
             .ComOcorrencias(1).Construir();
 
         (_, IReadOnlyList<GrupoColetadoInput> grupos, _) = ConjuntoBasicoDaInscricao.MesclarItens(
-            [ItemDoCliente("QUILOMBOLA", 0)], [grupo], ConjuntoBasicoDaInscricao.Itens);
+            [ItemDoCliente("QUILOMBOLA", 0)], [grupo]);
 
         grupos.Should().ContainSingle().Which.Ordem.Should().Be(Teto + 1);
     }
@@ -94,7 +80,7 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
             .NaSecao(ConjuntoBasicoDaInscricao.CodigoDaSecao).ComOcorrencias(1).Construir();
 
         (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
-            [ItemDoCliente("QUILOMBOLA", 30) with { PaginaCodigo = ConjuntoBasicoDaInscricao.CodigoDaSecao }], [grupo], ConjuntoBasicoDaInscricao.Itens);
+            [ItemDoCliente("QUILOMBOLA", 30) with { PaginaCodigo = ConjuntoBasicoDaInscricao.CodigoDaSecao }], [grupo]);
 
         erros.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
         [
@@ -114,8 +100,7 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
                 Apresentacao = nome.Apresentacao! with { Rotulo = $" {nome.Apresentacao.Rotulo} " },
                 Regras = nome.Regras! with { Exibicao = [], Restricoes = [] },
             }],
-            [],
-            ConjuntoBasicoDaInscricao.Itens);
+            []);
 
         erros.Should().BeEmpty();
         itens.Should().HaveCount(Teto);
@@ -127,7 +112,7 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
         DadoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens[0];
 
         (IReadOnlyList<DadoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
-            [nome with { Regras = null }], [], ConjuntoBasicoDaInscricao.Itens);
+            [nome with { Regras = null }], []);
 
         erros.Should().BeEmpty();
         itens.Single(static i => i.DadoCodigo == ConjuntoBasicoDaInscricao.Nome).Regras.Should().NotBeNull();
@@ -139,7 +124,7 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
         DadoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens[0];
 
         (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
-            [nome with { Apresentacao = null }], [], ConjuntoBasicoDaInscricao.Itens);
+            [nome with { Apresentacao = null }], []);
 
         erros.Should().ContainSingle().Which.Error.Code.Should().Be(EstruturaFormularioErrorCodes.DadoBasicoAlterado);
     }
@@ -153,7 +138,7 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
         DadoColetadoInput alterado = NomeAlterado(alteracao);
 
         (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
-            [ItemDoCliente("QUILOMBOLA", 30), alterado], [], ConjuntoBasicoDaInscricao.Itens);
+            [ItemDoCliente("QUILOMBOLA", 30), alterado], []);
 
         erros.Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
@@ -170,18 +155,18 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
         CondicaoPrecondicaoInput alterada = clausula[0] with { Valor = JsonSerializer.SerializeToElement("OUTRO") };
         DadoColetadoInput enviado = item with { Regras = item.Regras with { Exibicao = [[alterada, .. clausula.Skip(1)]] } };
 
-        (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([enviado], [], ConjuntoBasicoDaInscricao.Itens);
+        (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([enviado], []);
 
         erros.Should().ContainSingle().Which.Error.Code.Should().Be(EstruturaFormularioErrorCodes.DadoBasicoAlterado);
     }
 
-    [Fact(DisplayName = "O item básico gravado com ordem e rótulo antigos é repetível e entra pela referência")]
+    [Fact(DisplayName = "O item básico gravado com ordem e rótulo antigos é repetível e entra com a ordem e o rótulo do código")]
     public void MesclarItens_BasicoComOrdemERotuloAntigos_EntraPelaReferencia()
     {
         DadoColetadoInput sexo = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "SEXO");
 
         (IReadOnlyList<DadoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
-            [sexo with { Ordem = 40, Apresentacao = sexo.Apresentacao! with { Rotulo = "Sexo" } }], [], ConjuntoBasicoDaInscricao.Itens);
+            [sexo with { Ordem = 40, Apresentacao = sexo.Apresentacao! with { Rotulo = "Sexo" } }], []);
 
         erros.Should().BeEmpty();
         itens.Should().HaveCount(Teto);
@@ -195,41 +180,9 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
 
         (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
             [nomeSocial with { Regras = nomeSocial.Regras! with { Exibicao = [[new CondicaoPrecondicaoInput("DESEJA_NOME_SOCIAL", "IGUAL", default)]] } }],
-            [],
-            ConjuntoBasicoDaInscricao.Itens);
+            []);
 
         erros.Should().ContainSingle().Which.Error.Code.Should().Be(EstruturaFormularioErrorCodes.DadoBasicoAlterado);
-    }
-
-    [Fact(DisplayName = "A referência é o item gravado na seção; o básico gravado fora dela não é referência")]
-    public void Referencia_SoOGravadoNaSecao()
-    {
-        DadoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens[0];
-        DadoColetadoInput nomeNaSecao = nome with { Apresentacao = nome.Apresentacao! with { Ajuda = "Como está no documento." } };
-        DadoColetadoInput sexoForaDaSecao = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "SEXO") with { PaginaCodigo = "DADOS" };
-
-        IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia([nomeNaSecao, sexoForaDaSecao]);
-
-        referencia.Should().HaveCount(Teto);
-        referencia[0].Apresentacao!.Ajuda.Should().Be("Como está no documento.");
-        referencia.Single(static i => i.DadoCodigo == "SEXO").PaginaCodigo.Should().Be(ConjuntoBasicoDaInscricao.CodigoDaSecao);
-    }
-
-    [Fact(DisplayName = "A referência refaz a ordem e o rótulo do conjunto, a partir da menor ordem gravada, e preserva o resto")]
-    public void Referencia_GravadoForaDeOrdem_VoltaAoConjunto()
-    {
-        const int inicio = 5;
-        string[] codigos = [.. ConjuntoBasicoDaInscricao.Itens.Select(static i => i.DadoCodigo)];
-        string[] sexoENoFim = [.. codigos.Where(static c => c != "SEXO"), "SEXO"];
-        IEnumerable<DadoColetadoInput> gravados = sexoENoFim.Select((codigo, posicao) =>
-            ComOrdemRotuloEAjuda(ConjuntoBasicoDaInscricao.Itens.Single(i => i.DadoCodigo == codigo), inicio + posicao, codigo == "SEXO" ? "Sexo" : "Antigo", "Ajuda gravada."));
-
-        IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(gravados);
-
-        referencia.Select(static i => i.DadoCodigo).Should().Equal(codigos);
-        referencia.Select(static i => i.Ordem.GetValueOrDefault()).Should().Equal(Enumerable.Range(inicio, Teto));
-        referencia.Select(static i => i.Apresentacao!.Rotulo).Should().Equal(ConjuntoBasicoDaInscricao.Itens.Select(static i => i.Apresentacao!.Rotulo));
-        referencia.Should().OnlyContain(static i => i.Apresentacao!.Ajuda == "Ajuda gravada.");
     }
 
     [Theory(DisplayName = "A seção omitida entra na primeira posição, e as páginas do cliente sobem só quando colidem")]
@@ -239,7 +192,7 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
     {
         PaginaDoFormularioInput dados = new("DADOS", ordemEnviada, TipoPaginaFormulario.Secao.Codigo(), new ApresentacaoDaPaginaInput("Dados"));
 
-        (IReadOnlyList<PaginaDoFormularioInput> paginas, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarPaginas([dados], ConjuntoBasicoDaInscricao.Secao);
+        (IReadOnlyList<PaginaDoFormularioInput> paginas, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarPaginas([dados]);
 
         erros.Should().BeEmpty();
         paginas.Should().Contain(ConjuntoBasicoDaInscricao.Secao);
@@ -253,7 +206,7 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
     {
         PaginaDoFormularioInput secao = alterada ? ConjuntoBasicoDaInscricao.Secao with { Apresentacao = new ApresentacaoDaPaginaInput("Identificação", null, null) } : ConjuntoBasicoDaInscricao.Secao;
 
-        (_, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarPaginas([secao], ConjuntoBasicoDaInscricao.Secao);
+        (_, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarPaginas([secao]);
 
         erros.Select(static e => e.Error.Code).Should().Equal(alterada ? [EstruturaFormularioErrorCodes.SecaoReservadaAlterada] : []);
     }
@@ -365,9 +318,6 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
 
     private static DadoColetadoInput ItemDoCliente(string dado, int ordem) =>
         EntradaDoDadoColetadoDeTeste.Coletando(dado, ordem).NaSecao("DADOS").Construir();
-
-    private static DadoColetadoInput ComOrdemRotuloEAjuda(DadoColetadoInput item, int ordem, string rotulo, string ajuda) =>
-        item with { Ordem = ordem, Apresentacao = item.Apresentacao! with { Rotulo = rotulo, Ajuda = ajuda } };
 
     private static AvaliacaoItem Item(AvaliacaoFormulario avaliacao, string dado) => avaliacao.Itens.Single(i => i.DadoCodigo == dado);
 

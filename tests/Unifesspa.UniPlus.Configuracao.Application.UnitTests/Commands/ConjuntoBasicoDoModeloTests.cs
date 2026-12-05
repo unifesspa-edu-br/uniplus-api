@@ -54,8 +54,8 @@ public sealed class ConjuntoBasicoDoModeloTests
         mesclado.Itens.Single(static i => i.DadoCodigo == "BAIXA_RENDA").Ordem.Should().BeGreaterThan(ultimoDaSecao, "o item do administrador segue depois da seção");
     }
 
-    [Fact(DisplayName = "O modelo com a seção dos dados básicos fora da ordem canônica sai na ordem e com os rótulos do conjunto")]
-    public void Mesclar_SecaoForaDaOrdem_SaiNaOrdemCanonica()
+    [Fact(DisplayName = "O modelo com a seção dos dados básicos fora da ordem do conjunto sai na ordem e com os rótulos do conjunto")]
+    public void Mesclar_SecaoForaDaOrdem_SaiNaOrdemDoConjunto()
     {
         ConteudoDoModelo completo = ConteudoComOConjunto();
         ItemDoModelo[] doConjunto = [.. completo.Itens.Where(i => i.PaginaCodigo == ConjuntoBasicoDaInscricao.CodigoDaSecao)];
@@ -106,7 +106,7 @@ public sealed class ConjuntoBasicoDoModeloTests
         ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada();
 
         (ConteudoDoModeloInput? mesclada, _) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(
-            entrada, new DeclaracaoDoFormulario(ServeAFaseDeInscricao: true, Obrigatorio: false), entrada);
+            entrada, new DeclaracaoDoFormulario(ServeAFaseDeInscricao: true, Obrigatorio: false));
 
         mesclada!.Itens!.Select(static i => i.DadoCodigo).Should().Contain(ConjuntoBasicoDaInscricao.Dados);
     }
@@ -116,7 +116,7 @@ public sealed class ConjuntoBasicoDoModeloTests
     {
         ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada();
 
-        (ConteudoDoModeloInput? mesclada, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DeOutraFaseObrigatoria, entrada);
+        (ConteudoDoModeloInput? mesclada, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DeOutraFaseObrigatoria);
 
         mesclada.Should().BeSameAs(entrada);
         erros.Should().BeEmpty();
@@ -127,7 +127,7 @@ public sealed class ConjuntoBasicoDoModeloTests
     {
         ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada();
 
-        (ConteudoDoModeloInput? mesclada, _) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, null, entrada);
+        (ConteudoDoModeloInput? mesclada, _) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, null);
 
         mesclada.Should().BeSameAs(entrada);
     }
@@ -149,7 +149,7 @@ public sealed class ConjuntoBasicoDoModeloTests
     public void ComASecaoDosDadosBasicos_SemItensBasicos_RepoeConjunto()
     {
         ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada();
-        (ConteudoDoModeloInput? mesclada, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao, null);
+        (ConteudoDoModeloInput? mesclada, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao);
         erros.Should().BeEmpty();
         mesclada!.Itens!.Select(static i => i.DadoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Dados);
     }
@@ -157,21 +157,40 @@ public sealed class ConjuntoBasicoDoModeloTests
     [Fact]
     public void ComASecaoDosDadosBasicos_DocumentoAlterado_Recusa()
     {
-        DadoColetadoInput canonico = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO");
-        DadoColetadoInput alterado = canonico with { Regras = canonico.Regras! with { Restricoes = [new RestricaoValorInput("OPCOES_PERMITIDAS", Entradas: [new OpcoesCondicionadasInput(["RG"])])] } };
+        DadoColetadoInput doConjunto = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO");
+        DadoColetadoInput alterado = doConjunto with { Regras = doConjunto.Regras! with { Restricoes = [new RestricaoValorInput("OPCOES_PERMITIDAS", Entradas: [new OpcoesCondicionadasInput(["RG"])])] } };
         ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada() with { Itens = [alterado] };
-        (_, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao, null);
+        (_, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao);
         erros.Should().ContainSingle(e => e.Error.Code == "EstruturaFormulario.DadoBasicoAlterado");
     }
 
     [Fact]
-    public void ComASecaoDosDadosBasicos_DocumentoOmitido_RepoeOpcoesCanonicas()
+    public void ComASecaoDosDadosBasicos_DocumentoOmitido_RepoeOpcoesDoConjunto()
     {
         ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada();
-        (ConteudoDoModeloInput? mesclada, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao, null);
+        (ConteudoDoModeloInput? mesclada, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao);
         erros.Should().BeEmpty();
         mesclada!.Itens!.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO").Regras!.Restricoes!
             .Single().Entradas!.Single().Valores.Should().Equal("RG", "CIN");
+    }
+
+    [Fact]
+    public void ComASecaoDosDadosBasicos_ItemRetiradoNaSecao_RecusaSemRepetirCodigo()
+    {
+        DadoColetadoInput retirado = ConjuntoBasicoDaInscricao.Itens[0] with { DadoCodigo = "CNH_NUMERO" };
+        ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada() with { Itens = [retirado] };
+        (_, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao);
+        erros.Should().ContainSingle(e => e.Error.Code == "EstruturaFormulario.SecaoReservada");
+        erros.Should().OnlyContain(e => !e.Error.Message.Contains("CNH_NUMERO", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ComASecaoDosDadosBasicos_ConteudoCompletado_AceitaRegravacao()
+    {
+        ConteudoDoModelo antigo = ModeloGravadoAntesDosTresDados();
+        ConteudoDoModeloInput entrada = ConjuntoBasicoDoModelo.Mesclar(antigo, Formatos).ParaEntrada();
+        (_, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao);
+        erros.Should().BeEmpty();
     }
 
     [Fact]

@@ -10,19 +10,20 @@ using Unifesspa.UniPlus.Regras.Formularios;
 
 /// <summary>
 /// O conteúdo do modelo que serve à fase de inscrição com o conjunto básico de dados do candidato na seção reservada,
-/// mesclado como a gravação e a aplicação do modelo o mesclam. O item básico que o conteúdo já traz
-/// sai com a ordem e o rótulo do conjunto básico.
+/// com os itens e a seção definidos pelo código.
 /// </summary>
 public static class ConjuntoBasicoDoModelo
 {
     /// <param name="conteudo">O conteúdo de um modelo que serve à fase de inscrição.</param>
-    /// <param name="formatos">O formato da resposta de cada dado de texto, em token canônico.</param>
+    /// <param name="formatos">O formato da resposta de cada dado de texto, em código do formato.</param>
     public static ConteudoDoModelo Mesclar(ConteudoDoModelo conteudo, IReadOnlyDictionary<string, string> formatos)
     {
         ArgumentNullException.ThrowIfNull(conteudo);
         ArgumentNullException.ThrowIfNull(formatos);
         ConteudoDoModeloInput entrada = conteudo.ParaEntrada();
-        (ConteudoDoModeloInput? mesclado, _) = ComASecaoDosDadosBasicos(entrada, DeclaracaoDoFormulario.DaInscricao, entrada);
+        (IReadOnlyList<DadoColetadoInput> itens, IReadOnlyList<GrupoColetadoInput> grupos, IReadOnlyList<PaginaDoFormularioInput> paginas) =
+            ConjuntoBasicoDaInscricao.CompletarComOConjuntoAtual(entrada.Itens ?? [], entrada.Grupos ?? [], entrada.Paginas ?? []);
+        ConteudoDoModeloInput mesclado = entrada with { Itens = itens, Grupos = grupos, Paginas = paginas };
         return new LeituraDoConteudo(formatos).Ler(mesclado).ParaConteudo();
     }
 
@@ -39,7 +40,7 @@ public static class ConjuntoBasicoDoModelo
     }
 
     internal static (ConteudoDoModeloInput? Entrada, List<FieldError> Erros) ComASecaoDosDadosBasicos(
-        ConteudoDoModeloInput? entrada, DeclaracaoDoFormulario? declaracao, ConteudoDoModeloInput? gravado)
+        ConteudoDoModeloInput? entrada, DeclaracaoDoFormulario? declaracao)
     {
         if (entrada is null || declaracao is not { ServeAFaseDeInscricao: true })
         {
@@ -47,9 +48,9 @@ public static class ConjuntoBasicoDoModelo
         }
 
         (IReadOnlyList<DadoColetadoInput> itens, IReadOnlyList<GrupoColetadoInput> grupos, List<FieldError> erros) =
-            ConjuntoBasicoDaInscricao.MesclarItens(entrada.Itens ?? [], entrada.Grupos ?? [], ConjuntoBasicoDaInscricao.Referencia(gravado?.Itens ?? []));
+            ConjuntoBasicoDaInscricao.MesclarItens(entrada.Itens ?? [], entrada.Grupos ?? []);
         (IReadOnlyList<PaginaDoFormularioInput> paginas, List<FieldError> daSecao) =
-            ConjuntoBasicoDaInscricao.MesclarPaginas(entrada.Paginas ?? [], ConjuntoBasicoDaInscricao.SecaoDe(gravado?.Paginas ?? []));
+            ConjuntoBasicoDaInscricao.MesclarPaginas(entrada.Paginas ?? []);
         return (entrada with { Itens = SeInformada(entrada.Itens, itens), Grupos = SeInformada(entrada.Grupos, grupos), Paginas = paginas }, [.. erros, .. daSecao]);
     }
 

@@ -159,7 +159,8 @@ public sealed class FormulariosController : ControllerBase
 
     /// <summary>
     /// Substitui os itens do formulário do código: os dados que ele coleta, com a ordem, a seção
-    /// e a pré-condição. Cada dado é coletado por um só formulário do processo.
+    /// e a pré-condição. Cada dado é coletado por um só formulário do processo. O item básico
+    /// reenviado como foi lido é aceito e substituído pelo item do conjunto atual.
     /// </summary>
     [HttpPut(RaizDosFormulariosDoProcesso + SegmentoDoCodigo + "/itens")]
     [EndpointName("DefinirItensDoFormularioDoProcesso")]

@@ -18,8 +18,7 @@ using Unifesspa.UniPlus.Regras.Serializacao;
 /// </summary>
 /// <remarks>
 /// A seção e os itens estão na forma de entrada, para passarem pela mesma escrita dos demais itens
-/// e herdarem do catálogo o formato e a origem dos valores. O que foi gravado num formulário ou
-/// num modelo é a referência dele; a constante só vale onde ainda não há seção.
+/// e herdarem do catálogo o formato e a origem dos valores. Os itens básicos e a seção reservada são definidos pelo código.
 /// </remarks>
 public static class ConjuntoBasicoDaInscricao
 {
@@ -99,79 +98,45 @@ public static class ConjuntoBasicoDaInscricao
     /// <summary>Os códigos dos dados do conjunto básico.</summary>
     public static IReadOnlySet<string> Dados { get; } = Itens.Select(static i => i.DadoCodigo).ToFrozenSet(StringComparer.Ordinal);
 
-    /// <summary>
-    /// A referência dos itens básicos: o gravado na seção reservada de um formulário ou de um
-    /// modelo, normalizado, e o do conjunto básico onde ele ainda não foi gravado. O item básico
-    /// gravado fora da seção não é referência: o envio que o repete é recusado como alteração.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// A normalização é pura: a ordem segue sempre a sequência do conjunto básico, renumerada a partir
-    /// da menor ordem gravada, e o rótulo vem do conjunto; o restante do item gravado é preservado.
-    /// Assim, o item gravado antes de uma mudança na sequência ou nos rótulos do conjunto volta a ela.
-    /// </para>
-    /// <para>
-    /// O item básico que falta numa seção já gravada — por ter entrado no conjunto depois — ocupa a
-    /// posição que o conjunto lhe dá: o que vem depois da seção desloca-se em
-    /// <see cref="MesclarItens"/>. Sem nenhum item básico gravado, o conjunto básico vale como é.
-    /// </para>
-    /// </remarks>
-    public static IReadOnlyList<DadoColetadoInput> Referencia(IEnumerable<DadoColetadoInput> gravados)
+    /// <summary>Remove do gravado os itens e grupos da seção reservada, todos os itens básicos e a página da seção.
+    /// Acrescenta os itens e a seção do código e desloca o conteúdo seguinte apenas se houver colisão, sem recusa.
+    /// Repetir a operação produz o mesmo conteúdo.</summary>
+    public static (IReadOnlyList<DadoColetadoInput> Itens, IReadOnlyList<GrupoColetadoInput> Grupos, IReadOnlyList<PaginaDoFormularioInput> Paginas) CompletarComOConjuntoAtual(
+        IReadOnlyList<DadoColetadoInput> itens, IReadOnlyList<GrupoColetadoInput> grupos, IReadOnlyList<PaginaDoFormularioInput> paginas)
     {
-        ArgumentNullException.ThrowIfNull(gravados);
-        Dictionary<string, DadoColetadoInput> porCodigo = BasicosGravadosNaSecao(gravados);
-        if (porCodigo.Count == 0)
-        {
-            return Itens;
-        }
-
-        int inicio = porCodigo.Values.Select(static g => g.Ordem).OfType<int>().DefaultIfEmpty(0).Min();
-        return [.. Itens.Select((canonico, posicao) =>
-            ComOrdemERotuloDoConjunto(porCodigo.GetValueOrDefault(canonico.DadoCodigo) ?? canonico, canonico, inicio + posicao))];
-    }
-
-    private static Dictionary<string, DadoColetadoInput> BasicosGravadosNaSecao(IEnumerable<DadoColetadoInput> gravados) =>
-        gravados
-            .Where(static g => g is not null && Dados.Contains(g.DadoCodigo) && EhDaSecao(g.PaginaCodigo))
-            .DistinctBy(static g => g.DadoCodigo, StringComparer.Ordinal)
-            .ToDictionary(static g => g.DadoCodigo, StringComparer.Ordinal);
-
-    private static DadoColetadoInput ComOrdemERotuloDoConjunto(DadoColetadoInput gravado, DadoColetadoInput canonico, int ordem) =>
-        AtualizarCondicoesDoDocumento(gravado, canonico) with { Ordem = ordem, Apresentacao = ComRotuloDe(gravado.Apresentacao, canonico.Apresentacao) };
-
-    private static DadoColetadoInput AtualizarCondicoesDoDocumento(DadoColetadoInput gravado, DadoColetadoInput canonico) =>
-        gravado.DadoCodigo == DocumentoDeIdentificacao ? gravado with { Regras = canonico.Regras } :
-        DocumentoDeIdentificacaoDaInscricao.ItensCondicionadosAoSeletor.Contains(gravado.DadoCodigo, StringComparer.Ordinal) && gravado.Regras is not null && canonico.Regras is not null
-            ? gravado with { Regras = gravado.Regras with { Exibicao = canonico.Regras.Exibicao, Obrigatoriedade = canonico.Regras.Obrigatoriedade } }
-            : gravado;
-
-    private static ApresentacaoDoCampoInput? ComRotuloDe(ApresentacaoDoCampoInput? gravada, ApresentacaoDoCampoInput? canonica) =>
-        (gravada ?? canonica) is { } apresentacao ? apresentacao with { Rotulo = canonica?.Rotulo } : null;
-
-    /// <summary>A seção gravada num formulário ou num modelo, ou a do conjunto básico.</summary>
-    public static PaginaDoFormularioInput SecaoDe(IEnumerable<PaginaDoFormularioInput> gravadas)
-    {
-        ArgumentNullException.ThrowIfNull(gravadas);
-        return gravadas.FirstOrDefault(static e => e is not null && EhDaSecao(e.Codigo)) ?? Secao;
+        ArgumentNullException.ThrowIfNull(itens);
+        ArgumentNullException.ThrowIfNull(grupos);
+        ArgumentNullException.ThrowIfNull(paginas);
+        IReadOnlyList<DadoColetadoInput> itensDoCliente = [.. itens.Where(i => i is not null && !Dados.Contains(i.DadoCodigo) && !EhDaSecao(i.PaginaCodigo))];
+        IReadOnlyList<GrupoColetadoInput> gruposDoCliente = [.. grupos.Where(g => g is not null && !EhDaSecao(g.PaginaCodigo))];
+        IReadOnlyList<PaginaDoFormularioInput> paginasDoCliente = [.. paginas.Where(p => p is not null && !EhDaSecao(p.Codigo))];
+        (IReadOnlyList<DadoColetadoInput> completos, IReadOnlyList<GrupoColetadoInput> gruposCompletos, _) = MesclarItens(itensDoCliente, gruposDoCliente);
+        (IReadOnlyList<PaginaDoFormularioInput> paginasCompletas, _) = MesclarPaginas(paginasDoCliente);
+        return ([.. completos.OrderBy(static i => i.Ordem)], [.. gruposCompletos.OrderBy(static g => g.Ordem)],
+            [.. paginasCompletas.OrderBy(static p => p.Ordem)]);
     }
 
     /// <summary>
-    /// Mescla os itens enviados com os da seção de <paramref name="referencia"/>: os itens básicos
-    /// entram pela referência, e os itens e grupos do cliente sobem acima da seção só quando alguma
-    /// ordem deles colide com a dela. Recusa o item básico enviado que difere da referência,
+    /// Mescla os itens enviados com os do conjunto básico: os itens e grupos do cliente sobem
+    /// somente quando sua ordem colide com a da seção. Recusa o item básico que difere do conjunto,
     /// e o item ou o grupo do cliente na seção reservada.
     /// </summary>
     public static (IReadOnlyList<DadoColetadoInput> Itens, IReadOnlyList<GrupoColetadoInput> Grupos, List<FieldError> Erros) MesclarItens(
-        IReadOnlyList<DadoColetadoInput> enviados, IReadOnlyList<GrupoColetadoInput> grupos, IReadOnlyList<DadoColetadoInput> referencia)
+        IReadOnlyList<DadoColetadoInput> enviados, IReadOnlyList<GrupoColetadoInput> grupos)
+        => MesclarItens(enviados, grupos, []);
+
+    /// <summary>Mescla os itens aceitando também a repetição dos itens básicos gravados.</summary>
+    public static (IReadOnlyList<DadoColetadoInput> Itens, IReadOnlyList<GrupoColetadoInput> Grupos, List<FieldError> Erros) MesclarItens(
+        IReadOnlyList<DadoColetadoInput> enviados, IReadOnlyList<GrupoColetadoInput> grupos, IReadOnlyList<DadoColetadoInput> gravados)
     {
         ArgumentNullException.ThrowIfNull(enviados);
         ArgumentNullException.ThrowIfNull(grupos);
-        ArgumentNullException.ThrowIfNull(referencia);
+        ArgumentNullException.ThrowIfNull(gravados);
 
-        int deslocamento = DeslocamentoDoQueVemDepoisDaSecao(enviados, grupos, referencia);
-        List<FieldError> erros = [.. RepeticaoDoItemBasico.Conferir(enviados, referencia), .. RecusasDoClienteNaSecaoReservada(enviados, grupos)];
+        int deslocamento = DeslocamentoDoQueVemDepoisDaSecao(enviados, grupos, Itens);
+        List<FieldError> erros = [.. RepeticaoDoItemBasico.Conferir(enviados, Itens, gravados), .. RecusasDoClienteNaSecaoReservada(enviados, grupos)];
         IReadOnlyList<GrupoColetadoInput> gruposMesclados = [.. grupos.Select(g => g is null ? g! : g with { Ordem = g.Ordem + deslocamento })];
-        return (ItensMesclados(enviados, referencia, deslocamento), gruposMesclados, erros);
+        return (ItensMesclados(enviados, Itens, deslocamento), gruposMesclados, erros);
     }
 
     private static IEnumerable<FieldError> RecusasDoClienteNaSecaoReservada(
@@ -189,9 +154,9 @@ public static class ConjuntoBasicoDaInscricao
     /// itens e grupos do cliente, o primeiro passa a ser o seguinte ao último básico.
     /// </summary>
     private static int DeslocamentoDoQueVemDepoisDaSecao(
-        IReadOnlyList<DadoColetadoInput> enviados, IReadOnlyList<GrupoColetadoInput> grupos, IReadOnlyList<DadoColetadoInput> referencia)
+        IReadOnlyList<DadoColetadoInput> enviados, IReadOnlyList<GrupoColetadoInput> grupos, IReadOnlyList<DadoColetadoInput> doConjunto)
     {
-        int teto = referencia.Count == 0 ? -1 : referencia.Max(static r => r.Ordem.GetValueOrDefault());
+        int teto = doConjunto.Count == 0 ? -1 : doConjunto.Max(static r => r.Ordem.GetValueOrDefault());
         int primeiro = enviados.Where(i => i is not null && !Dados.Contains(i.DadoCodigo)).Select(static i => i.Ordem)
             .Concat(grupos.Where(static g => g is not null).Select(static g => g.Ordem))
             .OfType<int>()
@@ -200,19 +165,18 @@ public static class ConjuntoBasicoDaInscricao
     }
 
     /// <summary>
-    /// O item básico enviado vale pelo da referência, que já tem a ordem e o rótulo do conjunto; o
-    /// omitido entra por ela. O enviado sem ordem segue como veio, para a ausência ser recusada na leitura
-    /// em vez de coberta pela ordem da referência.
+    /// O item básico enviado ou omitido usa o item do código. O enviado sem ordem segue como veio,
+    /// para a ausência ser recusada na leitura.
     /// </summary>
     private static IReadOnlyList<DadoColetadoInput> ItensMesclados(
-        IReadOnlyList<DadoColetadoInput> enviados, IReadOnlyList<DadoColetadoInput> referencia, int deslocamento)
+        IReadOnlyList<DadoColetadoInput> enviados, IReadOnlyList<DadoColetadoInput> doConjunto, int deslocamento)
     {
-        Dictionary<string, DadoColetadoInput> basicos = referencia.ToDictionary(static r => r.DadoCodigo, StringComparer.Ordinal);
+        Dictionary<string, DadoColetadoInput> basicos = doConjunto.ToDictionary(static r => r.DadoCodigo, StringComparer.Ordinal);
         HashSet<string> enviadosBasicos = new(enviados.Where(static i => i is not null && Dados.Contains(i.DadoCodigo)).Select(static i => i.DadoCodigo), StringComparer.Ordinal);
         return
         [
             .. enviados.Select(i => ItemMesclado(i, basicos, deslocamento)),
-            .. referencia.Where(r => !enviadosBasicos.Contains(r.DadoCodigo)),
+            .. doConjunto.Where(r => !enviadosBasicos.Contains(r.DadoCodigo)),
         ];
     }
 
@@ -235,24 +199,23 @@ public static class ConjuntoBasicoDaInscricao
         basicos.GetValueOrDefault(enviado.DadoCodigo) ?? enviado;
 
     /// <summary>
-    /// Mescla as páginas enviadas com a seção de <paramref name="referencia"/>: a seção que falta
+    /// Mescla as páginas enviadas com a seção do conjunto básico: a seção que falta
     /// entra, e as páginas do cliente sobem uma posição só quando alguma colide com a ordem dela. A
-    /// seção enviada é igual à referência.
+    /// seção enviada deve ser igual à seção do código.
     /// </summary>
     public static (IReadOnlyList<PaginaDoFormularioInput> Paginas, List<FieldError> Erros) MesclarPaginas(
-        IReadOnlyList<PaginaDoFormularioInput> enviadas, PaginaDoFormularioInput referencia)
+        IReadOnlyList<PaginaDoFormularioInput> enviadas)
     {
         ArgumentNullException.ThrowIfNull(enviadas);
-        ArgumentNullException.ThrowIfNull(referencia);
 
         int indice = enviadas.ToList().FindIndex(static e => e is not null && EhDaSecao(e.Codigo));
         return indice >= 0
-            ? (enviadas, RecusasDaSecaoEnviada(enviadas[indice], indice, referencia))
-            : (PaginasComASecao(enviadas, referencia), []);
+            ? (enviadas, RecusasDaSecaoEnviada(enviadas[indice], indice, Secao))
+            : (PaginasComASecao(enviadas, Secao), []);
     }
 
-    private static List<FieldError> RecusasDaSecaoEnviada(PaginaDoFormularioInput enviada, int indice, PaginaDoFormularioInput referencia) =>
-        MesmaSecao(enviada, referencia)
+    private static List<FieldError> RecusasDaSecaoEnviada(PaginaDoFormularioInput enviada, int indice, PaginaDoFormularioInput doConjunto) =>
+        MesmaSecao(enviada, doConjunto)
             ? []
             :
             [
@@ -261,25 +224,25 @@ public static class ConjuntoBasicoDaInscricao
                     $"A seção {CodigoDaSecao} é a dos dados básicos do candidato e não pode ser alterada.")),
             ];
 
-    private static IReadOnlyList<PaginaDoFormularioInput> PaginasComASecao(IReadOnlyList<PaginaDoFormularioInput> enviadas, PaginaDoFormularioInput referencia)
+    private static IReadOnlyList<PaginaDoFormularioInput> PaginasComASecao(IReadOnlyList<PaginaDoFormularioInput> enviadas, PaginaDoFormularioInput doConjunto)
     {
-        bool colide = enviadas.Any(e => e is not null && e.Ordem <= referencia.Ordem);
-        return [.. enviadas.Select(e => colide && e is not null ? e with { Ordem = e.Ordem + 1 } : e!), referencia];
+        bool colide = enviadas.Any(e => e is not null && e.Ordem <= doConjunto.Ordem);
+        return [.. enviadas.Select(e => colide && e is not null ? e with { Ordem = e.Ordem + 1 } : e!), doConjunto];
     }
 
     private static bool EhDaSecao(string? paginaCodigo) => string.Equals(paginaCodigo, CodigoDaSecao, StringComparison.Ordinal);
 
-    private static bool MesmaSecao(PaginaDoFormularioInput enviada, PaginaDoFormularioInput referencia) =>
-        enviada.Ordem == referencia.Ordem
-        && string.Equals(enviada.Tipo, referencia.Tipo, StringComparison.Ordinal)
+    private static bool MesmaSecao(PaginaDoFormularioInput enviada, PaginaDoFormularioInput doConjunto) =>
+        enviada.Ordem == doConjunto.Ordem
+        && string.Equals(enviada.Tipo, doConjunto.Tipo, StringComparison.Ordinal)
         && string.IsNullOrWhiteSpace(enviada.Bloco)
-        && MesmaApresentacao(enviada.Apresentacao, referencia.Apresentacao)
+        && MesmaApresentacao(enviada.Apresentacao, doConjunto.Apresentacao)
         && enviada.Exibicao is not { Count: > 0 };
 
-    private static bool MesmaApresentacao(ApresentacaoDaPaginaInput? enviada, ApresentacaoDaPaginaInput? referencia) =>
-        string.Equals(enviada?.Titulo?.Trim(), referencia?.Titulo, StringComparison.Ordinal)
-        && string.Equals(FormaDoItem.TextoOpcional(enviada?.Descricao), referencia?.Descricao, StringComparison.Ordinal)
-        && string.Equals(FormaDoItem.TextoOpcional(enviada?.Aviso), referencia?.Aviso, StringComparison.Ordinal);
+    private static bool MesmaApresentacao(ApresentacaoDaPaginaInput? enviada, ApresentacaoDaPaginaInput? doConjunto) =>
+        string.Equals(enviada?.Titulo?.Trim(), doConjunto?.Titulo, StringComparison.Ordinal)
+        && string.Equals(FormaDoItem.TextoOpcional(enviada?.Descricao), doConjunto?.Descricao, StringComparison.Ordinal)
+        && string.Equals(FormaDoItem.TextoOpcional(enviada?.Aviso), doConjunto?.Aviso, StringComparison.Ordinal);
 
     private static FieldError SecaoReservada(string campo) =>
         new(campo, new DomainError(
