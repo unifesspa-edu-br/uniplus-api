@@ -68,6 +68,8 @@
     <Compile Include="../Shared/ExibicaoDeTeste.cs" Link="ExibicaoDeTeste.cs" />
     <Compile Include="../Shared/ItemBasicoDeTeste.cs" Link="ItemBasicoDeTeste.cs" />
     <Compile Include="../Shared/CatalogoDoConjuntoBasico.cs" Link="CatalogoDoConjuntoBasico.cs" />
+    <Compile Include="../Shared/TiposDeBancaCopiadosDeTeste.cs" Link="TiposDeBancaCopiadosDeTeste.cs" />
+    <Compile Include="../Shared/BancasDeTeste.cs" Link="BancasDeTeste.cs" />
     <Compile Include="../Shared/TiposDeProcessoDeTeste.cs" Link="TiposDeProcessoDeTeste.cs" />
   </ItemGroup>
 

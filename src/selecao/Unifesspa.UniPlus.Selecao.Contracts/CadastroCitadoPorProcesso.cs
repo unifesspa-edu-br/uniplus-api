@@ -12,4 +12,5 @@ public enum CadastroCitadoPorProcesso
     RecursoDeAtendimento,
     Unidade,
     TipoDeDeficiencia,
+    TipoDeBanca,
 }
