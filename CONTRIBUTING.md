@@ -56,16 +56,15 @@ novo não altera o estado. Para trocar uma porta ou subir um segundo ambiente, e
 
 O ambiente sobe com uma base pronta, restaurada na primeira subida a partir dos dumps de `docker/base-local`
 (descrição em [`docs/setup-ambiente-local.md`](docs/setup-ambiente-local.md)). Os dumps guardam o estado do banco da
-migration, do Keycloak, dos perfis e das portas do dia em que foram gerados. O PR que mudar qualquer um destes precisa
+migration, do Keycloak, dos perfis e das portas do dia em que foram gerados. O PR que mudar qualquer um destes precisa, no último commit dele,
 **regerar os dumps de `docker/base-local` e refazer a prova do compose** (`cp .env.example .env` e `docker compose up` em
 projeto limpo: API saudável, logins, perfis, processos e Geo):
 
-- **a migration:** até a implantação em produção de 02/12/2026, gerar novamente a `Inicial` quando o modelo muda. A migration nova tem outro nome, a API sobe sobre o banco restaurado,
-  enxerga a antiga, que não existe mais no código, e a subida da API para com a mensagem de banco de outra versão da migration, que traz o
-  comando `docker compose down -v && docker compose up`. Após falha, a API faz no máximo três reinícios e depois para;
-  consulte seus logs para identificar a guarda. Com o volume já novo, a mensagem indica que os dumps estão defasados.
-  Depois da implantação, uma migration nova somada à `Inicial` se aplica sobre o dump sem esse problema, mas regere os dumps assim mesmo para a base
-  refletir o modelo;
+- **a migration:** a `Inicial` não é gerada de novo; toda mudança de modelo entra numa migration nova, somada às existentes (ADR-0170, emendas 2 e 3).
+  A migration nova se aplica sobre o dump restaurado sem problema, mas regere os dumps assim mesmo para a base refletir o modelo. Se a API
+  parar na subida com a mensagem de banco de outra versão da migration, o volume é de uma versão anterior: rode
+  `docker compose down -v && docker compose up`. Após falha, a API faz no máximo três reinícios e depois para;
+  consulte seus logs para identificar a guarda. Com o volume já novo, a mensagem indica que os dumps estão defasados;
 - **o Keycloak:** realm, clients, `docker/keycloak/personas.json` ou as contas técnicas;
 - **os perfis e as permissões:** o catálogo, os perfis de operação e as concessões estão no dump; o passo a passo para gerar tudo de novo está em [`docs/setup-ambiente-local.md`](docs/setup-ambiente-local.md#gerar-de-novo-a-base-local);
 - **as portas e as credenciais gravadas nos dumps:** `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD`, `KEYCLOAK_PORT`, `MINIO_PORT` e as
@@ -688,14 +687,14 @@ Referências canônicas:
 
 Regras essenciais (mais detalhes no guia):
 
-Até a implantação em produção de 02/12/2026, a migration `Inicial` é gerada de
-novo; depois dela, toda mudança de modelo entra numa migration nova que preserva
-os dados existentes (ADR-0170, emendas 2 e 3).
+A migration `Inicial` não é gerada de novo: toda mudança de modelo entra numa
+migration nova, somada às existentes, que preserva os dados existentes
+(ADR-0170, emendas 2 e 3).
 
 - **Configurações** via `IEntityTypeConfiguration<T>` (nunca data annotations).
 - **Naming convention global** (`snake_case`) aplicada automaticamente pelo helper `UseUniPlusNpgsqlConventions` — não usar `HasColumnName` para mapear `CreatedAt → created_at`.
-- **Migrations do `MonolitoDbContext`** ficam no projeto `src/host/Unifesspa.UniPlus.Monolito.Persistencia` (pasta `Migrations`). Até a implantação em produção de 02/12/2026, há apenas a `Inicial`: quando o modelo mudar, apague a migration e o snapshot e gere a `Inicial` de novo (`dotnet ef migrations add Inicial --project src/host/Unifesspa.UniPlus.Monolito.Persistencia --startup-project src/host/Unifesspa.UniPlus.Host --context MonolitoDbContext --output-dir Migrations`). Depois da implantação, mantenha a `Inicial` e crie uma migration nova para cada mudança de modelo, preservando os dados existentes.
-- **Ao rebasear**, até a implantação, descarte a `Inicial` e gere outra a partir do modelo já rebaseado. Depois da implantação, descarte e gere de novo apenas a migration própria que ainda não foi integrada à `main`; nunca descarte uma migration que já esteja nela (ADR-0170, emendas 2 e 3).
+- **Migrations do `MonolitoDbContext`** ficam no projeto `src/host/Unifesspa.UniPlus.Monolito.Persistencia` (pasta `Migrations`). A `Inicial` fica como está: para cada mudança de modelo, crie uma migration nova, com o nome do que ela muda, somada às existentes e preservando os dados existentes (`dotnet ef migrations add AdicionaCampoDeInscricao --project src/host/Unifesspa.UniPlus.Monolito.Persistencia --startup-project src/host/Unifesspa.UniPlus.Host --context MonolitoDbContext --output-dir Migrations`).
+- **Ao rebasear**, descarte e gere de novo apenas a migration própria que ainda não foi integrada à `main`; nunca descarte uma migration que já esteja nela (ADR-0170, emendas 2 e 3).
 - **Dado semeado em migration somada:** localizado pelo código, nunca pelo identificador; inserção protegida, sem sobrescrever o que a administração editou, e desativação no lugar da remoção (ADR-0170, Emenda 4).
 - **`has-pending-model-changes` limpo**: o job de build do CI roda `dotnet ef migrations has-pending-model-changes` e falha quando o modelo mudou e falta gerar a migration correspondente. Rode antes do push, depois de recompilar (com `--no-build` ele lê o assembly sem a migration nova).
 - **O que o EF não representa vai em script SQL do módulo**, nunca em `migrationBuilder.Sql` à mão: extensões, funções, gatilhos, exclusion constraints, índices de expressão e sementes por SQL ficam em `Persistence/Scripts/Pre/*.sql` (antes da migration) e `Persistence/Scripts/*.sql` (depois dela), embutidos no assembly do módulo (`<EmbeddedResource Include="Persistence\Scripts\**\*.sql" />`), numerados (`001_...`) e **idempotentes** (`IF NOT EXISTS`, `CREATE OR REPLACE`, `DROP ... IF EXISTS` antes de `ADD`, `ON CONFLICT DO NOTHING`): cada um roda numa transação própria, e reaplicar é no-op.
