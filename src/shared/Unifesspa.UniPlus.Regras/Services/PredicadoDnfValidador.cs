@@ -159,7 +159,7 @@ public static class PredicadoDnfValidador
             TipoDominioDado.Booleano => ComTipoEsperado(ValidarValorBooleano(condicao), TipoDeValorEsperado.VerdadeiroOuFalso),
             TipoDominioDado.Numerico => ComTipoEsperado(ValidarValorNumerico(condicao), TipoDeValorEsperado.NumeroInteiro),
             TipoDominioDado.CategoricoEstatico => ComTipoEsperado(ValidarValorCategorico(
-                condicao, valor => descritor.ValoresDominio!.Contains(valor, StringComparer.Ordinal), ForaDoDominioDeclarado), TipoCategorico(condicao)),
+                condicao, valor => descritor.ValoresDominio!.Contains(valor, StringComparer.Ordinal), ForaDoDominioDeclarado, static valor => valor), TipoCategorico(condicao)),
             TipoDominioDado.CategoricoDinamico => ComTipoEsperado(ValidarValorCategoricoDinamico(condicao, dominiosDinamicos), TipoCategorico(condicao)),
             _ => (Result.Failure(new DomainError(PredicadoDnfErrorCodes.ValorIncompativelComTipo, "Domínio do dado desconhecido.")), null),
         };
@@ -187,7 +187,7 @@ public static class PredicadoDnfValidador
                 $"O domínio dinâmico do dado '{condicao.Dado}' não foi fornecido — o chamador precisa derivá-lo da oferta do processo."));
         }
 
-        return ValidarValorCategorico(condicao, dominio.Contem, dominio.ForaDoDominio);
+        return ValidarValorCategorico(condicao, dominio.Contem, dominio.ForaDoDominio, dominio.Descrever);
     }
 
     /// <summary>O valor fora dos valores que o catálogo declara para o dado.</summary>
@@ -216,19 +216,19 @@ public static class PredicadoDnfValidador
                 $"O valor da condição sobre '{condicao.Dado}' deve ser um número inteiro (decimal é rejeitado)."));
     }
 
-    private static Result ValidarValorCategorico(CondicaoDnf condicao, Func<string, bool> pertence, string foraDoDominio)
+    private static Result ValidarValorCategorico(CondicaoDnf condicao, Func<string, bool> pertence, string foraDoDominio, Func<string, string> descrever)
     {
         // NENHUM_DE segue a mesma forma de lista de ALGUM_DE — negação, não muda a
         // validação de valor × domínio.
         if (condicao.Operador is Operador.AlgumDe or Operador.NenhumDe)
         {
-            return ValidarValorDeAlgumDe(condicao, pertence, foraDoDominio);
+            return ValidarValorDeAlgumDe(condicao, pertence, foraDoDominio, descrever);
         }
 
-        return ValidarValorCategoricoEscalar(condicao, pertence, foraDoDominio);
+        return ValidarValorCategoricoEscalar(condicao, pertence, foraDoDominio, descrever);
     }
 
-    private static Result ValidarValorCategoricoEscalar(CondicaoDnf condicao, Func<string, bool> pertence, string foraDoDominio)
+    private static Result ValidarValorCategoricoEscalar(CondicaoDnf condicao, Func<string, bool> pertence, string foraDoDominio, Func<string, string> descrever)
     {
         if (condicao.Valor.ValueKind != JsonValueKind.String)
         {
@@ -237,21 +237,26 @@ public static class PredicadoDnfValidador
                 $"O valor da condição sobre '{condicao.Dado}' deve ser uma string JSON."));
         }
 
-        return ConferirValorCategorico(condicao, condicao.Valor.GetString()!, pertence, foraDoDominio);
+        return ConferirValorCategorico(condicao, condicao.Valor.GetString()!, pertence, foraDoDominio, descrever);
     }
 
-    private static Result ConferirValorCategorico(CondicaoDnf condicao, string valor, Func<string, bool> pertence, string foraDoDominio) =>
-        pertence(valor)
-            ? Result.Success()
-            : Result.Failure(new DomainError(
-                PredicadoDnfErrorCodes.ValorForaDoDominio,
-                $"O valor '{valor}' da condição sobre '{condicao.Dado}' {foraDoDominio}"));
+    private static Result ConferirValorCategorico(CondicaoDnf condicao, string valor, Func<string, bool> pertence, string foraDoDominio, Func<string, string> descrever) =>
+        pertence(valor) ? Result.Success() : ValorForaDoDominio(condicao, [descrever(valor)], foraDoDominio);
 
-    private static Result ValorForaDoDominio(CondicaoDnf condicao, string valor, string foraDoDominio) =>
-        Result.Failure(new DomainError(PredicadoDnfErrorCodes.ValorForaDoDominio,
-            $"O valor '{valor}' da condição ALGUM_DE sobre '{condicao.Dado}' {foraDoDominio}"));
+    private static Result ValorForaDoDominio(CondicaoDnf condicao, string[] valores, string foraDoDominio)
+    {
+        string sujeito = valores.Length == 1 ? "O valor" : "Os valores";
+        string detalhe = valores.Length == 1 ? foraDoDominio : PluralDoDominio(foraDoDominio);
+        return Result.Failure(new DomainError(PredicadoDnfErrorCodes.ValorForaDoDominio,
+            $"{sujeito} '{string.Join("', '", valores)}' da condição sobre '{condicao.Dado}' {detalhe}"));
+    }
 
-    private static Result ValidarValorDeAlgumDe(CondicaoDnf condicao, Func<string, bool> pertence, string foraDoDominio)
+    private static string PluralDoDominio(string detalhe) => detalhe
+        .Replace("não pertence", "não pertencem", StringComparison.Ordinal)
+        .Replace("não é um valor admitido", "não são valores admitidos", StringComparison.Ordinal)
+        .Replace("não está entre", "não estão entre", StringComparison.Ordinal);
+
+    private static Result ValidarValorDeAlgumDe(CondicaoDnf condicao, Func<string, bool> pertence, string foraDoDominio, Func<string, string> descrever)
     {
         bool possuiItemNaoString = condicao.Valor.EnumerateArray()
             .Any(static item => item.ValueKind != JsonValueKind.String);
@@ -263,17 +268,18 @@ public static class PredicadoDnfValidador
                 $"Os valores da condição ALGUM_DE sobre '{condicao.Dado}' devem ser strings JSON."));
         }
 
-        return ConferirValoresCategoricos(condicao, pertence, foraDoDominio);
+        return ConferirValoresCategoricos(condicao, pertence, foraDoDominio, descrever);
     }
 
-    private static Result ConferirValoresCategoricos(CondicaoDnf condicao, Func<string, bool> pertence, string foraDoDominio)
+    private static Result ConferirValoresCategoricos(CondicaoDnf condicao, Func<string, bool> pertence, string foraDoDominio, Func<string, string> descrever)
     {
-        string? valorFora = condicao.Valor.EnumerateArray()
+        string[] valoresFora = condicao.Valor.EnumerateArray()
             .Select(static item => item.GetString()!)
-            .FirstOrDefault(valor => !pertence(valor));
+            .Where(valor => !pertence(valor))
+            .Select(descrever).ToArray();
 
-        return valorFora is null
+        return valoresFora.Length == 0
             ? Result.Success()
-            : ValorForaDoDominio(condicao, valorFora, foraDoDominio);
+            : ValorForaDoDominio(condicao, valoresFora, foraDoDominio);
     }
 }

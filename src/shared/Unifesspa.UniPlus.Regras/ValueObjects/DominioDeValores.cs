@@ -21,12 +21,18 @@ public sealed class DominioDeValores
 
     private readonly Func<string, bool> _contem;
 
-    private DominioDeValores(IReadOnlySet<string>? valores, Func<string, bool> contem, string foraDoDominio)
+    private DominioDeValores(IReadOnlySet<string>? valores, Func<string, bool> contem, string foraDoDominio, IReadOnlyDictionary<string, string>? descricoes = null)
     {
         Valores = valores;
         _contem = contem;
         ForaDoDominio = foraDoDominio;
+        DescricaoDosValores = descricoes;
     }
+
+    public IReadOnlyDictionary<string, string>? DescricaoDosValores { get; }
+
+    public string Descrever(string valor) =>
+        DescricaoDosValores?.TryGetValue(valor, out string? descricao) == true ? descricao : valor;
 
     /// <summary>Os valores do domínio, quando ele é enumerado; <see langword="null"/> no domínio por formato.</summary>
     public IReadOnlySet<string>? Valores { get; }
@@ -43,7 +49,8 @@ public sealed class DominioDeValores
     /// Os valores que o processo oferece para o dado, comparados de forma ordinal: a recusa do valor
     /// fora deles orienta ofertá-lo no processo.
     /// </summary>
-    public static DominioDeValores OfertadoPeloProcesso(IEnumerable<string> valores) => Enumerado(valores, ValorNaoOfertado);
+    public static DominioDeValores OfertadoPeloProcesso(IEnumerable<string> valores, IReadOnlyDictionary<string, string>? descricoes = null) =>
+        Enumerado(valores, ValorNaoOfertado, descricoes);
 
     /// <summary>Um domínio definido por uma regra de formato, sem enumeração.</summary>
     public static DominioDeValores PorFormato(Func<string, bool> regra)
@@ -54,10 +61,10 @@ public sealed class DominioDeValores
 
     public bool Contem(string valor) => _contem(valor);
 
-    private static DominioDeValores Enumerado(IEnumerable<string> valores, string foraDoDominio)
+    private static DominioDeValores Enumerado(IEnumerable<string> valores, string foraDoDominio, IReadOnlyDictionary<string, string>? descricoes = null)
     {
         ArgumentNullException.ThrowIfNull(valores);
         FrozenSet<string> conjunto = valores.ToFrozenSet(StringComparer.Ordinal);
-        return new DominioDeValores(conjunto, conjunto.Contains, foraDoDominio);
+        return new DominioDeValores(conjunto, conjunto.Contains, foraDoDominio, descricoes);
     }
 }
