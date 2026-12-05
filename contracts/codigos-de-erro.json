@@ -2547,6 +2547,11 @@
       "titulo": "Termo com ao menos uma versão promovida não pode ser removido"
     },
     {
+      "codigo": "uniplus.configuracao.termo_consentimento.remocao_bloqueada_por_processo_seletivo",
+      "status": 409,
+      "titulo": "Termo de consentimento citado por processo seletivo"
+    },
+    {
       "codigo": "uniplus.configuracao.termo_consentimento.revisao_sem_base_legal",
       "status": 422,
       "titulo": "Rascunho sem base legal não pode ser marcado como revisado nem promovido"
