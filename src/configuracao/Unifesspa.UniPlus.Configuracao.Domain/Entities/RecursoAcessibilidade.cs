@@ -27,7 +27,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// pelos índices (a violação 23505 é traduzida em <c>CodigoJaExiste</c> ou
 /// <c>NomeJaExiste</c> conforme a constraint).</para>
 /// <para>Dado institucional sem PII (LGPD inaplicável). A remoção é sempre
-/// soft-delete e nunca bloqueada por referência.</para>
+/// lógica e é recusada quando um processo seletivo não excluído cita o recurso.</para>
 /// </remarks>
 public sealed class RecursoAcessibilidade : SoftDeletableEntity, IAuditableEntity
 {

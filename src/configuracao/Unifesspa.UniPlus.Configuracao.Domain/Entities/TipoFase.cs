@@ -25,9 +25,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// de etapas só para a fase de avaliação,
 /// marca de solicitação de isenção só na fase de isenção) e entre eles (coletar inscrição e
 /// solicitação de isenção são exclusivos) são conferidas pela factory <see cref="Criar"/> e por
-/// <see cref="Atualizar"/>, revalidadas contra o código imutável. A remoção é sempre soft-delete; nunca bloqueada — o único
-/// consumo é por cópia dos dados no Módulo Seleção (ADR-0061), e não há
-/// FK intra-banco apontando para esta entidade.</para>
+/// <see cref="Atualizar"/>, revalidadas contra o código imutável. A remoção é
+/// lógica e é recusada quando um processo seletivo não excluído cita o tipo de fase.</para>
 /// <para>O que uma fase publica e o papel de cada publicação são declarados na fase
 /// do cronograma do processo, não aqui: quem monta o edital é quem sabe se aquela
 /// homologação sai preliminar, definitiva ou as duas. <see cref="SinalizadoresDaFase.ColetaInscricao"/>

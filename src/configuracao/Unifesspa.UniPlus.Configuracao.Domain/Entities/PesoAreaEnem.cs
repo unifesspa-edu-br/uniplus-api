@@ -24,9 +24,9 @@ using Unifesspa.UniPlus.Regras.Services;
 /// (<c>WHERE is_deleted = false</c>). O par e o <c>Id</c> são imutáveis na atualização —
 /// mudar resolução ou grupo caracterizaria outra linha, não uma edição.</para>
 /// <para>Dado institucional de referência, sem PII (LGPD inaplicável). Nenhuma FK aponta
-/// para este cadastro: a ligação <c>curso.grupo_area_enem</c> é por valor sobre o
-/// vocabulário de grupos, e o congelamento no processo seletivo (ADR-0061) é cópia por
-/// valor — por isso a remoção lógica nunca é bloqueada por referência.</para>
+/// para este cadastro: a ligação <c>curso.grupo_area_enem</c> é por valor. O processo
+/// seletivo guarda o código e uma cópia dos pesos, sem depender da identidade do quadro;
+/// por isso, essa utilização não impede a remoção lógica.</para>
 /// </remarks>
 public sealed class PesoAreaEnem : SoftDeletableEntity, IAuditableEntity
 {

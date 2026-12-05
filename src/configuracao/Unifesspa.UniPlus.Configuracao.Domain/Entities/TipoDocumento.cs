@@ -28,9 +28,8 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// handler no momento da escrita; depois disso o rótulo é autônomo: renomear ou
 /// remover a categoria não altera nem invalida os tipos que a referenciavam, e um
 /// tipo pode acabar apontando para código sem alvo vivo. É a mesma natureza do
-/// <c>TipoEquivalente</c> abaixo, e é o que mantém a remoção de categoria livre —
-/// o desacoplamento de quem consome vem do snapshot-copy (ADR-0061), não de
-/// integridade referencial.</para>
+/// <c>TipoEquivalente</c> abaixo: esse rótulo não impede a remoção da categoria,
+/// que é recusada quando um processo seletivo não excluído a cita.</para>
 /// <para>O <c>TipoEquivalente</c> é <b>rótulo classificatório</b> (RG ≡ CIN), não
 /// relacionamento material: guarda o <c>Codigo</c> de outro tipo (sem FK), e o
 /// único guarda é não ser equivalente a si mesmo. Por ser rótulo e não FK,
@@ -38,7 +37,8 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// (CA-04) — o rótulo do outro fica apontando para um código sem alvo vivo.</para>
 /// <para>O tipo declara a proteção do documento que descreve — classificação, finalidade e hipótese
 /// legal, obrigatórias, com as mesmas regras do dado do candidato. O cadastro em si é dado
-/// institucional sem PII. A remoção é sempre soft-delete e nunca bloqueada por referência.</para>
+/// institucional sem PII. A remoção é lógica e é recusada quando um processo
+/// seletivo não excluído cita o tipo de documento.</para>
 /// </remarks>
 public sealed class TipoDocumento : SoftDeletableEntity, IAuditableEntity
 {

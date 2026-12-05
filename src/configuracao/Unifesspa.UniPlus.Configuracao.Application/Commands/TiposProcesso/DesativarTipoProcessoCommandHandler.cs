@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 
+/// <summary>A exclusão apenas desativa o tipo de processo; o registro continua existindo.</summary>
 /// <remarks>
 /// Sem catch de conflito de concorrência de propósito: o endpoint é um DELETE sem
 /// <c>[RequiresIdempotencyKey]</c>, e pela ADR-0119 esse é justamente o caso em que a
