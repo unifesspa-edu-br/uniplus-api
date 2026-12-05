@@ -69,25 +69,44 @@ public sealed class ModeloFormularioInscricaoSemeadaEndpointTests
         JsonArray itens = await PreVisualizarAsync(client, id, RespostasDoFatorPeloEnsinoMedio(formaDeConclusao));
 
         ConferirMunicipioDoEnsinoMedioExigido(itens);
-        Item(itens, "CAMINHO_FATOR_ATENUACAO")["visivel"]!.GetValue<string>().Should().Be("FALSO", "só quem concluiu por certificação escolhe o caminho");
+        Textos(itens, "dadoCodigo").Should().NotContain("CAMINHO_FATOR_ATENUACAO");
         Item(itens, "MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO")["visivel"]!.GetValue<string>().Should().Be("FALSO");
     }
 
-    [Theory(DisplayName = "No modelo de inscrição semeado, quem concluiu por certificação e pede o Fator escolhe o caminho, que leva ao município do ensino médio ou ao da residência no período")]
-    [InlineData("ENEM", "ENSINO_MEDIO", "VERDADEIRO", "FALSO")]
-    [InlineData("ENCCEJA", "RESIDENCIA", "FALSO", "VERDADEIRO")]
-    [InlineData("PROFICIENCIA", "RESIDENCIA", "FALSO", "VERDADEIRO")]
-    public async Task ModeloDeInscricao_CertificacaoEscolheOCaminhoDoFator(
-        string formaDeConclusao, string caminho, string ensinoMedioVisivel, string residenciaVisivel)
+    [Theory(DisplayName = "Quem concluiu por certificação informa o município de residência quando solicita o Fator")]
+    [InlineData("ENEM", true, "VERDADEIRO")]
+    [InlineData("ENCCEJA", true, "VERDADEIRO")]
+    [InlineData("PROFICIENCIA", true, "VERDADEIRO")]
+    [InlineData("ENEM", false, "FALSO")]
+    [InlineData("ENCCEJA", false, "FALSO")]
+    [InlineData("PROFICIENCIA", false, "FALSO")]
+    public async Task ModeloDeInscricao_CertificacaoDeterminaMunicipioDoFator(
+        string formaDeConclusao, bool solicitaFator, string residenciaVisivel)
     {
         using HttpClient client = _fixture.Factory.CreateClient();
         Guid id = await ModeloDaMedicinaAsync(client);
+        JsonArray itens = await PreVisualizarAsync(client, id, RespostasDaConclusao(formaDeConclusao, "CERTIFICACAO", solicitaFator));
 
-        JsonArray itens = await PreVisualizarAsync(client, id, RespostasDaCertificacaoComFator(formaDeConclusao, caminho));
-
-        ConferirCaminhoDoFatorEscolhido(itens);
-        Item(itens, "MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO")["visivel"]!.GetValue<string>().Should().Be(ensinoMedioVisivel);
+        Textos(itens, "dadoCodigo").Should().NotContain("CAMINHO_FATOR_ATENUACAO");
+        Item(itens, "MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO")["visivel"]!.GetValue<string>().Should().Be("FALSO");
         Item(itens, "MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO")["visivel"]!.GetValue<string>().Should().Be(residenciaVisivel);
+    }
+
+    [Theory(DisplayName = "Quem concluiu no ensino regular ou na EJA informa o município do ensino médio quando solicita o Fator")]
+    [InlineData("REGULAR", true, "VERDADEIRO")]
+    [InlineData("REGULAR", false, "FALSO")]
+    [InlineData("EJA", true, "VERDADEIRO")]
+    [InlineData("EJA", false, "FALSO")]
+    public async Task ModeloDeInscricao_EnsinoRegularOuEjaDeterminaMunicipioDoFator(
+        string formaDeConclusao, bool solicitaFator, string ensinoMedioVisivel)
+    {
+        using HttpClient client = _fixture.Factory.CreateClient();
+        Guid id = await ModeloDaMedicinaAsync(client);
+        JsonArray itens = await PreVisualizarAsync(client, id, RespostasDaConclusao(formaDeConclusao, "SOMENTE_PUBLICA", solicitaFator));
+
+        Textos(itens, "dadoCodigo").Should().NotContain("CAMINHO_FATOR_ATENUACAO");
+        Item(itens, "MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO")["visivel"]!.GetValue<string>().Should().Be(ensinoMedioVisivel);
+        Item(itens, "MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO")["visivel"]!.GetValue<string>().Should().Be("FALSO");
     }
 
     [Theory(DisplayName = "No modelo de inscrição semeado, as perguntas das cotas da lei só aparecem para quem optou por elas, e a da PPI só para quem é preto, pardo ou indígena com pertencimento")]
@@ -121,6 +140,13 @@ public sealed class ModeloFormularioInscricaoSemeadaEndpointTests
         Textos(formulario["paginas"]!, "codigo").Should().NotContain("ENDERECO");
     }
 
+    private static Dictionary<string, object> RespostasDaConclusao(string formaDeConclusao, string ondeCursou, bool solicitaFator) => new()
+    {
+        ["FORMA_CONCLUSAO_EM"] = formaDeConclusao,
+        ["ONDE_CURSOU_EM"] = ondeCursou,
+        ["SOLICITA_FATOR_ATENUACAO"] = solicitaFator,
+    };
+
     private static Dictionary<string, object> RespostasDoFatorPeloEnsinoMedio(string formaDeConclusao) => new()
     {
         // Belém, fora da área do FADA: o Fator não confere o endereço atual.
@@ -138,21 +164,6 @@ public sealed class ModeloFormularioInscricaoSemeadaEndpointTests
         municipio["obrigatorio"]!.GetValue<string>().Should().Be("VERDADEIRO");
         municipio["restricoesVioladas"]!.AsArray().Should().BeEmpty();
         municipio["impedido"]!.GetValue<string>().Should().Be("FALSO");
-    }
-
-    private static Dictionary<string, object> RespostasDaCertificacaoComFator(string formaDeConclusao, string caminho) => new()
-    {
-        ["FORMA_CONCLUSAO_EM"] = formaDeConclusao,
-        ["ONDE_CURSOU_EM"] = "CERTIFICACAO",
-        ["SOLICITA_FATOR_ATENUACAO"] = true,
-        ["CAMINHO_FATOR_ATENUACAO"] = caminho,
-    };
-
-    private static void ConferirCaminhoDoFatorEscolhido(JsonArray itens)
-    {
-        JsonNode escolha = Item(itens, "CAMINHO_FATOR_ATENUACAO");
-        escolha["visivel"]!.GetValue<string>().Should().Be("VERDADEIRO");
-        escolha["obrigatorio"]!.GetValue<string>().Should().Be("VERDADEIRO");
     }
 
     private static Dictionary<string, object> RespostasDasCotas(

@@ -161,7 +161,7 @@ public static class SementePsrMedicina2027
             new DescritivoDoDado("CAMINHO_FATOR_ATENUACAO", "Caminho do Fator de Atenuação das Desigualdades de Acesso", "Por qual vínculo com a área do edital pede o Fator de Atenuação das Desigualdades de Acesso quem concluiu o ensino médio por certificação: o ensino médio cursado ou a residência no período."),
             new DefinicaoDoDado(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresDado.Catalogo, null, PontoInscricao, EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, FinalidadeDoFator, HipoteseLegal)),
             [(CaminhoPeloEnsinoMedio, "Cursei pelo menos um ano do ensino médio na área"),
-             (CaminhoPelaResidencia, "Residi na área no período do edital")]),
+             (CaminhoPelaResidencia, "Tenho certificação e residi na área no período do edital")]),
 
         // Inscrição: o pedido de atendimento especializado nas etapas presenciais, que abre as
         // perguntas da condição e do recurso, e a descrição da condição que não consta da lista.

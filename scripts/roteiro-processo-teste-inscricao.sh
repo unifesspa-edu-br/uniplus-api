@@ -811,9 +811,9 @@ definir_cascata_remanejamento() {
 
 definir_fada() {
     log "Definir o FADA (FADA_MULTIPLICATIVO)"
-    # O modelo da Medicina pede a quem pede o FADA o município do ensino
-    # médio ou, a quem concluiu por certificação e escolhe esse caminho, o da
-    # residência no período, com as opções da base legal do acréscimo. Recebe
+    # O modelo da Medicina pede o município do ensino médio ou, para quem
+    # concluiu por certificação, o da residência no período, com as opções
+    # da base legal do acréscimo. Recebe
     # o acréscimo quem o pede no formulário (item 1.6): a configuração cita o
     # pedido.
     api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/fada" "{
@@ -1267,8 +1267,8 @@ documentos_do_fada() {
             indeferimento: {obrigatorio: true, consequenciaDoDescumprimento: "RETIRA_O_ACRESCIMO", basesLegais: ($bases | map(.observacao = $observacao))},
             requisitos: {formatosPermitidos: "QUALQUER", tamanhoMaximoBytes: null, prazoDeEmissao: {escolha: "SEM_PRAZO"}, validade: {escolha: "NAO_EXIGE_DOCUMENTO_VALIDO"}, modelo: null}, dadosComprovados: []}};
         def pedido($clausula): {clausula: $clausula, dado: "SOLICITA_FATOR_ATENUACAO", operador: "IGUAL", valor: "true"};
-        [regra($historico; [pedido(0), {clausula: 0, dado: "FORMA_CONCLUSAO_EM", operador: "ALGUM_DE", valor: "[\"REGULAR\",\"EJA\"]"}, pedido(1), {clausula: 1, dado: "CAMINHO_FATOR_ATENUACAO", operador: "IGUAL", valor: "\"ENSINO_MEDIO\""}]; null),
-         regra($residencia; [pedido(0), {clausula: 0, dado: "CAMINHO_FATOR_ATENUACAO", operador: "IGUAL", valor: "\"RESIDENCIA\""}]; "Contas de água ou luz que comprovem residência por pelo menos um ano ininterrupto entre 20/11/2024 e 20/11/2026, em nome da pessoa candidata, de seus pais, cônjuge ou irmãos, com documentos pessoais que comprovem o vínculo com o titular.")]'
+        [regra($historico; [pedido(0), {clausula: 0, dado: "FORMA_CONCLUSAO_EM", operador: "ALGUM_DE", valor: "[\"REGULAR\",\"EJA\"]"}]; null),
+         regra($residencia; [pedido(0), {clausula: 0, dado: "FORMA_CONCLUSAO_EM", operador: "ALGUM_DE", valor: "[\"ENCCEJA\",\"PROFICIENCIA\",\"ENEM\"]"}]; "Contas de água ou luz que comprovem residência por pelo menos um ano ininterrupto no período de dezembro de 2024 a dezembro de 2026, em nome da pessoa candidata, de seus pais, cônjuge ou irmãos, com documentos pessoais que comprovem o vínculo com o titular.")]'
 }
 
 exigencia_do_comprovante_de_residencia_na_inscricao() {

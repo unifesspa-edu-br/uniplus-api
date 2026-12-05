@@ -146,11 +146,12 @@ public sealed class SementePsrMedicina2027Tests
     {
         Dictionary<string, ItemDoModelo> itens = inscricao.Conteudo.Itens.ToDictionary(static i => i.DadoCodigo, StringComparer.Ordinal);
         itens["SOLICITA_FATOR_ATENUACAO"].DadosCitados.Should().BeEmpty("o pedido é feito a todo candidato");
-        itens["CAMINHO_FATOR_ATENUACAO"].DadosCitados.Should().BeEquivalentTo(["SOLICITA_FATOR_ATENUACAO", "FORMA_CONCLUSAO_EM"]);
+        itens.Should().NotContainKey("CAMINHO_FATOR_ATENUACAO");
         itens["MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO"].DadosCitados.Should()
-            .BeEquivalentTo(["SOLICITA_FATOR_ATENUACAO", "FORMA_CONCLUSAO_EM", "CAMINHO_FATOR_ATENUACAO"]);
-        itens["MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO"].DadosCitados.Should().BeEquivalentTo(["SOLICITA_FATOR_ATENUACAO", "CAMINHO_FATOR_ATENUACAO"]);
-        string[] doFator = ["CAMINHO_FATOR_ATENUACAO", "MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO", "MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO"];
+            .BeEquivalentTo(["SOLICITA_FATOR_ATENUACAO", "FORMA_CONCLUSAO_EM"]);
+        itens["MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO"].DadosCitados.Should()
+            .BeEquivalentTo(["SOLICITA_FATOR_ATENUACAO", "FORMA_CONCLUSAO_EM"]);
+        string[] doFator = ["MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO", "MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO"];
         doFator.Should().OnlyContain(c => itens[c].Regras.Obrigatoriedade.Tipo == TipoObrigatoriedade.Sempre, "o que aparece é exigido");
     }
 
@@ -285,6 +286,9 @@ public sealed class SementePsrMedicina2027Tests
         dados.Single(static f => f.Codigo == "CATEGORIA_RENDA_MEMBRO_FAMILIA").SemeadoPeloSistema.Should().BeTrue();
         dados.Single(static f => f.Codigo == "CATEGORIA_RENDA_MEMBRO_FAMILIA").ValoresDominioDeclarados.Should().HaveCount(11);
         dados.Single(static f => f.Codigo == "CATEGORIAS_RENDA_FAMILIA").Binding.Should().Be("RESUMO_DE_GRUPO:CATEGORIA_RENDA_MEMBRO_FAMILIA");
+        IReadOnlyCollection<DadoValorDominio> caminhos = dados.Single(static f => f.Codigo == "CAMINHO_FATOR_ATENUACAO").ValoresDominioDeclarados;
+        caminhos.Single(static v => v.Codigo == "RESIDENCIA").Descricao.Should().Be("Tenho certificação e residi na área no período do edital");
+        caminhos.Single(static v => v.Codigo == "ENSINO_MEDIO").Descricao.Should().Be("Cursei pelo menos um ano do ensino médio na área");
     }
 
     /// <summary>A condição de atendimento que dispara o documento: cada documento tem uma só cláusula.</summary>

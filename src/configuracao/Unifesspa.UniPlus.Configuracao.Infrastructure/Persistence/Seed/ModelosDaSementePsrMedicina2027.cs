@@ -31,7 +31,6 @@ internal static class ModelosDaSementePsrMedicina2027
     private const string Familia = "COMPOSICAO_FAMILIAR";
 
     private const string SolicitaFator = "SOLICITA_FATOR_ATENUACAO";
-    private const string CaminhoFator = "CAMINHO_FATOR_ATENUACAO";
     private const string Indigena = "INDIGENA";
     private const string Quilombola = "QUILOMBOLA";
     private const string BaixaRenda = "BAIXA_RENDA";
@@ -122,27 +121,22 @@ internal static class ModelosDaSementePsrMedicina2027
 
     /// <summary>
     /// Quem cursou o ensino médio regular ou na EJA pede pelo município em que o cursou; quem concluiu
-    /// por certificação escolhe entre esse caminho e o da residência no período.
+    /// por certificação informa o município de residência no período, conforme a forma de conclusão.
     /// </summary>
     private static ItemDoModelo[] CamposDoPedidoDoFator() =>
     [
         Campo(SolicitaFator, 103, Fator, "Deseja solicitar o Fator de Atenuação das Desigualdades de Acesso?", TipoDeCampo.SimOuNao,
-            "Pode solicitar quem está em uma destas situações: (1) cursou pelo menos um ano do ensino médio presencial, em escola pública ou privada, num dos municípios das regiões intermediárias de Marabá e Redenção listados no edital (contam os períodos de ensino remoto emergencial); ou (2) concluiu o ensino médio por certificação (ENCCEJA, exame de proficiência ou ENEM) e morou pelo menos um ano sem interrupção num desses municípios, entre dezembro de 2024 e dezembro de 2026. A comprovação é pedida na habilitação: histórico escolar ou declaração da escola, na situação 1; conta de água ou de luz, na situação 2. Quem não comprovar perde o acréscimo."),
-        Campo(CaminhoFator, 104, Fator, "Por qual vínculo com a área você solicita o Fator de Atenuação das Desigualdades de Acesso?", TipoDeCampo.EscolhaUnica,
-            "Como você concluiu o ensino médio por certificação, pode usar o ensino médio cursado na área ou a residência na área no período do edital.",
-            exibicao: SeAlguma([Condicao(SolicitaFator, Operador.Igual, true), Condicao(OrigemEscolar.DadoFormaDeConclusao, Operador.AlgumDe, OrigemEscolar.Certificacoes)])),
+            "Pode solicitar quem está em uma destas situações: (1) cursou pelo menos um ano do ensino médio presencial, em escola pública ou privada, num dos municípios das regiões intermediárias de Marabá e Redenção listados no edital (contam os períodos de ensino remoto emergencial); ou (2) concluiu o ensino médio por certificação (ENCCEJA, exame de proficiência ou ENEM) e morou pelo menos um ano sem interrupção num desses municípios, entre dezembro de 2024 e dezembro de 2026. A comprovação é pedida na habilitação: histórico escolar ou declaração da escola, na situação 1; conta de água ou de luz, em nome próprio, de seus pais, de cônjuge ou de irmãos, desde que o vínculo seja comprovado por documentos pessoais do titular da conta e da pessoa candidata (mediante 12 comprovantes de residência ininterruptos, no período de dezembro de 2024 a dezembro de 2026, entregues num único arquivo PDF) e o certificado de conclusão por certificação, na situação 2. Quem não comprovar, perde o acréscimo."),
     ];
 
     private static ItemDoModelo[] CamposDoMunicipioDoFator() =>
     [
         Campo("MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO", 105, Fator, "Em qual município da área de influência você cursou o ensino médio? Se foi em mais de um, informe aquele em que estudou mais tempo.", TipoDeCampo.EscolhaUnica,
             "Vale o município em que você cursou pelo menos um ano do ensino médio, em escola pública ou privada. Só aparecem os municípios que o edital lista.",
-            exibicao: SeAlguma(
-                [Condicao(SolicitaFator, Operador.Igual, true), Condicao(OrigemEscolar.DadoFormaDeConclusao, Operador.AlgumDe, ConclusoesPorCurso)],
-                [Condicao(SolicitaFator, Operador.Igual, true), Condicao(CaminhoFator, Operador.Igual, CaminhoPeloEnsinoMedio)])),
+            exibicao: SeAlguma([Condicao(SolicitaFator, Operador.Igual, true), Condicao(OrigemEscolar.DadoFormaDeConclusao, Operador.AlgumDe, ConclusoesPorCurso)])),
         Campo("MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO", 106, Fator, "Em qual município da área de abrangência você residiu no período? Se foi em mais de um, informe aquele em que residiu mais tempo.", TipoDeCampo.EscolhaUnica,
-            "Vale ter residido pelo menos um ano ininterrupto num dos municípios listados no edital, entre dezembro de 2024 e dezembro de 2026.",
-            exibicao: SeAlguma([Condicao(SolicitaFator, Operador.Igual, true), Condicao(CaminhoFator, Operador.Igual, CaminhoPelaResidencia)])),
+            "Como você concluiu o ensino médio por certificação, deverá comprovar residência ininterrupta de 12 meses na região no período de dezembro de 2024 a dezembro de 2026.",
+            exibicao: SeAlguma([Condicao(SolicitaFator, Operador.Igual, true), Condicao(OrigemEscolar.DadoFormaDeConclusao, Operador.AlgumDe, OrigemEscolar.Certificacoes)])),
     ];
 
     private static ItemDoModelo[] CamposDeDeficiencia() =>
