@@ -5,7 +5,6 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -88,7 +87,7 @@ public sealed class EnderecosDoCertameAteACopiaTests
         repository.ObterParaLeituraAsync(processoId, Arg.Any<CancellationToken>()).Returns(divulgado);
 
         Result<CertamePublicadoDto> resultado = await ObterCertamePublicadoQueryHandler.Handle(
-            new ObterCertamePublicadoQuery(processoId, Agora), repository, Substitute.For<IEnderecoNoAcervoPublico>(), CancellationToken.None);
+            new ObterCertamePublicadoQuery(processoId, Agora), repository, CancellationToken.None);
 
         return resultado.Value!;
     }
