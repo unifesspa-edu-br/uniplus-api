@@ -35,11 +35,11 @@ A habilitação do edital de Medicina 2027 pede a composição familiar como lis
 - **Dado de membro** nunca é citado fora do grupo. Fora dele, citam-se os **agregados** sobre a lista: `EXISTE` (booleano, "existe membro que...") e `VALORES_PRESENTES` (categórico multivalorado, "categorias presentes na família").
 - **Exigência por membro:** as ocorrências do grupo são as instâncias da exigência repetida por entidade (UNI-REQ-0069), e o gatilho interno avalia os subitens de cada ocorrência. Os tipos de entidade e atributos fixos em código passam a vir do grupo. Não há mecanismo novo de exigência.
 - **Pessoa jurídica vinculada** passa a ser um grupo de sistema.
-- **Governança do agregado:** o agregado é calculado por mecanismo genérico do sistema (UNI-REQ-0075). O administrador o declara sobre o grupo que compõe, com o vínculo `AGREGACAO_GRUPO:`, o que resolve a exceção deixada em aberto pela ADR-0136.
+- **Governança do agregado:** o agregado é calculado por mecanismo genérico do sistema (UNI-REQ-0075). O administrador o declara sobre o grupo que compõe, com o vínculo `AGREGACAO_GRUPO:` (nome atual: `RESUMO_DE_GRUPO`; [emenda de 05/12/2026 da ADR-0136](0136-catalogo-de-fatos-do-candidato-administravel.md#emenda-2026-12-05--nomes-dos-mecanismos-do-vínculo)), o que resolve a exceção deixada em aberto pela ADR-0136.
 
 ### Emenda à ADR-0136
 
-O vínculo `AGREGACAO_GRUPO:`, que a ADR-0136 deixou reservado, passa a ser aceito no fato derivado do administrador, ao lado de `REGRA_DERIVACAO:`, com as demais regras daquela ADR para os fatos do administrador, inclusive a de que o derivado nunca tem classificação mais fraca que a mais restritiva das suas dependências: um agregado sobre fato de membro sensível é sensível.
+O vínculo `AGREGACAO_GRUPO:` (nome atual: `RESUMO_DE_GRUPO`; [emenda de 05/12/2026 da ADR-0136](0136-catalogo-de-fatos-do-candidato-administravel.md#emenda-2026-12-05--nomes-dos-mecanismos-do-vínculo)), que a ADR-0136 deixou reservado, passa a ser aceito no fato derivado do administrador, ao lado de `REGRA_DERIVACAO:` (nome atual: `REGRA_DE_CALCULO`), com as demais regras daquela ADR para os fatos do administrador, inclusive a de que o derivado nunca tem classificação mais fraca que a mais restritiva das suas dependências: um agregado sobre fato de membro sensível é sensível.
 
 ## Consequências
 
