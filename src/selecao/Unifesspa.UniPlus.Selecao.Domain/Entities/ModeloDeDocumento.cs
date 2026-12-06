@@ -73,6 +73,10 @@ public sealed class ModeloDeDocumento : EntityBase, IArquivoEnviado
     public string ContentType => FormatosDeArquivo.TipoDeMidia(FormatosDeDocumento.ParaFormatoDeArquivo(Formato));
 
     string IArquivoEnviado.TipoDeMidia => ContentType;
+    string? IArquivoEnviado.ETag => null;
+    string IArquivoEnviado.ChaveDefinitivaPrevista => ChaveDaCopiaGravada;
+    FormatoDeArquivo IArquivoEnviado.FormatoDoConteudo => FormatosDeDocumento.ParaFormatoDeArquivo(Formato);
+    long IArquivoEnviado.TamanhoMaximoBytes => TamanhoMaximoBytes;
 
     private ModeloDeDocumento() { }
 

@@ -20,6 +20,14 @@ public interface IArquivoEnviado
     /// <summary>O tipo de mídia que o arquivo declara e que a cópia selada leva.</summary>
     string TipoDeMidia { get; }
 
+    string? ETag { get; }
+
+    string ChaveDefinitivaPrevista { get; }
+
+    FormatoDeArquivo FormatoDoConteudo { get; }
+
+    long TamanhoMaximoBytes { get; }
+
     Result ValidarConteudo(long tamanhoBytes, string contentType, byte[] conteudo);
 
     Result Confirmar(long tamanhoBytes, string hashSha256, TimeProvider clock);

@@ -81,7 +81,10 @@ public sealed class CodigosDeContratoDaInscricaoTests
         Enum.GetValues<StatusArquivoEnviado>().Select(static valor => (valor, valor.Codigo()))
             .Should().Equal(
                 (StatusArquivoEnviado.Pendente, "PENDENTE"),
-                (StatusArquivoEnviado.Confirmado, "CONFIRMADO"));
+                (StatusArquivoEnviado.Confirmado, "CONFIRMADO"),
+                (StatusArquivoEnviado.EmVerificacao, "EM_VERIFICACAO"),
+                (StatusArquivoEnviado.Recusado, "RECUSADO"),
+                (StatusArquivoEnviado.ReenvioNecessario, "REENVIO_NECESSARIO"));
 
     [Fact]
     public void FinalidadeDoDocumento_Valores_TemCodigoDeclarado() =>

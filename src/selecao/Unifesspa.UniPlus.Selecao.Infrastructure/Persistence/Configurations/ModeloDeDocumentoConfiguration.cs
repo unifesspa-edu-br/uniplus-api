@@ -18,12 +18,23 @@ public sealed class ModeloDeDocumentoConfiguration : IEntityTypeConfiguration<Mo
 
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
 
+        ConfigurarTabela(builder);
+        ConfigurarArquivo(builder);
+        ConfigurarConfirmacao(builder);
+    }
+
+    private static void ConfigurarTabela(EntityTypeBuilder<ModeloDeDocumento> builder)
+    {
         builder.ToTable("modelos_de_documento", t =>
         {
             t.HasComment("Modelos editáveis oferecidos nas exigências de um processo seletivo.");
             t.HasCheckConstraint("ck_modelos_de_documento_formato", $"formato IN ({SqlDosCodigosDeContrato.Lista<FormatoDeDocumento>()})");
-            t.HasCheckConstraint("ck_modelos_de_documento_situacao", $"situacao IN ({SqlDosCodigosDeContrato.Lista<StatusArquivoEnviado>()})");
+            t.HasCheckConstraint("ck_modelos_de_documento_situacao", $"situacao IN ({SqlDosCodigosDeContrato.Literal(StatusArquivoEnviado.Pendente)}, {SqlDosCodigosDeContrato.Literal(StatusArquivoEnviado.Confirmado)})");
         });
+    }
+
+    private static void ConfigurarArquivo(EntityTypeBuilder<ModeloDeDocumento> builder)
+    {
         builder.HasKey(m => m.Id);
         builder.Property(m => m.Id).ValueGeneratedNever().HasComment("Identificador do modelo.");
         builder.Property(m => m.NomeArquivo).HasComment("Nome do arquivo recebido no download.").HasMaxLength(ModeloDeDocumento.NomeArquivoMaxLength).IsRequired();
@@ -31,6 +42,10 @@ public sealed class ModeloDeDocumentoConfiguration : IEntityTypeConfiguration<Mo
         builder.Property(m => m.ObjectKey).HasMaxLength(500).HasComment("Chave do arquivo enviado no armazenamento privado.").IsRequired();
         builder.Property(m => m.ObjectKeyConfirmado).HasMaxLength(500).HasComment("Chave da cópia gravada na confirmação, quando houver.");
         builder.Property(m => m.Situacao).HasMaxLength(10).HasComment("Situação do envio.").IsRequired();
+    }
+
+    private static void ConfigurarConfirmacao(EntityTypeBuilder<ModeloDeDocumento> builder)
+    {
         builder.Property(m => m.HashSha256).HasMaxLength(64).HasComment("Hash SHA-256 do arquivo confirmado, quando houver.");
         builder.Property(m => m.ExpiraEm).HasComment("Data e hora em que o prazo de envio termina.");
         builder.Property(m => m.TamanhoBytes).HasComment("Tamanho do arquivo confirmado em bytes, quando houver.");
@@ -41,5 +56,4 @@ public sealed class ModeloDeDocumentoConfiguration : IEntityTypeConfiguration<Mo
 
         builder.HasIndex(m => m.ProcessoSeletivoId).HasDatabaseName("ix_modelos_de_documento_processo");
     }
-
 }

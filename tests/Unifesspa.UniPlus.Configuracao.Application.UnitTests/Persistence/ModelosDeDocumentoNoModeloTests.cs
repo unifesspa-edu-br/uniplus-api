@@ -40,10 +40,24 @@ public sealed class ModelosDeDocumentoNoModeloTests
         tipo.FindProperty("NomeArquivo")!.GetMaxLength().Should().Be(120);
         tipo.GetProperties().Should().OnlyContain(p => p.GetComment() != null);
         tipo.GetCheckConstraints().Select(c => c.Name).Should().BeEquivalentTo("ck_arquivos_modelo_documento_formato", "ck_arquivos_modelo_documento_situacao", "ck_arquivos_modelo_documento_retirado_com_data");
-        IIndex indice = tipo.GetIndexes().Single(i => i.GetDatabaseName() == "ux_arquivos_modelo_documento_formato_confirmado");
+        IIndex indice = tipo.GetIndexes().Single(i => i.GetDatabaseName() == "ux_arquivos_modelo_documento_formato_ocupado");
         indice.IsUnique.Should().BeTrue();
-        indice.GetFilter().Should().Be("situacao = 'CONFIRMADO'");
+        indice.GetFilter().Should().Be("situacao IN ('EM_VERIFICACAO','CONFIRMADO')");
         tipo.GetIndexes().Single(i => i.GetDatabaseName() == "ix_arquivos_modelo_documento_pendentes").GetFilter().Should().Be("situacao = 'PENDENTE'");
+    }
+
+    [Fact]
+    public void Arquivo_SituacaoETagEMotivo_DeclaraContrato()
+    {
+        IEntityType tipo = Modelo.Value.FindEntityType(typeof(ArquivoDoModeloDeDocumento))!;
+        tipo.FindProperty("Situacao")!.GetMaxLength().Should().Be(20);
+        tipo.FindProperty("Situacao")!.IsNullable.Should().BeFalse();
+        tipo.FindProperty("ETag")!.GetMaxLength().Should().Be(200);
+        tipo.FindProperty("ETag")!.IsNullable.Should().BeTrue();
+        tipo.FindProperty("MotivoDaRecusa")!.GetMaxLength().Should().Be(40);
+        tipo.FindProperty("MotivoDaRecusa")!.IsNullable.Should().BeTrue();
+        tipo.GetCheckConstraints().Single(c => c.Name == "ck_arquivos_modelo_documento_situacao").Sql.Should()
+            .Be("situacao IN ('PENDENTE', 'CONFIRMADO', 'RETIRADO', 'EM_VERIFICACAO', 'RECUSADO', 'REENVIO_NECESSARIO')");
     }
 
     [Fact]

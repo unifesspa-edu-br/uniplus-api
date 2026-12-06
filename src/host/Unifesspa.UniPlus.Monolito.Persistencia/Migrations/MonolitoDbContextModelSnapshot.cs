@@ -10596,6 +10596,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
 
+                    b.Property<string>("ETag")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("etag")
+                        .HasComment("ETag do arquivo enviado.");
+
                     b.Property<DateTimeOffset>("ExpiraEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expira_em")
@@ -10618,6 +10624,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("modelo_documento_id")
                         .HasComment("Identificador do modelo.");
+
+                    b.Property<string>("MotivoDaRecusa")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("motivo_da_recusa")
+                        .HasComment("Motivo da recusa do arquivo. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA.");
 
                     b.Property<string>("NomeArquivo")
                         .IsRequired()
@@ -10645,11 +10657,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasComment("Data e hora da retirada.");
 
                     b.Property<string>("Situacao")
+                        .IsConcurrencyToken()
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
                         .HasColumnName("situacao")
-                        .HasComment("Situação do arquivo. Códigos: PENDENTE, CONFIRMADO, RETIRADO.");
+                        .HasComment("Situação do arquivo. Códigos: PENDENTE, CONFIRMADO, RETIRADO, EM_VERIFICACAO, RECUSADO, REENVIO_NECESSARIO.");
 
                     b.Property<long?>("TamanhoBytes")
                         .HasColumnType("bigint")
@@ -10670,8 +10683,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.HasIndex("ModeloDeDocumentoId", "Formato")
                         .IsUnique()
-                        .HasDatabaseName("ux_arquivos_modelo_documento_formato_confirmado")
-                        .HasFilter("situacao = 'CONFIRMADO'");
+                        .HasDatabaseName("ux_arquivos_modelo_documento_formato_ocupado")
+                        .HasFilter("situacao IN ('EM_VERIFICACAO','CONFIRMADO')");
 
                     b.ToTable("arquivos_modelo_documento", "configuracao", t =>
                         {
@@ -10681,7 +10694,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_arquivos_modelo_documento_retirado_com_data", "situacao <> 'RETIRADO' OR retirado_em IS NOT NULL");
 
-                            t.HasCheckConstraint("ck_arquivos_modelo_documento_situacao", "situacao IN ('PENDENTE', 'CONFIRMADO', 'RETIRADO')");
+                            t.HasCheckConstraint("ck_arquivos_modelo_documento_situacao", "situacao IN ('PENDENTE', 'CONFIRMADO', 'RETIRADO', 'EM_VERIFICACAO', 'RECUSADO', 'REENVIO_NECESSARIO')");
                         });
                 });
 
@@ -14329,6 +14342,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
 
+                    b.Property<string>("ETag")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("etag")
+                        .HasComment("ETag do arquivo enviado.");
+
                     b.Property<DateTimeOffset>("ExpiraEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expira_em")
@@ -14353,6 +14372,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("hash_sha256")
                         .HasComment("Hash SHA-256 do arquivo confirmado, quando houver.");
+
+                    b.Property<string>("MotivoDaRecusa")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("motivo_da_recusa")
+                        .HasComment("Motivo da recusa na verificação. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA.");
 
                     b.Property<string>("NomeArquivo")
                         .IsRequired()
@@ -14381,10 +14406,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Property<string>("Situacao")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
                         .HasColumnName("situacao")
-                        .HasComment("Situação do envio. Códigos: PENDENTE, CONFIRMADO.");
+                        .HasComment("Situação do envio. Códigos: PENDENTE, CONFIRMADO, EM_VERIFICACAO, RECUSADO, REENVIO_NECESSARIO.");
 
                     b.Property<long?>("TamanhoBytes")
                         .HasColumnType("bigint")
@@ -14411,7 +14436,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_documentos_a_publicar_formato", "formato IN ('DOCX', 'ODT', 'PDF')");
 
-                            t.HasCheckConstraint("ck_documentos_a_publicar_situacao", "situacao IN ('PENDENTE', 'CONFIRMADO')");
+                            t.HasCheckConstraint("ck_documentos_a_publicar_situacao", "situacao IN ('PENDENTE', 'CONFIRMADO', 'EM_VERIFICACAO', 'RECUSADO', 'REENVIO_NECESSARIO')");
                         });
                 });
 
@@ -16022,7 +16047,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)")
                         .HasColumnName("situacao")
-                        .HasComment("Situação do envio. Códigos: PENDENTE, CONFIRMADO.");
+                        .HasComment("Situação do envio. Códigos: PENDENTE, CONFIRMADO, EM_VERIFICACAO, RECUSADO, REENVIO_NECESSARIO.");
 
                     b.Property<long?>("TamanhoBytes")
                         .HasColumnType("bigint")
