@@ -33,6 +33,30 @@ public sealed class ListarModelosPublicosTests
             ids.Count == 2 && ids.Contains(primeiro.Id) && ids.Contains(segundo.Id)), default);
     }
 
+    [Fact]
+    public async Task Handle_NomesComAcentosCaixaEEmpates_OrdenaPorTipoModeloECodigo()
+    {
+        TipoDocumento[] tipos = [Tipo("ZEBRA", "Zebra"), Tipo("BULA", "Bula"), Tipo("ACIDO", "Ácido"),
+            Tipo("ABACO", "Ábaco"), Tipo("ANA_B", "ana"), Tipo("ANA_A", "Ana"), Tipo("ANA_C", "Ana"), Tipo("ANA_D", "Ana")];
+        ModeloDeDocumento[] modelos = [Modelo(tipos[0].Id), Modelo(tipos[1].Id), Modelo(tipos[2].Id),
+            Modelo(tipos[3].Id), Modelo(tipos[4].Id, "Árvore"), Modelo(tipos[5].Id, "banco"),
+            Modelo(tipos[6].Id, "arvore"), Modelo(tipos[7].Id, "arvore")];
+        IModeloDeDocumentoRepository repositorio = Substitute.For<IModeloDeDocumentoRepository>();
+        repositorio.ListarAtivosComArquivoCopiadoAsync(default).Returns(modelos);
+        repositorio.ObterTiposAsync(Arg.Any<IReadOnlyCollection<Guid>>(), default)
+            .Returns(tipos.ToDictionary(t => t.Id));
+        IReadOnlyList<ModeloPublicoDto> resultado = await ListarModelosPublicosHandler.Handle(new(), repositorio, CriarAcervo(), default);
+
+        resultado.Select(m => m.CodigoDoTipoDeDocumento).Should().Equal("ABACO", "ACIDO", "ANA_C", "ANA_D", "ANA_B", "ANA_A", "BULA", "ZEBRA");
+    }
+
+    private static IAcervoDosModelos CriarAcervo()
+    {
+        IAcervoDosModelos acervo = Substitute.For<IAcervoDosModelos>();
+        acervo.EnderecoDe(Arg.Any<string>()).Returns(c => new Uri("https://acervo.example/" + c.Arg<string>()));
+        return acervo;
+    }
+
     private static void ConferirResultado(IReadOnlyList<ModeloPublicoDto> resultado)
     {
         resultado.Select(m => m.TipoDeDocumento).Should().Equal("Alfa", "Zulu");
@@ -48,9 +72,9 @@ public sealed class ListarModelosPublicosTests
         codigo, nome, null, "IDENTIFICACAO", null, null, null, ClassificacaoDeProtecao.Pessoal,
         "Comprovação documental.", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 
-    private static ModeloDeDocumento Modelo(Guid tipoId)
+    private static ModeloDeDocumento Modelo(Guid tipoId, string nome = "Modelo")
     {
-        ModeloDeDocumento modelo = ModeloDeDocumento.Cadastrar(new("Modelo", "Descrição", tipoId)).Value!;
+        ModeloDeDocumento modelo = ModeloDeDocumento.Cadastrar(new(nome, "Descrição", tipoId)).Value!;
         TimeProvider clock = Substitute.For<TimeProvider>();
         clock.GetUtcNow().Returns(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
         foreach (string formato in new[] { "DOCX", "PDF" })

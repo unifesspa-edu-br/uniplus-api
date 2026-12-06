@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Extensions;
 
 public sealed record ListarModelosPublicos : IQuery<IReadOnlyList<ModeloPublicoDto>>;
 public sealed record ModeloPublicoDto(string Nome, string? Descricao, string TipoDeDocumento, string CodigoDoTipoDeDocumento, IReadOnlyList<ArquivoPublicoDto> Arquivos);
@@ -21,7 +22,12 @@ public static class ListarModelosPublicosHandler
         ArgumentNullException.ThrowIfNull(acervo);
         IReadOnlyList<ModeloDeDocumento> ativos = await modelos.ListarAtivosComArquivoCopiadoAsync(cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, TipoDocumento> tipos = await modelos.ObterTiposAsync([.. ativos.Select(m => m.TipoDeDocumentoId).Distinct()], cancellationToken).ConfigureAwait(false);
-        return [.. ativos.Select(m => Montar(m, tipos[m.TipoDeDocumentoId], acervo)).OrderBy(m => m.TipoDeDocumento, StringComparer.Ordinal)];
+        return [.. ativos.Select(m => Montar(m, tipos[m.TipoDeDocumentoId], acervo))
+            .OrderBy(m => OrdemAlfabetica.Chave(m.TipoDeDocumento), StringComparer.Ordinal)
+            .ThenBy(m => OrdemAlfabetica.Chave(m.Nome), StringComparer.Ordinal)
+            .ThenBy(m => m.TipoDeDocumento, StringComparer.Ordinal)
+            .ThenBy(m => m.Nome, StringComparer.Ordinal)
+            .ThenBy(m => m.CodigoDoTipoDeDocumento, StringComparer.Ordinal)];
     }
 
     private static ModeloPublicoDto Montar(ModeloDeDocumento modelo, TipoDocumento tipo, IAcervoDosModelos acervo) =>
