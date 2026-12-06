@@ -64,7 +64,7 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
 
     // Os derivados citados vêm das partes que entram na cópia e das regras padrão do catálogo, e o universo
     // da configuração final é o que o processo coleta e deriva depois dela. O termo cita também o derivado do
-    // sistema cujas dependências o processo coleta depois da cópia; a regra de derivação, não.
+    // sistema cujas dependências o processo coleta depois da cópia e o que a classificação produz; a regra de derivação, não.
     private async Task<PartesResolvidas> ResolverAsync(
         ContextoDoCatalogo contexto,
         ConteudoDoModeloInput conteudo,
@@ -87,8 +87,7 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
             .Concat(formulario.Itens.Itens.Select(static i => i.DadoCodigo)), StringComparer.Ordinal);
         HashSet<string> universo = DadosDisponiveisNaAplicacao(contexto, coletados, escolhidas);
         DerivacoesResolvidas resolvidas = derivacoes.Resolver(escolhidas.ACopiar, universo);
-        TermosResolvidos termosResolvidos = SelecaoDosTermosDoModelo.Resolver(termos, contexto,
-            new HashSet<string>(universo.Concat(VocabularioDeDados.DerivadosDoSistemaResolvidos(processo, universo)), StringComparer.Ordinal));
+        TermosResolvidos termosResolvidos = SelecaoDosTermosDoModelo.Resolver(termos, contexto, VocabularioDeDados.DadosQueOTermoPodeCitar(processo, contexto, universo));
         List<FieldError> recusas = [.. escolhidas.Recusas];
         if (semDistribuicaoDeVagas is not null) recusas.Add(semDistribuicaoDeVagas);
         recusas.AddRange(resolvidas.Recusas);

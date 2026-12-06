@@ -4,17 +4,25 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+
 using AwesomeAssertions;
+
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
+using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -44,6 +52,23 @@ public sealed class AplicacaoDoModeloComDadoCalculadoEndpointTests(CascadingFixt
         Guid processo = await CriarProcessoAsync();
         using HttpResponseMessage resposta = await AplicarAsync(processo, modelo, "HABILITACAO");
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        await ConferirTermoAsync(processo);
+    }
+
+    private async Task ConferirTermoAsync(Guid processoId)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        ProcessoSeletivo processo = await banco.ProcessosSeletivos.AsNoTracking().Include(p => p.Formularios)
+            .Include(p => p.TermosExigidos).SingleAsync(p => p.Id == processoId);
+        TermoExigidoFormulario termo = processo.TermosExigidos.Should().ContainSingle().Which;
+        termo.FormularioId.Should().Be(processo.FormularioDoCodigo("HABILITACAO")!.Id);
+        termo.Codigo.Should().Be("CONSULTA_RENDA");
+        termo.VersaoId.Should().Be(SementePsrMedicina2027.Termos[2].VersaoId);
+        CondicaoDnf condicao = termo.Condicoes.Should().ContainSingle().Which;
+        condicao.Dado.Should().Be("MODALIDADE_CONVOCACAO");
+        condicao.Operador.Should().Be(Operador.Igual);
+        condicao.Valor.GetString().Should().Be("AC");
     }
 
     private async Task<Guid> CriarModeloAsync(bool inscricao)
@@ -63,8 +88,13 @@ public sealed class AplicacaoDoModeloComDadoCalculadoEndpointTests(CascadingFixt
         codigo = $"TESTE_{Guid.NewGuid():N}".ToUpperInvariant(),
         declaracao = new { serveAFaseDeInscricao = inscricao, obrigatorio = true },
         descritivo = new { nome = "Modelo com dado calculado", descricao = (string?)null, tipoProcessoCodigo = (string?)null },
-        conteudo = new { titulo = "Formulário", paginas = Paginas(), itens = new[] { Item(inscricao) }, termos = Array.Empty<object>(), pressupostos = Array.Empty<string>(), grupos = Array.Empty<object>() },
+        conteudo = new { titulo = "Formulário", paginas = Paginas(), itens = new[] { Item(inscricao) }, termos = Termos(inscricao), pressupostos = Array.Empty<string>(), grupos = Array.Empty<object>() },
     };
+
+    private static object[] Termos(bool inscricao) => inscricao ? [] :
+    [new { codigo = "CONSULTA_RENDA", ordem = 0, termo = new { termoId = SementePsrMedicina2027.Termos[2].TermoId,
+        versaoId = SementePsrMedicina2027.Termos[2].VersaoId },
+        regras = new { exibicao = new[] { new[] { Condicao(false) } }, obrigatoriedade = new { tipo = "SEMPRE" } } }];
 
     private static object[] Paginas() =>
     [
@@ -74,7 +104,9 @@ public sealed class AplicacaoDoModeloComDadoCalculadoEndpointTests(CascadingFixt
 
     private static object Item(bool inscricao) => new
     {
-        dadoCodigo = "QUILOMBOLA", ordem = 0, paginaCodigo = "DADOS",
+        dadoCodigo = "QUILOMBOLA",
+        ordem = 0,
+        paginaCodigo = "DADOS",
         apresentacao = new { rotulo = "Quilombola", tipoDeCampo = "SIM_OU_NAO" },
         regras = new { exibicao = new[] { new[] { Condicao(inscricao) } }, obrigatoriedade = new { tipo = "SEMPRE" }, restricoes = Array.Empty<object>() },
     };
@@ -89,8 +121,10 @@ public sealed class AplicacaoDoModeloComDadoCalculadoEndpointTests(CascadingFixt
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         OpcoesDoProcessoSeletivoPublicavel opcoes = new()
         {
-            Nome = $"Processo {Guid.NewGuid()}", Origem = OrigemCandidatos.ImportacaoExterna,
-            OrdemDaFaseDeResultado = 2, FasesAdicionais = [FormularioDeTeste.FaseDeInscricao(1), FaseHabilitacao()],
+            Nome = $"Processo {Guid.NewGuid()}",
+            Origem = OrigemCandidatos.ImportacaoExterna,
+            OrdemDaFaseDeResultado = 2,
+            FasesAdicionais = [FormularioDeTeste.FaseDeInscricao(1), FaseHabilitacao()],
             Complementar = DeclararFormularios,
         };
         (ProcessoSeletivo processo, _) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(banco, opcoes);
