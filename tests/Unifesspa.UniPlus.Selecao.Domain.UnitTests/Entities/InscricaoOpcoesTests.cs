@@ -45,6 +45,23 @@ public sealed class InscricaoOpcoesTests
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.OfertaObrigatoria);
     }
 
+    [Fact(DisplayName = "O rascunho sem opções não dispensa a escolha da lista de espera no envio")]
+    public void Submeter_RascunhoComOpcoesVazias_ExigeListaDeEspera()
+    {
+        Inscricao inscricao = NovaInscricao();
+        RespostasAdmitidas admitidas = AdmitidasComDuasOpcoes with { OpcoesDeCurso = new(2, true) };
+        OpcoesDeCursoDaInscricao opcoes = OpcoesDeCursoDaInscricao.Reidratar(null, null, null);
+        SalvarOpcoes(inscricao, null, null, admitidas).IsSuccess.Should().BeTrue();
+        inscricao.Formulario.Preenchimento.Opcoes.Should().Be(opcoes);
+
+        Result<ComprovanteInscricao> resultado = inscricao.Submeter("000123",
+            PreenchimentoDoCandidato.Criar(opcoes, Respostas(), SemGrupos(), SemAceites()), admitidas,
+            Apuracao(FormularioDeTeste.AvaliacaoSemOcultos), PrecondicaoIfMatch.DeTags([inscricao.ETag]), Instante());
+
+        resultado.IsSuccess.Should().BeFalse();
+        resultado.Errors.Should().Contain(e => e.Field == "ofertaCursoListaDeEsperaId" && e.Error.Code == InscricaoErrorCodes.ListaDeEsperaObrigatoria);
+    }
+
     [Fact(DisplayName = "A 2ª opção é recusada, já no rascunho, quando a versão fixada admite uma opção só")]
     public void Salvar_SegundaOpcaoEmVersaoDeUmaOpcao_Recusa()
     {

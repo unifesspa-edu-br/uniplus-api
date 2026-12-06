@@ -22525,6 +22525,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.inscricao.lista_de_espera_obrigatoria",
+      "requisitos": [
+        "UNI-REQ-0047",
+        "UNI-REQ-0584"
+      ],
+      "oQueAconteceu": [
+        "O processo pede que a pessoa escolha o curso da lista de espera e a inscrição foi enviada sem a escolha. O rascunho pode ser salvo sem ela; a recusa ocorre no envio. Na correção de inscrição já enviada, ocorre no reenvio só quando as opções de curso mudaram ou a escolha foi retirada."
+      ],
+      "comoResolver": [
+        "Escolha o curso da 1ª ou da 2ª opção como curso da lista de espera e envie de novo."
+      ],
+      "ondeAparece": [
+        "Envio da inscrição do candidato"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.inscricao.modalidade_nao_decidida",
       "requisitos": [
         "UNI-REQ-0076",

@@ -354,7 +354,7 @@ public sealed class Inscricao : EntityBase
             .. apuracao.RecusasDosDerivados(),
             .. Titular.RecusasDoCpf(recebido.Respostas),
             .. RecusasDoPerfilEnviado(mescladas, admitidas),
-            .. recebido.Opcoes.RecusasAoEnviar(admitidas),
+            .. recebido.Opcoes.RecusasAoEnviar(admitidas, EhRascunho ? null : Formulario.Preenchimento.Opcoes),
             .. apuracao.Avaliacao.Documentos.RecusasDosAusentes(documentosEmVerificacao),
             .. recebido.RecusasDosAceites(admitidas.Termos),
         ];

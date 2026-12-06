@@ -38,10 +38,10 @@ public sealed record OpcoesDeCursoDaInscricao
         return RecusasDaPrimeira(admitidas).Concat(RecusasDaSegunda(admitidas)).Concat(RecusasDaListaDeEspera(admitidas, false));
     }
 
-    public IEnumerable<FieldError> RecusasAoEnviar(RespostasAdmitidas admitidas)
+    public IEnumerable<FieldError> RecusasAoEnviar(RespostasAdmitidas admitidas, OpcoesDeCursoDaInscricao? enviadas)
     {
         ArgumentNullException.ThrowIfNull(admitidas);
-        return RecusasDaPrimeiraAoEnviar(admitidas).Concat(RecusasDaSegundaAoEnviar(admitidas)).Concat(RecusasDaListaDeEspera(admitidas, true));
+        return RecusasDaPrimeiraAoEnviar(admitidas).Concat(RecusasDaSegundaAoEnviar(admitidas)).Concat(RecusasDaListaDeEsperaAoEnviar(admitidas, enviadas));
     }
 
     private IEnumerable<FieldError> RecusasDaPrimeira(RespostasAdmitidas admitidas) =>
@@ -100,6 +100,14 @@ public sealed record OpcoesDeCursoDaInscricao
                 "Escolha a 1ª opção de curso antes da 2ª, ou retire a 2ª opção."));
         }
     }
+
+    // Inscrição já enviada sem a escolha continua corrigível enquanto as opções de curso não mudam.
+    private IEnumerable<FieldError> RecusasDaListaDeEsperaAoEnviar(RespostasAdmitidas admitidas, OpcoesDeCursoDaInscricao? enviadas) =>
+        ListaDeEspera is null && admitidas.OpcoesDeCurso.IndicaCursoDaListaDeEspera
+            && admitidas.OfertasDeCurso.Count > 0 && this != enviadas
+            ? [new FieldError(CampoDaListaDeEspera, new DomainError(InscricaoErrorCodes.ListaDeEsperaObrigatoria,
+                "Este processo seletivo pede que você escolha o curso da lista de espera. Escolha o curso da 1ª ou o da 2ª opção para enviar a inscrição."))]
+            : RecusasDaListaDeEspera(admitidas, true);
 
     private IEnumerable<FieldError> RecusasDaListaDeEspera(RespostasAdmitidas admitidas, bool aoEnviar)
     {

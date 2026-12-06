@@ -112,21 +112,17 @@ public sealed class ListaDeEsperaNaVersaoPublicadaTests(InscricaoDbFixture fixtu
     }
 
     [Fact]
-    public async Task CorrecaoPendente_RetiraIndicacao_EmiteNovoComprovante()
+    public async Task CorrecaoPendente_RetiraIndicacao_SalvaMasRecusaReenvio()
     {
         ProcessoSeletivo processo = Processo(true);
         (Guid id, _, InscricaoDto salva) = await SalvarComIndicacaoAsync(processo);
         await EnviarAsync(id, processo, salva.ETag);
-        ReciboDaInscricaoDto enviadaNovamente = await CorrigirSemIndicacaoAsync(id, processo);
+        Result<ReciboDaInscricaoDto> envio = await CorrigirSemIndicacaoAsync(id, processo);
 
+        envio.Errors.Should().Contain(e => e.Field == "ofertaCursoListaDeEsperaId" && e.Error.Code == InscricaoErrorCodes.ListaDeEsperaObrigatoria);
         (Inscricao atual, IReadOnlyList<ComprovanteInscricao> comprovantes) = await _cenario.RelerAsync(id);
-
-        atual.Formulario.Preenchimento.Opcoes.ListaDeEspera.Should().BeNull();
-        comprovantes.Should().HaveCount(2);
-        comprovantes[0].OfertaCursoListaDeEsperaId.Should().Be(processo.DistribuicaoVagas.Single().OfertaCursoOrigemId);
-        comprovantes[1].OfertaCursoListaDeEsperaId.Should().BeNull();
-        enviadaNovamente.NumeroDoComprovante.Should().Be(2);
-        await ConferirUltimoComprovanteAsync(atual.Id);
+        atual.Formulario.Preenchimento.Opcoes.ListaDeEspera.Should().Be(processo.DistribuicaoVagas.Single().OfertaCursoOrigemId);
+        comprovantes.Should().ContainSingle();
     }
 
     [Theory]
@@ -176,24 +172,14 @@ public sealed class ListaDeEsperaNaVersaoPublicadaTests(InscricaoDbFixture fixtu
         processo.DefinirOpcoesDeCurso(new(2, true)).IsSuccess.Should().BeTrue();
     }
 
-    private async Task ConferirUltimoComprovanteAsync(Guid inscricaoId)
-    {
-        await using UniPlusDbContext db = _cenario.CriarDbContext();
-        Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories.ComprovanteDaInscricaoRepository repositorio = _cenario.NovoRepositorioDeComprovantes(db);
-        (await repositorio.ObterComprovanteAsync(inscricaoId, 1))!.Vale.Should().BeFalse();
-        (await repositorio.ObterComprovanteAsync(inscricaoId, 2))!.Vale.Should().BeTrue();
-    }
-
-    private async Task<ReciboDaInscricaoDto> CorrigirSemIndicacaoAsync(Guid id, ProcessoSeletivo processo)
+    private async Task<Result<ReciboDaInscricaoDto>> CorrigirSemIndicacaoAsync(Guid id, ProcessoSeletivo processo)
     {
         (Inscricao enviada, _) = await _cenario.RelerAsync(id);
         InscricaoRequest pedido = PedidoDeEnvio(processo, new Dictionary<string, JsonElement>());
         await using UniPlusDbContext db = _cenario.CriarDbContext();
         Result<InscricaoDto> correcao = await _cenario.SalvarAsync(db, id, pedido, enviada.ETag);
         correcao.IsSuccess.Should().BeTrue(correcao.Error?.Message);
-        Result<ReciboDaInscricaoDto> envio = await _cenario.EnviarAsync(db, id, pedido, correcao.Value!.ETag, "00000912");
-        envio.IsSuccess.Should().BeTrue(envio.Error?.Message);
-        return envio.Value!;
+        return await _cenario.EnviarAsync(db, id, pedido, correcao.Value!.ETag, "00000912");
     }
 
     private async Task EnviarAsync(Guid id, ProcessoSeletivo processo, string etag)
