@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
 /// <summary>
 /// Confere a forma de todos os termos antes de qualquer leitura externa e acumula as recusas por
 /// termo (ADR-0125). Depois resolve as versões no catálogo de termos e valida as condições contra
-/// os dados que o processo coleta ou deriva, os mesmos com que o formulário as avalia.
+/// os dados que o processo disponibiliza para as condições.
 /// </summary>
 public static class DefinirTermosDoFormularioCommandHandler
 {
@@ -91,21 +91,13 @@ public static class DefinirTermosDoFormularioCommandHandler
         ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false),
             await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false));
         (List<TermoExigidoFormulario> termos, List<FieldError> erros) =
-            EscritaDosTermos.Resolver(lidos, contexto, versoes.ToDictionary(static v => v.VersaoId), UniversoDeDados(processo));
+            EscritaDosTermos.Resolver(lidos, contexto, versoes.ToDictionary(static v => v.VersaoId), VocabularioDeDados.DadosQueOTermoPodeCitar(processo, contexto, UniversoDeDados(processo)));
         return new TermosResolvidosNoCatalogo(contexto, termos, erros);
     }
 
-    /// <summary>
-    /// O formulário avalia a condição do termo com as respostas e os derivados do candidato: o universo são os dados
-    /// coletados, os derivados por regra do processo e os derivados do sistema cujas dependências o processo coleta.
-    /// </summary>
-    private static HashSet<string> UniversoDeDados(ProcessoSeletivo processo)
-    {
-        HashSet<string> coletados = new(processo.DadosColetados.Select(static f => f.DadoCodigo), StringComparer.Ordinal);
-        return new(
-            coletados.Concat(processo.DerivacoesEfetivas().Select(static r => r.CodigoDado)).Concat(VocabularioDeDados.DerivadosDoSistemaResolvidos(processo, coletados.Concat(processo.DerivacoesEfetivas().Select(static r => r.CodigoDado)).ToHashSet(StringComparer.Ordinal))),
-            StringComparer.Ordinal);
-    }
+    private static HashSet<string> UniversoDeDados(ProcessoSeletivo processo) =>
+        new(processo.DadosColetados.Select(static dado => dado.DadoCodigo)
+            .Concat(processo.DerivacoesEfetivas().Select(static regra => regra.CodigoDado)), StringComparer.Ordinal);
 
     private static async Task<Result> GravarAsync(
         DefinirTermosDoFormularioCommand command,
@@ -120,7 +112,7 @@ public static class DefinirTermosDoFormularioCommandHandler
             return vinculoNovo;
         }
 
-        Result definido = Definir(command, processo, resolvidos.Termos);
+        Result definido = Definir(command, processo, resolvidos);
         if (definido.IsFailure)
         {
             return Result.ValidationFailure(definido.Errors);
@@ -130,10 +122,10 @@ public static class DefinirTermosDoFormularioCommandHandler
         return Result.Success();
     }
 
-    private static Result Definir(DefinirTermosDoFormularioCommand command, ProcessoSeletivo processo, IReadOnlyList<TermoExigidoFormulario> termos)
+    private static Result Definir(DefinirTermosDoFormularioCommand command, ProcessoSeletivo processo, TermosResolvidosNoCatalogo resolvidos)
     {
         Result<CodigoDoFormulario> codigo = RegrasDosFormularios.CodigoDoCaminho(command.FormularioCodigo);
-        return codigo.IsFailure ? Result.Failure(codigo.Error!) : processo.DefinirTermosDoFormulario(codigo.Value!, termos);
+        return codigo.IsFailure ? Result.Failure(codigo.Error!) : processo.DefinirTermosDoFormulario(codigo.Value!, resolvidos.Termos, CatalogoDosDadosCitadosDoVivo.De(resolvidos.Contexto.Dados.Values));
     }
 
     private static Result ConferirVinculoNovo(ProcessoSeletivo processo, TermosResolvidosNoCatalogo resolvidos) =>

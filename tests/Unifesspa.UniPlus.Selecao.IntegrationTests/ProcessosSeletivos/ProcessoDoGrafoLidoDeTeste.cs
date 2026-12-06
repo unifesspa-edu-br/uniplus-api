@@ -106,7 +106,7 @@ internal static class ProcessoDoGrafoLidoDeTeste
     private static void DefinirColeta(ProcessoSeletivo processo, ColetaDoFormularioLido coleta)
     {
         Aceita(processo.DefinirDadosColetados(coleta.Formulario.Codigo, coleta.Itens, coleta.Grupos));
-        Aceita(processo.DefinirTermosDoFormulario(coleta.Formulario.Codigo, coleta.Termos));
+        Aceita(processo.DefinirTermosDoFormulario(coleta.Formulario.Codigo, coleta.Termos, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio));
     }
 
     private sealed record ColetaDoFormularioLido(

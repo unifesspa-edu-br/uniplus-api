@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -203,8 +204,9 @@ public static class RegrasDosFormularios
     };
 
     internal static Result<MudancaDaConfiguracao> PlanejarTermos(
-        ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo, IReadOnlyList<TermoExigidoFormulario> termos)
+        ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo, IReadOnlyList<TermoExigidoFormulario> termos, CatalogoDosDadosCitados catalogo)
     {
+        ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(codigo);
 
@@ -213,20 +215,37 @@ public static class RegrasDosFormularios
             return Result<MudancaDaConfiguracao>.Failure(FormularioNaoEncontrado());
         }
 
-        List<FieldError> erros = RecusasDosTermos(configuracao, formulario, termos);
+        List<FieldError> erros = RecusasDosTermos(configuracao, formulario, termos, catalogo);
         return erros.Count > 0
             ? Result<MudancaDaConfiguracao>.ValidationFailure(erros)
             : Result<MudancaDaConfiguracao>.Success(MudancaDosTermos(configuracao, formulario, termos));
     }
 
     private static List<FieldError> RecusasDosTermos(
-        ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<TermoExigidoFormulario> termos)
+        ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<TermoExigidoFormulario> termos, CatalogoDosDadosCitados catalogo)
     {
         List<FieldError> erros = FormaDoTermo.ConferirUnicidade([.. termos.Select(static t => ((string?, int)?)(t.Codigo, t.Ordem))]);
-        DependenciasDoFormulario dependencias = CitacoesDosFormularios.DependenciasDe(configuracao, formulario.Declarado, configuracao.Coleta.ItensDo(formulario));
-        erros.AddRange(CitacoesDosFormularios.RecusasDosTermos(termos, dependencias));
+        IReadOnlyList<FieldError> fase = ConferenciaDaFaseDosDadosCalculados.Conferir(
+            ConhecimentoDosDados.Da(configuracao, catalogo), ColetaDoFormulario.DosTermos(formulario.Declarado, termos));
+        erros.AddRange(fase);
+        DependenciasDoFormulario dependencias = CitacoesDosFormularios.DependenciasComOsDadosCalculados(configuracao, formulario.Declarado, configuracao.Coleta.ItensDo(formulario), catalogo);
+        erros.AddRange(RecusasDaOrdemDosTermos(termos, dependencias, fase));
 
         return erros;
+    }
+
+    private static IEnumerable<FieldError> RecusasDaOrdemDosTermos(
+        IReadOnlyList<TermoExigidoFormulario> termos, DependenciasDoFormulario dependencias, IReadOnlyList<FieldError> fase)
+    {
+        for (int indice = 0; indice < termos.Count; indice++)
+        {
+            string campo = $"termos[{indice}]";
+            HashSet<string?> recusados = [.. fase.Where(erro => erro.Field == campo).Select(static erro => erro.Origem)];
+            TermoDoGrafo termo = termos[indice].ParaGrafo();
+            TermoDoGrafo conferido = new(termo.Codigo, [.. termo.DadosCitados.Where(dado => !recusados.Contains(dado))]);
+            if (GrafoDoFormulario.CitacaoInvalidaDoTermo(conferido, dependencias) is { } recusa)
+                yield return new FieldError(campo, recusa);
+        }
     }
 
     private static MudancaDaConfiguracao MudancaDosTermos(

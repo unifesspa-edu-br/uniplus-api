@@ -184,7 +184,7 @@ public static class CitacoesDosFormularios
         HashSet<CodigoDoFormulario> codigosDaInscricao = [.. FormulariosDaInscricao.De([.. formularios.Select(static f => f.Declarado)], cronograma).Select(static f => f.Codigo)];
         IReadOnlySet<Guid> daInscricao = formularios.Where(f => codigosDaInscricao.Contains(f.Codigo)).Select(static f => f.Id).ToHashSet();
         Dictionary<string, IReadOnlyCollection<string>> dependenciasDasDerivacoes = ConhecimentoDosDados.MapaDeDerivacoes(derivacoes, catalogo?.DependenciasDosDerivados);
-        IReadOnlyCollection<string> calculados = [.. (catalogo ?? CatalogoDosDadosCitados.Vazio).CalculadosQueNaoDependemDeResposta(dependenciasDasDerivacoes)];
+        IReadOnlyCollection<string> calculados = [.. (catalogo ?? CatalogoDosDadosCitados.Vazio).CalculadosSemRespostaNemRegraDoProcesso(dependenciasDasDerivacoes)];
         return formularios.Select(formulario => CitacaoInvalidaDoFormulario(
             formulario, dados, termos, grupos ?? [], daInscricao, dependenciasDasDerivacoes, calculados))
             .FirstOrDefault(static recusa => recusa is not null);
@@ -264,14 +264,27 @@ public static class CitacoesDosFormularios
 
     /// <summary>
     /// O que as regras do formulário declarado podem citar na configuração: o formulário da inscrição cita só os campos
-    /// dele, e o outro cita também os da inscrição.
+    /// dele, e o outro cita também os da inscrição. Não inclui dados calculados.
     /// </summary>
     internal static DependenciasDoFormulario DependenciasDe(
         ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IEnumerable<DadoColetado> itens) =>
         DependenciasDe(
             itens,
-            configuracao.EhDaInscricao(declarado) ? new HashSet<string>(StringComparer.Ordinal) : configuracao.DadosDaInscricao(),
+            DadosDaInscricaoCitaveisPor(configuracao, declarado),
             DependenciasDasDerivacoes(configuracao));
+
+    internal static DependenciasDoFormulario DependenciasComOsDadosCalculados(
+        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IEnumerable<DadoColetado> itens, CatalogoDosDadosCitados catalogo)
+    {
+        ArgumentNullException.ThrowIfNull(catalogo);
+        Dictionary<string, IReadOnlyCollection<string>> derivacoes = DependenciasDasDerivacoes(configuracao, catalogo);
+        HashSet<string> citaveis = DadosDaInscricaoCitaveisPor(configuracao, declarado);
+        citaveis.UnionWith(catalogo.CalculadosSemRespostaNemRegraDoProcesso(derivacoes));
+        return DependenciasDe(itens, citaveis, derivacoes);
+    }
+
+    private static HashSet<string> DadosDaInscricaoCitaveisPor(ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado) =>
+        configuracao.EhDaInscricao(declarado) ? new HashSet<string>(StringComparer.Ordinal) : configuracao.DadosDaInscricao();
 
     internal static Dictionary<string, IReadOnlyCollection<string>> DependenciasDasDerivacoes(ConfiguracaoDeclarada configuracao, CatalogoDosDadosCitados? catalogo = null) =>
         ConhecimentoDosDados.MapaDeDerivacoes(configuracao.DerivacoesEfetivas(), catalogo?.DependenciasDosDerivados);
