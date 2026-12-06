@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -61,8 +62,8 @@ public sealed class RecusasDaProtecaoDasExigenciasTests
     [Fact]
     public void ProtecaoInsuficiente_TipoDeDocumentoLongo_MostraCodigoENomeInteiros()
     {
-        string codigo = new('A', 55);
-        string nome = new('B', 90);
+        string codigo = ApoioDasExigencias.CodigoDoTipoDeDocumentoLongo;
+        string nome = ApoioDasExigencias.NomeDoTipoDeDocumentoLongo;
         ConfiguracaoDeclarada configuracao = ConfiguracaoComTipoLongo(codigo, nome, DadoSensivel);
         FieldError causa = ProtecaoDasExigencias.RecusasDaProtecaoDasExigencias(configuracao, ComCatalogo).Single();
         causa.Error.Message.Should().Be($"A exigência do tipo de documento {codigo} — {nome} é PESSOAL "
@@ -73,8 +74,8 @@ public sealed class RecusasDaProtecaoDasExigenciasTests
     [Fact]
     public void DadoForaDoProcesso_TipoDeDocumentoLongo_MostraCodigoENomeInteiros()
     {
-        string codigo = new('A', 55);
-        string nome = new('B', 90);
+        string codigo = ApoioDasExigencias.CodigoDoTipoDeDocumentoLongo;
+        string nome = ApoioDasExigencias.NomeDoTipoDeDocumentoLongo;
         ConfiguracaoDeclarada configuracao = ConfiguracaoComTipoLongo(codigo, nome, "FORA");
         FieldError causa = ProtecaoDasExigencias.RecusasDoDadoComprovadoForaDoProcesso(configuracao, ComCatalogo).Single();
         causa.Error.Message.Should().Be($"A exigência do documento {codigo} — {nome} comprova um dado que o processo não coleta nem calcula. Inclua o dado num formulário, cadastre o cálculo dele ou retire-o dos dados comprovados da exigência.");
@@ -110,8 +111,8 @@ public sealed class RecusasDaProtecaoDasExigenciasTests
         ProcessoSeletivo processo = Processo(f => Exigencia(f, "TIPO_A", ClassificacaoDeProtecao.Pessoal, [dado]));
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
         CadastrosDaConfiguracao cadastros = CadastrosDeTeste.Com(protecao: ComCatalogo);
-        ApoioDasRecusasDeVagas.Item(configuracao, cadastros, "exigencia_dado_comprovado_fora_do_processo").Ok.Should().Be(!foraVermelho);
-        ApoioDasRecusasDeVagas.Item(configuracao, cadastros, "exigencia_menos_protegida_que_dado_comprovado").Ok.Should().Be(!protecaoVermelha);
+        ApoioConformidadePublicabilidadeEstrutural.Item(configuracao, cadastros, "exigencia_dado_comprovado_fora_do_processo").Ok.Should().Be(!foraVermelho);
+        ApoioConformidadePublicabilidadeEstrutural.Item(configuracao, cadastros, "exigencia_menos_protegida_que_dado_comprovado").Ok.Should().Be(!protecaoVermelha);
         (ProtecaoDasExigencias.RecusasDoDadoComprovadoForaDoProcesso(configuracao, ComCatalogo).Count > 0).Should().Be(foraVermelho);
         (ProtecaoDasExigencias.RecusasDaProtecaoDasExigencias(configuracao, ComCatalogo).Count > 0).Should().Be(protecaoVermelha);
     }

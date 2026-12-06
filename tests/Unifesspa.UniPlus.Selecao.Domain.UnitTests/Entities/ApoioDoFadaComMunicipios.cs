@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -11,6 +13,8 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDosDocumentosExigidosDoProcessoSeletivo;
+
 internal static class ApoioDoFadaComMunicipios
 {
     internal static DocumentoExigidoBuilder DocumentoNaHabilitacao(Guid fase, Guid tipoId, string tipo, string categoria) =>
@@ -18,6 +22,11 @@ internal static class ApoioDoFadaComMunicipios
             .ComTipo(new CopiaDoTipoDeDocumento(tipoId, tipo, tipo, categoria, ProtecaoDoDocumentoDeTeste.Pessoal))
             .ComMomento(new MomentoDaExigencia(fase, null, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao)))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null, null));
+
+    internal static DocumentoExigidoBuilder ComExigenciaPorMunicipioDeParauapebas(DocumentoExigidoBuilder documento, string dado) =>
+        documento.ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional,
+            [CondicaoGatilho.Criar(0, dado, Operador.Igual, JsonSerializer.SerializeToElement("1505536")).Value!]))
+            .ComIndeferimento(new IndeferimentoDoDocumento(true, null, [BaseLegalResolvida()]));
 
     internal static void PrepararAreaComDoisMunicipios(ProcessoSeletivo processo, IReadOnlyList<DadoColetado> dados)
     {
@@ -34,5 +43,5 @@ internal static class ApoioDoFadaComMunicipios
 
     internal static ConfiguracaoDoFada Fada(params (string CodigoIbge, string Nome, string Uf)[] municipios) =>
         ConfiguracaoDoFada.Criar(ReferenciaRegra.De(RegraDoFada.Multiplicativo.Codigo(), "v1", new string('a', 64)), 1.20m, null, null,
-            new BaseLegalCongelada(Guid.NewGuid(), "BASE", "PORTARIA", "Portaria", "Base", [.. municipios])).Value!;
+            new BaseLegalCongelada(Guid.NewGuid(), "PORTARIA_UNIFESSPA_NO_2514_2023", "PORTARIA", "Portaria Unifesspa nº 2514/2023", "Institui inclusão regional", [.. municipios])).Value!;
 }

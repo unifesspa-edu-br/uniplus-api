@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.ColetaLidaDeTeste;
 
@@ -38,8 +39,7 @@ public sealed class DadosDePartesRecusadasTests
     {
         ColetaLida lida = Ler(DoFormulario(0).ComItens(Item(0, recusado ? "DADO_AUSENTE" : Renda, 1)));
         ConfiguracaoDeclarada configuracao = Configuracao(lida, "DADO_AUSENTE");
-        ProtecaoVigenteDasExigencias protecao = new(new Dictionary<string, ClassificacaoDeProtecao>(),
-            new Dictionary<Guid, ProtecaoDoDocumento>(), new HashSet<string>(), new HashSet<Guid>());
+        ProtecaoVigenteDasExigencias protecao = CadastrosDeTeste.SemProtecaoVigente;
         IEnumerable<(string? Field, string Code)> causas = lida.Origem.PartesRecusadas.Select(static parte => (parte.Causa.Field, parte.Causa.Error.Code))
             .Concat(ProtecaoDasExigencias.RecusasDoDadoComprovadoForaDoProcesso(configuracao, protecao).Select(static recusa => (recusa.Field, recusa.Error.Code)));
         causas.Should().Equal(recusado

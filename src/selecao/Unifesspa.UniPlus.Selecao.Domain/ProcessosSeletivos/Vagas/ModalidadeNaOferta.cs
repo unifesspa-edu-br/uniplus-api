@@ -21,7 +21,7 @@ internal sealed record ModalidadeNaOferta(int Oferta, int Posicao, ModalidadeSel
             .ThenBy(ocorrencia => ocorrencia.PosicaoNoDocumento(origem));
 
     internal int PosicaoNoDocumento(OrigemNoDocumento? origem) =>
-        (origem ?? OrigemNoDocumento.Identidade).PosicaoDeOrigem($"{LeituraDasDistribuicoesDeVagas.Lista}[{Oferta}].modalidades", Posicao);
+        (origem ?? OrigemNoDocumento.Identidade).PosicaoDeOrigem(LeituraDasDistribuicoesDeVagas.CaminhoDasModalidades(Oferta), Posicao);
 
     internal FieldError Recusar(string codigo, string mensagem) => new(Campo, new DomainError(codigo, mensagem));
 

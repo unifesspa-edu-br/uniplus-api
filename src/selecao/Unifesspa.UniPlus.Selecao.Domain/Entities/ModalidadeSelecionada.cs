@@ -29,7 +29,7 @@ public sealed class ModalidadeSelecionada : EntityBase
     public string Nome { get; private set; } = string.Empty;
     public string? Descricao { get; private set; }
 
-    public string CodigoENome => $"{Codigo} — {Nome}";
+    public string CodigoENome => TextoCodigoENome.Descrever(Codigo, Nome);
 
     public NaturezaLegalModalidade NaturezaLegal { get; private set; }
     public ComposicaoVagasModalidade ComposicaoVagas { get; private set; }

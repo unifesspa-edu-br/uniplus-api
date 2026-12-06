@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
+namespace Unifesspa.UniPlus.Selecao.Domain;
 
 internal static class TextoCodigoENome
 {

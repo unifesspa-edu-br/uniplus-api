@@ -25,7 +25,7 @@ internal sealed record DistribuicoesLidas(IReadOnlyList<DistribuicaoLida> Adotad
         };
         for (int canonica = 0; canonica < Adotadas.Count; canonica++)
         {
-            posicoes[$"{LeituraDasDistribuicoesDeVagas.Lista}[{canonica}].modalidades"] = Adotadas[canonica].PosicoesDasModalidades;
+            posicoes[LeituraDasDistribuicoesDeVagas.CaminhoDasModalidades(canonica)] = Adotadas[canonica].PosicoesDasModalidades;
         }
 
         return new(posicoes, Recusadas);

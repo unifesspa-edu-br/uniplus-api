@@ -18,11 +18,9 @@ using static Unifesspa.UniPlus.Testes.Compartilhado.ApoioDoDadoDeMunicipioDoFada
 
 public sealed class RecusasDeMunicipioDoFadaForaDaAreaTests
 {
-    private static DocumentoExigido Exigencia(Guid fase, string dado, string tipo) => DocumentoNaHabilitacao(fase, Guid.CreateVersion7(), tipo, "ACADEMICO")
-        .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional,
-            [CondicaoGatilho.Criar(0, dado, Operador.Igual, JsonSerializer.SerializeToElement("1505536")).Value!]))
-        .ComIndeferimento(new IndeferimentoDoDocumento(true, null, [BaseLegalResolvida()]))
-        .ComDados(null).Criar().Value!;
+    private static DocumentoExigido Exigencia(Guid fase, string dado, string tipo) =>
+        ComExigenciaPorMunicipioDeParauapebas(DocumentoNaHabilitacao(fase, Guid.CreateVersion7(), tipo, "ACADEMICO"), dado)
+            .ComDados(null).Criar().Value!;
 
     private static ProcessoSeletivo ProcessoComDuasCondicoesVivas()
     {

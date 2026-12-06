@@ -8,6 +8,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class LeituraDasDistribuicoesDeVagas
 {
+    internal static string CaminhoDasModalidades(int oferta) => $"{Lista}[{oferta}].modalidades";
+
     /// <summary>O nome da lista na origem do documento, que é o caminho da parte recusada.</summary>
     internal const string Lista = "distribuicaoVagas";
 

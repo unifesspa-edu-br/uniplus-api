@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDosDocumentosExigidosDoProcessoSeletivo;
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Exigencias.ApoioDasExigencias;
 
 public sealed class RecusasDaBaseLegalTests
 {
@@ -26,17 +27,11 @@ public sealed class RecusasDaBaseLegalTests
     private static RegraDeComprovacao Folha() => RegraDeComprovacao.CriarRegraDeDocumento(Documento(), 0).Value!;
     private static RegraDeComprovacao Grupo(string? consequencia, params RegraDeComprovacao[] itens) =>
         RegraDeComprovacao.ReidratarGrupo(Guid.NewGuid(), 0, new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, consequencia), [], itens, null);
-    private static ConfiguracaoDeclarada Configuracao(DocumentoExigido[] documentos, params RegraDeComprovacao[] regras)
-    {
-        ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
-        return original.ComExigencias(new ExigenciasDeclaradas(documentos, regras));
-    }
-
     [Fact]
     public void Recusas_TipoDeDocumentoLongo_MostraCodigoENomeInteiros()
     {
-        string codigo = new('A', 55);
-        string nome = new('B', 90);
+        string codigo = ApoioDasExigencias.CodigoDoTipoDeDocumentoLongo;
+        string nome = ApoioDasExigencias.NomeDoTipoDeDocumentoLongo;
         DocumentoExigido documento = new DocumentoExigidoBuilder()
             .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), codigo, nome, "SAUDE", ProtecaoDoDocumentoDeTeste.Pessoal))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, [])).Criar().Value!;
@@ -51,8 +46,7 @@ public sealed class RecusasDaBaseLegalTests
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, []))
             .ComDados(["DADO_AUSENTE"]).Criar().Value!;
         ConfiguracaoDeclarada configuracao = Configuracao([documento, Documento()], Grupo("ELIMINA_DO_PROCESSO", Folha()));
-        ProtecaoVigenteDasExigencias protecao = new(new Dictionary<string, ClassificacaoDeProtecao>(),
-            new Dictionary<Guid, ProtecaoDoDocumento>(), new HashSet<string>(), new HashSet<Guid>());
+        ProtecaoVigenteDasExigencias protecao = CadastrosDeTeste.SemProtecaoVigente;
         CondicoesParaRegistrarConfiguracao.Causas(configuracao, CadastrosDeTeste.Com(protecao: protecao))
             .Select(c => (c.Field, c.Error.Code)).Should().Equal(
                 ("exigencias[0].momento.formularioCodigo", "FormularioProcesso.ExigenciaEmFormularioDeOutraFase"),
@@ -70,8 +64,7 @@ public sealed class RecusasDaBaseLegalTests
         ConfiguracaoDeclarada configuracao = Configuracao([], Grupo(consequencia, Folha()));
         BaseLegalDasExigencias.Recusas(configuracao).Select(c => (c.Field, c.Error.Code)).Should().Equal(
             recusada ? [("documentosExigidos.regrasDeComprovacao[0]", Codigo)] : []);
-        ChecklistDeConformidade.AvaliarConformidade(configuracao, CadastrosDeTeste.Para(ProcessoConformeFactory.Criar()))
-            .Single(item => item.Codigo == "exigencias_base_legal_nao_resolvida").Ok.Should().Be(!recusada);
+        ApoioConformidadePublicabilidadeEstrutural.Item(configuracao, CadastrosDeTeste.Para(ProcessoConformeFactory.Criar()), "exigencias_base_legal_nao_resolvida").Ok.Should().Be(!recusada);
     }
 
     [Fact]
