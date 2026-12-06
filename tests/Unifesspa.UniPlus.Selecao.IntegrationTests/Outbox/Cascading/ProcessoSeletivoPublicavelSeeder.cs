@@ -30,7 +30,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// brinquedo (diferente do precedente <c>Edital</c>, cujo <c>Criar/Publicar</c>
 /// trivial não existe mais no modelo atual).
 /// </summary>
-internal static class ProcessoSeletivoPublicavelSeeder
+internal static partial class ProcessoSeletivoPublicavelSeeder
 {
     // 64 caracteres hex minúsculos — shape de SHA-256 exigido por
     // HashCanonicalComputer.IsValidHashShape; valor arbitrário (não é
@@ -47,7 +47,7 @@ internal static class ProcessoSeletivoPublicavelSeeder
             origemId: opcoes.OrigemDaFaseDeResultado ?? Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: opcoes.ComInscricaoNaFaseDeResultado || (opcoes.Origem == OrigemCandidatos.InscricaoPropria && !opcoes.ComDadosDaInscricao),
             coletaSolicitacaoIsencao: opcoes.ColetaSolicitacaoIsencao),
         new DecisoesDeCronogramaDaFase(
-            Ordem: opcoes.OrdemDaFaseDeResultado, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: opcoes.FimDasInscricoes ?? new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: opcoes.UnidadeResponsavel ?? UnidadesDeTeste.Ceps),
+            Ordem: opcoes.OrdemDaFaseDeResultado, Inicio: opcoes.InicioDaFaseDeResultado ?? new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: opcoes.FimDasInscricoes ?? new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: opcoes.UnidadeResponsavel ?? UnidadesDeTeste.Ceps),
         PublicacoesDaFaseDeResultado(opcoes, regras),
         bancasRequeridas: BancasDaFaseDeResultado(opcoes)).Value!;
 
@@ -64,7 +64,7 @@ internal static class ProcessoSeletivoPublicavelSeeder
     /// </summary>
     private static IEnumerable<FaseCronograma> FaseDeInscricaoDoProcesso(OpcoesDoProcessoSeletivoPublicavel opcoes, FaseCronograma[] fases)
     {
-        if (!opcoes.ComDadosDaInscricao || opcoes.ComInscricaoNaFaseDeResultado)
+        if (!opcoes.ComDadosDaInscricao || opcoes.ComInscricaoNaFaseDeResultado || fases.Any(static fase => fase.ColetaInscricao))
         {
             yield break;
         }
@@ -137,11 +137,27 @@ internal static class ProcessoSeletivoPublicavelSeeder
     {
         DefinirAtendimentoEspecializado(processo);
         Dictionary<string, ReferenciaRegra> regras = await RegrasAsync(db);
-        DefinirDistribuicaoDeVagas(processo, regras);
-        DefinirClassificacao(processo, regras);
+        DefinirDistribuicaoEClassificacao(processo, opcoes, regras);
         DefinirCronogramaEDeclaracoes(processo, opcoes, regras);
+        if (opcoes.ClassificacaoPeloEnem)
+        {
+            DefinirEtapaDoEnem(processo);
+        }
         DeclararAConvencaoDeContagemDoRecurso(processo, opcoes, regras);
         opcoes.Complementar?.Invoke(processo);
+    }
+
+    private static void DefinirDistribuicaoEClassificacao(
+        ProcessoSeletivo processo, OpcoesDoProcessoSeletivoPublicavel opcoes, Dictionary<string, ReferenciaRegra> regras)
+    {
+        if (opcoes.ClassificacaoPeloEnem)
+        {
+            ConfigurarClassificacaoPeloEnem(processo, regras);
+            return;
+        }
+
+        DefinirDistribuicaoDeVagas(processo, regras);
+        DefinirClassificacao(processo, regras);
     }
 
     private static void DefinirCronogramaEDeclaracoes(
@@ -266,6 +282,7 @@ internal static class ProcessoSeletivoPublicavelSeeder
 internal sealed record OpcoesDoProcessoSeletivoPublicavel
 {
     public required string Nome { get; init; }
+    public bool ClassificacaoPeloEnem { get; init; }
     public bool ColetaSolicitacaoIsencao { get; init; }
 
     /// <summary>Acrescenta à fase de resultado a banca de importação das notas do INEP, que o processo com nota do ENEM exige.</summary>
@@ -299,6 +316,7 @@ internal sealed record OpcoesDoProcessoSeletivoPublicavel
     public UnidadeResponsavelSnapshot? UnidadeResponsavel { get; init; }
     public Guid? UnidadeAdministradoraOrigemId { get; init; }
     public DateTimeOffset? FimDasInscricoes { get; init; }
+    public DateTimeOffset? InicioDaFaseDeResultado { get; init; }
     public Guid? ProcessoSeletivoId { get; init; }
 
     /// <summary>A posição da fase de resultado no cronograma; a das fases adicionais é a que elas mesmas declaram.</summary>

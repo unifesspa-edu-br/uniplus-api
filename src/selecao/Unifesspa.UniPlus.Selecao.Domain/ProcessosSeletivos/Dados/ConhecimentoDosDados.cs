@@ -165,9 +165,6 @@ public sealed record ConhecimentoDosDados(
         return DerivadosDoSistema.ComAsDoSistema(catalogo.ComAsDerivacoesDoProcesso(derivacoes).DependenciasDosDerivados);
     }
 
-    internal IEnumerable<string> CalculadosQueNaoDependemDeResposta() =>
-        Catalogo.DadosCalculados.Where(dado => !Catalogo.DependenciasDosDerivados.ContainsKey(dado));
-
     private ConhecimentoDoDadoNoPonto Conhecimento(
         string dado, PontoDeUso ponto, HashSet<string> emAvaliacao, Func<string, PontoDeUso, ConhecimentoDoDadoNoPonto> faseDoCatalogo)
     {

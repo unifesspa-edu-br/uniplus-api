@@ -39,7 +39,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "OutboxCapability")]
 [Trait("Category", "OutboxCascading")]
-public sealed class AplicarModelosPsrMedicina2027Tests
+public sealed partial class AplicarModelosPsrMedicina2027Tests
 {
     private readonly CascadingFixture _fixture;
 

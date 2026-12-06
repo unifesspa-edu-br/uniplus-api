@@ -32,25 +32,24 @@ internal sealed record EstadoFinalDaCopia(
     {
         IReadOnlyList<FieldError> erros = RecusasDasCitacoes(novo);
         if (erros.Count > 0) return erros;
-        return CitacoesOrfas(novo, CitacoesDosFormularios.DependenciasDe(copia.Conteudo.Itens, Citaveis(novo), Dependencias, copia.Conteudo.Grupos));
+        return CitacoesOrfas(novo, CitacoesDosFormularios.DependenciasDe(copia.Conteudo.Itens, Citaveis(), Dependencias, copia.Conteudo.Grupos));
     }
 
     public IReadOnlyList<FieldError> RecusasDasCitacoes(FormularioProcesso novo)
     {
         ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(configuracao, copia.CatalogoDosDados)
             .ComACopia(ColetaDoFormulario.DaCopia(novo, copia), copia.DerivacoesNovas);
-        HashSet<string> citaveis = Citaveis(novo);
+        HashSet<string> citaveis = Citaveis();
         List<FieldError> erros = [.. ConferenciaDaFaseDosDadosCalculados.Conferir(conhecimento, copia, novo)
             .Where(e => e.Origem is null || !dadosRecusados.Contains(e.Origem))];
         erros.AddRange(RecusasDaOrdem(novo, citaveis));
         return erros;
     }
 
-    private HashSet<string> Citaveis(FormularioProcesso novo)
+    private HashSet<string> Citaveis()
     {
         HashSet<string> citaveis = CitaveisDaInscricao;
-        citaveis.UnionWith(ConhecimentoDosDados.Da(configuracao, copia.CatalogoDosDados)
-            .ComACopia(ColetaDoFormulario.DaCopia(novo, copia), copia.DerivacoesNovas).CalculadosQueNaoDependemDeResposta());
+        citaveis.UnionWith(copia.CatalogoDosDados.CalculadosQueNaoDependemDeResposta(Dependencias));
         citaveis.UnionWith(dadosRecusados);
         return citaveis;
     }

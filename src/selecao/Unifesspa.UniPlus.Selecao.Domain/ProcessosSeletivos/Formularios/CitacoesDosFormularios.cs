@@ -58,10 +58,8 @@ public static class CitacoesDosFormularios
     /// que a mudança invalida.
     /// </summary>
     internal static IEnumerable<DomainError> CitacoesQueFicariamOrfas(
-        ConfiguracaoDeclarada configuracao,
-        IReadOnlySet<string> daInscricaoDepois,
-        Func<FormularioProcesso, DadoColetado[]> itensDepois,
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoesDepois,
+        ConfiguracaoDeclarada configuracao, IReadOnlySet<string> daInscricaoDepois,
+        Func<FormularioProcesso, DadoColetado[]> itensDepois, IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoesDepois,
         CatalogoDosDadosCitados? catalogo = null)
     {
         HashSet<string> atuais = configuracao.DadosDaInscricao();
@@ -69,15 +67,22 @@ public static class CitacoesDosFormularios
         Dictionary<string, IReadOnlyCollection<string>> derivacoesAntes = DependenciasDasDerivacoes(configuracao, catalogo);
         foreach (FormularioProcesso formulario in configuracao.Coleta.Formularios.Where(f => !daInscricao.Contains(f.Id)))
         {
-            DadoColetado[] itens = itensDepois(formulario);
-            GrupoColetado[] grupos = [.. configuracao.Coleta.GruposDo(formulario)];
-            DependenciasDoFormulario antes = DependenciasDe(configuracao.Coleta.ItensDo(formulario), atuais, derivacoesAntes);
-            DependenciasDoFormulario depois = DependenciasDe(itens, daInscricaoDepois, derivacoesDepois);
-            foreach (DomainError recusa in CitacoesInvalidadas(configuracao, formulario, itens, grupos, antes, depois))
-            {
+            foreach (DomainError recusa in CitacoesOrfasDoFormulario(configuracao, formulario, itensDepois(formulario),
+                atuais, daInscricaoDepois, derivacoesAntes, derivacoesDepois))
                 yield return recusa;
-            }
         }
+    }
+
+    private static IEnumerable<DomainError> CitacoesOrfasDoFormulario(
+        ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, DadoColetado[] itens,
+        IReadOnlySet<string> atuais, IReadOnlySet<string> daInscricaoDepois,
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoesAntes,
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoesDepois)
+    {
+        GrupoColetado[] grupos = [.. configuracao.Coleta.GruposDo(formulario)];
+        DependenciasDoFormulario antes = DependenciasDe(configuracao.Coleta.ItensDo(formulario), atuais, derivacoesAntes);
+        DependenciasDoFormulario depois = DependenciasDe(itens, daInscricaoDepois, derivacoesDepois);
+        return CitacoesInvalidadas(configuracao, formulario, itens, grupos, antes, depois);
     }
 
     private static IEnumerable<DomainError> CitacoesInvalidadas(
@@ -166,47 +171,61 @@ public static class CitacoesDosFormularios
 
     /// <summary>
     /// A primeira regra de item ou condição de termo que cita dado que o formulário dela não
-    /// conhece. É a mesma conferência da definição, repetida na publicação e na leitura do edital
+    /// conhece. É a mesma conferência da definição, repetida na leitura do edital
     /// congelado. O formulário da inscrição cita só os campos dele; os demais citam também os da inscrição.
     /// </summary>
     public static DomainError? CitacaoInvalidaNosFormularios(
-        IEnumerable<FaseCronograma> cronograma,
-        IReadOnlyCollection<FormularioProcesso> formularios,
-        IReadOnlyCollection<DadoColetado> dados,
-        IReadOnlyCollection<TermoExigidoFormulario> termos,
-        IReadOnlyCollection<ConfiguracaoDerivacaoDado> derivacoes,
-        IReadOnlyCollection<GrupoColetado>? grupos = null,
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>>? dependenciasDoCatalogo = null)
+        IEnumerable<FaseCronograma> cronograma, IReadOnlyCollection<FormularioProcesso> formularios,
+        IReadOnlyCollection<DadoColetado> dados, IReadOnlyCollection<TermoExigidoFormulario> termos,
+        IReadOnlyCollection<ConfiguracaoDerivacaoDado> derivacoes, IReadOnlyCollection<GrupoColetado>? grupos = null,
+        CatalogoDosDadosCitados? catalogo = null)
+    {
+        ArgumentosObrigatoriosParaConferirCitacoes(cronograma, formularios, dados, termos, derivacoes);
+        HashSet<CodigoDoFormulario> codigosDaInscricao = [.. FormulariosDaInscricao.De([.. formularios.Select(static f => f.Declarado)], cronograma).Select(static f => f.Codigo)];
+        IReadOnlySet<Guid> daInscricao = formularios.Where(f => codigosDaInscricao.Contains(f.Codigo)).Select(static f => f.Id).ToHashSet();
+        Dictionary<string, IReadOnlyCollection<string>> dependenciasDasDerivacoes = ConhecimentoDosDados.MapaDeDerivacoes(derivacoes, catalogo?.DependenciasDosDerivados);
+        IReadOnlyCollection<string> calculados = [.. (catalogo ?? CatalogoDosDadosCitados.Vazio).CalculadosQueNaoDependemDeResposta(dependenciasDasDerivacoes)];
+        return formularios.Select(formulario => CitacaoInvalidaDoFormulario(
+            formulario, dados, termos, grupos ?? [], daInscricao, dependenciasDasDerivacoes, calculados))
+            .FirstOrDefault(static recusa => recusa is not null);
+    }
+
+    private static void ArgumentosObrigatoriosParaConferirCitacoes(
+        IEnumerable<FaseCronograma> cronograma, IReadOnlyCollection<FormularioProcesso> formularios,
+        IReadOnlyCollection<DadoColetado> dados, IReadOnlyCollection<TermoExigidoFormulario> termos,
+        IReadOnlyCollection<ConfiguracaoDerivacaoDado> derivacoes)
     {
         ArgumentNullException.ThrowIfNull(cronograma);
         ArgumentNullException.ThrowIfNull(formularios);
         ArgumentNullException.ThrowIfNull(dados);
         ArgumentNullException.ThrowIfNull(termos);
         ArgumentNullException.ThrowIfNull(derivacoes);
-
-        HashSet<CodigoDoFormulario> codigosDaInscricao = [.. FormulariosDaInscricao.De([.. formularios.Select(static f => f.Declarado)], cronograma).Select(static f => f.Codigo)];
-        IReadOnlySet<Guid> daInscricao = formularios.Where(f => codigosDaInscricao.Contains(f.Codigo)).Select(static f => f.Id).ToHashSet();
-        Dictionary<string, IReadOnlyCollection<string>> dependenciasDasDerivacoes = ConhecimentoDosDados.MapaDeDerivacoes(derivacoes, dependenciasDoCatalogo);
-        return formularios.Select(formulario => CitacaoInvalidaDoFormulario(
-            formulario, dados, termos, grupos ?? [], daInscricao, dependenciasDasDerivacoes))
-            .FirstOrDefault(static recusa => recusa is not null);
     }
 
     private static DomainError? CitacaoInvalidaDoFormulario(
         FormularioProcesso formulario, IReadOnlyCollection<DadoColetado> dados, IReadOnlyCollection<TermoExigidoFormulario> termos,
         IReadOnlyCollection<GrupoColetado> grupos, IReadOnlySet<Guid> daInscricao,
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes)
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes, IReadOnlyCollection<string> calculados)
     {
         DadoColetado[] itens = [.. dados.Where(f => f.FormularioId == formulario.Id)];
-        HashSet<string> citaveisDaInscricao = daInscricao.Contains(formulario.Id)
-            ? new(StringComparer.Ordinal)
-            : PartesDoFormulario.DadosDosFormularios(dados.Where(static f => f.GrupoColetadoId is null), daInscricao);
+        HashSet<string> citaveisDaInscricao = DadosConhecidosNoFormulario(formulario, dados, daInscricao, calculados);
         return CitacaoInvalida(
             formulario.Paginas,
             itens,
             termos.Where(t => t.FormularioId == formulario.Id),
             grupos.Where(g => g.FormularioId == formulario.Id),
             DependenciasDe(itens, citaveisDaInscricao, derivacoes, grupos.Where(g => g.FormularioId == formulario.Id)));
+    }
+
+    private static HashSet<string> DadosConhecidosNoFormulario(
+        FormularioProcesso formulario, IReadOnlyCollection<DadoColetado> dados,
+        IReadOnlySet<Guid> daInscricao, IReadOnlyCollection<string> calculados)
+    {
+        HashSet<string> conhecidos = daInscricao.Contains(formulario.Id)
+            ? new(StringComparer.Ordinal)
+            : PartesDoFormulario.DadosDosFormularios(dados.Where(static f => f.GrupoColetadoId is null), daInscricao);
+        conhecidos.UnionWith(calculados);
+        return conhecidos;
     }
 
     /// <summary>A primeira regra de item, de seção, de grupo ou de termo que cita dado que as dependências dadas não alcançam.</summary>

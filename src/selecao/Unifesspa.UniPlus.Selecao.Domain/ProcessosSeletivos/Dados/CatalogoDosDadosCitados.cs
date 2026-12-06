@@ -26,6 +26,9 @@ public sealed record CatalogoDosDadosCitados(
     /// <summary>Os dados de origem calculada no catálogo.</summary>
     public IReadOnlyCollection<string> DadosCalculados { get; init; } = [];
 
+    internal IEnumerable<string> CalculadosQueNaoDependemDeResposta(IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes) =>
+        DadosCalculados.Where(dado => !derivacoes.ContainsKey(dado));
+
     /// <summary>Indica se falta cálculo para o dado no processo.</summary>
     public bool ProcessoNaoCalcula(string dado) => DadosQueExigemCalculo.Contains(dado) && !DependenciasDosDerivados.ContainsKey(dado);
 

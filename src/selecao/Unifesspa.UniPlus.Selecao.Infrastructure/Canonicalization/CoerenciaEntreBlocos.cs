@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
@@ -112,7 +113,11 @@ internal static class CoerenciaEntreBlocos
             blocos.Documentos.TermosExigidos,
             DerivacoesDaOferta.Efetivas(blocos.Coleta.RegrasDerivacao, blocos.Configuracao.Distribuicao),
             blocos.Coleta.GruposColetados,
-            blocos.Coleta.AgregadosDosGrupos.ToDictionary(static a => a.Codigo, static a => (IReadOnlyCollection<string>)[a.DadoDeMembro], StringComparer.Ordinal)) is not null
+            CatalogoDosDadosCitados.Vazio with
+            {
+                DependenciasDosDerivados = blocos.Coleta.AgregadosDosGrupos.ToDictionary(static a => a.Codigo, static a => (IReadOnlyCollection<string>)[a.DadoDeMembro], StringComparer.Ordinal),
+                DadosCalculados = [.. blocos.Coleta.DadosDerivadosCongelados.Keys],
+            }) is not null
             ? new DomainError(ErrosCodecEnvelope.EnvelopeMalformado, "'dadosDosFormularios': uma citação não corresponde aos dados conhecidos pelo formulário.")
             : null;
 
