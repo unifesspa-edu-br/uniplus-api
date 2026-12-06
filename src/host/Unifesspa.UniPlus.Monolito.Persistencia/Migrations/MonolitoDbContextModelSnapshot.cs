@@ -10586,6 +10586,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("confirmado_em")
                         .HasComment("Data e hora da confirmação.");
 
+                    b.Property<DateTimeOffset?>("CopiadoAoAcervoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("copiado_ao_acervo_em")
+                        .HasComment("Data e hora da cópia ao acervo público.");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at")
