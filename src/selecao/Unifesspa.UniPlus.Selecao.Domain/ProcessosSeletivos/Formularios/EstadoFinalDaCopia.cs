@@ -14,7 +14,7 @@ internal sealed record EstadoFinalDaCopia(
     IReadOnlySet<string> dadosRecusados)
 {
     private DadoColetado[] Itens =>
-        [.. configuracao.Coleta.Itens.Where(f => f.FormularioId != existente.Id && !daCopia.Contains(f.DadoCodigo)), .. copia.Itens];
+        [.. configuracao.Coleta.Itens.Where(f => f.FormularioId != existente.Id && !daCopia.Contains(f.DadoCodigo)), .. copia.Conteudo.Itens];
 
     private IReadOnlyList<ConfiguracaoDerivacaoDado> Derivacoes => DerivacoesDaOferta.Efetivas(
         [.. configuracao.Coleta.RegrasDerivacao, .. copia.DerivacoesNovas], configuracao.Vagas.DistribuicaoVagas);
@@ -32,7 +32,7 @@ internal sealed record EstadoFinalDaCopia(
     {
         IReadOnlyList<FieldError> erros = RecusasDasCitacoes(novo);
         if (erros.Count > 0) return erros;
-        return CitacoesOrfas(novo, CitacoesDosFormularios.DependenciasDe(copia.Itens, Citaveis(novo), Dependencias, copia.Grupos));
+        return CitacoesOrfas(novo, CitacoesDosFormularios.DependenciasDe(copia.Conteudo.Itens, Citaveis(novo), Dependencias, copia.Conteudo.Grupos));
     }
 
     public IReadOnlyList<FieldError> RecusasDasCitacoes(FormularioProcesso novo)
@@ -57,11 +57,11 @@ internal sealed record EstadoFinalDaCopia(
 
     private List<FieldError> RecusasDaOrdem(FormularioProcesso novo, HashSet<string> citaveis)
     {
-        if (CitacoesDosFormularios.ValidarGrafoDeDados(novo.Paginas, copia.Itens, copia.Grupos, citaveis, Dependencias) is { } grafo)
+        if (CitacoesDosFormularios.ValidarGrafoDeDados(novo.Paginas, copia.Conteudo.Itens, copia.Conteudo.Grupos, citaveis, Dependencias) is { } grafo)
             return [new("itens", grafo)];
-        List<FieldError> erros = FormaDoTermo.ConferirUnicidade([.. copia.Termos.Select(static t => ((string?, int)?)(t.Codigo, t.Ordem))]);
-        DependenciasDoFormulario dependencias = CitacoesDosFormularios.DependenciasDe(copia.Itens, citaveis, Dependencias, copia.Grupos);
-        erros.AddRange(CitacoesDosFormularios.RecusasDosTermos(copia.Termos, dependencias));
+        List<FieldError> erros = FormaDoTermo.ConferirUnicidade([.. copia.Conteudo.Termos.Select(static t => ((string?, int)?)(t.Codigo, t.Ordem))]);
+        DependenciasDoFormulario dependencias = CitacoesDosFormularios.DependenciasDe(copia.Conteudo.Itens, citaveis, Dependencias, copia.Conteudo.Grupos);
+        erros.AddRange(CitacoesDosFormularios.RecusasDosTermos(copia.Conteudo.Termos, dependencias));
         return erros;
     }
 
@@ -71,7 +71,7 @@ internal sealed record EstadoFinalDaCopia(
             ? CitacoesDosFormularios.CitacoesQueFicariamOrfas(
                 configuracao, DaInscricaoDepois(), outro => [.. Itens.Where(f => f.FormularioId == outro.Id)], Dependencias, copia.CatalogoDosDados)
             : [];
-        DomainError? doNovo = CitacoesDosFormularios.CitacaoInvalida(novo.Paginas, copia.Itens, copia.Termos, copia.Grupos, dependencias);
+        DomainError? doNovo = CitacoesDosFormularios.CitacaoInvalida(novo.Paginas, copia.Conteudo.Itens, copia.Conteudo.Termos, copia.Conteudo.Grupos, dependencias);
         return [.. dosOutros.Concat(doNovo is null ? [] : [doNovo]).Select(static recusa => new FieldError(null, recusa))];
     }
 

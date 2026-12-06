@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -11,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioFormulariosDoProcesso;
 
 public sealed class AplicacaoDeModeloComDadoCalculadoTests
@@ -115,10 +117,11 @@ public sealed class AplicacaoDeModeloComDadoCalculadoTests
         new DecisoesDeCronogramaDaFase(2, null, null, UnidadesDeTeste.Ceps), new PublicacoesDaFase([], null), []).Value!;
 
     private static CopiaDeModeloDeFormulario Copia(PapelDoFormularioDeTeste papel, string citado = Modalidade) =>
-        new(FormularioDeTeste.CodigoDoPapel(papel), "Formulário", FormularioDeTeste.Paginas(papel), [], [], [TermoQueCita(citado)], [],
+        new(FormularioDeTeste.CodigoDoPapel(papel), new("Formulário", FormularioDeTeste.Paginas(papel), [], [], [TermoQueCita(citado)]), [],
             new ModeloDeOrigem(Guid.CreateVersion7(), "MODELO", "Modelo"))
         {
             CatalogoDosDados = new(new Dictionary<string, string> { [Modalidade] = "RESULTADO_FINAL", ["REGIME_DE_VAGA"] = "INSCRICAO" }, [],
-                new Dictionary<string, IReadOnlyCollection<string>>()) { DadosCalculados = [Modalidade, "REGIME_DE_VAGA"] },
+                new Dictionary<string, IReadOnlyCollection<string>>())
+            { DadosCalculados = [Modalidade, "REGIME_DE_VAGA"] },
         };
 }

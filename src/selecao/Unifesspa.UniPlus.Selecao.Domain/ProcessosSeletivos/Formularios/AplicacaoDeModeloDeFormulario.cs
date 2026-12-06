@@ -31,7 +31,7 @@ internal static class AplicacaoDeModeloDeFormulario
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso existente)
     {
         Result<FormularioProcesso> formulario = FormularioProcesso.Criar(
-            existente.Declarado, configuracao.CronogramaLido(), copia.Titulo, copia.Paginas, copia.Origem);
+            existente.Declarado, configuracao.CronogramaLido(), copia.Conteudo.Titulo, copia.Conteudo.Paginas, copia.Origem);
         if (formulario.IsFailure)
         {
             return Result<PlanoDaCopiaDoModelo>.ValidationFailure(formulario.Errors);
@@ -46,7 +46,7 @@ internal static class AplicacaoDeModeloDeFormulario
     private static Result<PlanoDaCopiaDoModelo> ConferirCopia(
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo, FormularioProcesso existente)
     {
-        HashSet<string> daCopia = new(copia.Itens.Select(static i => i.DadoCodigo), StringComparer.Ordinal);
+        HashSet<string> daCopia = new(copia.Conteudo.Itens.Select(static i => i.DadoCodigo), StringComparer.Ordinal);
         List<FieldError> erros = [.. ErrosDaCopia(configuracao, copia, novo, existente, daCopia)];
         if (erros.Count > 0)
         {
@@ -60,27 +60,24 @@ internal static class AplicacaoDeModeloDeFormulario
 
     private static void VincularAoFormulario(CopiaDeModeloDeFormulario copia, FormularioProcesso formulario)
     {
-        foreach (DadoColetado item in copia.Itens)
-        {
-            item.VincularFormulario(formulario);
-        }
-
-        foreach (GrupoColetado grupo in copia.Grupos)
-        {
-            grupo.VincularFormulario(formulario);
-        }
-
-        foreach (TermoExigidoFormulario termo in copia.Termos)
-        {
+        VincularItensEGrupos(copia, formulario);
+        foreach (TermoExigidoFormulario termo in copia.Conteudo.Termos)
             termo.VincularFormulario(formulario);
-        }
+    }
+
+    private static void VincularItensEGrupos(CopiaDeModeloDeFormulario copia, FormularioProcesso formulario)
+    {
+        foreach (DadoColetado item in copia.Conteudo.Itens)
+            item.VincularFormulario(formulario);
+        foreach (GrupoColetado grupo in copia.Conteudo.Grupos)
+            grupo.VincularFormulario(formulario);
     }
 
     private static List<FieldError> ErrosDaCopia(
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo, FormularioProcesso existente, HashSet<string> daCopia)
     {
-        List<FieldError> erros = [.. FormaDoItem.ValidarQuantidade(CitacoesDosFormularios.QuantidadeNoTeto(copia.Itens.Count, copia.Grupos))];
-        erros.AddRange(EstruturaFormulario.ValidarItens(novo.Estrutura, CitacoesDosFormularios.ParaEstrutura(copia.Itens, copia.Grupos), secaoObrigatoria: false));
+        List<FieldError> erros = [.. FormaDoItem.ValidarQuantidade(CitacoesDosFormularios.QuantidadeNoTeto(copia.Conteudo.Itens.Count, copia.Conteudo.Grupos))];
+        erros.AddRange(EstruturaFormulario.ValidarItens(novo.Estrutura, CitacoesDosFormularios.ParaEstrutura(copia.Conteudo.Itens, copia.Conteudo.Grupos), secaoObrigatoria: false));
         erros.AddRange(ItensDeOutrosFormularios(configuracao, existente, daCopia));
 
         erros.AddRange(CodigosDeOutrosFormularios(configuracao, copia, existente));
@@ -126,10 +123,7 @@ internal static class AplicacaoDeModeloDeFormulario
         HashSet<string> dosGruposDeOutros = new(
             configuracao.Coleta.GruposColetados.Where(g => g.FormularioId != existente.Id).SelectMany(static g => g.Subitens.Select(static s => s.DadoCodigo).Append(g.Codigo)),
             StringComparer.Ordinal);
-        foreach (string codigo in copia.Itens.Select(static i => i.DadoCodigo).Concat(copia.DerivacoesNovas.Select(static c => c.CodigoDado))
-            .Where(dosGruposDeOutros.Contains)
-            .Distinct(StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal))
+        foreach (string codigo in CodigosJaUsadosPorGrupos(copia, dosGruposDeOutros))
         {
             yield return new FieldError("itens", UnicidadeEntreFormularios.CodigoDeOutroFormulario(codigo));
         }
@@ -138,14 +132,18 @@ internal static class AplicacaoDeModeloDeFormulario
             yield return recusa;
     }
 
+    private static IEnumerable<string> CodigosJaUsadosPorGrupos(CopiaDeModeloDeFormulario copia, HashSet<string> dosGruposDeOutros) =>
+        copia.Conteudo.Itens.Select(static i => i.DadoCodigo).Concat(copia.DerivacoesNovas.Select(static c => c.CodigoDado))
+            .Where(dosGruposDeOutros.Contains).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
+
     private static IEnumerable<FieldError> CodigosDosGrupos(
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso existente, HashSet<string> dosGruposDeOutros)
     {
         HashSet<string> deOutros = new(dosGruposDeOutros.Concat(configuracao.Coleta.Itens
             .Where(f => f.FormularioId != existente.Id).Select(static f => f.DadoCodigo)), StringComparer.Ordinal);
-        for (int indice = 0; indice < copia.Grupos.Count; indice++)
+        for (int indice = 0; indice < copia.Conteudo.Grupos.Count; indice++)
         {
-            GrupoColetado grupo = copia.Grupos[indice];
+            GrupoColetado grupo = copia.Conteudo.Grupos[indice];
             if (grupo.Subitens.Select(static s => s.DadoCodigo).Prepend(grupo.Codigo).FirstOrDefault(deOutros.Contains) is { } repetido)
                 yield return new FieldError($"grupos[{indice}]", UnicidadeEntreFormularios.CodigoDeOutroFormulario(repetido));
         }
@@ -166,9 +164,9 @@ internal static class AplicacaoDeModeloDeFormulario
         {
             Campos = Troca.Substituindo(
                 configuracao.Coleta.Campos.Where(f => f.FormularioId == existente.Id || (f.GrupoColetadoId is null && daCopia.Contains(f.DadoCodigo))),
-                [.. copia.Itens, .. copia.Grupos.SelectMany(static g => g.Subitens)]),
-            GruposColetados = Troca.Substituindo(configuracao.Coleta.GruposDo(existente), copia.Grupos),
-            TermosExigidos = Troca.Substituindo(configuracao.Coleta.TermosDo(existente), copia.Termos),
+                [.. copia.Conteudo.Itens, .. copia.Conteudo.Grupos.SelectMany(static g => g.Subitens)]),
+            GruposColetados = Troca.Substituindo(configuracao.Coleta.GruposDo(existente), copia.Conteudo.Grupos),
+            TermosExigidos = Troca.Substituindo(configuracao.Coleta.TermosDo(existente), copia.Conteudo.Termos),
             RegrasDerivacao = Troca.Acrescentando(copia.DerivacoesNovas),
         };
 }

@@ -258,7 +258,7 @@ public sealed class ProcessoSeletivoAplicarModeloTests
     }
 
     private static CopiaDeModeloDeFormulario Copia(PapelDoFormularioDeTeste papel, params DadoColetado[] itens) =>
-        new(FormularioDeTeste.CodigoDoPapel(papel), "Formulário", FormularioDeTeste.Paginas(), itens, [], [], [], Origem);
+        new(FormularioDeTeste.CodigoDoPapel(papel), new("Formulário", FormularioDeTeste.Paginas(), itens, [], []), [], Origem);
 
     private static DadoColetado Item(string dado, int ordem, string? exibidoQuando = null) => DadoColetadoDeTeste.Coletando(dado, ordem)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)

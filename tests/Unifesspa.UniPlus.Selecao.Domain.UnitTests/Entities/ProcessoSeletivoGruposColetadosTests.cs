@@ -175,7 +175,7 @@ public sealed class ProcessoSeletivoGruposColetadosTests
         ProcessoSeletivo processo = NovoProcesso();
         processo.DefinirItens([], grupos: [Grupo("COMPOSICAO", 0, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))]).IsSuccess.Should().BeTrue();
         CopiaDeModeloDeFormulario copia = new(
-            FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), "Formulário", FormularioDeTeste.Paginas(), [Item("RENDA", 0)], [], [], [], OrigemDoModelo);
+            FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), new("Formulário", FormularioDeTeste.Paginas(), [Item("RENDA", 0)], [], []), [], OrigemDoModelo);
 
         processo.AplicarModeloDeFormulario(copia).IsSuccess.Should().BeTrue();
 
@@ -188,8 +188,8 @@ public sealed class ProcessoSeletivoGruposColetadosTests
         ProcessoSeletivo processo = NovoProcesso();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Inscricao);
         CopiaDeModeloDeFormulario copia = new(
-            FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), "Formulário", FormularioDeTeste.Paginas(), [Item("RENDA", 0)],
-            [Grupo("COMPOSICAO", 1, Campo("PARENTESCO_MEMBRO_FAMILIA", 0), Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 1))], [], [], OrigemDoModelo);
+            FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), new("Formulário", FormularioDeTeste.Paginas(), [Item("RENDA", 0)],
+            [Grupo("COMPOSICAO", 1, Campo("PARENTESCO_MEMBRO_FAMILIA", 0), Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 1))], []), [], OrigemDoModelo);
 
         processo.AplicarModeloDeFormulario(copia).IsSuccess.Should().BeTrue();
 
@@ -203,8 +203,8 @@ public sealed class ProcessoSeletivoGruposColetadosTests
         ProcessoSeletivo processo = NovoProcesso();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Inscricao);
         CopiaDeModeloDeFormulario copia = new(
-            FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), "Formulário", FormularioDeTeste.Paginas(), [Item("RENDA", 2, citado: "PARENTESCO_MEMBRO_FAMILIA")],
-            [Grupo("COMPOSICAO", 0, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))], [], [], OrigemDoModelo);
+            FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), new("Formulário", FormularioDeTeste.Paginas(), [Item("RENDA", 2, citado: "PARENTESCO_MEMBRO_FAMILIA")],
+            [Grupo("COMPOSICAO", 0, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))], []), [], OrigemDoModelo);
 
         processo.AplicarModeloDeFormulario(copia)
             .Errors.Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoDeMembroForaDoGrupo);
@@ -217,8 +217,8 @@ public sealed class ProcessoSeletivoGruposColetadosTests
         processo.DefinirItens([Item("PARENTESCO_MEMBRO_FAMILIA", 0)]).IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
         CopiaDeModeloDeFormulario copia = new(
-            FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), "Formulário", FormularioDeTeste.Paginas(), [],
-            [Grupo("COMPOSICAO", 0, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))], [], [], OrigemDoModelo);
+            FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), new("Formulário", FormularioDeTeste.Paginas(), [],
+            [Grupo("COMPOSICAO", 0, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))], []), [], OrigemDoModelo);
 
         processo.AplicarModeloDeFormulario(copia)
             .Errors.Should().ContainSingle().Which.Should().Match<FieldError>(static e => e.Field == "grupos[0]" && e.Error.Code == DadoColetadoErrorCodes.DadoDuplicado);
@@ -234,7 +234,7 @@ public sealed class ProcessoSeletivoGruposColetadosTests
             .IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Inscricao);
         CopiaDeModeloDeFormulario copia = new(
-            FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), "Formulário", FormularioDeTeste.Paginas(), [Item(codigo, 0)], [], [], [], OrigemDoModelo);
+            FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), new("Formulário", FormularioDeTeste.Paginas(), [Item(codigo, 0)], [], []), [], OrigemDoModelo);
 
         Result resultado = processo.AplicarModeloDeFormulario(copia);
 

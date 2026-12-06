@@ -135,9 +135,9 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
         ContextoDoCatalogo contexto) =>
         new(
             new CopiaDeModeloDeFormulario(
-                formularioDoProcesso.Codigo, conteudo.Titulo, formulario.Paginas.Montadas, formulario.Itens.Itens, formulario.Grupos.Grupos,
-                copia.Termos, copia.Derivacoes, new ModeloDeOrigem(modelo.Id, modelo.Codigo, modelo.Nome))
-                { CatalogoDosDados = CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values) },
+                formularioDoProcesso.Codigo, new(conteudo.Titulo, formulario.Paginas.Montadas, formulario.Itens.Itens, formulario.Grupos.Grupos,
+                copia.Termos), copia.Derivacoes, new ModeloDeOrigem(modelo.Id, modelo.Codigo, modelo.Nome))
+            { CatalogoDosDados = CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values) },
             IndicesDaCopia(formulario, termos, copia),
             _relatorio,
             contexto);
