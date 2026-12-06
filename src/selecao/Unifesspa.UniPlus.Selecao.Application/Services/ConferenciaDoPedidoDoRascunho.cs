@@ -61,7 +61,16 @@ public sealed class ConferenciaDoPedidoDoRascunho(ConferenciaDoEnderecoDaInscric
             .. RecusasEstruturais(AvaliacaoDaInscricao.DaInscricao(pedido.Contexto.Configuracao, formulario), pedido.Envio.Dia)];
     }
 
-    internal static Result<ResultadoDaAvaliacaoDaInscricao> AvaliarFormulario(PedidoDoRascunho pedido) => AvaliacaoDaInscricao.Avaliar(pedido.Contexto.Configuracao, EntradaDaAvaliacaoDaInscricao.Montar(
+    internal static Result<ResultadoDaAvaliacaoDaInscricao> AvaliarFormulario(PedidoDoRascunho pedido)
+    {
+        EntradaDaAvaliacaoDaInscricao entrada = EntradaComRespostasDoPedido(pedido);
+        if (CitaSegundaOpcao(pedido.Contexto.Configuracao))
+            (entrada, _) = AvaliacaoDaInscricaoPorOpcao.ComAModalidadeDaSegundaOpcao(pedido.Contexto, entrada);
+        return AvaliacaoDaInscricao.Avaliar(pedido.Contexto.Configuracao, entrada);
+    }
+
+    private static EntradaDaAvaliacaoDaInscricao EntradaComRespostasDoPedido(PedidoDoRascunho pedido) =>
+        EntradaDaAvaliacaoDaInscricao.Montar(
             DerivadosDoSistemaInscricao.ComOsDerivados(pedido.Contexto.Admitidas.Definicoes), new EntradaDaAvaliacaoDaInscricao(
             pedido.InscricaoDeAvaliacao.Formulario.Preenchimento.RespostasAposMesclar(pedido.Corpo.Respostas),
             CalculosGravadosDaFamilia.Incorporar(InscricaoRequestMapper.ParaAvaliacao(pedido.InscricaoDeAvaliacao.Formulario.Preenchimento.GruposAposMesclar(pedido.Corpo.Grupos)), pedido.Inscricao.Formulario.Preenchimento),
@@ -70,7 +79,24 @@ public sealed class ConferenciaDoPedidoDoRascunho(ConferenciaDoEnderecoDaInscric
             pedido.Envio,
             EntradaDaAvaliacaoDaInscricao.SemApresentacoes,
             NaFaseDaInscricao: true)
-            { Referencias = pedido.Contexto.ReferenciasPorDado() }));
+            { Referencias = pedido.Contexto.ReferenciasPorDado() });
+
+    private static bool CitaSegundaOpcao(ConfiguracaoAvaliavel configuracao)
+    {
+        DefinicaoFormulario definicao = configuracao.Definicao;
+        IEnumerable<string> citados = definicao.Paginas.SelectMany(static p =>
+            (p.Exibicao?.DadosCitados ?? []).Concat(p.Itens.SelectMany(static i => i.DadosCitados))
+                .Concat(p.Grupos.SelectMany(static g => g.DadosDoCandidatoCitados)));
+        citados = citados.Concat(definicao.Termos.SelectMany(static t =>
+            (t.Exibicao?.DadosCitados ?? []).Concat(t.Obrigatoriedade.DadosCitados)))
+            .Concat(definicao.Derivacoes.SelectMany(static d => d.DependenciasDeclaradas));
+        return citados.Contains(AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao, StringComparer.Ordinal)
+            || configuracao.RegrasDeComprovacao.RegrasSemGrupo.Any(CitaSegundaOpcaoNaComprovacao);
+    }
+
+    private static bool CitaSegundaOpcaoNaComprovacao(RegraDeComprovacao regra) =>
+        (regra.DocumentoExigido?.Condicoes.Any(static c => c.Dado == AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao) ?? false)
+        || regra.Itens.Any(CitaSegundaOpcaoNaComprovacao);
 
     /// <summary>
     /// Só a resposta que viola uma restrição do formulário é recusada — a ausência de resposta a um item obrigatório não é,

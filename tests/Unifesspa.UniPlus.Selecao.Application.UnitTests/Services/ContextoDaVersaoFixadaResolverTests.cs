@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
@@ -113,6 +114,28 @@ public sealed class ContextoDaVersaoFixadaResolverTests
         (EntradaDaAvaliacaoDaInscricao atualizada, ModalidadesDeConcorrencia? segunda) = AvaliacaoDaInscricaoPorOpcao.ComAModalidadeDaSegundaOpcao(contexto, entrada);
         segunda.Should().BeNull();
         atualizada.DadosConhecidos[AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao].Estado.Should().Be(EstadoDado.NaoInformado);
+    }
+
+    [Fact]
+    public async Task AvaliarFormulario_RascunhoComSegundaOpcao_UsaValorDaConsulta()
+    {
+        ContextoDaVersaoFixada contexto = ComTermoDaSegundaOpcao((await ResolverAsync(2, OfertaA, OfertaB, ["AC"], ["AC", "AC_FEM"])).Value!);
+        EntradaDaAvaliacaoDaInscricao entrada = EntradaDaCandidata();
+        PedidoDoRascunho pedido = new(new CenarioDosDocumentosDaInscricaoDeTeste().Rascunho(), contexto,
+            new EnvioDasRespostas(DivulgacaoDeTeste.DentroDoPeriodo, TimeZoneInfo.Utc),
+            new CorpoDoRascunho(new Dictionary<string, JsonElement>(entrada.Respostas), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []));
+        DadoResolvido rascunho = ConferenciaDoPedidoDoRascunho.AvaliarFormulario(pedido).Value!.Formulario.Dados[AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao];
+        DadoResolvido consulta = AvaliacaoDaInscricaoPorOpcao.Avaliar(contexto, entrada).Value!.Formulario.Dados[AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao];
+        RespostaDeCampo.Codigos(rascunho.Valor!.Value).Should().Equal(RespostaDeCampo.Codigos(consulta.Valor!.Value)!);
+    }
+
+    private static ContextoDaVersaoFixada ComTermoDaSegundaOpcao(ContextoDaVersaoFixada contexto)
+    {
+        PredicadoDnf condicao = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(
+            AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao, Operador.Igual, JsonSerializer.SerializeToElement("AC")).Value!)]).Value!;
+        DefinicaoFormulario anterior = contexto.Configuracao.Definicao;
+        DefinicaoFormulario definicao = new(anterior.Paginas, [.. anterior.Termos, new DefinicaoTermo("SEGUNDA_OPCAO", condicao, Obrigatoriedade.Nunca)], anterior.Derivacoes, anterior.Agregados);
+        return contexto with { Configuracao = contexto.Configuracao with { Definicao = definicao } };
     }
 
     [Fact(DisplayName = "A 2ª opção só conta se a versão fixada declara duas opções")]
