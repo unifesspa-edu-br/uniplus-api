@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -40,11 +41,11 @@ internal static class RegrasDasModalidadesNaInscricao
         }
 
         DadosDaInscricao inscricao = DadosDaInscricao.De(configuracao, dados.MembroPorAgregado);
-        return [.. Ocorrencias(configuracao).SelectMany(ocorrencia => RecusasDaOcorrencia(inscricao, dados, ocorrencia))];
+        return [.. Ocorrencias(configuracao).SelectMany(ocorrencia => RecusasDaOcorrencia(inscricao, dados, ocorrencia.Modalidade, ocorrencia.Regra))];
     }
 
     // A oferta se percorre na ordem em que o documento a trouxe; dentro dela, as modalidades seguem a posição que cada uma tem.
-    private static IEnumerable<Ocorrencia> Ocorrencias(ConfiguracaoDeclarada configuracao)
+    private static IEnumerable<(ModalidadeNaOferta Modalidade, PredicadoDnf Regra)> Ocorrencias(ConfiguracaoDeclarada configuracao)
     {
         List<ModalidadeSelecionada> ofertadas = [.. configuracao.Vagas.DistribuicaoVagas.SelectMany(static d => d.Modalidades)];
         return configuracao.Vagas.DistribuicaoVagas
@@ -53,11 +54,11 @@ internal static class RegrasDasModalidadesNaInscricao
             .ThenBy(static par => par.Posicao)
             .Select(par => (par.Oferta, par.Posicao, par.Modalidade, Regra: DerivacoesDaOferta.RegraNaOferta(ofertadas, par.Modalidade)))
             .Where(static par => par.Regra is not null)
-            .Select(static par => new Ocorrencia(par.Oferta, par.Posicao, par.Modalidade, par.Regra!));
+            .Select(static par => (new ModalidadeNaOferta(par.Oferta, par.Posicao, par.Modalidade), par.Regra!));
     }
 
-    private static IEnumerable<FieldError> RecusasDaOcorrencia(DadosDaInscricao inscricao, DadosDeModalidade dados, Ocorrencia ocorrencia) =>
-        DadosForaDaInscricao(inscricao, ocorrencia.Regra)
+    private static IEnumerable<FieldError> RecusasDaOcorrencia(DadosDaInscricao inscricao, DadosDeModalidade dados, ModalidadeNaOferta ocorrencia, PredicadoDnf regra) =>
+        DadosForaDaInscricao(inscricao, regra)
             .Select(dado => new FieldError(
                 ocorrencia.Campo,
                 new DomainError(ProcessoSeletivoErrorCodes.RegraDeModalidadeCitaDadoNaoColetado, Mensagem(ocorrencia.Modalidade, dados.NomeDoDado(dado))),
@@ -98,12 +99,6 @@ internal static class RegrasDasModalidadesNaInscricao
             ? FaseEfetivaDoDado.DependenciasDoDado(inscricao.Configuracao, dado, inscricao.MembroPorAgregado)
                 .SelectMany(dependencia => DadosForaDaInscricao(inscricao, dependencia, emAvaliacao))
             : [dado];
-
-    private sealed record Ocorrencia(int Oferta, int Posicao, ModalidadeSelecionada Modalidade, PredicadoDnf Regra)
-    {
-        /// <summary>O campo da ocorrência da modalidade na oferta, pela posição canônica de cada item.</summary>
-        internal string Campo => $"{LeituraDasDistribuicoesDeVagas.Lista}[{Oferta}].modalidadeIds[{Posicao}]";
-    }
 
     private sealed record DadosDaInscricao(
         ConfiguracaoDeclarada Configuracao,
