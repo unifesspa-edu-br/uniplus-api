@@ -28,7 +28,7 @@ public sealed class DadosDePartesRecusadasTests
         ColetaLida lida = Ler(documento, CadastrosDaColeta());
         ConfiguracaoDeclarada configuracao = Configuracao(lida);
         lida.Origem.PartesRecusadas.Select(static parte => (parte.Causa.Field, parte.Causa.Error.Code))
-            .Concat(PendenciasDosDados.RecusasDeDadosCitados(configuracao).Select(static recusa => (recusa.Field, recusa.Error.Code)))
+            .Concat(PendenciasDosDados.RecusasDeDadosCitados(configuracao, null).Select(static recusa => (recusa.Field, recusa.Error.Code)))
             .Should().Equal(("/formularios/0/faseChave", "FormularioProcesso.FaseForaDoCronograma"));
     }
 
