@@ -1,0 +1,111 @@
+namespace Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
+
+using Unifesspa.UniPlus.ArquivosEnviados;
+using Unifesspa.UniPlus.Configuracao.Domain.Enums;
+using Unifesspa.UniPlus.Configuracao.Domain.Errors;
+using Unifesspa.UniPlus.Kernel.Domain.Entities;
+using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
+using Unifesspa.UniPlus.Kernel.Results;
+
+public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
+{
+    private readonly List<ArquivoDoModeloDeDocumento> _arquivos = [];
+    public string Nome { get; private set; } = string.Empty;
+    public string? Descricao { get; private set; }
+    public Guid TipoDeDocumentoId { get; private set; }
+    public SituacaoDoModeloDeDocumento Situacao { get; private set; } = SituacaoDoModeloDeDocumento.Inativo;
+    public IReadOnlyList<ArquivoDoModeloDeDocumento> Arquivos => _arquivos.AsReadOnly();
+    public string? CreatedBy { get; private set; }
+    public string? UpdatedBy { get; private set; }
+
+    private ModeloDeDocumento() { }
+
+    public static Result<ModeloDeDocumento> Cadastrar(DeclaracaoDoModeloDeDocumento declaracao)
+    {
+        ArgumentNullException.ThrowIfNull(declaracao);
+        IReadOnlyList<FieldError> erros = declaracao.Recusas();
+        if (erros.Count > 0) return Result<ModeloDeDocumento>.ValidationFailure(erros);
+        ModeloDeDocumento modelo = new();
+        modelo.Aplicar(declaracao);
+        return Result<ModeloDeDocumento>.Success(modelo);
+    }
+
+    public Result Alterar(DeclaracaoDoModeloDeDocumento declaracao)
+    {
+        ArgumentNullException.ThrowIfNull(declaracao);
+        List<FieldError> erros = [.. declaracao.Recusas()];
+        if (Situacao == SituacaoDoModeloDeDocumento.Ativo && declaracao.TipoDeDocumentoId is { } tipo && tipo != Guid.Empty && tipo != TipoDeDocumentoId)
+            erros.Add(new("tipoDeDocumentoId", Erro(ModeloDeDocumentoDoCadastroErrorCodes.TipoDeModeloAtivoNaoMuda, "O tipo de documento só pode mudar com o modelo inativo.")));
+        if (erros.Count > 0) return Result.ValidationFailure(erros);
+        Aplicar(declaracao);
+        return Result.Success();
+    }
+
+    public Result Ativar()
+    {
+        if (Situacao == SituacaoDoModeloDeDocumento.Ativo) return Result.Success();
+        if (!_arquivos.Any(a => a.Situacao == SituacaoDoArquivoDoModelo.Confirmado))
+            return Result.Failure(Erro(ModeloDeDocumentoDoCadastroErrorCodes.SemArquivoConfirmado, "Para ativar o modelo, envie e confirme ao menos um arquivo."));
+        Situacao = SituacaoDoModeloDeDocumento.Ativo;
+        return Result.Success();
+    }
+
+    public void Inativar() => Situacao = SituacaoDoModeloDeDocumento.Inativo;
+
+    public Result<ArquivoDoModeloDeDocumento> IniciarEnvio(string? formato, string? nomeArquivo, TimeProvider clock, TimeSpan ttl)
+    {
+        ArgumentNullException.ThrowIfNull(clock);
+        Result<ArquivoDoModeloDeDocumento> arquivo = ArquivoDoModeloDeDocumento.Iniciar(Id, formato, nomeArquivo, clock, ttl);
+        if (arquivo.IsFailure) return arquivo;
+        if (FormatoOcupado(arquivo.Value!.Formato)) return Result<ArquivoDoModeloDeDocumento>.Failure(FormatoJaExiste);
+        _arquivos.Add(arquivo.Value);
+        return arquivo;
+    }
+
+    public Result<IArquivoEnviado> PrepararConfirmacao(ArquivoDoModeloDeDocumento arquivo)
+    {
+        ArgumentNullException.ThrowIfNull(arquivo);
+        Result recusa = ConferirConfirmacao(arquivo);
+        if (recusa.IsFailure) return Result<IArquivoEnviado>.Failure(recusa.Error!);
+        arquivo.Vincular(this);
+        return Result<IArquivoEnviado>.Success(arquivo);
+    }
+
+    public Result RegistrarConfirmacao(ArquivoDoModeloDeDocumento arquivo, long tamanhoBytes, string hashSha256, TimeProvider clock)
+    {
+        ArgumentNullException.ThrowIfNull(arquivo);
+        Result recusa = ConferirConfirmacao(arquivo);
+        if (recusa.IsFailure) return recusa;
+        arquivo.RegistrarConfirmacao(tamanhoBytes, hashSha256, clock);
+        return Result.Success();
+    }
+
+    public Result Retirar(ArquivoDoModeloDeDocumento arquivo, TimeProvider clock)
+    {
+        ArgumentNullException.ThrowIfNull(arquivo);
+        ArgumentNullException.ThrowIfNull(clock);
+        if (!_arquivos.Contains(arquivo) || arquivo.Situacao != SituacaoDoArquivoDoModelo.Confirmado) return Result.Failure(StatusInvalido);
+        if (Situacao == SituacaoDoModeloDeDocumento.Ativo && _arquivos.Count(a => a.Situacao == SituacaoDoArquivoDoModelo.Confirmado) == 1)
+            return Result.Failure(Erro(ModeloDeDocumentoDoCadastroErrorCodes.UltimoArquivoDeModeloAtivo, "Inative o modelo antes de retirar seu único arquivo."));
+        arquivo.Retirar(clock);
+        return Result.Success();
+    }
+
+    private Result ConferirConfirmacao(ArquivoDoModeloDeDocumento arquivo)
+    {
+        if (!_arquivos.Contains(arquivo) || arquivo.Situacao != SituacaoDoArquivoDoModelo.Pendente) return Result.Failure(StatusInvalido);
+        return FormatoOcupado(arquivo.Formato) ? Result.Failure(FormatoJaExiste) : Result.Success();
+    }
+
+    private bool FormatoOcupado(FormatoDoArquivoDoModelo formato) => ArquivosDoModeloDeDocumento.FormatoOcupado(_arquivos, formato);
+    private void Aplicar(DeclaracaoDoModeloDeDocumento d)
+    {
+        Nome = d.Nome!.Trim();
+        Descricao = string.IsNullOrWhiteSpace(d.Descricao) ? null : d.Descricao.Trim();
+        TipoDeDocumentoId = d.TipoDeDocumentoId!.Value;
+    }
+
+    internal static DomainError StatusInvalido { get; } = Erro(ModeloDeDocumentoDoCadastroErrorCodes.StatusInvalidoParaConfirmacao, "Só um envio pendente pode ser confirmado.");
+    private static DomainError FormatoJaExiste { get; } = Erro(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo, "Este modelo já tem um arquivo confirmado neste formato.");
+    private static DomainError Erro(string codigo, string mensagem) => new(codigo, mensagem);
+}

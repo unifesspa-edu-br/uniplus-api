@@ -1241,6 +1241,7 @@
         "dependencies": {
           "FluentValidation": "[12.1.1, )",
           "FluentValidation.DependencyInjectionExtensions": "[12.1.1, )",
+          "Microsoft.EntityFrameworkCore": "[10.0.15, )",
           "Unifesspa.UniPlus.Application.Abstractions": "[1.0.0, )",
           "Unifesspa.UniPlus.Authorization": "[1.0.0, )",
           "Unifesspa.UniPlus.Configuracao.Contracts": "[1.0.0, )",
@@ -1262,6 +1263,7 @@
       "unifesspa.uniplus.configuracao.domain": {
         "type": "Project",
         "dependencies": {
+          "Unifesspa.UniPlus.ArquivosEnviados": "[1.0.0, )",
           "Unifesspa.UniPlus.Governance.Contracts": "[1.0.0, )",
           "Unifesspa.UniPlus.Kernel": "[1.0.0, )",
           "Unifesspa.UniPlus.Regras": "[1.0.0, )"
