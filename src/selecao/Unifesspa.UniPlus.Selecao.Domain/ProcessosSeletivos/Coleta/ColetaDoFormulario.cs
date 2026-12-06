@@ -51,10 +51,10 @@ public sealed record ColetaDoFormulario(
     }
 
     internal static ColetaDoFormulario DaCopia(FormularioProcesso novo, CopiaDeModeloDeFormulario copia) =>
-        new(novo.Declarado, [.. copia.Itens.Select(static item => item.ParaGrafo())],
-            [.. copia.Grupos.Select(static grupo => grupo.ParaGrafo())],
-            [.. copia.Paginas.Select(static pagina => pagina.ParaGrafo())],
-            [.. copia.Termos.Select(static termo => termo.ParaGrafo())]);
+        new(novo.Declarado, [.. copia.Conteudo.Itens.Select(static item => item.ParaGrafo())],
+            [.. copia.Conteudo.Grupos.Select(static grupo => grupo.ParaGrafo())],
+            [.. copia.Conteudo.Paginas.Select(static pagina => pagina.ParaGrafo())],
+            [.. copia.Conteudo.Termos.Select(static termo => termo.ParaGrafo())]);
 
     /// <summary>Os dados dos campos de resposta única do formulário, sem os campos dos grupos repetíveis, que têm uma resposta por ocorrência.</summary>
     public IEnumerable<string> DadosDosItens => Itens.Select(static item => item.DadoCodigo);

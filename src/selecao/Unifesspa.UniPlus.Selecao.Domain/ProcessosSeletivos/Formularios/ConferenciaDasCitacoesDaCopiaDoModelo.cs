@@ -14,9 +14,9 @@ public static class ConferenciaDasCitacoesDaCopiaDoModelo
         ArgumentNullException.ThrowIfNull(copia);
         ArgumentNullException.ThrowIfNull(dadosRecusados);
         if (configuracao.Coleta.FormularioDe(copia.Formulario) is not { } existente) return [];
-        Result<FormularioProcesso> novo = FormularioProcesso.Criar(existente.Declarado, configuracao.CronogramaLido(), copia.Titulo, copia.Paginas, copia.Origem);
+        Result<FormularioProcesso> novo = FormularioProcesso.Criar(existente.Declarado, configuracao.CronogramaLido(), copia.Conteudo.Titulo, copia.Conteudo.Paginas, copia.Origem);
         if (novo.IsFailure) return [];
-        HashSet<string> daCopia = new(copia.Itens.Select(static i => i.DadoCodigo), StringComparer.Ordinal);
+        HashSet<string> daCopia = new(copia.Conteudo.Itens.Select(static i => i.DadoCodigo), StringComparer.Ordinal);
         return new EstadoFinalDaCopia(configuracao, copia, existente, daCopia, dadosRecusados).RecusasDasCitacoes(novo.Value!);
     }
 }

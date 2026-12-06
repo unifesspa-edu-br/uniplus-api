@@ -17,7 +17,7 @@ public sealed class ConhecimentoDosDadosDaCopiaTests
         ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
         ConhecimentoDosDados original = ConhecimentoDosDados.Da(processo.Declaracao(), Catalogo());
         FormularioProcesso formulario = processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!;
-        CopiaDeModeloDeFormulario copia = new(formulario.Codigo, "Cópia", FormularioDeTeste.Paginas(), [Item("NOVO", 0)], [], [], [],
+        CopiaDeModeloDeFormulario copia = new(formulario.Codigo, new("Cópia", FormularioDeTeste.Paginas(), [Item("NOVO", 0)], [], []), [],
             new ModeloDeOrigem(Guid.CreateVersion7(), "MODELO", "Modelo"));
         ConhecimentoDosDados alterado = original.ComACopia(ColetaDoFormulario.DaCopia(formulario, copia), [DerivadoQueDependeDe("NOVO")]);
         alterado.Coletas.Should().HaveCount(original.Coletas.Count);

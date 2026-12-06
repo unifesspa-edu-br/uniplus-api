@@ -26,7 +26,7 @@ public sealed class RecusasDeFormularioSemEcoDoCodigoTests
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
         CopiaDeModeloDeFormulario copia = new(
-            CodigoDoFormulario.Criar(CodigoInexistente).Value!, "Formulário", FormularioDeTeste.Paginas(), [Item("A", 0)], [], [], [],
+            CodigoDoFormulario.Criar(CodigoInexistente).Value!, new("Formulário", FormularioDeTeste.Paginas(), [Item("A", 0)], [], []), [],
             new ModeloDeOrigem(Guid.CreateVersion7(), "MODELO", "Modelo"));
 
         Result resultado = processo.AplicarModeloDeFormulario(copia);

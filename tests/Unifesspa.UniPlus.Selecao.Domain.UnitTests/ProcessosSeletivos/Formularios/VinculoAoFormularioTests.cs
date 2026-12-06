@@ -174,12 +174,12 @@ public sealed class VinculoAoFormularioTests
         GrupoColetadoDeTeste.Agrupando(codigo, ordem).ComCampos(campos).Construir();
 
     private static CopiaDeModeloDeFormulario CopiaDoModelo(PapelDoFormularioDeTeste papel) => new(
-        FormularioDeTeste.CodigoDoPapel(papel),
-        "Formulário",
-        FormularioDeTeste.Paginas(papel),
-        [Item("COR_RACA", 0)],
-        [Grupo("COMPOSICAO_FAMILIAR", 1, Campo("PARENTESCO_MEMBRO_FAMILIA"))],
-        [ApoioFormulariosDoProcesso.Termo("VERACIDADE")],
+        FormularioDeTeste.CodigoDoPapel(papel), new(
+            "Formulário",
+            FormularioDeTeste.Paginas(papel),
+            [Item("COR_RACA", 0)],
+            [Grupo("COMPOSICAO_FAMILIAR", 1, Campo("PARENTESCO_MEMBRO_FAMILIA"))],
+            [ApoioFormulariosDoProcesso.Termo("VERACIDADE")]),
         [],
         new ModeloDeOrigem(Guid.CreateVersion7(), "MODELO_FICTICIO", "Modelo fictício"));
 }
