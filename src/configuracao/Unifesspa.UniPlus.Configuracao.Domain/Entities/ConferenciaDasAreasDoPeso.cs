@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.Entities;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Services;
 
@@ -12,8 +13,8 @@ using Unifesspa.UniPlus.Regras.Services;
 /// </summary>
 internal sealed class ConferenciaDasAreasDoPeso
 {
-    private const int EscalaPeso = 2;
-    private const int EscalaCorte = 3;
+    private const int EscalaPeso = TamanhosMaximosDoPesoPorAreaDoEnem.CasasDoPeso;
+    private const int EscalaCorte = TamanhosMaximosDoPesoPorAreaDoEnem.CasasDoCorte;
 
     /// <summary>
     /// Teto de itens aceitos em <c>areas</c>: acima dele a lista é recusada inteira, sem um erro por item —
@@ -116,10 +117,10 @@ internal sealed class ConferenciaDasAreasDoPeso
             Recusar($"{campo}.peso", PesoAreaEnemErrorCodes.PesoNegativo,
                 $"O peso informado para {nomeDaArea} não pode ser negativo.");
         }
-        else if (peso > PesoAreaEnem.PesoMaximo)
+        else if (peso > TamanhosMaximosDoPesoPorAreaDoEnem.PesoMaximo)
         {
             Recusar($"{campo}.peso", PesoAreaEnemErrorCodes.PesoExcedeMaximo,
-                $"O peso informado para {nomeDaArea} não pode exceder {PesoAreaEnem.PesoMaximo}.");
+                $"O peso informado para {nomeDaArea} não pode exceder {TamanhosMaximosDoPesoPorAreaDoEnem.PesoMaximo}.");
         }
     }
 
@@ -130,10 +131,10 @@ internal sealed class ConferenciaDasAreasDoPeso
             Recusar($"{campo}.corte", PesoAreaEnemErrorCodes.CorteNegativo,
                 $"O corte informado para {nomeDaArea} não pode ser negativo.");
         }
-        else if (corte > PesoAreaEnem.CorteMaximo)
+        else if (corte > TamanhosMaximosDoPesoPorAreaDoEnem.CorteMaximo)
         {
             Recusar($"{campo}.corte", PesoAreaEnemErrorCodes.CorteExcedeMaximo,
-                $"O corte informado para {nomeDaArea} não pode exceder {PesoAreaEnem.CorteMaximo} (nota máxima de uma área do ENEM).");
+                $"O corte informado para {nomeDaArea} não pode exceder {TamanhosMaximosDoPesoPorAreaDoEnem.CorteMaximo} (nota máxima de uma área do ENEM).");
         }
     }
 

@@ -286,6 +286,11 @@ A `v1` passa a declarar o máximo de cada número e o tamanho de cada texto que 
 - **Números com casas decimais.** Os números da etapa, do item de avaliação e dos prazos de recurso declaram máximo de 99.999.999.999.999,9999 e múltiplo de 0,0001 (até quatro casas decimais), iguais à coluna do banco.
 - **Inteiros.** Todo inteiro declara máximo: 2.147.483.647, ou o da coluna, quando for menor.
 - **Textos.** O código do tipo de fase passa a ter até 60 caracteres (eram 80) e o formato do modelo de documento até 4 (eram 30), iguais à coluna.
+- **Cidade da oferta de curso.** O nome passa de 250 para 150 caracteres, igual ao cadastro de cidades, pelo limite declarado no Kernel.
+- **Tipo de documento da exigência.** O código passa de 60 para 50 caracteres, igual ao cadastro de tipos de documento.
+- **Pesos e nota de corte do ENEM.** O peso por área tem múltiplo de 0,01 e máximo 99,99, e a nota de corte tem múltiplo de 0,001 e máximo 1000, iguais aos limites do cadastro; a nota é só de leitura no documento e continua escrita com quatro casas, sem mudar o hash.
+- **Classificação de proteção.** O código tem até 20 caracteres, conforme uma constante do Kernel lida pelo cadastro, pela Autorização, pela Configuração e pela Seleção.
+- **Cópias de cadastros.** A coluna da cópia nunca é menor que a do cadastro, para comportar todo valor aceito pelo dono.
 - **Documentos já existentes.** Nenhum documento que poderia ser publicado passa a ser recusado, porque o valor acima dos novos limites já era recusado pelo domínio ou pela coluna. O rascunho já gravado com valor acima do novo limite continua abrindo e sendo exportado. Quando é salvo de novo, o documento inteiro é recusado (422), e a resposta aponta o caminho do campo.
 - **Mensagem e causa.** Para máximo, múltiplo e tamanho, a mensagem do esquema diz o limite lido do próprio esquema, em texto fixo, sem repetir o valor digitado e sem contar casas decimais. A causa do valor acima do máximo deixa de ser `uniplus.validacao.formato`, emitida pelo domínio, e passa a ser `uniplus.selecao.documento_da_configuracao.valor_invalido`, sob o código principal `uniplus.selecao.documento_da_configuracao.forma_invalida`.
 

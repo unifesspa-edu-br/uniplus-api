@@ -247,7 +247,7 @@ internal static class LeituraDosDados
     private static CopiaDoItemNoCatalogo LerCopiaDoCatalogo(LeitorEnvelope leitor, JsonObject item, string path) => new(
         leitor.CodigoDeContrato<OrigemValoresColeta>(item, "origemValores", path),
         leitor.TextoOpcional(item, "formato", path, LimitesDoEnvelope.Token),
-        leitor.TextoNaoVazio(item, "classificacaoProtecao", path, LimitesDoEnvelope.Token),
+        leitor.TextoNaoVazio(item, "classificacaoProtecao", path, CodigoDaClassificacaoDeProtecao.TamanhoMaximo),
         leitor.TextoNaoVazio(item, "hipoteseLegal", path, LimitesDoEnvelope.HipoteseLegal),
         leitor.TextoNaoVazio(item, "finalidadeTratamento", path, LimitesDoEnvelope.FinalidadeTratamento),
         leitor.TextoNaoVazio(item, "descricao", path, LimitesDoEnvelope.DescricaoDoDado),

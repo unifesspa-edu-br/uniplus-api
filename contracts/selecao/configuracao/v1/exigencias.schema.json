@@ -48,13 +48,13 @@
         },
         "tipoDocumentoCodigo": {
           "title": "Tipo de documento",
-          "description": "Código do tipo de documento no catálogo, de 1 a 60 caracteres. A falta não impede salvar o rascunho: o documento é válido na forma, e a regra de negócio vale quando a configuração é conferida.",
+          "description": "Código do tipo de documento no catálogo, de 1 a 50 caracteres. A falta não impede salvar o rascunho: o documento é válido na forma, e a regra de negócio vale quando a configuração é conferida.",
           "allOf": [
             {
               "$ref": "comuns.schema.json#/$defs/codigoDeCadastro"
             }
           ],
-          "maxLength": 60
+          "maxLength": 50
         },
         "tipoDocumentoNome": {
           "title": "Nome do tipo de documento",
@@ -67,7 +67,7 @@
           "title": "Categoria do tipo de documento",
           "description": "Categoria do tipo de documento no catálogo. Campo só de leitura: ignorado na importação, porque vem do catálogo pelo código.",
           "type": "string",
-          "maxLength": 60,
+          "maxLength": 50,
           "readOnly": true
         },
         "classificacaoProtecao": {

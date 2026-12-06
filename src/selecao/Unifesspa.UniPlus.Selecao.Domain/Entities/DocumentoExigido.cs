@@ -4,6 +4,7 @@ using System.Linq;
 
 using Enums;
 
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
@@ -26,7 +27,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
 {
-    public const int TipoDocumentoNomeMaxLength = 200;
+    public const int TipoDocumentoNomeMaxLength = TamanhosMaximosDosDocumentos.NomeDoTipo;
     /// <summary>O tamanho de um código de dado (o mesmo do dado citado por uma condição de gatilho).</summary>
     public const int DadoComprovadoMaxLength = DadoDoCatalogo.CodigoMaxLength;
 

@@ -19,7 +19,6 @@ public sealed class VersaoDoPerfilConfiguration : IEntityTypeConfiguration<Versa
     private const int CodigoDaPermissaoMaxLength = 120;
     private const int SituacaoMaxLength = 20;
     private const int CodigoMaxLength = 40;
-    private const int ClassificacaoMaxLength = 20;
     private const int IdentidadeMaxLength = 255;
 
     public void Configure(EntityTypeBuilder<VersaoDoPerfil> builder)
@@ -154,7 +153,7 @@ public sealed class VersaoDoPerfilConfiguration : IEntityTypeConfiguration<Versa
             permissao.WithOwner().HasForeignKey("VersaoId");
             permissao.Property<Guid>("VersaoId");
             permissao.Property(x => x.Codigo).HasConversion(ConversoresDoCatalogo.Codigo).HasMaxLength(CodigoDaPermissaoMaxLength).IsRequired();
-            permissao.Property(x => x.Classificacao).HasMaxLength(ClassificacaoMaxLength).IsRequired();
+            permissao.Property(x => x.Classificacao).HasMaxLength(CodigoDaClassificacaoDeProtecao.TamanhoMaximo).IsRequired();
             permissao.Property(x => x.DeUnidade).IsRequired();
             permissao.HasKey("VersaoId", nameof(PermissaoDaVersao.Codigo));
         });

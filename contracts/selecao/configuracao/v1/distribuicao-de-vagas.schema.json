@@ -105,7 +105,7 @@
       "title": "Cidade do local de oferta",
       "description": "Cidade do local em que o curso é ofertado. Campo só de leitura: ignorado na importação.",
       "type": "string",
-      "maxLength": 250,
+      "maxLength": 150,
       "readOnly": true
     },
     "regimeDeTurno": {

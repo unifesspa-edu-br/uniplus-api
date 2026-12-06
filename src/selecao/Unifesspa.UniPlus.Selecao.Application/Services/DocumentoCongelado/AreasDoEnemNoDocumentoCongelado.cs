@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>
 /// Como o documento congelado escreve o grupo de áreas do ENEM e o quadro de pesos por área. É a regra única da gravação do
 /// congelado e da exportação do rascunho: grupos e áreas em ordem ordinal do código, textos em NFC, peso e corte como texto
-/// com a escala de <see cref="GrupoPesoAreaEnemCongelado.EscalaDoPesoEDoCorte"/> casas e <c>corte</c> nulo escrito de forma explícita.
+/// com a escala de <see cref="GrupoPesoAreaEnemCongelado.CasasDoPesoEDoCorteNoDocumento"/> casas e <c>corte</c> nulo escrito de forma explícita.
 /// </summary>
 public static class AreasDoEnemNoDocumentoCongelado
 {
@@ -51,5 +51,5 @@ public static class AreasDoEnemNoDocumentoCongelado
     };
 
     private static string DecimalCanonico(decimal valor) =>
-        HashCanonicalComputer.SerializeDecimalCanonical(valor, GrupoPesoAreaEnemCongelado.EscalaDoPesoEDoCorte);
+        HashCanonicalComputer.SerializeDecimalCanonical(valor, GrupoPesoAreaEnemCongelado.CasasDoPesoEDoCorteNoDocumento);
 }

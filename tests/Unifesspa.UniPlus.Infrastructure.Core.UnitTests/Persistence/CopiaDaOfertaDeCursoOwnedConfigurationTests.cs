@@ -25,6 +25,7 @@ public sealed class CopiaDaOfertaDeCursoOwnedConfigurationTests
     [InlineData(nameof(CopiaDaOfertaDeCurso.Codigo), "oferta_curso_codigo", 50)]
     [InlineData(nameof(CopiaDaOfertaDeCurso.CursoNome), "oferta_curso_nome", 200)]
     [InlineData(nameof(CopiaDaOfertaDeCurso.CursoGrau), "oferta_curso_grau", 60)]
+    [InlineData(nameof(CopiaDaOfertaDeCurso.CidadeDoLocalDeOferta), "oferta_cidade_do_local", CopiaDaOfertaDeCurso.TamanhoMaximoDaCidade)]
     [InlineData(nameof(CopiaDaOfertaDeCurso.UnidadeOfertanteNome), "oferta_unidade_ofertante_nome", 250)]
     public void Configurar_CamposDaCopia_MapeiaColunasObrigatorias(string nome, string coluna, int limite)
     {

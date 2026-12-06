@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
@@ -28,7 +29,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </remarks>
 public sealed record CodigoTipoDocumento
 {
-    private const int TamanhoMaximo = 50;
+    private const int TamanhoMaximo = TamanhosMaximosDosDocumentos.CodigoDoTipo;
 
     public string Valor { get; }
 

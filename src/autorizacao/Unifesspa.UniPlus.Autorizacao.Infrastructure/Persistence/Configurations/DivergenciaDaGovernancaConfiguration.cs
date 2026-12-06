@@ -15,7 +15,6 @@ public sealed class DivergenciaDaGovernancaConfiguration : IEntityTypeConfigurat
 {
     private const int CodigoMaxLength = 120;
     private const int TipoMaxLength = 40;
-    private const int ClassificacaoMaxLength = 20;
 
     public void Configure(EntityTypeBuilder<DivergenciaDaGovernanca> builder)
     {
@@ -55,9 +54,9 @@ public sealed class DivergenciaDaGovernancaConfiguration : IEntityTypeConfigurat
         builder.OwnsOne(d => d.MudancaDaClassificacao, mudanca =>
         {
             mudanca.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
-            mudanca.Property(m => m.Anterior).HasColumnName("classificacao_anterior").HasMaxLength(ClassificacaoMaxLength)
+            mudanca.Property(m => m.Anterior).HasColumnName("classificacao_anterior").HasMaxLength(CodigoDaClassificacaoDeProtecao.TamanhoMaximo)
                 .HasComment("Classificação de proteção da permissão antes da troca de catálogo; nula fora da divergência de classificação.");
-            mudanca.Property(m => m.Nova).HasColumnName("classificacao_nova").HasMaxLength(ClassificacaoMaxLength)
+            mudanca.Property(m => m.Nova).HasColumnName("classificacao_nova").HasMaxLength(CodigoDaClassificacaoDeProtecao.TamanhoMaximo)
                 .HasComment("Classificação de proteção da permissão depois da troca de catálogo; nula fora da divergência de classificação.");
         });
 

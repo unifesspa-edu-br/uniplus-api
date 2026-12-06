@@ -30,6 +30,11 @@ public sealed class ClassificacoesDeProtecaoTests
         lido.Should().Be(valor);
     }
 
+    [Fact]
+    public void Codigo_ValoresDeclarados_CabemNoLimite() =>
+        Enum.GetValues<ClassificacaoDeProtecao>().Select(valor => valor.Codigo().Length)
+            .Should().OnlyContain(tamanho => tamanho <= CodigoDaClassificacaoDeProtecao.TamanhoMaximo);
+
     [Theory]
     [InlineData("publico")]
     [InlineData("NENHUMA")]

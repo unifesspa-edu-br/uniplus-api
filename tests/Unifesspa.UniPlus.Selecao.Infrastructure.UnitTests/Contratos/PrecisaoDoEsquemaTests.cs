@@ -4,9 +4,9 @@ using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
 
@@ -35,6 +35,24 @@ public sealed class PrecisaoDoEsquemaTests
         propriedade.GetScale().Should().Be(casas);
         esquema["maximum"]!.GetValue<decimal>().Should().Be(maximo);
         esquema["multipleOf"]!.GetValue<decimal>().Should().Be(1m / (decimal)Math.Pow(10, casas));
+    }
+
+    [Theory]
+    [InlineData("peso", TamanhosMaximosDoPesoPorAreaDoEnem.DigitosDoPeso, TamanhosMaximosDoPesoPorAreaDoEnem.CasasDoPeso)]
+    [InlineData("corte", TamanhosMaximosDoPesoPorAreaDoEnem.DigitosDoCorte, TamanhosMaximosDoPesoPorAreaDoEnem.CasasDoCorte)]
+    public void AreaDoEnem_EsquemaEColunas_UsamLimitesDoCadastro(string coluna, int digitos, int casas)
+    {
+        JsonNode campo = LeituraDoEsquemaDeTeste.LerCampo("pesos-por-area.schema.json", $"/$defs/areaDePeso/properties/{coluna}");
+        decimal maximo = coluna == "peso" ? TamanhosMaximosDoPesoPorAreaDoEnem.PesoMaximo : TamanhosMaximosDoPesoPorAreaDoEnem.CorteMaximo;
+        campo["maximum"]!.GetValue<decimal>().Should().Be(maximo);
+        campo["multipleOf"]!.GetValue<decimal>().Should().Be(1m / (decimal)Math.Pow(10, casas));
+        ConferirPrecisao(ModeloDaSelecao.PropriedadeDaColuna("areas_do_quadro_de_pesos", coluna), digitos, casas);
+    }
+
+    private static void ConferirPrecisao(IProperty propriedade, int digitos, int casas)
+    {
+        propriedade.GetPrecision().Should().Be(digitos);
+        propriedade.GetScale().Should().Be(casas);
     }
 
     private static JsonNode DefinicaoDoDecimal(JsonNode campo)

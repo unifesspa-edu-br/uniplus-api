@@ -23,7 +23,6 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 internal sealed class BaseDaPermissaoNaConcessaoConfiguration : IEntityTypeConfiguration<BaseDaPermissaoNaConcessao>
 {
     private const int CodigoMaxLength = 120;
-    private const int ClassificacaoMaxLength = 20;
     private const int OrigemMaxLength = 20;
 
     public void Configure(EntityTypeBuilder<BaseDaPermissaoNaConcessao> builder)
@@ -37,7 +36,7 @@ internal sealed class BaseDaPermissaoNaConcessaoConfiguration : IEntityTypeConfi
         builder.Property(b => b.Id).ValueGeneratedNever();
 
         builder.Property(b => b.Codigo).HasConversion(ConversoresDoCatalogo.Codigo).HasMaxLength(CodigoMaxLength).IsRequired();
-        builder.Property(b => b.Classificacao).HasMaxLength(ClassificacaoMaxLength);
+        builder.Property(b => b.Classificacao).HasMaxLength(CodigoDaClassificacaoDeProtecao.TamanhoMaximo);
         builder.Property(b => b.DeUnidade);
         builder.Property(b => b.Origem).HasMaxLength(OrigemMaxLength).IsRequired();
         builder.Property(b => b.ReferenciaId).IsRequired();

@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
@@ -37,7 +38,7 @@ internal sealed class AreaPesoAreaEnemCongeladaConfiguration : IEntityTypeConfig
             t.HasCheckConstraint("ck_areas_do_quadro_de_pesos_peso", "peso >= 0");
             t.HasCheckConstraint(
                 "ck_areas_do_quadro_de_pesos_corte",
-                $"corte IS NULL OR (corte >= 0 AND corte <= {GrupoPesoAreaEnemCongelado.CorteMaximo.ToString(CultureInfo.InvariantCulture)})");
+                $"corte IS NULL OR (corte >= 0 AND corte <= {TamanhosMaximosDoPesoPorAreaDoEnem.CorteMaximo.ToString(CultureInfo.InvariantCulture)})");
         });
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Id)
@@ -58,11 +59,11 @@ internal sealed class AreaPesoAreaEnemCongeladaConfiguration : IEntityTypeConfig
             .IsRequired()
             .HasComment("Rótulo oficial da área do ENEM, copiado junto do código.");
         builder.Property(a => a.Peso)
-            .HasPrecision(LimitesDoEnvelope.PrecisaoPesoAreaEnem, GrupoPesoAreaEnemCongelado.EscalaDoPesoEDoCorte)
+            .HasPrecision(TamanhosMaximosDoPesoPorAreaDoEnem.DigitosDoPeso, TamanhosMaximosDoPesoPorAreaDoEnem.CasasDoPeso)
             .IsRequired()
             .HasComment("Peso da área na média do grupo, copiado da resolução de Pesos por Área.");
         builder.Property(a => a.Corte)
-            .HasPrecision(LimitesDoEnvelope.PrecisaoCorteAreaEnem, GrupoPesoAreaEnemCongelado.EscalaDoPesoEDoCorte)
+            .HasPrecision(TamanhosMaximosDoPesoPorAreaDoEnem.DigitosDoCorte, TamanhosMaximosDoPesoPorAreaDoEnem.CasasDoCorte)
             .HasComment("Nota mínima da área (0 a 1000), copiada da resolução de Pesos por Área; nulo quando a área não tem corte.");
 
         builder.HasIndex(a => new { a.GrupoPesoAreaEnemCongeladoId, a.Codigo })

@@ -71,7 +71,7 @@ internal static class LeituraDoAtendimento
             return leitor.Malformado<CondicaoOfertada?>(path, "o código de condição não tem o formato do cadastro.");
         }
 
-        string nome = leitor.TextoNaoVazio(item, "condicaoNome", path, LimitesDoEnvelope.NomeDeCadastro);
+        string nome = leitor.TextoNaoVazio(item, "condicaoNome", path, LimitesDoEnvelope.CondicaoNome);
         return leitor.Falhou ? null : CondicaoOfertada.Criar(origemId, codigo, nome);
     }
 
@@ -81,7 +81,7 @@ internal static class LeituraDoAtendimento
 
         Guid origemId = leitor.Identificador(item, "recursoOrigemId", path);
         string codigo = leitor.TextoNaoVazio(item, "recursoCodigo", path, LimitesDoEnvelope.RecursoCodigo);
-        string nome = leitor.TextoNaoVazio(item, "recursoNome", path, LimitesDoEnvelope.NomeDeCadastro);
+        string nome = leitor.TextoNaoVazio(item, "recursoNome", path, LimitesDoEnvelope.RecursoNome);
         return leitor.Falhou ? null : RecursoOfertado.Criar(origemId, codigo, nome);
     }
 
@@ -91,7 +91,7 @@ internal static class LeituraDoAtendimento
 
         Guid origemId = leitor.Identificador(item, "tipoDeficienciaOrigemId", path);
         string codigo = leitor.TextoNaoVazio(item, "tipoDeficienciaCodigo", path, LimitesDoEnvelope.TipoDeficienciaCodigo);
-        string nome = leitor.TextoNaoVazio(item, "tipoDeficienciaNome", path, LimitesDoEnvelope.NomeDeCadastro);
+        string nome = leitor.TextoNaoVazio(item, "tipoDeficienciaNome", path, LimitesDoEnvelope.TipoDeficienciaNome);
         return leitor.Falhou ? null : DeficienciaAtendida.Criar(origemId, codigo, nome);
     }
 }

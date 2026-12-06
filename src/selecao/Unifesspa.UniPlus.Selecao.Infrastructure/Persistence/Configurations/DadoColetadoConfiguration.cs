@@ -77,7 +77,7 @@ public sealed class DadoColetadoConfiguration : IEntityTypeConfiguration<DadoCol
             .HasColumnType("jsonb");
         builder.Property(f => f.OrigemValores).HasMaxLength(TamanhoDoCodigoDeContrato.Maximo).IsRequired();
         builder.Property(f => f.Formato).HasMaxLength(FormaDoItem.FormatoMaxLength);
-        builder.Property(f => f.ClassificacaoProtecao).HasMaxLength(FormaDoItem.ClassificacaoProtecaoMaxLength).IsRequired();
+        builder.Property(f => f.ClassificacaoProtecao).HasMaxLength(CodigoDaClassificacaoDeProtecao.TamanhoMaximo).IsRequired();
         builder.Property(f => f.HipoteseLegal).HasMaxLength(FormaDoItem.HipoteseLegalMaxLength).IsRequired();
         builder.Property(f => f.FinalidadeTratamento).HasMaxLength(FormaDoItem.FinalidadeTratamentoMaxLength).IsRequired();
         builder.Property(f => f.Descricao).HasMaxLength(FormaDoItem.DescricaoDoDadoMaxLength).IsRequired();

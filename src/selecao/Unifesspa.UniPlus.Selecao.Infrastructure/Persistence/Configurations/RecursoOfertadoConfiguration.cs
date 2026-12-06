@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 public sealed class RecursoOfertadoConfiguration : IEntityTypeConfiguration<RecursoOfertado>
@@ -25,7 +26,7 @@ public sealed class RecursoOfertadoConfiguration : IEntityTypeConfiguration<Recu
 
         builder.Property(r => r.RecursoOrigemId).IsRequired();
         builder.Property(r => r.RecursoCodigo).HasMaxLength(50).IsRequired();
-        builder.Property(r => r.RecursoNome).HasMaxLength(300).IsRequired();
+        builder.Property(r => r.RecursoNome).HasMaxLength(TamanhosMaximosDoAtendimento.NomeDoRecurso).IsRequired();
 
         builder.HasIndex(r => new { r.AtendimentoEspecializadoId, r.RecursoOrigemId }).IsUnique()
             .HasDatabaseName("ux_recursos_ofertados_por_atendimento_origem");

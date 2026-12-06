@@ -20025,7 +20025,7 @@
             "title": "Cidade do local de oferta",
             "description": "Cidade do local em que o curso \u00E9 ofertado. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o.",
             "type": "string",
-            "maxLength": 250,
+            "maxLength": 150,
             "readOnly": true
           },
           "regimeDeTurno": {
@@ -20792,13 +20792,13 @@
           },
           "tipoDocumentoCodigo": {
             "title": "Tipo de documento",
-            "description": "C\u00F3digo do tipo de documento no cat\u00E1logo, de 1 a 60 caracteres. A falta n\u00E3o impede salvar o rascunho: o documento \u00E9 v\u00E1lido na forma, e a regra de neg\u00F3cio vale quando a configura\u00E7\u00E3o \u00E9 conferida.",
+            "description": "C\u00F3digo do tipo de documento no cat\u00E1logo, de 1 a 50 caracteres. A falta n\u00E3o impede salvar o rascunho: o documento \u00E9 v\u00E1lido na forma, e a regra de neg\u00F3cio vale quando a configura\u00E7\u00E3o \u00E9 conferida.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsCodigoDeCadastro"
               }
             ],
-            "maxLength": 60
+            "maxLength": 50
           },
           "tipoDocumentoNome": {
             "title": "Nome do tipo de documento",
@@ -20811,7 +20811,7 @@
             "title": "Categoria do tipo de documento",
             "description": "Categoria do tipo de documento no cat\u00E1logo. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o, porque vem do cat\u00E1logo pelo c\u00F3digo.",
             "type": "string",
-            "maxLength": 60,
+            "maxLength": 50,
             "readOnly": true
           },
           "classificacaoProtecao": {
@@ -22124,14 +22124,15 @@
             "description": "Peso da \u00E1rea na nota.",
             "type": "number",
             "minimum": 0,
-            "multipleOf": 0.0001
+            "multipleOf": 0.01,
+            "maximum": 99.99
           },
           "corte": {
             "title": "Corte",
             "description": "Nota de corte da \u00E1rea, quando houver.",
             "type": "number",
             "minimum": 0,
-            "multipleOf": 0.0001,
+            "multipleOf": 0.001,
             "maximum": 1000
           }
         }

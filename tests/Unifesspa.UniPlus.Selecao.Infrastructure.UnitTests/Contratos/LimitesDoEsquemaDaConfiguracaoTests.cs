@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -85,21 +86,22 @@ public sealed class LimitesDoEsquemaDaConfiguracaoTests
         (nameof(CopiaDaOfertaDeCurso.TamanhoMaximoDoNomeDoCurso), CopiaDaOfertaDeCurso.TamanhoMaximoDoNomeDoCurso, Distribuicao, "/properties/cursoNome", true),
         (nameof(CopiaDaOfertaDeCurso.TamanhoMaximoDoGrauDoCurso), CopiaDaOfertaDeCurso.TamanhoMaximoDoGrauDoCurso, Distribuicao, "/properties/cursoGrau", true),
         (nameof(CopiaDaOfertaDeCurso.TamanhoMaximoDoNomeDaUnidadeOfertante), CopiaDaOfertaDeCurso.TamanhoMaximoDoNomeDaUnidadeOfertante, Distribuicao, "/properties/unidadeOfertanteNome", true),
+        (nameof(CopiaDaOfertaDeCurso.TamanhoMaximoDaCidade), CopiaDaOfertaDeCurso.TamanhoMaximoDaCidade, Distribuicao, "/properties/cidadeDoLocalDeOferta", true),
         (nameof(CopiaDaOfertaDeCurso.TamanhoMaximoDoTurno), CopiaDaOfertaDeCurso.TamanhoMaximoDoTurno, Distribuicao, "/properties/turnos/items", true),
         (nameof(LimitesDoEnvelope.CensoReferencia), LimitesDoEnvelope.CensoReferencia, Distribuicao, "/properties/referenciaDemograficaCodigo", true),
         (nameof(LimitesDoEnvelope.ModalidadeCodigo), LimitesDoEnvelope.ModalidadeCodigo, Distribuicao, "/$defs/modalidade/properties/codigo", true),
         (nameof(LimitesDoEnvelope.ModalidadeNome), LimitesDoEnvelope.ModalidadeNome, Distribuicao, "/$defs/modalidade/properties/nome", true),
         (nameof(LimitesDoEnvelope.ModalidadeDescricao), LimitesDoEnvelope.ModalidadeDescricao, Distribuicao, "/$defs/modalidade/properties/descricao", true),
         ($"{nameof(DestinoRemanejamento)}.{nameof(DestinoRemanejamento.CodigoMaxLength)}", DestinoRemanejamento.CodigoMaxLength, "ordem-de-remanejamento.schema.json", "/properties/destinoFinalCodigo", true),
-        // O nome do cadastro vem de colunas de 200 caracteres; o codec guarda a cópia em coluna de 300, folga que o esquema não usa.
-        ($"{nameof(LimitesDoEnvelope.NomeDeCadastro)} (condição)", LimitesDoEnvelope.NomeDeCadastro, Atendimento, "/$defs/condicao/properties/condicaoNome", false),
-        ($"{nameof(LimitesDoEnvelope.NomeDeCadastro)} (recurso)", LimitesDoEnvelope.NomeDeCadastro, Atendimento, "/$defs/recurso/properties/recursoNome", false),
-        ($"{nameof(LimitesDoEnvelope.NomeDeCadastro)} (deficiência)", LimitesDoEnvelope.NomeDeCadastro, Atendimento, "/$defs/tipoDeficiencia/properties/tipoDeficienciaNome", false),
+        (nameof(LimitesDoEnvelope.CondicaoNome), LimitesDoEnvelope.CondicaoNome, Atendimento, "/$defs/condicao/properties/condicaoNome", true),
+        (nameof(LimitesDoEnvelope.RecursoNome), LimitesDoEnvelope.RecursoNome, Atendimento, "/$defs/recurso/properties/recursoNome", true),
+        (nameof(LimitesDoEnvelope.TipoDeficienciaNome), LimitesDoEnvelope.TipoDeficienciaNome, Atendimento, "/$defs/tipoDeficiencia/properties/tipoDeficienciaNome", true),
     ];
 
     public static TheoryData<string> Constantes => [.. Paridades.Select(static p => p.Constante)];
 
     [Theory]
+    [InlineData("dados_dos_formularios", "classificacao_protecao", CodigoDaClassificacaoDeProtecao.TamanhoMaximo)]
     [InlineData("certames_divulgados", "nome_ordenacao", DocumentoDoRascunho.NomeMaxLength)]
     [InlineData("certames_divulgados", "nome", DocumentoDoRascunho.NomeMaxLength)]
     public void Coluna_LimiteDaOrigem_EIgual(string tabela, string coluna, int limite) =>

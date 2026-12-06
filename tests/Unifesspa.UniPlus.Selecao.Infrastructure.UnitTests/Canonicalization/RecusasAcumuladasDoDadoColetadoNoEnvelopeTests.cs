@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
@@ -103,6 +104,24 @@ public sealed class RecusasAcumuladasDoDadoColetadoNoEnvelopeTests
         JsonObject campo = ComTipoDeCampoDesconhecido();
         campo["classificacaoProtecao"] = "CLASSIFICACAO_FORA";
         Conferir(Padrao, campo, (Item + ".tipoDeCampo", Malformado), (Item + ".classificacaoProtecao", DadoColetadoErrorCodes.ClassificacaoProtecaoInvalida));
+    }
+
+    [Fact]
+    public void LerDadosColetados_ClassificacaoNoLimite_ConfereValor()
+    {
+        JsonObject campo = Campo();
+        campo["classificacaoProtecao"] = new string('A', CodigoDaClassificacaoDeProtecao.TamanhoMaximo);
+        Conferir(Padrao, campo, (Item + ".classificacaoProtecao", DadoColetadoErrorCodes.ClassificacaoProtecaoInvalida));
+    }
+
+    [Fact]
+    public void LerDadosColetados_ClassificacaoAcimaDoLimite_RecusaTamanho()
+    {
+        int limite = CodigoDaClassificacaoDeProtecao.TamanhoMaximo;
+        JsonObject campo = Campo();
+        campo["classificacaoProtecao"] = new string('A', limite + 1);
+        IReadOnlyList<FieldError> causas = Conferir(Padrao, campo, (null, Malformado));
+        causas[0].Error.Message.Should().Contain("dadosDosFormularios[0].classificacaoProtecao").And.Contain($"{limite + 1} caracteres").And.Contain($"no máximo {limite}");
     }
 
     [Fact]
