@@ -64,8 +64,8 @@ internal sealed class AcervoDosModelosDeTeste(ConfiguracaoDbFixture banco, Minio
         return arquivo;
     }
 
-    public Task CopiarAsync(UniPlusDbContext db, Guid modeloId) => CopiaDosArquivosDoModeloHandler.Handle(
-        new ModeloDeDocumentoAtivadoEvent(modeloId, Relogio.GetUtcNow()), new ModeloDeDocumentoRepository(db),
+    public Task CopiarAsync(UniPlusDbContext db, Guid modeloId, Guid arquivoId) => CopiaDoArquivoDoModeloHandler.Handle(
+        new CopiaDoArquivoDoModeloSolicitadaEvent(modeloId, arquivoId, Relogio.GetUtcNow()), new ModeloDeDocumentoRepository(db),
         new AcervoDosModelosService(() => _storage.Bucketes, _storage.Opcoes,
             Options.Create(new AcervoPublicoOptions { Bucket = MinioContainerFixture.BucketDoAcervoPublico })), Relogio, default);
 

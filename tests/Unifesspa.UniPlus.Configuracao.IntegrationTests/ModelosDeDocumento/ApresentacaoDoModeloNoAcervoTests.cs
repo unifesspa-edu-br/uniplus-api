@@ -30,7 +30,7 @@ public sealed class ApresentacaoDoModeloNoAcervoTests(ConfiguracaoDbFixture banc
         ArquivoDoModeloDeDocumento arquivo = await _acervo.ConfirmarAsync(modelo, formato);
         modelo.Ativar(AcervoDosModelosDeTeste.Relogio).IsSuccess.Should().BeTrue();
         await db.SaveChangesAsync();
-        await _acervo.CopiarAsync(db, modelo.Id);
+        await _acervo.CopiarAsync(db, modelo.Id, arquivo.Id);
         using HttpResponseMessage resposta = await AcervoDosModelosDeTeste.LerAsync(_acervo.Endereco(arquivo));
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         (await resposta.Content.ReadAsByteArrayAsync()).Should().Equal(AcervoDosModelosDeTeste.Conteudo);

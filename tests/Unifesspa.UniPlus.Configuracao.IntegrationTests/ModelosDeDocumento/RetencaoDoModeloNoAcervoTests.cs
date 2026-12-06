@@ -28,7 +28,7 @@ public sealed class RetencaoDoModeloNoAcervoTests(ConfiguracaoDbFixture banco, M
         if (retirar) await _acervo.ConfirmarAsync(modelo, "DOCX");
         modelo.Ativar(AcervoDosModelosDeTeste.Relogio).IsSuccess.Should().BeTrue();
         await db.SaveChangesAsync();
-        await _acervo.CopiarAsync(db, modelo.Id);
+        await _acervo.CopiarAsync(db, modelo.Id, arquivo.Id);
         AlterarModelo(modelo, arquivo, retirar);
         await db.SaveChangesAsync();
         using HttpResponseMessage resposta = await AcervoDosModelosDeTeste.LerAsync(_acervo.Endereco(arquivo));

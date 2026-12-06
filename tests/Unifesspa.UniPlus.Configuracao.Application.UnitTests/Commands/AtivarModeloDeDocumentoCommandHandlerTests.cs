@@ -46,7 +46,7 @@ public sealed class AtivarModeloDeDocumentoCommandHandlerTests
         _repository.ObterPorIdAsync(modelo.Id, Arg.Any<CancellationToken>()).Returns(modelo);
         _repository.ObterAtivoDoTipoAsync(_tipo, Arg.Any<CancellationToken>()).Returns(anterior);
         (Result result, IEnumerable<object> eventos) = await AtivarModeloDeDocumentoCommandHandler.Handle(new(modelo.Id), _repository, _unitOfWork, TimeProvider.System, CancellationToken.None);
-        eventos.Should().ContainSingle().Which.Should().BeOfType<ModeloDeDocumentoAtivadoEvent>();
+        eventos.Should().ContainSingle().Which.Should().BeOfType<CopiaDoArquivoDoModeloSolicitadaEvent>();
         result.IsSuccess.Should().BeTrue();
         modelo.Situacao.Should().Be(SituacaoDoModeloDeDocumento.Ativo);
         anterior.Situacao.Should().Be(SituacaoDoModeloDeDocumento.Inativo);
