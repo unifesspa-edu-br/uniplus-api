@@ -110,6 +110,16 @@ public sealed class EnvelopeCodecRecusaExigenciasDocumentaisTests
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
     }
 
+    [Fact]
+    public void ExigenciaSemRegra_EnvelopeMalformado()
+    {
+        VersaoConfiguracao versao = ProcessoComDuasExigenciasDeTeste.PublicarComEnvelopeAdulterado(envelope =>
+            envelope["regrasDeComprovacao"]!.AsArray().Clear());
+        Result<EnvelopeReidratado> resultado = new EnvelopeCodec().Reidratar(versao);
+        resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
+        resultado.Error.Message.Should().Contain("Uma exigência documental não está associada a uma regra de documento");
+    }
+
     private static void DuplicarOIdDaPrimeiraExigencia(JsonObject envelope)
     {
         JsonArray exigencias = envelope["documentosExigidos"]!["exigencias"]!.AsArray();

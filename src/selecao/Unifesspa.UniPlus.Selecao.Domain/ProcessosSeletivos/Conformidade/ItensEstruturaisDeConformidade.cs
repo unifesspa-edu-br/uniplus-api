@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Prazos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
@@ -95,7 +96,27 @@ internal static class ItensEstruturaisDeConformidade
             "Base legal das exigências documentais",
             Services.ValidadorBaseLegalExigencias.TodasResolvidas(configuracao.Exigencias.DocumentosExigidos)
                 && GruposComConsequenciaTemBaseLegalResolvida(configuracao)),
+        ItemDosDocumentosSemRegra(configuracao),
     ];
+
+    private static ItemConformidade ItemDosDocumentosSemRegra(ConfiguracaoDeclarada configuracao)
+    {
+        const string mensagem = "Documentos exigidos citados por uma regra de documento";
+        IReadOnlyList<DocumentoExigido> pendentes = configuracao.Origem.TemParteRecusadaEm(PartesRecusadasDasExigencias.ListaDasRegras)
+            ? [] : configuracao.Exigencias.DocumentosSemRegraDeDocumento();
+        string descricao = pendentes.Count == 0 ? mensagem : $"{mensagem} (sem regra: {DescreverDocumentos(pendentes)}). Cite cada documento numa regra de documento, inclusive o opcional; para documento opcional, declare também na exigência a consequência «{ConsequenciaDoDescumprimento.SemEfeitoNoResultado.Rotulo()}»";
+        return new ItemConformidade("exigencia_sem_regra_de_documento", DimensaoConformidade.ExigenciasDocumentais, descricao, pendentes.Count == 0);
+    }
+
+    private static string DescreverDocumentos(IReadOnlyList<DocumentoExigido> documentos) =>
+        string.Join("; ", documentos.Select(documento => DescreverDocumento(documento,
+            documentos.Count(outro => outro.TipoDocumentoOrigemId == documento.TipoDocumentoOrigemId) > 1)));
+
+    private static string DescreverDocumento(DocumentoExigido documento, bool repetido)
+    {
+        string chave = CaracteresInvisiveis.ParaEco(documento.Chave.Valor, TextoCongelado.TamanhoMaximoEcoado);
+        return $"{DescreverCodigoENome(documento.TipoDocumentoCodigo, documento.TipoDocumentoNome)}{(repetido ? $" ({chave})" : string.Empty)}";
+    }
 
     // O processo declara se aplica o FADA; a ausência da configuração não significa mais "sem FADA".
     // Declaração e configuração também precisam concordar: o EF hidrata a linha sem passar por DefinirFada.
@@ -205,7 +226,10 @@ internal static class ItensEstruturaisDeConformidade
             pendentes.Count == 0);
 
     internal static string DescreverGrupoAreaEnem(GrupoAreaEnemSnapshot grupo) =>
-        $"{CaracteresInvisiveis.ParaEco(grupo.Codigo, TextoCongelado.TamanhoMaximoEcoado)} — {CaracteresInvisiveis.ParaEco(grupo.Rotulo, TextoCongelado.TamanhoMaximoEcoado)}";
+        DescreverCodigoENome(grupo.Codigo, grupo.Rotulo);
+
+    private static string DescreverCodigoENome(string codigo, string nome) =>
+        $"{CaracteresInvisiveis.ParaEco(codigo, TextoCongelado.TamanhoMaximoEcoado)} — {CaracteresInvisiveis.ParaEco(nome, TextoCongelado.TamanhoMaximoEcoado)}";
 
     /// <summary>
     /// Vazio quando não há quadro: a falta dele já é o item da resolução, e dois vermelhos pela

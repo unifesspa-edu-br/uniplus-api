@@ -61,6 +61,7 @@ internal static class ItensDoChecklistDoEnvelopeFechado
         "taxa_inscricao_nao_declarada",
         "taxa_inscricao_sem_fundamento_de_isencao",
         "exigencias_base_legal_nao_resolvida",
+        "exigencia_sem_regra_de_documento",
         "exigencia_prazo_de_emissao_escolhido",
         "exigencia_validade_escolhida",
         "exigencia_condicao_cita_dado_conhecido",
