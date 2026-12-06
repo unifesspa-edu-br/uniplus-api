@@ -103,7 +103,7 @@ internal static class ItensEstruturaisDeConformidade
     private static string DescreverDocumento(DocumentoExigido documento, bool repetido)
     {
         string chave = CaracteresInvisiveis.ParaEco(documento.Chave.Valor, TextoCongelado.TamanhoMaximoEcoado);
-        return $"{TextoCodigoENome.Descrever(documento.TipoDocumentoCodigo, documento.TipoDocumentoNome)}{(repetido ? $" ({chave})" : string.Empty)}";
+        return $"{DescreverCodigoENome(documento.TipoDocumentoCodigo, documento.TipoDocumentoNome)}{(repetido ? $" ({chave})" : string.Empty)}";
     }
 
     // O processo declara se aplica o FADA; a ausência da configuração não significa mais "sem FADA".
@@ -214,7 +214,10 @@ internal static class ItensEstruturaisDeConformidade
             pendentes.Count == 0);
 
     internal static string DescreverGrupoAreaEnem(GrupoAreaEnemSnapshot grupo) =>
-        TextoCodigoENome.Descrever(grupo.Codigo, grupo.Rotulo);
+        DescreverCodigoENome(grupo.Codigo, grupo.Rotulo);
+
+    private static string DescreverCodigoENome(string codigo, string nome) =>
+        $"{CaracteresInvisiveis.ParaEco(codigo, TextoCongelado.TamanhoMaximoEcoado)} — {CaracteresInvisiveis.ParaEco(nome, TextoCongelado.TamanhoMaximoEcoado)}";
 
     /// <summary>
     /// Vazio quando não há quadro: a falta dele já é o item da resolução, e dois vermelhos pela

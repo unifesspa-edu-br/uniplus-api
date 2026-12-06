@@ -51,7 +51,7 @@ internal static class ProtecaoDasExigencias
                 && !configuracao.Coleta.Campos.Any(campo => string.Equals(campo.DadoCodigo, dado.Codigo, StringComparison.Ordinal)))
             .Select(dado => new FieldError($"{CaminhosDasExigencias.DaExigencia(posicao)}.dadosComprovados[{dado.Indice}]",
                 new DomainError(DocumentoExigido.DadoComprovadoForaDoProcesso,
-                    $"A exigência do documento '{exigencia.TipoDocumentoCodigo}' ({exigencia.TipoDocumentoNome}) comprova um dado que o processo não coleta nem calcula. Inclua o dado num formulário, cadastre o cálculo dele ou retire-o dos dados comprovados da exigência."), dado.Codigo));
+                    $"A exigência do documento {TextoCodigoENome.Descrever(exigencia.TipoDocumentoCodigo, exigencia.TipoDocumentoNome)} comprova um dado que o processo não coleta nem calcula. Inclua o dado num formulário, cadastre o cálculo dele ou retire-o dos dados comprovados da exigência."), dado.Codigo));
 
     internal static IReadOnlyList<FieldError> RecusasDaProtecaoDasExigencias(
         ConfiguracaoDeclarada configuracao, ProtecaoVigenteDasExigencias? protecao) =>
@@ -95,7 +95,7 @@ internal static class ProtecaoDasExigencias
         return maisProtegido is { } decisivo && classificacao < decisivo.Nivel
             ? new FieldError(CaminhosDasExigencias.DaExigencia(posicao), new DomainError(
                 ProcessoSeletivoErrorCodes.ExigenciaMenosProtegidaQueDadoComprovado,
-                $"A exigência do tipo de documento '{exigencia.TipoDocumentoCodigo}' ({exigencia.TipoDocumentoNome}) é {ClassificacoesDeProtecao.ParaTokenCanonico(classificacao)} "
+                $"A exigência do tipo de documento {TextoCodigoENome.Descrever(exigencia.TipoDocumentoCodigo, exigencia.TipoDocumentoNome)} é {ClassificacoesDeProtecao.ParaTokenCanonico(classificacao)} "
                 + $"e comprova o dado '{decisivo.Codigo}', que é {ClassificacoesDeProtecao.ParaTokenCanonico(decisivo.Nivel)}. "
                 + "Exija um tipo de documento com ao menos essa proteção ou retire o dado da exigência."), decisivo.Codigo)
             : null;
