@@ -208,7 +208,9 @@ public static class PonteiroNoDocumento
                 $"O campo '{campo}' aponta um item de lista por '{indice}', que não é a posição canônica dele.", nameof(campo));
 
     private static string ListaNaOrigem(string lista) =>
-        lista.StartsWith("distribuicaoVagas[", StringComparison.Ordinal) && lista.EndsWith(".modalidadeIds", StringComparison.Ordinal)
+        lista == "classificacao.criterios"
+            ? "classificacao.criteriosDeDesempate"
+            : lista.StartsWith("distribuicaoVagas[", StringComparison.Ordinal) && lista.EndsWith(".modalidadeIds", StringComparison.Ordinal)
             ? string.Concat(lista.AsSpan(0, lista.Length - ".modalidadeIds".Length), ".modalidades")
             : lista;
 

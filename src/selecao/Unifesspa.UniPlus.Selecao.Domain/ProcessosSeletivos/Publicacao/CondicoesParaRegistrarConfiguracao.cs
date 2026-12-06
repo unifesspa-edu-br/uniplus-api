@@ -49,7 +49,7 @@ internal static class CondicoesParaRegistrarConfiguracao
         Conferencia.Unica("distribuicaoVagas", static (configuracao, _) => PendenciasDaDistribuicaoDeVagas.PendenciaDasCotasDaLeiEntreOfertas(configuracao)),
         new(static (configuracao, _) => ExclusividadeEntreCotaEAcaoAfirmativa.PendenciaDaExclusividadeEntreCotaEAcaoAfirmativa(configuracao)),
         Conferencia.Unica("coleta", static (configuracao, _) => PendenciasDosDados.PendenciaDoGrafoConjunto(configuracao)),
-        Conferencia.Unica("classificacao", static (configuracao, _) => PendenciasDoDesempate.PendenciaDosCriteriosDesempate(configuracao)),
+        new(static (configuracao, _) => PendenciasDoDesempate.RecusasDosCriteriosDesempate(configuracao)),
     ];
 
     internal static IReadOnlyList<FieldError> Causas(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros)
