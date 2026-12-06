@@ -25,7 +25,19 @@ public sealed class ModelosPublicosController(IQueryBus queries, IOptions<JsonOp
     [ProducesResponseType(StatusCodes.Status406NotAcceptable)]
     public async Task<IActionResult> Listar([FromHeader(Name = "If-None-Match")] string? ifNoneMatch, CancellationToken cancellationToken)
     {
-        IReadOnlyList<ModeloPublicoDto> modelos = await queries.Send(new ListarModelosPublicos(), cancellationToken).ConfigureAwait(false);
+        ListaPublicaDeModelos lista = await queries.Send(new ListarModelosPublicos(), cancellationToken).ConfigureAwait(false);
+        return lista.CopiaPendente ? RespostaComCopiaPendente(lista.Modelos) : RespostaCompleta(lista.Modelos, ifNoneMatch);
+    }
+
+    private OkObjectResult RespostaComCopiaPendente(IReadOnlyList<ModeloPublicoDto> modelos)
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.Remove("ETag");
+        return Ok(modelos);
+    }
+
+    private IActionResult RespostaCompleta(IReadOnlyList<ModeloPublicoDto> modelos, string? ifNoneMatch)
+    {
         byte[] conteudo = JsonSerializer.SerializeToUtf8Bytes(modelos, json.Value.JsonSerializerOptions);
         string selo = $"\"{Convert.ToHexStringLower(SHA256.HashData(conteudo))}\"";
         Response.Headers.CacheControl = "no-cache";
