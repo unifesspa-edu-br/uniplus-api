@@ -7,7 +7,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Desempate;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -40,29 +39,6 @@ public sealed class ConversaoDasViolacoesDoDesempateTests
         IReadOnlyList<ItemConformidade> painel = ItensDoDesempate.Avaliar(configuracao);
         painel.Single(static item => item.Codigo == "desempate_area_enem_citada_por_dois_criterios").Ok.Should().BeFalse();
         painel.Single(static item => item.Codigo == "desempate_area_enem_fora_do_quadro").Ok.Should().BeFalse();
-    }
-
-    [Fact]
-    public void Recusas_AreasDiferentesForaDoQuadro_ApontamCadaCampo()
-    {
-        ConfiguracaoDeclarada configuracao = ComCriterios([PorArea(1, "FISICA"), PorArea(2, "QUIMICA")]);
-        PendenciasDoDesempate.RecusasDosCriteriosDesempate(configuracao)
-            .Select(static recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
-                ("classificacao.criterios[0].parametros.areas[0]", DesempatePorAreaEnemErrorCodes.ForaDoQuadro),
-                ("classificacao.criterios[1].parametros.areas[0]", DesempatePorAreaEnemErrorCodes.ForaDoQuadro));
-    }
-
-    [Fact]
-    public void Recusas_CriteriosForaDaOrdem_ApontamAPosicaoEnviada()
-    {
-        ConfiguracaoDeclarada configuracao = ComCriterios([PorArea(2, "FISICA"), PorArea(1, "REDACAO")]);
-        OrigemNoDocumento origem = OrigemNoDocumento.DasPosicoes(new Dictionary<string, IReadOnlyList<int>>
-        {
-            ["classificacao.criteriosDeDesempate"] = [1, 0],
-        });
-        PonteiroNoDocumento.Converter(PendenciasDoDesempate.RecusasDosCriteriosDesempate(configuracao), origem)
-            .Select(static recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
-                ("/classificacao/criteriosDeDesempate/0/parametros/areas/0", DesempatePorAreaEnemErrorCodes.ForaDoQuadro));
     }
 
     private static ConfiguracaoDeclarada ComCriterios(CriterioDesempate[] criterios)

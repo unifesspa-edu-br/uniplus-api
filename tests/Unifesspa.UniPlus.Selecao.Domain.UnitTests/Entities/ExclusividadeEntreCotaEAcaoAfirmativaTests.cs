@@ -51,7 +51,7 @@ public sealed class ExclusividadeEntreCotaEAcaoAfirmativaTests
     {
         ProcessoSeletivo processo = ProcessoComCotaEAcaoAfirmativa(CotaDaLei, Exige(("INDIGENA", true)), acaoAfirmativa);
 
-        DomainError recusa = ExclusividadeEntreCotaEAcaoAfirmativa.PendenciaDaExclusividadeEntreCotaEAcaoAfirmativa(processo.Declaracao())[0].Error;
+        DomainError recusa = ExclusividadeEntreCotaEAcaoAfirmativa.RecusasDaExclusividadeEntreCotaEAcaoAfirmativa(processo.Declaracao())[0].Error;
 
         recusa.Code.Should().Be(ProcessoSeletivoErrorCodes.CotaEAcaoAfirmativaDerivaveisJuntas);
         recusa.Message.Should().Contain($"ação afirmativa {acaoAfirmativa} —").And.Contain("pessoa com deficiência");
@@ -65,7 +65,7 @@ public sealed class ExclusividadeEntreCotaEAcaoAfirmativaTests
             (ModalidadesFederaisLei12711.AcPcd, ReservaParaPessoaComDeficiencia),
             (AcaoAfirmativaInstitucional, Exige(("INDIGENA", true))));
 
-        DomainError recusa = ExclusividadeEntreCotaEAcaoAfirmativa.PendenciaDaExclusividadeEntreCotaEAcaoAfirmativa(processo.Declaracao())[0].Error;
+        DomainError recusa = ExclusividadeEntreCotaEAcaoAfirmativa.RecusasDaExclusividadeEntreCotaEAcaoAfirmativa(processo.Declaracao())[0].Error;
 
         recusa!.Message.Should().Contain($"ação afirmativa {AcaoAfirmativaInstitucional} —")
             .And.NotContain($"ação afirmativa {ModalidadesFederaisLei12711.AcPcd} —");

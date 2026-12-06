@@ -198,21 +198,21 @@ public static class PonteiroNoDocumento
     // A parte que o congelamento acrescentou não está no documento: o ponteiro termina na lista dela.
     private static bool SemOrigemNoDocumento(string campo, int abre, string indice, OrigemNoDocumento origem) =>
         int.TryParse(indice, NumberStyles.None, CultureInfo.InvariantCulture, out int posicaoCanonica)
-        && !origem.TemPosicaoDeOrigem(ListaNaOrigem(campo[..abre]), posicaoCanonica);
+        && !origem.TemPosicaoDeOrigem(ListaNaOrigem(campo[..abre], origem), posicaoCanonica);
 
     // A lista se nomeia pelo trecho do campo antes do colchete, que já traz a posição canônica de cada item do caminho.
     private static string PosicaoDeOrigem(string campo, int abre, string indice, OrigemNoDocumento origem) =>
         int.TryParse(indice, NumberStyles.None, CultureInfo.InvariantCulture, out int posicaoCanonica)
-            ? origem.PosicaoDeOrigem(ListaNaOrigem(campo[..abre]), posicaoCanonica).ToString(CultureInfo.InvariantCulture)
+            ? origem.PosicaoDeOrigem(ListaNaOrigem(campo[..abre], origem), posicaoCanonica).ToString(CultureInfo.InvariantCulture)
             : throw new ArgumentException(
                 $"O campo '{campo}' aponta um item de lista por '{indice}', que não é a posição canônica dele.", nameof(campo));
 
-    private static string ListaNaOrigem(string lista) =>
-        lista == "classificacao.criterios"
-            ? "classificacao.criteriosDeDesempate"
-            : lista.StartsWith("distribuicaoVagas[", StringComparison.Ordinal) && lista.EndsWith(".modalidadeIds", StringComparison.Ordinal)
-            ? string.Concat(lista.AsSpan(0, lista.Length - ".modalidadeIds".Length), ".modalidades")
-            : lista;
+    private static string ListaNaOrigem(string lista, OrigemNoDocumento origem)
+    {
+        if (origem.TemLista(lista)) return lista;
+        (string semIndices, List<string> indices) = SemIndices(lista, OrigemNoDocumento.Identidade);
+        return ComIndices(Nomes.GetValueOrDefault(semIndices, NomeDaListaRenomeada(semIndices)), indices);
+    }
 
     private static string ComIndices(string nome, List<string> indices)
     {

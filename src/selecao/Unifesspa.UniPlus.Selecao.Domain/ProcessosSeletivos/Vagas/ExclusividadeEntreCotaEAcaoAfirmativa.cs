@@ -28,10 +28,9 @@ internal static class ExclusividadeEntreCotaEAcaoAfirmativa
     /// dois valores. O derivado booleano é escalar.
     /// A regra sem cláusula, como a da ampla concorrência, vale sempre.
     /// </remarks>
-    internal static IReadOnlyList<FieldError> PendenciaDaExclusividadeEntreCotaEAcaoAfirmativa(ConfiguracaoDeclarada configuracao)
+    internal static IReadOnlyList<FieldError> RecusasDaExclusividadeEntreCotaEAcaoAfirmativa(ConfiguracaoDeclarada configuracao)
     {
-        List<ModalidadeNaOferta> modalidades = [.. ModalidadeNaOferta.Ocorrencias(configuracao.Vagas.DistribuicaoVagas, configuracao.Origem)
-            .DistinctBy(static ocorrencia => ocorrencia.Modalidade.Codigo, StringComparer.Ordinal)];
+        List<ModalidadeNaOferta> modalidades = [.. ModalidadeNaOferta.PrimeirasPorCodigo(ModalidadeNaOferta.Ocorrencias(configuracao.Vagas.DistribuicaoVagas, configuracao.Origem))];
         HashSet<string> dados = DadosMultivalorados(configuracao);
         return [.. modalidades.Where(static ocorrencia => ocorrencia.Modalidade.NaturezaLegal == NaturezaLegalModalidade.CotaReservada)
             .SelectMany(cota => AcoesQuePodemValerJuntas(modalidades, cota, dados))];

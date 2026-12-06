@@ -171,6 +171,8 @@ public sealed record OrigemNoDocumento
             blocos.SelectMany(static bloco => bloco._posicoesDasPartes).ToDictionary(static parte => parte.Key, static parte => parte.Value, ReferenceEqualityComparer.Instance));
     }
 
+    internal bool TemLista(string lista) => _posicoesDeOrigem.ContainsKey(lista);
+
     /// <summary>
     /// Se o documento recebido trouxe o item que a declaração entrega na posição canônica dada. Falso só quando a origem guarda a lista
     /// e aquela posição não veio do documento: a parte que o congelamento acrescentou. A posição fora da lista é defeito de quem a emitiu.

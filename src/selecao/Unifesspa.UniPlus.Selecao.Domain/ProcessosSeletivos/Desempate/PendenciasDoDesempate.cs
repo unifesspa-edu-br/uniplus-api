@@ -11,7 +11,7 @@ public static class PendenciasDoDesempate
     /// reidratação as recusam, e a publicação não as repete.
     /// </summary>
     internal static IReadOnlyList<FieldError> RecusasDosCriteriosDesempate(ConfiguracaoDeclarada configuracao) =>
-        [.. RegrasDoDesempate.ConverterViolacoesEmRecusas(
-            RegrasDoDesempate.ConferirDesempatePorAreaParaPublicar(configuracao), configuracao.Avaliacao.Classificacao)
+        [.. RegrasDoDesempate.AnexarAreasAceitas(
+            RegrasDoDesempate.ConverterViolacoesEmRecusas(RegrasDoDesempate.ConferirDesempatePorAreaParaPublicar(configuracao)), configuracao.Avaliacao.Classificacao)
             .Select(static recusa => recusa.NoCaminhoDoItem("classificacao"))];
 }
