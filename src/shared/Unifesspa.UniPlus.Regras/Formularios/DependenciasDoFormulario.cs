@@ -16,16 +16,19 @@ public sealed class DependenciasDoFormulario
     private readonly IReadOnlyDictionary<string, int> _posicoes;
     private readonly IReadOnlySet<string> _conhecidosAntes;
     private readonly IReadOnlyDictionary<string, IReadOnlyCollection<string>> _derivacoes;
+    private readonly IReadOnlySet<string> _camposDeMembros;
     private readonly Dictionary<string, long?> _conhecidoEm = new(StringComparer.Ordinal);
 
     private DependenciasDoFormulario(
         IReadOnlyDictionary<string, int> posicoes,
         IReadOnlySet<string> conhecidosAntes,
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes)
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes,
+        IReadOnlySet<string> camposDeMembros)
     {
         _posicoes = posicoes;
         _conhecidosAntes = conhecidosAntes;
         _derivacoes = derivacoes;
+        _camposDeMembros = camposDeMembros;
     }
 
     /// <param name="posicoes">A posição de cada campo do formulário, na ordem de coleta.</param>
@@ -34,18 +37,28 @@ public sealed class DependenciasDoFormulario
     public static DependenciasDoFormulario Criar(
         IReadOnlyDictionary<string, int> posicoes,
         IReadOnlySet<string> conhecidosAntes,
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes)
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes) =>
+        Criar(posicoes, conhecidosAntes, derivacoes, new HashSet<string>(StringComparer.Ordinal));
+
+    internal static DependenciasDoFormulario Criar(
+        IReadOnlyDictionary<string, int> posicoes, IReadOnlySet<string> conhecidosAntes,
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes, IReadOnlySet<string> camposDeMembros)
     {
         ArgumentNullException.ThrowIfNull(posicoes);
         ArgumentNullException.ThrowIfNull(conhecidosAntes);
         ArgumentNullException.ThrowIfNull(derivacoes);
-        return new DependenciasDoFormulario(posicoes, conhecidosAntes, derivacoes);
+        return new DependenciasDoFormulario(posicoes, conhecidosAntes, derivacoes, camposDeMembros);
     }
 
     /// <summary>Se uma regra na posição dada pode citar o dado, e por que não, quando não pode.</summary>
     public RecusaDeCitacao? Conferir(string citado, long posicaoDoCitante)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(citado);
+        if (_camposDeMembros.Contains(citado) && !_conhecidosAntes.Contains(citado))
+        {
+            return RecusaDeCitacao.DadoNaoConhecido;
+        }
+
         return ConhecidoEm(citado, []) switch
         {
             null => RecusaDeCitacao.DadoNaoConhecido,

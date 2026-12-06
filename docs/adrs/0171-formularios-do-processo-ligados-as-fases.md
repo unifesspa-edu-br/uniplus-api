@@ -140,3 +140,15 @@ O dado já coletado mantém a proteção da recópia do catálogo, e sua retirad
 O painel do rascunho simula essa recópia em memória, sem gravar. A recusa sobre parte que a recópia acrescentou aponta a lista do formulário no documento (`/formularios/k/itens`); a parte que o documento já trazia mantém a posição dela nele.
 
 A reconferência do conjunto não roda quando a leitura recusou parte do formulário que o guarda ou da lista de formulários: o dado que a leitura tirou do formulário não seria reposto para repetir a recusa que a leitura já deu.
+
+## Emenda 8 (2026-12-05) — dados calculados nas regras do formulário
+
+**Decisão.** O modelo pode citar dado calculado do catálogo. O modelo de inscrição recusa o dado conhecido só depois da inscrição com `ModeloFormulario.DadoConhecidoDepoisDaInscricao`; a recusa `GrafoFormulario.CitaAtributoDoCandidato` deixa de existir. No processo, o dado precisa ser calculado e conhecido até o formulário, depois das respostas de que depende. Uma dependência pode ser outro dado calculado.
+
+Na aplicação do modelo, as recusas independentes são somadas nesta ordem: dado inexistente no catálogo; valor não ofertado; dado que o processo não calcula; dado conhecido só em fase posterior; citação antes das respostas necessárias. A última inclui resumo citado antes do grupo e círculo de dependências. A recusa de dado que o processo não calcula dispensa as conferências posteriores para esse dado. Se a fase do catálogo não consta do cronograma ou o formulário não tem fase, a conferência da fase fica para a publicação ([ADR-0173](0173-regras-da-configuracao-sobre-declaracoes-parciais.md)).
+
+A modalidade de concorrência citada em regra é a união das modalidades das opções escolhidas (UNI-REQ-0164). A modalidade da segunda opção (`MODALIDADE_SEGUNDA_OPCAO`) é citável à parte, depende da modalidade e só existe em processo com duas opções. Ela é calculada antes da avaliação do formulário; sem segunda opção escolhida, é não informada. Um círculo de dependências é recusado. O resumo de grupo repetível ocupa a posição do grupo e pode ser citado depois dele.
+
+Valores conhecidos de modalidade, modalidade da convocação, opções do processo ou do catálogo podem aparecer em mensagem como “código — nome”, ampliando a exceção à [ADR-0022](0022-contrato-rest-canonico-umbrella.md). Valor fora da lista conhecida não é repetido: a mensagem aponta o campo e lista as opções aceitas.
+
+**Consequências.** Dados calculados e resumos cadastrados podem ser citados conforme essas condições. A gravação direta do formulário do processo ainda não reconhece o resumo de grupo; a publicação confere o conjunto. A semente da habilitação cita a modalidade da convocação. A mensagem de valor fora do domínio no validador de predicados ainda precisa ser ajustada à decisão acima.
