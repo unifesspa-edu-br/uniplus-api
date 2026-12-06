@@ -56,7 +56,7 @@ public static class ConferenciaDaOfertaDeVagas
             : null;
 
     private static DomainError? RegraDeAplicabilidadeDivergente(IReadOnlyList<DistribuicaoDeVagasDaOferta> ofertas) =>
-        RegrasDaDistribuicaoDeVagas.RegraDeAplicabilidadeDivergente(ofertas.SelectMany(static oferta => oferta.Modalidades));
+        RegrasDasModalidadesNasOfertas.RegraDeAplicabilidadeDivergente(ofertas.SelectMany(static oferta => oferta.Modalidades));
 
     private static DomainError? OpcoesDeCursoAcimaDasOfertas(IReadOnlyList<DistribuicaoDeVagasDaOferta> ofertas, int? numeroDeOpcoesDeCurso) =>
         RegrasDaDistribuicaoDeVagas.OpcoesDeCursoAcimaDasOfertas(numeroDeOpcoesDeCurso, ofertas.Count)

@@ -76,7 +76,7 @@ public sealed class ExclusividadeEntreCotaEAcaoAfirmativaTests
     {
         ProcessoSeletivo processo = ProcessoComCotaEAcaoAfirmativa(CotaDaLei, RegraAntigaDaReserva, ModalidadesFederaisLei12711.AcPcd);
 
-        DomainError? incoerente = RegrasDaDistribuicaoDeVagas.RegraIncoerenteComANatureza(processo.Declaracao().Vagas.DistribuicaoVagas);
+        DomainError? incoerente = RegrasDasModalidadesNasOfertas.RegraIncoerenteComANatureza(processo.Declaracao().Vagas.DistribuicaoVagas);
 
         incoerente!.Code.Should().Be(ProcessoSeletivoErrorCodes.RegraIncoerenteComANatureza);
         incoerente.Message.Should().Contain(ModalidadesFederaisLei12711.AcPcd);
