@@ -49,6 +49,7 @@ public sealed class RecusasDeAssuntosMisturadosTests
         causas.Select(c => (c.Field, c.Error.Code)).Should().Equal(
             ("documentosExigidos.exigencias[0].dadosComprovados[0]", DocumentoExigido.DadoComprovadoForaDoProcesso),
             ("documentosExigidos.exigencias[1]", ProcessoSeletivoErrorCodes.ExigenciaMenosProtegidaQueDadoComprovado),
+            ("documentosExigidos.exigencias[0]", "ProcessoSeletivo.ConformidadeInsuficiente"),
             ("coleta.calculosDosDados[0].regras[0].quando[0]", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado),
             ("fada", "ProcessoSeletivo.MunicipioDoFadaReferenciadoPorCondicaoViva"),
             ("distribuicaoVagas[0].modalidadeIds[1]", ProcessoSeletivoErrorCodes.RegraIncoerenteComANatureza),
@@ -73,7 +74,7 @@ public sealed class RecusasDeAssuntosMisturadosTests
         .ComMomento(new MomentoDaExigencia(fase, null, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao)))
         .ComAplicabilidade(new AplicabilidadeDaExigencia(condicional ? Aplicabilidade.Condicional : Aplicabilidade.Geral,
             condicional ? [CondicaoGatilho.Criar(0, Municipio, Operador.Igual, JsonSerializer.SerializeToElement("1505536")).Value!] : []))
-        .ComIndeferimento(new IndeferimentoDoDocumento(true, null, [BaseLegalResolvida()]))
+        .ComIndeferimento(new IndeferimentoDoDocumento(true, null, condicional ? [] : [BaseLegalResolvida()]))
         .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null, null))
         .ComDados(dados).Criar().Value!;
 

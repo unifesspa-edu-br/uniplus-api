@@ -4,16 +4,25 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>
-/// Cobertura de <see cref="ValidadorBaseLegalExigencias"/> (ADR-0074) — 5º item de <c>ProcessoSeletivo.AvaliarConformidade</c>.
-/// </summary>
-public sealed class ValidadorBaseLegalExigenciasTests
+public sealed class BaseLegalDasExigenciasTests
 {
+    private static bool TodasResolvidas(DocumentoExigido[] exigencias) => Recusas(exigencias).Count == 0;
+
+    private static IReadOnlyList<Unifesspa.UniPlus.Kernel.Results.FieldError> Recusas(DocumentoExigido[] exigencias)
+    {
+        ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
+        ConfiguracaoDeclarada configuracao = new(original.Identidade, original.Cronograma, original.Avaliacao, original.Vagas,
+            new ExigenciasDeclaradas(exigencias, []), original.Coleta, original.DivulgacaoETaxa);
+        return BaseLegalDasExigencias.Recusas(configuracao);
+    }
+
     private static DocumentoExigidoBaseLegal Base(TipoAbrangencia abrangencia, StatusBaseLegal status) =>
         DocumentoExigidoBaseLegal.Criar("Referência qualquer", abrangencia, status, null).Value!;
 
@@ -28,24 +37,36 @@ public sealed class ValidadorBaseLegalExigenciasTests
             .ComDados(null)
             .Criar().Value!;
 
+    [Fact]
+    public void Recusas_DuasExigenciasSemBase_DevolveCamposEmOrdem()
+    {
+        Recusas([Exigencia(true, null), Exigencia(true, null)]).Select(causa => (causa.Field, causa.Error.Code)).Should().Equal(
+            ("documentosExigidos.exigencias[0]", "ProcessoSeletivo.ConformidadeInsuficiente"),
+            ("documentosExigidos.exigencias[1]", "ProcessoSeletivo.ConformidadeInsuficiente"));
+    }
+
+    [Fact]
+    public void TodasResolvidas_OpcionalSemEfeitoESemBase_Aceita() =>
+        TodasResolvidas([Exigencia(false, "SEM_EFEITO_NO_RESULTADO")]).Should().BeTrue();
+
     [Fact(DisplayName = "CA-03: processo sem exigência que determina resultado é trivialmente satisfeito (semântica vazia)")]
     public void TodasResolvidas_SemExigenciaQueDeterminaResultado_RetornaTrue()
     {
         DocumentoExigido facultativa = Exigencia(obrigatorio: false, consequenciaDoDescumprimento: null);
 
-        ValidadorBaseLegalExigencias.TodasResolvidas([facultativa]).Should().BeTrue();
+        TodasResolvidas([facultativa]).Should().BeTrue();
     }
 
     [Fact]
     public void TodasResolvidas_ObrigatoriaSemEfeitoESemBase_Aceita()
     {
         DocumentoExigido exigencia = Exigencia(true, "SEM_EFEITO_NO_RESULTADO");
-        ValidadorBaseLegalExigencias.TodasResolvidas([exigencia]).Should().BeTrue();
+        TodasResolvidas([exigencia]).Should().BeTrue();
     }
 
     [Fact(DisplayName = "Nenhuma exigência configurada é trivialmente satisfeita (contraprova)")]
     public void TodasResolvidas_ColecaoVazia_RetornaTrue() =>
-        ValidadorBaseLegalExigencias.TodasResolvidas([]).Should().BeTrue();
+        TodasResolvidas([]).Should().BeTrue();
 
     [Fact(DisplayName = "CA-02: exigência obrigatória com base RESOLVIDO satisfaz o gate")]
     public void TodasResolvidas_ObrigatoriaComBaseResolvida_RetornaTrue()
@@ -53,7 +74,7 @@ public sealed class ValidadorBaseLegalExigenciasTests
         DocumentoExigido exigencia = Exigencia(
             obrigatorio: true, consequenciaDoDescumprimento: null, Base(TipoAbrangencia.Federal, StatusBaseLegal.Resolvido));
 
-        ValidadorBaseLegalExigencias.TodasResolvidas([exigencia]).Should().BeTrue();
+        TodasResolvidas([exigencia]).Should().BeTrue();
     }
 
     [Fact(DisplayName = "CA-04: InternaEdital RESOLVIDO conta sozinha")]
@@ -62,7 +83,7 @@ public sealed class ValidadorBaseLegalExigenciasTests
         DocumentoExigido exigencia = Exigencia(
             obrigatorio: true, consequenciaDoDescumprimento: null, Base(TipoAbrangencia.InternaEdital, StatusBaseLegal.Resolvido));
 
-        ValidadorBaseLegalExigencias.TodasResolvidas([exigencia]).Should().BeTrue();
+        TodasResolvidas([exigencia]).Should().BeTrue();
     }
 
     [Fact(DisplayName = "Exigência que determina resultado por consequência (não por Obrigatorio) também exige base resolvida")]
@@ -70,7 +91,7 @@ public sealed class ValidadorBaseLegalExigenciasTests
     {
         DocumentoExigido exigencia = Exigencia(obrigatorio: false, consequenciaDoDescumprimento: "ELIMINA_DO_PROCESSO");
 
-        ValidadorBaseLegalExigencias.TodasResolvidas([exigencia]).Should().BeFalse();
+        TodasResolvidas([exigencia]).Should().BeFalse();
     }
 
     [Fact(DisplayName = "Exigência que determina resultado sem nenhuma base legal reprova o gate")]
@@ -78,7 +99,7 @@ public sealed class ValidadorBaseLegalExigenciasTests
     {
         DocumentoExigido exigencia = Exigencia(obrigatorio: true, consequenciaDoDescumprimento: null);
 
-        ValidadorBaseLegalExigencias.TodasResolvidas([exigencia]).Should().BeFalse();
+        TodasResolvidas([exigencia]).Should().BeFalse();
     }
 
     [Fact(DisplayName = "Exigência que determina resultado só com base PENDENTE reprova o gate")]
@@ -87,7 +108,7 @@ public sealed class ValidadorBaseLegalExigenciasTests
         DocumentoExigido exigencia = Exigencia(
             obrigatorio: true, consequenciaDoDescumprimento: null, Base(TipoAbrangencia.Federal, StatusBaseLegal.Pendente));
 
-        ValidadorBaseLegalExigencias.TodasResolvidas([exigencia]).Should().BeFalse();
+        TodasResolvidas([exigencia]).Should().BeFalse();
     }
 
     [Fact(DisplayName = "Mistura de PENDENTE e RESOLVIDO na mesma exigência satisfaz o gate (contraprova)")]
@@ -99,7 +120,7 @@ public sealed class ValidadorBaseLegalExigenciasTests
             Base(TipoAbrangencia.Federal, StatusBaseLegal.Pendente),
             Base(TipoAbrangencia.Estadual, StatusBaseLegal.Resolvido));
 
-        ValidadorBaseLegalExigencias.TodasResolvidas([exigencia]).Should().BeTrue();
+        TodasResolvidas([exigencia]).Should().BeTrue();
     }
 
     [Fact(DisplayName = "Uma exigência sem base entre várias reprova o gate mesmo com as outras satisfeitas")]
@@ -109,6 +130,6 @@ public sealed class ValidadorBaseLegalExigenciasTests
             obrigatorio: true, consequenciaDoDescumprimento: null, Base(TipoAbrangencia.Federal, StatusBaseLegal.Resolvido));
         DocumentoExigido semBase = Exigencia(obrigatorio: true, consequenciaDoDescumprimento: null);
 
-        ValidadorBaseLegalExigencias.TodasResolvidas([comBase, semBase]).Should().BeFalse();
+        TodasResolvidas([comBase, semBase]).Should().BeFalse();
     }
 }

@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O caminho em que cada exigência aparece, para a recusa apontar o campo certo. Na gravação é o do pedido, com a
@@ -25,6 +27,14 @@ public static class CaminhosDasExigencias
         ExigirUmParaCada(caminhosDasRegrasSemGrupo, regrasSemGrupo.Count, nameof(caminhosDasRegrasSemGrupo));
 
         return [.. regrasSemGrupo.SelectMany((regra, posicao) => DaRegraEDosItens(regra, caminhosDasRegrasSemGrupo[posicao]))];
+    }
+
+    internal static IReadOnlyList<(RegraDeComprovacao Regra, string Caminho)> RegrasDaConfiguracao(ConfiguracaoDeclarada configuracao)
+    {
+        RegraDeComprovacao[] raizes = [.. configuracao.Exigencias.RegrasDeComprovacao.Where(static regra => regra.RegraQueContemId is null)];
+        IReadOnlyList<string> caminhos = DasRegras(raizes, NaLista(PartesRecusadasDasExigencias.ListaDasRegras, raizes.Length));
+        return [.. raizes.SelectMany(static raiz => raiz.EnumerarRegraEItens())
+            .Select((regra, posicao) => (regra, caminhos[posicao]))];
     }
 
     /// <summary>

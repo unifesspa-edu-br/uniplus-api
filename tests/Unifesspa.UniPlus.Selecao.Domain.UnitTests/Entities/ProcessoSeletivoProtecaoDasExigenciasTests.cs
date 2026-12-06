@@ -48,7 +48,7 @@ public sealed class ProcessoSeletivoProtecaoDasExigenciasTests
             .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), tipo, tipo, "SAUDE", ProtecaoDoDocumentoDeTeste.De(protecao)))
             .ComMomento(new MomentoDaExigencia(faseId, null, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao)))
             .ComAplicabilidade(new AplicabilidadeDaExigencia(gatilho is { Length: > 0 } ? Aplicabilidade.Condicional : Aplicabilidade.Geral, gatilho ?? []))
-            .ComIndeferimento(new IndeferimentoDoDocumento(true, null, []))
+            .ComIndeferimento(new IndeferimentoDoDocumento(true, null, [ApoioDosDocumentosExigidosDoProcessoSeletivo.BaseLegalResolvida()]))
             .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
             .ComDados(comprova)
             .Criar().Value!;

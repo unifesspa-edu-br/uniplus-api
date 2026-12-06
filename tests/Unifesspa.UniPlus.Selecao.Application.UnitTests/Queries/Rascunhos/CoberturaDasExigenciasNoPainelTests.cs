@@ -72,8 +72,8 @@ public sealed class CoberturaDasExigenciasNoPainelTests
     public async Task DocumentoSemRegraEOutraPendencia_ApresentaAmbasAsCausas()
     {
         ResultadoDoJulgamento julgamento = await JulgarAsync(true, false);
-        julgamento.Conferencia.Errors.Where(causa => causa.Origem is "exigencias_base_legal_nao_resolvida" or Codigo)
-            .Select(causa => causa.Origem).Should().Equal("exigencias_base_legal_nao_resolvida", Codigo);
+        julgamento.Conferencia.Errors.Where(causa => causa.Origem == Codigo || causa.Field == "/documentosExigidos/exigencias/0" && causa.Error.Code == "ProcessoSeletivo.ConformidadeInsuficiente")
+            .Select(causa => (causa.Field, causa.Origem)).Should().Equal(("/documentosExigidos", Codigo), ("/documentosExigidos/exigencias/0", null));
     }
 
     private void ConfigurarTipo()
