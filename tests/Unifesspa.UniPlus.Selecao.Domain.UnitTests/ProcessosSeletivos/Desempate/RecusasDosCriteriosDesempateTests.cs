@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoDesempatePorAreaEnem;
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao.ConfiguracaoDeclaradaDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.ClassificacaoDoDocumentoDeTeste;
 
 public sealed class RecusasDosCriteriosDesempateTests
@@ -94,12 +95,4 @@ public sealed class RecusasDosCriteriosDesempateTests
 
     private static void ConferirParidade(IReadOnlyList<ItemConformidade> painel, IReadOnlyList<FieldError> recusas, string item, string codigo) =>
         painel.Single(entrada => entrada.Codigo == item).Ok.Should().Be(!recusas.Any(recusa => recusa.Error.Code == codigo));
-
-    private static ConfiguracaoDeclarada ComCriterios(ConfiguracaoClassificacao classificacao, params CriterioDesempate[] criterios)
-    {
-        ConfiguracaoDeclarada raiz = ProcessoConformeFactory.Criar().Declaracao();
-        return new ConfiguracaoDeclarada(
-            raiz.Identidade, raiz.Cronograma, new AvaliacaoDeclarada(raiz.Avaliacao.Etapas, criterios, classificacao),
-            raiz.Vagas, raiz.Exigencias, raiz.Coleta, raiz.DivulgacaoETaxa);
-    }
 }

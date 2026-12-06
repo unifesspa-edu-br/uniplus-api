@@ -65,7 +65,6 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
     public string TipoDocumentoCodigo { get; private set; } = string.Empty;
     /// <summary>Rótulo legível congelado — snapshot-copy.</summary>
     public string TipoDocumentoNome { get; private set; } = string.Empty;
-    public string CodigoENome => $"{TipoDocumentoCodigo} — {TipoDocumentoNome}";
     /// <summary>Categoria classificatória congelada — snapshot-copy.</summary>
     public string TipoDocumentoCategoria { get; private set; } = string.Empty;
 

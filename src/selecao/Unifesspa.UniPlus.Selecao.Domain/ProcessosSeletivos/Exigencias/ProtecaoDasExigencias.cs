@@ -30,20 +30,28 @@ internal static class ProtecaoDasExigencias
             .Where(item => protecao is null || !protecao.ExigenciasRecusadasPelaAprovacao.Contains(item.Exigencia.Id));
 
     internal static IReadOnlyList<FieldError> RecusasDoDadoComprovadoForaDoProcesso(
-        ConfiguracaoDeclarada configuracao, ProtecaoVigenteDasExigencias? protecao) =>
-        protecao is null ? [] : [.. ComProtecaoDecidida(configuracao, protecao)
-            .SelectMany(item => DadosForaDoProcesso(configuracao, protecao, item.Exigencia, item.Posicao))];
+        ConfiguracaoDeclarada configuracao, ProtecaoVigenteDasExigencias? protecao)
+    {
+        if (protecao is null)
+        {
+            return [];
+        }
+
+        HashSet<string> dadosRecusados = new(PartesRecusadasDaColeta.DadosRecusados(configuracao.Origem), StringComparer.Ordinal);
+        return [.. ComProtecaoDecidida(configuracao, protecao)
+            .SelectMany(item => DadosForaDoProcesso(configuracao, protecao, item.Exigencia, item.Posicao, dadosRecusados))];
+    }
 
     private static IEnumerable<FieldError> DadosForaDoProcesso(
-        ConfiguracaoDeclarada configuracao, ProtecaoVigenteDasExigencias protecao, DocumentoExigido exigencia, int posicao) =>
+        ConfiguracaoDeclarada configuracao, ProtecaoVigenteDasExigencias protecao, DocumentoExigido exigencia, int posicao, HashSet<string> dadosRecusados) =>
         exigencia.DadosComprovados.Select(static (codigo, indice) => (Codigo: codigo, Indice: indice))
             .Where(dado => !protecao.ClassificacaoDosDadosDerivados.ContainsKey(dado.Codigo)
                 && !protecao.DerivadosSemProtecaoAprovada.Contains(dado.Codigo)
-                && !PartesRecusadasDaColeta.DadosRecusados(configuracao.Origem).Contains(dado.Codigo, StringComparer.Ordinal)
+                && !dadosRecusados.Contains(dado.Codigo)
                 && !configuracao.Coleta.Campos.Any(campo => string.Equals(campo.DadoCodigo, dado.Codigo, StringComparison.Ordinal)))
-            .Select(dado => new FieldError($"{PartesRecusadasDasExigencias.ListaDasExigencias}[{posicao}].dadosComprovados[{dado.Indice}]",
+            .Select(dado => new FieldError($"{CaminhosDasExigencias.DaExigencia(posicao)}.dadosComprovados[{dado.Indice}]",
                 new DomainError(DocumentoExigido.DadoComprovadoForaDoProcesso,
-                    $"A exigência do documento {exigencia.CodigoENome} comprova um dado que o processo não coleta nem calcula. Inclua o dado num formulário, cadastre o cálculo dele ou retire-o dos dados comprovados da exigência."), dado.Codigo));
+                    $"A exigência do documento {TextoCodigoENome.Descrever(exigencia.TipoDocumentoCodigo, exigencia.TipoDocumentoNome)} comprova um dado que o processo não coleta nem calcula. Inclua o dado num formulário, cadastre o cálculo dele ou retire-o dos dados comprovados da exigência."), dado.Codigo));
 
     internal static IReadOnlyList<FieldError> RecusasDaProtecaoDasExigencias(
         ConfiguracaoDeclarada configuracao, ProtecaoVigenteDasExigencias? protecao) =>
@@ -83,8 +91,8 @@ internal static class ProtecaoDasExigencias
     private static FieldError? MenosProtegidaQueODado(
         DocumentoExigido exigencia, int posicao, (string Codigo, ClassificacaoDeProtecao Nivel)? maisProtegido, ProtecaoVigenteDasExigencias? protecao) =>
         maisProtegido is { } decisivo && ClassificacaoEfetiva(exigencia, protecao) < decisivo.Nivel
-            ? new FieldError($"{PartesRecusadasDasExigencias.ListaDasExigencias}[{posicao}]", new DomainError(
+            ? new FieldError(CaminhosDasExigencias.DaExigencia(posicao), new DomainError(
                 ProcessoSeletivoErrorCodes.ExigenciaMenosProtegidaQueDadoComprovado,
-                $"A exigência do documento {exigencia.CodigoENome} é menos protegida que um dado que ela comprova. Escolha um tipo de documento com a mesma proteção ou retire o dado da exigência."), decisivo.Codigo)
+                $"A exigência do documento {TextoCodigoENome.Descrever(exigencia.TipoDocumentoCodigo, exigencia.TipoDocumentoNome)} é menos protegida que um dado que ela comprova. Escolha um tipo de documento com a mesma proteção ou retire o dado da exigência."), decisivo.Codigo)
             : null;
 }

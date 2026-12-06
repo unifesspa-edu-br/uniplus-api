@@ -26,7 +26,7 @@ public sealed record GatilhoDaExigencia(
         ];
 
     private string CampoDaCondicao(int clausula, int posicao) =>
-        $"{PartesRecusadasDasExigencias.ListaDasExigencias}[{PosicaoDaExigencia}]"
+        CaminhosDasExigencias.DaExigencia(PosicaoDaExigencia)
         + $".{LeituraDasCondicoesDaExigencia.CampoDasCondicoes}[{clausula}][{posicao}].{LeituraDasCondicoesDaExigencia.CampoDoDado}";
 
     /// <summary>

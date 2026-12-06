@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -53,7 +54,6 @@ public sealed class DadosDePartesRecusadasTests
         ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
         DocumentoExigido exigencia = new DocumentoExigidoBuilder().ComDados([dado ?? "DADO_AUSENTE"]).Criar().Value!;
         ExigenciasDeclaradas exigencias = dado is null ? original.Exigencias : new([exigencia], original.Exigencias.RegrasDeComprovacao);
-        return new(original.Identidade, original.Cronograma, original.Avaliacao, original.Vagas, exigencias, lida.Coleta, original.DivulgacaoETaxa)
-        { Origem = lida.Origem };
+        return original.ComExigencias(exigencias).ComColeta(lida.Coleta).ComOrigem(lida.Origem);
     }
 }

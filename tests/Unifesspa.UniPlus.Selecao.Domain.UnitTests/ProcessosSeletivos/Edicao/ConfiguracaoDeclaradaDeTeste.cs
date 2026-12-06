@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -39,4 +40,25 @@ internal static class ConfiguracaoDeclaradaDeTeste
     {
         Origem = origem,
     };
+    internal static ConfiguracaoDeclarada ComColeta(this ConfiguracaoDeclarada configuracao, ColetaDeclarada coleta) => new(
+        configuracao.Identidade, configuracao.Cronograma, configuracao.Avaliacao, configuracao.Vagas,
+        configuracao.Exigencias, coleta, configuracao.DivulgacaoETaxa);
+
+    internal static ConfiguracaoDeclarada ComVagas(this ConfiguracaoDeclarada configuracao, VagasDeclaradas vagas) => new(
+        configuracao.Identidade, configuracao.Cronograma, configuracao.Avaliacao, vagas,
+        configuracao.Exigencias, configuracao.Coleta, configuracao.DivulgacaoETaxa);
+
+    internal static ConfiguracaoDeclarada ComAvaliacao(this ConfiguracaoDeclarada configuracao, AvaliacaoDeclarada avaliacao) => new(
+        configuracao.Identidade, configuracao.Cronograma, avaliacao, configuracao.Vagas,
+        configuracao.Exigencias, configuracao.Coleta, configuracao.DivulgacaoETaxa);
+
+    internal static ConfiguracaoDeclarada ComExigencias(this ConfiguracaoDeclarada configuracao, ExigenciasDeclaradas exigencias) => new(
+        configuracao.Identidade, configuracao.Cronograma, configuracao.Avaliacao, configuracao.Vagas,
+        exigencias, configuracao.Coleta, configuracao.DivulgacaoETaxa);
+
+    internal static ConfiguracaoDeclarada ComCriterios(ConfiguracaoClassificacao classificacao, params CriterioDesempate[] criterios)
+    {
+        ConfiguracaoDeclarada raiz = ProcessoConformeFactory.Criar().Declaracao();
+        return raiz.ComAvaliacao(new AvaliacaoDeclarada(raiz.Avaliacao.Etapas, criterios, classificacao));
+    }
 }

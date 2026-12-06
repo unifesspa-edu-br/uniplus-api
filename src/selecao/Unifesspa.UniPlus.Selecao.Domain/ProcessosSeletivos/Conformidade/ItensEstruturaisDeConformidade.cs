@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Prazos;
@@ -45,7 +46,7 @@ internal static class ItensEstruturaisDeConformidade
         .. ItensDoAtendimentoEDasVagas(configuracao),
         .. ItensDaClassificacao(configuracao),
         .. ItensDaTaxaDeInscricao(configuracao),
-        .. ItensDasExigenciasDocumentais(configuracao),
+        ItemDosDocumentosSemRegra(configuracao),
         .. ItensDoFada(configuracao),
         .. ItensDoDesempate(configuracao),
         .. ItensDasEtapas(configuracao),
@@ -86,11 +87,6 @@ internal static class ItensEstruturaisDeConformidade
         new ItemConformidade("taxa_inscricao_sem_fundamento_de_isencao", DimensaoConformidade.TaxaInscricao, "Fundamentos de isenção do processo que cobra taxa", TemFundamentoDeIsencaoQuandoCobra(configuracao)),
     ];
 
-    private static List<ItemConformidade> ItensDasExigenciasDocumentais(ConfiguracaoDeclarada configuracao) =>
-    [
-        ItemDosDocumentosSemRegra(configuracao),
-    ];
-
     private static ItemConformidade ItemDosDocumentosSemRegra(ConfiguracaoDeclarada configuracao)
     {
         const string mensagem = "Documentos exigidos citados por uma regra de documento";
@@ -107,7 +103,7 @@ internal static class ItensEstruturaisDeConformidade
     private static string DescreverDocumento(DocumentoExigido documento, bool repetido)
     {
         string chave = CaracteresInvisiveis.ParaEco(documento.Chave.Valor, TextoCongelado.TamanhoMaximoEcoado);
-        return $"{DescreverCodigoENome(documento.TipoDocumentoCodigo, documento.TipoDocumentoNome)}{(repetido ? $" ({chave})" : string.Empty)}";
+        return $"{TextoCodigoENome.Descrever(documento.TipoDocumentoCodigo, documento.TipoDocumentoNome)}{(repetido ? $" ({chave})" : string.Empty)}";
     }
 
     // O processo declara se aplica o FADA; a ausência da configuração não significa mais "sem FADA".
@@ -218,10 +214,7 @@ internal static class ItensEstruturaisDeConformidade
             pendentes.Count == 0);
 
     internal static string DescreverGrupoAreaEnem(GrupoAreaEnemSnapshot grupo) =>
-        DescreverCodigoENome(grupo.Codigo, grupo.Rotulo);
-
-    private static string DescreverCodigoENome(string codigo, string nome) =>
-        $"{CaracteresInvisiveis.ParaEco(codigo, TextoCongelado.TamanhoMaximoEcoado)} — {CaracteresInvisiveis.ParaEco(nome, TextoCongelado.TamanhoMaximoEcoado)}";
+        TextoCodigoENome.Descrever(grupo.Codigo, grupo.Rotulo);
 
     /// <summary>
     /// Vazio quando não há quadro: a falta dele já é o item da resolução, e dois vermelhos pela

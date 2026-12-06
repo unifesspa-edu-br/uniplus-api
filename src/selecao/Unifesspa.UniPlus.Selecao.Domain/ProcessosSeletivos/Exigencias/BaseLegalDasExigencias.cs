@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
@@ -18,11 +19,11 @@ internal static class BaseLegalDasExigencias
     ];
 
     private static FieldError RecusaDaExigencia(DocumentoExigido exigencia, int posicao) =>
-        new($"{PartesRecusadasDasExigencias.ListaDasExigencias}[{posicao}]", new DomainError(
-            "ProcessoSeletivo.ConformidadeInsuficiente",
-            $"A exigência do documento {exigencia.CodigoENome} determina o resultado e não tem base legal resolvida. Informe ao menos uma base legal resolvida."));
+        new(CaminhosDasExigencias.DaExigencia(posicao), new DomainError(
+            ProcessoSeletivoErrorCodes.ConformidadeInsuficiente,
+            $"A exigência do documento {TextoCodigoENome.Descrever(exigencia.TipoDocumentoCodigo, exigencia.TipoDocumentoNome)} determina o resultado e não tem base legal resolvida. Informe ao menos uma base legal resolvida."));
 
     private static FieldError RecusaDaRegra(RegraDeComprovacao regra, string caminho) =>
-        new(caminho, new DomainError("ProcessoSeletivo.ConformidadeInsuficiente",
+        new(caminho, new DomainError(ProcessoSeletivoErrorCodes.ConformidadeInsuficiente,
             $"A regra de quantidade mínima de {regra.QuantidadeMinima} itens do grupo determina o resultado e não tem base legal resolvida. Informe ao menos uma base legal resolvida."));
 }

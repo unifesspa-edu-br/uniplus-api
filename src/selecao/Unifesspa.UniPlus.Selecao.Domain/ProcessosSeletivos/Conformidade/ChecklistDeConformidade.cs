@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
@@ -109,7 +110,7 @@ public static class ChecklistDeConformidade
                 .Where(static item => !item.Ok)
                 .Select(static item => new FieldError(
                     DimensaoConformidade.BlocoDoDocumento(item.Dimensao),
-                    new DomainError("ProcessoSeletivo.ConformidadeInsuficiente", $"Item de conformidade pendente: {item.Mensagem}."),
+                    new DomainError(ProcessoSeletivoErrorCodes.ConformidadeInsuficiente, $"Item de conformidade pendente: {item.Mensagem}."),
                     item.Codigo)),
         ];
     }

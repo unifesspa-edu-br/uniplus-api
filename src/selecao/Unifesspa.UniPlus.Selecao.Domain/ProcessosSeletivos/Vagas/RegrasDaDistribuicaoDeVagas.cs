@@ -118,7 +118,7 @@ public static class RegrasDaDistribuicaoDeVagas
     internal static bool OpcoesDeCursoAcimaDasOfertas(int? numeroDeOpcoes, int ofertas) =>
         numeroDeOpcoes is { } numero && ofertas > 0 && ofertas < numero;
 
-    internal static DomainError ErroDeOpcoesDeCursoAcimaDasOfertas() => new(
+    private static DomainError ErroDeOpcoesDeCursoAcimaDasOfertas() => new(
         ProcessoSeletivoErrorCodes.OpcoesDeCursoAcimaDasOfertas,
         "Com 2 opções de curso, cadastre pelo menos dois cursos.");
 
@@ -152,5 +152,4 @@ public static class RegrasDaDistribuicaoDeVagas
             .SelectMany(static d => d.Modalidades)
             .GroupBy(static m => m.Codigo, StringComparer.Ordinal)
             .Any(static grupo => grupo.Select(static m => m.AcaoQuandoIndeferido).Distinct().Count() > 1);
-
 }

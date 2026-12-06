@@ -83,6 +83,8 @@ public static class CaminhosDasExigencias
         }
     }
 
+    internal static string DaExigencia(int posicao) => NaPosicao(PartesRecusadasDasExigencias.ListaDasExigencias, posicao);
+
     private static string NaPosicao(string lista, int posicao) => $"{lista}[{posicao}]";
 
     private static IEnumerable<string> DaRegraEDosItens(RegraDeComprovacao regra, string caminho) =>

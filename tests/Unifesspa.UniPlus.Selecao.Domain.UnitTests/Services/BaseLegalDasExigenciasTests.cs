@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -18,8 +19,7 @@ public sealed class BaseLegalDasExigenciasTests
     private static IReadOnlyList<Unifesspa.UniPlus.Kernel.Results.FieldError> Recusas(DocumentoExigido[] exigencias)
     {
         ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
-        ConfiguracaoDeclarada configuracao = new(original.Identidade, original.Cronograma, original.Avaliacao, original.Vagas,
-            new ExigenciasDeclaradas(exigencias, []), original.Coleta, original.DivulgacaoETaxa);
+        ConfiguracaoDeclarada configuracao = original.ComExigencias(new ExigenciasDeclaradas(exigencias, []));
         return BaseLegalDasExigencias.Recusas(configuracao);
     }
 
@@ -45,9 +45,11 @@ public sealed class BaseLegalDasExigenciasTests
             ("documentosExigidos.exigencias[1]", "ProcessoSeletivo.ConformidadeInsuficiente"));
     }
 
-    [Fact]
-    public void TodasResolvidas_OpcionalSemEfeitoESemBase_Aceita() =>
-        TodasResolvidas([Exigencia(false, "SEM_EFEITO_NO_RESULTADO")]).Should().BeTrue();
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TodasResolvidas_SemEfeitoESemBase_Aceita(bool obrigatoria) =>
+        TodasResolvidas([Exigencia(obrigatoria, "SEM_EFEITO_NO_RESULTADO")]).Should().BeTrue();
 
     [Fact(DisplayName = "CA-03: processo sem exigência que determina resultado é trivialmente satisfeito (semântica vazia)")]
     public void TodasResolvidas_SemExigenciaQueDeterminaResultado_RetornaTrue()
@@ -55,13 +57,6 @@ public sealed class BaseLegalDasExigenciasTests
         DocumentoExigido facultativa = Exigencia(obrigatorio: false, consequenciaDoDescumprimento: null);
 
         TodasResolvidas([facultativa]).Should().BeTrue();
-    }
-
-    [Fact]
-    public void TodasResolvidas_ObrigatoriaSemEfeitoESemBase_Aceita()
-    {
-        DocumentoExigido exigencia = Exigencia(true, "SEM_EFEITO_NO_RESULTADO");
-        TodasResolvidas([exigencia]).Should().BeTrue();
     }
 
     [Fact(DisplayName = "Nenhuma exigência configurada é trivialmente satisfeita (contraprova)")]
