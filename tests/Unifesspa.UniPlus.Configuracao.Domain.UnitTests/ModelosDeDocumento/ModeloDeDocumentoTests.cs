@@ -207,6 +207,17 @@ public sealed class ModeloDeDocumentoTests
     }
 
     [Fact]
+    public void Confirmar_ArquivoEnviado_GravaAChaveDaCopiaNoMesmoPasso()
+    {
+        ModeloDeDocumento modelo = Criar();
+        ArquivoDoModeloDeDocumento arquivo = Iniciar(modelo, "PDF");
+        arquivo.ObjectKeyConfirmado.Should().BeNull();
+        Confirmar(modelo, arquivo);
+        arquivo.Situacao.Should().Be(SituacaoDoArquivoDoModelo.Confirmado);
+        arquivo.ObjectKeyConfirmado.Should().NotBeNullOrWhiteSpace().And.Be(arquivo.ChaveDaCopiaGravada);
+    }
+
+    [Fact]
     public void RegistrarConfirmacao_ModeloAtivo_GeraEventoSomenteNoSucesso()
     {
         ModeloDeDocumento modelo = Criar();
@@ -231,6 +242,34 @@ public sealed class ModeloDeDocumentoTests
         modelo.ClearDomainEvents();
         modelo.Inativar();
         modelo.Retirar(arquivo, Clock).IsSuccess.Should().BeTrue();
+        modelo.DomainEvents.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void SolicitarCopiaDosArquivosPendentes_ModeloAtivo_SolicitaSomenteConfirmadosSemCopia()
+    {
+        ModeloDeDocumento modelo = Criar();
+        ArquivoDoModeloDeDocumento primeiro = Iniciar(modelo, "PDF");
+        ArquivoDoModeloDeDocumento segundo = Iniciar(modelo, "DOCX");
+        ArquivoDoModeloDeDocumento retirado = Iniciar(modelo, "ODT");
+        foreach (ArquivoDoModeloDeDocumento arquivo in new[] { primeiro, segundo, retirado }) Confirmar(modelo, arquivo);
+        Iniciar(modelo, "ODS");
+        modelo.Ativar(Clock);
+        modelo.Retirar(retirado, Clock);
+        modelo.ClearDomainEvents();
+
+        modelo.SolicitarCopiaDosArquivosPendentes(Clock);
+
+        modelo.DomainEvents.Cast<CopiaDoArquivoDoModeloSolicitadaEvent>().Select(e => e.ArquivoId)
+            .Should().BeEquivalentTo([primeiro.Id, segundo.Id]);
+    }
+
+    [Fact]
+    public void SolicitarCopiaDosArquivosPendentes_ModeloInativo_NaoGeraEvento()
+    {
+        ModeloDeDocumento modelo = Criar();
+        Confirmar(modelo, Iniciar(modelo, "PDF"));
+        modelo.SolicitarCopiaDosArquivosPendentes(Clock);
         modelo.DomainEvents.Should().BeEmpty();
     }
 

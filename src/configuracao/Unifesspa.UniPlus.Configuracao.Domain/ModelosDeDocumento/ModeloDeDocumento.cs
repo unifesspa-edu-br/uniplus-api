@@ -49,8 +49,14 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
         if (!_arquivos.Any(a => a.Situacao == SituacaoDoArquivoDoModelo.Confirmado))
             return Result.Failure(Erro(ModeloDeDocumentoDoCadastroErrorCodes.SemArquivoConfirmado, "Para ativar o modelo, envie e confirme ao menos um arquivo."));
         Situacao = SituacaoDoModeloDeDocumento.Ativo;
-        foreach (ArquivoDoModeloDeDocumento arquivo in _arquivos) SolicitarCopia(arquivo, clock);
+        SolicitarCopiaDosArquivosPendentes(clock);
         return Result.Success();
+    }
+
+    public void SolicitarCopiaDosArquivosPendentes(TimeProvider clock)
+    {
+        ArgumentNullException.ThrowIfNull(clock);
+        foreach (ArquivoDoModeloDeDocumento arquivo in _arquivos) SolicitarCopia(arquivo, clock);
     }
 
     public void Inativar() => Situacao = SituacaoDoModeloDeDocumento.Inativo;
@@ -80,8 +86,7 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
         Result recusa = ConferirConfirmacao(arquivo);
         if (recusa.IsFailure) return recusa;
         arquivo.RegistrarConfirmacao(tamanhoBytes, hashSha256, clock);
-        if (Situacao == SituacaoDoModeloDeDocumento.Ativo)
-            SolicitarCopia(arquivo, clock);
+        SolicitarCopia(arquivo, clock);
         return Result.Success();
     }
 
@@ -98,7 +103,7 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
 
     private void SolicitarCopia(ArquivoDoModeloDeDocumento arquivo, TimeProvider clock)
     {
-        if (arquivo.CopiaPendente)
+        if (Situacao == SituacaoDoModeloDeDocumento.Ativo && arquivo.CopiaPendente)
             AddDomainEvent(new CopiaDoArquivoDoModeloSolicitadaEvent(Id, arquivo.Id, clock.GetUtcNow()));
     }
 
