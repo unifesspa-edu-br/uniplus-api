@@ -10574,6 +10574,187 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento.ArquivoDoModeloDeDocumento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do arquivo.");
+
+                    b.Property<DateTimeOffset?>("ConfirmadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmado_em")
+                        .HasComment("Data e hora da confirmação.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<DateTimeOffset>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira_em")
+                        .HasComment("Fim do prazo de envio.");
+
+                    b.Property<string>("Formato")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("formato")
+                        .HasComment("Formato do arquivo. Códigos: PDF, DOCX, XLSX, ODT, ODS.");
+
+                    b.Property<string>("HashSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("hash_sha256")
+                        .HasComment("Hash SHA-256 do arquivo.");
+
+                    b.Property<Guid>("ModeloDeDocumentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modelo_documento_id")
+                        .HasComment("Identificador do modelo.");
+
+                    b.Property<string>("NomeArquivo")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("nome_arquivo")
+                        .HasComment("Nome do arquivo enviado.");
+
+                    b.Property<string>("ObjectKey")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("object_key")
+                        .HasComment("Chave do arquivo enviado.");
+
+                    b.Property<string>("ObjectKeyConfirmado")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("object_key_confirmado")
+                        .HasComment("Chave da cópia confirmada.");
+
+                    b.Property<DateTimeOffset?>("RetiradoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retirado_em")
+                        .HasComment("Data e hora da retirada.");
+
+                    b.Property<string>("Situacao")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("situacao")
+                        .HasComment("Situação do arquivo. Códigos: PENDENTE, CONFIRMADO, RETIRADO.");
+
+                    b.Property<long?>("TamanhoBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tamanho_bytes")
+                        .HasComment("Tamanho do arquivo em bytes.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_arquivos_modelo_documento");
+
+                    b.HasIndex("ExpiraEm")
+                        .HasDatabaseName("ix_arquivos_modelo_documento_pendentes")
+                        .HasFilter("situacao = 'PENDENTE'");
+
+                    b.HasIndex("ModeloDeDocumentoId", "Formato")
+                        .IsUnique()
+                        .HasDatabaseName("ux_arquivos_modelo_documento_formato_confirmado")
+                        .HasFilter("situacao = 'CONFIRMADO'");
+
+                    b.ToTable("arquivos_modelo_documento", "configuracao", t =>
+                        {
+                            t.HasComment("Arquivos dos modelos de documento.");
+
+                            t.HasCheckConstraint("ck_arquivos_modelo_documento_formato", "formato IN ('PDF', 'DOCX', 'XLSX', 'ODT', 'ODS')");
+
+                            t.HasCheckConstraint("ck_arquivos_modelo_documento_retirado_com_data", "situacao <> 'RETIRADO' OR retirado_em IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_arquivos_modelo_documento_situacao", "situacao IN ('PENDENTE', 'CONFIRMADO', 'RETIRADO')");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento.ModeloDeDocumento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do modelo.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("created_by")
+                        .HasComment("Identificador do responsável pela criação, quando disponível.");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("descricao")
+                        .HasComment("Descrição do modelo.");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nome")
+                        .HasComment("Nome do modelo.");
+
+                    b.Property<string>("Situacao")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("situacao")
+                        .HasComment("Situação do modelo. Códigos: ATIVO, INATIVO.");
+
+                    b.Property<Guid>("TipoDeDocumentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tipo_documento_id")
+                        .HasComment("Identificador do tipo de documento.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("updated_by")
+                        .HasComment("Identificador do responsável pela última alteração, quando disponível.");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin")
+                        .HasComment("Versão da linha mantida pelo PostgreSQL para controle de alterações concorrentes.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_modelos_documento");
+
+                    b.HasIndex("TipoDeDocumentoId")
+                        .HasDatabaseName("ix_modelos_documento_tipo");
+
+                    b.ToTable("modelos_documento", "configuracao", t =>
+                        {
+                            t.HasComment("Modelos de documento do cadastro institucional.");
+
+                            t.HasCheckConstraint("ck_modelos_documento_situacao", "situacao IN ('ATIVO', 'INATIVO')");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Discentes.Domain.Entities.SyncRun", b =>
                 {
                     b.Property<Guid>("Id")
@@ -21817,6 +21998,26 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento.ArquivoDoModeloDeDocumento", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento.ModeloDeDocumento", null)
+                        .WithMany("Arquivos")
+                        .HasForeignKey("ModeloDeDocumentoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_arquivos_modelo_documento_modelo_de_documento");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento.ModeloDeDocumento", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Configuracao.Domain.Entities.TipoDocumento", null)
+                        .WithMany()
+                        .HasForeignKey("TipoDeDocumentoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_modelos_documento_tipo_documento_tipo_documento_id");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Ingresso.Domain.Entities.Convocacao", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada", null)
@@ -25325,6 +25526,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.TermoConsentimento", b =>
                 {
                     b.Navigation("Versoes");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento.ModeloDeDocumento", b =>
+                {
+                    b.Navigation("Arquivos");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada", b =>
