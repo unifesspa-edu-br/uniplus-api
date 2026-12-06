@@ -33,6 +33,18 @@ public sealed class RecusasDaBaseLegalTests
     }
 
     [Fact]
+    public void Recusas_TipoDeDocumentoLongo_MostraCodigoENomeInteiros()
+    {
+        string codigo = new('A', 55);
+        string nome = new('B', 90);
+        DocumentoExigido documento = new DocumentoExigidoBuilder()
+            .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), codigo, nome, "SAUDE", ProtecaoDoDocumentoDeTeste.Pessoal))
+            .ComIndeferimento(new IndeferimentoDoDocumento(true, null, [])).Criar().Value!;
+        FieldError causa = BaseLegalDasExigencias.Recusas(Configuracao([documento])).Single();
+        causa.Error.Message.Should().Be($"A exigência do documento {codigo} — {nome} determina o resultado e não tem base legal resolvida. Informe ao menos uma base legal resolvida.");
+    }
+
+    [Fact]
     public void Causas_DuasExigenciasEGrupoSemBase_AcumulaComRecusaDeProtecao()
     {
         DocumentoExigido documento = new DocumentoExigidoBuilder()

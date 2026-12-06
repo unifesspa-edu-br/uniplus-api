@@ -61,7 +61,7 @@ public static class PendenciasDosDados
                     $"A regra de cálculo do dado {NomeDoDado(derivacao.CodigoDado, dados)} cita um dado que o processo não coleta nem calcula. Inclua o dado citado na coleta ou retire a condição."), condicao.Dado)));
 
     private static string NomeDoDado(string codigo, DadosDeModalidade? dados) =>
-        dados?.NomeDoDado(codigo) is { } nome ? $"{codigo} — {nome}" : codigo;
+        dados?.NomeDoDado(codigo) is { } nome ? TextoCodigoENome.Descrever(codigo, nome) : codigo;
 
     /// <summary>O código do formulário a que o item ou o grupo pertence, para listar os formulários em ordem ordinal; vazio sem formulário.</summary>
     private static string CodigoDoFormularioDe(ConfiguracaoDeclarada configuracao, Guid? formularioId) =>
@@ -157,7 +157,7 @@ public static class PendenciasDosDados
             && ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, dado.DadoCodigo, municipios))
             .Select(static dado => new FieldError(LeituraDoFada.Caminho, new DomainError(
                 ProcessoSeletivoErrorCodes.MunicipioDoFadaReferenciadoPorCondicaoViva,
-                $"Uma condição cita, no dado {dado.DadoCodigo} — {dado.Rotulo}, um município fora da área do Fator de Atenuação das Desigualdades de Acesso (FADA). Inclua o município na área ou corrija a condição."), dado.DadoCodigo))];
+                $"Uma condição cita, no dado {TextoCodigoENome.Descrever(dado.DadoCodigo, dado.Rotulo)}, um município fora da área do Fator de Atenuação das Desigualdades de Acesso (FADA). Inclua o município na área ou corrija a condição."), dado.DadoCodigo))];
     }
 
     /// <summary>
