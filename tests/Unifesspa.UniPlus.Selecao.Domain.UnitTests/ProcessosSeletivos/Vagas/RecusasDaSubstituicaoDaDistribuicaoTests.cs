@@ -2,17 +2,18 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Vagas;
 
 using AwesomeAssertions;
 
-using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-
-using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoProcessoSeletivoEmRascunho;
-using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados.ApoioDasModalidadesOfertadas;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoProcessoSeletivoEmRascunho;
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados.ApoioDasModalidadesOfertadas;
 
 /// <summary>
 /// O que vale entre as ofertas do processo, sem consultar a configuração declarada: o processo tem
@@ -26,20 +27,8 @@ public sealed class RecusasDaSubstituicaoDaDistribuicaoTests
         string codigo, NaturezaLegalModalidade natureza = NaturezaLegalModalidade.AcaoAfirmativa, string? acaoQuandoIndeferido = null) =>
         ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da(codigo, natureza, ComposicaoVagasModalidade.SuplementarAoTotal) with { RegraRemanejamento = natureza == NaturezaLegalModalidade.CotaReservada ? RegraRemanejamentoModalidade.SegueOrdemDeRemanejamento : null, AcaoQuandoIndeferido = acaoQuandoIndeferido, BaseLegal = "base legal" }, 1).Value!;
 
-    private static ConfiguracaoDistribuicaoVagas Oferta(Guid cursoId, params ModalidadeSelecionada[] modalidades)
-    {
-        Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(cursoId,
-            new DistribuicaoDeVagasDeclarada
-            {
-                VagasOfertadasBase = 11,
-                PercentualDaReservaLegal = 1m,
-                RegraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)),
-                Modalidades = [.. modalidades, Ampla()]
-            },
-            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
-        resultado.IsSuccess.Should().BeTrue(string.Join(", ", resultado.Errors.Select(static erro => erro.Error.Message)));
-        return resultado.Value!;
-    }
+    private static ConfiguracaoDistribuicaoVagas Oferta(Guid identificadorDoCurso, params ModalidadeSelecionada[] modalidades) =>
+        ApoioDasModalidadesOfertadas.Oferta(identificadorDoCurso, [.. modalidades, Ampla()], OfertaCursoDeTeste.Medicina, 11);
 
     private static Result Conferir(IReadOnlyList<ConfiguracaoDistribuicaoVagas> ofertas, int? opcoesDeCurso = null)
     {

@@ -26,7 +26,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioConformidadePublicabilidadeEstrutural;
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoFadaComMunicipios;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDosDocumentosExigidosDoProcessoSeletivo;
+using static Unifesspa.UniPlus.Testes.Compartilhado.ApoioDoDadoDeMunicipioDoFada;
 
 public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
 {
@@ -87,22 +89,12 @@ public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
     // Municípios do FADA como opções
     // ══════════════════════════════════════════════════════════════════════════════════════
 
-    private static DadoColetado DadoMunicipioDoFada() => DadoColetadoDeTeste.Coletando("MUNICIPIO_EM_AREA_FADA", 0)
-        .ComRotulo("Município")
-        .DoTipo(TipoDeCampo.EscolhaUnica)
-        .ComObrigatoriedade(Obrigatoriedade.Sempre)
-        .ComOrigem(OrigemValoresColeta.MunicipiosDoFada)
-        .Construir();
-
-    private static ConfiguracaoDoFada Fada(params (string CodigoIbge, string Nome, string Uf)[] municipios) =>
-        ConfiguracaoDoFada.Criar(ReferenciaRegra.De(RegraDoFada.Multiplicativo.Codigo(), "v1", new string('a', 64)), 1.20m, null, null, new BaseLegalCongelada(Guid.NewGuid(), "PORTARIA_UNIFESSPA_NO_2514_2023", "PORTARIA", "Portaria Unifesspa nº 2514/2023", "Institui inclusão regional", [.. municipios])).Value!;
-
     [Fact(DisplayName = "Dado coletado com os municípios do FADA num processo sem FADA: item vermelho; com FADA, liberado")]
     public void DadoDosMunicipiosDoFadaSemFada_RecusaAteHaverFada()
     {
         ProcessoSeletivo processo = ProcessoConforme();
         processo.DefinirFada(aplica: false, configuracao: null).IsSuccess.Should().BeTrue();
-        processo.DefinirItensNaFaseDaImportacao([DadoMunicipioDoFada()]).IsSuccess.Should().BeTrue();
+        processo.DefinirItensNaFaseDaImportacao([Dado("MUNICIPIO_EM_AREA_FADA", 0)]).IsSuccess.Should().BeTrue();
 
         CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be("ProcessoSeletivo.DadoColetadoSemValoresOfertados");
 
@@ -111,11 +103,11 @@ public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
         CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo).Should().BeNull();
     }
 
-    private static DocumentoExigido ExigenciaPorMunicipioDeParauapebas(Guid faseId) => new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
+    private static DocumentoExigido ExigenciaPorMunicipioDeParauapebas(Guid faseId) => ComExigenciaPorMunicipioDeParauapebas(
+        new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
             .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "COMPROVANTE_PARAUAPEBAS", "Comprovante de escolaridade em Parauapebas", "ACADEMICO", ProtecaoDoDocumentoDeTeste.Pessoal))
-            .ComMomento(new MomentoDaExigencia(faseId, null, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao)))
-            .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [CondicaoGatilho.Criar(0, "MUNICIPIO_EM_AREA_FADA", Operador.Igual, JsonSerializer.SerializeToElement("1505536")).Value!]))
-            .ComIndeferimento(new IndeferimentoDoDocumento(true, null, [BaseLegalResolvida()]))
+            .ComMomento(new MomentoDaExigencia(faseId, null, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao))),
+        "MUNICIPIO_EM_AREA_FADA")
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, new PrazoDeEmissaoBuilder().SemPrazo().Construir(), new ValidadeDoDocumentoBuilder().NaoExige().Construir()))
             .ComDados(null)
             .Criar().Value!;
@@ -126,7 +118,7 @@ public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
         ProcessoSeletivo processo = ProcessoConforme();
         processo.DefinirFada(aplica: true, configuracao: Fada(("1504208", "Marabá", "PA"), ("1505536", "Parauapebas", "PA")))
             .IsSuccess.Should().BeTrue();
-        processo.DefinirItensNaFaseDaImportacao([DadoMunicipioDoFada()]).IsSuccess.Should().BeTrue();
+        processo.DefinirItensNaFaseDaImportacao([Dado("MUNICIPIO_EM_AREA_FADA", 0)]).IsSuccess.Should().BeTrue();
         ExigirDocumentos(processo, ExigenciaPorMunicipioDeParauapebas(FaseDoResultado(processo)));
 
         processo.DefinirFada(aplica: true, configuracao: Fada(("1504208", "Marabá", "PA")))
@@ -141,12 +133,10 @@ public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
         ProcessoSeletivo processo = ProcessoConforme();
         processo.DefinirFada(aplica: true, configuracao: Fada(("1504208", "Marabá", "PA"), ("1505536", "Parauapebas", "PA")))
             .IsSuccess.Should().BeTrue();
-        processo.DefinirItensNaFaseDaImportacao([DadoMunicipioDoFada()]).IsSuccess.Should().BeTrue();
+        processo.DefinirItensNaFaseDaImportacao([Dado("MUNICIPIO_EM_AREA_FADA", 0)]).IsSuccess.Should().BeTrue();
         ExigirDocumentos(processo, ExigenciaPorMunicipioDeParauapebas(FaseDoResultado(processo)));
 
-        processo.DefinirItensNaFaseDaImportacao([]).IsSuccess.Should().BeTrue();
-        processo.DefinirFada(aplica: true, configuracao: Fada(("1504208", "Marabá", "PA"))).IsSuccess.Should().BeTrue();
-        processo.DefinirItensNaFaseDaImportacao([DadoMunicipioDoFada()]).IsSuccess.Should().BeTrue();
+        RetirarMunicipioDaArea(processo, [Dado("MUNICIPIO_EM_AREA_FADA", 0)]);
 
         CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be("ProcessoSeletivo.MunicipioDoFadaReferenciadoPorCondicaoViva");
         VermelhosForaDoFormulario(processo).Should().ContainSingle()

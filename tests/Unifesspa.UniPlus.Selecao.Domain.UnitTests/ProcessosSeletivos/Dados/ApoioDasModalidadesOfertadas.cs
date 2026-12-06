@@ -28,11 +28,14 @@ internal static class ApoioDasModalidadesOfertadas
         ProcessoOfertando([Oferta(emMedicina, OfertaCursoDeTeste.Medicina), Oferta(emPedagogia, OfertaCursoDeTeste.Pedagogia)]);
 
     internal static ConfiguracaoDistribuicaoVagas Oferta(ModalidadeSelecionada[] modalidades, CopiaDaOfertaDeCurso curso) =>
+        Oferta(Guid.CreateVersion7(), modalidades, curso, 10 * modalidades.Length);
+
+    internal static ConfiguracaoDistribuicaoVagas Oferta(Guid identificadorDoCurso, ModalidadeSelecionada[] modalidades, CopiaDaOfertaDeCurso curso, int vagasOfertadasBase) =>
         ConfiguracaoDistribuicaoVagas.Criar(
-            Guid.CreateVersion7(),
+            identificadorDoCurso,
             new DistribuicaoDeVagasDeclarada
             {
-                VagasOfertadasBase = 10 * modalidades.Length,
+                VagasOfertadasBase = vagasOfertadasBase,
                 PercentualDaReservaLegal = 1m,
                 RegraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)),
                 Modalidades = modalidades,

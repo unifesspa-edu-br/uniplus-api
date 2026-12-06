@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Os cadastros que o teste entrega à conferência da configuração e ao painel de conformidade.</summary>
 internal static class CadastrosDeTeste
 {
-    private static readonly ProtecaoVigenteDasExigencias SemProtecaoVigente = new(
+    internal static readonly ProtecaoVigenteDasExigencias SemProtecaoVigente = new(
         new Dictionary<string, ClassificacaoDeProtecao>(StringComparer.Ordinal),
         new Dictionary<Guid, ProtecaoDoDocumento>(),
         new HashSet<string>(StringComparer.Ordinal),

@@ -62,8 +62,7 @@ public sealed class RecusasDeDadosCitadosTests
             ColetaLidaDeTeste.Calculo(0, "DESCONHECIDO", ColetaLidaDeTeste.Quando(0, ColetaLidaDeTeste.Renda, 1)),
             ColetaLidaDeTeste.Calculo(1, ColetaLidaDeTeste.Escolaridade, ColetaLidaDeTeste.Quando(0, ColetaLidaDeTeste.Renda, 1)),
             ColetaLidaDeTeste.Calculo(2, ColetaLidaDeTeste.BaixaRenda, ColetaLidaDeTeste.Quando(0, ColetaLidaDeTeste.Escolaridade, 1)));
-        ConfiguracaoDeclarada original = Configuracao();
-        ConfiguracaoDeclarada configuracao = original.ComColeta(lida.Coleta);
+        ConfiguracaoDeclarada configuracao = Configuracao().ComColeta(lida.Coleta);
         PonteiroNoDocumento.Converter(PendenciasDosDados.RecusasDeDadosCitados(configuracao), lida.Origem)
             .Select(c => (c.Field, c.Error.Code, c.Origem)).Should().Equal(
                 ("/coleta/calculosDosDados/1/regras/0/quando/0", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, ColetaLidaDeTeste.Renda));
@@ -74,8 +73,7 @@ public sealed class RecusasDeDadosCitadosTests
         ColetaLida lida = ColetaLidaDeTeste.LerCalculos(
             ColetaLidaDeTeste.Calculo(0, ColetaLidaDeTeste.Escolaridade),
             ColetaLidaDeTeste.Calculo(1, ColetaLidaDeTeste.BaixaRenda, ColetaLidaDeTeste.Quando(0, ColetaLidaDeTeste.Escolaridade, 1)));
-        ConfiguracaoDeclarada original = Configuracao();
-        ConfiguracaoDeclarada configuracao = original.ComColeta(lida.Coleta).ComOrigem(lida.Origem);
+        ConfiguracaoDeclarada configuracao = Configuracao().ComColeta(lida.Coleta).ComOrigem(lida.Origem);
         lida.Origem.PartesRecusadas.Should().NotBeEmpty();
         PendenciasDosDados.RecusasDeDadosCitados(configuracao).Should().BeEmpty();
     }
@@ -86,9 +84,7 @@ public sealed class RecusasDeDadosCitadosTests
         CondicaoRegraDerivacao condicao = CondicaoRegraDerivacao.Criar(0, "AUSENTE", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!;
         RegraDerivacaoConfigurada regra = RegraDerivacaoConfigurada.Criar(0, null, [condicao, condicao]).Value!;
         ConfiguracaoDerivacaoDado calculo = ConfiguracaoDerivacaoDado.Criar("CALCULO", [regra]).Value!;
-        ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
-        ColetaDeclarada coleta = ApoioDaColetaComCalculos.ComCalculos(original, calculo);
-        ConfiguracaoDeclarada configuracao = original.ComColeta(coleta);
+        ConfiguracaoDeclarada configuracao = Configuracao(calculo);
         var dados = new DadosDeModalidade([], new Dictionary<string, string>(), new Dictionary<string, string> { ["CALCULO"] = "Nome do cálculo" });
         FieldError recusa = PendenciasDosDados.RecusasDeDadosCitados(configuracao, dados).Should().ContainSingle().Subject;
         recusa.Field.Should().Be("coleta.calculosDosDados[0].regras[0].quando[0]");
@@ -104,8 +100,7 @@ public sealed class RecusasDeDadosCitadosTests
             [new(ColetaLidaDeTeste.Renda, "MENOR_IGUAL", JsonSerializer.SerializeToElement(1))]]);
         ColetaLida lida = ColetaLidaDeTeste.LerCalculos(ColetaLidaDeTeste.Calculo(0, "DESCONHECIDO", regra),
             ColetaLidaDeTeste.Calculo(1, ColetaLidaDeTeste.BaixaRenda, regra));
-        ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
-        ConfiguracaoDeclarada configuracao = original.ComColeta(lida.Coleta);
+        ConfiguracaoDeclarada configuracao = Configuracao().ComColeta(lida.Coleta);
         PonteiroNoDocumento.Converter(PendenciasDosDados.RecusasDeDadosCitados(configuracao), lida.Origem)
             .Select(r => (r.Field, r.Error.Code, r.Origem)).Should().Contain(
                 ("/coleta/calculosDosDados/1/regras/0/quando/1", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, ColetaLidaDeTeste.Renda));

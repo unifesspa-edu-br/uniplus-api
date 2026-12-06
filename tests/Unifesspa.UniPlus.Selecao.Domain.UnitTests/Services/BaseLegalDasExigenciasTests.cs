@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -18,8 +19,7 @@ public sealed class BaseLegalDasExigenciasTests
 
     private static IReadOnlyList<Unifesspa.UniPlus.Kernel.Results.FieldError> Recusas(DocumentoExigido[] exigencias)
     {
-        ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
-        ConfiguracaoDeclarada configuracao = original.ComExigencias(new ExigenciasDeclaradas(exigencias, []));
+        ConfiguracaoDeclarada configuracao = ApoioDasExigencias.Configuracao(exigencias);
         return BaseLegalDasExigencias.Recusas(configuracao);
     }
 

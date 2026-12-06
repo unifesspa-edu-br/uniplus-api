@@ -30,7 +30,10 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
             .Should().BeEquivalentTo(itensVermelhos);
 
     internal static ItemConformidade Item(ProcessoSeletivo processo, string codigo) =>
-        ChecklistDeConformidade.AvaliarConformidade(processo.Declaracao(), CadastrosDeTeste.Para(processo)).Single(i => i.Codigo == codigo);
+        Item(processo.Declaracao(), CadastrosDeTeste.Para(processo), codigo);
+
+    internal static ItemConformidade Item(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros, string codigo) =>
+        ChecklistDeConformidade.AvaliarConformidade(configuracao, cadastros).Single(item => item.Codigo == codigo);
 
     internal static EtapaProcesso EtapaDeProvaObjetiva(
         string nome, CaraterEtapa carater, int? ordem, decimal? peso, decimal? notaMinima, string? faseCodigo) =>
