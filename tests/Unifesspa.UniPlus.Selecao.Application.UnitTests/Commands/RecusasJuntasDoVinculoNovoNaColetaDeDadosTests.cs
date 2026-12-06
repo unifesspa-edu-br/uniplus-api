@@ -273,14 +273,14 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
         resultado.Errors.Should().Contain(e => e.Error.Code == VinculoCatalogoErrorCodes.DadoDesativado && e.Origem == desativado);
     }
 
-    [Fact(DisplayName = "Sem exibição e sem criação o catálogo não é lido")]
-    public async Task Formulario_SemExibicaoESemCriacao_NaoLeOCatalogo()
+    [Fact(DisplayName = "Sem exibição e sem criação o catálogo é lido")]
+    public async Task Formulario_SemExibicaoESemCriacao_LeOCatalogo()
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Formulário", out Guid fase);
         IDadoCandidatoReader reader = Substitute.For<IDadoCandidatoReader>();
 
         await DefinirFormularioAsync(processo, fase, [EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").Construir()], [], reader);
 
-        await reader.DidNotReceive().ListarAsync(Arg.Any<CancellationToken>());
+        await reader.Received(1).ListarAsync(Arg.Any<CancellationToken>());
     }
 }

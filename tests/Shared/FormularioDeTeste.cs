@@ -86,7 +86,7 @@ internal static class FormularioDeTeste
         ConsequenciaDoDescumprimento? consequenciaDaFaltaDeEnvio = null)
     {
         ArgumentNullException.ThrowIfNull(processo);
-        return processo.DefinirFormulario(DeclaradoNoPapel(papel, faseId), titulo, paginas, itensDaCriacao, consequenciaDaFaltaDeEnvio, null, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
+        return processo.DefinirFormulario(DeclaradoNoPapel(papel, faseId), titulo, paginas, itensDaCriacao, new(consequenciaDaFaltaDeEnvio, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (paginas).Select(static pagina => pagina.Codigo)]));
     }
 
     /// <summary>Remove o formulário que cumpre o papel dado.</summary>
@@ -230,8 +230,7 @@ internal static class FormularioDeTeste
     {
         GarantirFormulario(processo, papel);
         FormularioProcesso formulario = processo.FormularioDe(papel) ?? throw new InvalidOperationException("O formulário esperado não foi criado.");
-        return processo.DefinirFormulario(
-            DeclaradoNoPapel(papel, formulario.FaseId), titulo, Paginas(papel), null, null, null, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
+        return processo.DefinirFormulario(DeclaradoNoPapel(papel, formulario.FaseId), titulo, Paginas(papel), null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (Paginas(papel)).Select(static pagina => pagina.Codigo)]));
     }
 
     /// <summary>Define os termos da papel, criando antes o formulário mínimo quando o processo não o tem.</summary>
@@ -361,9 +360,7 @@ internal static class FormularioDeTeste
         }
 
         Guid? fase = FaseDe(processo, papel);
-        Result criado = processo.DefinirFormulario(
-            DeclaradoNoPapel(papel, fase), null, Paginas(papel),
-            papel == PapelDoFormularioDeTeste.Inscricao && comDadosDaInscricao ? DadosBasicos() : null, null, null, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
+        Result criado = processo.DefinirFormulario(DeclaradoNoPapel(papel, fase), null, Paginas(papel), papel == PapelDoFormularioDeTeste.Inscricao && comDadosDaInscricao ? DadosBasicos() : null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (Paginas(papel)).Select(static pagina => pagina.Codigo)]));
         if (criado.IsFailure)
         {
             throw new InvalidOperationException($"O formulário de teste não pôde ser criado: {criado.Error!.Message}");

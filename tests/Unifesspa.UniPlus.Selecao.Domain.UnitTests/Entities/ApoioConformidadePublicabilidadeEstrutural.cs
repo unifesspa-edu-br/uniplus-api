@@ -190,8 +190,7 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
             return;
         }
 
-        Result definido = processo.DefinirFormulario(
-            FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Habilitacao, processo.CronogramaFases.Single().Id), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
+        Result definido = processo.DefinirFormulario(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Habilitacao, processo.CronogramaFases.Single().Id), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)).Select(static pagina => pagina.Codigo)]));
         definido.IsSuccess.Should().BeTrue(definido.Error?.Message);
     }
 
@@ -231,9 +230,7 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
 
     internal static void DeclararFormularioDoRecurso(ProcessoSeletivo processo, FaseCronograma fase)
     {
-        processo.DefinirFormulario(
-            new FormularioDeclarado(CodigoDoFormulario.Criar(FormularioDoRecurso).Value!, fase.Id, false),
-            null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
+        processo.DefinirFormulario(new FormularioDeclarado(CodigoDoFormulario.Criar(FormularioDoRecurso).Value!, fase.Id, false), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)).Select(static pagina => pagina.Codigo)])).IsSuccess.Should().BeTrue();
     }
 
     private static ProcessoSeletivo ProcessoVazioDaMatrizEstrutural(OrigemCandidatos origem) => ProcessoSeletivo.Criar(

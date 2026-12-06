@@ -85,8 +85,7 @@ public sealed class AplicarModeloFormularioEConjuntoBasicoTests
         FormularioDeTeste.GarantirFormulario(_cenario.Processo, PapelDoFormularioDeTeste.Inscricao);
         FormularioProcesso inscricao = _cenario.Processo.Declaracao().Coleta.FormularioDe(CodigoDoFormulario.Criar(FormularioDeTeste.CodigoDaInscricao).Value!)!;
         CodigoDoFormulario complementar = CodigoDoFormulario.Criar("DADOS_COMPLEMENTARES").Value!;
-        _cenario.Processo.DefinirFormulario(
-            new FormularioDeclarado(complementar, inscricao.FaseId, Obrigatorio: true), null, [.. PaginasDeDados()], itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
+        _cenario.Processo.DefinirFormulario(new FormularioDeclarado(complementar, inscricao.FaseId, Obrigatorio: true), null, [.. PaginasDeDados()], itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (PaginasDeDados()).Select(static pagina => pagina.Codigo)])).IsSuccess.Should().BeTrue();
         _cenario.Processo.DefinirDadosColetados(
             complementar, [DadoColetadoDeTeste.Como(DadoBooleanoJaColetado(dado, rotulo)).NaSecao(FormularioDeTeste.Secao).Construir()], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
@@ -178,13 +177,7 @@ public sealed class AplicarModeloFormularioEConjuntoBasicoTests
     public async Task Handle_ModeloComDadoBasicoAntigo_UsaConjuntoAtual()
     {
         DadoColetadoInput retirado = Item("RETIRADO", 2) with { PaginaCodigo = ConjuntoBasicoDaInscricao.CodigoDaSecao };
-        DadoColetadoInput documento = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO");
-        documento = documento with
-        {
-            Ordem = 0,
-            Apresentacao = documento.Apresentacao! with { Rotulo = "Rótulo antigo" },
-            Regras = documento.Regras! with { Restricoes = [new RestricaoValorInput("OPCOES_PERMITIDAS", Entradas: [new OpcoesCondicionadasInput(["CNH"])])] }
-        };
+        DadoColetadoInput documento = DocumentoBasicoAntigo();
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(
             Modelo(PapelDoFormularioDeTeste.Inscricao, [documento, Item("DATA_NASCIMENTO", 1, "DATA"), retirado]));
         resultado.IsSuccess.Should().BeTrue();
@@ -195,6 +188,17 @@ public sealed class AplicarModeloFormularioEConjuntoBasicoTests
         basicos.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO").Restricoes.OfType<OpcoesPermitidas>()
             .Single().ValoresCitados.Should().BeEquivalentTo("RG", "CIN");
     }
+    private static DadoColetadoInput DocumentoBasicoAntigo()
+    {
+        DadoColetadoInput documento = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO");
+        return documento with
+        {
+            Ordem = 0,
+            Apresentacao = documento.Apresentacao! with { Rotulo = "Rótulo antigo" },
+            Regras = documento.Regras! with { Restricoes = [new RestricaoValorInput("OPCOES_PERMITIDAS", Entradas: [new OpcoesCondicionadasInput(["CNH"])])] }
+        };
+    }
+
     [Fact]
     public async Task Handle_ItemQueCitaDadoRetirado_Recusa()
     {

@@ -45,10 +45,8 @@ internal static class ProcessoParaCongelarPorAssunto
     }
 
     private static void DeclararFormularioDoRecurso(ProcessoSeletivo processo) =>
-        Gravar(processo.DefinirFormulario(
-            new FormularioDeclarado(CodigoDoFormulario.Criar(CodigoDoFormularioDoRecurso).Value!,
-                processo.CronogramaFases.Single(static fase => fase.Codigo == CodigoDaFaseDoRecurso).Id, false),
-            null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio));
+        Gravar(processo.DefinirFormulario(new FormularioDeclarado(CodigoDoFormulario.Criar(CodigoDoFormularioDoRecurso).Value!,
+                processo.CronogramaFases.Single(static fase => fase.Codigo == CodigoDaFaseDoRecurso).Id, false), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)).Select(static pagina => pagina.Codigo)])));
 
     internal static void ExigirDocumento(ProcessoSeletivo processo, Aplicabilidade aplicabilidade, string? consequencia)
     {

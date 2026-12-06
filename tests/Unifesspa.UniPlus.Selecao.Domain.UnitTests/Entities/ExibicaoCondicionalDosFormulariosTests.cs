@@ -39,7 +39,7 @@ public sealed class ExibicaoCondicionalDosFormulariosTests
         processo.DefinirFormulario(PapelDoFormularioDeTeste.Inscricao, fase, null, PaginasComExibicao("RENDA_FORMAL"))
             .Errors.Should().ContainSingle().Which.Should().BeEquivalentTo(new
             {
-                Field = "paginas[2].exibicao",
+                Field = "paginas[2].exibicao[0][0].codigoDoDado",
                 Error = new { Code = GrafoFormularioErrorCodes.CitaDadoPosterior },
             });
     }
@@ -56,8 +56,8 @@ public sealed class ExibicaoCondicionalDosFormulariosTests
 
         Result resultado = processo.DefinirFormulario(PapelDoFormularioDeTeste.Inscricao, fase, null, semOBlocoDeRevisao);
 
-        resultado.Errors.Select(static e => e.Field).Should().Contain("paginas[2].exibicao")
-            .And.Contain(static campo => campo != "paginas[2].exibicao", "a estrutura recusada também é informada");
+        resultado.Errors.Select(static e => e.Field).Should().Contain("paginas[2].exibicao[0][0].codigoDoDado")
+            .And.Contain(static campo => campo != "paginas[2].exibicao[0][0].codigoDoDado", "a estrutura recusada também é informada");
     }
 
     [Fact(DisplayName = "Trocar os itens de modo que a seção passe a citar campo dela mesma é recusado")]

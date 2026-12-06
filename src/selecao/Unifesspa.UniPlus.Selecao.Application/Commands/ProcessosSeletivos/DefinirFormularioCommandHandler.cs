@@ -83,7 +83,7 @@ public static class DefinirFormularioCommandHandler
     }
 
     /// <summary>
-    /// As páginas lidas pela forma, o catálogo lido só quando preciso — para a exibição ou para os itens da criação — e as
+    /// As páginas lidas pela forma, o catálogo e as
     /// recusas conferidas contra ele. O formulário que guarda o conjunto básico da inscrição tem a seção reservada dos dados
     /// básicos, a primeira: o que nasce agora nasce também com os itens dela.
     /// </summary>
@@ -96,9 +96,7 @@ public static class DefinirFormularioCommandHandler
             : (command.Paginas, []);
         PaginasDoFormularioLidas lidas = EscritaDasPaginasDoFormulario.Ler(entradas);
         bool criaInscricao = guardaOConjuntoBasico && processo.Declaracao().Coleta.FormularioDe(declarado.Codigo) is null;
-        IReadOnlyList<DadoCandidatoView> catalogo = criaInscricao || lidas.Exibicoes.Any(static e => e is not null)
-            ? await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false)
-            : [];
+        IReadOnlyList<DadoCandidatoView> catalogo = await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
         return LerContraOCatalogo(command, declarado, processo, new PaginasEmLeitura(lidas, daSecao, criaInscricao), ContextoDoCatalogo.De(processo, catalogo, await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false)));
     }
 
@@ -144,16 +142,20 @@ public static class DefinirFormularioCommandHandler
         HashSet<string> recusados = [.. lido.Erros.Select(static e => e.Field ?? string.Empty)];
         return RegrasDosFormularios
             .ConferirFormulario(
-                processo.Declaracao(), declarado, command.Titulo, lido.Paginas.ParaAEstrutura, lido.Catalogo, lido.ItensDaCriacao)
+                processo.Declaracao(), declarado, command.Titulo, lido.Paginas.ParaAEstrutura, lido.Catalogo, Posicoes(command), lido.ItensDaCriacao)
             .Where(recusa => (recusa.Origem is null || !lido.Erros.Any(erro => erro.Origem == recusa.Origem))
-                && (recusa.Field is not { } campo || !campo.EndsWith(".exibicao", StringComparison.Ordinal) || !recusados.Contains(campo)));
+                && (recusa.Field is not { } campo || !recusados.Any(erro => erro.EndsWith(".exibicao", StringComparison.Ordinal) && campo.StartsWith(erro, StringComparison.Ordinal))));
     }
 
     private static Result Gravar(DefinirFormularioCommand command, FormularioDeclarado declarado, ProcessoSeletivo processo, FormularioLido lido)
     {
-        Result definido = processo.DefinirFormulario(declarado, command.Titulo, lido.Paginas.Montadas, lido.ItensDaCriacao, lido.ConsequenciaDaFaltaDeEnvio, command.PrazoDeEnvio, lido.Catalogo);
+        Result definido = processo.DefinirFormulario(declarado, command.Titulo, lido.Paginas.Montadas, lido.ItensDaCriacao,
+            new(lido.ConsequenciaDaFaltaDeEnvio, command.PrazoDeEnvio), lido.Catalogo, Posicoes(command));
         return definido.IsFailure ? Result.ValidationFailure(definido.Errors) : Result.Success();
     }
+
+    private static PosicoesEnviadas Posicoes(DefinirFormularioCommand command) =>
+        PosicoesEnviadas.DasPaginasEnviadas([.. (command.Paginas ?? []).Select(static pagina => pagina?.Codigo ?? string.Empty)]);
 
     /// <summary>As páginas lidas pela forma, as recusas da seção dos dados básicos e se o formulário nasce com os itens dela.</summary>
     private sealed record PaginasEmLeitura(PaginasDoFormularioLidas Lidas, List<FieldError> DaSecao, bool CriaInscricao);
