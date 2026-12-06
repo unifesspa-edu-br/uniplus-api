@@ -47,9 +47,9 @@ internal static class LeituraDeUmFormulario
         string caminho = $"formularios[{formulario.PosicaoNoDocumento}]";
         ContextoDaLeituraDaColeta depois = adotado is null ? contexto : contexto with { Repeticoes = contexto.Repeticoes.ComOsDadosDoFormularioAdotado(formulario) };
 
-        ItemLido[] itens = [.. formulario.Itens.Select(item => LeituraDosItensColetados.Ler(item, contexto.Cadastros, adotado, depois.Repeticoes.Da($"{caminho}.itens[{item.PosicaoNoDocumento}]")))];
-        GrupoLido[] grupos = [.. formulario.Grupos.Select(grupo => LeituraDosGruposColetados.Ler(grupo, contexto.Cadastros, adotado, depois.Repeticoes, $"{caminho}.grupos[{grupo.PosicaoNoDocumento}]"))];
-        TermoLido[] termos = [.. formulario.Termos.Select(termo => LeituraDosTermosExigidos.Ler(termo, contexto.Cadastros, adotado, depois.Repeticoes.Da($"{caminho}.termos[{termo.PosicaoNoDocumento}]")))];
+        ItemLido[] itens = [.. formulario.Itens.Select(item => LeituraDosItensColetados.Ler(item, contexto.Cadastros, adotado, depois.Repeticoes.Da(PartesRecusadasDaColeta.DoItem(caminho, item.PosicaoNoDocumento))))];
+        GrupoLido[] grupos = [.. formulario.Grupos.Select(grupo => LeituraDosGruposColetados.Ler(grupo, contexto.Cadastros, adotado, depois.Repeticoes, PartesRecusadasDaColeta.DoGrupo(caminho, grupo.PosicaoNoDocumento)))];
+        TermoLido[] termos = [.. formulario.Termos.Select(termo => LeituraDosTermosExigidos.Ler(termo, contexto.Cadastros, adotado, depois.Repeticoes.Da(PartesRecusadasDaColeta.DoTermo(caminho, termo.PosicaoNoDocumento))))];
 
         return (new(adotado, formulario.PosicaoNoDocumento, formulario.Codigo, dados.RecusasComAsPaginas(paginas), itens, grupos, termos, paginas), depois);
     }

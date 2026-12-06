@@ -22,11 +22,24 @@ internal static class PartesRecusadasDaColeta
     internal static string DaClausulaDoCalculo(int posicaoDoCalculo, int posicaoDaRegra, int posicaoDaClausula) =>
         $"{DoCalculo(posicaoDoCalculo)}.{DasCondicoesDaRegra(posicaoDaRegra)}[{posicaoDaClausula}]";
 
-    private static string ListaDeItensDoFormulario(string formulario) => formulario + ".itens";
+    internal static string ListaDeItensDoFormulario(string formulario) => ListaDoFormulario(formulario, "itens");
+
+    internal static string ListaDeGruposDoFormulario(string formulario) => ListaDoFormulario(formulario, "grupos");
+
+    internal static string ListaDeTermosDoFormulario(string formulario) => ListaDoFormulario(formulario, "termos");
+
+    internal static string DoItem(string formulario, int posicao) => $"{ListaDeItensDoFormulario(formulario)}[{posicao}]";
+
+    internal static string DoGrupo(string formulario, int posicao) => $"{ListaDeGruposDoFormulario(formulario)}[{posicao}]";
+
+    internal static string DoTermo(string formulario, int posicao) => $"{ListaDeTermosDoFormulario(formulario)}[{posicao}]";
+
+    private static string ListaDoFormulario(string formulario, string lista) =>
+        string.IsNullOrEmpty(formulario) ? lista : $"{formulario}.{lista}";
 
     private static bool EListaDeItensDoFormulario(string caminho) =>
         caminho.StartsWith(ListaDosFormularios + "[", StringComparison.Ordinal)
-        && caminho.EndsWith(ListaDeItensDoFormulario(string.Empty), StringComparison.Ordinal);
+        && caminho.EndsWith("." + ListaDeItensDoFormulario(string.Empty), StringComparison.Ordinal);
 
     internal static IEnumerable<string> DadosRecusados(OrigemNoDocumento origem) =>
         origem.PartesRecusadas.SelectMany(static parte => parte.DadosDaParteRecusada.Concat(
@@ -58,9 +71,9 @@ internal static class PartesRecusadasDaColeta
         IEnumerable<FieldError> causas =
         [
             .. formulario.Recusas,
-            .. formulario.Itens.SelectMany(static item => CausasDoItem(item, $"itens[{item.PosicaoNoDocumento}]")),
-            .. formulario.Grupos.SelectMany(static grupo => CausasDoGrupo(grupo, $"grupos[{grupo.PosicaoNoDocumento}]")),
-            .. formulario.Termos.SelectMany(static termo => termo.Recusas.Select(recusa => recusa.NoCaminhoDoItem($"termos[{termo.PosicaoNoDocumento}]"))),
+            .. formulario.Itens.SelectMany(static item => CausasDoItem(item, DoItem(string.Empty, item.PosicaoNoDocumento))),
+            .. formulario.Grupos.SelectMany(static grupo => CausasDoGrupo(grupo, DoGrupo(string.Empty, grupo.PosicaoNoDocumento))),
+            .. formulario.Termos.SelectMany(static termo => termo.Recusas.Select(recusa => recusa.NoCaminhoDoItem(DoTermo(string.Empty, termo.PosicaoNoDocumento)))),
         ];
 
         string[] dados = DadosDoFormulario(formulario);
@@ -82,11 +95,11 @@ internal static class PartesRecusadasDaColeta
         return
         [
             .. formulario.Itens.SelectMany(item => Da(
-                ListaDeItensDoFormulario(lista), item.CodigoDoDado, item.PosicaoNoDocumento, CausasDoItem(item, $"{caminho}.itens[{item.PosicaoNoDocumento}]"))),
+                ListaDeItensDoFormulario(lista), item.CodigoDoDado, item.PosicaoNoDocumento, CausasDoItem(item, DoItem(caminho, item.PosicaoNoDocumento)))),
             .. formulario.Grupos.SelectMany(grupo => Da(
-                $"{lista}.grupos", grupo.Codigo, grupo.PosicaoNoDocumento, CausasDoGrupo(grupo, $"{caminho}.grupos[{grupo.PosicaoNoDocumento}]"))),
+                ListaDeGruposDoFormulario(lista), grupo.Codigo, grupo.PosicaoNoDocumento, CausasDoGrupo(grupo, DoGrupo(caminho, grupo.PosicaoNoDocumento)))),
             .. formulario.Termos.SelectMany(termo => Da(
-                $"{lista}.termos", termo.Codigo, termo.PosicaoNoDocumento, termo.Recusas.Select(recusa => recusa.NoCaminhoDoItem($"{caminho}.termos[{termo.PosicaoNoDocumento}]")))),
+                ListaDeTermosDoFormulario(lista), termo.Codigo, termo.PosicaoNoDocumento, termo.Recusas.Select(recusa => recusa.NoCaminhoDoItem(DoTermo(caminho, termo.PosicaoNoDocumento))))),
         ];
     }
 
