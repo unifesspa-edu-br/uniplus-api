@@ -25,6 +25,13 @@ public sealed class CodigosDeCadastroTests
         CodigoDadoCandidato.EhValido(new string('A', 51)).Should().BeFalse();
     }
 
+    [Fact]
+    public void Criar_CodigoDoTipoDeDocumento_RespeitaLimiteDeCinquenta()
+    {
+        CodigoTipoDocumento.Criar(new string('A', 50)).IsSuccess.Should().BeTrue();
+        CodigoTipoDocumento.Criar(new string('A', 51)).IsFailure.Should().BeTrue();
+    }
+
     [Theory]
     [InlineData(" X ")]
     [InlineData("A__B")]

@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Cidades;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -58,6 +59,9 @@ public static class LimitesDoEnvelope
     /// do value object <c>CodigoRecursoAcessibilidade</c> no cadastro de origem.
     /// </summary>
     public const int RecursoCodigo = 50;
+    public const int CondicaoNome = TamanhosMaximosDoAtendimento.NomeDaCondicao;
+    public const int RecursoNome = TamanhosMaximosDoAtendimento.NomeDoRecurso;
+    public const int TipoDeficienciaNome = TamanhosMaximosDoAtendimento.NomeDoTipoDeDeficiencia;
     public const int NomeDeCadastro = 300;
     public const int CensoReferencia = 20;
 
@@ -134,20 +138,20 @@ public static class LimitesDoEnvelope
     public const int NivelDeAtendimentoRotulo = Domain.ValueObjects.NivelDeAtendimento.RotuloMaxLength;
 
     /// <summary><c>CategoriaJulgada.Codigo</c> — cópia do código classificatório de <c>CategoriaDocumento</c>.</summary>
-    public const int CategoriaDocumentoCodigo = 50;
+    public const int CategoriaDocumentoCodigo = TamanhosMaximosDosDocumentos.CodigoDaCategoria;
 
     /// <summary>Nome da categoria de documento julgada.</summary>
     public const int CategoriaDocumentoNome = 200;
 
     // Exigências.
     /// <summary><c>DocumentoExigido.TipoDocumentoCodigo</c> — cópia do código classificatório de <c>TipoDocumento</c>.</summary>
-    public const int TipoDocumentoCodigo = 60;
+    public const int TipoDocumentoCodigo = TamanhosMaximosDosDocumentos.CodigoDoTipo;
 
     /// <summary><c>DocumentoExigido.TipoDocumentoNome</c> — cópia dos dados do rótulo legível de <c>TipoDocumento</c>.</summary>
     public const int TipoDocumentoNome = DocumentoExigido.TipoDocumentoNomeMaxLength;
 
     /// <summary><c>DocumentoExigido.TipoDocumentoCategoria</c> — cópia da categoria classificatória de <c>TipoDocumento</c>.</summary>
-    public const int TipoDocumentoCategoria = 60;
+    public const int TipoDocumentoCategoria = TamanhosMaximosDosDocumentos.CodigoDaCategoria;
 
     /// <summary><c>DocumentoExigido.FinalidadeTratamento</c> — cópia da finalidade do tratamento de <c>TipoDocumento</c>.</summary>
     public const int FinalidadeTratamento = FormaDoItem.FinalidadeTratamentoMaxLength;
@@ -175,18 +179,6 @@ public static class LimitesDoEnvelope
     /// <summary>Fração de um nível de atendimento: entre 0 e 1, com 4 casas — cinco dígitos no total.</summary>
     public const int PrecisaoFracaoDeAtendimento = PrecisaoDecimal.DigitosDaFracaoDeAtendimento;
     public const int PrecisaoPercentual = 5;
-
-    /// <summary>
-    /// Peso de uma área no quadro de pesos por área congelado — <c>numeric(6,4)</c>: cabe o
-    /// teto do cadastro de origem (99,99) na escala com que o registro publicado grava todo decimal.
-    /// </summary>
-    public const int PrecisaoPesoAreaEnem = 6;
-
-    /// <summary>
-    /// Corte de uma área no quadro de pesos por área congelado — <c>numeric(8,4)</c>: cabe a
-    /// nota máxima de uma área do ENEM (1000) na escala com que o registro publicado grava todo decimal.
-    /// </summary>
-    public const int PrecisaoCorteAreaEnem = 8;
 
     /// <summary>Precisão do valor do prazo de interposição e do prazo da 2ª instância do recurso — <c>numeric(18,4)</c>.</summary>
     public const int PrecisaoPrazo = PrecisaoDecimal.DigitosDeEtapaEPrazo;

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
@@ -24,7 +25,7 @@ public sealed class ApresentacaoDaCorrecaoPendenteConfiguration : IEntityTypeCon
         builder.Property(x => x.CorrecaoPendenteId).HasComment("Correção pendente que contém o documento; apagado junto com ela.");
         builder.Property(x => x.ExigenciaId).HasComment("Exigência da configuração para a qual o documento foi incluído na correção.");
         builder.Property(x => x.MembroId).HasComment("Pessoa do grupo a quem a exigência se aplica; vazio quando o documento não é individualizado por pessoa.");
-        builder.Property(x => x.NomeDoDocumento).HasMaxLength(200).IsRequired().ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Nome do tipo de documento copiado da exigência ao incluí-lo na correção, preservado mesmo se a configuração mudar.");
+        builder.Property(x => x.NomeDoDocumento).HasMaxLength(TamanhosMaximosDosDocumentos.NomeDoTipo).IsRequired().ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Nome do tipo de documento copiado da exigência ao incluí-lo na correção, preservado mesmo se a configuração mudar.");
         ConfigurarRelacionamento(builder);
     }
 

@@ -6,17 +6,17 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
 /// Configuração EF Core de <see cref="CategoriaJulgada"/> — filha 0..* de
 /// <see cref="BancaRequerida"/>. Os limites de comprimento espelham
-/// <c>LimitesDoEnvelope</c> (constantes duplicadas por convenção do repo, verificadas
-/// pelo fitness <c>LimitesDoEnvelopeBatemComOSchemaTests</c>).
+/// o cadastro de origem e são verificados por <c>LimitesDoEnvelopeBatemComOSchemaTests</c>.
 /// </summary>
 public sealed class CategoriaJulgadaConfiguration : IEntityTypeConfiguration<CategoriaJulgada>
 {
-    private const int CodigoMaxLength = 50;
+    private const int CodigoMaxLength = TamanhosMaximosDosDocumentos.CodigoDaCategoria;
 
     public void Configure(EntityTypeBuilder<CategoriaJulgada> builder)
     {

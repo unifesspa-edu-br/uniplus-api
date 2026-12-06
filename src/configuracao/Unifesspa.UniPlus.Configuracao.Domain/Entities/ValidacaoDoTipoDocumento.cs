@@ -4,6 +4,7 @@ using System.Text;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -14,13 +15,13 @@ using Unifesspa.UniPlus.Kernel.Results;
 internal sealed class ValidacaoDoTipoDocumento(DeclaracaoDoTipoDocumento declaracao)
 {
     private const int NomeMinLength = 2;
-    private const int NomeMaxLength = 200;
+    private const int NomeMaxLength = TamanhosMaximosDosDocumentos.NomeDoTipo;
     private const int DescricaoMaxLength = 1000;
     private const int FormatosAceitosMaxLength = 200;
 
     // Acompanha o teto do próprio código (2 a 50): o campo guarda o Codigo de outro
     // tipo, então dimensioná-lo acima aceitaria texto que jamais poderá ser um código.
-    private const int TipoEquivalenteMaxLength = 50;
+    private const int TipoEquivalenteMaxLength = TamanhosMaximosDosDocumentos.CodigoDoTipo;
 
     private readonly List<FieldError> _erros = [];
 
@@ -116,7 +117,7 @@ internal sealed class ValidacaoDoTipoDocumento(DeclaracaoDoTipoDocumento declara
                 ? new(
                     TipoDocumentoErrorCodes.CategoriaFormatoInvalido,
                     "Categoria do tipo de documento deve ser um código que inicia com letra maiúscula "
-                    + "e contém apenas letras maiúsculas, dígitos e sublinhado, com no máximo 50 caracteres "
+                    + $"e contém apenas letras maiúsculas, dígitos e sublinhado, com no máximo {TamanhosMaximosDosDocumentos.CodigoDaCategoria} caracteres "
                     + "(ex.: RENDA, DOCUMENTO_PROCESSUAL).")
                 : null;
 

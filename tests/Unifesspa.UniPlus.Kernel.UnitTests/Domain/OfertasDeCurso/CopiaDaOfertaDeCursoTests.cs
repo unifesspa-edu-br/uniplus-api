@@ -49,7 +49,7 @@ public sealed class CopiaDaOfertaDeCursoTests
     [InlineData("cursoNome", 200)]
     [InlineData("cursoGrau", 60)]
     [InlineData("unidadeOfertanteNome", 250)]
-    [InlineData("cidadeDoLocalDeOferta", 250)]
+    [InlineData("cidadeDoLocalDeOferta", CopiaDaOfertaDeCurso.TamanhoMaximoDaCidade)]
     [InlineData("regimeDeTurno", 30)]
     [InlineData("turnos", 30)]
     public void Criar_TamanhoDosTextos_ConfereCadaLimite(string campo, int limite)
@@ -59,6 +59,14 @@ public sealed class CopiaDaOfertaDeCursoTests
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be(campo);
         resultado.Error!.Code.Should().Be(CopiaDaOfertaDeCursoErrorCodes.Invalida);
         resultado.Error.Message.Should().NotContain(new string('X', limite + 1));
+    }
+
+    [Fact]
+    public void Criar_CidadeAcimaDoLimite_InformaLimiteDaOrigem()
+    {
+        Result<CopiaDaOfertaDeCurso> resultado = CriarComTexto("cidadeDoLocalDeOferta", new string('X', CopiaDaOfertaDeCurso.TamanhoMaximoDaCidade + 1));
+
+        resultado.Error!.Message.Should().Contain($"até {CopiaDaOfertaDeCurso.TamanhoMaximoDaCidade} caracteres");
     }
 
     [Fact]

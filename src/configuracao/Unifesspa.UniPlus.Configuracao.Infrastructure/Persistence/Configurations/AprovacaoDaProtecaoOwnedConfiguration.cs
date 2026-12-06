@@ -55,7 +55,7 @@ internal static class AprovacaoDaProtecaoOwnedConfiguration
 
         aprovacao.Property(a => a.ClassificacaoRecomendada)
             .HasColumnName("protecao_recomendada")
-            .HasMaxLength(ColunaDaClassificacao.MaxLength);
+            .HasMaxLength(CodigoDaClassificacaoDeProtecao.TamanhoMaximo);
 
         aprovacao.Property(a => a.Justificativa)
             .HasColumnName("protecao_justificativa")

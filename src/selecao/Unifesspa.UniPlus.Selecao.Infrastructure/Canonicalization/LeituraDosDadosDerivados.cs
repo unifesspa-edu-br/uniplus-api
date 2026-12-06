@@ -74,7 +74,7 @@ internal static class LeituraDosDadosDerivados
         string? componente = leitor.TextoOpcional(item, "componenteExibicao", path, LimitesDoEnvelope.ComponenteExibicao);
         TipoDoDado dominio = leitor.CodigoDeContrato<TipoDoDado>(item, "tipo", path);
         QuantidadeDeValores cardinalidade = leitor.CodigoDeContrato<QuantidadeDeValores>(item, "quantidadeDeValores", path);
-        string classificacao = leitor.TextoNaoVazio(item, "classificacaoProtecao", path, LimitesDoEnvelope.Token);
+        string classificacao = leitor.TextoNaoVazio(item, "classificacaoProtecao", path, CodigoDaClassificacaoDeProtecao.TamanhoMaximo);
         string hipoteseLegal = leitor.TextoNaoVazio(item, "hipoteseLegal", path, LimitesDoEnvelope.HipoteseLegal);
         string finalidade = leitor.TextoNaoVazio(item, "finalidadeTratamento", path, LimitesDoEnvelope.FinalidadeTratamento);
         return leitor.Falhou

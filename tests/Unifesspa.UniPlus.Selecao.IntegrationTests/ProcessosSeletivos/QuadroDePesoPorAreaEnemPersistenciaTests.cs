@@ -124,9 +124,9 @@ public sealed class QuadroDePesoPorAreaEnemPersistenciaTests
     }
 
     [Theory(DisplayName = "O banco recusa peso negativo e corte fora de 0 a 1000 nas áreas do quadro")]
-    [InlineData(-0.0001, null)]
-    [InlineData(1.0, -0.0001)]
-    [InlineData(1.0, 1000.0001)]
+    [InlineData(-0.01, null)]
+    [InlineData(1.0, -0.001)]
+    [InlineData(1.0, 1000.001)]
     public async Task QuadroPesoAreaEnem_ValorForaDaFaixa_BancoRecusa(double peso, double? corte)
     {
         GrupoPesoAreaEnemCongelado grupo = await PersistirEObterUmGrupoAsync();

@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Converters;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
@@ -18,7 +19,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
     Justification = "Instanciada via EF Core ModelBuilder.ApplyConfigurationsFromAssembly por reflection.")]
 internal sealed class CategoriaDocumentoConfiguration : IEntityTypeConfiguration<CategoriaDocumento>
 {
-    private const int CodigoMaxLength = 50;
+    private const int CodigoMaxLength = TamanhosMaximosDosDocumentos.CodigoDaCategoria;
     private const int NomeMaxLength = 200;
     private const int DescricaoMaxLength = 1000;
 

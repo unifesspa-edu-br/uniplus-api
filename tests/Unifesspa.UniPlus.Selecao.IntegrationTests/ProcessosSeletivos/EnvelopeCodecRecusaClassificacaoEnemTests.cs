@@ -136,15 +136,15 @@ public sealed class EnvelopeCodecRecusaClassificacaoEnemTests
         resultado.Error.Message.Should().Contain($"classificacao.quadroPesoAreaEnem[0].areas[0].{campo}").And.Contain(limite);
     }
 
-    [Fact(DisplayName = "classificacao.quadroPesoAreaEnem com peso de mais dígitos que a coluna é recusado")]
+    [Fact(DisplayName = "classificacao.quadroPesoAreaEnem com peso acima do limite é recusado pelo domínio")]
     public void Classificacao_QuadroComPesoAcimaDaPrecisao_Recusa()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
             envelope["classificacao"]!["quadroPesoAreaEnem"]!.AsArray()[0]!["areas"]!.AsArray()[0]!["peso"] = "100.0000");
 
-        resultado.IsFailure.Should().BeTrue("numeric(6,4) comporta até 99,9999 — o excesso só estouraria no SaveChanges");
-        resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
-        resultado.Error.Message.Should().Contain("numeric(6,4)");
+        resultado.IsFailure.Should().BeTrue("o peso 100 não cabe na coluna numeric(4,2)");
+        resultado.Errors.Select(static causa => (causa.Field, causa.Error.Code)).Should().Equal(
+            ("classificacao.quadroPesoAreaEnem[0].areas[0].peso", CodigosDeValidacao.Formato));
     }
 
     [Theory(DisplayName = "classificacao com não-caractere na resolução, no grupo, na base legal ou na área é recusada como malformada, sem exceção")]

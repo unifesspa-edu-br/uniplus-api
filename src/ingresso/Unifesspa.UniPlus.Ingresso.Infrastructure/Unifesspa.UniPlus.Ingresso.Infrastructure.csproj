@@ -11,4 +11,8 @@
     <ProjectReference Include="..\Unifesspa.UniPlus.Ingresso.Domain\Unifesspa.UniPlus.Ingresso.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Persistence\Scripts\**\*.sql" />
+  </ItemGroup>
+
 </Project>

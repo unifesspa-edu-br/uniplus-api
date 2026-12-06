@@ -11,21 +11,22 @@ using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Converters;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Converters;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 public sealed class TipoDocumentoConfiguration
     : IEntityTypeConfiguration<TipoDocumento>
 {
-    private const int CodigoMaxLength = 50;
-    private const int NomeMaxLength = 200;
+    private const int CodigoMaxLength = TamanhosMaximosDosDocumentos.CodigoDoTipo;
+    private const int NomeMaxLength = TamanhosMaximosDosDocumentos.NomeDoTipo;
     private const int DescricaoMaxLength = 1000;
     // Acompanha o teto do código no cadastro de categorias (2 a 50): dimensionar
     // por baixo faria uma categoria legítima estourar o banco em vez de ser aceita.
-    private const int CategoriaMaxLength = 50;
+    private const int CategoriaMaxLength = TamanhosMaximosDosDocumentos.CodigoDaCategoria;
     private const int FormatosAceitosMaxLength = 200;
     // Acompanha o teto do próprio código: o campo guarda o código de outro tipo.
-    private const int TipoEquivalenteMaxLength = 50;
+    private const int TipoEquivalenteMaxLength = TamanhosMaximosDosDocumentos.CodigoDoTipo;
 
     public void Configure(EntityTypeBuilder<TipoDocumento> builder)
     {
@@ -96,7 +97,7 @@ public sealed class TipoDocumentoConfiguration
 
         // Proteção do documento (ADR-0081, ADR-0136): obrigatória em todo tipo, como no dado.
         builder.Property(t => t.ClassificacaoProtecao)
-            .HasMaxLength(ColunaDaClassificacao.MaxLength)
+            .HasMaxLength(CodigoDaClassificacaoDeProtecao.TamanhoMaximo)
             .IsRequired();
         builder.Property(t => t.FinalidadeTratamento).HasMaxLength(ProtecaoDeDados.FinalidadeMaxLength).IsRequired();
         builder.Property(t => t.HipoteseLegal)

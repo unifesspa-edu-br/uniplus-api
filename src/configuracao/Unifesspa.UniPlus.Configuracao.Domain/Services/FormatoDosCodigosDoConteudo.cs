@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.Services;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
@@ -9,7 +10,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 public static class FormatoDosCodigosDoConteudo
 {
     private static readonly CampoDeCodigo Fase = Campo("Código da fase", 60);
-    private static readonly CampoDeCodigo TipoDocumento = Campo("Código do tipo de documento", 50);
+    private static readonly CampoDeCodigo TipoDocumento = Campo("Código do tipo de documento", TamanhosMaximosDosDocumentos.CodigoDoTipo);
     private static readonly CampoDeCodigo Dado = Campo("Código do dado", CodigoDadoCandidato.TamanhoMaximo);
     private static readonly CampoDeCodigo Opcao = Campo("Código da opção", 60);
 

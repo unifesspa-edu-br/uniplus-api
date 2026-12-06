@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
 
+using Unifesspa.UniPlus.Kernel.Domain.Cidades;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Extensions;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -24,7 +25,7 @@ public sealed record CopiaDaOfertaDeCurso
     /// <summary>Tamanho máximo do nome da unidade ofertante — o mesmo do cadastro de ofertas.</summary>
     public const int TamanhoMaximoDoNomeDaUnidadeOfertante = 250;
 
-    public const int TamanhoMaximoDaCidade = 250;
+    public const int TamanhoMaximoDaCidade = ReferenciaCidadeGeo.NomeMaxLength;
 
     public const int TamanhoMaximoDoRegime = 30;
 
@@ -79,20 +80,20 @@ public sealed record CopiaDaOfertaDeCurso
         List<string?> turnosNormalizados = [.. (turnos ?? []).Select(static turno => Texto(turno, TamanhoMaximoDoTurno))];
         List<FieldError> recusas = [];
         ConferirCodigo(codigo, recusas);
-        ConferirDadosDoCurso(nome, grau, unidade, recusas);
-        ConferirTexto(cidade, "cidadeDoLocalDeOferta", "A cidade do local de oferta é obrigatória e deve ter até 250 caracteres válidos.", recusas);
-        ConferirTexto(regime, "regimeDeTurno", "O regime de turno é obrigatório e deve ter até 30 caracteres válidos.", recusas);
+        ConferirDadosDaOferta(nome, grau, unidade, cidade, regime, recusas);
         ConferirTurnos(turnosNormalizados, recusas);
         return recusas.Count > 0
             ? Result<CopiaDaOfertaDeCurso>.ValidationFailure(recusas)
             : Result<CopiaDaOfertaDeCurso>.Success(new CopiaDaOfertaDeCurso(codigo!, nome!, grau!, unidade!, cidade!, regime!, [.. turnosNormalizados.Select(static turno => turno!)]));
     }
 
-    private static void ConferirDadosDoCurso(string? nome, string? grau, string? unidade, List<FieldError> recusas)
+    private static void ConferirDadosDaOferta(string? nome, string? grau, string? unidade, string? cidade, string? regime, List<FieldError> recusas)
     {
         ConferirTexto(nome, "cursoNome", $"O nome do curso é obrigatório e deve ter até {TamanhoMaximoDoNomeDoCurso} caracteres válidos.", recusas);
         ConferirTexto(grau, "cursoGrau", $"O grau do curso é obrigatório e deve ter até {TamanhoMaximoDoGrauDoCurso} caracteres válidos.", recusas);
         ConferirTexto(unidade, "unidadeOfertanteNome", $"O nome da unidade ofertante é obrigatório e deve ter até {TamanhoMaximoDoNomeDaUnidadeOfertante} caracteres válidos.", recusas);
+        ConferirTexto(cidade, "cidadeDoLocalDeOferta", $"A cidade do local de oferta é obrigatória e deve ter até {TamanhoMaximoDaCidade} caracteres válidos.", recusas);
+        ConferirTexto(regime, "regimeDeTurno", $"O regime de turno é obrigatório e deve ter até {TamanhoMaximoDoRegime} caracteres válidos.", recusas);
     }
 
     private static void ConferirCodigo(string? codigo, List<FieldError> recusas)

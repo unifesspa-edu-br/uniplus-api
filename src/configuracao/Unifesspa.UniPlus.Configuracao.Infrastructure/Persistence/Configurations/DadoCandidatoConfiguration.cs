@@ -137,7 +137,7 @@ public sealed class DadoCandidatoConfiguration : IEntityTypeConfiguration<DadoCa
     private static void ConfigurarProtecaoDeDados(EntityTypeBuilder<DadoCandidato> builder)
     {
         builder.Property(f => f.ClassificacaoProtecao)
-            .HasMaxLength(ColunaDaClassificacao.MaxLength)
+            .HasMaxLength(CodigoDaClassificacaoDeProtecao.TamanhoMaximo)
             .IsRequired();
         builder.Property(f => f.FinalidadeTratamento).HasMaxLength(ProtecaoDeDados.FinalidadeMaxLength).IsRequired();
         builder.Property(f => f.HipoteseLegal)

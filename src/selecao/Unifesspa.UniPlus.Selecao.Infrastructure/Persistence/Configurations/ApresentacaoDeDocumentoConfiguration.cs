@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
@@ -54,12 +55,12 @@ internal sealed class ApresentacaoDeDocumentoConfiguration : IEntityTypeConfigur
 
         builder.Property(a => a.NomeDoDocumento)
             .IsRequired()
-            .HasMaxLength(200)
+            .HasMaxLength(TamanhosMaximosDosDocumentos.NomeDoTipo)
             .HasComment("O nome do documento como a exigência o chamava no envio; dá nome ao arquivo baixado.");
 
         builder.Property(a => a.TipoDocumentoCodigo)
             .IsRequired()
-            .HasMaxLength(60)
+            .HasMaxLength(TamanhosMaximosDosDocumentos.CodigoDoTipo)
             .HasComment("Código copiado da exigência ao criar o documento, para que o histórico e a leitura não dependam da versão.");
 
         // Os arquivos saem junto da inscrição: o descarte do rascunho não deixa linha órfã.

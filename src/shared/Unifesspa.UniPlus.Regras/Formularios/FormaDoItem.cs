@@ -21,9 +21,6 @@ public static class FormaDoItem
 
     public const int FormatoMaxLength = 30;
 
-    /// <summary>A mesma grandeza do formato — token canônico curto (o maior hoje é "IDENTIFICADOR").</summary>
-    public const int ClassificacaoProtecaoMaxLength = 30;
-
     /// <summary>O token canônico da hipótese legal de tratamento copiada do catálogo.</summary>
     public const int HipoteseLegalMaxLength = 40;
 

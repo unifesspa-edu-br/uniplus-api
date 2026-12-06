@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -39,8 +40,8 @@ public sealed class HistoricoDoDocumentoConfiguration : IEntityTypeConfiguration
         builder.Property(x => x.Operacao).HasMaxLength(17).IsRequired().HasComment("Ação registrada: ENVIADO inclui o arquivo no envio; SUBSTITUIDO troca o arquivo; REMOVIDO o retira do envio; ARQUIVO_ELIMINADO registra sua eliminação.");
         builder.Property(x => x.FaseChave).IsRequired().HasComment("Chave da fase do processo à qual pertence o preenchimento registrado; identifica a fase mesmo após mudanças na configuração.");
         builder.HasIndex(x => new { x.InscricaoId, x.RegistradoEm }).HasDatabaseName("ix_historicos_dos_documentos_inscricao_data");
-        builder.Property(x => x.TipoDocumentoCodigo).HasMaxLength(60).IsRequired().HasComment("Código do tipo copiado do documento ao registrar a ação, para identificá-lo mesmo após mudanças na exigência.");
-        builder.Property(x => x.NomeDoDocumento).HasMaxLength(200).IsRequired().HasComment("Nome do tipo copiado do documento ao registrar a ação; o documento o recebeu da exigência na criação.");
+        builder.Property(x => x.TipoDocumentoCodigo).HasMaxLength(TamanhosMaximosDosDocumentos.CodigoDoTipo).IsRequired().HasComment("Código do tipo copiado do documento ao registrar a ação, para identificá-lo mesmo após mudanças na exigência.");
+        builder.Property(x => x.NomeDoDocumento).HasMaxLength(TamanhosMaximosDosDocumentos.NomeDoTipo).IsRequired().HasComment("Nome do tipo copiado do documento ao registrar a ação; o documento o recebeu da exigência na criação.");
         builder.Property(x => x.Formato).HasMaxLength(4).HasComment("Formato copiado do arquivo ao registrar a ação, conforme informado no início do envio.");
         builder.Property(x => x.HashSha256).HasMaxLength(64).HasComment("Hash SHA-256 do conteúdo copiado do arquivo após a verificação; vazio quando ainda não disponível.");
     }

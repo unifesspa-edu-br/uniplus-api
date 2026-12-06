@@ -56,12 +56,12 @@ public sealed class AreasDoEnemNoDocumentoCongeladoTests
         escrito["rotulo"]!.GetValue<string>().Should().Be("Saúde");
     }
 
-    [Theory(DisplayName = "Peso e corte saem como texto com quatro casas, arredondados ao par mais próximo")]
+    [Theory(DisplayName = "Peso e corte saem como texto com quatro casas")]
     [InlineData("3", "3.0000")]
     [InlineData("1.5", "1.5000")]
-    [InlineData("400.125", "400.1250")]
-    [InlineData("1.23455", "1.2346")]
-    [InlineData("1.23445", "1.2344")]
+    [InlineData("40.12", "40.1200")]
+    [InlineData("12.5000", "12.5000")]
+    [InlineData("12.50000", "12.5000")]
     public void QuadroDePesos_NumeroComMaisOuMenosDeQuatroCasas_SaiComQuatroCasas(string valor, string esperado)
     {
         decimal numero = decimal.Parse(valor, CultureInfo.InvariantCulture);

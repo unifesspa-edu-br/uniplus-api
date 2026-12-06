@@ -47,7 +47,7 @@ public sealed class AtoDaProtecaoDoCatalogoConfiguration : IEntityTypeConfigurat
         builder.Property(a => a.Ato).HasConversion(AtoConverter).HasMaxLength(AtoMaxLength).IsRequired();
 
         builder.Property(a => a.ClassificacaoProtecao)
-            .HasMaxLength(ColunaDaClassificacao.MaxLength)
+            .HasMaxLength(CodigoDaClassificacaoDeProtecao.TamanhoMaximo)
             .IsRequired();
         builder.Property(a => a.HipoteseLegal)
             .HasMaxLength(40)
@@ -56,7 +56,7 @@ public sealed class AtoDaProtecaoDoCatalogoConfiguration : IEntityTypeConfigurat
         builder.Property(a => a.Ciclo).HasConversion(ManifestacaoDaProtecaoConversores.Ciclo).IsRequired();
 
         builder.Property(a => a.ClassificacaoRecomendada)
-            .HasMaxLength(ColunaDaClassificacao.MaxLength);
+            .HasMaxLength(CodigoDaClassificacaoDeProtecao.TamanhoMaximo);
         builder.Property(a => a.Justificativa).HasMaxLength(Fundamentacao.MaxLength);
         builder.Property(a => a.DianteDeManifestacaoDesfavoravel).IsRequired();
 

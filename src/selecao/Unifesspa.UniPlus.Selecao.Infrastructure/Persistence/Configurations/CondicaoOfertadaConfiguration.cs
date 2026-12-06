@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 public sealed class CondicaoOfertadaConfiguration : IEntityTypeConfiguration<CondicaoOfertada>
@@ -25,7 +26,7 @@ public sealed class CondicaoOfertadaConfiguration : IEntityTypeConfiguration<Con
 
         builder.Property(c => c.CondicaoOrigemId).IsRequired();
         builder.Property(c => c.CondicaoCodigo).HasMaxLength(50).IsRequired();
-        builder.Property(c => c.CondicaoNome).HasMaxLength(300).IsRequired();
+        builder.Property(c => c.CondicaoNome).HasMaxLength(TamanhosMaximosDoAtendimento.NomeDaCondicao).IsRequired();
 
         builder.HasIndex(c => new { c.AtendimentoEspecializadoId, c.CondicaoOrigemId }).IsUnique()
             .HasDatabaseName("ux_condicoes_ofertadas_por_atendimento_origem");

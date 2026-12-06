@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Extensions;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -34,11 +35,8 @@ public sealed class GrupoPesoAreaEnemCongelado : EntityBase
     /// <summary>Tamanho máximo do rótulo de área congelado — o mesmo da coluna do cadastro de origem.</summary>
     public const int AreaRotuloMaxLength = 100;
 
-    /// <summary>Nota máxima de uma área do ENEM, teto do corte.</summary>
-    public const decimal CorteMaximo = 1000m;
-
-    /// <summary>Casas decimais do peso e do corte, no banco, no documento congelado e na exportação (<c>multipleOf</c> 0,0001).</summary>
-    public const int EscalaDoPesoEDoCorte = 4;
+    /// <summary>Casas decimais do peso e do corte no documento publicado.</summary>
+    public const int CasasDoPesoEDoCorteNoDocumento = 4;
 
     private readonly List<AreaPesoAreaEnemCongelada> _areas = [];
 
@@ -137,7 +135,7 @@ public sealed class GrupoPesoAreaEnemCongelado : EntityBase
         (string? codigo, string? rotulo) = (TextoCongelado.NormalizarOuNulo(area.Codigo), TextoCongelado.NormalizarOuNulo(area.Rotulo));
         List<FieldError> recusasDaIdentificacao = [.. RecusasDaIdentificacao(codigo, rotulo, codigosVistos, campo)];
         erros.AddRange(recusasDaIdentificacao);
-        AdicionarRecusasDasMedidas(area.Peso, area.Corte, campo, erros);
+        erros.AddRange(new[] { RecusaDoPeso(area.Peso, campo), RecusaDoCorte(area.Corte, campo) }.OfType<FieldError>());
         if (recusasDaIdentificacao.Count == 0)
         {
             validas.Add((codigo!, rotulo!, area.Peso, area.Corte));
@@ -172,16 +170,28 @@ public sealed class GrupoPesoAreaEnemCongelado : EntityBase
     private static bool RotuloDeAreaValido(string? rotulo) =>
         rotulo is not null && TextoCongelado.CabeNaColuna(rotulo, AreaRotuloMaxLength);
 
-    private static void AdicionarRecusasDasMedidas(decimal peso, decimal? corte, string campo, List<FieldError> erros)
+    private static FieldError? RecusaDoPeso(decimal peso, string campo)
     {
         if (peso < 0)
         {
-            erros.Add(new($"{campo}.peso", new("GrupoPesoAreaEnemCongelado.PesoNegativo", "O peso da área não pode ser negativo.")));
+            return new($"{campo}.peso", new("GrupoPesoAreaEnemCongelado.PesoNegativo", "O peso da área não pode ser negativo."));
         }
-        if (corte is < 0 or > CorteMaximo)
+        return PrecisaoDecimal.CabePeloValor(peso, TamanhosMaximosDoPesoPorAreaDoEnem.DigitosDoPeso, TamanhosMaximosDoPesoPorAreaDoEnem.CasasDoPeso)
+            ? null
+            : new($"{campo}.peso", new(CodigosDeValidacao.Formato,
+                $"O peso informado não cabe no limite. Informe até {TamanhosMaximosDoPesoPorAreaDoEnem.PesoMaximo.ToString(System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))} com no máximo {TamanhosMaximosDoPesoPorAreaDoEnem.CasasDoPeso} casas decimais."));
+    }
+
+    private static FieldError? RecusaDoCorte(decimal? corte, string campo)
+    {
+        if (corte is < 0 or > TamanhosMaximosDoPesoPorAreaDoEnem.CorteMaximo)
         {
-            erros.Add(new($"{campo}.corte", new("GrupoPesoAreaEnemCongelado.CorteForaDaFaixa", $"O corte da área deve estar entre 0 e {CorteMaximo}.")));
+            return new($"{campo}.corte", new("GrupoPesoAreaEnemCongelado.CorteForaDaFaixa", $"O corte da área deve estar entre 0 e {TamanhosMaximosDoPesoPorAreaDoEnem.CorteMaximo}."));
         }
+        return corte is { } valor && !PrecisaoDecimal.CabePeloValor(valor, TamanhosMaximosDoPesoPorAreaDoEnem.DigitosDoCorte, TamanhosMaximosDoPesoPorAreaDoEnem.CasasDoCorte)
+            ? new($"{campo}.corte", new(CodigosDeValidacao.Formato,
+                $"O corte informado tem casas decimais demais. Informe no máximo {TamanhosMaximosDoPesoPorAreaDoEnem.CasasDoCorte} casas decimais."))
+            : null;
     }
 
     private static DomainError? RecusaDoConjuntoDeAreas(

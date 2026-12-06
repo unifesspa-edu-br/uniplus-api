@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Converters;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
@@ -36,11 +37,9 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Converters;
 /// </summary>
 public sealed class DocumentoExigidoConfiguration : IEntityTypeConfiguration<DocumentoExigido>
 {
-    private const int TipoDocumentoCodigoMaxLength = 60;
-    // Espelha TipoDocumentoConfiguration.NomeMaxLength (Configuracao.Infrastructure) — um
-    // snapshot-copy mais curto que a origem trunca silenciosamente (ou falha no Postgres)
-    // um cadastro legítimo de até 200 caracteres.
-    private const int TipoDocumentoCategoriaMaxLength = 60;
+    private const int TipoDocumentoCodigoMaxLength = TamanhosMaximosDosDocumentos.CodigoDoTipo;
+    // A categoria guarda o código do cadastro de origem.
+    private const int TipoDocumentoCategoriaMaxLength = TamanhosMaximosDosDocumentos.CodigoDaCategoria;
     private const int FinalidadeTratamentoMaxLength = LimitesDoEnvelope.FinalidadeTratamento;
     private const int HipoteseLegalMaxLength = LimitesDoEnvelope.HipoteseLegal;
     private const int ConsequenciaDoDescumprimentoMaxLength = 30;
@@ -92,7 +91,7 @@ public sealed class DocumentoExigidoConfiguration : IEntityTypeConfiguration<Doc
         builder.Property(d => d.TipoDocumentoNome).HasMaxLength(DocumentoExigido.TipoDocumentoNomeMaxLength).IsRequired().HasComment("Nome do tipo de documento, copiado do catálogo ao gravar a exigência.");
         builder.Property(d => d.TipoDocumentoCategoria).HasMaxLength(TipoDocumentoCategoriaMaxLength).IsRequired().HasComment("Categoria do tipo de documento, copiada do catálogo ao gravar a exigência.");
         builder.Property(d => d.ClassificacaoProtecao)
-            .HasMaxLength(ColunaDaClassificacao.MaxLength)
+            .HasMaxLength(CodigoDaClassificacaoDeProtecao.TamanhoMaximo)
             .IsRequired()
             .HasComment("Classificação de proteção de dados do documento, copiada do tipo de documento.");
         builder.Property(d => d.FinalidadeTratamento).HasMaxLength(FinalidadeTratamentoMaxLength).IsRequired().HasComment("Finalidade do tratamento dos dados do documento, copiada do tipo de documento.");

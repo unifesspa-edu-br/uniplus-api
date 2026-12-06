@@ -6,10 +6,8 @@ using AwesomeAssertions;
 
 public sealed class NumerosDoEsquemaTemMaximoTests
 {
-    // Números do quadro de pesos e do corte por área do ENEM ainda estão sem máximo declarado.
     private static readonly HashSet<string> SemColuna =
     [
-        "pesos-por-area.schema.json#/$defs/areaDePeso/properties/peso",
         "eliminacao.schema.json#/$defs/parametrosNotaMinimaEtapa/properties/notaMinima",
         "eliminacao.schema.json#/$defs/parametrosCorteEmArea/properties/minimo",
     ];

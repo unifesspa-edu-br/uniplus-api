@@ -21,14 +21,26 @@ public static class PrecisaoDecimal
             return true;
         }
 
+        decimal limite = LimiteDaParteInteira(digitos, casas);
+
+        return CasasDe(valor.Value) <= casas
+            && valor.Value > -limite && valor.Value < limite;
+    }
+
+    public static bool CabePeloValor(decimal valor, int digitos, int casas)
+    {
+        decimal limite = LimiteDaParteInteira(digitos, casas);
+        return Math.Round(valor, casas) == valor && valor > -limite && valor < limite;
+    }
+
+    private static decimal LimiteDaParteInteira(int digitos, int casas)
+    {
         decimal limite = 1m;
         for (int i = 0; i < digitos - casas; i++)
         {
             limite *= 10m;
         }
-
-        return CasasDe(valor.Value) <= casas
-            && valor.Value > -limite && valor.Value < limite;
+        return limite;
     }
 
     public static FieldError? Recusa(decimal? valor, int digitos, int casas, string campo, string mensagem) =>

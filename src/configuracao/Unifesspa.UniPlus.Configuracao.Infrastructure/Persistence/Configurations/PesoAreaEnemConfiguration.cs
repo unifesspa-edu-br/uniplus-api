@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Converters;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 [System.Diagnostics.CodeAnalysis.SuppressMessage(
@@ -91,7 +92,7 @@ internal sealed class PesoAreaEnemConfiguration
                     // impede o overflow da coluna numeric(7,3) por insert fora do app.
                     t.HasCheckConstraint(
                         "ck_areas_dos_pesos_do_enem_corte",
-                        $"corte IS NULL OR (corte >= 0 AND corte <= {PesoAreaEnem.CorteMaximo.ToString(CultureInfo.InvariantCulture)})");
+                        $"corte IS NULL OR (corte >= 0 AND corte <= {TamanhosMaximosDoPesoPorAreaDoEnem.CorteMaximo.ToString(CultureInfo.InvariantCulture)})");
                 });
 
             area.WithOwner().HasForeignKey("PesoAreaEnemId").HasConstraintName("fk_areas_dos_pesos_do_enem_peso_por_area_do_enem");
@@ -112,11 +113,11 @@ internal sealed class PesoAreaEnemConfiguration
             // Peso numeric(4,2); corte numeric(7,3) — escala 3 com 4 dígitos inteiros para
             // acomodar a nota máxima de uma área do ENEM (1000), que não cabe em numeric(6,3).
             area.Property(a => a.Peso)
-                .HasPrecision(4, 2)
+                .HasPrecision(TamanhosMaximosDoPesoPorAreaDoEnem.DigitosDoPeso, TamanhosMaximosDoPesoPorAreaDoEnem.CasasDoPeso)
                 .IsRequired()
                 .HasComment("Peso da área na média ponderada da nota do ENEM: multiplicador adimensional, de 0 a 99,99.");
             area.Property(a => a.Corte)
-                .HasPrecision(7, 3)
+                .HasPrecision(TamanhosMaximosDoPesoPorAreaDoEnem.DigitosDoCorte, TamanhosMaximosDoPesoPorAreaDoEnem.CasasDoCorte)
                 .HasComment("Nota mínima da área na escala do ENEM (0 a 1000). Nulo quando a área não tem corte.");
         });
 

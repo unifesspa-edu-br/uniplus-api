@@ -20,10 +20,10 @@ internal static class ColunasDosLimitesDoEnvelope
         (nameof(LimitesDoEnvelope.BaseLegal), typeof(ModalidadeSelecionada), nameof(ModalidadeSelecionada.BaseLegal)),
         (nameof(LimitesDoEnvelope.CondicaoCodigo), typeof(CondicaoOfertada), nameof(CondicaoOfertada.CondicaoCodigo)),
         (nameof(LimitesDoEnvelope.TipoDeficienciaCodigo), typeof(DeficienciaAtendida), nameof(DeficienciaAtendida.TipoDeficienciaCodigo)),
-        (nameof(LimitesDoEnvelope.NomeDeCadastro), typeof(CondicaoOfertada), nameof(CondicaoOfertada.CondicaoNome)),
+        (nameof(LimitesDoEnvelope.CondicaoNome), typeof(CondicaoOfertada), nameof(CondicaoOfertada.CondicaoNome)),
         (nameof(LimitesDoEnvelope.RecursoCodigo), typeof(RecursoOfertado), nameof(RecursoOfertado.RecursoCodigo)),
-        (nameof(LimitesDoEnvelope.NomeDeCadastro), typeof(RecursoOfertado), nameof(RecursoOfertado.RecursoNome)),
-        (nameof(LimitesDoEnvelope.NomeDeCadastro), typeof(DeficienciaAtendida), nameof(DeficienciaAtendida.TipoDeficienciaNome)),
+        (nameof(LimitesDoEnvelope.RecursoNome), typeof(RecursoOfertado), nameof(RecursoOfertado.RecursoNome)),
+        (nameof(LimitesDoEnvelope.TipoDeficienciaNome), typeof(DeficienciaAtendida), nameof(DeficienciaAtendida.TipoDeficienciaNome)),
         (nameof(LimitesDoEnvelope.TipoInstrumentoNormativo), typeof(ConfiguracaoDoFada), nameof(ConfiguracaoDoFada.TipoInstrumento)),
         (nameof(LimitesDoEnvelope.CodigoDoDadoDeElegibilidadeDoFada), typeof(ConfiguracaoDoFada), nameof(ConfiguracaoDoFada.DadoElegibilidadeCodigo)),
         (nameof(LimitesDoEnvelope.CodigoDaBaseLegalDoFada), typeof(ConfiguracaoDoFada), nameof(ConfiguracaoDoFada.BaseLegalCodigo)),
@@ -92,8 +92,6 @@ internal static class ColunasDosLimitesDoEnvelope
         (nameof(LimitesDoEnvelope.PrecisaoDoFada), 4, typeof(ConfiguracaoDoFada), nameof(ConfiguracaoDoFada.Teto)),
         (nameof(LimitesDoEnvelope.PrecisaoPr), 4, typeof(ConfiguracaoDistribuicaoVagas), nameof(ConfiguracaoDistribuicaoVagas.PercentualDaReservaLegal)),
         (nameof(LimitesDoEnvelope.PrecisaoTaxaInscricao), ConfiguracaoTaxaInscricao.ValorEscala, typeof(ConfiguracaoTaxaInscricao), nameof(ConfiguracaoTaxaInscricao.Valor)),
-        (nameof(LimitesDoEnvelope.PrecisaoPesoAreaEnem), 4, typeof(AreaPesoAreaEnemCongelada), nameof(AreaPesoAreaEnemCongelada.Peso)),
-        (nameof(LimitesDoEnvelope.PrecisaoCorteAreaEnem), 4, typeof(AreaPesoAreaEnemCongelada), nameof(AreaPesoAreaEnemCongelada.Corte)),
     ];
 
     private static string CaminhoDaCopiaDoTipo(string propriedade) => $"{nameof(BancaRequerida.Tipo)}.{propriedade}";

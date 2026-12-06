@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.Entities;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -29,7 +30,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 public sealed class CondicaoAtendimentoEspecializado : SoftDeletableEntity, IAuditableEntity
 {
     private const int NomeMinLength = 2;
-    private const int NomeMaxLength = 200;
+    private const int NomeMaxLength = TamanhosMaximosDoAtendimento.NomeDaCondicao;
     private const int DescricaoMaxLength = 1000;
 
     public CodigoCondicao Codigo { get; private set; } = null!;

@@ -7,10 +7,12 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 
 using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
+using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 public sealed class ModelosDeDocumentoNoModeloTests
@@ -69,6 +71,32 @@ public sealed class ModelosDeDocumentoNoModeloTests
         permissao.Nome.Should().Be("Manter cadastro dos modelos de documento");
         ResourceTiposConfiguracao.ModeloDocumento.Should().Be("modelo-documento");
         permissao.Requisito.Sensibilidade.Should().Be(ClassificacaoDeProtecao.Interno);
+    }
+
+    [Theory]
+    [InlineData(typeof(TipoDocumento), "Codigo", TamanhosMaximosDosDocumentos.CodigoDoTipo)]
+    [InlineData(typeof(TipoDocumento), "Nome", TamanhosMaximosDosDocumentos.NomeDoTipo)]
+    [InlineData(typeof(TipoDocumento), "Categoria", TamanhosMaximosDosDocumentos.CodigoDaCategoria)]
+    [InlineData(typeof(TipoDocumento), "TipoEquivalente", TamanhosMaximosDosDocumentos.CodigoDoTipo)]
+    [InlineData(typeof(CategoriaDocumento), "Codigo", TamanhosMaximosDosDocumentos.CodigoDaCategoria)]
+    [InlineData(typeof(CondicaoAtendimentoEspecializado), "Nome", TamanhosMaximosDoAtendimento.NomeDaCondicao)]
+    [InlineData(typeof(RecursoAcessibilidade), "Nome", TamanhosMaximosDoAtendimento.NomeDoRecurso)]
+    [InlineData(typeof(TipoDeficiencia), "Nome", TamanhosMaximosDoAtendimento.NomeDoTipoDeDeficiencia)]
+    public void Modelo_ColunasDosCadastros_UsamLimitesDeOrigem(Type entidade, string propriedade, int limite)
+    {
+        Modelo.Value.FindEntityType(entidade)!.FindProperty(propriedade)!.GetMaxLength().Should().Be(limite);
+    }
+
+    [Theory]
+    [InlineData("peso", TamanhosMaximosDoPesoPorAreaDoEnem.DigitosDoPeso, TamanhosMaximosDoPesoPorAreaDoEnem.CasasDoPeso)]
+    [InlineData("corte", TamanhosMaximosDoPesoPorAreaDoEnem.DigitosDoCorte, TamanhosMaximosDoPesoPorAreaDoEnem.CasasDoCorte)]
+    public void AreaDoEnem_Colunas_UsamPrecisaoDoKernel(string coluna, int digitos, int casas)
+    {
+        StoreObjectIdentifier tabela = StoreObjectIdentifier.Table("areas_dos_pesos_do_enem", "configuracao");
+        IProperty propriedade = Modelo.Value.GetEntityTypes().SelectMany(e => e.GetProperties())
+            .Single(p => p.GetColumnName(tabela) == coluna);
+        propriedade.GetPrecision().Should().Be(digitos);
+        propriedade.GetScale().Should().Be(casas);
     }
 
     private static IModel Montar()

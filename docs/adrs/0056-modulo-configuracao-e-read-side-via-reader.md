@@ -244,3 +244,9 @@ Admin endpoints de `Endereco` são restritos: apenas `plataforma-admin` pode cri
 - A fronteira de módulo continua sendo a R8, agora garantida também pelo catálogo do banco, e não pelo contexto.
 
 Nenhum outro trecho desta ADR muda.
+
+## Emenda (2026-12-06) — limites dos campos copiados dos cadastros
+
+O tamanho máximo e a escala de campo que a Seleção ou o Ingresso copiam de cadastro da Configuração ou da Autorização vivem como constantes primitivas no Kernel, lidas pelo cadastro e pelas cópias. O cadastro continua dono do valor, a coluna da cópia nunca é menor que a do cadastro, e a cópia não referencia o projeto de contratos da Configuração só para ler um número.
+
+Os arquivos do Kernel são `TamanhosMaximosDosDocumentos`, `TamanhosMaximosDoAtendimento`, `TamanhosMaximosDoPesoPorAreaDoEnem` e `CodigoDaClassificacaoDeProtecao`. São constantes primitivas, em acordo com a [ADR-0186](0186-pecas-genericas-de-arquivo-enviado-em-projeto-compartilhado.md), que reserva o Kernel a tipos primitivos.

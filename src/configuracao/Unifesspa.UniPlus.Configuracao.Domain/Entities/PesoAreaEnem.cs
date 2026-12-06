@@ -36,16 +36,6 @@ public sealed class PesoAreaEnem : SoftDeletableEntity, IAuditableEntity
     public const string CodigoLinguagens = AreaDoEnem.Linguagens;
     public const string CodigoMatematica = AreaDoEnem.Matematica;
 
-    /// <summary>
-    /// Teto de cada peso de área — limite da precisão persistida (<c>numeric(4,2)</c>).
-    /// Um valor acima disso estouraria a coluna; o guard transforma o overflow num
-    /// erro de domínio (422) em vez de 500.
-    /// </summary>
-    public const decimal PesoMaximo = 99.99m;
-
-    /// <summary>Nota máxima de uma área do ENEM (escala 0–1000) — teto do corte.</summary>
-    public const decimal CorteMaximo = 1000m;
-
     private const int ResolucaoMinLength = 1;
     private const int ResolucaoMaxLength = 40;
 
@@ -231,8 +221,7 @@ public sealed class PesoAreaEnem : SoftDeletableEntity, IAuditableEntity
             SituacaoDoTexto.CaractereInvalido => (null, new DomainError(
                 PesoAreaEnemErrorCodes.ResolucaoCaractereInvalido,
                 "Resolução não pode conter caractere de controle, de formatação, de quebra de linha ou que não seja texto.")),
-            _ => (null, new DomainError(
-                PesoAreaEnemErrorCodes.ResolucaoTamanho,
+            _ => (null, new DomainError(PesoAreaEnemErrorCodes.ResolucaoTamanho,
                 $"Resolução deve ter entre {ResolucaoMinLength} e {ResolucaoMaxLength} caracteres.")),
         };
     }
