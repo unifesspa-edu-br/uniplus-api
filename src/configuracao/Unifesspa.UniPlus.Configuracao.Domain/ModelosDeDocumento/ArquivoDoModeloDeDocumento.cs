@@ -47,7 +47,7 @@ public sealed class ArquivoDoModeloDeDocumento : EntityBase, IArquivoEnviado, IF
     {
         List<FieldError> erros = [];
         if (!valido) erros.Add(new("formato", new(ModeloDeDocumentoDoCadastroErrorCodes.FormatoNaoAceito, "Os formatos aceitos são PDF, DOCX, XLSX, ODT e ODS.")));
-        if (nome is null) erros.Add(new("nomeArquivo", new(ModeloDeDocumentoDoCadastroErrorCodes.NomeArquivoInvalido, "Informe um nome de arquivo válido.")));
+        if (nome is null) erros.Add(new("nomeArquivo", new(ModeloDeDocumentoDoCadastroErrorCodes.NomeArquivoInvalido, "O nome do arquivo é obrigatório, tem até o limite de caracteres com a extensão e não tem separador de pasta, caractere de controle nem os caracteres proibidos.")));
         return erros;
     }
 
@@ -59,7 +59,7 @@ public sealed class ArquivoDoModeloDeDocumento : EntityBase, IArquivoEnviado, IF
         return ConteudoDoArquivo.Conferir(FormatosDoArquivoDoModelo.ParaFormatoDeArquivo(Formato), conteudo) switch
         {
             VeredictoDoConteudo.Valido => Result.Success(),
-            VeredictoDoConteudo.ContemConteudoExecutavel => Result.Failure(new(ModeloDeDocumentoDoCadastroErrorCodes.ContemConteudoExecutavel, "O arquivo contém conteúdo executável.")),
+            VeredictoDoConteudo.ContemMacro => Result.Failure(new(ModeloDeDocumentoDoCadastroErrorCodes.ContemMacro, "O arquivo contém macro.")),
             _ => ConteudoDiverge(),
         };
     }
@@ -85,5 +85,5 @@ public sealed class ArquivoDoModeloDeDocumento : EntityBase, IArquivoEnviado, IF
         Situacao = SituacaoDoArquivoDoModelo.Retirado;
     }
 
-    private static Result ConteudoDiverge() => Result.Failure(new(ModeloDeDocumentoDoCadastroErrorCodes.ConteudoDivergeDoFormato, "O conteúdo do arquivo não corresponde ao formato informado."));
+    private static Result ConteudoDiverge() => Result.Failure(new(ModeloDeDocumentoDoCadastroErrorCodes.ConteudoDivergeDoFormato, "O conteúdo do arquivo não corresponde ao formato informado. Confira o arquivo e o formato escolhido."));
 }
