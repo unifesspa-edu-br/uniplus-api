@@ -25,9 +25,10 @@ public sealed class ConferenciaDosTiposDeAtoTests
         new Dictionary<string, ClassificacaoDoTipoDeAto>
         {
             ["RESULTADO_FINAL"] = new(EhResultado: true, CongelaConfiguracao: false),
+            ["COMUNICADO"] = new(EhResultado: false, CongelaConfiguracao: false),
             ["EDITAL"] = new(EhResultado: false, CongelaConfiguracao: true),
         },
-        new Dictionary<string, string> { ["EDITAL"] = "Edital", ["RESULTADO_FINAL"] = "Resultado final" });
+        new Dictionary<string, string> { ["EDITAL"] = "Edital", ["RESULTADO_FINAL"] = "Resultado final", ["COMUNICADO"] = "Comunicado" });
 
     private static ModeloDeFase FaseCom(params ProdutoDaFase[] produtos) => new ModeloDeFase("RESULTADO", 1).Publicando(produtos);
 
@@ -109,7 +110,7 @@ public sealed class ConferenciaDosTiposDeAtoTests
             .Single().Should().Match<FieldError>(static causa => causa.Field == null && causa.Error.Message.EndsWith("está declarado mais de uma vez.", StringComparison.Ordinal));
     }
 
-    [Fact(DisplayName = "Os três itens saem nesta ordem, verdes quando conformes e vermelhos cada um com a sua causa")]
+    [Fact(DisplayName = "Os quatro itens saem nesta ordem e refletem suas causas")]
     public void Itens_TresAssuntos_NaOrdemEComACausaDeCada()
     {
         CronogramaDoProcesso conforme = Fases(FaseCom(ProdutoDaFase.Criar("COMUNICADO", null)));
@@ -119,10 +120,12 @@ public sealed class ConferenciaDosTiposDeAtoTests
         IReadOnlyList<ItemConformidade> vermelhos = ConferenciaDosTiposDeAto.Itens(comCausas, Etapas(), Catalogo);
 
         verdes.Select(static item => item.Codigo).Should().Equal(
+            "cronograma_tipo_de_ato_com_versao_vigente",
             "cronograma_resultado_declarado_com_papel",
             "cronograma_tipo_que_congela_nao_eh_resultado",
             "cronograma_tipo_de_ato_unico_declarado_uma_vez");
         verdes.Should().OnlyContain(static item => item.Ok);
-        vermelhos.Should().OnlyContain(static item => !item.Ok);
+        vermelhos[0].Ok.Should().BeTrue();
+        vermelhos.Skip(1).Should().OnlyContain(static item => !item.Ok);
     }
 }

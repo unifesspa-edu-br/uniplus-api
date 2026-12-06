@@ -14,6 +14,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public static class RegrasDaColeta
 {
+    public const string MensagemDeColisao = "O código do cálculo já é usado por um dado ou grupo do formulário. Escolha outro código.";
+    private static string CaminhoNoDocumento(int posicao) => $"coleta.calculosDosDados[{posicao}].codigoDoDado";
     internal static Result<MudancaDaConfiguracao> Planejar(
         ConfiguracaoDeclarada configuracao,
         CodigoDoFormulario codigo, IReadOnlyList<DadoColetado> dadosColetados,
@@ -69,45 +71,65 @@ public static class RegrasDaColeta
         }
     }
 
-    internal static Result ConferirDerivacoes(ConfiguracaoDeclarada configuracao, IReadOnlyList<ConfiguracaoDerivacaoDado> regrasDerivacao)
+    internal static Result ConferirDerivacoes(ConfiguracaoDeclarada configuracao, IReadOnlyList<ConfiguracaoDerivacaoDado> regrasDerivacao, Func<int, string> caminho)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
-
-        HashSet<string> dosGrupos = new(
-            configuracao.Coleta.GruposColetados.SelectMany(static g => g.Subitens.Select(static s => s.DadoCodigo).Append(g.Codigo)), StringComparer.Ordinal);
-        return ConferirDerivacoesContraOsGrupos(regrasDerivacao, dosGrupos);
+        List<FieldError> recusas = [.. ColisoesDasDerivacoes(configuracao, regrasDerivacao, caminho), .. RecusasDasDerivacoes(regrasDerivacao, caminho)];
+        return recusas.Count > 0 ? Result.ValidationFailure(recusas) : Result.Success();
     }
 
-    private static Result ConferirDerivacoesContraOsGrupos(
-        IReadOnlyList<ConfiguracaoDerivacaoDado> regrasDerivacao, HashSet<string> dosGrupos)
+    private static List<FieldError> RecusasDasDerivacoes(IReadOnlyList<ConfiguracaoDerivacaoDado> derivacoes, Func<int, string> caminho)
     {
         HashSet<string> codigos = new(StringComparer.Ordinal);
-        foreach (ConfiguracaoDerivacaoDado derivacao in regrasDerivacao)
+        List<FieldError> recusas = [];
+        for (int i = 0; i < derivacoes.Count; i++)
         {
-            DomainError? recusa = RecusaDaDerivacao(derivacao, codigos, dosGrupos);
-            if (recusa is not null)
+            if (RecusaDaDerivacao(derivacoes[i].CodigoDado, codigos) is { } recusa)
             {
-                return Result.Failure(recusa);
+                recusas.Add(new FieldError(caminho(i), recusa));
             }
         }
 
-        return Result.Success();
+        return recusas;
     }
 
-    private static DomainError? RecusaDaDerivacao(
-        ConfiguracaoDerivacaoDado configuracao, HashSet<string> codigos, HashSet<string> dosGrupos)
+    private static DomainError? RecusaDaDerivacao(string codigo, HashSet<string> codigos)
     {
-        return CalculadosPelaOfertaDeVagas.Dados.Contains(configuracao.CodigoDado)
-            ? DerivacoesDaOferta.RecusaDeConfiguracao()
-            : !codigos.Add(configuracao.CodigoDado)
-                ? new DomainError(
-                    ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado,
-                    "Há dado do candidato com mais de uma configuração de derivação neste processo.")
-                : dosGrupos.Contains(configuracao.CodigoDado)
-                    ? new DomainError(
-                        ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado,
-                        "O código do dado do candidato já é de um grupo repetível ou de um campo de grupo do processo.")
-                    : null;
+        if (CalculadosPelaOfertaDeVagas.Dados.Contains(codigo))
+        {
+            return DerivacoesDaOferta.RecusaDeConfiguracao();
+        }
+
+        if (!codigos.Add(codigo))
+        {
+            return new DomainError(ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado,
+                "Há dado do candidato com mais de uma configuração de derivação neste processo.");
+        }
+
+        return null;
+    }
+
+    internal static IReadOnlyList<FieldError> ColisoesDasDerivacoes(
+        ConfiguracaoDeclarada configuracao, IReadOnlyList<ConfiguracaoDerivacaoDado> derivacoes, Func<int, string>? caminho = null) =>
+        ConferirColisoesDasDerivacoes(derivacoes, caminho ?? CaminhoNoDocumento,
+            CodigosDaColeta(configuracao.Coleta.Campos, configuracao.Coleta.GruposColetados));
+
+    private static IEnumerable<string> CodigosDaColeta(IEnumerable<DadoColetado> dados, IEnumerable<GrupoColetado> grupos) =>
+        dados.Select(static dado => dado.DadoCodigo)
+            .Concat(grupos.SelectMany(static grupo => grupo.Subitens.Select(static campo => campo.DadoCodigo).Append(grupo.Codigo)));
+
+    /// <summary>Confere se os códigos dos cálculos já são usados na coleta.</summary>
+    private static IReadOnlyList<FieldError> ConferirColisoesDasDerivacoes(
+        IReadOnlyList<ConfiguracaoDerivacaoDado> derivacoes, Func<int, string> caminho, IEnumerable<string> codigosDaColeta)
+    {
+        ArgumentNullException.ThrowIfNull(derivacoes);
+        ArgumentNullException.ThrowIfNull(codigosDaColeta);
+        HashSet<string> codigos = new(codigosDaColeta, StringComparer.Ordinal);
+        return [.. derivacoes.Select((derivacao, posicao) => (derivacao, posicao))
+            .Where(item => codigos.Contains(item.derivacao.CodigoDado))
+            .Select(item => new FieldError(caminho(item.posicao),
+                new DomainError(ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado,
+                    MensagemDeColisao)))];
     }
 
     internal static Result<PlanoDaRecopiaDoCatalogo> PlanejarRecopia(
@@ -170,6 +192,8 @@ public static class RegrasDaColeta
         ArgumentNullException.ThrowIfNull(catalogo);
         Result forma = ConferirForma(configuracao, formulario, dadosColetados, grupos);
         if (forma.IsFailure) return forma;
+        IReadOnlyList<FieldError> colisoes = ColisoesDaColetaEditada(configuracao, dadosColetados, grupos);
+        if (colisoes.Count > 0) return Result.ValidationFailure(colisoes);
         Result citacoes = ConferirCitacoes(configuracao, formulario, dadosColetados, grupos, catalogo);
         if (citacoes.IsFailure) return citacoes;
         UnicidadeEntreFormularios unicidade = new(configuracao, formulario, dadosColetados, grupos);
@@ -181,6 +205,12 @@ public static class RegrasDaColeta
             formulario.Estrutura, CitacoesDosFormularios.ParaEstrutura(dadosColetados, grupos), secaoObrigatoria: false);
         return foraDasSecoes.Count > 0 ? Result.ValidationFailure(foraDasSecoes) : Result.Success();
     }
+
+    private static IReadOnlyList<FieldError> ColisoesDaColetaEditada(
+        ConfiguracaoDeclarada configuracao, IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos) =>
+        ConferirColisoesDasDerivacoes(configuracao.Coleta.RegrasDerivacao, posicao =>
+            dados.Any(dado => dado.DadoCodigo == configuracao.Coleta.RegrasDerivacao[posicao].CodigoDado) ? "itens" : "grupos",
+            CodigosDaColeta(dados, grupos));
 
     private static Result ConferirForma(
         ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos)

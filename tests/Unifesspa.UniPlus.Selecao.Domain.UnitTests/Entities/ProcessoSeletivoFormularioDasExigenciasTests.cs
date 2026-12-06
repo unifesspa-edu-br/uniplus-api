@@ -71,13 +71,13 @@ public sealed class ProcessoSeletivoFormularioDasExigenciasTests
     {
         (ProcessoSeletivo processo, FaseCronograma inscricao, FaseCronograma isencao) = ProcessoComOsDoisFormularios();
         ExigirDocumentos(processo, Exigencia(isencao.Id, papel: PapelDoFormularioDeTeste.IsencaoTaxa));
-        PendenciasDasExigencias.PendenciaDoFormularioDasExigencias(processo.Declaracao()).Should().BeNull();
+        PendenciasDasExigencias.PendenciasDoFormularioDasExigencias(processo.Declaracao()).Should().BeEmpty();
 
         processo.DefinirFormulario(
                 FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.IsencaoTaxa, inscricao.Id), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
 
-        PendenciasDasExigencias.PendenciaDoFormularioDasExigencias(processo.Declaracao())!.Code
+        PendenciasDasExigencias.PendenciasDoFormularioDasExigencias(processo.Declaracao()).Should().ContainSingle().Subject.Error.Code
             .Should().Be(FormulariosDeclaradosErrorCodes.ExigenciaEmFormularioDeOutraFase);
     }
 
@@ -88,14 +88,14 @@ public sealed class ProcessoSeletivoFormularioDasExigenciasTests
         ProcessoSeletivo processo = ProcessoComFases(fase);
         DefinirRegrasDeDocumento(processo, Exigencia(fase.Id, papel: PapelDoFormularioDeTeste.Inscricao)).IsSuccess.Should().BeTrue();
 
-        PendenciasDasExigencias.PendenciaDoFormularioDasExigencias(processo.Declaracao())!.Code
+        PendenciasDasExigencias.PendenciasDoFormularioDasExigencias(processo.Declaracao()).Should().ContainSingle().Subject.Error.Code
             .Should().Be(FormulariosDeclaradosErrorCodes.ExigenciaEmFormularioInexistente);
         ChecklistDeConformidade.AvaliarConformidade(processo.Declaracao(), CadastrosDeTeste.Para(processo))
             .Single(static item => item.Codigo == "exigencia_no_formulario_da_sua_fase").Ok.Should().BeFalse();
 
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Inscricao);
 
-        PendenciasDasExigencias.PendenciaDoFormularioDasExigencias(processo.Declaracao()).Should().BeNull();
+        PendenciasDasExigencias.PendenciasDoFormularioDasExigencias(processo.Declaracao()).Should().BeEmpty();
         ChecklistDeConformidade.AvaliarConformidade(processo.Declaracao(), CadastrosDeTeste.Para(processo))
             .Single(static item => item.Codigo == "exigencia_no_formulario_da_sua_fase").Ok.Should().BeTrue();
     }

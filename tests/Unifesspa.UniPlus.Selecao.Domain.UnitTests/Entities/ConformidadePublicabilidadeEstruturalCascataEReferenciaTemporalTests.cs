@@ -135,7 +135,7 @@ public sealed class ConformidadePublicabilidadeEstruturalCascataEReferenciaTempo
         DefinirFormularioDeIsencaoNaFase(processo, processo.CronogramaFases.Single(static f => f.Ordem == 2).Id);
 
         Item(processo, "exigencia_no_formulario_da_sua_fase").Ok.Should().BeFalse();
-        PendenciasDasExigencias.PendenciaDoFormularioDasExigencias(processo.Declaracao())!.Code
+        PendenciasDasExigencias.PendenciasDoFormularioDasExigencias(processo.Declaracao()).Should().ContainSingle().Subject.Error.Code
             .Should().Be(FormulariosDeclaradosErrorCodes.ExigenciaEmFormularioDeOutraFase);
     }
 

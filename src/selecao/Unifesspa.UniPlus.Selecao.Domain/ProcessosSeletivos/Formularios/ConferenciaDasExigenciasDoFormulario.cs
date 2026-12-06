@@ -81,9 +81,9 @@ public static class ConferenciaDasExigenciasDoFormulario
 
     private static DomainError FormularioInexistente() => new(
         FormulariosDeclaradosErrorCodes.ExigenciaEmFormularioInexistente,
-        "O processo não tem o formulário citado pela exigência de documento.");
+        "O processo não tem o formulário citado pela exigência de documento. Defina o formulário ou escolha outro que pertença à fase da exigência.");
 
     private static DomainError FormularioDeOutraFase() => new(
         FormulariosDeclaradosErrorCodes.ExigenciaEmFormularioDeOutraFase,
-        "O formulário citado é de outra fase que a da exigência de documento.");
+        "O formulário citado é de outra fase que a da exigência de documento. Escolha um formulário da mesma fase ou ajuste a fase da exigência.");
 }

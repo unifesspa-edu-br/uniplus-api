@@ -44,7 +44,7 @@ public static class ConferenciaDosTiposDeAto
 
     internal static DomainError TipoSemVersaoVigente() => new(
         ProcessoSeletivoErrorCodes.TipoDeAtoSemVersaoVigente,
-        "O tipo de ato declarado no item não tem versão vigente no catálogo de Publicações, e a publicação congela a classificação de cada tipo declarado.");
+        "O tipo de ato declarado no item não tem versão vigente no catálogo de Publicações. Escolha um tipo com versão vigente ou peça a atualização do catálogo.");
 
     /// <summary>
     /// O tipo único declarado mais de uma vez, contando os produtos das fases e das etapas e a vaga que o ato da operação e os
@@ -68,16 +68,15 @@ public static class ConferenciaDosTiposDeAto
 
     public static IReadOnlyList<ItemConformidade> Itens(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, TiposDeAtoUnicosPorObjeto tipos) =>
     [
-        Item(
-            "cronograma_resultado_declarado_com_papel",
+        Item("cronograma_tipo_de_ato_com_versao_vigente", "Cronograma: cada tipo de ato declarado tem versão vigente",
+            ConferirTiposSemVersaoVigente(cronograma, etapas, tipos).Count),
+        Item("cronograma_resultado_declarado_com_papel",
             "Cronograma: o tipo de ato classificado como resultado declara papel preliminar ou definitivo",
             ConferirResultadosSemPapel(cronograma, etapas, tipos).Count),
-        Item(
-            "cronograma_tipo_que_congela_nao_eh_resultado",
+        Item("cronograma_tipo_que_congela_nao_eh_resultado",
             "Cronograma: o tipo de ato que congela a configuração não é declarado como item de resultado",
             ConferirTiposQueCongelamComoResultado(cronograma, etapas, tipos).Count),
-        Item(
-            "cronograma_tipo_de_ato_unico_declarado_uma_vez",
+        Item("cronograma_tipo_de_ato_unico_declarado_uma_vez",
             "Cronograma: o tipo de ato que só sai uma vez por processo é declarado em um único produto",
             ConferirTiposUnicosRepetidos(cronograma, etapas, tipos).Count),
     ];

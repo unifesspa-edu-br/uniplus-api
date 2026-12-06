@@ -43,7 +43,22 @@ public sealed class ConformidadeDoTipoDeAtoUnicoTests
 
     private static Result<VersaoConfiguracao> PublicarComUnicos(ProcessoSeletivo processo, TiposDeAtoUnicosPorObjeto unicos) =>
         processo.Publicar(
-            new CenarioDeCongelamento { Dados = Dados(), Documento = new DocumentoCongelado("{}"u8.ToArray(), "1.1", "canonical-json/sha256@v1", HashFixo), AtorUsuarioContaId = "teste", TiposDeAtoUnicos = unicos });
+            new CenarioDeCongelamento { Dados = Dados(), Documento = new DocumentoCongelado("{}"u8.ToArray(), "1.1", "canonical-json/sha256@v1", HashFixo), AtorUsuarioContaId = "teste", TiposDeAtoUnicos = ClassificarAtosDeclarados(processo, unicos) });
+
+    private static TiposDeAtoUnicosPorObjeto ClassificarAtosDeclarados(ProcessoSeletivo processo, TiposDeAtoUnicosPorObjeto tipos)
+    {
+        IGrouping<string, DeclaracaoDeAto>[] declaracoes = TiposDeAtoDoCronograma.DeclaracoesDeAtos(processo.Declaracao())
+            .GroupBy(static ato => ato.AtoCodigo, StringComparer.Ordinal).ToArray();
+        Dictionary<string, string> nomes = declaracoes.ToDictionary(static grupo => grupo.Key,
+            grupo => tipos.Nomes.NomeDe(grupo.Key) ?? $"Nome de {grupo.Key}", StringComparer.Ordinal);
+        Dictionary<string, string> unicos = nomes.Where(par => tipos.EhUnico(par.Key)).ToDictionary(StringComparer.Ordinal);
+        TiposDeAtoUnicosPorObjeto catalogo = TiposDeAtoUnicosDeTeste.Do(processo);
+        Dictionary<string, ClassificacaoDoTipoDeAto> classificacoes = declaracoes.ToDictionary(static grupo => grupo.Key,
+            grupo => catalogo.ClassificacaoDe(grupo.Key)!, StringComparer.Ordinal);
+        return tipos.AtoDaOperacaoCodigo is { } codigo
+            ? TiposDeAtoUnicosPorObjeto.ParaOperacao(unicos, tipos.CodigosOcupados, codigo, classificacoes, tipos.AtoDaOperacaoEhUnico, tipos.Nomes.NomeDe(codigo), nomes)
+            : TiposDeAtoUnicosPorObjeto.ParaChecklist(unicos, tipos.CodigosOcupados, classificacoes, nomes);
+    }
 
     private static FaseCronograma FaseQuePublica(int ordem, string codigo, params ProdutoDaFase[] produtos) =>
         FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,

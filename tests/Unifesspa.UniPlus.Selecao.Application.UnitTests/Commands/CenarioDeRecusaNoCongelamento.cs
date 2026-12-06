@@ -83,8 +83,8 @@ internal sealed class CenarioDeRecusaNoCongelamento
     private static readonly DefeitoDoCongelamento[] DefeitosDaPublicacao =
     [
         DefeitoDoCongelamento.Documento, DefeitoDoCongelamento.TipoDeAto, DefeitoDoCongelamento.ProtecaoPendente,
-        DefeitoDoCongelamento.UnidadeExcluida, DefeitoDoCongelamento.Cronograma, DefeitoDoCongelamento.Motivos,
-        DefeitoDoCongelamento.TiposDeAtoCongelados, DefeitoDoCongelamento.ConformidadeLegal, DefeitoDoCongelamento.Anexos,
+        DefeitoDoCongelamento.UnidadeExcluida, DefeitoDoCongelamento.Cronograma, DefeitoDoCongelamento.TiposDeAtoCongelados,
+        DefeitoDoCongelamento.Motivos, DefeitoDoCongelamento.ConformidadeLegal, DefeitoDoCongelamento.Anexos,
     ];
 
     private static readonly DefeitoDoCongelamento[] DefeitosDaRetificacao =

@@ -173,9 +173,10 @@ public sealed class ConferenciasDoCronogramaNasEtapasTests
             [],
             new Dictionary<string, ClassificacaoDoTipoDeAto>(StringComparer.Ordinal)
             {
+                ["RESULTADO_CLASSIFICACAO"] = new(true, false),
                 [codigo] = new(ehResultado, congela),
             },
-            new Dictionary<string, string>(StringComparer.Ordinal) { [codigo] = "Tipo de ato de teste" });
+            new Dictionary<string, string>(StringComparer.Ordinal) { ["RESULTADO_CLASSIFICACAO"] = "Resultado", [codigo] = "Tipo de ato de teste" });
 
     private static FaseCronograma FaseComProdutos(params ProdutoDaFase[] produtos) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
@@ -217,7 +218,7 @@ public sealed class ConferenciasDoCronogramaNasEtapasTests
         publicar.Error!.Code.Should().Be("ProcessoSeletivo.TipoQueCongelaDeclaradoComoResultado");
     }
 
-    [Fact(DisplayName = "Tipo que não é resultado, sem papel, e tipo desconhecido do catálogo não são recusados")]
+    [Fact(DisplayName = "Tipo que não é resultado, sem papel, com classificação vigente é aceito")]
     public void TipoQueNaoEhResultadoSemPapel_Passa()
     {
         ProcessoSeletivo processo = ProcessoConforme(FaseComProdutos(

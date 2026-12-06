@@ -11,13 +11,11 @@ public static class PendenciasDasExigencias
     /// O formulário de cada exigência é um formulário do processo, ligado à fase dela: a escrita confere só a
     /// fase, e a existência do formulário é exigida aqui, na publicação e na retificação.
     /// </summary>
-    internal static DomainError? PendenciaDoFormularioDasExigencias(ConfiguracaoDeclarada configuracao) =>
+    internal static IReadOnlyList<FieldError> PendenciasDoFormularioDasExigencias(ConfiguracaoDeclarada configuracao) =>
         RegrasDasExigencias.FormularioDasExigencias(
             configuracao,
             configuracao.Exigencias.DocumentosExigidos,
-            CaminhosDasExigencias.NaLista("exigencias", configuracao.Exigencias.DocumentosExigidos.Count)) is [{ } primeira, ..]
-            ? primeira.Error
-            : null;
+            CaminhosDasExigencias.NaLista("exigencias", configuracao.Exigencias.DocumentosExigidos.Count));
 
     /// <summary>
     /// Pendências dos documentos exigidos, conferidas pela publicação e pela sucessão de versão
@@ -29,21 +27,11 @@ public static class PendenciasDasExigencias
     /// ninguém. A decisão sobre o que é exigido para cada modalidade é do gate de conformidade legal
     /// (<see cref="Services.AvaliadorConformidadeLegal.Avaliar"/>), com base no que está configurado.
     /// </remarks>
-    internal static DomainError? PendenciaDasExigenciasDocumentais(ConfiguracaoDeclarada configuracao)
-    {
-        foreach (DocumentoExigido exigencia in configuracao.Exigencias.DocumentosExigidos)
-        {
-            bool possuiCondicaoViva = exigencia.Condicoes.Count > 0;
-            if (exigencia.Aplicabilidade == Aplicabilidade.Condicional
-                && !possuiCondicaoViva
-                && exigencia.DeterminaResultado())
-            {
-                return new DomainError(
-                    "DocumentoExigido.CondicionalVaziaDeterminaResultado",
-                    $"A exigência '{exigencia.TipoDocumentoCodigo}' é CONDICIONAL, determina resultado, mas não tem nenhuma condição de gatilho viva — nunca seria cobrada de ninguém.");
-            }
-        }
-
-        return null;
-    }
+    internal static IReadOnlyList<FieldError> PendenciasDasExigenciasDocumentais(ConfiguracaoDeclarada configuracao) =>
+        [.. configuracao.Exigencias.DocumentosExigidos.Select(static (exigencia, posicao) => (exigencia, posicao))
+            .Where(static item => item.exigencia.Aplicabilidade == Aplicabilidade.Condicional
+                && item.exigencia.Condicoes.Count == 0 && item.exigencia.DeterminaResultado())
+            .Select(static item => new FieldError($"exigencias[{item.posicao}]", new DomainError(
+                "DocumentoExigido.CondicionalVaziaDeterminaResultado",
+                "A exigência condicional determina resultado, mas não tem condição de gatilho. Inclua uma condição ou ajuste a aplicabilidade e a consequência da exigência.")))];
 }

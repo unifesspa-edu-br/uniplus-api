@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -142,16 +143,16 @@ internal static class ConferenciaDoVocabularioDeDados
             return Malformado("'calculosDosDados': um dado tem mais de uma configuração de derivação.");
         }
 
-        return ConferirDadoDaOferta(config.CodigoDado) ?? ConferirColisaoDoDerivado(config.CodigoDado, coletados, codigosDeGrupo);
+        return ConferirDadoDaOferta(config.CodigoDado) ?? ConferirColisaoDoDerivado(config, coletados, codigosDeGrupo);
     }
 
     private static DomainError? ConferirDadoDaOferta(string codigo) =>
         CalculadosPelaOfertaDeVagas.Dados.Contains(codigo)
             ? Malformado("'calculosDosDados': um dado derivado da oferta de vagas não pode ser gravado.") : null;
 
-    private static DomainError? ConferirColisaoDoDerivado(string codigo, HashSet<string> coletados, HashSet<string> codigosDeGrupo) =>
-        coletados.Contains(codigo) || codigosDeGrupo.Contains(codigo)
-            ? Malformado("'calculosDosDados': o código já é de dado coletado ou de grupo.")
+    private static DomainError? ConferirColisaoDoDerivado(ConfiguracaoDerivacaoDado config, HashSet<string> coletados, HashSet<string> codigosDeGrupo) =>
+        coletados.Contains(config.CodigoDado) || codigosDeGrupo.Contains(config.CodigoDado)
+            ? Malformado(RegrasDaColeta.MensagemDeColisao)
             : null;
 
     // Toda citação de regra de derivação gravada existe em coletados e derivados, inclusive os que a
