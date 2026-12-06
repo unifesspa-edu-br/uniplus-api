@@ -5848,6 +5848,276 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.modelo_documento.arquivo_nao_encontrado",
+      "requisitos": [
+        "UNI-REQ-0614"
+      ],
+      "oQueAconteceu": [
+        "O arquivo informado não existe neste modelo ou ainda não foi confirmado."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.contem_macro",
+      "requisitos": [
+        "UNI-REQ-0613"
+      ],
+      "oQueAconteceu": [
+        "O arquivo contém macro."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.conteudo_diverge_do_formato",
+      "requisitos": [
+        "UNI-REQ-0613"
+      ],
+      "oQueAconteceu": [
+        "O conteúdo do arquivo não corresponde ao formato informado. Confira o arquivo e o formato escolhido."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.descricao_tamanho",
+      "requisitos": [
+        "UNI-REQ-0613"
+      ],
+      "oQueAconteceu": [
+        "A descrição tem no máximo 1.000 caracteres."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.formato_ja_existe_no_modelo",
+      "requisitos": [
+        "UNI-REQ-0613"
+      ],
+      "oQueAconteceu": [
+        "Este modelo já tem um arquivo confirmado neste formato. Retire o arquivo atual antes de enviar outro do mesmo formato."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.formato_nao_aceito",
+      "requisitos": [
+        "UNI-REQ-0613"
+      ],
+      "oQueAconteceu": [
+        "Os formatos aceitos são PDF, DOCX, XLSX, ODT e ODS."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.nao_encontrado",
+      "requisitos": [
+        "UNI-REQ-0613"
+      ],
+      "oQueAconteceu": [
+        "O modelo de documento informado não existe."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.nome_arquivo_invalido",
+      "requisitos": [
+        "UNI-REQ-0613"
+      ],
+      "oQueAconteceu": [
+        "O nome do arquivo é obrigatório, tem até o limite de caracteres com a extensão e não tem separador de pasta, caractere de controle nem os caracteres proibidos."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.nome_obrigatorio",
+      "requisitos": [
+        "UNI-REQ-0613"
+      ],
+      "oQueAconteceu": [
+        "Informe o nome do modelo."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.nome_tamanho",
+      "requisitos": [
+        "UNI-REQ-0613"
+      ],
+      "oQueAconteceu": [
+        "O nome do modelo tem no máximo 200 caracteres."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.objeto_nao_encontrado",
+      "requisitos": [
+        "UNI-REQ-0614"
+      ],
+      "oQueAconteceu": [
+        "O arquivo não foi enviado ao armazenamento ou o prazo de envio terminou. Inicie o envio de novo."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.sem_arquivo_confirmado",
+      "requisitos": [
+        "UNI-REQ-0613"
+      ],
+      "oQueAconteceu": [
+        "Para ativar o modelo, envie e confirme ao menos um arquivo."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.status_invalido_para_confirmacao",
+      "requisitos": [
+        "UNI-REQ-0613"
+      ],
+      "oQueAconteceu": [
+        "Só um envio pendente pode ser confirmado. Este já foi confirmado ou retirado."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.tamanho_excedido",
+      "requisitos": [
+        "UNI-REQ-0613"
+      ],
+      "oQueAconteceu": [
+        "O arquivo passa de 10 MB."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.tipo_de_modelo_ativo_nao_muda",
+      "requisitos": [
+        "UNI-REQ-0613"
+      ],
+      "oQueAconteceu": [
+        "O tipo de documento só pode mudar com o modelo inativo. Inative o modelo antes."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.tipo_documento_inexistente",
+      "requisitos": [
+        "UNI-REQ-0613"
+      ],
+      "oQueAconteceu": [
+        "O tipo de documento escolhido não está cadastrado. Escolha um tipo da lista."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.tipo_documento_obrigatorio",
+      "requisitos": [
+        "UNI-REQ-0613"
+      ],
+      "oQueAconteceu": [
+        "Informe o tipo de documento."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.ultimo_arquivo_de_modelo_ativo",
+      "requisitos": [
+        "UNI-REQ-0613"
+      ],
+      "oQueAconteceu": [
+        "Não é possível retirar o único arquivo de um modelo ativo. Inative o modelo antes de retirá-lo."
+      ],
+      "comoResolver": [
+        "Confira os dados e tente novamente."
+      ],
+      "ondeAparece": [
+        "Cadastro de modelos de documento."
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.modelo_formulario.abrangencia_desconhecida",
       "requisitos": [],
       "oQueAconteceu": [
