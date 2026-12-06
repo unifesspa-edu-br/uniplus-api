@@ -41,7 +41,7 @@ public static class PendenciasDosDados
     /// que nomeia a modalidade e segue as citações até o formulário de inscrição.
     /// </para>
     /// </remarks>
-    internal static IReadOnlyList<FieldError> RecusasDeDadosCitados(ConfiguracaoDeclarada configuracao, DadosDeModalidade? dados = null)
+    internal static IReadOnlyList<FieldError> RecusasDeDadosCitados(ConfiguracaoDeclarada configuracao, DadosDeModalidade? dados)
     {
         HashSet<string> universo = new(
             configuracao.Coleta.Itens.Select(static campo => campo.DadoCodigo)

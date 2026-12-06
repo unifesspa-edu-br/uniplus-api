@@ -29,7 +29,7 @@ public sealed class RecusasDeDadosCitadosTests
     public void DadosAusentes_EmDerivacoesDiferentes_DevolveTodasAsRecusas()
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Derivacao("CALCULO_Z", "AUSENTE_Z"), Derivacao("CALCULO_A", "AUSENTE_A"));
-        PendenciasDosDados.RecusasDeDadosCitados(configuracao).Select(c => (c.Field, c.Error.Code, c.Origem)).Should().Equal(
+        PendenciasDosDados.RecusasDeDadosCitados(configuracao, null).Select(c => (c.Field, c.Error.Code, c.Origem)).Should().Equal(
             ("coleta.calculosDosDados[0].regras[0].quando[0]", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, "AUSENTE_Z"),
             ("coleta.calculosDosDados[1].regras[0].quando[0]", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, "AUSENTE_A"));
     }
@@ -38,7 +38,7 @@ public sealed class RecusasDeDadosCitadosTests
     public void DadosAusentes_NaMesmaRegra_DevolveUmaRecusaPorDado()
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Derivacao("CALCULO", "AUSENTE_Z", "AUSENTE_A"));
-        PendenciasDosDados.RecusasDeDadosCitados(configuracao).Select(c => (c.Field, c.Error.Code, c.Origem)).Should().Equal(
+        PendenciasDosDados.RecusasDeDadosCitados(configuracao, null).Select(c => (c.Field, c.Error.Code, c.Origem)).Should().Equal(
             ("coleta.calculosDosDados[0].regras[0].quando[0]", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, "AUSENTE_Z"),
             ("coleta.calculosDosDados[0].regras[0].quando[0]", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, "AUSENTE_A"));
     }
@@ -49,7 +49,7 @@ public sealed class RecusasDeDadosCitadosTests
     public void Painel_RefleteListaDeRecusas(bool ausente)
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Derivacao("CALCULO", ausente ? "AUSENTE" : "CALCULO"));
-        bool vazio = PendenciasDosDados.RecusasDeDadosCitados(configuracao).Count == 0;
+        bool vazio = PendenciasDosDados.RecusasDeDadosCitados(configuracao, null).Count == 0;
         ApoioConformidadePublicabilidadeEstrutural.Painel(configuracao, "derivacao_dados_citados_inexistentes").Should().Be(vazio);
     }
 
@@ -61,7 +61,7 @@ public sealed class RecusasDeDadosCitadosTests
             ColetaLidaDeTeste.Calculo(1, ColetaLidaDeTeste.Escolaridade, ColetaLidaDeTeste.Quando(0, ColetaLidaDeTeste.Renda, 1)),
             ColetaLidaDeTeste.Calculo(2, ColetaLidaDeTeste.BaixaRenda, ColetaLidaDeTeste.Quando(0, ColetaLidaDeTeste.Escolaridade, 1)));
         ConfiguracaoDeclarada configuracao = Configuracao().ComColeta(lida.Coleta);
-        PonteiroNoDocumento.Converter(PendenciasDosDados.RecusasDeDadosCitados(configuracao), lida.Origem)
+        PonteiroNoDocumento.Converter(PendenciasDosDados.RecusasDeDadosCitados(configuracao, null), lida.Origem)
             .Select(c => (c.Field, c.Error.Code, c.Origem)).Should().Equal(
                 ("/coleta/calculosDosDados/1/regras/0/quando/0", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, ColetaLidaDeTeste.Renda));
     }
@@ -73,7 +73,7 @@ public sealed class RecusasDeDadosCitadosTests
             ColetaLidaDeTeste.Calculo(1, ColetaLidaDeTeste.BaixaRenda, ColetaLidaDeTeste.Quando(0, ColetaLidaDeTeste.Escolaridade, 1)));
         ConfiguracaoDeclarada configuracao = Configuracao().ComColeta(lida.Coleta).ComOrigem(lida.Origem);
         lida.Origem.PartesRecusadas.Should().NotBeEmpty();
-        PendenciasDosDados.RecusasDeDadosCitados(configuracao).Should().BeEmpty();
+        PendenciasDosDados.RecusasDeDadosCitados(configuracao, null).Should().BeEmpty();
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class RecusasDeDadosCitadosTests
         ColetaLida lida = ColetaLidaDeTeste.LerCalculos(ColetaLidaDeTeste.Calculo(0, "DESCONHECIDO", regra),
             ColetaLidaDeTeste.Calculo(1, ColetaLidaDeTeste.BaixaRenda, regra));
         ConfiguracaoDeclarada configuracao = Configuracao().ComColeta(lida.Coleta);
-        PonteiroNoDocumento.Converter(PendenciasDosDados.RecusasDeDadosCitados(configuracao), lida.Origem)
+        PonteiroNoDocumento.Converter(PendenciasDosDados.RecusasDeDadosCitados(configuracao, null), lida.Origem)
             .Select(r => (r.Field, r.Error.Code, r.Origem)).Should().Contain(
                 ("/coleta/calculosDosDados/1/regras/0/quando/1", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, ColetaLidaDeTeste.Renda));
     }
