@@ -109,7 +109,7 @@ public static class DefinirFadaCommandHandler
         Result definido = processo.DefinirFada(aplica, fada);
         if (definido.IsFailure)
         {
-            return Result.Failure(definido.Error!);
+            return Result.ValidationFailure(definido.Errors);
         }
 
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);

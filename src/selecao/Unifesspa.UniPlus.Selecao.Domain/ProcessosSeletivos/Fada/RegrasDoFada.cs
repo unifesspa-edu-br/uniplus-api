@@ -2,8 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fada;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -13,22 +12,15 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class RegrasDoFada
 {
-    internal static DomainError? Recusa(ConfiguracaoDeclarada configuracao, bool aplica, ConfiguracaoDoFada? configuracaoDoFada) =>
-        RecusaDaConfiguracao(aplica, configuracaoDoFada)
-        ?? (MunicipioCitadoForaDaArea(configuracao, configuracaoDoFada)
-            ? new DomainError(
-                "ProcessoSeletivo.MunicipioDoFadaReferenciadoPorCondicaoViva",
-                "Existe condição citando um município que deixaria a área do Fator de Atenuação das Desigualdades de Acesso (FADA) — ajuste ou remova a condição antes de redefinir o FADA.")
-            : null);
-
-    private static DomainError? RecusaDaConfiguracao(bool aplica, ConfiguracaoDoFada? configuracaoDoFada) =>
-        DeclaracaoDoFada.Recusa(aplica, configuracaoDoFada is not null);
-
-    private static bool MunicipioCitadoForaDaArea(ConfiguracaoDeclarada configuracao, ConfiguracaoDoFada? configuracaoDoFada)
+    internal static Result Conferir(ConfiguracaoDeclarada configuracao, bool aplica, ConfiguracaoDoFada? configuracaoDoFada)
     {
-        HashSet<string> novosMunicipios = [.. (configuracaoDoFada?.Municipios ?? []).Select(static m => m.CodigoIbge)];
-        return configuracao.Coleta.Campos
-            .Where(static f => f.OrigemValores == OrigemValoresColeta.MunicipiosDoFada)
-            .Any(f => ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, f.DadoCodigo, novosMunicipios));
+        if (DeclaracaoDoFada.Recusa(aplica, configuracaoDoFada is not null) is { } recusa)
+        {
+            return Result.Failure(recusa);
+        }
+
+        IEnumerable<string> municipios = (configuracaoDoFada?.Municipios ?? []).Select(static municipio => municipio.CodigoIbge);
+        IReadOnlyList<FieldError> recusas = PendenciasDosDados.RecusasDeMunicipioDoFadaForaDaArea(configuracao, municipios);
+        return recusas.Count == 0 ? Result.Success() : Result.ValidationFailure(recusas);
     }
 }
