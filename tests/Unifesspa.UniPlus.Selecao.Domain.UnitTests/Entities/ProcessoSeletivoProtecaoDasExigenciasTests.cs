@@ -89,7 +89,7 @@ public sealed class ProcessoSeletivoProtecaoDasExigenciasTests
 
         pendencia.Should().NotBeNull();
         pendencia!.Code.Should().Be(ProcessoSeletivoErrorCodes.ExigenciaMenosProtegidaQueDadoComprovado);
-        pendencia.Message.Should().Contain("ATESTADO_SIMPLES").And.Contain(DadoSensivel);
+        pendencia.Message.Should().Contain("ATESTADO_SIMPLES").And.NotContain(DadoSensivel);
         ChecklistDeConformidade.AvaliarConformidade(processo.Declaracao(), CadastrosDeTeste.Para(processo))
             .Should().Contain(i => !i.Ok && i.Codigo == "exigencia_menos_protegida_que_dado_comprovado");
     }
@@ -107,7 +107,7 @@ public sealed class ProcessoSeletivoProtecaoDasExigenciasTests
     {
         ProcessoSeletivo processo = Processo(f => Exigencia(f, "DECLARACAO_RENDA_E_SAUDE", ClassificacaoDeProtecao.Pessoal, [DadoPessoal, DadoSensivel]));
 
-        Pendencia(processo, ComCatalogo)!.Message.Should().Contain(DadoSensivel).And.NotContain(DadoPessoal);
+        Pendencia(processo, ComCatalogo)!.Message.Should().NotContain(DadoSensivel).And.NotContain(DadoPessoal);
         VermelhosDoPainel(processo, ComCatalogo).Should().Contain("exigencia_menos_protegida_que_dado_comprovado");
     }
 

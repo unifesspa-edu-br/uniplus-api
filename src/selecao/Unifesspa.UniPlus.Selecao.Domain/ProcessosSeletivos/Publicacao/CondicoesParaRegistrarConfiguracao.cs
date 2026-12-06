@@ -21,8 +21,8 @@ internal static class CondicoesParaRegistrarConfiguracao
     [
         new(static (configuracao, _) => PendenciasDasExigencias.PendenciasDasExigenciasDocumentais(configuracao)),
         new(static (configuracao, _) => PendenciasDasExigencias.PendenciasDoFormularioDasExigencias(configuracao)),
-        Conferencia.Unica("documentosExigidos", static (configuracao, cadastros) => ProtecaoDasExigencias.PendenciaDoDadoComprovadoForaDoProcesso(configuracao, cadastros.Protecao)),
-        Conferencia.Unica("documentosExigidos", static (configuracao, cadastros) => ProtecaoDasExigencias.PendenciaDaProtecaoDasExigencias(configuracao, cadastros.Protecao)),
+        new(static (configuracao, cadastros) => ProtecaoDasExigencias.RecusasDoDadoComprovadoForaDoProcesso(configuracao, cadastros.Protecao)),
+        new(static (configuracao, cadastros) => ProtecaoDasExigencias.RecusasDaProtecaoDasExigencias(configuracao, cadastros.Protecao)),
         new(static (configuracao, cadastros) => DatasDeReferenciaDosDados.Conferir(configuracao, cadastros)),
         new(static (configuracao, cadastros) => RegrasDasModalidadesNaInscricao.Recusas(configuracao, cadastros.DadosDeModalidade)),
         new(static (configuracao, _) => RegrasDaColeta.ColisoesDasDerivacoes(configuracao, configuracao.Coleta.RegrasDerivacao)),
