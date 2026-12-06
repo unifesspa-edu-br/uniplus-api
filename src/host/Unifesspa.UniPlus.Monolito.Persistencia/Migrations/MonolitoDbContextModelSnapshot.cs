@@ -5692,7 +5692,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             ClassificacaoProtecao = "INTERNO",
                             Codigo = "MODALIDADE_SEGUNDA_OPCAO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Dependencias = new string[0],
+                            Dependencias = new[] { "MODALIDADE" },
                             Descricao = "Modalidades de concorrência do candidato na segunda opção de curso, que tem distribuição de vagas própria.",
                             Dominio = "OPCAO",
                             Escopo = "CANDIDATO",
