@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Autorizacao.Domain.UnitTests;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 
 public sealed class ETagDoArmazenamentoTests

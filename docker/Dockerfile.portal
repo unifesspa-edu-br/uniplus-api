@@ -13,6 +13,7 @@ COPY .config/codegen.env .config/codegen.env
 # Copiar código-fonte
 COPY src/shared/ src/shared/
 COPY src/portal/ src/portal/
+COPY src/verificador/Unifesspa.UniPlus.Verificador.Contratos/ src/verificador/Unifesspa.UniPlus.Verificador.Contratos/
 
 # Restaurar dependências
 RUN dotnet restore src/portal/Unifesspa.UniPlus.Portal.API/Unifesspa.UniPlus.Portal.API.csproj

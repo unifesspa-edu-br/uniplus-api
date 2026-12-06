@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\..\shared\Unifesspa.UniPlus.ArquivosEnviados\Unifesspa.UniPlus.ArquivosEnviados.csproj" />
     <InternalsVisibleTo Include="Unifesspa.UniPlus.Autorizacao.Domain.UnitTests" />
     <ProjectReference Include="..\..\shared\Unifesspa.UniPlus.Kernel\Unifesspa.UniPlus.Kernel.csproj" />
   </ItemGroup>

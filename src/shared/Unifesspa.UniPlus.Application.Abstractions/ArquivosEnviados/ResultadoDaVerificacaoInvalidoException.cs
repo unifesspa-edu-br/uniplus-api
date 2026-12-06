@@ -1,8 +1,8 @@
-namespace Unifesspa.UniPlus.Autorizacao.Application.Commands.Instalacoes;
+namespace Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 
 /// <summary>
-/// O resultado do verificador não tem a forma que o contrato promete (veredicto indefinido, ou "verificado" sem
-/// o SHA-256). É defeito do contrato, e nenhuma reentrega o corrige.
+/// O resultado não traz um veredicto registrável ("não definido", ou sem o que ele exige). Defeito do contrato
+/// que nenhuma reentrega corrige: o arquivo segue em verificação e a mensagem vai para a fila de erro.
 /// </summary>
 public sealed class ResultadoDaVerificacaoInvalidoException : Exception
 {

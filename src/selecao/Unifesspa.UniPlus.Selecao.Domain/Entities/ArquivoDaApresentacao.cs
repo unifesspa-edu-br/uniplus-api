@@ -4,6 +4,7 @@ using Enums;
 
 using Errors;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Extensions;
@@ -265,24 +266,12 @@ public sealed class ArquivoDaApresentacao : EntityBase
     /// <summary>A mensagem ao candidato (UNI-REQ-0027); a de recusa nunca nomeia a ameaça.</summary>
     public string? MensagemAoCandidato => Situacao switch
     {
-        SituacaoDoArquivoDoCandidato.EmVerificacao => "Arquivo em verificação. Isso costuma levar poucos segundos.",
-        SituacaoDoArquivoDoCandidato.ReenvioNecessario => "Não recebemos este arquivo. Envie-o novamente.",
-        SituacaoDoArquivoDoCandidato.Recusado => MensagemDaRecusa(MotivoDaRecusa),
+        SituacaoDoArquivoDoCandidato.EmVerificacao => MensagensDaVerificacaoDoArquivo.EmVerificacao,
+        SituacaoDoArquivoDoCandidato.ReenvioNecessario => MensagensDaVerificacaoDoArquivo.ReenvioNecessario,
+        SituacaoDoArquivoDoCandidato.Recusado => MensagensDaVerificacaoDoArquivo.DaRecusa(MotivoDaRecusa, Formato.Codigo(), TamanhoMaximoBytes),
         _ => null,
     };
 
-    private string MensagemDaRecusa(MotivoDeRecusaDoArquivo? motivo) => motivo switch
-    {
-        MotivoDeRecusaDoArquivo.TamanhoExcedido =>
-            $"Este arquivo passa do tamanho máximo de {MegabytesDe(TamanhoMaximoBytes)} MB para este documento. Envie um arquivo menor.",
-        MotivoDeRecusaDoArquivo.FormatoNaoCorresponde =>
-            $"O conteúdo deste arquivo não corresponde ao formato {Formato.Codigo()}. Envie o arquivo original.",
-        MotivoDeRecusaDoArquivo.PdfComSenha => "Este PDF está protegido por senha. Envie o arquivo sem senha.",
-        _ => "Este arquivo não passou na verificação de segurança (antivírus) e não foi aceito. Envie outro arquivo.",
-    };
-
-    private static string MegabytesDe(long bytes) =>
-        (bytes / (1024 * 1024.0)).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>O formato do tipo de mídia; nulo quando não é PDF, JPEG nem PNG.</summary>
     public static FormatoPermitido? FormatoDoTipoDeMidia(string? tipoDeMidia) => (tipoDeMidia ?? string.Empty).Trim().ToUpperInvariant() switch
@@ -312,7 +301,7 @@ public sealed class ArquivoDaApresentacao : EntityBase
 
     public static DomainError TamanhoExcedidoAte(long limiteBytes) => new(
         DocumentoDaInscricaoErrorCodes.TamanhoExcedido,
-        $"O arquivo excede o tamanho máximo de {MegabytesDe(limiteBytes)} MB que esta exigência admite.");
+        $"O arquivo excede o tamanho máximo de {MensagensDaVerificacaoDoArquivo.MegabytesDe(limiteBytes)} MB que esta exigência admite.");
 
     private const string PrefixoDasChaves = "selecao/documentos-da-inscricao";
 

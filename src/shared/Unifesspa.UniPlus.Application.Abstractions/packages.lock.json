@@ -54,6 +54,9 @@
       },
       "unifesspa.uniplus.kernel": {
         "type": "Project"
+      },
+      "unifesspa.uniplus.verificador.contratos": {
+        "type": "Project"
       }
     }
   }
