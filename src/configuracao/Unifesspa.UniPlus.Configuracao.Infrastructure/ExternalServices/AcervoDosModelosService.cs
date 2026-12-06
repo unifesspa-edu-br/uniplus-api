@@ -23,7 +23,13 @@ public sealed class AcervoDosModelosService(
         ArgumentNullException.ThrowIfNull(arquivo);
         string bucket = acervoOptions.Value.Bucket is { Length: > 0 } valor
             ? valor : throw new InvalidOperationException("AcervoPublico:Bucket não configurado.");
-        Dictionary<string, string> procedencia = new(StringComparer.Ordinal) { ["sha256"] = arquivo.HashSha256! };
+        // Identificadores e hash, nunca dado pessoal: o objeto é lido por qualquer um.
+        Dictionary<string, string> procedencia = new(StringComparer.Ordinal)
+        {
+            ["modelo-de-documento-id"] = arquivo.ModeloDeDocumentoId.ToString("D"),
+            ["arquivo-do-modelo-id"] = arquivo.Id.ToString("D"),
+            ["sha256"] = arquivo.HashSha256!,
+        };
         ApresentacaoDoObjetoPublico apresentacao = new(arquivo.TipoDeMidia, arquivo.NomeArquivo, procedencia, DisposicaoDoObjetoPublico.ParaBaixar);
         await storage().CopiarComoObjetoPublicoAsync(BucketDosArquivosEnviados.De(storageOptions.Value),
             arquivo.ObjectKeyConfirmado!, bucket, arquivo.ChaveNoAcervoPublico, apresentacao, cancellationToken).ConfigureAwait(false);

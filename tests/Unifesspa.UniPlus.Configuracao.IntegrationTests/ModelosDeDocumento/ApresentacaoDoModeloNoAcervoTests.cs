@@ -35,6 +35,14 @@ public sealed class ApresentacaoDoModeloNoAcervoTests(ConfiguracaoDbFixture banc
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         (await resposta.Content.ReadAsByteArrayAsync()).Should().Equal(AcervoDosModelosDeTeste.Conteudo);
         ConferirCabecalhos(resposta, extensao, tipo);
+        ConferirProcedencia(resposta, modelo, arquivo);
+    }
+
+    private static void ConferirProcedencia(HttpResponseMessage resposta, ModeloDeDocumento modelo, ArquivoDoModeloDeDocumento arquivo)
+    {
+        resposta.Headers.NonValidated["x-amz-meta-modelo-de-documento-id"].ToString().Should().Be(modelo.Id.ToString("D"));
+        resposta.Headers.NonValidated["x-amz-meta-arquivo-do-modelo-id"].ToString().Should().Be(arquivo.Id.ToString("D"));
+        resposta.Headers.NonValidated["x-amz-meta-sha256"].ToString().Should().Be(arquivo.HashSha256);
     }
 
     private static void ConferirCabecalhos(HttpResponseMessage resposta, string extensao, string tipo)
