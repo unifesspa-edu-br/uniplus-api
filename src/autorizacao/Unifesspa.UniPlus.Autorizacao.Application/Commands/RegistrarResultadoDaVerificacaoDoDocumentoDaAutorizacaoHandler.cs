@@ -32,16 +32,14 @@ public static partial class RegistrarResultadoDaVerificacaoDoDocumentoDaAutoriza
         ArgumentNullException.ThrowIfNull(receptores);
         ArgumentNullException.ThrowIfNull(logger);
 
-        Validar(resultado);
+        ConferenciaDoResultadoDaVerificacao.Validar(resultado);
 
         return await ReceberPeloQueReconheceAsync(resultado, receptores, logger, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<IEnumerable<EnviarEmail>> ReceberPeloQueReconheceAsync(
-        ResultadoDaVerificacaoDeArquivo resultado,
-        IEnumerable<IReceptorDoResultadoDaVerificacao> receptores,
-        ILogger logger,
-        CancellationToken cancellationToken)
+        ResultadoDaVerificacaoDeArquivo resultado, IEnumerable<IReceptorDoResultadoDaVerificacao> receptores,
+        ILogger logger, CancellationToken cancellationToken)
     {
         foreach (IReceptorDoResultadoDaVerificacao receptor in receptores)
         {
@@ -52,25 +50,13 @@ public static partial class RegistrarResultadoDaVerificacaoDoDocumentoDaAutoriza
             }
         }
 
-        LogArquivoInexistente(logger, resultado.ArquivoId);
-
-        return [];
+        return RegistrarArquivoInexistente(logger, resultado.ArquivoId);
     }
 
-    private static void Validar(ResultadoDaVerificacaoDeArquivo resultado)
+    private static IEnumerable<EnviarEmail> RegistrarArquivoInexistente(ILogger logger, Guid arquivoId)
     {
-        string? defeito = resultado.Veredicto switch
-        {
-            VeredictoDaVerificacao.Verificado when string.IsNullOrWhiteSpace(resultado.HashSha256) =>
-                $"O resultado \"verificado\" do documento {resultado.ArquivoId} não traz o SHA-256.",
-            VeredictoDaVerificacao.Verificado or VeredictoDaVerificacao.Recusado or VeredictoDaVerificacao.ReenvioNecessario => null,
-            _ => $"O resultado do documento {resultado.ArquivoId} traz o veredicto {resultado.Veredicto}, que não é um veredicto.",
-        };
-
-        if (defeito is not null)
-        {
-            throw new ResultadoDaVerificacaoInvalidoException(defeito);
-        }
+        LogArquivoInexistente(logger, arquivoId);
+        return [];
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Resultado da verificação do documento {ArquivoId} da Autorização descartado: nem a instalação, nem o anexo de pedido, nem o documento de versão de perfil existem")]
