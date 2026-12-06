@@ -1,0 +1,164 @@
+namespace Unifesspa.UniPlus.Configuracao.Domain.UnitTests.ModelosDeDocumento;
+
+using AwesomeAssertions;
+
+using Microsoft.Extensions.Time.Testing;
+
+using Unifesspa.UniPlus.Configuracao.Domain.Enums;
+using Unifesspa.UniPlus.Configuracao.Domain.Errors;
+using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
+using Unifesspa.UniPlus.Kernel.Results;
+
+public sealed class ModeloDeDocumentoTests
+{
+    private static readonly TimeProvider Clock = new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero).AddTicks(9));
+    private static readonly Guid Tipo = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+
+    [Fact]
+    public void CadastrarEAlterar_DeclaracaoInvalida_AcumulamRecusasNaMesmaOrdem()
+    {
+        DeclaracaoDoModeloDeDocumento invalida = new(new string('a', 201), new string('b', 1001), null);
+        Result<ModeloDeDocumento> criacao = ModeloDeDocumento.Cadastrar(invalida);
+        Result alteracao = Criar().Alterar(invalida);
+        string[] esperados = [ModeloDeDocumentoDoCadastroErrorCodes.NomeTamanho, ModeloDeDocumentoDoCadastroErrorCodes.DescricaoTamanho, ModeloDeDocumentoDoCadastroErrorCodes.TipoDocumentoObrigatorio];
+        criacao.Errors.Select(e => e.Error.Code).Should().Equal(esperados);
+        alteracao.Errors.Select(e => e.Error.Code).Should().Equal(esperados);
+        ModeloDeDocumento.Cadastrar(new(" ", null, Tipo)).Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.NomeObrigatorio);
+    }
+
+    [Fact]
+    public void Ativar_SemArquivo_RecusaEInativacaoEhIdempotente()
+    {
+        ModeloDeDocumento modelo = Criar();
+        modelo.Situacao.Should().Be(SituacaoDoModeloDeDocumento.Inativo);
+        modelo.Ativar().Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.SemArquivoConfirmado);
+        modelo.Inativar();
+        modelo.Situacao.Should().Be(SituacaoDoModeloDeDocumento.Inativo);
+    }
+
+    [Fact]
+    public void Confirmar_DoisPendentesDoMesmoFormato_SomentePrimeiroEhConfirmado()
+    {
+        ModeloDeDocumento modelo = Criar();
+        ArquivoDoModeloDeDocumento primeiro = Iniciar(modelo, "PDF");
+        ArquivoDoModeloDeDocumento segundo = Iniciar(modelo, "PDF");
+        Confirmar(modelo, primeiro);
+        modelo.PrepararConfirmacao(segundo).Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo);
+        modelo.RegistrarConfirmacao(segundo, 1, "hash", Clock).IsFailure.Should().BeTrue();
+        modelo.IniciarEnvio("PDF", "outro", Clock, TimeSpan.FromMinutes(1)).IsFailure.Should().BeTrue();
+        segundo.Situacao.Should().Be(SituacaoDoArquivoDoModelo.Pendente);
+    }
+
+    [Fact]
+    public void Retirar_AtivoComUmArquivo_RecusaAteInativar()
+    {
+        ModeloDeDocumento modelo = Criar();
+        ArquivoDoModeloDeDocumento arquivo = Iniciar(modelo, "PDF");
+        Confirmar(modelo, arquivo);
+        modelo.Ativar().IsSuccess.Should().BeTrue();
+        modelo.Ativar().IsSuccess.Should().BeTrue();
+        modelo.Retirar(arquivo, Clock).Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.UltimoArquivoDeModeloAtivo);
+        modelo.Inativar();
+        modelo.Retirar(arquivo, Clock).IsSuccess.Should().BeTrue();
+        arquivo.Situacao.Should().Be(SituacaoDoArquivoDoModelo.Retirado);
+        modelo.PrepararConfirmacao(arquivo).IsFailure.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Alterar_TipoDeModeloAtivo_AceitaMesmoTipoERecusaOutro()
+    {
+        ModeloDeDocumento modelo = Criar();
+        Confirmar(modelo, Iniciar(modelo, "PDF"));
+        modelo.Ativar();
+        modelo.Alterar(new("Novo", null, Tipo)).IsSuccess.Should().BeTrue();
+        modelo.Alterar(new("Outro", null, Guid.NewGuid())).IsFailure.Should().BeTrue();
+        modelo.Nome.Should().Be("Novo");
+        modelo.Inativar();
+        modelo.Alterar(new("Outro", null, Guid.NewGuid())).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Envio_FormatoENomeInvalidos_AcumulamEInstantesSaoTruncados()
+    {
+        ModeloDeDocumento modelo = Criar();
+        modelo.IniciarEnvio("NAO", "/", Clock, TimeSpan.Zero).Errors.Select(e => e.Error.Code).Should().Equal(ModeloDeDocumentoDoCadastroErrorCodes.FormatoNaoAceito, ModeloDeDocumentoDoCadastroErrorCodes.NomeArquivoInvalido);
+        ArquivoDoModeloDeDocumento arquivo = Iniciar(modelo, "DOCX");
+        Confirmar(modelo, arquivo);
+        (arquivo.ExpiraEm.Ticks % 10).Should().Be(0, "porque a parte fracionária foi truncada");
+        (arquivo.ConfirmadoEm!.Value.Ticks % 10).Should().Be(0);
+    }
+
+    [Fact]
+    public void EnvioConfirmacaoERetirada_RelogioComFracoes_RegistramInstantesExatosEmMicrossegundos()
+    {
+        DateTimeOffset inicio = new DateTimeOffset(2031, 2, 3, 4, 5, 6, TimeSpan.Zero).AddTicks(1234567);
+        FakeTimeProvider clock = new(inicio);
+        ModeloDeDocumento modelo = Criar();
+        ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio("PDF", "modelo", clock, TimeSpan.FromMinutes(17)).Value!;
+        arquivo.ExpiraEm.Should().Be(new DateTimeOffset(2031, 2, 3, 4, 22, 6, TimeSpan.Zero).AddTicks(1234560));
+        clock.Advance(TimeSpan.FromSeconds(3));
+        modelo.PrepararConfirmacao(arquivo).Value!.Confirmar(1, "hash", clock).IsSuccess.Should().BeTrue();
+        arquivo.ConfirmadoEm.Should().Be(new DateTimeOffset(2031, 2, 3, 4, 5, 9, TimeSpan.Zero).AddTicks(1234560));
+        clock.Advance(TimeSpan.FromSeconds(5));
+        modelo.Retirar(arquivo, clock).IsSuccess.Should().BeTrue();
+        arquivo.RetiradoEm.Should().Be(new DateTimeOffset(2031, 2, 3, 4, 5, 14, TimeSpan.Zero).AddTicks(1234560));
+    }
+
+    [Fact]
+    public void Confirmar_NovoFormatoEmModeloAtivo_ConfirmaArquivoEMantemModeloAtivo()
+    {
+        ModeloDeDocumento modelo = Criar();
+        Confirmar(modelo, Iniciar(modelo, "PDF"));
+        modelo.Ativar().IsSuccess.Should().BeTrue();
+        ArquivoDoModeloDeDocumento novo = Iniciar(modelo, "DOCX");
+        Confirmar(modelo, novo);
+        novo.Situacao.Should().Be(SituacaoDoArquivoDoModelo.Confirmado);
+        modelo.Situacao.Should().Be(SituacaoDoModeloDeDocumento.Ativo);
+    }
+
+    [Fact]
+    public void Retirar_AtivoComDoisArquivos_PermiteRetirarEEnviarFormatoNovamente()
+    {
+        ModeloDeDocumento modelo = Criar();
+        ArquivoDoModeloDeDocumento pdf = Iniciar(modelo, "PDF");
+        ArquivoDoModeloDeDocumento docx = Iniciar(modelo, "DOCX");
+        Confirmar(modelo, pdf);
+        Confirmar(modelo, docx);
+        modelo.Ativar();
+        modelo.Retirar(pdf, Clock).IsSuccess.Should().BeTrue();
+        modelo.IniciarEnvio("PDF", "novo", Clock, TimeSpan.Zero).IsSuccess.Should().BeTrue();
+        modelo.Retirar(docx, Clock).IsFailure.Should().BeTrue();
+        (pdf.RetiradoEm!.Value.Ticks % 10).Should().Be(0);
+    }
+
+    [Fact]
+    public void Alterar_AtivoComCamposInvalidos_AcumulaRecusaDoTipoDepoisDosCampos()
+    {
+        ModeloDeDocumento modelo = Criar();
+        Confirmar(modelo, Iniciar(modelo, "PDF"));
+        modelo.Ativar();
+        Result resultado = modelo.Alterar(new(new string('a', 201), new string('b', 1001), Guid.NewGuid()));
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(
+            ModeloDeDocumentoDoCadastroErrorCodes.NomeTamanho,
+            ModeloDeDocumentoDoCadastroErrorCodes.DescricaoTamanho,
+            ModeloDeDocumentoDoCadastroErrorCodes.TipoDeModeloAtivoNaoMuda);
+        modelo.Nome.Should().Be("Modelo");
+    }
+
+    [Fact]
+    public void Confirmar_ArquivoJaConfirmadoOuRetirado_RecusaTransicao()
+    {
+        ModeloDeDocumento modelo = Criar();
+        ArquivoDoModeloDeDocumento arquivo = Iniciar(modelo, "ODS");
+        modelo.Retirar(arquivo, Clock).IsFailure.Should().BeTrue();
+        Confirmar(modelo, arquivo);
+        modelo.PrepararConfirmacao(arquivo).IsFailure.Should().BeTrue();
+        modelo.Retirar(arquivo, Clock);
+        modelo.RegistrarConfirmacao(arquivo, 1, "hash", Clock).IsFailure.Should().BeTrue();
+    }
+
+    private static ModeloDeDocumento Criar() => ModeloDeDocumento.Cadastrar(new("Modelo", null, Tipo)).Value!;
+    private static ArquivoDoModeloDeDocumento Iniciar(ModeloDeDocumento modelo, string formato) => modelo.IniciarEnvio(formato, "modelo", Clock, TimeSpan.Zero).Value!;
+    private static void Confirmar(ModeloDeDocumento modelo, ArquivoDoModeloDeDocumento arquivo) => modelo.PrepararConfirmacao(arquivo).Value!.Confirmar(1, "hash", Clock).IsSuccess.Should().BeTrue();
+
+}
