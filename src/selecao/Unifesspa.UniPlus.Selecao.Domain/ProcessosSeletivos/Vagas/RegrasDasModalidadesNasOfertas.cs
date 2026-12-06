@@ -43,11 +43,6 @@ internal static class RegrasDasModalidadesNasOfertas
     internal static IReadOnlyList<FieldError> RegraDeAplicabilidadeDivergenteEntreOfertas(IEnumerable<ConfiguracaoDistribuicaoVagas> distribuicaoVagas, OrigemNoDocumento? origem = null) =>
         RecusasDeAplicabilidadeDivergente(ModalidadeNaOferta.Ocorrencias(distribuicaoVagas, origem), origem);
 
-    internal static DomainError? RegraDeAplicabilidadeDivergente(IEnumerable<ModalidadeSelecionada> modalidades) =>
-        PrimeiraRecusa(RecusasDeAplicabilidadeDivergente(modalidades.Select(static (modalidade, posicao) => new ModalidadeNaOferta(0, posicao, modalidade))));
-
-    internal static DomainError? PrimeiraRecusa(IReadOnlyList<FieldError> recusas) => recusas.Count == 0 ? null : recusas[0].Error;
-
     private static IReadOnlyList<FieldError> RecusasDeAplicabilidadeDivergente(IEnumerable<ModalidadeNaOferta> ocorrencias, OrigemNoDocumento? origem = null) =>
         [.. ocorrencias.GroupBy(static ocorrencia => ocorrencia.Modalidade.Codigo, StringComparer.Ordinal)
             .Select(static grupo => grupo.Skip(1).FirstOrDefault(ocorrencia =>

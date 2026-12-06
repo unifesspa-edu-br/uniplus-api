@@ -95,7 +95,7 @@ public static class DefinirDistribuicaoVagasCommandHandler
         IReadOnlyList<DadoCandidatoView> catalogo = await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
         Result definido = processo.DefinirDistribuicaoVagas(distribuicoes, VocabularioDeDados.ComValoresDeModalidade(catalogo));
         return definido.IsFailure
-            ? Result<DistribuicaoDefinida>.Failure(definido.Error!)
+            ? Result<DistribuicaoDefinida>.ValidationFailure(definido.Errors)
             : Result<DistribuicaoDefinida>.Success(new(processo, QuantidadesDosDadosDoProcesso.DoCatalogo(catalogo)));
     }
 
