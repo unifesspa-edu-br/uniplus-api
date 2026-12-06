@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
+using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
 
 /// <summary>
 /// Os limites de tamanho do esquema da configuração batem com os que o codec aplica ao reidratar: o esquema nunca admite
@@ -32,6 +33,8 @@ public sealed class LimitesDoEsquemaDaConfiguracaoTests
 
     private static readonly (string Constante, int Limite, string Arquivo, string Caminho, bool Exato)[] Paridades =
     [
+        (nameof(ModeloDaExigencia.FormatoMaxLength), ModeloDaExigencia.FormatoMaxLength, Exigencia, "/modelo/properties/formato", true),
+        (nameof(DocumentoDoRascunho.NomeMaxLength), DocumentoDoRascunho.NomeMaxLength, "identificacao.schema.json", "/properties/nome", true),
         (nameof(LimitesDoEnvelope.EtapaNome), LimitesDoEnvelope.EtapaNome, Etapas, "/properties/nome", true),
         (nameof(LimitesDoEnvelope.ItemDeAvaliacaoRotulo), LimitesDoEnvelope.ItemDeAvaliacaoRotulo, Etapas, "/$defs/itemDeAvaliacao/properties/rotulo", true),
         (nameof(LimitesDoEnvelope.NivelDeAtendimentoRotulo), LimitesDoEnvelope.NivelDeAtendimentoRotulo, Etapas, "/$defs/nivelDeAtendimento/properties/rotulo", true),
@@ -98,6 +101,13 @@ public sealed class LimitesDoEsquemaDaConfiguracaoTests
 
     public static TheoryData<string> Constantes => [.. Paridades.Select(static p => p.Constante)];
 
+    [Theory]
+    [InlineData("documentos_exigidos", "modelo_formato", ModeloDaExigencia.FormatoMaxLength)]
+    [InlineData("certames_divulgados", "nome_ordenacao", DocumentoDoRascunho.NomeMaxLength)]
+    [InlineData("certames_divulgados", "nome", DocumentoDoRascunho.NomeMaxLength)]
+    public void Coluna_LimiteDaOrigem_EIgual(string tabela, string coluna, int limite) =>
+        ModeloDaSelecao.Colunas(tabela).Single(c => c.Nome == coluna).LarguraMaxima.Should().Be(limite);
+
     [Fact]
     public void UnidadeResponsavelCodigo_LimiteDoCadastro_EstaContidoNoLimiteDoEsquema()
     {
@@ -144,9 +154,7 @@ public sealed class LimitesDoEsquemaDaConfiguracaoTests
     {
         string[] partes = arquivo.Split('#', 2);
         string ponteiro = (partes.Length == 2 ? partes[1] : string.Empty) + caminho;
-        string texto = File.ReadAllText(Path.Join(AppContext.BaseDirectory, "Contratos", "selecao-configuracao", "v1", partes[0]));
-        JsonNode no = ponteiro.Split('/', StringSplitOptions.RemoveEmptyEntries)
-            .Aggregate(JsonNode.Parse(texto)!, static (atual, passo) => atual[passo]!);
+        JsonNode no = LeituraDoEsquemaDeTeste.LerCampo(partes[0], ponteiro);
         return no["maxLength"]!.GetValue<int>();
     }
 }

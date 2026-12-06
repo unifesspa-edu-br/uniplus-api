@@ -10,13 +10,13 @@
       "title": "Número da chamada",
       "description": "Número da chamada do processo, a partir de 1 e declarado uma só vez. O esquema não o exige: a chamada sem número é recusada pelo domínio. O limite superior é o do inteiro de 32 bits; a conferência da presença, do menor valor e da repetição é do domínio.",
       "type": "integer",
-      "maximum": 2147483647
+      "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits"
     },
     "pessoasDaReservaPorVaga": {
       "title": "Pessoas da reserva por vaga",
       "description": "Quantas pessoas da reserva a chamada convoca por vaga, além de quem ocupa a vaga. Zero é a chamada sem reserva. O limite superior é o do inteiro de 32 bits; a conferência de que a quantidade não é negativa é do domínio.",
       "type": "integer",
-      "maximum": 2147483647
+      "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits"
     },
     "participacaoDaReserva": {
       "title": "Participação da reserva",

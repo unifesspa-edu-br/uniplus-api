@@ -4,6 +4,17 @@
   "title": "Definições comuns da configuração do processo seletivo",
   "description": "Definições compartilhadas pelas partes do documento de configuração: chave local, código de catálogo, identificador de conta, instante, produto, tipo de decisão, as propriedades do recurso, a referência a regra e a regra sem parâmetros.",
   "$defs": {
+    "decimalDeEtapaEPrazo": {
+      "title": "Número decimal de etapa e prazo",
+      "description": "Número com até quatro casas decimais e no máximo 99.999.999.999.999,9999, as medidas da coluna do banco que o grava.",
+      "multipleOf": 0.0001,
+      "maximum": 99999999999999.9999
+    },
+    "inteiroDe32Bits": {
+      "title": "Número inteiro de 32 bits",
+      "description": "Número inteiro até 2.147.483.647, o maior valor que a coluna do banco comporta.",
+      "maximum": 2147483647
+    },
     "chave": {
       "title": "Chave local",
       "description": "Identificador local de uma parte do documento, que as outras partes usam para se referir a ela; as referências a uma parte (por exemplo a chave da fase ou da etapa) têm este mesmo formato. É único entre as partes do mesmo tipo no documento ou, quando a parte pertence a outra (os itens de uma etapa), dentro da parte que a contém. Letras minúsculas, números e sublinhados, começando por letra. Quem escreve o documento escolhe a chave; na gravação pela tela, o sistema a atribui uma vez ao criar a parte. Ela não muda ao renomear nem ao reordenar.",
@@ -108,7 +119,7 @@
           "title": "Prazo de interposição",
           "description": "Quantidade de unidades do prazo para recorrer, com até quatro casas decimais.",
           "type": "number",
-          "multipleOf": 0.0001
+          "$ref": "comuns.schema.json#/$defs/decimalDeEtapaEPrazo"
         },
         "prazoUnidade": {
           "title": "Unidade do prazo",
@@ -142,7 +153,7 @@
           "title": "Prazo da 2ª instância",
           "description": "Quantidade de unidades do prazo para recorrer em 2ª instância, com até quatro casas decimais. Obrigatório quando o recurso admite instância superior e recusado quando não admite.",
           "type": "number",
-          "multipleOf": 0.0001
+          "$ref": "comuns.schema.json#/$defs/decimalDeEtapaEPrazo"
         },
         "prazoSegundaInstanciaUnidade": {
           "title": "Unidade do prazo da 2ª instância",

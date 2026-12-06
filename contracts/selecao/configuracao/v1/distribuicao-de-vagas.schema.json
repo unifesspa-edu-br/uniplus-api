@@ -16,6 +16,7 @@
       "maxLength": 50
     },
     "vagasOfertadasBase": {
+      "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
       "title": "Vagas ofertadas base",
       "description": "Número de vagas que a oferta tem antes da distribuição por modalidade. Maior que zero.",
       "type": "integer",
@@ -134,6 +135,7 @@
       }
     },
     "totalDeVagasDoEdital": {
+      "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
       "title": "Total de vagas do edital",
       "description": "Soma das vagas do quadro. Campo só de leitura: ignorado na importação.",
       "type": "integer",
@@ -158,6 +160,7 @@
           "maxLength": 60
         },
         "quantidadeDeclarada": {
+          "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
           "title": "Quantidade declarada",
           "description": "Quantidade de vagas que o edital fixa para a modalidade. Nula ou ausente quando o sistema a calcula.",
           "type": [
@@ -198,6 +201,7 @@
           "maxLength": 60
         },
         "quantidade": {
+          "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
           "title": "Quantidade",
           "description": "Vagas da modalidade no quadro.",
           "type": "integer",

@@ -36,7 +36,7 @@ public sealed class ItemDeAvaliacaoConfiguration : IEntityTypeConfiguration<Item
         // A unicidade da ordem é adiada pelo script de restrições para permitir reordenação.
         builder.Property(i => i.Ordem).IsRequired().HasComment("Posição do item na etapa, a partir de um.");
         builder.Property(i => i.Rotulo).HasMaxLength(ItemDeAvaliacao.RotuloMaxLength).IsRequired().HasComment("Rótulo do critério de avaliação.");
-        builder.Property(i => i.PontuacaoMaxima).HasPrecision(18, 4)
+        builder.Property(i => i.PontuacaoMaxima).HasPrecision(PrecisaoDecimal.DigitosDeEtapaEPrazo, PrecisaoDecimal.CasasDeEtapaEPrazo)
             .HasComment("O quanto o item vale da nota máxima da etapa.");
 
         builder.HasIndex(i => i.EtapaProcessoId);

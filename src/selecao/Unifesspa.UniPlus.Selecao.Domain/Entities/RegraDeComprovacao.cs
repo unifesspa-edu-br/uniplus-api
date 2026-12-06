@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class RegraDeComprovacao : EntityBase, IParteDoProcesso
 {
     public const int QuantidadeMinimaPadrao = 1;
-    private const int QuantidadeMaximaDeApresentacoes = 366;
+    public const int QuantidadeMaximaDeApresentacoes = 366;
     private readonly List<RegraDeComprovacao> _itens = [];
     private readonly List<BaseLegalDaComprovacao> _basesLegais = [];
 

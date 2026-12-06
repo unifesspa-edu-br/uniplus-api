@@ -28,6 +28,7 @@
       "readOnly": true
     },
     "versao": {
+      "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
       "title": "Versão",
       "description": "Número da versão do processo que foi exportada, a partir de 1. Não existe no rascunho. Campo só de leitura: ignorado na importação e definido pela publicação.",
       "type": "integer",

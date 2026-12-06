@@ -11,6 +11,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 /// </summary>
 public sealed record TipoDeBancaCopiado
 {
+    public const int NomeMaxLength = 200;
+
     private readonly List<TipoMotivoDeDecisao> _tiposDeDecisaoJulgados = [];
 
     // Leitura pelo EF Core, que preenche as propriedades e o campo da lista.

@@ -17,12 +17,14 @@
       "$ref": "comuns.schema.json#/$defs/referenciaDeRegra"
     },
     "casasArredondamento": {
+      "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
       "title": "Casas de arredondamento",
       "description": "Casas decimais da nota arredondada. Ausente quando a classificação é importada.",
       "type": "integer",
       "minimum": 1
     },
     "escalaNotaFinal": {
+      "maximum": 99999.9999,
       "title": "Escala da nota final",
       "description": "Escala em que a nota final é publicada: 10, 100, 1000. Só se aplica ao cálculo local.",
       "type": "number",

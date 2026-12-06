@@ -30,9 +30,9 @@ internal static class CamposDoNovoProcesso
         {
             yield return Recusa(CampoNome, CodigosDeValidacao.Obrigatorio, "O nome do processo seletivo é obrigatório.");
         }
-        else if (nome.Length > DocumentoDoRascunho.NomeMaxLength)
+        else if (!DocumentoDoRascunho.NomeCabe(nome))
         {
-            yield return Recusa(CampoNome, CodigosDeValidacao.Tamanho, $"O nome do processo seletivo deve ter no máximo {DocumentoDoRascunho.NomeMaxLength} caracteres.");
+            yield return Recusa(CampoNome, CodigosDeValidacao.Tamanho, DocumentoDoRascunho.MensagemDeNomeAcimaDoLimite);
         }
     }
 

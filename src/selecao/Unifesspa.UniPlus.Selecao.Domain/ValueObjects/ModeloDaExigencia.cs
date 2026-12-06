@@ -15,6 +15,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 public sealed record ModeloDaExigencia(Guid ModeloId, string NomeArquivo, FormatoDeDocumento Formato, string HashSha256)
 {
+    public const int FormatoMaxLength = 4;
+
     /// <summary>Resolve o modelo entre os enviados ao dono e recusa o que não foi confirmado.</summary>
     public static Result<ModeloDaExigencia> DoCitado(Guid modeloId, IReadOnlyDictionary<Guid, ModeloDeDocumento> modelosDoDono)
     {

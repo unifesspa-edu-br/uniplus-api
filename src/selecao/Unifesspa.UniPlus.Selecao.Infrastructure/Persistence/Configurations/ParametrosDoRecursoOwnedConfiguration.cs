@@ -26,8 +26,6 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Converters;
 /// </remarks>
 internal static class ParametrosDoRecursoOwnedConfiguration
 {
-    private const int PrecisaoDoPrazo = 18;
-    private const int EscalaDoPrazo = 4;
     private const string ColunaDoEfeitoSuspensivo = "efeito_suspensivo";
     private const string ColunaDeQuemPodeRecorrer = "quem_pode_recorrer";
     private const string ColunaDaGuardaDaVaga = "guarda_da_vaga";
@@ -78,7 +76,7 @@ internal static class ParametrosDoRecursoOwnedConfiguration
     private static void ConfigurarPrazo(OwnedNavigationBuilder<ParametrosRegraPrazoRecurso, PrazoDoRecurso> prazo, string prefixo)
     {
         prazo.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
-        prazo.Property(x => x.Valor).HasComment("Duração do prazo de recurso na unidade informada.").HasColumnName($"{prefixo}_valor").HasPrecision(PrecisaoDoPrazo, EscalaDoPrazo);
+        prazo.Property(x => x.Valor).HasComment("Duração do prazo de recurso na unidade informada.").HasColumnName($"{prefixo}_valor").HasPrecision(PrecisaoDecimal.DigitosDeEtapaEPrazo, PrecisaoDecimal.CasasDeEtapaEPrazo);
         prazo.Property(x => x.Unidade).HasComment("Unidade do prazo.").HasColumnName(prefixo + SufixoDaColunaDaUnidade).HasMaxLength(TamanhoDoCodigoDeContrato.Maximo);
     }
 

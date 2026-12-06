@@ -85,7 +85,7 @@ public sealed class EtapaProcessoConfiguration : IEntityTypeConfiguration<EtapaP
         // restritiva recusaria a substituição.
         builder.Property(e => e.FaseCodigo)
             .HasColumnName("fase_codigo")
-            .HasMaxLength(60)
+            .HasMaxLength(FaseCronograma.CodigoMaxLength)
             .HasComment("Código da fase do cronograma em que a etapa acontece.");
 
         // Produtos da etapa em cascata: a configuração em rascunho é substituída por
@@ -121,11 +121,11 @@ public sealed class EtapaProcessoConfiguration : IEntityTypeConfiguration<EtapaP
         builder.Property(e => e.Fim).HasColumnName("fim").HasComment("Fim do período próprio da etapa; ausente quando usa o período da fase.");
         builder.MapearTiposDeDecisao();
 
-        builder.Property(e => e.Peso).HasPrecision(18, 4).HasComment("Peso da etapa no cálculo da nota final, quando aplicável.");
-        builder.Property(e => e.NotaMinima).HasPrecision(18, 4).HasComment("Nota mínima exigida na etapa, quando definida.");
-        builder.Property(e => e.NotaMaxima).HasPrecision(18, 4)
+        builder.Property(e => e.Peso).HasPrecision(PrecisaoDecimal.DigitosDeEtapaEPrazo, PrecisaoDecimal.CasasDeEtapaEPrazo).HasComment("Peso da etapa no cálculo da nota final, quando aplicável.");
+        builder.Property(e => e.NotaMinima).HasPrecision(PrecisaoDecimal.DigitosDeEtapaEPrazo, PrecisaoDecimal.CasasDeEtapaEPrazo).HasComment("Nota mínima exigida na etapa, quando definida.");
+        builder.Property(e => e.NotaMaxima).HasPrecision(PrecisaoDecimal.DigitosDeEtapaEPrazo, PrecisaoDecimal.CasasDeEtapaEPrazo)
             .HasComment("Nota máxima da escala da etapa com nota; ausente na etapa sem nota e na do ENEM.");
-        builder.Property(e => e.PassoDoLancamento).HasPrecision(18, 4)
+        builder.Property(e => e.PassoDoLancamento).HasPrecision(PrecisaoDecimal.DigitosDeEtapaEPrazo, PrecisaoDecimal.CasasDeEtapaEPrazo)
             .HasComment("De quanto em quanto a nota pode ser lançada; vale só para a nota digitada.");
 
         builder.Property(e => e.FormaDeAvaliacao)
@@ -162,7 +162,7 @@ public sealed class EtapaProcessoConfiguration : IEntityTypeConfiguration<EtapaP
                 .HasColumnName("chave_local").HasMaxLength(ChaveLocal.ComprimentoMaximo).IsRequired().HasComment("Identificador que a parte guarda dentro da configuração publicada; único na etapa.");
             nivel.HasIndex("EtapaProcessoId", nameof(NivelDeAtendimento.Chave)).IsUnique().HasDatabaseName("ux_niveis_de_atendimento_da_etapa_chave_local");
             nivel.Property(n => n.Rotulo).HasMaxLength(NivelDeAtendimento.RotuloMaxLength).IsRequired().HasComment("Texto escolhido pela banca na avaliação.");
-            nivel.Property(n => n.Fracao).HasPrecision(5, 4).IsRequired().HasComment("Fração da pontuação do item atribuída ao nível.");
+            nivel.Property(n => n.Fracao).HasPrecision(PrecisaoDecimal.DigitosDaFracaoDeAtendimento, PrecisaoDecimal.CasasDaFracaoDeAtendimento).IsRequired().HasComment("Fração da pontuação do item atribuída ao nível.");
             // A unicidade da ordem e do rótulo é adiada pelo script de restrições para permitir trocas.
             nivel.Property(n => n.Ordem).IsRequired().HasComment("Posição do nível na escala, a partir de um.");
         });

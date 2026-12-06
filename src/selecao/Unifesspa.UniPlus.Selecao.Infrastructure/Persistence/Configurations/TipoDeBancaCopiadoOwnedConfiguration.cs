@@ -16,7 +16,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class TipoDeBancaCopiadoOwnedConfiguration
 {
     private const int CodigoMaxLength = 60;
-    private const int NomeMaxLength = 200;
     private const string CampoDosTiposDeDecisaoJulgados = "_tiposDeDecisaoJulgados";
 
     public static OwnedNavigationBuilder<TDono, TipoDeBancaCopiado> ConfigurarTipoDeBancaCopiado<TDono>(
@@ -29,7 +28,7 @@ internal static class TipoDeBancaCopiadoOwnedConfiguration
 
         tipo.Property(t => t.OrigemId).HasColumnName("tipo_banca_origem_id").IsRequired().HasComment("Identificador do tipo de banca no cadastro.");
         tipo.Property(t => t.Codigo).HasColumnName("codigo").HasMaxLength(CodigoMaxLength).IsRequired().HasComment("Código do tipo de banca copiado do cadastro.");
-        tipo.Property(t => t.Nome).HasColumnName("nome").HasMaxLength(NomeMaxLength).IsRequired().HasComment("Nome do tipo de banca copiado do cadastro.");
+        tipo.Property(t => t.Nome).HasColumnName("nome").HasMaxLength(TipoDeBancaCopiado.NomeMaxLength).IsRequired().HasComment("Nome do tipo de banca copiado do cadastro.");
         tipo.Property(t => t.Papel).HasColumnName("papel").HasMaxLength(CodigoMaxLength).IsRequired().HasComment("Papel do tipo de banca copiado do cadastro.");
         tipo.Property(t => t.ExigeDuasOuMaisBancas).HasColumnName("exige_duas_ou_mais_bancas").IsRequired().HasComment("Indica se o tipo exige duas ou mais bancas.");
         tipo.Property(t => t.EncerraRecursoNaPrimeiraInstancia).HasColumnName("encerra_recurso_na_primeira_instancia").IsRequired().HasComment("Indica se o tipo encerra o recurso na primeira instância.");

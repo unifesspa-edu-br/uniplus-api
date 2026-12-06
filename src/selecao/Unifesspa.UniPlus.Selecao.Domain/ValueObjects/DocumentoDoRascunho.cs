@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using Errors;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -12,6 +13,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 public sealed record DocumentoDoRascunho
 {
     /// <summary>O tamanho máximo do nome na listagem.</summary>
+    public static string MensagemDeNomeAcimaDoLimite => $"O nome do processo seletivo passa de {NomeMaxLength} caracteres; encurte o nome.";
+
     public const int NomeMaxLength = 300;
 
     private DocumentoDoRascunho(string conteudo, string? nome)
@@ -43,10 +46,17 @@ public sealed record DocumentoDoRascunho
                 "O documento do rascunho não pode ser vazio."))
             : null;
 
+    public static bool NomeCabe(string nome)
+    {
+        ArgumentNullException.ThrowIfNull(nome);
+        string aparado = nome.Trim();
+        return aparado.Length <= NomeMaxLength && FormaParaComparacao.De(aparado).Length <= NomeMaxLength;
+    }
+
     private static FieldError? ConferirNome(string? nomeAparado) =>
-        nomeAparado is { Length: > NomeMaxLength }
+        nomeAparado is not null && !NomeCabe(nomeAparado)
             ? new FieldError(nameof(Nome), new DomainError(
                 RascunhoDeProcessoSeletivoErrorCodes.NomeAcimaDoLimite,
-                $"O nome do processo seletivo não pode passar de {NomeMaxLength} caracteres."))
+                MensagemDeNomeAcimaDoLimite))
             : null;
 }

@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Converters;
 
 /// <summary>
@@ -22,9 +23,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Converters;
 /// </summary>
 public sealed class FaseCronogramaConfiguration : IEntityTypeConfiguration<FaseCronograma>
 {
-    private const int CodigoMaxLength = 60;
     private const int UnidadeSiglaMaxLength = 50;
-    private const int UnidadeNomeMaxLength = 250;
 
     public void Configure(EntityTypeBuilder<FaseCronograma> builder)
     {
@@ -50,7 +49,7 @@ public sealed class FaseCronogramaConfiguration : IEntityTypeConfiguration<FaseC
         builder.Property(f => f.Ordem).HasComment("Posição da fase no cronograma.").IsRequired();
         builder.Property(f => f.NoMesmoMomentoDaAnterior).HasComment("Indica se a fase ocorre no mesmo momento da fase anterior.").HasColumnName("no_mesmo_momento_da_anterior").HasDefaultValue(false).IsRequired();
         builder.Property(f => f.TipoFaseOrigemId).HasColumnName("tipo_fase_origem_id").HasComment("Identificador da fase de origem copiado ao definir o cronograma.").IsRequired();
-        builder.Property(f => f.Codigo).HasComment("Código da fase de origem copiado ao definir o cronograma. Exemplo: HOMOLOGACAO_INSCRICOES.").HasMaxLength(CodigoMaxLength).IsRequired();
+        builder.Property(f => f.Codigo).HasComment("Código da fase de origem copiado ao definir o cronograma. Exemplo: HOMOLOGACAO_INSCRICOES.").HasMaxLength(FaseCronograma.CodigoMaxLength).IsRequired();
         builder.Property(f => f.TipoFaseNome).HasColumnName("tipo_fase_nome").HasMaxLength(FaseCronograma.TipoFaseNomeMaxLength).IsRequired()
             .HasComment("Nome do tipo de fase copiado do cadastro ao definir o cronograma.");
         builder.Property(f => f.OrigemData).HasMaxLength(TamanhoDoCodigoDeContrato.Maximo).IsRequired()
@@ -73,7 +72,7 @@ public sealed class FaseCronogramaConfiguration : IEntityTypeConfiguration<FaseC
                 .HasComment("Código da unidade responsável no cadastro, copiado ao salvar a fase.");
             unidade.Property(u => u.Sigla).HasColumnName("unidade_responsavel_sigla").HasMaxLength(UnidadeSiglaMaxLength).IsRequired()
                 .HasComment("Sigla da unidade responsável, copiada quando definida.");
-            unidade.Property(u => u.Nome).HasColumnName("unidade_responsavel_nome").HasMaxLength(UnidadeNomeMaxLength).IsRequired()
+            unidade.Property(u => u.Nome).HasColumnName("unidade_responsavel_nome").HasMaxLength(UnidadeAdministradoraSnapshot.NomeMaxLength).IsRequired()
                 .HasComment("Nome da unidade responsável, copiado quando definida.");
         });
 

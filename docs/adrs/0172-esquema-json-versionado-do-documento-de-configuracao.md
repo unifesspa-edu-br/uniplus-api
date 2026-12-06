@@ -39,8 +39,8 @@ A [ADR-0051](0051-apicurio-schema-registry-avro-wolverine.md) define o registro 
 - **Identidade:** catálogos e unidades são citados pelo código estável, nunca por identificador do banco, e os campos de código de catálogo recusam a forma de identificador único (UUID). Fase, etapa, item de avaliação, nível de atendimento, banca e exigência têm chave local única no respectivo escopo, usada pelas referências; a parte identificada por códigos de catálogo mantém a identidade natural. A pessoa é citada pelo identificador da conta dela no Uni+, texto opaco, nunca por dado pessoal; o esquema não distingue um identificador de conta de outro texto, e a recusa do código que não é conta do cadastro é do domínio. O nome vem do cadastro na emissão.
 - **Só leitura:** o descritivo que acompanha o código (nomes, siglas, rótulos dos valores de enum, dados do arquivo do modelo e identificadores) e o que é derivado ficam marcados `readOnly`; no documento congelado, o descritivo registra os valores da publicação; a importação os ignora, e o leitor do documento congelado ignora os descritivos de contexto: a referência é o código ou a chave, e o servidor recalcula o derivado.
 - **Resolução:** a importação e o salvamento do rascunho resolvem cada código citado uma vez, contra o cadastro vivo, e dali decidem o identificador do snapshot. Código que não existe é apontado como diagnóstico ao salvar, na posição do documento, e recusado na publicação e na retificação. Na retificação, código igual ao já congelado herda a cópia congelada.
-- **Evolução:** a compatibilidade é para trás dentro da versão: documento válido na `v1` continua válido. Entram na versão a propriedade opcional nova, o valor novo de enumeração e o limite relaxado. Criam a versão seguinte (outra pasta, outro `$id`, outro `versaoFormato`) remover ou renomear propriedade, tornar propriedade obrigatória, estreitar tipo, formato, limite ou enumeração e mudar o significado de um campo.
-- **Congelamento:** a versão congela na primeira tag que a publica, e a cópia dos arquivos passa a `publicadas/vN/`. Dali em diante um teste compara o esquema atual com cada cópia publicada e recusa a mudança incompatível que o comparador reconhece; o que ele não examina fica para a revisão.
+- **Evolução:** a compatibilidade é para trás dentro da versão: documento válido na `v1` continua válido. Entram na versão a propriedade opcional nova, o valor novo de enumeração e o limite relaxado. Numa versão congelada, criam a versão seguinte (outra pasta, outro `$id`, outro `versaoFormato`) remover ou renomear propriedade, tornar propriedade obrigatória, estreitar tipo, formato, limite ou enumeração e mudar o significado de um campo.
+- **Congelamento:** a versão congela na publicação do primeiro processo seletivo em produção, e a cópia dos arquivos passa a `publicadas/vN/` na tag que acompanha essa publicação. Dali em diante um teste compara o esquema atual com cada cópia publicada e recusa a mudança incompatível que o comparador reconhece; o que ele não examina fica para a revisão.
 - **Registro:** o esquema é registrado no registro de esquemas com regra de compatibilidade desligada, porque a versão atual do registro recusa a segunda versão de um esquema 2020-12 sob regra de compatibilidade; a garantia vive no teste acima.
 
 > **Emenda (2026-11-17) — a ordem de uma lista é a posição do item.**
@@ -199,8 +199,8 @@ Os caminhos dos erros dos motivos acompanham o nome novo (`motivosDeDecisao[i]`)
 ## Confirmação
 
 - Teste de contrato: os exemplos publicados validam contra o esquema, o rascunho incompleto é aceito, e tipo errado, propriedade desconhecida e identificador interno no lugar do código são recusados com o caminho.
-- Teste de compatibilidade: o esquema atual contra cada cópia presente em `publicadas/`, com pares sintéticos para cada regra do comparador. A presença das cópias depois da primeira tag é conferida na revisão dessa tag.
-- Testes de paridade: cada enumeração do esquema tem os valores do vocabulário do domínio, e os limites de tamanho listados batem com os que o codec aplica (iguais onde vêm de coluna do domínio, nunca maiores onde o esquema é mais estreito).
+- Teste de compatibilidade: o esquema atual contra cada cópia presente em `publicadas/`, com pares sintéticos para cada regra do comparador. A presença das cópias na tag que acompanha a publicação do primeiro processo seletivo em produção é conferida na revisão dessa tag.
+- Testes de paridade: cada enumeração do esquema tem os valores do vocabulário do domínio, e os limites de tamanho e limites numéricos (máximo e múltiplo) listados batem com os que o codec aplica (iguais onde vêm de coluna do domínio, nunca maiores onde o esquema é mais estreito).
 
 ## Prós e contras das opções
 
@@ -291,3 +291,15 @@ Ao salvar e importar o rascunho, as recusas de negócio não impedem o salvament
 ## Emenda (2026-12-03) — curso da lista de espera
 
 O bloco `opcoesDeCurso` passa a admitir `indicaCursoDaListaDeEspera`, booleano opcional. A ausência equivale a `false`. O documento congelado registra a declaração junto ao número de opções para que a inscrição siga a versão publicada.
+
+## Emenda (2026-12-06) — limites mais estreitos de números e textos, dentro da `v1`
+
+A `v1` passa a declarar o máximo de cada número e o tamanho de cada texto que o banco grava. Assim, o valor que a coluna não comporta é recusado como forma do documento, e não mais pelo domínio ao gravar. A mudança é feita na própria `v1`, sem trocar `versaoFormato`. O marco "até a primeira publicação em produção" das emendas anteriores é a publicação do primeiro processo seletivo em produção, que ainda não aconteceu. Os novos limites ficam registrados na própria `v1`.
+
+- **Números com casas decimais.** Os números da etapa, do item de avaliação e dos prazos de recurso declaram máximo de 99.999.999.999.999,9999 e múltiplo de 0,0001 (até quatro casas decimais), iguais à coluna do banco.
+- **Inteiros.** Todo inteiro declara máximo: 2.147.483.647, ou o da coluna, quando for menor.
+- **Textos.** O código do tipo de fase passa a ter até 60 caracteres (eram 80) e o formato do modelo de documento até 4 (eram 30), iguais à coluna.
+- **Documentos já existentes.** Nenhum documento que poderia ser publicado passa a ser recusado, porque o valor acima dos novos limites já era recusado pelo domínio ou pela coluna. O rascunho já gravado com valor acima do novo limite continua abrindo e sendo exportado. Quando é salvo de novo, o documento inteiro é recusado (422), e a resposta aponta o caminho do campo.
+- **Mensagem e causa.** Para máximo, múltiplo e tamanho, a mensagem do esquema diz o limite lido do próprio esquema, em texto fixo, sem repetir o valor digitado e sem contar casas decimais. A causa do valor acima do máximo deixa de ser `uniplus.validacao.formato`, emitida pelo domínio, e passa a ser `uniplus.selecao.documento_da_configuracao.valor_invalido`, sob o código principal `uniplus.selecao.documento_da_configuracao.forma_invalida`.
+
+**Confirmação:** o teste de paridade confere que cada máximo, múltiplo e tamanho do esquema é igual à constante do domínio e à coluna do banco. O teste de contrato confere que todo número com casas decimais declara máximo e múltiplo, que todo inteiro declara máximo, e que o valor acima do máximo é recusado com a causa nova, no caminho do campo.

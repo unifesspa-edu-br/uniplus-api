@@ -94,18 +94,21 @@
           "readOnly": true
         },
         "integrantes": {
+          "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
           "title": "Integrantes titulares",
           "description": "Número de titulares da banca.",
           "type": "integer",
           "minimum": 0
         },
         "suplentes": {
+          "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
           "title": "Suplentes",
           "description": "Número de suplentes da banca.",
           "type": "integer",
           "minimum": 0
         },
         "quorum": {
+          "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
           "title": "Quórum",
           "description": "Número mínimo de votos para decidir. Só quando há votação: no colegiado ou no ato individual que julga o recurso.",
           "type": "integer",

@@ -40,7 +40,6 @@ public sealed class DocumentoExigidoConfiguration : IEntityTypeConfiguration<Doc
     // Espelha TipoDocumentoConfiguration.NomeMaxLength (Configuracao.Infrastructure) — um
     // snapshot-copy mais curto que a origem trunca silenciosamente (ou falha no Postgres)
     // um cadastro legítimo de até 200 caracteres.
-    private const int TipoDocumentoNomeMaxLength = 200;
     private const int TipoDocumentoCategoriaMaxLength = 60;
     private const int FinalidadeTratamentoMaxLength = LimitesDoEnvelope.FinalidadeTratamento;
     private const int HipoteseLegalMaxLength = LimitesDoEnvelope.HipoteseLegal;
@@ -90,7 +89,7 @@ public sealed class DocumentoExigidoConfiguration : IEntityTypeConfiguration<Doc
         builder.Property(d => d.ExigidoNaFaseId).IsRequired().HasComment("Fase do cronograma do processo em que o documento é exigido.");
         builder.Property(d => d.TipoDocumentoOrigemId).IsRequired().HasComment("Tipo de documento do catálogo que a exigência pede, como estava ao gravar a exigência.");
         builder.Property(d => d.TipoDocumentoCodigo).HasMaxLength(TipoDocumentoCodigoMaxLength).IsRequired().HasComment("Código do tipo de documento, copiado do catálogo ao gravar a exigência.");
-        builder.Property(d => d.TipoDocumentoNome).HasMaxLength(TipoDocumentoNomeMaxLength).IsRequired().HasComment("Nome do tipo de documento, copiado do catálogo ao gravar a exigência.");
+        builder.Property(d => d.TipoDocumentoNome).HasMaxLength(DocumentoExigido.TipoDocumentoNomeMaxLength).IsRequired().HasComment("Nome do tipo de documento, copiado do catálogo ao gravar a exigência.");
         builder.Property(d => d.TipoDocumentoCategoria).HasMaxLength(TipoDocumentoCategoriaMaxLength).IsRequired().HasComment("Categoria do tipo de documento, copiada do catálogo ao gravar a exigência.");
         builder.Property(d => d.ClassificacaoProtecao)
             .HasMaxLength(ColunaDaClassificacao.MaxLength)
@@ -231,7 +230,7 @@ public sealed class DocumentoExigidoConfiguration : IEntityTypeConfiguration<Doc
             modelo.Property(m => m.ModeloId).HasColumnName("modelo_id").HasComment("Modelo de documento que a exigência oferece ao candidato; vazio quando não há modelo.");
             modelo.Property(m => m.NomeArquivo).HasColumnName("modelo_nome_arquivo").HasMaxLength(ModeloDeDocumento.NomeArquivoMaxLength)
                 .HasComment("Nome do arquivo do modelo de documento, copiado ao gravar a exigência.");
-            modelo.Property(m => m.Formato).HasColumnName("modelo_formato").HasMaxLength(4)
+            modelo.Property(m => m.Formato).HasColumnName("modelo_formato").HasMaxLength(ModeloDaExigencia.FormatoMaxLength)
                 .HasComment("Formato do arquivo do modelo, copiado ao gravar a exigência.");
             modelo.Property(m => m.HashSha256).HasColumnName("modelo_hash_sha256").HasMaxLength(64)
                 .HasComment("Resumo SHA-256 do arquivo do modelo, copiado ao gravar a exigência.");

@@ -177,6 +177,7 @@
       "additionalProperties": false,
       "properties": {
         "idadeMinima": {
+          "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
           "title": "Idade mínima",
           "description": "Idade mínima, em anos, para valer a preferência.",
           "type": "integer",

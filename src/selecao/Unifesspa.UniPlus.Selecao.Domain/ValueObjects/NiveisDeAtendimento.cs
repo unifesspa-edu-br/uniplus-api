@@ -9,8 +9,6 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 public static class NiveisDeAtendimento
 {
-    private const int ValorPrecisao = 18;
-    private const int ValorEscala = 4;
 
     public const string RotuloInvalido = "NivelDeAtendimento.RotuloInvalido";
     public const string FracaoInvalida = "NivelDeAtendimento.FracaoInvalida";
@@ -65,7 +63,7 @@ public static class NiveisDeAtendimento
     {
         null => new(CodigosDeValidacao.Obrigatorio, "Informe a fração do nível de atendimento."),
         < 0m or > 1m => new(FracaoInvalida, "A fração do nível deve ficar entre 0 e 1."),
-        { } valor when !PrecisaoDecimal.Cabe(valor, ValorPrecisao, ValorEscala) =>
+        { } valor when !PrecisaoDecimal.Cabe(valor, PrecisaoDecimal.DigitosDaFracaoDeAtendimento, PrecisaoDecimal.CasasDaFracaoDeAtendimento) =>
             new(CodigosDeValidacao.Formato, "A fração do nível deve ter no máximo 4 casas decimais."),
         _ => null,
     };

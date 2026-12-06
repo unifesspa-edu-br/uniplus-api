@@ -59,25 +59,25 @@
       "title": "Peso",
       "description": "Peso da etapa na nota final, com até quatro casas decimais.",
       "type": "number",
-      "multipleOf": 0.0001
+      "$ref": "comuns.schema.json#/$defs/decimalDeEtapaEPrazo"
     },
     "notaMinima": {
       "title": "Nota mínima",
       "description": "Nota mínima para não ser eliminado, com até quatro casas decimais.",
       "type": "number",
-      "multipleOf": 0.0001
+      "$ref": "comuns.schema.json#/$defs/decimalDeEtapaEPrazo"
     },
     "notaMaxima": {
       "title": "Nota máxima",
       "description": "Nota máxima da etapa, com até quatro casas decimais.",
       "type": "number",
-      "multipleOf": 0.0001
+      "$ref": "comuns.schema.json#/$defs/decimalDeEtapaEPrazo"
     },
     "passoDoLancamento": {
       "title": "Passo do lançamento",
       "description": "Menor variação aceita no lançamento da nota, com até quatro casas decimais.",
       "type": "number",
-      "multipleOf": 0.0001
+      "$ref": "comuns.schema.json#/$defs/decimalDeEtapaEPrazo"
     },
     "formaDeAvaliacao": {
       "title": "Forma de avaliação",
@@ -228,7 +228,7 @@
           "title": "Pontuação máxima",
           "description": "Pontuação máxima do item, com até quatro casas decimais.",
           "type": "number",
-          "multipleOf": 0.0001
+          "$ref": "comuns.schema.json#/$defs/decimalDeEtapaEPrazo"
         }
       }
     },

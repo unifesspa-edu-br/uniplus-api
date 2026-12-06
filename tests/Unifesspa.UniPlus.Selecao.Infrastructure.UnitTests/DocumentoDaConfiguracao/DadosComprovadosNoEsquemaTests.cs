@@ -48,6 +48,7 @@ public sealed class DadosComprovadosNoEsquemaTests
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
         erro.Field.Should().Be($"{PonteiroDoCampo}/0");
         erro.Error.Code.Should().Be(DocumentoDaConfiguracaoErrorCodes.ValorInvalido);
+        erro.Error.Message.Should().Be("O texto passa do tamanho aceito. Use no máximo 50 caracteres.");
         erro.Error.Message.Should().NotContain(codigo);
     }
 

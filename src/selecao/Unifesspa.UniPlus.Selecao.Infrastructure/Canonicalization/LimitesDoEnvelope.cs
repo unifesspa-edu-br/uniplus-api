@@ -35,11 +35,11 @@ public static class LimitesDoEnvelope
 {
     // Texto — comprimento máximo (varchar).
     public const int NomeDoProcesso = DocumentoDoRascunho.NomeMaxLength;
-    public const int EtapaNome = 300;
+    public const int EtapaNome = EtapaProcesso.NomeMaxLength;
     public const int TipoEtapaCodigo = FormatoDoCodigo.ComprimentoMaximo;
     public const int TipoEtapaNome = 200;
     public const int ModalidadeCodigo = 60;
-    public const int ModalidadeNome = 200;
+    public const int ModalidadeNome = ModalidadeSelecionada.NomeMaxLength;
     public const int ModalidadeDescricao = 300;
     public const int Token = 30;
     public const int BaseLegal = 500;
@@ -97,7 +97,7 @@ public static class LimitesDoEnvelope
     /// Governa também <c>EtapaProcesso.FaseCodigo</c>, o vínculo que a etapa declara com a
     /// fase: é a mesma grandeza um nível abaixo, e a mesma coluna de 60.
     /// </summary>
-    public const int FaseCodigo = 60;
+    public const int FaseCodigo = FaseCronograma.CodigoMaxLength;
 
     /// <summary><c>FaseCronograma.TipoFaseNome</c>.</summary>
     public const int TipoFaseNome = FaseCronograma.TipoFaseNomeMaxLength;
@@ -123,7 +123,7 @@ public static class LimitesDoEnvelope
     /// <c>BancaRequerida.Nome</c> e <c>BancaDaEtapa.Nome</c> — cópia do nome do
     /// <c>TipoBanca</c>, na mesma coluna de 200.
     /// </summary>
-    public const int TipoBancaNome = 200;
+    public const int TipoBancaNome = TipoDeBancaCopiado.NomeMaxLength;
 
     /// <summary><c>ItemDeAvaliacao.Rotulo</c>.</summary>
     public const int ItemDeAvaliacaoRotulo = Domain.Entities.ItemDeAvaliacao.RotuloMaxLength;
@@ -142,7 +142,7 @@ public static class LimitesDoEnvelope
     public const int TipoDocumentoCodigo = 60;
 
     /// <summary><c>DocumentoExigido.TipoDocumentoNome</c> — cópia dos dados do rótulo legível de <c>TipoDocumento</c>.</summary>
-    public const int TipoDocumentoNome = 200;
+    public const int TipoDocumentoNome = DocumentoExigido.TipoDocumentoNomeMaxLength;
 
     /// <summary><c>DocumentoExigido.TipoDocumentoCategoria</c> — cópia da categoria classificatória de <c>TipoDocumento</c>.</summary>
     public const int TipoDocumentoCategoria = 60;
@@ -166,12 +166,12 @@ public static class LimitesDoEnvelope
     public const int Dado = DadoDoCatalogo.CodigoMaxLength;
 
     // Decimais — precisão total (o `p` de numeric(p,s)).
-    public const int PrecisaoEtapa = 18;
+    public const int PrecisaoEtapa = PrecisaoDecimal.DigitosDeEtapaEPrazo;
     public const int PrecisaoDoFada = 6;
     public const int PrecisaoPr = 5;
 
     /// <summary>Fração de um nível de atendimento: entre 0 e 1, com 4 casas — cinco dígitos no total.</summary>
-    public const int PrecisaoFracaoDeAtendimento = 5;
+    public const int PrecisaoFracaoDeAtendimento = PrecisaoDecimal.DigitosDaFracaoDeAtendimento;
     public const int PrecisaoPercentual = 5;
 
     /// <summary>
@@ -187,7 +187,7 @@ public static class LimitesDoEnvelope
     public const int PrecisaoCorteAreaEnem = 8;
 
     /// <summary>Precisão do valor do prazo de interposição e do prazo da 2ª instância do recurso — <c>numeric(18,4)</c>.</summary>
-    public const int PrecisaoPrazo = 18;
+    public const int PrecisaoPrazo = PrecisaoDecimal.DigitosDeEtapaEPrazo;
 
     /// <summary>Precisão de <c>ConfiguracaoTaxaInscricao.Valor</c> — <c>numeric(12,2)</c>, monetário.</summary>
     public const int PrecisaoTaxaInscricao = ConfiguracaoTaxaInscricao.ValorPrecisao;
@@ -206,7 +206,7 @@ public static class LimitesDoEnvelope
     public const int UnidadeAdministradoraIdentificadorNoEnderecoWeb = 64;
 
     /// <summary><c>UnidadeAdministradoraSnapshot.Nome</c> — espelha <c>UnidadeConfiguration.Nome</c>.</summary>
-    public const int UnidadeAdministradoraNome = 250;
+    public const int UnidadeAdministradoraNome = UnidadeAdministradoraSnapshot.NomeMaxLength;
 
     /// <summary><c>UnidadeAdministradoraSnapshot.Tipo</c> — espelha <c>UnidadeConfiguration.Tipo</c>.</summary>
     public const int UnidadeAdministradoraTipo = 30;
@@ -252,7 +252,7 @@ public static class LimitesDoEnvelope
     public const int CodigoDoTermoNoCatalogo = Domain.Entities.TermoExigidoFormulario.TermoCodigoMaxLength;
 
     /// <summary>Nome do termo no catálogo de termos de consentimento.</summary>
-    public const int NomeDoTermo = 200;
+    public const int NomeDoTermo = TermoExigidoFormulario.NomeMaxLength;
 
     /// <summary>Texto da versão do termo, o texto legal completo apresentado ao candidato.</summary>
     public const int TextoDoTermo = 20_000;

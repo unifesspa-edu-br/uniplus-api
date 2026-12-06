@@ -19,6 +19,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </remarks>
 public sealed class TermoExigidoFormulario : EntityBase, IParteDoProcesso
 {
+    public const int NomeMaxLength = 200;
+
     /// <summary>Tamanho máximo do código do termo no catálogo.</summary>
     public const int TermoCodigoMaxLength = 80;
 

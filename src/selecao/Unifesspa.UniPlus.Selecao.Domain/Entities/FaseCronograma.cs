@@ -34,6 +34,8 @@ using ValueObjects;
 /// </remarks>
 public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFase
 {
+    public const int CodigoMaxLength = 60;
+
     public const int TipoFaseNomeMaxLength = 200;
 
     public ChaveLocal Chave { get; private set; }

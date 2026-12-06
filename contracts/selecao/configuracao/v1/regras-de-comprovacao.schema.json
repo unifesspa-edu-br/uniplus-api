@@ -30,6 +30,7 @@
       "$ref": "comuns.schema.json#/$defs/chave"
     },
     "quantidadeMinima": {
+      "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
       "title": "Quantidade mínima",
       "description": "Na regra de documento, quantidade de apresentações exigidas, até 366; no grupo, quantidade mínima de itens cumpridos.",
       "type": "integer",

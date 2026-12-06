@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
 
@@ -65,6 +66,16 @@ public sealed class CodigosDeCadastroNoEsquemaTests
             Avaliar(trecho, valor).Should().ContainSingle(causa => causa.Field == campo
                 && causa.Error.Code == DocumentoDaConfiguracaoErrorCodes.ValorInvalido);
         }
+    }
+
+    [Theory]
+    [InlineData(FaseCronograma.CodigoMaxLength, false)]
+    [InlineData(FaseCronograma.CodigoMaxLength + 1, true)]
+    public void Avaliar_TamanhoDoCodigoDoTipoDeFase_ConfereOCampo(int tamanho, bool recusado)
+    {
+        const string trecho = "\"cronograma\": { \"fases\": [{ \"chave\": \"fase\", \"tipoFaseCodigo\": \"VALOR\" }] }";
+        const string campo = "/cronograma/fases/0/tipoFaseCodigo";
+        Avaliar(trecho, new string('A', tamanho)).Any(causa => causa.Field == campo).Should().Be(recusado);
     }
 
     private static IReadOnlyList<FieldError> Avaliar(string trecho, string valor)

@@ -171,6 +171,7 @@
           "$ref": "#/$defs/formatosPermitidos"
         },
         "tamanhoMaximoBytes": {
+          "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
           "title": "Tamanho máximo",
           "description": "Tamanho máximo do arquivo, em bytes, para os formatos sem limite próprio.",
           "type": "integer",
@@ -199,7 +200,7 @@
               "title": "Formato",
               "description": "Formato do arquivo do modelo.",
               "type": "string",
-              "maxLength": 30
+              "maxLength": 4
             },
             "formatoRotulo": {
               "title": "Rótulo do formato",
@@ -264,6 +265,7 @@
                 "readOnly": true
               },
               "tamanhoMaximoBytesMax": {
+                "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
                 "title": "Tamanho máximo",
                 "description": "Tamanho máximo do arquivo nesse formato, em bytes.",
                 "type": "integer",
@@ -295,6 +297,7 @@
           "readOnly": true
         },
         "valor": {
+          "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
           "title": "Valor",
           "description": "Quantidade de unidades do prazo.",
           "type": "integer",
