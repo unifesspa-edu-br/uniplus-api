@@ -44,6 +44,9 @@ public sealed record TipoDeBancaCopiado
         _tiposDeDecisaoJulgados.AddRange(tiposDeDecisaoJulgados.Distinct().OrderBy(static tipo => tipo.Codigo(), StringComparer.Ordinal));
     }
 
+    internal TipoDeBancaCopiado NovaCopia() => new(
+        OrigemId, Codigo, Nome, Papel, ExigeDuasOuMaisBancas, EncerraRecursoNaPrimeiraInstancia, _tiposDeDecisaoJulgados);
+
     /// <summary>O id do tipo de banca no cadastro, no momento da cópia.</summary>
     public Guid OrigemId { get; }
 

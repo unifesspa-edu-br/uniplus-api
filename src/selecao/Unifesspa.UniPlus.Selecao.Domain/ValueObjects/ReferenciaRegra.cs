@@ -33,6 +33,8 @@ public sealed record ReferenciaRegra
         Hash = hash;
     }
 
+    internal ReferenciaRegra NovaCopia() => new(Codigo, Versao, Hash);
+
     public string Codigo { get; }
     public string Versao { get; }
     public string Hash { get; }

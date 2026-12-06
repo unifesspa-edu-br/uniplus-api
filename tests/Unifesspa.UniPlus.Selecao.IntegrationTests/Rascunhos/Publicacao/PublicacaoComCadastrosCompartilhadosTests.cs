@@ -1,0 +1,132 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos.Publicacao;
+
+using System.Net;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+using AwesomeAssertions;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static CenarioDaPublicacaoDoRascunho;
+
+[Collection(CascadingCollection.Name)]
+[Trait("Category", "OutboxCapability")]
+public sealed class PublicacaoComCadastrosCompartilhadosTests(CascadingFixture fixture) : IAsyncLifetime, IAsyncDisposable
+{
+    private const string Conta = "diogo.souza";
+    private readonly CenarioDaPublicacaoDoRascunho _cenario = new(fixture);
+
+    public Task InitializeAsync() => _cenario.ConcederConfigurarEPublicarAsync(Conta, UnidadesDeTeste.Ceps.OrigemId);
+
+    Task IAsyncLifetime.DisposeAsync() => _cenario.DisposeAsync().AsTask();
+
+    public ValueTask DisposeAsync() => _cenario.DisposeAsync();
+
+    [Fact(DisplayName = "Publicar ofertas com as mesmas regras e bancas do mesmo tipo conserva as referências em cada oferta e banca")]
+    public async Task Publicar_OfertasComMesmasRegrasEBancasDoMesmoTipo_ConservaCadaReferencia()
+    {
+        string sufixo = Guid.CreateVersion7().ToString("N")[^8..];
+        CatalogosDoEnvelopeFechado.CatalogosSemeados catalogos = await CatalogosDoEnvelopeFechado.SemearCatalogosRicosAsync(fixture.Factory, sufixo);
+        string outraOferta = await OfertaDoCadastroDeTeste.SemearAsync(fixture.Factory.Services, UnidadesDeTeste.Ceps.OrigemId);
+        RascunhoPronto rascunho = await _cenario.CriarRascunhoCompletoAsync(Conta,
+            documento => PrepararDocumento(documento, sufixo, outraOferta, catalogos.ModalidadeIdPorCodigo.Keys));
+        using HttpResponseMessage resposta = await _cenario.PublicarAsync(Conta, rascunho);
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+        await ConferirReferenciasAsync(rascunho.Id, catalogos);
+    }
+
+    private static void PrepararDocumento(JsonObject documento, string sufixo, string outraOferta, IEnumerable<string> modalidades)
+    {
+        JsonObject primeira = DistribuicaoFederal(CatalogosDoEnvelopeFechado.CodigoDaOferta(sufixo), sufixo, modalidades);
+        JsonObject segunda = primeira.DeepClone().AsObject();
+        segunda["ofertaCursoCodigo"] = outraOferta;
+        documento["distribuicaoVagas"] = new JsonArray(primeira, segunda);
+        documento["ordemDeRemanejamento"] = CascataFederal();
+        documento["etapas"]![0]!["bancas"] = new JsonArray(Banca("banca_1"), Banca("banca_2"));
+        AcrescentarDadosDaReserva(documento);
+    }
+
+    private static void AcrescentarDadosDaReserva(JsonObject documento)
+    {
+        string[] dados = ["CONCORRER_EP", "PCD", "CONCORRER_PCD", "INDIGENA", "QUILOMBOLA", "CONCORRER_PPI", "CONCORRER_Q", "CONCORRER_RENDA", "BAIXA_RENDA"];
+        JsonArray itens = documento["formularios"]![0]!["itens"]!.AsArray();
+        int proximaOrdem = itens.Max(item => item!["ordem"]!.GetValue<int>()) + 1;
+        foreach ((string dado, int ordem) in dados.Select((dado, ordem) => (dado, ordem)))
+        {
+            itens.Add(ItemDaReserva(dado, proximaOrdem + ordem));
+        }
+
+        documento["coleta"]!["calculosDosDados"] = JsonNode.Parse("""
+            [{"codigoDoDado":"EGRESSO_ESCOLA_PUBLICA","regras":[{"quando":[[{"codigoDoDado":"COR_RACA","operador":"IGUAL","valor":"PRETA"}]]}]}]
+            """);
+    }
+
+    private static JsonObject ItemDaReserva(string dado, int ordem) => new()
+    {
+        ["codigoDoDado"] = dado,
+        ["paginaCodigo"] = "DADOS",
+        ["ordem"] = ordem,
+        ["rotulo"] = dado,
+        ["obrigatoriedade"] = new JsonObject { ["tipo"] = "SEMPRE" },
+    };
+
+    private static JsonObject CascataFederal() => new()
+    {
+        ["regra"] = Referencia(CriterioDeRemanejamento.OrdemDaLei12711.Codigo()),
+        ["destinoFinalCodigo"] = "AC",
+        ["destinos"] = new JsonArray([.. ModalidadesFederaisLei12711.Codigos.SelectMany(origem =>
+            ModalidadesFederaisLei12711.Codigos.Where(destino => destino != origem).Select(destino =>
+                (JsonNode)new JsonObject { ["modalidadeOrigemCodigo"] = origem, ["modalidadeDestinoCodigo"] = destino }))]),
+    };
+
+    private static JsonObject DistribuicaoFederal(string oferta, string sufixo, IEnumerable<string> modalidades) => new()
+    {
+        ["ofertaCursoCodigo"] = oferta,
+        ["vagasOfertadasBase"] = 60,
+        ["percentualDaReservaLegal"] = 0.75m,
+        ["regraDistribuicao"] = Referencia(RegraDeDistribuicaoDeVagas.Lei12711.Codigo()),
+        ["regraAjuste"] = Referencia(RegraDeAjusteDaDistribuicaoDeVagas.AjusteDoTotalPeloArtigo11.Codigo()),
+        ["referenciaDemograficaCodigo"] = CatalogosDoEnvelopeFechado.CodigoDaReferenciaDemografica(sufixo),
+        ["modalidades"] = new JsonArray([.. modalidades.Select(codigo => (JsonNode)new JsonObject { ["codigo"] = codigo })]),
+    };
+
+    private static JsonObject Referencia(string codigo) => new() { ["codigo"] = codigo, ["versao"] = "v1" };
+
+    private static JsonObject Banca(string chave) => new()
+    {
+        ["chave"] = chave,
+        ["tipoBancaCodigo"] = TipoDeBanca.AnaliseDocumental.Codigo(),
+        ["regraDeDeliberacao"] = JsonSerializer.SerializeToNode(PayloadsDoEnvelopeFechado.RegraDeDeliberacaoDaBanca()),
+    };
+
+    private async Task ConferirReferenciasAsync(Guid processoId, CatalogosDoEnvelopeFechado.CatalogosSemeados catalogos)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        ReferenciaRegra distribuicao = await RegraAsync(banco, RegraDeDistribuicaoDeVagas.Lei12711.Codigo());
+        ReferenciaRegra ajuste = await RegraAsync(banco, RegraDeAjusteDaDistribuicaoDeVagas.AjusteDoTotalPeloArtigo11.Codigo());
+        List<ConfiguracaoDistribuicaoVagas> vagas = await banco.ConfiguracoesDistribuicaoVagas.AsNoTracking().Where(v => v.ProcessoSeletivoId == processoId).ToListAsync();
+        vagas.Should().HaveCount(2);
+        vagas.Select(v => v.OfertaCursoOrigemId).Should().OnlyHaveUniqueItems();
+        vagas.Should().OnlyContain(v => v.RegraDistribuicao == distribuicao && v.RegraAjuste == ajuste);
+        vagas.Should().OnlyContain(v => v.ReferenciaDemografica != null && v.ReferenciaDemografica.OrigemId == catalogos.ReferenciaReservaDemograficaId);
+        List<EtapaProcesso> etapas = await banco.EtapasProcesso.AsNoTracking().Include(e => e.Bancas).Where(e => e.ProcessoSeletivoId == processoId).ToListAsync();
+        EtapaProcesso etapa = etapas.Should().ContainSingle(e => e.Bancas.Count == 2).Subject;
+        etapa.Bancas.Should().OnlyContain(b => b.Tipo.OrigemId == catalogos.TipoBancaId);
+    }
+
+    private static async Task<ReferenciaRegra> RegraAsync(UniPlusDbContext banco, string codigo) =>
+        (await banco.RolDeRegras.SingleAsync(r => r.Codigo == codigo && r.Versao == "v1")).Referencia();
+}
