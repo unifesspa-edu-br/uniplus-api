@@ -466,6 +466,7 @@ configuracao.areas_dos_pesos_do_enem.peso: Interno
 configuracao.areas_dos_pesos_do_enem.peso_area_enem_id: Interno
 configuracao.areas_dos_pesos_do_enem.rotulo: Interno
 configuracao.arquivos_modelo_documento.confirmado_em: Interno
+configuracao.arquivos_modelo_documento.copiado_ao_acervo_em: Interno
 configuracao.arquivos_modelo_documento.created_at: Interno
 configuracao.arquivos_modelo_documento.expira_em: Interno
 configuracao.arquivos_modelo_documento.formato: Interno
