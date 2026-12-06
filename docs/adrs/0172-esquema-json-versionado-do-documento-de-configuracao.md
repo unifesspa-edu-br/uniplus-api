@@ -303,3 +303,16 @@ A `v1` passa a declarar o máximo de cada número e o tamanho de cada texto que 
 - **Mensagem e causa.** Para máximo, múltiplo e tamanho, a mensagem do esquema diz o limite lido do próprio esquema, em texto fixo, sem repetir o valor digitado e sem contar casas decimais. A causa do valor acima do máximo deixa de ser `uniplus.validacao.formato`, emitida pelo domínio, e passa a ser `uniplus.selecao.documento_da_configuracao.valor_invalido`, sob o código principal `uniplus.selecao.documento_da_configuracao.forma_invalida`.
 
 **Confirmação:** o teste de paridade confere que cada máximo, múltiplo e tamanho do esquema é igual à constante do domínio e à coluna do banco. O teste de contrato confere que todo número com casas decimais declara máximo e múltiplo, que todo inteiro declara máximo, e que o valor acima do máximo é recusado com a causa nova, no caminho do campo.
+
+## Emenda (2026-12-06) — dados que o recurso pode comprovar e tipo do documento adicional, dentro da `v1`
+
+Pela emenda 7 da [ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), a definição comum do recurso, usada pela fase e pela etapa em `comuns.schema.json`, ganha duas propriedades opcionais:
+
+- `procedimentoDeRecurso.dadosQueORecursoPodeComprovar`: lista de códigos de dado, no mesmo formato do `dadosComprovados` da exigência, sem repetição. Ausente, vale a lista vazia.
+- No recurso, `tipoDoDocumentoAdicionalCodigo`: o código do tipo de documento do documento adicional, com `tipoDoDocumentoAdicionalRotulo` só de leitura na exportação.
+
+As duas são acréscimos opcionais: o documento que não as traz continua válido, e a `v1` não muda de versão. O documento congelado leva os mesmos nomes ([ADR-0109](0109-envelope-canonico-v2-do-congelamento.md)), e, do tipo do documento adicional, leva também os limites e a classificação copiados ao congelar.
+
+Ao salvar e importar o rascunho, as recusas de negócio aparecem como diagnóstico no ponteiro do item, por exemplo `/.../procedimentosDeRecurso/0/dadosQueORecursoPodeComprovar/1`. Na publicação e na retificação, impedem a operação com resposta 422, todas de uma vez ([ADR-0174](0174-conferencia-unica-da-configuracao-do-processo-com-todas-as-causas.md)), sem trazer outro conteúdo além do código do dado.
+
+**Confirmação:** o teste de contrato valida o exemplo publicado com as duas propriedades e recusa código de dado repetido na lista.
