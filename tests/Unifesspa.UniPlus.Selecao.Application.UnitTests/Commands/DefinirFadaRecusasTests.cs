@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
-using System.Text.Json;
-
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -42,7 +40,7 @@ public sealed class DefinirFadaRecusasTests
     private static ProcessoSeletivo ProcessoComCondicoes()
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS FADA", out Guid fase);
-        BaseLegalCongelada baseLegal = new(Guid.NewGuid(), "BASE", "PORTARIA", "Portaria", "Base", [("1505536", "Parauapebas", "PA")]);
+        BaseLegalCongelada baseLegal = new(Guid.NewGuid(), "BASE", "PORTARIA", "Portaria", "Base", [ApoioDoDadoDeMunicipioDoFada.Parauapebas]);
         ConfiguracaoDoFada fada = ConfiguracaoDoFada.Criar(RegrasDoCatalogoDeTeste.FadaMultiplicativo.Referencia(), 1.20m, null, null, baseLegal).Value!;
         processo.DefinirFada(true, fada).IsSuccess.Should().BeTrue();
         processo.DefinirItens([Dado("MUNICIPIO_A", 0), Dado("MUNICIPIO_B", 1)]).IsSuccess.Should().BeTrue();
@@ -55,7 +53,7 @@ public sealed class DefinirFadaRecusasTests
         DocumentoExigido documento = DocumentoExigidoDeTeste.Novo().NaFase(fase)
             .ComTipoDeOrigem(CadastrosVivos.IdentidadeDe($"TIPO_{ordem}"))
             .ComTipo($"TIPO_{ordem}", "Documento", "PESSOAL")
-            .Condicional([CondicaoGatilho.Criar(0, dado, Operador.Igual, JsonSerializer.SerializeToElement("1505536")).Value!])
+            .Condicional([ApoioDoDadoDeMunicipioDoFada.CondicaoDeParauapebas(dado)])
             .ComBasesLegais([DocumentoExigidoBaseLegal.Criar("Portaria", TipoAbrangencia.InternaNorma, StatusBaseLegal.Resolvido, null).Value!])
             .NoFormulario(PapelDoFormularioDeTeste.Inscricao).Criar().Value!;
         return RegraDeComprovacao.CriarRegraDeDocumento(documento, ordem).Value!;

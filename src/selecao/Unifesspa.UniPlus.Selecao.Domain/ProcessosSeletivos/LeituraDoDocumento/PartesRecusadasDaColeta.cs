@@ -13,11 +13,25 @@ internal static class PartesRecusadasDaColeta
     internal const string ListaDosFormularios = "formularios";
     internal const string ListaDosCalculos = "coleta.calculosDosDados";
 
+    internal static string DoCalculo(int posicao) => $"{ListaDosCalculos}[{posicao}]";
+
+    internal static string DaRegraDoCalculo(int posicao) => $"regras[{posicao}]";
+
+    internal static string DasCondicoesDaRegra(int posicao) => DaRegraDoCalculo(posicao) + ".quando";
+
+    internal static string DaClausulaDoCalculo(int posicaoDoCalculo, int posicaoDaRegra, int posicaoDaClausula) =>
+        $"{DoCalculo(posicaoDoCalculo)}.{DasCondicoesDaRegra(posicaoDaRegra)}[{posicaoDaClausula}]";
+
+    private static string ListaDeItensDoFormulario(string formulario) => formulario + ".itens";
+
+    private static bool EListaDeItensDoFormulario(string caminho) =>
+        caminho.StartsWith(ListaDosFormularios + "[", StringComparison.Ordinal)
+        && caminho.EndsWith(ListaDeItensDoFormulario(string.Empty), StringComparison.Ordinal);
+
     internal static IEnumerable<string> DadosRecusados(OrigemNoDocumento origem) =>
         origem.PartesRecusadas.SelectMany(static parte => parte.DadosDaParteRecusada.Concat(
             parte.Chave is not null && (parte.Caminho == ListaDosCalculos
-                || parte.Caminho.StartsWith(ListaDosFormularios + "[", StringComparison.Ordinal)
-                && parte.Caminho.EndsWith(".itens", StringComparison.Ordinal)) ? [parte.Chave] : []));
+                || EListaDeItensDoFormulario(parte.Caminho)) ? [parte.Chave] : []));
 
     internal static IEnumerable<ParteRecusada> DosFormularios(IReadOnlyList<FormularioLido> formularios)
     {
@@ -36,7 +50,7 @@ internal static class PartesRecusadasDaColeta
 
     internal static IEnumerable<ParteRecusada> DosCalculos(IReadOnlyList<CalculoLido> calculos) =>
         calculos.SelectMany(static calculo => calculo.Recusas.Select(recusa => Parte(
-            ListaDosCalculos, calculo.CodigoDoDado, calculo.PosicaoNoDocumento, recusa.NoCaminhoDoItem($"{ListaDosCalculos}[{calculo.PosicaoNoDocumento}]"))));
+            ListaDosCalculos, calculo.CodigoDoDado, calculo.PosicaoNoDocumento, recusa.NoCaminhoDoItem(DoCalculo(calculo.PosicaoNoDocumento)))));
 
     private static IEnumerable<ParteRecusada> DoFormularioRecusado(FormularioLido formulario)
     {
@@ -68,7 +82,7 @@ internal static class PartesRecusadasDaColeta
         return
         [
             .. formulario.Itens.SelectMany(item => Da(
-                $"{lista}.itens", item.CodigoDoDado, item.PosicaoNoDocumento, CausasDoItem(item, $"{caminho}.itens[{item.PosicaoNoDocumento}]"))),
+                ListaDeItensDoFormulario(lista), item.CodigoDoDado, item.PosicaoNoDocumento, CausasDoItem(item, $"{caminho}.itens[{item.PosicaoNoDocumento}]"))),
             .. formulario.Grupos.SelectMany(grupo => Da(
                 $"{lista}.grupos", grupo.Codigo, grupo.PosicaoNoDocumento, CausasDoGrupo(grupo, $"{caminho}.grupos[{grupo.PosicaoNoDocumento}]"))),
             .. formulario.Termos.SelectMany(termo => Da(

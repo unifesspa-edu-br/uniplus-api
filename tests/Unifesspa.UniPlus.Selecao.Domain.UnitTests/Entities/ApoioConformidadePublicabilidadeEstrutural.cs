@@ -195,6 +195,9 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
         definido.IsSuccess.Should().BeTrue(definido.Error?.Message);
     }
 
+    internal static bool Painel(ConfiguracaoDeclarada configuracao, string codigo) =>
+        Item(configuracao, CadastrosDeTeste.Para(ProcessoConformeFactory.Criar()), codigo).Ok;
+
     internal static ProcessoSeletivo ProcessoConforme(
         IReadOnlyList<ConfiguracaoDistribuicaoVagas>? distribuicao = null,
         OrigemCandidatos origem = OrigemCandidatos.ImportacaoExterna)

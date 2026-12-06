@@ -22,6 +22,6 @@ public sealed class RecusasDoRemanejamentoIncoerenteComANaturezaTests
         recusas.Select(r => (r.Field, r.Error.Code)).Should().Equal(
             ("distribuicaoVagas[0].modalidadeIds[1]", ProcessoSeletivoErrorCodes.RemanejamentoIncoerenteComANatureza),
             ("distribuicaoVagas[0].modalidadeIds[2]", ProcessoSeletivoErrorCodes.RemanejamentoIncoerenteComANatureza));
-        ApoioDasRecusasDeVagas.Painel(configuracao, "modalidade_remanejamento_incoerente_com_a_natureza").Should().Be(recusas.Count == 0);
+        ApoioConformidadePublicabilidadeEstrutural.Painel(configuracao, "modalidade_remanejamento_incoerente_com_a_natureza").Should().Be(recusas.Count == 0);
     }
 }

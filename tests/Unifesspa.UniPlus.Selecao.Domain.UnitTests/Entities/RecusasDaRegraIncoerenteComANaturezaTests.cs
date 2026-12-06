@@ -23,6 +23,6 @@ public sealed class RecusasDaRegraIncoerenteComANaturezaTests
         recusas.Select(r => (r.Field, r.Error.Code)).Should().Equal(
             ("distribuicaoVagas[0].modalidadeIds[1]", ProcessoSeletivoErrorCodes.RegraIncoerenteComANatureza),
             ("distribuicaoVagas[0].modalidadeIds[2]", ProcessoSeletivoErrorCodes.RegraIncoerenteComANatureza));
-        ApoioDasRecusasDeVagas.Painel(configuracao, "modalidade_regra_incoerente_com_a_natureza").Should().Be(recusas.Count == 0);
+        ApoioConformidadePublicabilidadeEstrutural.Painel(configuracao, "modalidade_regra_incoerente_com_a_natureza").Should().Be(recusas.Count == 0);
     }
 }

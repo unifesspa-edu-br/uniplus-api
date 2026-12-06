@@ -17,9 +17,9 @@ public sealed class ConformidadeDasRecusasDeVagasTests
         RegrasDasModalidadesNasOfertas.RemanejamentoIncoerenteComANatureza(configuracao.Vagas.DistribuicaoVagas).Should().BeEmpty();
         RegrasDasModalidadesNasOfertas.RegraDeAplicabilidadeDivergenteEntreOfertas(configuracao.Vagas.DistribuicaoVagas).Should().BeEmpty();
         ExclusividadeEntreCotaEAcaoAfirmativa.RecusasDaExclusividadeEntreCotaEAcaoAfirmativa(configuracao).Should().BeEmpty();
-        ApoioDasRecusasDeVagas.Painel(configuracao, "modalidade_regra_incoerente_com_a_natureza").Should().BeTrue();
-        ApoioDasRecusasDeVagas.Painel(configuracao, "modalidade_remanejamento_incoerente_com_a_natureza").Should().BeTrue();
-        ApoioDasRecusasDeVagas.Painel(configuracao, "modalidade_regra_de_aplicabilidade_divergente").Should().BeTrue();
-        ApoioDasRecusasDeVagas.Painel(configuracao, "derivacao_cota_e_acao_afirmativa_juntas").Should().BeTrue();
+        ApoioConformidadePublicabilidadeEstrutural.Painel(configuracao, "modalidade_regra_incoerente_com_a_natureza").Should().BeTrue();
+        ApoioConformidadePublicabilidadeEstrutural.Painel(configuracao, "modalidade_remanejamento_incoerente_com_a_natureza").Should().BeTrue();
+        ApoioConformidadePublicabilidadeEstrutural.Painel(configuracao, "modalidade_regra_de_aplicabilidade_divergente").Should().BeTrue();
+        ApoioConformidadePublicabilidadeEstrutural.Painel(configuracao, "derivacao_cota_e_acao_afirmativa_juntas").Should().BeTrue();
     }
 }

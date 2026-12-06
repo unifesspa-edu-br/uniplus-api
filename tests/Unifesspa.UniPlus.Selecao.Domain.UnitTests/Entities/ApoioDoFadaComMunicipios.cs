@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
-using System.Text.Json;
-
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -25,12 +23,12 @@ internal static class ApoioDoFadaComMunicipios
 
     internal static DocumentoExigidoBuilder ComExigenciaPorMunicipioDeParauapebas(DocumentoExigidoBuilder documento, string dado) =>
         documento.ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional,
-            [CondicaoGatilho.Criar(0, dado, Operador.Igual, JsonSerializer.SerializeToElement("1505536")).Value!]))
+            [ApoioDoDadoDeMunicipioDoFada.CondicaoDeParauapebas(dado)]))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, [BaseLegalResolvida()]));
 
     internal static void PrepararAreaComDoisMunicipios(ProcessoSeletivo processo, IReadOnlyList<DadoColetado> dados)
     {
-        processo.DefinirFada(true, Fada(("1504208", "Marabá", "PA"), ("1505536", "Parauapebas", "PA"))).IsSuccess.Should().BeTrue();
+        processo.DefinirFada(true, Fada(("1504208", "Marabá", "PA"), ApoioDoDadoDeMunicipioDoFada.Parauapebas)).IsSuccess.Should().BeTrue();
         processo.DefinirItensNaFaseDaImportacao(dados).IsSuccess.Should().BeTrue();
     }
 
