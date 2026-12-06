@@ -143,7 +143,8 @@ internal static class ModelosDaSementePsrMedicina2027
     [
         Campo("PCD", 107, ReservaDeVagas, "Você é pessoa com deficiência?", TipoDeCampo.SimOuNao,
             "A deficiência é comprovada por laudo, conforme o edital."),
-        Campo("TIPO_DEFICIENCIA", 108, ReservaDeVagas, "Tipo de deficiência", TipoDeCampo.EscolhaUnica, null,
+        Campo("TIPO_DEFICIENCIA", 108, ReservaDeVagas, "Quais são os seus tipos de deficiência?", TipoDeCampo.EscolhaMultipla,
+            "Marque todos os que se aplicam a você. Quem tem deficiência múltipla marca cada uma delas.",
             exibicao: Se("PCD", Operador.Igual, true)),
         Campo("CONCORRER_PCD", 109, ReservaDeVagas, "Deseja concorrer às vagas para pessoas com deficiência?", TipoDeCampo.SimOuNao, null,
             exibicao: Se("PCD", Operador.Igual, true)),

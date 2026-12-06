@@ -196,6 +196,9 @@ public sealed class SementePsrMedicina2027Tests
         Exibicao(itens["RECURSO_ACESSIBILIDADE"]).Should().Be(Se("SOLICITA_ATENDIMENTO_ESPECIALIZADO", true));
         Exibicao(itens["DESCRICAO_OUTRA_CONDICAO_ATENDIMENTO"]).Should().Be(Se("CONDICAO_ATENDIMENTO", SementePsrMedicina2027.CondicaoForaDaLista));
         itens["TIPO_DEFICIENCIA"].PaginaCodigo.Should().Be("RESERVA_DE_VAGAS", "a página do tipo de deficiência não muda nesta configuração");
+        itens["TIPO_DEFICIENCIA"].Apresentacao.TipoDeCampo.Should().Be(TipoDeCampo.EscolhaMultipla);
+        itens["TIPO_DEFICIENCIA"].Apresentacao.Rotulo.Should().Be("Quais são os seus tipos de deficiência?");
+        itens["TIPO_DEFICIENCIA"].Apresentacao.Ajuda.Should().Be("Marque todos os que se aplicam a você. Quem tem deficiência múltipla marca cada uma delas.");
         itens["DESCRICAO_OUTRA_CONDICAO_ATENDIMENTO"].Regras.Restricoes.Should().ContainSingle()
             .Which.Should().BeEquivalentTo(new TamanhoTexto(null, 120));
     }
