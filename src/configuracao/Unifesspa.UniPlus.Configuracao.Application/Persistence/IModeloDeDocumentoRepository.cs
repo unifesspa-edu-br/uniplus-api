@@ -17,7 +17,6 @@ public interface IModeloDeDocumentoRepository : IArquivoEnviadoRepository
     Task<ModeloDeDocumento?> ObterAtivoDoTipoAsync(Guid tipoId, CancellationToken cancellationToken);
     Task<bool> ExisteCopiaPendenteAsync(CancellationToken cancellationToken);
     Task<IReadOnlyList<ModeloDeDocumento>> ListarAtivosComArquivoCopiadoAsync(CancellationToken cancellationToken);
-    Task<ModeloDeDocumento?> ObterAtivoDoTipoComArquivoCopiadoAsync(Guid tipoId, CancellationToken cancellationToken);
     Task MarcarCopiadoAoAcervoAsync(Guid arquivoId, DateTimeOffset instante, CancellationToken cancellationToken);
     Task<bool> TipoDeDocumentoExisteAsync(Guid tipoId, CancellationToken cancellationToken);
     Task AdicionarAsync(ModeloDeDocumento modelo, CancellationToken cancellationToken);

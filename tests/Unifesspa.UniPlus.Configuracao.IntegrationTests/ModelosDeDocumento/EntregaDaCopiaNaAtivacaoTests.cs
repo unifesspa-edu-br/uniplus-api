@@ -76,6 +76,11 @@ public sealed class EntregaDaCopiaNaAtivacaoTests(EntregaDaCopiaFixture fixture)
         using HttpClient client = fixture.Factory.CreateClient();
         using HttpResponseMessage resposta = await client.GetAsync(new Uri("/api/configuracao/modelos-documento", UriKind.Relative));
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        if (!copiado)
+        {
+            resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
+            resposta.Headers.ETag.Should().BeNull();
+        }
         using JsonDocument json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
         JsonElement[] encontrados = json.RootElement.EnumerateArray().Where(x => x.GetProperty("nome").GetString() == nome).ToArray();
         VerificarLista(encontrados, arquivo, copiado);

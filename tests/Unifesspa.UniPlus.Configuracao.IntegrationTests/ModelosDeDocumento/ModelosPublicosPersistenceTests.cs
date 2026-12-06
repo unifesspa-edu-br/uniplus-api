@@ -40,7 +40,7 @@ public sealed class ModelosPublicosPersistenceTests(ConfiguracaoDbFixture fixtur
         await ConferirArquivosAsync(repositorio, modelo, "PDF", "DOCX");
         modelo.Inativar();
         await context.SaveChangesAsync();
-        (await repositorio.ObterAtivoDoTipoComArquivoCopiadoAsync(modelo.TipoDeDocumentoId, default)).Should().BeNull();
+        (await repositorio.ListarAtivosComArquivoCopiadoAsync(default)).Should().NotContain(m => m.Id == modelo.Id);
     }
 
     [Fact]
@@ -117,7 +117,6 @@ public sealed class ModelosPublicosPersistenceTests(ConfiguracaoDbFixture fixtur
         IReadOnlyList<ModeloDeDocumento> lista = await repositorio.ListarAtivosComArquivoCopiadoAsync(default);
         ModeloDeDocumento encontrado = lista.Single(m => m.Id == modelo.Id);
         encontrado.Arquivos.Select(a => a.Formato.Codigo()).Should().BeEquivalentTo(formatos);
-        (await repositorio.ObterAtivoDoTipoComArquivoCopiadoAsync(modelo.TipoDeDocumentoId, default))!.Id.Should().Be(modelo.Id);
     }
 
     private sealed class RelogioFixo(DateTimeOffset instante) : TimeProvider
