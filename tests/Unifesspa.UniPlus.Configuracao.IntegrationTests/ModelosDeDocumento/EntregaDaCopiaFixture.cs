@@ -5,7 +5,6 @@ using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using NSubstitute;
 
@@ -53,6 +52,7 @@ internal sealed class AcervoObservado : IAcervoDosModelos
 {
     private readonly ConcurrentDictionary<Guid, TaskCompletionSource> _copias = new();
     private readonly ConcurrentDictionary<Guid, TaskCompletionSource> _falhas = new();
+    private readonly ConcurrentDictionary<Guid, int> _quantidades = new();
 
     public Uri EnderecoDe(string chave) => new($"https://acervo.invalid/{chave}");
 
@@ -63,6 +63,7 @@ internal sealed class AcervoObservado : IAcervoDosModelos
             falha.TrySetResult();
             throw new InvalidOperationException("Acervo indisponível para teste.");
         }
+        _quantidades.AddOrUpdate(arquivo.Id, 1, static (_, quantidade) => quantidade + 1);
         _copias.GetOrAdd(arquivo.Id, static _ => new(TaskCreationOptions.RunContinuationsAsynchronously)).TrySetResult();
         return Task.CompletedTask;
     }
@@ -75,6 +76,8 @@ internal sealed class AcervoObservado : IAcervoDosModelos
 
     public Task AguardarAsync(Guid arquivoId) =>
         _copias.GetOrAdd(arquivoId, static _ => new(TaskCreationOptions.RunContinuationsAsynchronously)).Task.WaitAsync(TimeSpan.FromSeconds(30));
+
+    public int QuantidadeDeCopias(Guid arquivoId) => _quantidades.GetValueOrDefault(arquivoId);
 
     public bool Recebeu(Guid arquivoId) => _copias.TryGetValue(arquivoId, out TaskCompletionSource? copia) && copia.Task.IsCompletedSuccessfully;
 }

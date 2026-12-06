@@ -46,6 +46,7 @@ public static class ConfiguracaoModuleRegistration
         services.AddConfiguracaoApplication();
         services.AddConfiguracaoInfrastructure();
         RegistrarRemocaoDeModelosPendentes(services, configuration);
+        services.AddHostedService<SolicitacaoDaCopiaDosArquivosPendentesHostedService>();
 
         return services;
     }

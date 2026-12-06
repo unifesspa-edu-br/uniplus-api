@@ -55,9 +55,9 @@ public sealed class ModelosPublicosPersistenceTests(ConfiguracaoDbFixture fixtur
         await context.SaveChangesAsync();
         ModeloDeDocumentoRepository repositorio = new(context);
 
-        (await repositorio.ExisteCopiaPendenteAsync(default)).Should().BeTrue();
+        await ConferirPendenciaAsync(repositorio, modelo, true);
         await repositorio.MarcarCopiadoAoAcervoAsync(pdf.Id, Clock.GetUtcNow(), default);
-        (await repositorio.ExisteCopiaPendenteAsync(default)).Should().BeFalse();
+        await ConferirPendenciaAsync(repositorio, modelo, false);
 
         await ConferirArquivosNaoPublicaveisAsync(context, repositorio, modelo);
     }
@@ -67,14 +67,31 @@ public sealed class ModelosPublicosPersistenceTests(ConfiguracaoDbFixture fixtur
         ArquivoDoModeloDeDocumento docx = Confirmar(modelo, "DOCX");
         await context.SaveChangesAsync();
         (await repositorio.ExisteCopiaPendenteAsync(default)).Should().BeTrue();
+        await ConferirSolicitacaoAsync(repositorio, modelo, docx);
         modelo.Inativar();
         await context.SaveChangesAsync();
-        (await repositorio.ExisteCopiaPendenteAsync(default)).Should().BeFalse();
+        await ConferirPendenciaAsync(repositorio, modelo, false);
         modelo.Ativar(Clock);
         modelo.Retirar(docx, Clock);
         modelo.IniciarEnvio("XLSX", "modelo", Clock, TimeSpan.Zero);
         await context.SaveChangesAsync();
-        (await repositorio.ExisteCopiaPendenteAsync(default)).Should().BeFalse();
+        await ConferirPendenciaAsync(repositorio, modelo, false);
+    }
+
+    private static async Task ConferirSolicitacaoAsync(ModeloDeDocumentoRepository repositorio, ModeloDeDocumento modelo, ArquivoDoModeloDeDocumento esperado)
+    {
+        ModeloDeDocumento carregado = (await repositorio.ListarAtivosComCopiaPendenteAsync(default)).Single(m => m.Id == modelo.Id);
+        carregado.SolicitarCopiaDosArquivosPendentes(Clock);
+        carregado.DomainEvents.Cast<Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento.Eventos.CopiaDoArquivoDoModeloSolicitadaEvent>()
+            .Select(e => e.ArquivoId).Should().Equal(esperado.Id);
+    }
+
+    private static async Task ConferirPendenciaAsync(ModeloDeDocumentoRepository repositorio, ModeloDeDocumento modelo, bool esperada)
+    {
+        (await repositorio.ExisteCopiaPendenteAsync(default)).Should().Be(esperada);
+        IReadOnlyList<ModeloDeDocumento> lista = await repositorio.ListarAtivosComCopiaPendenteAsync(default);
+        if (esperada) lista.Should().ContainSingle(m => m.Id == modelo.Id).Which.Arquivos.Should().NotBeEmpty();
+        else lista.Should().NotContain(m => m.Id == modelo.Id);
     }
 
     [Fact]

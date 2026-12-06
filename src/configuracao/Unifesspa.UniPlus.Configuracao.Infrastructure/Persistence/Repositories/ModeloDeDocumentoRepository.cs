@@ -45,9 +45,15 @@ public sealed class ModeloDeDocumentoRepository(UniPlusDbContext context) : IMod
         _context.ModelosDeDocumentoDoCadastro.Include(m => m.Arquivos).FirstOrDefaultAsync(m => m.TipoDeDocumentoId == tipoId && m.Situacao == SituacaoDoModeloDeDocumento.Ativo, cancellationToken);
 
     public Task<bool> ExisteCopiaPendenteAsync(CancellationToken cancellationToken) =>
+        AtivosComCopiaPendente().AnyAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ModeloDeDocumento>> ListarAtivosComCopiaPendenteAsync(CancellationToken cancellationToken) =>
+        await AtivosComCopiaPendente().Include(m => m.Arquivos).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    private IQueryable<ModeloDeDocumento> AtivosComCopiaPendente() =>
         _context.ModelosDeDocumentoDoCadastro.AsNoTracking()
             .Where(m => m.Situacao == SituacaoDoModeloDeDocumento.Ativo)
-            .AnyAsync(ArquivoPendenteDeCopia, cancellationToken);
+            .Where(ArquivoPendenteDeCopia);
 
     public async Task<IReadOnlyList<ModeloDeDocumento>> ListarAtivosComArquivoCopiadoAsync(CancellationToken cancellationToken) =>
         await AtivosComArquivoCopiado().ToListAsync(cancellationToken).ConfigureAwait(false);
