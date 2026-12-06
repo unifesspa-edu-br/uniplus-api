@@ -116,9 +116,7 @@ public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
     public void DefinirFada_MunicipioCitadoPorExigencia_Recusa()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        processo.DefinirFada(aplica: true, configuracao: Fada(("1504208", "Marabá", "PA"), ("1505536", "Parauapebas", "PA")))
-            .IsSuccess.Should().BeTrue();
-        processo.DefinirItensNaFaseDaImportacao([Dado("MUNICIPIO_EM_AREA_FADA", 0)]).IsSuccess.Should().BeTrue();
+        PrepararAreaComDoisMunicipios(processo, [Dado("MUNICIPIO_EM_AREA_FADA", 0)]);
         ExigirDocumentos(processo, ExigenciaPorMunicipioDeParauapebas(FaseDoResultado(processo)));
 
         processo.DefinirFada(aplica: true, configuracao: Fada(("1504208", "Marabá", "PA")))
@@ -131,9 +129,7 @@ public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
     public void MunicipioCitadoForaDaArea_ContornandoPelaColeta_PendenciaDePublicacao()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        processo.DefinirFada(aplica: true, configuracao: Fada(("1504208", "Marabá", "PA"), ("1505536", "Parauapebas", "PA")))
-            .IsSuccess.Should().BeTrue();
-        processo.DefinirItensNaFaseDaImportacao([Dado("MUNICIPIO_EM_AREA_FADA", 0)]).IsSuccess.Should().BeTrue();
+        PrepararAreaComDoisMunicipios(processo, [Dado("MUNICIPIO_EM_AREA_FADA", 0)]);
         ExigirDocumentos(processo, ExigenciaPorMunicipioDeParauapebas(FaseDoResultado(processo)));
 
         RetirarMunicipioDaArea(processo, [Dado("MUNICIPIO_EM_AREA_FADA", 0)]);

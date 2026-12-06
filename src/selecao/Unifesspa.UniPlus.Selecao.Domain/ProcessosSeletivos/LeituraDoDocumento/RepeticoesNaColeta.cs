@@ -46,7 +46,7 @@ internal sealed record RepeticoesNaColeta(IReadOnlyDictionary<string, FieldError
         foreach (FieldError recusa in FormaDoTermo.ConferirUnicidade(termos).Where(static recusa => recusa.Field!.EndsWith(".codigo", StringComparison.Ordinal)))
         {
             int posicao = formulario.Termos[PosicaoNaLista(recusa.Field!)].PosicaoNoDocumento;
-            Registrar(recusas, $"formularios[{formulario.PosicaoNoDocumento}].termos[{posicao}]", "codigo", recusa.Error.Code, "O código aparece em mais de um termo do formulário.");
+            Registrar(recusas, PartesRecusadasDaColeta.DoTermo($"formularios[{formulario.PosicaoNoDocumento}]", posicao), "codigo", recusa.Error.Code, "O código aparece em mais de um termo do formulário.");
         }
     }
 
@@ -73,10 +73,10 @@ internal sealed record RepeticoesNaColeta(IReadOnlyDictionary<string, FieldError
         string caminho = $"formularios[{formulario.PosicaoNoDocumento}]";
         foreach (ItemNoDocumento item in formulario.Itens)
         {
-            yield return (item.CodigoDoDado, $"{caminho}.itens[{item.PosicaoNoDocumento}]", "codigoDoDado");
+            yield return (item.CodigoDoDado, PartesRecusadasDaColeta.DoItem(caminho, item.PosicaoNoDocumento), "codigoDoDado");
         }
 
-        foreach ((string?, string, string) codigo in formulario.Grupos.SelectMany(grupo => CodigosDoGrupo(grupo, $"{caminho}.grupos[{grupo.PosicaoNoDocumento}]")))
+        foreach ((string?, string, string) codigo in formulario.Grupos.SelectMany(grupo => CodigosDoGrupo(grupo, PartesRecusadasDaColeta.DoGrupo(caminho, grupo.PosicaoNoDocumento))))
         {
             yield return codigo;
         }
@@ -113,7 +113,7 @@ internal sealed record RepeticoesNaColeta(IReadOnlyDictionary<string, FieldError
             {
                 Registrar(
                     recusas,
-                    $"coleta.calculosDosDados[{calculo.PosicaoNoDocumento}]",
+                    PartesRecusadasDaColeta.DoCalculo(calculo.PosicaoNoDocumento),
                     "codigoDoDado",
                     ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado,
                     "Há dado do candidato com mais de uma configuração de derivação neste processo.");

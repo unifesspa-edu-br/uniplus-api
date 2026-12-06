@@ -129,7 +129,7 @@ internal static class ListasDaColeta
 
     private static IEnumerable<OrigemNoDocumento> DosTermos(FormularioLido formulario, string lista) =>
         DaLista(
-            $"{lista}.termos",
+            PartesRecusadasDaColeta.ListaDeTermosDoFormulario(lista),
             [.. formulario.Termos.Where(static termo => termo.Termo is not null).Select(static termo => (termo.Termo!, termo.PosicaoNoDocumento))],
             OrdemDaConfiguracao.TermosDoFormulario);
 
@@ -138,13 +138,13 @@ internal static class ListasDaColeta
         FormularioProcesso[] dono = [formulario.Formulario];
         GrupoColetado[] grupos = [.. OrdemDaConfiguracao.Grupos(formulario.Grupos, dono)];
         IEnumerable<(string, IReadOnlyList<object>)> subitens = grupos.Select(
-            (grupo, posicao) => ($"{lista}.grupos[{posicao}].subitens", Partes(OrdemDaConfiguracao.CamposDoGrupo(grupo.Subitens))));
+            (grupo, posicao) => (PartesRecusadasDaColeta.DoGrupo(lista, posicao) + ".subitens", Partes(OrdemDaConfiguracao.CamposDoGrupo(grupo.Subitens))));
 
         return new[]
             {
-                ($"{lista}.itens", Partes(OrdemDaConfiguracao.Campos(formulario.Itens, dono))),
+                (PartesRecusadasDaColeta.ListaDeItensDoFormulario(lista), Partes(OrdemDaConfiguracao.Campos(formulario.Itens, dono))),
                 ($"{lista}.paginas", Partes(OrdemDaConfiguracao.Paginas(formulario.Paginas))),
-                ($"{lista}.grupos", Partes(grupos)),
+                (PartesRecusadasDaColeta.ListaDeGruposDoFormulario(lista), Partes(grupos)),
             }
             .Concat(subitens)
             .Where(static lista => lista.Item2.Count > 0);
