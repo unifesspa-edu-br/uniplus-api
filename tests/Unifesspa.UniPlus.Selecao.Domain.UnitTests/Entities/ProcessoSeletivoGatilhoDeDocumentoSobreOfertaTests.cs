@@ -100,7 +100,7 @@ public sealed class ProcessoSeletivoGatilhoDeDocumentoSobreOfertaTests
         Result resultado = processo.DefinirDistribuicaoVagas([], DadosDeModalidadeDeTeste.DoCatalogo);
 
         resultado.Errors.Select(static erro => (erro.Error.Code, erro.Field)).Should().Equal(
-            ("ProcessoSeletivo.DistribuicaoVagasVazia", null));
+            (DistribuicaoDeVagasErrorCodes.DistribuicaoVaziaNoProcesso, null));
     }
 
     [Fact(DisplayName = "Redefinir a distribuição retirando o grupo citado pela exigência da convocação é recusado")]

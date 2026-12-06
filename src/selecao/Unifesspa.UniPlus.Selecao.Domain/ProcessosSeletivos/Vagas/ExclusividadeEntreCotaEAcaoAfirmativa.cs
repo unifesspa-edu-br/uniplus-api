@@ -51,9 +51,8 @@ internal static class ExclusividadeEntreCotaEAcaoAfirmativa
         .. configuracao.DerivacoesEfetivas().Where(static c => !c.Booleano).Select(static c => c.CodigoDado),
     ];
 
-    private static FieldError RecusaDoPar(ModalidadeSelecionada cota, ModalidadeNaOferta acao) => new(
-        acao.Campo, new DomainError(ProcessoSeletivoErrorCodes.CotaEAcaoAfirmativaDerivaveisJuntas,
-            $"Um candidato pode concorrer à cota {cota.CodigoENome} e à ação afirmativa {acao.Modalidade.CodigoENome}. Faça a regra da ação afirmativa recusar quem opta pelas cotas da lei, salvo a reserva de vagas para pessoa com deficiência."));
+    private static FieldError RecusaDoPar(ModalidadeSelecionada cota, ModalidadeNaOferta acao) => acao.Recusar(ProcessoSeletivoErrorCodes.CotaEAcaoAfirmativaDerivaveisJuntas,
+            $"Um candidato pode concorrer à cota {cota.CodigoENome} e à ação afirmativa {acao.Modalidade.CodigoENome}. Faça a regra da ação afirmativa recusar quem opta pelas cotas da lei, salvo a reserva de vagas para pessoa com deficiência.");
 
     internal static bool PodemValerJuntas(PredicadoDnf primeiro, PredicadoDnf segundo, IReadOnlySet<string> dadosMultivalorados) =>
         ClausulasDe(primeiro).Any(a => ClausulasDe(segundo).Any(b => !Incompativeis(a, b, dadosMultivalorados)));

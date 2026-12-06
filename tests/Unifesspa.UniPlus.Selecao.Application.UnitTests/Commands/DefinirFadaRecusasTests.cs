@@ -15,9 +15,12 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Testes.Compartilhado.ApoioDoDadoDeMunicipioDoFada;
 
 public sealed class DefinirFadaRecusasTests
 {
@@ -31,8 +34,8 @@ public sealed class DefinirFadaRecusasTests
         Result resultado = await DefinirFadaCommandHandler.Handle(new(processo.Id, false, null, null, null, null, null),
             repositorio, Substitute.For<IRegraCatalogoReader>(), Substitute.For<IBaseLegalDoFadaReader>(), unidade, CancellationToken.None);
         resultado.Errors.Select(c => (c.Field, c.Error.Code, c.Origem)).Should().Equal(
-            ("fada", "ProcessoSeletivo.MunicipioDoFadaReferenciadoPorCondicaoViva", "MUNICIPIO_A"),
-            ("fada", "ProcessoSeletivo.MunicipioDoFadaReferenciadoPorCondicaoViva", "MUNICIPIO_B"));
+            ("fada", ProcessoSeletivoErrorCodes.MunicipioDoFadaReferenciadoPorCondicaoViva, "MUNICIPIO_A"),
+            ("fada", ProcessoSeletivoErrorCodes.MunicipioDoFadaReferenciadoPorCondicaoViva, "MUNICIPIO_B"));
         await unidade.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -46,10 +49,6 @@ public sealed class DefinirFadaRecusasTests
         processo.DefinirDocumentosExigidos([Regra(fase, "MUNICIPIO_A", 0), Regra(fase, "MUNICIPIO_B", 1)]).IsSuccess.Should().BeTrue();
         return processo;
     }
-
-    private static DadoColetado Dado(string codigo, int ordem) => DadoColetadoDeTeste.Coletando(codigo, ordem)
-        .ComRotulo("Município").DoTipo(TipoDeCampo.EscolhaUnica).ComObrigatoriedade(Obrigatoriedade.Sempre)
-        .ComOrigem(OrigemValoresColeta.MunicipiosDoFada).Construir();
 
     private static RegraDeComprovacao Regra(Guid fase, string dado, int ordem)
     {

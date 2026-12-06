@@ -5,44 +5,29 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
-using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
-using Unifesspa.UniPlus.Selecao.Domain.Services;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioConformidadePublicabilidadeEstrutural;
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoFadaComMunicipios;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDosDocumentosExigidosDoProcessoSeletivo;
+using static Unifesspa.UniPlus.Testes.Compartilhado.ApoioDoDadoDeMunicipioDoFada;
 
 public sealed class RecusasDeMunicipioDoFadaForaDaAreaTests
 {
-    private static DadoColetado Dado(string codigo, int ordem) => DadoColetadoDeTeste.Coletando(codigo, ordem)
-        .ComRotulo("Município").DoTipo(TipoDeCampo.EscolhaUnica).ComObrigatoriedade(Obrigatoriedade.Sempre)
-        .ComOrigem(OrigemValoresColeta.MunicipiosDoFada).Construir();
-
-    private static ConfiguracaoDoFada Fada(params (string CodigoIbge, string Nome, string Uf)[] municipios) =>
-        ConfiguracaoDoFada.Criar(ReferenciaRegra.De(RegraDoFada.Multiplicativo.Codigo(), "v1", new string('a', 64)), 1.20m, null, null,
-            new BaseLegalCongelada(Guid.NewGuid(), "BASE", "PORTARIA", "Portaria", "Base", [.. municipios])).Value!;
-
-    private static DocumentoExigido Exigencia(Guid fase, string dado, string tipo) => new Cenarios.DocumentoExigidoBuilder()
-        .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), tipo, tipo, "ACADEMICO", ProtecaoDoDocumentoDeTeste.Pessoal))
-        .ComMomento(new MomentoDaExigencia(fase, null, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao)))
+    private static DocumentoExigido Exigencia(Guid fase, string dado, string tipo) => DocumentoNaHabilitacao(fase, Guid.CreateVersion7(), tipo, "ACADEMICO")
         .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional,
             [CondicaoGatilho.Criar(0, dado, Operador.Igual, JsonSerializer.SerializeToElement("1505536")).Value!]))
         .ComIndeferimento(new IndeferimentoDoDocumento(true, null, [BaseLegalResolvida()]))
-        .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null, null))
         .ComDados(null).Criar().Value!;
 
     private static ProcessoSeletivo ProcessoComDuasCondicoesVivas()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        processo.DefinirFada(true, Fada(("1504208", "Marabá", "PA"), ("1505536", "Parauapebas", "PA"))).IsSuccess.Should().BeTrue();
-        processo.DefinirItensNaFaseDaImportacao([Dado("MUNICIPIO_A", 0), Dado("MUNICIPIO_B", 1)]).IsSuccess.Should().BeTrue();
+        PrepararAreaComDoisMunicipios(processo, [Dado("MUNICIPIO_A", 0), Dado("MUNICIPIO_B", 1)]);
         ExigirDocumentos(processo, Exigencia(FaseDoResultado(processo), "MUNICIPIO_A", "TIPO_A"), Exigencia(FaseDoResultado(processo), "MUNICIPIO_B", "TIPO_B"));
         return processo;
     }
@@ -50,9 +35,7 @@ public sealed class RecusasDeMunicipioDoFadaForaDaAreaTests
     private static ProcessoSeletivo ProcessoComDuasCondicoes()
     {
         ProcessoSeletivo processo = ProcessoComDuasCondicoesVivas();
-        processo.DefinirItensNaFaseDaImportacao([]).IsSuccess.Should().BeTrue();
-        processo.DefinirFada(true, Fada(("1504208", "Marabá", "PA"))).IsSuccess.Should().BeTrue();
-        processo.DefinirItensNaFaseDaImportacao([Dado("MUNICIPIO_A", 0), Dado("MUNICIPIO_B", 1)]).IsSuccess.Should().BeTrue();
+        RetirarMunicipioDaArea(processo, [Dado("MUNICIPIO_A", 0), Dado("MUNICIPIO_B", 1)]);
         return processo;
     }
 
@@ -62,8 +45,8 @@ public sealed class RecusasDeMunicipioDoFadaForaDaAreaTests
         ProcessoSeletivo processo = ProcessoComDuasCondicoesVivas();
         Result resultado = processo.DefinirFada(true, Fada(("1504208", "Marabá", "PA")));
         resultado.Errors.Select(c => (c.Field, c.Error.Code, c.Origem, c.Error.Message)).Should().Equal(
-            ("fada", "ProcessoSeletivo.MunicipioDoFadaReferenciadoPorCondicaoViva", "MUNICIPIO_A", Mensagem("MUNICIPIO_A")),
-            ("fada", "ProcessoSeletivo.MunicipioDoFadaReferenciadoPorCondicaoViva", "MUNICIPIO_B", Mensagem("MUNICIPIO_B")));
+            ("fada", ProcessoSeletivoErrorCodes.MunicipioDoFadaReferenciadoPorCondicaoViva, "MUNICIPIO_A", Mensagem("MUNICIPIO_A")),
+            ("fada", ProcessoSeletivoErrorCodes.MunicipioDoFadaReferenciadoPorCondicaoViva, "MUNICIPIO_B", Mensagem("MUNICIPIO_B")));
         processo.Fada!.Municipios.Should().HaveCount(2);
     }
 
@@ -76,7 +59,7 @@ public sealed class RecusasDeMunicipioDoFadaForaDaAreaTests
         ProcessoSeletivo processo = ProcessoComDuasCondicoesVivas();
         Result resultado = processo.DefinirFada(true, null);
         resultado.Errors.Select(c => (c.Field, c.Error.Code, c.Origem)).Should().Equal(
-            (null, "ProcessoSeletivo.FadaAplicaSemConfiguracao", null));
+            (null, ProcessoSeletivoErrorCodes.FadaAplicaSemConfiguracao, null));
     }
 
     [Fact]
@@ -92,8 +75,8 @@ public sealed class RecusasDeMunicipioDoFadaForaDaAreaTests
     {
         ProcessoSeletivo processo = ProcessoComDuasCondicoes();
         PendenciasDosDados.RecusasDeMunicipioDoFadaForaDaArea(processo.Declaracao()).Select(c => (c.Field, c.Error.Code, c.Origem)).Should().Equal(
-            ("fada", "ProcessoSeletivo.MunicipioDoFadaReferenciadoPorCondicaoViva", "MUNICIPIO_A"),
-            ("fada", "ProcessoSeletivo.MunicipioDoFadaReferenciadoPorCondicaoViva", "MUNICIPIO_B"));
+            ("fada", ProcessoSeletivoErrorCodes.MunicipioDoFadaReferenciadoPorCondicaoViva, "MUNICIPIO_A"),
+            ("fada", ProcessoSeletivoErrorCodes.MunicipioDoFadaReferenciadoPorCondicaoViva, "MUNICIPIO_B"));
         VermelhosForaDoFormulario(processo).Should().Contain(item => item.Codigo == "dado_coletavel_municipio_citado_fora_da_area_do_fada");
     }
 

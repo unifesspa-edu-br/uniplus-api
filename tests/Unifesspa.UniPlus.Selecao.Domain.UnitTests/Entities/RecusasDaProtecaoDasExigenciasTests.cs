@@ -1,27 +1,16 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
-using System.Text.Json;
-
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Regras.Enums;
-using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
-using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
-using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -101,9 +90,9 @@ public sealed class RecusasDaProtecaoDasExigenciasTests
     {
         ProcessoSeletivo processo = Processo(f => Exigencia(f, "TIPO_A", ClassificacaoDeProtecao.Pessoal, [dado]));
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
-        IReadOnlyList<ItemConformidade> itens = ChecklistDeConformidade.AvaliarConformidade(configuracao, CadastrosDeTeste.Com(protecao: ComCatalogo));
-        itens.Single(i => i.Codigo == "exigencia_dado_comprovado_fora_do_processo").Ok.Should().Be(!foraVermelho);
-        itens.Single(i => i.Codigo == "exigencia_menos_protegida_que_dado_comprovado").Ok.Should().Be(!protecaoVermelha);
+        CadastrosDaConfiguracao cadastros = CadastrosDeTeste.Com(protecao: ComCatalogo);
+        ApoioDasRecusasDeVagas.Item(configuracao, cadastros, "exigencia_dado_comprovado_fora_do_processo").Ok.Should().Be(!foraVermelho);
+        ApoioDasRecusasDeVagas.Item(configuracao, cadastros, "exigencia_menos_protegida_que_dado_comprovado").Ok.Should().Be(!protecaoVermelha);
         (ProtecaoDasExigencias.RecusasDoDadoComprovadoForaDoProcesso(configuracao, ComCatalogo).Count > 0).Should().Be(foraVermelho);
         (ProtecaoDasExigencias.RecusasDaProtecaoDasExigencias(configuracao, ComCatalogo).Count > 0).Should().Be(protecaoVermelha);
     }

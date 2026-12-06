@@ -89,12 +89,15 @@ internal static class ProtecaoDasExigencias
     }
 
     private static FieldError? MenosProtegidaQueODado(
-        DocumentoExigido exigencia, int posicao, (string Codigo, ClassificacaoDeProtecao Nivel)? maisProtegido, ProtecaoVigenteDasExigencias? protecao) =>
-        maisProtegido is { } decisivo && ClassificacaoEfetiva(exigencia, protecao) < decisivo.Nivel
+        DocumentoExigido exigencia, int posicao, (string Codigo, ClassificacaoDeProtecao Nivel)? maisProtegido, ProtecaoVigenteDasExigencias? protecao)
+    {
+        ClassificacaoDeProtecao classificacao = ClassificacaoEfetiva(exigencia, protecao);
+        return maisProtegido is { } decisivo && classificacao < decisivo.Nivel
             ? new FieldError(CaminhosDasExigencias.DaExigencia(posicao), new DomainError(
                 ProcessoSeletivoErrorCodes.ExigenciaMenosProtegidaQueDadoComprovado,
-                $"A exigência do tipo de documento '{exigencia.TipoDocumentoCodigo}' ({exigencia.TipoDocumentoNome}) é {ClassificacoesDeProtecao.ParaTokenCanonico(ClassificacaoEfetiva(exigencia, protecao))} "
+                $"A exigência do tipo de documento '{exigencia.TipoDocumentoCodigo}' ({exigencia.TipoDocumentoNome}) é {ClassificacoesDeProtecao.ParaTokenCanonico(classificacao)} "
                 + $"e comprova o dado '{decisivo.Codigo}', que é {ClassificacoesDeProtecao.ParaTokenCanonico(decisivo.Nivel)}. "
                 + "Exija um tipo de documento com ao menos essa proteção ou retire o dado da exigência."), decisivo.Codigo)
             : null;
+    }
 }

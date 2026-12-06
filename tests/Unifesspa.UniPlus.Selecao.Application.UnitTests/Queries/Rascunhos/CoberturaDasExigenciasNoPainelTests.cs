@@ -7,6 +7,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.Rascunhos.JulgamentoDoRascunhoDeTeste;
@@ -72,7 +73,7 @@ public sealed class CoberturaDasExigenciasNoPainelTests
     public async Task DocumentoSemRegraEOutraPendencia_ApresentaAmbasAsCausas()
     {
         ResultadoDoJulgamento julgamento = await JulgarAsync(true, false);
-        julgamento.Conferencia.Errors.Where(causa => causa.Origem == Codigo || causa.Field == "/documentosExigidos/exigencias/0" && causa.Error.Code == "ProcessoSeletivo.ConformidadeInsuficiente")
+        julgamento.Conferencia.Errors.Where(causa => causa.Origem == Codigo || causa.Field == "/documentosExigidos/exigencias/0" && causa.Error.Code == ProcessoSeletivoErrorCodes.ConformidadeInsuficiente)
             .Select(causa => (causa.Field, causa.Origem)).Should().Equal(("/documentosExigidos", Codigo), ("/documentosExigidos/exigencias/0", null));
     }
 
