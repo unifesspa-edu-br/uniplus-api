@@ -70,6 +70,17 @@ public sealed class DocumentosDoComprovanteTests
         }
     }
 
+    [Fact]
+    public void Compor_DocumentoSemEfeito_InformaSomenteNesseDocumento()
+    {
+        DocumentoExigido atestado = Documento("Atestado", "SEM_EFEITO_NO_RESULTADO");
+        DocumentoExigido outro = Documento("Comprovante", "ELIMINA_DO_PROCESSO");
+        IReadOnlyList<DocumentoDoComprovante> itens = DocumentosDoComprovante.Compor(
+            Avaliacao((atestado, SituacaoDoDocumento.Pendente, null), (outro, SituacaoDoDocumento.Pendente, null)), []);
+        itens[0].ConsequenciaDoDescumprimento.Should().Be("Sem o documento Atestado, ou se ele não for aceito, o seu resultado no processo seletivo não muda.");
+        itens[1].ConsequenciaDoDescumprimento.Should().NotContain("o seu resultado no processo seletivo não muda");
+    }
+
     [Fact(DisplayName = "A exigência que não se aplica e a de outro formulário ficam fora do comprovante da inscrição")]
     public void Compor_NaoExigidoEDeOutroFormulario_FicamFora()
     {
@@ -141,6 +152,22 @@ public sealed class DocumentosDoComprovanteTests
         itens[0].Situacao.Should().Be(SituacaoDoDocumento.Satisfeita.Codigo());
         itens[1].Situacao.Should().Be(DocumentosDoComprovante.SituacaoDispensada);
         itens[1].ConsequenciaDoDescumprimento.Should().BeNull("o grupo está atendido: a CNH não precisava ser enviada");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Compor_GrupoSemEfeito_UsaPlural(bool atendido)
+    {
+        DocumentoExigido primeiro = Documento("Atestado");
+        DocumentoExigido segundo = Documento("Comprovante");
+        GrupoDeComprovacao grupo = new(Guid.CreateVersion7(), FormaDeComprovacao.QuantidadeMinimaDeItens, 1, null, "SEM_EFEITO_NO_RESULTADO");
+        SituacaoDoDocumento situacao = atendido ? SituacaoDoDocumento.Satisfeita : SituacaoDoDocumento.Pendente;
+        IReadOnlyList<DocumentoDoComprovante> itens = DocumentosDoComprovante.Compor(
+            ComGrupo(grupo, atendido, (primeiro, situacao), (segundo, SituacaoDoDocumento.Pendente)), []);
+        itens[0].ConsequenciaDoDescumprimento.Should().Be("Sem os documentos exigidos (Atestado, Comprovante), ou se eles não forem aceitos, o seu resultado no processo seletivo não muda.");
+        if (atendido) itens[1].ConsequenciaDoDescumprimento.Should().BeNull();
+        else itens[1].ConsequenciaDoDescumprimento.Should().Be(itens[0].ConsequenciaDoDescumprimento);
     }
 
     [Fact(DisplayName = "No grupo que exige um item ainda não cumprido, a alternativa segue pendente e a consequência do grupo vale para todas")]

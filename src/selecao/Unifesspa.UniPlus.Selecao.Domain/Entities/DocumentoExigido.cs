@@ -334,11 +334,10 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
         ProcessoSeletivoId = processoSeletivoId;
 
     /// <summary>
-    /// Determina se a exigência "conta" para efeito de resultado — obrigatória ou com
-    /// qualquer consequência de indeferimento declarada. Usado pela trava CA-01 (<c>CONDICIONAL</c> vazia que determina resultado bloqueia
-    /// publicação) e pelo gate de base legal.
+    /// A consequência declarada decide se a exigência determina o resultado; sem declaração, vale a obrigatoriedade.
+    /// Usado pela trava CA-01 (<c>CONDICIONAL</c> vazia que determina resultado bloqueia publicação) e pela base legal.
     /// </summary>
-    public bool DeterminaResultado() => Obrigatorio || ConsequenciaDoDescumprimento is not null;
+    public bool DeterminaResultado() => ConsequenciaDoDescumprimento is { } c ? c.MudaOResultado() : Obrigatorio;
 
     /// <summary>
     /// Projeção "somente <see cref="StatusBaseLegal.Resolvido"/>" (CA-06)

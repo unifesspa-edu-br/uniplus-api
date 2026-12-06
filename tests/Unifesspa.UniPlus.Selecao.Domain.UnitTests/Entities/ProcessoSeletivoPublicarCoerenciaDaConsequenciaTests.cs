@@ -30,6 +30,18 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDaPublicac
 
 public sealed class ProcessoSeletivoPublicarCoerenciaDaConsequenciaTests
 {
+    [Fact]
+    public void Publicar_ExigenciaSemEfeitoEmModalidadeQueRetira_Aceita()
+    {
+        ModalidadeSelecionada modalidade = NovaModalidadeComAcao(
+            "LB_PPI", NaturezaLegalModalidade.CotaReservada, ComposicaoVagasModalidade.DentroDaReservaLegal, "RETIRA_A_MODALIDADE");
+        ProcessoSeletivo processo = NovoProcessoComModalidade(modalidade);
+        Guid fase = processo.CronogramaFases.Single().Id;
+        DocumentoExigido exigencia = ExigenciaGeralComConsequencia(fase, "ATESTADO", "Atestado", "PESSOAL", "SEM_EFEITO_NO_RESULTADO");
+        processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]).IsSuccess.Should().BeTrue();
+        processo.Publicar(CenarioDoEdital()).IsSuccess.Should().BeTrue();
+    }
+
     [Fact(DisplayName = "CA-05 (1/5 — heteroidentificação/indígena): ELIMINA é incoerente com RETIRA_A_MODALIDADE da modalidade PPI")]
     public void Publicar_HeteroidentificacaoElimina_IncoerenteComAcaoDaModalidadePpi()
     {

@@ -57,7 +57,6 @@ public sealed class DocumentoExigidoTests
         documento.TipoDocumentoOrigemId.Should().Be(Guid.Empty);
         documento.ConsequenciaDoDescumprimento.Should().BeNull();
     }
-
     [Fact(DisplayName = "CA-01: aplicabilidade ausente é recusada")]
     public void Criar_AplicabilidadeAusente_Recusa()
     {
@@ -66,7 +65,6 @@ public sealed class DocumentoExigidoTests
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("DocumentoExigido.AplicabilidadeObrigatoria");
     }
-
     [Fact]
     public void Criar_AplicabilidadeNaoDeclarada_Recusa()
     {
@@ -75,14 +73,12 @@ public sealed class DocumentoExigidoTests
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("DocumentoExigido.AplicabilidadeObrigatoria");
     }
-
     [Fact(DisplayName = "GERAL/CONDICIONAL válidos são aceitos")]
     public void Criar_ValoresValidos_Aceita()
     {
         Exigencia(Aplicabilidade.Geral).Value!.Chave.Valor.Should().Be("exigencia_teste");
         Exigencia(Aplicabilidade.Condicional).IsSuccess.Should().BeTrue();
     }
-
     [Fact(DisplayName = "Consequência do descumprimento fora do vocabulário é recusada")]
     public void Criar_ConsequenciaInvalida_Recusa()
     {
@@ -91,7 +87,6 @@ public sealed class DocumentoExigidoTests
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("DocumentoExigido.ConsequenciaDoDescumprimentoInvalida");
     }
-
     [Fact(DisplayName = "ADR-0023: a mensagem de consequência inválida não ecoa o valor rejeitado")]
     public void Criar_ConsequenciaInvalida_MensagemNaoEcoaValorRejeitado()
     {
@@ -152,6 +147,20 @@ public sealed class DocumentoExigidoTests
 
         exigencia.GarantirCoerenciaAplicabilidade(possuiCondicaoViva: true).Should().BeNull();
     }
+
+    [Theory]
+    [InlineData(false, null, false)]
+    [InlineData(true, null, true)]
+    [InlineData(false, "ELIMINA_DO_PROCESSO", true)]
+    [InlineData(true, "ELIMINA_DO_PROCESSO", true)]
+    [InlineData(false, "RETIRA_A_MODALIDADE", true)]
+    [InlineData(true, "RETIRA_A_MODALIDADE", true)]
+    [InlineData(false, "RETIRA_O_ACRESCIMO", true)]
+    [InlineData(true, "RETIRA_O_ACRESCIMO", true)]
+    [InlineData(false, "SEM_EFEITO_NO_RESULTADO", false)]
+    [InlineData(true, "SEM_EFEITO_NO_RESULTADO", false)]
+    public void DeterminaResultado_Documento_ConsideraConsequencia(bool obrigatorio, string? consequencia, bool esperado) =>
+        Exigencia(consequenciaDoDescumprimento: consequencia, obrigatorio: obrigatorio).Value!.DeterminaResultado().Should().Be(esperado);
 
     [Fact(DisplayName = "DeterminaResultado: obrigatória determina resultado")]
     public void DeterminaResultado_Obrigatoria_RetornaTrue() =>

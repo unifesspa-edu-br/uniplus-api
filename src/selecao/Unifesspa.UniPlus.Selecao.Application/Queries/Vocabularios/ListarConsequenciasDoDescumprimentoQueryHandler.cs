@@ -7,9 +7,9 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// <summary>Oferece o vocabulário das consequências do indeferimento de um documento exigido.</summary>
 public static class ListarConsequenciasDoDescumprimentoQueryHandler
 {
-    public static IReadOnlyList<CodigoComRotulo<ConsequenciaDoDescumprimento>> Handle(ListarConsequenciasDoDescumprimentoQuery query)
+    public static IReadOnlyList<CodigoComDescricao<ConsequenciaDoDescumprimento>> Handle(ListarConsequenciasDoDescumprimentoQuery query)
     {
         ArgumentNullException.ThrowIfNull(query);
-        return [.. CatalogoDe<ConsequenciaDoDescumprimento>.Valores().Select(CodigoComRotulo<ConsequenciaDoDescumprimento>.De)];
+        return [.. CatalogoDe<ConsequenciaDoDescumprimento>.Valores().Select(CodigoComDescricao<ConsequenciaDoDescumprimento>.De)];
     }
 }

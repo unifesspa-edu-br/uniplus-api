@@ -228,9 +228,9 @@ public static class AvaliadorConformidadeLegal
             .Distinct(StringComparer.Ordinal)];
 
     /// <summary>
-    /// Só a exigência que casa por tipo, determina o resultado (é obrigatória ou tem consequência de
-    /// indeferimento) e é certamente aplicável (<see cref="Ternario.Verdadeiro"/>) prova a cobertura: a
-    /// meramente opcional não satisfaz a obrigação legal, e o indeterminado conta como não provado.
+    /// Só a exigência que casa por tipo, determina o resultado e é certamente aplicável
+    /// (<see cref="Ternario.Verdadeiro"/>) prova a cobertura. A consequência declarada decide se determina
+    /// o resultado; sem declaração, vale a obrigatoriedade. O indeterminado conta como não provado.
     /// </summary>
     private static bool CobreIncondicionalmente(
         ProcessoSeletivo processo,

@@ -54,3 +54,17 @@ definitivo e dos recursos.
   consequências e `RECLASSIFICA_CONFORME_EDITAL` da modalidade. A recusa de ampla
   concorrência não ofertada permanece para `RETIRA_A_MODALIDADE`.
 - A aplicação à pessoa depende de agregados do Ingresso e fica em issues próprias.
+
+## Emenda (2026-12-06) — documento sem efeito no resultado
+
+O líder técnico decidiu que um documento opcional pode declarar a consequência
+`SEM_EFEITO_NO_RESULTADO`, que integra a lista única, agora com quatro valores.
+O documento continua avaliado e validado pela banca. A consequência declarada
+decide se a parte determina o resultado; sem declaração, decide a obrigatoriedade.
+Obrigatório decide apenas se a falta impede o envio da inscrição (UNI-REQ-0028).
+
+As recusas de formulário facultativo, formulário da inscrição e banca sem avaliação
+de mérito aplicam-se somente às consequências que mudam o resultado. A avaliação
+não emite consequência vigente para a declaração sem efeito. Essa parte não exige
+base legal nem conta para a cobertura legal, mesmo quando obrigatória. O esquema v1
+e a versão do documento publicado recebem o valor sem nova versão (ADR-0172).

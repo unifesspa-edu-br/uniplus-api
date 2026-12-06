@@ -14854,10 +14854,10 @@
       "codigo": "uniplus.selecao.banca.consequencia_da_ausencia_so_em_banca_que_avalia_o_merito",
       "requisitos": [],
       "oQueAconteceu": [
-        "A banca informada não avalia o mérito e não pode declarar consequência para a ausência."
+        "A banca informada não avalia o mérito e declarou para a ausência uma consequência que muda o resultado. Nessa banca, só é aceita a consequência «Sem efeito no resultado»."
       ],
       "comoResolver": [
-        "Remova a consequência da ausência ou escolha uma banca que avalie o mérito."
+        "Remova a consequência da ausência, declare «Sem efeito no resultado» ou escolha uma banca que avalie o mérito."
       ],
       "ondeAparece": [
         "Ao declarar bancas no cronograma ou nas etapas do processo seletivo"
@@ -19396,7 +19396,7 @@
         "UNI-REQ-0501"
       ],
       "oQueAconteceu": [
-        "A consequência do documento não é reconhecida. Os valores aceitos são `ELIMINA_DO_PROCESSO`, `RETIRA_A_MODALIDADE` e `RETIRA_O_ACRESCIMO`. A declaração é opcional."
+        "A consequência do documento não é reconhecida. Os valores aceitos são `ELIMINA_DO_PROCESSO`, `RETIRA_A_MODALIDADE`, `RETIRA_O_ACRESCIMO` e `SEM_EFEITO_NO_RESULTADO`. A declaração é opcional."
       ],
       "comoResolver": [
         "Informe uma consequência válida ou omita o campo."
@@ -20921,10 +20921,10 @@
         "UNI-REQ-0501"
       ],
       "oQueAconteceu": [
-        "A consequência da falta de envio informada para o formulário não corresponde a uma das opções disponíveis: eliminar do processo, retirar a modalidade ou retirar o acréscimo do Fator de Atenuação das Desigualdades de Acesso."
+        "A consequência da falta de envio informada para o formulário não corresponde a uma das opções disponíveis: eliminar do processo, retirar a modalidade, retirar o acréscimo do Fator de Atenuação das Desigualdades de Acesso ou não produzir efeito no resultado."
       ],
       "comoResolver": [
-        "Informe um dos códigos do vocabulário de consequências do descumprimento (`ELIMINA_DO_PROCESSO`, `RETIRA_A_MODALIDADE` ou `RETIRA_O_ACRESCIMO`) ou deixe o campo `consequenciaDaFaltaDeEnvio` fora do corpo para que a falta de envio não tenha consequência própria."
+        "Informe um dos códigos do vocabulário de consequências do descumprimento (`ELIMINA_DO_PROCESSO`, `RETIRA_A_MODALIDADE`, `RETIRA_O_ACRESCIMO` ou `SEM_EFEITO_NO_RESULTADO`) ou deixe o campo `consequenciaDaFaltaDeEnvio` fora do corpo para que a falta de envio não tenha consequência própria."
       ],
       "ondeAparece": [
         "Gravação do formulário do processo"
@@ -20936,10 +20936,10 @@
         "UNI-REQ-0501"
       ],
       "oQueAconteceu": [
-        "O formulário que coleta a inscrição declarou consequência para a falta de envio. Quem não se inscreve não chega a ter o que perder, e por isso esse formulário não declara consequência."
+        "O formulário que coleta a inscrição declarou para a falta de envio uma consequência que muda o resultado. Quem não se inscreve não chega a ter o que perder; nesse formulário, só é aceita a consequência «Sem efeito no resultado»."
       ],
       "comoResolver": [
-        "Retire a consequência da falta de envio do formulário que coleta a inscrição. Se a consequência vale para outro formulário do processo, declare-a nele."
+        "Retire a consequência da falta de envio do formulário que coleta a inscrição ou declare «Sem efeito no resultado». Se a consequência que muda o resultado vale para outro formulário do processo, declare-a nele."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
@@ -20953,10 +20953,10 @@
         "UNI-REQ-0501"
       ],
       "oQueAconteceu": [
-        "O formulário facultativo, o pedido de isenção da taxa, declarou consequência para a falta de envio. Como o envio não é obrigatório, a falta dele não tem consequência."
+        "O formulário facultativo, como o pedido de isenção da taxa, declarou para a falta de envio uma consequência que muda o resultado. Como o envio é facultativo, só é aceita a consequência «Sem efeito no resultado»."
       ],
       "comoResolver": [
-        "Retire a consequência da falta de envio do pedido de isenção da taxa."
+        "Retire a consequência da falta de envio do formulário facultativo ou declare «Sem efeito no resultado»."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
@@ -28121,7 +28121,7 @@
         "A consequência informada para o grupo não é reconhecida. Na definição dos documentos exigidos, o campo da resposta indica a posição do item."
       ],
       "comoResolver": [
-        "Informe `ELIMINA_DO_PROCESSO`, `RETIRA_A_MODALIDADE` ou `RETIRA_O_ACRESCIMO`, ou omita a consequência."
+        "Informe `ELIMINA_DO_PROCESSO`, `RETIRA_A_MODALIDADE`, `RETIRA_O_ACRESCIMO` ou `SEM_EFEITO_NO_RESULTADO`, ou omita a consequência."
       ],
       "ondeAparece": [
         "Definição dos documentos exigidos do processo seletivo."

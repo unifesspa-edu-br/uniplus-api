@@ -50,11 +50,12 @@ public static class DocumentosDoComprovante
 
     /// <summary>A consequência de não atender a exigência, em linguagem do candidato; nula sem consequência declarada.</summary>
     /// <param name="referencia">O que falta, no meio da frase, como "o documento RG".</param>
-    public static string? ConsequenciaPorEscrito(string? consequenciaDoDescumprimento, string referencia) => (CatalogoDe<ConsequenciaDoDescumprimento>.TentarObter(consequenciaDoDescumprimento, out ConsequenciaDoDescumprimento valor) ? valor : (ConsequenciaDoDescumprimento?)null) switch
+    public static string? ConsequenciaPorEscrito(string? consequenciaDoDescumprimento, string referencia, bool plural = false) => (CatalogoDe<ConsequenciaDoDescumprimento>.TentarObter(consequenciaDoDescumprimento, out ConsequenciaDoDescumprimento valor) ? valor : (ConsequenciaDoDescumprimento?)null) switch
     {
         ConsequenciaDoDescumprimento.EliminaDoProcesso => $"Sem {referencia}, você será eliminado do processo seletivo.",
         ConsequenciaDoDescumprimento.RetiraAModalidade => $"Sem {referencia}, você perderá a modalidade e continuará nas demais em que concorre.",
         ConsequenciaDoDescumprimento.RetiraOAcrescimo => $"Sem {referencia}, o acréscimo do Fator de Atenuação das Desigualdades de Acesso não será concedido.",
+        ConsequenciaDoDescumprimento.SemEfeitoNoResultado => $"Sem {referencia}, ou se {(plural ? "eles não forem aceitos" : "ele não for aceito")}, o seu resultado no processo seletivo não muda.",
         _ => null,
     };
 
@@ -73,7 +74,7 @@ public static class DocumentosDoComprovante
         }
 
         string nomes = string.Join(", ", NoGrupo(grupo, todos).Select(static d => d.Documento.TipoDocumentoNome).Distinct(StringComparer.Ordinal));
-        return ConsequenciaPorEscrito(grupo.ConsequenciaDoDescumprimento, $"os documentos exigidos ({nomes})");
+        return ConsequenciaPorEscrito(grupo.ConsequenciaDoDescumprimento, $"os documentos exigidos ({nomes})", plural: true);
     }
 
     private static IEnumerable<DocumentoAvaliado> NoGrupo(GrupoDeComprovacao grupo, IReadOnlyList<DocumentoAvaliado> todos) =>

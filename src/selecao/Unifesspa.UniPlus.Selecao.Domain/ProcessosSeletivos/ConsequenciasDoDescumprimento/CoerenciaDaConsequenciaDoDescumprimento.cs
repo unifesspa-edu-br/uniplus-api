@@ -172,9 +172,9 @@ internal static class CoerenciaDaConsequenciaDoDescumprimento
     private static IEnumerable<ModalidadeSelecionada> Modalidades(ConfiguracaoDeclarada configuracao) =>
         configuracao.Vagas.DistribuicaoVagas.SelectMany(static distribuicao => distribuicao.Modalidades);
 
-    // Retirar só o acréscimo não disputa o destino da modalidade: pode ser declarada em qualquer exigência.
+    // Apenas a eliminação e a retirada da modalidade disputam o destino da modalidade.
     private static bool Incoerente(ConsequenciaDoDescumprimento consequencia, ModalidadeSelecionada modalidade) =>
-        consequencia != ConsequenciaDoDescumprimento.RetiraOAcrescimo
+        consequencia is ConsequenciaDoDescumprimento.EliminaDoProcesso or ConsequenciaDoDescumprimento.RetiraAModalidade
         && modalidade.AcaoQuandoIndeferido is { } acao && !string.Equals(acao, consequencia.Codigo(), StringComparison.Ordinal);
 
     internal static FieldError Acrescimo(string campo, string sujeito) => new(campo, new DomainError(

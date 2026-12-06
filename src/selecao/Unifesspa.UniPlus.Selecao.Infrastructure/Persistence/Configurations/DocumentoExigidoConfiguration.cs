@@ -103,7 +103,7 @@ public sealed class DocumentoExigidoConfiguration : IEntityTypeConfiguration<Doc
             .HasComment("A quem a exigência se aplica: todos os candidatos ou só quem atende às condições da exigência.");
         builder.Property(d => d.Obrigatorio).IsRequired().HasComment("Indica se a falta do documento impede a inscrição de seguir.");
         builder.Property(d => d.ConsequenciaDoDescumprimento).HasMaxLength(ConsequenciaDoDescumprimentoMaxLength)
-            .HasComment("O que acontece com o candidato quando o documento é indeferido; vazio quando a exigência não determina resultado.");
+            .HasComment("O que acontece com o candidato quando o documento não é enviado ou é indeferido; vazio quando não declarado.");
         // A etapa que coleta o documento, quando a fase se subdivide — opcional.
         builder.Property(d => d.ExigidoNaEtapaId).HasComment("Etapa da fase que coleta o documento; vazio quando o documento é da fase inteira.");
         // O formulário a que o documento pertence, citado pelo código, sem chave estrangeira: o rascunho aceita citar um

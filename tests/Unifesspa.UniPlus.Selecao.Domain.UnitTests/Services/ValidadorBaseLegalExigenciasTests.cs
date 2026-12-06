@@ -36,6 +36,13 @@ public sealed class ValidadorBaseLegalExigenciasTests
         ValidadorBaseLegalExigencias.TodasResolvidas([facultativa]).Should().BeTrue();
     }
 
+    [Fact]
+    public void TodasResolvidas_ObrigatoriaSemEfeitoESemBase_Aceita()
+    {
+        DocumentoExigido exigencia = Exigencia(true, "SEM_EFEITO_NO_RESULTADO");
+        ValidadorBaseLegalExigencias.TodasResolvidas([exigencia]).Should().BeTrue();
+    }
+
     [Fact(DisplayName = "Nenhuma exigência configurada é trivialmente satisfeita (contraprova)")]
     public void TodasResolvidas_ColecaoVazia_RetornaTrue() =>
         ValidadorBaseLegalExigencias.TodasResolvidas([]).Should().BeTrue();
