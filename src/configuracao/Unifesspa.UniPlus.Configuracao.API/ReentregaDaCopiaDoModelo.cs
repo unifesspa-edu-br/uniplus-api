@@ -14,7 +14,7 @@ internal sealed class ReentregaDaCopiaDoModelo : IHandlerPolicy
     public void Apply(IReadOnlyList<HandlerChain> chains, GenerationRules rules, IServiceContainer container)
     {
         ArgumentNullException.ThrowIfNull(chains);
-        foreach (HandlerChain chain in chains.Where(static c => c.MessageType == typeof(ModeloDeDocumentoAtivadoEvent) || c.MessageType == typeof(ArquivoDoModeloConfirmadoEvent)))
+        foreach (HandlerChain chain in chains.Where(static c => c.MessageType == typeof(CopiaDoArquivoDoModeloSolicitadaEvent)))
             chain.OnException<Exception>().ScheduleRetry(TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15)).Then.MoveToErrorQueue();
     }
 }

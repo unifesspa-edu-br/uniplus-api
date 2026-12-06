@@ -180,17 +180,30 @@ public sealed class ModeloDeDocumentoTests
     }
 
     [Fact]
-    public void Ativar_TransicaoBemSucedida_GeraUmEvento()
+    public void Ativar_ComArquivosConfirmadosEPendente_SolicitaCopiaDosConfirmados()
     {
         ModeloDeDocumento modelo = Criar();
-        modelo.Ativar(Clock).IsFailure.Should().BeTrue();
-        modelo.DomainEvents.Should().BeEmpty();
+        ArquivoDoModeloDeDocumento copiado = Iniciar(modelo, "PDF");
+        ArquivoDoModeloDeDocumento faltante = Iniciar(modelo, "DOCX");
+        Confirmar(modelo, copiado);
+        Confirmar(modelo, faltante);
+        Iniciar(modelo, "ODS");
+        modelo.Ativar(Clock).IsSuccess.Should().BeTrue();
+        CopiaDoArquivoDoModeloSolicitadaEvent[] eventos = modelo.DomainEvents.Cast<CopiaDoArquivoDoModeloSolicitadaEvent>().ToArray();
+        eventos.Should().HaveCount(2);
+        eventos.Select(e => e.ModeloId).Should().OnlyContain(id => id == modelo.Id);
+        eventos.Select(e => e.ArquivoId).Should().BeEquivalentTo([copiado.Id, faltante.Id]);
+    }
+
+    [Fact]
+    public void Ativar_ModeloJaAtivo_NaoSolicitaOutraCopia()
+    {
+        ModeloDeDocumento modelo = Criar();
         Confirmar(modelo, Iniciar(modelo, "PDF"));
+        modelo.Ativar(Clock);
+        modelo.ClearDomainEvents();
+        modelo.Ativar(Clock).IsSuccess.Should().BeTrue();
         modelo.DomainEvents.Should().BeEmpty();
-        modelo.Ativar(Clock).IsSuccess.Should().BeTrue();
-        modelo.Ativar(Clock).IsSuccess.Should().BeTrue();
-        modelo.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<ModeloDeDocumentoAtivadoEvent>()
-            .Which.ModeloId.Should().Be(modelo.Id);
     }
 
     [Fact]
@@ -203,7 +216,7 @@ public sealed class ModeloDeDocumentoTests
         ArquivoDoModeloDeDocumento arquivo = Iniciar(modelo, "DOCX");
         Confirmar(modelo, arquivo);
         modelo.RegistrarConfirmacao(arquivo, 1, "hash", Clock).IsFailure.Should().BeTrue();
-        ArquivoDoModeloConfirmadoEvent evento = modelo.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<ArquivoDoModeloConfirmadoEvent>().Subject;
+        CopiaDoArquivoDoModeloSolicitadaEvent evento = modelo.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<CopiaDoArquivoDoModeloSolicitadaEvent>().Subject;
         evento.ModeloId.Should().Be(modelo.Id);
         evento.ArquivoId.Should().Be(arquivo.Id);
     }

@@ -49,7 +49,7 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
         if (!_arquivos.Any(a => a.Situacao == SituacaoDoArquivoDoModelo.Confirmado))
             return Result.Failure(Erro(ModeloDeDocumentoDoCadastroErrorCodes.SemArquivoConfirmado, "Para ativar o modelo, envie e confirme ao menos um arquivo."));
         Situacao = SituacaoDoModeloDeDocumento.Ativo;
-        AddDomainEvent(new ModeloDeDocumentoAtivadoEvent(Id, clock.GetUtcNow()));
+        foreach (ArquivoDoModeloDeDocumento arquivo in _arquivos) SolicitarCopia(arquivo, clock);
         return Result.Success();
     }
 
@@ -81,7 +81,7 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
         if (recusa.IsFailure) return recusa;
         arquivo.RegistrarConfirmacao(tamanhoBytes, hashSha256, clock);
         if (Situacao == SituacaoDoModeloDeDocumento.Ativo)
-            AddDomainEvent(new ArquivoDoModeloConfirmadoEvent(Id, arquivo.Id, clock.GetUtcNow()));
+            SolicitarCopia(arquivo, clock);
         return Result.Success();
     }
 
@@ -94,6 +94,12 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
             return Result.Failure(Erro(ModeloDeDocumentoDoCadastroErrorCodes.UltimoArquivoDeModeloAtivo, "Não é possível retirar o último arquivo de um modelo ativo. Acrescente antes um arquivo de outro formato e só então retire este; ou ative outro modelo do mesmo tipo, que inativa o anterior sozinho; ou inative este modelo."));
         arquivo.Retirar(clock);
         return Result.Success();
+    }
+
+    private void SolicitarCopia(ArquivoDoModeloDeDocumento arquivo, TimeProvider clock)
+    {
+        if (arquivo.Situacao == SituacaoDoArquivoDoModelo.Confirmado && arquivo.CopiadoAoAcervoEm is null)
+            AddDomainEvent(new CopiaDoArquivoDoModeloSolicitadaEvent(Id, arquivo.Id, clock.GetUtcNow()));
     }
 
     private Result ConferirConfirmacao(ArquivoDoModeloDeDocumento arquivo)

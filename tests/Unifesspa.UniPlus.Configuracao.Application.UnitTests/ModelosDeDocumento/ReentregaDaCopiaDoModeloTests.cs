@@ -15,7 +15,7 @@ using Wolverine.Runtime.Handlers;
 public sealed class ReentregaDaCopiaDoModeloTests
 {
     [Fact]
-    public async Task Apply_EventosDaCopia_ReagendaTresVezesEEnviaParaFilaMorta()
+    public async Task Apply_EventoDaCopia_ReagendaTresVezesEEnviaParaFilaMorta()
     {
         using IHost host = Host.CreateDefaultBuilder().UseWolverine(opcoes =>
         {
@@ -24,8 +24,7 @@ public sealed class ReentregaDaCopiaDoModeloTests
         }).Build();
         await host.StartAsync();
         HandlerGraph grafo = host.Services.GetRequiredService<HandlerGraph>();
-        Conferir(grafo.ChainFor<ModeloDeDocumentoAtivadoEvent>()!);
-        Conferir(grafo.ChainFor<ArquivoDoModeloConfirmadoEvent>()!);
+        Conferir(grafo.ChainFor<CopiaDoArquivoDoModeloSolicitadaEvent>()!);
         await host.StopAsync();
     }
 
@@ -41,6 +40,5 @@ public sealed class ReentregaDaCopiaDoModeloTests
 
 public static class TratadorDeEventosDaCopiaDeTeste
 {
-    public static void Handle(ModeloDeDocumentoAtivadoEvent evento) => ArgumentNullException.ThrowIfNull(evento);
-    public static void Handle(ArquivoDoModeloConfirmadoEvent evento) => ArgumentNullException.ThrowIfNull(evento);
+    public static void Handle(CopiaDoArquivoDoModeloSolicitadaEvent evento) => ArgumentNullException.ThrowIfNull(evento);
 }

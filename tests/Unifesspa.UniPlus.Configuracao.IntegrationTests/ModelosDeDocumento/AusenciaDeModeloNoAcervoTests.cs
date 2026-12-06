@@ -20,9 +20,9 @@ public sealed class AusenciaDeModeloNoAcervoTests(ConfiguracaoDbFixture banco, M
     {
         await using UniPlusDbContext db = _acervo.Contexto();
         ModeloDeDocumento modelo = AcervoDosModelosDeTeste.Criar(db);
-        await _acervo.ConfirmarAsync(modelo, "PDF");
+        ArquivoDoModeloDeDocumento arquivo = await _acervo.ConfirmarAsync(modelo, "PDF");
         await db.SaveChangesAsync();
-        await _acervo.CopiarAsync(db, modelo.Id);
+        await _acervo.CopiarAsync(db, modelo.Id, arquivo.Id);
         (await _acervo.ObjetosAsync(modelo.Id)).Should().BeEmpty();
     }
 
