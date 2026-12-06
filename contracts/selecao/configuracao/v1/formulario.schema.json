@@ -218,7 +218,7 @@
           "minimum": 0
         },
         "maximo": {
-          "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
+          "maximum": 2147483647,
           "title": "Máximo de ocorrências",
           "description": "Maior número de ocorrências aceito. Nulo ou ausente: sem teto.",
           "type": [

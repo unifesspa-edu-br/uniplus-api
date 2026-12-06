@@ -92,7 +92,7 @@
             }
           },
           "quantidadeMinimaDeEscolhas": {
-            "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
+            "maximum": 2147483647,
             "title": "Quantidade mínima de escolhas",
             "description": "Quantidade mínima de opções que podem ser escolhidas.",
             "type": [
@@ -101,7 +101,7 @@
             ]
           },
           "quantidadeMaximaDeEscolhas": {
-            "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
+            "maximum": 2147483647,
             "title": "Quantidade máxima de escolhas",
             "description": "Quantidade máxima de opções que podem ser escolhidas.",
             "type": [

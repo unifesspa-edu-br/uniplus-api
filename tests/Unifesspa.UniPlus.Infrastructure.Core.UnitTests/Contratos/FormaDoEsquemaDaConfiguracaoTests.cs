@@ -183,7 +183,7 @@ public sealed class FormaDoEsquemaDaConfiguracaoTests
     [Fact(DisplayName = "Só a exigência cita por identificador o modelo de documento enviado ao rascunho")]
     public void Esquema_SoExigenciaCitaModeloEnviadoPorIdentificador()
     {
-        string[] referencias = [.. ArquivosDoEsquema.SelectMany(static arquivo => SubesquemasNomeados(Esquema(arquivo), arquivo))
+        string[] referencias = [.. ArquivosDoEsquema.SelectMany(static arquivo => SubesquemasEmTodosOsNiveis(Esquema(arquivo), arquivo, somenteNomeados: true).Where(static par => par.Independente))
             .Select(static par => par.Caminho)
             .Where(static caminho => caminho.EndsWith("Id", StringComparison.Ordinal) || caminho.EndsWith("Ids", StringComparison.Ordinal))];
 
@@ -201,7 +201,8 @@ public sealed class FormaDoEsquemaDaConfiguracaoTests
     private static IEnumerable<string> SemTituloOuDescricao(string arquivo)
     {
         JsonNode raiz = Esquema(arquivo);
-        IEnumerable<(string Caminho, JsonNode No)> nomeados = SubesquemasNomeados(raiz, arquivo).Prepend((arquivo, raiz));
+        IEnumerable<(string Caminho, JsonNode No, bool Independente)> nomeados =
+            SubesquemasEmTodosOsNiveis(raiz, arquivo, somenteNomeados: true).Where(static par => par.Independente).Prepend((arquivo, raiz, true));
         return nomeados.Where(par => Texto(par.No, "title", arquivo) is null || Texto(par.No, "description", arquivo) is null)
             .Select(static par => par.Caminho);
     }
@@ -216,11 +217,4 @@ public sealed class FormaDoEsquemaDaConfiguracaoTests
         return string.IsNullOrWhiteSpace(texto) ? null : texto;
     }
 
-    private static IEnumerable<(string Caminho, JsonNode No)> SubesquemasNomeados(JsonNode no, string caminho) =>
-        Filhos(no, caminho).SelectMany(par => SubesquemasNomeados(par.No, par.Caminho).Prepend(par))
-            .Concat(no["items"] is JsonObject itens ? SubesquemasNomeados(itens, caminho) : []);
-
-    private static IEnumerable<(string Caminho, JsonNode No)> Filhos(JsonNode no, string caminho) =>
-        new[] { "properties", "$defs" }.Select(secao => no[secao]).OfType<JsonObject>().SelectMany(static objeto => objeto)
-            .Select(par => ($"{caminho}/{par.Key}", par.Value!));
 }
