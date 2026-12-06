@@ -63,7 +63,24 @@ public sealed record ConhecimentoDosDados(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(dado);
         ArgumentNullException.ThrowIfNull(ponto);
-        return Conhecimento(dado, ponto, [], FaseDoCatalogoNoEnvio);
+        return Conhecimento(dado, [], d => DaOrigem(d, ponto), d => FaseDoCatalogoNoEnvio(d, ponto));
+    }
+
+    internal ConhecimentoDoDadoNoPonto NoPontoParaGravacao(string dado, PontoDeUso ponto) =>
+        Conhecimento(dado, [], d => DaOrigem(d, ponto), d => FaseParaGravacao(d, ponto));
+
+    private ConhecimentoDoDadoNoPonto FaseParaGravacao(string dado, PontoDeUso ponto)
+    {
+        ConhecimentoDoDadoNoPonto fase = FaseDoCatalogoNoEnvio(dado, ponto);
+        return fase == ConhecimentoDoDadoNoPonto.FaseDoCatalogoForaDoCronograma ? ConhecimentoDoDadoNoPonto.Conhecido : fase;
+    }
+
+    /// <summary>Se o dado é conhecido no formulário cuja fase ainda não pode ser conferida.</summary>
+    public ConhecimentoDoDadoNoPonto NoFormularioSemFase(string dado, FormularioDeclarado formulario)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(dado);
+        ArgumentNullException.ThrowIfNull(formulario);
+        return Conhecimento(dado, [], d => OrigemSemFase(d, formulario), static _ => ConhecimentoDoDadoNoPonto.Conhecido);
     }
 
     /// <summary>
@@ -141,6 +158,18 @@ public sealed record ConhecimentoDosDados(
             .ToHashSet(StringComparer.Ordinal);
     }
 
+    /// <summary>Os dados de outros formulários obrigatórios e da importação conhecidos sem conferir a fase.</summary>
+    public IReadOnlySet<string> ConhecidosAntesDoFormularioSemFase(FormularioDeclarado formulario)
+    {
+        ArgumentNullException.ThrowIfNull(formulario);
+        return Coletas
+            .Where(coleta => coleta.Formulario.Codigo != formulario.Codigo && coleta.Formulario.Obrigatorio)
+            .SelectMany(static coleta => coleta.DadosProduzidos)
+            .Concat(DadosDaImportacao)
+            .Where(dado => NoFormularioSemFase(dado, formulario) == ConhecimentoDoDadoNoPonto.Conhecido)
+            .ToHashSet(StringComparer.Ordinal);
+    }
+
     /// <summary>Os dados que os relatórios trazem em toda linha e os dados de presença dos dados que eles trazem inteiros.</summary>
     private IEnumerable<string> DadosDaImportacao =>
         Relatorios.Considerados.SelectMany(static leiaute => leiaute.Dados)
@@ -166,18 +195,18 @@ public sealed record ConhecimentoDosDados(
     }
 
     private ConhecimentoDoDadoNoPonto Conhecimento(
-        string dado, PontoDeUso ponto, HashSet<string> emAvaliacao, Func<string, PontoDeUso, ConhecimentoDoDadoNoPonto> faseDoCatalogo)
+        string dado, HashSet<string> emAvaliacao, Func<string, ConhecimentoDoDadoNoPonto> daOrigem, Func<string, ConhecimentoDoDadoNoPonto> daFase)
     {
-        ConhecimentoDoDadoNoPonto daOrigem = DaOrigem(dado, ponto);
-        if (daOrigem != ConhecimentoDoDadoNoPonto.Conhecido)
+        ConhecimentoDoDadoNoPonto origem = daOrigem(dado);
+        if (origem != ConhecimentoDoDadoNoPonto.Conhecido)
         {
-            return daOrigem;
+            return origem;
         }
 
-        ConhecimentoDoDadoNoPonto daFase = faseDoCatalogo(dado, ponto);
-        return daFase == ConhecimentoDoDadoNoPonto.Conhecido && Catalogo.DependenciasDosDerivados.ContainsKey(dado)
-            ? DependenciasNoPonto(dado, ponto, emAvaliacao, faseDoCatalogo)
-            : daFase;
+        ConhecimentoDoDadoNoPonto fase = daFase(dado);
+        return fase == ConhecimentoDoDadoNoPonto.Conhecido && Catalogo.DependenciasDosDerivados.ContainsKey(dado)
+            ? DependenciasNoPonto(dado, emAvaliacao, daOrigem, daFase)
+            : fase;
     }
 
     /// <summary>A recusa de a fase em que o dado fica conhecido ser posterior à da exigência, antes de qualquer outra situação; nula quando não é.</summary>
@@ -192,7 +221,7 @@ public sealed record ConhecimentoDosDados(
     // A fase do catálogo já foi julgada pela ordem do cronograma: aqui só contam a origem e o alcance das dependências.
     private ConhecimentoDoDadoNoPonto DasDependenciasNaExigencia(string dado, PontoDeUso ponto) =>
         Catalogo.DependenciasDosDerivados.ContainsKey(dado)
-            ? DependenciasNoPonto(dado, ponto, [], static (_, _) => ConhecimentoDoDadoNoPonto.Conhecido)
+            ? DependenciasNoPonto(dado, [], d => DaOrigem(d, ponto), static _ => ConhecimentoDoDadoNoPonto.Conhecido)
             : ConhecimentoDoDadoNoPonto.Conhecido;
 
     /// <summary>
@@ -206,6 +235,19 @@ public sealed record ConhecimentoDosDados(
         if (produtores.Length > 0)
         {
             return produtores.Any(produtor => AlcanceDasRespostas.Alcanca(ponto, produtor.Formulario, Cronograma))
+                ? ConhecimentoDoDadoNoPonto.Conhecido
+                : ConhecimentoDoDadoNoPonto.RespostaNaoAlcancada;
+        }
+
+        return DaImportacao(dado) ?? DoCatalogo(dado);
+    }
+
+    private ConhecimentoDoDadoNoPonto OrigemSemFase(string dado, FormularioDeclarado formulario)
+    {
+        ColetaDoFormulario[] produtores = [.. Coletas.Where(coleta => coleta.Produz(dado))];
+        if (produtores.Length > 0)
+        {
+            return produtores.Any(produtor => produtor.Formulario.Codigo == formulario.Codigo || produtor.Formulario.Obrigatorio)
                 ? ConhecimentoDoDadoNoPonto.Conhecido
                 : ConhecimentoDoDadoNoPonto.RespostaNaoAlcancada;
         }
@@ -269,7 +311,7 @@ public sealed record ConhecimentoDosDados(
     }
 
     private ConhecimentoDoDadoNoPonto DependenciasNoPonto(
-        string dado, PontoDeUso ponto, HashSet<string> emAvaliacao, Func<string, PontoDeUso, ConhecimentoDoDadoNoPonto> faseDoCatalogo)
+        string dado, HashSet<string> emAvaliacao, Func<string, ConhecimentoDoDadoNoPonto> daOrigem, Func<string, ConhecimentoDoDadoNoPonto> daFase)
     {
         if (!emAvaliacao.Add(dado))
         {
@@ -277,7 +319,7 @@ public sealed record ConhecimentoDosDados(
         }
 
         bool todasConhecidas = Catalogo.DependenciasDosDerivados[dado]
-            .All(dependencia => Conhecimento(dependencia, ponto, emAvaliacao, faseDoCatalogo) == ConhecimentoDoDadoNoPonto.Conhecido);
+            .All(dependencia => Conhecimento(dependencia, emAvaliacao, daOrigem, daFase) == ConhecimentoDoDadoNoPonto.Conhecido);
         emAvaliacao.Remove(dado);
         return todasConhecidas ? ConhecimentoDoDadoNoPonto.Conhecido : ConhecimentoDoDadoNoPonto.DependenciaDesconhecida;
     }

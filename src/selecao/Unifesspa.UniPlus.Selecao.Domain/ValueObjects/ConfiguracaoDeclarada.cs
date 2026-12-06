@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
@@ -98,6 +100,42 @@ public sealed class ConfiguracaoDeclarada
             Origem = Origem,
         };
     }
+
+    internal ConfiguracaoDeclarada Depois(MudancaDaConfiguracao mudanca, GravacaoNoFormulario gravacao)
+    {
+        ArgumentNullException.ThrowIfNull(mudanca);
+        ArgumentNullException.ThrowIfNull(gravacao);
+        ColetaDeclarada coleta = ColetaDepois(mudanca, gravacao);
+        return new(Identidade, Cronograma, Avaliacao, Vagas, Exigencias, coleta, DivulgacaoETaxa)
+        {
+            ProvaPresencial = ProvaPresencial,
+            ImportacaoDoResultado = ImportacaoDoResultado,
+            CadastroDeReserva = CadastroDeReserva,
+            ManifestacaoDeInteresse = ManifestacaoDeInteresse,
+            MotivosDeDecisao = MotivosDeDecisao,
+            Origem = Origem,
+        };
+    }
+
+    private ColetaDeclarada ColetaDepois(MudancaDaConfiguracao mudanca, GravacaoNoFormulario gravacao)
+    {
+        Dictionary<DadoColetado, DadoColetado> camposNovos = new(ReferenceEqualityComparer.Instance);
+        foreach (DadoColetado campo in mudanca.Campos.Entram)
+            camposNovos[campo] = campo.NoFormulario(gravacao.Dono);
+        List<FormularioProcesso> formularios = Trocar(Coleta.Formularios, mudanca.Formularios, static f => f);
+        int indice = formularios.FindIndex(f => f.Id == gravacao.Dono.Id);
+        if (indice >= 0 && !ReferenceEquals(gravacao.Dono, gravacao.Conteudo))
+            formularios[indice] = gravacao.Dono.ComOConteudoDe(gravacao.Conteudo);
+        return ColetaDeclarada.ComOpcoesDosDados(Coleta.OpcoesDosDados,
+            Trocar(Coleta.Campos, mudanca.Campos, campo => camposNovos[campo]),
+            Trocar(Coleta.GruposColetados, mudanca.GruposColetados, grupo => grupo.NoFormulario(gravacao.Dono, camposNovos)),
+            formularios, Trocar(Coleta.TermosExigidos, mudanca.TermosExigidos, termo => termo.NoFormulario(gravacao.Dono)),
+            Coleta.RegrasDerivacao, Coleta.ReferenciaTemporalDados);
+    }
+
+    private static List<T> Trocar<T>(IReadOnlyList<T> anteriores, Troca<T> troca, Func<T, T> copiar)
+        where T : class, IParteDoProcesso =>
+        [.. anteriores.Where(parte => !troca.Saem.Contains(parte)), .. troca.Entram.Select(copiar)];
 
     /// <summary>As derivações configuradas e as que a oferta de vagas define.</summary>
     public IReadOnlyList<ConfiguracaoDerivacaoDado> DerivacoesEfetivas() =>

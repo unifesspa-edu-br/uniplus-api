@@ -130,6 +130,13 @@ public sealed class TermoExigidoFormulario : EntityBase, IParteDoProcesso
     void IParteDoProcesso.VincularProcesso(Guid processoSeletivoId) => ProcessoSeletivoId = processoSeletivoId;
 
     internal void VincularFormulario(FormularioProcesso formulario) => FormularioId = formulario.Id;
+
+    internal TermoExigidoFormulario NoFormulario(FormularioProcesso formulario)
+    {
+        TermoExigidoFormulario copia = (TermoExigidoFormulario)MemberwiseClone();
+        copia.VincularFormulario(formulario);
+        return copia;
+    }
 }
 
 /// <summary>A versão do catálogo escolhida para o termo, com o conteúdo que o processo congela.</summary>

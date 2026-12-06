@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
@@ -22,39 +23,58 @@ public static class ConferenciaDasRegrasDosFormularios
         ArgumentNullException.ThrowIfNull(conhecimento);
 
         return [.. conhecimento.Origem.NaOrdemDeOrigem("formularios", conhecimento.Coletas.Count)
-            .SelectMany(posicao => CausasDoFormulario(conhecimento, conhecimento.Coletas[posicao], $"formularios[{posicao}]"))];
+            .SelectMany(posicao => CausasDoFormulario(conhecimento, conhecimento.Coletas[posicao], MomentoDaConferencia.Publicacao,
+                regra => $"formularios[{posicao}].{regra.Caminho}", $"formularios[{posicao}]"))];
     }
 
-    private static IEnumerable<FieldError> CausasDoFormulario(ConhecimentoDosDados conhecimento, ColetaDoFormulario coleta, string formulario)
+    internal static IReadOnlyList<FieldError> DoFormulario(
+        ConhecimentoDosDados conhecimento, FormularioProcesso formulario, MomentoDaConferencia momento, PosicoesEnviadas posicoes)
+    {
+        ArgumentNullException.ThrowIfNull(conhecimento);
+        ArgumentNullException.ThrowIfNull(formulario);
+        ArgumentNullException.ThrowIfNull(momento);
+        ArgumentNullException.ThrowIfNull(posicoes);
+        ColetaDoFormulario coleta = conhecimento.Coletas.First(c => c.Formulario.Codigo == formulario.Codigo);
+        return [.. CausasDoFormulario(conhecimento, coleta, momento, regra => posicoes.CaminhoEnviado(coleta, regra), null)];
+    }
+
+    private static IEnumerable<FieldError> CausasDoFormulario(ConhecimentoDosDados conhecimento, ColetaDoFormulario coleta,
+        MomentoDaConferencia momento, Func<RegraDoFormulario, string?> caminho, string? campoDoFormulario)
     {
         Dictionary<string, IReadOnlyCollection<string>> dependencias = DependenciasParaOCiclo(conhecimento, coleta);
         HashSet<string> doCiclo = DadosQueAlcancamCiclo(dependencias);
         IReadOnlyList<string>? ciclo = GrafoDeDados.DetectarCiclo(dependencias);
-        IEnumerable<FieldError> citacoes = conhecimento.Cronograma.FirstOrDefault(fase => fase.Id == coleta.Formulario.FaseId) is { } fase
-            ? CausasDasCitacoes(ContextoDe(conhecimento, coleta, new PontoDeUso(fase, coleta.Formulario), doCiclo), formulario)
-            : [];
-
+        ContextoDaConferencia? contexto = ContextoDe(conhecimento, coleta, momento, doCiclo);
+        IEnumerable<FieldError> citacoes = contexto is null ? [] : CausasDasCitacoes(contexto, caminho);
         return ciclo is null
             ? citacoes
-            : [.. citacoes, new FieldError(formulario, new DomainError(
+            : [.. citacoes, new FieldError(campoDoFormulario, new DomainError(
                 GrafoFormularioErrorCodes.GrafoComCiclo, $"As regras dos campos do formulário formam um ciclo: {string.Join(" → ", ciclo)}."))];
     }
 
-    private static ContextoDaConferencia ContextoDe(ConhecimentoDosDados conhecimento, ColetaDoFormulario coleta, PontoDeUso ponto, HashSet<string> doCiclo) =>
-        new(
-            conhecimento,
-            coleta,
-            ponto,
-            GrafoDoFormulario.Dependencias(coleta.Itens, conhecimento.ConhecidosAntesDoFormulario(ponto), conhecimento.Catalogo.DependenciasDosDerivados, coleta.Grupos),
-            doCiclo);
+    private static ContextoDaConferencia? ContextoDe(ConhecimentoDosDados conhecimento, ColetaDoFormulario coleta,
+        MomentoDaConferencia momento, HashSet<string> doCiclo)
+    {
+        if (conhecimento.Cronograma.FirstOrDefault(fase => fase.Id == coleta.Formulario.FaseId) is { } fase)
+        {
+            PontoDeUso ponto = new(fase, coleta.Formulario);
+            return new(conhecimento, coleta, dado => momento.AdiaFase ? conhecimento.NoPontoParaGravacao(dado, ponto) : conhecimento.NoPonto(dado, ponto),
+                GrafoDoFormulario.Dependencias(coleta.Itens, conhecimento.ConhecidosAntesDoFormulario(ponto), conhecimento.Catalogo.DependenciasDosDerivados, coleta.Grupos), doCiclo);
+        }
+        return momento.ConfereFormularioSemFase
+            ? new(conhecimento, coleta, dado => conhecimento.NoFormularioSemFase(dado, coleta.Formulario),
+                GrafoDoFormulario.Dependencias(coleta.Itens, conhecimento.ConhecidosAntesDoFormularioSemFase(coleta.Formulario), conhecimento.Catalogo.DependenciasDosDerivados, coleta.Grupos), doCiclo)
+            : null;
+    }
 
-    private static IEnumerable<FieldError> CausasDasCitacoes(ContextoDaConferencia contexto, string formulario) =>
+    private static IEnumerable<FieldError> CausasDasCitacoes(ContextoDaConferencia contexto, Func<RegraDoFormulario, string?> caminho) =>
         contexto.Coleta.Regras.SelectMany(regra => regra.Citacoes
-            .Select(citacao => CausaDaCitacao(contexto, regra, citacao, formulario)).OfType<FieldError>());
+            .Select(citacao => CausaDaCitacao(contexto, regra, citacao, caminho(regra))).OfType<FieldError>());
 
-    private static FieldError? CausaDaCitacao(ContextoDaConferencia contexto, RegraDoFormulario regra, CitacaoDaRegra citacao, string formulario) =>
+    private static FieldError? CausaDaCitacao(ContextoDaConferencia contexto, RegraDoFormulario regra, CitacaoDaRegra citacao, string? caminho) =>
         RecusaDaCitacao(contexto, regra, citacao.Dado) is { } recusa
-            ? new FieldError($"{formulario}.{regra.Caminho}.{citacao.Posicao}", recusa, Origem: citacao.Dado)
+            ? new FieldError(caminho is null ? null : $"{caminho}.{citacao.Posicao}",
+                caminho is null ? new DomainError(recusa.Code, $"{recusa.Message} Formulário: {contexto.Coleta.Formulario.Codigo.Valor}; regra: {regra.Caminho}.") : recusa, Origem: citacao.Dado)
             : null;
 
     private static DomainError? RecusaDaCitacao(ContextoDaConferencia contexto, RegraDoFormulario regra, string dado)
@@ -64,7 +84,7 @@ public static class ConferenciaDasRegrasDosFormularios
             return new DomainError(GrafoFormularioErrorCodes.CitaDadoDeIntegracao, "A regra cita dado de integração externa, que não vale em regra de formulário.");
         }
 
-        ConhecimentoDoDadoNoPonto noPonto = contexto.Conhecimento.NoPonto(dado, contexto.Ponto);
+        ConhecimentoDoDadoNoPonto noPonto = contexto.NoPonto(dado);
         return contexto.DoCiclo.Contains(dado) && noPonto == ConhecimentoDoDadoNoPonto.DependenciaDesconhecida
             ? null
             : RecusaDoConhecimento(contexto, regra, dado, noPonto) ?? RecusaDoGrupo(contexto, regra, dado) ?? RecusaDaVersaoPublicada(contexto, dado);
@@ -109,7 +129,7 @@ public static class ConferenciaDasRegrasDosFormularios
                 "O dado citado pela regra vem de outro formulário, que não o coletou em todas as versões publicadas do edital: quem preencheu esse formulário numa versão anterior não o informou.");
 
     private sealed record ContextoDaConferencia(
-        ConhecimentoDosDados Conhecimento, ColetaDoFormulario Coleta, PontoDeUso Ponto, DependenciasDoFormulario Ordem, HashSet<string> DoCiclo);
+        ConhecimentoDosDados Conhecimento, ColetaDoFormulario Coleta, Func<string, ConhecimentoDoDadoNoPonto> NoPonto, DependenciasDoFormulario Ordem, HashSet<string> DoCiclo);
 
     private static HashSet<string> DadosQueAlcancamCiclo(Dictionary<string, IReadOnlyCollection<string>> dependencias) =>
         [.. dependencias.Keys.Where(dado => GrafoDeDados.DetectarCiclo(DoSubgrafo(dependencias, dado)) is not null)];

@@ -133,13 +133,27 @@ public sealed class FormularioProcesso : EntityBase, IParteDoProcesso
     /// <summary>Substitui o conteúdo por outro formulário já validado do mesmo código.</summary>
     internal void Substituir(FormularioProcesso outro)
     {
+        CopiarCamposDe(outro);
+        _paginas.Clear();
+        AdicionarPaginas(outro._paginas);
+    }
+
+    internal FormularioProcesso ComOConteudoDe(FormularioProcesso outro)
+    {
+        ArgumentNullException.ThrowIfNull(outro);
+        FormularioProcesso copia = new() { Id = Id, ProcessoSeletivoId = ProcessoSeletivoId, Codigo = Codigo, ModeloDeOrigem = ModeloDeOrigem };
+        copia.CopiarCamposDe(outro);
+        copia.AdicionarPaginas([.. outro._paginas.Select(pagina => pagina.ComOrdem(pagina.Ordem))]);
+        return copia;
+    }
+
+    private void CopiarCamposDe(FormularioProcesso outro)
+    {
         Obrigatorio = outro.Obrigatorio;
         FaseId = outro.FaseId;
         Titulo = outro.Titulo;
         ConsequenciaDaFaltaDeEnvio = outro.ConsequenciaDaFaltaDeEnvio;
         PrazoDeEnvio = outro.PrazoDeEnvio;
-        _paginas.Clear();
-        AdicionarPaginas(outro._paginas);
     }
 
     internal void AjustarSecaoDosDadosBasicos(PaginaDoFormulario secao, IReadOnlyDictionary<string, int> ordens)

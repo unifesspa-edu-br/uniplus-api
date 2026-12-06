@@ -337,6 +337,13 @@ public sealed class DadoColetado : EntityBase, IParteDoProcesso
 
     internal void VincularFormulario(FormularioProcesso formulario) => FormularioId = formulario.Id;
 
+    internal DadoColetado NoFormulario(FormularioProcesso formulario)
+    {
+        DadoColetado copia = (DadoColetado)MemberwiseClone();
+        copia.VincularFormulario(formulario);
+        return copia;
+    }
+
     /// <summary>
     /// A pré-condição de exibição na forma avaliável, ou <see langword="null"/> quando o dado é
     /// coletado incondicionalmente. Um predicado sem cláusula nenhuma avaliaria falso — que é o
