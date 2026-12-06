@@ -30,7 +30,7 @@ internal static class ExclusividadeEntreCotaEAcaoAfirmativa
     /// </remarks>
     internal static IReadOnlyList<FieldError> PendenciaDaExclusividadeEntreCotaEAcaoAfirmativa(ConfiguracaoDeclarada configuracao)
     {
-        List<ModalidadeNaOferta> modalidades = [.. RegrasDasModalidadesNasOfertas.Ocorrencias(configuracao.Vagas.DistribuicaoVagas)
+        List<ModalidadeNaOferta> modalidades = [.. ModalidadeNaOferta.Ocorrencias(configuracao.Vagas.DistribuicaoVagas, configuracao.Origem)
             .DistinctBy(static ocorrencia => ocorrencia.Modalidade.Codigo, StringComparer.Ordinal)];
         HashSet<string> dados = DadosMultivalorados(configuracao);
         return [.. modalidades.Where(static ocorrencia => ocorrencia.Modalidade.NaturezaLegal == NaturezaLegalModalidade.CotaReservada)

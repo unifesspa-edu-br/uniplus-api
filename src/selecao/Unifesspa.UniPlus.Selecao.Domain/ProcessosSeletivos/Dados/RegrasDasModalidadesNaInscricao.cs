@@ -11,7 +11,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -48,13 +47,10 @@ internal static class RegrasDasModalidadesNaInscricao
     private static IEnumerable<(ModalidadeNaOferta Modalidade, PredicadoDnf Regra)> Ocorrencias(ConfiguracaoDeclarada configuracao)
     {
         List<ModalidadeSelecionada> ofertadas = [.. configuracao.Vagas.DistribuicaoVagas.SelectMany(static d => d.Modalidades)];
-        return configuracao.Vagas.DistribuicaoVagas
-            .SelectMany((distribuicao, oferta) => distribuicao.Modalidades.Select((modalidade, posicao) => (Oferta: oferta, Posicao: posicao, Modalidade: modalidade)))
-            .OrderBy(par => configuracao.Origem.PosicaoDeOrigem(LeituraDasDistribuicoesDeVagas.Lista, par.Oferta))
-            .ThenBy(static par => par.Posicao)
-            .Select(par => (par.Oferta, par.Posicao, par.Modalidade, Regra: DerivacoesDaOferta.RegraNaOferta(ofertadas, par.Modalidade)))
+        return ModalidadeNaOferta.Ocorrencias(configuracao.Vagas.DistribuicaoVagas, configuracao.Origem)
+            .Select(ocorrencia => (Modalidade: ocorrencia, Regra: DerivacoesDaOferta.RegraNaOferta(ofertadas, ocorrencia.Modalidade)))
             .Where(static par => par.Regra is not null)
-            .Select(static par => (new ModalidadeNaOferta(par.Oferta, par.Posicao, par.Modalidade), par.Regra!));
+            .Select(static par => (par.Modalidade, par.Regra!));
     }
 
     private static IEnumerable<FieldError> RecusasDaOcorrencia(DadosDaInscricao inscricao, DadosDeModalidade dados, ModalidadeNaOferta ocorrencia, PredicadoDnf regra) =>

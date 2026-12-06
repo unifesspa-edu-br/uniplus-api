@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -32,17 +34,17 @@ public sealed class RecusasDeDadosCitadosTests
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Derivacao("CALCULO_Z", "AUSENTE_Z"), Derivacao("CALCULO_A", "AUSENTE_A"));
         PendenciasDosDados.RecusasDeDadosCitados(configuracao).Select(c => (c.Field, c.Error.Code, c.Origem)).Should().Equal(
-            ("coleta.calculosDosDados[0].regras[0]", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, "AUSENTE_Z"),
-            ("coleta.calculosDosDados[1].regras[0]", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, "AUSENTE_A"));
+            ("coleta.calculosDosDados[0].regras[0].quando[0]", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, "AUSENTE_Z"),
+            ("coleta.calculosDosDados[1].regras[0].quando[0]", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, "AUSENTE_A"));
     }
 
     [Fact]
-    public void DadosAusentes_NaMesmaRegra_DevolveUmaRecusaPorCondicao()
+    public void DadosAusentes_NaMesmaRegra_DevolveUmaRecusaPorDado()
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Derivacao("CALCULO", "AUSENTE_Z", "AUSENTE_A"));
         PendenciasDosDados.RecusasDeDadosCitados(configuracao).Select(c => (c.Field, c.Error.Code, c.Origem)).Should().Equal(
-            ("coleta.calculosDosDados[0].regras[0]", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, "AUSENTE_Z"),
-            ("coleta.calculosDosDados[0].regras[0]", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, "AUSENTE_A"));
+            ("coleta.calculosDosDados[0].regras[0].quando[0]", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, "AUSENTE_Z"),
+            ("coleta.calculosDosDados[0].regras[0].quando[0]", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, "AUSENTE_A"));
     }
 
     [Theory]
@@ -68,7 +70,7 @@ public sealed class RecusasDeDadosCitadosTests
             original.Exigencias, lida.Coleta, original.DivulgacaoETaxa);
         PonteiroNoDocumento.Converter(PendenciasDosDados.RecusasDeDadosCitados(configuracao), lida.Origem)
             .Select(c => (c.Field, c.Error.Code, c.Origem)).Should().Equal(
-                ("/coleta/calculosDosDados/1/regras/0", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, ColetaLidaDeTeste.Renda));
+                ("/coleta/calculosDosDados/1/regras/0/quando/0", DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado, ColetaLidaDeTeste.Renda));
     }
     [Fact]
     public void CalculoRecusadoNaLeitura_NaoGeraRecusaPelaMesmaAusencia()
@@ -78,7 +80,8 @@ public sealed class RecusasDeDadosCitadosTests
             ColetaLidaDeTeste.Calculo(1, ColetaLidaDeTeste.BaixaRenda, ColetaLidaDeTeste.Quando(0, ColetaLidaDeTeste.Escolaridade, 1)));
         ConfiguracaoDeclarada original = Configuracao();
         ConfiguracaoDeclarada configuracao = new(original.Identidade, original.Cronograma, original.Avaliacao, original.Vagas,
-            original.Exigencias, lida.Coleta, original.DivulgacaoETaxa) { Origem = lida.Origem };
+            original.Exigencias, lida.Coleta, original.DivulgacaoETaxa)
+        { Origem = lida.Origem };
         lida.Origem.PartesRecusadas.Should().NotBeEmpty();
         PendenciasDosDados.RecusasDeDadosCitados(configuracao).Should().BeEmpty();
     }
