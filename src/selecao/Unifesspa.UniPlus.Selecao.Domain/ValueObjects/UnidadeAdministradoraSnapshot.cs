@@ -28,6 +28,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </remarks>
 public sealed record UnidadeAdministradoraSnapshot
 {
+    public const int NomeMaxLength = 250;
+
     private UnidadeAdministradoraSnapshot() { }
 
     private UnidadeAdministradoraSnapshot(string sigla, string codigo, string identificadorNoEnderecoWeb, string nome, string tipo, CidadeCopiadaDaUnidade cidade)

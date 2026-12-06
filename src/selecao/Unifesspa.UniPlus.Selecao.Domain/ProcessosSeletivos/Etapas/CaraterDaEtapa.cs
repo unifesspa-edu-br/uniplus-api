@@ -13,8 +13,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public static class CaraterDaEtapa
 {
-    private const int ValorPrecisao = 18;
-    private const int ValorEscala = 4;
 
     /// <summary>A etapa pontua quando o caráter é classificatório ou ambos.</summary>
     public static bool Pontua(CaraterEtapa carater) => carater is CaraterEtapa.Classificatoria or CaraterEtapa.Ambas;
@@ -32,8 +30,8 @@ public static class CaraterDaEtapa
         FieldError?[] recusas =
         [
             RecusaDoCarater(carater), RecusaDoPeso(carater, peso), RecusaDaNotaMinima(carater, notaMinima),
-            PrecisaoDecimal.Recusa(peso, ValorPrecisao, ValorEscala, "peso", "Peso da etapa deve ter no máximo 14 dígitos inteiros e 4 casas decimais."),
-            PrecisaoDecimal.Recusa(notaMinima, ValorPrecisao, ValorEscala, "notaMinima", "Nota mínima deve ter no máximo 14 dígitos inteiros e 4 casas decimais."),
+            PrecisaoDecimal.Recusa(peso, PrecisaoDecimal.DigitosDeEtapaEPrazo, PrecisaoDecimal.CasasDeEtapaEPrazo, "peso", $"Peso da etapa deve ter no máximo {PrecisaoDecimal.LimiteDeEtapaEPrazo}."),
+            PrecisaoDecimal.Recusa(notaMinima, PrecisaoDecimal.DigitosDeEtapaEPrazo, PrecisaoDecimal.CasasDeEtapaEPrazo, "notaMinima", $"Nota mínima deve ter no máximo {PrecisaoDecimal.LimiteDeEtapaEPrazo}."),
         ];
 
         return [.. recusas.OfType<FieldError>()];

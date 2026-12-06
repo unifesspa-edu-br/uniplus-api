@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Contratos;
 
 public sealed class EsquemaDoDocumentoDaConfiguracaoTests
 {
@@ -204,7 +205,7 @@ public sealed class EsquemaDoDocumentoDaConfiguracaoTests
     [Fact(DisplayName = "Os arquivos do esquema viajam embutidos no assembly, um por arquivo do contrato")]
     public void EsquemaEmbutido_TemUmRecursoPorArquivoDoContrato()
     {
-        string pasta = Path.Join(AppContext.BaseDirectory, "Contratos", "selecao-configuracao", "v1");
+        string pasta = LeituraDoEsquemaDeTeste.Pasta;
         string[] arquivos = [.. Directory.GetFiles(pasta, "*.schema.json").Select(static caminho => Path.GetFileName(caminho))];
 
         string[] embutidos = [.. typeof(EsquemaDoDocumentoDaConfiguracao).Assembly.GetManifestResourceNames()
@@ -217,7 +218,7 @@ public sealed class EsquemaDoDocumentoDaConfiguracaoTests
     [Fact(DisplayName = "O identificador que o contrato REST referencia é o $id do arquivo do esquema")]
     public void IdentificadorPublicado_EOIdDoArquivoDoEsquema()
     {
-        string caminho = Path.Join(AppContext.BaseDirectory, "Contratos", "selecao-configuracao", "v1", "documento.schema.json");
+        string caminho = Path.Join(LeituraDoEsquemaDeTeste.Pasta, "documento.schema.json");
 
         string? id = JsonNode.Parse(File.ReadAllText(caminho))!["$id"]?.GetValue<string>();
 

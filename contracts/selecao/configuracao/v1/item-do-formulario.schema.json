@@ -28,6 +28,7 @@
       ]
     },
     "ordem": {
+      "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
       "title": "Ordem",
       "description": "Posição de apresentação, a partir de 0. Única no formulário entre itens e grupos; o subitem tem ordem própria dentro do grupo.",
       "type": "integer",

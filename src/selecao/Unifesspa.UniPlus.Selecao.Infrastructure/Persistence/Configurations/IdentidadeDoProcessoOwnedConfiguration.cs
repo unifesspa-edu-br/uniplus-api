@@ -80,7 +80,7 @@ internal static class IdentidadeDoProcessoOwnedConfiguration
             .HasComment("Cópia do código da Unidade administradora no momento da criação — não reflete edições posteriores no cadastro de origem.");
         u.Property(x => x.IdentificadorNoEnderecoWeb).HasColumnName("unidade_administradora_identificador_no_endereco_web").HasMaxLength(64).IsRequired()
             .HasComment("Cópia do identificador no endereço web da Unidade administradora no momento da criação — não reflete edições posteriores no cadastro de origem.");
-        u.Property(x => x.Nome).HasColumnName("unidade_administradora_nome").HasMaxLength(250).IsRequired()
+        u.Property(x => x.Nome).HasColumnName("unidade_administradora_nome").HasMaxLength(UnidadeAdministradoraSnapshot.NomeMaxLength).IsRequired()
             .HasComment("Cópia do nome da Unidade administradora no momento da criação — não reflete edições posteriores no cadastro de origem.");
         u.Property(x => x.Tipo).HasColumnName("unidade_administradora_tipo").HasMaxLength(30).IsRequired()
             .HasComment("Código do tipo da unidade administradora copiado na criação: REITORIA, PRO_REITORIA, CENTRO, INSTITUTO, FACULDADE, DEPARTAMENTO, COORDENACAO, DIRETORIA, DIVISAO, NUCLEO ou OUTRO.");

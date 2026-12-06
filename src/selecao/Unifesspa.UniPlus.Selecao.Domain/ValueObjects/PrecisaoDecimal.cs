@@ -5,6 +5,15 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <summary>Confere se um decimal cabe na precisão declarada.</summary>
 public static class PrecisaoDecimal
 {
+    public const int DigitosDeEtapaEPrazo = 18;
+    public const int CasasDeEtapaEPrazo = 4;
+    public const int DigitosDaFracaoDeAtendimento = 5;
+    public const int CasasDaFracaoDeAtendimento = 4;
+    public static string LimiteDeEtapaEPrazo =>
+        $"{DigitosDeEtapaEPrazo - CasasDeEtapaEPrazo} dígitos inteiros e {CasasDeEtapaEPrazo} casas decimais";
+
+    public static int CasasDe(decimal valor) => (decimal.GetBits(valor)[3] >> 16) & 0xFF;
+
     public static bool Cabe(decimal? valor, int digitos, int casas)
     {
         if (valor is null)
@@ -18,7 +27,7 @@ public static class PrecisaoDecimal
             limite *= 10m;
         }
 
-        return (decimal.GetBits(valor.Value)[3] >> 16 & 0xFF) <= casas
+        return CasasDe(valor.Value) <= casas
             && valor.Value > -limite && valor.Value < limite;
     }
 

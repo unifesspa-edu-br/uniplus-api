@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Contratos;
 
 /// <summary>
 /// Os esquemas do documento de configuração viajam dentro do programa publicado. Sem eles, o documento OpenAPI da
@@ -13,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
 public sealed class EsquemaEmbutidoNoProgramaTests
 {
     private static readonly string PastaDosEsquemas =
-        Path.Join(AppContext.BaseDirectory, "Contratos", "selecao-configuracao", "v1");
+        LeituraDoEsquemaDeTeste.Pasta;
 
     [Fact(DisplayName = "Todo arquivo de esquema da pasta de contratos está embutido no programa, inclusive o documento raiz")]
     public void CadaArquivoDeEsquemaDaPastaDeContratosEstaEmbutido()

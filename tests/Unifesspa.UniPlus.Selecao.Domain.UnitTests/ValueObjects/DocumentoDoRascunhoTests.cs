@@ -48,6 +48,17 @@ public sealed class DocumentoDoRascunhoTests
         DocumentoDoRascunho.Criar(Conteudo, nome).IsSuccess.Should().BeTrue();
     }
 
+    [Fact]
+    public void Criar_NomeQueCresceNaNormalizacao_Recusa()
+    {
+        string nome = new string('1', 299) + "\u0344";
+        Result<DocumentoDoRascunho> resultado = DocumentoDoRascunho.Criar(Conteudo, nome);
+
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error!.Code.Should().Be(RascunhoDeProcessoSeletivoErrorCodes.NomeAcimaDoLimite);
+        resultado.Error.Message.Should().Contain(DocumentoDoRascunho.NomeMaxLength.ToString(System.Globalization.CultureInfo.InvariantCulture)).And.Contain("encurte").And.NotContain(nome);
+    }
+
     [Fact(DisplayName = "O nome acima do tamanho máximo é recusado")]
     public void Criar_NomeAcimaDoLimite_Recusa()
     {

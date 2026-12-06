@@ -26,18 +26,17 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
 {
+    public const int TipoDocumentoNomeMaxLength = 200;
     /// <summary>O tamanho de um código de dado (o mesmo do dado citado por uma condição de gatilho).</summary>
     public const int DadoComprovadoMaxLength = DadoDoCatalogo.CodigoMaxLength;
 
     public const string DadosComprovadosInvalidos = "DocumentoExigido.DadosComprovadosInvalidos";
-
     /// <summary>A exigência comprova um dado que nenhum formulário do processo coleta.</summary>
     public const string DadoComprovadoForaDoProcesso = "DocumentoExigido.DadoComprovadoForaDoProcesso";
 
     public ChaveLocal Chave { get; private set; }
 
     public Guid ProcessoSeletivoId { get; private set; }
-
     /// <summary>Fase do cronograma do mesmo processo em que o documento é exigido — NOT NULL.</summary>
     public Guid ExigidoNaFaseId { get; private set; }
 

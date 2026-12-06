@@ -16,6 +16,10 @@
     }
   },
   "$defs": {
+    "codigoDoTipoDeFase": {
+      "$ref": "comuns.schema.json#/$defs/codigoDeCadastro",
+      "maxLength": 60
+    },
     "fase": {
       "title": "Fase do cronograma",
       "description": "Uma fase do processo. A chave local e o tipo de fase são obrigatórios: as datas, a unidade e o resto podem faltar num rascunho.",
@@ -41,7 +45,7 @@
         "tipoFaseCodigo": {
           "title": "Tipo de fase",
           "description": "Código do tipo de fase no catálogo de tipos de fase, por exemplo INSCRICAO ou RESULTADO_FINAL.",
-          "$ref": "comuns.schema.json#/$defs/codigoDeCadastro"
+          "$ref": "#/$defs/codigoDoTipoDeFase"
         },
         "tipoFaseNome": {
           "title": "Nome do tipo de fase",

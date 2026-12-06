@@ -18171,6 +18171,7 @@
             "readOnly": true
           },
           "versao": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Vers\u00E3o",
             "description": "N\u00FAmero da vers\u00E3o do processo que foi exportada, a partir de 1. N\u00E3o existe no rascunho. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o e definido pela publica\u00E7\u00E3o.",
             "type": "integer",
@@ -18532,18 +18533,21 @@
             "readOnly": true
           },
           "integrantes": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Integrantes titulares",
             "description": "N\u00FAmero de titulares da banca.",
             "type": "integer",
             "minimum": 0
           },
           "suplentes": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Suplentes",
             "description": "N\u00FAmero de suplentes da banca.",
             "type": "integer",
             "minimum": 0
           },
           "quorum": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Qu\u00F3rum",
             "description": "N\u00FAmero m\u00EDnimo de votos para decidir. S\u00F3 quando h\u00E1 vota\u00E7\u00E3o: no colegiado ou no ato individual que julga o recurso.",
             "type": "integer",
@@ -18619,13 +18623,13 @@
             "title": "N\u00FAmero da chamada",
             "description": "N\u00FAmero da chamada do processo, a partir de 1 e declarado uma s\u00F3 vez. O esquema n\u00E3o o exige: a chamada sem n\u00FAmero \u00E9 recusada pelo dom\u00EDnio. O limite superior \u00E9 o do inteiro de 32 bits; a confer\u00EAncia da presen\u00E7a, do menor valor e da repeti\u00E7\u00E3o \u00E9 do dom\u00EDnio.",
             "type": "integer",
-            "maximum": 2147483647
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits"
           },
           "pessoasDaReservaPorVaga": {
             "title": "Pessoas da reserva por vaga",
             "description": "Quantas pessoas da reserva a chamada convoca por vaga, al\u00E9m de quem ocupa a vaga. Zero \u00E9 a chamada sem reserva. O limite superior \u00E9 o do inteiro de 32 bits; a confer\u00EAncia de que a quantidade n\u00E3o \u00E9 negativa \u00E9 do dom\u00EDnio.",
             "type": "integer",
-            "maximum": 2147483647
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits"
           },
           "participacaoDaReserva": {
             "title": "Participa\u00E7\u00E3o da reserva",
@@ -18660,12 +18664,14 @@
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsReferenciaDeRegra"
           },
           "casasArredondamento": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Casas de arredondamento",
             "description": "Casas decimais da nota arredondada. Ausente quando a classifica\u00E7\u00E3o \u00E9 importada.",
             "type": "integer",
             "minimum": 1
           },
           "escalaNotaFinal": {
+            "maximum": 99999.9999,
             "title": "Escala da nota final",
             "description": "Escala em que a nota final \u00E9 publicada: 10, 100, 1000. S\u00F3 se aplica ao c\u00E1lculo local.",
             "type": "number",
@@ -18809,6 +18815,7 @@
                   }
                 },
                 "quantidadeMinimaDeEscolhas": {
+                  "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
                   "title": "Quantidade m\u00EDnima de escolhas",
                   "description": "Quantidade m\u00EDnima de op\u00E7\u00F5es que podem ser escolhidas.",
                   "type": [
@@ -18817,6 +18824,7 @@
                   ]
                 },
                 "quantidadeMaximaDeEscolhas": {
+                  "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
                   "title": "Quantidade m\u00E1xima de escolhas",
                   "description": "Quantidade m\u00E1xima de op\u00E7\u00F5es que podem ser escolhidas.",
                   "type": [
@@ -18926,6 +18934,12 @@
           "SEM_EFEITO_NO_RESULTADO"
         ]
       },
+      "DocumentoDaConfiguracaoComunsDecimalDeEtapaEPrazo": {
+        "title": "N\u00FAmero decimal de etapa e prazo",
+        "description": "N\u00FAmero com at\u00E9 quatro casas decimais e no m\u00E1ximo 99.999.999.999.999,9999, as medidas da coluna do banco que o grava.",
+        "multipleOf": 0.0001,
+        "maximum": 99999999999999.9999
+      },
       "DocumentoDaConfiguracaoComunsIdentificadorDaConta": {
         "title": "Identificador da conta",
         "description": "Identificador da conta da pessoa no Uni\u002B, texto opaco e est\u00E1vel que o provedor de identidade atribui (o sub do token). Nunca \u00E9 CPF, e-mail, telefone nem nome, e quem o escreve n\u00E3o o monta a partir deles. O esquema s\u00F3 descreve a forma: n\u00E3o exige nem pro\u00EDbe a forma de UUID e recusa o texto vazio, o que tem espa\u00E7o nas pontas e o que passa de 255 caracteres. Que o valor \u00E9 uma conta existente \u00E9 confer\u00EAncia do dom\u00EDnio contra o cadastro de assinantes, que recusa o c\u00F3digo desconhecido pela posi\u00E7\u00E3o.",
@@ -18940,6 +18954,11 @@
         "type": "string",
         "format": "date-time",
         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$"
+      },
+      "DocumentoDaConfiguracaoComunsInteiroDe32Bits": {
+        "title": "N\u00FAmero inteiro de 32 bits",
+        "description": "N\u00FAmero inteiro at\u00E9 2.147.483.647, o maior valor que a coluna do banco comporta.",
+        "maximum": 2147483647
       },
       "DocumentoDaConfiguracaoComunsProcedimentoDeRecurso": {
         "title": "Procedimento de recurso",
@@ -19009,7 +19028,7 @@
             "title": "Prazo de interposi\u00E7\u00E3o",
             "description": "Quantidade de unidades do prazo para recorrer, com at\u00E9 quatro casas decimais.",
             "type": "number",
-            "multipleOf": 0.0001
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsDecimalDeEtapaEPrazo"
           },
           "prazoUnidade": {
             "title": "Unidade do prazo",
@@ -19043,7 +19062,7 @@
             "title": "Prazo da 2\u00AA inst\u00E2ncia",
             "description": "Quantidade de unidades do prazo para recorrer em 2\u00AA inst\u00E2ncia, com at\u00E9 quatro casas decimais. Obrigat\u00F3rio quando o recurso admite inst\u00E2ncia superior e recusado quando n\u00E3o admite.",
             "type": "number",
-            "multipleOf": 0.0001
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsDecimalDeEtapaEPrazo"
           },
           "prazoSegundaInstanciaUnidade": {
             "title": "Unidade do prazo da 2\u00AA inst\u00E2ncia",
@@ -19449,6 +19468,10 @@
           }
         }
       },
+      "DocumentoDaConfiguracaoCronogramaCodigoDoTipoDeFase": {
+        "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsCodigoDeCadastro",
+        "maxLength": 60
+      },
       "DocumentoDaConfiguracaoCronogramaFase": {
         "title": "Fase do cronograma",
         "description": "Uma fase do processo. A chave local e o tipo de fase s\u00E3o obrigat\u00F3rios: as datas, a unidade e o resto podem faltar num rascunho.",
@@ -19474,7 +19497,7 @@
           "tipoFaseCodigo": {
             "title": "Tipo de fase",
             "description": "C\u00F3digo do tipo de fase no cat\u00E1logo de tipos de fase, por exemplo INSCRICAO ou RESULTADO_FINAL.",
-            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsCodigoDeCadastro"
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoCronogramaCodigoDoTipoDeFase"
           },
           "tipoFaseNome": {
             "title": "Nome do tipo de fase",
@@ -19749,6 +19772,7 @@
         "additionalProperties": false,
         "properties": {
           "idadeMinima": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Idade m\u00EDnima",
             "description": "Idade m\u00EDnima, em anos, para valer a prefer\u00EAncia.",
             "type": "integer",
@@ -19814,6 +19838,7 @@
             "maxLength": 50
           },
           "vagasOfertadasBase": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Vagas ofertadas base",
             "description": "N\u00FAmero de vagas que a oferta tem antes da distribui\u00E7\u00E3o por modalidade. Maior que zero.",
             "type": "integer",
@@ -19932,6 +19957,7 @@
             }
           },
           "totalDeVagasDoEdital": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Total de vagas do edital",
             "description": "Soma das vagas do quadro. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o.",
             "type": "integer",
@@ -20017,6 +20043,7 @@
             "maxLength": 60
           },
           "quantidadeDeclarada": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Quantidade declarada",
             "description": "Quantidade de vagas que o edital fixa para a modalidade. Nula ou ausente quando o sistema a calcula.",
             "type": [
@@ -20057,6 +20084,7 @@
             "maxLength": 60
           },
           "quantidade": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Quantidade",
             "description": "Vagas da modalidade no quadro.",
             "type": "integer",
@@ -20378,25 +20406,25 @@
             "title": "Peso",
             "description": "Peso da etapa na nota final, com at\u00E9 quatro casas decimais.",
             "type": "number",
-            "multipleOf": 0.0001
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsDecimalDeEtapaEPrazo"
           },
           "notaMinima": {
             "title": "Nota m\u00EDnima",
             "description": "Nota m\u00EDnima para n\u00E3o ser eliminado, com at\u00E9 quatro casas decimais.",
             "type": "number",
-            "multipleOf": 0.0001
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsDecimalDeEtapaEPrazo"
           },
           "notaMaxima": {
             "title": "Nota m\u00E1xima",
             "description": "Nota m\u00E1xima da etapa, com at\u00E9 quatro casas decimais.",
             "type": "number",
-            "multipleOf": 0.0001
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsDecimalDeEtapaEPrazo"
           },
           "passoDoLancamento": {
             "title": "Passo do lan\u00E7amento",
             "description": "Menor varia\u00E7\u00E3o aceita no lan\u00E7amento da nota, com at\u00E9 quatro casas decimais.",
             "type": "number",
-            "multipleOf": 0.0001
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsDecimalDeEtapaEPrazo"
           },
           "formaDeAvaliacao": {
             "title": "Forma de avalia\u00E7\u00E3o",
@@ -20536,7 +20564,7 @@
             "title": "Pontua\u00E7\u00E3o m\u00E1xima",
             "description": "Pontua\u00E7\u00E3o m\u00E1xima do item, com at\u00E9 quatro casas decimais.",
             "type": "number",
-            "multipleOf": 0.0001
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsDecimalDeEtapaEPrazo"
           }
         }
       },
@@ -20789,6 +20817,7 @@
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoExigenciasFormatosPermitidos"
           },
           "tamanhoMaximoBytes": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Tamanho m\u00E1ximo",
             "description": "Tamanho m\u00E1ximo do arquivo, em bytes, para os formatos sem limite pr\u00F3prio.",
             "type": "integer",
@@ -20817,7 +20846,7 @@
                 "title": "Formato",
                 "description": "Formato do arquivo do modelo.",
                 "type": "string",
-                "maxLength": 30
+                "maxLength": 4
               },
               "formatoRotulo": {
                 "title": "R\u00F3tulo do formato",
@@ -20882,6 +20911,7 @@
                   "readOnly": true
                 },
                 "tamanhoMaximoBytesMax": {
+                  "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
                   "title": "Tamanho m\u00E1ximo",
                   "description": "Tamanho m\u00E1ximo do arquivo nesse formato, em bytes.",
                   "type": "integer",
@@ -20913,6 +20943,7 @@
             "readOnly": true
           },
           "valor": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Valor",
             "description": "Quantidade de unidades do prazo.",
             "type": "integer",
@@ -21249,6 +21280,7 @@
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoItemDoFormularioCodigoLocal"
           },
           "ordem": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Ordem",
             "description": "Posi\u00E7\u00E3o de apresenta\u00E7\u00E3o, a partir de 0, \u00FAnica no formul\u00E1rio entre itens e grupos.",
             "type": "integer",
@@ -21261,12 +21293,14 @@
             "maxLength": 300
           },
           "minimo": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "M\u00EDnimo de ocorr\u00EAncias",
             "description": "Menor n\u00FAmero de ocorr\u00EAncias aceito.",
             "type": "integer",
             "minimum": 0
           },
           "maximo": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "M\u00E1ximo de ocorr\u00EAncias",
             "description": "Maior n\u00FAmero de ocorr\u00EAncias aceito. Nulo ou ausente: sem teto.",
             "type": [
@@ -21419,6 +21453,7 @@
             "maxLength": 80
           },
           "versaoNumero": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Vers\u00E3o do termo",
             "description": "N\u00FAmero da vers\u00E3o publicada do termo, a partir de 1.",
             "type": "integer",
@@ -21695,6 +21730,7 @@
             ]
           },
           "ordem": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Ordem",
             "description": "Posi\u00E7\u00E3o de apresenta\u00E7\u00E3o, a partir de 0. \u00DAnica no formul\u00E1rio entre itens e grupos; o subitem tem ordem pr\u00F3pria dentro do grupo.",
             "type": "integer",
@@ -21910,6 +21946,7 @@
             "maxLength": 1000
           },
           "versaoDoEditalDeEntrada": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Vers\u00E3o do edital de entrada",
             "description": "N\u00FAmero da vers\u00E3o do edital em que o motivo entrou: 1 no rascunho, e a vers\u00E3o seguinte \u00E0 base na sess\u00E3o de retifica\u00E7\u00E3o. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o.",
             "type": "integer",
@@ -22139,6 +22176,7 @@
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsChave"
           },
           "quantidadeMinima": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Quantidade m\u00EDnima",
             "description": "Na regra de documento, quantidade de apresenta\u00E7\u00F5es exigidas, at\u00E9 366; no grupo, quantidade m\u00EDnima de itens cumpridos.",
             "type": "integer",

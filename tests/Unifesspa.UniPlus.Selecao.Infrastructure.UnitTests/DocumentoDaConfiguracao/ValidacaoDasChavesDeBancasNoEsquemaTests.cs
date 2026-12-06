@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
 
-public sealed class ChavesDasBancasNoDocumentoTests
+public sealed class ValidacaoDasChavesDeBancasNoEsquemaTests
 {
     private static readonly LeituraDoDocumentoDaConfiguracao Leitura = new(new EsquemaDoDocumentoDaConfiguracao());
 

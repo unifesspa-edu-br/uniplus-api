@@ -198,6 +198,7 @@
           "$ref": "item-do-formulario.schema.json#/$defs/codigoLocal"
         },
         "ordem": {
+          "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
           "title": "Ordem",
           "description": "Posição de apresentação, a partir de 0, única no formulário entre itens e grupos.",
           "type": "integer",
@@ -210,12 +211,14 @@
           "maxLength": 300
         },
         "minimo": {
+          "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
           "title": "Mínimo de ocorrências",
           "description": "Menor número de ocorrências aceito.",
           "type": "integer",
           "minimum": 0
         },
         "maximo": {
+          "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
           "title": "Máximo de ocorrências",
           "description": "Maior número de ocorrências aceito. Nulo ou ausente: sem teto.",
           "type": [
@@ -292,6 +295,7 @@
           "maxLength": 80
         },
         "versaoNumero": {
+          "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
           "title": "Versão do termo",
           "description": "Número da versão publicada do termo, a partir de 1.",
           "type": "integer",

@@ -18,7 +18,6 @@ using Unifesspa.UniPlus.Regras.Formularios;
 /// </summary>
 public sealed class TermoExigidoFormularioConfiguration : IEntityTypeConfiguration<TermoExigidoFormulario>
 {
-    private const int NomeMaxLength = 200;
     private const int TextoMaxLength = 20_000;
     private const int BaseLegalMaxLength = 500;
     private const int HashMaxLength = 64;
@@ -44,7 +43,7 @@ public sealed class TermoExigidoFormularioConfiguration : IEntityTypeConfigurati
         builder.Property(t => t.VersaoId).IsRequired();
         builder.Property(t => t.TermoCodigo).HasMaxLength(TermoExigidoFormulario.TermoCodigoMaxLength).IsRequired();
         builder.Property(t => t.VersaoNumero).IsRequired();
-        builder.Property(t => t.Nome).HasMaxLength(NomeMaxLength).IsRequired();
+        builder.Property(t => t.Nome).HasMaxLength(TermoExigidoFormulario.NomeMaxLength).IsRequired();
         builder.Property(t => t.Texto).HasMaxLength(TextoMaxLength).IsRequired();
         builder.Property(t => t.BaseLegal).HasMaxLength(BaseLegalMaxLength).IsRequired();
         builder.Property(t => t.HashVersao).HasMaxLength(HashMaxLength).IsRequired();

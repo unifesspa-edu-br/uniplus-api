@@ -61,7 +61,10 @@ public static class CausasDaForma
         Causa(ponteiro, DocumentoDaConfiguracaoErrorCodes.TipoInvalido, $"O valor deve ser do tipo {tipoEsperado}.");
 
     public static FieldError ValorInvalido(string ponteiro, string regra) =>
-        Causa(ponteiro, DocumentoDaConfiguracaoErrorCodes.ValorInvalido, $"O valor é inválido: {regra}.");
+        ValorInvalidoComMensagem(ponteiro, $"O valor é inválido: {regra}.");
+
+    public static FieldError ValorInvalidoComMensagem(string ponteiro, string mensagem) =>
+        Causa(ponteiro, DocumentoDaConfiguracaoErrorCodes.ValorInvalido, mensagem);
 
     public static FieldError CaractereNuloNoValor(string ponteiro) =>
         ValorInvalido(ponteiro, SemCaractereNulo);

@@ -42,6 +42,13 @@ internal static class ModeloDaSelecao
             .DistinctBy(static c => c.Nome)];
     }
 
+    public static IProperty PropriedadeDaColuna(string tabela, string coluna)
+    {
+        StoreObjectIdentifier objeto = StoreObjectIdentifier.Table(tabela, "selecao");
+        return Montado.Value.GetEntityTypes().SelectMany(static entidade => entidade.GetProperties())
+            .First(propriedade => propriedade.GetColumnName(objeto) == coluna);
+    }
+
     /// <summary>O índice da tabela pelo nome que ele tem no banco, com as colunas que ele cobre.</summary>
     public static IndiceDoModelo Indice(string tabela, string nome)
     {

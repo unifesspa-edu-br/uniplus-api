@@ -16,7 +16,7 @@ public sealed record ItemDeAvaliacaoDeclarado(Guid? Id, string Rotulo, decimal P
 
     public IEnumerable<FieldError> RecusasDaPontuacao(string campo, decimal? passoDoLancamento)
     {
-        if (PrecisaoDecimal.Recusa(PontuacaoMaxima, 18, 4, campo, "A pontuação máxima do item deve ter no máximo 14 dígitos inteiros e 4 casas decimais.") is { } recusa)
+        if (PrecisaoDecimal.Recusa(PontuacaoMaxima, PrecisaoDecimal.DigitosDeEtapaEPrazo, PrecisaoDecimal.CasasDeEtapaEPrazo, campo, $"A pontuação máxima do item deve ter no máximo {PrecisaoDecimal.LimiteDeEtapaEPrazo}.") is { } recusa)
         {
             yield return recusa;
         }

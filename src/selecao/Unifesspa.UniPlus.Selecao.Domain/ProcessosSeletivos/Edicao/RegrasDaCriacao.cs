@@ -48,9 +48,9 @@ internal static class RegrasDaCriacao
 
     private static void ConferirNome(string nome)
     {
-        if (nome.Trim().Length > DocumentoDoRascunho.NomeMaxLength)
+        if (!DocumentoDoRascunho.NomeCabe(nome))
         {
-            throw new ArgumentException("O nome do processo seletivo não pode passar de 300 caracteres.", nameof(nome));
+            throw new ArgumentException(DocumentoDoRascunho.MensagemDeNomeAcimaDoLimite, nameof(nome));
         }
     }
 }

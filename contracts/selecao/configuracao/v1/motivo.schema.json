@@ -84,6 +84,7 @@
       "maxLength": 1000
     },
     "versaoDoEditalDeEntrada": {
+      "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
       "title": "Versão do edital de entrada",
       "description": "Número da versão do edital em que o motivo entrou: 1 no rascunho, e a versão seguinte à base na sessão de retificação. Campo só de leitura: ignorado na importação.",
       "type": "integer",

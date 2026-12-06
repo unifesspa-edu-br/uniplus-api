@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 
 using Domain.Entities;
 using Domain.Enums;
+using Domain.ValueObjects;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -20,7 +21,7 @@ public sealed class ProcessoSeletivoConfiguration : IEntityTypeConfiguration<Pro
     /// congela — quem o copia referencia esta constante, porque uma cópia mais curta recusa um
     /// cadastro legítimo no ponto em que já não há quem responda.
     /// </summary>
-    internal const int NomeMaxLength = 300;
+    internal const int NomeMaxLength = DocumentoDoRascunho.NomeMaxLength;
 
     private const int ReferenciaTemporalDadosTipoMaxLength = 20;
 

@@ -21,6 +21,8 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </remarks>
 public sealed class ModalidadeSelecionada : EntityBase
 {
+    public const int NomeMaxLength = 200;
+
     public Guid ConfiguracaoDistribuicaoVagasId { get; private set; }
     public Guid ModalidadeOrigemId { get; private set; }
     public string Codigo { get; private set; } = string.Empty;
