@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Configuracao.Infrastructure;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
@@ -43,6 +44,7 @@ public static class ConfiguracaoInfrastructureRegistration
 
     private static void AdicionarRepositoriosDosDocumentosEDoAtendimento(IServiceCollection services)
     {
+        services.AddScoped<IModeloDeDocumentoRepository, ModeloDeDocumentoRepository>();
         services.AddScoped<ITipoDocumentoRepository, TipoDocumentoRepository>();
         services.AddScoped<ICategoriaDocumentoRepository, CategoriaDocumentoRepository>();
         services.AddScoped<ICondicaoAtendimentoRepository, CondicaoAtendimentoRepository>();

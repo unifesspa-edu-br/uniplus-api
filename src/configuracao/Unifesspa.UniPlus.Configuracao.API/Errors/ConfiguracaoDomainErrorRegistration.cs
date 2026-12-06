@@ -24,6 +24,7 @@ internal sealed class ConfiguracaoDomainErrorRegistration : IDomainErrorRegistra
         .. ReferenciaReservaDemograficaErrorMappings.Todos,
         .. PesoAreaEnemErrorMappings.Todos,
         .. TipoDocumentoErrorMappings.Todos,
+        .. ModeloDeDocumentoErrorMappings.Todos,
         .. CategoriaDocumentoErrorMappings.Todos,
         .. CondicaoAtendimentoErrorMappings.Todos,
         .. RecursoAcessibilidadeErrorMappings.Todos,

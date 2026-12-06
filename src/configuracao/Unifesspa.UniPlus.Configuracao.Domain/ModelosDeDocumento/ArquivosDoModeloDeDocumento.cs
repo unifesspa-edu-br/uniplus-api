@@ -1,0 +1,9 @@
+namespace Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
+
+using Unifesspa.UniPlus.Configuracao.Domain.Enums;
+
+internal static class ArquivosDoModeloDeDocumento
+{
+    internal static bool FormatoOcupado(IEnumerable<ArquivoDoModeloDeDocumento> arquivos, FormatoDoArquivoDoModelo formato) =>
+        arquivos.Any(a => a.Formato == formato && a.Situacao == SituacaoDoArquivoDoModelo.Confirmado);
+}

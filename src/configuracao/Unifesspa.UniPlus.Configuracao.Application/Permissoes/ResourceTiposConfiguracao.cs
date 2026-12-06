@@ -43,6 +43,9 @@ public static class ResourceTiposConfiguracao
     /// <summary>Tipo <c>peso-area-enem</c>.</summary>
     public const string PesoAreaEnem = "peso-area-enem";
 
+    /// <summary>Tipo <c>modelo-documento</c>.</summary>
+    public const string ModeloDocumento = "modelo-documento";
+
     /// <summary>Tipo <c>modelo-formulario</c>.</summary>
     public const string ModeloFormulario = "modelo-formulario";
 

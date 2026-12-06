@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Configuracao.API;
 using System.Diagnostics.CodeAnalysis;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Selecao.Contracts;
@@ -37,6 +38,7 @@ public static class ConfiguracaoCodegenRegistration
         // implementação é internal — o codegen do Wolverine não a instancia
         // diretamente, então o service location é o opt-in sancionado (ADR-0098),
         // mesmo mecanismo dos readers cross-módulo consumidos pela Seleção.
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IModeloDeDocumentoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDadoCandidatoDoCatalogoReader>();
 
         // A escrita do modelo de formulário confere os termos e o tipo de processo pelos mesmos

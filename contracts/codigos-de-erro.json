@@ -1802,6 +1802,96 @@
       "titulo": "Não é possível remover uma modalidade referenciada por outra modalidade ativa"
     },
     {
+      "codigo": "uniplus.configuracao.modelo_documento.arquivo_nao_encontrado",
+      "status": 404,
+      "titulo": "Arquivo do modelo não encontrado"
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.contem_macro",
+      "status": 422,
+      "titulo": "Arquivo com macro"
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.conteudo_diverge_do_formato",
+      "status": 422,
+      "titulo": "Conteúdo diferente do formato"
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.descricao_tamanho",
+      "status": 422,
+      "titulo": "Descrição do modelo muito longa"
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.formato_ja_existe_no_modelo",
+      "status": 409,
+      "titulo": "O modelo já tem arquivo neste formato"
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.formato_nao_aceito",
+      "status": 422,
+      "titulo": "Formato de arquivo não aceito"
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.nao_encontrado",
+      "status": 404,
+      "titulo": "Modelo de documento não encontrado"
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.nome_arquivo_invalido",
+      "status": 422,
+      "titulo": "Nome de arquivo inválido"
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.nome_obrigatorio",
+      "status": 422,
+      "titulo": "Nome do modelo obrigatório"
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.nome_tamanho",
+      "status": 422,
+      "titulo": "Nome do modelo muito longo"
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.objeto_nao_encontrado",
+      "status": 422,
+      "titulo": "Arquivo ainda não enviado"
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.sem_arquivo_confirmado",
+      "status": 422,
+      "titulo": "Modelo sem arquivo confirmado"
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.status_invalido_para_confirmacao",
+      "status": 422,
+      "titulo": "Envio não pode ser confirmado"
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.tamanho_excedido",
+      "status": 422,
+      "titulo": "Arquivo acima do tamanho máximo"
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.tipo_de_modelo_ativo_nao_muda",
+      "status": 422,
+      "titulo": "Tipo de modelo ativo não pode mudar"
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.tipo_documento_inexistente",
+      "status": 422,
+      "titulo": "Tipo de documento inexistente"
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.tipo_documento_obrigatorio",
+      "status": 422,
+      "titulo": "Tipo de documento obrigatório"
+    },
+    {
+      "codigo": "uniplus.configuracao.modelo_documento.ultimo_arquivo_de_modelo_ativo",
+      "status": 422,
+      "titulo": "Último arquivo de modelo ativo"
+    },
+    {
       "codigo": "uniplus.configuracao.modelo_formulario.abrangencia_desconhecida",
       "status": 422,
       "titulo": "Abrangência da base legal desconhecida"
