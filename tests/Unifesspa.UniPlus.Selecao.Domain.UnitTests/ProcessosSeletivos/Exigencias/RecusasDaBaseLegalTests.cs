@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDosDocumentosExigidosDoProcessoSeletivo;
@@ -27,8 +28,7 @@ public sealed class RecusasDaBaseLegalTests
     private static ConfiguracaoDeclarada Configuracao(DocumentoExigido[] documentos, params RegraDeComprovacao[] regras)
     {
         ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
-        return new(original.Identidade, original.Cronograma, original.Avaliacao, original.Vagas,
-            new ExigenciasDeclaradas(documentos, regras), original.Coleta, original.DivulgacaoETaxa);
+        return original.ComExigencias(new ExigenciasDeclaradas(documentos, regras));
     }
 
     [Fact]

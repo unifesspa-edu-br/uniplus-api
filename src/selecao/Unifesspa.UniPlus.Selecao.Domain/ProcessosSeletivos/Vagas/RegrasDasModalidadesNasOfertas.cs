@@ -49,5 +49,4 @@ internal static class RegrasDasModalidadesNasOfertas
             .Select(static ocorrencia => new FieldError(ocorrencia.Campo, new DomainError(
                 ProcessoSeletivoErrorCodes.RegraDeAplicabilidadeDivergente,
                 $"A modalidade {ocorrencia.Modalidade.CodigoENome} foi gravada com regras de aplicabilidade diferentes entre cursos. Grave a distribuição de vagas de novo para todos os cursos.")))];
-
 }

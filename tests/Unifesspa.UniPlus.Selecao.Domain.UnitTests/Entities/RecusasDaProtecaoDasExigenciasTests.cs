@@ -21,59 +21,14 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDoc
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDaProtecaoDasExigencias;
+
 public sealed class RecusasDaProtecaoDasExigenciasTests
 {
-    private const string DadoSensivel = "TIPO_DEFICIENCIA";
-    private const string DadoPessoal = "RENDA_PER_CAPITA";
-
-    private static readonly FormatosPermitidos Qualquer = FormatosPermitidos.Criar(true, null).Value!;
-
-    private static FaseCronograma Inscricao() => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
-        OrigensDoTipoDeFaseDeTeste.Da(
-            Guid.CreateVersion7(), "INSCRICAO", OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false),
-        new DecisoesDeCronogramaDaFase(
-            1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase(Produtos: [ProdutoDaFase.Criar("INSCRICAO", PapelDaPublicacaoPrevista.Definitivo)], RegraRecurso: null),
-        bancasRequeridas: []).Value!;
-
-    private static DadoColetado Dado(string codigo, int ordem, string classificacao) =>
-        DadoColetadoDeTeste.Coletando(codigo, ordem).ComObrigatoriedade(Obrigatoriedade.Sempre).ComClassificacao(classificacao).Construir();
-
-    private static DocumentoExigido Exigencia(
-        Guid faseId, string tipo, ClassificacaoDeProtecao protecao, string[]? comprova = null, CondicaoGatilho[]? gatilho = null) =>
-        new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
-            .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), tipo, tipo, "SAUDE", ProtecaoDoDocumentoDeTeste.De(protecao)))
-            .ComMomento(new MomentoDaExigencia(faseId, null, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao)))
-            .ComAplicabilidade(new AplicabilidadeDaExigencia(gatilho is { Length: > 0 } ? Aplicabilidade.Condicional : Aplicabilidade.Geral, gatilho ?? []))
-            .ComIndeferimento(new IndeferimentoDoDocumento(true, null, []))
-            .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
-            .ComDados(comprova)
-            .Criar().Value!;
-
-    private static ProcessoSeletivo Processo(params Func<Guid, DocumentoExigido>[] exigencias)
-    {
-        FaseCronograma inscricao = Inscricao();
-        ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: inscricao);
-        processo.DefinirItens([Dado(DadoSensivel, 0, "SENSIVEL")]).IsSuccess.Should().BeTrue();
-        processo.DefinirDocumentosExigidos(
-            [.. exigencias.Select((e, i) => RegraDeComprovacao.CriarRegraDeDocumento(e(inscricao.Id), i).Value!)])
-            .IsSuccess.Should().BeTrue();
-        return processo;
-    }
-
-    /// <summary>O catálogo como a publicação o lê: a renda per capita é derivada, e nenhum formulário a coleta.</summary>
-    private static readonly Dictionary<string, ClassificacaoDeProtecao> Catalogo = new(StringComparer.Ordinal)
-    {
-        [DadoSensivel] = ClassificacaoDeProtecao.Sensivel,
-        [DadoPessoal] = ClassificacaoDeProtecao.Pessoal,
-    };
-
-    private static readonly ProtecaoVigenteDasExigencias ComCatalogo = new(Catalogo, new Dictionary<Guid, ProtecaoDoDocumento>(), new HashSet<string>(), new HashSet<Guid>());
-
-
     [Fact]
     public void DadosForaDoProcesso_EmExigenciasDiferentes_DevolveTodasAsCausas()
     {
@@ -150,8 +105,7 @@ public sealed class RecusasDaProtecaoDasExigenciasTests
             ExigenciasLidasDeTeste.Exigencia(1, "z", tipo: ExigenciasLidasDeTeste.Residencia) with { DadosComprovados = ["FORA"] },
             ExigenciasLidasDeTeste.Exigencia(2, "a") with { DadosComprovados = [DadoSensivel] });
         ConfiguracaoDeclarada baseDaConfiguracao = Processo().Declaracao();
-        ConfiguracaoDeclarada configuracao = new(baseDaConfiguracao.Identidade, baseDaConfiguracao.Cronograma,
-            baseDaConfiguracao.Avaliacao, baseDaConfiguracao.Vagas, lidas.Exigencias, baseDaConfiguracao.Coleta, baseDaConfiguracao.DivulgacaoETaxa);
+        ConfiguracaoDeclarada configuracao = baseDaConfiguracao.ComExigencias(lidas.Exigencias);
         IEnumerable<FieldError> causas = ProtecaoDasExigencias.RecusasDoDadoComprovadoForaDoProcesso(configuracao, ComCatalogo)
             .Concat(ProtecaoDasExigencias.RecusasDaProtecaoDasExigencias(configuracao, ComCatalogo));
         PonteiroNoDocumento.Converter(causas, lidas.Origem).Select(c => c.Field).Should().Equal(

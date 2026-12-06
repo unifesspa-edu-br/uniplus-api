@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -95,6 +96,6 @@ public sealed class RecusasDeAssuntosMisturadosTests
         VagasDeclaradas vagas = new([Oferta([Ampla(), CotaDaLei("COTA_TESTE", PredicadoDnf.SemClausula), AcaoAfirmativa("ACAO_TESTE", PredicadoDnf.SemClausula)], OfertaCursoDeTeste.Medicina)],
             original.Vagas.OpcoesDeCurso, original.Vagas.AplicaFada, original.Vagas.Fada, original.Vagas.Cascata, original.Vagas.AtendimentoEspecializado);
         AvaliacaoDeclarada avaliacao = new(original.Avaliacao.Etapas, [PorArea(1, "FISICA")], ClassificacaoEnem());
-        return new(original.Identidade, original.Cronograma, avaliacao, vagas, original.Exigencias, coleta, original.DivulgacaoETaxa);
+        return original.ComAvaliacao(avaliacao).ComVagas(vagas).ComColeta(coleta);
     }
 }

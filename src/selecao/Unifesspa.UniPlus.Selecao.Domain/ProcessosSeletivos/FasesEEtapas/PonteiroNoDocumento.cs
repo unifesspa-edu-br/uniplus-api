@@ -134,11 +134,13 @@ public static class PonteiroNoDocumento
     private static string NomeNoDocumento(string campo, OrigemNoDocumento origem)
     {
         (string semIndices, List<string> indices) = SemIndices(campo, origem);
-        string nome = NoConceitoDaEtapa(semIndices) ? "etapas[]" : Nomes.GetValueOrDefault(semIndices, NomeDaListaRenomeada(semIndices));
+        string nome = NoConceitoDaEtapa(semIndices) ? "etapas[]" : NomeDaLista(semIndices);
         string comIndices = ComIndices(nome, indices);
 
         return semIndices.StartsWith(CronogramaDoProcesso.ListaDasFases, StringComparison.Ordinal) ? BlocoDoCronograma + comIndices : comIndices;
     }
+
+    private static string NomeDaLista(string semIndices) => Nomes.GetValueOrDefault(semIndices, NomeDaListaRenomeada(semIndices));
 
     private static string NomeDaListaRenomeada(string semIndices)
     {
@@ -211,7 +213,7 @@ public static class PonteiroNoDocumento
     {
         if (origem.TemLista(lista)) return lista;
         (string semIndices, List<string> indices) = SemIndices(lista, OrigemNoDocumento.Identidade);
-        return ComIndices(Nomes.GetValueOrDefault(semIndices, NomeDaListaRenomeada(semIndices)), indices);
+        return ComIndices(NomeDaLista(semIndices), indices);
     }
 
     private static string ComIndices(string nome, List<string> indices)

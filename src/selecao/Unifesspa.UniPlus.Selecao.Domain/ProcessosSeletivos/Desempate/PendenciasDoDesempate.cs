@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Desempate;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public static class PendenciasDoDesempate
@@ -13,5 +14,5 @@ public static class PendenciasDoDesempate
     internal static IReadOnlyList<FieldError> RecusasDosCriteriosDesempate(ConfiguracaoDeclarada configuracao) =>
         [.. RegrasDoDesempate.AnexarAreasAceitas(
             RegrasDoDesempate.ConverterViolacoesEmRecusas(RegrasDoDesempate.ConferirDesempatePorAreaParaPublicar(configuracao)), configuracao.Avaliacao.Classificacao)
-            .Select(static recusa => recusa.NoCaminhoDoItem("classificacao"))];
+            .Select(static recusa => recusa.NoCaminhoDoItem(DimensaoConformidade.Classificacao))];
 }

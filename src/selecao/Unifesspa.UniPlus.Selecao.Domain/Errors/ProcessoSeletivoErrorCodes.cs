@@ -6,6 +6,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
 /// </summary>
 public static class ProcessoSeletivoErrorCodes
 {
+    public const string ConformidadeInsuficiente = "ProcessoSeletivo.ConformidadeInsuficiente";
+
     public const string MunicipioDoFadaReferenciadoPorCondicaoViva = "ProcessoSeletivo.MunicipioDoFadaReferenciadoPorCondicaoViva";
 
     /// <summary>O processo seletivo pedido não existe; responde 404.</summary>

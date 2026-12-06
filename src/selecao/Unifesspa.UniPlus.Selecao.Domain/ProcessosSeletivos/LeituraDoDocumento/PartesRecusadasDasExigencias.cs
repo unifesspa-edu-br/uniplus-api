@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
@@ -14,7 +16,7 @@ internal static class PartesRecusadasDasExigencias
 
     internal static IEnumerable<ParteRecusada> DaExigencia(ExigenciaLida lida) =>
         lida.Recusas.Select(recusa => Parte(
-            ListaDasExigencias, lida.Chave, lida.PosicaoNoDocumento, recusa.NoCaminhoDoItem($"{ListaDasExigencias}[{lida.PosicaoNoDocumento}]")));
+            ListaDasExigencias, lida.Chave, lida.PosicaoNoDocumento, recusa.NoCaminhoDoItem(CaminhosDasExigencias.DaExigencia(lida.PosicaoNoDocumento))));
 
     internal static ParteRecusada DaRegra(int posicaoDaRaiz, FieldError recusa) => Parte(ListaDasRegras, null, posicaoDaRaiz, recusa);
 

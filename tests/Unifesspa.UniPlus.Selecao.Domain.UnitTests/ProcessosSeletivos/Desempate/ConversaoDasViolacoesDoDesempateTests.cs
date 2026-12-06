@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoDesempatePorAreaEnem;
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao.ConfiguracaoDeclaradaDeTeste;
 
 public sealed class ConversaoDasViolacoesDoDesempateTests
 {
@@ -19,7 +20,7 @@ public sealed class ConversaoDasViolacoesDoDesempateTests
     public void Recusas_AreaRepetidaEForaDoQuadro_GravacaoEPublicacaoConcordam()
     {
         CriterioDesempate[] criterios = [PorArea(1, "FISICA"), PorArea(2, "FISICA")];
-        ConfiguracaoDeclarada configuracao = ComCriterios(criterios);
+        ConfiguracaoDeclarada configuracao = ComCriterios(ClassificacaoEnem(), criterios);
         Result gravacao = RegrasDoDesempate.ConferirSubstituicao(configuracao, criterios);
         IReadOnlyList<FieldError> publicacao = PendenciasDoDesempate.RecusasDosCriteriosDesempate(configuracao);
 
@@ -35,17 +36,9 @@ public sealed class ConversaoDasViolacoesDoDesempateTests
     [Fact]
     public void Painel_AreaRepetidaEForaDoQuadro_MostraAsDuasFalhas()
     {
-        ConfiguracaoDeclarada configuracao = ComCriterios([PorArea(1, "FISICA"), PorArea(2, "FISICA")]);
+        ConfiguracaoDeclarada configuracao = ComCriterios(ClassificacaoEnem(), [PorArea(1, "FISICA"), PorArea(2, "FISICA")]);
         IReadOnlyList<ItemConformidade> painel = ItensDoDesempate.Avaliar(configuracao);
         painel.Single(static item => item.Codigo == "desempate_area_enem_citada_por_dois_criterios").Ok.Should().BeFalse();
         painel.Single(static item => item.Codigo == "desempate_area_enem_fora_do_quadro").Ok.Should().BeFalse();
-    }
-
-    private static ConfiguracaoDeclarada ComCriterios(CriterioDesempate[] criterios)
-    {
-        ConfiguracaoDeclarada raiz = ProcessoConformeFactory.Criar().Declaracao();
-        return new ConfiguracaoDeclarada(
-            raiz.Identidade, raiz.Cronograma, new AvaliacaoDeclarada(raiz.Avaliacao.Etapas, criterios, ClassificacaoEnem()),
-            raiz.Vagas, raiz.Exigencias, raiz.Coleta, raiz.DivulgacaoETaxa);
     }
 }

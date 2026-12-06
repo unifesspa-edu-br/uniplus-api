@@ -56,7 +56,7 @@ public static class PendenciasDosDados
         ConfiguracaoDerivacaoDado derivacao, int posicao, HashSet<string> universo, DadosDeModalidade? dados) =>
         derivacao.Regras.SelectMany((regra, indice) => regra.Condicoes.OrderBy(static condicao => condicao.Clausula)
             .Where(condicao => !universo.Contains(condicao.Dado)).DistinctBy(static condicao => condicao.Dado, StringComparer.Ordinal)
-            .Select(condicao => new FieldError($"coleta.calculosDosDados[{posicao}].regras[{indice}].quando[{condicao.Clausula}]",
+            .Select(condicao => new FieldError($"{PartesRecusadasDaColeta.ListaDosCalculos}[{posicao}].regras[{indice}].quando[{condicao.Clausula}]",
                 new DomainError(DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado,
                     $"A regra de cálculo do dado {NomeDoDado(derivacao.CodigoDado, dados)} cita um dado que o processo não coleta nem calcula. Inclua o dado citado na coleta ou retire a condição."), condicao.Dado)));
 
@@ -155,7 +155,7 @@ public static class PendenciasDosDados
         HashSet<string> municipios = [.. codigosDeMunicipio];
         return [.. configuracao.Coleta.Campos.Where(dado => dado.OrigemValores == OrigemValoresColeta.MunicipiosDoFada
             && ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, dado.DadoCodigo, municipios))
-            .Select(static dado => new FieldError("fada", new DomainError(
+            .Select(static dado => new FieldError(LeituraDoFada.Caminho, new DomainError(
                 ProcessoSeletivoErrorCodes.MunicipioDoFadaReferenciadoPorCondicaoViva,
                 $"Uma condição cita, no dado {dado.DadoCodigo} — {dado.Rotulo}, um município fora da área do Fator de Atenuação das Desigualdades de Acesso (FADA). Inclua o município na área ou corrija a condição."), dado.DadoCodigo))];
     }
