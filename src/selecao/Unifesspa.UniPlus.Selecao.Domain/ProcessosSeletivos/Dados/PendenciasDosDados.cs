@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -45,10 +46,7 @@ public static class PendenciasDosDados
         HashSet<string> universo = new(
             configuracao.Coleta.Itens.Select(static campo => campo.DadoCodigo)
                 .Concat(configuracao.DerivacoesEfetivas().Select(static derivacao => derivacao.CodigoDado)), StringComparer.Ordinal);
-        universo.UnionWith(configuracao.Origem.PartesRecusadas
-            .Where(static parte => parte.Chave is not null && (parte.Caminho == "coleta.calculosDosDados"
-                || parte.Caminho.StartsWith("formularios[", StringComparison.Ordinal) && parte.Caminho.EndsWith(".itens", StringComparison.Ordinal)))
-            .Select(static parte => parte.Chave!));
+        universo.UnionWith(PartesRecusadasDaColeta.DadosRecusados(configuracao.Origem));
         return [.. configuracao.Coleta.RegrasDerivacao.SelectMany((derivacao, posicao) =>
             RecusasDaDerivacao(derivacao, posicao, universo, dados))];
     }
@@ -158,7 +156,7 @@ public static class PendenciasDosDados
         return [.. configuracao.Coleta.Campos.Where(dado => dado.OrigemValores == OrigemValoresColeta.MunicipiosDoFada
             && ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, dado.DadoCodigo, municipios))
             .Select(static dado => new FieldError("fada", new DomainError(
-                "ProcessoSeletivo.MunicipioDoFadaReferenciadoPorCondicaoViva",
+                ProcessoSeletivoErrorCodes.MunicipioDoFadaReferenciadoPorCondicaoViva,
                 $"Uma condição cita, no dado {dado.DadoCodigo} — {dado.Rotulo}, um município fora da área do Fator de Atenuação das Desigualdades de Acesso (FADA). Inclua o município na área ou corrija a condição."), dado.DadoCodigo))];
     }
 

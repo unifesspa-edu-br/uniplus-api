@@ -27,11 +27,11 @@ public static class RegrasDaDistribuicaoDeVagas
         DadosDeModalidade dadosDeModalidade)
     {
         // O corpo é só a lista de ofertas; as opções são corrigidas em outra operação.
-        return [.. new[] { DistribuicaoVazia(distribuicao), OfertaDeCursoRepetida(distribuicao),
+        return [.. SemCampo(new[] { DistribuicaoVazia(distribuicao), OfertaDeCursoRepetida(distribuicao),
             HaAcaoQuandoIndeferidoDivergenteEntreOfertas(distribuicao) ? AcaoQuandoIndeferidoDivergente() : null }
-            .OfType<DomainError>().Select(static erro => new FieldError(null, erro)),
-            .. RegrasDasModalidadesNasOfertas.RegraDeAplicabilidadeDivergenteEntreOfertas(distribuicao)
-                .Select(static recusa => new FieldError(null, recusa.Error)),
+            .OfType<DomainError>()),
+            .. SemCampo(RegrasDasModalidadesNasOfertas.RegraDeAplicabilidadeDivergenteEntreOfertas(distribuicao)
+                .Select(static recusa => recusa.Error)),
             .. RecusasDasReferenciasEOpcoes(configuracao, distribuicao, dadosDeModalidade)];
     }
 
@@ -43,8 +43,11 @@ public static class RegrasDaDistribuicaoDeVagas
         DomainError? referencia = distribuicao.Count == 0 ? null : ModalidadeCitadaPorExigenciaViva(configuracao, dados, codigos);
         DomainError? opcoes = OpcoesDeCursoAcimaDasOfertas(configuracao.Vagas.OpcoesDeCurso.Numero, distribuicao.Count)
             ? ErroDeOpcoesDeCursoAcimaDasOfertas() : null;
-        return new[] { referencia, opcoes }.OfType<DomainError>().Select(static erro => new FieldError(null, erro));
+        return SemCampo(new[] { referencia, opcoes }.OfType<DomainError>());
     }
+
+    private static IEnumerable<FieldError> SemCampo(IEnumerable<DomainError> erros) =>
+        erros.Select(static erro => new FieldError(null, erro));
 
     internal static Result ConferirOpcoesDeCurso(ConfiguracaoDeclarada configuracao, int? numero)
     {
@@ -138,7 +141,7 @@ public static class RegrasDaDistribuicaoDeVagas
     }
 
     /// <summary>As modalidades ofertadas, uma por código, na ordem do código.</summary>
-    internal static List<ModalidadeSelecionada> ModalidadesOfertadas(ConfiguracaoDeclarada configuracao) =>
+    private static List<ModalidadeSelecionada> ModalidadesOfertadas(ConfiguracaoDeclarada configuracao) =>
         [.. configuracao.Vagas.DistribuicaoVagas
             .SelectMany(static d => d.Modalidades)
             .DistinctBy(static m => m.Codigo, StringComparer.Ordinal)

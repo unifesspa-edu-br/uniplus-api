@@ -13,6 +13,12 @@ internal static class PartesRecusadasDaColeta
     internal const string ListaDosFormularios = "formularios";
     internal const string ListaDosCalculos = "coleta.calculosDosDados";
 
+    internal static IEnumerable<string> DadosRecusados(OrigemNoDocumento origem) =>
+        origem.PartesRecusadas.SelectMany(static parte => parte.DadosDaParteRecusada.Concat(
+            parte.Chave is not null && (parte.Caminho == ListaDosCalculos
+                || parte.Caminho.StartsWith(ListaDosFormularios + "[", StringComparison.Ordinal)
+                && parte.Caminho.EndsWith(".itens", StringComparison.Ordinal)) ? [parte.Chave] : []));
+
     internal static IEnumerable<ParteRecusada> DosFormularios(IReadOnlyList<FormularioLido> formularios)
     {
         ArgumentNullException.ThrowIfNull(formularios);
@@ -43,8 +49,16 @@ internal static class PartesRecusadasDaColeta
             .. formulario.Termos.SelectMany(static termo => termo.Recusas.Select(recusa => recusa.NoCaminhoDoItem($"termos[{termo.PosicaoNoDocumento}]"))),
         ];
 
-        return causas.Select(causa => Parte(ListaDosFormularios, formulario.Codigo, formulario.PosicaoNoDocumento, causa.NoCaminhoDoItem(caminho)));
+        string[] dados = DadosDoFormulario(formulario);
+        return causas.Select(causa => Parte(ListaDosFormularios, formulario.Codigo, formulario.PosicaoNoDocumento,
+            causa.NoCaminhoDoItem(caminho)) with
+        { DadosDaParteRecusada = dados });
     }
+
+    private static string[] DadosDoFormulario(FormularioLido formulario) =>
+        [.. formulario.Itens.Select(static item => item.CodigoDoDado)
+            .Concat(formulario.Grupos.SelectMany(static grupo => grupo.Campos.Select(static campo => campo.CodigoDoDado)))
+            .Where(static codigo => !string.IsNullOrWhiteSpace(codigo)).Select(static codigo => codigo!)];
 
     private static IEnumerable<ParteRecusada> DasPartesDoFormularioAdotado(FormularioLido formulario, int canonica)
     {

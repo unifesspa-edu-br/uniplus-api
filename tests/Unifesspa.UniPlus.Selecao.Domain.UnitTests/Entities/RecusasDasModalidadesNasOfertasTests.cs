@@ -107,7 +107,7 @@ public sealed class RecusasDaExclusividadeEntreCotaEAcaoAfirmativaTests
         ConfiguracaoDeclarada configuracao = ApoioDasRecusasDeVagas.Configuracao(ApoioDasRecusasDeVagas.Ofertas(
             [Ampla(), CotaDaLei("Z", Exige((OpcaoPelasCotasDaLei.Dado, true))), CotaDaLei("A", Exige((OpcaoPelasCotasDaLei.Dado, true))), AcaoAfirmativa("X", PredicadoDnf.SemClausula)],
             [Ampla(), AcaoAfirmativa("X", PredicadoDnf.SemClausula)]));
-        IReadOnlyList<FieldError> recusas = ExclusividadeEntreCotaEAcaoAfirmativa.PendenciaDaExclusividadeEntreCotaEAcaoAfirmativa(configuracao);
+        IReadOnlyList<FieldError> recusas = ExclusividadeEntreCotaEAcaoAfirmativa.RecusasDaExclusividadeEntreCotaEAcaoAfirmativa(configuracao);
         recusas.Select(r => (r.Field, r.Error.Code)).Should().Equal(
             ("distribuicaoVagas[0].modalidadeIds[3]", ProcessoSeletivoErrorCodes.CotaEAcaoAfirmativaDerivaveisJuntas),
             ("distribuicaoVagas[0].modalidadeIds[3]", ProcessoSeletivoErrorCodes.CotaEAcaoAfirmativaDerivaveisJuntas));
@@ -126,7 +126,7 @@ public sealed class ConformidadeDasRecusasDeVagasTests
         RegrasDasModalidadesNasOfertas.RegraIncoerenteComANatureza(configuracao.Vagas.DistribuicaoVagas).Should().BeEmpty();
         RegrasDasModalidadesNasOfertas.RemanejamentoIncoerenteComANatureza(configuracao.Vagas.DistribuicaoVagas).Should().BeEmpty();
         RegrasDasModalidadesNasOfertas.RegraDeAplicabilidadeDivergenteEntreOfertas(configuracao.Vagas.DistribuicaoVagas).Should().BeEmpty();
-        ExclusividadeEntreCotaEAcaoAfirmativa.PendenciaDaExclusividadeEntreCotaEAcaoAfirmativa(configuracao).Should().BeEmpty();
+        ExclusividadeEntreCotaEAcaoAfirmativa.RecusasDaExclusividadeEntreCotaEAcaoAfirmativa(configuracao).Should().BeEmpty();
         ApoioDasRecusasDeVagas.Painel(configuracao, "modalidade_regra_incoerente_com_a_natureza").Should().BeTrue();
         ApoioDasRecusasDeVagas.Painel(configuracao, "modalidade_remanejamento_incoerente_com_a_natureza").Should().BeTrue();
         ApoioDasRecusasDeVagas.Painel(configuracao, "modalidade_regra_de_aplicabilidade_divergente").Should().BeTrue();

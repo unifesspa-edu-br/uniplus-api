@@ -45,7 +45,7 @@ public sealed class OrdemDasRecusasDasModalidadesTests
             [Ampla(), CotaDaLei("COTA_A", PredicadoDnf.SemClausula), AcaoAfirmativa("ACAO_A", PredicadoDnf.SemClausula)],
             [Ampla(), CotaDaLei("COTA_Z", PredicadoDnf.SemClausula), AcaoAfirmativa("ACAO_Z", PredicadoDnf.SemClausula)]))
             .ComOrigemDoDocumento(Origem());
-        IReadOnlyList<FieldError> recusas = ExclusividadeEntreCotaEAcaoAfirmativa.PendenciaDaExclusividadeEntreCotaEAcaoAfirmativa(configuracao);
+        IReadOnlyList<FieldError> recusas = ExclusividadeEntreCotaEAcaoAfirmativa.RecusasDaExclusividadeEntreCotaEAcaoAfirmativa(configuracao);
         recusas.Select(r => r.Field).Should().Equal("distribuicaoVagas[1].modalidadeIds[2]", "distribuicaoVagas[0].modalidadeIds[2]",
             "distribuicaoVagas[1].modalidadeIds[2]", "distribuicaoVagas[0].modalidadeIds[2]");
         recusas.Select(r => r.Error.Message).Should().SatisfyRespectively(

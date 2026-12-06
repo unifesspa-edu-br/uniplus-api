@@ -35,6 +35,8 @@ public sealed record ParteRecusada
         return new(campoDoBloco, null, 0, causa with { Field = PonteiroNoDocumento.Converter(causa.Field, OrigemNoDocumento.Identidade) });
     }
 
+    internal IReadOnlyList<string> DadosDaParteRecusada { get; init; } = [];
+
     public string Caminho { get; }
 
     public string? Chave { get; }

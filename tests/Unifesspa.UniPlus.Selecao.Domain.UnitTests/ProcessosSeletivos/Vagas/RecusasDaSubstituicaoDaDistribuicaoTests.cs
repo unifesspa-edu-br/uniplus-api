@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoProcessoSeletivoEmRascunho;
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados.ApoioDasModalidadesOfertadas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -28,17 +29,17 @@ public sealed class RecusasDaSubstituicaoDaDistribuicaoTests
     private static ConfiguracaoDistribuicaoVagas Oferta(Guid cursoId, params ModalidadeSelecionada[] modalidades)
     {
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(cursoId,
-            new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 10, PercentualDaReservaLegal = 1m,
+            new DistribuicaoDeVagasDeclarada
+            {
+                VagasOfertadasBase = 11,
+                PercentualDaReservaLegal = 1m,
                 RegraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)),
-                Modalidades = [.. modalidades, Ampla()] },
+                Modalidades = [.. modalidades, Ampla()]
+            },
             new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
         resultado.IsSuccess.Should().BeTrue(string.Join(", ", resultado.Errors.Select(static erro => erro.Error.Message)));
         return resultado.Value!;
     }
-
-    private static ModalidadeSelecionada Ampla() => ModalidadeSelecionada.Criar(
-        ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas)
-            with { BaseLegal = "base legal" }, 9).Value!;
 
     private static Result Conferir(IReadOnlyList<ConfiguracaoDistribuicaoVagas> ofertas, int? opcoesDeCurso = null)
     {

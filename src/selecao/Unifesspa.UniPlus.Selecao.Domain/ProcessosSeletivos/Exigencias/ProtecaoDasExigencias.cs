@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class ProtecaoDasExigencias
@@ -38,10 +39,11 @@ internal static class ProtecaoDasExigencias
         exigencia.DadosComprovados.Select(static (codigo, indice) => (Codigo: codigo, Indice: indice))
             .Where(dado => !protecao.ClassificacaoDosDadosDerivados.ContainsKey(dado.Codigo)
                 && !protecao.DerivadosSemProtecaoAprovada.Contains(dado.Codigo)
+                && !PartesRecusadasDaColeta.DadosRecusados(configuracao.Origem).Contains(dado.Codigo, StringComparer.Ordinal)
                 && !configuracao.Coleta.Campos.Any(campo => string.Equals(campo.DadoCodigo, dado.Codigo, StringComparison.Ordinal)))
-            .Select(dado => new FieldError($"documentosExigidos.exigencias[{posicao}].dadosComprovados[{dado.Indice}]",
+            .Select(dado => new FieldError($"{PartesRecusadasDasExigencias.ListaDasExigencias}[{posicao}].dadosComprovados[{dado.Indice}]",
                 new DomainError(DocumentoExigido.DadoComprovadoForaDoProcesso,
-                    $"A exigência do documento {exigencia.TipoDocumentoCodigo} — {exigencia.TipoDocumentoNome} comprova um dado que o processo não coleta nem calcula. Inclua o dado num formulário, cadastre o cálculo dele ou retire-o dos dados comprovados da exigência."), dado.Codigo));
+                    $"A exigência do documento {exigencia.CodigoENome} comprova um dado que o processo não coleta nem calcula. Inclua o dado num formulário, cadastre o cálculo dele ou retire-o dos dados comprovados da exigência."), dado.Codigo));
 
     internal static IReadOnlyList<FieldError> RecusasDaProtecaoDasExigencias(
         ConfiguracaoDeclarada configuracao, ProtecaoVigenteDasExigencias? protecao) =>
@@ -81,8 +83,8 @@ internal static class ProtecaoDasExigencias
     private static FieldError? MenosProtegidaQueODado(
         DocumentoExigido exigencia, int posicao, (string Codigo, ClassificacaoDeProtecao Nivel)? maisProtegido, ProtecaoVigenteDasExigencias? protecao) =>
         maisProtegido is { } decisivo && ClassificacaoEfetiva(exigencia, protecao) < decisivo.Nivel
-            ? new FieldError($"documentosExigidos.exigencias[{posicao}]", new DomainError(
+            ? new FieldError($"{PartesRecusadasDasExigencias.ListaDasExigencias}[{posicao}]", new DomainError(
                 ProcessoSeletivoErrorCodes.ExigenciaMenosProtegidaQueDadoComprovado,
-                $"A exigência do documento {exigencia.TipoDocumentoCodigo} — {exigencia.TipoDocumentoNome} é menos protegida que um dado que ela comprova. Escolha um tipo de documento com a mesma proteção ou retire o dado da exigência."), decisivo.Codigo)
+                $"A exigência do documento {exigencia.CodigoENome} é menos protegida que um dado que ela comprova. Escolha um tipo de documento com a mesma proteção ou retire o dado da exigência."), decisivo.Codigo)
             : null;
 }
