@@ -47,7 +47,11 @@ public sealed class ArquivoDoModeloDeDocumento : EntityBase, IArquivoEnviado, IF
     {
         List<FieldError> erros = [];
         if (!valido) erros.Add(new("formato", new(ModeloDeDocumentoDoCadastroErrorCodes.FormatoNaoAceito, "Os formatos aceitos são PDF, DOCX, XLSX, ODT e ODS.")));
-        if (nome is null) erros.Add(new("nomeArquivo", new(ModeloDeDocumentoDoCadastroErrorCodes.NomeArquivoInvalido, "O nome do arquivo é obrigatório, tem até o limite de caracteres com a extensão e não tem separador de pasta, caractere de controle nem os caracteres proibidos.")));
+        if (nome is null)
+            erros.Add(new("nomeArquivo", new(ModeloDeDocumentoDoCadastroErrorCodes.NomeArquivoInvalido,
+                $"O nome do arquivo está vazio, tem mais de {NomeDeArquivoEnviado.TamanhoMaximo} caracteres contando a extensão " +
+                "ou contém sinais não aceitos, como barra (/), barra invertida (\\) e aspas (\"), " +
+                "ou caracteres de comando que não aparecem na tela, como quebra de linha e tabulação.")));
         return erros;
     }
 

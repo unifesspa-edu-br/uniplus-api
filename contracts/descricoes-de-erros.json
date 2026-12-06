@@ -5856,7 +5856,7 @@
         "O arquivo informado não existe neste modelo ou ainda não foi confirmado."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "Confira a lista de arquivos do modelo e escolha um que esteja nela."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -5871,7 +5871,7 @@
         "O arquivo contém macro."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "Gere o arquivo de novo, sem macro (por exemplo, salvando o documento sem macros), e envie."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -5886,7 +5886,7 @@
         "O conteúdo do arquivo não corresponde ao formato informado. Confira o arquivo e o formato escolhido."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "Salve ou exporte o arquivo de verdade no formato desejado e envie de novo."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -5901,7 +5901,7 @@
         "A descrição tem no máximo 1.000 caracteres."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "Encurte a descrição para até 1.000 caracteres e salve de novo."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -5916,7 +5916,7 @@
         "Este modelo já tem um arquivo confirmado neste formato. Retire o arquivo atual antes de enviar outro do mesmo formato."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "Para trocar o arquivo desse formato, retire-o do modelo e envie o novo; ou envie o arquivo em outro formato."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -5931,7 +5931,7 @@
         "Os formatos aceitos são PDF, DOCX, XLSX, ODT e ODS."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "Converta o arquivo para PDF, DOCX, XLSX, ODT ou ODS e envie de novo."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -5946,7 +5946,7 @@
         "O modelo de documento informado não existe."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "Volte à lista de modelos e escolha um que exista."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -5958,10 +5958,10 @@
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "O nome do arquivo é obrigatório, tem até o limite de caracteres com a extensão e não tem separador de pasta, caractere de controle nem os caracteres proibidos."
+        "O nome do arquivo está vazio, tem mais de 120 caracteres contando a extensão ou contém sinais não aceitos, como barra (/), barra invertida (\\) e aspas (\"), ou caracteres de comando que não aparecem na tela, como quebra de linha e tabulação."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "Renomeie o arquivo com um nome mais simples e envie de novo."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -5976,7 +5976,7 @@
         "Informe o nome do modelo."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "Preencha o nome do modelo e salve de novo."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -5991,7 +5991,7 @@
         "O nome do modelo tem no máximo 200 caracteres."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "Encurte o nome para até 200 caracteres e salve de novo."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -6006,7 +6006,7 @@
         "O arquivo não foi enviado ao armazenamento ou o prazo de envio terminou. Inicie o envio de novo."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "O envio expirou ou nunca foi feito: inicie um novo envio do arquivo."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -6021,7 +6021,7 @@
         "Para ativar o modelo, envie e confirme ao menos um arquivo."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "Envie e confirme ao menos um arquivo e ative o modelo de novo."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -6036,7 +6036,7 @@
         "Só um envio pendente pode ser confirmado. Este já foi confirmado ou retirado."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "Confira a lista de arquivos do modelo: se o arquivo já aparece confirmado, não há mais nada a fazer; se foi retirado, inicie um novo envio."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -6051,7 +6051,7 @@
         "O arquivo passa de 10 MB."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "Reduza o arquivo para até 10 MB (por exemplo, comprimindo as imagens) e envie de novo."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -6066,7 +6066,7 @@
         "O tipo de documento só pode mudar com o modelo inativo. Inative o modelo antes."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "Inative o modelo, mude o tipo e ative-o de novo."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -6081,7 +6081,7 @@
         "O tipo de documento escolhido não está cadastrado. Escolha um tipo da lista."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "Escolha um tipo da lista; se faltar, peça o cadastro do tipo antes."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -6096,7 +6096,7 @@
         "Informe o tipo de documento."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "Escolha um tipo de documento da lista e salve de novo."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -6108,10 +6108,10 @@
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "Não é possível retirar o único arquivo de um modelo ativo. Inative o modelo antes de retirá-lo."
+        "Não é possível retirar o último arquivo de um modelo ativo, para que a página pública nunca fique com um modelo sem arquivo."
       ],
       "comoResolver": [
-        "Confira os dados e tente novamente."
+        "Acrescente antes um arquivo de outro formato e só então retire este; ou ative outro modelo do mesmo tipo (o anterior é inativado sozinho); ou inative este modelo."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."

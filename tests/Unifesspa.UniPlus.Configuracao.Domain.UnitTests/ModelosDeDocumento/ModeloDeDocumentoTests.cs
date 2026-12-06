@@ -57,7 +57,9 @@ public sealed class ModeloDeDocumentoTests
         Confirmar(modelo, arquivo);
         modelo.Ativar().IsSuccess.Should().BeTrue();
         modelo.Ativar().IsSuccess.Should().BeTrue();
-        modelo.Retirar(arquivo, Clock).Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.UltimoArquivoDeModeloAtivo);
+        Result retirada = modelo.Retirar(arquivo, Clock);
+        retirada.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.UltimoArquivoDeModeloAtivo);
+        retirada.Error.Message.Should().Be("Não é possível retirar o último arquivo de um modelo ativo. Acrescente antes um arquivo de outro formato e só então retire este; ou ative outro modelo do mesmo tipo, que inativa o anterior sozinho; ou inative este modelo.");
         modelo.Inativar();
         modelo.Retirar(arquivo, Clock).IsSuccess.Should().BeTrue();
         arquivo.Situacao.Should().Be(SituacaoDoArquivoDoModelo.Retirado);
@@ -75,6 +77,15 @@ public sealed class ModeloDeDocumentoTests
         modelo.Nome.Should().Be("Novo");
         modelo.Inativar();
         modelo.Alterar(new("Outro", null, Guid.NewGuid())).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Envio_NomeDeArquivoInvalido_InformaOLimiteEOsSinaisNaoAceitos()
+    {
+        string mensagem = Criar().IniciarEnvio("PDF", "/", Clock, TimeSpan.Zero).Errors.Single().Error.Message;
+        mensagem.Should().Contain("mais de 120 caracteres contando a extensão")
+            .And.Contain("barra (/)")
+            .And.Contain("caracteres de comando que não aparecem na tela, como quebra de linha e tabulação");
     }
 
     [Fact]
