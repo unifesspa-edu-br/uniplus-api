@@ -75,7 +75,7 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
     {
         ArgumentNullException.ThrowIfNull(arquivo);
         Result recusa = ConferirConfirmacao(arquivo);
-        if (recusa.IsFailure) return Result<IArquivoEnviado>.Failure(recusa.Error!);
+        if (recusa.IsFailure) return Result<IArquivoEnviado>.ValidationFailure(recusa.Errors);
         arquivo.Vincular(this);
         return Result<IArquivoEnviado>.Success(arquivo);
     }
@@ -89,6 +89,28 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
         SolicitarCopia(arquivo, clock);
         return Result.Success();
     }
+
+    public Result EnviarParaVerificacao(ArquivoDoModeloDeDocumento arquivo, string? etag)
+    {
+        ArgumentNullException.ThrowIfNull(arquivo);
+        List<FieldError> erros = [];
+        string? normalizado = ETagDoArmazenamento.Normalizar(etag);
+        if (normalizado is null) erros.Add(new("etag", Erro(CodigosDeValidacao.Formato, "Informe um ETag válido com até 200 caracteres.")));
+        Result recusa = ConferirConfirmacao(arquivo);
+        if (recusa.IsFailure) erros.AddRange(recusa.Errors);
+        if (erros.Count > 0) return Result.ValidationFailure(erros);
+        arquivo.EnviarParaVerificacao(normalizado!);
+        return Result.Success();
+    }
+
+    public bool RegistrarResultadoDaVerificacao(Guid arquivoId, long tamanhoBytes, string hashSha256, DateTimeOffset confirmadoEm, string chaveDefinitiva) =>
+        _arquivos.Find(a => a.Id == arquivoId)?.RegistrarVerificado(tamanhoBytes, hashSha256, confirmadoEm, chaveDefinitiva) ?? false;
+
+    public bool RegistrarResultadoDaVerificacao(Guid arquivoId, MotivoDeRecusaDoArquivo motivo) =>
+        _arquivos.Find(a => a.Id == arquivoId)?.RegistrarRecusa(motivo) ?? false;
+
+    public bool RegistrarResultadoDaVerificacao(Guid arquivoId) =>
+        _arquivos.Find(a => a.Id == arquivoId)?.RegistrarReenvioNecessario() ?? false;
 
     public Result Retirar(ArquivoDoModeloDeDocumento arquivo, TimeProvider clock)
     {
@@ -109,8 +131,10 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
 
     private Result ConferirConfirmacao(ArquivoDoModeloDeDocumento arquivo)
     {
-        if (!_arquivos.Contains(arquivo) || arquivo.Situacao != SituacaoDoArquivoDoModelo.Pendente) return Result.Failure(StatusInvalido);
-        return FormatoOcupado(arquivo.Formato) ? Result.Failure(FormatoJaExiste) : Result.Success();
+        List<FieldError> erros = [];
+        if (!_arquivos.Contains(arquivo) || arquivo.Situacao != SituacaoDoArquivoDoModelo.Pendente) erros.Add(new(null, StatusInvalido));
+        if (FormatoOcupado(arquivo.Formato)) erros.Add(new(null, FormatoJaExiste));
+        return erros.Count > 0 ? Result.ValidationFailure(erros) : Result.Success();
     }
 
     private bool FormatoOcupado(FormatoDoArquivoDoModelo formato) => ArquivosDoModeloDeDocumento.FormatoOcupado(_arquivos, formato);
@@ -122,6 +146,6 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
     }
 
     internal static DomainError StatusInvalido { get; } = Erro(ModeloDeDocumentoDoCadastroErrorCodes.StatusInvalidoParaConfirmacao, "Só um envio pendente pode ser confirmado. Este já foi confirmado ou retirado.");
-    private static DomainError FormatoJaExiste { get; } = Erro(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo, "Este modelo já tem um arquivo confirmado neste formato. Retire o arquivo atual antes de enviar outro do mesmo formato.");
+    private static DomainError FormatoJaExiste { get; } = Erro(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo, "Já existe arquivo neste formato confirmado ou em verificação.");
     private static DomainError Erro(string codigo, string mensagem) => new(codigo, mensagem);
 }

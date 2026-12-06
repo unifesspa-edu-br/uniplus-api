@@ -9,6 +9,7 @@ using Interfaces;
 using Services;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Extensions;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -56,6 +57,15 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
     public long? TamanhoBytes { get; private set; }
     public string? HashSha256 { get; private set; }
     public DateTimeOffset? ConfirmadoEm { get; private set; }
+    public string? ETag { get; private set; }
+    public MotivoDeRecusaDoArquivo? MotivoDaRecusa { get; private set; }
+    public string? Mensagem => Situacao switch
+    {
+        StatusArquivoEnviado.EmVerificacao => MensagensDaVerificacaoDoArquivo.EmVerificacao,
+        StatusArquivoEnviado.Recusado => MensagensDaVerificacaoDoArquivo.DaRecusa(MotivoDaRecusa, Formato.Codigo(), TamanhoMaximoBytes),
+        StatusArquivoEnviado.ReenvioNecessario => MensagensDaVerificacaoDoArquivo.ReenvioNecessario,
+        _ => null,
+    };
 
     /// <summary>
     /// Chave da cópia gravada, só na confirmação — <see langword="null"/> enquanto pendente. Nunca é
@@ -81,6 +91,10 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
     /// existir no armazenamento sem que a confirmação tenha chegado ao banco.
     /// </summary>
     public string ChaveDaCopiaGravada => $"selecao/documentos-a-publicar/{ProcessoSeletivoId:D}/{Id:D}/confirmado.{Extensao}";
+
+    string IArquivoEnviado.ChaveDefinitivaPrevista => ChaveDaCopiaGravada;
+    FormatoDeArquivo IArquivoEnviado.FormatoDoConteudo => FormatosDeDocumento.ParaFormatoDeArquivo(Formato);
+    long IArquivoEnviado.TamanhoMaximoBytes => TamanhoMaximoBytes;
 
     /// <summary>A extensão do arquivo no formato, sem o ponto.</summary>
     public string Extensao => FormatosDeArquivo.Extensao(FormatosDeDocumento.ParaFormatoDeArquivo(Formato));
@@ -109,19 +123,21 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
         TimeSpan ttl)
     {
         ArgumentNullException.ThrowIfNull(clock);
-
         FormatoDeDocumento? formato = FormatosDeDocumento.DoTipoDeMidia(tipoDeMidia);
-        string? nome = NomeDeArquivoEnviado.Normalizar(nomeArquivo, formato is { } f ? FormatosDeArquivo.Extensao(FormatosDeDocumento.ParaFormatoDeArquivo(f)) : string.Empty);
-        List<FieldError> erros =
-        [
-            .. new[] { RecusaDoFormato(formato), RecusaDaFinalidade(finalidade, formato), RecusaDoNome(nome) }.OfType<FieldError>(),
-        ];
+        string? nome = NormalizarNome(nomeArquivo, formato);
+        return CriarPendente(processoSeletivoId, finalidade, nome, formato, clock, ttl);
+    }
 
+    private static string? NormalizarNome(string? nome, FormatoDeDocumento? formato) =>
+        NomeDeArquivoEnviado.Normalizar(nome, formato is { } f ? FormatosDeArquivo.Extensao(FormatosDeDocumento.ParaFormatoDeArquivo(f)) : string.Empty);
+
+    private static Result<DocumentoAPublicar> CriarPendente(
+        Guid processoId, FinalidadeDoDocumento? finalidade, string? nome, FormatoDeDocumento? formato, TimeProvider clock, TimeSpan ttl)
+    {
+        List<FieldError> erros = [.. new[] { RecusaDoFormato(formato), RecusaDaFinalidade(finalidade, formato), RecusaDoNome(nome) }.OfType<FieldError>()];
         return erros.Count > 0
             ? Result<DocumentoAPublicar>.ValidationFailure(erros)
-            : Result<DocumentoAPublicar>.Success(
-                Pendente(
-                    processoSeletivoId, finalidade!.Value, nome!, formato!.Value, (clock.GetUtcNow() + ttl).TruncadoEmMicrossegundos()));
+            : Result<DocumentoAPublicar>.Success(Pendente(processoId, finalidade!.Value, nome!, formato!.Value, (clock.GetUtcNow() + ttl).TruncadoEmMicrossegundos()));
     }
 
     private static FieldError? RecusaDoFormato(FormatoDeDocumento? formato) => formato is not null
@@ -139,12 +155,8 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
     private static FieldError? RecusaDaFinalidade(FinalidadeDoDocumento? finalidade, FormatoDeDocumento? formato)
     {
         if (finalidade is not { } declarada || !FinalidadesDeDocumento.Conhecida(declarada))
-        {
-            return new FieldError("finalidade", new DomainError(
-                DocumentoAPublicarErrorCodes.FinalidadeInvalida,
+            return new FieldError("finalidade", new DomainError(DocumentoAPublicarErrorCodes.FinalidadeInvalida,
                 "A finalidade do documento é obrigatória: edital, anexo do edital ou documento de ato."));
-        }
-
         return formato is { } formatoDeclarado && !FinalidadesDeDocumento.AceitaFormato(declarada, formatoDeclarado)
             ? new FieldError("tipoDeMidia", new DomainError(
                 DocumentoAPublicarErrorCodes.FormatoNaoAceitoParaAFinalidade, MensagemDoFormatoRecusado(declarada)))
@@ -184,17 +196,57 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentException.ThrowIfNullOrWhiteSpace(hashSha256);
 
-        if (Situacao != StatusArquivoEnviado.Pendente)
-        {
-            return Result.Failure(StatusInvalidoParaConfirmacao);
-        }
+        if (Situacao != StatusArquivoEnviado.Pendente) return Result.Failure(StatusInvalidoParaConfirmacao);
+        ConfirmarPendente(tamanhoBytes, hashSha256, clock.GetUtcNow());
+        return Result.Success();
+    }
 
+    private void ConfirmarPendente(long tamanhoBytes, string hashSha256, DateTimeOffset confirmadoEm)
+    {
         TamanhoBytes = tamanhoBytes;
         HashSha256 = hashSha256;
         Situacao = StatusArquivoEnviado.Confirmado;
-        ConfirmadoEm = clock.GetUtcNow();
+        ConfirmadoEm = confirmadoEm;
         ObjectKeyConfirmado = ChaveDaCopiaGravada;
+    }
+
+    public Result EnviarParaVerificacao(string? etag)
+    {
+        string? normalizado = ETagDoArmazenamento.Normalizar(etag);
+        List<FieldError> erros = [];
+        if (normalizado is null) erros.Add(new("etag", new(CodigosDeValidacao.Formato, "Informe um ETag válido com até 200 caracteres.")));
+        if (Situacao != StatusArquivoEnviado.Pendente) erros.Add(new(null, StatusInvalidoParaConfirmacao));
+        if (erros.Count > 0) return Result.ValidationFailure(erros);
+        ETag = normalizado;
+        Situacao = StatusArquivoEnviado.EmVerificacao;
         return Result.Success();
+    }
+
+    public bool RegistrarVerificado(long tamanhoBytes, string hashSha256, DateTimeOffset confirmadoEm, string chaveDefinitiva)
+    {
+        if (Situacao != StatusArquivoEnviado.EmVerificacao) return false;
+        DadosDoArquivoVerificado.Conferir(tamanhoBytes, TamanhoMaximoBytes, hashSha256, chaveDefinitiva, ChaveDaCopiaGravada);
+        TamanhoBytes = tamanhoBytes;
+        HashSha256 = hashSha256;
+        ConfirmadoEm = confirmadoEm.TruncadoEmMicrossegundos();
+        ObjectKeyConfirmado = chaveDefinitiva;
+        Situacao = StatusArquivoEnviado.Confirmado;
+        return true;
+    }
+
+    public bool RegistrarRecusa(MotivoDeRecusaDoArquivo motivo)
+    {
+        if (Situacao != StatusArquivoEnviado.EmVerificacao || !Enum.IsDefined(motivo)) return false;
+        MotivoDaRecusa = motivo;
+        Situacao = StatusArquivoEnviado.Recusado;
+        return true;
+    }
+
+    public bool RegistrarReenvioNecessario()
+    {
+        if (Situacao != StatusArquivoEnviado.EmVerificacao) return false;
+        Situacao = StatusArquivoEnviado.ReenvioNecessario;
+        return true;
     }
 
     /// <summary>
@@ -215,16 +267,8 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
 
     private DomainError? RecusaDoEnvio(long tamanhoBytes, string contentType)
     {
-        if (tamanhoBytes > TamanhoMaximoBytes)
-        {
-            return TamanhoExcedido;
-        }
-
-        if (tamanhoBytes == 0)
-        {
-            return ArquivoVazio;
-        }
-
+        if (tamanhoBytes > TamanhoMaximoBytes) return TamanhoExcedido;
+        if (tamanhoBytes == 0) return ArquivoVazio;
         return string.Equals(contentType, TipoDeMidia, StringComparison.OrdinalIgnoreCase) ? null : ConteudoDiverge();
     }
 

@@ -10,4 +10,10 @@ public enum SituacaoDoArquivoDoModelo
     Confirmado = 2,
     [CodigoDeContrato("RETIRADO", "Retirado")]
     Retirado = 3,
+    [CodigoDeContrato("EM_VERIFICACAO", "Em verificação")]
+    EmVerificacao = 4,
+    [CodigoDeContrato("RECUSADO", "Recusado")]
+    Recusado = 5,
+    [CodigoDeContrato("REENVIO_NECESSARIO", "Reenvio necessário")]
+    ReenvioNecessario = 6,
 }
