@@ -92,6 +92,17 @@ public sealed class ProcessoSeletivoGatilhoDeDocumentoSobreOfertaTests
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.ModalidadeReferenciadaPorExigenciaViva");
     }
 
+    [Fact]
+    public void DefinirDistribuicaoVagas_VaziaComModalidadeCitada_RecusaSomenteDistribuicao()
+    {
+        ProcessoSeletivo processo = ProcessoComModalidadeCitadaPelaExigencia(Identidade, "MODALIDADE");
+
+        Result resultado = processo.DefinirDistribuicaoVagas([], DadosDeModalidadeDeTeste.DoCatalogo);
+
+        resultado.Errors.Select(static erro => (erro.Error.Code, erro.Field)).Should().Equal(
+            ("ProcessoSeletivo.DistribuicaoVagasVazia", null));
+    }
+
     [Fact(DisplayName = "Redefinir a distribuição retirando o grupo citado pela exigência da convocação é recusado")]
     public void DefinirDistribuicaoVagas_RemoveGrupoCitadoPelaConvocacao_Recusa()
     {

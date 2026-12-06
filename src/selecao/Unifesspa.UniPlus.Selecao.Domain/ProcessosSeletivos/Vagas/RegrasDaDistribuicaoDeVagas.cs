@@ -17,27 +17,33 @@ public static class RegrasDaDistribuicaoDeVagas
     {
         ArgumentNullException.ThrowIfNull(configuracao);
 
-        DomainError? recusa = PrimeiraRecusaDaSubstituicao(configuracao, distribuicao, dadosDeModalidade);
-        return recusa is null ? Result.Success() : Result.Failure(recusa);
+        IReadOnlyList<FieldError> recusas = RecusasDaSubstituicao(configuracao, distribuicao, dadosDeModalidade);
+        return recusas.Count == 0 ? Result.Success() : Result.ValidationFailure(recusas);
     }
 
-    private static DomainError? PrimeiraRecusaDaSubstituicao(
+    private static IReadOnlyList<FieldError> RecusasDaSubstituicao(
         ConfiguracaoDeclarada configuracao,
         IReadOnlyList<ConfiguracaoDistribuicaoVagas> distribuicao,
         DadosDeModalidade dadosDeModalidade)
     {
-        HashSet<string> novosCodigos = [.. distribuicao.SelectMany(static d => d.Modalidades).Select(static m => m.Codigo)];
+        // O corpo é só a lista de ofertas; as opções são corrigidas em outra operação.
+        return [.. new[] { DistribuicaoVazia(distribuicao), OfertaDeCursoRepetida(distribuicao),
+            HaAcaoQuandoIndeferidoDivergenteEntreOfertas(distribuicao) ? AcaoQuandoIndeferidoDivergente() : null }
+            .OfType<DomainError>().Select(static erro => new FieldError(null, erro)),
+            .. RegrasDasModalidadesNasOfertas.RegraDeAplicabilidadeDivergenteEntreOfertas(distribuicao)
+                .Select(static recusa => new FieldError(null, recusa.Error)),
+            .. RecusasDasReferenciasEOpcoes(configuracao, distribuicao, dadosDeModalidade)];
+    }
 
-        // Sem campo: o corpo da operação é só a lista de ofertas, e o campo que se corrige é o
-        // número de opções, em outra operação.
-        return DistribuicaoVazia(distribuicao)
-            ?? OfertaDeCursoRepetida(distribuicao)
-            ?? (HaAcaoQuandoIndeferidoDivergenteEntreOfertas(distribuicao) ? AcaoQuandoIndeferidoDivergente() : null)
-            ?? RegrasDasModalidadesNasOfertas.PrimeiraRecusa(RegrasDasModalidadesNasOfertas.RegraDeAplicabilidadeDivergenteEntreOfertas(distribuicao))
-            ?? ModalidadeCitadaPorExigenciaViva(configuracao, dadosDeModalidade, novosCodigos)
-            ?? (OpcoesDeCursoAcimaDasOfertas(configuracao.Vagas.OpcoesDeCurso.Numero, distribuicao.Count)
-                ? ErroDeOpcoesDeCursoAcimaDasOfertas()
-                : null);
+    private static IEnumerable<FieldError> RecusasDasReferenciasEOpcoes(
+        ConfiguracaoDeclarada configuracao, IReadOnlyList<ConfiguracaoDistribuicaoVagas> distribuicao, DadosDeModalidade dados)
+    {
+        // Sem ofertas, a distribuição ausente já explica a falta das modalidades citadas.
+        HashSet<string> codigos = [.. distribuicao.SelectMany(static oferta => oferta.Modalidades).Select(static modalidade => modalidade.Codigo)];
+        DomainError? referencia = distribuicao.Count == 0 ? null : ModalidadeCitadaPorExigenciaViva(configuracao, dados, codigos);
+        DomainError? opcoes = OpcoesDeCursoAcimaDasOfertas(configuracao.Vagas.OpcoesDeCurso.Numero, distribuicao.Count)
+            ? ErroDeOpcoesDeCursoAcimaDasOfertas() : null;
+        return new[] { referencia, opcoes }.OfType<DomainError>().Select(static erro => new FieldError(null, erro));
     }
 
     internal static Result ConferirOpcoesDeCurso(ConfiguracaoDeclarada configuracao, int? numero)
@@ -72,7 +78,7 @@ public static class RegrasDaDistribuicaoDeVagas
     private static DomainError? DistribuicaoVazia(IReadOnlyList<ConfiguracaoDistribuicaoVagas> distribuicao) =>
         distribuicao.Count == 0
             ? new DomainError(
-                "ProcessoSeletivo.DistribuicaoVagasVazia",
+                DistribuicaoDeVagasErrorCodes.DistribuicaoVaziaNoProcesso,
                 "O processo deve ter ao menos uma distribuição de vagas configurada.")
             : null;
 
@@ -81,16 +87,13 @@ public static class RegrasDaDistribuicaoDeVagas
         List<Guid> ofertasInformadas = [.. distribuicao.Select(d => d.OfertaCursoOrigemId)];
         return ofertasInformadas.Distinct().Count() != ofertasInformadas.Count
             ? new DomainError(
-                "ProcessoSeletivo.OfertaCursoDuplicada",
+                DistribuicaoDeVagasErrorCodes.OfertaDeCursoDuplicada,
                 "Cada oferta de curso só pode ter uma distribuição de vagas no processo.")
             : null;
     }
 
-    // O mesmo código de modalidade não pode ter ações divergentes de vaga quando indeferido em ofertas
-    // distintas. A reidratação de envelope congelado reconstrói a distribuição fora desta escrita e
-    // precisa da mesma checagem, por isso a pergunta é compartilhada.
     private static DomainError AcaoQuandoIndeferidoDivergente() => new(
-        "ProcessoSeletivo.AcaoQuandoIndeferidoDivergente",
+        DistribuicaoDeVagasErrorCodes.AcaoQuandoIndeferidoDivergente,
         "O mesmo código de modalidade não pode ter ações divergentes de vaga quando indeferido em ofertas distintas do processo.");
 
     // Todo dado cujos valores são modalidades referencia por código, então a checagem é precisa: só
@@ -141,13 +144,7 @@ public static class RegrasDaDistribuicaoDeVagas
             .DistinctBy(static m => m.Codigo, StringComparer.Ordinal)
             .OrderBy(static m => m.Codigo, StringComparer.Ordinal)];
 
-    /// <summary>
-    /// Valida o grafo <b>como ele ficará</b> — as referências cruzadas são resolvidas
-    /// contra as etapas do PRÓPRIO grafo, não contra as do agregado, que estão prestes
-    /// a ser substituídas. Nenhuma escrita acontece antes desta função devolver
-    /// <see langword="null"/>.
-    /// </summary>
-    internal static bool HaAcaoQuandoIndeferidoDivergenteEntreOfertas(IEnumerable<ConfiguracaoDistribuicaoVagas> distribuicaoVagas) =>
+    private static bool HaAcaoQuandoIndeferidoDivergenteEntreOfertas(IEnumerable<ConfiguracaoDistribuicaoVagas> distribuicaoVagas) =>
         distribuicaoVagas
             .SelectMany(static d => d.Modalidades)
             .GroupBy(static m => m.Codigo, StringComparer.Ordinal)
