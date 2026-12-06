@@ -7,8 +7,9 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Verificador.Contratos;
 
 using Wolverine.Configuration;
-using Wolverine.ErrorHandling;
 using Wolverine.Runtime.Handlers;
+
+using PoliticaCompartilhada = Unifesspa.UniPlus.Infrastructure.Core.Messaging.ReentregaDoResultadoDaVerificacao;
 
 /// <summary>
 /// Política de falha do consumo do resultado da verificação. Sem regra, a primeira exceção manda o resultado para
@@ -22,22 +23,14 @@ internal sealed class ReentregaDoResultadoDaVerificacao : IHandlerPolicy
     {
         ArgumentNullException.ThrowIfNull(chains);
 
-        foreach (HandlerChain chain in chains)
+        foreach (HandlerChain chain in chains.Where(EhCadeiaDoResultadoDaVerificacao))
         {
-            // O mesmo tipo de mensagem tem uma cadeia por handler preso à fila; só a da Seleção recebe esta política,
-            // senão o retry genérico engoliria a política própria da cadeia da Autorização.
-            if (chain.MessageType != typeof(ResultadoDaVerificacaoDeArquivo)
-                || !chain.Handlers.Any(h => h.HandlerType == typeof(RegistrarResultadoDaVerificacaoDoArquivoHandler)))
-            {
-                continue;
-            }
-
-            chain.OnException<ResultadoDaVerificacaoInvalidoException>()
-                .MoveToErrorQueue();
-
-            chain.OnException<Exception>()
-                .RetryWithCooldown(TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5))
-                .Then.MoveToErrorQueue();
+            PoliticaCompartilhada.Configurar(chain);
         }
     }
+
+    // Há uma cadeia por handler; aplicar a política a outro handler alteraria a reentrega da Autorização.
+    private static bool EhCadeiaDoResultadoDaVerificacao(HandlerChain chain) =>
+        chain.MessageType == typeof(ResultadoDaVerificacaoDeArquivo)
+        && chain.Handlers.Any(h => h.HandlerType == typeof(RegistrarResultadoDaVerificacaoDoArquivoHandler));
 }

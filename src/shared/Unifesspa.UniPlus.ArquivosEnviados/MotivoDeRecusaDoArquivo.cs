@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Selecao.Domain.Enums;
+namespace Unifesspa.UniPlus.ArquivosEnviados;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 

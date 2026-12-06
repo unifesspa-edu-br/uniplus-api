@@ -8,7 +8,9 @@ using Microsoft.Extensions.Logging;
 
 using Services;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Verificador.Contratos;
 
 /// <summary>
@@ -18,20 +20,11 @@ using Unifesspa.UniPlus.Verificador.Contratos;
 /// </summary>
 public static partial class RegistrarResultadoDaVerificacaoDoArquivoHandler
 {
-    public static async Task Handle(
-        ResultadoDaVerificacaoDeArquivo resultado,
-        IDocumentoDaInscricaoRepository documentoRepository,
-        IUnitOfWork unitOfWork,
-        TimeProvider clock,
-        ILogger logger,
-        CancellationToken cancellationToken)
+    public static async Task Handle(ResultadoDaVerificacaoDeArquivo resultado,
+        IDocumentoDaInscricaoRepository documentoRepository, IUnitOfWork unitOfWork, TimeProvider clock,
+        ILogger logger, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(resultado);
-        ArgumentNullException.ThrowIfNull(documentoRepository);
-        ArgumentNullException.ThrowIfNull(unitOfWork);
-        ArgumentNullException.ThrowIfNull(clock);
-        ArgumentNullException.ThrowIfNull(logger);
-
+        ValidarDependencias(resultado, documentoRepository, unitOfWork, clock, logger);
         Validar(resultado);
 
         // Perder a transição significa que outro resultado acabou de gravar o arquivo. Reaplicar sobre o que ficou
@@ -43,50 +36,71 @@ public static partial class RegistrarResultadoDaVerificacaoDoArquivoHandler
         }
     }
 
-    private static async Task<bool> TentarRegistrarAsync(
-        ResultadoDaVerificacaoDeArquivo resultado,
-        IDocumentoDaInscricaoRepository documentoRepository,
-        IUnitOfWork unitOfWork,
-        TimeProvider clock,
-        ILogger logger,
-        CancellationToken cancellationToken)
+    private static void ValidarDependencias(ResultadoDaVerificacaoDeArquivo resultado,
+        IDocumentoDaInscricaoRepository documentoRepository, IUnitOfWork unitOfWork, TimeProvider clock, ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(resultado);
+        ArgumentNullException.ThrowIfNull(documentoRepository);
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(logger);
+    }
+
+    private static async Task<bool> TentarRegistrarAsync(ResultadoDaVerificacaoDeArquivo resultado,
+        IDocumentoDaInscricaoRepository documentoRepository, IUnitOfWork unitOfWork, TimeProvider clock,
+        ILogger logger, CancellationToken cancellationToken)
     {
         ArquivoDaApresentacao? arquivo = await documentoRepository.ObterArquivoAsync(resultado.ArquivoId, cancellationToken).ConfigureAwait(false);
-        if (arquivo is null)
-        {
-            LogArquivoInexistente(logger, resultado.ArquivoId);
-        }
+        (bool alterou, bool promovidoSemDono) = AplicarOuRegistrarAusencia(resultado, arquivo, logger);
+        await AgendarLimpezaSeNecessariaAsync(resultado, promovidoSemDono, documentoRepository, clock, cancellationToken).ConfigureAwait(false);
+        return await ConcluirAsync(resultado, arquivo, alterou, promovidoSemDono, documentoRepository, unitOfWork, cancellationToken)
+            .ConfigureAwait(false);
+    }
 
-        (bool alterou, bool promovidoSemDono) = arquivo is null
-            ? (false, resultado.Veredicto == VeredictoDaVerificacao.Verificado)
-            : Aplicar(resultado, arquivo, logger);
+    private static async Task AgendarLimpezaSeNecessariaAsync(ResultadoDaVerificacaoDeArquivo resultado,
+        bool promovidoSemDono, IDocumentoDaInscricaoRepository repository, TimeProvider clock, CancellationToken cancellationToken)
+    {
         if (promovidoSemDono)
         {
-            await documentoRepository
-                .AgendarLimpezaAsync(ArquivoDaApresentacao.ChaveDefinitivaDe(resultado.ArquivoId), clock.GetUtcNow(), cancellationToken)
-                .ConfigureAwait(false);
+            await repository.AgendarLimpezaAsync(ArquivoDaApresentacao.ChaveDefinitivaDe(resultado.ArquivoId),
+                clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private static (bool Alterou, bool PromovidoSemDono) AplicarOuRegistrarAusencia(ResultadoDaVerificacaoDeArquivo resultado,
+        ArquivoDaApresentacao? arquivo, ILogger logger)
+    {
+        if (arquivo is null)
+        {
+            return RegistrarAusencia(resultado, logger);
         }
 
+        (bool alterou, bool promovidoSemDono) = Aplicar(resultado, arquivo, logger);
         if (!alterou && !promovidoSemDono)
         {
-            if (arquivo is not null)
-            {
-                LogResultadoRepetido(logger, resultado.ArquivoId, arquivo.Situacao);
-            }
+            LogResultadoRepetido(logger, resultado.ArquivoId, arquivo.Situacao);
+        }
+        return (alterou, promovidoSemDono);
+    }
 
+    private static (bool Alterou, bool PromovidoSemDono) RegistrarAusencia(ResultadoDaVerificacaoDeArquivo resultado, ILogger logger)
+    {
+        LogArquivoInexistente(logger, resultado.ArquivoId);
+        return (false, resultado.Veredicto == VeredictoDaVerificacao.Verificado);
+    }
+
+    private static async Task<bool> ConcluirAsync(ResultadoDaVerificacaoDeArquivo resultado, ArquivoDaApresentacao? arquivo,
+        bool alterou, bool promovidoSemDono, IDocumentoDaInscricaoRepository repository, IUnitOfWork unitOfWork,
+        CancellationToken cancellationToken)
+    {
+        if (!alterou && !promovidoSemDono)
+        {
             return true;
         }
-
-        // A situação já mudou em memória; a transição condicional decide quem a grava. O arquivo é rastreado, então
-        // o SaveChanges grava só as colunas que o domínio alterou, sem sobrescrever as que outra transação mudou.
-        if (alterou
-            && !await documentoRepository
-                .TentarConcluirVerificacaoAsync(resultado.ArquivoId, arquivo!.Situacao, cancellationToken)
-                .ConfigureAwait(false))
+        if (alterou && !await repository.TentarConcluirVerificacaoAsync(resultado.ArquivoId, arquivo!.Situacao, cancellationToken).ConfigureAwait(false))
         {
             return false;
         }
-
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
@@ -97,29 +111,38 @@ public static partial class RegistrarResultadoDaVerificacaoDoArquivoHandler
     private static (bool Alterou, bool PromovidoSemDono) Aplicar(
         ResultadoDaVerificacaoDeArquivo resultado, ArquivoDaApresentacao arquivo, ILogger logger)
     {
-        switch (resultado.Veredicto)
+        return resultado.Veredicto switch
         {
-            case VeredictoDaVerificacao.Verificado:
-                if (arquivo.Situacao is SituacaoDoArquivoDoCandidato.Recusado or SituacaoDoArquivoDoCandidato.ReenvioNecessario)
-                {
-                    return (false, true);
-                }
+            VeredictoDaVerificacao.Verificado => AplicarVerificado(resultado, arquivo, logger),
+            VeredictoDaVerificacao.Recusado => (arquivo.RegistrarRecusa(MotivosDeRecusaDoArquivo.DoContrato(resultado.Motivo)!.Value), false),
+            _ => (arquivo.PedirReenvio(), false),
+        };
+    }
 
-                long tamanho = resultado.TamanhoBytes!.Value;
-                FormatoPermitido formato = FormatosDoArquivoDoCandidato.DoContrato(resultado.Formato)!.Value;
-                if (arquivo.Situacao == SituacaoDoArquivoDoCandidato.EmVerificacao
-                    && arquivo.DivergenciaDoVerificado(tamanho, resultado.HashSha256!, formato) is { } divergencia)
-                {
-                    LogResultadoDivergente(logger, resultado.ArquivoId, divergencia);
-                    return (arquivo.RegistrarRecusa(MotivoDeRecusaDoArquivo.NaoPassouNaVerificacaoDeSeguranca), true);
-                }
-
-                return (arquivo.RegistrarVerificado(tamanho, resultado.HashSha256!, formato), false);
-            case VeredictoDaVerificacao.Recusado:
-                return (arquivo.RegistrarRecusa(MotivoDeRecusaDe(resultado)!.Value), false);
-            default:
-                return (arquivo.PedirReenvio(), false);
+    private static (bool Alterou, bool PromovidoSemDono) AplicarVerificado(
+        ResultadoDaVerificacaoDeArquivo resultado, ArquivoDaApresentacao arquivo, ILogger logger)
+    {
+        if (arquivo.Situacao is SituacaoDoArquivoDoCandidato.Recusado or SituacaoDoArquivoDoCandidato.ReenvioNecessario)
+        {
+            return (false, true);
         }
+
+        return AplicarVerificadoEmArquivoExistente(resultado, arquivo, logger);
+    }
+
+    private static (bool Alterou, bool PromovidoSemDono) AplicarVerificadoEmArquivoExistente(
+        ResultadoDaVerificacaoDeArquivo resultado, ArquivoDaApresentacao arquivo, ILogger logger)
+    {
+        long tamanho = resultado.TamanhoBytes!.Value;
+        FormatoPermitido formato = FormatosDoArquivoDoCandidato.DoContrato(resultado.Formato)!.Value;
+        if (arquivo.Situacao == SituacaoDoArquivoDoCandidato.EmVerificacao
+            && arquivo.DivergenciaDoVerificado(tamanho, resultado.HashSha256!, formato) is { } divergencia)
+        {
+            LogResultadoDivergente(logger, resultado.ArquivoId, divergencia);
+            return (arquivo.RegistrarRecusa(MotivoDeRecusaDoArquivo.NaoPassouNaVerificacaoDeSeguranca), true);
+        }
+
+        return (arquivo.RegistrarVerificado(tamanho, resultado.HashSha256!, formato), false);
     }
 
     // Antes de buscar o arquivo: o resultado malformado é defeito do contrato, com ou sem registro.
@@ -128,39 +151,44 @@ public static partial class RegistrarResultadoDaVerificacaoDoArquivoHandler
         switch (resultado.Veredicto)
         {
             case VeredictoDaVerificacao.Verificado:
-                if (resultado.TamanhoBytes is null
-                    || string.IsNullOrWhiteSpace(resultado.HashSha256)
-                    || FormatosDoArquivoDoCandidato.DoContrato(resultado.Formato) is null)
-                {
-                    throw new ResultadoDaVerificacaoInvalidoException(
-                        $"O resultado \"verificado\" do arquivo {resultado.ArquivoId} não traz o tamanho, o SHA-256 e o formato.");
-                }
-
+                ValidarVerificado(resultado);
                 break;
             case VeredictoDaVerificacao.Recusado:
-                if (MotivoDeRecusaDe(resultado) is null)
-                {
-                    throw new ResultadoDaVerificacaoInvalidoException(
-                        $"O resultado \"recusado\" do arquivo {resultado.ArquivoId} não traz um motivo ({resultado.Motivo}).");
-                }
-
-                break;
-            case VeredictoDaVerificacao.ReenvioNecessario:
+                ValidarRecusado(resultado);
                 break;
             default:
-                throw new ResultadoDaVerificacaoInvalidoException(
-                    $"O resultado do arquivo {resultado.ArquivoId} traz o veredicto {resultado.Veredicto}, que não é um veredicto.");
+                ValidarReenvio(resultado);
+                break;
         }
     }
 
-    private static MotivoDeRecusaDoArquivo? MotivoDeRecusaDe(ResultadoDaVerificacaoDeArquivo resultado) => resultado.Motivo switch
+    private static void ValidarReenvio(ResultadoDaVerificacaoDeArquivo resultado)
     {
-        MotivoDaRecusa.TamanhoExcedido => MotivoDeRecusaDoArquivo.TamanhoExcedido,
-        MotivoDaRecusa.FormatoNaoCorresponde => MotivoDeRecusaDoArquivo.FormatoNaoCorresponde,
-        MotivoDaRecusa.PdfComSenha => MotivoDeRecusaDoArquivo.PdfComSenha,
-        MotivoDaRecusa.NaoPassouNaVerificacaoDeSeguranca => MotivoDeRecusaDoArquivo.NaoPassouNaVerificacaoDeSeguranca,
-        _ => null,
-    };
+        if (resultado.Veredicto != VeredictoDaVerificacao.ReenvioNecessario)
+        {
+            throw new ResultadoDaVerificacaoInvalidoException(
+                $"O resultado do arquivo {resultado.ArquivoId} traz o veredicto {resultado.Veredicto}, que não é um veredicto.");
+        }
+    }
+
+    private static void ValidarVerificado(ResultadoDaVerificacaoDeArquivo resultado)
+    {
+        if (resultado.TamanhoBytes is null || string.IsNullOrWhiteSpace(resultado.HashSha256)
+            || FormatosDoArquivoDoCandidato.DoContrato(resultado.Formato) is null)
+        {
+            throw new ResultadoDaVerificacaoInvalidoException(
+                $"O resultado \"verificado\" do arquivo {resultado.ArquivoId} não traz o tamanho, o SHA-256 e o formato.");
+        }
+    }
+
+    private static void ValidarRecusado(ResultadoDaVerificacaoDeArquivo resultado)
+    {
+        if (MotivosDeRecusaDoArquivo.DoContrato(resultado.Motivo) is null)
+        {
+            throw new ResultadoDaVerificacaoInvalidoException(
+                $"O resultado \"recusado\" do arquivo {resultado.ArquivoId} não traz um motivo ({resultado.Motivo}).");
+        }
+    }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Resultado da verificação do arquivo {ArquivoId} descartado: o arquivo não existe mais")]
     private static partial void LogArquivoInexistente(ILogger logger, Guid arquivoId);

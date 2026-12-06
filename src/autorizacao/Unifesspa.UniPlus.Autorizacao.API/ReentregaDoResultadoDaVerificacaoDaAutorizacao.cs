@@ -3,12 +3,9 @@ namespace Unifesspa.UniPlus.Autorizacao.API;
 using JasperFx;
 using JasperFx.CodeGeneration;
 
-using Unifesspa.UniPlus.Autorizacao.Application.Commands;
-using Unifesspa.UniPlus.Autorizacao.Application.Commands.Instalacoes;
-using Unifesspa.UniPlus.Verificador.Contratos;
+using Unifesspa.UniPlus.Infrastructure.Core.Messaging;
 
 using Wolverine.Configuration;
-using Wolverine.ErrorHandling;
 using Wolverine.Runtime.Handlers;
 
 /// <summary>
@@ -26,17 +23,7 @@ internal sealed class ReentregaDoResultadoDaVerificacaoDaAutorizacao : IHandlerP
 
         foreach (HandlerChain chain in chains.Where(CadeiaDoResultadoDaVerificacaoDaAutorizacao.Eh))
         {
-            ReentregarOuDescartar(chain);
+            ReentregaDoResultadoDaVerificacao.Configurar(chain);
         }
-    }
-
-    private static void ReentregarOuDescartar(HandlerChain chain)
-    {
-        chain.OnException<ResultadoDaVerificacaoInvalidoException>()
-            .MoveToErrorQueue();
-
-        chain.OnException<Exception>()
-            .RetryWithCooldown(TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5))
-            .Then.MoveToErrorQueue();
     }
 }
