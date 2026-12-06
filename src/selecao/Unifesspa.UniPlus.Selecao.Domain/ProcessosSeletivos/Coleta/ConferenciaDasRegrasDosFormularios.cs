@@ -141,13 +141,19 @@ public static class ConferenciaDasRegrasDosFormularios
             dependencias.TryAdd(campo.DadoCodigo, [.. campo.DadosCitados, .. daExibicao]);
         }
 
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes = conhecimento.Catalogo.DependenciasDosDerivados;
         Queue<string> citados = new(coleta.Regras.SelectMany(static regra => regra.DadosCitados));
-        while (citados.TryDequeue(out string? dado))
-        {
-            AcrescentarDerivado(conhecimento.Catalogo, dado, dependencias, citados);
-        }
-
+        if (ModalidadeCitaSegundaOpcao(conhecimento, coleta, derivacoes)) citados.Enqueue("MODALIDADE");
+        AcrescentarDerivadosCitados(derivacoes, dependencias, citados);
         return dependencias;
+    }
+
+    private static void AcrescentarDerivadosCitados(
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes,
+        Dictionary<string, IReadOnlyCollection<string>> dependencias, Queue<string> citados)
+    {
+        while (citados.TryDequeue(out string? dado))
+            AcrescentarDerivado(derivacoes, dado, dependencias, citados);
     }
 
     /// <summary>
@@ -164,10 +170,16 @@ public static class ConferenciaDasRegrasDosFormularios
     private static IEnumerable<string> DadosDaSecao(ColetaDoFormulario coleta, string? codigoDaSecao) =>
         coleta.Secoes.Where(secao => string.Equals(secao.Codigo, codigoDaSecao, StringComparison.Ordinal)).SelectMany(static secao => secao.DadosCitados);
 
+    private static bool ModalidadeCitaSegundaOpcao(ConhecimentoDosDados conhecimento, ColetaDoFormulario coleta,
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes) =>
+        conhecimento.Cronograma.Any(fase => fase.Id == coleta.Formulario.FaseId && fase.ColetaInscricao)
+        && derivacoes.TryGetValue("MODALIDADE", out IReadOnlyCollection<string>? citados)
+        && citados.Contains("MODALIDADE_SEGUNDA_OPCAO", StringComparer.Ordinal);
+
     private static void AcrescentarDerivado(
-        CatalogoDosDadosCitados catalogo, string dado, Dictionary<string, IReadOnlyCollection<string>> dependencias, Queue<string> citados)
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes, string dado, Dictionary<string, IReadOnlyCollection<string>> dependencias, Queue<string> citados)
     {
-        if (dependencias.ContainsKey(dado) || !catalogo.DependenciasDosDerivados.TryGetValue(dado, out IReadOnlyCollection<string>? doDerivado))
+        if (dependencias.ContainsKey(dado) || !derivacoes.TryGetValue(dado, out IReadOnlyCollection<string>? doDerivado))
         {
             return;
         }
