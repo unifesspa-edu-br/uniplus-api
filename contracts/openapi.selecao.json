@@ -13669,7 +13669,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ConsequenciaDoDescumprimento"
+                    "$ref": "#/components/schemas/ConsequenciaDoDescumprimentoComDescricao"
                   }
                 }
               }
@@ -16693,10 +16693,30 @@
         "enum": [
           "ELIMINA_DO_PROCESSO",
           "RETIRA_A_MODALIDADE",
-          "RETIRA_O_ACRESCIMO"
+          "RETIRA_O_ACRESCIMO",
+          "SEM_EFEITO_NO_RESULTADO"
         ],
         "type": "string",
-        "description": "- \u0060ELIMINA_DO_PROCESSO\u0060: Elimina\u00E7\u00E3o do processo \u2014 Retira a pessoa do processo, depois dos procedimentos e recursos cab\u00EDveis.\n- \u0060RETIRA_A_MODALIDADE\u0060: Retirada da modalidade \u2014 A pessoa perde a modalidade a que o requisito se refere e continua nas demais em que concorre.\n- \u0060RETIRA_O_ACRESCIMO\u0060: Retirada s\u00F3 do acr\u00E9scimo do Fator de Atenua\u00E7\u00E3o das Desigualdades de Acesso \u2014 A pessoa perde s\u00F3 o acr\u00E9scimo; n\u00E3o \u00E9 eliminada nem perde modalidade."
+        "description": "- \u0060ELIMINA_DO_PROCESSO\u0060: Elimina\u00E7\u00E3o do processo \u2014 Retira a pessoa do processo, depois dos procedimentos e recursos cab\u00EDveis.\n- \u0060RETIRA_A_MODALIDADE\u0060: Retirada da modalidade \u2014 A pessoa perde a modalidade a que o requisito se refere e continua nas demais em que concorre.\n- \u0060RETIRA_O_ACRESCIMO\u0060: Retirada s\u00F3 do acr\u00E9scimo do Fator de Atenua\u00E7\u00E3o das Desigualdades de Acesso \u2014 A pessoa perde s\u00F3 o acr\u00E9scimo; n\u00E3o \u00E9 eliminada nem perde modalidade.\n- \u0060SEM_EFEITO_NO_RESULTADO\u0060: Sem efeito no resultado \u2014 O que foi exigido continua avaliado e validado pela banca; o n\u00E3o envio, a aus\u00EAncia ou a n\u00E3o aceita\u00E7\u00E3o n\u00E3o muda o resultado da pessoa candidata."
+      },
+      "ConsequenciaDoDescumprimentoComDescricao": {
+        "required": [
+          "codigo",
+          "rotulo",
+          "descricao"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/ConsequenciaDoDescumprimentoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          }
+        }
       },
       "ConteudoDoTermoDto": {
         "required": [
@@ -18898,11 +18918,12 @@
       },
       "DocumentoDaConfiguracaoComunsConsequenciaDoDescumprimento": {
         "title": "Consequ\u00EAncia do descumprimento",
-        "description": "Consequ\u00EAncia declarada para o descumprimento de uma exig\u00EAncia.",
+        "description": "A consequ\u00EAncia declarada decide o efeito no resultado; obrigat\u00F3rio decide s\u00F3 se a falta impede o envio da inscri\u00E7\u00E3o.",
         "enum": [
           "ELIMINA_DO_PROCESSO",
           "RETIRA_A_MODALIDADE",
-          "RETIRA_O_ACRESCIMO"
+          "RETIRA_O_ACRESCIMO",
+          "SEM_EFEITO_NO_RESULTADO"
         ]
       },
       "DocumentoDaConfiguracaoComunsIdentificadorDaConta": {

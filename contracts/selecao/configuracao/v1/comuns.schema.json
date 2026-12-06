@@ -314,11 +314,12 @@
     },
     "consequenciaDoDescumprimento": {
       "title": "Consequência do descumprimento",
-      "description": "Consequência declarada para o descumprimento de uma exigência.",
+      "description": "A consequência declarada decide o efeito no resultado; obrigatório decide só se a falta impede o envio da inscrição.",
       "enum": [
         "ELIMINA_DO_PROCESSO",
         "RETIRA_A_MODALIDADE",
-        "RETIRA_O_ACRESCIMO"
+        "RETIRA_O_ACRESCIMO",
+        "SEM_EFEITO_NO_RESULTADO"
       ]
     },
     "semParametros": {

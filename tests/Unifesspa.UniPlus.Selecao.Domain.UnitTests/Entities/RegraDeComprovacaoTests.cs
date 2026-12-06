@@ -28,6 +28,14 @@ public sealed class RegraDeComprovacaoTests
     private static BaseLegalDaComprovacao BaseLegalResolvida() =>
         BaseLegalDaComprovacao.Criar("Lei 12.711/2012, art. 3º", TipoAbrangencia.Federal, StatusBaseLegal.Resolvido, null).Value!;
 
+    [Fact]
+    public void DeterminaResultado_GrupoSemEfeito_NaoDetermina()
+    {
+        RegraDeComprovacao item = RegraDeComprovacao.CriarRegraDeDocumento(Documento(), 0).Value!;
+        RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.QuantidadeMinimaDeItens, null, "SEM_EFEITO_NO_RESULTADO"), 0, [], [item]).Value!;
+        grupo.DeterminaResultado().Should().BeFalse();
+    }
+
     [Theory(DisplayName = "CriarGrupo recusa grupo sem itens em qualquer forma")]
     [InlineData(FormaDeComprovacao.TodosOsItens)]
     [InlineData(FormaDeComprovacao.QuantidadeMinimaDeItens)]

@@ -16,7 +16,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -37,6 +39,23 @@ public sealed class ProcessoSeletivoPublicarExigenciasDocumentaisTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("DocumentoExigido.CondicionalVaziaDeterminaResultado");
+    }
+
+    [Fact]
+    public void Pendencia_CondicionalVaziaSemEfeitoESemBase_NaoRecusa()
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme();
+        Guid fase = processo.CronogramaFases.Single().Id;
+        DocumentoExigido exigencia = new DocumentoExigidoBuilder().NaFase(fase)
+            .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, []))
+            .ComIndeferimento(new IndeferimentoDoDocumento(true, "SEM_EFEITO_NO_RESULTADO", []))
+            .ComPrazoDeEmissao(new PrazoDeEmissaoBuilder().SemPrazo().Construir())
+            .ComValidade(new ValidadeDoDocumentoBuilder().NaoExige().Construir()).Construir();
+        processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]).IsSuccess.Should().BeTrue();
+        PendenciasDasExigencias.PendenciaDasExigenciasDocumentais(processo.Declaracao()).Should().BeNull();
+        ValidadorBaseLegalExigencias.TodasResolvidas([exigencia]).Should().BeTrue();
+        Result<VersaoConfiguracao> resultado = processo.Publicar(CenarioDoEdital());
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
 
     [Fact(DisplayName = "Publicar com exigência GERAL configurada é aceito — a guarda B-01 não existe mais")]

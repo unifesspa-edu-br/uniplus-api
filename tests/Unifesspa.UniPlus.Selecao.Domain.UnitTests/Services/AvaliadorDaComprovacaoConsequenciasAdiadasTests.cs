@@ -62,6 +62,27 @@ public sealed class AvaliadorDaComprovacaoConsequenciasAdiadasTests
             regras, dados ?? new Dictionary<string, DadoResolvido>(StringComparer.Ordinal),
             apresentacoes ?? SemApresentacoes, null, bloqueadas);
 
+    [Theory]
+    [InlineData("SEM_EFEITO_NO_RESULTADO", 0)]
+    [InlineData("ELIMINA_DO_PROCESSO", 1)]
+    public void Resolver_DocumentoPendente_EmiteSomenteConsequenciaComEfeito(string consequencia, int quantidade)
+    {
+        RegraDeComprovacao regra = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoGeral(consequencia), 0).Value!;
+        ResultadoDaComprovacao resultado = Resolver(Regras(regra)).Value!;
+        resultado.SituacoesPorRegra[regra.Id].Should().Be(SituacaoDaComprovacao.PendenteDeComprovacao);
+        resultado.ConsequenciasVigentes.Should().HaveCount(quantidade);
+    }
+
+    [Fact]
+    public void Resolver_GrupoPendenteSemEfeito_NaoEmiteConsequencia()
+    {
+        RegraDeComprovacao item = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoGeral(null), 0).Value!;
+        RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.QuantidadeMinimaDeItens, null, "SEM_EFEITO_NO_RESULTADO"), 0, [], [item]).Value!;
+        ResultadoDaComprovacao resultado = Resolver(Regras(grupo)).Value!;
+        resultado.SituacoesPorRegra[grupo.Id].Should().Be(SituacaoDaComprovacao.PendenteDeComprovacao);
+        resultado.ConsequenciasVigentes.Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "Regra de documento que aguarda dados não aplica consequência, enquanto o outro item aplica")]
     public void RegraQueAguardaDadosEmGrupoDeTodos_AdiaConsequencia_OutroItemAplica()
     {

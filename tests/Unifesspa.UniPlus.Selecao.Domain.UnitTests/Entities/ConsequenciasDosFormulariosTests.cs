@@ -26,10 +26,24 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Fases
 
 /// <summary>
 /// A consequência da falta de envio declarada no formulário: o pedido de isenção e o formulário que coleta a inscrição
-/// não a declaram, e nos demais ela é conferida como a das exigências, formulário por formulário.
+/// só admitem a consequência sem efeito no resultado, e nos demais ela é conferida como a das exigências.
 /// </summary>
 public sealed class ConsequenciasDosFormulariosTests
 {
+    [Fact]
+    public void Facultativos_SemEfeito_NaoRecusa()
+    {
+        ProcessoSeletivo processo = ProcessoCom(PapelDoFormularioDeTeste.IsencaoTaxa, ConsequenciaDoDescumprimento.SemEfeitoNoResultado);
+        ConsequenciasDosFormularios.Facultativos(processo.Declaracao()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void DaInscricao_SemEfeito_NaoRecusa()
+    {
+        ProcessoSeletivo processo = ProcessoCom(PapelDoFormularioDeTeste.Inscricao, ConsequenciaDoDescumprimento.SemEfeitoNoResultado);
+        ConsequenciasDosFormularios.DaInscricao(processo.Declaracao(), Cronograma(processo.Declaracao())).Should().BeEmpty();
+    }
+
     [Fact]
     public void Facultativos_PedidoDeIsencaoComConsequencia_RecusaNoCampoDoFormulario()
     {
@@ -39,7 +53,7 @@ public sealed class ConsequenciasDosFormulariosTests
 
         recusa.Error.Code.Should().Be(FormularioProcessoErrorCodes.ConsequenciaEmFormularioFacultativo);
         recusa.Field.Should().Be("formularios[1].consequenciaDaFaltaDeEnvio");
-        recusa.Error.Message.Should().Contain("'ISENCAO_TAXA'");
+        recusa.Error.Message.Should().Be("O formulário 'ISENCAO_TAXA' é facultativo, e a consequência declarada para a falta de envio dele muda o resultado. Declare «Sem efeito no resultado» ou retire a consequência.");
     }
 
     [Fact]
@@ -51,7 +65,7 @@ public sealed class ConsequenciasDosFormulariosTests
 
         recusa.Error.Code.Should().Be(FormularioProcessoErrorCodes.ConsequenciaEmFormularioDaInscricao);
         recusa.Field.Should().Be("formularios[0].consequenciaDaFaltaDeEnvio");
-        recusa.Error.Message.Should().Contain("'INSCRICAO'");
+        recusa.Error.Message.Should().Be("O formulário 'INSCRICAO' coleta a inscrição, e a consequência declarada para a falta de envio dele muda o resultado. Declare «Sem efeito no resultado» ou retire a consequência.");
     }
 
     [Fact]

@@ -308,7 +308,8 @@
         "faseChave": "fase_inscricao",
         "formularioCodigo": "INSCRICAO",
         "aplicabilidade": "CONDICIONAL",
-        "obrigatorio": true,
+        "obrigatorio": false,
+        "consequenciaDoDescumprimento": "SEM_EFEITO_NO_RESULTADO",
         "condicoes": [[{"codigoDoDado": "SOLICITA_ISENCAO", "operador": "IGUAL", "valor": true}]],
         "basesLegais": [{"referencia": "Decreto 6.593/2008", "abrangencia": "FEDERAL", "situacao": "RESOLVIDO"}],
         "prazoDeEmissao": {

@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>A consequência da ausência pertence às bancas que avaliam o mérito.</summary>
+/// <summary>A consequência da ausência que muda o resultado pertence às bancas que avaliam o mérito; as demais admitem a consequência sem efeito no resultado.</summary>
 public static class ConsequenciaDaAusenciaNaBanca
 {
     public static Result<ConsequenciaDoDescumprimento?> Ler(string? codigo, string campo)
@@ -28,9 +28,9 @@ public static class ConsequenciaDaAusenciaNaBanca
     public static IReadOnlyList<FieldError> Violacao(TipoDeBancaCopiado tipo, ConsequenciaDoDescumprimento? consequencia, string campo)
     {
         ArgumentNullException.ThrowIfNull(tipo);
-        return consequencia is not null && !tipo.AvaliaOMerito
+        return consequencia is { } valor && valor.MudaOResultado() && !tipo.AvaliaOMerito
             ? [new FieldError(campo, new DomainError(BancaErrorCodes.ConsequenciaDaAusenciaSoEmBancaQueAvaliaOMerito,
-                "A consequência da ausência só pode ser declarada em banca que avalia o mérito."))]
+                $"A banca não avalia o mérito, e a consequência declarada para a ausência muda o resultado. Nessa banca, declare «{ConsequenciaDoDescumprimento.SemEfeitoNoResultado.Rotulo()}» ou retire a consequência."))]
             : [];
     }
 }

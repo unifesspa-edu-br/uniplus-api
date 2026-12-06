@@ -64,7 +64,7 @@ public sealed class VocabulariosEndpointTests
     [Theory(DisplayName = "As leituras de vocabulário devolvem código e rótulo, na ordem do enum, sem exigir autenticação")]
     [InlineData("/api/selecao/vocabularios/formatos-permitidos", "formato-permitido", new[] { "PDF", "JPEG", "PNG" })]
     [InlineData("/api/selecao/vocabularios/criterios-distincao-apresentacoes", "criterio-distincao-apresentacoes", new[] { "COMPETENCIA_MENSAL", "EXERCICIO_ANUAL", "OCORRENCIA" })]
-    [InlineData("/api/selecao/vocabularios/consequencias-do-descumprimento", "consequencias-do-descumprimento", new[] { "ELIMINA_DO_PROCESSO", "RETIRA_A_MODALIDADE", "RETIRA_O_ACRESCIMO" })]
+    [InlineData("/api/selecao/vocabularios/consequencias-do-descumprimento", "consequencias-do-descumprimento", new[] { "ELIMINA_DO_PROCESSO", "RETIRA_A_MODALIDADE", "RETIRA_O_ACRESCIMO", "SEM_EFEITO_NO_RESULTADO" })]
     [InlineData("/api/selecao/vocabularios/formas-comprovacao", "forma-de-comprovacao", new[] { "DOCUMENTO", "TODOS_OS_ITENS", "QUANTIDADE_MINIMA_DE_ITENS" })]
     [InlineData("/api/selecao/unidades-do-prazo-de-recurso", "unidade-do-prazo-de-recurso", new[] { "HORAS", "DIAS_UTEIS" })]
     [InlineData("/api/selecao/efeitos-suspensivos", "efeito-suspensivo", new[] { "PARA_TODOS_OS_RECURSOS", "SEM_EFEITO_SUSPENSIVO", "UNIDADE_DECIDE_EM_CADA_RECURSO" })]
@@ -91,12 +91,23 @@ public sealed class VocabulariosEndpointTests
         opcoes.Should().AllSatisfy(static o => o.GetProperty("rotulo").GetString().Should().NotBeNullOrWhiteSpace());
     }
 
+    [Fact]
+    public async Task ConsequenciasDoDescumprimento_SemEfeito_DevolveRotuloEDescricao()
+    {
+        using HttpClient client = _fixture.Factory.CreateClient();
+        using JsonDocument corpo = JsonDocument.Parse(await client.GetStringAsync(new Uri("/api/selecao/vocabularios/consequencias-do-descumprimento", UriKind.Relative)));
+        JsonElement opcao = corpo.RootElement.EnumerateArray().Single(static o => o.GetProperty("codigo").GetString() == "SEM_EFEITO_NO_RESULTADO");
+        opcao.GetProperty("rotulo").GetString().Should().Be("Sem efeito no resultado");
+        opcao.GetProperty("descricao").GetString().Should().Be("O que foi exigido continua avaliado e validado pela banca; o não envio, a ausência ou a não aceitação não muda o resultado da pessoa candidata.");
+    }
+
     [Theory(DisplayName = "As opções de efeito suspensivo, de guarda da vaga, de participação da reserva e de manifestação de interesse devolvem a descrição do que cada uma significa")]
     [InlineData("/api/selecao/efeitos-suspensivos", "efeito-suspensivo")]
     [InlineData("/api/selecao/guardas-da-vaga", "guarda-da-vaga")]
     [InlineData("/api/selecao/quem-pode-recorrer", "quem-pode-recorrer")]
     [InlineData("/api/selecao/vocabularios/participacoes-reserva", "participacao-da-reserva")]
     [InlineData("/api/selecao/vocabularios/manifestacoes-interesse", "manifestacao-de-interesse")]
+    [InlineData("/api/selecao/vocabularios/consequencias-do-descumprimento", "consequencias-do-descumprimento")]
     public async Task VocabulariosComDescricao_DevolvemDescricaoPreenchida(string rota, string recurso)
     {
         OpcaoComDescricao[] opcoes = await LerVocabularioAsync<OpcaoComDescricao>(rota, $"application/vnd.uniplus.{recurso}.v1+json");

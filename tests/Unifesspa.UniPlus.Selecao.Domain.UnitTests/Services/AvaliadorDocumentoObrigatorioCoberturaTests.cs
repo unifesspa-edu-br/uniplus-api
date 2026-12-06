@@ -66,6 +66,13 @@ public sealed class AvaliadorDocumentoObrigatorioCoberturaTests
             "— não satisfaz a obrigação legal \"a modalidade X DEVE exigir o documento Y\"");
     }
 
+    [Fact]
+    public void DocumentoObrigatorioParaModalidade_ObrigatorioSemEfeito_NaoCobre()
+    {
+        ProcessoSeletivo processo = ProcessoCom(fase => ExigenciaGeral(fase, Tipo, consequencia: "SEM_EFEITO_NO_RESULTADO"));
+        Avaliar(processo, Regra()).Aprovada.Should().BeFalse();
+    }
+
     [Fact(DisplayName = "CA-09: exigência CONDICIONAL com gatilho MODALIDADE = X (só esse dado) aprova — cobre a modalidade incondicionalmente")]
     public void DocumentoObrigatorioParaModalidade_ExigenciaCondicionalSoPelaModalidade_Aprova()
     {

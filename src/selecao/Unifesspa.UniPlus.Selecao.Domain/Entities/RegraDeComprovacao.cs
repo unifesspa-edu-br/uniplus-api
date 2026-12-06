@@ -234,7 +234,7 @@ public sealed class RegraDeComprovacao : EntityBase, IParteDoProcesso
         return itens.Skip(1).All(item => item.TentarFormularioComum(out CodigoDoFormulario? doItem) && doItem == comum);
     }
 
-    public bool DeterminaResultado() => Forma == FormaDeComprovacao.QuantidadeMinimaDeItens && ConsequenciaDoDescumprimento is not null;
+    public bool DeterminaResultado() => Forma == FormaDeComprovacao.QuantidadeMinimaDeItens && ConsequenciaDoDescumprimento is { } c && c.MudaOResultado();
 
     public IEnumerable<BaseLegalDaComprovacao> BasesLegaisResolvidas() => _basesLegais.Where(static b => b.Situacao == StatusBaseLegal.Resolvido);
 

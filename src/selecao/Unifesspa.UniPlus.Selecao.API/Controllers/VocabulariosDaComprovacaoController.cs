@@ -117,11 +117,11 @@ public sealed class VocabulariosDaComprovacaoController(IQueryBus queryBus) : Co
     [EndpointName("ListarConsequenciasDoDescumprimento")]
     [AllowAnonymous]
     [VendorMediaType(Resource = "consequencias-do-descumprimento", Versions = [1])]
-    [ProducesResponseType(typeof(IEnumerable<CodigoComRotulo<ConsequenciaDoDescumprimento>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(IEnumerable<CodigoComDescricao<ConsequenciaDoDescumprimento>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
     public async Task<IActionResult> ListarConsequenciasDoDescumprimento(CancellationToken cancellationToken)
     {
-        IReadOnlyList<CodigoComRotulo<ConsequenciaDoDescumprimento>> opcoes = await queryBus
+        IReadOnlyList<CodigoComDescricao<ConsequenciaDoDescumprimento>> opcoes = await queryBus
             .Send(new ListarConsequenciasDoDescumprimentoQuery(), cancellationToken).ConfigureAwait(false);
         return Ok(opcoes);
     }

@@ -92,6 +92,13 @@ public sealed class ConsequenciasDasBancasTests
     }
 
     [Fact]
+    public void Violacoes_BancaSemMeritoESemEfeito_NaoRecusa()
+    {
+        TipoDeBancaCopiado tipo = TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDeRecursos);
+        ConsequenciaDaAusenciaNaBanca.Violacoes([(tipo, ConsequenciaDoDescumprimento.SemEfeitoNoResultado)], "bancas").Should().BeEmpty();
+    }
+
+    [Fact]
     public void Violacoes_BancaQueAvalia_AceitaConsequencia()
     {
         TipoDeBancaCopiado tipo = TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista);
@@ -105,6 +112,7 @@ public sealed class ConsequenciasDasBancasTests
         FieldError[] recusas = [.. ConsequenciaDaAusenciaNaBanca.Violacoes(
             [(tipo, ConsequenciaDoDescumprimento.EliminaDoProcesso), (tipo, null), (tipo, ConsequenciaDoDescumprimento.RetiraAModalidade)], "bancas")];
         recusas.Select(static recusa => recusa.Field).Should().Equal("bancas[0].consequenciaDaAusencia", "bancas[2].consequenciaDaAusencia");
+        recusas.Should().OnlyContain(static recusa => recusa.Error.Message == "A banca não avalia o mérito, e a consequência declarada para a ausência muda o resultado. Nessa banca, declare «Sem efeito no resultado» ou retire a consequência.");
     }
 
     [Theory]
