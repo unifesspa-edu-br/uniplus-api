@@ -5868,7 +5868,7 @@
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "O arquivo contém macro."
+        "O arquivo enviado contém macro, que não é aceita."
       ],
       "comoResolver": [
         "Gere o arquivo de novo, sem macro (por exemplo, salvando o documento sem macros), e envie."
@@ -5883,7 +5883,7 @@
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "O conteúdo do arquivo não corresponde ao formato informado. Confira o arquivo e o formato escolhido."
+        "O conteúdo do arquivo não corresponde ao formato informado."
       ],
       "comoResolver": [
         "Salve ou exporte o arquivo de verdade no formato desejado e envie de novo."
@@ -5898,7 +5898,7 @@
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "A descrição tem no máximo 1.000 caracteres."
+        "A descrição do modelo passou de 1.000 caracteres."
       ],
       "comoResolver": [
         "Encurte a descrição para até 1.000 caracteres e salve de novo."
@@ -5913,7 +5913,7 @@
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "Este modelo já tem um arquivo confirmado neste formato. Retire o arquivo atual antes de enviar outro do mesmo formato."
+        "O modelo já tem um arquivo confirmado neste formato, e cada formato aceita um só arquivo."
       ],
       "comoResolver": [
         "Para trocar o arquivo desse formato, retire-o do modelo e envie o novo; ou envie o arquivo em outro formato."
@@ -5928,7 +5928,7 @@
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "Os formatos aceitos são PDF, DOCX, XLSX, ODT e ODS."
+        "Foi informado um formato de arquivo que o modelo não aceita."
       ],
       "comoResolver": [
         "Converta o arquivo para PDF, DOCX, XLSX, ODT ou ODS e envie de novo."
@@ -5973,7 +5973,7 @@
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "Informe o nome do modelo."
+        "O nome do modelo não foi informado."
       ],
       "comoResolver": [
         "Preencha o nome do modelo e salve de novo."
@@ -5988,7 +5988,7 @@
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "O nome do modelo tem no máximo 200 caracteres."
+        "O nome do modelo passou de 200 caracteres."
       ],
       "comoResolver": [
         "Encurte o nome para até 200 caracteres e salve de novo."
@@ -6003,7 +6003,7 @@
         "UNI-REQ-0614"
       ],
       "oQueAconteceu": [
-        "O arquivo não foi enviado ao armazenamento ou o prazo de envio terminou. Inicie o envio de novo."
+        "O arquivo não foi enviado ao armazenamento ou o prazo de envio terminou."
       ],
       "comoResolver": [
         "O envio expirou ou nunca foi feito: inicie um novo envio do arquivo."
@@ -6018,7 +6018,7 @@
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "Para ativar o modelo, envie e confirme ao menos um arquivo."
+        "Foi solicitada a ativação de um modelo sem nenhum arquivo confirmado."
       ],
       "comoResolver": [
         "Envie e confirme ao menos um arquivo e ative o modelo de novo."
@@ -6033,7 +6033,7 @@
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "Só um envio pendente pode ser confirmado. Este já foi confirmado ou retirado."
+        "Foi solicitada a confirmação de um envio que já foi confirmado ou retirado."
       ],
       "comoResolver": [
         "Confira a lista de arquivos do modelo: se o arquivo já aparece confirmado, não há mais nada a fazer; se foi retirado, inicie um novo envio."
@@ -6063,7 +6063,7 @@
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "O tipo de documento só pode mudar com o modelo inativo. Inative o modelo antes."
+        "Foi solicitada a alteração do tipo de documento de um modelo ativo."
       ],
       "comoResolver": [
         "Inative o modelo, mude o tipo e ative-o de novo."
@@ -6078,7 +6078,7 @@
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "O tipo de documento escolhido não está cadastrado. Escolha um tipo da lista."
+        "O tipo de documento escolhido não está cadastrado."
       ],
       "comoResolver": [
         "Escolha um tipo da lista; se faltar, peça o cadastro do tipo antes."
@@ -6093,7 +6093,7 @@
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "Informe o tipo de documento."
+        "O tipo de documento não foi informado."
       ],
       "comoResolver": [
         "Escolha um tipo de documento da lista e salve de novo."
@@ -6108,7 +6108,7 @@
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "Não é possível retirar o último arquivo de um modelo ativo, para que a página pública nunca fique com um modelo sem arquivo."
+        "Foi pedido retirar o último arquivo de um modelo ativo, o que não é permitido, para que a página pública nunca fique com um modelo sem arquivo."
       ],
       "comoResolver": [
         "Acrescente antes um arquivo de outro formato e só então retire este; ou ative outro modelo do mesmo tipo (o anterior é inativado sozinho); ou inative este modelo."
