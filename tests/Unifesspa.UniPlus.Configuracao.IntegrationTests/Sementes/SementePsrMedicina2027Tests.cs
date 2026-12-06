@@ -102,7 +102,7 @@ public sealed class SementePsrMedicina2027Tests
             .Concat(modelo.Conteudo.Grupos.Select(static g => g.Rotulo))
             .Concat(modelo.Conteudo.Campos().SelectMany(static i => new[] { i.Apresentacao.Rotulo, i.Apresentacao.Ajuda }));
 
-    [Fact(DisplayName = "O termo do Banco Central está só na habilitação, condicionado a CONCORRER_RENDA, e o Fator de Atenuação é pedido uma vez, com o município conforme a forma de conclusão do ensino médio")]
+    [Fact(DisplayName = "O termo do Banco Central está só na habilitação, condicionado à modalidade da convocação, e o Fator de Atenuação é pedido uma vez, com o município conforme a forma de conclusão do ensino médio")]
     public async Task Modelos_TermoDoBancoCentralNaHabilitacaoEFatorDeAtenuacaoNaInscricao()
     {
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
@@ -138,8 +138,8 @@ public sealed class SementePsrMedicina2027Tests
         inscricao.Conteudo.Termos.Should().NotContain(static t => t.Codigo == CodigoDoTermoDoBancoCentral);
         TermoDoModelo termoDoBancoCentral = habilitacao.Conteudo.Termos.Should()
             .ContainSingle(static t => t.Codigo == CodigoDoTermoDoBancoCentral).Subject;
-        termoDoBancoCentral.DadosCitados.Should().BeEquivalentTo(["CONCORRER_RENDA"]);
-        habilitacao.Conteudo.Pressupostos.Should().Contain("CONCORRER_RENDA");
+        termoDoBancoCentral.DadosCitados.Should().BeEquivalentTo(["MODALIDADE_CONVOCACAO"]);
+        habilitacao.Conteudo.Pressupostos.Should().Equal("FORMA_CONCLUSAO_EM");
     }
 
     private static void ConferirFatorDeAtenuacaoPedidoUmaVez(ModeloFormulario inscricao)

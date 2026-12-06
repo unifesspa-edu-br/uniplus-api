@@ -272,18 +272,19 @@ public sealed class AplicarModelosPsrMedicina2027Tests
             Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada
             {
-                VagasOfertadasBase = 40,
+                VagasOfertadasBase = 80,
                 PercentualDaReservaLegal = 1m,
                 RegraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)),
-                Modalidades = [ModalidadeAmpla(), ModalidadeDeCotaDaLei()],
+                Modalidades = [ModalidadeAmpla(), ModalidadeDeCotaDaLei("LI_EP"), ModalidadeDeCotaDaLei("LB_EP"),
+                    ModalidadeDeCotaDaLei("LB_PPI"), ModalidadeDeCotaDaLei("LB_Q"), ModalidadeDeCotaDaLei("LB_PCD")],
             },
             new DadosDaOfertaNoCadastro { OfertaCurso = Testes.Compartilhado.OfertaCursoDeTeste.Medicina }).Value!;
 
     private static ModalidadeSelecionada ModalidadeAmpla() =>
         Modalidade("AC", NaturezaLegalModalidade.Ampla, PredicadoDnf.SemClausula, 30);
 
-    private static ModalidadeSelecionada ModalidadeDeCotaDaLei() =>
-        Modalidade("LI_EP", NaturezaLegalModalidade.CotaReservada, PredicadoDnf.CriarDeCondicoesAgrupadas([(0, OpcaoPelasCotasDaLeiMarcada())]).Value!, 10);
+    private static ModalidadeSelecionada ModalidadeDeCotaDaLei(string codigo) =>
+        Modalidade(codigo, NaturezaLegalModalidade.CotaReservada, PredicadoDnf.CriarDeCondicoesAgrupadas([(0, OpcaoPelasCotasDaLeiMarcada())]).Value!, 10);
 
     private static CondicaoDnf OpcaoPelasCotasDaLeiMarcada() =>
         CondicaoDnf.Criar(OpcaoPelasCotasDaLei.Dado, Operador.Igual, System.Text.Json.JsonSerializer.SerializeToElement(true)).Value!;
