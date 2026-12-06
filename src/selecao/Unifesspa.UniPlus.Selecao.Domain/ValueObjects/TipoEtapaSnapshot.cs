@@ -32,6 +32,9 @@ public sealed record TipoEtapaSnapshot
         ExigeCorrecaoIndependente = exigeCorrecaoIndependente;
     }
 
+    internal TipoEtapaSnapshot NovaCopia() => new(
+        OrigemId, Codigo, Nome, AdmitePontuacao, AdmiteEliminacao, NotaDeOrigemNoEnem, ExigeCorrecaoIndependente);
+
     /// <remarks>Usado apenas na construção; a identidade é persistida no próprio snapshot.</remarks>
     public Guid OrigemId { get; private set; }
     public string Codigo { get; private set; } = string.Empty;

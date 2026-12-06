@@ -11,7 +11,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
 /// Os cadastros citados são lidos uma vez, com um só instante de referência, em que vale a vigência do que se lê;
-/// os cadastros vivos são consultados em sequência, sem visão isolada entre eles, e o congelamento os relê.
+/// os cadastros vivos são consultados em sequência, sem visão isolada entre eles, e o congelamento os relê. A regra, o tipo de banca,
+/// o tipo de etapa e a referência demográfica saem como cópia nova a cada busca, porque cada dono guarda a sua e o mapeamento
+/// não aceita a mesma instância em dois donos.
 /// </summary>
 public sealed class CadastrosCitadosNoDocumento
 {
@@ -123,9 +125,9 @@ public sealed class CadastrosCitadosNoDocumento
 
     internal OrigemDoTipoDeFase? TipoFase(string? codigo) => Achado(_tiposDeFase, codigo);
 
-    internal TipoDeBancaCopiado? TipoDeBanca(string? codigo) => Achado(_tiposDeBanca, codigo);
+    internal TipoDeBancaCopiado? TipoDeBanca(string? codigo) => Achado(_tiposDeBanca, codigo)?.NovaCopia();
 
-    internal TipoEtapaSnapshot? TipoDeEtapa(string? codigo) => Achado(_tiposDeEtapa, codigo);
+    internal TipoEtapaSnapshot? TipoDeEtapa(string? codigo) => Achado(_tiposDeEtapa, codigo)?.NovaCopia();
 
     internal QuadroDePesosCitado? QuadroDePesos(string? resolucao) => Achado(_quadrosDePesos, resolucao);
 
@@ -137,7 +139,7 @@ public sealed class CadastrosCitadosNoDocumento
 
     internal ModalidadeNoCadastro? Modalidade(string? codigo) => Achado(_vagasEExigencias.Modalidades, codigo);
 
-    internal ReferenciaReservaDemograficaSnapshot? ReferenciaDemografica(string? codigo) => Achado(_vagasEExigencias.ReferenciasDemograficas, codigo);
+    internal ReferenciaReservaDemograficaSnapshot? ReferenciaDemografica(string? codigo) => Achado(_vagasEExigencias.ReferenciasDemograficas, codigo)?.NovaCopia();
 
     internal OpcaoDeAtendimentoCitada? CondicaoDeAtendimento(string? codigo) => Achado(_vagasEExigencias.CondicoesDeAtendimento, codigo);
 
@@ -159,7 +161,7 @@ public sealed class CadastrosCitadosNoDocumento
     internal bool TipoDeAtoVigente(string codigo) => _catalogo.TiposDeAto.Contains(codigo);
 
     internal RegraDoCatalogoCitada? Regra(string? codigo, string? versao) =>
-        codigo is not null && versao is not null && _catalogo.Regras.TryGetValue((codigo, versao), out RegraDoCatalogoCitada? regra) ? regra : null;
+        codigo is not null && versao is not null && _catalogo.Regras.TryGetValue((codigo, versao), out RegraDoCatalogoCitada? regra) ? regra.NovaCopia() : null;
 
     private static T? Achado<T>(IReadOnlyDictionary<string, T> cadastro, string? codigo)
         where T : class =>
@@ -186,7 +188,10 @@ public sealed record CategoriaDeDocumentoCitada(Guid OrigemId, string Codigo, st
 /// A regra do catálogo que o documento cita: o tipo dela, a referência que o processo congela e a declaração lida com ela,
 /// com que se confere a configuração sem nova consulta ao catálogo.
 /// </summary>
-public sealed record RegraDoCatalogoCitada(TipoRegra Tipo, ReferenciaRegra Referencia, JsonElement DeclaracaoDaRegra);
+public sealed record RegraDoCatalogoCitada(TipoRegra Tipo, ReferenciaRegra Referencia, JsonElement DeclaracaoDaRegra)
+{
+    internal RegraDoCatalogoCitada NovaCopia() => this with { Referencia = Referencia.NovaCopia() };
+}
 
 /// <summary>
 /// O quadro de pesos por área do ENEM da resolução que o documento cita: os grupos de área cadastrados e os rótulos dos grupos que

@@ -27,6 +27,9 @@ public sealed record ReferenciaReservaDemograficaSnapshot
         BaseLegal = baseLegal;
     }
 
+    internal ReferenciaReservaDemograficaSnapshot NovaCopia() => new(
+        OrigemId, CensoReferencia, PpiPercentual, QuilombolaPercentual, PcdPercentual, BaseLegal);
+
     public Guid OrigemId { get; }
     public string CensoReferencia { get; }
     public decimal PpiPercentual { get; }
@@ -42,17 +45,10 @@ public sealed record ReferenciaReservaDemograficaSnapshot
         decimal pcdPercentual,
         string baseLegal)
     {
-        if (string.IsNullOrWhiteSpace(censoReferencia))
+        DomainError? recusa = RecusaDoCensoOuDosPercentuais(censoReferencia, ppiPercentual, quilombolaPercentual, pcdPercentual);
+        if (recusa is not null)
         {
-            return Result<ReferenciaReservaDemograficaSnapshot>.Failure(new DomainError(
-                "ReferenciaReservaDemograficaSnapshot.CensoObrigatorio", "Censo de referência é obrigatório."));
-        }
-
-        if (ppiPercentual is < 0 or > 100 || quilombolaPercentual is < 0 or > 100 || pcdPercentual is < 0 or > 100)
-        {
-            return Result<ReferenciaReservaDemograficaSnapshot>.Failure(new DomainError(
-                "ReferenciaReservaDemograficaSnapshot.PercentualInvalido",
-                "Os percentuais demográficos devem estar entre 0 e 100."));
+            return Result<ReferenciaReservaDemograficaSnapshot>.Failure(recusa);
         }
 
         if (string.IsNullOrWhiteSpace(baseLegal))
@@ -63,5 +59,21 @@ public sealed record ReferenciaReservaDemograficaSnapshot
 
         return Result<ReferenciaReservaDemograficaSnapshot>.Success(new ReferenciaReservaDemograficaSnapshot(
             origemId, censoReferencia.Trim(), ppiPercentual, quilombolaPercentual, pcdPercentual, baseLegal.Trim()));
+    }
+
+    private static DomainError? RecusaDoCensoOuDosPercentuais(
+        string censoReferencia, decimal ppiPercentual, decimal quilombolaPercentual, decimal pcdPercentual)
+    {
+        if (string.IsNullOrWhiteSpace(censoReferencia))
+        {
+            return new DomainError("ReferenciaReservaDemograficaSnapshot.CensoObrigatorio", "Censo de referência é obrigatório.");
+        }
+
+        if (ppiPercentual is < 0 or > 100 || quilombolaPercentual is < 0 or > 100 || pcdPercentual is < 0 or > 100)
+        {
+            return new DomainError("ReferenciaReservaDemograficaSnapshot.PercentualInvalido", "Os percentuais demográficos devem estar entre 0 e 100.");
+        }
+
+        return null;
     }
 }

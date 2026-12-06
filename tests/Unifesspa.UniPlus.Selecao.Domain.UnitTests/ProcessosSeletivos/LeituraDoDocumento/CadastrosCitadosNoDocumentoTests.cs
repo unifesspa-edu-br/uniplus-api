@@ -58,7 +58,7 @@ public sealed class CadastrosCitadosNoDocumentoTests
             QuadrosDePesos = new Dictionary<string, QuadroDePesosCitado> { ["RESOLUCAO 1/2026"] = quadro },
         };
 
-        cadastros.TipoDeEtapa("PROVA_OBJETIVA").Should().BeSameAs(tipo);
+        cadastros.TipoDeEtapa("PROVA_OBJETIVA").Should().Be(tipo);
         cadastros.TipoDeEtapa("PROVA_ORAL").Should().BeNull();
         cadastros.QuadroDePesos("RESOLUCAO 1/2026").Should().BeSameAs(quadro);
         cadastros.QuadroDePesos("RESOLUCAO 2/2026").Should().BeNull();
