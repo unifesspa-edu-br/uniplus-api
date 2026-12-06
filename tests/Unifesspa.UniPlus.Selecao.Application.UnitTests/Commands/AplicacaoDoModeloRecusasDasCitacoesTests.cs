@@ -1,18 +1,20 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Configuracao.Contracts;
-using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.CenarioDaAplicacaoDoModeloDeFormulario;
 
 public sealed class AplicacaoDoModeloRecusasDasCitacoesTests
@@ -55,10 +57,7 @@ public sealed class AplicacaoDoModeloRecusasDasCitacoesTests
     public async Task Aplicar_RecusasDeDadosDiferentes_MostraTodasEmOrdem()
     {
         CenarioDaAplicacaoDoModeloDeFormulario cenario = ModalidadeNaAplicacaoDoModeloDeTeste.Cenario();
-        cenario.FaseDoCronograma("INSCRICAO", "RESULTADO_FINAL", "HABILITACAO");
-        cenario.Catalogo.Add(Declarado("RESULTADO") with { Origem = CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado), Binding = "CLASSIFICACAO:RESULTADO", PontoResolucao = "RESULTADO_FINAL" });
-        cenario.Catalogo.Add(Declarado("OUTRO"));
-        cenario.Catalogo.Add(Declarado("ULTIMO"));
+        PrepararDadosParaRecusasEmOrdem(cenario);
         DadoColetadoInput[] itens = [ItemQueCita(Item("CERTIFICADO", 0), "MODALIDADE", "ALGUM_DE", new[] { "AC_PCD" }),
             ItemQueCita(Item("QUILOMBOLA", 1), "RENDA_PER_CAPITA", "IGUAL", true),
             ItemQueCita(Item("OUTRO", 2), "RESULTADO", "IGUAL", true), ItemQueCita(Item("ULTIMO", 3), "BAIXA_RENDA", "IGUAL", true)];
@@ -70,20 +69,35 @@ public sealed class AplicacaoDoModeloRecusasDasCitacoesTests
     }
 
     [Fact]
-    public async Task Aplicar_RecusasDeValorCalculoFaseEOrdem_MostraSequenciaCompleta()
+    public async Task Aplicar_RecusasDeCatalogoValorCalculoFaseEOrdem_MostraSequenciaCompleta()
     {
         CenarioDaAplicacaoDoModeloDeFormulario cenario = CenarioComDadosCalculados();
         cenario.Processo.DefinirOpcoesDeCurso(new OpcoesDeCursoDoProcesso(1, false)).IsSuccess.Should().BeTrue();
-        DadoColetadoInput[] itens = [ItemQueCita(Item("CERTIFICADO", 0), "MODALIDADE", "ALGUM_DE", new[] { "AC_PCD" }),
-            ItemQueCita(Item("QUILOMBOLA", 1), "MODALIDADE_SEGUNDA_OPCAO", "ALGUM_DE", new[] { "AC" }),
-            ItemQueCita(Item("OUTRO", 2), "RESULTADO", "IGUAL", true), ItemQueCita(Item("ULTIMO", 3), "RESUMO", "IGUAL", true)];
-        GrupoColetadoInput grupo = Composicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0)) with { Ordem = 4 };
+        DadoColetadoInput[] itens = ItensComCitacoesDeCatalogoValorCalculoFaseEOrdem();
+        GrupoColetadoInput grupo = Composicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0)) with { Ordem = 5 };
         Result<AplicacaoDeModeloDto> resultado = await cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, itens, grupos: [grupo]));
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("modelo.itens[4].regras.exibicao", PredicadoDnfErrorCodes.DadoDesconhecido),
             ("modelo.itens[0].regras.exibicao", PredicadoDnfErrorCodes.ValorForaDoDominio),
             ("modelo", AplicacaoDeModeloErrorCodes.DerivadoSemRegra),
             ("modelo.itens[2]", GrafoFormularioErrorCodes.CitaDadoPosterior),
             ("modelo.itens", GrafoFormularioErrorCodes.CitaDadoPosterior));
+    }
+
+    private static DadoColetadoInput[] ItensComCitacoesDeCatalogoValorCalculoFaseEOrdem() =>
+    [
+        ItemQueCita(Item("CERTIFICADO", 0), "MODALIDADE", "ALGUM_DE", new[] { "AC_PCD" }),
+        ItemQueCita(Item("QUILOMBOLA", 1), "MODALIDADE_SEGUNDA_OPCAO", "ALGUM_DE", new[] { "AC" }),
+        ItemQueCita(Item("OUTRO", 2), "RESULTADO", "IGUAL", true), ItemQueCita(Item("ULTIMO", 3), "RESUMO", "IGUAL", true),
+        ItemQueCita(Item("NOVO", 4), "INEXISTENTE", "IGUAL", true),
+    ];
+
+    private static void PrepararDadosParaRecusasEmOrdem(CenarioDaAplicacaoDoModeloDeFormulario cenario)
+    {
+        cenario.FaseDoCronograma("INSCRICAO", "RESULTADO_FINAL", "HABILITACAO");
+        cenario.Catalogo.Add(Declarado("RESULTADO") with { Origem = CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado), Binding = "CLASSIFICACAO:RESULTADO", PontoResolucao = "RESULTADO_FINAL" });
+        cenario.Catalogo.Add(Declarado("OUTRO"));
+        cenario.Catalogo.Add(Declarado("ULTIMO"));
     }
 
     private static CenarioDaAplicacaoDoModeloDeFormulario CenarioComDadosCalculados()
@@ -96,6 +110,7 @@ public sealed class AplicacaoDoModeloRecusasDasCitacoesTests
         cenario.Catalogo.Add(Declarado("RESUMO") with { Origem = CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado), Binding = "RESUMO_DE_GRUPO:DECLARA_IRPF_MEMBRO_FAMILIA" });
         cenario.Catalogo.Add(Declarado("OUTRO"));
         cenario.Catalogo.Add(Declarado("ULTIMO"));
+        cenario.Catalogo.Add(Declarado("NOVO"));
         return cenario;
     }
 }
