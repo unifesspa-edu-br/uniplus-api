@@ -43,6 +43,7 @@ O problema é classificar a modalidade e as opções de concorrer de forma coere
 ### Reclassificação
 
 - `MODALIDADE`, `MODALIDADE_SEGUNDA_OPCAO` (que entra no catálogo como fato de sistema) e `MODALIDADE_CONVOCACAO` passam a `Interno`.
+- A citação da modalidade da segunda opção em regras de formulário segue a Emenda 8 da [ADR-0171](0171-formularios-do-processo-ligados-as-fases.md).
 - `CONCORRER_PCD`, `CONCORRER_PPI`, `CONCORRER_Q`, `CONCORRER_VAGA_POR_ACRESCIMO`, `CONCORRER_EP` e `CONCORRER_RENDA` passam a `Interno`. "Deseja concorrer" é a mesma declaração de intenção que a modalidade traduz.
 - Continuam `Sensivel` os fatos com o valor real da condição: deficiência e seu tipo, cor ou raça, autodeclaração quilombola e indígena, atendimento especializado. Continuam `Pessoal` os de origem escolar e de renda.
 - A hipótese legal continua sendo o cumprimento de obrigação legal, agora pelo art. 7º da LGPD, como a ADR-0136 exige abaixo de `Sensivel`.
