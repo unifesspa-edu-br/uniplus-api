@@ -321,7 +321,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     /// <summary>Declara se o processo aplica o Fator de Atenuação das Desigualdades de Acesso (FADA) (UNI-REQ-0015); a declaração e a configuração não podem divergir.</summary>
     public Result DefinirFada(bool aplica, ConfiguracaoDoFada? configuracao) =>
         Editar(
-            () => RegrasDoFada.Recusa(Declaracao(), aplica, configuracao).Com((aplica, configuracao)),
+            () => RegrasDoFada.Conferir(Declaracao(), aplica, configuracao).Com((aplica, configuracao)),
             declaracao => (Fada, AplicaFada) = (Vincular(declaracao.configuracao), declaracao.aplica));
 
     public Result DefinirProvaPresencial(bool? temProvaPresencial, IReadOnlyList<MunicipioDeProvaInformado>? municipios, int limiteDeMunicipios) =>

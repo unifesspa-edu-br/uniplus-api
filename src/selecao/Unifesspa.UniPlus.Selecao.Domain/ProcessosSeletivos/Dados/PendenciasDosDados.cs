@@ -138,8 +138,8 @@ public static class PendenciasDosDados
 
     /// <summary>
     /// Toda condição viva que cita um campo com os municípios do FADA cita município da
-    /// área atual. A recusa ao redefinir o FADA só alcança os campos coletados naquele momento;
-    /// conferir na publicação cobre qualquer ordem de edição, como retirar o campo da coleta,
+    /// área informada. A conferência só alcança os campos coletados naquele momento;
+    /// repeti-la na publicação cobre qualquer ordem de edição, como retirar o campo da coleta,
     /// trocar a área e recolocá-lo.
     /// </summary>
     internal static IReadOnlyList<FieldError> RecusasDeMunicipioDoFadaForaDaArea(ConfiguracaoDeclarada configuracao)
@@ -149,7 +149,12 @@ public static class PendenciasDosDados
             return [];
         }
 
-        HashSet<string> municipios = [.. configuracao.Vagas.Fada.Municipios.Select(static municipio => municipio.CodigoIbge)];
+        return RecusasDeMunicipioDoFadaForaDaArea(configuracao, configuracao.Vagas.Fada.Municipios.Select(static municipio => municipio.CodigoIbge));
+    }
+
+    internal static IReadOnlyList<FieldError> RecusasDeMunicipioDoFadaForaDaArea(ConfiguracaoDeclarada configuracao, IEnumerable<string> codigosDeMunicipio)
+    {
+        HashSet<string> municipios = [.. codigosDeMunicipio];
         return [.. configuracao.Coleta.Campos.Where(dado => dado.OrigemValores == OrigemValoresColeta.MunicipiosDoFada
             && ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, dado.DadoCodigo, municipios))
             .Select(static dado => new FieldError("fada", new DomainError(
