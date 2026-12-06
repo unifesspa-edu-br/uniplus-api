@@ -7,15 +7,12 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Errors;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
-using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class RecusasDeDadosCitadosTests
 {
@@ -26,8 +23,7 @@ public sealed class RecusasDeDadosCitadosTests
     private static ConfiguracaoDeclarada Configuracao(params ConfiguracaoDerivacaoDado[] derivacoes)
     {
         ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
-        ColetaDeclarada coleta = new(original.Coleta.Campos, original.Coleta.GruposColetados, original.Coleta.Formularios,
-            original.Coleta.TermosExigidos, original.Coleta.OpcoesDeclaradas, derivacoes, original.Coleta.ReferenciaTemporalDados);
+        ColetaDeclarada coleta = ApoioDaColetaComCalculos.ComCalculos(original, derivacoes);
         return original.ComColeta(coleta);
     }
 
@@ -56,8 +52,7 @@ public sealed class RecusasDeDadosCitadosTests
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Derivacao("CALCULO", ausente ? "AUSENTE" : "CALCULO"));
         bool vazio = PendenciasDosDados.RecusasDeDadosCitados(configuracao).Count == 0;
-        ChecklistDeConformidade.AvaliarConformidade(configuracao, CadastrosDeTeste.Para(ProcessoConformeFactory.Criar()))
-            .Single(item => item.Codigo == "derivacao_dados_citados_inexistentes").Ok.Should().Be(vazio);
+        ApoioDasRecusasDeVagas.Painel(configuracao, "derivacao_dados_citados_inexistentes").Should().Be(vazio);
     }
 
     [Fact]
@@ -92,8 +87,7 @@ public sealed class RecusasDeDadosCitadosTests
         RegraDerivacaoConfigurada regra = RegraDerivacaoConfigurada.Criar(0, null, [condicao, condicao]).Value!;
         ConfiguracaoDerivacaoDado calculo = ConfiguracaoDerivacaoDado.Criar("CALCULO", [regra]).Value!;
         ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
-        var coleta = new ColetaDeclarada(original.Coleta.Campos, original.Coleta.GruposColetados, original.Coleta.Formularios,
-            original.Coleta.TermosExigidos, original.Coleta.OpcoesDeclaradas, [calculo], original.Coleta.ReferenciaTemporalDados);
+        ColetaDeclarada coleta = ApoioDaColetaComCalculos.ComCalculos(original, calculo);
         ConfiguracaoDeclarada configuracao = original.ComColeta(coleta);
         var dados = new DadosDeModalidade([], new Dictionary<string, string>(), new Dictionary<string, string> { ["CALCULO"] = "Nome do cálculo" });
         FieldError recusa = PendenciasDosDados.RecusasDeDadosCitados(configuracao, dados).Should().ContainSingle().Subject;

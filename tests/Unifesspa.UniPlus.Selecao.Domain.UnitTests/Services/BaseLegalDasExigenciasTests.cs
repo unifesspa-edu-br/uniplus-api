@@ -4,10 +4,10 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -36,14 +36,6 @@ public sealed class BaseLegalDasExigenciasTests
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null, null))
             .ComDados(null)
             .Criar().Value!;
-
-    [Fact]
-    public void Recusas_DuasExigenciasSemBase_DevolveCamposEmOrdem()
-    {
-        Recusas([Exigencia(true, null), Exigencia(true, null)]).Select(causa => (causa.Field, causa.Error.Code)).Should().Equal(
-            ("documentosExigidos.exigencias[0]", "ProcessoSeletivo.ConformidadeInsuficiente"),
-            ("documentosExigidos.exigencias[1]", "ProcessoSeletivo.ConformidadeInsuficiente"));
-    }
 
     [Theory]
     [InlineData(false)]

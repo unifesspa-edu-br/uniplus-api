@@ -45,6 +45,7 @@
     <Compile Include="../Shared/ProtecaoDoDocumentoDeTeste.cs" Link="ProtecaoDoDocumentoDeTeste.cs" />
     <Compile Include="../Shared/DocumentoExigidoDeTeste.cs" Link="DocumentoExigidoDeTeste.cs" />
     <Compile Include="../Shared/ProtecaoDoDadoDeTeste.cs" Link="ProtecaoDoDadoDeTeste.cs" />
+    <Compile Include="../Shared/ApoioDoDadoDeMunicipioDoFada.cs" Link="ApoioDoDadoDeMunicipioDoFada.cs" />
     <Compile Include="../Shared/DadoColetadoDeTeste.cs" Link="DadoColetadoDeTeste.cs" />
     <Compile Include="../Shared/OpcoesDoDadoDeTeste.cs" Link="OpcoesDoDadoDeTeste.cs" />
     <Compile Include="../Shared/GrupoColetadoDeTeste.cs" Link="GrupoColetadoDeTeste.cs" />

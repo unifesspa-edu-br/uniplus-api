@@ -2,25 +2,26 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Exigenci
 
 using AwesomeAssertions;
 
-using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
-using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
-using Unifesspa.UniPlus.Testes.Compartilhado;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDosDocumentosExigidosDoProcessoSeletivo;
 
 public sealed class RecusasDaBaseLegalTests
 {
-    private const string Codigo = "ProcessoSeletivo.ConformidadeInsuficiente";
+    private const string Codigo = ProcessoSeletivoErrorCodes.ConformidadeInsuficiente;
     private static DocumentoExigido Documento() => Exigencia(Guid.NewGuid());
     private static RegraDeComprovacao Folha() => RegraDeComprovacao.CriarRegraDeDocumento(Documento(), 0).Value!;
     private static RegraDeComprovacao Grupo(string? consequencia, params RegraDeComprovacao[] itens) =>

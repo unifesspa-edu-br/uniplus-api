@@ -5,8 +5,8 @@ using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class RegrasDasModalidadesNasOfertas
 {
@@ -18,9 +18,9 @@ internal static class RegrasDasModalidadesNasOfertas
     /// </summary>
     internal static IReadOnlyList<FieldError> RegraIncoerenteComANatureza(IEnumerable<ConfiguracaoDistribuicaoVagas> distribuicaoVagas, OrigemNoDocumento? origem = null) =>
         [.. ModalidadeNaOferta.PrimeirasPorCodigo(ModalidadeNaOferta.Ocorrencias(distribuicaoVagas, origem).Where(static ocorrencia => IncoerenteComANatureza(ocorrencia.Modalidade)))
-            .Select(static ocorrencia => new FieldError(ocorrencia.Campo, new DomainError(
+            .Select(static ocorrencia => ocorrencia.Recusar(
                 ProcessoSeletivoErrorCodes.RegraIncoerenteComANatureza,
-                $"A regra de aplicabilidade da modalidade {ocorrencia.Modalidade.CodigoENome} não tem a forma que a natureza dela pede. Grave a distribuição de vagas de novo para copiar a regra do cadastro.")))];
+                $"A regra de aplicabilidade da modalidade {ocorrencia.Modalidade.CodigoENome} não tem a forma que a natureza dela pede. Grave a distribuição de vagas de novo para copiar a regra do cadastro."))];
 
     private static bool IncoerenteComANatureza(ModalidadeSelecionada modalidade) => modalidade.NaturezaLegal switch
     {
@@ -33,9 +33,9 @@ internal static class RegrasDasModalidadesNasOfertas
     internal static IReadOnlyList<FieldError> RemanejamentoIncoerenteComANatureza(IEnumerable<ConfiguracaoDistribuicaoVagas> distribuicaoVagas, OrigemNoDocumento? origem = null) =>
         [.. ModalidadeNaOferta.PrimeirasPorCodigo(ModalidadeNaOferta.Ocorrencias(distribuicaoVagas, origem)
             .Where(static ocorrencia => !ModalidadeSelecionada.RemanejamentoCoerenteComANatureza(ocorrencia.Modalidade.NaturezaLegal, ocorrencia.Modalidade.RegraRemanejamento)))
-            .Select(static ocorrencia => new FieldError(ocorrencia.Campo, new DomainError(
+            .Select(static ocorrencia => ocorrencia.Recusar(
                 ProcessoSeletivoErrorCodes.RemanejamentoIncoerenteComANatureza,
-                $"O remanejamento da modalidade {ocorrencia.Modalidade.CodigoENome} não é o que a natureza dela pede. Grave a distribuição de vagas de novo para copiar o remanejamento do cadastro.")))];
+                $"O remanejamento da modalidade {ocorrencia.Modalidade.CodigoENome} não é o que a natureza dela pede. Grave a distribuição de vagas de novo para copiar o remanejamento do cadastro."))];
 
     /// <summary>A modalidade tem uma regra de aplicabilidade só no processo, pois dela sai quem concorre a ela.</summary>
     internal static IReadOnlyList<FieldError> RegraDeAplicabilidadeDivergenteEntreOfertas(IEnumerable<ConfiguracaoDistribuicaoVagas> distribuicaoVagas, OrigemNoDocumento? origem = null) =>
@@ -46,7 +46,7 @@ internal static class RegrasDasModalidadesNasOfertas
             .Select(static grupo => grupo.Skip(1).FirstOrDefault(ocorrencia =>
                 !ocorrencia.Modalidade.RegraDeAplicabilidade.MesmoConteudo(grupo.First().Modalidade.RegraDeAplicabilidade)))
             .OfType<ModalidadeNaOferta>(), origem)
-            .Select(static ocorrencia => new FieldError(ocorrencia.Campo, new DomainError(
+            .Select(static ocorrencia => ocorrencia.Recusar(
                 ProcessoSeletivoErrorCodes.RegraDeAplicabilidadeDivergente,
-                $"A modalidade {ocorrencia.Modalidade.CodigoENome} foi gravada com regras de aplicabilidade diferentes entre cursos. Grave a distribuição de vagas de novo para todos os cursos.")))];
+                $"A modalidade {ocorrencia.Modalidade.CodigoENome} foi gravada com regras de aplicabilidade diferentes entre cursos. Grave a distribuição de vagas de novo para todos os cursos."))];
 }
