@@ -161,8 +161,8 @@ public static class DadoCandidatoSeed
             PontoResolucaoInscricao, "CAMPO_FORMULARIO:NACIONALIDADE",
             ClassificacaoDeProtecao.Pessoal, FinalidadeRequisitos),
 
-        new(SeedId(11), "TIPO_DEFICIENCIA", "Tipo de deficiência", "Tipo de deficiência do candidato com deficiência, entre os do cadastro de tipos de deficiência.",
-            TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, FonteValoresDado.TiposDeDeficiencia,
+        new(SeedId(11), "TIPO_DEFICIENCIA", "Tipos de deficiência", "Tipos de deficiência do candidato com deficiência, entre os do cadastro de tipos de deficiência.",
+            TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.VariosValores, FonteValoresDado.TiposDeDeficiencia,
             PontoResolucaoInscricao, "CAMPO_FORMULARIO:TIPO_DEFICIENCIA",
             ClassificacaoDeProtecao.Sensivel, FinalidadeReservaDeVagas),
 

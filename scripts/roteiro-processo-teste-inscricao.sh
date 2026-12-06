@@ -458,7 +458,7 @@ setup_configuracao() {
         ["FISICA", "Deficiência física"], ["SURDEZ", "Surdez"],
         ["AUDITIVA", "Deficiência auditiva"], ["DEFICIENCIA_VISUAL", "Deficiência visual"],
         ["INTELECTUAL", "Deficiência intelectual"],
-        ["MULTIPLA", "Deficiência múltipla"], ["TEA", "Transtorno do Espectro Autista"],
+        ["TEA", "Transtorno do Espectro Autista"],
         ["FIBROMIALGIA", "Fibromialgia"]
     ][] | @tsv')
     while IFS=$'\t' read -r codigo nome; do

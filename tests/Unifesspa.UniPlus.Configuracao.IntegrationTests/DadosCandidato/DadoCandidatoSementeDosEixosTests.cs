@@ -44,7 +44,7 @@ public sealed class DadoCandidatoSementeDosEixosTests
         ("MODALIDADE", "008", TipoDoDado.Opcao, OrigemDado.Calculado, QuantidadeDeValores.VariosValores, "REGRA_DE_CALCULO:MODALIDADE", "INSCRICAO"),
         ("CONDICAO_ATENDIMENTO", "009", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.VariosValores, "CAMPO_FORMULARIO:CONDICAO_ATENDIMENTO", "INSCRICAO"),
         ("NACIONALIDADE", "010", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:NACIONALIDADE", "INSCRICAO"),
-        ("TIPO_DEFICIENCIA", "011", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:TIPO_DEFICIENCIA", "INSCRICAO"),
+        ("TIPO_DEFICIENCIA", "011", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.VariosValores, "CAMPO_FORMULARIO:TIPO_DEFICIENCIA", "INSCRICAO"),
         ("BAIXA_RENDA", "012", TipoDoDado.SimOuNao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:BAIXA_RENDA", "INSCRICAO"),
         ("CONCORRER_PCD", "013", TipoDoDado.SimOuNao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CONCORRER_PCD", "INSCRICAO"),
         ("CONCORRER_EP", "014", TipoDoDado.SimOuNao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CONCORRER_EP", "INSCRICAO"),
@@ -191,7 +191,7 @@ public sealed class DadoCandidatoSementeDosEixosTests
         dados.Single(static f => f.Codigo == "RENDA_ATE_UM_SALARIO_MINIMO_E_MEIO").PontoResolucao.Should().Be("SOLICITACAO_ISENCAO");
     }
 
-    [Fact(DisplayName = "Cardinalidade: categoria de renda do membro, condição de atendimento, edições do ENEM, modalidades e recurso de acessibilidade são multivalorados; os demais escalares")]
+    [Fact(DisplayName = "Cardinalidade: categoria de renda do membro, condição de atendimento, edições do ENEM, modalidades, recurso de acessibilidade e tipo de deficiência são multivalorados; os demais escalares")]
     public async Task Seed_CardinalidadeCoerente()
     {
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
@@ -203,7 +203,7 @@ public sealed class DadoCandidatoSementeDosEixosTests
             .Select(f => f.Codigo)
             .OrderBy(c => c, StringComparer.Ordinal)];
 
-        multivalorados.Should().Equal("CATEGORIA_RENDA_MEMBRO_FAMILIA", "CONDICAO_ATENDIMENTO", "EDICOES_DO_ENEM", "MODALIDADE", "MODALIDADE_SEGUNDA_OPCAO", "RECURSO_ACESSIBILIDADE");
+        multivalorados.Should().Equal("CATEGORIA_RENDA_MEMBRO_FAMILIA", "CONDICAO_ATENDIMENTO", "EDICOES_DO_ENEM", "MODALIDADE", "MODALIDADE_SEGUNDA_OPCAO", "RECURSO_ACESSIBILIDADE", "TIPO_DEFICIENCIA");
         dados.Where(f => f.Cardinalidade != QuantidadeDeValores.VariosValores)
             .Should().OnlyContain(f => f.Cardinalidade == QuantidadeDeValores.ValorUnico);
     }
