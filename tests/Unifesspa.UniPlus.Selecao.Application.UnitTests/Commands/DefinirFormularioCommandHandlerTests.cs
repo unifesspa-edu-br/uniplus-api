@@ -190,7 +190,7 @@ public sealed class DefinirFormularioCommandHandlerTests
         Result completa = await DefinirAsync(processo, PapelDoFormularioDeTeste.Habilitacao, faseDeInscricao, null, [exibida, posterior, Revisao(2)], catalogo);
 
         recusada.Errors.Select(static e => e.Error.Code).Should().Equal(EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio);
-        completa.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("paginas[0].exibicao", "GrafoFormulario.CitaDadoPosterior"));
+        completa.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("paginas[0].exibicao[0][0].codigoDoDado", "GrafoFormulario.CitaDadoPosterior"));
     }
 
     private static DadoCandidatoView CondicaoDaHabilitacaoNoCatalogo() => CatalogoDoConjuntoBasico.Dados.Single(static f => f.Codigo == "DESEJA_NOME_SOCIAL") with
@@ -285,6 +285,40 @@ public sealed class DefinirFormularioCommandHandlerTests
             processo, "XPTO", [EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("").Construir()]);
 
         result.Errors.Select(static e => e.Field).Should().BeEquivalentTo(["paginas[0].apresentacao.titulo", "consequenciaDaFaltaDeEnvio"]);
+    }
+
+    [Fact]
+    public async Task Handle_ConsequenciaInvalidaECitacaoDesconhecida_AcumulaSemRepetirCitacao()
+    {
+        ProcessoSeletivo processo = ProcessoSemEtapas();
+        (await DefinirComConsequenciaAsync(processo, null, PaginasValidas())).IsSuccess.Should().BeTrue();
+        PaginaDoFormularioInput secao = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados")
+            .ExibidaQuando([[new CondicaoPrecondicaoInput("INEXISTENTE", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement(true))]]).Construir();
+        Result resultado = await DefinirComConsequenciaAsync(processo, "INVALIDA", [secao, Revisao(1)]);
+        resultado.Errors.Should().Contain(e => e.Field == "consequenciaDaFaltaDeEnvio");
+        resultado.Errors.Should().ContainSingle(e => e.Field == "paginas[0].exibicao");
+        resultado.Errors.Should().NotContain(e => e.Field == "paginas[0].exibicao[0][0].codigoDoDado");
+    }
+
+    [Fact]
+    public async Task Handle_InscricaoSemSecaoReservadaEExibicaoInvalida_IndicaPosicaoDaLeitura()
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Formulário", out Guid fase);
+        PaginaDoFormularioInput secao = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados")
+            .ExibidaQuando([[new CondicaoPrecondicaoInput("INEXISTENTE", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement(true))]]).Construir();
+        Result resultado = await DefinirAsync(processo, PapelDoFormularioDeTeste.Inscricao, fase, null, [secao, Revisao(1)], CatalogoDoConjuntoBasico.Dados);
+        resultado.Errors.Should().ContainSingle(e => e.Error.Code == "PredicadoDnf.DadoDesconhecido").Which.Field.Should().Be("paginas[0].exibicao");
+    }
+
+    [Fact]
+    public async Task Handle_InscricaoSemSecaoReservadaECitacaoNaoConhecida_ApontaPosicaoEnviada()
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Formulário", out Guid fase);
+        PaginaDoFormularioInput secao = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados")
+            .ExibidaQuando([[new CondicaoPrecondicaoInput("CONDICAO_DA_HABILITACAO", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement(true))]]).Construir();
+        Result resultado = await DefinirAsync(processo, PapelDoFormularioDeTeste.Inscricao, fase, null, [secao, Revisao(1)], [.. CatalogoDoConjuntoBasico.Dados, CondicaoDaHabilitacaoNoCatalogo()]);
+        resultado.Errors.Should().ContainSingle(e => e.Error.Code == "GrafoFormulario.CitaDadoNaoConhecido").Which.Field
+            .Should().Be("paginas[0].exibicao[0][0].codigoDoDado");
     }
 
     [Fact]

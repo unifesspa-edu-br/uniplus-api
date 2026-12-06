@@ -73,8 +73,7 @@ public sealed class ProcessoSeletivoFormularioDasExigenciasTests
         ExigirDocumentos(processo, Exigencia(isencao.Id, papel: PapelDoFormularioDeTeste.IsencaoTaxa));
         PendenciasDasExigencias.PendenciasDoFormularioDasExigencias(processo.Declaracao()).Should().BeEmpty();
 
-        processo.DefinirFormulario(
-                FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.IsencaoTaxa, inscricao.Id), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
+        processo.DefinirFormulario(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.IsencaoTaxa, inscricao.Id), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa)).Select(static pagina => pagina.Codigo)]))
             .IsSuccess.Should().BeTrue();
 
         PendenciasDasExigencias.PendenciasDoFormularioDasExigencias(processo.Declaracao()).Should().ContainSingle().Subject.Error.Code

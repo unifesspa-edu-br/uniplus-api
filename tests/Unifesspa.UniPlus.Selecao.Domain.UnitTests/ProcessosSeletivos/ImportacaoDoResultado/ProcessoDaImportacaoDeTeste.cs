@@ -30,7 +30,7 @@ internal static class ProcessoDaImportacaoDeTeste
     {
         processo.RemoverFormulario(PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
         FormularioDeclarado declarado = new(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), faseId, obrigatorio);
-        processo.DefinirFormulario(declarado, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
+        processo.DefinirFormulario(declarado, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)).Select(static pagina => pagina.Codigo)])).IsSuccess.Should().BeTrue();
     }
 
     internal static IReadOnlyList<FieldError> CausasDaImportacao(ProcessoSeletivo processo) =>

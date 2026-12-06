@@ -198,7 +198,7 @@ public sealed class ConsequenciasDosFormulariosTests
         Guid fase = AcrescentarFaseDaHabilitacao(processo);
         LigarFormularioAFase(processo, PapelDoFormularioDeTeste.Habilitacao, fase);
         FormularioDeclarado complementar = new(CodigoDoFormulario.Criar("HABILITACAO_COMPLEMENTAR").Value!, fase, Obrigatorio: true);
-        processo.DefinirFormulario(complementar, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), null, ConsequenciaDoDescumprimento.EliminaDoProcesso, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
+        processo.DefinirFormulario(complementar, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), null, new(ConsequenciaDoDescumprimento.EliminaDoProcesso, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)).Select(static pagina => pagina.Codigo)]))
             .IsSuccess.Should().BeTrue();
 
         Causas(processo.Declaracao(), processo).Select(static c => (c.Field, c.Error.Code)).Should().Equal(

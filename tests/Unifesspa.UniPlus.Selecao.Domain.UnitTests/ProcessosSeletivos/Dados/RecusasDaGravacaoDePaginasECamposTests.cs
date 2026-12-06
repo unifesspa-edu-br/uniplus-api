@@ -113,7 +113,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
     {
         ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
         FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, cenario.FaseDaInscricao.Id);
-        Action gravar = () => cenario.Processo.DefinirFormulario(declarado, null, FormularioDeTeste.Paginas(), null, null, null, null!);
+        Action gravar = () => cenario.Processo.DefinirFormulario(declarado, null, FormularioDeTeste.Paginas(), null, new(null, null), null!, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (FormularioDeTeste.Paginas()).Select(static pagina => pagina.Codigo)]));
         gravar.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("catalogo");
     }
 
@@ -130,7 +130,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
     {
         ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
         FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, cenario.FaseDaInscricao.Id);
-        Action conferir = () => RegrasDosFormularios.ConferirFormulario(cenario.Processo.Declaracao(), declarado, null, [], null!);
+        Action conferir = () => RegrasDosFormularios.ConferirFormulario(cenario.Processo.Declaracao(), declarado, null, [], null!, PosicoesEnviadas.DasPaginasEnviadas([]));
         conferir.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("catalogo");
     }
 
@@ -151,7 +151,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
         ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
         Guid? fase = faseForaDoCronograma ? Guid.NewGuid() : null;
         FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, fase);
-        IReadOnlyList<FieldError> erros = RegrasDosFormularios.ConferirFormulario(cenario.Processo.Declaracao(), declarado, null, Paginas("INEXISTENTE", true), Catalogo());
+        IReadOnlyList<FieldError> erros = RegrasDosFormularios.ConferirFormulario(cenario.Processo.Declaracao(), declarado, null, Paginas("INEXISTENTE", true), Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([]));
         erros.Should().ContainSingle(erro => erro.Error.Code == GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
         erros.Should().NotContain(erro => erro.Error.Code == GrafoFormularioErrorCodes.CitaDadoPosterior);
     }
@@ -172,6 +172,79 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
         resultado.Errors.Should().NotContain(erro => erro.Error.Code == GrafoFormularioErrorCodes.CitaDadoPosterior);
     }
 
+    [Fact]
+    public void DefinirFormulario_TituloInvalidoECitacaoDesconhecida_AcumulaRecusas()
+    {
+        ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
+        FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, cenario.FaseDaInscricao.Id);
+        IReadOnlyList<PaginaDoFormulario> paginas = Paginas("INEXISTENTE");
+        Result resultado = cenario.Processo.DefinirFormulario(declarado, new string('a', 301), paginas, null, new(null, null), Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([.. paginas.Select(static p => p.Codigo)]));
+        resultado.Errors.Should().Contain(e => e.Field == "titulo");
+        resultado.Errors.Should().Contain(e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
+    }
+
+    [Fact]
+    public void DefinirFormulario_DuasCitacoesInvalidas_AcumulaRecusas()
+    {
+        ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
+        FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, cenario.FaseDaInscricao.Id);
+        IReadOnlyList<PaginaDoFormulario> paginas = Paginas("INEXISTENTE", true);
+        Result resultado = cenario.Processo.DefinirFormulario(declarado, null, paginas, null, new(null, null), Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([.. paginas.Select(static p => p.Codigo)]));
+        resultado.Errors.Select(static e => e.Error.Code).Should().BeEquivalentTo([GrafoFormularioErrorCodes.CitaDadoPosterior, GrafoFormularioErrorCodes.CitaDadoNaoConhecido]);
+    }
+
+    [Fact]
+    public void DefinirFormulario_PaginasForaDaOrdemEnviada_ApontaPosicaoEnviada()
+    {
+        ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
+        FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, cenario.FaseDaInscricao.Id);
+        IReadOnlyList<PaginaDoFormulario> paginas = Paginas("INEXISTENTE");
+        Result resultado = cenario.Processo.DefinirFormulario(declarado, null, paginas, null, new(null, null), Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([paginas[1].Codigo, paginas[0].Codigo, paginas[2].Codigo]));
+        resultado.Errors.Should().Contain(e => e.Field == "paginas[0].exibicao[0][0].codigoDoDado");
+    }
+
+    [Fact]
+    public void DefinirFormulario_CodigoDePaginaRepetido_ApontaPrimeiraOcorrencia()
+    {
+        ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
+        FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, cenario.FaseDaInscricao.Id);
+        IReadOnlyList<PaginaDoFormulario> paginas = Paginas("INEXISTENTE");
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas([paginas[1].Codigo, paginas[1].Codigo]);
+        Result resultado = cenario.Processo.DefinirFormulario(declarado, null, [paginas[1], paginas[1], paginas[2]], null, new(null, null), Catalogo(), posicoes);
+        resultado.Errors.Should().Contain(e => e.Field == "paginas[0].exibicao[0][0].codigoDoDado");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DefinirFormulario_FaseNaoConhecida_NaoRecusaCitacaoPelaFase(bool formularioSemFase)
+    {
+        ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
+        Guid? fase = formularioSemFase ? null : cenario.FaseDaInscricao.Id;
+        FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, fase);
+        IReadOnlyList<PaginaDoFormulario> paginas = Paginas(Modalidade);
+        CatalogoDosDadosCitados catalogo = formularioSemFase ? Catalogo() : new(new Dictionary<string, string> { [Modalidade] = "FASE_AUSENTE" }, [], new Dictionary<string, IReadOnlyCollection<string>>()) { DadosCalculados = [Modalidade] };
+        Result resultado = cenario.Processo.DefinirFormulario(declarado, null, paginas, null, new(null, null), catalogo, PosicoesEnviadas.DasPaginasEnviadas([.. paginas.Select(static p => p.Codigo)]));
+        resultado.Errors.Should().NotContain(e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoPosterior || e.Error.Code == GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
+    }
+
+    [Fact]
+    public void DefinirFormulario_TrocaDeFaseQueInvalidaOutraCitacao_RecusaSemCampo()
+    {
+        ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
+        ProcessoSeletivo processo = cenario.Processo;
+        FaseCronograma posterior = FaseDeTeste.Criar(3, "POSTERIOR");
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, posterior], []).IsSuccess.Should().BeTrue();
+        DadoColetado citante = Opcional("CITANTE", 1, ExibicaoDeTeste.Quando("TEM_RENDA", Operador.Igual, "AC"));
+        processo.DefinirDadosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), [citante], Catalogo()).IsSuccess.Should().BeTrue();
+        FormularioProcesso inscricao = processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!;
+        FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, posterior.Id);
+        Result resultado = processo.DefinirFormulario(declarado, null, inscricao.Paginas, null, new(null, null), Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([.. inscricao.Paginas.Select(static p => p.Codigo)]));
+        FieldError recusa = resultado.Errors.Should().ContainSingle(e => e.Error.Message.Contains("deixaria de ser conhecido", StringComparison.Ordinal)).Subject;
+        recusa.Field.Should().BeNull();
+        recusa.Error.Message.Should().Contain("HABILITACAO").And.Contain("TEM_RENDA");
+    }
+
     private static ConfiguracaoDeclarada SemFaseDaHabilitacao(ConfiguracaoDeclarada original, ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario)
     {
         CronogramaDeclarado cronograma = new(original.Cronograma.Localidade, original.Cronograma.AlgoritmoContagemPrazo, [cenario.FaseDaInscricao]);
@@ -183,7 +256,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
         Guid fase = papel == PapelDoFormularioDeTeste.Inscricao ? cenario.FaseDaInscricao.Id : cenario.FaseDaHabilitacao.Id;
         FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(papel, fase);
         return pagina
-            ? cenario.Processo.DefinirFormulario(declarado, null, Paginas(dado), null, null, null, catalogo)
+            ? cenario.Processo.DefinirFormulario(declarado, null, Paginas(dado), null, new(null, null), catalogo, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (Paginas(dado)).Select(static pagina => pagina.Codigo)]))
             : cenario.Processo.DefinirDadosColetados(declarado.Codigo, [Opcional("CERTIFICADO", 0, ExibicaoDeTeste.Quando(dado, Operador.Igual, "AC"))], catalogo);
     }
 
@@ -191,7 +264,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
     {
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
         erro.Error.Code.Should().Be(codigo);
-        if (codigo == GrafoFormularioErrorCodes.CitaDadoPosterior) erro.Field.Should().Be(pagina ? "paginas[1]" : "itens[0].exibicao[0][0].codigoDoDado");
+        if (codigo == GrafoFormularioErrorCodes.CitaDadoPosterior) erro.Field.Should().Be(pagina ? "paginas[1].exibicao[0][0].codigoDoDado" : "itens[0].exibicao[0][0].codigoDoDado");
     }
 
     private static CatalogoDosDadosCitados Catalogo() =>

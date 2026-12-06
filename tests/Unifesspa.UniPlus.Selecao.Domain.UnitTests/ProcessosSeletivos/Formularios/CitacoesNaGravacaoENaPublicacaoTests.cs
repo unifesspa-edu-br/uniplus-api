@@ -18,6 +18,23 @@ public sealed class CitacoesNaGravacaoENaPublicacaoTests
     [InlineData("DECLARADO")]
     [InlineData("DERIVADO")]
     [InlineData("INTEGRACAO")]
+    public void Conferir_Pagina_MesmaRecusaNaGravacaoENaPublicacao(string dado)
+    {
+        FaseCronograma fase = FaseDeTeste.Criar(1, "INSCRICAO", coletaInscricao: true);
+        ColetaDoFormulario coleta = (Coleta() with { Formulario = Coleta().Formulario with { FaseId = fase.Id }, Secoes = [new("PAGINA", 1, [dado])] }).ComAsRegrasDoGrafo();
+        ConhecimentoDosDados conhecimento = Conhecimento(coleta) with { Cronograma = [fase] };
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas(["PAGINA"]);
+        FieldError gravacao = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDoCabecalho, posicoes).Single();
+        FieldError publicacao = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Single();
+        gravacao.Error.Should().Be(publicacao.Error);
+        publicacao.Field.Should().Be($"formularios[0].{gravacao.Field}");
+    }
+
+    [Theory]
+    [InlineData("AUSENTE")]
+    [InlineData("DECLARADO")]
+    [InlineData("DERIVADO")]
+    [InlineData("INTEGRACAO")]
     public void Conferir_Item_MesmaRecusaNaGravacaoENaPublicacao(string dado)
     {
         FaseCronograma fase = FaseDeTeste.Criar(1, "INSCRICAO", coletaInscricao: true);

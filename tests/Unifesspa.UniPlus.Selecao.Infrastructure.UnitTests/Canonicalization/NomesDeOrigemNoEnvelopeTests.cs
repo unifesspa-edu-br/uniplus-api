@@ -169,8 +169,7 @@ public sealed class NomesDeOrigemNoEnvelopeTests
 
     /// <summary>O modelo só se aplica a formulário que o processo já tem.</summary>
     private static void DeclararOFormularioDaHabilitacao(ProcessoSeletivo processo) =>
-        processo.DefinirFormulario(
-            new FormularioDeclarado(CodigoDoFormulario.Criar("HABILITACAO").Value!, null, Obrigatorio: true), null, PaginasDoModelo(), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
+        processo.DefinirFormulario(new FormularioDeclarado(CodigoDoFormulario.Criar("HABILITACAO").Value!, null, Obrigatorio: true), null, PaginasDoModelo(), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (PaginasDoModelo()).Select(static pagina => pagina.Codigo)]))
             .IsSuccess.Should().BeTrue();
 
     private static PaginaDoFormulario[] PaginasDoModelo() =>

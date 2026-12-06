@@ -8,10 +8,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>A definição do formulário de um código: troca o conteúdo do existente ou cria o novo, com os itens iniciais.</summary>
 internal sealed record PlanoDoFormulario(FormularioProcesso Novo, FormularioProcesso? Existente, MudancaDaConfiguracao Mudanca) : IPlanoDaEdicao
 {
-    public void DeclararEnvio(ConsequenciaDoDescumprimento? consequencia, JanelaDeTempo? prazo)
+    public void DeclararEnvio(RegrasDeEnvioDoFormulario envio)
     {
-        Novo.DeclararConsequenciaDaFaltaDeEnvio(consequencia);
-        Novo.DeclararPrazoDeEnvio(prazo);
+        Novo.DeclararConsequenciaDaFaltaDeEnvio(envio.ConsequenciaDaFalta);
+        Novo.DeclararPrazoDeEnvio(envio.Prazo);
     }
 
     public void AtualizarPartes() => Existente?.Substituir(Novo);

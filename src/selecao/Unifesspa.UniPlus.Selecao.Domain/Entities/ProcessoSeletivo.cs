@@ -380,14 +380,13 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     /// <summary>Define o formulário do código declarado; o que nasce com <paramref name="itensDaCriacao"/> nasce com eles, numa operação só.</summary>
     public Result DefinirFormulario(
         FormularioDeclarado declarado, string? titulo, IReadOnlyList<PaginaDoFormulario> paginas,
-        IReadOnlyList<DadoColetado>? itensDaCriacao, ConsequenciaDoDescumprimento? consequenciaDaFaltaDeEnvio, JanelaDeTempo? prazoDeEnvio, CatalogoDosDadosCitados catalogo)
+        IReadOnlyList<DadoColetado>? itensDaCriacao, RegrasDeEnvioDoFormulario envio, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
     {
         ArgumentNullException.ThrowIfNull(declarado);
         ArgumentNullException.ThrowIfNull(paginas);
-        ArgumentNullException.ThrowIfNull(catalogo);
 
-        return Editar(() => RegrasDosFormularios.PlanejarDefinicao(Declaracao(), declarado, titulo, paginas, itensDaCriacao, catalogo),
-            plano => { plano.DeclararEnvio(consequenciaDaFaltaDeEnvio, prazoDeEnvio); Aplicar(plano); });
+        return Editar(() => RegrasDosFormularios.PlanejarDefinicao(Declaracao(), declarado, titulo, paginas, itensDaCriacao, catalogo, posicoes),
+            plano => { plano.DeclararEnvio(envio); Aplicar(plano); });
     }
 
     /// <summary>Remove o formulário do código, com os itens e os termos dele.</summary>

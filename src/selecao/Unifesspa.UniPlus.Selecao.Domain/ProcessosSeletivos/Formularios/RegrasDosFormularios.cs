@@ -17,7 +17,8 @@ public static class RegrasDosFormularios
         string? titulo,
         IReadOnlyList<PaginaDoFormulario> paginas,
         IReadOnlyList<DadoColetado>? itensDaCriacao,
-        CatalogoDosDadosCitados catalogo)
+        CatalogoDosDadosCitados catalogo,
+        PosicoesEnviadas posicoes)
     {
         ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(configuracao);
@@ -25,16 +26,12 @@ public static class RegrasDosFormularios
 
         FormularioProcesso? existente = configuracao.Coleta.FormularioDe(declarado.Codigo);
         IReadOnlyList<DadoColetado>? itensIniciais = existente is null && itensDaCriacao is { Count: > 0 } ? itensDaCriacao : null;
-        IReadOnlyList<FieldError> recusas = ConferirFormulario(configuracao, declarado, titulo, paginas, catalogo, itensDaCriacao: itensIniciais);
-        return recusas.Count > 0
-            ? Result<PlanoDoFormulario>.ValidationFailure(recusas)
-            : MontarPlano(configuracao, NovoFormulario(configuracao, declarado, titulo, paginas), existente, itensIniciais, catalogo);
+        IReadOnlyList<FieldError> recusas = ConferirFormulario(configuracao, declarado, titulo, paginas, catalogo, posicoes, itensIniciais);
+        if (recusas.Count > 0) return Result<PlanoDoFormulario>.ValidationFailure(recusas);
+        Result<FormularioProcesso> criado = FormularioProcesso.Criar(declarado, configuracao.CronogramaLido(), titulo, paginas);
+        return criado.IsFailure ? Result<PlanoDoFormulario>.ValidationFailure(criado.Errors)
+            : MontarPlano(configuracao, criado.Value!, existente, itensIniciais, catalogo);
     }
-
-    // A conferência anterior já recusou o que a fábrica recusaria.
-    private static FormularioProcesso NovoFormulario(
-        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, string? titulo, IReadOnlyList<PaginaDoFormulario> paginas) =>
-        FormularioProcesso.Criar(declarado, configuracao.CronogramaLido(), titulo, paginas).Value!;
 
     private static Result<PlanoDoFormulario> MontarPlano(
         ConfiguracaoDeclarada configuracao, FormularioProcesso novo, FormularioProcesso? existente, IReadOnlyList<DadoColetado>? itensIniciais, CatalogoDosDadosCitados catalogo)
@@ -77,6 +74,7 @@ public static class RegrasDosFormularios
         string? titulo,
         IReadOnlyList<PaginaDoFormulario?>? paginas,
         CatalogoDosDadosCitados catalogo,
+        PosicoesEnviadas posicoes,
         IReadOnlyList<DadoColetado>? itensDaCriacao = null)
     {
         ArgumentNullException.ThrowIfNull(catalogo);
@@ -87,7 +85,7 @@ public static class RegrasDosFormularios
         AcrescentarRecusaDaFase(recusas, configuracao, declarado.FaseId);
         if (paginas is not null)
         {
-            recusas.AddRange(RecusasDasPaginas(configuracao, declarado, paginas, itensDaCriacao, catalogo));
+            recusas.AddRange(RecusasDasPaginas(configuracao, declarado, paginas, itensDaCriacao, catalogo, posicoes));
         }
 
         return recusas;
@@ -102,13 +100,13 @@ public static class RegrasDosFormularios
     }
 
     private static List<FieldError> RecusasDasPaginas(
-        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario?> paginas, IReadOnlyList<DadoColetado>? itensDaCriacao, CatalogoDosDadosCitados catalogo) =>
+        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario?> paginas, IReadOnlyList<DadoColetado>? itensDaCriacao, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes) =>
         paginas.Any(static p => p is null)
             ? [.. EstruturaFormulario.ValidarCadaPagina(configuracao.Estrutura(declarado), [.. paginas.Select(static p => p?.Estrutura)])]
-            : RecusasDoFormularioCompleto(configuracao, declarado, [.. paginas.OfType<PaginaDoFormulario>()], itensDaCriacao, catalogo);
+            : RecusasDoFormularioCompleto(configuracao, declarado, [.. paginas.OfType<PaginaDoFormulario>()], itensDaCriacao, catalogo, posicoes);
 
     private static List<FieldError> RecusasDoFormularioCompleto(
-        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario> paginas, IReadOnlyList<DadoColetado>? itensDaCriacao, CatalogoDosDadosCitados catalogo)
+        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario> paginas, IReadOnlyList<DadoColetado>? itensDaCriacao, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
     {
         IReadOnlyList<PaginaEstrutura> estrutura = [.. paginas.Select(static e => e.Estrutura)];
         List<FieldError> recusas = [.. EstruturaFormulario.ValidarPaginas(configuracao.Estrutura(declarado), estrutura)];
@@ -118,7 +116,10 @@ public static class RegrasDosFormularios
             recusas.AddRange(RecusasDosItens(configuracao, existente, estrutura, itensDaCriacao));
         }
 
-        recusas.AddRange(RecusasDeExibicao(configuracao, declarado, existente, paginas, itensDaCriacao, catalogo));
+        recusas.AddRange(existente is null
+            ? ConferenciaDasPaginasNaCriacao.Conferir(configuracao, declarado, paginas, itensDaCriacao, catalogo)
+            : ConferenciaDaMudancaDosFormularios.Conferir(configuracao, new MudancaDaConfiguracao(), catalogo,
+                GravacaoNoFormulario.DoCabecalho(existente, FormularioProcesso.Proposto(declarado, paginas), posicoes)));
         return recusas;
     }
 
@@ -130,35 +131,6 @@ public static class RegrasDosFormularios
             itensDaCriacao is null && existente is not null ? ItensDoFormulario(configuracao, existente) : CitacoesDosFormularios.ParaEstrutura(itensDaCriacao ?? [], []),
             secaoObrigatoria: false)
         .Select(static recusa => recusa with { Field = EstruturaFormulario.CaminhoDasPaginas });
-
-    // A exibição de cada seção cita só o que o formulário conhece antes dela, com os itens atuais ou,
-    // na criação, com os que o formulário recebe ao nascer.
-    private static IEnumerable<FieldError> RecusasDeExibicao(
-        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, FormularioProcesso? existente,
-        IReadOnlyList<PaginaDoFormulario> paginas, IReadOnlyList<DadoColetado>? itensDaCriacao, CatalogoDosDadosCitados catalogo)
-    {
-        IReadOnlyList<FieldError> fase = ConferenciaDaFaseDosDadosCalculados.Conferir(
-            ConhecimentoDosDados.Da(configuracao, catalogo), ColetaDoFormulario.DasPaginas(declarado, paginas));
-        DadoColetado[] itens = [.. itensDaCriacao ?? (existente is null ? [] : configuracao.Coleta.ItensDo(existente))];
-        DependenciasDoFormulario dependencias = CitacoesDosFormularios.DependenciasDe(configuracao, declarado, itens, catalogo);
-        return [.. fase, .. RecusasDaOrdemDasExibicoes(configuracao, existente, paginas, itens, dependencias, fase)];
-    }
-
-    private static IEnumerable<FieldError> RecusasDaOrdemDasExibicoes(
-        ConfiguracaoDeclarada configuracao, FormularioProcesso? existente, IReadOnlyList<PaginaDoFormulario> paginas,
-        DadoColetado[] itens, DependenciasDoFormulario dependencias, IReadOnlyList<FieldError> fase)
-    {
-        PaginaDoGrafo[] secoes = [.. paginas.Select(static pagina => pagina.ParaGrafo())];
-        ItemDoGrafo[] campos = [.. itens.Select(static item => item.ParaGrafo())];
-        GrupoDoGrafo[] grupos = [.. (existente is null ? [] : configuracao.Coleta.GruposDo(existente)).Select(static grupo => grupo.ParaGrafo())];
-        for (int indice = 0; indice < secoes.Length; indice++)
-        {
-            HashSet<string?> recusados = ConferenciaDaFaseDosDadosCalculados.DadosRecusados(fase, $"paginas[{indice}]");
-            PaginaDoGrafo pagina = secoes[indice] with { DadosCitados = [.. secoes[indice].DadosCitados.Where(dado => !recusados.Contains(dado))] };
-            DomainError? recusa = GrafoDoFormulario.CitacaoInvalidaDaPagina(pagina, GrafoDoFormulario.PosicaoDaPagina(pagina, secoes, campos, grupos), dependencias);
-            if (recusa is not null) yield return new FieldError($"paginas[{indice}].exibicao", recusa);
-        }
-    }
 
     /// <summary>A fase do formulário, quando informada, é uma das fases do cronograma do processo.</summary>
     internal static DomainError? RecusaDaFaseForaDoCronograma(ConfiguracaoDeclarada configuracao, Guid faseId) =>
