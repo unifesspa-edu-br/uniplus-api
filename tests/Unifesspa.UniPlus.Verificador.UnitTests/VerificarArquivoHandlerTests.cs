@@ -212,6 +212,8 @@ public sealed class VerificarArquivoHandlerTests
     [Theory(DisplayName = "O resultado vai para a fila de resultados do destino do pedido")]
     [InlineData(DestinoDoResultado.Selecao, FilasDaVerificacao.Resultados)]
     [InlineData(DestinoDoResultado.Autorizacao, FilasDaVerificacao.ResultadosAutorizacao)]
+    [InlineData(DestinoDoResultado.Configuracao, FilasDaVerificacao.ResultadosConfiguracao)]
+    [InlineData(DestinoDoResultado.DocumentosAPublicar, FilasDaVerificacao.ResultadosDocumentosAPublicar)]
     public async Task Resultado_VaiParaAFilaDoDestino(DestinoDoResultado destino, string fila)
     {
         ArmazenamentoFalso armazenamento = new() { Envio = Cenario.EnvioComETag(Cenario.ETag), Conteudo = Cenario.Fixture("sem-senha.pdf") };

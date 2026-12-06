@@ -34,4 +34,16 @@ public sealed class ConferenciaDoArquivoTests
     [InlineData(FormatoDoArquivo.NaoDefinido, new byte[] { 0x25, 0x50, 0x44, 0x46, 0x2D }, false)]
     public void FormatoCorresponde_ConfereAAssinatura(FormatoDoArquivo formato, byte[] inicio, bool esperado) =>
         ConferenciaDoArquivo.FormatoCorresponde(formato, inicio).Should().Be(esperado);
+    [Theory]
+    [InlineData(FormatoDoArquivo.Docx)]
+    [InlineData(FormatoDoArquivo.Xlsx)]
+    [InlineData(FormatoDoArquivo.Odt)]
+    [InlineData(FormatoDoArquivo.Ods)]
+    public void FormatoCorresponde_DocumentoEditavel_ConfereSomenteAssinaturaZip(FormatoDoArquivo formato)
+    {
+        ConferenciaDoArquivo.FormatoCorresponde(formato, [0x50, 0x4B, 0x03, 0x04]).Should().BeTrue();
+        ConferenciaDoArquivo.FormatoCorresponde(formato, [0x50, 0x4B, 0x04, 0x03]).Should().BeFalse();
+        ConferenciaDoArquivo.FormatoCorresponde(formato, [0xD0, 0xCF, 0x11, 0xE0]).Should().BeFalse();
+        ConferenciaDoArquivo.FormatoCorresponde(formato, []).Should().BeFalse();
+    }
 }

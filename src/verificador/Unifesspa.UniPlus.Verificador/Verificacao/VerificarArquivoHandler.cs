@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Verificador.Antivirus;
 using Unifesspa.UniPlus.Verificador.Armazenamento;
 using Unifesspa.UniPlus.Verificador.Configuracao;
@@ -231,7 +232,11 @@ public sealed partial class VerificarArquivoHandler
     private static string ContentTypeDe(FormatoDoArquivo formato) =>
         formato switch
         {
-            FormatoDoArquivo.Pdf => "application/pdf",
+            FormatoDoArquivo.Pdf => FormatosDeArquivo.TipoDeMidia(FormatoDeArquivo.Pdf),
+            FormatoDoArquivo.Docx => FormatosDeArquivo.TipoDeMidia(FormatoDeArquivo.Docx),
+            FormatoDoArquivo.Xlsx => FormatosDeArquivo.TipoDeMidia(FormatoDeArquivo.Xlsx),
+            FormatoDoArquivo.Odt => FormatosDeArquivo.TipoDeMidia(FormatoDeArquivo.Odt),
+            FormatoDoArquivo.Ods => FormatosDeArquivo.TipoDeMidia(FormatoDeArquivo.Ods),
             FormatoDoArquivo.Jpeg => "image/jpeg",
             FormatoDoArquivo.Png => "image/png",
             _ => "application/octet-stream",

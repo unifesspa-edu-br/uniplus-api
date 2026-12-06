@@ -11,4 +11,10 @@ public enum DestinoDoResultado
 
     /// <summary>O documento de designação dos gestores de acessos, tratado pelo módulo Autorização.</summary>
     Autorizacao = 1,
+
+    /// <summary>Os arquivos de modelos da Configuração.</summary>
+    Configuracao = 2,
+
+    /// <summary>Os documentos a publicar da Seleção.</summary>
+    DocumentosAPublicar = 3,
 }
