@@ -40,7 +40,7 @@ public static class PendenciasDosDados
     /// que nomeia a modalidade e segue as citações até o formulário de inscrição.
     /// </para>
     /// </remarks>
-    internal static IReadOnlyList<FieldError> RecusasDeDadosCitados(ConfiguracaoDeclarada configuracao)
+    internal static IReadOnlyList<FieldError> RecusasDeDadosCitados(ConfiguracaoDeclarada configuracao, DadosDeModalidade? dados = null)
     {
         HashSet<string> universo = new(
             configuracao.Coleta.Itens.Select(static campo => campo.DadoCodigo)
@@ -50,15 +50,20 @@ public static class PendenciasDosDados
                 || parte.Caminho.StartsWith("formularios[", StringComparison.Ordinal) && parte.Caminho.EndsWith(".itens", StringComparison.Ordinal)))
             .Select(static parte => parte.Chave!));
         return [.. configuracao.Coleta.RegrasDerivacao.SelectMany((derivacao, posicao) =>
-            RecusasDaDerivacao(derivacao, posicao, universo))];
+            RecusasDaDerivacao(derivacao, posicao, universo, dados))];
     }
 
-    // As condições não guardam sua posição dentro da cláusula; a regra é o campo preciso disponível.
-    private static IEnumerable<FieldError> RecusasDaDerivacao(ConfiguracaoDerivacaoDado derivacao, int posicao, HashSet<string> universo) =>
-        derivacao.Regras.SelectMany((regra, indice) => regra.Condicoes.Where(condicao => !universo.Contains(condicao.Dado))
-            .Select(condicao => new FieldError($"coleta.calculosDosDados[{posicao}].regras[{indice}]",
+    // A cláusula conserva a posição enviada; a posição da condição dentro dela não é guardada.
+    private static IEnumerable<FieldError> RecusasDaDerivacao(
+        ConfiguracaoDerivacaoDado derivacao, int posicao, HashSet<string> universo, DadosDeModalidade? dados) =>
+        derivacao.Regras.SelectMany((regra, indice) => regra.Condicoes.OrderBy(static condicao => condicao.Clausula)
+            .Where(condicao => !universo.Contains(condicao.Dado)).DistinctBy(static condicao => condicao.Dado, StringComparer.Ordinal)
+            .Select(condicao => new FieldError($"coleta.calculosDosDados[{posicao}].regras[{indice}].quando[{condicao.Clausula}]",
                 new DomainError(DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado,
-                    $"A regra de cálculo do dado {derivacao.CodigoDado} cita um dado que o processo não coleta nem calcula. Inclua o dado citado na coleta ou retire a condição."), condicao.Dado)));
+                    $"A regra de cálculo do dado {NomeDoDado(derivacao.CodigoDado, dados)} cita um dado que o processo não coleta nem calcula. Inclua o dado citado na coleta ou retire a condição."), condicao.Dado)));
+
+    private static string NomeDoDado(string codigo, DadosDeModalidade? dados) =>
+        dados?.NomeDoDado(codigo) is { } nome ? $"{codigo} — {nome}" : codigo;
 
     /// <summary>O código do formulário a que o item ou o grupo pertence, para listar os formulários em ordem ordinal; vazio sem formulário.</summary>
     private static string CodigoDoFormularioDe(ConfiguracaoDeclarada configuracao, Guid? formularioId) =>
