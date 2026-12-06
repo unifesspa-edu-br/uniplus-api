@@ -64,7 +64,7 @@ O `docker compose up` já sobe com uma base pronta, restaurada na primeira subid
 e a base de CEP no Geo. Não há passo extra além de `cp .env.example .env`.
 
 - **Processos:** `psm-teste-multicurso-2027` (56 inscrições das personas) e `psm-2027` (Medicina, sem inscrições). A inscrição de `psm-2027` vai de
-  04/12/2026 às 00:00 até 04/01/2027 às 23:59:59, e a de `psm-teste-multicurso-2027`, de 22/11/2026 às 00:00 até 05/12/2026 às 22:06:03, horário de Belém.
+  05/12/2026 às 00:00 até 05/01/2027 às 23:59:59, e a de `psm-teste-multicurso-2027`, de 23/11/2026 às 00:00 até 06/12/2026 às 05:27:54, horário de Belém.
 - **Pessoas:** as 60 personas fictícias do portal, com e-mail `{usuário}-uniplus-dev@unifesspa.edu.br` (os avisos vão só ao Mailpit) e a
   senha de desenvolvimento do `.env.example`. Gestores de acessos: `diogo.souza` e `leandro.viana`; Representantes do controlador:
   `betina.neves` e `caroline.jesus`; Gestor de proteção de dados: `marlene.martins`.
@@ -85,7 +85,7 @@ e a base de CEP no Geo. Não há passo extra além de `cp .env.example .env`.
   pendente nem janela de aceite. Numa base nova, sem versão publicada, ninguém fica pendente; depois que um gestor de acessos publicar o termo,
   cada pessoa com perfil protegido precisa aceitá-lo pela tela antes de usar as ações do perfil. Os roteiros em `scripts/` só aceitam por
   personas no ambiente local e param com instrução clara fora dele.
-- **Versão da base:** vale para a última migration da `main` (hoje, `TornaTipoDeDeficienciaDeVariosValores`). Quando a migration for regerada, os dumps precisam ser gerados de novo.
+- **Versão da base:** vale para a última migration da `main` (hoje, `AtualizaDependenciasDaModalidadeDaSegundaOpcao`). Quando a migration for regerada, os dumps precisam ser gerados de novo.
   Com dumps de outra versão da migration, a API para na subida com a mensagem "tem migration aplicada que esta versão não conhece", que traz o comando `docker compose down -v && docker compose up`; se o volume já era novo, os dumps estão defasados e precisam ser regerados.
 
 ### Gerar de novo a base local
