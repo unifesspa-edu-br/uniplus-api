@@ -71,16 +71,15 @@ internal static class ModelosDaSementePsrMedicina2027
         new ConjuntoDeDocumentosDoModelo(comProva ? DocumentosDoAtendimentoEspecializado() : [], []));
 
     /// <summary>
-    /// O conteúdo da habilitação. Pressuposto aceita só dado Declarado, e MODALIDADE_CONVOCACAO
-    /// (UNI-REQ-0147) é Derivado: CONCORRER_RENDA é o superconjunto declarado, porque todo convocado em
-    /// cota de renda o respondeu antes.
+    /// O conteúdo da habilitação exige o termo de renda conforme a modalidade da convocação.
     /// </summary>
     internal static ConteudoDoModelo Habilitacao() => new(
         "Habilitação no Processo Seletivo Regular Unificado de Medicina 2027",
         PaginasDaHabilitacao(),
         CamposDaHabilitacao(),
-        [Termo(Termos[2], 1, exibicao: Se(ConcorrerRenda, Operador.Igual, true))],
-        [OrigemEscolar.DadoFormaDeConclusao, ConcorrerRenda],
+        [Termo(Termos[2], 1, exibicao: Se("MODALIDADE_CONVOCACAO", Operador.AlgumDe,
+            new[] { CodigoModalidade.LbEp, CodigoModalidade.LbPpi, CodigoModalidade.LbQ, CodigoModalidade.LbPcd }))],
+        [OrigemEscolar.DadoFormaDeConclusao],
         [GrupoDaComposicaoFamiliar()]);
 
     private static ItemDoModelo[] CamposDaInscricao(bool comProva) =>
