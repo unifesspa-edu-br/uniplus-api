@@ -231,7 +231,7 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
     private Result ResultadoDoConteudo(byte[] conteudo) => ConteudoDoArquivo.Conferir(FormatosDeDocumento.ParaFormatoDeArquivo(Formato), conteudo) switch
     {
         VeredictoDoConteudo.Valido => Result.Success(),
-        VeredictoDoConteudo.ContemMacro => Result.Failure(ContemMacro),
+        VeredictoDoConteudo.ContemConteudoExecutavel => Result.Failure(ContemMacro),
         _ => Result.Failure(ConteudoDiverge()),
     };
 
@@ -239,7 +239,7 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
         DocumentoAPublicarErrorCodes.StatusInvalidoParaConfirmacao, "Somente um documento pendente pode ser confirmado.");
 
     private static DomainError ContemMacro { get; } = new(
-        DocumentoAPublicarErrorCodes.ContemMacro, "O documento não pode conter macro: ele é publicado com a chancela da instituição.");
+        DocumentoAPublicarErrorCodes.ContemMacro, "O documento não pode conter macro nem programa embutido: ele é publicado com a chancela da instituição.");
 
     private DomainError ConteudoDiverge() => new(
         DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato,

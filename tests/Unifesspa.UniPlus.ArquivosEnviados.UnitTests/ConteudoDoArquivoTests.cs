@@ -29,7 +29,7 @@ public sealed class ConteudoDoArquivoTests
     [InlineData(FormatoDeArquivo.Odt)]
     [InlineData(FormatoDeArquivo.Ods)]
     public void Conferir_PacoteComMacro_Recusa(FormatoDeArquivo formato) =>
-        ConteudoDoArquivo.Conferir(formato, Pacote(formato, true)).Should().Be(VeredictoDoConteudo.ContemMacro);
+        ConteudoDoArquivo.Conferir(formato, Pacote(formato, true)).Should().Be(VeredictoDoConteudo.ContemConteudoExecutavel);
 
     [Theory]
     [InlineData("%PDF-1.7", VeredictoDoConteudo.Valido)]
@@ -61,8 +61,8 @@ public sealed class ConteudoDoArquivoTests
     private static void CriarOpenDocument(ZipArchive pacote, FormatoDeArquivo formato, bool macro)
     {
         Escrever(pacote, "mimetype", FormatosDeArquivo.TipoDeMidia(formato), CompressionLevel.NoCompression);
-        Escrever(pacote, "content.xml", "conteudo");
-        Escrever(pacote, "META-INF/manifest.xml", "manifesto");
+        Escrever(pacote, "content.xml", "<document/>");
+        Escrever(pacote, "META-INF/manifest.xml", "<manifest/>");
         if (macro) { Escrever(pacote, "Basic/macro", "macro"); }
     }
 

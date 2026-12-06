@@ -81,8 +81,8 @@ public static class ArquivosDeModeloDeTeste
         Pacote(
             [
                 ("mimetype", mimetype, compressaoDoMimetype),
-                .. comConteudo ? [("content.xml", "<office:document-content/>", CompressionLevel.Optimal)] : Array.Empty<(string, string, CompressionLevel)>(),
-                .. comManifesto ? [("META-INF/manifest.xml", "<manifest:manifest/>", CompressionLevel.Optimal)] : Array.Empty<(string, string, CompressionLevel)>(),
+                .. comConteudo ? [("content.xml", "<office:document-content xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\"/>", CompressionLevel.Optimal)] : Array.Empty<(string, string, CompressionLevel)>(),
+                .. comManifesto ? [("META-INF/manifest.xml", "<manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\"/>", CompressionLevel.Optimal)] : Array.Empty<(string, string, CompressionLevel)>(),
                 .. entradaExtra is null ? Array.Empty<(string, string, CompressionLevel)>() : [(entradaExtra, "macro", CompressionLevel.Optimal)],
             ]);
 

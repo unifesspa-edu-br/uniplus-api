@@ -174,7 +174,7 @@ public sealed class ModeloDeDocumento : EntityBase, IArquivoEnviado
     private Result ResultadoDoPacote(byte[] conteudo) => ConteudoDoArquivo.Conferir(FormatosDeDocumento.ParaFormatoDeArquivo(Formato), conteudo) switch
     {
         VeredictoDoConteudo.Valido => Result.Success(),
-        VeredictoDoConteudo.ContemMacro => ComMacro(),
+        VeredictoDoConteudo.ContemConteudoExecutavel => ComMacro(),
         _ => ConteudoDiverge(),
     };
 
@@ -196,5 +196,5 @@ public sealed class ModeloDeDocumento : EntityBase, IArquivoEnviado
         $"O conteúdo do arquivo não é um documento de texto {TokenDe(Formato)}."));
 
     private static Result ComMacro() => Result.Failure(new DomainError(
-        ModeloDeDocumentoErrorCodes.ContemMacro, "O modelo não pode conter macro: ele é distribuído ao candidato."));
+        ModeloDeDocumentoErrorCodes.ContemMacro, "O modelo não pode conter macro nem programa embutido: ele é distribuído ao candidato."));
 }

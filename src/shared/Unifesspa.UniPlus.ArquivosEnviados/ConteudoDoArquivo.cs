@@ -4,7 +4,7 @@ public enum VeredictoDoConteudo
 {
     Valido,
     Diverge,
-    ContemMacro,
+    ContemConteudoExecutavel,
 }
 
 public static class ConteudoDoArquivo
@@ -14,7 +14,8 @@ public static class ConteudoDoArquivo
         ArgumentNullException.ThrowIfNull(conteudo);
         return formato switch
         {
-            FormatoDeArquivo.Pdf => AssinaturaDoPdf.Confere(conteudo) ? VeredictoDoConteudo.Valido : VeredictoDoConteudo.Diverge,
+            FormatoDeArquivo.Pdf => !AssinaturaDoPdf.Confere(conteudo) ? VeredictoDoConteudo.Diverge :
+                ConteudoExecutavelDoPdf.Contem(conteudo) ? VeredictoDoConteudo.ContemConteudoExecutavel : VeredictoDoConteudo.Valido,
             FormatoDeArquivo.Docx or FormatoDeArquivo.Xlsx or FormatoDeArquivo.Odt or FormatoDeArquivo.Ods =>
                 PacoteDeDocumentoEditavel.Validar(formato, conteudo),
             _ => throw new ArgumentOutOfRangeException(nameof(formato)),

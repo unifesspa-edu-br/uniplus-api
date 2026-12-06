@@ -48,9 +48,9 @@ internal static class PacoteDeDocumentoEditavel
     /// </summary>
     private static VeredictoDoConteudo ValidarOffice(ZipArchive pacote, FormatoDeArquivo formato)
     {
-        if (pacote.Entries.Any(static entrada => entrada.FullName.EndsWith("vbaProject.bin", StringComparison.OrdinalIgnoreCase)))
+        if (pacote.Entries.Any(static entrada => ConteudoExecutavelDoPacoteOffice.Contem(entrada.FullName)))
         {
-            return VeredictoDoConteudo.ContemMacro;
+            return VeredictoDoConteudo.ContemConteudoExecutavel;
         }
 
         string? principal = ParteDoDocumentoPrincipal(pacote);
@@ -72,7 +72,7 @@ internal static class PacoteDeDocumentoEditavel
         {
             if (leitor.NodeType != XmlNodeType.Element) { continue; }
             string? tipo = leitor.GetAttribute("ContentType");
-            if (tipo is not null && tipo.Contains("macroEnabled", StringComparison.OrdinalIgnoreCase)) { return VeredictoDoConteudo.ContemMacro; }
+            if (tipo is not null && (tipo.Contains("macroEnabled", StringComparison.OrdinalIgnoreCase) || tipo.Contains("macrosheet", StringComparison.OrdinalIgnoreCase) || tipo.Contains("dialogsheet", StringComparison.OrdinalIgnoreCase))) { return VeredictoDoConteudo.ContemConteudoExecutavel; }
             tipoDeclarado |= TipoDeclaradoDaPartePrincipal(leitor, principal, tipo, formato);
         }
 
@@ -138,12 +138,16 @@ internal static class PacoteDeDocumentoEditavel
     {
         if (pacote.Entries.Any(static entrada => entrada.FullName.StartsWith("Basic/", StringComparison.Ordinal) || entrada.FullName.StartsWith("Scripts/", StringComparison.Ordinal)))
         {
-            return VeredictoDoConteudo.ContemMacro;
+            return VeredictoDoConteudo.ContemConteudoExecutavel;
         }
 
-        return TemEntrada(pacote, "content.xml") && TemEntrada(pacote, "META-INF/manifest.xml")
-            && PrimeiraEntradaEhOMimetypeDoTipo(conteudo, FormatosDeArquivo.TipoDeMidia(formato))
-            ? VeredictoDoConteudo.Valido : VeredictoDoConteudo.Diverge;
+        if (!TemEntrada(pacote, "content.xml") || !TemEntrada(pacote, "META-INF/manifest.xml")
+            || !PrimeiraEntradaEhOMimetypeDoTipo(conteudo, FormatosDeArquivo.TipoDeMidia(formato)))
+        {
+            return VeredictoDoConteudo.Diverge;
+        }
+
+        return ConteudoExecutavelOpenDocument.Contem(pacote) ? VeredictoDoConteudo.ContemConteudoExecutavel : VeredictoDoConteudo.Valido;
     }
 
     private static bool PrimeiraEntradaEhOMimetypeDoTipo(byte[] conteudo, string tipoDeMidia)
