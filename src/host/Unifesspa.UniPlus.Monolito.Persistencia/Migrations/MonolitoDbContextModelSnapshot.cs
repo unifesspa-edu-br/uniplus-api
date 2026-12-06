@@ -7116,7 +7116,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                             Descricao = "Pessoa cisgênero",
-                            Ordem = 0
+                            Ordem = 0,
+                            Orientacao = "Pessoa que nasceu com sexo biológico feminino e se identifica como mulher, ou que nasceu com sexo biológico masculino e se identifica como homem."
                         },
                         new
                         {
@@ -7126,7 +7127,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                             Descricao = "Pessoa transgênero",
-                            Ordem = 1
+                            Ordem = 1,
+                            Orientacao = "Pessoa cuja identidade de gênero difere, em diversos graus, do sexo biológico."
                         },
                         new
                         {
@@ -7136,7 +7138,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                             Descricao = "Travesti",
-                            Ordem = 2
+                            Ordem = 2,
+                            Orientacao = "Pessoa do sexo masculino que usa roupas e adota formas de expressão de gênero feminino, mas que não necessariamente deseja mudar suas características primárias."
                         },
                         new
                         {
@@ -7146,7 +7149,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                             Descricao = "Transexual",
-                            Ordem = 3
+                            Ordem = 3,
+                            Orientacao = "Pessoa que busca ou passa por uma transição social, que pode incluir tratamentos hormonais ou cirúrgicos, a fim de se assemelhar à sua identidade de gênero."
                         },
                         new
                         {
@@ -7156,7 +7160,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                             Descricao = "Pessoa não binária",
-                            Ordem = 4
+                            Ordem = 4,
+                            Orientacao = "Pessoa que não se reconhece nem como homem, nem como mulher."
                         },
                         new
                         {
@@ -7176,7 +7181,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                             Descricao = "Heterossexual",
-                            Ordem = 0
+                            Ordem = 0,
+                            Orientacao = "Pessoa que se sente atraída e se relaciona com pessoas do sexo oposto."
                         },
                         new
                         {
@@ -7186,7 +7192,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                             Descricao = "Homossexual",
-                            Ordem = 1
+                            Ordem = 1,
+                            Orientacao = "Pessoa que se sente atraída e se relaciona com pessoas do mesmo sexo."
                         },
                         new
                         {
@@ -7196,7 +7203,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                             Descricao = "Bissexual",
-                            Ordem = 2
+                            Ordem = 2,
+                            Orientacao = "Pessoa que se sente atraída e se relaciona com pessoas de ambos os sexos."
                         },
                         new
                         {
@@ -7206,7 +7214,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                             Descricao = "Assexual",
-                            Ordem = 3
+                            Ordem = 3,
+                            Orientacao = "Pessoa que não se sente atraída ou não se relaciona sexualmente."
                         },
                         new
                         {
@@ -7216,7 +7225,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                             Descricao = "Pansexual",
-                            Ordem = 4
+                            Ordem = 4,
+                            Orientacao = "Pessoa que se sente atraída e se relaciona com pessoas, independentemente do sexo ou da identidade de gênero."
                         },
                         new
                         {
