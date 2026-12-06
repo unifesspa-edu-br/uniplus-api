@@ -19767,7 +19767,8 @@
           "classificacaoProtecao",
           "hipoteseLegal",
           "finalidadeTratamento",
-          "protecaoAprovada"
+          "protecaoAprovada",
+          "dependencias"
         ],
         "type": "object",
         "properties": {
@@ -19861,6 +19862,12 @@
                 "$ref": "#/components/schemas/ComponenteDeExibicao"
               }
             ]
+          },
+          "dependencias": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "escopo": {
             "$ref": "#/components/schemas/EscopoDado"

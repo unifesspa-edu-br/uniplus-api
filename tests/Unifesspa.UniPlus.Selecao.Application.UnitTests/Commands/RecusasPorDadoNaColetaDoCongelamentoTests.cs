@@ -115,7 +115,8 @@ public sealed class RecusasPorDadoNaColetaDoCongelamentoTests
         Dominio: CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), Origem: CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado), Cardinalidade: CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores), ValoresDominio: null, PontoResolucao: "INSCRICAO",
         Binding: "REGRA_DE_CALCULO:MODALIDADE", ValoresDominioDeclarados: null, FonteValores: CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Modalidade), Ativo: true,
         ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)),
-        FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
+        FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true)
+    { Dependencias = [] };
 
     private static DadoCandidatoView TipoDeDeficienciaSemTipoVivo() => new(
         Id: Guid.CreateVersion7(), Codigo: "TIPO_DEFICIENCIA", Nome: "Tipo de deficiência", Descricao: "Descrição do dado.",
@@ -123,7 +124,8 @@ public sealed class RecusasPorDadoNaColetaDoCongelamentoTests
         Binding: "CAMPO_FORMULARIO:TIPO_DEFICIENCIA",
         ValoresDominioDeclarados: [new DadoValorDominioViewItem("TEA", "Transtorno do espectro autista", 0, Ativo: false)],
         FonteValores: CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.TiposDeDeficiencia), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)),
-        FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
+        FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true)
+    { Dependencias = [] };
 
     private static DadoColetado ItemDeSelecao(string codigo, int ordem) =>
         DadoColetadoDeTeste.Coletando(codigo, ordem).DoTipo(TipoDeCampo.EscolhaUnica).ComObrigatoriedade(Obrigatoriedade.Sempre).Construir();

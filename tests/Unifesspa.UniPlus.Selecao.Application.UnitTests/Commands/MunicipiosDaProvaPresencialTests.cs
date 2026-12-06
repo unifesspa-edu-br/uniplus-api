@@ -94,5 +94,6 @@ public sealed class MunicipiosDaProvaPresencialTests
         Guid.CreateVersion7(), Codigo, "Cidade de prova", "Cidade de prova",
         CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
         null, "INSCRICAO", $"CAMPO_FORMULARIO:{Codigo}", null, CodigoComRotulo<FonteValoresDado>.De(Fonte), true, CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")),
-        CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
+        CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true)
+    { Dependencias = [] };
 }

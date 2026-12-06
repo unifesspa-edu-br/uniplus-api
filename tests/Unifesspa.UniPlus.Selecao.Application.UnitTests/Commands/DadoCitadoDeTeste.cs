@@ -77,7 +77,8 @@ internal static class DadoCitadoDeTeste
     public static DadoCandidatoView DadoDoCatalogo(TipoDoDado dominio, string classificacao) => new(
         Guid.CreateVersion7(), Dado, "Tem renda?", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(dominio), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null,
         "RESULTADO_FINAL", $"CAMPO_FORMULARIO:{Dado}", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter(classificacao)),
-        HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
+        HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true)
+    { Dependencias = [] };
 
     public static DadoCandidatoView DadoNovoDoCatalogo(DadoCandidatoView dado) =>
         dado with { Id = Guid.CreateVersion7(), Codigo = DadoNovo, Nome = "Tem endereço próprio?", Dominio = CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), Binding = $"CAMPO_FORMULARIO:{DadoNovo}" };
