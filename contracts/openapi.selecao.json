@@ -18815,7 +18815,7 @@
                   }
                 },
                 "quantidadeMinimaDeEscolhas": {
-                  "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
+                  "maximum": 2147483647,
                   "title": "Quantidade m\u00EDnima de escolhas",
                   "description": "Quantidade m\u00EDnima de op\u00E7\u00F5es que podem ser escolhidas.",
                   "type": [
@@ -18824,7 +18824,7 @@
                   ]
                 },
                 "quantidadeMaximaDeEscolhas": {
-                  "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
+                  "maximum": 2147483647,
                   "title": "Quantidade m\u00E1xima de escolhas",
                   "description": "Quantidade m\u00E1xima de op\u00E7\u00F5es que podem ser escolhidas.",
                   "type": [
@@ -18937,6 +18937,7 @@
       "DocumentoDaConfiguracaoComunsDecimalDeEtapaEPrazo": {
         "title": "N\u00FAmero decimal de etapa e prazo",
         "description": "N\u00FAmero com at\u00E9 quatro casas decimais e no m\u00E1ximo 99.999.999.999.999,9999, as medidas da coluna do banco que o grava.",
+        "type": "number",
         "multipleOf": 0.0001,
         "maximum": 99999999999999.9999
       },
@@ -18958,6 +18959,7 @@
       "DocumentoDaConfiguracaoComunsInteiroDe32Bits": {
         "title": "N\u00FAmero inteiro de 32 bits",
         "description": "N\u00FAmero inteiro at\u00E9 2.147.483.647, o maior valor que a coluna do banco comporta.",
+        "type": "integer",
         "maximum": 2147483647
       },
       "DocumentoDaConfiguracaoComunsProcedimentoDeRecurso": {
@@ -20043,7 +20045,7 @@
             "maxLength": 60
           },
           "quantidadeDeclarada": {
-            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
+            "maximum": 2147483647,
             "title": "Quantidade declarada",
             "description": "Quantidade de vagas que o edital fixa para a modalidade. Nula ou ausente quando o sistema a calcula.",
             "type": [
@@ -21300,7 +21302,7 @@
             "minimum": 0
           },
           "maximo": {
-            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
+            "maximum": 2147483647,
             "title": "M\u00E1ximo de ocorr\u00EAncias",
             "description": "Maior n\u00FAmero de ocorr\u00EAncias aceito. Nulo ou ausente: sem teto.",
             "type": [

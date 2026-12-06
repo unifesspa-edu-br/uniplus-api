@@ -36,6 +36,31 @@ internal static class ContratoDaConfiguracao
 
     internal static IEnumerable<string> ArquivosDoEsquema => Esquemas.Keys;
 
+    internal static IEnumerable<(string Caminho, JsonNode No, bool Independente)> SubesquemasEmTodosOsNiveis(
+        JsonNode no, string caminho, bool somenteNomeados = false, bool sobCondicional = false) =>
+        FilhosDoEsquema(no, caminho, somenteNomeados).SelectMany(par =>
+            SubesquemasEmTodosOsNiveis(par.No, par.Caminho, somenteNomeados,
+                sobCondicional || (!somenteNomeados && !par.Independente))
+                .Prepend((par.Caminho, par.No, par.Independente && !sobCondicional)));
+
+    private static IEnumerable<(string Caminho, JsonNode No, bool Independente)> FilhosDoEsquema(
+        JsonNode no, string caminho, bool somenteNomeados)
+    {
+        IEnumerable<(string Caminho, JsonNode No, bool Independente)> nomeados = new[] { "properties", "$defs" }
+            .SelectMany(secao => (no[secao] as JsonObject ?? []).Where(static par => par.Value is JsonObject)
+                .Select(par => ($"{caminho}/{(somenteNomeados ? "" : secao + "/")}{par.Key}", par.Value!, true)));
+        IEnumerable<(string Caminho, JsonNode No, bool Independente)> itens = no["items"] is JsonObject item
+            ? [(somenteNomeados ? caminho : caminho + "/items", item, !somenteNomeados)] : [];
+        return nomeados.Concat(itens).Concat(somenteNomeados ? [] : ComposicoesECondicionais(no, caminho));
+    }
+
+    private static IEnumerable<(string Caminho, JsonNode No, bool Independente)> ComposicoesECondicionais(JsonNode no, string caminho) =>
+        new[] { "allOf", "oneOf", "anyOf" }.SelectMany(chave => (no[chave] as JsonArray ?? [])
+            .Select((filho, indice) => (Caminho: $"{caminho}/{chave}/{indice}", No: filho, Independente: true))
+            .Where(static par => par.No is JsonObject).Select(static par => (par.Caminho, par.No!, par.Independente)))
+        .Concat(new[] { "then", "else", "not" }.Where(chave => no[chave] is JsonObject)
+            .Select(chave => ($"{caminho}/{chave}", no[chave]!, false)));
+
     internal static JsonNode Documento(string json) => JsonNode.Parse(json)!;
 
     internal static JsonNode Carregar(string relativo) => JsonNode.Parse(File.ReadAllText(Path.Join(PastaDoContrato, relativo)))!;

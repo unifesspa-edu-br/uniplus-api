@@ -160,7 +160,7 @@
           "maxLength": 60
         },
         "quantidadeDeclarada": {
-          "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
+          "maximum": 2147483647,
           "title": "Quantidade declarada",
           "description": "Quantidade de vagas que o edital fixa para a modalidade. Nula ou ausente quando o sistema a calcula.",
           "type": [

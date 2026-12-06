@@ -7,12 +7,14 @@
     "decimalDeEtapaEPrazo": {
       "title": "Número decimal de etapa e prazo",
       "description": "Número com até quatro casas decimais e no máximo 99.999.999.999.999,9999, as medidas da coluna do banco que o grava.",
+      "type": "number",
       "multipleOf": 0.0001,
       "maximum": 99999999999999.9999
     },
     "inteiroDe32Bits": {
       "title": "Número inteiro de 32 bits",
       "description": "Número inteiro até 2.147.483.647, o maior valor que a coluna do banco comporta.",
+      "type": "integer",
       "maximum": 2147483647
     },
     "chave": {
