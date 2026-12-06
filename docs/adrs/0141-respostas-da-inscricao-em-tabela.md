@@ -13,6 +13,8 @@ informed:
 
 # ADR-0141: Respostas e documentos da pessoa candidata em todas as fases, com um valor vigente por dado, ligado ao preenchimento, e histórico só de inserção
 
+> **Emendada em 2026-12-06** (Emenda 1, no fim deste documento) quanto à correção pelo recurso.
+
 ## Contexto e enunciado do problema
 
 A pessoa candidata responde formulários em várias fases: inscrição, habilitação, recurso e outros que o processo configura (ADR-0171). A classificação e as bancas filtram pessoas por dado e valor. Dentro do prazo de cada formulário, a pessoa pode alterar o que enviou numa correção pendente, separada do enviado, que só vale quando ela envia de novo. A alteração pode acrescentar ou retirar pessoa da família e trocar ou retirar documento. Quando o prazo termina, os documentos passam a ser apresentados e seguem a guarda legal. Depois disso, só o pedido de correção, o reenvio pedido e a correção pelo recurso mudam algo. Cada mudança precisa de prova de quem a fez.
@@ -140,6 +142,7 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 - Depois de apresentado, o arquivo nunca é apagado pela pessoa nem pela limpeza; segue a guarda legal.
 - A retificação que reabre o prazo não desfaz a apresentação: no prazo reaberto, o novo envio deixa o arquivo apresentado que saiu como `SUBSTITUIDO` ou `RETIRADO`, solto e guardado, sem apagá-lo.
 - No pedido de correção e no reenvio pedido, o arquivo anterior passa a `SUBSTITUIDO`, solto, e o arquivo novo é apresentado no envio da correção.
+<!-- Item substituído pela Emenda 1 (2026-12-06), no fim deste documento: o arquivo reenviado pelo recurso e deferido vale no lugar do apresentado na fase. -->
 - A correção pelo recurso não substitui o documento da fase: o documento do recurso pertence ao recurso, e o apresentado na fase continua valendo, sem mudar de situação.
 
 ### Encerramento do prazo
@@ -307,3 +310,19 @@ gatilhos (parte 2), nos históricos: recusam UPDATE, DELETE e TRUNCATE para todo
 ```
 
 Até a implantação em produção, as duas partes entram na única migration `Inicial`, gerada de novo a cada mudança de modelo (ADR-0170). A data de referência guardada na versão publicada é tratada na ADR-0181.
+
+## Emenda 1 (2026-12-06) — a correção pelo recurso só vale no deferimento, e o arquivo reenviado substitui o da fase
+
+A decisão permanece. Esta emenda **prevalece sobre o texto anterior** onde divergir, em especial sobre o último item de "Documento apresentado". Ela diz como gravar o que a [ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), emenda 7, decide. Requisitos: UNI-REQ-0132, 0280 e 0632.
+
+- **Antes do deferimento, a correção fica no recurso.** O dado corrigido no recurso é guardado com a versão do recurso, num conteúdo cifrado único, como a correção pendente, e nunca é lido por valor. Ele não entra na tabela de respostas, para que a consulta por dado e valor continue sem filtro. O arquivo reenviado é documento do recurso, ligado a ele. Recurso indeferido ou ainda não julgado não muda o valor vigente nem o documento da fase.
+- **Depois do deferimento, a correção é aplicada como correção autorizada.** Depois da publicação do definitivo que traz o deferimento, em qualquer instância, a correção é aplicada à inscrição numa transação só, que disputa a revisão da inscrição ([ADR-0119](0119-padrao-concorrencia-otimista-handlers-wolverine.md)):
+  - cria o preenchimento de motivo `CORRECAO_PELO_RECURSO`, ligado ao recurso, com a pessoa candidata que enviou o recurso como autora e o instante da versão do recurso aplicada;
+  - grava o valor corrigido na linha vigente do dado, que passa a apontar esse preenchimento, pela regra de gravação da correção autorizada. O valor e o preenchimento anteriores vão para o histórico. É isso que o requisito chama de correção "gravada à parte": o valor corrigido tem preenchimento próprio, e o valor enviado na inscrição fica no histórico;
+  - grava o mesmo valor na correção pendente da pessoa que contenha o dado, se houver, para que o novo envio num prazo reaberto por retificação não grave de novo o valor anterior;
+  - calcula de novo os dados calculados que dependem do dado corrigido, com a data de referência gravada ([ADR-0181](0181-data-de-referencia-por-fase-e-idade-dos-membros.md)), e o valor anterior vai para o histórico;
+  - o arquivo reenviado passa a valer no lugar do arquivo apresentado na fase, para a mesma exigência e a mesma pessoa, e o anterior passa a `SUBSTITUIDO`, solto e guardado, como no pedido de correção e no reenvio pedido. Nada é apagado, e o histórico dos documentos guarda o envio feito no recurso.
+- **Aplicação uma vez só.** Cada recurso deferido é aplicado uma única vez, traga ele dado corrigido, arquivo reenviado ou os dois; a forma de reconhecer a aplicação já feita é da implementação. O conflito de revisão leva a nova tentativa.
+- **Proteção.** O dado corrigido tem a classificação e a cifra do dado original, e o histórico segue a proteção já decidida nesta ADR.
+
+**Confirmação.** Integração: antes do deferimento, a tabela de respostas e o documento da fase não mudam; recurso indeferido não muda nada; recurso deferido, depois do definitivo, troca o preenchimento da linha vigente, guarda o valor anterior no histórico, calcula de novo o dado calculado dependente e deixa o arquivo anterior `SUBSTITUIDO` e guardado; repetir a aplicação, mesmo depois de outra alteração do dado, não reaplica a correção nem duplica histórico; a aplicação grava o mesmo valor na correção pendente, e o novo envio no prazo reaberto mantém o valor corrigido; a aplicação concorrente com outra gravação da mesma inscrição resolve pela revisão sem perder a correção.
