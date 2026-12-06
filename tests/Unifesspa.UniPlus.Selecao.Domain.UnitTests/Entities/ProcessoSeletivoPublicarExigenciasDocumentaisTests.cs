@@ -54,7 +54,7 @@ public sealed class ProcessoSeletivoPublicarExigenciasDocumentaisTests
             .ComValidade(new ValidadeDoDocumentoBuilder().NaoExige().Construir()).Construir();
         processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]).IsSuccess.Should().BeTrue();
         PendenciasDasExigencias.PendenciasDasExigenciasDocumentais(processo.Declaracao()).Should().BeEmpty();
-        ValidadorBaseLegalExigencias.TodasResolvidas([exigencia]).Should().BeTrue();
+        exigencia.DeterminaResultado().Should().BeFalse();
         Result<VersaoConfiguracao> resultado = processo.Publicar(CenarioDoEdital());
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
@@ -191,7 +191,7 @@ public sealed class ProcessoSeletivoPublicarExigenciasDocumentaisTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.ConformidadeInsuficiente");
-        resultado.Error.Message.Should().Contain("Base legal das exigências documentais");
+        resultado.Error.Message.Should().Contain("base legal resolvida");
     }
 
     private static DocumentoExigido ExigenciaCondicionalVaziaObrigatoria(Guid exigidoNaFaseId, string codigo = "CERTIDAO_RESERVISTA") => new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()

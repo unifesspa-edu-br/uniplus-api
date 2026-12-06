@@ -110,7 +110,8 @@ public sealed class RepeticaoPorGrupoTests
 
         processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [], []).IsSuccess.Should().BeTrue();
 
-        CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be("RegraDeComprovacao.GrupoParaRepeticaoNaoDeclarado");
+        CondicoesParaRegistrarConfiguracao.Causas(processo.Declaracao(), CadastrosDeTeste.Para(processo))
+            .Should().Contain(causa => causa.Error.Code == "RegraDeComprovacao.GrupoParaRepeticaoNaoDeclarado");
     }
 
     [Fact(DisplayName = "A regra repetida informa o grupo pelo qual repete; a regra de fora, nenhum")]

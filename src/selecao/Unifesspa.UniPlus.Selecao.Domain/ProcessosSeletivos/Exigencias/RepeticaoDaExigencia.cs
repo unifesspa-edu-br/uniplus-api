@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -20,10 +19,9 @@ public sealed record RepeticaoDaExigencia(string Caminho, string Grupo, CodigoDo
     {
         ArgumentNullException.ThrowIfNull(configuracao);
 
-        RegraDeComprovacao[] raizes = [.. configuracao.Exigencias.RegrasDeComprovacao.Where(static regra => regra.RegraQueContemId is null)];
-        IReadOnlyList<string> caminhosDasRaizes = CaminhosDasExigencias.NaLista(PartesRecusadasDasExigencias.ListaDasRegras, raizes.Length);
-
-        return DasRegras([.. raizes.SelectMany(static raiz => raiz.EnumerarRegraEItens())], CaminhosDasExigencias.DasRegras(raizes, caminhosDasRaizes));
+        return [.. CaminhosDasExigencias.RegrasDaConfiguracao(configuracao)
+            .Where(static item => item.Regra.GrupoDoFormularioParaRepeticao is not null)
+            .Select(static item => DaRegra(item.Regra, item.Caminho))];
     }
 
     /// <summary>As repetições das regras de comprovação recebidas, cada uma no caminho dela; a regra que não repete fica de fora.</summary>

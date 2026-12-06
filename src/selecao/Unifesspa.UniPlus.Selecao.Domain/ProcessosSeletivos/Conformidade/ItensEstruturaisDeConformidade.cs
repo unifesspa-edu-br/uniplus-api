@@ -86,16 +86,8 @@ internal static class ItensEstruturaisDeConformidade
         new ItemConformidade("taxa_inscricao_sem_fundamento_de_isencao", DimensaoConformidade.TaxaInscricao, "Fundamentos de isenção do processo que cobra taxa", TemFundamentoDeIsencaoQuandoCobra(configuracao)),
     ];
 
-    // Toda exigência que determina resultado precisa de ao menos uma base legal resolvida, e o grupo com quantidade mínima de itens e
-    // consequência própria também: a base legal dele não vem dos itens.
     private static List<ItemConformidade> ItensDasExigenciasDocumentais(ConfiguracaoDeclarada configuracao) =>
     [
-        new ItemConformidade(
-            "exigencias_base_legal_nao_resolvida",
-            DimensaoConformidade.ExigenciasDocumentais,
-            "Base legal das exigências documentais",
-            Services.ValidadorBaseLegalExigencias.TodasResolvidas(configuracao.Exigencias.DocumentosExigidos)
-                && GruposComConsequenciaTemBaseLegalResolvida(configuracao)),
         ItemDosDocumentosSemRegra(configuracao),
     ];
 
@@ -255,9 +247,4 @@ internal static class ItensEstruturaisDeConformidade
     internal static bool TemFundamentoDeIsencaoQuandoCobra(ConfiguracaoDeclarada configuracao) =>
         configuracao.DivulgacaoETaxa.ConfiguracaoTaxaInscricao is not { Cobra: true, Fundamentos.Count: 0 };
 
-    /// <summary>Confere a base legal das regras de quantidade mínima que declaram consequência.</summary>
-    internal static bool GruposComConsequenciaTemBaseLegalResolvida(ConfiguracaoDeclarada configuracao) =>
-        configuracao.Exigencias.RegrasDeComprovacao
-            .Where(static no => no.DeterminaResultado())
-            .All(no => no.BasesLegais.Any(static b => b.Situacao == StatusBaseLegal.Resolvido));
 }
