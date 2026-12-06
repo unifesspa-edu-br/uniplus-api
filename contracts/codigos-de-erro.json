@@ -6662,6 +6662,11 @@
       "titulo": "O edital não pede a indicação do curso da lista de espera"
     },
     {
+      "codigo": "uniplus.selecao.inscricao.lista_de_espera_obrigatoria",
+      "status": 422,
+      "titulo": "A inscrição precisa da escolha do curso da lista de espera"
+    },
+    {
       "codigo": "uniplus.selecao.inscricao.modalidade_nao_decidida",
       "status": 422,
       "titulo": "As respostas ainda não decidem as modalidades em que o candidato concorre"

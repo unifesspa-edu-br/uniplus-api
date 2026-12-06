@@ -48,7 +48,7 @@ public sealed class OpcoesDeCursoDaInscricaoTests
         Guid foraDoProcesso = Guid.CreateVersion7();
         OpcoesDeCursoDaInscricao opcoes = OpcoesDeCursoDaInscricao.Reidratar(foraDoProcesso, foraDoProcesso);
         RespostasAdmitidas admitidas = Admitidas with { OpcoesDeCurso = new(1, false) };
-        IEnumerable<FieldError> recusas = aoEnviar ? opcoes.RecusasAoEnviar(admitidas) : opcoes.RecusasAoSalvar(admitidas);
+        IEnumerable<FieldError> recusas = aoEnviar ? opcoes.RecusasAoEnviar(admitidas, null) : opcoes.RecusasAoSalvar(admitidas);
         recusas.Select(static recusa => (recusa.Field, recusa.Error.Code, recusa.Error.Message)).Should().Equal(
             ("ofertaCursoId", InscricaoErrorCodes.OfertaForaDoProcesso, "A oferta de curso escolhida não é deste processo seletivo."),
             ("ofertaCursoSegundaOpcaoId", InscricaoErrorCodes.SegundaOpcaoNaoAdmitida, "Este processo seletivo admite uma só opção de curso. Retire a 2ª opção."));
@@ -61,7 +61,7 @@ public sealed class OpcoesDeCursoDaInscricaoTests
     {
         Guid foraDoProcesso = Guid.CreateVersion7();
         OpcoesDeCursoDaInscricao opcoes = OpcoesDeCursoDaInscricao.Reidratar(foraDoProcesso, foraDoProcesso);
-        IEnumerable<FieldError> recusas = aoEnviar ? opcoes.RecusasAoEnviar(Admitidas) : opcoes.RecusasAoSalvar(Admitidas);
+        IEnumerable<FieldError> recusas = aoEnviar ? opcoes.RecusasAoEnviar(Admitidas, null) : opcoes.RecusasAoSalvar(Admitidas);
         recusas.Select(static recusa => (recusa.Field, recusa.Error.Code, recusa.Error.Message)).Should().Equal(
             ("ofertaCursoId", InscricaoErrorCodes.OfertaForaDoProcesso, "A oferta de curso escolhida não é deste processo seletivo."),
             ("ofertaCursoSegundaOpcaoId", InscricaoErrorCodes.SegundaOpcaoIgualAPrimeira, "A 2ª opção de curso tem de ser diferente da 1ª."),
@@ -73,7 +73,7 @@ public sealed class OpcoesDeCursoDaInscricaoTests
     {
         OpcoesDeCursoDaInscricao opcoes = OpcoesDeCursoDaInscricao.Escolher(null, Segunda, Admitidas).Value!;
         opcoes.RecusasAoSalvar(Admitidas).Should().BeEmpty();
-        opcoes.RecusasAoEnviar(Admitidas).Select(static r => r.Error.Code)
+        opcoes.RecusasAoEnviar(Admitidas, null).Select(static r => r.Error.Code)
             .Should().Equal(InscricaoErrorCodes.OfertaObrigatoria, InscricaoErrorCodes.SegundaOpcaoSemPrimeira);
     }
 
@@ -81,7 +81,7 @@ public sealed class OpcoesDeCursoDaInscricaoTests
     public void RecusasAoEnviar_SemOfertasESemOpcao_NaoRecusa()
     {
         RespostasAdmitidas admitidas = Admitidas with { OfertasDeCurso = new HashSet<Guid>() };
-        OpcoesDeCursoDaInscricao.Escolher(null, null, admitidas).Value!.RecusasAoEnviar(admitidas).Should().BeEmpty();
+        OpcoesDeCursoDaInscricao.Escolher(null, null, admitidas).Value!.RecusasAoEnviar(admitidas, null).Should().BeEmpty();
     }
 
     [Fact]

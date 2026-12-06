@@ -45,6 +45,7 @@ public static class InscricaoErrorCodes
     public const string EnderecoBairroObrigatorio = "Inscricao.EnderecoBairroObrigatorio";
     public const string OfertaForaDoProcesso = "Inscricao.OfertaForaDoProcesso";
     public const string OfertaObrigatoria = "Inscricao.OfertaObrigatoria";
+    public const string ListaDeEsperaObrigatoria = "Inscricao.ListaDeEsperaObrigatoria";
     public const string ListaDeEsperaNaoPrevista = "Inscricao.ListaDeEsperaNaoPrevista";
     public const string ListaDeEsperaForaDasOpcoes = "Inscricao.ListaDeEsperaForaDasOpcoes";
 

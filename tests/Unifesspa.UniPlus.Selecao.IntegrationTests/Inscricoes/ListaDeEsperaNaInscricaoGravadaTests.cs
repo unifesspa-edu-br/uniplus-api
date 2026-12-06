@@ -50,10 +50,9 @@ public sealed class ListaDeEsperaNaInscricaoGravadaTests(InscricaoDbFixture fixt
     }
 
     [Theory]
-    [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public async Task Enviar_ComOuSemIndicacao_GravaNoComprovante(int ordem)
+    public async Task Enviar_ComIndicacao_GravaNoComprovante(int ordem)
     {
         Inscricao inscricao = NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
         Guid? escolha = ordem == 1 ? OfertaDoProcesso : ordem == 2 ? Segunda : null;
@@ -120,6 +119,50 @@ public sealed class ListaDeEsperaNaInscricaoGravadaTests(InscricaoDbFixture fixt
             ("ofertaCursoSegundaOpcaoId", InscricaoErrorCodes.OfertaForaDoProcesso),
             ("ofertaCursoListaDeEsperaId", InscricaoErrorCodes.ListaDeEsperaNaoPrevista));
     }
+
+    [Fact]
+    public async Task Reenviar_InscricaoAntigaSemListaComOutroDadoAlterado_Aceita()
+    {
+        Inscricao antiga = await GravarInscricaoAntigaAsync();
+        PreenchimentoDoCandidato pedido = PreenchimentoDoCandidato.Criar(
+            antiga.Formulario.Preenchimento.Opcoes, Respostas(("DESEJA_NOME_SOCIAL", false)), SemGrupos(), []);
+        Result<ComprovanteInscricao> resultado = Reenviar(antiga, pedido);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+    }
+
+    [Fact]
+    public async Task Reenviar_InscricaoAntigaSemListaComPrimeiraAlterada_Recusa()
+    {
+        Inscricao antiga = await GravarInscricaoAntigaAsync();
+        PreenchimentoDoCandidato pedido = PreenchimentoDoCandidato.Criar(
+            OpcoesDeCursoDaInscricao.Reidratar(Segunda, null), Respostas(), SemGrupos(), []);
+        Reenviar(antiga, pedido).Errors.Should().Contain(e =>
+            e.Field == "ofertaCursoListaDeEsperaId" && e.Error.Code == InscricaoErrorCodes.ListaDeEsperaObrigatoria);
+    }
+
+    [Fact]
+    public async Task Comprovante_InscricaoAntigaSemLista_PreservaAusenciaDaEscolha()
+    {
+        Inscricao antiga = await GravarInscricaoAntigaAsync();
+        ComprovanteInscricao comprovante = (await _cenario.ComprovantesGravadosAsync(antiga.Id)).Single();
+        comprovante.OfertaCursoListaDeEsperaId.Should().BeNull();
+        comprovante.IntegridadeConfere().Should().BeTrue();
+    }
+
+    private async Task<Inscricao> GravarInscricaoAntigaAsync()
+    {
+        Inscricao inscricao = NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
+        Result<ComprovanteInscricao> envio = inscricao.Submeter("000901", Preenchimento(null),
+            ComPergunta with { OpcoesDeCurso = new(2, false) },
+            new ApuracaoDoEnvio(FormularioDeTeste.AvaliacaoSemOcultos, Respostas(), DefinicoesDosDerivados, []), PrecondicaoDe(inscricao), DateTimeOffset.UtcNow);
+        envio.IsSuccess.Should().BeTrue(envio.Error?.Message);
+        await _cenario.GravarAsync(inscricao, envio.Value!);
+        return await _cenario.LerAsync(inscricao.Id);
+    }
+
+    private static Result<ComprovanteInscricao> Reenviar(Inscricao inscricao, PreenchimentoDoCandidato pedido) =>
+        inscricao.Submeter("000902", pedido, ComPergunta,
+            new ApuracaoDoEnvio(FormularioDeTeste.AvaliacaoSemOcultos, Respostas(), DefinicoesDosDerivados, []), PrecondicaoDe(inscricao), DateTimeOffset.UtcNow);
 
     private static Result Salvar(Inscricao inscricao, Guid? espera) =>
         inscricao.Salvar(Preenchimento(espera), ComPergunta, PrecondicaoDe(inscricao));

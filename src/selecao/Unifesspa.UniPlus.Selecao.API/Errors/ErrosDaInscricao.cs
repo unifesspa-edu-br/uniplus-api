@@ -113,6 +113,7 @@ internal static class ErrosDaInscricao
         new(InscricaoErrorCodes.SegundaOpcaoNaoAdmitida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.segunda_opcao_nao_admitida", "A versão do processo em que a inscrição foi aberta admite uma só opção de curso")),
         new(InscricaoErrorCodes.SegundaOpcaoIgualAPrimeira, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.segunda_opcao_igual_a_primeira", "A 2ª opção de curso é a mesma da 1ª")),
         new(InscricaoErrorCodes.SegundaOpcaoSemPrimeira, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.segunda_opcao_sem_primeira", "A 2ª opção de curso só existe com a 1ª opção")),
+        new(InscricaoErrorCodes.ListaDeEsperaObrigatoria, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.lista_de_espera_obrigatoria", "A inscrição precisa da escolha do curso da lista de espera")),
         new(InscricaoErrorCodes.ListaDeEsperaNaoPrevista, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.lista_de_espera_nao_prevista", "O edital não pede a indicação do curso da lista de espera")),
         new(InscricaoErrorCodes.ListaDeEsperaForaDasOpcoes, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.lista_de_espera_fora_das_opcoes", "O curso da lista de espera não está entre as opções escolhidas")),
     ];

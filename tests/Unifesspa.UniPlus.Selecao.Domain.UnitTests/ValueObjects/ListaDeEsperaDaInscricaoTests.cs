@@ -18,16 +18,15 @@ public sealed class ListaDeEsperaDaInscricaoTests
     };
 
     [Theory]
-    [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public void Recusas_OpcaoEscolhidaOuAusente_Aceita(int ordem)
+    public void Recusas_PrimeiraOuSegundaOpcaoEscolhida_Aceita(int ordem)
     {
-        Guid? escolha = ordem == 1 ? OfertaDoProcesso : ordem == 2 ? Segunda : null;
+        Guid escolha = ordem == 1 ? OfertaDoProcesso : Segunda;
         OpcoesDeCursoDaInscricao opcoes = OpcoesDeCursoDaInscricao.Reidratar(OfertaDoProcesso, Segunda, escolha);
 
         opcoes.RecusasAoSalvar(ComPergunta).Should().BeEmpty();
-        opcoes.RecusasAoEnviar(ComPergunta).Should().BeEmpty();
+        opcoes.RecusasAoEnviar(ComPergunta, null).Should().BeEmpty();
     }
 
     [Fact]
@@ -54,7 +53,7 @@ public sealed class ListaDeEsperaDaInscricaoTests
         OpcoesDeCursoDaInscricao opcoes = OpcoesDeCursoDaInscricao.Reidratar(null, Segunda, Segunda);
 
         opcoes.RecusasAoSalvar(ComPergunta).Select(static e => e.Error.Code).Should().Equal(InscricaoErrorCodes.ListaDeEsperaForaDasOpcoes);
-        opcoes.RecusasAoEnviar(ComPergunta).Select(static e => e.Error.Code).Should().Equal(
+        opcoes.RecusasAoEnviar(ComPergunta, null).Select(static e => e.Error.Code).Should().Equal(
             InscricaoErrorCodes.OfertaObrigatoria, InscricaoErrorCodes.SegundaOpcaoSemPrimeira);
     }
 
@@ -65,7 +64,7 @@ public sealed class ListaDeEsperaDaInscricaoTests
         OpcoesDeCursoDaInscricao opcoes = OpcoesDeCursoDaInscricao.Reidratar(fora, fora, fora);
         RespostasAdmitidas semPergunta = ComPergunta with { OpcoesDeCurso = new(2, false) };
 
-        opcoes.RecusasAoEnviar(semPergunta).Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+        opcoes.RecusasAoEnviar(semPergunta, null).Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("ofertaCursoId", InscricaoErrorCodes.OfertaForaDoProcesso),
             ("ofertaCursoSegundaOpcaoId", InscricaoErrorCodes.SegundaOpcaoIgualAPrimeira),
             ("ofertaCursoSegundaOpcaoId", InscricaoErrorCodes.OfertaForaDoProcesso),
@@ -78,7 +77,66 @@ public sealed class ListaDeEsperaDaInscricaoTests
         Guid fora = Guid.CreateVersion7();
         OpcoesDeCursoDaInscricao opcoes = OpcoesDeCursoDaInscricao.Reidratar(fora, null, fora);
 
-        opcoes.RecusasAoEnviar(ComPergunta).Select(static e => e.Error.Code).Should().Equal(InscricaoErrorCodes.OfertaForaDoProcesso);
+        opcoes.RecusasAoEnviar(ComPergunta, null).Select(static e => e.Error.Code).Should().Equal(InscricaoErrorCodes.OfertaForaDoProcesso);
+    }
+
+    [Fact]
+    public void RecusasAoEnviar_SemEscolhaDaLista_RecusaNoCampoDaLista()
+    {
+        OpcoesDeCursoDaInscricao opcoes = OpcoesDeCursoDaInscricao.Reidratar(OfertaDoProcesso, Segunda);
+        opcoes.RecusasAoSalvar(ComPergunta).Should().BeEmpty();
+        opcoes.RecusasAoEnviar(ComPergunta, null).Should().ContainSingle(e =>
+            e.Field == "ofertaCursoListaDeEsperaId" && e.Error.Code == InscricaoErrorCodes.ListaDeEsperaObrigatoria);
+    }
+
+    [Fact]
+    public void RecusasAoEnviar_SemListaNoProcesso_AceitaAusenciaDaEscolha()
+    {
+        OpcoesDeCursoDaInscricao opcoes = OpcoesDeCursoDaInscricao.Reidratar(OfertaDoProcesso, Segunda);
+        opcoes.RecusasAoEnviar(ComPergunta with { OpcoesDeCurso = new(2, false) }, null).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void RecusasAoEnviar_SemOfertas_AceitaAusenciaDaEscolha()
+    {
+        OpcoesDeCursoDaInscricao opcoes = OpcoesDeCursoDaInscricao.Reidratar(null, null);
+        opcoes.RecusasAoEnviar(ComPergunta with { OfertasDeCurso = new HashSet<Guid>() }, null).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void RecusasAoEnviar_OpcoesIguaisAsEnviadas_DispensaEscolhaDaLista()
+    {
+        OpcoesDeCursoDaInscricao opcoes = OpcoesDeCursoDaInscricao.Reidratar(OfertaDoProcesso, Segunda);
+        opcoes.RecusasAoEnviar(ComPergunta, OpcoesDeCursoDaInscricao.Reidratar(OfertaDoProcesso, Segunda)).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void RecusasAoEnviar_OpcoesAlteradas_ExigeEscolhaDaLista(int alteracao)
+    {
+        OpcoesDeCursoDaInscricao enviadas = OpcoesDeCursoDaInscricao.Reidratar(OfertaDoProcesso, Segunda, alteracao == 3 ? Segunda : null);
+        OpcoesDeCursoDaInscricao recebidas = OpcoesDeCursoDaInscricao.Reidratar(alteracao == 1 ? Segunda : OfertaDoProcesso, alteracao == 2 ? null : Segunda);
+        recebidas.RecusasAoEnviar(ComPergunta, enviadas).Should().Contain(e => e.Error.Code == InscricaoErrorCodes.ListaDeEsperaObrigatoria);
+    }
+
+    [Fact]
+    public void RecusasAoEnviar_SemPrimeiraComSegundaESemLista_ReuneRecusasNaOrdem()
+    {
+        OpcoesDeCursoDaInscricao opcoes = OpcoesDeCursoDaInscricao.Reidratar(null, Segunda);
+        opcoes.RecusasAoEnviar(ComPergunta, null).Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("ofertaCursoId", InscricaoErrorCodes.OfertaObrigatoria),
+            ("ofertaCursoSegundaOpcaoId", InscricaoErrorCodes.SegundaOpcaoSemPrimeira),
+            ("ofertaCursoListaDeEsperaId", InscricaoErrorCodes.ListaDeEsperaObrigatoria));
+    }
+
+    [Fact]
+    public void RecusasAoEnviar_PrimeiraForaDoProcessoESemLista_ReuneAsDuasRecusas()
+    {
+        OpcoesDeCursoDaInscricao opcoes = OpcoesDeCursoDaInscricao.Reidratar(Guid.CreateVersion7(), null);
+        opcoes.RecusasAoEnviar(ComPergunta, null).Select(static e => e.Error.Code).Should().Equal(
+            InscricaoErrorCodes.OfertaForaDoProcesso, InscricaoErrorCodes.ListaDeEsperaObrigatoria);
     }
 
     [Theory]
