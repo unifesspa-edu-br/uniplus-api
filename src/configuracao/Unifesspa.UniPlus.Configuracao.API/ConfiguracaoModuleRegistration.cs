@@ -3,9 +3,11 @@ namespace Unifesspa.UniPlus.Configuracao.API;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Authorization.Catalogo;
 using Unifesspa.UniPlus.Configuracao.API.Errors;
 using Unifesspa.UniPlus.Configuracao.API.Hateoas;
+using Unifesspa.UniPlus.Configuracao.API.Rotinas;
 using Unifesspa.UniPlus.Configuracao.Application;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
@@ -43,8 +45,20 @@ public static class ConfiguracaoModuleRegistration
 
         services.AddConfiguracaoApplication();
         services.AddConfiguracaoInfrastructure();
+        RegistrarRemocaoDeModelosPendentes(services, configuration);
 
         return services;
+    }
+
+    private static void RegistrarRemocaoDeModelosPendentes(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<RemocaoDeModelosPendentesOptions>()
+            .Bind(configuration.GetSection(RemocaoDeModelosPendentesOptions.SectionName))
+            .Validate(static o => o.Intervalo >= RemocaoDeModelosPendentesOptions.IntervaloMinimo && o.Intervalo <= RemocaoDeModelosPendentesOptions.IntervaloMaximo,
+                "Configuracao:RemocaoDeModelosPendentes:Intervalo deve ficar entre um minuto e um dia.")
+            .ValidateOnStart();
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<RemocaoDeEnviosPendentesVencidos>(services);
+        services.AddHostedService<RemocaoDeModelosPendentesVencidosHostedService>();
     }
 
     // OpenAPI 3.1 (ADR-0030), em /openapi/configuracao.json; erros de domínio do módulo (consumidos

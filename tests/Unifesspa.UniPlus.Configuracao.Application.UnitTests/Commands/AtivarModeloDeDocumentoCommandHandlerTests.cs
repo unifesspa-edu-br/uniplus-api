@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
+using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento.Eventos;
 using Unifesspa.UniPlus.Kernel.Results;
 
 public sealed class AtivarModeloDeDocumentoCommandHandlerTests
@@ -21,7 +22,7 @@ public sealed class AtivarModeloDeDocumentoCommandHandlerTests
     [Fact]
     public async Task Handle_ModeloInexistente_RetornaNaoEncontrado()
     {
-        Result result = await AtivarModeloDeDocumentoCommandHandler.Handle(new(Guid.NewGuid()), _repository, _unitOfWork, CancellationToken.None);
+        (Result result, _) = await AtivarModeloDeDocumentoCommandHandler.Handle(new(Guid.NewGuid()), _repository, _unitOfWork, TimeProvider.System, CancellationToken.None);
         result.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.NaoEncontrado);
     }
 
@@ -30,7 +31,8 @@ public sealed class AtivarModeloDeDocumentoCommandHandlerTests
     {
         ModeloDeDocumento modelo = Criar();
         _repository.ObterPorIdAsync(modelo.Id, Arg.Any<CancellationToken>()).Returns(modelo);
-        Result result = await AtivarModeloDeDocumentoCommandHandler.Handle(new(modelo.Id), _repository, _unitOfWork, CancellationToken.None);
+        (Result result, IEnumerable<object> eventos) = await AtivarModeloDeDocumentoCommandHandler.Handle(new(modelo.Id), _repository, _unitOfWork, TimeProvider.System, CancellationToken.None);
+        eventos.Should().BeEmpty();
         result.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.SemArquivoConfirmado);
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
@@ -40,10 +42,11 @@ public sealed class AtivarModeloDeDocumentoCommandHandlerTests
     {
         ModeloDeDocumento modelo = CriarComArquivo();
         ModeloDeDocumento anterior = CriarComArquivo();
-        anterior.Ativar();
+        anterior.Ativar(TimeProvider.System);
         _repository.ObterPorIdAsync(modelo.Id, Arg.Any<CancellationToken>()).Returns(modelo);
         _repository.ObterAtivoDoTipoAsync(_tipo, Arg.Any<CancellationToken>()).Returns(anterior);
-        Result result = await AtivarModeloDeDocumentoCommandHandler.Handle(new(modelo.Id), _repository, _unitOfWork, CancellationToken.None);
+        (Result result, IEnumerable<object> eventos) = await AtivarModeloDeDocumentoCommandHandler.Handle(new(modelo.Id), _repository, _unitOfWork, TimeProvider.System, CancellationToken.None);
+        eventos.Should().ContainSingle().Which.Should().BeOfType<ModeloDeDocumentoAtivadoEvent>();
         result.IsSuccess.Should().BeTrue();
         modelo.Situacao.Should().Be(SituacaoDoModeloDeDocumento.Ativo);
         anterior.Situacao.Should().Be(SituacaoDoModeloDeDocumento.Inativo);
@@ -54,9 +57,9 @@ public sealed class AtivarModeloDeDocumentoCommandHandlerTests
     public async Task Handle_ModeloAtivo_NaoGrava()
     {
         ModeloDeDocumento modelo = CriarComArquivo();
-        modelo.Ativar();
+        modelo.Ativar(TimeProvider.System);
         _repository.ObterPorIdAsync(modelo.Id, Arg.Any<CancellationToken>()).Returns(modelo);
-        Result result = await AtivarModeloDeDocumentoCommandHandler.Handle(new(modelo.Id), _repository, _unitOfWork, CancellationToken.None);
+        (Result result, _) = await AtivarModeloDeDocumentoCommandHandler.Handle(new(modelo.Id), _repository, _unitOfWork, TimeProvider.System, CancellationToken.None);
         result.IsSuccess.Should().BeTrue();
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }

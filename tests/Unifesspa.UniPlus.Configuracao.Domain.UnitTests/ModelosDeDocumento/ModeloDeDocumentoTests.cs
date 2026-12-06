@@ -7,6 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
+using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento.Eventos;
 using Unifesspa.UniPlus.Kernel.Results;
 
 public sealed class ModeloDeDocumentoTests
@@ -31,7 +32,7 @@ public sealed class ModeloDeDocumentoTests
     {
         ModeloDeDocumento modelo = Criar();
         modelo.Situacao.Should().Be(SituacaoDoModeloDeDocumento.Inativo);
-        modelo.Ativar().Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.SemArquivoConfirmado);
+        modelo.Ativar(Clock).Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.SemArquivoConfirmado);
         modelo.Inativar();
         modelo.Situacao.Should().Be(SituacaoDoModeloDeDocumento.Inativo);
     }
@@ -55,8 +56,8 @@ public sealed class ModeloDeDocumentoTests
         ModeloDeDocumento modelo = Criar();
         ArquivoDoModeloDeDocumento arquivo = Iniciar(modelo, "PDF");
         Confirmar(modelo, arquivo);
-        modelo.Ativar().IsSuccess.Should().BeTrue();
-        modelo.Ativar().IsSuccess.Should().BeTrue();
+        modelo.Ativar(Clock).IsSuccess.Should().BeTrue();
+        modelo.Ativar(Clock).IsSuccess.Should().BeTrue();
         Result retirada = modelo.Retirar(arquivo, Clock);
         retirada.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.UltimoArquivoDeModeloAtivo);
         retirada.Error.Message.Should().Be("Não é possível retirar o último arquivo de um modelo ativo. Acrescente antes um arquivo de outro formato e só então retire este; ou ative outro modelo do mesmo tipo, que inativa o anterior sozinho; ou inative este modelo.");
@@ -71,7 +72,7 @@ public sealed class ModeloDeDocumentoTests
     {
         ModeloDeDocumento modelo = Criar();
         Confirmar(modelo, Iniciar(modelo, "PDF"));
-        modelo.Ativar();
+        modelo.Ativar(Clock);
         modelo.Alterar(new("Novo", null, Tipo)).IsSuccess.Should().BeTrue();
         modelo.Alterar(new("Outro", null, Guid.NewGuid())).IsFailure.Should().BeTrue();
         modelo.Nome.Should().Be("Novo");
@@ -120,7 +121,7 @@ public sealed class ModeloDeDocumentoTests
     {
         ModeloDeDocumento modelo = Criar();
         Confirmar(modelo, Iniciar(modelo, "PDF"));
-        modelo.Ativar().IsSuccess.Should().BeTrue();
+        modelo.Ativar(Clock).IsSuccess.Should().BeTrue();
         ArquivoDoModeloDeDocumento novo = Iniciar(modelo, "DOCX");
         Confirmar(modelo, novo);
         novo.Situacao.Should().Be(SituacaoDoArquivoDoModelo.Confirmado);
@@ -135,7 +136,7 @@ public sealed class ModeloDeDocumentoTests
         ArquivoDoModeloDeDocumento docx = Iniciar(modelo, "DOCX");
         Confirmar(modelo, pdf);
         Confirmar(modelo, docx);
-        modelo.Ativar();
+        modelo.Ativar(Clock);
         modelo.Retirar(pdf, Clock).IsSuccess.Should().BeTrue();
         modelo.IniciarEnvio("PDF", "novo", Clock, TimeSpan.Zero).IsSuccess.Should().BeTrue();
         modelo.Retirar(docx, Clock).IsFailure.Should().BeTrue();
@@ -147,7 +148,7 @@ public sealed class ModeloDeDocumentoTests
     {
         ModeloDeDocumento modelo = Criar();
         Confirmar(modelo, Iniciar(modelo, "PDF"));
-        modelo.Ativar();
+        modelo.Ativar(Clock);
         Result resultado = modelo.Alterar(new(new string('a', 201), new string('b', 1001), Guid.NewGuid()));
         resultado.Errors.Select(e => e.Error.Code).Should().Equal(
             ModeloDeDocumentoDoCadastroErrorCodes.NomeTamanho,
@@ -166,6 +167,58 @@ public sealed class ModeloDeDocumentoTests
         modelo.PrepararConfirmacao(arquivo).IsFailure.Should().BeTrue();
         modelo.Retirar(arquivo, Clock);
         modelo.RegistrarConfirmacao(arquivo, 1, "hash", Clock).IsFailure.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ChaveNoAcervoPublico_ArquivoConfirmado_UsaModeloArquivoHashEFormato()
+    {
+        ModeloDeDocumento modelo = Criar();
+        ArquivoDoModeloDeDocumento arquivo = Iniciar(modelo, "PDF");
+        Confirmar(modelo, arquivo);
+        string chave = $"configuracao/modelos-documento/{modelo.Id:D}/arquivos/{arquivo.Id:D}/hash.pdf";
+        arquivo.ChaveNoAcervoPublico.Should().Be(chave);
+    }
+
+    [Fact]
+    public void Ativar_TransicaoBemSucedida_GeraUmEvento()
+    {
+        ModeloDeDocumento modelo = Criar();
+        modelo.Ativar(Clock).IsFailure.Should().BeTrue();
+        modelo.DomainEvents.Should().BeEmpty();
+        Confirmar(modelo, Iniciar(modelo, "PDF"));
+        modelo.DomainEvents.Should().BeEmpty();
+        modelo.Ativar(Clock).IsSuccess.Should().BeTrue();
+        modelo.Ativar(Clock).IsSuccess.Should().BeTrue();
+        modelo.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<ModeloDeDocumentoAtivadoEvent>()
+            .Which.ModeloId.Should().Be(modelo.Id);
+    }
+
+    [Fact]
+    public void RegistrarConfirmacao_ModeloAtivo_GeraEventoSomenteNoSucesso()
+    {
+        ModeloDeDocumento modelo = Criar();
+        Confirmar(modelo, Iniciar(modelo, "PDF"));
+        modelo.Ativar(Clock);
+        modelo.ClearDomainEvents();
+        ArquivoDoModeloDeDocumento arquivo = Iniciar(modelo, "DOCX");
+        Confirmar(modelo, arquivo);
+        modelo.RegistrarConfirmacao(arquivo, 1, "hash", Clock).IsFailure.Should().BeTrue();
+        ArquivoDoModeloConfirmadoEvent evento = modelo.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<ArquivoDoModeloConfirmadoEvent>().Subject;
+        evento.ModeloId.Should().Be(modelo.Id);
+        evento.ArquivoId.Should().Be(arquivo.Id);
+    }
+
+    [Fact]
+    public void InativarERetirar_OperacoesBemSucedidas_NaoGeramEventos()
+    {
+        ModeloDeDocumento modelo = Criar();
+        ArquivoDoModeloDeDocumento arquivo = Iniciar(modelo, "PDF");
+        Confirmar(modelo, arquivo);
+        modelo.Ativar(Clock);
+        modelo.ClearDomainEvents();
+        modelo.Inativar();
+        modelo.Retirar(arquivo, Clock).IsSuccess.Should().BeTrue();
+        modelo.DomainEvents.Should().BeEmpty();
     }
 
     private static ModeloDeDocumento Criar() => ModeloDeDocumento.Cadastrar(new("Modelo", null, Tipo)).Value!;

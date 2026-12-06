@@ -35,6 +35,21 @@ public sealed class ModeloDeDocumentoRepository(UniPlusDbContext context) : IMod
     public Task<ModeloDeDocumento?> ObterAtivoDoTipoAsync(Guid tipoId, CancellationToken cancellationToken) =>
         _context.ModelosDeDocumentoDoCadastro.Include(m => m.Arquivos).FirstOrDefaultAsync(m => m.TipoDeDocumentoId == tipoId && m.Situacao == SituacaoDoModeloDeDocumento.Ativo, cancellationToken);
 
+    public async Task<IReadOnlyList<ModeloDeDocumento>> ListarAtivosComArquivoCopiadoAsync(CancellationToken cancellationToken) =>
+        await AtivosComArquivoCopiado().ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<ModeloDeDocumento?> ObterAtivoDoTipoComArquivoCopiadoAsync(Guid tipoId, CancellationToken cancellationToken) =>
+        AtivosComArquivoCopiado().FirstOrDefaultAsync(m => m.TipoDeDocumentoId == tipoId, cancellationToken);
+
+    public async Task MarcarCopiadoAoAcervoAsync(Guid arquivoId, DateTimeOffset instante, CancellationToken cancellationToken) =>
+        await Arquivos.Where(a => a.Id == arquivoId && a.CopiadoAoAcervoEm == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.CopiadoAoAcervoEm, instante), cancellationToken).ConfigureAwait(false);
+
+    private IQueryable<ModeloDeDocumento> AtivosComArquivoCopiado() =>
+        _context.ModelosDeDocumentoDoCadastro.AsNoTracking()
+            .Where(m => m.Situacao == SituacaoDoModeloDeDocumento.Ativo && m.Arquivos.Any(a => a.Situacao == SituacaoDoArquivoDoModelo.Confirmado && a.CopiadoAoAcervoEm != null))
+            .Include(m => m.Arquivos.Where(a => a.Situacao == SituacaoDoArquivoDoModelo.Confirmado && a.CopiadoAoAcervoEm != null));
+
     public Task<bool> TipoDeDocumentoExisteAsync(Guid tipoId, CancellationToken cancellationToken) =>
         _context.TiposDocumento.AnyAsync(t => t.Id == tipoId, cancellationToken);
 

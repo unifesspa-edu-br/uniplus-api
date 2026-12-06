@@ -89,4 +89,11 @@ public sealed record ObjetoMetadados(long TamanhoBytes, string ContentType);
 public sealed record ApresentacaoDoObjetoPublico(
     string ContentType,
     string NomeDeApresentacao,
-    IReadOnlyDictionary<string, string> Procedencia);
+    IReadOnlyDictionary<string, string> Procedencia,
+    DisposicaoDoObjetoPublico Disposicao = DisposicaoDoObjetoPublico.SegundoOTipo);
+
+public enum DisposicaoDoObjetoPublico
+{
+    SegundoOTipo,
+    ParaBaixar,
+}

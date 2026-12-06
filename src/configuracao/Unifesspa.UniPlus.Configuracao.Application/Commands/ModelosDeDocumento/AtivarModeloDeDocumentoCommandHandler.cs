@@ -9,25 +9,21 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 public static class AtivarModeloDeDocumentoCommandHandler
 {
-    public static async Task<Result> Handle(AtivarModeloDeDocumentoCommand command, IModeloDeDocumentoRepository repository,
-        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    public static async Task<(Result Resposta, IEnumerable<object> Eventos)> Handle(AtivarModeloDeDocumentoCommand command, IModeloDeDocumentoRepository repository,
+        IUnitOfWork unitOfWork, TimeProvider clock, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ModeloDeDocumento? modelo = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
-        if (modelo is null) return Result.Failure(new DomainError(ModeloDeDocumentoDoCadastroErrorCodes.NaoEncontrado, "O modelo de documento informado não existe."));
-        if (modelo.Situacao == SituacaoDoModeloDeDocumento.Ativo) return Result.Success();
-        Result resultado = modelo.Ativar();
-        if (resultado.IsFailure) return resultado;
+        if (modelo is null) return (Result.Failure(new DomainError(ModeloDeDocumentoDoCadastroErrorCodes.NaoEncontrado, "O modelo de documento informado não existe.")), []);
+        if (modelo.Situacao == SituacaoDoModeloDeDocumento.Ativo) return (Result.Success(), []);
+        Result resultado = modelo.Ativar(clock);
+        if (resultado.IsFailure) return (resultado, []);
         ModeloDeDocumento? anterior = await repository.ObterAtivoDoTipoAsync(modelo.TipoDeDocumentoId, cancellationToken).ConfigureAwait(false);
         if (anterior is not null && anterior.Id != modelo.Id) anterior.Inativar();
-        return await GravarAsync(unitOfWork, cancellationToken).ConfigureAwait(false);
+        await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
+        return (Result.Success(), modelo.DequeueDomainEvents().Cast<object>());
     }
 
-    private static async Task<Result> GravarAsync(IUnitOfWork unitOfWork, CancellationToken cancellationToken)
-    {
-        await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
-        return Result.Success();
-    }
 }

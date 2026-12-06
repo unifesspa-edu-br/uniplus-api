@@ -34,7 +34,7 @@ public sealed class ArquivosDoModeloHandlersTests
     public async Task Confirmar_ArquivoInexistente_RecusaAntesDoArmazenamento()
     {
         ModeloDeDocumento modelo = Preparar();
-        Result<Unifesspa.UniPlus.Configuracao.Application.DTOs.ArquivoDoModeloDto> resultado = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(
+        (Result<Unifesspa.UniPlus.Configuracao.Application.DTOs.ArquivoDoModeloDto> resultado, _) = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(
             new(modelo.Id, Guid.NewGuid()), _modelos, _storage, _unitOfWork, Relogio, CancellationToken.None);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.ArquivoNaoEncontrado);
         await _storage.DidNotReceiveWithAnyArgs().ObterInfoAsync(default!, default);
@@ -85,7 +85,7 @@ public sealed class ArquivosDoModeloHandlersTests
     [Fact]
     public async Task Confirmar_ModeloInexistente_Recusa()
     {
-        Result<ArquivoDoModeloDto> resultado = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(new(Guid.NewGuid(), Guid.NewGuid()), _modelos, _storage, _unitOfWork, Relogio, default);
+        (Result<ArquivoDoModeloDto> resultado, _) = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(new(Guid.NewGuid(), Guid.NewGuid()), _modelos, _storage, _unitOfWork, Relogio, default);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.NaoEncontrado);
     }
 
@@ -95,7 +95,7 @@ public sealed class ArquivosDoModeloHandlersTests
         ModeloDeDocumento modelo = Preparar();
         ArquivoDoModeloDeDocumento pendente = Pendente(modelo);
         Confirmado(modelo);
-        Result<ArquivoDoModeloDto> resultado = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(new(modelo.Id, pendente.Id), _modelos, _storage, _unitOfWork, Relogio, default);
+        (Result<ArquivoDoModeloDto> resultado, _) = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(new(modelo.Id, pendente.Id), _modelos, _storage, _unitOfWork, Relogio, default);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo);
         await _storage.DidNotReceiveWithAnyArgs().ObterInfoAsync(default!, default);
     }
@@ -106,7 +106,7 @@ public sealed class ArquivosDoModeloHandlersTests
         ModeloDeDocumento modelo = Preparar();
         ArquivoDoModeloDeDocumento arquivo = Pendente(modelo);
         PrepararPdf(arquivo);
-        Result<ArquivoDoModeloDto> resultado = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _storage, _unitOfWork, Relogio, default);
+        (Result<ArquivoDoModeloDto> resultado, _) = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _storage, _unitOfWork, Relogio, default);
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Id.Should().Be(arquivo.Id);
         await _storage.Received(1).SalvarConteudoSeladoAsync(arquivo.ChaveDaCopiaGravada, Arg.Any<byte[]>(), arquivo.TipoDeMidia, default);
@@ -118,7 +118,7 @@ public sealed class ArquivosDoModeloHandlersTests
     {
         ModeloDeDocumento modelo = Preparar();
         ArquivoDoModeloDeDocumento arquivo = Confirmado(modelo);
-        modelo.Ativar();
+        modelo.Ativar(TimeProvider.System);
         Result resultado = await RetirarArquivoDoModeloCommandHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _unitOfWork, Relogio, default);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.UltimoArquivoDeModeloAtivo);
     }
@@ -175,7 +175,7 @@ public sealed class ArquivosDoModeloHandlersTests
     {
         ModeloDeDocumento modelo = Preparar();
         ArquivoDoModeloDeDocumento arquivo = Confirmado(modelo);
-        Result<ArquivoDoModeloDto> resultado = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _storage, _unitOfWork, Relogio, default);
+        (Result<ArquivoDoModeloDto> resultado, _) = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _storage, _unitOfWork, Relogio, default);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.StatusInvalidoParaConfirmacao);
         await _storage.DidNotReceiveWithAnyArgs().ObterInfoAsync(default!, default);
     }

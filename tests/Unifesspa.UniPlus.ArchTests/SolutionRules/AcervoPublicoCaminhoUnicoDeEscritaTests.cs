@@ -3,8 +3,6 @@ namespace Unifesspa.UniPlus.ArchTests.SolutionRules;
 using ArchUnitNET.Domain;
 using ArchUnitNET.xUnit;
 
-using AwesomeAssertions;
-
 using Unifesspa.UniPlus.ArchTests.TestSupport;
 using Unifesspa.UniPlus.Infrastructure.Core.Storage;
 
@@ -20,19 +18,27 @@ public sealed class AcervoPublicoCaminhoUnicoDeEscritaTests
             .Check(ArquiteturaDasTravas.Produto);
     }
 
-    [Fact(DisplayName = "Só o serviço do acervo público copia para o bucket público")]
-    public void SoOAcervoDeSelecaoUsaACopiaPublica()
+    [Fact(DisplayName = "Só os serviços autorizados copiam para o bucket público")]
+    public void SomenteServicosAutorizadosUsamACopiaPublica()
     {
         MethodMember[] copia = [.. MethodMembers().That().AreDeclaredIn(typeof(IStorageService))
             .And().HaveNameStartingWith("CopiarComoObjetoPublicoAsync(").GetObjects(ArquiteturaDasTravas.Produto)];
         const string servico = "Unifesspa.UniPlus.Selecao.Infrastructure.ExternalServices.AcervoPublicoService";
+        const string modelos = "Unifesspa.UniPlus.Configuracao.Infrastructure.ExternalServices.AcervoDosModelosService";
 
-        Types().That().HaveFullName(servico).And().CallAny(copia)
-            .GetObjects(ArquiteturaDasTravas.Produto).Should().NotBeEmpty("a chamada permitida deve ser detectada");
+        Types().That().HaveFullName(servico).Should().CallAny(copia).Check(ArquiteturaDasTravas.Produto);
+        Types().That().HaveFullName(modelos).Should().CallAny(copia).Check(ArquiteturaDasTravas.Produto);
 
+        ConferirDemaisTipos(copia, servico, modelos);
+    }
+
+    private static void ConferirDemaisTipos(MethodMember[] copia, string servico, string modelos)
+    {
         Types().That().HaveFullNameStartingWith("Unifesspa.UniPlus.")
             .And().DoNotHaveFullName(servico)
             .And().DoNotHaveFullNameStartingWith(servico + "+")
+            .And().DoNotHaveFullName(modelos)
+            .And().DoNotHaveFullNameStartingWith(modelos + "+")
             .Should().NotCallAny(copia)
             .Check(ArquiteturaDasTravas.Produto);
     }

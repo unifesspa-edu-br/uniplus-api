@@ -1,0 +1,91 @@
+namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.ModelosDeDocumento;
+
+using AwesomeAssertions;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
+using Unifesspa.UniPlus.Configuracao.Domain.Entities;
+using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
+using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Regras.Enums;
+
+[Collection(ConfiguracaoDbCollection.Name)]
+public sealed class ModelosPublicosPersistenceTests(ConfiguracaoDbFixture fixture)
+{
+    private static readonly TimeProvider Clock = new RelogioFixo(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+
+    [Fact]
+    public async Task Listar_ArquivosCopiados_DevolveSomenteAtivosECopiados()
+    {
+        await using UniPlusDbContext context = fixture.CreateDbContext("persona-modelo");
+        ModeloDeDocumento modelo = Criar(context);
+        ArquivoDoModeloDeDocumento pdf = Confirmar(modelo, "PDF");
+        ArquivoDoModeloDeDocumento docx = Confirmar(modelo, "DOCX");
+        modelo.Ativar(Clock);
+        await context.SaveChangesAsync();
+        ModeloDeDocumentoRepository repositorio = new(context);
+        await repositorio.MarcarCopiadoAoAcervoAsync(pdf.Id, Clock.GetUtcNow(), default);
+        await ConferirArquivosAsync(repositorio, modelo, "PDF");
+        await repositorio.MarcarCopiadoAoAcervoAsync(docx.Id, Clock.GetUtcNow(), default);
+        await ConferirArquivosAsync(repositorio, modelo, "PDF", "DOCX");
+        modelo.Inativar();
+        await context.SaveChangesAsync();
+        (await repositorio.ObterAtivoDoTipoComArquivoCopiadoAsync(modelo.TipoDeDocumentoId, default)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Remover_PendenteVencido_MantemArquivoConfirmado()
+    {
+        await using UniPlusDbContext context = fixture.CreateDbContext("persona-limpeza");
+        ModeloDeDocumento modelo = Criar(context);
+        ArquivoDoModeloDeDocumento pendente = modelo.IniciarEnvio("PDF", "modelo", Clock, TimeSpan.Zero).Value!;
+        ArquivoDoModeloDeDocumento confirmado = Confirmar(modelo, "DOCX");
+        await context.SaveChangesAsync();
+        TimeProvider depois = new RelogioFixo(Clock.GetUtcNow().AddHours(2));
+        RemocaoDeEnviosPendentesVencidos rotina = new(depois, NullLogger<RemocaoDeEnviosPendentesVencidos>.Instance);
+        await rotina.RemoverAsync([new(new ModeloDeDocumentoRepository(context), (_, _) => Task.CompletedTask)], default);
+        context.ChangeTracker.Clear();
+        (await context.Set<ArquivoDoModeloDeDocumento>().AnyAsync(a => a.Id == pendente.Id)).Should().BeFalse();
+        (await context.Set<ArquivoDoModeloDeDocumento>().AnyAsync(a => a.Id == confirmado.Id)).Should().BeTrue();
+    }
+
+    private static ModeloDeDocumento Criar(UniPlusDbContext context)
+    {
+        string codigo = $"DOC_{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}";
+        TipoDocumento tipo = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, "Tipo para modelo público", null, "OUTROS", "pdf,docx", 10, null,
+            ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.",
+            HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+        context.TiposDocumento.Add(tipo);
+        ModeloDeDocumento modelo = ModeloDeDocumento.Cadastrar(new("Modelo público", null, tipo.Id)).Value!;
+        context.ModelosDeDocumentoDoCadastro.Add(modelo);
+        return modelo;
+    }
+
+    private static ArquivoDoModeloDeDocumento Confirmar(ModeloDeDocumento modelo, string formato)
+    {
+        ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio(formato, "modelo", Clock, TimeSpan.Zero).Value!;
+        modelo.RegistrarConfirmacao(arquivo, 42, "hash", Clock);
+        return arquivo;
+    }
+
+    private static async Task ConferirArquivosAsync(ModeloDeDocumentoRepository repositorio, ModeloDeDocumento modelo, params string[] formatos)
+    {
+        IReadOnlyList<ModeloDeDocumento> lista = await repositorio.ListarAtivosComArquivoCopiadoAsync(default);
+        ModeloDeDocumento encontrado = lista.Single(m => m.Id == modelo.Id);
+        encontrado.Arquivos.Select(a => a.Formato.Codigo()).Should().BeEquivalentTo(formatos);
+        (await repositorio.ObterAtivoDoTipoComArquivoCopiadoAsync(modelo.TipoDeDocumentoId, default))!.Id.Should().Be(modelo.Id);
+    }
+
+    private sealed class RelogioFixo(DateTimeOffset instante) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => instante;
+    }
+}

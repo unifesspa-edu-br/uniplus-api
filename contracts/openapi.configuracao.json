@@ -8073,6 +8073,51 @@
         "x-uniplus-idempotent": true
       }
     },
+    "/api/configuracao/modelos-documento": {
+      "get": {
+        "tags": [
+          "ModelosPublicos"
+        ],
+        "operationId": "ListarModelosPublicos",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.modelo-documento.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModeloPublicoDto"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/configuracao/ofertas-curso": {
       "get": {
         "tags": [
@@ -17549,6 +17594,27 @@
           }
         }
       },
+      "ArquivoPublicoDto": {
+        "required": [
+          "formato",
+          "tamanhoEmBytes",
+          "endereco"
+        ],
+        "type": "object",
+        "properties": {
+          "formato": {
+            "type": "string"
+          },
+          "tamanhoEmBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "endereco": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
       "AtoDaProtecaoDto": {
         "required": [
           "ato",
@@ -23774,6 +23840,39 @@
           }
         }
       },
+      "ModeloPublicoDto": {
+        "required": [
+          "nome",
+          "descricao",
+          "tipoDeDocumento",
+          "codigoDoTipoDeDocumento",
+          "arquivos"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tipoDeDocumento": {
+            "type": "string"
+          },
+          "codigoDoTipoDeDocumento": {
+            "type": "string"
+          },
+          "arquivos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArquivoPublicoDto"
+            }
+          }
+        }
+      },
       "MunicipioDaBaseLegalDoFadaDto": {
         "required": [
           "codigoIbge",
@@ -27352,6 +27451,9 @@
     },
     {
       "name": "ModelosFormulario"
+    },
+    {
+      "name": "ModelosPublicos"
     },
     {
       "name": "OfertasCurso"
