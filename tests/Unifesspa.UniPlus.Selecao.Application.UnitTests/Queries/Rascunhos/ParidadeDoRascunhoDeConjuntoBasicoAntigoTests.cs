@@ -32,7 +32,8 @@ public sealed class ParidadeDoRascunhoDeConjuntoBasicoAntigoTests
         _julgador.Cenario.DadosDoCandidato.ListarAsync(Arg.Any<CancellationToken>()).Returns(
             [.. CatalogoDoConjuntoBasico.Com([])
                 .Where(dado => dado.Codigo != semODado)
-                .Select(dado => naInscricao ? dado with { PontoResolucao = PontoDeResolucaoDaInscricao.Codigo } : dado)]);
+                .Select(dado => dado with { PontoResolucao = naInscricao || dado.Codigo == "IDADE_NA_DATA_DO_ENVIO"
+                    ? PontoDeResolucaoDaInscricao.Codigo : "RESULTADO_FINAL" })]);
         _julgador.CatalogoConfigurado = true;
     }
 

@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
@@ -103,6 +104,69 @@ public sealed class ProcessoSeletivoGruposColetadosTests
             grupos: [Grupo(codigoDoGrupo, 1, Campo("OUTRO_CAMPO", 0))]);
 
         resultado.Error!.Code.Should().Be(DadoColetadoErrorCodes.DadoDuplicado);
+    }
+
+    [Fact]
+    public void DefinirDadosColetados_CodigoRepetido_AcumulaConflitosEntreFormulariosESecao()
+    {
+        ProcessoSeletivo processo = NovoProcesso();
+        processo.DefinirItens([Item("RENDA", 0)], grupos: [Grupo("FAMILIA", 1, Campo("MEMBRO", 0))]).IsSuccess.Should().BeTrue();
+        FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
+        DadoColetado[] dados = [DadoColetadoDeTeste.Coletando("RENDA", 0).NaSecao("AUSENTE").Construir(), Item("RENDA", 2)];
+
+        Result resultado = processo.DefinirDadosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao),
+            dados, FormularioDeTeste.CatalogoDeTeste, [Grupo("FAMILIA", 1, Campo("OUTRO", 0))]);
+
+        resultado.Errors.Select(static e => e.Error.Code).Should().Equal(GrafoFormularioErrorCodes.DadoDuplicado,
+            DadoColetadoErrorCodes.DadoDuplicado, DadoColetadoErrorCodes.DadoDuplicado, EstruturaFormularioErrorCodes.ItemForaDeSecao);
+    }
+
+    [Fact]
+    public void DefinirDadosColetados_CodigoRepetido_MantemRecusaDeSecao()
+    {
+        ProcessoSeletivo processo = NovoProcesso();
+        FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
+        DadoColetado[] dados = [Item("A", 0), DadoColetadoDeTeste.Coletando("A", 1).NaSecao("AUSENTE").Construir()];
+
+        Result resultado = processo.DefinirDadosColetados(
+            FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), dados, FormularioDeTeste.CatalogoDeTeste);
+
+        resultado.Errors.Select(static e => e.Error.Code).Should().Equal(
+            GrafoFormularioErrorCodes.DadoDuplicado, EstruturaFormularioErrorCodes.ItemForaDeSecao);
+    }
+
+    [Fact]
+    public void DefinirDadosColetados_IntegracaoCitada_Recusa()
+    {
+        ProcessoSeletivo processo = NovoProcesso();
+        FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
+        CatalogoDosDadosCitados catalogo = FormularioDeTeste.CatalogoDeTeste with { DadosDeIntegracao = ["INTEGRACAO"] };
+
+        Result resultado = processo.DefinirDadosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao),
+            [Item("A", 0, "INTEGRACAO")], catalogo);
+
+        resultado.Errors.Should().Contain(e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoDeIntegracao);
+    }
+
+    [Fact]
+    public void DefinirDadosColetados_SegundaOpcaoComUmaOpcaoDeCurso_Recusa()
+    {
+        ProcessoSeletivo processo = NovoProcesso();
+        processo.DefinirOpcoesDeCurso(new(1, false)).IsSuccess.Should().BeTrue();
+        FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
+
+        Result resultado = processo.DefinirDadosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao),
+            [Item("A", 0, "MODALIDADE_SEGUNDA_OPCAO")], FormularioDeTeste.CatalogoDeTeste);
+
+        resultado.Errors.Should().Contain(e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
+    }
+
+    [Fact]
+    public void DefinirDadosColetados_GrupoComCodigoDeDadoDerivado_Recusa()
+    {
+        Result resultado = NovoProcesso().DefinirItens([], grupos: [Grupo("IDADE_NA_DATA_DO_ENVIO", 0, Campo("MEMBRO", 0))]);
+
+        resultado.Errors.Should().Contain(e => e.Error.Code == GrafoFormularioErrorCodes.DadoDuplicado);
     }
 
     [Fact]

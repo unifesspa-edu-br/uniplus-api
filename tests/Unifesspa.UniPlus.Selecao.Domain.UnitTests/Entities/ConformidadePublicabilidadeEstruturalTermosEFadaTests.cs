@@ -66,9 +66,9 @@ public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
             .IsSuccess.Should().BeTrue();
         CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo).Should().BeNull();
 
-        processo.DefinirItensNaFaseDaImportacao([]).IsSuccess.Should().BeTrue();
+        Result resultado = processo.DefinirItensNaFaseDaImportacao([]);
 
-        CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
+        resultado.Errors.Should().Contain(e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
     [Fact(DisplayName = "Redefinir opções recusa deixar de fora uma opção citada pela condição de um termo")]

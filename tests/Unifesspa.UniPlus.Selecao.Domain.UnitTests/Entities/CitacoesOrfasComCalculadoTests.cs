@@ -20,7 +20,11 @@ public sealed class CitacoesOrfasComCalculadoTests
     private const string Modalidade = "MODALIDADE_CONVOCACAO";
     private const string Resposta = "TEM_RENDA";
     private const string Derivado = "REGIME_DE_VAGA";
-    private static readonly CatalogoDosDadosCitados Catalogo = CatalogoDosDadosCitados.Vazio with { DadosCalculados = [Modalidade] };
+    private static readonly CatalogoDosDadosCitados Catalogo = FormularioDeTeste.CatalogoDeTeste with
+    {
+        DadosCalculados = [Modalidade],
+        FaseDoCatalogoPorDado = new Dictionary<string, string> { [Modalidade] = "HABILITACAO" },
+    };
 
     [Theory]
     [InlineData(false)]
@@ -79,8 +83,9 @@ public sealed class CitacoesOrfasComCalculadoTests
         ProcessoSeletivo processo = ComHabilitacao();
         processo.DefinirItens([Item(Resposta, 0)]).IsSuccess.Should().BeTrue();
         processo.DefinirRegrasDerivacao([Derivacao()]).IsSuccess.Should().BeTrue();
-        processo.DefinirDadosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao),
-            [ItemQueCita("COMPROVANTE_RENDA", 0, citado)], Catalogo).IsSuccess.Should().BeTrue();
+        Result gravacao = processo.DefinirDadosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao),
+            [ItemQueCita("COMPROVANTE_RENDA", 0, citado)], Catalogo);
+        gravacao.IsSuccess.Should().BeTrue(string.Join("; ", gravacao.Errors.Select(static e => $"{e.Field}: {e.Error.Code}: {e.Error.Message}")));
         return processo;
     }
 

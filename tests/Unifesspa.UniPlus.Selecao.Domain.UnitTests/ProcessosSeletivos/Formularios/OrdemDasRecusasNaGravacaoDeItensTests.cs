@@ -1,0 +1,39 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Errors;
+using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+public sealed class OrdemDasRecusasNaGravacaoDeItensTests
+{
+    [Fact]
+    public void DefinirDadosColetados_RecusasIndependentes_SaemNaOrdemDasRegras()
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando("FAMILIA", 1).ComCampos(Item("MEMBRO", 0)).Construir();
+        processo.DefinirItens([Item("RENDA", 0)], grupos: [grupo]).IsSuccess.Should().BeTrue();
+        FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
+        DadoColetado item = ItemComImpedimento();
+        CatalogoDosDadosCitados catalogo = FormularioDeTeste.CatalogoDeTeste with { DadosDeIntegracao = ["INTEGRACAO"] };
+
+        Result resultado = processo.DefinirDadosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao),
+            [item, Item("FAMILIA", 1), Item("RENDA", 2)], catalogo);
+
+        resultado.Errors.Select(static e => e.Error.Code).Should().Equal(ItemFormularioErrorCodes.ImpedimentoForaDaInscricao,
+            GrafoFormularioErrorCodes.CitaDadoDeIntegracao, DadoColetadoErrorCodes.DadoDuplicado,
+            DadoColetadoErrorCodes.DadoDuplicado, EstruturaFormularioErrorCodes.ItemForaDeSecao);
+    }
+
+    private static DadoColetado ItemComImpedimento() => DadoColetadoDeTeste.Coletando("A", 0).NaSecao("AUSENTE")
+        .ComImpedimento(new Impedimento(ExibicaoDeTeste.Quando("A", Operador.Igual, true), "Não pode prosseguir."))
+        .ExibidoQuando(ExibicaoDeTeste.Quando("INTEGRACAO", Operador.Igual, true)).Construir();
+
+    private static DadoColetado Item(string codigo, int ordem) => DadoColetadoDeTeste.Coletando(codigo, ordem).Construir();
+}

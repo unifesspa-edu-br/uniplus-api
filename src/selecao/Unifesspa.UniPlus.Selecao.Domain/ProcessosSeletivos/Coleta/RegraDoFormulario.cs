@@ -8,6 +8,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 public sealed record RegraDoFormulario(
     string Caminho, IReadOnlyList<CitacaoDaRegra> Citacoes, string? GrupoProprio, long Posicao, int? OrdemNoGrupo = null)
 {
+    internal string Identidade { get; init; } = string.Empty;
+
     /// <summary>Os dados citados, na ordem das citações.</summary>
     public IEnumerable<string> DadosCitados => Citacoes.Select(static citacao => citacao.Dado);
 }

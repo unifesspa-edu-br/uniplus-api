@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
@@ -110,8 +111,13 @@ public static class DefinirDadosColetadosCommandHandler
     private static Result Gravar(
         CodigoDoFormulario codigo, DefinirDadosColetadosCommand command, ProcessoSeletivo processo, ColetaMesclada coleta, ColetaResolvida resolvida)
     {
-        // Grupos omitidos ficam como estão no formulário; a lista vazia os remove.
-        Result gravado = processo.DefinirDadosColetados(codigo, resolvida.Dados, resolvida.Catalogo, command.Grupos is null && !coleta.GruposOmitidosRegravados ? null : resolvida.Grupos);
+        PosicoesEnviadas enviadas = PosicoesEnviadas.DosItensEnviados(
+            [.. (command.Itens ?? []).Select(static item => item.DadoCodigo)],
+            [.. (command.Grupos ?? []).Select(static grupo => grupo.Codigo)],
+            (command.Grupos ?? []).GroupBy(static grupo => grupo.Codigo, StringComparer.Ordinal).ToDictionary(
+                static grupo => grupo.Key, static grupo => (IReadOnlyList<string>)[.. (grupo.First().Subitens ?? []).Select(static item => item.DadoCodigo)], StringComparer.Ordinal));
+        Result gravado = processo.DefinirDadosColetados(codigo, resolvida.Dados, resolvida.Catalogo,
+            command.Grupos is null && !coleta.GruposOmitidosRegravados ? null : resolvida.Grupos, enviadas);
         return gravado.IsFailure ? Result.ValidationFailure(gravado.Errors) : Result.Success();
     }
 

@@ -28,7 +28,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void DefinirDadosColetados_CitacoesRepetidasNoGrupo_RecusaUmaVez(bool citarNoGrupo)
+    public void DefinirDadosColetados_CitacoesRepetidasNoGrupo_RecusaCadaCitacao(bool citarNoGrupo)
     {
         ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
         PredicadoDnf predicado = ExibicaoDeTeste.Quando(Modalidade, Operador.Igual, "AC");
@@ -36,10 +36,24 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
             .ComCampos(DadoColetadoDeTeste.Coletando("MEMBRO", 0).ExibidoQuando(predicado).Construir(),
                 DadoColetadoDeTeste.Coletando("PARENTE", 1).ExibidoQuando(citarNoGrupo ? null : predicado).Construir()).Construir();
         Result resultado = cenario.Processo.DefinirDadosColetados(FormularioDeTeste.FormularioDaInscricao, [], Catalogo(), [grupo]);
-        FieldError recusa = resultado.Errors.Should().ContainSingle().Subject;
-        recusa.Field.Should().Be("grupos[0]");
-        recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
-        recusa.Origem.Should().Be(Modalidade);
+        resultado.Errors.Should().HaveCount(2);
+        resultado.Errors.Should().OnlyContain(e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoPosterior && e.Origem == Modalidade);
+        resultado.Errors.Select(static e => e.Field).Should().Equal(citarNoGrupo
+            ? ["grupos[0].exibicao[0][0].codigoDoDado", "grupos[0].subitens[0].exibicao[0][0].codigoDoDado"]
+            : ["grupos[0].subitens[0].exibicao[0][0].codigoDoDado", "grupos[0].subitens[1].exibicao[0][0].codigoDoDado"]);
+    }
+
+    [Fact]
+    public void DefinirDadosColetados_GrupoComCodigoDeDadoDaInscricao_Recusa()
+    {
+        ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
+        GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando("TEM_RENDA", 0)
+            .ComCampos(DadoColetadoDeTeste.Coletando("MEMBRO", 0).Construir()).Construir();
+
+        Result resultado = cenario.Processo.DefinirDadosColetados(
+            FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), [], Catalogo(), [grupo]);
+
+        resultado.Errors.Should().Contain(e => e.Error.Code == GrafoFormularioErrorCodes.DadoDuplicado);
     }
 
     [Fact]
@@ -177,7 +191,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
     {
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
         erro.Error.Code.Should().Be(codigo);
-        if (codigo == GrafoFormularioErrorCodes.CitaDadoPosterior) erro.Field.Should().Be(pagina ? "paginas[1]" : "itens[0]");
+        if (codigo == GrafoFormularioErrorCodes.CitaDadoPosterior) erro.Field.Should().Be(pagina ? "paginas[1]" : "itens[0].exibicao[0][0].codigoDoDado");
     }
 
     private static CatalogoDosDadosCitados Catalogo() =>

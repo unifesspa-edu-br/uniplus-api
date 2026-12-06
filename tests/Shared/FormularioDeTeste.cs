@@ -8,6 +8,8 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -37,6 +39,18 @@ public enum PapelDoFormularioDeTeste
 internal static class FormularioDeTeste
 {
     public const string Secao = "DADOS";
+
+    public static CatalogoDosDadosCitados CatalogoDeTeste { get; } = new(
+        new Dictionary<string, string>(), [], DerivadosDoSistema.ComAsDoSistema([]));
+
+    public static PosicoesEnviadas PosicoesDosItens(IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado>? grupos) =>
+        PosicoesEnviadas.DosItensEnviados([.. dados.Select(static d => d.DadoCodigo)], [.. (grupos ?? []).Select(static g => g.Codigo)],
+            (grupos ?? []).GroupBy(static g => g.Codigo, StringComparer.Ordinal).ToDictionary(static g => g.Key,
+                static g => (IReadOnlyList<string>)[.. g.First().Subitens.Select(static item => item.DadoCodigo)], StringComparer.Ordinal));
+
+    public static Result DefinirDadosColetados(this ProcessoSeletivo processo, CodigoDoFormulario codigo,
+        IReadOnlyList<DadoColetado> dados, CatalogoDosDadosCitados catalogo, IReadOnlyList<GrupoColetado>? grupos = null) =>
+        processo.DefinirDadosColetados(codigo, dados, catalogo, grupos, PosicoesDosItens(dados ?? [], grupos));
 
     /// <summary>O código do formulário de inscrição, para o teste que cita termo ou aceite por formulário.</summary>
     public const string CodigoDaInscricao = "INSCRICAO";
@@ -98,7 +112,7 @@ internal static class FormularioDeTeste
         IReadOnlyList<GrupoColetado>? grupos = null)
     {
         ArgumentNullException.ThrowIfNull(processo);
-        return processo.DefinirDadosColetados(CodigoDoPapel(papel), dadosColetados, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, grupos);
+        return processo.DefinirDadosColetados(CodigoDoPapel(papel), dadosColetados, CatalogoDeTeste, grupos, PosicoesDosItens(dadosColetados ?? [], grupos));
     }
 
     /// <summary>A ordem a partir da qual o teste declara os itens do formulário de inscrição.</summary>
@@ -165,7 +179,6 @@ internal static class FormularioDeTeste
     /// <summary>Os itens que não são do conjunto básico, que o formulário de inscrição sempre coleta.</summary>
     public static IEnumerable<DadoColetado> ForaDoConjuntoBasico(this IEnumerable<DadoColetado> itens) =>
         itens.Where(static f => !ConjuntoBasicoDaInscricao.Dados.Contains(f.DadoCodigo));
-
     /// <summary>Define os itens da papel, criando antes o formulário mínimo quando o processo não o tem.</summary>
     public static Result DefinirItens(
         this ProcessoSeletivo processo,
@@ -176,18 +189,19 @@ internal static class FormularioDeTeste
         GarantirFormulario(processo, papel);
         if (papel != PapelDoFormularioDeTeste.Inscricao)
         {
-            return processo.DefinirDadosColetados(CodigoDoPapel(papel), [.. dados.Select(f => NaSecao(f, 0))], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, grupos);
+            return processo.DefinirDadosColetados(CodigoDoPapel(papel), [.. dados.Select(f => NaSecao(f, 0))], CatalogoDeTeste, grupos, PosicoesDosItens(dados, grupos));
         }
 
-        int deslocamento = dados.Any(static f => !EhBasico(f) && f.Ordem < PrimeiraOrdemDeInscricao)
-            || (grupos ?? []).Any(static g => g.Ordem < PrimeiraOrdemDeInscricao)
-            ? PrimeiraOrdemDeInscricao
-            : 0;
+        int deslocamento = DeslocamentoDaInscricao(dados, grupos);
         return processo.DefinirDadosColetados(
             CodigoDoPapel(papel),
             [.. dados.Select(f => EhBasico(f) ? NaSecaoReservada(f) : NaSecao(f, deslocamento)), .. DadosBasicos(dados.Select(static f => f.DadoCodigo))],
-            Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, grupos is null ? null : [.. grupos.Select(g => Deslocar(g, deslocamento))]);
+            CatalogoDeTeste, grupos is null ? null : [.. grupos.Select(g => Deslocar(g, deslocamento))], PosicoesDosItens(dados, grupos));
     }
+
+    private static int DeslocamentoDaInscricao(IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado>? grupos) =>
+        dados.Any(static f => !EhBasico(f) && f.Ordem < PrimeiraOrdemDeInscricao)
+            || (grupos ?? []).Any(static g => g.Ordem < PrimeiraOrdemDeInscricao) ? PrimeiraOrdemDeInscricao : 0;
 
     /// <summary>
     /// Define os itens de inscrição num processo que ainda não tem fase de inscrição: a fase entra no

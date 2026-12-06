@@ -449,13 +449,13 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     /// formulário ficam como estão; a lista vazia os remove. Editável só em rascunho.
     /// </summary>
     public Result DefinirDadosColetados(
-        CodigoDoFormulario codigo, IReadOnlyList<DadoColetado> dadosColetados, CatalogoDosDadosCitados catalogo, IReadOnlyList<GrupoColetado>? grupos = null)
+        CodigoDoFormulario codigo, IReadOnlyList<DadoColetado> dadosColetados, CatalogoDosDadosCitados catalogo, IReadOnlyList<GrupoColetado>? grupos, PosicoesEnviadas enviadas)
     {
         ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(codigo);
         ArgumentNullException.ThrowIfNull(dadosColetados);
 
-        return Editar(() => RegrasDaColeta.Planejar(Declaracao(), codigo, dadosColetados, grupos, catalogo), AplicarMudanca);
+        return Editar(() => RegrasDaColeta.Planejar(Declaracao(), codigo, dadosColetados, grupos, catalogo, enviadas), AplicarMudanca);
     }
 
     /// <summary>Refaz a cópia dos itens, a das unidades das fases, a proteção das exigências e os nomes dos municípios de prova vindos do Geo, nessa ordem, antes de canonicalizar; a recusa dos itens deixa o resto como está.</summary>

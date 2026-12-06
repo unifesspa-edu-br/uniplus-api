@@ -40,14 +40,16 @@ internal static class RegrasDoFormularioDaConfiguracao
             ],
             grupo,
             posicao,
-            ordemNoGrupo);
+            ordemNoGrupo)
+        { Identidade = $"o item '{campo.DadoCodigo}'" };
 
     private static RegraDoFormulario DoGrupo(string caminho, GrupoColetado grupo) =>
         new(
             caminho,
             [.. CitacaoDaRegra.DoPredicado(grupo.Exibicao, "exibicao"), .. CitacaoDaRegra.DoPredicado(grupo.Obrigatoriedade.Predicado, "obrigatoriedade.quando")],
             null,
-            grupo.Ordem);
+            grupo.Ordem)
+        { Identidade = $"o grupo '{grupo.Codigo}'" };
 
     private static IEnumerable<RegraDoFormulario> DosCamposDoGrupo(string caminho, GrupoColetado grupo) =>
         OrdemDaConfiguracao.CamposDoGrupo(grupo.Subitens)
@@ -58,12 +60,14 @@ internal static class RegrasDoFormularioDaConfiguracao
             $"paginas[{posicao}]",
             [.. CitacaoDaRegra.DoPredicado(pagina.Exibicao, "exibicao")],
             null,
-            GrafoDoFormulario.PosicaoDaPagina(pagina.ParaGrafo(), coleta.Secoes, coleta.Itens, coleta.Grupos));
+            GrafoDoFormulario.PosicaoDaPagina(pagina.ParaGrafo(), coleta.Secoes, coleta.Itens, coleta.Grupos))
+        { Identidade = $"a exibição da seção '{pagina.Codigo}'" };
 
     private static RegraDoFormulario DoTermo(TermoExigidoFormulario termo, int posicao) =>
         new(
             $"termos[{posicao}]",
             [.. CitacaoDaRegra.DoPredicado(termo.Exibicao, "exibicao"), .. CitacaoDaRegra.DoPredicado(termo.Obrigatoriedade.Predicado, "obrigatoriedade.quando")],
             null,
-            DependenciasDoFormulario.PosicaoDosTermos);
+            DependenciasDoFormulario.PosicaoDosTermos)
+        { Identidade = $"o termo '{termo.Codigo}'" };
 }

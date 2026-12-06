@@ -40,7 +40,8 @@ public sealed class GravacaoDePaginasECamposDaConvocacaoTests
         Result<AplicacaoDeModeloDto> aplicado = await cenario.AplicarAsync(papel, modelo);
         direto.IsSuccess.Should().Be(papel == PapelDoFormularioDeTeste.Habilitacao && dado == "MODALIDADE_CONVOCACAO");
         direto.IsSuccess.Should().Be(aplicado.IsSuccess);
-        // A unificação das conferências é outra issue.
+        if (papel == PapelDoFormularioDeTeste.Inscricao && !pagina && dado == "MODALIDADE_CONVOCACAO")
+            direto.Errors.Should().Contain(e => e.Field == "itens[0].exibicao[0][0].codigoDoDado");
         if (dado != "INEXISTENTE") CompararRecusas(direto, aplicado);
     }
 
