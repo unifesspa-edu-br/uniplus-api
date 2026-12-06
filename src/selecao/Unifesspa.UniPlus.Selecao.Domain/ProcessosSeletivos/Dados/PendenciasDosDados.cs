@@ -56,7 +56,7 @@ public static class PendenciasDosDados
         ConfiguracaoDerivacaoDado derivacao, int posicao, HashSet<string> universo, DadosDeModalidade? dados) =>
         derivacao.Regras.SelectMany((regra, indice) => regra.Condicoes.OrderBy(static condicao => condicao.Clausula)
             .Where(condicao => !universo.Contains(condicao.Dado)).DistinctBy(static condicao => condicao.Dado, StringComparer.Ordinal)
-            .Select(condicao => new FieldError($"{PartesRecusadasDaColeta.ListaDosCalculos}[{posicao}].regras[{indice}].quando[{condicao.Clausula}]",
+            .Select(condicao => new FieldError(PartesRecusadasDaColeta.DaClausulaDoCalculo(posicao, indice, condicao.Clausula),
                 new DomainError(DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado,
                     $"A regra de cálculo do dado {NomeDoDado(derivacao.CodigoDado, dados)} cita um dado que o processo não coleta nem calcula. Inclua o dado citado na coleta ou retire a condição."), condicao.Dado)));
 

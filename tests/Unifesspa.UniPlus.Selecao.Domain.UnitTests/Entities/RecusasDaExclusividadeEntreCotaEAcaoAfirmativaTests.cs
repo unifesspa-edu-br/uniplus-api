@@ -25,6 +25,6 @@ public sealed class RecusasDaExclusividadeEntreCotaEAcaoAfirmativaTests
             ("distribuicaoVagas[0].modalidadeIds[3]", ProcessoSeletivoErrorCodes.CotaEAcaoAfirmativaDerivaveisJuntas));
         recusas[0].Error.Message.Should().Contain("cota Z —");
         recusas[1].Error.Message.Should().Contain("cota A —");
-        ApoioDasRecusasDeVagas.Painel(configuracao, "derivacao_cota_e_acao_afirmativa_juntas").Should().Be(recusas.Count == 0);
+        ApoioConformidadePublicabilidadeEstrutural.Painel(configuracao, "derivacao_cota_e_acao_afirmativa_juntas").Should().Be(recusas.Count == 0);
     }
 }

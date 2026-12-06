@@ -25,9 +25,6 @@ internal static class ApoioDasRecusasDeVagas
         original.ComVagas(new VagasDeclaradas(ofertas, original.Vagas.OpcoesDeCurso, original.Vagas.AplicaFada,
             original.Vagas.Fada, original.Vagas.Cascata, original.Vagas.AtendimentoEspecializado));
 
-    internal static bool Painel(ConfiguracaoDeclarada configuracao, string codigo) =>
-        ApoioConformidadePublicabilidadeEstrutural.Item(configuracao, CadastrosDeTeste.Para(ProcessoConformeFactory.Criar()), codigo).Ok;
-
     internal static ModalidadeSelecionada SemRemanejamento(string codigo) => ModalidadeSelecionada.Criar(
         ModalidadesNoCadastroDeTeste.Da(codigo, NaturezaLegalModalidade.AcaoAfirmativa, ComposicaoVagasModalidade.SuplementarAoTotal)
             with

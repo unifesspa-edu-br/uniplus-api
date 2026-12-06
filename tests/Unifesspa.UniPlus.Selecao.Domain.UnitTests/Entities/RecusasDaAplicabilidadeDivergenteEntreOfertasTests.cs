@@ -24,7 +24,7 @@ public sealed class RecusasDaAplicabilidadeDivergenteEntreOfertasTests
         recusas.Select(r => (r.Field, r.Error.Code)).Should().Equal(
             ("distribuicaoVagas[1].modalidadeIds[1]", ProcessoSeletivoErrorCodes.RegraDeAplicabilidadeDivergente),
             ("distribuicaoVagas[1].modalidadeIds[2]", ProcessoSeletivoErrorCodes.RegraDeAplicabilidadeDivergente));
-        ApoioDasRecusasDeVagas.Painel(configuracao, "modalidade_regra_de_aplicabilidade_divergente").Should().Be(recusas.Count == 0);
+        ApoioConformidadePublicabilidadeEstrutural.Painel(configuracao, "modalidade_regra_de_aplicabilidade_divergente").Should().Be(recusas.Count == 0);
     }
     [Fact]
     public void MesmaDivergenciaEmDoisCursos_DevolveUmaRecusaNaPrimeiraOcorrenciaComDefeito()

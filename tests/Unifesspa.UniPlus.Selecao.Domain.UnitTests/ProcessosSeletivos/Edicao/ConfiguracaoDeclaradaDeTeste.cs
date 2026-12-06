@@ -34,27 +34,26 @@ internal static class ConfiguracaoDeclaradaDeTeste
         return processo.Declaracao();
     }
 
-    internal static ConfiguracaoDeclarada ComOrigem(this ConfiguracaoDeclarada configuracao, OrigemNoDocumento origem) => new(
-        configuracao.Identidade, configuracao.Cronograma, configuracao.Avaliacao, configuracao.Vagas,
-        configuracao.Exigencias, configuracao.Coleta, configuracao.DivulgacaoETaxa)
-    {
-        Origem = origem,
-    };
-    internal static ConfiguracaoDeclarada ComColeta(this ConfiguracaoDeclarada configuracao, ColetaDeclarada coleta) => new(
-        configuracao.Identidade, configuracao.Cronograma, configuracao.Avaliacao, configuracao.Vagas,
-        configuracao.Exigencias, coleta, configuracao.DivulgacaoETaxa);
+    internal static ConfiguracaoDeclarada ComOrigem(this ConfiguracaoDeclarada configuracao, OrigemNoDocumento origem) =>
+        Reconstruir(configuracao, origem: origem);
 
-    internal static ConfiguracaoDeclarada ComVagas(this ConfiguracaoDeclarada configuracao, VagasDeclaradas vagas) => new(
-        configuracao.Identidade, configuracao.Cronograma, configuracao.Avaliacao, vagas,
-        configuracao.Exigencias, configuracao.Coleta, configuracao.DivulgacaoETaxa);
+    internal static ConfiguracaoDeclarada ComColeta(this ConfiguracaoDeclarada configuracao, ColetaDeclarada coleta) =>
+        Reconstruir(configuracao, coleta: coleta);
 
-    internal static ConfiguracaoDeclarada ComAvaliacao(this ConfiguracaoDeclarada configuracao, AvaliacaoDeclarada avaliacao) => new(
-        configuracao.Identidade, configuracao.Cronograma, avaliacao, configuracao.Vagas,
-        configuracao.Exigencias, configuracao.Coleta, configuracao.DivulgacaoETaxa);
+    internal static ConfiguracaoDeclarada ComVagas(this ConfiguracaoDeclarada configuracao, VagasDeclaradas vagas) =>
+        Reconstruir(configuracao, vagas: vagas);
 
-    internal static ConfiguracaoDeclarada ComExigencias(this ConfiguracaoDeclarada configuracao, ExigenciasDeclaradas exigencias) => new(
-        configuracao.Identidade, configuracao.Cronograma, configuracao.Avaliacao, configuracao.Vagas,
-        exigencias, configuracao.Coleta, configuracao.DivulgacaoETaxa);
+    internal static ConfiguracaoDeclarada ComAvaliacao(this ConfiguracaoDeclarada configuracao, AvaliacaoDeclarada avaliacao) =>
+        Reconstruir(configuracao, avaliacao: avaliacao);
+
+    internal static ConfiguracaoDeclarada ComExigencias(this ConfiguracaoDeclarada configuracao, ExigenciasDeclaradas exigencias) =>
+        Reconstruir(configuracao, exigencias: exigencias);
+
+    private static ConfiguracaoDeclarada Reconstruir(ConfiguracaoDeclarada configuracao, OrigemNoDocumento? origem = null,
+        ColetaDeclarada? coleta = null, VagasDeclaradas? vagas = null, AvaliacaoDeclarada? avaliacao = null, ExigenciasDeclaradas? exigencias = null) =>
+        new(configuracao.Identidade, configuracao.Cronograma, avaliacao ?? configuracao.Avaliacao, vagas ?? configuracao.Vagas,
+            exigencias ?? configuracao.Exigencias, coleta ?? configuracao.Coleta, configuracao.DivulgacaoETaxa)
+        { Origem = origem ?? configuracao.Origem };
 
     internal static ConfiguracaoDeclarada ComCriterios(ConfiguracaoClassificacao classificacao, params CriterioDesempate[] criterios)
     {

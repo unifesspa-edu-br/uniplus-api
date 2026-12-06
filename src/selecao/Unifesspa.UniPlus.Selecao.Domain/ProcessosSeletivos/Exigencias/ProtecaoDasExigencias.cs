@@ -49,7 +49,7 @@ internal static class ProtecaoDasExigencias
                 && !protecao.DerivadosSemProtecaoAprovada.Contains(dado.Codigo)
                 && !dadosRecusados.Contains(dado.Codigo)
                 && !configuracao.Coleta.Campos.Any(campo => string.Equals(campo.DadoCodigo, dado.Codigo, StringComparison.Ordinal)))
-            .Select(dado => new FieldError($"{CaminhosDasExigencias.DaExigencia(posicao)}.dadosComprovados[{dado.Indice}]",
+            .Select(dado => new FieldError(CaminhosDasExigencias.DoDadoComprovado(posicao, dado.Indice),
                 new DomainError(DocumentoExigido.DadoComprovadoForaDoProcesso,
                     $"A exigência do documento {TextoCodigoENome.Descrever(exigencia.TipoDocumentoCodigo, exigencia.TipoDocumentoNome)} comprova um dado que o processo não coleta nem calcula. Inclua o dado num formulário, cadastre o cálculo dele ou retire-o dos dados comprovados da exigência."), dado.Codigo));
 

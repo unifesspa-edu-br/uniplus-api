@@ -24,11 +24,11 @@ internal static class LeituraDosCalculosDosDados
         ConfiguracaoDerivacaoDadoErrorCodes.DadoDesconhecido, "O dado do candidato calculado não existe no catálogo.");
 
     internal static CalculoLido[] Ler(IReadOnlyList<CalculoNoDocumento> calculos, CadastrosCitadosNoDocumento cadastros, RepeticoesNaColeta repeticoes) =>
-        [.. calculos.Select(calculo => Ler(calculo, cadastros, repeticoes.Da($"coleta.calculosDosDados[{calculo.PosicaoNoDocumento}]")))];
+        [.. calculos.Select(calculo => Ler(calculo, cadastros, repeticoes.Da(PartesRecusadasDaColeta.DoCalculo(calculo.PosicaoNoDocumento))))];
 
     private static CalculoLido Ler(CalculoNoDocumento calculo, CadastrosCitadosNoDocumento cadastros, FieldError? repeticao)
     {
-        ParteLida<PredicadoDnf>[] quandos = [.. calculo.Regras.Select(static (regra, posicao) => CondicoesDoDocumento.Predicado(regra.Quando, $"regras[{posicao}].quando"))];
+        ParteLida<PredicadoDnf>[] quandos = [.. calculo.Regras.Select(static (regra, posicao) => CondicoesDoDocumento.Predicado(regra.Quando, PartesRecusadasDaColeta.DasCondicoesDaRegra(posicao)))];
         FieldError[] recusas =
         [
             .. Forma(calculo),
@@ -51,7 +51,7 @@ internal static class LeituraDosCalculosDosDados
             .Select(static recusa => recusa.Field == "codigoDado" ? recusa with { Field = CampoDoDado } : recusa);
         IEnumerable<FieldError> dasRegras = calculo.Regras.SelectMany((regra, posicao) => RegraDerivacaoConfigurada
             .ValidarFormaBasica(posicao, regra.Contribui)
-            .Select(recusa => recusa.NoCaminhoDoItem($"regras[{posicao}]")));
+            .Select(recusa => recusa.NoCaminhoDoItem(PartesRecusadasDaColeta.DaRegraDoCalculo(posicao))));
 
         return doCalculo.Concat(dasRegras);
     }
@@ -62,7 +62,7 @@ internal static class LeituraDosCalculosDosDados
             ? [new(CampoDoDado, DadoDesconhecido)]
             : [];
         IEnumerable<(string Caminho, string Codigo)> citados = calculo.Regras.SelectMany(static (regra, posicao) =>
-            CondicoesDoDocumento.DadosCitados(regra.Quando, $"regras[{posicao}].quando"));
+            CondicoesDoDocumento.DadosCitados(regra.Quando, PartesRecusadasDaColeta.DasCondicoesDaRegra(posicao)));
 
         return [.. doDado, .. CondicoesDoDocumento.DadosInexistentes(citados, cadastros)];
     }

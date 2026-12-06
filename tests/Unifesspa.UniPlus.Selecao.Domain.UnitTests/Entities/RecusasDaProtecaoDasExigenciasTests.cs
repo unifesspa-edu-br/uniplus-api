@@ -51,10 +51,9 @@ public sealed class RecusasDaProtecaoDasExigenciasTests
             ("documentosExigidos.exigencias[1]", ProcessoSeletivoErrorCodes.ExigenciaMenosProtegidaQueDadoComprovado, DadoSensivel));
     }
 
-    private static ConfiguracaoDeclarada ConfiguracaoComTipoLongo(string codigo, string nome, string dado)
+    private static ConfiguracaoDeclarada ConfiguracaoComTipoLongo(string dado)
     {
-        DocumentoExigido documento = new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
-            .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), codigo, nome, "SAUDE", ProtecaoDoDocumentoDeTeste.Pessoal))
+        DocumentoExigido documento = ApoioDasExigencias.DocumentoComTipoLongo()
             .ComDados([dado]).Criar().Value!;
         return Processo().Declaracao().ComExigencias(new ExigenciasDeclaradas([documento], []));
     }
@@ -62,11 +61,9 @@ public sealed class RecusasDaProtecaoDasExigenciasTests
     [Fact]
     public void ProtecaoInsuficiente_TipoDeDocumentoLongo_MostraCodigoENomeInteiros()
     {
-        string codigo = ApoioDasExigencias.CodigoDoTipoDeDocumentoLongo;
-        string nome = ApoioDasExigencias.NomeDoTipoDeDocumentoLongo;
-        ConfiguracaoDeclarada configuracao = ConfiguracaoComTipoLongo(codigo, nome, DadoSensivel);
+        ConfiguracaoDeclarada configuracao = ConfiguracaoComTipoLongo(DadoSensivel);
         FieldError causa = ProtecaoDasExigencias.RecusasDaProtecaoDasExigencias(configuracao, ComCatalogo).Single();
-        causa.Error.Message.Should().Be($"A exigência do tipo de documento {codigo} — {nome} é PESSOAL "
+        causa.Error.Message.Should().Be($"A exigência do tipo de documento {ApoioDasExigencias.CodigoDoTipoDeDocumentoLongo} — {ApoioDasExigencias.NomeDoTipoDeDocumentoLongo} é PESSOAL "
             + $"e comprova o dado '{DadoSensivel}', que é SENSIVEL. "
             + "Exija um tipo de documento com ao menos essa proteção ou retire o dado da exigência.");
     }
@@ -74,11 +71,9 @@ public sealed class RecusasDaProtecaoDasExigenciasTests
     [Fact]
     public void DadoForaDoProcesso_TipoDeDocumentoLongo_MostraCodigoENomeInteiros()
     {
-        string codigo = ApoioDasExigencias.CodigoDoTipoDeDocumentoLongo;
-        string nome = ApoioDasExigencias.NomeDoTipoDeDocumentoLongo;
-        ConfiguracaoDeclarada configuracao = ConfiguracaoComTipoLongo(codigo, nome, "FORA");
+        ConfiguracaoDeclarada configuracao = ConfiguracaoComTipoLongo("FORA");
         FieldError causa = ProtecaoDasExigencias.RecusasDoDadoComprovadoForaDoProcesso(configuracao, ComCatalogo).Single();
-        causa.Error.Message.Should().Be($"A exigência do documento {codigo} — {nome} comprova um dado que o processo não coleta nem calcula. Inclua o dado num formulário, cadastre o cálculo dele ou retire-o dos dados comprovados da exigência.");
+        causa.Error.Message.Should().Be($"A exigência do documento {ApoioDasExigencias.CodigoDoTipoDeDocumentoLongo} — {ApoioDasExigencias.NomeDoTipoDeDocumentoLongo} comprova um dado que o processo não coleta nem calcula. Inclua o dado num formulário, cadastre o cálculo dele ou retire-o dos dados comprovados da exigência.");
     }
 
     [Fact]

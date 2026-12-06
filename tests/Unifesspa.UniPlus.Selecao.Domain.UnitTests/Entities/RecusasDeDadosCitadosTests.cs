@@ -14,12 +14,10 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDaColetaComCalculos;
+
 public sealed class RecusasDeDadosCitadosTests
 {
-    private static ConfiguracaoDerivacaoDado Derivacao(string codigo, params string[] citados) =>
-        ConfiguracaoDerivacaoDado.Criar(codigo, [RegraDerivacaoConfigurada.Criar(0, null,
-            [.. citados.Select(citado => CondicaoRegraDerivacao.Criar(0, citado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!]).Value!;
-
     private static ConfiguracaoDeclarada Configuracao(params ConfiguracaoDerivacaoDado[] derivacoes)
     {
         ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
@@ -52,7 +50,7 @@ public sealed class RecusasDeDadosCitadosTests
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Derivacao("CALCULO", ausente ? "AUSENTE" : "CALCULO"));
         bool vazio = PendenciasDosDados.RecusasDeDadosCitados(configuracao).Count == 0;
-        ApoioDasRecusasDeVagas.Painel(configuracao, "derivacao_dados_citados_inexistentes").Should().Be(vazio);
+        ApoioConformidadePublicabilidadeEstrutural.Painel(configuracao, "derivacao_dados_citados_inexistentes").Should().Be(vazio);
     }
 
     [Fact]

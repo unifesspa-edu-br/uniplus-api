@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Publicacao;
 
-using System.Text.Json;
-
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -69,14 +67,13 @@ public sealed class RecusasDeAssuntosMisturadosTests
 
     private static DocumentoExigido Exigencia(Guid fase, string tipo, string[] dados, bool condicional) => ApoioDoFadaComMunicipios.DocumentoNaHabilitacao(fase, Guid.Parse("11111111-1111-4111-8111-111111111111"), tipo, "PESSOAL")
         .ComAplicabilidade(new AplicabilidadeDaExigencia(condicional ? Aplicabilidade.Condicional : Aplicabilidade.Geral,
-            condicional ? [CondicaoGatilho.Criar(0, Municipio, Operador.Igual, JsonSerializer.SerializeToElement("1505536")).Value!] : []))
+            condicional ? [ApoioDoDadoDeMunicipioDoFada.CondicaoDeParauapebas(Municipio)] : []))
         .ComIndeferimento(new IndeferimentoDoDocumento(true, null, condicional ? [] : [BaseLegalResolvida()]))
         .ComDados(dados).Criar().Value!;
 
     private static ConfiguracaoDeclarada ConfiguracaoComProblemas(ConfiguracaoDeclarada original)
     {
-        ConfiguracaoDerivacaoDado derivacao = ConfiguracaoDerivacaoDado.Criar("CALCULO_TESTE", [RegraDerivacaoConfigurada.Criar(0, null,
-            [CondicaoRegraDerivacao.Criar(0, DadoCitadoDesconhecido, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]).Value!]).Value!;
+        ConfiguracaoDerivacaoDado derivacao = ApoioDaColetaComCalculos.Derivacao("CALCULO_TESTE", DadoCitadoDesconhecido);
         ColetaDeclarada coleta = ApoioDaColetaComCalculos.ComCalculos(original, derivacao);
         ConfiguracaoDeclarada comOfertas = ApoioDasRecusasDeVagas.ComOfertas(original,
             [Oferta([Ampla(), CotaDaLei("COTA_TESTE", PredicadoDnf.SemClausula), AcaoAfirmativa("ACAO_TESTE", PredicadoDnf.SemClausula)], OfertaCursoDeTeste.Medicina)]);

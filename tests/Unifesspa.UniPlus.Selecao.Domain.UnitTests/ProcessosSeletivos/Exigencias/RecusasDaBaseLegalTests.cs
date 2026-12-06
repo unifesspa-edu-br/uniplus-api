@@ -30,13 +30,10 @@ public sealed class RecusasDaBaseLegalTests
     [Fact]
     public void Recusas_TipoDeDocumentoLongo_MostraCodigoENomeInteiros()
     {
-        string codigo = ApoioDasExigencias.CodigoDoTipoDeDocumentoLongo;
-        string nome = ApoioDasExigencias.NomeDoTipoDeDocumentoLongo;
-        DocumentoExigido documento = new DocumentoExigidoBuilder()
-            .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), codigo, nome, "SAUDE", ProtecaoDoDocumentoDeTeste.Pessoal))
+        DocumentoExigido documento = DocumentoComTipoLongo()
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, [])).Criar().Value!;
         FieldError causa = BaseLegalDasExigencias.Recusas(Configuracao([documento])).Single();
-        causa.Error.Message.Should().Be($"A exigência do documento {codigo} — {nome} determina o resultado e não tem base legal resolvida. Informe ao menos uma base legal resolvida.");
+        causa.Error.Message.Should().Be($"A exigência do documento {CodigoDoTipoDeDocumentoLongo} — {NomeDoTipoDeDocumentoLongo} determina o resultado e não tem base legal resolvida. Informe ao menos uma base legal resolvida.");
     }
 
     [Fact]
@@ -64,7 +61,7 @@ public sealed class RecusasDaBaseLegalTests
         ConfiguracaoDeclarada configuracao = Configuracao([], Grupo(consequencia, Folha()));
         BaseLegalDasExigencias.Recusas(configuracao).Select(c => (c.Field, c.Error.Code)).Should().Equal(
             recusada ? [("documentosExigidos.regrasDeComprovacao[0]", Codigo)] : []);
-        ApoioConformidadePublicabilidadeEstrutural.Item(configuracao, CadastrosDeTeste.Para(ProcessoConformeFactory.Criar()), "exigencias_base_legal_nao_resolvida").Ok.Should().Be(!recusada);
+        ApoioConformidadePublicabilidadeEstrutural.Painel(configuracao, "exigencias_base_legal_nao_resolvida").Should().Be(!recusada);
     }
 
     [Fact]
