@@ -5,11 +5,13 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Regras.Services;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Conferencias;
@@ -17,6 +19,79 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
 
 public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
 {
+    [Theory]
+    [InlineData("MODALIDADE_CONVOCACAO", true, true)]
+    [InlineData("DADO_AUSENTE", false, false)]
+    [InlineData("FAIXA_ETARIA", true, false)]
+    public void Conferir_TermoCitaDadoCalculado_RespeitaDadosCongeladosEDependencias(string codigo, bool congelado, bool aceito)
+    {
+        Result<EnvelopeReidratado> resultado = ConferirTermoComDadoCalculado(codigo, congelado);
+        resultado.IsSuccess.Should().Be(aceito, resultado.Error?.Message);
+        if (!aceito)
+        {
+            resultado.Error!.Message.Should().Be("'dadosDosFormularios': uma citação não corresponde aos dados conhecidos pelo formulário.");
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Reidratar_TermoCitaModalidadeDaConvocacaoCongelada_Aceita(bool retificacao)
+    {
+        EntradaCanonicalizacao entrada = ExemploDeConfiguracao.Entrada();
+        entrada.Processo.DefinirTaxaInscricao(ConfiguracaoTaxaInscricao.Criar(false, null, null).Value!).IsSuccess.Should().BeTrue();
+        TipoDeAtoCongelado ato = new("RESULTADO_CLASSIFICACAO", "Resultado da classificação", true, true, false);
+        entrada = entrada with { DadosDeCatalogo = new(TiposDeAtoCongelados: new Dictionary<string, TipoDeAtoCongelado> { [ato.Codigo] = ato }) };
+        SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
+        JsonObject documento = JsonNode.Parse(snapshot.Bytes)!.AsObject();
+        IncluirTermoEDadoCalculado(documento, entrada.Processo);
+        VersaoConfiguracao versao = VersaoComTermo(documento, entrada, snapshot, retificacao);
+        Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(versao);
+        lido.IsSuccess.Should().BeTrue(lido.Error?.Message);
+    }
+
+    private static VersaoConfiguracao VersaoComTermo(JsonObject documento, EntradaCanonicalizacao entrada, SnapshotCanonico snapshot, bool retificacao)
+    {
+        Guid ato = Guid.NewGuid();
+        if (retificacao)
+            documento["retificacao"] = new JsonObject { ["editalRetificadoId"] = ato, ["motivo"] = "Correção", ["ciclosNovos"] = new JsonArray() };
+        byte[] bytes = PerfilCanonicoV1.Instancia.Serializar(documento);
+        DocumentoCongelado congelado = new(bytes, snapshot.SchemaVersion, snapshot.AlgoritmoHash, entrada.HashDocumento);
+        VersaoConfiguracao primeira = VersaoConfiguracao.Abrir(entrada.Processo.Id, congelado, ato, "usuario-ficticio", DateTimeOffset.UnixEpoch);
+        return retificacao ? VersaoConfiguracao.Suceder(primeira, congelado, Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch) : primeira;
+    }
+
+    private static void IncluirTermoEDadoCalculado(JsonObject documento, ProcessoSeletivo processo)
+    {
+        const string codigo = "MODALIDADE_CONVOCACAO";
+        JsonObject termo = FormularioComTermosNoEnvelope.Termo("TERMO", 0, CitacaoDeDado(codigo));
+        documento["formularios"] = new JsonArray(FormularioComTermosNoEnvelope.Formulario("HABILITACAO", termo));
+        documento["dadosCalculados"] = new JsonArray(JsonNode.Parse("""{"codigo":"MODALIDADE_CONVOCACAO","nome":"Modalidade da convocação","descricao":"Modalidade","componenteExibicao":null,"tipo":"OPCAO","quantidadeDeValores":"VALOR_UNICO","classificacaoProtecao":"PESSOAL","hipoteseLegal":"CUMPRIMENTO_OBRIGACAO_LEGAL","finalidadeTratamento":"Seleção"}"""));
+        LeitorEnvelope leitor = new();
+        (IReadOnlyList<FormularioProcesso> formularios, IReadOnlyList<TermoExigidoFormulario> termos) = LeituraDosFormularios.LerFormularios(leitor, documento, FormulariosDoDocumentoDeTeste.SemFases);
+        leitor.Falhou.Should().BeFalse();
+        Result<GrafoDependenciaConjunta> grafo = GrafoDependenciaConjunta.Construir([], DerivacoesDaOferta.Efetivas([], processo.DistribuicaoVagas), [], formularios, termos);
+        documento["dependenciasEntreItens"] = SerializacaoDosDados.SerializarGrafoDependencia(grafo.Value!);
+    }
+
+    private static Result<EnvelopeReidratado> ConferirTermoComDadoCalculado(string codigo, bool congelado)
+    {
+        JsonObject termo = FormularioComTermosNoEnvelope.Termo("TERMO", 0, CitacaoDeDado(codigo));
+        JsonObject documento = FormularioComTermosNoEnvelope.Documento(FormularioComTermosNoEnvelope.Formulario("HABILITACAO", termo));
+        LeitorEnvelope leitor = new();
+        (IReadOnlyList<FormularioProcesso> formularios, IReadOnlyList<TermoExigidoFormulario> termos) = LeituraDosFormularios.LerFormularios(leitor, documento, FormulariosDoDocumentoDeTeste.SemFases);
+        PrepararTestemunhos(documento, [], formularios, termos);
+        BlocosDoEnvelope blocos = Blocos([], new(StringComparer.Ordinal), formularios);
+        Dictionary<string, DadoDerivadoCongelado> calculados = congelado ? new() { [codigo] = DadoCalculado(codigo) } : new();
+        blocos = blocos with { Configuracao = Configuracao() with { Dados = ExemploDeConfiguracao.Entrada().Dados }, Documentos = blocos.Documentos with { TermosExigidos = termos }, Coleta = blocos.Coleta with { DadosDerivadosCongelados = calculados }, Publicacao = Publicacao() };
+        VersaoConfiguracao versao = VersaoConfiguracao.Abrir(Guid.NewGuid(), Congelado(blocos.Configuracao.HashDocumento), Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch);
+        return CoerenciaEntreBlocos.Conferir(blocos, versao, documento);
+    }
+
+    private static DadoDerivadoCongelado DadoCalculado(string codigo) =>
+        new(codigo, "Dado calculado", "Descrição", null, TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico,
+            "PESSOAL", "CUMPRIMENTO_OBRIGACAO_LEGAL", "Seleção");
+
     [Fact]
     public void Conferir_ItemForaDaEstruturaDoFormulario_NaoRepeteValor()
     {
@@ -113,8 +188,14 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
 
     private static BlocosDaPublicacao Publicacao() => new()
     {
-        Divulgacao = null, TaxaInscricao = null, Localidade = null, FusoHorario = "UTC", OpcoesDeCurso = null!,
-        AlgoritmoContagemPrazo = null, CalendarioDiasUteis = null, IdentificadorLegivel = null,
+        Divulgacao = null,
+        TaxaInscricao = null,
+        Localidade = null,
+        FusoHorario = "UTC",
+        OpcoesDeCurso = null!,
+        AlgoritmoContagemPrazo = null,
+        CalendarioDiasUteis = null,
+        IdentificadorLegivel = null,
     };
 
     private static void ConferirRecusa(JsonObject documento, string valor, string mensagem)

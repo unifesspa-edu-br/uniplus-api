@@ -1,12 +1,14 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioFormulariosDoProcesso;
 
 public sealed class ConhecimentoDosDadosDaCopiaTests
@@ -31,7 +33,8 @@ public sealed class ConhecimentoDosDadosDaCopiaTests
     {
         ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
         ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(processo.Declaracao(), Catalogo());
-        conhecimento.CalculadosQueNaoDependemDeResposta().Should().Equal("MODALIDADE_CONVOCACAO");
+        conhecimento.Catalogo.CalculadosQueNaoDependemDeResposta(ConhecimentoDosDados.MapaDeDerivacoes([], conhecimento.Catalogo.DependenciasDosDerivados))
+            .Should().Equal("MODALIDADE_CONVOCACAO");
     }
 
     private static CatalogoDosDadosCitados Catalogo() => new(new Dictionary<string, string>(), ["DECLARADO"],
