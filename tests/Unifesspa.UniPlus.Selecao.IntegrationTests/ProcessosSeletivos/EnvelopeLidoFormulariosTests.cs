@@ -121,7 +121,7 @@ public sealed class EnvelopeLidoFormulariosTests
         processo.DefinirFormulario(FormulariosDoProcessoDeTeste.Declarado(FormulariosDoProcessoDeTeste.Habilitacao, habilitacao.Id, obrigatorio: true), "Habilitação", FormulariosDoProcessoDeTeste.PaginasSemConjuntoBasico())
             .IsSuccess.Should().BeTrue();
         processo.DefinirDadosColetados(codigo, [CertificadoEmitidoSeCorOuRacaPreta()]).IsSuccess.Should().BeTrue();
-        processo.DefinirTermosDoFormulario(codigo, [ExemploDeProcessoSeletivoEntrada.Termo("VERACIDADE", 0)])
+        processo.DefinirTermosDoFormulario(codigo, [ExemploDeProcessoSeletivoEntrada.Termo("VERACIDADE", 0)], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
     }
 

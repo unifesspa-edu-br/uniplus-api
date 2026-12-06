@@ -37,10 +37,11 @@ internal sealed record EstadoFinalDaCopia(
 
     public IReadOnlyList<FieldError> RecusasDasCitacoes(FormularioProcesso novo)
     {
+        ColetaDoFormulario coleta = ColetaDoFormulario.DaCopia(novo, copia);
         ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(configuracao, copia.CatalogoDosDados)
-            .ComACopia(ColetaDoFormulario.DaCopia(novo, copia), copia.DerivacoesNovas);
+            .ComACopia(coleta, copia.DerivacoesNovas);
         HashSet<string> citaveis = Citaveis();
-        List<FieldError> erros = [.. ConferenciaDaFaseDosDadosCalculados.Conferir(conhecimento, copia, novo)
+        List<FieldError> erros = [.. ConferenciaDaFaseDosDadosCalculados.Conferir(conhecimento, coleta)
             .Where(e => e.Origem is null || !dadosRecusados.Contains(e.Origem))];
         erros.AddRange(RecusasDaOrdem(novo, citaveis));
         return erros;
@@ -49,7 +50,7 @@ internal sealed record EstadoFinalDaCopia(
     private HashSet<string> Citaveis()
     {
         HashSet<string> citaveis = CitaveisDaInscricao;
-        citaveis.UnionWith(copia.CatalogoDosDados.CalculadosQueNaoDependemDeResposta(Dependencias));
+        citaveis.UnionWith(copia.CatalogoDosDados.CalculadosSemRespostaNemRegraDoProcesso(Dependencias));
         citaveis.UnionWith(dadosRecusados);
         return citaveis;
     }

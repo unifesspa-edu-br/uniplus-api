@@ -45,7 +45,7 @@ public sealed class RecusasDeFormularioSemEcoDoCodigoTests
     [Fact(DisplayName = "Gravar termos em formulário que o processo não tem recusa sem repetir o código")]
     public void DefinirTermos_FormularioInexistente_NaoRepeteOCodigo() =>
         ConferirNaoEncontrado(ProcessoConformeFactory.Criar().DefinirTermosDoFormulario(
-            CodigoDoFormulario.Criar(CodigoInexistente).Value!, [Termo("DECLARACAO")]));
+            CodigoDoFormulario.Criar(CodigoInexistente).Value!, [Termo("DECLARACAO")], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio));
 
     [Fact(DisplayName = "Remover formulário que o processo não tem recusa sem repetir o código")]
     public void RemoverFormulario_FormularioInexistente_NaoRepeteOCodigo() =>

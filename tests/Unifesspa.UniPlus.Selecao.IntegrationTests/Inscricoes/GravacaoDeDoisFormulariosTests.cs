@@ -45,9 +45,9 @@ public sealed class GravacaoDeDoisFormulariosTests(InscricaoDbFixture fixture)
     {
         string primeiro = FormulariosDoProcessoDeTeste.Inscricao;
         processo.DefinirTermosDoFormulario(FormulariosDoProcessoDeTeste.Codigo(primeiro),
-            [ExemploDeProcessoSeletivoEntrada.Termo("TERMO_UM", 0), ExemploDeProcessoSeletivoEntrada.Termo("TERMO_DOIS", 1)]).IsSuccess.Should().BeTrue();
+            [ExemploDeProcessoSeletivoEntrada.Termo("TERMO_UM", 0), ExemploDeProcessoSeletivoEntrada.Termo("TERMO_DOIS", 1)], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
         processo.DefinirTermosDoFormulario(FormulariosDoProcessoDeTeste.Codigo(Segundo),
-            [ExemploDeProcessoSeletivoEntrada.Termo("TERMO_TRES", 0), ExemploDeProcessoSeletivoEntrada.Termo("TERMO_QUATRO", 1)]).IsSuccess.Should().BeTrue();
+            [ExemploDeProcessoSeletivoEntrada.Termo("TERMO_TRES", 0), ExemploDeProcessoSeletivoEntrada.Termo("TERMO_QUATRO", 1)], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
         return pedido with
         {
             Aceites = [.. processo.TermosExigidos.Select(t => new AceiteDeTermoInput(

@@ -46,7 +46,7 @@ internal static class EscritaDosTermos
         return new TermosLidos(entradas, regras, erros);
     }
 
-    /// <param name="universo">Os dados que as condições podem citar: os coletados e os derivados por regra.</param>
+    /// <param name="universo">Os dados que as condições dos termos podem citar no processo.</param>
     public static (List<TermoExigidoFormulario> Termos, List<FieldError> Erros) Resolver(
         TermosLidos lidos,
         ContextoDoCatalogo contexto,

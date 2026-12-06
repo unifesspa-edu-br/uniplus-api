@@ -155,7 +155,7 @@ public sealed class FormularioDosItensNoEnvelopeTests
         CodigoDoFormulario formulario = CodigoDoFormulario.Criar(codigo).Value!;
         processo.DefinirFormulario(new FormularioDeclarado(formulario, null, obrigatorio), null, FormulariosDoDocumentoDeTeste.Paginas())
             .IsSuccess.Should().BeTrue();
-        processo.DefinirTermosDoFormulario(formulario, [Termo(codigoDoTermo, 1)]).IsSuccess.Should().BeTrue();
+        processo.DefinirTermosDoFormulario(formulario, [Termo(codigoDoTermo, 1)], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
     }
 
     private static string[] TermosPorFormulario(JsonArray formularios, string codigo) =>

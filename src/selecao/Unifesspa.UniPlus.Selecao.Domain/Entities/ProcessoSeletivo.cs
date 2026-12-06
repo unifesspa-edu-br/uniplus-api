@@ -406,12 +406,13 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     }
 
     /// <summary>Substitui os termos exigidos pelo formulário do código.</summary>
-    public Result DefinirTermosDoFormulario(CodigoDoFormulario codigo, IReadOnlyList<TermoExigidoFormulario> termos)
+    public Result DefinirTermosDoFormulario(CodigoDoFormulario codigo, IReadOnlyList<TermoExigidoFormulario> termos, CatalogoDosDadosCitados catalogo)
     {
         ArgumentNullException.ThrowIfNull(codigo);
         ArgumentNullException.ThrowIfNull(termos);
+        ArgumentNullException.ThrowIfNull(catalogo);
 
-        return Editar(() => RegrasDosFormularios.PlanejarTermos(Declaracao(), codigo, termos), AplicarMudanca);
+        return Editar(() => RegrasDosFormularios.PlanejarTermos(Declaracao(), codigo, termos, catalogo), AplicarMudanca);
     }
 
     /// <summary>O formulário do código, quando o processo o tem.</summary>

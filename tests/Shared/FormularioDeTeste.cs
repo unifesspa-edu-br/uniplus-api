@@ -87,7 +87,7 @@ internal static class FormularioDeTeste
         this ProcessoSeletivo processo, PapelDoFormularioDeTeste papel, IReadOnlyList<TermoExigidoFormulario> termos)
     {
         ArgumentNullException.ThrowIfNull(processo);
-        return processo.DefinirTermosDoFormulario(CodigoDoPapel(papel), termos);
+        return processo.DefinirTermosDoFormulario(CodigoDoPapel(papel), termos, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
     }
 
     /// <summary>Substitui os itens do formulário que cumpre o papel dado.</summary>
@@ -226,7 +226,7 @@ internal static class FormularioDeTeste
         PapelDoFormularioDeTeste papel = PapelDoFormularioDeTeste.Inscricao)
     {
         GarantirFormulario(processo, papel);
-        return processo.DefinirTermosDoFormulario(CodigoDoPapel(papel), termos);
+        return processo.DefinirTermosDoFormulario(CodigoDoPapel(papel), termos, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
     }
 
     /// <summary>

@@ -2,18 +2,15 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class ConferenciaDaFaseDosDadosCalculados
 {
-    internal static IReadOnlyList<FieldError> Conferir(ConhecimentoDosDados conhecimento, CopiaDeModeloDeFormulario copia, FormularioProcesso novo)
+    internal static IReadOnlyList<FieldError> Conferir(ConhecimentoDosDados conhecimento, ColetaDoFormulario coleta)
     {
-        if (conhecimento.Cronograma.FirstOrDefault(fase => fase.Id == novo.Declarado.FaseId) is not { } fase) return [];
-        PontoDeUso ponto = new(fase, novo.Declarado);
-        ColetaDoFormulario coleta = ColetaDoFormulario.DaCopia(novo, copia);
+        if (conhecimento.Cronograma.FirstOrDefault(fase => fase.Id == coleta.Formulario.FaseId) is not { } fase) return [];
+        PontoDeUso ponto = new(fase, coleta.Formulario);
         return [.. Citacoes(coleta).Where(c => conhecimento.Catalogo.DadosCalculados.Contains(c.Dado)
             && Posterior(conhecimento, ponto, c.Dado, []))
             .Select(static c => new FieldError(c.Caminho, ConferenciaDasRegrasDosFormularios.DadoPosterior(), Origem: c.Dado))];
