@@ -96,9 +96,7 @@ public static class CitacoesDosFormularios
         {
             if (antes.Conferir(citado, posicao) is null && depois.Conferir(citado, posicao) is not null)
             {
-                yield return new DomainError(
-                    GrafoFormularioErrorCodes.CitaDadoNaoConhecido,
-                    $"O dado '{citado}', citado por {dono} do formulário de {formulario.Codigo.Valor}, deixaria de ser conhecido por ele.");
+                yield return ErroDaCitacaoOrfa(citado, dono, formulario.Codigo.Valor);
             }
         }
     }
@@ -152,6 +150,10 @@ public static class CitacoesDosFormularios
             daInscricao,
             derivacoes,
             [.. grupos.Select(static g => g.ParaGrafo())]);
+
+    internal static DomainError ErroDaCitacaoOrfa(string dado, string regra, string formulario) =>
+        new(GrafoFormularioErrorCodes.CitaDadoNaoConhecido,
+            $"O dado '{dado}', citado por {regra} do formulário de {formulario}, deixaria de ser conhecido por ele.");
 
     /// <summary>
     /// Os dados que o grupo cita fora dele: os da exibição e da obrigatoriedade do grupo e os que os

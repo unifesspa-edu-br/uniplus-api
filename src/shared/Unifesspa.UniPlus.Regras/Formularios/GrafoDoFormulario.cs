@@ -89,6 +89,11 @@ public static class GrafoDoFormulario
             ?? CitacoesDaColeta(itens, paginas, conhecidosAntes, derivacoes, grupos);
     }
 
+    /// <summary>Confere os códigos e as ordens dos itens e grupos do formulário.</summary>
+    public static DomainError? ConferirUnicidade(IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo> grupos,
+        IReadOnlySet<string> conhecidosAntes, IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes) =>
+        new UnicidadeDaColeta(conhecidosAntes, derivacoes).Conferir(itens, grupos);
+
     private static DomainError? CicloDasRegras(IReadOnlyDictionary<string, ItemDoGrafo> dados)
     {
         Dictionary<string, IReadOnlyCollection<string>> citacoes = dados.ToDictionary(

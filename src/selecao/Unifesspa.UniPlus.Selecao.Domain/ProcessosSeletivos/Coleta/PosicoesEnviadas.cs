@@ -4,7 +4,7 @@ using System.Globalization;
 
 using Unifesspa.UniPlus.Regras.Formularios;
 
-internal sealed class PosicoesEnviadas
+public sealed class PosicoesEnviadas
 {
     internal PosicoesEnviadas(
         IReadOnlyList<string> itens, IReadOnlyList<string> grupos,
@@ -23,6 +23,9 @@ internal sealed class PosicoesEnviadas
         Paginas = Array.AsReadOnly(paginas.ToArray());
         Termos = Array.AsReadOnly(termos.ToArray());
     }
+
+    public static PosicoesEnviadas DosItensEnviados(IReadOnlyList<string> dados, IReadOnlyList<string> grupos,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> subitensPorGrupo) => new(dados, grupos, subitensPorGrupo, [], []);
 
     internal IReadOnlyList<string> Itens { get; }
     internal IReadOnlyList<string> Grupos { get; }

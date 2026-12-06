@@ -86,7 +86,7 @@ internal static class CatalogoDoConjuntoBasico
     private static DadoCandidatoView Declarado(
         string codigo, TipoDoDado dominio, string? formato = null, FonteValoresDado? fonte = null,
         IReadOnlyList<string>? valores = null, string classificacao = "PESSOAL") =>
-        new(Guid.CreateVersion7(), codigo, codigo, "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(dominio), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), valores, "RESULTADO_FINAL", $"CAMPO_FORMULARIO:{codigo}",
+        new(Guid.CreateVersion7(), codigo, codigo, "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(dominio), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), valores, "INSCRICAO", $"CAMPO_FORMULARIO:{codigo}",
             valores?.Select(static (v, ordem) => new DadoValorDominioViewItem(v, v, ordem, true)).ToList(), (fonte is { } fonteInformada ? CodigoComRotulo<FonteValoresDado>.De(fonteInformada) : null), Ativo: true,
             ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter(classificacao)), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, Formato: formato is null ? null : CodigoComRotulo<FormatoTexto>.De(CatalogoDe<FormatoTexto>.Obter(formato)), ProtecaoAprovada: true)
         { Dependencias = [] };

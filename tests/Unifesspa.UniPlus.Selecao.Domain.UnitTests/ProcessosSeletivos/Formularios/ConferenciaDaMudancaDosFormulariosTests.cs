@@ -1,0 +1,234 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+public sealed class ConferenciaDaMudancaDosFormulariosTests
+{
+    [Fact]
+    public void Conferir_ItensEnviadosSemFase_AcumulaRecusasNaOrdemDaConferencia()
+    {
+        FormularioProcesso formulario = Formulario(PapelDoFormularioDeTeste.Inscricao);
+        ConfiguracaoDeclarada antes = Configuracao([formulario], []);
+        MudancaDaConfiguracao mudanca = new() { Campos = Troca.Acrescentando([Item("A", 0, "AUSENTE"), Item("B", 1, "INTEGRACAO")]) };
+        CatalogoDosDadosCitados catalogo = CatalogoDosDadosCitados.Vazio with { DadosDeIntegracao = ["INTEGRACAO"] };
+
+        IReadOnlyList<FieldError> recusas = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, catalogo, Gravacao(formulario, "B", "A"));
+
+        recusas.Select(static r => r.Field).Should().Equal("itens[1].exibicao[0][0].codigoDoDado", "itens[0].exibicao[0][0].codigoDoDado");
+        recusas.Select(static r => r.Error.Code).Should().Equal(GrafoFormularioErrorCodes.CitaDadoNaoConhecido, GrafoFormularioErrorCodes.CitaDadoDeIntegracao);
+    }
+
+    [Theory]
+    [InlineData("AUSENTE")]
+    [InlineData("DECLARADO")]
+    [InlineData("DERIVADO")]
+    [InlineData("INTEGRACAO")]
+    [InlineData("MODALIDADE_SEGUNDA_OPCAO")]
+    public void Conferir_GravacaoDeItemEMesmoEstadoNaPublicacao_Concordam(string dado)
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        processo.DefinirOpcoesDeCurso(new(1, false)).IsSuccess.Should().BeTrue();
+        FormularioProcesso formulario = processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!;
+        ConfiguracaoDeclarada antes = processo.Declaracao();
+        MudancaDaConfiguracao mudanca = new() { Campos = Troca.Substituindo(antes.Coleta.CamposDo(formulario), [Item("NOVO", 0, dado)]) };
+        CatalogoDosDadosCitados catalogo = CatalogoParaAsCitacoes();
+        GravacaoNoFormulario gravacao = Gravacao(formulario, "NOVO");
+        FieldError gravada = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, catalogo, gravacao).Single();
+        FieldError publicada = ConferenciaDasRegrasDosFormularios.Conferir(ConhecimentoDosDados.Da(antes.Depois(mudanca, gravacao), catalogo)).Single();
+
+        gravada.Error.Should().Be(publicada.Error);
+        publicada.Field.Should().EndWith(gravada.Field);
+    }
+
+    [Theory]
+    [InlineData("AUSENTE")]
+    [InlineData("DECLARADO")]
+    [InlineData("DERIVADO")]
+    [InlineData("INTEGRACAO")]
+    public void Conferir_GravacaoDeGrupoEMesmoEstadoNaPublicacao_Concordam(string dado)
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        FormularioProcesso formulario = processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!;
+        ConfiguracaoDeclarada antes = processo.Declaracao();
+        GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando("GRUPO", 0).ExibidoQuando(ExibicaoDeTeste.Quando(dado, Operador.Igual, true))
+            .ComCampos(Item("MEMBRO", 0)).Construir();
+        MudancaDaConfiguracao mudanca = new() { Campos = Troca.Substituindo(antes.Coleta.CamposDo(formulario), grupo.Subitens), GruposColetados = Troca.Acrescentando([grupo]) };
+        CatalogoDosDadosCitados catalogo = CatalogoParaAsCitacoes();
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DosItensEnviados([], ["GRUPO"], new Dictionary<string, IReadOnlyList<string>> { ["GRUPO"] = ["MEMBRO"] });
+        GravacaoNoFormulario gravacao = GravacaoNoFormulario.DosItens(formulario, posicoes);
+        FieldError gravada = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, catalogo, gravacao).Single();
+        FieldError publicada = ConferenciaDasRegrasDosFormularios.Conferir(ConhecimentoDosDados.Da(antes.Depois(mudanca, gravacao), catalogo)).Single();
+        gravada.Error.Should().Be(publicada.Error);
+        publicada.Field.Should().EndWith(gravada.Field);
+    }
+
+    [Fact]
+    public void Conferir_CicloNaGravacaoENaPublicacao_MesmasRecusas()
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        FormularioProcesso formulario = processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!;
+        ConfiguracaoDeclarada antes = processo.Declaracao();
+        MudancaDaConfiguracao mudanca = new() { Campos = Troca.Substituindo(antes.Coleta.CamposDo(formulario), [Item("A", 0, "B"), Item("B", 1, "A")]) };
+        GravacaoNoFormulario gravacao = Gravacao(formulario, "A", "B");
+        CatalogoDosDadosCitados catalogo = CatalogoParaAsCitacoes();
+
+        IReadOnlyList<FieldError> gravadas = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, catalogo, gravacao);
+        IReadOnlyList<FieldError> publicadas = ConferenciaDasRegrasDosFormularios.Conferir(ConhecimentoDosDados.Da(antes.Depois(mudanca, gravacao), catalogo));
+
+        gravadas.Select(static e => e.Error).Should().Equal(publicadas.Select(static e => e.Error));
+        gravadas.Should().Contain(e => e.Error.Code == GrafoFormularioErrorCodes.GrafoComCiclo);
+    }
+
+    [Fact]
+    public void Conferir_CampoDeGrupoForaDoGrupo_MesmaRecusaNaPublicacao()
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        FormularioProcesso formulario = processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!;
+        ConfiguracaoDeclarada antes = processo.Declaracao();
+        GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando("GRUPO", 0).ComCampos(Item("MEMBRO", 0)).Construir();
+        MudancaDaConfiguracao mudanca = new() { Campos = Troca.Substituindo(antes.Coleta.CamposDo(formulario), [Item("A", 1, "MEMBRO"), .. grupo.Subitens]), GruposColetados = Troca.Acrescentando([grupo]) };
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DosItensEnviados(["A"], ["GRUPO"], new Dictionary<string, IReadOnlyList<string>> { ["GRUPO"] = ["MEMBRO"] });
+        GravacaoNoFormulario gravacao = GravacaoNoFormulario.DosItens(formulario, posicoes);
+        CatalogoDosDadosCitados catalogo = CatalogoParaAsCitacoes();
+        FieldError gravada = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, catalogo, gravacao).Single();
+        FieldError publicada = ConferenciaDasRegrasDosFormularios.Conferir(ConhecimentoDosDados.Da(antes.Depois(mudanca, gravacao), catalogo)).Single();
+
+        gravada.Error.Should().Be(publicada.Error);
+        gravada.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoDeMembroForaDoGrupo);
+    }
+
+    [Fact]
+    public void Conferir_ItemAcrescentadoSemPosicaoEnviada_RecusaSemCampo()
+    {
+        FormularioProcesso formulario = Formulario(PapelDoFormularioDeTeste.Inscricao);
+        ConfiguracaoDeclarada antes = Configuracao([formulario], []);
+        MudancaDaConfiguracao mudanca = new() { Campos = Troca.Acrescentando([Item("ACRESCENTADO", 0, "AUSENTE")]) };
+
+        FieldError recusa = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, CatalogoDosDadosCitados.Vazio, Gravacao(formulario)).Single();
+
+        recusa.Field.Should().BeNull();
+        recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
+        recusa.Error.Message.Should().Be("A regra cita dado que não é conhecido no formulário.");
+    }
+
+    [Fact]
+    public void Conferir_DefeitoAntigoEmParteNaoEnviada_NaoRecusa()
+    {
+        FormularioProcesso formulario = Formulario(PapelDoFormularioDeTeste.Inscricao);
+        DadoColetado item = Item("A", 0, "AUSENTE").Em(formulario);
+        ConfiguracaoDeclarada antes = Configuracao([formulario], [item]);
+        GravacaoNoFormulario gravacao = GravacaoNoFormulario.DosTermos(formulario, Posicoes());
+
+        ConferenciaDaMudancaDosFormularios.Conferir(antes, new(), CatalogoDosDadosCitados.Vazio, gravacao).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Conferir_RemocaoDeDadoCitadoPorItemNaoEnviado_RecusaSemCampo()
+    {
+        FormularioProcesso formulario = Formulario(PapelDoFormularioDeTeste.Inscricao);
+        DadoColetado origem = Item("ORIGEM", 0).Em(formulario);
+        DadoColetado citante = Item("CITANTE", 1, "ORIGEM").Em(formulario);
+        ConfiguracaoDeclarada antes = Configuracao([formulario], [origem, citante]);
+        MudancaDaConfiguracao mudanca = new() { Campos = Troca.Substituindo([origem], []) };
+
+        FieldError recusa = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, CatalogoDosDadosCitados.Vazio, GravacaoNoFormulario.DosTermos(formulario, Posicoes())).Single();
+
+        recusa.Field.Should().BeNull();
+        recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
+        recusa.Error.Message.Should().Be("O dado 'ORIGEM', citado por o item 'CITANTE' do formulário de INSCRICAO, deixaria de ser conhecido por ele.");
+    }
+
+    [Fact]
+    public void Conferir_ListaEnviadaVazia_IdentificaFormularioAlvo()
+    {
+        FormularioProcesso formulario = Formulario(PapelDoFormularioDeTeste.Inscricao);
+        ConfiguracaoDeclarada antes = Configuracao([formulario], []);
+
+        ConferenciaDaMudancaDosFormularios.Conferir(antes, new(), CatalogoDosDadosCitados.Vazio, Gravacao(formulario)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Conferir_RemocaoDeDadoCitadoPorOutroFormulario_RecusaSemCampo()
+    {
+        FormularioProcesso inscricao = Formulario(PapelDoFormularioDeTeste.Inscricao);
+        FormularioProcesso habilitacao = Formulario(PapelDoFormularioDeTeste.Habilitacao);
+        DadoColetado origem = Item("ORIGEM", 0).Em(inscricao);
+        DadoColetado citante = Item("CITANTE", 1, "ORIGEM").Em(habilitacao);
+        ConfiguracaoDeclarada antes = Configuracao([inscricao, habilitacao], [origem, citante]);
+        MudancaDaConfiguracao mudanca = new() { Campos = Troca.Substituindo([origem], []) };
+
+        FieldError recusa = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, CatalogoDosDadosCitados.Vazio, Gravacao(inscricao)).Single();
+
+        recusa.Field.Should().BeNull();
+        recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
+        recusa.Error.Message.Should().Be("O dado 'ORIGEM', citado por o item 'CITANTE' do formulário de HABILITACAO, deixaria de ser conhecido por ele.");
+    }
+
+    [Fact]
+    public void Conferir_TrocaQuePreservaDadoCitado_NaoRecusa()
+    {
+        FormularioProcesso formulario = Formulario(PapelDoFormularioDeTeste.Inscricao);
+        DadoColetado origem = Item("ORIGEM", 0).Em(formulario);
+        DadoColetado citante = Item("CITANTE", 1, "ORIGEM").Em(formulario);
+        ConfiguracaoDeclarada antes = Configuracao([formulario], [origem, citante]);
+        MudancaDaConfiguracao mudanca = new() { Campos = Troca.Substituindo([origem], [Item("ORIGEM", 0)]) };
+
+        ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, CatalogoDosDadosCitados.Vazio, Gravacao(formulario, "ORIGEM", "CITANTE")).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Conferir_ListaVaziaEmOutroFormulario_ComDefeitoAntigoNaoRecusa()
+    {
+        FormularioProcesso inscricao = Formulario(PapelDoFormularioDeTeste.Inscricao);
+        FormularioProcesso habilitacao = Formulario(PapelDoFormularioDeTeste.Habilitacao);
+        DadoColetado defeituoso = Item("CITANTE", 0, "AUSENTE").Em(habilitacao);
+        ConfiguracaoDeclarada antes = Configuracao([inscricao, habilitacao], [defeituoso]);
+
+        ConferenciaDaMudancaDosFormularios.Conferir(antes, new(), CatalogoDosDadosCitados.Vazio, Gravacao(inscricao)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Conferir_CatalogoNulo_LancaExcecao()
+    {
+        FormularioProcesso formulario = Formulario(PapelDoFormularioDeTeste.Inscricao);
+        ConfiguracaoDeclarada antes = Configuracao([formulario], []);
+        Action conferir = () => ConferenciaDaMudancaDosFormularios.Conferir(antes, new(), null!, Gravacao(formulario));
+
+        conferir.Should().Throw<ArgumentNullException>().WithParameterName("catalogo");
+    }
+
+    private static CatalogoDosDadosCitados CatalogoParaAsCitacoes() => FormularioDeTeste.CatalogoDeTeste with
+    {
+        DadosDeclarados = ["DECLARADO"],
+        DadosDeIntegracao = ["INTEGRACAO"],
+        DependenciasDosDerivados = new Dictionary<string, IReadOnlyCollection<string>>(FormularioDeTeste.CatalogoDeTeste.DependenciasDosDerivados)
+        { ["DERIVADO"] = ["AUSENTE"] },
+    };
+
+    private static FormularioProcesso Formulario(PapelDoFormularioDeTeste papel) => LigacaoAoFormulario.FormularioNoPapel(papel);
+    private static DadoColetado Item(string codigo, int ordem, string? citado = null) => DadoColetadoDeTeste.Coletando(codigo, ordem)
+        .ExibidoQuando(citado is null ? null : ExibicaoDeTeste.Quando(citado, Operador.Igual, true)).Construir();
+    private static PosicoesEnviadas Posicoes(params string[] itens) => new(itens, [], new Dictionary<string, IReadOnlyList<string>>(), [], []);
+    private static GravacaoNoFormulario Gravacao(FormularioProcesso formulario, params string[] itens) => GravacaoNoFormulario.DosItens(formulario, Posicoes(itens));
+
+    private static ConfiguracaoDeclarada Configuracao(FormularioProcesso[] formularios, DadoColetado[] itens)
+    {
+        ConfiguracaoDeclarada baseDoTeste = ConfiguracaoDeclaradaDeTeste.Vazia();
+        ColetaDeclarada coleta = new(itens, [], formularios, [], [], [], null);
+        return new(baseDoTeste.Identidade, baseDoTeste.Cronograma, baseDoTeste.Avaliacao, baseDoTeste.Vagas, baseDoTeste.Exigencias, coleta, baseDoTeste.DivulgacaoETaxa);
+    }
+}

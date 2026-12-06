@@ -149,11 +149,11 @@ public sealed class ProcessoSeletivoDadosColetadosTests
             [Dado("A", 0, "C"), Dado("B", 1, "A"), Dado("C", 2, "B")], papel: PapelDoFormularioDeTeste.Habilitacao);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(GrafoFormularioErrorCodes.GrafoComCiclo);
-        resultado.Error.Message.Should().Contain("→", "o caminho do ciclo é o que torna o erro acionável para quem configura");
+        DomainError ciclo = resultado.Errors.Single(e => e.Error.Code == GrafoFormularioErrorCodes.GrafoComCiclo).Error;
+        ciclo.Message.Should().Contain("→", "o caminho do ciclo é o que torna o erro acionável para quem configura");
         foreach (string participante in new[] { "A", "B", "C" })
         {
-            resultado.Error.Message.Should().Contain(participante);
+            ciclo.Message.Should().Contain(participante);
         }
     }
 
@@ -168,11 +168,11 @@ public sealed class ProcessoSeletivoDadosColetadosTests
             [Dado("ENTRADA", 0, "A"), Dado("A", 1, "B"), Dado("B", 2, "A")], papel: PapelDoFormularioDeTeste.Habilitacao);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(GrafoFormularioErrorCodes.GrafoComCiclo);
-        resultado.Error.Message.Should().NotContain(
+        DomainError ciclo = resultado.Errors.Single(e => e.Error.Code == GrafoFormularioErrorCodes.GrafoComCiclo).Error;
+        ciclo.Message.Should().NotContain(
             "ENTRADA",
             "ENTRADA leva ao ciclo mas não pertence a ele — reportá-la confundiria quem procura a aresta a remover");
-        resultado.Error.Message.Should().Contain("A → B → A");
+        ciclo.Message.Should().Contain("A → B → A");
     }
 
     /// <summary>
