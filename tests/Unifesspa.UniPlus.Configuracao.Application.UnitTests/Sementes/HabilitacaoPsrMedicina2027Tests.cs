@@ -24,6 +24,19 @@ public sealed class HabilitacaoPsrMedicina2027Tests
     }
 
     [Fact]
+    public void Habilitacao_CampoDeParentescoNaComposicaoFamiliar_ApresentaVinculoComVoceComoEscolhaUnicaObrigatoria()
+    {
+        GrupoDoModelo grupo = ModelosDaSementePsrMedicina2027.Habilitacao().Grupos.Single(static g => g.Codigo == "COMPOSICAO_FAMILIAR");
+        ItemDoModelo campo = grupo.Subitens.Single(static i => i.DadoCodigo == "PARENTESCO_MEMBRO_FAMILIA");
+
+        campo.Apresentacao.Rotulo.Should().Be("Vínculo com você");
+        campo.Ordem.Should().Be(1);
+        campo.Apresentacao.TipoDeCampo.Should().Be(TipoDeCampo.EscolhaUnica);
+        campo.Apresentacao.Ajuda.Should().BeNull();
+        campo.Regras.Obrigatoriedade.Should().Be(Obrigatoriedade.Sempre);
+    }
+
+    [Fact]
     public void Criar_HabilitacaoComModalidadeDaConvocacao_Aceita()
     {
         DadosCalculadosDoCatalogo calculados = DadosCalculadosDoCatalogo.De([

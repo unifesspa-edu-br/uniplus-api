@@ -271,7 +271,7 @@ internal static class ModelosDaSementePsrMedicina2027
             new OcorrenciasDoGrupo(Minimo: 1, Maximo: null, IncluiCandidato: true),
             new ExibicaoEObrigatoriedade(null, Obrigatoriedade.Sempre),
             [
-                Campo(CandidatoComoMembro.DadoParentesco, 1, null, "Parentesco com você", TipoDeCampo.EscolhaUnica, null),
+                Campo(CandidatoComoMembro.DadoParentesco, 1, null, "Vínculo com você", TipoDeCampo.EscolhaUnica, null),
                 Campo("CATEGORIA_RENDA_MEMBRO_FAMILIA", 2, null, "Fontes de renda desta pessoa", TipoDeCampo.EscolhaMultipla,
                     "Marque todas. Elas definem os documentos de renda a apresentar."),
                 Campo("SOB_GUARDA_MEMBRO_FAMILIA", 3, null, "É menor de idade sob guarda?", TipoDeCampo.SimOuNao,
