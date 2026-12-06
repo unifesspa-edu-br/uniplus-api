@@ -89,6 +89,12 @@ public sealed record DadoCandidatoView(
     CodigoComRotulo<EscopoDado>? Escopo = null,
     CodigoComRotulo<ComponenteDeExibicao>? ComponenteExibicao = null)
 {
+    /// <summary>
+    /// Os códigos dos dados de que o cálculo do dado depende diretamente, na tabela de dados calculados pelo
+    /// sistema, a mesma da conferência de ordem das citações do grupo. Lista vazia, nunca nula, no dado coletado,
+    /// no calculado sem dependência, no agregado sobre grupo e no derivado por regra.
+    /// </summary>
+    public required IReadOnlyList<string> Dependencias { get; init; }
     public CodigoComRotulo<EscopoDado> Escopo { get; init; } = Escopo ?? CodigoComRotulo<EscopoDado>.De(EscopoDado.Candidato);
     [JsonIgnore] public EscopoDado EscopoValor => CatalogoDe<EscopoDado>.Obter(Escopo.Codigo);
     [JsonIgnore] public FormatoTexto? FormatoValor => Formato is null ? null : CatalogoDe<FormatoTexto>.Obter(Formato.Codigo);

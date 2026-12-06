@@ -34,7 +34,8 @@ public sealed class DesativacaoNoCatalogoTests
 
     private static DadoCandidatoView CorRaca(bool ativo = true) => new(
         Guid.CreateVersion7(), "COR_RACA", "Cor ou raça", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
-        ["BRANCA", "PRETA", "PARDA"], "INSCRICAO", "CAMPO_FORMULARIO:COR_RACA", [Branca, PretaDesativada, Parda], CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Catalogo), ativo, CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
+        ["BRANCA", "PRETA", "PARDA"], "INSCRICAO", "CAMPO_FORMULARIO:COR_RACA", [Branca, PretaDesativada, Parda], CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Catalogo), ativo, CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true)
+    { Dependencias = [] };
 
     private static Dictionary<string, DadoCandidatoView> Catalogo(DadoCandidatoView dado) =>
         new(StringComparer.Ordinal) { [dado.Codigo] = dado };
@@ -117,7 +118,8 @@ public sealed class DesativacaoNoCatalogoTests
 
     private static DadoCandidatoView BaixaRendaNoCatalogo() => new(
         Guid.CreateVersion7(), "BAIXA_RENDA", "Baixa renda", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
-        null, "INSCRICAO", "CAMPO_FORMULARIO:BAIXA_RENDA", null, null, true, CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
+        null, "INSCRICAO", "CAMPO_FORMULARIO:BAIXA_RENDA", null, null, true, CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true)
+    { Dependencias = [] };
 
     private static DocumentoExigido ExigenciaCondicionadaACorOuRaca(Guid faseId) =>
         DocumentoExigidoDeTeste.Novo()
