@@ -60,7 +60,7 @@ internal static class ProcessoDoGrafoLidoDeTeste
     {
         foreach (ColetaDoFormularioLido coleta in ColetasNaOrdemDasFases(grafo))
         {
-            Aceita(processo.DefinirFormulario(coleta.Formulario.Declarado, coleta.Formulario.Titulo, [.. coleta.Formulario.Paginas], coleta.Itens, new(coleta.Formulario.ConsequenciaDaFaltaDeEnvio, coleta.Formulario.PrazoDeEnvio), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (coleta.Formulario.Paginas).Select(static pagina => pagina.Codigo)])));
+            Aceita(processo.DefinirFormulario(coleta.Formulario.Declarado, coleta.Formulario.Titulo, [.. coleta.Formulario.Paginas], coleta.Itens, new(coleta.Formulario.ConsequenciaDaFaltaDeEnvio, coleta.Formulario.PrazoDeEnvio), FormularioDeTeste.CatalogoDeTeste, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (coleta.Formulario.Paginas).Select(static pagina => pagina.Codigo)])));
             DefinirColeta(processo, coleta);
         }
 
@@ -104,8 +104,8 @@ internal static class ProcessoDoGrafoLidoDeTeste
 
     private static void DefinirColeta(ProcessoSeletivo processo, ColetaDoFormularioLido coleta)
     {
-        Aceita(processo.DefinirDadosColetados(coleta.Formulario.Codigo, coleta.Itens, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, coleta.Grupos));
-        Aceita(processo.DefinirTermosDoFormulario(coleta.Formulario.Codigo, coleta.Termos, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio));
+        Aceita(processo.DefinirDadosColetados(coleta.Formulario.Codigo, coleta.Itens, FormularioDeTeste.CatalogoDeTeste, coleta.Grupos));
+        Aceita(processo.DefinirTermosDoFormulario(coleta.Formulario.Codigo, coleta.Termos, FormularioDeTeste.CatalogoDeTeste));
     }
 
     private sealed record ColetaDoFormularioLido(

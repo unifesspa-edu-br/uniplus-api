@@ -108,7 +108,7 @@ internal static class ProcessosDeInscricaoDeTeste
         foreach ((string formulario, string dado) in complementos)
         {
             processo.DefinirFormularioSemConjuntoBasico(formulario, faseDaInscricao, obrigatorio: true);
-            processo.DefinirDadosColetados(FormulariosDoProcessoDeTeste.Codigo(formulario), [CampoTextualObrigatorio(dado, 0)], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
+            processo.DefinirDadosColetados(FormulariosDoProcessoDeTeste.Codigo(formulario), [CampoTextualObrigatorio(dado, 0)], FormularioDeTeste.CatalogoDeTeste)
                 .IsSuccess.Should().BeTrue();
         }
 

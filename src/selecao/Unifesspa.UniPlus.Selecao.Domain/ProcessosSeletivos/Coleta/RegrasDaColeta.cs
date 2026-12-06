@@ -245,14 +245,11 @@ public static class RegrasDaColeta
         return erro is null ? [] : [new(null, erro)];
     }
 
-    private static Result ConferirDadosColetados(
+    internal static Result ConferirDadosColetados(
         ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<DadoColetado> dadosColetados,
         IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo, IReadOnlyList<FieldError> citacoes)
     {
-        ArgumentNullException.ThrowIfNull(catalogo);
-        UnicidadeEntreFormularios unicidade = new(configuracao, formulario, dadosColetados, grupos);
-        List<FieldError> recusas = [.. ConferirForma(configuracao, formulario, dadosColetados, grupos).Errors, .. citacoes,
-            .. unicidade.ConferirCodigos().Errors, .. unicidade.ConferirProdutor().Errors,
+        List<FieldError> recusas = [.. RecusasSemSecao(configuracao, formulario, dadosColetados, grupos, catalogo, citacoes),
             .. EstruturaFormulario.ValidarItens(formulario.Estrutura,
                 CitacoesDosFormularios.ParaEstrutura(dadosColetados, grupos), secaoObrigatoria: false)];
         return recusas.Count > 0 ? Result.ValidationFailure(recusas) : Result.Success();
@@ -263,6 +260,16 @@ public static class RegrasDaColeta
         ConferirColisoesDasDerivacoes(configuracao.Coleta.RegrasDerivacao, posicao =>
             dados.Any(dado => dado.DadoCodigo == configuracao.Coleta.RegrasDerivacao[posicao].CodigoDado) ? "itens" : "grupos",
             CodigosDaColeta(dados, grupos));
+
+    internal static IReadOnlyList<FieldError> RecusasSemSecao(
+        ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<DadoColetado> dados,
+        IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo, IReadOnlyList<FieldError> citacoes)
+    {
+        ArgumentNullException.ThrowIfNull(catalogo);
+        UnicidadeEntreFormularios unicidade = new(configuracao, formulario, dados, grupos);
+        return [.. ConferirForma(configuracao, formulario, dados, grupos).Errors, .. citacoes,
+            .. unicidade.ConferirCodigos().Errors, .. unicidade.ConferirProdutor().Errors];
+    }
 
     private static Result ConferirForma(
         ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos)

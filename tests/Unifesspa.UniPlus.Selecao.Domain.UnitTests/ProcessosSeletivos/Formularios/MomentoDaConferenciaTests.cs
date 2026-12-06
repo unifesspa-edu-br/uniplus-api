@@ -31,6 +31,16 @@ public sealed class MomentoDaConferenciaTests
     }
 
     [Fact]
+    public void Criacao_FormularioComItens_JulgaPaginasEItensEAdiaFase()
+    {
+        MomentoDaConferencia momento = MomentoDaConferencia.CriacaoDoFormulario;
+        momento.JulgaPaginas.Should().BeTrue();
+        momento.JulgaItensEGrupos.Should().BeTrue();
+        momento.JulgaTermos.Should().BeFalse();
+        momento.AdiaFase.Should().BeTrue();
+    }
+
+    [Fact]
     public void Gravacao_RemocaoEModelo_JulgaAsPartesDaOperacaoEAdiaFase()
     {
         MomentoDaConferencia[] momentos = [MomentoDaConferencia.GravacaoDoCabecalho, MomentoDaConferencia.GravacaoDosItens,

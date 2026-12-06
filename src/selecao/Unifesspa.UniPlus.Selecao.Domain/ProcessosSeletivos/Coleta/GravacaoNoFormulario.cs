@@ -20,6 +20,9 @@ internal sealed record GravacaoNoFormulario
     internal MomentoDaConferencia Momento { get; }
     internal PosicoesEnviadas Posicoes { get; }
 
+    internal static GravacaoNoFormulario DaCriacao(FormularioProcesso formulario, PosicoesEnviadas posicoes) =>
+        new(formulario, formulario, MomentoDaConferencia.CriacaoDoFormulario, posicoes);
+
     internal static GravacaoNoFormulario DosItens(FormularioProcesso dono, PosicoesEnviadas posicoes) =>
         new(dono, dono, MomentoDaConferencia.GravacaoDosItens, posicoes);
 
