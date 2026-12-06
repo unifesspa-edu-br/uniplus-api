@@ -86,7 +86,7 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
         ArgumentNullException.ThrowIfNull(clock);
         if (!_arquivos.Contains(arquivo) || arquivo.Situacao != SituacaoDoArquivoDoModelo.Confirmado) return Result.Failure(StatusInvalido);
         if (Situacao == SituacaoDoModeloDeDocumento.Ativo && _arquivos.Count(a => a.Situacao == SituacaoDoArquivoDoModelo.Confirmado) == 1)
-            return Result.Failure(Erro(ModeloDeDocumentoDoCadastroErrorCodes.UltimoArquivoDeModeloAtivo, "Não é possível retirar o único arquivo de um modelo ativo. Inative o modelo antes de retirá-lo."));
+            return Result.Failure(Erro(ModeloDeDocumentoDoCadastroErrorCodes.UltimoArquivoDeModeloAtivo, "Não é possível retirar o último arquivo de um modelo ativo. Acrescente antes um arquivo de outro formato e só então retire este; ou ative outro modelo do mesmo tipo, que inativa o anterior sozinho; ou inative este modelo."));
         arquivo.Retirar(clock);
         return Result.Success();
     }

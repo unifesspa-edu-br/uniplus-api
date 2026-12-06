@@ -39,4 +39,33 @@ public sealed class ModeloDeDocumentoErrorMappingsTests
         documento.RootElement.GetProperty("descricoes").EnumerateArray()
             .Count(item => item.GetProperty("codigo").GetString() == publico).Should().Be(1);
     }
+
+    [Theory]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.ArquivoNaoEncontrado)]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.ObjetoNaoEncontrado)]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.NaoEncontrado)]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.NomeObrigatorio)]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.NomeTamanho)]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.DescricaoTamanho)]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.TipoDocumentoInexistente)]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.TipoDocumentoObrigatorio)]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.FormatoNaoAceito)]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.NomeArquivoInvalido)]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo)]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.SemArquivoConfirmado)]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.UltimoArquivoDeModeloAtivo)]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.TipoDeModeloAtivoNaoMuda)]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.TamanhoExcedido)]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.ConteudoDivergeDoFormato)]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.ContemMacro)]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.StatusInvalidoParaConfirmacao)]
+    public void Descricao_CodigoDoCadastro_NaoUsaOrientacaoGenerica(string codigo)
+    {
+        string publico = ModeloDeDocumentoErrorMappings.Todos.Single(item => item.Key == codigo).Value.Code;
+        using JsonDocument documento = JsonDocument.Parse(File.ReadAllText(Path.Join(AppContext.BaseDirectory, "contracts", "descricoes-de-erros.json")));
+        JsonElement descricao = documento.RootElement.GetProperty("descricoes").EnumerateArray()
+            .Single(item => item.GetProperty("codigo").GetString() == publico);
+        descricao.GetProperty("comoResolver").EnumerateArray().Select(item => item.GetString())
+            .Should().NotContain("Confira os dados e tente novamente.");
+    }
 }
