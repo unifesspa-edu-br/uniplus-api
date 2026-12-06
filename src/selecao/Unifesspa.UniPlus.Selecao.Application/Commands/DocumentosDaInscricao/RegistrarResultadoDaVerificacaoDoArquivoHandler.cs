@@ -24,8 +24,7 @@ public static partial class RegistrarResultadoDaVerificacaoDoArquivoHandler
         IDocumentoDaInscricaoRepository documentoRepository, IUnitOfWork unitOfWork, TimeProvider clock,
         ILogger logger, CancellationToken cancellationToken)
     {
-        ValidarDependencias(resultado, documentoRepository, unitOfWork, clock, logger);
-        Validar(resultado);
+        ValidarEntrada(resultado, documentoRepository, unitOfWork, clock, logger);
 
         // Perder a transição significa que outro resultado acabou de gravar o arquivo. Reaplicar sobre o que ficou
         // gravado mantém a limpeza do objeto promovido quando o vencedor foi uma recusa ou um pedido de reenvio.
@@ -36,7 +35,7 @@ public static partial class RegistrarResultadoDaVerificacaoDoArquivoHandler
         }
     }
 
-    private static void ValidarDependencias(ResultadoDaVerificacaoDeArquivo resultado,
+    private static void ValidarEntrada(ResultadoDaVerificacaoDeArquivo resultado,
         IDocumentoDaInscricaoRepository documentoRepository, IUnitOfWork unitOfWork, TimeProvider clock, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(resultado);
@@ -44,6 +43,8 @@ public static partial class RegistrarResultadoDaVerificacaoDoArquivoHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(logger);
+        ConferenciaDoResultadoDaVerificacao.Validar(resultado);
+        ValidarDadosDaSelecao(resultado);
     }
 
     private static async Task<bool> TentarRegistrarAsync(ResultadoDaVerificacaoDeArquivo resultado,
@@ -145,36 +146,21 @@ public static partial class RegistrarResultadoDaVerificacaoDoArquivoHandler
         return (arquivo.RegistrarVerificado(tamanho, resultado.HashSha256!, formato), false);
     }
 
-    // Antes de buscar o arquivo: o resultado malformado é defeito do contrato, com ou sem registro.
-    private static void Validar(ResultadoDaVerificacaoDeArquivo resultado)
+    private static void ValidarDadosDaSelecao(ResultadoDaVerificacaoDeArquivo resultado)
     {
-        switch (resultado.Veredicto)
+        if (resultado.Veredicto == VeredictoDaVerificacao.Verificado)
         {
-            case VeredictoDaVerificacao.Verificado:
-                ValidarVerificado(resultado);
-                break;
-            case VeredictoDaVerificacao.Recusado:
-                ValidarRecusado(resultado);
-                break;
-            default:
-                ValidarReenvio(resultado);
-                break;
+            ValidarVerificado(resultado);
         }
-    }
-
-    private static void ValidarReenvio(ResultadoDaVerificacaoDeArquivo resultado)
-    {
-        if (resultado.Veredicto != VeredictoDaVerificacao.ReenvioNecessario)
+        else if (resultado.Veredicto == VeredictoDaVerificacao.Recusado)
         {
-            throw new ResultadoDaVerificacaoInvalidoException(
-                $"O resultado do arquivo {resultado.ArquivoId} traz o veredicto {resultado.Veredicto}, que não é um veredicto.");
+            ValidarRecusado(resultado);
         }
     }
 
     private static void ValidarVerificado(ResultadoDaVerificacaoDeArquivo resultado)
     {
-        if (resultado.TamanhoBytes is null || string.IsNullOrWhiteSpace(resultado.HashSha256)
-            || FormatosDoArquivoDoCandidato.DoContrato(resultado.Formato) is null)
+        if (resultado.TamanhoBytes is null || FormatosDoArquivoDoCandidato.DoContrato(resultado.Formato) is null)
         {
             throw new ResultadoDaVerificacaoInvalidoException(
                 $"O resultado \"verificado\" do arquivo {resultado.ArquivoId} não traz o tamanho, o SHA-256 e o formato.");
