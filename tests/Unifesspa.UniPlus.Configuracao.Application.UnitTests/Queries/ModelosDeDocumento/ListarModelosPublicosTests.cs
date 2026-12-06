@@ -27,8 +27,8 @@ public sealed class ListarModelosPublicosTests
         repositorio.ObterTiposAsync(Arg.Any<IReadOnlyCollection<Guid>>(), default)
             .Returns(new Dictionary<Guid, TipoDocumento> { [primeiro.Id] = primeiro, [segundo.Id] = segundo });
         acervo.EnderecoDe(Arg.Any<string>()).Returns(c => new Uri("https://acervo.example/" + c.Arg<string>()));
-        IReadOnlyList<ModeloPublicoDto> resultado = await ListarModelosPublicosHandler.Handle(new(), repositorio, acervo, default);
-        ConferirResultado(resultado);
+        ListaPublicaDeModelos resultado = await ListarModelosPublicosHandler.Handle(new(), repositorio, acervo, default);
+        ConferirResultado(resultado.Modelos);
         await repositorio.Received(1).ObterTiposAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids =>
             ids.Count == 2 && ids.Contains(primeiro.Id) && ids.Contains(segundo.Id)), default);
     }
@@ -45,9 +45,27 @@ public sealed class ListarModelosPublicosTests
         repositorio.ListarAtivosComArquivoCopiadoAsync(default).Returns(modelos);
         repositorio.ObterTiposAsync(Arg.Any<IReadOnlyCollection<Guid>>(), default)
             .Returns(tipos.ToDictionary(t => t.Id));
-        IReadOnlyList<ModeloPublicoDto> resultado = await ListarModelosPublicosHandler.Handle(new(), repositorio, CriarAcervo(), default);
+        ListaPublicaDeModelos resultado = await ListarModelosPublicosHandler.Handle(new(), repositorio, CriarAcervo(), default);
 
-        resultado.Select(m => m.CodigoDoTipoDeDocumento).Should().Equal("ABACO", "ACIDO", "ANA_C", "ANA_D", "ANA_B", "ANA_A", "BULA", "ZEBRA");
+        resultado.Modelos.Select(m => m.CodigoDoTipoDeDocumento).Should().Equal("ABACO", "ACIDO", "ANA_C", "ANA_D", "ANA_B", "ANA_A", "BULA", "ZEBRA");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Handle_RepositorioInformaPendencia_DevolveIndicadorEConsultaAntesDaLista(bool pendente)
+    {
+        IModeloDeDocumentoRepository repositorio = Substitute.For<IModeloDeDocumentoRepository>();
+        repositorio.ExisteCopiaPendenteAsync(default).Returns(pendente);
+        repositorio.ListarAtivosComArquivoCopiadoAsync(default).Returns([]);
+        repositorio.ObterTiposAsync(Arg.Any<IReadOnlyCollection<Guid>>(), default).Returns(new Dictionary<Guid, TipoDocumento>());
+
+        ListaPublicaDeModelos resultado = await ListarModelosPublicosHandler.Handle(new(), repositorio, CriarAcervo(), default);
+
+        resultado.CopiaPendente.Should().Be(pendente);
+        repositorio.ReceivedCalls().Select(chamada => chamada.GetMethodInfo().Name).Should().ContainInOrder(
+            nameof(IModeloDeDocumentoRepository.ExisteCopiaPendenteAsync),
+            nameof(IModeloDeDocumentoRepository.ListarAtivosComArquivoCopiadoAsync));
     }
 
     private static IAcervoDosModelos CriarAcervo()

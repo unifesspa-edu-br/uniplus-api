@@ -3,10 +3,12 @@ namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.ModelosDeDocumento;
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
+using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
@@ -39,6 +41,40 @@ public sealed class ModelosPublicosPersistenceTests(ConfiguracaoDbFixture fixtur
         modelo.Inativar();
         await context.SaveChangesAsync();
         (await repositorio.ObterAtivoDoTipoComArquivoCopiadoAsync(modelo.TipoDeDocumentoId, default)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ExisteCopiaPendente_ConsideraSomenteConfirmadosDeModelosAtivos()
+    {
+        await using UniPlusDbContext context = fixture.CreateDbContext("persona-pendencia");
+        await using IDbContextTransaction transacao = await context.Database.BeginTransactionAsync();
+        await context.ModelosDeDocumentoDoCadastro.ExecuteUpdateAsync(s => s.SetProperty(m => m.Situacao, SituacaoDoModeloDeDocumento.Inativo));
+        ModeloDeDocumento modelo = Criar(context);
+        ArquivoDoModeloDeDocumento pdf = Confirmar(modelo, "PDF");
+        modelo.Ativar(Clock);
+        await context.SaveChangesAsync();
+        ModeloDeDocumentoRepository repositorio = new(context);
+
+        (await repositorio.ExisteCopiaPendenteAsync(default)).Should().BeTrue();
+        await repositorio.MarcarCopiadoAoAcervoAsync(pdf.Id, Clock.GetUtcNow(), default);
+        (await repositorio.ExisteCopiaPendenteAsync(default)).Should().BeFalse();
+
+        await ConferirArquivosNaoPublicaveisAsync(context, repositorio, modelo);
+    }
+
+    private static async Task ConferirArquivosNaoPublicaveisAsync(UniPlusDbContext context, ModeloDeDocumentoRepository repositorio, ModeloDeDocumento modelo)
+    {
+        ArquivoDoModeloDeDocumento docx = Confirmar(modelo, "DOCX");
+        await context.SaveChangesAsync();
+        (await repositorio.ExisteCopiaPendenteAsync(default)).Should().BeTrue();
+        modelo.Inativar();
+        await context.SaveChangesAsync();
+        (await repositorio.ExisteCopiaPendenteAsync(default)).Should().BeFalse();
+        modelo.Ativar(Clock);
+        modelo.Retirar(docx, Clock);
+        modelo.IniciarEnvio("XLSX", "modelo", Clock, TimeSpan.Zero);
+        await context.SaveChangesAsync();
+        (await repositorio.ExisteCopiaPendenteAsync(default)).Should().BeFalse();
     }
 
     [Fact]
