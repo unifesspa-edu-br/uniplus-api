@@ -25,7 +25,7 @@ public static class PendenciasDosDados
     /// ou derivado (§7.3). O motor de derivação resolve os derivados em ordem, então um derivado
     /// que dependa de outro é resolúvel; o que ele não sabe fazer é resolver um dado que o processo
     /// não configura. O grafo conjunto ignora de propósito uma referência ausente (projeta só o
-    /// que existe), então é esta recusa que prova a completude do vocabulário citado, antes que a
+    /// que existe), então são estas recusas que provam a completude do vocabulário citado, antes que a
     /// aciclicidade e a ordem topológica sejam congeladas (congelamento dos parâmetros na publicação, UNI-REQ-0019).
     /// </summary>
     /// <remarks>
@@ -40,23 +40,25 @@ public static class PendenciasDosDados
     /// que nomeia a modalidade e segue as citações até o formulário de inscrição.
     /// </para>
     /// </remarks>
-    internal static DomainError? PendenciaDeDadosCitados(ConfiguracaoDeclarada configuracao)
+    internal static IReadOnlyList<FieldError> RecusasDeDadosCitados(ConfiguracaoDeclarada configuracao)
     {
-        IReadOnlyList<ConfiguracaoDerivacaoDado> derivacoes = configuracao.DerivacoesEfetivas();
         HashSet<string> universo = new(
-            configuracao.Coleta.Itens.Select(static f => f.DadoCodigo).Concat(derivacoes.Select(static d => d.CodigoDado)), StringComparer.Ordinal);
-
-        return CondicaoQueCitaDadoNaoColetado(configuracao.Coleta.RegrasDerivacao, universo);
+            configuracao.Coleta.Itens.Select(static campo => campo.DadoCodigo)
+                .Concat(configuracao.DerivacoesEfetivas().Select(static derivacao => derivacao.CodigoDado)), StringComparer.Ordinal);
+        universo.UnionWith(configuracao.Origem.PartesRecusadas
+            .Where(static parte => parte.Chave is not null && (parte.Caminho == "coleta.calculosDosDados"
+                || parte.Caminho.StartsWith("formularios[", StringComparison.Ordinal) && parte.Caminho.EndsWith(".itens", StringComparison.Ordinal)))
+            .Select(static parte => parte.Chave!));
+        return [.. configuracao.Coleta.RegrasDerivacao.SelectMany((derivacao, posicao) =>
+            RecusasDaDerivacao(derivacao, posicao, universo))];
     }
 
-    private static DomainError? CondicaoQueCitaDadoNaoColetado(IEnumerable<ConfiguracaoDerivacaoDado> regrasDerivacao, HashSet<string> universo) =>
-        (from derivacao in regrasDerivacao
-         from regra in derivacao.Regras
-         from condicao in regra.Condicoes
-         where !universo.Contains(condicao.Dado)
-         select new DomainError(
-             DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado,
-             $"A regra de derivação do dado '{derivacao.CodigoDado}' cita '{condicao.Dado}', que este processo não coleta nem deriva.")).FirstOrDefault();
+    // As condições não guardam sua posição dentro da cláusula; a regra é o campo preciso disponível.
+    private static IEnumerable<FieldError> RecusasDaDerivacao(ConfiguracaoDerivacaoDado derivacao, int posicao, HashSet<string> universo) =>
+        derivacao.Regras.SelectMany((regra, indice) => regra.Condicoes.Where(condicao => !universo.Contains(condicao.Dado))
+            .Select(condicao => new FieldError($"coleta.calculosDosDados[{posicao}].regras[{indice}]",
+                new DomainError(DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado,
+                    $"A regra de cálculo do dado {derivacao.CodigoDado} cita um dado que o processo não coleta nem calcula. Inclua o dado citado na coleta ou retire a condição."), condicao.Dado)));
 
     /// <summary>O código do formulário a que o item ou o grupo pertence, para listar os formulários em ordem ordinal; vazio sem formulário.</summary>
     private static string CodigoDoFormularioDe(ConfiguracaoDeclarada configuracao, Guid? formularioId) =>
@@ -135,22 +137,19 @@ public static class PendenciasDosDados
     /// conferir na publicação cobre qualquer ordem de edição, como retirar o campo da coleta,
     /// trocar a área e recolocá-lo.
     /// </summary>
-    internal static DomainError? PendenciaDeMunicipioDoFadaForaDaArea(ConfiguracaoDeclarada configuracao)
+    internal static IReadOnlyList<FieldError> RecusasDeMunicipioDoFadaForaDaArea(ConfiguracaoDeclarada configuracao)
     {
         if (configuracao.Vagas.Fada is null)
         {
-            return null;
+            return [];
         }
 
-        HashSet<string> municipios = [.. configuracao.Vagas.Fada.Municipios.Select(static m => m.CodigoIbge)];
-        DadoColetado? dado = configuracao.Coleta.Campos.FirstOrDefault(f =>
-            f.OrigemValores == OrigemValoresColeta.MunicipiosDoFada
-            && ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, f.DadoCodigo, municipios));
-        return dado is null
-            ? null
-            : new DomainError(
+        HashSet<string> municipios = [.. configuracao.Vagas.Fada.Municipios.Select(static municipio => municipio.CodigoIbge)];
+        return [.. configuracao.Coleta.Campos.Where(dado => dado.OrigemValores == OrigemValoresColeta.MunicipiosDoFada
+            && ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, dado.DadoCodigo, municipios))
+            .Select(static dado => new FieldError("fada", new DomainError(
                 "ProcessoSeletivo.MunicipioDoFadaReferenciadoPorCondicaoViva",
-                $"Existe condição citando, no dado '{dado.DadoCodigo}', um município fora da área do Fator de Atenuação das Desigualdades de Acesso (FADA).");
+                $"Uma condição cita, no dado {dado.DadoCodigo} — {dado.Rotulo}, um município fora da área do Fator de Atenuação das Desigualdades de Acesso (FADA). Inclua o município na área ou corrija a condição."), dado.DadoCodigo))];
     }
 
     /// <summary>
