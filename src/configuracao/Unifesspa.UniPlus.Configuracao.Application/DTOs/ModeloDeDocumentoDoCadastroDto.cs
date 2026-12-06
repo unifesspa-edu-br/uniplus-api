@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Configuracao.Application.DTOs;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 public sealed record ModeloDeDocumentoDoCadastroDto(Guid Id, string Nome, string? Descricao,
     TipoDoModeloDto TipoDeDocumento, CodigoComRotulo<SituacaoDoModeloDeDocumento> Situacao,

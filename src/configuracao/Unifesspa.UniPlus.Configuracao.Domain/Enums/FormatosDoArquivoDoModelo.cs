@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Domain.Enums;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 public static class FormatosDoArquivoDoModelo
 {
