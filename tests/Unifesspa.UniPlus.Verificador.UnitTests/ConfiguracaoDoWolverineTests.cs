@@ -34,9 +34,11 @@ public sealed class ConfiguracaoDoWolverineTests
         fila.Mode.Should().Be(EndpointMode.Inline);
     }
 
-    [Theory(DisplayName = "As duas filas de resultados são quorum com envio inline")]
+    [Theory(DisplayName = "As filas de resultados são quorum com envio inline")]
     [InlineData(FilasDaVerificacao.Resultados)]
     [InlineData(FilasDaVerificacao.ResultadosAutorizacao)]
+    [InlineData(FilasDaVerificacao.ResultadosConfiguracao)]
+    [InlineData(FilasDaVerificacao.ResultadosDocumentosAPublicar)]
     public void FilasDeResultados_SaoQuorumComEnvioInline(string nome)
     {
         using IHost host = Host.CreateDefaultBuilder()

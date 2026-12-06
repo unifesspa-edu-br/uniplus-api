@@ -12,11 +12,19 @@ public static class FilasDaVerificacao
     /// <summary>Os resultados do documento de designação dos gestores, que a Autorização consome.</summary>
     public const string ResultadosAutorizacao = "verificacao-de-arquivos.resultados.autorizacao";
 
+    /// <summary>Os resultados dos arquivos da Configuração.</summary>
+    public const string ResultadosConfiguracao = "verificacao-de-arquivos.resultados.configuracao";
+
+    /// <summary>Os resultados dos documentos a publicar.</summary>
+    public const string ResultadosDocumentosAPublicar = "verificacao-de-arquivos.resultados.documentos-a-publicar";
+
     /// <summary>A fila de resultados do <paramref name="destino"/>.</summary>
     public static string ResultadosDe(DestinoDoResultado destino) => destino switch
     {
         DestinoDoResultado.Selecao => Resultados,
         DestinoDoResultado.Autorizacao => ResultadosAutorizacao,
+        DestinoDoResultado.Configuracao => ResultadosConfiguracao,
+        DestinoDoResultado.DocumentosAPublicar => ResultadosDocumentosAPublicar,
         _ => throw new ArgumentOutOfRangeException(nameof(destino), destino, "Destino de resultado desconhecido."),
     };
 }

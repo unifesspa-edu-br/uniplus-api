@@ -56,8 +56,8 @@ public static class ConfiguracaoDoWolverine
             .ListenerCount(paralelismo)
             .PreFetchCount(1);
 
-    // O resultado vai para a fila do destino do pedido (VerificarArquivoHandler escolhe), e as duas são declaradas aqui,
-    // sem regra de publicação por tipo: uma regra por tipo entregaria o resultado às duas. Inline: o pedido só é
+    // O resultado vai para a fila do destino do pedido (VerificarArquivoHandler escolhe), e todas são declaradas aqui,
+    // sem regra de publicação por tipo: uma regra por tipo entregaria o resultado a todas. Inline: o pedido só é
     // confirmado depois de o RabbitMQ confirmar a publicação do resultado.
     private static void DeclararAsFilasDeResultado(WolverineOptions opcoes, RabbitMqTransportExpression transporte)
     {
