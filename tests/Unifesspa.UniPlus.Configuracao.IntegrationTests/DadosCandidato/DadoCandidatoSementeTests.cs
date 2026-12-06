@@ -36,6 +36,19 @@ public sealed class DadoCandidatoSementeTests
         _fixture = fixture;
     }
 
+    [Fact]
+    public async Task Seed_OpcoesDosDadosDeSistema_TemOrientacoesDoSeed()
+    {
+        await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
+        List<DadoCandidato> dados = await ctx.DadosCandidato.AsNoTracking()
+            .Include(d => d.ValoresDominioDeclarados).ToListAsync();
+        foreach (DadoValorDominioSeedItem item in DadoValorDominioSeed.Itens)
+        {
+            DadoCandidato dado = dados.Single(d => d.Id == item.DadoCandidatoId);
+            dado.ValoresDominioDeclarados.Single(v => v.Codigo == item.Codigo).Orientacao.Should().Be(item.Orientacao);
+        }
+    }
+
     // O seed materializa linhas direto pela migration, sem passar pela factory. Este teste fecha essa
     // lacuna: cada item semeado satisfaz as invariantes de DadoCandidato.Criar (formato de código, tamanho
     // de nome, coerência binding × origem, ponto de resolução canônico).
