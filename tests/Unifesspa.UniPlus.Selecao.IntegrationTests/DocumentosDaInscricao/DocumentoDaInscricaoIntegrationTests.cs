@@ -49,7 +49,7 @@ public sealed class DocumentoDaInscricaoIntegrationTests : IClassFixture<Inscric
         _db = db;
         _bucketes = new ArmazenamentoDeTesteNoMinio(minio, "uniplus-documentos-test").Bucketes;
         _storage = new ArquivoDoCandidatoStorageService(
-            new ArmazenamentoDoCandidato(_bucketes), Options.Create(new ArquivosDoCandidatoOptions { BucketDeEnvio = BucketDeEnvio, BucketDefinitivo = BucketDefinitivo }));
+            new ArmazenamentoDoCandidato(_bucketes), Options.Create(new ArquivosVerificadosOptions { BucketDeEnvio = BucketDeEnvio, BucketDefinitivo = BucketDefinitivo }));
     }
 
     private async Task<ArquivoPendenteDaInscricao> PendenteAsync()

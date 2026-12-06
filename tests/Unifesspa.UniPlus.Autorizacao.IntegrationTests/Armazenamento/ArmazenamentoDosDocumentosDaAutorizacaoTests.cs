@@ -16,7 +16,7 @@ public sealed class ArmazenamentoDosDocumentosDaAutorizacaoTests
     {
         IStorageService storage = Substitute.For<IStorageService>();
         ArmazenamentoDosDocumentosDaAutorizacao armazenamento = new(
-            storage, Options.Create(new ArquivosDaAutorizacaoOptions { BucketDefinitivo = "documentos-definitivos" }));
+            storage, Options.Create(new ArquivosVerificadosOptions { BucketDefinitivo = "documentos-definitivos" }));
         TimeSpan expiracao = TimeSpan.FromMinutes(5);
         using CancellationTokenSource cancelamento = new();
 

@@ -111,7 +111,7 @@ public static class SelecaoInfrastructureRegistration
     {
         services.AddSingleton(static sp =>
         {
-            ArquivosDoCandidatoOptions candidato = sp.GetRequiredService<IOptions<ArquivosDoCandidatoOptions>>().Value;
+            ArquivosVerificadosOptions candidato = sp.GetRequiredService<IOptions<ArquivosVerificadosOptions>>().Value;
             return new ArmazenamentoDoCandidato(
                 StorageServiceCollectionExtensions.CriarStorageComCredencialPropria(sp, candidato.AccessKey, candidato.SecretKey));
         });
@@ -120,19 +120,9 @@ public static class SelecaoInfrastructureRegistration
 
     private static void AddOpcoesDoModulo(this IServiceCollection services)
     {
-        services.AddOpcoesDosArquivosDoCandidato();
+        services.AddOpcoesDosArquivosVerificados();
         services.AddOpcoesDaTravaDoProcesso();
     }
-
-    private static void AddOpcoesDosArquivosDoCandidato(this IServiceCollection services) =>
-        // Os nomes dos buckets são obrigatórios: sem eles o pod falha no startup, e não no primeiro envio.
-        services.AddOptions<ArquivosDoCandidatoOptions>()
-            .BindConfiguration(ArquivosDoCandidatoOptions.SectionName)
-            .Validate(
-                static o => !string.IsNullOrWhiteSpace(o.BucketDeEnvio) && !string.IsNullOrWhiteSpace(o.BucketDefinitivo)
-                    && !string.IsNullOrWhiteSpace(o.AccessKey) && !string.IsNullOrWhiteSpace(o.SecretKey),
-                "ArquivosDoCandidato:BucketDeEnvio, BucketDefinitivo, AccessKey e SecretKey são obrigatórios.")
-            .ValidateOnStart();
 
     private static void AddOpcoesDaTravaDoProcesso(this IServiceCollection services) =>
         // Limite zero desligaria o lock_timeout do banco e a espera voltaria a ser sem fim: o pod falha no startup.

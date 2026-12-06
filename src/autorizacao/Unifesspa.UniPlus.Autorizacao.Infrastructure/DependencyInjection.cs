@@ -89,20 +89,13 @@ public static class AutorizacaoInfrastructureRegistration
 
     private static void AddArmazenamento(IServiceCollection services)
     {
-        // Os nomes dos buckets e a credencial são obrigatórios: sem eles o pod falha no startup, e não no primeiro envio.
-        services.AddOptions<ArquivosDaAutorizacaoOptions>()
-            .BindConfiguration(ArquivosDaAutorizacaoOptions.SectionName)
-            .Validate(
-                static o => !string.IsNullOrWhiteSpace(o.BucketDeEnvio) && !string.IsNullOrWhiteSpace(o.BucketDefinitivo)
-                    && !string.IsNullOrWhiteSpace(o.AccessKey) && !string.IsNullOrWhiteSpace(o.SecretKey),
-                "ArquivosDoCandidato:BucketDeEnvio, BucketDefinitivo, AccessKey e SecretKey são obrigatórios.")
-            .ValidateOnStart();
+        services.AddOpcoesDosArquivosVerificados();
         services.AddSingleton<IArmazenamentoDosDocumentosDaAutorizacao>(CriarArmazenamento);
     }
 
     private static ArmazenamentoDosDocumentosDaAutorizacao CriarArmazenamento(IServiceProvider sp)
     {
-        IOptions<ArquivosDaAutorizacaoOptions> instalacao = sp.GetRequiredService<IOptions<ArquivosDaAutorizacaoOptions>>();
+        IOptions<ArquivosVerificadosOptions> instalacao = sp.GetRequiredService<IOptions<ArquivosVerificadosOptions>>();
         return new ArmazenamentoDosDocumentosDaAutorizacao(
             StorageServiceCollectionExtensions.CriarStorageComCredencialPropria(
                 sp, instalacao.Value.AccessKey, instalacao.Value.SecretKey),
