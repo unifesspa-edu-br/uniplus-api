@@ -11,10 +11,10 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 public sealed class ArquivoDoCandidatoStorageService : IArquivoDoCandidatoStorage
 {
     private readonly IStorageService _storageService;
-    private readonly ArquivosDoCandidatoOptions _opcoes;
+    private readonly ArquivosVerificadosOptions _opcoes;
 
     public ArquivoDoCandidatoStorageService(
-        ArmazenamentoDoCandidato armazenamento, IOptions<ArquivosDoCandidatoOptions> opcoes)
+        ArmazenamentoDoCandidato armazenamento, IOptions<ArquivosVerificadosOptions> opcoes)
     {
         ArgumentNullException.ThrowIfNull(armazenamento);
         ArgumentNullException.ThrowIfNull(opcoes);

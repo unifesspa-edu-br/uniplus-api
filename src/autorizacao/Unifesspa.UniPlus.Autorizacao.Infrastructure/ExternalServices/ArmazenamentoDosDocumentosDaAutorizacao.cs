@@ -13,9 +13,9 @@ using Unifesspa.UniPlus.Infrastructure.Core.Storage;
 public sealed class ArmazenamentoDosDocumentosDaAutorizacao : IArmazenamentoDosDocumentosDaAutorizacao
 {
     private readonly IStorageService _storage;
-    private readonly ArquivosDaAutorizacaoOptions _opcoes;
+    private readonly ArquivosVerificadosOptions _opcoes;
 
-    public ArmazenamentoDosDocumentosDaAutorizacao(IStorageService storage, IOptions<ArquivosDaAutorizacaoOptions> opcoes)
+    public ArmazenamentoDosDocumentosDaAutorizacao(IStorageService storage, IOptions<ArquivosVerificadosOptions> opcoes)
     {
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(opcoes);

@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
@@ -108,6 +109,40 @@ public static class StorageServiceCollectionExtensions
     /// inequivocamente identificados.
     /// </summary>
     public const string StorageInternalClientKey = "storage-internal";
+
+    public static IServiceCollection AddUniPlusArquivosVerificados(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddOpcoesDosArquivosVerificados();
+        services.TryAddSingleton<IArmazenamentoDosArquivosVerificados>(CriarArmazenamentoDosArquivosVerificados);
+        return services;
+    }
+
+    public static IServiceCollection AddOpcoesDosArquivosVerificados(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        if (services.Any(static descriptor => descriptor.ServiceType == typeof(RegistroDasOpcoesDosArquivosVerificados)))
+        {
+            return services;
+        }
+
+        services.AddSingleton<RegistroDasOpcoesDosArquivosVerificados>();
+        services.AddOptions<ArquivosVerificadosOptions>()
+            .BindConfiguration(ArquivosVerificadosOptions.SectionName)
+            .Validate(ArquivosVerificadosOptions.SaoValidas,
+                "ArquivosDoCandidato:BucketDeEnvio, BucketDefinitivo, AccessKey e SecretKey são obrigatórios.")
+            .ValidateOnStart();
+        return services;
+    }
+
+    private static IArmazenamentoDosArquivosVerificados CriarArmazenamentoDosArquivosVerificados(IServiceProvider provider)
+    {
+        IOptions<ArquivosVerificadosOptions> opcoes = provider.GetRequiredService<IOptions<ArquivosVerificadosOptions>>();
+        IStorageService storage = CriarStorageComCredencialPropria(provider, opcoes.Value.AccessKey, opcoes.Value.SecretKey);
+        return new ArmazenamentoDosArquivosVerificados(storage, opcoes);
+    }
+
+    private sealed class RegistroDasOpcoesDosArquivosVerificados;
 
     private static void RegistrarOpcoes(IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {

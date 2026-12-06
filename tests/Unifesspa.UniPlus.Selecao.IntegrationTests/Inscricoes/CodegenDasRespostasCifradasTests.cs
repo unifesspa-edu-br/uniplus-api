@@ -15,6 +15,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Infrastructure.Core.Storage;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.API;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -90,10 +91,10 @@ public sealed class CodegenDasRespostasCifradasTests(InscricaoDbFixture fixture)
 
     private static Dictionary<string, string?> ConfiguracaoObrigatoria() => new()
     {
-        [$"{ArquivosDoCandidatoOptions.SectionName}:BucketDeEnvio"] = "envio-teste",
-        [$"{ArquivosDoCandidatoOptions.SectionName}:BucketDefinitivo"] = "definitivo-teste",
-        [$"{ArquivosDoCandidatoOptions.SectionName}:AccessKey"] = "access-key-teste",
-        [$"{ArquivosDoCandidatoOptions.SectionName}:SecretKey"] = "secret-key-teste",
+        [$"{ArquivosVerificadosOptions.SectionName}:BucketDeEnvio"] = "envio-teste",
+        [$"{ArquivosVerificadosOptions.SectionName}:BucketDefinitivo"] = "definitivo-teste",
+        [$"{ArquivosVerificadosOptions.SectionName}:AccessKey"] = "access-key-teste",
+        [$"{ArquivosVerificadosOptions.SectionName}:SecretKey"] = "secret-key-teste",
         [$"{GeoOptions.SectionName}:BaseUrl"] = "https://geo.exemplo.test",
     };
 
