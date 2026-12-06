@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
+using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
 /// <summary>As coleções das entidades do módulo, expostas no contexto único para consultas, repositórios e testes.</summary>
@@ -54,6 +55,8 @@ public static class ConfiguracaoDbSets
         public DbSet<TermoConsentimentoVersao> VersoesTermoConsentimento => contexto.Set<TermoConsentimentoVersao>();
 
         public DbSet<DadoCandidato> DadosCandidato => contexto.Set<DadoCandidato>();
+
+        public DbSet<ModeloDeDocumento> ModelosDeDocumentoDoCadastro => contexto.Set<ModeloDeDocumento>();
 
         public DbSet<ModeloFormulario> ModelosFormulario => contexto.Set<ModeloFormulario>();
 

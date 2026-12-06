@@ -35,6 +35,8 @@ public static class RestricoesDoBanco
 
     public const string ManifestacaoDaProtecaoSubstituicaoUnica = "ux_manifestacoes_da_protecao_substitui";
 
+    public const string ArquivoDoModeloFormatoConfirmado = "ux_arquivos_modelo_documento_formato_confirmado";
+
     public const string ModalidadeCodigoAtivos = "ux_modalidades_codigo_ativos";
 
     public const string ModalidadeNomeAtivos = "ux_modalidades_nome_ativos";

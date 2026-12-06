@@ -261,4 +261,12 @@ public enum PermissaoConfiguracao
         ClassificacaoDeProtecao.Interno,
         EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
     ModelosFormularioConsultarNaUnidade = 30,
+
+    /// <summary>Manter cadastro dos modelos de documento.</summary>
+    [Permissao(
+        "configuracao:modelos-documento:manter",
+        "Manter cadastro dos modelos de documento",
+        "Cria, altera, ativa, inativa e consulta os modelos, e envia e retira os arquivos.",
+        ClassificacaoDeProtecao.Interno)]
+    ModelosDocumentoManter = 31,
 }
