@@ -12,6 +12,7 @@ using Domain.ValueObjects;
 using Kernel.Results;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
@@ -55,12 +56,19 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
         IReadOnlySet<string> recusados = DadosRecusadosDaAplicacao.Obter(formulario, [.. formulario.Recusas, .. copia.Recusas], contexto);
         List<FieldError> recusas = [.. formulario.Recusas, .. copia.Recusas, .. ConferenciaDasCitacoesDaCopiaDoModelo
             .Conferir(processo.Declaracao(), plano.Copia, recusados).Select(plano.Indices.RecusaDoAgregado)];
-        if (recusas.Count > 0) return Result<PlanoDaAplicacaoDoModelo>.ValidationFailure(recusas);
+        if (recusas.Count > 0) return Result<PlanoDaAplicacaoDoModelo>.ValidationFailure([.. recusas.OrderBy(OrdemDaRecusa)]);
         Result vinculoNovo = ConferirVinculoNovo(contexto, formulario, copia);
         return vinculoNovo.IsFailure
             ? Result<PlanoDaAplicacaoDoModelo>.ValidationFailure([.. vinculoNovo.Errors.Select(static e => PosicaoNoModelo.NoModelo(e))])
             : Result<PlanoDaAplicacaoDoModelo>.Success(plano);
     }
+
+    private static int OrdemDaRecusa(FieldError recusa) => recusa.Error.Code switch
+    {
+        PredicadoDnfErrorCodes.DadoDesconhecido => 0,
+        PredicadoDnfErrorCodes.ValorForaDoDominio => 1,
+        _ => 2,
+    };
 
     // Os derivados citados vêm das partes que entram na cópia e das regras padrão do catálogo, e o universo
     // da configuração final é o que o processo coleta e deriva depois dela. O termo cita também o derivado do
