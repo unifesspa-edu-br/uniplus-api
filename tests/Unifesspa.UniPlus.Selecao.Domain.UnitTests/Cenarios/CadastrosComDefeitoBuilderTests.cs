@@ -76,7 +76,7 @@ public sealed class CadastrosComDefeitoBuilderTests
             .Publicando(ProdutoDaFase.Criar(AtoDoResultado, papel: null)).Adotada();
         ConfiguracaoDeclarada lida = ConfiguracaoLidaBuilder.Do(processo).TrocandoFase(semPapel.Codigo, semPapel).Montar();
 
-        string[] semDefeito = Codigos(processo, lida, CadastrosComDefeitoBuilder.Para(processo).Montar());
+        string[] semDefeito = Codigos(processo, lida, CadastrosComDefeitoBuilder.Para(processo).ComAtoSemClassificacaoDeResultado(AtoDoResultado).Montar());
         string[] comDefeito = Codigos(processo, lida, CadastrosComDefeitoBuilder.Para(processo).ComAtoDeResultadoSemPapel(AtoDoResultado).Montar());
 
         Acrescentados(semDefeito, comDefeito).Should().Equal("ProcessoSeletivo.ResultadoDeclaradoSemPapel");

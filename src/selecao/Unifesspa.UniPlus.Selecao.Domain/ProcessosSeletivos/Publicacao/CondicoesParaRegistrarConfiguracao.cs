@@ -19,12 +19,13 @@ internal static class CondicoesParaRegistrarConfiguracao
 {
     private static readonly Conferencia[] Conferencias =
     [
-        Conferencia.Unica("documentosExigidos", static (configuracao, _) => PendenciasDasExigencias.PendenciaDasExigenciasDocumentais(configuracao)),
-        Conferencia.Unica("documentosExigidos", static (configuracao, _) => PendenciasDasExigencias.PendenciaDoFormularioDasExigencias(configuracao)),
+        new(static (configuracao, _) => PendenciasDasExigencias.PendenciasDasExigenciasDocumentais(configuracao)),
+        new(static (configuracao, _) => PendenciasDasExigencias.PendenciasDoFormularioDasExigencias(configuracao)),
         Conferencia.Unica("documentosExigidos", static (configuracao, cadastros) => ProtecaoDasExigencias.PendenciaDoDadoComprovadoForaDoProcesso(configuracao, cadastros.Protecao)),
         Conferencia.Unica("documentosExigidos", static (configuracao, cadastros) => ProtecaoDasExigencias.PendenciaDaProtecaoDasExigencias(configuracao, cadastros.Protecao)),
         new(static (configuracao, cadastros) => DatasDeReferenciaDosDados.Conferir(configuracao, cadastros)),
         new(static (configuracao, cadastros) => RegrasDasModalidadesNaInscricao.Recusas(configuracao, cadastros.DadosDeModalidade)),
+        new(static (configuracao, _) => RegrasDaColeta.ColisoesDasDerivacoes(configuracao, configuracao.Coleta.RegrasDerivacao)),
         Conferencia.Unica("coleta", static (configuracao, _) => PendenciasDosDados.PendenciaDeDadosCitados(configuracao)),
         Conferencia.Unica("formularios", static (configuracao, cadastros) => PendenciasDosFormularios.PendenciaDeDadoJaColetadoRemovido(configuracao, cadastros.Historico)),
         new(static (configuracao, cadastros) => ConferenciaDasRegrasDosFormularios.Conferir(ConhecimentoDosDados.Da(configuracao, cadastros))),

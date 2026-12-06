@@ -93,6 +93,7 @@ public static class PonteiroNoDocumento
         // As exigências: o tipo de documento, a fase e a etapa vão pelo código ou pela chave, e os dados que o documento comprova
         // têm o nome do documento.
         ["documentosExigidos.exigencias[].tipoDocumentoId"] = "documentosExigidos.exigencias[].tipoDocumentoCodigo",
+        ["exigencias[].momento.formularioCodigo"] = "documentosExigidos.exigencias[].formularioCodigo",
         ["documentosExigidos.exigencias[].faseId"] = "documentosExigidos.exigencias[].faseChave",
         ["documentosExigidos.exigencias[].etapaId"] = "documentosExigidos.exigencias[].etapaChave",
         ["documentosExigidos.exigencias[].dadosComprovados"] = "documentosExigidos.exigencias[].dadosComprovados",

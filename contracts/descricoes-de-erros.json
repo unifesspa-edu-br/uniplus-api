@@ -16324,19 +16324,22 @@
       "codigo": "uniplus.selecao.configuracao_derivacao_dado.codigo_dado_duplicado",
       "requisitos": [],
       "oQueAconteceu": [
-        "Um mesmo dado derivado ficou com mais de uma configuração de derivação no processo, ou o\ncódigo dele coincide com o de um grupo repetível ou de um campo de grupo do processo. A\nmensagem do erro distingue as causas, e o que conta como conflito depende de onde o erro\napareceu. Na definição das regras de derivação, a mensagem não traz o código do dado, que veio no\npedido. Na aplicação de modelo de formulário, o código vem da cópia do catálogo e a mensagem o cita.",
+        "Um mesmo dado derivado ficou com mais de uma configuração de derivação no processo, ou o\ncódigo dele coincide com o de um dado coletado, grupo repetível ou campo de grupo do processo. A\nmensagem do erro distingue as causas, e o que conta como conflito depende de onde o erro\napareceu. Na definição das regras de derivação, a mensagem não traz o código do dado, que veio no\npedido. Na aplicação de modelo de formulário, o código vem da cópia do catálogo e a mensagem o cita.",
         "**Definição das regras de derivação.** O conjunto de configurações enviado tem um conflito de\ncódigo, de duas formas:",
-        "- **Dado com mais de uma configuração:** o mesmo `codigoDado` aparece em duas ou mais\n  configurações da lista. Cada dado derivado tem uma só configuração no processo, com todas as\n  regras dele.\n- **Código que já é de um grupo ou de um campo de grupo:** o `codigoDado` coincide com o código\n  de um grupo repetível ou de um campo de grupo coletado no processo.",
-        "A conferência roda sobre o conjunto, depois de a forma e o catálogo terem sido aceitos, e\nrecusa na primeira configuração que conflita. A definição substitui integralmente as regras de\nderivação do processo, de modo que a lista enviada é a única que conta: configurações de\nenvios anteriores não participam do conflito.",
+        "- **Dado com mais de uma configuração:** o mesmo `codigoDado` aparece em duas ou mais\n  configurações da lista. Cada dado derivado tem uma só configuração no processo, com todas as\n  regras dele.\n- **Código que já é de um grupo ou de um campo de grupo:** o `codigoDado` coincide com o código\n  de um dado coletado, grupo repetível ou campo de grupo no processo.",
+        "A conferência roda sobre o conjunto, depois de a forma e o catálogo terem sido aceitos, e\nacumula as recusas das configurações que conflitam, com a posição de cada cálculo. A definição substitui integralmente as regras de\nderivação do processo, de modo que a lista enviada é a única que conta: configurações de\nenvios anteriores não participam do conflito.",
+        "**Painel e publicação.** A mesma colisão com dado ou grupo aparece como pendência no painel e impede a publicação. Na publicação, o campo aponta `coleta.calculosDosDados[i].codigoDoDado`.",
         "**Aplicação de modelo de formulário.** A cópia traz derivações do catálogo para o processo, e o\nconflito é com o que o processo já tem: uma derivação copiada repete o dado de outra já\nconfigurada no processo, ou duas derivações copiadas repetem o mesmo dado. O erro vem no campo\n`derivacoes` e acumula, no array `errors[]`, com as demais recusas da cópia. A seleção das\nderivações a copiar já mantém as que o processo configurou e copia cada dado uma só vez; por\nisso esse conflito não é esperado nessa operação, e a conferência existe como proteção."
       ],
       "comoResolver": [
         "Conforme a origem e a causa:",
-        "- **Definição, dado repetido:** reúna todas as regras do dado numa única configuração e envie\n  cada `codigoDado` uma só vez.\n- **Definição, código de grupo ou de campo de grupo:** a derivação deve ser de um dado cujo\n  código não coincida com o de grupo ou campo de grupo do processo; revise a coleta de dados\n  para que os códigos deixem de coincidir.\n- **Aplicação de modelo de formulário:** o pedido enviado não é a causa, porque a escolha das\n  derivações a copiar é feita pelo sistema. A causa é investigada pela equipe técnica do Uni+."
+        "- **Definição, dado repetido:** reúna todas as regras do dado numa única configuração e envie\n  cada `codigoDado` uma só vez.\n- **Definição, código de dado, grupo ou campo de grupo:** a derivação deve ser de um dado cujo\n  código não coincida com o de dado, grupo ou campo de grupo do processo; revise a coleta de dados\n  para que os códigos deixem de coincidir.\n- **Aplicação de modelo de formulário:** o pedido enviado não é a causa, porque a escolha das\n  derivações a copiar é feita pelo sistema. A causa é investigada pela equipe técnica do Uni+."
       ],
       "ondeAparece": [
         "Definição de regras de derivação de dados do processo seletivo",
-        "Aplicação de modelo de formulário"
+        "Aplicação de modelo de formulário",
+        "Painel de conformidade do processo seletivo",
+        "Publicação da configuração do processo seletivo"
       ]
     },
     {
@@ -19143,7 +19146,7 @@
         "UNI-REQ-0423"
       ],
       "oQueAconteceu": [
-        "Um campo ou nome de propriedade não atende a uma regra do formato. A causa descreve a regra e aponta o caminho correspondente.",
+        "Um campo ou nome de propriedade não atende a uma regra do formato. Quando um número passa do máximo ou tem casas decimais demais, ou um texto passa do tamanho aceito, a causa informa o limite e aponta o campo no documento.",
         "Na resposta HTTP, essa causa acompanha o código principal `uniplus.selecao.documento_da_configuracao.forma_invalida`."
       ],
       "comoResolver": [
@@ -19378,7 +19381,7 @@
       ],
       "oQueAconteceu": [
         "Um documento exigido `CONDICIONAL` é cobrado só de quem satisfaz as condições dele, e o sistema\ntrata a exigência condicional sem nenhuma condição como exigida de ninguém. Ao mesmo tempo, o\ndocumento determina resultado: é obrigatório ou tem consequência de indeferimento. Uma\nexigência que decide o resultado e nunca é cobrada é quase certamente um erro de configuração,\ne por isso a configuração não é congelada com ela.",
-        "A conferência acontece quando a configuração vai ser congelada, na publicação do processo ou na\nretificação em ato único. Entre as conferências das\nexigências documentais, é a primeira."
+        "A conferência acontece quando a configuração vai ser congelada, na publicação do processo ou na\nretificação em ato único. Entre as conferências das\nexigências documentais, é a primeira. Cada exigência recusada aponta o ponteiro `/documentosExigidos/exigencias/{n}`, na posição dela no documento."
       ],
       "comoResolver": [
         "Escolha o que o documento deve ser:",
@@ -29673,7 +29676,7 @@
       "codigo": "uniplus.validacao.formato",
       "requisitos": [],
       "oQueAconteceu": [
-        "Na validação do pedido, um valor não atende ao formato ou à precisão exigida. Este código aparece em uma entrada de `errors[]` da resposta de [validação](/erros/uniplus.validacao). O campo `field` identifica o campo e `message` descreve a correção necessária."
+        "Na validação do pedido, um valor não atende ao formato ou à precisão exigida, inclusive quando os valores de uma etapa ou de um item não cabem na precisão aceita pelo domínio. Este código aparece em uma entrada de `errors[]` da resposta de [validação](/erros/uniplus.validacao). O campo `field` identifica o campo e `message` descreve a correção necessária."
       ],
       "comoResolver": [
         "Consulte a mensagem da entrada, corrija os dados indicados e envie o pedido novamente."

@@ -51,6 +51,7 @@ public sealed class SequenciaDosItensDoCronogramaTests
         "cronograma_banca_com_o_minimo_de_integrantes",
         "etapa_correcao_independente_com_dois_corretores",
         "cronograma_etapa_fora_da_janela_da_fase",
+        "cronograma_tipo_de_ato_com_versao_vigente",
         "cronograma_resultado_declarado_com_papel",
         "cronograma_tipo_que_congela_nao_eh_resultado",
         "cronograma_tipo_de_ato_unico_declarado_uma_vez",

@@ -64,12 +64,12 @@ public sealed class ComposicaoDosItensTests
     private static EtapaProcesso EtapaCarregada(string nome, int ordem, string faseCodigo, CaraterEtapa carater = CaraterEtapa.Classificatoria, decimal? peso = 1m) =>
         ApoioDeEtapaReidratada.DeProvaObjetiva(Guid.CreateVersion7(), nome, ordem, faseCodigo, peso ?? 0m, carater: carater);
 
-    [Fact(DisplayName = "O processo conforme tem os quarenta itens do cronograma, todos conformes")]
+    [Fact(DisplayName = "O processo conforme tem os quarenta e um itens do cronograma, todos conformes")]
     public void Itens_ProcessoConforme_TodosVerdes()
     {
         IReadOnlyList<ItemConformidade> itens = Itens(ApoioDaPublicacaoDoProcessoSeletivo.NovoProcessoConforme());
 
-        itens.Should().HaveCount(40);
+        itens.Should().HaveCount(41);
         itens[21].Codigo.Should().Be("cronograma_procedimento_de_recurso");
         itens[22].Codigo.Should().Be("cronograma_formulario_do_recurso");
         Pendentes(itens).Should().BeEmpty();
@@ -83,11 +83,11 @@ public sealed class ComposicaoDosItensTests
 
         IReadOnlyList<ItemConformidade> itens = Itens(processo, ComFormulario(ConfiguracaoLidaBuilder.Do(processo).ComFase(fase).Montar(), fase));
 
-        itens.Should().HaveCount(40);
+        itens.Should().HaveCount(41);
         Pendentes(itens).Should().Equal("cronograma_ancora_do_recurso", "cronograma_recurso_com_banca_que_julga");
     }
 
-    [Fact(DisplayName = "A fase carregada com o período invertido deixa pendentes o item das declarações das fases e o do período da etapa que a declara")]
+    [Fact(DisplayName = "A fase carregada com período invertido e tipo sem versão deixa os três itens pendentes")]
     public void Itens_FaseComJanelaInvertida_ItemDaJanelaDaEtapaVermelho()
     {
         ProcessoSeletivo processo = ApoioDaPublicacaoDoProcessoSeletivo.NovoProcessoConforme();
@@ -98,8 +98,8 @@ public sealed class ComposicaoDosItensTests
 
         IReadOnlyList<ItemConformidade> itens = Itens(processo, lida);
 
-        itens.Should().HaveCount(40);
-        Pendentes(itens).Should().Equal("cronograma_fases_declaradas", "cronograma_etapa_fora_da_janela_da_fase");
+        itens.Should().HaveCount(41);
+        Pendentes(itens).Should().Equal("cronograma_fases_declaradas", "cronograma_etapa_fora_da_janela_da_fase", "cronograma_tipo_de_ato_com_versao_vigente");
     }
 
     [Fact(DisplayName = "A etapa carregada com a avaliação recusada deixa pendente só o item das declarações das etapas")]
@@ -111,7 +111,7 @@ public sealed class ComposicaoDosItensTests
 
         IReadOnlyList<ItemConformidade> itens = Itens(processo, lida);
 
-        itens.Should().HaveCount(40);
+        itens.Should().HaveCount(41);
         Pendentes(itens).Should().Equal("etapas_declaradas");
     }
 }

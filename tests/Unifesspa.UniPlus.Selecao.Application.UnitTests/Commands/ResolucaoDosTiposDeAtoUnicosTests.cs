@@ -36,7 +36,7 @@ public sealed class ResolucaoDosTiposDeAtoUnicosTests
             .ParaOperacaoAsync(processo, tipoDaOperacao, [atoDaLinhagem], Hoje, SemCongelados(), CancellationToken.None);
 
         AfirmarAUnicidadeDoLote(resultado);
-        CongelamentoDosTiposDeAto.Resolver(processo, resultado).Value!["ATO_QUE_O_CATALOGO_NAO_DECLARA_UNICO"].Nome.Should().Be("Ato comum");
+        CongelamentoDosTiposDeAto.Resolver(processo.Declaracao(), resultado)["ATO_QUE_O_CATALOGO_NAO_DECLARA_UNICO"].Nome.Should().Be("Ato comum");
         await reader.Received(1).ListarVigentesAsync(Arg.Any<IReadOnlyCollection<string>>(), Hoje, Arg.Any<CancellationToken>());
         await reader.DidNotReceiveWithAnyArgs().ObterVigenteAsync(default!, default, default);
     }
@@ -62,12 +62,11 @@ public sealed class ResolucaoDosTiposDeAtoUnicosTests
             ("RESULTADO_X", PapelDaPublicacaoPrevista.Preliminar), ("RESULTADO_X", PapelDaPublicacaoPrevista.Definitivo), ("AVISO_UNICO", null));
         TiposDeAtoUnicosPorObjeto tipos = TiposComResultadoXEAvisoUnico();
 
-        Result<IReadOnlyDictionary<string, Application.Abstractions.TipoDeAtoCongelado>> congelados = CongelamentoDosTiposDeAto.Resolver(processo, tipos);
+        IReadOnlyDictionary<string, Application.Abstractions.TipoDeAtoCongelado> congelados = CongelamentoDosTiposDeAto.Resolver(processo.Declaracao(), tipos);
 
-        congelados.IsSuccess.Should().BeTrue();
-        congelados.Value!.Should().HaveCount(2, "o tipo declarado duas vezes congela uma só entrada");
-        congelados.Value["RESULTADO_X"].Should().Be(new Application.Abstractions.TipoDeAtoCongelado("RESULTADO_X", Nome: "Nome do ato", UnicoPorObjeto: false, EhResultado: true, CongelaConfiguracao: false));
-        congelados.Value["AVISO_UNICO"].UnicoPorObjeto.Should().BeTrue();
+        congelados.Should().HaveCount(2, "o tipo declarado duas vezes congela uma só entrada");
+        congelados["RESULTADO_X"].Should().Be(new Application.Abstractions.TipoDeAtoCongelado("RESULTADO_X", Nome: "Nome do ato", UnicoPorObjeto: false, EhResultado: true, CongelaConfiguracao: false));
+        congelados["AVISO_UNICO"].UnicoPorObjeto.Should().BeTrue();
     }
 
     [Fact(DisplayName = "Cada produto que declara tipo sem versão vigente é uma recusa, sem nome nem código do tipo")]
@@ -77,12 +76,14 @@ public sealed class ResolucaoDosTiposDeAtoUnicosTests
             ("RESULTADO_X", PapelDaPublicacaoPrevista.Preliminar), ("RESULTADO_X", PapelDaPublicacaoPrevista.Definitivo), ("AVISO_UNICO", null));
         TiposDeAtoUnicosPorObjeto semCatalogo = TiposDeAtoUnicosPorObjeto.ParaChecklist(new Dictionary<string, string>(StringComparer.Ordinal), [], new Dictionary<string, ClassificacaoDoTipoDeAto>(StringComparer.Ordinal));
 
-        Result<IReadOnlyDictionary<string, Application.Abstractions.TipoDeAtoCongelado>> semVersao = CongelamentoDosTiposDeAto.Resolver(processo, semCatalogo);
+        IReadOnlyList<FieldError> semVersao = ConferenciaDosTiposDeAto.ConferirTiposSemVersaoVigente(
+            CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas), semCatalogo);
+        CongelamentoDosTiposDeAto.Resolver(processo.Declaracao(), semCatalogo).Should().BeEmpty();
 
-        semVersao.Errors.Should().HaveCount(3, "cada produto sem versão vigente é uma recusa, sem parar na primeira");
-        semVersao.Errors.Should().OnlyContain(static recusa => recusa.Error.Code == "ProcessoSeletivo.TipoDeAtoSemVersaoVigente");
-        semVersao.Errors.Select(static recusa => recusa.Field).Should().OnlyContain(static campo => campo!.EndsWith(".atoCodigo", StringComparison.Ordinal));
-        semVersao.Errors.Should().OnlyContain(static recusa => !recusa.Error.Message.Contains("RESULTADO_X", StringComparison.Ordinal) && !recusa.Error.Message.Contains("AVISO_UNICO", StringComparison.Ordinal));
+        semVersao.Should().HaveCount(3, "cada produto sem versão vigente é uma recusa, sem parar na primeira");
+        semVersao.Should().OnlyContain(static recusa => recusa.Error.Code == "ProcessoSeletivo.TipoDeAtoSemVersaoVigente");
+        semVersao.Select(static recusa => recusa.Field).Should().OnlyContain(static campo => campo!.EndsWith(".atoCodigo", StringComparison.Ordinal));
+        semVersao.Should().OnlyContain(static recusa => !recusa.Error.Message.Contains("RESULTADO_X", StringComparison.Ordinal) && !recusa.Error.Message.Contains("AVISO_UNICO", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "Na retificação, o tipo já congelado na versão vigente mantém a classificação congelada, ainda que o catálogo tenha mudado, e a versão nova a congela de novo")]
@@ -116,7 +117,7 @@ public sealed class ResolucaoDosTiposDeAtoUnicosTests
         resultado.EhUnico("RESULTADO_X").Should().BeFalse("a unicidade do item é a congelada");
         resultado.AtoDaOperacaoEhUnico.Should().BeTrue("o ato da operação tem a vaga dele");
         CausasDoTipoQueCongelaComoResultado(processo, resultado).Should().BeEmpty();
-        CongelamentoDosTiposDeAto.Resolver(processo, resultado).Value!["RESULTADO_X"].Should().Be(congelados["RESULTADO_X"]);
+        CongelamentoDosTiposDeAto.Resolver(processo.Declaracao(), resultado)["RESULTADO_X"].Should().Be(congelados["RESULTADO_X"]);
     }
 
     private static Task<TiposDeAtoUnicosPorObjeto> ConferirRetificacaoAsync(
@@ -244,9 +245,9 @@ public sealed class ResolucaoDosTiposDeAtoUnicosTests
     private static void AfirmarQueAVersaoNovaMantemAClassificacao(
         ProcessoSeletivo processo, TiposDeAtoUnicosPorObjeto tipos, Dictionary<string, Application.Abstractions.TipoDeAtoCongelado> congelados)
     {
-        Result<IReadOnlyDictionary<string, Application.Abstractions.TipoDeAtoCongelado>> novos = CongelamentoDosTiposDeAto.Resolver(processo, tipos);
-        novos.Value!["RESULTADO_X"].Should().Be(congelados["RESULTADO_X"], "a versão nova mantém a classificação da versão anterior");
-        novos.Value["TIPO_NOVO"].Nome.Should().Be("Tipo novo");
-        novos.Value["TIPO_NOVO"].CongelaConfiguracao.Should().BeFalse("o tipo declarado pela primeira vez lê o catálogo");
+        IReadOnlyDictionary<string, Application.Abstractions.TipoDeAtoCongelado> novos = CongelamentoDosTiposDeAto.Resolver(processo.Declaracao(), tipos);
+        novos["RESULTADO_X"].Should().Be(congelados["RESULTADO_X"], "a versão nova mantém a classificação da versão anterior");
+        novos["TIPO_NOVO"].Nome.Should().Be("Tipo novo");
+        novos["TIPO_NOVO"].CongelaConfiguracao.Should().BeFalse("o tipo declarado pela primeira vez lê o catálogo");
     }
 }

@@ -38,7 +38,7 @@ public sealed class ConferenciaDosDocumentosDaOperacao(
         LeiturasDoCongelamento lidos,
         CancellationToken cancellationToken)
     {
-        Result<IReadOnlyDictionary<string, TipoDeAtoCongelado>> tipos = CongelamentoDosTiposDeAto.Resolver(processo, lidos.Cadastros.TiposDeAtoUnicos);
+        IReadOnlyDictionary<string, TipoDeAtoCongelado> tipos = CongelamentoDosTiposDeAto.Resolver(origem.DeclaracaoConferida(processo), lidos.Cadastros.TiposDeAtoUnicos);
         AnexosConferidos anexosConferidos = await anexos
             .ConferirAsync(processo.Id, edital.Anexos, origem.AnexosVigentes(herdaOsDaVersao: edital.Anexos is null), cancellationToken)
             .ConfigureAwait(false);
@@ -48,7 +48,7 @@ public sealed class ConferenciaDosDocumentosDaOperacao(
             : null;
 
         return new DocumentosConferidos(
-            resolvido.Dados, conformidade?.Value, tipos.Value, [.. tipos.Errors, .. conformidade?.Errors ?? []], resolvido.Recusas);
+            resolvido.Dados, conformidade?.Value, tipos, [.. conformidade?.Errors ?? []], resolvido.Recusas);
     }
 
     // A quantidade, cada anexo, a repetição e o período são conferências independentes e somam. A repetição vale só para os anexos aceitos:

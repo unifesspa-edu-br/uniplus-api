@@ -60,7 +60,7 @@ public sealed class ValoresRecusadosNoEnvelopeTests
         DomainError? erro = ConferenciaDoVocabularioDeDados.ConferirDerivados([derivacao], coletados, grupos, []);
         LeitorEnvelope leitor = new();
         leitor.Propagar<object>(erro!);
-        ConferirRecusa(leitor, valor, "calculosDosDados", "o código já é de dado coletado ou de grupo.");
+        ConferirRecusa(leitor, valor, "código do cálculo", "Escolha outro código");
     }
 
     private static JsonObject Opcao(string valor) => new() { ["valorCodigo"] = valor, ["descricao"] = null, ["ordem"] = 0 };

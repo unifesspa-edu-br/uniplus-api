@@ -24,7 +24,7 @@ internal sealed record CenarioDeCongelamento
 
     public DadosDeModalidade DadosDeModalidade { get; init; } = DadosDeModalidadeDeTeste.DoCatalogo;
 
-    public TiposDeAtoUnicosPorObjeto TiposDeAtoUnicos { get; init; } = TiposDeAtoUnicosDeTeste.Nenhum;
+    public TiposDeAtoUnicosPorObjeto? TiposDeAtoUnicos { get; init; }
 
     public CorretoresDasEtapas? Corretores { get; init; }
 

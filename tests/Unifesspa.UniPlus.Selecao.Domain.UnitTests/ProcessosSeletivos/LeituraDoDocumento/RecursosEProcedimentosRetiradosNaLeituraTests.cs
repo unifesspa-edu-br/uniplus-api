@@ -57,8 +57,10 @@ public sealed class RecursosEProcedimentosRetiradosNaLeituraTests
 
         CausasNaEtapa(foraDosPreliminares).Should().Equal(("/etapas/0/recursos/0/prazoValor", PrazoNaoPositivo));
         CausasNaEtapa(disputa).Should().Equal(("/etapas/0/recursos/0/prazoValor", PrazoNaoPositivo), ("/etapas/0/recursos", Duplicado));
-        CausasNaEtapa(disputa, PublicacoesDaEtapa).Should().Equal(("/etapas/0/publicacoesPrevistas/1/atoCodigo", EtapaProcessoErrorCodes.AtoDoProdutoNaoEncontrado));
-        CausasNaEtapa(foraDosPreliminares, PublicacoesDaEtapa).Should().Equal(("/etapas/0/publicacoesPrevistas/1/atoCodigo", EtapaProcessoErrorCodes.AtoDoProdutoNaoEncontrado));
+        CausasNaEtapa(disputa, PublicacoesDaEtapa).Should().Equal(("/etapas/0/publicacoesPrevistas/1/atoCodigo", EtapaProcessoErrorCodes.AtoDoProdutoNaoEncontrado),
+            ("/etapas/0/publicacoesPrevistas/0/atoCodigo", "ProcessoSeletivo.TipoDeAtoSemVersaoVigente"));
+        CausasNaEtapa(foraDosPreliminares, PublicacoesDaEtapa).Should().Equal(("/etapas/0/publicacoesPrevistas/1/atoCodigo", EtapaProcessoErrorCodes.AtoDoProdutoNaoEncontrado),
+            ("/etapas/0/publicacoesPrevistas/0/atoCodigo", "ProcessoSeletivo.TipoDeAtoSemVersaoVigente"));
     }
 
     [Fact(DisplayName = "A disputa pelo mesmo preliminar sai uma vez só, com recurso retirado ou com procedimento retirado")]

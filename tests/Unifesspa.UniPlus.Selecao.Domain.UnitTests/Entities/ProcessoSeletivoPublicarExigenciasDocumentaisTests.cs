@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
@@ -52,10 +53,27 @@ public sealed class ProcessoSeletivoPublicarExigenciasDocumentaisTests
             .ComPrazoDeEmissao(new PrazoDeEmissaoBuilder().SemPrazo().Construir())
             .ComValidade(new ValidadeDoDocumentoBuilder().NaoExige().Construir()).Construir();
         processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]).IsSuccess.Should().BeTrue();
-        PendenciasDasExigencias.PendenciaDasExigenciasDocumentais(processo.Declaracao()).Should().BeNull();
+        PendenciasDasExigencias.PendenciasDasExigenciasDocumentais(processo.Declaracao()).Should().BeEmpty();
         ValidadorBaseLegalExigencias.TodasResolvidas([exigencia]).Should().BeTrue();
         Result<VersaoConfiguracao> resultado = processo.Publicar(CenarioDoEdital());
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+    }
+
+    [Fact]
+    public void PendenciasDasExigenciasDocumentais_DuasCondicionaisVazias_ApontaCadaPosicao()
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme();
+        Guid fase = processo.CronogramaFases.Single().Id;
+        processo.DefinirDocumentosExigidos([
+            RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaCondicionalVaziaObrigatoria(fase, "DOCUMENTO_A"), 0).Value!,
+            RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaCondicionalVaziaObrigatoria(fase, "DOCUMENTO_B"), 1).Value!]).IsSuccess.Should().BeTrue();
+
+        IReadOnlyList<FieldError> causas = PendenciasDasExigencias.PendenciasDasExigenciasDocumentais(processo.Declaracao());
+
+        causas.Select(static causa => causa.Field).Should().Equal("exigencias[0]", "exigencias[1]");
+        causas.Should().OnlyContain(static causa => causa.Error.Code == "DocumentoExigido.CondicionalVaziaDeterminaResultado");
+        PonteiroNoDocumento.Converter(causas, OrigemNoDocumento.Identidade).Select(static causa => causa.Field)
+            .Should().Equal("/documentosExigidos/exigencias/0", "/documentosExigidos/exigencias/1");
     }
 
     [Fact(DisplayName = "Publicar com exigência GERAL configurada é aceito — a guarda B-01 não existe mais")]
@@ -176,8 +194,8 @@ public sealed class ProcessoSeletivoPublicarExigenciasDocumentaisTests
         resultado.Error.Message.Should().Contain("Base legal das exigências documentais");
     }
 
-    private static DocumentoExigido ExigenciaCondicionalVaziaObrigatoria(Guid exigidoNaFaseId) => new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
-            .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "CERTIDAO_RESERVISTA", "Certidão de reservista", "MILITAR", ProtecaoDoDocumentoDeTeste.Pessoal))
+    private static DocumentoExigido ExigenciaCondicionalVaziaObrigatoria(Guid exigidoNaFaseId, string codigo = "CERTIDAO_RESERVISTA") => new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
+            .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), codigo, "Documento de teste", "MILITAR", ProtecaoDoDocumentoDeTeste.Pessoal))
             .ComMomento(new MomentoDaExigencia(exigidoNaFaseId, null, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao)))
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, [BaseLegalResolvidaQualquer()]))

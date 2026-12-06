@@ -20,6 +20,7 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -232,7 +233,7 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
     }
 
     private static async Task<ConformidadeProcessoSeletivoDto?> ConformidadeAsync(ProcessoSeletivo processo) =>
-        (await ServicosNeutros(RepositorioDo(processo)).ComMotivosDeDecisaoDoProcesso(processo).ConformidadeAsync(new ObterConformidadeProcessoSeletivoQuery(processo.Id))).Value;
+        (await ServicosNeutros(RepositorioDo(processo)).ComTiposDeAto(CatalogoDoProcesso(processo)).ComMotivosDeDecisaoDoProcesso(processo).ConformidadeAsync(new ObterConformidadeProcessoSeletivoQuery(processo.Id))).Value;
 
     private static void AfirmarQueSoOCronogramaFicouVermelho(ConformidadeProcessoSeletivoDto result) =>
         // O processo também não tem formulário de inscrição, e os itens do formulário ficam fora da
@@ -291,6 +292,17 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
         catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<DadoCandidatoView>)[
             .. codigos.Select(codigo => CatalogoDoConjuntoBasico.Dados[0] with { Codigo = codigo, Origem = CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado), ProtecaoAprovada = false })]));
 
+        return catalogo;
+    }
+
+    private static ITipoAtoPublicadoReader CatalogoDoProcesso(ProcessoSeletivo processo)
+    {
+        ITipoAtoPublicadoReader catalogo = Substitute.For<ITipoAtoPublicadoReader>();
+        TiposDeAtoUnicosPorObjeto classificacoes = TiposDeAtoUnicosDeTeste.Do(processo);
+        TipoAtoPublicadoView[] tipos = [.. TiposDeAtoDoCronograma.DeclaracoesDeAtos(processo.Declaracao())
+            .Select(static ato => ato.AtoCodigo).Distinct(StringComparer.Ordinal)
+            .Select(codigo => new TipoAtoPublicadoView(codigo, "Ato de teste", false, false, false, classificacoes.ClassificacaoDe(codigo)!.EhResultado))];
+        catalogo.ListarVigentesAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>()).Returns(tipos);
         return catalogo;
     }
 

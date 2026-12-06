@@ -8,7 +8,6 @@ using Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
 /// <summary>
@@ -47,29 +46,17 @@ internal static class CongelamentoDosTiposDeAto
             : Result<IReadOnlyDictionary<string, TipoDeAtoCongelado>>.Success(publicada.Value!.DadosDeCatalogo.TiposDeAtoCongelados!);
     }
 
-    public static Result<IReadOnlyDictionary<string, TipoDeAtoCongelado>> Resolver(
-        ProcessoSeletivo processo,
-        TiposDeAtoUnicosPorObjeto tipos)
+    public static IReadOnlyDictionary<string, TipoDeAtoCongelado> Resolver(
+        ConfiguracaoDeclarada declaracao, TiposDeAtoUnicosPorObjeto tipos)
     {
-        ArgumentNullException.ThrowIfNull(processo);
+        ArgumentNullException.ThrowIfNull(declaracao);
         ArgumentNullException.ThrowIfNull(tipos);
-
-        ConfiguracaoDeclarada declarada = processo.Declaracao();
-        IReadOnlyList<FieldError> recusas = ConferenciaDosTiposDeAto.ConferirTiposSemVersaoVigente(
-            CronogramaDoProcesso.Do(declarada.Cronograma.CronogramaFases, declarada.Origem),
-            EtapasDoProcesso.Das(declarada.Avaliacao.Etapas, declarada.Origem),
-            tipos);
-        return recusas.Count > 0
-            ? Result<IReadOnlyDictionary<string, TipoDeAtoCongelado>>.ValidationFailure(recusas)
-            : Result<IReadOnlyDictionary<string, TipoDeAtoCongelado>>.Success(CongelarTodos(declarada, tipos));
-    }
-
-    private static Dictionary<string, TipoDeAtoCongelado> CongelarTodos(ConfiguracaoDeclarada declarada, TiposDeAtoUnicosPorObjeto tipos) =>
-        TiposDeAtoDoCronograma.DeclaracoesDeAtos(declarada)
+        return TiposDeAtoDoCronograma.DeclaracoesDeAtos(declaracao)
             .Select(static declaracao => declaracao.AtoCodigo)
             .Distinct(StringComparer.Ordinal)
             .Where(codigo => tipos.ClassificacaoDe(codigo) is not null)
             .ToDictionary(static codigo => codigo, codigo => Congelar(codigo, tipos), StringComparer.Ordinal);
+    }
 
     private static TipoDeAtoCongelado Congelar(string codigo, TiposDeAtoUnicosPorObjeto tipos)
     {

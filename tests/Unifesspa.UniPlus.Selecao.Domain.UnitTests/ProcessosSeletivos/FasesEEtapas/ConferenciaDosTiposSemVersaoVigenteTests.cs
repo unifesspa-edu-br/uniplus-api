@@ -19,6 +19,17 @@ using static CenarioDeProcesso;
 /// <summary>O produto que declara um tipo de ato sem versão vigente no catálogo é recusado no campo do tipo, sem citar nome nem código.</summary>
 public sealed class ConferenciaDosTiposSemVersaoVigenteTests
 {
+    [Fact]
+    public void Itens_TipoDeAtoSemVersaoVigente_ApresentaPendencia()
+    {
+        CronogramaDoProcesso cronograma = Fases(new ModeloDeFase("RESULTADO", 1).Publicando(ProdutoDaFase.Criar("ATO_AUSENTE", null)));
+        var tipos = TiposDeAtoUnicosPorObjeto.ParaChecklist(new Dictionary<string, string>(), [], new Dictionary<string, ClassificacaoDoTipoDeAto>());
+
+        IReadOnlyList<ItemConformidade> itens = ConferenciaDosTiposDeAto.Itens(cronograma, Etapas(), tipos);
+
+        itens.Should().ContainSingle(static item => item.Codigo == "cronograma_tipo_de_ato_com_versao_vigente" && !item.Ok);
+    }
+
     private const string TipoSemCatalogo = "TIPO_FORA_DO_CATALOGO";
 
     private static readonly TiposDeAtoUnicosPorObjeto Catalogo = TiposDeAtoUnicosPorObjeto.ParaChecklist(
@@ -50,8 +61,7 @@ public sealed class ConferenciaDosTiposSemVersaoVigenteTests
 
         string mensagem = ConferenciaDosTiposDeAto.ConferirTiposSemVersaoVigente(cronograma, Etapas(), Catalogo).Single().Error.Message;
 
-        mensagem.Should().Be("O tipo de ato declarado no item não tem versão vigente no catálogo de Publicações, e a publicação congela a classificação de cada tipo declarado.");
-        mensagem.Should().NotContain(TipoSemCatalogo);
+        mensagem.Should().Be("O tipo de ato declarado no item não tem versão vigente no catálogo de Publicações. Escolha um tipo com versão vigente ou peça a atualização do catálogo.");
     }
 
     [Fact(DisplayName = "O tipo com versão vigente não é recusado")]

@@ -38,7 +38,7 @@ internal static class CadastrosDeTeste
 
     /// <summary>Os cadastros padrão, com os motivos que cobrem as decisões que o processo declara.</summary>
     public static CadastrosDaConfiguracao Para(ProcessoSeletivo processo) =>
-        Com(motivosEscolhidos: MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo)).ComRegrasDo(processo);
+        Com(tiposDeAtoUnicos: TiposDeAtoUnicosDeTeste.Do(processo), motivosEscolhidos: MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo)).ComRegrasDo(processo);
 
     /// <summary>Usa as referências do processo como regras vigentes nos testes de outras causas.</summary>
     public static CadastrosDaConfiguracao ComRegrasDo(this CadastrosDaConfiguracao cadastros, ProcessoSeletivo processo, string? regraAusente = null)
@@ -47,7 +47,8 @@ internal static class CadastrosDeTeste
             .Where(r => r.Codigo != regraAusente)
             .DistinctBy(r => (r.Codigo, r.Versao))
             .ToDictionary(r => (r.Codigo, r.Versao), r => new RegraDoCatalogoCitada(default, r, default));
-        return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
+        return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade,
+            ReferenceEquals(cadastros.TiposDeAtoUnicos, TiposDeAtoUnicosDeTeste.Nenhum) ? TiposDeAtoUnicosDeTeste.Do(processo) : cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
         { Regras = regras, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, NomesDasFases = cadastros.NomesDasFases, CatalogoDosDados = cadastros.CatalogoDosDados, DadosParaOpcoes = cadastros.DadosParaOpcoes };
     }

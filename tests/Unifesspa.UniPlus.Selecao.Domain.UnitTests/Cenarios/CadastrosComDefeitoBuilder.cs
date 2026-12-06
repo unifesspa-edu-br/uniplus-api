@@ -25,6 +25,11 @@ internal sealed class CadastrosComDefeitoBuilder
     private CadastrosComDefeitoBuilder(ProcessoSeletivo processo)
     {
         _processo = processo;
+        TiposDeAtoUnicosPorObjeto tipos = TiposDeAtoUnicosDeTeste.Do(processo);
+        foreach (DeclaracaoDeAto declaracao in Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma.TiposDeAtoDoCronograma.DeclaracoesDeAtos(processo.Declaracao()))
+        {
+            _classificacoes[declaracao.AtoCodigo] = tipos.ClassificacaoDe(declaracao.AtoCodigo)!;
+        }
         _corretores = CorretoresDeTeste.DoProcesso(processo);
         _motivos = MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo);
     }
@@ -56,6 +61,9 @@ internal sealed class CadastrosComDefeitoBuilder
 
         return this;
     }
+
+    internal CadastrosComDefeitoBuilder ComAtoSemClassificacaoDeResultado(string codigoDoAto) =>
+        Classificar(codigoDoAto, new ClassificacaoDoTipoDeAto(EhResultado: false, CongelaConfiguracao: false));
 
     internal CadastrosComDefeitoBuilder ComAtoDeResultadoSemPapel(string codigoDoAto) =>
         Classificar(codigoDoAto, new ClassificacaoDoTipoDeAto(EhResultado: true, CongelaConfiguracao: false));

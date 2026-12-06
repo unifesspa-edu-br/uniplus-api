@@ -481,7 +481,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         ArgumentNullException.ThrowIfNull(regrasDerivacao);
 
         return Editar(
-            () => RegrasDaColeta.ConferirDerivacoes(Declaracao(), regrasDerivacao).Com(regrasDerivacao),
+            () => RegrasDaColeta.ConferirDerivacoes(Declaracao(), regrasDerivacao, static posicao => $"[{posicao}].codigoDado").Com(regrasDerivacao),
             novas => Substituir(_regrasDerivacao, novas));
     }
 
