@@ -35,7 +35,7 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
         ArgumentNullException.ThrowIfNull(declaracao);
         List<FieldError> erros = [.. declaracao.Recusas()];
         if (Situacao == SituacaoDoModeloDeDocumento.Ativo && declaracao.TipoDeDocumentoId is { } tipo && tipo != Guid.Empty && tipo != TipoDeDocumentoId)
-            erros.Add(new("tipoDeDocumentoId", Erro(ModeloDeDocumentoDoCadastroErrorCodes.TipoDeModeloAtivoNaoMuda, "O tipo de documento só pode mudar com o modelo inativo.")));
+            erros.Add(new("tipoDeDocumentoId", Erro(ModeloDeDocumentoDoCadastroErrorCodes.TipoDeModeloAtivoNaoMuda, "O tipo de documento só pode mudar com o modelo inativo. Inative o modelo antes.")));
         if (erros.Count > 0) return Result.ValidationFailure(erros);
         Aplicar(declaracao);
         return Result.Success();
@@ -86,7 +86,7 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
         ArgumentNullException.ThrowIfNull(clock);
         if (!_arquivos.Contains(arquivo) || arquivo.Situacao != SituacaoDoArquivoDoModelo.Confirmado) return Result.Failure(StatusInvalido);
         if (Situacao == SituacaoDoModeloDeDocumento.Ativo && _arquivos.Count(a => a.Situacao == SituacaoDoArquivoDoModelo.Confirmado) == 1)
-            return Result.Failure(Erro(ModeloDeDocumentoDoCadastroErrorCodes.UltimoArquivoDeModeloAtivo, "Inative o modelo antes de retirar seu único arquivo."));
+            return Result.Failure(Erro(ModeloDeDocumentoDoCadastroErrorCodes.UltimoArquivoDeModeloAtivo, "Não é possível retirar o único arquivo de um modelo ativo. Inative o modelo antes de retirá-lo."));
         arquivo.Retirar(clock);
         return Result.Success();
     }
@@ -105,7 +105,7 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
         TipoDeDocumentoId = d.TipoDeDocumentoId!.Value;
     }
 
-    internal static DomainError StatusInvalido { get; } = Erro(ModeloDeDocumentoDoCadastroErrorCodes.StatusInvalidoParaConfirmacao, "Só um envio pendente pode ser confirmado.");
-    private static DomainError FormatoJaExiste { get; } = Erro(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo, "Este modelo já tem um arquivo confirmado neste formato.");
+    internal static DomainError StatusInvalido { get; } = Erro(ModeloDeDocumentoDoCadastroErrorCodes.StatusInvalidoParaConfirmacao, "Só um envio pendente pode ser confirmado. Este já foi confirmado ou retirado.");
+    private static DomainError FormatoJaExiste { get; } = Erro(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo, "Este modelo já tem um arquivo confirmado neste formato. Retire o arquivo atual antes de enviar outro do mesmo formato.");
     private static DomainError Erro(string codigo, string mensagem) => new(codigo, mensagem);
 }

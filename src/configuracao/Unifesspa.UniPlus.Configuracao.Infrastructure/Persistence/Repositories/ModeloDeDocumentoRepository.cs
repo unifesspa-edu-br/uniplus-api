@@ -3,12 +3,10 @@ namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Repositories
 using System.Linq.Expressions;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-
-using Npgsql;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
+using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
 using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
@@ -20,6 +18,13 @@ public sealed class ModeloDeDocumentoRepository(UniPlusDbContext context) : IMod
 {
     private readonly UniPlusDbContext _context = context ?? throw new ArgumentNullException(nameof(context));
     private DbSet<ArquivoDoModeloDeDocumento> Arquivos => _context.Set<ArquivoDoModeloDeDocumento>();
+
+    public async Task<IReadOnlyDictionary<Guid, TipoDocumento>> ObterTiposAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        await _context.TiposDocumento.IgnoreQueryFilters().AsNoTracking().Where(t => ids.Contains(t.Id))
+            .ToDictionaryAsync(t => t.Id, cancellationToken).ConfigureAwait(false);
+
+    public Task<ModeloDeDocumento?> ObterPorIdParaLeituraAsync(Guid id, CancellationToken cancellationToken) =>
+        _context.ModelosDeDocumentoDoCadastro.AsNoTracking().Include(m => m.Arquivos).FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
 
     public Task<ModeloDeDocumento?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken) =>
         _context.ModelosDeDocumentoDoCadastro.Include(m => m.Arquivos).FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
@@ -33,8 +38,11 @@ public sealed class ModeloDeDocumentoRepository(UniPlusDbContext context) : IMod
     public Task<bool> TipoDeDocumentoExisteAsync(Guid tipoId, CancellationToken cancellationToken) =>
         _context.TiposDocumento.AnyAsync(t => t.Id == tipoId, cancellationToken);
 
-    public Task<bool> ExisteModeloDoTipoAsync(Guid tipoId, CancellationToken cancellationToken) =>
-        _context.ModelosDeDocumentoDoCadastro.AnyAsync(m => m.TipoDeDocumentoId == tipoId, cancellationToken);
+    public async Task AdicionarArquivoAsync(ArquivoDoModeloDeDocumento arquivo, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(arquivo);
+        await Arquivos.AddAsync(arquivo, cancellationToken).ConfigureAwait(false);
+    }
 
     public async Task AdicionarAsync(ModeloDeDocumento modelo, CancellationToken cancellationToken)
     {
@@ -56,32 +64,6 @@ public sealed class ModeloDeDocumentoRepository(UniPlusDbContext context) : IMod
         OrderedKeysetPage<ModeloOrdenado> page = await OrderedKeysetCursor.ApplyAsync(linhas, ordem, afterSortKey, afterId, limit, direction, cancellationToken).ConfigureAwait(false);
         return ([.. page.Items.Select(m => m.Entidade)], page.Previous, page.Next);
     }
-
-    public async Task<bool> TentarReivindicarConfirmacaoAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        IDbContextTransaction? transacao = _context.Database.CurrentTransaction;
-        if (transacao is not null) await transacao.CreateSavepointAsync("confirmacao_modelo", cancellationToken).ConfigureAwait(false);
-        bool reivindicado = await TentarAtualizarAsync(id, transacao, cancellationToken).ConfigureAwait(false);
-        if (transacao is not null) await transacao.ReleaseSavepointAsync("confirmacao_modelo", cancellationToken).ConfigureAwait(false);
-        return reivindicado;
-    }
-
-    private async Task<bool> TentarAtualizarAsync(Guid id, IDbContextTransaction? transacao, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await ReivindicarAsync(id, cancellationToken).ConfigureAwait(false) == 1;
-        }
-        catch (PostgresException e) when (e.SqlState == "23505" && e.ConstraintName == RestricoesDoBanco.ArquivoDoModeloFormatoConfirmado)
-        {
-            if (transacao is not null) await transacao.RollbackToSavepointAsync("confirmacao_modelo", cancellationToken).ConfigureAwait(false);
-            return false;
-        }
-    }
-
-    private Task<int> ReivindicarAsync(Guid id, CancellationToken cancellationToken) =>
-        Arquivos.Where(a => a.Id == id && a.Situacao == SituacaoDoArquivoDoModelo.Pendente)
-            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Situacao, SituacaoDoArquivoDoModelo.Confirmado), cancellationToken);
 
     public async Task<IReadOnlyList<ArquivoPendenteVencido>> ListarPendentesVencidosAsync(DateTimeOffset agora, int limite, CancellationToken cancellationToken = default)
     {
