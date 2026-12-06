@@ -15,46 +15,49 @@ internal static class RegrasDasModalidadesNasOfertas
     /// a que se soma às cotas, que não a cita. A cópia que não a tem não veio do cadastro como ele é
     /// hoje, e a distribuição de vagas tem de ser gravada de novo.
     /// </summary>
-    internal static DomainError? RegraIncoerenteComANatureza(IEnumerable<ConfiguracaoDistribuicaoVagas> distribuicaoVagas) =>
-        distribuicaoVagas
-            .SelectMany(static d => d.Modalidades)
-            .FirstOrDefault(static m => m.NaturezaLegal switch
-            {
-                NaturezaLegalModalidade.CotaReservada => !OpcaoPelasCotasDaLei.TodaClausulaExige(m.RegraDeAplicabilidade, optou: true),
-                NaturezaLegalModalidade.AcaoAfirmativa => !OpcaoPelasCotasDaLei.RegraTemAFormaDaAcaoAfirmativa(m.Codigo, m.RegraDeAplicabilidade),
-                _ => false,
-            }) is { } incoerente
-            ? new DomainError(
+    internal static IReadOnlyList<FieldError> RegraIncoerenteComANatureza(IEnumerable<ConfiguracaoDistribuicaoVagas> distribuicaoVagas) =>
+        [.. Ocorrencias(distribuicaoVagas).Where(static ocorrencia => IncoerenteComANatureza(ocorrencia.Modalidade))
+            .DistinctBy(static ocorrencia => ocorrencia.Modalidade.Codigo, StringComparer.Ordinal)
+            .Select(static ocorrencia => new FieldError(ocorrencia.Campo, new DomainError(
                 ProcessoSeletivoErrorCodes.RegraIncoerenteComANatureza,
-                $"A regra de aplicabilidade da modalidade {incoerente.Codigo} não tem a forma que a natureza dela pede; grave a distribuição de vagas de novo para copiar a regra do cadastro.")
-            : null;
+                $"A regra de aplicabilidade da modalidade {ocorrencia.Modalidade.CodigoENome} não tem a forma que a natureza dela pede. Grave a distribuição de vagas de novo para copiar a regra do cadastro.")))];
 
-    /// <summary>
-    /// A cópia cujo remanejamento não é o que a natureza pede não veio do cadastro como ele é hoje:
-    /// a distribuição de vagas tem de ser gravada de novo.
-    /// </summary>
-    internal static DomainError? RemanejamentoIncoerenteComANatureza(IEnumerable<ConfiguracaoDistribuicaoVagas> distribuicaoVagas) =>
-        distribuicaoVagas
-            .SelectMany(static d => d.Modalidades)
-            .FirstOrDefault(static m => !ModalidadeSelecionada.RemanejamentoCoerenteComANatureza(m.NaturezaLegal, m.RegraRemanejamento)) is { } incoerente
-            ? new DomainError(
+    private static bool IncoerenteComANatureza(ModalidadeSelecionada modalidade) => modalidade.NaturezaLegal switch
+    {
+        NaturezaLegalModalidade.CotaReservada => !OpcaoPelasCotasDaLei.TodaClausulaExige(modalidade.RegraDeAplicabilidade, optou: true),
+        NaturezaLegalModalidade.AcaoAfirmativa => !OpcaoPelasCotasDaLei.RegraTemAFormaDaAcaoAfirmativa(modalidade.Codigo, modalidade.RegraDeAplicabilidade),
+        _ => false,
+    };
+
+    /// <summary>A cópia cujo remanejamento não corresponde à natureza exige nova gravação da distribuição.</summary>
+    internal static IReadOnlyList<FieldError> RemanejamentoIncoerenteComANatureza(IEnumerable<ConfiguracaoDistribuicaoVagas> distribuicaoVagas) =>
+        [.. Ocorrencias(distribuicaoVagas)
+            .Where(static ocorrencia => !ModalidadeSelecionada.RemanejamentoCoerenteComANatureza(ocorrencia.Modalidade.NaturezaLegal, ocorrencia.Modalidade.RegraRemanejamento))
+            .DistinctBy(static ocorrencia => ocorrencia.Modalidade.Codigo, StringComparer.Ordinal)
+            .Select(static ocorrencia => new FieldError(ocorrencia.Campo, new DomainError(
                 ProcessoSeletivoErrorCodes.RemanejamentoIncoerenteComANatureza,
-                $"A regra de remanejamento da modalidade {incoerente.Codigo} não é a que a natureza dela pede; grave a distribuição de vagas de novo para copiar o remanejamento do cadastro.")
-            : null;
+                $"O remanejamento da modalidade {ocorrencia.Modalidade.CodigoENome} não é o que a natureza dela pede. Grave a distribuição de vagas de novo para copiar o remanejamento do cadastro.")))];
 
-    /// <summary>
-    /// A modalidade tem uma regra de aplicabilidade só no processo, porque é dela que sai quem
-    /// concorre a ela (ADR-0144). A gravação e a publicação recusam cópias diferentes.
-    /// </summary>
-    internal static DomainError? RegraDeAplicabilidadeDivergenteEntreOfertas(IEnumerable<ConfiguracaoDistribuicaoVagas> distribuicaoVagas) =>
-        RegraDeAplicabilidadeDivergente(distribuicaoVagas.SelectMany(static d => d.Modalidades));
+    /// <summary>A modalidade tem uma regra de aplicabilidade só no processo, pois dela sai quem concorre a ela.</summary>
+    internal static IReadOnlyList<FieldError> RegraDeAplicabilidadeDivergenteEntreOfertas(IEnumerable<ConfiguracaoDistribuicaoVagas> distribuicaoVagas) =>
+        RecusasDeAplicabilidadeDivergente(Ocorrencias(distribuicaoVagas));
 
     internal static DomainError? RegraDeAplicabilidadeDivergente(IEnumerable<ModalidadeSelecionada> modalidades) =>
-        modalidades.GroupBy(static m => m.Codigo, StringComparer.Ordinal)
-            .FirstOrDefault(static grupo => grupo.Skip(1).Any(m => !m.RegraDeAplicabilidade.MesmoConteudo(grupo.First().RegraDeAplicabilidade)))
-            is { } divergente
-            ? new DomainError(
+        PrimeiraRecusa(RecusasDeAplicabilidadeDivergente(modalidades.Select(static (modalidade, posicao) => new ModalidadeNaOferta(0, posicao, modalidade))));
+
+    internal static DomainError? PrimeiraRecusa(IReadOnlyList<FieldError> recusas) => recusas.Count == 0 ? null : recusas[0].Error;
+
+    private static IReadOnlyList<FieldError> RecusasDeAplicabilidadeDivergente(IEnumerable<ModalidadeNaOferta> ocorrencias) =>
+        [.. ocorrencias.GroupBy(static ocorrencia => ocorrencia.Modalidade.Codigo, StringComparer.Ordinal)
+            .Select(static grupo => grupo.Skip(1).FirstOrDefault(ocorrencia =>
+                !ocorrencia.Modalidade.RegraDeAplicabilidade.MesmoConteudo(grupo.First().Modalidade.RegraDeAplicabilidade)))
+            .OfType<ModalidadeNaOferta>()
+            .OrderBy(static ocorrencia => ocorrencia.Oferta).ThenBy(static ocorrencia => ocorrencia.Posicao)
+            .Select(static ocorrencia => new FieldError(ocorrencia.Campo, new DomainError(
                 ProcessoSeletivoErrorCodes.RegraDeAplicabilidadeDivergente,
-                $"A modalidade {divergente.Key} foi copiada com regras de aplicabilidade diferentes em ofertas do processo; grave a distribuição de vagas de novo.")
-            : null;
+                $"A modalidade {ocorrencia.Modalidade.CodigoENome} foi gravada com regras de aplicabilidade diferentes entre cursos. Grave a distribuição de vagas de novo para todos os cursos.")))];
+
+    internal static IEnumerable<ModalidadeNaOferta> Ocorrencias(IEnumerable<ConfiguracaoDistribuicaoVagas> distribuicaoVagas) =>
+        distribuicaoVagas.SelectMany(static (oferta, indice) => oferta.Modalidades.Select(
+            (modalidade, posicao) => new ModalidadeNaOferta(indice, posicao, modalidade)));
 }
