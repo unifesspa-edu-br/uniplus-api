@@ -15,6 +15,7 @@
       "configuracao:dados-candidato:manter",
       "configuracao:locais-oferta:manter",
       "configuracao:modalidades:manter",
+      "configuracao:modelos-documento:manter",
       "configuracao:modelos-formulario:consultar",
       "configuracao:modelos-formulario:manter",
       "configuracao:ofertas-curso:manter",
