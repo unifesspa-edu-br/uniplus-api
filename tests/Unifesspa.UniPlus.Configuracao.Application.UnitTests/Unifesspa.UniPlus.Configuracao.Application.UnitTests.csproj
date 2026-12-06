@@ -32,6 +32,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../../src/configuracao/Unifesspa.UniPlus.Configuracao.API/Errors/ModeloDeDocumentoErrorMappings.cs" Link="ModeloDeDocumentoErrorMappings.cs" />
     <Compile Include="../Shared/ResultadoDeTeste.cs" Link="ResultadoDeTeste.cs" />
     <Compile Include="../Shared/AvaliacaoDasEtapasDeTeste.cs" Link="AvaliacaoDasEtapasDeTeste.cs" />
     <Compile Include="../Shared/ItemDoModeloDeTeste.cs" Link="ItemDoModeloDeTeste.cs" />
@@ -49,6 +50,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="../../contracts/descricoes-de-erros.json" Link="contracts/descricoes-de-erros.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../seeds/seed-calendario-dias-uteis.json" Link="seeds/seed-calendario-dias-uteis.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
