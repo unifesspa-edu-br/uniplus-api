@@ -44,7 +44,7 @@ public sealed class ProcessoSeletivoProtecaoDasExigenciasTests
 
         pendencia.Should().NotBeNull();
         pendencia!.Code.Should().Be(ProcessoSeletivoErrorCodes.ExigenciaMenosProtegidaQueDadoComprovado);
-        pendencia.Message.Should().Contain("ATESTADO_SIMPLES").And.NotContain(DadoSensivel);
+        pendencia.Message.Should().Be($"A exigência do tipo de documento 'ATESTADO_SIMPLES' (ATESTADO_SIMPLES) é PESSOAL e comprova o dado '{DadoSensivel}', que é SENSIVEL. Exija um tipo de documento com ao menos essa proteção ou retire o dado da exigência.");
         ChecklistDeConformidade.AvaliarConformidade(processo.Declaracao(), CadastrosDeTeste.Para(processo))
             .Should().Contain(i => !i.Ok && i.Codigo == "exigencia_menos_protegida_que_dado_comprovado");
     }
@@ -62,7 +62,7 @@ public sealed class ProcessoSeletivoProtecaoDasExigenciasTests
     {
         ProcessoSeletivo processo = Processo(f => ExigenciaComBaseLegal(f, "DECLARACAO_RENDA_E_SAUDE", ClassificacaoDeProtecao.Pessoal, [DadoPessoal, DadoSensivel]));
 
-        Pendencia(processo, ComCatalogo)!.Message.Should().NotContain(DadoSensivel).And.NotContain(DadoPessoal);
+        Pendencia(processo, ComCatalogo)!.Message.Should().Contain(DadoSensivel).And.NotContain(DadoPessoal);
         VermelhosDoPainel(processo, ComCatalogo).Should().Contain("exigencia_menos_protegida_que_dado_comprovado");
     }
 

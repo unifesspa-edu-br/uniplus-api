@@ -62,6 +62,17 @@ public sealed class RecusasDaProtecaoDasExigenciasTests
     }
 
     [Fact]
+    public void ProtecaoInsuficiente_TipoDeDocumentoLongo_MostraCodigoENomeInteiros()
+    {
+        string tipo = new('A', 45);
+        ProcessoSeletivo processo = Processo(f => Exigencia(f, tipo, ClassificacaoDeProtecao.Pessoal, [DadoSensivel]));
+        FieldError causa = ProtecaoDasExigencias.RecusasDaProtecaoDasExigencias(processo.Declaracao(), ComCatalogo).Single();
+        causa.Error.Message.Should().Be($"A exigência do tipo de documento '{tipo}' ({tipo}) é PESSOAL "
+            + $"e comprova o dado '{DadoSensivel}', que é SENSIVEL. "
+            + "Exija um tipo de documento com ao menos essa proteção ou retire o dado da exigência.");
+    }
+
+    [Fact]
     public void UnicoDadoForaDoProcesso_NaoGeraOutraRecusaDeProtecao()
     {
         ProcessoSeletivo processo = Processo(f => Exigencia(f, "TIPO_A", ClassificacaoDeProtecao.Publico, ["FORA"]));
