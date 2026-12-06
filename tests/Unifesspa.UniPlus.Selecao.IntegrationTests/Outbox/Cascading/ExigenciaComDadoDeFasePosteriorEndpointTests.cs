@@ -132,7 +132,7 @@ public sealed class ExigenciaComDadoDeFasePosteriorEndpointTests(CascadingFixtur
                     .ComRotulo("Elegível")
                     .ComObrigatoriedade(Obrigatoriedade.Sempre)
                     .NaSecao(FormularioDeTeste.Secao)
-                    .Construir()])
+                    .Construir()], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
     }
 }

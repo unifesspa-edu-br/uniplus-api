@@ -126,7 +126,7 @@ public sealed class AplicarModeloFormularioDocumentosExigidosTests
         _cenario.DeclararAtendimentoEspecializado();
         _cenario.Processo.DefinirDocumentosExigidosNosFormulariosMinimos([RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaMantida(), 0).Value!]).IsSuccess.Should().BeTrue();
         _cenario.Processo.DefinirFormulario(
-                FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Habilitacao, inscricao.Id), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao))
+                FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Habilitacao, inscricao.Id), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(ModeloComDocumentos(DocumentoDoModelo("LAUDO_MEDICO", "PCD")));

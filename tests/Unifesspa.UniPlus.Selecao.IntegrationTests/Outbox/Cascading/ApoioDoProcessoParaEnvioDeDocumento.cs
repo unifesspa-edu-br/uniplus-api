@@ -107,7 +107,7 @@ internal sealed class ApoioDoProcessoParaEnvioDeDocumento(Unifesspa.UniPlus.Sele
         processo.DefinirFormularioSemConjuntoBasico(FormulariosDoProcessoDeTeste.Habilitacao, faseId, false);
         DadoColetado dado = DadoColetadoDeTeste.Coletando("DADO_DA_HABILITACAO", 0).DeTexto("LIVRE")
             .ComObrigatoriedade(Obrigatoriedade.Sempre).NaSecao(FormularioDeTeste.Secao).Construir();
-        processo.DefinirDadosColetados(FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Habilitacao), [dado])
+        processo.DefinirDadosColetados(FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Habilitacao), [dado], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
         processo.FormularioDoCodigo(FormulariosDoProcessoDeTeste.Habilitacao)!.DeclararPrazoDeEnvio(
             new JanelaDeTempo(null, new DateTimeOffset(2027, 3, 10, 23, 59, 0, TimeSpan.Zero)));

@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -15,21 +16,19 @@ public static class RegrasDaColeta
 {
     internal static Result<MudancaDaConfiguracao> Planejar(
         ConfiguracaoDeclarada configuracao,
-        CodigoDoFormulario codigo,
-        IReadOnlyList<DadoColetado> dadosColetados,
-        IReadOnlyList<GrupoColetado>? grupos)
+        CodigoDoFormulario codigo, IReadOnlyList<DadoColetado> dadosColetados,
+        IReadOnlyList<GrupoColetado>? grupos, CatalogoDosDadosCitados catalogo)
     {
+        ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(codigo);
 
         if (configuracao.Coleta.FormularioDe(codigo) is not { } formulario)
-        {
             return Result<MudancaDaConfiguracao>.Failure(RegrasDosFormularios.FormularioNaoEncontrado());
-        }
 
         // Sem grupos informados, os do formulário ficam como estão.
         IReadOnlyList<GrupoColetado> gruposFinais = grupos ?? [.. configuracao.Coleta.GruposDo(formulario)];
-        Result conferencia = ConferirDadosColetados(configuracao, formulario, dadosColetados, gruposFinais);
+        Result conferencia = ConferirDadosColetados(configuracao, formulario, dadosColetados, gruposFinais, catalogo);
         return conferencia.IsFailure
             ? Result<MudancaDaConfiguracao>.ValidationFailure(conferencia.Errors)
             : Result<MudancaDaConfiguracao>.Success(PlanejarTroca(configuracao, formulario, dadosColetados, gruposFinais));
@@ -166,14 +165,13 @@ public static class RegrasDaColeta
     /// </summary>
     internal static Result ConferirDadosColetados(
         ConfiguracaoDeclarada configuracao,
-        FormularioProcesso formulario, IReadOnlyList<DadoColetado> dadosColetados, IReadOnlyList<GrupoColetado> grupos)
+        FormularioProcesso formulario, IReadOnlyList<DadoColetado> dadosColetados, IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo)
     {
+        ArgumentNullException.ThrowIfNull(catalogo);
         Result forma = ConferirForma(configuracao, formulario, dadosColetados, grupos);
         if (forma.IsFailure) return forma;
-        Result grafo = ConferirGrafo(configuracao, formulario, dadosColetados, grupos);
-        if (grafo.IsFailure) return grafo;
-        if (CitacoesDosFormularios.CitacaoQueFicariaOrfa(configuracao, formulario, dadosColetados) is { } orfa)
-            return Result.Failure(orfa);
+        Result citacoes = ConferirCitacoes(configuracao, formulario, dadosColetados, grupos, catalogo);
+        if (citacoes.IsFailure) return citacoes;
         UnicidadeEntreFormularios unicidade = new(configuracao, formulario, dadosColetados, grupos);
         Result codigos = unicidade.ConferirCodigos();
         if (codigos.IsFailure) return codigos;
@@ -194,12 +192,26 @@ public static class RegrasDaColeta
         return Result.Success();
     }
 
-    private static Result ConferirGrafo(
-        ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos)
+    private static Result ConferirCitacoes(
+        ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<DadoColetado> dados,
+        IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo)
     {
-        HashSet<string> daInscricao = configuracao.EhDaInscricao(formulario.Declarado)
-            ? new(StringComparer.Ordinal) : configuracao.DadosDaInscricao();
-        return CitacoesDosFormularios.ValidarGrafoDeDados(formulario.Paginas, dados, grupos, daInscricao,
-            CitacoesDosFormularios.DependenciasDasDerivacoes(configuracao)) is { } erro ? Result.Failure(erro) : Result.Success();
+        IReadOnlyList<FieldError> fase = ConferenciaDaFaseDosDadosCalculados.Conferir(
+            ConhecimentoDosDados.Da(configuracao, catalogo), ColetaDoFormulario.DosItens(formulario.Declarado, dados, grupos));
+        if (fase.Count > 0) return Result.ValidationFailure(fase);
+        Result grafo = ConferirGrafo(configuracao, formulario, dados, grupos, catalogo);
+        if (grafo.IsFailure) return grafo;
+        return CitacoesDosFormularios.CitacaoQueFicariaOrfa(configuracao, formulario, dados, catalogo) is { } orfa
+            ? Result.Failure(orfa) : Result.Success();
+    }
+
+    private static Result ConferirGrafo(
+        ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<DadoColetado> dados,
+        IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo)
+    {
+        Dictionary<string, IReadOnlyCollection<string>> derivacoes = CitacoesDosFormularios.DependenciasDasDerivacoes(configuracao, catalogo);
+        HashSet<string> citaveis = CitacoesDosFormularios.CitaveisComOsDadosCalculados(configuracao, formulario.Declarado, catalogo, derivacoes);
+        return CitacoesDosFormularios.ValidarGrafoDeDados(formulario.Paginas, dados, grupos, citaveis,
+            derivacoes) is { } erro ? Result.Failure(erro) : Result.Success();
     }
 }

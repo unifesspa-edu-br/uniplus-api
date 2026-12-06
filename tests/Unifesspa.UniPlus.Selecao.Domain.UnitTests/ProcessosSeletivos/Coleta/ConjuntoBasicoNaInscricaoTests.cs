@@ -33,11 +33,11 @@ public sealed class ConjuntoBasicoNaInscricaoTests
     ];
 
     private void DefinirSemDadosBasicos(string codigo) =>
-        _processo.DefinirFormulario(Declarado(codigo, FaseDaInscricao), null, PaginasSemDadosBasicos()).IsSuccess.Should().BeTrue();
+        _processo.DefinirFormulario(Declarado(codigo, FaseDaInscricao), null, PaginasSemDadosBasicos(), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
 
     private void ReterSomenteFormulariosSemDadosBasicos(params string[] codigos)
     {
-        _processo.RemoverFormulario(CodigoDoFormulario.Criar(FormularioDeTeste.CodigoDaInscricao).Value!).IsSuccess.Should().BeTrue();
+        _processo.RemoverFormulario(CodigoDoFormulario.Criar(FormularioDeTeste.CodigoDaInscricao).Value!, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
         foreach (string codigo in codigos)
         {
             DefinirSemDadosBasicos(codigo);

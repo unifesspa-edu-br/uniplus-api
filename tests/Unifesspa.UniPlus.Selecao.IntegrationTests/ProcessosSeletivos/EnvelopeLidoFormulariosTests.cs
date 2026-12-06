@@ -118,9 +118,9 @@ public sealed class EnvelopeLidoFormulariosTests
         processo.DefinirCronogramaFases([.. processo.CronogramaFases, habilitacao], [])
             .IsSuccess.Should().BeTrue();
         CodigoDoFormulario codigo = FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Habilitacao);
-        processo.DefinirFormulario(FormulariosDoProcessoDeTeste.Declarado(FormulariosDoProcessoDeTeste.Habilitacao, habilitacao.Id, obrigatorio: true), "Habilitação", FormulariosDoProcessoDeTeste.PaginasSemConjuntoBasico())
+        processo.DefinirFormulario(FormulariosDoProcessoDeTeste.Declarado(FormulariosDoProcessoDeTeste.Habilitacao, habilitacao.Id, obrigatorio: true), "Habilitação", FormulariosDoProcessoDeTeste.PaginasSemConjuntoBasico(), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
-        processo.DefinirDadosColetados(codigo, [CertificadoEmitidoSeCorOuRacaPreta()]).IsSuccess.Should().BeTrue();
+        processo.DefinirDadosColetados(codigo, [CertificadoEmitidoSeCorOuRacaPreta()], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
         processo.DefinirTermosDoFormulario(codigo, [ExemploDeProcessoSeletivoEntrada.Termo("VERACIDADE", 0)], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
     }

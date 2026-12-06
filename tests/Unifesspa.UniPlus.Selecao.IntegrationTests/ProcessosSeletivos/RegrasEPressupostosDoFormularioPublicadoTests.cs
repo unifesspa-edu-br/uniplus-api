@@ -201,7 +201,7 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
     {
         FaseCronograma habilitacao = FaseDeHabilitacaoDepoisDasDemais(processo);
         processo.DefinirCronogramaFases([.. processo.CronogramaFases, habilitacao], []).IsSuccess.Should().BeTrue();
-        processo.DefinirFormulario(FormulariosDoProcessoDeTeste.Declarado(FormulariosDoProcessoDeTeste.Habilitacao, habilitacao.Id, obrigatorio: true), "Habilitação", FormulariosDoProcessoDeTeste.PaginasSemConjuntoBasico())
+        processo.DefinirFormulario(FormulariosDoProcessoDeTeste.Declarado(FormulariosDoProcessoDeTeste.Habilitacao, habilitacao.Id, obrigatorio: true), "Habilitação", FormulariosDoProcessoDeTeste.PaginasSemConjuntoBasico(), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
         processo.DefinirReferenciaTemporalDados(
             ReferenciaTemporalDados.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 31), null).Value!)
@@ -216,7 +216,7 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
             [
                 ItemDaHabilitacao("CERTIFICADO_EMITIDO", 0, "Certificado emitido", ExibicaoDeTeste.Quando("COR_RACA", Operador.Igual, "PRETA")),
                 ItemDaHabilitacao("DECLARACAO_MAIORIDADE", 1, "Declaração de maioridade", ExibicaoDeTeste.Quando("FAIXA_ETARIA", Operador.MaiorIgual, 18)),
-            ]);
+            ], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
         itens.IsSuccess.Should().BeTrue(itens.Error?.Message);
     }
 

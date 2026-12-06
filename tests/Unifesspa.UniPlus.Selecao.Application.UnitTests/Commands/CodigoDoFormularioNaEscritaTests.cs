@@ -65,7 +65,7 @@ public sealed class CodigoDoFormularioNaEscritaTests
     public async Task Remover_CodigoForaDoFormato_RecusaOCodigo()
     {
         Result resultado = await RemoverFormularioCommandHandler.Handle(
-            new RemoverFormularioCommand(_processo.Id, "inscricao"), _repository, _unitOfWork, CancellationToken.None);
+            new RemoverFormularioCommand(_processo.Id, "inscricao"), _repository, _catalogo, _unitOfWork, CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(FormularioProcessoErrorCodes.NaoEncontrado);
         resultado.Error.Message.Should().NotContain("inscricao");
@@ -87,7 +87,7 @@ public sealed class CodigoDoFormularioNaEscritaTests
     public async Task Remover_FormularioInexistente_NaoRepeteOCodigo()
     {
         Result resultado = await RemoverFormularioCommandHandler.Handle(
-            new RemoverFormularioCommand(_processo.Id, "COMPLEMENTAR_X"), _repository, _unitOfWork, CancellationToken.None);
+            new RemoverFormularioCommand(_processo.Id, "COMPLEMENTAR_X"), _repository, _catalogo, _unitOfWork, CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(FormularioProcessoErrorCodes.NaoEncontrado);
         resultado.Error.Message.Should().NotContain("COMPLEMENTAR_X");

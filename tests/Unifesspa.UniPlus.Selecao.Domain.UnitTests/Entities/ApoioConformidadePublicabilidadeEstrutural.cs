@@ -188,7 +188,7 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
         }
 
         Result definido = processo.DefinirFormulario(
-            FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Habilitacao, processo.CronogramaFases.Single().Id), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao));
+            FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Habilitacao, processo.CronogramaFases.Single().Id), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
         definido.IsSuccess.Should().BeTrue(definido.Error?.Message);
     }
 
@@ -213,7 +213,7 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
     }
 
     internal static void RemoverFormularioDoRecurso(ProcessoSeletivo processo) =>
-        processo.RemoverFormulario(CodigoDoFormulario.Criar(FormularioDoRecurso).Value!).IsSuccess.Should().BeTrue();
+        processo.RemoverFormulario(CodigoDoFormulario.Criar(FormularioDoRecurso).Value!, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
 
     internal static void TrocarCronogramaComFormularioDoRecurso(
         ProcessoSeletivo processo, IReadOnlyList<FaseCronograma> fases, FaseCronograma faseDoRecurso)
@@ -227,7 +227,7 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
     {
         processo.DefinirFormulario(
             new FormularioDeclarado(CodigoDoFormulario.Criar(FormularioDoRecurso).Value!, fase.Id, false),
-            null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)).IsSuccess.Should().BeTrue();
+            null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
     }
 
     private static ProcessoSeletivo ProcessoVazioDaMatrizEstrutural(OrigemCandidatos origem) => ProcessoSeletivo.Criar(

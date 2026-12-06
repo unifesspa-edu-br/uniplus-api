@@ -86,9 +86,9 @@ public sealed class AplicarModeloFormularioEConjuntoBasicoTests
         FormularioProcesso inscricao = _cenario.Processo.Declaracao().Coleta.FormularioDe(CodigoDoFormulario.Criar(FormularioDeTeste.CodigoDaInscricao).Value!)!;
         CodigoDoFormulario complementar = CodigoDoFormulario.Criar("DADOS_COMPLEMENTARES").Value!;
         _cenario.Processo.DefinirFormulario(
-            new FormularioDeclarado(complementar, inscricao.FaseId, Obrigatorio: true), null, [.. PaginasDeDados()]).IsSuccess.Should().BeTrue();
+            new FormularioDeclarado(complementar, inscricao.FaseId, Obrigatorio: true), null, [.. PaginasDeDados()], itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
         _cenario.Processo.DefinirDadosColetados(
-            complementar, [DadoColetadoDeTeste.Como(DadoBooleanoJaColetado(dado, rotulo)).NaSecao(FormularioDeTeste.Secao).Construir()])
+            complementar, [DadoColetadoDeTeste.Como(DadoBooleanoJaColetado(dado, rotulo)).NaSecao(FormularioDeTeste.Secao).Construir()], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
         return complementar;
     }

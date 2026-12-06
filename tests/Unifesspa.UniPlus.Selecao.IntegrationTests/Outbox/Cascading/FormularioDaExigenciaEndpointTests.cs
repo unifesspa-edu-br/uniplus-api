@@ -233,7 +233,7 @@ public sealed class FormularioDaExigenciaEndpointTests
                     .ComRotulo("Bolsista")
                     .ComObrigatoriedade(Obrigatoriedade.Sempre)
                     .NaSecao(FormularioDeTeste.Secao)
-                    .Construir()])
+                    .Construir()], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
     }
 }

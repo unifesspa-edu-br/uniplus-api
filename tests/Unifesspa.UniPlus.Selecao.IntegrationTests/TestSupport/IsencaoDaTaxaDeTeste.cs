@@ -55,7 +55,7 @@ internal static class IsencaoDaTaxaDeTeste
                 .DoTipo(TipoDeCampo.SimOuNao)
                 .ComObrigatoriedade(Obrigatoriedade.Sempre)
                 .NaSecao(FormularioDeTeste.Secao)
-                .Construir()]);
+                .Construir()], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
         if (dados.IsFailure)
         {
             throw new InvalidOperationException($"Os dados do pedido de isenção de teste não puderam ser definidos: {dados.Error?.Message}");

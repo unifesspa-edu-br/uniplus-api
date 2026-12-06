@@ -157,7 +157,7 @@ public sealed class PrazosDeEnvioDosFormulariosTests
     {
         ProcessoSeletivo processo = ProcessoCom(PapelDoFormularioDeTeste.Habilitacao, null);
         JanelaDeTempo prazo = new(Inicio, Fim);
-        processo.DefinirFormulario(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Habilitacao, null), null, FormularioDeTeste.Paginas(), null, null, prazo).IsSuccess.Should().BeTrue();
+        processo.DefinirFormulario(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Habilitacao, null), null, FormularioDeTeste.Paginas(), null, null, prazo, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
         processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.PrazoDeEnvio.Should().Be(prazo);
     }
 

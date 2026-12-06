@@ -152,7 +152,7 @@ public sealed class ConformidadePublicabilidadeEstruturalCascataEReferenciaTempo
     private static void DefinirFormularioDeIsencaoNaFase(ProcessoSeletivo processo, Guid faseId)
     {
         Result definido = processo.DefinirFormulario(
-            FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.IsencaoTaxa, faseId), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa));
+            FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.IsencaoTaxa, faseId), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
         definido.IsSuccess.Should().BeTrue(definido.Error?.Message);
     }
 

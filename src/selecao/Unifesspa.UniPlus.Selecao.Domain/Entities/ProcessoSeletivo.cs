@@ -380,22 +380,23 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     /// <summary>Define o formulário do código declarado; o que nasce com <paramref name="itensDaCriacao"/> nasce com eles, numa operação só.</summary>
     public Result DefinirFormulario(
         FormularioDeclarado declarado, string? titulo, IReadOnlyList<PaginaDoFormulario> paginas,
-        IReadOnlyList<DadoColetado>? itensDaCriacao = null, ConsequenciaDoDescumprimento? consequenciaDaFaltaDeEnvio = null, JanelaDeTempo? prazoDeEnvio = null)
+        IReadOnlyList<DadoColetado>? itensDaCriacao, ConsequenciaDoDescumprimento? consequenciaDaFaltaDeEnvio, JanelaDeTempo? prazoDeEnvio, CatalogoDosDadosCitados catalogo)
     {
         ArgumentNullException.ThrowIfNull(declarado);
         ArgumentNullException.ThrowIfNull(paginas);
+        ArgumentNullException.ThrowIfNull(catalogo);
 
-        return Editar(
-            () => RegrasDosFormularios.PlanejarDefinicao(Declaracao(), declarado, titulo, paginas, itensDaCriacao, consequenciaDaFaltaDeEnvio, prazoDeEnvio),
-            Aplicar);
+        return Editar(() => RegrasDosFormularios.PlanejarDefinicao(Declaracao(), declarado, titulo, paginas, itensDaCriacao, catalogo),
+            plano => { plano.DeclararEnvio(consequenciaDaFaltaDeEnvio, prazoDeEnvio); Aplicar(plano); });
     }
 
     /// <summary>Remove o formulário do código, com os itens e os termos dele.</summary>
-    public Result RemoverFormulario(CodigoDoFormulario codigo)
+    public Result RemoverFormulario(CodigoDoFormulario codigo, CatalogoDosDadosCitados catalogo)
     {
+        ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(codigo);
 
-        return Editar(() => RegrasDosFormularios.PlanejarRemocao(Declaracao(), codigo), AplicarMudanca);
+        return Editar(() => RegrasDosFormularios.PlanejarRemocao(Declaracao(), codigo, catalogo), AplicarMudanca);
     }
 
     public Result AplicarModeloDeFormulario(CopiaDeModeloDeFormulario copia)
@@ -448,14 +449,13 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     /// formulário ficam como estão; a lista vazia os remove. Editável só em rascunho.
     /// </summary>
     public Result DefinirDadosColetados(
-        CodigoDoFormulario codigo,
-        IReadOnlyList<DadoColetado> dadosColetados,
-        IReadOnlyList<GrupoColetado>? grupos = null)
+        CodigoDoFormulario codigo, IReadOnlyList<DadoColetado> dadosColetados, CatalogoDosDadosCitados catalogo, IReadOnlyList<GrupoColetado>? grupos = null)
     {
+        ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(codigo);
         ArgumentNullException.ThrowIfNull(dadosColetados);
 
-        return Editar(() => RegrasDaColeta.Planejar(Declaracao(), codigo, dadosColetados, grupos), AplicarMudanca);
+        return Editar(() => RegrasDaColeta.Planejar(Declaracao(), codigo, dadosColetados, grupos, catalogo), AplicarMudanca);
     }
 
     /// <summary>Refaz a cópia dos itens, a das unidades das fases, a proteção das exigências e os nomes dos municípios de prova vindos do Geo, nessa ordem, antes de canonicalizar; a recusa dos itens deixa o resto como está.</summary>

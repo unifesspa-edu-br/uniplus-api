@@ -40,7 +40,7 @@ public sealed class RecusasDeFormularioSemEcoDoCodigoTests
     [Fact(DisplayName = "Gravar itens em formulário que o processo não tem recusa sem repetir o código")]
     public void DefinirItens_FormularioInexistente_NaoRepeteOCodigo() =>
         ConferirNaoEncontrado(ProcessoConformeFactory.Criar().DefinirDadosColetados(
-            CodigoDoFormulario.Criar(CodigoInexistente).Value!, [Item("A", 0)]));
+            CodigoDoFormulario.Criar(CodigoInexistente).Value!, [Item("A", 0)], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio));
 
     [Fact(DisplayName = "Gravar termos em formulário que o processo não tem recusa sem repetir o código")]
     public void DefinirTermos_FormularioInexistente_NaoRepeteOCodigo() =>
@@ -49,7 +49,7 @@ public sealed class RecusasDeFormularioSemEcoDoCodigoTests
 
     [Fact(DisplayName = "Remover formulário que o processo não tem recusa sem repetir o código")]
     public void RemoverFormulario_FormularioInexistente_NaoRepeteOCodigo() =>
-        ConferirNaoEncontrado(ProcessoConformeFactory.Criar().RemoverFormulario(CodigoDoFormulario.Criar(CodigoInexistente).Value!));
+        ConferirNaoEncontrado(ProcessoConformeFactory.Criar().RemoverFormulario(CodigoDoFormulario.Criar(CodigoInexistente).Value!, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio));
 
     [Fact(DisplayName = "O código do caminho fora do formato é recusado como formulário não encontrado, sem repetir o texto recebido")]
     public void CodigoDoCaminho_ForaDoFormato_NaoRepeteOTexto()

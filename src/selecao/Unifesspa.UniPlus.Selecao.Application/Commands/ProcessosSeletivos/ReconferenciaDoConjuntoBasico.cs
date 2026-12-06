@@ -76,7 +76,7 @@ internal static class ReconferenciaDoConjuntoBasico
 
         return montados.RecusasDoCadastro.Count > 0
             ? ConjuntoBasicoReconferido.Recusado(montados.RecusasDoCadastro, PlanoDoConjuntoBasico.Substituidos(configuracao, formulario))
-            : Planejar(configuracao, Montar(formulario, itens, grupos, paginas, montados.Itens), montados.RecusasDosItens, dadosJaColetados, posicao);
+            : Planejar(configuracao, Montar(formulario, itens, grupos, paginas, montados.Itens, contexto), montados.RecusasDosItens, dadosJaColetados, posicao);
     }
 
     private static ItensBasicosMontados MontarOsBasicos(
@@ -100,7 +100,7 @@ internal static class ReconferenciaDoConjuntoBasico
         IReadOnlyList<DadoColetadoInput> itens,
         IReadOnlyList<GrupoColetadoInput> grupos,
         IReadOnlyList<PaginaDoFormularioInput> paginas,
-        IReadOnlyList<DadoColetado> basicos)
+        IReadOnlyList<DadoColetado> basicos, ContextoDoCatalogo contexto)
     {
         PaginaDoFormularioInput secao = paginas.Single(static p => DaSecao(p.Codigo));
         return new ConjuntoBasicoRecopiado(
@@ -109,7 +109,8 @@ internal static class ReconferenciaDoConjuntoBasico
             itens.Where(static i => !ConjuntoBasicoDaInscricao.Dados.Contains(i.DadoCodigo)).ToDictionary(static i => i.DadoCodigo, static i => i.Ordem.GetValueOrDefault(), StringComparer.Ordinal),
             grupos.ToDictionary(static g => g.Codigo, static g => g.Ordem.GetValueOrDefault(), StringComparer.Ordinal),
             EscritaDasPaginasDoFormulario.Ler([secao]).Montadas[0],
-            paginas.Where(static p => !DaSecao(p.Codigo)).ToDictionary(static p => p.Codigo, static p => p.Ordem.GetValueOrDefault(), StringComparer.Ordinal));
+            paginas.Where(static p => !DaSecao(p.Codigo)).ToDictionary(static p => p.Codigo, static p => p.Ordem.GetValueOrDefault(), StringComparer.Ordinal),
+            CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values));
     }
 
     private static ConjuntoBasicoReconferido Conferir(

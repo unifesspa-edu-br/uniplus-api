@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 /// <summary>O conjunto conferido e as posições do conteúdo que permanece no formulário.</summary>
@@ -16,4 +17,5 @@ public sealed record ConjuntoBasicoRecopiado(
     IReadOnlyDictionary<string, int> OrdensDosItens,
     IReadOnlyDictionary<string, int> OrdensDosGrupos,
     PaginaDoFormulario Secao,
-    IReadOnlyDictionary<string, int> OrdensDasPaginas);
+    IReadOnlyDictionary<string, int> OrdensDasPaginas,
+    CatalogoDosDadosCitados Catalogo);

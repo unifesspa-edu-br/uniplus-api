@@ -97,9 +97,9 @@ public sealed class FormulariosDonosDosDadosCalculadosTests
     {
         ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = Criar();
         CodigoDoFormulario codigo = CodigoDoFormulario.Criar(MenorCodigo).Value!;
-        cenario.Processo.DefinirFormulario(new FormularioDeclarado(codigo, cenario.FaseDaInscricao.Id, true), "Complemento", FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa))
+        cenario.Processo.DefinirFormulario(new FormularioDeclarado(codigo, cenario.FaseDaInscricao.Id, true), "Complemento", FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
-        cenario.Processo.DefinirDadosColetados(codigo, [ApoioFormulariosDoProcesso.Item(DependenciaDoMenorCodigo, 0)], null).IsSuccess.Should().BeTrue();
+        cenario.Processo.DefinirDadosColetados(codigo, [ApoioFormulariosDoProcesso.Item(DependenciaDoMenorCodigo, 0)], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, null).IsSuccess.Should().BeTrue();
         return cenario;
     }
 
@@ -107,7 +107,7 @@ public sealed class FormulariosDonosDosDadosCalculadosTests
     {
         ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = Criar();
         PapelDoFormularioDeTeste papel = PapelDoFormularioDeTeste.IsencaoTaxa;
-        cenario.Processo.DefinirFormulario(new FormularioDeclarado(FormularioDeTeste.CodigoDoPapel(papel), cenario.FaseDaInscricao.Id, true), "Isenção", FormularioDeTeste.Paginas(papel))
+        cenario.Processo.DefinirFormulario(new FormularioDeclarado(FormularioDeTeste.CodigoDoPapel(papel), cenario.FaseDaInscricao.Id, true), "Isenção", FormularioDeTeste.Paginas(papel), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
         return cenario;
     }

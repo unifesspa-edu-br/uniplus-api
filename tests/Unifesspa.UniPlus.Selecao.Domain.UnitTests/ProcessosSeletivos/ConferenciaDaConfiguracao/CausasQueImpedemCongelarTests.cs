@@ -98,7 +98,7 @@ public sealed class CausasQueImpedemCongelarTests
     public void Paridade_CicloDaImportacaoExterna()
     {
         ProcessoSeletivo processo = ApoioConformidadePublicabilidadeEstrutural.ProcessoConforme();
-        processo.RemoverFormulario(CodigoDoFormulario.Criar(ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso).Value!).IsSuccess.Should().BeTrue();
+        processo.RemoverFormulario(CodigoDoFormulario.Criar(ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso).Value!, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
         FormularioDeTeste.TrocarCronograma(processo, [ApoioConformidadePublicabilidadeEstrutural.FaseBase()]).IsSuccess.Should().BeTrue();
 
         VermelhosDaHomologacao(processo).Should().Equal(ItemDoCiclo);
