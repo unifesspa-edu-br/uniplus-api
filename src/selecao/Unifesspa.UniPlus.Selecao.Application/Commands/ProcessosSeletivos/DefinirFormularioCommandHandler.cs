@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
@@ -110,7 +111,7 @@ public static class DefinirFormularioCommandHandler
         List<DadoColetado>? itensDaCriacao = lidosDaCriacao is null ? null : ResolverItensDaCriacao(lidosDaCriacao, contexto, erros);
         return new FormularioLido(
             paginas.Lidas, itensDaCriacao, erros, consequencia.Value,
-            RecusasDoVinculoNovo(processo, contexto, paginas.Lidas, lidosDaCriacao));
+            RecusasDoVinculoNovo(processo, contexto, paginas.Lidas, lidosDaCriacao), CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values));
     }
 
     private static List<DadoColetado> ResolverItensDaCriacao(ItensLidos lidos, ContextoDoCatalogo contexto, List<FieldError> erros)
@@ -143,13 +144,14 @@ public static class DefinirFormularioCommandHandler
         HashSet<string> recusados = [.. lido.Erros.Select(static e => e.Field ?? string.Empty)];
         return RegrasDosFormularios
             .ConferirFormulario(
-                processo.Declaracao(), declarado, command.Titulo, lido.Paginas.ParaAEstrutura, lido.ItensDaCriacao)
-            .Where(recusa => recusa.Field is not { } campo || !campo.EndsWith(".exibicao", StringComparison.Ordinal) || !recusados.Contains(campo));
+                processo.Declaracao(), declarado, command.Titulo, lido.Paginas.ParaAEstrutura, lido.Catalogo, lido.ItensDaCriacao)
+            .Where(recusa => (recusa.Origem is null || !lido.Erros.Any(erro => erro.Origem == recusa.Origem))
+                && (recusa.Field is not { } campo || !campo.EndsWith(".exibicao", StringComparison.Ordinal) || !recusados.Contains(campo)));
     }
 
     private static Result Gravar(DefinirFormularioCommand command, FormularioDeclarado declarado, ProcessoSeletivo processo, FormularioLido lido)
     {
-        Result definido = processo.DefinirFormulario(declarado, command.Titulo, lido.Paginas.Montadas, lido.ItensDaCriacao, lido.ConsequenciaDaFaltaDeEnvio, command.PrazoDeEnvio);
+        Result definido = processo.DefinirFormulario(declarado, command.Titulo, lido.Paginas.Montadas, lido.ItensDaCriacao, lido.ConsequenciaDaFaltaDeEnvio, command.PrazoDeEnvio, lido.Catalogo);
         return definido.IsFailure ? Result.ValidationFailure(definido.Errors) : Result.Success();
     }
 
@@ -162,7 +164,7 @@ public static class DefinirFormularioCommandHandler
     /// </summary>
     private sealed record FormularioLido(
         PaginasDoFormularioLidas Paginas, List<DadoColetado>? ItensDaCriacao, List<FieldError> Erros,
-        ConsequenciaDoDescumprimento? ConsequenciaDaFaltaDeEnvio, List<FieldError> RecusasDoVinculoNovo);
+        ConsequenciaDoDescumprimento? ConsequenciaDaFaltaDeEnvio, List<FieldError> RecusasDoVinculoNovo, CatalogoDosDadosCitados Catalogo);
 }
 
 /// <summary>Remove o formulário do código; a regra de só em rascunho é do processo.</summary>
@@ -171,16 +173,18 @@ public static class RemoverFormularioCommandHandler
     public static async Task<Result> Handle(
         RemoverFormularioCommand command,
         IProcessoSeletivoRepository processoSeletivoRepository,
+        IDadoCandidatoReader dadoCandidatoReader,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(processoSeletivoRepository);
+        ArgumentNullException.ThrowIfNull(dadoCandidatoReader);
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ProcessoSeletivo? processo = await processoSeletivoRepository.ObterParaMutacaoAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         Result removido = processo is null
             ? Result.Failure(AcessoAoProcesso.NaoEncontrado())
-            : Remover(processo, command.FormularioCodigo);
+            : Remover(processo, command.FormularioCodigo, CatalogoDosDadosCitadosDoVivo.De(await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false)));
         if (removido.IsSuccess)
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
@@ -189,9 +193,9 @@ public static class RemoverFormularioCommandHandler
         return removido;
     }
 
-    private static Result Remover(ProcessoSeletivo processo, string formularioCodigo)
+    private static Result Remover(ProcessoSeletivo processo, string formularioCodigo, CatalogoDosDadosCitados catalogo)
     {
         Result<CodigoDoFormulario> codigo = RegrasDosFormularios.CodigoDoCaminho(formularioCodigo);
-        return codigo.IsFailure ? Result.Failure(codigo.Error!) : processo.RemoverFormulario(codigo.Value!);
+        return codigo.IsFailure ? Result.Failure(codigo.Error!) : processo.RemoverFormulario(codigo.Value!, catalogo);
     }
 }

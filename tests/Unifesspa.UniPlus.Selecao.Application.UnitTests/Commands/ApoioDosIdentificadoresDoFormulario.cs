@@ -70,7 +70,7 @@ internal sealed class ApoioDosIdentificadoresDoFormulario(OperacaoQueCongela ope
     {
         FaseCronograma fase = AcrescentarFase(true);
         _cenario.Processo.DefinirFormulario(new(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.IsencaoTaxa), fase.Id, obrigatorio),
-            null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa)).IsSuccess.Should().BeTrue();
+            null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
     }
 
     private FaseCronograma AcrescentarFase(bool isencao)

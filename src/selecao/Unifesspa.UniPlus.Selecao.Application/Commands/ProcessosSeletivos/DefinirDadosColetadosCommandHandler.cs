@@ -111,7 +111,7 @@ public static class DefinirDadosColetadosCommandHandler
         CodigoDoFormulario codigo, DefinirDadosColetadosCommand command, ProcessoSeletivo processo, ColetaMesclada coleta, ColetaResolvida resolvida)
     {
         // Grupos omitidos ficam como estão no formulário; a lista vazia os remove.
-        Result gravado = processo.DefinirDadosColetados(codigo, resolvida.Dados, command.Grupos is null && !coleta.GruposOmitidosRegravados ? null : resolvida.Grupos);
+        Result gravado = processo.DefinirDadosColetados(codigo, resolvida.Dados, resolvida.Catalogo, command.Grupos is null && !coleta.GruposOmitidosRegravados ? null : resolvida.Grupos);
         return gravado.IsFailure ? Result.ValidationFailure(gravado.Errors) : Result.Success();
     }
 

@@ -352,7 +352,7 @@ public sealed partial class AplicarModelosPsrMedicina2027Tests
         FormularioProcesso inscricao = processo.FormularioDoCodigo(FormulariosDoProcessoDeTeste.Inscricao)!;
         Guid faseDeInscricaoId = processo.CronogramaFases.Single(static f => f.Codigo == "INSCRICAO").Id;
         Result movido = processo.DefinirFormulario(
-            FormulariosDoProcessoDeTeste.Declarado(FormulariosDoProcessoDeTeste.Inscricao, faseDeInscricaoId, obrigatorio: true), inscricao.Titulo, [.. inscricao.Paginas]);
+            FormulariosDoProcessoDeTeste.Declarado(FormulariosDoProcessoDeTeste.Inscricao, faseDeInscricaoId, obrigatorio: true), inscricao.Titulo, [.. inscricao.Paginas], itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
         movido.IsSuccess.Should().BeTrue(movido.Error?.Message);
     }
 

@@ -61,7 +61,7 @@ internal sealed record PlanoDoConjuntoBasico(
 
     /// <summary>As recusas da coleta do formulário como ficaria depois do ajuste, pela mesma conferência da gravação.</summary>
     internal Result RecusasDaEstruturaFinal(ConfiguracaoDeclarada configuracao) =>
-        RegrasDaColeta.ConferirDadosColetados(configuracao, FormularioFinal, ItensFinais, GruposFinais);
+        RegrasDaColeta.ConferirDadosColetados(configuracao, FormularioFinal, ItensFinais, GruposFinais, Conjunto.Catalogo);
 
     private FormularioProcesso FormularioFinal => Formulario.ComASecaoAjustada(Conjunto.Secao, Conjunto.OrdensDasPaginas);
 

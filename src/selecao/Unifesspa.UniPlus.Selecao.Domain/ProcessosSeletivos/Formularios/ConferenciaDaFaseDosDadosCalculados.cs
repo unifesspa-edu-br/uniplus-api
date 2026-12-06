@@ -16,6 +16,9 @@ internal static class ConferenciaDaFaseDosDadosCalculados
             .Select(static c => new FieldError(c.Caminho, ConferenciaDasRegrasDosFormularios.DadoPosterior(), Origem: c.Dado))];
     }
 
+    internal static HashSet<string?> DadosRecusados(IReadOnlyList<FieldError> recusas, string campo) =>
+        [.. recusas.Where(erro => erro.Field == campo).Select(static erro => erro.Origem)];
+
     private static bool Posterior(ConhecimentoDosDados conhecimento, PontoDeUso ponto, string dado, HashSet<string> visitados) =>
         visitados.Add(dado) && (conhecimento.NoPonto(dado, ponto) == ConhecimentoDoDadoNoPonto.ConhecidoEmFasePosterior
             || (conhecimento.Catalogo.DependenciasDosDerivados.GetValueOrDefault(dado) ?? [])
@@ -25,6 +28,7 @@ internal static class ConferenciaDaFaseDosDadosCalculados
     [
         .. coleta.Itens.SelectMany(static (item, i) => item.DadosCitados.Select(dado => ($"itens[{i}]", dado))),
         .. coleta.Grupos.SelectMany(static (grupo, i) => grupo.DadosCitados.Concat(grupo.Subitens.SelectMany(static c => c.DadosCitados))
+            .Distinct(StringComparer.Ordinal)
             .Select(dado => ($"grupos[{i}]", dado))),
         .. coleta.Secoes.SelectMany(static (pagina, i) => pagina.DadosCitados.Select(dado => ($"paginas[{i}]", dado))),
         .. coleta.Termos.SelectMany(static (termo, i) => termo.DadosCitados.Select(dado => ($"termos[{i}]", dado))),

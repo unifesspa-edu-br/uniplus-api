@@ -287,7 +287,7 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
                 PaginaDoFormulario.Criar(new PaginaEstrutura(FormularioDeTeste.Secao, 1, TipoPaginaFormulario.Secao, null), "Dados", null, null).Value!,
                 PaginaDoFormulario.Criar(new PaginaEstrutura("PERTENCIMENTO", 2, TipoPaginaFormulario.Secao, null), "Pertencimento", null, null, corPreta).Value!,
                 PaginaDoFormulario.Criar(new PaginaEstrutura("REVISAO", 3, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite), "Revisão e aceite", null, null).Value!,
-            ]).IsSuccess.Should().BeTrue();
+            ], itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
     }
 
     // A lista EXTERNA de configurações de derivação é ordenada por codigoDado na projeção, e a

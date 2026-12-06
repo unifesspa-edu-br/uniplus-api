@@ -112,7 +112,7 @@ public sealed class CaminhosDasRecusasDoFormularioTests
         processo.DefinirDocumentosExigidos([Aceita(inscricao.Id, 0), RegraDeComprovacao.CriarRegraDeDocumento(Exigencia(isencao.Id, papel: PapelDoFormularioDeTeste.IsencaoTaxa), 1).Value!])
             .IsSuccess.Should().BeTrue();
         processo.DefinirFormulario(
-                FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.IsencaoTaxa, inscricao.Id), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa))
+                FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.IsencaoTaxa, inscricao.Id), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
 
         IReadOnlyList<FieldError> recusas = ConferenciaDasExigenciasDoFormulario.Conferir(

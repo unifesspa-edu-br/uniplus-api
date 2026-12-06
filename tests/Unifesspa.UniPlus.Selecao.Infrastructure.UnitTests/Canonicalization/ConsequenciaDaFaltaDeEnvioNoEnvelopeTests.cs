@@ -89,7 +89,7 @@ public sealed class ConsequenciaDaFaltaDeEnvioNoEnvelopeTests
     private static JsonObject DocumentoComConsequencia(ConsequenciaDoDescumprimento? consequencia)
     {
         ProcessoSeletivo processo = ExemploDeConfiguracao.Entrada().Processo;
-        processo.DefinirFormulario(new FormularioDeclarado(CodigoDoFormulario.Criar(CodigoDoFormularioDeTeste).Value!, null, true), null, Paginas(), null, consequencia)
+        processo.DefinirFormulario(new FormularioDeclarado(CodigoDoFormulario.Criar(CodigoDoFormularioDeTeste).Value!, null, true), null, Paginas(), null, consequencia, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
         JsonObject documento = new() { ["formularios"] = SerializacaoDosFormularios.SerializarFormularios(processo) };
         JsonObject copia = JsonNode.Parse(PerfilCanonicoV1.Instancia.Serializar(documento))!.AsObject();

@@ -289,11 +289,11 @@ public sealed class SalvarCorrecaoFormaTests
     {
         CodigoDoFormulario codigo = CodigoDoFormulario.Criar("ESCOLHAS").Value!;
         Guid fase = processo.CronogramaFases.Single(f => f.ColetaInscricao).Id;
-        processo.DefinirFormulario(new FormularioDeclarado(codigo, fase, true), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Inscricao)).IsSuccess.Should().BeTrue();
+        processo.DefinirFormulario(new FormularioDeclarado(codigo, fase, true), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Inscricao), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
         DadoColetado escolha = DadoColetadoDeTeste.Coletando("PREFERENCIA_TESTE", 0).ComRotulo("Cor ou raça")
             .DoTipo(TipoDeCampo.EscolhaUnica).NaSecao(FormularioDeTeste.Secao)
             .ComRestricoes(new OpcoesPermitidas([new OpcoesCondicionadas(null, ["BRANCA", "PRETA"])])).Construir();
-        Result resultado = processo.DefinirDadosColetados(codigo, [escolha]);
+        Result resultado = processo.DefinirDadosColetados(codigo, [escolha], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
 
@@ -333,9 +333,9 @@ public sealed class SalvarCorrecaoFormaTests
         FaseCronograma fase = FasePosterior();
         processo.DefinirCronogramaFases([.. processo.CronogramaFases, fase], []).IsSuccess.Should().BeTrue();
         CodigoDoFormulario codigo = CodigoDoFormulario.Criar("DOCUMENTOS_POSTERIORES").Value!;
-        processo.DefinirFormulario(new FormularioDeclarado(codigo, fase.Id, false), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Inscricao)).IsSuccess.Should().BeTrue();
+        processo.DefinirFormulario(new FormularioDeclarado(codigo, fase.Id, false), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Inscricao), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
         DadoColetado item = DadoColetadoDeTeste.Coletando("OUTRO", 0).ComRotulo("Outro").DeTexto("LIVRE").NaSecao(FormularioDeTeste.Secao).Construir();
-        processo.DefinirDadosColetados(codigo, [item]).IsSuccess.Should().BeTrue();
+        processo.DefinirDadosColetados(codigo, [item], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
     }
 
     private static FaseCronograma FasePosterior() => FaseCronograma.Criar(ChaveLocal.Criar("fase_posterior").Value!,

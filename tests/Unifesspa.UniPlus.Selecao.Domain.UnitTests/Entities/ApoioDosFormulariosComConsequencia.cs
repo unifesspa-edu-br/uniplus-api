@@ -55,7 +55,7 @@ internal static class ApoioDosFormulariosComConsequencia
     {
         FormularioProcesso formulario = processo.FormularioDe(papel)!;
         Result ligado = processo.DefinirFormulario(
-            FormularioDeTeste.DeclaradoNoPapel(papel, fase), formulario.Titulo, FormularioDeTeste.Paginas(papel), null, formulario.ConsequenciaDaFaltaDeEnvio);
+            FormularioDeTeste.DeclaradoNoPapel(papel, fase), formulario.Titulo, FormularioDeTeste.Paginas(papel), null, formulario.ConsequenciaDaFaltaDeEnvio, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
         ligado.IsSuccess.Should().BeTrue(ligado.Error?.Message);
     }
 

@@ -74,7 +74,7 @@ public sealed class ProcessoSeletivoFormularioDasExigenciasTests
         PendenciasDasExigencias.PendenciaDoFormularioDasExigencias(processo.Declaracao()).Should().BeNull();
 
         processo.DefinirFormulario(
-                FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.IsencaoTaxa, inscricao.Id), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa))
+                FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.IsencaoTaxa, inscricao.Id), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
 
         PendenciasDasExigencias.PendenciaDoFormularioDasExigencias(processo.Declaracao())!.Code

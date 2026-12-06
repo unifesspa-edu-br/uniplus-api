@@ -70,7 +70,7 @@ public sealed class FormulariosDoProcessoTests
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
 
-        processo.RemoverFormulario(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.IsencaoTaxa))
+        processo.RemoverFormulario(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.IsencaoTaxa), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .Error!.Code.Should().Be(FormularioProcessoErrorCodes.NaoEncontrado);
     }
 

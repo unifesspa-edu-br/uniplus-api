@@ -135,7 +135,7 @@ internal sealed record CenarioDoDocumentoExigido(HttpClient Cliente, Guid Proces
         processo.DefinirFormularioSemConjuntoBasico(FormulariosDoProcessoDeTeste.PedidoDeIsencao, processo.CronogramaFases.Single().Id, obrigatorio: false);
         processo.DefinirDadosColetados(
                 FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.PedidoDeIsencao),
-                [DadoColetadoDeTeste.Coletando(dado, 0).ComRotulo("Dado do teste").ComObrigatoriedade(Obrigatoriedade.Sempre).NaSecao(FormularioDeTeste.Secao).Construir()])
+                [DadoColetadoDeTeste.Coletando(dado, 0).ComRotulo("Dado do teste").ComObrigatoriedade(Obrigatoriedade.Sempre).NaSecao(FormularioDeTeste.Secao).Construir()], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
     }
 }

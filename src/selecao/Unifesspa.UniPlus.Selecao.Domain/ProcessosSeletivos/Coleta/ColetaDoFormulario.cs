@@ -56,6 +56,12 @@ public sealed record ColetaDoFormulario(
             [.. copia.Conteudo.Paginas.Select(static pagina => pagina.ParaGrafo())],
             [.. copia.Conteudo.Termos.Select(static termo => termo.ParaGrafo())]);
 
+    internal static ColetaDoFormulario DasPaginas(FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario> paginas) =>
+        new(declarado, [], [], [.. paginas.Select(static pagina => pagina.ParaGrafo())], []);
+
+    internal static ColetaDoFormulario DosItens(FormularioDeclarado declarado, IReadOnlyList<DadoColetado> itens, IReadOnlyList<GrupoColetado> grupos) =>
+        new(declarado, [.. itens.Select(static item => item.ParaGrafo())], [.. grupos.Select(static grupo => grupo.ParaGrafo())], [], []);
+
     internal static ColetaDoFormulario DosTermos(FormularioDeclarado declarado, IReadOnlyList<TermoExigidoFormulario> termos) =>
         new(declarado, [], [], [], [.. termos.Select(static termo => termo.ParaGrafo())]);
 

@@ -42,7 +42,7 @@ public sealed class PrazoDeEnvioNoEnvelopeTests
         lido.IsSuccess.Should().BeTrue(lido.Error?.Message);
         FormularioProcesso formulario = lido.Value!.Configuracao.Coleta.Formularios.Single();
         formulario.PrazoDeEnvio!.Inicio.Should().Be(new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero));
-        entrada.Processo.DefinirFormulario(formulario.Declarado, formulario.Titulo, formulario.Paginas, null, formulario.ConsequenciaDaFaltaDeEnvio, formulario.PrazoDeEnvio).IsSuccess.Should().BeTrue();
+        entrada.Processo.DefinirFormulario(formulario.Declarado, formulario.Titulo, formulario.Paginas, null, formulario.ConsequenciaDaFaltaDeEnvio, formulario.PrazoDeEnvio, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
         SnapshotCanonico recodificado = canonicalizador.Canonicalizar(entrada);
         PerfilCanonicoV1.Instancia.HashHex(recodificado.Bytes).Should().Be(PerfilCanonicoV1.Instancia.HashHex(original.Bytes));
     }
@@ -57,7 +57,7 @@ public sealed class PrazoDeEnvioNoEnvelopeTests
         (IReadOnlyList<FormularioProcesso> formularios, _) = LeituraDosFormularios.LerFormularios(leitor, Documento(), FormulariosDoDocumentoDeTeste.SemFases);
         leitor.Falhou.Should().BeFalse();
         FormularioProcesso formulario = formularios.Single();
-        entrada.Processo.DefinirFormulario(formulario.Declarado, formulario.Titulo, formulario.Paginas, null, null, formulario.PrazoDeEnvio).IsSuccess.Should().BeTrue();
+        entrada.Processo.DefinirFormulario(formulario.Declarado, formulario.Titulo, formulario.Paginas, null, null, formulario.PrazoDeEnvio, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
         return entrada;
     }
 
@@ -69,7 +69,7 @@ public sealed class PrazoDeEnvioNoEnvelopeTests
             PaginaDoFormulario.Criar(new PaginaEstrutura("DADOS", 0, TipoPaginaFormulario.Secao, null), "Dados", null, null).Value!,
             PaginaDoFormulario.Criar(new PaginaEstrutura("REVISAO", 1, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite), "Revisão", null, null).Value!,
         ];
-        processo.DefinirFormulario(new FormularioDeclarado(CodigoDoFormulario.Criar("HABILITACAO").Value!, null, true), null, paginas).IsSuccess.Should().BeTrue();
+        processo.DefinirFormulario(new FormularioDeclarado(CodigoDoFormulario.Criar("HABILITACAO").Value!, null, true), null, paginas, itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
         FormularioProcesso formulario = processo.Formularios[0];
         DateTimeOffset inicio = new(2026, 3, 1, 0, 0, 0, TimeSpan.Zero);
         formulario.DeclararPrazoDeEnvio(new(inicio, null));

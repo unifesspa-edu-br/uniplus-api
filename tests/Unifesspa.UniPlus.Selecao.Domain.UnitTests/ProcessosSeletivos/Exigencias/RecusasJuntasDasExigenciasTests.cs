@@ -31,7 +31,7 @@ public sealed class RecusasJuntasDasExigenciasTests
         ProcessoSeletivo processo = ProcessoComFases(inscricao, habilitacao);
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Inscricao);
         processo.DefinirFormulario(
-                FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Habilitacao, habilitacao.Id), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao))
+                FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Habilitacao, habilitacao.Id), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), itensDaCriacao: null, consequenciaDaFaltaDeEnvio: null, prazoDeEnvio: null, catalogo: Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
 
         return (processo, inscricao.Id, habilitacao.Id);

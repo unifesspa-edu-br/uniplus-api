@@ -17,36 +17,32 @@ public static class RegrasDosFormularios
         string? titulo,
         IReadOnlyList<PaginaDoFormulario> paginas,
         IReadOnlyList<DadoColetado>? itensDaCriacao,
-        ConsequenciaDoDescumprimento? consequenciaDaFaltaDeEnvio, JanelaDeTempo? prazoDeEnvio)
+        CatalogoDosDadosCitados catalogo)
     {
+        ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(declarado);
 
         FormularioProcesso? existente = configuracao.Coleta.FormularioDe(declarado.Codigo);
         IReadOnlyList<DadoColetado>? itensIniciais = existente is null && itensDaCriacao is { Count: > 0 } ? itensDaCriacao : null;
-        IReadOnlyList<FieldError> recusas = ConferirFormulario(configuracao, declarado, titulo, paginas, itensDaCriacao: itensIniciais);
+        IReadOnlyList<FieldError> recusas = ConferirFormulario(configuracao, declarado, titulo, paginas, catalogo, itensDaCriacao: itensIniciais);
         return recusas.Count > 0
             ? Result<PlanoDoFormulario>.ValidationFailure(recusas)
-            : MontarPlano(configuracao, NovoFormulario(configuracao, declarado, titulo, paginas, consequenciaDaFaltaDeEnvio, prazoDeEnvio), existente, itensIniciais);
+            : MontarPlano(configuracao, NovoFormulario(configuracao, declarado, titulo, paginas), existente, itensIniciais, catalogo);
     }
 
     // A conferência anterior já recusou o que a fábrica recusaria.
     private static FormularioProcesso NovoFormulario(
-        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, string? titulo,
-        IReadOnlyList<PaginaDoFormulario> paginas, ConsequenciaDoDescumprimento? consequenciaDaFaltaDeEnvio, JanelaDeTempo? prazoDeEnvio)
-    {
-        FormularioProcesso novo = FormularioProcesso.Criar(declarado, configuracao.CronogramaLido(), titulo, paginas).Value!;
-        novo.DeclararConsequenciaDaFaltaDeEnvio(consequenciaDaFaltaDeEnvio);
-        novo.DeclararPrazoDeEnvio(prazoDeEnvio);
-        return novo;
-    }
+        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, string? titulo, IReadOnlyList<PaginaDoFormulario> paginas) =>
+        FormularioProcesso.Criar(declarado, configuracao.CronogramaLido(), titulo, paginas).Value!;
 
     private static Result<PlanoDoFormulario> MontarPlano(
-        ConfiguracaoDeclarada configuracao, FormularioProcesso novo, FormularioProcesso? existente, IReadOnlyList<DadoColetado>? itensIniciais)
+        ConfiguracaoDeclarada configuracao, FormularioProcesso novo, FormularioProcesso? existente, IReadOnlyList<DadoColetado>? itensIniciais, CatalogoDosDadosCitados catalogo)
     {
+        ArgumentNullException.ThrowIfNull(catalogo);
         Result itens = itensIniciais is null
             ? Result.Success()
-            : RegrasDaColeta.ConferirDadosColetados(configuracao, novo, itensIniciais, []);
+            : RegrasDaColeta.ConferirDadosColetados(configuracao, novo, itensIniciais, [], catalogo);
         return itens.IsFailure
             ? Result<PlanoDoFormulario>.ValidationFailure(itens.Errors)
             : Result<PlanoDoFormulario>.Success(new PlanoDoFormulario(novo, existente, MudancaDaDefinicao(configuracao, novo, existente, itensIniciais)));
@@ -80,8 +76,10 @@ public static class RegrasDosFormularios
         FormularioDeclarado declarado,
         string? titulo,
         IReadOnlyList<PaginaDoFormulario?>? paginas,
+        CatalogoDosDadosCitados catalogo,
         IReadOnlyList<DadoColetado>? itensDaCriacao = null)
     {
+        ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(declarado);
 
@@ -89,7 +87,7 @@ public static class RegrasDosFormularios
         AcrescentarRecusaDaFase(recusas, configuracao, declarado.FaseId);
         if (paginas is not null)
         {
-            recusas.AddRange(RecusasDasPaginas(configuracao, declarado, paginas, itensDaCriacao));
+            recusas.AddRange(RecusasDasPaginas(configuracao, declarado, paginas, itensDaCriacao, catalogo));
         }
 
         return recusas;
@@ -104,13 +102,13 @@ public static class RegrasDosFormularios
     }
 
     private static List<FieldError> RecusasDasPaginas(
-        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario?> paginas, IReadOnlyList<DadoColetado>? itensDaCriacao) =>
+        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario?> paginas, IReadOnlyList<DadoColetado>? itensDaCriacao, CatalogoDosDadosCitados catalogo) =>
         paginas.Any(static p => p is null)
             ? [.. EstruturaFormulario.ValidarCadaPagina(configuracao.Estrutura(declarado), [.. paginas.Select(static p => p?.Estrutura)])]
-            : RecusasDoFormularioCompleto(configuracao, declarado, [.. paginas.OfType<PaginaDoFormulario>()], itensDaCriacao);
+            : RecusasDoFormularioCompleto(configuracao, declarado, [.. paginas.OfType<PaginaDoFormulario>()], itensDaCriacao, catalogo);
 
     private static List<FieldError> RecusasDoFormularioCompleto(
-        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario> paginas, IReadOnlyList<DadoColetado>? itensDaCriacao)
+        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario> paginas, IReadOnlyList<DadoColetado>? itensDaCriacao, CatalogoDosDadosCitados catalogo)
     {
         IReadOnlyList<PaginaEstrutura> estrutura = [.. paginas.Select(static e => e.Estrutura)];
         List<FieldError> recusas = [.. EstruturaFormulario.ValidarPaginas(configuracao.Estrutura(declarado), estrutura)];
@@ -120,7 +118,7 @@ public static class RegrasDosFormularios
             recusas.AddRange(RecusasDosItens(configuracao, existente, estrutura, itensDaCriacao));
         }
 
-        recusas.AddRange(RecusasDeExibicao(configuracao, declarado, existente, paginas, itensDaCriacao));
+        recusas.AddRange(RecusasDeExibicao(configuracao, declarado, existente, paginas, itensDaCriacao, catalogo));
         return recusas;
     }
 
@@ -137,28 +135,29 @@ public static class RegrasDosFormularios
     // na criação, com os que o formulário recebe ao nascer.
     private static IEnumerable<FieldError> RecusasDeExibicao(
         ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, FormularioProcesso? existente,
-        IReadOnlyList<PaginaDoFormulario> paginas, IReadOnlyList<DadoColetado>? itensDaCriacao)
+        IReadOnlyList<PaginaDoFormulario> paginas, IReadOnlyList<DadoColetado>? itensDaCriacao, CatalogoDosDadosCitados catalogo)
     {
+        IReadOnlyList<FieldError> fase = ConferenciaDaFaseDosDadosCalculados.Conferir(
+            ConhecimentoDosDados.Da(configuracao, catalogo), ColetaDoFormulario.DasPaginas(declarado, paginas));
         DadoColetado[] itens = [.. itensDaCriacao ?? (existente is null ? [] : configuracao.Coleta.ItensDo(existente))];
-        DependenciasDoFormulario dependencias = CitacoesDosFormularios.DependenciasDe(configuracao, declarado, itens);
-        PaginaDoGrafo[] paginasDoGrafo = [.. paginas.Select(static e => e.ParaGrafo())];
-        ItemDoGrafo[] itensDoGrafo = [.. itens.Select(static i => i.ParaGrafo())];
-        GrupoDoGrafo[] gruposDoGrafo = [.. (existente is null ? [] : configuracao.Coleta.GruposDo(existente)).Select(static g => g.ParaGrafo())];
-        for (int indice = 0; indice < paginas.Count; indice++)
-        {
-            if (RecusaDaExibicao(indice, paginasDoGrafo, itensDoGrafo, gruposDoGrafo, dependencias) is { } recusa)
-            {
-                yield return recusa;
-            }
-        }
+        DependenciasDoFormulario dependencias = CitacoesDosFormularios.DependenciasDe(configuracao, declarado, itens, catalogo);
+        return [.. fase, .. RecusasDaOrdemDasExibicoes(configuracao, existente, paginas, itens, dependencias, fase)];
     }
 
-    private static FieldError? RecusaDaExibicao(
-        int indice, PaginaDoGrafo[] paginas, ItemDoGrafo[] itens, GrupoDoGrafo[] grupos, DependenciasDoFormulario dependencias)
+    private static IEnumerable<FieldError> RecusasDaOrdemDasExibicoes(
+        ConfiguracaoDeclarada configuracao, FormularioProcesso? existente, IReadOnlyList<PaginaDoFormulario> paginas,
+        DadoColetado[] itens, DependenciasDoFormulario dependencias, IReadOnlyList<FieldError> fase)
     {
-        DomainError? recusa = GrafoDoFormulario.CitacaoInvalidaDaPagina(
-            paginas[indice], GrafoDoFormulario.PosicaoDaPagina(paginas[indice], paginas, itens, grupos), dependencias);
-        return recusa is null ? null : new FieldError($"{EstruturaFormulario.CaminhoDasPaginas}[{indice}].exibicao", recusa);
+        PaginaDoGrafo[] secoes = [.. paginas.Select(static pagina => pagina.ParaGrafo())];
+        ItemDoGrafo[] campos = [.. itens.Select(static item => item.ParaGrafo())];
+        GrupoDoGrafo[] grupos = [.. (existente is null ? [] : configuracao.Coleta.GruposDo(existente)).Select(static grupo => grupo.ParaGrafo())];
+        for (int indice = 0; indice < secoes.Length; indice++)
+        {
+            HashSet<string?> recusados = ConferenciaDaFaseDosDadosCalculados.DadosRecusados(fase, $"paginas[{indice}]");
+            PaginaDoGrafo pagina = secoes[indice] with { DadosCitados = [.. secoes[indice].DadosCitados.Where(dado => !recusados.Contains(dado))] };
+            DomainError? recusa = GrafoDoFormulario.CitacaoInvalidaDaPagina(pagina, GrafoDoFormulario.PosicaoDaPagina(pagina, secoes, campos, grupos), dependencias);
+            if (recusa is not null) yield return new FieldError($"paginas[{indice}].exibicao", recusa);
+        }
     }
 
     /// <summary>A fase do formulário, quando informada, é uma das fases do cronograma do processo.</summary>
@@ -170,8 +169,9 @@ public static class RegrasDosFormularios
     internal static IReadOnlyList<ItemEstrutura> ItensDoFormulario(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario) =>
         CitacoesDosFormularios.ParaEstrutura(configuracao.Coleta.ItensDo(formulario), configuracao.Coleta.GruposDo(formulario));
 
-    internal static Result<MudancaDaConfiguracao> PlanejarRemocao(ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo)
+    internal static Result<MudancaDaConfiguracao> PlanejarRemocao(ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo, CatalogoDosDadosCitados catalogo)
     {
+        ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(codigo);
 
@@ -183,15 +183,15 @@ public static class RegrasDosFormularios
         IReadOnlyList<FieldError> comExigencia = ConferenciaDasExigenciasDoFormulario.ConferirRemocao([codigo], ExigenciasDoProcesso(configuracao));
         return comExigencia.Count > 0
             ? Result<MudancaDaConfiguracao>.ValidationFailure(comExigencia)
-            : RemocaoSemOrfas(configuracao, formulario);
+            : RemocaoSemOrfas(configuracao, formulario, catalogo);
     }
 
     private static IEnumerable<ExigenciaDeDocumentoDoFormulario> ExigenciasDoProcesso(ConfiguracaoDeclarada configuracao) =>
         configuracao.Exigencias.DocumentosExigidos
             .Select(ExigenciaDeDocumentoDoFormulario.De);
 
-    private static Result<MudancaDaConfiguracao> RemocaoSemOrfas(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario) =>
-        CitacoesDosFormularios.CitacaoQueFicariaOrfa(configuracao, formulario, []) is { } orfa
+    private static Result<MudancaDaConfiguracao> RemocaoSemOrfas(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, CatalogoDosDadosCitados catalogo) =>
+        CitacoesDosFormularios.CitacaoQueFicariaOrfa(configuracao, formulario, [], catalogo) is { } orfa
             ? Result<MudancaDaConfiguracao>.Failure(orfa)
             : Result<MudancaDaConfiguracao>.Success(MudancaDaRemocao(configuracao, formulario));
 
@@ -228,7 +228,7 @@ public static class RegrasDosFormularios
         IReadOnlyList<FieldError> fase = ConferenciaDaFaseDosDadosCalculados.Conferir(
             ConhecimentoDosDados.Da(configuracao, catalogo), ColetaDoFormulario.DosTermos(formulario.Declarado, termos));
         erros.AddRange(fase);
-        DependenciasDoFormulario dependencias = CitacoesDosFormularios.DependenciasComOsDadosCalculados(configuracao, formulario.Declarado, configuracao.Coleta.ItensDo(formulario), catalogo);
+        DependenciasDoFormulario dependencias = CitacoesDosFormularios.DependenciasDe(configuracao, formulario.Declarado, configuracao.Coleta.ItensDo(formulario), catalogo);
         erros.AddRange(RecusasDaOrdemDosTermos(termos, dependencias, fase));
 
         return erros;
@@ -240,7 +240,7 @@ public static class RegrasDosFormularios
         for (int indice = 0; indice < termos.Count; indice++)
         {
             string campo = $"termos[{indice}]";
-            HashSet<string?> recusados = [.. fase.Where(erro => erro.Field == campo).Select(static erro => erro.Origem)];
+            HashSet<string?> recusados = ConferenciaDaFaseDosDadosCalculados.DadosRecusados(fase, campo);
             TermoDoGrafo termo = termos[indice].ParaGrafo();
             TermoDoGrafo conferido = new(termo.Codigo, [.. termo.DadosCitados.Where(dado => !recusados.Contains(dado))]);
             if (GrafoDoFormulario.CitacaoInvalidaDoTermo(conferido, dependencias) is { } recusa)

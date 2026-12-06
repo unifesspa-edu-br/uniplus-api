@@ -75,7 +75,7 @@ public sealed class ItemBasicoAntigoDoProcessoTests
         int ordem = secao is null ? nome.Ordem : processo.DadosColetados.Max(static d => d.Ordem) + 1;
         DadoColetado antigo = DadoColetadoDeTeste.Como(nome).ComAjuda("Ajuda antiga").NaSecao(secao ?? nome.PaginaCodigo).NaOrdem(ordem).Construir();
         Result gravacao = processo.DefinirDadosColetados(FormularioDeTeste.FormularioDaInscricao,
-            [.. processo.DadosColetados.Where(static d => d.DadoCodigo != "NOME_SOCIAL"), antigo]);
+            [.. processo.DadosColetados.Where(static d => d.DadoCodigo != "NOME_SOCIAL"), antigo], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
         gravacao.IsSuccess.Should().BeTrue(string.Join(", ", gravacao.Errors.Select(static e => $"{e.Field}: {e.Error.Code}")));
         return processo;
     }
