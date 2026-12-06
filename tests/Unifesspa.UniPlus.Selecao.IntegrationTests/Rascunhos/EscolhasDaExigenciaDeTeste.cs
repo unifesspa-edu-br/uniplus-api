@@ -7,4 +7,5 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
 internal static class EscolhasDaExigenciaDeTeste
 {
     internal const string Json = "\"obrigatorio\": true";
+    internal const string RequisitosJson = "\"prazoDeEmissao\": { \"escolha\": \"SEM_PRAZO\" }, \"validade\": { \"escolha\": \"NAO_EXIGE_DOCUMENTO_VALIDO\" }";
 }

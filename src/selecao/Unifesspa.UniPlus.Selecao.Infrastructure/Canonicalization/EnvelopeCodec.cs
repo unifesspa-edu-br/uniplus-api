@@ -165,9 +165,7 @@ public sealed class EnvelopeCodec : IRegistroCodecsEnvelope
     // Cada exigência precisa estar associada a uma regra de documento na configuração publicada.
     private static Result<EnvelopeReidratado> ConferirCoberturaDosDocumentos(EnvelopeReidratado envelope)
     {
-        ConfiguracaoPublicada configuracao = envelope.Configuracao;
-        DocumentoExigido? orfa = ExigenciaSemRegraDeDocumento(configuracao);
-        if (orfa is not null)
+        if (envelope.Configuracao.Exigencias.DocumentosSemRegraDeDocumento().Count > 0)
         {
             return Result<EnvelopeReidratado>.Failure(new DomainError(
                 ErrosCodecEnvelope.EnvelopeMalformado,
@@ -175,14 +173,6 @@ public sealed class EnvelopeCodec : IRegistroCodecsEnvelope
         }
 
         return Result<EnvelopeReidratado>.Success(envelope);
-    }
-
-    private static DocumentoExigido? ExigenciaSemRegraDeDocumento(ConfiguracaoPublicada configuracao)
-    {
-        HashSet<Guid> cobertas = [.. configuracao.Exigencias.RegrasDeComprovacao
-            .Where(static n => n.Forma == FormaDeComprovacao.Documento)
-            .Select(static n => n.DocumentoExigidoId!.Value)];
-        return configuracao.Exigencias.DocumentosExigidos.FirstOrDefault(d => !cobertas.Contains(d.Id));
     }
 
     private static Result<EnvelopeReidratado> Decodificar(VersaoConfiguracao versao)
