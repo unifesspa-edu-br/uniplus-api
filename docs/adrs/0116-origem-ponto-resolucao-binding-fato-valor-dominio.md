@@ -95,7 +95,7 @@ consome este campo.
 
 **Binding:** `DadoCandidato.Binding: string`, formato `"{PREFIXO}:{REFERENCIA}"`
 com prefixo coerente com a origem: `Derivado`→`ATRIBUTO_CANDIDATO:`;
-`Declarado`→`CAMPO_INSCRICAO:`; `Integracao`→`INTEGRACAO:`. A factory recusa
+`Declarado`→`CAMPO_INSCRICAO:` (nome atual: `CAMPO_FORMULARIO`; [emenda de 05/12/2026 da ADR-0136](0136-catalogo-de-fatos-do-candidato-administravel.md#emenda-2026-12-05--nomes-dos-mecanismos-do-vínculo)); `Integracao`→`INTEGRACAO:`. A factory recusa
 prefixo incoerente com a origem declarada. O shape de wire completo (JSON
 estruturado por origem) é fechado na Story #919 (PR4); aqui fixa-se só a
 coerência mínima que sustenta a promessa de "sem código".
@@ -160,7 +160,7 @@ mesmo mecanismo de `OfertaAtendimentoEspecializado`/`OfertaTipoDeficiencia`).
 
 ## Mais informações
 
-- **Sucedida em parte pela ADR-0136:** a governança somente por seed passa a valer só para os fatos de sistema; o marco de imutabilidade da emenda 1.1 continua valendo nos fatos de sistema, estendido a todos os eixos (o código é imutável desde o cadastro em todo fato, e os eixos dos fatos do administrador são editáveis no próprio fato, por emenda de 17/10/2026 da ADR-0136); a emenda 1.5 ganha o derivado booleano e o categórico multivalorado, e a restrição aos valores da oferta do item 4 passa a acontecer também na cópia da regra padrão para o processo; e o mapa de prefixos do vínculo passa a ser o daquela ADR (`CAMPO_FORMULARIO:` no lugar de `CAMPO_INSCRICAO:`, e `AGREGACAO_GRUPO:` reservado para os agregados do grupo repetível, aceito só depois da ADR do grupo).
+- **Sucedida em parte pela ADR-0136:** a governança somente por seed passa a valer só para os fatos de sistema; o marco de imutabilidade da emenda 1.1 continua valendo nos fatos de sistema, estendido a todos os eixos (o código é imutável desde o cadastro em todo fato, e os eixos dos fatos do administrador são editáveis no próprio fato, por emenda de 17/10/2026 da ADR-0136); a emenda 1.5 ganha o derivado booleano e o categórico multivalorado, e a restrição aos valores da oferta do item 4 passa a acontecer também na cópia da regra padrão para o processo; e o mapa de prefixos do vínculo passa a ser o daquela ADR (`CAMPO_FORMULARIO:` no lugar de `CAMPO_INSCRICAO:` (nome atual: `CAMPO_FORMULARIO`; [emenda de 05/12/2026 da ADR-0136](0136-catalogo-de-fatos-do-candidato-administravel.md#emenda-2026-12-05--nomes-dos-mecanismos-do-vínculo)), e `AGREGACAO_GRUPO:` (nome atual: `RESUMO_DE_GRUPO`) reservado para os agregados do grupo repetível, aceito só depois da ADR do grupo).
 - ADR-0111 (vocabulário fechado de fatos do candidato — continua vigente para
   domínio, cardinalidade e governança seed-only, com o alcance reduzido pela
   ADR-0136: domínios texto, data e endereço aceitos e governança por seed só
@@ -174,7 +174,7 @@ mesmo mecanismo de `OfertaAtendimentoEspecializado`/`OfertaTipoDeficiencia`).
 ## Emenda 1 (2026-07-22) — `MODALIDADE` passa a derivado e o binding admite mais de um prefixo por origem
 
 Esta emenda registra decisões **prospectivas**: o código ainda classifica `MODALIDADE` como `Declarado`
-com binding `CAMPO_INSCRICAO:MODALIDADE`, e a factory de `DadoCandidato` ainda aceita um único prefixo
+com binding `CAMPO_INSCRICAO:MODALIDADE` (nome atual: `CAMPO_FORMULARIO`; [emenda de 05/12/2026 da ADR-0136](0136-catalogo-de-fatos-do-candidato-administravel.md#emenda-2026-12-05--nomes-dos-mecanismos-do-vínculo)), e a factory de `DadoCandidato` ainda aceita um único prefixo
 por origem. A emenda é pré-requisito das stories que implementam a derivação — decide antes, para que o
 código não nasça contradizendo a decisão registrada.
 
@@ -221,18 +221,18 @@ A reclassificação não altera o avaliador — ver 1.4.
 ### 1.2 — O mapa origem → prefixo de binding deixa de ser bijeção
 
 A gramática fixada por esta ADR associa **exatamente um** prefixo a cada origem
-(`Derivado`→`ATRIBUTO_CANDIDATO:`, `Declarado`→`CAMPO_INSCRICAO:`, `Integracao`→`INTEGRACAO:`), e a
+(`Derivado`→`ATRIBUTO_CANDIDATO:`, `Declarado`→`CAMPO_INSCRICAO:` (nome atual: `CAMPO_FORMULARIO`; [emenda de 05/12/2026 da ADR-0136](0136-catalogo-de-fatos-do-candidato-administravel.md#emenda-2026-12-05--nomes-dos-mecanismos-do-vínculo)), `Integracao`→`INTEGRACAO:`), e a
 factory recusa qualquer outro. É estreito demais para `Derivado`, que passa a ter **dois mecanismos
 distintos** de produção de valor:
 
 | Origem | Prefixos aceitos | Referência |
 |---|---|---|
 | `Derivado` | `ATRIBUTO_CANDIDATO:` | atributo do candidato do qual o valor é computado — o mecanismo de `FAIXA_ETARIA` e `RENDA_PER_CAPITA` |
-| `Derivado` | `REGRA_DERIVACAO:` | código do próprio fato, cuja regra de derivação vive na configuração congelada do processo |
-| `Declarado` | `CAMPO_INSCRICAO:` | campo do formulário de inscrição |
+| `Derivado` | `REGRA_DERIVACAO:` (nome atual: `REGRA_DE_CALCULO`; [emenda de 05/12/2026 da ADR-0136](0136-catalogo-de-fatos-do-candidato-administravel.md#emenda-2026-12-05--nomes-dos-mecanismos-do-vínculo)) | código do próprio fato, cuja regra de derivação vive na configuração congelada do processo |
+| `Declarado` | `CAMPO_INSCRICAO:` (nome atual: `CAMPO_FORMULARIO`; [emenda de 05/12/2026 da ADR-0136](0136-catalogo-de-fatos-do-candidato-administravel.md#emenda-2026-12-05--nomes-dos-mecanismos-do-vínculo)) | campo do formulário de inscrição |
 | `Integracao` | `INTEGRACAO:` | sistema externo de origem |
 
-`MODALIDADE` passa a `REGRA_DERIVACAO:MODALIDADE`.
+`MODALIDADE` passa a `REGRA_DERIVACAO:MODALIDADE` (nome atual: `REGRA_DE_CALCULO`; [emenda de 05/12/2026 da ADR-0136](0136-catalogo-de-fatos-do-candidato-administravel.md#emenda-2026-12-05--nomes-dos-mecanismos-do-vínculo)).
 
 A divisão de responsabilidade que isso expressa: **o catálogo de fatos é global e diz o mecanismo; a
 configuração do processo diz o conteúdo.** A matriz de regras que decide quais modalidades um perfil
@@ -241,7 +241,7 @@ catálogo compartilhado por todos os processos. Um binding que apontasse para a 
 catálogo global dependente de configuração por edital; apontar para o **código do fato** mantém a
 referência estável e resolve a matriz onde ela de fato vive.
 
-A validação continua recusando prefixo incoerente com a origem — `REGRA_DERIVACAO:` em fato `Declarado`
+A validação continua recusando prefixo incoerente com a origem — `REGRA_DERIVACAO:` (nome atual: `REGRA_DE_CALCULO`; [emenda de 05/12/2026 da ADR-0136](0136-catalogo-de-fatos-do-candidato-administravel.md#emenda-2026-12-05--nomes-dos-mecanismos-do-vínculo)) em fato `Declarado`
 ou `Integracao` é recusado como sempre foi. O que muda é que a coerência passa a ser verificada contra
 um **conjunto** de prefixos aceitos por origem, e a mensagem de erro deixa de anunciar um prefixo único
 como o esperado.
@@ -283,7 +283,7 @@ cadastro e congelada na publicação.
 
 ### 1.5 — O que a regra de derivação precisa ser para que este binding signifique algo
 
-`REGRA_DERIVACAO:{codigoDoDado}` só é uma promessa cumprida se a regra apontada for **determinística e
+`REGRA_DERIVACAO:{codigoDoDado}` (nome atual: `REGRA_DE_CALCULO`; [emenda de 05/12/2026 da ADR-0136](0136-catalogo-de-fatos-do-candidato-administravel.md#emenda-2026-12-05--nomes-dos-mecanismos-do-vínculo)) só é uma promessa cumprida se a regra apontada for **determinística e
 congelável**. Hoje a configuração de modalidade guarda critérios como lista de texto livre, que não
 serve: texto livre não é avaliável, não tem vocabulário fechado e não pode ser congelado com garantia
 de que a mesma entrada produz a mesma saída.

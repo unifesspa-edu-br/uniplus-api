@@ -4039,7 +4039,7 @@
         "A vinculação aponta para uma regra de derivação associada a outro dado."
       ],
       "comoResolver": [
-        "Após o prefixo `REGRA_DERIVACAO:`, informe o código do próprio dado cuja definição está sendo salva."
+        "Após o prefixo `REGRA_DE_CALCULO:`, informe o código do próprio dado cuja definição está sendo salva."
       ]
     },
     {
