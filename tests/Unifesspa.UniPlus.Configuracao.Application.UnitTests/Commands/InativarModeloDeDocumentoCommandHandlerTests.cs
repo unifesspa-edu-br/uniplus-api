@@ -23,7 +23,7 @@ public sealed class InativarModeloDeDocumentoCommandHandlerTests
         ModeloDeDocumento modelo = Preparar();
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio("PDF", "modelo", TimeProvider.System, TimeSpan.FromMinutes(1)).Value!;
         modelo.RegistrarConfirmacao(arquivo, 1, "hash", TimeProvider.System);
-        modelo.Ativar();
+        modelo.Ativar(TimeProvider.System);
         Result resultado = await Executar(modelo.Id);
         resultado.IsSuccess.Should().BeTrue();
         modelo.Situacao.Should().Be(SituacaoDoModeloDeDocumento.Inativo);

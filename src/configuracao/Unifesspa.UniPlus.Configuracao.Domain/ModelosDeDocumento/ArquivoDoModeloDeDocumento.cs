@@ -24,6 +24,8 @@ public sealed class ArquivoDoModeloDeDocumento : EntityBase, IArquivoEnviado, IF
     public string? HashSha256 { get; private set; }
     public DateTimeOffset? ConfirmadoEm { get; private set; }
     public DateTimeOffset? RetiradoEm { get; private set; }
+    public DateTimeOffset? CopiadoAoAcervoEm { get; private set; }
+    public string ChaveNoAcervoPublico => $"configuracao/modelos-documento/{ModeloDeDocumentoId:D}/arquivos/{Id:D}/{HashSha256}.{Extensao}";
     public string Extensao => FormatosDeArquivo.Extensao(FormatosDoArquivoDoModelo.ParaFormatoDeArquivo(Formato));
     public string TipoDeMidia => FormatosDeArquivo.TipoDeMidia(FormatosDoArquivoDoModelo.ParaFormatoDeArquivo(Formato));
     public string ChaveDaCopiaGravada => $"configuracao/modelos-de-documento/{ModeloDeDocumentoId:D}/{Id:D}/confirmado.{Extensao}";

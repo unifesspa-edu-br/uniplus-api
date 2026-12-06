@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 public static class ConfirmarEnvioDeArquivoDoModeloCommandHandler
 {
-    public static async Task<Result<ArquivoDoModeloDto>> Handle(ConfirmarEnvioDeArquivoDoModeloCommand command,
+    public static async Task<(Result<ArquivoDoModeloDto> Resposta, IEnumerable<object> Eventos)> Handle(ConfirmarEnvioDeArquivoDoModeloCommand command,
         IModeloDeDocumentoRepository repository, IArquivoArmazenadoStorage storage, IUnitOfWork unitOfWork,
         TimeProvider clock, CancellationToken cancellationToken)
     {
@@ -24,12 +24,13 @@ public static class ConfirmarEnvioDeArquivoDoModeloCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(clock);
         ModeloDeDocumento? modelo = await repository.ObterPorIdAsync(command.ModeloId, cancellationToken).ConfigureAwait(false);
-        if (modelo is null) return Result<ArquivoDoModeloDto>.Failure(RecusasDoModeloDeDocumento.NaoEncontrado);
+        if (modelo is null) return (Result<ArquivoDoModeloDto>.Failure(RecusasDoModeloDeDocumento.NaoEncontrado), []);
         ArquivoDoModeloDeDocumento? arquivo = modelo.Arquivos.FirstOrDefault(a => a.Id == command.ArquivoId);
-        if (arquivo is null) return Result<ArquivoDoModeloDto>.Failure(RecusasDoModeloDeDocumento.ArquivoNaoEncontrado);
+        if (arquivo is null) return (Result<ArquivoDoModeloDto>.Failure(RecusasDoModeloDeDocumento.ArquivoNaoEncontrado), []);
         Result<Unifesspa.UniPlus.ArquivosEnviados.IArquivoEnviado> preparado = modelo.PrepararConfirmacao(arquivo);
-        if (preparado.IsFailure) return Result<ArquivoDoModeloDto>.Failure(preparado.Error!);
-        return await ConfirmarAsync(modelo, arquivo, storage, unitOfWork, clock, cancellationToken).ConfigureAwait(false);
+        if (preparado.IsFailure) return (Result<ArquivoDoModeloDto>.Failure(preparado.Error!), []);
+        Result<ArquivoDoModeloDto> resultado = await ConfirmarAsync(modelo, arquivo, storage, unitOfWork, clock, cancellationToken).ConfigureAwait(false);
+        return (resultado, resultado.IsSuccess ? modelo.DequeueDomainEvents().Cast<object>() : []);
     }
 
     private static async Task<Result<ArquivoDoModeloDto>> ConfirmarAsync(ModeloDeDocumento modelo, ArquivoDoModeloDeDocumento arquivo,

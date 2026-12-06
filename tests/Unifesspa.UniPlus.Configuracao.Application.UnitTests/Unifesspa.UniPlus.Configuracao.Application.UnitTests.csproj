@@ -32,7 +32,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../../src/configuracao/Unifesspa.UniPlus.Configuracao.API/ReentregaDaCopiaDoModelo.cs" Link="ReentregaDaCopiaDoModelo.cs" />
     <Compile Include="../../src/configuracao/Unifesspa.UniPlus.Configuracao.API/Errors/ModeloDeDocumentoErrorMappings.cs" Link="ModeloDeDocumentoErrorMappings.cs" />
+    <Compile Include="../../src/configuracao/Unifesspa.UniPlus.Configuracao.API/Controllers/ModelosPublicosController.cs" Link="ModelosPublicosController.cs" />
     <Compile Include="../Shared/ResultadoDeTeste.cs" Link="ResultadoDeTeste.cs" />
     <Compile Include="../Shared/AvaliacaoDasEtapasDeTeste.cs" Link="AvaliacaoDasEtapasDeTeste.cs" />
     <Compile Include="../Shared/ItemDoModeloDeTeste.cs" Link="ItemDoModeloDeTeste.cs" />

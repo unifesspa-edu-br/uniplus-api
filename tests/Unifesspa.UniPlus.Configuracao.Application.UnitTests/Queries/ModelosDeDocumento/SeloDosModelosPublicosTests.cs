@@ -1,0 +1,37 @@
+namespace Unifesspa.UniPlus.Configuracao.Application.UnitTests.Queries.ModelosDeDocumento;
+
+using AwesomeAssertions;
+
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Configuracao.API.Controllers;
+using Unifesspa.UniPlus.Configuracao.Application.Queries.ModelosDeDocumento;
+
+public sealed class SeloDosModelosPublicosTests
+{
+    [Fact]
+    public async Task Listar_MesmaRepresentacao_RevalidaESeloMudaComConteudo()
+    {
+        IQueryBus bus = Substitute.For<IQueryBus>();
+        IReadOnlyList<ModeloPublicoDto> modelos = [new("Modelo", null, "Tipo", "CODIGO", [])];
+        bus.Send(Arg.Any<ListarModelosPublicos>(), default).Returns(modelos);
+        ModelosPublicosController controller = Criar(bus);
+        (await controller.Listar(null, default)).Should().BeOfType<OkObjectResult>();
+        string selo = controller.Response.Headers.ETag.ToString();
+        (await controller.Listar(selo, default)).Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(304);
+        bus.Send(Arg.Any<ListarModelosPublicos>(), default).Returns([new("Modelo", null, "Tipo", "OUTRO_CODIGO", [])]);
+        (await controller.Listar(selo, default)).Should().BeOfType<OkObjectResult>();
+        controller.Response.Headers.ETag.ToString().Should().NotBe(selo);
+        controller.Response.Headers.CacheControl.ToString().Should().Be("no-cache");
+    }
+
+    private static ModelosPublicosController Criar(IQueryBus bus) => new(bus, Options.Create(new JsonOptions()))
+    {
+        ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
+    };
+}

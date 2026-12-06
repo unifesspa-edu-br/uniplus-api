@@ -157,6 +157,7 @@ builder.Host.UseWolverineOutboxCascading(
         // Routing do Selecao (PG queue domain-events + Kafka processo_seletivo_events) —
         // religa a mensageria externa antes deferida no monólito.
         configurarSelecaoRouting(opts);
+        ConfiguracaoMessagingRegistration.ConfigurarRouting(opts);
 
         // Resultado da verificação do PDF de designação dos gestores: usa o transporte RabbitMQ que a
         // Seleção acabou de ligar.

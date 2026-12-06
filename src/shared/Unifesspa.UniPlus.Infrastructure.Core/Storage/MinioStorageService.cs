@@ -87,49 +87,25 @@ public sealed class MinioStorageService : IStorageService
     public async Task<Stream> DownloadLimitadoAsync(string bucket, string nomeArquivo, long limiteBytes, CancellationToken cancellationToken = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limiteBytes);
-
-        // GetObjectAsync (API de alto nível, usada por DownloadAsync) valida o
-        // download como completo e lança PartialContentException quando recebe
-        // menos bytes que o Content-Length total do objeto — não aceita um
-        // Range GET deliberadamente parcial. Uma URL pre-assinada de GET com
-        // header Range via HttpClient é o caminho que o MinIO honra de dado: o
-        // servidor nunca transmite mais que o intervalo pedido.
-        PresignedGetObjectArgs presignedArgs = new PresignedGetObjectArgs()
-            .WithBucket(bucket)
-            .WithObject(nomeArquivo)
-            .WithExpiry(60);
-        string url = await _minioClient.PresignedGetObjectAsync(presignedArgs).ConfigureAwait(false);
-
-        using HttpClient httpClient = _httpClientFactory.CreateClient(nameof(MinioStorageService));
+        PresignedGetObjectArgs args = new PresignedGetObjectArgs().WithBucket(bucket).WithObject(nomeArquivo).WithExpiry(60);
+        string url = await _minioClient.PresignedGetObjectAsync(args).ConfigureAwait(false);
+        using HttpClient client = _httpClientFactory.CreateClient(nameof(MinioStorageService));
         using HttpRequestMessage request = new(HttpMethod.Get, url);
         request.Headers.Range = new RangeHeaderValue(0, limiteBytes - 1);
+        using HttpResponseMessage response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        return await LerRespostaLimitadaAsync(response, cancellationToken).ConfigureAwait(false);
+    }
 
-        using HttpResponseMessage response = await httpClient
-            .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
-            .ConfigureAwait(false);
-
-        // A ObjectKey de staging segue sobrescrevível até o TTL da URL de
-        // upload expirar — mesmo já tendo passado pelo stat com tamanho > 0,
-        // o objeto pode ter virado 0 bytes até este GET rodar. Um Range sobre
-        // objeto vazio não é satisfazível (416); trata como stream vazio em
-        // vez de deixar EnsureSuccessStatusCode() escapar como erro não
-        // tratado — ValidarConteudo já sabe recusar conteúdo vazio (422).
-        if (response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
-        {
-            return new MemoryStream();
-        }
-
+    private static async Task<Stream> LerRespostaLimitadaAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        if (response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable) return new MemoryStream();
         response.EnsureSuccessStatusCode();
-
-        MemoryStream memoryStream = new();
-        Stream responseStream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        await using (responseStream.ConfigureAwait(false))
-        {
-            await responseStream.CopyToAsync(memoryStream, cancellationToken).ConfigureAwait(false);
-        }
-
-        memoryStream.Position = 0;
-        return memoryStream;
+        MemoryStream memoria = new();
+        Stream conteudo = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        await using (conteudo.ConfigureAwait(false))
+            await conteudo.CopyToAsync(memoria, cancellationToken).ConfigureAwait(false);
+        memoria.Position = 0;
+        return memoria;
     }
 
     public async Task RemoverAsync(string bucket, string nomeArquivo, CancellationToken cancellationToken = default)
@@ -182,9 +158,6 @@ public sealed class MinioStorageService : IStorageService
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(contentType);
 
-        // Diferente de GerarUrlTemporariaAsync (GET, assume bucket já existente): este é o
-        // primeiro write path que não passa por UploadAsync — o bucket pode ainda não existir
-        // quando o primeiro upload direto acontece.
         await GarantirBucketExisteAsync(bucket, cancellationToken).ConfigureAwait(false);
 
         PresignedPutObjectArgs args = new PresignedPutObjectArgs()
@@ -193,23 +166,7 @@ public sealed class MinioStorageService : IStorageService
             .WithExpiry((int)expiracao.TotalSeconds)
             .WithHeaders(new Dictionary<string, string> { ["Content-Type"] = contentType });
 
-        // _presignClient: mesma razão de GerarUrlTemporariaAsync — o upload
-        // direto é feito pelo cliente externo, então a URL precisa ser
-        // alcançável e assinada por ele (endpoint público).
-        //
-        // Limitação conhecida do SDK Minio (achado de revisão, smoke test manual): a URL
-        // pré-assinada resultante traz um parâmetro de query espúrio
-        // `content-type=Minio.DataModel.Args.PresignedPutObjectArgs` — o SDK (todas as
-        // versões lançadas até 7.0.0, ObjectOperations.PresignedPutObjectAsync) passa
-        // `Convert.ToString(args.GetType())` (o NOME DO TIPO .NET) onde deveria passar o
-        // metaData real; o `Content-Type` de `WithHeaders` acima nunca chega lá. Inofensivo
-        // na prática: `X-Amz-SignedHeaders=host` só assina o header `Host`, então o servidor
-        // MinIO nunca valida esse parâmetro — confirmado que o PUT funciona normalmente com
-        // o `Content-Type` real enviado pelo cliente. NÃO reescrever a URL para remover o
-        // parâmetro: ele faz parte do canonical request da assinatura SigV4 (confirmado por
-        // teste: removê-lo devolve 403 SignatureDoesNotMatch). Sem correção disponível via
-        // versão do pacote — o `master` do SDK reescreveu esse trecho por completo, mas
-        // ainda não tem release; nenhuma versão publicada (6.x/7.0.0) está livre do bug.
+        // A URL assinada não pode ser reescrita: seus parâmetros integram a assinatura.
         return await _presignClient.PresignedPutObjectAsync(args).ConfigureAwait(false);
     }
 
@@ -217,18 +174,11 @@ public sealed class MinioStorageService : IStorageService
     {
         try
         {
-            StatObjectArgs args = new StatObjectArgs()
-                .WithBucket(bucket)
-                .WithObject(nomeArquivo);
-
+            StatObjectArgs args = new StatObjectArgs().WithBucket(bucket).WithObject(nomeArquivo);
             ObjectStat stat = await _minioClient.StatObjectAsync(args, cancellationToken).ConfigureAwait(false);
             return new ObjetoMetadados(stat.Size, stat.ContentType);
         }
-        catch (ObjectNotFoundException)
-        {
-            return null;
-        }
-        catch (BucketNotFoundException)
+        catch (Exception ex) when (ex is ObjectNotFoundException or BucketNotFoundException)
         {
             return null;
         }
@@ -248,34 +198,24 @@ public sealed class MinioStorageService : IStorageService
         ArgumentException.ThrowIfNullOrWhiteSpace(chaveDestino);
         ArgumentNullException.ThrowIfNull(apresentacao);
 
-        // Consulta seguida de gravação, sem condição atômica: duas cópias concorrentes da mesma
-        // chave podem ambas não encontrar o objeto e gravar. A corrida é inofensiva porque a chave
-        // é derivada do conteúdo e da procedência — as duas gravariam os mesmos bytes com os mesmos
-        // cabeçalhos. Bucket de destino ausente também chega aqui como "não existe", e a cópia
-        // abaixo falha por ele, sem criá-lo.
-        if (await ObterMetadadosAsync(bucketDestino, chaveDestino, cancellationToken).ConfigureAwait(false) is not null)
-        {
-            return false;
-        }
+        if (await ObterMetadadosAsync(bucketDestino, chaveDestino, cancellationToken).ConfigureAwait(false) is not null) return false;
+        Dictionary<string, string> cabecalhos = CriarCabecalhos(bucketOrigem, chaveOrigem, apresentacao);
+        await CopiarNoServidorAsync(bucketDestino, chaveDestino, cabecalhos, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
 
-        // Substituição, e não cópia, dos metadados: o objeto de origem foi gravado sem cabeçalho de
-        // apresentação, e herdá-lo entregaria o arquivo com a chave como nome e sem política de cache.
+    private static Dictionary<string, string> CriarCabecalhos(string bucket, string chave, ApresentacaoDoObjetoPublico apresentacao)
+    {
         Dictionary<string, string> cabecalhos = new(StringComparer.OrdinalIgnoreCase)
         {
-            ["x-amz-copy-source"] = AssinaturaS3V4.CaminhoDoObjeto(bucketOrigem, chaveOrigem),
+            ["x-amz-copy-source"] = AssinaturaS3V4.CaminhoDoObjeto(bucket, chave),
             ["x-amz-metadata-directive"] = "REPLACE",
             ["content-type"] = apresentacao.ContentType,
             ["cache-control"] = CacheControlDoObjetoImutavel,
-            ["content-disposition"] = ContentDisposition(apresentacao.ContentType, apresentacao.NomeDeApresentacao),
+            ["content-disposition"] = ContentDisposition(apresentacao.ContentType, apresentacao.NomeDeApresentacao, apresentacao.Disposicao),
         };
-
-        foreach ((string nome, string valor) in apresentacao.Procedencia)
-        {
-            cabecalhos[PrefixoDeMetadado + nome] = valor;
-        }
-
-        await CopiarNoServidorAsync(bucketDestino, chaveDestino, cabecalhos, cancellationToken).ConfigureAwait(false);
-        return true;
+        foreach ((string nome, string valor) in apresentacao.Procedencia) cabecalhos[PrefixoDeMetadado + nome] = valor;
+        return cabecalhos;
     }
 
     /// <summary>
@@ -292,34 +232,33 @@ public sealed class MinioStorageService : IStorageService
     {
         StorageOptions opcoes = _opcoes.Value;
         Uri endereco = new($"{(opcoes.UseSSL ? "https" : "http")}://{opcoes.Endpoint}{AssinaturaS3V4.CaminhoDoObjeto(bucket, chave)}");
-        (string authorization, string amzDate) = AssinaturaS3V4.Assinar(
-            HttpMethod.Put, endereco, cabecalhos, opcoes, _relogio.GetUtcNow());
+        (string authorization, string amzDate) = AssinaturaS3V4.Assinar(HttpMethod.Put, endereco, cabecalhos, opcoes, _relogio.GetUtcNow());
 
         using HttpRequestMessage requisicao = new(HttpMethod.Put, endereco) { Content = new ByteArrayContent([]) };
         requisicao.Headers.TryAddWithoutValidation("Authorization", authorization);
         requisicao.Headers.TryAddWithoutValidation("x-amz-date", amzDate);
         requisicao.Headers.TryAddWithoutValidation("x-amz-content-sha256", AssinaturaS3V4.HashDoCorpoVazio);
-        foreach ((string nome, string valor) in cabecalhos)
-        {
-            // Sem validação nos dois lados: o valor segue byte a byte como foi assinado.
-            if (!requisicao.Headers.TryAddWithoutValidation(nome, valor))
-            {
-                requisicao.Content.Headers.TryAddWithoutValidation(nome, valor);
-            }
-        }
-
+        AdicionarCabecalhos(requisicao, cabecalhos);
         using HttpClient httpClient = _httpClientFactory.CreateClient(nameof(MinioStorageService));
         using HttpResponseMessage resposta = await httpClient.SendAsync(requisicao, cancellationToken).ConfigureAwait(false);
         string corpo = await resposta.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
-        // O S3 pode responder 200 e trazer o erro no corpo quando a cópia falha depois de começar.
-        if (!resposta.IsSuccessStatusCode || corpo.Contains("<Error>", StringComparison.Ordinal))
+        ValidarRespostaDaCopia(resposta, corpo, bucket, chave);
+    }
+
+    private static void AdicionarCabecalhos(HttpRequestMessage requisicao, IReadOnlyDictionary<string, string> cabecalhos)
+    {
+        foreach ((string nome, string valor) in cabecalhos)
         {
-            throw new HttpRequestException(
-                $"A cópia para {bucket}/{chave} foi recusada pelo armazenamento ({(int)resposta.StatusCode}): {corpo}",
-                inner: null,
-                resposta.StatusCode);
+            if (!requisicao.Headers.TryAddWithoutValidation(nome, valor))
+                requisicao.Content!.Headers.TryAddWithoutValidation(nome, valor);
         }
+    }
+
+    private static void ValidarRespostaDaCopia(HttpResponseMessage resposta, string corpo, string bucket, string chave)
+    {
+        if (!resposta.IsSuccessStatusCode || corpo.Contains("<Error>", StringComparison.Ordinal))
+            throw new HttpRequestException($"A cópia para {bucket}/{chave} foi recusada pelo armazenamento ({(int)resposta.StatusCode}): {corpo}", null, resposta.StatusCode);
     }
 
     /// <summary>
@@ -329,12 +268,12 @@ public sealed class MinioStorageService : IStorageService
     /// imprimível trocado por sublinhado. O nome vale também no <c>inline</c>: é o que o navegador
     /// propõe quando o candidato salva o arquivo aberto.
     /// </summary>
-    private static string ContentDisposition(string contentType, string nome)
+    private static string ContentDisposition(string contentType, string nome, DisposicaoDoObjetoPublico entrega)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(nome);
 
         string tipo = contentType.Split(';', 2)[0].Trim();
-        string disposicao = TiposExibidosNoNavegador.Contains(tipo) ? "inline" : "attachment";
+        string disposicao = entrega == DisposicaoDoObjetoPublico.SegundoOTipo && TiposExibidosNoNavegador.Contains(tipo) ? "inline" : "attachment";
 
         string composto = nome.Normalize(NormalizationForm.FormC);
         string semAcento = string.Concat(composto

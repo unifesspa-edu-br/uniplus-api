@@ -63,7 +63,7 @@ public sealed class AlterarModeloDeDocumentoCommandHandlerTests
         ModeloDeDocumento modelo = Preparar();
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio("PDF", "modelo", TimeProvider.System, TimeSpan.FromMinutes(1)).Value!;
         modelo.RegistrarConfirmacao(arquivo, 1, "hash", TimeProvider.System);
-        modelo.Ativar();
+        modelo.Ativar(TimeProvider.System);
         Result resultado = await Executar(new(modelo.Id, null, new string('x', 1001), Guid.NewGuid()));
         resultado.Errors.Select(e => e.Error.Code).Should().BeEquivalentTo(
             ModeloDeDocumentoDoCadastroErrorCodes.NomeObrigatorio, ModeloDeDocumentoDoCadastroErrorCodes.DescricaoTamanho,

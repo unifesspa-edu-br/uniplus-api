@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
+using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento.Eventos;
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -41,12 +42,14 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
         return Result.Success();
     }
 
-    public Result Ativar()
+    public Result Ativar(TimeProvider clock)
     {
+        ArgumentNullException.ThrowIfNull(clock);
         if (Situacao == SituacaoDoModeloDeDocumento.Ativo) return Result.Success();
         if (!_arquivos.Any(a => a.Situacao == SituacaoDoArquivoDoModelo.Confirmado))
             return Result.Failure(Erro(ModeloDeDocumentoDoCadastroErrorCodes.SemArquivoConfirmado, "Para ativar o modelo, envie e confirme ao menos um arquivo."));
         Situacao = SituacaoDoModeloDeDocumento.Ativo;
+        AddDomainEvent(new ModeloDeDocumentoAtivadoEvent(Id, clock.GetUtcNow()));
         return Result.Success();
     }
 
@@ -77,6 +80,8 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
         Result recusa = ConferirConfirmacao(arquivo);
         if (recusa.IsFailure) return recusa;
         arquivo.RegistrarConfirmacao(tamanhoBytes, hashSha256, clock);
+        if (Situacao == SituacaoDoModeloDeDocumento.Ativo)
+            AddDomainEvent(new ArquivoDoModeloConfirmadoEvent(Id, arquivo.Id, clock.GetUtcNow()));
         return Result.Success();
     }
 

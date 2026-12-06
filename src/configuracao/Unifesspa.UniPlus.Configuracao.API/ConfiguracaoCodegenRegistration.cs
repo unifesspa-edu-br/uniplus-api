@@ -2,7 +2,9 @@ namespace Unifesspa.UniPlus.Configuracao.API;
 
 using System.Diagnostics.CodeAnalysis;
 
+using Unifesspa.UniPlus.Application.Abstractions.Storage;
 using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Configuracao.Application.ModelosDeDocumento;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Contracts;
@@ -30,6 +32,8 @@ public static class ConfiguracaoCodegenRegistration
         ArgumentNullException.ThrowIfNull(opts);
         UsarServiceLocationNosLeitores(opts);
         UsarServiceLocationNaAutorizacao(opts);
+        // O armazenamento trocado na fixture deve ser resolvido pelo contêiner (ADR-0180).
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IArquivoArmazenadoStorage>();
     }
 
     private static void UsarServiceLocationNosLeitores(WolverineOptions opts)
@@ -39,6 +43,8 @@ public static class ConfiguracaoCodegenRegistration
         // diretamente, então o service location é o opt-in sancionado (ADR-0098),
         // mesmo mecanismo dos readers cross-módulo consumidos pela Seleção.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IModeloDeDocumentoRepository>();
+        // O consumidor da cópia e a consulta pública usam a porta implementada pelo acervo interno.
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IAcervoDosModelos>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDadoCandidatoDoCatalogoReader>();
 
         // A escrita do modelo de formulário confere os termos e o tipo de processo pelos mesmos

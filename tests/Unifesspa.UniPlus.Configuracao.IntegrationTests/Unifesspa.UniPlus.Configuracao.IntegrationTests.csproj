@@ -31,6 +31,7 @@
     <Compile Include="../Shared/ResultadoDeTeste.cs" Link="ResultadoDeTeste.cs" />
     <Compile Include="../Shared/CamposDoFormularioNoContrato.cs" Link="CamposDoFormularioNoContrato.cs" />
     <Compile Include="../Shared/RelogioControlado.cs" Link="RelogioControlado.cs" />
+    <Compile Include="../Unifesspa.UniPlus.Selecao.IntegrationTests/TestSupport/ArmazenamentoDeTesteNoMinio.cs" Link="TestSupport/ArmazenamentoDeTesteNoMinio.cs" />
     <Compile Include="../Shared/ItemDoModeloDeTeste.cs" Link="ItemDoModeloDeTeste.cs" />
     <Compile Include="../Shared/GrupoDoModeloDeTeste.cs" Link="GrupoDoModeloDeTeste.cs" />
     <Compile Include="../Shared/EntradaDoGrupoColetadoDeTeste.cs" Link="EntradaDoGrupoColetadoDeTeste.cs" />
