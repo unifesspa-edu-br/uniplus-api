@@ -31,6 +31,25 @@ public sealed class DadoCandidatoViewTests
         ConferirAcessores(dado, raiz);
     }
 
+    [Fact]
+    public void Serializar_DependenciasVazias_EscreveArrayVazio()
+    {
+        DadoCandidatoView dado = DadoDoCandidatoBuilder.Construir();
+        using JsonDocument documento = JsonDocument.Parse(JsonSerializer.Serialize(dado, JsonSerializerOptions.Web));
+        documento.RootElement.GetProperty("dependencias").EnumerateArray().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Serializar_DependenciasPreenchidas_EscreveCodigos()
+    {
+        DadoCandidatoView dado = DadoDoCandidatoBuilder.Construir() with { Dependencias = ["IDADE_MEMBRO_FAMILIA"] };
+        using JsonDocument documento = JsonDocument.Parse(JsonSerializer.Serialize(dado, JsonSerializerOptions.Web));
+        documento.RootElement.GetProperty("dependencias").EnumerateArray().Select(static item => item.GetString())
+            .Should().Equal("IDADE_MEMBRO_FAMILIA");
+        JsonSerializer.Deserialize<DadoCandidatoView>(documento, JsonSerializerOptions.Web)!.Dependencias
+            .Should().Equal("IDADE_MEMBRO_FAMILIA");
+    }
+
     private static void ConferirAcessores(DadoCandidatoView dado, JsonElement raiz)
     {
         raiz.TryGetProperty("formatoValor", out _).Should().BeFalse();

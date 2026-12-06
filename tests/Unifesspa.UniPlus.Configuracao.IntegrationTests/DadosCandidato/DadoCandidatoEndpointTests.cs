@@ -35,6 +35,8 @@ public sealed class DadoCandidatoEndpointTests
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/vnd.uniplus.dado-candidato.v1+json");
         using JsonDocument corpo = await LerAsync(response);
+        corpo.RootElement.EnumerateArray().Should().OnlyContain(static item =>
+            item.GetProperty("dado").GetProperty("dependencias").ValueKind == JsonValueKind.Array);
         List<DadoCandidatoView> dados = [.. corpo.RootElement.EnumerateArray().Select(Dado)];
         // O catálogo é compartilhado pela coleção, e outros testes cadastram dados do administrador:
         // confere os dados de sistema, não a contagem total.
@@ -57,6 +59,16 @@ public sealed class DadoCandidatoEndpointTests
         // cross-módulo (PredicadoDnfValidador) usa como domínio do categórico estático.
         dado.ValoresDominio.Should().Contain("PRETA");
         dado.ValoresDominioDeclarados.Should().NotBeNull().And.Contain(v => v.Codigo == "PRETA");
+    }
+
+    [Fact]
+    public async Task ObterPorCodigo_DadoCalculado_DevolveDependenciasDiretas()
+    {
+        using HttpResponseMessage response = await GetAsync("/api/configuracao/dados-candidato/MAIOR_IDADE_MEMBRO_FAMILIA");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using JsonDocument corpo = await LerAsync(response);
+        corpo.RootElement.GetProperty("dado").GetProperty("dependencias").EnumerateArray()
+            .Select(static item => item.GetString()).Should().Equal("IDADE_MEMBRO_FAMILIA");
     }
 
     [Fact(DisplayName = "GET /api/configuracao/dados-candidato/{codigo} devolve os operadores do dado, na ordem da tela e com o rótulo da cardinalidade")]

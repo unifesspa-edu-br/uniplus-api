@@ -172,7 +172,8 @@ internal sealed class DadoCandidatoReader : IDadoCandidatoReader, IDadoCandidato
             f.PontoResolucao, f.Binding, valores, f.FonteValores is { } fonte ? CodigoComRotulo<FonteValoresDado>.De(fonte) : null,
             f.Ativo, CodigoComRotulo<ClassificacaoDeProtecao>.De(f.ClassificacaoProtecao), CodigoComRotulo<HipoteseLegalTratamento>.De(f.HipoteseLegal), f.FinalidadeTratamento,
             f.Aprovacao.EstaAprovada, f.Formato is { } formato ? CodigoComRotulo<FormatoTexto>.De(formato) : null,
-            CodigoComRotulo<EscopoDado>.De(f.Escopo), f.ComponenteExibicao is { } componente ? CodigoComRotulo<ComponenteDeExibicao>.De(componente) : null);
+            CodigoComRotulo<EscopoDado>.De(f.Escopo), f.ComponenteExibicao is { } componente ? CodigoComRotulo<ComponenteDeExibicao>.De(componente) : null)
+        { Dependencias = f.Dependencias };
     }
 
     private static IReadOnlyList<DadoValorDominioViewItem>? ValoresDoDado(DadoCandidato f, DadosLidos lidos) =>
