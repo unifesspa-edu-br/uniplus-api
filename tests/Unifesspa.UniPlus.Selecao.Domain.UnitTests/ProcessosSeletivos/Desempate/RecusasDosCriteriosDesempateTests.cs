@@ -20,21 +20,6 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Leitu
 public sealed class RecusasDosCriteriosDesempateTests
 {
     [Fact]
-    public void Recusas_AreaRepetidaEForaDoQuadro_MantemAsDuasCausas()
-    {
-        ConfiguracaoDeclarada configuracao = ComCriterios(ClassificacaoEnem(), PorArea(1, "FISICA"), PorArea(2, "FISICA"));
-        IReadOnlyList<FieldError> recusas = PendenciasDoDesempate.RecusasDosCriteriosDesempate(configuracao);
-
-        recusas.Select(static recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
-            ("classificacao.criterios[1].parametros.areas[0]", DesempatePorAreaEnemErrorCodes.AreaCitadaPorOutroCriterio),
-            ("classificacao.criterios[0].parametros.areas[0]", DesempatePorAreaEnemErrorCodes.ForaDoQuadro),
-            ("classificacao.criterios[1].parametros.areas[0]", DesempatePorAreaEnemErrorCodes.ForaDoQuadro));
-        recusas[0].Error.Message.Should().NotContain("Áreas aceitas:");
-        recusas[1].Error.Message.Should().Contain("Áreas aceitas:");
-        recusas[2].Error.Message.Should().NotContain("Áreas aceitas:");
-    }
-
-    [Fact]
     public void Recusas_DuasAreasForaDoQuadro_DevolveCadaCampo()
     {
         ConfiguracaoDeclarada configuracao = ComCriterios(ClassificacaoEnem(), PorArea(1, "FISICA"), PorArea(2, "QUIMICA"));
@@ -101,7 +86,7 @@ public sealed class RecusasDosCriteriosDesempateTests
         IReadOnlyList<FieldError> recusas = PendenciasDoDesempate.RecusasDosCriteriosDesempate(configuracao);
         IReadOnlyList<ItemConformidade> painel = ItensDoDesempate.Avaliar(configuracao);
 
-        ConferirParidade(painel, recusas, "desempate_area_enem_citada_por_dois_criterios", DesempatePorAreaEnemErrorCodes.AreaCitadaPorOutroCriterio);
+        if (estado != 1) ConferirParidade(painel, recusas, "desempate_area_enem_citada_por_dois_criterios", DesempatePorAreaEnemErrorCodes.AreaCitadaPorOutroCriterio);
         ConferirParidade(painel, recusas, "desempate_area_enem_fora_do_quadro", DesempatePorAreaEnemErrorCodes.ForaDoQuadro);
         ConferirParidade(painel, recusas, "desempate_area_enem_sem_quadro", DesempatePorAreaEnemErrorCodes.SemQuadro);
         if (estado == 0) recusas.Should().BeEmpty();

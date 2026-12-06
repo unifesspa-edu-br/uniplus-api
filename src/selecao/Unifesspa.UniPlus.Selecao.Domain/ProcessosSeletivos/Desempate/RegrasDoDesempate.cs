@@ -105,23 +105,19 @@ public static class RegrasDoDesempate
             .Select(static par => CampoDoCriterioDesempate(par.indice, new FieldError(
                 "etapaRef", ReferenciaAEtapaInexistente.PeloDesempate(par.criterio.Ordem, par.criterio.EtapaCitada!.Value))));
 
-    // O desempate é gravado antes da classificação no fluxo de configuração: num processo novo ela ainda é nula aqui, e
-    // só então a coerência com o quadro de pesos por área fica para DefinirClassificacao conferir. A área citada por
-    // outro critério e também fora do quadro recebe só a recusa do quadro, que traz a lista de aceitas: o mesmo campo
-    // não recebe duas.
-    private static IEnumerable<FieldError> RecusasDasAreasCitadas(IReadOnlyList<CriterioDesempateInformado> criterios, ConfiguracaoClassificacao? classificacao)
-    {
-        List<ViolacaoDoDesempatePorArea> contraOQuadro = ConferirDesempatePorAreaContraOQuadro(criterios, classificacao);
+    // Sem classificação, a coerência com o quadro fica para quando ela for gravada.
+    private static List<FieldError> RecusasDasAreasCitadas(IReadOnlyList<CriterioDesempateInformado> criterios, ConfiguracaoClassificacao? classificacao) =>
+        ConverterViolacoesEmRecusas(
+            [.. AreasCitadasPorOutroCriterio(criterios), .. ConferirDesempatePorAreaContraOQuadro(criterios, classificacao)], classificacao);
 
-        return
-        [
-            .. AreasCitadasPorOutroCriterio(criterios)
-                .Where(v => !contraOQuadro.Any(q => q.IndiceCriterio == v.IndiceCriterio && q.IndiceArea == v.IndiceArea))
-                .Select(static v => CampoDoCriterioDesempate(v.IndiceCriterio, new FieldError($"areas[{v.IndiceArea}]", v.Erro))),
-            .. contraOQuadro.Select(static v => CampoDoCriterioDesempate(v.IndiceCriterio, new FieldError(
-                v.IndiceArea is { } indiceArea ? $"areas[{indiceArea}]" : "regraCodigo", v.Erro))),
-        ];
-    }
+    // Uma área repetida e fora do quadro recebe a recusa do quadro, que informa as áreas aceitas.
+    internal static List<FieldError> ConverterViolacoesEmRecusas(IReadOnlyList<ViolacaoDoDesempatePorArea> violacoes, ConfiguracaoClassificacao? classificacao) =>
+        AnexarAreasAceitas(violacoes
+            .Where(v => v.Erro.Code != DesempatePorAreaEnemErrorCodes.AreaCitadaPorOutroCriterio ||
+                !violacoes.Any(q => q.Erro.Code == DesempatePorAreaEnemErrorCodes.ForaDoQuadro &&
+                    q.IndiceCriterio == v.IndiceCriterio && q.IndiceArea == v.IndiceArea))
+            .Select(static v => CampoDoCriterioDesempate(v.IndiceCriterio, new FieldError(
+                v.IndiceArea is { } indice ? $"areas[{indice}]" : "regraCodigo", v.Erro))), classificacao);
 
     /// <summary>
     /// Uma violação da coerência entre o desempate por área do ENEM e o quadro de pesos por
@@ -213,7 +209,7 @@ public static class RegrasDoDesempate
     /// </summary>
     internal static List<FieldError> AnexarAreasAceitas(IEnumerable<FieldError> erros, ConfiguracaoClassificacao? classificacao)
     {
-        List<FieldError> lista = [.. erros];
+        List<FieldError> lista = RemoverAreasAceitas(erros, classificacao);
         int primeira = lista.FindIndex(static e =>
             e.Error.Code is DesempatePorAreaEnemErrorCodes.AreaInvalida or DesempatePorAreaEnemErrorCodes.ForaDoQuadro);
         if (primeira >= 0)
@@ -222,6 +218,15 @@ public static class RegrasDoDesempate
         }
 
         return lista;
+    }
+
+    // A lista completa pode reunir recusas já preparadas com erros de formato anteriores.
+    private static List<FieldError> RemoverAreasAceitas(IEnumerable<FieldError> erros, ConfiguracaoClassificacao? classificacao)
+    {
+        if (classificacao is not { TemQuadroPesoAreaEnem: true }) return [.. erros];
+        string sufixo = $" Áreas aceitas: {ConferenciasDoQuadroDePesosPorArea.ListarAreas(classificacao.QuadroPesoAreaEnem, AreasAceitasNoDesempate(classificacao))}.";
+        return [.. erros.Select(e => e.Error.Message.EndsWith(sufixo, StringComparison.Ordinal)
+            ? e with { Error = e.Error with { Message = e.Error.Message[..^sufixo.Length] } } : e)];
     }
 
     /// <summary>
@@ -241,8 +246,8 @@ public static class RegrasDoDesempate
             : erro;
 
     /// <summary>
-    /// As violações do desempate por área que o checklist e o gate de publicação projetam, na
-    /// precedência do gate. Sob a média pelos pesos por área, a recusa por falta de quadro só
+    /// As violações do desempate por área que o painel e a publicação apresentam, na
+    /// ordem da publicação. Sob a média pelos pesos por área, a recusa por falta de quadro só
     /// surge sem quadro, que é pendência da resolução
     /// (<see cref="ItensEstruturaisDeConformidade.ItensDaMediaPelosPesosPorAreaDoEnem"/>): repeti-la aqui daria duas pendências
     /// pela mesma causa, uma delas longe de onde se corrige. A gravação do desempate e a
