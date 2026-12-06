@@ -17,7 +17,7 @@ public static class CopiaDoArquivoDoModeloHandler
         ModeloDeDocumento? modelo = await modelos.ObterPorIdParaLeituraAsync(evento.ModeloId, cancellationToken).ConfigureAwait(false);
         if (modelo?.Situacao != SituacaoDoModeloDeDocumento.Ativo) return;
         ArquivoDoModeloDeDocumento? arquivo = modelo.Arquivos.FirstOrDefault(a => a.Id == evento.ArquivoId);
-        if (arquivo?.Situacao != SituacaoDoArquivoDoModelo.Confirmado || arquivo.CopiadoAoAcervoEm is not null) return;
+        if (arquivo is null || !arquivo.CopiaPendente) return;
         await acervo.CopiarAsync(arquivo, cancellationToken).ConfigureAwait(false);
         await modelos.MarcarCopiadoAoAcervoAsync(arquivo.Id, clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
     }

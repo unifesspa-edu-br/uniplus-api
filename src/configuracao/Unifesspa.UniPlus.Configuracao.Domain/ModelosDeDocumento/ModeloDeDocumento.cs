@@ -98,7 +98,7 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
 
     private void SolicitarCopia(ArquivoDoModeloDeDocumento arquivo, TimeProvider clock)
     {
-        if (arquivo.Situacao == SituacaoDoArquivoDoModelo.Confirmado && arquivo.CopiadoAoAcervoEm is null)
+        if (arquivo.CopiaPendente)
             AddDomainEvent(new CopiaDoArquivoDoModeloSolicitadaEvent(Id, arquivo.Id, clock.GetUtcNow()));
     }
 

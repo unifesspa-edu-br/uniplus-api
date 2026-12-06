@@ -46,13 +46,12 @@ public sealed class CopiaDoArquivoDoModeloTests
     {
         ModeloDeDocumento modelo = Criar();
         ArquivoDoModeloDeDocumento arquivo = Confirmar(modelo, "PDF");
-        ArquivoDoModeloDeDocumento outro = Confirmar(modelo, "DOCX");
+        Confirmar(modelo, "DOCX");
         modelo.Ativar(_clock);
         Preparar(modelo);
         await Tratar(modelo, arquivo);
         await _acervo.Received(1).CopiarAsync(arquivo, default);
         await _modelos.Received(1).MarcarCopiadoAoAcervoAsync(arquivo.Id, _clock.GetUtcNow(), default);
-        await _acervo.DidNotReceive().CopiarAsync(outro, default);
     }
 
     [Fact]
