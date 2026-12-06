@@ -1,0 +1,211 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+public sealed class CriacaoDoFormularioComCitacoesTests
+{
+    [Theory]
+    [InlineData("AUSENTE")]
+    [InlineData("DECLARADO")]
+    [InlineData("INTEGRACAO")]
+    public void ConferirFormulario_ItemInicial_UsaAMesmaRecusaDaConferencia(string dado)
+    {
+        ConfiguracaoDeclarada configuracao = ConfiguracaoDeclaradaDeTeste.Vazia();
+        FormularioDeclarado declarado = new(CodigoDoFormulario.Criar("NOVO").Value!, null, true);
+        IReadOnlyList<PaginaDoFormulario> paginas = FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao);
+        DadoColetado item = Item("CAMPO", 0, dado);
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas(["DADOS", "REVISAO"]);
+        CatalogoDosDadosCitados catalogo = CasosDeCitacaoDosFormularios.Catalogo();
+        FieldError recusa = RegrasDosFormularios.ConferirFormulario(configuracao, declarado, null, paginas, catalogo, posicoes, [item]).Single();
+        FieldError esperada = RecusaDaConferencia(configuracao, declarado, paginas, item, catalogo, posicoes);
+        recusa.Error.Code.Should().Be(esperada.Error.Code);
+        esperada.Error.Message.Should().StartWith(recusa.Error.Message);
+        recusa.Field.Should().BeNull();
+    }
+
+    [Fact]
+    public void ConferirFormulario_ItemAcrescentadoPeloServidor_RecusaSemCampo()
+    {
+        ConfiguracaoDeclarada configuracao = ConfiguracaoDeclaradaDeTeste.Vazia();
+        FormularioDeclarado declarado = new(CodigoDoFormulario.Criar("NOVO").Value!, null, true);
+        DadoColetado item = Item("CAMPO", 0, "INTEGRACAO");
+        IReadOnlyList<FieldError> recusas = RegrasDosFormularios.ConferirFormulario(configuracao, declarado, null,
+            FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), CasosDeCitacaoDosFormularios.Catalogo(),
+            PosicoesEnviadas.DasPaginasEnviadas(["DADOS", "REVISAO"]), [item]);
+        recusas.Should().ContainSingle().Which.Field.Should().BeNull();
+    }
+
+    [Fact]
+    public void ConferirFormulario_ItemForaDaSecao_RecusaNasPaginas()
+    {
+        DadoColetado item = DadoColetadoDeTeste.Coletando("CAMPO", 0).NaSecao("AUSENTE").Construir();
+        IReadOnlyList<FieldError> recusas = Conferir([item]);
+        recusas.Should().ContainSingle().Which.Field.Should().Be(EstruturaFormulario.CaminhoDasPaginas);
+    }
+
+    [Fact]
+    public void ConferirFormulario_PaginasInvalidas_NaoRepeteRecusaDeSecao()
+    {
+        FormularioDeclarado declarado = new(CodigoDoFormulario.Criar("NOVO").Value!, null, true);
+        DadoColetado item = DadoColetadoDeTeste.Coletando("CAMPO", 0).NaSecao("AUSENTE")
+            .ExibidoQuando(ExibicaoDeTeste.Quando("INTEGRACAO", Operador.Igual, true)).Construir();
+        IReadOnlyList<FieldError> recusas = RegrasDosFormularios.ConferirFormulario(ConfiguracaoDeclaradaDeTeste.Vazia(),
+            declarado, null, [], CasosDeCitacaoDosFormularios.Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([]), [item]);
+        IReadOnlyList<FieldError> estrutura = EstruturaFormulario.ValidarPaginas(ConfiguracaoDeclaradaDeTeste.Vazia().Estrutura(declarado), []);
+        recusas.Should().HaveCount(estrutura.Count + 1);
+        recusas.Should().Contain(estrutura);
+        recusas.Should().ContainSingle(r => r.Error.Code == GrafoFormularioErrorCodes.CitaDadoDeIntegracao);
+    }
+
+    [Fact]
+    public void ConferirFormulario_ItensComRecusasIndependentes_AcumulaNaOrdem()
+    {
+        IReadOnlyList<FieldError> recusas = Conferir([Item("A", 0, "AUSENTE"), Item("B", 1, "INTEGRACAO")]);
+        recusas.Select(static r => r.Error.Code).Should().Equal(GrafoFormularioErrorCodes.CitaDadoNaoConhecido,
+            GrafoFormularioErrorCodes.CitaDadoDeIntegracao);
+        recusas.Should().OnlyContain(static r => r.Field == null);
+    }
+
+    [Fact]
+    public void ConferirFormulario_ItensRepetidos_InterrompeAConferenciaDasCitacoes()
+    {
+        IReadOnlyList<FieldError> recusas = Conferir([Item("A", 0, "INTEGRACAO"), Item("A", 1, "AUSENTE")]);
+        recusas.Should().Contain(r => r.Error.Code == GrafoFormularioErrorCodes.DadoDuplicado);
+        recusas.Should().NotContain(r => r.Error.Code == GrafoFormularioErrorCodes.CitaDadoDeIntegracao);
+    }
+
+    [Fact]
+    public void ConferirFormulario_ItensEmCiclo_RecusaOCiclo()
+    {
+        IReadOnlyList<FieldError> recusas = Conferir([Item("A", 0, "B"), Item("B", 1, "A")]);
+        recusas.Should().Contain(r => r.Error.Code == GrafoFormularioErrorCodes.GrafoComCiclo);
+    }
+
+    [Fact]
+    public void ConferirFormulario_ItemCitaSegundaOpcao_RecusaSemSegundaOpcao()
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        processo.DefinirOpcoesDeCurso(new(1, false)).IsSuccess.Should().BeTrue();
+        FormularioDeclarado declarado = new(CodigoDoFormulario.Criar("NOVO").Value!, null, true);
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas(["DADOS", "REVISAO"]);
+        Result resultado = processo.DefinirFormulario(declarado, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao),
+            [Item("A", 0, "MODALIDADE_SEGUNDA_OPCAO")], new(null, null), FormularioDeTeste.CatalogoDeTeste, posicoes);
+        resultado.Errors.Should().Contain(r => r.Error.Code == GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
+    }
+
+    [Theory]
+    [InlineData("AUSENTE", GrafoFormularioErrorCodes.CitaDadoNaoConhecido)]
+    [InlineData("CAMPO", GrafoFormularioErrorCodes.CitaDadoPosterior)]
+    public void ConferirFormulario_PaginaCitaDadoDesconhecidoOuPosterior_Recusa(string dado, string codigo)
+    {
+        FormularioDeclarado declarado = new(CodigoDoFormulario.Criar("NOVO").Value!, null, true);
+        PaginaDoFormulario pagina = PaginaDoFormulario.Criar(new PaginaEstrutura("DADOS", 0, TipoPaginaFormulario.Secao, null),
+            "Dados", null, null, ExibicaoDeTeste.Quando(dado, Operador.Igual, true)).Value!;
+        IReadOnlyList<PaginaDoFormulario> paginas = [pagina, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)[1]];
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas(["DADOS", "REVISAO"]);
+        IReadOnlyList<FieldError> recusas = RegrasDosFormularios.ConferirFormulario(ConfiguracaoDeclaradaDeTeste.Vazia(), declarado, null,
+            paginas, CasosDeCitacaoDosFormularios.Catalogo(), posicoes, [Item("CAMPO", 0, "INTEGRACAO")]);
+        recusas.Should().Contain(r => r.Error.Code == codigo && r.Field == "paginas[0].exibicao[0][0].codigoDoDado");
+    }
+
+    [Theory]
+    [InlineData("AUSENTE")]
+    [InlineData("DECLARADO")]
+    [InlineData("INTEGRACAO")]
+    public void ConferirFormulario_ItemInicial_MesmoCodigoEMensagemDaPublicacao(string dado)
+    {
+        ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
+        ConfiguracaoDeclarada antes = cenario.Processo.Declaracao();
+        FormularioDeclarado declarado = new(CodigoDoFormulario.Criar("NOVO").Value!, cenario.FaseDaHabilitacao.Id, true);
+        IReadOnlyList<PaginaDoFormulario> paginas = FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao);
+        DadoColetado item = Item("CAMPO", 0, dado);
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas(["DADOS", "REVISAO"]);
+        CatalogoDosDadosCitados catalogo = CasosDeCitacaoDosFormularios.Catalogo();
+        FieldError gravada = RegrasDosFormularios.ConferirFormulario(antes, declarado, null, paginas, catalogo, posicoes, [item]).Single();
+        FieldError publicada = RecusaDaPublicacao(antes, declarado, paginas, item, catalogo, posicoes);
+        gravada.Error.Code.Should().Be(publicada.Error.Code);
+        publicada.Error.Message.Should().StartWith(gravada.Error.Message);
+        gravada.Field.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DefinirFormulario_FaseIndisponivel_AdiaConferenciaDaFase(bool formularioSemFase)
+    {
+        ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
+        Guid? fase = formularioSemFase ? null : cenario.FaseDaInscricao.Id;
+        FormularioDeclarado declarado = new(CodigoDoFormulario.Criar("NOVO").Value!, fase, true);
+        CatalogoDosDadosCitados catalogo = new(new Dictionary<string, string> { ["MODALIDADE_CONVOCACAO"] = "FASE_AUSENTE" }, [],
+            new Dictionary<string, IReadOnlyCollection<string>>())
+        { DadosCalculados = ["MODALIDADE_CONVOCACAO"] };
+        Result resultado = cenario.Processo.DefinirFormulario(declarado, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao),
+            [Item("CAMPO", 0, "MODALIDADE_CONVOCACAO")], new(null, null), catalogo, PosicoesEnviadas.DasPaginasEnviadas(["DADOS", "REVISAO"]));
+        resultado.Errors.Should().NotContain(e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoPosterior || e.Error.Code == GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
+    }
+
+    [Fact]
+    public void DefinirFormulario_NovoProdutorInvalidaCitacaoDeOutroFormulario_RecusaSemCampo()
+    {
+        ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
+        ProcessoSeletivo processo = cenario.Processo;
+        CatalogoDosDadosCitados catalogo = CatalogoComDadoCalculado();
+        FormularioProcesso inscricao = processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!;
+        DadoColetado[] itens = [.. processo.Declaracao().Coleta.ItensDo(inscricao), Item("REFERENCIA", 100, "CALCULADO")];
+        Result inicial = processo.DefinirDadosColetados(inscricao.Codigo, itens, catalogo, null, FormularioDeTeste.PosicoesDosItens(itens, null));
+        inicial.IsSuccess.Should().BeTrue(string.Join("; ", inicial.Errors.Select(static e => e.Error.Message)));
+        FormularioDeclarado novo = new(CodigoDoFormulario.Criar("NOVO").Value!, cenario.FaseDaHabilitacao.Id, true);
+        Result resultado = processo.DefinirFormulario(novo, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao),
+            [ItemSemCitacao("CALCULADO")], new(null, null), catalogo, PosicoesEnviadas.DasPaginasEnviadas(["DADOS", "REVISAO"]));
+        resultado.Errors.Should().Contain(r => r.Field == null && r.Error.Message.Contains("deixaria de ser conhecido", StringComparison.Ordinal));
+    }
+
+    private static CatalogoDosDadosCitados CatalogoComDadoCalculado() =>
+        FormularioDeTeste.CatalogoDeTeste with
+        { FaseDoCatalogoPorDado = new Dictionary<string, string> { ["CALCULADO"] = "INSCRICAO" }, DadosCalculados = ["CALCULADO"] };
+
+    private static DadoColetado ItemSemCitacao(string codigo) => DadoColetadoDeTeste.Coletando(codigo, 0).NaSecao("DADOS").Construir();
+
+    private static FieldError RecusaDaPublicacao(ConfiguracaoDeclarada antes, FormularioDeclarado declarado,
+        IReadOnlyList<PaginaDoFormulario> paginas, DadoColetado item, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
+    {
+        FormularioProcesso formulario = FormularioProcesso.Proposto(declarado, paginas);
+        MudancaDaConfiguracao mudanca = new() { Formularios = Troca.Acrescentando([formulario]), Campos = Troca.Acrescentando([item]) };
+        ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(antes.Depois(mudanca, GravacaoNoFormulario.DaCriacao(formulario, posicoes)), catalogo);
+        return ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, formulario, MomentoDaConferencia.Publicacao, posicoes).Single();
+    }
+
+    private static IReadOnlyList<FieldError> Conferir(IReadOnlyList<DadoColetado> itens)
+    {
+        FormularioDeclarado declarado = new(CodigoDoFormulario.Criar("NOVO").Value!, null, true);
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas(["DADOS", "REVISAO"]);
+        return RegrasDosFormularios.ConferirFormulario(ConfiguracaoDeclaradaDeTeste.Vazia(), declarado, null,
+            FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), CasosDeCitacaoDosFormularios.Catalogo(), posicoes, itens);
+    }
+
+    private static FieldError RecusaDaConferencia(ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado,
+        IReadOnlyList<PaginaDoFormulario> paginas, DadoColetado item, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
+    {
+        FormularioProcesso formulario = FormularioProcesso.Proposto(declarado, paginas);
+        MudancaDaConfiguracao mudanca = new() { Formularios = Troca.Acrescentando([formulario]), Campos = Troca.Acrescentando([item]) };
+        GravacaoNoFormulario gravacao = GravacaoNoFormulario.DaCriacao(formulario, posicoes);
+        ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(configuracao.Depois(mudanca, gravacao), catalogo);
+        return ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, formulario, MomentoDaConferencia.CriacaoDoFormulario, posicoes).Single();
+    }
+
+    private static DadoColetado Item(string codigo, int ordem, string citado) => DadoColetadoDeTeste.Coletando(codigo, ordem)
+        .NaSecao("DADOS").ExibidoQuando(ExibicaoDeTeste.Quando(citado, Operador.Igual, true)).Construir();
+}

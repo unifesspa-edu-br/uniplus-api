@@ -11,6 +11,7 @@ internal sealed record MomentoDaConferencia
     }
 
     internal static readonly MomentoDaConferencia Publicacao = new(true, true, true, false);
+    internal static readonly MomentoDaConferencia CriacaoDoFormulario = new(true, true, false, true);
     internal static readonly MomentoDaConferencia GravacaoDoCabecalho = new(true, false, false, true);
     internal static readonly MomentoDaConferencia GravacaoDosItens = new(false, true, false, true);
     internal static readonly MomentoDaConferencia GravacaoDosTermos = new(false, false, true, true);

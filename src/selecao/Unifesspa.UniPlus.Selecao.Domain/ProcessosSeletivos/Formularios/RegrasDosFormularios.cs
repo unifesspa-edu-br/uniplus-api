@@ -30,20 +30,12 @@ public static class RegrasDosFormularios
         if (recusas.Count > 0) return Result<PlanoDoFormulario>.ValidationFailure(recusas);
         Result<FormularioProcesso> criado = FormularioProcesso.Criar(declarado, configuracao.CronogramaLido(), titulo, paginas);
         return criado.IsFailure ? Result<PlanoDoFormulario>.ValidationFailure(criado.Errors)
-            : MontarPlano(configuracao, criado.Value!, existente, itensIniciais, catalogo);
+            : MontarPlano(configuracao, criado.Value!, existente, itensIniciais);
     }
 
     private static Result<PlanoDoFormulario> MontarPlano(
-        ConfiguracaoDeclarada configuracao, FormularioProcesso novo, FormularioProcesso? existente, IReadOnlyList<DadoColetado>? itensIniciais, CatalogoDosDadosCitados catalogo)
-    {
-        ArgumentNullException.ThrowIfNull(catalogo);
-        Result itens = itensIniciais is null
-            ? Result.Success()
-            : RegrasDaColeta.ConferirDadosColetados(configuracao, novo, itensIniciais, [], catalogo);
-        return itens.IsFailure
-            ? Result<PlanoDoFormulario>.ValidationFailure(itens.Errors)
-            : Result<PlanoDoFormulario>.Success(new PlanoDoFormulario(novo, existente, MudancaDaDefinicao(configuracao, novo, existente, itensIniciais)));
-    }
+        ConfiguracaoDeclarada configuracao, FormularioProcesso novo, FormularioProcesso? existente, IReadOnlyList<DadoColetado>? itensIniciais)
+        => Result<PlanoDoFormulario>.Success(new PlanoDoFormulario(novo, existente, MudancaDaDefinicao(configuracao, novo, existente, itensIniciais)));
 
     private static MudancaDaConfiguracao MudancaDaDefinicao(
         ConfiguracaoDeclarada configuracao,
@@ -117,10 +109,21 @@ public static class RegrasDosFormularios
         }
 
         recusas.AddRange(existente is null
-            ? ConferenciaDasPaginasNaCriacao.Conferir(configuracao, declarado, paginas, itensDaCriacao, catalogo)
+            ? RecusasDaCriacao(configuracao, FormularioProcesso.Proposto(declarado, paginas), itensDaCriacao ?? [], catalogo, posicoes)
             : ConferenciaDaMudancaDosFormularios.Conferir(configuracao, new MudancaDaConfiguracao(), catalogo,
                 GravacaoNoFormulario.DoCabecalho(existente, FormularioProcesso.Proposto(declarado, paginas), posicoes)));
         return recusas;
+    }
+
+    private static IReadOnlyList<FieldError> RecusasDaCriacao(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
+        IReadOnlyList<DadoColetado> itens, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
+    {
+        IReadOnlyList<FieldError> codigos = RegrasDaColeta.RecusasDosCodigosDaColeta(configuracao, formulario, itens, [], catalogo);
+        MudancaDaConfiguracao mudanca = new() { Formularios = Troca.Acrescentando([formulario]), Campos = Troca.Acrescentando(itens) };
+        IReadOnlyList<FieldError> citacoes = codigos.Count == 0
+            ? ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, catalogo, GravacaoNoFormulario.DaCriacao(formulario, posicoes))
+            : codigos;
+        return RegrasDaColeta.RecusasSemSecao(configuracao, formulario, itens, [], catalogo, citacoes);
     }
 
     // Os itens não estão no corpo do formulário; a recusa aponta as páginas e nomeia o item.
