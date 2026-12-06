@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 /// </remarks>
 public sealed class GrupoColetado : EntityBase, IParteDoProcesso
 {
-    private readonly List<DadoColetado> _subitens = [];
+    private List<DadoColetado> _subitens = [];
 
     public Guid ProcessoSeletivoId { get; private set; }
 
@@ -183,5 +183,13 @@ public sealed class GrupoColetado : EntityBase, IParteDoProcesso
         {
             subitem.VincularFormulario(formulario);
         }
+    }
+
+    internal GrupoColetado NoFormulario(FormularioProcesso formulario, IReadOnlyDictionary<DadoColetado, DadoColetado> campos)
+    {
+        GrupoColetado copia = (GrupoColetado)MemberwiseClone();
+        copia._subitens = [.. _subitens.Select(campo => campos.TryGetValue(campo, out DadoColetado? novo) ? novo : campo.NoFormulario(formulario))];
+        copia.VincularFormulario(formulario);
+        return copia;
     }
 }

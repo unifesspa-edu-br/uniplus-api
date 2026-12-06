@@ -1,0 +1,37 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+
+internal sealed record GravacaoNoFormulario
+{
+    private GravacaoNoFormulario(FormularioProcesso dono, FormularioProcesso conteudo, MomentoDaConferencia momento, PosicoesEnviadas posicoes)
+    {
+        ArgumentNullException.ThrowIfNull(dono);
+        ArgumentNullException.ThrowIfNull(conteudo);
+        ArgumentNullException.ThrowIfNull(posicoes);
+        Dono = dono;
+        Conteudo = conteudo;
+        Momento = momento;
+        Posicoes = posicoes;
+    }
+
+    internal FormularioProcesso Dono { get; }
+    internal FormularioProcesso Conteudo { get; }
+    internal MomentoDaConferencia Momento { get; }
+    internal PosicoesEnviadas Posicoes { get; }
+
+    internal static GravacaoNoFormulario DosItens(FormularioProcesso dono, PosicoesEnviadas posicoes) =>
+        new(dono, dono, MomentoDaConferencia.GravacaoDosItens, posicoes);
+
+    internal static GravacaoNoFormulario DosTermos(FormularioProcesso dono, PosicoesEnviadas posicoes) =>
+        new(dono, dono, MomentoDaConferencia.GravacaoDosTermos, posicoes);
+
+    internal static GravacaoNoFormulario DaRemocao(FormularioProcesso dono) =>
+        new(dono, dono, MomentoDaConferencia.RemocaoDeFormulario, new([], [], new Dictionary<string, IReadOnlyList<string>>(), [], []));
+
+    internal static GravacaoNoFormulario DoCabecalho(FormularioProcesso dono, FormularioProcesso conteudo, PosicoesEnviadas posicoes) =>
+        new(dono, conteudo, MomentoDaConferencia.GravacaoDoCabecalho, posicoes);
+
+    internal static GravacaoNoFormulario DaAplicacaoDeModelo(FormularioProcesso dono, FormularioProcesso conteudo, PosicoesEnviadas posicoes) =>
+        new(dono, conteudo, MomentoDaConferencia.AplicacaoDeModelo, posicoes);
+}
