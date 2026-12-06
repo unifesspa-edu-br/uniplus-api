@@ -51,10 +51,10 @@ public sealed class ExclusividadeEntreCotaEAcaoAfirmativaTests
     {
         ProcessoSeletivo processo = ProcessoComCotaEAcaoAfirmativa(CotaDaLei, Exige(("INDIGENA", true)), acaoAfirmativa);
 
-        DomainError? recusa = ExclusividadeEntreCotaEAcaoAfirmativa.PendenciaDaExclusividadeEntreCotaEAcaoAfirmativa(processo.Declaracao());
+        DomainError recusa = ExclusividadeEntreCotaEAcaoAfirmativa.PendenciaDaExclusividadeEntreCotaEAcaoAfirmativa(processo.Declaracao())[0].Error;
 
-        recusa!.Code.Should().Be(ProcessoSeletivoErrorCodes.CotaEAcaoAfirmativaDerivaveisJuntas);
-        recusa.Message.Should().Contain($"ação afirmativa \"{acaoAfirmativa}\"").And.Contain(OpcaoPelasCotasDaLei.AcaoAfirmativaQueSeSomaAsCotas);
+        recusa.Code.Should().Be(ProcessoSeletivoErrorCodes.CotaEAcaoAfirmativaDerivaveisJuntas);
+        recusa.Message.Should().Contain($"ação afirmativa {acaoAfirmativa} —").And.Contain("pessoa com deficiência");
     }
 
     [Fact(DisplayName = "A ação afirmativa institucional junto da AC_PCD e das cotas: só a institucional é acusada")]
@@ -65,10 +65,10 @@ public sealed class ExclusividadeEntreCotaEAcaoAfirmativaTests
             (ModalidadesFederaisLei12711.AcPcd, ReservaParaPessoaComDeficiencia),
             (AcaoAfirmativaInstitucional, Exige(("INDIGENA", true))));
 
-        DomainError? recusa = ExclusividadeEntreCotaEAcaoAfirmativa.PendenciaDaExclusividadeEntreCotaEAcaoAfirmativa(processo.Declaracao());
+        DomainError recusa = ExclusividadeEntreCotaEAcaoAfirmativa.PendenciaDaExclusividadeEntreCotaEAcaoAfirmativa(processo.Declaracao())[0].Error;
 
-        recusa!.Message.Should().Contain($"ação afirmativa \"{AcaoAfirmativaInstitucional}\"")
-            .And.NotContain($"ação afirmativa \"{ModalidadesFederaisLei12711.AcPcd}\"");
+        recusa!.Message.Should().Contain($"ação afirmativa {AcaoAfirmativaInstitucional} —")
+            .And.NotContain($"ação afirmativa {ModalidadesFederaisLei12711.AcPcd} —");
     }
 
     [Fact(DisplayName = "A cópia antiga da AC_PCD, que recusa a opção pelas cotas, é recusada pela forma, e a exclusividade fica verde")]
@@ -76,9 +76,9 @@ public sealed class ExclusividadeEntreCotaEAcaoAfirmativaTests
     {
         ProcessoSeletivo processo = ProcessoComCotaEAcaoAfirmativa(CotaDaLei, RegraAntigaDaReserva, ModalidadesFederaisLei12711.AcPcd);
 
-        DomainError? incoerente = RegrasDasModalidadesNasOfertas.RegraIncoerenteComANatureza(processo.Declaracao().Vagas.DistribuicaoVagas);
+        DomainError incoerente = RegrasDasModalidadesNasOfertas.RegraIncoerenteComANatureza(processo.Declaracao().Vagas.DistribuicaoVagas).Should().ContainSingle().Subject.Error;
 
-        incoerente!.Code.Should().Be(ProcessoSeletivoErrorCodes.RegraIncoerenteComANatureza);
+        incoerente.Code.Should().Be(ProcessoSeletivoErrorCodes.RegraIncoerenteComANatureza);
         incoerente.Message.Should().Contain(ModalidadesFederaisLei12711.AcPcd);
         ItemDaExclusividadeOk(processo).Should().BeTrue();
     }

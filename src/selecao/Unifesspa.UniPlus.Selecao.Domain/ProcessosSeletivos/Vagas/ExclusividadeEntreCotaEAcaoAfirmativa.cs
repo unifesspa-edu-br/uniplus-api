@@ -28,10 +28,21 @@ internal static class ExclusividadeEntreCotaEAcaoAfirmativa
     /// dois valores. O derivado booleano é escalar.
     /// A regra sem cláusula, como a da ampla concorrência, vale sempre.
     /// </remarks>
-    internal static DomainError? PendenciaDaExclusividadeEntreCotaEAcaoAfirmativa(ConfiguracaoDeclarada configuracao) =>
-        PrimeiroParQuePodeValerJunto(RegrasDaDistribuicaoDeVagas.ModalidadesOfertadas(configuracao), DadosMultivalorados(configuracao)) is { } par
-            ? RecusaDoPar(par.Cota, par.AcaoAfirmativa)
-            : null;
+    internal static IReadOnlyList<FieldError> PendenciaDaExclusividadeEntreCotaEAcaoAfirmativa(ConfiguracaoDeclarada configuracao)
+    {
+        List<ModalidadeNaOferta> modalidades = [.. RegrasDasModalidadesNasOfertas.Ocorrencias(configuracao.Vagas.DistribuicaoVagas)
+            .DistinctBy(static ocorrencia => ocorrencia.Modalidade.Codigo, StringComparer.Ordinal)];
+        HashSet<string> dados = DadosMultivalorados(configuracao);
+        return [.. modalidades.Where(static ocorrencia => ocorrencia.Modalidade.NaturezaLegal == NaturezaLegalModalidade.CotaReservada)
+            .SelectMany(cota => AcoesQuePodemValerJuntas(modalidades, cota, dados))];
+    }
+
+    private static IEnumerable<FieldError> AcoesQuePodemValerJuntas(
+        IEnumerable<ModalidadeNaOferta> modalidades, ModalidadeNaOferta cota, HashSet<string> dados) =>
+        modalidades.Where(static ocorrencia => ocorrencia.Modalidade.NaturezaLegal == NaturezaLegalModalidade.AcaoAfirmativa
+                && !OpcaoPelasCotasDaLei.SeSomaAsCotas(ocorrencia.Modalidade.Codigo))
+            .Where(acao => PodemValerJuntas(cota.Modalidade.RegraDeAplicabilidade, acao.Modalidade.RegraDeAplicabilidade, dados))
+            .Select(acao => RecusaDoPar(cota.Modalidade, acao));
 
     private static HashSet<string> DadosMultivalorados(ConfiguracaoDeclarada configuracao) =>
     [
@@ -41,29 +52,9 @@ internal static class ExclusividadeEntreCotaEAcaoAfirmativa
         .. configuracao.DerivacoesEfetivas().Where(static c => !c.Booleano).Select(static c => c.CodigoDado),
     ];
 
-    private static (ModalidadeSelecionada Cota, ModalidadeSelecionada AcaoAfirmativa)? PrimeiroParQuePodeValerJunto(
-        List<ModalidadeSelecionada> ofertadas, HashSet<string> dadosMultivalorados)
-    {
-        foreach (ModalidadeSelecionada cota in ofertadas.Where(static m => m.NaturezaLegal == NaturezaLegalModalidade.CotaReservada))
-        {
-            foreach (ModalidadeSelecionada acaoAfirmativa in ofertadas.Where(static m => m.NaturezaLegal == NaturezaLegalModalidade.AcaoAfirmativa && !OpcaoPelasCotasDaLei.SeSomaAsCotas(m.Codigo)))
-            {
-                if (PodemValerJuntas(cota.RegraDeAplicabilidade, acaoAfirmativa.RegraDeAplicabilidade, dadosMultivalorados))
-                {
-                    return (cota, acaoAfirmativa);
-                }
-            }
-        }
-
-        return null;
-    }
-
-    private static DomainError RecusaDoPar(ModalidadeSelecionada cota, ModalidadeSelecionada acaoAfirmativa) => new(
-        ProcessoSeletivoErrorCodes.CotaEAcaoAfirmativaDerivaveisJuntas,
-        $"As regras de aplicabilidade permitem que o mesmo candidato concorra à cota \"{cota.Codigo}\" "
-        + $"e à ação afirmativa \"{acaoAfirmativa.Codigo}\". Quem opta pelas cotas da lei só concorre também "
-        + $"à reserva de vagas para pessoa com deficiência ({OpcaoPelasCotasDaLei.AcaoAfirmativaQueSeSomaAsCotas}); "
-        + "a regra das demais ações afirmativas precisa recusar os candidatos atendidos pelas cotas da lei.");
+    private static FieldError RecusaDoPar(ModalidadeSelecionada cota, ModalidadeNaOferta acao) => new(
+        acao.Campo, new DomainError(ProcessoSeletivoErrorCodes.CotaEAcaoAfirmativaDerivaveisJuntas,
+            $"Um candidato pode concorrer à cota {cota.CodigoENome} e à ação afirmativa {acao.Modalidade.CodigoENome}. Faça a regra da ação afirmativa recusar quem opta pelas cotas da lei, salvo a reserva de vagas para pessoa com deficiência."));
 
     internal static bool PodemValerJuntas(PredicadoDnf primeiro, PredicadoDnf segundo, IReadOnlySet<string> dadosMultivalorados) =>
         ClausulasDe(primeiro).Any(a => ClausulasDe(segundo).Any(b => !Incompativeis(a, b, dadosMultivalorados)));

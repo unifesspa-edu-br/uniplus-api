@@ -33,7 +33,7 @@ public static class RegrasDaDistribuicaoDeVagas
         return DistribuicaoVazia(distribuicao)
             ?? OfertaDeCursoRepetida(distribuicao)
             ?? (HaAcaoQuandoIndeferidoDivergenteEntreOfertas(distribuicao) ? AcaoQuandoIndeferidoDivergente() : null)
-            ?? RegrasDasModalidadesNasOfertas.RegraDeAplicabilidadeDivergenteEntreOfertas(distribuicao)
+            ?? RegrasDasModalidadesNasOfertas.PrimeiraRecusa(RegrasDasModalidadesNasOfertas.RegraDeAplicabilidadeDivergenteEntreOfertas(distribuicao))
             ?? ModalidadeCitadaPorExigenciaViva(configuracao, dadosDeModalidade, novosCodigos)
             ?? (OpcoesDeCursoAcimaDasOfertas(configuracao.Vagas.OpcoesDeCurso.Numero, distribuicao.Count)
                 ? ErroDeOpcoesDeCursoAcimaDasOfertas()

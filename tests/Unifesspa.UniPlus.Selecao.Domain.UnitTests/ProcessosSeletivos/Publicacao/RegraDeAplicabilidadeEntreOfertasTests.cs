@@ -23,7 +23,7 @@ public sealed class RegraDeAplicabilidadeEntreOfertasTests
         CondicoesParaRegistrarConfiguracao.Causas(configuracao, CadastrosDeTeste.Para(processo))
             .Select(static causa => (causa.Field, causa.Error.Code)).Should().Equal(
                 ("distribuicaoVagas[1].modalidadeIds[0]", ProcessoSeletivoErrorCodes.RegraDeModalidadeCitaDadoNaoColetado),
-                ("distribuicaoVagas", ProcessoSeletivoErrorCodes.RegraDeAplicabilidadeDivergente));
+                ("distribuicaoVagas[1].modalidadeIds[0]", ProcessoSeletivoErrorCodes.RegraDeAplicabilidadeDivergente));
     }
 
     [Fact]
