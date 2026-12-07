@@ -50,21 +50,6 @@ public sealed record ColetaDoFormulario(
         return coleta with { Regras = RegrasDoFormularioDaConfiguracao.De(configuracao, formulario, coleta) };
     }
 
-    internal static ColetaDoFormulario DaCopia(FormularioProcesso novo, CopiaDeModeloDeFormulario copia) =>
-        new(novo.Declarado, [.. copia.Conteudo.Itens.Select(static item => item.ParaGrafo())],
-            [.. copia.Conteudo.Grupos.Select(static grupo => grupo.ParaGrafo())],
-            [.. copia.Conteudo.Paginas.Select(static pagina => pagina.ParaGrafo())],
-            [.. copia.Conteudo.Termos.Select(static termo => termo.ParaGrafo())]);
-
-    internal static ColetaDoFormulario DasPaginas(FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario> paginas) =>
-        new(declarado, [], [], [.. paginas.Select(static pagina => pagina.ParaGrafo())], []);
-
-    internal static ColetaDoFormulario DosItens(FormularioDeclarado declarado, IReadOnlyList<DadoColetado> itens, IReadOnlyList<GrupoColetado> grupos) =>
-        new(declarado, [.. itens.Select(static item => item.ParaGrafo())], [.. grupos.Select(static grupo => grupo.ParaGrafo())], [], []);
-
-    internal static ColetaDoFormulario DosTermos(FormularioDeclarado declarado, IReadOnlyList<TermoExigidoFormulario> termos) =>
-        new(declarado, [], [], [], [.. termos.Select(static termo => termo.ParaGrafo())]);
-
     /// <summary>Os dados dos campos de resposta única do formulário, sem os campos dos grupos repetíveis, que têm uma resposta por ocorrência.</summary>
     public IEnumerable<string> DadosDosItens => Itens.Select(static item => item.DadoCodigo);
 

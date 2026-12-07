@@ -130,7 +130,7 @@ public sealed class ConfiguracaoDeclarada
             Trocar(Coleta.Campos, mudanca.Campos, campo => camposNovos[campo]),
             Trocar(Coleta.GruposColetados, mudanca.GruposColetados, grupo => grupo.NoFormulario(gravacao.Dono, camposNovos)),
             formularios, Trocar(Coleta.TermosExigidos, mudanca.TermosExigidos, termo => termo.NoFormulario(gravacao.Dono)),
-            Coleta.RegrasDerivacao, Coleta.ReferenciaTemporalDados);
+            Trocar(Coleta.RegrasDerivacao, mudanca.RegrasDerivacao, static regra => regra), Coleta.ReferenciaTemporalDados);
     }
 
     private static List<T> Trocar<T>(IReadOnlyList<T> anteriores, Troca<T> troca, Func<T, T> copiar)

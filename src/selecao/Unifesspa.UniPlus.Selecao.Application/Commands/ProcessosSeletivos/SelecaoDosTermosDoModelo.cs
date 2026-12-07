@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Regras.Entradas;
 /// <summary>
 /// Copia do modelo os termos de consentimento. A versão de termo removida do catálogo depois da composição
 /// do modelo sai da cópia e volta no relatório; os termos que ficam passam pelo resolvedor da escrita do
-/// formulário, contra o universo de dados que o processo coleta e deriva depois da cópia.
+/// formulário, contra o catálogo de dados.
 /// </summary>
 internal sealed class SelecaoDosTermosDoModelo(ITermoConsentimentoReader termoConsentimentoReader, RelatorioDaAplicacaoDoModelo relatorio)
 {
@@ -43,10 +43,10 @@ internal sealed class SelecaoDosTermosDoModelo(ITermoConsentimentoReader termoCo
     }
 
     public static TermosResolvidos Resolver(
-        TermosSelecionados selecionados, ContextoDoCatalogo contexto, IReadOnlySet<string> universoDeDados)
+        TermosSelecionados selecionados, ContextoDoCatalogo contexto)
     {
         (List<TermoExigidoFormulario> termos, List<FieldError> errosDosTermos) =
-            EscritaDosTermos.Resolver(selecionados.Lidos, contexto, selecionados.VersaoPorId, universoDeDados);
+            EscritaDosTermos.Resolver(selecionados.Lidos, contexto, selecionados.VersaoPorId);
         return new TermosResolvidos(termos, [.. errosDosTermos.Select(e => PosicaoNoModelo.NoModelo(e, "termos", selecionados.IndicesNoModelo))]);
     }
 

@@ -34,6 +34,25 @@ public sealed class FasesDasCitacoesTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void Conferir_DerivadoComDependenciaPosterior_RecusaComCaminho(bool publicacao)
+    {
+        FaseCronograma inscricao = FaseDeTeste.Criar(1, "INSCRICAO", coletaInscricao: true);
+        FaseCronograma habilitacao = FaseDeTeste.Criar(3, "HABILITACAO", organizadaEmChamadas: false);
+        ColetaDoFormulario coleta = Coleta(Item("CAMPO", 1, "DERIVADO"));
+        coleta = coleta with { Formulario = coleta.Formulario with { FaseId = inscricao.Id } };
+        CatalogoDosDadosCitados catalogo = new(new Dictionary<string, string> { ["MODALIDADE_CONVOCACAO"] = "HABILITACAO" }, [],
+            new Dictionary<string, IReadOnlyCollection<string>> { ["DERIVADO"] = ["MODALIDADE_CONVOCACAO"] });
+        ConhecimentoDosDados conhecimento = Conhecimento(coleta) with { Cronograma = [inscricao, habilitacao], Catalogo = catalogo };
+        IReadOnlyList<FieldError> recusas = publicacao ? ConferenciaDasRegrasDosFormularios.Conferir(conhecimento)
+            : ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO"));
+        FieldError recusa = recusas.Should().ContainSingle().Subject;
+        recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
+        recusa.Field.Should().Be(publicacao ? "formularios[0].itens[0].exibicao[0][0].codigoDoDado" : "itens[0].regras.exibicao[0][0].dado");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void DoFormulario_ModalidadeDaConvocacao_ConfereFase(bool naHabilitacao)
     {
         FaseCronograma inscricao = FaseDeTeste.Criar(1, "INSCRICAO", coletaInscricao: true);

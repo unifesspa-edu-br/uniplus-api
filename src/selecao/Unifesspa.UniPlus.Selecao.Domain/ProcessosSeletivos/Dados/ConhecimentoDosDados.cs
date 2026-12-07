@@ -177,13 +177,6 @@ public sealed record ConhecimentoDosDados(
             .Select(static dado => dado.DadoCodigo)
             .Concat(Catalogo.PresencasNaImportacao.Select(static presenca => presenca.Dado));
 
-    internal ConhecimentoDosDados ComACopia(ColetaDoFormulario coleta, IEnumerable<ConfiguracaoDerivacaoDado> derivacoesNovas) =>
-        this with
-        {
-            Coletas = [.. Coletas.Where(c => c.Formulario.Codigo != coleta.Formulario.Codigo), coleta],
-            Catalogo = Catalogo.ComAsDerivacoesDoProcesso(derivacoesNovas),
-        };
-
     /// <summary>As dependências dos dados calculados pelo processo e pelo sistema.</summary>
     public static Dictionary<string, IReadOnlyCollection<string>> MapaDeDerivacoes(
         IEnumerable<ConfiguracaoDerivacaoDado> derivacoes, IReadOnlyDictionary<string, IReadOnlyCollection<string>>? dependencias = null)
@@ -318,9 +311,18 @@ public sealed record ConhecimentoDosDados(
             return ConhecimentoDoDadoNoPonto.DependenciaDesconhecida;
         }
 
-        bool todasConhecidas = Catalogo.DependenciasDosDerivados[dado]
-            .All(dependencia => Conhecimento(dependencia, emAvaliacao, daOrigem, daFase) == ConhecimentoDoDadoNoPonto.Conhecido);
+        ConhecimentoDoDadoNoPonto[] situacoes = [.. Catalogo.DependenciasDosDerivados[dado]
+            .Select(dependencia => Conhecimento(dependencia, emAvaliacao, daOrigem, daFase))];
         emAvaliacao.Remove(dado);
-        return todasConhecidas ? ConhecimentoDoDadoNoPonto.Conhecido : ConhecimentoDoDadoNoPonto.DependenciaDesconhecida;
+        return SituacaoDoDadoCalculado(situacoes);
+    }
+
+    private static ConhecimentoDoDadoNoPonto SituacaoDoDadoCalculado(IReadOnlyList<ConhecimentoDoDadoNoPonto> situacoes)
+    {
+        if (situacoes.All(static situacao => situacao == ConhecimentoDoDadoNoPonto.Conhecido))
+            return ConhecimentoDoDadoNoPonto.Conhecido;
+        return situacoes.All(static situacao => situacao is ConhecimentoDoDadoNoPonto.Conhecido or ConhecimentoDoDadoNoPonto.ConhecidoEmFasePosterior)
+            ? ConhecimentoDoDadoNoPonto.ConhecidoEmFasePosterior
+            : ConhecimentoDoDadoNoPonto.DependenciaDesconhecida;
     }
 }

@@ -197,6 +197,20 @@ public sealed class ProcessoSeletivoAplicarModeloTests
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
 
+    [Fact]
+    public void AplicarModeloDeFormulario_ItemDeOutroFormularioComCitacaoAntigaInvalida_Aplica()
+    {
+        ProcessoSeletivo processo = Processo();
+        processo.DefinirItensComFaseDeInscricao([Item("QUILOMBOLA", 0)]).IsSuccess.Should().BeTrue();
+        processo.DefinirRegrasDerivacao([Derivacao("PERFIL", "QUILOMBOLA")]).IsSuccess.Should().BeTrue();
+        processo.DefinirItens([Item("DECLARACAO", 0, "PERFIL"), Item("COMPROVANTE", 1)],
+            papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
+        processo.DefinirRegrasDerivacao([]).IsSuccess.Should().BeTrue();
+        Result resultado = processo.AplicarModeloDeFormulario(Copia(PapelDoFormularioDeTeste.Inscricao,
+            Item("QUILOMBOLA", 0), Item("COMPROVANTE", 1)));
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+    }
+
     [Fact(DisplayName = "No formulário que já tinha uma citação inválida, a citação que a cópia invalida é recusada")]
     public void AplicarModeloDeFormulario_FormularioComCitacaoJaInvalida_RecusaANovaOrfa()
     {
@@ -258,7 +272,7 @@ public sealed class ProcessoSeletivoAplicarModeloTests
     }
 
     private static CopiaDeModeloDeFormulario Copia(PapelDoFormularioDeTeste papel, params DadoColetado[] itens) =>
-        new(FormularioDeTeste.CodigoDoPapel(papel), new("Formulário", FormularioDeTeste.Paginas(), itens, [], []), [], Origem);
+        new(FormularioDeTeste.CodigoDoPapel(papel), new("Formulário", FormularioDeTeste.Paginas(), itens, [], []), [], Origem) { CatalogoDosDados = Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio };
 
     private static DadoColetado Item(string dado, int ordem, string? exibidoQuando = null) => DadoColetadoDeTeste.Coletando(dado, ordem)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)

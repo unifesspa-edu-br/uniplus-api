@@ -59,9 +59,10 @@ internal sealed record PlanoDoConjuntoBasico(
     internal IReadOnlyList<FieldError> RecusasDasPaginas(ConfiguracaoDeclarada configuracao) =>
         EstruturaFormulario.ValidarPaginas(configuracao.Estrutura(Formulario.Declarado), FormularioFinal.Estrutura);
 
-    /// <summary>As recusas da coleta do formulário como ficaria depois do ajuste, pela mesma conferência da gravação.</summary>
+    /// <summary>As recusas da estrutura e dos códigos da coleta depois do ajuste.</summary>
     internal Result RecusasDaEstruturaFinal(ConfiguracaoDeclarada configuracao) =>
-        RegrasDaColeta.ConferirDadosColetados(configuracao, FormularioFinal, ItensFinais, GruposFinais, Conjunto.Catalogo);
+        RegrasDaColeta.ConferirDadosColetados(configuracao, FormularioFinal, ItensFinais, GruposFinais, Conjunto.Catalogo,
+            RegrasDaColeta.RecusasDosCodigosDaColeta(configuracao, FormularioFinal, ItensFinais, GruposFinais, Conjunto.Catalogo));
 
     private FormularioProcesso FormularioFinal => Formulario.ComASecaoAjustada(Conjunto.Secao, Conjunto.OrdensDasPaginas);
 

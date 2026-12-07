@@ -99,12 +99,6 @@ internal static class VocabularioDeDados
     /// <summary>Se o vínculo é de dado que a classificação produz, como o grupo em que o candidato foi convocado.</summary>
     public static bool ProduzidoPelaClassificacao(string binding) => VinculoDeDado.Usa(binding, MecanismoDoVinculo.Classificacao);
 
-    /// <summary>Os dados citáveis pelo termo, incluindo os derivados resolvidos e os produzidos pela classificação.</summary>
-    public static HashSet<string> DadosQueOTermoPodeCitar(ProcessoSeletivo processo, ContextoDoCatalogo contexto, HashSet<string> universo) =>
-        new(universo.Concat(DerivadosDoSistemaResolvidos(processo, universo))
-            .Concat(contexto.Dados.Values.Where(static dado => ProduzidoPelaClassificacao(dado.Binding))
-                .Select(static dado => dado.Codigo)), StringComparer.Ordinal);
-
     /// <summary>O dado de membro de cada agregado sobre grupo repetível do catálogo, pelo código do agregado.</summary>
     public static Dictionary<string, string> MembroPorAgregado(IEnumerable<DadoCandidatoView> catalogo)
     {

@@ -59,7 +59,7 @@ public sealed class AplicacaoDoModeloSemDistribuicaoTests
         modelo = modelo with { Conteudo = modelo.Conteudo with { Termos = [termo] } };
         Result<AplicacaoDeModeloDto> resultado = await cenario.AplicarAsync(modelo);
         resultado.Errors.Select(static erro => erro.Error.Code).Should().Equal(
-            AplicacaoDeModeloErrorCodes.SemDistribuicaoDeVagas, "PredicadoDnf.DadoNaoColetadoPeloProcesso");
+            AplicacaoDeModeloErrorCodes.SemDistribuicaoDeVagas, "GrafoFormulario.CitaDadoNaoConhecido");
     }
 
     private static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Condicao() =>

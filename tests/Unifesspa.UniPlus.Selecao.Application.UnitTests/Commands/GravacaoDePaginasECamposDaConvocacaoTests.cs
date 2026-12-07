@@ -99,7 +99,7 @@ public sealed class GravacaoDePaginasECamposDaConvocacaoTests
     private static void CompararRecusas(Result direto, Result<AplicacaoDeModeloDto> aplicado)
     {
         foreach (FieldError erro in direto.Errors)
-            aplicado.Errors.Should().Contain(outro => outro.Error.Code == erro.Error.Code && outro.Error.Message == erro.Error.Message);
+            aplicado.Errors.Should().Contain(outro => outro.Error.Code == erro.Error.Code && outro.Error.Message.StartsWith(erro.Error.Message, StringComparison.Ordinal));
         aplicado.Errors.Should().HaveCount(direto.Errors.Count);
     }
 

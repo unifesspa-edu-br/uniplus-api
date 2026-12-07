@@ -41,6 +41,6 @@ public sealed class CitacaoDeMembroNaAplicacaoDoModeloTests
         modelo = modelo with { Conteudo = modelo.Conteudo with { Termos = [termo], Grupos = [grupo] } };
 
         Result<AplicacaoDeModeloDto> resultado = await cenario.AplicarAsync(modelo);
-        resultado.Errors.Select(static e => e.Error.Code).Should().Equal("PredicadoDnf.DadoNaoColetadoPeloProcesso");
+        resultado.Errors.Select(static e => e.Error.Code).Should().Equal("GrafoFormulario.CitaDadoDeMembroForaDoGrupo");
     }
 }

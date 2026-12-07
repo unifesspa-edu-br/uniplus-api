@@ -214,37 +214,7 @@ public static class RegrasDaColeta
         }
     }
 
-    /// <summary>
-    /// Confere os itens e os grupos que o formulário passa a coletar, sem mutar o processo: o teto,
-    /// o grafo, as citações, o código e o produtor únicos e as seções.
-    /// </summary>
-    internal static Result ConferirDadosColetados(
-        ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<DadoColetado> dadosColetados,
-        IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo) =>
-        ConferirDadosColetados(configuracao, formulario, dadosColetados, grupos, catalogo,
-            ColisoesOuRecusasDaColetaExistente(configuracao, formulario, dadosColetados, grupos, catalogo));
-
-    private static IReadOnlyList<FieldError> ColisoesOuRecusasDaColetaExistente(
-        ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<DadoColetado> dados,
-        IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo)
-    {
-        IReadOnlyList<FieldError> colisoes = ColisoesDaColetaEditada(configuracao, dados, grupos);
-        return colisoes.Count > 0 ? colisoes : RecusasDaColetaExistente(configuracao, formulario, dados, grupos, catalogo);
-    }
-
-    private static IReadOnlyList<FieldError> RecusasDaColetaExistente(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
-        IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo)
-    {
-        IReadOnlyList<FieldError> fase = ConferenciaDaFaseDosDadosCalculados.Conferir(
-            ConhecimentoDosDados.Da(configuracao, catalogo), ColetaDoFormulario.DosItens(formulario.Declarado, dados, grupos));
-        if (fase.Count > 0) return fase;
-        Dictionary<string, IReadOnlyCollection<string>> derivacoes = CitacoesDosFormularios.DependenciasDasDerivacoes(configuracao, catalogo);
-        HashSet<string> citaveis = CitacoesDosFormularios.CitaveisComOsDadosCalculados(configuracao, formulario.Declarado, catalogo, derivacoes);
-        DomainError? erro = CitacoesDosFormularios.ValidarGrafoDeDados(formulario.Paginas, dados, grupos, citaveis, derivacoes)
-            ?? CitacoesDosFormularios.CitacaoQueFicariaOrfa(configuracao, formulario, dados, catalogo);
-        return erro is null ? [] : [new(null, erro)];
-    }
-
+    /// <summary>Confere a estrutura e as recusas já apuradas da coleta, sem alterar o processo.</summary>
     internal static Result ConferirDadosColetados(
         ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<DadoColetado> dadosColetados,
         IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo, IReadOnlyList<FieldError> citacoes)

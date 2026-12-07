@@ -103,14 +103,14 @@ public sealed class GravacaoDosTermosComCatalogoTests
     }
 
     [Fact]
-    public void Gravar_DadoCalculadoComDependenciaNaoConhecida_RecusaDadoNaoConhecido()
+    public void Gravar_DadoCalculadoComDependenciaPosterior_RecusaDadoPosterior()
     {
         ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
         CatalogoDosDadosCitados catalogo = new(new Dictionary<string, string> { ["CALCULADO"] = cenario.FaseDaInscricao.Codigo, ["RESULTADO"] = "HABILITACAO" },
             [], new Dictionary<string, IReadOnlyCollection<string>> { ["CALCULADO"] = ["RESULTADO"] })
         { DadosCalculados = ["CALCULADO", "RESULTADO"] };
         Result resultado = cenario.Processo.DefinirTermosDoFormulario(FormularioDeTeste.FormularioDaInscricao, [TermoQueCita("CALCULADO")], catalogo);
-        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
     }
 
     [Fact]

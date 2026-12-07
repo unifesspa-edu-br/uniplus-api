@@ -134,15 +134,6 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
         conferir.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("catalogo");
     }
 
-    [Fact]
-    public void ConferirDadosColetados_ComCatalogoNulo_LancaExcecao()
-    {
-        ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
-        FormularioProcesso formulario = cenario.Processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!;
-        Action conferir = () => RegrasDaColeta.ConferirDadosColetados(cenario.Processo.Declaracao(), formulario, [], [], null!);
-        conferir.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("catalogo");
-    }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -167,7 +158,8 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
         ConfiguracaoDeclarada configuracao = faseForaDoCronograma ? SemFaseDaHabilitacao(original, cenario) : original;
         FormularioProcesso formulario = processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!;
         DadoColetado item = Opcional("CERTIFICADO", 0, Predicado("INEXISTENTE", true));
-        Result resultado = RegrasDaColeta.ConferirDadosColetados(configuracao, formulario, [item], [], Catalogo());
+        Result<MudancaDaConfiguracao> resultado = RegrasDaColeta.Planejar(configuracao, formulario.Codigo, [item], [], Catalogo(),
+            FormularioDeTeste.PosicoesDosItens([item], []));
         resultado.Errors.Should().ContainSingle(erro => erro.Error.Code == GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
         resultado.Errors.Should().NotContain(erro => erro.Error.Code == GrafoFormularioErrorCodes.CitaDadoPosterior);
     }
