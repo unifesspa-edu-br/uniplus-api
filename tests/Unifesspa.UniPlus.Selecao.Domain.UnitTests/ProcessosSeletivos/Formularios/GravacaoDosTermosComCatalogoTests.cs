@@ -159,7 +159,7 @@ public sealed class GravacaoDosTermosComCatalogoTests
         TermoDeclarado segundo = TermoQueCita("INEXISTENTE", segundaOrdem).Declarado with { Codigo = "A" };
         TermoDeclarado[] termos = [primeiro, segundo];
         Result resultado = RegrasDosFormularios.ConferirTermos(processo.Declaracao(), FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao),
-            termos, Catalogo("RESULTADO", "HABILITACAO"), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DosTermosEnviados(termos), new HashSet<string>(StringComparer.Ordinal));
+            termos, Catalogo("RESULTADO", "HABILITACAO"), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DosTermosEnviados(termos), new HashSet<string>(StringComparer.Ordinal), []);
         resultado.Errors.Should().Contain(e => e.Error.Code == TermoFormularioErrorCodes.CodigoDuplicado);
         resultado.Errors.Should().ContainSingle(e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoNaoConhecido)
             .Which.Field.Should().Be("termos[1].regras.exibicao[0][0].dado");
