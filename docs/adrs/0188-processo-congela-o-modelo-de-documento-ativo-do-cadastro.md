@@ -1,5 +1,5 @@
 ---
-status: "proposed"
+status: "accepted"
 date: "2026-12-07"
 decision-makers:
   - "Tech Lead"
@@ -11,7 +11,7 @@ decision-makers:
 
 Até agora, o modelo de documento era enviado em cada processo. Cada exigência citava esse envio, e a exportação da configuração levava o modelo junto. A [ADR-0132](0132-armazenamento-publico-separado-para-documento-publicado.md), emenda 3, criou na Configuração um cadastro de modelos de documento. Cada modelo pertence a um tipo de documento e tem um arquivo por formato: PDF, DOCX, XLSX, ODT ou ODS. Quando o modelo é ativado, esses arquivos são copiados ao acervo público.
 
-O líder técnico decidiu em 05/12/2026 que o processo deixa de ter modelo próprio. Falta definir quatro pontos. O primeiro é como achar o modelo de uma exigência, já que ela guarda o tipo de documento pelo código e o código pode ser editado. O segundo é o que muda no esquema da configuração. O terceiro é a forma da cópia congelada. O quarto é o destino da estrutura do envio por processo, com a produção em uso.
+O líder técnico decidiu em 05/12/2026 que o processo deixa de ter modelo próprio. A decisão precisa definir quatro pontos. O primeiro é como achar o modelo de uma exigência, já que ela guarda o tipo de documento pelo código e o código pode ser editado. O segundo é o que muda no esquema da configuração. O terceiro é a forma da cópia congelada. O quarto é o destino da estrutura do envio por processo, com a produção em uso.
 
 ## Opções consideradas
 
@@ -36,14 +36,14 @@ O processo congela uma cópia do modelo ativo do cadastro na publicação e em c
 - **Troca posterior.** Trocar ou inativar o modelo ativo não muda o processo publicado. O endereço já divulgado continua servindo o mesmo arquivo (ADR-0132, emenda 3, item 3.4). Cada retificação copia o modelo ativo do momento. As inscrições ligadas a uma versão anterior continuam com o modelo daquela versão.
 - **Versão do documento congelado.** A versão `0.0.59` é editada no lugar, sem versão nova ([ADR-0109](0109-envelope-canonico-v2-do-congelamento.md)). A leitura aceita só a forma nova, porque não há processo publicado na produção. Um processo publicado só no ambiente de homologação não conta.
 - **Esquema da configuração.** As propriedades `modeloId` e `modelo` saem de `exigencias.schema.json`. A `v1` é editada no lugar, porque ainda não congelou ([ADR-0172](0172-esquema-json-versionado-do-documento-de-configuracao.md)). Uma configuração já exportada que ainda tenha esses campos é recusada na importação como propriedade desconhecida, com o caminho do campo. Basta retirar os campos, porque o modelo não pertence mais ao processo.
-- **Envio por processo.** O envio por processo deixa de existir: saem as rotas de envio, confirmação e acesso e os códigos de erro que só elas emitiam. A tabela `selecao.modelos_de_documento`, as quatro colunas de modelo de `documentos_exigidos`, a restrição de formato dessas colunas e os arquivos já guardados ficam no banco e no armazenamento, mas sem uso. A migration desta mudança não altera tabelas, porque a produção está em uso e nada se apaga nem se recria. As linhas novas gravam essas colunas vazias. Apagar essa estrutura um dia é decisão do líder técnico, por migration própria.
+- **Envio por processo.** O envio por processo deixa de existir: saem as rotas de envio, confirmação e acesso e os códigos de erro que só elas emitiam. A tabela `selecao.modelos_de_documento`, as quatro colunas de modelo de `documentos_exigidos`, a restrição de formato dessas colunas e os arquivos já guardados ficam no banco e no armazenamento, mas sem uso. A migration desta mudança não altera tabelas, porque a produção está em uso e nada se apaga nem se recria. As linhas novas gravam essas colunas vazias. O líder técnico decidiu que essa estrutura será apagada por migration própria, na uniplus-api#3492.
 
 ## Consequências
 
 - Um modelo é enviado uma vez, no cadastro, e serve a todos os processos publicados depois da ativação.
 - Um modelo ativado logo antes da publicação pode entrar só com os formatos que já foram copiados, ou ficar ausente. A retificação seguinte copia o que estiver no acervo nesse momento.
 - No ambiente de homologação, deixam de ser lidas as versões publicadas e os certames divulgados que guardam o modelo na forma antiga. A implantação precisa conferir isso antes.
-- A estrutura antiga continua ocupando o banco até haver decisão de apagá-la.
+- A estrutura antiga continua ocupando o banco até a uniplus-api#3492 apagá-la.
 
 ## Mais informações
 

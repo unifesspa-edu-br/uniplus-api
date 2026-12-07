@@ -216,7 +216,7 @@ npx markdownlint-cli2 'docs/adrs/**/*.md'
 | [0185](0185-aceite-do-termo-de-consentimento-como-registro-unico.md) | O aceite do termo de consentimento é registro único; retira formas e colunas, preserva resumos anteriores e define implantação única | accepted | 2026-12-05 |
 | [0186](0186-pecas-genericas-de-arquivo-enviado-em-projeto-compartilhado.md) | Regras e contratos genéricos de arquivo enviado em projeto compartilhado, com fluxo e armazenamento nas camadas compartilhadas | accepted | 2026-12-05 |
 | [0187](0187-cada-convocacao-tem-a-propria-habilitacao.md) | Cada convocação tem preenchimento próprio da habilitação, com modalidade e versão da chamada; respostas e documentos vigentes continuam por inscrição; emenda a ADR-0141 | accepted | 2026-12-05 |
-| [0188](0188-processo-congela-o-modelo-de-documento-ativo-do-cadastro.md) | O processo congela, ao publicar e a cada retificação, o modelo ativo do cadastro de cada tipo de documento exigido, com um arquivo por formato; tipo sem modelo não recusa; retira o envio por processo, mantendo sem uso a estrutura antiga | proposed | 2026-12-07 |
+| [0188](0188-processo-congela-o-modelo-de-documento-ativo-do-cadastro.md) | O processo congela, ao publicar e a cada retificação, o modelo ativo do cadastro de cada tipo de documento exigido, com um arquivo por formato; tipo sem modelo não recusa; retira o envio por processo, mantendo sem uso a estrutura antiga | accepted | 2026-12-07 |
 
 > **Nota de numeração:** a sequência de `0001` a `0167` está completa. O número `0168` (migration inicial por módulo) foi usado e não se reaproveita; ao adicionar uma ADR nova, use o próximo número livre depois da maior da tabela.
 
