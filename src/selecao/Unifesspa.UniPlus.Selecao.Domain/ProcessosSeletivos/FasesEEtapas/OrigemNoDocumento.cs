@@ -23,6 +23,8 @@ public sealed record OrigemNoDocumento
 
     private readonly IReadOnlyDictionary<object, int> _posicoesDasPartes;
 
+    private readonly IReadOnlySet<string> _chavesCitadasPorRegra;
+
     /// <summary>A posição de origem das posições canônicas que o documento não trouxe: o que o congelamento acrescenta à coleta.</summary>
     internal const int SemOrigem = -1;
 
@@ -35,7 +37,8 @@ public sealed record OrigemNoDocumento
         IReadOnlyDictionary<string, IReadOnlyList<int>> posicoesDeOrigem,
         IReadOnlyList<ParteRecusada> partesRecusadas,
         IReadOnlyList<ProcedimentosInformadosNoLugar> procedimentosInformados,
-        IReadOnlyDictionary<object, int>? posicoesDasPartes = null)
+        IReadOnlyDictionary<object, int>? posicoesDasPartes = null,
+        IReadOnlySet<string>? chavesCitadasPorRegra = null)
     {
         ArgumentNullException.ThrowIfNull(posicoesDeOrigem);
         ArgumentNullException.ThrowIfNull(partesRecusadas);
@@ -44,6 +47,7 @@ public sealed record OrigemNoDocumento
         PartesRecusadas = partesRecusadas;
         _procedimentosInformados = procedimentosInformados;
         _posicoesDasPartes = posicoesDasPartes ?? new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
+        _chavesCitadasPorRegra = chavesCitadasPorRegra ?? new HashSet<string>(StringComparer.Ordinal);
     }
 
     /// <summary>A posição no documento de cada parte adotada da coleta (item, grupo, campo de grupo e página), por referência da entidade.</summary>
@@ -73,7 +77,7 @@ public sealed record OrigemNoDocumento
             listas[nome] = posicoes;
         }
 
-        return new(listas, PartesRecusadas, _procedimentosInformados, _posicoesDasPartes);
+        return new(listas, PartesRecusadas, _procedimentosInformados, _posicoesDasPartes, _chavesCitadasPorRegra);
     }
 
     private static bool DaColetaDoFormulario(string lista) =>
@@ -111,7 +115,7 @@ public sealed record OrigemNoDocumento
 
         ParteRecusada parte = new(campo, null, 0, new FieldError(PonteiroNoDocumento.Converter(campo, Identidade), causa));
 
-        return new(_posicoesDeOrigem, [.. PartesRecusadas, parte], _procedimentosInformados, _posicoesDasPartes);
+        return new(_posicoesDeOrigem, [.. PartesRecusadas, parte], _procedimentosInformados, _posicoesDasPartes, _chavesCitadasPorRegra);
     }
 
     /// <summary>Se a leitura recusou alguma parte no caminho dado: a lista (<c>fases</c>) ou o campo (<c>fases[1].unidadeResponsavel</c>).</summary>
@@ -146,6 +150,13 @@ public sealed record OrigemNoDocumento
     internal static OrigemNoDocumento SoComPartesRecusadas(IReadOnlyList<ParteRecusada> partesRecusadas) =>
         new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), partesRecusadas);
 
+    /// <summary>A origem das chaves citadas pelas regras enviadas.</summary>
+    internal static OrigemNoDocumento DasChavesCitadasPorRegra(IEnumerable<string> chaves) =>
+        new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), [], [], null, chaves.ToHashSet(StringComparer.Ordinal));
+
+    /// <summary>Se alguma regra enviada cita a chave dada.</summary>
+    public bool AlgumaRegraEnviadaCita(string chave) => _chavesCitadasPorRegra.Contains(chave);
+
     /// <summary>A origem que só leva os procedimentos de recurso informados, na ordem do documento.</summary>
     internal static OrigemNoDocumento DosProcedimentosInformados(IReadOnlyList<ProcedimentosInformadosNoLugar> procedimentos) =>
         new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), [], procedimentos);
@@ -168,7 +179,8 @@ public sealed record OrigemNoDocumento
             blocos.SelectMany(static bloco => bloco._posicoesDeOrigem).ToDictionary(static lista => lista.Key, static lista => lista.Value, StringComparer.Ordinal),
             [.. blocos.SelectMany(static bloco => bloco.PartesRecusadas)],
             [.. blocos.SelectMany(static bloco => bloco._procedimentosInformados)],
-            blocos.SelectMany(static bloco => bloco._posicoesDasPartes).ToDictionary(static parte => parte.Key, static parte => parte.Value, ReferenceEqualityComparer.Instance));
+            blocos.SelectMany(static bloco => bloco._posicoesDasPartes).ToDictionary(static parte => parte.Key, static parte => parte.Value, ReferenceEqualityComparer.Instance),
+            blocos.SelectMany(static bloco => bloco._chavesCitadasPorRegra).ToHashSet(StringComparer.Ordinal));
     }
 
     internal bool TemLista(string lista) => _posicoesDeOrigem.ContainsKey(lista);
