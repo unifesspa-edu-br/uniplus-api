@@ -13,20 +13,17 @@ public static class AtoDoProcessoMapping
         ArgumentNullException.ThrowIfNull(ato);
         ArgumentNullException.ThrowIfNull(documentos);
 
-        return DadosDoAto(ato, documentos);
-    }
-
-    internal static AtoDoProcessoDto ComMarcas(AtoDoProcessoDto ato, AtoDivulgado? divulgado) => ato with
-    {
-        CorrigidaPor = MarcasDaPublicacaoMapping.Correcao(divulgado?.CorrigidaPor),
-        SubstituidaPor = MarcasDaPublicacaoMapping.Substituicao(divulgado?.SubstituidaPor),
-    };
-
-    private static AtoDoProcessoDto DadosDoAto(AtoDoProcesso ato, IReadOnlyDictionary<Guid, DocumentoAPublicar> documentos) =>
-        new(ato.Id, ato.TipoCodigo, ato.TipoNome, ato.Numero, ato.DataDoAto, ato.PublicadoEm, ato.Assinante,
+        return new(ato.Id, ato.TipoCodigo, ato.TipoNome, ato.Numero, ato.DataDoAto, ato.PublicadoEm, ato.Assinante,
             ato.AtoCorrigidoId, ato.MotivoDaCorrecao, ato.CicloDoItem, ato.PublicacaoSubstituidaId,
             ato.PoliticaDeDivulgacaoConfirmadaEm is not null,
             Documento(ato.Id, documentos, ato.DocumentoPrincipalId, nomeDeExibicao: null), Anexos(ato, documentos));
+    }
+
+    internal static AtoDoProcessoDto ComCorrecaoESubstituicao(AtoDoProcessoDto ato, AtoDivulgado? divulgado) => ato with
+    {
+        CorrigidaPor = CorrecaoESubstituicaoDaPublicacaoMapping.Correcao(divulgado?.CorrigidaPor),
+        SubstituidaPor = CorrecaoESubstituicaoDaPublicacaoMapping.Substituicao(divulgado?.SubstituidaPor),
+    };
 
     private static List<DocumentoDoAtoDto> Anexos(AtoDoProcesso ato, IReadOnlyDictionary<Guid, DocumentoAPublicar> documentos) =>
         [.. ato.Anexos

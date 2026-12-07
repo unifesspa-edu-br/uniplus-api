@@ -52,9 +52,9 @@ public sealed record AtoDoProcessoDto(
     DocumentoDoAtoDto DocumentoPrincipal,
     IReadOnlyList<DocumentoDoAtoDto> Anexos)
 {
-    [Description("Correção direta, nula quando não corrigida. Preenchida na lista e na consulta dos atos do processo, não na lista dos documentos previstos no edital. O ato aponta outra publicação da mesma lista.")]
+    [Description("Correção direta, nula quando não corrigida.")]
     public CorrecaoDaPublicacaoDto? CorrigidaPor { get; init; }
 
-    [Description("Substituição por publicação em novo ciclo, nunca errata; nula quando não substituída. Preenchida na lista e na consulta dos atos do processo, não na lista dos documentos previstos no edital. O ato aponta outra publicação da mesma lista.")]
+    [Description("Substituição por publicação em novo ciclo, nunca errata; nula quando não substituída.")]
     public SubstituicaoDaPublicacaoDto? SubstituidaPor { get; init; }
 }

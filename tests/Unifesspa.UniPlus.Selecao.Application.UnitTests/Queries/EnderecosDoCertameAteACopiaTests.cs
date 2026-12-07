@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
@@ -118,6 +119,20 @@ public sealed class EnderecosDoCertameAteACopiaTests
         EditalPublicadoCertameDto edital = antes.EditaisPublicados!.Single();
         CertamePublicadoDto depois = antes with { EditaisPublicados = [edital with { SubstituidaPor = new(corretor, "Resultado", null) }] };
         SeloDoCertamePublicado.De(depois).Should().NotBe(SeloDoCertamePublicado.De(antes));
+    }
+
+    [Fact(DisplayName = "O selo muda quando a correção ou apenas sua natureza muda")]
+    public async Task Selo_CorrecaoENatureza_Muda()
+    {
+        (Guid processoId, CertameDivulgado divulgado, CertamePublicadoDto projecao) = Cenario();
+        divulgado.AbrirEntradaDoAto(Ato(projecao.AtoCriadorId, 1));
+        CertamePublicadoDto antes = await LerAsync(processoId, divulgado);
+        EditalPublicadoCertameDto edital = antes.EditaisPublicados!.Single();
+        CorrecaoDaPublicacaoDto correcao = new(Guid.CreateVersion7(), "Aviso", "2", CodigoComRotulo<NaturezaDaCorrecao>.De(NaturezaDaCorrecao.Errata));
+        CertamePublicadoDto corrigido = antes with { EditaisPublicados = [edital with { CorrigidaPor = correcao }] };
+        CertamePublicadoDto retificado = antes with { EditaisPublicados = [edital with { CorrigidaPor = correcao with { Natureza = CodigoComRotulo<NaturezaDaCorrecao>.De(NaturezaDaCorrecao.Retificacao) } }] };
+        SeloDoCertamePublicado.De(corrigido).Should().NotBe(SeloDoCertamePublicado.De(antes));
+        SeloDoCertamePublicado.De(retificado).Should().NotBe(SeloDoCertamePublicado.De(corrigido));
     }
 
     private static (Guid ProcessoId, CertameDivulgado Divulgado, CertamePublicadoDto Projecao) Cenario()

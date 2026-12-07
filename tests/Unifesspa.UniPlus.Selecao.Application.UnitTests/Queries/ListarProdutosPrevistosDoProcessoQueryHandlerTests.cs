@@ -36,6 +36,7 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
 
     private readonly Guid _processoId = Guid.CreateVersion7();
     private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
+    private readonly ICertameDivulgadoRepository _certames = Substitute.For<ICertameDivulgadoRepository>();
     private readonly IAtoDoProcessoRepository _atos = Substitute.For<IAtoDoProcessoRepository>();
     private readonly IDocumentoAPublicarRepository _documentos = Substitute.For<IDocumentoAPublicarRepository>();
     private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
@@ -141,7 +142,7 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
 
     private async Task<Result<ProdutosPrevistosDoProcessoDto>> Consultar() =>
         await new ListarProdutosPrevistosDoProcessoQueryHandler(
-            new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new LeituraDosCiclosDosItens(_atos, new DeclaracoesDeCicloNovoDasVersoes(_processos, _codecs)), _documentos, _tipos, _fuso, new RelogioFixo(Agora))
+            new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new LeituraDosCiclosDosItens(_atos, new DeclaracoesDeCicloNovoDasVersoes(_processos, _codecs)), _documentos, _certames, _tipos, _fuso, new RelogioFixo(Agora))
             .Handle(new ListarProdutosPrevistosDoProcessoQuery(_processoId), CancellationToken.None);
 
     private async Task<ProdutoPrevistoDto> ItemDaFase(Guid produtoId)
@@ -370,8 +371,8 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
         semVersao.Error!.Code.Should().Be("Snapshot.VigenteAusente");
         inexistente.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
     }
-    [Fact(DisplayName = "Documentos previstos não exibem marcas mesmo quando a divulgação registra correção e substituição")]
-    public async Task Handle_DivulgacaoComMarcas_DocumentosPrevistosNaoExibemMarcas()
+    [Fact(DisplayName = "Documentos previstos incluem correção e substituição da divulgação")]
+    public async Task Handle_DivulgacaoComCorrecaoESubstituicao_DocumentosPrevistosIncluemRelacoes()
     {
         (ProdutoDaFase preliminar, _) = Par();
         Cronograma([Fase("INSCRICAO", 1, preliminar)]);
@@ -380,11 +381,13 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
         divulgado.AbrirEntradaDoAto(new(ato.Id, 1, "Resultado", null, null, null));
         divulgado.AbrirEntradaDoAto(new(Guid.CreateVersion7(), null, "Errata", null, ato.Id, null));
         divulgado.AbrirEntradaDoAto(new(Guid.CreateVersion7(), null, "Resultado", null, null, ato.Id));
-        divulgado.AtosDivulgados.Single(a => a.AtoId == ato.Id).CorrigidaPor.Should().NotBeNull();
-        divulgado.AtosDivulgados.Single(a => a.AtoId == ato.Id).SubstituidaPor.Should().NotBeNull();
+        _certames.ObterParaLeituraAsync(_processoId, Arg.Any<CancellationToken>()).Returns(divulgado);
         AtoDoProcessoDto resultado = (await ItemDaFase(preliminar.Id)).Ato!;
-        resultado.CorrigidaPor.Should().BeNull();
-        resultado.SubstituidaPor.Should().BeNull();
+        AtoDivulgado entrada = divulgado.AtosDivulgados.Single(a => a.AtoId == ato.Id);
+        resultado.CorrigidaPor.Should().BeEquivalentTo(new { entrada.CorrigidaPor!.AtoId, entrada.CorrigidaPor.TipoNome, entrada.CorrigidaPor.Numero, Natureza = new { Codigo = "ERRATA", Rotulo = "Errata" } });
+        entrada.SubstituidaPor.Should().NotBeNull();
+        resultado.SubstituidaPor.Should().BeEquivalentTo(entrada.SubstituidaPor);
+        await _certames.Received(1).ObterParaLeituraAsync(_processoId, Arg.Any<CancellationToken>());
     }
 
 }

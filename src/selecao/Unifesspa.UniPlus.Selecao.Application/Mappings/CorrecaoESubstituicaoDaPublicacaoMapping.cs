@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-internal static class MarcasDaPublicacaoMapping
+internal static class CorrecaoESubstituicaoDaPublicacaoMapping
 {
     internal static CorrecaoDaPublicacaoDto? Correcao(CorrecaoDoAto? correcao) => correcao is null ? null :
         new(correcao.AtoId, correcao.TipoNome, correcao.Numero, CodigoComRotulo<NaturezaDaCorrecao>.De(correcao.Natureza));
