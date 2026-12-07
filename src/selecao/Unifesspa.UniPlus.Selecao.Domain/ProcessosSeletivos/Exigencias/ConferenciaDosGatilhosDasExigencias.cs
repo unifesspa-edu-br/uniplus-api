@@ -17,21 +17,24 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 /// </summary>
 public static class ConferenciaDosGatilhosDasExigencias
 {
-    public static IReadOnlyList<FieldError> Conferir(ConhecimentoDosDados conhecimento, IReadOnlyList<GatilhoDaExigencia> gatilhos)
+    public static IReadOnlyList<FieldError> Conferir(ConhecimentoDosDados conhecimento, IReadOnlyList<GatilhoDaExigencia> gatilhos) =>
+        Conferir(conhecimento, gatilhos, new HashSet<string>(StringComparer.Ordinal));
+
+    public static IReadOnlyList<FieldError> Conferir(ConhecimentoDosDados conhecimento, IReadOnlyList<GatilhoDaExigencia> gatilhos, IReadOnlySet<string> semConferir)
     {
         ArgumentNullException.ThrowIfNull(conhecimento);
         ArgumentNullException.ThrowIfNull(gatilhos);
 
         // A exigência se percorre na ordem em que o documento a trouxe, e cada recusa aponta a posição canônica dela.
-        return [.. NaOrdemDoDocumento(conhecimento, gatilhos).SelectMany(gatilho => RecusasDoGatilho(conhecimento, gatilho))];
+        return [.. NaOrdemDoDocumento(conhecimento, gatilhos).SelectMany(gatilho => RecusasDoGatilho(conhecimento, gatilho, semConferir))];
     }
 
     private static IOrderedEnumerable<GatilhoDaExigencia> NaOrdemDoDocumento(ConhecimentoDosDados conhecimento, IReadOnlyList<GatilhoDaExigencia> gatilhos) =>
         gatilhos.OrderBy(gatilho => conhecimento.Origem.PosicaoDeOrigem(PartesRecusadasDasExigencias.ListaDasExigencias, gatilho.PosicaoDaExigencia));
 
-    private static IEnumerable<FieldError> RecusasDoGatilho(ConhecimentoDosDados conhecimento, GatilhoDaExigencia gatilho) =>
+    private static IEnumerable<FieldError> RecusasDoGatilho(ConhecimentoDosDados conhecimento, GatilhoDaExigencia gatilho, IReadOnlySet<string> semConferir) =>
         conhecimento.PontoDaExigencia(gatilho.CodigoDoFormulario, gatilho.FaseId) is { } ponto
-            ? gatilho.Citacoes
+            ? gatilho.Citacoes.Where(citacao => !semConferir.Contains(citacao.Dado))
                 .Select(citacao => (citacao.Campo, citacao.Dado, Recusa: RecusaDaCitacao(conhecimento, gatilho, citacao.Dado, ponto)))
                 .Where(static citacao => citacao.Recusa is not null)
                 .Select(citacao => new FieldError(citacao.Campo, citacao.Recusa!, Origem: citacao.Dado))

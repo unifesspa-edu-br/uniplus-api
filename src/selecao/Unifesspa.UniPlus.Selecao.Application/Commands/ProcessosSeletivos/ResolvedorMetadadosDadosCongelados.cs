@@ -32,6 +32,10 @@ internal static class ResolvedorMetadadosDadosCongelados
 {
     private static readonly IReadOnlySet<string> NenhumDadoExcluido = new HashSet<string>(StringComparer.Ordinal);
 
+    internal static IReadOnlySet<string> Ausentes(ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogo) =>
+        processo.DocumentosExigidos.SelectMany(static documento => documento.Condicoes)
+            .Select(static condicao => condicao.Dado).Where(dado => !catalogo.ContainsKey(dado)).ToHashSet(StringComparer.Ordinal);
+
     /// <summary>
     /// <see langword="null"/> quando o processo não tem nenhuma condição de gatilho. Quando
     /// existe ao menos uma, todo código referenciado tem de resolver contra

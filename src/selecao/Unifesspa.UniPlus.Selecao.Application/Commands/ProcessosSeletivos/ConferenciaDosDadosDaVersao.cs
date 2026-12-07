@@ -17,8 +17,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 /// metadado, os valores, o eixo trocado e a definição. Cada dado coletado que o catálogo não deixa coletar é uma causa
 /// própria, e as demais conferências seguem sobre os dados que ainda se coletam. O eixo trocado se compara sobre o que
 /// resolveu: o dado que o catálogo não tem ou não deixa coletar já é causa própria e sai da comparação, e os demais seguem
-/// comparados. A definição, as conferências de gatilho e as de elegibilidade só se avaliam com todos os dados coletáveis e os
-/// valores resolvidos, porque pressupõem isso e repetiriam a causa.
+/// comparados. Só a definição pressupõe todos os dados coletáveis e os valores resolvidos.
 /// </summary>
 internal sealed record DadosConferidos(
     IReadOnlyDictionary<string, MetadadoDadoCongelado>? Metadados,
@@ -34,9 +33,7 @@ public static class ConferenciaDosDadosDaVersao
         IReadOnlyList<ItemNoDocumento> naoColetaveis = ConferenciaDeColetabilidadeDeDados.NaoColetaveis(processo, lidos.Catalogo.PorCodigo);
         HashSet<string> excluidos = [.. naoColetaveis.Select(static n => n.Item.DadoCodigo)];
         Resolucao resolucao = new(
-            naoColetaveis.Count == 0
-                ? ConferenciaDosDadosAoCongelar.Conferir(processo, lidos.Catalogo.PorCodigo, lidos.Cadastros)
-                : ResolvedorMetadadosDadosCongelados.Resolver(processo, lidos.Catalogo.PorCodigo, excluidos),
+            ConferenciaDosDadosAoCongelar.Conferir(processo, lidos.Catalogo.PorCodigo, lidos.Cadastros, excluidos),
             ResolvedorValoresSelecionaveisCongelados.Resolver(processo, lidos.Catalogo.PorCodigo, excluidos),
             excluidos);
 
@@ -93,16 +90,10 @@ public static class ConferenciaDosDadosDaVersao
             return resolucao.Metadados.Value;
         }
 
-        HashSet<string> semOsAusentes = [.. resolucao.Excluidos, .. DadosCitadosAusentesDoCatalogo(processo, lidos)];
+        HashSet<string> semOsAusentes = [.. resolucao.Excluidos, .. ResolvedorMetadadosDadosCongelados.Ausentes(processo, lidos.Catalogo.PorCodigo)];
 
         return ResolvedorMetadadosDadosCongelados.Resolver(processo, lidos.Catalogo.PorCodigo, semOsAusentes).Value;
     }
-
-    private static IEnumerable<string> DadosCitadosAusentesDoCatalogo(ProcessoSeletivo processo, LeiturasDoCongelamento lidos) =>
-        processo.DocumentosExigidos
-            .SelectMany(static d => d.Condicoes)
-            .Select(static c => c.Dado)
-            .Where(dado => !lidos.Catalogo.PorCodigo.ContainsKey(dado));
 
     // A declaração tirada da raiz tem origem identidade: a posição canônica é a posição do documento atual.
     private static IEnumerable<ItemNoDocumento> ItensComparaveis(ProcessoSeletivo processo, Resolucao resolucao) =>

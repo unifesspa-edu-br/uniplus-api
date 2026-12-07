@@ -19,32 +19,30 @@ internal static class ConferenciaDosDadosAoCongelar
     /// continua no processo, porque itens, formulários e derivações mudam depois que a exigência ou o critério
     /// os citou.
     /// </summary>
-    /// <remarks>Pressupõe os dados coletados coletáveis: quem chama confere a coletabilidade antes.</remarks>
     /// <returns>
-    /// O metadado congelado dos dados citados em condição ou, com o metadado recusado, só a recusa dele; com o metadado
-    /// resolvido, as causas dos gatilhos, a pendência do grupo, a recusa do dado do desempate e a do dado de elegibilidade, nessa ordem.
+    /// O metadado congelado ou as recusas do metadado, dos gatilhos, dos grupos, do desempate e da elegibilidade, nessa ordem.
     /// </returns>
     internal static Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> Conferir(
-        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo, CadastrosDaConfiguracao cadastros)
+        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo, CadastrosDaConfiguracao cadastros) =>
+        Conferir(processo, catalogoPorCodigo, cadastros, new HashSet<string>(StringComparer.Ordinal));
+
+    internal static Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> Conferir(
+        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo, CadastrosDaConfiguracao cadastros, IReadOnlySet<string> excluidos)
     {
         Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> metadados =
-            ResolvedorMetadadosDadosCongelados.Resolver(processo, catalogoPorCodigo);
-        if (metadados.IsFailure)
-        {
-            return metadados;
-        }
-
-        IReadOnlyList<FieldError> causas = CausasDosDados(processo, catalogoPorCodigo, cadastros);
+            ResolvedorMetadadosDadosCongelados.Resolver(processo, catalogoPorCodigo, excluidos);
+        HashSet<string> semConferir = [.. excluidos, .. ResolvedorMetadadosDadosCongelados.Ausentes(processo, catalogoPorCodigo)];
+        IReadOnlyList<FieldError> causas = [.. metadados.Errors, .. CausasDosDados(processo, catalogoPorCodigo, cadastros, semConferir)];
 
         return causas.Count == 0 ? metadados : Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?>.ValidationFailure(causas);
     }
 
     private static IReadOnlyList<FieldError> CausasDosDados(
-        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo, CadastrosDaConfiguracao cadastros) =>
+        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo, CadastrosDaConfiguracao cadastros, HashSet<string> semConferir) =>
         [
-            .. ConferenciaDosDadosDosGatilhos.Conferir(processo, catalogoPorCodigo, cadastros),
+            .. ConferenciaDosDadosDosGatilhos.Conferir(processo, catalogoPorCodigo, cadastros, semConferir),
             .. Desempate(processo, catalogoPorCodigo),
-            .. Elegibilidade(processo, catalogoPorCodigo),
+            .. processo.Fada?.DadoElegibilidadeCodigo is { } dado && semConferir.Contains(dado) ? [] : Elegibilidade(processo, catalogoPorCodigo),
         ];
 
     private static IReadOnlyList<FieldError> Desempate(ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo) =>
