@@ -30,7 +30,7 @@ public sealed class RecusaReducaoDeColunasTests : IAsyncLifetime, IDisposable
     [InlineData("1.00", "12.3456", "corte")]
     public async Task Preparar_ComPrecisaoIncompativel_RecusaEPreservaDados(string peso, string corte, string coluna)
     {
-        await PrepararAnteriorAsync();
+        await _banco.MigrarParaAnteriorAsync();
         await _banco.ExecutarSqlAsync(InserirPeso(peso, corte));
         await ConferirRecusaAsync("selecao", "areas_do_quadro_de_pesos", coluna,
             $"SELECT count(*) FROM selecao.areas_do_quadro_de_pesos WHERE peso = {peso} AND corte IS NOT DISTINCT FROM {corte}::numeric");
@@ -41,7 +41,7 @@ public sealed class RecusaReducaoDeColunasTests : IAsyncLifetime, IDisposable
     [InlineData("ingresso")]
     public async Task Preparar_ComTextoAlemDoLimite_RecusaEPreservaDados(string esquema)
     {
-        await PrepararAnteriorAsync();
+        await _banco.MigrarParaAnteriorAsync();
         await _banco.ExecutarSqlAsync(esquema == "selecao" ? InserirRecurso("repeat('a', 200) || ' '") : InserirConvocacao("repeat('a', 150) || ' '"));
         string tabela = esquema == "selecao" ? "recursos_ofertados" : "convocacoes";
         string coluna = esquema == "selecao" ? "recurso_nome" : "oferta_cidade_do_local";
@@ -53,7 +53,7 @@ public sealed class RecusaReducaoDeColunasTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task Preparar_ComLimitesENulo_AplicaMigration()
     {
-        await PrepararAnteriorAsync();
+        await _banco.MigrarParaAnteriorAsync();
         await _banco.ExecutarSqlAsync(InserirPeso("99.99", "NULL"));
         await _banco.ExecutarSqlAsync(InserirRecurso("repeat('a', 200)"));
         await _banco.ExecutarSqlAsync(InserirConvocacao("repeat('a', 150)"));
@@ -71,7 +71,7 @@ public sealed class RecusaReducaoDeColunasTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task Scripts_AposMigration_NaoConsultamColunasReduzidas()
     {
-        await PrepararAnteriorAsync();
+        await _banco.MigrarParaAnteriorAsync();
         await Contexto.GetService<IMigrator>().MigrateAsync(_banco.Atual);
         await Contexto.PrepararOBancoAsync();
         await _banco.ExecutarSqlAsync(InserirPeso("1", "NULL"));
@@ -81,8 +81,6 @@ public sealed class RecusaReducaoDeColunasTests : IAsyncLifetime, IDisposable
         await ExecutarScriptsAsync();
         await ExecutarScriptsAsync();
     }
-
-    private Task PrepararAnteriorAsync() => _banco.MigrarParaAnteriorAsync();
 
     private async Task ConferirRecusaAsync(string esquema, string tabela, string coluna, string consulta)
     {

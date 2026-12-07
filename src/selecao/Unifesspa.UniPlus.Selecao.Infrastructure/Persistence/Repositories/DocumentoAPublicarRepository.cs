@@ -59,7 +59,9 @@ public sealed class DocumentoAPublicarRepository : IDocumentoAPublicarRepository
     public async Task<IReadOnlyList<DocumentoAPublicar>> ListarAnexosNaoPublicadosAsync(
         Guid processoSeletivoId, CancellationToken cancellationToken = default)
     {
-        IQueryable<Guid> citados = _context.Set<AtoDoProcesso>().DocumentosCitados();
+        IQueryable<Guid> citados = _context.Set<AtoDoProcesso>()
+            .Where(a => a.ProcessoSeletivoId == processoSeletivoId)
+            .DocumentosCitados();
         return await _context.DocumentosAPublicar
             .Where(d => d.ProcessoSeletivoId == processoSeletivoId && d.Finalidade == FinalidadeDoDocumento.AnexoDoEdital)
             .Where(d => !citados.Contains(d.Id))

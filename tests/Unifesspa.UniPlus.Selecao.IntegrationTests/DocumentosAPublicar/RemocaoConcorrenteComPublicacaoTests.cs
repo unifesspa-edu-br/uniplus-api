@@ -32,7 +32,7 @@ public sealed class RemocaoConcorrenteComPublicacaoTests(CascadingFixture fixtur
     private async Task ConferirConcorrenciaAsync(bool avulso, bool remocaoPrimeiro)
     {
         await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
-        await using WebApplicationFactory<HostAssemblyMarker> host = HostComEsperaLonga();
+        await using WebApplicationFactory<HostAssemblyMarker> host = ApoioDaRemocaoDeDocumento.ComEsperaLonga(fixture.Factory);
         using HttpClient cliente = host.CreateClient();
         (Guid processo, Guid documento) = await PrepararAsync(cliente, avulso);
         (HttpResponseMessage remocao, HttpResponseMessage publicacao) = await DisputarAsync(cliente, processo, documento, avulso, remocaoPrimeiro);
@@ -106,7 +106,4 @@ public sealed class RemocaoConcorrenteComPublicacaoTests(CascadingFixture fixtur
         return await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().VersoesConfiguracao.AsNoTracking()
             .CountAsync(v => v.ProcessoSeletivoId == processo);
     }
-
-    private WebApplicationFactory<HostAssemblyMarker> HostComEsperaLonga() =>
-        ApoioDaRemocaoDeDocumento.ComEsperaLonga(fixture.Factory);
 }
