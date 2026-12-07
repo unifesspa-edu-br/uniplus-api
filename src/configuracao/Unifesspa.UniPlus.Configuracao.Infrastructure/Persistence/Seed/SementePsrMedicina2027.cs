@@ -328,7 +328,7 @@ public static class SementePsrMedicina2027
         ("finalidade_tratamento", Texto(dado.FinalidadeTratamento)),
         ("hipotese_legal", Texto(dado.HipoteseLegal.Codigo())),
         ("semeado_pelo_sistema", Logico(dado.SemeadoPeloSistema)), ("ativo", Logico(dado.Ativo)), ("regras_padrao", "'[]'::jsonb"),
-        ("dependencias", ListaDeTexto(dado.Dependencias)), ("created_at", Momento(Declaracao.Instante)),
+        ("created_at", Momento(Declaracao.Instante)),
     ];
 
     private static (string Coluna, string Valor)[] ColunasDaAprovacao(AprovacaoDaProtecao aprovacao) =>

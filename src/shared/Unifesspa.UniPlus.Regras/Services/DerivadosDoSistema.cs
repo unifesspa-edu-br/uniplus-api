@@ -4,7 +4,7 @@ namespace Unifesspa.UniPlus.Regras.Services;
 /// Os dados que o sistema calcula de atributos da pessoa candidata e os dados de que cada um depende
 /// (ADR-0136, UNI-REQ-0075): a faixa etária, da data de nascimento; a UF e o município de
 /// residência, do endereço residencial. As dependências são do mecanismo que calcula o dado, e não
-/// do administrador; o catálogo as registra pelo seed. A renda per capita fica de fora: depende da
+/// do administrador; o catálogo as calcula na leitura. A renda per capita fica de fora: depende da
 /// renda dos membros da família, que ainda não é dado do catálogo, e por isso não é citável em
 /// regra do formulário.
 /// </summary>
