@@ -105,7 +105,7 @@ internal sealed class MontagemDaRegraDeHomologacao(
         IReadOnlyList<RecusaDaCondicao> recusas = PredicadoDnfValidador.ConferirCondicoes(enquadramento, catalogo.Vocabulario, null, catalogo.DominiosDinamicos);
         IReadOnlyCollection<string> modalidades = VocabularioDeDados.ComValoresDeModalidade(catalogo.Dados.Values).Codigos;
         return recusas.Count == 0 ? predicado : Result<PredicadoDnf?>.ValidationFailure([.. recusas.Select(recusa =>
-            RecusaDoEnquadramento(recusa.NaCondicao.NoCaminhoDoItem($"[{recusa.Clausula}][{recusa.Condicao}]"), recusa.TipoEsperado,
+            RecusaDoEnquadramento(recusa.NoPredicado, recusa.TipoEsperado,
                 modalidades.Any(codigo => recusa.NaCondicao.Origem?.StartsWith($"{codigo}=", StringComparison.Ordinal) == true)))]);
     }
 

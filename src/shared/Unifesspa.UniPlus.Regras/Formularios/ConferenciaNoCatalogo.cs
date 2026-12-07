@@ -274,11 +274,9 @@ public static class ConferenciaNoCatalogo
     {
         PredicadoDnf pertinencia = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(
             alvo.Codigo, Operador.AlgumDe, JsonSerializer.SerializeToElement(grupo.Valores.Order(StringComparer.Ordinal))).Value!)]).Value!;
-        if (PredicadoDnfValidador.ValidarComCausa(pertinencia, vocabulario, null, dominios) is ({ IsFailure: true } valores, { } causaDosValores, _))
-        {
-            return new($"{campo}.entradas[{entrada}].valores", valores.Error!, causaDosValores);
-        }
-        return null;
+        IReadOnlyList<RecusaDaCondicao> recusas = PredicadoDnfValidador.ConferirCondicoes(pertinencia, vocabulario, null, dominios);
+        RecusaDaCondicao? recusa = recusas.Count == 0 ? null : recusas[0];
+        return recusa is null ? null : new($"{campo}.entradas[{entrada}].valores", recusa.NaCondicao.Error, recusa.NaCondicao.Origem);
     }
 
     /// <summary>

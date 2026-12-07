@@ -43,23 +43,6 @@ public static class PredicadoDnfValidador
         IReadOnlyDictionary<string, DominioDeValores>? dominiosDinamicos = null) =>
         ResultadoDasRecusas(ConferirCondicoes(predicado, vocabularioFechado, dadosColetadosPeloProcesso, dominiosDinamicos));
 
-    /// <summary>
-    /// Como <see cref="Validar"/>, e diz também o que causa a recusa: o dado da condição recusada e,
-    /// quando a recusa é do valor, o valor. Serve a quem precisa distinguir recusas de causas
-    /// diferentes que têm o mesmo código; <see langword="null"/> quando o predicado vale.
-    /// </summary>
-    public static (Result Resultado, string? Causa, TipoDeValorEsperado? TipoEsperado) ValidarComCausa(
-        PredicadoDnf predicado,
-        IReadOnlyDictionary<string, DescritorDadoCandidato> vocabularioFechado,
-        IReadOnlySet<string>? dadosColetadosPeloProcesso = null,
-        IReadOnlyDictionary<string, DominioDeValores>? dominiosDinamicos = null)
-    {
-        IReadOnlyList<RecusaDaCondicao> recusas = ConferirCondicoes(predicado, vocabularioFechado, dadosColetadosPeloProcesso, dominiosDinamicos);
-        RecusaDaCondicao? primeira = recusas.Count > 0 ? recusas[0] : null;
-        return primeira is null ? (Result.Success(), null, null)
-            : (ResultadoDasRecusas([primeira]), primeira.NaCondicao.Origem, primeira.TipoEsperado);
-    }
-
     /// <summary>Confere cada condição em ordem, com a causa e o tipo esperado de cada recusa.</summary>
     public static IReadOnlyList<RecusaDaCondicao> ConferirCondicoes(
         PredicadoDnf predicado, IReadOnlyDictionary<string, DescritorDadoCandidato> vocabularioFechado,
@@ -74,7 +57,7 @@ public static class PredicadoDnfValidador
 
     private static Result ResultadoDasRecusas(IReadOnlyList<RecusaDaCondicao> recusas) => recusas.Count == 0
         ? Result.Success()
-        : Result.ValidationFailure([.. recusas.Select(static recusa => recusa.NaCondicao.NoCaminhoDoItem($"[{recusa.Clausula}][{recusa.Condicao}]"))]);
+        : Result.ValidationFailure([.. recusas.Select(static recusa => recusa.NoPredicado)]);
 
     private static RecusaDaCondicao? ConferirCondicao(
         CondicaoDnf condicao, int clausula, int indice, IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario,
