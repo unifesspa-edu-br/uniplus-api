@@ -13915,6 +13915,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.anexo_do_edital.lista_incompleta",
+      "requisitos": [
+        "UNI-REQ-0636"
+      ],
+      "oQueAconteceu": [
+        "A lista enviada não inclui todos os anexos disponíveis do edital."
+      ],
+      "comoResolver": [
+        "Inclua todos os anexos disponíveis na lista e envie novamente."
+      ],
+      "ondeAparece": [
+        "Organização dos anexos do edital."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.anexo_do_edital.nao_confirmado",
       "requisitos": [
         "UNI-REQ-0154"
@@ -13937,13 +13952,14 @@
         "UNI-REQ-0154"
       ],
       "oQueAconteceu": [
-        "Um dos anexos pedidos indica um documento que não existe ou que pertence a outro processo seletivo. Cada anexo recusado vira uma recusa própria em `errors`, com o campo `anexos[n].documentoId`, na posição em que o anexo foi enviado; a mensagem não repete o identificador do documento.",
+        "Um dos documentos da lista não existe ou pertence a outro processo seletivo. Na organização dos anexos, esta recusa também vale para um documento de outra finalidade. Cada anexo recusado vira uma recusa própria em `errors`, com o campo `anexos[n].documentoId`, na posição em que o anexo foi enviado; a mensagem não repete o identificador do documento.",
         "A conferência dos anexos acontece antes de qualquer gravação: versão, ato e divulgação do edital são gravados juntos, e a recusa não deixa nada gravado."
       ],
       "comoResolver": [
         "Liste os documentos do processo e use, em cada anexo recusado, o identificador de um documento enviado com a finalidade `ANEXO_DO_EDITAL` neste processo. Se o arquivo ainda não foi enviado, faça o envio e a confirmação antes e repita o pedido."
       ],
       "ondeAparece": [
+        "Organização dos anexos do edital",
         "Publicação inicial do processo seletivo",
         "Retificação do processo seletivo",
         "Fechamento de retificação"

@@ -42,14 +42,6 @@ public sealed class PublicarRascunhoDeProcessoSeletivoCommandValidatorTests
         resultado.Errors.Should().ContainSingle(e => e.PropertyName == "Edital.Numero");
     }
 
-    [Fact(DisplayName = "O item nulo na lista de anexos é recusado como corpo malformado")]
-    public void AnexoNulo_Recusa()
-    {
-        ValidationResult resultado = _validator.Validate(Valido(new EditalDeclarado(null, null, null, Guid.CreateVersion7(), [null!])));
-
-        resultado.Errors.Should().ContainSingle().Which.PropertyName.Should().StartWith("Edital.Anexos");
-    }
-
     [Fact(DisplayName = "O ano do ato igual a zero é recusado pelo mesmo validador do ato da publicação")]
     public void AnoDoAtoZero_Recusa()
     {

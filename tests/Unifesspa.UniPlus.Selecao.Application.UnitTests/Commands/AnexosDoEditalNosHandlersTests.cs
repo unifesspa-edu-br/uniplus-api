@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
+
 using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
@@ -15,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -26,23 +29,21 @@ using static RegrasLegaisDeTeste;
 
 /// <summary>
 /// Os anexos chegam ao envelope congelado: o handler da publicação entrega ao canonicalizador os
-/// anexos pedidos, e o da retificação herda os da versão vigente quando o pedido não traz a lista.
+/// anexos guardados, e o da retificação herda os da versão vigente quando o pedido não traz a lista.
 /// O canonicalizador escreve em <c>hashesEdital.anexos</c> exatamente o que recebe em
 /// <c>DadosEdital.Anexos</c>, o que a golden fixture e o round-trip do envelope provam.
 /// </summary>
 public sealed class AnexosDoEditalNosHandlersTests
 {
-    [Fact(DisplayName = "Publicar com dois anexos válidos entrega os dois, na ordem pedida, ao envelope")]
+    [Fact(DisplayName = "Publicar com dois anexos válidos entrega os dois, na ordem guardada, ao envelope")]
     public async Task Publicar_ComDoisAnexos_EntregaOsDoisAoCanonicalizador()
     {
         ProcessoSeletivo processo = NovoProcessoConforme();
-        DocumentoAPublicar quadro = Anexo(processo.Id, "quadro", TiposDeMidiaDeArquivo.Pdf, 2048);
-        DocumentoAPublicar formulario = Anexo(processo.Id, "formulario", TiposDeMidiaDeArquivo.Docx, 4096);
+        (DocumentoAPublicar quadro, DocumentoAPublicar formulario) = AnexosComApresentacao(processo.Id);
         EntradaCanonicalizacao? entrada = null;
 
         (Result resposta, _) = await PublicarAsync(
-            processo, RepositorioDeDocumento(processo.Id, formulario, quadro), CanonicalizerSubstituto(e => entrada = e),
-            [new AnexoSolicitadoDoEdital(quadro.Id, "Quadro de vagas"), new AnexoSolicitadoDoEdital(formulario.Id, "Formulário")]);
+            processo, RepositorioDeDocumento(processo.Id, quadro, formulario), CanonicalizerSubstituto(e => entrada = e));
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         entrada.Should().NotBeNull();
@@ -55,14 +56,11 @@ public sealed class AnexosDoEditalNosHandlersTests
     public async Task Publicar_ComAnexos_RegistraOAtoComOsAnexosDoEdital()
     {
         ProcessoSeletivo processo = NovoProcessoConforme();
-        DocumentoAPublicar quadro = Anexo(processo.Id, "quadro", TiposDeMidiaDeArquivo.Pdf, 2048);
-        DocumentoAPublicar formulario = Anexo(processo.Id, "formulario", TiposDeMidiaDeArquivo.Docx, 4096);
+        (DocumentoAPublicar quadro, DocumentoAPublicar formulario) = AnexosComApresentacao(processo.Id);
         IAtoDoProcessoRepository atos = Substitute.For<IAtoDoProcessoRepository>();
 
         (Result resposta, _) = await PublicarAsync(
-            processo, RepositorioDeDocumento(processo.Id, formulario, quadro), CanonicalizerSubstituto(_ => { }),
-            [new AnexoSolicitadoDoEdital(quadro.Id, "Quadro de vagas"), new AnexoSolicitadoDoEdital(formulario.Id, "Formulário")],
-            atos);
+            processo, RepositorioDeDocumento(processo.Id, quadro, formulario), CanonicalizerSubstituto(_ => { }), atos);
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         AnexosDoAtoRegistrado(atos).Should().Equal(
@@ -80,23 +78,40 @@ public sealed class AnexosDoEditalNosHandlersTests
         EntradaCanonicalizacao? entrada = null;
 
         (Result resposta, _) = await PublicarAsync(
-            processo, RepositorioDeDocumento(processo.Id), CanonicalizerSubstituto(e => entrada = e), anexos: null);
+            processo, RepositorioDeDocumento(processo.Id), CanonicalizerSubstituto(e => entrada = e));
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         entrada!.Dados.Anexos.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Publicar com anexo de outro processo recusa sem canonicalizar")]
-    public async Task Publicar_ComAnexoDeOutroProcesso_Recusa()
+    [Fact(DisplayName = "Publicar sem apresentação guardada usa os nomes dos arquivos na ordem recebida")]
+    public async Task Publicar_SemApresentacaoGuardada_UsaNomesEOrdemDosDocumentos()
     {
         ProcessoSeletivo processo = NovoProcessoConforme();
-        DocumentoAPublicar doOutro = Anexo(Guid.CreateVersion7(), "quadro", TiposDeMidiaDeArquivo.Pdf, 10);
+        DocumentoAPublicar primeiro = Anexo(processo.Id, "primeiro.pdf", TiposDeMidiaDeArquivo.Pdf, 10);
+        DocumentoAPublicar segundo = Anexo(processo.Id, "segundo.pdf", TiposDeMidiaDeArquivo.Pdf, 20);
+        EntradaCanonicalizacao? entrada = null;
+
+        (Result resposta, _) = await PublicarAsync(processo, RepositorioDeDocumento(processo.Id, primeiro, segundo),
+            CanonicalizerSubstituto(e => entrada = e));
+
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        entrada!.Dados.Anexos.Select(static a => (a.DocumentoId, a.NomeArquivo)).Should().Equal(
+            (primeiro.Id, primeiro.NomeArquivo), (segundo.Id, segundo.NomeArquivo));
+    }
+
+    [Fact(DisplayName = "Publicar recusa quantidade excedida e anexo guardado não confirmado")]
+    public async Task Publicar_ComQuantidadeExcedidaEAnexoPendente_RecusaAmbos()
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme();
+        DocumentoAPublicar pendente = CenarioDoDocumentoAPublicar.Pendente(processo.Id);
+        DocumentoAPublicar[] documentos = [pendente, .. Enumerable.Range(0, 20)
+            .Select(i => Anexo(processo.Id, $"Anexo {i}", TiposDeMidiaDeArquivo.Pdf, 10))];
         ISnapshotPublicacaoCanonicalizer canonicalizer = CanonicalizerSubstituto();
 
-        (Result resposta, _) = await PublicarAsync(
-            processo, RepositorioDeDocumento(processo.Id), canonicalizer, [new AnexoSolicitadoDoEdital(doOutro.Id, "Quadro")]);
+        (Result resposta, _) = await PublicarAsync(processo, RepositorioDeDocumento(processo.Id, documentos), canonicalizer);
 
-        resposta.Error!.Code.Should().Be("AnexoDoEdital.NaoEncontrado");
+        resposta.Errors.Select(static e => e.Error.Code).Should().Equal(AnexoDoEditalErrorCodes.QuantidadeExcedida, AnexoDoEditalErrorCodes.NaoConfirmado);
         _ = canonicalizer.DidNotReceive().Canonicalizar(Arg.Any<EntradaCanonicalizacao>());
     }
 
@@ -193,6 +208,15 @@ public sealed class AnexosDoEditalNosHandlersTests
         ["hashSha256"] = new string('a', 64),
     };
 
+    private static (DocumentoAPublicar Quadro, DocumentoAPublicar Formulario) AnexosComApresentacao(Guid processoId)
+    {
+        DocumentoAPublicar quadro = Anexo(processoId, "quadro", TiposDeMidiaDeArquivo.Pdf, 2048);
+        DocumentoAPublicar formulario = Anexo(processoId, "formulario", TiposDeMidiaDeArquivo.Docx, 4096);
+        quadro.DefinirApresentacaoNoEdital(1, "Quadro de vagas");
+        formulario.DefinirApresentacaoNoEdital(2, "Formulário");
+        return (quadro, formulario);
+    }
+
     private static DocumentoAPublicar Anexo(Guid processoId, string nome, string tipoDeMidia, long tamanho)
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
@@ -205,12 +229,11 @@ public sealed class AnexosDoEditalNosHandlersTests
         ProcessoSeletivo processo,
         IDocumentoAPublicarRepository documentos,
         ISnapshotPublicacaoCanonicalizer canonicalizer,
-        IReadOnlyList<AnexoSolicitadoDoEdital>? anexos,
         IAtoDoProcessoRepository? atos = null) =>
         ServicosDoCongelamento(processo, documentos, canonicalizer)
             .ComAtos(atos ?? Substitute.For<IAtoDoProcessoRepository>())
             .PublicarAsync(new PublicarProcessoSeletivoCommand(
-                processo.Id, "001/2026", null, null, DocumentoEditalId: Guid.CreateVersion7(), Ato: NovoAto(), Anexos: anexos));
+                processo.Id, "001/2026", null, null, DocumentoEditalId: Guid.CreateVersion7(), Ato: NovoAto()));
 
     private static Task<(Result Resposta, IEnumerable<object> Eventos)> RetificarAsync(
         ProcessoSeletivo processo,

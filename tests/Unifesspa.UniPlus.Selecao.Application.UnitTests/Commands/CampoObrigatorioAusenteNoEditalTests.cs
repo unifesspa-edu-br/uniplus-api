@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -62,7 +64,6 @@ public sealed class CampoObrigatorioAusenteNoEditalTests
     }
 
     [Theory(DisplayName = "Os campos ausentes acumulam na ordem do pedido numa resposta só")]
-    [InlineData(OperacaoQueCongela.Publicar)]
     [InlineData(OperacaoQueCongela.Retificar)]
     public async Task VariosCamposAusentes_AcumulamNaOrdemDoPedido(OperacaoQueCongela operacao)
     {
@@ -131,7 +132,6 @@ public sealed class CampoObrigatorioAusenteNoEditalTests
     }
 
     [Theory(DisplayName = "O anexo sem documento é recusado na posição dele, e os outros anexos seguem conferidos na mesma resposta")]
-    [InlineData(OperacaoQueCongela.Publicar)]
     [InlineData(OperacaoQueCongela.Retificar)]
     public async Task AnexoSemDocumento_RecusaNaPosicaoEConfereOsDemais(OperacaoQueCongela operacao)
     {
@@ -152,7 +152,6 @@ public sealed class CampoObrigatorioAusenteNoEditalTests
     }
 
     [Theory(DisplayName = "O anexo sem documento não impede a recusa do nome do anexo seguinte, que sai na mesma resposta")]
-    [InlineData(OperacaoQueCongela.Publicar)]
     [InlineData(OperacaoQueCongela.Retificar)]
     public async Task AnexoSemDocumento_NaoEscondeAsRecusasDosDemais(OperacaoQueCongela operacao)
     {
@@ -166,7 +165,6 @@ public sealed class CampoObrigatorioAusenteNoEditalTests
     }
 
     [Theory(DisplayName = "Todas as recusas independentes saem juntas, na ordem do pedido: ausências, tipo do ato e anexos")]
-    [InlineData(OperacaoQueCongela.Publicar)]
     [InlineData(OperacaoQueCongela.Retificar)]
     public async Task TodasAsRecusasIndependentes_SaemJuntas(OperacaoQueCongela operacao)
     {
@@ -184,7 +182,6 @@ public sealed class CampoObrigatorioAusenteNoEditalTests
     }
 
     [Theory(DisplayName = "O documento do edital recusado não esconde a recusa dos anexos")]
-    [InlineData(OperacaoQueCongela.Publicar)]
     [InlineData(OperacaoQueCongela.Retificar)]
     public async Task DocumentoRecusado_NaoEscondeAsRecusasDosAnexos(OperacaoQueCongela operacao)
     {
@@ -221,7 +218,7 @@ public sealed class CampoObrigatorioAusenteNoEditalTests
         IReadOnlyList<AnexoSolicitadoDoEdital>? anexos = null) => operacao switch
         {
             OperacaoQueCongela.Publicar => cenario.Servicos.PublicarAsync(
-                new PublicarProcessoSeletivoCommand(cenario.Processo.Id, "001/2026", null, null, documento, ato, anexos)),
+                new PublicarProcessoSeletivoCommand(cenario.Processo.Id, "001/2026", null, null, documento, ato)),
             _ => cenario.Servicos.RetificarAsync(
                 new RetificarProcessoSeletivoCommand(cenario.Processo.Id, PrecondicaoIfMatch.Curinga, ConfiguracaoDeTeste.SemMudancas, "Correção do prazo", new EditalDeclarado("001/2026-R1", null, null, documento, anexos), ato)),
         };

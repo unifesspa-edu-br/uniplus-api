@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
+
 using AwesomeAssertions;
 
 using Microsoft.Extensions.Time.Testing;
@@ -36,14 +38,14 @@ public sealed class RecusasDoEditalJuntasTests
 
     private static readonly FakeTimeProvider Relogio = new(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
 
-    [Fact(DisplayName = "Publicar soma quantidade excedida, nome inválido, repetição e período informado, nessa ordem")]
-    public async Task Publicar_SomaQuantidadeAnexoRepeticaoEPeriodo()
+    [Fact(DisplayName = "Retificar soma quantidade excedida, nome inválido, repetição e período informado, nessa ordem")]
+    public async Task Retificar_SomaQuantidadeAnexoRepeticaoEPeriodo()
     {
-        ProcessoSeletivo processo = NovoProcessoConforme();
+        (ProcessoSeletivo processo, VersaoConfiguracao vigente) = ProcessoPublicado();
         DocumentoAPublicar[] documentos = DocumentosDoProcesso(processo, AnexoDoEdital.QuantidadeMaxima);
         AnexoSolicitadoDoEdital[] pedidos = PedidosComUmNomeInvalidoEUmDocumentoRepetido(documentos);
 
-        (Result resposta, _) = await Servicos(processo, documentos).PublicarAsync(Publicacao(processo, pedidos, Inicio, Fim));
+        (Result resposta, _) = await ServicosParaRetificacao(processo, vigente, documentos).RetificarAsync(Retificacao(processo, pedidos, Inicio, Fim));
 
         Sequencia(resposta).Should().Equal(
             ("anexos", AnexoDoEditalErrorCodes.QuantidadeExcedida),
@@ -54,15 +56,15 @@ public sealed class RecusasDoEditalJuntasTests
         resposta.Error!.Code.Should().Be(AnexoDoEditalErrorCodes.QuantidadeExcedida);
     }
 
-    [Fact(DisplayName = "Publicar recusa a ausência do documento antes da quantidade excedida e das recusas de cada anexo")]
-    public async Task Publicar_DocumentoAusenteSaiAntesDaQuantidadeEDosAnexos()
+    [Fact(DisplayName = "Retificar recusa a ausência do documento antes da quantidade excedida e das recusas de cada anexo")]
+    public async Task Retificar_DocumentoAusenteSaiAntesDaQuantidadeEDosAnexos()
     {
-        ProcessoSeletivo processo = NovoProcessoConforme();
+        (ProcessoSeletivo processo, VersaoConfiguracao vigente) = ProcessoPublicado();
         DocumentoAPublicar[] documentos = DocumentosDoProcesso(processo, AnexoDoEdital.QuantidadeMaxima);
         AnexoSolicitadoDoEdital[] pedidos = PedidosComUmNomeInvalidoEUmDocumentoRepetido(documentos);
         pedidos[2] = pedidos[2] with { DocumentoId = null };
 
-        (Result resposta, _) = await Servicos(processo, documentos).PublicarAsync(Publicacao(processo, pedidos, null, null));
+        (Result resposta, _) = await ServicosParaRetificacao(processo, vigente, documentos).RetificarAsync(Retificacao(processo, pedidos, null, null));
 
         // A ausência de forma é de uma família anterior à dos anexos, cuja ordem é quantidade, cada anexo, repetição.
         Sequencia(resposta).Should().Equal(
@@ -71,16 +73,16 @@ public sealed class RecusasDoEditalJuntasTests
             ("anexos[1].nome", AnexoDoEditalErrorCodes.NomeInvalido));
     }
 
-    [Fact(DisplayName = "Publicar soma a repetição de anexos e o período informado, sem gravar nem emitir evento")]
-    public async Task Publicar_SomaRepeticaoEPeriodo()
+    [Fact(DisplayName = "Retificar soma a repetição de anexos e o período informado, sem gravar nem emitir evento")]
+    public async Task Retificar_SomaRepeticaoEInicio()
     {
-        ProcessoSeletivo processo = NovoProcessoConforme();
+        (ProcessoSeletivo processo, VersaoConfiguracao vigente) = ProcessoPublicado();
         DocumentoAPublicar[] documentos = DocumentosDoProcesso(processo, 1);
         AnexoSolicitadoDoEdital[] pedidos = [new(documentos[0].Id, "Primeiro"), new(documentos[0].Id, "Segundo")];
 
-        ServicosDoCongelamentoDeTeste servicos = Servicos(processo, documentos);
+        ServicosDoCongelamentoDeTeste servicos = ServicosParaRetificacao(processo, vigente, documentos);
 
-        (Result resposta, IEnumerable<object> eventos) = await servicos.PublicarAsync(Publicacao(processo, pedidos, Inicio, null));
+        (Result resposta, IEnumerable<object> eventos) = await servicos.RetificarAsync(Retificacao(processo, pedidos, Inicio, null));
 
         Sequencia(resposta).Should().Equal(("anexos", AnexoDoEditalErrorCodes.Repetido), ("periodoInscricaoInicio", NaoInformavel));
         resposta.Error!.Code.Should().Be(AnexoDoEditalErrorCodes.Repetido);
@@ -88,26 +90,26 @@ public sealed class RecusasDoEditalJuntasTests
         await servicos.NadaFoiGravadoAsync();
     }
 
-    [Fact(DisplayName = "Publicar confere a repetição só com os anexos aceitos: o documento inexistente não entra nela")]
-    public async Task Publicar_AnexoRecusadoSomaARepeticaoDosAceitos()
+    [Fact(DisplayName = "Retificar confere a repetição só com os anexos aceitos: o documento inexistente não entra nela")]
+    public async Task Retificar_AnexoRecusadoSomaARepeticaoDosAceitos()
     {
-        ProcessoSeletivo processo = NovoProcessoConforme();
+        (ProcessoSeletivo processo, VersaoConfiguracao vigente) = ProcessoPublicado();
         DocumentoAPublicar[] documentos = DocumentosDoProcesso(processo, 1);
         AnexoSolicitadoDoEdital[] pedidos = [new(documentos[0].Id, "Primeiro"), new(documentos[0].Id, "Segundo"), new(Guid.CreateVersion7(), "Terceiro")];
 
-        (Result resposta, _) = await Servicos(processo, documentos).PublicarAsync(Publicacao(processo, pedidos, null, null));
+        (Result resposta, _) = await ServicosParaRetificacao(processo, vigente, documentos).RetificarAsync(Retificacao(processo, pedidos, null, null));
 
         Sequencia(resposta).Should().Equal(("anexos[2].documentoId", AnexoDoEditalErrorCodes.NaoEncontrado), ("anexos", AnexoDoEditalErrorCodes.Repetido));
     }
 
-    [Fact(DisplayName = "Publicar não conta como repetido o anexo que só tem o nome inválido, porque ele sai dos aceitos")]
-    public async Task Publicar_AnexoSoComNomeInvalido_NaoEntraNaRepeticao()
+    [Fact(DisplayName = "Retificar não conta como repetido o anexo que só tem o nome inválido, porque ele sai dos aceitos")]
+    public async Task Retificar_AnexoSoComNomeInvalido_NaoEntraNaRepeticao()
     {
-        ProcessoSeletivo processo = NovoProcessoConforme();
+        (ProcessoSeletivo processo, VersaoConfiguracao vigente) = ProcessoPublicado();
         DocumentoAPublicar[] documentos = DocumentosDoProcesso(processo, 1);
         AnexoSolicitadoDoEdital[] pedidos = [new(documentos[0].Id, "Primeiro"), new(documentos[0].Id, "a/b")];
 
-        (Result resposta, _) = await Servicos(processo, documentos).PublicarAsync(Publicacao(processo, pedidos, null, null));
+        (Result resposta, _) = await ServicosParaRetificacao(processo, vigente, documentos).RetificarAsync(Retificacao(processo, pedidos, null, null));
 
         Sequencia(resposta).Should().Equal(("anexos[1].nome", AnexoDoEditalErrorCodes.NomeInvalido));
     }
@@ -147,9 +149,18 @@ public sealed class RecusasDoEditalJuntasTests
     private static IEnumerable<(string? Campo, string Codigo)> Sequencia(Result resposta) =>
         resposta.Errors.Select(static e => (e.Field, e.Error.Code));
 
-    private static PublicarProcessoSeletivoCommand Publicacao(
+    private static RetificarProcessoSeletivoCommand Retificacao(
         ProcessoSeletivo processo, IReadOnlyList<AnexoSolicitadoDoEdital> anexos, DateTimeOffset? inicio, DateTimeOffset? fim) =>
-        new(processo.Id, "001/2026", inicio, fim, DocumentoEditalId: Guid.CreateVersion7(), Ato: NovoAto(), Anexos: anexos);
+        new(processo.Id, PrecondicaoIfMatch.Curinga, ConfiguracaoDeTeste.SemMudancas, "Correção do prazo",
+            new EditalDeclarado("001/2026-R1", inicio, fim, Guid.CreateVersion7(), anexos), NovoAto());
+
+    private static ServicosDoCongelamentoDeTeste ServicosParaRetificacao(
+        ProcessoSeletivo processo, VersaoConfiguracao vigente, DocumentoAPublicar[] documentos)
+    {
+        ServicosDoCongelamentoDeTeste servicos = Servicos(processo, documentos);
+        servicos.Repositorio.ObterVersaoAtualAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(vigente);
+        return servicos;
+    }
 
     private static DocumentoAPublicar[] DocumentosDoProcesso(ProcessoSeletivo processo, int quantidade) =>
         [.. Enumerable.Range(0, quantidade).Select(i => AnexoConfirmado(processo.Id, $"Anexo {i}"))];

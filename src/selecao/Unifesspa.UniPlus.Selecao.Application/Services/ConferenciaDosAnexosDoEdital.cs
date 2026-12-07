@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
+using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
+
 using Commands.ProcessosSeletivos;
 
 using Domain.Entities;
@@ -16,9 +18,6 @@ using Kernel.Results;
 /// </summary>
 public sealed class ConferenciaDosAnexosDoEdital(IDocumentoAPublicarRepository repositorio)
 {
-    /// <summary>O campo do pedido que traz a lista de anexos, onde a quantidade excedida e a repetição se corrigem.</summary>
-    public const string CampoDosAnexos = "anexos";
-
     /// <summary>
     /// Os anexos da versão que nasce.
     /// </summary>
@@ -61,7 +60,7 @@ public sealed class ConferenciaDosAnexosDoEdital(IDocumentoAPublicarRepository r
         AnexosConferidos dosPedidos = AnexosDosPedidos(solicitados, documentos, vigentes);
 
         return AnexoDoEdital.RecusaDaQuantidade(solicitados.Count) is { } daQuantidade
-            ? dosPedidos with { Recusas = [new FieldError(CampoDosAnexos, daQuantidade), .. dosPedidos.Recusas] }
+            ? dosPedidos with { Recusas = [new FieldError(CamposDosAnexosDoEdital.Anexos, daQuantidade), .. dosPedidos.Recusas] }
             : dosPedidos;
     }
 
@@ -88,8 +87,8 @@ public sealed class ConferenciaDosAnexosDoEdital(IDocumentoAPublicarRepository r
 
         return documento is null
             ? Result<AnexoDoEdital>.ValidationFailure([new FieldError(
-                $"anexos[{posicao}].documentoId",
-                new DomainError(AnexoDoEditalErrorCodes.NaoEncontrado, "O documento do anexo deve ser um dos documentos deste processo."))])
+                CamposDosAnexosDoEdital.DocumentoId(posicao),
+                AnexoDoEdital.DocumentoNaoEncontrado)])
             : ComOCampoDoAnexo(AnexoDoEdital.Criar(Guid.CreateVersion7(), documento, pedido.Nome), posicao, AnexoDoEdital.RecusaDoNome(documento, pedido.Nome));
     }
 
@@ -104,8 +103,8 @@ public sealed class ConferenciaDosAnexosDoEdital(IDocumentoAPublicarRepository r
 
         IEnumerable<FieldError> doDocumento = criado.Errors
             .Where(static recusa => !string.Equals(recusa.Error.Code, AnexoDoEditalErrorCodes.NomeInvalido, StringComparison.Ordinal))
-            .Select(recusa => new FieldError($"anexos[{posicao}].documentoId", recusa.Error));
-        IEnumerable<FieldError> doNome = recusaDoNome is null ? [] : [new FieldError($"anexos[{posicao}].nome", recusaDoNome)];
+            .Select(recusa => new FieldError(CamposDosAnexosDoEdital.DocumentoId(posicao), recusa.Error));
+        IEnumerable<FieldError> doNome = recusaDoNome is null ? [] : [new FieldError(CamposDosAnexosDoEdital.Nome(posicao), recusaDoNome)];
 
         return Result<AnexoDoEdital>.ValidationFailure([.. doDocumento, .. doNome]);
     }

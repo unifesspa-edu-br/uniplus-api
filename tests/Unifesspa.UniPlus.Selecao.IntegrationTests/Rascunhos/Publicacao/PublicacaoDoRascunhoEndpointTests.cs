@@ -11,6 +11,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -67,6 +69,45 @@ public sealed class PublicacaoDoRascunhoEndpointTests : IAsyncLifetime, IAsyncDi
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
         resposta.Headers.Location!.ToString().Should().EndWith($"/processos-seletivos/{rascunho.Id}");
         (await Corpo(resposta)).GetProperty("id").GetGuid().Should().Be(rascunho.Id);
+    }
+
+    [Fact]
+    public async Task Publicar_AnexosDefinidos_GravaNomesEOrdemNoAto()
+    {
+        RascunhoPronto rascunho = await _cenario.CriarRascunhoCompletoAsync(Diogo);
+        Guid[] documentos = await SemearAnexosAsync(rascunho.Id);
+        using HttpResponseMessage definida = await DefinirAnexosAsync(rascunho.Id, documentos);
+        definida.StatusCode.Should().Be(HttpStatusCode.OK);
+        using HttpResponseMessage resposta = await _cenario.PublicarAsync(Diogo, rascunho);
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+        (await NomesDosAnexosAsync(rascunho.Id)).Should().Equal("Segundo.pdf", "Primeiro.pdf");
+    }
+
+    private async Task<Guid[]> SemearAnexosAsync(Guid processo)
+    {
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        DocumentoAPublicar[] documentos = [.. Enumerable.Range(0, 2).Select(_ =>
+            EnviosPendentesDeTeste.Documento(processo, finalidade: FinalidadeDoDocumento.AnexoDoEdital))];
+        foreach (DocumentoAPublicar documento in documentos)
+            new DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
+        banco.DocumentosAPublicar.AddRange(documentos);
+        await banco.SaveChangesAsync();
+        return [.. documentos.Select(d => d.Id)];
+    }
+
+    private Task<HttpResponseMessage> DefinirAnexosAsync(Guid processo, Guid[] documentos) =>
+        new ClienteDoRascunhoDeTeste(_fixture).EnviarAsync(Diogo, HttpMethod.Put,
+            $"/api/selecao/processos-seletivos/{processo}/edital/anexos",
+            $$"""{"anexos":[{"documentoId":"{{documentos[1]}}","nome":"Segundo"},{"documentoId":"{{documentos[0]}}","nome":"Primeiro"}]}""");
+
+    private async Task<string[]> NomesDosAnexosAsync(Guid processo)
+    {
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        AtoDoProcesso ato = await banco.Set<AtoDoProcesso>().AsNoTracking().Include(a => a.Anexos)
+            .SingleAsync(a => a.ProcessoSeletivoId == processo);
+        return [.. ato.Anexos.OrderBy(a => a.Ordem).Select(a => a.NomeDeExibicao)];
     }
 
     [Fact(DisplayName = "O sucesso cria processo, versão 1, ato e divulgação na mesma transação e consome o rascunho")]

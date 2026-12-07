@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Abstractions;
 
+using Domain.AnexosDoEdital;
 using Domain.Entities;
 using Domain.Interfaces;
 using Domain.ValueObjects;
@@ -42,6 +43,16 @@ public sealed class ConferenciaDoAtoEDoDocumento(
     ConferenciaDosAnexosDoEdital anexos,
     LeituraDoInstanteDoComando instantes)
 {
+    internal async Task<EditalDeclarado> ComAnexosGuardadosAsync(Guid processoId, EditalDeclarado edital, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<DocumentoAPublicar> guardados = await documentos.ListarAnexosNaoPublicadosAsync(processoId, cancellationToken).ConfigureAwait(false);
+        return edital with
+        {
+            Anexos = [.. guardados.Select(static documento =>
+            new AnexoSolicitadoDoEdital(documento.Id, documento.NomeNoEdital))]
+        };
+    }
+
     internal async Task<Result<AtoEDocumentoConferidos>> ConferirAsync(
         Guid processoId,
         EditalDeclarado edital,

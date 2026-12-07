@@ -43,7 +43,7 @@ public static class PublicarProcessoSeletivoCommandHandler
         CancellationToken cancellationToken)
     {
         EditalDeclarado edital = new(
-            command.Numero, command.PeriodoInscricaoInicio, command.PeriodoInscricaoFim, command.DocumentoEditalId, command.Anexos);
+            command.Numero, command.PeriodoInscricaoInicio, command.PeriodoInscricaoFim, command.DocumentoEditalId, null);
 
         return congelamento.CongelarAsync(
             processo, edital, command.Ato, new PrimeiraPublicacao(), pedido => Task.FromResult(processo.Publicar(pedido)), cancellationToken);

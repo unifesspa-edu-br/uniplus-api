@@ -68,6 +68,7 @@ internal static class ErrosDosDocumentosEAtos
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DosAnexosDoEdital() =>
     [
         // Anexos do edital na publicação e na retificação.
+        new(AnexoDoEditalErrorCodes.ListaIncompleta, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.anexo_do_edital.lista_incompleta", "Lista de anexos incompleta")),
         new(AnexoDoEditalErrorCodes.NaoEncontrado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.anexo_do_edital.nao_encontrado", "Documento do anexo não encontrado ou não pertence a este processo")),
         new(AnexoDoEditalErrorCodes.NaoConfirmado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.anexo_do_edital.nao_confirmado", MensagensDoDocumentoAPublicar.NaoConfirmado)),
         new(AnexoDoEditalErrorCodes.Repetido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.anexo_do_edital.repetido", "O mesmo documento não pode constar duas vezes no edital")),
