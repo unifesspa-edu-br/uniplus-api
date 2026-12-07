@@ -29,10 +29,39 @@ public static class RegrasDaColeta
         if (configuracao.Coleta.FormularioDe(codigo) is not { } formulario)
             return Result<MudancaDaConfiguracao>.Failure(RegrasDosFormularios.FormularioNaoEncontrado());
 
-        // Sem grupos informados, os do formulário ficam como estão.
-        IReadOnlyList<GrupoColetado> gruposFinais = grupos ?? [.. configuracao.Coleta.GruposDo(formulario)];
+        IReadOnlyList<GrupoColetado> gruposFinais = GruposFinais(configuracao, formulario, grupos);
         return PlanejarItens(configuracao, formulario, dadosColetados, gruposFinais, catalogo, enviadas);
     }
+
+    public static IReadOnlyList<FieldError> ConferirCitacoesDosItensAceitos(ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo,
+        IReadOnlyList<DadoColetado> aceitos, IReadOnlyList<GrupoColetado>? gruposAceitos, CatalogoDosDadosCitados catalogo,
+        PosicoesEnviadas enviadas, IReadOnlySet<string> codigosRecusados)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        ArgumentNullException.ThrowIfNull(enviadas);
+        if (configuracao.Coleta.FormularioDe(codigo) is not { } formulario) return [];
+        List<DadoColetado> dados = [.. aceitos.Where(d => !codigosRecusados.Contains(d.DadoCodigo))];
+        (IReadOnlyList<GrupoColetado>? restantes, IReadOnlySet<string> naoJulgados) =
+            RetirarGruposRecusados(gruposAceitos, codigosRecusados);
+        IReadOnlyList<GrupoColetado> grupos = GruposFinais(configuracao, formulario, restantes);
+        MudancaDaConfiguracao troca = CriarTroca(configuracao, formulario, dados, grupos);
+        return ConferirCitacoes(configuracao, troca, catalogo,
+            GravacaoNoFormulario.DosItens(formulario, enviadas) with { DadosNaoJulgados = naoJulgados }, dados, grupos);
+    }
+
+    private static (IReadOnlyList<GrupoColetado>? Restantes, IReadOnlySet<string> NaoJulgados) RetirarGruposRecusados(
+        IReadOnlyList<GrupoColetado>? grupos, IReadOnlySet<string> codigosRecusados)
+    {
+        if (grupos is null) return (null, codigosRecusados);
+        List<GrupoColetado> retirados = [.. grupos.Where(g => codigosRecusados.Contains(g.Codigo))];
+        HashSet<string> naoJulgados = [.. codigosRecusados, .. retirados.SelectMany(static g => g.Subitens.Select(static c => c.DadoCodigo))];
+        return ([.. grupos.Where(g => !retirados.Contains(g))], naoJulgados);
+    }
+
+    // Sem grupos informados, os do formulário ficam como estão.
+    private static IReadOnlyList<GrupoColetado> GruposFinais(ConfiguracaoDeclarada configuracao,
+        FormularioProcesso formulario, IReadOnlyList<GrupoColetado>? informados) =>
+        informados ?? [.. configuracao.Coleta.GruposDo(formulario)];
 
     private static Result<MudancaDaConfiguracao> PlanejarItens(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
         IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo, PosicoesEnviadas enviadas)

@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
@@ -31,8 +32,18 @@ internal static class ConferenciaDaMudancaDosFormularios
         bool alvo = formulario.Id == gravacao.Dono.Id;
         IReadOnlyList<FieldError> atuais = ConferenciaDasRegrasDosFormularios.DoFormulario(depois, formulario, gravacao.Momento);
         (HashSet<(string Regra, string Dado)> CitacoesValidas, bool TinhaCiclo) anterior = SituacaoAnterior(antes, formulario, gravacao.Momento);
-        return [.. atuais.Select(erro => Resultado(erro, coleta, anterior, alvo, gravacao)).OfType<FieldError>()];
+        // Resultado pode recriar a recusa sem Origem, necessária para este filtro.
+        return [.. atuais.Where(erro => erro.Origem is not { } origem
+            || !DependeDeDadoNaoJulgado(origem, gravacao.DadosNaoJulgados, depois.Catalogo.DependenciasDosDerivados, []))
+            .Select(erro => Resultado(erro, coleta, anterior, alvo, gravacao)).OfType<FieldError>()];
     }
+
+    private static bool DependeDeDadoNaoJulgado(string dado, IReadOnlySet<string> naoJulgados,
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> dependencias, HashSet<string> vistos) =>
+        naoJulgados.Contains(dado)
+        || (vistos.Add(dado) && (dependencias.GetValueOrDefault(dado) ?? [])
+            .Concat(DerivadosDoSistema.DependenciasDoMembro(dado))
+            .Any(origem => DependeDeDadoNaoJulgado(origem, naoJulgados, dependencias, vistos)));
 
     private static (HashSet<(string Regra, string Dado)> CitacoesValidas, bool TinhaCiclo) SituacaoAnterior(
         ConhecimentoDosDados conhecimento, FormularioProcesso formulario, MomentoDaConferencia momento)
