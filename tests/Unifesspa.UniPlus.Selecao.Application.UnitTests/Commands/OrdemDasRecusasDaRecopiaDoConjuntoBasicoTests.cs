@@ -40,7 +40,7 @@ public sealed class OrdemDasRecusasDaRecopiaDoConjuntoBasicoTests
 
         return new CatalogoVivo(
             lista, lista.ToDictionary(static d => d.Codigo, StringComparer.Ordinal), DadosDeModalidadeDeTeste.DoCatalogo,
-            new Dictionary<string, string>(), new Dictionary<Guid, TipoDocumentoView>(), new Dictionary<Guid, string>());
+            new Dictionary<string, string>(), new Dictionary<Guid, TipoDocumentoView>(), [], new Dictionary<Guid, string>());
     }
 
     private static IEnumerable<DadoCandidatoView> SemODadoQueEntra() => CatalogoDoConjuntoBasico.Dados.Where(static d => d.Codigo != DadoQueEntra);

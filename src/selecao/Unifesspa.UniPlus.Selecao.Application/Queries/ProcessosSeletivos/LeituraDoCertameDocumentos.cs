@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
 
+using Abstractions;
+
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Services;
@@ -12,10 +14,12 @@ using DTOs;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 /// <summary>
 /// Leitura, no envelope congelado, das exigências de documentos: rótulo, aplicabilidade, obrigatoriedade, formatos, prazo
-/// de emissão, validade e modelo editável, e a cópia congelada dos modelos que a divulgação publica no acervo. O
+/// de emissão, validade e modelo editável, e os modelos congelados disponíveis no acervo. O
 /// atendimento especializado tem leitura própria.
 /// </summary>
 internal static class LeituraDoCertameDocumentos
@@ -32,7 +36,7 @@ internal static class LeituraDoCertameDocumentos
     internal static bool TentarExigencias(
         JsonObject envelope,
         Func<JsonObject, bool?> incluir,
-        DocumentosDoAtoNoAcervo acervo,
+        IEnderecoNoAcervoPublico acervo,
         CronogramaCongelado cronograma,
         [NotNullWhen(true)] out List<ExigenciaDocumentalCertameDto>? exigencias)
     {
@@ -58,7 +62,7 @@ internal static class LeituraDoCertameDocumentos
     private static bool TentarIncluidas(
         JsonArray array,
         Func<JsonObject, bool?> incluir,
-        DocumentosDoAtoNoAcervo acervo,
+        IEnderecoNoAcervoPublico acervo,
         CronogramaCongelado cronograma,
         [NotNullWhen(true)] out List<ExigenciaDocumentalCertameDto>? exigencias)
     {
@@ -79,7 +83,7 @@ internal static class LeituraDoCertameDocumentos
     private static bool TentarAcrescentar(
         JsonNode? item,
         Func<JsonObject, bool?> incluir,
-        DocumentosDoAtoNoAcervo acervo,
+        IEnderecoNoAcervoPublico acervo,
         CronogramaCongelado cronograma,
         List<ExigenciaDocumentalCertameDto> lidas)
     {
@@ -99,7 +103,7 @@ internal static class LeituraDoCertameDocumentos
 
     private static bool TentarExigencia(
         JsonNode? item,
-        DocumentosDoAtoNoAcervo acervo,
+        IEnderecoNoAcervoPublico acervo,
         CronogramaCongelado cronograma,
         [NotNullWhen(true)] out JsonObject? bruta,
         [NotNullWhen(true)] out ExigenciaDocumentalCertameDto? exigencia)
@@ -111,7 +115,7 @@ internal static class LeituraDoCertameDocumentos
 
     private static bool TentarDoObjeto(
         JsonObject objeto,
-        DocumentosDoAtoNoAcervo acervo,
+        IEnderecoNoAcervoPublico acervo,
         CronogramaCongelado cronograma,
         [NotNullWhen(true)] out ExigenciaDocumentalCertameDto? exigencia)
     {
@@ -128,6 +132,33 @@ internal static class LeituraDoCertameDocumentos
 
         exigencia = new ExigenciaDocumentalCertameDto(rotulo, aplicabilidade, obrigatorio, formatos, prazo, validade, modelo);
         return true;
+    }
+
+    private static bool TentarModelo(JsonObject exigencia, IEnderecoNoAcervoPublico acervo, out ModeloDocumentalCertameDto? modelo)
+    {
+        modelo = null;
+        if (!exigencia.TryGetPropertyValue("modelo", out JsonNode? node)) return false;
+        if (node is null) return true;
+        if (node is not JsonObject objeto) return false;
+        if (!PrimitivasDaProjecao.TentarIdentificador(objeto, "modeloId", out _)
+            || !PrimitivasDaProjecao.TentarTexto(objeto, "nome", out string nome)
+            || objeto["arquivos"] is not JsonArray { Count: >= 1 and <= LimitesDoModeloDeDocumento.QuantidadeMaximaDeArquivos } arquivos
+            || !TentarArquivosDoModelo(arquivos, acervo, out List<ArquivoDoModeloCertameDto> lidos)) return false;
+        modelo = new(nome, lidos);
+        return true;
+    }
+
+    private static bool TentarArquivosDoModelo(JsonArray arquivos, IEnderecoNoAcervoPublico acervo, out List<ArquivoDoModeloCertameDto> lidos)
+    {
+        lidos = [];
+        foreach (JsonNode? item in arquivos)
+        {
+            if (item is not JsonObject arquivo || !PrimitivasDaProjecao.TentarCodigoComRotulo(arquivo, "formato", out CodigoComRotulo<FormatoDoArquivoDoModelo>? formato)
+                || arquivo["tamanhoBytes"] is not JsonValue valor || !valor.TryGetValue<long>(out long tamanho) || tamanho <= 0
+                || !PrimitivasDaProjecao.TentarTexto(arquivo, "chaveNoAcervo", out string chave)) return false;
+            lidos.Add(new(formato, tamanho, acervo.De(chave)));
+        }
+        return lidos.Select(static a => a.Formato.Codigo).Distinct(StringComparer.Ordinal).Count() == lidos.Count;
     }
 
     /// <summary>
@@ -179,109 +210,5 @@ internal static class LeituraDoCertameDocumentos
         return true;
     }
 
-    /// <summary>
-    /// O modelo que a exigência oferece ao candidato: a chave é obrigatória, nula quando a
-    /// exigência não tem modelo. O id do modelo fica fora como campo — é referência interna do
-    /// cadastro —, e só aparece dentro do endereço no acervo.
-    /// </summary>
-    internal static bool TentarModelo(JsonObject exigencia, DocumentosDoAtoNoAcervo acervo, out ModeloDocumentalCertameDto? modelo)
-    {
-        modelo = null;
-        if (!TentarModeloCongelado(exigencia, out ModeloDaExigencia? congelado))
-        {
-            return false;
-        }
 
-        modelo = congelado is null ? null : AoCandidato(congelado, acervo);
-        return true;
-    }
-
-    /// <summary>
-    /// Os modelos de documento que o edital congelou, um por modelo, na ordem das exigências — o
-    /// que a divulgação publica no acervo. Vazio quando nenhuma exigência oferece modelo.
-    /// </summary>
-    internal static List<ModeloDaExigencia> ModelosCongelados(JsonObject envelope, Guid processoSeletivoId) =>
-        TentarModelosCongelados(envelope, out List<ModeloDaExigencia>? modelos)
-            ? modelos
-            : throw new InvalidOperationException(
-                $"Configuração congelada do processo {processoSeletivoId} não tem a forma esperada nos modelos de documento.");
-
-    private static bool TentarModelosCongelados(JsonObject envelope, [NotNullWhen(true)] out List<ModeloDaExigencia>? modelos)
-    {
-        modelos = null;
-        if (!TentarArrayDeExigencias(envelope, out JsonArray? array)
-            || !TentarTodos(array, out List<ModeloDaExigencia>? lidos))
-        {
-            return false;
-        }
-
-        modelos = lidos;
-        return true;
-    }
-
-    private static ModeloDocumentalCertameDto AoCandidato(ModeloDaExigencia congelado, DocumentosDoAtoNoAcervo acervo) => new(
-        congelado.NomeArquivo,
-        ModeloDeDocumento.TokenDe(congelado.Formato),
-        congelado.HashSha256,
-        acervo.DoModelo(congelado));
-
-    private static bool TentarTodos(JsonArray array, [NotNullWhen(true)] out List<ModeloDaExigencia>? modelos)
-    {
-        modelos = [];
-        foreach (JsonNode? item in array)
-        {
-            if (!TentarAcrescentar(item, modelos))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static bool TentarAcrescentar(JsonNode? item, List<ModeloDaExigencia> lidos)
-    {
-        if (item is not JsonObject exigencia || !TentarModeloCongelado(exigencia, out ModeloDaExigencia? modelo))
-        {
-            return false;
-        }
-
-        if (modelo is not null && !lidos.Exists(m => m.ModeloId == modelo.ModeloId))
-        {
-            lidos.Add(modelo);
-        }
-
-        return true;
-    }
-
-    /// <summary>
-    /// A cópia do modelo como o envelope a congelou, numa leitura só para o contrato público e para a
-    /// publicação no acervo. Formato fora do vocabulário recusa a leitura.
-    /// </summary>
-    private static bool TentarModeloCongelado(JsonObject exigencia, out ModeloDaExigencia? modelo)
-    {
-        modelo = null;
-        if (!exigencia.TryGetPropertyValue("modelo", out JsonNode? node))
-        {
-            return false;
-        }
-
-        return node is null || (node is JsonObject bloco && TentarModeloDoBloco(bloco, out modelo));
-    }
-
-    private static bool TentarModeloDoBloco(JsonObject bloco, [NotNullWhen(true)] out ModeloDaExigencia? modelo)
-    {
-        modelo = null;
-        if (!PrimitivasDaProjecao.TentarIdentificador(bloco, "modeloId", out Guid modeloId)
-            || !PrimitivasDaProjecao.TentarTexto(bloco, "nomeArquivo", out string nomeArquivo)
-            || !PrimitivasDaProjecao.TentarTexto(bloco, "formato", out string token)
-            || !PrimitivasDaProjecao.TentarTexto(bloco, "hashSha256", out string hash)
-            || ModeloDeDocumento.FormatoDoToken(token) is not { } formato)
-        {
-            return false;
-        }
-
-        modelo = new ModeloDaExigencia(modeloId, nomeArquivo, formato, hash);
-        return true;
-    }
 }

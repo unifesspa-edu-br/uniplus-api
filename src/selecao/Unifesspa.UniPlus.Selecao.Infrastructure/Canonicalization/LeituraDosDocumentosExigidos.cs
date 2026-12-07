@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Leitura dos documentos exigidos: exigências, modelo, idade máxima de emissão e obrigatoriedades.
+/// Leitura dos documentos exigidos: exigências, idade máxima de emissão e obrigatoriedades.
 /// </summary>
 internal static class LeituraDosDocumentosExigidos
 {

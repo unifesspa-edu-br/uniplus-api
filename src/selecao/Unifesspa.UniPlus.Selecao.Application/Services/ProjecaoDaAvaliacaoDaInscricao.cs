@@ -23,7 +23,7 @@ public static class ProjecaoDaAvaliacaoDaInscricao
     public static Result<AvaliacaoDaInscricaoDto> Projetar(
         ResultadoDaAvaliacaoDaInscricao resultado,
         ContextoDaVersaoFixada contexto,
-        DocumentosDoAtoNoAcervo acervo,
+        IEnderecoNoAcervoPublico acervo,
         IReadOnlyList<ArquivoDaApresentacaoDto> arquivos,
         Guid? faseId = null)
     {
@@ -39,6 +39,6 @@ public static class ProjecaoDaAvaliacaoDaInscricao
                 "A fase pedida deve ser uma das fases do cronograma da versão do formulário que a inscrição fixou."));
         }
 
-        return Result<AvaliacaoDaInscricaoDto>.Success(AvaliacaoDaInscricaoDto.De(resultado, fases, acervo.DoModelo, arquivos));
+        return Result<AvaliacaoDaInscricaoDto>.Success(AvaliacaoDaInscricaoDto.De(resultado, fases, arquivos, contexto.ModelosDasExigencias, acervo));
     }
 }

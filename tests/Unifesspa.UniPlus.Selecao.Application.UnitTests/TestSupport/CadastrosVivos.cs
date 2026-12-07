@@ -40,6 +40,8 @@ internal static class CadastrosVivos
     private static readonly string[] TiposDeficienciaDaSuite = ["DEFICIENCIA_VISUAL", "TEA"];
     private static readonly string[] RegrasDesempateDaSuite = ["IDADE_MAIOR", "MAIOR_NOTA_REDACAO"];
 
+    public static IModeloDeDocumentoAtivoReader ModelosAtivos() => Substitute.For<IModeloDeDocumentoAtivoReader>();
+
     public static ITipoDeficienciaReader TiposDeficiencia(params string[] codigos)
     {
         string[] vivos = codigos.Length == 0 ? TiposDeficienciaDaSuite : codigos;

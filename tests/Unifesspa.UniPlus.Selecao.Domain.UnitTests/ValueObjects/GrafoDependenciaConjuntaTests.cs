@@ -49,7 +49,7 @@ public sealed class GrafoDependenciaConjuntaTests
             .ComMomento(new MomentoDaExigencia(Guid.CreateVersion7(), null, FormularioDeTeste.FormularioDaInscricao))
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [CondicaoGatilho.Criar(0, dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]))
             .ComIndeferimento(new IndeferimentoDoDocumento(false, null, []))
-            .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
+            .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null))
             .ComDados(null)
             .Criar().Value!;
 

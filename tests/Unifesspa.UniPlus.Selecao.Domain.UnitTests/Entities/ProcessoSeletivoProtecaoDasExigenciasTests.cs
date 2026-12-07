@@ -129,7 +129,7 @@ public sealed class ProcessoSeletivoProtecaoDasExigenciasTests
             .ComMomento(new MomentoDaExigencia(Guid.CreateVersion7(), null, FormularioDeTeste.FormularioDaInscricao))
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, []))
-            .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
+            .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null))
             .ComDados([DadoSensivel, DadoSensivel])
             .Criar();
 

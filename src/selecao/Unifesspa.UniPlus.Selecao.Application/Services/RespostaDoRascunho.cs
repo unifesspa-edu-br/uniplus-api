@@ -26,7 +26,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// A resposta ao salvar: a avaliação do que ficou gravado, com os documentos e os arquivos do candidato. A avaliação não se
 /// grava: o rascunho a recalcula.
 /// </summary>
-public sealed class RespostaDoRascunho(DocumentosEnviadosDaInscricao documentos, PreparacaoDaAvaliacaoDaInscricao preparacao, EnderecosDosDocumentosDoAto enderecos)
+public sealed class RespostaDoRascunho(DocumentosEnviadosDaInscricao documentos, PreparacaoDaAvaliacaoDaInscricao preparacao, IEnderecoNoAcervoPublico enderecos)
 {
     public async Task<Result<InscricaoDto>> ResponderAsync(PedidoDoRascunho pedido, CancellationToken cancellationToken)
     {
@@ -54,10 +54,7 @@ public sealed class RespostaDoRascunho(DocumentosEnviadosDaInscricao documentos,
         PedidoDoRascunho pedido, ResultadoDaAvaliacaoDaInscricao avaliada, CancellationToken cancellationToken)
     {
         ArquivosDaInscricao arquivos = await documentos.CarregarParaOCandidatoAsync(pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false);
-        DocumentosDoAtoNoAcervo acervo = await enderecos
-            .DoAtoAsync(pedido.Inscricao.ProcessoSeletivoId, pedido.Contexto.AtoCriadorId, cancellationToken)
-            .ConfigureAwait(false);
-        Result<AvaliacaoDaInscricaoDto> projetada = ProjecaoDaAvaliacaoDaInscricao.Projetar(avaliada, pedido.Contexto, acervo, arquivos.ParaOCandidato());
+        Result<AvaliacaoDaInscricaoDto> projetada = ProjecaoDaAvaliacaoDaInscricao.Projetar(avaliada, pedido.Contexto, enderecos, arquivos.ParaOCandidato());
         return projetada.IsFailure
             ? Result<InscricaoDto>.ValidationFailure(projetada.Errors)
             : Result<InscricaoDto>.Success(InscricaoDto.De(

@@ -28,7 +28,7 @@ public static class ObterFormularioApresentadoQueryHandler
         IProcessoSeletivoRepository processoSeletivoRepository,
 
         IRegistroCodecsEnvelope registroCodecs,
-        EnderecosDosDocumentosDoAto enderecos,
+        IEnderecoNoAcervoPublico enderecos,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
@@ -42,15 +42,14 @@ public static class ObterFormularioApresentadoQueryHandler
             .ConfigureAwait(false);
         return atual.IsFailure
             ? Result<FormularioApresentadoDoProcessoDto>.Failure(atual.Error!)
-            : await ProjetarDaVersaoAsync(query, atual.Value!, registroCodecs, enderecos, cancellationToken).ConfigureAwait(false);
+            : ProjetarDaVersao(query, atual.Value!, registroCodecs, enderecos);
     }
 
-    private static async Task<Result<FormularioApresentadoDoProcessoDto>> ProjetarDaVersaoAsync(
+    private static Result<FormularioApresentadoDoProcessoDto> ProjetarDaVersao(
         ObterFormularioApresentadoQuery query,
         VersaoConfiguracao atual,
         IRegistroCodecsEnvelope registroCodecs,
-        EnderecosDosDocumentosDoAto enderecos,
-        CancellationToken cancellationToken)
+        IEnderecoNoAcervoPublico enderecos)
     {
         // Código fora do formato não designa formulário nenhum: é o mesmo não encontrado do formulário ausente.
         if (CodigoDoFormulario.Criar(query.FormularioCodigo) is not { IsSuccess: true } codigo)
@@ -58,11 +57,8 @@ public static class ObterFormularioApresentadoQueryHandler
             return NaoEncontrado();
         }
 
-        DocumentosDoAtoNoAcervo acervo = await enderecos
-            .DoAtoAsync(query.ProcessoSeletivoId, atual.AtoCriadorId, cancellationToken)
-            .ConfigureAwait(false);
         return ComoLeituraPublica(
-            ProjecaoDoFormularioDaVersao.Projetar(atual, codigo.Value!, registroCodecs, acervo));
+            ProjecaoDoFormularioDaVersao.Projetar(atual, codigo.Value!, registroCodecs, enderecos));
     }
 
     private static Result<FormularioApresentadoDoProcessoDto> ComoLeituraPublica(

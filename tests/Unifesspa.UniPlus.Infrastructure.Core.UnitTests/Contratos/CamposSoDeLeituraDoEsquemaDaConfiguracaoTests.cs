@@ -48,7 +48,6 @@ public sealed class CamposSoDeLeituraDoEsquemaDaConfiguracaoTests
     [InlineData("distribuicao-de-vagas.schema.json", "$defs/modalidade/properties/nome")]
     [InlineData("distribuicao-de-vagas.schema.json", "$defs/modalidade/properties/descricao")]
     [InlineData("exigencias.schema.json", "$defs/exigencia/properties/aplicabilidadeRotulo")]
-    [InlineData("exigencias.schema.json", "$defs/exigencia/properties/modelo/properties/formatoRotulo")]
     [InlineData("exigencias.schema.json", "$defs/formatosPermitidos/properties/lista/items/properties/formatoRotulo")]
     [InlineData("exigencias.schema.json", "$defs/prazoDeEmissao/properties/escolhaRotulo")]
     [InlineData("exigencias.schema.json", "$defs/prazoDeEmissao/properties/unidadeRotulo")]

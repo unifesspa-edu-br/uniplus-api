@@ -78,6 +78,15 @@ public sealed class PrazoEValidadeNoDocumentoDoCertameTests
         lido.DocumentosExigidos.Should().BeEquivalentTo(certame.DocumentosExigidos);
     }
 
+    [Fact]
+    public void Projetar_ModeloSemArquivos_Recusa()
+    {
+        JsonObject envelope = ComPrazoEValidade().Construir();
+        Exigencia(envelope)["modelo"] = new JsonObject { ["modeloId"] = Guid.NewGuid().ToString(), ["nome"] = "Declaração" };
+
+        ConferirRecusa(envelope);
+    }
+
     [Fact(DisplayName = "A exigência sem a chave do prazo de emissão recusa a leitura do certame")]
     public void Projetar_ChaveDoPrazoAusente_Recusa()
     {

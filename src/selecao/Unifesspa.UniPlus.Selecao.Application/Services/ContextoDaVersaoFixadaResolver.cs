@@ -16,8 +16,7 @@ using Kernel.Results;
 /// O contexto de avaliação dos formulários da inscrição na versão da inscrição (<see cref="VersaoDaInscricaoResolver"/>) —
 /// nunca a vigente por relógio (UNI-REQ-0084): a data de
 /// referência dos dados congelada na publicação, a oferta de valores de cada campo, o que a versão
-/// admite como resposta, a configuração inteira que a avaliação da inscrição lê (ADR-0143) e o ato que
-/// publicou a versão, de que é o endereço dos modelos de documento no acervo. Reusado por Salvar, por
+/// admite como resposta e a configuração inteira que a avaliação da inscrição lê (ADR-0143). Reusado por Salvar, por
 /// Submeter e pela consulta do candidato, que avaliam a mesma versão do mesmo jeito.
 /// </summary>
 /// <remarks>
@@ -34,10 +33,10 @@ public sealed record ContextoDaVersaoFixada(
     IReadOnlyDictionary<string, IReadOnlySet<string>> Ofertas,
     RespostasAdmitidas Admitidas,
     ConfiguracaoAvaliavel Configuracao,
-    Guid AtoCriadorId,
     ConfiguracaoAvaliavel ConfiguracaoDaPrimeiraOpcao,
     ConfiguracaoAvaliavel? ConfiguracaoDaSegundaOpcao,
-    IReadOnlyList<OfertaDeCursoCertameDto> OfertasDeCurso)
+    IReadOnlyList<OfertaDeCursoCertameDto> OfertasDeCurso,
+    IReadOnlyDictionary<Guid, ModeloDaExigencia>? ModelosDasExigencias = null)
 {
     internal Dictionary<string, DateOnly> ReferenciasPorDado() =>
         DatasDeReferenciaDosDados.ToDictionary(static d => d.Dado, static d => d.Data, StringComparer.Ordinal);
@@ -72,11 +71,11 @@ public sealed class ContextoDaVersaoFixadaResolver(
         Result<EnvelopeReidratado> reidratado = Reidratar(resolvida.Value!, registroCodecs);
         return reidratado.IsFailure
             ? Result<ContextoDaVersaoFixada>.Failure(reidratado.Error!)
-            : DoEnvelope(resolvida.Value!, reidratado.Value!, ofertaCursoId, ofertaCursoSegundaOpcaoId);
+            : DoEnvelope(reidratado.Value!, ofertaCursoId, ofertaCursoSegundaOpcaoId);
     }
 
     private static Result<ContextoDaVersaoFixada> DoEnvelope(
-        VersaoConfiguracao versao, EnvelopeReidratado envelope, Guid? ofertaCursoId, Guid? ofertaCursoSegundaOpcaoId)
+        EnvelopeReidratado envelope, Guid? ofertaCursoId, Guid? ofertaCursoSegundaOpcaoId)
     {
         RespostasAdmitidas admitidas = Admitidas(envelope.Configuracao);
         Guid? primeira = ofertaCursoId is { } escolhida && admitidas.OfertasDeCurso.Contains(escolhida) ? escolhida : null;
@@ -87,23 +86,23 @@ public sealed class ContextoDaVersaoFixadaResolver(
             return Result<ContextoDaVersaoFixada>.Failure(daPrimeira.Error!);
         }
         return segunda is { } segundaId
-            ? DaSegundaOpcao(versao, envelope, admitidas, daPrimeira.Value!, primeira!.Value, segundaId)
-            : ComReferenciaDosDados(versao, envelope, admitidas, daPrimeira.Value!, daPrimeira.Value!.Configuracao, null);
+            ? DaSegundaOpcao(envelope, admitidas, daPrimeira.Value!, primeira!.Value, segundaId)
+            : ComReferenciaDosDados(envelope, admitidas, daPrimeira.Value!, daPrimeira.Value!.Configuracao, null);
     }
 
     private static Result<ContextoDaVersaoFixada> DaSegundaOpcao(
-        VersaoConfiguracao versao, EnvelopeReidratado envelope, RespostasAdmitidas admitidas,
+        EnvelopeReidratado envelope, RespostasAdmitidas admitidas,
         ConfiguracaoDaOpcao daPrimeira, Guid primeira, Guid segunda)
     {
         Result<ConfiguracaoDaOpcao> uniao = ConfiguracaoDasOfertas(envelope, [primeira, segunda]);
         Result<ConfiguracaoDaOpcao> soASegunda = ConfiguracaoDasOfertas(envelope, [segunda]);
         return uniao.IsFailure || soASegunda.IsFailure
             ? Result<ContextoDaVersaoFixada>.Failure((uniao.IsFailure ? uniao : soASegunda).Error!)
-            : ComReferenciaDosDados(versao, envelope, admitidas, uniao.Value!, daPrimeira.Configuracao, soASegunda.Value!.Configuracao);
+            : ComReferenciaDosDados(envelope, admitidas, uniao.Value!, daPrimeira.Configuracao, soASegunda.Value!.Configuracao);
     }
 
     private static Result<ContextoDaVersaoFixada> ComReferenciaDosDados(
-        VersaoConfiguracao versao, EnvelopeReidratado envelope, RespostasAdmitidas admitidas,
+        EnvelopeReidratado envelope, RespostasAdmitidas admitidas,
         ConfiguracaoDaOpcao dasEscolhidas, ConfiguracaoAvaliavel daPrimeira, ConfiguracaoAvaliavel? daSegunda)
     {
         admitidas = admitidas with
@@ -114,7 +113,7 @@ public sealed class ContextoDaVersaoFixadaResolver(
         };
         return Result<ContextoDaVersaoFixada>.Success(new ContextoDaVersaoFixada(
             envelope.Configuracao.DatasDeReferenciaDosDados, dasEscolhidas.Avaliavel.Ofertas, admitidas, dasEscolhidas.Configuracao,
-            versao.AtoCriadorId, daPrimeira, daSegunda, OfertasDaVersao(envelope.Configuracao)));
+            daPrimeira, daSegunda, OfertasDaVersao(envelope.Configuracao), envelope.DadosDeCatalogo.ModelosDasExigencias));
     }
 
     /// <summary>O envelope congelado da versão, lido pelo codec que sabe ler a versão de esquema dele.</summary>

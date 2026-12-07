@@ -34,7 +34,7 @@ internal static class ApoioDaProtecaoDasExigencias
             .ComMomento(new MomentoDaExigencia(faseId, null, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao)))
             .ComAplicabilidade(new AplicabilidadeDaExigencia(gatilho is { Length: > 0 } ? Aplicabilidade.Condicional : Aplicabilidade.Geral, gatilho ?? []))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, baseLegalResolvida ? [ApoioDosDocumentosExigidosDoProcessoSeletivo.BaseLegalResolvida()] : []))
-            .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
+            .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null))
             .ComDados(comprova)
             .Criar().Value!;
 

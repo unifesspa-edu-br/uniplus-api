@@ -16,7 +16,7 @@ public sealed record ExigenciasNoDocumento(
 /// <summary>
 /// Uma exigência de documento: a chave que o autor escolheu, o tipo de documento pelo código e a fase, a etapa e o formulário em que
 /// é exigida, também como foram escritos. O que o cadastro do tipo de documento dá (nome, categoria, proteção, finalidade e
-/// hipótese legal) e o modelo que a exportação descreve são só de leitura e não entram.
+/// hipótese legal) é só de leitura e não entra.
 /// </summary>
 public sealed record ExigenciaNoDocumento(
     int PosicaoNoDocumento,
@@ -41,9 +41,6 @@ public sealed record ExigenciaNoDocumento(
     public FormatosPermitidosNoDocumento? FormatosPermitidos { get; init; }
 
     public int? TamanhoMaximoBytes { get; init; }
-
-    /// <summary>O identificador do modelo de documento enviado ao mesmo rascunho; ausente é nulo.</summary>
-    public Guid? ModeloId { get; init; }
 
     public PrazoDeEmissaoNoDocumento? PrazoDeEmissao { get; init; }
 

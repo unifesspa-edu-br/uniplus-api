@@ -27,16 +27,5 @@ public sealed class ContratoDosArquivosEnviadosTests
         enviado.TamanhoMaximoBytes.Should().Be(20 * 1024 * 1024);
     }
 
-    [Theory]
-    [InlineData("DOCX", FormatoDeArquivo.Docx)]
-    [InlineData("ODT", FormatoDeArquivo.Odt)]
-    public void IArquivoEnviado_ModeloDaSelecao_ExpoeDadosSemETag(string token, FormatoDeArquivo formato)
-    {
-        ModeloDeDocumento modelo = ModeloDeDocumento.IniciarPendente(Guid.NewGuid(), "modelo", token, new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), TimeSpan.Zero).Value!;
-        IArquivoEnviado enviado = modelo;
-        enviado.ETag.Should().BeNull();
-        enviado.ChaveDefinitivaPrevista.Should().Be(modelo.ChaveDaCopiaGravada);
-        enviado.FormatoDoConteudo.Should().Be(formato);
-        enviado.TamanhoMaximoBytes.Should().Be(10 * 1024 * 1024);
-    }
+
 }

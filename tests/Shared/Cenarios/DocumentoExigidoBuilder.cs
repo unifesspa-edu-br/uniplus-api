@@ -45,7 +45,7 @@ internal sealed class DocumentoExigidoBuilder
             chave = _chave ?? FormacaoDeChaveLocal.Formar("exigencia", _tipo.Codigo, Chaves);
             Chaves.Adicionar(chave);
         }
-        RequisitosDoDocumento requisitos = _requisitos ?? new(FormatosPermitidos.Criar(true, null).Value!, null, null, _prazoDeEmissao, _validade);
+        RequisitosDoDocumento requisitos = _requisitos ?? new(FormatosPermitidos.Criar(true, null).Value!, null, _prazoDeEmissao, _validade);
         return DocumentoExigido.Criar(chave, new(_tipo, _momento, _aplicabilidade, _indeferimento, requisitos, _dados));
     }
 

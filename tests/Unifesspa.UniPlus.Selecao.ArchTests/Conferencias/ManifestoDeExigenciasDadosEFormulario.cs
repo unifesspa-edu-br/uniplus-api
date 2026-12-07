@@ -30,7 +30,7 @@ internal static class ManifestoDeExigenciasDadosEFormulario
                 "Chave", "ExigidoNaFaseId", "ExigidoNaEtapaId", "FormularioCodigo", "TipoDocumentoOrigemId", "TipoDocumentoCodigo", "TipoDocumentoNome",
                 "TipoDocumentoCategoria", "ClassificacaoProtecao", "FinalidadeTratamento", "HipoteseLegal", "DadosComprovados",
                 "Aplicabilidade", "Obrigatorio", "ConsequenciaDoDescumprimento",
-                "Condicoes", "BasesLegais", "PrazoDeEmissao", "Validade", "FormatosPermitidos", "Modelo",
+                "Condicoes", "BasesLegais", "PrazoDeEmissao", "Validade", "FormatosPermitidos",
                 "TamanhoMaximoBytes", "Requisitos",
             ],
             [
@@ -68,7 +68,10 @@ internal static class ManifestoDeExigenciasDadosEFormulario
             ["Referencia", "Abrangencia", "Situacao", "Observacao"],
             [("RegraDeComprovacaoId", "FK interna.")]),
 
-        [typeof(RequisitosDoDocumento)] = (["FormatosPermitidos", "TamanhoMaximoBytes", "Modelo", "PrazoDeEmissao", "Validade"], []),
+        [typeof(RequisitosDoDocumento)] = (["FormatosPermitidos", "TamanhoMaximoBytes", "PrazoDeEmissao", "Validade"], []),
+
+        [typeof(ModeloDaExigencia)] = (["ModeloId", "Nome", "Arquivos"], []),
+        [typeof(ArquivoDoModeloDaExigencia)] = (["Formato", "TamanhoBytes", "HashSha256", "ChaveNoAcervo"], []),
 
         [typeof(PrazoDeEmissao)] = (["Escolha", "Valor", "Unidade", "Referencia", "EfeitoForaDoPrazo"], []),
         [typeof(ValidadeDoDocumento)] = (["Escolha", "Referencia", "EfeitoDoVencimento"], []),
@@ -77,7 +80,6 @@ internal static class ManifestoDeExigenciasDadosEFormulario
         // Formatos permitidos — substitui o campo singular FormatoPermitido?
         // (enum, fora do alcance deste manifesto — EDoDominio exclui enums).
         [typeof(FormatosPermitidos)] = (["Qualquer", "Lista"], []),
-        [typeof(ModeloDaExigencia)] = (["ModeloId", "NomeArquivo", "Formato", "HashSha256"], []),
         [typeof(FormatoPermitidoEntry)] = (["Formato", "TamanhoMaximoBytesMax"], []),
 
         // A POLÍTICA crua (B-03) — insumo de ProcessoSeletivo.ResolverDataReferenciaDados.

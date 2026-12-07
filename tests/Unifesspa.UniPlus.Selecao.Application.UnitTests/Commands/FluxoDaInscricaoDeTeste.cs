@@ -24,7 +24,7 @@ internal sealed class FluxoDaInscricaoDeTeste
     public IRegistroCodecsEnvelope Codecs { get; init; } = Substitute.For<IRegistroCodecsEnvelope>();
     public IResolvedorFusoInstitucional Fuso { get; init; } = DivulgacaoDeTeste.Fuso();
     public IConferenciaEnderecoGeo Geo { get; init; } = Substitute.For<IConferenciaEnderecoGeo>();
-    public EnderecosDosDocumentosDoAto Enderecos { get; init; } = DivulgacaoDeTeste.Enderecos();
+    public IEnderecoNoAcervoPublico Enderecos { get; init; } = DivulgacaoDeTeste.Enderecos();
     public TimeProvider Relogio { get; init; } = DivulgacaoDeTeste.Relogio;
     public IUnitOfWork UnitOfWork { get; init; } = Substitute.For<IUnitOfWork>();
     public IUserContext Usuario { get; init; } = Substitute.For<IUserContext>();

@@ -30,7 +30,7 @@ public sealed class CondicoesDoGatilhoNaOrdemTests
                 new MomentoDaExigencia(Guid.CreateVersion7(), null, FormularioDeTeste.FormularioDaInscricao),
                 new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, condicoes),
                 new IndeferimentoDoDocumento(true, null, []),
-                new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null, null),
+                new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null),
                 null));
 
     [Fact(DisplayName = "A exigência numera as condições dentro de cada alternativa pela ordem declarada")]

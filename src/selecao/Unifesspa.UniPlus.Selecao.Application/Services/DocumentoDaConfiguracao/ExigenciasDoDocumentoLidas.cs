@@ -42,7 +42,6 @@ internal static class ExigenciasDoDocumentoLidas
     {
         FormatosPermitidos = RequisitosDaExigenciaLidos.Formatos(Objeto(bloco, "formatosPermitidos")),
         TamanhoMaximoBytes = Valor<int>(bloco, "tamanhoMaximoBytes"),
-        ModeloId = Valor<Guid>(bloco, "modeloId"),
         PrazoDeEmissao = RequisitosDaExigenciaLidos.PrazoDeEmissao(Objeto(bloco, "prazoDeEmissao")),
         Validade = RequisitosDaExigenciaLidos.Validade(Objeto(bloco, "validade")),
     };

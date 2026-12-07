@@ -40,9 +40,8 @@ internal static class DivulgacaoDeTeste
         return repositorio;
     }
 
-    /// <summary>Os endereços do acervo de teste: o certame não está divulgado, então nenhum endereço é exposto.</summary>
-    public static EnderecosDosDocumentosDoAto Enderecos() =>
-        new(Substitute.For<ICertameDivulgadoRepository>(), Substitute.For<IEnderecoNoAcervoPublico>());
+    /// <summary>Os endereços do acervo usados nos testes.</summary>
+    public static IEnderecoNoAcervoPublico Enderecos() => Substitute.For<IEnderecoNoAcervoPublico>();
 
     /// <summary>O ETag que o candidato tem depois de o rascunho adotar a versão divulgada: a adoção sobe a revisão uma vez.</summary>
     public static string ETagDepoisDeAdotar(Inscricao rascunho, VersaoConfiguracao divulgada) =>

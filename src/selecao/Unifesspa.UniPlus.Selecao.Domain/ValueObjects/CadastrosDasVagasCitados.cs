@@ -39,7 +39,6 @@ public sealed record CadastrosDasVagasEDasExigenciasCitados
     private readonly FrozenDictionary<string, OpcaoDeAtendimentoCitada> _tiposDeDeficiencia = FrozenDictionary<string, OpcaoDeAtendimentoCitada>.Empty;
     private readonly FrozenDictionary<string, CopiaDoTipoDeDocumento> _tiposDeDocumento = FrozenDictionary<string, CopiaDoTipoDeDocumento>.Empty;
     private readonly FrozenDictionary<string, BaseLegalCongelada> _basesLegaisDoFada = FrozenDictionary<string, BaseLegalCongelada>.Empty;
-    private readonly FrozenDictionary<Guid, ModeloDeDocumento> _modelosDeDocumento = FrozenDictionary<Guid, ModeloDeDocumento>.Empty;
 
     /// <summary>As ofertas de curso vivas, pelo código da oferta.</summary>
     public IReadOnlyDictionary<string, OfertaDeCursoCitada> OfertasDeCurso
@@ -95,13 +94,6 @@ public sealed record CadastrosDasVagasEDasExigenciasCitados
     {
         get => _basesLegaisDoFada;
         init => _basesLegaisDoFada = Congelado(value);
-    }
-
-    /// <summary>Os modelos de documento enviados ao dono do documento que as exigências citam, pelo identificador, confirmados ou não.</summary>
-    public IReadOnlyDictionary<Guid, ModeloDeDocumento> ModelosDeDocumento
-    {
-        get => _modelosDeDocumento;
-        init => _modelosDeDocumento = (value ?? throw new ArgumentNullException(nameof(value))).ToFrozenDictionary();
     }
 
     private static FrozenDictionary<string, T> Congelado<T>(IReadOnlyDictionary<string, T>? cadastro) =>

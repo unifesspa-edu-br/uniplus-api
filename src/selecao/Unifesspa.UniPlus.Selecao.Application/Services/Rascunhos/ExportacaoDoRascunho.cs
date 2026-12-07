@@ -11,14 +11,12 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 /// de vagas e o total de cada distribuição, calculados no momento da exportação, com cada cadastro das vagas lido uma só vez. A unidade
 /// administradora é a que o rascunho guarda pelo identificador, e o documento traz o código que ela tem hoje, para que o
 /// documento exportado, salvo de volta, nomeie a mesma unidade ainda que o código tenha mudado depois. O descritivo cujo
-/// cadastro não resolve é omitido. Os rótulos dos códigos de enum vêm por último,
-/// para alcançar também o formato do modelo de documento, que a própria exportação escreve.
+/// cadastro não resolve é omitido. Os rótulos dos códigos de enum vêm por último.
 /// </summary>
 public sealed class ExportacaoDoRascunho(
     IUnidadeReader unidades,
     IEnumerable<IDescricaoDeCadastro> descricoes,
     LeituraDasVagasDoRascunho leituraDasVagas,
-    ResolucaoDosModelosCitados resolucao,
     DescricaoDaLocalidade localidade,
     IEsquemaDoDocumentoDaConfiguracao esquema)
 {
@@ -34,7 +32,6 @@ public sealed class ExportacaoDoRascunho(
         await DescreverUnidadeAdministradoraAsync(documento, rascunho.UnidadeAdministradoraOrigemId, cancellationToken).ConfigureAwait(false);
         await DescreverCadastrosVivosAsync(documento, cancellationToken).ConfigureAwait(false);
         DescricaoDoNomeAbreviado.Descrever(documento);
-        await DescreverModelosAsync(rascunho.Id, documento, cancellationToken).ConfigureAwait(false);
         RotulosDosCodigosDeContrato.Descrever(documento, esquema.Forma);
         return documento;
     }
@@ -46,15 +43,6 @@ public sealed class ExportacaoDoRascunho(
         await descricao.DescreverAsync(documento, cancellationToken).ConfigureAwait(false);
         await localidade.DescreverAsync(documento, cancellationToken).ConfigureAwait(false);
         DescricaoDoQuadroDeVagas.Descrever(documento, vagas, esquema.Forma);
-    }
-
-    private async Task DescreverModelosAsync(Guid donoId, JsonObject documento, CancellationToken cancellationToken)
-    {
-        ResultadoDosModelosCitados resultado = await resolucao.ResolverAsync(donoId, documento, cancellationToken).ConfigureAwait(false);
-        if (ExigenciasDoDocumento.Lista(documento) is JsonArray exigencias)
-        {
-            resultado.DescreverNo(exigencias);
-        }
     }
 
     private static void OmitirNomesDeMunicipiosAusentes(JsonObject documento)

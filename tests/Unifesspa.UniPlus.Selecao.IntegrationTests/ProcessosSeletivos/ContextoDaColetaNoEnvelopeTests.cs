@@ -149,12 +149,6 @@ public sealed class ContextoDaColetaNoEnvelopeTests
     }
 
     [Fact]
-    public void Canonicalizar_ModeloDaExigencia_EscreveRotuloDeclarado()
-    {
-        Conferir<FormatoDeDocumento>(ExigenciaDeReferencia()["modelo"]!, "formato");
-    }
-
-    [Fact]
     public void Canonicalizar_ObrigatoriedadeLegal_EscreveRotuloDeclarado()
     {
         RegraAvaliada regra = RegraDeObrigatoriedade();

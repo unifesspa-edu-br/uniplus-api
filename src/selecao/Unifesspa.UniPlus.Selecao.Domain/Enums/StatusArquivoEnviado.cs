@@ -3,8 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
-/// Ciclo de vida do documento a publicar e do modelo de documento de uma exigência.
-/// O documento pode passar pela verificação antes da confirmação; o modelo mantém a confirmação atual.
+/// Ciclo de vida do documento a publicar, incluindo a verificação antes da confirmação.
 /// </summary>
 public enum StatusArquivoEnviado
 {

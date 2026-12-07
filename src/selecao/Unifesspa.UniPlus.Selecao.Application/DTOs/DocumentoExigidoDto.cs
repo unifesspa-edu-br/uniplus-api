@@ -64,15 +64,7 @@ public sealed record RequisitosDoDocumentoDto(
     JsonElement FormatosPermitidos,
     int? TamanhoMaximoBytes,
     PrazoDeEmissaoDto? PrazoDeEmissao,
-    ValidadeDoDocumentoDto? Validade,
-    ModeloDaExigenciaDto? Modelo);
-
-/// <summary>
-/// O modelo de documento que a exigência oferece ao candidato. O <see cref="ModeloId"/> volta no
-/// PUT, que substitui as exigências inteiras: omiti-lo retira o modelo da exigência.
-/// </summary>
-/// <param name="Formato"><c>DOCX</c> ou <c>ODT</c>.</param>
-public sealed record ModeloDaExigenciaDto(Guid ModeloId, string NomeArquivo, CodigoComRotulo<FormatoDeDocumento> Formato, string HashSha256);
+    ValidadeDoDocumentoDto? Validade);
 
 /// <summary>
 /// DTO de leitura de <see cref="Domain.Entities.CondicaoGatilho"/>.

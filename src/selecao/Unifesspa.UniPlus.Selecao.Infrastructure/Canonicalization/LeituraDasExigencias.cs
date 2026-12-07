@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Leitura das exigências documentais: declaração, modelo, prazo de emissão, validade e complementos.
+/// Leitura das exigências documentais: declaração, prazo de emissão, validade e complementos.
 /// </summary>
 internal static class LeituraDasExigencias
 {
@@ -105,11 +105,10 @@ internal static class LeituraDasExigencias
         PrazoDeEmissao? prazoDeEmissao = LeituraDoPrazoEDaValidade.LerPrazo(leitor, item, path);
         ValidadeDoDocumento? validade = LeituraDoPrazoEDaValidade.LerValidade(leitor, item, path);
         FormatosPermitidos? formatosPermitidos = LeituraDosFormatosEBasesLegais.LerFormatosPermitidos(leitor, item, path);
-        ModeloDaExigencia? modelo = LerModelo(leitor, item, path);
 
         return leitor.Falhou
             ? null
-            : new ComplementosDaExigencia(dadosComprovados, condicoes, basesLegais, prazoDeEmissao, validade, formatosPermitidos!, modelo);
+            : new ComplementosDaExigencia(dadosComprovados, condicoes, basesLegais, prazoDeEmissao, validade, formatosPermitidos!);
     }
 
     private static DocumentoExigido Reidratar(
@@ -123,7 +122,7 @@ internal static class LeituraDasExigencias
             new MomentoDaExigencia(d.ExigidoNaFaseId, d.ExigidoNaEtapaId, formulario),
             new AplicabilidadeDaExigencia(d.Aplicabilidade, c.Condicoes),
             new IndeferimentoDoDocumento(d.Obrigatorio, d.ConsequenciaDoDescumprimento, c.BasesLegais),
-            new RequisitosDoDocumento(c.FormatosPermitidos, d.TamanhoMaximoBytes, c.Modelo, c.PrazoDeEmissao, c.Validade),
+            new RequisitosDoDocumento(c.FormatosPermitidos, d.TamanhoMaximoBytes, c.PrazoDeEmissao, c.Validade),
             c.DadosComprovados));
 
     private sealed record ComplementosDaExigencia(
@@ -132,8 +131,7 @@ internal static class LeituraDasExigencias
         IReadOnlyList<DocumentoExigidoBaseLegal> BasesLegais,
         PrazoDeEmissao? PrazoDeEmissao,
         ValidadeDoDocumento? Validade,
-        FormatosPermitidos FormatosPermitidos,
-        ModeloDaExigencia? Modelo);
+        FormatosPermitidos FormatosPermitidos);
 
     private static DocumentoExigido? Recusar(LeitorEnvelope leitor, string mensagem) =>
         leitor.Propagar<DocumentoExigido>(new DomainError(ErrosCodecEnvelope.EnvelopeMalformado, mensagem));
@@ -199,42 +197,9 @@ internal static class LeituraDasExigencias
 
     /// <summary>
     /// O hash é SHA-256 em hexadecimal minúsculo — a forma que o encoder emite a partir de um arquivo
-    /// confirmado. Vale para o modelo de documento e para o anexo do edital.
+    /// confirmado para o anexo do edital.
     /// </summary>
     internal static bool EhSha256Hexadecimal(string hash) =>
         hash.Length == 64 && hash.All(static c => c is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
 
-    /// <summary>
-    /// O modelo que a exigência oferece ao candidato; nulo quando ela não tem. O hash é o do
-    /// arquivo confirmado — SHA-256 em hexadecimal minúsculo —, e o formato, um dos editáveis.
-    /// </summary>
-    internal static ModeloDaExigencia? LerModelo(LeitorEnvelope leitor, JsonObject item, string pathPai)
-    {
-        JsonObject? bloco = leitor.ObjetoOpcional(item, "modelo", pathPai);
-        if (leitor.Falhou || bloco is null)
-        {
-            return null;
-        }
-
-        return LerBlocoDoModelo(leitor, bloco, $"{pathPai}.modelo");
-    }
-
-    private static ModeloDaExigencia? LerBlocoDoModelo(LeitorEnvelope leitor, JsonObject bloco, string path)
-    {
-        leitor.ExigirChaves(bloco, path, "modeloId", "nomeArquivo", "formato", "hashSha256");
-        ModeloNoEnvelope lido = new(
-            leitor.Identificador(bloco, "modeloId", path),
-            leitor.TextoNaoVazio(bloco, "nomeArquivo", path, LimitesDoEnvelope.NomeArquivoDoModelo),
-            leitor.Texto(bloco, "formato", path),
-            leitor.Texto(bloco, "hashSha256", path));
-        return leitor.Falhou ? null : ModeloDoEnvelope(leitor, path, lido);
-    }
-
-    private static ModeloDaExigencia? ModeloDoEnvelope(LeitorEnvelope leitor, string path, ModeloNoEnvelope lido) =>
-        ModeloDeDocumento.FormatoDoToken(lido.Formato) is { } formato && EhSha256Hexadecimal(lido.Hash)
-            ? new ModeloDaExigencia(lido.ModeloId, lido.NomeArquivo, formato, lido.Hash)
-            : leitor.Propagar<ModeloDaExigencia>(new DomainError(
-                ErrosCodecEnvelope.EnvelopeMalformado, $"'{path}' com formato fora dos editáveis ou hash que não é SHA-256 em hexadecimal minúsculo."));
-
-    private sealed record ModeloNoEnvelope(Guid ModeloId, string NomeArquivo, string Formato, string Hash);
 }

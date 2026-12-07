@@ -45,12 +45,12 @@ public sealed class DocumentosDoEditalNoAcervoPublicoIntegrationTests
     [Fact(DisplayName = "A cópia do ato copia o edital para o acervo, na chave da ADR-0132, com nome legível, e o certame divulga o endereço")]
     public async Task RegistroDoAto_CopiaOEditalParaOAcervo()
     {
-        (ProcessoSeletivo processo, ModeloDeDocumento modelo) = await _semeador.ProcessoComModeloAsync();
+        ProcessoSeletivo processo = await _semeador.ProcessoAsync();
         byte[] pdf = SemeadorDoAcervoPublico.ArquivoDeEdital();
         DocumentoAPublicar edital = await _semeador.EditalAsync(processo.Id, pdf);
         string identificador = IdentificadoresDeTeste.NovoValor();
         Guid ato = Guid.CreateVersion7();
-        await _semeador.VersaoAsync(processo, modelo, ato, identificador, edital);
+        await _semeador.VersaoAsync(processo, ato, identificador, edital);
 
         await _acervo.CopiarAoAcervoAsync(ato);
 
@@ -61,14 +61,14 @@ public sealed class DocumentosDoEditalNoAcervoPublicoIntegrationTests
     [Fact(DisplayName = "A cópia do ato copia os anexos congelados para o acervo, byte a byte, com o nome de cada um")]
     public async Task RegistroDoAto_CopiaOsAnexosParaOAcervo()
     {
-        (ProcessoSeletivo processo, ModeloDeDocumento modelo) = await _semeador.ProcessoComModeloAsync();
+        ProcessoSeletivo processo = await _semeador.ProcessoAsync();
         DocumentoAPublicar edital = await _semeador.EditalAsync(processo.Id);
         AnexoSemeado quadro = await _semeador.AnexoPdfAsync(processo.Id, "Quadro de vagas", "quadro");
         AnexoSemeado formulario = await _semeador.AnexoAsync(
             processo.Id, "Formulário de recurso", TiposDeMidiaDeArquivo.Docx, ArquivosDeModeloDeTeste.Docx());
         string identificador = IdentificadoresDeTeste.NovoValor();
         Guid ato = Guid.CreateVersion7();
-        await _semeador.VersaoAsync(processo, modelo, ato, identificador, edital, anexos: [quadro.Anexo, formulario.Anexo]);
+        await _semeador.VersaoAsync(processo, ato, identificador, edital, anexos: [quadro.Anexo, formulario.Anexo]);
 
         await _acervo.CopiarAoAcervoAsync(ato);
 
@@ -80,10 +80,10 @@ public sealed class DocumentosDoEditalNoAcervoPublicoIntegrationTests
     [Fact(DisplayName = "Anexo congelado sem cópia selada com o conteúdo congelado não é publicado, e a entrada do ato continua sem endereço")]
     public async Task AnexoComOutroConteudo_NaoEPublicado()
     {
-        (ProcessoSeletivo processo, ModeloDeDocumento modelo) = await _semeador.ProcessoComModeloAsync();
+        ProcessoSeletivo processo = await _semeador.ProcessoAsync();
         AnexoSemeado quadro = await _semeador.AnexoPdfAsync(processo.Id, "Quadro de vagas", "quadro");
         Guid ato = Guid.CreateVersion7();
-        await _semeador.VersaoAsync(processo, modelo, ato, anexos: [quadro.Anexo with { HashSha256 = new string('e', 64) }]);
+        await _semeador.VersaoAsync(processo, ato, anexos: [quadro.Anexo with { HashSha256 = new string('e', 64) }]);
 
         Func<Task> divulgar = () => _acervo.CopiarAoAcervoAsync(ato);
 
@@ -95,15 +95,15 @@ public sealed class DocumentosDoEditalNoAcervoPublicoIntegrationTests
     [Fact(DisplayName = "Retificação que troca um anexo publica o novo em endereço próprio, e os anexos do ato anterior continuam acessíveis")]
     public async Task RetificacaoQueTrocaUmAnexo_PublicaONovo_EOsAnterioresContinuam()
     {
-        (ProcessoSeletivo processo, ModeloDeDocumento modelo) = await _semeador.ProcessoComModeloAsync();
+        ProcessoSeletivo processo = await _semeador.ProcessoAsync();
         DocumentoAPublicar edital = await _semeador.EditalAsync(processo.Id);
         AnexoSemeado mantido = await _semeador.AnexoPdfAsync(processo.Id, "Cronograma", "cronograma");
         AnexoSemeado trocado = await _semeador.AnexoPdfAsync(processo.Id, "Quadro de vagas", "quadro 1");
         AnexoSemeado novo = await _semeador.AnexoPdfAsync(processo.Id, "Quadro de vagas", "quadro 2");
         string identificador = IdentificadoresDeTeste.NovoValor();
         Guid abertura = Guid.CreateVersion7(), retificacao = Guid.CreateVersion7();
-        VersaoConfiguracao v1 = await _semeador.AberturaDivulgadaAsync(processo, modelo, abertura, identificador, edital, [mantido.Anexo, trocado.Anexo]);
-        await _semeador.RetificacaoDivulgadaAsync(v1, modelo, retificacao, identificador, edital, [mantido.Anexo, novo.Anexo]);
+        VersaoConfiguracao v1 = await _semeador.AberturaDivulgadaAsync(processo, abertura, identificador, edital, [mantido.Anexo, trocado.Anexo]);
+        await _semeador.RetificacaoDivulgadaAsync(v1, retificacao, identificador, edital, [mantido.Anexo, novo.Anexo]);
 
         await ConferirAnexosDeCadaAtoAsync(processo.Id, (abertura, retificacao), mantido, trocado, novo);
     }
@@ -111,10 +111,10 @@ public sealed class DocumentosDoEditalNoAcervoPublicoIntegrationTests
     [Fact(DisplayName = "Edital de ato publicado cuja cópia ainda não aconteceu não tem objeto no acervo")]
     public async Task EditalSemCopia_NaoTemObjetoNoAcervo()
     {
-        (ProcessoSeletivo processo, ModeloDeDocumento modelo) = await _semeador.ProcessoComModeloAsync();
+        ProcessoSeletivo processo = await _semeador.ProcessoAsync();
         DocumentoAPublicar edital = await _semeador.EditalAsync(processo.Id);
         string identificador = IdentificadoresDeTeste.NovoValor();
-        await _semeador.VersaoAsync(processo, modelo, Guid.CreateVersion7(), identificador, edital);
+        await _semeador.VersaoAsync(processo, Guid.CreateVersion7(), identificador, edital);
 
         string prefixo = $"editais/{AcervoPublicoDeTeste.AnoDoAto:D4}/{AcervoPublicoDeTeste.UnidadeDoEnvelope}/edital-abertura/{identificador}/";
         (await _acervo.ObjetosNoAcervoAsync(prefixo)).Should().BeEmpty(
@@ -124,11 +124,11 @@ public sealed class DocumentosDoEditalNoAcervoPublicoIntegrationTests
     [Fact(DisplayName = "Reentrega com o edital já no acervo conclui a divulgação sem regravar o objeto")]
     public async Task Reentrega_ComEditalJaNoAcervo_NaoRegrava()
     {
-        (ProcessoSeletivo processo, ModeloDeDocumento modelo) = await _semeador.ProcessoComModeloAsync();
+        ProcessoSeletivo processo = await _semeador.ProcessoAsync();
         DocumentoAPublicar edital = await _semeador.EditalAsync(processo.Id);
         string identificador = IdentificadoresDeTeste.NovoValor();
         Guid ato = Guid.CreateVersion7();
-        await _semeador.VersaoAsync(processo, modelo, ato, identificador, edital);
+        await _semeador.VersaoAsync(processo, ato, identificador, edital);
         byte[] jaCopiado = Encoding.UTF8.GetBytes("cópia de uma entrega anterior");
         await _acervo.GravarNoAcervoAsync(AcervoPublicoDeTeste.ChaveDoEdital(identificador, ato, edital), jaCopiado);
 
@@ -145,14 +145,14 @@ public sealed class DocumentosDoEditalNoAcervoPublicoIntegrationTests
     [Fact(DisplayName = "Retificação que reaproveita o documento do edital publica outro objeto, e o do ato anterior continua acessível")]
     public async Task RetificacaoQueReaproveitaOEdital_PublicaOutroObjeto()
     {
-        (ProcessoSeletivo processo, ModeloDeDocumento modelo) = await _semeador.ProcessoComModeloAsync();
+        ProcessoSeletivo processo = await _semeador.ProcessoAsync();
         byte[] pdf = SemeadorDoAcervoPublico.ArquivoDeEdital();
         DocumentoAPublicar edital = await _semeador.EditalAsync(processo.Id, pdf);
         string identificador = IdentificadoresDeTeste.NovoValor();
         Guid abertura = Guid.CreateVersion7(), primeira = Guid.CreateVersion7(), segunda = Guid.CreateVersion7();
-        VersaoConfiguracao v1 = await _semeador.AberturaDivulgadaAsync(processo, modelo, abertura, identificador, edital);
-        VersaoConfiguracao v2 = await _semeador.RetificacaoDivulgadaAsync(v1, modelo, primeira, identificador, edital);
-        await _semeador.RetificacaoDivulgadaAsync(v2, modelo, segunda, identificador, edital);
+        VersaoConfiguracao v1 = await _semeador.AberturaDivulgadaAsync(processo, abertura, identificador, edital);
+        VersaoConfiguracao v2 = await _semeador.RetificacaoDivulgadaAsync(v1, primeira, identificador, edital);
+        await _semeador.RetificacaoDivulgadaAsync(v2, segunda, identificador, edital);
 
         await ConferirUmObjetoPorAtoAsync(identificador, edital, pdf, abertura, [primeira, segunda]);
         await ConferirUmEnderecoPorAtoAsync(processo.Id, identificador, edital, [abertura, primeira, segunda]);
@@ -173,12 +173,12 @@ public sealed class DocumentosDoEditalNoAcervoPublicoIntegrationTests
 
     private async Task<(Guid ProcessoId, Guid Abertura, Guid Retificacao)> SemearAberturaERetificacaoAsync()
     {
-        (ProcessoSeletivo processo, ModeloDeDocumento modelo) = await _semeador.ProcessoComModeloAsync();
+        ProcessoSeletivo processo = await _semeador.ProcessoAsync();
         DocumentoAPublicar edital = await _semeador.EditalAsync(processo.Id);
         string identificador = IdentificadoresDeTeste.NovoValor();
         Guid abertura = Guid.CreateVersion7(), retificacao = Guid.CreateVersion7();
-        VersaoConfiguracao v1 = await _semeador.VersaoAsync(processo, modelo, abertura, identificador, edital);
-        await _semeador.RetificacaoAsync(v1, modelo, retificacao, identificador, edital);
+        VersaoConfiguracao v1 = await _semeador.VersaoAsync(processo, abertura, identificador, edital);
+        await _semeador.RetificacaoAsync(v1, retificacao, identificador, edital);
 
         return (processo.Id, abertura, retificacao);
     }
@@ -197,10 +197,10 @@ public sealed class DocumentosDoEditalNoAcervoPublicoIntegrationTests
     [Fact(DisplayName = "Reentrega do mesmo ato não duplica o edital registrado")]
     public async Task Reentrega_DoMesmoAto_NaoDuplicaOEdital()
     {
-        (ProcessoSeletivo processo, ModeloDeDocumento modelo) = await _semeador.ProcessoComModeloAsync();
+        ProcessoSeletivo processo = await _semeador.ProcessoAsync();
         DocumentoAPublicar edital = await _semeador.EditalAsync(processo.Id);
         Guid ato = Guid.CreateVersion7();
-        await _semeador.VersaoAsync(processo, modelo, ato, edital: edital);
+        await _semeador.VersaoAsync(processo, ato, edital: edital);
         await _acervo.CopiarAoAcervoAsync(ato);
 
         await _acervo.CopiarAoAcervoAsync(ato);
@@ -211,12 +211,12 @@ public sealed class DocumentosDoEditalNoAcervoPublicoIntegrationTests
     [Fact(DisplayName = "Falha na cópia do edital de uma retificação mantém a entrada dela sem endereço")]
     public async Task FalhaNaCopiaDoEdital_NaoRegistraOEdital()
     {
-        (ProcessoSeletivo processo, ModeloDeDocumento modelo) = await _semeador.ProcessoComModeloAsync();
+        ProcessoSeletivo processo = await _semeador.ProcessoAsync();
         DocumentoAPublicar edital = await _semeador.EditalAsync(processo.Id);
         string identificador = IdentificadoresDeTeste.NovoValor();
         Guid abertura = Guid.CreateVersion7(), retificacao = Guid.CreateVersion7();
-        VersaoConfiguracao v1 = await _semeador.AberturaDivulgadaAsync(processo, modelo, abertura, identificador, edital);
-        await _semeador.RetificacaoAsync(v1, modelo, retificacao, identificador, edital);
+        VersaoConfiguracao v1 = await _semeador.AberturaDivulgadaAsync(processo, abertura, identificador, edital);
+        await _semeador.RetificacaoAsync(v1, retificacao, identificador, edital);
 
         Func<Task> divulgar = () => _acervo.CopiarAoAcervoAsync(retificacao, AcervoPublicoDeTeste.BucketInexistente());
 
@@ -230,10 +230,10 @@ public sealed class DocumentosDoEditalNoAcervoPublicoIntegrationTests
     [Fact(DisplayName = "Edital sem cópia selada com o conteúdo congelado não é publicado, e a entrada do ato continua sem endereço")]
     public async Task EditalComOutroConteudo_NaoEPublicado()
     {
-        (ProcessoSeletivo processo, ModeloDeDocumento modelo) = await _semeador.ProcessoComModeloAsync();
+        ProcessoSeletivo processo = await _semeador.ProcessoAsync();
         DocumentoAPublicar edital = await _semeador.EditalAsync(processo.Id);
         Guid ato = Guid.CreateVersion7();
-        await _semeador.VersaoAsync(processo, modelo, ato, edital: edital, hashDoEditalCongelado: new string('e', 64));
+        await _semeador.VersaoAsync(processo, ato, edital: edital, hashDoEditalCongelado: new string('e', 64));
 
         Func<Task> divulgar = () => _acervo.CopiarAoAcervoAsync(ato);
 

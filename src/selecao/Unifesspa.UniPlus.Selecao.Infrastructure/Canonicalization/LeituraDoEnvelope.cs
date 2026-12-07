@@ -97,7 +97,7 @@ internal static class LeituraDoEnvelope
         (IReadOnlyList<FormularioProcesso>, IReadOnlyList<TermoExigidoFormulario>) formularios = LeituraDosFormularios.LerFormularios(leitor, payload, cronograma);
         IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas = LeituraDasDatasDeReferencia.Ler(leitor, payload);
         IReadOnlyList<FormulariosDonosDosDadosCalculados.DonoDoDado> donos = LeituraDosDonosDosDadosCalculados.Ler(leitor, payload);
-        return MontarDocumentos(exigencias, formularios, datas, donos);
+        return MontarDocumentos(exigencias, formularios, datas, donos) with { ModelosDasExigencias = LeituraDoModeloDaExigencia.Ler(leitor, payload) };
     }
 
     private static BlocosDosDocumentos MontarDocumentos(

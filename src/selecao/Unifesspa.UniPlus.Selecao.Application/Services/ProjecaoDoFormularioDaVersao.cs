@@ -41,7 +41,7 @@ public static class ProjecaoDoFormularioDaVersao
         VersaoConfiguracao versao,
         CodigoDoFormulario formulario,
         IRegistroCodecsEnvelope registroCodecs,
-        DocumentosDoAtoNoAcervo? acervoDaComprovacao)
+        IEnderecoNoAcervoPublico? acervoDaComprovacao)
     {
         ArgumentNullException.ThrowIfNull(versao);
         ArgumentNullException.ThrowIfNull(formulario);
@@ -146,7 +146,7 @@ public static class ProjecaoDoFormularioDaVersao
         $"A configuração congelada do processo {versao.ProcessoSeletivoId} não é um documento legível.");
 
     private static Result<FormularioApresentadoDoProcessoDto?> ProjetarFormulario(
-        ConfiguracaoLida lida, CodigoDoFormulario codigo, DocumentosDoAtoNoAcervo? acervoDaComprovacao)
+        ConfiguracaoLida lida, CodigoDoFormulario codigo, IEnderecoNoAcervoPublico? acervoDaComprovacao)
     {
         ConfiguracaoPublicada configuracaoPublicada = lida.Configuracao;
         return ProjecaoDoFormularioApresentado.Projetar(
@@ -162,7 +162,7 @@ public static class ProjecaoDoFormularioDaVersao
     }
 
     private static Result<FormularioApresentadoDoProcessoDto?> ComporFormulario(
-        ConfiguracaoLida lida, CodigoDoFormulario codigo, FormularioApresentado formulario, DocumentosDoAtoNoAcervo? acervoDaComprovacao)
+        ConfiguracaoLida lida, CodigoDoFormulario codigo, FormularioApresentado formulario, IEnderecoNoAcervoPublico? acervoDaComprovacao)
     {
         FormularioProcesso doFormulario = lida.Configuracao.Coleta.FormularioDe(codigo)!;
         List<ExigenciaDocumentalCertameDto>? comprovacao = null;
@@ -236,7 +236,7 @@ public static class ProjecaoDoFormularioDaVersao
     private static bool TentarComprovacaoDocumental(
         ConfiguracaoLida lida,
         FormularioProcesso formulario,
-        DocumentosDoAtoNoAcervo acervo,
+        IEnderecoNoAcervoPublico acervo,
         out List<ExigenciaDocumentalCertameDto>? comprovacao)
     {
         comprovacao = null;
@@ -252,7 +252,7 @@ public static class ProjecaoDoFormularioDaVersao
     private static bool TentarExigenciasDaFase(
         ConfiguracaoLida lida,
         FormularioProcesso formulario,
-        DocumentosDoAtoNoAcervo acervo,
+        IEnderecoNoAcervoPublico acervo,
         out List<ExigenciaDocumentalCertameDto>? comprovacao)
     {
         comprovacao = null;

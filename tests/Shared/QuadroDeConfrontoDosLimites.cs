@@ -6,6 +6,8 @@ internal static class QuadroDeConfrontoDosLimites
 {
     internal static readonly EntradaDeConfrontoDoLimite[] Entradas =
     [
+        new(nameof(LimitesDoEnvelope.NomeDoModeloDeDocumento), LimitesDoEnvelope.NomeDoModeloDeDocumento, ClasseDeConfrontoDoLimite.Comprimento),
+        new(nameof(LimitesDoEnvelope.ChaveNoAcervoDoModelo), LimitesDoEnvelope.ChaveNoAcervoDoModelo, ClasseDeConfrontoDoLimite.SemColuna, "chave calculada pelo cadastro a partir dos identificadores, do resumo e da extensão do arquivo; não existe coluna"),
         new(nameof(LimitesDoEnvelope.NomeDoProcesso), LimitesDoEnvelope.NomeDoProcesso, ClasseDeConfrontoDoLimite.Comprimento),
         new(nameof(LimitesDoEnvelope.EtapaNome), LimitesDoEnvelope.EtapaNome, ClasseDeConfrontoDoLimite.Comprimento),
         new(nameof(LimitesDoEnvelope.TipoEtapaCodigo), LimitesDoEnvelope.TipoEtapaCodigo, ClasseDeConfrontoDoLimite.TipoEmbutido),
@@ -71,7 +73,6 @@ internal static class QuadroDeConfrontoDosLimites
         new(nameof(LimitesDoEnvelope.TextoPaginaFormulario), LimitesDoEnvelope.TextoPaginaFormulario, ClasseDeConfrontoDoLimite.Comprimento),
         new(nameof(LimitesDoEnvelope.AjudaDoCampo), LimitesDoEnvelope.AjudaDoCampo, ClasseDeConfrontoDoLimite.Comprimento),
         new(nameof(LimitesDoEnvelope.MensagemDoImpedimento), LimitesDoEnvelope.MensagemDoImpedimento, ClasseDeConfrontoDoLimite.SemColuna, "jsonb, limite da forma do item"),
-        new(nameof(LimitesDoEnvelope.NomeArquivoDoModelo), LimitesDoEnvelope.NomeArquivoDoModelo, ClasseDeConfrontoDoLimite.Comprimento),
         new(nameof(LimitesDoEnvelope.CodigoModeloDeFormulario), LimitesDoEnvelope.CodigoModeloDeFormulario, ClasseDeConfrontoDoLimite.Comprimento),
         new(nameof(LimitesDoEnvelope.NomeModeloDeFormulario), LimitesDoEnvelope.NomeModeloDeFormulario, ClasseDeConfrontoDoLimite.Comprimento),
         new(nameof(LimitesDoEnvelope.CodigoTermoExigido), LimitesDoEnvelope.CodigoTermoExigido, ClasseDeConfrontoDoLimite.Comprimento),

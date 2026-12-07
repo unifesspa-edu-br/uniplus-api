@@ -37,6 +37,6 @@ public sealed class RecopiaAoCongelarTests
 
         return new CatalogoVivo(
             dados, dados.ToDictionary(static f => f.Codigo, StringComparer.Ordinal), DadosDeModalidadeDeTeste.DoCatalogo, new Dictionary<string, string>(),
-            new Dictionary<Guid, TipoDocumentoView>(), new Dictionary<Guid, string>());
+            new Dictionary<Guid, TipoDocumentoView>(), [], new Dictionary<Guid, string>());
     }
 }

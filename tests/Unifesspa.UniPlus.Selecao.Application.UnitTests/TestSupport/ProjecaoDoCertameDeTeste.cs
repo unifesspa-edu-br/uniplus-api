@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 
@@ -30,7 +31,7 @@ internal static class ProjecaoDoCertameDeTeste
     internal static Uri EnderecoNoAcervo(string chave) => new($"https://acervo.teste/{chave}");
 
     internal static Result<CertamePublicadoDto> Projetar(JsonObject envelope) =>
-        ProjecaoDoCertamePublicado.Projetar(ProcessoSeletivoId, Ato, HashDaConfiguracao, envelope, EnderecoNoAcervo);
+        ProjecaoDoCertamePublicado.Projetar(ProcessoSeletivoId, Ato, HashDaConfiguracao, envelope, new AcervoDeTeste());
 
     internal static CertamePublicadoDto Projetado() => Projetado(Envelope());
 
@@ -62,4 +63,9 @@ internal static class ProjecaoDoCertameDeTeste
         resultado.IsFailure.Should().BeTrue();
         return resultado.Error ?? throw new InvalidOperationException("A projeção recusou sem informar o erro.");
     }
+}
+
+internal sealed class AcervoDeTeste : IEnderecoNoAcervoPublico
+{
+    public Uri De(string chave) => new($"https://acervo.teste/{chave}");
 }

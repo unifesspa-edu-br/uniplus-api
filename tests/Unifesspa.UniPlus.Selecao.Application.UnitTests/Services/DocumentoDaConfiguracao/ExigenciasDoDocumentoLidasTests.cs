@@ -26,7 +26,7 @@ public sealed class ExigenciasDoDocumentoLidasTests
               "condicoes": [ [ { "codigoDoDado": "SEXO", "operador": "IGUAL", "valor": "F" } ], [ { "codigoDoDado": "UF", "operador": "ALGUM_DE", "valor": [ "PA", "AP" ] } ] ],
               "basesLegais": [ { "referencia": "Lei 1", "abrangencia": "FEDERAL", "situacao": "RESOLVIDO", "observacao": "nota" }, { "referencia": "Edital", "abrangencia": "INTERNA_EDITAL" } ],
               "formatosPermitidos": { "qualquer": false, "lista": [ { "formato": "PDF", "tamanhoMaximoBytesMax": 2048 }, { "formato": "PNG" } ] },
-              "tamanhoMaximoBytes": 4096, "modeloId": "0197a6c0-0000-7000-8000-000000000001",
+              "tamanhoMaximoBytes": 4096,
               "prazoDeEmissao": { "escolha": "COM_PRAZO", "valor": 90, "unidade": "DIAS", "efeitoForaDoPrazo": "RECUSAR_DOCUMENTO",
                                   "referencia": { "tipo": "INICIO_DA_FASE", "faseChave": "inscricao" } },
               "validade": { "escolha": "EXIGE_DOCUMENTO_VALIDO", "efeitoDoVencimento": "ACEITAR_COM_AVISO",
@@ -99,7 +99,7 @@ public sealed class ExigenciasDoDocumentoLidasTests
         condicoes[1].Valor.Should().BeNull();
     }
 
-    [Fact(DisplayName = "As bases legais, os formatos, o tamanho e o modelo guardam a posição e o que foi escrito")]
+    [Fact(DisplayName = "As bases legais, os formatos e o tamanho guardam a posição e o que foi escrito")]
     public void BasesEFormatos_SaoCopiadosComoEscritos()
     {
         ExigenciaNoDocumento identidade = Lidas(BlocoCompleto).Exigencias[0];
@@ -111,7 +111,6 @@ public sealed class ExigenciasDoDocumentoLidasTests
         identidade.FormatosPermitidos.Lista.Should().Equal(
             new FormatoPermitidoNoDocumento(0, FormatoPermitido.Pdf, 2048), new FormatoPermitidoNoDocumento(1, FormatoPermitido.Png, null));
         identidade.TamanhoMaximoBytes.Should().Be(4096);
-        identidade.ModeloId.Should().Be(Guid.Parse("0197a6c0-0000-7000-8000-000000000001"));
     }
 
     [Fact(DisplayName = "O prazo de emissão e a validade guardam o que foi escrito")]
@@ -171,7 +170,7 @@ public sealed class ExigenciasDoDocumentoLidasTests
     }
 
     private const string BlocoComTiposErrados = """
-            { "exigencias": [ { "chave": "x", "tipoDocumentoCodigo": 5, "obrigatorio": "sim", "tamanhoMaximoBytes": "grande", "modeloId": "não é identificador",
+            { "exigencias": [ { "chave": "x", "tipoDocumentoCodigo": 5, "obrigatorio": "sim", "tamanhoMaximoBytes": "grande",
                                 "aplicabilidade": "DESCONHECIDA", "condicoes": [ "texto", [ 3, { "codigoDoDado": 1 } ] ], "dadosComprovados": [ 1, "NOME" ],
                                 "validade": { "escolha": 2, "referencia": { "tipo": "DATA_ESPECIFICA", "data": "ontem" } } } ],
               "regrasDeComprovacao": [ { "forma": 1, "quantidadeMinima": "duas", "dataReferencia": "31/01/2027", "itens": "nenhum" } ] }
@@ -185,7 +184,6 @@ public sealed class ExigenciasDoDocumentoLidasTests
         exigencia.TipoDocumentoCodigo.Should().BeNull();
         exigencia.Obrigatorio.Should().BeNull();
         exigencia.TamanhoMaximoBytes.Should().BeNull();
-        exigencia.ModeloId.Should().BeNull();
         exigencia.Aplicabilidade.Should().BeNull();
         exigencia.Condicoes.Should().HaveCount(1);
         exigencia.Condicoes[0].Should().ContainSingle().Which.CodigoDoDado.Should().BeNull();

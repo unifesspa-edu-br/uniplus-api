@@ -49,25 +49,20 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
         ArgumentNullException.ThrowIfNull(dbFixture);
         _dbFixture = dbFixture;
         _storage = new ArmazenamentoDeTesteNoMinio(minio, TestBucket).ArquivosArmazenados();
-        _envios = new EnviosPendentesNoBanco(dbFixture, _storage);
+        _envios = new EnviosPendentesNoBanco(dbFixture);
     }
 
-    [Fact(DisplayName = "O modelo vencido perde a cópia, e o documento vencido não altera seus objetos")]
+    [Fact(DisplayName = "O documento vencido não altera seus objetos")]
     public async Task CopiaDeConfirmacaoDesfeita_SaiComOPendenteVencido()
     {
         Guid processoId = await _envios.NovoProcessoAsync();
         DocumentoAPublicar documento = EnviosPendentesDeTeste.Documento(processoId, Vencido);
-        ModeloDeDocumento modelo = EnviosPendentesDeTeste.Modelo(processoId, Vencido);
         await _envios.PersistirAsync(documento);
-        await _envios.PersistirAsync(modelo);
         await GravarObjetosAsync(documento.ObjectKey, documento.ChaveDaCopiaGravada, TiposDeMidiaDeArquivo.Pdf);
-        await GravarObjetosAsync(modelo.ObjectKey, modelo.ChaveDaCopiaGravada, modelo.ContentType);
 
         await _envios.ExecutarRemocaoAsync();
 
         (await _envios.ExisteDocumentoAsync(documento.Id)).Should().BeFalse();
-        (await _envios.ExisteModeloAsync(modelo.Id)).Should().BeFalse();
-        await ObjetosDevemTerSaidoAsync(modelo.ObjectKey, modelo.ChaveDaCopiaGravada);
         await ObjetosDevemPermanecerAsync(documento.ObjectKey, documento.ChaveDaCopiaGravada);
     }
 
@@ -105,22 +100,6 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
         (await _envios.ExisteDocumentoAsync(documento.Id)).Should().BeFalse();
     }
 
-    [Fact(DisplayName = "Falha ao remover a cópia do modelo mantém o registro para a execução seguinte")]
-    public async Task FalhaAoRemoverACopia_MantemORegistroERemoveNaExecucaoSeguinte()
-    {
-        ModeloDeDocumento modelo = EnviosPendentesDeTeste.Modelo(await _envios.NovoProcessoAsync(), Vencido);
-        await _envios.PersistirAsync(modelo);
-        await GravarObjetosAsync(modelo.ObjectKey, modelo.ChaveDaCopiaGravada, modelo.ContentType);
-
-        await _envios.ExecutarRemocaoAsync(ArmazenamentoQueRecusaARemocaoDe(modelo.ChaveDaCopiaGravada));
-
-        (await _envios.ExisteModeloAsync(modelo.Id)).Should().BeTrue();
-        (await _storage.ObterInfoAsync(modelo.ChaveDaCopiaGravada)).Should().NotBeNull();
-        await _envios.ExecutarRemocaoAsync();
-        (await _envios.ExisteModeloAsync(modelo.Id)).Should().BeFalse();
-        await ObjetosDevemTerSaidoAsync(modelo.ObjectKey, modelo.ChaveDaCopiaGravada);
-    }
-
     /// <summary>
     /// A confirmação reivindica o registro numa transação aberta; a rotina é lançada, o banco confirma
     /// que o DELETE dela espera o bloqueio de linha, e só então a confirmação é encerrada. Em qualquer
@@ -155,16 +134,6 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
         await SessaoEsperandoBloqueio.AguardarAsync(_dbFixture, DeleteDoDocumento);
         await encerrarConfirmacao(transacao);
         await rotina;
-    }
-
-    private IArquivoArmazenadoStorage ArmazenamentoQueRecusaARemocaoDe(string chaveRecusada)
-    {
-        IArquivoArmazenadoStorage armazenamento = Substitute.For<IArquivoArmazenadoStorage>();
-        armazenamento.RemoverAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(chamada => _storage.RemoverAsync(chamada.Arg<string>(), chamada.Arg<CancellationToken>()));
-        armazenamento.RemoverAsync(chaveRecusada, Arg.Any<CancellationToken>())
-            .ThrowsAsync(new HttpRequestException("armazenamento indisponível"));
-        return armazenamento;
     }
 
     private async Task<(bool Removeu, bool Confirmou)> RemoverEConfirmarComALinhaSeguradaAsync(Guid id)
@@ -211,14 +180,6 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
         foreach (string chave in chaves)
         {
             (await _storage.ObterInfoAsync(chave)).Should().NotBeNull();
-        }
-    }
-
-    private async Task ObjetosDevemTerSaidoAsync(params string[] chaves)
-    {
-        foreach (string chave in chaves)
-        {
-            (await _storage.ObterInfoAsync(chave)).Should().BeNull($"o objeto {chave} sai com o pendente vencido");
         }
     }
 

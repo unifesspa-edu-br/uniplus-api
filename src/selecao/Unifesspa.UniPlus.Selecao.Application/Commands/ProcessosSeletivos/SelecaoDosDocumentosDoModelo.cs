@@ -265,7 +265,7 @@ internal sealed class SelecaoDosDocumentosDoModelo(
                 documento.Quando is { Count: > 0 } ? "CONDICIONAL" : "GERAL", CondicoesDoGatilho(documento.Quando)),
             IndeferimentoDoModelo(documento.Indeferimento),
             new RequisitosDoDocumentoInput(
-                JsonSerializer.SerializeToElement("QUALQUER"), null, prazoEValidade.Prazo, prazoEValidade.Validade, null));
+                JsonSerializer.SerializeToElement("QUALQUER"), null, prazoEValidade.Prazo, prazoEValidade.Validade));
 
     private static IndeferimentoDoDocumentoInput IndeferimentoDoModelo(IndeferimentoDoDocumentoDoModeloInput? indeferimento) =>
         new(indeferimento?.Obrigatorio ?? false, indeferimento?.ConsequenciaDoDescumprimento, BasesLegaisDoModelo(indeferimento));

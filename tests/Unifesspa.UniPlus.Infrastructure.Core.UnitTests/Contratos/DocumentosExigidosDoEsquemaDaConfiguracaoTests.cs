@@ -117,14 +117,12 @@ public sealed class DocumentosExigidosDoEsquemaDaConfiguracaoTests
         CaminhosComErro(Documento("""{ "forma": "DOCUMENTO", "grupoDoFormularioParaRepeticao": true }"""), definicao).Should().Contain("/grupoDoFormularioParaRepeticao");
     }
 
-    [Fact(DisplayName = "O modelo da exigência é aceito como descritivo e o código e a hipótese acima do limite do armazenamento são recusados")]
-    public void Exigencia_ModeloELimitesDoArmazenamento()
+    [Fact(DisplayName = "O código do tipo e a hipótese acima do limite do armazenamento são recusados")]
+    public void Exigencia_LimitesDoArmazenamento()
     {
         string definicao = $"{Exigencias}#/$defs/exigencia";
         string longo = new('A', 61);
 
-        CaminhosComErro(Documento("""{ "chave": "x", "obrigatorio": true, "modelo": { "nomeArquivo": "modelo.docx", "formato": "docx", "hashSha256": "0000000000000000000000000000000000000000000000000000000000000000" } }"""), definicao)
-            .Should().BeEmpty();
         CaminhosComErro(Documento($$"""{ "chave": "x", "tipoDocumentoCodigo": "{{longo}}", "hipoteseLegal": "{{new string('h', 41)}}" }"""), definicao)
             .Should().Contain(["/tipoDocumentoCodigo", "/hipoteseLegal"]);
     }

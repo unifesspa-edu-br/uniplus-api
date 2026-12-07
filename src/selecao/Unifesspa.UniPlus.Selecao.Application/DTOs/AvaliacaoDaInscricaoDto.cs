@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 
 using System.Text.Json;
 
+using Abstractions;
+
 using Domain.Entities;
 using Domain.Enums;
 using Domain.ValueObjects;
@@ -35,27 +37,25 @@ public sealed record AvaliacaoDaInscricaoDto(
     ModalidadesDaInscricaoDto Modalidades, DocumentosDaInscricaoDto Documentos, ModalidadesDaInscricaoDto? ModalidadesSegundaOpcao = null)
 {
     /// <param name="fases">As fases que a resposta lista, na ordem do cronograma.</param>
-    /// <param name="enderecoDoModelo">O endereço no acervo público do modelo que a exigência oferece.</param>
     public static AvaliacaoDaInscricaoDto De(
         ResultadoDaAvaliacaoDaInscricao resultado,
         IEnumerable<FaseCronograma> fases,
-        Func<ModeloDaExigencia, Uri?> enderecoDoModelo,
-        IReadOnlyList<ArquivoDaApresentacaoDto> arquivos)
+        IReadOnlyList<ArquivoDaApresentacaoDto> arquivos,
+        IReadOnlyDictionary<Guid, ModeloDaExigencia>? modelos, IEnderecoNoAcervoPublico endereco)
     {
         ArgumentNullException.ThrowIfNull(resultado);
         ArgumentNullException.ThrowIfNull(fases);
-        ArgumentNullException.ThrowIfNull(enderecoDoModelo);
         ArgumentNullException.ThrowIfNull(arquivos);
 
         return new AvaliacaoDaInscricaoDto(
             ProjetarModalidades(resultado.Modalidades),
-            ProjetarDocumentos(resultado.Documentos, fases, enderecoDoModelo, arquivos),
+            ProjetarDocumentos(resultado.Documentos, fases, arquivos, modelos, endereco),
             resultado.ModalidadesSegundaOpcao is { } daSegunda ? ProjetarModalidades(daSegunda) : null);
     }
 
     private static DocumentosDaInscricaoDto ProjetarDocumentos(
         DocumentosDaInscricao documentos, IEnumerable<FaseCronograma> fases,
-        Func<ModeloDaExigencia, Uri?> enderecoDoModelo, IReadOnlyList<ArquivoDaApresentacaoDto> arquivos)
+        IReadOnlyList<ArquivoDaApresentacaoDto> arquivos, IReadOnlyDictionary<Guid, ModeloDaExigencia>? modelos, IEnderecoNoAcervoPublico endereco)
     {
         ILookup<Guid, DocumentoAvaliado> porFase = documentos.Itens
             .Where(static d => d.Situacao != SituacaoDoDocumento.NaoExigido)
@@ -63,7 +63,7 @@ public sealed record AvaliacaoDaInscricaoDto(
         return new DocumentosDaInscricaoDto(
             [.. fases.OrderBy(static f => f.Ordem).Select(f => new FaseDosDocumentosDto(
                 f.Id, f.Codigo, f.Ordem,
-                [.. porFase[f.Id].Select(d => Documento(d, enderecoDoModelo, arquivos))],
+                [.. porFase[f.Id].Select(d => Documento(d, arquivos, modelos, endereco))],
                 [.. documentos.PendenciasPorFase.GetValueOrDefault(f.Id, []).Select(Pendencia)]))]);
     }
 
@@ -77,13 +77,13 @@ public sealed record AvaliacaoDaInscricaoDto(
     private static PendenciaDaAvaliacaoDto Pendencia(PendenciaDaAvaliacao pendencia) =>
         new(pendencia.DadoCodigo, pendencia.Rotulo, pendencia.SecaoCodigo);
 
-    private static DocumentoDaInscricaoDto Documento(DocumentoAvaliado avaliado, Func<ModeloDaExigencia, Uri?> enderecoDoModelo, IReadOnlyList<ArquivoDaApresentacaoDto> arquivos)
+    private static DocumentoDaInscricaoDto Documento(DocumentoAvaliado avaliado, IReadOnlyList<ArquivoDaApresentacaoDto> arquivos, IReadOnlyDictionary<Guid, ModeloDaExigencia>? modelos, IEnderecoNoAcervoPublico endereco)
     {
         DocumentoExigido documento = avaliado.Documento;
         return new DocumentoDaInscricaoDto(
             documento.Id, documento.TipoDocumentoCodigo, documento.TipoDocumentoNome, documento.Obrigatorio,
             documento.FormularioCodigo?.Valor,
-            documento.ExigidoNaEtapaId, Formatos(documento), Modelo(documento, enderecoDoModelo),
+            documento.ExigidoNaEtapaId, Formatos(documento), ModeloDocumental(modelos?.GetValueOrDefault(documento.Id), endereco),
             CodigoComRotulo<SituacaoDoDocumento>.De(avaliado.Situacao), avaliado.GrupoCodigo, avaliado.OcorrenciaId,
             [.. avaliado.Grupos.Select(static g => new GrupoDeComprovacaoDto(g.GrupoId, CodigoComRotulo<FormaDeComprovacao>.De(g.Forma), g.Minimo, g.GrupoDoFormularioParaRepeticao))],
             avaliado.GrupoDoFormularioParaRepeticao,
@@ -92,13 +92,13 @@ public sealed record AvaliacaoDaInscricaoDto(
             [.. arquivos.Where(a => a.ExigenciaId == documento.Id && a.OcorrenciaId == avaliado.OcorrenciaId)]);
     }
 
+    internal static ModeloDocumentalCertameDto? ModeloDocumental(ModeloDaExigencia? modelo, IEnderecoNoAcervoPublico endereco) =>
+        modelo is null ? null : new(modelo.Nome,
+            [.. modelo.Arquivos.Select(a => new ArquivoDoModeloCertameDto(CodigoComRotulo<Unifesspa.UniPlus.Kernel.Domain.Enums.FormatoDoArquivoDoModelo>.De(a.Formato), a.TamanhoBytes, endereco.De(a.ChaveNoAcervo)))]);
+
     private static FormatosAceitosCertameDto Formatos(DocumentoExigido documento) =>
         new(documento.FormatosPermitidos.Qualquer, documento.FormatosPermitidos.Lista?.Select(static e => CodigoComRotulo<FormatoPermitido>.De(e.Formato)).ToList());
 
-    private static ModeloDocumentalCertameDto? Modelo(DocumentoExigido documento, Func<ModeloDaExigencia, Uri?> enderecoDoModelo) =>
-        documento.Modelo is { } modelo
-            ? new ModeloDocumentalCertameDto(modelo.NomeArquivo, CodigoComRotulo<FormatoDeDocumento>.De(modelo.Formato), modelo.HashSha256, enderecoDoModelo(modelo))
-            : null;
 
 }
 

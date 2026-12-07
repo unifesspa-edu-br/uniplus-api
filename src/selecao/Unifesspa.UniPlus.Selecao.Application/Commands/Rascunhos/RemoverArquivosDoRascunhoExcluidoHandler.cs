@@ -13,20 +13,14 @@ public static class RemoverArquivosDoRascunhoExcluidoHandler
 {
     public static async Task Handle(
         RemoverArquivosDoRascunhoExcluido mensagem, IArmazenamentoDosArquivosVerificados storage,
-        IArquivoArmazenadoStorage modelos, CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(mensagem);
         ArgumentNullException.ThrowIfNull(storage);
 
-        ArgumentNullException.ThrowIfNull(modelos);
-
         foreach (string chave in mensagem.Chaves)
         {
             await storage.RemoverAsync(chave, cancellationToken).ConfigureAwait(false);
-        }
-        foreach (string chave in mensagem.ChavesDosModelos ?? [])
-        {
-            await modelos.RemoverAsync(chave, cancellationToken).ConfigureAwait(false);
         }
     }
 }

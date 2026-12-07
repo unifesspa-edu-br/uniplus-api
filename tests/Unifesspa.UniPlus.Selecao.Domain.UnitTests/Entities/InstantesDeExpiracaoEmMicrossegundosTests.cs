@@ -27,7 +27,7 @@ public sealed class InstantesDeExpiracaoEmMicrossegundosTests
             .ComMomento(new MomentoDaExigencia(Guid.CreateVersion7(), null, FormularioDeTeste.FormularioDaInscricao))
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(false, null, []))
-            .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null, null))
+            .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null))
             .ComDados(null)
             .Criar().Value!;
 
@@ -37,15 +37,6 @@ public sealed class InstantesDeExpiracaoEmMicrossegundosTests
     [Fact(DisplayName = "O arquivo do candidato pendente vence em microssegundos inteiros")]
     public void ArquivoDaApresentacao_IniciarPendente_VenceEmMicrossegundos() =>
         ArquivoPendente().ExpiraEm.Should().Be(VencimentoEsperado);
-
-    [Fact(DisplayName = "O modelo de documento pendente vence em microssegundos inteiros")]
-    public void ModeloDeDocumento_IniciarPendente_VenceEmMicrossegundos()
-    {
-        ModeloDeDocumento modelo = ModeloDeDocumento.IniciarPendente(
-            Guid.CreateVersion7(), "modelo.docx", "DOCX", Relogio, PrazoComResto).Value!;
-
-        modelo.ExpiraEm.Should().Be(VencimentoEsperado);
-    }
 
     [Fact(DisplayName = "O documento a publicar pendente vence em microssegundos inteiros")]
     public void DocumentoAPublicar_IniciarPendente_VenceEmMicrossegundos()

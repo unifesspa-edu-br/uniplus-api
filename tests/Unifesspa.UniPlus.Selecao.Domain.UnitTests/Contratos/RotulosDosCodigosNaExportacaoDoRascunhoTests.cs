@@ -145,50 +145,11 @@ public sealed class RotulosDosCodigosNaExportacaoDoRascunhoTests
         Esquema.Avaliar(documento).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A exportação do rascunho escreve o rótulo do formato do modelo que ela mesma descreve")]
-    public async Task ExportarAsync_ExigenciaComModelo_EscreveORotuloDoFormatoDoModelo()
-    {
-        RelogioFixo relogio = new(new DateTimeOffset(2026, 11, 26, 15, 0, 0, TimeSpan.Zero));
-        ModeloDeDocumento modelo = ModeloConfirmado(relogio);
-
-        JsonObject exportado = await ExportarAsync(modelo);
-
-        JsonObject descrito = exportado["documentosExigidos"]!["exigencias"]![0]!["modelo"]!.AsObject();
-        descrito["formato"]!.GetValue<string>().Should().Be(FormatoDeDocumento.Docx.Codigo());
-        descrito["formatoRotulo"]!.GetValue<string>().Should().Be(FormatoDeDocumento.Docx.Rotulo());
-        Esquema.Avaliar(exportado).Should().BeEmpty();
-    }
-
     private static JsonObject Descrever(string texto)
     {
         JsonObject documento = JsonNode.Parse(texto)!.AsObject();
         RotulosDosCodigosDeContrato.Descrever(documento, Esquema.Forma);
         return documento;
-    }
-
-    private static async Task<JsonObject> ExportarAsync(ModeloDeDocumento modelo)
-    {
-        IModeloDeDocumentoRepository modelos = Substitute.For<IModeloDeDocumentoRepository>();
-        modelos.ListarDoProcessoAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([modelo]);
-        IUnidadeReader unidades = Substitute.For<IUnidadeReader>();
-        ExportacaoDoRascunho exportacao = new(
-            unidades,
-            [],
-            LeituraDasVagasDeTeste.SemCadastros(),
-            new ResolucaoDosModelosCitados(modelos),
-            new DescricaoDaLocalidade(Substitute.For<IConferenciaEnderecoGeo>()),
-            Esquema);
-        string documento = $$"""{ {{Cabecalho}}, "documentosExigidos": { "exigencias": [ { "chave": "exigencia_autodeclaracao", "obrigatorio": true, "modeloId": "{{modelo.Id}}" } ] } }""";
-        RascunhoDeProcessoSeletivo rascunho = RascunhoDeProcessoSeletivo.Criar(Guid.NewGuid(), DocumentoDoRascunho.Criar(documento, null).Value!).Value!;
-
-        return await exportacao.ExportarAsync(rascunho, CancellationToken.None);
-    }
-
-    private static ModeloDeDocumento ModeloConfirmado(TimeProvider relogio)
-    {
-        ModeloDeDocumento modelo = ModeloDeDocumento.IniciarPendente(Guid.NewGuid(), "autodeclaracao.docx", "DOCX", relogio, TimeSpan.FromMinutes(15)).Value!;
-        modelo.Confirmar(10, new string('a', 64), relogio).IsSuccess.Should().BeTrue();
-        return modelo;
     }
 
     private static FormaDoNo Forma(string[] localizacoes, Dictionary<string, FormaDoNo> propriedades, bool somenteLeitura = true) =>

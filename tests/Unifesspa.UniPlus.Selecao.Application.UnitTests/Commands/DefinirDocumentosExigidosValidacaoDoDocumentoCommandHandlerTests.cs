@@ -228,49 +228,18 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
     }
 
     [Fact]
-    public async Task Handle_ModeloNaoEncontrado_RecusaNoCampoDoModelo()
-    {
-        CenarioDaExigencia cenario = ProcessoComUmaFase();
-        ItemDocumentoExigidoInput documento = cenario.ItemGeral().Construir();
-        documento = documento with { Requisitos = documento.Requisitos! with { Modelo = new(Guid.Parse("11111111-1111-4111-8111-111111111111")) } };
-
-        Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [new("DOCUMENTO", documento)]));
-
-        resultado.Errors.Should().ContainSingle(e => e.Error.Code == "DocumentoExigido.ModeloNaoEncontrado")
-            .Which.Field.Should().Be("regrasDeComprovacao[0].documento.requisitos.modelo.modeloId");
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Handle_ModeloCitadoSemOId_RecusaComoCampoObrigatorio(bool semFormatos)
-    {
-        CenarioDaExigencia cenario = ProcessoComUmaFase();
-        ItemDocumentoExigidoInput documento = cenario.ItemGeral().Construir();
-        documento = documento with { Requisitos = documento.Requisitos! with { FormatosPermitidos = semFormatos ? null : documento.Requisitos.FormatosPermitidos, Modelo = new(null) } };
-
-        Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [new("DOCUMENTO", documento)]));
-
-        string[] esperados = semFormatos
-            ? ["regrasDeComprovacao[0].documento.requisitos.formatosPermitidos", "regrasDeComprovacao[0].documento.requisitos.modelo.modeloId"]
-            : ["regrasDeComprovacao[0].documento.requisitos.modelo.modeloId"];
-        resultado.Errors.Select(e => e.Field).Should().Equal(esperados);
-        resultado.Errors[^1].Error.Code.Should().Be(CodigosDeValidacao.Obrigatorio);
-    }
-
-    [Fact]
     public async Task Handle_RestricoesInvalidas_AcumulaNaOrdem()
     {
         CenarioDaExigencia cenario = ProcessoComUmaFase();
         PrazoDeEmissaoInput prazoSemUnidade = new("COM_PRAZO", 1, null, null, null);
         ValidadeDoDocumentoInput validadeSemReferencia = new("EXIGE_DOCUMENTO_VALIDO", null, null);
-        RequisitosDoDocumentoInput requisitos = new(null, null, prazoSemUnidade, validadeSemReferencia, new(Guid.CreateVersion7()));
+        RequisitosDoDocumentoInput requisitos = new(null, null, prazoSemUnidade, validadeSemReferencia);
         ItemDocumentoExigidoInput documento = cenario.ItemGeral().Construir() with { Requisitos = requisitos };
 
         Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [new("DOCUMENTO", documento)]));
 
         resultado.Errors.Select(e => e.Error.Code).Should().Equal(
-            PrazoDeEmissaoErrorCodes.UnidadeInvalida, DataDeReferenciaDoDocumentoErrorCodes.Ausente, "FormatosPermitidos.Obrigatorio", "DocumentoExigido.ModeloNaoEncontrado");
+            PrazoDeEmissaoErrorCodes.UnidadeInvalida, DataDeReferenciaDoDocumentoErrorCodes.Ausente, "FormatosPermitidos.Obrigatorio");
     }
 
     [Fact]
@@ -287,9 +256,8 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
     {
         CenarioDaExigencia cenario = ProcessoComUmaFaseSemLeitoresConfigurados();
         ItemDocumentoExigidoInput item = cenario.ItemCondicional(new(0, "DADO_FICTICIO", "IGUAL", "SIM")).Construir();
-        item = item with { Requisitos = item.Requisitos! with { Modelo = new(Guid.CreateVersion7()) } };
         Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [new("DOCUMENTO", item)]));
-        resultado.Errors.Select(e => e.Error.Code).Should().Equal("DocumentoExigido.TipoDocumentoNaoEncontrado", "PredicadoDnf.DadoDesconhecido", "DocumentoExigido.ModeloNaoEncontrado");
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal("DocumentoExigido.TipoDocumentoNaoEncontrado", "PredicadoDnf.DadoDesconhecido");
     }
 
     [Fact]
@@ -297,9 +265,9 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
     {
         CenarioDaExigencia cenario = ProcessoComUmaFase();
         ItemDocumentoExigidoInput item = cenario.ItemCondicional(new(0, "DADO_FICTICIO", "IGUAL", "SIM")).Construir();
-        item = item with { Requisitos = new(null, null, null, null, new(Guid.CreateVersion7())) };
+        item = item with { Requisitos = new(null, null, null, null) };
         Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [new("DOCUMENTO", item, GrupoDoFormularioParaRepeticao: "INEXISTENTE")]));
-        resultado.Errors.Select(e => e.Error.Code).Should().Equal("RegraDeComprovacao.GrupoParaRepeticaoNaoDeclarado", "FormatosPermitidos.Obrigatorio", "DocumentoExigido.ModeloNaoEncontrado");
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal("RegraDeComprovacao.GrupoParaRepeticaoNaoDeclarado", "FormatosPermitidos.Obrigatorio");
         await cenario.Mocks.DadoCandidatoReader.DidNotReceiveWithAnyArgs().ListarAsync(default);
     }
 

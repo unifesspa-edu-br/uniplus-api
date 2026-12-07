@@ -85,8 +85,7 @@ public sealed class RascunhosDeProcessosSeletivosController : ControllerBase
     /// O <c>id</c>, a <c>versao</c> e o <c>publicadoEm</c> da raiz e todo campo marcado <c>readOnly</c> no esquema são
     /// ignorados. Toda parte que o esquema exige com <c>chave</c> a traz: a chave é escolhida por quem cria a parte, e o
     /// sistema não a atribui. A parte sem <c>chave</c> recusa o salvamento (422), no ponteiro da chave que falta. O
-    /// diagnóstico aponta modelos citados que não foram enviados ao rascunho ou ainda não foram confirmados, as recusas do
-    /// cadastro de reserva (no ponteiro do item e do campo recusado) e da manifestação de interesse, e as da prova presencial: a
+    /// diagnóstico aponta as recusas do cadastro de reserva (no ponteiro do item e do campo recusado) e da manifestação de interesse, e as da prova presencial: a
     /// declaração que falta, o processo sem município, cada município com a UF diferente da do código, repetido ou que o Geo não
     /// conhece, e a lista acima do limite. Nada disso impede o salvamento: a recusa (422) vem na publicação. O código do IBGE fora do
     /// formato (sete dígitos com o prefixo de uma UF) é forma do documento: recusa o salvamento (422), sem consultar o Geo. Com o Geo fora do ar, o rascunho é salvo e o

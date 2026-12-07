@@ -35,7 +35,6 @@ public sealed class DiagnosticoDoRascunhoTests
         IReadOnlyList<FieldError> causas = await DiagnosticarAsync(CenarioDoRascunho.DocumentoValido());
 
         causas.Should().BeEmpty();
-        await _cenario.Modelos.DidNotReceiveWithAnyArgs().ListarDoProcessoAsync(default, default!, default);
     }
 
     [Fact(DisplayName = "O cadastro de reserva e a manifestação conformes não têm causa")]
@@ -92,20 +91,14 @@ public sealed class DiagnosticoDoRascunhoTests
     [Fact(DisplayName = "As causas do cadastro de reserva, da manifestação e dos modelos saem numa ordem só, a da posição no documento")]
     public async Task CausasDosTresBlocos_SaemNaOrdemDoDocumento()
     {
-        Guid modeloAusente = Guid.CreateVersion7();
-        _cenario.Modelos.ListarDoProcessoAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([]);
         IReadOnlyList<FieldError> causas = await DiagnosticarAsync($$"""
             { "manifestacaoDeInteresse": "VALOR-DIGITADO",
-              "documentosExigidos": { "exigencias": [ { "modeloId": "{{modeloAusente}}" } ] },
               "cadastroDeReserva": [ { "numeroDaChamada": 0, "pessoasDaReservaPorVaga": 0 } ], {{CenarioDoRascunho.SemProvaPresencial}} }
             """);
 
         Pares(causas).Should().ContainInOrder(
             ("/manifestacaoDeInteresse", ManifestacaoDeInteresseErrorCodes.CodigoDesconhecido),
-            ("/documentosExigidos/exigencias/0/modeloId", ModeloDaExigenciaErrorCodes.ModeloNaoEncontrado),
             ("/cadastroDeReserva/0/numeroDaChamada", CadastroDeReservaErrorCodes.NumeroDaChamadaInvalido));
-        await _cenario.Modelos.Received(1).ListarDoProcessoAsync(
-            Arg.Any<Guid>(), Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1), Arg.Any<CancellationToken>());
     }
 
     private static string DocumentoCom(string fase, string etapa, string exigencia) => $$"""
@@ -149,7 +142,7 @@ public sealed class DiagnosticoDoRascunhoTests
     public async Task RascunhoNulo_Lanca()
     {
         Result<DocumentoConferidoAntesDeGravar> conferido = await _cenario.Diagnostico.ConferirAntesDeGravarAsync(
-            Guid.CreateVersion7(), DocumentoDoRascunho.Criar(CenarioDoRascunho.DocumentoValido(), null).Value!, CancellationToken.None);
+            DocumentoDoRascunho.Criar(CenarioDoRascunho.DocumentoValido(), null).Value!, CancellationToken.None);
         Action diagnosticar = () => DiagnosticoDoRascunho.Diagnosticar(null!, conferido.Value!);
 
         diagnosticar.Should().Throw<ArgumentNullException>();

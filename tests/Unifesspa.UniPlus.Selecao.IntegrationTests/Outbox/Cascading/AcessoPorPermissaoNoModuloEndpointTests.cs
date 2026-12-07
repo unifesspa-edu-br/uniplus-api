@@ -41,7 +41,6 @@ public sealed class AcessoPorPermissaoNoModuloEndpointTests : IAsyncLifetime
     {
         { "formulários", "PUT", "/api/selecao/admin/processos-seletivos/{p}/formularios/INSCRICAO", PermissaoSelecao.ProcessosConfigurar },
         { "cronograma de fases", "PUT", "/api/selecao/processos-seletivos/{p}/cronograma-fases", PermissaoSelecao.ProcessosConfigurar },
-        { "modelos de documento", "POST", "/api/selecao/processos-seletivos/{p}/modelos-de-documento", PermissaoSelecao.ProcessosConfigurar },
         { "produtos previstos", "GET", "/api/selecao/processos-seletivos/{p}/produtos-previstos", PermissaoSelecao.ProcessosAcompanhar },
         { "atos (consulta)", "GET", "/api/selecao/processos-seletivos/{p}/atos", PermissaoSelecao.ProcessosAcompanhar },
         { "ato (consulta)", "GET", "/api/selecao/processos-seletivos/{p}/atos/0199a000-0000-7000-8000-0000000000a1", PermissaoSelecao.ProcessosAcompanhar },

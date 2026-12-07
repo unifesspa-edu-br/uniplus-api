@@ -90,6 +90,7 @@ public static class ConfiguracaoInfrastructureRegistration
         services.AddScoped<IModalidadeReader, ModalidadeReader>();
         services.AddScoped<IOfertaCursoReader, OfertaCursoReader>();
         services.AddScoped<ITipoDocumentoReader, TipoDocumentoReader>();
+        services.AddScoped<IModeloDeDocumentoAtivoReader, ModeloDeDocumentoAtivoReader>();
         services.AddScoped<ICategoriaDocumentoReader, CategoriaDocumentoReader>();
         services.AddScoped<ICondicaoAtendimentoReader, CondicaoAtendimentoReader>();
         services.AddScoped<IRecursoAcessibilidadeReader, RecursoAcessibilidadeReader>();

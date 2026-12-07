@@ -48,7 +48,6 @@ public sealed class LeituraDosCadastrosCitados(
     /// </summary>
     internal async Task<Result<CadastrosCitadosNoDocumento>> LerAsync(
         CodigosCitadosPorCadastro codigos,
-        IReadOnlyDictionary<Guid, ModeloDeDocumento> modelos,
         InstanteDoComando? instanteJaLido,
         CancellationToken cancellationToken)
     {
@@ -56,15 +55,15 @@ public sealed class LeituraDosCadastrosCitados(
 
         return instante.IsFailure
             ? Result<CadastrosCitadosNoDocumento>.Failure(instante.Error!)
-            : await LerNoInstanteAsync(codigos, modelos, instante.Value, cancellationToken).ConfigureAwait(false);
+            : await LerNoInstanteAsync(codigos, instante.Value, cancellationToken).ConfigureAwait(false);
     }
 
     internal Task<Result<CadastrosCitadosNoDocumento>> LerAsync(
-        CodigosCitadosPorCadastro codigos, IReadOnlyDictionary<Guid, ModeloDeDocumento> modelos, CancellationToken cancellationToken) =>
-        LerAsync(codigos, modelos, null, cancellationToken);
+        CodigosCitadosPorCadastro codigos, CancellationToken cancellationToken) =>
+        LerAsync(codigos, null, cancellationToken);
 
     private async Task<Result<CadastrosCitadosNoDocumento>> LerNoInstanteAsync(
-        CodigosCitadosPorCadastro codigos, IReadOnlyDictionary<Guid, ModeloDeDocumento> modelos, InstanteDoComando instante, CancellationToken cancellationToken)
+        CodigosCitadosPorCadastro codigos, InstanteDoComando instante, CancellationToken cancellationToken)
     {
         Result<CadastrosDaConfiguracaoCitados> daConfiguracao = await cadastrosDaConfiguracao.LerAsync(codigos, cancellationToken).ConfigureAwait(false);
         CadastrosDasVagasEDasExigenciasCitados dasVagas = await cadastrosDasVagas.LerAsync(codigos, cancellationToken).ConfigureAwait(false);
@@ -77,7 +76,7 @@ public sealed class LeituraDosCadastrosCitados(
         return falha is not null
             ? Result<CadastrosCitadosNoDocumento>.Failure(falha)
             : Result<CadastrosCitadosNoDocumento>.Success(Montar(
-                instante, daConfiguracao.Value!, dasVagas with { ModelosDeDocumento = modelos }, doCatalogo, motivos, unidadesLidas.Value!, localidade));
+                instante, daConfiguracao.Value!, dasVagas, doCatalogo, motivos, unidadesLidas.Value!, localidade));
     }
 
     private static CadastrosCitadosNoDocumento Montar(

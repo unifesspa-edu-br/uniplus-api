@@ -82,7 +82,7 @@ public sealed class DocumentoAPublicarSemLinhaDeProcessoIntegrationTests
         await PersistirAsync(orfao);
         await GravarObjetosAsync(orfao);
 
-        await RemocaoDePendentesDeTeste.ExecutarAsync(_db, _storage, _relogio);
+        await RemocaoDePendentesDeTeste.ExecutarAsync(_db, _relogio);
 
         (await DocumentosDoDonoAsync(orfao.ProcessoSeletivoId)).Should().BeEmpty();
         (await _storage.ObterInfoAsync(orfao.ObjectKey)).Should().NotBeNull();

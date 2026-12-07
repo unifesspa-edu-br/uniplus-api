@@ -62,7 +62,6 @@ public sealed class CamposDoPedidoNoContratoTests
         ["IndeferimentoDoDocumentoInput"] = ["obrigatorio"],
         ["IniciarEnvioDeDocumentoDaInscricaoRequest"] = ["tipoDeMidia"],
         ["IniciarEnvioDoDocumentoAPublicarRequest"] = ["finalidade", "nomeArquivo", "tipoDeMidia"],
-        ["IniciarEnvioDoModeloDeDocumentoRequest"] = ["formato", "nomeArquivo"],
         ["ItemDocumentoExigidoInput"] = ["aplicabilidade", "indeferimento", "momento", "requisitos", "tipoDocumento"],
         ["MunicipioDeProvaInformado"] = ["codigoIbge", "uf"],
         ["NivelDeAtendimentoInput"] = ["fracao"],
@@ -126,7 +125,7 @@ public sealed class CamposDoPedidoNoContratoTests
         ["RegraDerivacaoInput"] = ["contribui"],
         ["RegraEliminacaoInput"] = ["areaCodigo", "etapaRef", "minimo", "notaMinima"],
         ["RegraRecursoFaseInput"] = ["guardaDaVaga", "prazoSegundaInstanciaUnidade", "prazoSegundaInstanciaValor"],
-        ["RequisitosDoDocumentoInput"] = ["modelo", "prazoDeEmissao", "tamanhoMaximoBytes", "validade"],
+        ["RequisitosDoDocumentoInput"] = ["prazoDeEmissao", "tamanhoMaximoBytes", "validade"],
         ["RetificarProcessoSeletivoRequest"] = ["numero"],
         ["ValidadeDoDocumentoInput"] = ["efeitoDoVencimento", "referencia"],
     };

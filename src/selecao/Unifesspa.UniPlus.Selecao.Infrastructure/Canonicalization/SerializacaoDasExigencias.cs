@@ -29,9 +29,10 @@ internal static class SerializacaoDasExigencias
         ResultadoConformidade? conformidade,
         IReadOnlyDictionary<string, MetadadoDadoCongelado>? metadadosDadosCongelados,
         IReadOnlyList<Domain.ProcessosSeletivos.Dados.DatasDeReferenciaDosDados.DataDoDado> datas,
-        IReadOnlyList<Domain.ProcessosSeletivos.Dados.FormulariosDonosDosDadosCalculados.DonoDoDado> donos) => new()
+        IReadOnlyList<Domain.ProcessosSeletivos.Dados.FormulariosDonosDosDadosCalculados.DonoDoDado> donos,
+        IReadOnlyDictionary<Guid, ModeloDaExigencia>? modelos) => new()
         {
-            ["exigencias"] = SerializarExigencias(processo.DocumentosExigidos),
+            ["exigencias"] = SerializarExigencias(processo.DocumentosExigidos, modelos),
             ["obrigatoriedades"] = SerializarObrigatoriedades(conformidade),
             ["referenciaTemporalDosDados"] = processo.ReferenciaTemporalDados is { } referencia ? SerializacaoDaReferenciaTemporal.Serializar(referencia) : null,
             ["datasDeReferenciaDosDados"] = SerializarDatasDeReferencia(datas),
@@ -108,31 +109,31 @@ internal static class SerializacaoDasExigencias
         return objeto;
     }
 
-    internal static JsonArray SerializarExigencias(IReadOnlyCollection<DocumentoExigido> exigencias)
+    internal static JsonArray SerializarExigencias(IReadOnlyCollection<DocumentoExigido> exigencias, IReadOnlyDictionary<Guid, ModeloDaExigencia>? modelos = null)
     {
         IOrderedEnumerable<DocumentoExigido> ordenadas = exigencias
             .OrderBy(static e => e.ExigidoNaFaseId)
             .ThenBy(static e => e.TipoDocumentoOrigemId)
             .ThenBy(
-                static e => EscritaCanonica.PerfilAtual.Serializar(SerializarExigenciaSemIdentidade(e)),
+                e => EscritaCanonica.PerfilAtual.Serializar(SerializarExigenciaSemIdentidade(e, modelos)),
                 ComparadorLexicograficoDeBytes.Instancia)
             .ThenBy(static e => e.Id);
 
-        return new JsonArray([.. ordenadas.Select(SerializarExigencia)]);
+        return new JsonArray([.. ordenadas.Select(e => SerializarExigencia(e, modelos))]);
     }
 
-    private static JsonNode SerializarExigencia(DocumentoExigido exigencia)
+    private static JsonObject SerializarExigencia(DocumentoExigido exigencia, IReadOnlyDictionary<Guid, ModeloDaExigencia>? modelos)
     {
-        JsonObject item = SerializarExigenciaSemIdentidade(exigencia);
+        JsonObject item = SerializarExigenciaSemIdentidade(exigencia, modelos);
         item.Insert(0, "exigenciaId", JsonValue.Create(exigencia.Id));
         return item;
     }
 
-    private static JsonObject SerializarExigenciaSemIdentidade(DocumentoExigido exigencia)
+    private static JsonObject SerializarExigenciaSemIdentidade(DocumentoExigido exigencia, IReadOnlyDictionary<Guid, ModeloDaExigencia>? modelos)
     {
         JsonObject item = SerializarIdentificacaoDaExigencia(exigencia);
         AcrescentarCondicoesDaExigencia(item, exigencia);
-        AcrescentarRequisitosDaExigencia(item, exigencia);
+        AcrescentarRequisitosDaExigencia(item, exigencia, modelos);
         return item;
     }
 
@@ -169,29 +170,14 @@ internal static class SerializacaoDasExigencias
         item["basesLegais"] = SerializarBasesLegais(exigencia.BasesLegaisResolvidas());
     }
 
-    private static void AcrescentarRequisitosDaExigencia(JsonObject item, DocumentoExigido exigencia)
+    private static void AcrescentarRequisitosDaExigencia(JsonObject item, DocumentoExigido exigencia, IReadOnlyDictionary<Guid, ModeloDaExigencia>? modelos)
     {
         item["prazoDeEmissao"] = SerializacaoDoPrazoEDaValidade.Prazo(exigencia.PrazoDeEmissao);
         item["validade"] = SerializacaoDoPrazoEDaValidade.Validade(exigencia.Validade);
         item["formatosPermitidos"] = SerializarFormatosPermitidos(exigencia.FormatosPermitidos);
         item["tamanhoMaximoBytes"] = exigencia.TamanhoMaximoBytes;
-        item["modelo"] = exigencia.Modelo is { } modelo ? SerializarModelo(modelo) : null;
+        item["modelo"] = SerializacaoDoModeloDaExigencia.Serializar(modelos?.GetValueOrDefault(exigencia.Id));
     }
-
-    private static JsonObject SerializarModelo(ModeloDaExigencia modelo)
-    {
-        JsonObject objeto = DadosDoModelo(modelo);
-        ContextoDosRotulos.Acrescentar(objeto, "formato", (FormatoDeDocumento?)modelo.Formato);
-        return objeto;
-    }
-
-    private static JsonObject DadosDoModelo(ModeloDaExigencia modelo) => new()
-    {
-        ["modeloId"] = modelo.ModeloId,
-        ["nomeArquivo"] = HashCanonicalComputer.NormalizeNfc(modelo.NomeArquivo),
-        ["formato"] = ModeloDeDocumento.TokenDe(modelo.Formato),
-        ["hashSha256"] = modelo.HashSha256,
-    };
 
     private static JsonObject SerializarFormatosPermitidos(FormatosPermitidos formatosPermitidos) => new()
     {

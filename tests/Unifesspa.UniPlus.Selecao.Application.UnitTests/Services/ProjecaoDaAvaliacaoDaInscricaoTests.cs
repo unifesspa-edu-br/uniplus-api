@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
@@ -25,7 +26,6 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class ProjecaoDaAvaliacaoDaInscricaoTests
 {
     private static readonly Guid ProcessoId = Guid.CreateVersion7();
-    private static readonly Guid AtoId = Guid.CreateVersion7();
     private static readonly FaseCronograma FaseDaInscricao = Fase(1, "INSCRICAO");
     private static readonly FaseCronograma FaseDaHabilitacao = Fase(3, "HABILITACAO");
 
@@ -60,19 +60,6 @@ public sealed class ProjecaoDaAvaliacaoDaInscricaoTests
         recusa.Errors.Should().ContainSingle().Which.Field.Should().BeNull();
     }
 
-    [Fact(DisplayName = "O modelo da exigência vem com o endereço no acervo do ato que publicou a versão")]
-    public void Modelo_ComEnderecoDoAtoDaVersao()
-    {
-        ModeloDaExigencia modelo = new(Guid.CreateVersion7(), "Autodeclaração.odt", FormatoDeDocumento.Odt, new string('a', 64));
-
-        DocumentoDaInscricaoDto documento = Projetar(
-            [(Documento(FaseDaInscricao, PapelDoFormularioDeTeste.Inscricao, modelo), SituacaoDoDocumento.Pendente)], faseId: null)
-            .Value!.Documentos.Fases[0].Documentos.Single();
-
-        documento.Modelo!.UrlDownload!.ToString().Should().Contain($"/atos/{AtoId:D}/");
-        documento.Modelo.NomeArquivo.Should().Be("Autodeclaração.odt");
-    }
-
     [Fact(DisplayName = "Com a fase pedida, a pendência de outra fase não vem: ela não muda nada na fase pedida")]
     public void ComFase_SemPendenciaDeOutraFase()
     {
@@ -99,6 +86,7 @@ public sealed class ProjecaoDaAvaliacaoDaInscricaoTests
         IReadOnlyList<DocumentoDaInscricaoDto> documentos = cenario.DocumentosDaFaseDaInscricao();
 
         DocumentoDaInscricaoDto projetado = documentos.Single(d => d.ExigenciaId == cenario.Laudo.Id);
+        projetado.Modelo.Should().BeNull();
         projetado.Situacao.Codigo.Should().Be("SATISFEITA");
         projetado.FormatosAceitos.Select(f => f.Codigo).Should().Equal("PDF", "JPEG");
         projetado.TamanhoMaximoBytes.Should().Be(1_000_000, "o menor limite efetivo entre os formatos aceitos");
@@ -108,6 +96,24 @@ public sealed class ProjecaoDaAvaliacaoDaInscricaoTests
         documentos.Single(d => d.ExigenciaId == cenario.Outro.Id).TamanhoMaximoBytes.Should().Be(ArquivoDaApresentacao.TetoDoSistemaBytes);
     }
 
+    [Fact]
+    public void Projetar_ModeloDaVersaoFixada_DevolveArquivosDoAcervo()
+    {
+        DocumentosDasDuasFases cenario = DocumentosDasDuasFases.Novos();
+        DocumentoExigido documento = cenario.ComAsSituacoesDaAvaliacao().First().Item1;
+        ModeloDaExigencia modelo = new(Guid.NewGuid(), "Declaração", [
+            new(FormatoDoArquivoDoModelo.Pdf, 123, new string('a', 64), "modelos/a"),
+            new(FormatoDoArquivoDoModelo.Docx, 456, new string('b', 64), "modelos/b")]);
+        IEnderecoNoAcervoPublico acervo = Substitute.For<IEnderecoNoAcervoPublico>();
+        acervo.De(Arg.Any<string>()).Returns(static chamada => new Uri($"https://acervo.teste/{chamada.Arg<string>()}"));
+        ContextoDaVersaoFixada contexto = ContextoDeTeste() with { ModelosDasExigencias = new Dictionary<Guid, ModeloDaExigencia> { [documento.Id] = modelo } };
+        Result<AvaliacaoDaInscricaoDto> resultado = ProjecaoDaAvaliacaoDaInscricao.Projetar(ResultadoDaAvaliacao(cenario.ComAsSituacoesDaAvaliacao(), null), contexto, acervo, []);
+        ModeloDocumentalCertameDto projetado = resultado.Value!.Documentos.Fases.SelectMany(f => f.Documentos).Single(d => d.ExigenciaId == documento.Id).Modelo!;
+        projetado.Nome.Should().Be("Declaração");
+        projetado.Arquivos.Select(a => (a.Formato.Codigo, a.TamanhoBytes, a.UrlDownload.ToString())).Should().Equal(
+            ("PDF", 123L, "https://acervo.teste/modelos/a"), ("DOCX", 456L, "https://acervo.teste/modelos/b"));
+    }
+
     private static Result<AvaliacaoDaInscricaoDto> Projetar(
         IEnumerable<(DocumentoExigido Documento, SituacaoDoDocumento Situacao)> documentos,
         Guid? faseId,
@@ -115,8 +121,8 @@ public sealed class ProjecaoDaAvaliacaoDaInscricaoTests
         IReadOnlyList<ArquivoDaApresentacaoDto>? arquivos = null)
     {
         ResultadoDaAvaliacaoDaInscricao resultado = ResultadoDaAvaliacao(documentos, pendencias);
-        DocumentosDoAtoNoAcervo acervo = new(
-            ProcessoId, AtoId, static chave => new Uri($"https://acervo.teste/{chave}"), Copiados: true);
+        IEnderecoNoAcervoPublico acervo = Substitute.For<IEnderecoNoAcervoPublico>();
+        acervo.De(Arg.Any<string>()).Returns(static chamada => new Uri($"https://acervo.teste/{chamada.Arg<string>()}"));
 
         return ProjecaoDaAvaliacaoDaInscricao.Projetar(resultado, ContextoDeTeste(), acervo, arquivos ?? [], faseId);
     }
@@ -143,7 +149,7 @@ public sealed class ProjecaoDaAvaliacaoDaInscricaoTests
 
         return new ContextoDaVersaoFixada(
             [], new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal), RespostasAdmitidasVazias(),
-            configuracao, AtoId, configuracao, null, []);
+            configuracao, configuracao, null, []);
     }
 
     private static RespostasAdmitidas RespostasAdmitidasVazias() =>
@@ -154,11 +160,10 @@ public sealed class ProjecaoDaAvaliacaoDaInscricaoTests
             new HashSet<Guid>(),
             new Dictionary<TermoNoFormulario, TermoAdmitido>(), FormulariosDasRespostas.Vazio);
 
-    private static DocumentoExigido Documento(FaseCronograma fase, PapelDoFormularioDeTeste papel, ModeloDaExigencia? modelo = null) =>
+    private static DocumentoExigido Documento(FaseCronograma fase, PapelDoFormularioDeTeste papel) =>
         DocumentoExigidoDeTeste.Novo()
             .NaFase(fase.Id)
             .ComTipo("COMPROVANTE", "Comprovante", "CAT")
-            .ComModelo(modelo)
             .NoFormulario(papel)
             .Criar().Value!;
 

@@ -179,7 +179,8 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
                 AgregadosDosGrupos: daOperacao.Dados.Agregados,
                 ApresentacaoDosPressupostos: daOperacao.Dados.Avaliavel!.ApresentacaoDosPressupostos,
                 TiposDeAtoCongelados: daOperacao.Documentos.TiposDeAto,
-                DadosDerivadosCongelados: lidos.Recopiado.Protecao.DadosDerivados))
+                DadosDerivadosCongelados: lidos.Recopiado.Protecao.DadosDerivados,
+                ModelosDasExigencias: ModelosDasExigenciasAoCongelar.Montar(processo.DocumentosExigidos, lidos.Catalogo.ModelosAtivos)))
         {
             Configuracao = processo.Declaracao([.. lidos.Cadastros.MotivosEscolhidos
                 .QueCompoemAVersao(LugaresDaDecisao.Da(processo.Declaracao())).Select(MotivoDeDecisaoDeclarado.DaEscolha)]),

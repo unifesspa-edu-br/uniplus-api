@@ -47,8 +47,6 @@ public sealed class LeituraDaConfiguracaoDoDocumentoTests
     private readonly ICategoriaDocumentoReader _categorias = Substitute.For<ICategoriaDocumentoReader>();
     private readonly ITipoEtapaReader _tiposDeEtapa = Substitute.For<ITipoEtapaReader>();
     private readonly ITipoDocumentoReader _tiposDeDocumento = Substitute.For<ITipoDocumentoReader>();
-    private readonly IModeloDeDocumentoRepository _modelos = Substitute.For<IModeloDeDocumentoRepository>();
-    private readonly Guid _dono = Guid.CreateVersion7();
     private readonly TimeProvider _relogio = Substitute.For<TimeProvider>();
     private readonly LeituraDaConfiguracaoDoDocumento _leitura;
 
@@ -82,7 +80,6 @@ public sealed class LeituraDaConfiguracaoDoDocumentoTests
             CadastrosDasVagasSemDados(),
             new(Substitute.For<IMotivoDeDecisaoRepository>()),
             new(_relogio, new ResolvedorFusoDeTeste())),
-        new(_modelos),
         Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = 100 }));
 
     private static LeituraDosCadastrosDasVagasCitados CadastrosDasVagasSemDados() => new(
@@ -100,7 +97,7 @@ public sealed class LeituraDaConfiguracaoDoDocumentoTests
     private static TipoFaseView Fase(string codigo) => new(Guid.CreateVersion7(), codigo, $"Fase {codigo}", null, false, false, null, false, false, false, "NO_EDITAL");
 
     private Task<Result<ConfiguracaoLida>> Ler(string documento = Documento) =>
-        _leitura.LerAsync(JsonNode.Parse(documento)!.AsObject(), _dono, VersaoConfiguracao.NumeroDaAbertura, CancellationToken.None);
+        _leitura.LerAsync(JsonNode.Parse(documento)!.AsObject(), VersaoConfiguracao.NumeroDaAbertura, CancellationToken.None);
 
     [Fact(DisplayName = "O documento lido entrega a identificação, a localidade e as fases adotadas, uma por fase do documento")]
     public async Task Documento_EntregaIdentificacaoLocalidadeEFases()
@@ -121,7 +118,7 @@ public sealed class LeituraDaConfiguracaoDoDocumentoTests
         InstanteDoComando instante = new(new DateTimeOffset(2026, 12, 1, 15, 0, 0, TimeSpan.Zero), new DateOnly(2026, 12, 1));
 
         Result<ConfiguracaoLida> lidos = await _leitura.LerAsync(
-            JsonNode.Parse(Documento)!.AsObject(), _dono, VersaoConfiguracao.NumeroDaAbertura, instante, CancellationToken.None);
+            JsonNode.Parse(Documento)!.AsObject(), VersaoConfiguracao.NumeroDaAbertura, instante, CancellationToken.None);
 
         lidos.IsSuccess.Should().BeTrue();
         _relogio.DidNotReceive().GetUtcNow();

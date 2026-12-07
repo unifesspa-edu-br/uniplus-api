@@ -103,7 +103,6 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
     public ValidadeDoDocumento? Validade => Requisitos.Validade;
     public FormatosPermitidos FormatosPermitidos => Requisitos.FormatosPermitidos;
     public int? TamanhoMaximoBytes => Requisitos.TamanhoMaximoBytes;
-    public ModeloDaExigencia? Modelo => Requisitos.Modelo;
 
     private readonly List<CondicaoGatilho> _condicoes = [];
 

@@ -19,7 +19,7 @@ internal static class ApoioDoFadaComMunicipios
         new DocumentoExigidoBuilder()
             .ComTipo(new CopiaDoTipoDeDocumento(tipoId, tipo, tipo, categoria, ProtecaoDoDocumentoDeTeste.Pessoal))
             .ComMomento(new MomentoDaExigencia(fase, null, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao)))
-            .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null, null));
+            .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null));
 
     internal static DocumentoExigidoBuilder ComExigenciaPorMunicipioDeParauapebas(DocumentoExigidoBuilder documento, string dado) =>
         documento.ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional,

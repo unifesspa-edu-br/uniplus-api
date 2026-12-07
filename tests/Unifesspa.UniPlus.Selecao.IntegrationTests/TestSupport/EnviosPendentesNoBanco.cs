@@ -19,7 +19,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 /// Os registros de envio pendente no Postgres do teste e a rotina que os remove, com o armazenamento
 /// escolhido pelo teste.
 /// </summary>
-internal sealed class EnviosPendentesNoBanco(ProcessoSeletivoDbFixture banco, IArquivoArmazenadoStorage armazenamento)
+internal sealed class EnviosPendentesNoBanco(ProcessoSeletivoDbFixture banco)
 {
     public async Task<Guid> NovoProcessoAsync()
     {
@@ -34,35 +34,19 @@ internal sealed class EnviosPendentesNoBanco(ProcessoSeletivoDbFixture banco, IA
         await context.SaveChangesAsync();
     }
 
-    public async Task PersistirAsync(ModeloDeDocumento modelo)
-    {
-        await using UniPlusDbContext context = banco.CreateDbContext();
-        context.ModelosDeDocumento.Add(modelo);
-        await context.SaveChangesAsync();
-    }
-
     public async Task<bool> ExisteDocumentoAsync(Guid id)
     {
         await using UniPlusDbContext context = banco.CreateDbContext();
         return await context.DocumentosAPublicar.AsNoTracking().AnyAsync(d => d.Id == id);
     }
 
-    public async Task<bool> ExisteModeloAsync(Guid id)
-    {
-        await using UniPlusDbContext context = banco.CreateDbContext();
-        return await context.ModelosDeDocumento.AsNoTracking().AnyAsync(m => m.Id == id);
-    }
-
-    /// <summary>Executa a rotina com o <paramref name="armazenamentoDaRotina"/>, ou com o do teste quando não informado.</summary>
-    public async Task ExecutarRemocaoAsync(IArquivoArmazenadoStorage? armazenamentoDaRotina = null)
+    public async Task ExecutarRemocaoAsync()
     {
         await using UniPlusDbContext context = banco.CreateDbContext();
         DocumentoDaInscricaoRepository inscricoes = new(context);
         RemocaoDeArquivosPendentesVencidos remocao = new(
             new DocumentoAPublicarRepository(context),
-            new ModeloDeDocumentoRepository(context),
             inscricoes,
-            armazenamentoDaRotina ?? armazenamento,
             new RemocaoDeEnviosPendentesVencidos(TimeProvider.System, NullLogger<RemocaoDeEnviosPendentesVencidos>.Instance),
             new RemocaoDosArquivosAApagar(inscricoes, Substitute.For<IArquivoDoCandidatoStorage>(), TimeProvider.System,
                 NullLogger<RemocaoDosArquivosAApagar>.Instance));

@@ -246,7 +246,7 @@ public sealed class AvaliadorDaComprovacaoRepeticaoTests
                 CondicaoGatilho.Criar(0, "SEM_RENDA_MEMBRO_FAMILIA", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!,
             ]))
             .ComIndeferimento(new IndeferimentoDoDocumento(false, "ELIMINA_DO_PROCESSO", []))
-            .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
+            .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null))
             .ComDados(null)
             .Criar().Value!;
     private static RegraDeComprovacao GrupoFamiliar(params DocumentoExigido[] documentos) => RegraDeComprovacao.CriarGrupo(

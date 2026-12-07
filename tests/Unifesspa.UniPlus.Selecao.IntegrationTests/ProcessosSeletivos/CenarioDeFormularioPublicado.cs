@@ -105,7 +105,7 @@ internal sealed class CenarioDeFormularioPublicado
         await using UniPlusDbContext readContext = _fixture.CreateDbContext();
         Result<FormularioApresentadoDoProcessoDto> lido = await ObterFormularioApresentadoQueryHandler.Handle(
             new ObterFormularioApresentadoQuery(processoId, formularioCodigo), ProcessoSeletivoRepositoryDeTeste.Criar(readContext), RegistroCodecs,
-            new EnderecosDosDocumentosDoAto(new CertameDivulgadoRepository(readContext), AcervoDeTeste.Endereco), CancellationToken.None);
+            AcervoDeTeste.Endereco, CancellationToken.None);
         lido.IsSuccess.Should().BeTrue(lido.Error?.Message);
         return lido.Value!;
     }

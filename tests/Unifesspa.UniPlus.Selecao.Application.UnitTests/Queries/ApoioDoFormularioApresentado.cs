@@ -52,11 +52,11 @@ internal static class ApoioDoFormularioApresentado
     internal static readonly Guid IdDoAtoDaVersao = Guid.CreateVersion7();
 
     /// <summary>Os endereços do acervo público, com o endereço base da borda fixado para o teste, sobre a divulgação lida.</summary>
-    internal static EnderecosDosDocumentosDoAto Enderecos(ICertameDivulgadoRepository divulgacao)
+    internal static IEnderecoNoAcervoPublico Enderecos(ICertameDivulgadoRepository divulgacao)
     {
         IEnderecoNoAcervoPublico acervo = Substitute.For<IEnderecoNoAcervoPublico>();
         acervo.De(Arg.Any<string>()).Returns(static chamada => new Uri($"https://acervo.teste/{chamada.Arg<string>()}"));
-        return new EnderecosDosDocumentosDoAto(divulgacao, acervo);
+        return acervo;
     }
 
     internal static Task<Result<FormularioApresentadoDoProcessoDto>> HandleAsync(

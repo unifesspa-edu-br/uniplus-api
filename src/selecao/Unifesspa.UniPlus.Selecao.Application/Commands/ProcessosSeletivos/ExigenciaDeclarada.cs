@@ -36,7 +36,6 @@ internal static class ExigenciaDeclarada
 
     public static ValidadeDoDocumentoInput? Validade(this ItemDocumentoExigidoInput item) => item.Requisitos?.Validade;
 
-    public static Guid? ModeloId(this ItemDocumentoExigidoInput item) => item.Requisitos?.Modelo?.ModeloId;
 
     public static int? QuantidadeMinima(this RegraDeComprovacaoInformada no) => no.Cardinalidade?.QuantidadeMinima;
 

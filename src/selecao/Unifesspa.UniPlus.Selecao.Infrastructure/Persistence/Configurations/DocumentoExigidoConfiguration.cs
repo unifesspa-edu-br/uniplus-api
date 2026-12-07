@@ -173,7 +173,6 @@ public sealed class DocumentoExigidoConfiguration : IEntityTypeConfiguration<Doc
     {
         tabela.HasCheckConstraint("ck_documentos_exigidos_aplicabilidade", $"aplicabilidade IN ({SqlDosCodigosDeContrato.Lista<Aplicabilidade>()})");
         RestringirCodigoOpcional<ConsequenciaDoDescumprimento>(tabela, "consequencia_do_descumprimento");
-        RestringirCodigoOpcional<FormatoDeDocumento>(tabela, "modelo_formato");
         RestringirCodigoOpcional<EscolhaDoPrazoDeEmissao>(tabela, "prazo_emissao_escolha");
         RestringirCodigoOpcional<UnidadeDoPrazoDeEmissao>(tabela, "prazo_emissao_unidade");
         RestringirCodigoOpcional<EfeitoNaAnaliseDoDocumento>(tabela, "prazo_emissao_efeito");
@@ -195,7 +194,6 @@ public sealed class DocumentoExigidoConfiguration : IEntityTypeConfiguration<Doc
             ConfigurarFormatosPermitidos(requisitos);
             requisitos.Property(d => d.TamanhoMaximoBytes).HasColumnName("tamanho_maximo_bytes")
                 .HasComment("Tamanho máximo do arquivo do documento, em bytes; vazio quando não há limite.");
-            ConfigurarModelo(requisitos);
             requisitos.OwnsOne(d => d.PrazoDeEmissao, ConfigurarPrazoDeEmissao);
             requisitos.OwnsOne(d => d.Validade, ConfigurarValidade);
         });
@@ -218,23 +216,6 @@ public sealed class DocumentoExigidoConfiguration : IEntityTypeConfiguration<Doc
                 .HasComment("Lista dos formatos de arquivo aceitos, cada um com o limite de tamanho próprio quando houver; vazia quando qualquer formato é aceito.");
         });
         requisitos.Navigation(d => d.FormatosPermitidos).IsRequired();
-    }
-
-    // Cópia por valor do modelo confirmado, como o tipo de documento: colunas nullable, 0..1 por exigência, sem FK,
-    // porque o modelo confirmado é imutável e não tem remoção.
-    private static void ConfigurarModelo(OwnedNavigationBuilder<DocumentoExigido, RequisitosDoDocumento> requisitos)
-    {
-        requisitos.OwnsOne(d => d.Modelo, modelo =>
-        {
-            modelo.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
-            modelo.Property(m => m.ModeloId).HasColumnName("modelo_id").HasComment("Modelo de documento que a exigência oferece ao candidato; vazio quando não há modelo.");
-            modelo.Property(m => m.NomeArquivo).HasColumnName("modelo_nome_arquivo").HasMaxLength(ModeloDeDocumento.NomeArquivoMaxLength)
-                .HasComment("Nome do arquivo do modelo de documento, copiado ao gravar a exigência.");
-            modelo.Property(m => m.Formato).HasColumnName("modelo_formato").HasMaxLength(ModeloDaExigencia.FormatoMaxLength)
-                .HasComment("Formato do arquivo do modelo, copiado ao gravar a exigência.");
-            modelo.Property(m => m.HashSha256).HasColumnName("modelo_hash_sha256").HasMaxLength(64)
-                .HasComment("Resumo SHA-256 do arquivo do modelo, copiado ao gravar a exigência.");
-        });
     }
 
     // Escolha sobre o prazo de emissão e seus detalhes, todos anuláveis: a coerência entre eles é do

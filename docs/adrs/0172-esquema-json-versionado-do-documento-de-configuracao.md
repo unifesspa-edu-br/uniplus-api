@@ -37,7 +37,7 @@ A [ADR-0051](0051-apicurio-schema-registry-avro-wolverine.md) define o registro 
 
 - **Forma:** os esquemas ficam em `contracts/selecao/configuracao/vN/`, um arquivo por assunto, com `$id` absoluto e `$ref` relativo e só local. O arquivo `documento` é a raiz; as definições compartilhadas ficam em arquivos próprios. O esquema descreve a forma (tipo, formato, enumeração, tamanho, obrigatoriedade e restrições estruturais entre campos vizinhos); a regra de negócio é do domínio, e por isso um rascunho incompleto é um documento válido.
 - **Identidade:** catálogos e unidades são citados pelo código estável, nunca por identificador do banco, e os campos de código de catálogo recusam a forma de identificador único (UUID). Fase, etapa, item de avaliação, nível de atendimento, banca e exigência têm chave local única no respectivo escopo, usada pelas referências; a parte identificada por códigos de catálogo mantém a identidade natural. A pessoa é citada pelo identificador da conta dela no Uni+, texto opaco, nunca por dado pessoal; o esquema não distingue um identificador de conta de outro texto, e a recusa do código que não é conta do cadastro é do domínio. O nome vem do cadastro na emissão.
-- **Só leitura:** o descritivo que acompanha o código (nomes, siglas, rótulos dos valores de enum, dados do arquivo do modelo e identificadores) e o que é derivado ficam marcados `readOnly`; no documento congelado, o descritivo registra os valores da publicação; a importação os ignora, e o leitor do documento congelado ignora os descritivos de contexto: a referência é o código ou a chave, e o servidor recalcula o derivado.
+- **Só leitura:** o descritivo que acompanha o código (nomes, siglas, rótulos dos valores de enum, identificadores) e o que é derivado ficam marcados `readOnly`; no documento congelado, o descritivo registra os valores da publicação; a importação os ignora, e o leitor do documento congelado ignora os descritivos de contexto: a referência é o código ou a chave, e o servidor recalcula o derivado.
 - **Resolução:** a importação e o salvamento do rascunho resolvem cada código citado uma vez, contra o cadastro vivo, e dali decidem o identificador do snapshot. Código que não existe é apontado como diagnóstico ao salvar, na posição do documento, e recusado na publicação e na retificação. Na retificação, código igual ao já congelado herda a cópia congelada.
 - **Evolução:** a compatibilidade é para trás dentro da versão: documento válido na `v1` continua válido. Entram na versão a propriedade opcional nova, o valor novo de enumeração e o limite relaxado. Numa versão congelada, criam a versão seguinte (outra pasta, outro `$id`, outro `versaoFormato`) remover ou renomear propriedade, tornar propriedade obrigatória, estreitar tipo, formato, limite ou enumeração e mudar o significado de um campo.
 - **Congelamento:** a versão congela na publicação do primeiro processo seletivo em produção, e a cópia dos arquivos passa a `publicadas/vN/` na tag que acompanha essa publicação. Dali em diante um teste compara o esquema atual com cada cópia publicada e recusa a mudança incompatível que o comparador reconhece; o que ele não examina fica para a revisão.
@@ -114,7 +114,6 @@ Regra de formação, a mesma no servidor e na tela:
 - de cada valor de enum, o rótulo (ADR-0176);
 - da unidade, o nome e a sigla ao lado do código;
 - o nome do tipo de fase, da categoria julgada, do tipo de etapa, do tipo de banca, do tipo de documento, do modelo de formulário de origem e do tipo de ato, ao lado do código;
-- na exigência, os dados do arquivo do modelo de documento;
 - os identificadores (`id`) do processo e das partes indicadas no item 2.
 
 Onde ficam:
@@ -224,19 +223,7 @@ Os caminhos dos erros dos motivos acompanham o nome novo (`motivosDeDecisao[i]`)
 - [ADR-0051](0051-apicurio-schema-registry-avro-wolverine.md), [ADR-0066](0066-ofertacurso-modelo-tres-niveis-emec-por-campus.md) e [ADR-0109](0109-envelope-canonico-v2-do-congelamento.md).
 - Identidade e proteção de dados: [ADR-0078](0078-modelo-de-autorizacao-pbac-abac.md), [ADR-0121](0121-criptografia-de-dados-sensiveis-em-repouso.md) e [ADR-0153](0153-projecao-por-protecao.md).
 
-## Emenda (2026-11-25) — a exigência cita o modelo de documento enviado pelo identificador
-
-O modelo de documento é um arquivo enviado ao próprio rascunho, confirmado e imutável. Sua integridade é conferida pelo resumo SHA-256. Ele não é um cadastro e não tem código estável para ser citado.
-
-A exigência cita o modelo pelo identificador devolvido no envio, na propriedade `modeloId` de `exigencias.schema.json`. Essa é a única referência gravável por identificador a um registro fora do documento. A citação vale somente no rascunho ou no processo dono do envio.
-
-Ao salvar, se a citação não resolve ou se o modelo ainda não foi confirmado, o rascunho é salvo com diagnóstico no ponteiro `/documentosExigidos/exigencias/{i}/modeloId`. A publicação é recusada enquanto a causa persistir. Ao importar em outro rascunho, o salvamento aponta o modelo como inexistente; o arquivo deve ser enviado novamente ao novo dono.
-
-A exportação descreve cada modelo resolvido com o nome do arquivo, o formato e o resumo. O identificador também se chama `modeloId` no documento congelado e na gravação por dimensão.
-
-**Confirmação:** o teste de contrato do esquema admite como referência por identificador somente o caminho `exigencias.schema.json/exigencia/modeloId`, exige igualdade com esse caminho e falha se a propriedade mudar de lugar.
-
-**Consequências:** qualquer outra referência por identificador continua proibida e exige nova emenda e mudança do teste.
+Retirada em 06/12/2026 (uniplus-api#3439): a exigência não cita modelo de documento; modeloId e modelo saíram de exigencias.schema.json.
 
 ## Emenda (2026-11-25) — consequências do descumprimento
 

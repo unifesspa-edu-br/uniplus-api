@@ -22,13 +22,12 @@ public sealed class RemocaoDeArquivosPendentesVencidosTests
     private static readonly DateTimeOffset Corte = Agora - RemocaoDeEnviosPendentesVencidos.Tolerancia;
 
     private readonly IDocumentoAPublicarRepository _documentos = Substitute.For<IDocumentoAPublicarRepository>();
-    private readonly IModeloDeDocumentoRepository _modelos = Substitute.For<IModeloDeDocumentoRepository>();
     private readonly IDocumentoDaInscricaoRepository _inscricoes = Substitute.For<IDocumentoDaInscricaoRepository>();
     private readonly IArquivoArmazenadoStorage _storage = Substitute.For<IArquivoArmazenadoStorage>();
 
     public RemocaoDeArquivosPendentesVencidosTests()
     {
-        foreach (IArquivoEnviadoRepository repositorio in new IArquivoEnviadoRepository[] { _documentos, _modelos, _inscricoes })
+        foreach (IArquivoEnviadoRepository repositorio in new IArquivoEnviadoRepository[] { _documentos, _inscricoes })
         {
             repositorio.ListarPendentesVencidosAsync(Arg.Any<DateTimeOffset>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
                 .Returns([]);
@@ -38,20 +37,16 @@ public sealed class RemocaoDeArquivosPendentesVencidosTests
         }
     }
 
-    [Fact(DisplayName = "O pendente do documento sai sem armazenamento e o modelo remove suas chaves")]
+    [Fact(DisplayName = "O pendente do documento sai sem tocar o armazenamento")]
     public async Task PendenteVencido_RemoveTodasAsChavesDeObjeto()
     {
         ArquivoPendenteVencido documento = Pendente("documentos-a-publicar", 2);
-        ArquivoPendenteVencido modelo = Pendente("modelos-de-documento", 2);
         _documentos.ListarPendentesVencidosAsync(Corte, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([documento]);
-        _modelos.ListarPendentesVencidosAsync(Corte, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([modelo]);
 
         int removidos = await Remocao().ExecutarAsync(CancellationToken.None);
 
-        removidos.Should().Be(2);
-        string[] chaves = [.. modelo.ChavesDeObjeto];
+        removidos.Should().Be(1);
         await Task.WhenAll(documento.ChavesDeObjeto.Select(chave => _storage.DidNotReceive().RemoverAsync(chave, Arg.Any<CancellationToken>())));
-        await Task.WhenAll(chaves.Select(chave => _storage.Received(1).RemoverAsync(chave, Arg.Any<CancellationToken>())));
     }
 
     [Fact(DisplayName = "O pendente do candidato sai sem tocar o armazenamento")]
@@ -67,7 +62,7 @@ public sealed class RemocaoDeArquivosPendentesVencidosTests
     }
 
     private RemocaoDeArquivosPendentesVencidos Remocao() => new(
-        _documentos, _modelos, _inscricoes, _storage,
+        _documentos, _inscricoes,
         new RemocaoDeEnviosPendentesVencidos(new RelogioFixo(Agora), NullLogger<RemocaoDeEnviosPendentesVencidos>.Instance),
         new RemocaoDosArquivosAApagar(_inscricoes, Substitute.For<IArquivoDoCandidatoStorage>(), new RelogioFixo(Agora), NullLogger<RemocaoDosArquivosAApagar>.Instance));
 

@@ -29,7 +29,7 @@ public sealed class ConfiguracaoDoRascunhoAPublicar(LeituraDaConfiguracaoDoDocum
         ArgumentNullException.ThrowIfNull(rascunho);
 
         Result<ConfiguracaoLida> lida = await leitura
-            .LerAsync(JsonNode.Parse(rascunho.Documento)!.AsObject(), rascunho.Id, VersaoConfiguracao.NumeroDaAbertura, instante, cancellationToken)
+            .LerAsync(JsonNode.Parse(rascunho.Documento)!.AsObject(), VersaoConfiguracao.NumeroDaAbertura, instante, cancellationToken)
             .ConfigureAwait(false);
 
         return lida.IsFailure

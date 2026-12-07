@@ -57,7 +57,6 @@ public sealed class FaixaDeDataDoEsquemaTests
             unidades,
             [new DescricaoDeUnidades(unidades), new DescricaoDeTiposDeProcesso(Substitute.For<ITipoProcessoReader>())],
             LeituraDasVagasDeTeste.SemCadastros(),
-            new ResolucaoDosModelosCitados(Substitute.For<IModeloDeDocumentoRepository>()),
             new DescricaoDaLocalidade(Substitute.For<IConferenciaEnderecoGeo>()),
             esquema);
         return await exportacao.ExportarAsync(rascunho, CancellationToken.None);

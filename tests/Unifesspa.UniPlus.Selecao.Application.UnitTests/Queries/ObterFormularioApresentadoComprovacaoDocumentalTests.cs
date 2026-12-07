@@ -48,47 +48,16 @@ public sealed class ObterFormularioApresentadoComprovacaoDocumentalTests
         habilitacao.ComprovacaoDocumental!.Select(static e => (e.Rotulo, e.Aplicabilidade.Codigo)).Should().Equal(
             [("Documento de identidade", "GERAL"), ("Autodeclaração étnico-racial", "CONDICIONAL")],
             "só as exigências da fase da habilitação, na ordem congelada");
-        habilitacao.ComprovacaoDocumental!.Select(static e => e.Modelo).Should().BeEquivalentTo(
-            [
-                null,
-                ModeloNoAcervo(processoId),
-            ],
-            "a exigência com modelo o traz com o endereço no acervo do ato da divulgação, sem o id do cadastro como campo; a sem modelo, nulo");
+        habilitacao.ComprovacaoDocumental!.Select(static e => e.Modelo).Should().OnlyContain(static modelo => modelo == null);
     }
-
-    private static ModeloDocumentalCertameDto ModeloNoAcervo(Guid processoId) => new(
-        "Autodeclaração.odt", "ODT", new string('a', 64),
-        new Uri($"https://acervo.teste/selecao/processos-seletivos/{processoId:D}/atos/{IdDoAtoDaVersao:D}"
-            + $"/modelos-de-documento/0199a000-0000-7000-8000-0000000000aa/{new string('a', 64)}.odt"));
 
     private static string ExigenciasDasFases(Guid faseHabilitacao, Guid faseInscricao) => $$"""
             {"documentosExigidos": {"datasDeReferenciaDosDados": [], "exigencias": [
               {{Exigencia("Documento de identidade", "GERAL", faseHabilitacao, "HABILITACAO")}},
               {{Exigencia("Comprovante de inscrição", "GERAL", faseInscricao, "INSCRICAO")}},
-              {{Exigencia("Autodeclaração étnico-racial", "CONDICIONAL", faseHabilitacao, "HABILITACAO", Modelo)}}
+              {{Exigencia("Autodeclaração étnico-racial", "CONDICIONAL", faseHabilitacao, "HABILITACAO")}}
             ] } }
             """;
-
-    [Fact(DisplayName = "Antes de a cópia ao acervo registrar o endereço do ato, o modelo da comprovação não traz endereço")]
-    public async Task Handle_AntesDaCopiaAoAcervo_ModeloSemEndereco()
-    {
-        Guid fase = Guid.Parse("0199a000-0000-7000-8000-0000000000f2");
-        Guid processoId = Guid.CreateVersion7();
-
-        Result<FormularioApresentadoDoProcessoDto> habilitacao = await HandleAsync(
-            processoId, ExigenciaComModeloNaFase(fase), EnvelopeCom(Formulario(CodigoDaHabilitacao, fase, comComprovacao: true)),
-            CodigoDaHabilitacao, RepositorioComDivulgacaoAindaNaoCopiada(processoId));
-
-        ModeloDocumentalCertameDto modelo = habilitacao.Value!.ComprovacaoDocumental!.Single().Modelo!;
-        modelo.NomeArquivo.Should().Be("Autodeclaração.odt");
-        modelo.UrlDownload.Should().BeNull("o arquivo pode ainda não estar no acervo, e o endereço só é exposto depois da cópia");
-    }
-
-    private static string ExigenciaComModeloNaFase(Guid fase) => $$"""
-        {"documentosExigidos": {"datasDeReferenciaDosDados": [], "exigencias": [
-          {{Exigencia("Autodeclaração étnico-racial", "CONDICIONAL", fase, "HABILITACAO", Modelo)}}
-        ] } }
-        """;
 
     /// <summary>
     /// Inscrição e isenção respondidas na mesma fase, as duas com o bloco de comprovação: a fase não
@@ -167,10 +136,6 @@ public sealed class ObterFormularioApresentadoComprovacaoDocumentalTests
          "formularioCodigo": "HABILITACAO", "formatosPermitidos": {"lista": null, "qualquer": true}, "modelo": null, "validade": null,
          "prazoDeEmissao": {"escolha": "COM_PRAZO", "valor": 3, "unidade": "MESES", "efeitoForaDoPrazo": "ACEITAR_COM_AVISO",
            "referencia": {"tipo": "INICIO_DA_FASE", "data": null, "faseId": "{{faseDeReferencia}}" } } }
-        """;
-
-    private const string Modelo = """
-        {"modeloId": "0199a000-0000-7000-8000-0000000000aa", "nomeArquivo": "Autodeclaração.odt", "formato": "ODT", "hashSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
         """;
 
     private static string Exigencia(string nome, string aplicabilidade, Guid fase, string? formularioCodigo, string modelo = "null") => $$"""
