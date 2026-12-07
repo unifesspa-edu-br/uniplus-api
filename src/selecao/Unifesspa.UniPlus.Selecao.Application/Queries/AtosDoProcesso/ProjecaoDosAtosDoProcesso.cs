@@ -32,9 +32,16 @@ internal static class ProjecaoDosAtosDoProcesso
         Dictionary<Guid, DocumentoAPublicar> documentosPorId = documentos.ToDictionary(static d => d.Id);
 
         CertameDivulgado? divulgado = await certameDivulgadoRepository.ObterParaLeituraAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
-        Dictionary<Guid, AtoDivulgado> divulgados = (divulgado?.AtosDivulgados ?? []).ToDictionary(static a => a.AtoId);
-        return [.. atos.Select(a => AtoDoProcessoMapping.ComMarcas(AtoDoProcessoMapping.ToDto(a, documentosPorId), divulgados.GetValueOrDefault(a.Id)))];
+        Dictionary<Guid, AtoDivulgado> divulgados = IndexarDivulgados(divulgado);
+        return [.. atos.Select(a => Projetar(a, documentosPorId, divulgados))];
     }
+
+    internal static Dictionary<Guid, AtoDivulgado> IndexarDivulgados(CertameDivulgado? divulgado) =>
+        (divulgado?.AtosDivulgados ?? []).ToDictionary(static a => a.AtoId);
+
+    internal static AtoDoProcessoDto Projetar(AtoDoProcesso ato, IReadOnlyDictionary<Guid, DocumentoAPublicar> documentos,
+        IReadOnlyDictionary<Guid, AtoDivulgado> divulgados) =>
+        AtoDoProcessoMapping.ComCorrecaoESubstituicao(AtoDoProcessoMapping.ToDto(ato, documentos), divulgados.GetValueOrDefault(ato.Id));
 
     internal static async Task<AtoDoProcessoDto> ProjetarUmAsync(
         Guid processoSeletivoId,

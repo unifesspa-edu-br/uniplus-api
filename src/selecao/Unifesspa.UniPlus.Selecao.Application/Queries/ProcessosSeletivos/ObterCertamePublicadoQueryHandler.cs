@@ -133,19 +133,19 @@ public static class ObterCertamePublicadoQueryHandler
     {
         if (edital.UrlDownload is null)
         {
-            return EditalComMarcas(edital, null, []);
+            return EditalComCorrecaoESubstituicao(edital, null, []);
         }
 
         return Uri.TryCreate(edital.UrlDownload, UriKind.Absolute, out Uri? url)
-            ? EditalComMarcas(edital, url, DocumentosLegiveis(edital))
+            ? EditalComCorrecaoESubstituicao(edital, url, DocumentosLegiveis(edital))
             : null;
     }
 
-    private static EditalPublicadoCertameDto EditalComMarcas(AtoDivulgado edital, Uri? url, IReadOnlyList<DocumentoDoAtoCertameDto> documentos) =>
+    private static EditalPublicadoCertameDto EditalComCorrecaoESubstituicao(AtoDivulgado edital, Uri? url, IReadOnlyList<DocumentoDoAtoCertameDto> documentos) =>
         new(edital.AtoId, url, documentos)
         {
-            CorrigidaPor = MarcasDaPublicacaoMapping.Correcao(edital.CorrigidaPor),
-            SubstituidaPor = MarcasDaPublicacaoMapping.Substituicao(edital.SubstituidaPor),
+            CorrigidaPor = CorrecaoESubstituicaoDaPublicacaoMapping.Correcao(edital.CorrigidaPor),
+            SubstituidaPor = CorrecaoESubstituicaoDaPublicacaoMapping.Substituicao(edital.SubstituidaPor),
         };
 
     private static CertamePublicadoDto SemEnderecos(CertamePublicadoDto certame) => certame with

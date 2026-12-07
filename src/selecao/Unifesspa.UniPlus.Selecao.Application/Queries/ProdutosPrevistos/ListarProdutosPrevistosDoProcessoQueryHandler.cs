@@ -5,7 +5,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
-using Unifesspa.UniPlus.Selecao.Application.Mappings;
+using Unifesspa.UniPlus.Selecao.Application.Queries.AtosDoProcesso;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -22,6 +23,7 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
     ConfiguracaoVigenteDoProcesso grafos,
     LeituraDosCiclosDosItens leituraDosCiclos,
     IDocumentoAPublicarRepository documentos,
+    ICertameDivulgadoRepository certames,
     ITipoAtoPublicadoReader tiposDeAto,
     IResolvedorFusoInstitucional fusos,
     TimeProvider relogio)
@@ -52,13 +54,21 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
         }
 
         Dictionary<Guid, DocumentoAPublicar> documentosPorId = await LerDocumentosAsync(processoId, vigente.Configuracao, ciclos.Value!.Cadeias, cancellationToken).ConfigureAwait(false);
+        IReadOnlySet<string> tipos = await LerTiposVigentesAsync(vigente, fuso, cancellationToken).ConfigureAwait(false);
+        CertameDivulgado? divulgado = await certames.ObterParaLeituraAsync(processoId, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, AtoDivulgado> divulgados = ProjecaoDosAtosDoProcesso.IndexarDivulgados(divulgado);
+        return Result<ProdutosPrevistosDoProcessoDto>.Success(ProjecaoDosProdutosPrevistos.Projetar(
+            vigente, ciclos.Value!,
+            tipos,
+            ato => ProjecaoDosAtosDoProcesso.Projetar(ato, documentosPorId, divulgados)));
+    }
+
+    private async Task<IReadOnlySet<string>> LerTiposVigentesAsync(ConfiguracaoVigente vigente, TimeZoneInfo fuso, CancellationToken cancellationToken)
+    {
         IReadOnlyList<TipoAtoPublicadoView> tipos = await tiposDeAto.ListarVigentesAsync(
             ProjecaoDosProdutosPrevistos.TiposDeAtoDeclarados(vigente.Configuracao),
             ResolucaoDosTiposDeAtoUnicos.Hoje(relogio, fuso), cancellationToken).ConfigureAwait(false);
-        return Result<ProdutosPrevistosDoProcessoDto>.Success(ProjecaoDosProdutosPrevistos.Projetar(
-            vigente, ciclos.Value!,
-            tipos.Select(static t => t.Codigo).ToHashSet(StringComparer.Ordinal),
-            ato => AtoDoProcessoMapping.ToDto(ato, documentosPorId)));
+        return tipos.Select(static t => t.Codigo).ToHashSet(StringComparer.Ordinal);
     }
 
     private async Task<Dictionary<Guid, DocumentoAPublicar>> LerDocumentosAsync(

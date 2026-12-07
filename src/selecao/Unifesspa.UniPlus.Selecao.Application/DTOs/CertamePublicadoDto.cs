@@ -87,10 +87,10 @@ public sealed record EditalPublicadoCertameDto(
     [property: Description("O edital como documento principal e os anexos em seguida. O documento do ato só entra na lista depois da cópia ao acervo; antes disso a lista é vazia e urlDownload do edital é nulo.")]
     IReadOnlyList<DocumentoDoAtoCertameDto> Documentos)
 {
-    [Description("Correção direta desta publicação; nula quando não corrigida. O ato aponta outra publicação da mesma lista.")]
+    [Description("Correção direta desta publicação; nula quando não corrigida.")]
     public CorrecaoDaPublicacaoDto? CorrigidaPor { get; init; }
 
-    [Description("Publicação em novo ciclo que substituiu esta publicação; nula quando não substituída. Nunca é errata. O ato aponta outra publicação da mesma lista.")]
+    [Description("Publicação em novo ciclo que substituiu esta publicação; nula quando não substituída. Nunca é errata.")]
     public SubstituicaoDaPublicacaoDto? SubstituidaPor { get; init; }
 }
 
