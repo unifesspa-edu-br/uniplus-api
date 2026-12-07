@@ -44,7 +44,7 @@ internal sealed class CenarioDeFasesDoProcessoPublicado
         await using UniPlusDbContext semeadura = _fixture.CreateDbContext();
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
             processoId, FinalidadeDoDocumento.DocumentoDeAto, "resultado.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        documento.Confirmar(1024, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
         semeadura.DocumentosAPublicar.Add(documento);
         semeadura.AtosDoProcesso.Add(AtoDoProcesso.Registrar(
             new NovoAtoDoProcesso(

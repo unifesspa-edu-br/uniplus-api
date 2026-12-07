@@ -116,7 +116,7 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
             _processoId, FinalidadeDoDocumento.DocumentoDeAto, "lista.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        documento.Confirmar(2048, new string('c', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(2048, new string('c', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
         _documentosDoProcesso.Add(documento);
         return documento;
     }

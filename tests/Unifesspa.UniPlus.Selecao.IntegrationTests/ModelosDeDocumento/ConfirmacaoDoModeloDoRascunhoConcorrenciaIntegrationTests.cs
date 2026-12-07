@@ -79,7 +79,7 @@ public sealed class ConfirmacaoDoModeloDoRascunhoConcorrenciaIntegrationTests
     }
 
     private static IReadOnlyList<string> ChavesRemovidas(IEnumerable<object> mensagens) =>
-        mensagens.Should().ContainSingle().Which.Should().BeOfType<RemoverArquivosDoRascunhoExcluido>().Which.Chaves;
+        mensagens.Should().ContainSingle().Which.Should().BeOfType<RemoverArquivosDoRascunhoExcluido>().Which.ChavesDosModelos!;
 
     [Fact(DisplayName = "A confirmação que espera a exclusão do rascunho é recusada e não sobra modelo de dono inexistente")]
     public async Task ExclusaoEmAndamento_ConfirmacaoRecusada()

@@ -93,12 +93,12 @@ public sealed class DocumentosAPublicarDoRascunhoEndpointTests : IAsyncLifetime
         (await DocumentosDoDonoAsync(rascunhoId)).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A exclusão grava no outbox, na mesma transação, a remoção agendada com as duas chaves de cada documento")]
+    [Fact(DisplayName = "A exclusão grava no outbox, na mesma transação, a remoção agendada da chave definitiva")]
     public async Task ExcluirRascunho_GravaARemocaoAgendadaNoOutbox()
     {
         Guid rascunhoId = await _cliente.CriarAsync(Leandro, "CEPS");
         DocumentoAPublicar confirmado = await SemearAsync(DocumentoConfirmado(rascunhoId));
-        DocumentoAPublicar pendente = await SemearAsync(EnviosPendentesDeTeste.Documento(rascunhoId));
+        await SemearAsync(EnviosPendentesDeTeste.Documento(rascunhoId));
         DateTimeOffset antes = DateTimeOffset.UtcNow;
 
         using HttpResponseMessage excluido = await ExcluirAsync(rascunhoId, "\"1\"");
@@ -106,7 +106,7 @@ public sealed class DocumentosAPublicarDoRascunhoEndpointTests : IAsyncLifetime
         excluido.StatusCode.Should().Be(HttpStatusCode.NoContent);
         Envelope remocao = (await RemocoesPendentesDoRascunho.ListarAsync(_fixture.Factory.Services, rascunhoId)).Should().ContainSingle().Subject;
         ChavesDe(remocao).Should().BeEquivalentTo(
-            [confirmado.ObjectKey, confirmado.ChaveDaCopiaGravada, pendente.ObjectKey, pendente.ChaveDaCopiaGravada]);
+            [confirmado.ObjectKeyConfirmado!]);
         remocao.ScheduledTime.Should().BeCloseTo(antes + RemoverArquivosDoRascunhoExcluido.Atraso, TimeSpan.FromMinutes(1));
     }
 
@@ -141,7 +141,7 @@ public sealed class DocumentosAPublicarDoRascunhoEndpointTests : IAsyncLifetime
     private static DocumentoAPublicar DocumentoConfirmado(Guid donoId)
     {
         DocumentoAPublicar documento = EnviosPendentesDeTeste.Documento(donoId);
-        documento.Confirmar(1024, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
         return documento;
     }
 

@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Errors;
 using Domain.Interfaces;
 
 using Kernel.Results;
@@ -33,14 +34,14 @@ public static class ConferenciaDoDocumentoDoEdital
 
         return documento is null || documento.ProcessoSeletivoId != processoSeletivoId
             ? Recusa(NaoEncontrado, "O documento do edital deve ser um dos documentos deste processo.")
-            : ConferirASituacao(documento, usoDoDocumento);
+            : ConferirASituacao(documento);
     }
 
-    private static Result<DocumentoAPublicar> ConferirASituacao(DocumentoAPublicar documento, string usoDoDocumento)
+    private static Result<DocumentoAPublicar> ConferirASituacao(DocumentoAPublicar documento)
     {
         if (documento.Situacao != StatusArquivoEnviado.Confirmado)
         {
-            return Recusa(NaoConfirmado, $"Somente um documento confirmado pode ser referenciado {usoDoDocumento}.");
+            return Recusa(NaoConfirmado, MensagensDoDocumentoAPublicar.NaoConfirmado);
         }
 
         return documento.Finalidade == FinalidadeDoDocumento.DocumentoDoEdital

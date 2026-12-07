@@ -20,7 +20,7 @@ public sealed class ModeloDeDocumentoErrorMappingsTests
     [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.TipoDocumentoObrigatorio, 422, "uniplus.configuracao.modelo_documento.tipo_documento_obrigatorio", "Tipo de documento obrigatório")]
     [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.FormatoNaoAceito, 422, "uniplus.configuracao.modelo_documento.formato_nao_aceito", "Formato de arquivo não aceito")]
     [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.NomeArquivoInvalido, 422, "uniplus.configuracao.modelo_documento.nome_arquivo_invalido", "Nome de arquivo inválido")]
-    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo, 409, "uniplus.configuracao.modelo_documento.formato_ja_existe_no_modelo", "O modelo já tem arquivo neste formato")]
+    [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo, 409, "uniplus.configuracao.modelo_documento.formato_ja_existe_no_modelo", "Já existe arquivo neste formato confirmado ou em verificação.")]
     [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.SemArquivoConfirmado, 422, "uniplus.configuracao.modelo_documento.sem_arquivo_confirmado", "Modelo sem arquivo confirmado")]
     [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.UltimoArquivoDeModeloAtivo, 422, "uniplus.configuracao.modelo_documento.ultimo_arquivo_de_modelo_ativo", "Último arquivo de modelo ativo")]
     [InlineData(ModeloDeDocumentoDoCadastroErrorCodes.TipoDeModeloAtivoNaoMuda, 422, "uniplus.configuracao.modelo_documento.tipo_de_modelo_ativo_nao_muda", "Tipo de modelo ativo não pode mudar")]

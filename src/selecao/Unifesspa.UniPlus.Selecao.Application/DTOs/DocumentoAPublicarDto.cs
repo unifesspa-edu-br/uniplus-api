@@ -30,27 +30,19 @@ public sealed record IniciarEnvioDoDocumentoAPublicarDto(
 /// pode sobrescrever o objeto que o documento pendente aponta.
 /// </para>
 /// </summary>
-/// <param name="Finalidade">Para que o documento foi enviado; imutável.</param>
-/// <param name="NomeArquivo">O nome com que a pessoa recebe o arquivo no download.</param>
-/// <param name="TipoDeMidia"><c>application/pdf</c>, DOCX ou ODT.</param>
-/// <param name="CriadoEm">Instante em que o envio foi iniciado.</param>
-/// <param name="ExpiraEm">
-/// Fim da validade da URL pre-assinada emitida no início do upload. Continua
-/// preenchido depois da confirmação como registro do prazo que valeu — não é
-/// prazo de validade do documento confirmado, que é imutável e não expira.
-/// </param>
-/// <param name="TamanhoBytes">Nulo enquanto pendente — o tamanho só é conhecido ao ler o objeto na confirmação.</param>
-/// <param name="HashSha256">Nulo enquanto pendente — calculado server-side na confirmação.</param>
-/// <param name="ConfirmadoEm">Nulo enquanto pendente.</param>
-public sealed record DocumentoAPublicarDto(
-    Guid Id,
-    Guid ProcessoSeletivoId,
-    CodigoComRotulo<FinalidadeDoDocumento> Finalidade,
-    string NomeArquivo,
-    string TipoDeMidia,
-    CodigoComRotulo<StatusArquivoEnviado> Status,
-    DateTimeOffset CriadoEm,
-    DateTimeOffset ExpiraEm,
-    long? TamanhoBytes,
-    string? HashSha256,
-    DateTimeOffset? ConfirmadoEm);
+public sealed record DocumentoAPublicarDto
+{
+    public required Guid Id { get; init; }
+    public required Guid ProcessoSeletivoId { get; init; }
+    public required CodigoComRotulo<FinalidadeDoDocumento> Finalidade { get; init; }
+    public required string NomeArquivo { get; init; }
+    public required string TipoDeMidia { get; init; }
+    public required CodigoComRotulo<StatusArquivoEnviado> Status { get; init; }
+    public required DateTimeOffset CriadoEm { get; init; }
+    public required DateTimeOffset ExpiraEm { get; init; }
+    public required long? TamanhoBytes { get; init; }
+    public required string? HashSha256 { get; init; }
+    public required DateTimeOffset? ConfirmadoEm { get; init; }
+    public string? MotivoDaRecusa { get; init; }
+    public string? Mensagem { get; init; }
+}

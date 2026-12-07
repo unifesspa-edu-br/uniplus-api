@@ -73,7 +73,7 @@ internal static class DublesDoCongelamentoDeTeste
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
             processoSeletivoId, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        documento.Confirmar(1024, ProcessoSeletivoConformeBuilder.HashFixo, TimeProvider.System).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, ProcessoSeletivoConformeBuilder.HashFixo, TimeProvider.System).IsSuccess.Should().BeTrue();
         return documento;
     }
 

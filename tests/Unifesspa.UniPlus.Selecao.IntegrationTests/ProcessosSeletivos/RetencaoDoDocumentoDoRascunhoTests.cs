@@ -47,7 +47,7 @@ public sealed class RetencaoDoDocumentoDoRascunhoTests : IClassFixture<ProcessoS
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         mensagens.Should().ContainSingle().Which.Should().BeOfType<RemoverArquivosDoRascunhoExcluido>()
-            .Which.Chaves.Should().BeEquivalentTo([confirmado.ObjectKey, confirmado.ObjectKeyConfirmado!]);
+            .Which.Chaves.Should().BeEquivalentTo([confirmado.ObjectKeyConfirmado!]);
         (await DocumentosDoDonoAsync(rascunhoId)).Should().BeEmpty();
     }
 
@@ -99,7 +99,7 @@ public sealed class RetencaoDoDocumentoDoRascunhoTests : IClassFixture<ProcessoS
     private async Task<DocumentoAPublicar> SemearConfirmadoAsync(Guid donoId)
     {
         DocumentoAPublicar documento = EnviosPendentesDeTeste.Documento(donoId);
-        documento.Confirmar(1024, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();
         contexto.DocumentosAPublicar.Add(documento);
         await contexto.SaveChangesAsync();

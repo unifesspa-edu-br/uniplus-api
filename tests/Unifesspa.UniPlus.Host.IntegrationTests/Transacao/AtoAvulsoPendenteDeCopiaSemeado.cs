@@ -44,7 +44,7 @@ internal sealed record AtoAvulsoPendenteDeCopiaSemeado(Guid ProcessoId, Guid Ato
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
             processoId, FinalidadeDoDocumento.DocumentoDeAto, "aviso.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        documento.Confirmar(1024, new string('c', 64), TimeProvider.System);
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, new string('c', 64), TimeProvider.System);
 
         return documento;
     }

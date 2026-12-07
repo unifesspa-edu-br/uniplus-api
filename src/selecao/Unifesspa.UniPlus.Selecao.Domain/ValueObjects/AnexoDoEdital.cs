@@ -47,7 +47,7 @@ public sealed record AnexoDoEdital(
 
     private static DomainError DocumentoNaoConfirmado { get; } = new(
         AnexoDoEditalErrorCodes.NaoConfirmado,
-        "Somente um documento confirmado pode ser anexado ao edital.");
+        MensagensDoDocumentoAPublicar.NaoConfirmado);
 
     private static DomainError NomeInvalido { get; } = new(
         AnexoDoEditalErrorCodes.NomeInvalido,

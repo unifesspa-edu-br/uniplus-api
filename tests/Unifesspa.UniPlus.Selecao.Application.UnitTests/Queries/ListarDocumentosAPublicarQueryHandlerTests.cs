@@ -31,7 +31,7 @@ public sealed class ListarDocumentosAPublicarQueryHandlerTests
     private static DocumentoAPublicar NovoConfirmado(Guid processoSeletivoId, long tamanhoBytes)
     {
         DocumentoAPublicar documento = NovoPendente(processoSeletivoId);
-        documento.Confirmar(tamanhoBytes, HashFixo, TimeProvider.System).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(tamanhoBytes, HashFixo, TimeProvider.System).IsSuccess.Should().BeTrue();
         return documento;
     }
 

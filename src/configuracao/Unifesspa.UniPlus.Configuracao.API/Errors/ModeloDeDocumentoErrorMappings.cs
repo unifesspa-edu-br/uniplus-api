@@ -16,7 +16,7 @@ internal static class ModeloDeDocumentoErrorMappings
         new(ModeloDeDocumentoDoCadastroErrorCodes.TipoDocumentoObrigatorio, new(422, "uniplus.configuracao.modelo_documento.tipo_documento_obrigatorio", "Tipo de documento obrigatório")),
         new(ModeloDeDocumentoDoCadastroErrorCodes.FormatoNaoAceito, new(422, "uniplus.configuracao.modelo_documento.formato_nao_aceito", "Formato de arquivo não aceito")),
         new(ModeloDeDocumentoDoCadastroErrorCodes.NomeArquivoInvalido, new(422, "uniplus.configuracao.modelo_documento.nome_arquivo_invalido", "Nome de arquivo inválido")),
-        new(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo, new(409, "uniplus.configuracao.modelo_documento.formato_ja_existe_no_modelo", "O modelo já tem arquivo neste formato")),
+        new(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo, new(409, "uniplus.configuracao.modelo_documento.formato_ja_existe_no_modelo", MensagensDoModeloDeDocumento.FormatoJaExiste)),
         new(ModeloDeDocumentoDoCadastroErrorCodes.SemArquivoConfirmado, new(422, "uniplus.configuracao.modelo_documento.sem_arquivo_confirmado", "Modelo sem arquivo confirmado")),
         new(ModeloDeDocumentoDoCadastroErrorCodes.UltimoArquivoDeModeloAtivo, new(422, "uniplus.configuracao.modelo_documento.ultimo_arquivo_de_modelo_ativo", "Último arquivo de modelo ativo")),
         new(ModeloDeDocumentoDoCadastroErrorCodes.TipoDeModeloAtivoNaoMuda, new(422, "uniplus.configuracao.modelo_documento.tipo_de_modelo_ativo_nao_muda", "Tipo de modelo ativo não pode mudar")),

@@ -45,7 +45,7 @@ public sealed class RemocaoDeArquivosPendentesVencidosIntegrationTests
         _envios = new EnviosPendentesNoBanco(dbFixture, _storage);
     }
 
-    [Fact(DisplayName = "Pendente vencido do documento do Edital e do modelo sai do banco e do armazenamento")]
+    [Fact(DisplayName = "Pendentes vencidos saem do banco e o objeto do modelo sai do armazenamento")]
     public async Task PendenteVencido_SaiDoBancoEDoArmazenamento()
     {
         Guid processoId = await _envios.NovoProcessoAsync();
@@ -57,7 +57,7 @@ public sealed class RemocaoDeArquivosPendentesVencidosIntegrationTests
 
         (await _envios.ExisteDocumentoAsync(documento.Id)).Should().BeFalse();
         (await _envios.ExisteModeloAsync(modelo.Id)).Should().BeFalse();
-        (await _storage.ObterInfoAsync(documento.ObjectKey)).Should().BeNull();
+        (await _storage.ObterInfoAsync(documento.ObjectKey)).Should().NotBeNull();
         (await _storage.ObterInfoAsync(modelo.ObjectKey)).Should().BeNull();
     }
 
@@ -82,7 +82,7 @@ public sealed class RemocaoDeArquivosPendentesVencidosIntegrationTests
     {
         Guid processoId = await _envios.NovoProcessoAsync();
         DocumentoAPublicar documento = EnviosPendentesDeTeste.Documento(processoId, Vencido);
-        documento.Confirmar(Conteudo.Length, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(Conteudo.Length, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
         ModeloDeDocumento modelo = EnviosPendentesDeTeste.Modelo(processoId, Vencido);
         modelo.Confirmar(Conteudo.Length, new string('b', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
         await PersistirComObjetoAsync(documento, documento.ObjectKeyConfirmado!, modelo, modelo.ObjectKeyConfirmado!);
@@ -117,13 +117,13 @@ public sealed class RemocaoDeArquivosPendentesVencidosIntegrationTests
         await _envios.PersistirAsync(documento);
 
         bool removeu = await RemoverDuranteAConfirmacaoAsync(
-            context => new DocumentoAPublicarRepository(context).TentarReivindicarConfirmacaoAsync(documento.Id),
+            context => new EnvioDoDocumentoParaVerificacaoDeTeste(context).EnviarAsync(documento.Id),
             context => new DocumentoAPublicarRepository(context).RemoverSePendenteVencidoAsync(documento.Id, TimeProvider.System.GetUtcNow(), static _ => Task.CompletedTask));
 
         removeu.Should().BeFalse();
         await using UniPlusDbContext leitura = _dbFixture.CreateDbContext();
         (await leitura.DocumentosAPublicar.AsNoTracking().SingleAsync(d => d.Id == documento.Id))
-            .Situacao.Should().Be(StatusArquivoEnviado.Confirmado);
+            .Situacao.Should().Be(StatusArquivoEnviado.EmVerificacao);
     }
 
     [Fact(DisplayName = "A remoção do modelo vencido não alcança o que a confirmação concorrente reivindicou primeiro")]

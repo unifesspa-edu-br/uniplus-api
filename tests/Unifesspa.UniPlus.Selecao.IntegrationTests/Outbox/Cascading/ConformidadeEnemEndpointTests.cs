@@ -119,7 +119,7 @@ public sealed class ConformidadeEnemEndpointTests
     private static async Task<Guid> SemeieODocumentoDaRetificacaoAsync(UniPlusDbContext db, Guid processoId)
     {
         DocumentoAPublicar retificacao = DocumentoAPublicar.IniciarPendente(processoId, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        retificacao.Confirmar(2048, string.Concat(Enumerable.Repeat("cd45670189", 7))[..64], TimeProvider.System)
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(retificacao).Confirmar(2048, string.Concat(Enumerable.Repeat("cd45670189", 7))[..64], TimeProvider.System)
             .IsSuccess.Should().BeTrue();
         await db.DocumentosAPublicar.AddAsync(retificacao);
         await db.SaveChangesAsync();

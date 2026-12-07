@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.API;
 using JasperFx;
 using JasperFx.CodeGeneration;
 
+using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosAPublicar;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Verificador.Contratos;
 
@@ -30,7 +31,8 @@ internal sealed class ReentregaDoResultadoDaVerificacao : IHandlerPolicy
     }
 
     // Há uma cadeia por handler; aplicar a política a outro handler alteraria a reentrega da Autorização.
-    private static bool EhCadeiaDoResultadoDaVerificacao(HandlerChain chain) =>
+    internal static bool EhCadeiaDoResultadoDaVerificacao(HandlerChain chain) =>
         chain.MessageType == typeof(ResultadoDaVerificacaoDeArquivo)
-        && chain.Handlers.Any(h => h.HandlerType == typeof(RegistrarResultadoDaVerificacaoDoArquivoHandler));
+        && chain.Handlers.Any(h => h.HandlerType == typeof(RegistrarResultadoDaVerificacaoDoArquivoHandler)
+            || h.HandlerType == typeof(RegistrarResultadoDaVerificacaoDoDocumentoAPublicarHandler));
 }

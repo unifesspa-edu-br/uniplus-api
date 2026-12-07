@@ -23,7 +23,7 @@ public sealed class ObterAcessoDocumentoAPublicarQueryHandlerTests
 
     private readonly IUnidadeDonaDoProcesso _donos = Substitute.For<IUnidadeDonaDoProcesso>();
     private readonly IDocumentoAPublicarRepository _documentos = Substitute.For<IDocumentoAPublicarRepository>();
-    private readonly IArquivoArmazenadoStorage _storage = Substitute.For<IArquivoArmazenadoStorage>();
+    private readonly IArmazenamentoDosArquivosVerificados _storage = Substitute.For<IArmazenamentoDosArquivosVerificados>();
     private readonly RelogioFixo _clock = new(Agora);
 
     private DocumentoAPublicar Pendente(Guid processoSeletivoId) =>
@@ -32,7 +32,7 @@ public sealed class ObterAcessoDocumentoAPublicarQueryHandlerTests
     private DocumentoAPublicar Confirmado(Guid processoSeletivoId)
     {
         DocumentoAPublicar documento = Pendente(processoSeletivoId);
-        documento.Confirmar(2048, new string('a', 64), _clock).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(2048, new string('a', 64), _clock).IsSuccess.Should().BeTrue();
         return documento;
     }
 
@@ -44,7 +44,7 @@ public sealed class ObterAcessoDocumentoAPublicarQueryHandlerTests
         _donos.DoProcessoAsync(processoId, Arg.Any<CancellationToken>()).Returns(Guid.CreateVersion7());
 
     private async Task NaoDeveTerAssinadoAsync() =>
-        await _storage.DidNotReceive().GerarUrlLeituraAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
+        await _storage.DidNotReceive().GerarUrlDeLeituraAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
 
     [Fact(DisplayName = "Dono inexistente recusa antes de tocar no documento ou no storage")]
     public async Task DonoInexistente_Recusa()
@@ -126,6 +126,21 @@ public sealed class ObterAcessoDocumentoAPublicarQueryHandlerTests
         await NaoDeveTerAssinadoAsync();
     }
 
+    [Fact]
+    public async Task DocumentoEmVerificacao_RecusaSemAssinar()
+    {
+        Guid processoId = Guid.CreateVersion7();
+        DocumentoAPublicar documento = Pendente(processoId);
+        documento.EnviarParaVerificacao("etag").IsSuccess.Should().BeTrue();
+        ProcessoComDono(processoId);
+        _documentos.ObterPorIdAsync(documento.Id, Arg.Any<CancellationToken>()).Returns(documento);
+
+        Result<AcessoDocumentoAPublicarDto> resultado = await AcessarAsync(processoId, documento.Id);
+
+        resultado.Error!.Code.Should().Be("DocumentoAPublicar.NaoConfirmado");
+        await NaoDeveTerAssinadoAsync();
+    }
+
     [Fact(DisplayName = "Documento confirmado devolve URL assinada da cópia gravada na confirmação com o prazo do relógio")]
     public async Task DocumentoConfirmado_DevolveUrlDaCopiaGravada()
     {
@@ -133,7 +148,7 @@ public sealed class ObterAcessoDocumentoAPublicarQueryHandlerTests
         DocumentoAPublicar confirmado = Confirmado(processoId);
         ProcessoComDono(processoId);
         _documentos.ObterPorIdAsync(confirmado.Id, Arg.Any<CancellationToken>()).Returns(confirmado);
-        _storage.GerarUrlLeituraAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(UrlAssinada);
+        _storage.GerarUrlDeLeituraAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(UrlAssinada);
 
         Result<AcessoDocumentoAPublicarDto> resultado = await AcessarAsync(processoId, confirmado.Id);
 
@@ -147,9 +162,9 @@ public sealed class ObterAcessoDocumentoAPublicarQueryHandlerTests
     // enquanto o TTL não expira.
     private async Task ConferirQueAssinouACopiaGravadaAsync(DocumentoAPublicar confirmado)
     {
-        await _storage.Received(1).GerarUrlLeituraAsync(
-            confirmado.ObjectKeyConfirmado!, ObterAcessoDocumentoAPublicarQueryHandler.TtlLeitura, Arg.Any<CancellationToken>());
-        await _storage.DidNotReceive().GerarUrlLeituraAsync(confirmado.ObjectKey, Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
+        await _storage.Received(1).GerarUrlDeLeituraAsync(
+            confirmado.ObjectKeyConfirmado!, confirmado.NomeArquivo, ObterAcessoDocumentoAPublicarQueryHandler.TtlLeitura, Arg.Any<CancellationToken>());
+        await _storage.DidNotReceive().GerarUrlDeLeituraAsync(confirmado.ObjectKey, Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
     }
 
     private sealed class RelogioFixo(DateTimeOffset instante) : TimeProvider

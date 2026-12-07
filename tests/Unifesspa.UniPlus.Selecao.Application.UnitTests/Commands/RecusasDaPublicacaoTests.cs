@@ -213,7 +213,7 @@ public sealed class RecusasDaPublicacaoTests
             _processo = processo;
             _documento = DocumentoAPublicar.IniciarPendente(
                 processo.Id, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-            _documento.Confirmar(1024, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
+            new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(_documento).Confirmar(1024, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
             Servicos = ServicosDoEdital(canonicalizer, tipoDeAtoReader);
         }
 

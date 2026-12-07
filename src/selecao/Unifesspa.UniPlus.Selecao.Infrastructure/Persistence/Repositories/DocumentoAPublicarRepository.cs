@@ -28,6 +28,11 @@ public sealed class DocumentoAPublicarRepository : IDocumentoAPublicarRepository
             .ConfigureAwait(false);
     }
 
+    public async Task<DocumentoAPublicar?> ObterParaConfirmacaoAsync(Guid id, CancellationToken cancellationToken = default) =>
+        await _context.DocumentosAPublicar
+            .FromSqlInterpolated($"SELECT * FROM selecao.documentos_a_publicar WHERE id = {id} FOR UPDATE")
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+
     public async Task<IReadOnlyList<DocumentoAPublicar>> ObterTodosAsync(CancellationToken cancellationToken = default)
     {
         return await _context.DocumentosAPublicar
@@ -73,7 +78,7 @@ public sealed class DocumentoAPublicarRepository : IDocumentoAPublicarRepository
             .ConfigureAwait(false);
 
         _context.DocumentosAPublicar.RemoveRange(documentos);
-        return [.. documentos.SelectMany(ChavesDeObjeto)];
+        return [.. documentos.Where(d => d.ObjectKeyConfirmado is not null).Select(d => d.ObjectKeyConfirmado!)];
     }
 
     public async Task AdicionarAsync(DocumentoAPublicar entity, CancellationToken cancellationToken = default)
@@ -88,20 +93,9 @@ public sealed class DocumentoAPublicarRepository : IDocumentoAPublicarRepository
         _context.DocumentosAPublicar.Update(entity);
     }
 
-    public async Task<bool> TentarReivindicarConfirmacaoAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        int linhasAfetadas = await _context.DocumentosAPublicar
-            .Where(d => d.Id == id && d.Situacao == StatusArquivoEnviado.Pendente)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(d => d.Situacao, StatusArquivoEnviado.Confirmado), cancellationToken)
-            .ConfigureAwait(false);
-
-        return linhasAfetadas == 1;
-    }
-
     public async Task<IReadOnlyList<ArquivoPendenteVencido>> ListarPendentesVencidosAsync(
         DateTimeOffset agora, int limite, CancellationToken cancellationToken = default)
     {
-        // A chave da cópia gravada é calculada pela entidade e não vira SQL: o lote é materializado e mapeado em memória.
         List<DocumentoAPublicar> lote = await _context.DocumentosAPublicar
             .AsNoTracking()
             .Where(PendenteVencido(agora))
@@ -111,7 +105,7 @@ public sealed class DocumentoAPublicarRepository : IDocumentoAPublicarRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return [.. lote.Select(d => new ArquivoPendenteVencido(d.Id, ChavesDeObjeto(d)))];
+        return [.. lote.Select(d => new ArquivoPendenteVencido(d.Id, []))];
     }
 
     public async Task<bool> RemoverSePendenteVencidoAsync(
@@ -135,8 +129,6 @@ public sealed class DocumentoAPublicarRepository : IDocumentoAPublicarRepository
         // Implementado por completude do contrato IRepository<T>.
         _context.DocumentosAPublicar.Remove(entity);
     }
-
-    private static string[] ChavesDeObjeto(DocumentoAPublicar documento) => [documento.ObjectKey, documento.ChaveDaCopiaGravada];
 
     private static Expression<Func<DocumentoAPublicar, bool>> PendenteVencido(DateTimeOffset agora) =>
         d => d.Situacao == StatusArquivoEnviado.Pendente && d.ExpiraEm <= agora;

@@ -60,14 +60,14 @@ public sealed class ConferenciaDoDocumentoDoEditalTests
         ExigirRecusaDoDocumentoDoEdital(resultado);
     }
 
-    [Fact(DisplayName = "Documento pendente é recusado, com o uso na mensagem")]
+    [Fact(DisplayName = "Documento pendente é recusado com a mensagem de verificação")]
     public async Task Confere_Pendente_Recusa()
     {
         Result<DocumentoAPublicar> resultado = await ConferirAsync(Documento(TiposDeMidiaDeArquivo.Pdf, confirmado: false), ProcessoId);
 
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be(ConferenciaDoDocumentoDoEdital.CampoDoDocumento);
         resultado.Error!.Code.Should().Be(ConferenciaDoDocumentoDoEdital.NaoConfirmado);
-        resultado.Error.Message.Should().Contain("na retificação");
+        resultado.Error.Message.Should().Be("O documento ainda está em verificação ou foi recusado. Aguarde a verificação ou envie outro arquivo.");
     }
 
     [Theory(DisplayName = "Documento enviado para outra finalidade é recusado como edital, mesmo sendo PDF")]
@@ -88,7 +88,7 @@ public sealed class ConferenciaDoDocumentoDoEditalTests
             ProcessoId, finalidade, "edital", tipoDeMidia, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         if (confirmado)
         {
-            documento.Confirmar(1024, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
+            new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
         }
 
         return documento;

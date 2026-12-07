@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.DocumentosAPublicar;
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 using Npgsql;
 
@@ -35,64 +36,56 @@ public sealed class ConfirmacaoDoDocumentoDoRascunhoConcorrenciaIntegrationTests
     private static readonly byte[] ConteudoPdf = [.. "%PDF-1.7 conteúdo do documento do rascunho"u8];
 
     private readonly ProcessoSeletivoDbFixture _db;
-    private readonly ArquivoArmazenadoStorageService _storage;
+    private readonly ArmazenamentoVerificadoDeTeste _storage;
 
     public ConfirmacaoDoDocumentoDoRascunhoConcorrenciaIntegrationTests(ProcessoSeletivoDbFixture db, MinioContainerFixture minio)
     {
         ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(minio);
         _db = db;
-        _storage = new ArmazenamentoDeTesteNoMinio(minio, TestBucket).ArquivosArmazenados();
+        _storage = new ArmazenamentoVerificadoDeTeste(minio, TestBucket);
     }
 
-    [Fact(DisplayName = "Duas confirmações do mesmo rascunho não se serializam: uma termina enquanto a outra ainda retém o bloqueio compartilhado")]
+    [Fact(DisplayName = "Duas confirmações do mesmo rascunho mantêm bloqueios compartilhados")]
     public async Task DuasConfirmacoes_NaoSeSerializam()
     {
-        await using EnvioDoDocumentoAPublicar envio = await EnvioDoDocumentoAPublicar.NovoDeRascunhoAsync(_db, _storage);
+        await _storage.PrepararAsync();
+        await using EnvioDoDocumentoAPublicar envio = await EnvioDoDocumentoAPublicar.NovoDeRascunhoAsync(_db, _storage.Verificados);
         Guid primeiro = (await envio.IniciarEEnviarAsync(ConteudoPdf)).DocumentoAPublicarId;
         Guid segundo = (await envio.IniciarEEnviarAsync(ConteudoPdf)).DocumentoAPublicarId;
-        ArmazenamentoQuePausaAntesDeGravarACopia retido = new(_storage);
-        Task<Result<DocumentoAPublicarDto>> confirmacaoRetida = envio.ConfirmarNaTransacaoAsync(primeiro, retido);
-        await retido.ChegouAGravacaoDaCopia;
-
+        await using IDbContextTransaction transacao = await envio.Context.Database.BeginTransactionAsync();
+        (await envio.ConfirmarAsync(primeiro)).IsSuccess.Should().BeTrue();
         await using EnvioDoDocumentoAPublicar outra = envio.EmNovoContexto(_db);
-        Result<DocumentoAPublicarDto> concluida = await outra.ConfirmarNaTransacaoAsync(segundo);
-
-        concluida.IsSuccess.Should().BeTrue();
-        confirmacaoRetida.IsCompleted.Should().BeFalse("a primeira confirmação segue retida na gravação da cópia do arquivo");
-        await LiberarEConfirmarAsync(retido, confirmacaoRetida);
+        (await outra.ConfirmarNaTransacaoAsync(segundo, envio.ETag(segundo))).IsSuccess.Should().BeTrue();
+        await transacao.CommitAsync();
     }
 
-    [Fact(DisplayName = "A exclusão espera a confirmação em andamento e leva junto o documento confirmado, com as duas chaves do objeto")]
-    public async Task ExclusaoEsperaAConfirmacao_DocumentoConfirmadoERemovidoJunto()
+    [Fact(DisplayName = "A exclusão espera a confirmação e remove o documento em verificação")]
+    public async Task ExclusaoEsperaAConfirmacao_DocumentoRemovidoJunto()
     {
-        await using EnvioDoDocumentoAPublicar envio = await EnvioDoDocumentoAPublicar.NovoDeRascunhoAsync(_db, _storage);
+        await _storage.PrepararAsync();
+        await using EnvioDoDocumentoAPublicar envio = await EnvioDoDocumentoAPublicar.NovoDeRascunhoAsync(_db, _storage.Verificados);
         Guid documentoId = (await envio.IniciarEEnviarAsync(ConteudoPdf)).DocumentoAPublicarId;
-        ArmazenamentoQuePausaAntesDeGravarACopia retido = new(_storage);
-        Task<Result<DocumentoAPublicarDto>> confirmacao = envio.ConfirmarNaTransacaoAsync(documentoId, retido);
-        await retido.ChegouAGravacaoDaCopia;
+        await using IDbContextTransaction transacao = await envio.Context.Database.BeginTransactionAsync();
+        (await envio.ConfirmarAsync(documentoId)).IsSuccess.Should().BeTrue();
         await using UniPlusDbContext excluidor = _db.CreateDbContext();
         Task<(Result Resposta, IEnumerable<object> Mensagens)> exclusao = new ExclusaoDoRascunhoDeTeste(excluidor).ExcluirNaTransacaoAsync(envio.ProcessoId);
         await SessaoEsperandoBloqueio.AguardarAsync(_db, "FOR UPDATE");
-        await LiberarEConfirmarAsync(retido, confirmacao);
-
-        (Result resposta, IEnumerable<object> mensagens) = await exclusao;
-        resposta.IsSuccess.Should().BeTrue();
-        ChavesRemovidas(mensagens).Should().HaveCount(2);
+        await transacao.CommitAsync();
+        (await exclusao).Resposta.IsSuccess.Should().BeTrue();
         (await DocumentosDoDonoAsync(envio.ProcessoId)).Should().BeEmpty();
     }
-
-    private static IReadOnlyList<string> ChavesRemovidas(IEnumerable<object> mensagens) =>
-        mensagens.Should().ContainSingle().Which.Should().BeOfType<RemoverArquivosDoRascunhoExcluido>().Which.Chaves;
 
     [Fact(DisplayName = "A confirmação que espera a exclusão do rascunho é recusada e não sobra documento de dono inexistente")]
     public async Task ExclusaoEmAndamento_ConfirmacaoRecusada()
     {
-        await using EnvioDoDocumentoAPublicar envio = await EnvioDoDocumentoAPublicar.NovoDeRascunhoAsync(_db, _storage);
+        await _storage.PrepararAsync();
+        await using EnvioDoDocumentoAPublicar envio = await EnvioDoDocumentoAPublicar.NovoDeRascunhoAsync(_db, _storage.Verificados);
         Guid documentoId = (await envio.IniciarEEnviarAsync(ConteudoPdf)).DocumentoAPublicarId;
         await using TransacaoQueRetemBloqueios exclusao = await TransacaoQueRetemBloqueios.IniciarAsync(_db);
         RascunhoDeProcessoSeletivo rascunho = (await exclusao.Repositorio.ObterParaMutacaoAsync(envio.ProcessoId))!;
         await using EnvioDoDocumentoAPublicar confirmador = envio.EmNovoContexto(_db);
-        Task<Result<DocumentoAPublicarDto>> confirmacao = confirmador.ConfirmarNaTransacaoAsync(documentoId);
+        Task<Result<DocumentoAPublicarDto>> confirmacao = confirmador.ConfirmarNaTransacaoAsync(documentoId, envio.ETag(documentoId));
         await SessaoEsperandoBloqueio.AguardarAsync(_db, "FOR SHARE");
 
         await ExcluirRascunhoEDocumentosAsync(exclusao, rascunho);
@@ -104,23 +97,18 @@ public sealed class ConfirmacaoDoDocumentoDoRascunhoConcorrenciaIntegrationTests
     [Fact(DisplayName = "A confirmação bloqueia o rascunho antes de tocar o documento: rascunho, depois documento")]
     public async Task OrdemDosBloqueios_RascunhoAntesDoDocumento()
     {
-        await using EnvioDoDocumentoAPublicar envio = await EnvioDoDocumentoAPublicar.NovoDeRascunhoAsync(_db, _storage);
+        await _storage.PrepararAsync();
+        await using EnvioDoDocumentoAPublicar envio = await EnvioDoDocumentoAPublicar.NovoDeRascunhoAsync(_db, _storage.Verificados);
         Guid documentoId = (await envio.IniciarEEnviarAsync(ConteudoPdf)).DocumentoAPublicarId;
         await using TransacaoQueRetemBloqueios retida = await TransacaoQueRetemBloqueios.IniciarAsync(_db);
         await retida.Repositorio.ObterParaMutacaoAsync(envio.ProcessoId);
         await using EnvioDoDocumentoAPublicar confirmador = envio.EmNovoContexto(_db);
-        Task<Result<DocumentoAPublicarDto>> confirmacao = confirmador.ConfirmarNaTransacaoAsync(documentoId);
+        Task<Result<DocumentoAPublicarDto>> confirmacao = confirmador.ConfirmarNaTransacaoAsync(documentoId, envio.ETag(documentoId));
         await SessaoEsperandoBloqueio.AguardarAsync(_db, "FOR SHARE");
 
         await DocumentoDeveEstarPendenteESemBloqueioAsync(documentoId);
 
         await retida.ConfirmarAsync();
-        (await confirmacao).IsSuccess.Should().BeTrue();
-    }
-
-    private static async Task LiberarEConfirmarAsync(ArmazenamentoQuePausaAntesDeGravarACopia retido, Task<Result<DocumentoAPublicarDto>> confirmacao)
-    {
-        retido.Liberar();
         (await confirmacao).IsSuccess.Should().BeTrue();
     }
 

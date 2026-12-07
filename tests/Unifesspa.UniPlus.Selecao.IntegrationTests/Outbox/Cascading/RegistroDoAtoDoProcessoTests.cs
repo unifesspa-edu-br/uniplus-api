@@ -238,7 +238,7 @@ public sealed class RegistroDoAtoDoProcessoTests
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
             processoId, Domain.Enums.FinalidadeDoDocumento.DocumentoDeAto, "aviso.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        documento.Confirmar(1024, new string('d', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, new string('d', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
         db.DocumentosAPublicar.Add(documento);
         await db.SaveChangesAsync();
         return documento.Id;

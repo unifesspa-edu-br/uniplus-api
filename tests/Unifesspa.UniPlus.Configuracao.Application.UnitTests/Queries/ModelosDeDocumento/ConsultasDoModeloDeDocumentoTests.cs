@@ -30,7 +30,7 @@ public sealed class ConsultasDoModeloDeDocumentoTests
     }
 
     [Fact]
-    public async Task Obter_ArquivosEmTresSituacoes_RetornaNaoRetirados()
+    public async Task Obter_ArquivosEmVariasSituacoes_OmitePendentesERetirados()
     {
         TipoDocumento tipo = CriarTipo();
         ModeloDeDocumento modelo = CriarModelo(tipo.Id);
@@ -39,7 +39,7 @@ public sealed class ConsultasDoModeloDeDocumentoTests
         PrepararTipo(tipo);
         _repository.ObterPorIdParaLeituraAsync(modelo.Id, default).Returns(modelo);
         Result<ModeloDeDocumentoDoCadastroDto> resultado = await ObterModeloDeDocumentoQueryHandler.Handle(new(modelo.Id), _repository, default);
-        resultado.Value!.Arquivos.Select(a => a.Situacao.Codigo).Should().BeEquivalentTo("CONFIRMADO", "PENDENTE", "EM_VERIFICACAO", "RECUSADO");
+        resultado.Value!.Arquivos.Select(a => a.Situacao.Codigo).Should().BeEquivalentTo("CONFIRMADO", "EM_VERIFICACAO", "RECUSADO", "REENVIO_NECESSARIO");
         resultado.Value.TipoDeDocumento.Codigo.Should().Be("RG");
         resultado.Value.Situacao.Codigo.Should().Be("INATIVO");
     }
@@ -57,7 +57,7 @@ public sealed class ConsultasDoModeloDeDocumentoTests
         ListarModelosDeDocumentoResult resultado = await ListarModelosDeDocumentoQueryHandler.Handle(
             new(filtro, "chave", modelo.Id, 10, PaginationDirection.Next), _repository, default);
         resultado.Items.Should().ContainSingle().Which.TipoDeDocumento.Codigo.Should().Be("RG");
-        resultado.Items[0].Arquivos.Select(a => a.Situacao.Codigo).Should().BeEquivalentTo("CONFIRMADO", "PENDENTE", "EM_VERIFICACAO", "RECUSADO");
+        resultado.Items[0].Arquivos.Select(a => a.Situacao.Codigo).Should().BeEquivalentTo("CONFIRMADO", "EM_VERIFICACAO", "RECUSADO", "REENVIO_NECESSARIO");
         resultado.Proximo.Should().Be(("proximo", modelo.Id));
     }
 
@@ -68,6 +68,9 @@ public sealed class ConsultasDoModeloDeDocumentoTests
         ArquivoDoModeloDeDocumento recusado = modelo.IniciarEnvio("ODT", "arquivo", Relogio, TimeSpan.FromMinutes(5)).Value!;
         modelo.EnviarParaVerificacao(recusado, "etag");
         modelo.RegistrarResultadoDaVerificacao(recusado.Id, MotivoDeRecusaDoArquivo.PdfComSenha);
+        ArquivoDoModeloDeDocumento reenvio = modelo.IniciarEnvio("DOCX", "arquivo", Relogio, TimeSpan.FromMinutes(5)).Value!;
+        modelo.EnviarParaVerificacao(reenvio, "etag");
+        modelo.RegistrarResultadoDaVerificacao(reenvio.Id);
     }
 
     private static TimeProvider CriarRelogio()

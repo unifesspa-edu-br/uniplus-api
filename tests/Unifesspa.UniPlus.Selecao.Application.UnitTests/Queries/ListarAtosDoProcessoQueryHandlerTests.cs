@@ -48,7 +48,7 @@ public sealed class ListarAtosDoProcessoQueryHandlerTests
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
             _processoId, finalidade, "documento.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        documento.Confirmar(2048, hash, TimeProvider.System).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(2048, hash, TimeProvider.System).IsSuccess.Should().BeTrue();
         return documento;
     }
 

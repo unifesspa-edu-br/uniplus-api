@@ -16,7 +16,7 @@ public sealed class RemocaoDeArquivosPendentesVencidos(
     {
         FonteDeEnviosPendentes[] fontes =
         [
-            new(documentosAPublicar, storage.RemoverAsync),
+            new(documentosAPublicar, static (_, _) => Task.CompletedTask),
             new(modelosDeDocumento, storage.RemoverAsync),
             new(documentosDaInscricao, static (_, _) => Task.CompletedTask),
         ];

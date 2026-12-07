@@ -34,6 +34,8 @@ internal sealed class CenarioDoDocumentoAPublicar
 
     public IDocumentoAPublicarRepository Documentos { get; } = Substitute.For<IDocumentoAPublicarRepository>();
 
+    public IArmazenamentoDosArquivosVerificados Verificados { get; } = Substitute.For<IArmazenamentoDosArquivosVerificados>();
+
     public IArquivoArmazenadoStorage Storage { get; } = Substitute.For<IArquivoArmazenadoStorage>();
 
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
@@ -63,7 +65,7 @@ internal sealed class CenarioDoDocumentoAPublicar
     {
         DocumentoAPublicar documento = Pendente(ProcessoId, tipoDeMidia);
         Documentos.ObterPorIdAsync(documento.Id, Arg.Any<CancellationToken>()).Returns(documento);
-        Documentos.TentarReivindicarConfirmacaoAsync(documento.Id, Arg.Any<CancellationToken>()).Returns(true);
+        Documentos.ObterParaConfirmacaoAsync(documento.Id, Arg.Any<CancellationToken>()).Returns(documento);
         return documento;
     }
 
@@ -81,15 +83,15 @@ internal sealed class CenarioDoDocumentoAPublicar
         Storage.AbrirLeituraAsync(chave, Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(_ => Abrir(conteudo));
     }
 
-    public Task<Result<DocumentoAPublicarDto>> ConfirmarAsync(Guid documentoId) =>
-        ConfirmarEnvioDoDocumentoAPublicarCommandHandler.Handle(
-            new ConfirmarEnvioDoDocumentoAPublicarCommand(ProcessoId, documentoId),
-            Bloqueio, Documentos, Storage, UnitOfWork, TimeProvider.System, CancellationToken.None);
+    public async Task<Result<DocumentoAPublicarDto>> ConfirmarAsync(Guid documentoId) =>
+        (await ConfirmarEnvioDoDocumentoAPublicarCommandHandler.Handle(
+            new ConfirmarEnvioDoDocumentoAPublicarCommand(ProcessoId, documentoId, "etag"),
+            Bloqueio, Documentos, UnitOfWork, CancellationToken.None)).Resposta;
 
     public Task<Result<IniciarEnvioDoDocumentoAPublicarDto>> IniciarAsync(string tipoDeMidia = TiposDeMidiaDeArquivo.Pdf) =>
         IniciarEnvioDoDocumentoAPublicarCommandHandler.Handle(
             new IniciarEnvioDoDocumentoAPublicarCommand(ProcessoId, FinalidadeDoDocumento.AnexoDoEdital.Codigo(), "Anexo I", tipoDeMidia),
-            Donos, Documentos, Storage, UnitOfWork, TimeProvider.System, CancellationToken.None);
+            Donos, Documentos, Verificados, UnitOfWork, TimeProvider.System, CancellationToken.None);
 
     private static Task<Stream> Abrir(byte[] conteudo) => Task.FromResult<Stream>(new MemoryStream(conteudo));
 }

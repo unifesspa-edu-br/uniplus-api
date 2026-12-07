@@ -215,7 +215,7 @@ public sealed class RecusasDoDocumentoEDoTipoDoAtoTests
             processoId, finalidade, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, Relogio, TimeSpan.FromMinutes(15)).Value!;
         if (confirmado)
         {
-            documento.Confirmar(1024, ProcessoSeletivoConformeBuilder.HashFixo, Relogio).IsSuccess.Should().BeTrue();
+            new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, ProcessoSeletivoConformeBuilder.HashFixo, Relogio).IsSuccess.Should().BeTrue();
         }
 
         IDocumentoAPublicarRepository repositorio = Substitute.For<IDocumentoAPublicarRepository>();

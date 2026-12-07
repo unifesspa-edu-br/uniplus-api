@@ -34,7 +34,7 @@ public sealed class IniciarEnvioDoDocumentoAPublicarCommandHandlerTests
     public async Task ComDono_CriaPendenteEDevolveUrl(string tipoDeMidia)
     {
         _cenario.Donos.DoProcessoAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns(Guid.CreateVersion7());
-        _cenario.Storage.GerarUrlUploadAsync(Arg.Any<string>(), tipoDeMidia, Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(UrlAssinada);
+        _cenario.Verificados.GerarUrlDeEnvioAsync(Arg.Any<string>(), tipoDeMidia, Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(UrlAssinada);
 
         Result<IniciarEnvioDoDocumentoAPublicarDto> resultado = await _cenario.IniciarAsync(tipoDeMidia);
 
@@ -48,7 +48,7 @@ public sealed class IniciarEnvioDoDocumentoAPublicarCommandHandlerTests
     public async Task ComDono_Grava()
     {
         _cenario.Donos.DoProcessoAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns(Guid.CreateVersion7());
-        _cenario.Storage.GerarUrlUploadAsync(default!, default!, default, default).ReturnsForAnyArgs(UrlAssinada);
+        _cenario.Verificados.GerarUrlDeEnvioAsync(default!, default!, default, default).ReturnsForAnyArgs(UrlAssinada);
 
         await _cenario.IniciarAsync();
 
@@ -71,7 +71,7 @@ public sealed class IniciarEnvioDoDocumentoAPublicarCommandHandlerTests
     public async Task FalhaAoGerarUrl_NaoPersiste()
     {
         _cenario.Donos.DoProcessoAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns(Guid.CreateVersion7());
-        _cenario.Storage.GerarUrlUploadAsync(default!, default!, default, default)
+        _cenario.Verificados.GerarUrlDeEnvioAsync(default!, default!, default, default)
             .ReturnsForAnyArgs<Task<string>>(_ => throw new InvalidOperationException("Armazenamento indisponível (simulado)"));
 
         Func<Task> iniciar = () => _cenario.IniciarAsync();

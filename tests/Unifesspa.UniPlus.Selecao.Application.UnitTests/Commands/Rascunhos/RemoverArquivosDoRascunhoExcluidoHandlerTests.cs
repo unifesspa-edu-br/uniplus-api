@@ -10,17 +10,20 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
 
 public sealed class RemoverArquivosDoRascunhoExcluidoHandlerTests
 {
-    private static readonly RemoverArquivosDoRascunhoExcluido Mensagem = new(["chave-de-envio", "chave-definitiva", "outra-chave"]);
+    private static readonly RemoverArquivosDoRascunhoExcluido Mensagem = new(["chave-definitiva", "outra-chave"], ["modelo"]);
 
-    private readonly IArquivoArmazenadoStorage _storage = Substitute.For<IArquivoArmazenadoStorage>();
+    private readonly IArmazenamentoDosArquivosVerificados _storage = Substitute.For<IArmazenamentoDosArquivosVerificados>();
 
-    private Task Entregar() => RemoverArquivosDoRascunhoExcluidoHandler.Handle(Mensagem, _storage, CancellationToken.None);
+    private readonly IArquivoArmazenadoStorage _modelos = Substitute.For<IArquivoArmazenadoStorage>();
+
+    private Task Entregar() => RemoverArquivosDoRascunhoExcluidoHandler.Handle(Mensagem, _storage, _modelos, CancellationToken.None);
 
     [Fact(DisplayName = "Remove do armazenamento todas as chaves da mensagem")]
     public async Task RemoveTodasAsChaves()
     {
         await Entregar();
 
+        await _modelos.Received(1).RemoverAsync("modelo", Arg.Any<CancellationToken>());
         foreach (string chave in Mensagem.Chaves)
         {
             await _storage.Received(1).RemoverAsync(chave, Arg.Any<CancellationToken>());
@@ -34,7 +37,7 @@ public sealed class RemoverArquivosDoRascunhoExcluidoHandlerTests
 
         await Entregar();
 
-        await _storage.Received(2).RemoverAsync("chave-de-envio", Arg.Any<CancellationToken>());
+        await _storage.Received(2).RemoverAsync("chave-definitiva", Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "A falha do armazenamento propaga para a retentativa e a seguinte remove o que restou")]
@@ -54,8 +57,8 @@ public sealed class RemoverArquivosDoRascunhoExcluidoHandlerTests
     [Fact(DisplayName = "Os argumentos nulos são recusados")]
     public async Task ArgumentosNulos_Lancam()
     {
-        Func<Task> semStorage = () => RemoverArquivosDoRascunhoExcluidoHandler.Handle(Mensagem, null!, CancellationToken.None);
-        Func<Task> semMensagem = () => RemoverArquivosDoRascunhoExcluidoHandler.Handle(null!, _storage, CancellationToken.None);
+        Func<Task> semStorage = () => RemoverArquivosDoRascunhoExcluidoHandler.Handle(Mensagem, null!, _modelos, CancellationToken.None);
+        Func<Task> semMensagem = () => RemoverArquivosDoRascunhoExcluidoHandler.Handle(null!, _storage, _modelos, CancellationToken.None);
 
         await semStorage.Should().ThrowAsync<ArgumentNullException>();
         await semMensagem.Should().ThrowAsync<ArgumentNullException>();

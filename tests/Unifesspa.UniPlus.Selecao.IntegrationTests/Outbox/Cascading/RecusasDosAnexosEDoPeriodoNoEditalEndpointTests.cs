@@ -140,7 +140,7 @@ public sealed class RecusasDosAnexosEDoPeriodoNoEditalEndpointTests
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         DocumentoAPublicar anexo = DocumentoAPublicar.IniciarPendente(
             processoId, FinalidadeDoDocumento.AnexoDoEdital, "quadro.pdf", TiposDeMidiaDeArquivo.Pdf, Relogio, TimeSpan.FromMinutes(15)).Value!;
-        anexo.Confirmar(2048, string.Concat(Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N")), Relogio).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(anexo).Confirmar(2048, string.Concat(Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N")), Relogio).IsSuccess.Should().BeTrue();
         await db.DocumentosAPublicar.AddAsync(anexo);
         await db.SaveChangesAsync();
 

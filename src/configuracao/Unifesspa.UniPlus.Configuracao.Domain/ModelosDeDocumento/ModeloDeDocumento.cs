@@ -82,9 +82,7 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
         ArgumentNullException.ThrowIfNull(arquivo);
         List<FieldError> erros = [];
         string? normalizado = ETagDoArmazenamento.Normalizar(etag);
-        if (normalizado is null) erros.Add(new("etag", Erro(
-            string.IsNullOrWhiteSpace(etag) ? CodigosDeValidacao.Obrigatorio : CodigosDeValidacao.Formato,
-            "Informe um ETag válido com até 200 caracteres.")));
+        if (normalizado is null) erros.Add(ETagDoArmazenamento.Recusa(etag));
         Result recusa = ConferirConfirmacao(arquivo);
         if (recusa.IsFailure) erros.AddRange(recusa.Errors);
         if (erros.Count > 0) return Result.ValidationFailure(erros);
@@ -141,6 +139,6 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
     }
 
     internal static DomainError StatusInvalido { get; } = Erro(ModeloDeDocumentoDoCadastroErrorCodes.StatusInvalidoParaConfirmacao, "Só um envio pendente pode ser confirmado. Este já foi confirmado ou retirado.");
-    private static DomainError FormatoJaExiste { get; } = Erro(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo, "Já existe arquivo neste formato confirmado ou em verificação.");
+    private static DomainError FormatoJaExiste { get; } = Erro(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo, MensagensDoModeloDeDocumento.FormatoJaExiste);
     private static DomainError Erro(string codigo, string mensagem) => new(codigo, mensagem);
 }

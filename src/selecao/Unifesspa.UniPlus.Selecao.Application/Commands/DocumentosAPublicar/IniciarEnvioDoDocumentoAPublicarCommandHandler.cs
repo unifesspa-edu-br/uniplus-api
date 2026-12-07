@@ -29,7 +29,7 @@ public static class IniciarEnvioDoDocumentoAPublicarCommandHandler
         IniciarEnvioDoDocumentoAPublicarCommand command,
         IUnidadeDonaDoProcesso donos,
         IDocumentoAPublicarRepository documentoAPublicarRepository,
-        IArquivoArmazenadoStorage storage,
+        IArmazenamentoDosArquivosVerificados storage,
         IUnitOfWork unitOfWork,
         TimeProvider clock,
         CancellationToken cancellationToken)
@@ -49,7 +49,7 @@ public static class IniciarEnvioDoDocumentoAPublicarCommandHandler
     private static async Task<Result<IniciarEnvioDoDocumentoAPublicarDto>> IniciarAsync(
         IniciarEnvioDoDocumentoAPublicarCommand command,
         IDocumentoAPublicarRepository documentoAPublicarRepository,
-        IArquivoArmazenadoStorage storage,
+        IArmazenamentoDosArquivosVerificados storage,
         IUnitOfWork unitOfWork,
         TimeProvider clock,
         CancellationToken cancellationToken)
@@ -65,14 +65,14 @@ public static class IniciarEnvioDoDocumentoAPublicarCommandHandler
     private static async Task<Result<IniciarEnvioDoDocumentoAPublicarDto>> GravarPendenteAsync(
         DocumentoAPublicar documento,
         IDocumentoAPublicarRepository documentoAPublicarRepository,
-        IArquivoArmazenadoStorage storage,
+        IArmazenamentoDosArquivosVerificados storage,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
         // A URL sai antes de persistir: se o armazenamento falhar, nada é gravado, e o retry com a
         // mesma Idempotency-Key não deixa um pendente órfão nem cria outro.
         string urlUpload = await storage
-            .GerarUrlUploadAsync(documento.ObjectKey, documento.TipoDeMidia, PrazosDoArquivoEnviado.Envio, cancellationToken)
+            .GerarUrlDeEnvioAsync(documento.ObjectKey, documento.TipoDeMidia, PrazosDoArquivoEnviado.Envio, cancellationToken)
             .ConfigureAwait(false);
 
         await documentoAPublicarRepository.AdicionarAsync(documento, cancellationToken).ConfigureAwait(false);

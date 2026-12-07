@@ -24,6 +24,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+using Unifesspa.UniPlus.Verificador.Contratos;
 
 /// <summary>
 /// Integração real (Testcontainers Postgres + MinIO) do fluxo completo do
@@ -38,13 +39,14 @@ public sealed class DocumentoAPublicarEnvioIntegrationTests : IClassFixture<Proc
     private static readonly byte[] ConteudoPdfValido = [.. "%PDF-1.7 conteúdo de teste — Uni+ #784"u8];
 
     private readonly ProcessoSeletivoDbFixture _dbFixture;
-    private readonly ArquivoArmazenadoStorageService _storage;
+    private readonly ArmazenamentoVerificadoDeTeste _storage;
 
     public DocumentoAPublicarEnvioIntegrationTests(ProcessoSeletivoDbFixture dbFixture, MinioContainerFixture minio)
     {
         ArgumentNullException.ThrowIfNull(dbFixture);
+        ArgumentNullException.ThrowIfNull(minio);
         _dbFixture = dbFixture;
-        _storage = new ArmazenamentoDeTesteNoMinio(minio, TestBucket).ArquivosArmazenados();
+        _storage = new ArmazenamentoVerificadoDeTeste(minio, TestBucket);
     }
 
     [Fact(DisplayName = "Fluxo completo: iniciar → PUT pre-assinado → confirmar → hash bate com sha256 local")]
@@ -56,6 +58,8 @@ public sealed class DocumentoAPublicarEnvioIntegrationTests : IClassFixture<Proc
         Result<DocumentoAPublicarDto> confirmar = await envio.ConfirmarAsync(iniciar.DocumentoAPublicarId);
 
         confirmar.IsSuccess.Should().BeTrue();
+        confirmar.Value!.Status.Codigo.Should().Be("EM_VERIFICACAO");
+        confirmar = Result<DocumentoAPublicarDto>.Success(await VerificarAsync(envio, iniciar.DocumentoAPublicarId, ConteudoPdfValido));
         confirmar.Value!.Status.Codigo.Should().Be("CONFIRMADO");
         confirmar.Value.TamanhoBytes.Should().Be(ConteudoPdfValido.Length);
         confirmar.Value.HashSha256.Should().Be(Convert.ToHexStringLower(SHA256.HashData(ConteudoPdfValido)));
@@ -75,6 +79,7 @@ public sealed class DocumentoAPublicarEnvioIntegrationTests : IClassFixture<Proc
 
         iniciar.ContentTypeExigido.Should().Be(tipoDeMidia);
         confirmar.IsSuccess.Should().BeTrue();
+        confirmar = Result<DocumentoAPublicarDto>.Success(await VerificarAsync(envio, iniciar.DocumentoAPublicarId, arquivo));
         confirmar.Value!.HashSha256.Should().Be(Convert.ToHexStringLower(SHA256.HashData(arquivo)));
         confirmar.Value.TipoDeMidia.Should().Be(tipoDeMidia);
         await ConferirCopiaGravadaComOTipoDeMidiaAsync(envio, iniciar.DocumentoAPublicarId, tipoDeMidia);
@@ -92,6 +97,7 @@ public sealed class DocumentoAPublicarEnvioIntegrationTests : IClassFixture<Proc
         await using EnvioDoDocumentoAPublicar envio = await NovoEnvioAsync();
         Guid documentoId = (await envio.IniciarEEnviarAsync(ConteudoPdfValido)).DocumentoAPublicarId;
         (await envio.ConfirmarAsync(documentoId)).IsSuccess.Should().BeTrue();
+        await VerificarAsync(envio, documentoId, ConteudoPdfValido);
 
         Result<AcessoDocumentoAPublicarDto> acesso = await envio.AcessarAsync(documentoId);
 
@@ -123,6 +129,7 @@ public sealed class DocumentoAPublicarEnvioIntegrationTests : IClassFixture<Proc
         IniciarEnvioDoDocumentoAPublicarDto iniciar = await envio.IniciarEEnviarAsync(ConteudoPdfValido);
         Result<DocumentoAPublicarDto> confirmar = await envio.ConfirmarAsync(iniciar.DocumentoAPublicarId);
         confirmar.IsSuccess.Should().BeTrue();
+        confirmar = Result<DocumentoAPublicarDto>.Success(await VerificarAsync(envio, iniciar.DocumentoAPublicarId, ConteudoPdfValido));
         DocumentoAPublicar confirmado = (await envio.Documentos.ObterPorIdAsync(iniciar.DocumentoAPublicarId, CancellationToken.None))!;
 
         await EnvioDoDocumentoAPublicar.EnviarAsync(iniciar.UrlUpload, [.. "%PDF-1.7 conteúdo trocado após a confirmação"u8]);
@@ -132,37 +139,33 @@ public sealed class DocumentoAPublicarEnvioIntegrationTests : IClassFixture<Proc
         Convert.ToHexStringLower(SHA256.HashData(copiaGravada)).Should().Be(confirmar.Value!.HashSha256);
     }
 
-    [Fact(DisplayName = "Confirmar sem upload prévio recusa (422 ObjetoNaoEncontrado)")]
-    public async Task Confirmar_SemUploadPrevio_Recusa()
+    [Fact(DisplayName = "Confirmar sem ETag recusa o envio")]
+    public async Task Confirmar_SemETag_Recusa()
     {
         await using EnvioDoDocumentoAPublicar envio = await NovoEnvioAsync();
-        IniciarEnvioDoDocumentoAPublicarDto iniciar = await envio.IniciarAsync();
-
-        Result<DocumentoAPublicarDto> confirmar = await envio.ConfirmarAsync(iniciar.DocumentoAPublicarId);
-
-        ConferirRecusa(confirmar, "DocumentoAPublicar.ObjetoNaoEncontrado");
+        Guid id = (await envio.IniciarAsync()).DocumentoAPublicarId;
+        Result<DocumentoAPublicarDto> resultado = await envio.ConfirmarAsync(id);
+        resultado.IsFailure.Should().BeTrue();
+        DocumentoAPublicar documento = (await envio.Documentos.ObterPorIdAsync(id, CancellationToken.None))!;
+        documento.Situacao.Should().Be(StatusArquivoEnviado.Pendente);
     }
 
-    [Fact(DisplayName = "Confirmar objeto sem assinatura PDF válida recusa (422 ConteudoDivergeDoFormato)")]
-    public async Task Confirmar_ObjetoSemAssinaturaPdf_Recusa()
+    [Theory(DisplayName = "O resultado do verificador recusa documento vazio ou de formato incompatível")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Verificador_ArquivoVazioOuFormatoInvalido_RegistraRecusa(bool vazio)
     {
         await using EnvioDoDocumentoAPublicar envio = await NovoEnvioAsync();
-        IniciarEnvioDoDocumentoAPublicarDto iniciar = await envio.IniciarEEnviarAsync([.. "não é um pdf de verdade"u8]);
-
-        Result<DocumentoAPublicarDto> confirmar = await envio.ConfirmarAsync(iniciar.DocumentoAPublicarId);
-
-        ConferirRecusa(confirmar, "DocumentoAPublicar.ConteudoDivergeDoFormato");
-    }
-
-    [Fact(DisplayName = "Confirmar objeto de 0 bytes recusa (422 ArquivoVazio, não 500 — Range GET não é satisfazível sobre objeto vazio)")]
-    public async Task Confirmar_ObjetoVazio_Recusa()
-    {
-        await using EnvioDoDocumentoAPublicar envio = await NovoEnvioAsync();
-        IniciarEnvioDoDocumentoAPublicarDto iniciar = await envio.IniciarEEnviarAsync([]);
-
-        Result<DocumentoAPublicarDto> confirmar = await envio.ConfirmarAsync(iniciar.DocumentoAPublicarId);
-
-        ConferirRecusa(confirmar, "DocumentoAPublicar.ArquivoVazio");
+        byte[] conteudo = vazio ? [] : [.. "não é um pdf de verdade"u8];
+        Guid id = (await envio.IniciarEEnviarAsync(conteudo)).DocumentoAPublicarId;
+        (await envio.ConfirmarAsync(id)).IsSuccess.Should().BeTrue();
+        ResultadoDaVerificacaoDeArquivo resultado = new(id, VeredictoDaVerificacao.Recusado,
+            MotivoDaRecusa.FormatoNaoCorresponde, null, null, null);
+        await new EnvioDoDocumentoParaVerificacaoDeTeste(envio.Context).RegistrarResultadoAsync(resultado);
+        DocumentoAPublicar documento = (await envio.Documentos.ObterPorIdAsync(id, CancellationToken.None))!;
+        documento.Situacao.Should().Be(StatusArquivoEnviado.Recusado);
+        documento.MotivoDaRecusa.Should().Be(MotivoDeRecusaDoArquivo.FormatoNaoCorresponde);
+        (await envio.AcessarAsync(id)).IsFailure.Should().BeTrue();
     }
 
     [Fact(DisplayName = "Confirmar um documento já confirmado recusa (imutabilidade — CA)")]
@@ -171,6 +174,7 @@ public sealed class DocumentoAPublicarEnvioIntegrationTests : IClassFixture<Proc
         await using EnvioDoDocumentoAPublicar envio = await NovoEnvioAsync();
         Guid documentoId = (await envio.IniciarEEnviarAsync(ConteudoPdfValido)).DocumentoAPublicarId;
         (await envio.ConfirmarAsync(documentoId)).IsSuccess.Should().BeTrue();
+        await VerificarAsync(envio, documentoId, ConteudoPdfValido);
 
         Result<DocumentoAPublicarDto> segundaConfirmacao = await envio.ConfirmarAsync(documentoId);
 
@@ -191,60 +195,28 @@ public sealed class DocumentoAPublicarEnvioIntegrationTests : IClassFixture<Proc
         doc1!.ObjectKey.Should().NotBe(doc2!.ObjectKey);
     }
 
-    [Fact(DisplayName = "Falha após reivindicação reverte para pendente e retry converge na mesma cópia gravada")]
-    public async Task Confirmar_FalhaAoSalvarCopia_ReverteEPermiteRetrySemOrfaos()
-    {
-        await using EnvioDoDocumentoAPublicar envio = await NovoEnvioAsync();
-        Guid documentoId = (await envio.IniciarEEnviarAsync(ConteudoPdfValido)).DocumentoAPublicarId;
-        await ConfirmarFalhandoAoSalvarACopiaAsync(envio, documentoId);
-        await using EnvioDoDocumentoAPublicar retentativa = envio.EmNovoContexto(_dbFixture);
-        string chaveDaCopia = $"selecao/documentos-a-publicar/{envio.ProcessoId:D}/{documentoId:D}/confirmado.pdf";
-        await ConferirPendenteComACopiaJaGravadaAsync(retentativa, documentoId, chaveDaCopia);
-
-        Result<DocumentoAPublicarDto> retry = await retentativa.ConfirmarAsync(documentoId);
-
-        retry.IsSuccess.Should().BeTrue();
-        retry.Value!.Status.Codigo.Should().Be("CONFIRMADO");
-        retry.Value.TamanhoBytes.Should().Be(ConteudoPdfValido.Length);
-        await ConferirCopiaGravadaIntegraAsync(retentativa, documentoId, chaveDaCopia);
-    }
-
-    [Fact(DisplayName = "Excluir o rascunho depois da falha entre a gravação da cópia e o commit leva também a chave da cópia")]
-    public async Task ExcluirRascunho_DepoisDaFalhaAoSalvarACopia_MensagemLevaAChaveDaCopia()
-    {
-        await using EnvioDoDocumentoAPublicar envio = await EnvioDoDocumentoAPublicar.NovoDeRascunhoAsync(_dbFixture, _storage);
-        Guid documentoId = (await envio.IniciarEEnviarAsync(ConteudoPdfValido)).DocumentoAPublicarId;
-        await ConfirmarFalhandoAoSalvarACopiaAsync(envio, documentoId);
-        DocumentoAPublicar pendente = await LerPendenteComACopiaGravadaNoArmazenamentoAsync(documentoId);
-        await using UniPlusDbContext excluidor = _dbFixture.CreateDbContext();
-
-        (Result resposta, IEnumerable<object> mensagens) = await new ExclusaoDoRascunhoDeTeste(excluidor).ExcluirNaTransacaoAsync(envio.ProcessoId);
-
-        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
-        mensagens.Should().ContainSingle().Which.Should().BeOfType<RemoverArquivosDoRascunhoExcluido>()
-            .Which.Chaves.Should().BeEquivalentTo([pendente.ObjectKey, pendente.ChaveDaCopiaGravada]);
-    }
-
     private static void ConferirRecusa(Result<DocumentoAPublicarDto> confirmar, string codigo)
     {
         confirmar.IsFailure.Should().BeTrue();
         confirmar.Error!.Code.Should().Be(codigo);
     }
 
-    private Task<EnvioDoDocumentoAPublicar> NovoEnvioAsync() => EnvioDoDocumentoAPublicar.NovoAsync(_dbFixture, _storage);
-
-    private async Task<DocumentoAPublicar> LerPendenteComACopiaGravadaNoArmazenamentoAsync(Guid documentoId)
+    private async Task<EnvioDoDocumentoAPublicar> NovoEnvioAsync()
     {
-        await using UniPlusDbContext leitura = _dbFixture.CreateDbContext();
-        DocumentoAPublicar pendente = await leitura.DocumentosAPublicar.AsNoTracking().SingleAsync(d => d.Id == documentoId);
-        pendente.Situacao.Should().Be(StatusArquivoEnviado.Pendente);
-        (await _storage.ObterInfoAsync(pendente.ChaveDaCopiaGravada, CancellationToken.None)).Should().NotBeNull();
-        return pendente;
+        await _storage.PrepararAsync();
+        return await EnvioDoDocumentoAPublicar.NovoAsync(_dbFixture, _storage.Verificados);
+    }
+
+    private async Task<DocumentoAPublicarDto> VerificarAsync(EnvioDoDocumentoAPublicar envio, Guid id, byte[] conteudo)
+    {
+        DocumentoAPublicar documento = (await envio.Documentos.ObterPorIdAsync(id, CancellationToken.None))!;
+        await _storage.GravarVerificadoAsync(documento.ChaveDaCopiaGravada, conteudo, documento.TipoDeMidia);
+        return await envio.RegistrarVerificadoAsync(id, conteudo);
     }
 
     private async Task<byte[]> LerCopiaGravadaAsync(string chave)
     {
-        await using Stream copia = await _storage.AbrirLeituraAsync(chave, DocumentoAPublicar.TamanhoMaximoBytes + 1, CancellationToken.None);
+        await using Stream copia = await _storage.LerAsync(chave);
         using MemoryStream buffer = new();
         await copia.CopyToAsync(buffer, CancellationToken.None);
         return buffer.ToArray();
@@ -253,34 +225,9 @@ public sealed class DocumentoAPublicarEnvioIntegrationTests : IClassFixture<Proc
     private async Task ConferirCopiaGravadaComOTipoDeMidiaAsync(EnvioDoDocumentoAPublicar envio, Guid documentoId, string tipoDeMidia)
     {
         DocumentoAPublicar gravado = await envio.Context.DocumentosAPublicar.AsNoTracking().SingleAsync(d => d.Id == documentoId);
-        InfoObjetoArmazenado? infoDaCopia = await _storage.ObterInfoAsync(gravado.ObjectKeyConfirmado!);
+        ObjetoMetadados? infoDaCopia = await _storage.ObterInfoAsync(gravado.ObjectKeyConfirmado!);
         infoDaCopia.Should().NotBeNull();
         infoDaCopia!.ContentType.Should().Be(tipoDeMidia);
     }
 
-    private async Task ConfirmarFalhandoAoSalvarACopiaAsync(EnvioDoDocumentoAPublicar envio, Guid documentoId)
-    {
-        await using IDbContextTransaction transacao = await envio.Context.Database.BeginTransactionAsync();
-
-        Func<Task> confirmar = () => envio.ConfirmarAsync(documentoId, new ArmazenamentoQueFalhaDepoisDeGravarACopia(_storage));
-
-        await confirmar.Should().ThrowAsync<InvalidOperationException>();
-        await transacao.RollbackAsync();
-    }
-
-    private async Task ConferirPendenteComACopiaJaGravadaAsync(EnvioDoDocumentoAPublicar envio, Guid documentoId, string chaveDaCopia)
-    {
-        DocumentoAPublicar documento = await envio.Context.DocumentosAPublicar.FirstAsync(d => d.Id == documentoId);
-        documento.Situacao.Should().Be(StatusArquivoEnviado.Pendente);
-        documento.HashSha256.Should().BeNull();
-        documento.ObjectKeyConfirmado.Should().BeNull();
-        (await _storage.ObterInfoAsync(chaveDaCopia, CancellationToken.None)).Should().NotBeNull();
-    }
-
-    private async Task ConferirCopiaGravadaIntegraAsync(EnvioDoDocumentoAPublicar envio, Guid documentoId, string chaveDaCopia)
-    {
-        DocumentoAPublicar confirmado = await envio.Context.DocumentosAPublicar.AsNoTracking().FirstAsync(d => d.Id == documentoId);
-        confirmado.ObjectKeyConfirmado.Should().Be(chaveDaCopia);
-        (await LerCopiaGravadaAsync(confirmado.ObjectKeyConfirmado!)).Should().Equal(ConteudoPdfValido);
-    }
 }

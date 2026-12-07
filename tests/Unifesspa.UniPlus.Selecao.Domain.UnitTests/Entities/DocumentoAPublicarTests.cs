@@ -1,8 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
-using System.IO.Compression;
-using System.Text;
-
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
@@ -11,17 +8,14 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
-using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// O documento que o processo envia para publicar: PDF, DOCX ou ODT, conferido pelo conteúdo e não
-/// pelo que o cliente declara, com o nome que a pessoa recebe no download. Confirmado, é imutável.
+/// O documento que o processo envia para publicar, com o nome que a pessoa recebe no download.
 /// </summary>
 public sealed class DocumentoAPublicarTests
 {
     private static readonly Guid ProcessoSeletivoId = Guid.CreateVersion7();
     private static readonly TimeProvider Relogio = TimeProvider.System;
-    private static readonly byte[] ConteudoPdfValido = [.. "%PDF-1.7 conteúdo qualquer"u8];
 
     [Fact]
     public void IniciarPendente_NomeComSubstitutoIsolado_RecusaNome()
@@ -105,7 +99,7 @@ public sealed class DocumentoAPublicarTests
     public void IniciarPendente_FormatoPeloTipoDeMidia(string tipoDeMidia, FormatoDeDocumento formato, string extensao)
     {
         DocumentoAPublicar documento = Pendente(tipoDeMidia);
-        documento.Confirmar(10, new string('a', 64), Relogio);
+        new DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(10, new string('a', 64), Relogio).IsSuccess.Should().BeTrue();
 
         documento.Formato.Should().Be(formato);
         documento.TipoDeMidia.Should().Be(tipoDeMidia);
@@ -162,17 +156,17 @@ public sealed class DocumentoAPublicarTests
         ]);
     }
 
-    [Fact(DisplayName = "Confirmar a partir de Pendente finaliza o documento como imutável")]
-    public void Confirmar_APartirDePendente_Finaliza()
+    [Fact(DisplayName = "O resultado da verificação confirma o documento")]
+    public void RegistrarVerificado_EmVerificacao_Finaliza()
     {
         DocumentoAPublicar documento = Pendente(TiposDeMidiaDeArquivo.Pdf);
 
-        Result resultado = documento.Confirmar(1024, "hash-sha256-fake", Relogio);
+        Result resultado = new DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, new string('a', 64), Relogio);
 
         resultado.IsSuccess.Should().BeTrue();
         documento.Situacao.Should().Be(StatusArquivoEnviado.Confirmado);
         documento.TamanhoBytes.Should().Be(1024);
-        documento.HashSha256.Should().Be("hash-sha256-fake");
+        documento.HashSha256.Should().Be(new string('a', 64));
         documento.ConfirmadoEm.Should().BeCloseTo(Relogio.GetUtcNow(), TimeSpan.FromSeconds(5));
     }
 
@@ -193,7 +187,7 @@ public sealed class DocumentoAPublicarTests
         DocumentoAPublicar documento = Pendente(TiposDeMidiaDeArquivo.Docx);
         string chaveCalculadaAntes = documento.ChaveDaCopiaGravada;
 
-        documento.Confirmar(1024, new string('a', 64), Relogio).IsSuccess.Should().BeTrue();
+        new DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, new string('a', 64), Relogio).IsSuccess.Should().BeTrue();
 
         documento.ObjectKeyConfirmado.Should().Be(chaveCalculadaAntes);
         documento.ChaveDaCopiaGravada.Should().Be(chaveCalculadaAntes);
@@ -203,116 +197,15 @@ public sealed class DocumentoAPublicarTests
     public void Confirmar_DocumentoJaConfirmado_Recusa()
     {
         DocumentoAPublicar documento = Pendente(TiposDeMidiaDeArquivo.Pdf);
-        documento.Confirmar(1024, "hash-original", Relogio);
+        new DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, new string('a', 64), Relogio).IsSuccess.Should().BeTrue();
 
-        Result resultado = documento.Confirmar(2048, "hash-novo", Relogio);
+        Result resultado = documento.EnviarParaVerificacao("outro-etag");
 
-        resultado.Error!.Code.Should().Be(DocumentoAPublicarErrorCodes.StatusInvalidoParaConfirmacao);
+        resultado.Errors.Should().ContainSingle(e => e.Error.Code == DocumentoAPublicarErrorCodes.StatusInvalidoParaConfirmacao);
         documento.TamanhoBytes.Should().Be(1024);
-        documento.HashSha256.Should().Be("hash-original");
-    }
-
-    [Theory(DisplayName = "PDF com a assinatura, DOCX e ODT de texto, cada um com o tipo de mídia do formato, são aceitos")]
-    [InlineData(TiposDeMidiaDeArquivo.Pdf)]
-    [InlineData(TiposDeMidiaDeArquivo.Docx)]
-    [InlineData(TiposDeMidiaDeArquivo.Odt)]
-    public void ValidarConteudo_ArquivoDoFormato_Aceita(string tipoDeMidia)
-    {
-        byte[] conteudo = ConteudoValido(tipoDeMidia);
-
-        Pendente(tipoDeMidia).ValidarConteudo(conteudo.Length, tipoDeMidia, conteudo).IsSuccess.Should().BeTrue();
-    }
-
-    [Fact(DisplayName = "O DOCX montado para os casos de XML malformado, com os dois XMLs válidos, é aceito")]
-    public void ValidarConteudo_DocxMontadoComXmlsValidos_Aceita()
-    {
-        byte[] conteudo = Docx(ContentTypesValido, RelsValido);
-
-        Pendente(TiposDeMidiaDeArquivo.Docx).ValidarConteudo(conteudo.Length, TiposDeMidiaDeArquivo.Docx, conteudo).IsSuccess.Should().BeTrue();
-    }
-
-    public static TheoryData<string, string, byte[], string> Recusados => new()
-    {
-        { TiposDeMidiaDeArquivo.Pdf, TiposDeMidiaDeArquivo.Pdf, [.. "não é um pdf de verdade"u8], DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
-        { TiposDeMidiaDeArquivo.Pdf, "image/png", ConteudoPdfValido, DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
-        { TiposDeMidiaDeArquivo.Docx, TiposDeMidiaDeArquivo.Docx, ArquivosDeModeloDeTeste.Pdf(), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
-        { TiposDeMidiaDeArquivo.Docx, TiposDeMidiaDeArquivo.Docx, ArquivosDeModeloDeTeste.PlanilhaComoDocx(), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
-        { TiposDeMidiaDeArquivo.Docx, TiposDeMidiaDeArquivo.Docx, DocxComContentTypesMalFormado(), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
-        { TiposDeMidiaDeArquivo.Docx, TiposDeMidiaDeArquivo.Docx, DocxComRelsMalFormado(), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
-        { TiposDeMidiaDeArquivo.Docx, TiposDeMidiaDeArquivo.Docx, ArquivosDeModeloDeTeste.DocxComMacro(), DocumentoAPublicarErrorCodes.ContemMacro },
-        { TiposDeMidiaDeArquivo.Odt, TiposDeMidiaDeArquivo.Odt, ArquivosDeModeloDeTeste.Docx(), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
-        { TiposDeMidiaDeArquivo.Odt, TiposDeMidiaDeArquivo.Odt, ArquivosDeModeloDeTeste.Odt("application/vnd.oasis.opendocument.spreadsheet"), DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato },
-        { TiposDeMidiaDeArquivo.Odt, TiposDeMidiaDeArquivo.Odt, ArquivosDeModeloDeTeste.Odt(entradaExtra: "Scripts/macro.py"), DocumentoAPublicarErrorCodes.ContemMacro },
-    };
-
-    [Theory(DisplayName = "PDF sem %PDF-, tipo de mídia que o objeto não declara, pacote que não é do formato, XML malformado e pacote com macro são recusados")]
-    [MemberData(nameof(Recusados))]
-    public void ValidarConteudo_ForaDoFormato_Recusa(string tipoDeMidiaDeclarado, string tipoDeMidiaDoObjeto, byte[] conteudo, string codigo)
-    {
-        ArgumentNullException.ThrowIfNull(conteudo);
-
-        Pendente(tipoDeMidiaDeclarado).ValidarConteudo(conteudo.Length, tipoDeMidiaDoObjeto, conteudo).Error!.Code.Should().Be(codigo);
-    }
-
-    [Theory(DisplayName = "O arquivo vazio é recusado em qualquer formato")]
-    [InlineData(TiposDeMidiaDeArquivo.Pdf)]
-    [InlineData(TiposDeMidiaDeArquivo.Docx)]
-    [InlineData(TiposDeMidiaDeArquivo.Odt)]
-    public void ValidarConteudo_ArquivoVazio_Recusa(string tipoDeMidia)
-    {
-        Pendente(tipoDeMidia).ValidarConteudo(0, tipoDeMidia, []).Error!.Code
-            .Should().Be(DocumentoAPublicarErrorCodes.ArquivoVazio);
-    }
-
-    [Fact(DisplayName = "O arquivo acima de 20 MB é recusado e o de exatamente 20 MB passa do tamanho")]
-    public void ValidarConteudo_Tamanho_LimiteDeVinteMegabytes()
-    {
-        DocumentoAPublicar documento = Pendente(TiposDeMidiaDeArquivo.Pdf);
-
-        documento.ValidarConteudo(DocumentoAPublicar.TamanhoMaximoBytes + 1, TiposDeMidiaDeArquivo.Pdf, ConteudoPdfValido).Error!.Code
-            .Should().Be(DocumentoAPublicarErrorCodes.TamanhoExcedido);
-        documento.ValidarConteudo(DocumentoAPublicar.TamanhoMaximoBytes, TiposDeMidiaDeArquivo.Pdf, ConteudoPdfValido).IsSuccess
-            .Should().BeTrue();
+        documento.HashSha256.Should().Be(new string('a', 64));
     }
 
     private static DocumentoAPublicar Pendente(string tipoDeMidia) =>
         DocumentoAPublicar.IniciarPendente(ProcessoSeletivoId, FinalidadeDoDocumento.AnexoDoEdital, "anexo", tipoDeMidia, Relogio, TimeSpan.FromMinutes(15)).Value!;
-
-    private static byte[] ConteudoValido(string tipoDeMidia) => tipoDeMidia switch
-    {
-        TiposDeMidiaDeArquivo.Docx => ArquivosDeModeloDeTeste.Docx(),
-        TiposDeMidiaDeArquivo.Odt => ArquivosDeModeloDeTeste.Odt(),
-        _ => ConteudoPdfValido,
-    };
-
-    /// <summary>
-    /// Um DOCX completo — <c>_rels/.rels</c> aponta para <c>word/document.xml</c>, que existe — em
-    /// que só o <c>[Content_Types].xml</c> não é XML bem formado: a recusa só pode vir da leitura
-    /// do XML, e não da falta de uma parte.
-    /// </summary>
-    private static byte[] DocxComContentTypesMalFormado() => Docx(contentTypes: "<Types><Override", rels: RelsValido);
-
-    /// <summary>O caso simétrico: o <c>[Content_Types].xml</c> é válido e o <c>_rels/.rels</c> não.</summary>
-    private static byte[] DocxComRelsMalFormado() => Docx(contentTypes: ContentTypesValido, rels: "<Relationships><Relationship");
-
-    private const string RelsValido =
-        """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>""";
-
-    private const string ContentTypesValido =
-        """<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>""";
-
-    private static byte[] Docx(string contentTypes, string rels)
-    {
-        using MemoryStream saida = new();
-        using (ZipArchive pacote = new(saida, ZipArchiveMode.Create, leaveOpen: true))
-        {
-            foreach ((string nome, string conteudo) in new[] { ("[Content_Types].xml", contentTypes), ("_rels/.rels", rels), ("word/document.xml", "<document/>") })
-            {
-                using StreamWriter escritor = new(pacote.CreateEntry(nome).Open(), Encoding.UTF8);
-                escritor.Write(conteudo);
-            }
-        }
-
-        return saida.ToArray();
-    }
 }

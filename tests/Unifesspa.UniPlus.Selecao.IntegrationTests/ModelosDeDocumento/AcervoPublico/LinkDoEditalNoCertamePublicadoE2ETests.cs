@@ -12,52 +12,34 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-using Unifesspa.UniPlus.Application.Abstractions.Storage;
 using Unifesspa.UniPlus.ArquivosEnviados;
-using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
-using Unifesspa.UniPlus.Regras.Enums;
-using Unifesspa.UniPlus.Regras.Formularios;
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.Services;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>
-/// O edital e o modelo baixados pelo candidato, de ponta a ponta: o edital é publicado pela API, o
-/// ato é registrado pela fila, a divulgação copia os dois documentos para o acervo, e o link que o
-/// contrato público do certame divulga devolve, a quem não tem credencial nenhuma, o arquivo que o
-/// edital congelou.
-/// </summary>
+/// <summary>O edital publicado é baixado anonimamente pelo link do certame.</summary>
 [Collection(AcervoPublicoE2ECollection.Name)]
-public sealed class LinkDoModeloNoCertamePublicadoE2ETests(AcervoPublicoE2EFixture fixture)
+public sealed class LinkDoEditalNoCertamePublicadoE2ETests(AcervoPublicoE2EFixture fixture)
 {
-    /// <summary>O conteúdo da cópia selada do documento do edital, como a confirmação do envio a deixa.</summary>
     private static readonly byte[] PdfDoEdital = "%PDF-1.4\n% edital\n%%EOF\n"u8.ToArray();
 
-    [Fact(DisplayName = "Publicado o edital, os links do edital e do modelo no certame público baixam anonimamente os arquivos")]
-    public async Task LinkDoModelo_BaixaAnonimamenteOArquivoCongelado()
+    [Fact(DisplayName = "Publicado o edital, o link no certame público baixa anonimamente o arquivo")]
+    public async Task LinkDoEdital_BaixaAnonimamenteOArquivoPublicado()
     {
         AcervoPublicoApiFactory api = fixture.Factory;
         await TiposDeAtoSeeder.SemearAsync(api.Services);
-        byte[] odt = ArquivosDeModeloDeTeste.Odt();
-        string hash = Convert.ToHexStringLower(SHA256.HashData(odt));
-        (Guid processoId, Guid documentoEditalId) = await SemearProcessoComModeloAsync(api, odt, hash);
+        (Guid processoId, Guid documentoEditalId) = await SemearProcessoAsync(api, fixture.Armazenamento);
         using HttpClient client = api.CreateClient();
-
         await PublicarComSucessoAsync(client, processoId, documentoEditalId);
-
         await AtoNoRegistroCentral.LerAsync(api, await AtoDaVersaoAsync(api, processoId));
         using JsonDocument certame = await CertameDivulgadoAsync(client, processoId);
-        await ConferirDownloadsAsync(certame, hash);
+        await ConferirDownloadDoEditalAsync(certame);
     }
-
 
     private static async Task PublicarComSucessoAsync(HttpClient client, Guid processoId, Guid documentoEditalId)
     {
@@ -65,65 +47,35 @@ public sealed class LinkDoModeloNoCertamePublicadoE2ETests(AcervoPublicoE2EFixtu
         publicacao.StatusCode.Should().Be(HttpStatusCode.NoContent, await publicacao.Content.ReadAsStringAsync());
     }
 
-    private static async Task ConferirDownloadsAsync(JsonDocument certame, string hash)
+    private static async Task ConferirDownloadDoEditalAsync(JsonDocument certame)
     {
-        Uri urlDoModelo = new(certame.RootElement.GetProperty("documentosExigidos").EnumerateArray()
-            .Single().GetProperty("modelo").GetProperty("urlDownload").GetString()!);
-        Uri urlDoEdital = new(certame.RootElement.GetProperty("documentoEdital").GetProperty("urlDownload").GetString()!);
+        Uri url = new(certame.RootElement.GetProperty("documentoEdital").GetProperty("urlDownload").GetString()!);
         using HttpClient anonimo = new();
-        Convert.ToHexStringLower(SHA256.HashData(await anonimo.GetByteArrayAsync(urlDoModelo))).Should().Be(hash);
-        (await anonimo.GetByteArrayAsync(urlDoEdital)).Should().Equal(PdfDoEdital);
+        (await anonimo.GetByteArrayAsync(url)).Should().Equal(PdfDoEdital);
     }
 
-    /// <summary>
-    /// O processo publicável com uma exigência que oferece um modelo confirmado — a cópia selada no
-    /// bucket privado, como a confirmação do envio a deixa.
-    /// </summary>
-    private static async Task<(Guid ProcessoId, Guid DocumentoEditalId)> SemearProcessoComModeloAsync(
-        AcervoPublicoApiFactory api, byte[] conteudo, string hash)
+    private static async Task<(Guid ProcessoId, Guid DocumentoEditalId)> SemearProcessoAsync(
+        AcervoPublicoApiFactory api, ArmazenamentoVerificadoDeTeste armazenamento)
     {
         await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        ModeloDeDocumento? modelo = null;
-
-        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel
-        {
-            Nome = $"PS com modelo no acervo {Guid.CreateVersion7()}",
-            Complementar = processo => modelo = OferecerModeloConfirmado(db, processo, conteudo, hash),
-        });
-        await SelarOsConteudosNoStorageAsync(scope.ServiceProvider, modelo!, documento, conteudo);
-
+        (ProcessoSeletivo processo, _) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db,
+            new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS com edital no acervo {Guid.CreateVersion7()}" });
+        DocumentoAPublicar documento = CriarEditalConfirmado(processo.Id);
+        db.DocumentosAPublicar.Add(documento);
+        await db.SaveChangesAsync();
+        await armazenamento.GravarVerificadoAsync(documento.ObjectKeyConfirmado!, PdfDoEdital, TiposDeMidiaDeArquivo.Pdf);
         return (processo.Id, documento.Id);
     }
 
-    private static async Task SelarOsConteudosNoStorageAsync(
-        IServiceProvider servicos, ModeloDeDocumento modelo, DocumentoAPublicar documento, byte[] conteudo)
+    private static DocumentoAPublicar CriarEditalConfirmado(Guid processoId)
     {
-        IArquivoArmazenadoStorage storage = servicos.GetRequiredService<IArquivoArmazenadoStorage>();
-        await storage.SalvarConteudoSeladoAsync(modelo.ObjectKeyConfirmado!, conteudo, modelo.ContentType);
-        await storage.SalvarConteudoSeladoAsync(documento.ObjectKeyConfirmado!, PdfDoEdital, TiposDeMidiaDeArquivo.Pdf);
+        DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processoId, FinalidadeDoDocumento.DocumentoDoEdital,
+            "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+        string hash = Convert.ToHexStringLower(SHA256.HashData(PdfDoEdital));
+        new DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(PdfDoEdital.Length, hash, TimeProvider.System).IsSuccess.Should().BeTrue();
+        return documento;
     }
-
-    private static ModeloDeDocumento OferecerModeloConfirmado(UniPlusDbContext db, ProcessoSeletivo processo, byte[] conteudo, string hash)
-    {
-        ModeloDeDocumento modelo = ModeloDeDocumento.IniciarPendente(
-            processo.Id, "Autodeclaração étnico-racial", "ODT", TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        modelo.Confirmar(conteudo.LongLength, hash, TimeProvider.System).IsSuccess.Should().BeTrue();
-        db.ModelosDeDocumento.Add(modelo);
-        processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaQueOfereceOModelo(processo, modelo), 0).Value!])
-            .IsSuccess.Should().BeTrue();
-
-        return modelo;
-    }
-
-    private static DocumentoExigido ExigenciaQueOfereceOModelo(ProcessoSeletivo processo, ModeloDeDocumento modelo) => DocumentoExigido.Criar(
-        Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("exigencia_autodeclaracao_etnico_racial").Value!,
-        new DocumentoExigidoDeclarado(new CopiaDoTipoDeDocumento(TipoDocumentoSeed.Itens[0].Id, "AUTODECLARACAO_ETNICO_RACIAL", "Autodeclaração étnico-racial", "PESSOAL", ProtecaoDoDocumentoDeTeste.Pessoal),
-            new MomentoDaExigencia(processo.CronogramaFases.Single().Id, null, FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Inscricao)),
-            new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []),
-            new IndeferimentoDoDocumento(true, null, [DocumentoExigidoBaseLegal.Criar("Res. Unifesspa 532/2021, art. 12", TipoAbrangencia.InternaNorma, StatusBaseLegal.Resolvido, null).Value!]),
-            RequisitosDoDocumentoDeTeste.Com(FormatosPermitidos.Criar(true, null).Value!, modelo: ModeloDaExigencia.Do(modelo).Value!),
-            null)).Value!;
 
     private static async Task<HttpResponseMessage> PublicarAsync(HttpClient client, Guid processoId, Guid documentoEditalId)
     {
@@ -172,7 +124,6 @@ public sealed class LinkDoModeloNoCertamePublicadoE2ETests(AcervoPublicoE2EFixtu
     /// O contrato público do certame, lido sem credencial. A divulgação chega pela fila depois do
     /// registro do ato, então o certame pode ainda responder 404 por alguns instantes.
     /// </summary>
-    /// <summary>O certame existe com a publicação, mas o endereço dos documentos só chega quando a cópia ao acervo termina.</summary>
     private static async Task<JsonDocument> CertameDivulgadoAsync(HttpClient client, Guid processoId)
     {
         DateTimeOffset limite = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(30);

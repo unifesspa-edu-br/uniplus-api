@@ -196,7 +196,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
             ProcessoDosDocumentos, FinalidadeDoDocumento.DocumentoDeAto, "lista.pdf", TiposDeMidiaDeArquivo.Pdf, new RelogioFixo(Agora), TimeSpan.FromMinutes(15)).Value!;
-        documento.Confirmar(2048, new string('c', 64), new RelogioFixo(Agora)).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(2048, new string('c', 64), new RelogioFixo(Agora)).IsSuccess.Should().BeTrue();
         return documento;
     }
 }

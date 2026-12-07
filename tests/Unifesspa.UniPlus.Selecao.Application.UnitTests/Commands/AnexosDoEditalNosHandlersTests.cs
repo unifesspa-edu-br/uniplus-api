@@ -197,7 +197,7 @@ public sealed class AnexosDoEditalNosHandlersTests
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
             processoId, FinalidadeDoDocumento.AnexoDoEdital, nome, tipoDeMidia, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        documento.Confirmar(tamanho, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(tamanho, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
         return documento;
     }
 

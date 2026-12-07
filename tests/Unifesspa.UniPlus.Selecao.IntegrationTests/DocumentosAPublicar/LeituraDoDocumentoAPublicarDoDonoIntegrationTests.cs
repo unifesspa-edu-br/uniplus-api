@@ -22,13 +22,13 @@ public sealed class LeituraDoDocumentoAPublicarDoDonoIntegrationTests : IClassFi
     private const string UrlAssinada = "http://armazenamento.local/confirmado.pdf?assinatura=abc";
 
     private readonly ProcessoSeletivoDbFixture _db;
-    private readonly IArquivoArmazenadoStorage _storage = Substitute.For<IArquivoArmazenadoStorage>();
+    private readonly IArmazenamentoDosArquivosVerificados _storage = Substitute.For<IArmazenamentoDosArquivosVerificados>();
 
     public LeituraDoDocumentoAPublicarDoDonoIntegrationTests(ProcessoSeletivoDbFixture db)
     {
         ArgumentNullException.ThrowIfNull(db);
         _db = db;
-        _storage.GerarUrlLeituraAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(UrlAssinada);
+        _storage.GerarUrlDeLeituraAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(UrlAssinada);
     }
 
     [Fact(DisplayName = "A lista do rascunho, que não tem linha de processo, traz os documentos dele")]
@@ -53,7 +53,7 @@ public sealed class LeituraDoDocumentoAPublicarDoDonoIntegrationTests : IClassFi
 
         acesso.IsSuccess.Should().BeTrue();
         acesso.Value!.Url.Should().Be(new Uri(UrlAssinada, UriKind.Absolute));
-        await _storage.Received(1).GerarUrlLeituraAsync(confirmado.ObjectKeyConfirmado!, Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
+        await _storage.Received(1).GerarUrlDeLeituraAsync(confirmado.ObjectKeyConfirmado!, confirmado.NomeArquivo, Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Sem processo nem rascunho com o identificador, a lista e o acesso recusam como inexistente")]
@@ -79,6 +79,6 @@ public sealed class LeituraDoDocumentoAPublicarDoDonoIntegrationTests : IClassFi
 
         lista.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
         acesso.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
-        await _storage.DidNotReceive().GerarUrlLeituraAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
+        await _storage.DidNotReceive().GerarUrlDeLeituraAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
     }
 }

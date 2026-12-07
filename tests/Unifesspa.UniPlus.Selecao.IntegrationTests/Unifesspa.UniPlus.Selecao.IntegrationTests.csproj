@@ -128,6 +128,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Shared/DocumentoAPublicarConfirmadoDeTeste.cs" Link="DocumentoAPublicarConfirmadoDeTeste.cs" />
     <Compile Include="../Shared/TipoAtoPublicadoDeTeste.cs" Link="TipoAtoPublicadoDeTeste.cs" />
   </ItemGroup>
 </Project>

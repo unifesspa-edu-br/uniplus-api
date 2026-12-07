@@ -120,7 +120,7 @@ public static class SelecaoInfrastructureRegistration
 
     private static void AddOpcoesDoModulo(this IServiceCollection services)
     {
-        services.AddOpcoesDosArquivosVerificados();
+        services.AddUniPlusArquivosVerificados();
         services.AddOpcoesDaTravaDoProcesso();
     }
 
@@ -143,7 +143,7 @@ public static class SelecaoInfrastructureRegistration
         // junto do storage.
         services.AddScoped<IAcervoPublico>(sp => new AcervoPublicoService(
             () => sp.GetRequiredService<IStorageService>(),
-            sp.GetRequiredService<IOptions<StorageOptions>>(),
+            sp.GetRequiredService<IOptions<ArquivosVerificadosOptions>>(),
             sp.GetRequiredService<IOptions<AcervoPublicoOptions>>()));
         services.AddSingleton<IEnderecoNoAcervoPublico, EnderecoNoAcervoPublico>();
     }

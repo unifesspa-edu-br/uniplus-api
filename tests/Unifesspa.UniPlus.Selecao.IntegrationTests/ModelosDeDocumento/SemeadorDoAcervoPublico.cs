@@ -210,7 +210,7 @@ internal sealed class SemeadorDoAcervoPublico(AcervoPublicoDeTeste acervo)
         Guid processoId, FinalidadeDoDocumento finalidade, string nome, string tipoDeMidia, byte[] conteudo)
     {
         DocumentoAPublicar documento = EnviosPendentesDeTeste.Documento(processoId, finalidade: finalidade, nomeArquivo: nome, tipoDeMidia: tipoDeMidia);
-        documento.Confirmar(conteudo.LongLength, HashDe(conteudo), TimeProvider.System).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(conteudo.LongLength, HashDe(conteudo), TimeProvider.System).IsSuccess.Should().BeTrue();
         await acervo.Storage().SalvarConteudoSeladoAsync(documento.ObjectKeyConfirmado!, conteudo, tipoDeMidia);
 
         await using UniPlusDbContext context = acervo.Db.CreateDbContext();
