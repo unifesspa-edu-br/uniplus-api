@@ -209,6 +209,38 @@
           }
         }
       },
+      "CorrecaoDoEventoResponse": {
+        "required": [
+          "atoId",
+          "titulo",
+          "natureza",
+          "documentoUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "atoId": {
+            "type": "string",
+            "description": "Identificador do ato que corrigiu a publica\u00E7\u00E3o; ele pode n\u00E3o estar na linha do tempo.",
+            "format": "uuid"
+          },
+          "titulo": {
+            "type": "string",
+            "description": "T\u00EDtulo do ato que corrigiu a publica\u00E7\u00E3o."
+          },
+          "natureza": {
+            "description": "Retifica\u00E7\u00E3o quando a corre\u00E7\u00E3o criou nova vers\u00E3o da configura\u00E7\u00E3o; errata nos demais casos.",
+            "$ref": "#/components/schemas/NaturezaDaCorrecao"
+          },
+          "documentoUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Endere\u00E7o do documento principal; nulo enquanto a c\u00F3pia ao acervo n\u00E3o terminou ou o ato n\u00E3o foi divulgado.",
+            "format": "uri"
+          }
+        }
+      },
       "DocumentoDoEventoResponse": {
         "required": [
           "papel",
@@ -294,8 +326,37 @@
             "items": {
               "$ref": "#/components/schemas/DocumentoDoEventoResponse"
             }
+          },
+          "corrigidaPor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Ato que corrigiu esta publica\u00E7\u00E3o, quando houver.",
+                "$ref": "#/components/schemas/CorrecaoDoEventoResponse"
+              }
+            ]
+          },
+          "substituidaPor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Ato que substituiu esta publica\u00E7\u00E3o ao public\u00E1-la novamente em novo ciclo; nunca indica errata.",
+                "$ref": "#/components/schemas/SubstituicaoDoEventoResponse"
+              }
+            ]
           }
         }
+      },
+      "NaturezaDaCorrecao": {
+        "enum": [
+          "retificacao",
+          "errata"
+        ],
+        "type": "string"
       },
       "PapelDoDocumento": {
         "enum": [
@@ -447,6 +508,39 @@
           "encerradas"
         ],
         "type": "string"
+      },
+      "SubstituicaoDoEventoResponse": {
+        "required": [
+          "atoId",
+          "titulo",
+          "data",
+          "documentoUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "atoId": {
+            "type": "string",
+            "description": "Identificador do ato que substituiu a publica\u00E7\u00E3o; ele pode n\u00E3o estar na linha do tempo.",
+            "format": "uuid"
+          },
+          "titulo": {
+            "type": "string",
+            "description": "T\u00EDtulo do ato que substituiu a publica\u00E7\u00E3o."
+          },
+          "data": {
+            "type": "string",
+            "description": "Data declarada no ato que substituiu a publica\u00E7\u00E3o.",
+            "format": "date"
+          },
+          "documentoUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Endere\u00E7o do documento principal; nulo enquanto a c\u00F3pia ao acervo n\u00E3o terminou ou o ato n\u00E3o foi divulgado.",
+            "format": "uri"
+          }
+        }
       },
       "TipoDoEventoResponse": {
         "required": [
