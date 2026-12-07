@@ -68,8 +68,8 @@ public sealed class ModelosPublicosPersistenceTests(ConfiguracaoDbFixture fixtur
         ModeloDeDocumentoAtivoView view = (await leitor.ListarAtivosComArquivoNoAcervoAsync(default)).Single(m => m.Id == modelo.Id);
         view.TipoDocumentoId.Should().Be(modelo.TipoDeDocumentoId);
         view.Nome.Should().Be(modelo.Nome);
-        view.Arquivos.Should().Equal(new ArquivoDoModeloNoAcervoView(pdf.Formato, 42, "hash", pdf.ChaveNoAcervoPublico),
-            new ArquivoDoModeloNoAcervoView(docx.Formato, 42, "hash", docx.ChaveNoAcervoPublico));
+        view.Arquivos.Should().Equal(new ArquivoDoModeloNoAcervoView(pdf.Formato, 42, new string('a', 64), pdf.ChaveNoAcervoPublico),
+            new ArquivoDoModeloNoAcervoView(docx.Formato, 42, new string('a', 64), docx.ChaveNoAcervoPublico));
         view.Arquivos.Should().NotContain(a => a.ChaveNoAcervoPublico == pendente.ChaveNoAcervoPublico);
     }
 
