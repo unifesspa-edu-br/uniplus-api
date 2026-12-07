@@ -56,7 +56,7 @@ internal static class AplicacaoDeModeloDeFormulario
     private static IReadOnlyList<FieldError> FormaParcial(ConfiguracaoDeclarada configuracao, FormularioProcesso existente,
         CopiaDeModeloDeFormulario copia, IReadOnlyList<PaginaDoFormulario?> paginas) =>
         [.. FormaDoCabecalho.ValidarTitulo(copia.Conteudo.Titulo),
-            .. RegrasDosFormularios.RecusasDeCadaPagina(configuracao, existente.Declarado.FaseId, existente.Declarado.Obrigatorio, paginas)];
+            .. RegrasDosFormularios.RecusasDaEstruturaDasPaginas(configuracao, existente.Declarado.FaseId, existente.Declarado.Obrigatorio, paginas)];
 
     private static void VincularAoFormulario(CopiaDeModeloDeFormulario copia, FormularioProcesso formulario)
     {

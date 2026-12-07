@@ -67,8 +67,6 @@ internal sealed record DadosDoFormulario(
         DeclaracaoDoFormulario declaracao = new(serveAInscricao, formulario.Obrigatorio ?? false);
         PaginaEstrutura?[] estruturas = [.. paginas.Select(static pagina => pagina.Pagina?.Estrutura)];
 
-        return paginas.All(static pagina => pagina.Pagina is not null)
-            ? EstruturaFormulario.ValidarPaginas(declaracao, [.. estruturas.OfType<PaginaEstrutura>()])
-            : EstruturaFormulario.ValidarCadaPagina(declaracao, estruturas);
+        return EstruturaFormulario.ValidarPaginasLidas(declaracao, estruturas);
     }
 }
