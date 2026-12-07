@@ -55,9 +55,11 @@ public sealed class GravacaoDosTermosComRecusasJuntasTests
         TermoExigidoInput termo = TermoComValorDesativado(cenario);
         TermoExigidoInput primeiro = termo with { Codigo = "PRIMEIRO", Ordem = null };
         Result resultado = await GravarNoCenarioAsync(cenario, "INEXISTENTE", [primeiro, termo with { Ordem = 1 }]);
-        resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].ordem");
-        resultado.Errors.Should().Contain(erro => erro.Field == "termos[1].regras" && erro.Error.Code == VinculoCatalogoErrorCodes.ValorDesativado);
-        resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].regras" && erro.Error.Code == VinculoCatalogoErrorCodes.ValorDesativado);
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("termos[0].ordem", CodigosDeValidacao.Obrigatorio),
+            ("termos[0].regras", VinculoCatalogoErrorCodes.ValorDesativado),
+            ("termos[1].regras", VinculoCatalogoErrorCodes.ValorDesativado),
+            (null, FormularioProcessoErrorCodes.NaoEncontrado));
     }
 
     [Fact]
@@ -66,9 +68,11 @@ public sealed class GravacaoDosTermosComRecusasJuntasTests
         CenarioDaAplicacaoDoModeloDeFormulario cenario = CenarioDosTermosDaConvocacao.Cenario();
         TermoExigidoInput termo = TermoComValorDesativado(cenario);
         Result resultado = await GravarNoCenarioAsync(cenario, "INEXISTENTE", [termo with { Regras = termo.Regras! with { Obrigatoriedade = null } }, termo with { Codigo = "OUTRO", Ordem = 1 }]);
-        resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].regras.obrigatoriedade");
-        resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].regras" && erro.Error.Code == VinculoCatalogoErrorCodes.ValorDesativado);
-        resultado.Errors.Should().Contain(erro => erro.Field == "termos[1].regras" && erro.Error.Code == VinculoCatalogoErrorCodes.ValorDesativado);
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("termos[0].regras.obrigatoriedade", TermoExigidoFormularioErrorCodes.ObrigatoriedadeInvalida),
+            ("termos[0].regras", VinculoCatalogoErrorCodes.ValorDesativado),
+            ("termos[1].regras", VinculoCatalogoErrorCodes.ValorDesativado),
+            (null, FormularioProcessoErrorCodes.NaoEncontrado));
     }
 
     [Fact]
