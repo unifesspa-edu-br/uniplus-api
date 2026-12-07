@@ -186,6 +186,6 @@ public sealed class RecusasDosAnexosEDoPeriodoNoEditalEndpointTests
         problema.RootElement.GetProperty("code").GetString().Should().Be(CodigoDaRepeticao);
         problema.RootElement.GetProperty("errors").EnumerateArray()
             .Select(static e => (e.GetProperty("field").GetString(), e.GetProperty("code").GetString()))
-            .Should().Equal(("anexos", CodigoDaRepeticao), ("periodoInscricaoFim", CodigoDoPeriodo));
+            .Should().Equal(("anexos[1].documentoId", CodigoDaRepeticao), ("periodoInscricaoFim", CodigoDoPeriodo));
     }
 }

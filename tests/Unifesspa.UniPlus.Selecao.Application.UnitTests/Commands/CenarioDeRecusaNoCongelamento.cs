@@ -206,5 +206,5 @@ internal sealed class CenarioDeRecusaNoCongelamento
         Servicos.TiposDeAto.ListarVigentesAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
             .Returns([]);
 
-    private void PedirUmAnexoQueNaoExiste() => _anexos = [new AnexoSolicitadoDoEdital(Guid.CreateVersion7(), null)];
+    private void PedirUmAnexoQueNaoExiste() => _anexos = [new AnexoSolicitadoDoEdital(Guid.CreateVersion7(), "Anexo")];
 }

@@ -61,14 +61,10 @@ public sealed record AnexoDoEdital(
 
     /// <summary>
     /// A recusa do nome para o documento, ou nula quando o nome é aceito: independe da finalidade e da confirmação dele, que
-    /// <see cref="Criar"/> recusa primeiro, e deixa quem confere o pedido apontar o nome inválido junto da recusa do documento.
+    /// <see cref="Criar"/> recusa primeiro. Sem documento, confere o que não depende da extensão do arquivo.
     /// </summary>
-    public static DomainError? RecusaDoNome(DocumentoAPublicar documento, string? nome)
-    {
-        ArgumentNullException.ThrowIfNull(documento);
-
-        return NomeDeArquivoEnviado.Normalizar(nome, documento.Extensao) is null ? NomeInvalido : null;
-    }
+    public static DomainError? RecusaDoNome(DocumentoAPublicar? documento, string? nome) =>
+        NomeDeArquivoEnviado.Normalizar(nome, documento?.Extensao ?? string.Empty) is null ? NomeInvalido : null;
 
     /// <summary>A recusa da quantidade, ou nula quando ela cabe no limite do edital.</summary>
     public static DomainError? RecusaDaQuantidade(int quantidade) =>
@@ -76,17 +72,30 @@ public sealed record AnexoDoEdital(
             ? new DomainError(AnexoDoEditalErrorCodes.QuantidadeExcedida, $"O edital aceita no máximo {QuantidadeMaxima} anexos.")
             : null;
 
+    /// <summary>As posições que repetem um documento de anexo anterior.</summary>
+    internal static IEnumerable<int> PosicoesRepetidas(IReadOnlyList<Guid?> documentos)
+    {
+        ArgumentNullException.ThrowIfNull(documentos);
+        HashSet<Guid> anteriores = [];
+        for (int posicao = 0; posicao < documentos.Count; posicao++)
+        {
+            if (documentos[posicao] is { } documento && !anteriores.Add(documento))
+            {
+                yield return posicao;
+            }
+        }
+    }
+
     /// <summary>
-    /// A recusa do mesmo documento duas vezes, ou do anexo que é o próprio documento principal do edital, ou nula. Vale para
-    /// os anexos aceitos: a decodificação do envelope e a conferência do pedido a usam.
+    /// A invariante dos dados do edital e da leitura do edital congelado: recusa identificador ou documento repetido e o anexo
+    /// igual ao documento principal.
     /// </summary>
     public static DomainError? RecusaDaRepeticao(IReadOnlyList<AnexoDoEdital> anexos, Guid documentoEditalId)
     {
         ArgumentNullException.ThrowIfNull(anexos);
-
         bool repetido = anexos.Select(static a => a.Id).Distinct().Count() != anexos.Count
-            || anexos.Select(static a => a.DocumentoId).Distinct().Count() != anexos.Count
-            || anexos.Any(a => a.DocumentoId == documentoEditalId);
+            || anexos.Any(a => a.DocumentoId == documentoEditalId)
+            || PosicoesRepetidas([.. anexos.Select(static a => (Guid?)a.DocumentoId)]).Any();
         return repetido ? DocumentoRepetido : null;
     }
 

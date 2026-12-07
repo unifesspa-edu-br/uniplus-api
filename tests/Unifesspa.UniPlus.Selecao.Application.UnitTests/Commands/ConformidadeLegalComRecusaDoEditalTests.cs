@@ -92,7 +92,7 @@ public sealed class ConformidadeLegalComRecusaDoEditalTests
         servicos.Repositorio.ObterVersaoAtualAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(vigente);
         (Result resposta, _) = await servicos.RetificarAsync(Retificacao(processo, pedidos, null, null));
 
-        Sequencia(resposta).Should().Equal((null, Insuficiente), ("anexos", AnexoDoEditalErrorCodes.Repetido));
+        Sequencia(resposta).Should().Equal((null, Insuficiente), ("anexos[1].documentoId", AnexoDoEditalErrorCodes.Repetido));
         resposta.Error!.Code.Should().Be(Insuficiente);
     }
 

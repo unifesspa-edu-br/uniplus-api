@@ -10,8 +10,6 @@ using Kernel.Results;
 
 using Services;
 
-using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
-
 /// <summary>
 /// O edital e o que a versão congela dos documentos: a classificação dos tipos de ato, os anexos e o período de
 /// inscrição, e a conformidade legal. As conferências acumulam; o edital só se monta sem recusa de anexo, de repetição nem de
@@ -53,8 +51,7 @@ public sealed class ConferenciaDosDocumentosDaOperacao(
             resolvido.Dados, conformidade?.Value, tipos, [.. conformidade?.Errors ?? []], resolvido.Recusas);
     }
 
-    // A quantidade, cada anexo, a repetição e o período são conferências independentes e somam. A repetição vale só para os anexos aceitos:
-    // o anexo recusado não entra nela. O período depende só do cronograma e do pedido. O edital só se monta sem nenhuma recusa e com período
+    // As recusas dos anexos e do período são independentes e somam. O edital só se monta sem nenhuma recusa e com período
     // resolvido; com a fase que define o período sem início ou sem fim, não há o que montar, e a recusa vem da conferência da configuração.
     // O documento do edital já foi conferido: o identificador vem dele, e não do pedido, que pode tê-lo ausente. O período resolvido segue
     // junto, ainda que o edital não se monte, porque a conformidade legal só precisa do início dele.
@@ -63,7 +60,7 @@ public sealed class ConferenciaDosDocumentosDaOperacao(
     {
         PeriodoDeInscricaoConferido periodo = ResolucaoDoPeriodoDeInscricao.Resolver(
             processo, edital.PeriodoInscricaoInicio, edital.PeriodoInscricaoFim);
-        FieldError[] recusas = [.. conferidos.Recusas, .. RecusaDaRepeticao(conferidos.Aceitos, documento.Id), .. periodo.Recusas];
+        FieldError[] recusas = [.. conferidos.Recusas, .. periodo.Recusas];
         if (recusas.Length > 0 || periodo.Periodo is not { } resolvido)
         {
             return new EditalResolvido(null, recusas, periodo.Periodo);
@@ -73,11 +70,6 @@ public sealed class ConferenciaDosDocumentosDaOperacao(
 
         return new EditalResolvido(dados.Value, dados.Errors, resolvido);
     }
-
-    private static IEnumerable<FieldError> RecusaDaRepeticao(IReadOnlyList<AnexoDoEdital> aceitos, Guid documentoEditalId) =>
-        AnexoDoEdital.RecusaDaRepeticao(aceitos, documentoEditalId) is { } recusa
-            ? [new FieldError(CamposDosAnexosDoEdital.Anexos, recusa)]
-            : [];
 
     private Task<Result<ResultadoConformidade>> AvaliarAsync(
         ProcessoSeletivo processo, string tipoProcessoCodigo, PeriodoDeInscricaoResolvido periodo, LeiturasDoCongelamento lidos, CancellationToken cancellationToken) =>

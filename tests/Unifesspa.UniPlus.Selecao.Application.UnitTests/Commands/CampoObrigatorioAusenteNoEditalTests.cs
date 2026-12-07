@@ -194,6 +194,19 @@ public sealed class CampoObrigatorioAusenteNoEditalTests
             ("anexos[0].documentoId", AnexoDoEditalErrorCodes.NaoEncontrado));
     }
 
+    [Fact(DisplayName = "Ato ausente e anexo sem documento não ocultam o nome inválido na retificação")]
+    public async Task AtoAusenteENomeInvalido_RecusaTodosOsCampos()
+    {
+        CenarioDeRecusaNoCongelamento cenario = Para(OperacaoQueCongela.Retificar);
+
+        (Result resposta, _) = await ExecutarAsync(cenario, OperacaoQueCongela.Retificar, Guid.CreateVersion7(), null, [new(null, "a/b")]);
+
+        Recusa(resposta).Should().Equal(
+            ("ato", CodigosDeValidacao.Obrigatorio),
+            ("anexos[0].documentoId", CodigosDeValidacao.Obrigatorio),
+            ("anexos[0].nome", AnexoDoEditalErrorCodes.NomeInvalido));
+    }
+
     private static (Guid? Documento, DadosDoAto? Ato) SemOCampo(string campo) => campo switch
     {
         "documentoEditalId" => (null, NovoAto()),

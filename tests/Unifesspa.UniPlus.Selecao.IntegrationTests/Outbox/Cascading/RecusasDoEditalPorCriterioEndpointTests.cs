@@ -74,7 +74,7 @@ public sealed class RecusasDoEditalPorCriterioEndpointTests(CascadingFixture fix
         abertura.StatusCode.Should().Be(HttpStatusCode.NoContent, await abertura.Content.ReadAsStringAsync());
         Anexo[] anexos = await SemearAnexosAsync(api, processo, 20);
         using HttpResponseMessage resposta = await EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(client, processo, Retificacao(documento, ComNomeInvalidoERepeticao(anexos)));
-        await ConferirAsync(resposta, [("anexos", Quantidade), ("anexos[1].nome", NomeInvalido), ("anexos", Repetido), ("periodoInscricaoFim", PeriodoInvalido)]);
+        await ConferirAsync(resposta, [("anexos", Quantidade), ("anexos[1].nome", NomeInvalido), ("anexos[20].documentoId", Repetido), ("periodoInscricaoFim", PeriodoInvalido)]);
         (await ContarVersoesAsync(api, processo)).Should().Be(1, "a recusa não deixou nada gravado");
     }
 
