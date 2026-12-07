@@ -129,8 +129,7 @@ aguardar_ato_registrado() {
     fail "o ato de abertura não foi registrado a tempo"
 }
 
-# Token da persona pelo admin-cli (ROPC). Um login por vez: logins paralelos da
-# mesma persona disparam o bloqueio por força bruta do Keycloak.
+# Token da persona pelo admin-cli (ROPC).
 token_da_persona() {
     curl -sS -X POST "$KC_URL/realms/$KC_REALM/protocol/openid-connect/token" \
         --data-urlencode "grant_type=password" --data-urlencode "client_id=admin-cli" \

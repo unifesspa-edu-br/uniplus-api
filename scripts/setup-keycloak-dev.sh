@@ -7,6 +7,7 @@
 # Etapas (cada uma idempotente, encapsulada em função):
 #   1. wait_for_keycloak                    — probe do realm endpoint
 #   2. obtain_admin_token                   — ROPC contra master realm
+#   2b. disable_brute_force_protection      — desliga a proteção no ambiente local
 #   3. configure_admin_cli_for_ropc         — uniplus-profile + lightweight off
 #                                             (libera smoke tests via curl)
 #   4. ensure_configuracao_web_client       — client OIDC do app Configuração
@@ -123,6 +124,13 @@ require() {
 auth()      { curl -sf -H "Authorization: Bearer $ADMIN_TOKEN" "$@"; }
 auth_json() { auth -H "Content-Type: application/json" "$@"; }
 
+is_local_keycloak_url() {
+    # Um endereço com usuario@host aponta para o host após o @.
+    [[ "$KC_URL" =~ ^http://(localhost|127\.0\.0\.1):[0-9]+(/.*)?$ ]] ||
+        { [[ "${AMBIENTE_LOCAL_DOCKER:-}" == true ]] &&
+            [[ "$KC_URL" =~ ^http://keycloak:[0-9]+(/.*)?$ ]]; }
+}
+
 # ---- Etapa 1 — Aguarda Keycloak responder ----------------------------------
 
 wait_for_keycloak() {
@@ -156,6 +164,22 @@ obtain_admin_token() {
 
     API="$KC_URL/admin/realms/$KC_REALM"
     ok "Admin token obtido"
+}
+
+# ---- Etapa 2b — Proteção contra força bruta no ambiente local -------------
+
+disable_brute_force_protection() {
+    if ! is_local_keycloak_url; then
+        warn "A proteção contra força bruta não foi alterada: o Keycloak não é local."
+        return
+    fi
+
+    log "Desligando a proteção contra força bruta no Keycloak local"
+    local current patched
+    current=$(auth "$API")
+    patched=$(jq '.bruteForceProtected = false' <<<"$current")
+    auth_json -X PUT "$API" -d "$patched" >/dev/null
+    ok "Proteção contra força bruta desligada"
 }
 
 # ---- Etapa 3 — admin-cli configurado para ROPC com claims completos --------
@@ -327,7 +351,7 @@ ensure_geo_m2m_client() {
     log "Garantindo client M2M '$GEO_M2M_CLIENT_ID' (conferência do endereço no Geo)"
 
     # Fora daqui o client é da infra, com o secret do Vault: o de dev não pode sobrescrevê-lo.
-    if [[ "$KC_URL" != http://localhost:* ]] && [[ "$KC_URL" != http://127.0.0.1:* ]] && ! { [[ "$KC_URL" == http://keycloak:* ]] && [[ "${AMBIENTE_LOCAL_DOCKER:-}" == true ]]; }; then
+    if ! is_local_keycloak_url; then
         warn "KC_URL não é localhost — client '$GEO_M2M_CLIENT_ID' não foi tocado."
         return
     fi
@@ -599,7 +623,7 @@ ensure_personas() {
 is_local_ldap_reachable() {
     # Só faz sentido em dev local; em HML, o LDAP institucional não é o
     # nosso openldap sintético.
-    [[ "$KC_URL" == http://localhost:* ]] || [[ "$KC_URL" == http://127.0.0.1:* ]] || { [[ "$KC_URL" == http://keycloak:* ]] && [[ "${AMBIENTE_LOCAL_DOCKER:-}" == true ]]; } || return 1
+    is_local_keycloak_url || return 1
 
     # Probe TCP via /dev/tcp do bash (não exige nc).
     (timeout 2 bash -c "</dev/tcp/$LDAP_PROBE_HOST/$LDAP_PROBE_PORT") 2>/dev/null
@@ -860,7 +884,7 @@ main() {
     # admin-cli (compartilhado com ficha_facil/sisplad em HML), sobrescreve
     # senhas dos 4 users de teste, configura LDAP federation contra OpenLDAP
     # sintético. Para HML/PRD use setup-cpf-matcher-flow.sh + setup-govbr-idp.sh.
-    if [[ "$KC_URL" != http://localhost:* ]] && [[ "$KC_URL" != http://127.0.0.1:* ]] && ! { [[ "$KC_URL" == http://keycloak:* ]] && [[ "${AMBIENTE_LOCAL_DOCKER:-}" == true ]]; }; then
+    if ! is_local_keycloak_url; then
         warn "setup-keycloak-dev.sh é DEV ONLY — KC_URL='$KC_URL' não é localhost."
         warn "Patches deste script (admin-cli, senhas de teste, LDAP) afetam realms"
         warn "compartilhados em HML/PRD. Para HML/PRD use:"
@@ -872,6 +896,7 @@ main() {
 
     wait_for_keycloak
     obtain_admin_token
+    disable_brute_force_protection
     configure_admin_cli_for_ropc
     ensure_configuracao_web_client
     ensure_geo_m2m_client
