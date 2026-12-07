@@ -114,11 +114,13 @@ public sealed class EntregaDaCopiaNaAtivacaoTests(EntregaDaCopiaFixture fixture)
     {
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        Guid tipo = TipoDocumentoDeTeste.Criar(db).Id;
-        ModeloDeDocumento modelo = ModeloDeDocumento.Cadastrar(new($"Modelo {Guid.NewGuid():D}", null, tipo)).Value!;
+        ModeloDeDocumento modelo = AcervoDosModelosDeTeste.Criar(db);
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio("PDF", "modelo.pdf", fixture.Factory.Relogio, TimeSpan.FromHours(1)).Value!;
-        if (confirmar) modelo.RegistrarConfirmacao(arquivo, 42, "hash", fixture.Factory.Relogio);
-        db.ModelosDeDocumentoDoCadastro.Add(modelo);
+        if (confirmar)
+        {
+            modelo.EnviarParaVerificacao(arquivo, "etag");
+            modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), fixture.Factory.Relogio.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
+        }
         await db.SaveChangesAsync();
         return (modelo.Id, arquivo.Id);
     }

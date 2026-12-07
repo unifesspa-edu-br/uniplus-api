@@ -1236,7 +1236,8 @@
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.12, )",
           "Unifesspa.UniPlus.ArquivosEnviados": "[1.0.0, )",
           "Unifesspa.UniPlus.Governance.Contracts": "[1.0.0, )",
-          "Unifesspa.UniPlus.Kernel": "[1.0.0, )"
+          "Unifesspa.UniPlus.Kernel": "[1.0.0, )",
+          "Unifesspa.UniPlus.Verificador.Contratos": "[1.0.0, )"
         }
       },
       "unifesspa.uniplus.arquivosenviados": {
@@ -1339,6 +1340,9 @@
         "dependencies": {
           "Unifesspa.UniPlus.Kernel": "[1.0.0, )"
         }
+      },
+      "unifesspa.uniplus.verificador.contratos": {
+        "type": "Project"
       },
       "Apache.Avro": {
         "type": "CentralTransitive",

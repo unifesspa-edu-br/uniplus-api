@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 public static class IniciarEnvioDeArquivoDoModeloCommandHandler
 {
     public static async Task<Result<EnvioDeArquivoDoModeloDto>> Handle(IniciarEnvioDeArquivoDoModeloCommand command,
-        IModeloDeDocumentoRepository repository, IArquivoArmazenadoStorage storage, IUnitOfWork unitOfWork,
+        IModeloDeDocumentoRepository repository, IArmazenamentoDosArquivosVerificados storage, IUnitOfWork unitOfWork,
         TimeProvider clock, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
@@ -26,9 +26,9 @@ public static class IniciarEnvioDeArquivoDoModeloCommandHandler
     }
 
     private static async Task<Result<EnvioDeArquivoDoModeloDto>> GravarAsync(ArquivoDoModeloDeDocumento arquivo,
-        IModeloDeDocumentoRepository repository, IArquivoArmazenadoStorage storage, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        IModeloDeDocumentoRepository repository, IArmazenamentoDosArquivosVerificados storage, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        string url = await storage.GerarUrlUploadAsync(arquivo.ObjectKey, arquivo.TipoDeMidia, PrazosDoArquivoEnviado.Envio, cancellationToken).ConfigureAwait(false);
+        string url = await storage.GerarUrlDeEnvioAsync(arquivo.ObjectKey, arquivo.TipoDeMidia, PrazosDoArquivoEnviado.Envio, cancellationToken).ConfigureAwait(false);
         await repository.AdicionarArquivoAsync(arquivo, cancellationToken).ConfigureAwait(false);
         return await SalvarAsync(arquivo, url, unitOfWork, cancellationToken).ConfigureAwait(false);
     }

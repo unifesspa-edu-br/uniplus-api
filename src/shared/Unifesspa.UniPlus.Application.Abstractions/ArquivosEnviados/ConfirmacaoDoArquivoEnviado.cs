@@ -23,29 +23,23 @@ public static class ConfirmacaoDoArquivoEnviado
     /// <c>SalvarAlteracoes</c>) em seguida.
     /// </summary>
     public static async Task<Result> ConfirmarAsync(
-        IArquivoEnviado arquivo,
-        long tamanhoMaximoBytes,
-        Recusas recusas,
-        IArquivoConfirmadoPeloServidorRepository repositorio,
-        IArquivoArmazenadoStorage storage,
-        TimeProvider clock,
-        CancellationToken cancellationToken)
+        IArquivoConferidoPelaApi arquivo, long tamanhoMaximoBytes, Recusas recusas,
+        IArquivoConfirmadoPeloServidorRepository repositorio, IArquivoArmazenadoStorage storage,
+        TimeProvider clock, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arquivo);
         ArgumentNullException.ThrowIfNull(recusas);
         ArgumentNullException.ThrowIfNull(repositorio);
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(clock);
-        ArquivoEnviadoLido lido = await LeituraDoArquivoEnviado
-            .LerAsync(storage, arquivo.ObjectKey, tamanhoMaximoBytes, cancellationToken).ConfigureAwait(false);
+        ArquivoEnviadoLido lido = await LeituraDoArquivoEnviado.LerAsync(storage, arquivo.ObjectKey, tamanhoMaximoBytes, cancellationToken).ConfigureAwait(false);
         Result validacao = ValidarLeitura(arquivo, lido, recusas);
-        return validacao.IsFailure
-            ? validacao
+        return validacao.IsFailure ? validacao
             : await ReivindicarEGravarAsync(arquivo, lido, recusas, repositorio, storage, clock, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> ReivindicarEGravarAsync(
-        IArquivoEnviado arquivo, ArquivoEnviadoLido lido, Recusas recusas, IArquivoConfirmadoPeloServidorRepository repositorio,
+        IArquivoConferidoPelaApi arquivo, ArquivoEnviadoLido lido, Recusas recusas, IArquivoConfirmadoPeloServidorRepository repositorio,
         IArquivoArmazenadoStorage storage, TimeProvider clock, CancellationToken cancellationToken)
     {
         string hashSha256 = Convert.ToHexStringLower(SHA256.HashData(lido.Conteudo));
@@ -60,7 +54,7 @@ public static class ConfirmacaoDoArquivoEnviado
         return Result.Success();
     }
 
-    private static Result ValidarLeitura(IArquivoEnviado arquivo, ArquivoEnviadoLido lido, Recusas recusas)
+    private static Result ValidarLeitura(IArquivoConferidoPelaApi arquivo, ArquivoEnviadoLido lido, Recusas recusas)
     {
         if (lido.Situacao == SituacaoDoArquivoEnviado.Ausente)
         {
@@ -75,7 +69,7 @@ public static class ConfirmacaoDoArquivoEnviado
         return arquivo.ValidarConteudo(lido.Conteudo.LongLength, lido.ContentType, lido.Conteudo);
     }
 
-    private static void Confirmar(IArquivoEnviado arquivo, ArquivoEnviadoLido lido, string hashSha256, TimeProvider clock)
+    private static void Confirmar(IArquivoConferidoPelaApi arquivo, ArquivoEnviadoLido lido, string hashSha256, TimeProvider clock)
     {
         Result confirmacao = arquivo.Confirmar(lido.Conteudo.LongLength, hashSha256, clock);
         if (confirmacao.IsFailure)

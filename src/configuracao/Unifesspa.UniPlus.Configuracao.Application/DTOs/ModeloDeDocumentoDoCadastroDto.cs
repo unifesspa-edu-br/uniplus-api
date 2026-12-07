@@ -10,4 +10,9 @@ public sealed record ModeloDeDocumentoDoCadastroDto(Guid Id, string Nome, string
 public sealed record TipoDoModeloDto(Guid Id, string Codigo, string Nome);
 
 public sealed record ArquivoDoModeloDto(Guid Id, CodigoComRotulo<FormatoDoArquivoDoModelo> Formato,
-    string NomeArquivo, long? TamanhoBytes, DateTimeOffset? ConfirmadoEm);
+    string NomeArquivo, long? TamanhoBytes, DateTimeOffset? ConfirmadoEm)
+{
+    public required CodigoComRotulo<SituacaoDoArquivoDoModelo> Situacao { get; init; }
+    public string? MotivoDaRecusa { get; init; }
+    public string? Mensagem { get; init; }
+}

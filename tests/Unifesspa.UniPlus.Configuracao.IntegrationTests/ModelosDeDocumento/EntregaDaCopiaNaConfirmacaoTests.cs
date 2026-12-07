@@ -2,35 +2,35 @@ namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.ModelosDeDocumento;
 
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 using AwesomeAssertions;
 
 using Microsoft.Extensions.DependencyInjection;
 
-using NSubstitute;
-
-using Unifesspa.UniPlus.Application.Abstractions.Storage;
 using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Verificador.Contratos;
+
+using Wolverine;
 
 [Collection(EntregaDaCopia.Name)]
 public sealed class EntregaDaCopiaNaConfirmacaoTests(EntregaDaCopiaFixture fixture)
 {
     private const string Conta = "modelo.confirmacao.teste";
-    private static readonly byte[] Pdf = "%PDF-1.4\n%%EOF\n"u8.ToArray();
 
     [Fact]
     public async Task Confirmar_ModeloAtivo_EntregaMensagemAoConsumidor()
     {
         using IDisposable instante = fixture.Factory.Relogio.CongelarEm(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
         (Guid modelo, ArquivoDoModeloDeDocumento arquivo) = await SemearAsync();
-        PrepararStorage(arquivo);
         using HttpResponseMessage resposta = await ConfirmarAsync(modelo, arquivo.Id);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        await EnviarResultadoAsync(arquivo.Id);
         await fixture.Factory.Acervo.AguardarAsync(arquivo.Id);
     }
 
@@ -38,23 +38,28 @@ public sealed class EntregaDaCopiaNaConfirmacaoTests(EntregaDaCopiaFixture fixtu
     {
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        Guid tipo = TipoDocumentoDeTeste.Criar(db).Id;
-        ModeloDeDocumento modelo = ModeloDeDocumento.Cadastrar(new($"Modelo {Guid.NewGuid():D}", null, tipo)).Value!;
-        ArquivoDoModeloDeDocumento anterior = modelo.IniciarEnvio("DOCX", "anterior", fixture.Factory.Relogio, TimeSpan.Zero).Value!;
-        modelo.RegistrarConfirmacao(anterior, 1, "hash", fixture.Factory.Relogio);
-        modelo.Ativar(fixture.Factory.Relogio);
-        modelo.ClearDomainEvents();
+        ModeloDeDocumento modelo = AcervoDosModelosDeTeste.Criar(db);
+        Ativar(modelo);
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio("PDF", "modelo.pdf", fixture.Factory.Relogio, TimeSpan.FromHours(1)).Value!;
-        db.ModelosDeDocumentoDoCadastro.Add(modelo);
         await db.SaveChangesAsync();
         return (modelo.Id, arquivo);
     }
 
-    private void PrepararStorage(ArquivoDoModeloDeDocumento arquivo)
+    private void Ativar(ModeloDeDocumento modelo)
     {
-        IArquivoArmazenadoStorage storage = fixture.Factory.Storage;
-        storage.ObterInfoAsync(arquivo.ObjectKey, Arg.Any<CancellationToken>()).Returns(new InfoObjetoArmazenado(Pdf.Length, arquivo.TipoDeMidia));
-        storage.AbrirLeituraAsync(arquivo.ObjectKey, Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(_ => new MemoryStream(Pdf));
+        ArquivoDoModeloDeDocumento anterior = modelo.IniciarEnvio("DOCX", "anterior", fixture.Factory.Relogio, TimeSpan.Zero).Value!;
+        modelo.EnviarParaVerificacao(anterior, "etag");
+        modelo.RegistrarResultadoDaVerificacao(anterior.Id, 1, new string('a', 64), fixture.Factory.Relogio.GetUtcNow(), anterior.ChaveDaCopiaGravada);
+        modelo.Ativar(fixture.Factory.Relogio);
+        modelo.ClearDomainEvents();
+    }
+
+    private async Task EnviarResultadoAsync(Guid arquivoId)
+    {
+        await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
+        ResultadoDaVerificacaoDeArquivo resultado = new(arquivoId, VeredictoDaVerificacao.Verificado,
+            MotivoDaRecusa.NaoSeAplica, new string('a', 64), 42, FormatoDoArquivo.Pdf);
+        await scope.ServiceProvider.GetRequiredService<IMessageBus>().EndpointFor(FilasDaVerificacao.ResultadosConfiguracao).SendAsync(resultado);
     }
 
     private async Task<HttpResponseMessage> ConfirmarAsync(Guid modelo, Guid arquivo)
@@ -62,6 +67,7 @@ public sealed class EntregaDaCopiaNaConfirmacaoTests(EntregaDaCopiaFixture fixtu
         await ConcessoesDeTeste.ConcederPermissoesAsync(fixture.Factory.Services, Conta, PermissaoConfiguracao.ModelosDocumentoManter.Codigo);
         using HttpClient client = fixture.Factory.CreateClient();
         using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri($"/api/configuracao/admin/modelos-documento/{modelo:D}/arquivos/{arquivo:D}/confirmacao", UriKind.Relative));
+        pedido.Content = JsonContent.Create(new { ETag = "etag" });
         pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
         pedido.Headers.Add(TestAuthHandler.UserIdHeader, Conta);
         pedido.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());

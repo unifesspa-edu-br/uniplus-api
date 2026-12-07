@@ -83,7 +83,7 @@ public sealed class ListarModelosPublicosTests
         resultado[0].Descricao.Should().Be("Descrição");
         resultado[0].Arquivos.Select(a => a.Formato).Should().Equal("PDF", "DOCX");
         resultado[0].Arquivos[0].TamanhoEmBytes.Should().Be(42);
-        resultado[0].Arquivos[0].Endereco.AbsoluteUri.Should().EndWith("/hash.pdf");
+        resultado[0].Arquivos[0].Endereco.AbsoluteUri.Should().EndWith($"/{new string('a', 64)}.pdf");
     }
 
     private static TipoDocumento Tipo(string codigo, string nome) => TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
@@ -98,7 +98,8 @@ public sealed class ListarModelosPublicosTests
         foreach (string formato in new[] { "DOCX", "PDF" })
         {
             ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio(formato, "modelo", clock, TimeSpan.FromMinutes(1)).Value!;
-            modelo.RegistrarConfirmacao(arquivo, 42, "hash", clock);
+            modelo.EnviarParaVerificacao(arquivo, "etag");
+            modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), clock.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
         }
         return modelo;
     }

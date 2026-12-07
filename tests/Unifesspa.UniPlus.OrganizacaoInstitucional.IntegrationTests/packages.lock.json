@@ -1416,7 +1416,8 @@
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.12, )",
           "Unifesspa.UniPlus.ArquivosEnviados": "[1.0.0, )",
           "Unifesspa.UniPlus.Governance.Contracts": "[1.0.0, )",
-          "Unifesspa.UniPlus.Kernel": "[1.0.0, )"
+          "Unifesspa.UniPlus.Kernel": "[1.0.0, )",
+          "Unifesspa.UniPlus.Verificador.Contratos": "[1.0.0, )"
         }
       },
       "unifesspa.uniplus.arquivosenviados": {
@@ -1463,6 +1464,7 @@
       "unifesspa.uniplus.autorizacao.domain": {
         "type": "Project",
         "dependencies": {
+          "Unifesspa.UniPlus.ArquivosEnviados": "[1.0.0, )",
           "Unifesspa.UniPlus.Kernel": "[1.0.0, )"
         }
       },
@@ -1491,7 +1493,8 @@
           "Serilog.AspNetCore": "[10.0.0, )",
           "Unifesspa.UniPlus.Configuracao.Application": "[1.0.0, )",
           "Unifesspa.UniPlus.Configuracao.Infrastructure": "[1.0.0, )",
-          "WolverineFx.Postgresql": "[5.41.1, )"
+          "WolverineFx.Postgresql": "[5.41.1, )",
+          "WolverineFx.RabbitMQ": "[5.41.1, )"
         }
       },
       "unifesspa.uniplus.configuracao.application": {

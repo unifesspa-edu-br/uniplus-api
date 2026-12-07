@@ -6,38 +6,40 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Application.Abstractions.Storage;
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ModelosDeDocumento;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.ModelosDeDocumento;
+using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Verificador.Contratos;
 
 public sealed class ArquivosDoModeloHandlersTests
 {
     private static readonly TimeProvider Relogio = CriarRelogio();
     private readonly IModeloDeDocumentoRepository _modelos = Substitute.For<IModeloDeDocumentoRepository>();
-    private readonly IArquivoArmazenadoStorage _storage = Substitute.For<IArquivoArmazenadoStorage>();
+    private readonly IArmazenamentoDosArquivosVerificados _envio = Substitute.For<IArmazenamentoDosArquivosVerificados>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
     [Fact]
     public async Task Iniciar_ModeloInexistente_RecusaAntesDoArmazenamento()
     {
         Result<EnvioDeArquivoDoModeloDto> resultado = await IniciarEnvioDeArquivoDoModeloCommandHandler.Handle(
-            new(Guid.NewGuid(), "PDF", "modelo"), _modelos, _storage, _unitOfWork, Relogio, CancellationToken.None);
+            new(Guid.NewGuid(), "PDF", "modelo"), _modelos, _envio, _unitOfWork, Relogio, CancellationToken.None);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.NaoEncontrado);
-        await _storage.DidNotReceiveWithAnyArgs().GerarUrlUploadAsync(default!, default!, default, default);
+        await _envio.DidNotReceiveWithAnyArgs().GerarUrlDeEnvioAsync(default!, default!, default, default);
     }
 
     [Fact]
     public async Task Confirmar_ArquivoInexistente_RecusaAntesDoArmazenamento()
     {
         ModeloDeDocumento modelo = Preparar();
-        (Result<Unifesspa.UniPlus.Configuracao.Application.DTOs.ArquivoDoModeloDto> resultado, _) = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(
-            new(modelo.Id, Guid.NewGuid()), _modelos, _storage, _unitOfWork, Relogio, CancellationToken.None);
+        (Result<ArquivoDoModeloDto> resultado, IEnumerable<object> mensagens) = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(
+            new(modelo.Id, Guid.NewGuid(), "etag"), _modelos, _unitOfWork, CancellationToken.None);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.ArquivoNaoEncontrado);
-        await _storage.DidNotReceiveWithAnyArgs().ObterInfoAsync(default!, default);
     }
 
     [Fact]
@@ -45,9 +47,8 @@ public sealed class ArquivosDoModeloHandlersTests
     {
         ModeloDeDocumento modelo = Preparar();
         ArquivoDoModeloDeDocumento arquivo = Pendente(modelo);
-        Result resultado = await RetirarArquivoDoModeloCommandHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _unitOfWork, Relogio, CancellationToken.None);
+        (Result resultado, IEnumerable<object> mensagens) = await RetirarArquivoDoModeloCommandHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _unitOfWork, Relogio, CancellationToken.None);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.ArquivoNaoEncontrado);
-        await _storage.DidNotReceiveWithAnyArgs().RemoverAsync(default!, default);
     }
 
     [Fact]
@@ -55,19 +56,21 @@ public sealed class ArquivosDoModeloHandlersTests
     {
         ModeloDeDocumento modelo = Preparar();
         ArquivoDoModeloDeDocumento arquivo = Pendente(modelo);
-        Result<AcessoArquivoDoModeloDto> resultado = await ObterAcessoArquivoDoModeloQueryHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _storage, Relogio, CancellationToken.None);
+        Result<AcessoArquivoDoModeloDto> resultado = await ObterAcessoArquivoDoModeloQueryHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _envio, Relogio, CancellationToken.None);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.ArquivoNaoEncontrado);
-        await _storage.DidNotReceiveWithAnyArgs().GerarUrlLeituraAsync(default!, default, default);
+        await _envio.DidNotReceiveWithAnyArgs().GerarUrlDeLeituraAsync(default!, default!, default, default);
     }
 
     [Fact]
     public async Task Iniciar_FormatoLivre_GravaEnvio()
     {
         ModeloDeDocumento modelo = Preparar();
-        _storage.GerarUrlUploadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), default).Returns("https://example.test/upload");
-        Result<EnvioDeArquivoDoModeloDto> resultado = await IniciarEnvioDeArquivoDoModeloCommandHandler.Handle(new(modelo.Id, "PDF", "modelo"), _modelos, _storage, _unitOfWork, Relogio, default);
+        _envio.GerarUrlDeEnvioAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), default).Returns("https://example.test/upload");
+        Result<EnvioDeArquivoDoModeloDto> resultado = await IniciarEnvioDeArquivoDoModeloCommandHandler.Handle(new(modelo.Id, "PDF", "modelo"), _modelos, _envio, _unitOfWork, Relogio, default);
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.TipoDeMidia.Should().Be("application/pdf");
+        ArquivoDoModeloDeDocumento arquivo = modelo.Arquivos.Single();
+        await _envio.Received(1).GerarUrlDeEnvioAsync(arquivo.ObjectKey, arquivo.TipoDeMidia, Arg.Any<TimeSpan>(), default);
         await _modelos.Received(1).AdicionarArquivoAsync(Arg.Any<ArquivoDoModeloDeDocumento>(), default);
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(default);
     }
@@ -77,15 +80,15 @@ public sealed class ArquivosDoModeloHandlersTests
     {
         ModeloDeDocumento modelo = Preparar();
         Confirmado(modelo);
-        Result<EnvioDeArquivoDoModeloDto> resultado = await IniciarEnvioDeArquivoDoModeloCommandHandler.Handle(new(modelo.Id, "PDF", "modelo"), _modelos, _storage, _unitOfWork, Relogio, default);
+        Result<EnvioDeArquivoDoModeloDto> resultado = await IniciarEnvioDeArquivoDoModeloCommandHandler.Handle(new(modelo.Id, "PDF", "modelo"), _modelos, _envio, _unitOfWork, Relogio, default);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo);
-        await _storage.DidNotReceiveWithAnyArgs().GerarUrlUploadAsync(default!, default!, default, default);
+        await _envio.DidNotReceiveWithAnyArgs().GerarUrlDeEnvioAsync(default!, default!, default, default);
     }
 
     [Fact]
     public async Task Confirmar_ModeloInexistente_Recusa()
     {
-        (Result<ArquivoDoModeloDto> resultado, _) = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(new(Guid.NewGuid(), Guid.NewGuid()), _modelos, _storage, _unitOfWork, Relogio, default);
+        (Result<ArquivoDoModeloDto> resultado, IEnumerable<object> mensagens) = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(new(Guid.NewGuid(), Guid.NewGuid(), "etag"), _modelos, _unitOfWork, default);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.NaoEncontrado);
     }
 
@@ -95,21 +98,23 @@ public sealed class ArquivosDoModeloHandlersTests
         ModeloDeDocumento modelo = Preparar();
         ArquivoDoModeloDeDocumento pendente = Pendente(modelo);
         Confirmado(modelo);
-        (Result<ArquivoDoModeloDto> resultado, _) = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(new(modelo.Id, pendente.Id), _modelos, _storage, _unitOfWork, Relogio, default);
+        (Result<ArquivoDoModeloDto> resultado, IEnumerable<object> mensagens) = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(new(modelo.Id, pendente.Id, "etag"), _modelos, _unitOfWork, default);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo);
-        await _storage.DidNotReceiveWithAnyArgs().ObterInfoAsync(default!, default);
     }
 
     [Fact]
-    public async Task Confirmar_EnvioValido_GravaCopiaSelada()
+    public async Task Confirmar_EnvioValido_SolicitaVerificacao()
     {
         ModeloDeDocumento modelo = Preparar();
         ArquivoDoModeloDeDocumento arquivo = Pendente(modelo);
-        PrepararPdf(arquivo);
-        (Result<ArquivoDoModeloDto> resultado, _) = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _storage, _unitOfWork, Relogio, default);
+        (Result<ArquivoDoModeloDto> resultado, IEnumerable<object> mensagens) = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(new(modelo.Id, arquivo.Id, "etag"), _modelos, _unitOfWork, default);
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Id.Should().Be(arquivo.Id);
-        await _storage.Received(1).SalvarConteudoSeladoAsync(arquivo.ChaveDaCopiaGravada, Arg.Any<byte[]>(), arquivo.TipoDeMidia, default);
+        arquivo.Situacao.Should().Be(SituacaoDoArquivoDoModelo.EmVerificacao);
+        PedidoDeVerificacaoDeArquivo pedido = mensagens.OfType<PedidoDeVerificacaoDeArquivo>().Should().ContainSingle().Subject;
+        pedido.Should().Be(new PedidoDeVerificacaoDeArquivo(arquivo.Id, arquivo.ObjectKey, "etag",
+            arquivo.ChaveDaCopiaGravada, FormatoDoArquivo.Pdf, 10 * 1024 * 1024, DestinoDoResultado.Configuracao));
+        mensagens.OfType<ConferirVerificacaoDoArquivoDoModelo>().Should().ContainSingle().Which.ArquivoId.Should().Be(arquivo.Id);
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(default);
     }
 
@@ -119,25 +124,25 @@ public sealed class ArquivosDoModeloHandlersTests
         ModeloDeDocumento modelo = Preparar();
         ArquivoDoModeloDeDocumento arquivo = Confirmado(modelo);
         modelo.Ativar(TimeProvider.System);
-        Result resultado = await RetirarArquivoDoModeloCommandHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _unitOfWork, Relogio, default);
+        (Result resultado, IEnumerable<object> mensagens) = await RetirarArquivoDoModeloCommandHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _unitOfWork, Relogio, default);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.UltimoArquivoDeModeloAtivo);
     }
 
     [Fact]
-    public async Task Retirar_Confirmado_AtualizaSemRemoverObjeto()
+    public async Task Retirar_Confirmado_AgendaRemocaoDoDefinitivo()
     {
         ModeloDeDocumento modelo = Preparar();
         ArquivoDoModeloDeDocumento arquivo = Confirmado(modelo);
-        Result resultado = await RetirarArquivoDoModeloCommandHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _unitOfWork, Relogio, default);
+        (Result resultado, IEnumerable<object> mensagens) = await RetirarArquivoDoModeloCommandHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _unitOfWork, Relogio, default);
         resultado.IsSuccess.Should().BeTrue();
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(default);
-        await _storage.DidNotReceiveWithAnyArgs().RemoverAsync(default!, default);
+        mensagens.OfType<RemoverArquivoDoModelo>().Should().ContainSingle().Which.ChaveDefinitiva.Should().Be(arquivo.ObjectKeyConfirmado);
     }
 
     [Fact]
     public async Task Retirar_ModeloInexistente_Recusa()
     {
-        Result resultado = await RetirarArquivoDoModeloCommandHandler.Handle(new(Guid.NewGuid(), Guid.NewGuid()), _modelos, _unitOfWork, Relogio, default);
+        (Result resultado, IEnumerable<object> mensagens) = await RetirarArquivoDoModeloCommandHandler.Handle(new(Guid.NewGuid(), Guid.NewGuid()), _modelos, _unitOfWork, Relogio, default);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.NaoEncontrado);
     }
 
@@ -146,11 +151,11 @@ public sealed class ArquivosDoModeloHandlersTests
     {
         ModeloDeDocumento modelo = Preparar();
         ArquivoDoModeloDeDocumento arquivo = Confirmado(modelo);
-        _storage.GerarUrlLeituraAsync(arquivo.ObjectKeyConfirmado!, Arg.Any<TimeSpan>(), default).Returns("https://example.test/leitura");
-        Result<AcessoArquivoDoModeloDto> resultado = await ObterAcessoArquivoDoModeloQueryHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _storage, Relogio, default);
+        _envio.GerarUrlDeLeituraAsync(arquivo.ObjectKeyConfirmado!, arquivo.NomeArquivo, Arg.Any<TimeSpan>(), default).Returns("https://example.test/leitura");
+        Result<AcessoArquivoDoModeloDto> resultado = await ObterAcessoArquivoDoModeloQueryHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _envio, Relogio, default);
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Url.Should().Be(new Uri("https://example.test/leitura"));
-        await _storage.Received(1).GerarUrlLeituraAsync(arquivo.ObjectKeyConfirmado!, Arg.Any<TimeSpan>(), default);
+        await _envio.Received(1).GerarUrlDeLeituraAsync(arquivo.ObjectKeyConfirmado!, arquivo.NomeArquivo, Arg.Any<TimeSpan>(), default);
     }
 
     [Fact]
@@ -159,14 +164,14 @@ public sealed class ArquivosDoModeloHandlersTests
         ModeloDeDocumento modelo = Preparar();
         ArquivoDoModeloDeDocumento arquivo = Confirmado(modelo);
         modelo.Retirar(arquivo, Relogio);
-        Result<AcessoArquivoDoModeloDto> resultado = await ObterAcessoArquivoDoModeloQueryHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _storage, Relogio, default);
+        Result<AcessoArquivoDoModeloDto> resultado = await ObterAcessoArquivoDoModeloQueryHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _envio, Relogio, default);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.ArquivoNaoEncontrado);
     }
 
     [Fact]
     public async Task Acessar_ModeloInexistente_Recusa()
     {
-        Result<AcessoArquivoDoModeloDto> resultado = await ObterAcessoArquivoDoModeloQueryHandler.Handle(new(Guid.NewGuid(), Guid.NewGuid()), _modelos, _storage, Relogio, default);
+        Result<AcessoArquivoDoModeloDto> resultado = await ObterAcessoArquivoDoModeloQueryHandler.Handle(new(Guid.NewGuid(), Guid.NewGuid()), _modelos, _envio, Relogio, default);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.NaoEncontrado);
     }
 
@@ -175,16 +180,15 @@ public sealed class ArquivosDoModeloHandlersTests
     {
         ModeloDeDocumento modelo = Preparar();
         ArquivoDoModeloDeDocumento arquivo = Confirmado(modelo);
-        (Result<ArquivoDoModeloDto> resultado, _) = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _storage, _unitOfWork, Relogio, default);
+        (Result<ArquivoDoModeloDto> resultado, IEnumerable<object> mensagens) = await ConfirmarEnvioDeArquivoDoModeloCommandHandler.Handle(new(modelo.Id, arquivo.Id, "etag"), _modelos, _unitOfWork, default);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.StatusInvalidoParaConfirmacao);
-        await _storage.DidNotReceiveWithAnyArgs().ObterInfoAsync(default!, default);
     }
 
     [Fact]
     public async Task Retirar_ArquivoInexistente_Recusa()
     {
         ModeloDeDocumento modelo = Preparar();
-        Result resultado = await RetirarArquivoDoModeloCommandHandler.Handle(new(modelo.Id, Guid.NewGuid()), _modelos, _unitOfWork, Relogio, default);
+        (Result resultado, IEnumerable<object> mensagens) = await RetirarArquivoDoModeloCommandHandler.Handle(new(modelo.Id, Guid.NewGuid()), _modelos, _unitOfWork, Relogio, default);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.ArquivoNaoEncontrado);
     }
 
@@ -192,21 +196,36 @@ public sealed class ArquivosDoModeloHandlersTests
     public async Task Acessar_ArquivoInexistente_Recusa()
     {
         ModeloDeDocumento modelo = Preparar();
-        Result<AcessoArquivoDoModeloDto> resultado = await ObterAcessoArquivoDoModeloQueryHandler.Handle(new(modelo.Id, Guid.NewGuid()), _modelos, _storage, Relogio, default);
+        Result<AcessoArquivoDoModeloDto> resultado = await ObterAcessoArquivoDoModeloQueryHandler.Handle(new(modelo.Id, Guid.NewGuid()), _modelos, _envio, Relogio, default);
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.ArquivoNaoEncontrado);
     }
 
-    private void PrepararPdf(ArquivoDoModeloDeDocumento arquivo)
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Acessar_ArquivoEmVerificacaoOuRecusado_Recusa(bool recusado)
     {
-        byte[] bytes = "%PDF-1.4\n%%EOF"u8.ToArray();
-        _storage.ObterInfoAsync(arquivo.ObjectKey, default).Returns(new InfoObjetoArmazenado(bytes.Length, arquivo.TipoDeMidia));
-        _storage.AbrirLeituraAsync(arquivo.ObjectKey, Arg.Any<long>(), default).Returns(_ => new MemoryStream(bytes));
+        ModeloDeDocumento modelo = Preparar();
+        ArquivoDoModeloDeDocumento arquivo = Pendente(modelo);
+        modelo.EnviarParaVerificacao(arquivo, "etag");
+        if (recusado) modelo.RegistrarResultadoDaVerificacao(arquivo.Id, MotivoDeRecusaDoArquivo.PdfComSenha);
+        Result<AcessoArquivoDoModeloDto> resultado = await ObterAcessoArquivoDoModeloQueryHandler.Handle(new(modelo.Id, arquivo.Id), _modelos, _envio, Relogio, default);
+        resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.ArquivoNaoEncontrado);
+        await _envio.DidNotReceiveWithAnyArgs().GerarUrlDeLeituraAsync(default!, default!, default, default);
+    }
+
+    [Fact]
+    public async Task Remover_ArquivoRetirado_RemoveChaveDefinitiva()
+    {
+        await RemoverArquivoDoModeloHandler.Handle(new("configuracao/definitivo"), _envio, default);
+        await _envio.Received(1).RemoverAsync("configuracao/definitivo", default);
     }
 
     private static ArquivoDoModeloDeDocumento Confirmado(ModeloDeDocumento modelo)
     {
         ArquivoDoModeloDeDocumento arquivo = Pendente(modelo);
-        modelo.RegistrarConfirmacao(arquivo, 42, "hash", Relogio);
+        modelo.EnviarParaVerificacao(arquivo, "etag");
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), Relogio.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
         return arquivo;
     }
 

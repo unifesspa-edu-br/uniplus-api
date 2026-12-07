@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.ModelosDeDocumento;
@@ -29,15 +30,16 @@ public sealed class ConsultasDoModeloDeDocumentoTests
     }
 
     [Fact]
-    public async Task Obter_ArquivosEmTresSituacoes_RetornaSomenteConfirmado()
+    public async Task Obter_ArquivosEmTresSituacoes_RetornaNaoRetirados()
     {
         TipoDocumento tipo = CriarTipo();
         ModeloDeDocumento modelo = CriarModelo(tipo.Id);
         AdicionarArquivos(modelo);
+        AdicionarVerificados(modelo);
         PrepararTipo(tipo);
         _repository.ObterPorIdParaLeituraAsync(modelo.Id, default).Returns(modelo);
         Result<ModeloDeDocumentoDoCadastroDto> resultado = await ObterModeloDeDocumentoQueryHandler.Handle(new(modelo.Id), _repository, default);
-        resultado.Value!.Arquivos.Should().ContainSingle().Which.Formato.Codigo.Should().Be("PDF");
+        resultado.Value!.Arquivos.Select(a => a.Situacao.Codigo).Should().BeEquivalentTo("CONFIRMADO", "PENDENTE", "EM_VERIFICACAO", "RECUSADO");
         resultado.Value.TipoDeDocumento.Codigo.Should().Be("RG");
         resultado.Value.Situacao.Codigo.Should().Be("INATIVO");
     }
@@ -48,15 +50,24 @@ public sealed class ConsultasDoModeloDeDocumentoTests
         TipoDocumento tipo = CriarTipo();
         ModeloDeDocumento modelo = CriarModelo(tipo.Id);
         AdicionarArquivos(modelo);
+        AdicionarVerificados(modelo);
         FiltroDosModelosDeDocumento filtro = new(tipo.Id, SituacaoDoModeloDeDocumento.Inativo);
         PrepararTipo(tipo);
-        _repository.ListarPaginadoAsync(filtro, "chave", modelo.Id, 10, PaginationDirection.Next, default)
-            .Returns((new List<ModeloDeDocumento> { modelo }, null, ("proximo", modelo.Id)));
+        _repository.ListarPaginadoAsync(filtro, "chave", modelo.Id, 10, PaginationDirection.Next, default).Returns((new List<ModeloDeDocumento> { modelo }, null, ("proximo", modelo.Id)));
         ListarModelosDeDocumentoResult resultado = await ListarModelosDeDocumentoQueryHandler.Handle(
             new(filtro, "chave", modelo.Id, 10, PaginationDirection.Next), _repository, default);
         resultado.Items.Should().ContainSingle().Which.TipoDeDocumento.Codigo.Should().Be("RG");
-        resultado.Items[0].Arquivos.Should().ContainSingle().Which.Formato.Codigo.Should().Be("PDF");
+        resultado.Items[0].Arquivos.Select(a => a.Situacao.Codigo).Should().BeEquivalentTo("CONFIRMADO", "PENDENTE", "EM_VERIFICACAO", "RECUSADO");
         resultado.Proximo.Should().Be(("proximo", modelo.Id));
+    }
+
+    private static void AdicionarVerificados(ModeloDeDocumento modelo)
+    {
+        ArquivoDoModeloDeDocumento emVerificacao = modelo.IniciarEnvio("XLSX", "arquivo", Relogio, TimeSpan.FromMinutes(5)).Value!;
+        modelo.EnviarParaVerificacao(emVerificacao, "etag");
+        ArquivoDoModeloDeDocumento recusado = modelo.IniciarEnvio("ODT", "arquivo", Relogio, TimeSpan.FromMinutes(5)).Value!;
+        modelo.EnviarParaVerificacao(recusado, "etag");
+        modelo.RegistrarResultadoDaVerificacao(recusado.Id, MotivoDeRecusaDoArquivo.PdfComSenha);
     }
 
     private static TimeProvider CriarRelogio()
@@ -78,9 +89,11 @@ public sealed class ConsultasDoModeloDeDocumentoTests
     private static void AdicionarArquivos(ModeloDeDocumento modelo)
     {
         ArquivoDoModeloDeDocumento confirmado = modelo.IniciarEnvio("PDF", "arquivo", Relogio, TimeSpan.FromMinutes(5)).Value!;
-        modelo.RegistrarConfirmacao(confirmado, 42, "hash", Relogio);
+        modelo.EnviarParaVerificacao(confirmado, "etag");
+        modelo.RegistrarResultadoDaVerificacao(confirmado.Id, 42, new string('a', 64), Relogio.GetUtcNow(), confirmado.ChaveDaCopiaGravada);
         ArquivoDoModeloDeDocumento retirado = modelo.IniciarEnvio("DOCX", "arquivo", Relogio, TimeSpan.FromMinutes(5)).Value!;
-        modelo.RegistrarConfirmacao(retirado, 42, "hash", Relogio);
+        modelo.EnviarParaVerificacao(retirado, "etag");
+        modelo.RegistrarResultadoDaVerificacao(retirado.Id, 42, new string('a', 64), Relogio.GetUtcNow(), retirado.ChaveDaCopiaGravada);
         modelo.Retirar(retirado, Relogio);
         modelo.IniciarEnvio("ODS", "arquivo", Relogio, TimeSpan.FromMinutes(5));
     }

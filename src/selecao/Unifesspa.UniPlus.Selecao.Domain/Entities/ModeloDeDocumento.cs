@@ -24,7 +24,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <see cref="StatusArquivoEnviado.Confirmado"/> — conteúdo lido, validado e hasheado no servidor.
 /// O confirmado é imutável; um novo envio cria outro registro.
 /// </summary>
-public sealed class ModeloDeDocumento : EntityBase, IArquivoEnviado
+public sealed class ModeloDeDocumento : EntityBase, IArquivoConferidoPelaApi
 {
     /// <summary>Tamanho máximo do arquivo do modelo.</summary>
     public const long TamanhoMaximoBytes = 10 * 1024 * 1024;

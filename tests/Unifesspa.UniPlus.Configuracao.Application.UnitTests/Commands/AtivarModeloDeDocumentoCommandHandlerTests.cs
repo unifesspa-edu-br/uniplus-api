@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ModelosDeDocumento;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
@@ -64,13 +65,29 @@ public sealed class AtivarModeloDeDocumentoCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Handle_ArquivoEmVerificacaoOuRecusado_RecusaAtivacao(bool recusado)
+    {
+        ModeloDeDocumento modelo = Criar();
+        ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio("PDF", "modelo", TimeProvider.System, TimeSpan.FromMinutes(1)).Value!;
+        modelo.EnviarParaVerificacao(arquivo, "etag");
+        if (recusado) modelo.RegistrarResultadoDaVerificacao(arquivo.Id, MotivoDeRecusaDoArquivo.PdfComSenha);
+        _repository.ObterPorIdAsync(modelo.Id, Arg.Any<CancellationToken>()).Returns(modelo);
+        (Result resultado, _) = await AtivarModeloDeDocumentoCommandHandler.Handle(new(modelo.Id), _repository, _unitOfWork, TimeProvider.System, default);
+        resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.SemArquivoConfirmado);
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
     private ModeloDeDocumento Criar() => ModeloDeDocumento.Cadastrar(new("Modelo", null, _tipo)).Value!;
 
     private ModeloDeDocumento CriarComArquivo()
     {
         ModeloDeDocumento modelo = Criar();
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio("PDF", "modelo", TimeProvider.System, TimeSpan.FromMinutes(1)).Value!;
-        modelo.RegistrarConfirmacao(arquivo, 1, "hash", TimeProvider.System);
+        modelo.EnviarParaVerificacao(arquivo, "etag");
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), TimeProvider.System.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
         return modelo;
     }
 }

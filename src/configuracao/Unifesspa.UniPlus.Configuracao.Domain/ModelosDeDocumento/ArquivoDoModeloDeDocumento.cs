@@ -12,7 +12,6 @@ using Unifesspa.UniPlus.Kernel.Results;
 public sealed class ArquivoDoModeloDeDocumento : EntityBase, IArquivoEnviado, IFilhoDeAgregado
 {
     public const long TamanhoMaximoBytes = 10 * 1024 * 1024;
-    private ModeloDeDocumento? _modelo;
     public Guid ModeloDeDocumentoId { get; private set; }
     public FormatoDoArquivoDoModelo Formato { get; private set; }
     public SituacaoDoArquivoDoModelo Situacao { get; private set; }
@@ -70,34 +69,6 @@ public sealed class ArquivoDoModeloDeDocumento : EntityBase, IArquivoEnviado, IF
         return erros;
     }
 
-    public Result ValidarConteudo(long tamanhoBytes, string contentType, byte[] conteudo)
-    {
-        ArgumentNullException.ThrowIfNull(conteudo);
-        if (tamanhoBytes > TamanhoMaximoBytes) return Result.Failure(new(ModeloDeDocumentoDoCadastroErrorCodes.TamanhoExcedido, "O arquivo passa de 10 MB."));
-        if (!string.Equals(contentType, TipoDeMidia, StringComparison.OrdinalIgnoreCase)) return ConteudoDiverge();
-        return ConteudoDoArquivo.Conferir(FormatosDoArquivoDoModelo.ParaFormatoDeArquivo(Formato), conteudo) switch
-        {
-            VeredictoDoConteudo.Valido => Result.Success(),
-            VeredictoDoConteudo.ContemMacro => Result.Failure(new(ModeloDeDocumentoDoCadastroErrorCodes.ContemMacro, "O arquivo contém macro.")),
-            _ => ConteudoDiverge(),
-        };
-    }
-
-    Result IArquivoEnviado.Confirmar(long tamanhoBytes, string hashSha256, TimeProvider clock) =>
-        _modelo?.RegistrarConfirmacao(this, tamanhoBytes, hashSha256, clock) ?? Result.Failure(ModeloDeDocumento.StatusInvalido);
-
-    internal void Vincular(ModeloDeDocumento modelo) => _modelo = modelo;
-    internal void RegistrarConfirmacao(long tamanhoBytes, string hashSha256, TimeProvider clock)
-    {
-        ArgumentNullException.ThrowIfNull(clock);
-        ArgumentException.ThrowIfNullOrWhiteSpace(hashSha256);
-        TamanhoBytes = tamanhoBytes;
-        HashSha256 = hashSha256;
-        ConfirmadoEm = clock.GetUtcNow().TruncadoEmMicrossegundos();
-        ObjectKeyConfirmado = ChaveDaCopiaGravada;
-        Situacao = SituacaoDoArquivoDoModelo.Confirmado;
-    }
-
     internal void EnviarParaVerificacao(string etag)
     {
         ETag = etag;
@@ -137,5 +108,4 @@ public sealed class ArquivoDoModeloDeDocumento : EntityBase, IArquivoEnviado, IF
         Situacao = SituacaoDoArquivoDoModelo.Retirado;
     }
 
-    private static Result ConteudoDiverge() => Result.Failure(new(ModeloDeDocumentoDoCadastroErrorCodes.ConteudoDivergeDoFormato, "O conteúdo do arquivo não corresponde ao formato informado. Confira o arquivo e o formato escolhido."));
 }

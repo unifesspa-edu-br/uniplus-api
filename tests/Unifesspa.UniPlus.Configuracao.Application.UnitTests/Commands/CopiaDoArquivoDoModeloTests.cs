@@ -121,7 +121,8 @@ public sealed class CopiaDoArquivoDoModeloTests
     private ArquivoDoModeloDeDocumento Confirmar(ModeloDeDocumento modelo, string formato)
     {
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio(formato, "modelo", _clock, TimeSpan.FromMinutes(1)).Value!;
-        modelo.RegistrarConfirmacao(arquivo, 1, "hash", _clock);
+        modelo.EnviarParaVerificacao(arquivo, "etag");
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), _clock.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
         return arquivo;
     }
 

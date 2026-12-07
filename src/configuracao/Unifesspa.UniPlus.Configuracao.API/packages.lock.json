@@ -60,6 +60,16 @@
           "WolverineFx.RDBMS": "5.41.1"
         }
       },
+      "WolverineFx.RabbitMQ": {
+        "type": "Direct",
+        "requested": "[5.41.1, )",
+        "resolved": "5.41.1",
+        "contentHash": "iWQvND7u+COXJyQCDm12rDIGLRr+urwIwBYNEqfBPCERCeyXKSYVm4IJkaALLy61XW5RHUz4PZnASKepvll1zg==",
+        "dependencies": {
+          "RabbitMQ.Client": "7.1.2",
+          "WolverineFx": "5.41.1"
+        }
+      },
       "BouncyCastle.Cryptography": {
         "type": "Transitive",
         "resolved": "2.7.0",
@@ -505,6 +515,11 @@
         "resolved": "8.6.5",
         "contentHash": "t+sUVrIwvo7UmsgHGgOG9F0GDZSRIm47u2ylH17Gvcv1q5hNEwgD5GoBlFyc0kh/pebmPyrAgvGsR/65ZBaXlg=="
       },
+      "RabbitMQ.Client": {
+        "type": "Transitive",
+        "resolved": "7.1.2",
+        "contentHash": "y3c6ulgULScWthHw5PLM1ShHRLhxg0vCtzX/hh61gRgNecL3ZC3WoBW2HYHoXOVRqTl99Br9E7CZEytGZEsCyQ=="
+      },
       "Serilog": {
         "type": "Transitive",
         "resolved": "4.3.0",
@@ -706,7 +721,8 @@
           "FluentValidation": "[12.1.1, )",
           "Unifesspa.UniPlus.ArquivosEnviados": "[1.0.0, )",
           "Unifesspa.UniPlus.Governance.Contracts": "[1.0.0, )",
-          "Unifesspa.UniPlus.Kernel": "[1.0.0, )"
+          "Unifesspa.UniPlus.Kernel": "[1.0.0, )",
+          "Unifesspa.UniPlus.Verificador.Contratos": "[1.0.0, )"
         }
       },
       "unifesspa.uniplus.arquivosenviados": {
@@ -842,6 +858,9 @@
         "dependencies": {
           "Unifesspa.UniPlus.Kernel": "[1.0.0, )"
         }
+      },
+      "unifesspa.uniplus.verificador.contratos": {
+        "type": "Project"
       },
       "Apache.Avro": {
         "type": "CentralTransitive",

@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.Errors;
 public static class ModeloDeDocumentoDoCadastroErrorCodes
 {
     public const string ArquivoNaoEncontrado = "ModeloDeDocumentoDoCadastro.ArquivoNaoEncontrado";
-    public const string ObjetoNaoEncontrado = "ModeloDeDocumentoDoCadastro.ObjetoNaoEncontrado";
     public const string NaoEncontrado = "ModeloDeDocumentoDoCadastro.NaoEncontrado";
     public const string NomeObrigatorio = "ModeloDeDocumentoDoCadastro.NomeObrigatorio";
     public const string NomeTamanho = "ModeloDeDocumentoDoCadastro.NomeTamanho";
@@ -17,7 +16,4 @@ public static class ModeloDeDocumentoDoCadastroErrorCodes
     public const string UltimoArquivoDeModeloAtivo = "ModeloDeDocumentoDoCadastro.UltimoArquivoDeModeloAtivo";
     public const string TipoDeModeloAtivoNaoMuda = "ModeloDeDocumentoDoCadastro.TipoDeModeloAtivoNaoMuda";
     public const string StatusInvalidoParaConfirmacao = "ModeloDeDocumentoDoCadastro.StatusInvalidoParaConfirmacao";
-    public const string TamanhoExcedido = "ModeloDeDocumentoDoCadastro.TamanhoExcedido";
-    public const string ConteudoDivergeDoFormato = "ModeloDeDocumentoDoCadastro.ConteudoDivergeDoFormato";
-    public const string ContemMacro = "ModeloDeDocumentoDoCadastro.ContemMacro";
 }
