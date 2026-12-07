@@ -156,6 +156,15 @@ internal static class ManifestoDeExigenciasDadosEFormulario
                 ("Obrigatorio", "Agrupamento recomputado do formulário — o documento congela o formulário, não esta visão."),
             ]),
 
+        [typeof(TermoDeclarado)] = (
+            [],
+            [
+                ("Codigo", "Agrupamento recomputado do termo — o documento congela o termo, não esta visão."),
+                ("Ordem", "Agrupamento recomputado do termo — o documento congela o termo, não esta visão."),
+                ("Exibicao", "Agrupamento recomputado do termo — o documento congela o termo, não esta visão."),
+                ("Obrigatoriedade", "Agrupamento recomputado do termo — o documento congela o termo, não esta visão."),
+            ]),
+
         [typeof(CodigoDoFormulario)] = (["Valor"], []),
 
         [typeof(PaginaDoFormulario)] = (
@@ -171,6 +180,7 @@ internal static class ManifestoDeExigenciasDadosEFormulario
             ["Codigo", "Ordem", "TermoId", "VersaoId", "TermoCodigo", "VersaoNumero", "Nome", "Texto", "BaseLegal", "HashVersao", "Exibicao", "Obrigatoriedade"],
             [
                 ("ProcessoSeletivoId", "FK interna — reconstruída junto com o grafo, nunca congelada (ADR-0110 D2)."),
+                ("Declarado", "Agrupa Codigo, Ordem, Exibicao e Obrigatoriedade — recomputado, nunca persistido."),
                 ("DadosCitados", "Derivada da exibição e da obrigatoriedade — recomputada, nunca persistida."),
                 ("Condicoes", "Derivada da exibição e da obrigatoriedade — recomputada, nunca persistida."),
                 ("FormularioId", "FK interna — o termo é congelado dentro do formulário que o exige, e o vínculo é reconstruído junto com o grafo."),

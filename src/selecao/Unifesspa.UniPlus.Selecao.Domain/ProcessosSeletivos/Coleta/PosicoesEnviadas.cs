@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
-public sealed class PosicoesEnviadas
+public sealed record PosicoesEnviadas
 {
     internal PosicoesEnviadas(
         IReadOnlyList<string> itens, IReadOnlyList<string> grupos,
