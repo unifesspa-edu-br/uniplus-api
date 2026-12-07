@@ -21,6 +21,43 @@ using static ApoioDaConferenciaDosFormularios;
 public sealed class ConferenciaDaMudancaDosFormulariosTests
 {
     [Fact]
+    public void Conferir_DadoRecusadoCitadoAntesDeSuaOrdem_MantemRecusaDeOrdem()
+    {
+        FormularioProcesso formulario = Formulario(PapelDoFormularioDeTeste.Inscricao);
+        ConfiguracaoDeclarada antes = Configuracao([formulario], []);
+        MudancaDaConfiguracao mudanca = new() { Campos = Troca.Acrescentando([Item("A", 0, "X"), Item("X", 1)]) };
+        GravacaoNoFormulario gravacao = Gravacao(formulario, "A", "X") with { DadosNaoJulgados = new HashSet<string> { "X" } };
+
+        IReadOnlyList<FieldError> recusas = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, CatalogoDosDadosCitados.Vazio, gravacao);
+
+        recusas.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
+            (GrafoFormularioErrorCodes.CitaDadoPosterior, "itens[0].regras.exibicao[0][0].dado"));
+    }
+
+    [Theory]
+    [InlineData("BASE", "BASE")]
+    [InlineData("MAIOR_IDADE_MEMBRO_FAMILIA", "DATA_NASCIMENTO_MEMBRO_FAMILIA")]
+    [InlineData("DERIVADO", "BASE")]
+    [InlineData("DERIVADO", "INFORMADO")]
+    public void Conferir_CitacaoIndiretaDeDadoRecusado_OmiteSomenteConsequencia(string citado, string recusado)
+    {
+        FormularioProcesso formulario = Formulario(PapelDoFormularioDeTeste.Inscricao);
+        ConfiguracaoDeclarada antes = Configuracao([formulario], []);
+        MudancaDaConfiguracao mudanca = new() { Campos = Troca.Acrescentando([Item("A", 0, citado), Item("B", 1, "OUTRO")]) };
+        CatalogoDosDadosCitados catalogo = CatalogoDosDadosCitados.Vazio with
+        {
+            DependenciasDosDerivados = new Dictionary<string, IReadOnlyCollection<string>>
+            { ["DERIVADO"] = ["INTERMEDIARIO"], ["INTERMEDIARIO"] = ["BASE", "INFORMADO"] }
+        };
+        GravacaoNoFormulario gravacao = Gravacao(formulario, "A", "B") with { DadosNaoJulgados = new HashSet<string> { recusado } };
+
+        IReadOnlyList<FieldError> recusas = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, catalogo, gravacao);
+
+        recusas.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
+            (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "itens[1].regras.exibicao[0][0].dado"));
+    }
+
+    [Fact]
     public void Conferir_CitacaoNoSegundoItemRepetido_ApontaSegundaPosicao()
     {
         FormularioProcesso formulario = Formulario(PapelDoFormularioDeTeste.Inscricao);

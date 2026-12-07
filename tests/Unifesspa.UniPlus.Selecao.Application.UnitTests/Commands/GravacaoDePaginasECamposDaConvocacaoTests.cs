@@ -69,7 +69,9 @@ public sealed class GravacaoDePaginasECamposDaConvocacaoTests
         (await cenario.AplicarAsync(PapelDoFormularioDeTeste.Inscricao, inicial)).IsSuccess.Should().BeTrue();
         ModeloFormularioView modelo = ComCitacao(inicial, pagina, "MODALIDADE_CONVOCACAO", "AC_PCD");
         Result resultado = await Gravar(cenario, PapelDoFormularioDeTeste.Inscricao, pagina, modelo);
-        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("PredicadoDnf.ValorForaDoDominio");
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(pagina
+            ? [("paginas[0].exibicao", "PredicadoDnf.ValorForaDoDominio"), ("paginas[0].exibicao[0][0].dado", "GrafoFormulario.CitaDadoPosterior")]
+            : [("itens[0].regras.exibicao", "PredicadoDnf.ValorForaDoDominio")]);
     }
 
     [Fact]

@@ -19,6 +19,21 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.CenarioDaA
 public sealed class AplicacaoDoModeloSemDistribuicaoTests
 {
     [Fact]
+    public async Task Aplicar_ModalidadePosteriorSemDistribuicao_AcumulaAsDuasRecusas()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = new();
+        cenario.FaseDoCronograma("INSCRICAO", "RESULTADO_FINAL", "HABILITACAO");
+        cenario.Catalogo.Add(cenario.Catalogo.Single(d => d.Codigo == "MODALIDADE") with
+        { Codigo = "MODALIDADE_CONVOCACAO", Binding = "CLASSIFICACAO:MODALIDADE_CONVOCACAO", PontoResolucao = "RESULTADO_FINAL" });
+        DadoColetadoInput item = ItemQueCita(Item("CERTIFICADO", 0), "MODALIDADE_CONVOCACAO", "IGUAL", "AC");
+
+        Result<AplicacaoDeModeloDto> resultado = await cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [item]));
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("modelo", AplicacaoDeModeloErrorCodes.SemDistribuicaoDeVagas), (null, GrafoFormularioErrorCodes.CitaDadoPosterior));
+    }
+
+    [Fact]
     public async Task Aplicar_TermoCitaModalidadeSemDistribuicao_RecusaSomenteAFaltaDeDistribuicao()
     {
         CenarioDaAplicacaoDoModeloDeFormulario cenario = new();

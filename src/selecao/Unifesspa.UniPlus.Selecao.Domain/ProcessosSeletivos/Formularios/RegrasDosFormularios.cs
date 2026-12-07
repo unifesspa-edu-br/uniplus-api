@@ -71,7 +71,12 @@ public static class RegrasDosFormularios
         IReadOnlyList<PaginaDoFormulario?>? paginas,
         CatalogoDosDadosCitados catalogo,
         PosicoesEnviadas posicoes,
-        IReadOnlyList<DadoColetado>? itensDaCriacao = null)
+        IReadOnlyList<DadoColetado>? itensDaCriacao = null) =>
+        ConferirFormularioComPartesRecusadas(configuracao, declarado, titulo, paginas, catalogo, posicoes, (itensDaCriacao, new HashSet<string>()));
+
+    public static IReadOnlyList<FieldError> ConferirFormularioComPartesRecusadas(
+        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, string? titulo, IReadOnlyList<PaginaDoFormulario?>? paginas,
+        CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes, (IReadOnlyList<DadoColetado>? Itens, IReadOnlySet<string> Recusados) partes)
     {
         ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(configuracao);
@@ -81,7 +86,7 @@ public static class RegrasDosFormularios
         AcrescentarRecusaDaFase(recusas, configuracao, declarado.FaseId);
         if (paginas is not null)
         {
-            recusas.AddRange(RecusasDasPaginas(configuracao, declarado, paginas, itensDaCriacao, catalogo, posicoes));
+            recusas.AddRange(RecusasDasPaginas(configuracao, declarado, paginas, partes, catalogo, posicoes));
         }
 
         return recusas;
@@ -96,35 +101,36 @@ public static class RegrasDosFormularios
     }
 
     private static List<FieldError> RecusasDasPaginas(
-        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario?> paginas, IReadOnlyList<DadoColetado>? itensDaCriacao, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes) =>
+        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario?> paginas, (IReadOnlyList<DadoColetado>? Itens, IReadOnlySet<string> Recusados) partes, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes) =>
         paginas.Any(static p => p is null)
             ? [.. EstruturaFormulario.ValidarCadaPagina(configuracao.Estrutura(declarado), [.. paginas.Select(static p => p?.Estrutura)])]
-            : RecusasDoFormularioCompleto(configuracao, declarado, [.. paginas.OfType<PaginaDoFormulario>()], itensDaCriacao, catalogo, posicoes);
+            : RecusasDoFormularioCompleto(configuracao, declarado, [.. paginas.OfType<PaginaDoFormulario>()], partes, catalogo, posicoes);
 
     private static List<FieldError> RecusasDoFormularioCompleto(
-        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario> paginas, IReadOnlyList<DadoColetado>? itensDaCriacao, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
+        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario> paginas, (IReadOnlyList<DadoColetado>? Itens, IReadOnlySet<string> Recusados) partes, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
     {
         IReadOnlyList<PaginaEstrutura> estrutura = [.. paginas.Select(static e => e.Estrutura)];
         List<FieldError> recusas = [.. EstruturaFormulario.ValidarPaginas(configuracao.Estrutura(declarado), estrutura)];
         FormularioProcesso? existente = configuracao.Coleta.FormularioDe(declarado.Codigo);
         if (recusas.Count == 0)
         {
-            recusas.AddRange(RecusasDosItens(configuracao, existente, estrutura, itensDaCriacao));
+            recusas.AddRange(RecusasDosItens(configuracao, existente, estrutura, partes.Itens));
         }
 
         recusas.AddRange(existente is null
-            ? RecusasDaCriacao(configuracao, FormularioProcesso.Proposto(declarado, paginas), itensDaCriacao ?? [], catalogo, posicoes)
+            ? RecusasDaCriacao(configuracao, FormularioProcesso.Proposto(declarado, paginas), partes, catalogo, posicoes)
             : ConferenciaDaMudancaDosFormularios.Conferir(configuracao, new MudancaDaConfiguracao(), catalogo,
-                GravacaoNoFormulario.DoCabecalho(existente, FormularioProcesso.Proposto(declarado, paginas), posicoes)));
+                GravacaoNoFormulario.DoCabecalho(existente, FormularioProcesso.Proposto(declarado, paginas), posicoes) with { DadosNaoJulgados = partes.Recusados }));
         return recusas;
     }
 
     private static IReadOnlyList<FieldError> RecusasDaCriacao(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
-        IReadOnlyList<DadoColetado> itens, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
+        (IReadOnlyList<DadoColetado>? Itens, IReadOnlySet<string> Recusados) partes, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
     {
+        IReadOnlyList<DadoColetado> itens = partes.Itens ?? [];
         MudancaDaConfiguracao mudanca = new() { Formularios = Troca.Acrescentando([formulario]), Campos = Troca.Acrescentando(itens) };
         IReadOnlyList<FieldError> citacoes = RegrasDaColeta.ConferirCitacoes(configuracao, mudanca, catalogo,
-            GravacaoNoFormulario.DaCriacao(formulario, posicoes), itens, []);
+            GravacaoNoFormulario.DaCriacao(formulario, posicoes) with { DadosNaoJulgados = partes.Recusados }, itens, []);
         return RegrasDaColeta.RecusasSemSecao(configuracao, formulario, ColetaEnviada.DosAceitos(itens, [], posicoes), catalogo, citacoes);
     }
 

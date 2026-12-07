@@ -193,6 +193,21 @@ public sealed class DefinirFormularioCommandHandlerTests
         completa.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("paginas[0].exibicao[0][0].dado", "GrafoFormulario.CitaDadoPosterior"));
     }
 
+    [Fact]
+    public async Task Handle_ValorInvalidoECitacaoPosterior_AcumulaAsDuasRecusas()
+    {
+        ProcessoSeletivo processo = ProcessoComItemNaSecao("POSTERIOR", out Guid fase);
+        PaginaDoFormularioInput exibida = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS", 0).ComTitulo("Dados")
+            .ExibidaQuando([[new CondicaoPrecondicaoInput("CONDICAO_DA_HABILITACAO", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement("invalido"))]]).Construir();
+        PaginaDoFormularioInput posterior = EntradaDaPaginaDoFormularioDeTeste.Secao("POSTERIOR", 1).ComTitulo("Posterior").Construir();
+
+        Result resultado = await DefinirAsync(processo, PapelDoFormularioDeTeste.Habilitacao, fase, null, [exibida, posterior, Revisao(2)], [CondicaoDaHabilitacaoNoCatalogo()]);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("paginas[0].exibicao", "PredicadoDnf.ValorIncompativelComTipo"),
+            ("paginas[0].exibicao[0][0].dado", "GrafoFormulario.CitaDadoPosterior"));
+    }
+
     private static DadoCandidatoView CondicaoDaHabilitacaoNoCatalogo() => CatalogoDoConjuntoBasico.Dados.Single(static f => f.Codigo == "DESEJA_NOME_SOCIAL") with
     {
         Codigo = "CONDICAO_DA_HABILITACAO",

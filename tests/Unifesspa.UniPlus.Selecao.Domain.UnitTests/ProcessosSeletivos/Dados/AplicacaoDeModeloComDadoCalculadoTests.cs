@@ -81,12 +81,12 @@ public sealed class AplicacaoDeModeloComDadoCalculadoTests
     }
 
     [Fact]
-    public void Conferir_DadoJaRecusado_NaoRepeteARecusa()
+    public void Conferir_DadoJaRecusado_MantemRecusaDeDadoPosterior()
     {
         ProcessoSeletivo processo = Processo(comResultado: true);
         IReadOnlyList<FieldError> recusas = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), Copia(PapelDoFormularioDeTeste.Inscricao),
             new HashSet<string> { Modalidade }).Citacoes;
-        recusas.Should().BeEmpty();
+        recusas.Select(static e => (e.Error.Code, e.Field)).Should().Equal(("GrafoFormulario.CitaDadoPosterior", null));
     }
 
     [Fact]
