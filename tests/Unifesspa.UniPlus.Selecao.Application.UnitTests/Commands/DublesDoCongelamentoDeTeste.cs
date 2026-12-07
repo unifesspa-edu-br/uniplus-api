@@ -45,6 +45,7 @@ internal static class DublesDoCongelamentoDeTeste
         repositorio.ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(documento);
         repositorio.ListarDoProcessoAsync(processoSeletivoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(anexos);
+        repositorio.ListarAnexosNaoPublicadosAsync(processoSeletivoId, Arg.Any<CancellationToken>()).Returns(anexos);
         return repositorio;
     }
 

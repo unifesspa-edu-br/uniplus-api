@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -124,11 +126,13 @@ public sealed class RecusasAcumuladasNoCongelamentoTests
     {
         CenarioDeRecusaNoCongelamento cenario = Para(OperacaoQueCongela.Publicar).Com(DefeitoDoCongelamento.ConformidadeLegal);
 
-        Result resposta = await PublicarComPeriodoAsync(cenario, anexos: [new AnexoSolicitadoDoEdital(Guid.CreateVersion7(), null)]);
+        DocumentoAPublicar pendente = CenarioDoDocumentoAPublicar.Pendente(cenario.Processo.Id);
+        cenario.Servicos.ComDocumentos(DublesDoCongelamentoDeTeste.RepositorioDeDocumento(cenario.Processo.Id, pendente));
+        Result resposta = await PublicarComPeriodoAsync(cenario);
 
         resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             (null, CodigoDa(DefeitoDoCongelamento.ConformidadeLegal)),
-            ("anexos[0].documentoId", CodigoDa(DefeitoDoCongelamento.Anexos)),
+            ("anexos[0].documentoId", "AnexoDoEdital.NaoConfirmado"),
             ("periodoInscricaoInicio", PeriodoNaoInformavel),
             ("periodoInscricaoFim", PeriodoNaoInformavel));
         resposta.Error!.Code.Should().Be(CodigoDa(DefeitoDoCongelamento.ConformidadeLegal));
@@ -165,10 +169,10 @@ public sealed class RecusasAcumuladasNoCongelamentoTests
         await cenario.Servicos.NadaFoiGravadoAsync();
     }
 
-    private static async Task<Result> PublicarComPeriodoAsync(CenarioDeRecusaNoCongelamento cenario, IReadOnlyList<AnexoSolicitadoDoEdital>? anexos)
+    private static async Task<Result> PublicarComPeriodoAsync(CenarioDeRecusaNoCongelamento cenario)
     {
         (Result resposta, _) = await cenario.Servicos.PublicarAsync(new PublicarProcessoSeletivoCommand(
-            cenario.Processo.Id, "001/2026", InicioInformado, FimInformado, DocumentoEditalId: Guid.CreateVersion7(), Ato: NovoAto(), Anexos: anexos));
+            cenario.Processo.Id, "001/2026", InicioInformado, FimInformado, DocumentoEditalId: Guid.CreateVersion7(), Ato: NovoAto()));
 
         return resposta;
     }

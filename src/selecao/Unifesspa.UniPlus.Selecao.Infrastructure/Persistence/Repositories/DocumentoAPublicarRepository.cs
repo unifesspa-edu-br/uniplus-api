@@ -56,6 +56,20 @@ public sealed class DocumentoAPublicarRepository : IDocumentoAPublicarRepository
             .ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<DocumentoAPublicar>> ListarAnexosNaoPublicadosAsync(
+        Guid processoSeletivoId, CancellationToken cancellationToken = default)
+    {
+        return await _context.DocumentosAPublicar
+            .Where(d => d.ProcessoSeletivoId == processoSeletivoId && d.Finalidade == FinalidadeDoDocumento.AnexoDoEdital)
+            .Where(d => !_context.Set<AtoDoProcesso>().Any(a => a.DocumentoPrincipalId == d.Id || a.Anexos.Any(anexo => anexo.DocumentoAPublicarId == d.Id)))
+            .OrderBy(d => d.ApresentacaoNoEdital == null)
+            .ThenBy(d => d.ApresentacaoNoEdital!.Ordem)
+            .ThenBy(d => d.CreatedAt)
+            .ThenBy(d => d.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public async Task<IReadOnlyList<DocumentoAPublicar>> ListarDoProcessoAsync(
         Guid processoSeletivoId,
         IReadOnlyCollection<Guid> ids,

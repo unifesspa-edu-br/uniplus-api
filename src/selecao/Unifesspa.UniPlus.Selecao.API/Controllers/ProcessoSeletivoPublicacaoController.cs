@@ -109,5 +109,5 @@ public sealed class ProcessoSeletivoPublicacaoController : ControllerBase
 
     private static PublicarProcessoSeletivoCommand PrepararPublicacao(Guid id, PublicarProcessoSeletivoRequest request) =>
         new(id, request.Numero, request.PeriodoInscricaoInicio, request.PeriodoInscricaoFim, request.DocumentoEditalId,
-            MapeamentoDoAto.ParaDados(request.Ato), MapeamentoDoAto.ParaAnexos(request.Anexos));
+            MapeamentoDoAto.ParaDados(request.Ato));
 }

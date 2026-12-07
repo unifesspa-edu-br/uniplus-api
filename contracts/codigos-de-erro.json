@@ -4257,6 +4257,11 @@
       "titulo": "Somente um documento enviado como anexo do edital pode ser anexado ao edital"
     },
     {
+      "codigo": "uniplus.selecao.anexo_do_edital.lista_incompleta",
+      "status": 422,
+      "titulo": "Lista de anexos incompleta"
+    },
+    {
       "codigo": "uniplus.selecao.anexo_do_edital.nao_confirmado",
       "status": 422,
       "titulo": "O documento ainda está em verificação ou foi recusado. Aguarde a verificação ou envie outro arquivo."

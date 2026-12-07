@@ -1585,8 +1585,10 @@ selecao.documentos_a_publicar.hash_sha256: Interno
 selecao.documentos_a_publicar.id: Interno
 selecao.documentos_a_publicar.motivo_da_recusa: Interno
 selecao.documentos_a_publicar.nome_arquivo: Interno
+selecao.documentos_a_publicar.nome_no_edital: Interno
 selecao.documentos_a_publicar.object_key: Interno
 selecao.documentos_a_publicar.object_key_confirmado: Interno
+selecao.documentos_a_publicar.ordem_no_edital: Interno
 selecao.documentos_a_publicar.processo_seletivo_id: Interno
 selecao.documentos_a_publicar.situacao: Interno
 selecao.documentos_a_publicar.tamanho_bytes: Interno

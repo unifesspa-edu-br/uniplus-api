@@ -15,9 +15,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.ApoioDa
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.RecusasDosAnexosEDoPeriodoNoEditalEndpointTests;
 
 /// <summary>
-/// A publicação e a retificação do edital, num processo sem fase que colete inscrição, com o período aceito, uma obrigatoriedade legal
-/// que o processo não atende e um anexo cujo documento não existe: a resposta é 422 com a recusa da conformidade legal e, depois, a do
-/// anexo, e nada é gravado.
+/// A publicação recusa anexo pendente e conformidade legal insuficiente; a retificação recusa anexo inexistente e a mesma conformidade.
 /// </summary>
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "OutboxCapability")]
@@ -32,19 +30,20 @@ public sealed class ConformidadeLegalComAnexoRecusadoNoEditalEndpointTests
     public ConformidadeLegalComAnexoRecusadoNoEditalEndpointTests(CascadingFixture fixture) => _fixture = fixture;
 
     [Fact(DisplayName =
-        "POST /processos-seletivos/{id}/publicacao com período aceito, obrigatoriedade legal não atendida e anexo de documento inexistente — 422 com a conformidade e o anexo, nessa ordem, e nada gravado")]
-    public async Task Publicar_ConformidadeEAnexoInexistente_Retorna422ComAsDuasRecusas()
+        "POST /processos-seletivos/{id}/publicacao com período aceito, obrigatoriedade legal não atendida e anexo pendente — 422 com a conformidade e o anexo, nessa ordem, e nada gravado")]
+    public async Task Publicar_ConformidadeEAnexoPendente_Retorna422ComAsDuasRecusas()
     {
         CascadingApiFactory api = _fixture.Factory;
         await TiposDeAtoSeeder.SemearAsync(api.Services);
         using HttpClient client = api.CreateClient();
-        (Guid processoId, Guid documentoEdital) = await SemearProcessoSemFaseDeColetaAsync(api, nameof(Publicar_ConformidadeEAnexoInexistente_Retorna422ComAsDuasRecusas));
+        (Guid processoId, Guid documentoEdital) = await SemearProcessoSemFaseDeColetaAsync(api, nameof(Publicar_ConformidadeEAnexoPendente_Retorna422ComAsDuasRecusas));
 
+        await SemearAnexoPendenteAsync(api, processoId);
         await ComRegraQueReprovaOProcessoAsync(api, async () =>
         {
-            using HttpResponseMessage resposta = await PostPublicacaoAsync(client, processoId, CorpoDaPublicacaoComAnexoInexistente(documentoEdital));
+            using HttpResponseMessage resposta = await PostPublicacaoAsync(client, processoId, CorpoDaPublicacao(documentoEdital));
 
-            await ConferirConformidadeEAnexoAsync(resposta);
+            await ConferirConformidadeEAnexoAsync(resposta, "uniplus.selecao.anexo_do_edital.nao_confirmado");
             (await ContarVersoesAsync(api, processoId)).Should().Be(0, "a recusa não deixou nada gravado");
         });
     }
@@ -69,13 +68,12 @@ public sealed class ConformidadeLegalComAnexoRecusadoNoEditalEndpointTests
         });
     }
 
-    private static object CorpoDaPublicacaoComAnexoInexistente(Guid documentoEditalId) => new
+    private static object CorpoDaPublicacao(Guid documentoEditalId) => new
     {
         numero = "001/2026",
         documentoEditalId,
         periodoInscricaoInicio = PeriodoAceito.Inicio,
         periodoInscricaoFim = PeriodoAceito.Fim,
-        anexos = AnexoDeDocumentoInexistente(),
         ato = AtoDoEdital(),
     };
 
@@ -144,13 +142,13 @@ public sealed class ConformidadeLegalComAnexoRecusadoNoEditalEndpointTests
     }
 
     /// <summary>422 com a conformidade legal e o anexo, nessa ordem, comparando campo e código de cada um; o código da resposta é o da conformidade.</summary>
-    private static async Task ConferirConformidadeEAnexoAsync(HttpResponseMessage resposta)
+    private static async Task ConferirConformidadeEAnexoAsync(HttpResponseMessage resposta, string codigoDoAnexo = CodigoDoAnexo)
     {
         RecusaLida recusa = await RecusaLida.DeAsync(resposta);
         using JsonDocument problema = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
         problema.RootElement.GetProperty("code").GetString().Should().Be(CodigoDaConformidade);
 
         recusa.Causas.Select(static causa => (causa.Campo, causa.Codigo)).Should().Equal(
-            (null, CodigoDaConformidade), ("anexos[0].documentoId", CodigoDoAnexo));
+            (null, CodigoDaConformidade), ("anexos[0].documentoId", codigoDoAnexo));
     }
 }

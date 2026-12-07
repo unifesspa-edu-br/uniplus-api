@@ -57,7 +57,8 @@ public sealed class FormaDasRecusasAoCongelarTests
     [MemberData(nameof(RecusasQueApontamOCampoDoPedido))]
     public async Task ConferenciaDoDocumento_ChegaComOCampoDoPedido(DefeitoDoCongelamento defeito, string campoEsperado)
     {
-        (Result resposta, IEnumerable<object> eventos) = await Para(OperacaoQueCongela.Publicar).Com(defeito).ExecutarAsync();
+        (Result resposta, IEnumerable<object> eventos) = await Para(defeito == DefeitoDoCongelamento.Anexos ? OperacaoQueCongela.Retificar : OperacaoQueCongela.Publicar)
+            .Com(defeito).ExecutarAsync();
 
         resposta.Errors.Should().ContainSingle().Which.Field.Should().Be(campoEsperado);
         eventos.Should().BeEmpty();

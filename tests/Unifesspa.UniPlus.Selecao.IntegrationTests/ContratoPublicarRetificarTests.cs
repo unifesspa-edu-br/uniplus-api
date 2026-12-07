@@ -30,7 +30,7 @@ public sealed class ContratoPublicarRetificarTests
     private const string PathPublicar = "/api/selecao/processos-seletivos/{id}/publicacao";
     private const string PathRetificar = "/api/selecao/processos-seletivos/{id}/retificacoes";
 
-    private static readonly string[] SoDaRetificacao = ["motivo", "configuracao", "ciclosNovos"];
+    private static readonly string[] SoDaRetificacao = ["motivo", "configuracao", "ciclosNovos", "anexos"];
 
     private readonly CascadingFixture _fixture;
 
@@ -50,6 +50,13 @@ public sealed class ContratoPublicarRetificarTests
 
         ConferirBlocoDoAto(componentes, corpoPublicar, corpoRetificar);
         ConferirCorposDePublicacaoERetificacao(corpoPublicar, corpoRetificar);
+        ConferirAnexosSoNaRetificacao(corpoPublicar, corpoRetificar);
+    }
+
+    private static void ConferirAnexosSoNaRetificacao(JsonElement corpoPublicar, JsonElement corpoRetificar)
+    {
+        PropriedadesDe(corpoRetificar).Should().Contain("anexos", "a retificação declara os anexos do edital no corpo");
+        PropriedadesDe(corpoPublicar).Should().NotContain("anexos", "a publicação lê os anexos guardados no processo");
     }
 
     private static void ConferirBlocoDoAto(JsonElement componentes, JsonElement corpoPublicar, JsonElement corpoRetificar)
@@ -74,7 +81,7 @@ public sealed class ContratoPublicarRetificarTests
             [.. PropriedadesComSchema(corpoRetificar).Where(p => !SoDaRetificacao.Contains(p.Nome))];
         retificarSemMotivo.Should().BeEquivalentTo(
             publicarSemMotivo,
-            "retirados o motivo, o documento da configuração e os ciclos novos, que só a retificação tem, o corpo "
+            "retirados o motivo, o documento da configuração, os ciclos novos e os anexos, que só a retificação tem (a publicação lê os anexos guardados no processo), o corpo "
             + "da retificação é byte-a-byte o da publicação: retificar é publicar um ato que emenda outro");
         Obrigatorias(corpoRetificar).Except(Obrigatorias(corpoPublicar)).Should().BeEquivalentTo(
             ["motivo", "configuracao"],

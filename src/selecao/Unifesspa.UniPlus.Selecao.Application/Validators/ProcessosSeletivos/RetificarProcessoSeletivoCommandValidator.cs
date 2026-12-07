@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Validators.ProcessosSeletivos;
 
 using Commands.ProcessosSeletivos;
 
+using Domain.AnexosDoEdital;
 using Domain.ValueObjects;
 
 using FluentValidation;
@@ -61,6 +62,6 @@ public sealed class RetificarProcessoSeletivoCommandValidator : AbstractValidato
         RuleForEach(x => x.Edital.Anexos)
             .NotNull()
             .WithMessage("Item da lista de anexos não pode ser nulo.")
-            .OverridePropertyName("anexos");
+            .OverridePropertyName(CamposDosAnexosDoEdital.Anexos);
     }
 }
