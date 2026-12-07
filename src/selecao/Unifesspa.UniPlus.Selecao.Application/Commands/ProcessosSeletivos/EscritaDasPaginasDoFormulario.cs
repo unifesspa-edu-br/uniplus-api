@@ -71,10 +71,10 @@ internal static class EscritaDasPaginasDoFormulario
     }
 
     private static IReadOnlyList<RegraNaoDeclarada> NaoMontadas(IReadOnlyList<PaginaDoFormularioInput?> entradas, List<PaginaLida> lidas) =>
-        [.. entradas.Select((entrada, indice) => (entrada, indice))
-            .Where(par => lidas[par.indice].Pagina is null && FormaDaPagina.CodigoTemFormaValida(par.entrada?.Codigo)
-                && par.entrada?.Ordem is not null && lidas[par.indice].Exibicao is not null)
-            .Select(par => RegraNaoDeclarada.DaPagina(par.indice, par.entrada!.Codigo, par.entrada.Ordem!.Value, lidas[par.indice].Exibicao))];
+        [.. entradas.SelectMany((entrada, indice) =>
+            entrada is { Ordem: { } ordem } && lidas[indice] is { Pagina: null, Exibicao: { } exibicao } && FormaDaPagina.CodigoTemFormaValida(entrada.Codigo)
+                ? [RegraNaoDeclarada.DaPagina(indice, entrada.Codigo, ordem, exibicao)]
+                : Array.Empty<RegraNaoDeclarada>())];
 
     /// <summary>
     /// A página criada pela forma e a exibição lida, que a semântica confere depois contra o catálogo; as recusas saem
