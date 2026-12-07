@@ -29,5 +29,5 @@ public sealed class ArmazenamentoDosDocumentosDaAutorizacao : IArmazenamentoDosD
 
     public Task<string> GerarUrlDeLeituraAsync(string chaveDefinitiva, string nomeDoArquivo, TimeSpan expiracao, CancellationToken cancellationToken = default) =>
         _storage.GerarUrlTemporariaComDisposicaoAsync(
-            _opcoes.BucketDefinitivo, chaveDefinitiva, expiracao, $"attachment; filename=\"{nomeDoArquivo}\"", cancellationToken);
+            _opcoes.BucketDefinitivo, chaveDefinitiva, expiracao, ContentDispositionParaBaixar.Com(nomeDoArquivo), cancellationToken);
 }
