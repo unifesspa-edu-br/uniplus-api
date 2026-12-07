@@ -19,6 +19,37 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDosDo
 public sealed class ConferenciaDasCondicoesDaExigenciaRecusasTests
 {
     [Fact]
+    public async Task Definir_ClausulaNegativa_RecusaNoCampoDaCondicao()
+    {
+        Result resultado = await DefinirAsync("INSCRICAO", new CondicaoGatilhoInput(-1, "SEXO", "IGUAL", "\"FEMININO\""));
+
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error!.Code.Should().Be("CondicaoGatilho.ClausulaInvalida");
+        resultado.Errors.Select(static erro => erro.Field).Should().Equal(
+            "regrasDeComprovacao[0].documento.aplicabilidade.condicoes[0].clausula");
+    }
+
+    [Fact]
+    public async Task Definir_ClausulaNegativaComDadoDeFasePosterior_PriorizaClausula()
+    {
+        Result resultado = await DefinirAsync("HOMOLOGACAO_INSCRICOES", new CondicaoGatilhoInput(-1, "COR_RACA", "IGUAL", "\"PRETA\""));
+
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[0].clausula", "CondicaoGatilho.ClausulaInvalida"));
+    }
+
+    [Fact]
+    public async Task Definir_ClausulaNegativaEOperadorIncompativel_RecusaAmbosEmOrdem()
+    {
+        Result resultado = await DefinirAsync("INSCRICAO", new(0, "SEXO", "MAIOR_IGUAL", "1"), new(-1, "COR_RACA", "IGUAL", "\"PRETA\""));
+
+        resultado.Errors.Select(static erro => erro.Field).Should().Equal(
+            "regrasDeComprovacao[0].documento.aplicabilidade.condicoes[1].clausula",
+            "regrasDeComprovacao[0].documento.aplicabilidade.condicoes[0].operador");
+        resultado.Error!.Code.Should().Be("CondicaoGatilho.ClausulaInvalida");
+    }
+
+    [Fact]
     public async Task Definir_DuasCondicoesComOperadorIncompativel_RecusaCadaPosicao()
     {
         Result resultado = await DefinirAsync("INSCRICAO", new(2, "SEXO", "MAIOR_IGUAL", "1"), new(0, "COR_RACA", "MAIOR_IGUAL", "1"));

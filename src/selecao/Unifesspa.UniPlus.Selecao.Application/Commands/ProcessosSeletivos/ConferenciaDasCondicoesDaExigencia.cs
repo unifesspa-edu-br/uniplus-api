@@ -32,16 +32,19 @@ internal static class ConferenciaDasCondicoesDaExigencia
         ItemDocumentoExigidoInput documento, ProcessoSeletivo processo, DadosDoGatilho dados, string? grupoDaRepeticao)
     {
         List<(int Posicao, int Clausula, CondicaoDnf Condicao)> linhas = [];
+        List<(int Posicao, CondicaoGatilho Condicao)> gatilhos = [];
         List<FieldError> recusas = [];
         for (int posicao = 0; posicao < documento.Condicoes().Count; posicao++)
         {
-            LerCondicao(documento.Condicoes()[posicao], posicao, linhas, recusas);
+            LerCondicao(documento.Condicoes()[posicao], posicao, linhas, gatilhos, recusas);
         }
 
         IReadOnlySet<string> universo = UniversoDaRegraDeDocumento(processo, dados, grupoDaRepeticao);
         recusas.AddRange(Conferidas(linhas, dados, universo));
-        recusas.AddRange(ConferirFaseDoGatilho(linhas, documento, processo, dados, universo));
-        return recusas.Count > 0 ? Result<IReadOnlyList<CondicaoGatilho>>.ValidationFailure(recusas) : Gatilhos(linhas);
+        recusas.AddRange(ConferirFaseDoGatilho(linhas.Where(linha => gatilhos.Exists(gatilho => gatilho.Posicao == linha.Posicao)).ToList(),
+            documento, processo, dados, universo));
+        return recusas.Count > 0 ? Result<IReadOnlyList<CondicaoGatilho>>.ValidationFailure(recusas)
+            : Result<IReadOnlyList<CondicaoGatilho>>.Success([.. gatilhos.Select(static gatilho => gatilho.Condicao)]);
     }
 
     // A regra de documento repetida cita, além dos dados do candidato, os campos do grupo pelo
@@ -69,31 +72,18 @@ internal static class ConferenciaDasCondicoesDaExigencia
     private static string CaminhoDaCondicao(int posicao) => $"{AplicabilidadeDaExigenciaInput.CaminhoDasCondicoes}[{posicao}]";
 
     private static void LerCondicao(
-        CondicaoGatilhoInput declarada, int posicao, List<(int Posicao, int Clausula, CondicaoDnf Condicao)> linhas, List<FieldError> recusas)
+        CondicaoGatilhoInput declarada, int posicao, List<(int Posicao, int Clausula, CondicaoDnf Condicao)> linhas,
+        List<(int Posicao, CondicaoGatilho Condicao)> gatilhos, List<FieldError> recusas)
     {
         Result<CondicaoDnf> condicao = CondicaoDnf.CriarInformada(declarada.Dado, declarada.Operador, InterpretarValor(declarada.Valor));
         recusas.AddRange(condicao.Errors.Select(recusa => recusa.NoCaminhoDe(CaminhoDaCondicao(posicao))));
         if (condicao.IsSuccess && declarada.Clausula is int clausula)
         {
             linhas.Add((posicao, clausula, condicao.Value!));
+            Result<CondicaoGatilho> gatilho = CondicaoGatilho.Criar(clausula, condicao.Value!.Dado, condicao.Value.Operador, condicao.Value.Valor);
+            if (gatilho.IsFailure) recusas.Add(new FieldError($"{CaminhoDaCondicao(posicao)}.clausula", gatilho.Error!));
+            else gatilhos.Add((posicao, gatilho.Value!));
         }
-    }
-
-    private static Result<IReadOnlyList<CondicaoGatilho>> Gatilhos(List<(int Posicao, int Clausula, CondicaoDnf Condicao)> linhas)
-    {
-        List<CondicaoGatilho> condicoes = [];
-        foreach ((_, int clausula, CondicaoDnf condicao) in linhas)
-        {
-            Result<CondicaoGatilho> gatilho = CondicaoGatilho.Criar(clausula, condicao.Dado, condicao.Operador, condicao.Valor);
-            if (gatilho.IsFailure)
-            {
-                return Result<IReadOnlyList<CondicaoGatilho>>.Failure(gatilho.Error!);
-            }
-
-            condicoes.Add(gatilho.Value!);
-        }
-
-        return Result<IReadOnlyList<CondicaoGatilho>>.Success(condicoes);
     }
 
     // A fase efetiva do dado, e o formulário que a exigência cita, são conferidos por
