@@ -105,20 +105,13 @@ public sealed class DocumentoAPublicarRepository : IDocumentoAPublicarRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return [.. lote.Select(d => new ArquivoPendenteVencido(d.Id, []))];
+        return [.. lote.Select(d => new ArquivoPendenteVencido(d.Id))];
     }
 
     public async Task<bool> RemoverSePendenteVencidoAsync(
-        Guid id, DateTimeOffset agora, Func<CancellationToken, Task> removerObjetos, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(removerObjetos);
-
-        return await RemocaoDoPendenteVencido.ExecutarAsync(
-            _context.Database,
-            ct => _context.DocumentosAPublicar.Where(d => d.Id == id).Where(PendenteVencido(agora)).ExecuteDeleteAsync(ct),
-            removerObjetos,
-            cancellationToken).ConfigureAwait(false);
-    }
+        Guid id, DateTimeOffset agora, CancellationToken cancellationToken = default) =>
+        await _context.DocumentosAPublicar.Where(d => d.Id == id).Where(PendenteVencido(agora))
+            .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false) == 1;
 
     public void Remover(DocumentoAPublicar entity)
     {

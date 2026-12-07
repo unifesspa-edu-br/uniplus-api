@@ -32,27 +32,27 @@ public sealed class RemocaoDeArquivosPendentesVencidosTests
             repositorio.ListarPendentesVencidosAsync(Arg.Any<DateTimeOffset>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
                 .Returns([]);
             repositorio.RemoverSePendenteVencidoAsync(
-                    Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<Func<CancellationToken, Task>>(), Arg.Any<CancellationToken>())
-                .Returns(ExecutaAsRemocoesDosObjetos);
+                    Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+                .Returns(true);
         }
     }
 
     [Fact(DisplayName = "O pendente do documento sai sem tocar o armazenamento")]
-    public async Task PendenteVencido_RemoveTodasAsChavesDeObjeto()
+    public async Task PendenteVencido_NaoTocaOArmazenamento()
     {
-        ArquivoPendenteVencido documento = Pendente("documentos-a-publicar", 2);
+        ArquivoPendenteVencido documento = Pendente();
         _documentos.ListarPendentesVencidosAsync(Corte, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([documento]);
 
         int removidos = await Remocao().ExecutarAsync(CancellationToken.None);
 
         removidos.Should().Be(1);
-        await Task.WhenAll(documento.ChavesDeObjeto.Select(chave => _storage.DidNotReceive().RemoverDefinitivoAsync(chave, Arg.Any<CancellationToken>())));
+        await _storage.DidNotReceive().RemoverDefinitivoAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "O pendente do candidato sai sem tocar o armazenamento")]
     public async Task PendenteDoCandidato_NaoTocaOArmazenamento()
     {
-        ArquivoPendenteVencido candidato = Pendente("candidato", 0);
+        ArquivoPendenteVencido candidato = Pendente();
         _inscricoes.ListarPendentesVencidosAsync(Corte, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([candidato]);
 
         int removidos = await Remocao().ExecutarAsync(CancellationToken.None);
@@ -66,18 +66,7 @@ public sealed class RemocaoDeArquivosPendentesVencidosTests
         new RemocaoDeEnviosPendentesVencidos(new RelogioFixo(Agora), NullLogger<RemocaoDeEnviosPendentesVencidos>.Instance),
         new RemocaoDosArquivosAApagar(_inscricoes, _storage, new RelogioFixo(Agora), NullLogger<RemocaoDosArquivosAApagar>.Instance));
 
-    private static async Task<bool> ExecutaAsRemocoesDosObjetos(NSubstitute.Core.CallInfo chamada)
-    {
-        await chamada.Arg<Func<CancellationToken, Task>>()(chamada.Arg<CancellationToken>()).ConfigureAwait(false);
-        return true;
-    }
-
-    private static ArquivoPendenteVencido Pendente(string prefixo, int quantidadeDeChaves)
-    {
-        Guid id = Guid.CreateVersion7();
-        return new ArquivoPendenteVencido(
-            id, [.. Enumerable.Range(0, quantidadeDeChaves).Select(n => $"selecao/{prefixo}/{id:D}/{n}.bin")]);
-    }
+    private static ArquivoPendenteVencido Pendente() => new(Guid.CreateVersion7());
 
     private sealed class RelogioFixo(DateTimeOffset agora) : TimeProvider
     {

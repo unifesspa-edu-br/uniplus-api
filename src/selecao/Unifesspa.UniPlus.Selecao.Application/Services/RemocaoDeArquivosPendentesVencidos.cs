@@ -13,8 +13,8 @@ public sealed class RemocaoDeArquivosPendentesVencidos(
     {
         FonteDeEnviosPendentes[] fontes =
         [
-            new(documentosAPublicar, static (_, _) => Task.CompletedTask),
-            new(documentosDaInscricao, static (_, _) => Task.CompletedTask),
+            new(documentosAPublicar),
+            new(documentosDaInscricao),
         ];
         int removidos = await remocaoDeEnvios.RemoverAsync(fontes, cancellationToken).ConfigureAwait(false);
         await remocaoDosArquivos.RemoverAsync(cancellationToken).ConfigureAwait(false);

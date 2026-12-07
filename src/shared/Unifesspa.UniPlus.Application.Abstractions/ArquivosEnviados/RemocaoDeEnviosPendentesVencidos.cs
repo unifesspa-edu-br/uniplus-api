@@ -69,7 +69,7 @@ public sealed partial class RemocaoDeEnviosPendentesVencidos(TimeProvider clock,
         {
             bool removido = await fonte.Repositorio
                 .RemoverSePendenteVencidoAsync(
-                    pendente.Id, corte, ct => RemoverObjetosAsync(pendente.ChavesDeObjeto, fonte.RemoverObjeto, ct), cancellationToken)
+                    pendente.Id, corte, cancellationToken)
                 .ConfigureAwait(false);
             return removido ? DesfechoDaRemocao.Removido : DesfechoDaRemocao.Preservado;
         }
@@ -77,15 +77,6 @@ public sealed partial class RemocaoDeEnviosPendentesVencidos(TimeProvider clock,
         {
             LogFalhaAoRemoverPendente(logger, pendente.Id, ex);
             return DesfechoDaRemocao.Falhou;
-        }
-    }
-
-    private static async Task RemoverObjetosAsync(
-        IReadOnlyList<string> chaves, Func<string, CancellationToken, Task> removerObjeto, CancellationToken cancellationToken)
-    {
-        foreach (string chave in chaves)
-        {
-            await removerObjeto(chave, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -103,6 +94,6 @@ public sealed partial class RemocaoDeEnviosPendentesVencidos(TimeProvider clock,
 
     [LoggerMessage(
         Level = LogLevel.Warning,
-        Message = "Falha ao remover o envio pendente vencido {RegistroId} e os objetos dele; o registro fica para a próxima execução")]
+        Message = "Falha ao remover o envio pendente vencido {RegistroId}; o registro fica para a próxima execução")]
     private static partial void LogFalhaAoRemoverPendente(ILogger logger, Guid registroId, Exception exception);
 }

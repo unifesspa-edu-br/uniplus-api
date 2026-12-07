@@ -213,14 +213,12 @@ public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoReposi
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return [.. ids.Select(id => new ArquivoPendenteVencido(id, []))];
+        return [.. ids.Select(id => new ArquivoPendenteVencido(id))];
     }
 
     public async Task<bool> RemoverSePendenteVencidoAsync(
-        Guid id, DateTimeOffset agora, Func<CancellationToken, Task> removerObjetos, CancellationToken cancellationToken = default)
+        Guid id, DateTimeOffset agora, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(removerObjetos);
-
         var documento = await _context.ArquivosDaApresentacao
             .Where(a => a.Id == id)
             .Select(a => new { a.ApresentacaoId, a.ApresentacaoDaCorrecaoPendenteId })
@@ -230,7 +228,6 @@ public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoReposi
         return await RemocaoDoPendenteVencido.ExecutarAsync(
             _context.Database,
             ct => RemoverArquivoEApresentacaoSemArquivosAsync(id, documento?.ApresentacaoId, documento?.ApresentacaoDaCorrecaoPendenteId, agora, ct),
-            removerObjetos,
             cancellationToken).ConfigureAwait(false);
     }
 
