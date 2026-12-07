@@ -31,7 +31,7 @@ O Kernel é reservado a tipos primitivos, conforme as ADRs [0001](0001-monolito-
 
 ## Resultado da decisão
 
-> **Emendada em 2026-12-07** (emenda no fim deste documento) quanto às peças de conferência e confirmação.
+> **Emendada em 2026-12-07** (emenda no fim deste documento) quanto à conferência, à leitura limitada e à confirmação.
 
 **Escolhida:** D. O projeto `Unifesspa.UniPlus.ArquivosEnviados` fica em `src/shared/`, depende apenas do Kernel e não realiza entrada nem saída. Ele reúne:
 
@@ -93,6 +93,8 @@ Os enums de formato e situação gravados por cada módulo continuam no próprio
 - Bom, porque usaria um único enum de formato.
 - Ruim, porque acrescentar esses valores mudaria a restrição do banco e o contrato da Seleção.
 
-## Emenda (2026-12-07) — conferência e confirmação do arquivo
+## Emenda (2026-12-07) — conferência, leitura e confirmação do arquivo
 
-Com a retirada do envio de modelo por processo, seu último usuário, saíram a conferência da estrutura dos pacotes, a recusa de macro por regra própria e as peças de reivindicação e confirmação pela aplicação. A verificação do arquivo pelo serviço próprio continua: ele confere a assinatura do formato e usa o antivírus, sem conferir a estrutura do pacote nem recusar macro por regra própria. Para PDF, também verifica se é exigida senha para abrir.
+Com a retirada do envio de modelo por processo, seu último usuário, saíram a conferência da estrutura dos pacotes, a recusa de macro por regra própria e as peças compartilhadas de leitura limitada, reivindicação e confirmação. A interface de repositório compartilhada permanece para a limpeza. Os prazos e a limpeza de pendentes vencidos continuam em `Application.Abstractions`; a confirmação do envio é tratada pelos módulos.
+
+O Verificador confere o tamanho e a assinatura do formato, usa o antivírus e calcula o resumo. Para PDF, usa a assinatura compartilhada e verifica se é exigida senha para abrir. Ele não confere a estrutura dos pacotes nem recusa macro por regra própria. A aplicação de envio não confere a assinatura do PDF.
