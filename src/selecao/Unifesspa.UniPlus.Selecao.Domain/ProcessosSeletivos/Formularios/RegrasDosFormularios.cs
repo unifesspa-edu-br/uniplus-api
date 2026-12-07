@@ -109,7 +109,7 @@ public static class RegrasDosFormularios
         ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario?> paginas,
         ItensDaCriacao itens, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
     {
-        List<FieldError> recusas = [.. EstruturaFormulario.ValidarCadaPagina(configuracao.Estrutura(declarado), [.. paginas.Select(static p => p?.Estrutura)])];
+        List<FieldError> recusas = [.. RecusasDeCadaPagina(configuracao, declarado.FaseId, declarado.Obrigatorio, paginas)];
         FormularioProcesso proposto = FormularioProcesso.Proposto(declarado, [.. paginas.OfType<PaginaDoFormulario>()]);
         FormularioProcesso? existente = configuracao.Coleta.FormularioDe(declarado.Codigo);
         IReadOnlyList<FieldError> citacoes = existente is null

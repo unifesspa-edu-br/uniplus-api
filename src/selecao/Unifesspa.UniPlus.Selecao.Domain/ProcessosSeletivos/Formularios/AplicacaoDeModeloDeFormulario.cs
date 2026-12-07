@@ -56,7 +56,7 @@ internal static class AplicacaoDeModeloDeFormulario
     private static IReadOnlyList<FieldError> FormaParcial(ConfiguracaoDeclarada configuracao, FormularioProcesso existente,
         CopiaDeModeloDeFormulario copia, IReadOnlyList<PaginaDoFormulario?> paginas) =>
         [.. FormaDoCabecalho.ValidarTitulo(copia.Conteudo.Titulo),
-            .. EstruturaFormulario.ValidarCadaPagina(configuracao.Estrutura(existente.Declarado), [.. paginas.Select(static p => p?.Estrutura)])];
+            .. RegrasDosFormularios.RecusasDeCadaPagina(configuracao, existente.Declarado.FaseId, existente.Declarado.Obrigatorio, paginas)];
 
     private static void VincularAoFormulario(CopiaDeModeloDeFormulario copia, FormularioProcesso formulario)
     {
@@ -151,7 +151,8 @@ internal static class AplicacaoDeModeloDeFormulario
     internal static ConferenciaDaCopia Conferir(
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo, FormularioProcesso existente, ColetaEnviada enviada, IReadOnlySet<string> dadosRecusados)
     {
-        (IReadOnlyList<FieldError> codigos, IReadOnlyList<FieldError> ordem) = RegrasDaColeta.RecusasDeCodigoEOrdemDaCopia(configuracao, existente, enviada, copia.CatalogoDosDados);
+        IReadOnlyList<FieldError> codigos = RegrasDaColeta.RecusasDosCodigosEnviados(configuracao, existente, enviada, copia.CatalogoDosDados);
+        IReadOnlyList<FieldError> ordem = RegrasDaColeta.RecusasDaOrdem(configuracao, existente, enviada.ItensComOrdemLida(), enviada.GruposComOrdemLida(), copia.CatalogoDosDados);
         HashSet<string> daCopia = CodigosDosItensDaCopia(copia);
         List<FieldError> erros = ErrosDaCopia(configuracao, copia, novo, existente, enviada, ordem);
         erros.AddRange(codigos);

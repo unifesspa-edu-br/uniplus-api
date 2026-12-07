@@ -94,13 +94,6 @@ public static class RegrasDaColeta
     private static IReadOnlyList<FieldError> RecusasDeOrdem(IReadOnlyList<FieldError> unicidade) =>
         [.. unicidade.Where(static erro => erro.Error.Code == GrafoFormularioErrorCodes.OrdemDuplicada)];
 
-    internal static (IReadOnlyList<FieldError> Codigos, IReadOnlyList<FieldError> Ordem) RecusasDeCodigoEOrdemDaCopia(
-        ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, ColetaEnviada enviada, CatalogoDosDadosCitados catalogo)
-    {
-        return (RecusasDosCodigosEnviados(configuracao, formulario, enviada, catalogo),
-            RecusasDaOrdem(configuracao, formulario, enviada.ItensComOrdemLida(), enviada.GruposComOrdemLida(), catalogo));
-    }
-
     internal static IReadOnlyList<FieldError> RecusasDosCodigosEnviados(
         ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, ColetaEnviada enviada, CatalogoDosDadosCitados catalogo)
     {
