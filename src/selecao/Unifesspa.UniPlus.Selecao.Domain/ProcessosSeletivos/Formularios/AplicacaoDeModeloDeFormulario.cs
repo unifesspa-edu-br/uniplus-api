@@ -154,11 +154,9 @@ internal static class AplicacaoDeModeloDeFormulario
         (IReadOnlyList<FieldError> codigos, IReadOnlyList<FieldError> ordem) = RegrasDaColeta.RecusasDeCodigoEOrdemDaCopia(configuracao, existente, copia.Conteudo.Itens, copia.Conteudo.Grupos, copia.CatalogoDosDados);
         HashSet<string> daCopia = CodigosDosItensDaCopia(copia);
         List<FieldError> erros = ErrosDaCopia(configuracao, copia, novo, existente, daCopia, ordem);
-        IReadOnlySet<string> apontados = RegrasDosFormularios.CodigosRepetidos(erros);
-        erros.AddRange(codigos.Where(erro => erro.Origem is null || !apontados.Contains(erro.Origem)));
+        erros.AddRange(codigos.Where(erro => !erros.Any(existenteErro => existenteErro.Error.Code == erro.Error.Code && existenteErro.Origem == erro.Origem)));
         MudancaDaConfiguracao mudanca = MudancaDaCopia(configuracao, copia, existente, daCopia);
-        GravacaoNoFormulario gravacao = GravacaoNoFormulario.DaAplicacaoDeModelo(existente, novo, PosicoesEnviadas.Nenhuma)
-            .ComCodigosRepetidos(RegrasDosFormularios.CodigosRepetidos(erros));
+        GravacaoNoFormulario gravacao = GravacaoNoFormulario.DaAplicacaoDeModelo(existente, novo, PosicoesEnviadas.Nenhuma);
         return new(erros, ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, copia.CatalogoDosDados, gravacao), mudanca);
     }
 

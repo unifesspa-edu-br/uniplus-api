@@ -53,13 +53,8 @@ public static class RegrasDaColeta
         CatalogoDosDadosCitados catalogo, GravacaoNoFormulario gravacao, IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos)
     {
         IReadOnlyList<FieldError> codigos = RecusasDosCodigosDaColeta(configuracao, gravacao.Dono, dados, grupos, catalogo);
-        return [.. codigos, .. ConferirCitacoesComCodigos(configuracao, mudanca, catalogo, gravacao, codigos)];
+        return [.. codigos, .. ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, catalogo, gravacao)];
     }
-
-    internal static IReadOnlyList<FieldError> ConferirCitacoesComCodigos(ConfiguracaoDeclarada configuracao, MudancaDaConfiguracao mudanca,
-        CatalogoDosDadosCitados catalogo, GravacaoNoFormulario gravacao, IReadOnlyList<FieldError> codigos) =>
-        ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, catalogo,
-            gravacao.ComCodigosRepetidos(RegrasDosFormularios.CodigosRepetidos(codigos)));
 
     /// <summary>Os códigos que tornam a coleta ambígua.</summary>
     internal static IReadOnlyList<FieldError> RecusasDosCodigosDaColeta(
@@ -76,8 +71,11 @@ public static class RegrasDaColeta
     {
         IReadOnlyList<FieldError> colisoes = ColisoesDaColetaEditada(configuracao, dados, grupos);
         HashSet<string> colididos = [.. colisoes.Select(static erro => erro.Origem).OfType<string>()];
+        HashSet<string> repetidos = [.. CodigosDaColeta(dados, grupos).GroupBy(static codigo => codigo, StringComparer.Ordinal)
+            .Where(static grupo => grupo.Skip(1).Any()).Select(static grupo => grupo.Key)];
         return [.. colisoes, .. unicidade
-            .Where(erro => erro.Error.Code == GrafoFormularioErrorCodes.DadoDuplicado && erro.Origem is { } codigo && !colididos.Contains(codigo))
+            .Where(erro => erro.Error.Code == GrafoFormularioErrorCodes.DadoDuplicado
+                && (erro.Origem is not { } codigo || !colididos.Contains(codigo) || repetidos.Contains(codigo)))
             .DistinctBy(static erro => erro.Origem, StringComparer.Ordinal)];
     }
 

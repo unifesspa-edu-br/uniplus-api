@@ -148,7 +148,8 @@ public sealed class DefinirDadosColetadosRecusasComCitacoesTests
         DadoColetadoInput aceito = EntradaDoDadoColetadoDeTeste.Coletando("COR_RACA", 2).ComRotulo("Cor").DoTipo("ESCOLHA_UNICA").Construir();
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), Comando(processo, [ItemDeTipoInvalido("COR_RACA"), ItemComCitacao("COR_RACA", "PRETA"), aceito]));
         Recusas(resultado).Should().Equal(
-            TipoDeCampoInvalido, (null, GrafoFormularioErrorCodes.DadoDuplicado));
+            TipoDeCampoInvalido, (null, GrafoFormularioErrorCodes.DadoDuplicado),
+            ("itens[1].regras.exibicao[0][0].dado", GrafoFormularioErrorCodes.CitaDadoPosterior));
     }
 
     [Fact]
@@ -269,7 +270,8 @@ public sealed class DefinirDadosColetadosRecusasComCitacoesTests
         GrupoColetadoInput grupo = ComposicaoSemExibicao() with { Codigo = "COR_RACA", Ordem = 2 };
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), Comando(processo,
             [ItemDeTipoInvalido("COR_RACA"), ItemComCitacao("PARENTESCO_MEMBRO_FAMILIA", "FILHO")], [grupo]));
-        Recusas(resultado).Should().Equal(TipoDeCampoInvalido, (null, GrafoFormularioErrorCodes.DadoDuplicado));
+        Recusas(resultado).Should().Equal(TipoDeCampoInvalido, (null, GrafoFormularioErrorCodes.DadoDuplicado),
+            ("itens[1].regras.exibicao[0][0].dado", GrafoFormularioErrorCodes.CitaDadoDeMembroForaDoGrupo));
     }
 
     [Fact]
@@ -282,7 +284,8 @@ public sealed class DefinirDadosColetadosRecusasComCitacoesTests
             [ItemComCitacao("PARENTESCO_MEMBRO_FAMILIA", "FILHO")], [recusado, aceito]));
         Recusas(resultado).Should().Equal(
             OrdemDoGrupoAusente, ("grupos[0].subitens[0].apresentacao.tipoDeCampo", ItemFormularioErrorCodes.TipoDeCampoInvalido),
-            (null, GrafoFormularioErrorCodes.DadoDuplicado));
+            (null, GrafoFormularioErrorCodes.DadoDuplicado),
+            ("itens[0].regras.exibicao[0][0].dado", GrafoFormularioErrorCodes.CitaDadoDeMembroForaDoGrupo));
     }
 
     [Fact]

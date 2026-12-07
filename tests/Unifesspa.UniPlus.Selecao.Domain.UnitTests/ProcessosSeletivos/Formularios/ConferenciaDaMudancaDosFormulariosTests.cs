@@ -41,7 +41,7 @@ public sealed class ConferenciaDaMudancaDosFormulariosTests
         MudancaDaConfiguracao mudanca = new() { Campos = Troca.Acrescentando([Item("A", 0, "AUSENTE"), Item("B", 1, "INTEGRACAO")]) };
         CatalogoDosDadosCitados catalogo = CatalogoDosDadosCitados.Vazio with { DadosDeIntegracao = ["INTEGRACAO"] };
 
-        IReadOnlyList<FieldError> recusas = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, catalogo, Gravacao(formulario, "B", "A"));
+        IReadOnlyList<FieldError> recusas = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, catalogo, GravacaoNoFormulario.DosItens(formulario, PosicoesEnviadas.DosItensEnviados([("B", 1), ("A", 0)], [], [])));
 
         recusas.Select(static r => r.Field).Should().Equal("itens[1].regras.exibicao[0][0].dado", "itens[0].regras.exibicao[0][0].dado");
         recusas.Select(static r => r.Error.Code).Should().Equal(GrafoFormularioErrorCodes.CitaDadoNaoConhecido, GrafoFormularioErrorCodes.CitaDadoDeIntegracao);
@@ -83,7 +83,7 @@ public sealed class ConferenciaDaMudancaDosFormulariosTests
             .ComCampos(Item("MEMBRO", 0)).Construir();
         MudancaDaConfiguracao mudanca = new() { Campos = Troca.Substituindo(antes.Coleta.CamposDo(formulario), grupo.Subitens), GruposColetados = Troca.Acrescentando([grupo]) };
         CatalogoDosDadosCitados catalogo = CatalogoParaAsCitacoes();
-        PosicoesEnviadas posicoes = PosicoesEnviadas.DosItensEnviados([], ["GRUPO"], [["MEMBRO"]]);
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DosItensEnviados([], [("GRUPO", 0)], [[("MEMBRO", 0)]]);
         GravacaoNoFormulario gravacao = GravacaoNoFormulario.DosItens(formulario, posicoes);
         FieldError gravada = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, catalogo, gravacao).Single();
         FieldError publicada = ConferenciaDasRegrasDosFormularios.Conferir(ConhecimentoDosDados.Da(antes.Depois(mudanca, gravacao), catalogo)).Single();
@@ -116,7 +116,7 @@ public sealed class ConferenciaDaMudancaDosFormulariosTests
         ConfiguracaoDeclarada antes = processo.Declaracao();
         GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando("GRUPO", 0).ComCampos(Item("MEMBRO", 0)).Construir();
         MudancaDaConfiguracao mudanca = new() { Campos = Troca.Substituindo(antes.Coleta.CamposDo(formulario), [Item("A", 1, "MEMBRO"), .. grupo.Subitens]), GruposColetados = Troca.Acrescentando([grupo]) };
-        PosicoesEnviadas posicoes = PosicoesEnviadas.DosItensEnviados(["A"], ["GRUPO"], [["MEMBRO"]]);
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DosItensEnviados([("A", 1)], [("GRUPO", 0)], [[("MEMBRO", 0)]]);
         GravacaoNoFormulario gravacao = GravacaoNoFormulario.DosItens(formulario, posicoes);
         CatalogoDosDadosCitados catalogo = CatalogoParaAsCitacoes();
         FieldError gravada = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, catalogo, gravacao).Single();

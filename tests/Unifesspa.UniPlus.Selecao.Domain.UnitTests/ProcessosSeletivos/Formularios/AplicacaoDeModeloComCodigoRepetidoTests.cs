@@ -30,7 +30,7 @@ public sealed class AplicacaoDeModeloComCodigoRepetidoTests
     {
         ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
         Result resultado = processo.AplicarModeloDeFormulario(Copia(Item("A", 0, "AUSENTE"), Item("A", 1), Item("B", 2, "A")));
-        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.DadoDuplicado, null));
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.DadoDuplicado, null), (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, null));
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed class AplicacaoDeModeloComCodigoRepetidoTests
             }
         };
         Result resultado = processo.AplicarModeloDeFormulario(copia);
-        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.DadoDuplicado, null));
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.DadoDuplicado, null), (GrafoFormularioErrorCodes.CitaDadoPosterior, null));
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public sealed class AplicacaoDeModeloComCodigoRepetidoTests
             CatalogoDosDados = copia.CatalogoDosDados with { DependenciasDosDerivados = DependenciasDoMembro() }
         };
         Result resultado = processo.AplicarModeloDeFormulario(copia);
-        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.DadoDuplicado, null));
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.DadoDuplicado, null), (GrafoFormularioErrorCodes.CitaDadoPosterior, null));
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public sealed class AplicacaoDeModeloComCodigoRepetidoTests
             .ComCampos(Campo("ANTERIOR", 0), Campo("CAMPO", 1, "ANTERIOR"), Campo("OUTRO", 2, "AUSENTE")).Construir();
         CopiaDeModeloDeFormulario copia = Copia();
         Result resultado = processo.AplicarModeloDeFormulario(copia with { Conteudo = copia.Conteudo with { Grupos = [primeiro, segundo] } });
-        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.DadoDuplicado, null));
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.DadoDuplicado, null), (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, null));
     }
 
     [Fact]
@@ -127,7 +127,8 @@ public sealed class AplicacaoDeModeloComCodigoRepetidoTests
         copia = copia with { Conteudo = copia.Conteudo with { Grupos = [grupo] }, CatalogoDosDados = copia.CatalogoDosDados with { DadosDeIntegracao = ["RENDA"] } };
         Result resultado = processo.AplicarModeloDeFormulario(copia);
         resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
-            (ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado, "grupos"), (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, null));
+            (ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado, "grupos"), (GrafoFormularioErrorCodes.CitaDadoDeIntegracao, null),
+            (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, null));
     }
 
     [Fact]
@@ -174,7 +175,8 @@ public sealed class AplicacaoDeModeloComCodigoRepetidoTests
         CopiaDeModeloDeFormulario copia = Copia();
         Result resultado = processo.AplicarModeloDeFormulario(copia with { Conteudo = copia.Conteudo with { Grupos = [primeiro, segundo] } });
         resultado.Errors.Select(static e => (e.Error.Code, e.Field, e.Origem)).Should().Equal(
-            (DadoColetadoErrorCodes.DadoDuplicado, "grupos[0]", "A"), (DadoColetadoErrorCodes.DadoDuplicado, "grupos[1]", "A"));
+            (DadoColetadoErrorCodes.DadoDuplicado, "grupos[0]", "A"), (DadoColetadoErrorCodes.DadoDuplicado, "grupos[1]", "A"),
+            (GrafoFormularioErrorCodes.DadoDuplicado, null, "A"));
     }
 
     private static CopiaDeModeloDeFormulario Copia(params DadoColetado[] itens) => new(

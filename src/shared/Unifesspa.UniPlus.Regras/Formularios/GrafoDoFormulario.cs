@@ -46,7 +46,7 @@ public static class GrafoDoFormulario
         IEnumerable<GrupoDoGrafo>? grupos = null)
     {
         ArgumentNullException.ThrowIfNull(itens);
-        Dictionary<string, int> posicoes = itens.DistinctBy(static i => i.DadoCodigo, StringComparer.Ordinal)
+        Dictionary<string, int> posicoes = itens.OrderBy(static i => i.Ordem).DistinctBy(static i => i.DadoCodigo, StringComparer.Ordinal)
             .ToDictionary(static i => i.DadoCodigo, static i => i.Ordem, StringComparer.Ordinal);
         HashSet<string> camposDeMembros = new(StringComparer.Ordinal);
         foreach (GrupoDoGrafo grupo in grupos ?? [])

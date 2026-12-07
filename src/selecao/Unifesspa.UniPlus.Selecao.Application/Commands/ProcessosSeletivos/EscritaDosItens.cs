@@ -35,12 +35,19 @@ internal static class EscritaDosItens
     /// </summary>
     public static (List<GrupoColetado> Grupos, List<FieldError> Erros) ResolverGrupos(GruposLidos lidos, ContextoDoCatalogo contexto)
     {
+        (List<GrupoColetado> grupos, List<FieldError> erros, _) = ResolverGruposComPosicoes(lidos, contexto);
+        return (grupos, erros);
+    }
+
+    internal static (List<GrupoColetado> Grupos, List<FieldError> Erros, List<int> Indices) ResolverGruposComPosicoes(
+        GruposLidos lidos, ContextoDoCatalogo contexto)
+    {
         ArgumentNullException.ThrowIfNull(lidos);
         ArgumentNullException.ThrowIfNull(contexto);
-        List<(GrupoColetado? Grupo, List<FieldError> Erros)> resolvidos =
-            [.. lidos.Grupos.Select((grupo, indice) => ResolverGrupo(grupo, $"grupos[{indice}]", contexto))];
-        return ([.. resolvidos.Select(static r => r.Grupo).OfType<GrupoColetado>()],
-            [.. lidos.Erros, .. resolvidos.SelectMany(static r => r.Erros)]);
+        List<(int Indice, (GrupoColetado? Grupo, List<FieldError> Erros) Resultado)> resolvidos = lidos.Grupos.Select((grupo, indice) => (Indice: indice, Resultado: ResolverGrupo(grupo, $"grupos[{indice}]", contexto))).ToList();
+        return ([.. resolvidos.Select(static r => r.Resultado.Grupo).OfType<GrupoColetado>()],
+            [.. lidos.Erros, .. resolvidos.SelectMany(static r => r.Resultado.Erros)],
+            [.. resolvidos.Where(static r => r.Resultado.Grupo is not null).Select(static r => r.Indice)]);
     }
 
     private static (GrupoColetado? Grupo, List<FieldError> Erros) ResolverGrupo(GrupoLido lido, string caminho, ContextoDoCatalogo contexto)
@@ -68,17 +75,21 @@ internal static class EscritaDosItens
     public static (List<DadoColetado> Itens, List<FieldError> Erros) Resolver(
         ItensLidos lidos, ContextoDoCatalogo contexto, string caminho = "itens", bool campoDeGrupo = false)
     {
+        (List<DadoColetado> itens, List<FieldError> erros, _) = ResolverComPosicoes(lidos, contexto, caminho, campoDeGrupo);
+        return (itens, erros);
+    }
+
+    internal static (List<DadoColetado> Itens, List<FieldError> Erros, List<int> Indices) ResolverComPosicoes(
+        ItensLidos lidos, ContextoDoCatalogo contexto, string caminho, bool campoDeGrupo)
+    {
         ArgumentNullException.ThrowIfNull(lidos);
         ArgumentNullException.ThrowIfNull(contexto);
-        List<(int Indice, Result<DadoColetado> Dado)> resolvidos =
-        [
-            .. lidos.Itens.Select((item, indice) => (indice, item))
-                .Where(static par => par.item.Configuracao is not null)
-                .Select(par => (par.indice, ResolverDado(par.item.Entrada, par.item.Configuracao!, contexto, campoDeGrupo))),
-        ];
-        return (
-            [.. resolvidos.Where(static r => r.Dado.IsSuccess).Select(static r => r.Dado.Value!)],
-            [.. lidos.Erros, .. resolvidos.Where(static r => r.Dado.IsFailure).SelectMany(r => r.Dado.Errors.Select(erro => erro.NoCaminhoDe($"{caminho}[{r.Indice}]")))]);
+        List<(int indice, Result<DadoColetado> Dado)> resolvidos = lidos.Itens.Select((item, indice) => (indice, item))
+            .Where(static par => par.item.Configuracao is not null)
+            .Select(par => (par.indice, Dado: ResolverDado(par.item.Entrada, par.item.Configuracao!, contexto, campoDeGrupo))).ToList();
+        return ([.. resolvidos.Where(static r => r.Dado.IsSuccess).Select(static r => r.Dado.Value!)],
+            [.. lidos.Erros, .. resolvidos.Where(static r => r.Dado.IsFailure).SelectMany(r => r.Dado.Errors.Select(erro => erro.NoCaminhoDe($"{caminho}[{r.indice}]")))],
+            [.. resolvidos.Where(static r => r.Dado.IsSuccess).Select(static r => r.indice)]);
     }
 
     private static Result<DadoColetado> ResolverDado(DadoColetadoInput input, ConfiguracaoDoItem configuracao, ContextoDoCatalogo contexto, bool campoDeGrupo)

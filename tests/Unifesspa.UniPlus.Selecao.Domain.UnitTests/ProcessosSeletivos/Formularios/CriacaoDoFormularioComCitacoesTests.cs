@@ -39,6 +39,19 @@ public sealed class CriacaoDoFormularioComCitacoesTests
     }
 
     [Fact]
+    public void ConferirFormulario_ItemEnviadoComBasicoAcrescentado_ApontaIndiceDoPedido()
+    {
+        FormularioDeclarado declarado = new(CodigoDoFormulario.Criar("NOVO").Value!, null, true);
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DosItensEnviados([("CAMPO", 1)], [], []);
+        IReadOnlyList<FieldError> recusas = RegrasDosFormularios.ConferirFormulario(ConfiguracaoDeclaradaDeTeste.Vazia(), declarado, null,
+            FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), CasosDeCitacaoDosFormularios.Catalogo(),
+            posicoes, [ItemSemCitacao("BASICO"), Item("CAMPO", 1, "INTEGRACAO")]);
+
+        recusas.Select(static erro => (erro.Error.Code, erro.Field)).Should().Equal(
+            (GrafoFormularioErrorCodes.CitaDadoDeIntegracao, "itens[0].regras.exibicao[0][0].dado"));
+    }
+
+    [Fact]
     public void ConferirFormulario_ItemAcrescentadoPeloServidor_RecusaSemCampo()
     {
         ConfiguracaoDeclarada configuracao = ConfiguracaoDeclaradaDeTeste.Vazia();
@@ -105,7 +118,8 @@ public sealed class CriacaoDoFormularioComCitacoesTests
     {
         IReadOnlyList<FieldError> recusas = Conferir([Item("A", 0, "INTEGRACAO"), Item("A", 1, "AUSENTE"), Item("B", 2, "INTEGRACAO")]);
         recusas.Select(static r => (r.Error.Code, r.Field)).Should().Equal(
-            (GrafoFormularioErrorCodes.DadoDuplicado, null), (GrafoFormularioErrorCodes.CitaDadoDeIntegracao, null));
+            (GrafoFormularioErrorCodes.DadoDuplicado, null), (GrafoFormularioErrorCodes.CitaDadoDeIntegracao, null),
+            (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, null), (GrafoFormularioErrorCodes.CitaDadoDeIntegracao, null));
     }
 
     [Fact]

@@ -22,7 +22,8 @@ public sealed class CitacoesDeDerivacoesComCodigoRepetidoTests
         Result resultado = processo.DefinirDadosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao),
             [Item("A", 0), Item("A", 1), Item("C", 2, "DERIVADO"), Item("D", 3, "INDEPENDENTE")], CasosDeCitacaoDosFormularios.Catalogo());
         resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
-            (GrafoFormularioErrorCodes.DadoDuplicado, null), (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "itens[3].regras.exibicao[0][0].dado"));
+            (GrafoFormularioErrorCodes.DadoDuplicado, null), (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "itens[2].regras.exibicao[0][0].dado"),
+            (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "itens[3].regras.exibicao[0][0].dado"));
     }
 
     private static ConfiguracaoDerivacaoDado Derivacao(string codigo, string dependencia) =>

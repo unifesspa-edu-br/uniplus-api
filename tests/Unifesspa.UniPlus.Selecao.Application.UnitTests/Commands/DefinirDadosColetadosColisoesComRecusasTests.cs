@@ -30,7 +30,8 @@ public sealed class DefinirDadosColetadosColisoesComRecusasTests
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("itens[0].apresentacao.tipoDeCampo", ItemFormularioErrorCodes.TipoDeCampoInvalido),
             ("itens[1].apresentacao.tipoDeCampo", ItemFormularioErrorCodes.TipoDeCampoInvalido),
-            ("itens", ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado));
+            ("itens", ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado),
+            (null, GrafoFormularioErrorCodes.DadoDuplicado));
     }
 
     [Fact]
