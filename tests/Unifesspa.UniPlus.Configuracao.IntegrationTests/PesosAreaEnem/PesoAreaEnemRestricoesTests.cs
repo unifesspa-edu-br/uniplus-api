@@ -156,7 +156,7 @@ public sealed class PesoAreaEnemRestricoesTests
     private static async Task ConferirViolacaoDoIndiceUnicoAsync(Func<Task> act)
     {
         // Trava as constantes que o handler usa para traduzir a corrida concorrente
-        // (UniqueConstraintViolation.GetViolatedConstraint/IsParConflict) em
+        // (UniqueConstraintViolation.ConflitoDeUnicidade) em
         // ParJaExiste/409: SqlState 23505 + nome do índice único parcial.
         DbUpdateException ex = (await act.Should().ThrowAsync<DbUpdateException>()).Which;
         Npgsql.PostgresException pg = ex.InnerException.Should().BeOfType<Npgsql.PostgresException>().Which;

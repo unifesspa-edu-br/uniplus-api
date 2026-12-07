@@ -2,16 +2,11 @@ namespace Unifesspa.UniPlus.Configuracao.Application.Commands.PesosAreaEnem;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
-using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
+using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
-/// <summary>
-/// Handler do <see cref="CriarPesoAreaEnemCommand"/> (convention-based Wolverine):
-/// valida o payload primeiro (422, sem I/O — validação sempre vence I/O), confere
-/// a unicidade do par (resolução, grupo de área) entre linhas vivas (409, DB),
-/// persiste e commita.
-/// </summary>
+/// <summary>Cria o cadastro e reúne as recusas de campo e de unicidade dos valores aceitos.</summary>
 public static class CriarPesoAreaEnemCommandHandler
 {
     public static async Task<Result<Guid>> Handle(
@@ -24,48 +19,39 @@ public static class CriarPesoAreaEnemCommandHandler
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        Result<PesoAreaEnem> pesoResult = PesoAreaEnem.Criar(
-            command.Resolucao,
-            command.GrupoCurso,
-            AreasDoComando.ParaDominio(command.Areas),
-            command.BaseLegal);
-
-        if (pesoResult.IsFailure)
+        Result<PesoAreaEnem> criar = PesoAreaEnem.Criar(command.Resolucao, command.GrupoCurso, AreasDoComando.ParaDominio(command.Areas), command.BaseLegal);
+        IReadOnlyList<FieldError> recusas = RecusasDoCadastro.Juntar(criar.Errors,
+            await ConferirCadastroAsync(command, criar.Errors, repository, cancellationToken).ConfigureAwait(false));
+        if (recusas.Count > 0)
         {
-            return Result<Guid>.ValidationFailure(pesoResult.Errors);
+            return Result<Guid>.ValidationFailure(recusas);
         }
 
-        PesoAreaEnem peso = pesoResult.Value!;
-
-        if (await repository.ParExisteEntreVivosAsync(peso.Resolucao, peso.GrupoCurso.Codigo, null, cancellationToken).ConfigureAwait(false))
-        {
-            return Result<Guid>.Failure(ParJaExisteErro());
-        }
-
-        await repository.AdicionarAsync(peso, cancellationToken).ConfigureAwait(false);
-
-        try
-        {
-            await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (UniqueConstraintViolation.GetViolatedConstraint(ex) is { } constraint
-            && UniqueConstraintViolation.IsParConflict(constraint))
-        {
-            // Corrida entre ParExisteEntreVivosAsync e o INSERT (check-then-act): o
-            // índice único parcial dispara 23505 e viramos o mesmo ParJaExiste do
-            // caminho não-race — 409 consistente, em vez de deixar o DbUpdateException
-            // virar 500 no middleware global. O filtro do `when` garante que outras
-            // exceções propagam intactas. Descarta o rastreamento da entidade que não
-            // foi persistida, senão o save automático do Wolverine repetiria a
-            // violação fora deste catch.
-            unitOfWork.DescartarAlteracoesNaoSalvas();
-            return Result<Guid>.Failure(ParJaExisteErro());
-        }
-
-        return Result<Guid>.Success(peso.Id);
+        return await GravarAsync(criar.Value!, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
-    private static DomainError ParJaExisteErro() =>
-        new(PesoAreaEnemErrorCodes.ParJaExiste,
-            "Já existe uma linha de pesos viva para a resolução e o grupo informados.");
+    private static async Task<FieldError[]> ConferirCadastroAsync(
+        CriarPesoAreaEnemCommand command, IReadOnlyList<FieldError> campos, IPesoAreaEnemRepository repository, CancellationToken cancellationToken)
+    {
+        string? resolucao = PesoAreaEnem.NormalizarResolucao(command.Resolucao);
+        Result<GrupoCurso> grupo = GrupoCurso.Criar(command.GrupoCurso);
+        if (resolucao is null || grupo.IsFailure)
+        {
+            return [];
+        }
+
+        return await RecusasDoCadastro.RepetidosAsync(campos,
+            new ValorUnico(new("resolucao", UniqueConstraintViolation.ParJaExisteErro()), resolucao, null,
+                valor => repository.ParExisteEntreVivosAsync(valor, grupo.Value!.Codigo, null, cancellationToken))).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<Guid>> GravarAsync(
+        PesoAreaEnem peso, IPesoAreaEnemRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
+        await repository.AdicionarAsync(peso, cancellationToken).ConfigureAwait(false);
+
+        Result gravado = await GravacaoDoCadastro.SalvarTraduzindoCorridaAsync(
+            unitOfWork, UniqueConstraintViolation.ConflitoDeUnicidade, cancellationToken).ConfigureAwait(false);
+        return gravado.IsSuccess ? Result<Guid>.Success(peso.Id) : Result<Guid>.Failure(gravado.Error!);
+    }
 }

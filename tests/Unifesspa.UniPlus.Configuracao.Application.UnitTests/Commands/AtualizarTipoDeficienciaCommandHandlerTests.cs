@@ -26,6 +26,16 @@ public sealed class AtualizarTipoDeficienciaCommandHandlerTests
         Guid id, string codigo = Codigo, string nome = "Visual") =>
         new(id, codigo, nome, Descricao);
 
+    [Fact]
+    public async Task Handle_TodosOsCamposInvalidos_RetornaRecusasEmOrdem()
+    {
+        Result resultado = await AtualizarTipoDeficienciaCommandHandler.Handle(
+            new AtualizarTipoDeficienciaCommand(Guid.CreateVersion7(), "", "", ""), _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("codigo", TipoDeficienciaErrorCodes.CodigoObrigatorio), ("nome", TipoDeficienciaErrorCodes.NomeObrigatorio),
+            ("descricao", TipoDeficienciaErrorCodes.DescricaoObrigatoria));
+    }
+
     [Fact(DisplayName = "Tipo inexistente retorna NaoEncontrado (404)")]
     public async Task Handle_Inexistente_RetornaNaoEncontrado()
     {
@@ -53,6 +63,7 @@ public sealed class AtualizarTipoDeficienciaCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TipoDeficienciaErrorCodes.CodigoJaExiste);
+        resultado.Errors.Single().Field.Should().BeNull();
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -145,6 +156,60 @@ public sealed class AtualizarTipoDeficienciaCommandHandlerTests
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Should().HaveCount(3);
         resultado.Error!.Code.Should().NotBe(TipoDeficienciaErrorCodes.NaoEncontrado);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
+    [Fact]
+    public async Task Handle_CampoInvalidoECodigoENomeRepetidos_ReuneRecusasEmOrdem()
+    {
+        TipoDeficiencia tipo = TipoExistente();
+        _repository.ObterPorIdAsync(tipo.Id, Arg.Any<CancellationToken>()).Returns(tipo);
+        _repository.CodigoExisteEntreVivosAsync("OUTRO", tipo.Id, Arg.Any<CancellationToken>()).Returns(true);
+        _repository.NomeExisteEntreVivosAsync("Outro nome", tipo.Id, Arg.Any<CancellationToken>()).Returns(true);
+        Result resultado = await AtualizarTipoDeficienciaCommandHandler.Handle(
+            new AtualizarTipoDeficienciaCommand(tipo.Id, "OUTRO", "Outro nome", ""), _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("descricao", TipoDeficienciaErrorCodes.DescricaoObrigatoria), ("codigo", TipoDeficienciaErrorCodes.CodigoJaExiste),
+            ("nome", TipoDeficienciaErrorCodes.NomeJaExiste));
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_CodigoENomeRepetidos_ReuneConflitosEmOrdem()
+    {
+        TipoDeficiencia tipo = TipoExistente();
+        _repository.ObterPorIdAsync(tipo.Id, Arg.Any<CancellationToken>()).Returns(tipo);
+        _repository.CodigoExisteEntreVivosAsync("OUTRO", tipo.Id, Arg.Any<CancellationToken>()).Returns(true);
+        _repository.NomeExisteEntreVivosAsync("Outro nome", tipo.Id, Arg.Any<CancellationToken>()).Returns(true);
+        Result resultado = await AtualizarTipoDeficienciaCommandHandler.Handle(
+            new AtualizarTipoDeficienciaCommand(tipo.Id, "OUTRO", "Outro nome", "Descrição válida"), _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("codigo", TipoDeficienciaErrorCodes.CodigoJaExiste), ("nome", TipoDeficienciaErrorCodes.NomeJaExiste));
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_ValoresRecusados_NaoConsultaEssesCampos()
+    {
+        TipoDeficiencia tipo = TipoExistente();
+        _repository.ObterPorIdAsync(tipo.Id, Arg.Any<CancellationToken>()).Returns(tipo);
+        Result resultado = await AtualizarTipoDeficienciaCommandHandler.Handle(
+            new(tipo.Id, "inválido", "", "Descrição válida"), _repository, _unitOfWork, CancellationToken.None);
+        resultado.IsFailure.Should().BeTrue();
+        await _repository.DidNotReceive().CodigoExisteEntreVivosAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+        await _repository.DidNotReceive().NomeExisteEntreVivosAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_CodigoInalteradoENomeInvalido_NaoConsultaCodigo()
+    {
+        TipoDeficiencia tipo = TipoExistente();
+        _repository.ObterPorIdAsync(tipo.Id, Arg.Any<CancellationToken>()).Returns(tipo);
+        Result resultado = await AtualizarTipoDeficienciaCommandHandler.Handle(
+            new(tipo.Id, tipo.Codigo.Valor, "", "Descrição válida"), _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(("nome", TipoDeficienciaErrorCodes.NomeObrigatorio));
+        await _repository.DidNotReceive().CodigoExisteEntreVivosAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
 }

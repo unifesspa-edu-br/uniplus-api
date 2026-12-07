@@ -2,17 +2,10 @@ namespace Unifesspa.UniPlus.Configuracao.Application.Commands.CondicoesAtendimen
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
-using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 
-/// <summary>
-/// Handler do <see cref="CriarCondicaoAtendimentoCommand"/> (convention-based
-/// Wolverine): valida o agregado por inteiro primeiro (sem I/O) — código, nome e
-/// descrição acumulam no mesmo lote — só então confere a unicidade do código
-/// entre vivas, com o código já normalizado. Protege a corrida check-then-act
-/// traduzindo a violação do índice único parcial em <c>CodigoJaExiste</c>.
-/// </summary>
+/// <summary>Cria o cadastro e reúne as recusas de campo e de unicidade dos valores aceitos.</summary>
 public static class CriarCondicaoAtendimentoCommandHandler
 {
     public static async Task<Result<Guid>> Handle(
@@ -25,41 +18,24 @@ public static class CriarCondicaoAtendimentoCommandHandler
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        Result<CondicaoAtendimentoEspecializado> criar = CondicaoAtendimentoEspecializado.Criar(
-            command.Codigo, command.Nome, command.Descricao);
-        if (criar.IsFailure)
+        Result<CondicaoAtendimentoEspecializado> criar = CondicaoAtendimentoEspecializado.Criar(command.Codigo, command.Nome, command.Descricao);
+        IReadOnlyList<FieldError> recusas = RecusasDoCadastro.Juntar(criar.Errors,
+            await ConflitosDaCondicaoDeAtendimento.ConsultarAsync(command.Codigo, criar.Errors, null, repository, cancellationToken).ConfigureAwait(false));
+        if (recusas.Count > 0)
         {
-            return Result<Guid>.ValidationFailure(criar.Errors);
+            return Result<Guid>.ValidationFailure(recusas);
         }
 
-        CondicaoAtendimentoEspecializado condicao = criar.Value!;
-
-        if (await repository.CodigoExisteEntreVivosAsync(condicao.Codigo.Valor, null, cancellationToken).ConfigureAwait(false))
-        {
-            return Result<Guid>.Failure(CodigoJaExisteErro());
-        }
-
-        await repository.AdicionarAsync(condicao, cancellationToken).ConfigureAwait(false);
-
-        try
-        {
-            await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (UniqueConstraintViolation.GetViolatedConstraint(ex) is { } constraint
-            && UniqueConstraintViolation.IsCodigoConflict(constraint))
-        {
-            // Sem descartar, a entidade Added continua rastreada e o SaveChangesAsync
-            // automático do Wolverine (AutoApplyTransactions) tenta a mesma inserção de
-            // novo FORA deste catch — a mesma violação estoura sem tradução, e o 409
-            // pretendido vira 500.
-            unitOfWork.DescartarAlteracoesNaoSalvas();
-            return Result<Guid>.Failure(CodigoJaExisteErro());
-        }
-
-        return Result<Guid>.Success(condicao.Id);
+        return await GravarAsync(criar.Value!, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
-    private static DomainError CodigoJaExisteErro() =>
-        new(CondicaoAtendimentoErrorCodes.CodigoJaExiste,
-            "Já existe uma condição de atendimento especializado viva com o código informado.");
+    private static async Task<Result<Guid>> GravarAsync(
+        CondicaoAtendimentoEspecializado condicao, ICondicaoAtendimentoRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
+        await repository.AdicionarAsync(condicao, cancellationToken).ConfigureAwait(false);
+
+        Result gravado = await GravacaoDoCadastro.SalvarTraduzindoCorridaAsync(
+            unitOfWork, UniqueConstraintViolation.ConflitoDeUnicidade, cancellationToken).ConfigureAwait(false);
+        return gravado.IsSuccess ? Result<Guid>.Success(condicao.Id) : Result<Guid>.Failure(gravado.Error!);
+    }
 }

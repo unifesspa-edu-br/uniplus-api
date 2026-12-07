@@ -19,6 +19,16 @@ public sealed class CriarCondicaoAtendimentoCommandHandlerTests
     private static CriarCondicaoAtendimentoCommand ComandoValido() =>
         new("DISLEXIA", "Dislexia", "Transtorno específico de aprendizagem");
 
+    [Fact]
+    public async Task Handle_TodosOsCamposInvalidos_RetornaRecusasEmOrdem()
+    {
+        Result<Guid> resultado = await CriarCondicaoAtendimentoCommandHandler.Handle(
+            new CriarCondicaoAtendimentoCommand("", "", new string('x', 2001)), _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("codigo", CondicaoAtendimentoErrorCodes.CodigoObrigatorio), ("nome", CondicaoAtendimentoErrorCodes.NomeObrigatorio),
+            ("descricao", CondicaoAtendimentoErrorCodes.DescricaoTamanho));
+    }
+
     [Fact(DisplayName = "Código livre cria a condição, persiste e retorna o Id")]
     public async Task Handle_CodigoLivre_CriaEPersiste()
     {
@@ -45,6 +55,7 @@ public sealed class CriarCondicaoAtendimentoCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(CondicaoAtendimentoErrorCodes.CodigoJaExiste);
+        resultado.Errors.Single().Field.Should().BeNull();
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<CondicaoAtendimentoEspecializado>(), Arg.Any<CancellationToken>());
     }
 
@@ -75,5 +86,17 @@ public sealed class CriarCondicaoAtendimentoCommandHandlerTests
         resultado.Errors.Should().HaveCount(2);
         resultado.Errors[0].Field.Should().Be("codigo");
         resultado.Errors[1].Field.Should().Be("nome");
+    }
+
+    [Fact]
+    public async Task Handle_CampoInvalidoERepeticoes_AcumulaEmOrdem()
+    {
+        _repository.CodigoExisteEntreVivosAsync("DISLEXIA", null, Arg.Any<CancellationToken>()).Returns(true);
+        Result<Guid> resultado = await CriarCondicaoAtendimentoCommandHandler.Handle(
+            ComandoValido() with { Nome = "", Descricao = new string('x', 2001) }, _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", CondicaoAtendimentoErrorCodes.NomeObrigatorio), ("descricao", CondicaoAtendimentoErrorCodes.DescricaoTamanho),
+            ("codigo", CondicaoAtendimentoErrorCodes.CodigoJaExiste));
+        await _repository.DidNotReceive().AdicionarAsync(Arg.Any<CondicaoAtendimentoEspecializado>(), Arg.Any<CancellationToken>());
     }
 }

@@ -7,16 +7,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
-/// <summary>
-/// Handler do <see cref="AtualizarCondicaoAtendimentoCommand"/>. Valida código,
-/// nome e descrição primeiro (sem I/O) — validação sempre vence 404 — só então
-/// busca o registro por Id; avalia a transição de código contra o reservado
-/// <c>PCD</c> (<c>CodigoProtegidoNaoEditavel</c>) antes mesmo de consultar
-/// unicidade, já que essa consulta não faz sentido se a transição já é proibida;
-/// como o código é editável, confere a unicidade entre condições vivas quando ele
-/// muda (ignorando o próprio registro) e protege a corrida traduzindo a violação
-/// do índice único parcial em <c>CodigoJaExiste</c>.
-/// </summary>
+/// <summary>Atualiza o cadastro e reúne as recusas de campo e dos valores aceitos, preservando a unicidade na gravação.</summary>
 public static class AtualizarCondicaoAtendimentoCommandHandler
 {
     public static async Task<Result> Handle(
@@ -28,62 +19,33 @@ public static class AtualizarCondicaoAtendimentoCommandHandler
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
-
         Result<(CodigoCondicao Codigo, string Nome, string? Descricao)> campos =
             CondicaoAtendimentoEspecializado.ValidarCamposEditaveis(command.Codigo, command.Nome, command.Descricao);
-        if (campos.IsFailure)
-        {
-            return Result.ValidationFailure(campos.Errors);
-        }
-
-        CondicaoAtendimentoEspecializado? condicao = await repository
-            .ObterPorIdAsync(command.Id, cancellationToken)
-            .ConfigureAwait(false);
+        CondicaoAtendimentoEspecializado? condicao = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
         if (condicao is null)
         {
-            return Result.Failure(new DomainError(
-                CondicaoAtendimentoErrorCodes.NaoEncontrada,
-                "Condição de atendimento especializado não encontrada."));
+            return RecusasDoCadastro.RegistroNaoEncontrado(campos.Errors, new DomainError(
+                CondicaoAtendimentoErrorCodes.NaoEncontrada, "Condição de atendimento especializado não encontrada."));
         }
 
-        Result transicao = condicao.ValidarTransicaoDeCodigo(campos.Value.Codigo);
-        if (transicao.IsFailure)
-        {
-            return transicao;
-        }
-
-        // Código é case-sensitive (Ordinal) — só checa colisão quando o código
-        // normalizado efetivamente muda em relação ao atual.
-        if (!string.Equals(campos.Value.Codigo.Valor, condicao.Codigo.Valor, StringComparison.Ordinal)
-            && await repository.CodigoExisteEntreVivosAsync(campos.Value.Codigo.Valor, command.Id, cancellationToken).ConfigureAwait(false))
-        {
-            return Result.Failure(CodigoJaExisteErro());
-        }
-
-        Result atualizarResult = condicao.Atualizar(command.Codigo, command.Nome, command.Descricao);
-        if (atualizarResult.IsFailure)
-        {
-            return atualizarResult;
-        }
-
-        try
-        {
-            await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (UniqueConstraintViolation.GetViolatedConstraint(ex) is { } constraint
-            && UniqueConstraintViolation.IsCodigoConflict(constraint))
-        {
-            // Corrida entre a checagem de unicidade e o UPDATE: o índice único parcial
-            // dispara 23505; sem descartar, o SaveChangesAsync automático do Wolverine
-            // repetiria o mesmo UPDATE fora deste catch e o 409 pretendido viraria 500.
-            unitOfWork.DescartarAlteracoesNaoSalvas();
-            return Result.Failure(CodigoJaExisteErro());
-        }
-
-        return Result.Success();
+        return await AtualizarExistenteAsync(command, condicao, campos.Errors, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
-    private static DomainError CodigoJaExisteErro() =>
-        new(CondicaoAtendimentoErrorCodes.CodigoJaExiste,
-            "Já existe uma condição de atendimento especializado viva com o código informado.");
+    private static async Task<Result> AtualizarExistenteAsync(
+        AtualizarCondicaoAtendimentoCommand command, CondicaoAtendimentoEspecializado condicao, IReadOnlyList<FieldError> campos,
+        ICondicaoAtendimentoRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
+        FieldError[] conflitos = await ConflitosDaCondicaoDeAtendimento.ConsultarAsync(command.Codigo, campos, condicao, repository, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<FieldError> recusas = RecusasDoCadastro.Juntar(campos,
+            [.. condicao.RecusasDoCodigoReservado(command.Codigo), .. conflitos]);
+        if (recusas.Count > 0)
+        {
+            return Result.ValidationFailure(recusas);
+        }
+
+        Result atualizar = condicao.Atualizar(command.Codigo, command.Nome, command.Descricao);
+        return atualizar.IsFailure ? atualizar : await GravacaoDoCadastro.SalvarTraduzindoCorridaAsync(
+            unitOfWork, UniqueConstraintViolation.ConflitoDeUnicidade, cancellationToken).ConfigureAwait(false);
+    }
+
 }

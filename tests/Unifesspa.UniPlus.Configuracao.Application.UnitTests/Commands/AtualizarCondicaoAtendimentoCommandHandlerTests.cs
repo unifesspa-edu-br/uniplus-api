@@ -23,6 +23,16 @@ public sealed class AtualizarCondicaoAtendimentoCommandHandlerTests
     private static AtualizarCondicaoAtendimentoCommand Comando(Guid id, string codigo = "LACTANTE") =>
         new(id, codigo, "Lactante", "Atendimento ampliado");
 
+    [Fact]
+    public async Task Handle_TodosOsCamposInvalidos_RetornaRecusasEmOrdem()
+    {
+        Result resultado = await AtualizarCondicaoAtendimentoCommandHandler.Handle(
+            new AtualizarCondicaoAtendimentoCommand(Guid.CreateVersion7(), "", "", new string('x', 2001)), _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("codigo", CondicaoAtendimentoErrorCodes.CodigoObrigatorio), ("nome", CondicaoAtendimentoErrorCodes.NomeObrigatorio),
+            ("descricao", CondicaoAtendimentoErrorCodes.DescricaoTamanho));
+    }
+
     [Fact(DisplayName = "Condição inexistente retorna NaoEncontrada (404)")]
     public async Task Handle_Inexistente_RetornaNaoEncontrada()
     {
@@ -82,8 +92,8 @@ public sealed class AtualizarCondicaoAtendimentoCommandHandlerTests
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Renomear o código reservado PCD é bloqueado (CodigoProtegidoNaoEditavel) sem consultar unicidade nem persistir")]
-    public async Task Handle_RenomearPcd_BloqueiaSemConsultarUnicidadeNemPersistir()
+    [Fact(DisplayName = "Renomear o código reservado PCD é bloqueado (CodigoProtegidoNaoEditavel) consultando unicidade sem persistir")]
+    public async Task Handle_RenomearPcd_BloqueiaConsultandoUnicidadeSemPersistir()
     {
         CondicaoAtendimentoEspecializado pcd = Existente(CodigoCondicao.Pcd);
         _repository.ObterPorIdAsync(pcd.Id, Arg.Any<CancellationToken>()).Returns(pcd);
@@ -94,7 +104,8 @@ public sealed class AtualizarCondicaoAtendimentoCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(CondicaoAtendimentoErrorCodes.CodigoProtegidoNaoEditavel);
-        await _repository.DidNotReceive()
+        resultado.Errors.Single().Field.Should().BeNull();
+        await _repository.Received(1)
             .CodigoExisteEntreVivosAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
@@ -111,6 +122,50 @@ public sealed class AtualizarCondicaoAtendimentoCommandHandlerTests
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Should().HaveCount(2);
         resultado.Error!.Code.Should().NotBe(CondicaoAtendimentoErrorCodes.NaoEncontrada);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
+    [Fact]
+    public async Task Handle_PcdComNomeVazioECodigoRepetido_ReuneRecusasEmOrdem()
+    {
+        CondicaoAtendimentoEspecializado pcd = Existente(CodigoCondicao.Pcd);
+        _repository.ObterPorIdAsync(pcd.Id, Arg.Any<CancellationToken>()).Returns(pcd);
+        _repository.CodigoExisteEntreVivosAsync("LACTANTE", pcd.Id, Arg.Any<CancellationToken>()).Returns(true);
+        Result resultado = await AtualizarCondicaoAtendimentoCommandHandler.Handle(
+            new(pcd.Id, "LACTANTE", "", new string('x', 2001)), _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", CondicaoAtendimentoErrorCodes.NomeObrigatorio),
+            ("descricao", CondicaoAtendimentoErrorCodes.DescricaoTamanho),
+            ("codigo", CondicaoAtendimentoErrorCodes.CodigoProtegidoNaoEditavel),
+            ("codigo", CondicaoAtendimentoErrorCodes.CodigoJaExiste));
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_PcdECodigoRepetido_ReuneAsDuasRecusas()
+    {
+        CondicaoAtendimentoEspecializado pcd = Existente(CodigoCondicao.Pcd);
+        _repository.ObterPorIdAsync(pcd.Id, Arg.Any<CancellationToken>()).Returns(pcd);
+        _repository.CodigoExisteEntreVivosAsync("LACTANTE", pcd.Id, Arg.Any<CancellationToken>()).Returns(true);
+        Result resultado = await AtualizarCondicaoAtendimentoCommandHandler.Handle(
+            new(pcd.Id, "LACTANTE", "Nome válido", null), _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("codigo", CondicaoAtendimentoErrorCodes.CodigoProtegidoNaoEditavel),
+            ("codigo", CondicaoAtendimentoErrorCodes.CodigoJaExiste));
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("inválido")]
+    [InlineData("LACTANTE")]
+    public async Task Handle_CodigoRecusadoOuInalteradoENomeVazio_NaoConsultaCodigo(string codigo)
+    {
+        CondicaoAtendimentoEspecializado condicao = Existente();
+        _repository.ObterPorIdAsync(condicao.Id, Arg.Any<CancellationToken>()).Returns(condicao);
+        Result resultado = await AtualizarCondicaoAtendimentoCommandHandler.Handle(
+            new(condicao.Id, codigo, "", null), _repository, _unitOfWork, CancellationToken.None);
+        resultado.IsFailure.Should().BeTrue();
+        await _repository.DidNotReceive().CodigoExisteEntreVivosAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
 }

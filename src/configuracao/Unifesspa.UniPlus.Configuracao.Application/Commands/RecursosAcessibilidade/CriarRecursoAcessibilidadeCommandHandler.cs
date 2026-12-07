@@ -5,13 +5,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 
-/// <summary>
-/// Handler do <see cref="CriarRecursoAcessibilidadeCommand"/> (convention-based
-/// Wolverine): valida o agregado por inteiro primeiro (422, sem I/O — validação sempre
-/// vence I/O), confere a unicidade do código e do nome entre recursos vivos (409, DB),
-/// persiste e commita. Protege a corrida check-then-act traduzindo a violação do
-/// índice único parcial no conflito da constraint violada.
-/// </summary>
+/// <summary>Cria o cadastro e reúne as recusas de campo e de unicidade dos valores aceitos.</summary>
 public static class CriarRecursoAcessibilidadeCommandHandler
 {
     public static async Task<Result<Guid>> Handle(
@@ -24,46 +18,24 @@ public static class CriarRecursoAcessibilidadeCommandHandler
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        Result<RecursoAcessibilidade> recursoResult = RecursoAcessibilidade.Criar(
-            command.Codigo,
-            command.Nome,
-            command.Descricao);
-
-        if (recursoResult.IsFailure)
+        Result<RecursoAcessibilidade> criar = RecursoAcessibilidade.Criar(command.Codigo, command.Nome, command.Descricao);
+        IReadOnlyList<FieldError> recusas = RecusasDoCadastro.Juntar(criar.Errors,
+            await ConflitosDoRecursoDeAcessibilidade.ConsultarAsync(command.Codigo, command.Nome, criar.Errors, null, repository, cancellationToken).ConfigureAwait(false));
+        if (recusas.Count > 0)
         {
-            return Result<Guid>.ValidationFailure(recursoResult.Errors);
+            return Result<Guid>.ValidationFailure(recusas);
         }
 
-        RecursoAcessibilidade recurso = recursoResult.Value!;
+        return await GravarAsync(criar.Value!, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
 
-        if (await repository.CodigoExisteEntreVivosAsync(recurso.Codigo.Valor, null, cancellationToken).ConfigureAwait(false))
-        {
-            return Result<Guid>.Failure(UniqueConstraintViolation.CodigoJaExisteErro());
-        }
-
-        if (await repository.NomeExisteEntreVivosAsync(recurso.Nome, null, cancellationToken).ConfigureAwait(false))
-        {
-            return Result<Guid>.Failure(UniqueConstraintViolation.NomeJaExisteErro());
-        }
-
+    private static async Task<Result<Guid>> GravarAsync(
+        RecursoAcessibilidade recurso, IRecursoAcessibilidadeRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
         await repository.AdicionarAsync(recurso, cancellationToken).ConfigureAwait(false);
 
-        try
-        {
-            await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (UniqueConstraintViolation.ConflitoDeUnicidade(ex) is { } conflito)
-        {
-            // Corrida entre as checagens de unicidade e o INSERT (check-then-act): o
-            // índice único parcial dispara 23505 e viramos o mesmo conflito do caminho
-            // não-race — 409 consistente, em vez de deixar o DbUpdateException virar 500
-            // no middleware global. Descarta o rastreamento da entidade que não foi
-            // persistida, senão o save automático do Wolverine repetiria a violação fora
-            // deste catch.
-            unitOfWork.DescartarAlteracoesNaoSalvas();
-            return Result<Guid>.Failure(conflito);
-        }
-
-        return Result<Guid>.Success(recurso.Id);
+        Result gravado = await GravacaoDoCadastro.SalvarTraduzindoCorridaAsync(
+            unitOfWork, UniqueConstraintViolation.ConflitoDeUnicidade, cancellationToken).ConfigureAwait(false);
+        return gravado.IsSuccess ? Result<Guid>.Success(recurso.Id) : Result<Guid>.Failure(gravado.Error!);
     }
 }

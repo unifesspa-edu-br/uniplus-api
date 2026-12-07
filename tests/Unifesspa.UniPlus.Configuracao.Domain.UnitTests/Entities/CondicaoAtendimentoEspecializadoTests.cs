@@ -132,6 +132,19 @@ public sealed class CondicaoAtendimentoEspecializadoTests
         pcd.Codigo.Valor.Should().Be(CodigoCondicao.Pcd, "o código reservado permanece intacto");
     }
 
+    [Fact]
+    public void Atualizar_PcdComNomeVazio_AcumulaRecusasSemAlterar()
+    {
+        CondicaoAtendimentoEspecializado pcd = Criar(codigo: CodigoCondicao.Pcd, nome: "Pessoa com deficiência").Value!;
+
+        Result resultado = pcd.Atualizar("OUTRA", "", null);
+
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", CondicaoAtendimentoErrorCodes.NomeObrigatorio),
+            ("codigo", CondicaoAtendimentoErrorCodes.CodigoProtegidoNaoEditavel));
+        pcd.Codigo.Valor.Should().Be(CodigoCondicao.Pcd);
+    }
+
     [Fact(DisplayName = "Atualizar o nome/descrição mantendo o código PCD é permitido")]
     public void Atualizar_PcdMantendoCodigo_Aceita()
     {

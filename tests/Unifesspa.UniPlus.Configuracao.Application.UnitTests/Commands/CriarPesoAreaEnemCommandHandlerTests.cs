@@ -20,6 +20,22 @@ public sealed class CriarPesoAreaEnemCommandHandlerTests
     private static CriarPesoAreaEnemCommand ComandoValido() =>
         new(PesoAreaEnemDados.Resolucao, GrupoCurso.Tecnologica, PesoAreaEnemDados.AreasDoPayload(), PesoAreaEnemDados.BaseLegal);
 
+    [Fact]
+    public async Task Handle_TodosOsCamposInvalidos_RetornaRecusasEmOrdem()
+    {
+        CriarPesoAreaEnemCommand comando = ComandoValido() with
+        {
+            Resolucao = "",
+            GrupoCurso = "",
+            Areas = [],
+            BaseLegal = "",
+        };
+        Result<Guid> resultado = await CriarPesoAreaEnemCommandHandler.Handle(comando, _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("resolucao", PesoAreaEnemErrorCodes.ResolucaoObrigatoria), ("grupoCurso", PesoAreaEnemErrorCodes.GrupoCursoInvalido),
+            ("areas", PesoAreaEnemErrorCodes.AreaFaltando), ("baseLegal", PesoAreaEnemErrorCodes.BaseLegalObrigatoria));
+    }
+
     [Fact(DisplayName = "Cria a linha de pesos com as cinco áreas, persiste e retorna o Id")]
     public async Task Handle_ParLivre_CriaEPersiste()
     {
@@ -49,6 +65,7 @@ public sealed class CriarPesoAreaEnemCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(PesoAreaEnemErrorCodes.ParJaExiste);
+        resultado.Errors.Single().Field.Should().BeNull();
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<PesoAreaEnem>(), Arg.Any<CancellationToken>());
     }
 
@@ -113,5 +130,30 @@ public sealed class CriarPesoAreaEnemCommandHandlerTests
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Select(e => e.Error.Code).Should().BeEquivalentTo(
             [PesoAreaEnemErrorCodes.GrupoCursoInvalido, PesoAreaEnemErrorCodes.AreaFaltando]);
+    }
+
+    [Fact]
+    public async Task Handle_PesoInvalidoEParRepetido_AcumulaEmOrdem()
+    {
+        _repository.ParExisteEntreVivosAsync(PesoAreaEnemDados.Resolucao, GrupoCurso.Tecnologica, null, Arg.Any<CancellationToken>())
+            .Returns(true);
+        CriarPesoAreaEnemCommand comando = ComandoValido() with
+        {
+            Areas = PesoAreaEnemDados.AreasDoPayloadCom(4, new(PesoAreaEnem.CodigoMatematica, -1.00m)),
+        };
+        Result<Guid> resultado = await CriarPesoAreaEnemCommandHandler.Handle(comando, _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("areas[4].peso", PesoAreaEnemErrorCodes.PesoNegativo), ("resolucao", PesoAreaEnemErrorCodes.ParJaExiste));
+        await _repository.DidNotReceive().AdicionarAsync(Arg.Any<PesoAreaEnem>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_ResolucaoInvalida_NaoConsultaPar()
+    {
+        Result<Guid> resultado = await CriarPesoAreaEnemCommandHandler.Handle(
+            ComandoValido() with { Resolucao = "" }, _repository, _unitOfWork, CancellationToken.None);
+        resultado.IsFailure.Should().BeTrue();
+        await _repository.DidNotReceive().ParExisteEntreVivosAsync(
+            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
     }
 }

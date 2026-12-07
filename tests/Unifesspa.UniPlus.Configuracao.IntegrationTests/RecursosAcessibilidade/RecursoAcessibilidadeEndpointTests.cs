@@ -125,6 +125,22 @@ public sealed class RecursoAcessibilidadeEndpointTests
             .Should().Be("uniplus.configuracao.recurso_acessibilidade.codigo_ja_existe");
     }
 
+    [Fact]
+    public async Task Criar_NomeVazioECodigoRepetido_Retorna422ComRecusas()
+    {
+        string codigo = CodigoUnico();
+        using HttpClient client = _fixture.Factory.CreateClient();
+        HttpResponseMessage primeiro = await EnviarPostAdmin(client, new { codigo, nome = NomeUnico() });
+        primeiro.StatusCode.Should().Be(HttpStatusCode.Created);
+        HttpResponseMessage resposta = await EnviarPostAdmin(client, new { codigo, nome = "" });
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("errors").EnumerateArray()
+            .Select(e => (e.GetProperty("field").GetString(), e.GetProperty("code").GetString())).Should().Equal(
+                ("nome", "uniplus.configuracao.recurso_acessibilidade.nome_obrigatorio"),
+                ("codigo", "uniplus.configuracao.recurso_acessibilidade.codigo_ja_existe"));
+    }
+
     private static object DadosParaCriacao(string codigo, string nome) => new
     {
         codigo,
