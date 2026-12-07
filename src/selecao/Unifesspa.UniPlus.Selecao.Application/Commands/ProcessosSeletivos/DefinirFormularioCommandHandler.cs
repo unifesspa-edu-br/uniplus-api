@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Monta as páginas com as recusas acumuladas por página (ADR-0125) e entrega ao processo, que confere
@@ -151,9 +152,15 @@ public static class DefinirFormularioCommandHandler
         return definido.IsFailure ? Result.ValidationFailure(definido.Errors) : Result.Success();
     }
 
-    private static Result RecusarCodigo(DefinirFormularioCommand command, ProcessoSeletivo processo, DomainError erro) =>
-        Result.ValidationFailure([new("formularioCodigo", erro), .. FormaDoCabecalho.ValidarTitulo(command.Titulo),
-            .. EscritaDasPaginasDoFormulario.Ler(command.Paginas).Erros, .. RegrasDosFormularios.RecusasDaFase(processo.Declaracao(), command.FaseId)]);
+    private static Result RecusarCodigo(DefinirFormularioCommand command, ProcessoSeletivo processo, DomainError erro)
+    {
+        PaginasDoFormularioLidas lidas = EscritaDasPaginasDoFormulario.Ler(command.Paginas);
+        ConfiguracaoDeclarada configuracao = processo.Declaracao();
+        return Result.ValidationFailure([new("formularioCodigo", erro), .. FormularioDeclarado.RecusasDaDeclaracao(command.Obrigatorio),
+            .. FormaDoCabecalho.ValidarTitulo(command.Titulo), .. lidas.Erros,
+            .. RegrasDosFormularios.RecusasDeCadaPagina(configuracao, command.FaseId, command.Obrigatorio ?? false, lidas.PorPosicao),
+            .. RegrasDosFormularios.RecusasDaFase(configuracao, command.FaseId)]);
+    }
 
     /// <summary>As páginas lidas pela forma, as recusas da seção dos dados básicos e se o formulário nasce com os itens dela.</summary>
     private sealed record PaginasEmLeitura(PaginasDoFormularioLidas Lidas, List<FieldError> DaSecao, bool CriaInscricao, PosicoesEnviadas Posicoes);

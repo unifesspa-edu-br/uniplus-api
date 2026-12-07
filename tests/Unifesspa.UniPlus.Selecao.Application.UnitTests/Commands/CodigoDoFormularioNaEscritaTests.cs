@@ -6,6 +6,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -76,6 +77,28 @@ public sealed class CodigoDoFormularioNaEscritaTests
             ("paginas[0].tipo", EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio),
             ("faseId", FormularioProcessoErrorCodes.FaseForaDoCronograma));
         await ConferirQueNadaFoiLidoNemGravadoAsync();
+    }
+
+    [Fact]
+    public async Task Definir_CodigoInvalidoObrigatorioAusenteEPaginasRepetidas_AcumulaRecusas()
+    {
+        PaginaDoFormularioInput pagina = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").Construir();
+        Result resultado = await DefinirFormularioCommandHandler.Handle(
+            new(_processo.Id, "invalido", null, null, null, [pagina, pagina]),
+            _repository, _catalogo, Substitute.For<IModalidadeReader>(), _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("formularioCodigo", CodigoDoFormularioErrorCodes.FormatoInvalido), ("obrigatorio", CodigosDeValidacao.Obrigatorio),
+            ("paginas[1].codigo", EstruturaFormularioErrorCodes.PaginaCodigoDuplicado), ("paginas[1].ordem", EstruturaFormularioErrorCodes.PaginaOrdemDuplicada));
+    }
+
+    [Fact]
+    public async Task Definir_CodigoInvalidoEPaginasAusentes_RecusaLista()
+    {
+        Result resultado = await DefinirFormularioCommandHandler.Handle(
+            new(_processo.Id, "invalido", null, null, true, null),
+            _repository, _catalogo, Substitute.For<IModalidadeReader>(), _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("formularioCodigo", CodigoDoFormularioErrorCodes.FormatoInvalido), ("paginas", CodigosDeValidacao.Obrigatorio));
     }
 
     [Fact(DisplayName = "Remover o formulário com código fora do formato é recusado como formulário inexistente e nada é gravado")]

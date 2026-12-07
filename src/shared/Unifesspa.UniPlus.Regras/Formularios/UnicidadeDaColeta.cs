@@ -7,6 +7,7 @@ internal sealed class UnicidadeDaColeta(
 {
     private readonly HashSet<int> _ordens = [];
     private readonly HashSet<int> _ordensRepetidas = [];
+    private readonly HashSet<(string Grupo, int Ordem)> _ordensRepetidasDosGrupos = [];
     private readonly HashSet<string> _codigosDeGrupo = new(StringComparer.Ordinal);
     private readonly List<FieldError> _recusas = [];
     internal Dictionary<string, ItemDoGrafo> Dados { get; } = new(StringComparer.Ordinal);
@@ -31,21 +32,21 @@ internal sealed class UnicidadeDaColeta(
             || conhecidosAntes.Contains(grupo.Codigo) || !novo) RecusarCodigoRepetido(grupo.Codigo);
         if (!_ordens.Add(grupo.Ordem) && _ordensRepetidas.Add(grupo.Ordem)) _recusas.Add(new(null, OrdemDuplicada(grupo.Ordem)));
         HashSet<int> ordens = [];
-        HashSet<int> repetidas = [];
-        foreach (ItemDoGrafo subitem in grupo.Subitens) ConferirSubitem(grupo, subitem, ordens, repetidas);
+        foreach (ItemDoGrafo subitem in grupo.Subitens) ConferirSubitem(grupo, subitem, ordens);
     }
 
-    private void ConferirSubitem(GrupoDoGrafo grupo, ItemDoGrafo subitem, HashSet<int> ordens, HashSet<int> repetidas)
+    private void ConferirSubitem(GrupoDoGrafo grupo, ItemDoGrafo subitem, HashSet<int> ordens)
     {
         bool novo = Dados.TryAdd(subitem.DadoCodigo, subitem);
         if (_codigosDeGrupo.Contains(subitem.DadoCodigo) || derivacoes.ContainsKey(subitem.DadoCodigo) || !novo)
             RecusarCodigoRepetido(subitem.DadoCodigo);
-        if (!ordens.Add(subitem.Ordem) && repetidas.Add(subitem.Ordem)) _recusas.Add(new(null, new DomainError(GrafoFormularioErrorCodes.OrdemDuplicada,
-            $"A ordem {subitem.Ordem} é usada por mais de um campo {DescricaoDoGrupo(grupo.Codigo)} — altere a ordem para que cada campo tenha uma posição diferente.")));
+        string descricao = DescricaoDoGrupo(grupo.Codigo);
+        if (!ordens.Add(subitem.Ordem) && _ordensRepetidasDosGrupos.Add((descricao, subitem.Ordem))) _recusas.Add(new(null, new DomainError(GrafoFormularioErrorCodes.OrdemDuplicada,
+            $"A ordem {subitem.Ordem} é usada por mais de um campo {descricao} — altere a ordem para que cada campo tenha uma posição diferente.")));
     }
 
     private static string DescricaoDoGrupo(string codigo) => FormaDoGrupo.CodigoTemFormaValida(codigo)
-        ? $"do grupo '{codigo}'" : "do grupo desta posição";
+        ? $"do grupo '{codigo}'" : "em um grupo";
 
     private void RecusarCodigoRepetido(string codigo) => _recusas.Add(new(null, DadoDuplicado(codigo), Origem: codigo));
 

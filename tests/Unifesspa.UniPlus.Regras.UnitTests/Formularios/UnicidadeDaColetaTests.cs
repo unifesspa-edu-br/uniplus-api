@@ -42,8 +42,28 @@ public sealed class UnicidadeDaColetaTests
         erros.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             (null, GrafoFormularioErrorCodes.OrdemDuplicada), (null, GrafoFormularioErrorCodes.OrdemDuplicada),
             (null, GrafoFormularioErrorCodes.OrdemDuplicada), (null, GrafoFormularioErrorCodes.OrdemDuplicada));
-        erros.Skip(2).Should().OnlyContain(static e => e.Error.Message.Contains("grupo desta posição", StringComparison.Ordinal)
+        erros.Skip(2).Should().OnlyContain(static e => e.Error.Message.Contains("em um grupo", StringComparison.Ordinal)
             && !e.Error.Message.Contains("grupo!", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ConferirUnicidade_GruposComMesmoCodigoEOrdemRepetida_RecusaOrdemUmaVez()
+    {
+        GrupoDoGrafo primeiro = new("GRUPO", 0, null, [], [Item("A", 0), Item("B", 0)]);
+        GrupoDoGrafo segundo = new("GRUPO", 1, null, [], [Item("C", 0), Item("D", 0)]);
+        IReadOnlyList<FieldError> erros = GrafoDoFormulario.ConferirUnicidade([], [primeiro, segundo], new HashSet<string>(), new Dictionary<string, IReadOnlyCollection<string>>());
+        erros.Select(static e => (e.Field, e.Error.Code, e.Origem)).Should().Equal(
+            (null, GrafoFormularioErrorCodes.OrdemDuplicada, null), (null, GrafoFormularioErrorCodes.DadoDuplicado, "GRUPO"));
+    }
+
+    [Fact]
+    public void ConferirUnicidade_GruposDeCodigosDiferentesComOrdemRepetida_RecusaCadaGrupo()
+    {
+        GrupoDoGrafo primeiro = new("GRUPO_A", 0, null, [], [Item("A", 0), Item("B", 0)]);
+        GrupoDoGrafo segundo = new("GRUPO_B", 1, null, [], [Item("C", 0), Item("D", 0)]);
+        IReadOnlyList<FieldError> erros = GrafoDoFormulario.ConferirUnicidade([], [primeiro, segundo], new HashSet<string>(), new Dictionary<string, IReadOnlyCollection<string>>());
+        erros.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            (null, GrafoFormularioErrorCodes.OrdemDuplicada), (null, GrafoFormularioErrorCodes.OrdemDuplicada));
     }
 
     private static ItemDoGrafo Item(string codigo, int ordem) => new(codigo, ordem, null, []);

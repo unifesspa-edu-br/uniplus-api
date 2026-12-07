@@ -89,6 +89,16 @@ public static class RegrasDosFormularios
             ? [new("faseId", recusa)] : [];
     }
 
+    /// <summary>Cada página contra as outras, sem depender de qual formulário as recebe.</summary>
+    public static IReadOnlyList<FieldError> RecusasDeCadaPagina(
+        ConfiguracaoDeclarada configuracao, Guid? faseId, bool obrigatorio, IReadOnlyList<PaginaDoFormulario?> paginas)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        ArgumentNullException.ThrowIfNull(paginas);
+        DeclaracaoDoFormulario declaracao = new(configuracao.CronogramaLido().ServeAFaseDeInscricao(faseId), obrigatorio);
+        return EstruturaFormulario.ValidarCadaPagina(declaracao, [.. paginas.Select(static p => p?.Estrutura)]);
+    }
+
     private static List<FieldError> RecusasDasPaginas(
         ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario?> paginas, ItensDaCriacao itens, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes) =>
         paginas.Any(static p => p is null)
