@@ -91,10 +91,10 @@ public static class RegrasDaColeta
 
     internal static IReadOnlyList<FieldError> RecusasDaOrdem(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
         IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo> grupos, CatalogoDosDadosCitados catalogo) =>
-        PrimeiraRecusaDeOrdem(UnicidadeDosItens(configuracao, formulario, itens, grupos, catalogo));
+        RecusasDeOrdem(UnicidadeDosItens(configuracao, formulario, itens, grupos, catalogo));
 
-    private static IReadOnlyList<FieldError> PrimeiraRecusaDeOrdem(IReadOnlyList<FieldError> unicidade) =>
-        [.. unicidade.Where(static erro => erro.Error.Code == GrafoFormularioErrorCodes.OrdemDuplicada).Take(1)];
+    private static IReadOnlyList<FieldError> RecusasDeOrdem(IReadOnlyList<FieldError> unicidade) =>
+        [.. unicidade.Where(static erro => erro.Error.Code == GrafoFormularioErrorCodes.OrdemDuplicada)];
 
     internal static (IReadOnlyList<FieldError> Codigos, IReadOnlyList<FieldError> Ordem) RecusasDeCodigoEOrdemDaCopia(
         ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<DadoColetado> dados,
@@ -103,7 +103,7 @@ public static class RegrasDaColeta
         IReadOnlyList<ItemDoGrafo> itens = ColetaEnviada.ItensParaGrafo(dados);
         IReadOnlyList<GrupoDoGrafo> gruposDoGrafo = ColetaEnviada.GruposParaGrafo(grupos);
         IReadOnlyList<FieldError> unicidade = UnicidadeDosItens(configuracao, formulario, itens, gruposDoGrafo, catalogo);
-        return (MontarRecusasDosCodigos(configuracao, itens, gruposDoGrafo, unicidade), PrimeiraRecusaDeOrdem(unicidade));
+        return (MontarRecusasDosCodigos(configuracao, itens, gruposDoGrafo, unicidade), RecusasDeOrdem(unicidade));
     }
 
     /// <summary>

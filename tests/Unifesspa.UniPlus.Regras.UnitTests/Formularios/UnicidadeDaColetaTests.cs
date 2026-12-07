@@ -33,5 +33,18 @@ public sealed class UnicidadeDaColetaTests
         conferir.Should().NotThrow();
     }
 
+    [Fact]
+    public void ConferirUnicidade_OrdensRepetidasEmCadaGrupo_RecusaCadaValorUmaVez()
+    {
+        ItemDoGrafo[] itens = [Item("A", 0), Item("B", 0), Item("C", 0), Item("D", 1), Item("E", 1)];
+        GrupoDoGrafo grupo = new("grupo!", 2, null, [], [Item("F", 0), Item("G", 0), Item("H", 1), Item("I", 1)]);
+        IReadOnlyList<FieldError> erros = GrafoDoFormulario.ConferirUnicidade(itens, [grupo], new HashSet<string>(), new Dictionary<string, IReadOnlyCollection<string>>());
+        erros.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            (null, GrafoFormularioErrorCodes.OrdemDuplicada), (null, GrafoFormularioErrorCodes.OrdemDuplicada),
+            (null, GrafoFormularioErrorCodes.OrdemDuplicada), (null, GrafoFormularioErrorCodes.OrdemDuplicada));
+        erros.Skip(2).Should().OnlyContain(static e => e.Error.Message.Contains("grupo desta posição", StringComparison.Ordinal)
+            && !e.Error.Message.Contains("grupo!", StringComparison.Ordinal));
+    }
+
     private static ItemDoGrafo Item(string codigo, int ordem) => new(codigo, ordem, null, []);
 }

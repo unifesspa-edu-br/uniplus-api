@@ -159,28 +159,34 @@ public static class EstruturaFormulario
             .ToDictionary(static g => g.Key, static g => g.First(), StringComparer.Ordinal);
 
         List<FieldError> foraDeSecao = [.. itens.Select((item, i) => RecusaDoItemForaDeSecao(item, i, secoes, secaoObrigatoria)).OfType<FieldError>()];
-        return foraDeSecao.Count > 0 ? foraDeSecao : RecusaDaOrdemDosItens(secoes, itens);
+        return [.. foraDeSecao, .. RecusaDaOrdemDosItens(secoes, itens)];
     }
 
     private static FieldError? RecusaDoItemForaDeSecao(
         ItemEstrutura item, int posicao, Dictionary<string, PaginaEstrutura> secoes, bool secaoObrigatoria) =>
         (item.PaginaCodigo is not { } pagina ? secaoObrigatoria : !secoes.ContainsKey(pagina))
-            ? Recusa($"itens[{posicao}].paginaCodigo", EstruturaFormularioErrorCodes.ItemForaDeSecao, $"O item '{item.DadoCodigo}' precisa estar numa seção do formulário.")
+            ? Recusa($"itens[{posicao}].paginaCodigo", EstruturaFormularioErrorCodes.ItemForaDeSecao,
+                $"O {DescricaoDoItem(item.DadoCodigo, posicao)} precisa estar numa seção do formulário; escolha uma seção existente.")
             : null;
+
+    private static string DescricaoDoItem(string codigo, int posicao) => FormaDoItem.CodigoPodeSerRepetidoNaMensagem(codigo)
+        ? $"item '{codigo}'" : $"item da posição {posicao + 1}";
 
     private static List<FieldError> RecusaDaOrdemDosItens(Dictionary<string, PaginaEstrutura> secoes, IReadOnlyList<ItemEstrutura> itens)
     {
-        ItemEstrutura[] emOrdem = [.. itens.Where(static i => i.PaginaCodigo is not null && i.Ordem is not null).OrderBy(static i => i.Ordem)];
+        (ItemEstrutura item, int indice)[] emOrdem = itens.Select((item, indice) => (item, indice))
+            .Where(x => x.item.Ordem is not null && x.item.PaginaCodigo is { } pagina && secoes.ContainsKey(pagina))
+            .OrderBy(static x => x.item.Ordem).ToArray();
+        List<FieldError> recusas = [];
         for (int i = 1; i < emOrdem.Length; i++)
         {
-            if (secoes[emOrdem[i].PaginaCodigo!].Ordem < secoes[emOrdem[i - 1].PaginaCodigo!].Ordem)
-            {
-                return [Recusa("itens", EstruturaFormularioErrorCodes.ItemForaDaOrdemDasSecoes,
-                    $"O item '{emOrdem[i].DadoCodigo}' vem depois de '{emOrdem[i - 1].DadoCodigo}', mas está numa seção anterior à dele.")];
-            }
+            (ItemEstrutura item, int indice) atual = emOrdem[i];
+            (ItemEstrutura item, int indice) anterior = emOrdem[i - 1];
+            if (secoes[atual.item.PaginaCodigo!].Ordem < secoes[anterior.item.PaginaCodigo!].Ordem)
+                recusas.Add(Recusa("itens", EstruturaFormularioErrorCodes.ItemForaDaOrdemDasSecoes,
+                    $"O {DescricaoDoItem(atual.item.DadoCodigo, atual.indice)} vem depois do {DescricaoDoItem(anterior.item.DadoCodigo, anterior.indice)}, mas está numa seção anterior. Ajuste a ordem dos itens ou das seções."));
         }
-
-        return [];
+        return recusas;
     }
 }
 

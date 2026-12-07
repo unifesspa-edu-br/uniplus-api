@@ -83,6 +83,17 @@ public sealed class AplicacaoDeModeloComCitacoesTests
             .And.Contain(GrafoFormularioErrorCodes.CitaDadoPosterior);
     }
 
+    [Fact]
+    public void Aplicar_DuasOrdensRepetidas_RecusaCadaOrdemUmaVez()
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        DadoColetado[] itens = [DadoColetadoDeTeste.Coletando("A", 0).Construir(), DadoColetadoDeTeste.Coletando("B", 0).Construir(),
+            DadoColetadoDeTeste.Coletando("C", 1).Construir(), DadoColetadoDeTeste.Coletando("D", 1).Construir()];
+        Result resultado = processo.AplicarModeloDeFormulario(Copia(itens));
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            (null, GrafoFormularioErrorCodes.OrdemDuplicada), (null, GrafoFormularioErrorCodes.OrdemDuplicada));
+    }
+
     private static CopiaDeModeloDeFormulario Copia(params DadoColetado[] itens) => new(
         FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao),
         new("Formulário", FormularioDeTeste.Paginas(), itens, [], []), [],

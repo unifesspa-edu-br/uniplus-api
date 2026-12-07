@@ -229,6 +229,19 @@ public sealed class ConferenciaDoConteudoDoModeloTests
             "O dado é item do modelo e não pode ser também pressuposto: ou o formulário o coleta, ou o recebe da inscrição.");
     }
 
+    [Fact]
+    public void Estrutura_ItemForaDeSecaoEInversoes_RecusaTodos()
+    {
+        ConteudoDoModelo conteudo = Conteudo(Item("A", 0) with { PaginaCodigo = "OUTRA" }, Item("B", 1),
+            Item("C", 2) with { PaginaCodigo = "INEXISTENTE" }, Item("D", 3) with { PaginaCodigo = "OUTRA" }, Item("E", 4))
+            with
+        { Paginas = [Pagina(), Pagina("OUTRA", 1), Revisao with { Ordem = 2 }] };
+        Conferir(conteudo).Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("conteudo.itens[2].paginaCodigo", EstruturaFormularioErrorCodes.ItemForaDeSecao),
+            ("conteudo.itens", EstruturaFormularioErrorCodes.ItemForaDaOrdemDasSecoes),
+            ("conteudo.itens", EstruturaFormularioErrorCodes.ItemForaDaOrdemDasSecoes));
+    }
+
     [Fact(DisplayName = "A estrutura da declaração só é conferida sobre partes bem formadas")]
     public void Estrutura_NaoEConferidaComParteMalFormada()
     {
