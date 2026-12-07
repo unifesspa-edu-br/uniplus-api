@@ -18,7 +18,7 @@ public sealed class ConsequenciaDaFaltaDeEnvioNoFormularioTests
     [Fact]
     public void Ler_SemCodigo_NaoTemConsequencia()
     {
-        Result<ConsequenciaDoDescumprimento?> lida = LeituraDaConsequenciaDaFaltaDeEnvio.Ler(null, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao));
+        Result<ConsequenciaDoDescumprimento?> lida = LeituraDaConsequenciaDaFaltaDeEnvio.Ler(null);
 
         lida.IsSuccess.Should().BeTrue();
         lida.Value.Should().BeNull();
@@ -30,21 +30,21 @@ public sealed class ConsequenciaDaFaltaDeEnvioNoFormularioTests
     [InlineData("RETIRA_O_ACRESCIMO", ConsequenciaDoDescumprimento.RetiraOAcrescimo)]
     public void Ler_CodigoDoVocabulario_DevolveAConsequencia(string codigo, ConsequenciaDoDescumprimento esperada)
     {
-        LeituraDaConsequenciaDaFaltaDeEnvio.Ler(codigo, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao)).Value.Should().Be(esperada);
+        LeituraDaConsequenciaDaFaltaDeEnvio.Ler(codigo).Value.Should().Be(esperada);
     }
 
     [Theory]
     [InlineData("ABRE_PRAZO_PARA_REENVIO")]
     [InlineData("elimina_do_processo")]
     [InlineData("")]
-    public void Ler_CodigoForaDoVocabulario_RecusaCitandoOFormulario(string codigo)
+    public void Ler_CodigoForaDoVocabulario_RecusaSemCitarOFormulario(string codigo)
     {
-        Result<ConsequenciaDoDescumprimento?> lida = LeituraDaConsequenciaDaFaltaDeEnvio.Ler(codigo, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao));
+        Result<ConsequenciaDoDescumprimento?> lida = LeituraDaConsequenciaDaFaltaDeEnvio.Ler(codigo);
 
         FieldError recusa = lida.Errors.Should().ContainSingle().Subject;
         recusa.Field.Should().Be("consequenciaDaFaltaDeEnvio");
         recusa.Error.Code.Should().Be(FormularioProcessoErrorCodes.ConsequenciaDaFaltaDeEnvioInvalida);
-        recusa.Error.Message.Should().Contain("'HABILITACAO'");
+        recusa.Error.Message.Should().Be("A consequência da falta de envio não é uma opção conhecida.");
     }
 
     [Fact]
