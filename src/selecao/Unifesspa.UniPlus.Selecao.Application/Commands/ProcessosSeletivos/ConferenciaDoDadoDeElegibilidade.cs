@@ -16,10 +16,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 internal static class ConferenciaDoDadoDeElegibilidade
 {
     public static DomainError? Conferir(
-        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogo)
+        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogo, IReadOnlySet<string> semConferir)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(catalogo);
+
+        if (processo.Fada?.DadoElegibilidadeCodigo is { } dado && semConferir.Contains(dado)) return null;
 
         return RegrasDosDados.ConferirDadoDeElegibilidade(processo.Declaracao(),
             VocabularioDeDados.PontoResolucaoPorDado(catalogo.Values),

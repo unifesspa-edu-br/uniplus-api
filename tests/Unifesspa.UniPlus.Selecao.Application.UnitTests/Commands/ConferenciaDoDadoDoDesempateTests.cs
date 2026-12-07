@@ -20,6 +20,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class ConferenciaDoDadoDoDesempateTests
 {
+    private static readonly IReadOnlySet<string> NenhumDado = new HashSet<string>(StringComparer.Ordinal);
+
     private const string DadoNaoColetado = "PROFESSOR_RURAL";
 
     [Fact(DisplayName = "Critério que cita dado do catálogo que o processo não coleta é recusado no campo do dado, com a ordem do critério")]
@@ -94,7 +96,7 @@ public sealed class ConferenciaDoDadoDoDesempateTests
         ProcessoSeletivo processo = ProcessoComCriterios(CriterioSobre(1, DadoNaoColetado));
 
         Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> resultado = ConferenciaDosDadosAoCongelar.Conferir(
-            processo, Catalogo(DadoDoCatalogo(OrigemDado.Declarado, "CAMPO_FORMULARIO:PROFESSOR_RURAL")), CadastrosDeTeste.Para(processo));
+            processo, Catalogo(DadoDoCatalogo(OrigemDado.Declarado, "CAMPO_FORMULARIO:PROFESSOR_RURAL")), CadastrosDeTeste.Para(processo), NenhumDado);
 
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("classificacao.criterios[0].parametros.dado");
     }
@@ -104,7 +106,7 @@ public sealed class ConferenciaDoDadoDoDesempateTests
     {
         ProcessoSeletivo processo = ProcessoComCriterios(CriterioSobre(1, "COR_RACA"));
 
-        ConferenciaDosDadosAoCongelar.Conferir(processo, Catalogo(), CadastrosDeTeste.Para(processo)).IsSuccess.Should().BeTrue();
+        ConferenciaDosDadosAoCongelar.Conferir(processo, Catalogo(), CadastrosDeTeste.Para(processo), NenhumDado).IsSuccess.Should().BeTrue();
     }
 
     private static ProcessoSeletivo ProcessoComCriterios(params CriterioDesempate[] criterios)

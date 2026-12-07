@@ -20,6 +20,8 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.CenarioDeRetifi
 /// </summary>
 public sealed class RetificacaoGatilhosDasExigenciasTests
 {
+    private static readonly IReadOnlySet<string> NenhumDado = new HashSet<string>(StringComparer.Ordinal);
+
     private const string DadoAusente = "Retificacao.DadoAusenteDeVersaoPublicada";
 
     private static IReadOnlyList<FieldError> Recusas(
@@ -28,7 +30,7 @@ public sealed class RetificacaoGatilhosDasExigenciasTests
     {
         ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(processo.Declaracao(), catalogo ?? CadastrosDeTeste.SemDadosNoCatalogo) with { Publicadas = HistoricoDasVersoesPublicadas.Lido(publicadas) };
 
-        return ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [new GatilhoDaExigencia(0, FormularioDeTeste.CodigoDoPapel(papel), fase.Id, [Condicao(dado)])]);
+        return ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [new GatilhoDaExigencia(0, FormularioDeTeste.CodigoDoPapel(papel), fase.Id, [Condicao(dado)])], NenhumDado);
     }
 
     private static CondicaoGatilho Condicao(string dado) =>
@@ -44,7 +46,7 @@ public sealed class RetificacaoGatilhosDasExigenciasTests
         { Publicadas = HistoricoDasVersoesPublicadas.Ilegivel(falha) };
         GatilhoDaExigencia gatilho = new(0, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), cenario.Habilitacao.Id, [Condicao(Novo)]);
 
-        FieldError recusa = ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [gatilho]).Should().ContainSingle().Which;
+        FieldError recusa = ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [gatilho], NenhumDado).Should().ContainSingle().Which;
         recusa.Error.Code.Should().Be(falha.Code);
         recusa.Error.Message.Should().Be(falha.Message);
     }

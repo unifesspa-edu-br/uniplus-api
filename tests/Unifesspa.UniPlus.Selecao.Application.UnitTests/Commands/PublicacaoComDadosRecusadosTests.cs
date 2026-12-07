@@ -27,6 +27,8 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.DadoCitado
 
 public sealed class PublicacaoComDadosRecusadosTests
 {
+    private static readonly IReadOnlySet<string> NenhumDado = new HashSet<string>(StringComparer.Ordinal);
+
     [Fact]
     public async Task Publicar_ItemNaoColetavelEGrupoOpcional_RecusaAmbos()
     {
@@ -71,7 +73,7 @@ public sealed class PublicacaoComDadosRecusadosTests
     {
         Dictionary<string, DadoCandidatoView> catalogo = CatalogoDoConjuntoBasico.Com([DadoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL")])
             .ToDictionary(static dado => dado.Codigo, StringComparer.Ordinal);
-        return ConferenciaDosDadosAoCongelar.Conferir(processo, catalogo, CadastrosDeTeste.Para(processo));
+        return ConferenciaDosDadosAoCongelar.Conferir(processo, catalogo, CadastrosDeTeste.Para(processo), NenhumDado);
     }
 
     private static CriterioDesempate Criterio() => CriterioDesempate.Criar(

@@ -24,6 +24,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 public sealed class ConferenciaDosDadosAoCongelarTests
 {
+    private static readonly IReadOnlySet<string> NenhumDado = new HashSet<string>(StringComparer.Ordinal);
+
     private static readonly string[] DadosDerivadosPorRegra = ["REGIME_A", "REGIME_B"];
 
     private static IReadOnlyList<DadoCandidatoView> DadosDoCatalogo { get; } =
@@ -55,7 +57,7 @@ public sealed class ConferenciaDosDadosAoCongelarTests
         ConferenciaDosDadosAoCongelar.Conferir(
             processo,
             DadosDoCatalogo.ToDictionary(static dado => dado.Codigo, StringComparer.Ordinal),
-            CadastrosDeTeste.Para(processo).ComCatalogoDosDados(CatalogoDosDadosCitadosDoVivo.De(DadosDoCatalogo)));
+            CadastrosDeTeste.Para(processo).ComCatalogoDosDados(CatalogoDosDadosCitadosDoVivo.De(DadosDoCatalogo)), NenhumDado);
 
     [Fact(DisplayName = "Cada gatilho em dado fora do processo é uma causa, na ordem das exigências")]
     public void GatilhosForaDoProcesso_AcumulamUmaCausaPorExigencia()

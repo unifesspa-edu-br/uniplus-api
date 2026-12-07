@@ -23,10 +23,6 @@ internal static class ConferenciaDosDadosAoCongelar
     /// O metadado congelado ou as recusas do metadado, dos gatilhos, dos grupos, do desempate e da elegibilidade, nessa ordem.
     /// </returns>
     internal static Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> Conferir(
-        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo, CadastrosDaConfiguracao cadastros) =>
-        Conferir(processo, catalogoPorCodigo, cadastros, new HashSet<string>(StringComparer.Ordinal));
-
-    internal static Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> Conferir(
         ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo, CadastrosDaConfiguracao cadastros, IReadOnlySet<string> excluidos)
     {
         Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> metadados =
@@ -42,12 +38,12 @@ internal static class ConferenciaDosDadosAoCongelar
         [
             .. ConferenciaDosDadosDosGatilhos.Conferir(processo, catalogoPorCodigo, cadastros, semConferir),
             .. Desempate(processo, catalogoPorCodigo),
-            .. processo.Fada?.DadoElegibilidadeCodigo is { } dado && semConferir.Contains(dado) ? [] : Elegibilidade(processo, catalogoPorCodigo),
+            .. Elegibilidade(processo, catalogoPorCodigo, semConferir),
         ];
 
     private static IReadOnlyList<FieldError> Desempate(ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo) =>
         ConferenciaDoDadoDoDesempate.Conferir(processo, catalogoPorCodigo);
 
-    private static IEnumerable<FieldError> Elegibilidade(ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo) =>
-        ConferenciaDoDadoDeElegibilidade.Conferir(processo, catalogoPorCodigo) is { } recusa ? [new FieldError(null, recusa)] : [];
+    private static IEnumerable<FieldError> Elegibilidade(ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo, IReadOnlySet<string> semConferir) =>
+        ConferenciaDoDadoDeElegibilidade.Conferir(processo, catalogoPorCodigo, semConferir) is { } recusa ? [new FieldError(null, recusa)] : [];
 }

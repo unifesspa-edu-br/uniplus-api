@@ -21,6 +21,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 public sealed class ConferenciaDosGatilhosDasExigenciasCaminhoTests
 {
+    private static readonly IReadOnlySet<string> NenhumDado = new HashSet<string>(StringComparer.Ordinal);
+
     private const string Conhecido = "origem_escolar";
     private const string Desconhecido = "dado_desconhecido";
 
@@ -40,7 +42,7 @@ public sealed class ConferenciaDosGatilhosDasExigenciasCaminhoTests
     {
         FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
         return [.. ConferenciaDosGatilhosDasExigencias.Conferir(
-                Conhecimento(inscricao), [.. exigencias.Select((dados, posicao) => Gatilho(inscricao, posicao, dados))])
+                Conhecimento(inscricao), [.. exigencias.Select((dados, posicao) => Gatilho(inscricao, posicao, dados))], NenhumDado)
             .Select(static recusa => recusa.Field!)];
     }
 
@@ -50,7 +52,7 @@ public sealed class ConferenciaDosGatilhosDasExigenciasCaminhoTests
         FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
 
         IReadOnlyList<FieldError> recusas = ConferenciaDosGatilhosDasExigencias.Conferir(
-            Conhecimento(inscricao), [Gatilho(inscricao, 0, [Conhecido], [Conhecido, Desconhecido])]);
+            Conhecimento(inscricao), [Gatilho(inscricao, 0, [Conhecido], [Conhecido, Desconhecido])], NenhumDado);
 
         recusas.Should().ContainSingle().Which.Field.Should().Be("documentosExigidos.exigencias[0].condicoes[1][1].codigoDoDado");
     }
@@ -83,7 +85,7 @@ public sealed class ConferenciaDosGatilhosDasExigenciasCaminhoTests
         FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
 
         IReadOnlyList<FieldError> recusas = ConferenciaDosGatilhosDasExigencias.Conferir(
-            Conhecimento(inscricao), [new GatilhoDaExigencia(0, inscricao.Codigo, _inscricao.Id, []), Gatilho(inscricao, 1, [Desconhecido])]);
+            Conhecimento(inscricao), [new GatilhoDaExigencia(0, inscricao.Codigo, _inscricao.Id, []), Gatilho(inscricao, 1, [Desconhecido])], NenhumDado);
 
         recusas.Should().ContainSingle().Which.Field.Should().Be("documentosExigidos.exigencias[1].condicoes[0][0].codigoDoDado");
     }
@@ -101,9 +103,9 @@ public sealed class ConferenciaDosGatilhosDasExigenciasCaminhoTests
         ConhecimentoDosDados conhecimento = ConhecimentoComGrupoConhecidoDepois(inscricao);
 
         ConferenciaDosGatilhosDasExigencias.Conferir(
-            conhecimento, [new GatilhoDaExigencia(0, inscricao.Codigo, _inscricao.Id, [Condicao(0, Conhecido)], "dependentes")]).Should().BeEmpty();
+            conhecimento, [new GatilhoDaExigencia(0, inscricao.Codigo, _inscricao.Id, [Condicao(0, Conhecido)], "dependentes")], NenhumDado).Should().BeEmpty();
         ConferenciaDosGatilhosDasExigencias.Conferir(
-            conhecimento, [new GatilhoDaExigencia(0, inscricao.Codigo, _inscricao.Id, [Condicao(0, "nome_do_dependente")], "dependentes")])
+            conhecimento, [new GatilhoDaExigencia(0, inscricao.Codigo, _inscricao.Id, [Condicao(0, "nome_do_dependente")], "dependentes")], NenhumDado)
             .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
     }
 }
