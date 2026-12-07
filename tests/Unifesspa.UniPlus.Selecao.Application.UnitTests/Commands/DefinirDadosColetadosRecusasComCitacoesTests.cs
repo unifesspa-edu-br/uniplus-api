@@ -48,6 +48,15 @@ public sealed class DefinirDadosColetadosRecusasComCitacoesTests
         IReadOnlyList<GrupoColetadoInput>? grupos = null) => new(processo.Id, PapelDoFormularioDeTeste.Habilitacao.Codigo(), itens, grupos);
 
     [Fact]
+    public async Task Handle_ItemEGrupoValidosComMesmaOrdem_RecusaOrdem()
+    {
+        ProcessoSeletivo processo = ProcessoEmRascunho();
+        DadoColetadoInput item = EntradaDoDadoColetadoDeTeste.Coletando("BAIXA_RENDA", 1).ComRotulo("Renda").Construir();
+        Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), Comando(processo, [item], [ComposicaoSemExibicao()]));
+        Recusas(resultado).Should().Contain((null, GrafoFormularioErrorCodes.OrdemDuplicada));
+    }
+
+    [Fact]
     public async Task Handle_TipoInvalidoECitacaoDesconhecida_AcumulaSemAlterarProcesso()
     {
         ProcessoSeletivo processo = ProcessoEmRascunho();
@@ -73,7 +82,7 @@ public sealed class DefinirDadosColetadosRecusasComCitacoesTests
     public async Task Handle_GrupoComCodigoNuloECitacaoDesconhecida_DevolveRecusas()
     {
         ProcessoSeletivo processo = ProcessoEmRascunho();
-        GrupoColetadoInput grupo = Composicao() with { Codigo = null! };
+        GrupoColetadoInput grupo = Composicao() with { Codigo = null!, Ordem = 2 };
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), Comando(processo, [ItemCitandoDadoDesconhecido()], [grupo]));
         Recusas(resultado).Should().Equal(
             ("grupos[0].codigo", GrupoFormularioErrorCodes.CodigoInvalido),
@@ -150,6 +159,27 @@ public sealed class DefinirDadosColetadosRecusasComCitacoesTests
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), Comando(processo, [ItemDeTipoInvalido("COR_RACA"), aceito, aceito with { Ordem = 2 }]));
         Recusas(resultado).Should().Equal(
             TipoDeCampoInvalido, (null, GrafoFormularioErrorCodes.DadoDuplicado));
+    }
+
+    [Fact]
+    public async Task Handle_ParteRecusadaEOrdemRepetida_AcumulaOrdem()
+    {
+        ProcessoSeletivo processo = ProcessoEmRascunho();
+        DadoColetadoInput invalido = ItemDeTipoInvalido("COR_RACA");
+        DadoColetadoInput outro = EntradaDoDadoColetadoDeTeste.Coletando("BAIXA_RENDA", 0).ComRotulo("Renda").Construir();
+        Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), Comando(processo, [invalido, outro]));
+        Recusas(resultado).Should().Equal(TipoDeCampoInvalido, (null, GrafoFormularioErrorCodes.OrdemDuplicada));
+    }
+
+    [Fact]
+    public async Task Handle_ItemSemOrdemAntesDeSecaoInexistente_PreservaPosicaoSemRepeticaoFalsa()
+    {
+        ProcessoSeletivo processo = ProcessoEmRascunho();
+        DadoColetadoInput semOrdem = ItemDeTipoInvalido("COR_RACA") with { Ordem = null };
+        DadoColetadoInput outro = EntradaDoDadoColetadoDeTeste.Coletando("BAIXA_RENDA", 0).ComRotulo("Renda").Construir() with { PaginaCodigo = "INEXISTENTE" };
+        Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), Comando(processo, [semOrdem, outro]));
+        Recusas(resultado).Should().Contain(("itens[1].paginaCodigo", EstruturaFormularioErrorCodes.ItemForaDeSecao));
+        Recusas(resultado).Should().NotContain((null, GrafoFormularioErrorCodes.OrdemDuplicada));
     }
 
     private static TermoExigidoFormulario TermoQueCita(string dado) => TermoExigidoFormulario.Criar(
@@ -236,7 +266,7 @@ public sealed class DefinirDadosColetadosRecusasComCitacoesTests
     public async Task Handle_CodigoDoGrupoAceitoIgualAoItemRecusado_NaoRecusaCitacaoDoCampo()
     {
         ProcessoSeletivo processo = ProcessoEmRascunho();
-        GrupoColetadoInput grupo = ComposicaoSemExibicao() with { Codigo = "COR_RACA" };
+        GrupoColetadoInput grupo = ComposicaoSemExibicao() with { Codigo = "COR_RACA", Ordem = 2 };
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), Comando(processo,
             [ItemDeTipoInvalido("COR_RACA"), ItemComCitacao("PARENTESCO_MEMBRO_FAMILIA", "FILHO")], [grupo]));
         Recusas(resultado).Should().Equal(TipoDeCampoInvalido, (null, GrafoFormularioErrorCodes.DadoDuplicado));
@@ -259,7 +289,7 @@ public sealed class DefinirDadosColetadosRecusasComCitacoesTests
     public async Task Handle_GrupoSemCodigoComCampoCitado_NaoRecusaCitacao()
     {
         ProcessoSeletivo processo = ProcessoEmRascunho();
-        GrupoColetadoInput grupo = Composicao() with { Codigo = null! };
+        GrupoColetadoInput grupo = Composicao() with { Codigo = null!, Ordem = 2 };
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), Comando(processo,
             [ItemComCitacao("PARENTESCO_MEMBRO_FAMILIA", "FILHO")], [grupo]));
         Recusas(resultado).Should().Equal(("grupos[0].codigo", GrupoFormularioErrorCodes.CodigoInvalido));

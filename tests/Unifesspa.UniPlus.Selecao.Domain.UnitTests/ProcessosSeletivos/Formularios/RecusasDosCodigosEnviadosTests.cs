@@ -61,14 +61,26 @@ public sealed class RecusasDosCodigosEnviadosTests
         Conferir([], [Grupo("GRUPO", 0, [Item(codigo, 0), Item(codigo, 1)])]).Should().BeEmpty();
     }
 
-    private static IReadOnlyList<FieldError> Conferir(IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo> grupos)
+    [Fact]
+    public void RecusasDosCodigosEnviados_ItemECampoSemOrdem_ReconheceCodigosRepetidos()
+    {
+        ItemEnviado semOrdem = new("CODIGO", null, null, null);
+        Conferir([semOrdem, Item("CODIGO", 1)], [])
+            .Select(static erro => (erro.Error.Code, erro.Field, erro.Origem))
+            .Should().Equal((GrafoFormularioErrorCodes.DadoDuplicado, null, "CODIGO"));
+        Conferir([], [Grupo("GRUPO", 0, [semOrdem, Item("CODIGO", 1)])])
+            .Select(static erro => (erro.Error.Code, erro.Field, erro.Origem))
+            .Should().Equal((GrafoFormularioErrorCodes.DadoDuplicado, null, "CODIGO"));
+    }
+
+    private static IReadOnlyList<FieldError> Conferir(IReadOnlyList<ItemEnviado> itens, IReadOnlyList<GrupoEnviado> grupos)
     {
         FormularioProcesso formulario = LigacaoAoFormulario.FormularioNoPapel(PapelDoFormularioDeTeste.Inscricao);
         ConfiguracaoDeclarada configuracao = ApoioDaConferenciaDosFormularios.Configuracao([formulario], [], []);
-        return ConferenciaDaGravacaoComPartesRecusadas.RecusasDosCodigosEnviados(configuracao, formulario.Codigo, itens, grupos, CatalogoDosDadosCitados.Vazio);
+        return ConferenciaDaGravacaoComPartesRecusadas.RecusasDosCodigosEnviados(configuracao, formulario.Codigo, new ColetaEnviada(itens, grupos), CatalogoDosDadosCitados.Vazio);
     }
 
-    private static ItemDoGrafo Item(string codigo, int ordem) => new(codigo, ordem, null, []);
+    private static ItemEnviado Item(string codigo, int ordem) => new(codigo, ordem, null, null);
 
-    private static GrupoDoGrafo Grupo(string codigo, int ordem, IReadOnlyList<ItemDoGrafo> campos) => new(codigo, ordem, null, [], campos);
+    private static GrupoEnviado Grupo(string codigo, int ordem, IReadOnlyList<ItemEnviado> campos) => new(codigo, ordem, null, campos);
 }

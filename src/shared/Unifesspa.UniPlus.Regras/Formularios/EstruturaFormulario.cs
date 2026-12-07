@@ -47,7 +47,7 @@ public enum BlocoSistema
 public sealed record PaginaEstrutura(string Codigo, int? Ordem, TipoPaginaFormulario Tipo, BlocoSistema? Bloco);
 
 /// <summary>Um item, na forma que a estrutura do formulário confere: o dado, a ordem e a seção.</summary>
-public sealed record ItemEstrutura(string DadoCodigo, int Ordem, string? PaginaCodigo);
+public sealed record ItemEstrutura(string DadoCodigo, int? Ordem, string? PaginaCodigo);
 
 /// <summary>
 /// As regras de forma de um formulário, as mesmas no processo e no modelo (ADR-0137): quais blocos
@@ -170,7 +170,7 @@ public static class EstruturaFormulario
 
     private static List<FieldError> RecusaDaOrdemDosItens(Dictionary<string, PaginaEstrutura> secoes, IReadOnlyList<ItemEstrutura> itens)
     {
-        ItemEstrutura[] emOrdem = [.. itens.Where(static i => i.PaginaCodigo is not null).OrderBy(static i => i.Ordem)];
+        ItemEstrutura[] emOrdem = [.. itens.Where(static i => i.PaginaCodigo is not null && i.Ordem is not null).OrderBy(static i => i.Ordem)];
         for (int i = 1; i < emOrdem.Length; i++)
         {
             if (secoes[emOrdem[i].PaginaCodigo!].Ordem < secoes[emOrdem[i - 1].PaginaCodigo!].Ordem)

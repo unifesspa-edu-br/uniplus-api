@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
@@ -39,21 +38,28 @@ public static class ConferenciaDaGravacaoComPartesRecusadas
         return ([.. grupos.Where(g => !retirados.Contains(g))], naoJulgados);
     }
 
-    /// <summary>Confere os códigos enviados para incluir ocorrências recusadas na detecção de ambiguidades.</summary>
-    public static IReadOnlyList<FieldError> RecusasDosCodigosEnviados(ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo,
-        IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo>? grupos, CatalogoDosDadosCitados catalogo)
+    internal static ColetaEnviada PrepararColeta(ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo,
+        IReadOnlyList<ItemEnviado> itens, IReadOnlyList<GrupoEnviado>? grupos)
+    {
+        if (grupos is not null) return new(itens, grupos);
+        IReadOnlyList<GrupoColetado> finais = configuracao.Coleta.FormularioDe(codigo) is { } formulario
+            ? GruposFinais(configuracao, formulario, null) : [];
+        return new(itens, ColetaEnviada.GruposDosAceitos(finais));
+    }
+
+    internal static IReadOnlyList<FieldError> RecusasDosCodigosEnviados(ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo,
+        ColetaEnviada enviada, CatalogoDosDadosCitados catalogo)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         if (configuracao.Coleta.FormularioDe(codigo) is not { } formulario) return [];
-        grupos ??= ColetaEnviada.GruposParaGrafo(configuracao.Coleta.GruposDo(formulario));
-        HashSet<string> conferidos = CodigosConferidos(itens, grupos);
-        return [.. RecusasDosCodigos(configuracao, formulario, itens, grupos, catalogo)
+        HashSet<string> conferidos = [.. enviada.CodigosDosItens(), .. enviada.CodigosDosGrupos()];
+        return [.. RecusasDosCodigos(configuracao, formulario, enviada.TodosOsItensParaGrafo(), enviada.TodosOsGruposParaGrafo(), catalogo)
             .Where(erro => erro.Origem is { } origem && conferidos.Contains(origem))];
     }
 
-    private static HashSet<string> CodigosConferidos(IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo> grupos) =>
-        [.. itens.Select(static item => item.DadoCodigo)
-            .Concat(grupos.SelectMany(static grupo => grupo.Subitens.Select(static campo => campo.DadoCodigo)))
-            .Where(FormaDoItem.CodigoPodeSerRepetidoNaMensagem),
-            .. grupos.Select(static grupo => grupo.Codigo).Where(FormaDoGrupo.CodigoTemFormaValida)];
+    internal static IReadOnlyList<FieldError> ConferirEstrutura(ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo,
+        ColetaEnviada enviada, CatalogoDosDadosCitados catalogo, IReadOnlyList<FieldError> citacoes) =>
+        configuracao.Coleta.FormularioDe(codigo) is { } formulario
+            ? ConferirDadosColetados(configuracao, formulario, enviada, catalogo, citacoes).Errors : citacoes;
+
 }
