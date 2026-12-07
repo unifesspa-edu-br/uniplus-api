@@ -260,10 +260,7 @@ public sealed class DivulgacaoNoCommitDaPublicacaoTests
         await using AsyncServiceScope escopo = api.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         DateTimeOffset agora = DateTimeOffset.UtcNow;
-        db.CertamesDivulgados.Add(CertameDivulgado.Criar(
-            Guid.CreateVersion7(), 1, Guid.CreateVersion7(), new string('a', 64), "1",
-            new FacetasDoCertameDivulgado(identificador, "Outro certame", "001/2026", ["AC"], agora.AddDays(-1), agora.AddDays(10)),
-            """{"nome":"documento"}""", agora));
+        db.CertamesDivulgados.Add(CertameDivulgado.Criar(Guid.CreateVersion7(), new(1, Guid.CreateVersion7(), new string('a', 64), "1", """{"nome":"documento"}""", agora), new FacetasDoCertameDivulgado(identificador, "Outro certame", "001/2026", ["AC"], agora.AddDays(-1), agora.AddDays(10))));
         await db.SaveChangesAsync();
     }
 

@@ -261,15 +261,7 @@ public sealed class RegistroDoAtoDoProcessoTests
     private static CertameDivulgado CertameDeTeste(Guid processoId)
     {
         DateTimeOffset agora = DateTimeOffset.UtcNow;
-        return CertameDivulgado.Criar(
-            processoId,
-            1,
-            Guid.CreateVersion7(),
-            new string('a', 64),
-            "teste",
-            new FacetasDoCertameDivulgado($"certame-{Guid.NewGuid():N}"[..40], "Certame de teste", null, [], agora, agora.AddDays(30)),
-            "{}",
-            agora);
+        return CertameDivulgado.Criar(processoId, new(1, Guid.CreateVersion7(), new string('a', 64), "teste", "{}", agora), new FacetasDoCertameDivulgado($"certame-{Guid.NewGuid():N}"[..40], "Certame de teste", null, [], agora, agora.AddDays(30)));
     }
 
     private static async Task<(Guid ProcessoId, Guid DocumentoId)> SemearAsync(CascadingApiFactory api)

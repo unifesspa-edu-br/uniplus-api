@@ -143,15 +143,7 @@ internal sealed class CenarioDeFormularioPublicado
     }
 
     private static CertameDivulgado Divulgacao(ProcessoSeletivo processo, VersaoConfiguracao versao, DadosEdital dados) =>
-        CertameDivulgado.Criar(
-            processo.Id,
-            versao.NumeroVersao,
-            versao.AtoCriadorId,
-            new string('a', 64),
-            versaoProjecao: "1",
-            new FacetasDoCertameDivulgado(
-                processo.Identidade.IdentificadorLegivel!.Value.Valor, processo.Identidade.Nome!, dados.Numero, ["AC"], dados.PeriodoInscricaoInicio, dados.PeriodoInscricaoFim),
-            """{"nome":"documento"}""",
-            TimeProvider.System.GetUtcNow());
+        CertameDivulgado.Criar(processo.Id, new(versao.NumeroVersao, versao.AtoCriadorId, new string('a', 64), "1", """{"nome":"documento"}""", TimeProvider.System.GetUtcNow()), new FacetasDoCertameDivulgado(
+                processo.Identidade.IdentificadorLegivel!.Value.Valor, processo.Identidade.Nome!, dados.Numero, ["AC"], dados.PeriodoInscricaoInicio, dados.PeriodoInscricaoFim));
 
 }

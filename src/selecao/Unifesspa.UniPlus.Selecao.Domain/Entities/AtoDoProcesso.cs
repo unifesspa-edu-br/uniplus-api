@@ -117,6 +117,14 @@ public sealed class AtoDoProcesso : EntityBase
     private AtoDoProcesso() { }
 
     /// <summary>
+    /// Os dados com que a divulgação do processo registra este ato: o que ele corrige e o que ele substitui
+    /// em novo ciclo. O número da versão vem de fora porque é a versão de configuração que o ato criou, e não
+    /// um dado do ato.
+    /// </summary>
+    public AtoADivulgar ParaDivulgar(int? numeroVersaoCriada) =>
+        new(Id, numeroVersaoCriada, TipoNome, Numero, AtoCorrigidoId, PublicacaoSubstituidaId);
+
+    /// <summary>
     /// Confere o par ato corrigido e motivo da correção, que vem do payload: quem corrige diz o que
     /// corrige e por quê, e quem não corrige não tem motivo (ADR-0103). Acumula as violações, com o
     /// campo no casing do payload (ADR-0125).

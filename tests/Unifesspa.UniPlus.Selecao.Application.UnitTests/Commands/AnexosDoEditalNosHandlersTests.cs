@@ -221,7 +221,7 @@ public sealed class AnexosDoEditalNosHandlersTests
     {
         ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamento(
             processo, RepositorioDeDocumento(processo.Id, documentosDoProcesso), canonicalizer);
-        servicos.Repositorio.ObterVersaoAtualAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(vigente);
+        servicos.ComVersaoVigente(processo, vigente);
 
         return servicos.RetificarAsync(new RetificarProcessoSeletivoCommand(
             processo.Id, PrecondicaoIfMatch.Curinga, ConfiguracaoDeTeste.SemMudancas, "Correção do prazo",

@@ -40,10 +40,7 @@ public sealed class CampoObrigatorioAusenteNoAtoAvulsoTests
     {
         _processos.ObterSiglaDaUnidadeAdministradoraAsync(_processoId, Arg.Any<CancellationToken>()).Returns("CEPS");
         _divulgados.ObterParaMutacaoAsync(_processoId, Arg.Any<CancellationToken>()).Returns(
-            CertameDivulgado.Criar(
-                _processoId, 1, Guid.CreateVersion7(), new string('a', 64), "1",
-                new FacetasDoCertameDivulgado("psm-medicina-2027", "PSM Medicina 2027", "001/2026", [], Agora.AddDays(-1), Agora.AddDays(20)),
-                """{"nome":"documento"}""", Agora));
+            CertameDivulgado.Criar(_processoId, new(1, Guid.CreateVersion7(), new string('a', 64), "1", """{"nome":"documento"}""", Agora), new FacetasDoCertameDivulgado("psm-medicina-2027", "PSM Medicina 2027", "001/2026", [], Agora.AddDays(-1), Agora.AddDays(20))));
         _tipos.ObterVigenteAsync("AVISO", Dia, Arg.Any<CancellationToken>()).Returns(
             new TipoAtoPublicadoView("AVISO", "Aviso", false, false, false, false, PublicavelComoAvulso: true));
         _documentos.ListarDoProcessoAsync(_processoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())

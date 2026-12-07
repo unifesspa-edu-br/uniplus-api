@@ -279,15 +279,7 @@ public sealed class TestesDaConsultaDosIndicadoresDoProcesso
 
     private static void ConfigurarCertame(Cenario cenario, Guid ato)
     {
-        CertameDivulgado certame = CertameDivulgado.Criar(
-            ProcessoId,
-            1,
-            ato,
-            new string('a', 64),
-            "1",
-            new FacetasDoCertameDivulgado("001/2026", "Processo de indicadores", "001/2026", [], Agora, Agora.AddDays(10)),
-            "{}",
-            Agora);
+        CertameDivulgado certame = CertameDivulgado.Criar(ProcessoId, new(1, ato, new string('a', 64), "1", "{}", Agora), new FacetasDoCertameDivulgado("001/2026", "Processo de indicadores", "001/2026", [], Agora, Agora.AddDays(10)));
         cenario.Divulgado.ObterParaLeituraAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(certame);
     }
 

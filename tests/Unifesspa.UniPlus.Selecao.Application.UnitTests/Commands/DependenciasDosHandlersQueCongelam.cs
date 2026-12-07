@@ -148,6 +148,7 @@ internal sealed class DependenciasDosHandlersQueCongelam
     private static DependenciasDosHandlersQueCongelam ComVersaoVigente(ProcessoSeletivo processo, VersaoConfiguracao versaoAtual)
     {
         DependenciasDosHandlersQueCongelam dependencias = Para(processo);
+        dependencias.Servicos.Certames.ObterParaMutacaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(CertameDivulgadoDeTeste.DaVersao(versaoAtual));
         dependencias.Repositorio.ObterVersaoAtualAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(versaoAtual);
 
         return dependencias;

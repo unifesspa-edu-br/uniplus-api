@@ -91,89 +91,105 @@ public sealed class CertameDivulgado : IIdentificavel
     /// <summary>Instante em que esta divulgação foi materializada.</summary>
     public DateTimeOffset DivulgadoEm { get; private set; }
 
-    public static CertameDivulgado Criar(
-        Guid processoSeletivoId,
-        int numeroVersao,
-        Guid atoCriadorId,
-        string hashConfiguracao,
-        string versaoProjecao,
-        FacetasDoCertameDivulgado facetas,
-        string documentoPublico,
-        DateTimeOffset divulgadoEm)
+    public static CertameDivulgado Criar(Guid processoSeletivoId, VersaoDivulgada versao, FacetasDoCertameDivulgado facetas)
     {
-        ArgumentNullException.ThrowIfNull(facetas);
-
-        return new()
-        {
-            Id = processoSeletivoId,
-            NumeroVersao = numeroVersao,
-            AtoCriadorId = atoCriadorId,
-            HashConfiguracao = hashConfiguracao,
-            VersaoProjecao = versaoProjecao,
-            IdentificadorLegivel = facetas.IdentificadorLegivel,
-            Nome = facetas.Nome,
-            Numero = facetas.Numero,
-            // Cópia: o tipo do parâmetro é só leitura, mas a instância concreta é do chamador, e
-            // uma mutação depois desta linha alteraria a coluna sem passar pela projeção — que é
-            // a divergência entre faceta e documento que a materialização existe para impedir.
-            ModalidadesOfertadas = [.. facetas.ModalidadesOfertadas],
-            InscricoesDe = facetas.InscricoesDe,
-            InscricoesAte = facetas.InscricoesAte,
-            DocumentoPublico = documentoPublico,
-            DivulgadoEm = divulgadoEm,
-        };
+        CertameDivulgado divulgado = new() { Id = processoSeletivoId };
+        divulgado.AplicarVersao(versao);
+        divulgado.AplicarFacetas(facetas);
+        return divulgado;
     }
 
     /// <summary>
     /// Avança a divulgação para uma versão mais nova. A versão que não é mais nova é erro de programação: o
     /// comando que publica trava o processo antes de ler a divulgação, então a cadeia de versões é linear.
     /// </summary>
-    public void Avancar(
-        int numeroVersao,
-        Guid atoCriadorId,
-        string hashConfiguracao,
-        string versaoProjecao,
-        FacetasDoCertameDivulgado facetas,
-        string documentoPublico,
-        DateTimeOffset divulgadoEm)
+    public void Avancar(VersaoDivulgada versao, FacetasDoCertameDivulgado facetas)
     {
-        ArgumentNullException.ThrowIfNull(facetas);
-
-        if (numeroVersao <= NumeroVersao)
+        ArgumentNullException.ThrowIfNull(versao);
+        if (versao.NumeroVersao <= NumeroVersao)
         {
             throw new InvalidOperationException(
-                $"A divulgação do processo {Id} está na versão {NumeroVersao} e não avança para a versão {numeroVersao}.");
+                $"A divulgação do processo {Id} está na versão {NumeroVersao} e não avança para a versão {versao.NumeroVersao}.");
         }
+        AplicarVersao(versao);
+        AplicarFacetas(facetas);
+    }
 
-        NumeroVersao = numeroVersao;
-        AtoCriadorId = atoCriadorId;
-        HashConfiguracao = hashConfiguracao;
-        VersaoProjecao = versaoProjecao;
+    private void AplicarVersao(VersaoDivulgada versao)
+    {
+        ArgumentNullException.ThrowIfNull(versao);
+        NumeroVersao = versao.NumeroVersao;
+        AtoCriadorId = versao.AtoCriadorId;
+        HashConfiguracao = versao.HashConfiguracao;
+        VersaoProjecao = versao.VersaoProjecao;
+        DocumentoPublico = versao.DocumentoPublico;
+        DivulgadoEm = versao.DivulgadoEm;
+    }
+
+    private void AplicarFacetas(FacetasDoCertameDivulgado facetas)
+    {
+        ArgumentNullException.ThrowIfNull(facetas);
         IdentificadorLegivel = facetas.IdentificadorLegivel;
         Nome = facetas.Nome;
         Numero = facetas.Numero;
+        // Cópia: o tipo do parâmetro é só leitura, mas a instância concreta é do chamador, e
+        // uma mutação depois desta linha alteraria a coluna sem passar pela projeção — que é
+        // a divergência entre faceta e documento que a materialização existe para impedir.
         ModalidadesOfertadas = [.. facetas.ModalidadesOfertadas];
         InscricoesDe = facetas.InscricoesDe;
         InscricoesAte = facetas.InscricoesAte;
-        DocumentoPublico = documentoPublico;
-        DivulgadoEm = divulgadoEm;
     }
 
     /// <summary>
-    /// Registra a entrada do ato que o comando acabou de divulgar, ainda sem endereço. Um ato divulga uma
-    /// vez: repetir a entrada é erro de programação.
+    /// Registra a entrada do ato que o comando acabou de divulgar, ainda sem endereço, e marca na entrada da
+    /// publicação anterior o ato que a corrigiu diretamente ou que a substituiu em novo ciclo. A correção é
+    /// retificação quando o ato criou versão de configuração e errata nos demais casos (UNI-REQ-0156). Um ato
+    /// divulga uma vez, e uma publicação é corrigida ou substituída uma vez: repetir é erro de programação, porque
+    /// a publicação já recusa antes a segunda correção.
     /// </summary>
-    public void AbrirEntradaDoAto(Guid atoId, int? numeroVersao)
+    public void AbrirEntradaDoAto(AtoADivulgar ato)
     {
-        if (AtosDivulgados.Any(e => e.AtoId == atoId))
+        ArgumentNullException.ThrowIfNull(ato);
+        if (AtosDivulgados.Any(e => e.AtoId == ato.AtoId))
         {
-            throw new InvalidOperationException($"O ato {atoId} já tem entrada na divulgação do processo {Id}.");
+            throw new InvalidOperationException($"O ato {ato.AtoId} já tem entrada na divulgação do processo {Id}.");
         }
-
-        // Lista nova, e não mutação da atual: o rastreador detecta a mudança por comparação do
-        // valor, e a instância antiga pode estar compartilhada com quem a leu.
-        AtosDivulgados = [.. AtosDivulgados, AtoDivulgado.SemEndereco(atoId, numeroVersao)];
+        if (ato.AtoCorrigidoId is { } corrigidoId)
+        {
+            MarcarCorrecao(corrigidoId, ato);
+        }
+        if (ato.PublicacaoSubstituidaId is { } substituidoId)
+        {
+            MarcarSubstituicao(substituidoId, ato);
+        }
+        AtosDivulgados = [.. AtosDivulgados, AtoDivulgado.SemEndereco(ato.AtoId, ato.NumeroVersao)];
     }
+
+    private void MarcarCorrecao(Guid atoId, AtoADivulgar ato)
+    {
+        AtoDivulgado entrada = EntradaDoAto(atoId);
+        if (entrada.CorrigidaPor is not null)
+        {
+            throw new InvalidOperationException($"O ato {atoId} já foi corrigido na divulgação do processo {Id}.");
+        }
+        NaturezaDaCorrecao natureza = ato.NumeroVersao.HasValue ? NaturezaDaCorrecao.Retificacao : NaturezaDaCorrecao.Errata;
+        TrocarEntrada(entrada with { CorrigidaPor = new(ato.AtoId, ato.TipoNome, ato.Numero, natureza) });
+    }
+
+    private void MarcarSubstituicao(Guid atoId, AtoADivulgar ato)
+    {
+        AtoDivulgado entrada = EntradaDoAto(atoId);
+        if (entrada.SubstituidaPor is not null)
+        {
+            throw new InvalidOperationException($"O ato {atoId} já foi substituído na divulgação do processo {Id}.");
+        }
+        TrocarEntrada(entrada with { SubstituidaPor = new(ato.AtoId, ato.TipoNome, ato.Numero) });
+    }
+
+    // Lista nova, e não mutação da atual: o rastreador detecta a mudança por comparação do
+    // valor, e a instância antiga pode estar compartilhada com quem a leu.
+    private void TrocarEntrada(AtoDivulgado entrada) =>
+        AtosDivulgados = [.. AtosDivulgados.Select(e => e.AtoId == entrada.AtoId ? entrada : e)];
 
     /// <summary>
     /// Registra o endereço e os documentos do ato depois da cópia ao acervo. Idempotente por ato: a reentrega da

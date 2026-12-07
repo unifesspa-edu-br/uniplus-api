@@ -274,16 +274,9 @@ public sealed class BuscaEOrdenacaoDaListaPublicaTests : IClassFixture<ProcessoS
     }
 
     private static void AvancarDivulgacao(CertameDivulgado divulgado) =>
-        divulgado.Avancar(
-            divulgado.NumeroVersao + 1,
-            Guid.CreateVersion7(),
-            new string('b', 64),
-            versaoProjecao: "1",
-            new FacetasDoCertameDivulgado(
+        divulgado.Avancar(new(divulgado.NumeroVersao + 1, Guid.CreateVersion7(), new string('b', 64), "1", divulgado.DocumentoPublico, Agora.AddMinutes(1)), new FacetasDoCertameDivulgado(
                 divulgado.IdentificadorLegivel, divulgado.Nome, divulgado.Numero, divulgado.ModalidadesOfertadas,
-                divulgado.InscricoesDe, divulgado.InscricoesAte.AddDays(5)),
-            divulgado.DocumentoPublico,
-            Agora.AddMinutes(1));
+                divulgado.InscricoesDe, divulgado.InscricoesAte.AddDays(5)));
 
     private async Task InserirDivulgacaoAnteriorAsync()
     {
@@ -346,15 +339,7 @@ public sealed class BuscaEOrdenacaoDaListaPublicaTests : IClassFixture<ProcessoS
         IReadOnlyList<string> modalidades,
         DateTimeOffset inscricoesAte,
         DateTimeOffset? divulgadoEm = null) =>
-        CertameDivulgado.Criar(
-            Guid.CreateVersion7(),
-            numeroVersao: 1,
-            Guid.CreateVersion7(),
-            new string('a', 64),
-            versaoProjecao: "1",
-            new FacetasDoCertameDivulgado(IdentificadoresDeTeste.Novo().Valor, nome, numero, modalidades, Agora.AddDays(-1), inscricoesAte),
-            """{"nome":"documento"}""",
-            divulgadoEm ?? Agora);
+        CertameDivulgado.Criar(Guid.CreateVersion7(), new(1, Guid.CreateVersion7(), new string('a', 64), "1", """{"nome":"documento"}""", divulgadoEm ?? Agora), new FacetasDoCertameDivulgado(IdentificadoresDeTeste.Novo().Valor, nome, numero, modalidades, Agora.AddDays(-1), inscricoesAte));
     private static ConsultaDosCertamesPublicados Consulta(
         DateTimeOffset instante, FiltroDosCertamesPublicados filtro, IReadOnlyList<SortField> ordenacao, bool contadores) =>
         new(instante, filtro, ordenacao, contadores, VersaoServida);

@@ -74,14 +74,10 @@ public sealed class IdentificadorLegivelNaDivulgacaoPersistenciaTests : IClassFi
     private static CertameDivulgado DivulgadoComMesmoAto(CertameDivulgado primeiro)
     {
         // Mesmo ato criador, identificador distinto: viola o índice do ato, não o do identificador.
-        return CertameDivulgado.Criar(
-            Guid.CreateVersion7(), 1, primeiro.AtoCriadorId, new string('a', 64), "2",
-            Facetas(IdentificadoresDeTeste.Novo().Valor), """{"nome":"documento"}""", Agora);
+        return CertameDivulgado.Criar(Guid.CreateVersion7(), new(1, primeiro.AtoCriadorId, new string('a', 64), "2", """{"nome":"documento"}""", Agora), Facetas(IdentificadoresDeTeste.Novo().Valor));
     }
 
-    private static CertameDivulgado Divulgado(string identificador) => CertameDivulgado.Criar(
-        Guid.CreateVersion7(), 1, Guid.CreateVersion7(), new string('a', 64), "2",
-        Facetas(identificador), """{"nome":"documento"}""", Agora);
+    private static CertameDivulgado Divulgado(string identificador) => CertameDivulgado.Criar(Guid.CreateVersion7(), new(1, Guid.CreateVersion7(), new string('a', 64), "2", """{"nome":"documento"}""", Agora), Facetas(identificador));
 
     private static FacetasDoCertameDivulgado Facetas(string identificador) =>
         new(identificador, "Certame", "001/2026", ["AC"], Agora.AddDays(-1), Agora.AddDays(10));

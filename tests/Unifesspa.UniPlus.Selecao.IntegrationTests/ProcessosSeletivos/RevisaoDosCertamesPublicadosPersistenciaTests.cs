@@ -131,15 +131,8 @@ public sealed class RevisaoDosCertamesPublicadosPersistenciaTests : IClassFixtur
         await using (UniPlusDbContext context = _fixture.CreateDbContext())
         {
             CertameDivulgado ultimo = await context.CertamesDivulgados.SingleAsync(c => c.Id == _semeados[2].Id);
-            ultimo.Avancar(
-                numeroVersao: 2,
-                Guid.CreateVersion7(),
-                new string('b', 64),
-                VersaoServida,
-                new FacetasDoCertameDivulgado(
-                    ultimo.IdentificadorLegivel, "Certame retificado", "001/2026", ["AC"], Agora.AddDays(-5), Agora.AddDays(10)),
-                """{"nome":"Certame retificado"}""",
-                Agora.AddDays(-30));
+            ultimo.Avancar(new(2, Guid.CreateVersion7(), new string('b', 64), VersaoServida, """{"nome":"Certame retificado"}""", Agora.AddDays(-30)), new FacetasDoCertameDivulgado(
+                    ultimo.IdentificadorLegivel, "Certame retificado", "001/2026", ["AC"], Agora.AddDays(-5), Agora.AddDays(10)));
             await context.SaveChangesAsync();
         }
     }
@@ -172,16 +165,8 @@ public sealed class RevisaoDosCertamesPublicadosPersistenciaTests : IClassFixtur
     }
 
     private static CertameDivulgado Divulgado(DateTimeOffset inscricoesDe, DateTimeOffset inscricoesAte) =>
-        CertameDivulgado.Criar(
-            Guid.CreateVersion7(),
-            numeroVersao: 1,
-            Guid.CreateVersion7(),
-            new string('a', 64),
-            VersaoServida,
-            new FacetasDoCertameDivulgado(
-                IdentificadoresDeTeste.Novo().Valor, "Certame de revisão", "001/2026", ["AC"], inscricoesDe, inscricoesAte),
-            """{"nome":"Certame de revisão"}""",
-            Agora);
+        CertameDivulgado.Criar(Guid.CreateVersion7(), new(1, Guid.CreateVersion7(), new string('a', 64), VersaoServida, """{"nome":"Certame de revisão"}""", Agora), new FacetasDoCertameDivulgado(
+                IdentificadoresDeTeste.Novo().Valor, "Certame de revisão", "001/2026", ["AC"], inscricoesDe, inscricoesAte));
     private static ConsultaDosCertamesPublicados Consulta(
         DateTimeOffset instante, FiltroDosCertamesPublicados filtro, IReadOnlyList<SortField> ordenacao, bool contadores) =>
         new(instante, filtro, ordenacao, contadores, VersaoServida);

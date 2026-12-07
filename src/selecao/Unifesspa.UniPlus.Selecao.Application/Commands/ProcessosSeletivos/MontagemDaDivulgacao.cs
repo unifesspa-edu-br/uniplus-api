@@ -7,6 +7,7 @@ using Abstractions;
 
 using Domain.Entities;
 using Domain.Interfaces;
+using Domain.ValueObjects;
 
 using DTOs;
 
@@ -51,10 +52,10 @@ public sealed class MontagemDaDivulgacao(ICertameDivulgadoRepository certames, I
         else
         {
             divulgado.Avancar(
-                versao.NumeroVersao, versao.AtoCriadorId, versao.HashConfiguracao,
-                ProjecaoDoCertamePublicado.Versao, Facetas(certame), documento, versao.VigenteAPartirDe);
+                new(versao.NumeroVersao, versao.AtoCriadorId, versao.HashConfiguracao,
+                    ProjecaoDoCertamePublicado.Versao, documento, versao.VigenteAPartirDe), Facetas(certame));
         }
-        divulgado.AbrirEntradaDoAto(ato.Id, versao.NumeroVersao);
+        divulgado.AbrirEntradaDoAto(ato.ParaDivulgar(versao.NumeroVersao));
     }
 
     private static FacetasDoCertameDivulgado Facetas(CertamePublicadoDto certame) => new(
@@ -65,8 +66,8 @@ public sealed class MontagemDaDivulgacao(ICertameDivulgadoRepository certames, I
         Guid processoId, VersaoConfiguracao versao, FacetasDoCertameDivulgado facetas, string documento, CancellationToken cancellationToken)
     {
         CertameDivulgado divulgado = CertameDivulgado.Criar(
-            processoId, versao.NumeroVersao, versao.AtoCriadorId, versao.HashConfiguracao,
-            ProjecaoDoCertamePublicado.Versao, facetas, documento, versao.VigenteAPartirDe);
+            processoId, new(versao.NumeroVersao, versao.AtoCriadorId, versao.HashConfiguracao,
+                ProjecaoDoCertamePublicado.Versao, documento, versao.VigenteAPartirDe), facetas);
         await certames.AdicionarAsync(divulgado, cancellationToken).ConfigureAwait(false);
         return divulgado;
     }

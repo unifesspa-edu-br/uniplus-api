@@ -288,15 +288,7 @@ public sealed class PercursoDaVitrineComVolumeTests : IClassFixture<ProcessoSele
     }
 
     private static CertameDivulgado Divulgado(string nome, string numero, DateTimeOffset inscricoesAte) =>
-        CertameDivulgado.Criar(
-            Guid.CreateVersion7(),
-            numeroVersao: 1,
-            Guid.CreateVersion7(),
-            new string('a', 64),
-            versaoProjecao: "1",
-            new FacetasDoCertameDivulgado(IdentificadoresDeTeste.Novo().Valor, nome, numero, ["AC"], Agora.AddDays(-60), inscricoesAte),
-            """{"nome":"documento"}""",
-            Agora);
+        CertameDivulgado.Criar(Guid.CreateVersion7(), new(1, Guid.CreateVersion7(), new string('a', 64), "1", """{"nome":"documento"}""", Agora), new FacetasDoCertameDivulgado(IdentificadoresDeTeste.Novo().Valor, nome, numero, ["AC"], Agora.AddDays(-60), inscricoesAte));
     private static ConsultaDosCertamesPublicados Consulta(
         DateTimeOffset instante, FiltroDosCertamesPublicados filtro, IReadOnlyList<SortField> ordenacao, bool contadores) =>
         new(instante, filtro, ordenacao, contadores, VersaoServida);

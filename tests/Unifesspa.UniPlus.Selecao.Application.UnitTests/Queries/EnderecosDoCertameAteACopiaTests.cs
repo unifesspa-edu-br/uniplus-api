@@ -25,7 +25,7 @@ public sealed class EnderecosDoCertameAteACopiaTests
     public async Task Detalhe_AntesDaCopia_EditalSemEndereco()
     {
         (Guid processoId, CertameDivulgado divulgado, CertamePublicadoDto projecao) = Cenario();
-        divulgado.AbrirEntradaDoAto(projecao.AtoCriadorId, 1);
+        divulgado.AbrirEntradaDoAto(Ato(projecao.AtoCriadorId, 1));
 
         CertamePublicadoDto servido = await LerAsync(processoId, divulgado);
 
@@ -38,7 +38,7 @@ public sealed class EnderecosDoCertameAteACopiaTests
     public async Task Detalhe_DepoisDaCopia_EditalComEndereco()
     {
         (Guid processoId, CertameDivulgado divulgado, CertamePublicadoDto projecao) = Cenario();
-        divulgado.AbrirEntradaDoAto(projecao.AtoCriadorId, 1);
+        divulgado.AbrirEntradaDoAto(Ato(projecao.AtoCriadorId, 1));
         divulgado.RegistrarEnderecos(projecao.AtoCriadorId, EnderecoDoEdital, []);
 
         CertamePublicadoDto servido = await LerAsync(processoId, divulgado);
@@ -52,8 +52,8 @@ public sealed class EnderecosDoCertameAteACopiaTests
     {
         (Guid processoId, CertameDivulgado divulgado, CertamePublicadoDto projecao) = Cenario();
         Guid aviso = Guid.CreateVersion7();
-        divulgado.AbrirEntradaDoAto(projecao.AtoCriadorId, 1);
-        divulgado.AbrirEntradaDoAto(aviso, null);
+        divulgado.AbrirEntradaDoAto(Ato(projecao.AtoCriadorId, 1));
+        divulgado.AbrirEntradaDoAto(Ato(aviso, null));
         divulgado.RegistrarEnderecos(aviso, "https://acervo.teste/aviso.pdf", []);
 
         CertamePublicadoDto servido = await LerAsync(processoId, divulgado);
@@ -66,7 +66,7 @@ public sealed class EnderecosDoCertameAteACopiaTests
     public async Task Selo_MudaQuandoOEnderecoChega()
     {
         (Guid processoId, CertameDivulgado divulgado, CertamePublicadoDto projecao) = Cenario();
-        divulgado.AbrirEntradaDoAto(projecao.AtoCriadorId, 1);
+        divulgado.AbrirEntradaDoAto(Ato(projecao.AtoCriadorId, 1));
         string antes = SeloDoCertamePublicado.De(await LerAsync(processoId, divulgado));
 
         divulgado.RegistrarEnderecos(projecao.AtoCriadorId, EnderecoDoEdital, []);

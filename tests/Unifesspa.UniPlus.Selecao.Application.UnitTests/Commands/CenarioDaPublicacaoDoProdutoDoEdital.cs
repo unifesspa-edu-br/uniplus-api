@@ -41,12 +41,11 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
         Tipo(Materia, resultado: true);
     }
 
-    private void ConfigurarCertameDivulgado() =>
-        Divulgados.ObterParaMutacaoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(
-            CertameDivulgado.Criar(
-                ProcessoId, 1, VersaoDivulgadaAtoId, new string('a', 64), "1",
-                new FacetasDoCertameDivulgado("psm-medicina-2027", "PSM Medicina 2027", "001/2027", [], Agora.AddDays(-1), Agora.AddDays(20)),
-                """{"nome":"documento"}""", Agora));
+    private void ConfigurarCertameDivulgado()
+    {
+        _divulgado = CertameDivulgado.Criar(ProcessoId, new(1, VersaoDivulgadaAtoId, new string('a', 64), "1", """{"nome":"documento"}""", Agora), new FacetasDoCertameDivulgado("psm-medicina-2027", "PSM Medicina 2027", "001/2027", [], Agora.AddDays(-1), Agora.AddDays(20)));
+        Divulgados.ObterParaMutacaoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_divulgado);
+    }
 
     public const string Materia = "RESULTADO_HOMOLOGACAO";
     public const string Versao = "0.0.10";
@@ -54,6 +53,8 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     public static readonly DateTimeOffset Agora = new(2027, 1, 20, 12, 0, 0, TimeSpan.Zero);
     public static readonly DateOnly DataDoAto = new(2027, 1, 20);
     public static readonly Guid ProcessoDosDocumentos = Guid.CreateVersion7();
+
+    private CertameDivulgado _divulgado = null!;
 
     public Guid ProcessoId { get; } = Guid.CreateVersion7();
     public Guid VersaoDivulgadaAtoId { get; } = Guid.CreateVersion7();
@@ -178,6 +179,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
                 Guid.CreateVersion7(), ProcessoId, tipo, tipo, "1/2027", DataDoAto, "Diretor do CEPS", "ceps", "psm-medicina-2027",
                 Guid.CreateVersion7(), [], PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(ItensDoCronograma[produtoId], ciclo, substitui?.Id)),
             Agora.AddMinutes(-60 + AtosDoProcesso.Count)).Value!;
+        _divulgado.AbrirEntradaDoAto(CertameDivulgadoDeTeste.Ato(ato.Id, null));
         AtosDoProcesso.Add(ato);
         Atos.ObterProcessoDoAtoAsync(ato.Id, Arg.Any<CancellationToken>()).Returns(ProcessoId);
         Atos.ListarCadeiaDeCorrecaoAsync(ato.Id, Arg.Any<CancellationToken>()).Returns([ato.Id]);

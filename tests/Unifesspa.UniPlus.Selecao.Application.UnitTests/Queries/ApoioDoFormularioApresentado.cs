@@ -84,16 +84,8 @@ internal static class ApoioDoFormularioApresentado
 
     internal static CertameDivulgado Divulgado(Guid processoId)
     {
-        CertameDivulgado divulgado = CertameDivulgado.Criar(
-            processoId,
-            numeroVersao: 1,
-            IdDoAtoDaVersao,
-            new string('a', 64),
-            versaoProjecao: "1",
-            new FacetasDoCertameDivulgado("certame-formulario", "Certame", "001/2026", ["AC"], DataHoraFixa, DataHoraFixa.AddDays(30)),
-            """{"nome":"documento"}""",
-            DataHoraFixa);
-        divulgado.AbrirEntradaDoAto(IdDoAtoDaVersao, 1);
+        CertameDivulgado divulgado = CertameDivulgado.Criar(processoId, new(1, IdDoAtoDaVersao, new string('a', 64), "1", """{"nome":"documento"}""", DataHoraFixa), new FacetasDoCertameDivulgado("certame-formulario", "Certame", "001/2026", ["AC"], DataHoraFixa, DataHoraFixa.AddDays(30)));
+        divulgado.AbrirEntradaDoAto(new(IdDoAtoDaVersao, 1, "Ato", null, null, null));
         return divulgado;
     }
 

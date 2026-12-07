@@ -156,10 +156,7 @@ internal sealed class ApoioDaListaDeInscricoes(TimeProvider relogio)
     internal static ICertameDivulgadoRepository DivulgacaoDoProcesso(Guid processoId, DateTimeOffset instante)
     {
         ICertameDivulgadoRepository divulgados = Substitute.For<ICertameDivulgadoRepository>();
-        divulgados.ObterParaLeituraAsync(processoId, Arg.Any<CancellationToken>()).Returns(CertameDivulgado.Criar(
-            processoId, numeroVersao: 1, Guid.CreateVersion7(), new string('a', 64), versaoProjecao: "1",
-            new FacetasDoCertameDivulgado("pss-medicina-2027", "PSS Medicina 2027", "001/2026", ["AC"], instante, instante.AddDays(30)),
-            """{"nome":"documento"}""", instante));
+        divulgados.ObterParaLeituraAsync(processoId, Arg.Any<CancellationToken>()).Returns(CertameDivulgado.Criar(processoId, new(1, Guid.CreateVersion7(), new string('a', 64), "1", """{"nome":"documento"}""", instante), new FacetasDoCertameDivulgado("pss-medicina-2027", "PSS Medicina 2027", "001/2026", ["AC"], instante, instante.AddDays(30))));
         return divulgados;
     }
 }

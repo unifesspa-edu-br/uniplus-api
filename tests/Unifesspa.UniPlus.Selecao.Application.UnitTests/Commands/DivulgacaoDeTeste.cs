@@ -33,10 +33,7 @@ internal static class DivulgacaoDeTeste
     public static ICertameDivulgadoRepository Certame(Guid processoId)
     {
         DateTimeOffset instante = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        CertameDivulgado divulgado = CertameDivulgado.Criar(
-            processoId, numeroVersao: 1, Guid.CreateVersion7(), new string('a', 64), versaoProjecao: "1",
-            new FacetasDoCertameDivulgado("certame-inscricao", "Certame", "001/2026", ["AC"], instante, instante.AddDays(30)),
-            """{"nome":"documento"}""", instante);
+        CertameDivulgado divulgado = CertameDivulgado.Criar(processoId, new(1, Guid.CreateVersion7(), new string('a', 64), "1", """{"nome":"documento"}""", instante), new FacetasDoCertameDivulgado("certame-inscricao", "Certame", "001/2026", ["AC"], instante, instante.AddDays(30)));
 
         ICertameDivulgadoRepository repositorio = Substitute.For<ICertameDivulgadoRepository>();
         repositorio.ObterParaLeituraAsync(processoId, Arg.Any<CancellationToken>()).Returns(divulgado);

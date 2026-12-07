@@ -269,10 +269,7 @@ public sealed class IniciarInscricaoCommandHandlerTests
         new DocumentoCongelado(Encoding.UTF8.GetBytes("""{"documentosExigidos":{"datasDeReferenciaDosDados":[]}}"""), "0.0.22", "canonical-json/sha256@v1", new string('a', 64)),
         Guid.CreateVersion7(), "user-conta-1", DataHoraFixa);
 
-    private static CertameDivulgado DivulgadoDoCenario() => CertameDivulgado.Criar(
-        ProcessoId, numeroVersao: 1, AtoDaDivulgacao, new string('a', 64), versaoProjecao: "1",
-        new FacetasDoCertameDivulgado("certame-inscricao", "Certame", "001/2026", ["AC"], DataHoraFixa, DataHoraFixa.AddDays(30)),
-        """{"nome":"documento"}""", DataHoraFixa);
+    private static CertameDivulgado DivulgadoDoCenario() => CertameDivulgado.Criar(ProcessoId, new(1, AtoDaDivulgacao, new string('a', 64), "1", """{"nome":"documento"}""", DataHoraFixa), new FacetasDoCertameDivulgado("certame-inscricao", "Certame", "001/2026", ["AC"], DataHoraFixa, DataHoraFixa.AddDays(30)));
 
     private static void ConfigurarAtiva(IConsultasDaInscricaoDoDono consultas, Cpf cpf, Inscricao inscricao)
     {
