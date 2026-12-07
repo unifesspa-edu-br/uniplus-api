@@ -137,6 +137,57 @@ public sealed class ReconferenciaDasCopiasDoItemTests
         resposta.Error!.Message.Should().Contain("Cor ou raça");
     }
 
+    private static DadoColetado ItemComRestricaoECondicao() => DadoColetadoDeTeste.Coletando("COR_RACA", 0)
+        .DoTipo(TipoDeCampo.EscolhaUnica)
+        .ComImpedimento(new Impedimento(QuandoCorRacaEPreta(), "Não permitido"))
+        .ComRestricoes(new OpcoesPermitidas([new OpcoesCondicionadas(null, ["BRANCA", "PRETA"])]))
+        .Construir();
+
+    private static IReadOnlyList<DadoCandidatoView> CatalogoComTipoIncoerenteEValorRemovido() =>
+        [.. SemAPretaEmCorRaca(CatalogoDoConjuntoBasico.Dados).Select(static dado => dado.Codigo == "COR_RACA"
+            ? dado with { Cardinalidade = CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores) } : dado)];
+
+    [Fact]
+    public void DoItemGravado_TipoIncoerenteERestricaoRecusada_AcumulaRecusasEmOrdem()
+    {
+        IReadOnlyList<DadoCandidatoView> catalogo = CatalogoComTipoIncoerenteEValorRemovido();
+        DadoCandidatoView dado = catalogo.Single(static dado => dado.Codigo == "COR_RACA");
+        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(ProcessoConforme(), catalogo);
+
+        List<FieldError> recusas = ConferenciaDoItemNoCatalogo.DoItemGravado(ItemComRestricaoECondicao(), dado, false, contexto);
+
+        recusas.Select(static recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
+            ("tipoDeCampo", "ItemFormulario.TipoDeCampoIncoerenteComDominio"),
+            ("restricoes[0].entradas[0].valores", "PredicadoDnf.ValorForaDoDominio"),
+            ("impedimento.quando[0][0].valor", "PredicadoDnf.ValorForaDoDominio"));
+    }
+
+    [Fact]
+    public void DoItemGravado_DadoJaColetadoETipoIncoerente_RecusaSomenteTipo()
+    {
+        IReadOnlyList<DadoCandidatoView> catalogo = CatalogoComTipoIncoerenteEValorRemovido();
+        DadoCandidatoView dado = catalogo.Single(static dado => dado.Codigo == "COR_RACA");
+        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(ProcessoConforme(), catalogo);
+
+        List<FieldError> recusas = ConferenciaDoItemNoCatalogo.DoItemGravado(ItemComRestricaoECondicao(), dado, true, contexto);
+
+        recusas.Select(static recusa => recusa.Field).Should().Equal("tipoDeCampo");
+    }
+
+    [Fact]
+    public void DoItemGravado_DadoCitadoAusenteETipoIncoerente_RecusaSomenteTipo()
+    {
+        IReadOnlyList<DadoCandidatoView> catalogo = CatalogoComTipoIncoerenteEValorRemovido();
+        DadoCandidatoView dado = catalogo.Single(static dado => dado.Codigo == "COR_RACA") with { Codigo = "OUTRO_DADO" };
+        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(ProcessoConforme(), [.. catalogo.Where(static dado => dado.Codigo != "COR_RACA"), dado]);
+
+        DadoColetado item = DadoColetadoDeTeste.Coletando("OUTRO_DADO", 0).ExibidoQuando(QuandoCorRacaEPreta()).Construir();
+
+        List<FieldError> recusas = ConferenciaDoItemNoCatalogo.DoItemGravado(item, dado, false, contexto);
+
+        recusas.Select(static recusa => recusa.Field).Should().Equal("tipoDeCampo");
+    }
+
     [Fact(DisplayName = "A recusa junta todos os itens incoerentes no mesmo lote, cada um no caminho do próprio item, pela posição dele no documento")]
     public void Aplicar_VariosItensIncoerentes_AcumulaTodasAsRecusas()
     {
