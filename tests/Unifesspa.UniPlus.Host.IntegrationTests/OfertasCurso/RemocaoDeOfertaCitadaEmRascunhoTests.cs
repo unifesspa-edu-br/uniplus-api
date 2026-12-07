@@ -110,7 +110,7 @@ public sealed class RemocaoDeOfertaCitadaEmRascunhoTests(MonolitoPostgresFixture
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(rascunho, FinalidadeDoDocumento.DocumentoDoEdital,
             "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        documento.Confirmar(1024, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
         await banco.DocumentosAPublicar.AddAsync(documento);
         await banco.SaveChangesAsync();
         return documento.Id;

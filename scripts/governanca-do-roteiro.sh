@@ -36,14 +36,15 @@ JQ_CODIGO='def codigo: if type == "object" then .codigo else . end;'
 PERFIL_REPRESENTANTE_ID="019a0000-0000-7000-8000-000000000002"
 PDF_DE_DESIGNACAO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/edital-de-teste.pdf"
 
-# Envia o PDF à URL assinada e devolve o ETag sem aspas. $1=URL
+# Envia o PDF à URL assinada e devolve o ETag sem aspas. $1=URL $2=arquivo $3=tipo de mídia
 enviar_pdf() {
     local -a redirecionamento=()
     local etag
     [ -z "${ARMAZENAMENTO_CONNECT_TO:-}" ] || redirecionamento=(--connect-to "$ARMAZENAMENTO_CONNECT_TO")
-    etag=$(curl -fsS -D - -o /dev/null -X PUT -H "Content-Type: application/pdf" ${redirecionamento[@]+"${redirecionamento[@]}"} \
-        --data-binary @"$PDF_DE_DESIGNACAO" "$1" | tr -d '\r' | awk -F': ' 'tolower($1)=="etag"{print $2}') \
-        || fail "o envio do PDF de designação à URL assinada falhou (MinIO acessível?)."
+    etag=$(curl -fsS -D - -o /dev/null -X PUT -H "Content-Type: $3" ${redirecionamento[@]+"${redirecionamento[@]}"} \
+        --data-binary @"$2" "$1" | tr -d '\r' | awk -F': *' 'tolower($1)=="etag"{print $2}') \
+        || fail "o envio do PDF à URL assinada falhou (MinIO acessível?)."
+    [ -n "${etag//\"/}" ] || fail "o armazenamento não devolveu o ETag do PDF enviado."
     printf '%s\n' "${etag//\"/}"
 }
 
@@ -90,7 +91,7 @@ anexar_designacao() {
     local pedido="$1" token="$2" envio etag fim=$((SECONDS + ESPERA_VERIFICACAO))
     envio=$(como "o anexo da designação" "$token" POST "/api/autorizacao/pedidos-de-concessao/$pedido/anexos" \
         "$(jq -nc --argjson t "$(stat -c%s "$PDF_DE_DESIGNACAO")" '{tamanhoDoPdf: $t}')")
-    etag=$(enviar_pdf "$(jq -r '.urlDeEnvio' <<< "$envio")")
+    etag=$(enviar_pdf "$(jq -r '.urlDeEnvio' <<< "$envio")" "$PDF_DE_DESIGNACAO" "application/pdf")
     como "a confirmação do anexo da designação" "$token" POST \
         "/api/autorizacao/pedidos-de-concessao/$pedido/anexos/$(jq -r '.id' <<< "$envio")/confirmacao" \
         "$(jq -nc --arg e "$etag" '{etag: $e}')" >/dev/null

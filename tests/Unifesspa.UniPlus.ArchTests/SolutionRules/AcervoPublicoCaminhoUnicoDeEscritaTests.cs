@@ -10,11 +10,21 @@ using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
 public sealed class AcervoPublicoCaminhoUnicoDeEscritaTests
 {
-    [Fact(DisplayName = "O acervo usa o bucket compartilhado dos arquivos enviados")]
-    public void AcervoUsaOBucketCompartilhado()
+    [Fact(DisplayName = "O serviço do acervo acessa o bucket definitivo dos arquivos verificados")]
+    public void AcervoPublicoService_AcessaBucketDefinitivo_DosArquivosVerificados()
     {
         Types().That().HaveFullName("Unifesspa.UniPlus.Selecao.Infrastructure.ExternalServices.AcervoPublicoService")
-            .Should().DependOnAny(Types().That().Are(typeof(BucketDosArquivosEnviados)))
+            .Should().CallAny(MethodMembers().That().AreDeclaredIn(typeof(ArquivosVerificadosOptions))
+                .And().HaveNameStartingWith("get_BucketDefinitivo("))
+            .Check(ArquiteturaDasTravas.Produto);
+    }
+
+    [Fact(DisplayName = "O serviço do acervo não acessa o bucket de envio dos arquivos verificados")]
+    public void AcervoPublicoService_NaoAcessaBucketDeEnvio_DosArquivosVerificados()
+    {
+        Types().That().HaveFullName("Unifesspa.UniPlus.Selecao.Infrastructure.ExternalServices.AcervoPublicoService")
+            .Should().NotCallAny(MethodMembers().That().AreDeclaredIn(typeof(ArquivosVerificadosOptions))
+                .And().HaveNameStartingWith("get_BucketDeEnvio("))
             .Check(ArquiteturaDasTravas.Produto);
     }
 

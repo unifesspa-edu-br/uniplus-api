@@ -51,7 +51,7 @@ public static class ExcluirRascunhoDeProcessoSeletivoCommandHandler
         rascunhos.Remover(rascunho);
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
 
-        string[] todasAsChaves = [.. chaves, .. chavesDosModelos];
-        return (Result.Success(), todasAsChaves.Length == 0 ? [] : [new RemoverArquivosDoRascunhoExcluido(todasAsChaves)]);
+        return (Result.Success(), chaves.Count + chavesDosModelos.Count == 0
+            ? [] : [new RemoverArquivosDoRascunhoExcluido(chaves, chavesDosModelos)]);
     }
 }

@@ -273,7 +273,7 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
     private static DocumentoAPublicar CriarDocumentoConfirmado(ProcessoSeletivo processo, TimeProvider relogio)
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processo.Id, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, relogio, TimeSpan.FromMinutes(15)).Value!;
-        Result confirmarResult = documento.Confirmar(1024, HashFixo, relogio);
+        Result confirmarResult = new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, HashFixo, relogio);
         confirmarResult.IsSuccess.Should().BeTrue(confirmarResult.Error?.Message);
         return documento;
     }

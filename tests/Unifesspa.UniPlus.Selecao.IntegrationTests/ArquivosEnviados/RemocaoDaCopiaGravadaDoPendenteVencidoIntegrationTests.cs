@@ -37,7 +37,7 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
     private const string TestBucket = "uniplus-copia-gravada-test";
     private static readonly TimeSpan Vencido = -(RemocaoDeEnviosPendentesVencidos.Tolerancia + TimeSpan.FromMinutes(1));
     private const string DeleteDoDocumento = "DELETE FROM selecao.documentos_a_publicar";
-    private const string UpdateDoDocumento = "UPDATE selecao.documentos_a_publicar";
+    private const string ConsultaDoDocumento = "SELECT * FROM selecao.documentos_a_publicar";
     private static readonly byte[] Conteudo = [.. "%PDF-1.7 envio de teste"u8];
 
     private readonly ProcessoSeletivoDbFixture _dbFixture;
@@ -52,7 +52,7 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
         _envios = new EnviosPendentesNoBanco(dbFixture, _storage);
     }
 
-    [Fact(DisplayName = "A cópia gravada por confirmação desfeita sai com o pendente vencido do documento e do modelo")]
+    [Fact(DisplayName = "O modelo vencido perde a cópia, e o documento vencido não altera seus objetos")]
     public async Task CopiaDeConfirmacaoDesfeita_SaiComOPendenteVencido()
     {
         Guid processoId = await _envios.NovoProcessoAsync();
@@ -67,7 +67,8 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
 
         (await _envios.ExisteDocumentoAsync(documento.Id)).Should().BeFalse();
         (await _envios.ExisteModeloAsync(modelo.Id)).Should().BeFalse();
-        await ObjetosDevemTerSaidoAsync(documento.ObjectKey, documento.ChaveDaCopiaGravada, modelo.ObjectKey, modelo.ChaveDaCopiaGravada);
+        await ObjetosDevemTerSaidoAsync(modelo.ObjectKey, modelo.ChaveDaCopiaGravada);
+        await ObjetosDevemPermanecerAsync(documento.ObjectKey, documento.ChaveDaCopiaGravada);
     }
 
     [Fact(DisplayName = "A confirmação concorrente que reivindicou o registro primeiro mantém a cópia gravada")]
@@ -77,11 +78,11 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
 
         await RodarRotinaBloqueadaPelaConfirmacaoAsync(documento.Id, transacao => transacao.CommitAsync());
 
-        (await StatusDoDocumentoAsync(documento.Id)).Should().Be(StatusArquivoEnviado.Confirmado);
+        (await StatusDoDocumentoAsync(documento.Id)).Should().Be(StatusArquivoEnviado.EmVerificacao);
         (await _storage.ObterInfoAsync(documento.ChaveDaCopiaGravada)).Should().NotBeNull();
     }
 
-    [Fact(DisplayName = "A mesma corrida com a confirmação desfeita remove o registro e a cópia gravada")]
+    [Fact(DisplayName = "A mesma corrida com a confirmação desfeita remove o registro e preserva os objetos")]
     public async Task ConfirmacaoQueReivindicouPrimeiroEFoiDesfeita_RemoveRegistroECopia()
     {
         DocumentoAPublicar documento = await PendenteVencidoComCopiaAsync();
@@ -89,7 +90,7 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
         await RodarRotinaBloqueadaPelaConfirmacaoAsync(documento.Id, transacao => transacao.RollbackAsync());
 
         (await _envios.ExisteDocumentoAsync(documento.Id)).Should().BeFalse();
-        await ObjetosDevemTerSaidoAsync(documento.ObjectKey, documento.ChaveDaCopiaGravada);
+        await ObjetosDevemPermanecerAsync(documento.ObjectKey, documento.ChaveDaCopiaGravada);
     }
 
     [Fact(DisplayName = "O pendente que a rotina já removeu não é mais confirmado, e a confirmação espera o commit da rotina")]
@@ -104,21 +105,20 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
         (await _envios.ExisteDocumentoAsync(documento.Id)).Should().BeFalse();
     }
 
-    [Fact(DisplayName = "Falha ao remover a cópia gravada mantém o registro, e a execução seguinte remove os dois")]
+    [Fact(DisplayName = "Falha ao remover a cópia do modelo mantém o registro para a execução seguinte")]
     public async Task FalhaAoRemoverACopia_MantemORegistroERemoveNaExecucaoSeguinte()
     {
-        DocumentoAPublicar documento = await PendenteVencidoComCopiaAsync();
+        ModeloDeDocumento modelo = EnviosPendentesDeTeste.Modelo(await _envios.NovoProcessoAsync(), Vencido);
+        await _envios.PersistirAsync(modelo);
+        await GravarObjetosAsync(modelo.ObjectKey, modelo.ChaveDaCopiaGravada, modelo.ContentType);
 
-        await _envios.ExecutarRemocaoAsync(ArmazenamentoQueRecusaARemocaoDe(documento.ChaveDaCopiaGravada));
+        await _envios.ExecutarRemocaoAsync(ArmazenamentoQueRecusaARemocaoDe(modelo.ChaveDaCopiaGravada));
 
-        (await _envios.ExisteDocumentoAsync(documento.Id)).Should().BeTrue();
-        (await _storage.ObterInfoAsync(documento.ObjectKey)).Should().BeNull("a chave de envio foi removida no armazenamento real");
-        (await _storage.ObterInfoAsync(documento.ChaveDaCopiaGravada)).Should().NotBeNull();
-
+        (await _envios.ExisteModeloAsync(modelo.Id)).Should().BeTrue();
+        (await _storage.ObterInfoAsync(modelo.ChaveDaCopiaGravada)).Should().NotBeNull();
         await _envios.ExecutarRemocaoAsync();
-
-        (await _envios.ExisteDocumentoAsync(documento.Id)).Should().BeFalse();
-        await ObjetosDevemTerSaidoAsync(documento.ObjectKey, documento.ChaveDaCopiaGravada);
+        (await _envios.ExisteModeloAsync(modelo.Id)).Should().BeFalse();
+        await ObjetosDevemTerSaidoAsync(modelo.ObjectKey, modelo.ChaveDaCopiaGravada);
     }
 
     /// <summary>
@@ -145,7 +145,7 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
     private static async Task<IDbContextTransaction> ReivindicarEmTransacaoAsync(UniPlusDbContext confirmacao, Guid id)
     {
         IDbContextTransaction transacao = await confirmacao.Database.BeginTransactionAsync();
-        (await new DocumentoAPublicarRepository(confirmacao).TentarReivindicarConfirmacaoAsync(id)).Should().BeTrue();
+        (await new EnvioDoDocumentoParaVerificacaoDeTeste(confirmacao).EnviarAsync(id)).Should().BeTrue();
         return transacao;
     }
 
@@ -178,10 +178,10 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
     private async Task<bool> ReivindicarEnquantoALinhaEstaSeguradaAsync(Guid id, RemocaoDoPendenteSegurandoALinha remocao)
     {
         await using UniPlusDbContext confirmacao = _dbFixture.CreateDbContext();
-        Task<bool> reivindicacao = new DocumentoAPublicarRepository(confirmacao).TentarReivindicarConfirmacaoAsync(id);
+        Task<bool> reivindicacao = new EnvioDoDocumentoParaVerificacaoDeTeste(confirmacao).EnviarAsync(id);
         try
         {
-            await SessaoEsperandoBloqueio.AguardarAsync(_dbFixture, UpdateDoDocumento);
+            await SessaoEsperandoBloqueio.AguardarAsync(_dbFixture, ConsultaDoDocumento);
         }
         finally
         {
@@ -204,6 +204,14 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
     {
         await _storage.SalvarConteudoSeladoAsync(chaveDeEnvio, Conteudo, tipoDeMidia);
         await _storage.SalvarConteudoSeladoAsync(chaveDaCopia, Conteudo, tipoDeMidia);
+    }
+
+    private async Task ObjetosDevemPermanecerAsync(params string[] chaves)
+    {
+        foreach (string chave in chaves)
+        {
+            (await _storage.ObterInfoAsync(chave)).Should().NotBeNull();
+        }
     }
 
     private async Task ObjetosDevemTerSaidoAsync(params string[] chaves)

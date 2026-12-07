@@ -106,7 +106,7 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
     private static DocumentoAPublicar DocumentoDeTeste(ProcessoSeletivo processo)
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processo.Id, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        documento.Confirmar(1024, HashFixo, TimeProvider.System).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, HashFixo, TimeProvider.System).IsSuccess.Should().BeTrue();
         return documento;
     }
 
@@ -223,7 +223,7 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
         (Mocks mocks, _) = NovosMocks(processo);
         DocumentoAPublicar naoPdf = DocumentoAPublicar.IniciarPendente(
             processo.Id, FinalidadeDoDocumento.AnexoDoEdital, "edital", tipoDeMidia, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        naoPdf.Confirmar(1024, HashFixo, TimeProvider.System).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(naoPdf).Confirmar(1024, HashFixo, TimeProvider.System).IsSuccess.Should().BeTrue();
         mocks.DocumentoRepository.ObterPorIdAsync(naoPdf.Id, Arg.Any<CancellationToken>()).Returns(naoPdf);
 
         (Result resposta, IEnumerable<object> eventos) = await HandleAsync(mocks, processo, naoPdf);

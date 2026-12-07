@@ -34,6 +34,7 @@ public sealed class CamposDoPedidoNoContratoTests : IClassFixture<ConfiguracaoAp
         ["AvaliacaoDasEtapasInput"] = ["admiteEliminacao", "admitePontuacao", "conceitosAdmitidos", "exigeCorrecaoIndependente"],
         ["CidadeReferenciaInput"] = ["codigoIbge", "nome", "uf"],
         ["CondicaoDoPredicadoInput"] = ["operador"],
+        ["ConfirmacaoDeArquivoDoModelo"] = ["etag"],
         ["ConteudoDoModeloInput"] = ["grupos", "itens", "paginas", "pressupostos", "termos"],
         ["CriarBaseLegalDoFadaCommand"] = ["descricao", "identificacao", "municipios", "tipoInstrumento"],
         ["CriarCalendarioDiasUteisCommand"] = ["diasNaoUteis", "versaoDoCalendario"],

@@ -6,8 +6,8 @@ using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Mappings;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
-using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
+using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Verificador.Contratos;
 
@@ -41,7 +41,7 @@ public static class ConfirmarEnvioDeArquivoDoModeloCommandHandler
         catch (Exception ex) when (ConstraintVioladaNaGravacao.NomeDaConstraintViolada(ex) == RestricoesDoBanco.ArquivoDoModeloFormatoOcupado)
         {
             unitOfWork.DescartarAlteracoesNaoSalvas();
-            return (Result<ArquivoDoModeloDto>.Failure(new(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo, "Já existe arquivo neste formato confirmado ou em verificação.")), []);
+            return (Result<ArquivoDoModeloDto>.Failure(new(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo, MensagensDoModeloDeDocumento.FormatoJaExiste)), []);
         }
     }
 }

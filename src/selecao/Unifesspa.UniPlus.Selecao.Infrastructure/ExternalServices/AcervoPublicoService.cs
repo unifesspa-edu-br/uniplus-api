@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 public sealed class AcervoPublicoService : IAcervoPublico
 {
     private readonly Func<IStorageService> _storageService;
-    private readonly IOptions<StorageOptions> _storageOptions;
+    private readonly IOptions<ArquivosVerificadosOptions> _storageOptions;
     private readonly IOptions<AcervoPublicoOptions> _acervoOptions;
 
     /// <param name="storageService">
@@ -22,7 +22,7 @@ public sealed class AcervoPublicoService : IAcervoPublico
     /// </param>
     public AcervoPublicoService(
         Func<IStorageService> storageService,
-        IOptions<StorageOptions> storageOptions,
+        IOptions<ArquivosVerificadosOptions> storageOptions,
         IOptions<AcervoPublicoOptions> acervoOptions)
     {
         ArgumentNullException.ThrowIfNull(storageService);
@@ -66,22 +66,22 @@ public sealed class AcervoPublicoService : IAcervoPublico
             ? bucket
             : throw new InvalidOperationException("AcervoPublico:Bucket não configurado — obrigatório para publicar documento no acervo.");
 
-        // Identificadores e hash, nunca dado pessoal: o objeto é lido por qualquer um.
-        Dictionary<string, string> procedencia = new(StringComparer.Ordinal)
+        await _storageService()
+            .CopiarComoObjetoPublicoAsync(
+                _storageOptions.Value.BucketDefinitivo,
+                chavePrivada,
+                bucketDoAcervo,
+                chaveNoAcervo,
+                Apresentacao(documento),
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+    private static ApresentacaoDoObjetoPublico Apresentacao(DocumentoNoAcervo documento) => new(
+        documento.ContentType, documento.NomeDeApresentacao, new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["ato-normativo-id"] = documento.AtoId.ToString("D"),
             ["processo-seletivo-id"] = documento.ProcessoSeletivoId.ToString("D"),
             ["sha256"] = documento.HashSha256,
-        };
+        });
 
-        await _storageService()
-            .CopiarComoObjetoPublicoAsync(
-                BucketDosArquivosEnviados.De(_storageOptions.Value),
-                chavePrivada,
-                bucketDoAcervo,
-                chaveNoAcervo,
-                new ApresentacaoDoObjetoPublico(documento.ContentType, documento.NomeDeApresentacao, procedencia),
-                cancellationToken)
-            .ConfigureAwait(false);
-    }
 }

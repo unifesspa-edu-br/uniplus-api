@@ -92,4 +92,7 @@
     <None Update="Services/Medicina2027/condicoes-documentais.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../Shared/DocumentoAPublicarConfirmadoDeTeste.cs" Link="DocumentoAPublicarConfirmadoDeTeste.cs" />
+  </ItemGroup>
 </Project>

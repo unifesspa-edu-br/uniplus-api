@@ -63,6 +63,7 @@
 #                 [{"codigoIbge":"1504208","uf":"PA"}]
 #   EDITAL_PDF    (default: scripts/edital-de-teste.pdf) — PDF enviado como
 #                 documento do edital, por exemplo a minuta
+#   ESPERA_VERIFICACAO (default: 240) — segundos para o verificador liberar o PDF
 #   NOME_PROCESSO (default: o nome do processo da Medicina 2027)
 #   IDENTIFICADOR_PROCESSO (default: psm-2027) — o identificador legível é único:
 #                 outro processo na mesma base precisa de outro valor
@@ -1342,9 +1343,23 @@ definir_documentos_exigidos() {
     ok "documentos comuns e do FADA definidos na fase $fase_habilitacao_processo_id"
 }
 
+aguardar_documento_do_edital() {
+    local fim=$((SECONDS + ESPERA_VERIFICACAO)) documento status=""
+    while [ "$SECONDS" -lt "$fim" ]; do
+        documento=$(api GET "/api/selecao/processos-seletivos/$PROCESSO_ID/documentos-a-publicar" | jq -c --arg id "$DOCUMENTO_EDITAL_ID" 'first(.[] | select(.id == $id)) // {}')
+        status=$(jq -r '.status.codigo // empty' <<< "$documento")
+        case "$status" in
+            CONFIRMADO) return 0 ;;
+            RECUSADO|REENVIO_NECESSARIO) fail "o verificador não confirmou o documento: motivo=$(jq -r '.motivoDaRecusa // "não informado"' <<< "$documento"); mensagem=$(jq -r '.mensagem // "não informada"' <<< "$documento")" ;;
+        esac
+        sleep 3
+    done
+    fail "o documento do edital não foi confirmado em ${ESPERA_VERIFICACAO}s (situação: ${status:-desconhecida}). Confira o serviço 'verificador'."
+}
+
 documento_do_edital() {
     log "Documento do Edital — iniciar upload"
-    local resp url_upload content_type
+    local resp url_upload content_type etag
     resp=$(api POST "/api/selecao/processos-seletivos/$PROCESSO_ID/documentos-a-publicar" '{"finalidade":"DOCUMENTO_DO_EDITAL","nomeArquivo":"edital.pdf","tipoDeMidia":"application/pdf"}')
     DOCUMENTO_EDITAL_ID=$(jq -r '.documentoAPublicarId' <<< "$resp")
     url_upload=$(jq -r '.urlUpload' <<< "$resp")
@@ -1352,15 +1367,11 @@ documento_do_edital() {
     [ -n "$DOCUMENTO_EDITAL_ID" ] && [ "$DOCUMENTO_EDITAL_ID" != "null" ] || fail "Iniciar upload do edital falhou: $resp"
 
     log "Documento do Edital — PUT direto no MinIO"
-    local upload_http_code
-    local -a redirecionamento=()
-    [ -z "${ARMAZENAMENTO_CONNECT_TO:-}" ] || redirecionamento=(--connect-to "$ARMAZENAMENTO_CONNECT_TO")
     [ -f "$EDITAL_PDF" ] || fail "PDF do edital não encontrado: $EDITAL_PDF"
-    upload_http_code=$(curl "${redirecionamento[@]}" -sS -o /dev/null -w '%{http_code}' -X PUT "$url_upload" -H "Content-Type: $content_type" --data-binary "@$EDITAL_PDF")
-    [ "$upload_http_code" = "200" ] || fail "PUT no MinIO falhou (http=$upload_http_code) — url presumivelmente expirada ou host interno (minio:9000) não resolvido pelo cliente"
-
+    etag=$(enviar_pdf "$url_upload" "$EDITAL_PDF" "$content_type")
     log "Documento do Edital — confirmar upload"
-    api POST "/api/selecao/processos-seletivos/$PROCESSO_ID/documentos-a-publicar/$DOCUMENTO_EDITAL_ID/confirmacao" "" >/dev/null
+    api POST "/api/selecao/processos-seletivos/$PROCESSO_ID/documentos-a-publicar/$DOCUMENTO_EDITAL_ID/confirmacao" "$(jq -nc --arg etag "$etag" '{etag: $etag}')" >/dev/null
+    aguardar_documento_do_edital
     ok "documento do edital confirmado ($DOCUMENTO_EDITAL_ID)"
 }
 

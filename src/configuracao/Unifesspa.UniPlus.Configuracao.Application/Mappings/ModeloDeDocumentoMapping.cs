@@ -15,7 +15,7 @@ public static class ModeloDeDocumentoMapping
         ArgumentNullException.ThrowIfNull(tipo);
         return new(modelo.Id, modelo.Nome, modelo.Descricao, new(tipo.Id, tipo.Codigo.Valor, tipo.Nome),
             CodigoComRotulo<SituacaoDoModeloDeDocumento>.De(modelo.Situacao),
-            [.. modelo.Arquivos.Where(a => a.Situacao != SituacaoDoArquivoDoModelo.Retirado).Select(Arquivo)], modelo.UpdatedAt);
+            [.. modelo.Arquivos.Where(a => a.Situacao is not (SituacaoDoArquivoDoModelo.Pendente or SituacaoDoArquivoDoModelo.Retirado)).Select(Arquivo)], modelo.UpdatedAt);
     }
 
     public static ArquivoDoModeloDto Arquivo(ArquivoDoModeloDeDocumento arquivo)

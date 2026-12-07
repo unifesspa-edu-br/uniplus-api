@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Mappings;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -17,17 +18,28 @@ public static class DocumentoAPublicarMapping
     {
         ArgumentNullException.ThrowIfNull(documento);
 
-        return new DocumentoAPublicarDto(
-            Id: documento.Id,
-            ProcessoSeletivoId: documento.ProcessoSeletivoId,
-            Finalidade: CodigoComRotulo<FinalidadeDoDocumento>.De(documento.Finalidade),
-            NomeArquivo: documento.NomeArquivo,
-            TipoDeMidia: documento.TipoDeMidia,
-            Status: CodigoComRotulo<StatusArquivoEnviado>.De(documento.Situacao),
-            CriadoEm: documento.CreatedAt,
-            ExpiraEm: documento.ExpiraEm,
-            TamanhoBytes: documento.TamanhoBytes,
-            HashSha256: documento.HashSha256,
-            ConfirmadoEm: documento.ConfirmadoEm);
+        return AcrescentarResultado(documento, CriarDto(documento));
     }
+
+    private static DocumentoAPublicarDto CriarDto(DocumentoAPublicar documento) => new()
+    {
+        Id = documento.Id,
+        ProcessoSeletivoId = documento.ProcessoSeletivoId,
+        Finalidade = CodigoComRotulo<FinalidadeDoDocumento>.De(documento.Finalidade),
+        NomeArquivo = documento.NomeArquivo,
+        TipoDeMidia = documento.TipoDeMidia,
+        Status = CodigoComRotulo<StatusArquivoEnviado>.De(documento.Situacao),
+        CriadoEm = documento.CreatedAt,
+        ExpiraEm = documento.ExpiraEm,
+        TamanhoBytes = documento.TamanhoBytes,
+        HashSha256 = documento.HashSha256,
+        ConfirmadoEm = documento.ConfirmadoEm,
+    };
+
+    private static DocumentoAPublicarDto AcrescentarResultado(DocumentoAPublicar documento, DocumentoAPublicarDto dto) =>
+        dto with
+        {
+            MotivoDaRecusa = documento.MotivoDaRecusa?.Codigo(),
+            Mensagem = documento.Mensagem,
+        };
 }

@@ -39,7 +39,7 @@ public static class ObterAcessoDocumentoAPublicarQueryHandler
         ObterAcessoDocumentoAPublicarQuery query,
         IUnidadeDonaDoProcesso donos,
         IDocumentoAPublicarRepository documentoAPublicarRepository,
-        IArquivoArmazenadoStorage storage,
+        IArmazenamentoDosArquivosVerificados storage,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -82,13 +82,13 @@ public static class ObterAcessoDocumentoAPublicarQueryHandler
 
         return documento.Situacao != StatusArquivoEnviado.Confirmado || documento.ObjectKeyConfirmado is null
             ? Result<DocumentoAPublicar>.Failure(new DomainError(
-                DocumentoAPublicarErrorCodes.NaoConfirmado, "Documento ainda não confirmado — não há conteúdo validado para conferir."))
+                DocumentoAPublicarErrorCodes.NaoConfirmado, MensagensDoDocumentoAPublicar.NaoConfirmado))
             : Result<DocumentoAPublicar>.Success(documento);
     }
 
     private static async Task<Result<AcessoDocumentoAPublicarDto>> AssinarLeituraAsync(
         DocumentoAPublicar confirmado,
-        IArquivoArmazenadoStorage storage,
+        IArmazenamentoDosArquivosVerificados storage,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -97,7 +97,7 @@ public static class ObterAcessoDocumentoAPublicarQueryHandler
         // A cópia gravada na confirmação, nunca a chave de upload: é ela que o hash do registro atesta, e a de upload segue alcançável
         // por uma URL de PUT que pode não ter expirado.
         string url = await storage
-            .GerarUrlLeituraAsync(confirmado.ObjectKeyConfirmado!, TtlLeitura, cancellationToken)
+            .GerarUrlDeLeituraAsync(confirmado.ObjectKeyConfirmado!, confirmado.NomeArquivo, TtlLeitura, cancellationToken)
             .ConfigureAwait(false);
 
         return Result<AcessoDocumentoAPublicarDto>.Success(

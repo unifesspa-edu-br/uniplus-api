@@ -36,6 +36,7 @@ internal sealed class AcervoPublicoDeTeste
     public const string TipoAvulso = "AVISO";
 
     private readonly MinioContainerFixture _minio;
+    private readonly string _bucketDefinitivo;
     private readonly ArmazenamentoDeTesteNoMinio _armazenamento;
 
     public AcervoPublicoDeTeste(ProcessoSeletivoDbFixture db, MinioContainerFixture minio, string bucketPrivado)
@@ -44,6 +45,7 @@ internal sealed class AcervoPublicoDeTeste
         ArgumentNullException.ThrowIfNull(minio);
         Db = db;
         _minio = minio;
+        _bucketDefinitivo = bucketPrivado;
         _armazenamento = new ArmazenamentoDeTesteNoMinio(minio, bucketPrivado);
     }
 
@@ -152,6 +154,6 @@ internal sealed class AcervoPublicoDeTeste
     private AcervoPublicoService AcervoNoBucket(string bucket) =>
         new(
             () => _armazenamento.Bucketes,
-            _armazenamento.Opcoes,
+            Options.Create(new ArquivosVerificadosOptions { BucketDefinitivo = _bucketDefinitivo }),
             Options.Create(new AcervoPublicoOptions { Bucket = bucket }));
 }

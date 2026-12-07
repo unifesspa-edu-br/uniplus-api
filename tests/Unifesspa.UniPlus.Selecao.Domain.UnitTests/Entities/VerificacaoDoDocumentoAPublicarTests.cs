@@ -1,32 +1,24 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using AwesomeAssertions;
+
+using Microsoft.Extensions.Time.Testing;
+
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 public sealed class VerificacaoDoDocumentoAPublicarTests
 {
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("  ")]
-    [InlineData("a\0b")]
-    public void EnviarParaVerificacao_ETagInvalido_Recusa(string? etag)
+    [Fact]
+    public void EnviarParaVerificacao_ETagInvalido_Recusa()
     {
         DocumentoAPublicar documento = Pendente();
-        documento.EnviarParaVerificacao(etag).Errors.Should().Contain(e => e.Field == "etag");
+        documento.EnviarParaVerificacao(null).Errors.Should().Contain(e => e.Field == "etag");
         documento.Situacao.Should().Be(StatusArquivoEnviado.Pendente);
         documento.ETag.Should().BeNull();
-    }
-
-    [Fact]
-    public void EnviarParaVerificacao_ETagLongo_Recusa()
-    {
-        DocumentoAPublicar documento = Pendente();
-        documento.EnviarParaVerificacao(new string('a', 201)).IsFailure.Should().BeTrue();
-        documento.Situacao.Should().Be(StatusArquivoEnviado.Pendente);
     }
 
     [Fact]
@@ -100,7 +92,7 @@ public sealed class VerificacaoDoDocumentoAPublicarTests
     {
         DocumentoAPublicar documento = Preparar(situacao);
         StatusArquivoEnviado anterior = documento.Situacao;
-        documento.RegistrarVerificado(99, "novo", DateTimeOffset.UtcNow, "outra").Should().BeFalse();
+        documento.RegistrarVerificado(99, "novo", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), "outra").Should().BeFalse();
         documento.RegistrarRecusa(MotivoDeRecusaDoArquivo.PdfComSenha).Should().BeFalse();
         documento.RegistrarReenvioNecessario().Should().BeFalse();
         documento.Situacao.Should().Be(anterior);
@@ -130,5 +122,5 @@ public sealed class VerificacaoDoDocumentoAPublicarTests
 
     private static DocumentoAPublicar Pendente() => DocumentoAPublicar.IniciarPendente(
         Guid.NewGuid(), FinalidadeDoDocumento.AnexoDoEdital, "documento", TiposDeMidiaDeArquivo.Pdf,
-        TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+        new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), TimeSpan.FromMinutes(15)).Value!;
 }

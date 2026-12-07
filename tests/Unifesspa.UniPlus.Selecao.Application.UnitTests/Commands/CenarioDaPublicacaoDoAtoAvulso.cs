@@ -165,7 +165,7 @@ public sealed class CenarioDaPublicacaoDoAtoAvulso
         // O processo do documento é o do teste; o handler pede os documentos pelo processo.
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
             ProcessoDosDocumentos, finalidade, nome, tipoDeMidia, new RelogioFixo(Agora), TimeSpan.FromMinutes(15)).Value!;
-        documento.Confirmar(1024, new string(hash, 64), new RelogioFixo(Agora)).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, new string(hash, 64), new RelogioFixo(Agora)).IsSuccess.Should().BeTrue();
         return documento;
     }
 }

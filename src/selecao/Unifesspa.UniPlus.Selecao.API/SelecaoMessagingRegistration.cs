@@ -9,7 +9,9 @@ using Microsoft.Extensions.Logging;
 
 using Serilog;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Messaging.SchemaRegistry;
+using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosAPublicar;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
@@ -40,6 +42,9 @@ using ProcessoPublicadoAvro = unifesspa.uniplus.selecao.events.ProcessoPublicado
 /// </remarks>
 public static partial class SelecaoMessagingRegistration
 {
+    /// <summary>Fila da reconferência dos documentos a publicar.</summary>
+    public const string FilaDeReconferenciaDoDocumento = "selecao-reconferencia-documento";
+
     /// <summary>
     /// Registra o Schema Registry do módulo (cliente + schema Avro
     /// <c>processo_seletivo_events-value</c>) e devolve o configurador de routing
@@ -166,8 +171,20 @@ public static partial class SelecaoMessagingRegistration
             .ToRabbitQueue(FilasDaVerificacao.Pedidos, fila => fila.QueueType = QueueType.quorum);
         opts.ListenToRabbitQueue(FilasDaVerificacao.Resultados, fila => fila.QueueType = QueueType.quorum)
             .AddStickyHandler(typeof(RegistrarResultadoDaVerificacaoDoArquivoHandler));
+        opts.ListenToRabbitQueue(FilasDaVerificacao.ResultadosDocumentosAPublicar, fila => fila.QueueType = QueueType.quorum)
+            .AddStickyHandler(typeof(RegistrarResultadoDaVerificacaoDoDocumentoAPublicarHandler));
 
+        ConfigurarReconferenciaDoDocumentoAPublicar(opts);
+        opts.Policies.Add<TransacaoDaConfirmacaoDoDocumentoAPublicar>();
         opts.Policies.Add<ReentregaDoResultadoDaVerificacao>();
+    }
+
+    private static void ConfigurarReconferenciaDoDocumentoAPublicar(WolverineOptions opts)
+    {
+        opts.PublishMessage<ConferirVerificacaoDoDocumentoAPublicar>()
+            .ToPostgresqlQueue(FilaDeReconferenciaDoDocumento)
+            .CustomizeOutgoing(static envelope => envelope.ScheduleDelayed(ReconferenciaDaVerificacao.Atraso));
+        opts.ListenToPostgresqlQueue(FilaDeReconferenciaDoDocumento);
     }
 
     private static Uri UriDoRabbitMq(IConfiguration configuration)

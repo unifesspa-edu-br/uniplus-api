@@ -12,8 +12,10 @@ using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 /// entidade filha do agregado <see cref="ProcessoSeletivo"/> (ver comentário
 /// da entidade).
 /// </summary>
-public interface IDocumentoAPublicarRepository : IRepository<DocumentoAPublicar>, IArquivoDoAdministradorRepository
+public interface IDocumentoAPublicarRepository : IRepository<DocumentoAPublicar>, IArquivosDoProcessoRepository
 {
+    Task<DocumentoAPublicar?> ObterParaConfirmacaoAsync(Guid id, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Lista os documentos de um único Processo Seletivo, do mais recente para
     /// o mais antigo. O filtro é da consulta, não de um <c>Where</c> aplicado

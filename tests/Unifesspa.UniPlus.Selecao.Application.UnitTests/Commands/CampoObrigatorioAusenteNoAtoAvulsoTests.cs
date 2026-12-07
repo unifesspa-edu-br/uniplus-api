@@ -162,7 +162,7 @@ public sealed class CampoObrigatorioAusenteNoAtoAvulsoTests
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
             Guid.CreateVersion7(), FinalidadeDoDocumento.DocumentoDeAto, "aviso.pdf", TiposDeMidiaDeArquivo.Pdf, new RelogioFixo(Agora), TimeSpan.FromMinutes(15)).Value!;
-        documento.Confirmar(1024, new string('a', 64), new RelogioFixo(Agora)).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, new string('a', 64), new RelogioFixo(Agora)).IsSuccess.Should().BeTrue();
         return documento;
     }
 }

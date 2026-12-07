@@ -144,7 +144,7 @@ internal sealed class ApoioDoProcessoParaEnvioDeDocumento(Unifesspa.UniPlus.Sele
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processoId, Unifesspa.UniPlus.Selecao.Domain.Enums.FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, fixture.Factory.Relogio, TimeSpan.FromMinutes(15)).Value!;
-        documento.Confirmar(1024, string.Concat(Enumerable.Repeat("ab01234567", 7))[..64], fixture.Factory.Relogio).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, string.Concat(Enumerable.Repeat("ab01234567", 7))[..64], fixture.Factory.Relogio).IsSuccess.Should().BeTrue();
         db.DocumentosAPublicar.Add(documento);
         await db.SaveChangesAsync();
         return documento.Id;

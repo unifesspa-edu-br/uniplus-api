@@ -31,18 +31,13 @@ internal static class ErrosDosDocumentosEAtos
         // pré-assinada. NaoEncontrado é 404 (inexistente ou de outro processo); as demais são
         // recusas de validação (422).
         new(DocumentoAPublicarErrorCodes.NaoEncontrado, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.documento_a_publicar.nao_encontrado", "Documento não encontrado")),
-        new(DocumentoAPublicarErrorCodes.NaoConfirmado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_a_publicar.nao_confirmado", "Documento ainda não confirmado")),
+        new(DocumentoAPublicarErrorCodes.NaoConfirmado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_a_publicar.nao_confirmado", MensagensDoDocumentoAPublicar.NaoConfirmado)),
         new(DocumentoAPublicarErrorCodes.StatusInvalidoParaConfirmacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_a_publicar.status_invalido_para_confirmacao", "Somente um documento pendente pode ser confirmado")),
-        new(DocumentoAPublicarErrorCodes.ObjetoNaoEncontrado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_a_publicar.objeto_nao_encontrado", "Arquivo ainda não enviado ao armazenamento ou expirado")),
-        new(DocumentoAPublicarErrorCodes.TamanhoExcedido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_a_publicar.tamanho_excedido", "Documento excede o tamanho máximo permitido")),
-        new(DocumentoAPublicarErrorCodes.ArquivoVazio, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_a_publicar.arquivo_vazio", "O arquivo enviado está vazio")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaConferenciaDoDocumentoAPublicar() =>
     [
         new(DocumentoAPublicarErrorCodes.TipoDeMidiaNaoAceito, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_a_publicar.tipo_de_midia_nao_aceito", "O tipo de mídia deve ser PDF, DOCX ou ODT")),
-        new(DocumentoAPublicarErrorCodes.ConteudoDivergeDoFormato, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_a_publicar.conteudo_diverge_do_formato", "O conteúdo do arquivo não corresponde ao tipo de mídia declarado")),
-        new(DocumentoAPublicarErrorCodes.ContemMacro, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_a_publicar.contem_macro", "O documento não pode conter macro")),
         new(DocumentoAPublicarErrorCodes.NomeArquivoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_a_publicar.nome_arquivo_invalido", "Nome do arquivo do documento inválido")),
         new(DocumentoAPublicarErrorCodes.FinalidadeInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_a_publicar.finalidade_invalida", "A finalidade do documento é obrigatória")),
         new(FiltroDeFinalidadeDosDocumentosAPublicar.CodigoDeErro, new DomainErrorMapping(StatusCodes.Status400BadRequest, "uniplus.selecao.documento_a_publicar.filtro_de_finalidade_invalido", "Finalidade do filtro de documentos a publicar inválida")),
@@ -91,7 +86,7 @@ internal static class ErrosDosDocumentosEAtos
     [
         // Anexos do edital na publicação e na retificação.
         new(AnexoDoEditalErrorCodes.NaoEncontrado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.anexo_do_edital.nao_encontrado", "Documento do anexo não encontrado ou não pertence a este processo")),
-        new(AnexoDoEditalErrorCodes.NaoConfirmado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.anexo_do_edital.nao_confirmado", "Somente um documento confirmado pode ser anexado ao edital")),
+        new(AnexoDoEditalErrorCodes.NaoConfirmado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.anexo_do_edital.nao_confirmado", MensagensDoDocumentoAPublicar.NaoConfirmado)),
         new(AnexoDoEditalErrorCodes.Repetido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.anexo_do_edital.repetido", "O mesmo documento não pode constar duas vezes no edital")),
         new(AnexoDoEditalErrorCodes.FinalidadeIncompativel, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.anexo_do_edital.finalidade_incompativel", "Somente um documento enviado como anexo do edital pode ser anexado ao edital")),
         new(AnexoDoEditalErrorCodes.NomeInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.anexo_do_edital.nome_invalido", "Nome do anexo inválido")),
@@ -112,7 +107,7 @@ internal static class ErrosDosDocumentosEAtos
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DosDocumentosDoAto() =>
     [
         new(AtoDoProcessoErrorCodes.DocumentoNaoEncontrado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.documento_nao_encontrado", "Documento do ato não encontrado ou não pertence a este processo")),
-        new(AtoDoProcessoErrorCodes.DocumentoNaoConfirmado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.documento_nao_confirmado", "Somente um documento confirmado pode ser referenciado no ato")),
+        new(AtoDoProcessoErrorCodes.DocumentoNaoConfirmado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.documento_nao_confirmado", MensagensDoDocumentoAPublicar.NaoConfirmado)),
         new(AtoDoProcessoErrorCodes.DocumentoNaoEnviadoComoDocumentoDeAto, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.documento_nao_enviado_como_documento_de_ato", "Somente um documento enviado para um ato pode ser usado no ato")),
         new(AtoDoProcessoErrorCodes.DocumentoPrincipalNaoEhPdf, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.documento_principal_nao_eh_pdf", "O documento principal do ato deve ser um PDF")),
         new(AtoDoProcessoErrorCodes.DocumentoRepetido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.documento_repetido", "O mesmo documento não pode constar duas vezes no ato")),

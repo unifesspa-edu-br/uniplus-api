@@ -4,6 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 /// <summary>
 /// Sobe o MinIO com o acervo público provisionado e, só depois, a API apontada para ele — a ordem
@@ -17,6 +18,8 @@ public sealed class AcervoPublicoE2EFixture : IAsyncLifetime
 {
     private readonly MinioContainerFixture _minio = new();
     private ApiComPostgres? _api;
+
+    internal ArmazenamentoVerificadoDeTeste Armazenamento => new(_minio, "uniplus-candidato");
 
     public AcervoPublicoApiFactory Factory =>
         _api?.Factory ?? throw new InvalidOperationException("A API sobe em InitializeAsync, antes do primeiro teste.");

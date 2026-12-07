@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.API.Controllers;
 
+using System.ComponentModel;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,6 +16,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Authorization;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Infrastructure.Core.Formatting;
 using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 
 [ApiController]
@@ -48,7 +51,7 @@ public sealed class ArquivosDosModelosDeDocumentoController(ICommandBus commands
     public async Task<IActionResult> Confirmar(Guid id, Guid arquivoId, [FromBody] ConfirmacaoDeArquivoDoModelo request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        Result<ArquivoDoModeloDto> resultado = await commands.Send(new ConfirmarEnvioDeArquivoDoModeloCommand(id, arquivoId, request.ETag), cancellationToken).ConfigureAwait(false);
+        Result<ArquivoDoModeloDto> resultado = await commands.Send(new ConfirmarEnvioDeArquivoDoModeloCommand(id, arquivoId, request.Etag), cancellationToken).ConfigureAwait(false);
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);
     }
 
@@ -80,4 +83,7 @@ public sealed class ArquivosDosModelosDeDocumentoController(ICommandBus commands
 
 public sealed record EnvioDeArquivoDoModelo(string? Formato, string? NomeArquivo);
 
-public sealed record ConfirmacaoDeArquivoDoModelo(string? ETag);
+public sealed record ConfirmacaoDeArquivoDoModelo(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    string? Etag);

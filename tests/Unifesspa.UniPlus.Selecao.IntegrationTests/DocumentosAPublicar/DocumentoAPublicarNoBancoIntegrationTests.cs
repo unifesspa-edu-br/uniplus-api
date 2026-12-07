@@ -16,8 +16,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 /// <summary>
-/// O que o repositório do documento a publicar garante sobre o Postgres real, sem armazenamento: a reivindicação
-/// atômica da confirmação, a transação ambiente do comando e a leitura restrita ao processo e à finalidade.
+/// O que o repositório do documento a publicar garante sobre o Postgres real, sem armazenamento: o envio para verificação, a transação ambiente do comando e a leitura restrita ao processo e à finalidade.
 /// </summary>
 public sealed class DocumentoAPublicarNoBancoIntegrationTests : IClassFixture<ProcessoSeletivoDbFixture>
 {
@@ -31,16 +30,16 @@ public sealed class DocumentoAPublicarNoBancoIntegrationTests : IClassFixture<Pr
         _dbFixture = dbFixture;
     }
 
-    [Fact(DisplayName = "TentarReivindicarConfirmacaoAsync é atômico: só a primeira chamada ganha (Postgres real)")]
-    public async Task TentarReivindicarConfirmacaoAsync_SoAPrimeiraChamadaGanha()
+    [Fact(DisplayName = "EnviarParaVerificacao é atômico: só a primeira chamada ganha (Postgres real)")]
+    public async Task EnviarParaVerificacao_SoAPrimeiraChamadaGanha()
     {
         await using UniPlusDbContext context = _dbFixture.CreateDbContext();
         ProcessoSeletivo processo = await ProcessoSeletivoDeTeste.GravarAsync(context, NomeDoProcesso);
         DocumentoAPublicar documento = await GravarPendenteAsync(context, processo.Id);
-        DocumentoAPublicarRepository repositorio = new(context);
 
-        bool primeira = await repositorio.TentarReivindicarConfirmacaoAsync(documento.Id, CancellationToken.None);
-        bool segunda = await repositorio.TentarReivindicarConfirmacaoAsync(documento.Id, CancellationToken.None);
+        await using IDbContextTransaction transacao = await context.Database.BeginTransactionAsync();
+        bool primeira = await new EnvioDoDocumentoParaVerificacaoDeTeste(context).EnviarAsync(documento.Id, CancellationToken.None);
+        bool segunda = await new EnvioDoDocumentoParaVerificacaoDeTeste(context).EnviarAsync(documento.Id, CancellationToken.None);
 
         primeira.Should().BeTrue();
         segunda.Should().BeFalse();
@@ -81,21 +80,20 @@ public sealed class DocumentoAPublicarNoBancoIntegrationTests : IClassFixture<Pr
     }
 
     /// <summary>
-    /// Simula o mesmo cenário do handler sob Wolverine (AutoApplyTransactions): a reivindicação roda dentro da
+    /// Simula o mesmo cenário do handler sob Wolverine (AutoApplyTransactions): o envio para verificação roda dentro da
     /// transação ambiente do comando. Se um passo posterior falhar (ex.: o storage indisponível), o rollback dessa
-    /// transação desfaz a reivindicação junto — o documento volta a Pendente e a confirmação é retentável.
+    /// transação desfaz a alteração junto — o documento volta a Pendente e a confirmação é retentável.
     /// </summary>
-    [Fact(DisplayName = "TentarReivindicarConfirmacaoAsync participa da transação ambiente: reverte em rollback")]
-    public async Task TentarReivindicarConfirmacaoAsync_RevertNoRollbackDaTransacaoAmbiente()
+    [Fact(DisplayName = "EnviarParaVerificacao participa da transação ambiente: reverte em rollback")]
+    public async Task EnviarParaVerificacao_RevertNoRollbackDaTransacaoAmbiente()
     {
         await using UniPlusDbContext context = _dbFixture.CreateDbContext();
         ProcessoSeletivo processo = await ProcessoSeletivoDeTeste.GravarAsync(context, NomeDoProcesso);
         DocumentoAPublicar documento = await GravarPendenteAsync(context, processo.Id);
-        DocumentoAPublicarRepository repositorio = new(context);
 
         await using (IDbContextTransaction transacao = await context.Database.BeginTransactionAsync())
         {
-            (await repositorio.TentarReivindicarConfirmacaoAsync(documento.Id, CancellationToken.None)).Should().BeTrue();
+            (await new EnvioDoDocumentoParaVerificacaoDeTeste(context).EnviarAsync(documento.Id, CancellationToken.None)).Should().BeTrue();
             await transacao.RollbackAsync();
         }
 

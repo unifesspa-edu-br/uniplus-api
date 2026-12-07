@@ -91,7 +91,7 @@ internal static class ApoioDoProcessoConformeSemeado
         await MotivosDaHomologacaoSemeados.EscolherAsync(db, processo);
 
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processo.Id, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        Result confirmarResult = documento.Confirmar(1024, HashFixo, TimeProvider.System);
+        Result confirmarResult = new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, HashFixo, TimeProvider.System);
         confirmarResult.IsSuccess.Should().BeTrue(confirmarResult.Error?.Message);
         await db.DocumentosAPublicar.AddAsync(documento);
 

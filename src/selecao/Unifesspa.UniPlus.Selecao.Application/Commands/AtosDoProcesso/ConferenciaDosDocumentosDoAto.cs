@@ -71,7 +71,7 @@ public sealed class ConferenciaDosDocumentosDoAto(
             ? "O documento principal do ato deve ser um dos documentos deste processo."
             : "O documento do anexo deve ser um dos documentos deste processo."),
         { Situacao: not StatusArquivoEnviado.Confirmado } => Falha(pedido.Campo, AtoDoProcessoErrorCodes.DocumentoNaoConfirmado,
-            "Somente um documento confirmado pode ser referenciado no ato."),
+            MensagensDoDocumentoAPublicar.NaoConfirmado),
         { Finalidade: not FinalidadeDoDocumento.DocumentoDeAto } => Falha(pedido.Campo, AtoDoProcessoErrorCodes.DocumentoNaoEnviadoComoDocumentoDeAto,
             "Somente um documento enviado para um ato pode ser o principal ou o anexo de um ato."),
         _ => Result<DocumentoLido>.Success(new(pedido, documento)),

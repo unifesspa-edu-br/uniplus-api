@@ -37,6 +37,7 @@ public sealed class CamposDoPedidoNoContratoTests
         ],
         ["CadastroDeReservaInformado"] = ["numeroDaChamada", "pessoasDaReservaPorVaga"],
         ["CondicaoGatilhoInput"] = ["clausula", "operador"],
+        ["ConfirmacaoDoDocumentoAPublicar"] = ["etag"],
         ["ConfirmarEnvioDeDocumentoDaInscricaoRequest"] = ["etag"],
         ["CriarMotivoDeDecisaoCommand"] = ["codigo", "descricao", "sentido", "tipo"],
         ["CriarObrigatoriedadeLegalCommand"] =

@@ -75,7 +75,7 @@ public sealed class DocumentoAPublicarSemLinhaDeProcessoIntegrationTests
             .Which.Id.Should().Be(documento.Id);
     }
 
-    [Fact(DisplayName = "O pendente que ficou sem dono, criado em corrida com a exclusão do rascunho, é removido ao vencer com o objeto")]
+    [Fact(DisplayName = "O pendente que ficou sem dono, criado em corrida com a exclusão do rascunho, é removido ao vencer")]
     public async Task PendenteSemDono_RemovidoAoVencer()
     {
         DocumentoAPublicar orfao = EnviosPendentesDeTeste.Documento(Guid.CreateVersion7(), Vencido, relogio: _relogio);
@@ -85,8 +85,8 @@ public sealed class DocumentoAPublicarSemLinhaDeProcessoIntegrationTests
         await RemocaoDePendentesDeTeste.ExecutarAsync(_db, _storage, _relogio);
 
         (await DocumentosDoDonoAsync(orfao.ProcessoSeletivoId)).Should().BeEmpty();
-        (await _storage.ObterInfoAsync(orfao.ObjectKey)).Should().BeNull();
-        (await _storage.ObterInfoAsync(orfao.ChaveDaCopiaGravada)).Should().BeNull();
+        (await _storage.ObterInfoAsync(orfao.ObjectKey)).Should().NotBeNull();
+        (await _storage.ObterInfoAsync(orfao.ChaveDaCopiaGravada)).Should().NotBeNull();
     }
 
     [Fact(DisplayName = "Remover os documentos do dono grava a remoção, devolve as chaves e preserva os de outro dono")]
@@ -98,24 +98,24 @@ public sealed class DocumentoAPublicarSemLinhaDeProcessoIntegrationTests
 
         IReadOnlyList<string> chaves = await RemoverDoDonoAsync(doDono.ProcessoSeletivoId);
 
-        chaves.Should().BeEquivalentTo([doDono.ObjectKey, doDono.ChaveDaCopiaGravada]);
+        chaves.Should().BeEmpty();
         (await DocumentosDoDonoAsync(doDono.ProcessoSeletivoId)).Should().BeEmpty();
         (await DocumentosDoDonoAsync(deOutro.ProcessoSeletivoId)).Should().ContainSingle();
     }
 
-    [Fact(DisplayName = "O documento devolve a chave de envio e a da cópia gravada na confirmação, pendente ou confirmado")]
-    public async Task ChavesDeObjeto_PendenteEConfirmadoTemDuas()
+    [Fact(DisplayName = "O documento confirmado devolve a chave definitiva e o pendente não devolve chave")]
+    public async Task ChavesDeObjeto_SomenteConfirmadoDevolveChave()
     {
         Guid dono = Guid.CreateVersion7();
         DocumentoAPublicar pendente = EnviosPendentesDeTeste.Documento(dono);
         DocumentoAPublicar confirmado = EnviosPendentesDeTeste.Documento(dono);
-        confirmado.Confirmar(Conteudo.Length, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(confirmado).Confirmar(Conteudo.Length, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
         await PersistirAsync(pendente, confirmado);
 
         await using UniPlusDbContext leitura = _db.CreateDbContext();
 
         (await new DocumentoAPublicarRepository(leitura).RemoverDoProcessoAsync(dono)).Should().BeEquivalentTo(
-            [pendente.ObjectKey, pendente.ChaveDaCopiaGravada, confirmado.ObjectKey, confirmado.ObjectKeyConfirmado!]);
+            [confirmado.ObjectKeyConfirmado!]);
     }
 
     private async Task GravarObjetosAsync(DocumentoAPublicar documento)

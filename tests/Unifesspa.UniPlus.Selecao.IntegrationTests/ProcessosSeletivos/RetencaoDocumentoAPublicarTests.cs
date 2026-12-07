@@ -125,7 +125,7 @@ public sealed class RetencaoDocumentoAPublicarTests : IClassFixture<ProcessoSele
             processo.Id, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         if (confirmado)
         {
-            documento.Confirmar(1024, HashFixo, TimeProvider.System).IsSuccess.Should().BeTrue();
+            new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, HashFixo, TimeProvider.System).IsSuccess.Should().BeTrue();
         }
 
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();

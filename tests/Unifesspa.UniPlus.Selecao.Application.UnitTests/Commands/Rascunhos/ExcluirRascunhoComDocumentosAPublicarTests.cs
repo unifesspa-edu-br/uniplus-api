@@ -72,7 +72,7 @@ public sealed class ExcluirRascunhoComDocumentosAPublicarTests
 
         resposta.IsSuccess.Should().BeTrue();
         mensagens.Should().ContainSingle().Which.Should().BeOfType<RemoverArquivosDoRascunhoExcluido>()
-            .Which.Chaves.Should().Equal([.. Chaves, .. chavesDosModelos]);
+            .Which.ChavesDosModelos.Should().Equal(chavesDosModelos);
         await _modelos.Received(1).RemoverDoProcessoAsync(rascunho.Id, Arg.Any<CancellationToken>());
     }
 

@@ -38,7 +38,7 @@ public sealed class RemocaoDeArquivosPendentesVencidosTests
         }
     }
 
-    [Fact(DisplayName = "O pendente vencido do documento do Edital e do modelo sai com todas as chaves de objeto")]
+    [Fact(DisplayName = "O pendente do documento sai sem armazenamento e o modelo remove suas chaves")]
     public async Task PendenteVencido_RemoveTodasAsChavesDeObjeto()
     {
         ArquivoPendenteVencido documento = Pendente("documentos-a-publicar", 2);
@@ -49,7 +49,8 @@ public sealed class RemocaoDeArquivosPendentesVencidosTests
         int removidos = await Remocao().ExecutarAsync(CancellationToken.None);
 
         removidos.Should().Be(2);
-        string[] chaves = [.. documento.ChavesDeObjeto, .. modelo.ChavesDeObjeto];
+        string[] chaves = [.. modelo.ChavesDeObjeto];
+        await Task.WhenAll(documento.ChavesDeObjeto.Select(chave => _storage.DidNotReceive().RemoverAsync(chave, Arg.Any<CancellationToken>())));
         await Task.WhenAll(chaves.Select(chave => _storage.Received(1).RemoverAsync(chave, Arg.Any<CancellationToken>())));
     }
 

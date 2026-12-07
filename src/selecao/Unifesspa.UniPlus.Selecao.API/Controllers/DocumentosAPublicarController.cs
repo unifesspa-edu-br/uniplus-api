@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.API.Controllers;
 
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 
 using Application.Commands.DocumentosAPublicar;
@@ -106,10 +107,6 @@ public sealed class DocumentosAPublicarController : ControllerBase
         return resultado.IsSuccess ? StatusCode(StatusCodes.Status201Created, resultado.Value) : resultado.ToActionResult(_mapper);
     }
 
-    /// <summary>
-    /// Passo 3: lê o arquivo do armazenamento, valida o conteúdo contra o formato declarado, calcula
-    /// o SHA-256 no servidor e finaliza o documento como imutável.
-    /// </summary>
     [HttpPost("{documentoAPublicarId:guid}/confirmacao")]
     [EndpointName("ConfirmarEnvioDeDocumentoAPublicar")]
     [RequiresIdempotencyKey]
@@ -118,10 +115,11 @@ public sealed class DocumentosAPublicarController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> ConfirmarEnvio(
-        Guid processoSeletivoId, Guid documentoAPublicarId, CancellationToken cancellationToken)
+        Guid processoSeletivoId, Guid documentoAPublicarId, [FromBody] ConfirmacaoDoDocumentoAPublicar request, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
         Result<DocumentoAPublicarDto> resultado = await _commandBus.Send(
-            new ConfirmarEnvioDoDocumentoAPublicarCommand(processoSeletivoId, documentoAPublicarId), cancellationToken);
+            new ConfirmarEnvioDoDocumentoAPublicarCommand(processoSeletivoId, documentoAPublicarId, request.Etag), cancellationToken);
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
     }
 
@@ -156,3 +154,8 @@ public sealed class DocumentosAPublicarController : ControllerBase
         return Ok(resultado.Value);
     }
 }
+
+public sealed record ConfirmacaoDoDocumentoAPublicar(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    string? Etag);
