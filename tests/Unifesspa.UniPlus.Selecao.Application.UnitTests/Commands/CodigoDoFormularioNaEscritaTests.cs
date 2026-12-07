@@ -17,9 +17,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// O código do formulário que vem do corpo é conferido antes de qualquer leitura de cadastro: o que está fora do
-/// formato ou em branco é recusado no próprio código. O código fora do formato que vem do caminho equivale a formulário
-/// inexistente. Em nenhum caso algo é gravado.
+/// O código do formulário fora do formato ou em branco é recusado no próprio código, junto das recusas independentes. O
+/// código fora do formato que vem do caminho equivale a formulário inexistente. Em nenhum caso algo é gravado.
 /// </summary>
 public sealed class CodigoDoFormularioNaEscritaTests
 {
@@ -41,7 +40,7 @@ public sealed class CodigoDoFormularioNaEscritaTests
         Result resultado = await DefinirAsync(codigo);
 
         resultado.Error!.Code.Should().Be(CodigoDoFormularioErrorCodes.FormatoInvalido);
-        await ConferirQueNadaFoiLidoNemGravadoAsync();
+        await ConferirQueLeuOCatalogoSemGravarAsync();
     }
 
     [Theory(DisplayName = "Definir o formulário com código em branco é recusado como código obrigatório")]
@@ -52,7 +51,7 @@ public sealed class CodigoDoFormularioNaEscritaTests
         Result resultado = await DefinirAsync(codigo);
 
         resultado.Error!.Code.Should().Be(CodigoDoFormularioErrorCodes.Obrigatorio);
-        await ConferirQueNadaFoiLidoNemGravadoAsync();
+        await ConferirQueLeuOCatalogoSemGravarAsync();
     }
 
     [Fact(DisplayName = "Definir o formulário com código de mais de sessenta caracteres é recusado")]
@@ -73,10 +72,10 @@ public sealed class CodigoDoFormularioNaEscritaTests
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("formularioCodigo", CodigoDoFormularioErrorCodes.FormatoInvalido),
-            ("titulo", EstruturaFormularioErrorCodes.TituloTamanho),
             ("paginas[0].tipo", EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio),
+            ("titulo", EstruturaFormularioErrorCodes.TituloTamanho),
             ("faseId", FormularioProcessoErrorCodes.FaseForaDoCronograma));
-        await ConferirQueNadaFoiLidoNemGravadoAsync();
+        await ConferirQueLeuOCatalogoSemGravarAsync();
     }
 
     [Fact]
@@ -150,6 +149,12 @@ public sealed class CodigoDoFormularioNaEscritaTests
     private Task<Result> DefinirAsync(string codigo) =>
         DefinirFormularioCommandHandler.Handle(
             new DefinirFormularioCommand(_processo.Id, codigo, null, null, true, []), _repository, _catalogo, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), _unitOfWork, CancellationToken.None);
+
+    private async Task ConferirQueLeuOCatalogoSemGravarAsync()
+    {
+        await _catalogo.Received(1).ListarAsync(Arg.Any<CancellationToken>());
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
 
     private async Task ConferirQueNadaFoiLidoNemGravadoAsync()
     {

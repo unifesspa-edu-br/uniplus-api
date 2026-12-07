@@ -65,7 +65,7 @@ public static class DefinirFormularioCommandHandler
         Result<CodigoDoFormulario> codigo = CodigoDoFormulario.Criar(command.FormularioCodigo);
         if (codigo.IsFailure)
         {
-            return RecusarCodigo(command, processo, codigo.Error!);
+            return await RecusarCodigoAsync(command, processo, codigo.Error!, dadoCandidatoReader, modalidadeReader, cancellationToken).ConfigureAwait(false);
         }
 
         (FormularioDeclarado declarado, List<FieldError> recusasDaDeclaracao) = FormularioDeclarado.Declarar(codigo.Value!, command.FaseId, command.Obrigatorio);
@@ -97,14 +97,14 @@ public static class DefinirFormularioCommandHandler
             : (command.Paginas, []);
         PaginasDoFormularioLidas lidas = EscritaDasPaginasDoFormulario.Ler(entradas);
         bool criaInscricao = guardaOConjuntoBasico && processo.Declaracao().Coleta.FormularioDe(declarado.Codigo) is null;
-        IReadOnlyList<DadoCandidatoView> catalogo = await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
-        return LerContraOCatalogo(command, declarado, processo, new PaginasEmLeitura(lidas, daSecao, criaInscricao, EscritaDasPaginasDoFormulario.Posicoes(command.Paginas ?? [], lidas.PorPosicao)), ContextoDoCatalogo.De(processo, catalogo, await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false)));
+        ContextoDoCatalogo contexto = await LerContextoAsync(processo, dadoCandidatoReader, modalidadeReader, cancellationToken).ConfigureAwait(false);
+        return LerContraOCatalogo(command, processo, new PaginasEmLeitura(lidas, daSecao, criaInscricao, EscritaDasPaginasDoFormulario.Posicoes(command.Paginas ?? [], lidas.PorPosicao)), contexto);
     }
 
     private static FormularioLido LerContraOCatalogo(
-        DefinirFormularioCommand command, FormularioDeclarado declarado, ProcessoSeletivo processo, PaginasEmLeitura paginas, ContextoDoCatalogo contexto)
+        DefinirFormularioCommand command, ProcessoSeletivo processo, PaginasEmLeitura paginas, ContextoDoCatalogo contexto)
     {
-        Result<ConsequenciaDoDescumprimento?> consequencia = LeituraDaConsequenciaDaFaltaDeEnvio.Ler(command.ConsequenciaDaFaltaDeEnvio, declarado.Codigo);
+        Result<ConsequenciaDoDescumprimento?> consequencia = LeituraDaConsequenciaDaFaltaDeEnvio.Ler(command.ConsequenciaDaFaltaDeEnvio);
         List<FieldError> erros = [.. paginas.DaSecao, .. paginas.Lidas.Erros, .. EscritaDasPaginasDoFormulario.ConferirExibicoes(paginas.Lidas, contexto), .. consequencia.Errors];
         ItensLidos? lidosDaCriacao = paginas.CriaInscricao ? LeituraDosItensDoFormulario.Ler(ConjuntoBasicoDaInscricao.Itens, contexto) : null;
         List<DadoColetado>? itensDaCriacao = lidosDaCriacao is null ? null : ResolverItensDaCriacao(lidosDaCriacao, contexto, erros);
@@ -152,14 +152,31 @@ public static class DefinirFormularioCommandHandler
         return definido.IsFailure ? Result.ValidationFailure(definido.Errors) : Result.Success();
     }
 
-    private static Result RecusarCodigo(DefinirFormularioCommand command, ProcessoSeletivo processo, DomainError erro)
+    private static async Task<ContextoDoCatalogo> LerContextoAsync(
+        ProcessoSeletivo processo, IDadoCandidatoReader dados, IModalidadeReader modalidades, CancellationToken cancellationToken)
     {
+        IReadOnlyList<DadoCandidatoView> catalogo = await dados.ListarAsync(cancellationToken).ConfigureAwait(false);
+        return ContextoDoCatalogo.De(processo, catalogo, await DescricoesDasModalidades.LerAsync(modalidades, cancellationToken).ConfigureAwait(false));
+    }
+
+    private static async Task<Result> RecusarCodigoAsync(
+        DefinirFormularioCommand command, ProcessoSeletivo processo, DomainError erro, IDadoCandidatoReader dados, IModalidadeReader modalidades, CancellationToken cancellationToken)
+    {
+        ContextoDoCatalogo contexto = await LerContextoAsync(processo, dados, modalidades, cancellationToken).ConfigureAwait(false);
         PaginasDoFormularioLidas lidas = EscritaDasPaginasDoFormulario.Ler(command.Paginas);
+        return Result.ValidationFailure([new("formularioCodigo", erro), .. RecusasSemOCodigo(command, processo, contexto, lidas)]);
+    }
+
+    private static List<FieldError> RecusasSemOCodigo(
+        DefinirFormularioCommand command, ProcessoSeletivo processo, ContextoDoCatalogo contexto, PaginasDoFormularioLidas lidas)
+    {
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
-        return Result.ValidationFailure([new("formularioCodigo", erro), .. FormularioDeclarado.RecusasDaDeclaracao(command.Obrigatorio),
-            .. FormaDoCabecalho.ValidarTitulo(command.Titulo), .. lidas.Erros,
+        return [.. FormularioDeclarado.RecusasDaDeclaracao(command.Obrigatorio), .. lidas.Erros,
+            .. EscritaDasPaginasDoFormulario.ConferirExibicoes(lidas, contexto),
+            .. LeituraDaConsequenciaDaFaltaDeEnvio.Ler(command.ConsequenciaDaFaltaDeEnvio).Errors,
+            .. FormaDoCabecalho.ValidarTitulo(command.Titulo), .. RegrasDosFormularios.RecusasDaFase(configuracao, command.FaseId),
             .. (lidas.ParaAEstrutura is { } paginas ? RegrasDosFormularios.RecusasDaEstruturaDasPaginas(configuracao, command.FaseId, command.Obrigatorio ?? false, paginas) : []),
-            .. RegrasDosFormularios.RecusasDaFase(configuracao, command.FaseId)]);
+            .. RecusasDoVinculoNovo(processo, contexto, lidas, null)];
     }
 
     /// <summary>As páginas lidas pela forma, as recusas da seção dos dados básicos e se o formulário nasce com os itens dela.</summary>
