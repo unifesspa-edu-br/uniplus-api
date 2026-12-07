@@ -5853,40 +5853,10 @@
         "UNI-REQ-0614"
       ],
       "oQueAconteceu": [
-        "O arquivo informado não existe neste modelo ou ainda não foi confirmado."
+        "O arquivo informado não existe neste modelo ou ainda não está disponível."
       ],
       "comoResolver": [
-        "Confira a lista de arquivos do modelo e escolha um que esteja nela."
-      ],
-      "ondeAparece": [
-        "Cadastro de modelos de documento."
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modelo_documento.contem_macro",
-      "requisitos": [
-        "UNI-REQ-0613"
-      ],
-      "oQueAconteceu": [
-        "O arquivo enviado contém macro, que não é aceita."
-      ],
-      "comoResolver": [
-        "Gere o arquivo de novo, sem macro (por exemplo, salvando o documento sem macros), e envie."
-      ],
-      "ondeAparece": [
-        "Cadastro de modelos de documento."
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modelo_documento.conteudo_diverge_do_formato",
-      "requisitos": [
-        "UNI-REQ-0613"
-      ],
-      "oQueAconteceu": [
-        "O conteúdo do arquivo não corresponde ao formato informado."
-      ],
-      "comoResolver": [
-        "Salve ou exporte o arquivo de verdade no formato desejado e envie de novo."
+        "Confira a lista de arquivos do modelo. O arquivo só fica disponível depois que o serviço de verificação o aprova. Enquanto estiver em verificação, aguarde; a reconferência é automática, a cada 10 minutos. Se foi recusado, consulte o motivo no estado do arquivo e envie outro arquivo."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -5913,10 +5883,10 @@
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "O modelo já tem um arquivo confirmado neste formato, e cada formato aceita um só arquivo."
+        "Já existe um arquivo neste formato confirmado ou em verificação."
       ],
       "comoResolver": [
-        "Para trocar o arquivo desse formato, retire-o do modelo e envie o novo; ou envie o arquivo em outro formato."
+        "Se o arquivo estiver em verificação, aguarde; a reconferência é automática, a cada 10 minutos. Se for recusado, consulte o motivo no estado do arquivo e envie outro no mesmo formato. Para trocar um arquivo confirmado, retire-o antes de enviar outro, ou escolha outro formato."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -5998,30 +5968,15 @@
       ]
     },
     {
-      "codigo": "uniplus.configuracao.modelo_documento.objeto_nao_encontrado",
-      "requisitos": [
-        "UNI-REQ-0614"
-      ],
-      "oQueAconteceu": [
-        "O arquivo não foi enviado ao armazenamento ou o prazo de envio terminou."
-      ],
-      "comoResolver": [
-        "O envio expirou ou nunca foi feito: inicie um novo envio do arquivo."
-      ],
-      "ondeAparece": [
-        "Cadastro de modelos de documento."
-      ]
-    },
-    {
       "codigo": "uniplus.configuracao.modelo_documento.sem_arquivo_confirmado",
       "requisitos": [
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "Foi solicitada a ativação de um modelo sem nenhum arquivo confirmado."
+        "O modelo ainda não tem um arquivo aprovado pelo serviço de verificação. Só é possível ativar o modelo com um arquivo aprovado."
       ],
       "comoResolver": [
-        "Envie e confirme ao menos um arquivo e ative o modelo de novo."
+        "Envie e confirme ao menos um arquivo. O arquivo só fica disponível depois que o serviço de verificação o aprova. Enquanto estiver em verificação, aguarde; a reconferência é automática, a cada 10 minutos. Se foi recusado, consulte o motivo no estado do arquivo e envie outro arquivo. Depois da aprovação, ative o modelo de novo."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -6033,25 +5988,10 @@
         "UNI-REQ-0613"
       ],
       "oQueAconteceu": [
-        "Foi solicitada a confirmação de um envio que já foi confirmado ou retirado."
+        "A confirmação foi solicitada para um arquivo que já saiu da situação pendente ou foi retirado."
       ],
       "comoResolver": [
-        "Confira a lista de arquivos do modelo: se o arquivo já aparece confirmado, não há mais nada a fazer; se foi retirado, inicie um novo envio."
-      ],
-      "ondeAparece": [
-        "Cadastro de modelos de documento."
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modelo_documento.tamanho_excedido",
-      "requisitos": [
-        "UNI-REQ-0613"
-      ],
-      "oQueAconteceu": [
-        "O arquivo passa de 10 MB."
-      ],
-      "comoResolver": [
-        "Reduza o arquivo para até 10 MB (por exemplo, comprimindo as imagens) e envie de novo."
+        "Consulte o estado do arquivo na lista do modelo. O arquivo só fica disponível depois que o serviço de verificação o aprova. Enquanto estiver em verificação, aguarde; a reconferência é automática, a cada 10 minutos. Se foi recusado, consulte o motivo no estado do arquivo e envie outro arquivo. Se ele foi retirado, inicie um novo envio."
       ],
       "ondeAparece": [
         "Cadastro de modelos de documento."
@@ -13980,10 +13920,10 @@
         "UNI-REQ-0154"
       ],
       "oQueAconteceu": [
-        "O documento indicado em um dos anexos existe, mas o envio dele ainda não foi confirmado. Só\no documento confirmado, que já passou pela conferência de formato, tamanho e conteúdo e é\nimutável, pode ser anexado ao edital."
+        "O arquivo indicado em um dos anexos ainda não foi aprovado pelo serviço de verificação. Só um arquivo aprovado pode ser anexado ao edital."
       ],
       "comoResolver": [
-        "Confirme o envio do documento e repita o pedido. Se a URL de envio já venceu, a confirmação\nrecusa com\n[`documento_a_publicar.objeto_nao_encontrado`](/erros/uniplus.selecao.documento_a_publicar.objeto_nao_encontrado):\ninicie um novo envio, confirme e use o novo identificador."
+        "O arquivo só fica disponível depois que o serviço de verificação o aprova. Enquanto estiver em verificação, aguarde; a reconferência é automática, a cada 10 minutos. Se foi recusado, consulte o motivo no estado do arquivo e envie outro arquivo. Depois da aprovação, repita o pedido com o documento aprovado."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
@@ -14504,11 +14444,11 @@
         "UNI-REQ-0155"
       ],
       "oQueAconteceu": [
-        "O documento principal ou um dos anexos existe, mas o envio dele ainda não foi confirmado. Só\no documento confirmado, já conferido e imutável, pode ser referenciado no ato.",
-        "A recusa aponta o campo do documento no pedido, `documentoPrincipalId` ou\n`anexos[n].documentoId`, com uma causa por documento."
+        "O documento principal ou um dos anexos ainda não foi aprovado pelo serviço de verificação. Só um arquivo aprovado pode ser usado no ato.",
+        "A resposta aponta o campo do documento no pedido, `documentoPrincipalId` ou `anexos[n].documentoId`, com uma causa por documento."
       ],
       "comoResolver": [
-        "Confirme o envio do documento e repita a publicação. Se a URL de envio já venceu, a\nconfirmação recusa com\n[`documento_a_publicar.objeto_nao_encontrado`](/erros/uniplus.selecao.documento_a_publicar.objeto_nao_encontrado):\ninicie um novo envio, confirme e use o novo identificador."
+        "O arquivo só fica disponível depois que o serviço de verificação o aprova. Enquanto estiver em verificação, aguarde; a reconferência é automática, a cada 10 minutos. Se foi recusado, consulte o motivo no estado do arquivo e envie outro arquivo. Depois da aprovação, repita a publicação com o documento aprovado."
       ],
       "ondeAparece": [
         "Publicação de documento avulso do processo"
@@ -18809,51 +18749,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.documento_a_publicar.arquivo_vazio",
-      "requisitos": [
-        "UNI-REQ-0154"
-      ],
-      "oQueAconteceu": [
-        "O objeto no armazenamento existe, mas não tem nenhum byte. Costuma acontecer quando o envio\nfoi interrompido ou o arquivo de origem estava vazio."
-      ],
-      "comoResolver": [
-        "Confira que o arquivo de origem abre e tem conteúdo, inicie um novo envio e confirme."
-      ],
-      "ondeAparece": [
-        "Confirmação do envio de documento a publicar"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.documento_a_publicar.contem_macro",
-      "requisitos": [
-        "UNI-REQ-0154"
-      ],
-      "oQueAconteceu": [
-        "O documento enviado em DOCX ou ODT contém macro. O documento vai a público com a chancela da\ninstituição, e conteúdo executável não é aceito nele."
-      ],
-      "comoResolver": [
-        "Salve uma cópia sem macros (em DOCX ou ODT comum) ou exporte o documento para PDF. Inicie um\nnovo envio com a cópia e confirme."
-      ],
-      "ondeAparece": [
-        "Confirmação do envio de documento a publicar"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.documento_a_publicar.conteudo_diverge_do_formato",
-      "requisitos": [
-        "UNI-REQ-0154"
-      ],
-      "oQueAconteceu": [
-        "Na confirmação, o servidor confere o conteúdo e não se contenta com o que o cliente\ndeclarou. A recusa vem quando o tipo de mídia com que o arquivo foi enviado à URL difere do\ndeclarado no início do envio, quando um PDF não começa com a assinatura de PDF ou quando um\nDOCX ou ODT não tem a estrutura de um documento de texto desse formato. Renomear a extensão\nde um arquivo não o converte."
-      ],
-      "comoResolver": [
-        "Gere o arquivo de novo no formato declarado, por exemplo exportando o documento para PDF a\npartir do editor. Inicie um novo envio e, ao enviar o arquivo à URL, use o `Content-Type`\nque o início do envio devolveu."
-      ],
-      "ondeAparece": [
-        "Confirmação do envio de documento a publicar"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.documento_a_publicar.filtro_de_finalidade_invalido",
       "requisitos": [],
       "oQueAconteceu": [
@@ -18902,10 +18797,10 @@
         "UNI-REQ-0154"
       ],
       "oQueAconteceu": [
-        "O documento existe, mas o envio dele ainda não foi confirmado. Enquanto está pendente, o\narquivo no armazenamento não passou pela conferência de formato, tamanho e conteúdo e pode\nter sido substituído enquanto a URL de envio valia. Por isso a API não entrega um link de\nleitura para ele."
+        "O arquivo ainda não foi aprovado pelo serviço de verificação e não está disponível para acesso."
       ],
       "comoResolver": [
-        "Confirme o envio do documento. Se a URL de envio já venceu sem o arquivo ter sido enviado, a\nconfirmação recusa com\n[`objeto_nao_encontrado`](/erros/uniplus.selecao.documento_a_publicar.objeto_nao_encontrado):\ninicie um novo envio."
+        "O arquivo só fica disponível depois que o serviço de verificação o aprova. Enquanto estiver em verificação, aguarde; a reconferência é automática, a cada 10 minutos. Se foi recusado, consulte o motivo no estado do arquivo e envie outro arquivo."
       ],
       "ondeAparece": [
         "Acesso ao documento a publicar"
@@ -18943,45 +18838,15 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.documento_a_publicar.objeto_nao_encontrado",
-      "requisitos": [
-        "UNI-REQ-0154"
-      ],
-      "oQueAconteceu": [
-        "A confirmação foi pedida, mas não há arquivo no armazenamento para esse documento. Ou o\nenvio do arquivo à URL não aconteceu, ou a URL de envio venceu antes e o documento pendente\nexpirou. O documento chega ao processo em três passos: o início do envio, que devolve uma\nURL de envio válida por 15 minutos; o envio do arquivo direto ao armazenamento, sem passar\npela API; e a confirmação, em que o servidor lê o arquivo, confere o conteúdo e guarda o\ndocumento como imutável."
-      ],
-      "comoResolver": [
-        "Inicie um novo envio do documento, envie o arquivo à nova URL dentro do prazo e só então\nconfirme."
-      ],
-      "ondeAparece": [
-        "Confirmação do envio de documento a publicar"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.documento_a_publicar.status_invalido_para_confirmacao",
       "requisitos": [
         "UNI-REQ-0154"
       ],
       "oQueAconteceu": [
-        "A confirmação do envio foi pedida para um documento que não está pendente: ele já foi\nconfirmado, inclusive por outra confirmação feita ao mesmo tempo. O documento confirmado é\nimutável, e um novo envio cria outro documento, sem sobrescrever o anterior."
+        "A confirmação foi solicitada para um documento que já saiu da situação pendente."
       ],
       "comoResolver": [
-        "Não repita a confirmação. Consulte o documento na lista do processo: se a situação é\nconfirmado, ele já pode ser usado no edital, nos anexos ou no ato. Para publicar outro\narquivo, inicie um novo envio."
-      ],
-      "ondeAparece": [
-        "Confirmação do envio de documento a publicar"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.documento_a_publicar.tamanho_excedido",
-      "requisitos": [
-        "UNI-REQ-0154"
-      ],
-      "oQueAconteceu": [
-        "O arquivo enviado ao armazenamento tem mais de 20 MB. O limite vale para todo documento a\npublicar, seja o edital, um anexo ou o documento de um ato, e é conferido na confirmação,\nsobre o arquivo que de dado foi enviado."
-      ],
-      "comoResolver": [
-        "Reduza o arquivo para até 20 MB, por exemplo exportando o PDF com menos resolução nas\nimagens, inicie um novo envio e confirme."
+        "Consulte o estado do documento na lista do processo. O arquivo só fica disponível depois que o serviço de verificação o aprova. Enquanto estiver em verificação, aguarde; a reconferência é automática, a cada 10 minutos. Se foi recusado, consulte o motivo no estado do arquivo e envie outro arquivo. Para publicar outro arquivo, inicie um novo envio."
       ],
       "ondeAparece": [
         "Confirmação do envio de documento a publicar"
@@ -25612,12 +25477,11 @@
       "codigo": "uniplus.selecao.processo_seletivo.documento_nao_confirmado",
       "requisitos": [],
       "oQueAconteceu": [
-        "O documento indicado como documento do edital existe e é do processo, mas o envio dele\nainda não foi confirmado. A conferência acontece antes de qualquer gravação e é a mesma\nna publicação e na retificação em ato único; a mensagem de detalhe diz em qual dos dois o documento foi referenciado. A recusa sai\ncom **422**.",
-        "A recusa aponta o campo `documentoEditalId`. Se o tipo do ato também for recusado no mesmo pedido, as duas recusas vêm juntas na resposta, cada uma no seu campo. O código da resposta é o da primeira causa da lista, na ordem dos campos do pedido: as ausências de campo vêm antes da recusa do documento e da do tipo."
+        "O documento indicado como documento do edital ainda não foi aprovado pelo serviço de verificação. Só um arquivo aprovado pode ser usado na publicação ou retificação.",
+        "A resposta aponta o campo `documentoEditalId`. Se o tipo do ato também for recusado, as duas causas aparecem na resposta, cada uma no seu campo."
       ],
       "comoResolver": [
-        "Confirme o envio do documento e repita a operação. Se o envio não chegou a ser concluído, inicie um novo envio como documento do edital, confirme e use o novo identificador.",
-        "Se o documento já está confirmado e o erro persiste, confira se o identificador é o do\ndocumento certo: um identificador que não existe no processo é recusado por outro\ncódigo\n([`documento_nao_encontrado`](/erros/uniplus.selecao.processo_seletivo.documento_nao_encontrado))."
+        "O arquivo só fica disponível depois que o serviço de verificação o aprova. Enquanto estiver em verificação, aguarde; a reconferência é automática, a cada 10 minutos. Se foi recusado, consulte o motivo no estado do arquivo e envie outro arquivo. Depois da aprovação, repita a operação com o documento aprovado."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",

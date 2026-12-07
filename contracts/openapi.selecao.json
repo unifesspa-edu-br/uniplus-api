@@ -942,6 +942,26 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmacaoDoDocumentoAPublicar"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmacaoDoDocumentoAPublicar"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmacaoDoDocumentoAPublicar"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -1015,6 +1035,16 @@
           },
           "403": {
             "description": "Autenticado, mas sem a autoriza\u00E7\u00E3o exigida pela rota (ex.: a role plataforma-admin).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "O corpo da requisi\u00E7\u00E3o passa do limite de tamanho aceito pela opera\u00E7\u00E3o (uniplus.requisicao.corpo_acima_do_limite). Com o tamanho declarado acima do limite, a recusa vem antes de verificar o acesso e de ler o conte\u00FAdo. Sem tamanho declarado, com o conte\u00FAdo enviado em partes, a leitura \u00E9 interrompida ao passar do limite, e a verifica\u00E7\u00E3o de acesso pode recusar antes disso.",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -16627,6 +16657,18 @@
           }
         }
       },
+      "ConfirmacaoDoDocumentoAPublicar": {
+        "required": [
+          "etag"
+        ],
+        "type": "object",
+        "properties": {
+          "etag": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          }
+        }
+      },
       "ConfirmarEnvioDeDocumentoDaInscricaoRequest": {
         "required": [
           "etag"
@@ -18193,6 +18235,18 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "motivoDaRecusa": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mensagem": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -32051,10 +32105,13 @@
       "StatusArquivoEnviadoCodigo": {
         "enum": [
           "PENDENTE",
-          "CONFIRMADO"
+          "CONFIRMADO",
+          "EM_VERIFICACAO",
+          "RECUSADO",
+          "REENVIO_NECESSARIO"
         ],
         "type": "string",
-        "description": "- \u0060PENDENTE\u0060: Pendente \u2014 O envio ainda n\u00E3o foi confirmado.\n- \u0060CONFIRMADO\u0060: Confirmado \u2014 O conte\u00FAdo do envio foi confirmado."
+        "description": "- \u0060PENDENTE\u0060: Pendente \u2014 O envio ainda n\u00E3o foi confirmado.\n- \u0060CONFIRMADO\u0060: Confirmado \u2014 O conte\u00FAdo do envio foi confirmado.\n- \u0060EM_VERIFICACAO\u0060: Em verifica\u00E7\u00E3o \u2014 O arquivo est\u00E1 em verifica\u00E7\u00E3o.\n- \u0060RECUSADO\u0060: Recusado \u2014 O arquivo foi recusado.\n- \u0060REENVIO_NECESSARIO\u0060: Reenvio necess\u00E1rio \u2014 \u00C9 necess\u00E1rio enviar outro arquivo."
       },
       "StatusBaseLegal": {
         "required": [

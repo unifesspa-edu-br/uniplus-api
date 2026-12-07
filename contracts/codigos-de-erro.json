@@ -1807,16 +1807,6 @@
       "titulo": "Arquivo do modelo não encontrado"
     },
     {
-      "codigo": "uniplus.configuracao.modelo_documento.contem_macro",
-      "status": 422,
-      "titulo": "Arquivo com macro"
-    },
-    {
-      "codigo": "uniplus.configuracao.modelo_documento.conteudo_diverge_do_formato",
-      "status": 422,
-      "titulo": "Conteúdo diferente do formato"
-    },
-    {
       "codigo": "uniplus.configuracao.modelo_documento.descricao_tamanho",
       "status": 422,
       "titulo": "Descrição do modelo muito longa"
@@ -1824,7 +1814,7 @@
     {
       "codigo": "uniplus.configuracao.modelo_documento.formato_ja_existe_no_modelo",
       "status": 409,
-      "titulo": "O modelo já tem arquivo neste formato"
+      "titulo": "Já existe arquivo neste formato confirmado ou em verificação."
     },
     {
       "codigo": "uniplus.configuracao.modelo_documento.formato_nao_aceito",
@@ -1852,11 +1842,6 @@
       "titulo": "Nome do modelo muito longo"
     },
     {
-      "codigo": "uniplus.configuracao.modelo_documento.objeto_nao_encontrado",
-      "status": 422,
-      "titulo": "Arquivo ainda não enviado"
-    },
-    {
       "codigo": "uniplus.configuracao.modelo_documento.sem_arquivo_confirmado",
       "status": 422,
       "titulo": "Modelo sem arquivo confirmado"
@@ -1865,11 +1850,6 @@
       "codigo": "uniplus.configuracao.modelo_documento.status_invalido_para_confirmacao",
       "status": 422,
       "titulo": "Envio não pode ser confirmado"
-    },
-    {
-      "codigo": "uniplus.configuracao.modelo_documento.tamanho_excedido",
-      "status": 422,
-      "titulo": "Arquivo acima do tamanho máximo"
     },
     {
       "codigo": "uniplus.configuracao.modelo_documento.tipo_de_modelo_ativo_nao_muda",
@@ -4279,7 +4259,7 @@
     {
       "codigo": "uniplus.selecao.anexo_do_edital.nao_confirmado",
       "status": 422,
-      "titulo": "Somente um documento confirmado pode ser anexado ao edital"
+      "titulo": "O documento ainda está em verificação ou foi recusado. Aguarde a verificação ou envie outro arquivo."
     },
     {
       "codigo": "uniplus.selecao.anexo_do_edital.nao_encontrado",
@@ -4444,7 +4424,7 @@
     {
       "codigo": "uniplus.selecao.ato_do_processo.documento_nao_confirmado",
       "status": 422,
-      "titulo": "Somente um documento confirmado pode ser referenciado no ato"
+      "titulo": "O documento ainda está em verificação ou foi recusado. Aguarde a verificação ou envie outro arquivo."
     },
     {
       "codigo": "uniplus.selecao.ato_do_processo.documento_nao_encontrado",
@@ -5587,21 +5567,6 @@
       "titulo": "UF do dia não útil não é uma unidade federativa reconhecida"
     },
     {
-      "codigo": "uniplus.selecao.documento_a_publicar.arquivo_vazio",
-      "status": 422,
-      "titulo": "O arquivo enviado está vazio"
-    },
-    {
-      "codigo": "uniplus.selecao.documento_a_publicar.contem_macro",
-      "status": 422,
-      "titulo": "O documento não pode conter macro"
-    },
-    {
-      "codigo": "uniplus.selecao.documento_a_publicar.conteudo_diverge_do_formato",
-      "status": 422,
-      "titulo": "O conteúdo do arquivo não corresponde ao tipo de mídia declarado"
-    },
-    {
       "codigo": "uniplus.selecao.documento_a_publicar.filtro_de_finalidade_invalido",
       "status": 400,
       "titulo": "Finalidade do filtro de documentos a publicar inválida"
@@ -5619,7 +5584,7 @@
     {
       "codigo": "uniplus.selecao.documento_a_publicar.nao_confirmado",
       "status": 422,
-      "titulo": "Documento ainda não confirmado"
+      "titulo": "O documento ainda está em verificação ou foi recusado. Aguarde a verificação ou envie outro arquivo."
     },
     {
       "codigo": "uniplus.selecao.documento_a_publicar.nao_encontrado",
@@ -5632,19 +5597,9 @@
       "titulo": "Nome do arquivo do documento inválido"
     },
     {
-      "codigo": "uniplus.selecao.documento_a_publicar.objeto_nao_encontrado",
-      "status": 422,
-      "titulo": "Arquivo ainda não enviado ao armazenamento ou expirado"
-    },
-    {
       "codigo": "uniplus.selecao.documento_a_publicar.status_invalido_para_confirmacao",
       "status": 422,
       "titulo": "Somente um documento pendente pode ser confirmado"
-    },
-    {
-      "codigo": "uniplus.selecao.documento_a_publicar.tamanho_excedido",
-      "status": 422,
-      "titulo": "Documento excede o tamanho máximo permitido"
     },
     {
       "codigo": "uniplus.selecao.documento_a_publicar.tipo_de_midia_nao_aceito",
@@ -7589,7 +7544,7 @@
     {
       "codigo": "uniplus.selecao.processo_seletivo.documento_nao_confirmado",
       "status": 422,
-      "titulo": "Somente um documento confirmado pode ser referenciado na publicação"
+      "titulo": "O documento ainda está em verificação ou foi recusado. Aguarde a verificação ou envie outro arquivo."
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.documento_nao_encontrado",
