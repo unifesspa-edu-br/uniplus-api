@@ -56,22 +56,18 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
         List<FieldError> aplicacao = [.. formulario.Recusas, .. copia.Recusas];
         IReadOnlySet<string> recusados = DadosRecusadosDaAplicacao.Obter(formulario, aplicacao, contexto);
         RecusasDaCopiaDoModelo conferencia = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), plano.Copia, recusados);
-        IReadOnlyList<FieldError> recusas = RecusasDaCopia(plano, aplicacao, conferencia);
-        // Com vínculo aceito, o processo responde à repetição junto com as demais recusas.
-        bool processoRespondeARepeticao = aplicacao.Count == 0 && conferencia.CodigosRepetidos.Count > 0;
-        if (recusas.Count > 0 && !processoRespondeARepeticao) return Recusar(recusas);
         Result vinculo = ConferirVinculoNovo(contexto, formulario, copia);
-        return vinculo.IsSuccess ? Result<PlanoDaAplicacaoDoModelo>.Success(plano)
-            : Recusar([.. recusas, .. vinculo.Errors.Select(static e => PosicaoNoModelo.NoModelo(e))]);
+        FieldError[] recusas = [.. RecusasDaCopia(plano, aplicacao, conferencia), .. vinculo.Errors.Select(static e => PosicaoNoModelo.NoModelo(e))];
+        return recusas.Length == 0 ? Result<PlanoDaAplicacaoDoModelo>.Success(plano) : Recusar(recusas);
     }
 
     private static IReadOnlyList<FieldError> RecusasDaCopia(
         PlanoDaAplicacaoDoModelo plano, IReadOnlyList<FieldError> aplicacao, RecusasDaCopiaDoModelo conferencia) =>
-        [.. aplicacao, .. conferencia.CodigosRepetidos.Select(plano.Indices.RecusaDoAgregado),
+        [.. aplicacao, .. conferencia.Erros.Select(plano.Indices.RecusaDoAgregado),
             .. conferencia.Citacoes.Select(plano.Indices.RecusaDoAgregado)];
 
     private static Result<PlanoDaAplicacaoDoModelo> Recusar(IReadOnlyList<FieldError> recusas) =>
-        Result<PlanoDaAplicacaoDoModelo>.ValidationFailure([.. recusas.OrderBy(OrdemDaRecusa)]);
+        Result<PlanoDaAplicacaoDoModelo>.ValidationFailure([.. recusas.Distinct().OrderBy(OrdemDaRecusa)]);
 
     private static int OrdemDaRecusa(FieldError recusa) => recusa.Error.Code switch
     {
