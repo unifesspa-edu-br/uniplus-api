@@ -28,10 +28,7 @@ public sealed class ArquivoDoCandidatoStorageService : IArquivoDoCandidatoStorag
 
     public Task<string> GerarUrlLeituraAsync(string chaveDefinitiva, string nomeDeApresentacao, TimeSpan expiracao, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(nomeDeApresentacao);
-
-        // filename* (RFC 5987): o nome percent-encoded não injeta parâmetros no cabeçalho.
-        string disposicao = $"attachment; filename*=UTF-8''{Uri.EscapeDataString(nomeDeApresentacao)}";
+        string disposicao = ContentDispositionParaBaixar.Com(nomeDeApresentacao);
         return _storageService.GerarUrlTemporariaComDisposicaoAsync(_opcoes.BucketDefinitivo, chaveDefinitiva, expiracao, disposicao, cancellationToken);
     }
 
