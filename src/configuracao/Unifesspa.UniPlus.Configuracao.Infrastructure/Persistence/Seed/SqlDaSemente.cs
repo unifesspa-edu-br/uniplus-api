@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 
 using System.Globalization;
-using System.Text;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
@@ -78,14 +77,6 @@ internal static class SqlDaSemente
 
     public static string Momento(DateTimeOffset instante) =>
         $"'{instante.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)}+00'::timestamptz";
-
-    public static string ListaDeTexto(IReadOnlyList<string> itens)
-    {
-        StringBuilder sql = new("ARRAY[");
-        sql.Append(string.Join(", ", itens.Select(Texto)));
-        sql.Append("]::text[]");
-        return sql.ToString();
-    }
 
     private static TermoConsentimento TermoRevisado(TermoDaSemente semente, DeclaracaoDaSemente declaracao)
     {

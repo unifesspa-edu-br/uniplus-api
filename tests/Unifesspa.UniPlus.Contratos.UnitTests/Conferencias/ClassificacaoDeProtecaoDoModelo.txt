@@ -599,7 +599,6 @@ configuracao.dados_do_candidato.codigo: Interno
 configuracao.dados_do_candidato.componente_exibicao: Interno
 configuracao.dados_do_candidato.created_at: Interno
 configuracao.dados_do_candidato.created_by: Pessoal
-configuracao.dados_do_candidato.dependencias: Interno
 configuracao.dados_do_candidato.descricao: Interno
 configuracao.dados_do_candidato.escopo: Interno
 configuracao.dados_do_candidato.fase_de_disponibilidade: Interno

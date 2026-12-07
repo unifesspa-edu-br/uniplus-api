@@ -13,7 +13,6 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Converters;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
-using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
@@ -54,7 +53,6 @@ public sealed class DadoCandidatoConfiguration : IEntityTypeConfiguration<DadoCa
         ConfigurarControle(builder);
         ConfigurarReferenciasPorValor(builder);
         ConfigurarRegrasPadrao(builder);
-        ConfigurarDependencias(builder);
         ConfigurarValoresDeDominio(builder);
         ConfigurarIndice(builder);
         builder.HasData(MaterializarSeed());
@@ -81,7 +79,6 @@ public sealed class DadoCandidatoConfiguration : IEntityTypeConfiguration<DadoCa
         builder.Property(f => f.PontoResolucao).HasComment("Código da fase em que o valor fica disponível.");
         builder.Property(f => f.Binding).HasComment("Vínculo que produz o valor, no formato MECANISMO:REFERENCIA; o mecanismo é CAMPO_FORMULARIO, ATRIBUTO_CANDIDATO, REGRA_DE_CALCULO, CLASSIFICACAO, INTEGRACAO ou RESUMO_DE_GRUPO.");
         builder.Property(f => f.RegrasPadrao).HasComment("Regras de cálculo padrão do dado, em documento JSON.");
-        builder.Property(f => f.Dependencias).HasComment("Códigos dos dados necessários ao cálculo pelo sistema.");
     }
 
     private static void ConfigurarIdentificacao(EntityTypeBuilder<DadoCandidato> builder)
@@ -203,16 +200,6 @@ public sealed class DadoCandidatoConfiguration : IEntityTypeConfiguration<DadoCa
             .IsRequired();
     }
 
-    // Dependências do derivado do sistema (ADR-0136), declaradas pelo seed a partir do mecanismo
-    // que calcula o dado.
-    private static void ConfigurarDependencias(EntityTypeBuilder<DadoCandidato> builder)
-    {
-        builder.Property(f => f.Dependencias)
-            .HasColumnName("dependencias")
-            .HasDefaultValueSql("'{}'::text[]")
-            .IsRequired();
-    }
-
     // Coleção filha (ADR-0116): descrição por valor de um categórico estático.
     // Cascade porque o filho não tem sentido sem o pai (mesmo padrão de
     // AtendimentoEspecializado.Condicoes).
@@ -269,7 +256,6 @@ public sealed class DadoCandidatoConfiguration : IEntityTypeConfiguration<DadoCa
             SemeadoPeloSistema = true,
             Ativo = item.Ativo,
             RegrasPadrao = item.RegrasPadrao ?? (IReadOnlyList<RegraDerivacao>)[],
-            Dependencias = DerivadosDoSistema.Dependencias.GetValueOrDefault(item.Codigo) ?? [],
             CreatedAt = seedCriadoEm,
         });
     }

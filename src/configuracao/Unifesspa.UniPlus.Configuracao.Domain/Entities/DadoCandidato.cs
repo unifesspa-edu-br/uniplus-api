@@ -118,12 +118,6 @@ public sealed class DadoCandidato : EntityBase, IAuditableEntity
     public IReadOnlyList<RegraDerivacao> RegrasPadrao { get; private set; } = [];
 
     /// <summary>
-    /// Os dados de que o derivado do sistema depende (<see cref="DerivadosDoSistema"/>), registrados
-    /// pelo seed; vazio nos demais dados.
-    /// </summary>
-    public IReadOnlyList<string> Dependencias { get; private set; } = [];
-
-    /// <summary>
     /// O dado de membro que o agregado aponta (ADR-0138), ou <see langword="null"/> quando o dado não
     /// é agregado sobre grupo repetível.
     /// </summary>

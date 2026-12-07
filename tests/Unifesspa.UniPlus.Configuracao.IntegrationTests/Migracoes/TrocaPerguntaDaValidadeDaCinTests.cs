@@ -16,7 +16,8 @@ using Unifesspa.UniPlus.Monolito.Persistencia;
 
 public sealed class TrocaPerguntaDaValidadeDaCinTests : IAsyncLifetime, IDisposable
 {
-    private const string Inicial = "20261201171440_Inicial";
+    private const string Anterior = "20261201171440_Inicial";
+    private const string Atual = "20261203001727_TrocaPerguntaDaValidadeDaCin";
     private const string Codigo = "CIN_TEM_DATA_DE_VALIDADE";
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18-alpine").Build();
     private MonolitoDbContext _contexto = null!;
@@ -27,7 +28,7 @@ public sealed class TrocaPerguntaDaValidadeDaCinTests : IAsyncLifetime, IDisposa
         DbContextOptions<MonolitoDbContext> options = new DbContextOptionsBuilder<MonolitoDbContext>().UseNpgsql(_postgres.GetConnectionString()).UseSnakeCaseNamingConvention().Options;
         _contexto = new MonolitoDbContext(options);
         await PreRequisitosDoBanco.AplicarAsync(_contexto);
-        await Migrador.MigrateAsync(Inicial);
+        await Migrador.MigrateAsync(Anterior);
     }
 
     public async Task DisposeAsync()
@@ -43,7 +44,7 @@ public sealed class TrocaPerguntaDaValidadeDaCinTests : IAsyncLifetime, IDisposa
     [Fact]
     public async Task Migrar_SemLinha_InsereDadoSemeado()
     {
-        await Migrador.MigrateAsync();
+        await Migrador.MigrateAsync(Atual);
         (await LerAsync()).Should().Be((Guid.Parse("fa700000-0000-7000-8000-000000000084"), "A CIN tem data de validade", "Se a CIN do candidato tem data de validade impressa.", true, "PENDENTE"));
         (await AntigoAtivoAsync()).Should().BeFalse();
     }
@@ -52,7 +53,7 @@ public sealed class TrocaPerguntaDaValidadeDaCinTests : IAsyncLifetime, IDisposa
     public async Task Migrar_ComMesmosEixos_AdotaEPreservaEdicaoEAprovacao()
     {
         await CriarLinhaAsync("PESSOAL");
-        await Migrador.MigrateAsync();
+        await Migrador.MigrateAsync(Atual);
         (await LerAsync()).Should().Be((Guid.Parse("fa700000-0000-7000-8000-000000000099"), "Nome editado", "Descrição editada", true, "APROVADA"));
         (await AntigoAtivoAsync()).Should().BeFalse();
     }
@@ -61,20 +62,20 @@ public sealed class TrocaPerguntaDaValidadeDaCinTests : IAsyncLifetime, IDisposa
     public async Task Migrar_ComEixoDiferente_FalhaSemGravar()
     {
         await CriarLinhaAsync("SENSIVEL");
-        Func<Task> migrar = () => Migrador.MigrateAsync();
+        Func<Task> migrar = () => Migrador.MigrateAsync(Atual);
         (await migrar.Should().ThrowAsync<PostgresException>()).Which.MessageText.Should().Contain(Codigo);
         (await LerAsync()).Should().Be((Guid.Parse("fa700000-0000-7000-8000-000000000099"), "Nome editado", "Descrição editada", false, "APROVADA"));
         (await AntigoAtivoAsync()).Should().BeTrue();
-        (await _contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(Inicial);
+        (await _contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(Anterior);
     }
 
     [Fact]
     public async Task Migrar_NovamenteAposDown_PreservaDadoInserido()
     {
-        await Migrador.MigrateAsync();
+        await Migrador.MigrateAsync(Atual);
         (Guid Id, string Nome, string Descricao, bool Semeado, string Aprovacao) antes = await LerAsync();
-        await Migrador.MigrateAsync(Inicial);
-        await Migrador.MigrateAsync();
+        await Migrador.MigrateAsync(Anterior);
+        await Migrador.MigrateAsync(Atual);
         (await LerAsync()).Should().Be(antes);
         (await AntigoAtivoAsync()).Should().BeFalse();
     }
@@ -82,9 +83,9 @@ public sealed class TrocaPerguntaDaValidadeDaCinTests : IAsyncLifetime, IDisposa
     [Fact]
     public async Task Reverter_Migracao_ReativaAntigoEMantemNovo()
     {
-        await Migrador.MigrateAsync();
+        await Migrador.MigrateAsync(Atual);
         (Guid Id, string Nome, string Descricao, bool Semeado, string Aprovacao) antes = await LerAsync();
-        await Migrador.MigrateAsync(Inicial);
+        await Migrador.MigrateAsync(Anterior);
         (await AntigoAtivoAsync()).Should().BeTrue();
         (await LerAsync()).Should().Be(antes);
     }
@@ -92,7 +93,7 @@ public sealed class TrocaPerguntaDaValidadeDaCinTests : IAsyncLifetime, IDisposa
     [Fact]
     public async Task Migrar_SemIdade_InsereComDependenciaEProtecaoPendente()
     {
-        await Migrador.MigrateAsync();
+        await Migrador.MigrateAsync(Atual);
         (await LerIdadeAsync()).Should().Be((Guid.Parse("fa700000-0000-7000-8000-000000000085"), "Idade na data do envio", true, "PENDENTE", "DATA_NASCIMENTO"));
     }
 
@@ -100,7 +101,7 @@ public sealed class TrocaPerguntaDaValidadeDaCinTests : IAsyncLifetime, IDisposa
     public async Task Migrar_ComIdadeDeMesmosEixos_AdotaPreservandoDependenciasEAprovacao()
     {
         await CriarIdadeAsync("DATA_NASCIMENTO");
-        await Migrador.MigrateAsync();
+        await Migrador.MigrateAsync(Atual);
         (await LerIdadeAsync()).Should().Be((Guid.Parse("fa700000-0000-7000-8000-000000000098"), "Nome editado", true, "APROVADA", "DATA_NASCIMENTO"));
     }
 
@@ -108,11 +109,11 @@ public sealed class TrocaPerguntaDaValidadeDaCinTests : IAsyncLifetime, IDisposa
     public async Task Migrar_ComDependenciaDaIdadeDiferente_FalhaSemGravar()
     {
         await CriarIdadeAsync("OUTRA_DEPENDENCIA");
-        Func<Task> migrar = () => Migrador.MigrateAsync();
+        Func<Task> migrar = () => Migrador.MigrateAsync(Atual);
         (await migrar.Should().ThrowAsync<PostgresException>()).Which.MessageText.Should().Contain("IDADE_NA_DATA_DO_ENVIO");
         (await LerIdadeAsync()).Should().Be((Guid.Parse("fa700000-0000-7000-8000-000000000098"), "Nome editado", false, "APROVADA", "OUTRA_DEPENDENCIA"));
         (await AntigoAtivoAsync()).Should().BeTrue();
-        (await _contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(Inicial);
+        (await _contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(Anterior);
         (await _contexto.DadosCandidato.AnyAsync(static d => d.Codigo == Codigo)).Should().BeFalse();
     }
 

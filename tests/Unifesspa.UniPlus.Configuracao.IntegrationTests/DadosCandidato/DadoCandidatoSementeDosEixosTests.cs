@@ -326,11 +326,9 @@ public sealed class DadoCandidatoSementeDosEixosTests
         HashSet<string> deMembroDeGrupo = ["MAIOR_IDADE_MEMBRO_FAMILIA", "SEM_RENDA_MEMBRO_FAMILIA", "SOB_GUARDA_MEMBRO_FAMILIA", "PARENTESCO_MEMBRO_FAMILIA",
             "CATEGORIA_RENDA_MEMBRO_FAMILIA", "DATA_NASCIMENTO_MEMBRO_FAMILIA", "RENDA_BRUTA_MENSAL_MEMBRO_FAMILIA", "DECLARA_IRPF_MEMBRO_FAMILIA", "DESEMPREGADO_ULTIMOS_3_MESES_MEMBRO_FAMILIA", "NOME_MEMBRO_FAMILIA", "CPF_MEMBRO_FAMILIA", "IDADE_MEMBRO_FAMILIA"];
 
-        Dictionary<string, string[]> dependencias = DependenciasDosDados();
-
         foreach ((string Codigo, string IdSufixo, TipoDoDado Dominio, OrigemDado Origem, QuantidadeDeValores Cardinalidade, string Binding, string PontoResolucao) esperado in DadosEsperados)
         {
-            ConferirDadoEsperado(dados, esperado, deMembroDeGrupo, dependencias);
+            ConferirDadoEsperado(dados, esperado, deMembroDeGrupo);
         }
     }
 
@@ -338,28 +336,14 @@ public sealed class DadoCandidatoSementeDosEixosTests
     {
         DadoCandidato pergunta = dados.Single(static d => d.Codigo == "CIN_TEM_DATA_DE_VALIDADE");
         (pergunta.Dominio, pergunta.Origem).Should().Be((TipoDoDado.SimOuNao, OrigemDado.Declarado));
-        pergunta.Dependencias.Should().BeEmpty();
         DadoCandidato idade = dados.Single(static d => d.Codigo == "IDADE_NA_DATA_DO_ENVIO");
         (idade.Dominio, idade.Origem).Should().Be((TipoDoDado.Numerico, OrigemDado.Calculado));
-        idade.Dependencias.Should().Equal("DATA_NASCIMENTO");
     }
-
-    private static Dictionary<string, string[]> DependenciasDosDados() => new(StringComparer.Ordinal)
-    {
-        ["FAIXA_ETARIA"] = ["DATA_NASCIMENTO"],
-        ["IDADE_NA_DATA_DO_ENVIO"] = ["DATA_NASCIMENTO"],
-        ["IDADE_MEMBRO_FAMILIA"] = ["DATA_NASCIMENTO_MEMBRO_FAMILIA"],
-        ["MAIOR_IDADE_MEMBRO_FAMILIA"] = ["IDADE_MEMBRO_FAMILIA"],
-        ["MODALIDADE_SEGUNDA_OPCAO"] = ["MODALIDADE"],
-        ["UF_RESIDENCIA"] = ["ENDERECO_RESIDENCIAL"],
-        ["MUNICIPIO_RESIDENCIA"] = ["ENDERECO_RESIDENCIAL"],
-    };
 
     private static void ConferirDadoEsperado(
         List<DadoCandidato> dados,
         (string Codigo, string IdSufixo, TipoDoDado Dominio, OrigemDado Origem, QuantidadeDeValores Cardinalidade, string Binding, string PontoResolucao) esperado,
-        HashSet<string> deMembroDeGrupo,
-        Dictionary<string, string[]> dependencias)
+        HashSet<string> deMembroDeGrupo)
     {
         (string codigo, string idSufixo, TipoDoDado dominio, OrigemDado origem, QuantidadeDeValores cardinalidade, string binding, string pontoResolucao) = esperado;
         DadoCandidato dado = dados.Single(f => f.Codigo == codigo);
@@ -370,6 +354,5 @@ public sealed class DadoCandidatoSementeDosEixosTests
         dado.PontoResolucao.Should().Be(pontoResolucao);
         dado.Binding.Should().Be(binding);
         dado.Escopo.Should().Be(deMembroDeGrupo.Contains(codigo) ? EscopoDado.MembroGrupo : EscopoDado.Candidato);
-        dado.Dependencias.Should().Equal(dependencias.GetValueOrDefault(codigo) ?? []);
     }
 }
