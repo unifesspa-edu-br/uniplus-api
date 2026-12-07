@@ -22,4 +22,17 @@ public sealed class AcervoPublicoOptions
     /// <c>https</c>: um valor ausente ou errado produziria links quebrados em documento publicado.
     /// </summary>
     public string? EnderecoBase { get; init; }
+
+    public Uri EnderecoDe(string chave)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(chave);
+
+        // Lido no uso: em Development a partida admite o endereço ausente, e só quem divulga
+        // um documento no acervo precisa dele.
+        string enderecoBase = EnderecoBase is { Length: > 0 } valor
+            ? valor
+            : throw new InvalidOperationException("AcervoPublico:EnderecoBase não configurado — obrigatório para divulgar o link de documento do acervo.");
+
+        return new Uri($"{enderecoBase.TrimEnd('/')}/{chave.TrimStart('/')}", UriKind.Absolute);
+    }
 }

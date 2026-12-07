@@ -10,13 +10,7 @@ public sealed class AcervoDosModelosService(
     Func<IStorageService> storage, IOptions<StorageOptions> storageOptions,
     IOptions<AcervoPublicoOptions> acervoOptions) : IAcervoDosModelos
 {
-    public Uri EnderecoDe(string chave)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(chave);
-        string endereco = acervoOptions.Value.EnderecoBase is { Length: > 0 } valor
-            ? valor : throw new InvalidOperationException("AcervoPublico:EnderecoBase não configurado.");
-        return new Uri($"{endereco.TrimEnd('/')}/{chave.TrimStart('/')}", UriKind.Absolute);
-    }
+    public Uri EnderecoDe(string chave) => acervoOptions.Value.EnderecoDe(chave);
 
     public async Task CopiarAsync(ArquivoDoModeloDeDocumento arquivo, CancellationToken cancellationToken)
     {

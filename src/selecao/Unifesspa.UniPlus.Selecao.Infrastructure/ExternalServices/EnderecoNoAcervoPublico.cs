@@ -19,16 +19,5 @@ public sealed class EnderecoNoAcervoPublico : IEnderecoNoAcervoPublico
         _opcoes = opcoes;
     }
 
-    public Uri De(string chave)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(chave);
-
-        // Lido no uso: em Development a partida admite o endereço ausente, e só o certame com
-        // documento no acervo precisa dele.
-        string enderecoBase = _opcoes.Value.EnderecoBase is { Length: > 0 } valor
-            ? valor
-            : throw new InvalidOperationException("AcervoPublico:EnderecoBase não configurado — obrigatório para divulgar o link de documento do acervo.");
-
-        return new Uri($"{enderecoBase.TrimEnd('/')}/{chave.TrimStart('/')}", UriKind.Absolute);
-    }
+    public Uri De(string chave) => _opcoes.Value.EnderecoDe(chave);
 }
