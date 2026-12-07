@@ -125,15 +125,16 @@ public sealed class ListarAtosDoProcessoQueryHandlerTests
         AtoDoProcessoDto resultado = (await Consultar()).Value!.Items.Single();
         (resultado.CorrigidaPor?.AtoId.ToString()).Should().Be(existeDivulgacao ? corretor.ToString() : null);
         (resultado.SubstituidaPor?.AtoId.ToString()).Should().Be(existeDivulgacao ? substituto.ToString() : null);
+        (resultado.SubstituidaPor?.DataDoAto).Should().Be(existeDivulgacao ? new DateOnly(2026, 12, 10) : null);
         await _divulgacoes.Received(1).ObterParaLeituraAsync(_processoId, Arg.Any<CancellationToken>());
     }
 
     private CertameDivulgado CriarDivulgacao(Guid atoId, Guid corretor, Guid substituto)
     {
         CertameDivulgado divulgado = TestSupport.CertameDivulgadoDeTeste.Divulgado(_processoId, TestSupport.CertameDivulgadoDeTeste.Projecao(_processoId));
-        divulgado.AbrirEntradaDoAto(new(atoId, 1, "Edital", null, null, null));
-        divulgado.AbrirEntradaDoAto(new(corretor, 2, "Retificação", "2", atoId, null));
-        divulgado.AbrirEntradaDoAto(new(substituto, null, "Resultado", "3", null, atoId));
+        divulgado.AbrirEntradaDoAto(new(atoId, 1, "Edital", null, null, null, new DateOnly(2026, 12, 10)));
+        divulgado.AbrirEntradaDoAto(new(corretor, 2, "Retificação", "2", atoId, null, new DateOnly(2026, 12, 10)));
+        divulgado.AbrirEntradaDoAto(new(substituto, null, "Resultado", "3", null, atoId, new DateOnly(2026, 12, 10)));
         return divulgado;
     }
 

@@ -60,7 +60,7 @@ internal sealed record AtoAvulsoPendenteDeCopiaSemeado(Guid ProcessoId, Guid Ato
     {
         DateTimeOffset agora = DateTimeOffset.UtcNow;
         CertameDivulgado divulgado = CertameDivulgado.Criar(processo.Id, new(1, Guid.CreateVersion7(), new string('a', 64), "teste", "{}", agora), new FacetasDoCertameDivulgado(processo.Identidade.IdentificadorLegivel!.Value.Valor, processo.Identidade.Nome!, "001/2026", ["AC"], agora.AddDays(-1), agora.AddDays(20)));
-        divulgado.AbrirEntradaDoAto(new(atoId, null, "Ato", null, null, null));
+        divulgado.AbrirEntradaDoAto(new(atoId, null, "Ato", null, null, null, new DateOnly(2026, 12, 10)));
 
         return divulgado;
     }

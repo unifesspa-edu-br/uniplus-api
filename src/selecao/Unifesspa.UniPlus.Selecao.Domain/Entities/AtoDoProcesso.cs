@@ -122,7 +122,7 @@ public sealed class AtoDoProcesso : EntityBase
     /// um dado do ato.
     /// </summary>
     public AtoADivulgar ParaDivulgar(int? numeroVersaoCriada) =>
-        new(Id, numeroVersaoCriada, TipoNome, Numero, AtoCorrigidoId, PublicacaoSubstituidaId);
+        new(Id, numeroVersaoCriada, TipoNome, Numero, AtoCorrigidoId, PublicacaoSubstituidaId, DataDoAto);
 
     /// <summary>
     /// Confere o par ato corrigido e motivo da correção, que vem do payload: quem corrige diz o que

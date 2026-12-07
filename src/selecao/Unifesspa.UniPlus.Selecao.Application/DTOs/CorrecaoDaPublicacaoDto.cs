@@ -15,4 +15,5 @@ public sealed record CorrecaoDaPublicacaoDto(
 public sealed record SubstituicaoDaPublicacaoDto(
     [property: Description("Identificador do ato que substituiu esta publicação.")] Guid AtoId,
     [property: Description("Nome do tipo do ato que substituiu a publicação.")] string TipoNome,
-    [property: Description("Número do ato que substituiu a publicação, quando declarado.")] string? Numero);
+    [property: Description("Número do ato que substituiu a publicação, quando declarado.")] string? Numero,
+    [property: Description("Data do ato que substituiu esta publicação.")] DateOnly DataDoAto);

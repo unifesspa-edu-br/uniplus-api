@@ -84,7 +84,7 @@ public sealed class OrdemDeTravasDaCopiaAoAcervoNoHostTests : IClassFixture<Host
             divulgado.InscricoesDe, divulgado.InscricoesAte);
 
         divulgado.Avancar(new(2, outroAto, new string('b', 64), divulgado.VersaoProjecao, divulgado.DocumentoPublico, DateTimeOffset.UtcNow), facetas);
-        divulgado.AbrirEntradaDoAto(new(outroAto, 2, "Ato", null, null, null));
+        divulgado.AbrirEntradaDoAto(new(outroAto, 2, "Ato", null, null, null, new DateOnly(2026, 12, 10)));
 
         await publicacao.Servicos.GetRequiredService<UniPlusDbContext>().SaveChangesAsync();
     }

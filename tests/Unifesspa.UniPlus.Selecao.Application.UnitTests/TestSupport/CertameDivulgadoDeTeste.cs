@@ -26,7 +26,7 @@ internal static class CertameDivulgadoDeTeste
         return divulgado;
     }
 
-    internal static AtoADivulgar Ato(Guid atoId, int? numeroVersao) => new(atoId, numeroVersao, "Ato", null, null, null);
+    internal static AtoADivulgar Ato(Guid atoId, int? numeroVersao) => new(atoId, numeroVersao, "Ato", null, null, null, new DateOnly(2026, 12, 10));
 
     /// <summary>Registra a entrada do ato como a divulgação a grava: pendente, e com endereço se a cópia já ocorreu.</summary>
     internal static void Registrar(CertameDivulgado divulgado, AtoDivulgado edital)
