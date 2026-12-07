@@ -103,7 +103,8 @@ internal sealed partial class ContratoPublicoDoCertameHttp : IContratoPublicoDoC
                 NumeroDoEdital(certame.Periodo),
                 DocumentoPublico(certame.DocumentoEdital?.UrlDownload),
                 dadosPorAto.Documentos,
-                situacao) { RelacoesPorAto = dadosPorAto.Relacoes }
+                situacao)
+            { RelacoesPorAto = dadosPorAto.Relacoes }
             : null;
 
     private static string? NumeroDoEdital(PeriodoDoCertamePayload? periodo) =>

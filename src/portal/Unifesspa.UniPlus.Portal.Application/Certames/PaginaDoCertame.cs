@@ -63,13 +63,13 @@ public sealed record EventoDaLinhaDoTempo(
     public SubstituicaoDoEvento? SubstituidaPor { get; init; }
 }
 
-public enum NaturezaDaCorrecao
+public enum NaturezaDaCorrecaoDoEvento
 {
     Retificacao,
     Errata,
 }
 
-public sealed record CorrecaoDoEvento(Guid AtoId, string Titulo, NaturezaDaCorrecao Natureza, Uri? DocumentoUrl);
+public sealed record CorrecaoDoEvento(Guid AtoId, string Titulo, NaturezaDaCorrecaoDoEvento Natureza, Uri? DocumentoUrl);
 
 public sealed record SubstituicaoDoEvento(Guid AtoId, string Titulo, DateOnly Data, Uri? DocumentoUrl);
 

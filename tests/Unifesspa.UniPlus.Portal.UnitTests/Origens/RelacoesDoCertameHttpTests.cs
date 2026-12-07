@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Portal.UnitTests.Origens;
 
 using AwesomeAssertions;
+
 using Microsoft.Extensions.DependencyInjection;
+
 using Unifesspa.UniPlus.Portal.Application.Certames;
 using Unifesspa.UniPlus.Portal.Application.Certames.Origens;
 
@@ -11,9 +13,9 @@ public sealed class RelacoesDoCertameHttpTests
     private static readonly Guid Posterior = Guid.Parse("0192a000-0000-7000-8000-000000000002");
 
     [Theory(DisplayName = "Leitura reconhece errata e retificação")]
-    [InlineData("ERRATA", NaturezaDaCorrecao.Errata)]
-    [InlineData("RETIFICACAO", NaturezaDaCorrecao.Retificacao)]
-    public async Task Consultar_CorrecaoConhecida_EntregaRelacoes(string codigo, NaturezaDaCorrecao natureza)
+    [InlineData("ERRATA", NaturezaDaCorrecaoDoEvento.Errata)]
+    [InlineData("RETIFICACAO", NaturezaDaCorrecaoDoEvento.Retificacao)]
+    public async Task Consultar_CorrecaoConhecida_EntregaRelacoes(string codigo, NaturezaDaCorrecaoDoEvento natureza)
     {
         string correcao = $$"""{ "atoId": "{{Posterior}}", "tipoNome": "Correção", "numero": "2", "natureza": { "codigo": "{{codigo}}" } }""";
         CertameDaOrigem certame = await Consultar(correcao, Substituicao("2026-12-06"));

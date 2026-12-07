@@ -39,6 +39,6 @@ public sealed record CertameDaOrigem(
 
 public sealed record RelacoesDoAto(CorrecaoDaOrigem? CorrigidaPor, SubstituicaoDaOrigem? SubstituidaPor);
 
-public sealed record CorrecaoDaOrigem(Guid AtoId, string TipoNome, string? Numero, NaturezaDaCorrecao Natureza);
+public sealed record CorrecaoDaOrigem(Guid AtoId, string TipoNome, string? Numero, NaturezaDaCorrecaoDoEvento Natureza);
 
 public sealed record SubstituicaoDaOrigem(Guid AtoId, string TipoNome, string? Numero, DateOnly Data);
