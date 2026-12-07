@@ -43,7 +43,7 @@ public static class FormaDaPagina
     }
 
     public static bool CodigoTemFormaValida(string? codigo) =>
-        codigo is not null && codigo.Length <= CodigoMaxLength && FormatoDoCodigo.TemFormatoValido(codigo);
+        FormatoDoCodigo.TemFormatoValido(codigo, CodigoMaxLength);
 
     private static IEnumerable<FieldError> RecusasDoCodigo(string? codigo)
     {

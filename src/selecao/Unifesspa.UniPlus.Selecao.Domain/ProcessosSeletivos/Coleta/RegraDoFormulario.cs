@@ -8,7 +8,6 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 public sealed record RegraDoFormulario(
     string Caminho, IReadOnlyList<CitacaoDaRegra> Citacoes, string? GrupoProprio, long Posicao, int? OrdemNoGrupo = null)
 {
-    internal IReadOnlyList<string> CodigosNaColeta { get; init; } = [];
     internal string Identidade { get; init; } = string.Empty;
     internal int? IndiceDoGrupo { get; init; }
 
