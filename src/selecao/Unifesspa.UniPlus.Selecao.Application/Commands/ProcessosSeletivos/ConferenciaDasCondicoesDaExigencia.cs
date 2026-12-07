@@ -41,8 +41,7 @@ internal static class ConferenciaDasCondicoesDaExigencia
 
         IReadOnlySet<string> universo = UniversoDaRegraDeDocumento(processo, dados, grupoDaRepeticao);
         recusas.AddRange(Conferidas(linhas, dados, universo));
-        recusas.AddRange(ConferirFaseDoGatilho(linhas.Where(linha => gatilhos.Exists(gatilho => gatilho.Posicao == linha.Posicao)).ToList(),
-            documento, processo, dados, universo));
+        recusas.AddRange(ConferirFaseDoGatilho(linhas, documento, processo, dados, universo));
         return recusas.Count > 0 ? Result<IReadOnlyList<CondicaoGatilho>>.ValidationFailure(recusas)
             : Result<IReadOnlyList<CondicaoGatilho>>.Success([.. gatilhos.Select(static gatilho => gatilho.Condicao)]);
     }
@@ -90,7 +89,7 @@ internal static class ConferenciaDasCondicoesDaExigencia
     // ProcessoSeletivo.RecusaDeFaseDoGatilho. A fase da própria exigência fora do cronograma, e o código do
     // formulário que a fase não responde, são decididos por DefinirDocumentosExigidos; o formulário que falta só é recusado na publicação.
     private static IReadOnlyList<FieldError> ConferirFaseDoGatilho(
-        List<(int Posicao, int Clausula, CondicaoDnf Condicao)> linhas, ItemDocumentoExigidoInput documento,
+        IReadOnlyList<(int Posicao, int Clausula, CondicaoDnf Condicao)> linhas, ItemDocumentoExigidoInput documento,
         ProcessoSeletivo processo, DadosDoGatilho dados, IReadOnlySet<string> universo)
     {
         if (documento.FaseId() is not { } fase) return [];
