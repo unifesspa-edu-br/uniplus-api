@@ -49,8 +49,7 @@ public sealed class CondicaoAtendimentoEspecializado : SoftDeletableEntity, IAud
     /// <summary>
     /// Valida e normaliza código, nome e descrição (os três campos editáveis),
     /// acumulando toda violação independente em vez de parar na primeira — sem
-    /// mutar nada. Existe para o handler validar o payload por inteiro antes de
-    /// qualquer I/O (checagem de unicidade do código, leitura por Id).
+    /// mutar nada. O handler combina essas recusas com as regras do cadastro.
     /// </summary>
     public static Result<(CodigoCondicao Codigo, string Nome, string? Descricao)> ValidarCamposEditaveis(
         string? codigo, string? nome, string? descricao)
@@ -93,10 +92,7 @@ public sealed class CondicaoAtendimentoEspecializado : SoftDeletableEntity, IAud
     /// Verifica se a transição do código atual para <paramref name="novoCodigo"/>
     /// é permitida — recusa apenas quando o código atual é o reservado
     /// <see cref="CodigoCondicao.Pcd"/> e o novo não é (ADR-0067). Não muta o
-    /// agregado; existe para o handler avaliar essa regra logo após o fetch,
-    /// antes da consulta de unicidade (que não faz sentido rodar se a transição
-    /// já é proibida) — a mesma checagem é revalidada dentro de
-    /// <see cref="Atualizar"/> como rede de segurança.
+    /// agregado; a mesma regra é aplicada ao atualizar a condição.
     /// </summary>
     public Result ValidarTransicaoDeCodigo(CodigoCondicao novoCodigo)
     {
@@ -112,29 +108,37 @@ public sealed class CondicaoAtendimentoEspecializado : SoftDeletableEntity, IAud
         return Result.Success();
     }
 
+    /// <summary>Recusa a alteração do código reservado quando o novo código é válido.</summary>
+    public IReadOnlyList<FieldError> RecusasDoCodigoReservado(string? codigo)
+    {
+        Result<CodigoCondicao> aceito = CodigoCondicao.Criar(codigo);
+        if (aceito.IsFailure)
+        {
+            return [];
+        }
+
+        Result transicao = ValidarTransicaoDeCodigo(aceito.Value!);
+        return transicao.IsFailure ? [new FieldError("codigo", transicao.Error!)] : [];
+    }
+
     /// <summary>
-    /// Atualiza os atributos da condição. O <c>Codigo</c> é editável e sua
-    /// unicidade (quando alterado) é responsabilidade do handler — <b>exceto</b>
-    /// quando o código atual é <see cref="CodigoCondicao.Pcd"/>: a condição
-    /// reservada não pode ser renomeada (<see cref="ValidarTransicaoDeCodigo"/>).
-    /// Revalida código, nome e descrição, acumulando toda violação na mesma resposta.
+    /// Atualiza os atributos da condição, reunindo as recusas dos campos e da
+    /// alteração do código reservado PCD. O handler confere a unicidade do código aceito.
     /// </summary>
     public Result Atualizar(string? codigo, string? nome, string? descricao)
     {
         Result<(CodigoCondicao Codigo, string Nome, string? Descricao)> campos =
             ValidarCamposEditaveis(codigo, nome, descricao);
-        if (campos.IsFailure)
+        IReadOnlyList<FieldError> recusas = [.. campos.Errors, .. RecusasDoCodigoReservado(codigo)];
+        if (recusas.Count > 0)
         {
-            return Result.ValidationFailure(campos.Errors);
+            return recusas.Count == 1 && campos.IsSuccess
+                ? Result.Failure(recusas[0].Error)
+                : Result.ValidationFailure(recusas);
         }
 
-        Result transicao = ValidarTransicaoDeCodigo(campos.Value.Codigo);
-        if (transicao.IsSuccess)
-        {
-            AplicarCampos(campos.Value.Codigo, campos.Value.Nome, campos.Value.Descricao);
-        }
-
-        return transicao;
+        AplicarCampos(campos.Value.Codigo, campos.Value.Nome, campos.Value.Descricao);
+        return Result.Success();
     }
 
     private void AplicarCampos(CodigoCondicao codigo, string nome, string? descricao)

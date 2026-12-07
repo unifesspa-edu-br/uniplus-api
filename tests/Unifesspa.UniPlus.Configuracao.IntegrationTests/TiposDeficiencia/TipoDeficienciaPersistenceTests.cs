@@ -67,7 +67,7 @@ public sealed class TipoDeficienciaPersistenceTests
         Func<Task> act = async () => await ctx2.SaveChangesAsync();
 
         // Trava as constantes que o handler usa para traduzir a corrida concorrente
-        // (UniqueConstraintViolation.GetViolatedConstraint/IsCodigoConflict) em
+        // (UniqueConstraintViolation.ConflitoDeUnicidade) em
         // CodigoJaExiste/409: SqlState 23505 + nome do índice único parcial.
         await VerificarViolacaoDeUnicidadeAsync(act, RestricoesDoBanco.TipoDeDeficienciaCodigoAtivos);
     }
@@ -83,7 +83,7 @@ public sealed class TipoDeficienciaPersistenceTests
 
         Func<Task> act = async () => await ctx2.SaveChangesAsync();
 
-        // Mesma trava, agora para IsNomeConflict → NomeJaExiste/409: como a tabela
+        // Mesma trava, agora para a tradução para NomeJaExiste/409: como a tabela
         // tem dois índices únicos parciais, o handler precisa distinguir qual foi
         // violado — devolver CodigoJaExiste aqui mentiria sobre a causa.
         await VerificarViolacaoDeUnicidadeAsync(act, RestricoesDoBanco.TipoDeDeficienciaNomeAtivos);

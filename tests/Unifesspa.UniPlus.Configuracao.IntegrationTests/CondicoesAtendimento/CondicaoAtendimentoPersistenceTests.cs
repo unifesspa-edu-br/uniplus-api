@@ -70,7 +70,7 @@ public sealed class CondicaoAtendimentoPersistenceTests
         Func<Task> act = async () => await ctx2.SaveChangesAsync();
 
         // Trava as constantes que o handler usa para traduzir a corrida concorrente
-        // (UniqueConstraintViolation.GetViolatedConstraint/IsCodigoConflict) em
+        // (UniqueConstraintViolation.ConflitoDeUnicidade) em
         // CodigoJaExiste/409: SqlState 23505 + nome do índice único parcial.
         await ConferirViolacaoDeUnicidade(act);
     }
