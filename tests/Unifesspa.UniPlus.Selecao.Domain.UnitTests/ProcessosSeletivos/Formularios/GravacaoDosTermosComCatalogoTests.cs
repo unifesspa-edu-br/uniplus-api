@@ -99,7 +99,7 @@ public sealed class GravacaoDosTermosComCatalogoTests
         Result resultado = cenario.Processo.DefinirTermosDoFormulario(FormularioDeTeste.FormularioDaInscricao,
             [TermoQueCita("RESULTADO"), TermoQueCita("INEXISTENTE")], Catalogo("RESULTADO", "HABILITACAO"));
         resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(TermoFormularioErrorCodes.CodigoDuplicado,
-            TermoFormularioErrorCodes.OrdemDuplicada);
+            TermoFormularioErrorCodes.OrdemDuplicada, GrafoFormularioErrorCodes.CitaDadoPosterior, GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
     [Fact]
@@ -143,10 +143,26 @@ public sealed class GravacaoDosTermosComCatalogoTests
         CronogramaDeclarado cronograma = new(original.Cronograma.Localidade, original.Cronograma.AlgoritmoContagemPrazo, [cenario.FaseDaInscricao]);
         ConfiguracaoDeclarada configuracao = new(original.Identidade, cronograma, original.Avaliacao, original.Vagas, original.Exigencias, original.Coleta, original.DivulgacaoETaxa);
         Result<MudancaDaConfiguracao> resultado = RegrasDosFormularios.PlanejarTermos(configuracao, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao),
-            [TermoQueCita("RESULTADO"), TermoQueCita("INEXISTENTE", 1)], Catalogo("RESULTADO", "HABILITACAO"), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DosTermosEnviados(["TERMO_0", "TERMO_1"]));
+            [TermoQueCita("RESULTADO"), TermoQueCita("INEXISTENTE", 1)], Catalogo("RESULTADO", "HABILITACAO"), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DosTermosEnviados([TermoQueCita("RESULTADO").Declarado, TermoQueCita("INEXISTENTE", 1).Declarado]));
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
         erro.Field.Should().Be("termos[1].regras.exibicao[0][0].dado");
         erro.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(2, 1)]
+    public void ConferirTermos_CodigoRepetidoECitacaoNaSegundaOcorrencia_ApontaIndiceEnviado(int primeiraOrdem, int segundaOrdem)
+    {
+        ProcessoSeletivo processo = ComHabilitacao();
+        TermoDeclarado primeiro = TermoQueCita("RESULTADO", primeiraOrdem).Declarado with { Codigo = "A" };
+        TermoDeclarado segundo = TermoQueCita("INEXISTENTE", segundaOrdem).Declarado with { Codigo = "A" };
+        TermoDeclarado[] termos = [primeiro, segundo];
+        Result resultado = RegrasDosFormularios.ConferirTermos(processo.Declaracao(), FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao),
+            termos, Catalogo("RESULTADO", "HABILITACAO"), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DosTermosEnviados(termos));
+        resultado.Errors.Should().Contain(e => e.Error.Code == TermoFormularioErrorCodes.CodigoDuplicado);
+        resultado.Errors.Should().ContainSingle(e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoNaoConhecido)
+            .Which.Field.Should().Be("termos[1].regras.exibicao[0][0].dado");
     }
 
     private static CatalogoDosDadosCitados Catalogo(string dado, string fase) =>

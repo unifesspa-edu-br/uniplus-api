@@ -42,7 +42,7 @@ internal static class FormularioDeTeste
         PosicoesEnviadas.DasPaginasEnviadas([.. paginas.Select(static pagina => pagina.Codigo)]);
 
     internal static PosicoesEnviadas PosicoesDosTermos(IEnumerable<TermoExigidoFormulario> termos) =>
-        PosicoesEnviadas.DosTermosEnviados([.. termos.Select(static termo => termo.Codigo)]);
+        PosicoesEnviadas.DosTermosEnviados([.. termos.Select(static termo => termo.Declarado)]);
 
     public const string Secao = "DADOS";
 

@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Coleta;
 
 using static CasosDeCitacaoDosFormularios;
@@ -76,7 +77,7 @@ public sealed class CitacoesNaGravacaoENaPublicacaoTests
         FaseCronograma fase = FaseDeTeste.Criar(1, "INSCRICAO", coletaInscricao: true);
         ColetaDoFormulario coleta = (Coleta() with { Formulario = Coleta().Formulario with { FaseId = fase.Id }, Termos = [new("TERMO", [dado])] }).ComAsRegrasDoGrafo();
         ConhecimentoDosDados conhecimento = Conhecimento(coleta) with { Cronograma = [fase] };
-        PosicoesEnviadas posicoes = PosicoesEnviadas.DosTermosEnviados(["TERMO"]);
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DosTermosEnviados([new TermoDeclarado("TERMO", 0, null, Obrigatoriedade.Sempre)]);
         FieldError gravacao = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosTermos).Single();
         FieldError publicacao = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Single();
         gravacao.Error.Should().Be(publicacao.Error);

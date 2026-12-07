@@ -4,13 +4,14 @@ using System.Globalization;
 
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 public sealed class PosicoesEnviadas
 {
     internal PosicoesEnviadas(
         IReadOnlyList<string> itens, IReadOnlyList<string> grupos,
         IReadOnlyDictionary<string, IReadOnlyList<string>> subitensPorGrupo,
-        IReadOnlyList<string> paginas, IReadOnlyList<string> termos)
+        IReadOnlyList<string> paginas, IReadOnlyList<int> termos)
     {
         ArgumentNullException.ThrowIfNull(itens);
         ArgumentNullException.ThrowIfNull(grupos);
@@ -33,14 +34,15 @@ public sealed class PosicoesEnviadas
     public static PosicoesEnviadas DasPaginasEnviadas(IReadOnlyList<string> paginas) =>
         new([], [], new Dictionary<string, IReadOnlyList<string>>(), paginas, []);
 
-    public static PosicoesEnviadas DosTermosEnviados(IReadOnlyList<string> termos) =>
-        new([], [], new Dictionary<string, IReadOnlyList<string>>(), [], termos);
+    public static PosicoesEnviadas DosTermosEnviados(IReadOnlyList<TermoDeclarado?> termos) =>
+        new([], [], new Dictionary<string, IReadOnlyList<string>>(), [],
+            [.. termos.Select((termo, indice) => (termo, indice)).Where(static par => par.termo is not null).OrderBy(static par => par.termo!.Ordem).Select(static par => par.indice)]);
 
     internal IReadOnlyList<string> Itens { get; }
     internal IReadOnlyList<string> Grupos { get; }
     internal IReadOnlyDictionary<string, IReadOnlyList<string>> SubitensPorGrupo { get; }
     internal IReadOnlyList<string> Paginas { get; }
-    internal IReadOnlyList<string> Termos { get; }
+    internal IReadOnlyList<int> Termos { get; }
 
     internal string? CaminhoEnviado(ColetaDoFormulario coleta, RegraDoFormulario regra)
     {
@@ -52,7 +54,7 @@ public sealed class PosicoesEnviadas
         if (LerPosicao(caminho, "paginas[", out int pagina, out fim))
             return Traduzir(caminho, fim, "paginas", coleta.Secoes.Select(static p => p.Codigo).ToArray(), Paginas, pagina);
         if (LerPosicao(caminho, "termos[", out int termo, out fim))
-            return Traduzir(caminho, fim, "termos", coleta.Termos.Select(static t => t.Codigo).ToArray(), Termos, termo);
+            return termo < Termos.Count ? $"termos[{Termos[termo]}]{caminho[fim..]}" : null;
         return CaminhoDoGrupo(coleta, caminho);
     }
 
