@@ -20,6 +20,31 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.CenarioDaA
 public sealed class AplicacaoDoModeloRecusasDasCitacoesTests
 {
     [Fact]
+    public async Task Aplicar_ExibicaoComValorInvalidoECitacaoPosterior_RetornaAmbasUmaVez()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = ModalidadeNaAplicacaoDoModeloDeTeste.Cenario();
+        DadoColetadoInput item = Item("CERTIFICADO", 0);
+        CondicaoPrecondicaoInput foraDoDominio = new("MODALIDADE", "ALGUM_DE", System.Text.Json.JsonSerializer.SerializeToElement(new[] { "AC_PCD" }));
+        CondicaoPrecondicaoInput posterior = new("QUILOMBOLA", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement(true));
+        item = item with { Regras = item.Regras! with { Exibicao = [[foraDoDominio, posterior]] } };
+        Result<AplicacaoDeModeloDto> resultado = await cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [item, Item("QUILOMBOLA", 1)]));
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("modelo.itens[0].regras.exibicao", PredicadoDnfErrorCodes.ValorForaDoDominio),
+            (null, GrafoFormularioErrorCodes.CitaDadoPosterior));
+    }
+
+    [Fact]
+    public async Task Aplicar_GrupoRecusadoPelaForma_RetornaSomenteRecusasDaLeitura()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = new();
+        GrupoColetadoInput grupo = Composicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0)) with { Ocorrencias = null };
+        Result<AplicacaoDeModeloDto> resultado = await cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [], grupos: [grupo]));
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("modelo.grupos[0].ocorrencias.minimo", "GrupoFormulario.OcorrenciasObrigatorias"),
+            ("modelo.grupos[0].ocorrencias.incluiCandidato", "GrupoFormulario.OcorrenciasObrigatorias"));
+    }
+
+    [Fact]
     public async Task Aplicar_ValorInvalidoDeDadoNaoColetado_AcumulaAsDuasRecusas()
     {
         CenarioDaAplicacaoDoModeloDeFormulario cenario = new();

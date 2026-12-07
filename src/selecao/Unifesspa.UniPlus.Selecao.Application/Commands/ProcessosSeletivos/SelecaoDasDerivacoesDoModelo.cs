@@ -40,7 +40,8 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
 
         return new DerivacoesEscolhidas(
             [.. visitas.Select(static v => v.Copiada).OfType<ConfiguracaoDerivacaoInput>()],
-            [.. visitas.Select(static v => v.Recusa).OfType<FieldError>()]);
+            [.. visitas.Select(static v => v.Recusa).OfType<FieldError>()],
+            [.. visitas.Select(static v => v.CodigoRecusado).OfType<string>()]);
     }
 
     /// <summary>
@@ -66,7 +67,8 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
         List<FieldError> recusas = [.. ResolucaoDasDerivacoes.RecusasPorGrupo(
             resolucoes, (erro, i) => erro with { Field = PosicaoNoModelo.Campo, Origem = aCopiar[i].CodigoDado })];
 
-        return new DerivacoesResolvidas([.. resolucoes.Select(static r => r.Configuracao).OfType<ConfiguracaoDerivacaoDado>()], recusas);
+        return new DerivacoesResolvidas([.. resolucoes.Select(static r => r.Configuracao).OfType<ConfiguracaoDerivacaoDado>()], recusas,
+            [.. resolucoes.Select((r, i) => r.Configuracao is null ? aCopiar[i].CodigoDado : null).OfType<string>()]);
     }
 
     private IEnumerable<Visita> Visitas(
@@ -98,14 +100,14 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
     private Visita Mantida(string codigo, ConfiguracaoDerivacaoDado derivado)
     {
         relatorio.Mantidas.Add(codigo);
-        return new Visita(null, null, CalculadosPelaOfertaDeVagas.Dados.Contains(codigo) ? derivado.DadosCitados : []);
+        return new Visita(null, null, CalculadosPelaOfertaDeVagas.Dados.Contains(codigo) ? derivado.DadosCitados : [], null);
     }
 
     private Visita DoCatalogo(string codigo, IReadOnlyDictionary<string, IReadOnlyList<RegraDerivacao>> regrasPadrao)
     {
         if (processo.OpcoesDeCurso.Numero == 1 && DerivadosDoSistema.CalculadosPorOpcaoDeCurso.Contains(codigo))
         {
-            return Visita.Recusada(SegundaOpcaoNaoOferecida(codigo));
+            return Visita.Recusada(codigo, SegundaOpcaoNaoOferecida(codigo));
         }
 
         return DaOfertaOuDoCatalogo(codigo, regrasPadrao);
@@ -115,7 +117,7 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
     {
         if (string.Equals(codigo, OpcaoPelasCotasDaLei.Dado, StringComparison.Ordinal))
         {
-            return Visita.Recusada(CotaDaLeiNaoOfertada(codigo));
+            return Visita.Recusada(codigo, CotaDaLeiNaoOfertada(codigo));
         }
 
         // A modalidade sem modalidade ofertada: a recusa é a da distribuição de vagas que falta.
@@ -133,13 +135,13 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
 
     private Visita DoAtributo(string codigo) =>
         CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values).ProcessoNaoCalcula(codigo)
-            ? Visita.Recusada(AtributoSemCalculo(codigo))
-            : new Visita(null, null, DerivadosDoSistema.Dependencias.GetValueOrDefault(codigo) ?? []);
+            ? Visita.Recusada(codigo, AtributoSemCalculo(codigo))
+            : new Visita(null, null, DerivadosDoSistema.Dependencias.GetValueOrDefault(codigo) ?? [], null);
 
     private Visita DaRegraPadrao(string codigo, IReadOnlyDictionary<string, IReadOnlyList<RegraDerivacao>> regrasPadrao) =>
         regrasPadrao.TryGetValue(codigo, out IReadOnlyList<RegraDerivacao>? regras)
             ? Copiada(codigo, regras)
-            : Visita.Recusada(DerivadoSemRegraPadrao(codigo));
+            : Visita.Recusada(codigo, DerivadoSemRegraPadrao(codigo));
 
     private Visita Copiada(string codigo, IReadOnlyList<RegraDerivacao> regras)
     {
@@ -147,7 +149,7 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
         return new Visita(
             new ConfiguracaoDerivacaoInput(codigo, [.. regras.Select(static (r, ordem) => new RegraDerivacaoInput(ordem, Quando(r.Quando), r.Contribui))]),
             null,
-            regras.SelectMany(static r => r.DadosCitados));
+            regras.SelectMany(static r => r.DadosCitados), null);
     }
 
     private FieldError CotaDaLeiNaoOfertada(string codigo) => Recusa(
@@ -190,16 +192,16 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
 
     // O que a visita a um derivado citado decidiu: copiá-lo do catálogo, recusá-lo, ou só seguir para os
     // derivados que ele cita.
-    private sealed record Visita(ConfiguracaoDerivacaoInput? Copiada, FieldError? Recusa, IEnumerable<string> Dependencias)
+    private sealed record Visita(ConfiguracaoDerivacaoInput? Copiada, FieldError? Recusa, IEnumerable<string> Dependencias, string? CodigoRecusado)
     {
-        public static Visita Ignorada { get; } = new(null, null, []);
+        public static Visita Ignorada { get; } = new(null, null, [], null);
 
-        public static Visita Recusada(FieldError recusa) => new(null, recusa, []);
+        public static Visita Recusada(string codigo, FieldError recusa) => new(null, recusa, [], codigo);
     }
 }
 
 /// <summary>As derivações a copiar do catálogo e as recusas das que o processo precisa configurar antes.</summary>
-internal sealed record DerivacoesEscolhidas(List<ConfiguracaoDerivacaoInput> ACopiar, List<FieldError> Recusas);
+internal sealed record DerivacoesEscolhidas(List<ConfiguracaoDerivacaoInput> ACopiar, List<FieldError> Recusas, List<string> CodigosRecusados);
 
 /// <summary>As derivações resolvidas contra o universo de dados e as recusas das que não resolvem.</summary>
-internal sealed record DerivacoesResolvidas(List<ConfiguracaoDerivacaoDado> Derivacoes, List<FieldError> Recusas);
+internal sealed record DerivacoesResolvidas(List<ConfiguracaoDerivacaoDado> Derivacoes, List<FieldError> Recusas, List<string> CodigosRecusados);

@@ -110,12 +110,8 @@ public static class DefinirFormularioCommandHandler
         return new FormularioLido(
             paginas.Lidas, itensDaCriacao, erros, consequencia.Value,
             RecusasDoVinculoNovo(processo, contexto, paginas.Lidas, lidosDaCriacao), CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values),
-            DadosRecusados(erros, itensDaCriacao));
+            ResolucaoDosItensNoCatalogo.DadosRecusados(itensDaCriacao is null ? [] : ConjuntoBasicoDaInscricao.Itens, itensDaCriacao ?? [], [], [], erros));
     }
-
-    private static HashSet<string> DadosRecusados(List<FieldError> erros, List<DadoColetado>? itens) =>
-        new HashSet<string>(ResolucaoDosItensNoCatalogo.DadosDesconhecidos(erros)
-            .Concat(itens is null ? [] : ResolucaoDosItensNoCatalogo.CodigosRecusados(ConjuntoBasicoDaInscricao.Itens, itens, [], [])), StringComparer.Ordinal);
 
     private static List<DadoColetado> ResolverItensDaCriacao(ItensLidos lidos, ContextoDoCatalogo contexto, List<FieldError> erros)
     {
@@ -144,8 +140,8 @@ public static class DefinirFormularioCommandHandler
     private static IEnumerable<FieldError> ConferirEstrutura(DefinirFormularioCommand command, FormularioDeclarado declarado, ProcessoSeletivo processo, FormularioLido lido)
     {
         return RegrasDosFormularios
-            .ConferirFormularioComPartesRecusadas(
-                processo.Declaracao(), declarado, command.Titulo, lido.Paginas.ParaAEstrutura, lido.Catalogo, Posicoes(command), (lido.ItensDaCriacao, lido.DadosRecusados));
+            .ConferirFormulario(
+                processo.Declaracao(), declarado, command.Titulo, lido.Paginas.ParaAEstrutura, lido.Catalogo, Posicoes(command), new(lido.ItensDaCriacao ?? [], lido.DadosRecusados));
     }
 
     private static Result Gravar(DefinirFormularioCommand command, FormularioDeclarado declarado, ProcessoSeletivo processo, FormularioLido lido)
