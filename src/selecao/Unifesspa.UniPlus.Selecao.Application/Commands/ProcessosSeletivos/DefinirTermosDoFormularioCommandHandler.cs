@@ -59,7 +59,7 @@ public static class DefinirTermosDoFormularioCommandHandler
     {
         if (command.Termos is not { } termos)
         {
-            return RecusaDaListaAusente();
+            return RecusaDaListaAusente(command.FormularioCodigo, processo);
         }
 
         TermosResolvidosNoCatalogo resolvidos =
@@ -73,10 +73,16 @@ public static class DefinirTermosDoFormularioCommandHandler
     }
 
     /// <summary>A lista de termos é obrigatória, e a vazia os remove; a recusa vem antes de consultar cadastros.</summary>
-    private static Result RecusaDaListaAusente() =>
-        Result.ValidationFailure([new FieldError(
+    private static Result RecusaDaListaAusente(string codigoDoFormulario, ProcessoSeletivo processo)
+    {
+        List<FieldError> recusas = [new FieldError(
             CampoDosTermos,
-            new DomainError(TermoExigidoFormularioErrorCodes.EntradaMalformada, "A lista de termos é obrigatória; a lista vazia remove os termos."))]);
+            new DomainError(TermoExigidoFormularioErrorCodes.EntradaMalformada, "A lista de termos é obrigatória; a lista vazia remove os termos."))];
+        Result<CodigoDoFormulario> codigo = RegrasDosFormularios.CodigoDoCaminho(codigoDoFormulario);
+        if (codigo.IsFailure || processo.FormularioDe(codigo.Value!) is null)
+            recusas.Add(new FieldError(null, RegrasDosFormularios.FormularioNaoEncontrado()));
+        return Result.ValidationFailure(recusas);
+    }
 
     /// <summary>
     /// A forma vem antes das leituras externas; as recusas da forma, do catálogo e da unicidade acumulam no mesmo
@@ -104,7 +110,7 @@ public static class DefinirTermosDoFormularioCommandHandler
     private static Result ConferirRecusas(DefinirTermosDoFormularioCommand command, ProcessoSeletivo processo, TermosResolvidosNoCatalogo resolvidos)
     {
         Result<CodigoDoFormulario> codigo = RegrasDosFormularios.CodigoDoCaminho(command.FormularioCodigo);
-        if (codigo.IsFailure) return Result.ValidationFailure(resolvidos.Erros);
+        if (codigo.IsFailure) return Result.ValidationFailure([.. resolvidos.Erros, .. codigo.Errors]);
         Result conferencia = RegrasDosFormularios.ConferirTermos(processo.Declaracao(), codigo.Value!, resolvidos.Declarados,
             CatalogoDosDadosCitadosDoVivo.De(resolvidos.Contexto.Dados.Values), resolvidos.Posicoes);
         return Result.ValidationFailure([.. resolvidos.Erros, .. conferencia.Errors.Where(recusa =>
