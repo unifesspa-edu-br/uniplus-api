@@ -92,6 +92,15 @@ public sealed class CriacaoDoFormularioComCitacoesTests
     }
 
     [Fact]
+    public void ConferirFormulario_DuasOrdensRepetidas_RecusaCadaOrdemUmaVez()
+    {
+        DadoColetado[] itens = [DadoColetadoDeTeste.Coletando("A", 0).Construir(), DadoColetadoDeTeste.Coletando("B", 0).Construir(),
+            DadoColetadoDeTeste.Coletando("C", 1).Construir(), DadoColetadoDeTeste.Coletando("D", 1).Construir()];
+        Conferir(itens).Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            (null, GrafoFormularioErrorCodes.OrdemDuplicada), (null, GrafoFormularioErrorCodes.OrdemDuplicada));
+    }
+
+    [Fact]
     public void ConferirFormulario_ItensRepetidos_ConfereCitacaoIndependente()
     {
         IReadOnlyList<FieldError> recusas = Conferir([Item("A", 0, "INTEGRACAO"), Item("A", 1, "AUSENTE"), Item("B", 2, "INTEGRACAO")]);

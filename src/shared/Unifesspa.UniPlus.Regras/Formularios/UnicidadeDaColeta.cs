@@ -6,6 +6,7 @@ internal sealed class UnicidadeDaColeta(
     IReadOnlySet<string> conhecidosAntes, IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes)
 {
     private readonly HashSet<int> _ordens = [];
+    private readonly HashSet<int> _ordensRepetidas = [];
     private readonly HashSet<string> _codigosDeGrupo = new(StringComparer.Ordinal);
     private readonly List<FieldError> _recusas = [];
     internal Dictionary<string, ItemDoGrafo> Dados { get; } = new(StringComparer.Ordinal);
@@ -20,7 +21,7 @@ internal sealed class UnicidadeDaColeta(
     private void ConferirItem(ItemDoGrafo item)
     {
         if (!Dados.TryAdd(item.DadoCodigo, item)) RecusarCodigoRepetido(item.DadoCodigo);
-        if (!_ordens.Add(item.Ordem)) _recusas.Add(new(null, OrdemDuplicada(item.Ordem)));
+        if (!_ordens.Add(item.Ordem) && _ordensRepetidas.Add(item.Ordem)) _recusas.Add(new(null, OrdemDuplicada(item.Ordem)));
     }
 
     private void ConferirGrupo(GrupoDoGrafo grupo)
@@ -28,19 +29,23 @@ internal sealed class UnicidadeDaColeta(
         bool novo = _codigosDeGrupo.Add(grupo.Codigo);
         if (Dados.ContainsKey(grupo.Codigo) || derivacoes.ContainsKey(grupo.Codigo)
             || conhecidosAntes.Contains(grupo.Codigo) || !novo) RecusarCodigoRepetido(grupo.Codigo);
-        if (!_ordens.Add(grupo.Ordem)) _recusas.Add(new(null, OrdemDuplicada(grupo.Ordem)));
+        if (!_ordens.Add(grupo.Ordem) && _ordensRepetidas.Add(grupo.Ordem)) _recusas.Add(new(null, OrdemDuplicada(grupo.Ordem)));
         HashSet<int> ordens = [];
-        foreach (ItemDoGrafo subitem in grupo.Subitens) ConferirSubitem(grupo, subitem, ordens);
+        HashSet<int> repetidas = [];
+        foreach (ItemDoGrafo subitem in grupo.Subitens) ConferirSubitem(grupo, subitem, ordens, repetidas);
     }
 
-    private void ConferirSubitem(GrupoDoGrafo grupo, ItemDoGrafo subitem, HashSet<int> ordens)
+    private void ConferirSubitem(GrupoDoGrafo grupo, ItemDoGrafo subitem, HashSet<int> ordens, HashSet<int> repetidas)
     {
         bool novo = Dados.TryAdd(subitem.DadoCodigo, subitem);
         if (_codigosDeGrupo.Contains(subitem.DadoCodigo) || derivacoes.ContainsKey(subitem.DadoCodigo) || !novo)
             RecusarCodigoRepetido(subitem.DadoCodigo);
-        if (!ordens.Add(subitem.Ordem)) _recusas.Add(new(null, new DomainError(GrafoFormularioErrorCodes.OrdemDuplicada,
-            $"A ordem {subitem.Ordem} é usada por mais de um campo do grupo '{grupo.Codigo}' — a ordem dentro do grupo precisa ser total.")));
+        if (!ordens.Add(subitem.Ordem) && repetidas.Add(subitem.Ordem)) _recusas.Add(new(null, new DomainError(GrafoFormularioErrorCodes.OrdemDuplicada,
+            $"A ordem {subitem.Ordem} é usada por mais de um campo {DescricaoDoGrupo(grupo.Codigo)} — altere a ordem para que cada campo tenha uma posição diferente.")));
     }
+
+    private static string DescricaoDoGrupo(string codigo) => FormaDoGrupo.CodigoTemFormaValida(codigo)
+        ? $"do grupo '{codigo}'" : "do grupo desta posição";
 
     private void RecusarCodigoRepetido(string codigo) => _recusas.Add(new(null, DadoDuplicado(codigo), Origem: codigo));
 
@@ -48,5 +53,5 @@ internal sealed class UnicidadeDaColeta(
         new(GrafoFormularioErrorCodes.DadoDuplicado, $"O código '{codigo}' aparece mais de uma vez no formulário, entre dados e grupos.");
 
     private static DomainError OrdemDuplicada(int ordem) =>
-        new(GrafoFormularioErrorCodes.OrdemDuplicada, $"A ordem {ordem} é usada por mais de um item ou grupo — a ordem de coleta precisa ser total.");
+        new(GrafoFormularioErrorCodes.OrdemDuplicada, $"A ordem {ordem} é usada por mais de um item ou grupo — altere a ordem para que cada item ou grupo tenha uma posição diferente.");
 }

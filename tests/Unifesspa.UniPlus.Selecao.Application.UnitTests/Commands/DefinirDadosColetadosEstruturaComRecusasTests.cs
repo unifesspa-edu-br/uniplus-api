@@ -63,11 +63,14 @@ public sealed class DefinirDadosColetadosEstruturaComRecusasTests
         ProcessoSeletivo processo = await ProcessoComDadoEmOutroFormulario();
         const string codigo = "codigo inseguro!";
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), new(processo.Id, PapelDoFormularioDeTeste.IsencaoTaxa.Codigo(),
-            [Item(codigo, 0) with { PaginaCodigo = "INEXISTENTE" }, Item("BAIXA_RENDA", 1)]));
+            [Item(codigo, 0) with { PaginaCodigo = "INEXISTENTE" }, Item("BAIXA_RENDA", 0)]));
         resultado.IsSuccess.Should().BeFalse();
         resultado.Errors.Should().OnlyContain(e => !e.Error.Message.Contains(codigo, StringComparison.Ordinal));
-        resultado.Errors.Should().Contain(e => e.Error.Code == DadoColetadoErrorCodes.DadoDuplicado);
-        resultado.Errors.Should().NotContain(e => e.Error.Code == EstruturaFormularioErrorCodes.ItemForaDeSecao);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("itens[0].dadoCodigo", ItemFormularioErrorCodes.DadoDesconhecido),
+            (null, GrafoFormularioErrorCodes.OrdemDuplicada),
+            ("itens[1].dadoCodigo", DadoColetadoErrorCodes.DadoDuplicado),
+            ("itens[0].paginaCodigo", EstruturaFormularioErrorCodes.ItemForaDeSecao));
     }
 
     [Fact]
@@ -101,6 +104,18 @@ public sealed class DefinirDadosColetadosEstruturaComRecusasTests
         Result resultado = await Gravar(processo, [Item("COR_RACA", 0) with { Ordem = null }, Item("BAIXA_RENDA", 0) with { Ordem = null }]);
         resultado.Errors.Should().NotContain(e => e.Error.Code == GrafoFormularioErrorCodes.OrdemDuplicada
             || e.Error.Code == EstruturaFormularioErrorCodes.ItemForaDaOrdemDasSecoes);
+    }
+
+    [Fact]
+    public async Task Handle_DuasOrdensRepetidas_RecusaCadaOrdem()
+    {
+        ProcessoSeletivo processo = ProcessoEmRascunho();
+        Result resultado = await Gravar(processo, [Item("COR_RACA", 0), Item("BAIXA_RENDA", 0), Item("NOME_SOCIAL", 1), Item("NOME", 1)]);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("itens[0].apresentacao.tipoDeCampo", ItemFormularioErrorCodes.TipoDeCampoIncoerenteComDominio),
+            ("itens[2].apresentacao.tipoDeCampo", ItemFormularioErrorCodes.TipoDeCampoIncoerenteComDominio),
+            ("itens[3].apresentacao.tipoDeCampo", ItemFormularioErrorCodes.TipoDeCampoIncoerenteComDominio),
+            (null, GrafoFormularioErrorCodes.OrdemDuplicada), (null, GrafoFormularioErrorCodes.OrdemDuplicada));
     }
 
 }

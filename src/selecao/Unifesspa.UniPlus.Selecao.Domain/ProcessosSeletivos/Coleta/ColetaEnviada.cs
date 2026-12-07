@@ -23,10 +23,10 @@ internal sealed record ColetaEnviada(IReadOnlyList<ItemEnviado> Itens, IReadOnly
         [.. grupos.Select(static grupo => grupo.ParaGrafo())];
 
     internal IReadOnlyList<ItemDoGrafo> ItensComOrdemLida() =>
-        [.. Itens.Where(static i => i.Ordem.HasValue && FormaDoItem.CodigoPodeSerRepetidoNaMensagem(i.DadoCodigo)).Select(ParaGrafo)];
+        [.. Itens.Where(static i => i.Ordem.HasValue).Select(ParaGrafo)];
 
     internal IReadOnlyList<GrupoDoGrafo> GruposComOrdemLida() =>
-        [.. Grupos.Where(static g => g.Ordem.HasValue && FormaDoGrupo.CodigoTemFormaValida(g.Codigo)).Select(ParaGrafo)];
+        [.. Grupos.Where(static g => g.Ordem.HasValue).Select(ParaGrafo)];
 
     internal IReadOnlyList<ItemDoGrafo> TodosOsItensParaGrafo() => [.. Itens.Select(ParaGrafo)];
 
@@ -38,7 +38,7 @@ internal sealed record ColetaEnviada(IReadOnlyList<ItemEnviado> Itens, IReadOnly
         [.. grupo.Campos.Select(ParaGrafo)]);
 
     private static GrupoDoGrafo ParaGrafo(GrupoEnviado grupo) => new(grupo.Codigo, grupo.Ordem!.Value, grupo.PaginaCodigo, [],
-        [.. grupo.Campos.Where(static c => c.Ordem.HasValue && FormaDoItem.CodigoPodeSerRepetidoNaMensagem(c.DadoCodigo)).Select(ParaGrafo)]);
+        [.. grupo.Campos.Where(static c => c.Ordem.HasValue).Select(ParaGrafo)]);
 
     internal IEnumerable<string> CodigosDosItens() => Itens.Select(static i => i.DadoCodigo)
         .Concat(Grupos.SelectMany(static g => g.Campos.Select(static c => c.DadoCodigo)))
@@ -47,8 +47,8 @@ internal sealed record ColetaEnviada(IReadOnlyList<ItemEnviado> Itens, IReadOnly
     internal IEnumerable<string> CodigosDosGrupos() => Grupos.Select(static g => g.Codigo).Where(FormaDoGrupo.CodigoTemFormaValida);
 
     internal IReadOnlyList<ItemEstrutura> ParaEstrutura() =>
-        [.. Itens.Select(static i => new ItemEstrutura(i.DadoCodigo, i.Ordem, FormaDoItem.CodigoPodeSerRepetidoNaMensagem(i.DadoCodigo) ? i.PaginaCodigo : null)),
-         .. Grupos.Select(static g => new ItemEstrutura(g.Codigo, g.Ordem, FormaDoGrupo.CodigoTemFormaValida(g.Codigo) ? g.PaginaCodigo : null))];
+        [.. Itens.Select(static i => new ItemEstrutura(i.DadoCodigo, i.Ordem, i.PaginaCodigo)),
+         .. Grupos.Select(static g => new ItemEstrutura(g.Codigo, g.Ordem, g.PaginaCodigo))];
 
     internal IReadOnlyList<Impedimento?> Impedimentos() => [.. Itens.Select(static i => i.Impedimento)];
 }

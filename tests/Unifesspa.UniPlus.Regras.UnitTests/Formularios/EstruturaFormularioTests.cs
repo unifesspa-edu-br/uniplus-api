@@ -192,4 +192,27 @@ public sealed class EstruturaFormularioTests
             .Should().BeEmpty();
     }
 
+    [Fact]
+    public void ValidarItens_SecaoDesconhecidaEDuasInversoes_AcumulaRecusas()
+    {
+        PaginaEstrutura[] paginas = [Secao("A", 0), Secao("B", 1)];
+        ItemEstrutura[] itens = [new("X", 0, "B"), new("Y", 1, "A"), new("Z", 2, "OUTRA"), new("W", 3, "B"), new("V", 4, "A")];
+        EstruturaFormulario.ValidarItens(paginas, itens).Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("itens[2].paginaCodigo", EstruturaFormularioErrorCodes.ItemForaDeSecao),
+            ("itens", EstruturaFormularioErrorCodes.ItemForaDaOrdemDasSecoes),
+            ("itens", EstruturaFormularioErrorCodes.ItemForaDaOrdemDasSecoes));
+    }
+
+    [Fact]
+    public void ValidarItens_CodigoInvalido_NaoRepeteTextoNasRecusas()
+    {
+        PaginaEstrutura[] paginas = [Secao("A", 0), Secao("B", 1)];
+        ItemEstrutura[] itens = [new("ruim!", 0, "B"), new("OK", 1, "A"), new("ruim!", 2, "OUTRA")];
+        IReadOnlyList<FieldError> recusas = EstruturaFormulario.ValidarItens(paginas, itens);
+        recusas.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("itens[2].paginaCodigo", EstruturaFormularioErrorCodes.ItemForaDeSecao),
+            ("itens", EstruturaFormularioErrorCodes.ItemForaDaOrdemDasSecoes));
+        recusas.Should().OnlyContain(static e => !e.Error.Message.Contains("ruim!", StringComparison.Ordinal));
+    }
+
 }
