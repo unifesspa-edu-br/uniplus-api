@@ -19,6 +19,17 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class GravacaoDosTermosComRecusasJuntasTests
 {
+    private static readonly (string?, string)[] RecusasCompletas = [
+        ("termos[0].codigo", TermoFormularioErrorCodes.CodigoFormatoInvalido),
+        ("termos[1].ordem", TermoFormularioErrorCodes.OrdemInvalida),
+        ("termos[0].regras.exibicao[0][0].operador", PredicadoDnfErrorCodes.OperadorIncompativelComDominio),
+        ("termos[1].termo.versaoId", TermoExigidoFormularioErrorCodes.VersaoNaoEncontrada),
+        ("termos[1].regras", VinculoCatalogoErrorCodes.ValorDesativado),
+        ("termos[2].ordem", TermoFormularioErrorCodes.OrdemDuplicada),
+        ("termos[3].codigo", TermoFormularioErrorCodes.CodigoDuplicado),
+        ("termos[3].ordem", TermoFormularioErrorCodes.OrdemDuplicada),
+        (null, FormularioProcessoErrorCodes.NaoEncontrado)];
+
     [Fact]
     public async Task Handle_FormularioInexistenteSemOutraRecusa_MantemCodigo()
     {
@@ -45,7 +56,7 @@ public sealed class GravacaoDosTermosComRecusasJuntasTests
         Result resultado = await GravarNoCenarioAsync(cenario, "INEXISTENTE", [primeiro, termo with { Ordem = 1 }]);
         resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].ordem");
         resultado.Errors.Should().Contain(erro => erro.Field == "termos[1].regras" && erro.Error.Code == VinculoCatalogoErrorCodes.ValorDesativado);
-        resultado.Errors.Should().NotContain(erro => erro.Field == "termos[0].regras" && erro.Error.Code == VinculoCatalogoErrorCodes.ValorDesativado);
+        resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].regras" && erro.Error.Code == VinculoCatalogoErrorCodes.ValorDesativado);
     }
 
     [Fact]
@@ -53,8 +64,8 @@ public sealed class GravacaoDosTermosComRecusasJuntasTests
     {
         CenarioDaAplicacaoDoModeloDeFormulario cenario = CenarioDosTermosDaConvocacao.Cenario();
         TermoExigidoInput termo = TermoComValorDesativado(cenario);
-        Result resultado = await GravarNoCenarioAsync(cenario, "INEXISTENTE", [termo with { Ordem = null }, termo with { Codigo = "OUTRO", Ordem = 1 }]);
-        resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].ordem");
+        Result resultado = await GravarNoCenarioAsync(cenario, "INEXISTENTE", [termo with { Regras = termo.Regras! with { Obrigatoriedade = null } }, termo with { Codigo = "OUTRO", Ordem = 1 }]);
+        resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].regras.obrigatoriedade");
         resultado.Errors.Should().ContainSingle(erro => erro.Error.Code == VinculoCatalogoErrorCodes.ValorDesativado)
             .Which.Field.Should().Be("termos[1].regras");
     }
@@ -79,6 +90,64 @@ public sealed class GravacaoDosTermosComRecusasJuntasTests
         Result resultado = await GravarNoCenarioAsync(cenario, "INSCRICAO", [termo]);
         resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].regras.exibicao[0][0].operador");
         resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].regras.exibicao[0][0].dado" && erro.Error.Code == GrafoFormularioErrorCodes.CitaDadoPosterior);
+    }
+
+    [Fact]
+    public async Task Handle_CodigoInvalidoEOperadorIncompativel_RecusaAmbos()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = CenarioDosTermosDaConvocacao.Cenario();
+        TermoExigidoInput termo = ComCondicao(TermoPosterior(cenario), "MODALIDADE_CONVOCACAO", "MAIOR_IGUAL", "AC") with { Codigo = "inválido" };
+        Result resultado = await GravarNoCenarioAsync(cenario, "INEXISTENTE", [termo]);
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("termos[0].codigo", TermoFormularioErrorCodes.CodigoFormatoInvalido),
+            ("termos[0].regras.exibicao[0][0].operador", PredicadoDnfErrorCodes.OperadorIncompativelComDominio),
+            (null, FormularioProcessoErrorCodes.NaoEncontrado));
+    }
+
+    [Fact]
+    public async Task Handle_CodigoInvalidoECitacaoPosterior_NaoConfereCitacao()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = CenarioDosTermosDaConvocacao.Cenario();
+        TermoExigidoInput termo = TermoPosterior(cenario) with { Codigo = "inválido" };
+        FormularioDeTeste.GarantirFormulario(cenario.Processo, PapelDoFormularioDeTeste.Inscricao);
+        Result resultado = await GravarNoCenarioAsync(cenario, "INSCRICAO", [termo]);
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("termos[0].codigo", TermoFormularioErrorCodes.CodigoFormatoInvalido));
+    }
+
+    [Fact]
+    public async Task Handle_OrdemRepetidaEVersaoInexistente_RecusaAmbas()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = CenarioDosTermosDaConvocacao.Cenario();
+        TermoExigidoInput termo = TermoPosterior(cenario);
+        Result resultado = await GravarNoCenarioAsync(cenario, "INEXISTENTE", [termo, termo with { Codigo = "OUTRO", Termo = null }]);
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("termos[1].termo.versaoId", TermoExigidoFormularioErrorCodes.VersaoNaoEncontrada),
+            ("termos[1].ordem", TermoFormularioErrorCodes.OrdemDuplicada),
+            (null, FormularioProcessoErrorCodes.NaoEncontrado));
+    }
+
+    [Fact]
+    public async Task Handle_OrdemInvalidaEValorDesativadoNoMesmoTermo_RecusaAmbos()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = CenarioDosTermosDaConvocacao.Cenario();
+        TermoExigidoInput termo = TermoComValorDesativado(cenario) with { Ordem = -1 };
+        Result resultado = await GravarNoCenarioAsync(cenario, "INEXISTENTE", [termo]);
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("termos[0].ordem", TermoFormularioErrorCodes.OrdemInvalida),
+            ("termos[0].regras", VinculoCatalogoErrorCodes.ValorDesativado),
+            (null, FormularioProcessoErrorCodes.NaoEncontrado));
+    }
+
+    [Fact]
+    public async Task Handle_TodasAsRecusasDaGravacao_DevolveSequenciaCompleta()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = CenarioDosTermosDaConvocacao.Cenario();
+        TermoExigidoInput termo = TermoPosterior(cenario);
+        TermoExigidoInput invalido = ComCondicao(termo, "MODALIDADE_CONVOCACAO", "MAIOR_IGUAL", "AC") with { Codigo = "inválido" };
+        TermoExigidoInput desativado = ComCondicao(termo, "COR_RACA", "IGUAL", "AMARELA") with { Codigo = "OUTRO", Ordem = -1, Termo = null };
+        Result resultado = await GravarNoCenarioAsync(cenario, "INEXISTENTE", [invalido, desativado, termo, termo]);
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(RecusasCompletas);
     }
 
     private static TermoExigidoInput TermoPosterior(CenarioDaAplicacaoDoModeloDeFormulario cenario) =>
