@@ -30,11 +30,8 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
 {
     private readonly RelatorioDaAplicacaoDoModelo _relatorio = new();
 
-    public async Task<Result<PlanoDaAplicacaoDoModelo>> PlanejarAsync(CancellationToken cancellationToken)
+    public async Task<Result<PlanoDaAplicacaoDoModelo>> PlanejarAsync(ContextoDoCatalogo contexto, CancellationToken cancellationToken)
     {
-        IReadOnlyList<DadoCandidatoView> catalogo = await cadastros.Dados.ListarAsync(cancellationToken).ConfigureAwait(false);
-        IReadOnlyDictionary<string, string> descricoes = await DescricoesDasModalidades.LerAsync(cadastros.Modalidades, cancellationToken).ConfigureAwait(false);
-        ContextoDoCatalogo contexto = PrepararCatalogoParaAplicacao(catalogo, descricoes);
         ConteudoDoModeloInput conteudo = modelo.Conteudo;
         FormularioSelecionado formulario = new SelecaoDoFormularioDoModelo(processo, formularioDoProcesso, contexto, _relatorio).Copiar(conteudo);
         TermosSelecionados termos = await new SelecaoDosTermosDoModelo(cadastros.Termos, _relatorio)
@@ -42,12 +39,6 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
 
         PartesResolvidas copia = await ResolverAsync(contexto, conteudo, formulario, termos, cancellationToken).ConfigureAwait(false);
         return Concluir(contexto, conteudo, formulario, termos, copia);
-    }
-
-    private ContextoDoCatalogo PrepararCatalogoParaAplicacao(IReadOnlyList<DadoCandidatoView> catalogo, IReadOnlyDictionary<string, string> descricoes)
-    {
-        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, catalogo, descricoes);
-        return processo.DistribuicaoVagas.Count == 0 ? contexto.ComModalidadesSemConferenciaDeValor() : contexto;
     }
 
     private Result<PlanoDaAplicacaoDoModelo> Concluir(ContextoDoCatalogo contexto, ConteudoDoModeloInput conteudo,
@@ -156,8 +147,7 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
                 copia.Termos), copia.Derivacoes, new ModeloDeOrigem(modelo.Id, modelo.Codigo, modelo.Nome))
             { CatalogoDosDados = CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values) },
             IndicesDaCopia(formulario, termos, copia),
-            _relatorio,
-            contexto);
+            _relatorio);
 
     private static IndicesNoModelo IndicesDaCopia(FormularioSelecionado formulario, TermosSelecionados termos, PartesResolvidas copia) =>
         new(
