@@ -42,16 +42,6 @@ internal sealed record ConfiguracaoDoItem(TipoDeCampo TipoDeCampo, Obrigatorieda
         new(tipoDeCampo, regras.Obrigatoriedade!, [.. regras.Restricoes.OfType<RestricaoValor>()], regras.Impedimento);
 }
 
-/// <summary>A exibição e a obrigatoriedade lidas de um grupo, com as recusas da leitura; a parte recusada fica ausente.</summary>
-internal sealed record RegrasLidasDoGrupo(PredicadoDnf? Exibicao, Obrigatoriedade? Obrigatoriedade, IReadOnlyList<FieldError> Erros)
-{
-    /// <summary>As regras do grupo; nulas quando alguma parte foi recusada.</summary>
-    public ExibicaoEObrigatoriedade? Configuracao => Erros.Count == 0 ? ParaAConferenciaDaForma : null;
-
-    /// <summary>As regras lidas, com <c>Nunca</c> no lugar da obrigatoriedade recusada, para a forma do grupo ser conferida mesmo assim.</summary>
-    public ExibicaoEObrigatoriedade ParaAConferenciaDaForma => ExibicaoEObrigatoriedade.ParaConferirAForma(Exibicao, Obrigatoriedade);
-}
-
 /// <summary>
 /// Um grupo lido pela forma, sem leitura externa: as ocorrências, nulas quando a leitura delas foi recusada, as regras
 /// dele, se a forma inteira foi aceita, os campos lidos como os itens e todas as recusas da leitura, as do grupo e as dos
@@ -60,13 +50,13 @@ internal sealed record RegrasLidasDoGrupo(PredicadoDnf? Exibicao, Obrigatoriedad
 internal sealed record GrupoLido(
     GrupoColetadoInput Entrada,
     OcorrenciasDoGrupo? Ocorrencias,
-    RegrasLidasDoGrupo Regras,
+    ExibicaoEObrigatoriedadeLidas Regras,
     bool FormaValida,
     ItensLidos Campos,
     IReadOnlyList<FieldError> Erros)
 {
     /// <summary>As regras do grupo, se a leitura delas foi aceita.</summary>
-    public ExibicaoEObrigatoriedade? Configuracao => Regras.Configuracao;
+    public ExibicaoEObrigatoriedade? Configuracao => Regras.Completas;
 }
 
 /// <summary>Os grupos lidos pela forma, com as recusas da leitura de todos.</summary>
@@ -171,7 +161,7 @@ internal static class LeituraDosItensDoFormulario
     private static GrupoLido LerGrupo(GrupoColetadoInput input, ContextoDoCatalogo contexto, string caminho)
     {
         OcorrenciasLidasDoGrupo ocorrencias = OcorrenciasLidasDoGrupo.Ler(input.Ocorrencias);
-        RegrasLidasDoGrupo regras = LerRegrasDoGrupo(input, caminho);
+        ExibicaoEObrigatoriedadeLidas regras = LerRegrasDoGrupo(input, caminho);
         ItensLidos campos = Ler(input.Subitens ?? [], contexto, $"{caminho}.subitens");
         List<FieldError> erros = [.. NoCaminho(ocorrencias.Recusas, caminho), .. regras.Erros, .. RecusasDaFormaDoGrupo(input, ocorrencias, regras, campos, caminho)];
         return new GrupoLido(input, ocorrencias.Declaradas, regras, erros.Count == 0, campos, [.. erros, .. campos.Erros]);
@@ -180,10 +170,10 @@ internal static class LeituraDosItensDoFormulario
     // A identificação da ocorrência do candidato depende da inclusão declarada, do mínimo quando declarado e da
     // forma lida dos campos; as recusas são acumuladas na mesma resposta (ADR-0125).
     private static IEnumerable<FieldError> RecusasDaFormaDoGrupo(
-        GrupoColetadoInput input, OcorrenciasLidasDoGrupo ocorrencias, RegrasLidasDoGrupo regras, ItensLidos campos, string caminho) =>
+        GrupoColetadoInput input, OcorrenciasLidasDoGrupo ocorrencias, ExibicaoEObrigatoriedadeLidas regras, ItensLidos campos, string caminho) =>
         NoCaminho(FormaDoGrupoNaEntrada.Conferir(input, ocorrencias, regras.Exibicao, regras.Obrigatoriedade, CamposDoMembro(input, campos)), caminho);
 
-    private static RegrasLidasDoGrupo LerRegrasDoGrupo(GrupoColetadoInput input, string caminho)
+    private static ExibicaoEObrigatoriedadeLidas LerRegrasDoGrupo(GrupoColetadoInput input, string caminho)
     {
         string caminhoDasRegras = $"{caminho}.{GrupoColetadoInput.CaminhoDasRegras}";
         Result<PredicadoDnf?> exibicao = EntradaDeRegras.Predicado(input.Regras?.Exibicao);
@@ -191,7 +181,7 @@ internal static class LeituraDosItensDoFormulario
         Obrigatoriedade? obrigatoriedade = ConferirObrigatoriedade(
             input.Regras?.Obrigatoriedade?.Tipo, input.Regras?.Obrigatoriedade?.Predicado,
             $"{caminhoDasRegras}.obrigatoriedade", $"{caminhoDasRegras}.obrigatoriedade.predicado", erros);
-        return new RegrasLidasDoGrupo(exibicao.IsSuccess ? exibicao.Value : null, obrigatoriedade, erros);
+        return new ExibicaoEObrigatoriedadeLidas(exibicao.IsSuccess ? exibicao.Value : null, obrigatoriedade?.Predicado, obrigatoriedade, erros);
     }
 
     private static IEnumerable<FieldError> NoCaminho(IEnumerable<FieldError> erros, string caminho) =>

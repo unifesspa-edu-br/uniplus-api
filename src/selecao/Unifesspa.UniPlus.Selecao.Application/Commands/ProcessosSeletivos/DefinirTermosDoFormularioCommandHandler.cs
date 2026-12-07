@@ -111,7 +111,7 @@ public static class DefinirTermosDoFormularioCommandHandler
         IReadOnlyList<TermoDeclarado?> declarados = EscritaDosTermos.DeclaradosComLacunas(lidos);
         IReadOnlyList<FieldError> vinculos = ConferenciaDeVinculoNovo.ConferirNosCampos(
             contexto.Dados, ReferenciasVivas.Vinculos(processo.Declaracao()), lidos.VinculosPorTermo());
-        return new TermosResolvidosNoCatalogo(contexto, termos, [.. declarados.OfType<TermoDeclarado>()], PosicoesEnviadas.DosTermosEnviados(declarados), erros, vinculos);
+        return new TermosResolvidosNoCatalogo(contexto, termos, [.. declarados.OfType<TermoDeclarado>()], PosicoesEnviadas.DosTermosEnviados(declarados), erros, vinculos, EscritaDosTermos.NaoDeclarados(lidos));
     }
 
     private static Result ConferirRecusas(DefinirTermosDoFormularioCommand command, ProcessoSeletivo processo, TermosResolvidosNoCatalogo resolvidos)
@@ -122,7 +122,7 @@ public static class DefinirTermosDoFormularioCommandHandler
         if (codigo.IsFailure) return Result.ValidationFailure([.. leitura, .. resolvidos.Vinculos, .. unicidade, .. codigo.Errors]);
         IReadOnlySet<string> dadosNaoJulgados = ResolucaoDosItensNoCatalogo.DadosRecusados([], [], [], [], resolvidos.Erros);
         Result conferencia = RegrasDosFormularios.ConferirTermos(processo.Declaracao(), codigo.Value!, resolvidos.Declarados,
-            CatalogoDosDadosCitadosDoVivo.De(resolvidos.Contexto.Dados.Values), resolvidos.Posicoes, dadosNaoJulgados);
+            CatalogoDosDadosCitadosDoVivo.De(resolvidos.Contexto.Dados.Values), resolvidos.Posicoes, dadosNaoJulgados, resolvidos.NaoDeclarados);
         return Result.ValidationFailure([.. leitura, .. resolvidos.Vinculos, .. unicidade, .. conferencia.Errors.Where(static recusa => !RecusaDeUnicidade(recusa))]);
     }
 
@@ -153,5 +153,5 @@ public static class DefinirTermosDoFormularioCommandHandler
     }
 
     /// <summary>Os termos resolvidos contra o catálogo, o contexto que os conferiu e as recusas de toda a leitura.</summary>
-    private sealed record TermosResolvidosNoCatalogo(ContextoDoCatalogo Contexto, List<TermoExigidoFormulario> Termos, IReadOnlyList<TermoDeclarado> Declarados, PosicoesEnviadas Posicoes, List<FieldError> Erros, IReadOnlyList<FieldError> Vinculos);
+    private sealed record TermosResolvidosNoCatalogo(ContextoDoCatalogo Contexto, List<TermoExigidoFormulario> Termos, IReadOnlyList<TermoDeclarado> Declarados, PosicoesEnviadas Posicoes, List<FieldError> Erros, IReadOnlyList<FieldError> Vinculos, IReadOnlyList<RegrasDoTermoNaoDeclarado> NaoDeclarados);
 }

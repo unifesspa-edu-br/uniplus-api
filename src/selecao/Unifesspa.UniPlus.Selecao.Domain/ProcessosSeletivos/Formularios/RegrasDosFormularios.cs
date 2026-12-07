@@ -209,7 +209,8 @@ public static class RegrasDosFormularios
     }
 
     public static Result ConferirTermos(ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo,
-        IReadOnlyList<TermoDeclarado> termos, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes, IReadOnlySet<string> dadosNaoJulgados)
+        IReadOnlyList<TermoDeclarado> termos, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes, IReadOnlySet<string> dadosNaoJulgados,
+        IReadOnlyList<RegrasDoTermoNaoDeclarado>? termosNaoDeclarados = null)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(codigo);
@@ -218,7 +219,7 @@ public static class RegrasDosFormularios
         if (configuracao.Coleta.FormularioDe(codigo) is not { } formulario) return Result.Failure(FormularioNaoEncontrado());
         List<FieldError> erros = UnicidadeDosTermos(termos);
         MudancaDaConfiguracao mudanca = new() { TermosExigidos = Troca.Substituindo(configuracao.Coleta.TermosDo(formulario), [.. termos.Select(TermoExigidoFormulario.Proposto)]) };
-        erros.AddRange(ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, catalogo, GravacaoNoFormulario.DosTermos(formulario, posicoes) with { DadosNaoJulgados = dadosNaoJulgados }));
+        erros.AddRange(ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, catalogo, GravacaoNoFormulario.DosTermos(formulario, posicoes) with { DadosNaoJulgados = dadosNaoJulgados, TermosNaoDeclarados = termosNaoDeclarados ?? [] }));
         return erros.Count > 0 ? Result.ValidationFailure(erros) : Result.Success();
     }
 
