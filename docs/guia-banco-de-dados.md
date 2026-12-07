@@ -237,6 +237,8 @@ Extensões, funções, gatilhos, exclusion constraints, índices de expressão e
 
 Os arquivos são recursos embutidos (`<EmbeddedResource Include="Persistence\Scripts\**\*.sql" />` no `.csproj`), aplicados em ordem ordinal do nome, **cada um numa transação própria**, e **precisam ser idempotentes**: `CREATE ... IF NOT EXISTS`, `CREATE OR REPLACE`, `DROP ... IF EXISTS` antes de `ADD`, `INSERT ... ON CONFLICT DO NOTHING`. Reaplicar é no-op.
 
+Ao mudar o tipo de uma coluna citada em gatilho, remova e recrie o gatilho na própria migration: bancos em uso já têm os gatilhos criados pelos scripts.
+
 Os objetos compartilhados existem **uma vez só**, no conjunto `Infrastructure.Core/Persistence/Scripts/Pre`, que roda primeiro: `btree_gist` e a função `plataforma.normalizar_para_comparacao`. **Script de um módulo não referencia o esquema de outro.** Sementes por código (as que dependem de regra da aplicação) ficam na etapa posterior do módulo (`IContribuicaoDoModulo.ExecutarEtapaPosteriorDaMigrationAsync`), depois dos scripts pós.
 
 Para subir um banco de teste por inteiro (scripts `Pre`, migration e scripts pós), as fixtures chamam `UniPlusDbContext.PrepararOBancoAsync()`.

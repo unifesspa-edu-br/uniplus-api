@@ -38,6 +38,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 oldMaxLength: 10,
                 oldComment: "Situação do envio. Códigos: PENDENTE, CONFIRMADO.");
 
+            GuardarERemoverGatilhos(migrationBuilder);
+
             migrationBuilder.AlterColumn<string>(
                 name: "situacao",
                 schema: "selecao",
@@ -50,6 +52,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 oldType: "character varying(10)",
                 oldMaxLength: 10,
                 oldComment: "Situação do envio. Códigos: PENDENTE, CONFIRMADO.");
+
+            RecriarGatilhos(migrationBuilder);
 
             migrationBuilder.AddColumn<string>(
                 name: "etag",
@@ -176,6 +180,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 oldMaxLength: 10,
                 oldComment: "Situação do envio. Códigos: PENDENTE, CONFIRMADO, EM_VERIFICACAO, RECUSADO, REENVIO_NECESSARIO.");
 
+            GuardarERemoverGatilhos(migrationBuilder);
+
             migrationBuilder.AlterColumn<string>(
                 name: "situacao",
                 schema: "selecao",
@@ -188,6 +194,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 oldType: "character varying(20)",
                 oldMaxLength: 20,
                 oldComment: "Situação do envio. Códigos: PENDENTE, CONFIRMADO, EM_VERIFICACAO, RECUSADO, REENVIO_NECESSARIO.");
+
+            RecriarGatilhos(migrationBuilder);
 
             migrationBuilder.AlterColumn<string>(
                 name: "situacao",
@@ -221,6 +229,35 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 schema: "configuracao",
                 table: "arquivos_modelo_documento",
                 sql: "situacao IN ('PENDENTE', 'CONFIRMADO', 'RETIRADO')");
+        }
+
+        // O PostgreSQL não altera o tipo de coluna citada na condição de um gatilho;
+        // guardar a definição do banco mantém a proteção sem repetir o script.
+        private static void GuardarERemoverGatilhos(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.Sql("""
+                CREATE TEMPORARY TABLE gatilhos_guardados ON COMMIT DROP AS
+                SELECT tgname, pg_get_triggerdef(oid) AS definicao FROM pg_trigger
+                WHERE tgrelid = 'selecao.documentos_a_publicar'::regclass
+                  AND tgname IN ('trg_documentos_a_publicar_retencao_delete', 'trg_documentos_a_publicar_retencao_update');
+                DO $$ DECLARE gatilho record; BEGIN
+                    FOR gatilho IN SELECT tgname FROM gatilhos_guardados LOOP
+                        EXECUTE format('DROP TRIGGER %I ON selecao.documentos_a_publicar', gatilho.tgname);
+                    END LOOP;
+                END $$;
+                """);
+        }
+
+        private static void RecriarGatilhos(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.Sql("""
+                DO $$ DECLARE gatilho record; BEGIN
+                    FOR gatilho IN SELECT definicao FROM gatilhos_guardados LOOP
+                        EXECUTE gatilho.definicao;
+                    END LOOP;
+                END $$;
+                DROP TABLE gatilhos_guardados;
+                """);
         }
     }
 }
