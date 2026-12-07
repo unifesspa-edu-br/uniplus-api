@@ -8,16 +8,24 @@ internal static class GravacaoDoCadastro
     public static async Task<Result> SalvarTraduzindoCorridaAsync(
         IUnitOfWork unitOfWork, Func<Exception, DomainError?> traduzir, CancellationToken cancellationToken)
     {
+        DomainError? recusa = await SalvarOuDevolverRecusaAsync(unitOfWork, traduzir, cancellationToken).ConfigureAwait(false);
+        return recusa is null ? Result.Success() : Result.Failure(recusa);
+    }
+
+    // O descarte evita que o salvamento do outbox repita a gravação recusada (ADR-0119).
+    public static async Task<TRecusa?> SalvarOuDevolverRecusaAsync<TRecusa>(
+        IUnitOfWork unitOfWork, Func<Exception, TRecusa?> traduzir, CancellationToken cancellationToken)
+        where TRecusa : class
+    {
         try
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
-            return Result.Success();
+            return null;
         }
-        catch (Exception excecao) when (traduzir(excecao) is { } conflito)
+        catch (Exception excecao) when (traduzir(excecao) is { } recusa)
         {
-            // O salvamento automático do Wolverine repetiria a gravação sem descartar as alterações.
             unitOfWork.DescartarAlteracoesNaoSalvas();
-            return Result.Failure(conflito);
+            return recusa;
         }
     }
 }

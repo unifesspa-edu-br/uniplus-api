@@ -73,12 +73,12 @@ public static class CriarCampusCommandHandler
     {
         if (await repository.SiglaExisteEntreLivosAsync(campus.Sigla, null, cancellationToken).ConfigureAwait(false))
         {
-            return Result<Guid>.ValidationFailure([GravacaoDoCampus.SiglaJaExiste()]);
+            return Result<Guid>.ValidationFailure([RecusasDoCampus.SiglaJaExiste()]);
         }
 
         await repository.AdicionarAsync(campus, cancellationToken).ConfigureAwait(false);
 
-        return await GravacaoDoCampus.SalvarAsync(unitOfWork, cancellationToken).ConfigureAwait(false) is { } recusa
+        return await GravacaoDoCadastro.SalvarOuDevolverRecusaAsync(unitOfWork, UniqueConstraintViolation.RecusaDoIndiceViolado, cancellationToken).ConfigureAwait(false) is { } recusa
             ? Result<Guid>.ValidationFailure([recusa])
             : Result<Guid>.Success(campus.Id);
     }

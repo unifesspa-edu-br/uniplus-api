@@ -20,7 +20,7 @@ internal sealed class CondicaoAtendimentoEspecializadoConfiguration
 {
     private const int CodigoMaxLength = 50;
     private const int NomeMaxLength = TamanhosMaximosDoAtendimento.NomeDaCondicao;
-    private const int DescricaoMaxLength = 1000;
+    private const int DescricaoMaxLength = TamanhosMaximosDoAtendimento.Descricao;
 
     public void Configure(EntityTypeBuilder<CondicaoAtendimentoEspecializado> builder)
     {

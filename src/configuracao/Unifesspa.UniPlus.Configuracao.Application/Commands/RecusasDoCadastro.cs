@@ -7,11 +7,10 @@ internal static class RecusasDoCadastro
     public static async Task<FieldError[]> RepetidosAsync(IReadOnlyList<FieldError> deCampo, params ValorUnico[] valores)
     {
         List<FieldError> repetidos = [];
-        foreach (ValorUnico valor in valores)
+        foreach (ValorUnico valor in valores.Where(valor => !deCampo.Any(erro => erro.Field == valor.SeRepetido.Field)))
         {
-            if (valor.Informado is not null && !string.Equals(valor.Informado, valor.Gravado, StringComparison.Ordinal)
-                && !deCampo.Any(erro => erro.Field == valor.SeRepetido.Field)
-                && await valor.ExisteEmOutroRegistro(valor.Informado).ConfigureAwait(false))
+            bool repetido = await valor.RepeteOutroRegistroAsync().ConfigureAwait(false);
+            if (repetido)
                 repetidos.Add(valor.SeRepetido);
         }
 

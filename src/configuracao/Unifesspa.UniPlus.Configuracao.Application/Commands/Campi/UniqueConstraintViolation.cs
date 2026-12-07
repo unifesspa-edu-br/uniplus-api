@@ -24,7 +24,7 @@ internal static class UniqueConstraintViolation
         ArgumentNullException.ThrowIfNull(ex);
 
         return string.Equals(ConstraintViolada(ex), RestricoesDoBanco.CampusSiglaAtivos, StringComparison.Ordinal)
-            ? GravacaoDoCampus.SiglaJaExiste()
+            ? RecusasDoCampus.SiglaJaExiste()
             : null;
     }
 

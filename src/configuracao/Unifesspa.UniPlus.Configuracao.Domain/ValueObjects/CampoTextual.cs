@@ -35,7 +35,7 @@ internal sealed record CampoTextual(string Nome, int Maximo, string ErroTamanho,
 
     private string? Normalizar(string valor, string caminho, List<FieldError> erros)
     {
-        SituacaoDoTexto situacao = Tentar(valor.Trim(), out string normalizado);
+        SituacaoDoTexto situacao = Tentar(NormalizacaoDoCampoTextual.Aparar(valor), out string normalizado);
         if (situacao == SituacaoDoTexto.Valido && normalizado.Length < Minimo)
         {
             situacao = SituacaoDoTexto.TamanhoExcedido;
