@@ -8,7 +8,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 /// A exigência que a leitura adotou, ou <see langword="null"/> quando a recusou ou a cortou, com a posição dela no documento, a chave
 /// e as recusas, com o campo relativo à exigência.
 /// </summary>
-internal sealed record ExigenciaLida(DocumentoExigido? Documento, int PosicaoNoDocumento, string? Chave, IReadOnlyList<FieldError> Recusas);
+internal sealed record ExigenciaLida(DocumentoExigido? Documento, int PosicaoNoDocumento, string? Chave, IReadOnlyList<FieldError> Recusas)
+{
+    /// <summary>O descarte sem causa própria depende de outra parte recusada na leitura.</summary>
+    internal bool DeixadaDeForaSemCausaPropria => Documento is null && Recusas.Count == 0;
+}
 
 /// <summary>
 /// As exigências que a leitura adotou, cada uma com a posição em que veio, o documento exigido de cada chave adotada, as chaves das
@@ -19,7 +23,8 @@ internal sealed record DocumentosLidos(
     IReadOnlyList<(DocumentoExigido Documento, int PosicaoNoDocumento)> Adotados,
     IReadOnlyDictionary<string, DocumentoExigido> PelaChave,
     IReadOnlySet<string> ChavesRecusadas,
-    IReadOnlyList<ParteRecusada> Recusadas);
+    IReadOnlyList<ParteRecusada> Recusadas,
+    int DeixadasDeForaSemCausaPropria);
 
 /// <summary>
 /// A regra de comprovação que a leitura adotou, ou <see langword="null"/> quando a recusou ou a cortou, com a posição dela na lista

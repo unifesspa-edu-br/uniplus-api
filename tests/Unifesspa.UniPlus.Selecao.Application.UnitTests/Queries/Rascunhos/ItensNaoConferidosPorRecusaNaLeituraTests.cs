@@ -12,7 +12,6 @@ public sealed class ItensNaoConferidosPorRecusaNaLeituraTests
     private const string Documento = CodigoDaCobertura;
     private const string BaseLegal = "exigencias_base_legal_nao_resolvida";
     private const string Repeticao = "exigencia_repete_por_grupo_do_formulario";
-    private const string Sufixo = "(não conferido por inteiro: a leitura recusou documento exigido ou regra de documento; corrija o que foi recusado para que este item possa ser conferido)";
     private const string Recusada = """{ "forma": "DOCUMENTO", "exigenciaChave": "inexistente" }""";
     private readonly JulgamentoDoRascunhoDeTeste _julgador = new();
 
@@ -77,7 +76,7 @@ public sealed class ItensNaoConferidosPorRecusaNaLeituraTests
         ResultadoDoJulgamento julgamento = await JulgarComDocumentoRecusadoAsync(string.Empty);
         VerificarNaoConferido(julgamento, Documento);
         julgamento.Painel.Itens.Should().ContainSingle(i => i.Codigo == Documento).Subject.Mensagem
-            .Should().Contain("COMPROVANTE — Comprovante fictício").And.EndWith(Sufixo);
+            .Should().Contain("COMPROVANTE — Comprovante fictício").And.EndWith(SufixoNaoConferido);
         julgamento.Origem.PosicoesNoDocumento.PartesRecusadas.Should().Contain(parte => parte.Causa.Field == "/documentosExigidos/exigencias/1/tipoDocumentoCodigo");
     }
 
@@ -94,7 +93,7 @@ public sealed class ItensNaoConferidosPorRecusaNaLeituraTests
         ItemConformidadeDto item = julgamento.Painel.Itens.Should().ContainSingle(i => i.Codigo == codigo).Subject;
         item.Ok.Should().BeFalse();
         item.Dimensao.Should().Be(DimensaoConformidade.ExigenciasDocumentais);
-        item.Mensagem.Should().EndWith(Sufixo);
+        item.Mensagem.Should().EndWith(SufixoNaoConferido);
     }
 
     private async Task<ResultadoDoJulgamento> JulgarAsync(string regras, bool comBaseLegal = false)

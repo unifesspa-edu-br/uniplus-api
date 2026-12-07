@@ -29,8 +29,12 @@ public sealed record ExigenciasLidas(ExigenciasDeclaradas Exigencias, OrigemNoDo
         DocumentosLidos documentos = LeituraDosDocumentosExigidos.Ler(bloco.Exigencias, cadastros, fases, etapas);
         ArvoreLida arvore = LeituraDaArvoreDeComprovacao.Ler(bloco.RegrasDeComprovacao, documentos);
 
-        return new(
-            new([.. documentos.Adotados.Select(static adotado => adotado.Documento)], arvore.Regras),
-            OrigemNoDocumento.Reunir([OrigemNoDocumento.DasChavesCitadasPorRegra(bloco.RegrasDeComprovacao.SelectMany(static regra => regra.ChavesCitadas())), OrigemNoDocumento.SoComPartesRecusadas([.. documentos.Recusadas, .. arvore.Recusadas]), .. ListasDasExigencias.Origens(documentos, arvore.Raizes)]));
+        OrigemNoDocumento origem = OrigemNoDocumento.Reunir([
+            OrigemNoDocumento.DaLeituraDasExigencias(
+                bloco.RegrasDeComprovacao.SelectMany(static regra => regra.ChavesCitadas()), documentos.DeixadasDeForaSemCausaPropria),
+            OrigemNoDocumento.SoComPartesRecusadas([.. documentos.Recusadas, .. arvore.Recusadas]),
+            .. ListasDasExigencias.Origens(documentos, arvore.Raizes)]);
+
+        return new(new([.. documentos.Adotados.Select(static adotado => adotado.Documento)], arvore.Regras), origem);
     }
 }

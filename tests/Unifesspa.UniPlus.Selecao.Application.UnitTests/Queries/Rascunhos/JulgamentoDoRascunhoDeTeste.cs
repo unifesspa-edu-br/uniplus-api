@@ -33,6 +33,7 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.Publicacao
 internal sealed class JulgamentoDoRascunhoDeTeste
 {
     public const string CodigoDaCobertura = "exigencia_sem_regra_de_documento";
+    public const string SufixoNaoConferido = "(não conferido por inteiro: a leitura recusou documento exigido, regra de documento ou a fase ou etapa citada por um documento exigido; corrija o que foi recusado para que este item possa ser conferido)";
     public const string Exigencia = """{ "chave": "comprovante", "tipoDocumentoCodigo": "COMPROVANTE", "faseChave": "inscricao", "formularioCodigo": "INSCRICAO", "aplicabilidade": "GERAL", "formatosPermitidos": { "qualquer": true }, "obrigatorio": true }""";
     public const string RegraDoComprovante = """{ "forma": "DOCUMENTO", "exigenciaChave": "comprovante" }""";
     private const string BaseLegalResolvida = "\"basesLegais\": [{ \"referencia\": \"Edital\", \"abrangencia\": \"INTERNA_EDITAL\", \"situacao\": \"RESOLVIDO\" }]";
