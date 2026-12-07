@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Extensions;
-using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -13,8 +12,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Prazos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
@@ -28,9 +25,9 @@ internal static class ItensEstruturaisDeConformidade
 
     /// <summary>
     /// As dimensões estruturalmente obrigatórias do agregado, que <see cref="ChecklistDeConformidade.CausasDeConformidade"/>
-    /// projeta numa causa por item pendente: atendimento especializado, distribuição de vagas, classificação, taxa, base
-    /// legal das exigências e as declarações do FADA e dos critérios de desempate (obrigatórios só com
-    /// inscrição própria; com resultado importado a lista já vem classificada).
+    /// projeta numa causa por item pendente: atendimento especializado, distribuição de vagas, classificação, taxa e as
+    /// declarações do FADA e dos critérios de desempate (obrigatórios só com inscrição própria; com resultado importado
+    /// a lista já vem classificada).
     /// </summary>
     /// <remarks>
     /// Etapa não é item incondicional: o processo sem prova (SiSU, classificação importada) publica sem
@@ -46,7 +43,6 @@ internal static class ItensEstruturaisDeConformidade
         .. ItensDoAtendimentoEDasVagas(configuracao),
         .. ItensDaClassificacao(configuracao),
         .. ItensDaTaxaDeInscricao(configuracao),
-        ItemDosDocumentosSemRegra(configuracao),
         .. ItensDoFada(configuracao),
         .. ItensDoDesempate(configuracao),
         .. ItensDasEtapas(configuracao),
@@ -86,25 +82,6 @@ internal static class ItensEstruturaisDeConformidade
         new ItemConformidade("taxa_inscricao_nao_declarada", DimensaoConformidade.TaxaInscricao, "Taxa de inscrição e isenção", configuracao.DivulgacaoETaxa.ConfiguracaoTaxaInscricao is not null),
         new ItemConformidade("taxa_inscricao_sem_fundamento_de_isencao", DimensaoConformidade.TaxaInscricao, "Fundamentos de isenção do processo que cobra taxa", TemFundamentoDeIsencaoQuandoCobra(configuracao)),
     ];
-
-    private static ItemConformidade ItemDosDocumentosSemRegra(ConfiguracaoDeclarada configuracao)
-    {
-        const string mensagem = "Documentos exigidos citados por uma regra de documento";
-        IReadOnlyList<DocumentoExigido> pendentes = configuracao.Origem.TemParteRecusadaEm(PartesRecusadasDasExigencias.ListaDasRegras)
-            ? [] : configuracao.Exigencias.DocumentosSemRegraDeDocumento();
-        string descricao = pendentes.Count == 0 ? mensagem : $"{mensagem} (sem regra: {DescreverDocumentos(pendentes)}). Cite cada documento numa regra de documento, inclusive o opcional; para documento opcional, declare também na exigência a consequência «{ConsequenciaDoDescumprimento.SemEfeitoNoResultado.Rotulo()}»";
-        return new ItemConformidade("exigencia_sem_regra_de_documento", DimensaoConformidade.ExigenciasDocumentais, descricao, pendentes.Count == 0);
-    }
-
-    private static string DescreverDocumentos(IReadOnlyList<DocumentoExigido> documentos) =>
-        string.Join("; ", documentos.Select(documento => DescreverDocumento(documento,
-            documentos.Count(outro => outro.TipoDocumentoOrigemId == documento.TipoDocumentoOrigemId) > 1)));
-
-    private static string DescreverDocumento(DocumentoExigido documento, bool repetido)
-    {
-        string chave = CaracteresInvisiveis.ParaEco(documento.Chave.Valor, TextoCongelado.TamanhoMaximoEcoado);
-        return $"{DescreverCodigoENome(documento.TipoDocumentoCodigo, documento.TipoDocumentoNome)}{(repetido ? $" ({chave})" : string.Empty)}";
-    }
 
     // O processo declara se aplica o FADA; a ausência da configuração não significa mais "sem FADA".
     // Declaração e configuração também precisam concordar: o EF hidrata a linha sem passar por DefinirFada.
@@ -214,10 +191,7 @@ internal static class ItensEstruturaisDeConformidade
             pendentes.Count == 0);
 
     internal static string DescreverGrupoAreaEnem(GrupoAreaEnemSnapshot grupo) =>
-        DescreverCodigoENome(grupo.Codigo, grupo.Rotulo);
-
-    private static string DescreverCodigoENome(string codigo, string nome) =>
-        $"{CaracteresInvisiveis.ParaEco(codigo, TextoCongelado.TamanhoMaximoEcoado)} — {CaracteresInvisiveis.ParaEco(nome, TextoCongelado.TamanhoMaximoEcoado)}";
+        TextoCodigoENome.DescreverCodigoENome(grupo.Codigo, grupo.Rotulo);
 
     /// <summary>
     /// Vazio quando não há quadro: a falta dele já é o item da resolução, e dois vermelhos pela

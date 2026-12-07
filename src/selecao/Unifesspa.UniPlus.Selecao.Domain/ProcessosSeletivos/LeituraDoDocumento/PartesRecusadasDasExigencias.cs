@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// As partes recusadas das exigências como a conferência as conhece: a exigência pelo nível da lista (<c>documentosExigidos.exigencias</c>)
@@ -12,6 +13,9 @@ internal static class PartesRecusadasDasExigencias
 {
     internal const string ListaDasExigencias = "documentosExigidos.exigencias";
     internal const string ListaDasRegras = "documentosExigidos.regrasDeComprovacao";
+
+    internal static bool RegrasLidasPorInteiro(ConfiguracaoDeclarada configuracao) =>
+        !configuracao.Origem.TemParteRecusadaEm(ListaDasRegras);
 
     internal static IEnumerable<ParteRecusada> DaExigencia(ExigenciaLida lida) =>
         lida.Recusas.Select(recusa => Parte(

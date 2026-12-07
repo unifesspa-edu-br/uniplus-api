@@ -43,8 +43,8 @@ public sealed class PublicacaoComExigenciaSemRegraTests(CascadingFixture fixture
         JsonElement problema = await Corpo(resposta);
         JsonElement[] erros = [.. problema.GetProperty("errors").EnumerateArray()];
         JsonElement causa = erros.Should().ContainSingle(erro => erro.GetProperty("code").GetString() == "uniplus.selecao.processo_seletivo.conformidade_insuficiente").Subject;
-        causa.GetProperty("field").GetString().Should().Be("/documentosExigidos");
-        causa.GetProperty("message").GetString().Should().Contain($"sem regra: {_tipoCodigo} — Comprovante fictício");
+        causa.GetProperty("field").GetString().Should().Be("/documentosExigidos/exigencias/0");
+        causa.GetProperty("message").GetString().Should().Contain($"{_tipoCodigo} — Comprovante fictício não é citado por nenhuma regra de documento");
         (await _cenario.ContarAsync(rascunho.Id)).Should().Be(new ContagemDaPublicacao(0, 0, 0, 0, 1));
     }
 
@@ -95,8 +95,8 @@ public sealed class PublicacaoComExigenciaSemRegraTests(CascadingFixture fixture
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         JsonElement[] erros = [.. (await Corpo(resposta)).GetProperty("errors").EnumerateArray()];
         erros.Should().Contain(erro => erro.GetProperty("code").GetString() == "uniplus.selecao.processo_seletivo.conformidade_insuficiente"
-            && erro.GetProperty("field").GetString() == "/documentosExigidos"
-            && erro.GetProperty("message").GetString()!.Contains($"sem regra: {_tipoCodigo} — Comprovante fictício", StringComparison.Ordinal));
+            && erro.GetProperty("field").GetString() == "/documentosExigidos/exigencias/0"
+            && erro.GetProperty("message").GetString()!.Contains($"{_tipoCodigo} — Comprovante fictício não é citado por nenhuma regra de documento", StringComparison.Ordinal));
         (await cenario.ContarAsync(rascunho.Id)).Should().Be(new ContagemDaPublicacao(0, 0, 0, 0, 1));
     }
 

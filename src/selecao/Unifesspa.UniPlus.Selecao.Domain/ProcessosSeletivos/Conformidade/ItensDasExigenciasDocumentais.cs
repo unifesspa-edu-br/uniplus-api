@@ -3,13 +3,17 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Kernel.Extensions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Os itens do painel sobre as exigências documentais e a consequência de indeferimento.</summary>
 internal static class ItensDasExigenciasDocumentais
 {
+    private const string SufixoNaoConferido = "(não conferido: parte das regras de documento foi recusada; corrija essas regras para que este item possa ser conferido)";
+
     internal static IReadOnlyList<ItemConformidade> Avaliar(ConfiguracaoDeclarada configuracao, DadosDeModalidade dadosDeModalidade, ProtecaoVigenteDasExigencias? protecao) =>
     [
+        ItemDosDocumentosSemRegra(configuracao),
         new ItemConformidade("exigencia_prazo_de_emissao_escolhido", DimensaoConformidade.ExigenciasDocumentais, "Exigência documental: prazo de emissão escolhido", SemCausa(configuracao, "PrazoDeEmissao.EscolhaNaoDeclarada")),
         new ItemConformidade("exigencia_validade_escolhida", DimensaoConformidade.ExigenciasDocumentais, "Exigência documental: validade escolhida", SemCausa(configuracao, "ValidadeDoDocumento.EscolhaNaoDeclarada")),
         new ItemConformidade("exigencia_data_de_referencia_resolvida", DimensaoConformidade.ExigenciasDocumentais, "Exigência documental: data de referência definida", ReferenciasResolvidas(configuracao)),
@@ -21,6 +25,31 @@ internal static class ItensDasExigenciasDocumentais
         new ItemConformidade("exigencias_base_legal_nao_resolvida", DimensaoConformidade.ExigenciasDocumentais, "Base legal das exigências documentais", BaseLegalDasExigencias.Recusas(configuracao).Count == 0),
         .. ItensDasConsequenciasDoDescumprimento.Avaliar(configuracao, dadosDeModalidade),
     ];
+
+    internal static ItemConformidade QueDependeDasRegras(ConfiguracaoDeclarada configuracao, string codigo, string mensagem, bool semRecusa)
+    {
+        bool conferido = PartesRecusadasDasExigencias.RegrasLidasPorInteiro(configuracao);
+        return new ItemConformidade(codigo, DimensaoConformidade.ExigenciasDocumentais,
+            conferido ? mensagem : $"{mensagem} {SufixoNaoConferido}", conferido && semRecusa);
+    }
+
+    private static ItemConformidade ItemDosDocumentosSemRegra(ConfiguracaoDeclarada configuracao)
+    {
+        IReadOnlyList<ExigenciasSemRegraDeDocumento.DocumentoSemRegra> semRegra = ExigenciasSemRegraDeDocumento.Avaliar(configuracao);
+        return QueDependeDasRegras(configuracao, ExigenciasSemRegraDeDocumento.CodigoDoItem,
+            MensagemDaCobertura(semRegra), semRegra.Count == 0);
+    }
+
+    private static string MensagemDaCobertura(IReadOnlyList<ExigenciasSemRegraDeDocumento.DocumentoSemRegra> semRegra)
+    {
+        const string mensagem = "Documentos exigidos citados por uma regra de documento";
+        if (semRegra.Count == 0) { return mensagem; }
+        string nomes = string.Join("; ", semRegra.Select(static documento => documento.Descricao));
+        string orientacao = semRegra.Any(static documento => documento.Opcional)
+            ? $" Para documento opcional, declare também na exigência a consequência {ExigenciasSemRegraDeDocumento.ConsequenciaOpcional}." : string.Empty;
+        return $"{mensagem} (sem regra: {nomes}). Cite cada documento numa regra de documento.{orientacao}";
+    }
+
     private static bool SemCausa(ConfiguracaoDeclarada configuracao, string codigo) =>
         !DatasDeReferenciaNoCronograma.ConferirCompletude(configuracao.Cronograma.CronogramaFases, configuracao.Exigencias.DocumentosExigidos, CaminhosDasExigencias.NaLista("exigencias", configuracao.Exigencias.DocumentosExigidos.Count))
             .Any(causa => causa.Error.Code == codigo);

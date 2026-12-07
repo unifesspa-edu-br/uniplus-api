@@ -46,9 +46,22 @@ internal sealed class JulgamentoDoRascunhoDeTeste
     public static string[] Pendentes(ConformidadeProcessoSeletivoDto painel) =>
         [.. painel.Itens.Where(static item => !item.Ok).Select(static item => item.Codigo)];
 
+    public static string Blocos(bool obrigatorio, string regra) => $$"""
+        "cronograma": { "fases": [{ "chave": "inscricao", "tipoFaseCodigo": "INSCRICAO" }] },
+        "formularios": [{ "codigo": "INSCRICAO", "obrigatorio": true, "faseChave": "inscricao", "titulo": "Inscrição", "inicioDoEnvio": "2027-03-01T00:00:00Z", "fimDoEnvio": "2027-03-10T00:00:00Z", "consequenciaDaFaltaDeEnvio": "ELIMINA_DO_PROCESSO", "paginas": [{ "codigo": "DADOS", "ordem": 0, "tipo": "SECAO", "titulo": "Dados" }, { "codigo": "REVISAO", "ordem": 1, "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE", "titulo": "Revisão" }], "itens": [] }],
+        "documentosExigidos": { "exigencias": [{ "chave": "comprovante", "tipoDocumentoCodigo": "COMPROVANTE", "faseChave": "inscricao", "formularioCodigo": "INSCRICAO", "aplicabilidade": "GERAL", "formatosPermitidos": { "qualquer": true }, "obrigatorio": {{obrigatorio.ToString().ToLowerInvariant()}} }], "regrasDeComprovacao": [ {{regra}} ] },
+        """;
+
     public CenarioDoRascunho Cenario { get; } = new();
 
     public bool CatalogoConfigurado { get; set; }
+
+    public void ConfigurarTipoDeDocumento()
+    {
+        TipoDocumentoView tipo = new(Guid.CreateVersion7(), "COMPROVANTE", "Comprovante fictício", "PESSOAL", ClassificacaoDeProtecao.Pessoal,
+            "Comprovação documental", "CUMPRIMENTO_OBRIGACAO_LEGAL", true);
+        Cenario.TiposDeDocumento.ListarVivosPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns([tipo]);
+    }
 
     // O painel recopia o conjunto básico no processo que avalia: a conferência da publicação parte de outro processo montado do mesmo documento.
     public async Task<ResultadoDoJulgamento> JulgarAsync(
