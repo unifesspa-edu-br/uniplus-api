@@ -41,7 +41,7 @@ public sealed record AnexoDoEdital(
     /// <summary>Tamanho máximo do nome do anexo, com a extensão.</summary>
     public const int NomeArquivoMaxLength = NomeDeArquivoEnviado.TamanhoMaximo;
 
-    private static DomainError FinalidadeIncompativel { get; } = new(
+    public static DomainError FinalidadeIncompativel { get; } = new(
         AnexoDoEditalErrorCodes.FinalidadeIncompativel,
         "Somente um documento enviado como anexo do edital pode ser anexado ao edital.");
 
@@ -87,12 +87,18 @@ public sealed record AnexoDoEdital(
         bool repetido = anexos.Select(static a => a.Id).Distinct().Count() != anexos.Count
             || anexos.Select(static a => a.DocumentoId).Distinct().Count() != anexos.Count
             || anexos.Any(a => a.DocumentoId == documentoEditalId);
-        return repetido
-            ? new DomainError(
-                AnexoDoEditalErrorCodes.Repetido,
-                "O mesmo documento não pode constar duas vezes no edital, nem como anexo e como documento principal.")
-            : null;
+        return repetido ? DocumentoRepetido : null;
     }
+
+    /// <summary>A recusa quando o documento não pertence aos anexos disponíveis do processo.</summary>
+    public static DomainError DocumentoNaoEncontrado { get; } = new(
+        AnexoDoEditalErrorCodes.NaoEncontrado,
+        "Um dos documentos da lista não é um anexo disponível deste processo. Escolha só anexos enviados a este processo.");
+
+    /// <summary>A recusa quando um documento aparece mais de uma vez.</summary>
+    public static DomainError DocumentoRepetido { get; } = new(
+        AnexoDoEditalErrorCodes.Repetido,
+        "O mesmo documento não pode constar duas vezes no edital, nem como anexo e como documento principal.");
 
     /// <summary>
     /// A cópia do documento sob o nome pedido; recusa o que ainda não foi confirmado e o nome que o

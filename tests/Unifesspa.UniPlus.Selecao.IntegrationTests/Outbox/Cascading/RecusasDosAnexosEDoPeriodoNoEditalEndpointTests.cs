@@ -23,9 +23,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.ApoioDa
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.ApoioDasRecusasDoDocumentoEDoTipoNoEdital;
 
 /// <summary>
-/// A publicação e a retificação do edital, num processo sem fase que colete inscrição, com o fim do período antes do início e o mesmo
-/// documento confirmado em dois anexos: a resposta é 422 com a repetição dos anexos e, depois, o período, cada uma no próprio campo,
-/// e nada é gravado.
+/// A publicação recusa anexo pendente e período invertido; a retificação recusa documento repetido e período invertido.
 /// </summary>
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "OutboxCapability")]
@@ -42,18 +40,18 @@ public sealed class RecusasDosAnexosEDoPeriodoNoEditalEndpointTests
     public RecusasDosAnexosEDoPeriodoNoEditalEndpointTests(CascadingFixture fixture) => _fixture = fixture;
 
     [Fact(DisplayName =
-        "POST /processos-seletivos/{id}/publicacao com o fim do período antes do início e o mesmo documento em dois anexos — 422 com a repetição e o período, cada um no seu campo, e nada gravado")]
-    public async Task Publicar_PeriodoInvertidoEAnexoRepetido_Retorna422ComAsDuasRecusas()
+        "POST /processos-seletivos/{id}/publicacao com período invertido e anexo pendente — 422 com ambas as recusas")]
+    public async Task Publicar_PeriodoInvertidoEAnexoPendente_Retorna422ComAsDuasRecusas()
     {
         CascadingApiFactory api = _fixture.Factory;
         await TiposDeAtoSeeder.SemearAsync(api.Services);
         using HttpClient client = api.CreateClient();
-        (Guid processoId, Guid documentoEdital) = await SemearProcessoSemFaseDeColetaAsync(api, nameof(Publicar_PeriodoInvertidoEAnexoRepetido_Retorna422ComAsDuasRecusas));
-        Guid anexo = await SemearAnexoConfirmadoAsync(api, processoId);
+        (Guid processoId, Guid documentoEdital) = await SemearProcessoSemFaseDeColetaAsync(api, nameof(Publicar_PeriodoInvertidoEAnexoPendente_Retorna422ComAsDuasRecusas));
+        await SemearAnexoPendenteAsync(api, processoId);
 
-        using HttpResponseMessage resposta = await PostPublicacaoAsync(client, processoId, CorpoDaPublicacao(documentoEdital, anexo));
+        using HttpResponseMessage resposta = await PostPublicacaoAsync(client, processoId, CorpoDaPublicacao(documentoEdital));
 
-        await ConferirRepeticaoEPeriodoAsync(resposta);
+        await ConferirPendenteEPeriodoAsync(resposta);
         (await ContarVersoesAsync(api, processoId)).Should().Be(0, "a recusa não deixou nada gravado");
     }
 
@@ -76,13 +74,12 @@ public sealed class RecusasDosAnexosEDoPeriodoNoEditalEndpointTests
         (await ContarVersoesAsync(api, processoId)).Should().Be(1, "a recusa não deixou nada gravado");
     }
 
-    private static object CorpoDaPublicacao(Guid documentoEditalId, Guid anexoId) => new
+    private static object CorpoDaPublicacao(Guid documentoEditalId) => new
     {
         numero = "001/2026",
         documentoEditalId,
         periodoInscricaoInicio = PeriodoInvertido.Inicio,
         periodoInscricaoFim = PeriodoInvertido.Fim,
-        anexos = DoisAnexosDoMesmoDocumento(anexoId),
         ato = AtoDoEdital(),
     };
 
@@ -133,6 +130,27 @@ public sealed class RecusasDosAnexosEDoPeriodoNoEditalEndpointTests
         ComBancaDeImportacaoDeCandidatos = true,
         ComCicloDeRecurso = true,
     };
+
+    internal static async Task<Guid> SemearAnexoPendenteAsync(CascadingApiFactory api, Guid processoId)
+    {
+        await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
+        UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        DocumentoAPublicar anexo = DocumentoAPublicar.IniciarPendente(
+            processoId, FinalidadeDoDocumento.AnexoDoEdital, "quadro.pdf", TiposDeMidiaDeArquivo.Pdf, Relogio, TimeSpan.FromMinutes(15)).Value!;
+        await db.DocumentosAPublicar.AddAsync(anexo);
+        await db.SaveChangesAsync();
+        return anexo.Id;
+    }
+
+    private static async Task ConferirPendenteEPeriodoAsync(HttpResponseMessage resposta)
+    {
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, corpo);
+        using JsonDocument problema = JsonDocument.Parse(corpo);
+        problema.RootElement.GetProperty("errors").EnumerateArray()
+            .Select(static e => (e.GetProperty("field").GetString(), e.GetProperty("code").GetString()))
+            .Should().Equal(("anexos[0].documentoId", "uniplus.selecao.anexo_do_edital.nao_confirmado"), ("periodoInscricaoFim", CodigoDoPeriodo));
+    }
 
     internal static async Task<Guid> SemearAnexoConfirmadoAsync(CascadingApiFactory api, Guid processoId)
     {

@@ -33,10 +33,5 @@ public sealed class PublicarRascunhoDeProcessoSeletivoCommandValidator : Abstrac
         RuleFor(x => x.Edital.Numero)
             .MaximumLength(NumeroMaxLength)
             .WithMessage($"Número do Edital deve ter no máximo {NumeroMaxLength} caracteres.");
-
-        // A lista é opcional, mas um item nulo dentro dela é corpo malformado: recusado aqui, antes de o tratador tentar lê-lo.
-        RuleForEach(x => x.Edital.Anexos)
-            .NotNull()
-            .WithMessage("Item da lista de anexos não pode ser nulo.");
     }
 }

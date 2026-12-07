@@ -60,6 +60,18 @@ public sealed class CongelamentoDaVersao(
             return (precondicao, []);
         }
 
+        return await ConferirAtoAsync(processo, edital, atoInformado, origem, transicao, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<(Result Resposta, IEnumerable<object> Eventos)> ConferirAtoAsync(
+        ProcessoSeletivo processo, EditalDeclarado edital, DadosDoAto? atoInformado, OrigemDoCongelamento origem,
+        Func<PedidoDeCongelamento, Task<Result<VersaoConfiguracao>>> transicao, CancellationToken cancellationToken)
+    {
+        if (origem is PrimeiraPublicacao)
+        {
+            edital = await atoEDocumento.ComAnexosGuardadosAsync(processo.Id, edital, cancellationToken).ConfigureAwait(false);
+        }
+
         Result<AtoEDocumentoConferidos> ato = await atoEDocumento
             .ConferirAsync(processo.Id, edital, atoInformado, origem, cancellationToken)
             .ConfigureAwait(false);

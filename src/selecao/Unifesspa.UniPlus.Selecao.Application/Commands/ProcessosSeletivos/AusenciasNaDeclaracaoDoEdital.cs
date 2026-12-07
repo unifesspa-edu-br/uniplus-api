@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
+using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
+
 using Kernel.Results;
 
 using Services;
@@ -49,7 +51,7 @@ internal static class AusenciasNaDeclaracaoDoEdital
         anexos
             .Select(static (anexo, posicao) => (anexo, posicao))
             .Where(static par => par.anexo is { DocumentoId: null })
-            .Select(static par => Ausencia($"anexos[{par.posicao}].documentoId", "Informe o documento do anexo."));
+            .Select(static par => Ausencia(CamposDosAnexosDoEdital.DocumentoId(par.posicao), "Informe o documento do anexo."));
 
     private static FieldError Ausencia(string campo, string mensagem) =>
         new(campo, new DomainError(CodigosDeValidacao.Obrigatorio, mensagem));

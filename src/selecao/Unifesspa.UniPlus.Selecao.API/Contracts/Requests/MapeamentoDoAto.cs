@@ -1,9 +1,11 @@
 namespace Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
 
+using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
+
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 /// <summary>
-/// Converte o bloco <c>ato</c> e os anexos que a publicação e a retificação recebem
+/// Converte o bloco <c>ato</c> e os anexos que a retificação recebe
 /// no corpo da requisição para os dados que o comando carrega.
 /// </summary>
 internal static class MapeamentoDoAto

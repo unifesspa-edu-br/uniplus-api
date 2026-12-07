@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
+
 using AwesomeAssertions;
 
 using Microsoft.Extensions.Time.Testing;
@@ -48,7 +50,7 @@ public sealed class ConformidadeLegalComRecusaDoEditalTests
         ("/cronograma/fases/0/fim", "ProcessoSeletivo.FaseSemDefinitivoSemDataFinal"),
         ("/formularios", "FormularioProcesso.InscricaoSemFormularioObrigatorio"),
         ("/provaPresencial", "ProvaPresencial.PorDeclarar"),
-        ("anexos[0].documentoId", AnexoDoEditalErrorCodes.NaoEncontrado),
+        ("anexos[0].documentoId", AnexoDoEditalErrorCodes.NaoConfirmado),
     ];
     private static readonly FakeTimeProvider Relogio = new(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
 
@@ -56,11 +58,11 @@ public sealed class ConformidadeLegalComRecusaDoEditalTests
     public async Task Publicar_AnexoRecusadoEPeriodoAceito_ConformidadeSaiAntesDoAnexo()
     {
         ProcessoSeletivo processo = NovoProcessoConforme();
-        ServicosDoCongelamentoDeTeste servicos = Servicos(processo, [], RegraQueReprova());
+        ServicosDoCongelamentoDeTeste servicos = Servicos(processo, [CenarioDoDocumentoAPublicar.Pendente(processo.Id)], RegraQueReprova());
 
-        (Result resposta, IEnumerable<object> eventos) = await servicos.PublicarAsync(Publicacao(processo, [AnexoInexistente()], null, null));
+        (Result resposta, IEnumerable<object> eventos) = await servicos.PublicarAsync(Publicacao(processo, [], null, null));
 
-        Sequencia(resposta).Should().Equal((null, Insuficiente), ("anexos[0].documentoId", AnexoDoEditalErrorCodes.NaoEncontrado));
+        Sequencia(resposta).Should().Equal((null, Insuficiente), ("anexos[0].documentoId", AnexoDoEditalErrorCodes.NaoConfirmado));
         resposta.Error!.Code.Should().Be(Insuficiente);
         eventos.Should().BeEmpty();
         await servicos.NadaFoiGravadoAsync();
@@ -80,14 +82,16 @@ public sealed class ConformidadeLegalComRecusaDoEditalTests
         eventos.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Publicar com repetição de anexos e período aceito soma a recusa da conformidade antes a da repetição")]
-    public async Task Publicar_RepeticaoEPeriodoAceito_ConformidadeSaiAntesDaRepeticao()
+    [Fact(DisplayName = "Retificar com repetição de anexos e período aceito soma a recusa da conformidade antes a da repetição")]
+    public async Task Retificar_RepeticaoEPeriodoAceito_ConformidadeSaiAntesDaRepeticao()
     {
-        ProcessoSeletivo processo = NovoProcessoConforme();
+        (ProcessoSeletivo processo, VersaoConfiguracao vigente) = ProcessoPublicado();
         DocumentoAPublicar[] documentos = [AnexoConfirmado(processo.Id, "Anexo 0")];
         AnexoSolicitadoDoEdital[] pedidos = [new(documentos[0].Id, "Primeiro"), new(documentos[0].Id, "Segundo")];
 
-        (Result resposta, _) = await Servicos(processo, documentos, RegraQueReprova()).PublicarAsync(Publicacao(processo, pedidos, null, null));
+        ServicosDoCongelamentoDeTeste servicos = Servicos(processo, documentos, RegraQueReprova());
+        servicos.Repositorio.ObterVersaoAtualAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(vigente);
+        (Result resposta, _) = await servicos.RetificarAsync(Retificacao(processo, pedidos, null, null));
 
         Sequencia(resposta).Should().Equal((null, Insuficiente), ("anexos", AnexoDoEditalErrorCodes.Repetido));
         resposta.Error!.Code.Should().Be(Insuficiente);
@@ -125,9 +129,9 @@ public sealed class ConformidadeLegalComRecusaDoEditalTests
     public async Task Publicar_FaseSemJanela_NaoAvaliaAConformidade()
     {
         ProcessoSeletivo processo = ProcessoSoComAFaseSemJanela();
-        ServicosDoCongelamentoDeTeste servicos = Servicos(processo, [], RegraQueReprova(), out IObrigatoriedadeLegalRepository regras);
+        ServicosDoCongelamentoDeTeste servicos = Servicos(processo, [CenarioDoDocumentoAPublicar.Pendente(processo.Id)], RegraQueReprova(), out IObrigatoriedadeLegalRepository regras);
 
-        (Result resposta, _) = await servicos.PublicarAsync(Publicacao(processo, [AnexoInexistente()], null, null));
+        (Result resposta, _) = await servicos.PublicarAsync(Publicacao(processo, [], null, null));
 
         Sequencia(resposta).Should().Equal(RecusasDaFaseSemJanela);
         await regras.DidNotReceive().ObterVigentesParaTipoProcessoAsync(Arg.Any<string>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>());
@@ -151,7 +155,7 @@ public sealed class ConformidadeLegalComRecusaDoEditalTests
 
     private static PublicarProcessoSeletivoCommand Publicacao(
         ProcessoSeletivo processo, IReadOnlyList<AnexoSolicitadoDoEdital> anexos, DateTimeOffset? inicio, DateTimeOffset? fim) =>
-        new(processo.Id, "001/2026", inicio, fim, DocumentoEditalId: Guid.CreateVersion7(), Ato: NovoAto(), Anexos: anexos);
+        new(processo.Id, "001/2026", inicio, fim, DocumentoEditalId: Guid.CreateVersion7(), Ato: NovoAto());
 
     private static RetificarProcessoSeletivoCommand Retificacao(
         ProcessoSeletivo processo, IReadOnlyList<AnexoSolicitadoDoEdital> anexos, DateTimeOffset? inicio, DateTimeOffset? fim) =>

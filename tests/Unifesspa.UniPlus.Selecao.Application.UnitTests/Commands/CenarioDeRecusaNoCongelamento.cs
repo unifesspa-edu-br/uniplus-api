@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -84,7 +86,7 @@ internal sealed class CenarioDeRecusaNoCongelamento
     [
         DefeitoDoCongelamento.Documento, DefeitoDoCongelamento.TipoDeAto, DefeitoDoCongelamento.ProtecaoPendente,
         DefeitoDoCongelamento.UnidadeExcluida, DefeitoDoCongelamento.Cronograma, DefeitoDoCongelamento.TiposDeAtoCongelados,
-        DefeitoDoCongelamento.Motivos, DefeitoDoCongelamento.ConformidadeLegal, DefeitoDoCongelamento.Anexos,
+        DefeitoDoCongelamento.Motivos, DefeitoDoCongelamento.ConformidadeLegal,
     ];
 
     private static readonly DefeitoDoCongelamento[] DefeitosDaRetificacao =
@@ -169,7 +171,7 @@ internal sealed class CenarioDeRecusaNoCongelamento
     public Task<(Result Resposta, IEnumerable<object> Eventos)> ExecutarAsync(Guid? documentoEditalId, DadosDoAto? ato) => _operacao switch
     {
         OperacaoQueCongela.Publicar => Servicos.PublicarAsync(
-            new PublicarProcessoSeletivoCommand(Processo.Id, "001/2026", null, null, documentoEditalId, ato, _anexos)),
+            new PublicarProcessoSeletivoCommand(Processo.Id, "001/2026", null, null, documentoEditalId, ato)),
         _ => Servicos.RetificarAsync(
             new RetificarProcessoSeletivoCommand(
                 Processo.Id, PrecondicaoIfMatch.Curinga, ConfiguracaoDeTeste.SemMudancas, "Correção do prazo", new EditalDeclarado("001/2026-R1", null, null, documentoEditalId, _anexos), ato)),

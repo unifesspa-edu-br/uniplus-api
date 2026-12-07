@@ -64,4 +64,17 @@ public sealed class ConfirmarEnvioDoDocumentoAPublicarCommandHandlerTests
         mensagens.Should().BeEmpty();
         await _cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
+
+    [Fact(DisplayName = "Confirmar envio preserva ordem e nome guardados")]
+    public async Task ConfirmarEnvio_ComApresentacaoGuardada_PreservaOrdemENome()
+    {
+        DocumentoAPublicar documento = _cenario.PendenteSemObjetoEnviado();
+        documento.DefinirApresentacaoNoEdital(3, "Quadro de vagas");
+        string nome = documento.ApresentacaoNoEdital!.Nome;
+        (Result<DocumentoAPublicarDto> resposta, _) = await Confirmar(documento.Id, "etag");
+        resposta.IsSuccess.Should().BeTrue();
+        documento.ApresentacaoNoEdital!.Ordem.Should().Be(3);
+        documento.ApresentacaoNoEdital.Nome.Should().Be(nome);
+        _cenario.Documentos.DidNotReceiveWithAnyArgs().Atualizar(default!);
+    }
 }

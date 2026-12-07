@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 public sealed class DocumentoAPublicarConfiguration : IEntityTypeConfiguration<DocumentoAPublicar>
 {
@@ -33,6 +34,7 @@ public sealed class DocumentoAPublicarConfiguration : IEntityTypeConfiguration<D
             t.HasCheckConstraint("ck_documentos_a_publicar_finalidade", $"finalidade IN ({SqlDosCodigosDeContrato.Lista<FinalidadeDoDocumento>()})");
             t.HasCheckConstraint("ck_documentos_a_publicar_formato", $"formato IN ({SqlDosCodigosDeContrato.Lista<FormatoDeDocumento>()})");
             t.HasCheckConstraint("ck_documentos_a_publicar_situacao", $"situacao IN ({SqlDosCodigosDeContrato.Lista<StatusArquivoEnviado>()})");
+            t.HasCheckConstraint("ck_documentos_a_publicar_apresentacao_no_edital", $"(ordem_no_edital IS NULL AND nome_no_edital IS NULL) OR (ordem_no_edital IS NOT NULL AND nome_no_edital IS NOT NULL AND finalidade = '{FinalidadeDoDocumento.AnexoDoEdital.Codigo()}')");
         });
     }
 
@@ -63,7 +65,13 @@ public sealed class DocumentoAPublicarConfiguration : IEntityTypeConfiguration<D
         builder.Property(d => d.ExpiraEm).HasComment("Data e hora em que o prazo de envio termina.");
         builder.Property(d => d.TamanhoBytes).HasComment("Tamanho do arquivo confirmado em bytes, quando houver.");
         builder.Property(d => d.ConfirmadoEm).HasComment("Data e hora da confirmação do envio, quando houver.");
+        builder.OwnsOne(d => d.ApresentacaoNoEdital, apresentacao =>
+        {
+            apresentacao.Property(a => a.Ordem).HasColumnName("ordem_no_edital");
+            apresentacao.Property(a => a.Nome).HasColumnName("nome_no_edital").HasMaxLength(Domain.ValueObjects.AnexoDoEdital.NomeArquivoMaxLength);
+        });
         builder.Property(d => d.ProcessoSeletivoId).HasComment("Identificador do processo seletivo para o qual o documento foi enviado. Antes da primeira publicação é o identificador do rascunho do processo, que a publicação mantém como identificador do processo; por isso a coluna não tem chave estrangeira, e a aplicação confere que o rascunho ou o processo existe.");
+        builder.Ignore(d => d.NomeNoEdital);
         builder.Ignore(d => d.Extensao);
         builder.Ignore(d => d.TipoDeMidia);
 

@@ -39,6 +39,10 @@ public interface IDocumentoAPublicarRepository : IRepository<DocumentoAPublicar>
         FinalidadeDoDocumento? finalidade,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Lista, com rastreamento, os anexos do edital ainda não referidos por ato publicado.</summary>
+    Task<IReadOnlyList<DocumentoAPublicar>> ListarAnexosNaoPublicadosAsync(
+        Guid processoSeletivoId, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Os documentos de um processo com os ids dados, sem rastreamento. Id que não existe ou que é de
     /// outro processo não volta: quem pede decide o que fazer com a ausência.

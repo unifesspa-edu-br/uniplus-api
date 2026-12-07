@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services;
 
+using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -74,7 +76,7 @@ public sealed class ConferenciaDosAnexosDoEditalTests
         FieldError recusa = resultado.Recusas.Should().ContainSingle().Subject;
         recusa.Field.Should().Be("anexos[0].documentoId");
         recusa.Error.Code.Should().Be(AnexoDoEditalErrorCodes.NaoEncontrado);
-        recusa.Error.Message.Should().Be("O documento do anexo deve ser um dos documentos deste processo.");
+        recusa.Error.Message.Should().Be("Um dos documentos da lista não é um anexo disponível deste processo. Escolha só anexos enviados a este processo.");
     }
 
     [Fact(DisplayName = "Cada anexo recusado traz a sua recusa, apontando a posição dele no pedido")]

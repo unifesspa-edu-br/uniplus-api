@@ -16,8 +16,7 @@ public sealed class RecusasDoEditalPorCriterioEndpointTests(CascadingFixture fix
 {
     private const string Prefixo = "uniplus.selecao.anexo_do_edital.";
     private const string Quantidade = Prefixo + "quantidade_excedida";
-    private const string Finalidade = Prefixo + "finalidade_incompativel";
-    private const string NaoEncontrado = Prefixo + "nao_encontrado";
+    private const string NaoConfirmado = Prefixo + "nao_confirmado";
     private const string NomeInvalido = Prefixo + "nome_invalido";
     private const string Repetido = Prefixo + "repetido";
     private const string PeriodoAusente = "uniplus.selecao.processo_seletivo.periodo_inscricao_obrigatorio_sem_fase_de_coleta";
@@ -25,29 +24,29 @@ public sealed class RecusasDoEditalPorCriterioEndpointTests(CascadingFixture fix
     private static readonly DateTimeOffset Inicio = new(2026, 2, 1, 0, 0, 0, TimeSpan.FromHours(-3));
     private static readonly DateTimeOffset Fim = new(2026, 2, 28, 23, 59, 59, TimeSpan.FromHours(-3));
 
-    [Fact(DisplayName = "Publicação recusa a finalidade do documento principal como anexo e o início ausente do período")]
-    public async Task Publicar_DocumentoPrincipalComoAnexoEInicioAusente_RecusaAmbos()
+    [Fact(DisplayName = "Publicação recusa o anexo pendente e o início ausente do período")]
+    public async Task Publicar_AnexoPendenteEInicioAusente_RecusaAmbos()
     {
         CascadingApiFactory api = fixture.Factory;
         await TiposDeAtoSeeder.SemearAsync(api.Services);
         using HttpClient client = api.CreateClient();
-        (Guid processo, Guid documento) = await SemearProcessoSemFaseDeColetaAsync(api, nameof(Publicar_DocumentoPrincipalComoAnexoEInicioAusente_RecusaAmbos));
-        using HttpResponseMessage resposta = await PostPublicacaoAsync(client, processo, Publicacao(documento, [new(documento, "Anexo")], null, Fim));
-        await ConferirAsync(resposta, [("anexos[0].documentoId", Finalidade), ("periodoInscricaoInicio", PeriodoAusente)]);
+        (Guid processo, Guid documento) = await SemearProcessoSemFaseDeColetaAsync(api, nameof(Publicar_AnexoPendenteEInicioAusente_RecusaAmbos));
+        await SemearAnexoPendenteAsync(api, processo);
+        using HttpResponseMessage resposta = await PostPublicacaoAsync(client, processo, Publicacao(documento, null, Fim));
+        await ConferirAsync(resposta, [("anexos[0].documentoId", NaoConfirmado), ("periodoInscricaoInicio", PeriodoAusente)]);
         (await ContarVersoesAsync(api, processo)).Should().Be(0, "a recusa não deixou nada gravado");
     }
 
-    [Fact(DisplayName = "Publicação recusa a quantidade e cada um dos 21 anexos de outro processo")]
-    public async Task Publicar_QuantidadeExcedidaEAnexosDeOutroProcesso_RecusaTodos()
+    [Fact(DisplayName = "Publicação recusa a quantidade e cada um dos 21 anexos pendentes")]
+    public async Task Publicar_QuantidadeExcedidaEAnexosPendentes_RecusaTodos()
     {
         CascadingApiFactory api = fixture.Factory;
         await TiposDeAtoSeeder.SemearAsync(api.Services);
         using HttpClient client = api.CreateClient();
-        (Guid processo, Guid documento) = await SemearProcessoSemFaseDeColetaAsync(api, nameof(Publicar_QuantidadeExcedidaEAnexosDeOutroProcesso_RecusaTodos));
-        (Guid outro, _) = await SemearProcessoSemFaseDeColetaAsync(api, "Outro processo");
-        Anexo[] anexos = await SemearAnexosAsync(api, outro, 21);
-        using HttpResponseMessage resposta = await PostPublicacaoAsync(client, processo, Publicacao(documento, anexos, Inicio, Fim));
-        await ConferirAsync(resposta, RecusasDosAnexosDeOutroProcesso());
+        (Guid processo, Guid documento) = await SemearProcessoSemFaseDeColetaAsync(api, nameof(Publicar_QuantidadeExcedidaEAnexosPendentes_RecusaTodos));
+        await SemearAnexosPendentesAsync(api, processo);
+        using HttpResponseMessage resposta = await PostPublicacaoAsync(client, processo, Publicacao(documento, Inicio, Fim));
+        await ConferirAsync(resposta, RecusasDosAnexosPendentes());
         (await ContarVersoesAsync(api, processo)).Should().Be(0, "a recusa não deixou nada gravado");
     }
 
@@ -58,8 +57,8 @@ public sealed class RecusasDoEditalPorCriterioEndpointTests(CascadingFixture fix
         await TiposDeAtoSeeder.SemearAsync(api.Services);
         using HttpClient client = api.CreateClient();
         (Guid processo, Guid documento) = await SemearProcessoSemFaseDeColetaAsync(api, nameof(Publicar_QuantidadeExcedidaEPeriodoInvertido_RecusaQuantidadeEPeriodo));
-        Anexo[] anexos = await SemearAnexosAsync(api, processo, 21);
-        using HttpResponseMessage resposta = await PostPublicacaoAsync(client, processo, Publicacao(documento, anexos, Fim, Inicio));
+        await SemearAnexosAsync(api, processo, 21);
+        using HttpResponseMessage resposta = await PostPublicacaoAsync(client, processo, Publicacao(documento, Fim, Inicio));
         await ConferirAsync(resposta, [("anexos", Quantidade), ("periodoInscricaoFim", PeriodoInvalido)]);
         (await ContarVersoesAsync(api, processo)).Should().Be(0, "a recusa não deixou nada gravado");
     }
@@ -79,13 +78,12 @@ public sealed class RecusasDoEditalPorCriterioEndpointTests(CascadingFixture fix
         (await ContarVersoesAsync(api, processo)).Should().Be(1, "a recusa não deixou nada gravado");
     }
 
-    private static object Publicacao(Guid documentoEditalId, Anexo[] anexos, DateTimeOffset? inicio, DateTimeOffset fim) => new
+    private static object Publicacao(Guid documentoEditalId, DateTimeOffset? inicio, DateTimeOffset fim) => new
     {
         numero = "001/2026",
         documentoEditalId,
         periodoInscricaoInicio = inicio,
         periodoInscricaoFim = fim,
-        anexos,
         ato = AtoDoEdital(),
     };
 
@@ -99,6 +97,14 @@ public sealed class RecusasDoEditalPorCriterioEndpointTests(CascadingFixture fix
         anexos,
         ato = AtoDoEdital(),
     };
+
+    private static async Task SemearAnexosPendentesAsync(CascadingApiFactory api, Guid processo)
+    {
+        for (int i = 0; i < 21; i++)
+        {
+            await SemearAnexoPendenteAsync(api, processo);
+        }
+    }
 
     private static async Task<Anexo[]> SemearAnexosAsync(CascadingApiFactory api, Guid processo, int quantidade)
     {
@@ -117,8 +123,8 @@ public sealed class RecusasDoEditalPorCriterioEndpointTests(CascadingFixture fix
         return [.. anexos, new Anexo(anexos[0].DocumentoId, "Documento repetido")];
     }
 
-    private static (string Campo, string Codigo)[] RecusasDosAnexosDeOutroProcesso() =>
-        [("anexos", Quantidade), .. Enumerable.Range(0, 21).Select(i => ($"anexos[{i}].documentoId", NaoEncontrado))];
+    private static (string Campo, string Codigo)[] RecusasDosAnexosPendentes() =>
+        [("anexos", Quantidade), .. Enumerable.Range(0, 21).Select(i => ($"anexos[{i}].documentoId", NaoConfirmado))];
 
     private static async Task ConferirAsync(HttpResponseMessage resposta, (string Campo, string Codigo)[] esperadas)
     {

@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
+using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
+
 using Abstractions;
 
 using Domain.Entities;
@@ -74,7 +76,7 @@ public sealed class ConferenciaDosDocumentosDaOperacao(
 
     private static IEnumerable<FieldError> RecusaDaRepeticao(IReadOnlyList<AnexoDoEdital> aceitos, Guid documentoEditalId) =>
         AnexoDoEdital.RecusaDaRepeticao(aceitos, documentoEditalId) is { } recusa
-            ? [new FieldError(ConferenciaDosAnexosDoEdital.CampoDosAnexos, recusa)]
+            ? [new FieldError(CamposDosAnexosDoEdital.Anexos, recusa)]
             : [];
 
     private Task<Result<ResultadoConformidade>> AvaliarAsync(

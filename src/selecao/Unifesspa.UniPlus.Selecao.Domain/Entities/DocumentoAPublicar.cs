@@ -8,6 +8,8 @@ using Interfaces;
 
 using Services;
 
+using ValueObjects;
+
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
@@ -65,6 +67,14 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
         StatusArquivoEnviado.ReenvioNecessario => MensagensDaVerificacaoDoArquivo.ReenvioNecessario,
         _ => null,
     };
+
+    public ApresentacaoNoEdital? ApresentacaoNoEdital { get; private set; }
+
+    public string NomeNoEdital => ApresentacaoNoEdital?.Nome ?? NomeArquivo;
+
+    /// <summary>Guarda a posição e o nome conferido para o anexo do edital.</summary>
+    public void DefinirApresentacaoNoEdital(int ordem, string? nome) =>
+        ApresentacaoNoEdital = new ApresentacaoNoEdital(ordem, NomeDeArquivoEnviado.Normalizar(nome, Extensao)!);
 
     /// <summary>Chave definitiva gravada após a aprovação pelo verificador.</summary>
     public string? ObjectKeyConfirmado { get; private set; }
