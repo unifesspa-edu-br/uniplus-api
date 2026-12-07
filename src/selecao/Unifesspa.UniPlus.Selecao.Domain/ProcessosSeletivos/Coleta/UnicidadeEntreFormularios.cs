@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal sealed record UnicidadeEntreFormularios(
     ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
-    IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos)
+    IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo> grupos)
 {
     internal Result ConferirCodigos()
     {
@@ -16,7 +16,7 @@ internal sealed record UnicidadeEntreFormularios(
             .Concat(GruposDeOutros.Select(static g => g.Codigo)), StringComparer.Ordinal);
         HashSet<string> gruposDeOutros = new(GruposDeOutros.Select(static g => g.Codigo), StringComparer.Ordinal);
         string? repetido = grupos.Select(static g => g.Codigo).FirstOrDefault(deOutros.Contains)
-            ?? dados.Concat(grupos.SelectMany(static g => g.Subitens)).Select(static f => f.DadoCodigo).FirstOrDefault(gruposDeOutros.Contains);
+            ?? itens.Concat(grupos.SelectMany(static g => g.Subitens)).Select(static f => f.DadoCodigo).FirstOrDefault(gruposDeOutros.Contains);
         return repetido is null ? Result.Success() : Result.Failure(CodigoDeOutroFormulario(repetido));
     }
 
@@ -29,7 +29,7 @@ internal sealed record UnicidadeEntreFormularios(
 
     internal Result ConferirProdutor()
     {
-        HashSet<string> novos = new(dados.Concat(grupos.SelectMany(static g => g.Subitens)).Select(static f => f.DadoCodigo), StringComparer.Ordinal);
+        HashSet<string> novos = new(itens.Concat(grupos.SelectMany(static g => g.Subitens)).Select(static f => f.DadoCodigo), StringComparer.Ordinal);
         if (configuracao.Coleta.Campos.FirstOrDefault(f => DeOutroFormulario(f) && novos.Contains(f.DadoCodigo)) is not { } produzido)
             return Result.Success();
         string outro = configuracao.Coleta.CodigoDoDono(produzido) ?? string.Empty;
