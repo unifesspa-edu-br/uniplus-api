@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.Migracoes;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Monolito.TestSupport.Migracoes;
+
 public sealed class ExcluiDependenciasGravadasDoDadoDoCandidatoTests : IAsyncLifetime, IDisposable
 {
     private readonly BancoParadoNaMigrationAnterior _banco = new("ExcluiDependenciasGravadasDoDadoDoCandidato");

@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.Migracoes;
+namespace Unifesspa.UniPlus.Monolito.TestSupport.Migracoes;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -11,7 +11,7 @@ using Testcontainers.PostgreSql;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 
-internal sealed class BancoParadoNaMigrationAnterior(string nomeDaMigration) : IDisposable
+public sealed class BancoParadoNaMigrationAnterior(string nomeDaMigration) : IDisposable
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18-alpine").Build();
 
@@ -21,12 +21,17 @@ internal sealed class BancoParadoNaMigrationAnterior(string nomeDaMigration) : I
     public string ConnectionString => _postgres.GetConnectionString();
     public IMigrator Migrador => Contexto.GetService<IMigrator>();
 
-    public async Task InitializeAsync()
+    public async Task InitializeAsync(bool migrar = true)
     {
         await _postgres.StartAsync();
         DbContextOptions<MonolitoDbContext> opcoes = new DbContextOptionsBuilder<MonolitoDbContext>()
             .UseNpgsql(ConnectionString).UseSnakeCaseNamingConvention().Options;
         Contexto = new MonolitoDbContext(opcoes);
+        if (migrar) await MigrarParaAnteriorAsync();
+    }
+
+    public async Task MigrarParaAnteriorAsync()
+    {
         await PreRequisitosDoBanco.AplicarAsync(Contexto);
         string[] migracoes = [.. Contexto.Database.GetMigrations()];
         Atual = migracoes.Single(m => m.EndsWith("_" + nomeDaMigration, StringComparison.Ordinal));
@@ -44,6 +49,7 @@ internal sealed class BancoParadoNaMigrationAnterior(string nomeDaMigration) : I
 
     public async Task AplicarNovamenteAsync(Migration migration)
     {
+        ArgumentNullException.ThrowIfNull(migration);
         IMigrationsSqlGenerator gerador = Contexto.GetService<IMigrationsSqlGenerator>();
         foreach (MigrationCommand comando in gerador.Generate(migration.UpOperations))
         {
@@ -57,6 +63,23 @@ internal sealed class BancoParadoNaMigrationAnterior(string nomeDaMigration) : I
         await conexao.OpenAsync();
         await using NpgsqlCommand comando = new(sql, conexao);
         return await comando.ExecuteNonQueryAsync();
+    }
+
+    public async Task<long> ContarAsync(string sql)
+    {
+        await using NpgsqlConnection conexao = new(ConnectionString);
+        await conexao.OpenAsync();
+        await using NpgsqlCommand comando = new(sql, conexao);
+        return (long)(await comando.ExecuteScalarAsync())!;
+    }
+
+    public async Task ExecutarRecursoAsync(System.Reflection.Assembly assembly, string nome)
+    {
+        ArgumentNullException.ThrowIfNull(assembly);
+        string recurso = assembly.GetManifestResourceNames().Single(n => n.EndsWith(nome, StringComparison.Ordinal));
+        await using Stream fluxo = assembly.GetManifestResourceStream(recurso)!;
+        using StreamReader leitor = new(fluxo);
+        await ExecutarSqlAsync(await leitor.ReadToEndAsync());
     }
 
     public async Task<string[]> LerStringsAsync(string sql)

@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 using Unifesspa.UniPlus.Monolito.Persistencia.Migrations;
+using Unifesspa.UniPlus.Monolito.TestSupport.Migracoes;
 
 public sealed class ExplicaOpcoesDeIdentidadeDeGeneroEOrientacaoSexualTests : IAsyncLifetime, IDisposable
 {
