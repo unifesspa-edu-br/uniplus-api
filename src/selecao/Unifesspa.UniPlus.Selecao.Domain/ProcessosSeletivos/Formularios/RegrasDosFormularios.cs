@@ -12,6 +12,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public static class RegrasDosFormularios
 {
+    internal static List<FieldError> UnicidadeDosTermos(IEnumerable<TermoDeclarado> termos) =>
+        FormaDoTermo.ConferirUnicidade([.. termos.Select(static t => ((string?, int)?)(t.Codigo, t.Ordem))]);
+
     internal static Result<PlanoDoFormulario> PlanejarDefinicao(
         ConfiguracaoDeclarada configuracao,
         FormularioDeclarado declarado,
@@ -190,17 +193,15 @@ public static class RegrasDosFormularios
         ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(posicoes);
         if (configuracao.Coleta.FormularioDe(codigo) is not { } formulario) return Result.Failure(FormularioNaoEncontrado());
-        List<FieldError> erros = FormaDoTermo.ConferirUnicidade([.. termos.Select(static t => ((string?, int)?)(t.Codigo, t.Ordem))]);
+        List<FieldError> erros = UnicidadeDosTermos(termos);
         MudancaDaConfiguracao mudanca = new() { TermosExigidos = Troca.Substituindo(configuracao.Coleta.TermosDo(formulario), [.. termos.Select(TermoExigidoFormulario.Proposto)]) };
-        if (!CodigosImpedemConferencia(erros))
-            erros.AddRange(ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, catalogo, GravacaoNoFormulario.DosTermos(formulario, posicoes)));
+        erros.AddRange(ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, catalogo, GravacaoNoFormulario.DosTermos(formulario, posicoes)));
         return erros.Count > 0 ? Result.ValidationFailure(erros) : Result.Success();
     }
 
     internal static bool CodigosImpedemConferencia(IEnumerable<FieldError> erros) => erros.Any(static erro =>
         erro.Error.Code == DadoColetadoErrorCodes.DadoDuplicado
-        || erro.Error.Code == ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado
-        || erro.Error.Code == TermoFormularioErrorCodes.CodigoDuplicado);
+        || erro.Error.Code == ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado);
 
     private static MudancaDaConfiguracao MudancaDosTermos(
         ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<TermoExigidoFormulario> termos)

@@ -4,11 +4,15 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioFormulariosDoProcesso;
 
 public sealed class AplicacaoDeModeloComCitacoesTests
 {
@@ -54,6 +58,18 @@ public sealed class AplicacaoDeModeloComCitacoesTests
         Result resultado = processo.AplicarModeloDeFormulario(Copia(item));
         resultado.Errors.Should().Contain(erro => erro.Field == "itens[0].paginaCodigo");
         resultado.Errors.Should().Contain(erro => erro.Field == null && erro.Error.Code == GrafoFormularioErrorCodes.CitaDadoDeIntegracao);
+    }
+
+    [Fact]
+    public void Aplicar_TermosComCodigoRepetidoECitacaoInvalidaDoItem_RecusaAmbos()
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        CopiaDeModeloDeFormulario copia = Copia(Item("CAMPO", 0, "AUSENTE"));
+        TermoDeclarado termo = TermoQueCita("POSTERIOR").Declarado;
+        copia = copia with { Conteudo = copia.Conteudo with { Termos = [TermoExigidoFormulario.Proposto(termo), TermoExigidoFormulario.Proposto(termo with { Ordem = 1 })] } };
+        Result resultado = processo.AplicarModeloDeFormulario(copia);
+        resultado.Errors.Should().Contain(e => e.Error.Code == TermoFormularioErrorCodes.CodigoDuplicado);
+        resultado.Errors.Should().Contain(e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
     private static CopiaDeModeloDeFormulario Copia(params DadoColetado[] itens) => new(

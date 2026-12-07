@@ -47,10 +47,9 @@ internal static class EscritaDosTermos
         return new TermosLidos(entradas, regras, erros);
     }
 
-    public static IReadOnlyList<TermoDeclarado> Declarados(TermosLidos lidos) =>
-        [.. lidos.Regras.Select((regras, i) => (regras, entrada: lidos.Entradas[i]))
-            .Where(static item => item.regras is not null)
-            .Select(static item => new TermoDeclarado(item.entrada!.Codigo, item.entrada.Ordem!.Value, item.regras!.Exibicao, item.regras.Obrigatoriedade))];
+    public static IReadOnlyList<TermoDeclarado?> DeclaradosComLacunas(TermosLidos lidos) =>
+        [.. lidos.Regras.Select((regras, i) => regras is null ? null :
+            new TermoDeclarado(lidos.Entradas[i]!.Codigo, lidos.Entradas[i]!.Ordem!.Value, regras.Exibicao, regras.Obrigatoriedade))];
 
     public static (List<TermoExigidoFormulario> Termos, List<FieldError> Erros) Resolver(
         TermosLidos lidos,

@@ -38,6 +38,15 @@ public sealed class PosicoesEnviadasTests
     }
 
     [Fact]
+    public void DosTermosEnviados_EntradaDescartadaEOrdemInvertida_PreservaIndicesEnviados()
+    {
+        TermoDeclarado primeiro = new("A", 2, null, Obrigatoriedade.Sempre);
+        TermoDeclarado segundo = new("A", 1, null, Obrigatoriedade.Sempre);
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DosTermosEnviados([primeiro, null, segundo]);
+        posicoes.Termos.Should().Equal(2, 0);
+    }
+
+    [Fact]
     public void CaminhoEnviado_SubitemNaoEnviado_RetornaNulo()
     {
         PosicoesEnviadas posicoes = new([], ["GRUPO"], new Dictionary<string, IReadOnlyList<string>>(), [], []);
@@ -99,7 +108,7 @@ public sealed class PosicoesEnviadasTests
     private static PosicoesEnviadas Posicoes() => new(
         ["OUTRO", "ITEM"], ["OUTRO", "GRUPO"],
         new Dictionary<string, IReadOnlyList<string>> { ["GRUPO"] = ["OUTRO", "CAMPO"] },
-        ["OUTRA", "PAGINA"], ["OUTRO", "TERMO"]);
+        ["OUTRA", "PAGINA"], [1]);
 
     private static ColetaDoFormulario Coleta() => new(
         new(CodigoDoFormulario.Criar("INSCRICAO").Value!, null, true),

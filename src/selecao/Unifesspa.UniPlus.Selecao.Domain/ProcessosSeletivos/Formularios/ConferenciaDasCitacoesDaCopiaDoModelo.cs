@@ -16,7 +16,7 @@ public static class ConferenciaDasCitacoesDaCopiaDoModelo
         if (configuracao.Coleta.FormularioDe(copia.Formulario) is not { } existente) return [];
         Result<FormularioProcesso> novo = FormularioProcesso.Criar(existente.Declarado, configuracao.CronogramaLido(), copia.Conteudo.Titulo, copia.Conteudo.Paginas, copia.Origem);
         if (novo.IsFailure) return [];
-        IReadOnlyList<FieldError> erros = AplicacaoDeModeloDeFormulario.UnicidadeDosTermosDaCopia(copia);
+        IReadOnlyList<FieldError> erros = RegrasDosFormularios.UnicidadeDosTermos(copia.Conteudo.Termos.Select(static t => t.Declarado));
         return [.. AplicacaoDeModeloDeFormulario.ConferirCitacoesDaCopia(configuracao, copia, novo.Value!, existente, erros).Citacoes
             .Where(e => e.Origem is null || !dadosRecusados.Contains(e.Origem))];
     }

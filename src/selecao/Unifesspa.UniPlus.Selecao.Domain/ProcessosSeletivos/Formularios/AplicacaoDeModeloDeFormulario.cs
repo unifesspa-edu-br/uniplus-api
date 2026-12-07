@@ -85,7 +85,7 @@ internal static class AplicacaoDeModeloDeFormulario
             .Select(static c => new FieldError("derivacoes", DerivacoesDaOferta.RecusaDeConfiguracao())));
 
         erros.AddRange(DerivacoesRepetidas(configuracao, copia));
-        erros.AddRange(UnicidadeDosTermosDaCopia(copia));
+        erros.AddRange(RegrasDosFormularios.UnicidadeDosTermos(copia.Conteudo.Termos.Select(static t => t.Declarado)));
         return erros;
     }
 
@@ -162,9 +162,6 @@ internal static class AplicacaoDeModeloDeFormulario
         GravacaoNoFormulario gravacao = GravacaoNoFormulario.DaAplicacaoDeModelo(existente, novo, posicoes);
         return (ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, copia.CatalogoDosDados, gravacao), codigos, mudanca);
     }
-
-    internal static List<FieldError> UnicidadeDosTermosDaCopia(CopiaDeModeloDeFormulario copia) =>
-        FormaDoTermo.ConferirUnicidade([.. copia.Conteudo.Termos.Select(static t => ((string?, int)?)(t.Codigo, t.Ordem))]);
 
     internal static HashSet<string> CodigosDosItensDaCopia(CopiaDeModeloDeFormulario copia) =>
         new(copia.Conteudo.Itens.Select(static item => item.DadoCodigo), StringComparer.Ordinal);
