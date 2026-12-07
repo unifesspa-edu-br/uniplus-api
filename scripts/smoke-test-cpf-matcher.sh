@@ -30,6 +30,9 @@
 
 set -euo pipefail
 
+# shellcheck source=conferencia-do-keycloak-local.sh
+source "$(dirname "${BASH_SOURCE[0]}")/conferencia-do-keycloak-local.sh"
+
 KC_URL="${KC_URL:-http://localhost:8080}"
 TARGET_REALM="${TARGET_REALM:-unifesspa}"
 MOCK_REALM="${MOCK_REALM:-govbr-mock}"
@@ -42,7 +45,6 @@ KC_ADMIN_PASS="${KC_ADMIN_PASS:-admin}"
 MOCK_USER_PASSWORD="${MOCK_USER_PASSWORD:-Mock!1234}"
 
 # PKCE fixo (RFC 7636 example)
-readonly PKCE_VERIFIER="dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
 readonly PKCE_CHALLENGE="E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
 
 readonly CLIENT_ID="selecao-web"
@@ -96,7 +98,7 @@ reset_user_federated_identity() {
 
 run_broker_flow() {
     local mock_cpf="$1" reauth_username="$2" reauth_password="$3"
-    local cookies state s1 s3 s4 s5 a1 loc a3 a4 page3 page4 page5
+    local cookies state s1 s3 s4 s5 a1 loc a3 a4 page3 page4
 
     cookies=$(mktemp)
     s1=$(mktemp); s3=$(mktemp); s4=$(mktemp); s5=$(mktemp)
@@ -153,7 +155,6 @@ run_broker_flow() {
         --data-urlencode "username=$reauth_username" \
         --data-urlencode "password=$reauth_password" \
         --data-urlencode "credentialId=" || true
-    page5=$(grep -oE 'data-page-id="[^"]*"' "$s5" | head -1 | sed 's/^.*="//; s/"$//' || echo "")
     ok "Re-auth concluído (status final esperado: redirect; trailing 404 do callback é OK em curl sem JS)"
 
     rm -f "$cookies" "$s1" "$s3" "$s4" "$s5"
@@ -245,7 +246,7 @@ main() {
 
     # SAFETY: o smoke depende do realm fake `govbr-mock` e do user de teste
     # `autoheal-test` no realm `unifesspa`. Esses artedados só existem em DEV.
-    if [[ "$KC_URL" != http://localhost:* ]] && [[ "$KC_URL" != http://127.0.0.1:* ]]; then
+    if ! is_local_keycloak_url; then
         fail "smoke-test-cpf-matcher.sh é DEV ONLY — KC_URL='$KC_URL' não é localhost."
     fi
 

@@ -349,7 +349,7 @@ A ADR-029 prevê **auto-link por CPF** no primeiro login. A execução é provid
 
 O flow `first broker login com cpf` é um clone do flow built-in `first broker login` com o execution `uniplus-cpf-matcher` adicionado no subflow `User creation or linking` como `ALTERNATIVE`, posicionado **antes** de `idp-create-user-if-unique`. Quando o matcher encontra um user existente por CPF, registra `EXISTING_USER_INFO` e o flow segue para `Handle Existing Account`. Quando não encontra, cai em `idp-create-user-if-unique` (criação de user novo).
 
-A configuração desse flow é idempotente e vive em `scripts/setup-cpf-matcher-flow.sh` — script **standalone** que pode rodar em qualquer ambiente (DEV, HML, PRD). O `setup-keycloak-dev.sh` o chama automaticamente em DEV; em HML/PRD, o operador chama direto.
+A configuração desse flow é idempotente e vive em `scripts/setup-cpf-matcher-flow.sh`, que pode rodar em qualquer ambiente (DEV, HML, PRD) e usa `scripts/conferencia-do-keycloak-local.sh`. O `setup-keycloak-dev.sh` o chama automaticamente em DEV; em HML/PRD, o operador chama direto.
 
 #### Estrutura dos scripts
 
@@ -359,7 +359,7 @@ A configuração desse flow é idempotente e vive em `scripts/setup-cpf-matcher-
 | `setup-cpf-matcher-flow.sh` | ✅ (via dev) | ✅ | Cria o flow `first broker login com cpf` e aponta IdPs para ele. Idempotente, agnóstico de ambiente |
 | `setup-keycloak-dev.sh` | ✅ | ❌ | Orquestrador DEV: LDAP sintético, admin-cli ROPC, flow custom, mock IdP. **Não rodar em HML/PRD** |
 | `setup-govbr-idp.sh` | (estrutural) | ✅ | Configura IdP gov.br staging/produção real. Em DEV é apenas estrutural — gov.br não aceita localhost |
-| `setup-govbr-mock.sh` | ✅ | ❌ (bloqueado) | Cria realm fake `govbr-mock` que simula gov.br localmente. Falha se KC_URL não for localhost |
+| `setup-govbr-mock.sh` | ✅ | ❌ (não usar) | Cria o realm fake `govbr-mock`. Recusa endereço não local, salvo com `ALLOW_NON_LOCALHOST_MOCK=true`; nesse caso, avisa e envia a senha de administrador ao servidor indicado |
 | `smoke-test-cpf-matcher.sh` | ✅ | ❌ (bloqueado) | Roda o flow ponta a ponta via curl, valida auto-heal |
 
 ### Fluxo DEV — gov.br MOCK como Login gov.br do dev

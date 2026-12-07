@@ -4,6 +4,9 @@
 # A chamada à API manda o token pelo arquivo de configuração do curl, e não pela linha de comando, onde outros
 # usuários da máquina poderiam lê-lo. Exige a variável API_URL.
 
+# shellcheck source=conferencia-do-keycloak-local.sh
+source "$(dirname "${BASH_SOURCE[0]}")/conferencia-do-keycloak-local.sh"
+
 log()  { printf '\033[1;36m==> %s\033[0m\n' "$*" >&2; }
 ok()   { printf '\033[1;32m    OK %s\033[0m\n' "$*" >&2; }
 warn() { printf '\033[1;33m!! %s\033[0m\n' "$*" >&2; }
@@ -32,8 +35,7 @@ como() {
 ambiente_de_aceite_local() {
     { [[ "${API_URL:-}" =~ ^http://(localhost|127\.0\.0\.1):[0-9]+/?$ ]] || \
         { [ "${API_URL:-}" = "http://uniplus-api:8080" ] && [ "${AMBIENTE_LOCAL_DOCKER:-}" = true ]; }; } && \
-    { [[ "${KC_URL:-}" =~ ^http://(localhost|127\.0\.0\.1):[0-9]+/?$ ]] || \
-        { [ "${KC_URL:-}" = "http://keycloak:8080" ] && [ "${AMBIENTE_LOCAL_DOCKER:-}" = true ]; }; }
+    is_local_keycloak_url
 }
 
 exigir_ambiente_de_aceite_local() {

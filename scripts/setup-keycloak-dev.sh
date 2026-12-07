@@ -40,7 +40,7 @@
 # após recriar o volume do Postgres.
 #
 # KC_URL local: localhost, 127.0.0.1 ou http://keycloak:* (nome do serviço na rede do compose, onde roda o
-# serviço ambiente-init; só resolve ali). As travas de DEV ONLY aceitam os três (o nome keycloak só com AMBIENTE_LOCAL_DOCKER=true, definido pelo serviço ambiente-init). Dentro da rede, KC_PUBLIC_URL
+# serviço ambiente-init; só resolve ali). A conferência de DEV ONLY aceita os três (o nome keycloak só com AMBIENTE_LOCAL_DOCKER=true, definido pelo serviço ambiente-init). Dentro da rede, KC_PUBLIC_URL
 # informa o endereço que o navegador alcança, para as URLs de login do gov.br simulado.
 #
 # Pré-requisitos:
@@ -75,6 +75,9 @@
 #   LDAP_USERS_DN           (default: ou=Users,$LDAP_BASE_DN)
 
 set -euo pipefail
+
+# shellcheck source=conferencia-do-keycloak-local.sh
+source "$(dirname "${BASH_SOURCE[0]}")/conferencia-do-keycloak-local.sh"
 
 # ---- Constantes e variáveis globais ----------------------------------------
 
@@ -123,13 +126,6 @@ require() {
 # Helpers de chamada autenticada — assumem ADMIN_TOKEN e API setados.
 auth()      { curl -sf -H "Authorization: Bearer $ADMIN_TOKEN" "$@"; }
 auth_json() { auth -H "Content-Type: application/json" "$@"; }
-
-is_local_keycloak_url() {
-    # Um endereço com usuario@host aponta para o host após o @.
-    [[ "$KC_URL" =~ ^http://(localhost|127\.0\.0\.1):[0-9]+(/.*)?$ ]] ||
-        { [[ "${AMBIENTE_LOCAL_DOCKER:-}" == true ]] &&
-            [[ "$KC_URL" =~ ^http://keycloak:[0-9]+(/.*)?$ ]]; }
-}
 
 # ---- Etapa 1 — Aguarda Keycloak responder ----------------------------------
 
@@ -820,7 +816,7 @@ configure_first_broker_login_with_cpf() {
 #
 # Em DEV o "Login gov.br" efetivo é o realm fake `govbr-mock`, criado pelo
 # script setup-govbr-mock.sh — passa as mesmas credenciais admin via env. O
-# script é safe-guarded contra execução fora de localhost.
+# script recusa endereço não local, salvo com ALLOW_NON_LOCALHOST_MOCK=true.
 #
 # SKIP_GOVBR_MOCK=true desativa esta etapa (útil quando o dev está integrando
 # contra um IdP gov.br staging diretamente).
