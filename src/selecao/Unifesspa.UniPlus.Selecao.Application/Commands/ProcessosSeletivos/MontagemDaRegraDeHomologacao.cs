@@ -102,17 +102,19 @@ internal sealed class MontagemDaRegraDeHomologacao(
         Result<PredicadoDnf?> predicado, PredicadoDnf enquadramento, CancellationToken cancellationToken)
     {
         ContextoDoCatalogo catalogo = (await catalogos.ObterAsync(processo, cancellationToken).ConfigureAwait(false))!;
-        (Result semantica, string? causa, TipoDeValorEsperado? tipoEsperado) = PredicadoDnfValidador.ValidarComCausa(enquadramento, catalogo.Vocabulario, null, catalogo.DominiosDinamicos);
-        bool modalidade = causa is not null && VocabularioDeDados.ComValoresDeModalidade(catalogo.Dados.Values).Codigos
-            .Any(codigo => causa.StartsWith($"{codigo}=", StringComparison.Ordinal));
-        return semantica.IsFailure ? RecusasDoEnquadramento(semantica.Errors, tipoEsperado, modalidade) : predicado;
+        IReadOnlyList<RecusaDaCondicao> recusas = PredicadoDnfValidador.ConferirCondicoes(enquadramento, catalogo.Vocabulario, null, catalogo.DominiosDinamicos);
+        IReadOnlyCollection<string> modalidades = VocabularioDeDados.ComValoresDeModalidade(catalogo.Dados.Values).Codigos;
+        return recusas.Count == 0 ? predicado : Result<PredicadoDnf?>.ValidationFailure([.. recusas.Select(recusa =>
+            RecusaDoEnquadramento(recusa.NaCondicao.NoCaminhoDoItem($"[{recusa.Clausula}][{recusa.Condicao}]"), recusa.TipoEsperado,
+                modalidades.Any(codigo => recusa.NaCondicao.Origem?.StartsWith($"{codigo}=", StringComparison.Ordinal) == true)))]);
     }
 
     private static Result<PredicadoDnf?> RecusasDoEnquadramento(IReadOnlyList<FieldError> erros, TipoDeValorEsperado? tipoEsperado = null, bool modalidade = false) =>
-        Result<PredicadoDnf?>.ValidationFailure([.. erros.Select(erro => new FieldError(
-            erro.Field,
-            new DomainError(erro.Error.Code, modalidade && erro.Error.Code == "PredicadoDnf.ValorForaDoDominio"
-                ? erro.Error.Message : MensagemDaRecusa(erro.Error.Code, tipoEsperado))))]);
+        Result<PredicadoDnf?>.ValidationFailure([.. erros.Select(erro => RecusaDoEnquadramento(erro, tipoEsperado, modalidade))]);
+
+    private static FieldError RecusaDoEnquadramento(FieldError erro, TipoDeValorEsperado? tipoEsperado, bool modalidade) =>
+        new(erro.Field, new DomainError(erro.Error.Code, modalidade && erro.Error.Code == "PredicadoDnf.ValorForaDoDominio"
+            ? erro.Error.Message : MensagemDaRecusa(erro.Error.Code, tipoEsperado)), erro.Origem);
 
     private static string MensagemDaRecusa(string codigo, TipoDeValorEsperado? tipoEsperado) => codigo.StartsWith("CondicaoDnf.", StringComparison.Ordinal)
         ? MensagemDaForma(codigo) : codigo == "PredicadoDnf.ValorIncompativelComTipo" ? MensagemDoTipo(tipoEsperado) : MensagemDoCatalogo(codigo);
