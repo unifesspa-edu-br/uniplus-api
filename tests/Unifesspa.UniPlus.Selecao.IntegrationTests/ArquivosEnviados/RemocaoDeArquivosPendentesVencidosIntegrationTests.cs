@@ -108,7 +108,7 @@ public sealed class RemocaoDeArquivosPendentesVencidosIntegrationTests
 
         bool removeu = await RemoverDuranteAConfirmacaoAsync(
             context => new EnvioDoDocumentoParaVerificacaoDeTeste(context).EnviarAsync(documento.Id),
-            context => new DocumentoAPublicarRepository(context).RemoverSePendenteVencidoAsync(documento.Id, TimeProvider.System.GetUtcNow(), static _ => Task.CompletedTask));
+            context => new DocumentoAPublicarRepository(context).RemoverSePendenteVencidoAsync(documento.Id, TimeProvider.System.GetUtcNow()));
 
         removeu.Should().BeFalse();
         await using UniPlusDbContext leitura = _dbFixture.CreateDbContext();

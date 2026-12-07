@@ -17,6 +17,6 @@ internal sealed class RemocaoDeModelosPendentesVencidosHostedService(
     {
         IModeloDeDocumentoRepository modelos = services.GetRequiredService<IModeloDeDocumentoRepository>();
         RemocaoDeEnviosPendentesVencidos remocao = services.GetRequiredService<RemocaoDeEnviosPendentesVencidos>();
-        await remocao.RemoverAsync([new(modelos, static (_, _) => Task.CompletedTask)], cancellationToken).ConfigureAwait(false);
+        await remocao.RemoverAsync([new(modelos)], cancellationToken).ConfigureAwait(false);
     }
 }

@@ -134,7 +134,7 @@ public sealed class ModelosPublicosPersistenceTests(ConfiguracaoDbFixture fixtur
         await context.SaveChangesAsync();
         TimeProvider depois = new RelogioFixo(Clock.GetUtcNow().AddHours(2));
         RemocaoDeEnviosPendentesVencidos rotina = new(depois, NullLogger<RemocaoDeEnviosPendentesVencidos>.Instance);
-        await rotina.RemoverAsync([new(new ModeloDeDocumentoRepository(context), (_, _) => Task.CompletedTask)], default);
+        await rotina.RemoverAsync([new(new ModeloDeDocumentoRepository(context))], default);
         context.ChangeTracker.Clear();
         (await context.Set<ArquivoDoModeloDeDocumento>().AnyAsync(a => a.Id == pendente.Id)).Should().BeFalse();
         (await context.Set<ArquivoDoModeloDeDocumento>().AnyAsync(a => a.Id == confirmado.Id)).Should().BeTrue();

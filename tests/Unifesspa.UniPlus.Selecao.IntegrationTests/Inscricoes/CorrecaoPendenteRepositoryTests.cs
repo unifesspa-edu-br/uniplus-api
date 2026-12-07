@@ -167,7 +167,7 @@ public sealed class CorrecaoPendenteRepositoryTests(InscricaoDbFixture fixture)
         contexto.ArquivosDaApresentacao.Add(arquivo);
         await contexto.SaveChangesAsync();
         DocumentoDaInscricaoRepository repositorio = new(contexto);
-        if (vencido) await repositorio.RemoverSePendenteVencidoAsync(arquivo.Id, arquivo.ExpiraEm, static _ => Task.CompletedTask);
+        if (vencido) await repositorio.RemoverSePendenteVencidoAsync(arquivo.Id, arquivo.ExpiraEm);
         else { await repositorio.RemoverArquivoAsync(arquivo); await contexto.SaveChangesAsync(); }
         (await contexto.ApresentacoesDaCorrecaoPendente.AsNoTracking().AnyAsync(d => d.Id == documento.Id)).Should().BeFalse();
     }

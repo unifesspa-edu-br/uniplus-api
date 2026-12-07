@@ -102,15 +102,12 @@ public sealed class ModeloDeDocumentoRepository(UniPlusDbContext context) : IMod
     {
         List<ArquivoDoModeloDeDocumento> lote = await Arquivos.AsNoTracking().Where(PendenteVencido(agora))
             .OrderBy(a => a.ExpiraEm).ThenBy(a => a.Id).Take(limite).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return [.. lote.Select(a => new ArquivoPendenteVencido(a.Id, []))];
+        return [.. lote.Select(a => new ArquivoPendenteVencido(a.Id))];
     }
 
-    public Task<bool> RemoverSePendenteVencidoAsync(Guid id, DateTimeOffset agora, Func<CancellationToken, Task> removerObjetos, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(removerObjetos);
-        return RemocaoDoPendenteVencido.ExecutarAsync(_context.Database,
-            ct => Arquivos.Where(a => a.Id == id).Where(PendenteVencido(agora)).ExecuteDeleteAsync(ct), removerObjetos, cancellationToken);
-    }
+    public async Task<bool> RemoverSePendenteVencidoAsync(Guid id, DateTimeOffset agora, CancellationToken cancellationToken = default) =>
+        await Arquivos.Where(a => a.Id == id).Where(PendenteVencido(agora))
+            .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false) == 1;
 
     private static Expression<Func<ArquivoDoModeloDeDocumento, bool>> PendenteVencido(DateTimeOffset agora) =>
         a => a.Situacao == SituacaoDoArquivoDoModelo.Pendente && a.ExpiraEm <= agora;
