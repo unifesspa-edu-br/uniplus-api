@@ -314,8 +314,9 @@ public sealed class DefinirFormularioCommandHandlerTests
         PaginaDoFormularioInput secao = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados")
             .ExibidaQuando([[new CondicaoPrecondicaoInput("INEXISTENTE", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement(true))]]).Construir();
         Result resultado = await DefinirComConsequenciaAsync(processo, "INVALIDA", [secao, Revisao(1)]);
-        resultado.Errors.Should().Contain(e => e.Field == "consequenciaDaFaltaDeEnvio");
-        resultado.Errors.Should().ContainSingle(e => e.Field == "paginas[0].exibicao[0][0].dado");
+        resultado.Errors.Select(static e => e.Field).Should().BeEquivalentTo("consequenciaDaFaltaDeEnvio", "paginas[0].exibicao[0][0].dado");
+        resultado.Errors.Should().ContainSingle(e => e.Field == "paginas[0].exibicao[0][0].dado")
+            .Which.Error.Code.Should().Be("PredicadoDnf.DadoDesconhecido");
     }
 
     [Fact]
