@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 
 /// <summary>
 /// As páginas lidas pela forma, sem leitura externa, na posição da entrada (nulo na página recusada), com a
@@ -43,6 +44,11 @@ internal sealed record PaginaLida(PaginaDoFormulario? Pagina, PredicadoDnf? Exib
 /// </summary>
 internal static class EscritaDasPaginasDoFormulario
 {
+    public static PosicoesEnviadas Posicoes(IReadOnlyList<PaginaDoFormularioInput?> entradas, IReadOnlyList<PaginaDoFormulario?> lidas) =>
+        PosicoesEnviadas.DasPaginasEnviadas(
+            [.. entradas.Select((_, i) => (pagina: lidas[i], i)).Where(static x => x.pagina is not null).Select(static x => new OcorrenciaEnviada(x.pagina!.Codigo, x.pagina.Ordem, x.i))],
+            new HashSet<string>(entradas.Select((entrada, i) => (entrada, i)).Where(x => x.entrada?.Codigo is not null && lidas[x.i] is null).Select(static x => x.entrada!.Codigo), StringComparer.Ordinal));
+
     public static PaginasDoFormularioLidas Ler(IReadOnlyList<PaginaDoFormularioInput?>? entradas)
     {
         if (entradas is null)

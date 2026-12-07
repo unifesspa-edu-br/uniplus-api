@@ -9,13 +9,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public static class ConferenciaDasCitacoesDaCopiaDoModelo
 {
     /// <summary>Devolve os erros da cópia e as citações que podem ser conferidas.</summary>
-    internal static RecusasDaCopiaDoModelo Conferir(ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, ColetaEnviada enviada, IReadOnlySet<string> dadosRecusados)
+    internal static RecusasDaCopiaDoModelo Conferir(ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, ColetaEnviada enviada, IReadOnlySet<string> dadosRecusados, IReadOnlyList<PaginaDoFormulario?> paginas)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(copia);
         ArgumentNullException.ThrowIfNull(dadosRecusados);
         if (configuracao.Coleta.FormularioDe(copia.Formulario) is not { } existente) return new([], []);
-        ConferenciaDaCopia conferencia = AplicacaoDeModeloDeFormulario.ConferirProposta(configuracao, copia, existente, enviada, dadosRecusados, out _);
+        ConferenciaDaCopia conferencia = AplicacaoDeModeloDeFormulario.ConferirProposta(configuracao, copia, existente, enviada, dadosRecusados, paginas);
         return new(conferencia.Erros, conferencia.Citacoes);
     }
 }

@@ -116,7 +116,7 @@ public sealed class AplicacaoDeModeloComDadoCalculadoTests
 
     private static RecusasDaCopiaDoModelo ConferirCitacoes(ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, IReadOnlySet<string> recusados) =>
         ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(configuracao, copia,
-            ColetaEnviada.DosAceitos(copia.Conteudo.Itens, copia.Conteudo.Grupos, PosicoesEnviadas.Nenhuma), recusados);
+            ColetaEnviada.DosAceitos(copia.Conteudo.Itens, copia.Conteudo.Grupos, PosicoesEnviadas.Nenhuma), recusados, [.. copia.Conteudo.Paginas]);
 
     private static ProcessoSeletivo Processo(bool comResultado)
     {
