@@ -73,6 +73,8 @@ A cadeia de retificação é **linear**: um ato é retificado no máximo uma vez
 - A equivalência do contrato HTTP de `Publicar` e `Retificar` precisa ser **provada por testes de contrato**, não afirmada.
 - A unicidade da raiz de cadeia deixa de ser um índice filtrado por literal e passa a depender de um atributo do cadastro de tipos.
 
+> **Nota (2026-12-06) — os anexos do edital na publicação e na retificação.** Decisão do líder técnico (06/12/2026). O pedido de publicação do edital, do processo e do rascunho, não traz mais os anexos. A publicação usa a lista de anexos guardada no processo, com a ordem e o nome de cada um, mantida pelas rotas `GET` e `PUT` `processos-seletivos/{id}/edital/anexos`. O pedido de retificação continua trazendo os anexos. A relação entre os atos e a equivalência dos demais campos não mudam. O teste de contrato passa a listar "anexos" entre os campos que só a retificação tem.
+
 ### Neutras
 
 - O vocabulário institucional distingue "retificação" (republicação com o mesmo número) de "prorrogação" (ato autônomo que emenda outro por referência). O modelo trata as duas como a mesma relação; a interface e o texto gerado devem respeitar o rótulo de cada órgão.
