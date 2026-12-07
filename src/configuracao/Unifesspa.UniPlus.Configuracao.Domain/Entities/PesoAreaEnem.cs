@@ -40,7 +40,7 @@ public sealed class PesoAreaEnem : SoftDeletableEntity, IAuditableEntity
     private const int ResolucaoMaxLength = 40;
 
     /// <summary>
-    /// As cinco áreas do cadastro, na ordem canônica de exibição e de leitura, com o
+    /// As cinco áreas do cadastro, na ordem padrão de exibição e de leitura, com o
     /// rótulo do Anexo I da Resolução nº 805/2024/Consepe, a resolução que fundamenta os
     /// pesos — por isso "Linguagens e suas Tecnologias", e não a grafia do INEP.
     /// </summary>
@@ -66,7 +66,7 @@ public sealed class PesoAreaEnem : SoftDeletableEntity, IAuditableEntity
     // GrupoCurso; a coluna existe para o dado persistido carregar código e rótulo.
     private string _grupoCursoRotulo = string.Empty;
 
-    /// <summary>O peso e o corte de cada uma das cinco áreas, sempre na ordem canônica.</summary>
+    /// <summary>O peso e o corte de cada uma das cinco áreas, sempre na ordem padrão.</summary>
     /// <remarks>
     /// Um código que não esteja em <see cref="Areas"/> (linha gravada fora do agregado)
     /// vai para o fim em vez de derrubar a leitura da linha inteira.
@@ -84,6 +84,16 @@ public sealed class PesoAreaEnem : SoftDeletableEntity, IAuditableEntity
     {
     }
 
+    private PesoAreaEnem(string resolucao, GrupoCurso grupoCurso, CamposEditaveis valores)
+    {
+        Resolucao = resolucao;
+        GrupoCurso = grupoCurso;
+        _grupoCursoRotulo = grupoCurso.Rotulo;
+        BaseLegal = valores.BaseLegal;
+        _areas.AddRange(valores.Areas.Select(static area =>
+            PesoAreaEnemArea.Criar(area.Descrita.Codigo, area.Descrita.Rotulo, area.Peso, area.Corte)));
+    }
+
     /// <summary>
     /// Cria uma nova linha de pesos, acumulando toda violação independente em vez de
     /// parar na primeira: resolução, grupo de área (domínio fechado), as cinco áreas
@@ -98,42 +108,13 @@ public sealed class PesoAreaEnem : SoftDeletableEntity, IAuditableEntity
         string? baseLegal)
     {
         List<FieldError> erros = [];
-
-        (string? resolucaoNorm, DomainError? erroDaResolucao) = ValidarResolucao(resolucao);
-        if (erroDaResolucao is not null)
-        {
-            erros.Add(new("resolucao", erroDaResolucao));
-        }
-
-        Result<GrupoCurso> grupo = GrupoCurso.Criar(grupoCurso);
-        if (grupo.IsFailure)
-        {
-            erros.Add(new("grupoCurso", new DomainError(
-                PesoAreaEnemErrorCodes.GrupoCursoInvalido, grupo.Error!.Message)));
-        }
-
+        string? resolucaoNormalizada = ConferirResolucao(erros, resolucao);
+        GrupoCurso? grupo = ConferirGrupoDeArea(erros, grupoCurso);
         Result<CamposEditaveis> valores = ValidarAreasEBaseLegal(areas, baseLegal);
-        if (valores.IsFailure)
-        {
-            erros.AddRange(valores.Errors);
-        }
-
-        if (erros.Count > 0)
-        {
-            return Result<PesoAreaEnem>.ValidationFailure(erros);
-        }
-
-        var peso = new PesoAreaEnem
-        {
-            Resolucao = resolucaoNorm!,
-            GrupoCurso = grupo.Value!,
-            _grupoCursoRotulo = grupo.Value!.Rotulo,
-            BaseLegal = valores.Value!.BaseLegal,
-        };
-        peso._areas.AddRange(valores.Value.Areas.Select(static area =>
-            PesoAreaEnemArea.Criar(area.Descrita.Codigo, area.Descrita.Rotulo, area.Peso, area.Corte)));
-
-        return Result<PesoAreaEnem>.Success(peso);
+        erros.AddRange(valores.Errors);
+        return erros.Count > 0
+            ? Result<PesoAreaEnem>.ValidationFailure(erros)
+            : Result<PesoAreaEnem>.Success(new PesoAreaEnem(resolucaoNormalizada!, grupo!, valores.Value!));
     }
 
     /// <summary>
@@ -151,18 +132,7 @@ public sealed class PesoAreaEnem : SoftDeletableEntity, IAuditableEntity
             return Result.ValidationFailure(valores.Errors);
         }
 
-        // Os códigos são fixos: a atualização muda os valores de cada linha filha no
-        // lugar, em vez de trocar a coleção, e regrava o rótulo a partir de Areas — um
-        // rótulo corrigido no domínio chega às linhas já gravadas na próxima edição. Toda
-        // linha nasce com as cinco áreas pelo Criar, e a migration excluiu as antigas: só
-        // SQL escrito fora do agregado deixa uma linha incompleta, e aí a edição falha.
-        foreach (AreaValidada area in valores.Value!.Areas)
-        {
-            PesoAreaEnemArea existente = _areas.Find(a => a.Codigo == area.Descrita.Codigo)
-                ?? throw new InvalidOperationException(
-                    $"A linha de pesos {Id} não tem a área {area.Descrita.Codigo}; toda linha é criada com as cinco.");
-            existente.AplicarValores(area.Descrita.Rotulo, area.Peso, area.Corte);
-        }
+        AplicarValoresDasAreas(valores.Value!.Areas);
 
         // O grupo não muda (é chave de negócio), mas o rótulo gravado ao lado do código é
         // regravado a partir do domínio pelo mesmo motivo do rótulo das áreas: uma correção
@@ -183,6 +153,44 @@ public sealed class PesoAreaEnem : SoftDeletableEntity, IAuditableEntity
     {
         Result<CamposEditaveis> resultado = ValidarAreasEBaseLegal(areas, baseLegal);
         return resultado.IsFailure ? Result.ValidationFailure(resultado.Errors) : Result.Success();
+    }
+
+    private void AplicarValoresDasAreas(IReadOnlyList<AreaValidada> areas)
+    {
+        // Os códigos são fixos: a atualização muda os valores de cada linha filha no
+        // lugar, em vez de trocar a coleção, e regrava o rótulo a partir de Areas — um
+        // rótulo corrigido no domínio chega às linhas já gravadas na próxima edição. Toda
+        // linha nasce com as cinco áreas pelo Criar: só SQL escrito fora do agregado
+        // deixa uma linha incompleta, e aí a edição falha.
+        foreach (AreaValidada area in areas)
+        {
+            PesoAreaEnemArea existente = _areas.Find(a => a.Codigo == area.Descrita.Codigo)
+                ?? throw new InvalidOperationException(
+                    $"A linha de pesos {Id} não tem a área {area.Descrita.Codigo}; toda linha é criada com as cinco.");
+            existente.AplicarValores(area.Descrita.Rotulo, area.Peso, area.Corte);
+        }
+    }
+
+    private static string? ConferirResolucao(List<FieldError> erros, string? resolucao)
+    {
+        (string? normalizada, DomainError? erro) = ValidarResolucao(resolucao);
+        if (erro is not null)
+        {
+            erros.Add(new("resolucao", erro));
+        }
+
+        return normalizada;
+    }
+
+    private static GrupoCurso? ConferirGrupoDeArea(List<FieldError> erros, string? grupoCurso)
+    {
+        Result<GrupoCurso> grupo = GrupoCurso.Criar(grupoCurso);
+        if (grupo.IsFailure)
+        {
+            erros.Add(new("grupoCurso", new DomainError(PesoAreaEnemErrorCodes.GrupoCursoInvalido, grupo.Error!.Message)));
+        }
+
+        return grupo.IsSuccess ? grupo.Value : null;
     }
 
     private static Result<CamposEditaveis> ValidarAreasEBaseLegal(

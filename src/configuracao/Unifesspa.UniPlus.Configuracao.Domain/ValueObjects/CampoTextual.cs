@@ -4,8 +4,8 @@ using Unifesspa.UniPlus.Kernel.Extensions;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// Regra de um campo textual: sem espaços nas pontas, em NFC, sem os caracteres que a <see cref="FormaDoTexto"/>
-/// recusa e dentro do tamanho. A violação entra no lote de erros do chamador, e a mensagem nunca ecoa o valor
+/// Regra de um campo textual: sem espaços nas pontas, conforme a <see cref="FormaDoTexto"/>
+/// e dentro do tamanho. A violação entra na lista de recusas do chamador, e a mensagem nunca ecoa o valor
 /// recusado.
 /// </summary>
 internal sealed record CampoTextual(string Nome, int Maximo, string ErroTamanho, string ErroCaractere, FormaDoTexto Forma)
@@ -52,10 +52,17 @@ internal sealed record CampoTextual(string Nome, int Maximo, string ErroTamanho,
 
     private SituacaoDoTexto Tentar(string texto, out string normalizado) => Forma switch
     {
+        FormaDoTexto.ComoDigitado => MedirSemNormalizar(texto, out normalizado),
         FormaDoTexto.UmaLinha => TextoNormalizavel.TentarNfc(texto, Maximo, out normalizado),
         FormaDoTexto.VariasLinhas => TextoNormalizavel.TentarNfcDeTextoDeVariasLinhas(texto, Maximo, out normalizado),
         _ => TextoNormalizavel.TentarNfcDeTextoLivre(texto, Maximo, out normalizado),
     };
+
+    private SituacaoDoTexto MedirSemNormalizar(string texto, out string normalizado)
+    {
+        normalizado = texto;
+        return texto.Length <= Maximo ? SituacaoDoTexto.Valido : SituacaoDoTexto.TamanhoExcedido;
+    }
 
     private DomainError? Recusa(SituacaoDoTexto situacao) => situacao switch
     {

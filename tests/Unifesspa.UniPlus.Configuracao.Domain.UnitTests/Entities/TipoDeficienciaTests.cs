@@ -43,7 +43,7 @@ public sealed class TipoDeficienciaTests
         resultado.Error!.Code.Should().Be(TipoDeficienciaErrorCodes.CodigoObrigatorio);
     }
 
-    [Theory(DisplayName = "Código fora do formato canônico é rejeitado")]
+    [Theory(DisplayName = "Código fora do formato padrão é rejeitado")]
     [InlineData("deficiencia_visual")]
     [InlineData("1_DEFICIENCIA")]
     [InlineData("DEFICIENCIA-VISUAL")]
@@ -236,5 +236,15 @@ public sealed class TipoDeficienciaTests
         tipo.Codigo.Valor.Should().Be(Codigo, "falha de validação não pode mutar o agregado");
         tipo.Nome.Should().Be(Nome);
         tipo.Descricao.Should().Be(Descricao);
+    }
+    [Fact]
+    public void Criar_NomeDecomposto_PreservaTextoDigitado()
+    {
+        const string nome = "Cafe\u0301";
+
+        Result<TipoDeficiencia> resultado = TipoDeficiencia.Criar("CODIGO", nome, "Descrição");
+
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.Nome.Should().Be(nome);
     }
 }

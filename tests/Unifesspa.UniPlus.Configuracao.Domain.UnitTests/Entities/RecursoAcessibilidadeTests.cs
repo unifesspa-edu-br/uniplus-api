@@ -108,6 +108,19 @@ public sealed class RecursoAcessibilidadeTests
         Result<RecursoAcessibilidade> resultado = Criar(codigo: "", nome: "", descricao: new string('D', 1001));
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Select(static e => e.Field).Should().Equal("codigo", "nome", "descricao");
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("codigo", RecursoAcessibilidadeErrorCodes.CodigoObrigatorio),
+            ("nome", RecursoAcessibilidadeErrorCodes.NomeObrigatorio),
+            ("descricao", RecursoAcessibilidadeErrorCodes.DescricaoTamanho));
+    }
+    [Fact]
+    public void Criar_NomeDecomposto_PreservaTextoDigitado()
+    {
+        const string nome = "Cafe\u0301";
+
+        Result<RecursoAcessibilidade> resultado = RecursoAcessibilidade.Criar("CODIGO", nome, null);
+
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.Nome.Should().Be(nome);
     }
 }

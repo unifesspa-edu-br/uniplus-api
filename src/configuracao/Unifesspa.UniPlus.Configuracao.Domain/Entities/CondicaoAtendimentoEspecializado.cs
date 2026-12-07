@@ -29,9 +29,10 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </remarks>
 public sealed class CondicaoAtendimentoEspecializado : SoftDeletableEntity, IAuditableEntity
 {
-    private const int NomeMinLength = 2;
-    private const int NomeMaxLength = TamanhosMaximosDoAtendimento.NomeDaCondicao;
-    private const int DescricaoMaxLength = 1000;
+    private static readonly CampoTextual CampoNome = CamposDoCadastroDeAtendimento.Nome(
+        "Nome da condição", TamanhosMaximosDoAtendimento.NomeDaCondicao, CondicaoAtendimentoErrorCodes.NomeTamanho);
+    private static readonly CampoTextual CampoDescricao = CamposDoCadastroDeAtendimento.Descricao(
+        "Descrição da condição", CondicaoAtendimentoErrorCodes.DescricaoTamanho);
 
     public CodigoCondicao Codigo { get; private set; } = null!;
     public string Nome { get; private set; } = string.Empty;
@@ -55,57 +56,22 @@ public sealed class CondicaoAtendimentoEspecializado : SoftDeletableEntity, IAud
         string? codigo, string? nome, string? descricao)
     {
         List<FieldError> erros = [];
-
-        CodigoCondicao? codigoValidado = null;
         Result<CodigoCondicao> codigoResult = CodigoCondicao.Criar(codigo);
         if (codigoResult.IsFailure)
         {
             erros.Add(new("codigo", codigoResult.Error!));
         }
-        else
-        {
-            codigoValidado = codigoResult.Value;
-        }
 
-        string? nomeNormalizado = null;
-        if (string.IsNullOrWhiteSpace(nome))
-        {
-            erros.Add(new("nome", new DomainError(
-                CondicaoAtendimentoErrorCodes.NomeObrigatorio,
-                "Nome da condição de atendimento especializado é obrigatório.")));
-        }
-        else
-        {
-            nomeNormalizado = nome.Trim();
-            if (nomeNormalizado.Length is < NomeMinLength or > NomeMaxLength)
-            {
-                erros.Add(new("nome", new DomainError(
-                    CondicaoAtendimentoErrorCodes.NomeTamanho,
-                    $"Nome da condição deve ter entre {NomeMinLength} e {NomeMaxLength} caracteres.")));
-                nomeNormalizado = null;
-            }
-        }
-
-        string? descricaoNormalizada = NormalizarOpcional(descricao);
-        if (descricaoNormalizada is not null && descricaoNormalizada.Length > DescricaoMaxLength)
-        {
-            erros.Add(new("descricao", new DomainError(
-                CondicaoAtendimentoErrorCodes.DescricaoTamanho,
-                $"Descrição da condição deve ter no máximo {DescricaoMaxLength} caracteres.")));
-            descricaoNormalizada = null;
-        }
-
-        if (erros.Count > 0)
-        {
-            return Result<(CodigoCondicao, string, string?)>.ValidationFailure(erros);
-        }
-
-        return Result<(CodigoCondicao, string, string?)>.Success((codigoValidado!, nomeNormalizado!, descricaoNormalizada));
+        string? nomeNormalizado = CampoNome.Obrigatorio(nome, "nome", CondicaoAtendimentoErrorCodes.NomeObrigatorio, erros);
+        string? descricaoNormalizada = CampoDescricao.Opcional(descricao, "descricao", erros);
+        return erros.Count > 0
+            ? Result<(CodigoCondicao, string, string?)>.ValidationFailure(erros)
+            : Result<(CodigoCondicao, string, string?)>.Success((codigoResult.Value!, nomeNormalizado!, descricaoNormalizada));
     }
 
     /// <summary>
     /// Cria uma nova condição de atendimento especializado. Revalida código, nome
-    /// e descrição, acumulando toda violação no mesmo lote. A unicidade do código
+    /// e descrição, acumulando toda violação na mesma resposta. A unicidade do código
     /// entre condições vivas é responsabilidade do handler.
     /// </summary>
     public static Result<CondicaoAtendimentoEspecializado> Criar(string? codigo, string? nome, string? descricao)
@@ -151,7 +117,7 @@ public sealed class CondicaoAtendimentoEspecializado : SoftDeletableEntity, IAud
     /// unicidade (quando alterado) é responsabilidade do handler — <b>exceto</b>
     /// quando o código atual é <see cref="CodigoCondicao.Pcd"/>: a condição
     /// reservada não pode ser renomeada (<see cref="ValidarTransicaoDeCodigo"/>).
-    /// Revalida código, nome e descrição, acumulando toda violação no mesmo lote.
+    /// Revalida código, nome e descrição, acumulando toda violação na mesma resposta.
     /// </summary>
     public Result Atualizar(string? codigo, string? nome, string? descricao)
     {
@@ -163,14 +129,12 @@ public sealed class CondicaoAtendimentoEspecializado : SoftDeletableEntity, IAud
         }
 
         Result transicao = ValidarTransicaoDeCodigo(campos.Value.Codigo);
-        if (transicao.IsFailure)
+        if (transicao.IsSuccess)
         {
-            return transicao;
+            AplicarCampos(campos.Value.Codigo, campos.Value.Nome, campos.Value.Descricao);
         }
 
-        AplicarCampos(campos.Value.Codigo, campos.Value.Nome, campos.Value.Descricao);
-
-        return Result.Success();
+        return transicao;
     }
 
     private void AplicarCampos(CodigoCondicao codigo, string nome, string? descricao)
@@ -179,7 +143,4 @@ public sealed class CondicaoAtendimentoEspecializado : SoftDeletableEntity, IAud
         Nome = nome;
         Descricao = descricao;
     }
-
-    private static string? NormalizarOpcional(string? valor) =>
-        string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
 }
