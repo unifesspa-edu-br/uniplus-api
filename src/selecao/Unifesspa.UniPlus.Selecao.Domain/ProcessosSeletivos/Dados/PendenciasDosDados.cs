@@ -71,8 +71,8 @@ public static class PendenciasDosDados
     /// Campo opcional que alimenta derivação, negação ou impedimento, em qualquer regra viva do processo — a regra
     /// é a de <see cref="CampoQueAlimentaRegra"/>, avaliada sobre os formulários na ordem.
     /// </summary>
-    internal static DomainError? PendenciaDeCampoOpcionalQueAlimentaRegra(ConfiguracaoDeclarada configuracao) =>
-        CampoQueAlimentaRegra.PrimeiroOpcional(
+    internal static IReadOnlyList<DomainError> PendenciasDeCampoOpcionalQueAlimentaRegra(ConfiguracaoDeclarada configuracao) =>
+        CampoQueAlimentaRegra.Opcionais(
             configuracao.Coleta.Itens.OrderBy(f => CodigoDoFormularioDe(configuracao, f.FormularioId), StringComparer.Ordinal).ThenBy(static f => f.Ordem).Select(static f => (f.DadoCodigo, f.Obrigatoriedade.Tipo))
                 .Concat(configuracao.Coleta.GruposColetados.OrderBy(g => CodigoDoFormularioDe(configuracao, g.FormularioId), StringComparer.Ordinal).ThenBy(static g => g.Ordem)
                     .SelectMany(static g => g.Subitens).Select(static f => (f.DadoCodigo, f.Obrigatoriedade.Tipo))),
@@ -91,7 +91,7 @@ public static class PendenciasDosDados
     /// (<see cref="CampoQueAlimentaRegra"/>): os agregados vêm do catálogo
     /// (<paramref name="membroPorAgregado"/>), lido por quem congela o processo.
     /// </summary>
-    public static DomainError? PendenciaDeGrupoQueAlimentaAgregado(ConfiguracaoDeclarada configuracao, IReadOnlyDictionary<string, string> membroPorAgregado)
+    public static IReadOnlyList<DomainError> PendenciasDeGrupoQueAlimentaAgregado(ConfiguracaoDeclarada configuracao, IReadOnlyDictionary<string, string> membroPorAgregado)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
 
@@ -100,7 +100,7 @@ public static class PendenciasDosDados
         HashSet<string> membros = new(
             ReferenciasVivas.CondicoesVivasComOperador(configuracao).Select(static c => c.Dado).Where(membroPorAgregado.ContainsKey).Select(a => membroPorAgregado[a]),
             StringComparer.Ordinal);
-        return CampoQueAlimentaRegra.PrimeiroGrupoOpcional(
+        return CampoQueAlimentaRegra.GruposOpcionais(
             configuracao.Coleta.GruposColetados.OrderBy(g => CodigoDoFormularioDe(configuracao, g.FormularioId), StringComparer.Ordinal).ThenBy(static g => g.Ordem)
                 .Select(static g => (g.Codigo, g.Obrigatoriedade.Tipo, g.Subitens.Select(static s => (s.DadoCodigo, s.Obrigatoriedade.Tipo)))),
             membros);

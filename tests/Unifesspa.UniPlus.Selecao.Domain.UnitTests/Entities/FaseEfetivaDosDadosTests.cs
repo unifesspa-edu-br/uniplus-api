@@ -183,11 +183,11 @@ public sealed class FaseEfetivaDosDadosTests
         GrupoColetado grupo = GrupoDeMembroRural(grupoObrigatorio, campoObrigatorio);
         processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [Item("COMPROVANTE_RENDA")], [grupo])
             .IsSuccess.Should().BeTrue();
-        PendenciasDosDados.PendenciaDeGrupoQueAlimentaAgregado(processo.Declaracao(), Agregados).Should().BeNull("nenhuma regra cita o agregado");
+        (PendenciasDosDados.PendenciasDeGrupoQueAlimentaAgregado(processo.Declaracao(), Agregados) is [var primeira, ..] ? primeira : null).Should().BeNull("nenhuma regra cita o agregado");
 
         DefinirDerivado(processo, "RENDA_RURAL", "RURAL_NA_FAMILIA");
 
-        DomainError? pendencia = PendenciasDosDados.PendenciaDeGrupoQueAlimentaAgregado(processo.Declaracao(), Agregados);
+        DomainError? pendencia = PendenciasDosDados.PendenciasDeGrupoQueAlimentaAgregado(processo.Declaracao(), Agregados) is [var encontrada, ..] ? encontrada : null;
         pendencia!.Code.Should().Be(ItemFormularioErrorCodes.OpcionalQueAlimentaRegra);
         pendencia.Message.Should().Contain(recusado);
     }

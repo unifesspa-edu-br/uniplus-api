@@ -31,7 +31,7 @@ internal static class CondicoesParaRegistrarConfiguracao
         new(static (configuracao, cadastros) => PendenciasDosDados.RecusasDeDadosCitados(configuracao, cadastros.DadosDeModalidade)),
         Conferencia.Unica("formularios", static (configuracao, cadastros) => PendenciasDosFormularios.PendenciaDeDadoJaColetadoRemovido(configuracao, cadastros.Historico)),
         new(static (configuracao, cadastros) => ConferenciaDasRegrasDosFormularios.Conferir(ConhecimentoDosDados.Da(configuracao, cadastros))),
-        Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosDados.PendenciaDeCampoOpcionalQueAlimentaRegra(configuracao)),
+        Conferencia.Varias("formularios", static (configuracao, _) => PendenciasDosDados.PendenciasDeCampoOpcionalQueAlimentaRegra(configuracao)),
         new(static (configuracao, cadastros) => ConferenciaDaRepeticaoPorGrupo.Conferir(ConhecimentoDosDados.Da(configuracao, cadastros), RepeticaoDaExigencia.DaConfiguracao(configuracao))),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.EdicaoDoEnemSemClassificacaoEnem(configuracao.Coleta.Campos, configuracao.Identidade.OrigemCandidatos ?? default, configuracao.Avaliacao.Classificacao)),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosDados.PendenciaDeDadoColetadoSemValoresOfertados(configuracao)),

@@ -34,58 +34,46 @@ public static class CampoQueAlimentaRegra
             StringComparer.Ordinal);
     }
 
-    /// <summary>O primeiro item, na ordem dada, que alimenta regra sem ser obrigatório sempre.</summary>
-    public static DomainError? PrimeiroOpcional(
+    /// <summary>Os itens, na ordem dada, que alimentam regra sem ser obrigatórios sempre.</summary>
+    public static IReadOnlyList<DomainError> Opcionais(
         IEnumerable<(string DadoCodigo, TipoObrigatoriedade Obrigatoriedade)> itens, IReadOnlySet<string> alimentamRegra)
     {
         ArgumentNullException.ThrowIfNull(itens);
         ArgumentNullException.ThrowIfNull(alimentamRegra);
 
-        return itens
+        return [.. itens
             .Where(i => i.Obrigatoriedade != TipoObrigatoriedade.Sempre && alimentamRegra.Contains(i.DadoCodigo))
             .Select(static i => new DomainError(
                 ItemFormularioErrorCodes.OpcionalQueAlimentaRegra,
                 $"O campo '{i.DadoCodigo}' alimenta uma derivação, um agregado, uma condição de negação ou um impedimento e precisa ser obrigatório sempre que exibido."))
-            .FirstOrDefault();
+            ];
     }
 
-    /// <summary>
-    /// O primeiro grupo, na ordem dada, com campo que alimenta agregado (<paramref name="membrosQueAlimentam"/>)
-    /// sem que o grupo ou o campo seja obrigatório sempre.
-    /// </summary>
-    public static DomainError? PrimeiroGrupoOpcional(
+    /// <summary>Os campos e grupos opcionais que alimentam agregados, na ordem dada.</summary>
+    public static IReadOnlyList<DomainError> GruposOpcionais(
         IEnumerable<(string Codigo, TipoObrigatoriedade Obrigatoriedade, IEnumerable<(string DadoCodigo, TipoObrigatoriedade Obrigatoriedade)> Campos)> grupos,
         IReadOnlySet<string> membrosQueAlimentam)
     {
         ArgumentNullException.ThrowIfNull(grupos);
         ArgumentNullException.ThrowIfNull(membrosQueAlimentam);
 
-        foreach ((string codigo, TipoObrigatoriedade obrigatoriedade, IEnumerable<(string DadoCodigo, TipoObrigatoriedade Obrigatoriedade)> campos) in grupos)
-        {
-            if (PrimeiroOpcionalDoGrupo(codigo, obrigatoriedade, [.. campos], membrosQueAlimentam) is { } opcional)
-            {
-                return opcional;
-            }
-        }
-
-        return null;
+        return [.. grupos.SelectMany(grupo => OpcionaisDoGrupo(grupo.Codigo, grupo.Obrigatoriedade, [.. grupo.Campos], membrosQueAlimentam))];
     }
 
-    private static DomainError? PrimeiroOpcionalDoGrupo(
+    private static List<DomainError> OpcionaisDoGrupo(
         string codigo,
         TipoObrigatoriedade obrigatoriedade,
         List<(string DadoCodigo, TipoObrigatoriedade Obrigatoriedade)> campos,
         IReadOnlySet<string> membrosQueAlimentam)
     {
-        if (PrimeiroOpcional(campos, membrosQueAlimentam) is { } campoOpcional)
+        List<DomainError> recusas = [.. Opcionais(campos, membrosQueAlimentam)];
+        if (obrigatoriedade != TipoObrigatoriedade.Sempre && campos.Exists(c => membrosQueAlimentam.Contains(c.DadoCodigo)))
         {
-            return campoOpcional;
+            recusas.Add(new DomainError(
+                ItemFormularioErrorCodes.OpcionalQueAlimentaRegra,
+                $"O grupo '{codigo}' tem campo que alimenta um agregado e precisa ser obrigatório sempre que exibido."));
         }
 
-        return obrigatoriedade != TipoObrigatoriedade.Sempre && campos.Exists(c => membrosQueAlimentam.Contains(c.DadoCodigo))
-            ? new DomainError(
-                ItemFormularioErrorCodes.OpcionalQueAlimentaRegra,
-                $"O grupo '{codigo}' tem campo que alimenta um agregado e precisa ser obrigatório sempre que exibido.")
-            : null;
+        return recusas;
     }
 }

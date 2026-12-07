@@ -37,7 +37,6 @@ internal static class ConferenciaDosDadosDosGatilhos
     }
 
     private static IEnumerable<FieldError> PendenciaDoGrupo(ConfiguracaoDeclarada declaracao, IReadOnlyDictionary<string, DadoCandidatoView> catalogo) =>
-        PendenciasDosDados.PendenciaDeGrupoQueAlimentaAgregado(declaracao, VocabularioDeDados.MembroPorAgregado(catalogo.Values)) is { } pendencia
-            ? [new FieldError(null, pendencia)]
-            : [];
+        PendenciasDosDados.PendenciasDeGrupoQueAlimentaAgregado(declaracao, VocabularioDeDados.MembroPorAgregado(catalogo.Values))
+            .Select(static pendencia => new FieldError(null, pendencia));
 }
