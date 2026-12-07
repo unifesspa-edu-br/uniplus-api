@@ -168,6 +168,25 @@ public sealed class ReconferenciaDasCopiasDoItemTests
             .Should().BeTrue("o dado já coletado só tem o campo conferido");
     }
 
+    [Fact]
+    public void Aplicar_TipoIncoerenteECondicoesRecusadas_AcumulaAsRecusasEmOrdem()
+    {
+        ProcessoSeletivo processo = ProcessoConforme();
+        DadoColetado item = DadoColetadoDeTeste.Coletando("TEM_RENDA", 100).ComRotulo("Tem renda?")
+            .ExibidoQuando(QuandoCorRacaEPreta()).ComObrigatoriedade(Obrigatoriedade.Quando(QuandoCorRacaEPreta())).Construir();
+        processo.DefinirItens([item]).IsSuccess.Should().BeTrue();
+        DadoCandidatoView dado = DadoDeFormularioNovo("TEM_RENDA", "Tem renda?") with { Dominio = CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao) };
+        IReadOnlyList<DadoCandidatoView> catalogo = SemAPretaEmCorRaca(CatalogoDoConjuntoBasico.Com([dado]));
+        int indice = FormularioDeTeste.IndiceDoItemDaInscricao(processo, "TEM_RENDA");
+        Result resposta = ReconferenciaDeTeste.Aplicar(processo, catalogo, null);
+
+        resposta.Errors.Should().HaveCount(3);
+        resposta.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ($"formularios[0].itens[{indice}].tipoDeCampo", "ItemFormulario.TipoDeCampoIncoerenteComDominio"),
+            ($"formularios[0].itens[{indice}].precondicao[0][0].valor", "PredicadoDnf.ValorForaDoDominio"),
+            ($"formularios[0].itens[{indice}].predicadoObrigatoriedade[0][0].valor", "PredicadoDnf.ValorForaDoDominio"));
+    }
+
     [Fact(DisplayName = "A exibição do grupo que cita valor que o dado deixou de ter é recusada, como na gravação do grupo")]
     public void Aplicar_ExibicaoDoGrupoComValorRemovido_Recusa()
     {
