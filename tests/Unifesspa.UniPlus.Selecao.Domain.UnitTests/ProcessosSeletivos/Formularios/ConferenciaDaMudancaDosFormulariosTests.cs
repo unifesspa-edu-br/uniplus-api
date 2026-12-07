@@ -28,7 +28,7 @@ public sealed class ConferenciaDaMudancaDosFormulariosTests
 
         IReadOnlyList<FieldError> recusas = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, catalogo, Gravacao(formulario, "B", "A"));
 
-        recusas.Select(static r => r.Field).Should().Equal("itens[1].exibicao[0][0].codigoDoDado", "itens[0].exibicao[0][0].codigoDoDado");
+        recusas.Select(static r => r.Field).Should().Equal("itens[1].regras.exibicao[0][0].dado", "itens[0].regras.exibicao[0][0].dado");
         recusas.Select(static r => r.Error.Code).Should().Equal(GrafoFormularioErrorCodes.CitaDadoNaoConhecido, GrafoFormularioErrorCodes.CitaDadoDeIntegracao);
     }
 
@@ -51,7 +51,7 @@ public sealed class ConferenciaDaMudancaDosFormulariosTests
         FieldError publicada = ConferenciaDasRegrasDosFormularios.Conferir(ConhecimentoDosDados.Da(antes.Depois(mudanca, gravacao), catalogo)).Single();
 
         gravada.Error.Should().Be(publicada.Error);
-        publicada.Field.Should().EndWith(gravada.Field);
+        publicada.Field.Should().EndWith("itens[0].exibicao[0][0].codigoDoDado");
     }
 
     [Theory]
@@ -73,7 +73,7 @@ public sealed class ConferenciaDaMudancaDosFormulariosTests
         FieldError gravada = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, catalogo, gravacao).Single();
         FieldError publicada = ConferenciaDasRegrasDosFormularios.Conferir(ConhecimentoDosDados.Da(antes.Depois(mudanca, gravacao), catalogo)).Single();
         gravada.Error.Should().Be(publicada.Error);
-        publicada.Field.Should().EndWith(gravada.Field);
+        publicada.Field.Should().EndWith("grupos[0].exibicao[0][0].codigoDoDado");
     }
 
     [Fact]

@@ -112,13 +112,8 @@ public static class DefinirTermosDoFormularioCommandHandler
             && !resolvidos.Erros.Any(erro => MesmoCampo(recusa, erro)))]);
     }
 
-    private static bool MesmoCampo(FieldError recusa, FieldError anterior)
-    {
-        if (recusa.Field is not { } campo || anterior.Field is not { } lido) return false;
-        string caminho = lido.Replace(".regras.", ".", StringComparison.Ordinal)
-            .Replace(".obrigatoriedade.predicado", ".obrigatoriedade.quando", StringComparison.Ordinal);
-        return campo.StartsWith(caminho, StringComparison.Ordinal);
-    }
+    private static bool MesmoCampo(FieldError recusa, FieldError anterior) =>
+        recusa.Field is { } campo && anterior.Field is { } lido && campo.StartsWith(lido, StringComparison.Ordinal);
 
     private static PosicoesEnviadas Posicoes(DefinirTermosDoFormularioCommand command) =>
         PosicoesEnviadas.DosTermosEnviados([.. (command.Termos ?? []).Select(static termo => termo?.Codigo ?? string.Empty)]);

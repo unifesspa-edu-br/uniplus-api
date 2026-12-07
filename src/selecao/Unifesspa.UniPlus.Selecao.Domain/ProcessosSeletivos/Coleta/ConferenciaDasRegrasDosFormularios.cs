@@ -24,7 +24,7 @@ public static class ConferenciaDasRegrasDosFormularios
 
         return [.. conhecimento.Origem.NaOrdemDeOrigem("formularios", conhecimento.Coletas.Count)
             .SelectMany(posicao => CausasDoFormulario(conhecimento, conhecimento.Coletas[posicao], MomentoDaConferencia.Publicacao,
-                regra => $"formularios[{posicao}].{regra.Caminho}", $"formularios[{posicao}]"))];
+                (regra, citacao) => $"formularios[{posicao}].{regra.Caminho}.{citacao.Posicao}", $"formularios[{posicao}]"))];
     }
 
     internal static IReadOnlyList<FieldError> DoFormulario(
@@ -35,11 +35,11 @@ public static class ConferenciaDasRegrasDosFormularios
         ArgumentNullException.ThrowIfNull(momento);
         ArgumentNullException.ThrowIfNull(posicoes);
         ColetaDoFormulario coleta = conhecimento.Coletas.First(c => c.Formulario.Codigo == formulario.Codigo);
-        return [.. CausasDoFormulario(conhecimento, coleta, momento, regra => posicoes.CaminhoEnviado(coleta, regra), null)];
+        return [.. CausasDoFormulario(conhecimento, coleta, momento, (regra, citacao) => posicoes.CampoDaCitacao(coleta, regra, citacao.Posicao), null)];
     }
 
     private static IEnumerable<FieldError> CausasDoFormulario(ConhecimentoDosDados conhecimento, ColetaDoFormulario coleta,
-        MomentoDaConferencia momento, Func<RegraDoFormulario, string?> caminho, string? campoDoFormulario)
+        MomentoDaConferencia momento, Func<RegraDoFormulario, CitacaoDaRegra, string?> caminho, string? campoDoFormulario)
     {
         Dictionary<string, IReadOnlyCollection<string>> dependencias = DependenciasParaOCiclo(conhecimento, coleta);
         HashSet<string> doCiclo = DadosQueAlcancamCiclo(dependencias);
@@ -67,13 +67,13 @@ public static class ConferenciaDasRegrasDosFormularios
             : null;
     }
 
-    private static IEnumerable<FieldError> CausasDasCitacoes(ContextoDaConferencia contexto, Func<RegraDoFormulario, string?> caminho) =>
+    private static IEnumerable<FieldError> CausasDasCitacoes(ContextoDaConferencia contexto, Func<RegraDoFormulario, CitacaoDaRegra, string?> caminho) =>
         contexto.Coleta.Regras.SelectMany(regra => regra.Citacoes
-            .Select(citacao => CausaDaCitacao(contexto, regra, citacao, caminho(regra))).OfType<FieldError>());
+            .Select(citacao => CausaDaCitacao(contexto, regra, citacao, caminho(regra, citacao))).OfType<FieldError>());
 
     private static FieldError? CausaDaCitacao(ContextoDaConferencia contexto, RegraDoFormulario regra, CitacaoDaRegra citacao, string? caminho) =>
         RecusaDaCitacao(contexto, regra, citacao.Dado) is { } recusa
-            ? new FieldError(caminho is null ? null : $"{caminho}.{citacao.Posicao}",
+            ? new FieldError(caminho,
                 caminho is null ? new DomainError(recusa.Code, $"{recusa.Message} Formulário: {contexto.Coleta.Formulario.Codigo.Valor}; regra: {regra.Caminho}.") : recusa, Origem: citacao.Dado)
             : null;
 

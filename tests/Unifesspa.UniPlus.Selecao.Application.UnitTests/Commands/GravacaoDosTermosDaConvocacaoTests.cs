@@ -44,7 +44,7 @@ public sealed class GravacaoDosTermosDaConvocacaoTests
         cenario.UnitOfWork.ClearReceivedCalls();
         Result resultado = await Gravar(cenario, PapelDoFormularioDeTeste.Inscricao, termos);
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
-        erro.Field.Should().Be("termos[0].exibicao[0][0].codigoDoDado");
+        erro.Field.Should().Be("termos[0].regras.exibicao[0][0].dado");
         erro.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
         cenario.Processo.TermosExigidos.Should().Equal(termosAnteriores);
         cenario.Processo.TermosExigidos.Single().Exibicao.Should().BeNull();
@@ -58,7 +58,7 @@ public sealed class GravacaoDosTermosDaConvocacaoTests
         TermoExigidoInput termo = Obrigatorio(ModeloComTermo(cenario, PapelDoFormularioDeTeste.Inscricao).Conteudo.Termos)[0];
         TermoExigidoInput semCondicao = termo with { Codigo = "OUTRO", Ordem = 0, Regras = Obrigatorio(termo.Regras) with { Exibicao = null } };
         Result resultado = await Gravar(cenario, PapelDoFormularioDeTeste.Inscricao, [termo with { Ordem = 1 }, semCondicao]);
-        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("termos[0].exibicao[0][0].codigoDoDado");
+        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("termos[0].regras.exibicao[0][0].dado");
     }
 
     [Fact]

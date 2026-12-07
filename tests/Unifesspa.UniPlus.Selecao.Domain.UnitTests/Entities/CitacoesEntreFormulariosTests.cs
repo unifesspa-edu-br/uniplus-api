@@ -89,7 +89,7 @@ public sealed class CitacoesEntreFormulariosTests
         processo.DefinirTermosDoFormulario(PapelDoFormularioDeTeste.Inscricao, [TermoQueCita("COMPROVANTE_RENDA")])
             .Errors.Should().ContainSingle().Which.Should().BeEquivalentTo(new
             {
-                Field = "termos[0].exibicao[0][0].codigoDoDado",
+                Field = "termos[0].regras.exibicao[0][0].dado",
                 Error = new { Code = GrafoFormularioErrorCodes.CitaDadoNaoConhecido },
             });
     }

@@ -53,6 +53,21 @@ public sealed class PosicoesEnviadas
         return CaminhoDoGrupo(coleta, caminho);
     }
 
+    internal string? CampoDaCitacao(ColetaDoFormulario coleta, RegraDoFormulario regra, string posicao)
+    {
+        string? caminho = CaminhoEnviado(coleta, regra);
+        if (caminho is null) return null;
+        const string codigoDoDado = ".codigoDoDado";
+        const string codigosDosDados = ".codigosDosDados";
+        string campo = posicao.EndsWith(codigoDoDado, StringComparison.Ordinal) ? posicao[..^codigoDoDado.Length] + ".dado"
+            : posicao.EndsWith(codigosDosDados, StringComparison.Ordinal) ? posicao[..^codigosDosDados.Length] + ".dados" : posicao;
+        const string obrigatoriedade = "obrigatoriedade.quando";
+        if (campo.StartsWith(obrigatoriedade + "[", StringComparison.Ordinal))
+            campo = "obrigatoriedade.predicado" + campo[obrigatoriedade.Length..];
+        const string regras = "regras";
+        return caminho.StartsWith("paginas[", StringComparison.Ordinal) ? $"{caminho}.{campo}" : $"{caminho}.{regras}.{campo}";
+    }
+
     private string? CaminhoDoGrupo(ColetaDoFormulario coleta, string caminho)
     {
         if (!LerPosicao(caminho, "grupos[", out int indice, out int fim) || indice >= coleta.Grupos.Count)
