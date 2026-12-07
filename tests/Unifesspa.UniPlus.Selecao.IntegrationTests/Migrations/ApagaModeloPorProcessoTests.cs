@@ -11,7 +11,6 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 
 public sealed class ApagaModeloPorProcessoTests : IAsyncLifetime, IDisposable
 {
-    private const string Anterior = "20261207151027_AcrescentaApresentacaoDosAnexosNoEdital";
     private const string Recurso = "Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Scripts.Pre.001_recusa_apagar_modelo_por_processo.sql";
     private readonly BancoParadoNaMigrationAnterior _banco = new("ApagaEnvioDeModeloPorProcesso");
     private IMigrator Migrador => _banco.Migrador;
@@ -74,7 +73,7 @@ public sealed class ApagaModeloPorProcessoTests : IAsyncLifetime, IDisposable
         await ExecutarPreAsync();
         await Migrador.MigrateAsync();
         await ConferirEstruturaAsync(false);
-        await Migrador.MigrateAsync(Anterior);
+        await Migrador.MigrateAsync(_banco.Anterior);
         await ConferirEstruturaAsync(true);
         (await _banco.ContarAsync("SELECT count(*) FROM selecao.modelos_de_documento")).Should().Be(0);
         (await _banco.ContarAsync("SELECT count(*) FROM selecao.documentos_exigidos WHERE modelo_id IS NOT NULL")).Should().Be(0);

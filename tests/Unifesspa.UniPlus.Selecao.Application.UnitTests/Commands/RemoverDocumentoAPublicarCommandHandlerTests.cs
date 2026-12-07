@@ -54,7 +54,7 @@ public sealed class RemoverDocumentoAPublicarCommandHandlerTests
     [Fact]
     public async Task Handle_InexistenteOuDeOutroProcesso_DevolveMesmaRecusaSemAlterar()
     {
-        DocumentoAPublicar outro = Criar(Guid.NewGuid());
+        DocumentoAPublicar outro = CenarioDoDocumentoAPublicar.Pendente(Guid.NewGuid());
         _cenario.Documentos.ObterParaMutacaoAsync(outro.Id, Arg.Any<CancellationToken>()).Returns(outro);
         (Result inexistente, IEnumerable<object> semMensagem) = await Remover(Guid.NewGuid());
         (Result alheio, IEnumerable<object> outraMensagem) = await Remover(outro.Id);
@@ -108,9 +108,6 @@ public sealed class RemoverDocumentoAPublicarCommandHandlerTests
         return documento;
     }
 
-    private static DocumentoAPublicar Criar(Guid processo) => CenarioDoDocumentoAPublicar.Pendente(processo);
-
     private Task<(Result Resposta, IEnumerable<object> Mensagens)> Remover(Guid id) => RemoverDocumentoAPublicarCommandHandler.Handle(
         new(_cenario.ProcessoId, id), _cenario.Rascunhos, _cenario.Processos, _cenario.Documentos, _cenario.Atos, _cenario.UnitOfWork, CancellationToken.None);
-
 }
