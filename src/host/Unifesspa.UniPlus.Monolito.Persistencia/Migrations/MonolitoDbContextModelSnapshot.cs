@@ -14582,8 +14582,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_documentos_exigidos_formulario_codigo_formato", "formulario_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
 
-                            t.HasCheckConstraint("ck_documentos_exigidos_modelo_formato", "modelo_formato IS NULL OR modelo_formato IN ('DOCX', 'ODT', 'PDF')");
-
                             t.HasCheckConstraint("ck_documentos_exigidos_prazo_emissao_efeito", "prazo_emissao_efeito IS NULL OR prazo_emissao_efeito IN ('RECUSAR_DOCUMENTO', 'ACEITAR_COM_AVISO')");
 
                             t.HasCheckConstraint("ck_documentos_exigidos_prazo_emissao_escolha", "prazo_emissao_escolha IS NULL OR prazo_emissao_escolha IN ('SEM_PRAZO', 'COM_PRAZO')");
@@ -15979,99 +15977,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_modalidades_selecionadas_natureza_legal", "natureza_legal IN ('COTA_RESERVADA', 'AMPLA', 'ACAO_AFIRMATIVA')");
 
                             t.HasCheckConstraint("ck_modalidades_selecionadas_regra_remanejamento", "regra_remanejamento IN ('SEGUE_ORDEM_DE_REMANEJAMENTO', 'DESTINO_UNICO', 'CRUZADO')");
-                        });
-                });
-
-            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ModeloDeDocumento", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasComment("Identificador do modelo.");
-
-                    b.Property<DateTimeOffset?>("ConfirmadoEm")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("confirmado_em")
-                        .HasComment("Data e hora da confirmação do envio, quando houver.");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at")
-                        .HasComment("Data e hora de criação do registro.");
-
-                    b.Property<DateTimeOffset>("ExpiraEm")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("expira_em")
-                        .HasComment("Data e hora em que o prazo de envio termina.");
-
-                    b.Property<string>("Formato")
-                        .IsRequired()
-                        .HasMaxLength(4)
-                        .HasColumnType("character varying(4)")
-                        .HasColumnName("formato")
-                        .HasComment("Formato do documento. Códigos: DOCX, ODT, PDF.");
-
-                    b.Property<string>("HashSha256")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("hash_sha256")
-                        .HasComment("Hash SHA-256 do arquivo confirmado, quando houver.");
-
-                    b.Property<string>("NomeArquivo")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)")
-                        .HasColumnName("nome_arquivo")
-                        .HasComment("Nome do arquivo recebido no download.");
-
-                    b.Property<string>("ObjectKey")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("object_key")
-                        .HasComment("Chave do arquivo enviado no armazenamento privado.");
-
-                    b.Property<string>("ObjectKeyConfirmado")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("object_key_confirmado")
-                        .HasComment("Chave da cópia gravada na confirmação, quando houver.");
-
-                    b.Property<Guid>("ProcessoSeletivoId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("processo_seletivo_id")
-                        .HasComment("Identificador do processo seletivo que oferece o modelo nas exigências. Antes da primeira publicação é o identificador do rascunho do processo, que a publicação mantém como identificador do processo; por isso a coluna não tem chave estrangeira, e a aplicação confere que o rascunho ou o processo existe.");
-
-                    b.Property<string>("Situacao")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
-                        .HasColumnName("situacao")
-                        .HasComment("Situação do envio. Códigos: PENDENTE, CONFIRMADO, EM_VERIFICACAO, RECUSADO, REENVIO_NECESSARIO.");
-
-                    b.Property<long?>("TamanhoBytes")
-                        .HasColumnType("bigint")
-                        .HasColumnName("tamanho_bytes")
-                        .HasComment("Tamanho do arquivo confirmado em bytes, quando houver.");
-
-                    b.Property<DateTimeOffset?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at")
-                        .HasComment("Data e hora da última alteração, quando houver.");
-
-                    b.HasKey("Id")
-                        .HasName("pk_modelos_de_documento");
-
-                    b.HasIndex("ProcessoSeletivoId")
-                        .HasDatabaseName("ix_modelos_de_documento_processo");
-
-                    b.ToTable("modelos_de_documento", "selecao", t =>
-                        {
-                            t.HasComment("Modelos editáveis oferecidos nas exigências de um processo seletivo.");
-
-                            t.HasCheckConstraint("ck_modelos_de_documento_formato", "formato IN ('DOCX', 'ODT', 'PDF')");
-
-                            t.HasCheckConstraint("ck_modelos_de_documento_situacao", "situacao IN ('PENDENTE', 'CONFIRMADO')");
                         });
                 });
 
@@ -23579,47 +23484,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                         .HasConstraintName("fk_documentos_exigidos_documentos_exigidos_id");
                                 });
 
-                            b1.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ModeloDaExigencia", "Modelo", b2 =>
-                                {
-                                    b2.Property<Guid>("RequisitosDoDocumentoDocumentoExigidoId")
-                                        .HasColumnType("uuid")
-                                        .HasColumnName("id");
-
-                                    b2.Property<string>("Formato")
-                                        .IsRequired()
-                                        .HasMaxLength(4)
-                                        .HasColumnType("character varying(4)")
-                                        .HasColumnName("modelo_formato")
-                                        .HasComment("Formato do arquivo do modelo, copiado ao gravar a exigência. Códigos: DOCX, ODT, PDF.");
-
-                                    b2.Property<string>("HashSha256")
-                                        .IsRequired()
-                                        .HasMaxLength(64)
-                                        .HasColumnType("character varying(64)")
-                                        .HasColumnName("modelo_hash_sha256")
-                                        .HasComment("Resumo SHA-256 do arquivo do modelo, copiado ao gravar a exigência.");
-
-                                    b2.Property<Guid>("ModeloId")
-                                        .HasColumnType("uuid")
-                                        .HasColumnName("modelo_id")
-                                        .HasComment("Modelo de documento que a exigência oferece ao candidato; vazio quando não há modelo.");
-
-                                    b2.Property<string>("NomeArquivo")
-                                        .IsRequired()
-                                        .HasMaxLength(120)
-                                        .HasColumnType("character varying(120)")
-                                        .HasColumnName("modelo_nome_arquivo")
-                                        .HasComment("Nome do arquivo do modelo de documento, copiado ao gravar a exigência.");
-
-                                    b2.HasKey("RequisitosDoDocumentoDocumentoExigidoId");
-
-                                    b2.ToTable("documentos_exigidos", "selecao");
-
-                                    b2.WithOwner()
-                                        .HasForeignKey("RequisitosDoDocumentoDocumentoExigidoId")
-                                        .HasConstraintName("fk_documentos_exigidos_documentos_exigidos_id");
-                                });
-
                             b1.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.PrazoDeEmissao", "PrazoDeEmissao", b2 =>
                                 {
                                     b2.Property<Guid>("RequisitosDoDocumentoDocumentoExigidoId")
@@ -23757,8 +23621,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.Navigation("FormatosPermitidos")
                                 .IsRequired();
-
-                            b1.Navigation("Modelo");
 
                             b1.Navigation("PrazoDeEmissao");
 
