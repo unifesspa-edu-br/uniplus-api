@@ -4,9 +4,12 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -77,6 +80,69 @@ public sealed class DefinirDadosColetadosItensObrigatoriosTests
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), command);
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("itens", CodigosDeValidacao.Obrigatorio));
+    }
+
+    [Fact]
+    public async Task Handle_ItensAusentesEGrupoCitaIntegracao_RecusaAmbos()
+    {
+        ProcessoSeletivo processo = ProcessoEmRascunho();
+        Mocks mocks = NovosMocks(processo, processo.Id);
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(
+            CatalogoDoConjuntoBasico.Com([.. VocabularioSeed().Select(d => d.Codigo == "BAIXA_RENDA"
+                ? d with { Origem = CodigoComRotulo<OrigemDado>.De(OrigemDado.Integracao) } : d)]));
+        GrupoColetadoInput grupo = GrupoComExibicao("BAIXA_RENDA", true);
+
+        Result resultado = await HandleAsync(mocks, ComItens(processo, null, [grupo]));
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("itens", CodigosDeValidacao.Obrigatorio), ("grupos[0].regras.exibicao[0][0].dado", "GrafoFormulario.CitaDadoDeIntegracao"));
+    }
+
+    [Theory]
+    [InlineData("BAIXA_RENDA", true)]
+    [InlineData("FAIXA_ETARIA", 18)]
+    public async Task Handle_ItensAusentesEDadoColetavelOuCalculado_RecusaSoALista(string dado, object valor)
+    {
+        ProcessoSeletivo processo = ProcessoEmRascunho();
+        GrupoColetadoInput grupo = GrupoComExibicao(dado, valor);
+
+        Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), ComItens(processo, null, [grupo]));
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("itens", CodigosDeValidacao.Obrigatorio));
+    }
+
+    [Fact]
+    public async Task Handle_ItensAusentesEGrupoCitaDadoNaoColetavel_RecusaAmbos()
+    {
+        ProcessoSeletivo processo = ProcessoEmRascunho();
+        GrupoColetadoInput grupo = GrupoComExibicao("RENDA_PER_CAPITA", 100);
+
+        Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), ComItens(processo, null, [grupo]));
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("itens", CodigosDeValidacao.Obrigatorio), ("grupos[0].regras.exibicao[0][0].dado", "GrafoFormulario.CitaDadoNaoConhecido"));
+    }
+
+    [Fact]
+    public async Task Handle_ItensAusentesEGrupoCitaCampoPosterior_RecusaAmbos()
+    {
+        ProcessoSeletivo processo = ProcessoEmRascunho();
+        DadoColetadoInput primeiro = EntradaDoDadoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA", 0).ComRotulo("Parentesco")
+            .DoTipo("ESCOLHA_UNICA").ExibidoQuando([[Condicao("MENOR_SOB_GUARDA", "IGUAL", true)]]).Construir();
+        DadoColetadoInput segundo = EntradaDoDadoColetadoDeTeste.Coletando("MENOR_SOB_GUARDA", 1).ComRotulo("Menor").DoTipo("SIM_OU_NAO").Construir();
+        GrupoColetadoInput grupo = GrupoComExibicao("BAIXA_RENDA", true) with { Subitens = [primeiro, segundo] };
+
+        Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), ComItens(processo, null, [grupo]));
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("itens", CodigosDeValidacao.Obrigatorio), ("grupos[0].subitens[0].regras.exibicao[0][0].dado", "GrafoFormulario.CitaDadoPosterior"));
+    }
+
+    private static GrupoColetadoInput GrupoComExibicao(string dado, object valor)
+    {
+        GrupoColetadoInput grupo = EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO_FAMILIAR", 1).ComRotulo("Família")
+            .ComOcorrencias(0, 10).ComCampos(EntradaDoDadoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA").ComRotulo("Parentesco").DoTipo("ESCOLHA_UNICA").Construir()).Construir();
+        return grupo with { Regras = grupo.Regras! with { Exibicao = [[Condicao(dado, "IGUAL", valor)]] } };
     }
 
     private static DadoColetadoInput ItemDeCorRaca() =>

@@ -4,6 +4,7 @@ using System.Globalization;
 
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 public sealed record OcorrenciaEnviada(string Codigo, int? Ordem, int Indice);
@@ -35,6 +36,9 @@ public sealed record PosicoesEnviadas
     public static PosicoesEnviadas DasPaginasEnviadas(IReadOnlyList<string> paginas) =>
         new([], [], [], paginas, []);
 
+    internal PosicoesEnviadas DasPaginasMontadas(IReadOnlyList<PaginaDoFormulario?> paginas) =>
+        this with { Paginas = [.. Paginas.Select((codigo, indice) => indice < paginas.Count && paginas[indice] is not null ? codigo : string.Empty)] };
+
     public static PosicoesEnviadas DosTermosEnviados(IReadOnlyList<TermoDeclarado?> termos) =>
         new([], [], [], [],
             [.. termos.Select((termo, indice) => (termo, indice)).Where(static par => par.termo is not null).OrderBy(static par => par.termo!.Ordem).Select(static par => par.indice)]);
@@ -42,7 +46,7 @@ public sealed record PosicoesEnviadas
     internal IReadOnlyList<OcorrenciaEnviada> Itens { get; }
     internal IReadOnlyList<OcorrenciaEnviada> Grupos { get; }
     internal IReadOnlyList<IReadOnlyList<OcorrenciaEnviada>> SubitensPorPosicao { get; }
-    internal IReadOnlyList<string> Paginas { get; }
+    internal IReadOnlyList<string> Paginas { get; private init; }
     internal IReadOnlyList<int> Termos { get; }
 
     internal string? CaminhoEnviado(ColetaDoFormulario coleta, RegraDoFormulario regra)
