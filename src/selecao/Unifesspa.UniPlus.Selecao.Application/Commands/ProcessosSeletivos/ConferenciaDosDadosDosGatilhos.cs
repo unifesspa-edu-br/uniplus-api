@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class ConferenciaDosDadosDosGatilhos
 {
     public static IReadOnlyList<FieldError> Conferir(
-        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogo, CadastrosDaConfiguracao cadastros)
+        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogo, CadastrosDaConfiguracao cadastros, IReadOnlySet<string> semConferir)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(catalogo);
@@ -31,7 +31,7 @@ internal static class ConferenciaDosDadosDosGatilhos
 
         return
         [
-            .. ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, GatilhoDaExigencia.DaConfiguracao(declaracao)),
+            .. ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, GatilhoDaExigencia.DaConfiguracao(declaracao), semConferir),
             .. PendenciaDoGrupo(declaracao, catalogo),
         ];
     }
