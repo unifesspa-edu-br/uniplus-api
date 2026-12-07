@@ -88,7 +88,8 @@ public sealed class CodigoDoFormularioNaEscritaTests
             _repository, _catalogo, Substitute.For<IModalidadeReader>(), _unitOfWork, CancellationToken.None);
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("formularioCodigo", CodigoDoFormularioErrorCodes.FormatoInvalido), ("obrigatorio", CodigosDeValidacao.Obrigatorio),
-            ("paginas[1].codigo", EstruturaFormularioErrorCodes.PaginaCodigoDuplicado), ("paginas[1].ordem", EstruturaFormularioErrorCodes.PaginaOrdemDuplicada));
+            ("paginas[1].codigo", EstruturaFormularioErrorCodes.PaginaCodigoDuplicado), ("paginas[1].ordem", EstruturaFormularioErrorCodes.PaginaOrdemDuplicada),
+            ("paginas", EstruturaFormularioErrorCodes.BlocoExigidoAusente));
     }
 
     [Fact]

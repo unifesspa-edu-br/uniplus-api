@@ -89,14 +89,14 @@ public static class RegrasDosFormularios
             ? [new("faseId", recusa)] : [];
     }
 
-    /// <summary>Cada página contra as outras, sem depender de qual formulário as recebe.</summary>
-    public static IReadOnlyList<FieldError> RecusasDeCadaPagina(
+    /// <summary>Confere as páginas lidas e, quando completas, o conjunto.</summary>
+    public static IReadOnlyList<FieldError> RecusasDaEstruturaDasPaginas(
         ConfiguracaoDeclarada configuracao, Guid? faseId, bool obrigatorio, IReadOnlyList<PaginaDoFormulario?> paginas)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(paginas);
         DeclaracaoDoFormulario declaracao = new(configuracao.CronogramaLido().ServeAFaseDeInscricao(faseId), obrigatorio);
-        return EstruturaFormulario.ValidarCadaPagina(declaracao, [.. paginas.Select(static p => p?.Estrutura)]);
+        return EstruturaFormulario.ValidarPaginasLidas(declaracao, [.. paginas.Select(static p => p?.Estrutura)]);
     }
 
     private static List<FieldError> RecusasDasPaginas(
@@ -109,7 +109,7 @@ public static class RegrasDosFormularios
         ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario?> paginas,
         ItensDaCriacao itens, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
     {
-        List<FieldError> recusas = [.. RecusasDeCadaPagina(configuracao, declarado.FaseId, declarado.Obrigatorio, paginas)];
+        List<FieldError> recusas = [.. RecusasDaEstruturaDasPaginas(configuracao, declarado.FaseId, declarado.Obrigatorio, paginas)];
         FormularioProcesso proposto = FormularioProcesso.Proposto(declarado, [.. paginas.OfType<PaginaDoFormulario>()]);
         FormularioProcesso? existente = configuracao.Coleta.FormularioDe(declarado.Codigo);
         IReadOnlyList<FieldError> citacoes = existente is null

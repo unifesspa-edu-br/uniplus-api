@@ -158,7 +158,7 @@ public static class DefinirFormularioCommandHandler
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
         return Result.ValidationFailure([new("formularioCodigo", erro), .. FormularioDeclarado.RecusasDaDeclaracao(command.Obrigatorio),
             .. FormaDoCabecalho.ValidarTitulo(command.Titulo), .. lidas.Erros,
-            .. RegrasDosFormularios.RecusasDeCadaPagina(configuracao, command.FaseId, command.Obrigatorio ?? false, lidas.PorPosicao),
+            .. (lidas.ParaAEstrutura is { } paginas ? RegrasDosFormularios.RecusasDaEstruturaDasPaginas(configuracao, command.FaseId, command.Obrigatorio ?? false, paginas) : []),
             .. RegrasDosFormularios.RecusasDaFase(configuracao, command.FaseId)]);
     }
 

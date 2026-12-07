@@ -78,6 +78,15 @@ public static class EstruturaFormulario
         return [.. ValidarCadaPagina(declaracao, paginas), .. ConferirBlocosDoFormulario(paginas, BlocosAdmitidos(declaracao))];
     }
 
+    /// <summary>Confere o conjunto somente quando todas as páginas foram lidas.</summary>
+    public static IReadOnlyList<FieldError> ValidarPaginasLidas(DeclaracaoDoFormulario declaracao, IReadOnlyList<PaginaEstrutura?> paginas)
+    {
+        ArgumentNullException.ThrowIfNull(paginas);
+        return paginas.Any(static pagina => pagina is null)
+            ? ValidarCadaPagina(declaracao, paginas)
+            : ValidarPaginas(declaracao, [.. paginas.OfType<PaginaEstrutura>()]);
+    }
+
     /// <summary>
     /// Confere cada página contra as outras: código e ordem únicos, seção sem bloco, bloco admitido e não
     /// repetido. A lista vem na posição do pedido; a posição nula é a página recusada, que não entra na
