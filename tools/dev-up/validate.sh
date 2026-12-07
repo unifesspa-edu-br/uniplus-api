@@ -7,7 +7,7 @@
 # assinaturas do clamd; no CI o custo e a dependência de rede externa não se justificam, e o percurso é validado
 # à mão a cada mudança aqui (ver o guia do ambiente local). Esta conferência pega o que quebra em silêncio: o
 # .env.example não bastar para o compose, o compose perder a API ou o ambiente-init, chave obrigatória faltando
-# sem mensagem e o domínio de desenvolvimento aparecer na configuração da API.
+# sem mensagem, o domínio de desenvolvimento aparecer na configuração da API e endereços não locais do Keycloak.
 
 set -uo pipefail
 
@@ -28,13 +28,117 @@ echo "== shellcheck"
 if command -v shellcheck >/dev/null; then
     if shellcheck -x -P SCRIPTDIR "$RAIZ/scripts/ambiente-init.sh" "$RAIZ/scripts/dev-instalar-gestores.sh" \
         "$RAIZ/scripts/diagnosticar-ambiente.sh" "$RAIZ/scripts/setup-keycloak-dev.sh" "$RAIZ/scripts/setup-govbr-mock.sh" \
-        "$RAIZ/scripts/perfis-de-operacao.sh"; then
+        "$RAIZ/scripts/perfis-de-operacao.sh" "$RAIZ/scripts/conferencia-do-keycloak-local.sh" \
+        "$RAIZ/scripts/chamadas-a-api.sh" "$RAIZ/scripts/smoke-test-cpf-matcher.sh" \
+        "$RAIZ/scripts/setup-cpf-matcher-flow.sh"; then
         ok "scripts sem aviso do shellcheck"
     else
         erro "shellcheck acusou aviso"
     fi
 else
     echo "  (shellcheck ausente; etapa ignorada)"
+fi
+
+echo "== endereços locais do Keycloak"
+criar_comandos_falsos() {
+    mkdir -p "$TRABALHO/comandos"
+    cat > "$TRABALHO/comandos/curl" <<'FIM'
+#!/usr/bin/env bash
+printf 'chamada\n' >> "$REGISTRO_DE_CHAMADAS"
+exit 1
+FIM
+    printf '#!/usr/bin/env bash\nexit 1\n' > "$TRABALHO/comandos/docker"
+    chmod +x "$TRABALHO/comandos/curl" "$TRABALHO/comandos/docker"
+}
+
+conferir_resultado_do_script() {
+    local script="$1" endereco="$2" docker_local="$3" esperado="$4" status="$5"
+    if [ "$esperado" = aceita ]; then
+        if [ -s "$TRABALHO/chamadas" ] && ! grep -q 'DEV ONLY' "$TRABALHO/saida"; then
+            ok "$script aceita $endereco (Docker: $docker_local)"
+        else erro "$script deveria aceitar $endereco (Docker: $docker_local)"; fi
+    elif [ "$status" -ne 0 ] && grep -q 'DEV ONLY' "$TRABALHO/saida" && \
+        [ ! -s "$TRABALHO/chamadas" ] && ! grep -q 'senha-de-teste' "$TRABALHO/saida"; then
+        ok "$script recusa $endereco (Docker: $docker_local)"
+    else erro "$script deveria recusar $endereco sem chamada ou senha (Docker: $docker_local)"; fi
+}
+
+# Nenhuma variável de quem roda a verificação muda o resultado dos casos.
+executar_em_ambiente_limpo() {
+    env -i PATH="$TRABALHO/comandos:$PATH" REGISTRO_DE_CHAMADAS="$TRABALHO/chamadas" "$@"
+}
+
+conferir_execucao_do_script() {
+    local script="$1" endereco="$2" docker_local="$3" esperado="$4" status ambiente=()
+    [ "$docker_local" != true ] || ambiente+=(AMBIENTE_LOCAL_DOCKER=true)
+    : > "$TRABALHO/chamadas"
+    executar_em_ambiente_limpo KC_URL="$endereco" KC_ADMIN_PASS="senha-de-teste" "${ambiente[@]}" \
+        bash "$RAIZ/scripts/$script" > "$TRABALHO/saida" 2>&1; status=$?
+    conferir_resultado_do_script "$script" "$endereco" "$docker_local" "$esperado" "$status"
+}
+
+conferir_ambiente_de_aceite() {
+    local endereco="$1" esperado="$2" resultado=falso
+    if executar_em_ambiente_limpo API_URL=http://localhost:5200 bash -uc \
+        "source \"\$1\"; if [ \"\$2\" != ausente ]; then KC_URL=\"\$2\"; fi; ambiente_de_aceite_local" \
+        _ "$RAIZ/scripts/chamadas-a-api.sh" "$endereco"; then resultado=verdadeiro; fi
+    confere "ambiente de aceite com Keycloak $endereco" "$esperado" "$resultado"
+}
+
+criar_comandos_para_matcher() {
+    cat > "$TRABALHO/comandos/curl" <<'FIM'
+#!/usr/bin/env bash
+case "$*" in
+    *openid-configuration*) printf '{}\n' ;;
+    *protocol/openid-connect/token*) printf '{"access_token":"token"}\n' ;;
+    */executions*) printf '[{"id":"matcher","providerId":"uniplus-cpf-matcher","priority":1,"requirement":"ALTERNATIVE"},{"id":"create","providerId":"idp-create-user-if-unique","priority":2}]\n' ;;
+    */authentication/flows*) printf '[{"id":"flow","alias":"first broker login com cpf"}]\n' ;;
+    *) exit 1 ;;
+esac
+FIM
+}
+
+criar_docker_para_matcher() {
+    cat > "$TRABALHO/comandos/docker" <<'FIM'
+#!/usr/bin/env bash
+printf 'chamada\n' >> "$REGISTRO_DE_CHAMADAS"
+FIM
+}
+
+conferir_log_do_matcher() {
+    local endereco="$1" esperado="$2" resultado=nao status
+    : > "$TRABALHO/chamadas"
+    executar_em_ambiente_limpo KC_URL="$endereco" bash "$RAIZ/scripts/setup-cpf-matcher-flow.sh" > "$TRABALHO/saida" 2>&1; status=$?
+    [ -s "$TRABALHO/chamadas" ] && resultado=sim
+    confere "setup-cpf-matcher-flow.sh conclui com $endereco" 0 "$status"
+    confere "consulta ao log com $endereco" "$esperado" "$resultado"
+}
+
+if command -v jq >/dev/null; then
+    criar_comandos_falsos
+    for endereco in http://localhost:8080 http://127.0.0.1:8080; do
+        conferir_execucao_do_script setup-govbr-mock.sh "$endereco" false aceita
+        conferir_execucao_do_script smoke-test-cpf-matcher.sh "$endereco" false aceita
+    done
+    for endereco in http://localhost:8080@outro-host:8080 http://127.0.0.1:8080@outro-host:8080; do
+        conferir_execucao_do_script setup-govbr-mock.sh "$endereco" false recusa
+    done
+    conferir_execucao_do_script setup-govbr-mock.sh http://keycloak:8080 false recusa
+    conferir_execucao_do_script setup-govbr-mock.sh http://keycloak:8080 true aceita
+    conferir_execucao_do_script setup-govbr-mock.sh http://keycloak:8080@outro-host:8080 true recusa
+    conferir_execucao_do_script smoke-test-cpf-matcher.sh http://localhost:8080@outro-host:8080 false recusa
+    conferir_execucao_do_script smoke-test-cpf-matcher.sh http://keycloak:8080 false recusa
+    conferir_execucao_do_script smoke-test-cpf-matcher.sh http://keycloak:8080 true aceita
+    conferir_execucao_do_script setup-keycloak-dev.sh http://localhost:8080@outro-host:8080 false recusa
+    conferir_ambiente_de_aceite http://localhost:8080 verdadeiro
+    conferir_ambiente_de_aceite http://localhost:8080@outro-host:8080 falso
+    conferir_ambiente_de_aceite ausente falso
+    criar_comandos_para_matcher
+    criar_docker_para_matcher
+    conferir_log_do_matcher http://localhost:8080@outro-host:8080 nao
+    conferir_log_do_matcher http://localhost:8080 sim
+else
+    erro "jq é necessário para conferir os endereços locais do Keycloak"
 fi
 
 echo "== .env.example reúne as variáveis do compose"

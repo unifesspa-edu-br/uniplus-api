@@ -41,6 +41,9 @@
 
 set -euo pipefail
 
+# shellcheck source=conferencia-do-keycloak-local.sh
+source "$(dirname "${BASH_SOURCE[0]}")/conferencia-do-keycloak-local.sh"
+
 # ---- Config ----------------------------------------------------------------
 
 KC_URL="${KC_URL:-http://localhost:8080}"
@@ -502,9 +505,9 @@ main() {
 
     # SAFETY: este script é DEV ONLY. Cria um realm fake com mappers que
     # sobrescrevem o claim `sub` — comportamento intencionalmente inseguro.
-    # Travamos para localhost / 127.0.0.1; rodar contra HML/PRD quebra a
-    # premissa do realm institucional.
-    if [[ "$KC_URL" != http://localhost:* ]] && [[ "$KC_URL" != http://127.0.0.1:* ]] && ! { [[ "$KC_URL" == http://keycloak:* ]] && [[ "${AMBIENTE_LOCAL_DOCKER:-}" == true ]]; }; then
+    # Endereços não locais são recusados, salvo com ALLOW_NON_LOCALHOST_MOCK=true.
+    # Rodar contra HML/PRD quebra a premissa do realm institucional.
+    if ! is_local_keycloak_url; then
         warn "setup-govbr-mock.sh é DEV ONLY — KC_URL='$KC_URL' não é localhost."
         warn "Em HML/PRD use o gov.br staging/produção real via setup-govbr-idp.sh."
         warn "Defina ALLOW_NON_LOCALHOST_MOCK=true para forçar (ciente do risco)."

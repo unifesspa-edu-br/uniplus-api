@@ -51,6 +51,9 @@
 
 set -euo pipefail
 
+# shellcheck source=conferencia-do-keycloak-local.sh
+source "$(dirname "${BASH_SOURCE[0]}")/conferencia-do-keycloak-local.sh"
+
 # ---- Config ---------------------------------------------------------------
 
 KC_URL="${KC_URL:-http://localhost:8080}"
@@ -182,7 +185,7 @@ ensure_matcher_position() {
 
     if [ "$matcher_priority" -gt "$create_priority" ]; then
         local i
-        for i in $(seq 1 10); do
+        for ((i = 1; i <= 10; i++)); do
             auth_json -X POST "$API/authentication/executions/$matcher_id/raise-priority" >/dev/null
 
             executions_json=$(auth "$API/authentication/flows/$subflow_encoded/executions")
@@ -204,33 +207,37 @@ ensure_matcher_position() {
 
 # ---- 4. Validação estrutural ---------------------------------------------
 
-validate() {
-    log "Validando setup"
-
+validate_execution() {
     local subflow_encoded executions_json matcher_priority create_priority matcher_requirement
     subflow_encoded=$(url_encode_alias "$FLOW_SUBFLOW")
     executions_json=$(auth "$API/authentication/flows/$subflow_encoded/executions")
-
     matcher_priority=$(echo "$executions_json" | jq -r --arg p "$CPF_MATCHER_PROVIDER_ID" \
         '.[] | select(.providerId==$p) | .priority // empty')
     matcher_requirement=$(echo "$executions_json" | jq -r --arg p "$CPF_MATCHER_PROVIDER_ID" \
         '.[] | select(.providerId==$p) | .requirement // empty')
     create_priority=$(echo "$executions_json" | jq -r \
         '.[] | select(.providerId=="idp-create-user-if-unique") | .priority // empty')
-
     [ -n "$matcher_priority" ]    || fail "execution do matcher ausente"
     [ "$matcher_requirement" = "ALTERNATIVE" ] || fail "requirement do matcher é '$matcher_requirement', esperado ALTERNATIVE"
     [ "$matcher_priority" -lt "$create_priority" ] || fail "matcher priority=$matcher_priority não é menor que idp-create-user-if-unique=$create_priority"
     ok "flow OK (matcher ALTERNATIVE @priority=$matcher_priority, idp-create-user-if-unique @priority=$create_priority)"
+}
 
-    # Validação de runtime só faz sentido contra localhost (precisa acesso ao container)
-    if [[ "$KC_URL" == http://localhost:* ]] && command -v docker >/dev/null 2>&1; then
+validate_runtime() {
+    # Os logs do contêiner local só são consultados para um Keycloak local.
+    if is_local_keycloak_url && command -v docker >/dev/null 2>&1; then
         if docker logs docker-keycloak-1 2>&1 | grep -q "$CPF_MATCHER_PROVIDER_ID"; then
             ok "provider '$CPF_MATCHER_PROVIDER_ID' carregado pelo runtime"
         else
             warn "não encontrei evidência do provider nos logs do container — JAR montado?"
         fi
     fi
+}
+
+validate() {
+    log "Validando setup"
+    validate_execution
+    validate_runtime
 }
 
 # ---- Entry point ---------------------------------------------------------

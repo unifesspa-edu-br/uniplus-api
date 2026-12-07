@@ -119,7 +119,7 @@ jobs:
       - name: Validar os scripts de subida do ambiente local
         # Sem subir o ambiente: o percurso completo (imagens, clamd, Keycloak, instalação dos gestores)
         # leva vários minutos e depende de rede externa. Confere shellcheck, o .env.example contra os
-        # compose, a recusa de .env sem chave obrigatória e a coerência dos compose.
+        # compose, a recusa de .env sem chave obrigatória, os endereços locais do Keycloak e a coerência dos compose.
         run: bash tools/dev-up/validate.sh
 
   formatacao:
