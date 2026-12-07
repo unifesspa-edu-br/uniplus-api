@@ -152,7 +152,7 @@ internal static class ConferenciaDoVocabularioDeDados
 
     private static DomainError? ConferirColisaoDoDerivado(ConfiguracaoDerivacaoDado config, HashSet<string> coletados, HashSet<string> codigosDeGrupo) =>
         coletados.Contains(config.CodigoDado) || codigosDeGrupo.Contains(config.CodigoDado)
-            ? Malformado(RegrasDaColeta.MensagemDeColisao)
+            ? Malformado($"'calculosDosDados': {RegrasDaColeta.MensagemDeColisao}")
             : null;
 
     // Toda citação de regra de derivação gravada existe em coletados e derivados, inclusive os que a
