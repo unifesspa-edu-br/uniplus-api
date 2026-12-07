@@ -57,7 +57,10 @@ public sealed class GravacaoComCodigoRepetidoTests
     public void DefinirDadosColetados_CitacoesDoCodigoRepetidoOuNoItemRepetido_OmiteCitacoes()
     {
         Result resultado = Gravar([Item("C", 0, "A"), Item("A", 1, "AUSENTE"), Item("A", 2)]);
-        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.DadoDuplicado, null));
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
+            (GrafoFormularioErrorCodes.DadoDuplicado, null),
+            (GrafoFormularioErrorCodes.CitaDadoPosterior, "itens[0].regras.exibicao[0][0].dado"),
+            (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "itens[1].regras.exibicao[0][0].dado"));
     }
 
     [Fact]
@@ -68,7 +71,9 @@ public sealed class GravacaoComCodigoRepetidoTests
         DadoColetado[] itens = [Item("C", 0, "FAIXA_ETARIA"), Item("DATA_NASCIMENTO", 1), Item("DATA_NASCIMENTO", 2)];
         Result resultado = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo.DefinirDadosColetados(
             FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), itens, catalogo);
-        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.DadoDuplicado, null));
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
+            (GrafoFormularioErrorCodes.DadoDuplicado, null),
+            (GrafoFormularioErrorCodes.CitaDadoPosterior, "itens[0].regras.exibicao[0][0].dado"));
     }
 
     [Fact]
@@ -83,7 +88,9 @@ public sealed class GravacaoComCodigoRepetidoTests
             Item("CAMPO", 0, "MAIOR_IDADE_MEMBRO_FAMILIA"), Item("DATA_NASCIMENTO_MEMBRO_FAMILIA", 1), Item("DATA_NASCIMENTO_MEMBRO_FAMILIA", 2)).Construir();
         Result resultado = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo.DefinirDadosColetados(
             FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), [], catalogo, [grupo]);
-        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.DadoDuplicado, null));
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
+            (GrafoFormularioErrorCodes.DadoDuplicado, null),
+            (GrafoFormularioErrorCodes.CitaDadoPosterior, "grupos[0].subitens[0].regras.exibicao[0][0].dado"));
     }
 
     [Fact]
@@ -100,7 +107,9 @@ public sealed class GravacaoComCodigoRepetidoTests
     {
         Result resultado = Gravar([Item("A", 0, "B"), Item("A", 1), Item("B", 2, "A")]);
         resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
-            (GrafoFormularioErrorCodes.DadoDuplicado, null), (GrafoFormularioErrorCodes.GrafoComCiclo, null));
+            (GrafoFormularioErrorCodes.DadoDuplicado, null),
+            (GrafoFormularioErrorCodes.CitaDadoPosterior, "itens[0].regras.exibicao[0][0].dado"),
+            (GrafoFormularioErrorCodes.GrafoComCiclo, null));
     }
 
     [Fact]
@@ -110,7 +119,9 @@ public sealed class GravacaoComCodigoRepetidoTests
         GrupoColetado segundo = GrupoColetadoDeTeste.Agrupando("GRUPO", 1)
             .ComCampos(Item("ANTERIOR", 0), Item("CAMPO", 1, "ANTERIOR"), Item("OUTRO", 2, "AUSENTE")).Construir();
         Result resultado = Gravar([], [primeiro, segundo]);
-        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.DadoDuplicado, null));
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
+            (GrafoFormularioErrorCodes.DadoDuplicado, null),
+            (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "grupos[1].subitens[2].regras.exibicao[0][0].dado"));
     }
 
     [Fact]
@@ -134,7 +145,21 @@ public sealed class GravacaoComCodigoRepetidoTests
             [Item("A", 0, "RENDA"), Item("B", 1, "AUSENTE")], CasosDeCitacaoDosFormularios.Catalogo() with { DadosDeIntegracao = ["RENDA"] }, [grupo]);
         resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
             (ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado, "grupos"),
+            (GrafoFormularioErrorCodes.CitaDadoDeIntegracao, "itens[0].regras.exibicao[0][0].dado"),
             (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "itens[1].regras.exibicao[0][0].dado"));
+    }
+
+    [Fact]
+    public void DefinirDadosColetados_CodigoRepetidoEColisao_RecusaAmbos()
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        ConfiguracaoDerivacaoDado calculo = ConfiguracaoDerivacaoDado.Criar("RENDA", [RegraDerivacaoConfigurada.Criar(0, null, []).Value!]).Value!;
+        processo.DefinirRegrasDerivacao([calculo]).IsSuccess.Should().BeTrue();
+        Result resultado = processo.DefinirDadosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao),
+            [Item("RENDA", 0), Item("RENDA", 1)], CasosDeCitacaoDosFormularios.Catalogo());
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
+            (ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado, "itens"),
+            (GrafoFormularioErrorCodes.DadoDuplicado, null));
     }
 
     [Fact]
@@ -149,6 +174,69 @@ public sealed class GravacaoComCodigoRepetidoTests
         resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
             (GrafoFormularioErrorCodes.DadoDuplicado, null), (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, null),
             (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, null));
+    }
+
+    [Fact]
+    public void DefinirDadosColetados_RepetidoPosterior_RecusaCitacao()
+    {
+        Result resultado = Gravar([Item("C", 0, "A"), Item("A", 1), Item("A", 2)]);
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
+            (GrafoFormularioErrorCodes.DadoDuplicado, null),
+            (GrafoFormularioErrorCodes.CitaDadoPosterior, "itens[0].regras.exibicao[0][0].dado"));
+    }
+
+    [Fact]
+    public void DefinirDadosColetados_CitacaoNoSegundoRepetido_ApontaSegundaOcorrencia()
+    {
+        Result resultado = Gravar([Item("A", 0), Item("A", 1, "AUSENTE")]);
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
+            (GrafoFormularioErrorCodes.DadoDuplicado, null),
+            (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "itens[1].regras.exibicao[0][0].dado"));
+    }
+
+    [Fact]
+    public void DefinirDadosColetados_GruposRepetidos_CampoCitaIrmaoDoSegundoGrupo()
+    {
+        GrupoColetado primeiro = GrupoColetadoDeTeste.Agrupando("GRUPO", 0).ComCampos(Item("PRIMEIRO", 0)).Construir();
+        GrupoColetado segundo = GrupoColetadoDeTeste.Agrupando("GRUPO", 1).ComCampos(Item("ANTERIOR", 0), Item("CAMPO", 1, "ANTERIOR")).Construir();
+        Result resultado = Gravar([], [primeiro, segundo]);
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.DadoDuplicado, null));
+    }
+
+    [Fact]
+    public void DefinirDadosColetados_RepetidoComUmaOcorrenciaAnterior_NaoRecusaCitacao()
+    {
+        Result resultado = Gravar([Item("A", 9), Item("C", 5, "A"), Item("A", 1)]);
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.DadoDuplicado, null));
+    }
+
+    [Fact]
+    public void DefinirDadosColetados_RepetidosComOrdemInvertida_ApontaCadaCitacao()
+    {
+        Result resultado = Gravar([Item("A", 9, "AUSENTE"), Item("A", 1, "DESCONHECIDO")]);
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
+            (GrafoFormularioErrorCodes.DadoDuplicado, null),
+            (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "itens[1].regras.exibicao[0][0].dado"),
+            (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "itens[0].regras.exibicao[0][0].dado"));
+    }
+
+    [Fact]
+    public void DefinirDadosColetados_RepetidosComMesmaOrdem_ApontaCadaCitacao()
+    {
+        Result resultado = Gravar([Item("A", 1, "AUSENTE"), Item("A", 1, "DESCONHECIDO")]);
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
+            (GrafoFormularioErrorCodes.OrdemDuplicada, null), (GrafoFormularioErrorCodes.DadoDuplicado, null),
+            (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "itens[0].regras.exibicao[0][0].dado"),
+            (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "itens[1].regras.exibicao[0][0].dado"));
+    }
+
+    [Fact]
+    public void DefinirDadosColetados_InformadoCitaIndiretamenteRepetido_ConfereCadaCitacao()
+    {
+        Result resultado = Gravar([Item("A", 0, "X"), Item("C", 1, "A"), Item("X", 2), Item("X", 3)]);
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
+            (GrafoFormularioErrorCodes.DadoDuplicado, null),
+            (GrafoFormularioErrorCodes.CitaDadoPosterior, "itens[0].regras.exibicao[0][0].dado"));
     }
 
     private static Result Gravar(IReadOnlyList<DadoColetado> itens) =>

@@ -17,12 +17,12 @@ internal static class ResolucaoDosItensNoCatalogo
     {
         ItensLidos itensLidos = LeituraDosItensDoFormulario.Ler(coleta.Itens, contexto);
         GruposLidos gruposLidos = LeituraDosItensDoFormulario.LerGrupos(coleta.Grupos, contexto);
-        (List<DadoColetado> dados, List<FieldError> erros) = EscritaDosItens.Resolver(itensLidos, contexto);
-        (List<GrupoColetado> grupos, List<FieldError> errosDosGrupos) = EscritaDosItens.ResolverGrupos(gruposLidos, contexto);
+        (List<DadoColetado> dados, List<FieldError> erros, List<int> indicesDosItens) = EscritaDosItens.ResolverComPosicoes(itensLidos, contexto, "itens", false);
+        (List<GrupoColetado> grupos, List<FieldError> errosDosGrupos, List<int> indicesDosGrupos) = EscritaDosItens.ResolverGruposComPosicoes(gruposLidos, contexto);
         List<FieldError> vinculoNovo = RecusasDoVinculoNovo(processo, contexto, itensLidos, gruposLidos);
         return new ColetaResolvida(dados, grupos, [.. erros, .. errosDosGrupos, .. coleta.RecusasDaSecao, .. vinculoNovo], CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values),
             new HashSet<string>(CodigosRecusados(coleta.Itens ?? [], dados, coleta.Grupos, grupos), StringComparer.Ordinal),
-            [.. itensLidos.Itens.Select(static item => item.Configuracao?.Impedimento)]);
+            [.. itensLidos.Itens.Select(static item => item.Configuracao?.Impedimento)], (indicesDosItens, indicesDosGrupos));
     }
 
     internal static IEnumerable<string> CodigosRecusados(IReadOnlyList<DadoColetadoInput> itensEnviados, IReadOnlyList<DadoColetado> itensAceitos,
@@ -49,4 +49,4 @@ internal static class ResolucaoDosItensNoCatalogo
 }
 
 /// <summary>Os itens e grupos resolvidos e as recusas da leitura.</summary>
-internal sealed record ColetaResolvida(List<DadoColetado> Dados, List<GrupoColetado> Grupos, List<FieldError> Erros, CatalogoDosDadosCitados Catalogo, IReadOnlySet<string> CodigosRecusados, IReadOnlyList<Impedimento?> Impedimentos);
+internal sealed record ColetaResolvida(List<DadoColetado> Dados, List<GrupoColetado> Grupos, List<FieldError> Erros, CatalogoDosDadosCitados Catalogo, IReadOnlySet<string> CodigosRecusados, IReadOnlyList<Impedimento?> Impedimentos, (IReadOnlyList<int> Itens, IReadOnlyList<int> Grupos) IndicesAceitos);

@@ -204,9 +204,6 @@ public static class RegrasDosFormularios
         || erro.Error.Code == DadoColetadoErrorCodes.DadoDuplicado
         || erro.Error.Code == ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado;
 
-    internal static IReadOnlySet<string> CodigosRepetidos(IEnumerable<FieldError> erros) =>
-        new HashSet<string>(erros.Where(EhRecusaDeCodigoRepetido).Select(static erro => erro.Origem).OfType<string>(), StringComparer.Ordinal);
-
     private static MudancaDaConfiguracao MudancaDosTermos(
         ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<TermoExigidoFormulario> termos)
     {

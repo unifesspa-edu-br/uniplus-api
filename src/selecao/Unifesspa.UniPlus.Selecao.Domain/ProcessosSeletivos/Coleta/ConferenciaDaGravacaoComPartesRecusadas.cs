@@ -19,23 +19,13 @@ public static class ConferenciaDaGravacaoComPartesRecusadas
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(enviadas);
         if (configuracao.Coleta.FormularioDe(codigo) is not { } formulario) return [];
-        List<DadoColetado> dados = [.. aceitos.Where(d => !codigosRecusados.Contains(d.DadoCodigo))];
-        (IReadOnlyList<GrupoColetado>? restantes, IReadOnlySet<string> naoJulgados) =
-            RetirarGruposRecusados(gruposAceitos, codigosRecusados);
-        IReadOnlyList<GrupoColetado> grupos = GruposFinais(configuracao, formulario, restantes);
-        MudancaDaConfiguracao troca = CriarTroca(configuracao, formulario, dados, grupos);
-        IReadOnlyList<FieldError> codigos = RecusasDosCodigosDaColeta(configuracao, formulario, dados, grupos, catalogo);
-        return ConferirCitacoesComCodigos(configuracao, troca, catalogo,
-            GravacaoNoFormulario.DosItens(formulario, enviadas) with { DadosNaoJulgados = naoJulgados }, codigos);
-    }
-
-    private static (IReadOnlyList<GrupoColetado>? Restantes, IReadOnlySet<string> NaoJulgados) RetirarGruposRecusados(
-        IReadOnlyList<GrupoColetado>? grupos, IReadOnlySet<string> codigosRecusados)
-    {
-        if (grupos is null) return (null, codigosRecusados);
-        List<GrupoColetado> retirados = [.. grupos.Where(g => codigosRecusados.Contains(g.Codigo))];
-        HashSet<string> naoJulgados = [.. codigosRecusados, .. retirados.SelectMany(static g => g.Subitens.Select(static c => c.DadoCodigo))];
-        return ([.. grupos.Where(g => !retirados.Contains(g))], naoJulgados);
+        IReadOnlyList<GrupoColetado> grupos = GruposFinais(configuracao, formulario, gruposAceitos);
+        HashSet<string> naoJulgados = new(codigosRecusados, StringComparer.Ordinal);
+        naoJulgados.ExceptWith(aceitos.Select(static dado => dado.DadoCodigo));
+        naoJulgados.ExceptWith(grupos.SelectMany(static grupo => grupo.Subitens.Select(static campo => campo.DadoCodigo)));
+        MudancaDaConfiguracao troca = CriarTroca(configuracao, formulario, aceitos, grupos);
+        return ConferenciaDaMudancaDosFormularios.Conferir(configuracao, troca, catalogo,
+            GravacaoNoFormulario.DosItens(formulario, enviadas) with { DadosNaoJulgados = naoJulgados });
     }
 
     internal static ColetaEnviada PrepararColeta(ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo,

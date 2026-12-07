@@ -59,7 +59,7 @@ public sealed class CitacoesNaGravacaoENaPublicacaoTests
         GrupoDoGrafo grupo = new("GRUPO", 1, null, [dado], [Item("MEMBRO", 0)]);
         ColetaDoFormulario coleta = (Coleta() with { Formulario = Coleta().Formulario with { FaseId = fase.Id }, Grupos = [grupo] }).ComAsRegrasDoGrafo();
         ConhecimentoDosDados conhecimento = Conhecimento(coleta) with { Cronograma = [fase] };
-        PosicoesEnviadas posicoes = PosicoesEnviadas.DosItensEnviados([], ["GRUPO"], [["MEMBRO"]]);
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DosItensEnviados([], [("GRUPO", 0)], [[("MEMBRO", 0)]]);
         FieldError gravacao = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens).Single();
         FieldError publicacao = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Single();
 

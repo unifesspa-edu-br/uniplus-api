@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class ApoioDaConferenciaDosFormularios
 {
     internal static PosicoesEnviadas Posicoes(params string[] itens) =>
-        PosicoesEnviadas.DosItensEnviados(itens, [], []);
+        PosicoesEnviadas.DosItensEnviados([.. itens.Select(static (item, ordem) => (item, (int?)ordem))], [], []);
 
     internal static ConfiguracaoDeclarada Configuracao(FormularioProcesso[] formularios, DadoColetado[] itens) =>
         Configuracao(new(itens, [], formularios, [], [], [], null));
