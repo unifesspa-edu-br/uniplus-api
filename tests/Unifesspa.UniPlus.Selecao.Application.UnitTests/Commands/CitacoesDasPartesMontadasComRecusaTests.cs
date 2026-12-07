@@ -40,7 +40,7 @@ public sealed class CitacoesDasPartesMontadasComRecusaTests
             .ExibidoQuando([[Condicao("COR_RACA", "MAIOR_IGUAL", "PRETA")]]).Construir();
         Result resultado = await DefinirNaHabilitacaoAsync(processo, [posterior, item]);
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("itens[1].regras.exibicao", "PredicadoDnf.OperadorIncompativelComDominio"),
+            ("itens[1].regras.exibicao[0][0].operador", "PredicadoDnf.OperadorIncompativelComDominio"),
             ("itens[1].regras.exibicao[0][0].dado", GrafoFormularioErrorCodes.CitaDadoPosterior));
     }
 
@@ -71,7 +71,7 @@ public sealed class CitacoesDasPartesMontadasComRecusaTests
         DadoColetadoInput posterior = EntradaDoDadoColetadoDeTeste.Coletando("COR_RACA", 2).ComRotulo("Cor").DoTipo("ESCOLHA_UNICA").Construir();
         Result resultado = await DefinirNaHabilitacaoAsync(processo, [citante, posterior, recusado]);
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("itens[2].regras.exibicao", "PredicadoDnf.OperadorIncompativelComDominio"),
+            ("itens[2].regras.exibicao[0][0].operador", "PredicadoDnf.OperadorIncompativelComDominio"),
             ("itens[2].regras.exibicao[0][0].dado", GrafoFormularioErrorCodes.CitaDadoPosterior));
         processo.DadosColetados.Should().BeEmpty();
     }
@@ -87,7 +87,7 @@ public sealed class CitacoesDasPartesMontadasComRecusaTests
         DadoColetadoInput cor = EntradaDoDadoColetadoDeTeste.Coletando("COR_RACA", 1).ComRotulo("Cor").DoTipo("ESCOLHA_UNICA").Construir();
         Result resultado = await DefinirNaHabilitacaoAsync(processo, [nascimento, item, cor]);
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("itens[1].regras.obrigatoriedade.predicado", "PredicadoDnf.OperadorIncompativelComDominio"),
+            ("itens[1].regras.obrigatoriedade.predicado[0][0].operador", "PredicadoDnf.OperadorIncompativelComDominio"),
             ("itens[1].regras.exibicao[0][0].dado", GrafoFormularioErrorCodes.CitaDadoPosterior),
             ("itens[1].regras.obrigatoriedade.predicado[0][0].dado", GrafoFormularioErrorCodes.CitaDadoPosterior));
     }
@@ -106,7 +106,7 @@ public sealed class CitacoesDasPartesMontadasComRecusaTests
         itens.Single(i => i.DadoCodigo == "QUILOMBOLA").Ordem.Should().BeGreaterThan(itens.Single(i => i.DadoCodigo == "CERTIFICADO").Ordem!.Value);
         Result<AplicacaoDeModeloDto> resultado = await cenario.AplicarAsync(modelo);
         resultado.Errors.Select(static e => (e.Field, e.Error.Code, e.Origem)).Should().Equal(
-            ("modelo.itens[0].regras.obrigatoriedade.predicado", "PredicadoDnf.OperadorIncompativelComDominio", "COR_RACA"),
+            ("modelo.itens[0].regras.obrigatoriedade.predicado[0][0].operador", "PredicadoDnf.OperadorIncompativelComDominio", "COR_RACA"),
             (null, GrafoFormularioErrorCodes.CitaDadoPosterior, "FLAG"));
     }
 }

@@ -63,12 +63,12 @@ internal static class ConferenciaDoItemNoCatalogo
         .. SemanticaDoPredicado("impedimento.quando", regras.Impedimento?.Quando, contexto),
     ];
 
-    /// <summary>O predicado, quando há, confere com o vocabulário e os domínios do catálogo; a recusa aponta a regra.</summary>
-    private static IEnumerable<FieldError> SemanticaDoPredicado(string regra, PredicadoDnf? predicado, ContextoDoCatalogo contexto)
+    /// <summary>O predicado, quando há, confere com o vocabulário e os domínios do catálogo; cada recusa aponta a condição.</summary>
+    internal static IEnumerable<FieldError> SemanticaDoPredicado(string caminho, PredicadoDnf? predicado, ContextoDoCatalogo contexto)
     {
         if (predicado is null) return [];
-        (Result resultado, string? causa, _) = PredicadoDnfValidador.ValidarComCausa(predicado, contexto.Vocabulario, null, contexto.DominiosDinamicos);
-        return resultado.IsFailure ? [new(regra, resultado.Error!, CodigoDoDado(causa))] : [];
+        Result resultado = PredicadoDnfValidador.Validar(predicado, contexto.Vocabulario, null, contexto.DominiosDinamicos);
+        return resultado.Errors.Select(erro => erro.NoCaminhoDe(caminho) with { Origem = CodigoDoDado(erro.Origem) });
     }
 
     internal static string? CodigoDoDado(string? causa) => causa?.Split('=', 2)[0];

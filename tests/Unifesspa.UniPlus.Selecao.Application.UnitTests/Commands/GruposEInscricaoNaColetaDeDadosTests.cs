@@ -123,7 +123,7 @@ public sealed partial class GruposEInscricaoNaColetaDeDadosTests
 
         Result resultado = await HandleAsync(mocks, ComGrupo(processo, grupo));
 
-        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("grupos[0].regras.exibicao");
+        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("grupos[0].regras.exibicao[0][0].valor");
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public sealed partial class GruposEInscricaoNaColetaDeDadosTests
 
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), ComGrupo(processo, grupo));
 
-        resultado.Errors.Select(static e => e.Field).Should().Equal("grupos[0].regras.exibicao", "grupos[0].subitens[0].dadoCodigo");
+        resultado.Errors.Select(static e => e.Field).Should().Equal("grupos[0].regras.exibicao[0][0].dado", "grupos[0].subitens[0].dadoCodigo");
     }
 
     [Fact(DisplayName = "Grupo sem as regras é recusado na obrigatoriedade, no caminho das regras do grupo")]
@@ -179,7 +179,7 @@ public sealed partial class GruposEInscricaoNaColetaDeDadosTests
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), ComGrupo(processo, grupo));
 
         resultado.Errors.Select(static e => e.Field).Should().ContainInOrder(
-            "grupos[0].ocorrencias.minimo", "grupos[0].codigo", "grupos[0].regras.exibicao");
+            "grupos[0].ocorrencias.minimo", "grupos[0].codigo", "grupos[0].regras.exibicao[0][0].dado");
         processo.GruposColetados.Should().BeEmpty();
     }
 
@@ -193,7 +193,7 @@ public sealed partial class GruposEInscricaoNaColetaDeDadosTests
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), ComGrupo(processo, primeiro) with { Grupos = [primeiro, segundo] });
 
         resultado.Errors.Select(static e => e.Field).Should().Equal(
-            "grupos[1].ocorrencias.minimo", "grupos[1].ocorrencias.incluiCandidato", "grupos[1].codigo", "grupos[0].regras.exibicao", null, null);
+            "grupos[1].ocorrencias.minimo", "grupos[1].ocorrencias.incluiCandidato", "grupos[1].codigo", "grupos[0].regras.exibicao[0][0].dado", null, null);
     }
 
     private static GrupoColetadoInput ComExibicao(GrupoColetadoInput grupo, IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> exibicao) =>
@@ -217,7 +217,7 @@ public sealed partial class GruposEInscricaoNaColetaDeDadosTests
         Result resultado = await HandleAsync(mocks, ComGrupo(processo, GrupoComVariasRecusas()));
 
         resultado.Errors.Select(static e => e.Field).Should().Contain(
-            ["grupos[0].ocorrencias.maximo", "grupos[0].regras.exibicao", "grupos[0].subitens[0].dadoCodigo", "grupos[0].subitens[1].paginaCodigo"]);
+            ["grupos[0].ocorrencias.maximo", "grupos[0].regras.exibicao[0][0].valor", "grupos[0].subitens[0].dadoCodigo", "grupos[0].subitens[1].paginaCodigo"]);
     }
 
     [Fact(DisplayName = "PUT sem grupos mantém os grupos do formulário")]

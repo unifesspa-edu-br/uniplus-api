@@ -13,7 +13,6 @@ using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Serializacao;
-using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>Os termos lidos pela forma, sem leitura externa: a exibição e a obrigatoriedade de cada termo cuja forma foi aceita.</summary>
@@ -107,17 +106,9 @@ internal static class EscritaDosTermos
     private static IEnumerable<FieldError> ConferirCondicoes(
         ExibicaoEObrigatoriedade regras, string campo, ContextoDoCatalogo contexto) =>
     [
-        .. RecusaDoPredicado($"{campo}.exibicao", regras.Exibicao, contexto),
-        .. RecusaDoPredicado($"{campo}.obrigatoriedade.predicado", regras.Obrigatoriedade.Predicado, contexto),
+        .. ConferenciaDoItemNoCatalogo.SemanticaDoPredicado($"{campo}.exibicao", regras.Exibicao, contexto),
+        .. ConferenciaDoItemNoCatalogo.SemanticaDoPredicado($"{campo}.obrigatoriedade.predicado", regras.Obrigatoriedade.Predicado, contexto),
     ];
-
-    /// <summary>O predicado, quando há, confere com o vocabulário e os domínios do catálogo.</summary>
-    private static IEnumerable<FieldError> RecusaDoPredicado(string caminho, PredicadoDnf? predicado, ContextoDoCatalogo contexto)
-    {
-        if (predicado is null) return [];
-        (Result resultado, string? causa, _) = PredicadoDnfValidador.ValidarComCausa(predicado, contexto.Vocabulario, null, contexto.DominiosDinamicos);
-        return resultado.IsFailure ? [new FieldError(caminho, resultado.Error!, ConferenciaDoItemNoCatalogo.CodigoDoDado(causa))] : [];
-    }
 
     /// <summary>
     /// A forma do termo sem leitura externa: código, ordem, exibição e obrigatoriedade coerente — só

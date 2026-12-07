@@ -121,7 +121,7 @@ public sealed class IdentificadoresDosFormulariosAoCongelarTests
         ApoioDosIdentificadoresDoFormulario apoio = new(OperacaoQueCongela.Publicar);
         apoio.AlterarDominioCitadoPeloGrupo();
         Result resultado = await apoio.CongelarAsync();
-        resultado.Errors.Should().Contain(causa => causa.Field == "/formularios/0/grupos/0/exibicao"
+        resultado.Errors.Should().Contain(causa => causa.Field == "/formularios/0/grupos/0/exibicao/0/0/valor"
             && causa.Error.Code == "PredicadoDnf.ValorForaDoDominio" && causa.Identificadores != null
             && causa.Identificadores.Single() == new IdentificadorDoItem("formularios", "INSCRICAO"));
     }

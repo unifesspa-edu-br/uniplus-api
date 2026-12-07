@@ -40,7 +40,7 @@ public sealed class FormaDosItensDaColetaDeDadosTests
             EntradaDoDadoColetadoDeTeste.Coletando("BAIXA_RENDA").ComRotulo("Baixa renda").ComObrigatoriedade("QUANDO", [[Condicao("DADO_INEXISTENTE", "IGUAL", true)]]).Construir(),
         ]);
 
-        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("itens[0].regras.obrigatoriedade.predicado");
+        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("itens[0].regras.obrigatoriedade.predicado[0][0].dado");
     }
 
     [Theory(DisplayName = "Data e endereço são coletados no campo do domínio deles")]

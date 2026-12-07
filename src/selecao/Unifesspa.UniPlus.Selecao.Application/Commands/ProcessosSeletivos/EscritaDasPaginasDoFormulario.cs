@@ -11,7 +11,6 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Formularios;
-using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 
@@ -121,10 +120,11 @@ internal static class EscritaDasPaginasDoFormulario
         ArgumentNullException.ThrowIfNull(contexto);
         for (int i = 0; i < lidas.Exibicoes.Count; i++)
         {
-            if (lidas.Exibicoes[i] is not { } exibicao) continue;
-            (Result resultado, string? causa, _) = PredicadoDnfValidador.ValidarComCausa(exibicao, contexto.Vocabulario, null, contexto.DominiosDinamicos);
-            if (resultado.IsFailure)
-                yield return new($"{EstruturaFormulario.CaminhoDasPaginas}[{i}].exibicao", resultado.Error!, ConferenciaDoItemNoCatalogo.CodigoDoDado(causa));
+            foreach (FieldError recusa in ConferenciaDoItemNoCatalogo.SemanticaDoPredicado(
+                $"{EstruturaFormulario.CaminhoDasPaginas}[{i}].exibicao", lidas.Exibicoes[i], contexto))
+            {
+                yield return recusa;
+            }
         }
     }
 }

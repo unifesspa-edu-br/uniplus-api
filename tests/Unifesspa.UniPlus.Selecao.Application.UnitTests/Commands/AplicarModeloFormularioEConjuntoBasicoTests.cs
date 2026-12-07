@@ -207,7 +207,7 @@ public sealed class AplicarModeloFormularioEConjuntoBasicoTests
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [retirado, cliente]));
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Contain(
-            ("modelo.itens[1].regras.exibicao", "PredicadoDnf.DadoDesconhecido"));
+            ("modelo.itens[1].regras.exibicao[0][0].dado", "PredicadoDnf.DadoDesconhecido"));
     }
 
     [Fact]
@@ -218,7 +218,7 @@ public sealed class AplicarModeloFormularioEConjuntoBasicoTests
         GrupoColetadoInput grupo = Composicao(ItemQueCita(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0), "DOCUMENTO_IDENTIFICACAO_NUMERO", "IGUAL", "X"));
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [], grupos: [retirado, grupo]));
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Contain(
-            ("modelo.grupos[1].subitens[0].regras.exibicao", "PredicadoDnf.DadoDesconhecido"));
+            ("modelo.grupos[1].subitens[0].regras.exibicao[0][0].dado", "PredicadoDnf.DadoDesconhecido"));
     }
 
     [Fact]
