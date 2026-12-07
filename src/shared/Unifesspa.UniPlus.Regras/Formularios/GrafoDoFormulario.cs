@@ -269,6 +269,7 @@ public static class GrafoDoFormulario
         ArgumentNullException.ThrowIfNull(itens);
 
         HashSet<string> daquiEmDiante = new(paginas.Where(e => e.Ordem >= pagina.Ordem).Select(static e => e.Codigo), StringComparer.Ordinal);
+        daquiEmDiante.ExceptWith(paginas.Where(e => e.Ordem < pagina.Ordem).Select(static e => e.Codigo));
         return itens.Select(static i => (i.PaginaCodigo, i.Ordem))
             .Concat((grupos ?? []).Select(static g => (g.PaginaCodigo, g.Ordem)))
             .Where(p => p.PaginaCodigo is { } codigo && daquiEmDiante.Contains(codigo))

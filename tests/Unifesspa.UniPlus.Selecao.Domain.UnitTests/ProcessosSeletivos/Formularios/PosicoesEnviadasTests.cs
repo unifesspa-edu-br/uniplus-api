@@ -10,6 +10,14 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class PosicoesEnviadasTests
 {
+    [Fact]
+    public void CaminhoEnviado_PaginasRepetidasEmOrdemInvertida_ApontaOcorrenciaEnviada()
+    {
+        ColetaDoFormulario coleta = Coleta() with { Secoes = [new("PAGINA", 1, []), new("PAGINA", 2, [])] };
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas([new("PAGINA", 2, 0), new("PAGINA", 1, 1)], new HashSet<string>());
+        posicoes.CaminhoEnviado(coleta, new("paginas[1]", [], null, 2)).Should().Be("paginas[0]");
+    }
+
     [Theory]
     [InlineData("itens[1]", "itens[1]")]
     [InlineData("grupos[1]", "grupos[1]")]
@@ -72,7 +80,7 @@ public sealed class PosicoesEnviadasTests
     {
         ColetaDoFormulario original = Coleta();
         ColetaDoFormulario coleta = original with { Secoes = [original.Secoes[0], original.Secoes[0]] };
-        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas([new("PAGINA", 1), new("PAGINA", 4)], new HashSet<string>());
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas([new("PAGINA", 0, 1), new("PAGINA", 0, 4)], new HashSet<string>());
         posicoes.CaminhoEnviado(coleta, new("paginas[0]", [], null, 0)).Should().Be("paginas[1]");
         posicoes.CaminhoEnviado(coleta, new("paginas[1]", [], null, 0)).Should().Be("paginas[4]");
     }
@@ -148,7 +156,7 @@ public sealed class PosicoesEnviadasTests
     private static PosicoesEnviadas Posicoes() => new(
         [new("OUTRO", 0, 0), new("ITEM", 0, 1)], [new("OUTRO", 0, 0), new("GRUPO", 0, 1)],
         [[], [new("OUTRO", 0, 0), new("CAMPO", 0, 1)]],
-        [new("OUTRA", 0), new("PAGINA", 1)], [1]);
+        [new("OUTRA", 0, 0), new("PAGINA", 0, 1)], [1]);
 
     private static ColetaDoFormulario Coleta() => new(
         new(CodigoDoFormulario.Criar("INSCRICAO").Value!, null, true),

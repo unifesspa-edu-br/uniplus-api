@@ -20,6 +20,21 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.CenarioDaA
 public sealed class AplicacaoDoModeloRecusasDasCitacoesTests
 {
     [Fact]
+    public async Task Aplicar_PaginasRepetidasECitacaoDeIntegracao_RetornaAmbas()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = new();
+        cenario.Catalogo.Add(Declarado("EXTERNO") with { Origem = CodigoComRotulo<OrigemDado>.De(OrigemDado.Integracao) });
+        DadoColetadoInput item = ItemQueCita(Item("CERTIFICADO", 0), "EXTERNO", "IGUAL", true);
+        ModeloFormularioView modelo = Modelo(PapelDoFormularioDeTeste.Habilitacao, [item]);
+        PaginaDoFormularioInput pagina = modelo.Conteudo.Paginas![0];
+        modelo = modelo with { Conteudo = modelo.Conteudo with { Paginas = [pagina, pagina with { Ordem = 1 }] } };
+        Result<AplicacaoDeModeloDto> resultado = await cenario.AplicarAsync(PapelDoFormularioDeTeste.Habilitacao, modelo);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("modelo.paginas[1].codigo", EstruturaFormularioErrorCodes.PaginaCodigoDuplicado),
+            ("modelo.paginas", EstruturaFormularioErrorCodes.BlocoExigidoAusente), (null, GrafoFormularioErrorCodes.CitaDadoDeIntegracao));
+    }
+
+    [Fact]
     public async Task Aplicar_ExibicaoComValorInvalidoECitacaoPosterior_RetornaAmbasUmaVez()
     {
         CenarioDaAplicacaoDoModeloDeFormulario cenario = ModalidadeNaAplicacaoDoModeloDeTeste.Cenario();

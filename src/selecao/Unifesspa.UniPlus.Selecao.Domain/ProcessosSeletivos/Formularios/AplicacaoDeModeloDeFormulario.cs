@@ -31,27 +31,24 @@ internal static class AplicacaoDeModeloDeFormulario
     private static Result<PlanoDaCopiaDoModelo> PlanejarSobre(
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso existente)
     {
-        Result<FormularioProcesso> formulario = FormularioProcesso.Criar(
-            existente.Declarado, configuracao.CronogramaLido(), copia.Conteudo.Titulo, copia.Conteudo.Paginas, copia.Origem);
-        if (formulario.IsFailure)
-        {
-            return Result<PlanoDaCopiaDoModelo>.ValidationFailure(formulario.Errors);
-        }
-
-        // O modelo não traz a consequência da falta de envio: a declaração que o processo já tem se mantém.
-        formulario.Value!.DeclararConsequenciaDaFaltaDeEnvio(existente.ConsequenciaDaFaltaDeEnvio);
-        formulario.Value.DeclararPrazoDeEnvio(existente.PrazoDeEnvio);
-        return ConferirCopia(configuracao, copia, formulario.Value!, existente);
-    }
-
-    private static Result<PlanoDaCopiaDoModelo> ConferirCopia(
-        ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo, FormularioProcesso existente)
-    {
-        ConferenciaDaCopia conferencia = Conferir(configuracao, copia, novo, existente, ColetaEnviada.DosAceitos(copia.Conteudo.Itens, copia.Conteudo.Grupos, PosicoesEnviadas.Nenhuma), new HashSet<string>());
+        ConferenciaDaCopia conferencia = ConferirProposta(configuracao, copia, existente,
+            ColetaEnviada.DosAceitos(copia.Conteudo.Itens, copia.Conteudo.Grupos, PosicoesEnviadas.Nenhuma), new HashSet<string>(), out FormularioProcesso novo);
         List<FieldError> erros = [.. conferencia.Erros, .. conferencia.Citacoes];
         if (erros.Count > 0) return Result<PlanoDaCopiaDoModelo>.ValidationFailure(erros);
+        novo.DeclararConsequenciaDaFaltaDeEnvio(existente.ConsequenciaDaFaltaDeEnvio);
+        novo.DeclararPrazoDeEnvio(existente.PrazoDeEnvio);
         VincularAoFormulario(copia, existente);
         return Result<PlanoDaCopiaDoModelo>.Success(new PlanoDaCopiaDoModelo(copia, novo, existente, conferencia.Mudanca));
+    }
+
+    internal static ConferenciaDaCopia ConferirProposta(ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia,
+        FormularioProcesso existente, ColetaEnviada enviada, IReadOnlySet<string> dadosRecusados, out FormularioProcesso novo)
+    {
+        Result<FormularioProcesso> criado = FormularioProcesso.Criar(existente.Declarado, configuracao.CronogramaLido(),
+            copia.Conteudo.Titulo, [.. copia.Conteudo.Paginas.Select(static pagina => pagina.ComOrdem(pagina.Ordem))], copia.Origem);
+        novo = criado.IsSuccess ? criado.Value! : FormularioProcesso.Proposto(existente.Declarado, copia.Conteudo.Paginas);
+        ConferenciaDaCopia conferencia = Conferir(configuracao, copia, novo, existente, enviada, dadosRecusados);
+        return conferencia with { Erros = [.. criado.Errors, .. conferencia.Erros] };
     }
 
     private static void VincularAoFormulario(CopiaDeModeloDeFormulario copia, FormularioProcesso formulario)
