@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Os itens do painel sobre as exigências documentais e a consequência de indeferimento.</summary>
 internal static class ItensDasExigenciasDocumentais
 {
-    private const string SufixoNaoConferido = "(não conferido: parte das regras de documento foi recusada; corrija essas regras para que este item possa ser conferido)";
+    private const string SufixoNaoConferido = "(não conferido por inteiro: a leitura recusou documento exigido ou regra de documento; corrija o que foi recusado para que este item possa ser conferido)";
 
     internal static IReadOnlyList<ItemConformidade> Avaliar(ConfiguracaoDeclarada configuracao, DadosDeModalidade dadosDeModalidade, ProtecaoVigenteDasExigencias? protecao) =>
     [
@@ -22,13 +22,13 @@ internal static class ItensDasExigenciasDocumentais
         new ItemConformidade("exigencia_dado_comprovado_fora_do_processo", DimensaoConformidade.ExigenciasDocumentais, "Exigência documental: comprova só dados que o processo coleta ou que são derivados congelados na publicação", ProtecaoDasExigencias.RecusasDoDadoComprovadoForaDoProcesso(configuracao, protecao).Count == 0),
         new ItemConformidade("exigencia_menos_protegida_que_dado_comprovado", DimensaoConformidade.ExigenciasDocumentais, "Exigência documental: o tipo de documento é tão protegido quanto o mais protegido dos dados que a exigência comprova", ProtecaoDasExigencias.RecusasDaProtecaoDasExigencias(configuracao, protecao).Count == 0),
         // A base legal do grupo com consequência própria não vem dos itens.
-        new ItemConformidade("exigencias_base_legal_nao_resolvida", DimensaoConformidade.ExigenciasDocumentais, "Base legal das exigências documentais", BaseLegalDasExigencias.Recusas(configuracao).Count == 0),
+        ItemPendenteSeLeituraRecusouDocumentoOuRegra(configuracao, "exigencias_base_legal_nao_resolvida", "Base legal das exigências documentais", BaseLegalDasExigencias.Recusas(configuracao).Count == 0),
         .. ItensDasConsequenciasDoDescumprimento.Avaliar(configuracao, dadosDeModalidade),
     ];
 
-    internal static ItemConformidade QueDependeDasRegras(ConfiguracaoDeclarada configuracao, string codigo, string mensagem, bool semRecusa)
+    internal static ItemConformidade ItemPendenteSeLeituraRecusouDocumentoOuRegra(ConfiguracaoDeclarada configuracao, string codigo, string mensagem, bool semRecusa)
     {
-        bool conferido = PartesRecusadasDasExigencias.RegrasLidasPorInteiro(configuracao);
+        bool conferido = PartesRecusadasDasExigencias.DocumentosERegrasLidosPorInteiro(configuracao);
         return new ItemConformidade(codigo, DimensaoConformidade.ExigenciasDocumentais,
             conferido ? mensagem : $"{mensagem} {SufixoNaoConferido}", conferido && semRecusa);
     }
@@ -36,7 +36,7 @@ internal static class ItensDasExigenciasDocumentais
     private static ItemConformidade ItemDosDocumentosSemRegra(ConfiguracaoDeclarada configuracao)
     {
         IReadOnlyList<ExigenciasSemRegraDeDocumento.DocumentoSemRegra> semRegra = ExigenciasSemRegraDeDocumento.Avaliar(configuracao);
-        return QueDependeDasRegras(configuracao, ExigenciasSemRegraDeDocumento.CodigoDoItem,
+        return ItemPendenteSeLeituraRecusouDocumentoOuRegra(configuracao, ExigenciasSemRegraDeDocumento.CodigoDoItem,
             MensagemDaCobertura(semRegra), semRegra.Count == 0);
     }
 

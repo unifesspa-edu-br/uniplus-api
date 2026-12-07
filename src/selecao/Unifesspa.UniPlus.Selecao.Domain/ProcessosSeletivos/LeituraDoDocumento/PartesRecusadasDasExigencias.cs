@@ -17,6 +17,9 @@ internal static class PartesRecusadasDasExigencias
     internal static bool RegrasLidasPorInteiro(ConfiguracaoDeclarada configuracao) =>
         !configuracao.Origem.TemParteRecusadaEm(ListaDasRegras);
 
+    internal static bool DocumentosERegrasLidosPorInteiro(ConfiguracaoDeclarada configuracao) =>
+        !configuracao.Origem.TemParteRecusadaEm(ListaDasExigencias) && RegrasLidasPorInteiro(configuracao);
+
     internal static IEnumerable<ParteRecusada> DaExigencia(ExigenciaLida lida) =>
         lida.Recusas.Select(recusa => Parte(
             ListaDasExigencias, lida.Chave, lida.PosicaoNoDocumento, recusa.NoCaminhoDoItem(CaminhosDasExigencias.DaExigencia(lida.PosicaoNoDocumento))));
