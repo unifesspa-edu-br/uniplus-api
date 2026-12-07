@@ -18,9 +18,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 /// <summary>
-/// A retenção do documento confirmado vale para o documento de um processo que já existe. O documento de um rascunho
-/// sai junto com ele, sem relaxar a proibição de desconfirmar, que vale sempre, nem a retenção do processo excluído
-/// logicamente, cuja linha continua no banco.
+/// Documentos não citados por atos podem ser removidos, mesmo quando confirmados; desconfirmá-los continua proibido.
 /// </summary>
 public sealed class RetencaoDoDocumentoDoRascunhoTests : IClassFixture<ProcessoSeletivoDbFixture>
 {
@@ -46,43 +44,41 @@ public sealed class RetencaoDoDocumentoDoRascunhoTests : IClassFixture<ProcessoS
         (Result resposta, IEnumerable<object> mensagens) = await new ExclusaoDoRascunhoDeTeste(excluidor).ExcluirNaTransacaoAsync(rascunhoId);
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
-        mensagens.Should().ContainSingle().Which.Should().BeOfType<RemoverArquivosDoRascunhoExcluido>()
+        mensagens.Should().ContainSingle().Which.Should().BeOfType<RemoverArquivosDosDocumentosRemovidos>()
             .Which.Chaves.Should().BeEquivalentTo([confirmado.ObjectKeyConfirmado!]);
         (await DocumentosDoDonoAsync(rascunhoId)).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "DELETE cru do documento confirmado de um dono sem linha de processo é aceito")]
-    public async Task DeleteCru_ConfirmadoDeDonoSemLinhaDeProcesso_Aceito()
+    [Fact]
+    public async Task ExcluirRascunho_EmVerificacao_EmiteChaveDefinitivaPrevista()
     {
-        DocumentoAPublicar documento = await SemearConfirmadoAsync(Guid.CreateVersion7());
+        Guid rascunhoId = await RascunhosSemeadosParaTeste.SemearRascunhoAsync(_fixture, Guid.CreateVersion7());
+        DocumentoAPublicar documento = EnviosPendentesDeTeste.Documento(rascunhoId, relogio: new Unifesspa.UniPlus.Testes.Compartilhado.RelogioFixo(DateTimeOffset.UnixEpoch));
+        documento.EnviarParaVerificacao("etag-de-teste").IsSuccess.Should().BeTrue();
+        await using UniPlusDbContext contexto = _fixture.CreateDbContext();
+        contexto.DocumentosAPublicar.Add(documento);
+        await contexto.SaveChangesAsync();
+        (Result resposta, IEnumerable<object> mensagens) = await new ExclusaoDoRascunhoDeTeste(contexto).ExcluirNaTransacaoAsync(rascunhoId);
+        resposta.IsSuccess.Should().BeTrue();
+        mensagens.Should().ContainSingle().Which.Should().BeOfType<RemoverArquivosDosDocumentosRemovidos>()
+            .Which.Chaves.Should().Equal(documento.ChaveDefinitivaPrevista);
+    }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task DeleteCru_ConfirmadoNaoPublicado_Aceito(int situacaoDoDono)
+    {
+        Guid dono = situacaoDoDono switch
+        {
+            0 => Guid.CreateVersion7(),
+            1 => (await RascunhosSemeadosParaTeste.SemearProcessoAsync(_fixture, Guid.CreateVersion7())).Id,
+            _ => (await RascunhosSemeadosParaTeste.SemearProcessoExcluidoAsync(_fixture, Guid.CreateVersion7())).Id,
+        };
+        DocumentoAPublicar documento = await SemearConfirmadoAsync(dono);
         await ExecutarAsync(ApagarDocumento, documento.Id);
-
-        (await DocumentosDoDonoAsync(documento.ProcessoSeletivoId)).Should().BeEmpty();
-    }
-
-    [Fact(DisplayName = "DELETE cru do documento confirmado de um processo que existe é recusado com o nome da restrição")]
-    public async Task DeleteCru_ConfirmadoDeProcessoExistente_Recusado()
-    {
-        ProcessoSeletivo processo = await RascunhosSemeadosParaTeste.SemearProcessoAsync(_fixture, Guid.CreateVersion7());
-        DocumentoAPublicar documento = await SemearConfirmadoAsync(processo.Id);
-
-        Func<Task> apagar = () => ExecutarAsync(ApagarDocumento, documento.Id);
-
-        (await apagar.Should().ThrowAsync<PostgresException>()).Which.ConstraintName.Should().Be(RestricaoDeRetencao);
-        (await DocumentosDoDonoAsync(processo.Id)).Should().ContainSingle();
-    }
-
-    [Fact(DisplayName = "DELETE cru do documento confirmado de um processo excluído logicamente continua recusado")]
-    public async Task DeleteCru_ConfirmadoDeProcessoExcluidoLogicamente_Recusado()
-    {
-        ProcessoSeletivo processo = await RascunhosSemeadosParaTeste.SemearProcessoExcluidoAsync(_fixture, Guid.CreateVersion7());
-        DocumentoAPublicar documento = await SemearConfirmadoAsync(processo.Id);
-
-        Func<Task> apagar = () => ExecutarAsync(ApagarDocumento, documento.Id);
-
-        (await apagar.Should().ThrowAsync<PostgresException>()).Which.ConstraintName.Should().Be(RestricaoDeRetencao);
-        (await DocumentosDoDonoAsync(processo.Id)).Should().ContainSingle();
+        (await DocumentosDoDonoAsync(dono)).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Desconfirmar o documento de um rascunho continua recusado")]

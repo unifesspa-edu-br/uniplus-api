@@ -31,7 +31,7 @@ public sealed class ConfirmarEnvioDoDocumentoAPublicarCommandHandlerTests
     public async Task Handle_DocumentoDeOutroProcesso_Recusa()
     {
         DocumentoAPublicar documento = CenarioDoDocumentoAPublicar.Pendente(Guid.CreateVersion7());
-        _cenario.Documentos.ObterParaConfirmacaoAsync(documento.Id, Arg.Any<CancellationToken>()).Returns(documento);
+        _cenario.Documentos.ObterParaMutacaoAsync(documento.Id, Arg.Any<CancellationToken>()).Returns(documento);
         (Result<DocumentoAPublicarDto> resposta, IEnumerable<object> mensagens) = await Confirmar(documento.Id, "etag");
         resposta.Error!.Code.Should().Be("DocumentoAPublicar.NaoEncontrado");
         mensagens.Should().BeEmpty();

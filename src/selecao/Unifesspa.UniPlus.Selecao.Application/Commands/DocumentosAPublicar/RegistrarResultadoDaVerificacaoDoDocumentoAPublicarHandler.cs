@@ -19,7 +19,7 @@ public static partial class RegistrarResultadoDaVerificacaoDoDocumentoAPublicarH
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(logger);
         ConferenciaDoResultadoDaVerificacao.ValidarArquivoAdministrativo(resultado, DocumentoAPublicar.TamanhoMaximoBytes);
-        DocumentoAPublicar? documento = await repository.ObterParaConfirmacaoAsync(resultado.ArquivoId, cancellationToken).ConfigureAwait(false);
+        DocumentoAPublicar? documento = await repository.ObterParaMutacaoAsync(resultado.ArquivoId, cancellationToken).ConfigureAwait(false);
         if (documento is null) { LogArquivoInexistente(logger, resultado.ArquivoId); return []; }
         if (!Aplicar(resultado, documento, clock)) { LogResultadoRepetido(logger, resultado.ArquivoId); return []; }
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
@@ -30,7 +30,7 @@ public static partial class RegistrarResultadoDaVerificacaoDoDocumentoAPublicarH
         resultado.Veredicto switch
         {
             VeredictoDaVerificacao.Verificado => documento.RegistrarVerificado(resultado.TamanhoBytes!.Value,
-                resultado.HashSha256!, clock.GetUtcNow(), documento.ChaveDaCopiaGravada),
+                resultado.HashSha256!, clock.GetUtcNow(), documento.ChaveDefinitivaPrevista),
             VeredictoDaVerificacao.Recusado => documento.RegistrarRecusa(MotivosDeRecusaDoArquivo.DoContrato(resultado.Motivo)!.Value),
             _ => documento.RegistrarReenvioNecessario(),
         };

@@ -129,6 +129,33 @@ public sealed class AnexosDoEditalEndpointTests(CascadingFixture fixture) : IAsy
         new[] { documentoInexistente, nomeInvalido, repetido, incompleta }.Should().OnlyContain(posicao => posicao >= 0).And.BeInAscendingOrder();
     }
 
+    [Fact]
+    public async Task Remover_Anexo_SaiDaListaEDoAcessoPreservandoOrdemENomes()
+    {
+        Guid processo = await _cliente.CriarAsync(Pessoa, "CEPS");
+        DocumentoAPublicar primeiro = await SemearAsync(processo);
+        DocumentoAPublicar removido = await SemearAsync(processo);
+        DocumentoAPublicar ultimo = await SemearAsync(processo);
+        await DefinirTresAnexosAsync(processo, primeiro.Id, removido.Id, ultimo.Id);
+        using HttpResponseMessage exclusao = await _cliente.EnviarAsync(Pessoa, HttpMethod.Delete, RotaDoDocumento(processo, removido.Id));
+        using HttpResponseMessage acesso = await _cliente.EnviarAsync(Pessoa, HttpMethod.Get, $"{RotaDoDocumento(processo, removido.Id)}/acesso");
+        using HttpResponseMessage lista = await LerAsync(RotaDosAnexos(processo));
+        exclusao.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        acesso.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await Corpo(lista)).EnumerateArray().Select(a => (a.GetProperty("documentoId").GetGuid(), a.GetProperty("nome").GetString()))
+            .Should().Equal((primeiro.Id, "Primeiro.pdf"), (ultimo.Id, "Último.pdf"));
+    }
+
+    private async Task DefinirTresAnexosAsync(Guid processo, Guid primeiro, Guid removido, Guid ultimo)
+    {
+        string corpo = $$"""{"anexos":[{"documentoId":"{{primeiro}}","nome":"Primeiro"},{"documentoId":"{{removido}}","nome":"Removido"},{"documentoId":"{{ultimo}}","nome":"Último"}]}""";
+        using HttpResponseMessage resposta = await _cliente.EnviarAsync(Pessoa, HttpMethod.Put, RotaDosAnexos(processo), corpo);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    private static string RotaDoDocumento(Guid processo, Guid documento) =>
+        $"/api/selecao/processos-seletivos/{processo}/documentos-a-publicar/{documento}";
+
     private static string RotaDosAnexos(Guid processo) => $"/api/selecao/processos-seletivos/{processo}/edital/anexos";
 
     private async Task<DocumentoAPublicar> SemearAsync(Guid processo, string nomeArquivo = "edital.pdf")

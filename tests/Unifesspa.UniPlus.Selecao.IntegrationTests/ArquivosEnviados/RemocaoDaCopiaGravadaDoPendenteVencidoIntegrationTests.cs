@@ -58,12 +58,12 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
         Guid processoId = await _envios.NovoProcessoAsync();
         DocumentoAPublicar documento = EnviosPendentesDeTeste.Documento(processoId, Vencido);
         await _envios.PersistirAsync(documento);
-        await GravarObjetosAsync(documento.ObjectKey, documento.ChaveDaCopiaGravada, TiposDeMidiaDeArquivo.Pdf);
+        await GravarObjetosAsync(documento.ObjectKey, documento.ChaveDefinitivaPrevista, TiposDeMidiaDeArquivo.Pdf);
 
         await _envios.ExecutarRemocaoAsync();
 
         (await _envios.ExisteDocumentoAsync(documento.Id)).Should().BeFalse();
-        await ObjetosDevemPermanecerAsync(documento.ObjectKey, documento.ChaveDaCopiaGravada);
+        await ObjetosDevemPermanecerAsync(documento.ObjectKey, documento.ChaveDefinitivaPrevista);
     }
 
     [Fact(DisplayName = "A confirmação concorrente que reivindicou o registro primeiro mantém a cópia gravada")]
@@ -74,7 +74,7 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
         await RodarRotinaBloqueadaPelaConfirmacaoAsync(documento.Id, transacao => transacao.CommitAsync());
 
         (await StatusDoDocumentoAsync(documento.Id)).Should().Be(StatusArquivoEnviado.EmVerificacao);
-        (await _storage.ObterInfoAsync(documento.ChaveDaCopiaGravada)).Should().NotBeNull();
+        (await _storage.ObterInfoAsync(documento.ChaveDefinitivaPrevista)).Should().NotBeNull();
     }
 
     [Fact(DisplayName = "A mesma corrida com a confirmação desfeita remove o registro e preserva os objetos")]
@@ -85,7 +85,7 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
         await RodarRotinaBloqueadaPelaConfirmacaoAsync(documento.Id, transacao => transacao.RollbackAsync());
 
         (await _envios.ExisteDocumentoAsync(documento.Id)).Should().BeFalse();
-        await ObjetosDevemPermanecerAsync(documento.ObjectKey, documento.ChaveDaCopiaGravada);
+        await ObjetosDevemPermanecerAsync(documento.ObjectKey, documento.ChaveDefinitivaPrevista);
     }
 
     [Fact(DisplayName = "O pendente que a rotina já removeu não é mais confirmado, e a confirmação espera o commit da rotina")]
@@ -165,7 +165,7 @@ public sealed class RemocaoDaCopiaGravadaDoPendenteVencidoIntegrationTests
     {
         DocumentoAPublicar documento = EnviosPendentesDeTeste.Documento(await _envios.NovoProcessoAsync(), Vencido);
         await _envios.PersistirAsync(documento);
-        await GravarObjetosAsync(documento.ObjectKey, documento.ChaveDaCopiaGravada, TiposDeMidiaDeArquivo.Pdf);
+        await GravarObjetosAsync(documento.ObjectKey, documento.ChaveDefinitivaPrevista, TiposDeMidiaDeArquivo.Pdf);
         return documento;
     }
 

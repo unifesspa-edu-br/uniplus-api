@@ -210,7 +210,7 @@ public sealed class DocumentoAPublicarEnvioIntegrationTests : IClassFixture<Proc
     private async Task<DocumentoAPublicarDto> VerificarAsync(EnvioDoDocumentoAPublicar envio, Guid id, byte[] conteudo)
     {
         DocumentoAPublicar documento = (await envio.Documentos.ObterPorIdAsync(id, CancellationToken.None))!;
-        await _storage.GravarVerificadoAsync(documento.ChaveDaCopiaGravada, conteudo, documento.TipoDeMidia);
+        await _storage.GravarVerificadoAsync(documento.ChaveDefinitivaPrevista, conteudo, documento.TipoDeMidia);
         return await envio.RegistrarVerificadoAsync(id, conteudo);
     }
 

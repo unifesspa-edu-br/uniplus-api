@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 /// </summary>
 public interface IDocumentoAPublicarRepository : IRepository<DocumentoAPublicar>, IArquivosDoProcessoRepository
 {
-    Task<DocumentoAPublicar?> ObterParaConfirmacaoAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<DocumentoAPublicar?> ObterParaMutacaoAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lista os documentos de um único Processo Seletivo, do mais recente para

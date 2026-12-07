@@ -23,9 +23,9 @@ public static class ConfirmarEnvioDoDocumentoAPublicarCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
         if (!await bloqueio.BloquearSeExisteAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false))
             return (Result<DocumentoAPublicarDto>.Failure(AcessoAoProcesso.NaoEncontrado()), []);
-        DocumentoAPublicar? documento = await repository.ObterParaConfirmacaoAsync(command.DocumentoAPublicarId, cancellationToken).ConfigureAwait(false);
+        DocumentoAPublicar? documento = await repository.ObterParaMutacaoAsync(command.DocumentoAPublicarId, cancellationToken).ConfigureAwait(false);
         if (documento is null || documento.ProcessoSeletivoId != command.ProcessoSeletivoId)
-            return (Result<DocumentoAPublicarDto>.Failure(new(DocumentoAPublicarErrorCodes.NaoEncontrado, "Documento não encontrado neste Processo Seletivo.")), []);
+            return (Result<DocumentoAPublicarDto>.Failure(new(DocumentoAPublicarErrorCodes.NaoEncontrado, MensagensDoDocumentoAPublicar.NaoEncontrado)), []);
         Result resultado = documento.EnviarParaVerificacao(command.ETag);
         if (resultado.IsFailure) return (Result<DocumentoAPublicarDto>.ValidationFailure(resultado.Errors), []);
         return await GravarAsync(documento, unitOfWork, cancellationToken).ConfigureAwait(false);

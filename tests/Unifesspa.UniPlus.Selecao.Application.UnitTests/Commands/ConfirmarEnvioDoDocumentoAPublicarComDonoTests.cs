@@ -48,7 +48,7 @@ public sealed class ConfirmarEnvioDoDocumentoAPublicarComDonoTests
         Result<DocumentoAPublicarDto> resultado = await _cenario.ConfirmarAsync(documento.Id);
 
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
-        await _cenario.Documentos.DidNotReceiveWithAnyArgs().ObterParaConfirmacaoAsync(default, default);
+        await _cenario.Documentos.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default);
     }
 
     [Fact(DisplayName = "O bloqueio do rascunho vem antes de ler o documento e de confirmá-lo: rascunho, depois documento")]
@@ -61,7 +61,7 @@ public sealed class ConfirmarEnvioDoDocumentoAPublicarComDonoTests
         Received.InOrder(() =>
         {
             _ = _cenario.Rascunhos.BloquearCompartilhadoAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>());
-            _ = _cenario.Documentos.ObterParaConfirmacaoAsync(documento.Id, Arg.Any<CancellationToken>());
+            _ = _cenario.Documentos.ObterParaMutacaoAsync(documento.Id, Arg.Any<CancellationToken>());
         });
     }
 }

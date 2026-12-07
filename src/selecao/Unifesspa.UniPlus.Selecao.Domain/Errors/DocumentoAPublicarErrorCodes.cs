@@ -4,6 +4,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
 public static class DocumentoAPublicarErrorCodes
 {
     public const string NaoEncontrado = "DocumentoAPublicar.NaoEncontrado";
+    public const string Publicado = "DocumentoAPublicar.Publicado";
     public const string NaoConfirmado = "DocumentoAPublicar.NaoConfirmado";
     public const string StatusInvalidoParaConfirmacao = "DocumentoAPublicar.StatusInvalidoParaConfirmacao";
     public const string TipoDeMidiaNaoAceito = "DocumentoAPublicar.TipoDeMidiaNaoAceito";

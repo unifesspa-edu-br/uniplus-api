@@ -16,7 +16,7 @@ public sealed class EnvioDoDocumentoParaVerificacaoDeTeste(UniPlusDbContext cont
     public async Task<bool> EnviarAsync(Guid id, CancellationToken cancellationToken = default)
     {
         DocumentoAPublicar? documento = await new DocumentoAPublicarRepository(context)
-            .ObterParaConfirmacaoAsync(id, cancellationToken);
+            .ObterParaMutacaoAsync(id, cancellationToken);
         if (documento is null || documento.EnviarParaVerificacao("etag-de-teste").IsFailure) return false;
         await context.SaveChangesAsync(cancellationToken);
         return true;

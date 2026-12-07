@@ -114,7 +114,7 @@ public sealed class InclusaoDeMotivoConcorrenteComPublicacaoTests : IAsyncLifeti
 
     private async Task<Desfecho> DisputarAsync(Cenario cenario, OrdemDeChegada ordem)
     {
-        await using SessaoQueRetemOProcesso retida = await SessaoQueRetemOProcesso.AbrirAsync(_fixture.ConnectionString, cenario.ProcessoId);
+        await using SessaoQueRetemProcessoOuRascunho retida = await SessaoQueRetemProcessoOuRascunho.AbrirAsync(_fixture.ConnectionString, cenario.ProcessoId);
         await using OperacoesNaFilaDoBloqueio fila = new(HostComEsperaLongaPeloBloqueio(), retida, EsperaDoTeste, _fixture.MarcarComoInutilizavel);
 
         await fila.EnfileirarAsync(ComandosNaOrdemDeChegada(cenario, ordem));

@@ -104,10 +104,10 @@ public sealed class DocumentosAPublicarDoRascunhoEndpointTests : IAsyncLifetime
         using HttpResponseMessage excluido = await ExcluirAsync(rascunhoId, "\"1\"");
 
         excluido.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        Envelope remocao = (await RemocoesPendentesDoRascunho.ListarAsync(_fixture.Factory.Services, rascunhoId)).Should().ContainSingle().Subject;
+        Envelope remocao = (await RemocoesPendentesDosDocumentos.ListarAsync(_fixture.Factory.Services, rascunhoId)).Should().ContainSingle().Subject;
         ChavesDe(remocao).Should().BeEquivalentTo(
             [confirmado.ObjectKeyConfirmado!]);
-        remocao.ScheduledTime.Should().BeCloseTo(antes + RemoverArquivosDoRascunhoExcluido.Atraso, TimeSpan.FromMinutes(1));
+        remocao.ScheduledTime.Should().BeCloseTo(antes + RemoverArquivosDosDocumentosRemovidos.Atraso, TimeSpan.FromMinutes(1));
     }
 
     [Fact(DisplayName = "A exclusão recusada pela precondição responde 412, mantém as linhas e não grava remoção no outbox")]
@@ -120,7 +120,7 @@ public sealed class DocumentosAPublicarDoRascunhoEndpointTests : IAsyncLifetime
 
         recusado.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
         (await DocumentosDoDonoAsync(rascunhoId)).Should().ContainSingle();
-        (await RemocoesPendentesDoRascunho.ListarAsync(_fixture.Factory.Services, rascunhoId)).Should().BeEmpty();
+        (await RemocoesPendentesDosDocumentos.ListarAsync(_fixture.Factory.Services, rascunhoId)).Should().BeEmpty();
         using HttpResponseMessage rascunhoIntacto = await _cliente.EnviarAsync(Leandro, HttpMethod.Get, $"{Rota}/{rascunhoId}");
         rascunhoIntacto.StatusCode.Should().Be(HttpStatusCode.OK);
     }
@@ -136,7 +136,7 @@ public sealed class DocumentosAPublicarDoRascunhoEndpointTests : IAsyncLifetime
     }
 
     private static IEnumerable<string> ChavesDe(Envelope remocao) =>
-        JsonSerializer.Deserialize<RemoverArquivosDoRascunhoExcluido>(remocao.Data!, JsonSerializerOptions.Web)!.Chaves;
+        JsonSerializer.Deserialize<RemoverArquivosDosDocumentosRemovidos>(remocao.Data!, JsonSerializerOptions.Web)!.Chaves;
 
     private static DocumentoAPublicar DocumentoConfirmado(Guid donoId)
     {

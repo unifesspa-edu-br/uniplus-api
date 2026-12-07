@@ -8,12 +8,9 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Wolverine;
 using Wolverine.Runtime.Serialization;
 
-/// <summary>
-/// As mensagens de remoção dos objetos de um rascunho excluído que o Wolverine guarda no banco: na tabela de envelopes
-/// de saída, até o remetente entregá-la à fila, e na fila dos agendados, depois disso. Quem as procura não sabe em qual
-/// das duas ela está, então as duas são lidas, e o envelope é identificado pelo rascunho que consta das chaves dele.
-/// </summary>
-internal static class RemocoesPendentesDoRascunho
+/// <summary>Consulta as mensagens de remoção de arquivos nos envelopes de saída e na fila de agendados,
+/// identificadas pelo dono do documento presente nas chaves.</summary>
+internal static class RemocoesPendentesDosDocumentos
 {
     public static async Task<IReadOnlyList<Envelope>> ListarAsync(IServiceProvider services, Guid rascunhoId)
     {

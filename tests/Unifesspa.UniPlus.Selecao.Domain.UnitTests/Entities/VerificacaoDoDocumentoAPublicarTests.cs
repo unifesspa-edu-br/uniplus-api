@@ -38,12 +38,12 @@ public sealed class VerificacaoDoDocumentoAPublicarTests
     {
         DocumentoAPublicar documento = EmVerificacao();
         DateTimeOffset instante = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
-        documento.RegistrarVerificado(123, new string('a', 64), instante, documento.ChaveDaCopiaGravada).Should().BeTrue();
+        documento.RegistrarVerificado(123, new string('a', 64), instante, documento.ChaveDefinitivaPrevista).Should().BeTrue();
         documento.Situacao.Should().Be(StatusArquivoEnviado.Confirmado);
         documento.TamanhoBytes.Should().Be(123);
         documento.HashSha256.Should().Be(new string('a', 64));
         documento.ConfirmadoEm.Should().Be(instante);
-        documento.ObjectKeyConfirmado.Should().Be(documento.ChaveDaCopiaGravada);
+        documento.ObjectKeyConfirmado.Should().Be(documento.ChaveDefinitivaPrevista);
         documento.Mensagem.Should().BeNull();
     }
 
@@ -107,7 +107,7 @@ public sealed class VerificacaoDoDocumentoAPublicarTests
         DocumentoAPublicar documento = Pendente();
         if (situacao == 0) return documento;
         documento.EnviarParaVerificacao("etag");
-        if (situacao == 1) documento.RegistrarVerificado(10, new string('a', 64), DateTimeOffset.UnixEpoch, documento.ChaveDaCopiaGravada);
+        if (situacao == 1) documento.RegistrarVerificado(10, new string('a', 64), DateTimeOffset.UnixEpoch, documento.ChaveDefinitivaPrevista);
         if (situacao == 2) documento.RegistrarRecusa(MotivoDeRecusaDoArquivo.TamanhoExcedido);
         if (situacao == 3) documento.RegistrarReenvioNecessario();
         return documento;

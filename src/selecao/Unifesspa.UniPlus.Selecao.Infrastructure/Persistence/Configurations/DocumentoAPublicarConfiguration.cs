@@ -57,6 +57,8 @@ public sealed class DocumentoAPublicarConfiguration : IEntityTypeConfiguration<D
         builder.Property(d => d.ETag).HasColumnName("etag").HasMaxLength(ETagDoArmazenamento.MaxLength).HasComment("ETag do arquivo enviado.");
         builder.Property(d => d.MotivoDaRecusa).HasMaxLength(40).HasComment("Motivo da recusa na verificação.");
         builder.Ignore(d => d.Mensagem);
+        builder.Ignore(d => d.ChaveDefinitivaARemover);
+        builder.Ignore(d => d.ChaveDefinitivaPrevista);
         builder.Property(d => d.HashSha256).HasMaxLength(64).HasComment("Hash SHA-256 do arquivo confirmado, quando houver.");
     }
 

@@ -28,7 +28,7 @@ public sealed class DocumentoAPublicarRepository : IDocumentoAPublicarRepository
             .ConfigureAwait(false);
     }
 
-    public async Task<DocumentoAPublicar?> ObterParaConfirmacaoAsync(Guid id, CancellationToken cancellationToken = default) =>
+    public async Task<DocumentoAPublicar?> ObterParaMutacaoAsync(Guid id, CancellationToken cancellationToken = default) =>
         await _context.DocumentosAPublicar
             .FromSqlInterpolated($"SELECT * FROM selecao.documentos_a_publicar WHERE id = {id} FOR UPDATE")
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
@@ -92,7 +92,7 @@ public sealed class DocumentoAPublicarRepository : IDocumentoAPublicarRepository
             .ConfigureAwait(false);
 
         _context.DocumentosAPublicar.RemoveRange(documentos);
-        return [.. documentos.Where(d => d.ObjectKeyConfirmado is not null).Select(d => d.ObjectKeyConfirmado!)];
+        return [.. documentos.Select(d => d.ChaveDefinitivaARemover).OfType<string>()];
     }
 
     public async Task AdicionarAsync(DocumentoAPublicar entity, CancellationToken cancellationToken = default)
@@ -130,10 +130,6 @@ public sealed class DocumentoAPublicarRepository : IDocumentoAPublicarRepository
     public void Remover(DocumentoAPublicar entity)
     {
         ArgumentNullException.ThrowIfNull(entity);
-        // Sem soft-delete (EntityBase puro — DocumentoAPublicar não é ISoftDeletable).
-        // Nenhum caso de uso remove um documento isolado pela entidade rastreada: o pendente vencido sai por
-        // RemoverSePendenteVencidoAsync, condicionado no banco, e os do rascunho excluído por RemoverDoProcessoAsync.
-        // Implementado por completude do contrato IRepository<T>.
         _context.DocumentosAPublicar.Remove(entity);
     }
 

@@ -18854,6 +18854,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.documento_a_publicar.publicado",
+      "requisitos": [
+        "UNI-REQ-0634"
+      ],
+      "oQueAconteceu": [
+        "O documento é citado por um ato do processo e não pode ser removido."
+      ],
+      "comoResolver": [
+        "Mantenha o documento publicado e, se necessário, publique uma correção do ato."
+      ],
+      "ondeAparece": [
+        "Remoção de documento a publicar"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.documento_a_publicar.status_invalido_para_confirmacao",
       "requisitos": [
         "UNI-REQ-0154"

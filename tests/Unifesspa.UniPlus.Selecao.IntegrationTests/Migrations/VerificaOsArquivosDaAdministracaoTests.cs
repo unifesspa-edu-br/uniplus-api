@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 public sealed class VerificaOsArquivosDaAdministracaoTests : IAsyncLifetime, IDisposable
 {
     private const string Anterior = "20261207001506_GuardaModalidadeNaConvocacao";
+    private const string Examinada = "20261207021141_VerificaOsArquivosDaAdministracao";
     private const string DocumentoId = "11111111-1111-4111-8111-111111111111";
     private const string Recurso = "Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Scripts.004_retencao_do_documento_confirmado.sql";
     private const string DocumentoEProcesso = $"""
@@ -73,8 +74,8 @@ public sealed class VerificaOsArquivosDaAdministracaoTests : IAsyncLifetime, IDi
     {
         string documento = await LerDocumentoAsync();
         string[] gatilhos = await LerGatilhosAsync();
-        gatilhos.Should().HaveCount(2);
-        await Migrador.MigrateAsync();
+        gatilhos.Should().ContainSingle().Which.Should().Contain("trg_documentos_a_publicar_retencao_update");
+        await Migrador.MigrateAsync(Examinada);
         (await LerDocumentoAsync()).Should().Be(documento);
         (await TamanhoDaSituacaoAsync()).Should().Be(20);
         (await LerGatilhosAsync()).Should().Equal(gatilhos);
@@ -86,14 +87,14 @@ public sealed class VerificaOsArquivosDaAdministracaoTests : IAsyncLifetime, IDi
     {
         string documento = await LerDocumentoAsync();
         string[] gatilhos = await LerGatilhosAsync();
-        gatilhos.Should().HaveCount(2);
-        await Migrador.MigrateAsync();
+        gatilhos.Should().ContainSingle().Which.Should().Contain("trg_documentos_a_publicar_retencao_update");
+        await Migrador.MigrateAsync(Examinada);
         await Migrador.MigrateAsync(Anterior);
         (await LerDocumentoAsync()).Should().Be(documento);
         (await TamanhoDaSituacaoAsync()).Should().Be(10);
         (await LerGatilhosAsync()).Should().Equal(gatilhos);
         await ConferirRetencaoAsync();
-        await Migrador.MigrateAsync();
+        await Migrador.MigrateAsync(Examinada);
         (await TamanhoDaSituacaoAsync()).Should().Be(20);
         (await LerGatilhosAsync()).Should().Equal(gatilhos);
     }
@@ -102,13 +103,39 @@ public sealed class VerificaOsArquivosDaAdministracaoTests : IAsyncLifetime, IDi
     public async Task Migrar_BancoSemOsGatilhos_NaoCriaNenhum()
     {
         await _contexto.Database.ExecuteSqlRawAsync("""
-            DROP TRIGGER trg_documentos_a_publicar_retencao_delete ON selecao.documentos_a_publicar;
+            DROP TRIGGER IF EXISTS trg_documentos_a_publicar_retencao_delete ON selecao.documentos_a_publicar;
             DROP TRIGGER trg_documentos_a_publicar_retencao_update ON selecao.documentos_a_publicar;
             """);
-        await Migrador.MigrateAsync();
+        await Migrador.MigrateAsync(Examinada);
         (await TamanhoDaSituacaoAsync()).Should().Be(20);
         (await LerGatilhosAsync()).Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Migrar_ComGatilhoAntigo_PreservaAteScriptPermitirExcluirDocumentoNaoCitado()
+    {
+        await CriarGatilhoAntigoAsync();
+        string documento = await LerDocumentoAsync();
+        string[] gatilhos = await LerGatilhosAsync();
+        gatilhos.Should().HaveCount(2);
+        await Migrador.MigrateAsync(Examinada);
+        (await LerDocumentoAsync()).Should().Be(documento);
+        (await LerGatilhosAsync()).Should().Equal(gatilhos);
+        await ConferirRecusaAsync($"DELETE FROM selecao.documentos_a_publicar WHERE id = '{DocumentoId}'");
+        await AplicarRetencaoAsync();
+        (await LerGatilhosAsync()).Should().ContainSingle().Which.Should().Contain("trg_documentos_a_publicar_retencao_update");
+        (await ExcluirDocumentoAsync()).Should().Be(1);
+    }
+
+    private Task<int> ExcluirDocumentoAsync() => _contexto.Database.ExecuteSqlRawAsync(
+        $"DELETE FROM selecao.documentos_a_publicar WHERE id = '{DocumentoId}'");
+
+    private Task<int> CriarGatilhoAntigoAsync() => _contexto.Database.ExecuteSqlRawAsync("""
+        CREATE TRIGGER trg_documentos_a_publicar_retencao_delete
+            BEFORE DELETE ON selecao.documentos_a_publicar FOR EACH ROW
+            WHEN (OLD.situacao = 'CONFIRMADO')
+            EXECUTE FUNCTION selecao.fn_retencao_do_documento_confirmado('ck_documentos_a_publicar_confirmado_retido');
+        """);
 
     private async Task AplicarRetencaoAsync()
     {
@@ -148,11 +175,8 @@ public sealed class VerificaOsArquivosDaAdministracaoTests : IAsyncLifetime, IDi
         return (string)(await comando.ExecuteScalarAsync())!;
     }
 
-    private async Task ConferirRetencaoAsync()
-    {
-        await ConferirRecusaAsync($"DELETE FROM selecao.documentos_a_publicar WHERE id = '{DocumentoId}'");
-        await ConferirRecusaAsync($"UPDATE selecao.documentos_a_publicar SET situacao = 'PENDENTE' WHERE id = '{DocumentoId}'");
-    }
+    private Task ConferirRetencaoAsync() =>
+        ConferirRecusaAsync($"UPDATE selecao.documentos_a_publicar SET situacao = 'PENDENTE' WHERE id = '{DocumentoId}'");
 
     private async Task ConferirRecusaAsync(string sql)
     {

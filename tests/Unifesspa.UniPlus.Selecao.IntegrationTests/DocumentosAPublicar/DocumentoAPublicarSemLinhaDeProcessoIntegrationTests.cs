@@ -86,7 +86,7 @@ public sealed class DocumentoAPublicarSemLinhaDeProcessoIntegrationTests
 
         (await DocumentosDoDonoAsync(orfao.ProcessoSeletivoId)).Should().BeEmpty();
         (await _storage.ObterInfoAsync(orfao.ObjectKey)).Should().NotBeNull();
-        (await _storage.ObterInfoAsync(orfao.ChaveDaCopiaGravada)).Should().NotBeNull();
+        (await _storage.ObterInfoAsync(orfao.ChaveDefinitivaPrevista)).Should().NotBeNull();
     }
 
     [Fact(DisplayName = "Remover os documentos do dono grava a remoção, devolve as chaves e preserva os de outro dono")]
@@ -120,7 +120,7 @@ public sealed class DocumentoAPublicarSemLinhaDeProcessoIntegrationTests
 
     private async Task GravarObjetosAsync(DocumentoAPublicar documento)
     {
-        foreach (string chave in new[] { documento.ObjectKey, documento.ChaveDaCopiaGravada })
+        foreach (string chave in new[] { documento.ObjectKey, documento.ChaveDefinitivaPrevista })
         {
             await _storage.SalvarConteudoSeladoAsync(chave, Conteudo, TiposDeMidiaDeArquivo.Pdf);
             (await _storage.ObterInfoAsync(chave)).Should().NotBeNull();

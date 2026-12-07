@@ -171,26 +171,26 @@ public sealed class DocumentoAPublicarTests
     }
 
     [Fact(DisplayName = "A chave da cópia confirmada é determinística e existe desde o documento pendente")]
-    public void ChaveDaCopiaGravada_DeterministicaDesdeOPendente()
+    public void ChaveDefinitivaPrevista_DeterministicaDesdeOPendente()
     {
         DocumentoAPublicar documento = Pendente(TiposDeMidiaDeArquivo.Pdf);
 
         documento.ObjectKeyConfirmado.Should().BeNull();
-        documento.ChaveDaCopiaGravada.Should().Be(
+        documento.ChaveDefinitivaPrevista.Should().Be(
             $"selecao/documentos-a-publicar/{ProcessoSeletivoId:D}/{documento.Id:D}/confirmado.pdf");
-        documento.ChaveDaCopiaGravada.Should().NotBe(documento.ObjectKey);
+        documento.ChaveDefinitivaPrevista.Should().NotBe(documento.ObjectKey);
     }
 
     [Fact(DisplayName = "A confirmação grava como chave da cópia a mesma chave que o pendente já calculava")]
     public void Confirmar_GravaAChaveDaCopiaGravadaCalculadaAntes()
     {
         DocumentoAPublicar documento = Pendente(TiposDeMidiaDeArquivo.Docx);
-        string chaveCalculadaAntes = documento.ChaveDaCopiaGravada;
+        string chaveCalculadaAntes = documento.ChaveDefinitivaPrevista;
 
         new DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, new string('a', 64), Relogio).IsSuccess.Should().BeTrue();
 
         documento.ObjectKeyConfirmado.Should().Be(chaveCalculadaAntes);
-        documento.ChaveDaCopiaGravada.Should().Be(chaveCalculadaAntes);
+        documento.ChaveDefinitivaPrevista.Should().Be(chaveCalculadaAntes);
     }
 
     [Fact(DisplayName = "Confirmar um documento já confirmado é recusado (imutabilidade)")]

@@ -15,10 +15,10 @@ using Wolverine.Postgresql.Transport;
 using Wolverine.Runtime;
 
 /// <summary>
-/// O roteamento da mensagem que remove os objetos do armazenamento de um rascunho excluído: ela vai para a fila
-/// PostgreSQL própria, que tem listener, e sai agendada para depois da URL de envio mais a tolerância dos pendentes vencidos.
+/// O roteamento da mensagem que remove os objetos do armazenamento dos documentos removidos: ela vai para a fila
+/// PostgreSQL própria, que tem listener, e é agendada com três dias de atraso para o verificador não gravar depois da limpeza.
 /// </summary>
-public sealed class RoteamentoDaRemocaoDosArquivosDoRascunhoTests
+public sealed class RoteamentoDaRemocaoDosDocumentosRemovidosTests
 {
     // O transporte PostgreSQL grava o nome da fila com sublinhado no lugar do hífen.
     private const string NomeDaFilaNoTransporte = "selecao_remocao_arquivos_rascunho";
@@ -47,13 +47,13 @@ public sealed class RoteamentoDaRemocaoDosArquivosDoRascunhoTests
         return endpoint;
     }
 
-    [Fact(DisplayName = "A fila da remoção dos objetos do rascunho excluído tem listener")]
+    [Fact(DisplayName = "A fila da remoção dos arquivos dos documentos removidos tem listener")]
     public void FilaDaRemocao_TemListener() => EndpointDaFila().IsListener.Should().BeTrue();
 
-    [Fact(DisplayName = "A mensagem sai agendada para depois da URL de envio mais a tolerância dos pendentes vencidos")]
-    public void MensagemDaRemocao_SaiAgendadaParaDepoisDoPrazoDaUrlDeEnvio()
+    [Fact(DisplayName = "A mensagem sai agendada para três dias depois, quando o verificador já não grava a cópia")]
+    public void MensagemDaRemocao_SaiAgendadaParaDepoisDoAtrasoDeLimpeza()
     {
-        Envelope envelope = new(new RemoverArquivosDoRascunhoExcluido(["chave"]));
+        Envelope envelope = new(new RemoverArquivosDosDocumentosRemovidos(["chave"]));
         DateTimeOffset antes = DateTimeOffset.UtcNow;
 
         foreach (IEnvelopeRule regra in EndpointDaFila().OutgoingRules)
@@ -61,7 +61,7 @@ public sealed class RoteamentoDaRemocaoDosArquivosDoRascunhoTests
             regra.Modify(envelope);
         }
 
-        envelope.ScheduledTime.Should().BeOnOrAfter(antes + RemoverArquivosDoRascunhoExcluido.Atraso)
-            .And.BeOnOrBefore(DateTimeOffset.UtcNow + RemoverArquivosDoRascunhoExcluido.Atraso);
+        envelope.ScheduledTime.Should().BeOnOrAfter(antes + RemoverArquivosDosDocumentosRemovidos.Atraso)
+            .And.BeOnOrBefore(DateTimeOffset.UtcNow + RemoverArquivosDosDocumentosRemovidos.Atraso);
     }
 }
