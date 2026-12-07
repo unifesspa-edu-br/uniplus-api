@@ -59,17 +59,26 @@ public static class RegrasDaColeta
     {
         IReadOnlyList<FieldError> colisoes = ColisoesDaColetaEditada(configuracao, dados, grupos);
         if (colisoes.Count > 0) return colisoes;
-        DomainError? erro = UnicidadeDosItens(configuracao, formulario, dados, grupos, catalogo);
+        DomainError? erro = UnicidadeDosItens(configuracao, formulario, dados, grupos, catalogo, apenasCodigos: true);
         return erro is null ? [] : [new(null, erro)];
     }
 
     private static DomainError? UnicidadeDosItens(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
-        IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo)
+        IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo, bool apenasCodigos)
     {
         Dictionary<string, IReadOnlyCollection<string>> derivacoes = CitacoesDosFormularios.DependenciasDasDerivacoes(configuracao, catalogo);
         HashSet<string> conhecidos = CitacoesDosFormularios.CitaveisComOsDadosCalculados(configuracao, formulario.Declarado, catalogo, derivacoes);
-        return GrafoDoFormulario.ConferirUnicidade([.. dados.Select(static d => d.ParaGrafo())],
-            [.. grupos.Select(static g => g.ParaGrafo())], conhecidos, derivacoes);
+        List<ItemDoGrafo> itensDoGrafo = [.. dados.Select(static d => d.ParaGrafo())];
+        List<GrupoDoGrafo> gruposDoGrafo = [.. grupos.Select(static g => g.ParaGrafo())];
+        return apenasCodigos ? GrafoDoFormulario.ConferirCodigos(itensDoGrafo, gruposDoGrafo, conhecidos, derivacoes)
+            : GrafoDoFormulario.ConferirUnicidade(itensDoGrafo, gruposDoGrafo, conhecidos, derivacoes);
+    }
+
+    internal static IReadOnlyList<FieldError> RecusasDaOrdem(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
+        IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo)
+    {
+        DomainError? erro = UnicidadeDosItens(configuracao, formulario, dados, grupos, catalogo, apenasCodigos: false);
+        return erro?.Code == GrafoFormularioErrorCodes.OrdemDuplicada ? [new(null, erro)] : [];
     }
 
     /// <summary>
@@ -243,7 +252,8 @@ public static class RegrasDaColeta
     {
         ArgumentNullException.ThrowIfNull(catalogo);
         UnicidadeEntreFormularios unicidade = new(configuracao, formulario, dados, grupos);
-        return [.. ConferirForma(configuracao, formulario, dados, grupos).Errors, .. citacoes,
+        return [.. ConferirForma(configuracao, formulario, dados, grupos).Errors,
+            .. RecusasDaOrdem(configuracao, formulario, dados, grupos, catalogo), .. citacoes,
             .. unicidade.ConferirCodigos().Errors, .. unicidade.ConferirProdutor().Errors];
     }
 

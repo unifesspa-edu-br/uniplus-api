@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 internal sealed class UnicidadeDaColeta(
     IReadOnlySet<string> conhecidosAntes, IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes)
 {
+    private bool _conferirOrdens = true;
     private readonly HashSet<int> _ordens = [];
     private readonly HashSet<string> _codigosDeGrupo = new(StringComparer.Ordinal);
     internal Dictionary<string, ItemDoGrafo> Dados { get; } = new(StringComparer.Ordinal);
@@ -27,7 +28,7 @@ internal sealed class UnicidadeDaColeta(
         {
             return DadoDuplicado(item.DadoCodigo);
         }
-        return _ordens.Add(item.Ordem) ? null : OrdemDuplicada(item.Ordem);
+        return !_conferirOrdens || _ordens.Add(item.Ordem) ? null : OrdemDuplicada(item.Ordem);
     }
 
     private DomainError? ConferirGrupos(IEnumerable<GrupoDoGrafo> grupos)
@@ -51,7 +52,7 @@ internal sealed class UnicidadeDaColeta(
             return DadoDuplicado(grupo.Codigo);
         }
 
-        if (!_ordens.Add(grupo.Ordem))
+        if (_conferirOrdens && !_ordens.Add(grupo.Ordem))
         {
             return OrdemDuplicada(grupo.Ordem);
         }
@@ -79,12 +80,18 @@ internal sealed class UnicidadeDaColeta(
         {
             return DadoDuplicado(subitem.DadoCodigo);
         }
-        return ordens.Add(subitem.Ordem) ? null : new DomainError(GrafoFormularioErrorCodes.OrdemDuplicada,
+        return !_conferirOrdens || ordens.Add(subitem.Ordem) ? null : new DomainError(GrafoFormularioErrorCodes.OrdemDuplicada,
             $"A ordem {subitem.Ordem} é usada por mais de um campo do grupo '{grupo.Codigo}' — a ordem dentro do grupo precisa ser total.");
     }
 
     internal DomainError? Conferir(IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo> grupos) =>
         ConferirItens(itens) ?? ConferirGrupos(grupos);
+
+    internal DomainError? ConferirCodigos(IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo> grupos)
+    {
+        _conferirOrdens = false;
+        return Conferir(itens, grupos);
+    }
 
     private static DomainError DadoDuplicado(string codigo) =>
         new(GrafoFormularioErrorCodes.DadoDuplicado, $"O código '{codigo}' aparece mais de uma vez no formulário, entre dados e grupos.");

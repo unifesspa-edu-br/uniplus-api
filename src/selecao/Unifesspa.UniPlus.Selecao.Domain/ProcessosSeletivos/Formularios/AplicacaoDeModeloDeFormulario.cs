@@ -84,6 +84,7 @@ internal static class AplicacaoDeModeloDeFormulario
             .Where(static c => CalculadosPelaOfertaDeVagas.Dados.Contains(c.CodigoDado))
             .Select(static c => new FieldError("derivacoes", DerivacoesDaOferta.RecusaDeConfiguracao())));
 
+        erros.AddRange(RegrasDaColeta.RecusasDaOrdem(configuracao, existente, copia.Conteudo.Itens, copia.Conteudo.Grupos, copia.CatalogoDosDados));
         erros.AddRange(DerivacoesRepetidas(configuracao, copia));
         erros.AddRange(RegrasDosFormularios.UnicidadeDosTermos(copia.Conteudo.Termos.Select(static t => t.Declarado)));
         return erros;
