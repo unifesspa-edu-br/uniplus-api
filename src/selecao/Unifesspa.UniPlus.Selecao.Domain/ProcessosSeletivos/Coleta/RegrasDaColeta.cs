@@ -45,8 +45,9 @@ public static class RegrasDaColeta
             RetirarGruposRecusados(gruposAceitos, codigosRecusados);
         IReadOnlyList<GrupoColetado> grupos = GruposFinais(configuracao, formulario, restantes);
         MudancaDaConfiguracao troca = CriarTroca(configuracao, formulario, dados, grupos);
-        return ConferirCitacoes(configuracao, troca, catalogo,
-            GravacaoNoFormulario.DosItens(formulario, enviadas) with { DadosNaoJulgados = naoJulgados }, dados, grupos);
+        IReadOnlyList<FieldError> codigos = RecusasDosCodigosDaColeta(configuracao, formulario, dados, grupos, catalogo);
+        return ConferirCitacoesComCodigos(configuracao, troca, catalogo,
+            GravacaoNoFormulario.DosItens(formulario, enviadas) with { DadosNaoJulgados = naoJulgados }, codigos);
     }
 
     private static (IReadOnlyList<GrupoColetado>? Restantes, IReadOnlySet<string> NaoJulgados) RetirarGruposRecusados(
@@ -78,18 +79,50 @@ public static class RegrasDaColeta
         CatalogoDosDadosCitados catalogo, GravacaoNoFormulario gravacao, IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos)
     {
         IReadOnlyList<FieldError> codigos = RecusasDosCodigosDaColeta(configuracao, gravacao.Dono, dados, grupos, catalogo);
-        return [.. codigos, .. ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, catalogo,
-            gravacao.ComCodigosRepetidos(RegrasDosFormularios.CodigosRepetidos(codigos)))];
+        return [.. codigos, .. ConferirCitacoesComCodigos(configuracao, mudanca, catalogo, gravacao, codigos)];
     }
+
+    private static IReadOnlyList<FieldError> ConferirCitacoesComCodigos(ConfiguracaoDeclarada configuracao, MudancaDaConfiguracao mudanca,
+        CatalogoDosDadosCitados catalogo, GravacaoNoFormulario gravacao, IReadOnlyList<FieldError> codigos) =>
+        ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, catalogo,
+            gravacao.ComCodigosRepetidos(RegrasDosFormularios.CodigosRepetidos(codigos)));
+
+    /// <summary>Confere os códigos enviados para incluir ocorrências recusadas na detecção de ambiguidades.</summary>
+    public static IReadOnlyList<FieldError> RecusasDosCodigosEnviados(ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo,
+        IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo>? grupos, CatalogoDosDadosCitados catalogo)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        if (configuracao.Coleta.FormularioDe(codigo) is not { } formulario) return [];
+        grupos ??= GruposParaGrafo(configuracao.Coleta.GruposDo(formulario));
+        HashSet<string> conferidos = CodigosConferidos(itens, grupos);
+        return [.. RecusasDosCodigos(configuracao, formulario, itens, grupos, catalogo)
+            .Where(erro => erro.Origem is { } origem && conferidos.Contains(origem))];
+    }
+
+    private static HashSet<string> CodigosConferidos(IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo> grupos) =>
+        [.. itens.Select(static item => item.DadoCodigo)
+            .Concat(grupos.SelectMany(static grupo => grupo.Subitens.Select(static campo => campo.DadoCodigo)))
+            .Where(FormaDoItem.CodigoPodeSerRepetidoNaMensagem),
+            .. grupos.Select(static grupo => grupo.Codigo).Where(FormaDoGrupo.CodigoTemFormaValida)];
 
     /// <summary>Os códigos que tornam a coleta ambígua.</summary>
     internal static IReadOnlyList<FieldError> RecusasDosCodigosDaColeta(
         ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
-        IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo)
-        => MontarRecusasDosCodigos(configuracao, dados, grupos, UnicidadeDosItens(configuracao, formulario, dados, grupos, catalogo));
+        IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo) =>
+        RecusasDosCodigos(configuracao, formulario, ItensParaGrafo(dados), GruposParaGrafo(grupos), catalogo);
+
+    private static IReadOnlyList<FieldError> RecusasDosCodigos(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
+        IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo> grupos, CatalogoDosDadosCitados catalogo) =>
+        MontarRecusasDosCodigos(configuracao, itens, grupos, UnicidadeDosItens(configuracao, formulario, itens, grupos, catalogo));
+
+    private static IReadOnlyList<ItemDoGrafo> ItensParaGrafo(IEnumerable<DadoColetado> dados) =>
+        [.. dados.Select(static dado => dado.ParaGrafo())];
+
+    private static IReadOnlyList<GrupoDoGrafo> GruposParaGrafo(IEnumerable<GrupoColetado> grupos) =>
+        [.. grupos.Select(static grupo => grupo.ParaGrafo())];
 
     private static IReadOnlyList<FieldError> MontarRecusasDosCodigos(ConfiguracaoDeclarada configuracao,
-        IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, IReadOnlyList<FieldError> unicidade)
+        IReadOnlyList<ItemDoGrafo> dados, IReadOnlyList<GrupoDoGrafo> grupos, IReadOnlyList<FieldError> unicidade)
     {
         IReadOnlyList<FieldError> colisoes = ColisoesDaColetaEditada(configuracao, dados, grupos);
         HashSet<string> colididos = [.. colisoes.Select(static erro => erro.Origem).OfType<string>()];
@@ -99,18 +132,17 @@ public static class RegrasDaColeta
     }
 
     private static IReadOnlyList<FieldError> UnicidadeDosItens(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
-        IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo)
+        IReadOnlyList<ItemDoGrafo> dados, IReadOnlyList<GrupoDoGrafo> grupos, CatalogoDosDadosCitados catalogo)
     {
         Dictionary<string, IReadOnlyCollection<string>> derivacoes = CitacoesDosFormularios.DependenciasDasDerivacoes(configuracao, catalogo);
         HashSet<string> conhecidos = CitacoesDosFormularios.CitaveisComOsDadosCalculados(configuracao, formulario.Declarado, catalogo, derivacoes);
-        List<ItemDoGrafo> itensDoGrafo = [.. dados.Select(static d => d.ParaGrafo())];
-        List<GrupoDoGrafo> gruposDoGrafo = [.. grupos.Select(static g => g.ParaGrafo())];
-        return GrafoDoFormulario.ConferirUnicidade(itensDoGrafo, gruposDoGrafo, conhecidos, derivacoes);
+        return GrafoDoFormulario.ConferirUnicidade(dados, grupos, conhecidos, derivacoes);
     }
 
     internal static IReadOnlyList<FieldError> RecusasDaOrdem(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
         IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo) =>
-        PrimeiraRecusaDeOrdem(UnicidadeDosItens(configuracao, formulario, dados, grupos, catalogo));
+        PrimeiraRecusaDeOrdem(UnicidadeDosItens(configuracao, formulario,
+            ItensParaGrafo(dados), GruposParaGrafo(grupos), catalogo));
 
     private static IReadOnlyList<FieldError> PrimeiraRecusaDeOrdem(IReadOnlyList<FieldError> unicidade) =>
         [.. unicidade.Where(static erro => erro.Error.Code == GrafoFormularioErrorCodes.OrdemDuplicada).Take(1)];
@@ -119,8 +151,10 @@ public static class RegrasDaColeta
         ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<DadoColetado> dados,
         IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo)
     {
-        IReadOnlyList<FieldError> unicidade = UnicidadeDosItens(configuracao, formulario, dados, grupos, catalogo);
-        return (MontarRecusasDosCodigos(configuracao, dados, grupos, unicidade), PrimeiraRecusaDeOrdem(unicidade));
+        IReadOnlyList<ItemDoGrafo> itens = ItensParaGrafo(dados);
+        IReadOnlyList<GrupoDoGrafo> gruposDoGrafo = GruposParaGrafo(grupos);
+        IReadOnlyList<FieldError> unicidade = UnicidadeDosItens(configuracao, formulario, itens, gruposDoGrafo, catalogo);
+        return (MontarRecusasDosCodigos(configuracao, itens, gruposDoGrafo, unicidade), PrimeiraRecusaDeOrdem(unicidade));
     }
 
     /// <summary>
@@ -202,9 +236,9 @@ public static class RegrasDaColeta
     internal static IReadOnlyList<FieldError> ColisoesDasDerivacoes(
         ConfiguracaoDeclarada configuracao, IReadOnlyList<ConfiguracaoDerivacaoDado> derivacoes, Func<int, string>? caminho = null) =>
         ConferirColisoesDasDerivacoes(derivacoes, caminho ?? CaminhoNoDocumento,
-            CodigosDaColeta(configuracao.Coleta.Campos, configuracao.Coleta.GruposColetados));
+            CodigosDaColeta(ItensParaGrafo(configuracao.Coleta.Campos), GruposParaGrafo(configuracao.Coleta.GruposColetados)));
 
-    private static IEnumerable<string> CodigosDaColeta(IEnumerable<DadoColetado> dados, IEnumerable<GrupoColetado> grupos) =>
+    private static IEnumerable<string> CodigosDaColeta(IEnumerable<ItemDoGrafo> dados, IEnumerable<GrupoDoGrafo> grupos) =>
         dados.Select(static dado => dado.DadoCodigo)
             .Concat(grupos.SelectMany(static grupo => grupo.Subitens.Select(static campo => campo.DadoCodigo).Append(grupo.Codigo)));
 
@@ -283,7 +317,7 @@ public static class RegrasDaColeta
     }
 
     private static IReadOnlyList<FieldError> ColisoesDaColetaEditada(
-        ConfiguracaoDeclarada configuracao, IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos) =>
+        ConfiguracaoDeclarada configuracao, IReadOnlyList<ItemDoGrafo> dados, IReadOnlyList<GrupoDoGrafo> grupos) =>
         ConferirColisoesDasDerivacoes(configuracao.Coleta.RegrasDerivacao, posicao =>
             dados.Any(dado => dado.DadoCodigo == configuracao.Coleta.RegrasDerivacao[posicao].CodigoDado) ? "itens" : "grupos",
             CodigosDaColeta(dados, grupos));

@@ -139,7 +139,7 @@ public sealed class DefinirDadosColetadosRecusasComCitacoesTests
         DadoColetadoInput aceito = EntradaDoDadoColetadoDeTeste.Coletando("COR_RACA", 2).ComRotulo("Cor").DoTipo("ESCOLHA_UNICA").Construir();
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), Comando(processo, [ItemDeTipoInvalido("COR_RACA"), ItemComCitacao("COR_RACA", "PRETA"), aceito]));
         Recusas(resultado).Should().Equal(
-            TipoDeCampoInvalido);
+            TipoDeCampoInvalido, (null, GrafoFormularioErrorCodes.DadoDuplicado));
     }
 
     [Fact]
@@ -239,7 +239,7 @@ public sealed class DefinirDadosColetadosRecusasComCitacoesTests
         GrupoColetadoInput grupo = ComposicaoSemExibicao() with { Codigo = "COR_RACA" };
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), Comando(processo,
             [ItemDeTipoInvalido("COR_RACA"), ItemComCitacao("PARENTESCO_MEMBRO_FAMILIA", "FILHO")], [grupo]));
-        Recusas(resultado).Should().Equal(TipoDeCampoInvalido);
+        Recusas(resultado).Should().Equal(TipoDeCampoInvalido, (null, GrafoFormularioErrorCodes.DadoDuplicado));
     }
 
     [Fact]
@@ -251,7 +251,8 @@ public sealed class DefinirDadosColetadosRecusasComCitacoesTests
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), Comando(processo,
             [ItemComCitacao("PARENTESCO_MEMBRO_FAMILIA", "FILHO")], [recusado, aceito]));
         Recusas(resultado).Should().Equal(
-            OrdemDoGrupoAusente, ("grupos[0].subitens[0].apresentacao.tipoDeCampo", ItemFormularioErrorCodes.TipoDeCampoInvalido));
+            OrdemDoGrupoAusente, ("grupos[0].subitens[0].apresentacao.tipoDeCampo", ItemFormularioErrorCodes.TipoDeCampoInvalido),
+            (null, GrafoFormularioErrorCodes.DadoDuplicado));
     }
 
     [Fact]
@@ -279,7 +280,7 @@ public sealed class DefinirDadosColetadosRecusasComCitacoesTests
             TipoDeCampoInvalido,
             OrdemDoGrupoAusente,
             ("itens[1].paginaCodigo", EstruturaFormularioErrorCodes.SecaoReservada),
-            (null, VinculoCatalogoErrorCodes.DadoDesativado),
+            (null, VinculoCatalogoErrorCodes.DadoDesativado), (null, GrafoFormularioErrorCodes.DadoDuplicado),
             ("itens[1].regras.exibicao[0][0].dado", GrafoFormularioErrorCodes.CitaDadoNaoConhecido));
     }
 }

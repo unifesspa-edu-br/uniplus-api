@@ -68,9 +68,12 @@ public static class FormaDoGrupo
         ];
     }
 
+    public static bool CodigoTemFormaValida(string? codigo) =>
+        FormatoDoCodigo.TemFormatoValido(codigo, CodigoMaxLength);
+
     private static IEnumerable<FieldError> RecusasDoCodigo(string? codigo)
     {
-        if (codigo is null || codigo.Length > CodigoMaxLength || !FormatoDoCodigo.TemFormatoValido(codigo))
+        if (!CodigoTemFormaValida(codigo))
         {
             yield return new("codigo", new DomainError(
                 GrupoFormularioErrorCodes.CodigoInvalido, $"O código do grupo é obrigatório, começa com letra maiúscula e tem só letras maiúsculas, algarismos e sublinhados isolados, até {CodigoMaxLength} caracteres."));

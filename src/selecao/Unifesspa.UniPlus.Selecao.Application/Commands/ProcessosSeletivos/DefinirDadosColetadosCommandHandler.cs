@@ -103,10 +103,12 @@ public static class DefinirDadosColetadosCommandHandler
         CodigoDoFormulario codigo, DefinirDadosColetadosCommand command, ProcessoSeletivo processo, ColetaMesclada coleta, ColetaResolvida resolvida)
     {
         if (resolvida.Erros.Count == 0) return Gravar(codigo, command, processo, coleta, resolvida);
-        if (coleta.Itens is null) return Result.ValidationFailure(resolvida.Erros);
+        IReadOnlyList<FieldError> codigos = RegrasDaColeta.RecusasDosCodigosEnviados(processo.Declaracao(), codigo,
+            [.. (coleta.Itens ?? []).Select(ParaGrafo)], GravaGrupos(command, coleta) ? [.. coleta.Grupos.Select(ParaGrafo)] : null, resolvida.Catalogo);
+        if (coleta.Itens is null) return Result.ValidationFailure([.. resolvida.Erros, .. codigos]);
         IReadOnlyList<FieldError> citacoes = RegrasDaColeta.ConferirCitacoesDosItensAceitos(processo.Declaracao(), codigo,
             resolvida.Dados, GruposAGravar(command, coleta, resolvida), resolvida.Catalogo, PosicoesDoPedido(command), resolvida.CodigosRecusados);
-        return Result.ValidationFailure([.. resolvida.Erros, .. citacoes]);
+        return Result.ValidationFailure([.. resolvida.Erros, .. codigos, .. citacoes]);
     }
 
     private static Result Gravar(
@@ -118,7 +120,15 @@ public static class DefinirDadosColetadosCommandHandler
     }
 
     private static List<GrupoColetado>? GruposAGravar(DefinirDadosColetadosCommand command, ColetaMesclada coleta, ColetaResolvida resolvida) =>
-        command.Grupos is null && !coleta.GruposOmitidosRegravados ? null : resolvida.Grupos;
+        GravaGrupos(command, coleta) ? resolvida.Grupos : null;
+
+    private static bool GravaGrupos(DefinirDadosColetadosCommand command, ColetaMesclada coleta) =>
+        command.Grupos is not null || coleta.GruposOmitidosRegravados;
+
+    private static ItemDoGrafo ParaGrafo(DadoColetadoInput item) => new(item.DadoCodigo ?? "", item.Ordem ?? 0, null, []);
+
+    private static GrupoDoGrafo ParaGrafo(GrupoColetadoInput grupo) => new(grupo.Codigo ?? "", grupo.Ordem ?? 0, null, [],
+        [.. (grupo.Subitens ?? []).Select(ParaGrafo)]);
 
     private static PosicoesEnviadas PosicoesDoPedido(DefinirDadosColetadosCommand command) => PosicoesEnviadas.DosItensEnviados(
         [.. (command.Itens ?? []).Select(static item => item.DadoCodigo)],
