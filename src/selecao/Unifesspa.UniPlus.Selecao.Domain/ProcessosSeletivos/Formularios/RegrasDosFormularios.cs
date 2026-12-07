@@ -125,7 +125,7 @@ public static class RegrasDosFormularios
         MudancaDaConfiguracao mudanca = new() { Formularios = Troca.Acrescentando([formulario]), Campos = Troca.Acrescentando(itens) };
         IReadOnlyList<FieldError> citacoes = RegrasDaColeta.ConferirCitacoes(configuracao, mudanca, catalogo,
             GravacaoNoFormulario.DaCriacao(formulario, posicoes), itens, []);
-        return RegrasDaColeta.RecusasSemSecao(configuracao, formulario, ColetaEnviada.DosAceitos(itens, []), catalogo, citacoes);
+        return RegrasDaColeta.RecusasSemSecao(configuracao, formulario, ColetaEnviada.DosAceitos(itens, [], posicoes), catalogo, citacoes);
     }
 
     // Os itens não estão no corpo do formulário; a recusa aponta as páginas e nomeia o item.

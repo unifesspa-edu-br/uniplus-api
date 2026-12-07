@@ -118,7 +118,7 @@ public static class DefinirDadosColetadosCommandHandler
     {
         IReadOnlyList<ItemEnviado> itens = [.. (coleta.Itens ?? []).Select((item, i) => ParaEnviado(item, resolvida.Impedimentos[i]))];
         IReadOnlyList<GrupoEnviado>? grupos = GravaGrupos(command, coleta) ? [.. coleta.Grupos.Select(ParaEnviado)] : null;
-        return ConferenciaDaGravacaoComPartesRecusadas.PrepararColeta(processo.Declaracao(), codigo, itens, grupos);
+        return ConferenciaDaGravacaoComPartesRecusadas.PrepararColeta(processo.Declaracao(), codigo, itens, grupos, PosicoesDoPedido(command));
     }
 
     private static ItemEnviado ParaEnviado(DadoColetadoInput item, Impedimento? impedimento) =>
@@ -144,6 +144,5 @@ public static class DefinirDadosColetadosCommandHandler
     private static PosicoesEnviadas PosicoesDoPedido(DefinirDadosColetadosCommand command) => PosicoesEnviadas.DosItensEnviados(
         [.. (command.Itens ?? []).Select(static item => item.DadoCodigo)],
         [.. (command.Grupos ?? []).Select(static grupo => grupo.Codigo)],
-        (command.Grupos ?? []).Where(static grupo => grupo.Codigo is not null).GroupBy(static grupo => grupo.Codigo, StringComparer.Ordinal).ToDictionary(
-            static grupo => grupo.Key, static grupo => (IReadOnlyList<string>)[.. (grupo.First().Subitens ?? []).Select(static item => item.DadoCodigo)], StringComparer.Ordinal));
+        [.. (command.Grupos ?? []).Select(static grupo => (IReadOnlyList<string>)[.. (grupo.Subitens ?? []).Select(static item => item.DadoCodigo)])]);
 }

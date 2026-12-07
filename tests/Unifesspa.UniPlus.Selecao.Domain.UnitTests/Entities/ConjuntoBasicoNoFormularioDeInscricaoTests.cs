@@ -52,8 +52,8 @@ public sealed class ConjuntoBasicoNoFormularioDeInscricaoTests
         Result resultado = processo.DefinirFormulario(
             PapelDoFormularioDeTeste.Inscricao, fase, null, FormularioDeTeste.Paginas(), FormularioDeTeste.DadosBasicos());
 
-        resultado.Error!.Code.Should().Be(DadoColetadoErrorCodes.DadoDuplicado);
-        resultado.Error.Message.Should().Contain("dados básicos").And.Contain("HABILITACAO");
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal((DadoColetadoErrorCodes.DadoDuplicado, null));
+        resultado.Errors[0].Error.Message.Should().Contain("dados básicos").And.Contain("HABILITACAO");
     }
 
     private static IReadOnlyList<PaginaDoFormulario> PaginasComSecaoDeRevalidacao()

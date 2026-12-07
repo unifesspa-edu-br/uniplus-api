@@ -117,8 +117,10 @@ public sealed class ProcessoSeletivoGruposColetadosTests
         Result resultado = processo.DefinirDadosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao),
             dados, FormularioDeTeste.CatalogoDeTeste, [Grupo("FAMILIA", 1, Campo("OUTRO", 0))]);
 
-        resultado.Errors.Select(static e => e.Error.Code).Should().Equal(GrafoFormularioErrorCodes.DadoDuplicado,
-            DadoColetadoErrorCodes.DadoDuplicado, DadoColetadoErrorCodes.DadoDuplicado, EstruturaFormularioErrorCodes.ItemForaDeSecao);
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
+            (GrafoFormularioErrorCodes.DadoDuplicado, null), (DadoColetadoErrorCodes.DadoDuplicado, "grupos[0].codigo"),
+            (DadoColetadoErrorCodes.DadoDuplicado, "itens[0].dadoCodigo"), (DadoColetadoErrorCodes.DadoDuplicado, "itens[1].dadoCodigo"),
+            (EstruturaFormularioErrorCodes.ItemForaDeSecao, "itens[0].paginaCodigo"));
     }
 
     [Fact]

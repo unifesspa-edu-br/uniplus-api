@@ -11,6 +11,23 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class PosicoesEnviadasTests
 {
     [Theory]
+    [InlineData("itens[1]", "itens[1]")]
+    [InlineData("grupos[1]", "grupos[1]")]
+    [InlineData("grupos[1].subitens[1]", "grupos[1].subitens[1]")]
+    public void CaminhoEnviado_SegundaOcorrencia_ApontaPosicaoDaRegra(string caminho, string esperado)
+    {
+        ColetaDoFormulario original = Coleta();
+        GrupoDoGrafo grupo = original.Grupos[0] with { Subitens = [original.Grupos[0].Subitens[0], original.Grupos[0].Subitens[0]] };
+        ColetaDoFormulario coleta = original with { Itens = [original.Itens[0], original.Itens[0]], Grupos = [grupo, grupo] };
+        PosicoesEnviadas posicoes = new(["ITEM", "ITEM"], ["GRUPO", "GRUPO"],
+            [["CAMPO", "CAMPO"], ["CAMPO", "CAMPO"]], [], []);
+
+        posicoes.CaminhoEnviado(coleta, new(caminho, [], null, 0)).Should().Be(esperado);
+        posicoes.CampoDaCitacao(coleta, new(caminho, [], null, 0), "exibicao[0][0].codigoDoDado")
+            .Should().Be($"{esperado}.regras.exibicao[0][0].dado");
+    }
+
+    [Theory]
     [InlineData("itens[0]", "itens[1]")]
     [InlineData("grupos[0]", "grupos[1]")]
     [InlineData("grupos[0].subitens[0]", "grupos[1].subitens[1]")]
@@ -32,7 +49,7 @@ public sealed class PosicoesEnviadasTests
     [InlineData("termos[0]")]
     public void CaminhoEnviado_ParteNaoEnviada_RetornaNulo(string caminho)
     {
-        PosicoesEnviadas posicoes = new([], [], new Dictionary<string, IReadOnlyList<string>>(), [], []);
+        PosicoesEnviadas posicoes = new([], [], [], [], []);
 
         posicoes.CaminhoEnviado(Coleta(), new(caminho, [], null, 0)).Should().BeNull();
     }
@@ -49,7 +66,7 @@ public sealed class PosicoesEnviadasTests
     [Fact]
     public void CaminhoEnviado_SubitemNaoEnviado_RetornaNulo()
     {
-        PosicoesEnviadas posicoes = new([], ["GRUPO"], new Dictionary<string, IReadOnlyList<string>>(), [], []);
+        PosicoesEnviadas posicoes = new([], ["GRUPO"], [], [], []);
 
         posicoes.CaminhoEnviado(Coleta(), new("grupos[0].subitens[0]", [], null, 0)).Should().BeNull();
     }
@@ -57,7 +74,7 @@ public sealed class PosicoesEnviadasTests
     [Fact]
     public void CaminhoEnviado_CodigoRepetido_UsaPrimeiraPosicaoEPreservaSufixo()
     {
-        PosicoesEnviadas posicoes = new(["ITEM", "ITEM"], [], new Dictionary<string, IReadOnlyList<string>>(), [], []);
+        PosicoesEnviadas posicoes = new(["ITEM", "ITEM"], [], [], [], []);
 
         posicoes.CaminhoEnviado(Coleta(), new("itens[0].exibicao[0][0].codigoDoDado", [], null, 0))
             .Should().Be("itens[0].exibicao[0][0].codigoDoDado");
@@ -68,7 +85,7 @@ public sealed class PosicoesEnviadasTests
     {
         DadoColetado enviado = DadoColetadoDeTeste.Coletando("ITEM", 0).Construir();
         DadoColetado declarado = DadoColetadoDeTeste.Coletando("ITEM", 0).Construir();
-        PosicoesEnviadas posicoes = new([enviado.DadoCodigo], [], new Dictionary<string, IReadOnlyList<string>>(), [], []);
+        PosicoesEnviadas posicoes = new([enviado.DadoCodigo], [], [], [], []);
         ColetaDoFormulario coleta = Coleta() with { Itens = [declarado.ParaGrafo()] };
 
         declarado.Id.Should().NotBe(enviado.Id);
@@ -95,19 +112,19 @@ public sealed class PosicoesEnviadasTests
     {
         List<string> itens = ["ITEM"];
         List<string> subitens = ["CAMPO"];
-        Dictionary<string, IReadOnlyList<string>> grupos = new() { ["GRUPO"] = subitens };
+        List<IReadOnlyList<string>> grupos = [subitens];
         PosicoesEnviadas posicoes = new(itens, ["GRUPO"], grupos, [], []);
         itens.Clear();
         subitens.Clear();
         grupos.Clear();
 
         posicoes.Itens.Should().Equal("ITEM");
-        posicoes.SubitensPorGrupo["GRUPO"].Should().Equal("CAMPO");
+        posicoes.SubitensPorPosicao[0].Should().Equal("CAMPO");
     }
 
     private static PosicoesEnviadas Posicoes() => new(
         ["OUTRO", "ITEM"], ["OUTRO", "GRUPO"],
-        new Dictionary<string, IReadOnlyList<string>> { ["GRUPO"] = ["OUTRO", "CAMPO"] },
+        [[], ["OUTRO", "CAMPO"]],
         ["OUTRA", "PAGINA"], [1]);
 
     private static ColetaDoFormulario Coleta() => new(

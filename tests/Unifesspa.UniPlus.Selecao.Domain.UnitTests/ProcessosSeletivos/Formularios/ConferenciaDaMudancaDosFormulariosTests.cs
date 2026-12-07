@@ -21,6 +21,19 @@ using static ApoioDaConferenciaDosFormularios;
 public sealed class ConferenciaDaMudancaDosFormulariosTests
 {
     [Fact]
+    public void Conferir_CitacaoNoSegundoItemRepetido_ApontaSegundaPosicao()
+    {
+        FormularioProcesso formulario = Formulario(PapelDoFormularioDeTeste.Inscricao);
+        ConfiguracaoDeclarada antes = Configuracao([formulario], []);
+        MudancaDaConfiguracao mudanca = new() { Campos = Troca.Acrescentando([Item("A", 0), Item("A", 1, "AUSENTE")]) };
+
+        IReadOnlyList<FieldError> recusas = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, CatalogoDosDadosCitados.Vazio, Gravacao(formulario, "A", "A"));
+
+        recusas.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
+            (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "itens[1].regras.exibicao[0][0].dado"));
+    }
+
+    [Fact]
     public void Conferir_ItensEnviadosSemFase_AcumulaRecusasNaOrdemDaConferencia()
     {
         FormularioProcesso formulario = Formulario(PapelDoFormularioDeTeste.Inscricao);
@@ -70,7 +83,7 @@ public sealed class ConferenciaDaMudancaDosFormulariosTests
             .ComCampos(Item("MEMBRO", 0)).Construir();
         MudancaDaConfiguracao mudanca = new() { Campos = Troca.Substituindo(antes.Coleta.CamposDo(formulario), grupo.Subitens), GruposColetados = Troca.Acrescentando([grupo]) };
         CatalogoDosDadosCitados catalogo = CatalogoParaAsCitacoes();
-        PosicoesEnviadas posicoes = PosicoesEnviadas.DosItensEnviados([], ["GRUPO"], new Dictionary<string, IReadOnlyList<string>> { ["GRUPO"] = ["MEMBRO"] });
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DosItensEnviados([], ["GRUPO"], [["MEMBRO"]]);
         GravacaoNoFormulario gravacao = GravacaoNoFormulario.DosItens(formulario, posicoes);
         FieldError gravada = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, catalogo, gravacao).Single();
         FieldError publicada = ConferenciaDasRegrasDosFormularios.Conferir(ConhecimentoDosDados.Da(antes.Depois(mudanca, gravacao), catalogo)).Single();
@@ -103,7 +116,7 @@ public sealed class ConferenciaDaMudancaDosFormulariosTests
         ConfiguracaoDeclarada antes = processo.Declaracao();
         GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando("GRUPO", 0).ComCampos(Item("MEMBRO", 0)).Construir();
         MudancaDaConfiguracao mudanca = new() { Campos = Troca.Substituindo(antes.Coleta.CamposDo(formulario), [Item("A", 1, "MEMBRO"), .. grupo.Subitens]), GruposColetados = Troca.Acrescentando([grupo]) };
-        PosicoesEnviadas posicoes = PosicoesEnviadas.DosItensEnviados(["A"], ["GRUPO"], new Dictionary<string, IReadOnlyList<string>> { ["GRUPO"] = ["MEMBRO"] });
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DosItensEnviados(["A"], ["GRUPO"], [["MEMBRO"]]);
         GravacaoNoFormulario gravacao = GravacaoNoFormulario.DosItens(formulario, posicoes);
         CatalogoDosDadosCitados catalogo = CatalogoParaAsCitacoes();
         FieldError gravada = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, catalogo, gravacao).Single();

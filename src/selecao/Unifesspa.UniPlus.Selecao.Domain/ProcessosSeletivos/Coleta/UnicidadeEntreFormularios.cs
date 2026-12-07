@@ -15,9 +15,9 @@ internal sealed record UnicidadeEntreFormularios(
         HashSet<string> deOutros = new(configuracao.Coleta.Campos.Where(DeOutroFormulario).Select(static f => f.DadoCodigo)
             .Concat(GruposDeOutros.Select(static g => g.Codigo)), StringComparer.Ordinal);
         HashSet<string> gruposDeOutros = new(GruposDeOutros.Select(static g => g.Codigo), StringComparer.Ordinal);
-        IEnumerable<string> repetidos = enviada.CodigosDosGrupos().Where(deOutros.Contains)
-            .Concat(enviada.CodigosDosItens().Where(gruposDeOutros.Contains));
-        return [.. repetidos.Distinct(StringComparer.Ordinal).Select(static codigo => new FieldError(null, CodigoDeOutroFormulario(codigo)))];
+        return [.. OcorrenciasDosGrupos().Where(p => deOutros.Contains(p.Codigo))
+            .Concat(OcorrenciasDosCampos().Where(p => gruposDeOutros.Contains(p.Codigo)))
+            .Select(static p => new FieldError(p.Caminho, CodigoDeOutroFormulario(p.Codigo)))];
     }
 
     private IEnumerable<GrupoColetado> GruposDeOutros => configuracao.Coleta.GruposColetados.Where(g => g.FormularioId != formulario.Id);
@@ -27,19 +27,20 @@ internal sealed record UnicidadeEntreFormularios(
     internal static DomainError CodigoDeOutroFormulario(string codigo) => new(
         DadoColetadoErrorCodes.DadoDuplicado, $"O código '{codigo}' já é usado por um dado ou grupo de outro formulário do processo.");
 
-    internal IReadOnlyList<FieldError> ConferirProdutor()
-    {
-        HashSet<string> novos = new(enviada.CodigosDosItens(), StringComparer.Ordinal);
-        return [.. configuracao.Coleta.Campos.Where(f => DeOutroFormulario(f) && novos.Contains(f.DadoCodigo))
-            .DistinctBy(static f => f.DadoCodigo, StringComparer.Ordinal).Select(RecusaDoProdutor)];
-    }
+    internal IReadOnlyList<FieldError> ConferirProdutor() =>
+        [.. configuracao.Coleta.Campos.Where(DeOutroFormulario).DistinctBy(static f => f.DadoCodigo, StringComparer.Ordinal)
+            .SelectMany(f => OcorrenciasDosCampos().Where(p => p.Codigo == f.DadoCodigo).Select(p => RecusaDoProdutor(f, p.Caminho)))];
 
-    private FieldError RecusaDoProdutor(DadoColetado produzido)
+    private FieldError RecusaDoProdutor(DadoColetado produzido, string? caminho)
     {
         string outro = configuracao.Coleta.CodigoDoDono(produzido) ?? string.Empty;
-        return new FieldError(null, new DomainError(DadoColetadoErrorCodes.DadoDuplicado,
+        return new FieldError(caminho, new DomainError(DadoColetadoErrorCodes.DadoDuplicado,
             configuracao.EhDaInscricao(formulario.Declarado) && ConjuntoBasicoDaInscricao.Dados.Contains(produzido.DadoCodigo)
                 ? $"O dado '{produzido.DadoCodigo}' é dos dados básicos do candidato, que o formulário de inscrição coleta; tire-o do formulário de {outro} antes."
                 : $"O dado '{produzido.DadoCodigo}' já é coletado pelo formulário de {outro}."));
     }
+
+    private IEnumerable<(string Codigo, string? Caminho)> OcorrenciasDosCampos() => enviada.Posicoes.OcorrenciasDosCampos(enviada);
+
+    private IEnumerable<(string Codigo, string? Caminho)> OcorrenciasDosGrupos() => enviada.Posicoes.OcorrenciasDosGrupos(enviada);
 }
