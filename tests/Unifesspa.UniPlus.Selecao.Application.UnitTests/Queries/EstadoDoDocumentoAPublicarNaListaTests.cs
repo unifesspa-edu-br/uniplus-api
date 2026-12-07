@@ -52,7 +52,7 @@ public sealed class EstadoDoDocumentoAPublicarNaListaTests
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(Guid.NewGuid(), FinalidadeDoDocumento.DocumentoDoEdital,
             "edital.pdf", TiposDeMidiaDeArquivo.Pdf, new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), TimeSpan.FromMinutes(15)).Value!;
         if (estado != StatusArquivoEnviado.Pendente) documento.EnviarParaVerificacao("etag");
-        if (estado == StatusArquivoEnviado.Confirmado) documento.RegistrarVerificado(100, new string('a', 64), new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), documento.ChaveDaCopiaGravada);
+        if (estado == StatusArquivoEnviado.Confirmado) documento.RegistrarVerificado(100, new string('a', 64), new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), documento.ChaveDefinitivaPrevista);
         if (estado == StatusArquivoEnviado.Recusado) documento.RegistrarRecusa(MotivoDeRecusaDoArquivo.PdfComSenha);
         if (estado == StatusArquivoEnviado.ReenvioNecessario) documento.RegistrarReenvioNecessario();
         return documento;

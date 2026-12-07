@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.DocumentosAPublicar;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -28,17 +29,17 @@ public sealed class RetencaoDocumentoAPublicarTests : IClassFixture<ProcessoSele
         _fixture = fixture;
     }
 
-    [Fact(DisplayName = "DELETE cru de documento CONFIRMADO é recusado pelo banco — a evidência do publicado não se apaga")]
-    public async Task DeleteCru_DocumentoConfirmado_Recusado()
+    [Fact(DisplayName = "DELETE cru de documento citado por ato é recusado pela chave estrangeira")]
+    public async Task DeleteCru_DocumentoCitadoPorAto_Recusado()
     {
-        Guid documentoId = await SemearDocumentoAsync(confirmado: true);
+        Guid documentoId = await SemearDocumentoCitadoAsync();
 
         await using NpgsqlConnection conexao = await AbrirConexaoAsync();
 
         Func<Task> apagar = () => ExecutarAsync(conexao, "DELETE FROM selecao.documentos_a_publicar WHERE id = @id", documentoId);
 
         (await apagar.Should().ThrowAsync<PostgresException>())
-            .Which.ConstraintName.Should().Be("ck_documentos_a_publicar_confirmado_retido");
+            .Which.ConstraintName.Should().Be("fk_atos_do_processo_documento_a_publicar_principal");
 
         await ConferirDocumentoExistenteAsync(documentoId);
     }
@@ -50,9 +51,7 @@ public sealed class RetencaoDocumentoAPublicarTests : IClassFixture<ProcessoSele
 
         await using NpgsqlConnection conexao = await AbrirConexaoAsync();
 
-        // Reter só o DELETE deixaria o desvio aberto: `UPDATE situacao = 'PENDENTE'` seguido de DELETE
-        // levaria a evidência do mesmo jeito. Confirmado não tem caminho de volta — é o que o
-        // ciclo de vida declara, e o banco o impõe.
+        // Um documento confirmado não pode retornar à situação pendente.
         Func<Task> desconfirmar = () => ExecutarAsync(conexao, "UPDATE selecao.documentos_a_publicar SET situacao = @situacao WHERE id = @id", documentoId, StatusArquivoEnviado.Pendente);
 
         (await desconfirmar.Should().ThrowAsync<PostgresException>())
@@ -95,8 +94,7 @@ public sealed class RetencaoDocumentoAPublicarTests : IClassFixture<ProcessoSele
 
         await using NpgsqlConnection conexao = await AbrirConexaoAsync();
 
-        // A retenção é do CONFIRMADO, não de toda linha da tabela: a limpeza dos pendentes
-        // expirados tem de continuar possível.
+        // Documentos pendentes não citados por atos podem ser removidos.
         await ExecutarAsync(conexao, "DELETE FROM selecao.documentos_a_publicar WHERE id = @id", documentoId);
 
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();
@@ -116,6 +114,16 @@ public sealed class RetencaoDocumentoAPublicarTests : IClassFixture<ProcessoSele
         await ExecutarAsync(conexao, "UPDATE selecao.documentos_a_publicar SET situacao = @situacao WHERE id = @id", documentoId, StatusArquivoEnviado.Confirmado);
 
         await ConferirDocumentoConfirmadoAsync(documentoId);
+    }
+
+    private async Task<Guid> SemearDocumentoCitadoAsync()
+    {
+        Guid documentoId = await SemearDocumentoAsync(confirmado: true);
+        await using UniPlusDbContext contexto = _fixture.CreateDbContext();
+        DocumentoAPublicar documento = (await contexto.DocumentosAPublicar.FindAsync(documentoId))!;
+        contexto.AtosDoProcesso.Add(AtoDoProcessoDeTeste.Criar(documento.ProcessoSeletivoId, documentoId, null));
+        await contexto.SaveChangesAsync();
+        return documentoId;
     }
 
     private async Task<Guid> SemearDocumentoAsync(bool confirmado)

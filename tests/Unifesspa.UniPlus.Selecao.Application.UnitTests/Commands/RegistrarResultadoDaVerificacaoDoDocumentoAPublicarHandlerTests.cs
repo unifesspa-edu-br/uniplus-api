@@ -31,7 +31,7 @@ public sealed class RegistrarResultadoDaVerificacaoDoDocumentoAPublicarHandlerTe
         documento.TamanhoBytes.Should().Be(42);
         documento.HashSha256.Should().Be(new string('a', 64));
         documento.ConfirmadoEm.Should().Be(_agora);
-        documento.ObjectKeyConfirmado.Should().Be(documento.ChaveDaCopiaGravada);
+        documento.ObjectKeyConfirmado.Should().Be(documento.ChaveDefinitivaPrevista);
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(default);
     }
 
@@ -82,14 +82,14 @@ public sealed class RegistrarResultadoDaVerificacaoDoDocumentoAPublicarHandlerTe
         ResultadoDaVerificacaoDeArquivo resultado = Verificado(id) with { TamanhoBytes = null };
         Func<Task> acao = async () => await ExecutarAsync(resultado);
         await acao.Should().ThrowAsync<ResultadoDaVerificacaoInvalidoException>();
-        await _repository.DidNotReceive().ObterParaConfirmacaoAsync(Arg.Any<Guid>(), default);
+        await _repository.DidNotReceive().ObterParaMutacaoAsync(Arg.Any<Guid>(), default);
     }
 
     private DocumentoAPublicar CriarDocumento()
     {
         DocumentoAPublicar documento = CenarioDoDocumentoAPublicar.Pendente(Guid.NewGuid());
         documento.EnviarParaVerificacao("etag");
-        _repository.ObterParaConfirmacaoAsync(documento.Id, default).Returns(documento);
+        _repository.ObterParaMutacaoAsync(documento.Id, default).Returns(documento);
         return documento;
     }
 

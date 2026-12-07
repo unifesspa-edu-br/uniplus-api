@@ -77,7 +77,7 @@ public static class ObterAcessoDocumentoAPublicarQueryHandler
         if (documento is null || documento.ProcessoSeletivoId != query.ProcessoSeletivoId)
         {
             return Result<DocumentoAPublicar>.Failure(new DomainError(
-                DocumentoAPublicarErrorCodes.NaoEncontrado, "Documento não encontrado neste Processo Seletivo."));
+                DocumentoAPublicarErrorCodes.NaoEncontrado, MensagensDoDocumentoAPublicar.NaoEncontrado));
         }
 
         return documento.Situacao != StatusArquivoEnviado.Confirmado || documento.ObjectKeyConfirmado is null

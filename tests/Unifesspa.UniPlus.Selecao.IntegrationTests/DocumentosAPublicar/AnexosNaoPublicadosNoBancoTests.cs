@@ -32,7 +32,7 @@ public sealed class AnexosNaoPublicadosNoBancoTests(ProcessoSeletivoDbFixture fi
         DocumentoAPublicar publicado = Criar(processoId);
         primeiro.DefinirApresentacaoNoEdital(0, "Primeiro");
         contexto.DocumentosAPublicar.AddRange(primeiro, semOrdem, principal, publicado);
-        contexto.AtosDoProcesso.Add(Ato(processoId, principal.Id, publicado.Id));
+        contexto.AtosDoProcesso.Add(AtoDoProcessoDeTeste.Criar(processoId, principal.Id, publicado.Id));
         await contexto.SaveChangesAsync();
         return (primeiro, semOrdem);
     }
@@ -40,8 +40,4 @@ public sealed class AnexosNaoPublicadosNoBancoTests(ProcessoSeletivoDbFixture fi
     private static DocumentoAPublicar Criar(Guid processoId) =>
         EnviosPendentesDeTeste.Documento(processoId, finalidade: FinalidadeDoDocumento.AnexoDoEdital);
 
-    private static AtoDoProcesso Ato(Guid processoId, Guid principal, Guid anexo) => AtoDoProcesso.Registrar(
-        new NovoAtoDoProcesso(Guid.CreateVersion7(), processoId, "edital", "Edital", null, new DateOnly(2026, 1, 1),
-            "Pessoa fictícia", "unidade", "processo", principal, [new AnexoDeclarado(anexo, "Anexo")]),
-        DateTimeOffset.UnixEpoch).Value!;
 }

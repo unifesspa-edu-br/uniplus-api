@@ -80,9 +80,10 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
     public string? ObjectKeyConfirmado { get; private set; }
 
     /// <summary>Chave definitiva prevista para o arquivo.</summary>
-    public string ChaveDaCopiaGravada => $"selecao/documentos-a-publicar/{ProcessoSeletivoId:D}/{Id:D}/confirmado.{Extensao}";
+    public string ChaveDefinitivaPrevista => $"selecao/documentos-a-publicar/{ProcessoSeletivoId:D}/{Id:D}/confirmado.{Extensao}";
 
-    string IArquivoEnviado.ChaveDefinitivaPrevista => ChaveDaCopiaGravada;
+    public string? ChaveDefinitivaARemover => ObjectKeyConfirmado ?? (ETag is null ? null : ChaveDefinitivaPrevista);
+
     FormatoDeArquivo IArquivoEnviado.FormatoDoConteudo => FormatosDeDocumento.ParaFormatoDeArquivo(Formato);
     long IArquivoEnviado.TamanhoMaximoBytes => TamanhoMaximoBytes;
 
@@ -189,7 +190,7 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
     public bool RegistrarVerificado(long tamanhoBytes, string hashSha256, DateTimeOffset confirmadoEm, string chaveDefinitiva)
     {
         if (Situacao != StatusArquivoEnviado.EmVerificacao) return false;
-        DadosDoArquivoVerificado.Conferir(tamanhoBytes, TamanhoMaximoBytes, hashSha256, chaveDefinitiva, ChaveDaCopiaGravada);
+        DadosDoArquivoVerificado.Conferir(tamanhoBytes, TamanhoMaximoBytes, hashSha256, chaveDefinitiva, ChaveDefinitivaPrevista);
         TamanhoBytes = tamanhoBytes;
         HashSha256 = hashSha256;
         ConfirmadoEm = confirmadoEm.TruncadoEmMicrossegundos();

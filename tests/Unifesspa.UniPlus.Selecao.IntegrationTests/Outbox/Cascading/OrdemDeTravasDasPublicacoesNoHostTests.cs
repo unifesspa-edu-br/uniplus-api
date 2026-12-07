@@ -92,7 +92,7 @@ public sealed class OrdemDeTravasDasPublicacoesNoHostTests
     /// </summary>
     private async Task ConferirEsperaPeloProcessoAsync(Guid processoId, Func<Task<HttpResponseMessage>> operacao, HttpStatusCode statusEsperado)
     {
-        await using SessaoQueRetemOProcesso retida = await SessaoQueRetemOProcesso.AbrirAsync(_fixture.ConnectionString, processoId);
+        await using SessaoQueRetemProcessoOuRascunho retida = await SessaoQueRetemProcessoOuRascunho.AbrirAsync(_fixture.ConnectionString, processoId);
         Task<HttpResponseMessage> envio = Task.Run(operacao);
 
         await retida.AguardarOperacaoEsperandoAsync();

@@ -123,6 +123,19 @@ public sealed class DocumentosAPublicarController : ControllerBase
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
     }
 
+    /// <summary>Remove um documento que ainda não foi publicado em ato.</summary>
+    [HttpDelete("{documentoAPublicarId:guid}")]
+    [EndpointName("RemoverDocumentoAPublicar")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Remover(Guid processoSeletivoId, Guid documentoAPublicarId, CancellationToken cancellationToken)
+    {
+        Result resultado = await _commandBus.Send(new RemoverDocumentoAPublicarCommand(processoSeletivoId, documentoAPublicarId), cancellationToken);
+        return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
+    }
+
     /// <summary>
     /// Emite o acesso de leitura a um documento confirmado — a URL assinada é
     /// gerada no pedido, com validade curta, e não vem embutida na listagem.

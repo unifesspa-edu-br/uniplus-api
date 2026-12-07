@@ -4,10 +4,12 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -56,8 +58,21 @@ public sealed class ExcluirRascunhoComDocumentosAPublicarTests
         (Result resposta, IEnumerable<object> mensagens) = await Excluir(rascunho);
 
         resposta.IsSuccess.Should().BeTrue();
-        mensagens.Should().ContainSingle().Which.Should().BeOfType<RemoverArquivosDoRascunhoExcluido>()
+        mensagens.Should().ContainSingle().Which.Should().BeOfType<RemoverArquivosDosDocumentosRemovidos>()
             .Which.Chaves.Should().Equal(Chaves);
+    }
+
+    [Fact]
+    public async Task Excluir_DocumentoEmVerificacao_MandaChavePrevista()
+    {
+        DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(Guid.NewGuid(), FinalidadeDoDocumento.AnexoDoEdital,
+            "Anexo", TiposDeMidiaDeArquivo.Pdf, new RelogioFixo(), TimeSpan.FromMinutes(15)).Value!;
+        documento.EnviarParaVerificacao("etag").IsSuccess.Should().BeTrue();
+        RascunhoDeProcessoSeletivo rascunho = ComDocumentos(documento.ChaveDefinitivaARemover!);
+        (Result resposta, IEnumerable<object> mensagens) = await Excluir(rascunho);
+        resposta.IsSuccess.Should().BeTrue();
+        mensagens.Should().ContainSingle().Which.Should().BeOfType<RemoverArquivosDosDocumentosRemovidos>()
+            .Which.Chaves.Should().Equal(documento.ChaveDefinitivaPrevista);
     }
 
     [Fact(DisplayName = "Sem documentos não há objeto a remover e a mensagem não sai")]
@@ -83,7 +98,12 @@ public sealed class ExcluirRascunhoComDocumentosAPublicarTests
         await _cenario.Documentos.DidNotReceiveWithAnyArgs().RemoverDoProcessoAsync(default, default);
     }
 
-    [Fact(DisplayName = "A mensagem espera a URL de envio expirar e a tolerância da rotina dos pendentes vencidos")]
-    public void AtrasoDaMensagem_EOPrazoDaUrlMaisATolerancia() =>
-        RemoverArquivosDoRascunhoExcluido.Atraso.Should().Be(TimeSpan.FromMinutes(15) + TimeSpan.FromHours(1));
+    [Fact(DisplayName = "A mensagem espera três dias antes da remoção")]
+    public void AtrasoDaMensagem_EDeTresDias() =>
+        RemoverArquivosDosDocumentosRemovidos.Atraso.Should().Be(TimeSpan.FromDays(3));
+    private sealed class RelogioFixo : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    }
+
 }

@@ -61,7 +61,7 @@ internal sealed class CenarioDoDocumentoAPublicar
     {
         DocumentoAPublicar documento = Pendente(ProcessoId, tipoDeMidia);
         Documentos.ObterPorIdAsync(documento.Id, Arg.Any<CancellationToken>()).Returns(documento);
-        Documentos.ObterParaConfirmacaoAsync(documento.Id, Arg.Any<CancellationToken>()).Returns(documento);
+        Documentos.ObterParaMutacaoAsync(documento.Id, Arg.Any<CancellationToken>()).Returns(documento);
         return documento;
     }
 

@@ -9,10 +9,10 @@ using Unifesspa.UniPlus.Application.Abstractions.Storage;
 /// reentrega depois de uma falha no meio da lista repete o que já saiu sem efeito; a exceção propaga para a retentativa
 /// do Wolverine.
 /// </summary>
-public static class RemoverArquivosDoRascunhoExcluidoHandler
+public static class RemoverArquivosDosDocumentosRemovidosHandler
 {
     public static async Task Handle(
-        RemoverArquivosDoRascunhoExcluido mensagem, IArmazenamentoDosArquivosVerificados storage,
+        RemoverArquivosDosDocumentosRemovidos mensagem, IArmazenamentoDosArquivosVerificados storage,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(mensagem);

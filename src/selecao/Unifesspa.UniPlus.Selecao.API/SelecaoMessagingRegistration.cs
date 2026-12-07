@@ -99,7 +99,7 @@ public static partial class SelecaoMessagingRegistration
 
         ConfigurarFilaDosEventosDoProcesso(opts);
         ConfigurarFilaDaCopiaAoAcervo(opts);
-        ConfigurarFilaDaRemocaoDosArquivosDoRascunho(opts);
+        ConfigurarFilaDaRemocaoDosDocumentosRemovidos(opts);
         ConfigurarVerificacaoDosArquivos(opts, configuration);
         ConfigurarPublicacaoAvroNoKafka(opts, configuration, srClient);
     }
@@ -124,18 +124,17 @@ public static partial class SelecaoMessagingRegistration
     }
 
     /// <summary>
-    /// A remoção dos objetos do armazenamento de um rascunho excluído sai pelo outbox, na transação que apagou o rascunho
-    /// e os documentos dele, e é entregue só depois de a URL de envio expirar e da tolerância dos pendentes vencidos
-    /// (<see cref="RemoverArquivosDoRascunhoExcluido.Atraso"/>): um <c>PUT</c> pré-assinado ainda pode chegar até lá.
+    /// A remoção dos objetos sai pelo outbox na transação da exclusão e espera
+    /// <see cref="RemoverArquivosDosDocumentosRemovidos.Atraso"/>, pois o verificador ainda pode gravar a cópia definitiva.
     /// Fila PostgreSQL, e não local, pelo mesmo motivo da cópia ao acervo: a agenda precisa sobreviver a um reinício.
     /// </summary>
-    private static void ConfigurarFilaDaRemocaoDosArquivosDoRascunho(WolverineOptions opts)
+    private static void ConfigurarFilaDaRemocaoDosDocumentosRemovidos(WolverineOptions opts)
     {
-        opts.PublishMessage<RemoverArquivosDoRascunhoExcluido>()
+        opts.PublishMessage<RemoverArquivosDosDocumentosRemovidos>()
             .ToPostgresqlQueue("selecao-remocao-arquivos-rascunho")
-            .CustomizeOutgoing(static envelope => envelope.ScheduleDelayed(RemoverArquivosDoRascunhoExcluido.Atraso));
+            .CustomizeOutgoing(static envelope => envelope.ScheduleDelayed(RemoverArquivosDosDocumentosRemovidos.Atraso));
         opts.ListenToPostgresqlQueue("selecao-remocao-arquivos-rascunho");
-        opts.Policies.Add<ReentregaDaRemocaoDosArquivosDoRascunho>();
+        opts.Policies.Add<ReentregaDaRemocaoDosArquivosDosDocumentosRemovidos>();
     }
 
     /// <summary>

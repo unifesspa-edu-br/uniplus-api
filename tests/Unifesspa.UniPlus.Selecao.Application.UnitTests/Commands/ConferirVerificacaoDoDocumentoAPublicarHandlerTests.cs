@@ -25,7 +25,7 @@ public sealed class ConferirVerificacaoDoDocumentoAPublicarHandlerTests
         object[] mensagens = (await ConferirVerificacaoDoDocumentoAPublicarHandler.Handle(mensagem, _repository, default)).ToArray();
         mensagens.Should().HaveCount(2);
         mensagens.OfType<PedidoDeVerificacaoDeArquivo>().Should().ContainSingle().Which.Should().Be(
-            new PedidoDeVerificacaoDeArquivo(documento.Id, documento.ObjectKey, "etag", documento.ChaveDaCopiaGravada,
+            new PedidoDeVerificacaoDeArquivo(documento.Id, documento.ObjectKey, "etag", documento.ChaveDefinitivaPrevista,
                 FormatoDoArquivo.Pdf, DocumentoAPublicar.TamanhoMaximoBytes, DestinoDoResultado.DocumentosAPublicar));
         mensagens.OfType<ConferirVerificacaoDoDocumentoAPublicar>().Should().ContainSingle().Which.Should().Be(mensagem);
     }
@@ -40,7 +40,7 @@ public sealed class ConferirVerificacaoDoDocumentoAPublicarHandlerTests
         DocumentoAPublicar documento = CriarDocumento();
         if (situacao != StatusArquivoEnviado.Pendente) documento.EnviarParaVerificacao("etag");
         if (situacao == StatusArquivoEnviado.Confirmado)
-            documento.RegistrarVerificado(42, new string('a', 64), new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), documento.ChaveDaCopiaGravada);
+            documento.RegistrarVerificado(42, new string('a', 64), new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), documento.ChaveDefinitivaPrevista);
         if (situacao == StatusArquivoEnviado.Recusado) documento.RegistrarRecusa(MotivoDeRecusaDoArquivo.PdfComSenha);
         if (situacao == StatusArquivoEnviado.ReenvioNecessario) documento.RegistrarReenvioNecessario();
         documento.Situacao.Should().Be(situacao);

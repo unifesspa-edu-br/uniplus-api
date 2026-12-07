@@ -10,7 +10,7 @@ public sealed class DocumentoAPublicarConfirmadoDeTeste(DocumentoAPublicar docum
         ArgumentNullException.ThrowIfNull(relogio);
         Result envio = documento.EnviarParaVerificacao("etag-de-teste");
         if (envio.IsFailure) return envio;
-        return documento.RegistrarVerificado(tamanho, hash, relogio.GetUtcNow(), documento.ChaveDaCopiaGravada)
+        return documento.RegistrarVerificado(tamanho, hash, relogio.GetUtcNow(), documento.ChaveDefinitivaPrevista)
             ? Result.Success()
             : throw new InvalidOperationException("O documento não estava em verificação.");
     }

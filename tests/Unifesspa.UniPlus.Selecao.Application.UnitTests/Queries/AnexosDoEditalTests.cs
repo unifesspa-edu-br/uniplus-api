@@ -49,6 +49,21 @@ public sealed class AnexosDoEditalTests
     }
 
     [Fact]
+    public async Task Handle_AnexoRemovido_PreservaNomesEOrdemDosRestantes()
+    {
+        DocumentoAPublicar primeiro = Criar();
+        DocumentoAPublicar terceiro = Criar();
+        primeiro.DefinirApresentacaoNoEdital(0, "Primeiro");
+        terceiro.DefinirApresentacaoNoEdital(2, "Terceiro");
+        _donos.DoProcessoAsync(_processoId, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
+        _documentos.ListarAnexosNaoPublicadosAsync(_processoId, Arg.Any<CancellationToken>()).Returns([primeiro, terceiro]);
+        Result<AnexosDoEditalResult> resultado = await ListarAsync();
+        resultado.Value!.Items.Select(item => item.DocumentoId).Should().Equal(primeiro.Id, terceiro.Id);
+        resultado.Value.Items.Select(item => item.Nome).Should().Equal("Primeiro.pdf", "Terceiro.pdf");
+        resultado.Value.Items.Select(item => item.Ordem).Should().Equal(1, 2);
+    }
+
+    [Fact]
     public async Task Handle_ProcessoInexistente_RecusaAntesDeLerAnexos()
     {
         Result<AnexosDoEditalResult> resultado = await DefinirAsync([]);
@@ -107,5 +122,10 @@ public sealed class AnexosDoEditalTests
         DefinirAnexosDoEditalCommandHandler.Handle(new(_processoId, anexos), _rascunhos, _processos, _documentos, _unidade, CancellationToken.None);
 
     private DocumentoAPublicar Criar() => DocumentoAPublicar.IniciarPendente(_processoId, FinalidadeDoDocumento.AnexoDoEdital,
-        "arquivo", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+        "arquivo", TiposDeMidiaDeArquivo.Pdf, new RelogioFixo(), TimeSpan.FromMinutes(15)).Value!;
+    private sealed class RelogioFixo : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    }
+
 }

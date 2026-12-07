@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.Rascunhos;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -8,13 +10,25 @@ using Unifesspa.UniPlus.Application.Abstractions.Storage;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
 
-public sealed class RemoverArquivosDoRascunhoExcluidoHandlerTests
+public sealed class RemoverArquivosDosDocumentosRemovidosHandlerTests
 {
-    private static readonly RemoverArquivosDoRascunhoExcluido Mensagem = new(["chave-definitiva", "outra-chave"]);
+    private static readonly RemoverArquivosDosDocumentosRemovidos Mensagem = new(["chave-definitiva", "outra-chave"]);
 
     private readonly IArmazenamentoDosArquivosVerificados _storage = Substitute.For<IArmazenamentoDosArquivosVerificados>();
 
-    private Task Entregar() => RemoverArquivosDoRascunhoExcluidoHandler.Handle(Mensagem, _storage, CancellationToken.None);
+    private Task Entregar() => RemoverArquivosDosDocumentosRemovidosHandler.Handle(Mensagem, _storage, CancellationToken.None);
+
+    [Fact(DisplayName = "A mensagem antiga com campo adicional remove somente as chaves de documentos")]
+    public async Task MensagemAntiga_ComCampoAdicional_RemoveSomenteDocumentos()
+    {
+        const string json = """{"chaves":["documento"],"chavesDosModelos":["antiga"]}""";
+        RemoverArquivosDosDocumentosRemovidos mensagem = JsonSerializer.Deserialize<RemoverArquivosDosDocumentosRemovidos>(json, JsonSerializerOptions.Web)!;
+
+        await RemoverArquivosDosDocumentosRemovidosHandler.Handle(mensagem, _storage, CancellationToken.None);
+
+        await _storage.Received(1).RemoverAsync("documento", Arg.Any<CancellationToken>());
+        await _storage.DidNotReceive().RemoverAsync("antiga", Arg.Any<CancellationToken>());
+    }
 
     [Fact(DisplayName = "Remove do armazenamento todas as chaves da mensagem")]
     public async Task RemoveTodasAsChaves()
@@ -54,8 +68,8 @@ public sealed class RemoverArquivosDoRascunhoExcluidoHandlerTests
     [Fact(DisplayName = "Os argumentos nulos são recusados")]
     public async Task ArgumentosNulos_Lancam()
     {
-        Func<Task> semStorage = () => RemoverArquivosDoRascunhoExcluidoHandler.Handle(Mensagem, null!, CancellationToken.None);
-        Func<Task> semMensagem = () => RemoverArquivosDoRascunhoExcluidoHandler.Handle(null!, _storage, CancellationToken.None);
+        Func<Task> semStorage = () => RemoverArquivosDosDocumentosRemovidosHandler.Handle(Mensagem, null!, CancellationToken.None);
+        Func<Task> semMensagem = () => RemoverArquivosDosDocumentosRemovidosHandler.Handle(null!, _storage, CancellationToken.None);
 
         await semStorage.Should().ThrowAsync<ArgumentNullException>();
         await semMensagem.Should().ThrowAsync<ArgumentNullException>();

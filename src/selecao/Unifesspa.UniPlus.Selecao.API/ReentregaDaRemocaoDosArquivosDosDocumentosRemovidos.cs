@@ -10,7 +10,7 @@ using Wolverine.ErrorHandling;
 using Wolverine.Runtime.Handlers;
 
 /// <summary>
-/// Política de falha da mensagem que remove do armazenamento os objetos de um rascunho excluído — e de mais nenhuma.
+/// Política de falha da mensagem que remove do armazenamento os objetos dos documentos removidos.
 /// </summary>
 /// <remarks>
 /// Sem uma regra que case, a primeira exceção manda o envelope para a fila morta e os objetos ficam no armazenamento sem
@@ -18,13 +18,13 @@ using Wolverine.Runtime.Handlers;
 /// falha momentânea e, esgotadas as tentativas, reagenda-se em minutos para a indisponibilidade que dura. A regra vive aqui
 /// porque o handler está em Application, onde a arquitetura proíbe depender do Wolverine além dos atributos.
 /// </remarks>
-internal sealed class ReentregaDaRemocaoDosArquivosDoRascunho : IHandlerPolicy
+internal sealed class ReentregaDaRemocaoDosArquivosDosDocumentosRemovidos : IHandlerPolicy
 {
     public void Apply(IReadOnlyList<HandlerChain> chains, GenerationRules rules, IServiceContainer container)
     {
         ArgumentNullException.ThrowIfNull(chains);
 
-        foreach (HandlerChain chain in chains.Where(static c => c.MessageType == typeof(RemoverArquivosDoRascunhoExcluido)))
+        foreach (HandlerChain chain in chains.Where(static c => c.MessageType == typeof(RemoverArquivosDosDocumentosRemovidos)))
         {
             chain.OnException<Exception>()
                 .RetryWithCooldown(TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5))

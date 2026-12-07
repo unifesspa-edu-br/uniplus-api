@@ -30,6 +30,7 @@ internal static class ErrosDosDocumentosEAtos
         // pré-assinada. NaoEncontrado é 404 (inexistente ou de outro processo); as demais são
         // recusas de validação (422).
         new(DocumentoAPublicarErrorCodes.NaoEncontrado, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.documento_a_publicar.nao_encontrado", "Documento não encontrado")),
+        new(DocumentoAPublicarErrorCodes.Publicado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_a_publicar.publicado", "O documento já foi publicado e não pode ser removido")),
         new(DocumentoAPublicarErrorCodes.NaoConfirmado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_a_publicar.nao_confirmado", MensagensDoDocumentoAPublicar.NaoConfirmado)),
         new(DocumentoAPublicarErrorCodes.StatusInvalidoParaConfirmacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_a_publicar.status_invalido_para_confirmacao", "Somente um documento pendente pode ser confirmado")),
     ];

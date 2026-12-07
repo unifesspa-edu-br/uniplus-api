@@ -5,11 +5,11 @@ using System.Globalization;
 using Npgsql;
 
 /// <summary>
-/// Uma sessão do teste que trava a linha de um processo e a mantém, em conexão própria, para que a operação real que
+/// Uma sessão do teste que trava a linha de um processo ou rascunho e a mantém, em conexão própria, para que a operação real que
 /// chegar depois espere por ela. O que a operação que espera já segurou é lido do catálogo do banco por outra conexão,
 /// sem gancho no código de produção.
 /// </summary>
-internal sealed class SessaoQueRetemOProcesso : IRetencaoDoProcesso, IAsyncDisposable
+internal sealed class SessaoQueRetemProcessoOuRascunho : IRetencaoDoProcesso, IAsyncDisposable
 {
     private const string TravaDoProcesso = "SELECT 1 FROM selecao.processos_seletivos WHERE id = @processo FOR UPDATE";
 
@@ -42,7 +42,7 @@ internal sealed class SessaoQueRetemOProcesso : IRetencaoDoProcesso, IAsyncDispo
     private readonly int _pid;
     private bool _liberada;
 
-    private SessaoQueRetemOProcesso(string connectionString, NpgsqlConnection conexao, NpgsqlTransaction transacao, int pid)
+    private SessaoQueRetemProcessoOuRascunho(string connectionString, NpgsqlConnection conexao, NpgsqlTransaction transacao, int pid)
     {
         _connectionString = connectionString;
         _conexao = conexao;
@@ -50,18 +50,26 @@ internal sealed class SessaoQueRetemOProcesso : IRetencaoDoProcesso, IAsyncDispo
         _pid = pid;
     }
 
-    public static async Task<SessaoQueRetemOProcesso> AbrirAsync(string connectionString, Guid processoId)
+    public static async Task<SessaoQueRetemProcessoOuRascunho> AbrirAsync(string connectionString, Guid processoId)
+    {
+        return await AbrirAsync(connectionString, processoId, TravaDoProcesso);
+    }
+
+    public static Task<SessaoQueRetemProcessoOuRascunho> AbrirRascunhoAsync(string connectionString, Guid id) =>
+        AbrirAsync(connectionString, id, "SELECT 1 FROM selecao.rascunhos_processos_seletivos WHERE id = @processo FOR UPDATE");
+
+    private static async Task<SessaoQueRetemProcessoOuRascunho> AbrirAsync(string connectionString, Guid processoId, string sql)
     {
         NpgsqlConnection conexao = new(connectionString);
         await conexao.OpenAsync();
         NpgsqlTransaction transacao = await conexao.BeginTransactionAsync();
-        await using (NpgsqlCommand trava = new(TravaDoProcesso, conexao, transacao))
+        await using (NpgsqlCommand trava = new(sql, conexao, transacao))
         {
             trava.Parameters.AddWithValue("processo", processoId);
             await trava.ExecuteNonQueryAsync();
         }
 
-        return new SessaoQueRetemOProcesso(connectionString, conexao, transacao, conexao.ProcessID);
+        return new SessaoQueRetemProcessoOuRascunho(connectionString, conexao, transacao, conexao.ProcessID);
     }
 
     /// <summary>Espera o banco registrar uma sessão esperando por esta trava: a operação chegou ao ponto da disputa.</summary>
@@ -85,7 +93,7 @@ internal sealed class SessaoQueRetemOProcesso : IRetencaoDoProcesso, IAsyncDispo
     /// <summary>As tabelas de Publicações e da divulgação em que as sessões que esperam por esta trava seguram escrita ou trava de linha.</summary>
     public Task<IReadOnlyList<string>> TravasDeEscritaDaOperacaoEmEsperaAsync() => ListarAsync(TravasDeEscritaDasSessoesEmEspera);
 
-    /// <summary>Solta a linha do processo; chamar de novo não faz nada, para que a liberação também caiba no encerramento.</summary>
+    /// <summary>Solta a linha retida; chamar de novo não faz nada, para que a liberação também caiba no encerramento.</summary>
     public async Task LiberarAsync()
     {
         if (_liberada)

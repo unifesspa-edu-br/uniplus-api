@@ -32,7 +32,7 @@ public sealed class PrecedenciaLidaSobATravaDoProcessoTests(CascadingFixture fix
     {
         ProcessoPublicavelComAMarca processo = await ProcessoPublicavelComAMarca.SemearAsync(
             fixture, "Precedência lida sob a trava", 1, Criar("AVALIACAO_BIOPSICOSSOCIAL", 2, 3, noMesmoMomentoDaAnterior: true));
-        await using SessaoQueRetemOProcesso retida = await SessaoQueRetemOProcesso.AbrirAsync(fixture.ConnectionString, processo.ProcessoId);
+        await using SessaoQueRetemProcessoOuRascunho retida = await SessaoQueRetemProcessoOuRascunho.AbrirAsync(fixture.ConnectionString, processo.ProcessoId);
         Task<HttpResponseMessage> publicacao = Task.Run(processo.PublicarAsync);
         await retida.AguardarOperacaoEsperandoAsync();
         publicacao.IsCompleted.Should().BeFalse("a publicação espera a trava do processo");
@@ -51,7 +51,7 @@ public sealed class PrecedenciaLidaSobATravaDoProcessoTests(CascadingFixture fix
     {
         ProcessoPublicavelComAMarca processo = await ProcessoPublicavelComAMarca.SemearAsync(
             fixture, "Precedência lida sob a trava, sem relação", 1, Criar("AVALIACAO_BIOPSICOSSOCIAL", 2, 3, noMesmoMomentoDaAnterior: true));
-        await using SessaoQueRetemOProcesso retida = await SessaoQueRetemOProcesso.AbrirAsync(fixture.ConnectionString, processo.ProcessoId);
+        await using SessaoQueRetemProcessoOuRascunho retida = await SessaoQueRetemProcessoOuRascunho.AbrirAsync(fixture.ConnectionString, processo.ProcessoId);
         Task<HttpResponseMessage> publicacao = Task.Run(processo.PublicarAsync);
         await retida.AguardarOperacaoEsperandoAsync();
 

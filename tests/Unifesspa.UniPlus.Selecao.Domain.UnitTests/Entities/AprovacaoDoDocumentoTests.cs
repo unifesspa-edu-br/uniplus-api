@@ -20,7 +20,7 @@ public sealed class AprovacaoDoDocumentoTests
         DocumentoAPublicar documento = Criar();
         long tamanho = defeito == 0 ? 0 : 1;
         string hash = defeito == 1 ? "invalido" : new string('a', 64);
-        string chave = defeito == 2 ? "outra" : documento.ChaveDaCopiaGravada;
+        string chave = defeito == 2 ? "outra" : documento.ChaveDefinitivaPrevista;
         Action acao = () => documento.RegistrarVerificado(tamanho, hash, DateTimeOffset.UnixEpoch, chave);
         acao.Should().Throw<ArgumentException>();
         documento.Situacao.Should().Be(StatusArquivoEnviado.EmVerificacao);
@@ -31,7 +31,7 @@ public sealed class AprovacaoDoDocumentoTests
     public void RegistrarVerificado_DadosValidos_Confirma()
     {
         DocumentoAPublicar documento = Criar();
-        documento.RegistrarVerificado(1, new string('a', 64), DateTimeOffset.UnixEpoch, documento.ChaveDaCopiaGravada).Should().BeTrue();
+        documento.RegistrarVerificado(1, new string('a', 64), DateTimeOffset.UnixEpoch, documento.ChaveDefinitivaPrevista).Should().BeTrue();
         documento.Situacao.Should().Be(StatusArquivoEnviado.Confirmado);
     }
 

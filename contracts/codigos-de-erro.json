@@ -5602,6 +5602,11 @@
       "titulo": "Nome do arquivo do documento inválido"
     },
     {
+      "codigo": "uniplus.selecao.documento_a_publicar.publicado",
+      "status": 422,
+      "titulo": "O documento já foi publicado e não pode ser removido"
+    },
+    {
       "codigo": "uniplus.selecao.documento_a_publicar.status_invalido_para_confirmacao",
       "status": 422,
       "titulo": "Somente um documento pendente pode ser confirmado"
