@@ -1,10 +1,13 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -12,6 +15,8 @@ using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaColetaDeDados;
@@ -124,6 +129,39 @@ public sealed class DefinirDadosColetadosItensObrigatoriosTests
     }
 
     [Fact]
+    public async Task Handle_ItensAusentesEGrupoCitaDadoDeFasePosterior_RecusaAmbos()
+    {
+        ProcessoSeletivo processo = ProcessoComInscricao();
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, FasePosterior()], []).IsSuccess.Should().BeTrue();
+        Mocks mocks = NovosMocks(processo, processo.Id);
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(
+            CatalogoDoConjuntoBasico.Com([.. VocabularioSeed().Select(d => d.Codigo == "BAIXA_RENDA"
+                ? d with { Origem = CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado), Binding = "CLASSIFICACAO:BAIXA_RENDA", PontoResolucao = "RESULTADO_FINAL" } : d)]));
+        Result resultado = await HandleAsync(mocks, new(processo.Id, PapelDoFormularioDeTeste.Inscricao.Codigo(), null, [GrupoComExibicao("BAIXA_RENDA", true)]));
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("itens", CodigosDeValidacao.Obrigatorio), ("grupos[0].regras.exibicao[0][0].dado", "GrafoFormulario.CitaDadoPosterior"));
+    }
+
+    [Fact]
+    public async Task Handle_ItensAusentesECitacaoIndiretaDeDerivadoEInformado_RecusaSoALista()
+    {
+        ProcessoSeletivo processo = ProcessoEmRascunho();
+        processo.DefinirRegrasDerivacao([Derivacao("INTERMEDIARIO", "BAIXA_RENDA"), Derivacao("DERIVADO", "INTERMEDIARIO")]).IsSuccess.Should().BeTrue();
+        Mocks mocks = NovosMocks(processo, processo.Id);
+        DadoCandidatoView baseDoCatalogo = VocabularioSeed().Single(static d => d.Codigo == "BAIXA_RENDA");
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(
+            [.. VocabularioSeed(), Derivado(baseDoCatalogo, "INTERMEDIARIO"), Derivado(baseDoCatalogo, "DERIVADO")]));
+        Result resultado = await HandleAsync(mocks, ComItens(processo, null, [GrupoComExibicao("DERIVADO", true)]));
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("itens", CodigosDeValidacao.Obrigatorio));
+    }
+
+    private static DadoCandidatoView Derivado(DadoCandidatoView dado, string codigo) =>
+        dado with { Codigo = codigo, Origem = CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado), Binding = $"REGRA_DE_CALCULO:{codigo}" };
+
+    private static ConfiguracaoDerivacaoDado Derivacao(string codigo, string dependencia) => ConfiguracaoDerivacaoDado.Criar(codigo,
+        [RegraDerivacaoConfigurada.Criar(0, "SIM", [CondicaoRegraDerivacao.Criar(0, dependencia, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]).Value!]).Value!;
+
+    [Fact]
     public async Task Handle_ItensAusentesEGrupoCitaCampoPosterior_RecusaAmbos()
     {
         ProcessoSeletivo processo = ProcessoEmRascunho();
@@ -144,6 +182,12 @@ public sealed class DefinirDadosColetadosItensObrigatoriosTests
             .ComOcorrencias(0, 10).ComCampos(EntradaDoDadoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA").ComRotulo("Parentesco").DoTipo("ESCOLHA_UNICA").Construir()).Construir();
         return grupo with { Regras = grupo.Regras! with { Exibicao = [[Condicao(dado, "IGUAL", valor)]] } };
     }
+
+    private static FaseCronograma FasePosterior() => FaseCronograma.Criar(ChaveLocal.Criar("resultado").Value!,
+        OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NoEdital,
+            agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+        new DecisoesDeCronogramaDaFase(2, Inicio: new DateTimeOffset(2026, 4, 1, 12, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 4, 20, 12, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
+        new PublicacoesDaFase(Produtos: [], RegraRecurso: null), bancasRequeridas: []).Value!;
 
     private static DadoColetadoInput ItemDeCorRaca() =>
         EntradaDoDadoColetadoDeTeste.Coletando("COR_RACA").ComRotulo("Cor ou raça").DoTipo("ESCOLHA_UNICA").ComObrigatoriedade("NUNCA").Construir();

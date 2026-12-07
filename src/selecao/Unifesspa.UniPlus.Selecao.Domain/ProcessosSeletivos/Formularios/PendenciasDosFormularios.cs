@@ -171,7 +171,7 @@ public static class PendenciasDosFormularios
     {
         foreach (FormularioProcesso formulario in FormulariosEmOrdem(configuracao))
         {
-            if (EstruturaFormulario.ValidarItens(formulario.Estrutura, RegrasDosFormularios.ItensDoFormulario(configuracao, formulario)) is [{ } primeiro, ..])
+            if (EstruturaFormulario.ValidarItens(formulario.Estrutura, new HashSet<string>(), RegrasDosFormularios.ItensDoFormulario(configuracao, formulario), true) is [{ } primeiro, ..])
             {
                 return new DomainError(FormularioProcessoErrorCodes.ItemForaDeSecao, primeiro.Error.Message);
             }

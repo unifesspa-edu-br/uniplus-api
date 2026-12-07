@@ -73,7 +73,7 @@ internal static class AplicacaoDeModeloDeFormulario
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo, FormularioProcesso existente, ColetaEnviada enviada, IReadOnlyList<FieldError> ordem)
     {
         List<FieldError> erros = [.. FormaDoItem.ValidarQuantidade(CitacoesDosFormularios.QuantidadeNoTeto(copia.Conteudo.Itens.Count, copia.Conteudo.Grupos))];
-        erros.AddRange(EstruturaFormulario.ValidarItens(novo.Estrutura, enviada.ParaEstrutura(), secaoObrigatoria: false));
+        erros.AddRange(EstruturaFormulario.ValidarItens(novo.Estrutura, new HashSet<string>(), enviada.ParaEstrutura(), secaoObrigatoria: false));
         erros.AddRange(ItensDeOutrosFormularios(configuracao, existente, enviada));
 
         erros.AddRange(CodigosDeOutrosFormularios(configuracao, copia, existente, enviada));

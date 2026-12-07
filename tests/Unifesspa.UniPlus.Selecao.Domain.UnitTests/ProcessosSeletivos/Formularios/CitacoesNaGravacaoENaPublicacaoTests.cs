@@ -24,7 +24,7 @@ public sealed class CitacoesNaGravacaoENaPublicacaoTests
         FaseCronograma fase = FaseDeTeste.Criar(1, "INSCRICAO", coletaInscricao: true);
         ColetaDoFormulario coleta = (Coleta() with { Formulario = Coleta().Formulario with { FaseId = fase.Id }, Secoes = [new("PAGINA", 1, [dado])] }).ComAsRegrasDoGrafo();
         ConhecimentoDosDados conhecimento = Conhecimento(coleta) with { Cronograma = [fase] };
-        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas(["PAGINA"]);
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas([.. ((string[])["PAGINA"]).Select(static (codigo, indice) => new PaginaEnviada(codigo, indice))], new HashSet<string>());
         FieldError gravacao = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDoCabecalho).Single();
         FieldError publicacao = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Single();
         gravacao.Error.Should().Be(publicacao.Error);
