@@ -17,7 +17,6 @@ internal static class CasosDeCitacaoDosFormularios
 
     internal static ItemDoGrafo Item(string codigo, int ordem, params string[] citados) => new(codigo, ordem, null, citados);
 
-    internal static PosicoesEnviadas Posicoes(params string[] itens) => new(itens, [], new Dictionary<string, IReadOnlyList<string>>(), [], []);
 
     internal static CatalogoDosDadosCitados Catalogo() => new(
         new Dictionary<string, string> { ["POSTERIOR"] = "HABILITACAO", ["DECLARADO"] = "HABILITACAO" },

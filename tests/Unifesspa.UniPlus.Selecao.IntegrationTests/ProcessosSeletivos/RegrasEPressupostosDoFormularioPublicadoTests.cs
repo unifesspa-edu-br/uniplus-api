@@ -201,7 +201,7 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
     {
         FaseCronograma habilitacao = FaseDeHabilitacaoDepoisDasDemais(processo);
         processo.DefinirCronogramaFases([.. processo.CronogramaFases, habilitacao], []).IsSuccess.Should().BeTrue();
-        processo.DefinirFormulario(FormulariosDoProcessoDeTeste.Declarado(FormulariosDoProcessoDeTeste.Habilitacao, habilitacao.Id, obrigatorio: true), "Habilitação", FormulariosDoProcessoDeTeste.PaginasSemConjuntoBasico(), itensDaCriacao: null, new(null, null), FormularioDeTeste.CatalogoDeTeste, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (FormulariosDoProcessoDeTeste.PaginasSemConjuntoBasico()).Select(static pagina => pagina.Codigo)]))
+        processo.DefinirFormulario(FormulariosDoProcessoDeTeste.Declarado(FormulariosDoProcessoDeTeste.Habilitacao, habilitacao.Id, obrigatorio: true), "Habilitação", FormulariosDoProcessoDeTeste.PaginasSemConjuntoBasico(), itensDaCriacao: null, new(null, null), FormularioDeTeste.CatalogoDeTeste, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas((FormulariosDoProcessoDeTeste.PaginasSemConjuntoBasico())))
             .IsSuccess.Should().BeTrue();
         processo.DefinirReferenciaTemporalDados(
             ReferenciaTemporalDados.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 31), null).Value!)

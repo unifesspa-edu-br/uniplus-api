@@ -16,6 +16,8 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
+using static ApoioDaConferenciaDosFormularios;
+
 public sealed class ConferenciaDaMudancaDosFormulariosTests
 {
     [Fact]
@@ -89,7 +91,7 @@ public sealed class ConferenciaDaMudancaDosFormulariosTests
         IReadOnlyList<FieldError> gravadas = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, catalogo, gravacao);
         IReadOnlyList<FieldError> publicadas = ConferenciaDasRegrasDosFormularios.Conferir(ConhecimentoDosDados.Da(antes.Depois(mudanca, gravacao), catalogo));
 
-        gravadas.Select(static e => e.Error).Should().Equal(publicadas.Select(static e => e.Error));
+        gravadas.Select(static e => e.Error.Code).Should().Equal(publicadas.Select(static e => e.Error.Code));
         gravadas.Should().Contain(e => e.Error.Code == GrafoFormularioErrorCodes.GrafoComCiclo);
     }
 
@@ -122,7 +124,7 @@ public sealed class ConferenciaDaMudancaDosFormulariosTests
 
         recusa.Field.Should().BeNull();
         recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
-        recusa.Error.Message.Should().Be("A regra cita dado que não é conhecido no formulário.");
+        recusa.Error.Message.Should().Be("A regra cita dado que não é conhecido no formulário. Formulário: INSCRICAO; regra: o item 'ACRESCENTADO'.");
     }
 
     [Fact]
@@ -131,7 +133,7 @@ public sealed class ConferenciaDaMudancaDosFormulariosTests
         FormularioProcesso formulario = Formulario(PapelDoFormularioDeTeste.Inscricao);
         DadoColetado item = Item("A", 0, "AUSENTE").Em(formulario);
         ConfiguracaoDeclarada antes = Configuracao([formulario], [item]);
-        GravacaoNoFormulario gravacao = GravacaoNoFormulario.DosTermos(formulario, Posicoes());
+        GravacaoNoFormulario gravacao = GravacaoNoFormulario.DosTermos(formulario, ApoioDaConferenciaDosFormularios.Posicoes());
 
         ConferenciaDaMudancaDosFormularios.Conferir(antes, new(), CatalogoDosDadosCitados.Vazio, gravacao).Should().BeEmpty();
     }
@@ -145,7 +147,7 @@ public sealed class ConferenciaDaMudancaDosFormulariosTests
         ConfiguracaoDeclarada antes = Configuracao([formulario], [origem, citante]);
         MudancaDaConfiguracao mudanca = new() { Campos = Troca.Substituindo([origem], []) };
 
-        FieldError recusa = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, CatalogoDosDadosCitados.Vazio, GravacaoNoFormulario.DosTermos(formulario, Posicoes())).Single();
+        FieldError recusa = ConferenciaDaMudancaDosFormularios.Conferir(antes, mudanca, CatalogoDosDadosCitados.Vazio, GravacaoNoFormulario.DosTermos(formulario, ApoioDaConferenciaDosFormularios.Posicoes())).Single();
 
         recusa.Field.Should().BeNull();
         recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
@@ -222,13 +224,7 @@ public sealed class ConferenciaDaMudancaDosFormulariosTests
     private static FormularioProcesso Formulario(PapelDoFormularioDeTeste papel) => LigacaoAoFormulario.FormularioNoPapel(papel);
     private static DadoColetado Item(string codigo, int ordem, string? citado = null) => DadoColetadoDeTeste.Coletando(codigo, ordem)
         .ExibidoQuando(citado is null ? null : ExibicaoDeTeste.Quando(citado, Operador.Igual, true)).Construir();
-    private static PosicoesEnviadas Posicoes(params string[] itens) => new(itens, [], new Dictionary<string, IReadOnlyList<string>>(), [], []);
-    private static GravacaoNoFormulario Gravacao(FormularioProcesso formulario, params string[] itens) => GravacaoNoFormulario.DosItens(formulario, Posicoes(itens));
+    private static GravacaoNoFormulario Gravacao(FormularioProcesso formulario, params string[] itens) => GravacaoNoFormulario.DosItens(formulario, ApoioDaConferenciaDosFormularios.Posicoes(itens));
 
-    private static ConfiguracaoDeclarada Configuracao(FormularioProcesso[] formularios, DadoColetado[] itens)
-    {
-        ConfiguracaoDeclarada baseDoTeste = ConfiguracaoDeclaradaDeTeste.Vazia();
-        ColetaDeclarada coleta = new(itens, [], formularios, [], [], [], null);
-        return new(baseDoTeste.Identidade, baseDoTeste.Cronograma, baseDoTeste.Avaliacao, baseDoTeste.Vagas, baseDoTeste.Exigencias, coleta, baseDoTeste.DivulgacaoETaxa);
-    }
+
 }

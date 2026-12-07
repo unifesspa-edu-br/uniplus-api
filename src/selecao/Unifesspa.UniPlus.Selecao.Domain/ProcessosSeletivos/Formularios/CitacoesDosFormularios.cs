@@ -31,9 +31,8 @@ public static class CitacoesDosFormularios
         return GrafoDependenciaConjunta.Construir([.. configuracao.Coleta.Itens], configuracao.DerivacoesEfetivas(), configuracao.Exigencias.DocumentosExigidos, configuracao.Coleta.Formularios, configuracao.Coleta.TermosExigidos, configuracao.Coleta.GruposColetados);
     }
 
-    internal static DomainError ErroDaCitacaoOrfa(string dado, string regra, string formulario) =>
-        new(GrafoFormularioErrorCodes.CitaDadoNaoConhecido,
-            $"O dado '{dado}', citado por {regra} do formulário de {formulario}, deixaria de ser conhecido por ele.");
+    internal static string TextoDaCitacaoOrfa(string dado, string regra, string formulario) =>
+        $"O dado '{dado}', citado por {regra} do formulário de {formulario}, deixaria de ser conhecido por ele.";
 
     /// <summary>A quantidade que o teto do formulário conta: cada item, cada grupo e cada campo de grupo.</summary>
     internal static int QuantidadeNoTeto(int itens, IEnumerable<GrupoColetado> grupos) =>

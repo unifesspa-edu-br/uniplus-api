@@ -223,7 +223,7 @@ public static class GrafoDoFormulario
     }
 
     /// <summary>A exibição da página, na posição dada, cita dado que o formulário não conhece antes dela.</summary>
-    public static DomainError? CitacaoInvalidaDaPagina(PaginaDoGrafo pagina, long posicao, DependenciasDoFormulario dependencias)
+    private static DomainError? CitacaoInvalidaDaPagina(PaginaDoGrafo pagina, long posicao, DependenciasDoFormulario dependencias)
     {
         ArgumentNullException.ThrowIfNull(pagina);
         ArgumentNullException.ThrowIfNull(dependencias);

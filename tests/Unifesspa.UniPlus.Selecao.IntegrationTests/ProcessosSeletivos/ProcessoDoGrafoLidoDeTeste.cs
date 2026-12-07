@@ -60,7 +60,7 @@ internal static class ProcessoDoGrafoLidoDeTeste
     {
         foreach (ColetaDoFormularioLido coleta in ColetasNaOrdemDasFases(grafo))
         {
-            Aceita(processo.DefinirFormulario(coleta.Formulario.Declarado, coleta.Formulario.Titulo, [.. coleta.Formulario.Paginas], coleta.Itens, new(coleta.Formulario.ConsequenciaDaFaltaDeEnvio, coleta.Formulario.PrazoDeEnvio), FormularioDeTeste.CatalogoDeTeste, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (coleta.Formulario.Paginas).Select(static pagina => pagina.Codigo)])));
+            Aceita(processo.DefinirFormulario(coleta.Formulario.Declarado, coleta.Formulario.Titulo, [.. coleta.Formulario.Paginas], coleta.Itens, new(coleta.Formulario.ConsequenciaDaFaltaDeEnvio, coleta.Formulario.PrazoDeEnvio), FormularioDeTeste.CatalogoDeTeste, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas((coleta.Formulario.Paginas))));
             DefinirColeta(processo, coleta);
         }
 

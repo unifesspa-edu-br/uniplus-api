@@ -24,13 +24,13 @@ internal sealed record GravacaoNoFormulario
         new(formulario, formulario, MomentoDaConferencia.CriacaoDoFormulario, posicoes);
 
     internal static GravacaoNoFormulario DosItens(FormularioProcesso dono, PosicoesEnviadas posicoes) =>
-        new(dono, dono, MomentoDaConferencia.GravacaoDosItens, posicoes);
+        new(dono, dono, posicoes.Grupos.Count > 0 ? MomentoDaConferencia.GravacaoDosItens : MomentoDaConferencia.GravacaoDosItensSemGrupos, posicoes);
 
     internal static GravacaoNoFormulario DosTermos(FormularioProcesso dono, PosicoesEnviadas posicoes) =>
         new(dono, dono, MomentoDaConferencia.GravacaoDosTermos, posicoes);
 
     internal static GravacaoNoFormulario DaRemocao(FormularioProcesso dono) =>
-        new(dono, dono, MomentoDaConferencia.RemocaoDeFormulario, new([], [], new Dictionary<string, IReadOnlyList<string>>(), [], []));
+        new(dono, dono, MomentoDaConferencia.RemocaoDeFormulario, PosicoesEnviadas.Nenhuma);
 
     internal static GravacaoNoFormulario DoCabecalho(FormularioProcesso dono, FormularioProcesso conteudo, PosicoesEnviadas posicoes) =>
         new(dono, conteudo, MomentoDaConferencia.GravacaoDoCabecalho, posicoes);

@@ -24,10 +24,10 @@ public sealed class CitacoesEntreFormulariosTests
         ColetaDoFormulario outro = Outro("HABILITACAO", true, "RESPOSTA");
         outro = outro with { Formulario = outro.Formulario with { FaseId = habilitacao.Id } };
         ConhecimentoDosDados conhecimento = Conhecimento(coleta, outro) with { Cronograma = [inscricao, habilitacao] };
-        FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO")).Single();
+        FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens).Single();
         recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
         recusa.Error.Message.Should().Be("A regra cita dado que não é conhecido no formulário.");
-        recusa.Field.Should().Be("itens[0].regras.exibicao[0][0].dado");
+        recusa.Field.Should().Be("itens[0].exibicao[0][0].codigoDoDado");
     }
     [Fact]
     public void DoFormulario_EgressoComOfertaGravada_Aceita()
@@ -35,7 +35,6 @@ public sealed class CitacoesEntreFormulariosTests
         ProcessoSeletivo processo = ProcessoOfertando(Ampla(), AcaoAfirmativa("AC_EP", ExigeTodos("EGRESSO_ESCOLA_PUBLICA")));
         ColetaDoFormulario coleta = Coleta(Item("EGRESSO_ESCOLA_PUBLICA", 1), Item("CAMPO", 2, "EGRESSO_ESCOLA_PUBLICA"));
         ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(processo.Declaracao(), Catalogo()) with { Coletas = [coleta] };
-        ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens,
-            Posicoes("EGRESSO_ESCOLA_PUBLICA", "CAMPO")).Should().BeEmpty();
+        ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens).Should().BeEmpty();
     }
 }

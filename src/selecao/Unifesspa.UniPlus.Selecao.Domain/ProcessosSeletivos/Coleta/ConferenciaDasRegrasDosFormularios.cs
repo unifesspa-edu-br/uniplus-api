@@ -28,14 +28,13 @@ public static class ConferenciaDasRegrasDosFormularios
     }
 
     internal static IReadOnlyList<FieldError> DoFormulario(
-        ConhecimentoDosDados conhecimento, FormularioProcesso formulario, MomentoDaConferencia momento, PosicoesEnviadas posicoes)
+        ConhecimentoDosDados conhecimento, FormularioProcesso formulario, MomentoDaConferencia momento)
     {
         ArgumentNullException.ThrowIfNull(conhecimento);
         ArgumentNullException.ThrowIfNull(formulario);
         ArgumentNullException.ThrowIfNull(momento);
-        ArgumentNullException.ThrowIfNull(posicoes);
         ColetaDoFormulario coleta = conhecimento.Coletas.First(c => c.Formulario.Codigo == formulario.Codigo);
-        return [.. CausasDoFormulario(conhecimento, coleta, momento, (regra, citacao) => posicoes.CampoDaCitacao(coleta, regra, citacao.Posicao), null)];
+        return [.. CausasDoFormulario(conhecimento, coleta, momento, (regra, citacao) => $"{regra.Caminho}.{citacao.Posicao}", null)];
     }
 
     private static IEnumerable<FieldError> CausasDoFormulario(ConhecimentoDosDados conhecimento, ColetaDoFormulario coleta,
@@ -61,7 +60,7 @@ public static class ConferenciaDasRegrasDosFormularios
             return new(conhecimento, coleta, dado => momento.AdiaFase ? conhecimento.NoPontoParaGravacao(dado, ponto) : conhecimento.NoPonto(dado, ponto),
                 GrafoDoFormulario.Dependencias(coleta.Itens, conhecimento.ConhecidosAntesDoFormulario(ponto), conhecimento.Catalogo.DependenciasDosDerivados, coleta.Grupos), doCiclo);
         }
-        return momento.ConfereFormularioSemFase
+        return momento.AdiaFase
             ? new(conhecimento, coleta, dado => conhecimento.NoFormularioSemFase(dado, coleta.Formulario),
                 GrafoDoFormulario.Dependencias(coleta.Itens, conhecimento.ConhecidosAntesDoFormularioSemFase(coleta.Formulario), conhecimento.Catalogo.DependenciasDosDerivados, coleta.Grupos), doCiclo)
             : null;
@@ -73,12 +72,11 @@ public static class ConferenciaDasRegrasDosFormularios
 
     private static FieldError? CausaDaCitacao(ContextoDaConferencia contexto, RegraDoFormulario regra, CitacaoDaRegra citacao, string? caminho) =>
         RecusaDaCitacao(contexto, regra, citacao.Dado) is { } recusa
-            ? new FieldError(caminho,
-                caminho is null ? ComIdentificacao(recusa, contexto.Coleta.Formulario.Codigo.Valor, regra.Caminho) : recusa, Origem: citacao.Dado)
+            ? new FieldError(caminho, recusa, Origem: citacao.Dado)
             : null;
 
-    internal static DomainError ComIdentificacao(DomainError recusa, string formulario, string regra) =>
-        new(recusa.Code, $"{recusa.Message} Formulário: {formulario}; regra: {regra}.");
+    internal static DomainError ComIdentificacao(DomainError recusa, string formulario, string? regra) =>
+        new(recusa.Code, $"{recusa.Message} Formulário: {formulario}{(regra is null ? "." : $"; regra: {regra}.")}");
 
     private static DomainError? RecusaDaCitacao(ContextoDaConferencia contexto, RegraDoFormulario regra, string dado)
     {
@@ -105,7 +103,7 @@ public static class ConferenciaDasRegrasDosFormularios
             : new DomainError(GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "A regra cita dado que não é conhecido no formulário.");
     }
 
-    internal static DomainError DadoPosterior() => new(GrafoFormularioErrorCodes.CitaDadoPosterior,
+    private static DomainError DadoPosterior() => new(GrafoFormularioErrorCodes.CitaDadoPosterior,
         "A regra cita dado que só é conhecido depois dela: numa fase posterior ou mais adiante no formulário.");
 
     private static bool EmOrdemPosterior(ContextoDaConferencia contexto, RegraDoFormulario regra, string dado) =>

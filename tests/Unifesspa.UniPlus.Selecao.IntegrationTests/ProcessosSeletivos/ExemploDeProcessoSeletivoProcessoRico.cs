@@ -285,13 +285,13 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
                 PaginaDoFormulario.Criar(new PaginaEstrutura(FormularioDeTeste.Secao, 1, TipoPaginaFormulario.Secao, null), "Dados", null, null).Value!,
                 PaginaDoFormulario.Criar(new PaginaEstrutura("PERTENCIMENTO", 2, TipoPaginaFormulario.Secao, null), "Pertencimento", null, null, corPreta).Value!,
                 PaginaDoFormulario.Criar(new PaginaEstrutura("REVISAO", 3, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite), "Revisão e aceite", null, null).Value!,
-            ], itensDaCriacao: null, new(null, null), FormularioDeTeste.CatalogoDeTeste, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (new PaginaDoFormulario[]
+            ], itensDaCriacao: null, new(null, null), FormularioDeTeste.CatalogoDeTeste, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas((new PaginaDoFormulario[]
             {
                 FormularioDeTeste.Paginas()[0],
                 PaginaDoFormulario.Criar(new PaginaEstrutura(FormularioDeTeste.Secao, 1, TipoPaginaFormulario.Secao, null), "Dados", null, null).Value!,
                 PaginaDoFormulario.Criar(new PaginaEstrutura("PERTENCIMENTO", 2, TipoPaginaFormulario.Secao, null), "Pertencimento", null, null, corPreta).Value!,
                 PaginaDoFormulario.Criar(new PaginaEstrutura("REVISAO", 3, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite), "Revisão e aceite", null, null).Value!,
-            }).Select(static pagina => pagina.Codigo)])).IsSuccess.Should().BeTrue();
+            }))).IsSuccess.Should().BeTrue();
     }
 
     // A lista EXTERNA de configurações de derivação é ordenada por codigoDado na projeção, e a

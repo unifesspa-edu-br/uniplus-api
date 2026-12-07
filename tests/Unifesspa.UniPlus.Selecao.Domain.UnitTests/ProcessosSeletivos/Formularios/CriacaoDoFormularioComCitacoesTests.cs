@@ -32,7 +32,7 @@ public sealed class CriacaoDoFormularioComCitacoesTests
         FieldError recusa = RegrasDosFormularios.ConferirFormulario(configuracao, declarado, null, paginas, catalogo, posicoes, [item]).Single();
         FieldError esperada = RecusaDaConferencia(configuracao, declarado, paginas, item, catalogo, posicoes);
         recusa.Error.Code.Should().Be(esperada.Error.Code);
-        esperada.Error.Message.Should().StartWith(recusa.Error.Message);
+        recusa.Error.Message.Should().StartWith(esperada.Error.Message);
         recusa.Field.Should().BeNull();
     }
 
@@ -137,7 +137,7 @@ public sealed class CriacaoDoFormularioComCitacoesTests
         FieldError gravada = RegrasDosFormularios.ConferirFormulario(antes, declarado, null, paginas, catalogo, posicoes, [item]).Single();
         FieldError publicada = RecusaDaPublicacao(antes, declarado, paginas, item, catalogo, posicoes);
         gravada.Error.Code.Should().Be(publicada.Error.Code);
-        publicada.Error.Message.Should().StartWith(gravada.Error.Message);
+        gravada.Error.Message.Should().StartWith(publicada.Error.Message);
         gravada.Field.Should().BeNull();
     }
 
@@ -185,7 +185,7 @@ public sealed class CriacaoDoFormularioComCitacoesTests
         FormularioProcesso formulario = FormularioProcesso.Proposto(declarado, paginas);
         MudancaDaConfiguracao mudanca = new() { Formularios = Troca.Acrescentando([formulario]), Campos = Troca.Acrescentando([item]) };
         ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(antes.Depois(mudanca, GravacaoNoFormulario.DaCriacao(formulario, posicoes)), catalogo);
-        return ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, formulario, MomentoDaConferencia.Publicacao, posicoes).Single();
+        return ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, formulario, MomentoDaConferencia.Publicacao).Single();
     }
 
     private static IReadOnlyList<FieldError> Conferir(IReadOnlyList<DadoColetado> itens)
@@ -203,7 +203,7 @@ public sealed class CriacaoDoFormularioComCitacoesTests
         MudancaDaConfiguracao mudanca = new() { Formularios = Troca.Acrescentando([formulario]), Campos = Troca.Acrescentando([item]) };
         GravacaoNoFormulario gravacao = GravacaoNoFormulario.DaCriacao(formulario, posicoes);
         ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(configuracao.Depois(mudanca, gravacao), catalogo);
-        return ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, formulario, MomentoDaConferencia.CriacaoDoFormulario, posicoes).Single();
+        return ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, formulario, MomentoDaConferencia.CriacaoDoFormulario).Single();
     }
 
     private static DadoColetado Item(string codigo, int ordem, string citado) => DadoColetadoDeTeste.Coletando(codigo, ordem)

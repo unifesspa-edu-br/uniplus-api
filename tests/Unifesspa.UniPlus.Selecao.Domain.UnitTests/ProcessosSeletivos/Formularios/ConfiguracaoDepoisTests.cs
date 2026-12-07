@@ -11,6 +11,8 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
+using static ApoioDaConferenciaDosFormularios;
+
 public sealed class ConfiguracaoDepoisTests
 {
     [Fact]
@@ -87,12 +89,7 @@ public sealed class ConfiguracaoDepoisTests
     private static DadoColetado Item(string codigo) => DadoColetadoDeTeste.Coletando(codigo, 0).Construir();
     private static GrupoColetado Grupo(string codigo) => GrupoColetadoDeTeste.Agrupando(codigo, 1).ComCampos(Item("MEMBRO")).Construir();
 
-    private static ConfiguracaoDeclarada Configuracao(FormularioProcesso dono, FormularioProcesso outro, DadoColetado item, GrupoColetado grupo, TermoExigidoFormulario termo)
-    {
-        ConfiguracaoDeclarada baseDoTeste = ConfiguracaoDeclaradaDeTeste.Vazia();
-        ColetaDeclarada coleta = new([item], [grupo], [dono, outro], [termo], [], [], null);
-        return new(baseDoTeste.Identidade, baseDoTeste.Cronograma, baseDoTeste.Avaliacao, baseDoTeste.Vagas, baseDoTeste.Exigencias, coleta, baseDoTeste.DivulgacaoETaxa);
-    }
+
 
     private static MudancaDaConfiguracao Trocas(ConfiguracaoDeclarada antes, FormularioProcesso entra)
     {

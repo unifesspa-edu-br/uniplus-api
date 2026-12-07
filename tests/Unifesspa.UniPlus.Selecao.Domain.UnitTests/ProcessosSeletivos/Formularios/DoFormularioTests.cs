@@ -20,7 +20,7 @@ public sealed class DoFormularioTests
     {
         ColetaDoFormulario coleta = Coleta(Item("CAMPO", 1, dado));
         ConhecimentoDosDados conhecimento = Conhecimento(coleta, Outro("OUTRO", true, "OBRIGATORIO"));
-        ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO"))
+        ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens)
             .Should().BeEmpty();
     }
 
@@ -34,40 +34,40 @@ public sealed class DoFormularioTests
     {
         ColetaDoFormulario coleta = Coleta(Item("CAMPO", 1, dado));
         ConhecimentoDosDados conhecimento = Conhecimento(coleta, Outro("OUTRO", false, "FACULTATIVO"));
-        FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO")).Single();
+        FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens).Single();
         recusa.Error.Code.Should().Be(codigo);
         recusa.Error.Message.Should().Be(dado == "INTEGRACAO" ? "A regra cita dado de integração externa, que não vale em regra de formulário." : "A regra cita dado que não é conhecido no formulário.");
-        recusa.Field.Should().Be("itens[0].regras.exibicao[0][0].dado");
+        recusa.Field.Should().Be("itens[0].exibicao[0][0].codigoDoDado");
     }
 
     [Fact]
     public void DoFormulario_OrdemEnviadaDiferente_AcumulaNaOrdemDeclarada()
     {
         ColetaDoFormulario coleta = Coleta(Item("A", 1, "AUSENTE"), Item("B", 2, "INTEGRACAO"));
-        IReadOnlyList<FieldError> recusas = ConferenciaDasRegrasDosFormularios.DoFormulario(Conhecimento(coleta), Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("B", "A"));
-        recusas.Select(r => r.Field).Should().Equal("itens[1].regras.exibicao[0][0].dado", "itens[0].regras.exibicao[0][0].dado");
+        IReadOnlyList<FieldError> recusas = ConferenciaDasRegrasDosFormularios.DoFormulario(Conhecimento(coleta), Formulario(), MomentoDaConferencia.GravacaoDosItens);
+        recusas.Select(r => r.Field).Should().Equal("itens[0].exibicao[0][0].codigoDoDado", "itens[1].exibicao[0][0].codigoDoDado");
         recusas.Select(r => r.Error.Code).Should().Equal(GrafoFormularioErrorCodes.CitaDadoNaoConhecido, GrafoFormularioErrorCodes.CitaDadoDeIntegracao);
         recusas[0].Error.Message.Should().Be("A regra cita dado que não é conhecido no formulário.");
     }
 
     [Fact]
-    public void DoFormulario_ParteNaoEnviada_RecusaSemCampoComIdentificacao()
+    public void DoFormulario_RegraInvalida_RetornaCaminhoDoDominio()
     {
         ColetaDoFormulario coleta = Coleta(Item("A", 1, "AUSENTE"));
-        FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(Conhecimento(coleta), Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes()).Single();
-        recusa.Field.Should().BeNull();
+        FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(Conhecimento(coleta), Formulario(), MomentoDaConferencia.GravacaoDosItens).Single();
+        recusa.Field.Should().Be("itens[0].exibicao[0][0].codigoDoDado");
         recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
-        recusa.Error.Message.Should().Be("A regra cita dado que não é conhecido no formulário. Formulário: INSCRICAO; regra: itens[0].");
+        recusa.Error.Message.Should().Be("A regra cita dado que não é conhecido no formulário.");
     }
 
     [Fact]
     public void DoFormulario_CampoPosteriorECiclo_RecusaAmbos()
     {
         ColetaDoFormulario coleta = Coleta(Item("A", 1, "B"), Item("B", 2, "A"));
-        IReadOnlyList<FieldError> recusas = ConferenciaDasRegrasDosFormularios.DoFormulario(Conhecimento(coleta), Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("A", "B"));
+        IReadOnlyList<FieldError> recusas = ConferenciaDasRegrasDosFormularios.DoFormulario(Conhecimento(coleta), Formulario(), MomentoDaConferencia.GravacaoDosItens);
         recusas.Select(r => r.Error.Code).Should().Equal(GrafoFormularioErrorCodes.CitaDadoPosterior, GrafoFormularioErrorCodes.GrafoComCiclo);
         recusas[0].Error.Message.Should().Be("A regra cita dado que só é conhecido depois dela: numa fase posterior ou mais adiante no formulário.");
-        recusas[0].Field.Should().Be("itens[0].regras.exibicao[0][0].dado");
+        recusas[0].Field.Should().Be("itens[0].exibicao[0][0].codigoDoDado");
         recusas[1].Error.Message.Should().Be("As regras dos campos do formulário formam um ciclo: A → B → A.");
         recusas[1].Field.Should().BeNull();
     }
@@ -75,7 +75,7 @@ public sealed class DoFormularioTests
     public void DoFormulario_DadoAnteriorDoMesmoFormulario_Aceita()
     {
         ColetaDoFormulario coleta = Coleta(Item("A", 1), Item("B", 2, "A"));
-        ConferenciaDasRegrasDosFormularios.DoFormulario(Conhecimento(coleta), Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("B", "A"))
+        ConferenciaDasRegrasDosFormularios.DoFormulario(Conhecimento(coleta), Formulario(), MomentoDaConferencia.GravacaoDosItens)
             .Should().BeEmpty();
     }
 
@@ -86,7 +86,7 @@ public sealed class DoFormularioTests
         FaseCronograma habilitacao = FaseDeTeste.Criar(3, "HABILITACAO", organizadaEmChamadas: false);
         ColetaDoFormulario coleta = Coleta(Item("CAMPO", 1, "POSTERIOR"));
         ConhecimentoDosDados semFase = Conhecimento(coleta);
-        ConferenciaDasRegrasDosFormularios.DoFormulario(semFase, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO")).Should().BeEmpty();
+        ConferenciaDasRegrasDosFormularios.DoFormulario(semFase, Formulario(), MomentoDaConferencia.GravacaoDosItens).Should().BeEmpty();
         ColetaDoFormulario comFase = coleta with { Formulario = coleta.Formulario with { FaseId = inscricao.Id } };
         ConhecimentoDosDados publicado = semFase with { Coletas = [comFase], Cronograma = [inscricao, habilitacao] };
         FieldError recusa = ConferenciaDasRegrasDosFormularios.Conferir(publicado).Single();
@@ -99,10 +99,10 @@ public sealed class DoFormularioTests
     {
         ColetaDoFormulario coleta = Coleta(Item("A", 2, "RENDA")) with
         { Grupos = [new GrupoDoGrafo("FAMILIA", 1, null, [], [Item("RENDA", 0)])] };
-        FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(Conhecimento(coleta), Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("A")).Single();
+        FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(Conhecimento(coleta), Formulario(), MomentoDaConferencia.GravacaoDosItens).Single();
         recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoDeMembroForaDoGrupo);
         recusa.Error.Message.Should().Be("A regra cita campo de grupo repetível fora do próprio grupo.");
-        recusa.Field.Should().Be("itens[0].regras.exibicao[0][0].dado");
+        recusa.Field.Should().Be("itens[0].exibicao[0][0].codigoDoDado");
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public sealed class DoFormularioTests
         CatalogoDosDadosCitados catalogo = new(new Dictionary<string, string>(), [],
             new Dictionary<string, IReadOnlyCollection<string>> { ["FAIXA_ETARIA"] = ["DATA_NASCIMENTO"] });
         ConhecimentoDosDados conhecimento = Conhecimento(coleta) with { Catalogo = catalogo };
-        ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO", "DATA_NASCIMENTO"))
+        ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens)
             .Should().BeEmpty();
     }
 
@@ -124,7 +124,7 @@ public sealed class DoFormularioTests
         CatalogoDosDadosCitados catalogo = new(new Dictionary<string, string>(), [],
             new Dictionary<string, IReadOnlyCollection<string>> { ["TOTAL"] = ["RENDA"] });
         ConhecimentoDosDados conhecimento = Conhecimento(coleta) with { Catalogo = catalogo };
-        ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO")).Should().BeEmpty();
+        ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens).Should().BeEmpty();
     }
 
     [Fact]
@@ -134,10 +134,10 @@ public sealed class DoFormularioTests
         CatalogoDosDadosCitados catalogo = new(new Dictionary<string, string> { ["MODALIDADE_SEGUNDA_OPCAO"] = "INSCRICAO" }, [],
             new Dictionary<string, IReadOnlyCollection<string>>());
         ConhecimentoDosDados conhecimento = Conhecimento(coleta) with { Catalogo = catalogo, NumeroDeOpcoesDeCurso = 1 };
-        FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO")).Single();
+        FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens).Single();
         recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
         recusa.Error.Message.Should().Be("A regra cita dado que não é conhecido no formulário.");
-        recusa.Field.Should().Be("itens[0].regras.exibicao[0][0].dado");
+        recusa.Field.Should().Be("itens[0].exibicao[0][0].codigoDoDado");
     }
 
     [Theory]
@@ -149,10 +149,10 @@ public sealed class DoFormularioTests
         CatalogoDosDadosCitados catalogo = new(new Dictionary<string, string>(), [],
             new Dictionary<string, IReadOnlyCollection<string>> { ["RENDA_PER_CAPITA"] = ["RENDA"], ["FAIXA_DE_RENDA"] = ["RENDA_PER_CAPITA"] });
         ConhecimentoDosDados conhecimento = Conhecimento(coleta) with { Catalogo = catalogo };
-        FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO")).Single();
+        FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens).Single();
         recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
         recusa.Error.Message.Should().Be("A regra cita dado que não é conhecido no formulário.");
-        recusa.Field.Should().Be("itens[0].regras.exibicao[0][0].dado");
+        recusa.Field.Should().Be("itens[0].exibicao[0][0].codigoDoDado");
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public sealed class DoFormularioTests
         ColetaDoFormulario coleta = Coleta(Item("A", 1, "POSTERIOR"), Item("B", 2, "AUSENTE"));
         coleta = coleta with { Formulario = coleta.Formulario with { FaseId = Guid.Parse("42d00da0-6a67-4e6d-9c35-7f00738dcd99") } };
         IReadOnlyList<FieldError> recusas = ConferenciaDasRegrasDosFormularios.DoFormulario(
-            Conhecimento(coleta), Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("A", "B"));
+            Conhecimento(coleta), Formulario(), MomentoDaConferencia.GravacaoDosItens);
         recusas.Select(r => r.Origem).Should().Equal("AUSENTE");
         recusas[0].Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
@@ -174,10 +174,10 @@ public sealed class DoFormularioTests
         ColetaDoFormulario coleta = Coleta(Item("CAMPO", 1, "POSTERIOR"));
         coleta = coleta with { Formulario = coleta.Formulario with { FaseId = inscricao.Id } };
         ConhecimentoDosDados conhecimento = Conhecimento(coleta) with { Cronograma = [inscricao, habilitacao] };
-        FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO")).Single();
+        FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens).Single();
         recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
         recusa.Error.Message.Should().Be("A regra cita dado que só é conhecido depois dela: numa fase posterior ou mais adiante no formulário.");
-        recusa.Field.Should().Be("itens[0].regras.exibicao[0][0].dado");
+        recusa.Field.Should().Be("itens[0].exibicao[0][0].codigoDoDado");
     }
 
 }

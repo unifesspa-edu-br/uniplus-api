@@ -149,7 +149,7 @@ public sealed class PrazosDeEnvioDosFormulariosRecusaDoEnvioTests
     private static void DefinirFormulario(ProcessoSeletivo processo, string codigo, Guid fase, bool obrigatorio)
     {
         FormularioDeclarado declarado = new(CodigoDoFormulario.Criar(codigo).Value!, fase, obrigatorio);
-        processo.DefinirFormulario(declarado, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)).Select(static pagina => pagina.Codigo)])).IsSuccess.Should().BeTrue();
+        processo.DefinirFormulario(declarado, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas((FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)))).IsSuccess.Should().BeTrue();
     }
 
 }

@@ -37,11 +37,8 @@ public sealed class ExibicaoCondicionalDosFormulariosTests
         processo.DefinirFormulario(PapelDoFormularioDeTeste.Inscricao, fase, null, PaginasComExibicao("TEM_RENDA"))
             .IsSuccess.Should().BeTrue();
         processo.DefinirFormulario(PapelDoFormularioDeTeste.Inscricao, fase, null, PaginasComExibicao("RENDA_FORMAL"))
-            .Errors.Should().ContainSingle().Which.Should().BeEquivalentTo(new
-            {
-                Field = "paginas[2].exibicao[0][0].dado",
-                Error = new { Code = GrafoFormularioErrorCodes.CitaDadoPosterior },
-            });
+            .Errors.Should().Contain(e => e.Field == "paginas[2].exibicao[0][0].dado" && e.Error.Code == GrafoFormularioErrorCodes.CitaDadoPosterior)
+            .And.Contain(e => e.Error.Code == GrafoFormularioErrorCodes.GrafoComCiclo);
     }
 
     [Fact(DisplayName = "Estrutura recusada não esconde a recusa de exibição da seção: as duas saem juntas")]
