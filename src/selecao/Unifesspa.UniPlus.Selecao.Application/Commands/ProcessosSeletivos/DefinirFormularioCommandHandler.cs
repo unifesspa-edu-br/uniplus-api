@@ -9,7 +9,6 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
-using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -115,7 +114,7 @@ public static class DefinirFormularioCommandHandler
     }
 
     private static HashSet<string> DadosRecusados(List<FieldError> erros, List<DadoColetado>? itens) =>
-        new HashSet<string>(erros.Where(static e => e.Error.Code == PredicadoDnfErrorCodes.DadoDesconhecido).Select(static e => e.Origem).OfType<string>()
+        new HashSet<string>(ResolucaoDosItensNoCatalogo.DadosDesconhecidos(erros)
             .Concat(itens is null ? [] : ResolucaoDosItensNoCatalogo.CodigosRecusados(ConjuntoBasicoDaInscricao.Itens, itens, [], [])), StringComparer.Ordinal);
 
     private static List<DadoColetado> ResolverItensDaCriacao(ItensLidos lidos, ContextoDoCatalogo contexto, List<FieldError> erros)

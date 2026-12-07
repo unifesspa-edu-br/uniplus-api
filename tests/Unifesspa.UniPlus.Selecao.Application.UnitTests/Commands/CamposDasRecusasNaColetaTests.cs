@@ -21,7 +21,8 @@ public sealed partial class GruposEInscricaoNaColetaDeDadosTests
             EntradaDoDadoColetadoDeTeste.Coletando("BAIXA_RENDA").ComRotulo("Baixa renda").ComObrigatoriedade("NUNCA").ExibidoQuando([[Condicao("FAIXA_DE_RENDA", "MAIOR_IGUAL", "DE_18_A_59")]]).Construir(),
         ]);
 
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("itens[0].regras.exibicao", PredicadoDnfErrorCodes.OperadorIncompativelComDominio));
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("itens[0].regras.exibicao", PredicadoDnfErrorCodes.OperadorIncompativelComDominio),
+            ("itens[0].regras.exibicao[0][0].dado", "GrafoFormulario.CitaDadoNaoConhecido"));
     }
 
 
@@ -34,7 +35,8 @@ public sealed partial class GruposEInscricaoNaColetaDeDadosTests
 
         Result resultado = await HandleAsync(mocks, ComGrupo(processo, grupo));
 
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("grupos[0].regras.exibicao", PredicadoDnfErrorCodes.OperadorIncompativelComDominio));
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("grupos[0].regras.exibicao", PredicadoDnfErrorCodes.OperadorIncompativelComDominio),
+            ("grupos[0].regras.exibicao[0][0].dado", "GrafoFormulario.CitaDadoNaoConhecido"));
     }
 
 

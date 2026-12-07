@@ -31,7 +31,7 @@ internal static class EscritaDosItens
     /// Os grupos conferidos contra o catálogo, acumulando tudo no mesmo lote (ADR-0125): os campos
     /// como os itens, mas coletando dado de membro; a semântica da exibição e da obrigatoriedade
     /// do grupo e a recusa de dado calculado de atributo, sempre que as regras tiverem forma. O
-    /// grupo só é montado quando nada dele foi recusado.
+    /// grupo montável segue para a conferência mesmo quando algum campo foi recusado.
     /// </summary>
     public static (List<GrupoColetado> Grupos, List<FieldError> Erros) ResolverGrupos(GruposLidos lidos, ContextoDoCatalogo contexto)
     {
@@ -59,14 +59,15 @@ internal static class EscritaDosItens
         }
 
         List<FieldError> doGrupo = [.. ConferenciaDoItemNoCatalogo.DoGrupo(configuracao, contexto).Select(erro => erro.NoCaminhoDe(caminho))];
-        bool recusado = lido.Ocorrencias is null || doGrupo.Count > 0 || !lido.FormaValida || dosCampos.Count > 0 || lido.Campos.Erros.Count > 0;
-        return (recusado ? null : CriarGrupo(lido, lido.Ocorrencias!, configuracao, campos), [.. doGrupo, .. dosCampos]);
+        Result<GrupoColetado>? grupo = lido.Ocorrencias is null || !lido.FormaValida || campos.Count == 0
+            ? null : CriarGrupo(lido, lido.Ocorrencias, configuracao, campos);
+        return (grupo?.IsSuccess == true ? grupo.Value : null, [.. doGrupo, .. dosCampos]);
     }
 
     // A forma do grupo e a identificação do candidato já foram conferidas na leitura; a fábrica as
     // repete e devolve o grupo.
-    private static GrupoColetado CriarGrupo(GrupoLido lido, OcorrenciasDoGrupo ocorrencias, ExibicaoEObrigatoriedade configuracao, List<DadoColetado> campos) =>
-        GrupoColetado.Criar(lido.Entrada.Codigo, lido.Entrada.Ordem, lido.Entrada.PaginaCodigo, lido.Entrada.Rotulo, ocorrencias, configuracao, campos).Value!;
+    private static Result<GrupoColetado> CriarGrupo(GrupoLido lido, OcorrenciasDoGrupo ocorrencias, ExibicaoEObrigatoriedade configuracao, List<DadoColetado> campos) =>
+        GrupoColetado.Criar(lido.Entrada.Codigo, lido.Entrada.Ordem, lido.Entrada.PaginaCodigo, lido.Entrada.Rotulo, ocorrencias, configuracao, campos);
 
     /// <summary>
     /// Os itens de forma válida conferidos contra o catálogo, com as recusas da forma e da semântica
@@ -84,27 +85,25 @@ internal static class EscritaDosItens
     {
         ArgumentNullException.ThrowIfNull(lidos);
         ArgumentNullException.ThrowIfNull(contexto);
-        List<(int indice, Result<DadoColetado> Dado)> resolvidos = lidos.Itens.Select((item, indice) => (indice, item))
+        List<(int indice, (DadoColetado? Dado, List<FieldError> Erros) Resultado)> resolvidos = lidos.Itens.Select((item, indice) => (indice, item))
             .Where(static par => par.item.Configuracao is not null)
-            .Select(par => (par.indice, Dado: ResolverDado(par.item.Entrada, par.item.Configuracao!, contexto, campoDeGrupo))).ToList();
-        return ([.. resolvidos.Where(static r => r.Dado.IsSuccess).Select(static r => r.Dado.Value!)],
-            [.. lidos.Erros, .. resolvidos.Where(static r => r.Dado.IsFailure).SelectMany(r => r.Dado.Errors.Select(erro => erro.NoCaminhoDe($"{caminho}[{r.indice}]")))],
-            [.. resolvidos.Where(static r => r.Dado.IsSuccess).Select(static r => r.indice)]);
+            .Select(par => (par.indice, Resultado: ResolverDado(par.item.Entrada, par.item.Configuracao!, contexto, campoDeGrupo))).ToList();
+        return ([.. resolvidos.Select(static r => r.Resultado.Dado).OfType<DadoColetado>()],
+            [.. lidos.Erros, .. resolvidos.SelectMany(r => r.Resultado.Erros.Select(erro => erro.NoCaminhoDe($"{caminho}[{r.indice}]")))],
+            [.. resolvidos.Where(static r => r.Resultado.Dado is not null).Select(static r => r.indice)]);
     }
 
-    private static Result<DadoColetado> ResolverDado(DadoColetadoInput input, ConfiguracaoDoItem configuracao, ContextoDoCatalogo contexto, bool campoDeGrupo)
+    private static (DadoColetado? Dado, List<FieldError> Erros) ResolverDado(DadoColetadoInput input, ConfiguracaoDoItem configuracao, ContextoDoCatalogo contexto, bool campoDeGrupo)
     {
         Result<DadoCandidatoView> dado = DadoColetavelNoCampo(input, configuracao.TipoDeCampo, contexto, campoDeGrupo);
         if (dado.IsFailure)
         {
-            return Result<DadoColetado>.ValidationFailure(dado.Errors);
+            return (null, [.. dado.Errors]);
         }
 
         (RegrasDoCampo regras, List<FieldError> erros) = ConferirSemanticaDasRegras(input, dado.Value!, configuracao, contexto);
         Result<DadoColetado> item = CriarComAsCopiasDoCatalogo(input, configuracao.TipoDeCampo, regras, dado.Value!);
-        return erros.Count == 0
-            ? item
-            : Result<DadoColetado>.ValidationFailure([.. erros, .. item.IsFailure ? item.Errors : []]);
+        return (item.IsSuccess ? item.Value : null, [.. erros, .. item.Errors]);
     }
 
     /// <summary>
@@ -131,8 +130,7 @@ internal static class EscritaDosItens
 
     /// <summary>
     /// A exibição lida da entrada e a semântica de todas as regras do item contra o catálogo. Devolve
-    /// as regras com que o item é criado — sem a exibição, quando ela foi recusada, para que as recusas
-    /// do próprio item saiam junto das demais — e todas as recusas.
+    /// as regras com que o item é criado e todas as recusas.
     /// </summary>
     private static (RegrasDoCampo Regras, List<FieldError> Erros) ConferirSemanticaDasRegras(
         DadoColetadoInput input, DadoCandidatoView dado, ConfiguracaoDoItem configuracao, ContextoDoCatalogo contexto)
@@ -144,8 +142,7 @@ internal static class EscritaDosItens
             .. exibicao.Errors.Select(static e => e.NoCaminhoDoItem(ConferenciaDoItemNoCatalogo.CaminhoDaExibicao)),
             .. ConferenciaDoItemNoCatalogo.Semantica(dado, configuracao.TipoDeCampo, lidas, contexto),
         ];
-        bool exibicaoRecusada = erros.Any(static e => e.Field is { } campo && campo.StartsWith(ConferenciaDoItemNoCatalogo.CaminhoDaExibicao, StringComparison.Ordinal));
-        return (exibicaoRecusada ? configuracao.RegrasComExibicao(null) : lidas, erros);
+        return (lidas, erros);
     }
 
     /// <summary>
