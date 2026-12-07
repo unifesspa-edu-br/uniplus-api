@@ -1,10 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
-using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
-
 using Kernel.Results;
 
 using Services;
+
+using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
 
 /// <summary>
 /// O que a publicação e a retificação do edital recusam quando o pedido não traz um campo obrigatório: o documento do

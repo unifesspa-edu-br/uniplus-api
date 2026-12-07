@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
-using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
-
 using Commands.ProcessosSeletivos;
 
 using Domain.Entities;
@@ -10,6 +8,8 @@ using Domain.Interfaces;
 using Domain.ValueObjects;
 
 using Kernel.Results;
+
+using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
 
 /// <summary>
 /// A conferência dos anexos do edital na publicação e na retificação:

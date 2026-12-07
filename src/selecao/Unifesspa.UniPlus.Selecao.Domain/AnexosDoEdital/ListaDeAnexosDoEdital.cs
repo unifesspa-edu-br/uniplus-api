@@ -6,9 +6,9 @@ using Enums;
 
 using Errors;
 
-using ValueObjects;
-
 using Unifesspa.UniPlus.Kernel.Results;
+
+using ValueObjects;
 
 /// <summary>Confere e guarda a apresentação dos anexos ainda não publicados de um processo.</summary>
 public sealed class ListaDeAnexosDoEdital

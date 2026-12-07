@@ -1,7 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosAPublicar;
 
-using Domain.Interfaces;
 using Domain.Entities;
+using Domain.Interfaces;
 
 using Services;
 
