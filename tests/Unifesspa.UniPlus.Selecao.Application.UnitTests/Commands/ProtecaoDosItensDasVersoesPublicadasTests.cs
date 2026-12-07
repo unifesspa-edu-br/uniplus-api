@@ -114,7 +114,7 @@ public sealed class ProtecaoDosItensDasVersoesPublicadasTests
         CertameDivulgado divulgado = CertameDivulgadoDeTeste.DaVersao(anterior);
         divulgado.Avancar(new(sucessora.NumeroVersao, sucessora.AtoCriadorId, sucessora.HashConfiguracao, "1", "{}", sucessora.VigenteAPartirDe),
             new FacetasDoCertameDivulgado("processo-teste", "Processo de teste", "001/2026", [], anterior.VigenteAPartirDe, anterior.VigenteAPartirDe.AddDays(30)));
-        divulgado.AbrirEntradaDoAto(new(sucessora.AtoCriadorId, sucessora.NumeroVersao, "Ato", null, anterior.AtoCriadorId, null));
+        divulgado.AbrirEntradaDoAto(new(sucessora.AtoCriadorId, sucessora.NumeroVersao, "Ato", null, anterior.AtoCriadorId, null, new DateOnly(2026, 12, 10)));
         cenario.Servicos.Certames.ObterParaMutacaoAsync(cenario.Processo.Id, Arg.Any<CancellationToken>()).Returns(divulgado);
         cenario.Servicos.Codecs.Reidratar(sucessora).Returns(Result<EnvelopeReidratado>.Success(envelope));
         cenario.Servicos.Repositorio.ObterVersaoAtualAsync(cenario.Processo.Id, Arg.Any<CancellationToken>()).Returns(sucessora);

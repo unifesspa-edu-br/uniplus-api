@@ -84,7 +84,7 @@ public sealed class EnderecosDoCertameAteACopiaTests
         (Guid processoId, CertameDivulgado divulgado, CertamePublicadoDto projecao) = Cenario();
         Guid corretor = Guid.CreateVersion7();
         divulgado.AbrirEntradaDoAto(Ato(projecao.AtoCriadorId, 1));
-        divulgado.AbrirEntradaDoAto(new(corretor, versao, "Correção", "2", projecao.AtoCriadorId, null));
+        divulgado.AbrirEntradaDoAto(new(corretor, versao, "Correção", "2", projecao.AtoCriadorId, null, new DateOnly(2026, 12, 10)));
         CertamePublicadoDto servido = await LerAsync(processoId, divulgado);
         EditalPublicadoCertameDto corrigido = servido.EditaisPublicados!.Single(e => e.AtoId == projecao.AtoCriadorId);
         corrigido.UrlDownload.Should().BeNull();
@@ -99,10 +99,10 @@ public sealed class EnderecosDoCertameAteACopiaTests
         (Guid processoId, CertameDivulgado divulgado, CertamePublicadoDto projecao) = Cenario();
         Guid substituto = Guid.CreateVersion7();
         divulgado.AbrirEntradaDoAto(Ato(projecao.AtoCriadorId, 1));
-        divulgado.AbrirEntradaDoAto(new(substituto, null, "Resultado", "2", null, projecao.AtoCriadorId));
+        divulgado.AbrirEntradaDoAto(new(substituto, null, "Resultado", "2", null, projecao.AtoCriadorId, new DateOnly(2026, 12, 10)));
         CertamePublicadoDto servido = await LerAsync(processoId, divulgado);
         EditalPublicadoCertameDto anterior = servido.EditaisPublicados!.Single(e => e.AtoId == projecao.AtoCriadorId);
-        anterior.SubstituidaPor.Should().BeEquivalentTo(new { AtoId = substituto, TipoNome = "Resultado", Numero = "2" });
+        anterior.SubstituidaPor.Should().BeEquivalentTo(new { AtoId = substituto, TipoNome = "Resultado", Numero = "2", DataDoAto = new DateOnly(2026, 12, 10) });
         anterior.CorrigidaPor.Should().BeNull();
         servido.EditaisPublicados!.Single(e => e.AtoId == substituto).SubstituidaPor.Should().BeNull();
     }
@@ -117,7 +117,7 @@ public sealed class EnderecosDoCertameAteACopiaTests
         divulgado.RegistrarEnderecos(corretor, "inválido", []);
         CertamePublicadoDto antes = await LerAsync(processoId, divulgado);
         EditalPublicadoCertameDto edital = antes.EditaisPublicados!.Single();
-        CertamePublicadoDto depois = antes with { EditaisPublicados = [edital with { SubstituidaPor = new(corretor, "Resultado", null) }] };
+        CertamePublicadoDto depois = antes with { EditaisPublicados = [edital with { SubstituidaPor = new(corretor, "Resultado", null, new DateOnly(2026, 12, 10)) }] };
         SeloDoCertamePublicado.De(depois).Should().NotBe(SeloDoCertamePublicado.De(antes));
     }
 

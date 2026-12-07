@@ -19,7 +19,7 @@ public sealed class CertameDivulgadoTests
         CertameDivulgado divulgado = Novo();
         Guid ato = Guid.CreateVersion7();
 
-        divulgado.AbrirEntradaDoAto(new(ato, 1, "Ato", null, null, null));
+        divulgado.AbrirEntradaDoAto(new(ato, 1, "Ato", null, null, null, new DateOnly(2026, 12, 10)));
 
         divulgado.AtosDivulgados.Should().Equal(AtoDivulgado.SemEndereco(ato, 1));
         divulgado.AtosDivulgados[0].UrlDownload.Should().BeNull();
@@ -31,9 +31,9 @@ public sealed class CertameDivulgadoTests
     {
         CertameDivulgado divulgado = Novo();
         Guid ato = Guid.CreateVersion7();
-        divulgado.AbrirEntradaDoAto(new(ato, 1, "Ato", null, null, null));
+        divulgado.AbrirEntradaDoAto(new(ato, 1, "Ato", null, null, null, new DateOnly(2026, 12, 10)));
 
-        Action repetir = () => divulgado.AbrirEntradaDoAto(new(ato, 1, "Ato", null, null, null));
+        Action repetir = () => divulgado.AbrirEntradaDoAto(new(ato, 1, "Ato", null, null, null, new DateOnly(2026, 12, 10)));
 
         repetir.Should().Throw<InvalidOperationException>();
     }
@@ -67,7 +67,7 @@ public sealed class CertameDivulgadoTests
     {
         CertameDivulgado divulgado = Novo();
         Guid ato = Guid.CreateVersion7();
-        divulgado.AbrirEntradaDoAto(new(ato, 1, "Ato", null, null, null));
+        divulgado.AbrirEntradaDoAto(new(ato, 1, "Ato", null, null, null, new DateOnly(2026, 12, 10)));
         divulgado.RegistrarEnderecos(ato, "https://acervo.teste/a.pdf", []);
 
         bool mudou = divulgado.RegistrarEnderecos(ato, "https://acervo.teste/outro.pdf", []);
@@ -118,8 +118,8 @@ public sealed class CertameDivulgadoTests
         CertameDivulgado divulgado = Novo();
         Guid abertura = Guid.CreateVersion7();
         Guid retificacao = Guid.CreateVersion7();
-        divulgado.AbrirEntradaDoAto(new(abertura, 1, "Ato", null, null, null));
-        divulgado.AbrirEntradaDoAto(new(retificacao, 2, "Ato", null, null, null));
+        divulgado.AbrirEntradaDoAto(new(abertura, 1, "Ato", null, null, null, new DateOnly(2026, 12, 10)));
+        divulgado.AbrirEntradaDoAto(new(retificacao, 2, "Ato", null, null, null, new DateOnly(2026, 12, 10)));
 
         return (divulgado, abertura, retificacao);
     }

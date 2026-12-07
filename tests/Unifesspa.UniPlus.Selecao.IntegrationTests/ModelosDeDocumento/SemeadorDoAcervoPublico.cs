@@ -152,7 +152,7 @@ internal sealed class SemeadorDoAcervoPublico(AcervoPublicoDeTeste acervo)
         await using UniPlusDbContext context = acervo.Db.CreateDbContext();
         context.AtosDoProcesso.Add(registro);
         CertameDivulgado? divulgado = await context.CertamesDivulgados.SingleOrDefaultAsync(c => c.Id == processoId);
-        divulgado?.AbrirEntradaDoAto(new(ato, null, "Ato", null, null, null));
+        divulgado?.AbrirEntradaDoAto(new(ato, null, "Ato", null, null, null, new DateOnly(2026, 12, 10)));
         await context.SaveChangesAsync();
         return registro;
     }

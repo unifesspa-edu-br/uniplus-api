@@ -10,5 +10,5 @@ internal static class CorrecaoESubstituicaoDaPublicacaoMapping
         new(correcao.AtoId, correcao.TipoNome, correcao.Numero, CodigoComRotulo<NaturezaDaCorrecao>.De(correcao.Natureza));
 
     internal static SubstituicaoDaPublicacaoDto? Substituicao(SubstituicaoDoAto? substituicao) => substituicao is null ? null :
-        new(substituicao.AtoId, substituicao.TipoNome, substituicao.Numero);
+        new(substituicao.AtoId, substituicao.TipoNome, substituicao.Numero, substituicao.DataDoAto);
 }

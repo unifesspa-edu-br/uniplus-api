@@ -95,7 +95,7 @@ public sealed class ColunasGravadasInvalidasTests
     {
         ValueConverter conversor = Conversor(typeof(CertameDivulgado), nameof(CertameDivulgado.AtosDivulgados));
         AtoDivulgado ato = new(Guid.NewGuid(), 1, null, null,
-            new(Guid.NewGuid(), "Retificação", "1", NaturezaDaCorrecao.Retificacao), new(Guid.NewGuid(), "Resultado", "2"));
+            new(Guid.NewGuid(), "Retificação", "1", NaturezaDaCorrecao.Retificacao), new(Guid.NewGuid(), "Resultado", "2", new DateOnly(2026, 12, 10)));
         object? gravado = conversor.ConvertToProvider(new List<AtoDivulgado> { ato });
         gravado.Should().BeOfType<string>().Which.Should().Contain("RETIFICACAO");
         object? lido = conversor.ConvertFromProvider(gravado);

@@ -183,7 +183,7 @@ public sealed class CertameDivulgado : IIdentificavel
         {
             throw new InvalidOperationException($"O ato {atoId} já foi substituído na divulgação do processo {Id}.");
         }
-        TrocarEntrada(entrada with { SubstituidaPor = new(ato.AtoId, ato.TipoNome, ato.Numero) });
+        TrocarEntrada(entrada with { SubstituidaPor = new(ato.AtoId, ato.TipoNome, ato.Numero, ato.DataDoAto) });
     }
 
     // Lista nova, e não mutação da atual: o rastreador detecta a mudança por comparação do

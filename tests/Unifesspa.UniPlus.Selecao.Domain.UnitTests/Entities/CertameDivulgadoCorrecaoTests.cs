@@ -17,7 +17,7 @@ public sealed class CertameDivulgadoCorrecaoTests
         Guid original = Guid.CreateVersion7();
         Guid corretor = Guid.CreateVersion7();
         divulgado.AbrirEntradaDoAto(Ato(original));
-        divulgado.AbrirEntradaDoAto(new(corretor, versao, "Correção", "12", original, null));
+        divulgado.AbrirEntradaDoAto(new(corretor, versao, "Correção", "12", original, null, new DateOnly(2026, 12, 10)));
         divulgado.AtosDivulgados[0].CorrigidaPor.Should().Be(new CorrecaoDoAto(corretor, "Correção", "12", natureza));
         divulgado.AtosDivulgados[1].CorrigidaPor.Should().BeNull();
     }
@@ -30,8 +30,8 @@ public sealed class CertameDivulgadoCorrecaoTests
         Guid primeira = Guid.CreateVersion7();
         Guid segunda = Guid.CreateVersion7();
         divulgado.AbrirEntradaDoAto(Ato(edital));
-        divulgado.AbrirEntradaDoAto(new(primeira, 2, "Retificação", null, edital, null));
-        divulgado.AbrirEntradaDoAto(new(segunda, 3, "Retificação", null, primeira, null));
+        divulgado.AbrirEntradaDoAto(new(primeira, 2, "Retificação", null, edital, null, new DateOnly(2026, 12, 10)));
+        divulgado.AbrirEntradaDoAto(new(segunda, 3, "Retificação", null, primeira, null, new DateOnly(2026, 12, 10)));
         divulgado.AtosDivulgados[0].CorrigidaPor.Should().Be(new CorrecaoDoAto(primeira, "Retificação", null, NaturezaDaCorrecao.Retificacao));
         divulgado.AtosDivulgados[1].CorrigidaPor.Should().Be(new CorrecaoDoAto(segunda, "Retificação", null, NaturezaDaCorrecao.Retificacao));
         divulgado.AtosDivulgados[2].CorrigidaPor.Should().BeNull();
@@ -53,8 +53,8 @@ public sealed class CertameDivulgadoCorrecaoTests
         Guid original = Guid.CreateVersion7();
         Guid substituto = Guid.CreateVersion7();
         divulgado.AbrirEntradaDoAto(Ato(original));
-        divulgado.AbrirEntradaDoAto(new(substituto, null, "Resultado", "2", null, original));
-        divulgado.AtosDivulgados[0].SubstituidaPor.Should().Be(new SubstituicaoDoAto(substituto, "Resultado", "2"));
+        divulgado.AbrirEntradaDoAto(new(substituto, null, "Resultado", "2", null, original, new DateOnly(2026, 12, 10)));
+        divulgado.AtosDivulgados[0].SubstituidaPor.Should().Be(new SubstituicaoDoAto(substituto, "Resultado", "2", new DateOnly(2026, 12, 10)));
         divulgado.AtosDivulgados[0].CorrigidaPor.Should().BeNull();
         divulgado.AtosDivulgados[1].SubstituidaPor.Should().BeNull();
     }
@@ -95,13 +95,13 @@ public sealed class CertameDivulgadoCorrecaoTests
         divulgado.AtosDivulgados.Should().HaveCount(2);
     }
 
-    private static AtoADivulgar Ato(Guid id) => new(id, 1, "Edital", null, null, null);
+    private static AtoADivulgar Ato(Guid id) => new(id, 1, "Edital", null, null, null, new DateOnly(2026, 12, 10));
 
     private static AtoADivulgar Correcao(Guid anterior) =>
-        new(Guid.CreateVersion7(), null, "Errata", null, anterior, null);
+        new(Guid.CreateVersion7(), null, "Errata", null, anterior, null, new DateOnly(2026, 12, 10));
 
     private static AtoADivulgar Substituicao(Guid anterior) =>
-        new(Guid.CreateVersion7(), null, "Resultado", null, null, anterior);
+        new(Guid.CreateVersion7(), null, "Resultado", null, null, anterior, new DateOnly(2026, 12, 10));
 
     private static CertameDivulgado Novo() =>
         CertameDivulgado.Criar(Guid.CreateVersion7(), new(1, Guid.CreateVersion7(), "hash", "1", "{}", Divulgacao),

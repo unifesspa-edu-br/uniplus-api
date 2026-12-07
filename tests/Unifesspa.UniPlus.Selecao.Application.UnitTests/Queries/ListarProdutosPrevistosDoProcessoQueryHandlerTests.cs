@@ -378,9 +378,9 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
         Cronograma([Fase("INSCRICAO", 1, preliminar)]);
         AtoDoProcesso ato = Publicar(Materia, preliminar.Id);
         CertameDivulgado divulgado = CertameDivulgadoDeTeste.Divulgado(_processoId, CertameDivulgadoDeTeste.Projecao(_processoId));
-        divulgado.AbrirEntradaDoAto(new(ato.Id, 1, "Resultado", null, null, null));
-        divulgado.AbrirEntradaDoAto(new(Guid.CreateVersion7(), null, "Errata", null, ato.Id, null));
-        divulgado.AbrirEntradaDoAto(new(Guid.CreateVersion7(), null, "Resultado", null, null, ato.Id));
+        divulgado.AbrirEntradaDoAto(new(ato.Id, 1, "Resultado", null, null, null, new DateOnly(2026, 12, 10)));
+        divulgado.AbrirEntradaDoAto(new(Guid.CreateVersion7(), null, "Errata", null, ato.Id, null, new DateOnly(2026, 12, 10)));
+        divulgado.AbrirEntradaDoAto(new(Guid.CreateVersion7(), null, "Resultado", null, null, ato.Id, new DateOnly(2026, 12, 10)));
         _certames.ObterParaLeituraAsync(_processoId, Arg.Any<CancellationToken>()).Returns(divulgado);
         AtoDoProcessoDto resultado = (await ItemDaFase(preliminar.Id)).Ato!;
         AtoDivulgado entrada = divulgado.AtosDivulgados.Single(a => a.AtoId == ato.Id);
