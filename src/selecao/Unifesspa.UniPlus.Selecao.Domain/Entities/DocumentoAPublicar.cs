@@ -8,13 +8,13 @@ using Interfaces;
 
 using Services;
 
-using ValueObjects;
-
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Extensions;
 using Unifesspa.UniPlus.Kernel.Results;
+
+using ValueObjects;
 
 /// <summary>
 /// Documento que o administrador envia para o processo publicar — o PDF do edital, o anexo do

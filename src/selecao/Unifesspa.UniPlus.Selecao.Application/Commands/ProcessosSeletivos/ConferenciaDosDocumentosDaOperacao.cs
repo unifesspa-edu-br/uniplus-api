@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
-using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
-
 using Abstractions;
 
 using Domain.Entities;
@@ -11,6 +9,8 @@ using Domain.ValueObjects;
 using Kernel.Results;
 
 using Services;
+
+using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
 
 /// <summary>
 /// O edital e o que a versão congela dos documentos: a classificação dos tipos de ato, os anexos e o período de

@@ -1,8 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
 
-using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
-
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
 
 /// <summary>
 /// Converte o bloco <c>ato</c> e os anexos que a retificação recebe
