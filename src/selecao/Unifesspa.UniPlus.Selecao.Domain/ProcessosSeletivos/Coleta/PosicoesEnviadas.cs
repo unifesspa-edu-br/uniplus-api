@@ -60,10 +60,10 @@ public sealed record PosicoesEnviadas
         string caminho = regra.Caminho;
         if (LerPosicao(caminho, "itens[", out int item, out int fim))
             return Traduzir(caminho, fim, "itens", coleta.Itens.Select(static i => (i.DadoCodigo, (int?)i.Ordem)).ToArray(), Itens, item);
-        if (LerPosicao(caminho, "paginas[", out int pagina, out fim))
-            return TraduzirPagina(caminho, fim, coleta, pagina);
-        if (LerPosicao(caminho, "termos[", out int termo, out fim))
-            return termo < Termos.Count ? $"termos[{Termos[termo]}]{caminho[fim..]}" : null;
+        if (LerPosicao(caminho, "paginas[", out _, out fim))
+            return PosicaoEnviada(coleta, regra) is int posicao ? $"paginas[{posicao}]{caminho[fim..]}" : null;
+        if (LerPosicao(caminho, "termos[", out _, out fim))
+            return PosicaoEnviada(coleta, regra) is int posicaoDoTermo ? $"termos[{posicaoDoTermo}]{caminho[fim..]}" : null;
         return CaminhoDoGrupo(coleta, caminho);
     }
 
@@ -102,8 +102,14 @@ public sealed record PosicoesEnviadas
         return traduzido is null ? null : $"grupos[{posicao}].{traduzido}";
     }
 
-    private string? TraduzirPagina(string caminho, int fim, ColetaDoFormulario coleta, int indice) =>
-        Traduzir(caminho, fim, "paginas", coleta.Secoes.Select(static p => (p.Codigo, (int?)p.Ordem)).ToArray(), Paginas, indice);
+    internal int? PosicaoEnviada(ColetaDoFormulario coleta, RegraDoFormulario regra)
+    {
+        if (LerPosicao(regra.Caminho, "termos[", out int termo, out _))
+            return termo < Termos.Count ? Termos[termo] : null;
+        if (!LerPosicao(regra.Caminho, "paginas[", out int pagina, out _)) return null;
+        int posicao = PosicaoDe(Paginas, coleta.Secoes.Select(static p => (p.Codigo, (int?)p.Ordem)).ToArray(), pagina);
+        return posicao < 0 ? null : posicao;
+    }
 
     private static string? Traduzir(string caminho, int fim, string parte, (string Codigo, int? Ordem)[] declarados, IReadOnlyList<OcorrenciaEnviada> enviados, int indice)
     {

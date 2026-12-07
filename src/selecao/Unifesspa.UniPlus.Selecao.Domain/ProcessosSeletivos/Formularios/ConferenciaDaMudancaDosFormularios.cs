@@ -32,14 +32,49 @@ internal static class ConferenciaDaMudancaDosFormularios
         bool alvo = formulario.Id == gravacao.Dono.Id;
         IReadOnlyList<FieldError> atuais = ConferenciaDasRegrasDosFormularios.DoFormulario(depois, formulario, gravacao.Momento);
         (HashSet<(string Regra, string Dado)> CitacoesValidas, bool TinhaCiclo) anterior = SituacaoAnterior(antes, formulario, gravacao.Momento);
-        // Resultado pode recriar a recusa sem Origem, necessária para este filtro.
-        IEnumerable<FieldError> foraDaConfiguracao = alvo
-            ? ConferenciaDasRegrasDosFormularios.DasRegrasForaDaConfiguracao(depois, coleta, gravacao.Momento,
-                [.. gravacao.TermosNaoDeclarados.Select(RegrasDoFormularioDaConfiguracao.DoTermoNaoDeclarado)])
-            : [];
-        return [.. atuais.Where(erro => !NaoSeJulga(erro, gravacao, depois.Catalogo.DependenciasDosDerivados))
-            .Select(erro => Resultado(erro, coleta, anterior, alvo, gravacao)).OfType<FieldError>(),
-            .. foraDaConfiguracao.Where(erro => !NaoSeJulga(erro, gravacao, depois.Catalogo.DependenciasDosDerivados))];
+        IReadOnlyList<FieldError> julgadas = [.. atuais.Where(erro => !NaoSeJulga(erro, gravacao, depois.Catalogo.DependenciasDosDerivados))];
+        IEnumerable<(int? Posicao, FieldError Recusa)> enviadas = CitacoesEnviadas(julgadas, coleta, alvo, gravacao);
+        IEnumerable<(int? Posicao, FieldError Recusa)> adicionais = alvo ? CitacoesNaoDeclaradas(depois, coleta, gravacao) : [];
+        FieldError[] ordenadas = [.. enviadas.Concat(adicionais).OrderBy(par => par.Posicao ?? int.MaxValue).Select(par => par.Recusa)];
+        return MesclarCitacoes(julgadas, ordenadas, coleta, anterior, alvo, gravacao);
+    }
+
+    private static IEnumerable<FieldError> MesclarCitacoes(IReadOnlyList<FieldError> julgadas, IReadOnlyList<FieldError> ordenadas,
+        ColetaDoFormulario coleta, (HashSet<(string Regra, string Dado)> CitacoesValidas, bool TinhaCiclo) anterior,
+        bool alvo, GravacaoNoFormulario gravacao)
+    {
+        bool inseridas = false;
+        foreach (FieldError erro in julgadas)
+        {
+            if (TemCaminhoEnviado(erro, coleta, alvo, gravacao))
+            {
+                if (!inseridas) foreach (FieldError recusa in ordenadas) yield return recusa;
+                inseridas = true;
+            }
+            else if (Resultado(erro, coleta, anterior, alvo, gravacao) is { } recusa) yield return recusa;
+        }
+        if (!inseridas) foreach (FieldError recusa in ordenadas) yield return recusa;
+    }
+
+    private static bool TemCaminhoEnviado(FieldError erro, ColetaDoFormulario coleta, bool alvo, GravacaoNoFormulario gravacao) =>
+        alvo && RegraDaRecusa(erro, coleta) is { } regra && ParteEnviada(regra, gravacao.Momento)
+        && gravacao.Posicoes.CaminhoEnviado(coleta, regra) is not null;
+
+    private static IEnumerable<(int? Posicao, FieldError Recusa)> CitacoesEnviadas(
+        IReadOnlyList<FieldError> atuais, ColetaDoFormulario coleta, bool alvo, GravacaoNoFormulario gravacao) =>
+        atuais.Where(erro => TemCaminhoEnviado(erro, coleta, alvo, gravacao)).Select(erro =>
+        {
+            RegraDoFormulario regra = RegraDaRecusa(erro, coleta)!;
+            return (gravacao.Posicoes.PosicaoEnviada(coleta, regra), RecusaEnviada(erro, coleta, regra, gravacao.Posicoes));
+        });
+
+    private static IEnumerable<(int? Posicao, FieldError Recusa)> CitacoesNaoDeclaradas(
+        ConhecimentoDosDados conhecimento, ColetaDoFormulario coleta, GravacaoNoFormulario gravacao)
+    {
+        (int PosicaoEnviada, RegraDoFormulario Regra)[] regras = gravacao.RegrasNaoDeclaradas.Select(termo => (termo.PosicaoEnviada, Regra: RegrasDoFormularioDaConfiguracao.DaRegraNaoDeclarada(termo, coleta))).ToArray();
+        return ConferenciaDasRegrasDosFormularios.DasRegrasForaDaConfiguracao(conhecimento, coleta, gravacao.Momento, [.. regras.Select(par => par.Regra)])
+            .Where(par => !NaoSeJulga(par.Recusa, gravacao, conhecimento.Catalogo.DependenciasDosDerivados))
+            .Select(par => ((int?)regras.First(item => ReferenceEquals(item.Regra, par.Regra)).PosicaoEnviada, par.Recusa));
     }
 
     private static bool NaoSeJulga(FieldError erro, GravacaoNoFormulario gravacao,

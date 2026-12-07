@@ -130,7 +130,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
     {
         ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
         FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, cenario.FaseDaInscricao.Id);
-        Action conferir = () => RegrasDosFormularios.ConferirFormulario(cenario.Processo.Declaracao(), declarado, null, [], null!, PosicoesEnviadas.DasPaginasEnviadas([], PaginasNaoMontadas.Nenhuma), ItensDaCriacao.Nenhum);
+        Action conferir = () => RegrasDosFormularios.ConferirFormulario(cenario.Processo.Declaracao(), declarado, null, new([], []), null!, PosicoesEnviadas.DasPaginasEnviadas([], PaginasNaoMontadas.Nenhuma), ItensDaCriacao.Nenhum);
         conferir.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("catalogo");
     }
 
@@ -142,7 +142,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
         ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
         Guid? fase = faseForaDoCronograma ? Guid.NewGuid() : null;
         FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, fase);
-        IReadOnlyList<FieldError> erros = RegrasDosFormularios.ConferirFormulario(cenario.Processo.Declaracao(), declarado, null, Paginas("INEXISTENTE", true), Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([], PaginasNaoMontadas.Nenhuma), ItensDaCriacao.Nenhum);
+        IReadOnlyList<FieldError> erros = RegrasDosFormularios.ConferirFormulario(cenario.Processo.Declaracao(), declarado, null, new(Paginas("INEXISTENTE", true), []), Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([], PaginasNaoMontadas.Nenhuma), ItensDaCriacao.Nenhum);
         erros.Should().ContainSingle(erro => erro.Error.Code == GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
         erros.Should().NotContain(erro => erro.Error.Code == GrafoFormularioErrorCodes.CitaDadoPosterior);
     }

@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 /// <summary>
 /// As páginas lidas pela forma, sem leitura externa, na posição da entrada (nulo na página recusada), com a
@@ -28,6 +29,10 @@ internal sealed record PaginasDoFormularioLidas(
 
     /// <summary>As páginas por posição para a conferência da estrutura; nulo quando a lista não foi enviada e as regras dela são cortadas.</summary>
     public IReadOnlyList<PaginaDoFormulario?>? ParaAEstrutura => Enviadas ? PorPosicao : null;
+
+    public IReadOnlyList<RegraNaoDeclarada> NaoMontadas { get; init; } = [];
+
+    public PaginasEnviadas? ParaAConferencia => Enviadas ? new(PorPosicao, NaoMontadas) : null;
 
     /// <summary>As páginas que a forma aceitou, sem a posição das recusadas.</summary>
     public IReadOnlyList<PaginaDoFormulario> Montadas => [.. PorPosicao.OfType<PaginaDoFormulario>()];
@@ -61,8 +66,15 @@ internal static class EscritaDasPaginasDoFormulario
         return new PaginasDoFormularioLidas(
             [.. lidas.Select(static l => l.Pagina)],
             [.. lidas.Select(static l => l.Exibicao)],
-            [.. lidas.SelectMany(static l => l.Erros)]);
+            [.. lidas.SelectMany(static l => l.Erros)])
+        { NaoMontadas = NaoMontadas(entradas, lidas) };
     }
+
+    private static IReadOnlyList<RegraNaoDeclarada> NaoMontadas(IReadOnlyList<PaginaDoFormularioInput?> entradas, List<PaginaLida> lidas) =>
+        [.. entradas.Select((entrada, indice) => (entrada, indice))
+            .Where(par => lidas[par.indice].Pagina is null && FormaDaPagina.CodigoTemFormaValida(par.entrada?.Codigo)
+                && par.entrada?.Ordem is not null && lidas[par.indice].Exibicao is not null)
+            .Select(par => RegraNaoDeclarada.DaPagina(par.indice, par.entrada!.Codigo, par.entrada.Ordem!.Value, lidas[par.indice].Exibicao))];
 
     /// <summary>
     /// A página criada pela forma e a exibição lida, que a semântica confere depois contra o catálogo; as recusas saem

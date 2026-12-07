@@ -31,7 +31,7 @@ public sealed class CriacaoDoFormularioComCitacoesTests
         DadoColetado item = Item("CAMPO", 0, dado);
         PosicoesEnviadas posicoes = PosicoesDasPaginas;
         CatalogoDosDadosCitados catalogo = CasosDeCitacaoDosFormularios.Catalogo();
-        FieldError recusa = RegrasDosFormularios.ConferirFormulario(configuracao, declarado, null, paginas, catalogo, posicoes, new([item], new HashSet<string>())).Single();
+        FieldError recusa = RegrasDosFormularios.ConferirFormulario(configuracao, declarado, null, new(paginas, []), catalogo, posicoes, new([item], new HashSet<string>())).Single();
         FieldError esperada = RecusaDaConferencia(configuracao, declarado, paginas, item, catalogo, posicoes);
         recusa.Error.Code.Should().Be(esperada.Error.Code);
         recusa.Error.Message.Should().StartWith(esperada.Error.Message);
@@ -44,7 +44,7 @@ public sealed class CriacaoDoFormularioComCitacoesTests
         FormularioDeclarado declarado = new(CodigoDoFormulario.Criar("NOVO").Value!, null, true);
         PosicoesEnviadas posicoes = PosicoesEnviadas.DasOcorrencias([new("CAMPO", 1, 0)], [], []);
         IReadOnlyList<FieldError> recusas = RegrasDosFormularios.ConferirFormulario(ConfiguracaoDeclaradaDeTeste.Vazia(), declarado, null,
-            FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), CasosDeCitacaoDosFormularios.Catalogo(),
+            new(FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), []), CasosDeCitacaoDosFormularios.Catalogo(),
             posicoes, new([ItemSemCitacao("BASICO"), Item("CAMPO", 1, "INTEGRACAO")], new HashSet<string>()));
 
         recusas.Select(static erro => (erro.Error.Code, erro.Field)).Should().Equal(
@@ -58,7 +58,7 @@ public sealed class CriacaoDoFormularioComCitacoesTests
         FormularioDeclarado declarado = new(CodigoDoFormulario.Criar("NOVO").Value!, null, true);
         DadoColetado item = Item("CAMPO", 0, "INTEGRACAO");
         IReadOnlyList<FieldError> recusas = RegrasDosFormularios.ConferirFormulario(configuracao, declarado, null,
-            FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), CasosDeCitacaoDosFormularios.Catalogo(),
+            new(FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), []), CasosDeCitacaoDosFormularios.Catalogo(),
             PosicoesDasPaginas, new([item], new HashSet<string>()));
         recusas.Should().ContainSingle().Which.Field.Should().BeNull();
     }
@@ -78,7 +78,7 @@ public sealed class CriacaoDoFormularioComCitacoesTests
         DadoColetado item = DadoColetadoDeTeste.Coletando("CAMPO", 0).NaSecao("AUSENTE")
             .ExibidoQuando(ExibicaoDeTeste.Quando("INTEGRACAO", Operador.Igual, true)).Construir();
         IReadOnlyList<FieldError> recusas = RegrasDosFormularios.ConferirFormulario(ConfiguracaoDeclaradaDeTeste.Vazia(),
-            declarado, null, [], CasosDeCitacaoDosFormularios.Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([], PaginasNaoMontadas.Nenhuma), new([item], new HashSet<string>()));
+            declarado, null, new([], []), CasosDeCitacaoDosFormularios.Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([], PaginasNaoMontadas.Nenhuma), new([item], new HashSet<string>()));
         recusas.Select(static r => (r.Field, r.Error.Code)).Should().Equal(
             ("paginas", EstruturaFormularioErrorCodes.BlocoExigidoAusente),
             ("paginas", EstruturaFormularioErrorCodes.ItemForaDeSecao),
@@ -92,7 +92,7 @@ public sealed class CriacaoDoFormularioComCitacoesTests
         PaginaDoFormulario[] paginas = [Secao("A", 0), Secao("B", 1)];
         DadoColetado[] itens = [DadoColetadoDeTeste.Coletando("X", 0).NaSecao("B").Construir(), DadoColetadoDeTeste.Coletando("Y", 1).NaSecao("A").Construir()];
         IReadOnlyList<FieldError> recusas = RegrasDosFormularios.ConferirFormulario(ConfiguracaoDeclaradaDeTeste.Vazia(), declarado, null,
-            paginas, CasosDeCitacaoDosFormularios.Catalogo(), PosicoesDasPaginas, new(itens, new HashSet<string>()));
+            new(paginas, []), CasosDeCitacaoDosFormularios.Catalogo(), PosicoesDasPaginas, new(itens, new HashSet<string>()));
         recusas.Select(static r => (r.Field, r.Error.Code)).Should().Equal(
             ("paginas", EstruturaFormularioErrorCodes.BlocoExigidoAusente), ("paginas", EstruturaFormularioErrorCodes.ItemForaDaOrdemDasSecoes));
     }
@@ -106,7 +106,7 @@ public sealed class CriacaoDoFormularioComCitacoesTests
             DadoColetadoDeTeste.Coletando("Y", 1).NaSecao("AUSENTE").Construir()];
         PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas([new("DADOS", 0, 0)], new PaginasNaoMontadas(["RECUSADA"], false));
         IReadOnlyList<FieldError> recusas = RegrasDosFormularios.ConferirFormulario(ConfiguracaoDeclaradaDeTeste.Vazia(), declarado, null,
-            [Secao("DADOS", 0), null], CasosDeCitacaoDosFormularios.Catalogo(), posicoes, new(itens, new HashSet<string>()));
+            new([Secao("DADOS", 0), null], []), CasosDeCitacaoDosFormularios.Catalogo(), posicoes, new(itens, new HashSet<string>()));
         recusas.Select(static r => (r.Field, r.Error.Code)).Should().Equal(
             ("paginas", EstruturaFormularioErrorCodes.ItemForaDeSecao), (null, GrafoFormularioErrorCodes.CitaDadoDeIntegracao));
     }
@@ -181,7 +181,7 @@ public sealed class CriacaoDoFormularioComCitacoesTests
         IReadOnlyList<PaginaDoFormulario> paginas = [pagina, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)[1]];
         PosicoesEnviadas posicoes = PosicoesDasPaginas;
         IReadOnlyList<FieldError> recusas = RegrasDosFormularios.ConferirFormulario(ConfiguracaoDeclaradaDeTeste.Vazia(), declarado, null,
-            paginas, CasosDeCitacaoDosFormularios.Catalogo(), posicoes, new([Item("CAMPO", 0, "INTEGRACAO")], new HashSet<string>()));
+            new(paginas, []), CasosDeCitacaoDosFormularios.Catalogo(), posicoes, new([Item("CAMPO", 0, "INTEGRACAO")], new HashSet<string>()));
         recusas.Should().Contain(r => r.Error.Code == codigo && r.Field == "paginas[0].exibicao[0][0].dado");
     }
 
@@ -198,7 +198,7 @@ public sealed class CriacaoDoFormularioComCitacoesTests
         DadoColetado item = Item("CAMPO", 0, dado);
         PosicoesEnviadas posicoes = PosicoesDasPaginas;
         CatalogoDosDadosCitados catalogo = CasosDeCitacaoDosFormularios.Catalogo();
-        FieldError gravada = RegrasDosFormularios.ConferirFormulario(antes, declarado, null, paginas, catalogo, posicoes, new([item], new HashSet<string>())).Single();
+        FieldError gravada = RegrasDosFormularios.ConferirFormulario(antes, declarado, null, new(paginas, []), catalogo, posicoes, new([item], new HashSet<string>())).Single();
         FieldError publicada = RecusaDaPublicacao(antes, declarado, paginas, item, catalogo, posicoes);
         gravada.Error.Code.Should().Be(publicada.Error.Code);
         gravada.Error.Message.Should().StartWith(publicada.Error.Message);
@@ -257,7 +257,7 @@ public sealed class CriacaoDoFormularioComCitacoesTests
         FormularioDeclarado declarado = new(CodigoDoFormulario.Criar("NOVO").Value!, null, true);
         PosicoesEnviadas posicoes = PosicoesDasPaginas;
         return RegrasDosFormularios.ConferirFormulario(ConfiguracaoDeclaradaDeTeste.Vazia(), declarado, null,
-            FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), CasosDeCitacaoDosFormularios.Catalogo(), posicoes, new(itens, new HashSet<string>()));
+            new(FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), []), CasosDeCitacaoDosFormularios.Catalogo(), posicoes, new(itens, new HashSet<string>()));
     }
 
     private static FieldError RecusaDaConferencia(ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado,

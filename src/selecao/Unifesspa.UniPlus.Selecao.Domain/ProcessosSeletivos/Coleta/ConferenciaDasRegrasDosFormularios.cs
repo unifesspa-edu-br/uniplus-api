@@ -37,14 +37,14 @@ public static class ConferenciaDasRegrasDosFormularios
         return [.. CausasDoFormulario(conhecimento, coleta, momento, (regra, citacao) => $"{regra.Caminho}.{citacao.Posicao}", null)];
     }
 
-    internal static IReadOnlyList<FieldError> DasRegrasForaDaConfiguracao(
+    internal static IReadOnlyList<(RegraDoFormulario Regra, FieldError Recusa)> DasRegrasForaDaConfiguracao(
         ConhecimentoDosDados conhecimento, ColetaDoFormulario coleta, MomentoDaConferencia momento, IReadOnlyList<RegraDoFormulario> regras)
     {
         HashSet<string> doCiclo = DadosQueAlcancamCiclo(DependenciasParaOCiclo(conhecimento, coleta));
         ContextoDaConferencia? contexto = ContextoDe(conhecimento, coleta, momento, doCiclo);
         return contexto is null ? [] : [.. regras.SelectMany(regra => regra.Citacoes
             .Select(citacao => CausaDaCitacao(contexto, regra, citacao, PosicoesEnviadas.CampoNaEntrada(regra.Caminho, citacao.Posicao)))
-            .OfType<FieldError>())];
+            .OfType<FieldError>().Select(recusa => (regra, recusa)))];
     }
 
     private static IEnumerable<FieldError> CausasDoFormulario(ConhecimentoDosDados conhecimento, ColetaDoFormulario coleta,

@@ -63,12 +63,13 @@ internal static class RegrasDoFormularioDaConfiguracao
             GrafoDoFormulario.PosicaoDaPagina(pagina.ParaGrafo(), coleta.Secoes, coleta.Itens, coleta.Grupos))
         { Identidade = $"a exibição da seção '{pagina.Codigo}'" };
 
-    internal static RegraDoFormulario DoTermoNaoDeclarado(RegrasDoTermoNaoDeclarado termo) =>
+    internal static RegraDoFormulario DaRegraNaoDeclarada(RegraNaoDeclarada regra, ColetaDoFormulario coleta) =>
         new(
-            $"termos[{termo.PosicaoEnviada}]",
-            [.. CitacaoDaRegra.DoPredicado(termo.Exibicao, "exibicao"), .. CitacaoDaRegra.DoPredicado(termo.PredicadoDaObrigatoriedade, "obrigatoriedade.quando")],
+            regra.Pagina is null ? $"termos[{regra.PosicaoEnviada}]" : $"paginas[{regra.PosicaoEnviada}]",
+            [.. CitacaoDaRegra.DoPredicado(regra.Exibicao, "exibicao"), .. CitacaoDaRegra.DoPredicado(regra.PredicadoDaObrigatoriedade, "obrigatoriedade.quando")],
             null,
-            DependenciasDoFormulario.PosicaoDosTermos);
+            regra.Pagina is { } pagina ? GrafoDoFormulario.PosicaoDaPagina(pagina, [.. coleta.Secoes, pagina], coleta.Itens, coleta.Grupos)
+                : DependenciasDoFormulario.PosicaoDosTermos);
 
     private static RegraDoFormulario DoTermo(TermoExigidoFormulario termo, int posicao) =>
         new(
