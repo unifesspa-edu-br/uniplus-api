@@ -37,21 +37,17 @@ internal sealed class SelecaoDosDocumentosDoModelo(
         (codigo, cancellationToken) => cadastros.TiposDeDocumento.ObterVivoPorCodigoAsync(codigo, cancellationToken),
         StringComparer.Ordinal);
 
-    public async Task<Result> CopiarAsync(
+    public async Task<Result<IReadOnlyList<RegraCopiadaDoModelo>>> CopiarAsync(
         ConjuntoDeDocumentosDoModeloInput conjunto, ContextoDoCatalogo catalogo, CancellationToken cancellationToken)
     {
-        if (!conjunto.TodosOsDocumentos().Any())
-        {
-            return Result.Success();
-        }
-
+        if (!conjunto.TodosOsDocumentos().Any()) return Result<IReadOnlyList<RegraCopiadaDoModelo>>.Success([]);
         Result<List<RegraCopiadaDoModelo>> copiadas = await CopiasAsync(conjunto, catalogo, cancellationToken).ConfigureAwait(false);
         return copiadas.IsFailure
-            ? Result.ValidationFailure(copiadas.Errors)
-            : await DefinirAsync(copiadas.Value!, cancellationToken).ConfigureAwait(false);
+            ? Result<IReadOnlyList<RegraCopiadaDoModelo>>.ValidationFailure(copiadas.Errors)
+            : Result<IReadOnlyList<RegraCopiadaDoModelo>>.Success(copiadas.Value!);
     }
 
-    private async Task<Result> DefinirAsync(List<RegraCopiadaDoModelo> copiadas, CancellationToken cancellationToken)
+    public async Task<Result> DefinirAsync(IReadOnlyList<RegraCopiadaDoModelo> copiadas, CancellationToken cancellationToken)
     {
         Result definida = await DefinicaoDosDocumentosExigidos.DefinirAsync(
                 processo, [.. copiadas.Select(static c => c.Regra)], RegrasSemGrupoQueOModeloNaoSubstitui(), cadastros, cancellationToken)

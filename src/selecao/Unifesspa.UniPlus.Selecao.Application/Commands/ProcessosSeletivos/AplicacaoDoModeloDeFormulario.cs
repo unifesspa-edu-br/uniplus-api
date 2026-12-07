@@ -1,17 +1,14 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.Entities;
+using Domain.Services;
 
 using Kernel.Results;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 
-/// <summary>
-/// Aplica o modelo ao processo em memória: planeja a cópia (ver <see cref="PlanejamentoDaAplicacaoDoModelo"/>),
-/// entrega-a ao agregado, que a confere e só então muda o processo, e copia o conjunto padrão de documentos
-/// exigidos. Grava só quando tudo foi aceito.
-/// </summary>
+/// <summary>Planeja e aplica o modelo e seus documentos, gravando somente quando ambos são aceitos.</summary>
 internal sealed class AplicacaoDoModeloDeFormulario(
     ProcessoSeletivo processo,
     FormularioProcesso formulario,
@@ -21,40 +18,46 @@ internal sealed class AplicacaoDoModeloDeFormulario(
 {
     public async Task<Result<AplicacaoDeModeloDto>> AplicarAsync(CancellationToken cancellationToken)
     {
+        ContextoDoCatalogo contexto = await LerContextoAsync(cancellationToken).ConfigureAwait(false);
         Result<PlanoDaAplicacaoDoModelo> plano = await new PlanejamentoDaAplicacaoDoModelo(processo, formulario, modelo, cadastros)
-            .PlanejarAsync(cancellationToken).ConfigureAwait(false);
-        if (plano.IsFailure)
-        {
-            return Result<AplicacaoDeModeloDto>.ValidationFailure(plano.Errors);
-        }
-
+            .PlanejarAsync(contexto, cancellationToken).ConfigureAwait(false);
+        SelecaoDosDocumentosDoModelo selecao = new(processo, formulario.Codigo, cadastros.Documentos);
+        ConjuntoDeDocumentosDoModeloInput conjunto = modelo.Conteudo.ConjuntoDeDocumentos ?? new(null, null);
+        Result<IReadOnlyList<RegraCopiadaDoModelo>> documentos = await selecao.CopiarAsync(conjunto, contexto, cancellationToken).ConfigureAwait(false);
+        if (plano.IsFailure) return Recusar(plano.Errors, documentos.Errors);
         Result aplicada = processo.AplicarModeloDeFormulario(plano.Value!.Copia);
-        return aplicada.IsFailure
-            ? Result<AplicacaoDeModeloDto>.ValidationFailure([.. aplicada.Errors.Select(plano.Value.Indices.RecusaDoAgregado)])
-            : await CopiarDocumentosEGravarAsync(plano.Value, cancellationToken).ConfigureAwait(false);
+        if (aplicada.IsFailure) return Recusar(aplicada.Errors.Select(plano.Value.Indices.RecusaDoAgregado), documentos.Errors);
+        if (documentos.IsFailure) return DescartarERecusar(documentos.Errors);
+        return await DefinirEGravarAsync(plano.Value, documentos.Value!, selecao, conjunto, cancellationToken).ConfigureAwait(false);
     }
 
-    // O conjunto padrão de documentos entra no mesmo estado em memória e na mesma gravação: a recusa de
-    // um documento desfaz a aplicação inteira.
-    private async Task<Result<AplicacaoDeModeloDto>> CopiarDocumentosEGravarAsync(PlanoDaAplicacaoDoModelo plano, CancellationToken cancellationToken)
+    private async Task<Result<AplicacaoDeModeloDto>> DefinirEGravarAsync(PlanoDaAplicacaoDoModelo plano,
+        IReadOnlyList<RegraCopiadaDoModelo> documentos, SelecaoDosDocumentosDoModelo selecao,
+        ConjuntoDeDocumentosDoModeloInput conjunto, CancellationToken cancellationToken)
     {
-        Result documentos = await new SelecaoDosDocumentosDoModelo(processo, formulario.Codigo, cadastros.Documentos)
-            .CopiarAsync(modelo.Conteudo.ConjuntoDeDocumentos ?? new ConjuntoDeDocumentosDoModeloInput(null, null), plano.Catalogo, cancellationToken).ConfigureAwait(false);
-        if (documentos.IsFailure)
-        {
-            return RecusaDosDocumentos(documentos);
-        }
-
+        Result definida = conjunto.TodosOsDocumentos().Any()
+            ? await selecao.DefinirAsync(documentos, cancellationToken).ConfigureAwait(false) : Result.Success();
+        if (definida.IsFailure) return DescartarERecusar(definida.Errors);
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
         return Result<AplicacaoDeModeloDto>.Success(plano.Relatorio.ParaDto(formulario.Codigo));
     }
 
-    // O formulário já mudou em memória, e o Wolverine grava o que estiver rastreado ao fim do handler,
-    // inclusive quando ele devolve falha.
-    private Result<AplicacaoDeModeloDto> RecusaDosDocumentos(Result documentos)
+    private async Task<ContextoDoCatalogo> LerContextoAsync(CancellationToken cancellationToken)
+    {
+        IReadOnlyList<DadoCandidatoView> catalogo = await cadastros.Dados.ListarAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<string, string> descricoes = await DescricoesDasModalidades.LerAsync(cadastros.Modalidades, cancellationToken).ConfigureAwait(false);
+        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, catalogo, descricoes);
+        return processo.DistribuicaoVagas.Count == 0 ? contexto.ComModalidadesSemConferenciaDeValor() : contexto;
+    }
+
+    private static Result<AplicacaoDeModeloDto> Recusar(IEnumerable<FieldError> recusas, IEnumerable<FieldError> documentos) =>
+        Result<AplicacaoDeModeloDto>.ValidationFailure([.. recusas, .. documentos.Select(static e =>
+            PosicaoNoModelo.NoModelo(SelecaoDosDocumentosDoModelo.NoConjuntoDeDocumentos(e)))]);
+
+    // A unidade de trabalho também gravaria as alterações rastreadas após uma resposta de falha.
+    private Result<AplicacaoDeModeloDto> DescartarERecusar(IEnumerable<FieldError> documentos)
     {
         unitOfWork.DescartarAlteracoesNaoSalvas();
-        return Result<AplicacaoDeModeloDto>.ValidationFailure([.. documentos.Errors.Select(static e =>
-            PosicaoNoModelo.NoModelo(SelecaoDosDocumentosDoModelo.NoConjuntoDeDocumentos(e)))]);
+        return Recusar([], documentos);
     }
 }
