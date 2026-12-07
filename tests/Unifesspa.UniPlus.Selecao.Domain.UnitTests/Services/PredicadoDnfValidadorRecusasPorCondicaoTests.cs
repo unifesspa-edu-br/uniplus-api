@@ -58,28 +58,18 @@ public sealed class PredicadoDnfValidadorRecusasPorCondicaoTests
     }
 
     [Fact]
-    public void ValidarComCausa_VariasCondicoesRecusadas_DevolveSomenteAPrimeira()
-    {
-        (Result resultado, string? causa, TipoDeValorEsperado? tipo) = PredicadoDnfValidador.ValidarComCausa(Predicado(), Vocabulario);
-
-        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("[0][1].operador");
-        causa.Should().Be("DADO_BOOLEANO");
-        tipo.Should().BeNull();
-    }
-
-    [Fact]
     public void Validar_UmaCondicaoRecusada_MantemDadosDaRecusa()
     {
         PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas(
             [(0, Condicao("DADO_NUMERICO", Operador.Igual, "\"texto\""))]).Value!;
 
-        (Result resultado, string? causa, TipoDeValorEsperado? tipo) = PredicadoDnfValidador.ValidarComCausa(predicado, Vocabulario);
+        RecusaDaCondicao detalhe = PredicadoDnfValidador.ConferirCondicoes(predicado, Vocabulario).Single();
         FieldError recusa = PredicadoDnfValidador.Validar(predicado, Vocabulario).Errors.Should().ContainSingle().Which;
         recusa.Field.Should().Be("[0][0].valor");
         recusa.Error.Code.Should().Be("PredicadoDnf.ValorIncompativelComTipo");
         recusa.Error.Message.Should().Be("O valor da condição sobre 'DADO_NUMERICO' deve ser um número JSON.");
-        recusa.Should().Be(resultado.Errors.Single());
-        causa.Should().Be("DADO_NUMERICO=\"texto\"");
-        tipo.Should().Be(TipoDeValorEsperado.NumeroInteiro);
+        recusa.Should().Be(detalhe.NoPredicado);
+        detalhe.NaCondicao.Origem.Should().Be("DADO_NUMERICO=\"texto\"");
+        detalhe.TipoEsperado.Should().Be(TipoDeValorEsperado.NumeroInteiro);
     }
 }

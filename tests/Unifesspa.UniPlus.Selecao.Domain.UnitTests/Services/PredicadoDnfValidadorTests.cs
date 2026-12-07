@@ -41,21 +41,19 @@ public sealed class PredicadoDnfValidadorTests
     [InlineData("FAIXA_ETARIA", Operador.Igual, "18.5", TipoDeValorEsperado.NumeroInteiro)]
     [InlineData("COR_RACA", Operador.Igual, "12", TipoDeValorEsperado.Texto)]
     [InlineData("COR_RACA", Operador.AlgumDe, "[12]", TipoDeValorEsperado.ListaDeTextos)]
-    public void ValidarComCausa_ValorInvalido_InformaTipoEsperado(string dado, Operador operador, string valor, TipoDeValorEsperado esperado)
+    public void ConferirCondicoes_ValorInvalido_InformaTipoEsperado(string dado, Operador operador, string valor, TipoDeValorEsperado esperado)
     {
         CondicaoDnf condicao = CondicaoDnf.Criar(dado, operador, Json(valor)).Value!;
-        (Result Resultado, string? Causa, TipoDeValorEsperado? TipoEsperado) resultado = PredicadoDnfValidador.ValidarComCausa(PredicadoDe(condicao), Vocabulario);
-        resultado.Resultado.Error!.Code.Should().Be("PredicadoDnf.ValorIncompativelComTipo");
-        resultado.TipoEsperado.Should().Be(esperado);
+        RecusaDaCondicao recusa = PredicadoDnfValidador.ConferirCondicoes(PredicadoDe(condicao), Vocabulario).Single();
+        recusa.NaCondicao.Error.Code.Should().Be("PredicadoDnf.ValorIncompativelComTipo");
+        recusa.TipoEsperado.Should().Be(esperado);
     }
 
     [Fact]
-    public void ValidarComCausa_ValorValido_NaoInformaTipoEsperado()
+    public void ConferirCondicoes_ValorValido_NaoRetornaRecusa()
     {
         CondicaoDnf condicao = CondicaoDnf.Criar("PCD", Operador.Igual, Json("true")).Value!;
-        (Result Resultado, string? Causa, TipoDeValorEsperado? TipoEsperado) resultado = PredicadoDnfValidador.ValidarComCausa(PredicadoDe(condicao), Vocabulario);
-        resultado.Resultado.IsSuccess.Should().BeTrue();
-        resultado.TipoEsperado.Should().BeNull();
+        PredicadoDnfValidador.ConferirCondicoes(PredicadoDe(condicao), Vocabulario).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "PredicadoDnfValidador_Rejeita_Dado_Desconhecido")]

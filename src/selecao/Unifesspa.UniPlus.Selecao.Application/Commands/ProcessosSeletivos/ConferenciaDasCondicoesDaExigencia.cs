@@ -31,14 +31,17 @@ internal static class ConferenciaDasCondicoesDaExigencia
     public static Result<IReadOnlyList<CondicaoGatilho>> Resolver(
         ItemDocumentoExigidoInput documento, ProcessoSeletivo processo, DadosDoGatilho dados, string? grupoDaRepeticao)
     {
-        Result<IReadOnlyList<CondicaoGatilho>> condicoes = Montar(documento.Condicoes(), dados, UniversoDaRegraDeDocumento(processo, dados, grupoDaRepeticao));
-        if (condicoes.IsFailure || condicoes.Value!.Count == 0)
+        List<(int Posicao, int Clausula, CondicaoDnf Condicao)> linhas = [];
+        List<FieldError> recusas = [];
+        for (int posicao = 0; posicao < documento.Condicoes().Count; posicao++)
         {
-            return condicoes;
+            LerCondicao(documento.Condicoes()[posicao], posicao, linhas, recusas);
         }
 
-        Result conferenciaDaFase = ConferirFaseDoGatilho(condicoes.Value, documento, processo, dados);
-        return conferenciaDaFase.IsFailure ? Result<IReadOnlyList<CondicaoGatilho>>.Failure(conferenciaDaFase.Error!) : condicoes;
+        IReadOnlySet<string> universo = UniversoDaRegraDeDocumento(processo, dados, grupoDaRepeticao);
+        recusas.AddRange(Conferidas(linhas, dados, universo));
+        recusas.AddRange(ConferirFaseDoGatilho(linhas, documento, processo, dados, universo));
+        return recusas.Count > 0 ? Result<IReadOnlyList<CondicaoGatilho>>.ValidationFailure(recusas) : Gatilhos(linhas);
     }
 
     // A regra de documento repetida cita, além dos dados do candidato, os campos do grupo pelo
@@ -47,70 +50,39 @@ internal static class ConferenciaDasCondicoesDaExigencia
     private static HashSet<string> UniversoDaRegraDeDocumento(ProcessoSeletivo processo, DadosDoGatilho dados, string? grupoDaRepeticao) =>
         new(dados.Resolviveis.Concat(RegrasDasExigencias.CamposDoGrupo(processo.Declaracao(), grupoDaRepeticao)), StringComparer.Ordinal);
 
-    private static Result<IReadOnlyList<CondicaoGatilho>> Montar(
-        IReadOnlyList<CondicaoGatilhoInput> declaradas, DadosDoGatilho dados, IReadOnlySet<string> universo)
-    {
-        if (declaradas.Count == 0)
-        {
-            return Result<IReadOnlyList<CondicaoGatilho>>.Success([]);
-        }
-
-        Result<List<(int Clausula, CondicaoDnf Condicao)>> linhas = Linhas(declaradas);
-        return linhas.IsFailure
-            ? Result<IReadOnlyList<CondicaoGatilho>>.ValidationFailure(linhas.Errors)
-            : Conferidas(linhas.Value!, dados, universo);
-    }
-
-    private static Result<IReadOnlyList<CondicaoGatilho>> Conferidas(
-        List<(int Clausula, CondicaoDnf Condicao)> linhas, DadosDoGatilho dados, IReadOnlySet<string> universo)
-    {
-        Result validacao = Validar(linhas, dados, universo);
-        return validacao.IsFailure
-            ? Result<IReadOnlyList<CondicaoGatilho>>.Failure(validacao.Error!)
-            : Gatilhos(linhas);
-    }
-
-    private static Result<List<(int Clausula, CondicaoDnf Condicao)>> Linhas(IReadOnlyList<CondicaoGatilhoInput> declaradas)
-    {
-        List<(int Clausula, CondicaoDnf Condicao)> linhas = [];
-        List<FieldError> recusas = [];
-        for (int i = 0; i < declaradas.Count; i++)
-        {
-            LerCondicao(declaradas[i], i, linhas, recusas);
-        }
-
-        return recusas.Count > 0
-            ? Result<List<(int Clausula, CondicaoDnf Condicao)>>.ValidationFailure(recusas)
-            : Result<List<(int Clausula, CondicaoDnf Condicao)>>.Success(linhas);
-    }
-
-    private static void LerCondicao(
-        CondicaoGatilhoInput declarada, int posicao, List<(int Clausula, CondicaoDnf Condicao)> linhas, List<FieldError> recusas)
-    {
-        Result<CondicaoDnf> condicao = CondicaoDnf.CriarInformada(declarada.Dado, declarada.Operador, InterpretarValor(declarada.Valor));
-        recusas.AddRange(condicao.Errors.Select(recusa => recusa.NoCaminhoDe($"{AplicabilidadeDaExigenciaInput.CaminhoDasCondicoes}[{posicao}]")));
-        if (condicao.IsSuccess && declarada.Clausula is int clausula)
-        {
-            linhas.Add((clausula, condicao.Value!));
-        }
-    }
-
     // O universo de dados que o processo resolve entra aqui, e não nulo: um gatilho que cita dado que o
     // certame não coleta, não deriva e não obtém do candidato nunca se resolve para ninguém, e a exigência
     // ficaria pendente para sempre — pior que recusar, porque parece funcionar.
-    private static Result Validar(
-        List<(int Clausula, CondicaoDnf Condicao)> linhas, DadosDoGatilho dados, IReadOnlySet<string> universo)
+    private static IReadOnlyList<FieldError> Conferidas(
+        List<(int Posicao, int Clausula, CondicaoDnf Condicao)> linhas, DadosDoGatilho dados, IReadOnlySet<string> universo)
     {
-        Result<PredicadoDnf> predicado = PredicadoDnf.CriarDeCondicoesAgrupadas(linhas);
-        return predicado.IsFailure
-            ? Result.Failure(predicado.Error!)
-            : PredicadoDnfValidador.Validar(predicado.Value!, dados.Vocabulario, universo, dados.DominiosDinamicos);
+        var ordenadas = linhas.OrderBy(static linha => linha.Clausula).ToList();
+        Result<PredicadoDnf> predicado = PredicadoDnf.CriarDeCondicoesAgrupadas([.. ordenadas.Select(static linha => (linha.Clausula, linha.Condicao))]);
+        if (predicado.IsFailure) return predicado.Errors;
+        var grupos = ordenadas.GroupBy(static linha => linha.Clausula).ToList();
+        return [.. PredicadoDnfValidador.ConferirCondicoes(predicado.Value!, dados.Vocabulario, universo, dados.DominiosDinamicos)
+            .Select(recusa => (Recusa: recusa, Posicao: grupos[recusa.Clausula].ElementAt(recusa.Condicao).Posicao))
+            .OrderBy(static item => item.Posicao)
+            .Select(static item => item.Recusa.NaCondicao.NoCaminhoDoItem(CaminhoDaCondicao(item.Posicao)))];
     }
 
-    private static Result<IReadOnlyList<CondicaoGatilho>> Gatilhos(List<(int Clausula, CondicaoDnf Condicao)> linhas)
+    private static string CaminhoDaCondicao(int posicao) => $"{AplicabilidadeDaExigenciaInput.CaminhoDasCondicoes}[{posicao}]";
+
+    private static void LerCondicao(
+        CondicaoGatilhoInput declarada, int posicao, List<(int Posicao, int Clausula, CondicaoDnf Condicao)> linhas, List<FieldError> recusas)
+    {
+        Result<CondicaoDnf> condicao = CondicaoDnf.CriarInformada(declarada.Dado, declarada.Operador, InterpretarValor(declarada.Valor));
+        recusas.AddRange(condicao.Errors.Select(recusa => recusa.NoCaminhoDe(CaminhoDaCondicao(posicao))));
+        if (condicao.IsSuccess && declarada.Clausula is int clausula)
+        {
+            linhas.Add((posicao, clausula, condicao.Value!));
+        }
+    }
+
+    private static Result<IReadOnlyList<CondicaoGatilho>> Gatilhos(List<(int Posicao, int Clausula, CondicaoDnf Condicao)> linhas)
     {
         List<CondicaoGatilho> condicoes = [];
-        foreach ((int clausula, CondicaoDnf condicao) in linhas)
+        foreach ((_, int clausula, CondicaoDnf condicao) in linhas)
         {
             Result<CondicaoGatilho> gatilho = CondicaoGatilho.Criar(clausula, condicao.Dado, condicao.Operador, condicao.Valor);
             if (gatilho.IsFailure)
@@ -127,21 +99,18 @@ internal static class ConferenciaDasCondicoesDaExigencia
     // A fase efetiva do dado, e o formulário que a exigência cita, são conferidos por
     // ProcessoSeletivo.RecusaDeFaseDoGatilho. A fase da própria exigência fora do cronograma, e o código do
     // formulário que a fase não responde, são decididos por DefinirDocumentosExigidos; o formulário que falta só é recusado na publicação.
-    private static Result ConferirFaseDoGatilho(
-        IReadOnlyList<CondicaoGatilho> condicoes, ItemDocumentoExigidoInput documento, ProcessoSeletivo processo, DadosDoGatilho dados)
+    private static IReadOnlyList<FieldError> ConferirFaseDoGatilho(
+        List<(int Posicao, int Clausula, CondicaoDnf Condicao)> linhas, ItemDocumentoExigidoInput documento,
+        ProcessoSeletivo processo, DadosDoGatilho dados, IReadOnlySet<string> universo)
     {
-        if (documento.FaseId() is not { } fase)
-        {
-            return Result.Success();
-        }
-
+        if (documento.FaseId() is not { } fase) return [];
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
         CodigoDoFormulario? formulario = EscritaDaExigencia.FormularioDoCodigo(documento.FormularioCodigo());
-        DomainError? recusa = condicoes
-            .Select(c => FaseEfetivaDoDado.RecusaDeFaseDoGatilho(
-                configuracao, c.Dado, fase, formulario, dados.PontoResolucaoPorDado, dados.MembroPorAgregado))
-            .FirstOrDefault(static r => r is not null);
-        return recusa is null ? Result.Success() : Result.Failure(recusa);
+        return [.. linhas.Where(linha => dados.Vocabulario.ContainsKey(linha.Condicao.Dado) && universo.Contains(linha.Condicao.Dado))
+            .Select(linha => (linha.Posicao, Recusa: FaseEfetivaDoDado.RecusaDeFaseDoGatilho(
+                configuracao, linha.Condicao.Dado, fase, formulario, dados.PontoResolucaoPorDado, dados.MembroPorAgregado)))
+            .Where(static item => item.Recusa is not null)
+            .Select(static item => new FieldError($"{CaminhoDaCondicao(item.Posicao)}.dado", item.Recusa!))];
     }
 
     // Texto JSON válido (booleano, número, string entre aspas, array para ALGUM_DE) é interpretado como tal; o

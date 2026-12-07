@@ -204,7 +204,7 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
         Result resultado = await cenario.DefinirAsync(item);
 
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
-            [("regrasDeComprovacao[0].documento.aplicabilidade.condicoes", "DocumentoExigido.GeralComCondicao"), ("regrasDeComprovacao[0].documento", "PredicadoDnf.DadoDesconhecido")]);
+            [("regrasDeComprovacao[0].documento.aplicabilidade.condicoes", "DocumentoExigido.GeralComCondicao"), ("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[0].dado", "PredicadoDnf.DadoDesconhecido")]);
     }
 
     [Fact(DisplayName = "Sem o objeto dos requisitos, os formatos permitidos ausentes são recusados com código")]
