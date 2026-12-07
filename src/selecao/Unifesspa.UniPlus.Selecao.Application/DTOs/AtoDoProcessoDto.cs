@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 
+using System.ComponentModel;
+
 /// <summary>
 /// Documento de um ato do processo, como a consulta administrativa o mostra. Nada aqui endereça o
 /// armazenamento: o arquivo se abre pelo acesso do documento a publicar.
@@ -48,4 +50,11 @@ public sealed record AtoDoProcessoDto(
     Guid? PublicacaoSubstituidaId,
     bool PoliticaDeDivulgacaoConfirmada,
     DocumentoDoAtoDto DocumentoPrincipal,
-    IReadOnlyList<DocumentoDoAtoDto> Anexos);
+    IReadOnlyList<DocumentoDoAtoDto> Anexos)
+{
+    [Description("Correção direta, nula quando não corrigida. Preenchida na lista e na consulta dos atos do processo, não na lista dos documentos previstos no edital. O ato aponta outra publicação da mesma lista.")]
+    public CorrecaoDaPublicacaoDto? CorrigidaPor { get; init; }
+
+    [Description("Substituição por publicação em novo ciclo, nunca errata; nula quando não substituída. Preenchida na lista e na consulta dos atos do processo, não na lista dos documentos previstos no edital. O ato aponta outra publicação da mesma lista.")]
+    public SubstituicaoDaPublicacaoDto? SubstituidaPor { get; init; }
+}

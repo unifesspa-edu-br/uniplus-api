@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Mappings;
 
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Projeção <c>AtoDoProcesso</c> → <c>AtoDoProcessoDto</c>.</summary>
 public static class AtoDoProcessoMapping
@@ -12,22 +13,20 @@ public static class AtoDoProcessoMapping
         ArgumentNullException.ThrowIfNull(ato);
         ArgumentNullException.ThrowIfNull(documentos);
 
-        return new AtoDoProcessoDto(
-            Id: ato.Id,
-            TipoCodigo: ato.TipoCodigo,
-            TipoNome: ato.TipoNome,
-            Numero: ato.Numero,
-            DataDoAto: ato.DataDoAto,
-            PublicadoEm: ato.PublicadoEm,
-            Assinante: ato.Assinante,
-            AtoCorrigidoId: ato.AtoCorrigidoId,
-            MotivoDaCorrecao: ato.MotivoDaCorrecao,
-            CicloDoItem: ato.CicloDoItem,
-            PublicacaoSubstituidaId: ato.PublicacaoSubstituidaId,
-            PoliticaDeDivulgacaoConfirmada: ato.PoliticaDeDivulgacaoConfirmadaEm is not null,
-            DocumentoPrincipal: Documento(ato.Id, documentos, ato.DocumentoPrincipalId, nomeDeExibicao: null),
-            Anexos: Anexos(ato, documentos));
+        return DadosDoAto(ato, documentos);
     }
+
+    internal static AtoDoProcessoDto ComMarcas(AtoDoProcessoDto ato, AtoDivulgado? divulgado) => ato with
+    {
+        CorrigidaPor = MarcasDaPublicacaoMapping.Correcao(divulgado?.CorrigidaPor),
+        SubstituidaPor = MarcasDaPublicacaoMapping.Substituicao(divulgado?.SubstituidaPor),
+    };
+
+    private static AtoDoProcessoDto DadosDoAto(AtoDoProcesso ato, IReadOnlyDictionary<Guid, DocumentoAPublicar> documentos) =>
+        new(ato.Id, ato.TipoCodigo, ato.TipoNome, ato.Numero, ato.DataDoAto, ato.PublicadoEm, ato.Assinante,
+            ato.AtoCorrigidoId, ato.MotivoDaCorrecao, ato.CicloDoItem, ato.PublicacaoSubstituidaId,
+            ato.PoliticaDeDivulgacaoConfirmadaEm is not null,
+            Documento(ato.Id, documentos, ato.DocumentoPrincipalId, nomeDeExibicao: null), Anexos(ato, documentos));
 
     private static List<DocumentoDoAtoDto> Anexos(AtoDoProcesso ato, IReadOnlyDictionary<Guid, DocumentoAPublicar> documentos) =>
         [.. ato.Anexos

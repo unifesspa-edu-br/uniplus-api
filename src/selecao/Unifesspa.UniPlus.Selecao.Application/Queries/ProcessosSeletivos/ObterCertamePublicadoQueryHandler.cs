@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 
+using Unifesspa.UniPlus.Selecao.Application.Mappings;
+
 using Abstractions;
 
 using DivulgacaoProvisoria;
@@ -131,13 +133,20 @@ public static class ObterCertamePublicadoQueryHandler
     {
         if (edital.UrlDownload is null)
         {
-            return new EditalPublicadoCertameDto(edital.AtoId, null, []);
+            return EditalComMarcas(edital, null, []);
         }
 
         return Uri.TryCreate(edital.UrlDownload, UriKind.Absolute, out Uri? url)
-            ? new EditalPublicadoCertameDto(edital.AtoId, url, DocumentosLegiveis(edital))
+            ? EditalComMarcas(edital, url, DocumentosLegiveis(edital))
             : null;
     }
+
+    private static EditalPublicadoCertameDto EditalComMarcas(AtoDivulgado edital, Uri? url, IReadOnlyList<DocumentoDoAtoCertameDto> documentos) =>
+        new(edital.AtoId, url, documentos)
+        {
+            CorrigidaPor = MarcasDaPublicacaoMapping.Correcao(edital.CorrigidaPor),
+            SubstituidaPor = MarcasDaPublicacaoMapping.Substituicao(edital.SubstituidaPor),
+        };
 
     private static CertamePublicadoDto SemEnderecos(CertamePublicadoDto certame) => certame with
     {

@@ -20,21 +20,20 @@ public static class ListarAtosDoProcessoQueryHandler
         IProcessoSeletivoRepository processoSeletivoRepository,
         IAtoDoProcessoRepository atoDoProcessoRepository,
         IDocumentoAPublicarRepository documentoAPublicarRepository,
+        ICertameDivulgadoRepository certameDivulgadoRepository,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(processoSeletivoRepository);
         ArgumentNullException.ThrowIfNull(atoDoProcessoRepository);
         ArgumentNullException.ThrowIfNull(documentoAPublicarRepository);
-        bool existe = await processoSeletivoRepository
-            .ExisteAsync(query.ProcessoSeletivoId, cancellationToken)
-            .ConfigureAwait(false);
-        if (!existe)
+        ArgumentNullException.ThrowIfNull(certameDivulgadoRepository);
+        if (!await processoSeletivoRepository.ExisteAsync(query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false))
         {
             return Result<ListarAtosDoProcessoResult>.Failure(AcessoAoProcesso.NaoEncontrado());
         }
         AtoDoProcessoDto[] itens = await AtosComDocumentosAsync(
-            query.ProcessoSeletivoId, atoDoProcessoRepository, documentoAPublicarRepository, cancellationToken).ConfigureAwait(false);
+            query.ProcessoSeletivoId, atoDoProcessoRepository, documentoAPublicarRepository, certameDivulgadoRepository, cancellationToken).ConfigureAwait(false);
         return Result<ListarAtosDoProcessoResult>.Success(new ListarAtosDoProcessoResult(itens));
     }
 
@@ -46,6 +45,7 @@ public static class ListarAtosDoProcessoQueryHandler
         Guid processoId,
         IAtoDoProcessoRepository atoDoProcessoRepository,
         IDocumentoAPublicarRepository documentoAPublicarRepository,
+        ICertameDivulgadoRepository certameDivulgadoRepository,
         CancellationToken cancellationToken)
     {
         IReadOnlyList<AtoDoProcesso> atos = await atoDoProcessoRepository
@@ -53,7 +53,7 @@ public static class ListarAtosDoProcessoQueryHandler
             .ConfigureAwait(false);
 
         return await ProjecaoDosAtosDoProcesso
-            .ProjetarAsync(processoId, atos, documentoAPublicarRepository, cancellationToken)
+            .ProjetarAsync(processoId, atos, documentoAPublicarRepository, certameDivulgadoRepository, cancellationToken)
             .ConfigureAwait(false);
     }
 }

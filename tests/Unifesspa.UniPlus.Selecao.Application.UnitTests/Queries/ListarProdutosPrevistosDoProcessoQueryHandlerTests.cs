@@ -370,4 +370,21 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
         semVersao.Error!.Code.Should().Be("Snapshot.VigenteAusente");
         inexistente.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
     }
+    [Fact(DisplayName = "Documentos previstos não exibem marcas mesmo quando a divulgação registra correção e substituição")]
+    public async Task Handle_DivulgacaoComMarcas_DocumentosPrevistosNaoExibemMarcas()
+    {
+        (ProdutoDaFase preliminar, _) = Par();
+        Cronograma([Fase("INSCRICAO", 1, preliminar)]);
+        AtoDoProcesso ato = Publicar(Materia, preliminar.Id);
+        CertameDivulgado divulgado = CertameDivulgadoDeTeste.Divulgado(_processoId, CertameDivulgadoDeTeste.Projecao(_processoId));
+        divulgado.AbrirEntradaDoAto(new(ato.Id, 1, "Resultado", null, null, null));
+        divulgado.AbrirEntradaDoAto(new(Guid.CreateVersion7(), null, "Errata", null, ato.Id, null));
+        divulgado.AbrirEntradaDoAto(new(Guid.CreateVersion7(), null, "Resultado", null, null, ato.Id));
+        divulgado.AtosDivulgados.Single(a => a.AtoId == ato.Id).CorrigidaPor.Should().NotBeNull();
+        divulgado.AtosDivulgados.Single(a => a.AtoId == ato.Id).SubstituidaPor.Should().NotBeNull();
+        AtoDoProcessoDto resultado = (await ItemDaFase(preliminar.Id)).Ato!;
+        resultado.CorrigidaPor.Should().BeNull();
+        resultado.SubstituidaPor.Should().BeNull();
+    }
+
 }

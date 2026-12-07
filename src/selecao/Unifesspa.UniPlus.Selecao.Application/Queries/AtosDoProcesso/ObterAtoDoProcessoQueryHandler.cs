@@ -18,12 +18,14 @@ public static class ObterAtoDoProcessoQueryHandler
         IProcessoSeletivoRepository processoSeletivoRepository,
         IAtoDoProcessoRepository atoDoProcessoRepository,
         IDocumentoAPublicarRepository documentoAPublicarRepository,
+        ICertameDivulgadoRepository certameDivulgadoRepository,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(processoSeletivoRepository);
         ArgumentNullException.ThrowIfNull(atoDoProcessoRepository);
         ArgumentNullException.ThrowIfNull(documentoAPublicarRepository);
+        ArgumentNullException.ThrowIfNull(certameDivulgadoRepository);
 
         Result<AtoDoProcesso> ato = await LocalizarAsync(query, processoSeletivoRepository, atoDoProcessoRepository, cancellationToken)
             .ConfigureAwait(false);
@@ -31,7 +33,7 @@ public static class ObterAtoDoProcessoQueryHandler
         return ato.IsFailure
             ? Result<AtoDoProcessoDto>.Failure(ato.Error!)
             : Result<AtoDoProcessoDto>.Success(await ProjecaoDosAtosDoProcesso
-                .ProjetarUmAsync(query.ProcessoSeletivoId, ato.Value!, documentoAPublicarRepository, cancellationToken)
+                .ProjetarUmAsync(query.ProcessoSeletivoId, ato.Value!, documentoAPublicarRepository, certameDivulgadoRepository, cancellationToken)
                 .ConfigureAwait(false));
     }
 

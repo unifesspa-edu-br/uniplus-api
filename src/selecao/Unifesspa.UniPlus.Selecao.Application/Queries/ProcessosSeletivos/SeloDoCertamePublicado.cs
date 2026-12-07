@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 
 using DTOs;
 
@@ -38,7 +39,7 @@ public static class SeloDoCertamePublicado
             ';',
             (certame.EditaisPublicados ?? []).Select(static e => string.Create(
                 CultureInfo.InvariantCulture,
-                $"{e.AtoId:N}={e.UrlDownload?.OriginalString}[{string.Join(',', e.Documentos.Select(static d => $"{d.Papel}:{d.Nome}:{d.TamanhoBytes}:{d.HashSha256}:{d.UrlDownload.OriginalString}"))}]")));
+                $"{e.AtoId:N}={e.UrlDownload?.OriginalString}[{string.Join(',', e.Documentos.Select(static d => $"{d.Papel}:{d.Nome}:{d.TamanhoBytes}:{d.HashSha256}:{d.UrlDownload.OriginalString}"))}]:{JsonSerializer.Serialize(e.CorrigidaPor)}:{JsonSerializer.Serialize(e.SubstituidaPor)}")));
 
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(pares)), 0, 4).ToLowerInvariant();
     }
