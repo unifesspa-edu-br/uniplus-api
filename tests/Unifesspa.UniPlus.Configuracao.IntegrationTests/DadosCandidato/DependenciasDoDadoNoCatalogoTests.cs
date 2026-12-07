@@ -32,14 +32,13 @@ public sealed class DependenciasDoDadoNoCatalogoTests(ConfiguracaoDbFixture fixt
     }
 
     [Fact]
-    public async Task Listar_DadosDaSemente_DevolveAsDependenciasDoSistema()
+    public async Task Listar_DadosCalculadosPeloSistema_DevolveDependenciasDaTabelaDoSistema()
     {
         Dictionary<string, DadoCandidatoView> dados = await DadosDaSementeAsync();
         dados.Keys.Should().Contain(DerivadosDoSistema.Dependencias.Keys);
-        foreach (DadoCandidatoSeedItem item in DadoCandidatoSeed.Itens)
+        foreach (string codigo in DerivadosDoSistema.Dependencias.Keys)
         {
-            dados.Should().ContainKey(item.Codigo);
-            dados[item.Codigo].Dependencias.Should().Equal(DerivadosDoSistema.Dependencias.GetValueOrDefault(item.Codigo) ?? []);
+            dados[codigo].Dependencias.Should().Equal(DerivadosDoSistema.Dependencias[codigo]);
         }
     }
 

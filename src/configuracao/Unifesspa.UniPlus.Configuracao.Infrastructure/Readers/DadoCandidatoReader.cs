@@ -173,7 +173,7 @@ internal sealed class DadoCandidatoReader : IDadoCandidatoReader, IDadoCandidato
             f.Ativo, CodigoComRotulo<ClassificacaoDeProtecao>.De(f.ClassificacaoProtecao), CodigoComRotulo<HipoteseLegalTratamento>.De(f.HipoteseLegal), f.FinalidadeTratamento,
             f.Aprovacao.EstaAprovada, f.Formato is { } formato ? CodigoComRotulo<FormatoTexto>.De(formato) : null,
             CodigoComRotulo<EscopoDado>.De(f.Escopo), f.ComponenteExibicao is { } componente ? CodigoComRotulo<ComponenteDeExibicao>.De(componente) : null)
-        { Dependencias = f.Dependencias };
+        { Dependencias = [.. lidos.Calculados.Buscar(f.Codigo)?.Dependencias ?? []] };
     }
 
     private static IReadOnlyList<DadoValorDominioViewItem>? ValoresDoDado(DadoCandidato f, DadosLidos lidos) =>
@@ -193,7 +193,10 @@ internal sealed class DadoCandidatoReader : IDadoCandidatoReader, IDadoCandidato
     private sealed record DadosLidos(
         IReadOnlyList<DadoCandidato> Dados,
         IReadOnlyDictionary<string, DadoCandidato> PorCodigo,
-        IReadOnlyList<DadoValorDominioViewItem>? TiposDeficiencia);
+        IReadOnlyList<DadoValorDominioViewItem>? TiposDeficiencia)
+    {
+        public DadosCalculadosDoCatalogo Calculados { get; } = DadosCalculadosDoCatalogo.De(Dados);
+    }
 
     private sealed record TipoDoCadastro(CodigoTipoDeficiencia Codigo, string Nome, bool Removido, DateTimeOffset? RemovidoEm);
 }

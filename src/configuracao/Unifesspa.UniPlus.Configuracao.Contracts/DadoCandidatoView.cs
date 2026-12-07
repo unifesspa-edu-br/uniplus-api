@@ -90,9 +90,9 @@ public sealed record DadoCandidatoView(
     CodigoComRotulo<ComponenteDeExibicao>? ComponenteExibicao = null)
 {
     /// <summary>
-    /// Os códigos dos dados de que o cálculo do dado depende diretamente, na tabela de dados calculados pelo
-    /// sistema, a mesma da conferência de ordem das citações do grupo. Lista vazia, nunca nula, no dado coletado,
-    /// no calculado sem dependência, no agregado sobre grupo e no derivado por regra.
+    /// Os códigos dos dados citados diretamente pelo cálculo do dado: no calculado por regra, os dados que as
+    /// regras padrão citam; no calculado pelo sistema, os da tabela do sistema; no resumo de grupo, o campo
+    /// resumido. Lista vazia, nunca nula, no dado coletado e no calculado sem dependência.
     /// </summary>
     public required IReadOnlyList<string> Dependencias { get; init; }
     public CodigoComRotulo<EscopoDado> Escopo { get; init; } = Escopo ?? CodigoComRotulo<EscopoDado>.De(EscopoDado.Candidato);
