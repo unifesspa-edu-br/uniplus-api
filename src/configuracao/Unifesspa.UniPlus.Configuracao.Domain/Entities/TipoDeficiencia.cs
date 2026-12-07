@@ -40,9 +40,10 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </remarks>
 public sealed class TipoDeficiencia : SoftDeletableEntity, IAuditableEntity
 {
-    private const int NomeMinLength = 2;
-    private const int NomeMaxLength = TamanhosMaximosDoAtendimento.NomeDoTipoDeDeficiencia;
-    private const int DescricaoMaxLength = 1000;
+    private static readonly CampoTextual CampoNome = CamposDoCadastroDeAtendimento.Nome(
+        "Nome do tipo de deficiência", TamanhosMaximosDoAtendimento.NomeDoTipoDeDeficiencia, TipoDeficienciaErrorCodes.NomeTamanho);
+    private static readonly CampoTextual CampoDescricao = CamposDoCadastroDeAtendimento.Descricao(
+        "Descrição do tipo de deficiência", TipoDeficienciaErrorCodes.DescricaoTamanho);
 
     public CodigoTipoDeficiencia Codigo { get; private set; } = null!;
     public string Nome { get; private set; } = string.Empty;
@@ -67,66 +68,22 @@ public sealed class TipoDeficiencia : SoftDeletableEntity, IAuditableEntity
         string? codigo, string? nome, string? descricao)
     {
         List<FieldError> erros = [];
-
-        CodigoTipoDeficiencia? codigoValidado = null;
         Result<CodigoTipoDeficiencia> codigoResult = CodigoTipoDeficiencia.Criar(codigo);
         if (codigoResult.IsFailure)
         {
             erros.Add(new("codigo", codigoResult.Error!));
         }
-        else
-        {
-            codigoValidado = codigoResult.Value;
-        }
 
-        string? nomeNormalizado = null;
-        if (string.IsNullOrWhiteSpace(nome))
-        {
-            erros.Add(new("nome", new DomainError(
-                TipoDeficienciaErrorCodes.NomeObrigatorio, "Nome do tipo de deficiência é obrigatório.")));
-        }
-        else
-        {
-            nomeNormalizado = nome.Trim();
-            if (nomeNormalizado.Length is < NomeMinLength or > NomeMaxLength)
-            {
-                erros.Add(new("nome", new DomainError(
-                    TipoDeficienciaErrorCodes.NomeTamanho,
-                    $"Nome do tipo de deficiência deve ter entre {NomeMinLength} e {NomeMaxLength} caracteres.")));
-                nomeNormalizado = null;
-            }
-        }
-
-        string? descricaoNormalizada = null;
-        if (string.IsNullOrWhiteSpace(descricao))
-        {
-            erros.Add(new("descricao", new DomainError(
-                TipoDeficienciaErrorCodes.DescricaoObrigatoria, "Descrição do tipo de deficiência é obrigatória.")));
-        }
-        else
-        {
-            descricaoNormalizada = descricao.Trim();
-            if (descricaoNormalizada.Length > DescricaoMaxLength)
-            {
-                erros.Add(new("descricao", new DomainError(
-                    TipoDeficienciaErrorCodes.DescricaoTamanho,
-                    $"Descrição do tipo de deficiência deve ter no máximo {DescricaoMaxLength} caracteres.")));
-                descricaoNormalizada = null;
-            }
-        }
-
-        if (erros.Count > 0)
-        {
-            return Result<(CodigoTipoDeficiencia, string, string)>.ValidationFailure(erros);
-        }
-
-        return Result<(CodigoTipoDeficiencia, string, string)>.Success(
-            (codigoValidado!, nomeNormalizado!, descricaoNormalizada!));
+        string? nomeNormalizado = CampoNome.Obrigatorio(nome, "nome", TipoDeficienciaErrorCodes.NomeObrigatorio, erros);
+        string? descricaoNormalizada = CampoDescricao.Obrigatorio(descricao, "descricao", TipoDeficienciaErrorCodes.DescricaoObrigatoria, erros);
+        return erros.Count > 0
+            ? Result<(CodigoTipoDeficiencia, string, string)>.ValidationFailure(erros)
+            : Result<(CodigoTipoDeficiencia, string, string)>.Success((codigoResult.Value!, nomeNormalizado!, descricaoNormalizada!));
     }
 
     /// <summary>
     /// Cria um novo TipoDeficiencia. Revalida código, nome e descrição, acumulando
-    /// toda violação no mesmo lote. A unicidade de <paramref name="codigo"/> e de
+    /// toda violação na mesma resposta. A unicidade de <paramref name="codigo"/> e de
     /// <paramref name="nome"/> entre tipos vivos é responsabilidade do handler.
     /// </summary>
     public static Result<TipoDeficiencia> Criar(
@@ -148,8 +105,8 @@ public sealed class TipoDeficiencia : SoftDeletableEntity, IAuditableEntity
     /// <summary>
     /// Atualiza os atributos do TipoDeficiencia. <c>Codigo</c> e <c>Nome</c> são
     /// editáveis; a unicidade de cada um (quando muda) é responsabilidade do
-    /// handler. Revalida código, nome e descrição, acumulando toda violação no
-    /// mesmo lote.
+    /// handler. Revalida código, nome e descrição, acumulando toda violação na
+    /// mesma resposta.
     /// </summary>
     public Result Atualizar(string? codigo, string? nome, string? descricao, bool? permanente = null)
     {

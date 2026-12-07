@@ -11,4 +11,7 @@ internal enum FormaDoTexto
 
     /// <summary>Texto livre colado de outro documento: recusa só o caractere nulo.</summary>
     Livre = 2,
+
+    /// <summary>Texto aparado e medido sem alterar os caracteres digitados.</summary>
+    ComoDigitado = 3,
 }

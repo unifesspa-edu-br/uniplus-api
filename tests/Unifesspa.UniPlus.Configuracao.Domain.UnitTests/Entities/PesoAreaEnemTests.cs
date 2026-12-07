@@ -11,8 +11,8 @@ using static Unifesspa.UniPlus.Configuracao.Domain.UnitTests.Entities.PesoAreaEn
 
 public sealed class PesoAreaEnemTests
 {
-    [Fact(DisplayName = "As cinco áreas têm o código e o rótulo oficial da Resolução nº 805/2024/Consepe, na ordem canônica")]
-    public void Areas_CodigoERotuloNaOrdemCanonica()
+    [Fact(DisplayName = "As cinco áreas têm o código e o rótulo oficial da Resolução nº 805/2024/Consepe, na ordem padrão")]
+    public void Areas_CodigoERotuloNaOrdemPadrao()
     {
         PesoAreaEnem.Areas.Should().Equal(
             new AreaEnemDescrita("REDACAO", "Redação"),
@@ -40,8 +40,8 @@ public sealed class PesoAreaEnemTests
             ("MATEMATICA", "Matemática e suas Tecnologias", 1.50m, (decimal?)null));
     }
 
-    [Fact(DisplayName = "As áreas saem na ordem canônica mesmo quando chegam em outra ordem")]
-    public void Criar_AreasForaDeOrdem_SaemNaOrdemCanonica()
+    [Fact(DisplayName = "As áreas saem na ordem padrão mesmo quando chegam em outra ordem")]
+    public void Criar_AreasForaDeOrdem_SaemNaOrdemPadrao()
     {
         List<AreaInformada> areas = AreasValidas();
         areas.Reverse();
@@ -117,7 +117,7 @@ public sealed class PesoAreaEnemTests
         PesoAreaEnem peso = Criar(resolucao: $" {decomposta} ").Value!;
 
         peso.Resolucao.Should().Be("Resolução 805/2024".Normalize(System.Text.NormalizationForm.FormC),
-            "o processo seletivo congela a resolução pelo valor, e o envelope canônico a emite em NFC");
+            "o processo seletivo congela a resolução pelo valor, e o documento publicado a emite em NFC");
     }
 
     [Fact(DisplayName = "Criar mede a base legal depois do NFC, que pode alongar o texto")]
@@ -177,4 +177,15 @@ public sealed class PesoAreaEnemTests
     [InlineData("Resolução com quarenta e um caracteres ..", null)]
     public void NormalizarResolucao_DevolveAFormaGravada(string? resolucao, string? esperada) =>
         PesoAreaEnem.NormalizarResolucao(resolucao).Should().Be(esperada);
+    [Fact]
+    public void Criar_TodosOsCamposInvalidos_AcumulaNaOrdem()
+    {
+        Result<PesoAreaEnem> resultado = PesoAreaEnem.Criar(null, null, [], null);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("resolucao", PesoAreaEnemErrorCodes.ResolucaoObrigatoria),
+            ("grupoCurso", PesoAreaEnemErrorCodes.GrupoCursoInvalido),
+            ("areas", PesoAreaEnemErrorCodes.AreaFaltando),
+            ("baseLegal", PesoAreaEnemErrorCodes.BaseLegalObrigatoria));
+    }
 }

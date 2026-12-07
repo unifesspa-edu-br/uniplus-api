@@ -32,9 +32,10 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </remarks>
 public sealed class RecursoAcessibilidade : SoftDeletableEntity, IAuditableEntity
 {
-    private const int NomeMinLength = 2;
-    private const int NomeMaxLength = TamanhosMaximosDoAtendimento.NomeDoRecurso;
-    private const int DescricaoMaxLength = 1000;
+    private static readonly CampoTextual CampoNome = CamposDoCadastroDeAtendimento.Nome(
+        "Nome do recurso de acessibilidade", TamanhosMaximosDoAtendimento.NomeDoRecurso, RecursoAcessibilidadeErrorCodes.NomeTamanho);
+    private static readonly CampoTextual CampoDescricao = CamposDoCadastroDeAtendimento.Descricao(
+        "Descrição do recurso de acessibilidade", RecursoAcessibilidadeErrorCodes.DescricaoTamanho);
 
     public CodigoRecursoAcessibilidade Codigo { get; private set; } = null!;
     public string Nome { get; private set; } = string.Empty;
@@ -58,58 +59,22 @@ public sealed class RecursoAcessibilidade : SoftDeletableEntity, IAuditableEntit
         string? codigo, string? nome, string? descricao)
     {
         List<FieldError> erros = [];
-
-        CodigoRecursoAcessibilidade? codigoValidado = null;
         Result<CodigoRecursoAcessibilidade> codigoResult = CodigoRecursoAcessibilidade.Criar(codigo);
         if (codigoResult.IsFailure)
         {
             erros.Add(new("codigo", codigoResult.Error!));
         }
-        else
-        {
-            codigoValidado = codigoResult.Value;
-        }
 
-        string? nomeNormalizado = null;
-        if (string.IsNullOrWhiteSpace(nome))
-        {
-            erros.Add(new("nome", new DomainError(
-                RecursoAcessibilidadeErrorCodes.NomeObrigatorio,
-                "Nome do recurso de acessibilidade é obrigatório.")));
-        }
-        else
-        {
-            nomeNormalizado = nome.Trim();
-            if (nomeNormalizado.Length is < NomeMinLength or > NomeMaxLength)
-            {
-                erros.Add(new("nome", new DomainError(
-                    RecursoAcessibilidadeErrorCodes.NomeTamanho,
-                    $"Nome do recurso de acessibilidade deve ter entre {NomeMinLength} e {NomeMaxLength} caracteres.")));
-                nomeNormalizado = null;
-            }
-        }
-
-        string? descricaoNormalizada = NormalizarOpcional(descricao);
-        if (descricaoNormalizada is not null && descricaoNormalizada.Length > DescricaoMaxLength)
-        {
-            erros.Add(new("descricao", new DomainError(
-                RecursoAcessibilidadeErrorCodes.DescricaoTamanho,
-                $"Descrição do recurso de acessibilidade deve ter no máximo {DescricaoMaxLength} caracteres.")));
-            descricaoNormalizada = null;
-        }
-
-        if (erros.Count > 0)
-        {
-            return Result<(CodigoRecursoAcessibilidade, string, string?)>.ValidationFailure(erros);
-        }
-
-        return Result<(CodigoRecursoAcessibilidade, string, string?)>.Success(
-            (codigoValidado!, nomeNormalizado!, descricaoNormalizada));
+        string? nomeNormalizado = CampoNome.Obrigatorio(nome, "nome", RecursoAcessibilidadeErrorCodes.NomeObrigatorio, erros);
+        string? descricaoNormalizada = CampoDescricao.Opcional(descricao, "descricao", erros);
+        return erros.Count > 0
+            ? Result<(CodigoRecursoAcessibilidade, string, string?)>.ValidationFailure(erros)
+            : Result<(CodigoRecursoAcessibilidade, string, string?)>.Success((codigoResult.Value!, nomeNormalizado!, descricaoNormalizada));
     }
 
     /// <summary>
     /// Cria um novo RecursoAcessibilidade. Revalida código, nome e descrição,
-    /// acumulando toda violação no mesmo lote. A unicidade de <paramref name="codigo"/>
+    /// acumulando toda violação na mesma resposta. A unicidade de <paramref name="codigo"/>
     /// e de <paramref name="nome"/> entre recursos vivos é responsabilidade do handler.
     /// </summary>
     public static Result<RecursoAcessibilidade> Criar(string? codigo, string? nome, string? descricao)
@@ -130,7 +95,7 @@ public sealed class RecursoAcessibilidade : SoftDeletableEntity, IAuditableEntit
     /// <summary>
     /// Atualiza os atributos do RecursoAcessibilidade. <c>Codigo</c> e <c>Nome</c> são
     /// editáveis; a unicidade de cada um (quando muda) é responsabilidade do handler.
-    /// Revalida código, nome e descrição, acumulando toda violação no mesmo lote.
+    /// Revalida código, nome e descrição, acumulando toda violação na mesma resposta.
     /// </summary>
     public Result Atualizar(string? codigo, string? nome, string? descricao)
     {
@@ -152,7 +117,4 @@ public sealed class RecursoAcessibilidade : SoftDeletableEntity, IAuditableEntit
         Nome = nome;
         Descricao = descricao;
     }
-
-    private static string? NormalizarOpcional(string? valor) =>
-        string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
 }

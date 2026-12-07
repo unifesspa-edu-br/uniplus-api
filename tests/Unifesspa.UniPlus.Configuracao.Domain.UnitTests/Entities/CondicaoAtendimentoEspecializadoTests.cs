@@ -210,4 +210,14 @@ public sealed class CondicaoAtendimentoEspecializadoTests
 
         resultado.IsSuccess.Should().BeTrue();
     }
+    [Fact]
+    public void Criar_NomeDecomposto_PreservaTextoDigitado()
+    {
+        const string nome = "Cafe\u0301";
+
+        Result<CondicaoAtendimentoEspecializado> resultado = CondicaoAtendimentoEspecializado.Criar("CODIGO", nome, null);
+
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.Nome.Should().Be(nome);
+    }
 }
