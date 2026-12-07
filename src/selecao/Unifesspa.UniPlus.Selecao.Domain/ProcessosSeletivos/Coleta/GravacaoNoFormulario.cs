@@ -20,7 +20,7 @@ internal sealed record GravacaoNoFormulario
     internal FormularioProcesso Conteudo { get; }
     internal MomentoDaConferencia Momento { get; }
     internal PosicoesEnviadas Posicoes { get; }
-    internal IReadOnlyList<RegrasDoTermoNaoDeclarado> TermosNaoDeclarados { get; init; } = [];
+    internal IReadOnlyList<RegraNaoDeclarada> RegrasNaoDeclaradas { get; init; } = [];
     internal IReadOnlySet<string> DadosNaoJulgados { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
     internal static GravacaoNoFormulario DaCriacao(FormularioProcesso formulario, PosicoesEnviadas posicoes) =>

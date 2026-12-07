@@ -66,10 +66,10 @@ internal static class EscritaDosTermos
             ? new TermoDeclarado(termo.Entrada.Codigo, ordem, regras.Exibicao, regras.Obrigatoriedade)
             : null)];
 
-    public static IReadOnlyList<RegrasDoTermoNaoDeclarado> NaoDeclarados(TermosLidos lidos) =>
+    public static IReadOnlyList<RegraNaoDeclarada> NaoDeclarados(TermosLidos lidos) =>
         [.. lidos.Itens.Select((termo, indice) => (termo, indice))
             .Where(static item => item.termo is not null && (!item.termo.CodigoAceito || item.termo.Entrada.Ordem is null || item.termo.Regras.Completas is null))
-            .Select(static item => new RegrasDoTermoNaoDeclarado(item.indice, item.termo!.Regras!.Exibicao, item.termo.Regras.PredicadoDaObrigatoriedade))];
+            .Select(static item => RegraNaoDeclarada.DoTermo(item.indice, item.termo!.Regras!.Exibicao, item.termo.Regras.PredicadoDaObrigatoriedade))];
 
     public static (List<TermoExigidoFormulario> Termos, List<FieldError> Erros) Resolver(
         TermosLidos lidos,

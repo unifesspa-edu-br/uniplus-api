@@ -142,7 +142,7 @@ public static class DefinirFormularioCommandHandler
     {
         return RegrasDosFormularios
             .ConferirFormulario(
-                processo.Declaracao(), declarado, command.Titulo, lido.Paginas.Lidas.ParaAEstrutura, lido.Catalogo, lido.Paginas.Posicoes, new(lido.ItensDaCriacao ?? [], lido.DadosRecusados));
+                processo.Declaracao(), declarado, command.Titulo, lido.Paginas.Lidas.ParaAConferencia, lido.Catalogo, lido.Paginas.Posicoes, new(lido.ItensDaCriacao ?? [], lido.DadosRecusados));
     }
 
     private static Result Gravar(DefinirFormularioCommand command, FormularioDeclarado declarado, ProcessoSeletivo processo, FormularioLido lido)

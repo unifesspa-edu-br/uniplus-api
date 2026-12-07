@@ -153,5 +153,5 @@ public static class DefinirTermosDoFormularioCommandHandler
     }
 
     /// <summary>Os termos resolvidos contra o catálogo, o contexto que os conferiu e as recusas de toda a leitura.</summary>
-    private sealed record TermosResolvidosNoCatalogo(ContextoDoCatalogo Contexto, List<TermoExigidoFormulario> Termos, IReadOnlyList<TermoDeclarado> Declarados, PosicoesEnviadas Posicoes, List<FieldError> Erros, IReadOnlyList<FieldError> Vinculos, IReadOnlyList<RegrasDoTermoNaoDeclarado> NaoDeclarados);
+    private sealed record TermosResolvidosNoCatalogo(ContextoDoCatalogo Contexto, List<TermoExigidoFormulario> Termos, IReadOnlyList<TermoDeclarado> Declarados, PosicoesEnviadas Posicoes, List<FieldError> Erros, IReadOnlyList<FieldError> Vinculos, IReadOnlyList<RegraNaoDeclarada> NaoDeclarados);
 }
