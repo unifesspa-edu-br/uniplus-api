@@ -15,14 +15,25 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Serializacao;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
-/// <summary>Os termos lidos pela forma, sem leitura externa: a exibição e a obrigatoriedade de cada termo cuja forma foi aceita.</summary>
+internal sealed record TermoLido(
+    TermoExigidoInput Entrada,
+    ExibicaoEObrigatoriedade? Regras,
+    IReadOnlyList<FieldError> RecusasDaForma)
+{
+    public bool CodigoAceito => RecusasDaForma.All(static recusa => recusa.Field != "codigo");
+    public bool FormaAceita => RecusasDaForma.Count == 0;
+}
+
+/// <summary>Os termos e suas recusas lidos sem consulta externa.</summary>
 internal sealed record TermosLidos(
     IReadOnlyList<TermoExigidoInput?> Entradas,
-    IReadOnlyList<ExibicaoEObrigatoriedade?> Regras,
+    IReadOnlyList<TermoLido?> Itens,
     IReadOnlyList<FieldError> Erros)
 {
+    public IReadOnlyList<ExibicaoEObrigatoriedade?> Regras => [.. Itens.Select(static termo => termo?.Regras)];
+
     public IReadOnlyList<VinculosDoCampo> VinculosPorTermo() =>
-        [.. Regras.Select((regras, indice) => (regras, indice)).Where(static item => item.regras is not null)
+        [.. Itens.Select((termo, indice) => (regras: termo?.Regras, indice)).Where(static item => item.regras is not null)
             .Select(static item => new VinculosDoCampo($"termos[{item.indice}].{TermoExigidoInput.CaminhoDasRegras}",
                 VinculosDeDados.De([], item.regras!.Condicoes.Select(static condicao => (condicao.Dado, condicao.Valor)))))];
 }
@@ -41,20 +52,19 @@ internal static class EscritaDosTermos
     {
         ArgumentNullException.ThrowIfNull(entradas);
         List<FieldError> erros = [];
-        List<ExibicaoEObrigatoriedade?> regras = [];
+        List<TermoLido?> itens = [];
         for (int i = 0; i < entradas.Count; i++)
         {
-            int recusasAntes = erros.Count;
-            ExibicaoEObrigatoriedade? lidas = LerForma(entradas[i], $"termos[{i}]", erros);
-            regras.Add(erros.Count == recusasAntes ? lidas : null);
+            itens.Add(LerForma(entradas[i], $"termos[{i}]", erros));
         }
 
-        return new TermosLidos(entradas, regras, erros);
+        return new TermosLidos(entradas, itens, erros);
     }
 
     public static IReadOnlyList<TermoDeclarado?> DeclaradosComLacunas(TermosLidos lidos) =>
-        [.. lidos.Regras.Select((regras, i) => regras is null ? null :
-            new TermoDeclarado(lidos.Entradas[i]!.Codigo, lidos.Entradas[i]!.Ordem!.Value, regras.Exibicao, regras.Obrigatoriedade))];
+        [.. lidos.Itens.Select(static termo => termo is { CodigoAceito: true, Entrada.Ordem: { } ordem, Regras: { } regras }
+            ? new TermoDeclarado(termo.Entrada.Codigo, ordem, regras.Exibicao, regras.Obrigatoriedade)
+            : null)];
 
     public static (List<TermoExigidoFormulario> Termos, List<FieldError> Erros) Resolver(
         TermosLidos lidos,
@@ -66,9 +76,9 @@ internal static class EscritaDosTermos
         ArgumentNullException.ThrowIfNull(versoes);
         List<(TermoExigidoFormulario? Termo, List<FieldError> Erros)> resolvidos =
         [
-            .. lidos.Regras.Select((regras, i) => regras is null
+            .. lidos.Itens.Select((termo, i) => termo?.Regras is not { } regras
                 ? (null, [])
-                : ResolverTermo(lidos.Entradas[i]!, regras, $"termos[{i}]", contexto, versoes)),
+                : ResolverTermo(termo, regras, $"termos[{i}]", contexto, versoes)),
         ];
         return (
             [.. resolvidos.Select(static r => r.Termo).OfType<TermoExigidoFormulario>()],
@@ -83,12 +93,13 @@ internal static class EscritaDosTermos
     /// é criado com a versão que o catálogo tem.
     /// </summary>
     private static (TermoExigidoFormulario? Termo, List<FieldError> Erros) ResolverTermo(
-        TermoExigidoInput entrada,
+        TermoLido termoLido,
         ExibicaoEObrigatoriedade regras,
         string campo,
         ContextoDoCatalogo contexto,
         IReadOnlyDictionary<Guid, VersaoTermoConsentimentoView> versoes)
     {
+        TermoExigidoInput entrada = termoLido.Entrada;
         List<FieldError> erros = [.. ConferirCondicoes(regras, $"{campo}.{TermoExigidoInput.CaminhoDasRegras}", contexto)];
         if (VersaoEscolhida(entrada.Termo, versoes) is not { } versao)
         {
@@ -96,6 +107,7 @@ internal static class EscritaDosTermos
             return (null, erros);
         }
 
+        if (!termoLido.FormaAceita) return (null, erros);
         Result<TermoExigidoFormulario> termo = TermoExigidoFormulario.Criar(entrada.Codigo, entrada.Ordem, versao, regras.Exibicao, regras.Obrigatoriedade);
         erros.AddRange(termo.Errors.Select(erro => erro.NoCaminhoDe(campo)));
         return (termo.IsSuccess ? termo.Value : null, erros);
@@ -118,9 +130,9 @@ internal static class EscritaDosTermos
 
     /// <summary>
     /// A forma do termo sem leitura externa: código, ordem, exibição e obrigatoriedade coerente — só
-    /// <c>QUANDO</c> tem predicado, e ele o tem sempre. Nula quando o termo ou a obrigatoriedade foi recusada.
+    /// <c>QUANDO</c> tem predicado, e ele o tem sempre. A leitura é nula quando o termo vem nulo.
     /// </summary>
-    private static ExibicaoEObrigatoriedade? LerForma(TermoExigidoInput? entrada, string campo, List<FieldError> erros)
+    private static TermoLido? LerForma(TermoExigidoInput? entrada, string campo, List<FieldError> erros)
     {
         if (entrada is null)
         {
@@ -128,8 +140,11 @@ internal static class EscritaDosTermos
             return null;
         }
 
-        erros.AddRange(FormaDoTermo.ValidarFormaBasica(entrada.Codigo, entrada.Ordem).Select(erro => erro.NoCaminhoDe(campo)));
-        return LerRegras(entrada.Regras, $"{campo}.{TermoExigidoInput.CaminhoDasRegras}", erros);
+        List<FieldError> recusasDaForma = FormaDoTermo.ValidarFormaBasica(entrada.Codigo, entrada.Ordem);
+        erros.AddRange(recusasDaForma.Select(erro => erro.NoCaminhoDe(campo)));
+        int recusasAntes = erros.Count;
+        ExibicaoEObrigatoriedade? regras = LerRegras(entrada.Regras, $"{campo}.{TermoExigidoInput.CaminhoDasRegras}", erros);
+        return new TermoLido(entrada, erros.Count == recusasAntes ? regras : null, recusasDaForma);
     }
 
     private static ExibicaoEObrigatoriedade? LerRegras(ExibicaoEObrigatoriedadeInput? entrada, string campo, List<FieldError> erros)

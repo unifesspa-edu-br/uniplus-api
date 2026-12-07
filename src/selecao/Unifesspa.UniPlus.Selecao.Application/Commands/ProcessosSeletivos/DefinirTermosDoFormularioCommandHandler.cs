@@ -117,14 +117,17 @@ public static class DefinirTermosDoFormularioCommandHandler
     private static Result ConferirRecusas(DefinirTermosDoFormularioCommand command, ProcessoSeletivo processo, TermosResolvidosNoCatalogo resolvidos)
     {
         Result<CodigoDoFormulario> codigo = FormularioDoCaminho(command.FormularioCodigo, processo);
-        if (codigo.IsFailure) return Result.ValidationFailure([.. resolvidos.Erros, .. resolvidos.Vinculos, .. codigo.Errors]);
+        List<FieldError> leitura = [.. resolvidos.Erros.Where(static erro => !RecusaDeUnicidade(erro))];
+        List<FieldError> unicidade = [.. resolvidos.Erros.Where(RecusaDeUnicidade)];
+        if (codigo.IsFailure) return Result.ValidationFailure([.. leitura, .. resolvidos.Vinculos, .. unicidade, .. codigo.Errors]);
         IReadOnlySet<string> dadosNaoJulgados = ResolucaoDosItensNoCatalogo.DadosRecusados([], [], [], [], resolvidos.Erros);
         Result conferencia = RegrasDosFormularios.ConferirTermos(processo.Declaracao(), codigo.Value!, resolvidos.Declarados,
             CatalogoDosDadosCitadosDoVivo.De(resolvidos.Contexto.Dados.Values), resolvidos.Posicoes, dadosNaoJulgados);
-        return Result.ValidationFailure([.. resolvidos.Erros, .. resolvidos.Vinculos, .. conferencia.Errors.Where(recusa =>
-            recusa.Error.Code != TermoFormularioErrorCodes.CodigoDuplicado
-            && recusa.Error.Code != TermoFormularioErrorCodes.OrdemDuplicada)]);
+        return Result.ValidationFailure([.. leitura, .. resolvidos.Vinculos, .. unicidade, .. conferencia.Errors.Where(static recusa => !RecusaDeUnicidade(recusa))]);
     }
+
+    private static bool RecusaDeUnicidade(FieldError erro) =>
+        erro.Error.Code is TermoFormularioErrorCodes.CodigoDuplicado or TermoFormularioErrorCodes.OrdemDuplicada;
 
     private static async Task<Result> GravarAsync(
         DefinirTermosDoFormularioCommand command,
