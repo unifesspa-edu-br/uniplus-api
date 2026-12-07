@@ -17,7 +17,6 @@ internal static class ErrosDosDocumentosEAtos
         .. DaConferenciaDoDocumentoAPublicar(),
         .. DoEnvioDoDocumentoDaInscricao(),
         .. DaConferenciaDoDocumentoDaInscricao(),
-        .. DoModeloDeDocumento(),
         .. DosAnexosDoEdital(),
         .. DaConsultaEDoAtoAvulso(),
         .. DosDocumentosDoAto(),
@@ -64,22 +63,6 @@ internal static class ErrosDosDocumentosEAtos
         new(DocumentoDaInscricaoErrorCodes.ETagObrigatorio, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_da_inscricao.etag_obrigatorio", "O ETag do envio é obrigatório")),
         new(DocumentoDaInscricaoErrorCodes.ArquivoNaoVerificado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_da_inscricao.arquivo_nao_verificado", "O arquivo ainda não foi verificado")),
         new(DocumentoDaInscricaoErrorCodes.InscricaoAlterada, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.documento_da_inscricao.inscricao_alterada", "A inscrição mudou enquanto o arquivo era processado", RetryableConflict: true)),
-    ];
-
-    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DoModeloDeDocumento() =>
-    [
-        // Modelo de documento da exigência — envio direto por URL pré-assinada, como o documento a
-        // publicar. NaoEncontrado é 404 (inexistente ou de outro processo); as demais são recusas
-        // de validação (422).
-        new(ModeloDeDocumentoErrorCodes.NaoEncontrado, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.modelo_de_documento.nao_encontrado", "Modelo de documento não encontrado")),
-        new(ModeloDeDocumentoErrorCodes.NaoConfirmado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.modelo_de_documento.nao_confirmado", "Modelo de documento ainda não confirmado")),
-        new(ModeloDeDocumentoErrorCodes.StatusInvalidoParaConfirmacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.modelo_de_documento.status_invalido_para_confirmacao", "Somente um modelo pendente pode ser confirmado")),
-        new(ModeloDeDocumentoErrorCodes.ObjetoNaoEncontrado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.modelo_de_documento.objeto_nao_encontrado", "Arquivo ainda não enviado ao storage ou expirado")),
-        new(ModeloDeDocumentoErrorCodes.TamanhoExcedido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.modelo_de_documento.tamanho_excedido", "Modelo excede o tamanho máximo permitido")),
-        new(ModeloDeDocumentoErrorCodes.FormatoNaoEditavel, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.modelo_de_documento.formato_nao_editavel", "O modelo é um documento editável: DOCX ou ODT")),
-        new(ModeloDeDocumentoErrorCodes.ConteudoDivergeDoFormato, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.modelo_de_documento.conteudo_diverge_do_formato", "O conteúdo do arquivo não é um documento de texto do formato declarado")),
-        new(ModeloDeDocumentoErrorCodes.ContemMacro, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.modelo_de_documento.contem_macro", "O modelo não pode conter macro")),
-        new(ModeloDeDocumentoErrorCodes.NomeArquivoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.modelo_de_documento.nome_arquivo_invalido", "Nome do arquivo do modelo inválido")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DosAnexosDoEdital() =>

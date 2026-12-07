@@ -42,7 +42,7 @@ public sealed class RecusasDaMontagemJuntasDasDemaisExigenciasTests
     private static Task<Result> DefinirAsync(CenarioDaExigencia cenario, IReadOnlyList<RegraDeComprovacaoInformada> entradas, IReadOnlyList<RegraDeComprovacao> mantidas) =>
         DefinicaoDosDocumentosExigidos.DefinirAsync(
             cenario.Processo, entradas, mantidas,
-            new CadastrosDosDocumentosExigidos(cenario.Mocks.TipoDocumentoReader, cenario.Mocks.DadoCandidatoReader, cenario.Mocks.Modelos, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>()), CancellationToken.None);
+            new CadastrosDosDocumentosExigidos(cenario.Mocks.TipoDocumentoReader, cenario.Mocks.DadoCandidatoReader, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>()), CancellationToken.None);
 
     private static RegraDeComprovacao Mantida(CenarioDaExigencia cenario) =>
         RegraDeComprovacao.CriarRegraDeDocumento(

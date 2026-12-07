@@ -68,7 +68,6 @@ public static class SelecaoDbSets
 
         public DbSet<ArquivoDaApresentacao> ArquivosDaApresentacao => contexto.Set<ArquivoDaApresentacao>();
 
-        public DbSet<ModeloDeDocumento> ModelosDeDocumento => contexto.Set<ModeloDeDocumento>();
 
         /// <summary>Persistida pelo <c>IProcessoSeletivoRepository</c> por fora da raiz do processo; referencia o ato que a criou por valor, sem chave estrangeira.</summary>
         public DbSet<VersaoConfiguracao> VersoesConfiguracao => contexto.Set<VersaoConfiguracao>();

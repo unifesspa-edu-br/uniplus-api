@@ -177,45 +177,6 @@
           "type": "integer",
           "minimum": 1
         },
-        "modeloId": {
-          "title": "Identificador do modelo de documento",
-          "description": "Identificador devolvido no envio do modelo de documento ao mesmo rascunho ou processo.",
-          "type": "string",
-          "format": "uuid"
-        },
-        "modelo": {
-          "title": "Modelo do documento",
-          "description": "Modelo de documento que a exigência oferece ao candidato, descrito na exportação. Campo só de leitura: ignorado na importação, porque o modelo é um arquivo enviado em separado.",
-          "type": "object",
-          "additionalProperties": false,
-          "readOnly": true,
-          "properties": {
-            "nomeArquivo": {
-              "title": "Nome do arquivo",
-              "description": "Nome do arquivo do modelo.",
-              "type": "string",
-              "maxLength": 120
-            },
-            "formato": {
-              "title": "Formato",
-              "description": "Formato do arquivo do modelo.",
-              "type": "string",
-              "maxLength": 4
-            },
-            "formatoRotulo": {
-              "title": "Rótulo do formato",
-              "description": "Rótulo do formato do arquivo do modelo. Campo só de leitura: ignorado na importação; a referência é o código.",
-              "type": "string",
-              "readOnly": true
-            },
-            "hashSha256": {
-              "title": "Resumo do conteúdo",
-              "description": "Resumo SHA-256 do conteúdo do modelo, em hexadecimal.",
-              "type": "string",
-              "pattern": "^[0-9a-f]{64}$"
-            }
-          }
-        },
         "prazoDeEmissao": {
           "title": "Prazo de emissão",
           "description": "Escolha e detalhes do prazo de emissão do documento.",

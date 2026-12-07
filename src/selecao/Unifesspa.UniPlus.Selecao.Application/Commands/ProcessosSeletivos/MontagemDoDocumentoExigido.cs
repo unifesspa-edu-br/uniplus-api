@@ -25,7 +25,7 @@ internal sealed class MontagemDoDocumentoExigido(ContextoDaMontagemDasExigencias
         Result<TipoDocumentoView> tipo = await TipoDeDocumentoAsync(documento, cancellationToken).ConfigureAwait(false);
         Result<IReadOnlyList<CondicaoGatilho>> condicoes = repeticao.Recusada
             ? Result<IReadOnlyList<CondicaoGatilho>>.Success([]) : Condicoes(documento, repeticao.Grupo);
-        Result<EscritaDasRestricoesDoDocumento> restricoes = EscritaDasRestricoesDoDocumento.Resolver(documento, contexto.Modelos);
+        Result<EscritaDasRestricoesDoDocumento> restricoes = EscritaDasRestricoesDoDocumento.Resolver(documento);
         return Reunir(tipo, condicoes, restricoes);
     }
 
@@ -98,7 +98,7 @@ internal sealed class MontagemDoDocumentoExigido(ContextoDaMontagemDasExigencias
             new MomentoDaExigencia(documentoInformado.FaseId()!.Value, documentoInformado.EtapaId(), EscritaDaExigencia.FormularioDoCodigo(documentoInformado.FormularioCodigo())!),
             new AplicabilidadeDaExigencia(EscritaDaExigencia.AplicabilidadeDoToken(documentoInformado.Aplicabilidade()), partes.Condicoes),
             new IndeferimentoDoDocumento(documentoInformado.Obrigatorio(), documentoInformado.ConsequenciaDoDescumprimento(), basesLegais),
-            new RequisitosDoDocumento(restricoes.Formatos, documentoInformado.TamanhoMaximoBytes(), restricoes.Modelo, restricoes.Prazo, restricoes.Validade),
+            new RequisitosDoDocumento(restricoes.Formatos, documentoInformado.TamanhoMaximoBytes(), restricoes.Prazo, restricoes.Validade),
             documentoInformado.DadosComprovados);
         return contexto.Reconhecimento.Criar(documentoInformado.Chave, tipo.Codigo, declarado);
     }

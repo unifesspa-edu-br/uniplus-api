@@ -244,7 +244,7 @@ public sealed class AvaliadorDaComprovacaoTests
                 CondicaoGatilho.Criar(clausula, "CONDICAO_ATENDIMENTO", Operador.Igual, JsonSerializer.SerializeToElement(c)).Value!,
             })]))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, "RETIRA_O_ACRESCIMO", []))
-            .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
+            .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null))
             .ComDados(null)
             .Criar().Value!;
     private static Dictionary<string, DadoResolvido> DadoNaoAplicavel(string codigo) =>

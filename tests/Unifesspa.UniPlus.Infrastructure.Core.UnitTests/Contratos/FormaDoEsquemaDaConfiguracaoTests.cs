@@ -15,7 +15,6 @@ public sealed class FormaDoEsquemaDaConfiguracaoTests
 {
     // A exigência cita o modelo enviado ao próprio rascunho pelo identificador devolvido no envio;
     // é a única referência gravável a registro fora do documento (regra de identidade da ADR-0172).
-    private const string ReferenciaAoModeloDaExigencia = "exigencias.schema.json/exigencia/modeloId";
 
     [Fact(DisplayName = "A data de início da fase como número é recusada com o caminho da propriedade")]
     public void InicioDaFaseComoNumero_ApontaOCaminho()
@@ -187,7 +186,7 @@ public sealed class FormaDoEsquemaDaConfiguracaoTests
             .Select(static par => par.Caminho)
             .Where(static caminho => caminho.EndsWith("Id", StringComparison.Ordinal) || caminho.EndsWith("Ids", StringComparison.Ordinal))];
 
-        referencias.Should().Equal(ReferenciaAoModeloDaExigencia);
+        referencias.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Toda propriedade e toda definição do esquema tem título e descrição")]

@@ -5,11 +5,13 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -33,6 +35,24 @@ public sealed class EnderecosDoCertameAteACopiaTests
         servido.DocumentoEdital.UrlDownload.Should().BeNull();
         servido.EditaisPublicados.Should().ContainSingle()
             .Which.Should().BeEquivalentTo(new EditalPublicadoCertameDto(projecao.AtoCriadorId, null, []));
+    }
+
+    [Fact]
+    public async Task Detalhe_AntesDaCopia_ServeEnderecoDoModelo()
+    {
+        Guid processoId = Guid.CreateVersion7();
+        ModeloDocumentalCertameDto modelo = new("Declaração", [new(CodigoComRotulo<FormatoDoArquivoDoModelo>.De(FormatoDoArquivoDoModelo.Pdf), 123, new Uri("https://acervo.teste/modelos/a"))]);
+        CertamePublicadoDto projecao = Projecao(processoId) with
+        {
+            DocumentosExigidos = [new("Identidade", CodigoComRotulo<Aplicabilidade>.De(Aplicabilidade.Geral), true, new FormatosAceitosCertameDto(true, null), null, null, modelo)],
+        };
+        CertameDivulgado divulgado = Divulgado(processoId, projecao);
+        divulgado.AbrirEntradaDoAto(Ato(projecao.AtoCriadorId, 1));
+
+        CertamePublicadoDto servido = await LerAsync(processoId, divulgado);
+
+        servido.DocumentoEdital.UrlDownload.Should().BeNull();
+        servido.DocumentosExigidos.Single().Modelo!.Arquivos.Single().UrlDownload.Should().Be(modelo.Arquivos[0].UrlDownload);
     }
 
     [Fact(DisplayName = "Depois da cópia o edital da versão e o da entrada do ato trazem o endereço")]

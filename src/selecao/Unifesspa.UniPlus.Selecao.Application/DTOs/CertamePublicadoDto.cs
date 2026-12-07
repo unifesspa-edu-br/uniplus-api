@@ -8,6 +8,7 @@ using Domain.Interfaces;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
 /// Par código/nome de um item de catálogo congelado na publicação — serve tanto ao tipo do
@@ -221,23 +222,11 @@ public sealed record ExigenciaDocumentalCertameDto(
     ValidadeDoDocumentoCertameDto? Validade,
     ModeloDocumentalCertameDto? Modelo);
 
-/// <summary>
-/// O modelo editável que a exigência oferece ao candidato, como o edital o congelou: o nome do
-/// arquivo, o formato, o hash que atesta o conteúdo e o endereço de onde baixá-lo.
-/// </summary>
-/// <param name="Formato"><c>DOCX</c> ou <c>ODT</c>.</param>
-/// <param name="UrlDownload">
-/// Endereço do arquivo no acervo público (ADR-0132): permanente, de leitura anônima e nunca
-/// pré-assinado. É do ato que publicou o modelo, e continua servindo o mesmo arquivo depois de uma
-/// retificação. Nulo enquanto a cópia ao acervo desse ato não terminou.
-/// </param>
-public sealed record ModeloDocumentalCertameDto(string NomeArquivo, CodigoComRotulo<FormatoDeDocumento> Formato, string HashSha256, Uri? UrlDownload)
-{
-    internal ModeloDocumentalCertameDto(string nomeArquivo, string formato, string hashSha256, Uri? urlDownload)
-        : this(nomeArquivo, CodigoComRotulo<FormatoDeDocumento>.De(CatalogoDe<FormatoDeDocumento>.Obter(formato)), hashSha256, urlDownload)
-    {
-    }
-}
+/// <summary>Modelo documental congelado na publicação.</summary>
+public sealed record ModeloDocumentalCertameDto(string Nome, IReadOnlyList<ArquivoDoModeloCertameDto> Arquivos);
+
+/// <summary>Arquivo disponível para download no acervo público.</summary>
+public sealed record ArquivoDoModeloCertameDto(CodigoComRotulo<FormatoDoArquivoDoModelo> Formato, long TamanhoBytes, Uri UrlDownload);
 
 /// <summary>Uma condição de atendimento especializado ofertada no certame.</summary>
 public sealed record CondicaoAtendimentoCertameDto(string Codigo, string Nome);

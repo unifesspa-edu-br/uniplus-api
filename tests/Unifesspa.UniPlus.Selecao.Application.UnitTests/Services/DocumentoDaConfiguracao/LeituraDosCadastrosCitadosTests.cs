@@ -91,12 +91,11 @@ public sealed class LeituraDosCadastrosCitadosTests
     private static RegraCatalogo Regra(string codigo, TipoRegra tipo) =>
         RegraCatalogo.Criar(codigo, "v1", tipo, JsonSerializer.SerializeToElement(new { }), JsonSerializer.SerializeToElement(Array.Empty<string>()), "base legal de teste");
 
-    private static readonly Dictionary<Guid, ModeloDeDocumento> SemModelos = [];
 
     private static DomainError Erro(string codigo) => new(codigo, "Resposta do Geo (dublê de teste).");
 
     private Task<Result<CadastrosCitadosNoDocumento>> Ler(CodigosCitadosPorCadastro codigos) =>
-        _leitura.LerAsync(codigos, SemModelos, CancellationToken.None);
+        _leitura.LerAsync(codigos, CancellationToken.None);
 
     private void GeoResponde(string codigoIbge, Result<string> resposta) =>
         _geo.ConferirMunicipioAsync(codigoIbge, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(resposta);
@@ -116,7 +115,7 @@ public sealed class LeituraDosCadastrosCitadosTests
         InstanteDoComando jaLido = new(new DateTimeOffset(2026, 12, 1, 15, 0, 0, TimeSpan.Zero), new DateOnly(2026, 12, 1));
         _tiposDeAto.ListarVigentesAsync(default!, default, default).ReturnsForAnyArgs([]);
 
-        Result<CadastrosCitadosNoDocumento> lidos = await _leitura.LerAsync(SemCodigos with { TiposDeAto = ["AVISO"] }, SemModelos, jaLido, CancellationToken.None);
+        Result<CadastrosCitadosNoDocumento> lidos = await _leitura.LerAsync(SemCodigos with { TiposDeAto = ["AVISO"] }, jaLido, CancellationToken.None);
 
         lidos.Value!.LidoEm.Should().Be(jaLido.Instante);
         _relogio.DidNotReceive().GetUtcNow();
@@ -152,7 +151,7 @@ public sealed class LeituraDosCadastrosCitadosTests
             CadastrosDosMotivos(),
             new(_relogio, new ResolvedorFusoIndisponivelDeTeste()));
 
-        Result<CadastrosCitadosNoDocumento> lidos = await leitura.LerAsync(SemCodigos with { Unidades = ["CEPS"] }, SemModelos, CancellationToken.None);
+        Result<CadastrosCitadosNoDocumento> lidos = await leitura.LerAsync(SemCodigos with { Unidades = ["CEPS"] }, CancellationToken.None);
 
         lidos.IsFailure.Should().BeTrue();
         await _unidades.DidNotReceiveWithAnyArgs().ListarPorCodigosAsync(default!, default);

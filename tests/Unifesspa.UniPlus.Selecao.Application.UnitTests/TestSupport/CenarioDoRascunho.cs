@@ -109,9 +109,7 @@ internal sealed class CenarioDoRascunho
 
     public IDocumentoAPublicarRepository Documentos { get; } = Substitute.For<IDocumentoAPublicarRepository>();
 
-    public IModeloDeDocumentoRepository Modelos { get; } = Substitute.For<IModeloDeDocumentoRepository>();
 
-    public ResolucaoDosModelosCitados Resolucao => new(Modelos);
 
     public int LimiteDeMunicipios { get; set; } = 100;
 
@@ -126,7 +124,6 @@ internal sealed class CenarioDoRascunho
             CadastrosDasVagas,
             new(Motivos),
             new(Relogio, new ResolvedorFusoDeTeste())),
-        new LeituraDosModelosCitados(Modelos),
         Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = LimiteDeMunicipios }));
 
     public DiagnosticoDoRascunho Diagnostico => new(Leitura, ProvaPresencial);
@@ -170,7 +167,6 @@ internal sealed class CenarioDoRascunho
         Unidades,
         [new DescricaoDeUnidades(Unidades), new DescricaoDeTiposDeProcesso(Tipos), new DescricaoDeTiposDeDocumento(TiposDeDocumento), new DescricaoDeMotivosDeDecisao(Motivos), new DescricaoDaParticipacaoDaReserva(), new DescricaoDePesosPorAreaDoEnem(Pesos, Esquema)],
         LeituraDasVagas,
-        Resolucao,
         new DescricaoDaLocalidade(Geo),
         Esquema);
 
@@ -196,7 +192,7 @@ internal sealed class CenarioDoRascunho
     {
         ArgumentNullException.ThrowIfNull(rascunho);
         Result<DocumentoConferidoAntesDeGravar> conferido = await Diagnostico.ConferirAntesDeGravarAsync(
-            rascunho.Id, DocumentoDoRascunho.Criar(rascunho.Documento, null).Value!, CancellationToken.None);
+            DocumentoDoRascunho.Criar(rascunho.Documento, null).Value!, CancellationToken.None);
 
         return DiagnosticoDoRascunho.Diagnosticar(rascunho, conferido.Value!);
     }

@@ -23,7 +23,7 @@ public sealed class ConsultaDaAvaliacaoDaInscricao(
     PeriodoDaInscricaoResolver periodo, VersaoDaInscricaoResolver versao,
     ContextoDaVersaoFixadaResolver contextos, DocumentosEnviadosDaInscricao documentos,
     PreparacaoDaAvaliacaoDaInscricao preparacao, IResolvedorFusoInstitucional resolvedorFuso,
-    EnderecosDosDocumentosDoAto enderecos)
+    IEnderecoNoAcervoPublico enderecos)
 {
     public async Task<Result<AvaliacaoDaInscricaoDto>> AvaliarAsync(
         Inscricao inscricao, AvaliarInscricaoQuery query, DateTimeOffset instante, CancellationToken cancellationToken)
@@ -76,14 +76,7 @@ public sealed class ConsultaDaAvaliacaoDaInscricao(
             InscricaoRequestMapper.ParaRespostas(query.Request?.Respostas), grupos, new EnvioDasRespostas(instante, fuso.Value!), arquivos, cancellationToken).ConfigureAwait(false);
         return avaliacao.IsFailure
             ? Result<AvaliacaoDaInscricaoDto>.Failure(avaliacao.Error!)
-            : await ProjetarAsync(query, contexto, avaliacao.Value!, arquivos, cancellationToken).ConfigureAwait(false);
+            : ProjecaoDaAvaliacaoDaInscricao.Projetar(avaliacao.Value!, contexto, enderecos, arquivos.ParaOCandidato(), query.FaseId);
     }
 
-    private async Task<Result<AvaliacaoDaInscricaoDto>> ProjetarAsync(
-        AvaliarInscricaoQuery query, ContextoDaVersaoFixada contexto, ResultadoDaAvaliacaoDaInscricao avaliacao,
-        ArquivosDaInscricao arquivos, CancellationToken cancellationToken)
-    {
-        DocumentosDoAtoNoAcervo acervo = await enderecos.DoAtoAsync(query.ProcessoSeletivoId, contexto.AtoCriadorId, cancellationToken).ConfigureAwait(false);
-        return ProjecaoDaAvaliacaoDaInscricao.Projetar(avaliacao, contexto, acervo, arquivos.ParaOCandidato(), query.FaseId);
-    }
 }

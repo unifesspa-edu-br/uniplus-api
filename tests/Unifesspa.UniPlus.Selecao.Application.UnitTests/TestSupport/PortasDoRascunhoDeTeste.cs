@@ -19,9 +19,9 @@ internal static class PortasDoRascunhoDeTeste
         servicos.AddSingleton(Substitute.For<IUnidadeReader>());
         servicos.AddSingleton(Substitute.For<ITipoProcessoReader>());
         servicos.AddSingleton(Substitute.For<ITipoDocumentoReader>());
+        servicos.AddSingleton(CadastrosVivos.ModelosAtivos());
         servicos.AddSingleton(Substitute.For<IMotivoDeDecisaoRepository>());
         servicos.AddSingleton(Substitute.For<IPesoAreaEnemReader>());
-        servicos.AddSingleton(Substitute.For<IModeloDeDocumentoRepository>());
         servicos.AddSingleton(Substitute.For<ICategoriaDocumentoReader>());
         servicos.AddSingleton(Substitute.For<ITipoFaseReader>());
         servicos.AddSingleton(Substitute.For<ITipoBancaReader>());

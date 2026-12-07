@@ -15,15 +15,13 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
 internal static class RemocaoDePendentesDeTeste
 {
-    public static async Task ExecutarAsync(ProcessoSeletivoDbFixture banco, ArquivoArmazenadoStorageService armazenamento, TimeProvider relogio)
+    public static async Task ExecutarAsync(ProcessoSeletivoDbFixture banco, TimeProvider relogio)
     {
         await using UniPlusDbContext contexto = banco.CreateDbContext();
         DocumentoDaInscricaoRepository inscricoes = new(contexto);
         RemocaoDeArquivosPendentesVencidos remocao = new(
             new DocumentoAPublicarRepository(contexto),
-            new ModeloDeDocumentoRepository(contexto),
             inscricoes,
-            armazenamento,
             new RemocaoDeEnviosPendentesVencidos(relogio, NullLogger<RemocaoDeEnviosPendentesVencidos>.Instance),
             new RemocaoDosArquivosAApagar(inscricoes, Substitute.For<IArquivoDoCandidatoStorage>(), relogio,
                 NullLogger<RemocaoDosArquivosAApagar>.Instance));

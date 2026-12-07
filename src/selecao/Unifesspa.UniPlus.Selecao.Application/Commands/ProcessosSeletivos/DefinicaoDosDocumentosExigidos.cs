@@ -74,7 +74,7 @@ internal static class DefinicaoDosDocumentosExigidos
     private static List<FieldError> NaPosicaoDoPedido(IEnumerable<FieldError> recusas, IReadOnlyList<RegraDeComprovacao> mantidas) =>
         [.. recusas.Select(erro => PosicaoDasRegrasNovas.SemAsMantidas(erro, mantidas.Count))];
 
-    // Somente os modelos do processo e os dados necessários às regras são consultados.
+    // Os dados necessários às regras são consultados quando há gatilho ou dado comprovado.
     private static async Task<ContextoDaMontagemDasExigencias> LerContextoAsync(
         ProcessoSeletivo processo,
         IReadOnlyList<RegraDeComprovacaoInformada> entradas,
@@ -83,15 +83,10 @@ internal static class DefinicaoDosDocumentosExigidos
         CadastrosDosDocumentosExigidos cadastros,
         CancellationToken cancellationToken)
     {
-        HashSet<Guid> idsDosModelos = RegrasDeComprovacaoInformadas.ModelosCitados(entradas);
-        IReadOnlyDictionary<Guid, ModeloDeDocumento> modelos = idsDosModelos.Count == 0
-            ? new Dictionary<Guid, ModeloDeDocumento>()
-            : (await cadastros.Modelos.ListarDoProcessoAsync(processo.Id, idsDosModelos, cancellationToken).ConfigureAwait(false))
-                .ToDictionary(static m => m.Id);
         bool existeGatilho = RegrasDeComprovacaoInformadas.ExisteGatilho(regrasParaDados) || RegrasDeComprovacaoInformadas.ExisteDadoComprovado(entradas);
         DadosDoGatilho? dados = existeGatilho
             ? await DadosDoGatilho.LerAsync(processo, cadastros.Dados, cadastros.Modalidades, cancellationToken).ConfigureAwait(false)
             : null;
-        return new ContextoDaMontagemDasExigencias(processo, cadastros.TiposDeDocumento, modelos, dados, new ReconhecimentoDasExigencias(processo.DocumentosExigidos, mantidas, entradas));
+        return new ContextoDaMontagemDasExigencias(processo, cadastros.TiposDeDocumento, dados, new ReconhecimentoDasExigencias(processo.DocumentosExigidos, mantidas, entradas));
     }
 }

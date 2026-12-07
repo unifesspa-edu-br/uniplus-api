@@ -25,7 +25,7 @@ public sealed class ProcessoSeletivoDocumentosExigidosNaEtapaTests
             .ComMomento(new MomentoDaExigencia(exigidoNaFaseId, exigidoNaEtapaId, FormularioDeTeste.CodigoDoPapel(papel)))
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, []))
-            .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null, null))
+            .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null))
             .ComDados(null)
             .Criar().Value!;
 

@@ -33,6 +33,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </remarks>
 public static class LimitesDoEnvelope
 {
+    public const int NomeDoModeloDeDocumento = LimitesDoModeloDeDocumento.TamanhoMaximoDoNome;
+    public const int ChaveNoAcervoDoModelo = 500;
     // Texto — comprimento máximo (varchar).
     public const int NomeDoProcesso = DocumentoDoRascunho.NomeMaxLength;
     public const int EtapaNome = EtapaProcesso.NomeMaxLength;
@@ -234,9 +236,6 @@ public static class LimitesDoEnvelope
 
     /// <summary><c>DadoColetado.Impedimento.Mensagem</c>.</summary>
     public const int MensagemDoImpedimento = FormaDoItem.MensagemDoImpedimentoMaxLength;
-
-    /// <summary><c>DocumentoExigido.Modelo.NomeArquivo</c>.</summary>
-    public const int NomeArquivoDoModelo = Domain.Entities.ModeloDeDocumento.NomeArquivoMaxLength;
 
     /// <summary><c>FormularioProcesso.ModeloDeOrigem.Codigo</c>.</summary>
     public const int CodigoModeloDeFormulario = ModeloDeOrigem.CodigoMaxLength;

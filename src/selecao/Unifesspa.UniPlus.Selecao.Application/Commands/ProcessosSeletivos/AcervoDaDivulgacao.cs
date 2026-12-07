@@ -15,8 +15,7 @@ using Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.ArquivosEnviados;
 
 /// <summary>
-/// Copia para o acervo público o que a divulgação publica — o documento do edital, os anexos e os
-/// modelos que a versão congelou, e os documentos de um ato do processo — e monta o ato divulgado,
+/// Copia para o acervo público o documento do edital, os anexos e os documentos de um ato do processo e monta o ato divulgado,
 /// com os endereços, que a linha do certame registra depois da cópia.
 /// </summary>
 /// <remarks>
@@ -28,18 +27,15 @@ using Unifesspa.UniPlus.ArquivosEnviados;
 public sealed class AcervoDaDivulgacao
 {
     private readonly IDocumentoAPublicarRepository _documentos;
-    private readonly IModeloDeDocumentoRepository _modelos;
     private readonly IAcervoPublico _acervo;
     private readonly IEnderecoNoAcervoPublico _endereco;
 
     public AcervoDaDivulgacao(
         IDocumentoAPublicarRepository documentos,
-        IModeloDeDocumentoRepository modelos,
         IAcervoPublico acervo,
         IEnderecoNoAcervoPublico endereco)
     {
         _documentos = documentos;
-        _modelos = modelos;
         _acervo = acervo;
         _endereco = endereco;
     }
@@ -47,7 +43,7 @@ public sealed class AcervoDaDivulgacao
     private Uri EnderecoDe(string chave) => _endereco.De(chave);
 
     /// <summary>
-    /// Copia o edital, os anexos e os modelos para o acervo e devolve o ato divulgado.
+    /// Copia o edital e os anexos para o acervo e devolve o ato divulgado.
     /// </summary>
     internal async Task<AtoDivulgado> CopiarVersaoAoAcervoAsync(
         VersaoConfiguracao versao,
@@ -59,8 +55,6 @@ public sealed class AcervoDaDivulgacao
             .ConfigureAwait(false);
         IReadOnlyList<DocumentoDivulgado> anexos = await CopiarAnexosAoAcervoAsync(versao, envelope, cancellationToken)
             .ConfigureAwait(false);
-        await CopiarModelosAoAcervoAsync(versao, envelope, cancellationToken).ConfigureAwait(false);
-
         return new AtoDivulgado(versao.AtoCriadorId, versao.NumeroVersao, principal.UrlDownload, [principal, .. anexos]);
     }
 
@@ -157,54 +151,6 @@ public sealed class AcervoDaDivulgacao
             ? chave
             : throw new InvalidOperationException(
                 $"O anexo {anexo.Id} do edital, congelado na versão {versao.NumeroVersao} do processo {versao.ProcessoSeletivoId}, não tem cópia selada com o conteúdo congelado.");
-    }
-
-    private async Task CopiarModelosAoAcervoAsync(
-        VersaoConfiguracao versao, JsonObject envelope, CancellationToken cancellationToken)
-    {
-        List<ModeloDaExigencia> modelos = LeituraDoCertameDocumentos.ModelosCongelados(envelope, versao.ProcessoSeletivoId);
-        IReadOnlyList<ModeloDeDocumento> cadastrados = await ListarCadastrosDosModelosAsync(versao, modelos, cancellationToken).ConfigureAwait(false);
-
-        foreach (ModeloDaExigencia modelo in modelos)
-        {
-            await CopiarModeloAoAcervoAsync(versao, modelo, cadastrados, cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    private async Task<IReadOnlyList<ModeloDeDocumento>> ListarCadastrosDosModelosAsync(
-        VersaoConfiguracao versao, List<ModeloDaExigencia> modelos, CancellationToken cancellationToken) =>
-        modelos.Count == 0 ? [] : await _modelos.ListarDoProcessoAsync(
-            versao.ProcessoSeletivoId, [.. modelos.Select(static m => m.ModeloId)], cancellationToken).ConfigureAwait(false);
-
-    private async Task CopiarModeloAoAcervoAsync(
-        VersaoConfiguracao versao,
-        ModeloDaExigencia modelo,
-        IReadOnlyList<ModeloDeDocumento> cadastrados,
-        CancellationToken cancellationToken)
-    {
-        string chavePrivada = ChaveDaCopiaSeladaDoModelo(versao, modelo, cadastrados);
-        await _acervo
-            .CopiarAsync(
-                chavePrivada,
-                ChaveNoAcervoPublico.DoModelo(versao.ProcessoSeletivoId, versao.AtoCriadorId, modelo),
-                new DocumentoNoAcervo(
-                    FormatosDeArquivo.TipoDeMidia(FormatosDeDocumento.ParaFormatoDeArquivo(modelo.Formato)),
-                    modelo.NomeArquivo,
-                    versao.AtoCriadorId,
-                    versao.ProcessoSeletivoId,
-                    modelo.HashSha256),
-                cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    private static string ChaveDaCopiaSeladaDoModelo(
-        VersaoConfiguracao versao, ModeloDaExigencia modelo, IReadOnlyList<ModeloDeDocumento> cadastrados)
-    {
-        ModeloDeDocumento? cadastrado = cadastrados.FirstOrDefault(m => m.Id == modelo.ModeloId);
-        return cadastrado?.ObjectKeyConfirmado is { } chave && string.Equals(cadastrado.HashSha256, modelo.HashSha256, StringComparison.Ordinal)
-            ? chave
-            : throw new InvalidOperationException(
-                $"O modelo de documento {modelo.ModeloId}, congelado na versão {versao.NumeroVersao} do processo {versao.ProcessoSeletivoId}, não tem cópia selada com o conteúdo congelado.");
     }
 
     /// <summary>

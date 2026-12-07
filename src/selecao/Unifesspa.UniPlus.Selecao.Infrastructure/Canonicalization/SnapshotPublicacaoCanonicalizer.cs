@@ -134,7 +134,7 @@ public sealed class SnapshotPublicacaoCanonicalizer : ISnapshotPublicacaoCanonic
     {
         ProcessoSeletivo processo = entrada.Processo;
         payload["documentosExigidos"] = SerializacaoDasExigencias.SerializarDocumentosExigidos(processo, entrada.Conformidade, entrada.DadosDeCatalogo.MetadadosDadosCongelados, entrada.ConfiguracaoPublicada?.DatasDeReferenciaDosDados ?? entrada.DatasDeReferenciaDosDados ?? [],
-            entrada.ConfiguracaoPublicada?.DonosDosDadosCalculados ?? entrada.DonosDosDadosCalculados ?? []);
+            entrada.ConfiguracaoPublicada?.DonosDosDadosCalculados ?? entrada.DonosDosDadosCalculados ?? [], entrada.DadosDeCatalogo.ModelosDasExigencias);
         payload["regrasDeComprovacao"] = SerializacaoDasExigencias.SerializarRegrasDeComprovacao(processo);
         payload["formularios"] = SerializacaoDosFormularios.SerializarFormularios(processo);
         payload["divulgacao"] = SerializacaoDaDivulgacaoEDaTaxa.SerializarDivulgacao(processo);

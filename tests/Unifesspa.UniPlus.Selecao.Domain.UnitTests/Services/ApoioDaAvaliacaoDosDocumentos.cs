@@ -38,7 +38,7 @@ internal static class ApoioDaAvaliacaoDosDocumentos
             .ComMomento(new MomentoDaExigencia(FaseDaInscricao.Id, null, FormularioDeTeste.FormularioDaInscricao))
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, []))
-            .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
+            .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null))
             .ComDados(null)
             .Criar().Value!;
 
@@ -150,7 +150,7 @@ internal static class ApoioDaAvaliacaoDosDocumentos
             .ComMomento(new MomentoDaExigencia(fase.Id, null, FormularioDeTeste.FormularioDaInscricao))
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [.. atomos.Select(static a => CondicaoGatilho.Criar(0, a.Dado, Operador.Igual, JsonSerializer.SerializeToElement(a.Valor)).Value!)]))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, []))
-            .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
+            .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null))
             .ComDados(null)
             .Criar().Value!;
 

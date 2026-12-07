@@ -60,7 +60,7 @@ public static class SubstituirRascunhoDeProcessoSeletivoCommandHandler
         }
 
         UnidadeView? nova = await unidades.ResolverAsync(preparado.Value!.CodigoDaUnidade, cancellationToken).ConfigureAwait(false);
-        Result<DocumentoConferidoAntesDeGravar> conferido = await diagnostico.ConferirAntesDeGravarAsync(command.Id, preparado.Value.Documento, cancellationToken).ConfigureAwait(false);
+        Result<DocumentoConferidoAntesDeGravar> conferido = await diagnostico.ConferirAntesDeGravarAsync(preparado.Value.Documento, cancellationToken).ConfigureAwait(false);
         return conferido.IsFailure
             ? Result<SubstituicaoPreparada>.Failure(conferido.Error!)
             : await BloquearAsync(command, bloqueio, (preparado.Value.Documento, nova), conferido.Value!, cancellationToken).ConfigureAwait(false);

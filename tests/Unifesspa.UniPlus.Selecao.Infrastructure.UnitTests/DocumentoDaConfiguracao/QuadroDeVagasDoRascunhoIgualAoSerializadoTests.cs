@@ -93,7 +93,6 @@ public sealed class QuadroDeVagasDoRascunhoIgualAoSerializadoTests
             Substitute.For<IUnidadeReader>(),
             [],
             LeituraDasVagas(),
-            new ResolucaoDosModelosCitados(Substitute.For<IModeloDeDocumentoRepository>()),
             new DescricaoDaLocalidade(Substitute.For<IConferenciaEnderecoGeo>()),
             Esquema);
 

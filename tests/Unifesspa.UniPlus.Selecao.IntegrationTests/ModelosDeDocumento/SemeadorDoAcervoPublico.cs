@@ -32,28 +32,10 @@ internal sealed class SemeadorDoAcervoPublico(AcervoPublicoDeTeste acervo)
     /// <summary>Um PDF mínimo; o texto distingue editais diferentes pelo conteúdo, e portanto pelo hash.</summary>
     public static byte[] ArquivoDeEdital(string texto = "edital") => Encoding.ASCII.GetBytes($"%PDF-1.4\n% {texto}\n%%EOF\n");
 
-    public async Task<(ProcessoSeletivo Processo, ModeloDeDocumento Modelo)> ProcessoComModeloAsync(byte[]? conteudo = null)
+    public async Task<ProcessoSeletivo> ProcessoAsync()
     {
-        ProcessoSeletivo processo;
-        await using (UniPlusDbContext context = acervo.Db.CreateDbContext())
-        {
-            processo = await ProcessoSeletivoDeTeste.GravarAsync(context, "PS 2027 — modelo no acervo");
-        }
-
-        return (processo, await ModeloAsync(processo.Id, conteudo ?? ArquivosDeModeloDeTeste.Odt()));
-    }
-
-    /// <summary>Um modelo confirmado, com a cópia selada no bucket privado, como a confirmação o deixa.</summary>
-    public async Task<ModeloDeDocumento> ModeloAsync(Guid processoId, byte[] conteudo)
-    {
-        ModeloDeDocumento modelo = EnviosPendentesDeTeste.Modelo(processoId, nomeArquivo: "Autodeclaração étnico-racial");
-        modelo.Confirmar(conteudo.LongLength, HashDe(conteudo), TimeProvider.System).IsSuccess.Should().BeTrue();
-        await acervo.Storage().SalvarConteudoSeladoAsync(modelo.ObjectKeyConfirmado!, conteudo, modelo.ContentType);
-
         await using UniPlusDbContext context = acervo.Db.CreateDbContext();
-        context.ModelosDeDocumento.Add(modelo);
-        await context.SaveChangesAsync();
-        return modelo;
+        return await ProcessoSeletivoDeTeste.GravarAsync(context, "PS 2027");
     }
 
     /// <summary>Um documento do edital confirmado, com a cópia selada no bucket privado.</summary>
@@ -78,7 +60,6 @@ internal sealed class SemeadorDoAcervoPublico(AcervoPublicoDeTeste acervo)
 
     public async Task<VersaoConfiguracao> VersaoAsync(
         ProcessoSeletivo processo,
-        ModeloDeDocumento modelo,
         Guid ato,
         string? identificador = null,
         DocumentoAPublicar? edital = null,
@@ -88,7 +69,7 @@ internal sealed class SemeadorDoAcervoPublico(AcervoPublicoDeTeste acervo)
         edital ??= await EditalAsync(processo.Id);
         identificador ??= IdentificadoresDeTeste.NovoValor();
         byte[] envelope = EnvelopeDeReferenciaComModelo.Montar(
-            modelo, identificador, edital.Id, hashDoEditalCongelado ?? edital.HashSha256!, anexos);
+            identificador, edital.Id, hashDoEditalCongelado ?? edital.HashSha256!, anexos);
         VersaoConfiguracao versao = VersaoConfiguracao.Abrir(
             processo.Id, new DocumentoCongelado(envelope, SnapshotPublicacaoCanonicalizer.SchemaVersionAtual, PerfilCanonicoV1.Instancia.Algoritmo, new string('a', 64)),
             atoCriadorId: ato, atorUsuarioContaId: "teste", instante: DateTimeOffset.UtcNow);
@@ -98,14 +79,13 @@ internal sealed class SemeadorDoAcervoPublico(AcervoPublicoDeTeste acervo)
 
     public async Task<VersaoConfiguracao> RetificacaoAsync(
         VersaoConfiguracao anterior,
-        ModeloDeDocumento modelo,
         Guid ato,
         string identificador,
         DocumentoAPublicar? edital = null,
         IReadOnlyList<AnexoDoEdital>? anexos = null)
     {
         edital ??= await EditalAsync(anterior.ProcessoSeletivoId);
-        byte[] envelope = EnvelopeDeReferenciaComModelo.Montar(modelo, identificador, edital.Id, edital.HashSha256!, anexos);
+        byte[] envelope = EnvelopeDeReferenciaComModelo.Montar(identificador, edital.Id, edital.HashSha256!, anexos);
         VersaoConfiguracao versao = VersaoConfiguracao.Suceder(
             anterior, new DocumentoCongelado(envelope, SnapshotPublicacaoCanonicalizer.SchemaVersionAtual, PerfilCanonicoV1.Instancia.Algoritmo, new string('b', 64)),
             atoCriadorId: ato, atorUsuarioContaId: "teste", instante: DateTimeOffset.UtcNow);
@@ -119,13 +99,12 @@ internal sealed class SemeadorDoAcervoPublico(AcervoPublicoDeTeste acervo)
     /// <summary>A versão que o ato de abertura cria, já divulgada: o edital e os anexos foram copiados para o acervo.</summary>
     public async Task<VersaoConfiguracao> AberturaDivulgadaAsync(
         ProcessoSeletivo processo,
-        ModeloDeDocumento modelo,
         Guid ato,
         string identificador,
         DocumentoAPublicar? edital = null,
         IReadOnlyList<AnexoDoEdital>? anexos = null)
     {
-        VersaoConfiguracao versao = await VersaoAsync(processo, modelo, ato, identificador, edital, anexos: anexos);
+        VersaoConfiguracao versao = await VersaoAsync(processo, ato, identificador, edital, anexos: anexos);
         await acervo.CopiarAoAcervoAsync(ato);
         return versao;
     }
@@ -133,13 +112,12 @@ internal sealed class SemeadorDoAcervoPublico(AcervoPublicoDeTeste acervo)
     /// <summary>A versão que o ato de retificação cria, já divulgada e copiada para o acervo.</summary>
     public async Task<VersaoConfiguracao> RetificacaoDivulgadaAsync(
         VersaoConfiguracao anterior,
-        ModeloDeDocumento modelo,
         Guid ato,
         string identificador,
         DocumentoAPublicar? edital = null,
         IReadOnlyList<AnexoDoEdital>? anexos = null)
     {
-        VersaoConfiguracao versao = await RetificacaoAsync(anterior, modelo, ato, identificador, edital, anexos);
+        VersaoConfiguracao versao = await RetificacaoAsync(anterior, ato, identificador, edital, anexos);
         await acervo.CopiarAoAcervoAsync(ato);
         return versao;
     }
@@ -160,10 +138,10 @@ internal sealed class SemeadorDoAcervoPublico(AcervoPublicoDeTeste acervo)
     /// <summary>Um processo com o edital de abertura já divulgado: o que o ato avulso exige para ter onde entrar.</summary>
     public async Task<(ProcessoSeletivo Processo, string Identificador)> CertameDivulgadoAsync()
     {
-        (ProcessoSeletivo processo, ModeloDeDocumento modelo) = await ProcessoComModeloAsync();
+        ProcessoSeletivo processo = await ProcessoAsync();
         string identificador = IdentificadoresDeTeste.NovoValor();
         Guid abertura = Guid.CreateVersion7();
-        await VersaoAsync(processo, modelo, abertura, identificador);
+        await VersaoAsync(processo, abertura, identificador);
         await acervo.CopiarAoAcervoAsync(abertura);
         return (processo, identificador);
     }

@@ -33,7 +33,6 @@ public sealed class LimitesDoEsquemaDaConfiguracaoTests
 
     private static readonly (string Constante, int Limite, string Arquivo, string Caminho, bool Exato)[] Paridades =
     [
-        (nameof(ModeloDaExigencia.FormatoMaxLength), ModeloDaExigencia.FormatoMaxLength, Exigencia, "/modelo/properties/formato", true),
         (nameof(DocumentoDoRascunho.NomeMaxLength), DocumentoDoRascunho.NomeMaxLength, "identificacao.schema.json", "/properties/nome", true),
         (nameof(LimitesDoEnvelope.EtapaNome), LimitesDoEnvelope.EtapaNome, Etapas, "/properties/nome", true),
         (nameof(LimitesDoEnvelope.ItemDeAvaliacaoRotulo), LimitesDoEnvelope.ItemDeAvaliacaoRotulo, Etapas, "/$defs/itemDeAvaliacao/properties/rotulo", true),
@@ -53,7 +52,6 @@ public sealed class LimitesDoEsquemaDaConfiguracaoTests
         (nameof(LimitesDoEnvelope.TipoDocumentoCategoria), LimitesDoEnvelope.TipoDocumentoCategoria, Exigencia, "/tipoDocumentoCategoria", true),
         (nameof(LimitesDoEnvelope.FinalidadeTratamento), LimitesDoEnvelope.FinalidadeTratamento, Exigencia, "/finalidadeTratamento", true),
         (nameof(LimitesDoEnvelope.HipoteseLegal), LimitesDoEnvelope.HipoteseLegal, Exigencia, "/hipoteseLegal", true),
-        (nameof(LimitesDoEnvelope.NomeArquivoDoModelo), LimitesDoEnvelope.NomeArquivoDoModelo, Exigencia, "/modelo/properties/nomeArquivo", true),
         (nameof(ValidacaoDoMotivo.DescricaoMaxLength), ValidacaoDoMotivo.DescricaoMaxLength, "motivo.schema.json", "/properties/descricao", true),
         (nameof(ConferenciaDosMotivosDaRetificacao.JustificativaMaxLength), ConferenciaDosMotivosDaRetificacao.JustificativaMaxLength, "motivo.schema.json", "/properties/justificativaDaInclusao", true),
         (nameof(LimitesDoEnvelope.Justificativa), LimitesDoEnvelope.Justificativa, "divulgacao.schema.json", "/properties/justificativa", true),
@@ -102,7 +100,6 @@ public sealed class LimitesDoEsquemaDaConfiguracaoTests
     public static TheoryData<string> Constantes => [.. Paridades.Select(static p => p.Constante)];
 
     [Theory]
-    [InlineData("documentos_exigidos", "modelo_formato", ModeloDaExigencia.FormatoMaxLength)]
     [InlineData("certames_divulgados", "nome_ordenacao", DocumentoDoRascunho.NomeMaxLength)]
     [InlineData("certames_divulgados", "nome", DocumentoDoRascunho.NomeMaxLength)]
     public void Coluna_LimiteDaOrigem_EIgual(string tabela, string coluna, int limite) =>

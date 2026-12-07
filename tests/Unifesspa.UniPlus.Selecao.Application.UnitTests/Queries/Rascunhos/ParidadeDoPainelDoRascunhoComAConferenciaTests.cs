@@ -106,21 +106,6 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
         TodoConformeSeESoSeSemCausa(julgamento);
     }
 
-    [Fact(DisplayName = "O modelo citado que não foi confirmado aparece nos dois, no ponteiro do modelo")]
-    public async Task ModeloNaoConfirmado_AparecemNosDois()
-    {
-        ModeloDeDocumento pendente = ModeloDeDocumento.IniciarPendente(Guid.CreateVersion7(), "Declaração", "ODT", _relogio, TimeSpan.FromMinutes(15)).Value!;
-        _julgador.Cenario.Modelos.ListarDoProcessoAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([pendente]);
-
-        ResultadoDoJulgamento julgamento = await _julgador.JulgarODocumentoAsync(DocumentoCom(
-            Identificacao(),
-            $$""" "cronograma": { "fases": [ { "chave": "inscricao", "tipoFaseCodigo": "INSCRICAO" } ] }, "documentosExigidos": { "exigencias": [ { "chave": "a", "faseChave": "inscricao", "modeloId": "{{pendente.Id}}" } ] }, """));
-
-        julgamento.Origem.PosicoesNoDocumento.PartesRecusadas.Should().Contain(parte => parte.Causa.Field == "/documentosExigidos/exigencias/0/modeloId");
-        ParidadeDasPartesRecusadas(julgamento);
-        TodoConformeSeESoSeSemCausa(julgamento);
-    }
-
     [Fact(DisplayName = "A unidade do documento diferente da unidade da linha, quando a leitura a recusa, aparece nos dois no mesmo ponteiro")]
     public async Task UnidadeDoDocumentoDiferenteDaLinha_QuandoRecusada_AparecemNosDois()
     {

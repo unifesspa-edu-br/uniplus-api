@@ -42,7 +42,6 @@ internal static class ApoioDosDocumentosExigidos
         IProcessoSeletivoRepository Repository,
         ITipoDocumentoReader TipoDocumentoReader,
         IDadoCandidatoReader DadoCandidatoReader,
-        IModeloDeDocumentoRepository Modelos,
         IUnitOfWork UnitOfWork);
 
     internal static Mocks NovosMocks(ProcessoSeletivo? processo, Guid processoId)
@@ -54,7 +53,6 @@ internal static class ApoioDosDocumentosExigidos
             repository,
             Substitute.For<ITipoDocumentoReader>(),
             Substitute.For<IDadoCandidatoReader>(),
-            Substitute.For<IModeloDeDocumentoRepository>(),
             Substitute.For<IUnitOfWork>());
     }
 
@@ -69,7 +67,7 @@ internal static class ApoioDosDocumentosExigidos
         DefinirDocumentosExigidosCommandHandler.Handle(
             command,
             mocks.Repository,
-            new CadastrosDosDocumentosExigidos(mocks.TipoDocumentoReader, mocks.DadoCandidatoReader, mocks.Modelos, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>()),
+            new CadastrosDosDocumentosExigidos(mocks.TipoDocumentoReader, mocks.DadoCandidatoReader, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>()),
             mocks.UnitOfWork,
             CancellationToken.None);
 

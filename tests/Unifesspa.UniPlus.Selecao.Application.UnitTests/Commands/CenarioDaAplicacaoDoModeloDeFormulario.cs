@@ -36,7 +36,6 @@ internal sealed class CenarioDaAplicacaoDoModeloDeFormulario
     private readonly IProcessoSeletivoRepository _repository = Substitute.For<IProcessoSeletivoRepository>();
     private readonly IModeloFormularioReader _modelos = Substitute.For<IModeloFormularioReader>();
     private readonly ITipoDocumentoReader _tiposDocumento = Substitute.For<ITipoDocumentoReader>();
-    private readonly IModeloDeDocumentoRepository _modelosDeDocumento = Substitute.For<IModeloDeDocumentoRepository>();
 
     public CenarioDaAplicacaoDoModeloDeFormulario()
     {
@@ -259,7 +258,7 @@ internal sealed class CenarioDaAplicacaoDoModeloDeFormulario
             new AplicarModeloFormularioCommand(processoId, modeloId, formularioCodigo),
             _repository,
             _modelos,
-            new CadastrosDaAplicacaoDoModelo(Dados, Termos, Modalidades, new CadastrosDosDocumentosExigidos(_tiposDocumento, Dados, _modelosDeDocumento, Modalidades)),
+            new CadastrosDaAplicacaoDoModelo(Dados, Termos, Modalidades, new CadastrosDosDocumentosExigidos(_tiposDocumento, Dados, Modalidades)),
             UnitOfWork,
             CancellationToken.None);
 

@@ -207,7 +207,7 @@ A divulgação ([ADR-0133](0133-divulgacao-do-certame-materializada-no-registro-
 A chave é parte do endereço público e não muda depois de publicada, por isso é decidida aqui.
 
 - **Documento principal de qualquer ato do processo:** a forma já decidida, `editais/<ano>/<unidade>/<tipo>/<identificador>/<atoId>/<hash>.<ext>`. O prefixo `editais/` nomeia o acervo do certame, não o tipo do ato. No ato avulso, ano e tipo vêm do ato; unidade e identificador do processo vêm da versão vigente divulgada (a última cujo ato foi confirmado) e ficam gravados no registro do ato do processo no momento da publicação.
-- **Anexo, do edital ou do ato avulso:** `selecao/processos-seletivos/<id>/atos/<atoId>/anexos/<anexoId>/<hash>.<ext>`, no mesmo padrão dos modelos de documento.
+- **Anexo, do edital ou do ato avulso:** `selecao/processos-seletivos/<id>/atos/<atoId>/anexos/<anexoId>/<hash>.<ext>`.
 - A extensão segue o tipo de mídia (`.pdf`, `.docx`, `.odt`).
 
 ### 1.5 — Fora da emenda

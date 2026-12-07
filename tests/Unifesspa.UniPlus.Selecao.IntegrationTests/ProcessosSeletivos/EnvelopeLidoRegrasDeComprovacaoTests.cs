@@ -42,14 +42,13 @@ public sealed class EnvelopeLidoRegrasDeComprovacaoTests
     public void Reidratar_RegrasComGrupoCardinalidadeERepeticao_ReproduzOsBytes()
     {
         (ProcessoSeletivo processo, FaseCronograma fase) = ProcessoDeInscricao("PS Regras de Comprovação");
-        DocumentoExigido comprovanteRenda = ComprovanteDeRendaComModelo(fase);
+        DocumentoExigido comprovanteRenda = ComprovanteDeRenda(fase);
         DefinirRegrasDeComprovacao(processo, fase, comprovanteRenda);
         EntradaCanonicalizacao entrada = EntradaDasRegras(processo);
         SnapshotCanonico congelado = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
         ConferirSchemaCorrente(congelado);
         VersaoConfiguracao v1 = Publicado(processo, entrada, congelado, "user-conta-regras");
         EnvelopeReidratado reidratado = FidelidadeDoEnvelopeDeTeste.Conferir(processo, v1, congelado);
-        ConferirQueOModeloDaExigenciaSobreviveuAoDecoder(reidratado, comprovanteRenda);
         ConferirRegrasRecarregadas(ProcessoDoGrafoLidoDeTeste.Criar(processo, reidratado.Configuracao));
     }
 
@@ -74,14 +73,14 @@ public sealed class EnvelopeLidoRegrasDeComprovacaoTests
                 new IndeferimentoDoDocumento(false, null, []),
                 RequisitosDoDocumentoDeTeste.Com(FormatosPermitidos.Criar(true, null).Value!),
                 null)).Value!;
-    private static DocumentoExigido ComprovanteDeRendaComModelo(FaseCronograma fase) =>
+    private static DocumentoExigido ComprovanteDeRenda(FaseCronograma fase) =>
         DocumentoExigido.Criar(
             Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("exigencia_comprovante_renda").Value!,
             new DocumentoExigidoDeclarado(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "COMPROVANTE_RENDA", "Comprovante de renda", "SOCIOECONOMICO", ProtecaoDoDocumentoDeTeste.Pessoal),
                 new MomentoDaExigencia(fase.Id, null, FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Inscricao)),
                 new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []),
                 new IndeferimentoDoDocumento(false, null, []),
-                RequisitosDoDocumentoDeTeste.Com(FormatosPermitidos.Criar(true, null).Value!, modelo: new ModeloDaExigencia(Guid.CreateVersion7(), "Declaração de renda.docx", FormatoDeDocumento.Docx, new string('e', 64))),
+                RequisitosDoDocumentoDeTeste.Com(FormatosPermitidos.Criar(true, null).Value!),
                 null)).Value!;
 
     private static void DefinirGrupoDeComposicaoFamiliar(ProcessoSeletivo processo) =>
@@ -106,10 +105,6 @@ public sealed class EnvelopeLidoRegrasDeComprovacaoTests
         return RegraDeComprovacao.CriarGrupo(
             new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, "ELIMINA_DO_PROCESSO"), 0, [baseLegalDoGrupo], [regraDeRg, regraDeRenda]).Value!;
     }
-    private static void ConferirQueOModeloDaExigenciaSobreviveuAoDecoder(
-        EnvelopeReidratado reidratado, DocumentoExigido comprovanteRenda) =>
-        reidratado.Configuracao.Exigencias.DocumentosExigidos.Single(static d => d.TipoDocumentoCodigo == "COMPROVANTE_RENDA").Modelo
-            .Should().Be(comprovanteRenda.Modelo);
 
     private static void ConferirRegrasRecarregadas(ProcessoSeletivo processo)
     {

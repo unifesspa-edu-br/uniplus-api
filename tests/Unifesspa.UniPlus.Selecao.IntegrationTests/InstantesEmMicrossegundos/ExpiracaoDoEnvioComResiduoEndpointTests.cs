@@ -47,22 +47,6 @@ public sealed class ExpiracaoDoEnvioComResiduoEndpointTests
         (await LerAsync(db => db.DocumentosAPublicar.AsNoTracking().SingleAsync(d => d.Id == id))).ExpiraEm.Should().Be(esperado);
     }
 
-    [Fact(DisplayName = "Iniciar o envio do modelo de documento devolve e grava a validade em microssegundos inteiros")]
-    public async Task ModeloDeDocumento_ValidadeEmMicrossegundos()
-    {
-        Guid processoId = await SemearProcessoAsync();
-
-        JsonElement corpo = await EnviarComORelogioNoResiduoAsync(
-            HttpMethod.Post,
-            $"/api/selecao/processos-seletivos/{processoId}/modelos-de-documento",
-            new { nomeArquivo = "modelo.docx", formato = "DOCX" });
-
-        DateTimeOffset esperado = InstantesDeTeste.EmMicrossegundos + PrazoDoEnvio;
-        corpo.GetProperty("expiraEm").GetDateTimeOffset().Should().Be(esperado);
-        Guid id = corpo.GetProperty("modeloDeDocumentoId").GetGuid();
-        (await LerAsync(db => db.ModelosDeDocumento.AsNoTracking().SingleAsync(m => m.Id == id))).ExpiraEm.Should().Be(esperado);
-    }
-
     private async Task<JsonElement> EnviarComORelogioNoResiduoAsync(HttpMethod metodo, string rota, object corpo)
     {
         Fabrica.Relogio.ParaNo(InstantesDeTeste.ComResiduoDeTicks);

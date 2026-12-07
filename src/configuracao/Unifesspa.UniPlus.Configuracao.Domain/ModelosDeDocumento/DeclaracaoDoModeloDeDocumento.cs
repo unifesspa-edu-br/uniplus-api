@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
 public sealed record DeclaracaoDoModeloDeDocumento(string? Nome, string? Descricao, Guid? TipoDeDocumentoId)
@@ -20,7 +21,7 @@ public sealed record DeclaracaoDoModeloDeDocumento(string? Nome, string? Descric
     {
         if (string.IsNullOrWhiteSpace(Nome))
             erros.Add(new("nome", new(ModeloDeDocumentoDoCadastroErrorCodes.NomeObrigatorio, "Informe o nome do modelo.")));
-        else if (Nome.Trim().Length > 200)
-            erros.Add(new("nome", new(ModeloDeDocumentoDoCadastroErrorCodes.NomeTamanho, "O nome do modelo tem no máximo 200 caracteres.")));
+        else if (Nome.Trim().Length > LimitesDoModeloDeDocumento.TamanhoMaximoDoNome)
+            erros.Add(new("nome", new(ModeloDeDocumentoDoCadastroErrorCodes.NomeTamanho, $"O nome do modelo tem no máximo {LimitesDoModeloDeDocumento.TamanhoMaximoDoNome} caracteres.")));
     }
 }

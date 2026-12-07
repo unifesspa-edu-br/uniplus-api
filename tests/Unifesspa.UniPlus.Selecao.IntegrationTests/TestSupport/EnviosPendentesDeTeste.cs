@@ -20,7 +20,4 @@ internal static class EnviosPendentesDeTeste
         TimeProvider? relogio = null) =>
         DocumentoAPublicar.IniciarPendente(processoId, finalidade, nomeArquivo, tipoDeMidia, relogio ?? TimeProvider.System, prazo ?? PrazoDeEnvio).Value!;
 
-    public static ModeloDeDocumento Modelo(
-        Guid processoId, TimeSpan? prazo = null, string nomeArquivo = "Autodeclaração", TimeProvider? relogio = null) =>
-        ModeloDeDocumento.IniciarPendente(processoId, nomeArquivo, "ODT", relogio ?? TimeProvider.System, prazo ?? PrazoDeEnvio).Value!;
 }

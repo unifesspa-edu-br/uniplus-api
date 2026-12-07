@@ -181,11 +181,7 @@ internal static class ProjecaoDaColeta
         ProjetarFormatosPermitidos(documento.FormatosPermitidos),
         documento.TamanhoMaximoBytes,
         ProjecaoDoPrazoEDaValidadeDoDocumento.Projetar(documento.PrazoDeEmissao),
-        ProjecaoDoPrazoEDaValidadeDoDocumento.Projetar(documento.Validade),
-        ProjetarModelo(documento.Modelo));
-
-    private static ModeloDaExigenciaDto? ProjetarModelo(ModeloDaExigencia? modelo) => modelo is null ? null
-        : new ModeloDaExigenciaDto(modelo.ModeloId, modelo.NomeArquivo, CodigoComRotulo<FormatoDeDocumento>.De(modelo.Formato), modelo.HashSha256);
+        ProjecaoDoPrazoEDaValidadeDoDocumento.Projetar(documento.Validade));
 
     private static RegraDeComprovacaoDto ProjetarRegra(RegraDeComprovacao regra, QuantidadesDosDadosCitados quantidades) => new(
         regra.Id,

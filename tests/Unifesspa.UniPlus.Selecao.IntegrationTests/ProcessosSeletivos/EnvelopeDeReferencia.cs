@@ -255,7 +255,7 @@ internal static class EnvelopeDeReferencia
             .ComMomento(new MomentoDaExigencia(exigidoNaFaseId, null, FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Inscricao)))
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [GatilhoDaModalidade(), GatilhoDaCorRaca()]))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, "ELIMINA_DO_PROCESSO", [BaseLegalDaResolucao()]))
-            .ComRequisitos(new RequisitosDoDocumento(FormatosPdfComTetoEJpegSemTeto(), 5_000_000, ModeloDeDeclaracaoDeResidencia(), PrazoDeNoventaDias(), ValidadeNoFimDasInscricoes()))
+            .ComRequisitos(new RequisitosDoDocumento(FormatosPdfComTetoEJpegSemTeto(), 5_000_000, PrazoDeNoventaDias(), ValidadeNoFimDasInscricoes()))
             .ComDados(null)
             .Criar().Value!;
 
@@ -265,9 +265,6 @@ internal static class EnvelopeDeReferencia
 
     private static FormatosPermitidos FormatosPdfComTetoEJpegSemTeto() =>
         FormatosPermitidos.Criar(qualquer: false, entradas: [("PDF", 5_000_000), ("JPEG", null)]).Value!;
-
-    private static ModeloDaExigencia ModeloDeDeclaracaoDeResidencia() => new(
-        Guid.Parse("0199a000-0000-7000-8000-0000000000d1"), "Declaração de residência.odt", FormatoDeDocumento.Odt, new string('d', 64));
 
     private static CondicaoGatilho GatilhoDaModalidade() => CondicaoGatilho.Criar(
         0, "MODALIDADE", Operador.Igual, JsonSerializer.SerializeToElement("AC")).Value!;

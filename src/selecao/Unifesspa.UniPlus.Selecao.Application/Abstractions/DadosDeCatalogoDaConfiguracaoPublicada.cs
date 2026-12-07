@@ -11,4 +11,5 @@ public sealed record DadosDeCatalogoDaConfiguracaoPublicada(
     IReadOnlyList<DefinicaoAgregado>? AgregadosDosGrupos = null,
     IReadOnlyDictionary<string, ApresentacaoDoDado>? ApresentacaoDosPressupostos = null,
     IReadOnlyDictionary<string, TipoDeAtoCongelado>? TiposDeAtoCongelados = null,
-    IReadOnlyDictionary<string, DadoDerivadoCongelado>? DadosDerivadosCongelados = null);
+    IReadOnlyDictionary<string, DadoDerivadoCongelado>? DadosDerivadosCongelados = null,
+    IReadOnlyDictionary<Guid, ModeloDaExigencia>? ModelosDasExigencias = null);

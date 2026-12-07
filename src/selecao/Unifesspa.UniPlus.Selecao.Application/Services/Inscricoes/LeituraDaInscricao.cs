@@ -23,7 +23,7 @@ public sealed class LeituraDaInscricao(
     ContextoDaVersaoFixadaResolver contexto,
     VisaoDaInscricaoDoCandidato visao,
     PreparacaoDaAvaliacaoDaInscricao preparacao,
-    EnderecosDosDocumentosDoAto enderecos,
+    IEnderecoNoAcervoPublico enderecos,
     IResolvedorFusoInstitucional resolvedorFuso,
     TimeProvider timeProvider)
 {
@@ -69,8 +69,7 @@ public sealed class LeituraDaInscricao(
         Inscricao inscricao, ContextoDaVersaoFixada fixado, ResultadoDaAvaliacaoDaInscricao avaliacao, CorrecoesDaInscricao? correcoes, CancellationToken cancellationToken)
     {
         ArquivosDaInscricao arquivos = await visao.Documentos.CarregarParaOCandidatoAsync(inscricao.Id, correcoes, cancellationToken).ConfigureAwait(false);
-        DocumentosDoAtoNoAcervo acervo = await enderecos.DoAtoAsync(inscricao.ProcessoSeletivoId, fixado.AtoCriadorId, cancellationToken).ConfigureAwait(false);
-        Result<AvaliacaoDaInscricaoDto> projetada = ProjecaoDaAvaliacaoDaInscricao.Projetar(avaliacao, fixado, acervo, arquivos.ParaOCandidato());
+        Result<AvaliacaoDaInscricaoDto> projetada = ProjecaoDaAvaliacaoDaInscricao.Projetar(avaliacao, fixado, enderecos, arquivos.ParaOCandidato());
         return projetada.IsFailure
             ? Result<InscricaoDto>.Failure(projetada.Error!)
             : Result<InscricaoDto>.Success(InscricaoDto.De(inscricao, projetada.Value!, fixado.Admitidas.OpcoesDeCurso, fixado.OfertasDeCurso));

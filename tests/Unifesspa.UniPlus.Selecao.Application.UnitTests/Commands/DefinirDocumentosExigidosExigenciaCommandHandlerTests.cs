@@ -51,23 +51,6 @@ public sealed class DefinirDocumentosExigidosExigenciaCommandHandlerTests
         resultado.Error!.Code.Should().Be("DocumentoExigido.TipoDocumentoNaoEncontrado");
     }
 
-    [Theory(DisplayName = "A exigência copia o modelo confirmado do processo; o modelo pendente e o de outro processo são recusados")]
-    [InlineData(true, true, null)]
-    [InlineData(false, true, "ModeloDeDocumento.NaoConfirmado")]
-    [InlineData(true, false, "DocumentoExigido.ModeloNaoEncontrado")]
-    public async Task Handle_ModeloDaExigencia(bool confirmado, bool doProcesso, string? recusa)
-    {
-        CenarioDaExigencia cenario = ProcessoComUmaFase();
-        ModeloDeDocumento modelo = ModeloPendenteOuConfirmado(cenario.Processo.Id, confirmado);
-        cenario.Mocks.Modelos.ListarDoProcessoAsync(cenario.Processo.Id, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(doProcesso ? [modelo] : []);
-
-        Result resultado = await cenario.DefinirAsync(cenario.ItemGeral().ComModelo(modelo.Id));
-
-        (resultado.Error?.Code).Should().Be(recusa);
-        ConferirModeloCopiadoQuandoAceito(cenario.Processo, modelo, aceito: recusa is null);
-    }
-
     [Fact(DisplayName = "Handle com item válido (sem gatilho) define os documentos exigidos e persiste")]
     public async Task Handle_ItemValido_DefineDocumentosExigidosEPersiste()
     {
@@ -240,28 +223,6 @@ public sealed class DefinirDocumentosExigidosExigenciaCommandHandlerTests
     {
         cenario.Mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(catalogo);
         return HandleAsync(cenario.Mocks, command);
-    }
-
-    private static ModeloDeDocumento ModeloPendenteOuConfirmado(Guid processoId, bool confirmado)
-    {
-        ModeloDeDocumento modelo = ModeloDeDocumento.IniciarPendente(processoId, "Autodeclaração", "ODT", TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        if (confirmado)
-        {
-            modelo.Confirmar(10, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
-        }
-
-        return modelo;
-    }
-
-    private static void ConferirModeloCopiadoQuandoAceito(ProcessoSeletivo processo, ModeloDeDocumento modelo, bool aceito)
-    {
-        if (!aceito)
-        {
-            return;
-        }
-
-        processo.DocumentosExigidos.Should().ContainSingle().Which.Modelo
-            .Should().Be(new ModeloDaExigencia(modelo.Id, "Autodeclaração.odt", FormatoDeDocumento.Odt, new string('a', 64)));
     }
 
     private static void ConferirBasesLegaisDistintasPorExigencia(ProcessoSeletivo processo)

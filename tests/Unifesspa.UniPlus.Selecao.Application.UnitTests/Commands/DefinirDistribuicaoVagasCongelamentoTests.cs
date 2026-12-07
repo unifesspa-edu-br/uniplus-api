@@ -71,7 +71,7 @@ public sealed class DefinirDistribuicaoVagasCongelamentoTests
         OfertaCursoView original = NovaOferta(Guid.CreateVersion7()) with { CidadeDoLocalDeOferta = "Marabá", RegimeDeTurno = "INTEGRAL" };
         cenario.Ofertas.ListarVivasPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns([original]);
         string documento = CadastrosDasVagasDoRascunhoDeTeste.Documento($$"""{ "ofertaCursoCodigo": "{{original.Codigo}}", "vagasOfertadasBase": 10, "percentualDaReservaLegal": 1, "regraDistribuicao": { "codigo": "{{CadastrosDasVagasDoRascunhoDeTeste.RegraInstitucional}}", "versao": "v1" }, "modalidades": [{ "codigo": "AC", "quantidadeDeclarada": 10 }] }""");
-        Result<ConfiguracaoLida> lida = await cenario.Leitura.LerAsync(JsonNode.Parse(documento)!.AsObject(), processo.Id, 1, CancellationToken.None);
+        Result<ConfiguracaoLida> lida = await cenario.Leitura.LerAsync(JsonNode.Parse(documento)!.AsObject(), 1, CancellationToken.None);
         lida.IsSuccess.Should().BeTrue(lida.Error?.Message);
         processo.DefinirDistribuicaoVagas(lida.Value!.Configuracao.Vagas.DistribuicaoVagas, DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         cenario.Ofertas.ListarVivasPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns([original with { CidadeDoLocalDeOferta = "Xinguara", RegimeDeTurno = "REGULAR" }]);

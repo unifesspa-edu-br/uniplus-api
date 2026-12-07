@@ -23,15 +23,6 @@ public sealed class FormatosCompartilhadosTests
     }
 
     [Theory]
-    [InlineData("XLSX")]
-    [InlineData("ODS")]
-    public void IniciarPendente_PlanilhaNoModelo_RecusaFormato(string formato)
-    {
-        Result<ModeloDeDocumento> resultado = ModeloDeDocumento.IniciarPendente(Guid.NewGuid(), "modelo", formato, new RelogioFixo(DateTimeOffset.UnixEpoch), TimeSpan.FromMinutes(15));
-        resultado.Errors.Should().Contain(erro => erro.Error.Code == ModeloDeDocumentoErrorCodes.FormatoNaoEditavel);
-    }
-
-    [Theory]
     [InlineData(FormatoDeDocumento.Docx)]
     [InlineData(FormatoDeDocumento.Odt)]
     [InlineData(FormatoDeDocumento.Pdf)]

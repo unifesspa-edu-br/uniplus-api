@@ -137,7 +137,7 @@ internal static class CoerenciaEntreBlocos
             new DadosDeCatalogoDaConfiguracaoPublicada(
                 blocos.Documentos.MetadadosDadosCongelados, blocos.Coleta.ValoresSelecionaveis,
                 blocos.Publicacao.CalendarioDiasUteis, blocos.Coleta.AgregadosDosGrupos,
-                blocos.Coleta.ApresentacaoDosPressupostos, blocos.Coleta.TiposDeAtoCongelados, blocos.Coleta.DadosDerivadosCongelados));
+                blocos.Coleta.ApresentacaoDosPressupostos, blocos.Coleta.TiposDeAtoCongelados, blocos.Coleta.DadosDerivadosCongelados, blocos.Documentos.ModelosDasExigencias));
     }
 
     /// <summary>

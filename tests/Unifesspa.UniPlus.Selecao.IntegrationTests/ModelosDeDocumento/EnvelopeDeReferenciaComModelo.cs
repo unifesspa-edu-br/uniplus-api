@@ -16,13 +16,12 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 internal static class EnvelopeDeReferenciaComModelo
 {
     public static byte[] Montar(
-        ModeloDeDocumento modelo, string identificador, Guid editalId, string hashDoEdital, IReadOnlyList<AnexoDoEdital>? anexos = null)
+        string identificador, Guid editalId, string hashDoEdital, IReadOnlyList<AnexoDoEdital>? anexos = null)
     {
         JsonObject envelope = (JsonObject)JsonNode.Parse(EnvelopeDeReferencia.CanonicalizarReferencia().Bytes)!;
         envelope["identificadorLegivel"] = identificador;
         envelope["identidadesUnidade"]!["administradora"]!["identificadorNoEnderecoWeb"] = AcervoPublicoDeTeste.UnidadeDoEnvelope;
         envelope["hashesEdital"] = HashesDoEdital(editalId, hashDoEdital, anexos ?? []);
-        ApontarOModelo(envelope, modelo);
 
         return Encoding.UTF8.GetBytes(envelope.ToJsonString());
     }
@@ -42,21 +41,4 @@ internal static class EnvelopeDeReferenciaComModelo
         })]),
     };
 
-    private static void ApontarOModelo(JsonObject envelope, ModeloDeDocumento modelo)
-    {
-        JsonObject[] comModelo = [.. envelope["documentosExigidos"]!["exigencias"]!.AsArray()
-            .OfType<JsonObject>()
-            .Where(static e => e["modelo"] is JsonObject)];
-        comModelo.Should().NotBeEmpty("o envelope de referência precisa ter uma exigência com modelo para o teste ter objeto");
-        foreach (JsonObject exigencia in comModelo)
-        {
-            exigencia["modelo"] = new JsonObject
-            {
-                ["modeloId"] = modelo.Id,
-                ["nomeArquivo"] = modelo.NomeArquivo,
-                ["formato"] = ModeloDeDocumento.TokenDe(modelo.Formato),
-                ["hashSha256"] = modelo.HashSha256,
-            };
-        }
-    }
 }

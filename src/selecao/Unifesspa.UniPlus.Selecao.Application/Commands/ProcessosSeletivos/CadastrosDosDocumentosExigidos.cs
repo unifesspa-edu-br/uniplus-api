@@ -6,12 +6,11 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 
 /// <summary>
 /// Os cadastros que a definição dos documentos exigidos consulta: o tipo de documento, o catálogo de dados
-/// do candidato e os modelos de documento do processo. Guarda só as portas, e os handlers o recebem pronto.
+/// do candidato e as modalidades. Guarda só as portas, e os handlers o recebem pronto.
 /// </summary>
 public sealed class CadastrosDosDocumentosExigidos(
     ITipoDocumentoReader tiposDeDocumento,
     IDadoCandidatoReader dados,
-    IModeloDeDocumentoRepository modelos,
     IModalidadeReader modalidades)
 {
     internal ITipoDocumentoReader TiposDeDocumento { get; } = tiposDeDocumento;
@@ -20,5 +19,4 @@ public sealed class CadastrosDosDocumentosExigidos(
 
     internal IModalidadeReader Modalidades { get; } = modalidades;
 
-    internal IModeloDeDocumentoRepository Modelos { get; } = modelos;
 }

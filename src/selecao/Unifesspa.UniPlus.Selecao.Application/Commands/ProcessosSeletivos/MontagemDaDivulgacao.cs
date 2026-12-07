@@ -75,6 +75,6 @@ public sealed class MontagemDaDivulgacao(ICertameDivulgadoRepository certames, I
     private Result<CertamePublicadoDto> Projetar(ProcessoSeletivo processo, VersaoConfiguracao versao, AtoDoProcesso ato) =>
         EnvelopeCongelado.TentarLer(versao.ConfiguracaoCongelada, out JsonObject? envelope)
             ? ProjecaoDoCertamePublicado.Projetar(
-                processo.Id, AtoDaDivulgacao.De(ato), versao.HashConfiguracao, envelope, endereco.De)
+                processo.Id, AtoDaDivulgacao.De(ato), versao.HashConfiguracao, envelope, endereco)
             : ProjecaoDoCertamePublicado.Recusar<CertamePublicadoDto>("configuração congelada");
 }

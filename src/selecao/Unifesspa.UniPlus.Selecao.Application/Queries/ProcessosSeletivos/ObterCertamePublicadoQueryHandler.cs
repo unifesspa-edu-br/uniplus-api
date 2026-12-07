@@ -150,7 +150,6 @@ public static class ObterCertamePublicadoQueryHandler
     private static CertamePublicadoDto SemEnderecos(CertamePublicadoDto certame) => certame with
     {
         DocumentoEdital = certame.DocumentoEdital with { UrlDownload = null },
-        DocumentosExigidos = [.. certame.DocumentosExigidos.Select(static e => e.Modelo is null ? e : e with { Modelo = e.Modelo with { UrlDownload = null } })],
     };
 
     /// <summary>

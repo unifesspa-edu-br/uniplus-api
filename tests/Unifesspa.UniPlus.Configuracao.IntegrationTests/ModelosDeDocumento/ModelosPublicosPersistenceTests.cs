@@ -7,12 +7,14 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
+using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Configuracao.Infrastructure.Readers;
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -41,6 +43,34 @@ public sealed class ModelosPublicosPersistenceTests(ConfiguracaoDbFixture fixtur
         modelo.Inativar();
         await context.SaveChangesAsync();
         (await repositorio.ListarAtivosComArquivoCopiadoAsync(default)).Should().NotContain(m => m.Id == modelo.Id);
+    }
+
+    [Fact]
+    public async Task ListarAtivosComArquivoNoAcervoAsync_ArquivosCopiados_MapeiaDadosEOrdenaPorFormato()
+    {
+        await using UniPlusDbContext context = fixture.CreateDbContext("persona-leitor-modelo");
+        ModeloDeDocumento modelo = Criar(context);
+        ArquivoDoModeloDeDocumento docx = Confirmar(modelo, "DOCX");
+        ArquivoDoModeloDeDocumento pdf = Confirmar(modelo, "PDF");
+        ArquivoDoModeloDeDocumento pendente = Confirmar(modelo, "XLSX");
+        modelo.Ativar(Clock);
+        await context.SaveChangesAsync();
+        ModeloDeDocumentoRepository repositorio = new(context);
+        await repositorio.MarcarCopiadoAoAcervoAsync(pdf.Id, Clock.GetUtcNow(), default);
+        await repositorio.MarcarCopiadoAoAcervoAsync(docx.Id, Clock.GetUtcNow(), default);
+        await ConferirLeitorAsync(repositorio, modelo, pdf, docx, pendente);
+    }
+
+    private static async Task ConferirLeitorAsync(ModeloDeDocumentoRepository repositorio, ModeloDeDocumento modelo,
+        ArquivoDoModeloDeDocumento pdf, ArquivoDoModeloDeDocumento docx, ArquivoDoModeloDeDocumento pendente)
+    {
+        ModeloDeDocumentoAtivoReader leitor = new(repositorio);
+        ModeloDeDocumentoAtivoView view = (await leitor.ListarAtivosComArquivoNoAcervoAsync(default)).Single(m => m.Id == modelo.Id);
+        view.TipoDocumentoId.Should().Be(modelo.TipoDeDocumentoId);
+        view.Nome.Should().Be(modelo.Nome);
+        view.Arquivos.Should().Equal(new ArquivoDoModeloNoAcervoView(pdf.Formato, 42, "hash", pdf.ChaveNoAcervoPublico),
+            new ArquivoDoModeloNoAcervoView(docx.Formato, 42, "hash", docx.ChaveNoAcervoPublico));
+        view.Arquivos.Should().NotContain(a => a.ChaveNoAcervoPublico == pendente.ChaveNoAcervoPublico);
     }
 
     [Fact]

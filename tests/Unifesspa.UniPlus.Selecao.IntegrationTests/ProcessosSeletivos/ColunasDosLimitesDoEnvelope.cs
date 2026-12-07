@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
+using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
 using Unifesspa.UniPlus.Publicacoes.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -9,6 +10,7 @@ internal static class ColunasDosLimitesDoEnvelope
 {
     internal static readonly (string Nome, Type Entidade, string Propriedade)[] Comprimentos =
     [
+        (nameof(LimitesDoEnvelope.NomeDoModeloDeDocumento), typeof(ModeloDeDocumento), nameof(ModeloDeDocumento.Nome)),
         (nameof(LimitesDoEnvelope.NomeDoProcesso), typeof(ProcessoSeletivo), $"{nameof(ProcessoSeletivo.Identidade)}.{nameof(IdentidadeDoProcessoDeclarada.Nome)}"),
         (nameof(LimitesDoEnvelope.EtapaNome), typeof(EtapaProcesso), nameof(EtapaProcesso.Nome)),
         (nameof(LimitesDoEnvelope.ModalidadeCodigo), typeof(ModalidadeSelecionada), nameof(ModalidadeSelecionada.Codigo)),
@@ -62,7 +64,6 @@ internal static class ColunasDosLimitesDoEnvelope
         (nameof(LimitesDoEnvelope.AjudaDoCampo), typeof(DadoColetado), nameof(DadoColetado.Ajuda)),
         (nameof(LimitesDoEnvelope.DescricaoDoDado), typeof(DadoColetado), nameof(DadoColetado.Descricao)),
         (nameof(LimitesDoEnvelope.ComponenteExibicao), typeof(DadoColetado), nameof(DadoColetado.ComponenteExibicao)),
-        (nameof(LimitesDoEnvelope.NomeArquivoDoModelo), typeof(ModeloDaExigencia), nameof(ModeloDaExigencia.NomeArquivo)),
         (nameof(LimitesDoEnvelope.TituloPaginaFormulario), typeof(PaginaDoFormulario), nameof(PaginaDoFormulario.Titulo)),
         (nameof(LimitesDoEnvelope.TextoPaginaFormulario), typeof(PaginaDoFormulario), nameof(PaginaDoFormulario.Descricao)),
         (nameof(LimitesDoEnvelope.TextoPaginaFormulario), typeof(PaginaDoFormulario), nameof(PaginaDoFormulario.Aviso)),

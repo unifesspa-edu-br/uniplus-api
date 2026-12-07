@@ -98,7 +98,7 @@ internal sealed class AcervoPublicoDeTeste
             ProcessoSeletivoRepositoryDeTeste.Criar(context),
             new EnvelopeCodec(),
             new AcervoDaDivulgacao(
-                new DocumentoAPublicarRepository(context), new ModeloDeDocumentoRepository(context), AcervoNoBucket(bucket), AcervoDeTeste.Endereco),
+                new DocumentoAPublicarRepository(context), AcervoNoBucket(bucket), AcervoDeTeste.Endereco),
             new CertameDivulgadoRepository(context),
             context);
 
@@ -125,11 +125,6 @@ internal sealed class AcervoPublicoDeTeste
     public Uri EnderecoDoEdital(string identificador, Guid ato, DocumentoAPublicar edital, string tipoDoAto = TipoDoAto) =>
         EnderecoDaChave(ChaveDoEdital(identificador, ato, edital, tipoDoAto));
 
-    public Uri EnderecoNoAcervo(Guid processoId, Guid ato, ModeloDeDocumento modelo) =>
-        EnderecoDaChave(ChaveDoModelo(processoId, ato, modelo));
-
-    public static string ChaveDoModelo(Guid processoId, Guid ato, ModeloDeDocumento modelo) =>
-        ChaveNoAcervoPublico.DoModelo(processoId, ato, ModeloDaExigencia.Do(modelo).Value!);
 
     public static string ChaveDoEdital(string identificador, Guid ato, DocumentoAPublicar edital, string tipoDoAto = TipoDoAto) =>
         ChaveNoAcervoPublico.DoEdital(AnoDoAto, UnidadeDoEnvelope, tipoDoAto, identificador, ato, edital.HashSha256!, FormatoDeDocumento.Pdf);

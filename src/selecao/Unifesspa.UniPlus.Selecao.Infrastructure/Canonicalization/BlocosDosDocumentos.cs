@@ -11,6 +11,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal sealed record BlocosDosDocumentos
 {
+    public IReadOnlyDictionary<Guid, ModeloDaExigencia> ModelosDasExigencias { get; init; } = new Dictionary<Guid, ModeloDaExigencia>();
+
     public required ResultadoConformidade? Conformidade { get; init; }
 
     public required IReadOnlyList<DocumentoExigido> DocumentosExigidos { get; init; }

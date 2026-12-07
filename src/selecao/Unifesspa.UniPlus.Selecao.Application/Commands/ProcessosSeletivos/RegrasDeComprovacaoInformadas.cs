@@ -20,8 +20,5 @@ internal static class RegrasDeComprovacaoInformadas
     public static bool ExisteDadoComprovado(IReadOnlyList<RegraDeComprovacaoInformada> regras) =>
         regras.Any(regra => (regra.Documento?.DadosComprovados?.Count ?? 0) > 0 || ExisteDadoComprovado(regra.Itens ?? []));
 
-    /// <summary>Os modelos citados pelas regras de documento.</summary>
-    public static HashSet<Guid> ModelosCitados(IReadOnlyList<RegraDeComprovacaoInformada> regras) =>
-        [.. regras.SelectMany(static regra => (regra.Documento?.ModeloId() is { } id ? [id] : Array.Empty<Guid>()).Concat(ModelosCitados(regra.Itens ?? [])))];
 
 }

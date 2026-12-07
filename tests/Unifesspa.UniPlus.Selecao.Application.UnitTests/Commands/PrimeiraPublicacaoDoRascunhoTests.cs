@@ -159,7 +159,7 @@ public sealed class PrimeiraPublicacaoDoRascunhoTests
         cenario.TiposFase.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs([Fase("INSCRICAO"), Fase("RECURSO")]);
 
         Result<ConfiguracaoLida> lida = await cenario.Leitura.LerAsync(
-            JsonNode.Parse(DocumentoComAPrimeiraFaseRecusada)!.AsObject(), Guid.CreateVersion7(), VersaoConfiguracao.NumeroDaAbertura, CancellationToken.None);
+            JsonNode.Parse(DocumentoComAPrimeiraFaseRecusada)!.AsObject(), VersaoConfiguracao.NumeroDaAbertura, CancellationToken.None);
         lida.IsSuccess.Should().BeTrue(lida.Error?.Message);
 
         return (ProcessoSeletivo.NascerNaPrimeiraPublicacao(Guid.CreateVersion7(), CenarioDoRascunho.Ceps.Id, lida.Value!.Configuracao), lida.Value);

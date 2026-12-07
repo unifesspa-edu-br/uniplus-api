@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// As causas do documento que não impedem o salvamento: as partes que a leitura do documento recusou, pelas mesmas regras de domínio
-/// da gravação por dimensão e da publicação (entre elas, o modelo de documento citado que não se resolve), o motivo de decisão que o
+/// da gravação por dimensão e da publicação, o motivo de decisão que o
 /// cadastro desativou e a prova presencial conferida no Geo. Cada causa aponta o ponto do documento, e as causas saem na ordem única do diagnóstico.
 /// O documento é lido inteiro antes de gravar, para a espera pelo Geo não ficar presa à trava da linha do rascunho; o diagnóstico é a
 /// previsão do que a publicação encontra, porque ela lê os cadastros de novo.
@@ -25,16 +25,15 @@ public sealed class DiagnosticoDoRascunho(
     ConferenciaDaProvaPresencialDoDocumento provaPresencial)
 {
     /// <summary>
-    /// Lê o documento inteiro uma vez e confere nele o que depende do Geo, sem tocar no rascunho. Os modelos citados são os enviados ao
-    /// rascunho de identificador <paramref name="rascunhoId"/>.
+    /// Lê o documento inteiro uma vez e confere nele o que depende do Geo, sem tocar no rascunho.
     /// </summary>
     public async Task<Result<DocumentoConferidoAntesDeGravar>> ConferirAntesDeGravarAsync(
-        Guid rascunhoId, DocumentoDoRascunho documento, CancellationToken cancellationToken)
+        DocumentoDoRascunho documento, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(documento);
 
         Result<ConfiguracaoLida> lida = await leitura
-            .LerAsync(JsonNode.Parse(documento.Conteudo)!.AsObject(), rascunhoId, VersaoConfiguracao.NumeroDaAbertura, cancellationToken).ConfigureAwait(false);
+            .LerAsync(JsonNode.Parse(documento.Conteudo)!.AsObject(), VersaoConfiguracao.NumeroDaAbertura, cancellationToken).ConfigureAwait(false);
         if (lida.IsFailure)
         {
             return Result<DocumentoConferidoAntesDeGravar>.Failure(lida.Error!);

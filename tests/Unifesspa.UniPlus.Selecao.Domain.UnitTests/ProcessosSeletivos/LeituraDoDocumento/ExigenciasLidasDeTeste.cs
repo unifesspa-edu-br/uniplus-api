@@ -25,11 +25,10 @@ internal static class ExigenciasLidasDeTeste
     internal const string FaseDeResultado = "resultado";
     internal const string Formulario = "INSCRICAO";
 
-    internal static CadastrosCitadosNoDocumento CadastrosDasExigencias(IReadOnlyDictionary<Guid, ModeloDeDocumento>? modelos = null) => new(LidoEm)
+    internal static CadastrosCitadosNoDocumento CadastrosDasExigencias() => new(LidoEm)
     {
         VagasEExigencias = new()
         {
-            ModelosDeDocumento = modelos ?? new Dictionary<Guid, ModeloDeDocumento>(),
             TiposDeDocumento = new Dictionary<string, CopiaDoTipoDeDocumento>
             {
                 [Identidade] = Tipo(Identidade, "Documento de identidade"),
@@ -42,9 +41,6 @@ internal static class ExigenciasLidasDeTeste
 
     internal static ExigenciasLidas Ler(ExigenciasNoDocumento? bloco, FaseNoDocumento[] fases, EtapaNoDocumento[] etapas) =>
         Ler(bloco, fases, etapas, CadastrosDasExigencias());
-
-    internal static ExigenciasLidas Ler(ExigenciaNoDocumento[] exigencias, IReadOnlyDictionary<Guid, ModeloDeDocumento> modelos) =>
-        Ler(new ExigenciasNoDocumento(exigencias, []), Fases(), [Etapa(0, "prova", fase: FaseDeInscricao)], CadastrosDasExigencias(modelos));
 
     private static ExigenciasLidas Ler(ExigenciasNoDocumento? bloco, FaseNoDocumento[] fases, EtapaNoDocumento[] etapas, CadastrosCitadosNoDocumento cadastros)
     {

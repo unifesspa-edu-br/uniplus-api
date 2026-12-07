@@ -39,7 +39,6 @@ internal sealed record ItemDocumentoExigidoDeTeste
 
     private ValidadeDoDocumentoInput? Validade { get; init; }
 
-    private Guid? ModeloId { get; init; }
 
     private IReadOnlyList<string>? DadosComprovados { get; init; }
 
@@ -87,7 +86,6 @@ internal sealed record ItemDocumentoExigidoDeTeste
 
     public ItemDocumentoExigidoDeTeste ComValidade(ValidadeDoDocumentoInput? validade) => this with { Validade = validade };
 
-    public ItemDocumentoExigidoDeTeste ComModelo(Guid modeloId) => this with { ModeloId = modeloId };
 
     public ItemDocumentoExigidoDeTeste ComDadosComprovados(params string[] dados) => this with { DadosComprovados = dados };
 
@@ -102,7 +100,7 @@ internal sealed record ItemDocumentoExigidoDeTeste
             new IndeferimentoDoDocumentoInput(Obrigatorio, Consequencia, BasesLegais),
             ComRequisitos
                 ? new RequisitosDoDocumentoInput(
-                    FormatosPermitidos, TamanhoMaximoBytes, PrazoDeEmissao, Validade, ModeloId is { } modelo ? new ModeloDaExigenciaInput(modelo) : null)
+                    FormatosPermitidos, TamanhoMaximoBytes, PrazoDeEmissao, Validade)
                 : null,
             DadosComprovados);
 }

@@ -19,25 +19,12 @@ using ValueObjects;
 /// retificação que reaproveita o arquivo do ato anterior não colide com ele, porque é outro ato.
 /// </para>
 /// <para>
-/// <b>O modelo também entra.</b> O nome de apresentação está gravado no objeto, e o reenvio do mesmo
-/// arquivo com outro nome — o caminho natural para corrigir um nome ruim — gera outro modelo. Sem ele
-/// na chave, o objeto já gravado prenderia o nome antigo.
-/// </para>
-/// <para>
 /// Todos os segmentos vêm de dado congelado — o ato da versão, o resto do envelope —, e nenhum
 /// identifica pessoa (ADR-0019).
 /// </para>
 /// </remarks>
 public static class ChaveNoAcervoPublico
 {
-    /// <summary>A chave do modelo de documento que a exigência oferece, no ato que o publicou.</summary>
-    public static string DoModelo(Guid processoSeletivoId, Guid atoId, ModeloDaExigencia modelo)
-    {
-        ArgumentNullException.ThrowIfNull(modelo);
-
-        return $"selecao/processos-seletivos/{processoSeletivoId:D}/atos/{atoId:D}/modelos-de-documento/{modelo.ModeloId:D}/{modelo.HashSha256}.{FormatosDeArquivo.Extensao(FormatosDeDocumento.ParaFormatoDeArquivo(modelo.Formato))}";
-    }
-
     /// <summary>
     /// A chave do anexo do edital, no ato que o publicou. O anexo entra pela identidade e pelo hash:
     /// o anexo trocado ganha outra identidade e o renomeado também, então o objeto já gravado nunca

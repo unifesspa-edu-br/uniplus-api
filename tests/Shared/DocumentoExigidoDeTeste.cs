@@ -52,7 +52,6 @@ internal sealed record DocumentoExigidoDeTeste
 
     private ValidadeDoDocumento? Validade { get; init; } = new ValidadeDoDocumentoBuilder().NaoExige().Construir();
 
-    private ModeloDaExigencia? Modelo { get; init; }
 
     private IReadOnlyList<string>? DadosComprovados { get; init; }
 
@@ -96,7 +95,6 @@ internal sealed record DocumentoExigidoDeTeste
 
     public DocumentoExigidoDeTeste ComValidade(ValidadeDoDocumento? validade) => this with { Validade = validade };
 
-    public DocumentoExigidoDeTeste ComModelo(ModeloDaExigencia? modelo) => this with { Modelo = modelo };
 
     public DocumentoExigidoDeTeste ComDadosComprovados(IReadOnlyList<string>? dados) => this with { DadosComprovados = dados };
 
@@ -127,5 +125,5 @@ internal sealed record DocumentoExigidoDeTeste
 
     private IndeferimentoDoDocumento IndeferimentoDeclarado() => new(Obrigatorio, Consequencia, BasesLegais);
 
-    private RequisitosDoDocumento RequisitosDoArquivo() => new(Formatos, TamanhoMaximoBytes, Modelo, PrazoDeEmissao, Validade);
+    private RequisitosDoDocumento RequisitosDoArquivo() => new(Formatos, TamanhoMaximoBytes, PrazoDeEmissao, Validade);
 }

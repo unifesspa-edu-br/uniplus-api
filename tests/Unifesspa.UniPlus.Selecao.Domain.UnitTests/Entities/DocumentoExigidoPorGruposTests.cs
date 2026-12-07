@@ -31,7 +31,7 @@ public sealed class DocumentoExigidoPorGruposTests
         new MomentoDaExigencia(Guid.CreateVersion7(), null, FormularioDeTeste.FormularioDaInscricao),
         new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []),
         new IndeferimentoDoDocumento(true, null, []),
-        new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null, null),
+        new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null),
         null);
 
     private static DocumentoExigido Reidratada(DocumentoExigidoDeclarado declarada) =>
@@ -70,7 +70,7 @@ public sealed class DocumentoExigidoPorGruposTests
         DocumentoExigido exigencia = Reidratada(Declarada() with
         {
             Indeferimento = new(false, "ELIMINA_DO_PROCESSO", []),
-            Requisitos = new(FormatosPermitidos.Criar(true, null).Value!, 2048, null, null, null),
+            Requisitos = new(FormatosPermitidos.Criar(true, null).Value!, 2048, null, null),
         });
 
         exigencia.Aplicabilidade.Should().Be(Aplicabilidade.Geral);

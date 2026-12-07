@@ -53,7 +53,6 @@ public sealed class LeituraDaConfiguracaoDoDocumentoRealTests
                 CadastrosDasVagas(),
                 new(Substitute.For<IMotivoDeDecisaoRepository>()),
                 new(new RelogioFixo(new DateTimeOffset(2026, 11, 17, 12, 0, 0, TimeSpan.Zero)), CenarioDeInscricaoPublicada.Fuso())),
-            new(Substitute.For<IModeloDeDocumentoRepository>()),
             Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = 100 }));
     }
 
@@ -88,7 +87,7 @@ public sealed class LeituraDaConfiguracaoDoDocumentoRealTests
         Result<DocumentoLido> lido = LerOTexto(cronograma);
         lido.IsSuccess.Should().BeTrue();
 
-        return await _leitura.LerAsync(lido.Value!.Documento, Guid.CreateVersion7(), VersaoConfiguracao.NumeroDaAbertura, CancellationToken.None);
+        return await _leitura.LerAsync(lido.Value!.Documento, VersaoConfiguracao.NumeroDaAbertura, CancellationToken.None);
     }
 
     [Fact(DisplayName = "A fase com a chave de outra fase é recusada pela forma no ponteiro da chave da segunda ocorrência")]

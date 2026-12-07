@@ -113,7 +113,7 @@ public sealed class FronteiraDeBlocosDoCertameTests
             EnvelopeDeReferencia.CanonicalizarReferencia().Bytes)!;
 
         Result<CertamePublicadoDto> resultado = ProjecaoDoCertamePublicado.Projetar(
-            Guid.CreateVersion7(), AtoDeTeste(), new string('a', 64), envelope, AcervoDeTeste.Endereco.De);
+            Guid.CreateVersion7(), AtoDeTeste(), new string('a', 64), envelope, AcervoDeTeste.Endereco);
 
         resultado.IsSuccess.Should().BeTrue(
             "o contrato público precisa saber ler o envelope que o canonicalizador de dado emite — recusa: {0}",
@@ -134,7 +134,7 @@ public sealed class FronteiraDeBlocosDoCertameTests
         envelope["identificadorLegivel"] = identificador;
 
         Result<CertamePublicadoDto> resultado = ProjecaoDoCertamePublicado.Projetar(
-            Guid.CreateVersion7(), AtoDeTeste(), new string('a', 64), envelope, AcervoDeTeste.Endereco.De);
+            Guid.CreateVersion7(), AtoDeTeste(), new string('a', 64), envelope, AcervoDeTeste.Endereco);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Message.Should().Contain("identificador legível");
@@ -148,7 +148,7 @@ public sealed class FronteiraDeBlocosDoCertameTests
         envelope["identificadorLegivel"] = "psiq-2026";
 
         Result<CertamePublicadoDto> resultado = ProjecaoDoCertamePublicado.Projetar(
-            Guid.CreateVersion7(), AtoDeTeste(), new string('a', 64), envelope, AcervoDeTeste.Endereco.De);
+            Guid.CreateVersion7(), AtoDeTeste(), new string('a', 64), envelope, AcervoDeTeste.Endereco);
 
         resultado.Value!.IdentificadorLegivel.Should().Be("psiq-2026");
     }
@@ -160,7 +160,7 @@ public sealed class FronteiraDeBlocosDoCertameTests
             EnvelopeDeReferencia.CanonicalizarReferencia().Bytes)!;
 
         Result<CertamePublicadoDto> resultado = ProjecaoDoCertamePublicado.Projetar(
-            Guid.CreateVersion7(), AtoDeTeste(), new string('a', 64), envelope, AcervoDeTeste.Endereco.De);
+            Guid.CreateVersion7(), AtoDeTeste(), new string('a', 64), envelope, AcervoDeTeste.Endereco);
 
         OfertaDeCursoCertameDto oferta = resultado.Value!.Ofertas.Should().ContainSingle().Subject;
         (oferta.CursoNome, oferta.CursoGrau, oferta.UnidadeOfertanteNome).Should()
@@ -180,7 +180,7 @@ public sealed class FronteiraDeBlocosDoCertameTests
         envelope["opcoesDeCurso"]!["numero"] = numero;
 
         Result<CertamePublicadoDto> resultado = ProjecaoDoCertamePublicado.Projetar(
-            Guid.CreateVersion7(), AtoDeTeste(), new string('a', 64), envelope, AcervoDeTeste.Endereco.De);
+            Guid.CreateVersion7(), AtoDeTeste(), new string('a', 64), envelope, AcervoDeTeste.Endereco);
 
         resultado.IsSuccess.Should().Be(projeta);
         if (projeta)
@@ -196,7 +196,7 @@ public sealed class FronteiraDeBlocosDoCertameTests
             EnvelopeDeReferencia.CanonicalizarReferencia().Bytes)!;
 
         Result<CertamePublicadoDto> resultado = ProjecaoDoCertamePublicado.Projetar(
-            Guid.CreateVersion7(), AtoDeTeste(), new string('a', 64), envelope, AcervoDeTeste.Endereco.De);
+            Guid.CreateVersion7(), AtoDeTeste(), new string('a', 64), envelope, AcervoDeTeste.Endereco);
 
         JsonNode json = JsonSerializer.SerializeToNode(resultado.Value!, ProjecaoDoCertamePublicado.OpcoesDoDocumento)!;
         json["localidade"]!["fusoHorario"]!["id"]!.GetValue<string>().Should().Be(FusoInstitucional.ZoneId);
@@ -211,7 +211,7 @@ public sealed class FronteiraDeBlocosDoCertameTests
         envelope["localidade"]!["fusoHorario"] = "America/Sao_Paulo";
 
         Result<CertamePublicadoDto> resultado = ProjecaoDoCertamePublicado.Projetar(
-            Guid.CreateVersion7(), AtoDeTeste(), new string('a', 64), envelope, AcervoDeTeste.Endereco.De);
+            Guid.CreateVersion7(), AtoDeTeste(), new string('a', 64), envelope, AcervoDeTeste.Endereco);
 
         resultado.IsFailure.Should().BeTrue();
     }
@@ -329,7 +329,7 @@ public sealed class FronteiraDeBlocosDoCertameTests
             EnvelopeDeReferencia.CanonicalizarReferencia().Bytes)!;
 
         Result<CertamePublicadoDto> projecao = ProjecaoDoCertamePublicado.Projetar(
-            Guid.CreateVersion7(), AtoDeTeste(), new string('a', 64), envelope, AcervoDeTeste.Endereco.De);
+            Guid.CreateVersion7(), AtoDeTeste(), new string('a', 64), envelope, AcervoDeTeste.Endereco);
 
         projecao.IsSuccess.Should().BeTrue(projecao.Error?.Message);
 

@@ -10,20 +10,17 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
 
 public sealed class RemoverArquivosDoRascunhoExcluidoHandlerTests
 {
-    private static readonly RemoverArquivosDoRascunhoExcluido Mensagem = new(["chave-definitiva", "outra-chave"], ["modelo"]);
+    private static readonly RemoverArquivosDoRascunhoExcluido Mensagem = new(["chave-definitiva", "outra-chave"]);
 
     private readonly IArmazenamentoDosArquivosVerificados _storage = Substitute.For<IArmazenamentoDosArquivosVerificados>();
 
-    private readonly IArquivoArmazenadoStorage _modelos = Substitute.For<IArquivoArmazenadoStorage>();
-
-    private Task Entregar() => RemoverArquivosDoRascunhoExcluidoHandler.Handle(Mensagem, _storage, _modelos, CancellationToken.None);
+    private Task Entregar() => RemoverArquivosDoRascunhoExcluidoHandler.Handle(Mensagem, _storage, CancellationToken.None);
 
     [Fact(DisplayName = "Remove do armazenamento todas as chaves da mensagem")]
     public async Task RemoveTodasAsChaves()
     {
         await Entregar();
 
-        await _modelos.Received(1).RemoverAsync("modelo", Arg.Any<CancellationToken>());
         foreach (string chave in Mensagem.Chaves)
         {
             await _storage.Received(1).RemoverAsync(chave, Arg.Any<CancellationToken>());
@@ -57,8 +54,8 @@ public sealed class RemoverArquivosDoRascunhoExcluidoHandlerTests
     [Fact(DisplayName = "Os argumentos nulos são recusados")]
     public async Task ArgumentosNulos_Lancam()
     {
-        Func<Task> semStorage = () => RemoverArquivosDoRascunhoExcluidoHandler.Handle(Mensagem, null!, _modelos, CancellationToken.None);
-        Func<Task> semMensagem = () => RemoverArquivosDoRascunhoExcluidoHandler.Handle(null!, _storage, _modelos, CancellationToken.None);
+        Func<Task> semStorage = () => RemoverArquivosDoRascunhoExcluidoHandler.Handle(Mensagem, null!, CancellationToken.None);
+        Func<Task> semMensagem = () => RemoverArquivosDoRascunhoExcluidoHandler.Handle(null!, _storage, CancellationToken.None);
 
         await semStorage.Should().ThrowAsync<ArgumentNullException>();
         await semMensagem.Should().ThrowAsync<ArgumentNullException>();

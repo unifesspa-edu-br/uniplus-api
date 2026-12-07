@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Lê uma exigência pelas fábricas do domínio e acumula todas as recusas independentes, na ordem em que orientam: a chave, as citações
-/// (fase, etapa e tipo de documento), o formulário, a forma da exigência, as condições, as bases legais e os requisitos, com o modelo de documento. A fábrica só é
+/// (fase, etapa e tipo de documento), o formulário, a forma da exigência, as condições, as bases legais e os requisitos. A fábrica só é
 /// chamada quando nada foi recusado nem cortado, porque ela exige a fase e o tipo já resolvidos. Os dados que o documento comprova são os que
 /// o autor declarou, e a conferência de o processo os coletar é anterior ao congelamento.
 /// </summary>

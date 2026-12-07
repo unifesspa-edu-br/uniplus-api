@@ -4,6 +4,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
+using Abstractions;
+
 using DTOs;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -32,7 +34,7 @@ internal static class ProjecaoDoCertamePublicado
     /// envelope congelado, que continua o mesmo quando só a projeção muda, e um cache endereçado
     /// apenas por ele serviria a resposta antiga depois do deploy.
     /// </summary>
-    public const string Versao = "12";
+    public const string Versao = "13";
 
     /// <summary>
     /// Forma do documento divulgado — a MESMA do wire, e a usada para lê-lo de volta. A única parte
@@ -73,26 +75,24 @@ internal static class ProjecaoDoCertamePublicado
     internal const string CodigoEnvelopeInesperado = "CertamePublicado.EnvelopeInesperado";
 
     /// <param name="enderecoNoAcervo">
-    /// O endereço público de uma chave do acervo. Chega como função, e não como port, para a projeção
-    /// continuar pura: o mesmo envelope e o mesmo endereço base produzem sempre a mesma resposta.
+    /// O endereço público de uma chave do acervo. O mesmo envelope e o mesmo endereço base produzem a mesma resposta.
     /// </param>
     public static Result<CertamePublicadoDto> Projetar(
         Guid processoSeletivoId,
         AtoDaDivulgacao ato,
         string hashConfiguracao,
         JsonObject envelope,
-        Func<string, Uri> enderecoNoAcervo)
+        IEnderecoNoAcervoPublico enderecoNoAcervo)
     {
         ArgumentNullException.ThrowIfNull(ato);
 
-        DocumentosDoAtoNoAcervo acervo = new(processoSeletivoId, ato.Id, enderecoNoAcervo, Copiados: true);
         return IdentidadeDoCertame.Ler(envelope, ato).Encadear(identidade =>
             OfertaDoCertame.Ler(envelope).Encadear(oferta =>
-            ParticipacaoNoCertame.Ler(envelope, acervo).Encadear(participacao =>
+            ParticipacaoNoCertame.Ler(envelope, enderecoNoAcervo).Encadear(participacao =>
             LerRetificacao(envelope).Encadear(retificacao => LeituraDaProvaPresencialDoCertame.Ler(envelope).Compor(prova => new CertamePublicadoDto(
                 processoSeletivoId, identidade.IdentificadorLegivel, ato.Id, identidade.Nome, Versao, hashConfiguracao,
                 identidade.TipoProcesso, identidade.Periodo, identidade.Localidade, identidade.Unidade,
-                identidade.DocumentoDoEdital.NoContratoPublico(enderecoNoAcervo),
+                identidade.DocumentoDoEdital.NoContratoPublico(enderecoNoAcervo.De),
                 oferta.Ofertas, oferta.OpcoesDeCurso, oferta.Modalidades, oferta.Vagas,
                 participacao.Etapas, participacao.OrigemCandidatos, participacao.Fases,
                 participacao.Exigencias, participacao.Atendimento, participacao.Taxa, retificacao)

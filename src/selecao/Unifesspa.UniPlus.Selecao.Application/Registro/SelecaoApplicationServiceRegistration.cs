@@ -79,7 +79,6 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDoProcessoDivulgado>();
         services.AddScoped<PublicacaoDoAtoDoProcesso>();
         AddPreparacaoDosAtos(services);
-        services.AddScoped<EnderecosDosDocumentosDoAto>();
         AddCongelamentoDaVersao(services);
         AddCopiaAoAcervo(services);
         AddAvaliacaoDaConformidade(services);
@@ -231,7 +230,6 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<UnidadeDoDocumentoDoRascunho>();
         services.AddScoped<BloqueioDoRascunhoDeProcessoSeletivo>();
         services.AddScoped<BloqueioCompartilhadoDoProcessoSeletivo>();
-        services.AddScoped<ResolucaoDosModelosCitados>();
         services.AddScoped<ConferenciaDaProvaPresencialDoDocumento>();
         services.AddScoped<DiagnosticoDoRascunho>();
         services.AddScoped<ConfiguracaoDoRascunhoAPublicar>();
@@ -247,7 +245,6 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<LeituraDasVersoesDeTermoCitadas>();
         services.AddScoped<LeituraDosCadastrosDoCatalogoCitados>();
         services.AddScoped<LeituraDosCadastrosDosMotivosCitados>();
-        services.AddScoped<LeituraDosModelosCitados>();
         services.AddScoped<LeituraDosCadastrosCitados>();
     }
 

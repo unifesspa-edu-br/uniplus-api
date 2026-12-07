@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 
 using System.Text.Json.Nodes;
 
+using Abstractions;
+
 using Domain.Enums;
 
 using DTOs;
@@ -26,7 +28,7 @@ internal sealed record ParticipacaoNoCertame(
     TaxaInscricaoCertameDto? Taxa)
 {
     /// <summary>Lê a participação do envelope, parando na primeira parte que não se deixa ler.</summary>
-    internal static Result<ParticipacaoNoCertame> Ler(JsonObject envelope, DocumentosDoAtoNoAcervo acervo) =>
+    internal static Result<ParticipacaoNoCertame> Ler(JsonObject envelope, IEnderecoNoAcervoPublico acervo) =>
         LerEtapas(envelope).Encadear(etapas =>
             LerCronograma(envelope).Encadear(cronograma =>
             LerExigencias(envelope, acervo).Encadear(exigencias =>
@@ -44,7 +46,7 @@ internal sealed record ParticipacaoNoCertame(
             ? Result<CronogramaDeFases>.Success((origemCandidatos, fases))
             : ProjecaoDoCertamePublicado.Recusar<CronogramaDeFases>("cronograma");
 
-    private static Result<List<ExigenciaDocumentalCertameDto>> LerExigencias(JsonObject envelope, DocumentosDoAtoNoAcervo acervo) =>
+    private static Result<List<ExigenciaDocumentalCertameDto>> LerExigencias(JsonObject envelope, IEnderecoNoAcervoPublico acervo) =>
         CronogramaCongelado.TentarDoEnvelope(envelope, out CronogramaCongelado? cronograma)
         && LeituraDoCertameDocumentos.TentarExigencias(envelope, static _ => true, acervo, cronograma, out List<ExigenciaDocumentalCertameDto>? exigencias)
             ? Result<List<ExigenciaDocumentalCertameDto>>.Success(exigencias)

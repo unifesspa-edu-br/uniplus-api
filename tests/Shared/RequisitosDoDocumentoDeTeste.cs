@@ -19,7 +19,7 @@ internal static class RequisitosDoDocumentoDeTeste
     };
 
     /// <summary>Os requisitos com os formatos dados, sem prazo de emissão e sem exigir documento válido.</summary>
-    public static RequisitosDoDocumento Com(FormatosPermitidos formatos, int? tamanhoMaximoBytes = null, ModeloDaExigencia? modelo = null) =>
-        new(formatos, tamanhoMaximoBytes, modelo,
+    public static RequisitosDoDocumento Com(FormatosPermitidos formatos, int? tamanhoMaximoBytes = null) =>
+        new(formatos, tamanhoMaximoBytes,
             new PrazoDeEmissaoBuilder().SemPrazo().Construir(), new ValidadeDoDocumentoBuilder().NaoExige().Construir());
 }

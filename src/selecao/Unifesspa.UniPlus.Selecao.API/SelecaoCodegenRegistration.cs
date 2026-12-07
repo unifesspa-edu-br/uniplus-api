@@ -79,6 +79,7 @@ public static class SelecaoCodegenRegistration
     private static void OptInDasLeiturasDosCadastrosDaInscricao(WolverineOptions opts)
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITipoDocumentoReader>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IModeloDeDocumentoAtivoReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICategoriaDocumentoReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITermoConsentimentoReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IModeloFormularioReader>();

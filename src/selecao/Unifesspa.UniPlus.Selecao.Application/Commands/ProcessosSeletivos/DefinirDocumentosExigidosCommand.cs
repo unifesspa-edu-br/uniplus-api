@@ -109,15 +109,8 @@ public sealed record IndeferimentoDoDocumentoInput([property: ObrigatorioNoContr
     public const string CaminhoDoObrigatorio = "indeferimento.obrigatorio";
 }
 
-/// <summary>O modelo de documento que a exigência oferece ao candidato; o handler lê dele só a identidade.</summary>
-/// <param name="ModeloId">Identidade do modelo, que precisa ser deste processo. Obrigatório quando o modelo é citado.</param>
-public sealed record ModeloDaExigenciaInput(
-    [property: ObrigatorioNoContrato]
-    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
-    Guid? ModeloId);
-
 /// <summary>
-/// O que restringe o arquivo que o candidato envia: formatos, tamanho, prazo de emissão, validade e modelo.
+/// O que restringe o arquivo que o candidato envia: formatos, tamanho, prazo de emissão, validade.
 /// </summary>
 /// <param name="FormatosPermitidos">
 /// Valor JSON polimórfico: a string <c>"QUALQUER"</c> ou um array de itens, cada um um texto ou um objeto
@@ -131,15 +124,13 @@ public sealed record ModeloDaExigenciaInput(
 /// <param name="Validade">
 /// Validade do documento; omitida, a escolha é apagada e a publicação a recusa como pendente.
 /// </param>
-/// <param name="Modelo">Modelo que a exigência oferece; ausente, a exigência não tem modelo.</param>
 public sealed record RequisitosDoDocumentoInput(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422). Código do formato permitido; devolva só o código de cada formato lido no GET. Informe QUALQUER ou uma lista de códigos ou objetos com formato e tamanhoMaximoBytesMax.")]
     JsonElement? FormatosPermitidos,
     int? TamanhoMaximoBytes = null,
     PrazoDeEmissaoInput? PrazoDeEmissao = null,
-    ValidadeDoDocumentoInput? Validade = null,
-    ModeloDaExigenciaInput? Modelo = null)
+    ValidadeDoDocumentoInput? Validade = null)
 {
     /// <summary>O caminho do tamanho máximo no pedido.</summary>
     public const string CaminhoDoTamanhoMaximo = "requisitos.tamanhoMaximoBytes";
