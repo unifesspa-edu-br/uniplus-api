@@ -32,6 +32,8 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.Publicacao
 /// </summary>
 internal sealed class JulgamentoDoRascunhoDeTeste
 {
+    public const string Exigencia = """{ "chave": "comprovante", "tipoDocumentoCodigo": "COMPROVANTE", "faseChave": "inscricao", "formularioCodigo": "INSCRICAO", "aplicabilidade": "GERAL", "formatosPermitidos": { "qualquer": true }, "obrigatorio": true }""";
+
     public static readonly InstanteDoComando Instante = new(new DateTimeOffset(2026, 11, 28, 9, 0, 0, TimeSpan.Zero), new DateOnly(2026, 11, 28));
 
     public static string DocumentoCom(string identificacao, string outrosBlocos = "") => $$"""
@@ -51,6 +53,12 @@ internal sealed class JulgamentoDoRascunhoDeTeste
         "formularios": [{ "codigo": "INSCRICAO", "obrigatorio": true, "faseChave": "inscricao", "titulo": "Inscrição", "inicioDoEnvio": "2027-03-01T00:00:00Z", "fimDoEnvio": "2027-03-10T00:00:00Z", "consequenciaDaFaltaDeEnvio": "ELIMINA_DO_PROCESSO", "paginas": [{ "codigo": "DADOS", "ordem": 0, "tipo": "SECAO", "titulo": "Dados" }, { "codigo": "REVISAO", "ordem": 1, "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE", "titulo": "Revisão" }], "itens": [] }],
         "documentosExigidos": { "exigencias": [{ "chave": "comprovante", "tipoDocumentoCodigo": "COMPROVANTE", "faseChave": "inscricao", "formularioCodigo": "INSCRICAO", "aplicabilidade": "GERAL", "formatosPermitidos": { "qualquer": true }, "obrigatorio": {{obrigatorio.ToString().ToLowerInvariant()}} }], "regrasDeComprovacao": [ {{regra}} ] },
         """;
+
+    public static string ComDuasExigencias(string blocos)
+    {
+        string segundo = Exigencia.Replace("\"comprovante\"", "\"segundo\"", StringComparison.Ordinal);
+        return blocos.Replace(Exigencia, $"{Exigencia}, {segundo}", StringComparison.Ordinal);
+    }
 
     public CenarioDoRascunho Cenario { get; } = new();
 

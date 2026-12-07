@@ -12,7 +12,6 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.Rascunhos.J
 public sealed class CoberturaDasExigenciasNoPainelTests
 {
     private const string Codigo = "exigencia_sem_regra_de_documento";
-    private const string Exigencia = """{ "chave": "comprovante", "tipoDocumentoCodigo": "COMPROVANTE", "faseChave": "inscricao", "formularioCodigo": "INSCRICAO", "aplicabilidade": "GERAL", "formatosPermitidos": { "qualquer": true }, "obrigatorio": true }""";
     private readonly JulgamentoDoRascunhoDeTeste _julgador = new();
 
     [Theory]
@@ -100,12 +99,6 @@ public sealed class CoberturaDasExigenciasNoPainelTests
         julgamento.Origem.PosicoesNoDocumento.PartesRecusadas.Should().NotBeEmpty();
         julgamento.Conferencia.Errors.Should().ContainSingle(causa => causa.Origem == Codigo).Subject.Field
             .Should().Be("/documentosExigidos/exigencias/1");
-    }
-
-    private static string ComDuasExigencias(string blocos)
-    {
-        string segundo = Exigencia.Replace("\"comprovante\"", "\"segundo\"", StringComparison.Ordinal);
-        return blocos.Replace(Exigencia, $"{Exigencia}, {segundo}", StringComparison.Ordinal);
     }
 
     private async Task<ResultadoDoJulgamento> JulgarAsync(bool obrigatorio, bool comRegra)
