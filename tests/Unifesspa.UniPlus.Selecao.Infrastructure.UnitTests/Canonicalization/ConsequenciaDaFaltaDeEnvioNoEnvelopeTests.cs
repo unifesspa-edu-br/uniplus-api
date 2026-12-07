@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Conferencias;
 using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class ConsequenciaDaFaltaDeEnvioNoEnvelopeTests
 {
@@ -89,7 +90,7 @@ public sealed class ConsequenciaDaFaltaDeEnvioNoEnvelopeTests
     private static JsonObject DocumentoComConsequencia(ConsequenciaDoDescumprimento? consequencia)
     {
         ProcessoSeletivo processo = ExemploDeConfiguracao.Entrada().Processo;
-        processo.DefinirFormulario(new FormularioDeclarado(CodigoDoFormulario.Criar(CodigoDoFormularioDeTeste).Value!, null, true), null, Paginas(), null, new(consequencia, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas((Paginas())))
+        processo.DefinirFormulario(new FormularioDeclarado(CodigoDoFormulario.Criar(CodigoDoFormularioDeTeste).Value!, null, true), null, Paginas(), null, new(consequencia, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
         JsonObject documento = new() { ["formularios"] = SerializacaoDosFormularios.SerializarFormularios(processo) };
         JsonObject copia = JsonNode.Parse(PerfilCanonicoV1.Instancia.Serializar(documento))!.AsObject();

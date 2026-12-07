@@ -54,7 +54,7 @@ internal static class ApoioDosFormulariosComConsequencia
     internal static void LigarFormularioAFase(ProcessoSeletivo processo, PapelDoFormularioDeTeste papel, Guid fase)
     {
         FormularioProcesso formulario = processo.FormularioDe(papel)!;
-        Result ligado = processo.DefinirFormulario(FormularioDeTeste.DeclaradoNoPapel(papel, fase), formulario.Titulo, FormularioDeTeste.Paginas(papel), null, new(formulario.ConsequenciaDaFaltaDeEnvio, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas((FormularioDeTeste.Paginas(papel))));
+        Result ligado = processo.DefinirFormulario(FormularioDeTeste.DeclaradoNoPapel(papel, fase), formulario.Titulo, FormularioDeTeste.Paginas(papel), null, new(formulario.ConsequenciaDaFaltaDeEnvio, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
         ligado.IsSuccess.Should().BeTrue(ligado.Error?.Message);
     }
 

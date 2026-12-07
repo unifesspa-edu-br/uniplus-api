@@ -128,7 +128,7 @@ internal static class ProcessoComCorrecaoIndependente
     private static ProcessoSeletivo ComEtapas(ProcessoSeletivo processo, params EtapaProcesso[] etapas)
     {
         processo.DefinirFormulario(new FormularioDeclarado(CodigoDoFormulario.Criar("RECURSO").Value!,
-            processo.CronogramaFases.Single().Id, false), null, FormularioDeTeste.Paginas(), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas((FormularioDeTeste.Paginas()))).IsSuccess.Should().BeTrue();
+            processo.CronogramaFases.Single().Id, false), null, FormularioDeTeste.Paginas(), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
         processo.DefinirEtapas(etapas).IsSuccess.Should().BeTrue();
         processo.DefinirAlgoritmoContagemPrazo(
             RegrasDoCatalogoDeTeste.AvancaDataUtil.Referencia()).IsSuccess.Should().BeTrue();
