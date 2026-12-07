@@ -75,6 +75,51 @@ public sealed class EnderecosDoCertameAteACopiaTests
         depois.Should().NotBe(antes);
     }
 
+    [Theory(DisplayName = "A leitura pública entrega a correção direta mesmo antes da cópia ao acervo")]
+    [InlineData(2, "RETIFICACAO", "Retificação")]
+    [InlineData(null, "ERRATA", "Errata")]
+    public async Task Detalhe_AtoCorrigido_EntregaCorrecao(int? versao, string codigo, string rotulo)
+    {
+        (Guid processoId, CertameDivulgado divulgado, CertamePublicadoDto projecao) = Cenario();
+        Guid corretor = Guid.CreateVersion7();
+        divulgado.AbrirEntradaDoAto(Ato(projecao.AtoCriadorId, 1));
+        divulgado.AbrirEntradaDoAto(new(corretor, versao, "Correção", "2", projecao.AtoCriadorId, null));
+        CertamePublicadoDto servido = await LerAsync(processoId, divulgado);
+        EditalPublicadoCertameDto corrigido = servido.EditaisPublicados!.Single(e => e.AtoId == projecao.AtoCriadorId);
+        corrigido.UrlDownload.Should().BeNull();
+        corrigido.CorrigidaPor.Should().BeEquivalentTo(new { AtoId = corretor, TipoNome = "Correção", Numero = "2", Natureza = new { Codigo = codigo, Rotulo = rotulo } });
+        corrigido.SubstituidaPor.Should().BeNull();
+        servido.EditaisPublicados!.Single(e => e.AtoId == corretor).CorrigidaPor.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "A leitura pública entrega a publicação substituta e mantém nulas as marcas do novo ato")]
+    public async Task Detalhe_PublicacaoSubstituida_EntregaSubstituicao()
+    {
+        (Guid processoId, CertameDivulgado divulgado, CertamePublicadoDto projecao) = Cenario();
+        Guid substituto = Guid.CreateVersion7();
+        divulgado.AbrirEntradaDoAto(Ato(projecao.AtoCriadorId, 1));
+        divulgado.AbrirEntradaDoAto(new(substituto, null, "Resultado", "2", null, projecao.AtoCriadorId));
+        CertamePublicadoDto servido = await LerAsync(processoId, divulgado);
+        EditalPublicadoCertameDto anterior = servido.EditaisPublicados!.Single(e => e.AtoId == projecao.AtoCriadorId);
+        anterior.SubstituidaPor.Should().BeEquivalentTo(new { AtoId = substituto, TipoNome = "Resultado", Numero = "2" });
+        anterior.CorrigidaPor.Should().BeNull();
+        servido.EditaisPublicados!.Single(e => e.AtoId == substituto).SubstituidaPor.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "O selo muda quando a substituição muda mesmo que a entrada do substituto tenha endereço ilegível")]
+    public async Task Selo_SubstituicaoComEnderecoIlegivel_Muda()
+    {
+        (Guid processoId, CertameDivulgado divulgado, CertamePublicadoDto projecao) = Cenario();
+        Guid corretor = Guid.CreateVersion7();
+        divulgado.AbrirEntradaDoAto(Ato(projecao.AtoCriadorId, 1));
+        divulgado.AbrirEntradaDoAto(Ato(corretor, null));
+        divulgado.RegistrarEnderecos(corretor, "inválido", []);
+        CertamePublicadoDto antes = await LerAsync(processoId, divulgado);
+        EditalPublicadoCertameDto edital = antes.EditaisPublicados!.Single();
+        CertamePublicadoDto depois = antes with { EditaisPublicados = [edital with { SubstituidaPor = new(corretor, "Resultado", null) }] };
+        SeloDoCertamePublicado.De(depois).Should().NotBe(SeloDoCertamePublicado.De(antes));
+    }
+
     private static (Guid ProcessoId, CertameDivulgado Divulgado, CertamePublicadoDto Projecao) Cenario()
     {
         Guid processoId = Guid.CreateVersion7();

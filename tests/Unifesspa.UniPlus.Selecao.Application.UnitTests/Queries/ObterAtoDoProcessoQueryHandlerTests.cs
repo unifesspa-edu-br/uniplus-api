@@ -25,6 +25,7 @@ public sealed class ObterAtoDoProcessoQueryHandlerTests
     private readonly Guid _processoId = Guid.CreateVersion7();
     private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
     private readonly IAtoDoProcessoRepository _atos = Substitute.For<IAtoDoProcessoRepository>();
+    private readonly ICertameDivulgadoRepository _divulgacoes = Substitute.For<ICertameDivulgadoRepository>();
     private readonly IDocumentoAPublicarRepository _documentos = Substitute.For<IDocumentoAPublicarRepository>();
 
     public ObterAtoDoProcessoQueryHandlerTests()
@@ -38,6 +39,7 @@ public sealed class ObterAtoDoProcessoQueryHandlerTests
         _processos,
         _atos,
         _documentos,
+        _divulgacoes,
         CancellationToken.None);
 
     private static DocumentoAPublicar Confirmado(Guid processoId)
@@ -121,4 +123,34 @@ public sealed class ObterAtoDoProcessoQueryHandlerTests
 
         await consultar.Should().ThrowAsync<InvalidOperationException>().WithMessage($"*{ato.Id}*");
     }
+    [Theory(DisplayName = "A consulta administrativa copia as marcas da divulgação ou devolve nulo quando ela não existe")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Handle_Divulgacao_EntregaMarcas(bool existeDivulgacao)
+    {
+        DocumentoAPublicar documento = Confirmado(_processoId);
+        AtoDoProcesso ato = Registro(_processoId, documento);
+        _atos.ObterComAnexosAsync(ato.Id, Arg.Any<CancellationToken>()).Returns(ato);
+        _documentos.ListarDoProcessoAsync(_processoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([documento]);
+        Guid corretor = Guid.CreateVersion7();
+        Guid substituto = Guid.CreateVersion7();
+        if (existeDivulgacao)
+        {
+            _divulgacoes.ObterParaLeituraAsync(_processoId, Arg.Any<CancellationToken>()).Returns(CriarDivulgacao(ato.Id, corretor, substituto));
+        }
+        AtoDoProcessoDto resultado = (await Consultar(ato.Id)).Value!;
+        (resultado.CorrigidaPor?.AtoId.ToString()).Should().Be(existeDivulgacao ? corretor.ToString() : null);
+        (resultado.SubstituidaPor?.AtoId.ToString()).Should().Be(existeDivulgacao ? substituto.ToString() : null);
+        await _divulgacoes.Received(1).ObterParaLeituraAsync(_processoId, Arg.Any<CancellationToken>());
+    }
+
+    private CertameDivulgado CriarDivulgacao(Guid atoId, Guid corretor, Guid substituto)
+    {
+        CertameDivulgado divulgado = TestSupport.CertameDivulgadoDeTeste.Divulgado(_processoId, TestSupport.CertameDivulgadoDeTeste.Projecao(_processoId));
+        divulgado.AbrirEntradaDoAto(new(atoId, 1, "Edital", null, null, null));
+        divulgado.AbrirEntradaDoAto(new(corretor, 2, "Retificação", "2", atoId, null));
+        divulgado.AbrirEntradaDoAto(new(substituto, null, "Resultado", "3", null, atoId));
+        return divulgado;
+    }
+
 }
