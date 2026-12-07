@@ -106,7 +106,7 @@ public static class DefinirDadosColetadosCommandHandler
         ColetaEnviada enviada = PrepararColeta(command, processo, codigo, coleta, resolvida);
         IReadOnlyList<FieldError> codigos = ConferenciaDaGravacaoComPartesRecusadas.RecusasDosCodigosEnviados(processo.Declaracao(), codigo,
             enviada, resolvida.Catalogo);
-        IReadOnlyList<FieldError> citacoes = coleta.Itens is null ? [] : ConferenciaDaGravacaoComPartesRecusadas.ConferirCitacoesDosItensAceitos(processo.Declaracao(), codigo,
+        IReadOnlyList<FieldError> citacoes = ConferenciaDaGravacaoComPartesRecusadas.ConferirCitacoesDosItensAceitos(processo.Declaracao(), codigo,
             resolvida.Dados, GruposAGravar(command, coleta, resolvida), resolvida.Catalogo, resolvida.IndicesAceitos.Filtrar(PosicoesDoPedido(command, coleta)), resolvida.CodigosRecusados);
         IReadOnlyList<FieldError> estruturais = ConferenciaDaGravacaoComPartesRecusadas.ConferirEstrutura(processo.Declaracao(), codigo, enviada,
             resolvida.Catalogo, [.. codigos, .. citacoes]);

@@ -177,8 +177,8 @@ public sealed class DefinirFormularioCommandHandlerTests
         completa.Errors.Select(static e => e.Error.Code).Should().Equal(EstruturaFormularioErrorCodes.ItemForaDeSecao);
     }
 
-    [Fact(DisplayName = "Com página recusada, a exibição que cita dado de seção posterior continua sem ser conferida pela posição")]
-    public async Task Handle_PaginaRecusadaEExibicaoPelaPosicao_NaoConfereAPosicao()
+    [Fact(DisplayName = "Com página recusada, a exibição que cita dado de seção posterior é conferida")]
+    public async Task Handle_PaginaRecusadaEExibicaoPelaPosicao_ConfereAPosicao()
     {
         ProcessoSeletivo processo = ProcessoComItemNaSecao("POSTERIOR", out Guid faseDeInscricao);
         PaginaDoFormularioInput exibida = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS", 0).ComTitulo("Dados")
@@ -189,7 +189,9 @@ public sealed class DefinirFormularioCommandHandlerTests
         Result recusada = await DefinirAsync(processo, PapelDoFormularioDeTeste.Habilitacao, faseDeInscricao, null, [exibida, posterior, PaginaDeTipoInvalido("FIM", 2)], catalogo);
         Result completa = await DefinirAsync(processo, PapelDoFormularioDeTeste.Habilitacao, faseDeInscricao, null, [exibida, posterior, Revisao(2)], catalogo);
 
-        recusada.Errors.Select(static e => e.Error.Code).Should().Equal(EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio);
+        recusada.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("paginas[2].tipo", EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio),
+            ("paginas[0].exibicao[0][0].dado", "GrafoFormulario.CitaDadoPosterior"));
         completa.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("paginas[0].exibicao[0][0].dado", "GrafoFormulario.CitaDadoPosterior"));
     }
 

@@ -60,8 +60,7 @@ public static class RegrasDosFormularios
     /// A fase do formulário, se informada, está no cronograma; as páginas têm estrutura válida, acomodam
     /// os itens e só citam dados que o formulário conhece antes delas. A lista vem na posição do pedido,
     /// com nulo na página recusada: cada página montada é conferida contra as outras montadas, e o que
-    /// conclui algo sobre o formulário inteiro (blocos exigidos, revisão e aceite no fim, itens, exibição
-    /// pela posição) só é conferido com todas as páginas. A lista nula é a que o pedido não enviou: as regras das páginas
+    /// conclui algo sobre o formulário inteiro (blocos exigidos, revisão e aceite no fim e itens) só é conferido com todas as páginas. A lista nula é a que o pedido não enviou: as regras das páginas
     /// são cortadas, e a recusa da lista é de quem a leu.
     /// </summary>
     public static IReadOnlyList<FieldError> ConferirFormulario(
@@ -93,8 +92,24 @@ public static class RegrasDosFormularios
     private static List<FieldError> RecusasDasPaginas(
         ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario?> paginas, ItensDaCriacao itens, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes) =>
         paginas.Any(static p => p is null)
-            ? [.. EstruturaFormulario.ValidarCadaPagina(configuracao.Estrutura(declarado), [.. paginas.Select(static p => p?.Estrutura)])]
+            ? RecusasDasPaginasParciais(configuracao, declarado, paginas, itens, catalogo, posicoes)
             : RecusasDoFormularioCompleto(configuracao, declarado, [.. paginas.OfType<PaginaDoFormulario>()], itens, catalogo, posicoes);
+
+    private static List<FieldError> RecusasDasPaginasParciais(
+        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario?> paginas,
+        ItensDaCriacao itens, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
+    {
+        List<FieldError> recusas = [.. EstruturaFormulario.ValidarCadaPagina(configuracao.Estrutura(declarado), [.. paginas.Select(static p => p?.Estrutura)])];
+        FormularioProcesso proposto = FormularioProcesso.Proposto(declarado, [.. paginas.OfType<PaginaDoFormulario>()]);
+        posicoes = posicoes.DasPaginasMontadas(paginas);
+        FormularioProcesso? existente = configuracao.Coleta.FormularioDe(declarado.Codigo);
+        IReadOnlyList<FieldError> citacoes = existente is null
+            ? CitacoesDaCriacao(configuracao, proposto, itens, catalogo, posicoes)
+            : ConferenciaDaMudancaDosFormularios.Conferir(configuracao, new MudancaDaConfiguracao(), catalogo,
+                GravacaoNoFormulario.DoCabecalho(existente, proposto, posicoes) with { DadosNaoJulgados = itens.Recusados });
+        recusas.AddRange(citacoes.Where(static erro => erro.Field?.StartsWith("paginas[", StringComparison.Ordinal) == true));
+        return recusas;
+    }
 
     private static List<FieldError> RecusasDoFormularioCompleto(
         ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario> paginas, ItensDaCriacao itens, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
@@ -117,11 +132,16 @@ public static class RegrasDosFormularios
     private static IReadOnlyList<FieldError> RecusasDaCriacao(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
         ItensDaCriacao itens, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
     {
-        IReadOnlyList<DadoColetado> aceitos = itens.Aceitos;
-        MudancaDaConfiguracao mudanca = new() { Formularios = Troca.Acrescentando([formulario]), Campos = Troca.Acrescentando(aceitos) };
-        IReadOnlyList<FieldError> citacoes = RegrasDaColeta.ConferirCitacoes(configuracao, mudanca, catalogo,
-            GravacaoNoFormulario.DaCriacao(formulario, posicoes) with { DadosNaoJulgados = itens.Recusados }, aceitos, []);
-        return RegrasDaColeta.RecusasSemSecao(configuracao, formulario, ColetaEnviada.DosAceitos(aceitos, [], posicoes), catalogo, citacoes);
+        IReadOnlyList<FieldError> citacoes = CitacoesDaCriacao(configuracao, formulario, itens, catalogo, posicoes);
+        return RegrasDaColeta.RecusasSemSecao(configuracao, formulario, ColetaEnviada.DosAceitos(itens.Aceitos, [], posicoes), catalogo, citacoes);
+    }
+
+    private static IReadOnlyList<FieldError> CitacoesDaCriacao(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
+        ItensDaCriacao itens, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
+    {
+        MudancaDaConfiguracao mudanca = new() { Formularios = Troca.Acrescentando([formulario]), Campos = Troca.Acrescentando(itens.Aceitos) };
+        return RegrasDaColeta.ConferirCitacoes(configuracao, mudanca, catalogo,
+            GravacaoNoFormulario.DaCriacao(formulario, posicoes) with { DadosNaoJulgados = itens.Recusados }, itens.Aceitos, []);
     }
 
     // Os itens não estão no corpo do formulário; a recusa aponta as páginas e nomeia o item.

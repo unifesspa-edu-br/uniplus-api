@@ -23,8 +23,17 @@ internal static class ResolucaoDosItensNoCatalogo
         (List<GrupoColetado> grupos, List<FieldError> errosDosGrupos, List<IndicesDoGrupo> indicesDosGrupos) = EscritaDosItens.ResolverGrupos(gruposLidos, contexto);
         List<FieldError> vinculoNovo = RecusasDoVinculoNovo(processo, contexto, itensLidos, gruposLidos);
         return new ColetaResolvida(dados, grupos, [.. erros, .. errosDosGrupos, .. coleta.RecusasDaSecao, .. vinculoNovo], CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values),
-            DadosRecusados(coleta.Itens ?? [], dados, coleta.Grupos, grupos, erros.Concat(errosDosGrupos)),
+            DadosNaoJulgados(coleta, contexto, dados, grupos, erros.Concat(errosDosGrupos)),
             [.. itensLidos.Itens.Select(static item => item.Configuracao?.Impedimento)], new IndicesDasPartesAceitas(indicesDosItens, indicesDosGrupos));
+    }
+
+    private static HashSet<string> DadosNaoJulgados(ColetaMesclada coleta, ContextoDoCatalogo contexto,
+        IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, IEnumerable<FieldError> erros)
+    {
+        HashSet<string> recusados = new(DadosRecusados(coleta.Itens ?? [], dados, coleta.Grupos, grupos, erros), StringComparer.Ordinal);
+        if (coleta.Itens is null)
+            recusados.UnionWith(contexto.DadosDasRegras.Where(static par => ConferenciaNoCatalogo.EhColetavel(par.Value)).Select(static par => par.Key));
+        return recusados;
     }
 
     internal static IReadOnlySet<string> DadosRecusados(
