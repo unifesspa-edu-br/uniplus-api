@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Portal.UnitTests.Certames;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Portal.Application.Certames;
 using Unifesspa.UniPlus.Portal.Application.Certames.Origens;
 
@@ -11,9 +12,9 @@ public sealed class RelacoesDasPublicacoesTests
     private static readonly Uri Endereco = new("https://acervo.example/ato.pdf");
 
     [Theory(DisplayName = "Correção informa natureza, título e documento principal")]
-    [InlineData(NaturezaDaCorrecao.Errata)]
-    [InlineData(NaturezaDaCorrecao.Retificacao)]
-    public async Task Compor_CorrecaoPublicada_InformaDados(NaturezaDaCorrecao natureza)
+    [InlineData(NaturezaDaCorrecaoDoEvento.Errata)]
+    [InlineData(NaturezaDaCorrecaoDoEvento.Retificacao)]
+    public async Task Compor_CorrecaoPublicada_InformaDados(NaturezaDaCorrecaoDoEvento natureza)
     {
         RelacoesDoAto relacoes = new(new CorrecaoDaOrigem(Posterior, "Correção", " 12 ", natureza), null);
         EventoDaLinhaDoTempo evento = await Compor(relacoes, true);
@@ -27,7 +28,7 @@ public sealed class RelacoesDasPublicacoesTests
     [Fact(DisplayName = "Correção aguarda o documento no acervo")]
     public async Task Compor_CorrecaoSemDocumento_EnderecoNulo()
     {
-        EventoDaLinhaDoTempo evento = await Compor(new(new(Posterior, "Errata", " ", NaturezaDaCorrecao.Errata), null), false);
+        EventoDaLinhaDoTempo evento = await Compor(new(new(Posterior, "Errata", " ", NaturezaDaCorrecaoDoEvento.Errata), null), false);
 
         evento.CorrigidaPor!.Titulo.Should().Be("Errata");
         evento.CorrigidaPor.DocumentoUrl.Should().BeNull();

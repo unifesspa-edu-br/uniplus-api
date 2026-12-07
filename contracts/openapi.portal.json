@@ -229,7 +229,7 @@
           },
           "natureza": {
             "description": "Retifica\u00E7\u00E3o quando a corre\u00E7\u00E3o criou nova vers\u00E3o da configura\u00E7\u00E3o; errata nos demais casos.",
-            "$ref": "#/components/schemas/NaturezaDaCorrecao"
+            "$ref": "#/components/schemas/NaturezaDaCorrecaoDoEvento"
           },
           "documentoUrl": {
             "type": [
@@ -351,7 +351,7 @@
           }
         }
       },
-      "NaturezaDaCorrecao": {
+      "NaturezaDaCorrecaoDoEvento": {
         "enum": [
           "retificacao",
           "errata"

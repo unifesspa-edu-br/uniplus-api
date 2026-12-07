@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 
-using Unifesspa.UniPlus.Selecao.Application.Mappings;
-
 using Abstractions;
 
 using DivulgacaoProvisoria;
@@ -17,6 +15,7 @@ using Services;
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.DivulgacaoProvisoria;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Mappings;
 
 /// <summary>
 /// Handler do <see cref="ObterCertamePublicadoQuery"/> e do

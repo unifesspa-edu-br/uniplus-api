@@ -54,10 +54,10 @@ internal sealed record CorrecaoDoEditalPayload(Guid? AtoId, string? TipoNome, st
 
 internal sealed record NaturezaDaCorrecaoPayload(string? Codigo)
 {
-    public NaturezaDaCorrecao? Valor => Codigo switch
+    public NaturezaDaCorrecaoDoEvento? Valor => Codigo switch
     {
-        "RETIFICACAO" => NaturezaDaCorrecao.Retificacao,
-        "ERRATA" => NaturezaDaCorrecao.Errata,
+        "RETIFICACAO" => NaturezaDaCorrecaoDoEvento.Retificacao,
+        "ERRATA" => NaturezaDaCorrecaoDoEvento.Errata,
         _ => null,
     };
 }

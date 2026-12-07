@@ -140,7 +140,7 @@ internal sealed record TipoDoEventoResponse(string Codigo, string Nome);
 internal sealed record CorrecaoDoEventoResponse(
     [property: Description("Identificador do ato que corrigiu a publicação; ele pode não estar na linha do tempo.")] Guid AtoId,
     [property: Description("Título do ato que corrigiu a publicação.")] string Titulo,
-    [property: Description("Retificação quando a correção criou nova versão da configuração; errata nos demais casos.")] NaturezaDaCorrecao Natureza,
+    [property: Description("Retificação quando a correção criou nova versão da configuração; errata nos demais casos.")] NaturezaDaCorrecaoDoEvento Natureza,
     [property: Description("Endereço do documento principal; nulo enquanto a cópia ao acervo não terminou ou o ato não foi divulgado.")] Uri? DocumentoUrl)
 {
     internal static CorrecaoDoEventoResponse De(CorrecaoDoEvento correcao) =>
