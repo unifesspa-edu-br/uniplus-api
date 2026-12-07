@@ -1,8 +1,7 @@
 namespace Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 
 /// <summary>
-/// Prazos das URLs pré-assinadas dos arquivos que o administrador envia ao processo — o documento
-/// a publicar e o modelo de documento de uma exigência.
+/// Prazos das URLs pré-assinadas dos arquivos enviados.
 /// </summary>
 public static class PrazosDoArquivoEnviado
 {

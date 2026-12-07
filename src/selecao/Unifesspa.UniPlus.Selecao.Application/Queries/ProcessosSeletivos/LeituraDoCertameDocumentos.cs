@@ -142,7 +142,7 @@ internal static class LeituraDoCertameDocumentos
         if (node is not JsonObject objeto) return false;
         if (!PrimitivasDaProjecao.TentarIdentificador(objeto, "modeloId", out _)
             || !PrimitivasDaProjecao.TentarTexto(objeto, "nome", out string nome)
-            || objeto["arquivos"] is not JsonArray { Count: >= 1 and <= LimitesDoModeloDeDocumento.QuantidadeMaximaDeArquivos } arquivos
+            || objeto["arquivos"] is not JsonArray arquivos
             || !TentarArquivosDoModelo(arquivos, acervo, out List<ArquivoDoModeloCertameDto> lidos)) return false;
         modelo = new(nome, lidos);
         return true;
@@ -158,7 +158,7 @@ internal static class LeituraDoCertameDocumentos
                 || !PrimitivasDaProjecao.TentarTexto(arquivo, "chaveNoAcervo", out string chave)) return false;
             lidos.Add(new(formato, tamanho, acervo.De(chave)));
         }
-        return lidos.Select(static a => a.Formato.Codigo).Distinct(StringComparer.Ordinal).Count() == lidos.Count;
+        return true;
     }
 
     /// <summary>
