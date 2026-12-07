@@ -112,7 +112,7 @@ public sealed class ComposicaoDaPaginaDoCertame
     /// página mostra o inverso, e inverter preserva o mesmo desempate.
     /// </summary>
     private static EventoDaLinhaDoTempo[] LinhaDoTempoDe(LeituraDosAtos leitura, CertameDaOrigem certame) =>
-        [.. leitura.Atos.Reverse().Select(ato => ParaEvento(ato, DocumentosDo(ato, certame)))];
+        [.. leitura.Atos.Reverse().Select(ato => ParaEvento(ato, certame))];
 
     private static MotivoDaDegradacao? AvaliarDegradacao(CertameDaOrigem certame, LeituraDosAtos leitura) =>
         MotivoDaFalha(leitura) ?? MotivoDaLinhaDoTempo(certame, leitura.Atos);
@@ -164,27 +164,41 @@ public sealed class ComposicaoDaPaginaDoCertame
     /// acervo em andamento — sai com lista vazia. O <c>documentoUrl</c> do
     /// evento sai desta mesma lista, para nunca divergir do documento de papel principal.
     /// </summary>
-    private static IReadOnlyList<DocumentoDoEvento> DocumentosDo(AtoDaOrigem ato, CertameDaOrigem certame) =>
-        certame.DocumentosPorAto.TryGetValue(ato.Id, out IReadOnlyList<DocumentoDoEvento>? documentos)
+    private static IReadOnlyList<DocumentoDoEvento> DocumentosDo(Guid atoId, CertameDaOrigem certame) =>
+        certame.DocumentosPorAto.TryGetValue(atoId, out IReadOnlyList<DocumentoDoEvento>? documentos)
             ? documentos
             : [];
 
-    private static EventoDaLinhaDoTempo ParaEvento(AtoDaOrigem ato, IReadOnlyList<DocumentoDoEvento> documentos)
+    private static EventoDaLinhaDoTempo ParaEvento(AtoDaOrigem ato, CertameDaOrigem certame)
     {
+        IReadOnlyList<DocumentoDoEvento> documentos = DocumentosDo(ato.Id, certame);
         string nomeDoTipo = string.IsNullOrWhiteSpace(ato.TipoNome) ? ato.TipoCodigo : ato.TipoNome;
         string? numero = string.IsNullOrWhiteSpace(ato.Numero) ? null : ato.Numero.Trim();
 
         return new EventoDaLinhaDoTempo(
-            ato.Id,
-            ato.DataDoAto,
-            Titulo(nomeDoTipo, numero),
-            numero,
-            ato.Ano,
-            new TipoDoEvento(ato.TipoCodigo, nomeDoTipo),
-            ato.MotivoRetificacao,
-            documentos.FirstOrDefault(static documento => documento.Papel == PapelDoDocumento.Principal)?.Url,
-            documentos);
+            ato.Id, ato.DataDoAto, Titulo(nomeDoTipo, numero), numero, ato.Ano,
+            new TipoDoEvento(ato.TipoCodigo, nomeDoTipo), ato.MotivoRetificacao,
+            DocumentoPrincipal(documentos), documentos)
+        {
+            CorrigidaPor = CorrecaoDo(ato.Id, certame),
+            SubstituidaPor = SubstituicaoDo(ato.Id, certame),
+        };
     }
+
+    private static Uri? DocumentoPrincipal(IReadOnlyList<DocumentoDoEvento> documentos) =>
+        documentos.FirstOrDefault(static documento => documento.Papel == PapelDoDocumento.Principal)?.Url;
+
+    private static CorrecaoDoEvento? CorrecaoDo(Guid atoId, CertameDaOrigem certame) =>
+        certame.RelacoesPorAto.TryGetValue(atoId, out RelacoesDoAto? relacoes) && relacoes.CorrigidaPor is { } correcao
+            ? new CorrecaoDoEvento(correcao.AtoId, Titulo(correcao.TipoNome, correcao.Numero), correcao.Natureza,
+                DocumentoPrincipal(DocumentosDo(correcao.AtoId, certame)))
+            : null;
+
+    private static SubstituicaoDoEvento? SubstituicaoDo(Guid atoId, CertameDaOrigem certame) =>
+        certame.RelacoesPorAto.TryGetValue(atoId, out RelacoesDoAto? relacoes) && relacoes.SubstituidaPor is { } substituicao
+            ? new SubstituicaoDoEvento(substituicao.AtoId, Titulo(substituicao.TipoNome, substituicao.Numero), substituicao.Data,
+                DocumentoPrincipal(DocumentosDo(substituicao.AtoId, certame)))
+            : null;
 
     /// <summary>
     /// Nome do tipo seguido do número do ato, exatamente como declarado.
@@ -195,5 +209,5 @@ public sealed class ComposicaoDaPaginaDoCertame
     /// o que o órgão declarou; o ano segue no próprio evento, para quem renderiza decidir a forma.
     /// </remarks>
     private static string Titulo(string nomeDoTipo, string? numero) =>
-        numero is null ? nomeDoTipo : $"{nomeDoTipo} nº {numero}";
+        string.IsNullOrWhiteSpace(numero) ? nomeDoTipo : $"{nomeDoTipo} nº {numero.Trim()}";
 }

@@ -46,7 +46,23 @@ internal sealed record DocumentoEditalDoCertamePayload(Uri? UrlDownload);
 /// </summary>
 internal sealed record EditalPublicadoDoCertamePayload(
     Guid AtoId,
-    IReadOnlyList<DocumentoDoAtoPayload?>? Documentos = null);
+    IReadOnlyList<DocumentoDoAtoPayload?>? Documentos = null,
+    CorrecaoDoEditalPayload? CorrigidaPor = null,
+    SubstituicaoDoEditalPayload? SubstituidaPor = null);
+
+internal sealed record CorrecaoDoEditalPayload(Guid? AtoId, string? TipoNome, string? Numero, NaturezaDaCorrecaoPayload? Natureza);
+
+internal sealed record NaturezaDaCorrecaoPayload(string? Codigo)
+{
+    public NaturezaDaCorrecao? Valor => Codigo switch
+    {
+        "RETIFICACAO" => NaturezaDaCorrecao.Retificacao,
+        "ERRATA" => NaturezaDaCorrecao.Errata,
+        _ => null,
+    };
+}
+
+internal sealed record SubstituicaoDoEditalPayload(Guid? AtoId, string? TipoNome, string? Numero, DateOnly? DataDoAto);
 
 /// <summary>
 /// Um documento do ato no acervo. O papel chega como texto (<c>principal</c> ou <c>anexo</c>): um

@@ -56,7 +56,22 @@ public sealed record EventoDaLinhaDoTempo(
     TipoDoEvento Tipo,
     string? Descricao,
     Uri? DocumentoUrl,
-    IReadOnlyList<DocumentoDoEvento> Documentos);
+    IReadOnlyList<DocumentoDoEvento> Documentos)
+{
+    public CorrecaoDoEvento? CorrigidaPor { get; init; }
+
+    public SubstituicaoDoEvento? SubstituidaPor { get; init; }
+}
+
+public enum NaturezaDaCorrecao
+{
+    Retificacao,
+    Errata,
+}
+
+public sealed record CorrecaoDoEvento(Guid AtoId, string Titulo, NaturezaDaCorrecao Natureza, Uri? DocumentoUrl);
+
+public sealed record SubstituicaoDoEvento(Guid AtoId, string Titulo, DateOnly Data, Uri? DocumentoUrl);
 
 /// <summary>Papel de um documento no ato que o publica.</summary>
 public enum PapelDoDocumento

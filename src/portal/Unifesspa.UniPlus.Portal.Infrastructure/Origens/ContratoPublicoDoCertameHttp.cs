@@ -95,15 +95,15 @@ internal sealed partial class ContratoPublicoDoCertameHttp : IContratoPublicoDoC
         && certame.ProcessoSeletivoId != Guid.Empty
         && certame.AtoCriadorId != Guid.Empty
         && !string.IsNullOrWhiteSpace(nome)
-        && DocumentosPorAto(certame.EditaisPublicados) is { } documentosPorAto
+        && DadosPorAto(certame.EditaisPublicados) is { } dadosPorAto
             ? new CertameDaOrigem(
                 certame.ProcessoSeletivoId,
                 certame.AtoCriadorId,
                 nome,
                 NumeroDoEdital(certame.Periodo),
                 DocumentoPublico(certame.DocumentoEdital?.UrlDownload),
-                documentosPorAto,
-                situacao)
+                dadosPorAto.Documentos,
+                situacao) { RelacoesPorAto = dadosPorAto.Relacoes }
             : null;
 
     private static string? NumeroDoEdital(PeriodoDoCertamePayload? periodo) =>
@@ -115,10 +115,10 @@ internal sealed partial class ContratoPublicoDoCertameHttp : IContratoPublicoDoC
     /// contrato (resultado nulo); a lista de editais ausente é válida e não tem documento algum. O edital sem identificador do ato
     /// também tem a lista conferida, mas não entra no resultado: não há a quem associar os documentos.
     /// </summary>
-    private static Dictionary<Guid, IReadOnlyList<DocumentoDoEvento>>? DocumentosPorAto(
+    private static DadosDosAtos? DadosPorAto(
         IReadOnlyList<EditalPublicadoDoCertamePayload?>? editais)
     {
-        Dictionary<Guid, IReadOnlyList<DocumentoDoEvento>> porAto = [];
+        DadosDosAtos dados = new();
         foreach (EditalPublicadoDoCertamePayload edital in (editais ?? []).OfType<EditalPublicadoDoCertamePayload>())
         {
             if (DocumentosDoEdital(edital) is not { } documentos)
@@ -126,13 +126,39 @@ internal sealed partial class ContratoPublicoDoCertameHttp : IContratoPublicoDoC
                 return null;
             }
 
-            porAto[edital.AtoId] = documentos;
+            AdicionarDados(dados, edital, documentos);
         }
 
-        porAto.Remove(Guid.Empty);
-
-        return porAto;
+        return dados;
     }
+
+    private static void AdicionarDados(DadosDosAtos dados, EditalPublicadoDoCertamePayload edital, IReadOnlyList<DocumentoDoEvento> documentos)
+    {
+        if (edital.AtoId != Guid.Empty)
+        {
+            dados.Documentos[edital.AtoId] = documentos;
+            dados.Relacoes[edital.AtoId] = new RelacoesDoAto(CorrecaoDe(edital.CorrigidaPor), SubstituicaoDe(edital.SubstituidaPor));
+        }
+    }
+
+    private sealed class DadosDosAtos
+    {
+        public Dictionary<Guid, IReadOnlyList<DocumentoDoEvento>> Documentos { get; } = [];
+
+        public Dictionary<Guid, RelacoesDoAto> Relacoes { get; } = [];
+    }
+
+    private static CorrecaoDaOrigem? CorrecaoDe(CorrecaoDoEditalPayload? correcao) =>
+        correcao is { AtoId: { } id, TipoNome: { } nome, Natureza.Valor: { } natureza }
+        && id != Guid.Empty && !string.IsNullOrWhiteSpace(nome)
+            ? new CorrecaoDaOrigem(id, nome, correcao.Numero, natureza)
+            : null;
+
+    private static SubstituicaoDaOrigem? SubstituicaoDe(SubstituicaoDoEditalPayload? substituicao) =>
+        substituicao is { AtoId: { } id, TipoNome: { } nome, DataDoAto: { } data }
+        && id != Guid.Empty && !string.IsNullOrWhiteSpace(nome)
+            ? new SubstituicaoDaOrigem(id, nome, substituicao.Numero, data)
+            : null;
 
     private static IReadOnlyList<DocumentoDoEvento>? DocumentosDoEdital(EditalPublicadoDoCertamePayload edital) =>
         edital.Documentos is { } documentos ? [.. documentos.Select(ComoDocumento).OfType<DocumentoDoEvento>()] : null;

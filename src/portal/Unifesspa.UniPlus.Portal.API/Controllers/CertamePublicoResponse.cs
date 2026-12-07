@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Portal.API.Controllers;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Portal.Application.Certames;
 
 /// <summary>
@@ -96,7 +98,17 @@ internal sealed record EventoDaLinhaDoTempoResponse(
             new TipoDoEventoResponse(evento.Tipo.Codigo, evento.Tipo.Nome),
             evento.Descricao,
             evento.DocumentoUrl,
-            [.. evento.Documentos.Select(DocumentoDoEventoResponse.De)]);
+            [.. evento.Documentos.Select(DocumentoDoEventoResponse.De)])
+        {
+            CorrigidaPor = evento.CorrigidaPor is { } correcao ? CorrecaoDoEventoResponse.De(correcao) : null,
+            SubstituidaPor = evento.SubstituidaPor is { } substituicao ? SubstituicaoDoEventoResponse.De(substituicao) : null,
+        };
+
+    [Description("Ato que corrigiu esta publicação, quando houver.")]
+    public CorrecaoDoEventoResponse? CorrigidaPor { get; init; }
+
+    [Description("Ato que substituiu esta publicação ao publicá-la novamente em novo ciclo; nunca indica errata.")]
+    public SubstituicaoDoEventoResponse? SubstituidaPor { get; init; }
 }
 
 /// <summary>
@@ -124,3 +136,23 @@ internal sealed record DocumentoDoEventoResponse(
 /// <param name="Codigo">Código do tipo do ato.</param>
 /// <param name="Nome">Nome do tipo copiado no registro do ato, ou o código quando o ato não o tem.</param>
 internal sealed record TipoDoEventoResponse(string Codigo, string Nome);
+
+internal sealed record CorrecaoDoEventoResponse(
+    [property: Description("Identificador do ato que corrigiu a publicação; ele pode não estar na linha do tempo.")] Guid AtoId,
+    [property: Description("Título do ato que corrigiu a publicação.")] string Titulo,
+    [property: Description("Retificação quando a correção criou nova versão da configuração; errata nos demais casos.")] NaturezaDaCorrecao Natureza,
+    [property: Description("Endereço do documento principal; nulo enquanto a cópia ao acervo não terminou ou o ato não foi divulgado.")] Uri? DocumentoUrl)
+{
+    internal static CorrecaoDoEventoResponse De(CorrecaoDoEvento correcao) =>
+        new(correcao.AtoId, correcao.Titulo, correcao.Natureza, correcao.DocumentoUrl);
+}
+
+internal sealed record SubstituicaoDoEventoResponse(
+    [property: Description("Identificador do ato que substituiu a publicação; ele pode não estar na linha do tempo.")] Guid AtoId,
+    [property: Description("Título do ato que substituiu a publicação.")] string Titulo,
+    [property: Description("Data declarada no ato que substituiu a publicação.")] DateOnly Data,
+    [property: Description("Endereço do documento principal; nulo enquanto a cópia ao acervo não terminou ou o ato não foi divulgado.")] Uri? DocumentoUrl)
+{
+    internal static SubstituicaoDoEventoResponse De(SubstituicaoDoEvento substituicao) =>
+        new(substituicao.AtoId, substituicao.Titulo, substituicao.Data, substituicao.DocumentoUrl);
+}

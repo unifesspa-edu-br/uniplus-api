@@ -32,4 +32,13 @@ public sealed record CertameDaOrigem(
     string? NumeroEdital,
     Uri? DocumentoEditalUrl,
     IReadOnlyDictionary<Guid, IReadOnlyList<DocumentoDoEvento>> DocumentosPorAto,
-    SituacaoDaInscricao Situacao);
+    SituacaoDaInscricao Situacao)
+{
+    public IReadOnlyDictionary<Guid, RelacoesDoAto> RelacoesPorAto { get; init; } = new Dictionary<Guid, RelacoesDoAto>();
+}
+
+public sealed record RelacoesDoAto(CorrecaoDaOrigem? CorrigidaPor, SubstituicaoDaOrigem? SubstituidaPor);
+
+public sealed record CorrecaoDaOrigem(Guid AtoId, string TipoNome, string? Numero, NaturezaDaCorrecao Natureza);
+
+public sealed record SubstituicaoDaOrigem(Guid AtoId, string TipoNome, string? Numero, DateOnly Data);
