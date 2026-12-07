@@ -85,7 +85,7 @@ public sealed class AplicacaoDeModeloComDadoCalculadoTests
     {
         ProcessoSeletivo processo = Processo(comResultado: true);
         IReadOnlyList<FieldError> recusas = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), Copia(PapelDoFormularioDeTeste.Inscricao),
-            new HashSet<string> { Modalidade });
+            new HashSet<string> { Modalidade }).Citacoes;
         recusas.Should().BeEmpty();
     }
 
@@ -94,7 +94,7 @@ public sealed class AplicacaoDeModeloComDadoCalculadoTests
     {
         ProcessoSeletivo processo = Processo(comResultado: true);
         IReadOnlyList<FieldError> recusas = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), Copia(PapelDoFormularioDeTeste.IsencaoTaxa),
-            new HashSet<string>());
+            new HashSet<string>()).Citacoes;
         recusas.Should().BeEmpty();
     }
 

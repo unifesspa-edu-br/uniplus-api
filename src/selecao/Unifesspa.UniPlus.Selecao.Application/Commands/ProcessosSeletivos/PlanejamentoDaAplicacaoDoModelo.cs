@@ -53,15 +53,25 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
         FormularioSelecionado formulario, TermosSelecionados termos, PartesResolvidas copia)
     {
         PlanoDaAplicacaoDoModelo plano = NovoPlano(conteudo, formulario, termos, copia, contexto);
-        IReadOnlySet<string> recusados = DadosRecusadosDaAplicacao.Obter(formulario, [.. formulario.Recusas, .. copia.Recusas], contexto);
-        List<FieldError> recusas = [.. formulario.Recusas, .. copia.Recusas, .. ConferenciaDasCitacoesDaCopiaDoModelo
-            .Conferir(processo.Declaracao(), plano.Copia, recusados).Select(plano.Indices.RecusaDoAgregado)];
-        if (recusas.Count > 0) return Result<PlanoDaAplicacaoDoModelo>.ValidationFailure([.. recusas.OrderBy(OrdemDaRecusa)]);
-        Result vinculoNovo = ConferirVinculoNovo(contexto, formulario, copia);
-        return vinculoNovo.IsFailure
-            ? Result<PlanoDaAplicacaoDoModelo>.ValidationFailure([.. vinculoNovo.Errors.Select(static e => PosicaoNoModelo.NoModelo(e))])
-            : Result<PlanoDaAplicacaoDoModelo>.Success(plano);
+        List<FieldError> aplicacao = [.. formulario.Recusas, .. copia.Recusas];
+        IReadOnlySet<string> recusados = DadosRecusadosDaAplicacao.Obter(formulario, aplicacao, contexto);
+        RecusasDaCopiaDoModelo conferencia = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), plano.Copia, recusados);
+        IReadOnlyList<FieldError> recusas = RecusasDaCopia(plano, aplicacao, conferencia);
+        // Com vínculo aceito, o processo responde à repetição junto com as demais recusas.
+        bool processoRespondeARepeticao = aplicacao.Count == 0 && conferencia.CodigosRepetidos.Count > 0;
+        if (recusas.Count > 0 && !processoRespondeARepeticao) return Recusar(recusas);
+        Result vinculo = ConferirVinculoNovo(contexto, formulario, copia);
+        return vinculo.IsSuccess ? Result<PlanoDaAplicacaoDoModelo>.Success(plano)
+            : Recusar([.. recusas, .. vinculo.Errors.Select(static e => PosicaoNoModelo.NoModelo(e))]);
     }
+
+    private static IReadOnlyList<FieldError> RecusasDaCopia(
+        PlanoDaAplicacaoDoModelo plano, IReadOnlyList<FieldError> aplicacao, RecusasDaCopiaDoModelo conferencia) =>
+        [.. aplicacao, .. conferencia.CodigosRepetidos.Select(plano.Indices.RecusaDoAgregado),
+            .. conferencia.Citacoes.Select(plano.Indices.RecusaDoAgregado)];
+
+    private static Result<PlanoDaAplicacaoDoModelo> Recusar(IReadOnlyList<FieldError> recusas) =>
+        Result<PlanoDaAplicacaoDoModelo>.ValidationFailure([.. recusas.OrderBy(OrdemDaRecusa)]);
 
     private static int OrdemDaRecusa(FieldError recusa) => recusa.Error.Code switch
     {

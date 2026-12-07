@@ -47,14 +47,11 @@ internal static class AplicacaoDeModeloDeFormulario
     private static Result<PlanoDaCopiaDoModelo> ConferirCopia(
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo, FormularioProcesso existente)
     {
-        HashSet<string> daCopia = CodigosDosItensDaCopia(copia);
-        List<FieldError> erros = [.. ErrosDaCopia(configuracao, copia, novo, existente, daCopia)];
-        (IReadOnlyList<FieldError> citacoes, IReadOnlyList<FieldError> codigos, MudancaDaConfiguracao mudanca) = ConferirCitacoesDaCopia(configuracao, copia, novo, existente, erros);
-        if (!RegrasDosFormularios.CodigosImpedemConferencia(erros)) erros.AddRange(codigos);
-        erros.AddRange(citacoes);
+        ConferenciaDaCopia conferencia = Conferir(configuracao, copia, novo, existente);
+        List<FieldError> erros = [.. conferencia.Erros, .. conferencia.Citacoes];
         if (erros.Count > 0) return Result<PlanoDaCopiaDoModelo>.ValidationFailure(erros);
         VincularAoFormulario(copia, existente);
-        return Result<PlanoDaCopiaDoModelo>.Success(new PlanoDaCopiaDoModelo(copia, novo, existente, mudanca));
+        return Result<PlanoDaCopiaDoModelo>.Success(new PlanoDaCopiaDoModelo(copia, novo, existente, conferencia.Mudanca));
     }
 
     private static void VincularAoFormulario(CopiaDeModeloDeFormulario copia, FormularioProcesso formulario)
@@ -73,7 +70,7 @@ internal static class AplicacaoDeModeloDeFormulario
     }
 
     private static List<FieldError> ErrosDaCopia(
-        ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo, FormularioProcesso existente, HashSet<string> daCopia)
+        ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo, FormularioProcesso existente, HashSet<string> daCopia, IReadOnlyList<FieldError> ordem)
     {
         List<FieldError> erros = [.. FormaDoItem.ValidarQuantidade(CitacoesDosFormularios.QuantidadeNoTeto(copia.Conteudo.Itens.Count, copia.Conteudo.Grupos))];
         erros.AddRange(EstruturaFormulario.ValidarItens(novo.Estrutura, CitacoesDosFormularios.ParaEstrutura(copia.Conteudo.Itens, copia.Conteudo.Grupos), secaoObrigatoria: false));
@@ -84,7 +81,7 @@ internal static class AplicacaoDeModeloDeFormulario
             .Where(static c => CalculadosPelaOfertaDeVagas.Dados.Contains(c.CodigoDado))
             .Select(static c => new FieldError("derivacoes", DerivacoesDaOferta.RecusaDeConfiguracao())));
 
-        erros.AddRange(RegrasDaColeta.RecusasDaOrdem(configuracao, existente, copia.Conteudo.Itens, copia.Conteudo.Grupos, copia.CatalogoDosDados));
+        erros.AddRange(ordem);
         erros.AddRange(DerivacoesRepetidas(configuracao, copia));
         erros.AddRange(RegrasDosFormularios.UnicidadeDosTermos(copia.Conteudo.Termos.Select(static t => t.Declarado)));
         return erros;
@@ -103,7 +100,7 @@ internal static class AplicacaoDeModeloDeFormulario
                 && (!destinoDaInscricao || (f.FormularioId is { } dono && daInscricao.Contains(dono))))
             .OrderBy(static f => f.DadoCodigo, StringComparer.Ordinal)
             .Select(f => new FieldError("itens", new DomainError(DadoColetadoErrorCodes.DadoDuplicado,
-                $"O dado '{f.DadoCodigo}' já é coletado pelo formulário de {configuracao.Coleta.CodigoDoDono(f)}.")));
+                $"O dado '{f.DadoCodigo}' já é coletado pelo formulário de {configuracao.Coleta.CodigoDoDono(f)}."), Origem: f.DadoCodigo));
     }
 
     private static IEnumerable<FieldError> DerivacoesRepetidas(ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia)
@@ -111,7 +108,7 @@ internal static class AplicacaoDeModeloDeFormulario
         HashSet<string> derivados = new(configuracao.Coleta.RegrasDerivacao.Select(static c => c.CodigoDado), StringComparer.Ordinal);
         return copia.DerivacoesNovas.Where(c => !derivados.Add(c.CodigoDado))
             .Select(static c => new FieldError("derivacoes", new DomainError(ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado,
-                $"O dado '{c.CodigoDado}' tem mais de uma configuração de derivação neste processo.")));
+                $"O dado '{c.CodigoDado}' tem mais de uma configuração de derivação neste processo."), Origem: c.CodigoDado));
     }
 
     // A cópia substitui os grupos do próprio formulário; os dos outros continuam, e nem item, nem grupo,
@@ -126,7 +123,7 @@ internal static class AplicacaoDeModeloDeFormulario
             StringComparer.Ordinal);
         foreach (string codigo in CodigosJaUsadosPorGrupos(copia, dosGruposDeOutros))
         {
-            yield return new FieldError("itens", UnicidadeEntreFormularios.CodigoDeOutroFormulario(codigo));
+            yield return new FieldError("itens", UnicidadeEntreFormularios.CodigoDeOutroFormulario(codigo), Origem: codigo);
         }
 
         foreach (FieldError recusa in CodigosDosGrupos(configuracao, copia, existente, dosGruposDeOutros))
@@ -145,23 +142,24 @@ internal static class AplicacaoDeModeloDeFormulario
         for (int indice = 0; indice < copia.Conteudo.Grupos.Count; indice++)
         {
             GrupoColetado grupo = copia.Conteudo.Grupos[indice];
-            if (grupo.Subitens.Select(static s => s.DadoCodigo).Prepend(grupo.Codigo).FirstOrDefault(deOutros.Contains) is { } repetido)
-                yield return new FieldError($"grupos[{indice}]", UnicidadeEntreFormularios.CodigoDeOutroFormulario(repetido));
+            foreach (string repetido in grupo.Subitens.Select(static s => s.DadoCodigo).Prepend(grupo.Codigo)
+                .Where(deOutros.Contains).Distinct(StringComparer.Ordinal))
+                yield return new FieldError($"grupos[{indice}]", UnicidadeEntreFormularios.CodigoDeOutroFormulario(repetido), Origem: repetido);
         }
     }
 
-    internal static (IReadOnlyList<FieldError> Citacoes, IReadOnlyList<FieldError> Codigos, MudancaDaConfiguracao Mudanca) ConferirCitacoesDaCopia(
-        ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo,
-        FormularioProcesso existente, IReadOnlyList<FieldError> erros)
+    internal static ConferenciaDaCopia Conferir(
+        ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo, FormularioProcesso existente)
     {
-        IReadOnlyList<FieldError> codigos = RegrasDaColeta.RecusasDosCodigosDaColeta(
-            configuracao, existente, copia.Conteudo.Itens, copia.Conteudo.Grupos, copia.CatalogoDosDados);
+        (IReadOnlyList<FieldError> codigos, IReadOnlyList<FieldError> ordem) = RegrasDaColeta.RecusasDeCodigoEOrdemDaCopia(configuracao, existente, copia.Conteudo.Itens, copia.Conteudo.Grupos, copia.CatalogoDosDados);
         HashSet<string> daCopia = CodigosDosItensDaCopia(copia);
+        List<FieldError> erros = ErrosDaCopia(configuracao, copia, novo, existente, daCopia, ordem);
+        IReadOnlySet<string> apontados = RegrasDosFormularios.CodigosRepetidos(erros);
+        erros.AddRange(codigos.Where(erro => erro.Origem is null || !apontados.Contains(erro.Origem)));
         MudancaDaConfiguracao mudanca = MudancaDaCopia(configuracao, copia, existente, daCopia);
-        if (RegrasDosFormularios.CodigosImpedemConferencia(erros) || codigos.Count > 0) return ([], codigos, mudanca);
-        PosicoesEnviadas posicoes = PosicoesEnviadas.Nenhuma;
-        GravacaoNoFormulario gravacao = GravacaoNoFormulario.DaAplicacaoDeModelo(existente, novo, posicoes);
-        return (ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, copia.CatalogoDosDados, gravacao), codigos, mudanca);
+        GravacaoNoFormulario gravacao = GravacaoNoFormulario.DaAplicacaoDeModelo(existente, novo, PosicoesEnviadas.Nenhuma)
+            .ComCodigosRepetidos(RegrasDosFormularios.CodigosRepetidos(erros));
+        return new(erros, ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, copia.CatalogoDosDados, gravacao), mudanca);
     }
 
     internal static HashSet<string> CodigosDosItensDaCopia(CopiaDeModeloDeFormulario copia) =>
@@ -178,3 +176,5 @@ internal static class AplicacaoDeModeloDeFormulario
             RegrasDerivacao = Troca.Acrescentando(copia.DerivacoesNovas),
         };
 }
+
+internal sealed record ConferenciaDaCopia(IReadOnlyList<FieldError> Erros, IReadOnlyList<FieldError> Citacoes, MudancaDaConfiguracao Mudanca);

@@ -78,36 +78,49 @@ public static class RegrasDaColeta
         CatalogoDosDadosCitados catalogo, GravacaoNoFormulario gravacao, IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos)
     {
         IReadOnlyList<FieldError> codigos = RecusasDosCodigosDaColeta(configuracao, gravacao.Dono, dados, grupos, catalogo);
-        return codigos.Count == 0 ? ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, catalogo, gravacao) : codigos;
+        return [.. codigos, .. ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, catalogo,
+            gravacao.ComCodigosRepetidos(RegrasDosFormularios.CodigosRepetidos(codigos)))];
     }
 
-    /// <summary>Os códigos que tornam a coleta ambígua; havendo algum, as citações não são julgadas.</summary>
+    /// <summary>Os códigos que tornam a coleta ambígua.</summary>
     internal static IReadOnlyList<FieldError> RecusasDosCodigosDaColeta(
         ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
         IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo)
+        => MontarRecusasDosCodigos(configuracao, dados, grupos, UnicidadeDosItens(configuracao, formulario, dados, grupos, catalogo));
+
+    private static IReadOnlyList<FieldError> MontarRecusasDosCodigos(ConfiguracaoDeclarada configuracao,
+        IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, IReadOnlyList<FieldError> unicidade)
     {
         IReadOnlyList<FieldError> colisoes = ColisoesDaColetaEditada(configuracao, dados, grupos);
-        if (colisoes.Count > 0) return colisoes;
-        DomainError? erro = UnicidadeDosItens(configuracao, formulario, dados, grupos, catalogo, apenasCodigos: true);
-        return erro is null ? [] : [new(null, erro)];
+        HashSet<string> colididos = [.. colisoes.Select(static erro => erro.Origem).OfType<string>()];
+        return [.. colisoes, .. unicidade
+            .Where(erro => erro.Error.Code == GrafoFormularioErrorCodes.DadoDuplicado && erro.Origem is { } codigo && !colididos.Contains(codigo))
+            .DistinctBy(static erro => erro.Origem, StringComparer.Ordinal)];
     }
 
-    private static DomainError? UnicidadeDosItens(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
-        IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo, bool apenasCodigos)
+    private static IReadOnlyList<FieldError> UnicidadeDosItens(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
+        IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo)
     {
         Dictionary<string, IReadOnlyCollection<string>> derivacoes = CitacoesDosFormularios.DependenciasDasDerivacoes(configuracao, catalogo);
         HashSet<string> conhecidos = CitacoesDosFormularios.CitaveisComOsDadosCalculados(configuracao, formulario.Declarado, catalogo, derivacoes);
         List<ItemDoGrafo> itensDoGrafo = [.. dados.Select(static d => d.ParaGrafo())];
         List<GrupoDoGrafo> gruposDoGrafo = [.. grupos.Select(static g => g.ParaGrafo())];
-        return apenasCodigos ? GrafoDoFormulario.ConferirCodigos(itensDoGrafo, gruposDoGrafo, conhecidos, derivacoes)
-            : GrafoDoFormulario.ConferirUnicidade(itensDoGrafo, gruposDoGrafo, conhecidos, derivacoes);
+        return GrafoDoFormulario.ConferirUnicidade(itensDoGrafo, gruposDoGrafo, conhecidos, derivacoes);
     }
 
     internal static IReadOnlyList<FieldError> RecusasDaOrdem(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
-        IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo)
+        IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo) =>
+        PrimeiraRecusaDeOrdem(UnicidadeDosItens(configuracao, formulario, dados, grupos, catalogo));
+
+    private static IReadOnlyList<FieldError> PrimeiraRecusaDeOrdem(IReadOnlyList<FieldError> unicidade) =>
+        [.. unicidade.Where(static erro => erro.Error.Code == GrafoFormularioErrorCodes.OrdemDuplicada).Take(1)];
+
+    internal static (IReadOnlyList<FieldError> Codigos, IReadOnlyList<FieldError> Ordem) RecusasDeCodigoEOrdemDaCopia(
+        ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<DadoColetado> dados,
+        IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo)
     {
-        DomainError? erro = UnicidadeDosItens(configuracao, formulario, dados, grupos, catalogo, apenasCodigos: false);
-        return erro?.Code == GrafoFormularioErrorCodes.OrdemDuplicada ? [new(null, erro)] : [];
+        IReadOnlyList<FieldError> unicidade = UnicidadeDosItens(configuracao, formulario, dados, grupos, catalogo);
+        return (MontarRecusasDosCodigos(configuracao, dados, grupos, unicidade), PrimeiraRecusaDeOrdem(unicidade));
     }
 
     /// <summary>
@@ -206,7 +219,7 @@ public static class RegrasDaColeta
             .Where(item => codigos.Contains(item.derivacao.CodigoDado))
             .Select(item => new FieldError(caminho(item.posicao),
                 new DomainError(ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado,
-                    MensagemDeColisao)))];
+                    MensagemDeColisao), Origem: item.derivacao.CodigoDado))];
     }
 
     internal static Result<PlanoDaRecopiaDoCatalogo> PlanejarRecopia(
