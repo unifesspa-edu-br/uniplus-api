@@ -192,7 +192,7 @@ public sealed class OpenApiEndpointTests
             .GetProperty("description").GetString().Should().Contain("depois da cópia ao acervo");
     }
 
-    [Fact(DisplayName = "O endereço do documento do ato é obrigatório e não nulo; o do edital, do documento do edital e do modelo é obrigatório e pode ser nulo")]
+    [Fact(DisplayName = "O endereço do documento do ato e o do arquivo do modelo são obrigatórios e não nulos; o do edital e o do documento do edital podem ser nulos")]
     public async Task UrlDownloadDoCertame_NuloSoOndeAAusenciaExiste()
     {
         using JsonDocument spec = await LerSpecAsync();
@@ -202,7 +202,7 @@ public sealed class OpenApiEndpointTests
         ExigirUrlDownload(schemas, "DocumentoDoAtoCertameDto", nulo: false);
         ExigirUrlDownload(schemas, "EditalPublicadoCertameDto", nulo: true);
         ExigirUrlDownload(schemas, "DocumentoEditalCertameDto", nulo: true);
-        ExigirUrlDownload(schemas, "ModeloDocumentalCertameDto", nulo: true);
+        ExigirUrlDownload(schemas, "ArquivoDoModeloCertameDto", nulo: false);
     }
 
     [Fact(DisplayName = "A consulta de um ato declara o 200 do ato e o 404 nomeado")]

@@ -4377,378 +4377,6 @@
         ]
       }
     },
-    "/api/selecao/processos-seletivos/{processoSeletivoId}/modelos-de-documento": {
-      "post": {
-        "tags": [
-          "ModelosDeDocumento"
-        ],
-        "operationId": "IniciarEnvioDeModeloDeDocumento",
-        "parameters": [
-          {
-            "name": "processoSeletivoId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "Chave opaca (1-255 ASCII printable, sem \u0027,\u0027 ou \u0027;\u0027) para retry seguro do comando. Replay com mesma key \u002B mesmo body retorna response cacheada (ADR-0027).",
-            "required": true,
-            "schema": {
-              "maxLength": 255,
-              "minLength": 1,
-              "pattern": "^[\\x21-\\x2B\\x2D-\\x3A\\x3C-\\x7E]\u002B$",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/IniciarEnvioDoModeloDeDocumentoRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/IniciarEnvioDoModeloDeDocumentoRequest"
-              }
-            },
-            "application/*\u002Bjson": {
-              "schema": {
-                "$ref": "#/components/schemas/IniciarEnvioDoModeloDeDocumentoRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/IniciarEnvioDoModeloDeDocumentoDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IniciarEnvioDoModeloDeDocumentoDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IniciarEnvioDoModeloDeDocumentoDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Requisi\u00E7\u00E3o concorrente com a mesma Idempotency-Key ainda em processamento (uniplus.idempotency.processing_conflict). Repetir depois, com a MESMA chave. Conclu\u00EDda a opera\u00E7\u00E3o anterior, a repeti\u00E7\u00E3o recebe em replay o resultado dela quando ele \u00E9 guard\u00E1vel; n\u00E3o sendo (5xx, cancelamento, ou conflito que a pr\u00F3pria resposta declara retent\u00E1vel), a reserva \u00E9 liberada e a repeti\u00E7\u00E3o executa de novo.",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Requisi\u00E7\u00E3o n\u00E3o autenticada \u2014 token ausente ou inv\u00E1lido (a rota exige autentica\u00E7\u00E3o). Tamb\u00E9m emitido quando o principal \u00E9 exigido e n\u00E3o est\u00E1 presente (uniplus.idempotency.principal_requerido).",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Autenticado, mas sem a autoriza\u00E7\u00E3o exigida pela rota (ex.: a role plataforma-admin).",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "O corpo da requisi\u00E7\u00E3o passa do limite de tamanho aceito pela opera\u00E7\u00E3o (uniplus.requisicao.corpo_acima_do_limite). Com o tamanho declarado acima do limite, a recusa vem antes de verificar o acesso e de ler o conte\u00FAdo. Sem tamanho declarado, com o conte\u00FAdo enviado em partes, a leitura \u00E9 interrompida ao passar do limite, e a verifica\u00E7\u00E3o de acesso pode recusar antes disso.",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "x-uniplus-idempotent": true
-      }
-    },
-    "/api/selecao/processos-seletivos/{processoSeletivoId}/modelos-de-documento/{modeloDeDocumentoId}/confirmacao": {
-      "post": {
-        "tags": [
-          "ModelosDeDocumento"
-        ],
-        "operationId": "ConfirmarEnvioDeModeloDeDocumento",
-        "parameters": [
-          {
-            "name": "processoSeletivoId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "modeloDeDocumentoId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "Chave opaca (1-255 ASCII printable, sem \u0027,\u0027 ou \u0027;\u0027) para retry seguro do comando. Replay com mesma key \u002B mesmo body retorna response cacheada (ADR-0027).",
-            "required": true,
-            "schema": {
-              "maxLength": 255,
-              "minLength": 1,
-              "pattern": "^[\\x21-\\x2B\\x2D-\\x3A\\x3C-\\x7E]\u002B$",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ModeloDeDocumentoDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ModeloDeDocumentoDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ModeloDeDocumentoDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Requisi\u00E7\u00E3o concorrente com a mesma Idempotency-Key ainda em processamento (uniplus.idempotency.processing_conflict). Repetir depois, com a MESMA chave. Conclu\u00EDda a opera\u00E7\u00E3o anterior, a repeti\u00E7\u00E3o recebe em replay o resultado dela quando ele \u00E9 guard\u00E1vel; n\u00E3o sendo (5xx, cancelamento, ou conflito que a pr\u00F3pria resposta declara retent\u00E1vel), a reserva \u00E9 liberada e a repeti\u00E7\u00E3o executa de novo.",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Requisi\u00E7\u00E3o n\u00E3o autenticada \u2014 token ausente ou inv\u00E1lido (a rota exige autentica\u00E7\u00E3o). Tamb\u00E9m emitido quando o principal \u00E9 exigido e n\u00E3o est\u00E1 presente (uniplus.idempotency.principal_requerido).",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Autenticado, mas sem a autoriza\u00E7\u00E3o exigida pela rota (ex.: a role plataforma-admin).",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "x-uniplus-idempotent": true
-      }
-    },
-    "/api/selecao/processos-seletivos/{processoSeletivoId}/modelos-de-documento/{modeloDeDocumentoId}/acesso": {
-      "get": {
-        "tags": [
-          "ModelosDeDocumento"
-        ],
-        "operationId": "ObterAcessoAoModeloDeDocumento",
-        "parameters": [
-          {
-            "name": "processoSeletivoId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "modeloDeDocumentoId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/vnd.uniplus.acesso-modelo-de-documento.v1\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/AcessoModeloDeDocumentoDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "406": {
-            "description": "Not Acceptable",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Requisi\u00E7\u00E3o n\u00E3o autenticada \u2014 token ausente ou inv\u00E1lido (a rota exige autentica\u00E7\u00E3o). Tamb\u00E9m emitido quando o principal \u00E9 exigido e n\u00E3o est\u00E1 presente (uniplus.idempotency.principal_requerido).",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Autenticado, mas sem a autoriza\u00E7\u00E3o exigida pela rota (ex.: a role plataforma-admin).",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      }
-    },
     "/api/selecao/motivos-de-decisao": {
       "get": {
         "tags": [
@@ -13849,23 +13477,6 @@
           }
         }
       },
-      "AcessoModeloDeDocumentoDto": {
-        "required": [
-          "url",
-          "expiraEm"
-        ],
-        "type": "object",
-        "properties": {
-          "url": {
-            "type": "string",
-            "format": "uri"
-          },
-          "expiraEm": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
       "AcoesDaInscricaoDto": {
         "required": [
           "podeContinuar",
@@ -14472,6 +14083,27 @@
           },
           "formato": {
             "type": "string"
+          }
+        }
+      },
+      "ArquivoDoModeloCertameDto": {
+        "required": [
+          "formato",
+          "tamanhoBytes",
+          "urlDownload"
+        ],
+        "type": "object",
+        "properties": {
+          "formato": {
+            "$ref": "#/components/schemas/FormatoDoArquivoDoModelo"
+          },
+          "tamanhoBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "urlDownload": {
+            "type": "string",
+            "format": "uri"
           }
         }
       },
@@ -20932,45 +20564,6 @@
             "type": "integer",
             "minimum": 1
           },
-          "modeloId": {
-            "title": "Identificador do modelo de documento",
-            "description": "Identificador devolvido no envio do modelo de documento ao mesmo rascunho ou processo.",
-            "type": "string",
-            "format": "uuid"
-          },
-          "modelo": {
-            "title": "Modelo do documento",
-            "description": "Modelo de documento que a exig\u00EAncia oferece ao candidato, descrito na exporta\u00E7\u00E3o. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o, porque o modelo \u00E9 um arquivo enviado em separado.",
-            "type": "object",
-            "additionalProperties": false,
-            "readOnly": true,
-            "properties": {
-              "nomeArquivo": {
-                "title": "Nome do arquivo",
-                "description": "Nome do arquivo do modelo.",
-                "type": "string",
-                "maxLength": 120
-              },
-              "formato": {
-                "title": "Formato",
-                "description": "Formato do arquivo do modelo.",
-                "type": "string",
-                "maxLength": 4
-              },
-              "formatoRotulo": {
-                "title": "R\u00F3tulo do formato",
-                "description": "R\u00F3tulo do formato do arquivo do modelo. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o; a refer\u00EAncia \u00E9 o c\u00F3digo.",
-                "type": "string",
-                "readOnly": true
-              },
-              "hashSha256": {
-                "title": "Resumo do conte\u00FAdo",
-                "description": "Resumo SHA-256 do conte\u00FAdo do modelo, em hexadecimal.",
-                "type": "string",
-                "pattern": "^[0-9a-f]{64}$"
-              }
-            }
-          },
           "prazoDeEmissao": {
             "title": "Prazo de emiss\u00E3o",
             "description": "Escolha e detalhes do prazo de emiss\u00E3o do documento.",
@@ -24005,7 +23598,7 @@
         "type": "string",
         "description": "- \u0060TEXTO\u0060: Texto \u2014 O valor \u00E9 um texto.\n- \u0060NUMERO\u0060: N\u00FAmero \u2014 O valor \u00E9 um n\u00FAmero em texto, como foi respondido.\n- \u0060SIM_OU_NAO\u0060: Sim ou n\u00E3o \u2014 O valor \u00E9 verdadeiro ou falso.\n- \u0060DATA\u0060: Data \u2014 O valor \u00E9 uma data em texto, no formato AAAA-MM-DD.\n- \u0060OPCAO\u0060: Op\u00E7\u00E3o \u2014 O valor \u00E9 um objeto com c\u00F3digo e r\u00F3tulo da op\u00E7\u00E3o.\n- \u0060OPCOES\u0060: Op\u00E7\u00F5es \u2014 O valor \u00E9 uma lista de objetos com c\u00F3digo e r\u00F3tulo de cada op\u00E7\u00E3o.\n- \u0060ENDERECO\u0060: Endere\u00E7o \u2014 O valor \u00E9 um objeto com cep, logradouro, numero, complemento, bairro, municipio, municipioCodigoIbge, uf e ufNome, em texto."
       },
-      "FormatoDeDocumento": {
+      "FormatoDoArquivoDoModelo": {
         "required": [
           "codigo",
           "rotulo"
@@ -24013,21 +23606,23 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "$ref": "#/components/schemas/FormatoDeDocumentoCodigo"
+            "$ref": "#/components/schemas/FormatoDoArquivoDoModeloCodigo"
           },
           "rotulo": {
             "type": "string"
           }
         }
       },
-      "FormatoDeDocumentoCodigo": {
+      "FormatoDoArquivoDoModeloCodigo": {
         "enum": [
+          "PDF",
           "DOCX",
+          "XLSX",
           "ODT",
-          "PDF"
+          "ODS"
         ],
         "type": "string",
-        "description": "- \u0060DOCX\u0060: DOCX \u2014 Documento de texto em formato DOCX.\n- \u0060ODT\u0060: ODT \u2014 Documento de texto em formato ODT.\n- \u0060PDF\u0060: PDF \u2014 Documento em formato PDF."
+        "description": "- \u0060PDF\u0060: PDF\n- \u0060DOCX\u0060: DOCX\n- \u0060XLSX\u0060: XLSX\n- \u0060ODT\u0060: ODT\n- \u0060ODS\u0060: ODS"
       },
       "FormatoPermitido": {
         "required": [
@@ -25354,49 +24949,6 @@
           }
         }
       },
-      "IniciarEnvioDoModeloDeDocumentoDto": {
-        "required": [
-          "modeloDeDocumentoId",
-          "urlUpload",
-          "contentTypeExigido",
-          "expiraEm"
-        ],
-        "type": "object",
-        "properties": {
-          "modeloDeDocumentoId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "urlUpload": {
-            "type": "string",
-            "format": "uri"
-          },
-          "contentTypeExigido": {
-            "type": "string"
-          },
-          "expiraEm": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "IniciarEnvioDoModeloDeDocumentoRequest": {
-        "required": [
-          "nomeArquivo",
-          "formato"
-        ],
-        "type": "object",
-        "properties": {
-          "nomeArquivo": {
-            "type": "string",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
-          },
-          "formato": {
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
-            "$ref": "#/components/schemas/FormatoDeDocumentoCodigo"
-          }
-        }
-      },
       "InscricaoAdministrativaDto": {
         "required": [
           "id",
@@ -26665,105 +26217,6 @@
           }
         }
       },
-      "ModeloDaExigenciaDto": {
-        "required": [
-          "modeloId",
-          "nomeArquivo",
-          "formato",
-          "hashSha256"
-        ],
-        "type": "object",
-        "properties": {
-          "modeloId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "nomeArquivo": {
-            "type": "string"
-          },
-          "formato": {
-            "$ref": "#/components/schemas/FormatoDeDocumento"
-          },
-          "hashSha256": {
-            "type": "string"
-          }
-        }
-      },
-      "ModeloDaExigenciaInput": {
-        "required": [
-          "modeloId"
-        ],
-        "type": "object",
-        "properties": {
-          "modeloId": {
-            "type": "string",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
-            "format": "uuid"
-          }
-        }
-      },
-      "ModeloDeDocumentoDto": {
-        "required": [
-          "id",
-          "processoSeletivoId",
-          "nomeArquivo",
-          "formato",
-          "status",
-          "criadoEm",
-          "expiraEm",
-          "tamanhoBytes",
-          "hashSha256",
-          "confirmadoEm"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "processoSeletivoId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "nomeArquivo": {
-            "type": "string"
-          },
-          "formato": {
-            "$ref": "#/components/schemas/FormatoDeDocumento"
-          },
-          "status": {
-            "$ref": "#/components/schemas/StatusArquivoEnviado"
-          },
-          "criadoEm": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "expiraEm": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "tamanhoBytes": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int64"
-          },
-          "hashSha256": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "confirmadoEm": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
-          }
-        }
-      },
       "ModeloDeOrigemDto": {
         "required": [
           "id",
@@ -26782,28 +26235,19 @@
       },
       "ModeloDocumentalCertameDto": {
         "required": [
-          "nomeArquivo",
-          "formato",
-          "hashSha256",
-          "urlDownload"
+          "nome",
+          "arquivos"
         ],
         "type": "object",
         "properties": {
-          "nomeArquivo": {
+          "nome": {
             "type": "string"
           },
-          "formato": {
-            "$ref": "#/components/schemas/FormatoDeDocumento"
-          },
-          "hashSha256": {
-            "type": "string"
-          },
-          "urlDownload": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "uri"
+          "arquivos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArquivoDoModeloCertameDto"
+            }
           }
         }
       },
@@ -31440,8 +30884,7 @@
           "formatosPermitidos",
           "tamanhoMaximoBytes",
           "prazoDeEmissao",
-          "validade",
-          "modelo"
+          "validade"
         ],
         "type": "object",
         "properties": {
@@ -31472,16 +30915,6 @@
               },
               {
                 "$ref": "#/components/schemas/ValidadeDoDocumentoDto"
-              }
-            ]
-          },
-          "modelo": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ModeloDaExigenciaDto"
               }
             ]
           }
@@ -31521,16 +30954,6 @@
               },
               {
                 "$ref": "#/components/schemas/ValidadeDoDocumentoInput"
-              }
-            ]
-          },
-          "modelo": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ModeloDaExigenciaInput"
               }
             ]
           }
@@ -33331,9 +32754,6 @@
     },
     {
       "name": "InscricoesDoProcesso"
-    },
-    {
-      "name": "ModelosDeDocumento"
     },
     {
       "name": "MotivosDeDecisao"

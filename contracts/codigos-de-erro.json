@@ -5782,11 +5782,6 @@
       "titulo": "A exigência geral não pode ter condição de aplicação ativa"
     },
     {
-      "codigo": "uniplus.selecao.documento_exigido.modelo_nao_encontrado",
-      "status": 422,
-      "titulo": "O modelo de documento citado não existe neste processo"
-    },
-    {
       "codigo": "uniplus.selecao.documento_exigido.ponto_resolucao_fora_do_cronograma",
       "status": 422,
       "titulo": "A fase em que o dado citado na condição de aplicação é conhecido não pertence ao cronograma deste processo"
@@ -6835,51 +6830,6 @@
       "codigo": "uniplus.selecao.modalidade_selecionada.remanejamento_destino_obrigatorio",
       "status": 422,
       "titulo": "Modalidade com remanejamento DESTINO_UNICO exige o destino"
-    },
-    {
-      "codigo": "uniplus.selecao.modelo_de_documento.contem_macro",
-      "status": 422,
-      "titulo": "O modelo não pode conter macro"
-    },
-    {
-      "codigo": "uniplus.selecao.modelo_de_documento.conteudo_diverge_do_formato",
-      "status": 422,
-      "titulo": "O conteúdo do arquivo não é um documento de texto do formato declarado"
-    },
-    {
-      "codigo": "uniplus.selecao.modelo_de_documento.formato_nao_editavel",
-      "status": 422,
-      "titulo": "O modelo é um documento editável: DOCX ou ODT"
-    },
-    {
-      "codigo": "uniplus.selecao.modelo_de_documento.nao_confirmado",
-      "status": 422,
-      "titulo": "Modelo de documento ainda não confirmado"
-    },
-    {
-      "codigo": "uniplus.selecao.modelo_de_documento.nao_encontrado",
-      "status": 404,
-      "titulo": "Modelo de documento não encontrado"
-    },
-    {
-      "codigo": "uniplus.selecao.modelo_de_documento.nome_arquivo_invalido",
-      "status": 422,
-      "titulo": "Nome do arquivo do modelo inválido"
-    },
-    {
-      "codigo": "uniplus.selecao.modelo_de_documento.objeto_nao_encontrado",
-      "status": 422,
-      "titulo": "Arquivo ainda não enviado ao storage ou expirado"
-    },
-    {
-      "codigo": "uniplus.selecao.modelo_de_documento.status_invalido_para_confirmacao",
-      "status": 422,
-      "titulo": "Somente um modelo pendente pode ser confirmado"
-    },
-    {
-      "codigo": "uniplus.selecao.modelo_de_documento.tamanho_excedido",
-      "status": 422,
-      "titulo": "Modelo excede o tamanho máximo permitido"
     },
     {
       "codigo": "uniplus.selecao.motivo_de_decisao.avaliacao_iniciada",
