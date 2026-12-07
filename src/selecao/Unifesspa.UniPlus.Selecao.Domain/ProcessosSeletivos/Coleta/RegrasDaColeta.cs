@@ -264,7 +264,7 @@ public static class RegrasDaColeta
     {
         List<FieldError> recusas = [.. RecusasSemSecao(configuracao, formulario, enviada, catalogo, citacoes),
             .. EstruturaFormulario.ValidarItens(formulario.Estrutura,
-                enviada.ParaEstrutura(), secaoObrigatoria: false)];
+                new HashSet<string>(), enviada.ParaEstrutura(), secaoObrigatoria: false)];
         return recusas.Count > 0 ? Result.ValidationFailure(recusas) : Result.Success();
     }
 

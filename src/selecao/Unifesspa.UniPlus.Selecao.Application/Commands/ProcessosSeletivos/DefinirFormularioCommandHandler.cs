@@ -97,7 +97,7 @@ public static class DefinirFormularioCommandHandler
         PaginasDoFormularioLidas lidas = EscritaDasPaginasDoFormulario.Ler(entradas);
         bool criaInscricao = guardaOConjuntoBasico && processo.Declaracao().Coleta.FormularioDe(declarado.Codigo) is null;
         IReadOnlyList<DadoCandidatoView> catalogo = await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
-        return LerContraOCatalogo(command, declarado, processo, new PaginasEmLeitura(lidas, daSecao, criaInscricao), ContextoDoCatalogo.De(processo, catalogo, await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false)));
+        return LerContraOCatalogo(command, declarado, processo, new PaginasEmLeitura(lidas, daSecao, criaInscricao, Posicoes(command.Paginas ?? [], lidas.PorPosicao)), ContextoDoCatalogo.De(processo, catalogo, await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false)));
     }
 
     private static FormularioLido LerContraOCatalogo(
@@ -108,7 +108,7 @@ public static class DefinirFormularioCommandHandler
         ItensLidos? lidosDaCriacao = paginas.CriaInscricao ? LeituraDosItensDoFormulario.Ler(ConjuntoBasicoDaInscricao.Itens, contexto) : null;
         List<DadoColetado>? itensDaCriacao = lidosDaCriacao is null ? null : ResolverItensDaCriacao(lidosDaCriacao, contexto, erros);
         return new FormularioLido(
-            paginas.Lidas, itensDaCriacao, erros, consequencia.Value,
+            paginas, itensDaCriacao, erros, consequencia.Value,
             RecusasDoVinculoNovo(processo, contexto, paginas.Lidas, lidosDaCriacao), CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values),
             ResolucaoDosItensNoCatalogo.DadosRecusados(itensDaCriacao is null ? [] : ConjuntoBasicoDaInscricao.Itens, itensDaCriacao ?? [], [], [], erros));
     }
@@ -141,28 +141,30 @@ public static class DefinirFormularioCommandHandler
     {
         return RegrasDosFormularios
             .ConferirFormulario(
-                processo.Declaracao(), declarado, command.Titulo, lido.Paginas.ParaAEstrutura, lido.Catalogo, Posicoes(command), new(lido.ItensDaCriacao ?? [], lido.DadosRecusados));
+                processo.Declaracao(), declarado, command.Titulo, lido.Paginas.Lidas.ParaAEstrutura, lido.Catalogo, lido.Paginas.Posicoes, new(lido.ItensDaCriacao ?? [], lido.DadosRecusados));
     }
 
     private static Result Gravar(DefinirFormularioCommand command, FormularioDeclarado declarado, ProcessoSeletivo processo, FormularioLido lido)
     {
-        Result definido = processo.DefinirFormulario(declarado, command.Titulo, lido.Paginas.Montadas, lido.ItensDaCriacao,
-            new(lido.ConsequenciaDaFaltaDeEnvio, command.PrazoDeEnvio), lido.Catalogo, Posicoes(command));
+        Result definido = processo.DefinirFormulario(declarado, command.Titulo, lido.Paginas.Lidas.Montadas, lido.ItensDaCriacao,
+            new(lido.ConsequenciaDaFaltaDeEnvio, command.PrazoDeEnvio), lido.Catalogo, lido.Paginas.Posicoes);
         return definido.IsFailure ? Result.ValidationFailure(definido.Errors) : Result.Success();
     }
 
-    private static PosicoesEnviadas Posicoes(DefinirFormularioCommand command) =>
-        PosicoesEnviadas.DasPaginasEnviadas([.. (command.Paginas ?? []).Select(static pagina => pagina?.Codigo ?? string.Empty)]);
+    private static PosicoesEnviadas Posicoes(IReadOnlyList<PaginaDoFormularioInput?> entradas, IReadOnlyList<PaginaDoFormulario?> lidas) =>
+        PosicoesEnviadas.DasPaginasEnviadas(
+            [.. entradas.Select((_, i) => (pagina: lidas[i], i)).Where(static x => x.pagina is not null).Select(static x => new PaginaEnviada(x.pagina!.Codigo, x.i))],
+            new HashSet<string>(entradas.Select((entrada, i) => (entrada, i)).Where(x => x.entrada?.Codigo is not null && lidas[x.i] is null).Select(static x => x.entrada!.Codigo), StringComparer.Ordinal));
 
     /// <summary>As páginas lidas pela forma, as recusas da seção dos dados básicos e se o formulário nasce com os itens dela.</summary>
-    private sealed record PaginasEmLeitura(PaginasDoFormularioLidas Lidas, List<FieldError> DaSecao, bool CriaInscricao);
+    private sealed record PaginasEmLeitura(PaginasDoFormularioLidas Lidas, List<FieldError> DaSecao, bool CriaInscricao, PosicoesEnviadas Posicoes);
 
     /// <summary>
     /// As páginas lidas por posição, os itens da criação do formulário de inscrição, as recusas da leitura e as do vínculo
     /// novo ao catálogo.
     /// </summary>
     private sealed record FormularioLido(
-        PaginasDoFormularioLidas Paginas, List<DadoColetado>? ItensDaCriacao, List<FieldError> Erros,
+        PaginasEmLeitura Paginas, List<DadoColetado>? ItensDaCriacao, List<FieldError> Erros,
         ConsequenciaDoDescumprimento? ConsequenciaDaFaltaDeEnvio, List<FieldError> RecusasDoVinculoNovo, CatalogoDosDadosCitados Catalogo,
         IReadOnlySet<string> DadosRecusados);
 }

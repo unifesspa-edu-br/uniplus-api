@@ -60,7 +60,8 @@ public static class RegrasDosFormularios
     /// A fase do formulário, se informada, está no cronograma; as páginas têm estrutura válida, acomodam
     /// os itens e só citam dados que o formulário conhece antes delas. A lista vem na posição do pedido,
     /// com nulo na página recusada: cada página montada é conferida contra as outras montadas, e o que
-    /// conclui algo sobre o formulário inteiro (blocos exigidos, revisão e aceite no fim e itens) só é conferido com todas as páginas. A lista nula é a que o pedido não enviou: as regras das páginas
+    /// conclui algo sobre o formulário inteiro (blocos exigidos e revisão e aceite no fim) só é conferido com todas as páginas.
+    /// Os itens são conferidos contra as páginas montadas, adiando os que apontam páginas não montadas. A lista nula é a que o pedido não enviou: as regras das páginas
     /// são cortadas, e a recusa da lista é de quem a leu.
     /// </summary>
     public static IReadOnlyList<FieldError> ConferirFormulario(
@@ -101,13 +102,13 @@ public static class RegrasDosFormularios
     {
         List<FieldError> recusas = [.. EstruturaFormulario.ValidarCadaPagina(configuracao.Estrutura(declarado), [.. paginas.Select(static p => p?.Estrutura)])];
         FormularioProcesso proposto = FormularioProcesso.Proposto(declarado, [.. paginas.OfType<PaginaDoFormulario>()]);
-        posicoes = posicoes.DasPaginasMontadas(paginas);
         FormularioProcesso? existente = configuracao.Coleta.FormularioDe(declarado.Codigo);
         IReadOnlyList<FieldError> citacoes = existente is null
-            ? CitacoesDaCriacao(configuracao, proposto, itens, catalogo, posicoes)
+            ? RecusasDaCriacao(configuracao, proposto, itens, catalogo, posicoes)
             : ConferenciaDaMudancaDosFormularios.Conferir(configuracao, new MudancaDaConfiguracao(), catalogo,
                 GravacaoNoFormulario.DoCabecalho(existente, proposto, posicoes) with { DadosNaoJulgados = itens.Recusados });
-        recusas.AddRange(citacoes.Where(static erro => erro.Field?.StartsWith("paginas[", StringComparison.Ordinal) == true));
+        recusas.AddRange(RecusasDosItens(configuracao, existente, proposto.Estrutura, itens.Aceitos, posicoes.CodigosDasPaginasNaoMontadas));
+        recusas.AddRange(citacoes);
         return recusas;
     }
 
@@ -117,10 +118,7 @@ public static class RegrasDosFormularios
         IReadOnlyList<PaginaEstrutura> estrutura = [.. paginas.Select(static e => e.Estrutura)];
         List<FieldError> recusas = [.. EstruturaFormulario.ValidarPaginas(configuracao.Estrutura(declarado), estrutura)];
         FormularioProcesso? existente = configuracao.Coleta.FormularioDe(declarado.Codigo);
-        if (recusas.Count == 0)
-        {
-            recusas.AddRange(RecusasDosItens(configuracao, existente, estrutura, itens.Aceitos));
-        }
+        recusas.AddRange(RecusasDosItens(configuracao, existente, estrutura, itens.Aceitos, posicoes.CodigosDasPaginasNaoMontadas));
 
         recusas.AddRange(existente is null
             ? RecusasDaCriacao(configuracao, FormularioProcesso.Proposto(declarado, paginas), itens, catalogo, posicoes)
@@ -146,9 +144,9 @@ public static class RegrasDosFormularios
 
     // Os itens não estão no corpo do formulário; a recusa aponta as páginas e nomeia o item.
     private static IEnumerable<FieldError> RecusasDosItens(
-        ConfiguracaoDeclarada configuracao, FormularioProcesso? existente, IReadOnlyList<PaginaEstrutura> estrutura, IReadOnlyList<DadoColetado> itensDaCriacao) =>
+        ConfiguracaoDeclarada configuracao, FormularioProcesso? existente, IReadOnlyList<PaginaEstrutura> estrutura, IReadOnlyList<DadoColetado> itensDaCriacao, IReadOnlySet<string> naoMontadas) =>
         EstruturaFormulario.ValidarItens(
-            estrutura,
+            estrutura, naoMontadas,
             existente is not null ? ItensDoFormulario(configuracao, existente) : CitacoesDosFormularios.ParaEstrutura(itensDaCriacao, []),
             secaoObrigatoria: false)
         .Select(static recusa => recusa with { Field = EstruturaFormulario.CaminhoDasPaginas });

@@ -68,6 +68,16 @@ public sealed class PosicoesEnviadasTests
     }
 
     [Fact]
+    public void CaminhoEnviado_PaginasRepetidasComLacuna_UsaIndiceDeCadaOcorrencia()
+    {
+        ColetaDoFormulario original = Coleta();
+        ColetaDoFormulario coleta = original with { Secoes = [original.Secoes[0], original.Secoes[0]] };
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas([new("PAGINA", 1), new("PAGINA", 4)], new HashSet<string>());
+        posicoes.CaminhoEnviado(coleta, new("paginas[0]", [], null, 0)).Should().Be("paginas[1]");
+        posicoes.CaminhoEnviado(coleta, new("paginas[1]", [], null, 0)).Should().Be("paginas[4]");
+    }
+
+    [Fact]
     public void DosTermosEnviados_EntradaDescartadaEOrdemInvertida_PreservaIndicesEnviados()
     {
         TermoDeclarado primeiro = new("A", 2, null, Obrigatoriedade.Sempre);
@@ -138,7 +148,7 @@ public sealed class PosicoesEnviadasTests
     private static PosicoesEnviadas Posicoes() => new(
         [new("OUTRO", 0, 0), new("ITEM", 0, 1)], [new("OUTRO", 0, 0), new("GRUPO", 0, 1)],
         [[], [new("OUTRO", 0, 0), new("CAMPO", 0, 1)]],
-        ["OUTRA", "PAGINA"], [1]);
+        [new("OUTRA", 0), new("PAGINA", 1)], [1]);
 
     private static ColetaDoFormulario Coleta() => new(
         new(CodigoDoFormulario.Criar("INSCRICAO").Value!, null, true),

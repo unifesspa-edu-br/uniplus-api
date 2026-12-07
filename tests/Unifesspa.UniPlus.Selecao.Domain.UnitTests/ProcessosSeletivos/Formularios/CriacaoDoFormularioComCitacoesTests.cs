@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class CriacaoDoFormularioComCitacoesTests
 {
-    private static readonly PosicoesEnviadas PosicoesDasPaginas = PosicoesEnviadas.DasPaginasEnviadas(["DADOS", "REVISAO"]);
+    private static readonly PosicoesEnviadas PosicoesDasPaginas = PosicoesEnviadas.DasPaginasEnviadas([.. ((string[])["DADOS", "REVISAO"]).Select(static (codigo, indice) => new PaginaEnviada(codigo, indice))], new HashSet<string>());
 
     [Theory]
     [InlineData("AUSENTE")]
@@ -72,18 +72,47 @@ public sealed class CriacaoDoFormularioComCitacoesTests
     }
 
     [Fact]
-    public void ConferirFormulario_PaginasInvalidas_NaoRepeteRecusaDeSecao()
+    public void ConferirFormulario_PaginasInvalidasEItemForaDeSecao_AcumulaRecusas()
     {
         FormularioDeclarado declarado = new(CodigoDoFormulario.Criar("NOVO").Value!, null, true);
         DadoColetado item = DadoColetadoDeTeste.Coletando("CAMPO", 0).NaSecao("AUSENTE")
             .ExibidoQuando(ExibicaoDeTeste.Quando("INTEGRACAO", Operador.Igual, true)).Construir();
         IReadOnlyList<FieldError> recusas = RegrasDosFormularios.ConferirFormulario(ConfiguracaoDeclaradaDeTeste.Vazia(),
-            declarado, null, [], CasosDeCitacaoDosFormularios.Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([]), new([item], new HashSet<string>()));
-        IReadOnlyList<FieldError> estrutura = EstruturaFormulario.ValidarPaginas(ConfiguracaoDeclaradaDeTeste.Vazia().Estrutura(declarado), []);
-        recusas.Should().HaveCount(estrutura.Count + 1);
-        recusas.Should().Contain(estrutura);
-        recusas.Should().ContainSingle(r => r.Error.Code == GrafoFormularioErrorCodes.CitaDadoDeIntegracao);
+            declarado, null, [], CasosDeCitacaoDosFormularios.Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([], new HashSet<string>()), new([item], new HashSet<string>()));
+        recusas.Select(static r => (r.Field, r.Error.Code)).Should().Equal(
+            ("paginas", EstruturaFormularioErrorCodes.BlocoExigidoAusente),
+            ("paginas", EstruturaFormularioErrorCodes.ItemForaDeSecao),
+            (null, GrafoFormularioErrorCodes.CitaDadoDeIntegracao));
     }
+
+    [Fact]
+    public void ConferirFormulario_PaginaInvalidaEInversaoDeSecoes_AcumulaRecusas()
+    {
+        FormularioDeclarado declarado = new(CodigoDoFormulario.Criar("NOVO").Value!, null, true);
+        PaginaDoFormulario[] paginas = [Secao("A", 0), Secao("B", 1)];
+        DadoColetado[] itens = [DadoColetadoDeTeste.Coletando("X", 0).NaSecao("B").Construir(), DadoColetadoDeTeste.Coletando("Y", 1).NaSecao("A").Construir()];
+        IReadOnlyList<FieldError> recusas = RegrasDosFormularios.ConferirFormulario(ConfiguracaoDeclaradaDeTeste.Vazia(), declarado, null,
+            paginas, CasosDeCitacaoDosFormularios.Catalogo(), PosicoesDasPaginas, new(itens, new HashSet<string>()));
+        recusas.Select(static r => (r.Field, r.Error.Code)).Should().Equal(
+            ("paginas", EstruturaFormularioErrorCodes.BlocoExigidoAusente), ("paginas", EstruturaFormularioErrorCodes.ItemForaDaOrdemDasSecoes));
+    }
+
+    [Fact]
+    public void ConferirFormulario_PaginaNaoMontadaEItensDaCriacao_ConfereItensIndependentes()
+    {
+        FormularioDeclarado declarado = new(CodigoDoFormulario.Criar("NOVO").Value!, null, true);
+        DadoColetado[] itens = [DadoColetadoDeTeste.Coletando("X", 0).NaSecao("RECUSADA")
+            .ExibidoQuando(ExibicaoDeTeste.Quando("INTEGRACAO", Operador.Igual, true)).Construir(),
+            DadoColetadoDeTeste.Coletando("Y", 1).NaSecao("AUSENTE").Construir()];
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas([new("DADOS", 0)], new HashSet<string> { "RECUSADA" });
+        IReadOnlyList<FieldError> recusas = RegrasDosFormularios.ConferirFormulario(ConfiguracaoDeclaradaDeTeste.Vazia(), declarado, null,
+            [Secao("DADOS", 0), null], CasosDeCitacaoDosFormularios.Catalogo(), posicoes, new(itens, new HashSet<string>()));
+        recusas.Select(static r => (r.Field, r.Error.Code)).Should().Equal(
+            ("paginas", EstruturaFormularioErrorCodes.ItemForaDeSecao), (null, GrafoFormularioErrorCodes.CitaDadoDeIntegracao));
+    }
+
+    private static PaginaDoFormulario Secao(string codigo, int ordem) =>
+        PaginaDoFormulario.Criar(new(codigo, ordem, TipoPaginaFormulario.Secao, null), codigo, null, null).Value!;
 
     [Fact]
     public void ConferirFormulario_ItensComRecusasIndependentes_AcumulaNaOrdem()

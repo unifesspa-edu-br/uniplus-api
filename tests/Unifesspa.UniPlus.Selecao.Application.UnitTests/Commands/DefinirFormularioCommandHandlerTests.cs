@@ -164,8 +164,8 @@ public sealed class DefinirFormularioCommandHandlerTests
         result.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("paginas[1].tipo", EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio));
     }
 
-    [Fact(DisplayName = "Com página recusada, o item de uma seção que o pedido não traz não recebe a recusa de item fora de seção")]
-    public async Task Handle_PaginaRecusadaEItemComSecao_NaoRecusaOItem()
+    [Fact(DisplayName = "Com página recusada, o item de seção não enviada é recusado")]
+    public async Task Handle_PaginaRecusadaEItemComSecaoNaoEnviada_RecusaOItem()
     {
         ProcessoSeletivo processo = ProcessoComItemNaSecao("DADOS", out Guid faseDeInscricao);
         PaginaDoFormularioInput outra = EntradaDaPaginaDoFormularioDeTeste.Secao("OUTRA", 0).ComTitulo("Outra").Construir();
@@ -173,7 +173,9 @@ public sealed class DefinirFormularioCommandHandlerTests
         Result recusada = await DefinirAsync(processo, PapelDoFormularioDeTeste.Habilitacao, faseDeInscricao, null, outra, PaginaDeTipoInvalido("FIM", 1));
         Result completa = await DefinirAsync(processo, PapelDoFormularioDeTeste.Habilitacao, faseDeInscricao, null, outra, Revisao(1));
 
-        recusada.Errors.Select(static e => e.Error.Code).Should().Equal(EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio);
+        recusada.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("paginas[1].tipo", EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio),
+            ("paginas", EstruturaFormularioErrorCodes.ItemForaDeSecao));
         completa.Errors.Select(static e => e.Error.Code).Should().Equal(EstruturaFormularioErrorCodes.ItemForaDeSecao);
     }
 
