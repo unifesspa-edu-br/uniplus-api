@@ -152,24 +152,19 @@ public static class RegrasDosFormularios
         ArgumentNullException.ThrowIfNull(codigo);
 
         if (configuracao.Coleta.FormularioDe(codigo) is not { } formulario)
-        {
             return Result<MudancaDaConfiguracao>.Failure(FormularioNaoEncontrado());
-        }
 
-        IReadOnlyList<FieldError> comExigencia = ConferenciaDasExigenciasDoFormulario.ConferirRemocao([codigo], ExigenciasDoProcesso(configuracao));
-        return comExigencia.Count > 0
-            ? Result<MudancaDaConfiguracao>.ValidationFailure(comExigencia)
-            : RemocaoSemOrfas(configuracao, formulario, catalogo);
+        MudancaDaConfiguracao mudanca = MudancaDaRemocao(configuracao, formulario);
+        List<FieldError> recusas = [.. ConferenciaDasExigenciasDoFormulario.ConferirRemocao([codigo], ExigenciasDoProcesso(configuracao))];
+        recusas.AddRange(ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, catalogo, GravacaoNoFormulario.DaRemocao(formulario)));
+        return recusas.Count > 0
+            ? Result<MudancaDaConfiguracao>.ValidationFailure(recusas)
+            : Result<MudancaDaConfiguracao>.Success(mudanca);
     }
 
     private static IEnumerable<ExigenciaDeDocumentoDoFormulario> ExigenciasDoProcesso(ConfiguracaoDeclarada configuracao) =>
         configuracao.Exigencias.DocumentosExigidos
             .Select(ExigenciaDeDocumentoDoFormulario.De);
-
-    private static Result<MudancaDaConfiguracao> RemocaoSemOrfas(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, CatalogoDosDadosCitados catalogo) =>
-        CitacoesDosFormularios.CitacaoQueFicariaOrfa(configuracao, formulario, [], catalogo) is { } orfa
-            ? Result<MudancaDaConfiguracao>.Failure(orfa)
-            : Result<MudancaDaConfiguracao>.Success(MudancaDaRemocao(configuracao, formulario));
 
     private static MudancaDaConfiguracao MudancaDaRemocao(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario) => new()
     {
