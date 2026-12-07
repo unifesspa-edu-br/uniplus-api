@@ -35,25 +35,26 @@ public static class ConferenciaDaRegraDeAplicabilidade
         void Recusar(string campo, string codigo, string mensagem, string origem) =>
             erros.Add(new(campo, new DomainError(codigo, mensagem), origem));
 
-        bool fora = ConferirDados(regra, catalogo, dados, vocabulario, existentes, Recusar);
-        if (!fora)
-            ConferirPredicado(regra, dados, vocabulario, Recusar);
+        HashSet<(int Clausula, int Posicao)> naoCitaveis = ConferirDados(regra, catalogo, dados, vocabulario, existentes, Recusar);
+        ConferirPredicado(regra, dados, vocabulario, naoCitaveis, Recusar);
         ConferirValores(regra, dados, existentes, Recusar);
         ConferirCiclo(regra, dados.Values, Recusar);
         return erros;
     }
 
-    private static IEnumerable<(string Caminho, CondicaoDnf Condicao)> CondicoesNoPedido(PredicadoDnf regra) =>
-        regra.Clausulas.SelectMany((clausula, c) => clausula.Condicoes.Select((condicao, i) => ($"{Campo}[{c}][{i}]", condicao)));
+    private static IEnumerable<(int Clausula, int Posicao, CondicaoDnf Condicao)> CondicoesNoPedido(PredicadoDnf regra) =>
+        regra.Clausulas.SelectMany((clausula, c) => clausula.Condicoes.Select((condicao, i) => (c, i, condicao)));
 
     private static void ConferirPredicado(
         PredicadoDnf regra, Dictionary<string, DadoCandidato> dados,
-        Dictionary<string, DescritorDadoCandidato> vocabulario, Action<string, string, string, string> recusar)
+        Dictionary<string, DescritorDadoCandidato> vocabulario, HashSet<(int Clausula, int Posicao)> naoCitaveis,
+        Action<string, string, string, string> recusar)
     {
-        foreach (FieldError recusa in PredicadoDnfValidador.Validar(
-            regra, vocabulario, dominiosDinamicos: VocabularioDoCatalogo.DominiosDinamicos(dados.Values)).Errors)
+        foreach (RecusaDaCondicao recusa in PredicadoDnfValidador.ConferirCondicoes(
+            regra, vocabulario, dominiosDinamicos: VocabularioDoCatalogo.DominiosDinamicos(dados.Values)))
         {
-            FieldError erro = recusa.NoCaminhoDe(Campo);
+            if (naoCitaveis.Contains((recusa.Clausula, recusa.Condicao))) continue;
+            FieldError erro = recusa.NoPredicado.NoCaminhoDe(Campo);
             recusar(erro.Field!, erro.Error.Code, erro.Error.Message, erro.Origem!);
         }
     }
@@ -67,21 +68,21 @@ public static class ConferenciaDaRegraDeAplicabilidade
         }
     }
 
-    private static bool ConferirDados(
+    private static HashSet<(int Clausula, int Posicao)> ConferirDados(
         PredicadoDnf regra, CatalogoDeDados catalogo, Dictionary<string, DadoCandidato> dados,
         Dictionary<string, DescritorDadoCandidato> vocabulario, VinculosDeDados existentes,
         Action<string, string, string, string> recusar)
     {
-        bool fora = false;
-        foreach ((string caminho, CondicaoDnf condicao) in CondicoesNoPedido(regra))
+        HashSet<(int Clausula, int Posicao)> naoCitaveis = [];
+        foreach ((int clausula, int posicao, CondicaoDnf condicao) in CondicoesNoPedido(regra))
         {
             if (!dados.TryGetValue(condicao.Dado, out DadoCandidato? dado))
                 continue;
             bool naoCitavel = !vocabulario.ContainsKey(condicao.Dado);
-            ConferirDado($"{caminho}.dado", dado, naoCitavel, existentes, catalogo.Precedencias, recusar);
-            fora |= naoCitavel;
+            ConferirDado($"{Campo}[{clausula}][{posicao}].dado", dado, naoCitavel, existentes, catalogo.Precedencias, recusar);
+            if (naoCitavel) naoCitaveis.Add((clausula, posicao));
         }
-        return fora;
+        return naoCitaveis;
     }
 
     private static void ConferirDado(
@@ -102,13 +103,13 @@ public static class ConferenciaDaRegraDeAplicabilidade
         PredicadoDnf regra, Dictionary<string, DadoCandidato> dados, VinculosDeDados existentes,
         Action<string, string, string, string> recusar)
     {
-        foreach ((string caminho, CondicaoDnf condicao) in CondicoesNoPedido(regra))
+        foreach ((int clausula, int posicao, CondicaoDnf condicao) in CondicoesNoPedido(regra))
         {
             string[] valores = [.. VinculosDeDados.De([], [(condicao.Dado, condicao.Valor)]).Valores
                 .Where(v => !existentes.Valores.Contains(v) && ValidadorRegrasPadrao.ValorDesativado(dados, v.Dado, v.Valor))
                 .Select(static v => v.Valor).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
             if (valores.Length > 0)
-                recusar($"{caminho}.valor", ModalidadeErrorCodes.RegraCitaValorDesativado,
+                recusar($"{Campo}[{clausula}][{posicao}].valor", ModalidadeErrorCodes.RegraCitaValorDesativado,
                     "O valor do dado está desativado e não aceita citação nova.", $"{condicao.Dado}.{string.Join(",", valores)}");
         }
     }

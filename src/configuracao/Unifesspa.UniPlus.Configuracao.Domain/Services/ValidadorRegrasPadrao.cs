@@ -60,22 +60,21 @@ public static class ValidadorRegrasPadrao
         for (int i = 0; i < regras.Count; i++)
         {
             string campo = $"regras[{i}]";
-            bool fora = ConferirDependencias(derivado, regras[i], catalogo, dados, vocabulario, campo, Recusar);
-            if (!fora)
-            {
-                erros.AddRange(PredicadoDnfValidador.Validar(regras[i].Quando, vocabulario, dominiosDinamicos: dominios).Errors
-                    .Select(recusa => recusa.NoCaminhoDe($"{campo}.quando") with
-                    { Origem = $"{campo}.{recusa.Origem}" }));
-            }
+            HashSet<string> naoCitaveis = ConferirDependencias(derivado, regras[i], catalogo, dados, vocabulario, campo, Recusar);
+            PredicadoDnf quando = regras[i].Quando;
+            erros.AddRange(PredicadoDnfValidador.ConferirCondicoes(quando, vocabulario, dominiosDinamicos: dominios)
+                .Where(recusa => !naoCitaveis.Contains(quando.Clausulas[recusa.Clausula].Condicoes[recusa.Condicao].Dado))
+                .Select(recusa => recusa.NoPredicado.NoCaminhoDe($"{campo}.quando") with
+                { Origem = $"{campo}.{recusa.NaCondicao.Origem}" }));
         }
     }
 
-    private static bool ConferirDependencias(
+    private static HashSet<string> ConferirDependencias(
         DadoCandidato derivado, RegraDerivacao regra, CatalogoDeDados catalogo,
         Dictionary<string, DadoCandidato> dados, Dictionary<string, DescritorDadoCandidato> vocabulario,
         string campo, Recusa recusar)
     {
-        bool fora = false;
+        HashSet<string> naoCitaveis = new(StringComparer.Ordinal);
         foreach (string citado in regra.DadosCitados)
         {
             if (dados.TryGetValue(citado, out DadoCandidato? dependencia)
@@ -83,11 +82,11 @@ public static class ValidadorRegrasPadrao
             {
                 bool naoCitavel = !vocabulario.ContainsKey(citado);
                 ConferirDependencia(derivado, dependencia, catalogo.Precedencias, campo, naoCitavel, recusar);
-                fora |= naoCitavel;
+                if (naoCitavel) naoCitaveis.Add(citado);
             }
         }
 
-        return fora;
+        return naoCitaveis;
     }
 
     private static void ConferirDependencia(
