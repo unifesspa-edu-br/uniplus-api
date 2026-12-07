@@ -26,9 +26,10 @@ internal static class GravacaoDoModelo
         }
 
         await repository.AdicionarAsync(modelo, cancellationToken).ConfigureAwait(false);
-        bool gravou = await SalvarTraduzindoCorridaAsync(
-            unitOfWork, static exception => UniqueConstraintViolation.EhConflito(exception, IndiceUnicoDoCodigo), cancellationToken).ConfigureAwait(false);
-        return gravou ? Result<Guid>.Success(modelo.Id) : Result<Guid>.Failure(CodigoJaExiste());
+        DomainError? recusa = await GravacaoDoCadastro.SalvarOuDevolverRecusaAsync(
+            unitOfWork, static exception => UniqueConstraintViolation.EhConflito(exception, IndiceUnicoDoCodigo)
+                ? CodigoJaExiste() : null, cancellationToken).ConfigureAwait(false);
+        return recusa is null ? Result<Guid>.Success(modelo.Id) : Result<Guid>.Failure(recusa);
     }
 
     /// <summary>Carrega o modelo, aplica a mutação e grava, traduzindo a corrida de concorrência em conflito.</summary>
@@ -60,30 +61,15 @@ internal static class GravacaoDoModelo
             return resultado;
         }
 
-        bool gravou = await SalvarTraduzindoCorridaAsync(unitOfWork, OptimisticConcurrencyViolation.Is, cancellationToken).ConfigureAwait(false);
-        return gravou ? Result.Success() : Result.Failure(new DomainError(
-            ModeloFormularioErrorCodes.ConflitoDeConcorrencia, "Este modelo de formulário foi alterado concorrentemente. Tente novamente."));
+        DomainError? recusa = await GravacaoDoCadastro.SalvarOuDevolverRecusaAsync(
+            unitOfWork, RecusaDeConcorrencia, cancellationToken).ConfigureAwait(false);
+        return recusa is null ? Result.Success() : Result.Failure(recusa);
     }
 
-    /// <summary>
-    /// Salva, e devolve <see langword="false"/> quando a exceção é a corrida esperada. A captura é
-    /// local, com o descarte do rastreamento (os endpoints têm Idempotency-Key, ADR-0119): sem
-    /// descartar, o SaveChangesAsync do outbox repete a gravação fora daqui, e o 409 vira 500.
-    /// </summary>
-    private static async Task<bool> SalvarTraduzindoCorridaAsync(
-        IUnitOfWork unitOfWork, Func<Exception, bool> ehACorrida, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
-            return true;
-        }
-        catch (Exception exception) when (ehACorrida(exception))
-        {
-            unitOfWork.DescartarAlteracoesNaoSalvas();
-            return false;
-        }
-    }
+    private static DomainError? RecusaDeConcorrencia(Exception exception) =>
+        OptimisticConcurrencyViolation.Is(exception)
+            ? new DomainError(ModeloFormularioErrorCodes.ConflitoDeConcorrencia,
+                "Este modelo de formulário foi alterado concorrentemente. Tente novamente.") : null;
 
     private static DomainError CodigoJaExiste() => new(
         ModeloFormularioErrorCodes.CodigoJaExiste, "Já existe um modelo de formulário com o código informado.");

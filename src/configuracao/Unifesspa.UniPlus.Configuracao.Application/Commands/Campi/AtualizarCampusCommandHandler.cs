@@ -75,12 +75,12 @@ public static class AtualizarCampusCommandHandler
     {
         if (await SiglaEmUsoAsync(command, campus, repository, cancellationToken).ConfigureAwait(false))
         {
-            return Result.ValidationFailure([GravacaoDoCampus.SiglaJaExiste()]);
+            return Result.ValidationFailure([RecusasDoCampus.SiglaJaExiste()]);
         }
 
         Aplicar(command, campus, agora);
 
-        return await GravacaoDoCampus.SalvarAsync(unitOfWork, cancellationToken).ConfigureAwait(false) is { } recusa
+        return await GravacaoDoCadastro.SalvarOuDevolverRecusaAsync(unitOfWork, UniqueConstraintViolation.RecusaDoIndiceViolado, cancellationToken).ConfigureAwait(false) is { } recusa
             ? Result.ValidationFailure([recusa])
             : Result.Success();
     }
