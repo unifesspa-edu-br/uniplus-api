@@ -144,27 +144,8 @@ builder.Host.UseWolverineOutboxCascading(
         opts.Discovery.IncludeAssembly(
             typeof(Unifesspa.UniPlus.Discentes.Infrastructure.Sincronizacao.SincronizarVinculosDiscentesHandler).Assembly);
 
-        // Opt-ins de codegen (ADR-0098): sob ServiceLocationPolicy.NotAllowed, o contexto único
-        // declara a UoW que usa service location intencionalmente (forwarding para a MESMA
-        // instância de DbContext — ADR-0004). Cada módulo declara os seus próprios opt-ins;
-        // WolverineOutboxConfiguration permanece agnóstico dos tipos de módulo (Clean Arch).
-        MonolitoCodegenRegistration.ConfigurarCodegenWolverine(opts);
-        SelecaoCodegenRegistration.ConfigurarCodegenWolverine(opts);
-        ConfiguracaoCodegenRegistration.ConfigurarCodegenWolverine(opts);
-        AutorizacaoCodegenRegistration.ConfigurarCodegenWolverine(opts);
-        DiscentesCodegenRegistration.ConfigurarCodegenWolverine(opts);
-
-        // Routing do Selecao (PG queue domain-events + Kafka processo_seletivo_events) —
-        // religa a mensageria externa antes deferida no monólito.
-        configurarSelecaoRouting(opts);
-        ConfiguracaoMessagingRegistration.ConfigurarRouting(opts);
-
-        // Resultado da verificação do PDF de designação dos gestores: usa o transporte RabbitMQ que a
-        // Seleção acabou de ligar.
-        AutorizacaoMessagingRegistration.ConfigurarRouting(opts);
-
-        // fila PG durável dos pedidos de e-mail (capacidade compartilhada, sem módulo dono).
-        EnvioDeEmailServiceCollectionExtensions.ConfigurarRoutingDeEmail(opts, builder.Configuration);
+        Unifesspa.UniPlus.Host.ComposicaoDoRoteamentoDasMensagens.Configurar(
+            opts, builder.Configuration, configurarSelecaoRouting);
     });
 builder.Services.AddWolverineMessaging();
 
