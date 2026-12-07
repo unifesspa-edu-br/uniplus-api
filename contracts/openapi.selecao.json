@@ -14590,6 +14590,28 @@
             "items": {
               "$ref": "#/components/schemas/DocumentoDoAtoDto"
             }
+          },
+          "corrigidaPor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Corre\u00E7\u00E3o direta, nula quando n\u00E3o corrigida.",
+                "$ref": "#/components/schemas/CorrecaoDaPublicacaoDto"
+              }
+            ]
+          },
+          "substituidaPor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Substitui\u00E7\u00E3o por publica\u00E7\u00E3o em novo ciclo, nunca errata; nula quando n\u00E3o substitu\u00EDda.",
+                "$ref": "#/components/schemas/SubstituicaoDaPublicacaoDto"
+              }
+            ]
           }
         }
       },
@@ -16761,6 +16783,37 @@
           },
           "hashVersao": {
             "type": "string"
+          }
+        }
+      },
+      "CorrecaoDaPublicacaoDto": {
+        "required": [
+          "atoId",
+          "tipoNome",
+          "numero",
+          "natureza"
+        ],
+        "type": "object",
+        "properties": {
+          "atoId": {
+            "type": "string",
+            "description": "Identificador do ato que corrigiu diretamente esta publica\u00E7\u00E3o.",
+            "format": "uuid"
+          },
+          "tipoNome": {
+            "type": "string",
+            "description": "Nome do tipo do ato que corrigiu a publica\u00E7\u00E3o."
+          },
+          "numero": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "N\u00FAmero do ato que corrigiu a publica\u00E7\u00E3o, quando declarado."
+          },
+          "natureza": {
+            "description": "Retifica\u00E7\u00E3o quando a corre\u00E7\u00E3o criou vers\u00E3o de configura\u00E7\u00E3o; errata nos demais casos.",
+            "$ref": "#/components/schemas/NaturezaDaCorrecao"
           }
         }
       },
@@ -22846,6 +22899,28 @@
               "$ref": "#/components/schemas/DocumentoDoAtoCertameDto"
             },
             "description": "O edital como documento principal e os anexos em seguida. O documento do ato s\u00F3 entra na lista depois da c\u00F3pia ao acervo; antes disso a lista \u00E9 vazia e urlDownload do edital \u00E9 nulo."
+          },
+          "corrigidaPor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Corre\u00E7\u00E3o direta desta publica\u00E7\u00E3o; nula quando n\u00E3o corrigida.",
+                "$ref": "#/components/schemas/CorrecaoDaPublicacaoDto"
+              }
+            ]
+          },
+          "substituidaPor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Publica\u00E7\u00E3o em novo ciclo que substituiu esta publica\u00E7\u00E3o; nula quando n\u00E3o substitu\u00EDda. Nunca \u00E9 errata.",
+                "$ref": "#/components/schemas/SubstituicaoDaPublicacaoDto"
+              }
+            ]
           }
         }
       },
@@ -26948,6 +27023,29 @@
             "type": "string"
           }
         }
+      },
+      "NaturezaDaCorrecao": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/NaturezaDaCorrecaoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "NaturezaDaCorrecaoCodigo": {
+        "enum": [
+          "RETIFICACAO",
+          "ERRATA"
+        ],
+        "type": "string",
+        "description": "- \u0060RETIFICACAO\u0060: Retifica\u00E7\u00E3o\n- \u0060ERRATA\u0060: Errata"
       },
       "NaturezaLegalModalidade": {
         "required": [
@@ -31980,6 +32078,38 @@
         ],
         "type": "string",
         "description": "- \u0060PENDENTE\u0060: Pendente \u2014 A base legal ainda est\u00E1 pendente.\n- \u0060RESOLVIDO\u0060: Resolvido \u2014 A base legal est\u00E1 resolvida."
+      },
+      "SubstituicaoDaPublicacaoDto": {
+        "required": [
+          "atoId",
+          "tipoNome",
+          "numero",
+          "dataDoAto"
+        ],
+        "type": "object",
+        "properties": {
+          "atoId": {
+            "type": "string",
+            "description": "Identificador do ato que substituiu esta publica\u00E7\u00E3o.",
+            "format": "uuid"
+          },
+          "tipoNome": {
+            "type": "string",
+            "description": "Nome do tipo do ato que substituiu a publica\u00E7\u00E3o."
+          },
+          "numero": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "N\u00FAmero do ato que substituiu a publica\u00E7\u00E3o, quando declarado."
+          },
+          "dataDoAto": {
+            "type": "string",
+            "description": "Data do ato que substituiu esta publica\u00E7\u00E3o.",
+            "format": "date"
+          }
+        }
       },
       "TaxaInscricaoCertameDto": {
         "required": [
