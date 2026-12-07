@@ -19,9 +19,12 @@ public sealed record FormularioDeclarado(CodigoDoFormulario Codigo, Guid? FaseId
     /// </summary>
     public static (FormularioDeclarado Declarado, List<FieldError> Recusas) Declarar(CodigoDoFormulario codigo, Guid? faseId, bool? obrigatorio) =>
         (new FormularioDeclarado(codigo, faseId, obrigatorio ?? false),
-         obrigatorio is null
-            ? [new FieldError("obrigatorio", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe se o formulário é obrigatório."))]
-            : []);
+         RecusasDaDeclaracao(obrigatorio));
+
+    /// <summary>Recusa a declaração que não informa se o formulário é obrigatório.</summary>
+    public static List<FieldError> RecusasDaDeclaracao(bool? obrigatorio) => obrigatorio is null
+        ? [new FieldError("obrigatorio", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe se o formulário é obrigatório."))]
+        : [];
 
     /// <summary>
     /// O que a estrutura das páginas confere do formulário: serve à fase de inscrição quando a fase que o recebe coleta
@@ -31,6 +34,6 @@ public sealed record FormularioDeclarado(CodigoDoFormulario Codigo, Guid? FaseId
     {
         ArgumentNullException.ThrowIfNull(cronograma);
 
-        return new(FaseId is null || cronograma.FaseSemJulgar(FaseId) || cronograma.FaseColetaInscricao(FaseId), Obrigatorio);
+        return new(cronograma.ServeAFaseDeInscricao(FaseId), Obrigatorio);
     }
 }

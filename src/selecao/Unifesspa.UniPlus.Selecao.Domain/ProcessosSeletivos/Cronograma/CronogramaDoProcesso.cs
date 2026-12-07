@@ -61,6 +61,9 @@ public sealed record CronogramaDoProcesso
     /// <summary>Se cada fase tem a sua origem: o casamento com o cronograma já gravado, que casa por origem, só existe sem repetição.</summary>
     public bool OrigensUnicas => Fases.Select(static fase => fase.OrigemId).Distinct().Count() == Fases.Count;
 
+    /// <summary>Se a fase serve à inscrição, inclusive enquanto não puder ser julgada.</summary>
+    public bool ServeAFaseDeInscricao(Guid? faseId) => faseId is null || FaseSemJulgar(faseId) || FaseColetaInscricao(faseId);
+
     /// <summary>Se a fase de identificador dado coleta a inscrição; falso quando o identificador é ausente ou nenhuma fase declarada o tem.</summary>
     public bool FaseColetaInscricao(Guid? faseId) => faseId is { } id && Fases.Any(fase => fase.Id == id && fase.ColetaInscricao);
 
