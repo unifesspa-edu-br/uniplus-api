@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosAPublicar;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -23,9 +24,9 @@ public static class RemoverDocumentoAPublicarCommandHandler
         await rascunhos.ObterParaMutacaoAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         await processos.TravarAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         DocumentoAPublicar? documento = await documentos.ObterParaMutacaoAsync(command.DocumentoAPublicarId, cancellationToken).ConfigureAwait(false);
-        if (documento is null || documento.ProcessoSeletivoId != command.ProcessoSeletivoId)
-            return (Result.Failure(new(DocumentoAPublicarErrorCodes.NaoEncontrado, MensagensDoDocumentoAPublicar.NaoEncontrado)), []);
-        return await RemoverSeNaoPublicadoAsync(documento, documentos, atos, unidadeDeTrabalho, cancellationToken).ConfigureAwait(false);
+        Result<DocumentoAPublicar> conferencia = DocumentoDoProcesso.Conferir(documento, command.ProcessoSeletivoId);
+        if (conferencia.IsFailure) return (Result.Failure(conferencia.Error!), []);
+        return await RemoverSeNaoPublicadoAsync(conferencia.Value!, documentos, atos, unidadeDeTrabalho, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<(Result Resposta, IEnumerable<object> Mensagens)> RemoverSeNaoPublicadoAsync(

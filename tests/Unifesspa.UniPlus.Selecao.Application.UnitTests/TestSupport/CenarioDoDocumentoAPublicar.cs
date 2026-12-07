@@ -34,6 +34,8 @@ internal sealed class CenarioDoDocumentoAPublicar
 
     public IArmazenamentoDosArquivosVerificados Verificados { get; } = Substitute.For<IArmazenamentoDosArquivosVerificados>();
 
+    public IAtoDoProcessoRepository Atos { get; } = Substitute.For<IAtoDoProcessoRepository>();
+
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
 
     public BloqueioCompartilhadoDoProcessoSeletivo Bloqueio => new(Rascunhos, Processos);

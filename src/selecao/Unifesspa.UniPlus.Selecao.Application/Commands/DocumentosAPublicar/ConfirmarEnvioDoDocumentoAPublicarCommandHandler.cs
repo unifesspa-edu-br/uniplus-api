@@ -7,7 +7,6 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Mappings;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Verificador.Contratos;
 
@@ -24,8 +23,9 @@ public static class ConfirmarEnvioDoDocumentoAPublicarCommandHandler
         if (!await bloqueio.BloquearSeExisteAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false))
             return (Result<DocumentoAPublicarDto>.Failure(AcessoAoProcesso.NaoEncontrado()), []);
         DocumentoAPublicar? documento = await repository.ObterParaMutacaoAsync(command.DocumentoAPublicarId, cancellationToken).ConfigureAwait(false);
-        if (documento is null || documento.ProcessoSeletivoId != command.ProcessoSeletivoId)
-            return (Result<DocumentoAPublicarDto>.Failure(new(DocumentoAPublicarErrorCodes.NaoEncontrado, MensagensDoDocumentoAPublicar.NaoEncontrado)), []);
+        Result<DocumentoAPublicar> conferencia = DocumentoDoProcesso.Conferir(documento, command.ProcessoSeletivoId);
+        if (conferencia.IsFailure) return (Result<DocumentoAPublicarDto>.Failure(conferencia.Error!), []);
+        documento = conferencia.Value!;
         Result resultado = documento.EnviarParaVerificacao(command.ETag);
         if (resultado.IsFailure) return (Result<DocumentoAPublicarDto>.ValidationFailure(resultado.Errors), []);
         return await GravarAsync(documento, unitOfWork, cancellationToken).ConfigureAwait(false);

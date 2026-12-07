@@ -1,10 +1,18 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.DocumentosAPublicar;
 
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+
+using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
 
 internal static class ApoioDaRemocaoDeDocumento
 {
+    public static WebApplicationFactory<HostAssemblyMarker> ComEsperaLonga(WebApplicationFactory<HostAssemblyMarker> host) =>
+        host.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, config) =>
+            config.AddInMemoryCollection(new Dictionary<string, string?> { ["TravaDoProcesso:EsperaMaxima"] = "00:00:30" })));
+
     public static string Rota(Guid processo, Guid documento) =>
         $"/api/selecao/processos-seletivos/{processo}/documentos-a-publicar/{documento}";
 

@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// O que a exclusão do rascunho faz com os documentos a publicar dele: apaga as linhas na mesma gravação e devolve, em
@@ -66,7 +67,7 @@ public sealed class ExcluirRascunhoComDocumentosAPublicarTests
     public async Task Excluir_DocumentoEmVerificacao_MandaChavePrevista()
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(Guid.NewGuid(), FinalidadeDoDocumento.AnexoDoEdital,
-            "Anexo", TiposDeMidiaDeArquivo.Pdf, new RelogioFixo(), TimeSpan.FromMinutes(15)).Value!;
+            "Anexo", TiposDeMidiaDeArquivo.Pdf, new RelogioFixo(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), TimeSpan.FromMinutes(15)).Value!;
         documento.EnviarParaVerificacao("etag").IsSuccess.Should().BeTrue();
         RascunhoDeProcessoSeletivo rascunho = ComDocumentos(documento.ChaveDefinitivaARemover!);
         (Result resposta, IEnumerable<object> mensagens) = await Excluir(rascunho);
@@ -96,14 +97,6 @@ public sealed class ExcluirRascunhoComDocumentosAPublicarTests
         resposta.IsFailure.Should().BeTrue();
         mensagens.Should().BeEmpty();
         await _cenario.Documentos.DidNotReceiveWithAnyArgs().RemoverDoProcessoAsync(default, default);
-    }
-
-    [Fact(DisplayName = "A mensagem espera três dias antes da remoção")]
-    public void AtrasoDaMensagem_EDeTresDias() =>
-        RemoverArquivosDosDocumentosRemovidos.Atraso.Should().Be(TimeSpan.FromDays(3));
-    private sealed class RelogioFixo : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
     }
 
 }

@@ -6,7 +6,6 @@ using AwesomeAssertions;
 
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Host;
@@ -68,7 +67,6 @@ public sealed class RemocaoConcorrenteComPublicacaoDoRascunhoTests(CascadingFixt
     }
 
     private WebApplicationFactory<HostAssemblyMarker> CriarHost() =>
-        ClienteDoRascunhoDeTeste.HostComGeo(fixture, new FakeConferenciaEnderecoGeo().ComMunicipio("1504208", "PA", "Marabá"))
-            .WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, config) =>
-                config.AddInMemoryCollection(new Dictionary<string, string?> { ["TravaDoProcesso:EsperaMaxima"] = "00:00:30" })));
+        ApoioDaRemocaoDeDocumento.ComEsperaLonga(
+            ClienteDoRascunhoDeTeste.HostComGeo(fixture, new FakeConferenciaEnderecoGeo().ComMunicipio("1504208", "PA", "Marabá")));
 }
