@@ -116,16 +116,10 @@ public static class DefinirDadosColetadosCommandHandler
     private static ColetaEnviada PrepararColeta(DefinirDadosColetadosCommand command, ProcessoSeletivo processo,
         CodigoDoFormulario codigo, ColetaMesclada coleta, ColetaResolvida resolvida)
     {
-        IReadOnlyList<ItemEnviado> itens = [.. (coleta.Itens ?? []).Select((item, i) => ParaEnviado(item, resolvida.Impedimentos[i]))];
-        IReadOnlyList<GrupoEnviado>? grupos = GravaGrupos(command, coleta) ? [.. coleta.Grupos.Select(ParaEnviado)] : null;
+        IReadOnlyList<ItemEnviado> itens = [.. (coleta.Itens ?? []).Select((item, i) => ConversorDaColetaEnviada.ParaEnviado(item, resolvida.Impedimentos[i]))];
+        IReadOnlyList<GrupoEnviado>? grupos = GravaGrupos(command, coleta) ? [.. coleta.Grupos.Select(ConversorDaColetaEnviada.ParaEnviado)] : null;
         return ConferenciaDaGravacaoComPartesRecusadas.PrepararColeta(processo.Declaracao(), codigo, itens, grupos, PosicoesDoPedido(command, coleta));
     }
-
-    private static ItemEnviado ParaEnviado(DadoColetadoInput item, Impedimento? impedimento) =>
-        new(item.DadoCodigo ?? "", item.Ordem, item.PaginaCodigo, impedimento);
-
-    private static GrupoEnviado ParaEnviado(GrupoColetadoInput grupo) => new(grupo.Codigo ?? "", grupo.Ordem, grupo.PaginaCodigo,
-        [.. (grupo.Subitens ?? []).Select(static campo => ParaEnviado(campo, null))]);
 
     private static Result Gravar(
         CodigoDoFormulario codigo, DefinirDadosColetadosCommand command, ProcessoSeletivo processo, ColetaMesclada coleta, ColetaResolvida resolvida)

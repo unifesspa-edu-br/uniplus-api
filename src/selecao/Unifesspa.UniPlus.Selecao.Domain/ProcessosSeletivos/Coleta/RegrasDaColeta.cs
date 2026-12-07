@@ -95,13 +95,18 @@ public static class RegrasDaColeta
         [.. unicidade.Where(static erro => erro.Error.Code == GrafoFormularioErrorCodes.OrdemDuplicada)];
 
     internal static (IReadOnlyList<FieldError> Codigos, IReadOnlyList<FieldError> Ordem) RecusasDeCodigoEOrdemDaCopia(
-        ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<DadoColetado> dados,
-        IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo)
+        ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, ColetaEnviada enviada, CatalogoDosDadosCitados catalogo)
     {
-        IReadOnlyList<ItemDoGrafo> itens = ColetaEnviada.ItensParaGrafo(dados);
-        IReadOnlyList<GrupoDoGrafo> gruposDoGrafo = ColetaEnviada.GruposParaGrafo(grupos);
-        IReadOnlyList<FieldError> unicidade = UnicidadeDosItens(configuracao, formulario, itens, gruposDoGrafo, catalogo);
-        return (MontarRecusasDosCodigos(configuracao, itens, gruposDoGrafo, unicidade), RecusasDeOrdem(unicidade));
+        return (RecusasDosCodigosEnviados(configuracao, formulario, enviada, catalogo),
+            RecusasDaOrdem(configuracao, formulario, enviada.ItensComOrdemLida(), enviada.GruposComOrdemLida(), catalogo));
+    }
+
+    internal static IReadOnlyList<FieldError> RecusasDosCodigosEnviados(
+        ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, ColetaEnviada enviada, CatalogoDosDadosCitados catalogo)
+    {
+        HashSet<string> conferidos = [.. enviada.CodigosDosItens(), .. enviada.CodigosDosGrupos()];
+        return [.. RecusasDosCodigos(configuracao, formulario, enviada.TodosOsItensParaGrafo(), enviada.TodosOsGruposParaGrafo(), catalogo)
+            .Where(erro => erro.Origem is { } origem && conferidos.Contains(origem))];
     }
 
     /// <summary>

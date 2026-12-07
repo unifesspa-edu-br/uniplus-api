@@ -42,9 +42,7 @@ public static class ConferenciaDaGravacaoComPartesRecusadas
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         if (configuracao.Coleta.FormularioDe(codigo) is not { } formulario) return [];
-        HashSet<string> conferidos = [.. enviada.CodigosDosItens(), .. enviada.CodigosDosGrupos()];
-        return [.. RecusasDosCodigos(configuracao, formulario, enviada.TodosOsItensParaGrafo(), enviada.TodosOsGruposParaGrafo(), catalogo)
-            .Where(erro => erro.Origem is { } origem && conferidos.Contains(origem))];
+        return RegrasDaColeta.RecusasDosCodigosEnviados(configuracao, formulario, enviada, catalogo);
     }
 
     internal static IReadOnlyList<FieldError> ConferirEstrutura(ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo,

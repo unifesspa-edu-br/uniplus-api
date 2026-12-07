@@ -291,7 +291,7 @@ public sealed class ProcessoSeletivoGruposColetadosTests
         { CatalogoDosDados = Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio };
 
         processo.AplicarModeloDeFormulario(copia)
-            .Errors.Should().ContainSingle().Which.Should().Match<FieldError>(static e => e.Field == "grupos[0]" && e.Error.Code == DadoColetadoErrorCodes.DadoDuplicado);
+            .Errors.Should().ContainSingle().Which.Should().Match<FieldError>(static e => e.Field == "grupos[0].subitens[0].dadoCodigo" && e.Error.Code == DadoColetadoErrorCodes.DadoDuplicado);
     }
 
     [Theory]

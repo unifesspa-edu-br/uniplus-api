@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -89,7 +90,7 @@ public sealed class AplicacaoDeModeloComCodigoRepetidoTests
             new Dictionary<string, IReadOnlyCollection<string>> { ["FAIXA_ETARIA"] = ["DATA_NASCIMENTO"] }
             }
         };
-        RecusasDaCopiaDoModelo recusas = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), copia, new HashSet<string> { "DATA_NASCIMENTO" });
+        RecusasDaCopiaDoModelo recusas = ConferirCitacoes(processo.Declaracao(), copia, new HashSet<string> { "DATA_NASCIMENTO" });
         recusas.Citacoes.Should().BeEmpty();
     }
 
@@ -99,7 +100,7 @@ public sealed class AplicacaoDeModeloComCodigoRepetidoTests
         ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
         CopiaDeModeloDeFormulario copia = Copia(Item("C", 0, "X"), Item("X", 1));
 
-        RecusasDaCopiaDoModelo recusas = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), copia, new HashSet<string> { "X" });
+        RecusasDaCopiaDoModelo recusas = ConferirCitacoes(processo.Declaracao(), copia, new HashSet<string> { "X" });
 
         recusas.Citacoes.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.CitaDadoPosterior, null));
     }
@@ -166,8 +167,12 @@ public sealed class AplicacaoDeModeloComCodigoRepetidoTests
         CopiaDeModeloDeFormulario copia = Copia() with { Conteudo = Copia().Conteudo with { Grupos = [grupo] } };
         Result resultado = processo.AplicarModeloDeFormulario(copia);
         resultado.Errors.Select(static e => (e.Error.Code, e.Field, e.Origem)).Should().Equal(
-            (DadoColetadoErrorCodes.DadoDuplicado, "grupos[0]", "A"), (DadoColetadoErrorCodes.DadoDuplicado, "grupos[0]", "B"));
+            (DadoColetadoErrorCodes.DadoDuplicado, "grupos[0].codigo", "A"), (DadoColetadoErrorCodes.DadoDuplicado, "grupos[0].subitens[0].dadoCodigo", "B"));
     }
+
+    private static RecusasDaCopiaDoModelo ConferirCitacoes(ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, IReadOnlySet<string> recusados) =>
+        ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(configuracao, copia,
+            ColetaEnviada.DosAceitos(copia.Conteudo.Itens, copia.Conteudo.Grupos, PosicoesEnviadas.Nenhuma), recusados);
 
     private static Dictionary<string, IReadOnlyCollection<string>> DependenciasDoMembro() => new()
     {
@@ -186,8 +191,19 @@ public sealed class AplicacaoDeModeloComCodigoRepetidoTests
         CopiaDeModeloDeFormulario copia = Copia();
         Result resultado = processo.AplicarModeloDeFormulario(copia with { Conteudo = copia.Conteudo with { Grupos = [primeiro, segundo] } });
         resultado.Errors.Select(static e => (e.Error.Code, e.Field, e.Origem)).Should().Equal(
-            (DadoColetadoErrorCodes.DadoDuplicado, "grupos[0]", "A"), (DadoColetadoErrorCodes.DadoDuplicado, "grupos[1]", "A"),
+            (DadoColetadoErrorCodes.DadoDuplicado, "grupos[0].subitens[0].dadoCodigo", "A"), (DadoColetadoErrorCodes.DadoDuplicado, "grupos[1].subitens[0].dadoCodigo", "A"),
             (GrafoFormularioErrorCodes.DadoDuplicado, null, "A"));
+    }
+
+    [Fact]
+    public void Aplicar_DerivacaoComCodigoDeGrupoDeOutroFormulario_ApontaDerivacoes()
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando("FAMILIA", 0).ComCampos(Campo("MEMBRO", 0)).Construir();
+        processo.DefinirItens([], papel: PapelDoFormularioDeTeste.Habilitacao, grupos: [grupo]).IsSuccess.Should().BeTrue();
+        ConfiguracaoDerivacaoDado derivacao = ConfiguracaoDerivacaoDado.Criar("FAMILIA", [RegraDerivacaoConfigurada.Criar(0, null, []).Value!]).Value!;
+        Result resultado = processo.AplicarModeloDeFormulario(Copia() with { DerivacoesNovas = [derivacao] });
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal((DadoColetadoErrorCodes.DadoDuplicado, "derivacoes"));
     }
 
     private static CopiaDeModeloDeFormulario Copia(params DadoColetado[] itens) => new(

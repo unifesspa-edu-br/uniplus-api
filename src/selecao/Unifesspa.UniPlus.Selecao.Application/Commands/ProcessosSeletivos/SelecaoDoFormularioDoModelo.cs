@@ -89,19 +89,25 @@ internal sealed class SelecaoDoFormularioDoModelo
 
     private static List<int?> Posicoes<T>(IReadOnlyList<T> completos, IReadOnlyList<T> gravados, Func<T, string?> codigo)
     {
-        Dictionary<string, int> posicoes = new(StringComparer.Ordinal);
-        int? posicaoSemCodigo = null;
+        Dictionary<string, Queue<int>> posicoes = new(StringComparer.Ordinal);
+        Queue<int> semCodigo = new();
         for (int i = 0; i < gravados.Count; i++)
         {
-            if (codigo(gravados[i]) is { } chave)
-                posicoes.TryAdd(chave, i);
+            if (codigo(gravados[i]) is not { } chave) semCodigo.Enqueue(i);
             else
-                posicaoSemCodigo ??= i;
+            {
+                if (!posicoes.TryGetValue(chave, out Queue<int>? indices)) posicoes[chave] = indices = new();
+                indices.Enqueue(i);
+            }
         }
 
-        return [.. completos.Select(parte => codigo(parte) is { } chave
-            ? posicoes.TryGetValue(chave, out int posicao) ? (int?)posicao : null
-            : posicaoSemCodigo)];
+        return [.. completos.Select(parte => ProximaPosicao(codigo(parte), posicoes, semCodigo))];
+    }
+
+    private static int? ProximaPosicao(string? codigo, Dictionary<string, Queue<int>> posicoes, Queue<int> semCodigo)
+    {
+        Queue<int>? indices = codigo is null ? semCodigo : posicoes.GetValueOrDefault(codigo);
+        return indices is { Count: > 0 } ? indices.Dequeue() : null;
     }
 
     private bool ItemEntraNaCopia(DadoColetadoInput item)

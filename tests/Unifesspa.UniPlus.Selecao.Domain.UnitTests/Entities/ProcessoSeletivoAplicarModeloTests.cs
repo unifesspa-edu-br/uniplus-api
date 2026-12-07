@@ -102,7 +102,7 @@ public sealed class ProcessoSeletivoAplicarModeloTests
         Result resultado = processo.AplicarModeloDeFormulario(Copia(PapelDoFormularioDeTeste.Inscricao, Item("CERTIFICADO", 0)));
 
         resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(
-            recusa => recusa.Field == "itens" && recusa.Error.Code == DadoColetadoErrorCodes.DadoDuplicado
+            recusa => recusa.Field == "itens[0].dadoCodigo" && recusa.Error.Code == DadoColetadoErrorCodes.DadoDuplicado
                 && recusa.Error.Message.Contains("'CERTIFICADO'", StringComparison.Ordinal)
                 && recusa.Error.Message.Contains("HABILITACAO", StringComparison.Ordinal));
         processo.DadosColetados.Should().Equal(antes);
@@ -124,8 +124,8 @@ public sealed class ProcessoSeletivoAplicarModeloTests
             .Should().Be(processo.FormularioDe(PapelDoFormularioDeTeste.IsencaoTaxa)!.Id);
     }
 
-    [Fact(DisplayName = "Na inscrição, os dados de outro formulário da inscrição são recusados juntos, em ordem de código")]
-    public void AplicarModeloDeFormulario_InscricaoComDadosDeOutroFormularioDaInscricao_RecusaTodosEmOrdemDeCodigo()
+    [Fact(DisplayName = "Na inscrição, os dados de outro formulário da inscrição são recusados juntos, em ordem de posição")]
+    public void AplicarModeloDeFormulario_InscricaoComDadosDeOutroFormularioDaInscricao_RecusaTodosEmOrdemDePosicao()
     {
         ProcessoSeletivo processo = ProcessoComSegundoFormularioDaInscricao(
             PapelDoFormularioDeTeste.Habilitacao, Item("PROCURADOR", 0), Item("CERTIFICADO", 1));
@@ -135,8 +135,8 @@ public sealed class ProcessoSeletivoAplicarModeloTests
 
         resultado.Errors.Should().HaveCount(2).And.OnlyContain(static e => e.Error.Code == DadoColetadoErrorCodes.DadoDuplicado);
         resultado.Errors.Select(static e => e.Error.Message).Should().SatisfyRespectively(
-            primeira => primeira.Should().Contain("'CERTIFICADO'"),
-            segunda => segunda.Should().Contain("'PROCURADOR'"));
+            primeira => primeira.Should().Contain("'PROCURADOR'"),
+            segunda => segunda.Should().Contain("'CERTIFICADO'"));
     }
 
     [Fact(DisplayName = "Fora da inscrição, os dados que outro formulário coleta são recusados juntos")]
