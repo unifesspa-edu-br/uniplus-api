@@ -31,8 +31,7 @@ public sealed class ArquivoDoModeloDeDocumento : EntityBase, IArquivoEnviado, IF
     public string ChaveNoAcervoPublico => $"configuracao/modelos-documento/{ModeloDeDocumentoId:D}/arquivos/{Id:D}/{HashSha256}.{Extensao}";
     public string Extensao => FormatosDeArquivo.Extensao(FormatosDoArquivoDoModelo.ParaFormatoDeArquivo(Formato));
     public string TipoDeMidia => FormatosDeArquivo.TipoDeMidia(FormatosDoArquivoDoModelo.ParaFormatoDeArquivo(Formato));
-    public string ChaveDaCopiaGravada => $"configuracao/modelos-de-documento/{ModeloDeDocumentoId:D}/{Id:D}/confirmado.{Extensao}";
-    string IArquivoEnviado.ChaveDefinitivaPrevista => ChaveDaCopiaGravada;
+    public string ChaveDefinitivaPrevista => $"configuracao/modelos-de-documento/{ModeloDeDocumentoId:D}/{Id:D}/confirmado.{Extensao}";
     FormatoDeArquivo IArquivoEnviado.FormatoDoConteudo => FormatosDoArquivoDoModelo.ParaFormatoDeArquivo(Formato);
     long IArquivoEnviado.TamanhoMaximoBytes => TamanhoMaximoBytes;
     public string? Mensagem => Situacao switch
@@ -79,7 +78,7 @@ public sealed class ArquivoDoModeloDeDocumento : EntityBase, IArquivoEnviado, IF
     internal bool RegistrarVerificado(long tamanhoBytes, string hashSha256, DateTimeOffset confirmadoEm, string chaveDefinitiva)
     {
         if (Situacao != SituacaoDoArquivoDoModelo.EmVerificacao) return false;
-        DadosDoArquivoVerificado.Conferir(tamanhoBytes, TamanhoMaximoBytes, hashSha256, chaveDefinitiva, ChaveDaCopiaGravada);
+        DadosDoArquivoVerificado.Conferir(tamanhoBytes, TamanhoMaximoBytes, hashSha256, chaveDefinitiva, ChaveDefinitivaPrevista);
         TamanhoBytes = tamanhoBytes;
         HashSha256 = hashSha256;
         ConfirmadoEm = confirmadoEm.TruncadoEmMicrossegundos();

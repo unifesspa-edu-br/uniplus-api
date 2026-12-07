@@ -113,7 +113,7 @@ public sealed class ArquivosDoModeloHandlersTests
         arquivo.Situacao.Should().Be(SituacaoDoArquivoDoModelo.EmVerificacao);
         PedidoDeVerificacaoDeArquivo pedido = mensagens.OfType<PedidoDeVerificacaoDeArquivo>().Should().ContainSingle().Subject;
         pedido.Should().Be(new PedidoDeVerificacaoDeArquivo(arquivo.Id, arquivo.ObjectKey, "etag",
-            arquivo.ChaveDaCopiaGravada, FormatoDoArquivo.Pdf, 10 * 1024 * 1024, DestinoDoResultado.Configuracao));
+            arquivo.ChaveDefinitivaPrevista, FormatoDoArquivo.Pdf, 10 * 1024 * 1024, DestinoDoResultado.Configuracao));
         mensagens.OfType<ConferirVerificacaoDoArquivoDoModelo>().Should().ContainSingle().Which.ArquivoId.Should().Be(arquivo.Id);
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(default);
     }
@@ -225,7 +225,7 @@ public sealed class ArquivosDoModeloHandlersTests
     {
         ArquivoDoModeloDeDocumento arquivo = Pendente(modelo);
         modelo.EnviarParaVerificacao(arquivo, "etag");
-        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), Relogio.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), Relogio.GetUtcNow(), arquivo.ChaveDefinitivaPrevista);
         return arquivo;
     }
 

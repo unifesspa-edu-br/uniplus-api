@@ -50,7 +50,7 @@ public sealed class AcervoDosModelosServiceTests
         ModeloDeDocumento modelo = ModeloDeDocumento.Cadastrar(new("Modelo", null, Guid.NewGuid())).Value!;
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio(formato, "modelo", relogio, TimeSpan.FromMinutes(1)).Value!;
         modelo.EnviarParaVerificacao(arquivo, "etag");
-        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), relogio.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), relogio.GetUtcNow(), arquivo.ChaveDefinitivaPrevista);
         return arquivo;
     }
 }

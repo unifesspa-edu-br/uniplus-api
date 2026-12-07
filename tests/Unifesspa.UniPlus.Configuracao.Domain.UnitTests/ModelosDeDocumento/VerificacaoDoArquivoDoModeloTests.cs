@@ -39,13 +39,13 @@ public sealed class VerificacaoDoArquivoDoModeloTests
     public void RegistrarResultadoDaVerificacao_Aprovado_GravaDadosEIgnoraRepeticao()
     {
         (ModeloDeDocumento modelo, ArquivoDoModeloDeDocumento arquivo) = EmVerificacao();
-        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 123, new string('a', 64), Instante.AddTicks(9), arquivo.ChaveDaCopiaGravada).Should().BeTrue();
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 123, new string('a', 64), Instante.AddTicks(9), arquivo.ChaveDefinitivaPrevista).Should().BeTrue();
         modelo.RegistrarResultadoDaVerificacao(arquivo.Id, MotivoDeRecusaDoArquivo.PdfComSenha).Should().BeFalse();
         arquivo.Situacao.Should().Be(SituacaoDoArquivoDoModelo.Confirmado);
         arquivo.TamanhoBytes.Should().Be(123);
         arquivo.HashSha256.Should().Be(new string('a', 64));
         arquivo.ConfirmadoEm.Should().Be(Instante);
-        arquivo.ObjectKeyConfirmado.Should().Be(arquivo.ChaveDaCopiaGravada);
+        arquivo.ObjectKeyConfirmado.Should().Be(arquivo.ChaveDefinitivaPrevista);
         arquivo.Mensagem.Should().BeNull();
         modelo.DomainEvents.Should().BeEmpty();
         modelo.Ativar(new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero))).IsSuccess.Should().BeTrue();

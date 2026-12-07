@@ -124,7 +124,7 @@ public sealed class EntregaDaCopiaNaAtivacaoTests(EntregaDaCopiaFixture fixture)
         if (confirmar)
         {
             modelo.EnviarParaVerificacao(arquivo, "etag");
-            modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), fixture.Factory.Relogio.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
+            modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), fixture.Factory.Relogio.GetUtcNow(), arquivo.ChaveDefinitivaPrevista);
         }
         await db.SaveChangesAsync();
         return (modelo.Id, arquivo.Id);

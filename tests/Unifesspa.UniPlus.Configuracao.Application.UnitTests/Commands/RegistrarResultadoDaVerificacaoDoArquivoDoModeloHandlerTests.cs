@@ -31,7 +31,7 @@ public sealed class RegistrarResultadoDaVerificacaoDoArquivoDoModeloHandlerTests
         arquivo.TamanhoBytes.Should().Be(42);
         arquivo.HashSha256.Should().Be(new string('a', 64));
         arquivo.ConfirmadoEm.Should().Be(_agora);
-        arquivo.ObjectKeyConfirmado.Should().Be(arquivo.ChaveDaCopiaGravada);
+        arquivo.ObjectKeyConfirmado.Should().Be(arquivo.ChaveDefinitivaPrevista);
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(default);
     }
 

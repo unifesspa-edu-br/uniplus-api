@@ -87,7 +87,7 @@ public sealed class AtivarModeloDeDocumentoCommandHandlerTests
         ModeloDeDocumento modelo = Criar();
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio("PDF", "modelo", TimeProvider.System, TimeSpan.FromMinutes(1)).Value!;
         modelo.EnviarParaVerificacao(arquivo, "etag");
-        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), TimeProvider.System.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), TimeProvider.System.GetUtcNow(), arquivo.ChaveDefinitivaPrevista);
         return modelo;
     }
 }

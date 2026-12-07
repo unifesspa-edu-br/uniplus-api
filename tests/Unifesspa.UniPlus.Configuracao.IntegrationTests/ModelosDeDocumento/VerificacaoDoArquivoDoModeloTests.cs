@@ -29,7 +29,7 @@ public sealed class VerificacaoDoArquivoDoModeloTests(EntregaDaCopiaFixture fixt
         });
         (await _teste.LerArquivoAsync(modelo, arquivo.Id)).Situacao.Should().Be(SituacaoDoArquivoDoModelo.EmVerificacao);
         sessao.Sent.MessagesOf<PedidoDeVerificacaoDeArquivo>().Should().ContainSingle(p => p.ArquivoId == arquivo.Id
-            && p.ETag == "etag" && p.ChaveDeEnvio == arquivo.ObjectKey && p.ChaveDefinitiva == arquivo.ChaveDaCopiaGravada
+            && p.ETag == "etag" && p.ChaveDeEnvio == arquivo.ObjectKey && p.ChaveDefinitiva == arquivo.ChaveDefinitivaPrevista
             && p.Destino == DestinoDoResultado.Configuracao);
         await _teste.AguardarReconferenciaAsync(arquivo.Id);
     }

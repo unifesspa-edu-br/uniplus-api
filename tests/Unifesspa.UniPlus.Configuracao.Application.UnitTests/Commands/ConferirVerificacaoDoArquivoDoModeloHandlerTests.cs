@@ -22,7 +22,7 @@ public sealed class ConferirVerificacaoDoArquivoDoModeloHandlerTests
         _repository.ObterPorArquivoIdAsync(arquivo.Id, default).Returns(modelo);
         object[] mensagens = (await ConferirVerificacaoDoArquivoDoModeloHandler.Handle(new(arquivo.Id), _repository, default)).ToArray();
         mensagens.OfType<PedidoDeVerificacaoDeArquivo>().Should().ContainSingle().Which.Should().Be(
-            new PedidoDeVerificacaoDeArquivo(arquivo.Id, arquivo.ObjectKey, "etag", arquivo.ChaveDaCopiaGravada,
+            new PedidoDeVerificacaoDeArquivo(arquivo.Id, arquivo.ObjectKey, "etag", arquivo.ChaveDefinitivaPrevista,
                 FormatoDoArquivo.Pdf, ArquivoDoModeloDeDocumento.TamanhoMaximoBytes, DestinoDoResultado.Configuracao));
         mensagens.OfType<ConferirVerificacaoDoArquivoDoModelo>().Should().ContainSingle().Which.ArquivoId.Should().Be(arquivo.Id);
     }
@@ -32,7 +32,7 @@ public sealed class ConferirVerificacaoDoArquivoDoModeloHandlerTests
     {
         (ModeloDeDocumento modelo, ArquivoDoModeloDeDocumento arquivo) = CriarArquivo();
         modelo.EnviarParaVerificacao(arquivo, "etag");
-        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), arquivo.ChaveDaCopiaGravada);
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), arquivo.ChaveDefinitivaPrevista);
         _repository.ObterPorArquivoIdAsync(arquivo.Id, default).Returns(modelo);
         (await ConferirVerificacaoDoArquivoDoModeloHandler.Handle(new(arquivo.Id), _repository, default)).Should().BeEmpty();
     }

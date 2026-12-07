@@ -22,7 +22,7 @@ public sealed class ContratoDoArquivoDoModeloTests
         modelo.EnviarParaVerificacao(arquivo, "etag").IsSuccess.Should().BeTrue();
         IArquivoEnviado enviado = arquivo;
         enviado.ETag.Should().Be("etag");
-        enviado.ChaveDefinitivaPrevista.Should().Be(arquivo.ChaveDaCopiaGravada);
+        enviado.ChaveDefinitivaPrevista.Should().Be(arquivo.ChaveDefinitivaPrevista);
         enviado.FormatoDoConteudo.Should().Be(esperado);
         enviado.TamanhoMaximoBytes.Should().Be(10 * 1024 * 1024);
     }

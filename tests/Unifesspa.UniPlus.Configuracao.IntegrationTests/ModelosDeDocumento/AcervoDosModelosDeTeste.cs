@@ -59,7 +59,7 @@ internal sealed class AcervoDosModelosDeTeste(ConfiguracaoDbFixture banco, Minio
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio(formato, "Declaração modelo", Relogio, TimeSpan.FromHours(1)).Value!;
         string hash = Convert.ToHexStringLower(SHA256.HashData(Conteudo));
         modelo.EnviarParaVerificacao(arquivo, "etag");
-        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, Conteudo.Length, hash, Relogio.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, Conteudo.Length, hash, Relogio.GetUtcNow(), arquivo.ChaveDefinitivaPrevista);
         using MemoryStream conteudo = new(Conteudo);
         await _storage.ClienteInterno.EnviarAsync(BucketPrivado, arquivo.ObjectKeyConfirmado!, conteudo, arquivo.TipoDeMidia);
         return arquivo;

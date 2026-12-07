@@ -70,7 +70,7 @@ public sealed class ExposicaoDaListaPublicaTests(ConfiguracaoEndpointFixture fix
         TimeProvider relogio = ((ConfiguracaoEndpointFactory)fixture.Factory).Relogio;
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio("PDF", "modelo.pdf", relogio, TimeSpan.Zero).Value!;
         modelo.EnviarParaVerificacao(arquivo, "etag");
-        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), relogio.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), relogio.GetUtcNow(), arquivo.ChaveDefinitivaPrevista);
         modelo.Ativar(relogio);
         return arquivo;
     }
