@@ -170,7 +170,7 @@ internal static class CoerenciaEntreBlocos
             return new DomainError(ErrosCodecEnvelope.EnvelopeMalformado,
                 "'dadosDosFormularios' tem itens de um formulário que não está no envelope.");
         }
-        return EstruturaFormulario.ValidarItens(formulario.Estrutura, new HashSet<string>(), [.. itens], true) is [{ } primeiro, ..]
+        return EstruturaFormulario.ValidarItens(formulario.Estrutura, PaginasNaoMontadas.Nenhuma, [.. itens], true) is [{ } primeiro, ..]
             ? new DomainError(ErrosCodecEnvelope.EnvelopeMalformado, "'dadosDosFormularios': os itens não correspondem à estrutura do formulário.") : null;
     }
 }

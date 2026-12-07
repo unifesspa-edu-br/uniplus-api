@@ -14,11 +14,11 @@ public sealed record PosicoesEnviadas
     internal PosicoesEnviadas(
         IReadOnlyList<OcorrenciaEnviada> itens, IReadOnlyList<OcorrenciaEnviada> grupos,
         IReadOnlyList<IReadOnlyList<OcorrenciaEnviada>> subitensPorPosicao,
-        IReadOnlyList<OcorrenciaEnviada> paginas, IReadOnlyList<int> termos) : this(itens, grupos, subitensPorPosicao, paginas, termos, new HashSet<string>(StringComparer.Ordinal)) { }
+        IReadOnlyList<OcorrenciaEnviada> paginas, IReadOnlyList<int> termos) : this(itens, grupos, subitensPorPosicao, paginas, termos, PaginasNaoMontadas.Nenhuma) { }
 
     private PosicoesEnviadas(IReadOnlyList<OcorrenciaEnviada> itens, IReadOnlyList<OcorrenciaEnviada> grupos,
         IReadOnlyList<IReadOnlyList<OcorrenciaEnviada>> subitensPorPosicao, IReadOnlyList<OcorrenciaEnviada> paginas,
-        IReadOnlyList<int> termos, IReadOnlySet<string> naoMontadas)
+        IReadOnlyList<int> termos, PaginasNaoMontadas naoMontadas)
     {
         ArgumentNullException.ThrowIfNull(itens);
         ArgumentNullException.ThrowIfNull(grupos);
@@ -30,7 +30,7 @@ public sealed record PosicoesEnviadas
         SubitensPorPosicao = Array.AsReadOnly(subitensPorPosicao.Select(static campos => (IReadOnlyList<OcorrenciaEnviada>)Array.AsReadOnly(campos.ToArray())).ToArray());
         Paginas = Array.AsReadOnly(paginas.ToArray());
         Termos = Array.AsReadOnly(termos.ToArray());
-        CodigosDasPaginasNaoMontadas = new HashSet<string>(naoMontadas, StringComparer.Ordinal);
+        PaginasNaoMontadas = naoMontadas;
     }
 
     public static PosicoesEnviadas DasOcorrencias(IReadOnlyList<OcorrenciaEnviada> itens, IReadOnlyList<OcorrenciaEnviada> grupos,
@@ -38,10 +38,10 @@ public sealed record PosicoesEnviadas
 
     internal static PosicoesEnviadas Nenhuma => new([], [], [], [], []);
 
-    public static PosicoesEnviadas DasPaginasEnviadas(IReadOnlyList<OcorrenciaEnviada> paginas, IReadOnlySet<string> naoMontadas) =>
+    public static PosicoesEnviadas DasPaginasEnviadas(IReadOnlyList<OcorrenciaEnviada> paginas, PaginasNaoMontadas naoMontadas) =>
         new([], [], [], paginas, [], naoMontadas);
 
-    internal IReadOnlySet<string> CodigosDasPaginasNaoMontadas { get; }
+    internal PaginasNaoMontadas PaginasNaoMontadas { get; }
 
     public static PosicoesEnviadas DosTermosEnviados(IReadOnlyList<TermoDeclarado?> termos) =>
         new([], [], [], [],

@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class CriacaoDoFormularioComCitacoesTests
 {
-    private static readonly PosicoesEnviadas PosicoesDasPaginas = PosicoesEnviadas.DasPaginasEnviadas([.. ((string[])["DADOS", "REVISAO"]).Select(static (codigo, indice) => new OcorrenciaEnviada(codigo, indice, indice))], new HashSet<string>());
+    private static readonly PosicoesEnviadas PosicoesDasPaginas = PosicoesEnviadas.DasPaginasEnviadas([.. ((string[])["DADOS", "REVISAO"]).Select(static (codigo, indice) => new OcorrenciaEnviada(codigo, indice, indice))], PaginasNaoMontadas.Nenhuma);
 
     [Theory]
     [InlineData("AUSENTE")]
@@ -78,7 +78,7 @@ public sealed class CriacaoDoFormularioComCitacoesTests
         DadoColetado item = DadoColetadoDeTeste.Coletando("CAMPO", 0).NaSecao("AUSENTE")
             .ExibidoQuando(ExibicaoDeTeste.Quando("INTEGRACAO", Operador.Igual, true)).Construir();
         IReadOnlyList<FieldError> recusas = RegrasDosFormularios.ConferirFormulario(ConfiguracaoDeclaradaDeTeste.Vazia(),
-            declarado, null, [], CasosDeCitacaoDosFormularios.Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([], new HashSet<string>()), new([item], new HashSet<string>()));
+            declarado, null, [], CasosDeCitacaoDosFormularios.Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([], PaginasNaoMontadas.Nenhuma), new([item], new HashSet<string>()));
         recusas.Select(static r => (r.Field, r.Error.Code)).Should().Equal(
             ("paginas", EstruturaFormularioErrorCodes.BlocoExigidoAusente),
             ("paginas", EstruturaFormularioErrorCodes.ItemForaDeSecao),
@@ -104,7 +104,7 @@ public sealed class CriacaoDoFormularioComCitacoesTests
         DadoColetado[] itens = [DadoColetadoDeTeste.Coletando("X", 0).NaSecao("RECUSADA")
             .ExibidoQuando(ExibicaoDeTeste.Quando("INTEGRACAO", Operador.Igual, true)).Construir(),
             DadoColetadoDeTeste.Coletando("Y", 1).NaSecao("AUSENTE").Construir()];
-        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas([new("DADOS", 0, 0)], new HashSet<string> { "RECUSADA" });
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas([new("DADOS", 0, 0)], new PaginasNaoMontadas(["RECUSADA"], false));
         IReadOnlyList<FieldError> recusas = RegrasDosFormularios.ConferirFormulario(ConfiguracaoDeclaradaDeTeste.Vazia(), declarado, null,
             [Secao("DADOS", 0), null], CasosDeCitacaoDosFormularios.Catalogo(), posicoes, new(itens, new HashSet<string>()));
         recusas.Select(static r => (r.Field, r.Error.Code)).Should().Equal(

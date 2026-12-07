@@ -210,7 +210,7 @@ public static class ConferenciaDoConteudoDoModelo
         if (erros.Count == 0)
         {
             erros.AddRange(EstruturaFormulario.ValidarItens(
-                paginas, new HashSet<string>(),
+                paginas, PaginasNaoMontadas.Nenhuma,
                 [
                     .. conteudo.Itens.Select(static i => new ItemEstrutura(i.DadoCodigo, i.Ordem, i.PaginaCodigo)),
                     .. conteudo.Grupos.Select(static g => new ItemEstrutura(g.Codigo, g.Ordem, g.PaginaCodigo)),

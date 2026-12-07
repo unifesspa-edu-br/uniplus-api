@@ -171,7 +171,7 @@ public sealed class EstruturaFormularioTests
     [InlineData("INEXISTENTE")]
     public void ValidarItens_ForaDeSecao(string? pagina) =>
         EstruturaFormulario.ValidarItens(
-            [Secao("DADOS", 0), Bloco(BlocoSistema.RevisaoEAceite, 1)], new HashSet<string>(), [new ItemEstrutura("COR_RACA", 0, pagina)], true)
+            [Secao("DADOS", 0), Bloco(BlocoSistema.RevisaoEAceite, 1)], PaginasNaoMontadas.Nenhuma, [new ItemEstrutura("COR_RACA", 0, pagina)], true)
             .Should().ContainSingle().Which.Error.Code.Should().Be(EstruturaFormularioErrorCodes.ItemForaDeSecao);
 
     [Fact(DisplayName = "A ordem dos itens acompanha a das seções: item de seção anterior não vem depois")]
@@ -179,16 +179,16 @@ public sealed class EstruturaFormularioTests
     {
         PaginaEstrutura[] paginas = [Secao("DADOS", 0), Secao("ENDERECO", 1), Bloco(BlocoSistema.RevisaoEAceite, 2)];
 
-        EstruturaFormulario.ValidarItens(paginas, new HashSet<string>(), [new ItemEstrutura("CEP", 0, "ENDERECO"), new ItemEstrutura("NOME", 1, "DADOS")], true)
+        EstruturaFormulario.ValidarItens(paginas, PaginasNaoMontadas.Nenhuma, [new ItemEstrutura("CEP", 0, "ENDERECO"), new ItemEstrutura("NOME", 1, "DADOS")], true)
             .Should().ContainSingle().Which.Error.Code.Should().Be(EstruturaFormularioErrorCodes.ItemForaDaOrdemDasSecoes);
-        EstruturaFormulario.ValidarItens(paginas, new HashSet<string>(), [new ItemEstrutura("NOME", 0, "DADOS"), new ItemEstrutura("CEP", 1, "ENDERECO")], true)
+        EstruturaFormulario.ValidarItens(paginas, PaginasNaoMontadas.Nenhuma, [new ItemEstrutura("NOME", 0, "DADOS"), new ItemEstrutura("CEP", 1, "ENDERECO")], true)
             .Should().BeEmpty();
     }
     [Fact]
     public void ValidarItens_DoisItensSemOrdemEmSecoesInvertidas_NaoRecusaOrdem()
     {
         IReadOnlyList<PaginaEstrutura> paginas = [Secao("DADOS", 0), Secao("ENDERECO", 1), Bloco(BlocoSistema.RevisaoEAceite, 2)];
-        EstruturaFormulario.ValidarItens(paginas, new HashSet<string>(), [new ItemEstrutura("CEP", null, "ENDERECO"), new ItemEstrutura("NOME", null, "DADOS")], true)
+        EstruturaFormulario.ValidarItens(paginas, PaginasNaoMontadas.Nenhuma, [new ItemEstrutura("CEP", null, "ENDERECO"), new ItemEstrutura("NOME", null, "DADOS")], true)
             .Should().BeEmpty();
     }
 
@@ -197,7 +197,7 @@ public sealed class EstruturaFormularioTests
     {
         PaginaEstrutura[] paginas = [Secao("A", 0), Secao("B", 1)];
         ItemEstrutura[] itens = [new("X", 0, "B"), new("Y", 1, "A"), new("Z", 2, "OUTRA"), new("W", 3, "B"), new("V", 4, "A")];
-        EstruturaFormulario.ValidarItens(paginas, new HashSet<string>(), itens, true).Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+        EstruturaFormulario.ValidarItens(paginas, PaginasNaoMontadas.Nenhuma, itens, true).Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("itens[2].paginaCodigo", EstruturaFormularioErrorCodes.ItemForaDeSecao),
             ("itens", EstruturaFormularioErrorCodes.ItemForaDaOrdemDasSecoes),
             ("itens", EstruturaFormularioErrorCodes.ItemForaDaOrdemDasSecoes));
@@ -208,7 +208,7 @@ public sealed class EstruturaFormularioTests
     {
         PaginaEstrutura[] paginas = [Secao("A", 0), Secao("B", 1), Secao("A", 2)];
         ItemEstrutura[] itens = [new("X", 0, "B"), new("Y", 1, "A")];
-        EstruturaFormulario.ValidarItens(paginas, new HashSet<string>(), itens, true).Select(static e => (e.Field, e.Error.Code)).Should().BeEmpty();
+        EstruturaFormulario.ValidarItens(paginas, PaginasNaoMontadas.Nenhuma, itens, true).Select(static e => (e.Field, e.Error.Code)).Should().BeEmpty();
     }
 
     [Fact]
@@ -216,9 +216,17 @@ public sealed class EstruturaFormularioTests
     {
         PaginaEstrutura[] paginas = [Secao("A", 0)];
         ItemEstrutura[] itens = [new("X", 0, "RECUSADA"), new("Y", 1, "INEXISTENTE")];
-        EstruturaFormulario.ValidarItens(paginas, new HashSet<string> { "RECUSADA" }, itens, true)
+        EstruturaFormulario.ValidarItens(paginas, new PaginasNaoMontadas(["RECUSADA"], false), itens, true)
             .Select(static e => (e.Field, e.Error.Code)).Should().Equal(
                 ("itens[1].paginaCodigo", EstruturaFormularioErrorCodes.ItemForaDeSecao));
+    }
+
+    [Fact]
+    public void ValidarItens_PaginaSemCodigoConhecido_AdiaSecaoNaoEnviada()
+    {
+        PaginasNaoMontadas naoMontadas = new([], true);
+        EstruturaFormulario.ValidarItens([Secao("A", 0)], naoMontadas, [new("X", 0, "AUSENTE")], true)
+            .Select(static e => (e.Field, e.Error.Code)).Should().BeEmpty();
     }
 
     [Fact]
@@ -226,7 +234,7 @@ public sealed class EstruturaFormularioTests
     {
         PaginaEstrutura[] paginas = [Secao("A", 0), Secao("B", 1)];
         ItemEstrutura[] itens = [new("ruim!", 0, "B"), new("OK", 1, "A"), new("ruim!", 2, "OUTRA")];
-        IReadOnlyList<FieldError> recusas = EstruturaFormulario.ValidarItens(paginas, new HashSet<string>(), itens, true);
+        IReadOnlyList<FieldError> recusas = EstruturaFormulario.ValidarItens(paginas, PaginasNaoMontadas.Nenhuma, itens, true);
         recusas.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("itens[2].paginaCodigo", EstruturaFormularioErrorCodes.ItemForaDeSecao),
             ("itens", EstruturaFormularioErrorCodes.ItemForaDaOrdemDasSecoes));

@@ -47,7 +47,9 @@ internal static class EscritaDasPaginasDoFormulario
     public static PosicoesEnviadas Posicoes(IReadOnlyList<PaginaDoFormularioInput?> entradas, IReadOnlyList<PaginaDoFormulario?> lidas) =>
         PosicoesEnviadas.DasPaginasEnviadas(
             [.. entradas.Select((_, i) => (pagina: lidas[i], i)).Where(static x => x.pagina is not null).Select(static x => new OcorrenciaEnviada(x.pagina!.Codigo, x.pagina.Ordem, x.i))],
-            new HashSet<string>(entradas.Select((entrada, i) => (entrada, i)).Where(x => x.entrada?.Codigo is not null && lidas[x.i] is null).Select(static x => x.entrada!.Codigo), StringComparer.Ordinal));
+            new PaginasNaoMontadas(
+                entradas.Select((entrada, i) => (entrada, i)).Where(x => lidas[x.i] is null && FormaDaPagina.CodigoTemFormaValida(x.entrada?.Codigo)).Select(static x => x.entrada!.Codigo),
+                entradas.Select((entrada, i) => (entrada, i)).Any(x => lidas[x.i] is null && !FormaDaPagina.CodigoTemFormaValida(x.entrada?.Codigo))));
 
     public static PaginasDoFormularioLidas Ler(IReadOnlyList<PaginaDoFormularioInput?>? entradas)
     {

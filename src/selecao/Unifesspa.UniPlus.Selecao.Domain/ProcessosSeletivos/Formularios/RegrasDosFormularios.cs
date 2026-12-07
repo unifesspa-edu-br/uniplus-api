@@ -116,7 +116,7 @@ public static class RegrasDosFormularios
             ? RecusasDaCriacao(configuracao, proposto, itens, catalogo, posicoes)
             : ConferenciaDaMudancaDosFormularios.Conferir(configuracao, new MudancaDaConfiguracao(), catalogo,
                 GravacaoNoFormulario.DoCabecalho(existente, proposto, posicoes) with { DadosNaoJulgados = itens.Recusados });
-        recusas.AddRange(RecusasDosItens(configuracao, existente, proposto.Estrutura, itens.Aceitos, posicoes.CodigosDasPaginasNaoMontadas));
+        recusas.AddRange(RecusasDosItens(configuracao, existente, proposto.Estrutura, itens.Aceitos, posicoes.PaginasNaoMontadas));
         recusas.AddRange(citacoes);
         return recusas;
     }
@@ -127,7 +127,7 @@ public static class RegrasDosFormularios
         IReadOnlyList<PaginaEstrutura> estrutura = [.. paginas.Select(static e => e.Estrutura)];
         List<FieldError> recusas = [.. EstruturaFormulario.ValidarPaginas(configuracao.Estrutura(declarado), estrutura)];
         FormularioProcesso? existente = configuracao.Coleta.FormularioDe(declarado.Codigo);
-        recusas.AddRange(RecusasDosItens(configuracao, existente, estrutura, itens.Aceitos, posicoes.CodigosDasPaginasNaoMontadas));
+        recusas.AddRange(RecusasDosItens(configuracao, existente, estrutura, itens.Aceitos, posicoes.PaginasNaoMontadas));
 
         recusas.AddRange(existente is null
             ? RecusasDaCriacao(configuracao, FormularioProcesso.Proposto(declarado, paginas), itens, catalogo, posicoes)
@@ -153,7 +153,7 @@ public static class RegrasDosFormularios
 
     // Os itens não estão no corpo do formulário; a recusa aponta as páginas e nomeia o item.
     private static IEnumerable<FieldError> RecusasDosItens(
-        ConfiguracaoDeclarada configuracao, FormularioProcesso? existente, IReadOnlyList<PaginaEstrutura> estrutura, IReadOnlyList<DadoColetado> itensDaCriacao, IReadOnlySet<string> naoMontadas) =>
+        ConfiguracaoDeclarada configuracao, FormularioProcesso? existente, IReadOnlyList<PaginaEstrutura> estrutura, IReadOnlyList<DadoColetado> itensDaCriacao, PaginasNaoMontadas naoMontadas) =>
         EstruturaFormulario.ValidarItens(
             estrutura, naoMontadas,
             existente is not null ? ItensDoFormulario(configuracao, existente) : CitacoesDosFormularios.ParaEstrutura(itensDaCriacao, []),
