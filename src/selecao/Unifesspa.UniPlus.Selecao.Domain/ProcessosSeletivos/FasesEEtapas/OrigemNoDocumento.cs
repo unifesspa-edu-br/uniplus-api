@@ -25,6 +25,8 @@ public sealed record OrigemNoDocumento
 
     private readonly IReadOnlySet<string> _chavesCitadasPorRegra;
 
+    private readonly int _exigenciasDeixadasDeForaSemCausaPropria;
+
     /// <summary>A posição de origem das posições canônicas que o documento não trouxe: o que o congelamento acrescenta à coleta.</summary>
     internal const int SemOrigem = -1;
 
@@ -38,7 +40,8 @@ public sealed record OrigemNoDocumento
         IReadOnlyList<ParteRecusada> partesRecusadas,
         IReadOnlyList<ProcedimentosInformadosNoLugar> procedimentosInformados,
         IReadOnlyDictionary<object, int>? posicoesDasPartes = null,
-        IReadOnlySet<string>? chavesCitadasPorRegra = null)
+        IReadOnlySet<string>? chavesCitadasPorRegra = null,
+        int exigenciasDeixadasDeForaSemCausaPropria = 0)
     {
         ArgumentNullException.ThrowIfNull(posicoesDeOrigem);
         ArgumentNullException.ThrowIfNull(partesRecusadas);
@@ -48,6 +51,7 @@ public sealed record OrigemNoDocumento
         _procedimentosInformados = procedimentosInformados;
         _posicoesDasPartes = posicoesDasPartes ?? new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
         _chavesCitadasPorRegra = chavesCitadasPorRegra ?? new HashSet<string>(StringComparer.Ordinal);
+        _exigenciasDeixadasDeForaSemCausaPropria = exigenciasDeixadasDeForaSemCausaPropria;
     }
 
     /// <summary>A posição no documento de cada parte adotada da coleta (item, grupo, campo de grupo e página), por referência da entidade.</summary>
@@ -77,7 +81,7 @@ public sealed record OrigemNoDocumento
             listas[nome] = posicoes;
         }
 
-        return new(listas, PartesRecusadas, _procedimentosInformados, _posicoesDasPartes, _chavesCitadasPorRegra);
+        return new(listas, PartesRecusadas, _procedimentosInformados, _posicoesDasPartes, _chavesCitadasPorRegra, _exigenciasDeixadasDeForaSemCausaPropria);
     }
 
     private static bool DaColetaDoFormulario(string lista) =>
@@ -115,7 +119,7 @@ public sealed record OrigemNoDocumento
 
         ParteRecusada parte = new(campo, null, 0, new FieldError(PonteiroNoDocumento.Converter(campo, Identidade), causa));
 
-        return new(_posicoesDeOrigem, [.. PartesRecusadas, parte], _procedimentosInformados, _posicoesDasPartes, _chavesCitadasPorRegra);
+        return new(_posicoesDeOrigem, [.. PartesRecusadas, parte], _procedimentosInformados, _posicoesDasPartes, _chavesCitadasPorRegra, _exigenciasDeixadasDeForaSemCausaPropria);
     }
 
     /// <summary>Se a leitura recusou alguma parte no caminho dado: a lista (<c>fases</c>) ou o campo (<c>fases[1].unidadeResponsavel</c>).</summary>
@@ -150,9 +154,12 @@ public sealed record OrigemNoDocumento
     internal static OrigemNoDocumento SoComPartesRecusadas(IReadOnlyList<ParteRecusada> partesRecusadas) =>
         new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), partesRecusadas);
 
-    /// <summary>A origem das chaves citadas pelas regras enviadas.</summary>
-    internal static OrigemNoDocumento DasChavesCitadasPorRegra(IEnumerable<string> chaves) =>
-        new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), [], [], null, chaves.ToHashSet(StringComparer.Ordinal));
+    /// <summary>A origem das chaves citadas e das exigências deixadas de fora pela leitura.</summary>
+    internal static OrigemNoDocumento DaLeituraDasExigencias(IEnumerable<string> chavesCitadasPorRegra, int exigenciasDeixadasDeForaSemCausaPropria) =>
+        new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), [], [], null, chavesCitadasPorRegra.ToHashSet(StringComparer.Ordinal), exigenciasDeixadasDeForaSemCausaPropria);
+
+    /// <summary>Se a leitura deixou de fora exigência sem recusa própria: a fase ou a etapa que ela cita já foi recusada.</summary>
+    internal bool LeituraDeixouExigenciaDeFora => _exigenciasDeixadasDeForaSemCausaPropria > 0;
 
     /// <summary>Se alguma regra enviada cita a chave dada.</summary>
     public bool AlgumaRegraEnviadaCita(string chave) => _chavesCitadasPorRegra.Contains(chave);
@@ -180,7 +187,8 @@ public sealed record OrigemNoDocumento
             [.. blocos.SelectMany(static bloco => bloco.PartesRecusadas)],
             [.. blocos.SelectMany(static bloco => bloco._procedimentosInformados)],
             blocos.SelectMany(static bloco => bloco._posicoesDasPartes).ToDictionary(static parte => parte.Key, static parte => parte.Value, ReferenceEqualityComparer.Instance),
-            blocos.SelectMany(static bloco => bloco._chavesCitadasPorRegra).ToHashSet(StringComparer.Ordinal));
+            blocos.SelectMany(static bloco => bloco._chavesCitadasPorRegra).ToHashSet(StringComparer.Ordinal),
+            blocos.Sum(static bloco => bloco._exigenciasDeixadasDeForaSemCausaPropria));
     }
 
     internal bool TemLista(string lista) => _posicoesDeOrigem.ContainsKey(lista);

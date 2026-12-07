@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Os itens do painel sobre as exigências documentais e a consequência de indeferimento.</summary>
 internal static class ItensDasExigenciasDocumentais
 {
-    private const string SufixoNaoConferido = "(não conferido por inteiro: a leitura recusou documento exigido ou regra de documento; corrija o que foi recusado para que este item possa ser conferido)";
+    private const string SufixoNaoConferido = "(não conferido por inteiro: a leitura recusou documento exigido, regra de documento ou a fase ou etapa citada por um documento exigido; corrija o que foi recusado para que este item possa ser conferido)";
 
     internal static IReadOnlyList<ItemConformidade> Avaliar(ConfiguracaoDeclarada configuracao, DadosDeModalidade dadosDeModalidade, ProtecaoVigenteDasExigencias? protecao) =>
     [

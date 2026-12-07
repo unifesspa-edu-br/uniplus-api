@@ -25,6 +25,7 @@ internal static class LeituraDosDocumentosExigidos
             [.. adotadas.Select(static lida => (lida.Documento!, lida.PosicaoNoDocumento))],
             ChavesDasPartesLidas.PelaChave(adotadas.Select(static lida => (lida.Documento!.Chave.Valor, lida.Documento!))),
             ChavesDasPartesLidas.Recusadas(lidas.Where(static lida => lida.Documento is null && lida.Chave is not null).Select(static lida => lida.Chave!)),
-            [.. lidas.SelectMany(PartesRecusadasDasExigencias.DaExigencia)]);
+            [.. lidas.SelectMany(PartesRecusadasDasExigencias.DaExigencia)],
+            lidas.Count(static lida => lida.DeixadaDeForaSemCausaPropria));
     }
 }
