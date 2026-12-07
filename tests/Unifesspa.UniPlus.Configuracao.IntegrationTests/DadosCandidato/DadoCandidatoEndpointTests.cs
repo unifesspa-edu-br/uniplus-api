@@ -71,6 +71,32 @@ public sealed class DadoCandidatoEndpointTests
             .Select(static item => item.GetString()).Should().Equal("IDADE_MEMBRO_FAMILIA");
     }
 
+    [Theory]
+    [InlineData("EGRESSO_ESCOLA_PUBLICA", "FORMA_CONCLUSAO_EM", "ONDE_CURSOU_EM")]
+    [InlineData("OPTOU_PELAS_COTAS_DA_LEI", "EGRESSO_ESCOLA_PUBLICA", "CONCORRER_EP")]
+    public async Task ListarEObterPorCodigo_CalculadoPorRegra_DevolvemDadosCitados(string codigo, string primeiro, string segundo)
+    {
+        using HttpResponseMessage lista = await GetAsync("/api/configuracao/dados-candidato");
+        using HttpResponseMessage consulta = await GetAsync($"/api/configuracao/dados-candidato/{codigo}");
+        lista.StatusCode.Should().Be(HttpStatusCode.OK);
+        consulta.StatusCode.Should().Be(HttpStatusCode.OK);
+        using JsonDocument corpoLista = await LerAsync(lista);
+        using JsonDocument corpoConsulta = await LerAsync(consulta);
+        DadoCandidatoView listado = corpoLista.RootElement.EnumerateArray().Select(Dado).Single(d => d.Codigo == codigo);
+        DadoCandidatoView consultado = Dado(corpoConsulta.RootElement);
+        listado.Dependencias.Should().BeEquivalentTo(primeiro, segundo);
+        consultado.Dependencias.Should().Equal(listado.Dependencias);
+    }
+
+    [Fact]
+    public async Task ObterPorCodigo_DadoColetado_DevolveListaVazia()
+    {
+        using HttpResponseMessage response = await GetAsync("/api/configuracao/dados-candidato/COR_RACA");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using JsonDocument corpo = await LerAsync(response);
+        corpo.RootElement.GetProperty("dado").GetProperty("dependencias").GetArrayLength().Should().Be(0);
+    }
+
     [Fact(DisplayName = "GET /api/configuracao/dados-candidato/{codigo} devolve os operadores do dado, na ordem da tela e com o rótulo da cardinalidade")]
     public async Task ObterPorCodigo_DevolveOsOperadoresAdmitidos()
     {
