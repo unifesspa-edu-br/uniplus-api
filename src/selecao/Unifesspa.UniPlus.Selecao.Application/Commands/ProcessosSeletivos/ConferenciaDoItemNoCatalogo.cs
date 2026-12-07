@@ -43,23 +43,23 @@ internal static class ConferenciaDoItemNoCatalogo
     /// A semântica das regras do item contra o vocabulário e os domínios do catálogo.
     /// </summary>
     public static List<FieldError> Semantica(
-        DadoCandidatoView dado, TipoDeCampo tipoDeCampo, RegrasDoCampo regras, ContextoDoCatalogo contexto)
+        DadoCandidatoView dado, TipoDeCampo tipoDeCampo, RegrasDoCampo regras, ContextoDoCatalogo contexto, bool conferirRestricoes = true)
     {
         ArgumentNullException.ThrowIfNull(dado);
         ArgumentNullException.ThrowIfNull(regras);
         ArgumentNullException.ThrowIfNull(contexto);
         return
         [
-            .. SemanticaDasRegras(dado, tipoDeCampo, regras, contexto).Select(static erro => erro.NoCaminhoDe(DadoColetadoInput.CaminhoDasRegras)),
+            .. SemanticaDasRegras(dado, tipoDeCampo, regras, contexto, conferirRestricoes).Select(static erro => erro.NoCaminhoDe(DadoColetadoInput.CaminhoDasRegras)),
         ];
     }
 
-    private static IEnumerable<FieldError> SemanticaDasRegras(DadoCandidatoView dado, TipoDeCampo tipoDeCampo, RegrasDoCampo regras, ContextoDoCatalogo contexto) =>
+    private static IEnumerable<FieldError> SemanticaDasRegras(DadoCandidatoView dado, TipoDeCampo tipoDeCampo, RegrasDoCampo regras, ContextoDoCatalogo contexto, bool conferirRestricoes) =>
     [
         .. SemanticaDoPredicado("exibicao", regras.Exibicao, contexto),
         .. SemanticaDoPredicado("obrigatoriedade.predicado", regras.Obrigatoriedade.Predicado, contexto),
-        .. ConferenciaNoCatalogo.SemanticaDasRestricoes(
-            contexto.DadosDasRegras[dado.Codigo], tipoDeCampo, regras.Restricoes, contexto.DadosDasRegras, contexto.Vocabulario, contexto.DominiosDinamicos),
+        .. conferirRestricoes ? ConferenciaNoCatalogo.SemanticaDasRestricoes(
+            contexto.DadosDasRegras[dado.Codigo], tipoDeCampo, regras.Restricoes, contexto.DadosDasRegras, contexto.Vocabulario, contexto.DominiosDinamicos) : [],
         .. SemanticaDoPredicado("impedimento.quando", regras.Impedimento?.Quando, contexto),
     ];
 
@@ -114,17 +114,16 @@ internal static class ConferenciaDoItemNoCatalogo
     public static List<FieldError> DoItemGravado(DadoColetado item, DadoCandidatoView dado, bool jaColetado, ContextoDoCatalogo contexto)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (Coerencia(dado, item.TipoDeCampo) is { } incoerencia)
-        {
-            return [new("tipoDeCampo", incoerencia)];
-        }
-
+        DomainError? incoerencia = Coerencia(dado, item.TipoDeCampo);
+        List<FieldError> erros = incoerencia is null ? [] : [new("tipoDeCampo", incoerencia)];
         if (jaColetado || CitaDadoAusenteDoCatalogo(item, contexto))
         {
-            return [];
+            return erros;
         }
 
-        return [.. Semantica(dado, item.TipoDeCampo, item.Regras, contexto).Select(static erro => NoPlano(erro, RegrasNoItem, CamposPlanosDoItem))];
+        erros.AddRange(Semantica(dado, item.TipoDeCampo, item.Regras, contexto, incoerencia is null)
+            .Select(static erro => NoPlano(erro, RegrasNoItem, CamposPlanosDoItem)));
+        return erros;
     }
 
     private static bool CitaDadoAusenteDoCatalogo(DadoColetado item, ContextoDoCatalogo contexto) =>
