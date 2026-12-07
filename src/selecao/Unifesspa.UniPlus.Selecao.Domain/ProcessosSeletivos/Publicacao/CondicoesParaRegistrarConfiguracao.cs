@@ -19,6 +19,7 @@ internal static class CondicoesParaRegistrarConfiguracao
 {
     private static readonly Conferencia[] Conferencias =
     [
+        new(static (configuracao, _) => ExigenciasSemRegraDeDocumento.Recusas(configuracao)),
         new(static (configuracao, _) => PendenciasDasExigencias.PendenciasDasExigenciasDocumentais(configuracao)),
         new(static (configuracao, _) => PendenciasDasExigencias.PendenciasDoFormularioDasExigencias(configuracao)),
         new(static (configuracao, cadastros) => ProtecaoDasExigencias.RecusasDoDadoComprovadoForaDoProcesso(configuracao, cadastros.Protecao)),

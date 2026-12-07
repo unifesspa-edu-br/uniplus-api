@@ -46,6 +46,7 @@ public sealed class RecusasDaBaseLegalTests
         ProtecaoVigenteDasExigencias protecao = CadastrosDeTeste.SemProtecaoVigente;
         CondicoesParaRegistrarConfiguracao.Causas(configuracao, CadastrosDeTeste.Com(protecao: protecao))
             .Select(c => (c.Field, c.Error.Code)).Should().Equal(
+                ("documentosExigidos.exigencias[0]", Codigo), ("documentosExigidos.exigencias[1]", Codigo),
                 ("exigencias[0].momento.formularioCodigo", "FormularioProcesso.ExigenciaEmFormularioDeOutraFase"),
                 ("exigencias[1].momento.formularioCodigo", "FormularioProcesso.ExigenciaEmFormularioDeOutraFase"),
                 ("documentosExigidos.exigencias[0].dadosComprovados[0]", DocumentoExigido.DadoComprovadoForaDoProcesso),
