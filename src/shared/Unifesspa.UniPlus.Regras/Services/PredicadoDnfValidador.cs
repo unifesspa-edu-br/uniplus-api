@@ -20,8 +20,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 public static class PredicadoDnfValidador
 {
     /// <summary>
-    /// Percorre toda condição de toda cláusula do predicado; a primeira
-    /// falha interrompe a validação (early-return).
+    /// Confere todas as condições e devolve uma recusa por condição inválida.
     /// </summary>
     /// <param name="predicado">O predicado a validar.</param>
     /// <param name="vocabularioFechado">O vocabulário fechado de dados, por código.</param>
@@ -42,7 +41,7 @@ public static class PredicadoDnfValidador
         IReadOnlyDictionary<string, DescritorDadoCandidato> vocabularioFechado,
         IReadOnlySet<string>? dadosColetadosPeloProcesso = null,
         IReadOnlyDictionary<string, DominioDeValores>? dominiosDinamicos = null) =>
-        ValidarComCausa(predicado, vocabularioFechado, dadosColetadosPeloProcesso, dominiosDinamicos).Resultado;
+        ResultadoDasRecusas(ConferirCondicoes(predicado, vocabularioFechado, dadosColetadosPeloProcesso, dominiosDinamicos));
 
     /// <summary>
     /// Como <see cref="Validar"/>, e diz também o que causa a recusa: o dado da condição recusada e,
@@ -55,37 +54,36 @@ public static class PredicadoDnfValidador
         IReadOnlySet<string>? dadosColetadosPeloProcesso = null,
         IReadOnlyDictionary<string, DominioDeValores>? dominiosDinamicos = null)
     {
-        ArgumentNullException.ThrowIfNull(predicado);
-        ArgumentNullException.ThrowIfNull(vocabularioFechado);
-
-        for (int c = 0; c < predicado.Clausulas.Count; c++)
-        {
-            (Result resultado, string? causa, TipoDeValorEsperado? tipoEsperado) = ValidarClausula(predicado.Clausulas[c], c, vocabularioFechado, dadosColetadosPeloProcesso, dominiosDinamicos);
-            if (resultado.IsFailure)
-            {
-                return (resultado, causa, tipoEsperado);
-            }
-        }
-
-        return (Result.Success(), null, null);
+        IReadOnlyList<RecusaDaCondicao> recusas = ConferirCondicoes(predicado, vocabularioFechado, dadosColetadosPeloProcesso, dominiosDinamicos);
+        RecusaDaCondicao? primeira = recusas.Count > 0 ? recusas[0] : null;
+        return primeira is null ? (Result.Success(), null, null)
+            : (ResultadoDasRecusas([primeira]), primeira.NaCondicao.Origem, primeira.TipoEsperado);
     }
 
-    private static (Result Resultado, string? Causa, TipoDeValorEsperado? TipoEsperado) ValidarClausula(
-        ClausulaDnf clausula, int c, IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario,
+    /// <summary>Confere cada condição em ordem, com a causa e o tipo esperado de cada recusa.</summary>
+    public static IReadOnlyList<RecusaDaCondicao> ConferirCondicoes(
+        PredicadoDnf predicado, IReadOnlyDictionary<string, DescritorDadoCandidato> vocabularioFechado,
+        IReadOnlySet<string>? dadosColetadosPeloProcesso = null, IReadOnlyDictionary<string, DominioDeValores>? dominiosDinamicos = null)
+    {
+        ArgumentNullException.ThrowIfNull(predicado);
+        ArgumentNullException.ThrowIfNull(vocabularioFechado);
+        return [.. predicado.Clausulas.SelectMany((clausula, clausulaIndice) => clausula.Condicoes
+            .Select((condicao, condicaoIndice) => ConferirCondicao(condicao, clausulaIndice, condicaoIndice, vocabularioFechado, dadosColetadosPeloProcesso, dominiosDinamicos))
+            .OfType<RecusaDaCondicao>())];
+    }
+
+    private static Result ResultadoDasRecusas(IReadOnlyList<RecusaDaCondicao> recusas) => recusas.Count == 0
+        ? Result.Success()
+        : Result.ValidationFailure([.. recusas.Select(static recusa => recusa.NaCondicao.NoCaminhoDoItem($"[{recusa.Clausula}][{recusa.Condicao}]"))]);
+
+    private static RecusaDaCondicao? ConferirCondicao(
+        CondicaoDnf condicao, int clausula, int indice, IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario,
         IReadOnlySet<string>? coletados, IReadOnlyDictionary<string, DominioDeValores>? dominios)
     {
-        for (int i = 0; i < clausula.Condicoes.Count; i++)
-        {
-            CondicaoDnf condicao = clausula.Condicoes[i];
-            (Result resultado, TipoDeValorEsperado? tipoEsperado) = ValidarCondicao(condicao, vocabulario, coletados, dominios);
-            if (resultado.IsFailure)
-            {
-                string campo = CampoDaRecusa(resultado.Error!.Code);
-                return (Result.ValidationFailure([new FieldError(campo, resultado.Error).NoCaminhoDe($"[{c}][{i}]")]), CausaDaRecusa(condicao, resultado.Error.Code), tipoEsperado);
-            }
-        }
-
-        return (Result.Success(), null, null);
+        (Result resultado, TipoDeValorEsperado? tipoEsperado) = ValidarCondicao(condicao, vocabulario, coletados, dominios);
+        if (resultado.Error is not { } erro) return null;
+        FieldError recusa = new(CampoDaRecusa(erro.Code), erro, CausaDaRecusa(condicao, erro.Code));
+        return new RecusaDaCondicao(clausula, indice, recusa, tipoEsperado);
     }
 
     private static string CampoDaRecusa(string codigo) => codigo switch
