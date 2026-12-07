@@ -103,10 +103,10 @@ public static class DefinirDadosColetadosCommandHandler
         CodigoDoFormulario codigo, DefinirDadosColetadosCommand command, ProcessoSeletivo processo, ColetaMesclada coleta, ColetaResolvida resolvida)
     {
         if (resolvida.Erros.Count == 0) return Gravar(codigo, command, processo, coleta, resolvida);
-        IReadOnlyList<FieldError> codigos = RegrasDaColeta.RecusasDosCodigosEnviados(processo.Declaracao(), codigo,
+        IReadOnlyList<FieldError> codigos = ConferenciaDaGravacaoComPartesRecusadas.RecusasDosCodigosEnviados(processo.Declaracao(), codigo,
             [.. (coleta.Itens ?? []).Select(ParaGrafo)], GravaGrupos(command, coleta) ? [.. coleta.Grupos.Select(ParaGrafo)] : null, resolvida.Catalogo);
         if (coleta.Itens is null) return Result.ValidationFailure([.. resolvida.Erros, .. codigos]);
-        IReadOnlyList<FieldError> citacoes = RegrasDaColeta.ConferirCitacoesDosItensAceitos(processo.Declaracao(), codigo,
+        IReadOnlyList<FieldError> citacoes = ConferenciaDaGravacaoComPartesRecusadas.ConferirCitacoesDosItensAceitos(processo.Declaracao(), codigo,
             resolvida.Dados, GruposAGravar(command, coleta, resolvida), resolvida.Catalogo, PosicoesDoPedido(command), resolvida.CodigosRecusados);
         return Result.ValidationFailure([.. resolvida.Erros, .. codigos, .. citacoes]);
     }

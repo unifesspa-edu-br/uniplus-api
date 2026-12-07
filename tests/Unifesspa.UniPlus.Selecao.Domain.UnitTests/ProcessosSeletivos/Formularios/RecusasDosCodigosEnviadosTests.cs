@@ -65,7 +65,7 @@ public sealed class RecusasDosCodigosEnviadosTests
     {
         FormularioProcesso formulario = LigacaoAoFormulario.FormularioNoPapel(PapelDoFormularioDeTeste.Inscricao);
         ConfiguracaoDeclarada configuracao = ApoioDaConferenciaDosFormularios.Configuracao([formulario], [], []);
-        return RegrasDaColeta.RecusasDosCodigosEnviados(configuracao, formulario.Codigo, itens, grupos, CatalogoDosDadosCitados.Vazio);
+        return ConferenciaDaGravacaoComPartesRecusadas.RecusasDosCodigosEnviados(configuracao, formulario.Codigo, itens, grupos, CatalogoDosDadosCitados.Vazio);
     }
 
     private static ItemDoGrafo Item(string codigo, int ordem) => new(codigo, ordem, null, []);

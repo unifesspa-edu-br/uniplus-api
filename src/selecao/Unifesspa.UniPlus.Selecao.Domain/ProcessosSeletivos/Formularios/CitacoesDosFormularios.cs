@@ -38,9 +38,16 @@ public static class CitacoesDosFormularios
     internal static int QuantidadeNoTeto(int itens, IEnumerable<GrupoColetado> grupos) =>
         FormaDoItem.QuantidadeNoTeto(itens, grupos.Select(static g => g.Subitens.Count));
 
+    internal static int QuantidadeNoTeto(int itens, IEnumerable<GrupoDoGrafo> grupos) =>
+        FormaDoItem.QuantidadeNoTeto(itens, grupos.Select(static g => g.Subitens.Count));
+
     /// <summary>Os itens e os grupos, na forma que a estrutura confere: o grupo ocupa uma posição na ordem dos itens.</summary>
     internal static IReadOnlyList<ItemEstrutura> ParaEstrutura(IEnumerable<DadoColetado> itens, IEnumerable<GrupoColetado> grupos) =>
         [.. itens.Select(static f => new ItemEstrutura(f.DadoCodigo, f.Ordem, f.PaginaCodigo)), .. grupos.Select(static g => g.ParaEstrutura())];
+
+    internal static IReadOnlyList<ItemEstrutura> ParaEstrutura(IEnumerable<ItemDoGrafo> itens, IEnumerable<GrupoDoGrafo> grupos) =>
+        [.. itens.Select(static i => new ItemEstrutura(i.DadoCodigo, i.Ordem, i.PaginaCodigo)),
+         .. grupos.Select(static g => new ItemEstrutura(g.Codigo, g.Ordem, g.PaginaCodigo))];
 
     /// <summary>
     /// A primeira regra de item ou condição de termo que cita dado que o formulário dela não
