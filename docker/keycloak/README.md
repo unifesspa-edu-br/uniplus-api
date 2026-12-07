@@ -232,6 +232,8 @@ docker compose -f docker/docker-compose.yml up -d openldap keycloak
 scripts/setup-keycloak-dev.sh
 ```
 
+As pessoas são identificadas pelo `uid` do LDAP. O preparo confere cada conta e falha informando os usuários que não sincronizaram; se não conseguir identificá-los, consulte `docker compose logs keycloak`.
+
 Resultado: 10 users sintéticos importados no realm, 7 com CPF de 11 dígitos + 3 com CPF de 10 dígitos (simulando bug do LDAP institucional).
 
 Detalhes em [`../ldap/README.md`](../ldap/README.md) — origem dos dados, como regenerar, atributo `employeeNumber` no lugar de `brPersonCPF`, credenciais.

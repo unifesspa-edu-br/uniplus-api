@@ -104,6 +104,7 @@ LDAP_BIND_CREDENTIAL="${LDAP_BIND_CREDENTIAL:-admin}"
 LDAP_USERS_DN="${LDAP_USERS_DN:-ou=Users,$LDAP_BASE_DN}"
 
 readonly LDAP_PROVIDER_NAME="ldap-local-sintetico"
+readonly LDAP_PERSON_ATTRIBUTE="uid"
 
 # Diretório onde vivem os scripts auxiliares chamados como subprocesso
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -611,7 +612,7 @@ ensure_personas() {
     ok "$total personas provisionadas (senha=$TEST_PASSWORD, não-temporária)"
 }
 
-# ---- Etapa 5 — User Federation LDAP (dev local somente) --------------------
+# ---- Etapa 6 — User Federation LDAP (dev local somente) --------------------
 #
 # A federation 'ldap-local-sintetico' é dev-only — em HML institucional o
 # LDAP é configurado de outra forma e este passo é skipado.
@@ -632,6 +633,7 @@ build_ldap_provider_body() {
         --arg bindDn "$LDAP_BIND_DN" \
         --arg bindCredential "$LDAP_BIND_CREDENTIAL" \
         --arg usersDn "$LDAP_USERS_DN" \
+        --arg personAttribute "$LDAP_PERSON_ATTRIBUTE" \
         '{
             name: $name,
             providerId: "ldap",
@@ -649,9 +651,9 @@ build_ldap_provider_body() {
                 bindCredential: [$bindCredential],
                 usersDn: [$usersDn],
                 userObjectClasses: ["inetOrgPerson, organizationalPerson, person"],
-                rdnLDAPAttribute: ["uid"],
-                uuidLDAPAttribute: ["entryUUID"],
-                usernameLDAPAttribute: ["uid"],
+                rdnLDAPAttribute: [$personAttribute],
+                uuidLDAPAttribute: [$personAttribute],
+                usernameLDAPAttribute: [$personAttribute],
                 searchScope: ["1"],
                 useTruststoreSpi: ["ldapsOnly"],
                 connectionPooling: ["true"],
@@ -665,28 +667,47 @@ build_ldap_provider_body() {
 }
 
 upsert_ldap_provider() {
-    local body existing_id current merged location ldap_id realm_internal_id body_with_parent
-    body=$(build_ldap_provider_body)
+    local body existing_id current merged location ldap_id realm_internal_id body_with_parent response
+    body=$(build_ldap_provider_body) || fail "Não foi possível montar a configuração LDAP. Confira os parâmetros e tente novamente."
 
-    existing_id=$(auth "$API/components?type=org.keycloak.storage.UserStorageProvider&name=$LDAP_PROVIDER_NAME" \
-        | jq -r '.[0].id // empty')
+    response=$(auth "$API/components?type=org.keycloak.storage.UserStorageProvider&name=$LDAP_PROVIDER_NAME") ||
+        fail "Não foi possível buscar a federação LDAP. Verifique o Keycloak e tente novamente."
+    existing_id=$(jq -er 'if type == "array" and all(.[]; (.id | type == "string" and length > 0)) then .[0].id // "" else error("resposta inválida") end' <<<"$response") ||
+        fail "Não foi possível interpretar a busca da federação LDAP. Verifique a resposta do Keycloak e tente novamente."
 
     if [ -n "$existing_id" ]; then
-        current=$(auth "$API/components/$existing_id")
-        merged=$(echo "$current" | jq --argjson new "$body" '.config = $new.config')
-        auth_json -X PUT "$API/components/$existing_id" -d "$merged" >/dev/null
+        current=$(auth "$API/components/$existing_id") ||
+            fail "Não foi possível ler a federação LDAP existente. Verifique o Keycloak e tente novamente."
+        jq -e 'type == "object" and (.config | type == "object")' <<<"$current" >/dev/null ||
+            fail "A configuração da federação LDAP é inválida. Verifique o Keycloak e tente novamente."
+        if ! jq -e --arg attribute "$LDAP_PERSON_ATTRIBUTE" \
+            '.config.uuidLDAPAttribute == [$attribute]' <<<"$current" >/dev/null; then
+            if ! auth -X POST "$API/user-storage/$existing_id/remove-imported-users" >/dev/null; then
+                fail "Não foi possível remover as contas importadas pela federação LDAP. Verifique o Keycloak e tente novamente."
+            fi
+        fi
+        merged=$(jq --argjson new "$body" '.config = $new.config' <<<"$current") ||
+            fail "Não foi possível preparar a atualização LDAP. Confira a configuração e tente novamente."
+        auth_json -X PUT "$API/components/$existing_id" -d "$merged" >/dev/null ||
+            fail "Não foi possível atualizar a federação LDAP. Verifique o Keycloak e tente novamente."
         ok "User Federation '$LDAP_PROVIDER_NAME' atualizado"
         printf '%s' "$existing_id"
         return
     fi
 
-    realm_internal_id=$(auth "$API/" | jq -r '.id')
-    body_with_parent=$(echo "$body" | jq --arg pid "$realm_internal_id" '. + {parentId: $pid}')
-    location=$(curl -sf -D - -o /dev/null -H "Authorization: Bearer $ADMIN_TOKEN" \
+    response=$(auth "$API/") || fail "Não foi possível ler o realm para criar a federação LDAP. Verifique o Keycloak e tente novamente."
+    realm_internal_id=$(jq -er '.id | select(type == "string" and length > 0)' <<<"$response") ||
+        fail "O realm não retornou um id válido. Verifique o Keycloak e tente novamente."
+    body_with_parent=$(jq --arg pid "$realm_internal_id" '. + {parentId: $pid}' <<<"$body") ||
+        fail "Não foi possível preparar a criação da federação LDAP. Confira a configuração e tente novamente."
+    response=$(curl -sf -D - -o /dev/null -H "Authorization: Bearer $ADMIN_TOKEN" \
         -H "Content-Type: application/json" \
-        -X POST "$API/components" -d "$body_with_parent" \
-        | grep -i '^location:' | tr -d '\r' | awk '{print $2}')
+        -X POST "$API/components" -d "$body_with_parent") ||
+        fail "Não foi possível criar a federação LDAP. Verifique o Keycloak e tente novamente."
+    location=$(awk 'tolower($1) == "location:" { sub(/\r$/, "", $2); print $2; exit }' <<<"$response")
     ldap_id="${location##*/}"
+    [ -n "$location" ] && [ -n "$ldap_id" ] ||
+        fail "A criação da federação LDAP não retornou um id. Confira a federação no Keycloak antes de tentar novamente."
     ok "User Federation '$LDAP_PROVIDER_NAME' criado (id=$ldap_id)"
     printf '%s' "$ldap_id"
 }
@@ -777,18 +798,71 @@ configure_ldap_mappers() {
     }'
 }
 
-trigger_initial_sync() {
-    local ldap_id="$1"
-    local result
-    result=$(curl -sf -X POST -H "Authorization: Bearer $ADMIN_TOKEN" \
-        "$API/user-storage/$ldap_id/sync?action=triggerFullSync")
-    ok "sync inicial: $(echo "$result" | jq -c '.')"
+read_ldap_usernames() {
+    local ldif="$SCRIPT_DIR/../docker/ldap/bootstrap/01-users.ldif" usernames
+
+    [ -f "$ldif" ] || fail "Arquivo LDAP não encontrado: $ldif. Restaure o arquivo e tente novamente."
+    usernames=$(awk -v attribute="$LDAP_PERSON_ATTRIBUTE" '$1 == attribute ":" { print $2 }' "$ldif") ||
+        fail "Não foi possível ler as pessoas em $ldif. Confira o arquivo e suas permissões e tente novamente."
+    [ -n "$usernames" ] || fail "Nenhum $LDAP_PERSON_ATTRIBUTE encontrado em $ldif. Confira o arquivo e tente novamente."
+    printf '%s\n' "$usernames"
+}
+
+request_initial_ldap_sync() {
+    local ldap_id="$1"; shift
+    local result failed
+    if ! result=$(auth -X POST "$API/user-storage/$ldap_id/sync?action=triggerFullSync"); then
+        fail "Não foi possível executar a sincronização LDAP. Sincronização não confirmada para: $*. Verifique o Keycloak e o LDAP e tente novamente."
+    fi
+    if ! failed=$(jq -er 'if type == "object" and (.failed | type == "number") then .failed else empty end' <<<"$result"); then
+        fail "A sincronização LDAP retornou uma resposta sem o número de falhas. Sincronização não confirmada para: $*. Verifique o Keycloak e tente novamente."
+    fi
+    printf '%s\n' "$result"
+}
+
+verify_ldap_users_synced() {
+    local ldap_id="$1" failed="$2"; shift 2
+    local username users
+    local -a unsynced_usernames=()
+    for username in "$@"; do
+        if ! users=$(auth "$API/users?username=$username&exact=true") ||
+            ! jq -e --arg username "$username" --arg ldap_id "$ldap_id" \
+                'type == "array" and any(.[]; .username == $username and .federationLink == $ldap_id and .attributes.LDAP_ID[0] == $username)' \
+                <<<"$users" >/dev/null 2>&1; then
+            unsynced_usernames+=("$username")
+        fi
+    done
+
+    if [ "${#unsynced_usernames[@]}" -gt 0 ]; then
+        fail "Não foi possível confirmar a sincronização LDAP de: ${unsynced_usernames[*]}. O Keycloak informou $failed falha(s); o registro dele (docker compose logs keycloak) traz um aviso com o nome de usuário de cada uma. Corrija e tente novamente."
+    fi
+    if jq -en --argjson failed "$failed" '$failed > 0' >/dev/null; then
+        fail "A sincronização LDAP informou $failed falha(s), mas não foi possível identificá-las por aqui. O registro do Keycloak (docker compose logs keycloak) traz um aviso com o nome de usuário de cada uma."
+    fi
+}
+
+sync_and_verify_ldap_users() {
+    local ldap_id="$1" result failed usernames_text
+    local -a usernames=()
+
+    usernames_text=$(read_ldap_usernames)
+    mapfile -t usernames <<<"$usernames_text"
+    obtain_admin_token
+    result=$(request_initial_ldap_sync "$ldap_id" "${usernames[@]}")
+    failed=$(jq -r '.failed' <<<"$result")
+    verify_ldap_users_synced "$ldap_id" "$failed" "${usernames[@]}"
+    ok "sync inicial: $(jq -c '.' <<<"$result")"
 }
 
 configure_ldap_federation_if_available() {
     log "Configurando User Federation LDAP (openldap sintético) — se openldap estiver no ar"
 
     if ! is_local_ldap_reachable; then
+        if [ "${AMBIENTE_LOCAL_DOCKER:-false}" = "true" ]; then
+            local usernames_text
+            usernames_text=$(read_ldap_usernames)
+            fail "openldap local não acessível. Sincronização não confirmada para: ${usernames_text//$'\n'/ }. Verifique o serviço openldap e tente novamente."
+        fi
         warn "openldap local não acessível — User Federation LDAP não foi configurado."
         warn "Em dev: docker compose -f docker/docker-compose.yml up -d openldap"
         warn "Em HML/PROD: este passo é intencionalmente skipado."
@@ -798,10 +872,10 @@ configure_ldap_federation_if_available() {
     local ldap_id
     ldap_id=$(upsert_ldap_provider)
     configure_ldap_mappers "$ldap_id"
-    trigger_initial_sync "$ldap_id"
+    sync_and_verify_ldap_users "$ldap_id"
 }
 
-# ---- Etapa 6 — Flow first-broker-login com matching por CPF ----------------
+# ---- Etapa 7 — Flow first-broker-login com matching por CPF ----------------
 #
 # Delegado para scripts/setup-cpf-matcher-flow.sh — script standalone
 # reutilizável em DEV/HML/PRD. Repassamos as credenciais e o realm via env.
@@ -812,7 +886,7 @@ configure_first_broker_login_with_cpf() {
         "$SCRIPT_DIR/setup-cpf-matcher-flow.sh"
 }
 
-# ---- Etapa 7 — IdP mock gov.br (DEV only) ----------------------------------
+# ---- Etapa 8 — IdP mock gov.br (DEV only) ----------------------------------
 #
 # Em DEV o "Login gov.br" efetivo é o realm fake `govbr-mock`, criado pelo
 # script setup-govbr-mock.sh — passa as mesmas credenciais admin via env. O
@@ -835,7 +909,7 @@ configure_govbr_mock_idp() {
         "$SCRIPT_DIR/setup-govbr-mock.sh"
 }
 
-# ---- Etapa 8 — Hint de smoke test ------------------------------------------
+# ---- Etapa 9 — Hint de smoke test ------------------------------------------
 
 print_smoke_test_hint() {
     # Endereços que o host alcança: dentro do compose, KC_URL é http://keycloak:8080 e só resolve na rede do compose.
