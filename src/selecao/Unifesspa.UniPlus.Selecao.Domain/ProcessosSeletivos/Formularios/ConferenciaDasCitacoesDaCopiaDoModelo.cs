@@ -15,9 +15,7 @@ public static class ConferenciaDasCitacoesDaCopiaDoModelo
         ArgumentNullException.ThrowIfNull(copia);
         ArgumentNullException.ThrowIfNull(dadosRecusados);
         if (configuracao.Coleta.FormularioDe(copia.Formulario) is not { } existente) return new([], []);
-        Result<FormularioProcesso> novo = FormularioProcesso.Criar(existente.Declarado, configuracao.CronogramaLido(), copia.Conteudo.Titulo, copia.Conteudo.Paginas, copia.Origem);
-        if (novo.IsFailure) return new(novo.Errors, []);
-        ConferenciaDaCopia conferencia = AplicacaoDeModeloDeFormulario.Conferir(configuracao, copia, novo.Value!, existente, enviada, dadosRecusados);
+        ConferenciaDaCopia conferencia = AplicacaoDeModeloDeFormulario.ConferirProposta(configuracao, copia, existente, enviada, dadosRecusados, out _);
         return new(conferencia.Erros, conferencia.Citacoes);
     }
 }

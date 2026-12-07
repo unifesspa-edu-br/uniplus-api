@@ -18,6 +18,38 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioFormulario
 public sealed class AplicacaoDeModeloComCodigoRepetidoTests
 {
     [Fact]
+    public void Aplicar_PaginasComCodigoEOrdemRepetidos_RetornaRecusasSemExcecao()
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        CopiaDeModeloDeFormulario copia = Copia();
+        PaginaDoFormulario pagina = copia.Conteudo.Paginas[0];
+        Result resultado = processo.AplicarModeloDeFormulario(copia with { Conteudo = copia.Conteudo with { Paginas = [pagina, pagina.ComOrdem(pagina.Ordem)] } });
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
+            (EstruturaFormularioErrorCodes.PaginaCodigoDuplicado, "paginas[1].codigo"),
+            (EstruturaFormularioErrorCodes.PaginaOrdemDuplicada, "paginas[1].ordem"),
+            (EstruturaFormularioErrorCodes.BlocoExigidoAusente, "paginas"));
+    }
+
+    [Fact]
+    public void Aplicar_PaginaRepetidaECitacaoDeIntegracao_RetornaAmbas()
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        CopiaDeModeloDeFormulario copia = Copia(Item("A", 0, "EXTERNO"));
+        PaginaDoFormulario pagina = copia.Conteudo.Paginas[0];
+        copia = copia with
+        {
+            Conteudo = copia.Conteudo with { Paginas = [pagina, pagina.ComOrdem(1)] },
+            CatalogoDosDados = copia.CatalogoDosDados with { DadosDeIntegracao = ["EXTERNO"] }
+        };
+        Result resultado = processo.AplicarModeloDeFormulario(copia);
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
+            (EstruturaFormularioErrorCodes.PaginaCodigoDuplicado, "paginas[1].codigo"),
+            (EstruturaFormularioErrorCodes.BlocoExigidoAusente, "paginas"), (EstruturaFormularioErrorCodes.ItemForaDeSecao, "itens[0].paginaCodigo"),
+            (GrafoFormularioErrorCodes.CitaDadoDeIntegracao, null));
+        copia.Conteudo.Itens[0].FormularioId.Should().BeNull();
+    }
+
+    [Fact]
     public void Aplicar_ItensRepetidosECitacaoIndependente_RecusaAmbos()
     {
         ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;

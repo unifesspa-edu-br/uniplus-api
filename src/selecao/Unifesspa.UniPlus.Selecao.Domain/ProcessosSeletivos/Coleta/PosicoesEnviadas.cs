@@ -7,8 +7,6 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
-public sealed record PaginaEnviada(string Codigo, int Indice);
-
 public sealed record OcorrenciaEnviada(string Codigo, int? Ordem, int Indice);
 
 public sealed record PosicoesEnviadas
@@ -16,10 +14,10 @@ public sealed record PosicoesEnviadas
     internal PosicoesEnviadas(
         IReadOnlyList<OcorrenciaEnviada> itens, IReadOnlyList<OcorrenciaEnviada> grupos,
         IReadOnlyList<IReadOnlyList<OcorrenciaEnviada>> subitensPorPosicao,
-        IReadOnlyList<PaginaEnviada> paginas, IReadOnlyList<int> termos) : this(itens, grupos, subitensPorPosicao, paginas, termos, new HashSet<string>(StringComparer.Ordinal)) { }
+        IReadOnlyList<OcorrenciaEnviada> paginas, IReadOnlyList<int> termos) : this(itens, grupos, subitensPorPosicao, paginas, termos, new HashSet<string>(StringComparer.Ordinal)) { }
 
     private PosicoesEnviadas(IReadOnlyList<OcorrenciaEnviada> itens, IReadOnlyList<OcorrenciaEnviada> grupos,
-        IReadOnlyList<IReadOnlyList<OcorrenciaEnviada>> subitensPorPosicao, IReadOnlyList<PaginaEnviada> paginas,
+        IReadOnlyList<IReadOnlyList<OcorrenciaEnviada>> subitensPorPosicao, IReadOnlyList<OcorrenciaEnviada> paginas,
         IReadOnlyList<int> termos, IReadOnlySet<string> naoMontadas)
     {
         ArgumentNullException.ThrowIfNull(itens);
@@ -40,7 +38,7 @@ public sealed record PosicoesEnviadas
 
     internal static PosicoesEnviadas Nenhuma => new([], [], [], [], []);
 
-    public static PosicoesEnviadas DasPaginasEnviadas(IReadOnlyList<PaginaEnviada> paginas, IReadOnlySet<string> naoMontadas) =>
+    public static PosicoesEnviadas DasPaginasEnviadas(IReadOnlyList<OcorrenciaEnviada> paginas, IReadOnlySet<string> naoMontadas) =>
         new([], [], [], paginas, [], naoMontadas);
 
     internal IReadOnlySet<string> CodigosDasPaginasNaoMontadas { get; }
@@ -52,7 +50,7 @@ public sealed record PosicoesEnviadas
     internal IReadOnlyList<OcorrenciaEnviada> Itens { get; }
     internal IReadOnlyList<OcorrenciaEnviada> Grupos { get; }
     internal IReadOnlyList<IReadOnlyList<OcorrenciaEnviada>> SubitensPorPosicao { get; }
-    internal IReadOnlyList<PaginaEnviada> Paginas { get; }
+    internal IReadOnlyList<OcorrenciaEnviada> Paginas { get; }
     internal IReadOnlyList<int> Termos { get; }
 
     internal string? CaminhoEnviado(ColetaDoFormulario coleta, RegraDoFormulario regra)
@@ -99,14 +97,8 @@ public sealed record PosicoesEnviadas
         return traduzido is null ? null : $"grupos[{posicao}].{traduzido}";
     }
 
-    private string? TraduzirPagina(string caminho, int fim, ColetaDoFormulario coleta, int indice)
-    {
-        if (indice >= coleta.Secoes.Count) return null;
-        string codigo = coleta.Secoes[indice].Codigo;
-        int ocorrencia = coleta.Secoes.Take(indice).Count(p => p.Codigo == codigo);
-        int posicao = Paginas.Where(p => p.Codigo == codigo).Skip(ocorrencia).Select(p => p.Indice).DefaultIfEmpty(-1).First();
-        return posicao < 0 ? null : $"paginas[{posicao}]{caminho[fim..]}";
-    }
+    private string? TraduzirPagina(string caminho, int fim, ColetaDoFormulario coleta, int indice) =>
+        Traduzir(caminho, fim, "paginas", coleta.Secoes.Select(static p => (p.Codigo, (int?)p.Ordem)).ToArray(), Paginas, indice);
 
     private static string? Traduzir(string caminho, int fim, string parte, (string Codigo, int? Ordem)[] declarados, IReadOnlyList<OcorrenciaEnviada> enviados, int indice)
     {

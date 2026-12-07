@@ -25,7 +25,7 @@ using static Unifesspa.UniPlus.Testes.Compartilhado.AjustesDoFormularioDeTeste;
 internal static class FormularioDeTeste
 {
     private static PosicoesEnviadas PosicoesDasPaginas(IEnumerable<PaginaDoFormulario> paginas) =>
-        PosicoesEnviadas.DasPaginasEnviadas([.. paginas.Select(static (pagina, indice) => new PaginaEnviada(pagina.Codigo, indice))], new HashSet<string>());
+        PosicoesEnviadas.DasPaginasEnviadas([.. paginas.Select(static (pagina, indice) => new OcorrenciaEnviada(pagina.Codigo, pagina.Ordem, indice))], new HashSet<string>());
 
     internal static PosicoesEnviadas PosicoesDosTermos(IEnumerable<TermoExigidoFormulario> termos) =>
         PosicoesEnviadas.DosTermosEnviados([.. termos.Select(static termo => termo.Declarado)]);

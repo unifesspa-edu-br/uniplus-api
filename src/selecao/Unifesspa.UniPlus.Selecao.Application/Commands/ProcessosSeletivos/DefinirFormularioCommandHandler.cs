@@ -153,7 +153,7 @@ public static class DefinirFormularioCommandHandler
 
     private static PosicoesEnviadas Posicoes(IReadOnlyList<PaginaDoFormularioInput?> entradas, IReadOnlyList<PaginaDoFormulario?> lidas) =>
         PosicoesEnviadas.DasPaginasEnviadas(
-            [.. entradas.Select((_, i) => (pagina: lidas[i], i)).Where(static x => x.pagina is not null).Select(static x => new PaginaEnviada(x.pagina!.Codigo, x.i))],
+            [.. entradas.Select((_, i) => (pagina: lidas[i], i)).Where(static x => x.pagina is not null).Select(static x => new OcorrenciaEnviada(x.pagina!.Codigo, x.pagina.Ordem, x.i))],
             new HashSet<string>(entradas.Select((entrada, i) => (entrada, i)).Where(x => x.entrada?.Codigo is not null && lidas[x.i] is null).Select(static x => x.entrada!.Codigo), StringComparer.Ordinal));
 
     /// <summary>As páginas lidas pela forma, as recusas da seção dos dados básicos e se o formulário nasce com os itens dela.</summary>
