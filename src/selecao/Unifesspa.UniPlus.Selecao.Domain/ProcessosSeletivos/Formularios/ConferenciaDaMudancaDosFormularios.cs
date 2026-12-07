@@ -71,7 +71,7 @@ internal static class ConferenciaDaMudancaDosFormularios
     private static IEnumerable<(int? Posicao, FieldError Recusa)> CitacoesNaoDeclaradas(
         ConhecimentoDosDados conhecimento, ColetaDoFormulario coleta, GravacaoNoFormulario gravacao)
     {
-        (int PosicaoEnviada, RegraDoFormulario Regra)[] regras = gravacao.RegrasNaoDeclaradas.Select(termo => (termo.PosicaoEnviada, Regra: RegrasDoFormularioDaConfiguracao.DaRegraNaoDeclarada(termo, coleta))).ToArray();
+        (int PosicaoEnviada, RegraDoFormulario Regra)[] regras = gravacao.RegrasNaoDeclaradas.Select(regra => (regra.PosicaoEnviada, Regra: RegrasDoFormularioDaConfiguracao.DaRegraNaoDeclarada(regra, coleta))).ToArray();
         return ConferenciaDasRegrasDosFormularios.DasRegrasForaDaConfiguracao(conhecimento, coleta, gravacao.Momento, [.. regras.Select(par => par.Regra)])
             .Where(par => !NaoSeJulga(par.Recusa, gravacao, conhecimento.Catalogo.DependenciasDosDerivados))
             .Select(par => ((int?)regras.First(item => ReferenceEquals(item.Regra, par.Regra)).PosicaoEnviada, par.Recusa));

@@ -24,6 +24,8 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Leitu
 /// </summary>
 public sealed class GatilhoDaExigenciaNaOrdemEscritaTests
 {
+    private static readonly IReadOnlySet<string> NenhumDado = new HashSet<string>(StringComparer.Ordinal);
+
     private static readonly JsonElement Um = JsonSerializer.SerializeToElement(1);
 
     private static readonly CatalogoDosDadosCitados DadoDeResidenciaSoNoResultado =
@@ -37,7 +39,7 @@ public sealed class GatilhoDaExigenciaNaOrdemEscritaTests
     private static string?[] Ponteiros(ConfiguracaoDeclarada configuracao)
     {
         ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(configuracao, DadoDeResidenciaSoNoResultado);
-        IReadOnlyList<FieldError> recusas = ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, GatilhoDaExigencia.DaConfiguracao(configuracao));
+        IReadOnlyList<FieldError> recusas = ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, GatilhoDaExigencia.DaConfiguracao(configuracao), NenhumDado);
 
         return [.. PonteiroNoDocumento.Converter(recusas, configuracao.Origem).Select(static recusa => recusa.Field)];
     }

@@ -22,6 +22,8 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
 /// </summary>
 public sealed class ConferenciaDaRepeticaoPorGrupoTests
 {
+    private static readonly IReadOnlySet<string> NenhumDado = new HashSet<string>(StringComparer.Ordinal);
+
     private const string Campo = ".grupoDoFormularioParaRepeticao";
     private const string DadoDaBanca = "resultado_da_banca";
     private const string OutroDadoDaBanca = "parecer_da_banca";
@@ -136,7 +138,7 @@ public sealed class ConferenciaDaRepeticaoPorGrupoTests
 
         IReadOnlyList<FieldError> doGatilho = ConferenciaDosGatilhosDasExigencias.Conferir(
             conhecimento, [new GatilhoDaExigencia(
-                0, _daInscricao.Codigo, _inscricao.Id, [CondicaoGatilho.Criar(0, DadoDaBanca, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!], "avaliados")]);
+                0, _daInscricao.Codigo, _inscricao.Id, [CondicaoGatilho.Criar(0, DadoDaBanca, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!], "avaliados")], NenhumDado);
         IReadOnlyList<FieldError> doGrupo = ConferenciaDaRepeticaoPorGrupo.Conferir(conhecimento, [NaInscricao(0, "avaliados")]);
 
         Causas([.. doGatilho, .. doGrupo]).Should().Equal(

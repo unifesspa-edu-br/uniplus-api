@@ -21,6 +21,8 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
 /// </summary>
 public sealed class ConferenciaDosGatilhosDasExigenciasTests
 {
+    private static readonly IReadOnlySet<string> NenhumDado = new HashSet<string>(StringComparer.Ordinal);
+
     private readonly FaseCronograma _isencao = FaseDeTeste.Criar(1, "ISENCAO", coletaSolicitacaoIsencao: true);
     private readonly FaseCronograma _inscricao = FaseDeTeste.Criar(2, "INSCRICAO", coletaInscricao: true);
     private readonly FaseCronograma _habilitacao = FaseDeTeste.Criar(5, "HABILITACAO");
@@ -47,7 +49,7 @@ public sealed class ConferenciaDosGatilhosDasExigenciasTests
         ConhecimentoDosDados conhecimento = Conhecimento(
             SemCatalogo(), ColetaDeTeste.Coleta(inscricao, "origem_escolar"), ColetaDeTeste.Coleta(habilitacao, "carteira"));
 
-        ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(habilitacao, _habilitacao, "origem_escolar")]).Should().BeEmpty();
+        ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(habilitacao, _habilitacao, "origem_escolar")], NenhumDado).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A exigência entregue por formulário facultativo cita o dado do próprio formulário")]
@@ -56,7 +58,7 @@ public sealed class ConferenciaDosGatilhosDasExigenciasTests
         FormularioDeclarado pedido = ColetaDeTeste.Facultativo("PEDIDO", _isencao);
         ConhecimentoDosDados conhecimento = Conhecimento(SemCatalogo(), ColetaDeTeste.Coleta(pedido, "fundamento_da_isencao"));
 
-        ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(pedido, _isencao, "fundamento_da_isencao")]).Should().BeEmpty();
+        ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(pedido, _isencao, "fundamento_da_isencao")], NenhumDado).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "O dado só de formulário facultativo não é citado por exigência de outro formulário")]
@@ -68,7 +70,7 @@ public sealed class ConferenciaDosGatilhosDasExigenciasTests
             SemCatalogo(), ColetaDeTeste.Coleta(pedido, "fundamento_da_isencao"), ColetaDeTeste.Coleta(habilitacao, "carteira"));
 
         IReadOnlyList<FieldError> recusas = ConferenciaDosGatilhosDasExigencias.Conferir(
-            conhecimento, [Gatilho(habilitacao, _habilitacao, "fundamento_da_isencao")]);
+            conhecimento, [Gatilho(habilitacao, _habilitacao, "fundamento_da_isencao")], NenhumDado);
 
         recusas.Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.DadoDeFormularioNaoAlcancado);
     }
@@ -81,7 +83,7 @@ public sealed class ConferenciaDosGatilhosDasExigenciasTests
             new CatalogoDosDadosCitados(new Dictionary<string, string> { ["origem_escolar"] = "HABILITACAO" }, [], new Dictionary<string, IReadOnlyCollection<string>>()),
             ColetaDeTeste.Coleta(inscricao, "origem_escolar"));
 
-        ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(inscricao, _inscricao, "origem_escolar")])
+        ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(inscricao, _inscricao, "origem_escolar")], NenhumDado)
             .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
     }
 
@@ -93,7 +95,7 @@ public sealed class ConferenciaDosGatilhosDasExigenciasTests
             new CatalogoDosDadosCitados(new Dictionary<string, string> { ["origem_escolar"] = "OUTRA" }, [], new Dictionary<string, IReadOnlyCollection<string>>()),
             ColetaDeTeste.Coleta(inscricao, "origem_escolar"));
 
-        ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(inscricao, _inscricao, "origem_escolar")])
+        ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(inscricao, _inscricao, "origem_escolar")], NenhumDado)
             .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.PontoResolucaoForaDoCronograma);
     }
 
@@ -103,7 +105,7 @@ public sealed class ConferenciaDosGatilhosDasExigenciasTests
         FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
         ConhecimentoDosDados conhecimento = Conhecimento(SemCatalogo(), ColetaDeTeste.Coleta(inscricao, "origem_escolar"));
 
-        ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(inscricao, _inscricao, "dado_desconhecido")])
+        ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(inscricao, _inscricao, "dado_desconhecido")], NenhumDado)
             .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.DadoNaoColetadoPeloProcesso);
     }
 
@@ -115,7 +117,7 @@ public sealed class ConferenciaDosGatilhosDasExigenciasTests
             new CatalogoDosDadosCitados(new Dictionary<string, string>(), [], new Dictionary<string, IReadOnlyCollection<string>> { ["idade"] = ["dado_desconhecido"] }),
             ColetaDeTeste.Coleta(inscricao, "origem_escolar"));
 
-        ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(inscricao, _inscricao, "idade")])
+        ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(inscricao, _inscricao, "idade")], NenhumDado)
             .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.DadoDeFormularioNaoAlcancado);
     }
 
@@ -126,7 +128,7 @@ public sealed class ConferenciaDosGatilhosDasExigenciasTests
         ConhecimentoDosDados conhecimento = Conhecimento(SemCatalogo(), ColetaDeTeste.Coleta(inscricao, "origem_escolar"));
 
         FieldError recusa = ConferenciaDosGatilhosDasExigencias
-            .Conferir(conhecimento, [Gatilho(0, inscricao, _inscricao, "origem_escolar"), Gatilho(1, inscricao, _inscricao, "dado_desconhecido")]).Single();
+            .Conferir(conhecimento, [Gatilho(0, inscricao, _inscricao, "origem_escolar"), Gatilho(1, inscricao, _inscricao, "dado_desconhecido")], NenhumDado).Single();
 
         recusa.Field.Should().Be("documentosExigidos.exigencias[1].condicoes[0][0].codigoDoDado");
         recusa.Origem.Should().Be("dado_desconhecido");
@@ -141,7 +143,7 @@ public sealed class ConferenciaDosGatilhosDasExigenciasTests
         GatilhoDaExigencia segunda = new(
             1, inscricao.Codigo, _inscricao.Id, [Condicao(0, "origem_escolar"), Condicao(0, "IDADE_DO_CANDIDATO"), Condicao(1, "origem_escolar")]);
 
-        FieldError recusa = ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(0, inscricao, _inscricao, "origem_escolar"), segunda]).Single();
+        FieldError recusa = ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(0, inscricao, _inscricao, "origem_escolar"), segunda], NenhumDado).Single();
 
         recusa.Field.Should().Be("documentosExigidos.exigencias[1].condicoes[0][1].codigoDoDado").And.NotContain("IDADE_DO_CANDIDATO");
         recusa.Origem.Should().Be("IDADE_DO_CANDIDATO");
@@ -160,7 +162,7 @@ public sealed class ConferenciaDosGatilhosDasExigenciasTests
         ConhecimentoDosDados conhecimento = Conhecimento(SemCatalogo(), ColetaDeTeste.Coleta(inscricao, "origem_escolar")) with { Origem = origem };
         GatilhoDaExigencia primeira = new(0, inscricao.Codigo, _inscricao.Id, [Condicao(0, "dado_desconhecido"), Condicao(1, "dado_desconhecido")]);
 
-        ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(1, inscricao, _inscricao, "dado_desconhecido"), primeira])
+        ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(1, inscricao, _inscricao, "dado_desconhecido"), primeira], NenhumDado)
             .Select(static recusa => recusa.Field).Should().Equal(
                 "documentosExigidos.exigencias[1].condicoes[0][0].codigoDoDado",
                 "documentosExigidos.exigencias[0].condicoes[0][0].codigoDoDado",
@@ -174,12 +176,12 @@ public sealed class ConferenciaDosGatilhosDasExigenciasTests
         ConhecimentoDosDados conhecimento = Conhecimento(SemCatalogo(), ColetaDeTeste.ColetaComGrupo(inscricao, "dependentes", "nome_do_dependente"));
 
         ConferenciaDosGatilhosDasExigencias.Conferir(
-            conhecimento, [new GatilhoDaExigencia(0, inscricao.Codigo, _inscricao.Id, [Condicao(0, "nome_do_dependente")], "dependentes")]).Should().BeEmpty();
+            conhecimento, [new GatilhoDaExigencia(0, inscricao.Codigo, _inscricao.Id, [Condicao(0, "nome_do_dependente")], "dependentes")], NenhumDado).Should().BeEmpty();
         ConferenciaDosGatilhosDasExigencias.Conferir(
-            conhecimento, [new GatilhoDaExigencia(0, inscricao.Codigo, _inscricao.Id, [Condicao(0, "nome_do_dependente")])])
+            conhecimento, [new GatilhoDaExigencia(0, inscricao.Codigo, _inscricao.Id, [Condicao(0, "nome_do_dependente")])], NenhumDado)
             .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.DadoDeMembroForaDaRepeticao);
         ConferenciaDosGatilhosDasExigencias.Conferir(
-            conhecimento, [new GatilhoDaExigencia(0, inscricao.Codigo, _inscricao.Id, [Condicao(0, "nome_do_dependente")], "outro_grupo")])
+            conhecimento, [new GatilhoDaExigencia(0, inscricao.Codigo, _inscricao.Id, [Condicao(0, "nome_do_dependente")], "outro_grupo")], NenhumDado)
             .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.DadoDeMembroForaDaRepeticao);
     }
 
@@ -190,6 +192,6 @@ public sealed class ConferenciaDosGatilhosDasExigenciasTests
         FormularioDeclarado inexistente = ColetaDeTeste.Obrigatorio("INEXISTENTE", _habilitacao);
         ConhecimentoDosDados conhecimento = Conhecimento(SemCatalogo(), ColetaDeTeste.Coleta(inscricao, "origem_escolar"));
 
-        ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(inexistente, _habilitacao, "dado_desconhecido")]).Should().BeEmpty();
+        ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(inexistente, _habilitacao, "dado_desconhecido")], NenhumDado).Should().BeEmpty();
     }
 }

@@ -17,9 +17,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 /// </summary>
 public static class ConferenciaDosGatilhosDasExigencias
 {
-    public static IReadOnlyList<FieldError> Conferir(ConhecimentoDosDados conhecimento, IReadOnlyList<GatilhoDaExigencia> gatilhos) =>
-        Conferir(conhecimento, gatilhos, new HashSet<string>(StringComparer.Ordinal));
-
     public static IReadOnlyList<FieldError> Conferir(ConhecimentoDosDados conhecimento, IReadOnlyList<GatilhoDaExigencia> gatilhos, IReadOnlySet<string> semConferir)
     {
         ArgumentNullException.ThrowIfNull(conhecimento);

@@ -40,8 +40,7 @@ public static class ConferenciaDasRegrasDosFormularios
     internal static IReadOnlyList<(RegraDoFormulario Regra, FieldError Recusa)> DasRegrasForaDaConfiguracao(
         ConhecimentoDosDados conhecimento, ColetaDoFormulario coleta, MomentoDaConferencia momento, IReadOnlyList<RegraDoFormulario> regras)
     {
-        HashSet<string> doCiclo = DadosQueAlcancamCiclo(DependenciasParaOCiclo(conhecimento, coleta));
-        ContextoDaConferencia? contexto = ContextoDe(conhecimento, coleta, momento, doCiclo);
+        (_, ContextoDaConferencia? contexto) = PrepararConferencia(conhecimento, coleta, momento);
         return contexto is null ? [] : [.. regras.SelectMany(regra => regra.Citacoes
             .Select(citacao => CausaDaCitacao(contexto, regra, citacao, PosicoesEnviadas.CampoNaEntrada(regra.Caminho, citacao.Posicao)))
             .OfType<FieldError>().Select(recusa => (regra, recusa)))];
@@ -50,15 +49,21 @@ public static class ConferenciaDasRegrasDosFormularios
     private static IEnumerable<FieldError> CausasDoFormulario(ConhecimentoDosDados conhecimento, ColetaDoFormulario coleta,
         MomentoDaConferencia momento, Func<RegraDoFormulario, CitacaoDaRegra, string?> caminho, string? campoDoFormulario)
     {
-        Dictionary<string, IReadOnlyCollection<string>> dependencias = DependenciasParaOCiclo(conhecimento, coleta);
-        HashSet<string> doCiclo = DadosQueAlcancamCiclo(dependencias);
+        (Dictionary<string, IReadOnlyCollection<string>> dependencias, ContextoDaConferencia? contexto) = PrepararConferencia(conhecimento, coleta, momento);
         IReadOnlyList<string>? ciclo = GrafoDeDados.DetectarCiclo(dependencias);
-        ContextoDaConferencia? contexto = ContextoDe(conhecimento, coleta, momento, doCiclo);
         IEnumerable<FieldError> citacoes = contexto is null ? [] : CausasDasCitacoes(contexto, caminho);
         return ciclo is null
             ? citacoes
             : [.. citacoes, new FieldError(campoDoFormulario, new DomainError(
                 GrafoFormularioErrorCodes.GrafoComCiclo, $"As regras dos campos do formulário formam um ciclo: {string.Join(" → ", ciclo)}."))];
+    }
+
+    private static (Dictionary<string, IReadOnlyCollection<string>> Dependencias, ContextoDaConferencia? Contexto) PrepararConferencia(
+        ConhecimentoDosDados conhecimento, ColetaDoFormulario coleta, MomentoDaConferencia momento)
+    {
+        Dictionary<string, IReadOnlyCollection<string>> dependencias = DependenciasParaOCiclo(conhecimento, coleta);
+        HashSet<string> doCiclo = DadosQueAlcancamCiclo(dependencias);
+        return (dependencias, ContextoDe(conhecimento, coleta, momento, doCiclo));
     }
 
     private static ContextoDaConferencia? ContextoDe(ConhecimentoDosDados conhecimento, ColetaDoFormulario coleta,

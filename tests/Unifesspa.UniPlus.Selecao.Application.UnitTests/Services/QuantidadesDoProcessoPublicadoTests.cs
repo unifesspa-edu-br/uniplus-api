@@ -29,6 +29,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 public sealed class QuantidadesDoProcessoPublicadoTests
 {
+    private static readonly IReadOnlySet<string> NenhumDado = new HashSet<string>(StringComparer.Ordinal);
+
     private const string DadoColetado = "COR_RACA";
     private const string DadoDerivadoPeloProcesso = "PRETO_DECLARADO";
     private const string DadoDerivadoDoSistema = "MODALIDADE";
@@ -64,7 +66,7 @@ public sealed class QuantidadesDoProcessoPublicadoTests
     {
         Dictionary<string, DadoCandidatoView> porCodigo = catalogo.ToDictionary(static f => f.Codigo, StringComparer.Ordinal);
         Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> metadados = ConferenciaDosDadosAoCongelar.Conferir(
-            processo, porCodigo, CadastrosDeTeste.Para(processo).ComCatalogoDosDados(CatalogoDosDadosCitadosDoVivo.De(catalogo)));
+            processo, porCodigo, CadastrosDeTeste.Para(processo).ComCatalogoDosDados(CatalogoDosDadosCitadosDoVivo.De(catalogo)), NenhumDado);
         metadados.IsSuccess.Should().BeTrue(metadados.Error?.Message);
 
         EnvelopeReidratado envelope = new(

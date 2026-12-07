@@ -22,6 +22,8 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
 /// </summary>
 public sealed class DadoDeIntegracaoNasRegrasTests
 {
+    private static readonly IReadOnlySet<string> NenhumDado = new HashSet<string>(StringComparer.Ordinal);
+
     private const string Integracao = "situacao_no_cadastro_externo";
 
     private readonly FaseCronograma _habilitacao = FaseDeTeste.Criar(5, "HABILITACAO");
@@ -66,7 +68,7 @@ public sealed class DadoDeIntegracaoNasRegrasTests
 
         IReadOnlyList<FieldError> recusas = ConferenciaDosGatilhosDasExigencias.Conferir(
             conhecimento, [new GatilhoDaExigencia(
-                0, habilitacao.Codigo, _habilitacao.Id, [CondicaoGatilho.Criar(0, Integracao, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!])]);
+                0, habilitacao.Codigo, _habilitacao.Id, [CondicaoGatilho.Criar(0, Integracao, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!])], NenhumDado);
 
         recusas.Should().BeEmpty();
     }
