@@ -24,10 +24,10 @@ internal sealed record ConjuntoBasicoReconferido(
 /// <summary>
 /// Ao congelar, o formulário que guarda o conjunto básico recebe o conjunto como o código o define hoje: os itens, a
 /// ordem e os rótulos da seção reservada vêm do código, nunca do rascunho. Esta conferência não muda o processo: refaz o
-/// conjunto a partir do que está gravado, confere o formulário como ficaria, com as mesmas regras da gravação, e
+/// conjunto a partir do que está gravado, confere a estrutura e os códigos do formulário como ficaria, e
 /// devolve o conjunto para o agregado aplicar. As recusas saem na ordem: cadastro e coletabilidade do item que entra no
 /// formulário (interrompe a conferência da estrutura), conferência de cada item montado, seção e páginas (interrompe a
-/// estrutura final) e estrutura final. O item que já está no formulário e deixou de ser coletável não é reconferido:
+/// estrutura final) e estrutura final. As citações são conferidas após a recópia. O item que já está no formulário e deixou de ser coletável não é reconferido:
 /// a verificação de coletabilidade adiante dá a causa.
 /// </summary>
 internal static class ReconferenciaDoConjuntoBasico

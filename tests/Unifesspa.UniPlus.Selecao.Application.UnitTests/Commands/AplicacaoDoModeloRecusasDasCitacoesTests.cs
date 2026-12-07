@@ -65,7 +65,7 @@ public sealed class AplicacaoDoModeloRecusasDasCitacoesTests
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
             ("modelo.itens[0].regras.exibicao", PredicadoDnfErrorCodes.ValorForaDoDominio),
             ("modelo", AplicacaoDeModeloErrorCodes.DerivadoSemRegra),
-            ("modelo.itens[2]", GrafoFormularioErrorCodes.CitaDadoPosterior), ("modelo.itens", GrafoFormularioErrorCodes.CitaDadoNaoConhecido));
+            (null, GrafoFormularioErrorCodes.CitaDadoPosterior), (null, GrafoFormularioErrorCodes.CitaDadoNaoConhecido));
     }
 
     [Fact]
@@ -80,8 +80,8 @@ public sealed class AplicacaoDoModeloRecusasDasCitacoesTests
             ("modelo.itens[4].regras.exibicao", PredicadoDnfErrorCodes.DadoDesconhecido),
             ("modelo.itens[0].regras.exibicao", PredicadoDnfErrorCodes.ValorForaDoDominio),
             ("modelo", AplicacaoDeModeloErrorCodes.DerivadoSemRegra),
-            ("modelo.itens[2]", GrafoFormularioErrorCodes.CitaDadoPosterior),
-            ("modelo.itens", GrafoFormularioErrorCodes.CitaDadoPosterior));
+            (null, GrafoFormularioErrorCodes.CitaDadoPosterior),
+            (null, GrafoFormularioErrorCodes.CitaDadoPosterior));
     }
 
     private static DadoColetadoInput[] ItensComCitacoesDeCatalogoValorCalculoFaseEOrdem() =>

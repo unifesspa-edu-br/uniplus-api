@@ -15,5 +15,5 @@ public sealed record CopiaDeModeloDeFormulario(
     IReadOnlyList<ConfiguracaoDerivacaoDado> DerivacoesNovas,
     ModeloDeOrigem Origem)
 {
-    public CatalogoDosDadosCitados CatalogoDosDados { get; init; } = CatalogoDosDadosCitados.Vazio;
+    public required CatalogoDosDadosCitados CatalogoDosDados { get; init; }
 }

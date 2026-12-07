@@ -179,5 +179,6 @@ public sealed class NomesDeOrigemNoEnvelopeTests
     ];
 
     private static CopiaDeModeloDeFormulario CopiaDoModelo(string nome) => new(
-        CodigoDoFormulario.Criar("HABILITACAO").Value!, new("Formulário", PaginasDoModelo(), [], [], []), [], new ModeloDeOrigem(Guid.NewGuid(), "MODELO", nome));
+        CodigoDoFormulario.Criar("HABILITACAO").Value!, new("Formulário", PaginasDoModelo(), [], [], []), [], new ModeloDeOrigem(Guid.NewGuid(), "MODELO", nome))
+    { CatalogoDosDados = Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio };
 }

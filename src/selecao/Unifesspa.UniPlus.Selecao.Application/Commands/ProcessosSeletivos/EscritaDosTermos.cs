@@ -52,12 +52,10 @@ internal static class EscritaDosTermos
             .Where(static item => item.regras is not null)
             .Select(static item => new TermoDeclarado(item.entrada!.Codigo, item.entrada.Ordem!.Value, item.regras!.Exibicao, item.regras.Obrigatoriedade))];
 
-    /// <param name="universo">Os dados que as condições dos termos podem citar no processo.</param>
     public static (List<TermoExigidoFormulario> Termos, List<FieldError> Erros) Resolver(
         TermosLidos lidos,
         ContextoDoCatalogo contexto,
-        IReadOnlyDictionary<Guid, VersaoTermoConsentimentoView> versoes,
-        IReadOnlySet<string>? universo)
+        IReadOnlyDictionary<Guid, VersaoTermoConsentimentoView> versoes)
     {
         ArgumentNullException.ThrowIfNull(lidos);
         ArgumentNullException.ThrowIfNull(contexto);
@@ -66,7 +64,7 @@ internal static class EscritaDosTermos
         [
             .. lidos.Regras.Select((regras, i) => regras is null
                 ? (null, [])
-                : ResolverTermo(lidos.Entradas[i]!, regras, $"termos[{i}]", contexto, versoes, universo)),
+                : ResolverTermo(lidos.Entradas[i]!, regras, $"termos[{i}]", contexto, versoes)),
         ];
         return (
             [.. resolvidos.Select(static r => r.Termo).OfType<TermoExigidoFormulario>()],
@@ -85,10 +83,9 @@ internal static class EscritaDosTermos
         ExibicaoEObrigatoriedade regras,
         string campo,
         ContextoDoCatalogo contexto,
-        IReadOnlyDictionary<Guid, VersaoTermoConsentimentoView> versoes,
-        IReadOnlySet<string>? universo)
+        IReadOnlyDictionary<Guid, VersaoTermoConsentimentoView> versoes)
     {
-        List<FieldError> erros = [.. ConferirCondicoes(regras, $"{campo}.{TermoExigidoInput.CaminhoDasRegras}", contexto, universo)];
+        List<FieldError> erros = [.. ConferirCondicoes(regras, $"{campo}.{TermoExigidoInput.CaminhoDasRegras}", contexto)];
         if (VersaoEscolhida(entrada.Termo, versoes) is not { } versao)
         {
             erros.Add(new($"{campo}.{TermoExigidoInput.CaminhoDoTermo}.versaoId", VersaoNaoEncontrada));
@@ -109,17 +106,17 @@ internal static class EscritaDosTermos
             : null;
 
     private static IEnumerable<FieldError> ConferirCondicoes(
-        ExibicaoEObrigatoriedade regras, string campo, ContextoDoCatalogo contexto, IReadOnlySet<string>? universo) =>
+        ExibicaoEObrigatoriedade regras, string campo, ContextoDoCatalogo contexto) =>
     [
-        .. RecusaDoPredicado($"{campo}.exibicao", regras.Exibicao, contexto, universo),
-        .. RecusaDoPredicado($"{campo}.obrigatoriedade.predicado", regras.Obrigatoriedade.Predicado, contexto, universo),
+        .. RecusaDoPredicado($"{campo}.exibicao", regras.Exibicao, contexto),
+        .. RecusaDoPredicado($"{campo}.obrigatoriedade.predicado", regras.Obrigatoriedade.Predicado, contexto),
     ];
 
     /// <summary>O predicado, quando há, confere com o vocabulário e os domínios do catálogo.</summary>
-    private static IEnumerable<FieldError> RecusaDoPredicado(string caminho, PredicadoDnf? predicado, ContextoDoCatalogo contexto, IReadOnlySet<string>? universo)
+    private static IEnumerable<FieldError> RecusaDoPredicado(string caminho, PredicadoDnf? predicado, ContextoDoCatalogo contexto)
     {
         if (predicado is null) return [];
-        (Result resultado, string? causa, _) = PredicadoDnfValidador.ValidarComCausa(predicado, contexto.Vocabulario, universo, contexto.DominiosDinamicos);
+        (Result resultado, string? causa, _) = PredicadoDnfValidador.ValidarComCausa(predicado, contexto.Vocabulario, null, contexto.DominiosDinamicos);
         return resultado.IsFailure ? [new FieldError(caminho, resultado.Error!, ConferenciaDoItemNoCatalogo.CodigoDoDado(causa))] : [];
     }
 

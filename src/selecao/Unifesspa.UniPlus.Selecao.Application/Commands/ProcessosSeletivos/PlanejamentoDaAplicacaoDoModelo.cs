@@ -95,7 +95,7 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
             .Concat(formulario.Itens.Itens.Select(static i => i.DadoCodigo)), StringComparer.Ordinal);
         HashSet<string> universo = DadosDisponiveisNaAplicacao(contexto, coletados, escolhidas);
         DerivacoesResolvidas resolvidas = derivacoes.Resolver(escolhidas.ACopiar, universo);
-        TermosResolvidos termosResolvidos = SelecaoDosTermosDoModelo.Resolver(termos, contexto, VocabularioDeDados.DadosQueOTermoPodeCitar(processo, contexto, universo));
+        TermosResolvidos termosResolvidos = SelecaoDosTermosDoModelo.Resolver(termos, contexto);
         List<FieldError> recusas = [.. escolhidas.Recusas];
         if (semDistribuicaoDeVagas is not null) recusas.Add(semDistribuicaoDeVagas);
         recusas.AddRange(resolvidas.Recusas);

@@ -53,7 +53,15 @@ internal static class ConferenciaDaMudancaDosFormularios
         HashSet<(string Regra, string Dado)> anteriores, bool alvo, MomentoDaConferencia momento)
     {
         RegraDoFormulario? regra = RegraDaRecusa(atual, coleta);
-        if (alvo && ParteEnviada(regra, momento)) return enviado with { Error = atual.Error };
+        if (alvo && ParteEnviada(regra, momento))
+        {
+            if (momento != MomentoDaConferencia.AplicacaoDeModelo) return enviado with { Error = atual.Error };
+            if (regra is not null)
+                return new FieldError(null, ConferenciaDasRegrasDosFormularios.ComIdentificacao(
+                    atual.Error, coleta.Formulario.Codigo.Valor, regra.Identidade), atual.Origem);
+            return new FieldError(null, new DomainError(atual.Error.Code,
+                $"{atual.Error.Message} Formulário: {coleta.Formulario.Codigo.Valor}."));
+        }
         if (Chave(atual, coleta) is not { } chave || !anteriores.Contains((chave.Regra, chave.Dado))) return null;
         DomainError orfa = CitacoesDosFormularios.ErroDaCitacaoOrfa(chave.Dado, chave.Regra, coleta.Formulario.Codigo.Valor);
         return new FieldError(null, new DomainError(atual.Error.Code, orfa.Message));

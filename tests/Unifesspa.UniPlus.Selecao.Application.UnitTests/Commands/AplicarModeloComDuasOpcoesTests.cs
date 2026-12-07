@@ -45,7 +45,7 @@ public sealed class AplicarModeloComDuasOpcoesTests
         cenario.Processo.DefinirOpcoesDeCurso(new OpcoesDeCursoDoProcesso(2, false)).IsSuccess.Should().BeTrue();
         DadoColetadoInput[] itens = [ItemQueCita(Item("QUILOMBOLA", 0), "MODALIDADE_SEGUNDA_OPCAO", "ALGUM_DE", new[] { "AC" }), Item("CERTIFICADO", 1)];
         Result<AplicacaoDeModeloDto> resultado = await cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, itens));
-        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(("modelo.itens", GrafoFormularioErrorCodes.CitaDadoPosterior));
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal((null, GrafoFormularioErrorCodes.CitaDadoPosterior));
     }
 
     private static ConfiguracaoDistribuicaoVagas Oferta(CopiaDaOfertaDeCurso curso, ModalidadeSelecionada modalidade) =>

@@ -1,0 +1,67 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+public sealed class AplicacaoDeModeloComCitacoesTests
+{
+    [Theory]
+    [InlineData("AUSENTE", GrafoFormularioErrorCodes.CitaDadoNaoConhecido)]
+    [InlineData("INTEGRACAO", GrafoFormularioErrorCodes.CitaDadoDeIntegracao)]
+    [InlineData("POSTERIOR", GrafoFormularioErrorCodes.CitaDadoPosterior)]
+    public void Aplicar_ItemComCitacaoInvalida_RecusaSemCampoEIdentificaOItem(string citado, string codigo)
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        Result resultado = processo.AplicarModeloDeFormulario(Copia(Item("CAMPO", 0, citado)));
+        FieldError recusa = resultado.Errors.Should().ContainSingle(e => e.Error.Code == codigo).Which;
+        recusa.Field.Should().BeNull();
+        recusa.Error.Message.Should().Contain("INSCRICAO").And.Contain("CAMPO");
+    }
+
+    [Fact]
+    public void Aplicar_ItensEmCiclo_RecusaSemCampoEIdentificaOFormulario()
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        Result resultado = processo.AplicarModeloDeFormulario(Copia(Item("A", 0, "B"), Item("B", 1, "A")));
+        FieldError recusa = resultado.Errors.Should().ContainSingle(e => e.Error.Code == GrafoFormularioErrorCodes.GrafoComCiclo).Which;
+        recusa.Field.Should().BeNull();
+        recusa.Error.Message.Should().Contain("INSCRICAO").And.Contain("A").And.Contain("B");
+    }
+
+    [Fact]
+    public void Aplicar_CitacoesIndependentes_AcumulaRecusasSemCampo()
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        Result resultado = processo.AplicarModeloDeFormulario(Copia(Item("A", 0, "AUSENTE"), Item("B", 1, "INTEGRACAO")));
+        resultado.Errors.Select(static erro => erro.Error.Code).Should().Equal(
+            GrafoFormularioErrorCodes.CitaDadoNaoConhecido, GrafoFormularioErrorCodes.CitaDadoDeIntegracao);
+        resultado.Errors.Should().OnlyContain(static erro => erro.Field == null);
+    }
+
+    [Fact]
+    public void Aplicar_ItemForaDaSecaoEComCitacaoInvalida_AcumulaAsDuasRecusas()
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        DadoColetado item = DadoColetadoDeTeste.Coletando("CAMPO", 0).NaSecao("AUSENTE")
+            .ExibidoQuando(ExibicaoDeTeste.Quando("INTEGRACAO", Operador.Igual, true)).Construir();
+        Result resultado = processo.AplicarModeloDeFormulario(Copia(item));
+        resultado.Errors.Should().Contain(erro => erro.Field == "itens[0].paginaCodigo");
+        resultado.Errors.Should().Contain(erro => erro.Field == null && erro.Error.Code == GrafoFormularioErrorCodes.CitaDadoDeIntegracao);
+    }
+
+    private static CopiaDeModeloDeFormulario Copia(params DadoColetado[] itens) => new(
+        FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao),
+        new("Formulário", FormularioDeTeste.Paginas(), itens, [], []), [],
+        new ModeloDeOrigem(new Guid("87ac40ca-8103-4cba-9ee0-35a497ec0a90"), "MODELO", "Modelo"))
+    { CatalogoDosDados = CasosDeCitacaoDosFormularios.Catalogo() };
+
+    private static DadoColetado Item(string codigo, int ordem, string citado) => DadoColetadoDeTeste.Coletando(codigo, ordem)
+        .NaSecao("DADOS").ExibidoQuando(ExibicaoDeTeste.Quando(citado, Operador.Igual, true)).Construir();
+}

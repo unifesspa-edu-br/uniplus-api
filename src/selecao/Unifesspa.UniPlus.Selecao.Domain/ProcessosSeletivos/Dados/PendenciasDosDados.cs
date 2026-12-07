@@ -32,7 +32,7 @@ public static class PendenciasDosDados
     /// <remarks>
     /// <para>
     /// As regras dos itens e dos termos são conferidas de novo aqui, pela mesma regra da definição
-    /// (<see cref="CitacoesDosFormularios.ValidarGrafoDeDados"/>), porque os itens e as derivações mudam depois. O gatilho
+    /// na gravação, porque os itens e as derivações mudam depois. O gatilho
     /// de exigência cita pelo mesmo vocabulário e caberá aqui quando passar a exigir os seus dados.
     /// </para>
     /// <para>

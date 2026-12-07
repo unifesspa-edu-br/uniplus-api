@@ -179,7 +179,7 @@ public sealed class AplicarModeloFormularioCommandHandlerTests
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("modelo.itens[1].apresentacao.rotulo");
     }
 
-    [Fact(DisplayName = "A recusa do estado final aponta o termo pela posição no modelo, depois de um descarte")]
+    [Fact(DisplayName = "A recusa identifica o termo depois de um descarte")]
     public async Task Handle_RecusaDoAgregadoDepoisDeDescarte_ApontaAPosicaoNoModelo()
     {
         _cenario.Processo.DefinirItens([DadoBooleanoJaColetado("CERTIFICADO", "Certificado")], papel: PapelDoFormularioDeTeste.IsencaoTaxa).IsSuccess.Should().BeTrue();
@@ -194,7 +194,7 @@ public sealed class AplicarModeloFormularioCommandHandlerTests
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(
             PapelDoFormularioDeTeste.Habilitacao, Modelo(PapelDoFormularioDeTeste.Habilitacao, [Item("QUILOMBOLA", 0)], termos: [removido, citaIsencao]));
 
-        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("modelo.termos[1]");
+        resultado.Errors.Should().ContainSingle().Which.Error.Message.Should().Contain("o termo 'IMAGEM'");
     }
 
     [Fact(DisplayName = "Processo inexistente é recusado como não encontrado, sem consultar o modelo nem gravar")]

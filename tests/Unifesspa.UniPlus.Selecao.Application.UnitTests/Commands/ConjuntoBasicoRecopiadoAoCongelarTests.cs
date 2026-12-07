@@ -86,6 +86,19 @@ public sealed class ConjuntoBasicoRecopiadoAoCongelarTests
         conferido.Recusas[0].Error.Message.Should().Contain(Retirado);
     }
 
+    [Fact]
+    public void Recopia_CodigoDoItemNovoColideComCalculo_RecusaSemAlterarOProcesso()
+    {
+        ProcessoSeletivo processo = ProcessoComConjuntoAntigo();
+        ConfiguracaoDerivacaoDado calculo = ConfiguracaoDerivacaoDado.Criar("SEXO_CIVIL",
+            [RegraDerivacaoConfigurada.Criar(0, null, []).Value!]).Value!;
+        processo.DefinirRegrasDerivacao([calculo]).IsSuccess.Should().BeTrue();
+        DadoColetado[] antes = [.. processo.DadosColetados];
+        ConjuntoBasicoReconferido conferido = Conferir(processo, CatalogoDoConjuntoBasico.Dados);
+        conferido.Recusas.Should().Contain(erro => erro.Error.Code == ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado);
+        processo.DadosColetados.Should().Equal(antes, ReferenceEquals);
+    }
+
     [Fact(DisplayName = "O item do autor mantém o registro e o Id e só muda de ordem quando a ordem do conjunto o empurra")]
     public void Recopia_ItemDoAutor_MantemRegistroEIdEOrdemUnica()
     {

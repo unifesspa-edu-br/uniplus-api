@@ -35,7 +35,8 @@ public sealed class AplicacaoDeModeloComDadoCalculadoTests
         ProcessoSeletivo processo = Processo(comResultado: true);
         Result resultado = processo.AplicarModeloDeFormulario(Copia(PapelDoFormularioDeTeste.Inscricao));
         FieldError recusa = resultado.Errors.Should().ContainSingle(e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoPosterior).Which;
-        recusa.Error.Message.Should().Be(Mensagem);
+        recusa.Error.Message.Should().StartWith(Mensagem).And.Contain("Formulário: INSCRICAO; regra:");
+        recusa.Field.Should().BeNull();
         recusa.Origem.Should().Be(Modalidade);
     }
 
@@ -55,7 +56,7 @@ public sealed class AplicacaoDeModeloComDadoCalculadoTests
     }
 
     [Fact]
-    public void Aplicar_DependenteDeDadoDoResultadoFinalNaInscricao_Recusa()
+    public void Aplicar_DependenteDeDadoDoResultadoFinalNaInscricao_RecusaComoDadoPosterior()
     {
         ProcessoSeletivo processo = Processo(comResultado: true);
         CopiaDeModeloDeFormulario copia = Copia(PapelDoFormularioDeTeste.Inscricao, "REGIME_DE_VAGA") with
@@ -63,7 +64,7 @@ public sealed class AplicacaoDeModeloComDadoCalculadoTests
             DerivacoesNovas = [DerivadoQueDependeDe(Modalidade)],
         };
         Result resultado = processo.AplicarModeloDeFormulario(copia);
-        resultado.Errors.Should().Contain(e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoPosterior && e.Error.Message == Mensagem);
+        resultado.Errors.Should().Contain(e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoPosterior && e.Field == null);
     }
 
     [Fact]

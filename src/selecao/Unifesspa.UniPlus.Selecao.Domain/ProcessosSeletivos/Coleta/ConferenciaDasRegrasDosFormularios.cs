@@ -74,8 +74,11 @@ public static class ConferenciaDasRegrasDosFormularios
     private static FieldError? CausaDaCitacao(ContextoDaConferencia contexto, RegraDoFormulario regra, CitacaoDaRegra citacao, string? caminho) =>
         RecusaDaCitacao(contexto, regra, citacao.Dado) is { } recusa
             ? new FieldError(caminho,
-                caminho is null ? new DomainError(recusa.Code, $"{recusa.Message} Formulário: {contexto.Coleta.Formulario.Codigo.Valor}; regra: {regra.Caminho}.") : recusa, Origem: citacao.Dado)
+                caminho is null ? ComIdentificacao(recusa, contexto.Coleta.Formulario.Codigo.Valor, regra.Caminho) : recusa, Origem: citacao.Dado)
             : null;
+
+    internal static DomainError ComIdentificacao(DomainError recusa, string formulario, string regra) =>
+        new(recusa.Code, $"{recusa.Message} Formulário: {formulario}; regra: {regra}.");
 
     private static DomainError? RecusaDaCitacao(ContextoDaConferencia contexto, RegraDoFormulario regra, string dado)
     {

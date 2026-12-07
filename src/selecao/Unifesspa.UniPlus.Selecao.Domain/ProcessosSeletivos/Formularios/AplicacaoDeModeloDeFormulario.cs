@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -48,14 +49,18 @@ internal static class AplicacaoDeModeloDeFormulario
     {
         HashSet<string> daCopia = new(copia.Conteudo.Itens.Select(static i => i.DadoCodigo), StringComparer.Ordinal);
         List<FieldError> erros = [.. ErrosDaCopia(configuracao, copia, novo, existente, daCopia)];
-        if (erros.Count > 0)
-        {
-            return Result<PlanoDaCopiaDoModelo>.ValidationFailure(erros);
-        }
-
-        // Substituir mantém a identidade do formulário existente: a cópia se liga a ele.
+        MudancaDaConfiguracao mudanca = MudancaDaCopia(configuracao, copia, existente, daCopia);
+        IReadOnlyList<FieldError> codigos = RegrasDaColeta.RecusasDosCodigosDaColeta(
+            configuracao, existente, copia.Conteudo.Itens, copia.Conteudo.Grupos, copia.CatalogoDosDados);
+        bool colisao = erros.Any(static erro => erro.Error.Code == DadoColetadoErrorCodes.DadoDuplicado
+            || erro.Error.Code == ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado
+            || erro.Error.Code == TermoFormularioErrorCodes.CodigoDuplicado);
+        if (!colisao) erros.AddRange(codigos);
+        if (!colisao && codigos.Count == 0)
+            erros.AddRange(ConferirCitacoes(configuracao, copia, novo, existente, mudanca));
+        if (erros.Count > 0) return Result<PlanoDaCopiaDoModelo>.ValidationFailure(erros);
         VincularAoFormulario(copia, existente);
-        return ConferirEstadoFinal(configuracao, copia, novo, existente, daCopia);
+        return Result<PlanoDaCopiaDoModelo>.Success(new PlanoDaCopiaDoModelo(copia, novo, existente, mudanca));
     }
 
     private static void VincularAoFormulario(CopiaDeModeloDeFormulario copia, FormularioProcesso formulario)
@@ -86,12 +91,13 @@ internal static class AplicacaoDeModeloDeFormulario
             .Select(static c => new FieldError("derivacoes", DerivacoesDaOferta.RecusaDeConfiguracao())));
 
         erros.AddRange(DerivacoesRepetidas(configuracao, copia));
+        erros.AddRange(FormaDoTermo.ConferirUnicidade([.. copia.Conteudo.Termos.Select(static t => ((string?, int)?)(t.Codigo, t.Ordem))]));
         return erros;
     }
 
     // O formulário da inscrição traz para si o item que um formulário fora da inscrição coletava, e a citação desse
     // formulário continua válida. O item que outro formulário da inscrição coleta não se traz: o formulário anterior
-    // ficaria com citações inválidas, que a conferência da publicação não alcança nos formulários da inscrição.
+    // ficaria sem o dado que coleta, e a cópia deve preservar a coleta dos outros formulários da inscrição.
     private static IEnumerable<FieldError> ItensDeOutrosFormularios(
         ConfiguracaoDeclarada configuracao, FormularioProcesso existente, HashSet<string> daCopia)
     {
@@ -149,17 +155,16 @@ internal static class AplicacaoDeModeloDeFormulario
         }
     }
 
-    private static Result<PlanoDaCopiaDoModelo> ConferirEstadoFinal(
-        ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo, FormularioProcesso existente, HashSet<string> daCopia)
+    internal static IReadOnlyList<FieldError> ConferirCitacoes(
+        ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo,
+        FormularioProcesso existente, MudancaDaConfiguracao mudanca)
     {
-        EstadoFinalDaCopia estado = new(configuracao, copia, existente, daCopia, new HashSet<string>(StringComparer.Ordinal));
-        IReadOnlyList<FieldError> recusas = estado.Conferir(novo);
-        return recusas.Count > 0
-            ? Result<PlanoDaCopiaDoModelo>.ValidationFailure(recusas)
-            : Result<PlanoDaCopiaDoModelo>.Success(new PlanoDaCopiaDoModelo(copia, novo, existente, MudancaDaCopia(configuracao, copia, existente, daCopia)));
+        PosicoesEnviadas posicoes = new([], [], new Dictionary<string, IReadOnlyList<string>>(), [], []);
+        GravacaoNoFormulario gravacao = GravacaoNoFormulario.DaAplicacaoDeModelo(existente, novo, posicoes);
+        return ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, copia.CatalogoDosDados, gravacao);
     }
 
-    private static MudancaDaConfiguracao MudancaDaCopia(
+    internal static MudancaDaConfiguracao MudancaDaCopia(
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso existente, HashSet<string> daCopia) => new()
         {
             Campos = Troca.Substituindo(

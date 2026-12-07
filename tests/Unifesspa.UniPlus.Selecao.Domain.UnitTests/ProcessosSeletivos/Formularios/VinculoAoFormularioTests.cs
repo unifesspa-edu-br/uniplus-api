@@ -181,5 +181,6 @@ public sealed class VinculoAoFormularioTests
             [Grupo("COMPOSICAO_FAMILIAR", 1, Campo("PARENTESCO_MEMBRO_FAMILIA"))],
             [ApoioFormulariosDoProcesso.Termo("VERACIDADE")]),
         [],
-        new ModeloDeOrigem(Guid.CreateVersion7(), "MODELO_FICTICIO", "Modelo fictício"));
+        new ModeloDeOrigem(Guid.CreateVersion7(), "MODELO_FICTICIO", "Modelo fictício"))
+    { CatalogoDosDados = Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio };
 }

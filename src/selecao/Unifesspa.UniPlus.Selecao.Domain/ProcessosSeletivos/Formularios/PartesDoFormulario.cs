@@ -65,10 +65,6 @@ public static class PartesDoFormulario
     internal static HashSet<string> DadosDaInscricao(this ConfiguracaoDeclarada configuracao) =>
         DadosDosFormularios(configuracao.Coleta.Itens, configuracao.IdsDaInscricao());
 
-    /// <summary>Os dados dos formulários da inscrição, sem os do formulário dado, que está sendo trocado.</summary>
-    internal static HashSet<string> DadosDaInscricaoSem(this ConfiguracaoDeclarada configuracao, FormularioProcesso formulario) =>
-        DadosDosFormularios(configuracao.Coleta.Itens, configuracao.IdsDaInscricao().Where(id => id != formulario.Id).ToHashSet());
-
     internal static HashSet<string> DadosDosFormularios(IEnumerable<DadoColetado> itens, IReadOnlySet<Guid> formularios) =>
         new(itens.Where(item => item.FormularioId is { } id && formularios.Contains(id)).Select(static item => item.DadoCodigo), StringComparer.Ordinal);
 }
