@@ -228,6 +228,8 @@ dotnet test tests/Unifesspa.UniPlus.<Modulo>.IntegrationTests
 
 **Ao rebasear**, mantenha as migrations já integradas e regenere apenas a migration própria ainda fora da `main`, a partir do snapshot atualizado; migration que já está na `main` nunca é descartada. O snapshot é um só e concentra os conflitos entre branches. O `has-pending-model-changes` do CI recusa o PR em que o modelo mudou e a migration correspondente não foi gerada.
 
+Estrutura que uma migration anterior deixou no banco sem mapeamento sai por operação tipada escrita à mão na migration, nunca por SQL.
+
 ### O que o EF não representa: scripts SQL por módulo
 
 Extensões, funções, gatilhos, exclusion constraints, índices de expressão e sementes por SQL ficam em `Persistence/Scripts/` do `{Modulo}.Infrastructure`:
