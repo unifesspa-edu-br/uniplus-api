@@ -44,11 +44,21 @@ public sealed class GravacaoDosTermosDaConvocacaoTests
         cenario.UnitOfWork.ClearReceivedCalls();
         Result resultado = await Gravar(cenario, PapelDoFormularioDeTeste.Inscricao, termos);
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
-        erro.Field.Should().Be("termos[0]");
+        erro.Field.Should().Be("termos[0].exibicao[0][0].codigoDoDado");
         erro.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
         cenario.Processo.TermosExigidos.Should().Equal(termosAnteriores);
         cenario.Processo.TermosExigidos.Single().Exibicao.Should().BeNull();
         await cenario.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Gravar_TermosForaDaOrdem_ApontaPosicaoEnviada()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = Cenario();
+        TermoExigidoInput termo = Obrigatorio(ModeloComTermo(cenario, PapelDoFormularioDeTeste.Inscricao).Conteudo.Termos)[0];
+        TermoExigidoInput semCondicao = termo with { Codigo = "OUTRO", Ordem = 0, Regras = Obrigatorio(termo.Regras) with { Exibicao = null } };
+        Result resultado = await Gravar(cenario, PapelDoFormularioDeTeste.Inscricao, [termo with { Ordem = 1 }, semCondicao]);
+        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("termos[0].exibicao[0][0].codigoDoDado");
     }
 
     [Fact]
@@ -117,8 +127,11 @@ public sealed class GravacaoDosTermosDaConvocacaoTests
         Result<AplicacaoDeModeloDto> aplicado = await cenario.AplicarAsync(papel, modelo);
         direto.IsSuccess.Should().Be(papel == PapelDoFormularioDeTeste.Habilitacao && dado == "MODALIDADE_CONVOCACAO");
         direto.IsSuccess.Should().Be(aplicado.IsSuccess);
-        foreach (FieldError erro in direto.Errors)
-            aplicado.Errors.Should().Contain(outro => outro.Error.Code == erro.Error.Code && outro.Error.Message == erro.Error.Message);
+        if (dado == "FLAG_SEM_REGRA")
+            direto.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
+        else
+            foreach (FieldError erro in direto.Errors)
+                aplicado.Errors.Should().Contain(outro => outro.Error.Code == erro.Error.Code && outro.Error.Message == erro.Error.Message);
     }
 
     [Fact]
@@ -135,7 +148,7 @@ public sealed class GravacaoDosTermosDaConvocacaoTests
         termos = Obrigatorio(modelo.Conteudo.Termos);
         Result direto = await Gravar(cenario, PapelDoFormularioDeTeste.Inscricao, termos);
         Result<AplicacaoDeModeloDto> aplicado = await cenario.AplicarAsync(PapelDoFormularioDeTeste.Inscricao, modelo);
-        direto.Errors.Should().ContainSingle();
+        direto.Errors.Should().HaveCount(2);
         aplicado.Errors.Should().Contain(erro => erro.Field != null && erro.Field.Contains("termos[0]", StringComparison.Ordinal));
         aplicado.Errors.Should().Contain(erro => erro.Field != null && erro.Field.Contains("termos[1]", StringComparison.Ordinal));
     }

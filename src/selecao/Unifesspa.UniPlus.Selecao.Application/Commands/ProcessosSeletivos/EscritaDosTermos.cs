@@ -4,6 +4,7 @@ using Abstractions;
 
 using Domain.Entities;
 using Domain.Interfaces;
+using Domain.ProcessosSeletivos.Formularios;
 
 using Kernel.Results;
 
@@ -46,17 +47,21 @@ internal static class EscritaDosTermos
         return new TermosLidos(entradas, regras, erros);
     }
 
+    public static IReadOnlyList<TermoDeclarado> Declarados(TermosLidos lidos) =>
+        [.. lidos.Regras.Select((regras, i) => (regras, entrada: lidos.Entradas[i]))
+            .Where(static item => item.regras is not null)
+            .Select(static item => new TermoDeclarado(item.entrada!.Codigo, item.entrada.Ordem!.Value, item.regras!.Exibicao, item.regras.Obrigatoriedade))];
+
     /// <param name="universo">Os dados que as condições dos termos podem citar no processo.</param>
     public static (List<TermoExigidoFormulario> Termos, List<FieldError> Erros) Resolver(
         TermosLidos lidos,
         ContextoDoCatalogo contexto,
         IReadOnlyDictionary<Guid, VersaoTermoConsentimentoView> versoes,
-        IReadOnlySet<string> universo)
+        IReadOnlySet<string>? universo)
     {
         ArgumentNullException.ThrowIfNull(lidos);
         ArgumentNullException.ThrowIfNull(contexto);
         ArgumentNullException.ThrowIfNull(versoes);
-        ArgumentNullException.ThrowIfNull(universo);
         List<(TermoExigidoFormulario? Termo, List<FieldError> Erros)> resolvidos =
         [
             .. lidos.Regras.Select((regras, i) => regras is null
@@ -81,7 +86,7 @@ internal static class EscritaDosTermos
         string campo,
         ContextoDoCatalogo contexto,
         IReadOnlyDictionary<Guid, VersaoTermoConsentimentoView> versoes,
-        IReadOnlySet<string> universo)
+        IReadOnlySet<string>? universo)
     {
         List<FieldError> erros = [.. ConferirCondicoes(regras, $"{campo}.{TermoExigidoInput.CaminhoDasRegras}", contexto, universo)];
         if (VersaoEscolhida(entrada.Termo, versoes) is not { } versao)
@@ -104,14 +109,14 @@ internal static class EscritaDosTermos
             : null;
 
     private static IEnumerable<FieldError> ConferirCondicoes(
-        ExibicaoEObrigatoriedade regras, string campo, ContextoDoCatalogo contexto, IReadOnlySet<string> universo) =>
+        ExibicaoEObrigatoriedade regras, string campo, ContextoDoCatalogo contexto, IReadOnlySet<string>? universo) =>
     [
         .. RecusaDoPredicado($"{campo}.exibicao", regras.Exibicao, contexto, universo),
         .. RecusaDoPredicado($"{campo}.obrigatoriedade.predicado", regras.Obrigatoriedade.Predicado, contexto, universo),
     ];
 
     /// <summary>O predicado, quando há, confere com o vocabulário e os domínios do catálogo.</summary>
-    private static IEnumerable<FieldError> RecusaDoPredicado(string caminho, PredicadoDnf? predicado, ContextoDoCatalogo contexto, IReadOnlySet<string> universo)
+    private static IEnumerable<FieldError> RecusaDoPredicado(string caminho, PredicadoDnf? predicado, ContextoDoCatalogo contexto, IReadOnlySet<string>? universo)
     {
         if (predicado is null) return [];
         (Result resultado, string? causa, _) = PredicadoDnfValidador.ValidarComCausa(predicado, contexto.Vocabulario, universo, contexto.DominiosDinamicos);

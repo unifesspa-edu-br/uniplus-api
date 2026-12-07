@@ -38,7 +38,7 @@ public sealed class GravacaoDosTermosComCatalogoTests
     public void PlanejarTermos_CatalogoNulo_LancaExcecao()
     {
         ProcessoSeletivo processo = ComHabilitacao();
-        Action planejar = () => RegrasDosFormularios.PlanejarTermos(processo.Declaracao(), FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), [], null!);
+        Action planejar = () => RegrasDosFormularios.PlanejarTermos(processo.Declaracao(), FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), [], null!, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DosTermosEnviados([]));
         planejar.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("catalogo");
     }
 
@@ -49,7 +49,7 @@ public sealed class GravacaoDosTermosComCatalogoTests
         CatalogoDosDadosCitados catalogo = CatalogoDosDadosCitados.Vazio with { DadosCalculados = ["SEM_REGRA"], DadosQueExigemCalculo = ["SEM_REGRA"] };
         Result resultado = processo.DefinirTermosDoFormulario(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), [TermoQueCita("SEM_REGRA")], catalogo);
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
-        erro.Field.Should().Be("termos[0]");
+        erro.Field.Should().Be("termos[0].exibicao[0][0].codigoDoDado");
         erro.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
@@ -60,7 +60,7 @@ public sealed class GravacaoDosTermosComCatalogoTests
         CatalogoDosDadosCitados catalogo = Catalogo("RESULTADO", "HABILITACAO");
         Result resultado = cenario.Processo.DefinirTermosDoFormulario(FormularioDeTeste.FormularioDaInscricao, [TermoQueCita("RESULTADO")], catalogo);
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
-        erro.Field.Should().Be("termos[0]");
+        erro.Field.Should().Be("termos[0].exibicao[0][0].codigoDoDado");
         erro.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
     }
 
@@ -99,18 +99,18 @@ public sealed class GravacaoDosTermosComCatalogoTests
         Result resultado = cenario.Processo.DefinirTermosDoFormulario(FormularioDeTeste.FormularioDaInscricao,
             [TermoQueCita("RESULTADO"), TermoQueCita("INEXISTENTE")], Catalogo("RESULTADO", "HABILITACAO"));
         resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(TermoFormularioErrorCodes.CodigoDuplicado,
-            TermoFormularioErrorCodes.OrdemDuplicada, GrafoFormularioErrorCodes.CitaDadoPosterior, GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
+            TermoFormularioErrorCodes.OrdemDuplicada);
     }
 
     [Fact]
-    public void Gravar_DadoCalculadoDependeDeDadoPosterior_RecusaDadoPosterior()
+    public void Gravar_DadoCalculadoComDependenciaNaoConhecida_RecusaDadoNaoConhecido()
     {
         ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
         CatalogoDosDadosCitados catalogo = new(new Dictionary<string, string> { ["CALCULADO"] = cenario.FaseDaInscricao.Codigo, ["RESULTADO"] = "HABILITACAO" },
             [], new Dictionary<string, IReadOnlyCollection<string>> { ["CALCULADO"] = ["RESULTADO"] })
         { DadosCalculados = ["CALCULADO", "RESULTADO"] };
         Result resultado = cenario.Processo.DefinirTermosDoFormulario(FormularioDeTeste.FormularioDaInscricao, [TermoQueCita("CALCULADO")], catalogo);
-        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public sealed class GravacaoDosTermosComCatalogoTests
         Result resultado = processo.DefinirTermosDoFormulario(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao),
             [TermoQueCita("RESULTADO"), TermoQueCita("INEXISTENTE", 1)], Catalogo("RESULTADO", "HABILITACAO"));
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
-        erro.Field.Should().Be("termos[1]");
+        erro.Field.Should().Be("termos[1].exibicao[0][0].codigoDoDado");
         erro.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
@@ -143,9 +143,9 @@ public sealed class GravacaoDosTermosComCatalogoTests
         CronogramaDeclarado cronograma = new(original.Cronograma.Localidade, original.Cronograma.AlgoritmoContagemPrazo, [cenario.FaseDaInscricao]);
         ConfiguracaoDeclarada configuracao = new(original.Identidade, cronograma, original.Avaliacao, original.Vagas, original.Exigencias, original.Coleta, original.DivulgacaoETaxa);
         Result<MudancaDaConfiguracao> resultado = RegrasDosFormularios.PlanejarTermos(configuracao, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao),
-            [TermoQueCita("RESULTADO"), TermoQueCita("INEXISTENTE", 1)], Catalogo("RESULTADO", "HABILITACAO"));
+            [TermoQueCita("RESULTADO"), TermoQueCita("INEXISTENTE", 1)], Catalogo("RESULTADO", "HABILITACAO"), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DosTermosEnviados(["TERMO_0", "TERMO_1"]));
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
-        erro.Field.Should().Be("termos[1]");
+        erro.Field.Should().Be("termos[1].exibicao[0][0].codigoDoDado");
         erro.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
