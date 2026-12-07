@@ -127,14 +127,11 @@ public sealed class AtoDoProcessoRepository : IAtoDoProcessoRepository
 
         Guid[] ids = [.. documentoIds];
 
-        List<Guid> principais = await DocumentosPrincipaisEntre(processoSeletivoId, ids)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-        List<Guid> anexos = await AnexosEntre(processoSeletivoId, ids)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        return principais.Concat(anexos).ToHashSet();
+        List<Guid> usados = await _context.AtosDoProcesso.AsNoTracking()
+            .Where(a => a.ProcessoSeletivoId == processoSeletivoId)
+            .DocumentosCitados().Where(id => ids.Contains(id))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return usados.ToHashSet();
     }
 
     private Task<EloDaCorrecao?> ObterEloDaCorrecaoAsync(Guid atoId, CancellationToken cancellationToken) =>
@@ -143,20 +140,6 @@ public sealed class AtoDoProcessoRepository : IAtoDoProcessoRepository
             .Where(a => a.Id == atoId)
             .Select(a => new EloDaCorrecao(a.Id, a.AtoCorrigidoId))
             .FirstOrDefaultAsync(cancellationToken);
-
-    private IQueryable<Guid> DocumentosPrincipaisEntre(Guid processoSeletivoId, Guid[] documentoIds) =>
-        _context.AtosDoProcesso
-            .AsNoTracking()
-            .Where(a => a.ProcessoSeletivoId == processoSeletivoId && documentoIds.Contains(a.DocumentoPrincipalId))
-            .Select(a => a.DocumentoPrincipalId);
-
-    private IQueryable<Guid> AnexosEntre(Guid processoSeletivoId, Guid[] documentoIds) =>
-        _context.AtosDoProcesso
-            .AsNoTracking()
-            .Where(a => a.ProcessoSeletivoId == processoSeletivoId)
-            .SelectMany(a => a.Anexos)
-            .Where(x => documentoIds.Contains(x.DocumentoAPublicarId))
-            .Select(x => x.DocumentoAPublicarId);
 
     private sealed record EloDaCorrecao(Guid Id, Guid? AtoCorrigidoId);
 }

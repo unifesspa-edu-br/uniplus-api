@@ -74,11 +74,9 @@ public static class ObterAcessoDocumentoAPublicarQueryHandler
             .ObterPorIdAsync(query.DocumentoAPublicarId, cancellationToken)
             .ConfigureAwait(false);
 
-        if (documento is null || documento.ProcessoSeletivoId != query.ProcessoSeletivoId)
-        {
-            return Result<DocumentoAPublicar>.Failure(new DomainError(
-                DocumentoAPublicarErrorCodes.NaoEncontrado, MensagensDoDocumentoAPublicar.NaoEncontrado));
-        }
+        Result<DocumentoAPublicar> conferencia = DocumentoDoProcesso.Conferir(documento, query.ProcessoSeletivoId);
+        if (conferencia.IsFailure) return conferencia;
+        documento = conferencia.Value!;
 
         return documento.Situacao != StatusArquivoEnviado.Confirmado || documento.ObjectKeyConfirmado is null
             ? Result<DocumentoAPublicar>.Failure(new DomainError(

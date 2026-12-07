@@ -122,10 +122,6 @@ public sealed class AnexosDoEditalTests
         DefinirAnexosDoEditalCommandHandler.Handle(new(_processoId, anexos), _rascunhos, _processos, _documentos, _unidade, CancellationToken.None);
 
     private DocumentoAPublicar Criar() => DocumentoAPublicar.IniciarPendente(_processoId, FinalidadeDoDocumento.AnexoDoEdital,
-        "arquivo", TiposDeMidiaDeArquivo.Pdf, new RelogioFixo(), TimeSpan.FromMinutes(15)).Value!;
-    private sealed class RelogioFixo : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-    }
+        "arquivo", TiposDeMidiaDeArquivo.Pdf, new RelogioFixo(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), TimeSpan.FromMinutes(15)).Value!;
 
 }

@@ -4,26 +4,18 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
-using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
-using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosAPublicar;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Wolverine;
 
 public sealed class RemoverDocumentoAPublicarCommandHandlerTests
 {
-    private readonly Guid _processo = Guid.NewGuid();
-    private readonly IRascunhoDeProcessoSeletivoRepository _rascunhos = Substitute.For<IRascunhoDeProcessoSeletivoRepository>();
-    private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
-    private readonly IDocumentoAPublicarRepository _documentos = Substitute.For<IDocumentoAPublicarRepository>();
-    private readonly IAtoDoProcessoRepository _atos = Substitute.For<IAtoDoProcessoRepository>();
-    private readonly IUnitOfWork _unidade = Substitute.For<IUnitOfWork>();
+    private readonly CenarioDoDocumentoAPublicar _cenario = new();
     private static readonly TimeProvider Relogio = new RelogioFixo(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
 
     [Fact]
@@ -34,7 +26,7 @@ public sealed class RemoverDocumentoAPublicarCommandHandlerTests
         documento.RegistrarVerificado(10, new string('a', 64), Relogio.GetUtcNow(), documento.ChaveDefinitivaPrevista).Should().BeTrue();
         (Result resposta, IEnumerable<object> mensagens) = await Remover(documento.Id);
         resposta.IsSuccess.Should().BeTrue();
-        _documentos.Received(1).Remover(documento);
+        _cenario.Documentos.Received(1).Remover(documento);
         mensagens.Should().ContainSingle().Which.Should().BeOfType<RemoverArquivosDosDocumentosRemovidos>().Which.Chaves.Should().Equal(documento.ObjectKeyConfirmado);
     }
 
@@ -46,7 +38,7 @@ public sealed class RemoverDocumentoAPublicarCommandHandlerTests
         (Result resposta, IEnumerable<object> mensagens) = await Remover(documento.Id);
         resposta.IsSuccess.Should().BeTrue();
         mensagens.Should().ContainSingle().Which.Should().BeOfType<RemoverArquivosDosDocumentosRemovidos>().Which.Chaves.Should().Equal(documento.ChaveDefinitivaPrevista);
-        _documentos.Received(1).Remover(documento);
+        _cenario.Documentos.Received(1).Remover(documento);
     }
 
     [Fact]
@@ -56,35 +48,35 @@ public sealed class RemoverDocumentoAPublicarCommandHandlerTests
         (Result resposta, IEnumerable<object> mensagens) = await Remover(documento.Id);
         resposta.IsSuccess.Should().BeTrue();
         mensagens.Should().BeEmpty();
-        _documentos.Received(1).Remover(documento);
+        _cenario.Documentos.Received(1).Remover(documento);
     }
 
     [Fact]
     public async Task Handle_InexistenteOuDeOutroProcesso_DevolveMesmaRecusaSemAlterar()
     {
         DocumentoAPublicar outro = Criar(Guid.NewGuid());
-        _documentos.ObterParaMutacaoAsync(outro.Id, Arg.Any<CancellationToken>()).Returns(outro);
+        _cenario.Documentos.ObterParaMutacaoAsync(outro.Id, Arg.Any<CancellationToken>()).Returns(outro);
         (Result inexistente, IEnumerable<object> semMensagem) = await Remover(Guid.NewGuid());
         (Result alheio, IEnumerable<object> outraMensagem) = await Remover(outro.Id);
         inexistente.Error.Should().BeEquivalentTo(alheio.Error);
         inexistente.Error!.Code.Should().Be("DocumentoAPublicar.NaoEncontrado");
         semMensagem.Should().BeEmpty();
         outraMensagem.Should().BeEmpty();
-        _documentos.DidNotReceiveWithAnyArgs().Remover(default!);
-        await _unidade.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
-        await _atos.DidNotReceiveWithAnyArgs().ListarDocumentosJaUsadosAsync(default, default!, default);
+        _cenario.Documentos.DidNotReceiveWithAnyArgs().Remover(default!);
+        await _cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+        await _cenario.Atos.DidNotReceiveWithAnyArgs().ListarDocumentosJaUsadosAsync(default, default!, default);
     }
 
     [Fact]
     public async Task Handle_CitadoPorAto_RecusaSemAlterar()
     {
         DocumentoAPublicar documento = Preparar();
-        _atos.ListarDocumentosJaUsadosAsync(_processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(new HashSet<Guid> { documento.Id });
+        _cenario.Atos.ListarDocumentosJaUsadosAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(new HashSet<Guid> { documento.Id });
         (Result resposta, IEnumerable<object> mensagens) = await Remover(documento.Id);
         resposta.Error!.Code.Should().Be("DocumentoAPublicar.Publicado");
         mensagens.Should().BeEmpty();
-        _documentos.DidNotReceiveWithAnyArgs().Remover(default!);
-        await _unidade.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+        _cenario.Documentos.DidNotReceiveWithAnyArgs().Remover(default!);
+        await _cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
 
     [Fact]
@@ -94,9 +86,9 @@ public sealed class RemoverDocumentoAPublicarCommandHandlerTests
         await Remover(documento.Id);
         Received.InOrder(() =>
         {
-            _ = _rascunhos.ObterParaMutacaoAsync(_processo, Arg.Any<CancellationToken>());
-            _ = _processos.TravarAsync(_processo, Arg.Any<CancellationToken>());
-            _ = _documentos.ObterParaMutacaoAsync(documento.Id, Arg.Any<CancellationToken>());
+            _ = _cenario.Rascunhos.ObterParaMutacaoAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>());
+            _ = _cenario.Processos.TravarAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>());
+            _ = _cenario.Documentos.ObterParaMutacaoAsync(documento.Id, Arg.Any<CancellationToken>());
         });
     }
 
@@ -111,16 +103,14 @@ public sealed class RemoverDocumentoAPublicarCommandHandlerTests
 
     private DocumentoAPublicar Preparar()
     {
-        DocumentoAPublicar documento = Criar(_processo);
-        _documentos.ObterParaMutacaoAsync(documento.Id, Arg.Any<CancellationToken>()).Returns(documento);
-        _atos.ListarDocumentosJaUsadosAsync(_processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(new HashSet<Guid>());
+        DocumentoAPublicar documento = _cenario.PendenteSemObjetoEnviado();
+        _cenario.Atos.ListarDocumentosJaUsadosAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(new HashSet<Guid>());
         return documento;
     }
 
-    private static DocumentoAPublicar Criar(Guid processo) => DocumentoAPublicar.IniciarPendente(processo,
-        FinalidadeDoDocumento.AnexoDoEdital, "Anexo", TiposDeMidiaDeArquivo.Pdf, Relogio, TimeSpan.FromMinutes(15)).Value!;
+    private static DocumentoAPublicar Criar(Guid processo) => CenarioDoDocumentoAPublicar.Pendente(processo);
 
     private Task<(Result Resposta, IEnumerable<object> Mensagens)> Remover(Guid id) => RemoverDocumentoAPublicarCommandHandler.Handle(
-        new(_processo, id), _rascunhos, _processos, _documentos, _atos, _unidade, CancellationToken.None);
+        new(_cenario.ProcessoId, id), _cenario.Rascunhos, _cenario.Processos, _cenario.Documentos, _cenario.Atos, _cenario.UnitOfWork, CancellationToken.None);
 
 }

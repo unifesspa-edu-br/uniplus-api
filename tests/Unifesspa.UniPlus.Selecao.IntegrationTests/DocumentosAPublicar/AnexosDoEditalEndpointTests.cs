@@ -137,8 +137,8 @@ public sealed class AnexosDoEditalEndpointTests(CascadingFixture fixture) : IAsy
         DocumentoAPublicar removido = await SemearAsync(processo);
         DocumentoAPublicar ultimo = await SemearAsync(processo);
         await DefinirTresAnexosAsync(processo, primeiro.Id, removido.Id, ultimo.Id);
-        using HttpResponseMessage exclusao = await _cliente.EnviarAsync(Pessoa, HttpMethod.Delete, RotaDoDocumento(processo, removido.Id));
-        using HttpResponseMessage acesso = await _cliente.EnviarAsync(Pessoa, HttpMethod.Get, $"{RotaDoDocumento(processo, removido.Id)}/acesso");
+        using HttpResponseMessage exclusao = await _cliente.EnviarAsync(Pessoa, HttpMethod.Delete, ApoioDaRemocaoDeDocumento.Rota(processo, removido.Id));
+        using HttpResponseMessage acesso = await _cliente.EnviarAsync(Pessoa, HttpMethod.Get, $"{ApoioDaRemocaoDeDocumento.Rota(processo, removido.Id)}/acesso");
         using HttpResponseMessage lista = await LerAsync(RotaDosAnexos(processo));
         exclusao.StatusCode.Should().Be(HttpStatusCode.NoContent);
         acesso.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -152,9 +152,6 @@ public sealed class AnexosDoEditalEndpointTests(CascadingFixture fixture) : IAsy
         using HttpResponseMessage resposta = await _cliente.EnviarAsync(Pessoa, HttpMethod.Put, RotaDosAnexos(processo), corpo);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
     }
-
-    private static string RotaDoDocumento(Guid processo, Guid documento) =>
-        $"/api/selecao/processos-seletivos/{processo}/documentos-a-publicar/{documento}";
 
     private static string RotaDosAnexos(Guid processo) => $"/api/selecao/processos-seletivos/{processo}/edital/anexos";
 

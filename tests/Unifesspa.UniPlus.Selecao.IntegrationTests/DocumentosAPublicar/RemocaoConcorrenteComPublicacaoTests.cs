@@ -1,13 +1,11 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.DocumentosAPublicar;
 
-using System.Globalization;
 using System.Net;
 
 using AwesomeAssertions;
 
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
@@ -110,9 +108,5 @@ public sealed class RemocaoConcorrenteComPublicacaoTests(CascadingFixture fixtur
     }
 
     private WebApplicationFactory<HostAssemblyMarker> HostComEsperaLonga() =>
-        fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuracao) =>
-            configuracao.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["TravaDoProcesso:EsperaMaxima"] = TimeSpan.FromSeconds(30).ToString("c", CultureInfo.InvariantCulture),
-            })));
+        ApoioDaRemocaoDeDocumento.ComEsperaLonga(fixture.Factory);
 }
