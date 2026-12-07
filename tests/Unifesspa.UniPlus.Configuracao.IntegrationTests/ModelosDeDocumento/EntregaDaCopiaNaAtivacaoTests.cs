@@ -55,7 +55,7 @@ public sealed class EntregaDaCopiaNaAtivacaoTests(EntregaDaCopiaFixture fixture)
         await fixture.Factory.Acervo.AguardarFalhaAsync(arquivo);
         await VerificarEstadoAsync(modelo, arquivo, copiado: false);
         fixture.Factory.Acervo.Restaurar(arquivo);
-        await AguardarCopiaPersistidaAsync(arquivo);
+        await AguardarAsync(() => CopiaPersistidaAsync(arquivo));
         await VerificarEstadoAsync(modelo, arquivo, copiado: true);
     }
 
@@ -95,17 +95,22 @@ public sealed class EntregaDaCopiaNaAtivacaoTests(EntregaDaCopiaFixture fixture)
         arquivos[0].GetProperty("endereco").GetString().Should().Be(fixture.Factory.Acervo.EnderecoDe(arquivo.ChaveNoAcervoPublico).ToString());
     }
 
-    private async Task AguardarCopiaPersistidaAsync(Guid arquivoId)
+    private async Task<bool> CopiaPersistidaAsync(Guid arquivo)
+    {
+        await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        return await db.Set<ArquivoDoModeloDeDocumento>().AnyAsync(a => a.Id == arquivo && a.CopiadoAoAcervoEm != null);
+    }
+
+    internal static async Task AguardarAsync(Func<Task<bool>> condicao)
     {
         DateTime limite = DateTime.UtcNow.AddMinutes(3);
         while (DateTime.UtcNow < limite)
         {
-            await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
-            UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-            if (await db.Set<ArquivoDoModeloDeDocumento>().AnyAsync(a => a.Id == arquivoId && a.CopiadoAoAcervoEm != null)) return;
+            if (await condicao()) return;
             await Task.Delay(TimeSpan.FromMilliseconds(250));
         }
-        throw new TimeoutException("A reentrega não concluiu a cópia ao acervo.");
+        throw new TimeoutException("A operação esperada não foi persistida.");
     }
 
     private IDisposable Congelar() => fixture.Factory.Relogio.CongelarEm(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));

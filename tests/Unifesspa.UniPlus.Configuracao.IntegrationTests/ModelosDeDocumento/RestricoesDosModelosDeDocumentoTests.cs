@@ -45,7 +45,7 @@ public sealed class RestricoesDosModelosDeDocumentoTests(ConfiguracaoDbFixture f
     }
 
     [Fact]
-    public async Task Arquivos_MesmoFormato_IndiceSoRecusaConfirmados()
+    public async Task Arquivos_MesmoFormato_IndiceRecusaConfirmadoEEmVerificacaoMasAceitaPendente()
     {
         await using UniPlusDbContext db = fixture.CreateDbContext("admin");
         Guid tipo = await db.TiposDocumento.Select(t => t.Id).FirstAsync();
@@ -54,10 +54,10 @@ public sealed class RestricoesDosModelosDeDocumentoTests(ConfiguracaoDbFixture f
         await InserirModeloAsync(db, modelo, tipo, "INATIVO");
         await InserirArquivoAsync(db, modelo, "CONFIRMADO");
         await InserirArquivoAsync(db, modelo, "PENDENTE");
-        Func<Task> inserir = () => InserirArquivoAsync(db, modelo, "CONFIRMADO");
+        Func<Task> inserir = () => InserirArquivoAsync(db, modelo, "EM_VERIFICACAO");
         PostgresException ex = (await inserir.Should().ThrowAsync<PostgresException>()).Which;
         ex.SqlState.Should().Be("23505");
-        ex.ConstraintName.Should().Be("ux_arquivos_modelo_documento_formato_confirmado");
+        ex.ConstraintName.Should().Be("ux_arquivos_modelo_documento_formato_ocupado");
     }
 
     private static Task<int> InserirModeloAsync(UniPlusDbContext db, Guid id, Guid tipo, string situacao) =>
