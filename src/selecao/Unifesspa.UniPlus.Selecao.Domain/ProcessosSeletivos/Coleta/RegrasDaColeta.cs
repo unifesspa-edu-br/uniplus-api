@@ -279,7 +279,7 @@ public static class RegrasDaColeta
         UnicidadeEntreFormularios unicidade = new(configuracao, formulario, enviada.Itens, enviada.Grupos);
         return [.. ConferirForma(configuracao, formulario, enviada).Errors,
             .. RecusasDaOrdem(configuracao, formulario, enviada.Itens, enviada.Grupos, catalogo), .. citacoes,
-            .. unicidade.ConferirCodigos().Errors, .. unicidade.ConferirProdutor().Errors];
+            .. unicidade.ConferirCodigos(), .. unicidade.ConferirProdutor()];
     }
 
     private static Result ConferirForma(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, ColetaEnviada enviada)
