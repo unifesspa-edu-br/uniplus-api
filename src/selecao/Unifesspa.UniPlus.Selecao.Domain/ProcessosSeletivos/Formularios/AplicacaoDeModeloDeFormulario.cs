@@ -32,24 +32,31 @@ internal static class AplicacaoDeModeloDeFormulario
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso existente)
     {
         ConferenciaDaCopia conferencia = ConferirProposta(configuracao, copia, existente,
-            ColetaEnviada.DosAceitos(copia.Conteudo.Itens, copia.Conteudo.Grupos, PosicoesEnviadas.Nenhuma), new HashSet<string>(), out FormularioProcesso novo);
+            ColetaEnviada.DosAceitos(copia.Conteudo.Itens, copia.Conteudo.Grupos, PosicoesEnviadas.Nenhuma), new HashSet<string>(), [.. copia.Conteudo.Paginas]);
         List<FieldError> erros = [.. conferencia.Erros, .. conferencia.Citacoes];
         if (erros.Count > 0) return Result<PlanoDaCopiaDoModelo>.ValidationFailure(erros);
-        novo.DeclararConsequenciaDaFaltaDeEnvio(existente.ConsequenciaDaFaltaDeEnvio);
-        novo.DeclararPrazoDeEnvio(existente.PrazoDeEnvio);
         VincularAoFormulario(copia, existente);
-        return Result<PlanoDaCopiaDoModelo>.Success(new PlanoDaCopiaDoModelo(copia, novo, existente, conferencia.Mudanca));
+        return Result<PlanoDaCopiaDoModelo>.Success(new PlanoDaCopiaDoModelo(copia, conferencia.Novo, existente, conferencia.Mudanca));
     }
 
     internal static ConferenciaDaCopia ConferirProposta(ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia,
-        FormularioProcesso existente, ColetaEnviada enviada, IReadOnlySet<string> dadosRecusados, out FormularioProcesso novo)
+        FormularioProcesso existente, ColetaEnviada enviada, IReadOnlySet<string> dadosRecusados, IReadOnlyList<PaginaDoFormulario?> paginas)
     {
-        Result<FormularioProcesso> criado = FormularioProcesso.Criar(existente.Declarado, configuracao.CronogramaLido(),
-            copia.Conteudo.Titulo, [.. copia.Conteudo.Paginas.Select(static pagina => pagina.ComOrdem(pagina.Ordem))], copia.Origem);
-        novo = criado.IsSuccess ? criado.Value! : FormularioProcesso.Proposto(existente.Declarado, copia.Conteudo.Paginas);
+        // Sem todas as páginas, as regras do conjunto não podem ser concluídas.
+        Result<FormularioProcesso>? criado = paginas.Any(static p => p is null) ? null : FormularioProcesso.Criar(existente.Declarado,
+            configuracao.CronogramaLido(), copia.Conteudo.Titulo, [.. copia.Conteudo.Paginas.Select(static p => p.ComOrdem(p.Ordem))], copia.Origem);
+        FormularioProcesso novo = criado is { IsSuccess: true } ? criado.Value! : FormularioProcesso.Proposto(existente.Declarado, copia.Conteudo.Paginas);
+        novo.DeclararConsequenciaDaFaltaDeEnvio(existente.ConsequenciaDaFaltaDeEnvio);
+        novo.DeclararPrazoDeEnvio(existente.PrazoDeEnvio);
         ConferenciaDaCopia conferencia = Conferir(configuracao, copia, novo, existente, enviada, dadosRecusados);
-        return conferencia with { Erros = [.. criado.Errors, .. conferencia.Erros] };
+        IReadOnlyList<FieldError> forma = criado is null ? FormaParcial(configuracao, existente, copia, paginas) : criado.Errors;
+        return conferencia with { Erros = [.. forma, .. conferencia.Erros] };
     }
+
+    private static IReadOnlyList<FieldError> FormaParcial(ConfiguracaoDeclarada configuracao, FormularioProcesso existente,
+        CopiaDeModeloDeFormulario copia, IReadOnlyList<PaginaDoFormulario?> paginas) =>
+        [.. FormaDoCabecalho.ValidarTitulo(copia.Conteudo.Titulo),
+            .. EstruturaFormulario.ValidarCadaPagina(configuracao.Estrutura(existente.Declarado), [.. paginas.Select(static p => p?.Estrutura)])];
 
     private static void VincularAoFormulario(CopiaDeModeloDeFormulario copia, FormularioProcesso formulario)
     {
@@ -70,7 +77,7 @@ internal static class AplicacaoDeModeloDeFormulario
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo, FormularioProcesso existente, ColetaEnviada enviada, IReadOnlyList<FieldError> ordem)
     {
         List<FieldError> erros = [.. FormaDoItem.ValidarQuantidade(CitacoesDosFormularios.QuantidadeNoTeto(copia.Conteudo.Itens.Count, copia.Conteudo.Grupos))];
-        erros.AddRange(EstruturaFormulario.ValidarItens(novo.Estrutura, new HashSet<string>(), enviada.ParaEstrutura(), secaoObrigatoria: false));
+        erros.AddRange(EstruturaFormulario.ValidarItens(novo.Estrutura, enviada.Posicoes.CodigosDasPaginasNaoMontadas, enviada.ParaEstrutura(), secaoObrigatoria: false));
         erros.AddRange(ItensDeOutrosFormularios(configuracao, existente, enviada));
 
         erros.AddRange(CodigosDeOutrosFormularios(configuracao, copia, existente, enviada));
@@ -150,7 +157,7 @@ internal static class AplicacaoDeModeloDeFormulario
         erros.AddRange(codigos);
         MudancaDaConfiguracao mudanca = MudancaDaCopia(configuracao, copia, existente, daCopia);
         GravacaoNoFormulario gravacao = GravacaoNoFormulario.DaAplicacaoDeModelo(existente, novo, PosicoesEnviadas.Nenhuma) with { DadosNaoJulgados = dadosRecusados };
-        return new(erros, ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, copia.CatalogoDosDados, gravacao), mudanca);
+        return new(erros, ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, copia.CatalogoDosDados, gravacao), mudanca, novo);
     }
 
     internal static HashSet<string> CodigosDosItensDaCopia(CopiaDeModeloDeFormulario copia) =>
@@ -168,4 +175,4 @@ internal static class AplicacaoDeModeloDeFormulario
         };
 }
 
-internal sealed record ConferenciaDaCopia(IReadOnlyList<FieldError> Erros, IReadOnlyList<FieldError> Citacoes, MudancaDaConfiguracao Mudanca);
+internal sealed record ConferenciaDaCopia(IReadOnlyList<FieldError> Erros, IReadOnlyList<FieldError> Citacoes, MudancaDaConfiguracao Mudanca, FormularioProcesso Novo);

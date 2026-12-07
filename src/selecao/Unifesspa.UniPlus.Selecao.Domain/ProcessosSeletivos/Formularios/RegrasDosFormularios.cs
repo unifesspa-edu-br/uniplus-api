@@ -73,7 +73,7 @@ public static class RegrasDosFormularios
         ArgumentNullException.ThrowIfNull(declarado);
 
         List<FieldError> recusas = FormaDoCabecalho.ValidarTitulo(titulo);
-        AcrescentarRecusaDaFase(recusas, configuracao, declarado.FaseId);
+        recusas.AddRange(RecusasDaFase(configuracao, declarado.FaseId));
         if (paginas is not null)
         {
             recusas.AddRange(RecusasDasPaginas(configuracao, declarado, paginas, itens, catalogo, posicoes));
@@ -82,12 +82,11 @@ public static class RegrasDosFormularios
         return recusas;
     }
 
-    private static void AcrescentarRecusaDaFase(List<FieldError> recusas, ConfiguracaoDeclarada configuracao, Guid? faseId)
+    public static IReadOnlyList<FieldError> RecusasDaFase(ConfiguracaoDeclarada configuracao, Guid? faseId)
     {
-        if (faseId is { } fase && fase != Guid.Empty && RecusaDaFaseForaDoCronograma(configuracao, fase) is { } recusa)
-        {
-            recusas.Add(new("faseId", recusa));
-        }
+        ArgumentNullException.ThrowIfNull(configuracao);
+        return faseId is { } fase && fase != Guid.Empty && RecusaDaFaseForaDoCronograma(configuracao, fase) is { } recusa
+            ? [new("faseId", recusa)] : [];
     }
 
     private static List<FieldError> RecusasDasPaginas(

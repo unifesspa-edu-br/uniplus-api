@@ -64,7 +64,7 @@ public static class DefinirFormularioCommandHandler
         Result<CodigoDoFormulario> codigo = CodigoDoFormulario.Criar(command.FormularioCodigo);
         if (codigo.IsFailure)
         {
-            return Result.Failure(codigo.Error!);
+            return RecusarCodigo(command, processo, codigo.Error!);
         }
 
         (FormularioDeclarado declarado, List<FieldError> recusasDaDeclaracao) = FormularioDeclarado.Declarar(codigo.Value!, command.FaseId, command.Obrigatorio);
@@ -97,7 +97,7 @@ public static class DefinirFormularioCommandHandler
         PaginasDoFormularioLidas lidas = EscritaDasPaginasDoFormulario.Ler(entradas);
         bool criaInscricao = guardaOConjuntoBasico && processo.Declaracao().Coleta.FormularioDe(declarado.Codigo) is null;
         IReadOnlyList<DadoCandidatoView> catalogo = await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
-        return LerContraOCatalogo(command, declarado, processo, new PaginasEmLeitura(lidas, daSecao, criaInscricao, Posicoes(command.Paginas ?? [], lidas.PorPosicao)), ContextoDoCatalogo.De(processo, catalogo, await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false)));
+        return LerContraOCatalogo(command, declarado, processo, new PaginasEmLeitura(lidas, daSecao, criaInscricao, EscritaDasPaginasDoFormulario.Posicoes(command.Paginas ?? [], lidas.PorPosicao)), ContextoDoCatalogo.De(processo, catalogo, await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false)));
     }
 
     private static FormularioLido LerContraOCatalogo(
@@ -151,10 +151,9 @@ public static class DefinirFormularioCommandHandler
         return definido.IsFailure ? Result.ValidationFailure(definido.Errors) : Result.Success();
     }
 
-    private static PosicoesEnviadas Posicoes(IReadOnlyList<PaginaDoFormularioInput?> entradas, IReadOnlyList<PaginaDoFormulario?> lidas) =>
-        PosicoesEnviadas.DasPaginasEnviadas(
-            [.. entradas.Select((_, i) => (pagina: lidas[i], i)).Where(static x => x.pagina is not null).Select(static x => new OcorrenciaEnviada(x.pagina!.Codigo, x.pagina.Ordem, x.i))],
-            new HashSet<string>(entradas.Select((entrada, i) => (entrada, i)).Where(x => x.entrada?.Codigo is not null && lidas[x.i] is null).Select(static x => x.entrada!.Codigo), StringComparer.Ordinal));
+    private static Result RecusarCodigo(DefinirFormularioCommand command, ProcessoSeletivo processo, DomainError erro) =>
+        Result.ValidationFailure([new("formularioCodigo", erro), .. FormaDoCabecalho.ValidarTitulo(command.Titulo),
+            .. EscritaDasPaginasDoFormulario.Ler(command.Paginas).Erros, .. RegrasDosFormularios.RecusasDaFase(processo.Declaracao(), command.FaseId)]);
 
     /// <summary>As páginas lidas pela forma, as recusas da seção dos dados básicos e se o formulário nasce com os itens dela.</summary>
     private sealed record PaginasEmLeitura(PaginasDoFormularioLidas Lidas, List<FieldError> DaSecao, bool CriaInscricao, PosicoesEnviadas Posicoes);

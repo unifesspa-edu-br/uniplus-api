@@ -7,6 +7,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -59,6 +60,22 @@ public sealed class CodigoDoFormularioNaEscritaTests
         Result resultado = await DefinirAsync(new string('A', 61));
 
         resultado.Error!.Code.Should().Be(CodigoDoFormularioErrorCodes.FormatoInvalido);
+    }
+
+    [Fact]
+    public async Task Definir_CodigoTituloEPaginaInvalidos_DevolveTodasAsRecusas()
+    {
+        PaginaDoFormularioInput pagina = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").Construir() with { Tipo = "invalido" };
+        Result resultado = await DefinirFormularioCommandHandler.Handle(
+            new(_processo.Id, "invalido", Guid.NewGuid(), new string('A', 301), true, [pagina]),
+            _repository, _catalogo, Substitute.For<IModalidadeReader>(), _unitOfWork, CancellationToken.None);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("formularioCodigo", CodigoDoFormularioErrorCodes.FormatoInvalido),
+            ("titulo", EstruturaFormularioErrorCodes.TituloTamanho),
+            ("paginas[0].tipo", EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio),
+            ("faseId", FormularioProcessoErrorCodes.FaseForaDoCronograma));
+        await ConferirQueNadaFoiLidoNemGravadoAsync();
     }
 
     [Fact(DisplayName = "Remover o formulário com código fora do formato é recusado como formulário inexistente e nada é gravado")]

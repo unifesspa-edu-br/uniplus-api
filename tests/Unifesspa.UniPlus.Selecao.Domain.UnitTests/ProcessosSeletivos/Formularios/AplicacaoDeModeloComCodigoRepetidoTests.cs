@@ -204,7 +204,7 @@ public sealed class AplicacaoDeModeloComCodigoRepetidoTests
 
     private static RecusasDaCopiaDoModelo ConferirCitacoes(ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, IReadOnlySet<string> recusados) =>
         ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(configuracao, copia,
-            ColetaEnviada.DosAceitos(copia.Conteudo.Itens, copia.Conteudo.Grupos, PosicoesEnviadas.Nenhuma), recusados);
+            ColetaEnviada.DosAceitos(copia.Conteudo.Itens, copia.Conteudo.Grupos, PosicoesEnviadas.Nenhuma), recusados, [.. copia.Conteudo.Paginas]);
 
     private static Dictionary<string, IReadOnlyCollection<string>> DependenciasDoMembro() => new()
     {
