@@ -39,8 +39,8 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
         resultado.Errors.Should().HaveCount(2);
         resultado.Errors.Should().OnlyContain(e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoPosterior && e.Origem == Modalidade);
         resultado.Errors.Select(static e => e.Field).Should().Equal(citarNoGrupo
-            ? ["grupos[0].exibicao[0][0].codigoDoDado", "grupos[0].subitens[0].exibicao[0][0].codigoDoDado"]
-            : ["grupos[0].subitens[0].exibicao[0][0].codigoDoDado", "grupos[0].subitens[1].exibicao[0][0].codigoDoDado"]);
+            ? ["grupos[0].regras.exibicao[0][0].dado", "grupos[0].subitens[0].regras.exibicao[0][0].dado"]
+            : ["grupos[0].subitens[0].regras.exibicao[0][0].dado", "grupos[0].subitens[1].regras.exibicao[0][0].dado"]);
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
         FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, cenario.FaseDaInscricao.Id);
         IReadOnlyList<PaginaDoFormulario> paginas = Paginas("INEXISTENTE");
         Result resultado = cenario.Processo.DefinirFormulario(declarado, null, paginas, null, new(null, null), Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([paginas[1].Codigo, paginas[0].Codigo, paginas[2].Codigo]));
-        resultado.Errors.Should().Contain(e => e.Field == "paginas[0].exibicao[0][0].codigoDoDado");
+        resultado.Errors.Should().Contain(e => e.Field == "paginas[0].exibicao[0][0].dado");
     }
 
     [Fact]
@@ -211,7 +211,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
         IReadOnlyList<PaginaDoFormulario> paginas = Paginas("INEXISTENTE");
         PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas([paginas[1].Codigo, paginas[1].Codigo]);
         Result resultado = cenario.Processo.DefinirFormulario(declarado, null, [paginas[1], paginas[1], paginas[2]], null, new(null, null), Catalogo(), posicoes);
-        resultado.Errors.Should().Contain(e => e.Field == "paginas[0].exibicao[0][0].codigoDoDado");
+        resultado.Errors.Should().Contain(e => e.Field == "paginas[0].exibicao[0][0].dado");
     }
 
     [Theory]
@@ -264,7 +264,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
     {
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
         erro.Error.Code.Should().Be(codigo);
-        if (codigo == GrafoFormularioErrorCodes.CitaDadoPosterior) erro.Field.Should().Be(pagina ? "paginas[1].exibicao[0][0].codigoDoDado" : "itens[0].exibicao[0][0].codigoDoDado");
+        if (codigo == GrafoFormularioErrorCodes.CitaDadoPosterior) erro.Field.Should().Be(pagina ? "paginas[1].exibicao[0][0].dado" : "itens[0].regras.exibicao[0][0].dado");
     }
 
     private static CatalogoDosDadosCitados Catalogo() =>

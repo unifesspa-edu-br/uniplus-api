@@ -41,8 +41,22 @@ public sealed class GravacaoDePaginasECamposDaConvocacaoTests
         direto.IsSuccess.Should().Be(papel == PapelDoFormularioDeTeste.Habilitacao && dado == "MODALIDADE_CONVOCACAO");
         direto.IsSuccess.Should().Be(aplicado.IsSuccess);
         if (papel == PapelDoFormularioDeTeste.Inscricao && !pagina && dado == "MODALIDADE_CONVOCACAO")
-            direto.Errors.Should().Contain(e => e.Field == "itens[0].exibicao[0][0].codigoDoDado");
+            direto.Errors.Should().Contain(e => e.Field == "itens[0].regras.exibicao[0][0].dado");
         if (dado != "INEXISTENTE") CompararRecusas(direto, aplicado);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Gravar_CitacaoELeituraRecusamMesmaPosicao_ApontamMesmoCampo(bool pagina)
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = Cenario();
+        ModeloFormularioView inicial = Modelo(PapelDoFormularioDeTeste.Inscricao, [Item("CERTIFICADO", 0)]);
+        (await cenario.AplicarAsync(PapelDoFormularioDeTeste.Inscricao, inicial)).IsSuccess.Should().BeTrue();
+        Result citacao = await Gravar(cenario, PapelDoFormularioDeTeste.Inscricao, pagina, ComCitacao(inicial, pagina, "MODALIDADE_CONVOCACAO"));
+        Result leitura = await Gravar(cenario, PapelDoFormularioDeTeste.Inscricao, pagina, ComCitacao(inicial, pagina, ""));
+        citacao.Errors.Single(e => e.Error.Code == "GrafoFormulario.CitaDadoPosterior").Field
+            .Should().Be(leitura.Errors.Single(e => e.Error.Code == "CondicaoDnf.DadoObrigatorio").Field);
     }
 
     [Theory]

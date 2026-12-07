@@ -27,7 +27,7 @@ public sealed class CitacoesEntreFormulariosTests
         FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO")).Single();
         recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
         recusa.Error.Message.Should().Be("A regra cita dado que não é conhecido no formulário.");
-        recusa.Field.Should().Be("itens[0].exibicao[0][0].codigoDoDado");
+        recusa.Field.Should().Be("itens[0].regras.exibicao[0][0].dado");
     }
     [Fact]
     public void DoFormulario_EgressoComOfertaGravada_Aceita()

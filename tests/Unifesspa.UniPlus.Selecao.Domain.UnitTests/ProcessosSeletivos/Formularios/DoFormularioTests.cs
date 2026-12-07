@@ -37,7 +37,7 @@ public sealed class DoFormularioTests
         FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO")).Single();
         recusa.Error.Code.Should().Be(codigo);
         recusa.Error.Message.Should().Be(dado == "INTEGRACAO" ? "A regra cita dado de integração externa, que não vale em regra de formulário." : "A regra cita dado que não é conhecido no formulário.");
-        recusa.Field.Should().Be("itens[0].exibicao[0][0].codigoDoDado");
+        recusa.Field.Should().Be("itens[0].regras.exibicao[0][0].dado");
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class DoFormularioTests
     {
         ColetaDoFormulario coleta = Coleta(Item("A", 1, "AUSENTE"), Item("B", 2, "INTEGRACAO"));
         IReadOnlyList<FieldError> recusas = ConferenciaDasRegrasDosFormularios.DoFormulario(Conhecimento(coleta), Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("B", "A"));
-        recusas.Select(r => r.Field).Should().Equal("itens[1].exibicao[0][0].codigoDoDado", "itens[0].exibicao[0][0].codigoDoDado");
+        recusas.Select(r => r.Field).Should().Equal("itens[1].regras.exibicao[0][0].dado", "itens[0].regras.exibicao[0][0].dado");
         recusas.Select(r => r.Error.Code).Should().Equal(GrafoFormularioErrorCodes.CitaDadoNaoConhecido, GrafoFormularioErrorCodes.CitaDadoDeIntegracao);
         recusas[0].Error.Message.Should().Be("A regra cita dado que não é conhecido no formulário.");
     }
@@ -67,7 +67,7 @@ public sealed class DoFormularioTests
         IReadOnlyList<FieldError> recusas = ConferenciaDasRegrasDosFormularios.DoFormulario(Conhecimento(coleta), Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("A", "B"));
         recusas.Select(r => r.Error.Code).Should().Equal(GrafoFormularioErrorCodes.CitaDadoPosterior, GrafoFormularioErrorCodes.GrafoComCiclo);
         recusas[0].Error.Message.Should().Be("A regra cita dado que só é conhecido depois dela: numa fase posterior ou mais adiante no formulário.");
-        recusas[0].Field.Should().Be("itens[0].exibicao[0][0].codigoDoDado");
+        recusas[0].Field.Should().Be("itens[0].regras.exibicao[0][0].dado");
         recusas[1].Error.Message.Should().Be("As regras dos campos do formulário formam um ciclo: A → B → A.");
         recusas[1].Field.Should().BeNull();
     }
@@ -102,7 +102,7 @@ public sealed class DoFormularioTests
         FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(Conhecimento(coleta), Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("A")).Single();
         recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoDeMembroForaDoGrupo);
         recusa.Error.Message.Should().Be("A regra cita campo de grupo repetível fora do próprio grupo.");
-        recusa.Field.Should().Be("itens[0].exibicao[0][0].codigoDoDado");
+        recusa.Field.Should().Be("itens[0].regras.exibicao[0][0].dado");
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public sealed class DoFormularioTests
         FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO")).Single();
         recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
         recusa.Error.Message.Should().Be("A regra cita dado que não é conhecido no formulário.");
-        recusa.Field.Should().Be("itens[0].exibicao[0][0].codigoDoDado");
+        recusa.Field.Should().Be("itens[0].regras.exibicao[0][0].dado");
     }
 
     [Theory]
@@ -152,7 +152,7 @@ public sealed class DoFormularioTests
         FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO")).Single();
         recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
         recusa.Error.Message.Should().Be("A regra cita dado que não é conhecido no formulário.");
-        recusa.Field.Should().Be("itens[0].exibicao[0][0].codigoDoDado");
+        recusa.Field.Should().Be("itens[0].regras.exibicao[0][0].dado");
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public sealed class DoFormularioTests
         FieldError recusa = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO")).Single();
         recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
         recusa.Error.Message.Should().Be("A regra cita dado que só é conhecido depois dela: numa fase posterior ou mais adiante no formulário.");
-        recusa.Field.Should().Be("itens[0].exibicao[0][0].codigoDoDado");
+        recusa.Field.Should().Be("itens[0].regras.exibicao[0][0].dado");
     }
 
 }

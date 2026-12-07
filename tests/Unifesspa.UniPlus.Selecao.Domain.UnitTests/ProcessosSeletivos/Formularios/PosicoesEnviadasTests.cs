@@ -66,6 +66,21 @@ public sealed class PosicoesEnviadasTests
         posicoes.CaminhoEnviado(coleta, new("itens[0]", [], null, 0)).Should().Be("itens[0]");
     }
 
+    [Theory]
+    [InlineData("itens[0]", "exibicao[0][1].codigoDoDado", "itens[1].regras.exibicao[0][1].dado")]
+    [InlineData("itens[0]", "obrigatoriedade.quando[1][0].codigoDoDado", "itens[1].regras.obrigatoriedade.predicado[1][0].dado")]
+    [InlineData("itens[0]", "impedimento.quando[0][0].codigoDoDado", "itens[1].regras.impedimento.quando[0][0].dado")]
+    [InlineData("itens[0]", "restricoes[2].entradas[1].quando[0][0].codigoDoDado", "itens[1].regras.restricoes[2].entradas[1].quando[0][0].dado")]
+    [InlineData("itens[0]", "restricoes[2].codigosDosDados", "itens[1].regras.restricoes[2].dados")]
+    [InlineData("grupos[0]", "exibicao[0][0].codigoDoDado", "grupos[1].regras.exibicao[0][0].dado")]
+    [InlineData("grupos[0].subitens[0]", "exibicao[0][0].codigoDoDado", "grupos[1].subitens[1].regras.exibicao[0][0].dado")]
+    [InlineData("termos[0]", "obrigatoriedade.quando[0][0].codigoDoDado", "termos[1].regras.obrigatoriedade.predicado[0][0].dado")]
+    [InlineData("paginas[0]", "exibicao[0][0].codigoDoDado", "paginas[1].exibicao[0][0].dado")]
+    public void CampoDaCitacao_ParteEnviada_UsaNomesDoPedido(string caminho, string citacao, string esperado)
+    {
+        Posicoes().CampoDaCitacao(Coleta(), new(caminho, [], null, 0), citacao).Should().Be(esperado);
+    }
+
     [Fact]
     public void Construtor_ListasAlteradasDepois_PreservaCodigosEnviados()
     {

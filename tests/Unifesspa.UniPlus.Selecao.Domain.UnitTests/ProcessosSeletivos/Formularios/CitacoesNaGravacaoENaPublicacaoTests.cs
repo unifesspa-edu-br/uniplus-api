@@ -27,7 +27,7 @@ public sealed class CitacoesNaGravacaoENaPublicacaoTests
         FieldError gravacao = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDoCabecalho, posicoes).Single();
         FieldError publicacao = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Single();
         gravacao.Error.Should().Be(publicacao.Error);
-        publicacao.Field.Should().Be($"formularios[0].{gravacao.Field}");
+        publicacao.Field.Should().Be("formularios[0].paginas[0].exibicao[0][0].codigoDoDado");
     }
 
     [Theory]
@@ -44,7 +44,7 @@ public sealed class CitacoesNaGravacaoENaPublicacaoTests
         FieldError publicacao = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Single();
 
         gravacao.Error.Should().Be(publicacao.Error);
-        publicacao.Field.Should().Be($"formularios[0].{gravacao.Field}");
+        publicacao.Field.Should().Be("formularios[0].itens[0].exibicao[0][0].codigoDoDado");
     }
 
     [Theory]
@@ -63,7 +63,7 @@ public sealed class CitacoesNaGravacaoENaPublicacaoTests
         FieldError publicacao = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Single();
 
         gravacao.Error.Should().Be(publicacao.Error);
-        publicacao.Field.Should().Be($"formularios[0].{gravacao.Field}");
+        publicacao.Field.Should().Be("formularios[0].grupos[0].exibicao[0][0].codigoDoDado");
     }
 
     [Theory]
@@ -80,7 +80,7 @@ public sealed class CitacoesNaGravacaoENaPublicacaoTests
         FieldError gravacao = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosTermos, posicoes).Single();
         FieldError publicacao = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Single();
         gravacao.Error.Should().Be(publicacao.Error);
-        publicacao.Field.Should().Be($"formularios[0].{gravacao.Field}");
+        publicacao.Field.Should().Be("formularios[0].termos[0].exibicao[0][0].codigoDoDado");
     }
 
 }

@@ -118,7 +118,7 @@ public sealed class CriacaoDoFormularioComCitacoesTests
         PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas(["DADOS", "REVISAO"]);
         IReadOnlyList<FieldError> recusas = RegrasDosFormularios.ConferirFormulario(ConfiguracaoDeclaradaDeTeste.Vazia(), declarado, null,
             paginas, CasosDeCitacaoDosFormularios.Catalogo(), posicoes, [Item("CAMPO", 0, "INTEGRACAO")]);
-        recusas.Should().Contain(r => r.Error.Code == codigo && r.Field == "paginas[0].exibicao[0][0].codigoDoDado");
+        recusas.Should().Contain(r => r.Error.Code == codigo && r.Field == "paginas[0].exibicao[0][0].dado");
     }
 
     [Theory]

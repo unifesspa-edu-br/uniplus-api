@@ -47,6 +47,6 @@ public sealed class FasesDasCitacoesTests
         recusas.Should().ContainSingle();
         recusas[0].Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
         recusas[0].Error.Message.Should().Be("A regra cita dado que só é conhecido depois dela: numa fase posterior ou mais adiante no formulário.");
-        recusas[0].Field.Should().Be("itens[0].exibicao[0][0].codigoDoDado");
+        recusas[0].Field.Should().Be("itens[0].regras.exibicao[0][0].dado");
     }
 }

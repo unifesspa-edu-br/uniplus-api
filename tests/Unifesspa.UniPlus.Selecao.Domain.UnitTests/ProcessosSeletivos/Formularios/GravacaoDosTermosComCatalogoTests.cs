@@ -49,7 +49,7 @@ public sealed class GravacaoDosTermosComCatalogoTests
         CatalogoDosDadosCitados catalogo = CatalogoDosDadosCitados.Vazio with { DadosCalculados = ["SEM_REGRA"], DadosQueExigemCalculo = ["SEM_REGRA"] };
         Result resultado = processo.DefinirTermosDoFormulario(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), [TermoQueCita("SEM_REGRA")], catalogo);
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
-        erro.Field.Should().Be("termos[0].exibicao[0][0].codigoDoDado");
+        erro.Field.Should().Be("termos[0].regras.exibicao[0][0].dado");
         erro.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
@@ -60,7 +60,7 @@ public sealed class GravacaoDosTermosComCatalogoTests
         CatalogoDosDadosCitados catalogo = Catalogo("RESULTADO", "HABILITACAO");
         Result resultado = cenario.Processo.DefinirTermosDoFormulario(FormularioDeTeste.FormularioDaInscricao, [TermoQueCita("RESULTADO")], catalogo);
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
-        erro.Field.Should().Be("termos[0].exibicao[0][0].codigoDoDado");
+        erro.Field.Should().Be("termos[0].regras.exibicao[0][0].dado");
         erro.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
     }
 
@@ -131,7 +131,7 @@ public sealed class GravacaoDosTermosComCatalogoTests
         Result resultado = processo.DefinirTermosDoFormulario(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao),
             [TermoQueCita("RESULTADO"), TermoQueCita("INEXISTENTE", 1)], Catalogo("RESULTADO", "HABILITACAO"));
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
-        erro.Field.Should().Be("termos[1].exibicao[0][0].codigoDoDado");
+        erro.Field.Should().Be("termos[1].regras.exibicao[0][0].dado");
         erro.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
@@ -145,7 +145,7 @@ public sealed class GravacaoDosTermosComCatalogoTests
         Result<MudancaDaConfiguracao> resultado = RegrasDosFormularios.PlanejarTermos(configuracao, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao),
             [TermoQueCita("RESULTADO"), TermoQueCita("INEXISTENTE", 1)], Catalogo("RESULTADO", "HABILITACAO"), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DosTermosEnviados(["TERMO_0", "TERMO_1"]));
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
-        erro.Field.Should().Be("termos[1].exibicao[0][0].codigoDoDado");
+        erro.Field.Should().Be("termos[1].regras.exibicao[0][0].dado");
         erro.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
