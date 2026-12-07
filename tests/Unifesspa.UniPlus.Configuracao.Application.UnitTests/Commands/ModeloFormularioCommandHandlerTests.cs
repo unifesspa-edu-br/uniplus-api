@@ -154,7 +154,7 @@ public sealed class ModeloFormularioCommandHandlerTests
 
         Result<Guid> resultado = await _cenario.CriarAsync(conteudo);
 
-        resultado.Errors.Should().Contain(static e => e.Field == "conteudo.conjuntoDeDocumentos.documentosExigidos[0].quando" && e.Error.Code == "PredicadoDnf.DadoDesconhecido");
+        resultado.Errors.Should().Contain(static e => e.Field == "conteudo.conjuntoDeDocumentos.documentosExigidos[0].quando[0][0].dado" && e.Error.Code == "PredicadoDnf.DadoDesconhecido");
     }
 
     [Theory(DisplayName = "O documento só se multiplica pelas opções de dado cujas opções o processo declara")]
@@ -213,7 +213,7 @@ public sealed class ModeloFormularioCommandHandlerTests
 
         Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(Item("CERTIFICADO", 0), exibido));
 
-        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("conteudo.itens[1].regras.exibicao");
+        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("conteudo.itens[1].regras.exibicao[0][0].valor");
     }
 
     [Fact(DisplayName = "Idade sem dependências declaradas pode ser citada")]

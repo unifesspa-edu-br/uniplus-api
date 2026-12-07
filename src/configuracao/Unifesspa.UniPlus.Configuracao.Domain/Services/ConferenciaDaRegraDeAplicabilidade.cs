@@ -50,10 +50,11 @@ public static class ConferenciaDaRegraDeAplicabilidade
         PredicadoDnf regra, Dictionary<string, DadoCandidato> dados,
         Dictionary<string, DescritorDadoCandidato> vocabulario, Action<string, string, string, string> recusar)
     {
-        if (PredicadoDnfValidador.ValidarComCausa(regra, vocabulario, dominiosDinamicos: VocabularioDoCatalogo.DominiosDinamicos(dados.Values))
-            is ({ IsFailure: true } predicado, { } causa, _))
+        foreach (FieldError recusa in PredicadoDnfValidador.Validar(
+            regra, vocabulario, dominiosDinamicos: VocabularioDoCatalogo.DominiosDinamicos(dados.Values)).Errors)
         {
-            recusar(predicado.Errors[0].NoCaminhoDe(Campo).Field!, predicado.Error!.Code, predicado.Error.Message, causa);
+            FieldError erro = recusa.NoCaminhoDe(Campo);
+            recusar(erro.Field!, erro.Error.Code, erro.Error.Message, erro.Origem!);
         }
     }
 

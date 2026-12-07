@@ -226,7 +226,7 @@ internal static class ConferenciaDoModelo
     }
 
     private static IEnumerable<FieldError> ConferirImpedimentoDoItem(ItemDoModelo item, string caminho, CatalogoDoModelo catalogo) =>
-        ConferirPredicado($"{caminho}.{DadoColetadoInput.CaminhoDasRegras}.impedimento.quando", item.Regras.Impedimento?.Quando, catalogo) is { } recusa ? [recusa] : [];
+        ConferirPredicado($"{caminho}.{DadoColetadoInput.CaminhoDasRegras}.impedimento.quando", item.Regras.Impedimento?.Quando, catalogo);
 
     private static IEnumerable<FieldError> ConferirTipoDoCampo(ItemDoModelo item, DadoDoCatalogo dado, string codigo, string caminho) =>
         CoerenciaDoCampo.Validar(codigo, item.Apresentacao.TipoDeCampo, dado.Dominio, dado.Cardinalidade, dado.FonteValores) is { } incoerencia
@@ -255,22 +255,11 @@ internal static class ConferenciaDoModelo
 
     private static IEnumerable<FieldError> ConferirPredicados(
         string caminhoDaParte, IEnumerable<PredicadoNaEntrada> predicados, CatalogoDoModelo catalogo) =>
-        predicados
-            .Select(predicado => ConferirPredicado($"{caminhoDaParte}.{predicado.Caminho}", predicado.Predicado, catalogo))
-            .OfType<FieldError>();
+        predicados.SelectMany(predicado => ConferirPredicado($"{caminhoDaParte}.{predicado.Caminho}", predicado.Predicado, catalogo));
 
-    private static FieldError? ConferirPredicado(string campo, PredicadoDnf? predicado, CatalogoDoModelo catalogo)
-    {
-        if (predicado is null)
-        {
-            return null;
-        }
-
-        return PredicadoDnfValidador.ValidarComCausa(predicado, catalogo.Vocabulario, null, catalogo.DominiosDinamicos)
-            is ({ IsFailure: true } recusa, { } causa, _)
-            ? new(campo, recusa.Error!, causa)
-            : null;
-    }
+    private static IEnumerable<FieldError> ConferirPredicado(string campo, PredicadoDnf? predicado, CatalogoDoModelo catalogo) =>
+        predicado is null ? [] : PredicadoDnfValidador.Validar(predicado, catalogo.Vocabulario, null, catalogo.DominiosDinamicos)
+            .Errors.Select(recusa => recusa.NoCaminhoDe(campo));
 
     private static IEnumerable<FieldError> ConferirExigenciaPorOpcao(ExigenciaPorOpcao? porOpcao, string caminho, CatalogoDoModelo catalogo) =>
         porOpcao is not null && CodigoDadoCandidato.EhValido(porOpcao.DadoCodigo) && RecusaDoDadoPorOpcao(porOpcao.DadoCodigo, catalogo) is { } recusa

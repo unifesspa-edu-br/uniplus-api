@@ -61,13 +61,13 @@ public static class ValidadorRegrasPadrao
         {
             string campo = $"regras[{i}]";
             bool fora = ConferirDependencias(derivado, regras[i], catalogo, dados, vocabulario, campo, Recusar);
-            if (!fora && PredicadoDnfValidador.ValidarComCausa(regras[i].Quando, vocabulario, dominiosDinamicos: dominios)
-                is ({ IsFailure: true } predicado, { } causa, _))
+            if (!fora)
             {
-                erros.Add(new(campo, predicado.Error!, $"{campo}.{causa}"));
+                erros.AddRange(PredicadoDnfValidador.Validar(regras[i].Quando, vocabulario, dominiosDinamicos: dominios).Errors
+                    .Select(recusa => recusa.NoCaminhoDe($"{campo}.quando") with
+                    { Origem = $"{campo}.{recusa.Origem}" }));
             }
         }
-
     }
 
     private static bool ConferirDependencias(
