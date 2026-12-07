@@ -14,7 +14,7 @@ public sealed class PosicoesEnviadasTests
     public void CaminhoEnviado_PaginasRepetidasEmOrdemInvertida_ApontaOcorrenciaEnviada()
     {
         ColetaDoFormulario coleta = Coleta() with { Secoes = [new("PAGINA", 1, []), new("PAGINA", 2, [])] };
-        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas([new("PAGINA", 2, 0), new("PAGINA", 1, 1)], new HashSet<string>());
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas([new("PAGINA", 2, 0), new("PAGINA", 1, 1)], PaginasNaoMontadas.Nenhuma);
         posicoes.CaminhoEnviado(coleta, new("paginas[1]", [], null, 2)).Should().Be("paginas[0]");
     }
 
@@ -80,7 +80,7 @@ public sealed class PosicoesEnviadasTests
     {
         ColetaDoFormulario original = Coleta();
         ColetaDoFormulario coleta = original with { Secoes = [original.Secoes[0], original.Secoes[0]] };
-        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas([new("PAGINA", 0, 1), new("PAGINA", 0, 4)], new HashSet<string>());
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas([new("PAGINA", 0, 1), new("PAGINA", 0, 4)], PaginasNaoMontadas.Nenhuma);
         posicoes.CaminhoEnviado(coleta, new("paginas[0]", [], null, 0)).Should().Be("paginas[1]");
         posicoes.CaminhoEnviado(coleta, new("paginas[1]", [], null, 0)).Should().Be("paginas[4]");
     }

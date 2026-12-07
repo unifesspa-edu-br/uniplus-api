@@ -42,9 +42,12 @@ public static class FormaDaPagina
             entrada.Apresentacao?.Aviso, EntradaDeRegras.PredicadoEnviado(entrada.Exibicao));
     }
 
+    public static bool CodigoTemFormaValida(string? codigo) =>
+        codigo is not null && codigo.Length <= CodigoMaxLength && FormatoDoCodigo.TemFormatoValido(codigo);
+
     private static IEnumerable<FieldError> RecusasDoCodigo(string? codigo)
     {
-        if (codigo is null || codigo.Length > CodigoMaxLength || !FormatoDoCodigo.TemFormatoValido(codigo))
+        if (!CodigoTemFormaValida(codigo))
         {
             yield return new("codigo", new DomainError(
                 EstruturaFormularioErrorCodes.PaginaCodigoInvalido,

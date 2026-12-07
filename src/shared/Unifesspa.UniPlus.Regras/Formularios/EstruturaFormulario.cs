@@ -148,26 +148,26 @@ public static class EstruturaFormulario
     /// seção declarada é conferida; a recusa aponta sempre o índice do item na lista recebida.
     /// </summary>
     public static IReadOnlyList<FieldError> ValidarItens(
-        IReadOnlyList<PaginaEstrutura> paginas, IReadOnlySet<string> codigosDasPaginasNaoMontadas, IReadOnlyList<ItemEstrutura> itens, bool secaoObrigatoria)
+        IReadOnlyList<PaginaEstrutura> paginas, PaginasNaoMontadas paginasNaoMontadas, IReadOnlyList<ItemEstrutura> itens, bool secaoObrigatoria)
     {
         ArgumentNullException.ThrowIfNull(paginas);
         ArgumentNullException.ThrowIfNull(itens);
-        ArgumentNullException.ThrowIfNull(codigosDasPaginasNaoMontadas);
+        ArgumentNullException.ThrowIfNull(paginasNaoMontadas);
 
         Dictionary<string, PaginaEstrutura> secoes = paginas
             .Where(static e => e.Tipo == TipoPaginaFormulario.Secao)
             .GroupBy(static e => e.Codigo, StringComparer.Ordinal)
             .ToDictionary(static g => g.Key, static g => g.First(), StringComparer.Ordinal);
 
-        List<FieldError> foraDeSecao = [.. itens.Select((item, i) => RecusaDoItemForaDeSecao(item, i, secoes, codigosDasPaginasNaoMontadas, secaoObrigatoria)).OfType<FieldError>()];
-        Dictionary<string, PaginaEstrutura> unicas = secoes.Where(s => paginas.Count(p => p.Codigo == s.Key) == 1 && !codigosDasPaginasNaoMontadas.Contains(s.Key))
+        List<FieldError> foraDeSecao = [.. itens.Select((item, i) => RecusaDoItemForaDeSecao(item, i, secoes, paginasNaoMontadas, secaoObrigatoria)).OfType<FieldError>()];
+        Dictionary<string, PaginaEstrutura> unicas = secoes.Where(s => paginas.Count(p => p.Codigo == s.Key) == 1 && !paginasNaoMontadas.Codigos.Contains(s.Key))
             .ToDictionary(static s => s.Key, static s => s.Value, StringComparer.Ordinal);
         return [.. foraDeSecao, .. RecusaDaOrdemDosItens(unicas, itens)];
     }
 
     private static FieldError? RecusaDoItemForaDeSecao(
-        ItemEstrutura item, int posicao, Dictionary<string, PaginaEstrutura> secoes, IReadOnlySet<string> naoMontadas, bool secaoObrigatoria) =>
-        (item.PaginaCodigo is not { } pagina ? secaoObrigatoria : !secoes.ContainsKey(pagina) && !naoMontadas.Contains(pagina))
+        ItemEstrutura item, int posicao, Dictionary<string, PaginaEstrutura> secoes, PaginasNaoMontadas naoMontadas, bool secaoObrigatoria) =>
+        (item.PaginaCodigo is not { } pagina ? secaoObrigatoria : !secoes.ContainsKey(pagina) && !naoMontadas.AdiaASecao(pagina))
             ? Recusa($"itens[{posicao}].paginaCodigo", EstruturaFormularioErrorCodes.ItemForaDeSecao,
                 $"O {DescricaoDoItem(item.DadoCodigo, posicao)} precisa estar numa seção do formulário; escolha uma seção existente.")
             : null;
