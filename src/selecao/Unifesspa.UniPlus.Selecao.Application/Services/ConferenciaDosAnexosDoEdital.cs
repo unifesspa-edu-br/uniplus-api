@@ -46,38 +46,30 @@ public sealed class ConferenciaDosAnexosDoEdital(IDocumentoAPublicarRepository r
             : await ConferirOsSolicitadosAsync(processoSeletivoId, solicitados, vigentes, cancellationToken).ConfigureAwait(false);
     }
 
-    // A quantidade excedida não depende de cada anexo, nem o contrário: as duas recusas somam, e os anexos acima do máximo também são conferidos.
     private async Task<AnexosConferidos> ConferirOsSolicitadosAsync(
         Guid processoSeletivoId,
         IReadOnlyList<AnexoSolicitadoDoEdital> solicitados,
         IReadOnlyList<AnexoDoEdital> vigentes,
         CancellationToken cancellationToken)
     {
-        // O anexo sem documento é recusado como ausente na conferência do ato e não é consultado aqui; os demais seguem conferidos.
+        // A conferência do ato recusa o identificador ausente; só os identificadores presentes são consultados.
         IReadOnlyList<DocumentoAPublicar> documentos = await repositorio
             .ListarDoProcessoAsync(processoSeletivoId, [.. solicitados.Select(static s => s.DocumentoId).OfType<Guid>().Distinct()], cancellationToken)
             .ConfigureAwait(false);
-        AnexosConferidos dosPedidos = AnexosDosPedidos(solicitados, documentos, vigentes);
-
-        return AnexoDoEdital.RecusaDaQuantidade(solicitados.Count) is { } daQuantidade
-            ? dosPedidos with { Recusas = [new FieldError(CamposDosAnexosDoEdital.Anexos, daQuantidade), .. dosPedidos.Recusas] }
-            : dosPedidos;
+        return AnexosDosPedidos(solicitados, documentos, vigentes);
     }
 
     private static AnexosConferidos AnexosDosPedidos(
-        IReadOnlyList<AnexoSolicitadoDoEdital> solicitados, IReadOnlyList<DocumentoAPublicar> documentos, IReadOnlyList<AnexoDoEdital> vigentes)
+        IReadOnlyList<AnexoSolicitadoDoEdital> solicitados, IReadOnlyList<DocumentoAPublicar> documentos,
+        IReadOnlyList<AnexoDoEdital> vigentes)
     {
-        Result<AnexoDoEdital>[] conferidos =
-        [
-            .. solicitados
-                .Select((pedido, posicao) => (pedido, posicao))
-                .Where(static par => par.pedido.DocumentoId is not null)
-                .Select(par => AnexoDoPedido(par.pedido, par.posicao, documentos)),
-        ];
-
+        Result<AnexoDoEdital>?[] conferidos = [.. solicitados.Select((pedido, posicao) =>
+            pedido.DocumentoId is null ? null : AnexoDoPedido(pedido, posicao, documentos))];
         return new AnexosConferidos(
-            [.. conferidos.Where(static c => c.IsSuccess).Select(c => ComAIdentidadeDoQueContinua(c.Value!, vigentes))],
-            [.. conferidos.SelectMany(static c => c.Errors)]);
+            [.. conferidos.Where(static resultado => resultado is { IsSuccess: true })
+                .Select(resultado => ComAIdentidadeDoQueContinua(resultado!.Value!, vigentes))],
+            RecusasDaListaDeAnexosDoEdital.Reunir(solicitados, (pedido, posicao) =>
+                conferidos[posicao]?.Errors ?? RecusasDaListaDeAnexosDoEdital.DoNome(null, pedido.Nome, posicao)));
     }
 
     private static Result<AnexoDoEdital> AnexoDoPedido(
@@ -88,13 +80,13 @@ public sealed class ConferenciaDosAnexosDoEdital(IDocumentoAPublicarRepository r
         return documento is null
             ? Result<AnexoDoEdital>.ValidationFailure([new FieldError(
                 CamposDosAnexosDoEdital.DocumentoId(posicao),
-                AnexoDoEdital.DocumentoNaoEncontrado)])
-            : ComOCampoDoAnexo(AnexoDoEdital.Criar(Guid.CreateVersion7(), documento, pedido.Nome), posicao, AnexoDoEdital.RecusaDoNome(documento, pedido.Nome));
+                AnexoDoEdital.DocumentoNaoEncontrado), .. RecusasDaListaDeAnexosDoEdital.DoNome(null, pedido.Nome, posicao)])
+            : ComOCampoDoAnexo(AnexoDoEdital.Criar(Guid.CreateVersion7(), documento, pedido.Nome), posicao, RecusasDaListaDeAnexosDoEdital.DoNome(documento, pedido.Nome, posicao));
     }
 
     // As recusas do anexo apontam o item do pedido: o nome inválido no nome, o documento sem confirmação ou de outra finalidade no documento.
     // O documento recusado (outra finalidade ou sem confirmação) vem antes do nome na criação, mas o nome inválido é defeito independente e sai junto.
-    private static Result<AnexoDoEdital> ComOCampoDoAnexo(Result<AnexoDoEdital> criado, int posicao, DomainError? recusaDoNome)
+    private static Result<AnexoDoEdital> ComOCampoDoAnexo(Result<AnexoDoEdital> criado, int posicao, IReadOnlyList<FieldError> recusasDoNome)
     {
         if (criado.IsSuccess)
         {
@@ -104,9 +96,7 @@ public sealed class ConferenciaDosAnexosDoEdital(IDocumentoAPublicarRepository r
         IEnumerable<FieldError> doDocumento = criado.Errors
             .Where(static recusa => !string.Equals(recusa.Error.Code, AnexoDoEditalErrorCodes.NomeInvalido, StringComparison.Ordinal))
             .Select(recusa => new FieldError(CamposDosAnexosDoEdital.DocumentoId(posicao), recusa.Error));
-        IEnumerable<FieldError> doNome = recusaDoNome is null ? [] : [new FieldError(CamposDosAnexosDoEdital.Nome(posicao), recusaDoNome)];
-
-        return Result<AnexoDoEdital>.ValidationFailure([.. doDocumento, .. doNome]);
+        return Result<AnexoDoEdital>.ValidationFailure([.. doDocumento, .. recusasDoNome]);
     }
 
     private static AnexoDoEdital ComAIdentidadeDoQueContinua(AnexoDoEdital anexo, IReadOnlyList<AnexoDoEdital> vigentes)

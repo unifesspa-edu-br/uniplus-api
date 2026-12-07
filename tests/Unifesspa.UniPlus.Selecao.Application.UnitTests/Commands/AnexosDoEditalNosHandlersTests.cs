@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
-using System.Text.Json.Nodes;
-
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -25,6 +23,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using static DublesDoCongelamentoDeTeste;
 using static PublicacaoDeTeste;
 using static RegrasLegaisDeTeste;
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport.EnvelopeComAnexoDeTeste;
 
 /// <summary>
 /// Os anexos chegam ao envelope congelado: o handler da publicação entrega ao canonicalizador os
@@ -184,28 +183,6 @@ public sealed class AnexosDoEditalNosHandlersTests
 
         await retificar.Should().ThrowAsync<InvalidOperationException>();
     }
-
-    private static byte[] EnvelopeComAnexo(Guid anexoId, Guid documentoId)
-    {
-        JsonObject envelope = new()
-        {
-            ["hashesEdital"] = new JsonObject
-            {
-                ["anexos"] = new JsonArray(AnexoDoEnvelope(anexoId, documentoId)),
-            },
-        };
-        return System.Text.Encoding.UTF8.GetBytes(envelope.ToJsonString());
-    }
-
-    private static JsonObject AnexoDoEnvelope(Guid anexoId, Guid documentoId) => new()
-    {
-        ["anexoId"] = anexoId,
-        ["documentoId"] = documentoId,
-        ["nomeArquivo"] = "Cronograma.pdf",
-        ["tipoDeMidia"] = TiposDeMidiaDeArquivo.Pdf,
-        ["tamanhoBytes"] = 777,
-        ["hashSha256"] = new string('a', 64),
-    };
 
     private static (DocumentoAPublicar Quadro, DocumentoAPublicar Formulario) AnexosComApresentacao(Guid processoId)
     {

@@ -45,7 +45,8 @@ public sealed class AnexosDoEditalEndpointTests(CascadingFixture fixture) : IAsy
         using HttpResponseMessage resposta = await _cliente.EnviarAsync(Pessoa, HttpMethod.Put, RotaDosAnexos(processo), corpo);
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         string conteudo = await resposta.Content.ReadAsStringAsync();
-        conteudo.Should().Contain("anexos[1].documentoId").And.Contain("anexo_do_edital.nao_encontrado");
+        conteudo.Should().Contain("anexos[1].documentoId").And.Contain("anexo_do_edital.nao_encontrado")
+            .And.Contain("anexos[1].nome").And.Contain("anexo_do_edital.nome_invalido");
     }
 
     [Fact]
@@ -121,12 +122,14 @@ public sealed class AnexosDoEditalEndpointTests(CascadingFixture fixture) : IAsy
         string corpo = $$"""{"anexos":[{"documentoId":"{{Guid.NewGuid()}}","nome":"Outro"},{"documentoId":"{{documento.Id}}","nome":"ruim/nome"},{"documentoId":"{{documento.Id}}","nome":"Nome"}]}""";
         using HttpResponseMessage resposta = await _cliente.EnviarAsync(Pessoa, HttpMethod.Put, RotaDosAnexos(processo), corpo);
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        string conteudo = await resposta.Content.ReadAsStringAsync();
-        int documentoInexistente = conteudo.IndexOf("anexo_do_edital.nao_encontrado", StringComparison.Ordinal);
-        int nomeInvalido = conteudo.IndexOf("anexo_do_edital.nome_invalido", StringComparison.Ordinal);
-        int repetido = conteudo.IndexOf("anexo_do_edital.repetido", StringComparison.Ordinal);
-        int incompleta = conteudo.IndexOf("anexo_do_edital.lista_incompleta", StringComparison.Ordinal);
-        new[] { documentoInexistente, nomeInvalido, repetido, incompleta }.Should().OnlyContain(posicao => posicao >= 0).And.BeInAscendingOrder();
+        System.Text.Json.JsonElement corpoDaResposta = await Corpo(resposta);
+        corpoDaResposta.GetProperty("errors").EnumerateArray()
+            .Select(static erro => (erro.GetProperty("field").GetString(), erro.GetProperty("code").GetString()))
+            .Should().Equal(
+                ("anexos[0].documentoId", "uniplus.selecao.anexo_do_edital.nao_encontrado"),
+                ("anexos[1].nome", "uniplus.selecao.anexo_do_edital.nome_invalido"),
+                ("anexos[2].documentoId", "uniplus.selecao.anexo_do_edital.repetido"),
+                ("anexos", "uniplus.selecao.anexo_do_edital.lista_incompleta"));
     }
 
     [Fact]

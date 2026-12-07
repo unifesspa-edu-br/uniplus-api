@@ -49,41 +49,17 @@ public sealed class ListaDeAnexosDoEdital
     }
 
     private IEnumerable<FieldError> Recusas(IReadOnlyList<AnexoSolicitadoDoEdital> pedidos) =>
-    [
-        .. RecusasDosDocumentos(pedidos),
-        .. RecusasDosNomes(pedidos),
-        .. RecusasDasRepeticoes(pedidos),
-        .. RecusasDaLista(pedidos),
-        .. RecusasDaQuantidade(pedidos),
-    ];
+        [.. RecusasDaListaDeAnexosDoEdital.Reunir(pedidos, RecusasDoAnexo), .. RecusasDaLista(pedidos)];
 
-    private IEnumerable<FieldError> RecusasDosDocumentos(IReadOnlyList<AnexoSolicitadoDoEdital> pedidos) =>
-        pedidos.Select((pedido, posicao) => (pedido, posicao))
-            .Where(par => !_documentos.Any(d => d.Id == par.pedido.DocumentoId))
-            .Select(par => new FieldError(CamposDosAnexosDoEdital.DocumentoId(par.posicao), AnexoDoEdital.DocumentoNaoEncontrado));
-
-    private IEnumerable<FieldError> RecusasDosNomes(IReadOnlyList<AnexoSolicitadoDoEdital> pedidos) =>
-        pedidos.Select((pedido, posicao) => (pedido, posicao))
-            .Select(par => (par.posicao, par.pedido, documento: _documentos.FirstOrDefault(d => d.Id == par.pedido.DocumentoId)))
-            .Where(static par => par.documento is not null)
-            .Select(par => (par.posicao, erro: AnexoDoEdital.RecusaDoNome(par.documento!, par.pedido.Nome)))
-            .Where(static par => par.erro is not null)
-            .Select(par => new FieldError(CamposDosAnexosDoEdital.Nome(par.posicao), par.erro!));
-
-    private static IEnumerable<FieldError> RecusasDasRepeticoes(IReadOnlyList<AnexoSolicitadoDoEdital> pedidos)
+    private IEnumerable<FieldError> RecusasDoAnexo(AnexoSolicitadoDoEdital pedido, int posicao)
     {
-        HashSet<Guid> anteriores = [];
-        for (int posicao = 0; posicao < pedidos.Count; posicao++)
-        {
-            if (pedidos[posicao].DocumentoId is { } id && !anteriores.Add(id))
-            {
-                yield return new FieldError(CamposDosAnexosDoEdital.DocumentoId(posicao), AnexoDoEdital.DocumentoRepetido);
-            }
-        }
+        DocumentoAPublicar? documento = _documentos.FirstOrDefault(d => d.Id == pedido.DocumentoId);
+        return
+        [
+            .. documento is null ? new[] { new FieldError(CamposDosAnexosDoEdital.DocumentoId(posicao), AnexoDoEdital.DocumentoNaoEncontrado) } : [],
+            .. RecusasDaListaDeAnexosDoEdital.DoNome(documento, pedido.Nome, posicao),
+        ];
     }
-
-    private static IEnumerable<FieldError> RecusasDaQuantidade(IReadOnlyList<AnexoSolicitadoDoEdital> pedidos) =>
-        AnexoDoEdital.RecusaDaQuantidade(pedidos.Count) is { } recusa ? [new FieldError(CamposDosAnexosDoEdital.Anexos, recusa)] : [];
 
     private IEnumerable<FieldError> RecusasDaLista(IReadOnlyList<AnexoSolicitadoDoEdital> pedidos) =>
         _documentos.Any(d => !pedidos.Any(p => p.DocumentoId == d.Id)) ? [new FieldError(CamposDosAnexosDoEdital.Anexos, ListaIncompleta)] : [];

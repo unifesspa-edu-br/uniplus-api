@@ -96,6 +96,28 @@ public sealed class ConferenciaDosAnexosDoEditalTests
         resultado.Recusas.Should().OnlyContain(static e => e.Error.Code == AnexoDoEditalErrorCodes.NaoEncontrado);
     }
 
+    [Fact(DisplayName = "A conferência recusa nomes inválidos sem documento e com documento não encontrado")]
+    public async Task ConferirAsync_DocumentosAusentesENomesInvalidos_AcumulaRecusas()
+    {
+        AnexosConferidos resultado = await ConferirAsync([new(null, ""), new(Guid.NewGuid(), "a/b")], []);
+
+        resultado.Recusas.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("anexos[0].nome", AnexoDoEditalErrorCodes.NomeInvalido),
+            ("anexos[1].documentoId", AnexoDoEditalErrorCodes.NaoEncontrado),
+            ("anexos[1].nome", AnexoDoEditalErrorCodes.NomeInvalido));
+    }
+
+    [Fact(DisplayName = "A conferência verifica limite e Unicode mesmo sem documento")]
+    public async Task ConferirAsync_SemDocumento_ConfereLimiteEUnicode()
+    {
+        AnexosConferidos resultado = await ConferirAsync(
+            [new(null, new string('a', 121)), new(null, "\uD800"), new(null, new string('a', 120))], []);
+
+        resultado.Recusas.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("anexos[0].nome", AnexoDoEditalErrorCodes.NomeInvalido),
+            ("anexos[1].nome", AnexoDoEditalErrorCodes.NomeInvalido));
+    }
+
     [Fact(DisplayName = "Documento ainda pendente é recusado com erro nomeado")]
     public async Task DocumentoPendente_Recusa()
     {
@@ -177,7 +199,7 @@ public sealed class ConferenciaDosAnexosDoEditalTests
             ("anexos[2].nome", AnexoDoEditalErrorCodes.NomeInvalido));
     }
 
-    [Fact(DisplayName = "O anexo sem documento não é consultado nem recusado aqui, e os demais mantêm a posição que têm no pedido")]
+    [Fact(DisplayName = "O documento ausente não é consultado, e os demais anexos mantêm a posição que têm no pedido")]
     public async Task AnexoSemDocumento_NaoEscondeAsRecusasDosDemais()
     {
         DocumentoAPublicar segundo = Documento("Quadro", TiposDeMidiaDeArquivo.Pdf);
@@ -228,6 +250,28 @@ public sealed class ConferenciaDosAnexosDoEditalTests
 
         resultado.Recusas.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("anexos", AnexoDoEditalErrorCodes.QuantidadeExcedida));
     }
+
+    [Fact]
+    public async Task ConferirAsync_TodasAsRecusasDaLista_SeguemAMesmaOrdemDoEnvioDaLista()
+    {
+        DocumentoAPublicar[] documentos = [.. Enumerable.Range(0, 19).Select(_ => Documento("arquivo", TiposDeMidiaDeArquivo.Pdf))];
+        AnexoSolicitadoDoEdital[] pedidos = PedidosComDefeitos(documentos);
+        Result lista = new ListaDeAnexosDoEdital([.. documentos, Documento("arquivo", TiposDeMidiaDeArquivo.Pdf)]).DefinirOrdemENomes(pedidos);
+        AnexosConferidos conferidos = await ConferirAsync(pedidos, [], documentos);
+        (string?, string)[] daPublicacao = [.. conferidos.Recusas.Select(static e => (e.Field, e.Error.Code))];
+
+        daPublicacao.Should().Equal(("anexos", AnexoDoEditalErrorCodes.QuantidadeExcedida),
+            ("anexos[0].documentoId", AnexoDoEditalErrorCodes.NaoEncontrado),
+            ("anexos[1].nome", AnexoDoEditalErrorCodes.NomeInvalido),
+            ("anexos[2].documentoId", AnexoDoEditalErrorCodes.Repetido));
+        lista.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal([.. daPublicacao, ("anexos", AnexoDoEditalErrorCodes.ListaIncompleta)]);
+    }
+
+    private static AnexoSolicitadoDoEdital[] PedidosComDefeitos(DocumentoAPublicar[] documentos) =>
+    [
+        new(Guid.NewGuid(), "Ausente"), new(documentos[0].Id, "nome/invalido"), new(documentos[0].Id, "Outro"),
+        .. documentos.Skip(1).Select(static d => new AnexoSolicitadoDoEdital(d.Id, "Nome")),
+    ];
 
     private static DocumentoAPublicar[] DocumentosAcimaDoLimite(bool primeiroPendente) =>
         [.. Enumerable.Range(0, AnexoDoEdital.QuantidadeMaxima + 1)

@@ -19,7 +19,34 @@ public sealed class ListaDeAnexosDoEditalTests
     {
         Result resultado = new ListaDeAnexosDoEdital([]).DefinirOrdemENomes([null!]);
         resultado.Errors.Select(e => (e.Field, e.Error)).Should().Equal(
-            ("anexos[0].documentoId", AnexoDoEdital.DocumentoNaoEncontrado));
+            ("anexos[0].documentoId", AnexoDoEdital.DocumentoNaoEncontrado),
+            ("anexos[0].nome", AnexoDoEdital.RecusaDoNome(null, null)!));
+    }
+
+    [Fact(DisplayName = "Nomes inválidos são recusados após os documentos ausentes ou não encontrados")]
+    public void DefinirOrdemENomes_DocumentosAusentesENomesInvalidos_AcumulaRecusas()
+    {
+        Result resultado = new ListaDeAnexosDoEdital([]).DefinirOrdemENomes([new(null, ""), new(Guid.NewGuid(), "a/b")]);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("anexos[0].documentoId", AnexoDoEditalErrorCodes.NaoEncontrado),
+            ("anexos[0].nome", AnexoDoEditalErrorCodes.NomeInvalido),
+            ("anexos[1].documentoId", AnexoDoEditalErrorCodes.NaoEncontrado),
+            ("anexos[1].nome", AnexoDoEditalErrorCodes.NomeInvalido));
+    }
+
+    [Fact(DisplayName = "Sem documento o limite e o Unicode do nome ainda são conferidos")]
+    public void DefinirOrdemENomes_SemDocumentos_ConfereLimiteEUnicode()
+    {
+        Result resultado = new ListaDeAnexosDoEdital([]).DefinirOrdemENomes(
+            [new(null, new string('a', 121)), new(null, "\uD800"), new(null, new string('a', 120))]);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("anexos[0].documentoId", AnexoDoEditalErrorCodes.NaoEncontrado),
+            ("anexos[0].nome", AnexoDoEditalErrorCodes.NomeInvalido),
+            ("anexos[1].documentoId", AnexoDoEditalErrorCodes.NaoEncontrado),
+            ("anexos[1].nome", AnexoDoEditalErrorCodes.NomeInvalido),
+            ("anexos[2].documentoId", AnexoDoEditalErrorCodes.NaoEncontrado));
     }
 
     [Fact]
@@ -72,7 +99,7 @@ public sealed class ListaDeAnexosDoEditalTests
     }
 
     [Fact]
-    public void DefinirOrdemENomes_RecusasDeTodasAsFamilias_AcumulaPorFamiliaEPosicao()
+    public void DefinirOrdemENomes_TodasAsRecusas_SaemPorPosicaoDepoisRepeticaoEListaIncompleta()
     {
         DocumentoAPublicar primeiro = Criar(Guid.NewGuid());
         DocumentoAPublicar faltante = Criar(primeiro.ProcessoSeletivoId);
@@ -80,9 +107,9 @@ public sealed class ListaDeAnexosDoEditalTests
             [new(Guid.NewGuid(), "Outro"), new(primeiro.Id, "ruim/um"), new(primeiro.Id, "ruim/dois"), new(Guid.NewGuid(), "Outro")]);
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
             ("anexos[0].documentoId", AnexoDoEditalErrorCodes.NaoEncontrado),
-            ("anexos[3].documentoId", AnexoDoEditalErrorCodes.NaoEncontrado),
             ("anexos[1].nome", AnexoDoEditalErrorCodes.NomeInvalido),
             ("anexos[2].nome", AnexoDoEditalErrorCodes.NomeInvalido),
+            ("anexos[3].documentoId", AnexoDoEditalErrorCodes.NaoEncontrado),
             ("anexos[2].documentoId", AnexoDoEditalErrorCodes.Repetido),
             ("anexos", AnexoDoEditalErrorCodes.ListaIncompleta));
         primeiro.ApresentacaoNoEdital.Should().BeNull();
