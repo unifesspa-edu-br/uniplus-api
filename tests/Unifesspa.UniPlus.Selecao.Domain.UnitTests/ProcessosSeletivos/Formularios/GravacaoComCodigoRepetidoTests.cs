@@ -49,7 +49,7 @@ public sealed class GravacaoComCodigoRepetidoTests
         resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
             (GrafoFormularioErrorCodes.OrdemDuplicada, null), (GrafoFormularioErrorCodes.DadoDuplicado, null),
             (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "itens[4].regras.exibicao[0][0].dado"),
-            (DadoColetadoErrorCodes.DadoDuplicado, null), (DadoColetadoErrorCodes.DadoDuplicado, null),
+            (DadoColetadoErrorCodes.DadoDuplicado, "itens[2].dadoCodigo"), (DadoColetadoErrorCodes.DadoDuplicado, "itens[3].dadoCodigo"),
             (EstruturaFormularioErrorCodes.ItemForaDeSecao, "itens[0].paginaCodigo"));
     }
 

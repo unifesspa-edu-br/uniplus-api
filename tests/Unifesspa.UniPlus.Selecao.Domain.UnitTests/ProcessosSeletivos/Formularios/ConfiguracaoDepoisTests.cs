@@ -24,7 +24,7 @@ public sealed class ConfiguracaoDepoisTests
         ConfiguracaoDeclarada antes = Configuracao(dono, sai, Item("ANTIGO"), Grupo("ANTIGO"), ApoioFormulariosDoProcesso.Termo("ANTIGO"));
         MudancaDaConfiguracao mudanca = Trocas(antes, entra);
 
-        ConfiguracaoDeclarada depois = antes.Depois(mudanca, GravacaoNoFormulario.DosItens(dono, new([], [], new Dictionary<string, IReadOnlyList<string>>(), [], [])));
+        ConfiguracaoDeclarada depois = antes.Depois(mudanca, GravacaoNoFormulario.DosItens(dono, new([], [], [], [], [])));
 
         depois.Coleta.Formularios.Should().Equal(dono, entra);
         depois.Coleta.Campos.Should().HaveCount(2).And.OnlyContain(c => c.FormularioId == dono.Id);
@@ -41,7 +41,7 @@ public sealed class ConfiguracaoDepoisTests
         ConfiguracaoDeclarada antes = Configuracao(dono, outro, Item("ANTIGO"), Grupo("ANTIGO"), ApoioFormulariosDoProcesso.Termo("ANTIGO"));
         MudancaDaConfiguracao mudanca = Trocas(antes, Formulario(PapelDoFormularioDeTeste.IsencaoTaxa));
 
-        antes.Depois(mudanca, GravacaoNoFormulario.DosItens(dono, new([], [], new Dictionary<string, IReadOnlyList<string>>(), [], [])));
+        antes.Depois(mudanca, GravacaoNoFormulario.DosItens(dono, new([], [], [], [], [])));
 
         antes.Coleta.Formularios.Should().Equal(dono, outro);
         antes.Coleta.Campos[0].DadoCodigo.Should().Be("ANTIGO");
@@ -56,7 +56,7 @@ public sealed class ConfiguracaoDepoisTests
         ConfiguracaoDeclarada antes = Configuracao(dono, Formulario(PapelDoFormularioDeTeste.Inscricao), Item("ANTIGO"), Grupo("ANTIGO"), ApoioFormulariosDoProcesso.Termo("ANTIGO"));
         MudancaDaConfiguracao mudanca = Trocas(antes, Formulario(PapelDoFormularioDeTeste.IsencaoTaxa));
 
-        ConfiguracaoDeclarada depois = antes.Depois(mudanca, GravacaoNoFormulario.DosItens(dono, new([], [], new Dictionary<string, IReadOnlyList<string>>(), [], [])));
+        ConfiguracaoDeclarada depois = antes.Depois(mudanca, GravacaoNoFormulario.DosItens(dono, new([], [], [], [], [])));
 
         depois.Coleta.Campos[0].DadoCodigo.Should().Be("NOVO");
         depois.Coleta.GruposColetados[0].Codigo.Should().Be("NOVO");
@@ -75,7 +75,7 @@ public sealed class ConfiguracaoDepoisTests
         FormularioProcesso conteudo = Formulario(PapelDoFormularioDeTeste.IsencaoTaxa);
         ConfiguracaoDeclarada antes = Configuracao(dono, outro, Item("DADO"), Grupo("GRUPO"), ApoioFormulariosDoProcesso.Termo("TERMO"));
 
-        ConfiguracaoDeclarada depois = antes.Depois(new(), GravacaoNoFormulario.DoCabecalho(dono, conteudo, new([], [], new Dictionary<string, IReadOnlyList<string>>(), [], [])));
+        ConfiguracaoDeclarada depois = antes.Depois(new(), GravacaoNoFormulario.DoCabecalho(dono, conteudo, new([], [], [], [], [])));
 
         depois.Coleta.Formularios[0].Id.Should().Be(dono.Id);
         depois.Coleta.Formularios[0].Codigo.Should().Be(dono.Codigo);

@@ -53,7 +53,7 @@ public sealed class DefinirDadosColetadosEstruturaComRecusasTests
             ("itens[1].regras.impedimento", ItemFormularioErrorCodes.ImpedimentoForaDaInscricao),
             (null, GrafoFormularioErrorCodes.OrdemDuplicada),
             ("itens[2].regras.exibicao[0][0].dado", GrafoFormularioErrorCodes.CitaDadoNaoConhecido),
-            (null, DadoColetadoErrorCodes.DadoDuplicado),
+            ("itens[1].dadoCodigo", DadoColetadoErrorCodes.DadoDuplicado),
             ("itens[1].paginaCodigo", EstruturaFormularioErrorCodes.ItemForaDeSecao));
     }
 

@@ -6,10 +6,10 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 internal sealed record ItemEnviado(string DadoCodigo, int? Ordem, string? PaginaCodigo, Impedimento? Impedimento);
 internal sealed record GrupoEnviado(string Codigo, int? Ordem, string? PaginaCodigo, IReadOnlyList<ItemEnviado> Campos);
 
-internal sealed record ColetaEnviada(IReadOnlyList<ItemEnviado> Itens, IReadOnlyList<GrupoEnviado> Grupos)
+internal sealed record ColetaEnviada(IReadOnlyList<ItemEnviado> Itens, IReadOnlyList<GrupoEnviado> Grupos, PosicoesEnviadas Posicoes)
 {
-    internal static ColetaEnviada DosAceitos(IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos) =>
-        new([.. dados.Select(DoAceito)], GruposDosAceitos(grupos));
+    internal static ColetaEnviada DosAceitos(IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, PosicoesEnviadas posicoes) =>
+        new([.. dados.Select(DoAceito)], GruposDosAceitos(grupos), posicoes);
 
     private static ItemEnviado DoAceito(DadoColetado dado) => new(dado.DadoCodigo, dado.Ordem, dado.PaginaCodigo, dado.Impedimento);
 

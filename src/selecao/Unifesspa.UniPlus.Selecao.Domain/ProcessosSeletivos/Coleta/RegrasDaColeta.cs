@@ -43,7 +43,7 @@ public static class RegrasDaColeta
     {
         MudancaDaConfiguracao mudanca = CriarTroca(configuracao, formulario, dados, grupos);
         IReadOnlyList<FieldError> citacoes = ConferirCitacoes(configuracao, mudanca, catalogo, GravacaoNoFormulario.DosItens(formulario, enviadas), dados, grupos);
-        Result conferencia = ConferirDadosColetados(configuracao, formulario, ColetaEnviada.DosAceitos(dados, grupos), catalogo, citacoes);
+        Result conferencia = ConferirDadosColetados(configuracao, formulario, ColetaEnviada.DosAceitos(dados, grupos, enviadas), catalogo, citacoes);
         if (conferencia.IsFailure) return Result<MudancaDaConfiguracao>.ValidationFailure(conferencia.Errors);
         VincularAoFormulario(formulario, dados, grupos);
         return Result<MudancaDaConfiguracao>.Success(mudanca);

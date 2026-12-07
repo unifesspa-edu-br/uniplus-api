@@ -21,8 +21,8 @@ public sealed class UnicidadeNaGravacaoTests
             grupos: [Grupo("GRUPO_A", 0, "OUTRO")]);
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code, e.Error.Message)).Should().Equal(
-            (null, DadoColetadoErrorCodes.DadoDuplicado, "O código 'GRUPO_A' já é usado por um dado ou grupo de outro formulário do processo."),
-            (null, DadoColetadoErrorCodes.DadoDuplicado, "O código 'GRUPO_B' já é usado por um dado ou grupo de outro formulário do processo."));
+            ("grupos[0].codigo", DadoColetadoErrorCodes.DadoDuplicado, "O código 'GRUPO_A' já é usado por um dado ou grupo de outro formulário do processo."),
+            ("itens[0].dadoCodigo", DadoColetadoErrorCodes.DadoDuplicado, "O código 'GRUPO_B' já é usado por um dado ou grupo de outro formulário do processo."));
     }
 
     [Fact]
@@ -34,20 +34,34 @@ public sealed class UnicidadeNaGravacaoTests
         Result resultado = processo.DefinirItens([Item("DADO_B", 0), Item("DADO_A", 1)], papel: PapelDoFormularioDeTeste.IsencaoTaxa);
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code, e.Error.Message)).Should().Equal(
-            (null, DadoColetadoErrorCodes.DadoDuplicado, "O dado 'DADO_A' já é coletado pelo formulário de HABILITACAO."),
-            (null, DadoColetadoErrorCodes.DadoDuplicado, "O dado 'DADO_B' já é coletado pelo formulário de HABILITACAO."));
+            ("itens[1].dadoCodigo", DadoColetadoErrorCodes.DadoDuplicado, "O dado 'DADO_A' já é coletado pelo formulário de HABILITACAO."),
+            ("itens[0].dadoCodigo", DadoColetadoErrorCodes.DadoDuplicado, "O dado 'DADO_B' já é coletado pelo formulário de HABILITACAO."));
     }
 
     [Fact]
-    public void DefinirDadosColetados_CodigoRepetidoNoPedido_RecusaOutroFormularioUmaVez()
+    public void DefinirDadosColetados_CodigoRepetidoNoPedido_RecusaCadaOcorrencia()
     {
         ProcessoSeletivo processo = NovoProcesso();
         processo.DefinirItens([], papel: PapelDoFormularioDeTeste.Habilitacao, grupos: [Grupo("GRUPO_A", 0, "CAMPO")]).IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirItens([Item("GRUPO_A", 0), Item("GRUPO_A", 1)], papel: PapelDoFormularioDeTeste.IsencaoTaxa);
 
-        resultado.Errors.Where(static e => e.Error.Message == "O código 'GRUPO_A' já é usado por um dado ou grupo de outro formulário do processo.")
-            .Should().ContainSingle().Which.Field.Should().BeNull();
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            (null, Unifesspa.UniPlus.Regras.Formularios.GrafoFormularioErrorCodes.DadoDuplicado),
+            ("itens[0].dadoCodigo", DadoColetadoErrorCodes.DadoDuplicado),
+            ("itens[1].dadoCodigo", DadoColetadoErrorCodes.DadoDuplicado));
+    }
+
+    [Fact]
+    public void DefinirDadosColetados_CamposDeGruposComOutroProdutor_ApontaCadaCampo()
+    {
+        ProcessoSeletivo processo = NovoProcesso();
+        processo.DefinirItens([Item("DADO_A", 0), Item("DADO_B", 1)], papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
+        Result resultado = processo.DefinirItens([], papel: PapelDoFormularioDeTeste.IsencaoTaxa,
+            grupos: [Grupo("GRUPO_A", 0, "DADO_B"), Grupo("GRUPO_B", 1, "DADO_A")]);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("grupos[1].subitens[0].dadoCodigo", DadoColetadoErrorCodes.DadoDuplicado),
+            ("grupos[0].subitens[0].dadoCodigo", DadoColetadoErrorCodes.DadoDuplicado));
     }
 
     private static ProcessoSeletivo NovoProcesso() => ProcessoSeletivo.Criar(

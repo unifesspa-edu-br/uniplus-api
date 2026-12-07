@@ -39,12 +39,12 @@ public static class ConferenciaDaGravacaoComPartesRecusadas
     }
 
     internal static ColetaEnviada PrepararColeta(ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo,
-        IReadOnlyList<ItemEnviado> itens, IReadOnlyList<GrupoEnviado>? grupos)
+        IReadOnlyList<ItemEnviado> itens, IReadOnlyList<GrupoEnviado>? grupos, PosicoesEnviadas posicoes)
     {
-        if (grupos is not null) return new(itens, grupos);
+        if (grupos is not null) return new(itens, grupos, posicoes);
         IReadOnlyList<GrupoColetado> finais = configuracao.Coleta.FormularioDe(codigo) is { } formulario
             ? GruposFinais(configuracao, formulario, null) : [];
-        return new(itens, ColetaEnviada.GruposDosAceitos(finais));
+        return new(itens, ColetaEnviada.GruposDosAceitos(finais), posicoes);
     }
 
     internal static IReadOnlyList<FieldError> RecusasDosCodigosEnviados(ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo,
