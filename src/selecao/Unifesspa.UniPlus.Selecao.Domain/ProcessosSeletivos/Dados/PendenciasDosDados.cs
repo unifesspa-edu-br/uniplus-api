@@ -100,10 +100,10 @@ public static class PendenciasDosDados
         HashSet<string> membros = new(
             ReferenciasVivas.CondicoesVivasComOperador(configuracao).Select(static c => c.Dado).Where(membroPorAgregado.ContainsKey).Select(a => membroPorAgregado[a]),
             StringComparer.Ordinal);
-        return CampoQueAlimentaRegra.GruposOpcionais(
+        return [.. CampoQueAlimentaRegra.GruposOpcionais(
             configuracao.Coleta.GruposColetados.OrderBy(g => CodigoDoFormularioDe(configuracao, g.FormularioId), StringComparer.Ordinal).ThenBy(static g => g.Ordem)
                 .Select(static g => (g.Codigo, g.Obrigatoriedade.Tipo, g.Subitens.Select(static s => (s.DadoCodigo, s.Obrigatoriedade.Tipo)))),
-            membros);
+            membros).Except(PendenciasDeCampoOpcionalQueAlimentaRegra(configuracao))];
     }
 
     /// <summary>
