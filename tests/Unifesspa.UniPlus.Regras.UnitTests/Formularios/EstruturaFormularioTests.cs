@@ -184,4 +184,12 @@ public sealed class EstruturaFormularioTests
         EstruturaFormulario.ValidarItens(paginas, [new ItemEstrutura("NOME", 0, "DADOS"), new ItemEstrutura("CEP", 1, "ENDERECO")])
             .Should().BeEmpty();
     }
+    [Fact]
+    public void ValidarItens_DoisItensSemOrdemEmSecoesInvertidas_NaoRecusaOrdem()
+    {
+        IReadOnlyList<PaginaEstrutura> paginas = [Secao("DADOS", 0), Secao("ENDERECO", 1), Bloco(BlocoSistema.RevisaoEAceite, 2)];
+        EstruturaFormulario.ValidarItens(paginas, [new ItemEstrutura("CEP", null, "ENDERECO"), new ItemEstrutura("NOME", null, "DADOS")])
+            .Should().BeEmpty();
+    }
+
 }

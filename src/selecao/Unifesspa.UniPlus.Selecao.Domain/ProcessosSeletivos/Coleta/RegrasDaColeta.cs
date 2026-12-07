@@ -261,7 +261,7 @@ public static class RegrasDaColeta
     {
         List<FieldError> recusas = [.. RecusasSemSecao(configuracao, formulario, enviada, catalogo, citacoes),
             .. EstruturaFormulario.ValidarItens(formulario.Estrutura,
-                CitacoesDosFormularios.ParaEstrutura(enviada.Itens, enviada.Grupos), secaoObrigatoria: false)];
+                enviada.ParaEstrutura(), secaoObrigatoria: false)];
         return recusas.Count > 0 ? Result.ValidationFailure(recusas) : Result.Success();
     }
 
@@ -276,16 +276,16 @@ public static class RegrasDaColeta
         CatalogoDosDadosCitados catalogo, IReadOnlyList<FieldError> citacoes)
     {
         ArgumentNullException.ThrowIfNull(catalogo);
-        UnicidadeEntreFormularios unicidade = new(configuracao, formulario, enviada.Itens, enviada.Grupos);
+        UnicidadeEntreFormularios unicidade = new(configuracao, formulario, enviada);
         return [.. ConferirForma(configuracao, formulario, enviada).Errors,
-            .. RecusasDaOrdem(configuracao, formulario, enviada.Itens, enviada.Grupos, catalogo), .. citacoes,
+            .. RecusasDaOrdem(configuracao, formulario, enviada.ItensComOrdemLida(), enviada.GruposComOrdemLida(), catalogo), .. citacoes,
             .. unicidade.ConferirCodigos(), .. unicidade.ConferirProdutor()];
     }
 
     private static Result ConferirForma(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, ColetaEnviada enviada)
     {
-        List<FieldError> recusas = [.. FormaDoItem.ValidarQuantidade(CitacoesDosFormularios.QuantidadeNoTeto(enviada.Itens.Count, enviada.Grupos)),
-            .. Impedimento.ConferirDeclaracao(configuracao.Estrutura(formulario.Declarado), enviada.Impedimentos)];
+        List<FieldError> recusas = [.. FormaDoItem.ValidarQuantidade(FormaDoItem.QuantidadeNoTeto(enviada.Itens.Count, enviada.Grupos.Select(static g => g.Campos.Count))),
+            .. Impedimento.ConferirDeclaracao(configuracao.Estrutura(formulario.Declarado), enviada.Impedimentos())];
         return recusas.Count > 0 ? Result.ValidationFailure(recusas) : Result.Success();
     }
 }
