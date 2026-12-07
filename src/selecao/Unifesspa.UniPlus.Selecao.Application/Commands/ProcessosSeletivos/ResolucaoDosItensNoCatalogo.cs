@@ -19,8 +19,22 @@ internal static class ResolucaoDosItensNoCatalogo
         (List<DadoColetado> dados, List<FieldError> erros) = EscritaDosItens.Resolver(itensLidos, contexto);
         (List<GrupoColetado> grupos, List<FieldError> errosDosGrupos) = EscritaDosItens.ResolverGrupos(gruposLidos, contexto);
         List<FieldError> vinculoNovo = RecusasDoVinculoNovo(processo, contexto, itensLidos, gruposLidos);
-        return new ColetaResolvida(dados, grupos, [.. erros, .. errosDosGrupos, .. coleta.RecusasDaSecao, .. vinculoNovo], CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values));
+        return new ColetaResolvida(dados, grupos, [.. erros, .. errosDosGrupos, .. coleta.RecusasDaSecao, .. vinculoNovo], CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values),
+            new HashSet<string>(CodigosRecusados(coleta.Itens ?? [], dados, coleta.Grupos, grupos), StringComparer.Ordinal));
     }
+
+    internal static IEnumerable<string> CodigosRecusados(IReadOnlyList<DadoColetadoInput> itensEnviados, IReadOnlyList<DadoColetado> itensAceitos,
+        IReadOnlyList<GrupoColetadoInput> gruposEnviados, IReadOnlyList<GrupoColetado> gruposAceitos)
+    {
+        HashSet<string> itens = [.. CodigosComRecusa(itensEnviados.Select(static i => i.DadoCodigo), itensAceitos.Select(static i => i.DadoCodigo))];
+        HashSet<string> grupos = [.. CodigosComRecusa(gruposEnviados.Select(static g => g.Codigo), gruposAceitos.Select(static g => g.Codigo))];
+        return itens.Concat(grupos).Concat(gruposEnviados.Where(g => g.Codigo is null || grupos.Contains(g.Codigo))
+            .SelectMany(static g => (g.Subitens ?? []).Select(static i => i.DadoCodigo)).OfType<string>());
+    }
+
+    private static IEnumerable<string> CodigosComRecusa(IEnumerable<string?> enviados, IEnumerable<string> aceitos) =>
+        enviados.OfType<string>().GroupBy(static codigo => codigo, StringComparer.Ordinal)
+            .Where(grupo => grupo.Count() > aceitos.Count(codigo => codigo == grupo.Key)).Select(static grupo => grupo.Key);
 
     internal static List<FieldError> RecusasDoVinculoNovo(ProcessoSeletivo processo, ContextoDoCatalogo contexto, ItensLidos itens, GruposLidos grupos) =>
         [.. ConferenciaDeVinculoNovo.Conferir(
@@ -33,4 +47,4 @@ internal static class ResolucaoDosItensNoCatalogo
 }
 
 /// <summary>Os itens e grupos resolvidos e as recusas da leitura.</summary>
-internal sealed record ColetaResolvida(List<DadoColetado> Dados, List<GrupoColetado> Grupos, List<FieldError> Erros, CatalogoDosDadosCitados Catalogo);
+internal sealed record ColetaResolvida(List<DadoColetado> Dados, List<GrupoColetado> Grupos, List<FieldError> Erros, CatalogoDosDadosCitados Catalogo, IReadOnlySet<string> CodigosRecusados);

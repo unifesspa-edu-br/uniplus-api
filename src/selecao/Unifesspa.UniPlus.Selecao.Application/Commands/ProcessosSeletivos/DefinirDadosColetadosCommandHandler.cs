@@ -19,19 +19,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
 
 /// <summary>
-/// Handler do <see cref="DefinirDadosColetadosCommand"/> (Story #984): substitui integralmente
-/// os itens do formulário de um código, em duas passadas que acumulam no mesmo
-/// <c>errors[]</c> (ADR-0125). A primeira confirma a <b>forma</b> de todos os itens — campos
-/// básicos e obrigatoriedade — sem tocar o vocabulário cross-módulo. A segunda resolve, para os
-/// itens de forma válida, a <b>coletabilidade</b> (só se coleta dado <c>Origem = DECLARADO</c>
-/// com binding de campo de inscrição) e a validação <b>semântica</b> das regras (operador ×
-/// domínio × valor do dado citado, contra a oferta do próprio processo para os domínios
-/// dinâmicos), com o vocabulário cross-módulo (<see cref="IDadoCandidatoReader"/>, ADR-0056).
-/// A validação <b>estrutural</b> do grafo (ordem única, regra cita dado coletado e anterior,
-/// aciclicidade) e o guard de rascunho são do agregado
-/// (<see cref="ProcessoSeletivo.DefinirDadosColetados"/>). O agregado é tracked: a substituição da
-/// coleção (Clear + filhos novos com Guid v7) é persistida por change detection no
-/// <c>SaveChanges</c>, sem <c>DbSet.Update</c>.
+/// Substitui os itens do formulário e reúne todas as recusas na mesma resposta (ADR-0125).
+/// Se a leitura ou o catálogo recusar algo, ainda confere as citações das partes aceitas,
+/// sem julgar as que dependem de dados recusados. Como o agregado é rastreado,
+/// o caminho de recusa não pode alterá-lo.
 /// </summary>
 public static class DefinirDadosColetadosCommandHandler
 {
@@ -83,7 +74,7 @@ public static class DefinirDadosColetadosCommandHandler
 
         ColetaMesclada coleta = SecaoDadosBasicosDoProcesso.Mesclar(processo, codigo.Value!, command);
         ColetaResolvida resolvida = await ResolverNoCatalogoAsync(processo, coleta, dadoCandidatoReader, modalidadeReader, cancellationToken).ConfigureAwait(false);
-        return resolvida.Erros.Count > 0 ? Result.ValidationFailure(resolvida.Erros) : Gravar(codigo.Value!, command, processo, coleta, resolvida);
+        return GravarOuRecusar(codigo.Value!, command, processo, coleta, resolvida);
     }
 
     /// <summary>
@@ -108,17 +99,30 @@ public static class DefinirDadosColetadosCommandHandler
         return ResolucaoDosItensNoCatalogo.Resolver(processo, coleta, contexto);
     }
 
+    private static Result GravarOuRecusar(
+        CodigoDoFormulario codigo, DefinirDadosColetadosCommand command, ProcessoSeletivo processo, ColetaMesclada coleta, ColetaResolvida resolvida)
+    {
+        if (resolvida.Erros.Count == 0) return Gravar(codigo, command, processo, coleta, resolvida);
+        if (coleta.Itens is null) return Result.ValidationFailure(resolvida.Erros);
+        IReadOnlyList<FieldError> citacoes = RegrasDaColeta.ConferirCitacoesDosItensAceitos(processo.Declaracao(), codigo,
+            resolvida.Dados, GruposAGravar(command, coleta, resolvida), resolvida.Catalogo, PosicoesDoPedido(command), resolvida.CodigosRecusados);
+        return Result.ValidationFailure([.. resolvida.Erros, .. citacoes]);
+    }
+
     private static Result Gravar(
         CodigoDoFormulario codigo, DefinirDadosColetadosCommand command, ProcessoSeletivo processo, ColetaMesclada coleta, ColetaResolvida resolvida)
     {
-        PosicoesEnviadas enviadas = PosicoesEnviadas.DosItensEnviados(
-            [.. (command.Itens ?? []).Select(static item => item.DadoCodigo)],
-            [.. (command.Grupos ?? []).Select(static grupo => grupo.Codigo)],
-            (command.Grupos ?? []).GroupBy(static grupo => grupo.Codigo, StringComparer.Ordinal).ToDictionary(
-                static grupo => grupo.Key, static grupo => (IReadOnlyList<string>)[.. (grupo.First().Subitens ?? []).Select(static item => item.DadoCodigo)], StringComparer.Ordinal));
         Result gravado = processo.DefinirDadosColetados(codigo, resolvida.Dados, resolvida.Catalogo,
-            command.Grupos is null && !coleta.GruposOmitidosRegravados ? null : resolvida.Grupos, enviadas);
+            GruposAGravar(command, coleta, resolvida), PosicoesDoPedido(command));
         return gravado.IsFailure ? Result.ValidationFailure(gravado.Errors) : Result.Success();
     }
 
+    private static List<GrupoColetado>? GruposAGravar(DefinirDadosColetadosCommand command, ColetaMesclada coleta, ColetaResolvida resolvida) =>
+        command.Grupos is null && !coleta.GruposOmitidosRegravados ? null : resolvida.Grupos;
+
+    private static PosicoesEnviadas PosicoesDoPedido(DefinirDadosColetadosCommand command) => PosicoesEnviadas.DosItensEnviados(
+        [.. (command.Itens ?? []).Select(static item => item.DadoCodigo)],
+        [.. (command.Grupos ?? []).Select(static grupo => grupo.Codigo)],
+        (command.Grupos ?? []).Where(static grupo => grupo.Codigo is not null).GroupBy(static grupo => grupo.Codigo, StringComparer.Ordinal).ToDictionary(
+            static grupo => grupo.Key, static grupo => (IReadOnlyList<string>)[.. (grupo.First().Subitens ?? []).Select(static item => item.DadoCodigo)], StringComparer.Ordinal));
 }
