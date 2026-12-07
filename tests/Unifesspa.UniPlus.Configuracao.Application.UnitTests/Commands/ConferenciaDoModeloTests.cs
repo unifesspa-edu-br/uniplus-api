@@ -238,7 +238,7 @@ public sealed class ConferenciaDoModeloTests
     ];
 
     private static Recusa DadoInexistenteNoPredicado(string campo) =>
-        (campo, "PredicadoDnf.DadoDesconhecido", "O dado 'NAO_EXISTE' não pertence ao vocabulário fechado.");
+        ($"{campo}[0][0].dado", "PredicadoDnf.DadoDesconhecido", "O dado 'NAO_EXISTE' não pertence ao vocabulário fechado.");
 
     private static DadoColetadoInput Item(string dado, int ordem, string tipo = "SIM_OU_NAO") =>
         EntradaDoDadoColetadoDeTeste.Coletando(dado, ordem).DoTipo(tipo).Construir();

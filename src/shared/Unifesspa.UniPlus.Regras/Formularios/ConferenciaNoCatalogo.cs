@@ -256,10 +256,10 @@ public static class ConferenciaNoCatalogo
         for (int entrada = 0; entrada < opcoes.Entradas.Count; entrada++)
         {
             OpcoesCondicionadas grupo = opcoes.Entradas[entrada];
-            if (grupo.Quando is { } quando
-                && PredicadoDnfValidador.ValidarComCausa(quando, vocabulario, null, dominios) is ({ IsFailure: true } condicao, { } causa, _))
+            if (grupo.Quando is { } quando)
             {
-                yield return new($"{campo}.entradas[{entrada}].quando", condicao.Error!, causa);
+                foreach (FieldError recusa in PredicadoDnfValidador.Validar(quando, vocabulario, null, dominios).Errors)
+                    yield return recusa.NoCaminhoDe($"{campo}.entradas[{entrada}].quando");
             }
 
             if (ConferirValores(grupo, campo, entrada, alvo, vocabulario, dominios) is { } erro)

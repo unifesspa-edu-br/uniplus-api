@@ -61,7 +61,7 @@ public sealed class ModeloFormularioGruposDeDocumentosTests
         Result<Guid> resultado = await _cenario.CriarAsync(ComGrupoDeDocumentos(ConjuntoDeDocumentosDoModeloBuilder.Grupo(1, LaudoQueExigeAoMenos("NAO_EXISTE"))));
 
         resultado.Errors.Should().Contain(static e =>
-            e.Field == "conteudo.conjuntoDeDocumentos.gruposDeDocumentos[0].documentos[0].quando" && e.Error.Code == "PredicadoDnf.DadoDesconhecido");
+            e.Field == "conteudo.conjuntoDeDocumentos.gruposDeDocumentos[0].documentos[0].quando[0][0].dado" && e.Error.Code == "PredicadoDnf.DadoDesconhecido");
     }
 
     [Fact(DisplayName = "O PUT que omite o conjunto de documentos apaga os documentos avulsos e os grupos")]
