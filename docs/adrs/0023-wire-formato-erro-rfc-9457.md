@@ -126,6 +126,14 @@ Extensions condicionais:
 > **Decisão.** Nos pedidos em que a recusa aponta o campo, sai uma causa por item e por campo que o cita (dois valores desativados na mesma condição são duas causas, uma para cada valor), pelo tipo e depois pela posição; sem campo, continua uma por item, na ordem dos códigos.
 >
 > **Consequências.** O mesmo dado citado duas vezes gera duas causas.
+>
+> **Emenda (2026-12-07) — os anexos do edital: posição na publicação, ordem única das recusas e o anexo repetido.**
+>
+> **Contexto.** Os anexos deixaram de vir no pedido de publicação, por decisão do líder técnico de 06/12/2026 (veja a nota da ADR-0103): a publicação usa a lista guardada no processo, e só a retificação continua trazendo os anexos. A emenda de 2026-11-27 falava da posição no pedido. O envio da lista de anexos, a publicação e a retificação devolviam as mesmas recusas em ordens diferentes, e o anexo repetido saía numa causa só, no campo `anexos`.
+>
+> **Decisão.** Na publicação, a recusa de anexo aponta `anexos[i].documentoId` ou `anexos[i].nome`, sendo `i` a posição na lista guardada; na retificação e no envio da lista (`PUT processos-seletivos/{id}/edital/anexos`), a posição no pedido. Nos três caminhos, as recusas dos anexos seguem uma só ordem: a quantidade acima do máximo, no campo `anexos`; depois cada anexo, na sua posição, com a recusa do documento antes da do nome; depois a repetição; por fim, a lista incompleta no envio da lista e o período na publicação e na retificação. O documento que aparece em mais de um anexo gera uma causa por ocorrência a mais, em `anexos[i].documentoId`, mesmo quando o anexo tem outra recusa. Coincidir com o documento principal não torna o anexo repetido: sai a recusa do próprio documento (não encontrado, não confirmado ou finalidade incompatível), no campo em que ele não é aceito. O nome é conferido mesmo quando o documento do anexo está ausente ou não é encontrado, no que não depende da extensão do arquivo (vazio, longo demais, caractere proibido, caractere de controle ou Unicode incompleto), em `anexos[i].nome`. Os espaços das pontas do nome são retirados antes da conferência. A falta do documento de um anexo na retificação é recusa da forma do pedido: as faltas de todos os anexos saem juntas, antes das demais recusas dos anexos.
+>
+> **Consequências.** O cliente localiza cada anexo pela posição que a lista tem na tela. O código da resposta é o da primeira recusa nessa ordem. Os códigos não mudam.
 
 Extensions adicionais não definidas aqui são proibidas em V1 sem ADR de extensão. Extensions que carregam dado pessoal são proibidas por princípio (umbrella, princípio 3).
 
