@@ -19,6 +19,22 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.CenarioDaA
 
 public sealed class AplicacaoDoModeloRecusasDasCitacoesTests
 {
+    [Fact]
+    public async Task Aplicar_ValorInvalidoDeDadoNaoColetado_AcumulaAsDuasRecusas()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = new();
+        ModeloFormularioView modelo = Modelo(PapelDoFormularioDeTeste.Inscricao, [Item("CERTIFICADO", 0)]);
+        PaginaDoFormularioInput pagina = modelo.Conteudo.Paginas![0] with
+        { Exibicao = [[new CondicaoPrecondicaoInput("QUILOMBOLA", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement("invalido"))]] };
+        modelo = modelo with { Conteudo = modelo.Conteudo with { Paginas = [pagina, modelo.Conteudo.Paginas[1]] } };
+
+        Result<AplicacaoDeModeloDto> resultado = await cenario.AplicarAsync(modelo);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("modelo.paginas[0].exibicao", PredicadoDnfErrorCodes.ValorIncompativelComTipo),
+            (null, GrafoFormularioErrorCodes.CitaDadoNaoConhecido));
+    }
+
     [Theory]
     [InlineData("item")]
     [InlineData("pagina")]

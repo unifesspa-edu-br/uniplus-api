@@ -77,7 +77,7 @@ public sealed class AplicacaoDeModeloComCodigoRepetidoTests
     }
 
     [Fact]
-    public void Conferir_DadoRecusadoEhDependenciaDoCalculado_MantemCitacao()
+    public void Conferir_DadoRecusadoEhDependenciaDoCalculado_OmiteCitacaoDesconhecida()
     {
         ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
         CopiaDeModeloDeFormulario copia = Copia(Item("C", 0, "FAIXA_ETARIA"));
@@ -90,7 +90,18 @@ public sealed class AplicacaoDeModeloComCodigoRepetidoTests
             }
         };
         RecusasDaCopiaDoModelo recusas = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), copia, new HashSet<string> { "DATA_NASCIMENTO" });
-        recusas.Citacoes.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.CitaDadoNaoConhecido, null));
+        recusas.Citacoes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Conferir_DadoRecusadoCitadoAntesDeSuaOrdem_MantemRecusaDeOrdem()
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        CopiaDeModeloDeFormulario copia = Copia(Item("C", 0, "X"), Item("X", 1));
+
+        RecusasDaCopiaDoModelo recusas = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), copia, new HashSet<string> { "X" });
+
+        recusas.Citacoes.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.CitaDadoPosterior, null));
     }
 
     [Fact]

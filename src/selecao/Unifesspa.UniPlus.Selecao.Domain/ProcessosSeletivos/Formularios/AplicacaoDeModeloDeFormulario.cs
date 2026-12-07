@@ -47,7 +47,7 @@ internal static class AplicacaoDeModeloDeFormulario
     private static Result<PlanoDaCopiaDoModelo> ConferirCopia(
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo, FormularioProcesso existente)
     {
-        ConferenciaDaCopia conferencia = Conferir(configuracao, copia, novo, existente);
+        ConferenciaDaCopia conferencia = Conferir(configuracao, copia, novo, existente, new HashSet<string>());
         List<FieldError> erros = [.. conferencia.Erros, .. conferencia.Citacoes];
         if (erros.Count > 0) return Result<PlanoDaCopiaDoModelo>.ValidationFailure(erros);
         VincularAoFormulario(copia, existente);
@@ -149,14 +149,14 @@ internal static class AplicacaoDeModeloDeFormulario
     }
 
     internal static ConferenciaDaCopia Conferir(
-        ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo, FormularioProcesso existente)
+        ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo, FormularioProcesso existente, IReadOnlySet<string> dadosRecusados)
     {
         (IReadOnlyList<FieldError> codigos, IReadOnlyList<FieldError> ordem) = RegrasDaColeta.RecusasDeCodigoEOrdemDaCopia(configuracao, existente, copia.Conteudo.Itens, copia.Conteudo.Grupos, copia.CatalogoDosDados);
         HashSet<string> daCopia = CodigosDosItensDaCopia(copia);
         List<FieldError> erros = ErrosDaCopia(configuracao, copia, novo, existente, daCopia, ordem);
         erros.AddRange(codigos.Where(erro => !erros.Any(existenteErro => existenteErro.Error.Code == erro.Error.Code && existenteErro.Origem == erro.Origem)));
         MudancaDaConfiguracao mudanca = MudancaDaCopia(configuracao, copia, existente, daCopia);
-        GravacaoNoFormulario gravacao = GravacaoNoFormulario.DaAplicacaoDeModelo(existente, novo, PosicoesEnviadas.Nenhuma);
+        GravacaoNoFormulario gravacao = GravacaoNoFormulario.DaAplicacaoDeModelo(existente, novo, PosicoesEnviadas.Nenhuma) with { DadosNaoJulgados = dadosRecusados };
         return new(erros, ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, copia.CatalogoDosDados, gravacao), mudanca);
     }
 

@@ -39,7 +39,8 @@ internal static class ConferenciaDaMudancaDosFormularios
 
     private static bool NaoSeJulga(FieldError erro, GravacaoNoFormulario gravacao,
         IReadOnlyDictionary<string, IReadOnlyCollection<string>> dependencias) =>
-        erro.Origem is { } origem && DependeDeDadoNaoJulgado(origem, gravacao.DadosNaoJulgados, dependencias, []);
+        erro.Error.Code == GrafoFormularioErrorCodes.CitaDadoNaoConhecido && erro.Origem is { } origem
+        && DependeDeDadoNaoJulgado(origem, gravacao.DadosNaoJulgados, dependencias, []);
 
     private static bool DependeDeDadoNaoJulgado(string dado, IReadOnlySet<string> naoJulgados,
         IReadOnlyDictionary<string, IReadOnlyCollection<string>> dependencias, HashSet<string> vistos) =>

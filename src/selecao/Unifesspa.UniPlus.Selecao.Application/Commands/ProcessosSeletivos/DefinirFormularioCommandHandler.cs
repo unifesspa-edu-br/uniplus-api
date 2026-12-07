@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -109,8 +110,13 @@ public static class DefinirFormularioCommandHandler
         List<DadoColetado>? itensDaCriacao = lidosDaCriacao is null ? null : ResolverItensDaCriacao(lidosDaCriacao, contexto, erros);
         return new FormularioLido(
             paginas.Lidas, itensDaCriacao, erros, consequencia.Value,
-            RecusasDoVinculoNovo(processo, contexto, paginas.Lidas, lidosDaCriacao), CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values));
+            RecusasDoVinculoNovo(processo, contexto, paginas.Lidas, lidosDaCriacao), CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values),
+            DadosRecusados(erros, itensDaCriacao));
     }
+
+    private static HashSet<string> DadosRecusados(List<FieldError> erros, List<DadoColetado>? itens) =>
+        new HashSet<string>(erros.Where(static e => e.Error.Code == PredicadoDnfErrorCodes.DadoDesconhecido).Select(static e => e.Origem).OfType<string>()
+            .Concat(itens is null ? [] : ResolucaoDosItensNoCatalogo.CodigosRecusados(ConjuntoBasicoDaInscricao.Itens, itens, [], [])), StringComparer.Ordinal);
 
     private static List<DadoColetado> ResolverItensDaCriacao(ItensLidos lidos, ContextoDoCatalogo contexto, List<FieldError> erros)
     {
@@ -134,17 +140,13 @@ public static class DefinirFormularioCommandHandler
 
     /// <summary>
     /// As recusas do formulário somam-se às das páginas (ADR-0125). Cada página montada é conferida contra as outras na posição
-    /// do pedido; o que conclui algo sobre o formulário inteiro só é conferido com todas as páginas montadas, e a exibição já
-    /// recusada pela semântica não é recusada de novo pela posição.
+    /// do pedido; o que conclui algo sobre o formulário inteiro só é conferido com todas as páginas montadas.
     /// </summary>
     private static IEnumerable<FieldError> ConferirEstrutura(DefinirFormularioCommand command, FormularioDeclarado declarado, ProcessoSeletivo processo, FormularioLido lido)
     {
-        HashSet<string> recusados = [.. lido.Erros.Select(static e => e.Field ?? string.Empty)];
         return RegrasDosFormularios
-            .ConferirFormulario(
-                processo.Declaracao(), declarado, command.Titulo, lido.Paginas.ParaAEstrutura, lido.Catalogo, Posicoes(command), lido.ItensDaCriacao)
-            .Where(recusa => (recusa.Origem is null || !lido.Erros.Any(erro => erro.Origem == recusa.Origem))
-                && (recusa.Field is not { } campo || !recusados.Any(erro => erro.EndsWith(".exibicao", StringComparison.Ordinal) && campo.StartsWith(erro, StringComparison.Ordinal))));
+            .ConferirFormularioComPartesRecusadas(
+                processo.Declaracao(), declarado, command.Titulo, lido.Paginas.ParaAEstrutura, lido.Catalogo, Posicoes(command), (lido.ItensDaCriacao, lido.DadosRecusados));
     }
 
     private static Result Gravar(DefinirFormularioCommand command, FormularioDeclarado declarado, ProcessoSeletivo processo, FormularioLido lido)
@@ -166,7 +168,8 @@ public static class DefinirFormularioCommandHandler
     /// </summary>
     private sealed record FormularioLido(
         PaginasDoFormularioLidas Paginas, List<DadoColetado>? ItensDaCriacao, List<FieldError> Erros,
-        ConsequenciaDoDescumprimento? ConsequenciaDaFaltaDeEnvio, List<FieldError> RecusasDoVinculoNovo, CatalogoDosDadosCitados Catalogo);
+        ConsequenciaDoDescumprimento? ConsequenciaDaFaltaDeEnvio, List<FieldError> RecusasDoVinculoNovo, CatalogoDosDadosCitados Catalogo,
+        IReadOnlySet<string> DadosRecusados);
 }
 
 /// <summary>Remove o formulário do código; a regra de só em rascunho é do processo.</summary>
