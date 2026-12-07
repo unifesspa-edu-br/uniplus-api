@@ -53,7 +53,7 @@ internal static class LeituraDoModeloDaExigencia
     {
         if (arquivos.Count is < 1 or > LimitesDoModeloDeDocumento.QuantidadeMaximaDeArquivos)
         {
-            return leitor.Malformado<IReadOnlyList<ArquivoDoModeloDaExigencia>>(caminho, "esperado de um a cinco arquivos.");
+            return leitor.Malformado<IReadOnlyList<ArquivoDoModeloDaExigencia>>(caminho, $"esperado de um a {LimitesDoModeloDeDocumento.QuantidadeMaximaDeArquivos} arquivos.");
         }
         List<ArquivoDoModeloDaExigencia> lidos = [];
         for (int indice = 0; indice < arquivos.Count && !leitor.Falhou; indice++)

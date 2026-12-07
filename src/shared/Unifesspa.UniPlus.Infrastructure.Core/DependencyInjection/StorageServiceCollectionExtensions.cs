@@ -197,11 +197,6 @@ public static class StorageServiceCollectionExtensions
         });
     }
 
-    /// <summary>
-    /// O <see cref="IHttpClientFactory"/> serve ao GET com Range via URL pre-assinada de
-    /// <see cref="MinioStorageService"/>, que a API de alto nível do SDK não suporta. A assinatura da cópia para o
-    /// acervo público carimba o instante da requisição, com o <see cref="TimeProvider"/> registrado pelo host.
-    /// </summary>
     private static void RegistrarServicoDeArmazenamento(IServiceCollection services)
     {
         services.AddHttpClient();

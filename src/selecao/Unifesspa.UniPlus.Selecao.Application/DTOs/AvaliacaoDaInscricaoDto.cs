@@ -92,7 +92,7 @@ public sealed record AvaliacaoDaInscricaoDto(
             [.. arquivos.Where(a => a.ExigenciaId == documento.Id && a.OcorrenciaId == avaliado.OcorrenciaId)]);
     }
 
-    internal static ModeloDocumentalCertameDto? ModeloDocumental(ModeloDaExigencia? modelo, IEnderecoNoAcervoPublico endereco) =>
+    private static ModeloDocumentalCertameDto? ModeloDocumental(ModeloDaExigencia? modelo, IEnderecoNoAcervoPublico endereco) =>
         modelo is null ? null : new(modelo.Nome,
             [.. modelo.Arquivos.Select(a => new ArquivoDoModeloCertameDto(CodigoComRotulo<Unifesspa.UniPlus.Kernel.Domain.Enums.FormatoDoArquivoDoModelo>.De(a.Formato), a.TamanhoBytes, endereco.De(a.ChaveNoAcervo)))]);
 
