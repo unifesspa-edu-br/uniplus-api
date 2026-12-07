@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 using Unifesspa.UniPlus.Monolito.Persistencia.Migrations;
+using Unifesspa.UniPlus.Monolito.TestSupport.Migracoes;
 
 public sealed class TornaTipoDeDeficienciaDeVariosValoresTests : IAsyncLifetime, IDisposable
 {

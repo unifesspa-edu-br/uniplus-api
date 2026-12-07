@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Monolito.Persistencia.Migrations;
+using Unifesspa.UniPlus.Monolito.TestSupport.Migracoes;
 
 public sealed class TrocaPerguntaDoParentescoDaComposicaoFamiliarTests : IAsyncLifetime, IDisposable
 {

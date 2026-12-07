@@ -8,37 +8,21 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 using Npgsql;
 
-using Testcontainers.PostgreSql;
-
 using Unifesspa.UniPlus.Ingresso.Infrastructure.Persistence;
-using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Monolito.Persistencia;
+using Unifesspa.UniPlus.Monolito.TestSupport.Migracoes;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 
 public sealed class RecusaReducaoDeColunasTests : IAsyncLifetime, IDisposable
 {
     private const string NomeDaMigration = "IgualaTamanhoDasCopiasAoCadastroDeOrigem";
     private const string NomeDoScript = "recusa_reduzir_coluna_com_valor_que_nao_cabe.sql";
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18-alpine").Build();
-    private MonolitoDbContext _contexto = null!;
-    private string _migration = null!;
-    private string _anterior = null!;
+    private readonly BancoParadoNaMigrationAnterior _banco = new(NomeDaMigration);
+    private MonolitoDbContext Contexto => _banco.Contexto;
 
-    public async Task InitializeAsync()
-    {
-        await _postgres.StartAsync();
-        DbContextOptions<MonolitoDbContext> opcoes = new DbContextOptionsBuilder<MonolitoDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString()).UseSnakeCaseNamingConvention().Options;
-        _contexto = new MonolitoDbContext(opcoes);
-    }
-
-    public async Task DisposeAsync()
-    {
-        await _contexto.DisposeAsync();
-        await _postgres.DisposeAsync();
-    }
-
-    public void Dispose() => _contexto?.Dispose();
+    public Task InitializeAsync() => _banco.InitializeAsync(false);
+    public Task DisposeAsync() => _banco.DisposeAsync();
+    public void Dispose() => _banco.Dispose();
 
     [Theory]
     [InlineData("1.2345", "NULL", "peso")]
@@ -47,7 +31,7 @@ public sealed class RecusaReducaoDeColunasTests : IAsyncLifetime, IDisposable
     public async Task Preparar_ComPrecisaoIncompativel_RecusaEPreservaDados(string peso, string corte, string coluna)
     {
         await PrepararAnteriorAsync();
-        await ExecutarAsync(InserirPeso(peso, corte));
+        await _banco.ExecutarSqlAsync(InserirPeso(peso, corte));
         await ConferirRecusaAsync("selecao", "areas_do_quadro_de_pesos", coluna,
             $"SELECT count(*) FROM selecao.areas_do_quadro_de_pesos WHERE peso = {peso} AND corte IS NOT DISTINCT FROM {corte}::numeric");
     }
@@ -58,7 +42,7 @@ public sealed class RecusaReducaoDeColunasTests : IAsyncLifetime, IDisposable
     public async Task Preparar_ComTextoAlemDoLimite_RecusaEPreservaDados(string esquema)
     {
         await PrepararAnteriorAsync();
-        await ExecutarAsync(esquema == "selecao" ? InserirRecurso("repeat('a', 200) || ' '") : InserirConvocacao("repeat('a', 150) || ' '"));
+        await _banco.ExecutarSqlAsync(esquema == "selecao" ? InserirRecurso("repeat('a', 200) || ' '") : InserirConvocacao("repeat('a', 150) || ' '"));
         string tabela = esquema == "selecao" ? "recursos_ofertados" : "convocacoes";
         string coluna = esquema == "selecao" ? "recurso_nome" : "oferta_cidade_do_local";
         int tamanho = esquema == "selecao" ? 201 : 151;
@@ -70,11 +54,11 @@ public sealed class RecusaReducaoDeColunasTests : IAsyncLifetime, IDisposable
     public async Task Preparar_ComLimitesENulo_AplicaMigration()
     {
         await PrepararAnteriorAsync();
-        await ExecutarAsync(InserirPeso("99.99", "NULL"));
-        await ExecutarAsync(InserirRecurso("repeat('a', 200)"));
-        await ExecutarAsync(InserirConvocacao("repeat('a', 150)"));
-        await _contexto.PrepararOBancoAsync();
-        (await _contexto.Database.GetAppliedMigrationsAsync()).Should().Contain(_migration);
+        await _banco.ExecutarSqlAsync(InserirPeso("99.99", "NULL"));
+        await _banco.ExecutarSqlAsync(InserirRecurso("repeat('a', 200)"));
+        await _banco.ExecutarSqlAsync(InserirConvocacao("repeat('a', 150)"));
+        await Contexto.PrepararOBancoAsync();
+        (await Contexto.Database.GetAppliedMigrationsAsync()).Should().Contain(_banco.Atual);
     }
 
     [Fact]
@@ -88,65 +72,32 @@ public sealed class RecusaReducaoDeColunasTests : IAsyncLifetime, IDisposable
     public async Task Scripts_AposMigration_NaoConsultamColunasReduzidas()
     {
         await PrepararAnteriorAsync();
-        await _contexto.GetService<IMigrator>().MigrateAsync(_migration);
-        await _contexto.PrepararOBancoAsync();
-        await ExecutarAsync(InserirPeso("1", "NULL"));
-        await ExecutarAsync(InserirRecurso("'Recurso'"));
-        await ExecutarAsync(InserirConvocacao("'Cidade'"));
-        await ExecutarAsync(TabelasQueRecusamLeitura);
+        await Contexto.GetService<IMigrator>().MigrateAsync(_banco.Atual);
+        await Contexto.PrepararOBancoAsync();
+        await _banco.ExecutarSqlAsync(InserirPeso("1", "NULL"));
+        await _banco.ExecutarSqlAsync(InserirRecurso("'Recurso'"));
+        await _banco.ExecutarSqlAsync(InserirConvocacao("'Cidade'"));
+        await _banco.ExecutarSqlAsync(TabelasQueRecusamLeitura);
         await ExecutarScriptsAsync();
         await ExecutarScriptsAsync();
     }
 
-    private async Task PrepararAnteriorAsync()
-    {
-        string[] migrations = [.. _contexto.Database.GetMigrations()];
-        int indice = Array.FindIndex(migrations, m => m.EndsWith("_" + NomeDaMigration, StringComparison.Ordinal));
-        indice.Should().BeGreaterThan(0, "a migration deve existir e ter uma anterior");
-        _migration = migrations[indice];
-        _anterior = migrations[indice - 1];
-        await PreRequisitosDoBanco.AplicarAsync(_contexto);
-        await _contexto.GetService<IMigrator>().MigrateAsync(_anterior);
-    }
+    private Task PrepararAnteriorAsync() => _banco.MigrarParaAnteriorAsync();
 
     private async Task ConferirRecusaAsync(string esquema, string tabela, string coluna, string consulta)
     {
-        Func<Task> preparar = () => _contexto.PrepararOBancoAsync();
+        Func<Task> preparar = () => Contexto.PrepararOBancoAsync();
         InvalidOperationException erro = (await preparar.Should().ThrowAsync<InvalidOperationException>()).Which;
         erro.Message.Should().Contain(NomeDoScript);
         erro.InnerException.Should().BeOfType<PostgresException>().Which.MessageText.Should().Contain($"{esquema}.{tabela}.{coluna}");
-        (await _contexto.Database.GetAppliedMigrationsAsync()).Should().Contain(_anterior).And.NotContain(_migration);
-        (await ContarAsync(consulta)).Should().Be(1);
+        (await Contexto.Database.GetAppliedMigrationsAsync()).Should().Contain(_banco.Anterior).And.NotContain(_banco.Atual);
+        (await _banco.ContarAsync(consulta)).Should().Be(1);
     }
 
     private async Task ExecutarScriptsAsync()
     {
-        await ExecutarRecursoAsync(typeof(SelecaoContribuicao).Assembly, "002_");
-        await ExecutarRecursoAsync(typeof(IngressoContribuicao).Assembly, "001_");
-    }
-
-    private async Task ExecutarRecursoAsync(System.Reflection.Assembly assembly, string prefixo)
-    {
-        string nome = assembly.GetManifestResourceNames().Single(n => n.EndsWith(prefixo + NomeDoScript, StringComparison.Ordinal));
-        await using Stream fluxo = assembly.GetManifestResourceStream(nome)!;
-        using StreamReader leitor = new(fluxo);
-        await ExecutarAsync(await leitor.ReadToEndAsync());
-    }
-
-    private async Task ExecutarAsync(string sql)
-    {
-        await using NpgsqlConnection banco = new(_postgres.GetConnectionString());
-        await banco.OpenAsync();
-        await using NpgsqlCommand comando = new(sql, banco);
-        await comando.ExecuteNonQueryAsync();
-    }
-
-    private async Task<long> ContarAsync(string sql)
-    {
-        await using NpgsqlConnection banco = new(_postgres.GetConnectionString());
-        await banco.OpenAsync();
-        await using NpgsqlCommand comando = new(sql, banco);
-        return (long)(await comando.ExecuteScalarAsync())!;
+        await _banco.ExecutarRecursoAsync(typeof(SelecaoContribuicao).Assembly, "002_" + NomeDoScript);
+        await _banco.ExecutarRecursoAsync(typeof(IngressoContribuicao).Assembly, "001_" + NomeDoScript);
     }
 
     private const string TabelasQueRecusamLeitura = """
