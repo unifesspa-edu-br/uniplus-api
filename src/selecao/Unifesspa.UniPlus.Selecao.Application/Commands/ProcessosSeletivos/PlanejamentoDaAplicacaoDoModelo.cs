@@ -55,7 +55,9 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
     {
         PlanoDaAplicacaoDoModelo plano = NovoPlano(conteudo, formulario, termos, copia, contexto);
         List<FieldError> aplicacao = [.. formulario.Recusas, .. copia.Recusas];
-        IReadOnlySet<string> recusados = DadosRecusadosDaAplicacao.Obter(formulario, aplicacao, contexto);
+        HashSet<string> recusados = new(ResolucaoDosItensNoCatalogo.DadosRecusados(
+            formulario.Itens.Entradas, formulario.Itens.Itens, formulario.Grupos.Entradas, formulario.Grupos.Grupos, aplicacao), StringComparer.Ordinal);
+        recusados.UnionWith(copia.DadosRecusados);
         ColetaEnviada enviada = new([.. formulario.Itens.Entradas.Select(i => ConversorDaColetaEnviada.ParaEnviado(i, null))],
             [.. formulario.Grupos.Entradas.Select(ConversorDaColetaEnviada.ParaEnviado)], PosicoesEnviadas.Nenhuma);
         RecusasDaCopiaDoModelo conferencia = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), plano.Copia, enviada, recusados);
@@ -73,7 +75,7 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
     }
 
     private static Result<PlanoDaAplicacaoDoModelo> Recusar(IReadOnlyList<FieldError> recusas) =>
-        Result<PlanoDaAplicacaoDoModelo>.ValidationFailure([.. recusas.Distinct().OrderBy(OrdemDaRecusa)]);
+        Result<PlanoDaAplicacaoDoModelo>.ValidationFailure([.. recusas.OrderBy(OrdemDaRecusa)]);
 
     private static int OrdemDaRecusa(FieldError recusa) => recusa.Error.Code switch
     {
@@ -112,7 +114,9 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
         if (semDistribuicaoDeVagas is not null) recusas.Add(semDistribuicaoDeVagas);
         recusas.AddRange(resolvidas.Recusas);
         recusas.AddRange(termosResolvidos.Recusas);
-        return new PartesResolvidas(resolvidas.Derivacoes, termosResolvidos.Termos, recusas);
+        HashSet<string> dadosRecusados = new(escolhidas.CodigosRecusados.Concat(resolvidas.CodigosRecusados), StringComparer.Ordinal);
+        if (semDistribuicaoDeVagas is not null) dadosRecusados.UnionWith(contexto.DadosDeModalidadeSemConferenciaDeValor);
+        return new PartesResolvidas(resolvidas.Derivacoes, termosResolvidos.Termos, recusas, dadosRecusados);
     }
 
     private HashSet<string> DadosDisponiveisNaAplicacao(ContextoDoCatalogo contexto, HashSet<string> coletados, DerivacoesEscolhidas escolhidas) =>
@@ -168,5 +172,5 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
     }
 
     private sealed record PartesResolvidas(
-        List<ConfiguracaoDerivacaoDado> Derivacoes, List<TermoExigidoFormulario> Termos, List<FieldError> Recusas);
+        List<ConfiguracaoDerivacaoDado> Derivacoes, List<TermoExigidoFormulario> Termos, List<FieldError> Recusas, IReadOnlySet<string> DadosRecusados);
 }
