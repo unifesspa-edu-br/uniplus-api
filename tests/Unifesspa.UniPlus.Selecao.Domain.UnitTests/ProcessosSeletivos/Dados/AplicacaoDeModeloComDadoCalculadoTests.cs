@@ -89,6 +89,21 @@ public sealed class AplicacaoDeModeloComDadoCalculadoTests
         recusas.Select(static e => (e.Error.Code, e.Field)).Should().Equal(("GrafoFormulario.CitaDadoPosterior", null));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Conferir_ModalidadeDiretaOuIndireta_ConcordaComOAgregado(bool indireta)
+    {
+        ProcessoSeletivo processo = Processo(comResultado: true);
+        CopiaDeModeloDeFormulario copia = indireta ? Copia(PapelDoFormularioDeTeste.Inscricao, "REGIME_DE_VAGA") with
+        { DerivacoesNovas = [DerivadoQueDependeDe(Modalidade)] } : Copia(PapelDoFormularioDeTeste.Inscricao);
+        RecusasDaCopiaDoModelo antecipadas = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), copia, new HashSet<string> { Modalidade });
+        Result agregado = processo.AplicarModeloDeFormulario(copia);
+        antecipadas.Erros.Concat(antecipadas.Citacoes).Select(static e => (e.Error.Code, e.Field)).Should()
+            .Equal(agregado.Errors.Select(static e => (e.Error.Code, e.Field)));
+        antecipadas.Citacoes.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.CitaDadoPosterior, null));
+    }
+
     [Fact]
     public void Conferir_FormularioAusente_NaoRecusa()
     {

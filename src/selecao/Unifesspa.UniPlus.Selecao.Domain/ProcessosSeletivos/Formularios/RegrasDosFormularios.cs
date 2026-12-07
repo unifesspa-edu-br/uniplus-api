@@ -205,11 +205,6 @@ public static class RegrasDosFormularios
         return erros.Count > 0 ? Result.ValidationFailure(erros) : Result.Success();
     }
 
-    internal static bool EhRecusaDeCodigoRepetido(FieldError erro) =>
-        erro.Error.Code == GrafoFormularioErrorCodes.DadoDuplicado
-        || erro.Error.Code == DadoColetadoErrorCodes.DadoDuplicado
-        || erro.Error.Code == ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado;
-
     private static MudancaDaConfiguracao MudancaDosTermos(
         ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<TermoExigidoFormulario> termos)
     {

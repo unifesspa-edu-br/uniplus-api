@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Confere as citações da cópia sem alterar o processo ou a cópia.</summary>
 public static class ConferenciaDasCitacoesDaCopiaDoModelo
 {
-    /// <summary>Devolve as recusas de código repetido e das citações que podem ser conferidas na cópia.</summary>
+    /// <summary>Devolve os erros da cópia e as citações que podem ser conferidas.</summary>
     public static RecusasDaCopiaDoModelo Conferir(ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, IReadOnlySet<string> dadosRecusados)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
@@ -15,12 +15,11 @@ public static class ConferenciaDasCitacoesDaCopiaDoModelo
         ArgumentNullException.ThrowIfNull(dadosRecusados);
         if (configuracao.Coleta.FormularioDe(copia.Formulario) is not { } existente) return new([], []);
         Result<FormularioProcesso> novo = FormularioProcesso.Criar(existente.Declarado, configuracao.CronogramaLido(), copia.Conteudo.Titulo, copia.Conteudo.Paginas, copia.Origem);
-        if (novo.IsFailure) return new([], []);
+        if (novo.IsFailure) return new(novo.Errors, []);
         ConferenciaDaCopia conferencia = AplicacaoDeModeloDeFormulario.Conferir(configuracao, copia, novo.Value!, existente, dadosRecusados);
-        return new([.. conferencia.Erros.Where(RegrasDosFormularios.EhRecusaDeCodigoRepetido)],
-            conferencia.Citacoes);
+        return new(conferencia.Erros, conferencia.Citacoes);
     }
 }
 
-/// <summary>Recusas de códigos repetidos e citações da cópia.</summary>
-public sealed record RecusasDaCopiaDoModelo(IReadOnlyList<FieldError> CodigosRepetidos, IReadOnlyList<FieldError> Citacoes);
+/// <summary>Erros e citações da cópia.</summary>
+public sealed record RecusasDaCopiaDoModelo(IReadOnlyList<FieldError> Erros, IReadOnlyList<FieldError> Citacoes);
