@@ -10,6 +10,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// </summary>
 public sealed record RegraDeComprovacaoNoDocumento(int PosicaoNoDocumento, FormaDeComprovacao? Forma, string? ExigenciaChave)
 {
+    /// <summary>As chaves citadas pela regra e por todos os seus itens.</summary>
+    public IEnumerable<string> ChavesCitadas() =>
+        (ExigenciaChave is null ? Enumerable.Empty<string>() : [ExigenciaChave])
+            .Concat(Itens.SelectMany(static item => item.ChavesCitadas()));
+
     public int? QuantidadeMinima { get; init; }
 
     public ConsequenciaDoDescumprimento? ConsequenciaDoDescumprimento { get; init; }

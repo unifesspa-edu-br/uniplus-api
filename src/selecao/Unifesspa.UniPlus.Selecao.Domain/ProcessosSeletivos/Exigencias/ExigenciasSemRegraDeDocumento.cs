@@ -12,11 +12,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class ExigenciasSemRegraDeDocumento
 {
     internal const string CodigoDoItem = "exigencia_sem_regra_de_documento";
-    internal static string ConsequenciaOpcional => $"«{ConsequenciaDoDescumprimento.SemEfeitoNoResultado.Rotulo()}»";
+    internal static string OrientacaoDaConsequencia => $"declare também na exigência a consequência «{ConsequenciaDoDescumprimento.SemEfeitoNoResultado.Rotulo()}»";
 
     internal sealed record DocumentoSemRegra(int Posicao, string Descricao, bool Opcional);
 
-    // Com regra de documento recusada na leitura não há como dizer quais documentos ficaram sem regra.
+    // Com regra de documento recusada na leitura não há como dizer quais documentos ficaram sem regra. Regra ou grupo cortado
+    // por documento recusado não deixa recusa própria: as chaves enviadas cobrem os documentos que ele citava.
     internal static IReadOnlyList<DocumentoSemRegra> Avaliar(ConfiguracaoDeclarada configuracao)
     {
         if (!PartesRecusadasDasExigencias.RegrasLidasPorInteiro(configuracao))
@@ -24,7 +25,8 @@ internal static class ExigenciasSemRegraDeDocumento
             return [];
         }
 
-        IReadOnlyList<DocumentoExigido> pendentes = configuracao.Exigencias.DocumentosSemRegraDeDocumento();
+        IReadOnlyList<DocumentoExigido> pendentes = [.. configuracao.Exigencias.DocumentosSemRegraDeDocumento()
+            .Where(documento => !configuracao.Origem.AlgumaRegraEnviadaCita(documento.Chave.Valor))];
         return [.. configuracao.Exigencias.DocumentosExigidos.Select(static (documento, posicao) => (documento, posicao))
             .Where(item => pendentes.Contains(item.documento))
             .Select(item => new DocumentoSemRegra(item.posicao, DescreverDocumento(item.documento, pendentes), !item.documento.Obrigatorio))];
@@ -37,7 +39,7 @@ internal static class ExigenciasSemRegraDeDocumento
 
     private static string MensagemDaRecusa(DocumentoSemRegra documento) =>
         $"O documento exigido {documento.Descricao} não é citado por nenhuma regra de documento. Inclua uma regra de documento que o cite, sozinha ou como item de um grupo."
-        + (documento.Opcional ? $" Como o documento é opcional, declare também na exigência a consequência {ConsequenciaOpcional}." : string.Empty);
+        + (documento.Opcional ? $" Como o documento é opcional, {OrientacaoDaConsequencia}." : string.Empty);
 
     private static string DescreverDocumento(DocumentoExigido documento, IReadOnlyList<DocumentoExigido> pendentes)
     {

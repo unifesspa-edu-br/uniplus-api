@@ -11,7 +11,7 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.Rascunhos.J
 
 public sealed class CoberturaDasExigenciasNoPainelTests
 {
-    private const string Codigo = "exigencia_sem_regra_de_documento";
+    private const string Codigo = CodigoDaCobertura;
     private readonly JulgamentoDoRascunhoDeTeste _julgador = new();
 
     [Theory]
@@ -63,16 +63,6 @@ public sealed class CoberturaDasExigenciasNoPainelTests
     }
 
     [Fact]
-    public async Task ListaDeRegrasRecusada_ItemPendenteNaoConferido()
-    {
-        _julgador.ConfigurarTipoDeDocumento();
-        ResultadoDoJulgamento julgamento = await _julgador.JulgarODocumentoAsync(DocumentoCom(Identificacao(), Blocos(true, """{ "forma": "DOCUMENTO", "exigenciaChave": "inexistente" }""")));
-        julgamento.Origem.PosicoesNoDocumento.PartesRecusadas.Should().NotBeEmpty();
-        julgamento.Conferencia.Errors.Should().NotContain(causa => causa.Origem == Codigo);
-        julgamento.Conferencia.Errors.Should().Contain(causa => causa.Field != null && causa.Field.Contains("regrasDeComprovacao", StringComparison.Ordinal));
-    }
-
-    [Fact]
     public async Task DocumentoSemRegraEOutraPendencia_ApresentaAmbasAsCausas()
     {
         ResultadoDoJulgamento julgamento = await JulgarAsync(true, false);
@@ -84,7 +74,7 @@ public sealed class CoberturaDasExigenciasNoPainelTests
     public async Task UmDocumentoCitado_OutroSemRegra_RecusaSomenteOPendente()
     {
         _julgador.ConfigurarTipoDeDocumento();
-        string blocos = ComDuasExigencias(Blocos(true, """{ "forma": "DOCUMENTO", "exigenciaChave": "comprovante" }"""));
+        string blocos = ComDuasExigencias(Blocos(true, RegraDoComprovante));
         ResultadoDoJulgamento julgamento = await _julgador.JulgarODocumentoAsync(DocumentoCom(Identificacao(), blocos));
         julgamento.Conferencia.Errors.Should().ContainSingle(causa => causa.Origem == Codigo).Subject.Field
             .Should().Be("/documentosExigidos/exigencias/1");
@@ -99,6 +89,38 @@ public sealed class CoberturaDasExigenciasNoPainelTests
         julgamento.Origem.PosicoesNoDocumento.PartesRecusadas.Should().NotBeEmpty();
         julgamento.Conferencia.Errors.Should().ContainSingle(causa => causa.Origem == Codigo).Subject.Field
             .Should().Be("/documentosExigidos/exigencias/1");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GrupoComDocumentoRecusado_SomenteDocumentoNaoCitadoPodeSerRecusado(bool terceiro)
+    {
+        const string regra = """{ "forma": "QUANTIDADE_MINIMA_DE_ITENS", "quantidadeMinima": 1, "itens": [{ "forma": "DOCUMENTO", "exigenciaChave": "comprovante" }, { "forma": "DOCUMENTO", "exigenciaChave": "segundo" }] }""";
+        ResultadoDoJulgamento julgamento = await JulgarComGrupoAsync(regra, terceiro);
+        string?[] recusas = [.. julgamento.Conferencia.Errors.Where(causa => causa.Origem == Codigo).Select(causa => causa.Field)];
+        recusas.Should().Equal(terceiro ? ["/documentosExigidos/exigencias/2"] : Array.Empty<string>());
+        ItemConformidadeDto item = julgamento.Painel.Itens.Should().ContainSingle(i => i.Codigo == Codigo).Subject;
+        item.Ok.Should().BeFalse();
+        if (!terceiro) item.Mensagem.Should().NotContain("sem regra:");
+    }
+
+    [Fact]
+    public async Task GrupoAninhadoComDocumentoRecusado_DocumentoExternoNaoERecusado()
+    {
+        const string regra = """{ "forma": "QUANTIDADE_MINIMA_DE_ITENS", "quantidadeMinima": 1, "itens": [{ "forma": "DOCUMENTO", "exigenciaChave": "comprovante" }, { "forma": "QUANTIDADE_MINIMA_DE_ITENS", "quantidadeMinima": 1, "itens": [{ "forma": "DOCUMENTO", "exigenciaChave": "segundo" }] }] }""";
+        ResultadoDoJulgamento julgamento = await JulgarComGrupoAsync(regra, false);
+        julgamento.Origem.PosicoesNoDocumento.PartesRecusadas.Should().Contain(parte => parte.Causa.Field == "/documentosExigidos/exigencias/1/tipoDocumentoCodigo");
+        julgamento.Conferencia.Errors.Should().NotContain(causa => causa.Origem == Codigo);
+    }
+
+    private async Task<ResultadoDoJulgamento> JulgarComGrupoAsync(string regra, bool terceiro)
+    {
+        _julgador.ConfigurarTipoDeDocumento();
+        string exigencias = $"{Exigencia}, {SegundoDocumentoInexistente}";
+        if (terceiro) exigencias += ", " + Exigencia.Replace("\"comprovante\"", "\"terceiro\"", StringComparison.Ordinal);
+        string blocos = Blocos(true, regra).Replace(Exigencia, exigencias, StringComparison.Ordinal);
+        return await _julgador.JulgarODocumentoAsync(DocumentoCom(Identificacao(), blocos));
     }
 
     private async Task<ResultadoDoJulgamento> JulgarAsync(bool obrigatorio, bool comRegra)

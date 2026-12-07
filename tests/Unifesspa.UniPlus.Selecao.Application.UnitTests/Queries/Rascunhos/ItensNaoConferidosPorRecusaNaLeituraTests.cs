@@ -9,12 +9,11 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.Rascunhos.J
 
 public sealed class ItensNaoConferidosPorRecusaNaLeituraTests
 {
-    private const string Documento = "exigencia_sem_regra_de_documento";
+    private const string Documento = CodigoDaCobertura;
     private const string BaseLegal = "exigencias_base_legal_nao_resolvida";
     private const string Repeticao = "exigencia_repete_por_grupo_do_formulario";
     private const string Sufixo = "(não conferido por inteiro: a leitura recusou documento exigido ou regra de documento; corrija o que foi recusado para que este item possa ser conferido)";
     private const string Recusada = """{ "forma": "DOCUMENTO", "exigenciaChave": "inexistente" }""";
-    private const string Aceita = """{ "forma": "DOCUMENTO", "exigenciaChave": "comprovante" }""";
     private readonly JulgamentoDoRascunhoDeTeste _julgador = new();
 
     [Theory]
@@ -25,12 +24,14 @@ public sealed class ItensNaoConferidosPorRecusaNaLeituraTests
     {
         ResultadoDoJulgamento julgamento = await JulgarAsync(Recusada);
         VerificarNaoConferido(julgamento, codigo);
+        julgamento.Conferencia.Errors.Should().NotContain(causa => causa.Origem == Documento);
+        julgamento.Conferencia.Errors.Should().Contain(causa => causa.Field != null && causa.Field.Contains("regrasDeComprovacao", StringComparison.Ordinal));
     }
 
     [Fact]
     public async Task RegraRecusadaEBaseLegalAusente_PainelNaoConferidoEConferenciaRecusaBaseLegal()
     {
-        ResultadoDoJulgamento julgamento = await JulgarAsync($"{Recusada}, {Aceita}");
+        ResultadoDoJulgamento julgamento = await JulgarAsync($"{Recusada}, {RegraDoComprovante}");
         VerificarNaoConferido(julgamento, BaseLegal);
         julgamento.Conferencia.Errors.Should().Contain(c => c.Field == "/documentosExigidos/exigencias/0" && c.Error.Message.Contains("base legal", StringComparison.OrdinalIgnoreCase));
     }
@@ -50,7 +51,7 @@ public sealed class ItensNaoConferidosPorRecusaNaLeituraTests
     [InlineData(Repeticao, "Exigência documental: repete por grupo dos formulários, conhecido até a fase da exigência")]
     public async Task RegrasLidasSemPendencia_ItemAtendidoComRotulo(string codigo, string rotulo)
     {
-        ResultadoDoJulgamento julgamento = await JulgarAsync(Aceita, comBaseLegal: true);
+        ResultadoDoJulgamento julgamento = await JulgarAsync(RegraDoComprovante, comBaseLegal: true);
         julgamento.Origem.PosicoesNoDocumento.PartesRecusadas.Should().BeEmpty();
         ItemConformidadeDto item = julgamento.Painel.Itens.Should().ContainSingle(i => i.Codigo == codigo).Subject;
         item.Ok.Should().BeTrue();
@@ -64,7 +65,7 @@ public sealed class ItensNaoConferidosPorRecusaNaLeituraTests
     [InlineData(Repeticao)]
     public async Task DocumentoRecusado_ItemPendenteSemRecusaNasRegras(string codigo)
     {
-        ResultadoDoJulgamento julgamento = await JulgarComDocumentoRecusadoAsync(Aceita);
+        ResultadoDoJulgamento julgamento = await JulgarComDocumentoRecusadoAsync(RegraDoComprovante);
         VerificarNaoConferido(julgamento, codigo);
         julgamento.Origem.PosicoesNoDocumento.PartesRecusadas.Should().Contain(parte => parte.Causa.Field == "/documentosExigidos/exigencias/1/tipoDocumentoCodigo");
         julgamento.Conferencia.Errors.Should().NotContain(c => c.Field != null && c.Field.Contains("regrasDeComprovacao", StringComparison.Ordinal));
@@ -83,11 +84,7 @@ public sealed class ItensNaoConferidosPorRecusaNaLeituraTests
     private async Task<ResultadoDoJulgamento> JulgarComDocumentoRecusadoAsync(string regras)
     {
         _julgador.ConfigurarTipoDeDocumento();
-        string segundo = Exigencia.Replace("\"comprovante\"", "\"segundo\"", StringComparison.Ordinal)
-            .Replace("\"COMPROVANTE\"", "\"INEXISTENTE\"", StringComparison.Ordinal);
-        string comBase = Exigencia.Replace("\"obrigatorio\": true", "\"obrigatorio\": true, \"basesLegais\": [{ \"referencia\": \"Edital\", \"abrangencia\": \"INTERNA_EDITAL\", \"situacao\": \"RESOLVIDO\" }]", StringComparison.Ordinal);
-        string blocos = ComDuasExigencias(Blocos(true, regras)).Replace(Exigencia, comBase, StringComparison.Ordinal);
-        blocos = blocos.Replace(Exigencia.Replace("\"comprovante\"", "\"segundo\"", StringComparison.Ordinal), segundo, StringComparison.Ordinal);
+        string blocos = Blocos(true, regras).Replace(Exigencia, $"{ExigenciaComBaseLegal}, {SegundoDocumentoInexistente}", StringComparison.Ordinal);
         return await _julgador.JulgarODocumentoAsync(DocumentoCom(Identificacao(), blocos));
     }
 
@@ -106,7 +103,7 @@ public sealed class ItensNaoConferidosPorRecusaNaLeituraTests
         string blocos = Blocos(true, regras);
         if (comBaseLegal)
         {
-            blocos = blocos.Replace("\"obrigatorio\": true }], \"regrasDeComprovacao\"", "\"obrigatorio\": true, \"basesLegais\": [{ \"referencia\": \"Edital\", \"abrangencia\": \"INTERNA_EDITAL\", \"situacao\": \"RESOLVIDO\" }] }], \"regrasDeComprovacao\"", StringComparison.Ordinal);
+            blocos = blocos.Replace(Exigencia, ExigenciaComBaseLegal, StringComparison.Ordinal);
         }
         return await _julgador.JulgarODocumentoAsync(DocumentoCom(Identificacao(), blocos));
     }

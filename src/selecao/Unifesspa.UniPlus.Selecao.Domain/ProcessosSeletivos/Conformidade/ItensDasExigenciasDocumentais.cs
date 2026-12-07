@@ -46,7 +46,7 @@ internal static class ItensDasExigenciasDocumentais
         if (semRegra.Count == 0) { return mensagem; }
         string nomes = string.Join("; ", semRegra.Select(static documento => documento.Descricao));
         string orientacao = semRegra.Any(static documento => documento.Opcional)
-            ? $" Para documento opcional, declare também na exigência a consequência {ExigenciasSemRegraDeDocumento.ConsequenciaOpcional}." : string.Empty;
+            ? $" Para documento opcional, {ExigenciasSemRegraDeDocumento.OrientacaoDaConsequencia}." : string.Empty;
         return $"{mensagem} (sem regra: {nomes}). Cite cada documento numa regra de documento.{orientacao}";
     }
 

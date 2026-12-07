@@ -31,6 +31,6 @@ public sealed record ExigenciasLidas(ExigenciasDeclaradas Exigencias, OrigemNoDo
 
         return new(
             new([.. documentos.Adotados.Select(static adotado => adotado.Documento)], arvore.Regras),
-            OrigemNoDocumento.Reunir([OrigemNoDocumento.SoComPartesRecusadas([.. documentos.Recusadas, .. arvore.Recusadas]), .. ListasDasExigencias.Origens(documentos, arvore.Raizes)]));
+            OrigemNoDocumento.Reunir([OrigemNoDocumento.DasChavesCitadasPorRegra(bloco.RegrasDeComprovacao.SelectMany(static regra => regra.ChavesCitadas())), OrigemNoDocumento.SoComPartesRecusadas([.. documentos.Recusadas, .. arvore.Recusadas]), .. ListasDasExigencias.Origens(documentos, arvore.Raizes)]));
     }
 }
