@@ -30,12 +30,13 @@ public sealed class ConferenciaDasCondicoesDaExigenciaRecusasTests
     }
 
     [Fact]
-    public async Task Definir_ClausulaNegativaComDadoDeFasePosterior_PriorizaClausula()
+    public async Task Definir_ClausulaNegativaComDadoDeFasePosterior_RecusaAmbos()
     {
         Result resultado = await DefinirAsync("HOMOLOGACAO_INSCRICOES", new CondicaoGatilhoInput(-1, "COR_RACA", "IGUAL", "\"PRETA\""));
 
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
-            ("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[0].clausula", "CondicaoGatilho.ClausulaInvalida"));
+            ("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[0].clausula", "CondicaoGatilho.ClausulaInvalida"),
+            ("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[0].dado", "DocumentoExigido.DadoResolvidoEmFasePosterior"));
     }
 
     [Fact]
