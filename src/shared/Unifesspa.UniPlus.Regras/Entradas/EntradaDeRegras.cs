@@ -86,6 +86,10 @@ public static class EntradaDeRegras
             ? Result<CondicaoDnf>.ValidationFailure([new FieldError("", new DomainError(PredicadoDnfErrorCodes.CondicaoNula, "O predicado contém uma condição nula."))])
             : CondicaoDnf.CriarInformada(condicao.Dado, condicao.Operador, condicao.Valor);
 
+    /// <summary>Indica se o tipo de obrigatoriedade pertence ao vocabulário.</summary>
+    public static bool TipoDeObrigatoriedadeReconhecido(string? token) =>
+        CatalogoDe<TipoObrigatoriedade>.TentarObter(token, out _);
+
     /// <summary>
     /// A obrigatoriedade do token e do predicado: <c>SEMPRE</c> e <c>NUNCA</c> sem predicado,
     /// <c>QUANDO</c> com ele; qualquer outra combinação é <see langword="null"/>, e quem chama

@@ -71,6 +71,11 @@ public sealed record PosicoesEnviadas
     {
         string? caminho = CaminhoEnviado(coleta, regra);
         if (caminho is null) return null;
+        return CampoNaEntrada(caminho, posicao);
+    }
+
+    internal static string CampoNaEntrada(string caminho, string posicao)
+    {
         const string codigoDoDado = ".codigoDoDado";
         const string codigosDosDados = ".codigosDosDados";
         string campo = posicao.EndsWith(codigoDoDado, StringComparison.Ordinal) ? posicao[..^codigoDoDado.Length] + ".dado"

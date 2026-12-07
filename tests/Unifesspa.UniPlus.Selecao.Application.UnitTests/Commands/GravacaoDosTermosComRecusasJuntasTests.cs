@@ -8,6 +8,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Errors;
@@ -60,14 +61,14 @@ public sealed class GravacaoDosTermosComRecusasJuntasTests
     }
 
     [Fact]
-    public async Task Handle_ValorDesativadoEmTermoComLeituraRecusada_NaoConfereVinculo()
+    public async Task Handle_ObrigatoriedadeAusenteEValorDesativado_RecusaAmbos()
     {
         CenarioDaAplicacaoDoModeloDeFormulario cenario = CenarioDosTermosDaConvocacao.Cenario();
         TermoExigidoInput termo = TermoComValorDesativado(cenario);
         Result resultado = await GravarNoCenarioAsync(cenario, "INEXISTENTE", [termo with { Regras = termo.Regras! with { Obrigatoriedade = null } }, termo with { Codigo = "OUTRO", Ordem = 1 }]);
         resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].regras.obrigatoriedade");
-        resultado.Errors.Should().ContainSingle(erro => erro.Error.Code == VinculoCatalogoErrorCodes.ValorDesativado)
-            .Which.Field.Should().Be("termos[1].regras");
+        resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].regras" && erro.Error.Code == VinculoCatalogoErrorCodes.ValorDesativado);
+        resultado.Errors.Should().Contain(erro => erro.Field == "termos[1].regras" && erro.Error.Code == VinculoCatalogoErrorCodes.ValorDesativado);
     }
 
     [Fact]
@@ -105,14 +106,40 @@ public sealed class GravacaoDosTermosComRecusasJuntasTests
     }
 
     [Fact]
-    public async Task Handle_CodigoInvalidoECitacaoPosterior_NaoConfereCitacao()
+    public async Task Handle_CodigoInvalidoECitacaoPosterior_RecusaAmbos()
     {
         CenarioDaAplicacaoDoModeloDeFormulario cenario = CenarioDosTermosDaConvocacao.Cenario();
         TermoExigidoInput termo = TermoPosterior(cenario) with { Codigo = "inválido" };
         FormularioDeTeste.GarantirFormulario(cenario.Processo, PapelDoFormularioDeTeste.Inscricao);
         Result resultado = await GravarNoCenarioAsync(cenario, "INSCRICAO", [termo]);
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
-            ("termos[0].codigo", TermoFormularioErrorCodes.CodigoFormatoInvalido));
+            ("termos[0].codigo", TermoFormularioErrorCodes.CodigoFormatoInvalido),
+            ("termos[0].regras.exibicao[0][0].dado", GrafoFormularioErrorCodes.CitaDadoPosterior));
+    }
+
+    [Fact]
+    public async Task Handle_OrdemAusenteECitacaoPosterior_RecusaAmbos()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = CenarioDosTermosDaConvocacao.Cenario();
+        TermoExigidoInput termo = TermoPosterior(cenario) with { Ordem = null };
+        FormularioDeTeste.GarantirFormulario(cenario.Processo, PapelDoFormularioDeTeste.Inscricao);
+        Result resultado = await GravarNoCenarioAsync(cenario, "INSCRICAO", [termo]);
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("termos[0].ordem", CodigosDeValidacao.Obrigatorio),
+            ("termos[0].regras.exibicao[0][0].dado", GrafoFormularioErrorCodes.CitaDadoPosterior));
+    }
+
+    [Fact]
+    public async Task Handle_ObrigatoriedadeAusenteECitacaoPosterior_RecusaAmbos()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = CenarioDosTermosDaConvocacao.Cenario();
+        TermoExigidoInput termo = TermoPosterior(cenario);
+        termo = termo with { Regras = termo.Regras! with { Obrigatoriedade = null } };
+        FormularioDeTeste.GarantirFormulario(cenario.Processo, PapelDoFormularioDeTeste.Inscricao);
+        Result resultado = await GravarNoCenarioAsync(cenario, "INSCRICAO", [termo]);
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("termos[0].regras.obrigatoriedade", TermoExigidoFormularioErrorCodes.ObrigatoriedadeInvalida),
+            ("termos[0].regras.exibicao[0][0].dado", GrafoFormularioErrorCodes.CitaDadoPosterior));
     }
 
     [Fact]
@@ -150,6 +177,65 @@ public sealed class GravacaoDosTermosComRecusasJuntasTests
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(RecusasCompletas);
     }
 
+    [Fact]
+    public async Task Handle_TipoDesconhecidoEOperadorIncompativelNaExibicao_RecusaAmbos()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = CenarioDosTermosDaConvocacao.Cenario();
+        TermoExigidoInput termo = ComCondicao(TermoPosterior(cenario), "MODALIDADE_CONVOCACAO", "MAIOR_IGUAL", "AC");
+        termo = termo with { Regras = termo.Regras! with { Obrigatoriedade = new("TALVEZ", null) } };
+        Result resultado = await GravarNoCenarioAsync(cenario, "INEXISTENTE", [termo]);
+        resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].regras.obrigatoriedade" && erro.Error.Code == TermoExigidoFormularioErrorCodes.ObrigatoriedadeInvalida);
+        resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].regras.exibicao[0][0].operador" && erro.Error.Code == PredicadoDnfErrorCodes.OperadorIncompativelComDominio);
+    }
+
+    [Fact]
+    public async Task Handle_ExibicaoMalformadaEPredicadoIncompativel_RecusaAmbos()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = CenarioDosTermosDaConvocacao.Cenario();
+        TermoExigidoInput termo = ComCondicao(TermoPosterior(cenario), "MODALIDADE_CONVOCACAO", "DESCONHECIDO", "AC");
+        CondicaoPrecondicaoInput[][] predicado = new[] { new[] { new CondicaoPrecondicaoInput("MODALIDADE_CONVOCACAO", "MAIOR_IGUAL", JsonSerializer.SerializeToElement("AC")) } };
+        termo = termo with { Regras = termo.Regras! with { Obrigatoriedade = new("QUANDO", predicado) } };
+        Result resultado = await GravarNoCenarioAsync(cenario, "INEXISTENTE", [termo]);
+        resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].regras.exibicao[0][0].operador" && erro.Error.Code == "CondicaoDnf.OperadorInvalido");
+        resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].regras.obrigatoriedade.predicado[0][0].operador" && erro.Error.Code == PredicadoDnfErrorCodes.OperadorIncompativelComDominio);
+    }
+
+    [Fact]
+    public async Task Handle_ExibicaoComDuasCondicoesMalformadas_RecusaCadaPosicao()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = CenarioDosTermosDaConvocacao.Cenario();
+        TermoExigidoInput termo = TermoPosterior(cenario);
+        CondicaoPrecondicaoInput condicao = new("MODALIDADE_CONVOCACAO", "DESCONHECIDO", JsonSerializer.SerializeToElement("AC"));
+        termo = termo with { Regras = termo.Regras! with { Exibicao = [[condicao, condicao]] } };
+        Result resultado = await GravarNoCenarioAsync(cenario, "INEXISTENTE", [termo]);
+        resultado.Errors.Where(erro => erro.Error.Code == "CondicaoDnf.OperadorInvalido").Select(erro => erro.Field).Should().Equal(
+            "termos[0].regras.exibicao[0][0].operador", "termos[0].regras.exibicao[0][1].operador");
+    }
+
+    [Fact]
+    public async Task Handle_TipoDesconhecidoEPredicadoMalformado_RecusaAmbos()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = CenarioDosTermosDaConvocacao.Cenario();
+        TermoExigidoInput termo = TermoPosterior(cenario);
+        CondicaoPrecondicaoInput[][] predicado = new[] { new[] { new CondicaoPrecondicaoInput("MODALIDADE_CONVOCACAO", "DESCONHECIDO", JsonSerializer.SerializeToElement("AC")) } };
+        termo = termo with { Regras = termo.Regras! with { Obrigatoriedade = new("TALVEZ", predicado) } };
+        Result resultado = await GravarNoCenarioAsync(cenario, "INEXISTENTE", [termo]);
+        resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].regras.obrigatoriedade.predicado[0][0].operador" && erro.Error.Code == "CondicaoDnf.OperadorInvalido");
+        resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].regras.obrigatoriedade" && erro.Error.Code == TermoExigidoFormularioErrorCodes.ObrigatoriedadeInvalida);
+    }
+
+    [Fact]
+    public async Task Handle_TipoDesconhecidoEPredicadoIncompativel_RecusaAmbos()
+    {
+        CenarioDaAplicacaoDoModeloDeFormulario cenario = CenarioDosTermosDaConvocacao.Cenario();
+        TermoExigidoInput termo = TermoPosterior(cenario);
+        CondicaoPrecondicaoInput[][] predicado = [[new("MODALIDADE_CONVOCACAO", "MAIOR_IGUAL", JsonSerializer.SerializeToElement("AC"))]];
+        termo = termo with { Regras = termo.Regras! with { Obrigatoriedade = new("TALVEZ", predicado) } };
+        Result resultado = await GravarNoCenarioAsync(cenario, "INEXISTENTE", [termo]);
+        resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].regras.obrigatoriedade" && erro.Error.Code == TermoExigidoFormularioErrorCodes.ObrigatoriedadeInvalida);
+        resultado.Errors.Should().Contain(erro => erro.Field == "termos[0].regras.obrigatoriedade.predicado[0][0].operador" && erro.Error.Code == PredicadoDnfErrorCodes.OperadorIncompativelComDominio);
+    }
+
     private static TermoExigidoInput TermoPosterior(CenarioDaAplicacaoDoModeloDeFormulario cenario) =>
         CenarioDosTermosDaConvocacao.ModeloComTermo(cenario, PapelDoFormularioDeTeste.Inscricao).Conteudo.Termos![0];
 
@@ -185,6 +271,7 @@ public sealed class GravacaoDosTermosComRecusasJuntasTests
 
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("termos[0].regras.obrigatoriedade", TermoExigidoFormularioErrorCodes.ObrigatoriedadeInvalida),
+            ("termos[0].termo.versaoId", TermoExigidoFormularioErrorCodes.VersaoNaoEncontrada),
             (null, FormularioProcessoErrorCodes.NaoEncontrado));
         resultado.Errors.Should().OnlyContain(static erro => !erro.Error.Message.Contains("codigo inválido", StringComparison.Ordinal));
     }

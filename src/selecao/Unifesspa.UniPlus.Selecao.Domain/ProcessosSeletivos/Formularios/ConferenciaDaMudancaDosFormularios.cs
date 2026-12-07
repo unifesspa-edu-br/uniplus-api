@@ -33,8 +33,13 @@ internal static class ConferenciaDaMudancaDosFormularios
         IReadOnlyList<FieldError> atuais = ConferenciaDasRegrasDosFormularios.DoFormulario(depois, formulario, gravacao.Momento);
         (HashSet<(string Regra, string Dado)> CitacoesValidas, bool TinhaCiclo) anterior = SituacaoAnterior(antes, formulario, gravacao.Momento);
         // Resultado pode recriar a recusa sem Origem, necessária para este filtro.
+        IEnumerable<FieldError> foraDaConfiguracao = alvo
+            ? ConferenciaDasRegrasDosFormularios.DasRegrasForaDaConfiguracao(depois, coleta, gravacao.Momento,
+                [.. gravacao.TermosNaoDeclarados.Select(RegrasDoFormularioDaConfiguracao.DoTermoNaoDeclarado)])
+            : [];
         return [.. atuais.Where(erro => !NaoSeJulga(erro, gravacao, depois.Catalogo.DependenciasDosDerivados))
-            .Select(erro => Resultado(erro, coleta, anterior, alvo, gravacao)).OfType<FieldError>()];
+            .Select(erro => Resultado(erro, coleta, anterior, alvo, gravacao)).OfType<FieldError>(),
+            .. foraDaConfiguracao.Where(erro => !NaoSeJulga(erro, gravacao, depois.Catalogo.DependenciasDosDerivados))];
     }
 
     private static bool NaoSeJulga(FieldError erro, GravacaoNoFormulario gravacao,

@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 
 internal sealed record TermoLido(
     TermoExigidoInput Entrada,
-    ExibicaoEObrigatoriedade? Regras,
+    ExibicaoEObrigatoriedadeLidas Regras,
     IReadOnlyList<FieldError> RecusasDaForma)
 {
     public bool CodigoAceito => RecusasDaForma.All(static recusa => recusa.Field != "codigo");
@@ -30,7 +30,7 @@ internal sealed record TermosLidos(
     IReadOnlyList<TermoLido?> Itens,
     IReadOnlyList<FieldError> Erros)
 {
-    public IReadOnlyList<ExibicaoEObrigatoriedade?> Regras => [.. Itens.Select(static termo => termo?.Regras)];
+    public IReadOnlyList<ExibicaoEObrigatoriedade?> Regras => [.. Itens.Select(static termo => termo?.Regras.Completas)];
 
     public IReadOnlyList<VinculosDoCampo> VinculosPorTermo() =>
         [.. Itens.Select((termo, indice) => (regras: termo?.Regras, indice)).Where(static item => item.regras is not null)
@@ -62,9 +62,14 @@ internal static class EscritaDosTermos
     }
 
     public static IReadOnlyList<TermoDeclarado?> DeclaradosComLacunas(TermosLidos lidos) =>
-        [.. lidos.Itens.Select(static termo => termo is { CodigoAceito: true, Entrada.Ordem: { } ordem, Regras: { } regras }
+        [.. lidos.Itens.Select(static termo => termo is { CodigoAceito: true, Entrada.Ordem: { } ordem, Regras.Completas: { } regras }
             ? new TermoDeclarado(termo.Entrada.Codigo, ordem, regras.Exibicao, regras.Obrigatoriedade)
             : null)];
+
+    public static IReadOnlyList<RegrasDoTermoNaoDeclarado> NaoDeclarados(TermosLidos lidos) =>
+        [.. lidos.Itens.Select((termo, indice) => (termo, indice))
+            .Where(static item => item.termo is not null && (!item.termo.CodigoAceito || item.termo.Entrada.Ordem is null || item.termo.Regras.Completas is null))
+            .Select(static item => new RegrasDoTermoNaoDeclarado(item.indice, item.termo!.Regras!.Exibicao, item.termo.Regras.PredicadoDaObrigatoriedade))];
 
     public static (List<TermoExigidoFormulario> Termos, List<FieldError> Erros) Resolver(
         TermosLidos lidos,
@@ -94,7 +99,7 @@ internal static class EscritaDosTermos
     /// </summary>
     private static (TermoExigidoFormulario? Termo, List<FieldError> Erros) ResolverTermo(
         TermoLido termoLido,
-        ExibicaoEObrigatoriedade regras,
+        ExibicaoEObrigatoriedadeLidas regras,
         string campo,
         ContextoDoCatalogo contexto,
         IReadOnlyDictionary<Guid, VersaoTermoConsentimentoView> versoes)
@@ -107,8 +112,8 @@ internal static class EscritaDosTermos
             return (null, erros);
         }
 
-        if (!termoLido.FormaAceita) return (null, erros);
-        Result<TermoExigidoFormulario> termo = TermoExigidoFormulario.Criar(entrada.Codigo, entrada.Ordem, versao, regras.Exibicao, regras.Obrigatoriedade);
+        if (!termoLido.FormaAceita || regras.Completas is not { } completas) return (null, erros);
+        Result<TermoExigidoFormulario> termo = TermoExigidoFormulario.Criar(entrada.Codigo, entrada.Ordem, versao, completas.Exibicao, completas.Obrigatoriedade);
         erros.AddRange(termo.Errors.Select(erro => erro.NoCaminhoDe(campo)));
         return (termo.IsSuccess ? termo.Value : null, erros);
     }
@@ -122,10 +127,10 @@ internal static class EscritaDosTermos
             : null;
 
     private static IEnumerable<FieldError> ConferirCondicoes(
-        ExibicaoEObrigatoriedade regras, string campo, ContextoDoCatalogo contexto) =>
+        ExibicaoEObrigatoriedadeLidas regras, string campo, ContextoDoCatalogo contexto) =>
     [
         .. ConferenciaDoItemNoCatalogo.SemanticaDoPredicado($"{campo}.exibicao", regras.Exibicao, contexto),
-        .. ConferenciaDoItemNoCatalogo.SemanticaDoPredicado($"{campo}.obrigatoriedade.predicado", regras.Obrigatoriedade.Predicado, contexto),
+        .. ConferenciaDoItemNoCatalogo.SemanticaDoPredicado($"{campo}.obrigatoriedade.predicado", regras.PredicadoDaObrigatoriedade, contexto),
     ];
 
     /// <summary>
@@ -142,38 +147,30 @@ internal static class EscritaDosTermos
 
         List<FieldError> recusasDaForma = FormaDoTermo.ValidarFormaBasica(entrada.Codigo, entrada.Ordem);
         erros.AddRange(recusasDaForma.Select(erro => erro.NoCaminhoDe(campo)));
-        int recusasAntes = erros.Count;
-        ExibicaoEObrigatoriedade? regras = LerRegras(entrada.Regras, $"{campo}.{TermoExigidoInput.CaminhoDasRegras}", erros);
-        return new TermoLido(entrada, erros.Count == recusasAntes ? regras : null, recusasDaForma);
+        ExibicaoEObrigatoriedadeLidas regras = LerRegras(entrada.Regras, $"{campo}.{TermoExigidoInput.CaminhoDasRegras}");
+        erros.AddRange(regras.Erros);
+        return new TermoLido(entrada, regras, recusasDaForma);
     }
 
-    private static ExibicaoEObrigatoriedade? LerRegras(ExibicaoEObrigatoriedadeInput? entrada, string campo, List<FieldError> erros)
+    private static ExibicaoEObrigatoriedadeLidas LerRegras(ExibicaoEObrigatoriedadeInput? entrada, string campo)
     {
         Result<PredicadoDnf?> exibicao = EntradaDeRegras.Predicado(entrada?.Exibicao);
-        if (exibicao.IsFailure)
-        {
-            erros.Add(new($"{campo}.exibicao", exibicao.Error!));
-        }
-
-        Obrigatoriedade? obrigatoriedade = LerObrigatoriedade(entrada?.Obrigatoriedade, $"{campo}.obrigatoriedade", erros);
-        return obrigatoriedade is null ? null : new ExibicaoEObrigatoriedade(exibicao.Value, obrigatoriedade);
+        List<FieldError> erros = [.. exibicao.Errors.Select(erro => erro.NoCaminhoDoItem($"{campo}.exibicao"))];
+        (PredicadoDnf? predicado, Obrigatoriedade? obrigatoriedade) = LerObrigatoriedade(entrada?.Obrigatoriedade, $"{campo}.obrigatoriedade", erros);
+        return new(exibicao.IsSuccess ? exibicao.Value : null, predicado, obrigatoriedade, erros);
     }
 
-    private static Obrigatoriedade? LerObrigatoriedade(ObrigatoriedadeInput? entrada, string campo, List<FieldError> erros)
+    private static (PredicadoDnf? Predicado, Obrigatoriedade? Obrigatoriedade) LerObrigatoriedade(
+        ObrigatoriedadeInput? entrada, string campo, List<FieldError> erros)
     {
         Result<PredicadoDnf?> predicado = EntradaDeRegras.Predicado(entrada?.Predicado);
-        if (predicado.IsFailure)
-        {
-            erros.Add(new($"{campo}.predicado", predicado.Error!));
-            return null;
-        }
-
-        Obrigatoriedade? obrigatoriedade = EntradaDeRegras.Obrigatoriedade(entrada?.Tipo, predicado.Value);
-        if (obrigatoriedade is null)
+        erros.AddRange(predicado.Errors.Select(erro => erro.NoCaminhoDoItem($"{campo}.predicado")));
+        Obrigatoriedade? obrigatoriedade = predicado.IsSuccess ? EntradaDeRegras.Obrigatoriedade(entrada?.Tipo, predicado.Value) : null;
+        if ((predicado.IsSuccess && obrigatoriedade is null) || !EntradaDeRegras.TipoDeObrigatoriedadeReconhecido(entrada?.Tipo))
         {
             erros.Add(new(campo, ObrigatoriedadeInvalida));
         }
 
-        return obrigatoriedade;
+        return (predicado.IsSuccess ? predicado.Value : null, obrigatoriedade);
     }
 }
