@@ -1,11 +1,7 @@
 namespace Unifesspa.UniPlus.ArquivosEnviados;
 
-using Unifesspa.UniPlus.Kernel.Results;
-
 /// <summary>
-/// O arquivo que o administrador envia ao armazenamento privado por URL pré-assinada e que só vira
-/// dado de negócio quando a confirmação lê o conteúdo, valida contra o formato declarado e sela a
-/// cópia. É o que o modelo de documento e o documento a publicar têm em comum.
+/// O arquivo enviado ao armazenamento por URL pré-assinada, com os dados necessários à sua verificação.
 /// </summary>
 public interface IArquivoEnviado
 {
@@ -28,7 +24,4 @@ public interface IArquivoEnviado
 
     long TamanhoMaximoBytes { get; }
 
-    Result ValidarConteudo(long tamanhoBytes, string contentType, byte[] conteudo);
-
-    Result Confirmar(long tamanhoBytes, string hashSha256, TimeProvider clock);
 }

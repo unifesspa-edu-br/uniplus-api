@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 public static class ObterAcessoArquivoDoModeloQueryHandler
 {
     public static async Task<Result<AcessoArquivoDoModeloDto>> Handle(ObterAcessoArquivoDoModeloQuery query,
-        IModeloDeDocumentoRepository repository, IArquivoArmazenadoStorage storage, TimeProvider clock, CancellationToken cancellationToken)
+        IModeloDeDocumentoRepository repository, IArmazenamentoDosArquivosVerificados storage, TimeProvider clock, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(repository);
@@ -22,7 +22,7 @@ public static class ObterAcessoArquivoDoModeloQueryHandler
         ArquivoDoModeloDeDocumento? arquivo = modelo.Arquivos.FirstOrDefault(a => a.Id == query.ArquivoId && a.Situacao == SituacaoDoArquivoDoModelo.Confirmado);
         if (arquivo?.ObjectKeyConfirmado is null) return Result<AcessoArquivoDoModeloDto>.Failure(RecusasDoModeloDeDocumento.ArquivoNaoEncontrado);
         DateTimeOffset expiraEm = clock.GetUtcNow().Add(PrazosDoArquivoEnviado.Leitura);
-        string url = await storage.GerarUrlLeituraAsync(arquivo.ObjectKeyConfirmado, PrazosDoArquivoEnviado.Leitura, cancellationToken).ConfigureAwait(false);
+        string url = await storage.GerarUrlDeLeituraAsync(arquivo.ObjectKeyConfirmado, arquivo.NomeArquivo, PrazosDoArquivoEnviado.Leitura, cancellationToken).ConfigureAwait(false);
         return Result<AcessoArquivoDoModeloDto>.Success(new(new Uri(url, UriKind.Absolute), expiraEm));
     }
 }

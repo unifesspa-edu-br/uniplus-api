@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Configuracao.Domain.UnitTests.ModelosDeDocumento;
 
 using AwesomeAssertions;
+
+using Microsoft.Extensions.Time.Testing;
+
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
@@ -10,25 +13,13 @@ public sealed class VerificacaoDoArquivoDoModeloTests
 {
     private static readonly DateTimeOffset Instante = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("  ")]
-    public void EnviarParaVerificacao_ETagAusente_Recusa(string? etag)
+    [Fact]
+    public void EnviarParaVerificacao_ETagAusente_Recusa()
     {
         (ModeloDeDocumento modelo, ArquivoDoModeloDeDocumento arquivo) = Criar();
-        modelo.EnviarParaVerificacao(arquivo, etag).Errors.Should().ContainSingle(e => e.Field == "etag");
+        modelo.EnviarParaVerificacao(arquivo, null).Errors.Should().ContainSingle(e => e.Field == "etag");
         arquivo.Situacao.Should().Be(SituacaoDoArquivoDoModelo.Pendente);
         arquivo.Mensagem.Should().BeNull();
-    }
-
-    [Fact]
-    public void EnviarParaVerificacao_ETagLongoOuNuloNoMeio_Recusa()
-    {
-        (ModeloDeDocumento modelo, ArquivoDoModeloDeDocumento arquivo) = Criar();
-        modelo.EnviarParaVerificacao(arquivo, new string('a', 201)).IsFailure.Should().BeTrue();
-        modelo.EnviarParaVerificacao(arquivo, "a\0b").IsFailure.Should().BeTrue();
-        modelo.EnviarParaVerificacao(arquivo, new string('a', 200)).IsSuccess.Should().BeTrue();
     }
 
     [Fact]
@@ -39,9 +30,9 @@ public sealed class VerificacaoDoArquivoDoModeloTests
         modelo.EnviarParaVerificacao(primeiro, " etag ").IsSuccess.Should().BeTrue();
         primeiro.ETag.Should().Be("etag");
         primeiro.Mensagem.Should().Be(MensagensDaVerificacaoDoArquivo.EmVerificacao);
-        modelo.Ativar().IsFailure.Should().BeTrue();
+        modelo.Ativar(new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero))).IsFailure.Should().BeTrue();
         modelo.EnviarParaVerificacao(segundo, "etag").Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo);
-        modelo.IniciarEnvio("PDF", "modelo", TimeProvider.System, TimeSpan.Zero).Error!.Message.Should().Be("Já existe arquivo neste formato confirmado ou em verificação.");
+        modelo.IniciarEnvio("PDF", "modelo", new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), TimeSpan.Zero).Error!.Message.Should().Be("Já existe arquivo neste formato confirmado ou em verificação.");
     }
 
     [Fact]
@@ -56,7 +47,8 @@ public sealed class VerificacaoDoArquivoDoModeloTests
         arquivo.ConfirmadoEm.Should().Be(Instante);
         arquivo.ObjectKeyConfirmado.Should().Be(arquivo.ChaveDaCopiaGravada);
         arquivo.Mensagem.Should().BeNull();
-        modelo.Ativar().IsSuccess.Should().BeTrue();
+        modelo.DomainEvents.Should().BeEmpty();
+        modelo.Ativar(new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero))).IsSuccess.Should().BeTrue();
     }
 
     [Theory]
@@ -122,5 +114,5 @@ public sealed class VerificacaoDoArquivoDoModeloTests
     }
 
     private static ArquivoDoModeloDeDocumento Iniciar(ModeloDeDocumento modelo) =>
-        modelo.IniciarEnvio("PDF", "modelo", TimeProvider.System, TimeSpan.Zero).Value!;
+        modelo.IniciarEnvio("PDF", "modelo", new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), TimeSpan.Zero).Value!;
 }

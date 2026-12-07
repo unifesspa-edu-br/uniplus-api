@@ -71,23 +71,10 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
         return arquivo;
     }
 
-    public Result<IArquivoEnviado> PrepararConfirmacao(ArquivoDoModeloDeDocumento arquivo)
+    public Result PrepararConfirmacao(ArquivoDoModeloDeDocumento arquivo)
     {
         ArgumentNullException.ThrowIfNull(arquivo);
-        Result recusa = ConferirConfirmacao(arquivo);
-        if (recusa.IsFailure) return Result<IArquivoEnviado>.ValidationFailure(recusa.Errors);
-        arquivo.Vincular(this);
-        return Result<IArquivoEnviado>.Success(arquivo);
-    }
-
-    public Result RegistrarConfirmacao(ArquivoDoModeloDeDocumento arquivo, long tamanhoBytes, string hashSha256, TimeProvider clock)
-    {
-        ArgumentNullException.ThrowIfNull(arquivo);
-        Result recusa = ConferirConfirmacao(arquivo);
-        if (recusa.IsFailure) return recusa;
-        arquivo.RegistrarConfirmacao(tamanhoBytes, hashSha256, clock);
-        SolicitarCopia(arquivo, clock);
-        return Result.Success();
+        return ConferirConfirmacao(arquivo);
     }
 
     public Result EnviarParaVerificacao(ArquivoDoModeloDeDocumento arquivo, string? etag)
@@ -95,7 +82,9 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
         ArgumentNullException.ThrowIfNull(arquivo);
         List<FieldError> erros = [];
         string? normalizado = ETagDoArmazenamento.Normalizar(etag);
-        if (normalizado is null) erros.Add(new("etag", Erro(CodigosDeValidacao.Formato, "Informe um ETag válido com até 200 caracteres.")));
+        if (normalizado is null) erros.Add(new("etag", Erro(
+            string.IsNullOrWhiteSpace(etag) ? CodigosDeValidacao.Obrigatorio : CodigosDeValidacao.Formato,
+            "Informe um ETag válido com até 200 caracteres.")));
         Result recusa = ConferirConfirmacao(arquivo);
         if (recusa.IsFailure) erros.AddRange(recusa.Errors);
         if (erros.Count > 0) return Result.ValidationFailure(erros);
@@ -103,8 +92,14 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
         return Result.Success();
     }
 
-    public bool RegistrarResultadoDaVerificacao(Guid arquivoId, long tamanhoBytes, string hashSha256, DateTimeOffset confirmadoEm, string chaveDefinitiva) =>
-        _arquivos.Find(a => a.Id == arquivoId)?.RegistrarVerificado(tamanhoBytes, hashSha256, confirmadoEm, chaveDefinitiva) ?? false;
+    public bool RegistrarResultadoDaVerificacao(Guid arquivoId, long tamanhoBytes, string hashSha256, DateTimeOffset confirmadoEm, string chaveDefinitiva)
+    {
+        ArquivoDoModeloDeDocumento? arquivo = _arquivos.Find(a => a.Id == arquivoId);
+        if (arquivo is null || !arquivo.RegistrarVerificado(tamanhoBytes, hashSha256, confirmadoEm, chaveDefinitiva)) return false;
+        if (Situacao == SituacaoDoModeloDeDocumento.Ativo && arquivo.CopiaPendente)
+            AddDomainEvent(new CopiaDoArquivoDoModeloSolicitadaEvent(Id, arquivo.Id, confirmadoEm));
+        return true;
+    }
 
     public bool RegistrarResultadoDaVerificacao(Guid arquivoId, MotivoDeRecusaDoArquivo motivo) =>
         _arquivos.Find(a => a.Id == arquivoId)?.RegistrarRecusa(motivo) ?? false;

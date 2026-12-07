@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 public static class ModeloDeDocumentoMapping
 {
@@ -14,13 +15,18 @@ public static class ModeloDeDocumentoMapping
         ArgumentNullException.ThrowIfNull(tipo);
         return new(modelo.Id, modelo.Nome, modelo.Descricao, new(tipo.Id, tipo.Codigo.Valor, tipo.Nome),
             CodigoComRotulo<SituacaoDoModeloDeDocumento>.De(modelo.Situacao),
-            [.. modelo.Arquivos.Where(a => a.Situacao == SituacaoDoArquivoDoModelo.Confirmado).Select(Arquivo)], modelo.UpdatedAt);
+            [.. modelo.Arquivos.Where(a => a.Situacao != SituacaoDoArquivoDoModelo.Retirado).Select(Arquivo)], modelo.UpdatedAt);
     }
 
     public static ArquivoDoModeloDto Arquivo(ArquivoDoModeloDeDocumento arquivo)
     {
         ArgumentNullException.ThrowIfNull(arquivo);
         return new(arquivo.Id, CodigoComRotulo<FormatoDoArquivoDoModelo>.De(arquivo.Formato),
-            arquivo.NomeArquivo, arquivo.TamanhoBytes, arquivo.ConfirmadoEm);
+            arquivo.NomeArquivo, arquivo.TamanhoBytes, arquivo.ConfirmadoEm)
+        {
+            Situacao = CodigoComRotulo<SituacaoDoArquivoDoModelo>.De(arquivo.Situacao),
+            MotivoDaRecusa = arquivo.MotivoDaRecusa?.Codigo(),
+            Mensagem = arquivo.Mensagem,
+        };
     }
 }

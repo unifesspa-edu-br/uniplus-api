@@ -102,7 +102,7 @@ public sealed class ModeloDeDocumentoRepository(UniPlusDbContext context) : IMod
     {
         List<ArquivoDoModeloDeDocumento> lote = await Arquivos.AsNoTracking().Where(PendenteVencido(agora))
             .OrderBy(a => a.ExpiraEm).ThenBy(a => a.Id).Take(limite).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return [.. lote.Select(a => new ArquivoPendenteVencido(a.Id, [a.ObjectKey, a.ChaveDaCopiaGravada]))];
+        return [.. lote.Select(a => new ArquivoPendenteVencido(a.Id, []))];
     }
 
     public Task<bool> RemoverSePendenteVencidoAsync(Guid id, DateTimeOffset agora, Func<CancellationToken, Task> removerObjetos, CancellationToken cancellationToken = default)

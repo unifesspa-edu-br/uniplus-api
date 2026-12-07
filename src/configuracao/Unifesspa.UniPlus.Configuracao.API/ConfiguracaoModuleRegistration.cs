@@ -39,16 +39,18 @@ public static class ConfiguracaoModuleRegistration
 
         AddFronteiraHttp(services, configuration);
 
-        // Permissões do módulo (ADR-0151): o enum entra no catálogo da aplicação e é
-        // conferido na subida.
-        services.AddCatalogoDePermissoes<PermissaoConfiguracao>();
+        AddServicosDoModulo(services, configuration);
+        return services;
+    }
 
+    private static void AddServicosDoModulo(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddCatalogoDePermissoes<PermissaoConfiguracao>();
         services.AddConfiguracaoApplication();
         services.AddConfiguracaoInfrastructure();
+        services.AddUniPlusArquivosVerificados();
         RegistrarRemocaoDeModelosPendentes(services, configuration);
         services.AddHostedService<SolicitacaoDaCopiaDosArquivosPendentesHostedService>();
-
-        return services;
     }
 
     private static void RegistrarRemocaoDeModelosPendentes(IServiceCollection services, IConfiguration configuration)

@@ -25,7 +25,7 @@ public static class ConfiguracaoInfrastructureRegistration
 
         AdicionarRepositoriosDaOferta(services);
         services.AddScoped<IAcervoDosModelos>(sp => new AcervoDosModelosService(
-            () => sp.GetRequiredService<IStorageService>(), sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<StorageOptions>>(),
+            () => sp.GetRequiredService<IStorageService>(), sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<ArquivosVerificadosOptions>>(),
             sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AcervoPublicoOptions>>()));
         AdicionarRepositoriosDosDocumentosEDoAtendimento(services);
         AdicionarRepositoriosDoProcesso(services);

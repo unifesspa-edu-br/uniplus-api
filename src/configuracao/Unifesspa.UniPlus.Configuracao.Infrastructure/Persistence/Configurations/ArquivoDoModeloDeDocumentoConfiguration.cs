@@ -40,7 +40,7 @@ public sealed class ArquivoDoModeloDeDocumentoConfiguration : IEntityTypeConfigu
         builder.Property(a => a.Id).ValueGeneratedNever().HasComment("Identificador do arquivo.");
         builder.Property(a => a.ModeloDeDocumentoId).HasColumnName("modelo_documento_id").HasComment("Identificador do modelo.");
         builder.Property(a => a.Formato).HasMaxLength(4).IsRequired().HasComment("Formato do arquivo. Códigos: PDF, DOCX, XLSX, ODT, ODS.");
-        builder.Property(a => a.Situacao).HasMaxLength(20).IsRequired().HasComment("Situação do arquivo.");
+        builder.Property(a => a.Situacao).HasMaxLength(20).IsRequired().IsConcurrencyToken().HasComment("Situação do arquivo.");
         builder.Property(a => a.NomeArquivo).HasMaxLength(NomeDeArquivoEnviado.TamanhoMaximo).IsRequired().HasComment("Nome do arquivo enviado.");
         builder.Property(a => a.ObjectKey).HasMaxLength(500).IsRequired().HasComment("Chave do arquivo enviado.");
         builder.Property(a => a.ObjectKeyConfirmado).HasMaxLength(500).HasComment("Chave da cópia confirmada.");

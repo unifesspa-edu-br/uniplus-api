@@ -58,7 +58,8 @@ internal sealed class AcervoDosModelosDeTeste(ConfiguracaoDbFixture banco, Minio
     {
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio(formato, "Declaração modelo", Relogio, TimeSpan.FromHours(1)).Value!;
         string hash = Convert.ToHexStringLower(SHA256.HashData(Conteudo));
-        modelo.RegistrarConfirmacao(arquivo, Conteudo.Length, hash, Relogio);
+        modelo.EnviarParaVerificacao(arquivo, "etag");
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, Conteudo.Length, hash, Relogio.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
         using MemoryStream conteudo = new(Conteudo);
         await _storage.Bucketes.UploadAsync(BucketPrivado, arquivo.ObjectKeyConfirmado!, conteudo, arquivo.TipoDeMidia);
         return arquivo;
@@ -66,7 +67,7 @@ internal sealed class AcervoDosModelosDeTeste(ConfiguracaoDbFixture banco, Minio
 
     public Task CopiarAsync(UniPlusDbContext db, Guid modeloId, Guid arquivoId) => CopiaDoArquivoDoModeloHandler.Handle(
         new CopiaDoArquivoDoModeloSolicitadaEvent(modeloId, arquivoId, Relogio.GetUtcNow()), new ModeloDeDocumentoRepository(db),
-        new AcervoDosModelosService(() => _storage.Bucketes, _storage.Opcoes,
+        new AcervoDosModelosService(() => _storage.Bucketes, Options.Create(new ArquivosVerificadosOptions { BucketDefinitivo = BucketPrivado }),
             Options.Create(new AcervoPublicoOptions { Bucket = MinioContainerFixture.BucketDoAcervoPublico })), Relogio, default);
 
     private sealed class RelogioFixo : TimeProvider

@@ -38,10 +38,15 @@ public sealed class ExposicaoDaListaPublicaTests(ConfiguracaoEndpointFixture fix
         string corpo = await resposta.Content.ReadAsStringAsync();
         using JsonDocument json = JsonDocument.Parse(corpo);
         JsonElement modelo = json.RootElement.EnumerateArray().Single(x => x.GetProperty("nome").GetString() == nome);
+        VerificarPropriedades(modelo, codigo);
+        corpo.Should().NotContain(chave).And.NotContain(chavePendente).And.NotContain(Conta).And.NotContain(Pessoa).And.NotContain("situacao");
+    }
+
+    private static void VerificarPropriedades(JsonElement modelo, string codigo)
+    {
         modelo.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("nome", "descricao", "tipoDeDocumento", "codigoDoTipoDeDocumento", "arquivos");
         modelo.GetProperty("codigoDoTipoDeDocumento").GetString().Should().Be(codigo);
         modelo.GetProperty("arquivos")[0].EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("formato", "tamanhoEmBytes", "endereco");
-        corpo.Should().NotContain(chave).And.NotContain(chavePendente).And.NotContain(Conta).And.NotContain(Pessoa).And.NotContain("situacao");
     }
 
     private async Task<(string Nome, string Codigo, Guid ModeloId, Guid ArquivoId, string Chave, string ChavePendente)> SemearAsync()
@@ -54,12 +59,20 @@ public sealed class ExposicaoDaListaPublicaTests(ConfiguracaoEndpointFixture fix
         ModeloDeDocumento modelo = await db.ModelosDeDocumentoDoCadastro.SingleAsync(m => m.Id == id);
         modelo.CreatedBy.Should().Be(Conta);
         TimeProvider relogio = scope.ServiceProvider.GetRequiredService<TimeProvider>();
-        ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio("PDF", "modelo.pdf", relogio, TimeSpan.Zero).Value!;
-        modelo.RegistrarConfirmacao(arquivo, 42, "hash", relogio);
-        modelo.Ativar(relogio);
+        ArquivoDoModeloDeDocumento arquivo = PrepararArquivo(modelo);
         await db.SaveChangesAsync();
         await new ModeloDeDocumentoRepository(db).MarcarCopiadoAoAcervoAsync(arquivo.Id, relogio.GetUtcNow(), default);
         return (nome, tipo.Codigo.Valor, id, arquivo.Id, arquivo.ObjectKeyConfirmado!, arquivo.ObjectKey);
+    }
+
+    private ArquivoDoModeloDeDocumento PrepararArquivo(ModeloDeDocumento modelo)
+    {
+        TimeProvider relogio = ((ConfiguracaoEndpointFactory)fixture.Factory).Relogio;
+        ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio("PDF", "modelo.pdf", relogio, TimeSpan.Zero).Value!;
+        modelo.EnviarParaVerificacao(arquivo, "etag");
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), relogio.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
+        modelo.Ativar(relogio);
+        return arquivo;
     }
 
     private static async Task<TipoDocumento> CriarTipoAsync(UniPlusDbContext db)

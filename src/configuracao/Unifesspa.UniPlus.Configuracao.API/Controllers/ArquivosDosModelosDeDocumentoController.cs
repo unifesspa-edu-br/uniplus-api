@@ -25,6 +25,10 @@ public sealed class ArquivosDosModelosDeDocumentoController(ICommandBus commands
     [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.ModelosDocumentoManter, ResourceTipo = ResourceTiposConfiguracao.ModeloDocumento)]
     [RequiresIdempotencyKey(TtlSeconds = PrazosDoArquivoEnviado.EnvioSegundos)]
     [ProducesResponseType(typeof(EnvioDeArquivoDoModeloDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> Iniciar(Guid id, [FromBody] EnvioDeArquivoDoModelo request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -37,9 +41,14 @@ public sealed class ArquivosDosModelosDeDocumentoController(ICommandBus commands
     [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.ModelosDocumentoManter, ResourceTipo = ResourceTiposConfiguracao.ModeloDocumento)]
     [RequiresIdempotencyKey]
     [ProducesResponseType(typeof(ArquivoDoModeloDto), StatusCodes.Status200OK)]
-    public async Task<IActionResult> Confirmar(Guid id, Guid arquivoId, CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Confirmar(Guid id, Guid arquivoId, [FromBody] ConfirmacaoDeArquivoDoModelo request, CancellationToken cancellationToken)
     {
-        Result<ArquivoDoModeloDto> resultado = await commands.Send(new ConfirmarEnvioDeArquivoDoModeloCommand(id, arquivoId), cancellationToken).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(request);
+        Result<ArquivoDoModeloDto> resultado = await commands.Send(new ConfirmarEnvioDeArquivoDoModeloCommand(id, arquivoId, request.ETag), cancellationToken).ConfigureAwait(false);
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);
     }
 
@@ -47,6 +56,8 @@ public sealed class ArquivosDosModelosDeDocumentoController(ICommandBus commands
     [EndpointName("RetirarArquivoDoModeloDeDocumento")]
     [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.ModelosDocumentoManter, ResourceTipo = ResourceTiposConfiguracao.ModeloDocumento)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> Retirar(Guid id, Guid arquivoId, CancellationToken cancellationToken)
     {
         Result resultado = await commands.Send(new RetirarArquivoDoModeloCommand(id, arquivoId), cancellationToken).ConfigureAwait(false);
@@ -57,6 +68,8 @@ public sealed class ArquivosDosModelosDeDocumentoController(ICommandBus commands
     [EndpointName("ObterAcessoAoArquivoDoModeloDeDocumento")]
     [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.ModelosDocumentoManter, ResourceTipo = ResourceTiposConfiguracao.ModeloDocumento)]
     [VendorMediaType(Resource = "modelo-documento", Versions = [1])]
+    [ProducesResponseType(typeof(AcessoArquivoDoModeloDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Acessar(Guid id, Guid arquivoId, CancellationToken cancellationToken)
     {
         Result<AcessoArquivoDoModeloDto> resultado = await queries.Send(new ObterAcessoArquivoDoModeloQuery(id, arquivoId), cancellationToken).ConfigureAwait(false);
@@ -66,3 +79,5 @@ public sealed class ArquivosDosModelosDeDocumentoController(ICommandBus commands
 }
 
 public sealed record EnvioDeArquivoDoModelo(string? Formato, string? NomeArquivo);
+
+public sealed record ConfirmacaoDeArquivoDoModelo(string? ETag);

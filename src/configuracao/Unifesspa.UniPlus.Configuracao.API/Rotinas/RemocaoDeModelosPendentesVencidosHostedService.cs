@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Configuracao.API.Rotinas;
 using Microsoft.Extensions.Options;
 
 using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
-using Unifesspa.UniPlus.Application.Abstractions.Storage;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Hosting;
 
@@ -17,8 +16,7 @@ internal sealed class RemocaoDeModelosPendentesVencidosHostedService(
     protected override async Task RunOnceAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
         IModeloDeDocumentoRepository modelos = services.GetRequiredService<IModeloDeDocumentoRepository>();
-        IArquivoArmazenadoStorage storage = services.GetRequiredService<IArquivoArmazenadoStorage>();
         RemocaoDeEnviosPendentesVencidos remocao = services.GetRequiredService<RemocaoDeEnviosPendentesVencidos>();
-        await remocao.RemoverAsync([new(modelos, storage.RemoverAsync)], cancellationToken).ConfigureAwait(false);
+        await remocao.RemoverAsync([new(modelos, static (_, _) => Task.CompletedTask)], cancellationToken).ConfigureAwait(false);
     }
 }

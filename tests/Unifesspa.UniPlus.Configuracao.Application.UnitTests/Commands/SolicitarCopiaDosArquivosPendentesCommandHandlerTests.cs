@@ -48,7 +48,8 @@ public sealed class SolicitarCopiaDosArquivosPendentesCommandHandlerTests
     private static ArquivoDoModeloDeDocumento Confirmar(ModeloDeDocumento modelo, string formato)
     {
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio(formato, "modelo", TimeProvider.System, TimeSpan.FromHours(1)).Value!;
-        modelo.RegistrarConfirmacao(arquivo, 42, "hash", TimeProvider.System);
+        modelo.EnviarParaVerificacao(arquivo, "etag");
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), TimeProvider.System.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
         return arquivo;
     }
 }

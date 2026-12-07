@@ -6,14 +6,10 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
-using NSubstitute;
-
-using Unifesspa.UniPlus.Application.Abstractions.Storage;
 using Unifesspa.UniPlus.Configuracao.Application.ModelosDeDocumento;
 using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
-using Unifesspa.UniPlus.Infrastructure.Core.Storage;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 [CollectionDefinition(Name, DisableParallelization = true)]
@@ -31,7 +27,6 @@ public sealed class ApiDaEntregaDaCopia(string connectionString) : MonolitoApiFa
 {
     internal RelogioDeTeste Relogio { get; } = new();
     internal AcervoObservado Acervo { get; } = new();
-    internal IArquivoArmazenadoStorage Storage { get; } = Substitute.For<IArquivoArmazenadoStorage>();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -43,7 +38,6 @@ public sealed class ApiDaEntregaDaCopia(string connectionString) : MonolitoApiFa
             services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(Relogio));
             services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(Relogio));
             services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IAcervoDosModelos>(Acervo));
-            services.TrocarServicoDeTeste(ServiceDescriptor.Singleton(Storage));
         });
     }
 }

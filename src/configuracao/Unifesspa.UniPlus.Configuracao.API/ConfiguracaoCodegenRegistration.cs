@@ -2,8 +2,10 @@ namespace Unifesspa.UniPlus.Configuracao.API;
 
 using System.Diagnostics.CodeAnalysis;
 
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Application.Abstractions.Storage;
 using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Configuracao.Application.Commands.ModelosDeDocumento;
 using Unifesspa.UniPlus.Configuracao.Application.ModelosDeDocumento;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.DadosCandidato;
@@ -11,6 +13,8 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
 using Wolverine;
+using Wolverine.Postgresql;
+using Wolverine.RabbitMQ;
 
 /// <summary>
 /// Opt-ins de codegen Wolverine do módulo Configuração (ADR-0098): portas de implementação interna
@@ -24,6 +28,9 @@ using Wolverine;
     Justification = "Referenciado pelo composition root (host do monólito modular) fora deste assembly.")]
 public static class ConfiguracaoCodegenRegistration
 {
+    /// <summary>Fila da reconferência dos arquivos de modelo.</summary>
+    public const string FilaDeReconferenciaDoModelo = "configuracao-reconferencia-modelo";
+
     /// <summary>
     /// Aplica os opt-ins de codegen da Configuração ao <paramref name="opts"/>.
     /// </summary>
@@ -32,8 +39,23 @@ public static class ConfiguracaoCodegenRegistration
         ArgumentNullException.ThrowIfNull(opts);
         UsarServiceLocationNosLeitores(opts);
         UsarServiceLocationNaAutorizacao(opts);
-        // O armazenamento trocado na fixture deve ser resolvido pelo contêiner (ADR-0180).
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<IArquivoArmazenadoStorage>();
+        ConfigurarVerificacaoDosArquivos(opts);
+        opts.PublishMessage<ConferirVerificacaoDoArquivoDoModelo>()
+            .ToPostgresqlQueue(FilaDeReconferenciaDoModelo)
+            .CustomizeOutgoing(static envelope => envelope.ScheduleDelayed(ReconferenciaDaVerificacao.Atraso));
+        opts.ListenToPostgresqlQueue(FilaDeReconferenciaDoModelo);
+        opts.PublishMessage<RemoverArquivoDoModelo>().ToPostgresqlQueue("configuracao-remocao-arquivo-modelo");
+        opts.ListenToPostgresqlQueue("configuracao-remocao-arquivo-modelo");
+    }
+
+    private static void ConfigurarVerificacaoDosArquivos(WolverineOptions opts)
+    {
+        opts.ListenToRabbitQueue(Unifesspa.UniPlus.Verificador.Contratos.FilasDaVerificacao.ResultadosConfiguracao,
+                fila => fila.QueueType = Wolverine.RabbitMQ.Internal.QueueType.quorum)
+            .AddStickyHandler(typeof(RegistrarResultadoDaVerificacaoDoArquivoDoModeloHandler));
+        opts.Policies.Add<ReentregaDoResultadoDaVerificacaoDaConfiguracao>();
+        opts.Policies.Add<TransacaoDosArquivosDoModeloDeDocumento>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IArmazenamentoDosArquivosVerificados>();
     }
 
     private static void UsarServiceLocationNosLeitores(WolverineOptions opts)

@@ -45,7 +45,7 @@ public sealed class ModeloDeDocumentoTests
         ArquivoDoModeloDeDocumento segundo = Iniciar(modelo, "PDF");
         Confirmar(modelo, primeiro);
         modelo.PrepararConfirmacao(segundo).Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.FormatoJaExisteNoModelo);
-        modelo.RegistrarConfirmacao(segundo, 1, "hash", Clock).IsFailure.Should().BeTrue();
+        modelo.EnviarParaVerificacao(segundo, "etag").IsFailure.Should().BeTrue();
         modelo.IniciarEnvio("PDF", "outro", Clock, TimeSpan.FromMinutes(1)).IsFailure.Should().BeTrue();
         segundo.Situacao.Should().Be(SituacaoDoArquivoDoModelo.Pendente);
     }
@@ -109,7 +109,8 @@ public sealed class ModeloDeDocumentoTests
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio("PDF", "modelo", clock, TimeSpan.FromMinutes(17)).Value!;
         arquivo.ExpiraEm.Should().Be(new DateTimeOffset(2031, 2, 3, 4, 22, 6, TimeSpan.Zero).AddTicks(1234560));
         clock.Advance(TimeSpan.FromSeconds(3));
-        modelo.PrepararConfirmacao(arquivo).Value!.Confirmar(1, "hash", clock).IsSuccess.Should().BeTrue();
+        modelo.EnviarParaVerificacao(arquivo, "etag").IsSuccess.Should().BeTrue();
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), clock.GetUtcNow(), arquivo.ChaveDaCopiaGravada).Should().BeTrue();
         arquivo.ConfirmadoEm.Should().Be(new DateTimeOffset(2031, 2, 3, 4, 5, 9, TimeSpan.Zero).AddTicks(1234560));
         clock.Advance(TimeSpan.FromSeconds(5));
         modelo.Retirar(arquivo, clock).IsSuccess.Should().BeTrue();
@@ -166,7 +167,7 @@ public sealed class ModeloDeDocumentoTests
         Confirmar(modelo, arquivo);
         modelo.PrepararConfirmacao(arquivo).IsFailure.Should().BeTrue();
         modelo.Retirar(arquivo, Clock);
-        modelo.RegistrarConfirmacao(arquivo, 1, "hash", Clock).IsFailure.Should().BeTrue();
+        modelo.EnviarParaVerificacao(arquivo, "etag").IsFailure.Should().BeTrue();
     }
 
     [Fact]
@@ -175,7 +176,7 @@ public sealed class ModeloDeDocumentoTests
         ModeloDeDocumento modelo = Criar();
         ArquivoDoModeloDeDocumento arquivo = Iniciar(modelo, "PDF");
         Confirmar(modelo, arquivo);
-        string chave = $"configuracao/modelos-documento/{modelo.Id:D}/arquivos/{arquivo.Id:D}/hash.pdf";
+        string chave = $"configuracao/modelos-documento/{modelo.Id:D}/arquivos/{arquivo.Id:D}/{arquivo.HashSha256}.pdf";
         arquivo.ChaveNoAcervoPublico.Should().Be(chave);
     }
 
@@ -218,7 +219,7 @@ public sealed class ModeloDeDocumentoTests
     }
 
     [Fact]
-    public void RegistrarConfirmacao_ModeloAtivo_GeraEventoSomenteNoSucesso()
+    public void RegistrarResultadoDaVerificacao_ModeloAtivo_GeraEventoSomenteNoSucesso()
     {
         ModeloDeDocumento modelo = Criar();
         Confirmar(modelo, Iniciar(modelo, "PDF"));
@@ -226,7 +227,7 @@ public sealed class ModeloDeDocumentoTests
         modelo.ClearDomainEvents();
         ArquivoDoModeloDeDocumento arquivo = Iniciar(modelo, "DOCX");
         Confirmar(modelo, arquivo);
-        modelo.RegistrarConfirmacao(arquivo, 1, "hash", Clock).IsFailure.Should().BeTrue();
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), Clock.GetUtcNow(), arquivo.ChaveDaCopiaGravada).Should().BeFalse();
         CopiaDoArquivoDoModeloSolicitadaEvent evento = modelo.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<CopiaDoArquivoDoModeloSolicitadaEvent>().Subject;
         evento.ModeloId.Should().Be(modelo.Id);
         evento.ArquivoId.Should().Be(arquivo.Id);
@@ -275,6 +276,10 @@ public sealed class ModeloDeDocumentoTests
 
     private static ModeloDeDocumento Criar() => ModeloDeDocumento.Cadastrar(new("Modelo", null, Tipo)).Value!;
     private static ArquivoDoModeloDeDocumento Iniciar(ModeloDeDocumento modelo, string formato) => modelo.IniciarEnvio(formato, "modelo", Clock, TimeSpan.Zero).Value!;
-    private static void Confirmar(ModeloDeDocumento modelo, ArquivoDoModeloDeDocumento arquivo) => modelo.PrepararConfirmacao(arquivo).Value!.Confirmar(1, "hash", Clock).IsSuccess.Should().BeTrue();
+    private static void Confirmar(ModeloDeDocumento modelo, ArquivoDoModeloDeDocumento arquivo)
+    {
+        modelo.EnviarParaVerificacao(arquivo, "etag").IsSuccess.Should().BeTrue();
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), Clock.GetUtcNow(), arquivo.ChaveDaCopiaGravada).Should().BeTrue();
+    }
 
 }
