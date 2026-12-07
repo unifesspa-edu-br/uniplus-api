@@ -4,12 +4,11 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using AwesomeAssertions;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Unifesspa.UniPlus.ArquivosEnviados;
-using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.PublicacaoPeloEndpointDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.RegistroPelaPortaDeTeste;
@@ -26,9 +25,7 @@ public sealed class CorrecaoDaDivulgacaoPersistidaTests(CascadingFixture fixture
         (Guid processoId, _) = await PublicarAtoAvulsoEndpointTests.PublicarEditalAsync(api, client);
         Guid aviso = await PublicarAsync(api, client, processoId, null);
         Guid errata = await PublicarAsync(api, client, processoId, aviso);
-        await using AsyncServiceScope escopo = api.Services.CreateAsyncScope();
-        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        CertameDivulgado divulgado = await db.CertamesDivulgados.AsNoTracking().SingleAsync(c => c.Id == processoId);
+        CertameDivulgado divulgado = await LerDivulgacaoAsync(api, processoId);
         divulgado.AtosDivulgados.Single(a => a.AtoId == aviso).CorrigidaPor.Should()
             .Be(new CorrecaoDoAto(errata, "Aviso", "5/2026", NaturezaDaCorrecao.Errata));
         divulgado.AtosDivulgados.Single(a => a.AtoId == errata).CorrigidaPor.Should().BeNull();
@@ -47,9 +44,17 @@ public sealed class CorrecaoDaDivulgacaoPersistidaTests(CascadingFixture fixture
         await RegistrarRetificacaoPorOutroCaminhoAsync(api, processoId, abertura);
         using HttpResponseMessage resposta = await RetificarAsync(client, processoId, await SemearDocumentoConfirmadoAsync(api, processoId));
         resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        await using AsyncServiceScope escopo = api.Services.CreateAsyncScope();
-        CertameDivulgado divulgado = await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().CertamesDivulgados.AsNoTracking().SingleAsync(c => c.Id == processoId);
+        CertameDivulgado divulgado = await LerDivulgacaoAsync(api, processoId);
         divulgado.AtosDivulgados.Should().ContainSingle().Which.CorrigidaPor.Should().BeNull();
+    }
+
+    private static async Task<CertameDivulgado> LerDivulgacaoAsync(CascadingApiFactory api, Guid processoId)
+    {
+        await using AsyncServiceScope escopo = api.Services.CreateAsyncScope();
+        CertameDivulgado? divulgado = await escopo.ServiceProvider.GetRequiredService<ICertameDivulgadoRepository>()
+            .ObterParaLeituraAsync(processoId, CancellationToken.None);
+        divulgado.Should().NotBeNull();
+        return divulgado!;
     }
 
     private static Task RegistrarRetificacaoPorOutroCaminhoAsync(CascadingApiFactory api, Guid processoId, Guid abertura) =>
