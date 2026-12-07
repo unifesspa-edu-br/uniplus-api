@@ -19,7 +19,13 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 internal sealed record TermosLidos(
     IReadOnlyList<TermoExigidoInput?> Entradas,
     IReadOnlyList<ExibicaoEObrigatoriedade?> Regras,
-    IReadOnlyList<FieldError> Erros);
+    IReadOnlyList<FieldError> Erros)
+{
+    public IReadOnlyList<VinculosDoCampo> VinculosPorTermo() =>
+        [.. Regras.Select((regras, indice) => (regras, indice)).Where(static item => item.regras is not null)
+            .Select(static item => new VinculosDoCampo($"termos[{item.indice}].{TermoExigidoInput.CaminhoDasRegras}",
+                VinculosDeDados.De([], item.regras!.Condicoes.Select(static condicao => (condicao.Dado, condicao.Valor)))))];
+}
 
 /// <summary>
 /// A escrita dos termos do formulário do processo, sem ler nem mudar o processo: a forma de cada
