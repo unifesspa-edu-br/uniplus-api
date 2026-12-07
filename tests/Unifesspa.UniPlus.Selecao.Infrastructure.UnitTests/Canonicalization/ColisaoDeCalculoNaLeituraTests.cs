@@ -28,7 +28,7 @@ public sealed class ColisaoDeCalculoNaLeituraTests
 
         Result<EnvelopeReidratado> lido = Reidratar(documento, snapshot, entrada);
 
-        lido.Error!.Message.Should().Be(RegrasDaColeta.MensagemDeColisao);
+        lido.Error!.Message.Should().Be($"'calculosDosDados': {RegrasDaColeta.MensagemDeColisao}");
     }
 
     private static Result<EnvelopeReidratado> Reidratar(JsonObject documento, SnapshotCanonico snapshot, EntradaCanonicalizacao entrada)
