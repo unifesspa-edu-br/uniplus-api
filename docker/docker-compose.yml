@@ -454,6 +454,7 @@ services:
     volumes:
       - ../scripts:/repo/scripts:ro
       - ./keycloak:/repo/docker/keycloak:ro
+      - ./ldap/bootstrap:/repo/docker/ldap/bootstrap:ro
     depends_on:
       keycloak:
         condition: service_healthy
