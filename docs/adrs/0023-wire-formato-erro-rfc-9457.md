@@ -119,6 +119,14 @@ Extensions condicionais:
 >
 > **Consequências.** O ponteiro JSON continua sendo só o campo do documento da configuração. O cliente localiza o anexo recusado pela posição que enviou.
 >
+> **Emenda (2026-12-06) — a recusa de anexo do edital na publicação aponta a posição na lista guardada.**
+>
+> **Contexto.** Os anexos do edital deixaram de vir no pedido de publicação, por decisão do líder técnico de 06/12/2026 (veja a nota da ADR-0103). A publicação usa a lista de anexos guardada no processo, e só o pedido de retificação continua trazendo os anexos. A emenda de 2026-11-27 falava da “posição do anexo no pedido”.
+>
+> **Decisão.** Na publicação, a recusa de um anexo aponta `anexos[i].documentoId` (ou `anexos[i].nome`), em que `i` é a posição do anexo na lista guardada no processo, a mesma que a rota de gravação da lista usa (`PUT processos-seletivos/{id}/edital/anexos`). Na retificação continua valendo a posição no pedido. Com vários anexos recusados, a resposta traz uma causa por anexo.
+>
+> **Consequências.** O cliente localiza o anexo recusado pela posição que a lista tem na tela de organização dos anexos.
+>
 > **Emenda (2026-11-28) — a recusa de vínculo com o catálogo na gravação das exigências aponta o campo.**
 >
 > **Contexto.** A recusa de vínculo com o catálogo na gravação das exigências de documento passa a apontar o campo.
