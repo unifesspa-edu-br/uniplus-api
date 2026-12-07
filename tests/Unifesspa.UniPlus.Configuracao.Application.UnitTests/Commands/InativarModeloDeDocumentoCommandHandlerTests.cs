@@ -23,7 +23,7 @@ public sealed class InativarModeloDeDocumentoCommandHandlerTests
         ModeloDeDocumento modelo = Preparar();
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio("PDF", "modelo", TimeProvider.System, TimeSpan.FromMinutes(1)).Value!;
         modelo.EnviarParaVerificacao(arquivo, "etag");
-        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), TimeProvider.System.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), TimeProvider.System.GetUtcNow(), arquivo.ChaveDefinitivaPrevista);
         modelo.Ativar(TimeProvider.System);
         Result resultado = await Executar(modelo.Id);
         resultado.IsSuccess.Should().BeTrue();

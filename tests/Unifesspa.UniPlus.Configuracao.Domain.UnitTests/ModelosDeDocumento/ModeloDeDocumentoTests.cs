@@ -110,7 +110,7 @@ public sealed class ModeloDeDocumentoTests
         arquivo.ExpiraEm.Should().Be(new DateTimeOffset(2031, 2, 3, 4, 22, 6, TimeSpan.Zero).AddTicks(1234560));
         clock.Advance(TimeSpan.FromSeconds(3));
         modelo.EnviarParaVerificacao(arquivo, "etag").IsSuccess.Should().BeTrue();
-        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), clock.GetUtcNow(), arquivo.ChaveDaCopiaGravada).Should().BeTrue();
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), clock.GetUtcNow(), arquivo.ChaveDefinitivaPrevista).Should().BeTrue();
         arquivo.ConfirmadoEm.Should().Be(new DateTimeOffset(2031, 2, 3, 4, 5, 9, TimeSpan.Zero).AddTicks(1234560));
         clock.Advance(TimeSpan.FromSeconds(5));
         modelo.Retirar(arquivo, clock).IsSuccess.Should().BeTrue();
@@ -215,7 +215,7 @@ public sealed class ModeloDeDocumentoTests
         arquivo.ObjectKeyConfirmado.Should().BeNull();
         Confirmar(modelo, arquivo);
         arquivo.Situacao.Should().Be(SituacaoDoArquivoDoModelo.Confirmado);
-        arquivo.ObjectKeyConfirmado.Should().NotBeNullOrWhiteSpace().And.Be(arquivo.ChaveDaCopiaGravada);
+        arquivo.ObjectKeyConfirmado.Should().NotBeNullOrWhiteSpace().And.Be(arquivo.ChaveDefinitivaPrevista);
     }
 
     [Fact]
@@ -227,7 +227,7 @@ public sealed class ModeloDeDocumentoTests
         modelo.ClearDomainEvents();
         ArquivoDoModeloDeDocumento arquivo = Iniciar(modelo, "DOCX");
         Confirmar(modelo, arquivo);
-        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), Clock.GetUtcNow(), arquivo.ChaveDaCopiaGravada).Should().BeFalse();
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), Clock.GetUtcNow(), arquivo.ChaveDefinitivaPrevista).Should().BeFalse();
         CopiaDoArquivoDoModeloSolicitadaEvent evento = modelo.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<CopiaDoArquivoDoModeloSolicitadaEvent>().Subject;
         evento.ModeloId.Should().Be(modelo.Id);
         evento.ArquivoId.Should().Be(arquivo.Id);
@@ -279,7 +279,7 @@ public sealed class ModeloDeDocumentoTests
     private static void Confirmar(ModeloDeDocumento modelo, ArquivoDoModeloDeDocumento arquivo)
     {
         modelo.EnviarParaVerificacao(arquivo, "etag").IsSuccess.Should().BeTrue();
-        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), Clock.GetUtcNow(), arquivo.ChaveDaCopiaGravada).Should().BeTrue();
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), Clock.GetUtcNow(), arquivo.ChaveDefinitivaPrevista).Should().BeTrue();
     }
 
 }

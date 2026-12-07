@@ -99,7 +99,7 @@ public sealed class ListarModelosPublicosTests
         {
             ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio(formato, "modelo", clock, TimeSpan.FromMinutes(1)).Value!;
             modelo.EnviarParaVerificacao(arquivo, "etag");
-            modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), clock.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
+            modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), clock.GetUtcNow(), arquivo.ChaveDefinitivaPrevista);
         }
         return modelo;
     }

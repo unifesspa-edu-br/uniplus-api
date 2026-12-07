@@ -93,10 +93,10 @@ public sealed class ConsultasDoModeloDeDocumentoTests
     {
         ArquivoDoModeloDeDocumento confirmado = modelo.IniciarEnvio("PDF", "arquivo", Relogio, TimeSpan.FromMinutes(5)).Value!;
         modelo.EnviarParaVerificacao(confirmado, "etag");
-        modelo.RegistrarResultadoDaVerificacao(confirmado.Id, 42, new string('a', 64), Relogio.GetUtcNow(), confirmado.ChaveDaCopiaGravada);
+        modelo.RegistrarResultadoDaVerificacao(confirmado.Id, 42, new string('a', 64), Relogio.GetUtcNow(), confirmado.ChaveDefinitivaPrevista);
         ArquivoDoModeloDeDocumento retirado = modelo.IniciarEnvio("DOCX", "arquivo", Relogio, TimeSpan.FromMinutes(5)).Value!;
         modelo.EnviarParaVerificacao(retirado, "etag");
-        modelo.RegistrarResultadoDaVerificacao(retirado.Id, 42, new string('a', 64), Relogio.GetUtcNow(), retirado.ChaveDaCopiaGravada);
+        modelo.RegistrarResultadoDaVerificacao(retirado.Id, 42, new string('a', 64), Relogio.GetUtcNow(), retirado.ChaveDefinitivaPrevista);
         modelo.Retirar(retirado, Relogio);
         modelo.IniciarEnvio("ODS", "arquivo", Relogio, TimeSpan.FromMinutes(5));
     }

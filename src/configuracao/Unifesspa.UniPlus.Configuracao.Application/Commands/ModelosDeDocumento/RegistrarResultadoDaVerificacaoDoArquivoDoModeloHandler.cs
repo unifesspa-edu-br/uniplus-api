@@ -31,7 +31,7 @@ public static partial class RegistrarResultadoDaVerificacaoDoArquivoDoModeloHand
         {
             VeredictoDaVerificacao.Verificado => modelo.RegistrarResultadoDaVerificacao(resultado.ArquivoId,
                 resultado.TamanhoBytes!.Value, resultado.HashSha256!, clock.GetUtcNow(),
-                modelo.Arquivos.First(a => a.Id == resultado.ArquivoId).ChaveDaCopiaGravada),
+                modelo.Arquivos.First(a => a.Id == resultado.ArquivoId).ChaveDefinitivaPrevista),
             VeredictoDaVerificacao.Recusado => modelo.RegistrarResultadoDaVerificacao(resultado.ArquivoId,
                 MotivosDeRecusaDoArquivo.DoContrato(resultado.Motivo)!.Value),
             _ => modelo.RegistrarResultadoDaVerificacao(resultado.ArquivoId),

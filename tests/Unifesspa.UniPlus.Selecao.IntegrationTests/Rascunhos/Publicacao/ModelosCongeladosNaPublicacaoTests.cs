@@ -116,7 +116,7 @@ public sealed class ModelosCongeladosNaPublicacaoTests(CascadingFixture fixture)
     {
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio(formato, "modelo", Relogio, TimeSpan.FromMinutes(10)).Value!;
         modelo.EnviarParaVerificacao(arquivo, "etag").IsSuccess.Should().BeTrue();
-        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), Relogio.GetUtcNow(), arquivo.ChaveDaCopiaGravada).Should().BeTrue();
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), Relogio.GetUtcNow(), arquivo.ChaveDefinitivaPrevista).Should().BeTrue();
         return arquivo;
     }
 

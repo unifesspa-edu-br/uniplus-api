@@ -66,7 +66,7 @@ public sealed class ArquivoDoModeloDeDocumentoConfiguration : IEntityTypeConfigu
     {
         builder.Ignore(a => a.Extensao);
         builder.Ignore(a => a.TipoDeMidia);
-        builder.Ignore(a => a.ChaveDaCopiaGravada);
+        builder.Ignore(a => a.ChaveDefinitivaPrevista);
         builder.Ignore(a => a.ChaveNoAcervoPublico);
     }
 

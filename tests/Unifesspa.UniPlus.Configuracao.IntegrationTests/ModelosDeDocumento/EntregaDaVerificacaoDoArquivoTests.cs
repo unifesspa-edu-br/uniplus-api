@@ -33,7 +33,7 @@ public sealed class EntregaDaVerificacaoDoArquivoTests(EntregaDaCopiaFixture fix
         ArquivoDoModeloDeDocumento lido = await _teste.LerArquivoAsync(modelo, arquivo.Id);
         lido.Situacao.Should().Be(SituacaoDoArquivoDoModelo.Confirmado);
         lido.HashSha256.Should().Be(hash);
-        lido.ObjectKeyConfirmado.Should().Be(arquivo.ChaveDaCopiaGravada);
+        lido.ObjectKeyConfirmado.Should().Be(arquivo.ChaveDefinitivaPrevista);
         await VerificarAcessoAsync(modelo, arquivo);
     }
 
@@ -44,7 +44,7 @@ public sealed class EntregaDaVerificacaoDoArquivoTests(EntregaDaCopiaFixture fix
         JsonElement corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
         Uri endereco = new(corpo.GetProperty("url").GetString()!);
         string bucket = fixture.Factory.Services.GetRequiredService<IOptions<ArquivosVerificadosOptions>>().Value.BucketDefinitivo;
-        Uri.UnescapeDataString(endereco.AbsolutePath).Should().Be($"/{bucket}/{arquivo.ChaveDaCopiaGravada}");
+        Uri.UnescapeDataString(endereco.AbsolutePath).Should().Be($"/{bucket}/{arquivo.ChaveDefinitivaPrevista}");
     }
 
     [Fact]

@@ -156,7 +156,7 @@ public sealed class ModelosPublicosPersistenceTests(ConfiguracaoDbFixture fixtur
     {
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio(formato, "modelo", Clock, TimeSpan.Zero).Value!;
         modelo.EnviarParaVerificacao(arquivo, "etag");
-        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), Clock.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), Clock.GetUtcNow(), arquivo.ChaveDefinitivaPrevista);
         return arquivo;
     }
 

@@ -122,7 +122,7 @@ public sealed class CopiaDoArquivoDoModeloTests
     {
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio(formato, "modelo", _clock, TimeSpan.FromMinutes(1)).Value!;
         modelo.EnviarParaVerificacao(arquivo, "etag");
-        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), _clock.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), _clock.GetUtcNow(), arquivo.ChaveDefinitivaPrevista);
         return arquivo;
     }
 

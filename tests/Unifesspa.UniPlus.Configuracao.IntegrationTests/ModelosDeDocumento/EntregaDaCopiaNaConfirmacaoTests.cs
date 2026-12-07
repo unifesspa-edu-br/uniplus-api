@@ -49,7 +49,7 @@ public sealed class EntregaDaCopiaNaConfirmacaoTests(EntregaDaCopiaFixture fixtu
     {
         ArquivoDoModeloDeDocumento anterior = modelo.IniciarEnvio("DOCX", "anterior", fixture.Factory.Relogio, TimeSpan.Zero).Value!;
         modelo.EnviarParaVerificacao(anterior, "etag");
-        modelo.RegistrarResultadoDaVerificacao(anterior.Id, 1, new string('a', 64), fixture.Factory.Relogio.GetUtcNow(), anterior.ChaveDaCopiaGravada);
+        modelo.RegistrarResultadoDaVerificacao(anterior.Id, 1, new string('a', 64), fixture.Factory.Relogio.GetUtcNow(), anterior.ChaveDefinitivaPrevista);
         modelo.Ativar(fixture.Factory.Relogio);
         modelo.ClearDomainEvents();
     }

@@ -54,7 +54,7 @@ public sealed class EntregaDaCopiaDosArquivosPendentesTests(EntregaDaCopiaFixtur
         ModeloDeDocumento modelo = ModeloDeDocumento.Cadastrar(new(nome, null, tipo)).Value!;
         ArquivoDoModeloDeDocumento arquivo = modelo.IniciarEnvio("PDF", "modelo.pdf", fixture.Factory.Relogio, TimeSpan.FromHours(1)).Value!;
         modelo.EnviarParaVerificacao(arquivo, "etag");
-        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), fixture.Factory.Relogio.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
+        modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 42, new string('a', 64), fixture.Factory.Relogio.GetUtcNow(), arquivo.ChaveDefinitivaPrevista);
         modelo.Ativar(fixture.Factory.Relogio);
         db.ModelosDeDocumentoDoCadastro.Add(modelo);
         await db.SaveChangesAsync();

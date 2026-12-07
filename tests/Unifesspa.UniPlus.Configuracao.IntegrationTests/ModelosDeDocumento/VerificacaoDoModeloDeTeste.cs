@@ -41,7 +41,7 @@ internal sealed class VerificacaoDoModeloDeTeste(EntregaDaCopiaFixture fixture)
     {
         ArquivoDoModeloDeDocumento anterior = modelo.IniciarEnvio("DOCX", "anterior.docx", fixture.Factory.Relogio, TimeSpan.FromHours(1)).Value!;
         modelo.EnviarParaVerificacao(anterior, "etag");
-        modelo.RegistrarResultadoDaVerificacao(anterior.Id, 42, new string('a', 64), fixture.Factory.Relogio.GetUtcNow(), anterior.ChaveDaCopiaGravada);
+        modelo.RegistrarResultadoDaVerificacao(anterior.Id, 42, new string('a', 64), fixture.Factory.Relogio.GetUtcNow(), anterior.ChaveDefinitivaPrevista);
         modelo.Ativar(fixture.Factory.Relogio);
         modelo.ClearDomainEvents();
     }
