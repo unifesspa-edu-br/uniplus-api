@@ -57,7 +57,7 @@ public sealed class IdentidadeDoAssinanteNaRespostaTests : IClassFixture<PortalC
             "identificador", "nome", "numeroEdital", "situacao", "documentoEditalUrl", "dataDoAto", "linhaDoTempo", "aviso");
         JsonElement evento = raiz.GetProperty("linhaDoTempo").EnumerateArray().Single();
         Nomes(evento).Should().BeEquivalentTo(
-            "id", "data", "titulo", "numero", "ano", "tipo", "descricao", "documentoUrl", "documentos");
+            "id", "data", "titulo", "numero", "ano", "tipo", "descricao", "documentoUrl", "documentos", "corrigidaPor", "substituidaPor");
         Nomes(evento.GetProperty("tipo")).Should().BeEquivalentTo("codigo", "nome");
         JsonElement documento = evento.GetProperty("documentos").EnumerateArray().Single();
         Nomes(documento).Should().BeEquivalentTo("papel", "nome", "tipoDeMidia", "tamanhoBytes", "url");
