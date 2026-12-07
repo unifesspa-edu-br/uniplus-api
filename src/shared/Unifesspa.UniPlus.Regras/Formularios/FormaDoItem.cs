@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Regras.Formularios;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -83,6 +84,10 @@ public static class FormaDoItem
     /// </summary>
     public static List<FieldError> ValidarFormaBasica(string? dadoCodigo, int? ordem, string? rotulo) =>
         [.. RecusasDoCodigoDoDado(dadoCodigo), .. RecusasDaOrdem(ordem), .. RecusasDoRotulo(rotulo)];
+
+    /// <summary>Indica se o código do dado pode ser repetido na mensagem.</summary>
+    public static bool CodigoPodeSerRepetidoNaMensagem(string? codigo) =>
+        FormatoDoCodigo.TemFormatoValido(codigo, DadoCodigoMaxLength);
 
     private static IEnumerable<FieldError> RecusasDoCodigoDoDado(string? dadoCodigo)
     {

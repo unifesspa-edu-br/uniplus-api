@@ -14,6 +14,9 @@ public static partial class FormatoDoCodigo
         return FormatoValido().IsMatch(valor);
     }
 
+    public static bool TemFormatoValido(string? valor, int comprimentoMaximo) =>
+        valor is not null && valor.Length <= comprimentoMaximo && TemFormatoValido(valor);
+
     [GeneratedRegex(@"\A[A-Z][A-Z0-9]*(_[A-Z0-9]+)*\z")]
     private static partial Regex FormatoValido();
 }

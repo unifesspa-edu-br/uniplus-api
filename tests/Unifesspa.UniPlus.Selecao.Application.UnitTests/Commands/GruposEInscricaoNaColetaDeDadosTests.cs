@@ -193,7 +193,7 @@ public sealed partial class GruposEInscricaoNaColetaDeDadosTests
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), ComGrupo(processo, primeiro) with { Grupos = [primeiro, segundo] });
 
         resultado.Errors.Select(static e => e.Field).Should().Equal(
-            "grupos[1].ocorrencias.minimo", "grupos[1].ocorrencias.incluiCandidato", "grupos[1].codigo", "grupos[0].regras.exibicao");
+            "grupos[1].ocorrencias.minimo", "grupos[1].ocorrencias.incluiCandidato", "grupos[1].codigo", "grupos[0].regras.exibicao", null, null);
     }
 
     private static GrupoColetadoInput ComExibicao(GrupoColetadoInput grupo, IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> exibicao) =>
