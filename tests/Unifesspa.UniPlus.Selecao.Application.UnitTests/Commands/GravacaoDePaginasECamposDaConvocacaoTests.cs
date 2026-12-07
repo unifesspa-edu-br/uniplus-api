@@ -71,7 +71,7 @@ public sealed class GravacaoDePaginasECamposDaConvocacaoTests
         Result resultado = await Gravar(cenario, PapelDoFormularioDeTeste.Inscricao, pagina, modelo);
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(pagina
             ? [("paginas[0].exibicao", "PredicadoDnf.ValorForaDoDominio"), ("paginas[0].exibicao[0][0].dado", "GrafoFormulario.CitaDadoPosterior")]
-            : [("itens[0].regras.exibicao", "PredicadoDnf.ValorForaDoDominio")]);
+            : [("itens[0].regras.exibicao", "PredicadoDnf.ValorForaDoDominio"), ("itens[0].regras.exibicao[0][0].dado", "GrafoFormulario.CitaDadoPosterior")]);
     }
 
     [Fact]

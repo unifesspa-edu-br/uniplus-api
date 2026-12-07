@@ -4,6 +4,7 @@ using Domain.Entities;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
+using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
@@ -21,7 +22,8 @@ internal static class ResolucaoDosItensNoCatalogo
         (List<GrupoColetado> grupos, List<FieldError> errosDosGrupos, List<int> indicesDosGrupos) = EscritaDosItens.ResolverGruposComPosicoes(gruposLidos, contexto);
         List<FieldError> vinculoNovo = RecusasDoVinculoNovo(processo, contexto, itensLidos, gruposLidos);
         return new ColetaResolvida(dados, grupos, [.. erros, .. errosDosGrupos, .. coleta.RecusasDaSecao, .. vinculoNovo], CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values),
-            new HashSet<string>(CodigosRecusados(coleta.Itens ?? [], dados, coleta.Grupos, grupos), StringComparer.Ordinal),
+            new HashSet<string>(CodigosRecusados(coleta.Itens ?? [], dados, coleta.Grupos, grupos)
+                .Concat(DadosDesconhecidos(erros.Concat(errosDosGrupos))), StringComparer.Ordinal),
             [.. itensLidos.Itens.Select(static item => item.Configuracao?.Impedimento)], (indicesDosItens, indicesDosGrupos));
     }
 
@@ -30,9 +32,13 @@ internal static class ResolucaoDosItensNoCatalogo
     {
         HashSet<string> itens = [.. CodigosComRecusa(itensEnviados.Select(static i => i.DadoCodigo), itensAceitos.Select(static i => i.DadoCodigo))];
         HashSet<string> grupos = [.. CodigosComRecusa(gruposEnviados.Select(static g => g.Codigo), gruposAceitos.Select(static g => g.Codigo))];
-        return itens.Concat(grupos).Concat(gruposEnviados.Where(g => g.Codigo is null || grupos.Contains(g.Codigo))
-            .SelectMany(static g => (g.Subitens ?? []).Select(static i => i.DadoCodigo)).OfType<string>());
+        return itens.Concat(grupos).Concat(CodigosComRecusa(
+            gruposEnviados.SelectMany(static g => (g.Subitens ?? []).Select(static i => i.DadoCodigo)),
+            gruposAceitos.SelectMany(static g => g.Subitens.Select(static i => i.DadoCodigo))));
     }
+
+    internal static IEnumerable<string> DadosDesconhecidos(IEnumerable<FieldError> erros) =>
+        erros.Where(static e => e.Error.Code == PredicadoDnfErrorCodes.DadoDesconhecido).Select(static e => e.Origem).OfType<string>();
 
     private static IEnumerable<string> CodigosComRecusa(IEnumerable<string?> enviados, IEnumerable<string> aceitos) =>
         enviados.OfType<string>().GroupBy(static codigo => codigo, StringComparer.Ordinal)
