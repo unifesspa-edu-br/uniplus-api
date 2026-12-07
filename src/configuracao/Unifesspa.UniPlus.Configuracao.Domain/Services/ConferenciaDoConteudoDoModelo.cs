@@ -281,13 +281,13 @@ public static class ConferenciaDoConteudoDoModelo
 
     private static DomainError? ConferirCampoOpcionalQueAlimentaRegra(
         ConteudoDoModelo conteudo, IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes) =>
-        CampoQueAlimentaRegra.PrimeiroOpcional(
+        CampoQueAlimentaRegra.Opcionais(
             conteudo.Itens.OrderBy(static i => i.Ordem)
                 .Concat(conteudo.Grupos.OrderBy(static g => g.Ordem).SelectMany(static g => g.Subitens.OrderBy(static s => s.Ordem)))
                 .Select(static i => (i.DadoCodigo, i.Regras.Obrigatoriedade.Tipo)),
             CampoQueAlimentaRegra.Dados(
                 DependenciasCitadas(conteudo, derivacoes), conteudo.CondicoesDasRegras().Select(static c => (c.Dado, c.Operador)),
-                conteudo.Itens.Where(static i => i.Regras.Impedimento is not null).Select(static i => i.DadoCodigo)));
+                conteudo.Itens.Where(static i => i.Regras.Impedimento is not null).Select(static i => i.DadoCodigo))) is [var primeira, ..] ? primeira : null;
 
     /// <summary>
     /// As dependências dos derivados que as regras do modelo citam, direta ou transitivamente — só elas
