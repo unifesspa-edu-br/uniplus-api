@@ -33,7 +33,7 @@ public sealed class PosicaoDasPaginasRepetidasTests
         PaginaDoFormularioInput revisao = EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 3, "REVISAO_E_ACEITE").ComTitulo("Revisão").Construir();
         Result resultado = await DefinirAsync(processo, papel, fase, [citante, outra, inicio, revisao]);
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("paginas[0].exibicao", "PredicadoDnf.DadoDesconhecido"),
+            ("paginas[0].exibicao[0][0].dado", "PredicadoDnf.DadoDesconhecido"),
             ("paginas[1].codigo", EstruturaFormularioErrorCodes.PaginaCodigoDuplicado),
             ("paginas[0].exibicao[0][0].dado", GrafoFormularioErrorCodes.CitaDadoDeIntegracao));
     }

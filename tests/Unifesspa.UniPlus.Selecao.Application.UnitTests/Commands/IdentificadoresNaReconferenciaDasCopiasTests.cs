@@ -33,7 +33,7 @@ public sealed class IdentificadoresNaReconferenciaDasCopiasTests
         Result resultado = ReconferenciaDeTeste.Aplicar(processo,
             CatalogoDoConjuntoBasico.Com([DadoCitadoDeTeste.DadoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL")]), null);
         FieldError recusa = IdentificacaoDosItensDaCausa.Identificar(resultado.Errors, processo.Declaracao()).Single(c => c.Error.Code == codigo);
-        recusa.Field.Should().Be($"formularios[0].itens[{FormularioDeTeste.IndiceDoItemDaInscricao(processo, DadoCitadoDeTeste.Dado)}].precondicao");
+        recusa.Field.Should().Be($"formularios[0].itens[{FormularioDeTeste.IndiceDoItemDaInscricao(processo, DadoCitadoDeTeste.Dado)}].precondicao[0][0].{(operadorInvalido ? "operador" : "valor")}");
         recusa.Identificadores.Should().Equal(new IdentificadorDoItem("formularios", "INSCRICAO"));
     }
 
@@ -68,7 +68,7 @@ public sealed class IdentificadoresNaReconferenciaDasCopiasTests
             .Select(f => f.Codigo == "COR_RACA" ? f with { Dominio = CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Texto) } : f)];
         Result resultado = ReconferenciaDeTeste.Aplicar(processo, catalogo, null);
         FieldError recusa = IdentificacaoDosItensDaCausa.Identificar(resultado.Errors, processo.Declaracao()).Single(c => c.Error.Code == PredicadoDnfErrorCodes.DadoDesconhecido);
-        recusa.Field.Should().Be($"formularios[0].itens[{FormularioDeTeste.IndiceDoItemDaInscricao(processo, DadoCitadoDeTeste.Dado)}].precondicao");
+        recusa.Field.Should().Be($"formularios[0].itens[{FormularioDeTeste.IndiceDoItemDaInscricao(processo, DadoCitadoDeTeste.Dado)}].precondicao[0][0].dado");
         recusa.Identificadores.Should().Equal(new IdentificadorDoItem("formularios", "INSCRICAO"));
     }
 
@@ -99,7 +99,7 @@ public sealed class IdentificadoresNaReconferenciaDasCopiasTests
             .Select(f => f.Codigo == "COR_RACA" ? f with { ValoresDominio = ["BRANCA"] } : f)];
         Result resultado = ReconferenciaDeTeste.Aplicar(processo, catalogo, null);
         FieldError recusa = IdentificacaoDosItensDaCausa.Identificar(resultado.Errors, processo.Declaracao()).Single(c => c.Error.Code == PredicadoDnfErrorCodes.ValorForaDoDominio);
-        recusa.Field.Should().Be($"formularios[0].itens[{FormularioDeTeste.IndiceDoItemDaInscricao(processo, DadoCitadoDeTeste.Dado)}].precondicao");
+        recusa.Field.Should().Be($"formularios[0].itens[{FormularioDeTeste.IndiceDoItemDaInscricao(processo, DadoCitadoDeTeste.Dado)}].precondicao[0][0].valor");
         recusa.Identificadores.Should().Equal(new IdentificadorDoItem("formularios", "INSCRICAO"));
     }
 

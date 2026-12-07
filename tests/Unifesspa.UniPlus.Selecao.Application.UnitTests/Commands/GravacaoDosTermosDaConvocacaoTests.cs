@@ -105,7 +105,7 @@ public sealed class GravacaoDosTermosDaConvocacaoTests
         TermoExigidoInput termo = termos[0] with { Regras = regras with { Exibicao = [[new CondicaoPrecondicaoInput("INEXISTENTE", "IGUAL", JsonSerializer.SerializeToElement(true))]] } };
         Result resultado = await Gravar(cenario, papel, [termo]);
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
-        erro.Field.Should().Be("termos[0].regras.exibicao");
+        erro.Field.Should().Be("termos[0].regras.exibicao[0][0].dado");
         erro.Error.Code.Should().Be("PredicadoDnf.DadoDesconhecido");
     }
 

@@ -44,7 +44,7 @@ public sealed class AplicacaoDoModeloRecusasDasCitacoesTests
         item = item with { Regras = item.Regras! with { Exibicao = [[foraDoDominio, posterior]] } };
         Result<AplicacaoDeModeloDto> resultado = await cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [item, Item("QUILOMBOLA", 1)]));
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("modelo.itens[0].regras.exibicao", PredicadoDnfErrorCodes.ValorForaDoDominio),
+            ("modelo.itens[0].regras.exibicao[0][0].valor", PredicadoDnfErrorCodes.ValorForaDoDominio),
             (null, GrafoFormularioErrorCodes.CitaDadoPosterior));
     }
 
@@ -71,7 +71,7 @@ public sealed class AplicacaoDoModeloRecusasDasCitacoesTests
         Result<AplicacaoDeModeloDto> resultado = await cenario.AplicarAsync(modelo);
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("modelo.paginas[0].exibicao", PredicadoDnfErrorCodes.ValorIncompativelComTipo),
+            ("modelo.paginas[0].exibicao[0][0].valor", PredicadoDnfErrorCodes.ValorIncompativelComTipo),
             (null, GrafoFormularioErrorCodes.CitaDadoNaoConhecido));
     }
 
@@ -119,7 +119,7 @@ public sealed class AplicacaoDoModeloRecusasDasCitacoesTests
             ItemQueCita(Item("OUTRO", 2), "RESULTADO", "IGUAL", true), ItemQueCita(Item("ULTIMO", 3), "BAIXA_RENDA", "IGUAL", true)];
         Result<AplicacaoDeModeloDto> resultado = await cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, itens));
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
-            ("modelo.itens[0].regras.exibicao", PredicadoDnfErrorCodes.ValorForaDoDominio),
+            ("modelo.itens[0].regras.exibicao[0][0].valor", PredicadoDnfErrorCodes.ValorForaDoDominio),
             ("modelo", AplicacaoDeModeloErrorCodes.DerivadoSemRegra),
             (null, GrafoFormularioErrorCodes.CitaDadoPosterior), (null, GrafoFormularioErrorCodes.CitaDadoNaoConhecido),
             (null, VinculoCatalogoErrorCodes.DadoDesativado));
@@ -134,8 +134,8 @@ public sealed class AplicacaoDoModeloRecusasDasCitacoesTests
         GrupoColetadoInput grupo = Composicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0)) with { Ordem = 5 };
         Result<AplicacaoDeModeloDto> resultado = await cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, itens, grupos: [grupo]));
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
-            ("modelo.itens[4].regras.exibicao", PredicadoDnfErrorCodes.DadoDesconhecido),
-            ("modelo.itens[0].regras.exibicao", PredicadoDnfErrorCodes.ValorForaDoDominio),
+            ("modelo.itens[4].regras.exibicao[0][0].dado", PredicadoDnfErrorCodes.DadoDesconhecido),
+            ("modelo.itens[0].regras.exibicao[0][0].valor", PredicadoDnfErrorCodes.ValorForaDoDominio),
             ("modelo", AplicacaoDeModeloErrorCodes.DerivadoSemRegra),
             (null, GrafoFormularioErrorCodes.CitaDadoPosterior),
             (null, GrafoFormularioErrorCodes.CitaDadoPosterior));

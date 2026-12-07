@@ -163,7 +163,7 @@ public sealed class ReconferenciaDasCopiasDoItemTests
         Result resposta = ReconferenciaDeTeste.Aplicar(processo, SemAPretaEmCorRaca(vigente), null);
 
         resposta.IsFailure.Should().BeTrue();
-        resposta.Errors.Should().Contain(static e => e.Field != null && e.Field.EndsWith("predicadoObrigatoriedade", StringComparison.Ordinal));
+        resposta.Errors.Should().Contain(static e => e.Field != null && e.Field.EndsWith("predicadoObrigatoriedade[0][0].valor", StringComparison.Ordinal));
         ReconferenciaDeTeste.Aplicar(processo, SemAPretaEmCorRaca(vigente), Coletados("TEM_RENDA")).IsSuccess
             .Should().BeTrue("o dado já coletado só tem o campo conferido");
     }
@@ -179,7 +179,7 @@ public sealed class ReconferenciaDasCopiasDoItemTests
         Result resposta = ReconferenciaDeTeste.Aplicar(processo, SemAPretaEmCorRaca(vigente), null);
 
         resposta.IsFailure.Should().BeTrue();
-        resposta.Errors.Should().ContainSingle().Which.Field.Should().Be("formularios[0].grupos[0].exibicao");
+        resposta.Errors.Should().ContainSingle().Which.Field.Should().Be("formularios[0].grupos[0].exibicao[0][0].valor");
         resposta.Error!.Message.Should().Contain("Composição familiar").And.Contain("Regrave o grupo");
     }
 

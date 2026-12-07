@@ -106,7 +106,7 @@ public sealed class DefinirFormularioCommandHandlerTests
 
         result.Errors.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
         [
-            ("paginas[0].exibicao", "PredicadoDnf.DadoDesconhecido"),
+            ("paginas[0].exibicao[0][0].dado", "PredicadoDnf.DadoDesconhecido"),
             ("titulo", EstruturaFormularioErrorCodes.TituloTamanho),
             ("paginas", "EstruturaFormulario.BlocoExigidoAusente"),
         ]);
@@ -208,7 +208,7 @@ public sealed class DefinirFormularioCommandHandlerTests
         Result resultado = await DefinirAsync(processo, PapelDoFormularioDeTeste.Habilitacao, fase, null, [exibida, posterior, Revisao(2)], [CondicaoDaHabilitacaoNoCatalogo()]);
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("paginas[0].exibicao", "PredicadoDnf.ValorIncompativelComTipo"),
+            ("paginas[0].exibicao[0][0].valor", "PredicadoDnf.ValorIncompativelComTipo"),
             ("paginas[0].exibicao[0][0].dado", "GrafoFormulario.CitaDadoPosterior"));
     }
 
@@ -315,8 +315,7 @@ public sealed class DefinirFormularioCommandHandlerTests
             .ExibidaQuando([[new CondicaoPrecondicaoInput("INEXISTENTE", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement(true))]]).Construir();
         Result resultado = await DefinirComConsequenciaAsync(processo, "INVALIDA", [secao, Revisao(1)]);
         resultado.Errors.Should().Contain(e => e.Field == "consequenciaDaFaltaDeEnvio");
-        resultado.Errors.Should().ContainSingle(e => e.Field == "paginas[0].exibicao");
-        resultado.Errors.Should().NotContain(e => e.Field == "paginas[0].exibicao[0][0].dado");
+        resultado.Errors.Should().ContainSingle(e => e.Field == "paginas[0].exibicao[0][0].dado");
     }
 
     [Fact]
@@ -326,7 +325,7 @@ public sealed class DefinirFormularioCommandHandlerTests
         PaginaDoFormularioInput secao = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados")
             .ExibidaQuando([[new CondicaoPrecondicaoInput("INEXISTENTE", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement(true))]]).Construir();
         Result resultado = await DefinirAsync(processo, PapelDoFormularioDeTeste.Inscricao, fase, null, [secao, Revisao(1)], CatalogoDoConjuntoBasico.Dados);
-        resultado.Errors.Should().ContainSingle(e => e.Error.Code == "PredicadoDnf.DadoDesconhecido").Which.Field.Should().Be("paginas[0].exibicao");
+        resultado.Errors.Should().ContainSingle(e => e.Error.Code == "PredicadoDnf.DadoDesconhecido").Which.Field.Should().Be("paginas[0].exibicao[0][0].dado");
     }
 
     [Fact]
