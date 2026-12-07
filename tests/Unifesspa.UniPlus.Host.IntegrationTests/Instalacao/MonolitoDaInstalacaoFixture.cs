@@ -74,7 +74,7 @@ public sealed class MonolitoDaInstalacaoFixture : MonolitoPostgresFixtureBase<Mo
         foreach (string bucket in new[] { BucketDeEnvio, BucketDefinitivo })
         {
             using MemoryStream vazio = new([0]);
-            await storage.UploadAsync(bucket, "provisionamento", vazio, "application/octet-stream").ConfigureAwait(false);
+            await scope.ServiceProvider.GetRequiredKeyedService<Minio.IMinioClient>(Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection.StorageServiceCollectionExtensions.StorageInternalClientKey).EnviarAsync(bucket, "provisionamento", vazio, "application/octet-stream").ConfigureAwait(false);
             await storage.RemoverAsync(bucket, "provisionamento").ConfigureAwait(false);
         }
 

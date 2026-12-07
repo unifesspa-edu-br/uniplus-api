@@ -23,7 +23,7 @@ public sealed class RemocaoDeArquivosPendentesVencidosTests
 
     private readonly IDocumentoAPublicarRepository _documentos = Substitute.For<IDocumentoAPublicarRepository>();
     private readonly IDocumentoDaInscricaoRepository _inscricoes = Substitute.For<IDocumentoDaInscricaoRepository>();
-    private readonly IArquivoArmazenadoStorage _storage = Substitute.For<IArquivoArmazenadoStorage>();
+    private readonly IArquivoDoCandidatoStorage _storage = Substitute.For<IArquivoDoCandidatoStorage>();
 
     public RemocaoDeArquivosPendentesVencidosTests()
     {
@@ -46,7 +46,7 @@ public sealed class RemocaoDeArquivosPendentesVencidosTests
         int removidos = await Remocao().ExecutarAsync(CancellationToken.None);
 
         removidos.Should().Be(1);
-        await Task.WhenAll(documento.ChavesDeObjeto.Select(chave => _storage.DidNotReceive().RemoverAsync(chave, Arg.Any<CancellationToken>())));
+        await Task.WhenAll(documento.ChavesDeObjeto.Select(chave => _storage.DidNotReceive().RemoverDefinitivoAsync(chave, Arg.Any<CancellationToken>())));
     }
 
     [Fact(DisplayName = "O pendente do candidato sai sem tocar o armazenamento")]
@@ -58,13 +58,13 @@ public sealed class RemocaoDeArquivosPendentesVencidosTests
         int removidos = await Remocao().ExecutarAsync(CancellationToken.None);
 
         removidos.Should().Be(1);
-        await _storage.DidNotReceive().RemoverAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _storage.DidNotReceive().RemoverDefinitivoAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     private RemocaoDeArquivosPendentesVencidos Remocao() => new(
         _documentos, _inscricoes,
         new RemocaoDeEnviosPendentesVencidos(new RelogioFixo(Agora), NullLogger<RemocaoDeEnviosPendentesVencidos>.Instance),
-        new RemocaoDosArquivosAApagar(_inscricoes, Substitute.For<IArquivoDoCandidatoStorage>(), new RelogioFixo(Agora), NullLogger<RemocaoDosArquivosAApagar>.Instance));
+        new RemocaoDosArquivosAApagar(_inscricoes, _storage, new RelogioFixo(Agora), NullLogger<RemocaoDosArquivosAApagar>.Instance));
 
     private static async Task<bool> ExecutaAsRemocoesDosObjetos(NSubstitute.Core.CallInfo chamada)
     {

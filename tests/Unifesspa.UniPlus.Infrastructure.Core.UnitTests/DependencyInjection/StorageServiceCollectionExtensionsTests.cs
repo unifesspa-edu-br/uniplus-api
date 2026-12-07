@@ -50,7 +50,6 @@ public sealed class StorageServiceCollectionExtensionsTests
         ["Storage:SecretKey"] = "sk",
         ["Storage:UseSSL"] = "true",
         ["Storage:Region"] = "us-east-1",
-        ["Storage:BucketName"] = "uniplus-documentos",
     };
 
     private static Dictionary<string, string?> ConfigComEnderecoPublico() => new(CompleteConfig())
@@ -153,7 +152,7 @@ public sealed class StorageServiceCollectionExtensionsTests
         IStorageService storage = escopo.ServiceProvider.GetRequiredService<IStorageService>();
 
         await storage.RemoverAsync("bucket", "objeto");
-        await storage.GerarUrlTemporariaAsync("bucket", "objeto", TimeSpan.FromMinutes(5));
+        await storage.GerarUrlTemporariaComDisposicaoAsync("bucket", "objeto", TimeSpan.FromMinutes(5), "attachment");
 
         await interno.Received(1).RemoveObjectAsync(Arg.Any<RemoveObjectArgs>(), Arg.Any<CancellationToken>());
         await publico.DidNotReceive().RemoveObjectAsync(Arg.Any<RemoveObjectArgs>(), Arg.Any<CancellationToken>());
@@ -170,7 +169,7 @@ public sealed class StorageServiceCollectionExtensionsTests
         IStorageService storage = escopo.ServiceProvider.GetRequiredService<IStorageService>();
 
         await storage.RemoverAsync("bucket", "objeto");
-        await storage.GerarUrlTemporariaAsync("bucket", "objeto", TimeSpan.FromMinutes(5));
+        await storage.GerarUrlTemporariaComDisposicaoAsync("bucket", "objeto", TimeSpan.FromMinutes(5), "attachment");
 
         sp.GetRequiredKeyedService<IMinioClient>(StorageServiceCollectionExtensions.StoragePublicClientKey).Should().BeSameAs(interno);
         await interno.Received(1).RemoveObjectAsync(Arg.Any<RemoveObjectArgs>(), Arg.Any<CancellationToken>());
@@ -293,6 +292,5 @@ public sealed class StorageServiceCollectionExtensionsTests
         opts.SecretKey.Should().Be("sk");
         opts.UseSSL.Should().BeTrue();
         opts.Region.Should().Be("us-east-1");
-        opts.BucketName.Should().Be("uniplus-documentos");
     }
 }

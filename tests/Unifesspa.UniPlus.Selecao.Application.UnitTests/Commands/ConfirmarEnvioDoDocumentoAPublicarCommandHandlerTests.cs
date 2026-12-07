@@ -50,7 +50,6 @@ public sealed class ConfirmarEnvioDoDocumentoAPublicarCommandHandlerTests
         pedido.TamanhoMaximoBytes.Should().Be(DocumentoAPublicar.TamanhoMaximoBytes);
         mensagens.OfType<ConferirVerificacaoDoDocumentoAPublicar>().Should().ContainSingle().Which.DocumentoId.Should().Be(documento.Id);
         await _cenario.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
-        await _cenario.Storage.DidNotReceiveWithAnyArgs().AbrirLeituraAsync(default!, default, default);
     }
 
     [Fact]

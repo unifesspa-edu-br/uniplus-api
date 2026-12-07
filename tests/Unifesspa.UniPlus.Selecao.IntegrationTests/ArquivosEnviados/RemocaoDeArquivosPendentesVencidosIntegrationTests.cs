@@ -34,7 +34,7 @@ public sealed class RemocaoDeArquivosPendentesVencidosIntegrationTests
     private static readonly byte[] Conteudo = [.. "%PDF-1.7 envio de teste"u8];
 
     private readonly ProcessoSeletivoDbFixture _dbFixture;
-    private readonly ArquivoArmazenadoStorageService _storage;
+    private readonly ObjetosDeTesteNoMinio _storage;
     private readonly EnviosPendentesNoBanco _envios;
 
     public RemocaoDeArquivosPendentesVencidosIntegrationTests(ProcessoSeletivoDbFixture dbFixture, MinioContainerFixture minio)

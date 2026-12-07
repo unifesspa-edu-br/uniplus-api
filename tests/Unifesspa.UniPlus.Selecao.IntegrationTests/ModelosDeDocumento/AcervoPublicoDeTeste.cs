@@ -77,7 +77,7 @@ internal sealed class AcervoPublicoDeTeste
 
     public Task ProvisionarAsync() => _minio.ProvisionarAcervoPublicoAsync();
 
-    public ArquivoArmazenadoStorageService Storage() => _armazenamento.ArquivosArmazenados();
+    public ObjetosDeTesteNoMinio Storage() => _armazenamento.ArquivosArmazenados();
 
     /// <summary>A cópia ao acervo do ato, como a mensagem posterior à publicação a faz.</summary>
     public async Task CopiarAoAcervoAsync(Guid ato, string bucket = MinioContainerFixture.BucketDoAcervoPublico)
@@ -114,7 +114,7 @@ internal sealed class AcervoPublicoDeTeste
     public async Task GravarNoAcervoAsync(string chave, byte[] conteudo)
     {
         using MemoryStream stream = new(conteudo);
-        await Bucketes.UploadAsync(MinioContainerFixture.BucketDoAcervoPublico, chave, stream, "application/octet-stream");
+        await _armazenamento.ClienteInterno.EnviarAsync(MinioContainerFixture.BucketDoAcervoPublico, chave, stream, "application/octet-stream");
     }
 
     public Uri EnderecoDaChave(string chave) => new($"{_minio.EnderecoDoAcervoPublico}/{chave}");

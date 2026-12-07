@@ -206,7 +206,6 @@ public static class StorageServiceCollectionExtensions
     {
         services.AddHttpClient();
         services.AddScoped<IStorageService, MinioStorageService>();
-        services.AddScoped<IArquivoArmazenadoStorage, ArquivoArmazenadoStorageService>();
     }
 
     private static StorageOptions OpcoesComCredencialPropria(StorageOptions geral, string accessKey, string secretKey) =>

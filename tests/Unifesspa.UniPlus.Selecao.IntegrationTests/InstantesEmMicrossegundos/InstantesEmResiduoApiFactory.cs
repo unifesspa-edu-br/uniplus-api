@@ -24,7 +24,6 @@ public sealed class InstantesEmResiduoApiFactory(string connectionString, MinioC
         new("Storage:Endpoint", minio.Endpoint),
         new("Storage:AccessKey", MinioContainerFixture.AccessKey),
         new("Storage:SecretKey", MinioContainerFixture.SecretKey),
-        new("Storage:BucketName", "uniplus-documentos-instantes"),
         new("AcervoPublico:Bucket", MinioContainerFixture.BucketDoAcervoPublico),
         new("AcervoPublico:EnderecoBase", minio.EnderecoDoAcervoPublico),
     ];

@@ -61,7 +61,7 @@ internal sealed class AcervoDosModelosDeTeste(ConfiguracaoDbFixture banco, Minio
         modelo.EnviarParaVerificacao(arquivo, "etag");
         modelo.RegistrarResultadoDaVerificacao(arquivo.Id, Conteudo.Length, hash, Relogio.GetUtcNow(), arquivo.ChaveDaCopiaGravada);
         using MemoryStream conteudo = new(Conteudo);
-        await _storage.Bucketes.UploadAsync(BucketPrivado, arquivo.ObjectKeyConfirmado!, conteudo, arquivo.TipoDeMidia);
+        await _storage.ClienteInterno.EnviarAsync(BucketPrivado, arquivo.ObjectKeyConfirmado!, conteudo, arquivo.TipoDeMidia);
         return arquivo;
     }
 

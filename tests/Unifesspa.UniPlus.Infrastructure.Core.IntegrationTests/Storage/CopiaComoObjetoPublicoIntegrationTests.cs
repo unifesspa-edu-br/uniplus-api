@@ -119,7 +119,7 @@ public sealed class CopiaComoObjetoPublicoIntegrationTests(MinioContainerFixture
     {
         await using ServiceProvider provider = Provider();
         IStorageService storage = provider.GetRequiredService<IStorageService>();
-        string origem = await EnviarAoPrivadoAsync(storage, Encoding.UTF8.GetBytes("modelo"));
+        string origem = await EnviarAoPrivadoAsync(Encoding.UTF8.GetBytes("modelo"));
         string bucketAusente = $"acervo-ausente-{Guid.NewGuid():N}";
 
         Func<Task> copiar = () => storage.CopiarComoObjetoPublicoAsync(
@@ -130,19 +130,22 @@ public sealed class CopiaComoObjetoPublicoIntegrationTests(MinioContainerFixture
             "criado pela aplicação, o bucket nasceria privado e os endereços divulgados responderiam 403 em silêncio");
     }
 
-    private static async Task<string> EnviarAoPrivadoAsync(IStorageService storage, byte[] conteudo)
+    private IMinioClient ClienteDoMinio() => new MinioClient().WithEndpoint(minio.Endpoint)
+        .WithCredentials(MinioContainerFixture.AccessKey, MinioContainerFixture.SecretKey).Build();
+
+    private async Task<string> EnviarAoPrivadoAsync(byte[] conteudo)
     {
         string chave = $"testes/{Guid.NewGuid():N}/confirmado.odt";
         using MemoryStream stream = new(conteudo);
-        await storage.UploadAsync(BucketPrivado, chave, stream, "application/octet-stream");
+        await ClienteDoMinio().EnviarAsync(BucketPrivado, chave, stream, "application/octet-stream");
         return chave;
     }
 
-    private static async Task<bool> CopiarAsync(
+    private async Task<bool> CopiarAsync(
         IStorageService storage, byte[] conteudo, string destino, ApresentacaoDoObjetoPublico apresentacao) =>
         await storage.CopiarComoObjetoPublicoAsync(
             BucketPrivado,
-            await EnviarAoPrivadoAsync(storage, conteudo),
+            await EnviarAoPrivadoAsync(conteudo),
             MinioContainerFixture.BucketDoAcervoPublico,
             destino,
             apresentacao);

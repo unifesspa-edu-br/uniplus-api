@@ -45,12 +45,6 @@ public sealed class StorageOptions
     public bool? PublicUseSSL { get; init; }
 
     /// <summary>
-    /// Bucket default por API (ex.: <c>uniplus-documentos</c>). Opcional na camada de DI —
-    /// handlers que dependem dele devem validar a própria obrigatoriedade.
-    /// </summary>
-    public string? BucketName { get; init; }
-
-    /// <summary>
     /// Quando <see langword="true"/> (padrão), a gravação cria o bucket que ainda não existe. Desligado para o bucket
     /// provisionado pela infra com cifra própria: a credencial restrita não consulta bucket, e um bucket criado aqui
     /// sairia sem a cifra.
