@@ -4,7 +4,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;
-using Microsoft.Extensions.Options;
 
 using Minio;
 
@@ -22,27 +21,27 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.ExternalServices;
 internal sealed class ArmazenamentoDeTesteNoMinio
 {
     private readonly ServiceProvider _provedor;
+    private readonly string _bucket;
 
     public ArmazenamentoDeTesteNoMinio(MinioContainerFixture minio, string bucketPrivado)
     {
+        _bucket = bucketPrivado;
         ServiceCollection servicos = new();
         servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(new RelogioEmMicrossegundos(TimeProvider.System)));
         servicos.AddUniPlusStorage(
-            new ConfigurationBuilder().AddInMemoryCollection(ConfiguracaoDoMinio(minio, bucketPrivado)).Build(),
+            new ConfigurationBuilder().AddInMemoryCollection(ConfiguracaoDoMinio(minio)).Build(),
             new HostingEnvironment { EnvironmentName = Environments.Production });
         _provedor = servicos.BuildServiceProvider();
     }
 
     public IStorageService Bucketes => _provedor.GetRequiredService<IStorageService>();
 
-    public IOptions<StorageOptions> Opcoes => _provedor.GetRequiredService<IOptions<StorageOptions>>();
-
     public IMinioClient ClienteInterno =>
         _provedor.GetRequiredKeyedService<IMinioClient>(StorageServiceCollectionExtensions.StorageInternalClientKey);
 
-    public ArquivoArmazenadoStorageService ArquivosArmazenados() => new(Bucketes, Opcoes);
+    public ObjetosDeTesteNoMinio ArquivosArmazenados() => new(Bucketes, ClienteInterno, _bucket);
 
-    private static Dictionary<string, string?> ConfiguracaoDoMinio(MinioContainerFixture minio, string bucketPrivado)
+    private static Dictionary<string, string?> ConfiguracaoDoMinio(MinioContainerFixture minio)
     {
         ArgumentNullException.ThrowIfNull(minio);
         return new()
@@ -50,7 +49,17 @@ internal sealed class ArmazenamentoDeTesteNoMinio
             ["Storage:Endpoint"] = minio.Endpoint,
             ["Storage:AccessKey"] = MinioContainerFixture.AccessKey,
             ["Storage:SecretKey"] = MinioContainerFixture.SecretKey,
-            ["Storage:BucketName"] = bucketPrivado,
         };
+    }
+}
+
+internal sealed class ObjetosDeTesteNoMinio(IStorageService storage, IMinioClient cliente, string bucket)
+{
+    public Task<ObjetoMetadados?> ObterInfoAsync(string chave) => storage.ObterMetadadosAsync(bucket, chave);
+
+    public async Task SalvarConteudoSeladoAsync(string chave, byte[] conteudo, string tipoDeMidia)
+    {
+        using MemoryStream fluxo = new(conteudo);
+        await cliente.EnviarAsync(bucket, chave, fluxo, tipoDeMidia);
     }
 }

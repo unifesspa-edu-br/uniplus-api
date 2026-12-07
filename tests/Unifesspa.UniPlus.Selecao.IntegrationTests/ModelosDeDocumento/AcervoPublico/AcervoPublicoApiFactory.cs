@@ -25,7 +25,6 @@ public sealed class AcervoPublicoApiFactory(string connectionString, MinioContai
             ["Storage:Endpoint"] = minio.Endpoint,
             ["Storage:AccessKey"] = MinioContainerFixture.AccessKey,
             ["Storage:SecretKey"] = MinioContainerFixture.SecretKey,
-            ["Storage:BucketName"] = "uniplus-documentos-e2e",
             ["AcervoPublico:Bucket"] = MinioContainerFixture.BucketDoAcervoPublico,
 
             // A porta dinâmica do container: o appsettings.Development.json, que a fábrica de teste

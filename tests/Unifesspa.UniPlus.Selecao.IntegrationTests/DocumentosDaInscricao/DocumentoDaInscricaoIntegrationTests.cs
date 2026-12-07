@@ -42,12 +42,14 @@ public sealed class DocumentoDaInscricaoIntegrationTests : IClassFixture<Inscric
 
     private readonly InscricaoDbFixture _db;
     private readonly IStorageService _bucketes;
+    private readonly ArmazenamentoDeTesteNoMinio _minio;
     private readonly ArquivoDoCandidatoStorageService _storage;
 
     public DocumentoDaInscricaoIntegrationTests(InscricaoDbFixture db, MinioContainerFixture minio)
     {
         _db = db;
-        _bucketes = new ArmazenamentoDeTesteNoMinio(minio, "uniplus-documentos-test").Bucketes;
+        _minio = new ArmazenamentoDeTesteNoMinio(minio, "uniplus-documentos-test");
+        _bucketes = _minio.Bucketes;
         _storage = new ArquivoDoCandidatoStorageService(
             new ArmazenamentoDoCandidato(_bucketes), Options.Create(new ArquivosVerificadosOptions { BucketDeEnvio = BucketDeEnvio, BucketDefinitivo = BucketDefinitivo }));
     }
@@ -87,7 +89,7 @@ public sealed class DocumentoDaInscricaoIntegrationTests : IClassFixture<Inscric
     private async Task GravarAsync(string bucket, string chave)
     {
         using MemoryStream conteudo = new(Pdf);
-        await _bucketes.UploadAsync(bucket, chave, conteudo, "application/pdf");
+        await _minio.ClienteInterno.EnviarAsync(bucket, chave, conteudo, "application/pdf");
     }
 
     [Fact(DisplayName = "A URL de leitura entrega o arquivo do bucket definitivo como download, com nome genérico codificado em filename*, sem a chave do objeto")]

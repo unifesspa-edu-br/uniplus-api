@@ -63,7 +63,6 @@ public sealed class IniciarEnvioDoDocumentoAPublicarCommandHandlerTests
         Result<IniciarEnvioDoDocumentoAPublicarDto> resultado = await _cenario.IniciarAsync("application/vnd.ms-excel");
 
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("DocumentoAPublicar.TipoDeMidiaNaoAceito");
-        await _cenario.Storage.DidNotReceiveWithAnyArgs().GerarUrlUploadAsync(default!, default!, default, default);
         await _cenario.Documentos.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
     }
 

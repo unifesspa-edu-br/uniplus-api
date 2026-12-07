@@ -52,60 +52,6 @@ public sealed class StorageServiceCollectionExtensionsIntegrationTests(MinioCont
         ["Storage:SecretKey"] = MinioContainerFixture.SecretKey,
     };
 
-    [Fact]
-    public async Task UploadEDownload_RoundTrip_DevePreservarBytes()
-    {
-        await using ServiceProvider sp = BuildProvider();
-        using IServiceScope scope = sp.CreateScope();
-        IStorageService storage = Armazenamento(scope);
-        string objectName = $"smoke/round-trip-{Guid.NewGuid():N}.txt";
-        byte[] payload = Encoding.UTF8.GetBytes("conteúdo de smoke — Uni+ #342");
-
-        string location = await EnviarAsync(storage, objectName, payload, "text/plain; charset=utf-8");
-        byte[] baixado = await LerAsync(await storage.DownloadAsync(TestBucket, objectName));
-
-        location.Should().Be($"{TestBucket}/{objectName}");
-        baixado.Should().Equal(payload);
-    }
-
-    /// <summary>
-    /// O MinIO só transmite os 5 primeiros bytes (Range request) — o objeto real tem 20, mas nunca chegam a trafegar
-    /// pela rede/memória.
-    /// </summary>
-    [Fact]
-    public async Task DownloadLimitado_ObjetoMaiorQueLimite_TruncaNoLimiteSemBaixarOResto()
-    {
-        await using ServiceProvider sp = BuildProvider();
-        using IServiceScope scope = sp.CreateScope();
-        IStorageService storage = Armazenamento(scope);
-        string objectName = $"smoke/limitado-{Guid.NewGuid():N}.bin";
-        byte[] payload = Encoding.UTF8.GetBytes("0123456789ABCDEFGHIJ"); // 20 bytes
-        const long limite = 5;
-        await EnviarAsync(storage, objectName, payload, "application/octet-stream");
-
-        byte[] baixado = await LerAsync(await storage.DownloadLimitadoAsync(TestBucket, objectName, limite));
-
-        baixado.Should().Equal(payload[..(int)limite]);
-    }
-
-    /// <summary>
-    /// Range sobre objeto vazio não é satisfazível (416 do MinIO) — o método trata isso como stream vazio, não como
-    /// exceção.
-    /// </summary>
-    [Fact]
-    public async Task DownloadLimitado_ObjetoVazio_DevolveStreamVazioSemLancar()
-    {
-        await using ServiceProvider sp = BuildProvider();
-        using IServiceScope scope = sp.CreateScope();
-        IStorageService storage = Armazenamento(scope);
-        string objectName = $"smoke/vazio-{Guid.NewGuid():N}.bin";
-        await EnviarAsync(storage, objectName, [], "application/pdf");
-
-        byte[] baixado = await LerAsync(await storage.DownloadLimitadoAsync(TestBucket, objectName, 100));
-
-        baixado.Should().BeEmpty();
-    }
-
     /// <summary>
     /// A URL é devolvida a um cliente externo (browser fora da rede Docker/cluster, ver Storage:PublicEndpoint):
     /// precisa apontar (e estar assinada) para o endpoint público, nunca para o interno, só alcançável de dentro da
@@ -150,24 +96,6 @@ public sealed class StorageServiceCollectionExtensionsIntegrationTests(MinioCont
 
     private static IStorageService Armazenamento(IServiceScope escopo) =>
         escopo.ServiceProvider.GetRequiredService<IStorageService>();
-
-    private static async Task<string> EnviarAsync(IStorageService storage, string objectName, byte[] conteudo, string contentType)
-    {
-        using MemoryStream stream = new(conteudo);
-
-        return await storage.UploadAsync(TestBucket, objectName, stream, contentType);
-    }
-
-    private static async Task<byte[]> LerAsync(Stream origem)
-    {
-        await using (origem)
-        {
-            using MemoryStream coletor = new();
-            await origem.CopyToAsync(coletor);
-
-            return coletor.ToArray();
-        }
-    }
 
     private async Task<string> UrlDeUploadAsync(string? publicEndpoint = null, bool? publicUseSsl = null)
     {

@@ -1,8 +1,6 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.Storage;
 
 using System.Globalization;
-using System.Net;
-using System.Net.Http.Headers;
 using System.Text;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -54,60 +52,6 @@ public sealed class MinioStorageService : IStorageService
         _relogio = relogio;
     }
 
-    public async Task<string> UploadAsync(string bucket, string nomeArquivo, Stream conteudo, string contentType, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(conteudo);
-
-        await GarantirBucketExisteAsync(bucket, cancellationToken).ConfigureAwait(false);
-
-        PutObjectArgs args = new PutObjectArgs()
-            .WithBucket(bucket)
-            .WithObject(nomeArquivo)
-            .WithStreamData(conteudo)
-            .WithObjectSize(conteudo.Length)
-            .WithContentType(contentType);
-
-        await _minioClient.PutObjectAsync(args, cancellationToken).ConfigureAwait(false);
-        return $"{bucket}/{nomeArquivo}";
-    }
-
-    public async Task<Stream> DownloadAsync(string bucket, string nomeArquivo, CancellationToken cancellationToken = default)
-    {
-        MemoryStream memoryStream = new();
-        GetObjectArgs args = new GetObjectArgs()
-            .WithBucket(bucket)
-            .WithObject(nomeArquivo)
-            .WithCallbackStream(stream => stream.CopyTo(memoryStream));
-
-        await _minioClient.GetObjectAsync(args, cancellationToken).ConfigureAwait(false);
-        memoryStream.Position = 0;
-        return memoryStream;
-    }
-
-    public async Task<Stream> DownloadLimitadoAsync(string bucket, string nomeArquivo, long limiteBytes, CancellationToken cancellationToken = default)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limiteBytes);
-        PresignedGetObjectArgs args = new PresignedGetObjectArgs().WithBucket(bucket).WithObject(nomeArquivo).WithExpiry(60);
-        string url = await _minioClient.PresignedGetObjectAsync(args).ConfigureAwait(false);
-        using HttpClient client = _httpClientFactory.CreateClient(nameof(MinioStorageService));
-        using HttpRequestMessage request = new(HttpMethod.Get, url);
-        request.Headers.Range = new RangeHeaderValue(0, limiteBytes - 1);
-        using HttpResponseMessage response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-        return await LerRespostaLimitadaAsync(response, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task<Stream> LerRespostaLimitadaAsync(HttpResponseMessage response, CancellationToken cancellationToken)
-    {
-        if (response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable) return new MemoryStream();
-        response.EnsureSuccessStatusCode();
-        MemoryStream memoria = new();
-        Stream conteudo = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        await using (conteudo.ConfigureAwait(false))
-            await conteudo.CopyToAsync(memoria, cancellationToken).ConfigureAwait(false);
-        memoria.Position = 0;
-        return memoria;
-    }
-
     public async Task RemoverAsync(string bucket, string nomeArquivo, CancellationToken cancellationToken = default)
     {
         RemoveObjectArgs args = new RemoveObjectArgs()
@@ -124,19 +68,6 @@ public sealed class MinioStorageService : IStorageService
             // chave inexistente, e esta exceção só vem do servidor que a sinaliza ou do bucket
             // ausente — a mesma semântica de ObterMetadadosAsync.
         }
-    }
-
-    public async Task<string> GerarUrlTemporariaAsync(string bucket, string nomeArquivo, TimeSpan expiracao, CancellationToken cancellationToken = default)
-    {
-        PresignedGetObjectArgs args = new PresignedGetObjectArgs()
-            .WithBucket(bucket)
-            .WithObject(nomeArquivo)
-            .WithExpiry((int)expiracao.TotalSeconds);
-
-        // _presignClient (não _minioClient): a URL vai para um cliente externo
-        // (browser fora da rede Docker/cluster) — precisa ser assinada com o
-        // endpoint público (ver Storage:PublicEndpoint em StorageOptions).
-        return await _presignClient.PresignedGetObjectAsync(args).ConfigureAwait(false);
     }
 
     public async Task<string> GerarUrlTemporariaComDisposicaoAsync(

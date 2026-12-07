@@ -35,7 +35,7 @@ public sealed class DocumentoAPublicarSemLinhaDeProcessoIntegrationTests
 
     private readonly FakeTimeProvider _relogio = new(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
     private readonly ProcessoSeletivoDbFixture _db;
-    private readonly ArquivoArmazenadoStorageService _storage;
+    private readonly ObjetosDeTesteNoMinio _storage;
 
     public DocumentoAPublicarSemLinhaDeProcessoIntegrationTests(ProcessoSeletivoDbFixture db, MinioContainerFixture minio)
     {

@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.Infrastructure.Core.Storage;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Verificador.Contratos;
 
 /// <summary>
@@ -221,9 +221,8 @@ public sealed class PedidosDeConcessaoAnexoTests : PedidosDeConcessaoTestBase
     {
         // O verificador real promove o PDF limpo ao bucket definitivo; aqui o resultado é injetado, e o objeto é posto à mão.
         await using AsyncServiceScope scope = Fixture.Factory.Services.CreateAsyncScope();
-        IStorageService storage = scope.ServiceProvider.GetRequiredService<IStorageService>();
         using MemoryStream conteudo = new(Pdf);
-        await storage.UploadAsync(
+        await scope.ServiceProvider.GetRequiredKeyedService<Minio.IMinioClient>(Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection.StorageServiceCollectionExtensions.StorageInternalClientKey).EnviarAsync(
             MonolitoDaInstalacaoFixture.BucketDefinitivo, $"autorizacao/pedido/{pedido}/anexo/{anexo}/definitivo", conteudo, "application/pdf");
     }
 }

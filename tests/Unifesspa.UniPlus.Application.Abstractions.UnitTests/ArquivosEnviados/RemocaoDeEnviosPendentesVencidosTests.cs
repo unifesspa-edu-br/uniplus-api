@@ -16,7 +16,7 @@ public sealed class RemocaoDeEnviosPendentesVencidosTests
     private static readonly DateTimeOffset Agora = new(2026, 10, 4, 12, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset Corte = new(2026, 10, 4, 11, 0, 0, TimeSpan.Zero);
     private readonly IArquivoEnviadoRepository _documentos = Substitute.For<IArquivoEnviadoRepository>();
-    private readonly IArquivoArmazenadoStorage _storage = Substitute.For<IArquivoArmazenadoStorage>();
+    private readonly IArmazenamentoDosArquivosVerificados _storage = Substitute.For<IArmazenamentoDosArquivosVerificados>();
 
     public RemocaoDeEnviosPendentesVencidosTests()
     {
