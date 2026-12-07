@@ -10,6 +10,7 @@ public sealed record RegraDoFormulario(
 {
     internal IReadOnlyList<string> CodigosNaColeta { get; init; } = [];
     internal string Identidade { get; init; } = string.Empty;
+    internal int? IndiceDoGrupo { get; init; }
 
     /// <summary>Os dados citados, na ordem das citações.</summary>
     public IEnumerable<string> DadosCitados => Citacoes.Select(static citacao => citacao.Dado);

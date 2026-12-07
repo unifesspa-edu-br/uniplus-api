@@ -107,7 +107,7 @@ public static class DefinirDadosColetadosCommandHandler
         IReadOnlyList<FieldError> codigos = ConferenciaDaGravacaoComPartesRecusadas.RecusasDosCodigosEnviados(processo.Declaracao(), codigo,
             enviada, resolvida.Catalogo);
         IReadOnlyList<FieldError> citacoes = coleta.Itens is null ? [] : ConferenciaDaGravacaoComPartesRecusadas.ConferirCitacoesDosItensAceitos(processo.Declaracao(), codigo,
-            resolvida.Dados, GruposAGravar(command, coleta, resolvida), resolvida.Catalogo, PosicoesDasPartesAceitas(command, coleta, resolvida), resolvida.CodigosRecusados);
+            resolvida.Dados, GruposAGravar(command, coleta, resolvida), resolvida.Catalogo, resolvida.IndicesAceitos.Filtrar(PosicoesDoPedido(command, coleta)), resolvida.CodigosRecusados);
         IReadOnlyList<FieldError> estruturais = ConferenciaDaGravacaoComPartesRecusadas.ConferirEstrutura(processo.Declaracao(), codigo, enviada,
             resolvida.Catalogo, [.. codigos, .. citacoes]);
         return Result.ValidationFailure([.. resolvida.Erros, .. estruturais]);
@@ -135,25 +135,16 @@ public static class DefinirDadosColetadosCommandHandler
     private static bool GravaGrupos(DefinirDadosColetadosCommand command, ColetaMesclada coleta) =>
         command.Grupos is not null || coleta.GruposOmitidosRegravados;
 
-    private static PosicoesEnviadas PosicoesDoPedido(DefinirDadosColetadosCommand command, ColetaMesclada coleta) => PosicoesEnviadas.DosItensEnviados(
-        [.. (coleta.Itens ?? []).Take(command.Itens?.Count ?? 0).Select(PosicaoDoItem)],
-        [.. coleta.Grupos.Take(command.Grupos?.Count ?? 0).Select(PosicaoDoGrupo)],
-        [.. coleta.Grupos.Take(command.Grupos?.Count ?? 0).Select(PosicoesDosCampos)]);
-
-    private static PosicoesEnviadas PosicoesDasPartesAceitas(DefinirDadosColetadosCommand command, ColetaMesclada coleta, ColetaResolvida resolvida)
+    private static PosicoesEnviadas PosicoesDoPedido(DefinirDadosColetadosCommand command, ColetaMesclada coleta)
     {
-        HashSet<int> itens = [.. resolvida.IndicesAceitos.Itens];
-        HashSet<int> grupos = [.. resolvida.IndicesAceitos.Grupos];
-        return PosicoesEnviadas.DosItensEnviados(
-            [.. (coleta.Itens ?? []).Take(command.Itens?.Count ?? 0).Select((item, indice) => itens.Contains(indice) ? PosicaoDoItem(item) : ("", null))],
-            [.. coleta.Grupos.Take(command.Grupos?.Count ?? 0).Select((grupo, indice) => grupos.Contains(indice) ? PosicaoDoGrupo(grupo) : ("", null))],
-            [.. coleta.Grupos.Take(command.Grupos?.Count ?? 0).Select(PosicoesDosCampos)]);
+        GrupoColetadoInput[] grupos = [.. coleta.Grupos.Take(command.Grupos?.Count ?? 0)];
+        return PosicoesEnviadas.DasOcorrencias(
+            [.. (coleta.Itens ?? []).Take(command.Itens?.Count ?? 0).Select(OcorrenciaDoItem)],
+            [.. grupos.Select(OcorrenciaDoGrupo)],
+            [.. grupos.Select(static grupo => (IReadOnlyList<OcorrenciaEnviada>)[.. (grupo?.Subitens ?? []).Select(OcorrenciaDoItem)])]);
     }
 
-    private static (string, int?) PosicaoDoItem(DadoColetadoInput? item) => (item?.DadoCodigo ?? "", item?.Ordem);
+    private static OcorrenciaEnviada OcorrenciaDoItem(DadoColetadoInput? item, int indice) => new(item?.DadoCodigo ?? "", item?.Ordem, indice);
 
-    private static (string, int?) PosicaoDoGrupo(GrupoColetadoInput? grupo) => (grupo?.Codigo ?? "", grupo?.Ordem);
-
-    private static IReadOnlyList<(string, int?)> PosicoesDosCampos(GrupoColetadoInput? grupo) =>
-        [.. (grupo?.Subitens ?? []).Select(PosicaoDoItem)];
+    private static OcorrenciaEnviada OcorrenciaDoGrupo(GrupoColetadoInput? grupo, int indice) => new(grupo?.Codigo ?? "", grupo?.Ordem, indice);
 }

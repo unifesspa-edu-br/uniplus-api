@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
@@ -18,13 +19,13 @@ internal static class ResolucaoDosItensNoCatalogo
     {
         ItensLidos itensLidos = LeituraDosItensDoFormulario.Ler(coleta.Itens, contexto);
         GruposLidos gruposLidos = LeituraDosItensDoFormulario.LerGrupos(coleta.Grupos, contexto);
-        (List<DadoColetado> dados, List<FieldError> erros, List<int> indicesDosItens) = EscritaDosItens.ResolverComPosicoes(itensLidos, contexto, "itens", false);
-        (List<GrupoColetado> grupos, List<FieldError> errosDosGrupos, List<int> indicesDosGrupos) = EscritaDosItens.ResolverGruposComPosicoes(gruposLidos, contexto);
+        (List<DadoColetado> dados, List<FieldError> erros, List<int> indicesDosItens) = EscritaDosItens.Resolver(itensLidos, contexto, "itens", false);
+        (List<GrupoColetado> grupos, List<FieldError> errosDosGrupos, List<IndicesDoGrupo> indicesDosGrupos) = EscritaDosItens.ResolverGrupos(gruposLidos, contexto);
         List<FieldError> vinculoNovo = RecusasDoVinculoNovo(processo, contexto, itensLidos, gruposLidos);
         return new ColetaResolvida(dados, grupos, [.. erros, .. errosDosGrupos, .. coleta.RecusasDaSecao, .. vinculoNovo], CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values),
             new HashSet<string>(CodigosRecusados(coleta.Itens ?? [], dados, coleta.Grupos, grupos)
                 .Concat(DadosDesconhecidos(erros.Concat(errosDosGrupos))), StringComparer.Ordinal),
-            [.. itensLidos.Itens.Select(static item => item.Configuracao?.Impedimento)], (indicesDosItens, indicesDosGrupos));
+            [.. itensLidos.Itens.Select(static item => item.Configuracao?.Impedimento)], new IndicesDasPartesAceitas(indicesDosItens, indicesDosGrupos));
     }
 
     internal static IEnumerable<string> CodigosRecusados(IReadOnlyList<DadoColetadoInput> itensEnviados, IReadOnlyList<DadoColetado> itensAceitos,
@@ -55,4 +56,19 @@ internal static class ResolucaoDosItensNoCatalogo
 }
 
 /// <summary>Os itens e grupos resolvidos e as recusas da leitura.</summary>
-internal sealed record ColetaResolvida(List<DadoColetado> Dados, List<GrupoColetado> Grupos, List<FieldError> Erros, CatalogoDosDadosCitados Catalogo, IReadOnlySet<string> CodigosRecusados, IReadOnlyList<Impedimento?> Impedimentos, (IReadOnlyList<int> Itens, IReadOnlyList<int> Grupos) IndicesAceitos);
+internal sealed record ColetaResolvida(List<DadoColetado> Dados, List<GrupoColetado> Grupos, List<FieldError> Erros, CatalogoDosDadosCitados Catalogo, IReadOnlySet<string> CodigosRecusados, IReadOnlyList<Impedimento?> Impedimentos, IndicesDasPartesAceitas IndicesAceitos);
+
+internal sealed record IndicesDasPartesAceitas(IReadOnlyList<int> Itens, IReadOnlyList<IndicesDoGrupo> Grupos)
+{
+    internal PosicoesEnviadas Filtrar(PosicoesEnviadas enviadas) =>
+        PosicoesEnviadas.DasOcorrencias(
+            [.. enviadas.Itens.Where(p => Itens.Contains(p.Indice))],
+            [.. enviadas.Grupos.Where(p => Grupos.Any(g => g.Indice == p.Indice))],
+            [.. enviadas.SubitensPorPosicao.Select(CamposAceitos)]);
+
+    private IReadOnlyList<OcorrenciaEnviada> CamposAceitos(IReadOnlyList<OcorrenciaEnviada> campos, int indice)
+    {
+        IReadOnlyList<int>? aceitos = Grupos.FirstOrDefault(g => g.Indice == indice)?.Campos;
+        return [.. campos.Where(p => aceitos?.Contains(p.Indice) == true)];
+    }
+}

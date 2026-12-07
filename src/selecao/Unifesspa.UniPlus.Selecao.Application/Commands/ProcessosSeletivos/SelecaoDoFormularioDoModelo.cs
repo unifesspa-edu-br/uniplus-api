@@ -83,7 +83,7 @@ internal sealed class SelecaoDoFormularioDoModelo
             }
         }
 
-        (List<DadoColetado> itens, List<FieldError> errosDosItens) = EscritaDosItens.Resolver(LeituraDosItensDoFormulario.Ler(aCopiar, _contexto), _contexto);
+        (List<DadoColetado> itens, List<FieldError> errosDosItens, _) = EscritaDosItens.Resolver(LeituraDosItensDoFormulario.Ler(aCopiar, _contexto), _contexto);
         return new ItensSelecionados(itens, indices, aCopiar, [.. errosDosItens.Select(e => PosicaoNoModelo.NoModelo(e, "itens", indices))]);
     }
 
@@ -159,7 +159,7 @@ internal sealed class SelecaoDoFormularioDoModelo
             }
         }
 
-        (List<GrupoColetado> grupos, List<FieldError> errosDosGrupos) = EscritaDosItens.ResolverGrupos(LeituraDosItensDoFormulario.LerGrupos(aCopiar, _contexto), _contexto);
+        (List<GrupoColetado> grupos, List<FieldError> errosDosGrupos, _) = EscritaDosItens.ResolverGrupos(LeituraDosItensDoFormulario.LerGrupos(aCopiar, _contexto), _contexto);
         return new GruposSelecionados(grupos, indices, aCopiar, [.. errosDosGrupos.Select(e => PosicaoNoModelo.NoModelo(e, "grupos", indices))]);
     }
 

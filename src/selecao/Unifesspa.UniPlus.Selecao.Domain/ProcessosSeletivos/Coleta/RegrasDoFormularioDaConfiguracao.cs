@@ -22,7 +22,7 @@ internal static class RegrasDoFormularioDaConfiguracao
         [
             .. itens.Select((item, posicao) => DoCampo($"itens[{posicao}]", item, item.Ordem, null, null)),
             .. grupos.Select((grupo, posicao) => DoGrupo($"grupos[{posicao}]", grupo)),
-            .. grupos.SelectMany((grupo, posicao) => DosCamposDoGrupo($"grupos[{posicao}]", grupo)),
+            .. grupos.SelectMany((grupo, posicao) => DosCamposDoGrupo(posicao, grupo)),
             .. OrdemDaConfiguracao.Paginas(formulario.Paginas).Select((pagina, posicao) => DaPagina(posicao, pagina, coleta)),
             .. OrdemDaConfiguracao.TermosDoFormulario(configuracao.Coleta.TermosDo(formulario)).Select(DoTermo),
         ];
@@ -51,9 +51,9 @@ internal static class RegrasDoFormularioDaConfiguracao
             grupo.Ordem)
         { Identidade = $"o grupo '{grupo.Codigo}'", CodigosNaColeta = [grupo.Codigo] };
 
-    private static IEnumerable<RegraDoFormulario> DosCamposDoGrupo(string caminho, GrupoColetado grupo) =>
+    private static IEnumerable<RegraDoFormulario> DosCamposDoGrupo(int indice, GrupoColetado grupo) =>
         OrdemDaConfiguracao.CamposDoGrupo(grupo.Subitens)
-            .Select((campo, posicao) => DoCampo($"{caminho}.subitens[{posicao}]", campo, grupo.Ordem, grupo.Codigo, campo.Ordem));
+            .Select((campo, posicao) => DoCampo($"grupos[{indice}].subitens[{posicao}]", campo, grupo.Ordem, grupo.Codigo, campo.Ordem) with { IndiceDoGrupo = indice });
 
     private static RegraDoFormulario DaPagina(int posicao, PaginaDoFormulario pagina, ColetaDoFormulario coleta) =>
         new(

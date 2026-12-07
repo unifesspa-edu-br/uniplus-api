@@ -33,35 +33,29 @@ internal static class EscritaDosItens
     /// do grupo e a recusa de dado calculado de atributo, sempre que as regras tiverem forma. O
     /// grupo montável segue para a conferência mesmo quando algum campo foi recusado.
     /// </summary>
-    public static (List<GrupoColetado> Grupos, List<FieldError> Erros) ResolverGrupos(GruposLidos lidos, ContextoDoCatalogo contexto)
-    {
-        (List<GrupoColetado> grupos, List<FieldError> erros, _) = ResolverGruposComPosicoes(lidos, contexto);
-        return (grupos, erros);
-    }
-
-    internal static (List<GrupoColetado> Grupos, List<FieldError> Erros, List<int> Indices) ResolverGruposComPosicoes(
+    public static (List<GrupoColetado> Grupos, List<FieldError> Erros, List<IndicesDoGrupo> Indices) ResolverGrupos(
         GruposLidos lidos, ContextoDoCatalogo contexto)
     {
         ArgumentNullException.ThrowIfNull(lidos);
         ArgumentNullException.ThrowIfNull(contexto);
-        List<(int Indice, (GrupoColetado? Grupo, List<FieldError> Erros) Resultado)> resolvidos = lidos.Grupos.Select((grupo, indice) => (Indice: indice, Resultado: ResolverGrupo(grupo, $"grupos[{indice}]", contexto))).ToList();
+        var resolvidos = lidos.Grupos.Select((grupo, indice) => (Indice: indice, Resultado: ResolverGrupo(grupo, $"grupos[{indice}]", contexto))).ToList();
         return ([.. resolvidos.Select(static r => r.Resultado.Grupo).OfType<GrupoColetado>()],
             [.. lidos.Erros, .. resolvidos.SelectMany(static r => r.Resultado.Erros)],
-            [.. resolvidos.Where(static r => r.Resultado.Grupo is not null).Select(static r => r.Indice)]);
+            [.. resolvidos.Where(static r => r.Resultado.Grupo is not null).Select(static r => new IndicesDoGrupo(r.Indice, r.Resultado.Indices))]);
     }
 
-    private static (GrupoColetado? Grupo, List<FieldError> Erros) ResolverGrupo(GrupoLido lido, string caminho, ContextoDoCatalogo contexto)
+    private static (GrupoColetado? Grupo, List<FieldError> Erros, List<int> Indices) ResolverGrupo(GrupoLido lido, string caminho, ContextoDoCatalogo contexto)
     {
-        (List<DadoColetado> campos, List<FieldError> dosCampos) = Resolver(lido.Campos with { Erros = [] }, contexto, $"{caminho}.subitens", campoDeGrupo: true);
+        (List<DadoColetado> campos, List<FieldError> dosCampos, List<int> indices) = Resolver(lido.Campos with { Erros = [] }, contexto, $"{caminho}.subitens", campoDeGrupo: true);
         if (lido.Configuracao is not { } configuracao)
         {
-            return (null, dosCampos);
+            return (null, dosCampos, indices);
         }
 
         List<FieldError> doGrupo = [.. ConferenciaDoItemNoCatalogo.DoGrupo(configuracao, contexto).Select(erro => erro.NoCaminhoDe(caminho))];
         Result<GrupoColetado>? grupo = lido.Ocorrencias is null || !lido.FormaValida || campos.Count == 0
             ? null : CriarGrupo(lido, lido.Ocorrencias, configuracao, campos);
-        return (grupo?.IsSuccess == true ? grupo.Value : null, [.. doGrupo, .. dosCampos]);
+        return (grupo?.IsSuccess == true ? grupo.Value : null, [.. doGrupo, .. dosCampos], indices);
     }
 
     // A forma do grupo e a identificação do candidato já foram conferidas na leitura; a fábrica as
@@ -73,15 +67,8 @@ internal static class EscritaDosItens
     /// Os itens de forma válida conferidos contra o catálogo, com as recusas da forma e da semântica
     /// no mesmo lote. O campo de grupo coleta dado de membro; o item, dado do candidato.
     /// </summary>
-    public static (List<DadoColetado> Itens, List<FieldError> Erros) Resolver(
+    public static (List<DadoColetado> Itens, List<FieldError> Erros, List<int> Indices) Resolver(
         ItensLidos lidos, ContextoDoCatalogo contexto, string caminho = "itens", bool campoDeGrupo = false)
-    {
-        (List<DadoColetado> itens, List<FieldError> erros, _) = ResolverComPosicoes(lidos, contexto, caminho, campoDeGrupo);
-        return (itens, erros);
-    }
-
-    internal static (List<DadoColetado> Itens, List<FieldError> Erros, List<int> Indices) ResolverComPosicoes(
-        ItensLidos lidos, ContextoDoCatalogo contexto, string caminho, bool campoDeGrupo)
     {
         ArgumentNullException.ThrowIfNull(lidos);
         ArgumentNullException.ThrowIfNull(contexto);
@@ -159,3 +146,5 @@ internal static class EscritaDosItens
             regras,
             VocabularioDeDados.CopiaNoCatalogo(dado));
 }
+
+internal sealed record IndicesDoGrupo(int Indice, List<int> Campos);

@@ -15,6 +15,23 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaCol
 public sealed class CitacoesDasPartesMontadasComRecusaTests
 {
     [Fact]
+    public async Task Handle_CampoRepetidoComPrimeiroRecusado_ApontaSegundaOcorrencia()
+    {
+        ProcessoSeletivo processo = ProcessoEmRascunho();
+        GrupoColetadoInput grupo = EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO_FAMILIAR", 1)
+            .NaSecao(Composicao().PaginaCodigo).ComRotulo("Composição familiar").ComOcorrencias(0, 10)
+            .ComCampos(EntradaDoDadoColetadoDeTeste.Coletando("MENOR_SOB_GUARDA", 1).DoTipo("INVALIDO").Construir(),
+                EntradaDoDadoColetadoDeTeste.Coletando("MENOR_SOB_GUARDA", 1).ComRotulo("Menor")
+                    .ExibidoQuando([[Condicao("FAIXA_DE_RENDA", "IGUAL", "DE_18_A_59")]]).Construir()).Construir();
+        Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), ComGrupo(processo, grupo));
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("grupos[0].subitens[0].apresentacao.tipoDeCampo", "ItemFormulario.TipoDeCampoInvalido"),
+            (null, "GrafoFormulario.OrdemDuplicada"),
+            (null, "GrafoFormulario.DadoDuplicado"),
+            ("grupos[0].subitens[1].regras.exibicao[0][0].dado", GrafoFormularioErrorCodes.CitaDadoNaoConhecido));
+    }
+
+    [Fact]
     public async Task Handle_ItemComRegraRecusadaECitacaoPosterior_DevolveAmbasNaPosicaoEnviada()
     {
         ProcessoSeletivo processo = ProcessoEmRascunho();
