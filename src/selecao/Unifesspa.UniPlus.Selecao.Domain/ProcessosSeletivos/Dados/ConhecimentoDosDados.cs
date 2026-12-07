@@ -150,25 +150,22 @@ public sealed record ConhecimentoDosDados(
     public IReadOnlySet<string> ConhecidosAntesDoFormulario(PontoDeUso ponto)
     {
         ArgumentNullException.ThrowIfNull(ponto);
-        return Coletas
-            .Where(coleta => coleta.Formulario.Codigo != ponto.Formulario?.Codigo && AlcanceDasRespostas.Alcanca(ponto, coleta.Formulario, Cronograma))
-            .SelectMany(static coleta => coleta.DadosProduzidos)
-            .Concat(DadosDaImportacao)
-            .Where(dado => NoPonto(dado, ponto) == ConhecimentoDoDadoNoPonto.Conhecido)
-            .ToHashSet(StringComparer.Ordinal);
+        return ConhecidosAntes(ponto.Formulario?.Codigo, formulario => AlcanceDasRespostas.Alcanca(ponto, formulario, Cronograma),
+            dado => NoPonto(dado, ponto));
     }
 
     /// <summary>Os dados de outros formulários obrigatórios e da importação conhecidos sem conferir a fase.</summary>
     public IReadOnlySet<string> ConhecidosAntesDoFormularioSemFase(FormularioDeclarado formulario)
     {
         ArgumentNullException.ThrowIfNull(formulario);
-        return Coletas
-            .Where(coleta => coleta.Formulario.Codigo != formulario.Codigo && coleta.Formulario.Obrigatorio)
-            .SelectMany(static coleta => coleta.DadosProduzidos)
-            .Concat(DadosDaImportacao)
-            .Where(dado => NoFormularioSemFase(dado, formulario) == ConhecimentoDoDadoNoPonto.Conhecido)
-            .ToHashSet(StringComparer.Ordinal);
+        return ConhecidosAntes(formulario.Codigo, static outro => outro.Obrigatorio, dado => NoFormularioSemFase(dado, formulario));
     }
+
+    private HashSet<string> ConhecidosAntes(CodigoDoFormulario? codigo, Func<FormularioDeclarado, bool> alcanca,
+        Func<string, ConhecimentoDoDadoNoPonto> conhecimento) => Coletas
+        .Where(coleta => coleta.Formulario.Codigo != codigo && alcanca(coleta.Formulario))
+        .SelectMany(static coleta => coleta.DadosProduzidos).Concat(DadosDaImportacao)
+        .Where(dado => conhecimento(dado) == ConhecimentoDoDadoNoPonto.Conhecido).ToHashSet(StringComparer.Ordinal);
 
     /// <summary>Os dados que os relatórios trazem em toda linha e os dados de presença dos dados que eles trazem inteiros.</summary>
     private IEnumerable<string> DadosDaImportacao =>
@@ -222,30 +219,18 @@ public sealed record ConhecimentoDosDados(
     /// pela importação, quando um relatório o traz, ou pelo catálogo: o declarado não existe no processo, e o
     /// derivado ou o resolvido pelo sistema vale pelo catálogo.
     /// </summary>
-    private ConhecimentoDoDadoNoPonto DaOrigem(string dado, PontoDeUso ponto)
+    private ConhecimentoDoDadoNoPonto DaOrigem(string dado, PontoDeUso ponto) =>
+        DaOrigem(dado, formulario => AlcanceDasRespostas.Alcanca(ponto, formulario, Cronograma));
+
+    private ConhecimentoDoDadoNoPonto OrigemSemFase(string dado, FormularioDeclarado formulario) =>
+        DaOrigem(dado, produtor => produtor.Codigo == formulario.Codigo || produtor.Obrigatorio);
+
+    private ConhecimentoDoDadoNoPonto DaOrigem(string dado, Func<FormularioDeclarado, bool> alcanca)
     {
         ColetaDoFormulario[] produtores = [.. Coletas.Where(coleta => coleta.Produz(dado))];
-        if (produtores.Length > 0)
-        {
-            return produtores.Any(produtor => AlcanceDasRespostas.Alcanca(ponto, produtor.Formulario, Cronograma))
-                ? ConhecimentoDoDadoNoPonto.Conhecido
-                : ConhecimentoDoDadoNoPonto.RespostaNaoAlcancada;
-        }
-
-        return DaImportacao(dado) ?? DoCatalogo(dado);
-    }
-
-    private ConhecimentoDoDadoNoPonto OrigemSemFase(string dado, FormularioDeclarado formulario)
-    {
-        ColetaDoFormulario[] produtores = [.. Coletas.Where(coleta => coleta.Produz(dado))];
-        if (produtores.Length > 0)
-        {
-            return produtores.Any(produtor => produtor.Formulario.Codigo == formulario.Codigo || produtor.Formulario.Obrigatorio)
-                ? ConhecimentoDoDadoNoPonto.Conhecido
-                : ConhecimentoDoDadoNoPonto.RespostaNaoAlcancada;
-        }
-
-        return DaImportacao(dado) ?? DoCatalogo(dado);
+        if (produtores.Length == 0) return DaImportacao(dado) ?? DoCatalogo(dado);
+        return produtores.Any(produtor => alcanca(produtor.Formulario))
+            ? ConhecimentoDoDadoNoPonto.Conhecido : ConhecimentoDoDadoNoPonto.RespostaNaoAlcancada;
     }
 
     private (string Dado, CodigoDoFormulario Produtor)? NaoGarantido(

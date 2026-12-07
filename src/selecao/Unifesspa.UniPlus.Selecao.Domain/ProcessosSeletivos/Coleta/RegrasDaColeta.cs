@@ -37,13 +37,19 @@ public static class RegrasDaColeta
     private static Result<MudancaDaConfiguracao> PlanejarItens(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
         IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, CatalogoDosDadosCitados catalogo, PosicoesEnviadas enviadas)
     {
-        IReadOnlyList<FieldError> codigos = RecusasDosCodigosDaColeta(configuracao, formulario, dados, grupos, catalogo);
         MudancaDaConfiguracao mudanca = CriarTroca(configuracao, formulario, dados, grupos);
-        IReadOnlyList<FieldError> citacoes = codigos.Count == 0 ? ConferenciaDaMudancaDosFormularios.Conferir(
-            configuracao, mudanca, catalogo, GravacaoNoFormulario.DosItens(formulario, enviadas)) : codigos;
+        IReadOnlyList<FieldError> citacoes = ConferirCitacoes(configuracao, mudanca, catalogo, GravacaoNoFormulario.DosItens(formulario, enviadas), dados, grupos);
         Result conferencia = ConferirDadosColetados(configuracao, formulario, dados, grupos, catalogo, citacoes);
-        return conferencia.IsFailure ? Result<MudancaDaConfiguracao>.ValidationFailure(conferencia.Errors)
-            : Result<MudancaDaConfiguracao>.Success(PlanejarTroca(configuracao, formulario, dados, grupos));
+        if (conferencia.IsFailure) return Result<MudancaDaConfiguracao>.ValidationFailure(conferencia.Errors);
+        VincularAoFormulario(formulario, dados, grupos);
+        return Result<MudancaDaConfiguracao>.Success(mudanca);
+    }
+
+    internal static IReadOnlyList<FieldError> ConferirCitacoes(ConfiguracaoDeclarada configuracao, MudancaDaConfiguracao mudanca,
+        CatalogoDosDadosCitados catalogo, GravacaoNoFormulario gravacao, IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos)
+    {
+        IReadOnlyList<FieldError> codigos = RecusasDosCodigosDaColeta(configuracao, gravacao.Dono, dados, grupos, catalogo);
+        return codigos.Count == 0 ? ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, catalogo, gravacao) : codigos;
     }
 
     /// <summary>Os códigos que tornam a coleta ambígua; havendo algum, as citações não são julgadas.</summary>

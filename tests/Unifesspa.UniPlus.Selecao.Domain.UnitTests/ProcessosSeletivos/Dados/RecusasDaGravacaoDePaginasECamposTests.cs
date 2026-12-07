@@ -113,7 +113,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
     {
         ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
         FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, cenario.FaseDaInscricao.Id);
-        Action gravar = () => cenario.Processo.DefinirFormulario(declarado, null, FormularioDeTeste.Paginas(), null, new(null, null), null!, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (FormularioDeTeste.Paginas()).Select(static pagina => pagina.Codigo)]));
+        Action gravar = () => cenario.Processo.DefinirFormulario(declarado, null, FormularioDeTeste.Paginas(), null, new(null, null), null!, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas((FormularioDeTeste.Paginas())));
         gravar.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("catalogo");
     }
 
@@ -170,7 +170,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
         ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
         FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, cenario.FaseDaInscricao.Id);
         IReadOnlyList<PaginaDoFormulario> paginas = Paginas("INEXISTENTE");
-        Result resultado = cenario.Processo.DefinirFormulario(declarado, new string('a', 301), paginas, null, new(null, null), Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([.. paginas.Select(static p => p.Codigo)]));
+        Result resultado = cenario.Processo.DefinirFormulario(declarado, new string('a', 301), paginas, null, new(null, null), Catalogo(), Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas(paginas));
         resultado.Errors.Should().Contain(e => e.Field == "titulo");
         resultado.Errors.Should().Contain(e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
@@ -181,7 +181,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
         ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
         FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, cenario.FaseDaInscricao.Id);
         IReadOnlyList<PaginaDoFormulario> paginas = Paginas("INEXISTENTE", true);
-        Result resultado = cenario.Processo.DefinirFormulario(declarado, null, paginas, null, new(null, null), Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([.. paginas.Select(static p => p.Codigo)]));
+        Result resultado = cenario.Processo.DefinirFormulario(declarado, null, paginas, null, new(null, null), Catalogo(), Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas(paginas));
         resultado.Errors.Select(static e => e.Error.Code).Should().BeEquivalentTo([GrafoFormularioErrorCodes.CitaDadoPosterior, GrafoFormularioErrorCodes.CitaDadoNaoConhecido]);
     }
 
@@ -216,7 +216,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
         FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, fase);
         IReadOnlyList<PaginaDoFormulario> paginas = Paginas(Modalidade);
         CatalogoDosDadosCitados catalogo = formularioSemFase ? Catalogo() : new(new Dictionary<string, string> { [Modalidade] = "FASE_AUSENTE" }, [], new Dictionary<string, IReadOnlyCollection<string>>()) { DadosCalculados = [Modalidade] };
-        Result resultado = cenario.Processo.DefinirFormulario(declarado, null, paginas, null, new(null, null), catalogo, PosicoesEnviadas.DasPaginasEnviadas([.. paginas.Select(static p => p.Codigo)]));
+        Result resultado = cenario.Processo.DefinirFormulario(declarado, null, paginas, null, new(null, null), catalogo, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas(paginas));
         resultado.Errors.Should().NotContain(e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoPosterior || e.Error.Code == GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
@@ -231,7 +231,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
         processo.DefinirDadosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), [citante], Catalogo()).IsSuccess.Should().BeTrue();
         FormularioProcesso inscricao = processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!;
         FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, posterior.Id);
-        Result resultado = processo.DefinirFormulario(declarado, null, inscricao.Paginas, null, new(null, null), Catalogo(), PosicoesEnviadas.DasPaginasEnviadas([.. inscricao.Paginas.Select(static p => p.Codigo)]));
+        Result resultado = processo.DefinirFormulario(declarado, null, inscricao.Paginas, null, new(null, null), Catalogo(), Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas(inscricao.Paginas));
         FieldError recusa = resultado.Errors.Should().ContainSingle(e => e.Error.Message.Contains("deixaria de ser conhecido", StringComparison.Ordinal)).Subject;
         recusa.Field.Should().BeNull();
         recusa.Error.Message.Should().Contain("HABILITACAO").And.Contain("TEM_RENDA");
@@ -248,7 +248,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
         Guid fase = papel == PapelDoFormularioDeTeste.Inscricao ? cenario.FaseDaInscricao.Id : cenario.FaseDaHabilitacao.Id;
         FormularioDeclarado declarado = FormularioDeTeste.DeclaradoNoPapel(papel, fase);
         return pagina
-            ? cenario.Processo.DefinirFormulario(declarado, null, Paginas(dado), null, new(null, null), catalogo, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (Paginas(dado)).Select(static pagina => pagina.Codigo)]))
+            ? cenario.Processo.DefinirFormulario(declarado, null, Paginas(dado), null, new(null, null), catalogo, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas((Paginas(dado))))
             : cenario.Processo.DefinirDadosColetados(declarado.Codigo, [Opcional("CERTIFICADO", 0, ExibicaoDeTeste.Quando(dado, Operador.Igual, "AC"))], catalogo);
     }
 

@@ -29,60 +29,57 @@ internal static class ConferenciaDaMudancaDosFormularios
     {
         ColetaDoFormulario coleta = depois.Coletas.First(c => c.Formulario.Codigo == formulario.Codigo);
         bool alvo = formulario.Id == gravacao.Dono.Id;
-        PosicoesEnviadas posicoes = PosicoesDaColeta(coleta);
-        IReadOnlyList<FieldError> atuais = ConferenciaDasRegrasDosFormularios.DoFormulario(depois, formulario, gravacao.Momento, posicoes);
-        IReadOnlyList<FieldError> enviados = ConferenciaDasRegrasDosFormularios.DoFormulario(depois, formulario, gravacao.Momento, gravacao.Posicoes);
-        HashSet<(string Regra, string Dado)> anteriores = CitacoesValidasAntes(antes, formulario, gravacao.Momento);
-        return [.. atuais.Select((erro, i) => Resultado(erro, enviados[i], coleta, anteriores, alvo, gravacao.Momento)).OfType<FieldError>()];
+        IReadOnlyList<FieldError> atuais = ConferenciaDasRegrasDosFormularios.DoFormulario(depois, formulario, gravacao.Momento);
+        (HashSet<(string Regra, string Dado)> CitacoesValidas, bool TinhaCiclo) anterior = SituacaoAnterior(antes, formulario, gravacao.Momento);
+        return [.. atuais.Select(erro => Resultado(erro, coleta, anterior, alvo, gravacao)).OfType<FieldError>()];
     }
 
-    private static HashSet<(string Regra, string Dado)> CitacoesValidasAntes(
+    private static (HashSet<(string Regra, string Dado)> CitacoesValidas, bool TinhaCiclo) SituacaoAnterior(
         ConhecimentoDosDados conhecimento, FormularioProcesso formulario, MomentoDaConferencia momento)
     {
         ColetaDoFormulario? coleta = conhecimento.Coletas.FirstOrDefault(c => c.Formulario.Codigo == formulario.Codigo);
-        if (coleta is null) return [];
-        HashSet<(string Regra, string Dado)> recusadas = [.. ConferenciaDasRegrasDosFormularios
-            .DoFormulario(conhecimento, formulario, momento, PosicoesDaColeta(coleta))
-            .Select(erro => Chave(erro, coleta)).OfType<(string Regra, string Dado, string Codigo)>()
-            .Select(static chave => (chave.Regra, chave.Dado))];
-        return [.. coleta.Regras.SelectMany(regra => regra.Citacoes.Select(citacao => (regra.Identidade, citacao.Dado)))
+        if (coleta is null) return ([], false);
+        IReadOnlyList<FieldError> erros = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, formulario, momento);
+        HashSet<(string Regra, string Dado)> recusadas = [.. erros.Select(erro => Chave(erro, coleta)).OfType<(string Regra, string Dado)>()];
+        HashSet<(string Regra, string Dado)> validas = [.. coleta.Regras.SelectMany(regra => regra.Citacoes.Select(citacao => (regra.Identidade, citacao.Dado)))
             .Where(citacao => !recusadas.Contains(citacao))];
+        return (validas, erros.Any(static erro => erro.Error.Code == GrafoFormularioErrorCodes.GrafoComCiclo));
     }
 
-    private static FieldError? Resultado(FieldError atual, FieldError enviado, ColetaDoFormulario coleta,
-        HashSet<(string Regra, string Dado)> anteriores, bool alvo, MomentoDaConferencia momento)
+    private static FieldError? Resultado(FieldError atual, ColetaDoFormulario coleta,
+        (HashSet<(string Regra, string Dado)> CitacoesValidas, bool TinhaCiclo) anterior, bool alvo, GravacaoNoFormulario gravacao)
     {
         RegraDoFormulario? regra = RegraDaRecusa(atual, coleta);
-        if (alvo && ParteEnviada(regra, momento))
-        {
-            if (momento != MomentoDaConferencia.AplicacaoDeModelo) return enviado with { Error = atual.Error };
-            if (regra is not null)
-                return new FieldError(null, ConferenciaDasRegrasDosFormularios.ComIdentificacao(
-                    atual.Error, coleta.Formulario.Codigo.Valor, regra.Identidade), atual.Origem);
-            return new FieldError(null, new DomainError(atual.Error.Code,
-                $"{atual.Error.Message} Formulário: {coleta.Formulario.Codigo.Valor}."));
-        }
-        if (Chave(atual, coleta) is not { } chave || !anteriores.Contains((chave.Regra, chave.Dado))) return null;
-        DomainError orfa = CitacoesDosFormularios.ErroDaCitacaoOrfa(chave.Dado, chave.Regra, coleta.Formulario.Codigo.Valor);
-        return new FieldError(null, new DomainError(atual.Error.Code, orfa.Message));
+        if (alvo && ParteEnviada(regra, gravacao.Momento)) return RecusaEnviada(atual, coleta, regra, gravacao.Posicoes);
+        if (atual.Error.Code == GrafoFormularioErrorCodes.GrafoComCiclo)
+            return anterior.TinhaCiclo ? null : Identificada(atual, coleta, null);
+        if (Chave(atual, coleta) is not { } chave || !anterior.CitacoesValidas.Contains(chave)) return null;
+        string texto = CitacoesDosFormularios.TextoDaCitacaoOrfa(chave.Dado, chave.Regra, coleta.Formulario.Codigo.Valor);
+        return new FieldError(null, new DomainError(atual.Error.Code, texto));
     }
 
-    private static (string Regra, string Dado, string Codigo)? Chave(FieldError erro, ColetaDoFormulario coleta) =>
+    private static FieldError RecusaEnviada(FieldError atual, ColetaDoFormulario coleta, RegraDoFormulario? regra, PosicoesEnviadas posicoes)
+    {
+        string? campo = regra is null || atual.Field is null ? null : posicoes.CampoDaCitacao(coleta, regra, atual.Field[(regra.Caminho.Length + 1)..]);
+        return campo is null ? Identificada(atual, coleta, regra) : atual with { Field = campo };
+    }
+
+    private static FieldError Identificada(FieldError atual, ColetaDoFormulario coleta, RegraDoFormulario? regra) =>
+        new(null, ConferenciaDasRegrasDosFormularios.ComIdentificacao(atual.Error, coleta.Formulario.Codigo.Valor, regra?.Identidade), atual.Origem);
+
+    private static (string Regra, string Dado)? Chave(FieldError erro, ColetaDoFormulario coleta) =>
         RegraDaRecusa(erro, coleta) is { Identidade.Length: > 0 } regra && erro.Origem is { } dado
-            ? (regra.Identidade, dado, erro.Error.Code) : null;
+            ? (regra.Identidade, dado) : null;
 
     private static RegraDoFormulario? RegraDaRecusa(FieldError erro, ColetaDoFormulario coleta) =>
         erro.Field is null ? null : coleta.Regras.OrderByDescending(static regra => regra.Caminho.Length)
             .FirstOrDefault(regra => erro.Field.StartsWith(regra.Caminho + ".", StringComparison.Ordinal));
 
     private static bool ParteEnviada(RegraDoFormulario? regra, MomentoDaConferencia momento) => regra is null
-        ? momento.JulgaItensEGrupos
+        ? momento.JulgaItens
         : regra.Caminho.StartsWith("paginas[", StringComparison.Ordinal) ? momento.JulgaPaginas
         : regra.Caminho.StartsWith("termos[", StringComparison.Ordinal) ? momento.JulgaTermos
-        : momento.JulgaItensEGrupos;
+        : regra.Caminho.StartsWith("grupos[", StringComparison.Ordinal) ? momento.JulgaGrupos
+        : momento.JulgaItens;
 
-    private static PosicoesEnviadas PosicoesDaColeta(ColetaDoFormulario coleta) => new(
-        [.. coleta.Itens.Select(static item => item.DadoCodigo)], [.. coleta.Grupos.Select(static grupo => grupo.Codigo)],
-        coleta.Grupos.ToDictionary(static grupo => grupo.Codigo, static grupo => (IReadOnlyList<string>)[.. grupo.Subitens.Select(static item => item.DadoCodigo)], StringComparer.Ordinal),
-        [.. coleta.Secoes.Select(static pagina => pagina.Codigo)], [.. coleta.Termos.Select(static termo => termo.Codigo)]);
 }

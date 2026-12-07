@@ -24,7 +24,7 @@ public sealed class CitacoesNaGravacaoENaPublicacaoTests
         ColetaDoFormulario coleta = (Coleta() with { Formulario = Coleta().Formulario with { FaseId = fase.Id }, Secoes = [new("PAGINA", 1, [dado])] }).ComAsRegrasDoGrafo();
         ConhecimentoDosDados conhecimento = Conhecimento(coleta) with { Cronograma = [fase] };
         PosicoesEnviadas posicoes = PosicoesEnviadas.DasPaginasEnviadas(["PAGINA"]);
-        FieldError gravacao = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDoCabecalho, posicoes).Single();
+        FieldError gravacao = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDoCabecalho).Single();
         FieldError publicacao = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Single();
         gravacao.Error.Should().Be(publicacao.Error);
         publicacao.Field.Should().Be("formularios[0].paginas[0].exibicao[0][0].codigoDoDado");
@@ -40,7 +40,7 @@ public sealed class CitacoesNaGravacaoENaPublicacaoTests
         FaseCronograma fase = FaseDeTeste.Criar(1, "INSCRICAO", coletaInscricao: true);
         ColetaDoFormulario coleta = Coleta(Item("CAMPO", 1, dado)) with { Formulario = Coleta().Formulario with { FaseId = fase.Id } };
         ConhecimentoDosDados conhecimento = Conhecimento(coleta) with { Cronograma = [fase] };
-        FieldError gravacao = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO")).Single();
+        FieldError gravacao = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens).Single();
         FieldError publicacao = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Single();
 
         gravacao.Error.Should().Be(publicacao.Error);
@@ -59,7 +59,7 @@ public sealed class CitacoesNaGravacaoENaPublicacaoTests
         ColetaDoFormulario coleta = (Coleta() with { Formulario = Coleta().Formulario with { FaseId = fase.Id }, Grupos = [grupo] }).ComAsRegrasDoGrafo();
         ConhecimentoDosDados conhecimento = Conhecimento(coleta) with { Cronograma = [fase] };
         PosicoesEnviadas posicoes = PosicoesEnviadas.DosItensEnviados([], ["GRUPO"], new Dictionary<string, IReadOnlyList<string>> { ["GRUPO"] = ["MEMBRO"] });
-        FieldError gravacao = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, posicoes).Single();
+        FieldError gravacao = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens).Single();
         FieldError publicacao = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Single();
 
         gravacao.Error.Should().Be(publicacao.Error);
@@ -77,7 +77,7 @@ public sealed class CitacoesNaGravacaoENaPublicacaoTests
         ColetaDoFormulario coleta = (Coleta() with { Formulario = Coleta().Formulario with { FaseId = fase.Id }, Termos = [new("TERMO", [dado])] }).ComAsRegrasDoGrafo();
         ConhecimentoDosDados conhecimento = Conhecimento(coleta) with { Cronograma = [fase] };
         PosicoesEnviadas posicoes = PosicoesEnviadas.DosTermosEnviados(["TERMO"]);
-        FieldError gravacao = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosTermos, posicoes).Single();
+        FieldError gravacao = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosTermos).Single();
         FieldError publicacao = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Single();
         gravacao.Error.Should().Be(publicacao.Error);
         publicacao.Field.Should().Be("formularios[0].termos[0].exibicao[0][0].codigoDoDado");

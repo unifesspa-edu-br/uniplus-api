@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
+using static ApoioDaConferenciaDosFormularios;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioFormulariosDoProcesso;
 
 public sealed class RemocaoComConferenciaTests
@@ -88,10 +89,5 @@ public sealed class RemocaoComConferenciaTests
 
     private static FormularioProcesso Formulario(PapelDoFormularioDeTeste papel) => LigacaoAoFormulario.FormularioNoPapel(papel);
 
-    private static ConfiguracaoDeclarada Configuracao(FormularioProcesso[] formularios, DadoColetado[] itens, TermoExigidoFormulario[] termos)
-    {
-        ConfiguracaoDeclarada baseDoTeste = ConfiguracaoDeclaradaDeTeste.Vazia();
-        ColetaDeclarada coleta = new(itens, [], formularios, termos, [], [], null);
-        return new(baseDoTeste.Identidade, baseDoTeste.Cronograma, baseDoTeste.Avaliacao, baseDoTeste.Vagas, baseDoTeste.Exigencias, coleta, baseDoTeste.DivulgacaoETaxa);
-    }
+
 }

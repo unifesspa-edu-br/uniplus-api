@@ -119,11 +119,9 @@ public static class RegrasDosFormularios
     private static IReadOnlyList<FieldError> RecusasDaCriacao(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario,
         IReadOnlyList<DadoColetado> itens, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
     {
-        IReadOnlyList<FieldError> codigos = RegrasDaColeta.RecusasDosCodigosDaColeta(configuracao, formulario, itens, [], catalogo);
         MudancaDaConfiguracao mudanca = new() { Formularios = Troca.Acrescentando([formulario]), Campos = Troca.Acrescentando(itens) };
-        IReadOnlyList<FieldError> citacoes = codigos.Count == 0
-            ? ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, catalogo, GravacaoNoFormulario.DaCriacao(formulario, posicoes))
-            : codigos;
+        IReadOnlyList<FieldError> citacoes = RegrasDaColeta.ConferirCitacoes(configuracao, mudanca, catalogo,
+            GravacaoNoFormulario.DaCriacao(formulario, posicoes), itens, []);
         return RegrasDaColeta.RecusasSemSecao(configuracao, formulario, itens, [], catalogo, citacoes);
     }
 
@@ -194,10 +192,15 @@ public static class RegrasDosFormularios
         if (configuracao.Coleta.FormularioDe(codigo) is not { } formulario) return Result.Failure(FormularioNaoEncontrado());
         List<FieldError> erros = FormaDoTermo.ConferirUnicidade([.. termos.Select(static t => ((string?, int)?)(t.Codigo, t.Ordem))]);
         MudancaDaConfiguracao mudanca = new() { TermosExigidos = Troca.Substituindo(configuracao.Coleta.TermosDo(formulario), [.. termos.Select(TermoExigidoFormulario.Proposto)]) };
-        if (!erros.Any(static erro => erro.Error.Code == TermoFormularioErrorCodes.CodigoDuplicado))
+        if (!CodigosImpedemConferencia(erros))
             erros.AddRange(ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, catalogo, GravacaoNoFormulario.DosTermos(formulario, posicoes)));
         return erros.Count > 0 ? Result.ValidationFailure(erros) : Result.Success();
     }
+
+    internal static bool CodigosImpedemConferencia(IEnumerable<FieldError> erros) => erros.Any(static erro =>
+        erro.Error.Code == DadoColetadoErrorCodes.DadoDuplicado
+        || erro.Error.Code == ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado
+        || erro.Error.Code == TermoFormularioErrorCodes.CodigoDuplicado);
 
     private static MudancaDaConfiguracao MudancaDosTermos(
         ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<TermoExigidoFormulario> termos)

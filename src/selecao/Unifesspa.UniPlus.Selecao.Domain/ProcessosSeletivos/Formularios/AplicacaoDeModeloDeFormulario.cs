@@ -47,17 +47,11 @@ internal static class AplicacaoDeModeloDeFormulario
     private static Result<PlanoDaCopiaDoModelo> ConferirCopia(
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo, FormularioProcesso existente)
     {
-        HashSet<string> daCopia = new(copia.Conteudo.Itens.Select(static i => i.DadoCodigo), StringComparer.Ordinal);
+        HashSet<string> daCopia = CodigosDosItensDaCopia(copia);
         List<FieldError> erros = [.. ErrosDaCopia(configuracao, copia, novo, existente, daCopia)];
-        MudancaDaConfiguracao mudanca = MudancaDaCopia(configuracao, copia, existente, daCopia);
-        IReadOnlyList<FieldError> codigos = RegrasDaColeta.RecusasDosCodigosDaColeta(
-            configuracao, existente, copia.Conteudo.Itens, copia.Conteudo.Grupos, copia.CatalogoDosDados);
-        bool colisao = erros.Any(static erro => erro.Error.Code == DadoColetadoErrorCodes.DadoDuplicado
-            || erro.Error.Code == ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado
-            || erro.Error.Code == TermoFormularioErrorCodes.CodigoDuplicado);
-        if (!colisao) erros.AddRange(codigos);
-        if (!colisao && codigos.Count == 0)
-            erros.AddRange(ConferirCitacoes(configuracao, copia, novo, existente, mudanca));
+        (IReadOnlyList<FieldError> citacoes, IReadOnlyList<FieldError> codigos, MudancaDaConfiguracao mudanca) = ConferirCitacoesDaCopia(configuracao, copia, novo, existente, erros);
+        if (!RegrasDosFormularios.CodigosImpedemConferencia(erros)) erros.AddRange(codigos);
+        erros.AddRange(citacoes);
         if (erros.Count > 0) return Result<PlanoDaCopiaDoModelo>.ValidationFailure(erros);
         VincularAoFormulario(copia, existente);
         return Result<PlanoDaCopiaDoModelo>.Success(new PlanoDaCopiaDoModelo(copia, novo, existente, mudanca));
@@ -91,7 +85,7 @@ internal static class AplicacaoDeModeloDeFormulario
             .Select(static c => new FieldError("derivacoes", DerivacoesDaOferta.RecusaDeConfiguracao())));
 
         erros.AddRange(DerivacoesRepetidas(configuracao, copia));
-        erros.AddRange(FormaDoTermo.ConferirUnicidade([.. copia.Conteudo.Termos.Select(static t => ((string?, int)?)(t.Codigo, t.Ordem))]));
+        erros.AddRange(UnicidadeDosTermosDaCopia(copia));
         return erros;
     }
 
@@ -155,14 +149,25 @@ internal static class AplicacaoDeModeloDeFormulario
         }
     }
 
-    internal static IReadOnlyList<FieldError> ConferirCitacoes(
+    internal static (IReadOnlyList<FieldError> Citacoes, IReadOnlyList<FieldError> Codigos, MudancaDaConfiguracao Mudanca) ConferirCitacoesDaCopia(
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo,
-        FormularioProcesso existente, MudancaDaConfiguracao mudanca)
+        FormularioProcesso existente, IReadOnlyList<FieldError> erros)
     {
-        PosicoesEnviadas posicoes = new([], [], new Dictionary<string, IReadOnlyList<string>>(), [], []);
+        IReadOnlyList<FieldError> codigos = RegrasDaColeta.RecusasDosCodigosDaColeta(
+            configuracao, existente, copia.Conteudo.Itens, copia.Conteudo.Grupos, copia.CatalogoDosDados);
+        HashSet<string> daCopia = CodigosDosItensDaCopia(copia);
+        MudancaDaConfiguracao mudanca = MudancaDaCopia(configuracao, copia, existente, daCopia);
+        if (RegrasDosFormularios.CodigosImpedemConferencia(erros) || codigos.Count > 0) return ([], codigos, mudanca);
+        PosicoesEnviadas posicoes = PosicoesEnviadas.Nenhuma;
         GravacaoNoFormulario gravacao = GravacaoNoFormulario.DaAplicacaoDeModelo(existente, novo, posicoes);
-        return ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, copia.CatalogoDosDados, gravacao);
+        return (ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, copia.CatalogoDosDados, gravacao), codigos, mudanca);
     }
+
+    internal static List<FieldError> UnicidadeDosTermosDaCopia(CopiaDeModeloDeFormulario copia) =>
+        FormaDoTermo.ConferirUnicidade([.. copia.Conteudo.Termos.Select(static t => ((string?, int)?)(t.Codigo, t.Ordem))]);
+
+    internal static HashSet<string> CodigosDosItensDaCopia(CopiaDeModeloDeFormulario copia) =>
+        new(copia.Conteudo.Itens.Select(static item => item.DadoCodigo), StringComparer.Ordinal);
 
     internal static MudancaDaConfiguracao MudancaDaCopia(
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso existente, HashSet<string> daCopia) => new()

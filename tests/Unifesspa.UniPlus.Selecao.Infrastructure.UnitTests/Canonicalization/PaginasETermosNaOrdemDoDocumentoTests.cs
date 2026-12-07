@@ -26,7 +26,7 @@ public sealed class PaginasETermosNaOrdemDoDocumentoTests
     {
         ProcessoSeletivo processo = ExemploDeConfiguracao.Entrada().Processo;
         CodigoDoFormulario formulario = CodigoDoFormulario.Criar("HABILITACAO").Value!;
-        processo.DefinirFormulario(new FormularioDeclarado(formulario, null, true), null, PaginasForaDeOrdem(), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (PaginasForaDeOrdem()).Select(static pagina => pagina.Codigo)])).IsSuccess.Should().BeTrue();
+        processo.DefinirFormulario(new FormularioDeclarado(formulario, null, true), null, PaginasForaDeOrdem(), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas((PaginasForaDeOrdem()))).IsSuccess.Should().BeTrue();
         processo.DefinirTermosDoFormulario(formulario, [Termo("TERCEIRO", 3), Termo("PRIMEIRO", 1), Termo("SEGUNDO", 2)], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
 

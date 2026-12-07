@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 
 using System.Globalization;
 
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Formularios;
 
 public sealed class PosicoesEnviadas
@@ -23,6 +24,8 @@ public sealed class PosicoesEnviadas
         Paginas = Array.AsReadOnly(paginas.ToArray());
         Termos = Array.AsReadOnly(termos.ToArray());
     }
+
+    internal static PosicoesEnviadas Nenhuma => new([], [], new Dictionary<string, IReadOnlyList<string>>(), [], []);
 
     public static PosicoesEnviadas DosItensEnviados(IReadOnlyList<string> dados, IReadOnlyList<string> grupos,
         IReadOnlyDictionary<string, IReadOnlyList<string>> subitensPorGrupo) => new(dados, grupos, subitensPorGrupo, [], []);
@@ -64,8 +67,7 @@ public sealed class PosicoesEnviadas
         const string obrigatoriedade = "obrigatoriedade.quando";
         if (campo.StartsWith(obrigatoriedade + "[", StringComparison.Ordinal))
             campo = "obrigatoriedade.predicado" + campo[obrigatoriedade.Length..];
-        const string regras = "regras";
-        return caminho.StartsWith("paginas[", StringComparison.Ordinal) ? $"{caminho}.{campo}" : $"{caminho}.{regras}.{campo}";
+        return caminho.StartsWith("paginas[", StringComparison.Ordinal) ? $"{caminho}.{campo}" : $"{caminho}.{DadoColetadoInput.CaminhoDasRegras}.{campo}";
     }
 
     private string? CaminhoDoGrupo(ColetaDoFormulario coleta, string caminho)

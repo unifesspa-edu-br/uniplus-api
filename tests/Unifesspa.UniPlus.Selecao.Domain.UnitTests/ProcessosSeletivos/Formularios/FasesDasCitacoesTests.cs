@@ -24,7 +24,7 @@ public sealed class FasesDasCitacoesTests
         CatalogoDosDadosCitados catalogo = new(new Dictionary<string, string> { ["MODALIDADE_CONVOCACAO"] = "HABILITACAO" }, [],
             new Dictionary<string, IReadOnlyCollection<string>> { ["DERIVADO"] = ["MODALIDADE_CONVOCACAO"] });
         ConhecimentoDosDados conhecimento = Conhecimento(coleta) with { Cronograma = [inscricao], Catalogo = catalogo };
-        ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO")).Should().BeEmpty();
+        ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens).Should().BeEmpty();
         FieldError recusa = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Single();
         recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
         recusa.Error.Message.Should().Be("A regra cita dado que não é conhecido no formulário.");
@@ -44,10 +44,10 @@ public sealed class FasesDasCitacoesTests
             new Dictionary<string, IReadOnlyCollection<string>> { ["DERIVADO"] = ["MODALIDADE_CONVOCACAO"] });
         ConhecimentoDosDados conhecimento = Conhecimento(coleta) with { Cronograma = [inscricao, habilitacao], Catalogo = catalogo };
         IReadOnlyList<FieldError> recusas = publicacao ? ConferenciaDasRegrasDosFormularios.Conferir(conhecimento)
-            : ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO"));
+            : ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens);
         FieldError recusa = recusas.Should().ContainSingle().Subject;
         recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
-        recusa.Field.Should().Be(publicacao ? "formularios[0].itens[0].exibicao[0][0].codigoDoDado" : "itens[0].regras.exibicao[0][0].dado");
+        recusa.Field.Should().Be(publicacao ? "formularios[0].itens[0].exibicao[0][0].codigoDoDado" : "itens[0].exibicao[0][0].codigoDoDado");
     }
 
     [Theory]
@@ -61,11 +61,11 @@ public sealed class FasesDasCitacoesTests
         coleta = coleta with { Formulario = coleta.Formulario with { FaseId = naHabilitacao ? habilitacao.Id : inscricao.Id } };
         CatalogoDosDadosCitados catalogo = new(new Dictionary<string, string> { ["MODALIDADE_CONVOCACAO"] = "HABILITACAO" }, [], new Dictionary<string, IReadOnlyCollection<string>>());
         ConhecimentoDosDados conhecimento = Conhecimento(coleta) with { Cronograma = [inscricao, habilitacao], Catalogo = catalogo };
-        IReadOnlyList<FieldError> recusas = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens, Posicoes("CAMPO"));
+        IReadOnlyList<FieldError> recusas = ConferenciaDasRegrasDosFormularios.DoFormulario(conhecimento, Formulario(), MomentoDaConferencia.GravacaoDosItens);
         if (naHabilitacao) { recusas.Should().BeEmpty(); return; }
         recusas.Should().ContainSingle();
         recusas[0].Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
         recusas[0].Error.Message.Should().Be("A regra cita dado que só é conhecido depois dela: numa fase posterior ou mais adiante no formulário.");
-        recusas[0].Field.Should().Be("itens[0].regras.exibicao[0][0].dado");
+        recusas[0].Field.Should().Be("itens[0].exibicao[0][0].codigoDoDado");
     }
 }

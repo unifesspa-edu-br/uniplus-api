@@ -38,6 +38,12 @@ public enum PapelDoFormularioDeTeste
 /// </summary>
 internal static class FormularioDeTeste
 {
+    internal static PosicoesEnviadas PosicoesDasPaginas(IEnumerable<PaginaDoFormulario> paginas) =>
+        PosicoesEnviadas.DasPaginasEnviadas([.. paginas.Select(static pagina => pagina.Codigo)]);
+
+    internal static PosicoesEnviadas PosicoesDosTermos(IEnumerable<TermoExigidoFormulario> termos) =>
+        PosicoesEnviadas.DosTermosEnviados([.. termos.Select(static termo => termo.Codigo)]);
+
     public const string Secao = "DADOS";
 
     public static CatalogoDosDadosCitados CatalogoDeTeste { get; } = new(
@@ -87,7 +93,7 @@ internal static class FormularioDeTeste
         ConsequenciaDoDescumprimento? consequenciaDaFaltaDeEnvio = null)
     {
         ArgumentNullException.ThrowIfNull(processo);
-        return processo.DefinirFormulario(DeclaradoNoPapel(papel, faseId), titulo, paginas, itensDaCriacao, new(consequenciaDaFaltaDeEnvio, null), CatalogoDeTeste, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (paginas).Select(static pagina => pagina.Codigo)]));
+        return processo.DefinirFormulario(DeclaradoNoPapel(papel, faseId), titulo, paginas, itensDaCriacao, new(consequenciaDaFaltaDeEnvio, null), CatalogoDeTeste, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas((paginas)));
     }
 
     /// <summary>Remove o formulário que cumpre o papel dado.</summary>
@@ -102,13 +108,13 @@ internal static class FormularioDeTeste
         this ProcessoSeletivo processo, PapelDoFormularioDeTeste papel, IReadOnlyList<TermoExigidoFormulario> termos)
     {
         ArgumentNullException.ThrowIfNull(processo);
-        return processo.DefinirTermosDoFormulario(CodigoDoPapel(papel), termos, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DosTermosEnviados([.. termos.Select(static t => t.Codigo)]));
+        return processo.DefinirTermosDoFormulario(CodigoDoPapel(papel), termos, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDosTermos(termos));
     }
 
     public static Result DefinirTermosDoFormulario(this ProcessoSeletivo processo, CodigoDoFormulario codigo,
         IReadOnlyList<TermoExigidoFormulario> termos, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados catalogo) =>
         processo.DefinirTermosDoFormulario(codigo, termos, catalogo,
-            Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DosTermosEnviados([.. termos.Select(static t => t.Codigo)]));
+            Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDosTermos(termos));
 
     /// <summary>Substitui os itens do formulário que cumpre o papel dado.</summary>
     public static Result DefinirDadosColetados(
@@ -236,7 +242,7 @@ internal static class FormularioDeTeste
     {
         GarantirFormulario(processo, papel);
         FormularioProcesso formulario = processo.FormularioDe(papel) ?? throw new InvalidOperationException("O formulário esperado não foi criado.");
-        return processo.DefinirFormulario(DeclaradoNoPapel(papel, formulario.FaseId), titulo, Paginas(papel), null, new(null, null), CatalogoDeTeste, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (Paginas(papel)).Select(static pagina => pagina.Codigo)]));
+        return processo.DefinirFormulario(DeclaradoNoPapel(papel, formulario.FaseId), titulo, Paginas(papel), null, new(null, null), CatalogoDeTeste, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas((Paginas(papel))));
     }
 
     /// <summary>Define os termos da papel, criando antes o formulário mínimo quando o processo não o tem.</summary>
@@ -246,7 +252,7 @@ internal static class FormularioDeTeste
         PapelDoFormularioDeTeste papel = PapelDoFormularioDeTeste.Inscricao)
     {
         GarantirFormulario(processo, papel);
-        return processo.DefinirTermosDoFormulario(CodigoDoPapel(papel), termos, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DosTermosEnviados([.. termos.Select(static t => t.Codigo)]));
+        return processo.DefinirTermosDoFormulario(CodigoDoPapel(papel), termos, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDosTermos(termos));
     }
 
     /// <summary>
@@ -366,7 +372,7 @@ internal static class FormularioDeTeste
         }
 
         Guid? fase = FaseDe(processo, papel);
-        Result criado = processo.DefinirFormulario(DeclaradoNoPapel(papel, fase), null, Paginas(papel), papel == PapelDoFormularioDeTeste.Inscricao && comDadosDaInscricao ? DadosBasicos() : null, new(null, null), CatalogoDeTeste, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DasPaginasEnviadas([.. (Paginas(papel)).Select(static pagina => pagina.Codigo)]));
+        Result criado = processo.DefinirFormulario(DeclaradoNoPapel(papel, fase), null, Paginas(papel), papel == PapelDoFormularioDeTeste.Inscricao && comDadosDaInscricao ? DadosBasicos() : null, new(null, null), CatalogoDeTeste, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas((Paginas(papel))));
         if (criado.IsFailure)
         {
             throw new InvalidOperationException($"O formulário de teste não pôde ser criado: {criado.Error!.Message}");
