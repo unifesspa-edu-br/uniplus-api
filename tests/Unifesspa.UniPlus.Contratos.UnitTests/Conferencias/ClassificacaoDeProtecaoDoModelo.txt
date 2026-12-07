@@ -468,11 +468,13 @@ configuracao.areas_dos_pesos_do_enem.rotulo: Interno
 configuracao.arquivos_modelo_documento.confirmado_em: Interno
 configuracao.arquivos_modelo_documento.copiado_ao_acervo_em: Interno
 configuracao.arquivos_modelo_documento.created_at: Interno
+configuracao.arquivos_modelo_documento.etag: Interno
 configuracao.arquivos_modelo_documento.expira_em: Interno
 configuracao.arquivos_modelo_documento.formato: Interno
 configuracao.arquivos_modelo_documento.hash_sha256: Interno
 configuracao.arquivos_modelo_documento.id: Interno
 configuracao.arquivos_modelo_documento.modelo_documento_id: Interno
+configuracao.arquivos_modelo_documento.motivo_da_recusa: Interno
 configuracao.arquivos_modelo_documento.nome_arquivo: Interno
 configuracao.arquivos_modelo_documento.object_key: Interno
 configuracao.arquivos_modelo_documento.object_key_confirmado: Interno
@@ -1575,11 +1577,13 @@ selecao.destinos_remanejamento.ordem: Interno
 selecao.destinos_remanejamento.updated_at: Interno
 selecao.documentos_a_publicar.confirmado_em: Interno
 selecao.documentos_a_publicar.created_at: Interno
+selecao.documentos_a_publicar.etag: Interno
 selecao.documentos_a_publicar.expira_em: Interno
 selecao.documentos_a_publicar.finalidade: Interno
 selecao.documentos_a_publicar.formato: Interno
 selecao.documentos_a_publicar.hash_sha256: Interno
 selecao.documentos_a_publicar.id: Interno
+selecao.documentos_a_publicar.motivo_da_recusa: Interno
 selecao.documentos_a_publicar.nome_arquivo: Interno
 selecao.documentos_a_publicar.object_key: Interno
 selecao.documentos_a_publicar.object_key_confirmado: Interno
