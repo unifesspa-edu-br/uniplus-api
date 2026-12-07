@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -57,6 +58,16 @@ public sealed class TermoExigidoFormulario : EntityBase, IParteDoProcesso
     public PredicadoDnf? Exibicao { get; private set; }
 
     public Obrigatoriedade Obrigatoriedade { get; private set; } = Obrigatoriedade.Sempre;
+
+    public TermoDeclarado Declarado => new(Codigo, Ordem, Exibicao, Obrigatoriedade);
+
+    internal static TermoExigidoFormulario Proposto(TermoDeclarado declarado) => new()
+    {
+        Codigo = declarado.Codigo,
+        Ordem = declarado.Ordem,
+        Exibicao = declarado.Exibicao,
+        Obrigatoriedade = declarado.Obrigatoriedade,
+    };
 
     private TermoExigidoFormulario() { }
 

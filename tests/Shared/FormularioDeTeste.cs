@@ -102,8 +102,13 @@ internal static class FormularioDeTeste
         this ProcessoSeletivo processo, PapelDoFormularioDeTeste papel, IReadOnlyList<TermoExigidoFormulario> termos)
     {
         ArgumentNullException.ThrowIfNull(processo);
-        return processo.DefinirTermosDoFormulario(CodigoDoPapel(papel), termos, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
+        return processo.DefinirTermosDoFormulario(CodigoDoPapel(papel), termos, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DosTermosEnviados([.. termos.Select(static t => t.Codigo)]));
     }
+
+    public static Result DefinirTermosDoFormulario(this ProcessoSeletivo processo, CodigoDoFormulario codigo,
+        IReadOnlyList<TermoExigidoFormulario> termos, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados catalogo) =>
+        processo.DefinirTermosDoFormulario(codigo, termos, catalogo,
+            Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DosTermosEnviados([.. termos.Select(static t => t.Codigo)]));
 
     /// <summary>Substitui os itens do formulário que cumpre o papel dado.</summary>
     public static Result DefinirDadosColetados(
@@ -241,7 +246,7 @@ internal static class FormularioDeTeste
         PapelDoFormularioDeTeste papel = PapelDoFormularioDeTeste.Inscricao)
     {
         GarantirFormulario(processo, papel);
-        return processo.DefinirTermosDoFormulario(CodigoDoPapel(papel), termos, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
+        return processo.DefinirTermosDoFormulario(CodigoDoPapel(papel), termos, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta.PosicoesEnviadas.DosTermosEnviados([.. termos.Select(static t => t.Codigo)]));
     }
 
     /// <summary>

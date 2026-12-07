@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
@@ -179,48 +180,28 @@ public static class RegrasDosFormularios
     };
 
     internal static Result<MudancaDaConfiguracao> PlanejarTermos(
-        ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo, IReadOnlyList<TermoExigidoFormulario> termos, CatalogoDosDadosCitados catalogo)
+        ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo, IReadOnlyList<TermoExigidoFormulario> termos,
+        CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
     {
-        ArgumentNullException.ThrowIfNull(catalogo);
+        Result conferencia = ConferirTermos(configuracao, codigo, [.. termos.Select(static t => t.Declarado)], catalogo, posicoes);
+        if (conferencia.IsFailure) return Result<MudancaDaConfiguracao>.ValidationFailure(conferencia.Errors);
+        FormularioProcesso formulario = configuracao.Coleta.FormularioDe(codigo)!;
+        return Result<MudancaDaConfiguracao>.Success(MudancaDosTermos(configuracao, formulario, termos));
+    }
+
+    public static Result ConferirTermos(ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo,
+        IReadOnlyList<TermoDeclarado> termos, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
+    {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(codigo);
-
-        if (configuracao.Coleta.FormularioDe(codigo) is not { } formulario)
-        {
-            return Result<MudancaDaConfiguracao>.Failure(FormularioNaoEncontrado());
-        }
-
-        List<FieldError> erros = RecusasDosTermos(configuracao, formulario, termos, catalogo);
-        return erros.Count > 0
-            ? Result<MudancaDaConfiguracao>.ValidationFailure(erros)
-            : Result<MudancaDaConfiguracao>.Success(MudancaDosTermos(configuracao, formulario, termos));
-    }
-
-    private static List<FieldError> RecusasDosTermos(
-        ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, IReadOnlyList<TermoExigidoFormulario> termos, CatalogoDosDadosCitados catalogo)
-    {
+        ArgumentNullException.ThrowIfNull(catalogo);
+        ArgumentNullException.ThrowIfNull(posicoes);
+        if (configuracao.Coleta.FormularioDe(codigo) is not { } formulario) return Result.Failure(FormularioNaoEncontrado());
         List<FieldError> erros = FormaDoTermo.ConferirUnicidade([.. termos.Select(static t => ((string?, int)?)(t.Codigo, t.Ordem))]);
-        IReadOnlyList<FieldError> fase = ConferenciaDaFaseDosDadosCalculados.Conferir(
-            ConhecimentoDosDados.Da(configuracao, catalogo), ColetaDoFormulario.DosTermos(formulario.Declarado, termos));
-        erros.AddRange(fase);
-        DependenciasDoFormulario dependencias = CitacoesDosFormularios.DependenciasDe(configuracao, formulario.Declarado, configuracao.Coleta.ItensDo(formulario), catalogo);
-        erros.AddRange(RecusasDaOrdemDosTermos(termos, dependencias, fase));
-
-        return erros;
-    }
-
-    private static IEnumerable<FieldError> RecusasDaOrdemDosTermos(
-        IReadOnlyList<TermoExigidoFormulario> termos, DependenciasDoFormulario dependencias, IReadOnlyList<FieldError> fase)
-    {
-        for (int indice = 0; indice < termos.Count; indice++)
-        {
-            string campo = $"termos[{indice}]";
-            HashSet<string?> recusados = ConferenciaDaFaseDosDadosCalculados.DadosRecusados(fase, campo);
-            TermoDoGrafo termo = termos[indice].ParaGrafo();
-            TermoDoGrafo conferido = new(termo.Codigo, [.. termo.DadosCitados.Where(dado => !recusados.Contains(dado))]);
-            if (GrafoDoFormulario.CitacaoInvalidaDoTermo(conferido, dependencias) is { } recusa)
-                yield return new FieldError(campo, recusa);
-        }
+        MudancaDaConfiguracao mudanca = new() { TermosExigidos = Troca.Substituindo(configuracao.Coleta.TermosDo(formulario), [.. termos.Select(TermoExigidoFormulario.Proposto)]) };
+        if (!erros.Any(static erro => erro.Error.Code == TermoFormularioErrorCodes.CodigoDuplicado))
+            erros.AddRange(ConferenciaDaMudancaDosFormularios.Conferir(configuracao, mudanca, catalogo, GravacaoNoFormulario.DosTermos(formulario, posicoes)));
+        return erros.Count > 0 ? Result.ValidationFailure(erros) : Result.Success();
     }
 
     private static MudancaDaConfiguracao MudancaDosTermos(

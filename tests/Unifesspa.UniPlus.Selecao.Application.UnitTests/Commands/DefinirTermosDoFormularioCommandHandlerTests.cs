@@ -170,7 +170,7 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
         Result resultado = await HandleAsync(mocks, processo,
             Termo("CONSULTA", TermoId, VersaoId).ExibidoQuando(Quando("BAIXA_RENDA", true)).Construir());
 
-        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("termos[0].regras.exibicao");
+        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("termos[0].exibicao[0][0].codigoDoDado");
         processo.TermosExigidos.Should().BeEmpty();
     }
 
@@ -183,8 +183,8 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
                 .ComObrigatoriedade("QUANDO", Quando("FAIXA_DE_RENDA", "DE_18_A_59")).Construir());
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
         [
-            ("termos[0].regras.exibicao", "PredicadoDnf.DadoNaoColetadoPeloProcesso"),
-            ("termos[0].regras.obrigatoriedade.predicado", "PredicadoDnf.DadoNaoColetadoPeloProcesso"),
+            ("termos[0].exibicao[0][0].codigoDoDado", "GrafoFormulario.CitaDadoNaoConhecido"),
+            ("termos[0].obrigatoriedade.quando[0][0].codigoDoDado", "GrafoFormulario.CitaDadoNaoConhecido"),
         ]);
         processo.TermosExigidos.Should().BeEmpty();
     }
@@ -198,7 +198,7 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
         Result resultado = await HandleAsync(mocks, processo,
             Termo("CONSULTA", TermoId, VersaoId).ExibidoQuando(Quando("FAIXA_DE_RENDA", "DE_18_A_59")).Construir());
 
-        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("PredicadoDnf.DadoNaoColetadoPeloProcesso");
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("GrafoFormulario.CitaDadoNaoConhecido");
         processo.TermosExigidos.Should().BeEmpty();
     }
 
@@ -211,7 +211,39 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
         Result resultado = await HandleAsync(mocks, processo,
             Termo("CONSULTA", TermoId, Guid.CreateVersion7()).ExibidoQuando(Quando("BAIXA_RENDA", true)).Construir());
 
-        resultado.Errors.Select(static e => e.Field).Should().BeEquivalentTo(["termos[0].regras.exibicao", "termos[0].termo.versaoId"]);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
+        [
+            ("termos[0].termo.versaoId", TermoExigidoFormularioErrorCodes.VersaoNaoEncontrada),
+            ("termos[0].exibicao[0][0].codigoDoDado", "GrafoFormulario.CitaDadoNaoConhecido"),
+        ]);
+    }
+
+    [Fact]
+    public async Task Handle_DuasCitacoesInvalidasEVersaoInexistente_AcumulaAsTresRecusas()
+    {
+        ProcessoSeletivo processo = ProcessoQueColetaCorRaca();
+        Result resultado = await HandleAsync(NovosMocks(processo), processo,
+            Termo("PRIMEIRO", TermoId, VersaoId, 1).ExibidoQuando(Quando("BAIXA_RENDA", true)).Construir(),
+            Termo("SEGUNDO", TermoId, Guid.NewGuid(), 0).ExibidoQuando(Quando("BAIXA_RENDA", true)).Construir());
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
+        [
+            ("termos[1].termo.versaoId", TermoExigidoFormularioErrorCodes.VersaoNaoEncontrada),
+            ("termos[0].exibicao[0][0].codigoDoDado", "GrafoFormulario.CitaDadoNaoConhecido"),
+            ("termos[1].exibicao[0][0].codigoDoDado", "GrafoFormulario.CitaDadoNaoConhecido"),
+        ]);
+        processo.TermosExigidos.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Handle_ObrigatoriedadeInvalida_IndicaPosicaoEnviada()
+    {
+        ProcessoSeletivo processo = ProcessoQueColetaCorRaca();
+        Result resultado = await HandleAsync(NovosMocks(processo), processo,
+            Termo("PRIMEIRO", TermoId, VersaoId, 1).Construir(),
+            Termo("SEGUNDO", TermoId, VersaoId, 0).ComObrigatoriedade("QUANDO", Quando("BAIXA_RENDA", true)).Construir());
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("termos[1].obrigatoriedade.quando[0][0].codigoDoDado", "GrafoFormulario.CitaDadoNaoConhecido"));
+        processo.TermosExigidos.Should().BeEmpty();
     }
 
     [Theory(DisplayName = "Obrigatoriedade tem predicado se, e só se, é QUANDO")]

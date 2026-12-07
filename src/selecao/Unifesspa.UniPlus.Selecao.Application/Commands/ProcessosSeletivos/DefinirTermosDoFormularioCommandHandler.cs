@@ -9,10 +9,12 @@ using Kernel.Results;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Regras.Entradas;
+using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Serializacao;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
@@ -62,9 +64,12 @@ public static class DefinirTermosDoFormularioCommandHandler
 
         TermosResolvidosNoCatalogo resolvidos =
             await ResolverNoCatalogoAsync(termos, processo, dadoCandidatoReader, modalidadeReader, termoConsentimentoReader, cancellationToken).ConfigureAwait(false);
-        return resolvidos.Erros.Count > 0
-            ? Result.ValidationFailure(resolvidos.Erros)
-            : await GravarAsync(command, processo, resolvidos, unitOfWork, cancellationToken).ConfigureAwait(false);
+        if (resolvidos.Erros.Count > 0)
+        {
+            return ConferirRecusas(command, processo, resolvidos);
+        }
+
+        return await GravarAsync(command, processo, resolvidos, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>A lista de termos é obrigatória, e a vazia os remove; a recusa vem antes de consultar cadastros.</summary>
@@ -91,13 +96,32 @@ public static class DefinirTermosDoFormularioCommandHandler
         ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false),
             await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false));
         (List<TermoExigidoFormulario> termos, List<FieldError> erros) =
-            EscritaDosTermos.Resolver(lidos, contexto, versoes.ToDictionary(static v => v.VersaoId), VocabularioDeDados.DadosQueOTermoPodeCitar(processo, contexto, UniversoDeDados(processo)));
-        return new TermosResolvidosNoCatalogo(contexto, termos, erros);
+            EscritaDosTermos.Resolver(lidos, contexto, versoes.ToDictionary(static v => v.VersaoId), null);
+        return new TermosResolvidosNoCatalogo(contexto, termos, EscritaDosTermos.Declarados(lidos), erros);
     }
 
-    private static HashSet<string> UniversoDeDados(ProcessoSeletivo processo) =>
-        new(processo.DadosColetados.Select(static dado => dado.DadoCodigo)
-            .Concat(processo.DerivacoesEfetivas().Select(static regra => regra.CodigoDado)), StringComparer.Ordinal);
+    private static Result ConferirRecusas(DefinirTermosDoFormularioCommand command, ProcessoSeletivo processo, TermosResolvidosNoCatalogo resolvidos)
+    {
+        Result<CodigoDoFormulario> codigo = RegrasDosFormularios.CodigoDoCaminho(command.FormularioCodigo);
+        if (codigo.IsFailure) return Result.ValidationFailure(resolvidos.Erros);
+        Result conferencia = RegrasDosFormularios.ConferirTermos(processo.Declaracao(), codigo.Value!, resolvidos.Declarados,
+            CatalogoDosDadosCitadosDoVivo.De(resolvidos.Contexto.Dados.Values), Posicoes(command));
+        return Result.ValidationFailure([.. resolvidos.Erros, .. conferencia.Errors.Where(recusa =>
+            recusa.Error.Code != TermoFormularioErrorCodes.CodigoDuplicado
+            && recusa.Error.Code != TermoFormularioErrorCodes.OrdemDuplicada
+            && !resolvidos.Erros.Any(erro => MesmoCampo(recusa, erro)))]);
+    }
+
+    private static bool MesmoCampo(FieldError recusa, FieldError anterior)
+    {
+        if (recusa.Field is not { } campo || anterior.Field is not { } lido) return false;
+        string caminho = lido.Replace(".regras.", ".", StringComparison.Ordinal)
+            .Replace(".obrigatoriedade.predicado", ".obrigatoriedade.quando", StringComparison.Ordinal);
+        return campo.StartsWith(caminho, StringComparison.Ordinal);
+    }
+
+    private static PosicoesEnviadas Posicoes(DefinirTermosDoFormularioCommand command) =>
+        PosicoesEnviadas.DosTermosEnviados([.. (command.Termos ?? []).Select(static termo => termo?.Codigo ?? string.Empty)]);
 
     private static async Task<Result> GravarAsync(
         DefinirTermosDoFormularioCommand command,
@@ -125,7 +149,7 @@ public static class DefinirTermosDoFormularioCommandHandler
     private static Result Definir(DefinirTermosDoFormularioCommand command, ProcessoSeletivo processo, TermosResolvidosNoCatalogo resolvidos)
     {
         Result<CodigoDoFormulario> codigo = RegrasDosFormularios.CodigoDoCaminho(command.FormularioCodigo);
-        return codigo.IsFailure ? Result.Failure(codigo.Error!) : processo.DefinirTermosDoFormulario(codigo.Value!, resolvidos.Termos, CatalogoDosDadosCitadosDoVivo.De(resolvidos.Contexto.Dados.Values));
+        return codigo.IsFailure ? Result.Failure(codigo.Error!) : processo.DefinirTermosDoFormulario(codigo.Value!, resolvidos.Termos, CatalogoDosDadosCitadosDoVivo.De(resolvidos.Contexto.Dados.Values), Posicoes(command));
     }
 
     private static Result ConferirVinculoNovo(ProcessoSeletivo processo, TermosResolvidosNoCatalogo resolvidos) =>
@@ -135,5 +159,5 @@ public static class DefinirTermosDoFormularioCommandHandler
             VinculosDeDados.De([], resolvidos.Termos.SelectMany(static t => t.Condicoes).Select(static c => (c.Dado, c.Valor))));
 
     /// <summary>Os termos resolvidos contra o catálogo, o contexto que os conferiu e as recusas de toda a leitura.</summary>
-    private sealed record TermosResolvidosNoCatalogo(ContextoDoCatalogo Contexto, List<TermoExigidoFormulario> Termos, List<FieldError> Erros);
+    private sealed record TermosResolvidosNoCatalogo(ContextoDoCatalogo Contexto, List<TermoExigidoFormulario> Termos, IReadOnlyList<TermoDeclarado> Declarados, List<FieldError> Erros);
 }

@@ -30,6 +30,9 @@ public sealed class PosicoesEnviadas
     public static PosicoesEnviadas DasPaginasEnviadas(IReadOnlyList<string> paginas) =>
         new([], [], new Dictionary<string, IReadOnlyList<string>>(), paginas, []);
 
+    public static PosicoesEnviadas DosTermosEnviados(IReadOnlyList<string> termos) =>
+        new([], [], new Dictionary<string, IReadOnlyList<string>>(), [], termos);
+
     internal IReadOnlyList<string> Itens { get; }
     internal IReadOnlyList<string> Grupos { get; }
     internal IReadOnlyDictionary<string, IReadOnlyList<string>> SubitensPorGrupo { get; }
