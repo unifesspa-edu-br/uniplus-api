@@ -46,9 +46,10 @@ public sealed class AplicacaoDoModeloRecusasDaCopiaTests
         DadoColetadoInput recusado = Montar("QUILOMBOLA", 3).DoTipo("TIPO_INEXISTENTE").Construir();
         Result<AplicacaoDeModeloDto> resultado = await cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [item, recusado], grupos: [grupo]));
         resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
-            (ItemFormularioErrorCodes.TipoDeCampoInvalido, "modelo.itens[1].apresentacao.tipoDeCampo"),
-            (DadoColetadoErrorCodes.DadoDuplicado, "modelo.grupos[0]"), (DadoColetadoErrorCodes.DadoDuplicado, "modelo.grupos[0]"),
-            (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, null));
+            ("ItemFormulario.TipoDeCampoInvalido", "modelo.itens[1].apresentacao.tipoDeCampo"),
+            ("DadoColetado.DadoDuplicado", "modelo.grupos[0].codigo"),
+            ("DadoColetado.DadoDuplicado", "modelo.grupos[0].subitens[0].dadoCodigo"),
+            ("GrafoFormulario.CitaDadoNaoConhecido", null));
     }
 
     [Fact]

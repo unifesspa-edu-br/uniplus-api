@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using System.Text.Json;
 
 using Domain.Entities;
+using Domain.ProcessosSeletivos.Coleta;
 using Domain.ProcessosSeletivos.Edicao;
 using Domain.ProcessosSeletivos.Formularios;
 using Domain.ProcessosSeletivos.Referencias;
@@ -55,16 +56,21 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
         PlanoDaAplicacaoDoModelo plano = NovoPlano(conteudo, formulario, termos, copia, contexto);
         List<FieldError> aplicacao = [.. formulario.Recusas, .. copia.Recusas];
         IReadOnlySet<string> recusados = DadosRecusadosDaAplicacao.Obter(formulario, aplicacao, contexto);
-        RecusasDaCopiaDoModelo conferencia = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), plano.Copia, recusados);
+        ColetaEnviada enviada = new([.. formulario.Itens.Entradas.Select(i => ConversorDaColetaEnviada.ParaEnviado(i, null))],
+            [.. formulario.Grupos.Entradas.Select(ConversorDaColetaEnviada.ParaEnviado)], PosicoesEnviadas.Nenhuma);
+        RecusasDaCopiaDoModelo conferencia = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), plano.Copia, enviada, recusados);
         Result vinculo = ConferirVinculoNovo(contexto, formulario, copia);
-        FieldError[] recusas = [.. RecusasDaCopia(plano, aplicacao, conferencia), .. vinculo.Errors.Select(static e => PosicaoNoModelo.NoModelo(e))];
+        FieldError[] recusas = [.. RecusasDaCopia(plano, formulario, termos, aplicacao, conferencia), .. vinculo.Errors.Select(static e => PosicaoNoModelo.NoModelo(e))];
         return recusas.Length == 0 ? Result<PlanoDaAplicacaoDoModelo>.Success(plano) : Recusar(recusas);
     }
 
-    private static IReadOnlyList<FieldError> RecusasDaCopia(
-        PlanoDaAplicacaoDoModelo plano, IReadOnlyList<FieldError> aplicacao, RecusasDaCopiaDoModelo conferencia) =>
-        [.. aplicacao, .. conferencia.Erros.Select(plano.Indices.RecusaDoAgregado),
+    private static IReadOnlyList<FieldError> RecusasDaCopia(PlanoDaAplicacaoDoModelo plano, FormularioSelecionado formulario,
+        TermosSelecionados termos, IReadOnlyList<FieldError> aplicacao, RecusasDaCopiaDoModelo conferencia)
+    {
+        IndicesNoModelo entradas = new(formulario.Itens.IndicesNoModelo, formulario.Grupos.IndicesNoModelo, termos.IndicesNoModelo);
+        return [.. aplicacao, .. conferencia.Erros.Select(entradas.RecusaDoAgregado),
             .. conferencia.Citacoes.Select(plano.Indices.RecusaDoAgregado)];
+    }
 
     private static Result<PlanoDaAplicacaoDoModelo> Recusar(IReadOnlyList<FieldError> recusas) =>
         Result<PlanoDaAplicacaoDoModelo>.ValidationFailure([.. recusas.Distinct().OrderBy(OrdemDaRecusa)]);

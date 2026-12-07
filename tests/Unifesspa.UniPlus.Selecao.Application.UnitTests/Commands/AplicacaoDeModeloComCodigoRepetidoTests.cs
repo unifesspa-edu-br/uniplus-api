@@ -42,8 +42,9 @@ public sealed class AplicacaoDeModeloComCodigoRepetidoTests
         DadoColetadoInput item = ItemQueCita(Item("CERTIFICADO", 2), "QUILOMBOLA", "IGUAL", true);
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [item], grupos: [grupo]));
         resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal(
-            (DadoColetadoErrorCodes.DadoDuplicado, "modelo.grupos[0]"), (DadoColetadoErrorCodes.DadoDuplicado, "modelo.grupos[0]"),
-            (GrafoFormularioErrorCodes.CitaDadoNaoConhecido, null));
+            ("DadoColetado.DadoDuplicado", "modelo.grupos[0].codigo"),
+            ("DadoColetado.DadoDuplicado", "modelo.grupos[0].subitens[0].dadoCodigo"),
+            ("GrafoFormulario.CitaDadoNaoConhecido", null));
     }
 
     [Theory]
