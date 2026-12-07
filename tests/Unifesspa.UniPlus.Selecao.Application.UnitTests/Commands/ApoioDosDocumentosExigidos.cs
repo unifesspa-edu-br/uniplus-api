@@ -62,7 +62,7 @@ internal static class ApoioDosDocumentosExigidos
     internal static void DeclararOFormularioDaExigencia(ProcessoSeletivo processo, Guid faseId)
     {
         FormularioDeclarado formulario = new(CodigoDoFormulario.Criar(CodigoDoFormularioDaExigencia).Value!, faseId, Obrigatorio: false);
-        processo.DefinirFormulario(formulario, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas((FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)))).IsSuccess.Should().BeTrue();
+        processo.DefinirFormulario(formulario, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
     }
 
     internal static Task<Result> HandleAsync(Mocks mocks, DefinirDocumentosExigidosCommand command) =>

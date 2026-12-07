@@ -10,7 +10,7 @@ internal static class FormularioDoRecursoDeTeste
     internal static void Definir(ProcessoSeletivo processo, Guid faseId)
     {
         FormularioDeclarado declarado = new FormularioDeclarado(CodigoDoFormulario.Criar("RECURSO_RESULTADO").Value!, faseId, false);
-        Result resultado = processo.DefinirFormulario(declarado, "Recurso", FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas((FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa))));
+        Result resultado = processo.DefinirFormulario(declarado, "Recurso", FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
         if (resultado.IsFailure)
         {
             throw new InvalidOperationException(resultado.Error?.Message);

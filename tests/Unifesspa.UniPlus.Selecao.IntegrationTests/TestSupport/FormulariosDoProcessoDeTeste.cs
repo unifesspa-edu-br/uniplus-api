@@ -70,7 +70,7 @@ internal static class FormulariosDoProcessoDeTeste
     {
         ArgumentNullException.ThrowIfNull(processo);
 
-        Result definido = processo.DefinirFormulario(Declarado(codigo, faseId, obrigatorio), null, PaginasSemConjuntoBasico(), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas((PaginasSemConjuntoBasico())));
+        Result definido = processo.DefinirFormulario(Declarado(codigo, faseId, obrigatorio), null, PaginasSemConjuntoBasico(), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio);
         if (definido.IsFailure)
         {
             throw new InvalidOperationException($"O formulário {codigo} de teste não pôde ser definido: {definido.Error?.Message}");

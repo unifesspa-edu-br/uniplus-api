@@ -27,7 +27,7 @@ public sealed class GravacaoDiretaComDadoCalculadoTests
     {
         (ProcessoSeletivo processo, FaseCronograma habilitacao) = Cenario();
 
-        Result resultado = processo.DefinirFormulario(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Habilitacao, habilitacao.Id), null, PaginasComModalidade(), null, new(null, null), Catalogo(), Unifesspa.UniPlus.Testes.Compartilhado.FormularioDeTeste.PosicoesDasPaginas((PaginasComModalidade())));
+        Result resultado = processo.DefinirFormulario(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Habilitacao, habilitacao.Id), null, PaginasComModalidade(), null, new(null, null), Catalogo());
 
         resultado.IsSuccess.Should().BeTrue(string.Join("; ", resultado.Errors.Select(static e => $"{e.Error.Code}: {e.Error.Message}")));
     }
