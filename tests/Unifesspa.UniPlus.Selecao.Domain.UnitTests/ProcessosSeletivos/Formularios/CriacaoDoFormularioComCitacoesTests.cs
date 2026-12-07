@@ -82,6 +82,16 @@ public sealed class CriacaoDoFormularioComCitacoesTests
     }
 
     [Fact]
+    public void ConferirFormulario_OrdemRepetidaECitacaoInvalida_RecusaAmbas()
+    {
+        DadoColetado a = DadoColetadoDeTeste.Coletando("A", 0).Construir();
+        DadoColetado b = DadoColetadoDeTeste.Coletando("B", 0).Construir();
+        IReadOnlyList<FieldError> recusas = Conferir([a, b, Item("CAMPO", 2, "INTEGRACAO")]);
+        recusas.Select(static r => r.Error.Code).Should().Contain(GrafoFormularioErrorCodes.OrdemDuplicada)
+            .And.Contain(GrafoFormularioErrorCodes.CitaDadoDeIntegracao);
+    }
+
+    [Fact]
     public void ConferirFormulario_ItensRepetidos_InterrompeAConferenciaDasCitacoes()
     {
         IReadOnlyList<FieldError> recusas = Conferir([Item("A", 0, "INTEGRACAO"), Item("A", 1, "AUSENTE")]);

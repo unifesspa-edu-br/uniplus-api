@@ -31,6 +31,29 @@ public sealed class OrdemDasRecusasNaGravacaoDeItensTests
             DadoColetadoErrorCodes.DadoDuplicado, EstruturaFormularioErrorCodes.ItemForaDeSecao);
     }
 
+    [Fact]
+    public void DefinirDadosColetados_OrdemRepetidaECitacaoDeFasePosterior_RecusaAmbas()
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        Result resultado = processo.DefinirDadosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao),
+            [Item("A", 0), Item("B", 0), ItemQueCitaPosterior()], CasosDeCitacaoDosFormularios.Catalogo());
+        resultado.Errors.Select(static e => e.Error.Code).Should().Contain(GrafoFormularioErrorCodes.OrdemDuplicada)
+            .And.Contain(GrafoFormularioErrorCodes.CitaDadoPosterior);
+    }
+
+    [Fact]
+    public void DefinirDadosColetados_OrdemRepetidaAntesDeCodigoRepetido_RecusaOsDoisSemJulgarCitacao()
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
+        Result resultado = processo.DefinirDadosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao),
+            [Item("A", 0), Item("B", 0), Item("A", 2), ItemQueCitaPosterior()], CasosDeCitacaoDosFormularios.Catalogo());
+        resultado.Errors.Select(static e => e.Error.Code).Should().Contain([GrafoFormularioErrorCodes.DadoDuplicado, GrafoFormularioErrorCodes.OrdemDuplicada])
+            .And.NotContain(GrafoFormularioErrorCodes.CitaDadoPosterior);
+    }
+
+    private static DadoColetado ItemQueCitaPosterior() => DadoColetadoDeTeste.Coletando("CAMPO", 3)
+        .ExibidoQuando(ExibicaoDeTeste.Quando("POSTERIOR", Operador.Igual, true)).Construir();
+
     private static DadoColetado ItemComImpedimento() => DadoColetadoDeTeste.Coletando("A", 0).NaSecao("AUSENTE")
         .ComImpedimento(new Impedimento(ExibicaoDeTeste.Quando("A", Operador.Igual, true), "Não pode prosseguir."))
         .ExibidoQuando(ExibicaoDeTeste.Quando("INTEGRACAO", Operador.Igual, true)).Construir();
