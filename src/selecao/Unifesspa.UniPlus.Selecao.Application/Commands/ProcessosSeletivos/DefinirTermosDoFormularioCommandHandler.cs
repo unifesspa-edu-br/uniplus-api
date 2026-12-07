@@ -64,7 +64,7 @@ public static class DefinirTermosDoFormularioCommandHandler
 
         TermosResolvidosNoCatalogo resolvidos =
             await ResolverNoCatalogoAsync(termos, processo, dadoCandidatoReader, modalidadeReader, termoConsentimentoReader, cancellationToken).ConfigureAwait(false);
-        if (resolvidos.Erros.Count > 0)
+        if (resolvidos.Erros.Count > 0 || resolvidos.Vinculos.Count > 0)
         {
             return ConferirRecusas(command, processo, resolvidos);
         }
@@ -78,10 +78,15 @@ public static class DefinirTermosDoFormularioCommandHandler
         List<FieldError> recusas = [new FieldError(
             CampoDosTermos,
             new DomainError(TermoExigidoFormularioErrorCodes.EntradaMalformada, "A lista de termos é obrigatória; a lista vazia remove os termos."))];
-        Result<CodigoDoFormulario> codigo = RegrasDosFormularios.CodigoDoCaminho(codigoDoFormulario);
-        if (codigo.IsFailure || processo.FormularioDe(codigo.Value!) is null)
-            recusas.Add(new FieldError(null, RegrasDosFormularios.FormularioNaoEncontrado()));
+        recusas.AddRange(FormularioDoCaminho(codigoDoFormulario, processo).Errors);
         return Result.ValidationFailure(recusas);
+    }
+
+    private static Result<CodigoDoFormulario> FormularioDoCaminho(string codigoDoFormulario, ProcessoSeletivo processo)
+    {
+        Result<CodigoDoFormulario> codigo = RegrasDosFormularios.CodigoDoCaminho(codigoDoFormulario);
+        return codigo.IsFailure || processo.FormularioDe(codigo.Value!) is null
+            ? Result<CodigoDoFormulario>.Failure(RegrasDosFormularios.FormularioNaoEncontrado()) : codigo;
     }
 
     /// <summary>
@@ -104,23 +109,22 @@ public static class DefinirTermosDoFormularioCommandHandler
         (List<TermoExigidoFormulario> termos, List<FieldError> erros) =
             EscritaDosTermos.Resolver(lidos, contexto, versoes.ToDictionary(static v => v.VersaoId));
         IReadOnlyList<TermoDeclarado?> declarados = EscritaDosTermos.DeclaradosComLacunas(lidos);
-        return new TermosResolvidosNoCatalogo(contexto, termos, [.. declarados.OfType<TermoDeclarado>()], PosicoesEnviadas.DosTermosEnviados(declarados), erros);
+        IReadOnlyList<FieldError> vinculos = ConferenciaDeVinculoNovo.ConferirNosCampos(
+            contexto.Dados, ReferenciasVivas.Vinculos(processo.Declaracao()), lidos.VinculosPorTermo());
+        return new TermosResolvidosNoCatalogo(contexto, termos, [.. declarados.OfType<TermoDeclarado>()], PosicoesEnviadas.DosTermosEnviados(declarados), erros, vinculos);
     }
 
     private static Result ConferirRecusas(DefinirTermosDoFormularioCommand command, ProcessoSeletivo processo, TermosResolvidosNoCatalogo resolvidos)
     {
-        Result<CodigoDoFormulario> codigo = RegrasDosFormularios.CodigoDoCaminho(command.FormularioCodigo);
-        if (codigo.IsFailure) return Result.ValidationFailure([.. resolvidos.Erros, .. codigo.Errors]);
+        Result<CodigoDoFormulario> codigo = FormularioDoCaminho(command.FormularioCodigo, processo);
+        if (codigo.IsFailure) return Result.ValidationFailure([.. resolvidos.Erros, .. resolvidos.Vinculos, .. codigo.Errors]);
+        IReadOnlySet<string> dadosNaoJulgados = ResolucaoDosItensNoCatalogo.DadosRecusados([], [], [], [], resolvidos.Erros);
         Result conferencia = RegrasDosFormularios.ConferirTermos(processo.Declaracao(), codigo.Value!, resolvidos.Declarados,
-            CatalogoDosDadosCitadosDoVivo.De(resolvidos.Contexto.Dados.Values), resolvidos.Posicoes);
-        return Result.ValidationFailure([.. resolvidos.Erros, .. conferencia.Errors.Where(recusa =>
+            CatalogoDosDadosCitadosDoVivo.De(resolvidos.Contexto.Dados.Values), resolvidos.Posicoes, dadosNaoJulgados);
+        return Result.ValidationFailure([.. resolvidos.Erros, .. resolvidos.Vinculos, .. conferencia.Errors.Where(recusa =>
             recusa.Error.Code != TermoFormularioErrorCodes.CodigoDuplicado
-            && recusa.Error.Code != TermoFormularioErrorCodes.OrdemDuplicada
-            && !resolvidos.Erros.Any(erro => MesmoCampo(recusa, erro)))]);
+            && recusa.Error.Code != TermoFormularioErrorCodes.OrdemDuplicada)]);
     }
-
-    private static bool MesmoCampo(FieldError recusa, FieldError anterior) =>
-        recusa.Field is { } campo && anterior.Field is { } lido && campo.StartsWith(lido, StringComparison.Ordinal);
 
     private static async Task<Result> GravarAsync(
         DefinirTermosDoFormularioCommand command,
@@ -129,12 +133,6 @@ public static class DefinirTermosDoFormularioCommandHandler
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
-        Result vinculoNovo = ConferirVinculoNovo(processo, resolvidos);
-        if (vinculoNovo.IsFailure)
-        {
-            return vinculoNovo;
-        }
-
         Result definido = Definir(command, processo, resolvidos);
         if (definido.IsFailure)
         {
@@ -151,12 +149,6 @@ public static class DefinirTermosDoFormularioCommandHandler
         return codigo.IsFailure ? Result.Failure(codigo.Error!) : processo.DefinirTermosDoFormulario(codigo.Value!, resolvidos.Termos, CatalogoDosDadosCitadosDoVivo.De(resolvidos.Contexto.Dados.Values), resolvidos.Posicoes);
     }
 
-    private static Result ConferirVinculoNovo(ProcessoSeletivo processo, TermosResolvidosNoCatalogo resolvidos) =>
-        ConferenciaDeVinculoNovo.Conferir(
-            resolvidos.Contexto.Dados,
-            ReferenciasVivas.Vinculos(processo.Declaracao()),
-            VinculosDeDados.De([], resolvidos.Termos.SelectMany(static t => t.Condicoes).Select(static c => (c.Dado, c.Valor))));
-
     /// <summary>Os termos resolvidos contra o catálogo, o contexto que os conferiu e as recusas de toda a leitura.</summary>
-    private sealed record TermosResolvidosNoCatalogo(ContextoDoCatalogo Contexto, List<TermoExigidoFormulario> Termos, IReadOnlyList<TermoDeclarado> Declarados, PosicoesEnviadas Posicoes, List<FieldError> Erros);
+    private sealed record TermosResolvidosNoCatalogo(ContextoDoCatalogo Contexto, List<TermoExigidoFormulario> Termos, IReadOnlyList<TermoDeclarado> Declarados, PosicoesEnviadas Posicoes, List<FieldError> Erros, IReadOnlyList<FieldError> Vinculos);
 }
