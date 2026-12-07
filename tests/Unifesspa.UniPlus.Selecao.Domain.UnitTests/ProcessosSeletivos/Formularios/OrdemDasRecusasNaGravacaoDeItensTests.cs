@@ -42,13 +42,13 @@ public sealed class OrdemDasRecusasNaGravacaoDeItensTests
     }
 
     [Fact]
-    public void DefinirDadosColetados_OrdemRepetidaAntesDeCodigoRepetido_RecusaOsDoisSemJulgarCitacao()
+    public void DefinirDadosColetados_OrdemECodigoRepetidos_RecusaTambemCitacaoIndependente()
     {
         ProcessoSeletivo processo = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar().Processo;
         Result resultado = processo.DefinirDadosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao),
             [Item("A", 0), Item("B", 0), Item("A", 2), ItemQueCitaPosterior()], CasosDeCitacaoDosFormularios.Catalogo());
-        resultado.Errors.Select(static e => e.Error.Code).Should().Contain([GrafoFormularioErrorCodes.DadoDuplicado, GrafoFormularioErrorCodes.OrdemDuplicada])
-            .And.NotContain(GrafoFormularioErrorCodes.CitaDadoPosterior);
+        resultado.Errors.Select(static e => (e.Error.Code, e.Field)).Should().Equal((GrafoFormularioErrorCodes.OrdemDuplicada, null),
+            (GrafoFormularioErrorCodes.DadoDuplicado, null), (GrafoFormularioErrorCodes.CitaDadoPosterior, "itens[3].regras.exibicao[0][0].dado"));
     }
 
     private static DadoColetado ItemQueCitaPosterior() => DadoColetadoDeTeste.Coletando("CAMPO", 3)

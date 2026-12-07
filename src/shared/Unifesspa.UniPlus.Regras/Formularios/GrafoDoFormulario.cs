@@ -46,7 +46,8 @@ public static class GrafoDoFormulario
         IEnumerable<GrupoDoGrafo>? grupos = null)
     {
         ArgumentNullException.ThrowIfNull(itens);
-        Dictionary<string, int> posicoes = itens.ToDictionary(static i => i.DadoCodigo, static i => i.Ordem, StringComparer.Ordinal);
+        Dictionary<string, int> posicoes = itens.DistinctBy(static i => i.DadoCodigo, StringComparer.Ordinal)
+            .ToDictionary(static i => i.DadoCodigo, static i => i.Ordem, StringComparer.Ordinal);
         HashSet<string> camposDeMembros = new(StringComparer.Ordinal);
         foreach (GrupoDoGrafo grupo in grupos ?? [])
             foreach (ItemDoGrafo membro in grupo.Subitens.Where(m => !posicoes.ContainsKey(m.DadoCodigo)))
@@ -83,21 +84,21 @@ public static class GrafoDoFormulario
         grupos ??= [];
 
         UnicidadeDaColeta unicidade = new(conhecidosAntes, derivacoes);
-        DomainError? recusa = unicidade.Conferir(itens, grupos);
+        IReadOnlyList<FieldError> recusas = unicidade.Conferir(itens, grupos);
+        DomainError? recusa = recusas.Count > 0 ? recusas[0].Error : null;
         return recusa
             ?? CicloDasRegras(unicidade.Dados)
             ?? CitacoesDaColeta(itens, paginas, conhecidosAntes, derivacoes, grupos);
     }
 
     /// <summary>Confere os códigos e as ordens dos itens e grupos do formulário.</summary>
-    public static DomainError? ConferirUnicidade(IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo> grupos,
-        IReadOnlySet<string> conhecidosAntes, IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes) =>
-        new UnicidadeDaColeta(conhecidosAntes, derivacoes).Conferir(itens, grupos);
-
-    /// <summary>Confere apenas os códigos dos itens e grupos do formulário.</summary>
-    public static DomainError? ConferirCodigos(IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo> grupos,
-        IReadOnlySet<string> conhecidosAntes, IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes) =>
-        new UnicidadeDaColeta(conhecidosAntes, derivacoes).ConferirCodigos(itens, grupos);
+    public static IReadOnlyList<FieldError> ConferirUnicidade(IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo> grupos,
+        IReadOnlySet<string> conhecidosAntes, IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes)
+    {
+        ArgumentNullException.ThrowIfNull(itens);
+        ArgumentNullException.ThrowIfNull(grupos);
+        return new UnicidadeDaColeta(conhecidosAntes, derivacoes).Conferir(itens, grupos);
+    }
 
     private static DomainError? CicloDasRegras(IReadOnlyDictionary<string, ItemDoGrafo> dados)
     {

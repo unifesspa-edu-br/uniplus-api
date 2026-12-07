@@ -41,7 +41,7 @@ internal static class RegrasDoFormularioDaConfiguracao
             grupo,
             posicao,
             ordemNoGrupo)
-        { Identidade = $"o item '{campo.DadoCodigo}'" };
+        { Identidade = $"o item '{campo.DadoCodigo}'", CodigosNaColeta = grupo is null ? [campo.DadoCodigo] : [campo.DadoCodigo, grupo] };
 
     private static RegraDoFormulario DoGrupo(string caminho, GrupoColetado grupo) =>
         new(
@@ -49,7 +49,7 @@ internal static class RegrasDoFormularioDaConfiguracao
             [.. CitacaoDaRegra.DoPredicado(grupo.Exibicao, "exibicao"), .. CitacaoDaRegra.DoPredicado(grupo.Obrigatoriedade.Predicado, "obrigatoriedade.quando")],
             null,
             grupo.Ordem)
-        { Identidade = $"o grupo '{grupo.Codigo}'" };
+        { Identidade = $"o grupo '{grupo.Codigo}'", CodigosNaColeta = [grupo.Codigo] };
 
     private static IEnumerable<RegraDoFormulario> DosCamposDoGrupo(string caminho, GrupoColetado grupo) =>
         OrdemDaConfiguracao.CamposDoGrupo(grupo.Subitens)

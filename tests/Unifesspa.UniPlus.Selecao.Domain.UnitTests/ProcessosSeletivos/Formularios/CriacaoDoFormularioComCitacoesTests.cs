@@ -92,11 +92,11 @@ public sealed class CriacaoDoFormularioComCitacoesTests
     }
 
     [Fact]
-    public void ConferirFormulario_ItensRepetidos_InterrompeAConferenciaDasCitacoes()
+    public void ConferirFormulario_ItensRepetidos_ConfereCitacaoIndependente()
     {
-        IReadOnlyList<FieldError> recusas = Conferir([Item("A", 0, "INTEGRACAO"), Item("A", 1, "AUSENTE")]);
-        recusas.Should().Contain(r => r.Error.Code == GrafoFormularioErrorCodes.DadoDuplicado);
-        recusas.Should().NotContain(r => r.Error.Code == GrafoFormularioErrorCodes.CitaDadoDeIntegracao);
+        IReadOnlyList<FieldError> recusas = Conferir([Item("A", 0, "INTEGRACAO"), Item("A", 1, "AUSENTE"), Item("B", 2, "INTEGRACAO")]);
+        recusas.Select(static r => (r.Error.Code, r.Field)).Should().Equal(
+            (GrafoFormularioErrorCodes.DadoDuplicado, null), (GrafoFormularioErrorCodes.CitaDadoDeIntegracao, null));
     }
 
     [Fact]

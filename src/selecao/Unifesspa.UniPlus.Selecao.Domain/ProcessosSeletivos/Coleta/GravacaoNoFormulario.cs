@@ -21,6 +21,14 @@ internal sealed record GravacaoNoFormulario
     internal PosicoesEnviadas Posicoes { get; }
     internal IReadOnlySet<string> DadosNaoJulgados { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
+    internal IReadOnlySet<string> CodigosRepetidos { get; private init; } = new HashSet<string>(StringComparer.Ordinal);
+
+    internal GravacaoNoFormulario ComCodigosRepetidos(IReadOnlySet<string> codigos) => this with
+    {
+        CodigosRepetidos = codigos,
+        DadosNaoJulgados = new HashSet<string>(DadosNaoJulgados.Concat(codigos), StringComparer.Ordinal),
+    };
+
     internal static GravacaoNoFormulario DaCriacao(FormularioProcesso formulario, PosicoesEnviadas posicoes) =>
         new(formulario, formulario, MomentoDaConferencia.CriacaoDoFormulario, posicoes);
 

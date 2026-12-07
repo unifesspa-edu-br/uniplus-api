@@ -5,93 +5,44 @@ using Unifesspa.UniPlus.Kernel.Results;
 internal sealed class UnicidadeDaColeta(
     IReadOnlySet<string> conhecidosAntes, IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes)
 {
-    private bool _conferirOrdens = true;
     private readonly HashSet<int> _ordens = [];
     private readonly HashSet<string> _codigosDeGrupo = new(StringComparer.Ordinal);
+    private readonly List<FieldError> _recusas = [];
     internal Dictionary<string, ItemDoGrafo> Dados { get; } = new(StringComparer.Ordinal);
 
-    private DomainError? ConferirItens(IEnumerable<ItemDoGrafo> itens)
+    internal IReadOnlyList<FieldError> Conferir(IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo> grupos)
     {
-        foreach (ItemDoGrafo item in itens)
-        {
-            if (ConferirItem(item) is { } recusa)
-            {
-                return recusa;
-            }
-        }
-        return null;
+        foreach (ItemDoGrafo item in itens) ConferirItem(item);
+        foreach (GrupoDoGrafo grupo in grupos) ConferirGrupo(grupo);
+        return _recusas;
     }
 
-    private DomainError? ConferirItem(ItemDoGrafo item)
+    private void ConferirItem(ItemDoGrafo item)
     {
-        if (!Dados.TryAdd(item.DadoCodigo, item))
-        {
-            return DadoDuplicado(item.DadoCodigo);
-        }
-        return !_conferirOrdens || _ordens.Add(item.Ordem) ? null : OrdemDuplicada(item.Ordem);
+        if (!Dados.TryAdd(item.DadoCodigo, item)) RecusarCodigoRepetido(item.DadoCodigo);
+        if (!_ordens.Add(item.Ordem)) _recusas.Add(new(null, OrdemDuplicada(item.Ordem)));
     }
 
-    private DomainError? ConferirGrupos(IEnumerable<GrupoDoGrafo> grupos)
+    private void ConferirGrupo(GrupoDoGrafo grupo)
     {
-        foreach (GrupoDoGrafo grupo in grupos)
-        {
-            if (ConferirGrupo(grupo) is { } recusa)
-            {
-                return recusa;
-            }
-        }
-
-        return null;
-    }
-
-    private DomainError? ConferirGrupo(GrupoDoGrafo grupo)
-    {
+        bool novo = _codigosDeGrupo.Add(grupo.Codigo);
         if (Dados.ContainsKey(grupo.Codigo) || derivacoes.ContainsKey(grupo.Codigo)
-            || conhecidosAntes.Contains(grupo.Codigo) || !_codigosDeGrupo.Add(grupo.Codigo))
-        {
-            return DadoDuplicado(grupo.Codigo);
-        }
-
-        if (_conferirOrdens && !_ordens.Add(grupo.Ordem))
-        {
-            return OrdemDuplicada(grupo.Ordem);
-        }
-        return ConferirSubitens(grupo);
-    }
-
-    private DomainError? ConferirSubitens(GrupoDoGrafo grupo)
-    {
+            || conhecidosAntes.Contains(grupo.Codigo) || !novo) RecusarCodigoRepetido(grupo.Codigo);
+        if (!_ordens.Add(grupo.Ordem)) _recusas.Add(new(null, OrdemDuplicada(grupo.Ordem)));
         HashSet<int> ordens = [];
-        foreach (ItemDoGrafo subitem in grupo.Subitens)
-        {
-            if (ConferirSubitem(grupo, subitem, ordens) is { } recusa)
-            {
-                return recusa;
-            }
-        }
-
-        return null;
+        foreach (ItemDoGrafo subitem in grupo.Subitens) ConferirSubitem(grupo, subitem, ordens);
     }
 
-    private DomainError? ConferirSubitem(GrupoDoGrafo grupo, ItemDoGrafo subitem, HashSet<int> ordens)
+    private void ConferirSubitem(GrupoDoGrafo grupo, ItemDoGrafo subitem, HashSet<int> ordens)
     {
-        if (_codigosDeGrupo.Contains(subitem.DadoCodigo) || derivacoes.ContainsKey(subitem.DadoCodigo)
-            || !Dados.TryAdd(subitem.DadoCodigo, subitem))
-        {
-            return DadoDuplicado(subitem.DadoCodigo);
-        }
-        return !_conferirOrdens || ordens.Add(subitem.Ordem) ? null : new DomainError(GrafoFormularioErrorCodes.OrdemDuplicada,
-            $"A ordem {subitem.Ordem} é usada por mais de um campo do grupo '{grupo.Codigo}' — a ordem dentro do grupo precisa ser total.");
+        bool novo = Dados.TryAdd(subitem.DadoCodigo, subitem);
+        if (_codigosDeGrupo.Contains(subitem.DadoCodigo) || derivacoes.ContainsKey(subitem.DadoCodigo) || !novo)
+            RecusarCodigoRepetido(subitem.DadoCodigo);
+        if (!ordens.Add(subitem.Ordem)) _recusas.Add(new(null, new DomainError(GrafoFormularioErrorCodes.OrdemDuplicada,
+            $"A ordem {subitem.Ordem} é usada por mais de um campo do grupo '{grupo.Codigo}' — a ordem dentro do grupo precisa ser total.")));
     }
 
-    internal DomainError? Conferir(IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo> grupos) =>
-        ConferirItens(itens) ?? ConferirGrupos(grupos);
-
-    internal DomainError? ConferirCodigos(IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo> grupos)
-    {
-        _conferirOrdens = false;
-        return Conferir(itens, grupos);
-    }
+    private void RecusarCodigoRepetido(string codigo) => _recusas.Add(new(null, DadoDuplicado(codigo), Origem: codigo));
 
     private static DomainError DadoDuplicado(string codigo) =>
         new(GrafoFormularioErrorCodes.DadoDuplicado, $"O código '{codigo}' aparece mais de uma vez no formulário, entre dados e grupos.");
