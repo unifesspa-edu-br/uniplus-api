@@ -86,9 +86,22 @@ public static class ConferenciaDasRegrasDosFormularios
         }
 
         ConhecimentoDoDadoNoPonto noPonto = contexto.NoPonto(dado);
+        if ((noPonto == ConhecimentoDoDadoNoPonto.Conhecido || contexto.DoCiclo.Contains(dado))
+            && RecusaDoDerivadoDeMembro(contexto, regra, dado) is { } recusa) return recusa;
         return contexto.DoCiclo.Contains(dado) && noPonto == ConhecimentoDoDadoNoPonto.DependenciaDesconhecida
             ? null
             : RecusaDoConhecimento(contexto, regra, dado, noPonto) ?? RecusaDoGrupo(contexto, regra, dado) ?? RecusaDaVersaoPublicada(contexto, dado);
+    }
+
+    private static DomainError? RecusaDoDerivadoDeMembro(ContextoDaConferencia contexto, RegraDoFormulario regra, string dado)
+    {
+        string[] dependencias = [.. DerivadosDoSistema.DependenciasDoMembro(dado)];
+        if (dependencias.SequenceEqual([dado], StringComparer.Ordinal)) return null;
+        ItemDoGrafo? irmao = dependencias.Select(dependencia => IrmaoDoCampo(contexto.Coleta, regra, dependencia)).FirstOrDefault(static campo => campo is not null);
+        if (irmao is not null) return NaoRespondidoAntes(irmao, regra) ? DadoPosterior() : null;
+        return dependencias.Any(dependencia => contexto.Conhecimento.GrupoDoCampo(dependencia) is not null)
+            ? DadoNaoConhecido()
+            : null;
     }
 
     private static DomainError? RecusaDoConhecimento(ContextoDaConferencia contexto, RegraDoFormulario regra, string dado, ConhecimentoDoDadoNoPonto noPonto)
@@ -100,16 +113,21 @@ public static class ConferenciaDasRegrasDosFormularios
 
         return noPonto == ConhecimentoDoDadoNoPonto.Conhecido
             ? null
-            : new DomainError(GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "A regra cita dado que não é conhecido no formulário.");
+            : DadoNaoConhecido();
     }
+
+    private static DomainError DadoNaoConhecido() =>
+        new(GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "A regra cita dado que não é conhecido no formulário.");
 
     private static DomainError DadoPosterior() => new(GrafoFormularioErrorCodes.CitaDadoPosterior,
         "A regra cita dado que só é conhecido depois dela: numa fase posterior ou mais adiante no formulário.");
 
     private static bool EmOrdemPosterior(ContextoDaConferencia contexto, RegraDoFormulario regra, string dado) =>
         IrmaoDoCampo(contexto.Coleta, regra, dado) is { } irmao
-            ? irmao.Ordem >= regra.OrdemNoGrupo
+            ? NaoRespondidoAntes(irmao, regra)
             : contexto.Ordem.Conferir(dado, regra.Posicao) == RecusaDeCitacao.DadoPosterior;
+
+    private static bool NaoRespondidoAntes(ItemDoGrafo irmao, RegraDoFormulario regra) => irmao.Ordem >= regra.OrdemNoGrupo;
 
     private static ItemDoGrafo? IrmaoDoCampo(ColetaDoFormulario coleta, RegraDoFormulario regra, string dado) =>
         regra.GrupoProprio is null
