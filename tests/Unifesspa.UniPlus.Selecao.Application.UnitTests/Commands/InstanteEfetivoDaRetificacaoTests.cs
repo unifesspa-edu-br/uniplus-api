@@ -36,7 +36,7 @@ public sealed class InstanteEfetivoDaRetificacaoTests
         (Result resposta, IEnumerable<object> _) = await cenario.RetificarAsync();
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
-        await ConferirEmitidoNoInstanteAsync(cenario.Servicos, efetivo);
+        await ConferirEmitidoNoInstanteAsync(cenario.Servicos, cenario.Processo.Id, efetivo);
     }
 
     [Fact(DisplayName = "Retificar com o relógio atrás da vigência emite a versão seguinte no instante da anterior, e a mais nova prevalece pelo número")]
@@ -84,7 +84,7 @@ public sealed class InstanteEfetivoDaRetificacaoTests
     }
 
     private static async Task ConferirEmitidoNoInstanteAsync(
-        ServicosDoCongelamentoDeTeste servicos, DateTimeOffset efetivo)
+        ServicosDoCongelamentoDeTeste servicos, Guid processoId, DateTimeOffset efetivo)
     {
         await servicos.Repositorio.Received(1).AdicionarVersaoConfiguracaoAsync(
             Arg.Is<VersaoConfiguracao>(v => v.VigenteAPartirDe == efetivo), Arg.Any<CancellationToken>());
@@ -92,7 +92,11 @@ public sealed class InstanteEfetivoDaRetificacaoTests
             Arg.Is<AtoDoProcesso>(a => a.PublicadoEm == efetivo), Arg.Any<CancellationToken>());
         await servicos.Registro.Received(1).RegistrarAsync(
             Arg.Is<AtoNormativoPublicado>(a => a.PublicadoEm == efetivo), Arg.Any<CancellationToken>());
-        await servicos.Certames.Received(1).AdicionarAsync(
-            Arg.Is<CertameDivulgado>(c => c.DivulgadoEm == efetivo), Arg.Any<CancellationToken>());
+        CertameDivulgado? divulgado = await servicos.Certames.ObterParaMutacaoAsync(
+            processoId, CancellationToken.None);
+        // A divulgação semeada é a da versão 1: o número confere que a retificação a avançou, e não que o
+        // instante coincidiu com o da divulgação anterior.
+        divulgado!.NumeroVersao.Should().Be(2);
+        divulgado.DivulgadoEm.Should().Be(efetivo);
     }
 }

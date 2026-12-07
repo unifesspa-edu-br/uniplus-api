@@ -22,7 +22,9 @@ public sealed record AtoDivulgado(
     Guid AtoId,
     int? NumeroVersao,
     string? UrlDownload,
-    IReadOnlyList<DocumentoDivulgado>? Documentos = null)
+    IReadOnlyList<DocumentoDivulgado>? Documentos = null,
+    CorrecaoDoAto? CorrigidaPor = null,
+    SubstituicaoDoAto? SubstituidaPor = null)
 {
     /// <summary>A entrada do ato recém-divulgado, ainda sem cópia no acervo.</summary>
     public static AtoDivulgado SemEndereco(Guid atoId, int? numeroVersao) => new(atoId, numeroVersao, null);

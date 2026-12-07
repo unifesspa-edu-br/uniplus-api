@@ -61,6 +61,8 @@ public sealed class CenarioDaPublicacaoDoAtoAvulso
             .Returns(new HashSet<Guid>());
     }
 
+    private CertameDivulgado _divulgado = null!;
+
     public Guid ProcessoId { get; } = Guid.CreateVersion7();
     public Guid VersaoDivulgadaAtoId { get; } = Guid.CreateVersion7();
 
@@ -138,6 +140,7 @@ public sealed class CenarioDaPublicacaoDoAtoAvulso
     public Guid AtoCorrigivel()
     {
         Guid ato = AtoPublicadoDoProcesso(ProcessoId);
+        _divulgado.AbrirEntradaDoAto(CertameDivulgadoDeTeste.Ato(ato, null));
         Atos.ListarCadeiaDeCorrecaoAsync(ato, Arg.Any<CancellationToken>()).Returns([ato]);
         return ato;
     }
@@ -151,12 +154,11 @@ public sealed class CenarioDaPublicacaoDoAtoAvulso
     public void SemPaginaPublica() =>
         Divulgados.ObterParaMutacaoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns((CertameDivulgado?)null);
 
-    private void ConfigurarDivulgacao() =>
-        Divulgados.ObterParaMutacaoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(
-            CertameDivulgado.Criar(
-                ProcessoId, 1, VersaoDivulgadaAtoId, new string('a', 64), "1",
-                new FacetasDoCertameDivulgado("psm-medicina-2027", "PSM Medicina 2027", "001/2026", [], Agora.AddDays(-1), Agora.AddDays(20)),
-                """{"nome":"documento"}""", Agora));
+    private void ConfigurarDivulgacao()
+    {
+        _divulgado = CertameDivulgado.Criar(ProcessoId, new(1, VersaoDivulgadaAtoId, new string('a', 64), "1", """{"nome":"documento"}""", Agora), new FacetasDoCertameDivulgado("psm-medicina-2027", "PSM Medicina 2027", "001/2026", [], Agora.AddDays(-1), Agora.AddDays(20)));
+        Divulgados.ObterParaMutacaoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_divulgado);
+    }
 
     public static DocumentoAPublicar Documento(FinalidadeDoDocumento finalidade, string tipoDeMidia, string nome, char hash)
     {

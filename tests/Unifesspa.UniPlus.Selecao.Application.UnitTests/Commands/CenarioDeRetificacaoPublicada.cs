@@ -172,6 +172,7 @@ internal sealed class CenarioDeRetificacaoPublicada
 
     private void Configurar(SituacaoDoDadoCitado dado)
     {
+        _handlers.Servicos.Certames.ObterParaMutacaoAsync(Processo.Id, Arg.Any<CancellationToken>()).Returns(CertameDivulgadoDeTeste.DaVersao(_versao));
         _handlers.Repositorio.ObterVersaoAtualAsync(Processo.Id, Arg.Any<CancellationToken>()).Returns(_versao);
         _handlers.Repositorio.ObterVersoesAsync(Processo.Id, Arg.Any<CancellationToken>()).Returns([_versao]);
         ConfigurarCodecs(dado.Reidratavel);

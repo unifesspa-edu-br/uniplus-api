@@ -19,7 +19,7 @@ public sealed class CertameDivulgadoTests
         CertameDivulgado divulgado = Novo();
         Guid ato = Guid.CreateVersion7();
 
-        divulgado.AbrirEntradaDoAto(ato, 1);
+        divulgado.AbrirEntradaDoAto(new(ato, 1, "Ato", null, null, null));
 
         divulgado.AtosDivulgados.Should().Equal(AtoDivulgado.SemEndereco(ato, 1));
         divulgado.AtosDivulgados[0].UrlDownload.Should().BeNull();
@@ -31,9 +31,9 @@ public sealed class CertameDivulgadoTests
     {
         CertameDivulgado divulgado = Novo();
         Guid ato = Guid.CreateVersion7();
-        divulgado.AbrirEntradaDoAto(ato, 1);
+        divulgado.AbrirEntradaDoAto(new(ato, 1, "Ato", null, null, null));
 
-        Action repetir = () => divulgado.AbrirEntradaDoAto(ato, 1);
+        Action repetir = () => divulgado.AbrirEntradaDoAto(new(ato, 1, "Ato", null, null, null));
 
         repetir.Should().Throw<InvalidOperationException>();
     }
@@ -67,7 +67,7 @@ public sealed class CertameDivulgadoTests
     {
         CertameDivulgado divulgado = Novo();
         Guid ato = Guid.CreateVersion7();
-        divulgado.AbrirEntradaDoAto(ato, 1);
+        divulgado.AbrirEntradaDoAto(new(ato, 1, "Ato", null, null, null));
         divulgado.RegistrarEnderecos(ato, "https://acervo.teste/a.pdf", []);
 
         bool mudou = divulgado.RegistrarEnderecos(ato, "https://acervo.teste/outro.pdf", []);
@@ -93,7 +93,7 @@ public sealed class CertameDivulgadoTests
         Guid ato = Guid.CreateVersion7();
         DateTimeOffset depois = Agora.AddDays(1);
 
-        divulgado.Avancar(2, ato, new string('c', 64), "9", Facetas, "{\"v\":2}", depois);
+        divulgado.Avancar(new(2, ato, new string('c', 64), "9", "{\"v\":2}", depois), Facetas);
 
         divulgado.NumeroVersao.Should().Be(2);
         divulgado.AtoCriadorId.Should().Be(ato);
@@ -108,7 +108,7 @@ public sealed class CertameDivulgadoTests
     {
         CertameDivulgado divulgado = Novo();
 
-        Action avancar = () => divulgado.Avancar(numeroVersao, Guid.CreateVersion7(), new string('c', 64), "9", Facetas, "{}", Agora);
+        Action avancar = () => divulgado.Avancar(new(numeroVersao, Guid.CreateVersion7(), new string('c', 64), "9", "{}", Agora), Facetas);
 
         avancar.Should().Throw<InvalidOperationException>();
     }
@@ -118,19 +118,11 @@ public sealed class CertameDivulgadoTests
         CertameDivulgado divulgado = Novo();
         Guid abertura = Guid.CreateVersion7();
         Guid retificacao = Guid.CreateVersion7();
-        divulgado.AbrirEntradaDoAto(abertura, 1);
-        divulgado.AbrirEntradaDoAto(retificacao, 2);
+        divulgado.AbrirEntradaDoAto(new(abertura, 1, "Ato", null, null, null));
+        divulgado.AbrirEntradaDoAto(new(retificacao, 2, "Ato", null, null, null));
 
         return (divulgado, abertura, retificacao);
     }
 
-    private static CertameDivulgado Novo() => CertameDivulgado.Criar(
-        Guid.CreateVersion7(),
-        numeroVersao: 1,
-        Guid.CreateVersion7(),
-        new string('a', 64),
-        "7",
-        Facetas,
-        "{}",
-        Agora);
+    private static CertameDivulgado Novo() => CertameDivulgado.Criar(Guid.CreateVersion7(), new(1, Guid.CreateVersion7(), new string('a', 64), "7", "{}", Agora), Facetas);
 }

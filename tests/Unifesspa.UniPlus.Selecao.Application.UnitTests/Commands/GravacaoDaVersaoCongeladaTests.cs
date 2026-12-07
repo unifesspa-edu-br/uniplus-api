@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.CenarioDeRecusaNoCongelamento;
@@ -99,7 +100,10 @@ public sealed class GravacaoDaVersaoCongeladaTests
     public async Task Retificacao_OAtoGravadoEmendaOAnterior()
     {
         Preparo preparo = await Preparo.NovoAsync();
-        var retificacao = new RetificacaoDoEdital(Guid.CreateVersion7(), "Correção do prazo", []);
+        var retificacao = new RetificacaoDoEdital(preparo.Versao.AtoCriadorId, "Correção do prazo", []);
+        CertameDivulgado divulgado = CertameDivulgadoDeTeste.DaVersao(preparo.Versao);
+        preparo.PrepararVersaoSucessora();
+        preparo.Servicos.Certames.ObterParaMutacaoAsync(preparo.Processo.Id, Arg.Any<CancellationToken>()).Returns(divulgado);
 
         await preparo.GravarAsync(retificacao);
 
@@ -209,7 +213,7 @@ public sealed class GravacaoDaVersaoCongeladaTests
 
         public ProcessoSeletivo Processo { get; }
 
-        public VersaoConfiguracao Versao { get; }
+        public VersaoConfiguracao Versao { get; private set; }
 
         public AtoEDocumentoConferidos Conferidos { get; }
 
@@ -223,6 +227,10 @@ public sealed class GravacaoDaVersaoCongeladaTests
 
             return new Preparo(servicos, processo, versao, conferidos.Value);
         }
+
+        public void PrepararVersaoSucessora() => Versao = VersaoConfiguracao.Suceder(
+            Versao, new DocumentoCongelado(Versao.ConfiguracaoCongeladaCanonica, Versao.SchemaVersion, Versao.AlgoritmoHash, Versao.AtoCriadorHash),
+            Guid.CreateVersion7(), Versao.AtorUsuarioContaId, Versao.VigenteAPartirDe);
 
         public void FalharNoFlushCom(Exception falha) =>
             Servicos.UnitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(falha);

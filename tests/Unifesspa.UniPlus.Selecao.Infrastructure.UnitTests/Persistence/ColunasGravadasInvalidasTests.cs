@@ -78,6 +78,30 @@ public sealed class ColunasGravadasInvalidasTests
         lido.Should().BeAssignableTo<IReadOnlyList<FormatoPermitidoEntry>>().Which.Should().HaveCount(2);
     }
 
+    [Fact]
+    public void Leitura_AtosGravadosSemRelacoes_LeCamposComoNulos()
+    {
+        object? lido = Conversor(typeof(CertameDivulgado), nameof(CertameDivulgado.AtosDivulgados))
+            .ConvertFromProvider("""[{"AtoId":"00000000-0000-0000-0000-000000000001","NumeroVersao":1,"UrlDownload":null}]""");
+        IReadOnlyList<AtoDivulgado> atos = lido.Should().BeAssignableTo<IReadOnlyList<AtoDivulgado>>().Which;
+        atos.Should().ContainSingle();
+        AtoDivulgado ato = atos[0];
+        ato.CorrigidaPor.Should().BeNull();
+        ato.SubstituidaPor.Should().BeNull();
+    }
+
+    [Fact]
+    public void Gravacao_AtosComRelacoes_PreservaDadosNaLeitura()
+    {
+        ValueConverter conversor = Conversor(typeof(CertameDivulgado), nameof(CertameDivulgado.AtosDivulgados));
+        AtoDivulgado ato = new(Guid.NewGuid(), 1, null, null,
+            new(Guid.NewGuid(), "Retificação", "1", NaturezaDaCorrecao.Retificacao), new(Guid.NewGuid(), "Resultado", "2"));
+        object? gravado = conversor.ConvertToProvider(new List<AtoDivulgado> { ato });
+        gravado.Should().BeOfType<string>().Which.Should().Contain("RETIFICACAO");
+        object? lido = conversor.ConvertFromProvider(gravado);
+        lido.Should().BeAssignableTo<IReadOnlyList<AtoDivulgado>>().Which.Should().Equal(ato);
+    }
+
     private static ValueConverter Conversor(Type entidade, string propriedade) =>
         ModeloDaSelecao.Propriedade(entidade, propriedade).GetValueConverter()!;
 }

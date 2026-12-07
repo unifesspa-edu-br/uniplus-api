@@ -249,6 +249,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
     public ServicosDoCongelamentoDeTeste ComVersaoVigente(ProcessoSeletivo processo, VersaoConfiguracao versaoVigente)
     {
         ArgumentNullException.ThrowIfNull(processo);
+        Certames.ObterParaMutacaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(CertameDivulgadoDeTeste.DaVersao(versaoVigente));
         Repositorio.ObterVersaoAtualAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(versaoVigente);
 
         return this;

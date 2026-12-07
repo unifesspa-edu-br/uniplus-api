@@ -171,15 +171,7 @@ public sealed class FiltroDosCertamesPublicadosPersistenciaTests : IClassFixture
 
     private static CertameDivulgado Divulgado(
         DateTimeOffset inscricoesDe, DateTimeOffset inscricoesAte, string versaoProjecao = VersaoServida) =>
-        CertameDivulgado.Criar(
-            Guid.CreateVersion7(),
-            numeroVersao: 1,
-            Guid.CreateVersion7(),
-            new string('a', 64),
-            versaoProjecao,
-            new FacetasDoCertameDivulgado(IdentificadoresDeTeste.Novo().Valor, "Certame de filtro", "001/2026", ["AC"], inscricoesDe, inscricoesAte),
-            """{"nome":"Certame de filtro"}""",
-            Agora);
+        CertameDivulgado.Criar(Guid.CreateVersion7(), new(1, Guid.CreateVersion7(), new string('a', 64), versaoProjecao, """{"nome":"Certame de filtro"}""", Agora), new FacetasDoCertameDivulgado(IdentificadoresDeTeste.Novo().Valor, "Certame de filtro", "001/2026", ["AC"], inscricoesDe, inscricoesAte));
     private static ConsultaDosCertamesPublicados Consulta(
         DateTimeOffset instante, FiltroDosCertamesPublicados filtro, IReadOnlyList<SortField> ordenacao, bool contadores) =>
         new(instante, filtro, ordenacao, contadores, VersaoServida);

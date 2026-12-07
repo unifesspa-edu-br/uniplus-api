@@ -50,21 +50,13 @@ public sealed class PlanoDeExecucaoDaVitrineTests : IClassFixture<ProcessoSeleti
         await context.Database.ExecuteSqlRawAsync("ANALYZE selecao.certames_divulgados");
     }
 
-    private static CertameDivulgado DivulgadoDaAmostra(int indice) => CertameDivulgado.Criar(
-        Guid.CreateVersion7(),
-        numeroVersao: 1,
-        Guid.CreateVersion7(),
-        new string('a', 64),
-        versaoProjecao: "1",
-        new FacetasDoCertameDivulgado(
+    private static CertameDivulgado DivulgadoDaAmostra(int indice) => CertameDivulgado.Criar(Guid.CreateVersion7(), new(1, Guid.CreateVersion7(), new string('a', 64), "1", """{"nome":"documento"}""", Agora), new FacetasDoCertameDivulgado(
             string.Create(CultureInfo.InvariantCulture, $"certame-{indice:D5}"),
             string.Create(CultureInfo.InvariantCulture, $"Certame {indice:D5}"),
             string.Create(CultureInfo.InvariantCulture, $"{indice:D5}/2026"),
             ModalidadesDe(indice),
             Agora.AddDays(-60),
-            Agora.AddDays((indice % 400) - 200)),
-        """{"nome":"documento"}""",
-        Agora);
+            Agora.AddDays((indice % 400) - 200)));
 
     public Task DisposeAsync() => Task.CompletedTask;
 

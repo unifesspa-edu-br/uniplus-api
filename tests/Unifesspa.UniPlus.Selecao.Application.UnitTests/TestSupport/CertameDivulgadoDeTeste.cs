@@ -17,13 +17,24 @@ internal static class CertameDivulgadoDeTeste
 {
     internal static readonly DateTimeOffset Agora = new(2026, 3, 10, 12, 0, 0, TimeSpan.Zero);
 
+    internal static CertameDivulgado DaVersao(VersaoConfiguracao versao)
+    {
+        CertameDivulgado divulgado = CertameDivulgado.Criar(
+            versao.ProcessoSeletivoId, new(versao.NumeroVersao, versao.AtoCriadorId, versao.HashConfiguracao, "1", "{}", versao.VigenteAPartirDe),
+            new FacetasDoCertameDivulgado("processo-teste", "Processo de teste", "001/2026", [], Agora, Agora.AddDays(30)));
+        divulgado.AbrirEntradaDoAto(Ato(versao.AtoCriadorId, versao.NumeroVersao));
+        return divulgado;
+    }
+
+    internal static AtoADivulgar Ato(Guid atoId, int? numeroVersao) => new(atoId, numeroVersao, "Ato", null, null, null);
+
     /// <summary>Registra a entrada do ato como a divulgação a grava: pendente, e com endereço se a cópia já ocorreu.</summary>
     internal static void Registrar(CertameDivulgado divulgado, AtoDivulgado edital)
     {
         ArgumentNullException.ThrowIfNull(divulgado);
         ArgumentNullException.ThrowIfNull(edital);
 
-        divulgado.AbrirEntradaDoAto(edital.AtoId, edital.NumeroVersao);
+        divulgado.AbrirEntradaDoAto(Ato(edital.AtoId, edital.NumeroVersao));
         if (edital.UrlDownload is not null)
         {
             divulgado.RegistrarEnderecos(edital.AtoId, edital.UrlDownload, edital.Documentos ?? []);
@@ -35,21 +46,13 @@ internal static class CertameDivulgadoDeTeste
         CertamePublicadoDto projecao,
         DateTimeOffset? inscricoesDe = null,
         DateTimeOffset? inscricoesAte = null) =>
-        CertameDivulgado.Criar(
-            processoId,
-            numeroVersao: 1,
-            projecao.AtoCriadorId,
-            new string('a', 64),
-            ProjecaoDoCertamePublicado.Versao,
-            new FacetasDoCertameDivulgado(
+        CertameDivulgado.Criar(processoId, new(1, projecao.AtoCriadorId, new string('a', 64), ProjecaoDoCertamePublicado.Versao, JsonSerializer.Serialize(projecao, ProjecaoDoCertamePublicado.OpcoesDoDocumento), Agora), new FacetasDoCertameDivulgado(
                 projecao.IdentificadorLegivel,
                 projecao.Nome,
                 projecao.Periodo.Numero,
                 projecao.ModalidadesOfertadas,
                 inscricoesDe ?? Agora.AddDays(-1),
-                inscricoesAte ?? Agora.AddDays(20)),
-            JsonSerializer.Serialize(projecao, ProjecaoDoCertamePublicado.OpcoesDoDocumento),
-            Agora);
+                inscricoesAte ?? Agora.AddDays(20)));
 
     internal static CertamePublicadoDto Projecao(Guid processoId) => new(
         processoId, IdentificadoresDeTeste.Novo().Valor, Guid.CreateVersion7(), "SISU 2026.1", ProjecaoDoCertamePublicado.Versao, new string('a', 64),

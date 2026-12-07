@@ -167,12 +167,9 @@ internal static class PublicacaoDoProcessoDeTeste
     private static async Task DivulgarAsync(UniPlusDbContext db, ProcessoSeletivo processo, VersaoConfiguracao versao, DadosEdital dados, string hash64, TimeProvider? relogio)
     {
         await new CertameDivulgadoRepository(db).AdicionarAsync(
-            CertameDivulgado.Criar(
-                processo.Id, versao.NumeroVersao, versao.AtoCriadorId, hash64, versaoProjecao: "1",
-                new FacetasDoCertameDivulgado(
+            CertameDivulgado.Criar(processo.Id, new(versao.NumeroVersao, versao.AtoCriadorId, hash64, "1", """{"nome":"documento"}""", relogio?.GetUtcNow() ?? InstantePadrao), new FacetasDoCertameDivulgado(
                     processo.Identidade.IdentificadorLegivel!.Value.Valor, processo.Identidade.Nome!, dados.Numero, ["AC"],
-                    dados.PeriodoInscricaoInicio, dados.PeriodoInscricaoFim),
-                """{"nome":"documento"}""", relogio?.GetUtcNow() ?? InstantePadrao),
+                    dados.PeriodoInscricaoInicio, dados.PeriodoInscricaoFim)),
             CancellationToken.None);
     }
 
@@ -192,11 +189,8 @@ internal static class PublicacaoDoProcessoDeTeste
     private static async Task DivulgarAsync(UniPlusDbContext db, Guid processoId, VersaoConfiguracao versao)
     {
         CertameDivulgado divulgado = (await new CertameDivulgadoRepository(db).ObterParaMutacaoAsync(processoId, CancellationToken.None))!;
-        divulgado.Avancar(
-            versao.NumeroVersao, versao.AtoCriadorId, new string('4', 64), "1",
-            new FacetasDoCertameDivulgado(
-                divulgado.IdentificadorLegivel, divulgado.Nome, divulgado.Numero, ["AC"], divulgado.InscricoesDe, divulgado.InscricoesAte),
-            """{"nome":"documento"}""", InstantePadrao);
+        divulgado.Avancar(new(versao.NumeroVersao, versao.AtoCriadorId, new string('4', 64), "1", """{"nome":"documento"}""", InstantePadrao), new FacetasDoCertameDivulgado(
+                divulgado.IdentificadorLegivel, divulgado.Nome, divulgado.Numero, ["AC"], divulgado.InscricoesDe, divulgado.InscricoesAte));
         await db.SaveChangesAsync();
     }
 

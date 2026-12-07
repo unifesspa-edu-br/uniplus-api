@@ -74,7 +74,7 @@ public sealed class PublicacaoDoAtoDoProcesso(
             return aceito;
         }
 
-        ato.Processo.Divulgado.AbrirEntradaDoAto(atoDoProcesso.Id, numeroVersao: null);
+        ato.Processo.Divulgado.AbrirEntradaDoAto(atoDoProcesso.ParaDivulgar(null));
         return await SalvarAsync(atoDoProcesso, cancellationToken).ConfigureAwait(false);
     }
 

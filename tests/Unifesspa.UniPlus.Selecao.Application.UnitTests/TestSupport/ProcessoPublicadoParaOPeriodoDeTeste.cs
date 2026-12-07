@@ -60,10 +60,7 @@ internal sealed class ProcessoPublicadoParaOPeriodoDeTeste
         return (certames, repositorioDeProcessos, codecs);
     }
 
-    private CertameDivulgado Certame() => CertameDivulgado.Criar(
-        ProcessoId, numeroVersao: 1, AtoCriadorId, new string('a', 64), versaoProjecao: "1",
-        new FacetasDoCertameDivulgado("certame-do-periodo", "Certame do período", "001/2026", ["AC"], InicioDoPeriodo, FimDoPeriodo),
-        """{"nome":"documento"}""", InicioDoPeriodo);
+    private CertameDivulgado Certame() => CertameDivulgado.Criar(ProcessoId, new(1, AtoCriadorId, new string('a', 64), "1", """{"nome":"documento"}""", InicioDoPeriodo), new FacetasDoCertameDivulgado("certame-do-periodo", "Certame do período", "001/2026", ["AC"], InicioDoPeriodo, FimDoPeriodo));
 
     private EnvelopeReidratado Envelope()
     {
