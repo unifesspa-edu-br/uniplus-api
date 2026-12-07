@@ -42,7 +42,7 @@ public sealed class CriacaoDoFormularioComCitacoesTests
     public void ConferirFormulario_ItemEnviadoComBasicoAcrescentado_ApontaIndiceDoPedido()
     {
         FormularioDeclarado declarado = new(CodigoDoFormulario.Criar("NOVO").Value!, null, true);
-        PosicoesEnviadas posicoes = PosicoesEnviadas.DosItensEnviados([("CAMPO", 1)], [], []);
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DasOcorrencias([new("CAMPO", 1, 0)], [], []);
         IReadOnlyList<FieldError> recusas = RegrasDosFormularios.ConferirFormulario(ConfiguracaoDeclaradaDeTeste.Vazia(), declarado, null,
             FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), CasosDeCitacaoDosFormularios.Catalogo(),
             posicoes, [ItemSemCitacao("BASICO"), Item("CAMPO", 1, "INTEGRACAO")]);

@@ -119,7 +119,7 @@ public static class DefinirFormularioCommandHandler
 
     private static List<DadoColetado> ResolverItensDaCriacao(ItensLidos lidos, ContextoDoCatalogo contexto, List<FieldError> erros)
     {
-        (List<DadoColetado> basicos, List<FieldError> errosDosBasicos) = EscritaDosItens.Resolver(lidos, contexto);
+        (List<DadoColetado> basicos, List<FieldError> errosDosBasicos, _) = EscritaDosItens.Resolver(lidos, contexto);
         erros.AddRange(errosDosBasicos);
         return basicos;
     }

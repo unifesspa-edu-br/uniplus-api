@@ -34,7 +34,7 @@ internal static class ColetaDeTeste
                 .. coleta.Itens.Select((item, posicao) => Regra($"itens[{posicao}]", item.DadosCitados, item.Ordem)),
                 .. coleta.Grupos.Select((grupo, posicao) => Regra($"grupos[{posicao}]", grupo.DadosCitados, grupo.Ordem)),
                 .. coleta.Grupos.SelectMany((grupo, posicao) => grupo.Subitens.Select((campo, indice) =>
-                    Regra($"grupos[{posicao}].subitens[{indice}]", campo.DadosCitados, grupo.Ordem, grupo.Codigo, campo.Ordem))),
+                    Regra($"grupos[{posicao}].subitens[{indice}]", campo.DadosCitados, grupo.Ordem, grupo.Codigo, campo.Ordem) with { IndiceDoGrupo = posicao })),
                 .. coleta.Secoes.Select((pagina, posicao) => Regra(
                     $"paginas[{posicao}]", pagina.DadosCitados, GrafoDoFormulario.PosicaoDaPagina(pagina, coleta.Secoes, coleta.Itens, coleta.Grupos))),
                 .. coleta.Termos.Select((termo, posicao) => Regra($"termos[{posicao}]", termo.DadosCitados, DependenciasDoFormulario.PosicaoDosTermos)),

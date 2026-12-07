@@ -6,11 +6,13 @@ using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
+public sealed record OcorrenciaEnviada(string Codigo, int? Ordem, int Indice);
+
 public sealed record PosicoesEnviadas
 {
     internal PosicoesEnviadas(
-        IReadOnlyList<(string Codigo, int? Ordem)> itens, IReadOnlyList<(string Codigo, int? Ordem)> grupos,
-        IReadOnlyList<IReadOnlyList<(string Codigo, int? Ordem)>> subitensPorPosicao,
+        IReadOnlyList<OcorrenciaEnviada> itens, IReadOnlyList<OcorrenciaEnviada> grupos,
+        IReadOnlyList<IReadOnlyList<OcorrenciaEnviada>> subitensPorPosicao,
         IReadOnlyList<string> paginas, IReadOnlyList<int> termos)
     {
         ArgumentNullException.ThrowIfNull(itens);
@@ -20,15 +22,15 @@ public sealed record PosicoesEnviadas
         ArgumentNullException.ThrowIfNull(termos);
         Itens = Array.AsReadOnly(itens.ToArray());
         Grupos = Array.AsReadOnly(grupos.ToArray());
-        SubitensPorPosicao = Array.AsReadOnly(subitensPorPosicao.Select(static itens => (IReadOnlyList<(string Codigo, int? Ordem)>)Array.AsReadOnly(itens.ToArray())).ToArray());
+        SubitensPorPosicao = Array.AsReadOnly(subitensPorPosicao.Select(static campos => (IReadOnlyList<OcorrenciaEnviada>)Array.AsReadOnly(campos.ToArray())).ToArray());
         Paginas = Array.AsReadOnly(paginas.ToArray());
         Termos = Array.AsReadOnly(termos.ToArray());
     }
 
-    internal static PosicoesEnviadas Nenhuma => new([], [], [], [], []);
+    public static PosicoesEnviadas DasOcorrencias(IReadOnlyList<OcorrenciaEnviada> itens, IReadOnlyList<OcorrenciaEnviada> grupos,
+        IReadOnlyList<IReadOnlyList<OcorrenciaEnviada>> campos) => new(itens, grupos, campos, [], []);
 
-    public static PosicoesEnviadas DosItensEnviados(IReadOnlyList<(string Codigo, int? Ordem)> dados, IReadOnlyList<(string Codigo, int? Ordem)> grupos,
-        IReadOnlyList<IReadOnlyList<(string Codigo, int? Ordem)>> subitensPorPosicao) => new(dados, grupos, subitensPorPosicao, [], []);
+    internal static PosicoesEnviadas Nenhuma => new([], [], [], [], []);
 
     public static PosicoesEnviadas DasPaginasEnviadas(IReadOnlyList<string> paginas) =>
         new([], [], [], paginas, []);
@@ -37,9 +39,9 @@ public sealed record PosicoesEnviadas
         new([], [], [], [],
             [.. termos.Select((termo, indice) => (termo, indice)).Where(static par => par.termo is not null).OrderBy(static par => par.termo!.Ordem).Select(static par => par.indice)]);
 
-    internal IReadOnlyList<(string Codigo, int? Ordem)> Itens { get; }
-    internal IReadOnlyList<(string Codigo, int? Ordem)> Grupos { get; }
-    internal IReadOnlyList<IReadOnlyList<(string Codigo, int? Ordem)>> SubitensPorPosicao { get; }
+    internal IReadOnlyList<OcorrenciaEnviada> Itens { get; }
+    internal IReadOnlyList<OcorrenciaEnviada> Grupos { get; }
+    internal IReadOnlyList<IReadOnlyList<OcorrenciaEnviada>> SubitensPorPosicao { get; }
     internal IReadOnlyList<string> Paginas { get; }
     internal IReadOnlyList<int> Termos { get; }
 
@@ -82,7 +84,7 @@ public sealed record PosicoesEnviadas
         if (!restante.StartsWith(".subitens[", StringComparison.Ordinal)) return $"grupos[{posicao}]{restante}";
         if (!LerPosicao(restante, ".subitens[", out int subitem, out int fimDoSubitem)
             || posicao >= SubitensPorPosicao.Count) return null;
-        IReadOnlyList<(string Codigo, int? Ordem)> enviados = SubitensPorPosicao[posicao];
+        IReadOnlyList<OcorrenciaEnviada> enviados = SubitensPorPosicao[posicao];
         string? traduzido = Traduzir(restante, fimDoSubitem, "subitens", grupo.Subitens.Select(static s => (s.DadoCodigo, (int?)s.Ordem)).ToArray(), enviados, subitem);
         return traduzido is null ? null : $"grupos[{posicao}].{traduzido}";
     }
@@ -96,20 +98,20 @@ public sealed record PosicoesEnviadas
         return posicao < 0 ? null : $"paginas[{posicao}]{caminho[fim..]}";
     }
 
-    private static string? Traduzir(string caminho, int fim, string parte, (string Codigo, int? Ordem)[] declarados, IReadOnlyList<(string Codigo, int? Ordem)> enviados, int indice)
+    private static string? Traduzir(string caminho, int fim, string parte, (string Codigo, int? Ordem)[] declarados, IReadOnlyList<OcorrenciaEnviada> enviados, int indice)
     {
         if (indice >= declarados.Length) return null;
         int posicao = PosicaoDe(enviados, declarados, indice);
         return posicao < 0 ? null : $"{parte}[{posicao}]{caminho[fim..]}";
     }
 
-    internal static int PosicaoDe(IReadOnlyList<(string Codigo, int? Ordem)> enviados, IReadOnlyList<(string Codigo, int? Ordem)> declarados, int indice)
+    internal static int PosicaoDe(IReadOnlyList<OcorrenciaEnviada> enviados, IReadOnlyList<(string Codigo, int? Ordem)> declarados, int indice)
     {
         if (indice < 0 || indice >= declarados.Count) return -1;
         (string Codigo, int? Ordem) codigo = declarados[indice];
         int ocorrencia = declarados.Take(indice).Count(c => c == codigo);
         for (int i = 0; i < enviados.Count; i++)
-            if (enviados[i] == codigo && ocorrencia-- == 0) return i;
+            if (enviados[i].Codigo == codigo.Codigo && enviados[i].Ordem == codigo.Ordem && ocorrencia-- == 0) return enviados[i].Indice;
         return -1;
     }
 
@@ -128,14 +130,14 @@ public sealed record PosicoesEnviadas
         for (int i = 0; i < codigos.Length; i++)
         {
             int posicao = PosicaoDe(Grupos, codigos, i);
-            IReadOnlyList<(string Codigo, int? Ordem)> enviados = posicao >= 0 && posicao < SubitensPorPosicao.Count ? SubitensPorPosicao[posicao] : [];
+            IReadOnlyList<OcorrenciaEnviada> enviados = posicao >= 0 && posicao < SubitensPorPosicao.Count ? SubitensPorPosicao[posicao] : [];
             string? prefixo = posicao < 0 ? null : $"grupos[{posicao}].subitens";
             foreach ((string Codigo, string? Caminho) campo in Caminhos(coleta.Grupos[i].Campos.Select(static c => (c.DadoCodigo, c.Ordem)).ToArray(), enviados, prefixo, "dadoCodigo"))
                 yield return campo;
         }
     }
 
-    private static IEnumerable<(string Codigo, string? Caminho)> Caminhos((string Codigo, int? Ordem)[] codigos, IReadOnlyList<(string Codigo, int? Ordem)> enviados, string? prefixo, string campo)
+    private static IEnumerable<(string Codigo, string? Caminho)> Caminhos((string Codigo, int? Ordem)[] codigos, IReadOnlyList<OcorrenciaEnviada> enviados, string? prefixo, string campo)
     {
         for (int i = 0; i < codigos.Length; i++)
         {

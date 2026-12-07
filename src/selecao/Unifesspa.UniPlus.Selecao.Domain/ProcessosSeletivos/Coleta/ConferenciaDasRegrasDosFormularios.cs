@@ -131,11 +131,7 @@ public static class ConferenciaDasRegrasDosFormularios
 
     private static ItemDoGrafo? IrmaoDoCampo(ColetaDoFormulario coleta, RegraDoFormulario regra, string dado)
     {
-        const string prefixo = "grupos[";
-        if (regra.GrupoProprio is null || !regra.Caminho.StartsWith(prefixo, StringComparison.Ordinal)) return null;
-        int fim = regra.Caminho.IndexOf(']', prefixo.Length);
-        if (fim < 0 || !int.TryParse(regra.Caminho.AsSpan(prefixo.Length, fim - prefixo.Length), out int indice)
-            || indice < 0 || indice >= coleta.Grupos.Count) return null;
+        if (regra.IndiceDoGrupo is not int indice || indice < 0 || indice >= coleta.Grupos.Count) return null;
         return coleta.Grupos[indice].Subitens.Where(campo => string.Equals(campo.DadoCodigo, dado, StringComparison.Ordinal))
             .MinBy(static campo => campo.Ordem);
     }

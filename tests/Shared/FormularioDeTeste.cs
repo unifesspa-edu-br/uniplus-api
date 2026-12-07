@@ -37,8 +37,8 @@ internal static class FormularioDeTeste
     { DadosCalculados = ["FAIXA_ETARIA", "IDADE_NA_DATA_DO_ENVIO"], DadosQueExigemCalculo = ["FAIXA_ETARIA", "IDADE_NA_DATA_DO_ENVIO"] };
 
     public static PosicoesEnviadas PosicoesDosItens(IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado>? grupos) =>
-        PosicoesEnviadas.DosItensEnviados([.. dados.Select(static d => (d.DadoCodigo, (int?)d.Ordem))], [.. (grupos ?? []).Select(static g => (g.Codigo, (int?)g.Ordem))],
-            [.. (grupos ?? []).Select(static g => (IReadOnlyList<(string, int?)>)[.. g.Subitens.Select(static item => (item.DadoCodigo, (int?)item.Ordem))])]);
+        PosicoesEnviadas.DasOcorrencias([.. dados.Select(static (d, i) => new OcorrenciaEnviada(d.DadoCodigo, d.Ordem, i))], [.. (grupos ?? []).Select(static (g, i) => new OcorrenciaEnviada(g.Codigo, g.Ordem, i))],
+            [.. (grupos ?? []).Select(static g => (IReadOnlyList<OcorrenciaEnviada>)[.. g.Subitens.Select(static (item, i) => new OcorrenciaEnviada(item.DadoCodigo, item.Ordem, i))])]);
 
     public static Result DefinirFormulario(this ProcessoSeletivo processo, FormularioDeclarado declarado, string? titulo,
         IReadOnlyList<PaginaDoFormulario> paginas, IReadOnlyList<DadoColetado>? itensDaCriacao,

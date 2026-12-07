@@ -19,8 +19,8 @@ public sealed class PosicoesEnviadasTests
         ColetaDoFormulario original = Coleta();
         GrupoDoGrafo grupo = original.Grupos[0] with { Subitens = [original.Grupos[0].Subitens[0], original.Grupos[0].Subitens[0]] };
         ColetaDoFormulario coleta = original with { Itens = [original.Itens[0], original.Itens[0]], Grupos = [grupo, grupo] };
-        PosicoesEnviadas posicoes = new([("ITEM", 0), ("ITEM", 0)], [("GRUPO", 0), ("GRUPO", 0)],
-            [[("CAMPO", 0), ("CAMPO", 0)], [("CAMPO", 0), ("CAMPO", 0)]], [], []);
+        PosicoesEnviadas posicoes = new([new("ITEM", 0, 0), new("ITEM", 0, 1)], [new("GRUPO", 0, 0), new("GRUPO", 0, 1)],
+            [[new("CAMPO", 0, 0), new("CAMPO", 0, 1)], [new("CAMPO", 0, 0), new("CAMPO", 0, 1)]], [], []);
 
         posicoes.CaminhoEnviado(coleta, new(caminho, [], null, 0)).Should().Be(esperado);
         posicoes.CampoDaCitacao(coleta, new(caminho, [], null, 0), "exibicao[0][0].codigoDoDado")
@@ -34,7 +34,7 @@ public sealed class PosicoesEnviadasTests
         {
             Itens = [new ItemDoGrafo("ITEM", 1, null, []), new ItemDoGrafo("ITEM", 9, null, [])]
         };
-        PosicoesEnviadas posicoes = PosicoesEnviadas.DosItensEnviados([("ITEM", 9), ("ITEM", 1)], [], []);
+        PosicoesEnviadas posicoes = PosicoesEnviadas.DasOcorrencias([new("ITEM", 9, 0), new("ITEM", 1, 1)], [], []);
 
         posicoes.CaminhoEnviado(coleta, new("itens[0]", [], null, 1)).Should().Be("itens[1]");
         posicoes.CaminhoEnviado(coleta, new("itens[1]", [], null, 9)).Should().Be("itens[0]");
@@ -79,7 +79,7 @@ public sealed class PosicoesEnviadasTests
     [Fact]
     public void CaminhoEnviado_SubitemNaoEnviado_RetornaNulo()
     {
-        PosicoesEnviadas posicoes = new([], [("GRUPO", 0)], [], [], []);
+        PosicoesEnviadas posicoes = new([], [new("GRUPO", 0, 0)], [], [], []);
 
         posicoes.CaminhoEnviado(Coleta(), new("grupos[0].subitens[0]", [], null, 0)).Should().BeNull();
     }
@@ -87,7 +87,7 @@ public sealed class PosicoesEnviadasTests
     [Fact]
     public void CaminhoEnviado_CodigoRepetido_UsaPrimeiraPosicaoEPreservaSufixo()
     {
-        PosicoesEnviadas posicoes = new([("ITEM", 0), ("ITEM", 0)], [], [], [], []);
+        PosicoesEnviadas posicoes = new([new("ITEM", 0, 0), new("ITEM", 0, 1)], [], [], [], []);
 
         posicoes.CaminhoEnviado(Coleta(), new("itens[0].exibicao[0][0].codigoDoDado", [], null, 0))
             .Should().Be("itens[0].exibicao[0][0].codigoDoDado");
@@ -98,7 +98,7 @@ public sealed class PosicoesEnviadasTests
     {
         DadoColetado enviado = DadoColetadoDeTeste.Coletando("ITEM", 0).Construir();
         DadoColetado declarado = DadoColetadoDeTeste.Coletando("ITEM", 0).Construir();
-        PosicoesEnviadas posicoes = new([(enviado.DadoCodigo, enviado.Ordem)], [], [], [], []);
+        PosicoesEnviadas posicoes = new([new(enviado.DadoCodigo, enviado.Ordem, 0)], [], [], [], []);
         ColetaDoFormulario coleta = Coleta() with { Itens = [declarado.ParaGrafo()] };
 
         declarado.Id.Should().NotBe(enviado.Id);
@@ -123,21 +123,21 @@ public sealed class PosicoesEnviadasTests
     [Fact]
     public void Construtor_ListasAlteradasDepois_PreservaCodigosEnviados()
     {
-        List<(string, int?)> itens = [("ITEM", 0)];
-        List<(string, int?)> subitens = [("CAMPO", 0)];
-        List<IReadOnlyList<(string, int?)>> grupos = [subitens];
-        PosicoesEnviadas posicoes = new(itens, [("GRUPO", 0)], grupos, [], []);
+        List<OcorrenciaEnviada> itens = [new("ITEM", 0, 0)];
+        List<OcorrenciaEnviada> subitens = [new("CAMPO", 0, 0)];
+        List<IReadOnlyList<OcorrenciaEnviada>> grupos = [subitens];
+        PosicoesEnviadas posicoes = new(itens, [new("GRUPO", 0, 0)], grupos, [], []);
         itens.Clear();
         subitens.Clear();
         grupos.Clear();
 
-        posicoes.Itens.Should().Equal(("ITEM", 0));
-        posicoes.SubitensPorPosicao[0].Should().Equal(("CAMPO", 0));
+        posicoes.Itens.Should().Equal(new OcorrenciaEnviada("ITEM", 0, 0));
+        posicoes.SubitensPorPosicao[0].Should().Equal(new OcorrenciaEnviada("CAMPO", 0, 0));
     }
 
     private static PosicoesEnviadas Posicoes() => new(
-        [("OUTRO", 0), ("ITEM", 0)], [("OUTRO", 0), ("GRUPO", 0)],
-        [[], [("OUTRO", 0), ("CAMPO", 0)]],
+        [new("OUTRO", 0, 0), new("ITEM", 0, 1)], [new("OUTRO", 0, 0), new("GRUPO", 0, 1)],
+        [[], [new("OUTRO", 0, 0), new("CAMPO", 0, 1)]],
         ["OUTRA", "PAGINA"], [1]);
 
     private static ColetaDoFormulario Coleta() => new(

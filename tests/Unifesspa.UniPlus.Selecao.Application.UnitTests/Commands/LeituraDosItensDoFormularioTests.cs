@@ -132,7 +132,7 @@ public sealed class LeituraDosItensDoFormularioTests
 
         lidos.Erros.Should().BeEmpty();
         lidos.Itens.Single().Configuracao.Should().NotBeNull();
-        (_, List<FieldError> daResolucao) = EscritaDosItens.Resolver(lidos, Contexto());
+        (_, List<FieldError> daResolucao, _) = EscritaDosItens.Resolver(lidos, Contexto());
         daResolucao.Select(static e => e.Field).Should().ContainSingle().Which.Should().StartWith("itens[0].regras.exibicao");
     }
 
