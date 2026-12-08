@@ -13,6 +13,7 @@ internal static class AlteracaoDoMotivo
 {
     public static async Task<Result> AplicarAsync(
         Guid id,
+        IReadOnlyList<FieldError> recusasDoPedido,
         Func<MotivoDeDecisao, Result> operacao,
         IMotivoDeDecisaoRepository repository,
         IUnitOfWork unitOfWork,
@@ -21,19 +22,27 @@ internal static class AlteracaoDoMotivo
         MotivoDeDecisao? motivo = await repository.ObterPorIdAsync(id, cancellationToken).ConfigureAwait(false);
         if (motivo is null)
         {
-            return Result.Failure(MotivoDeDecisaoHandlerErros.NaoEncontrado(id));
+            return SemMotivo(recusasDoPedido);
         }
 
+        return await AplicarEGravarAsync(motivo, operacao, unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result> AplicarEGravarAsync(
+        MotivoDeDecisao motivo, Func<MotivoDeDecisao, Result> operacao, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
         Result alteracao = operacao(motivo);
         if (alteracao.IsFailure)
         {
-            // O SaveChangesAsync do Wolverine roda depois do handler mesmo quando ele devolve falha.
             unitOfWork.DescartarAlteracoesNaoSalvas();
             return alteracao;
         }
 
         return await GravarAsync(unitOfWork, cancellationToken).ConfigureAwait(false);
     }
+
+    private static Result SemMotivo(IReadOnlyList<FieldError> recusas) =>
+        Result.ValidationFailure([.. recusas, new FieldError(null, MotivoDeDecisaoHandlerErros.NaoEncontrado())]);
 
     private static async Task<Result> GravarAsync(IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {

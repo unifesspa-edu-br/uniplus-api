@@ -43,11 +43,11 @@ public static class ValidacaoDoMotivo
     public static Result<string> ValidarDescricao(string? descricao)
     {
         string normalizada = descricao?.Trim() ?? string.Empty;
-        DomainError? recusa = RecusaDaDescricao(normalizada);
+        List<FieldError> recusas = RecusaDaDescricao(normalizada);
 
-        return recusa is null
+        return recusas.Count == 0
             ? Result<string>.Success(normalizada)
-            : Result<string>.ValidationFailure([new FieldError("descricao", recusa)]);
+            : Result<string>.ValidationFailure(recusas);
     }
 
     /// <summary>
@@ -61,21 +61,30 @@ public static class ValidacaoDoMotivo
         return texto.Contains('\0', StringComparison.Ordinal);
     }
 
-    private static DomainError? RecusaDaDescricao(string normalizada)
+    private static List<FieldError> RecusaDaDescricao(string normalizada)
     {
+        List<FieldError> recusas = [];
         if (normalizada.Length == 0)
         {
-            return new DomainError(MotivoDeDecisaoErrorCodes.DescricaoObrigatoria, "Descrição do motivo de decisão é obrigatória.");
+            recusas.Add(new FieldError("descricao", new DomainError(MotivoDeDecisaoErrorCodes.DescricaoObrigatoria, "Descrição do motivo de decisão é obrigatória.")));
+            return recusas;
         }
 
+        SomarRecusasDaDescricao(normalizada, recusas);
+        return recusas;
+    }
+
+    private static void SomarRecusasDaDescricao(string normalizada, List<FieldError> recusas)
+    {
         if (TemCaractereNulo(normalizada))
         {
-            return new DomainError(MotivoDeDecisaoErrorCodes.DescricaoCaractereInvalido, "Descrição do motivo não pode conter o caractere nulo.");
+            recusas.Add(new FieldError("descricao", new DomainError(MotivoDeDecisaoErrorCodes.DescricaoCaractereInvalido, "Descrição do motivo não pode conter o caractere nulo.")));
         }
 
-        return normalizada.Length is < DescricaoMinLength or > DescricaoMaxLength
-            ? new DomainError(MotivoDeDecisaoErrorCodes.DescricaoTamanho, $"Descrição do motivo deve ter entre {DescricaoMinLength} e {DescricaoMaxLength} caracteres.")
-            : null;
+        if (normalizada.Length is < DescricaoMinLength or > DescricaoMaxLength)
+        {
+            recusas.Add(new FieldError("descricao", new DomainError(MotivoDeDecisaoErrorCodes.DescricaoTamanho, $"Descrição do motivo deve ter entre {DescricaoMinLength} e {DescricaoMaxLength} caracteres.")));
+        }
     }
 
     private static string? ConferirSubclassificacao(List<FieldError> erros, IPoliticaDoTipoDeMotivo? politica, string? subclassificacao) =>

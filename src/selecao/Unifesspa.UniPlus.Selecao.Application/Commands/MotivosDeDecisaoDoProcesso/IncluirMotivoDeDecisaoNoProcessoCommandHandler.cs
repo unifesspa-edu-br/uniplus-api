@@ -48,7 +48,7 @@ public static class IncluirMotivoDeDecisaoNoProcessoCommandHandler
 
         MotivoDeDecisao? origem = await motivos.ObterPorIdAsync(command.MotivoDeDecisaoId, cancellationToken).ConfigureAwait(false);
         return origem is null
-            ? Result<InclusaoPedida>.Failure(MotivoDeDecisaoHandlerErros.NaoEncontrado(command.MotivoDeDecisaoId))
+            ? Result<InclusaoPedida>.Failure(MotivoDeDecisaoHandlerErros.NaoEncontrado())
             : Result<InclusaoPedida>.Success(new InclusaoPedida(command, processo!, origem));
     }
 

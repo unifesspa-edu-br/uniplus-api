@@ -17,6 +17,6 @@ public static class ReativarMotivoDeDecisaoCommandHandler
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        return AlteracaoDoMotivo.AplicarAsync(command.Id, static motivo => motivo.Reativar(), repository, unitOfWork, cancellationToken);
+        return AlteracaoDoMotivo.AplicarAsync(command.Id, [], static motivo => motivo.Reativar(), repository, unitOfWork, cancellationToken);
     }
 }
