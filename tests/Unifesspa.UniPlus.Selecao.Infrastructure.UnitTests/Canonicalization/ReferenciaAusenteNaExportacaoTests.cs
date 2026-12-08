@@ -39,8 +39,7 @@ public sealed class ReferenciaAusenteNaExportacaoTests
         Result<VersaoPublicada> publicada = LeituraDaVersaoPublicada.DaVersaoLida(versao, lido, NullLogger.Instance);
         publicada.IsSuccess.Should().BeTrue();
         Result<JsonObject> resultado = ApoioDaProjecaoDaVersaoPublicada.CriarProjecao().Projetar(publicada.Value!);
-        resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
-        resultado.Error.Message.Should().Be(ApoioDaProjecaoDaVersaoPublicada.MensagemDaRecusa);
+        ApoioDaProjecaoDaVersaoPublicada.ConferirRecusa(resultado);
     }
 
     private static VersaoConfiguracao VersaoSucessora(Action<JsonObject> alterar)
