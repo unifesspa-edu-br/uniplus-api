@@ -68,7 +68,7 @@ public static class ConferenciaDoConteudoDoModelo
     {
         ListaDaEntrada paginas = new("paginas", leitura.PosicoesDasPaginasLidas);
         IEnumerable<FieldError> partes = ConferirPartesDoConteudo(declaracao, conteudo, leitura);
-        return [.. NasPosicoesDaEntrada(paginas, partes)];
+        return [.. ListaDaEntrada.NasPosicoes(partes, paginas)];
     }
 
     private static List<FieldError> ConferirPartesDoConteudo(
@@ -85,10 +85,7 @@ public static class ConferenciaDoConteudoDoModelo
 
     // Traduz itens apenas nas fontes que numeram os itens lidos.
     private static IEnumerable<FieldError> NasPosicoesDosItens(IEnumerable<FieldError> erros, LeituraDoConteudoDoModelo leitura) =>
-        NasPosicoesDaEntrada(new ListaDaEntrada("itens", leitura.PosicoesDosItensLidos), erros);
-
-    private static IEnumerable<FieldError> NasPosicoesDaEntrada(ListaDaEntrada lista, IEnumerable<FieldError> erros) =>
-        erros.Select(e => e.Field is { } campo ? e with { Field = lista.NaPosicaoDaEntrada(campo) ?? campo } : e);
+        ListaDaEntrada.NasPosicoes(erros, new ListaDaEntrada("itens", leitura.PosicoesDosItensLidos));
 
     private static IEnumerable<FieldError> ConferirFormaDasPaginas(ConteudoDoModelo conteudo) =>
         conteudo.Paginas.SelectMany((pagina, i) => NoCaminho(

@@ -10,6 +10,14 @@ public sealed class PaginasNaoMontadas
         HaPaginaSemCodigoConhecido = haPaginaSemCodigoConhecido;
     }
 
+    /// <summary>Reúne os códigos conhecidos e identifica páginas sem código reconhecido.</summary>
+    public static PaginasNaoMontadas DasPaginas(IEnumerable<string?> codigos)
+    {
+        ArgumentNullException.ThrowIfNull(codigos);
+        string?[] enviados = [.. codigos];
+        return new(enviados.OfType<string>(), enviados.Any(static c => c is null));
+    }
+
     public static PaginasNaoMontadas Nenhuma { get; } = new([], false);
     public IReadOnlySet<string> Codigos { get; }
     public bool HaPaginaSemCodigoConhecido { get; }

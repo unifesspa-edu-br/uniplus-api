@@ -50,9 +50,8 @@ internal static class EscritaDasPaginasDoFormulario
     public static PosicoesEnviadas Posicoes(IReadOnlyList<PaginaDoFormularioInput?> entradas, IReadOnlyList<PaginaDoFormulario?> lidas) =>
         PosicoesEnviadas.DasPaginasEnviadas(
             [.. entradas.Select((_, i) => (pagina: lidas[i], i)).Where(static x => x.pagina is not null).Select(static x => new OcorrenciaEnviada(x.pagina!.Codigo, x.pagina.Ordem, x.i))],
-            new PaginasNaoMontadas(
-                entradas.Select((entrada, i) => (entrada, i)).Where(x => lidas[x.i] is null && FormaDaPagina.CodigoTemFormaValida(x.entrada?.Codigo)).Select(static x => x.entrada!.Codigo),
-                entradas.Select((entrada, i) => (entrada, i)).Any(x => lidas[x.i] is null && !FormaDaPagina.CodigoTemFormaValida(x.entrada?.Codigo))));
+            PaginasNaoMontadas.DasPaginas(entradas.Select((entrada, i) => (entrada, i)).Where(x => lidas[x.i] is null)
+                .Select(static x => FormaDaPagina.CodigoTemFormaValida(x.entrada?.Codigo) ? x.entrada!.Codigo : null)));
 
     public static PaginasDoFormularioLidas Ler(IReadOnlyList<PaginaDoFormularioInput?>? entradas)
     {
@@ -83,7 +82,7 @@ internal static class EscritaDasPaginasDoFormulario
     {
         if (entrada is null)
         {
-            return new(null, null, [new(campo, new DomainError(EstruturaFormularioErrorCodes.PaginaCodigoInvalido, "A página veio nula."))], new(null, null, null, null));
+            return new(null, null, [new(campo, new DomainError(EstruturaFormularioErrorCodes.PaginaCodigoInvalido, "A página veio nula."))], PaginaLidaNaEstrutura.Nula);
         }
 
         PredicadoLido exibicao = EntradaDeRegras.LerPredicado(entrada.Exibicao);

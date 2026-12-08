@@ -53,14 +53,12 @@ internal sealed record ConteudoLido(
             Lista(ConjuntoDeDocumentosDoModelo.ListaDosDocumentos, Documentos.DocumentosExigidos.Select(static e => e.Indice)),
             Lista(ConjuntoDeDocumentosDoModelo.ListaDosGrupos, Documentos.GruposDeDocumentos.Select(static e => e.Indice)),
         ];
-        return doDominio.Select(erro => erro.Field is { } campo ? erro with { Field = NaPosicaoDaEntrada(campo, listas) } : erro);
+        return ListaDaEntrada.NasPosicoes(doDominio, listas);
     }
 
     private static ListaDaEntrada Lista(string caminho, IEnumerable<int> posicoes) =>
         new($"{ConferenciaDoConteudoDoModelo.CaminhoDoConteudo}.{caminho}", [.. posicoes]);
 
-    private static string NaPosicaoDaEntrada(string campo, ListaDaEntrada[] listas) =>
-        listas.Select(l => l.NaPosicaoDaEntrada(campo)).FirstOrDefault(static c => c is not null) ?? campo;
 }
 
 /// <summary>

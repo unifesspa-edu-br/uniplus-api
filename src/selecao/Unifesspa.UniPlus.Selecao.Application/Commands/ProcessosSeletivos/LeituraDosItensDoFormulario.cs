@@ -138,7 +138,7 @@ internal static class LeituraDosItensDoFormulario
     {
         List<FieldError> erros = [];
         Obrigatoriedade? obrigatoriedade = ConferirObrigatoriedade(
-            regras?.Obrigatoriedade?.Tipo, regras?.Obrigatoriedade?.Predicado, $"{campo}.obrigatoriedade", $"{campo}.obrigatoriedade.predicado", erros, out PredicadoDnf? predicado);
+            regras?.Obrigatoriedade?.Tipo, regras?.Obrigatoriedade?.Predicado, $"{campo}.obrigatoriedade", ObrigatoriedadeInvalida, erros, out PredicadoDnf? predicado);
         IReadOnlyList<RestricaoValor?> restricoes = ConferirRestricoes(regras?.Restricoes, campo, erros);
         (Result<Impedimento?> impedimento, ImpedimentoLido? enviado) = EntradaDeRegras.LerImpedimento(regras?.Impedimento);
         erros.AddRange(impedimento.Errors.Select(erro => erro.NoCaminhoDoItem($"{campo}.impedimento.quando")));
@@ -146,14 +146,9 @@ internal static class LeituraDosItensDoFormulario
         {
             PredicadoDaObrigatoriedadeParaConferencia = predicado,
             ImpedimentoEnviado = enviado,
-            GruposDasOpcoesRecusadas = GruposRecusados(regras?.Restricoes, restricoes),
+            GruposDasOpcoesRecusadas = EntradaDeRegras.GruposDasOpcoesRecusadas(regras?.Restricoes, restricoes),
         }, erros);
     }
-
-    private static IReadOnlyList<GrupoDeOpcoesLido> GruposRecusados(
-        IReadOnlyList<RestricaoValorInput>? entradas, IReadOnlyList<RestricaoValor?> restricoes) =>
-        [.. (entradas ?? []).SelectMany((entrada, indice) => restricoes[indice] is null
-            ? EntradaDeRegras.GruposDeOpcoesLidos(entrada, indice) : [])];
 
     /// <summary>
     /// Os grupos pela forma, sem leitura externa: a exibição e a obrigatoriedade de cada um, a forma do grupo — código,
@@ -183,14 +178,17 @@ internal static class LeituraDosItensDoFormulario
         GrupoColetadoInput input, OcorrenciasLidasDoGrupo ocorrencias, ExibicaoEObrigatoriedadeLidas regras, ItensLidos campos, string caminho) =>
         NoCaminho(FormaDoGrupoNaEntrada.Conferir(input, ocorrencias, regras.Exibicao, ExibicaoEObrigatoriedade.ObrigatoriedadeParaAForma(regras.Obrigatoriedade, regras.PredicadoDaObrigatoriedade), CamposDoMembro(input, campos)), caminho);
 
-    private static ExibicaoEObrigatoriedadeLidas LerRegrasDoGrupo(GrupoColetadoInput input, string caminho)
+    private static ExibicaoEObrigatoriedadeLidas LerRegrasDoGrupo(GrupoColetadoInput input, string caminho) =>
+        LerExibicaoEObrigatoriedade(input.Regras, $"{caminho}.{GrupoColetadoInput.CaminhoDasRegras}", ObrigatoriedadeInvalida);
+
+    public static ExibicaoEObrigatoriedadeLidas LerExibicaoEObrigatoriedade(
+        ExibicaoEObrigatoriedadeInput? entrada, string caminho, DomainError erroDoTipo)
     {
-        string caminhoDasRegras = $"{caminho}.{GrupoColetadoInput.CaminhoDasRegras}";
-        PredicadoLido exibicao = EntradaDeRegras.LerPredicado(input.Regras?.Exibicao);
-        List<FieldError> erros = [.. exibicao.Recusas.Select(e => e.NoCaminhoDoItem($"{caminhoDasRegras}.exibicao"))];
+        PredicadoLido exibicao = EntradaDeRegras.LerPredicado(entrada?.Exibicao);
+        List<FieldError> erros = [.. exibicao.Recusas.Select(e => e.NoCaminhoDoItem($"{caminho}.exibicao"))];
         Obrigatoriedade? obrigatoriedade = ConferirObrigatoriedade(
-            input.Regras?.Obrigatoriedade?.Tipo, input.Regras?.Obrigatoriedade?.Predicado,
-            $"{caminhoDasRegras}.obrigatoriedade", $"{caminhoDasRegras}.obrigatoriedade.predicado", erros, out PredicadoDnf? predicado);
+            entrada?.Obrigatoriedade?.Tipo, entrada?.Obrigatoriedade?.Predicado,
+            $"{caminho}.obrigatoriedade", erroDoTipo, erros, out PredicadoDnf? predicado);
         return new ExibicaoEObrigatoriedadeLidas(exibicao.ParaAConferencia, predicado, obrigatoriedade, erros);
     }
 
@@ -214,17 +212,17 @@ internal static class LeituraDosItensDoFormulario
         string? token,
         IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? predicadoInput,
         string caminhoDoToken,
-        string caminhoDoPredicado,
+        DomainError erroDoTipo,
         List<FieldError> erros,
         out PredicadoDnf? predicadoParaConferencia)
     {
         PredicadoLido predicado = EntradaDeRegras.LerPredicado(predicadoInput);
         predicadoParaConferencia = predicado.ParaAConferencia;
-        erros.AddRange(predicado.Recusas.Select(e => e.NoCaminhoDoItem(caminhoDoPredicado)));
+        erros.AddRange(predicado.Recusas.Select(e => e.NoCaminhoDoItem($"{caminhoDoToken}.predicado")));
         bool valida = EntradaDeRegras.ObrigatoriedadeTemFormaValida(token, EntradaDeRegras.PredicadoEnviado(predicadoInput));
         if (!valida)
         {
-            erros.Add(new FieldError(caminhoDoToken, ObrigatoriedadeInvalida));
+            erros.Add(new FieldError(caminhoDoToken, erroDoTipo));
         }
 
         return valida && predicado.Recusas.Count == 0 ? EntradaDeRegras.Obrigatoriedade(token, predicado.Completo) : null;
