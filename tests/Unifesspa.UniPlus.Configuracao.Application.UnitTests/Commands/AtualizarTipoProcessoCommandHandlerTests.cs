@@ -52,20 +52,17 @@ public sealed class AtualizarTipoProcessoCommandHandlerTests
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    /// <summary>
-    /// Antes do validator removido, um payload mal formado nunca chegava a
-    /// ObterPorIdAsync — validação sempre vencia sobre "não encontrado". Sem o
-    /// validator, o handler precisa preservar essa prioridade explicitamente.
-    /// </summary>
-    [Fact(DisplayName = "Id inexistente com Nome vazio devolve a violação de campo, não NaoEncontrado, sem consultar o repositório")]
-    public async Task Handle_IdInexistenteComNomeVazio_RetornaViolacaoDeCampoSemConsultarRepositorio()
+    [Fact(DisplayName = "Nome vazio e tipo inexistente são recusados juntos")]
+    public async Task Handle_IdInexistenteComNomeVazio_AcumulaRecusas()
     {
         Result resultado = await AtualizarTipoProcessoCommandHandler.Handle(
             new AtualizarTipoProcessoCommand(Guid.CreateVersion7(), ""), _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TipoProcessoErrorCodes.NomeObrigatorio);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", TipoProcessoErrorCodes.NomeObrigatorio), (null, TipoProcessoErrorCodes.NaoEncontrado));
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Nome vazio e descrição longa no mesmo payload acumulam as duas violações")]
@@ -76,9 +73,11 @@ public sealed class AtualizarTipoProcessoCommandHandlerTests
             _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().HaveCount(2);
+        resultado.Errors.Should().HaveCount(3);
         resultado.Errors[0].Field.Should().Be("nome");
         resultado.Errors[1].Field.Should().Be("descricao");
+        resultado.Errors[2].Field.Should().BeNull();
+        resultado.Errors[2].Error.Code.Should().Be(TipoProcessoErrorCodes.NaoEncontrado);
     }
 
     [Fact(DisplayName = "DbUpdateConcurrencyException (xmin) no commit descarta o rastreamento antes de devolver 409")]

@@ -94,8 +94,7 @@ public sealed class TermoConsentimento : SoftDeletableEntity, IAuditableEntity
     }
 
     /// <summary>
-    /// Valida os campos editáveis do rascunho (texto e base legal), sem I/O e sem mutar nada — para o handler de edição falhar rápido
-    /// antes de buscar o termo por Id (validação sempre vence 404).
+    /// Valida os campos editáveis do rascunho sem alterar o termo.
     /// </summary>
     public static Result ValidarCamposDoPayload(
         string? textoRascunho, string? baseLegalRascunho)

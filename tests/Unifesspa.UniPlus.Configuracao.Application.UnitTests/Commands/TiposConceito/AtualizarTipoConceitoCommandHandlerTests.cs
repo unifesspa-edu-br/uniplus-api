@@ -71,13 +71,14 @@ public sealed class AtualizarTipoConceitoCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Corpo inválido vence o não encontrado e não consulta o repositório")]
-    public async Task Handle_CorpoInvalido_NaoConsultaORepositorio()
+    [Fact(DisplayName = "Corpo inválido acumula com tipo inexistente")]
+    public async Task Handle_CorpoInvalidoETipoInexistente_AcumulaRecusas()
     {
         Result resultado = await Atualizar(DefinicaoComNomeENaturezaInvalidos());
 
-        resultado.Errors.Select(e => e.Field).Should().Equal("definicao.nome", "definicao.natureza");
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => e.Field).Should().Equal("definicao.nome", "definicao.natureza", null);
+        resultado.Errors[^1].Error.Code.Should().Be(TipoConceitoErrorCodes.NaoEncontrado);
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Permite trocar a natureza do tipo")]

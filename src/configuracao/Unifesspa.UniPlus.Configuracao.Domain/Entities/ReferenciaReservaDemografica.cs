@@ -97,9 +97,7 @@ public sealed class ReferenciaReservaDemografica : SoftDeletableEntity, IAuditab
     }
 
     /// <summary>
-    /// Valida Censo, os três percentuais e a base legal, sem I/O e sem mutar
-    /// nada — para os handlers de criação e atualização falharem rápido antes
-    /// de qualquer busca no banco (validação sempre vence I/O).
+    /// Valida Censo, os três percentuais e a base legal sem I/O e sem alterar a referência.
     /// </summary>
     public static Result ValidarCamposDoPayload(
         string? censoReferencia,

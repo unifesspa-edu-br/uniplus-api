@@ -172,8 +172,8 @@ public sealed class CriarTipoDocumentoCommandHandlerTests
         _unitOfWork.DidNotReceive().DescartarAlteracoesNaoSalvas();
     }
 
-    [Fact(DisplayName = "Categoria inexistente é recusada antes de conferir o código, mesmo com o código já existente")]
-    public async Task Handle_CategoriaInexistenteECodigoExistente_RecusaACategoriaSemConsultarOCodigo()
+    [Fact(DisplayName = "Categoria inexistente e código existente são recusados juntos")]
+    public async Task Handle_CategoriaInexistenteECodigoExistente_AcumulaRecusas()
     {
         _categoriaRepository.CodigoExisteEntreVivosAsync("INEXISTENTE", null, Arg.Any<CancellationToken>()).Returns(false);
         _repository.CodigoExisteEntreVivosAsync(Codigo("LAUDO_MEDICO"), null, Arg.Any<CancellationToken>()).Returns(true);
@@ -181,7 +181,8 @@ public sealed class CriarTipoDocumentoCommandHandlerTests
         Result<Guid> resultado = await CriarTipoDocumentoCommandHandler.Handle(
             ComandoValido() with { Categoria = "INEXISTENTE" }, _gravacao, CancellationToken.None);
 
-        resultado.Error!.Code.Should().Be(TipoDocumentoErrorCodes.CategoriaNaoEncontrada);
-        await _repository.DidNotReceive().CodigoExisteEntreVivosAsync(Arg.Any<CodigoTipoDocumento>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("categoria", TipoDocumentoErrorCodes.CategoriaNaoEncontrada), ("codigo", TipoDocumentoErrorCodes.CodigoJaExiste));
+        await _repository.Received(1).CodigoExisteEntreVivosAsync(Codigo("LAUDO_MEDICO"), null, Arg.Any<CancellationToken>());
     }
 }

@@ -8,17 +8,6 @@ using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Governance.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 
-/// <summary>
-/// Handler do <see cref="AtualizarTipoFaseCommand"/>. Antes de buscar a fase, recusa o que o
-/// corpo decide sem o código: os campos comuns, a ausência de sinalizador e a exclusividade entre
-/// coletar inscrição e coletar solicitação de isenção, para a validação vencer a inexistência
-/// (ADR-0125). Encontrada a fase,
-/// <c>Atualizar</c> confere o corpo inteiro contra o código gravado, que o comando não traz por
-/// ser imutável: agrupamento de etapas e marca de solicitação de isenção. A troca da unidade sugerida é conferida no
-/// cadastro de unidades e acumula com as recusas do agregado; havendo recusa, o que a edição já
-/// mudou na fase rastreada é descartado, porque o SaveChangesAsync do outbox roda depois do
-/// handler mesmo na falha. A fase não é referenciada por chave estrangeira.
-/// </summary>
 public static class AtualizarTipoFaseCommandHandler
 {
     public static async Task<Result> Handle(
@@ -33,22 +22,21 @@ public static class AtualizarTipoFaseCommandHandler
         ArgumentNullException.ThrowIfNull(unidadeReader);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        Result recusaDoQueNaoDependeDoCodigo = ValidarOQueNaoDependeDoCodigo(command);
-        if (recusaDoQueNaoDependeDoCodigo.IsFailure)
-        {
-            return recusaDoQueNaoDependeDoCodigo;
-        }
+        Result recusa = ValidarOQueNaoDependeDoCodigo(command);
         TipoFase? fase = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
-        return fase is null
-            ? Result.Failure(new DomainError(TipoFaseErrorCodes.NaoEncontrado, "Tipo de fase não encontrado."))
-            : await AplicarEdicaoAsync(fase, command, unidadeReader, unitOfWork, cancellationToken).ConfigureAwait(false);
+        if (fase is null)
+        {
+            return RecusasDoCadastro.RegistroNaoEncontrado(recusa.Errors, new DomainError(TipoFaseErrorCodes.NaoEncontrado, "Tipo de fase não encontrado."));
+        }
+
+        return await AtualizarExistenteAsync(fase, command, unidadeReader, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static Result ValidarOQueNaoDependeDoCodigo(AtualizarTipoFaseCommand command) =>
         TipoFase.ValidarOQueNaoDependeDoCodigo(
             command.Nome, command.Descricao, command.BaseLegal, command.OrigemData, command.Sinalizadores());
 
-    private static async Task<Result> AplicarEdicaoAsync(
+    private static async Task<Result> AtualizarExistenteAsync(
         TipoFase fase,
         AtualizarTipoFaseCommand command,
         IUnidadeReader unidadeReader,
@@ -58,24 +46,29 @@ public static class AtualizarTipoFaseCommandHandler
         Result<UnidadeSugerida?> unidade = await UnidadeSugeridaResolver
             .ResolverTrocaAsync(fase.UnidadeSugerida, command.UnidadeSugeridaId, unidadeReader, cancellationToken)
             .ConfigureAwait(false);
-        Result campos = AtualizarCampos(fase, command);
-        if (campos.IsFailure || unidade.IsFailure)
+        Result campos = fase.ValidarEdicao(command.Nome, command.Descricao, command.BaseLegal, command.OrigemData, command.Sinalizadores());
+        FieldError[] erros = [.. campos.Errors, .. unidade.Errors];
+        if (erros.Length > 0)
         {
-            unitOfWork.DescartarAlteracoesNaoSalvas();
-            return Result.ValidationFailure([.. campos.Errors, .. unidade.Errors]);
+            return Result.ValidationFailure(erros);
         }
 
-        fase.DefinirUnidadeSugerida(unidade.Value);
+        return await AplicarEGravarAsync(fase, command, unidade.Value, unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result> AplicarEGravarAsync(
+        TipoFase fase, AtualizarTipoFaseCommand command, UnidadeSugerida? unidade,
+        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
+        Result atualizado = fase.Atualizar(command.Nome, command.Descricao, command.BaseLegal, command.OrigemData, command.Sinalizadores());
+        if (atualizado.IsFailure)
+        {
+            return atualizado;
+        }
+        fase.DefinirUnidadeSugerida(unidade);
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success();
     }
 
-    private static Result AtualizarCampos(TipoFase fase, AtualizarTipoFaseCommand command) =>
-        fase.Atualizar(
-            command.Nome,
-            command.Descricao,
-            command.BaseLegal,
-            command.OrigemData,
-            command.Sinalizadores());
 }

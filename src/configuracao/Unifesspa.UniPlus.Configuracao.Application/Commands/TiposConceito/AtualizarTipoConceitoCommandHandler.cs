@@ -8,10 +8,6 @@ using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
-/// <summary>
-/// Valida a definição sem I/O antes de buscar o tipo: a violação de campo vence o "não encontrado", e um
-/// payload mal formado não consulta o repositório (ADR-0125, item 5).
-/// </summary>
 public static class AtualizarTipoConceitoCommandHandler
 {
     public static async Task<Result> Handle(
@@ -25,21 +21,26 @@ public static class AtualizarTipoConceitoCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         Result<DefinicaoValidada> definicao = DefinicaoDoComando.De(command).Validar();
-        return definicao.IsFailure
-            ? Result.ValidationFailure(DefinicaoDoComando.NoCaminhoDaDefinicao(definicao.Errors))
-            : await Aplicar(command.Id, definicao.Value!, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task<Result> Aplicar(
-        Guid id, DefinicaoValidada definicao, ITipoConceitoRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
-    {
-        TipoConceito? tipo = await repository.ObterPorIdAsync(id, cancellationToken).ConfigureAwait(false);
+        TipoConceito? tipo = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<FieldError> erros = DefinicaoDoComando.NoCaminhoDaDefinicao(definicao.Errors);
         if (tipo is null)
         {
-            return Result.Failure(RecusasDoTipoConceito.NaoEncontrado());
+            return RecusasDoCadastro.RegistroNaoEncontrado(erros, RecusasDoTipoConceito.NaoEncontrado());
         }
 
-        tipo.Atualizar(definicao);
+        return await AtualizarExistenteAsync(tipo, definicao, erros, unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result> AtualizarExistenteAsync(
+        TipoConceito tipo, Result<DefinicaoValidada> definicao, IReadOnlyList<FieldError> recusas,
+        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
+        if (recusas.Count > 0)
+        {
+            return Result.ValidationFailure(recusas);
+        }
+
+        tipo.Atualizar(definicao.Value!);
         return await Salvar(unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 

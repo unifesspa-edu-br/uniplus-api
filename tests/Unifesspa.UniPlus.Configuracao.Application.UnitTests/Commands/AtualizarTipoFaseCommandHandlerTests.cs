@@ -38,14 +38,15 @@ public sealed class AtualizarTipoFaseCommandHandlerTests
         comando.Sinalizadores().Should().Be(new SinalizadoresInformados(false, false, null, false, true));
     }
 
-    [Fact(DisplayName = "Sinalizador ausente com fase inexistente recusa o sinalizador (422) sem consultar o repositório")]
-    public async Task Handle_SinalizadorAusenteEFaseInexistente_RecusaSemConsultarORepositorio()
+    [Fact(DisplayName = "Sinalizador ausente e fase inexistente são recusados juntos")]
+    public async Task Handle_SinalizadorAusenteEFaseInexistente_AcumulaRecusas()
     {
         Result resultado = await Executar(Atualizacao(Guid.CreateVersion7()) with { AgrupaEtapas = null });
 
         resultado.Errors.Select(recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
-            ("agrupaEtapas", CodigosDeValidacao.Obrigatorio));
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            ("agrupaEtapas", CodigosDeValidacao.Obrigatorio),
+            (null, TipoFaseErrorCodes.NaoEncontrado));
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -98,8 +99,8 @@ public sealed class AtualizarTipoFaseCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Nome ausente (independente do código) retorna a violação sem buscar a fase por Id")]
-    public async Task Handle_NomeAusente_RetornaViolacaoSemBuscarPorId()
+    [Fact(DisplayName = "Nome ausente e fase inexistente são recusados juntos")]
+    public async Task Handle_NomeAusenteEFaseInexistente_AcumulaRecusas()
     {
         AtualizarTipoFaseCommand comando = Atualizacao(Guid.CreateVersion7()) with { Nome = "" };
 
@@ -108,12 +109,14 @@ public sealed class AtualizarTipoFaseCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TipoFaseErrorCodes.NomeObrigatorio);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
+            ("nome", TipoFaseErrorCodes.NomeObrigatorio), (null, TipoFaseErrorCodes.NaoEncontrado));
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Nome ausente com inscrição e isenção ligadas acumula as duas recusas sem buscar a fase por Id")]
-    public async Task Handle_NomeAusenteEAsDuasMarcas_AcumulaSemBuscarPorId()
+    [Fact(DisplayName = "Nome ausente e marcas incompatíveis acumulam com a inexistência da fase")]
+    public async Task Handle_NomeAusenteEAsDuasMarcas_AcumulaComInexistencia()
     {
         AtualizarTipoFaseCommand comando = Atualizacao(Guid.CreateVersion7()) with { Nome = "", ColetaInscricao = true, ColetaSolicitacaoIsencao = true };
 
@@ -121,8 +124,9 @@ public sealed class AtualizarTipoFaseCommandHandlerTests
 
         resultado.Errors.Select(recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
             ("nome", TipoFaseErrorCodes.NomeObrigatorio),
-            ("coletaSolicitacaoIsencao", TipoFaseErrorCodes.ColetaInscricaoEIsencaoMutuamenteExclusivas));
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            ("coletaSolicitacaoIsencao", TipoFaseErrorCodes.ColetaInscricaoEIsencaoMutuamenteExclusivas),
+            (null, TipoFaseErrorCodes.NaoEncontrado));
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -195,10 +199,11 @@ public sealed class AtualizarTipoFaseCommandHandlerTests
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Unidade sugerida inexistente descarta a edição já aplicada à fase rastreada e não grava")]
-    public async Task Handle_UnidadeSugeridaNaoViva_DescartaAEdicaoENaoGrava()
+    [Fact(DisplayName = "Unidade sugerida inexistente preserva a fase e não grava")]
+    public async Task Handle_UnidadeSugeridaNaoViva_PreservaAFaseENaoGrava()
     {
         TipoFase existente = Existente();
+        string nomeOriginal = existente.Nome;
         _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
         Guid ausente = Guid.CreateVersion7();
         _unidadeReader.ObterPorIdAsync(ausente, Arg.Any<CancellationToken>()).Returns((UnidadeView?)null);
@@ -207,21 +212,24 @@ public sealed class AtualizarTipoFaseCommandHandlerTests
             Atualizacao(existente.Id) with { Nome = "Ensalamento (novo)", UnidadeSugeridaId = ausente });
 
         resultado.IsFailure.Should().BeTrue();
-        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+        existente.Nome.Should().Be(nomeOriginal);
+        _unitOfWork.DidNotReceive().DescartarAlteracoesNaoSalvas();
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Recusa do agregado descarta a edição rastreada e não grava")]
-    public async Task Handle_RecusaDoAgregado_DescartaENaoGrava()
+    [Fact(DisplayName = "Recusa do agregado preserva a fase e não grava")]
+    public async Task Handle_RecusaDoAgregado_PreservaAFaseENaoGrava()
     {
         TipoFase existente = Existente("HOMOLOGACAO_INSCRICOES");
+        string nomeOriginal = existente.Nome;
         _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
 
         Result resultado = await Executar(
             Atualizacao(existente.Id) with { Nome = "Homologação", AgrupaEtapas = true });
 
         resultado.IsFailure.Should().BeTrue();
-        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+        existente.Nome.Should().Be(nomeOriginal);
+        _unitOfWork.DidNotReceive().DescartarAlteracoesNaoSalvas();
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 

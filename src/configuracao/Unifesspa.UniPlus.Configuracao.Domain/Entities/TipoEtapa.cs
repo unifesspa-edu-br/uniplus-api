@@ -226,7 +226,7 @@ public sealed class TipoEtapa : EntityBase, IAuditableEntity
 
     // A etapa de nota do ENEM compõe a média; sem pontuação, nenhuma etapa deste tipo poderia ser
     // configurada. E ninguém a corrige, então não há correção independente a exigir.
-    private IEnumerable<FieldError> ViolacoesDaOrigemDaNota(bool? admitePontuacao, bool? exigeCorrecaoIndependente)
+    public IEnumerable<FieldError> ViolacoesDaOrigemDaNota(bool? admitePontuacao, bool? exigeCorrecaoIndependente)
     {
         if (!NotaDeOrigemNoEnem)
         {

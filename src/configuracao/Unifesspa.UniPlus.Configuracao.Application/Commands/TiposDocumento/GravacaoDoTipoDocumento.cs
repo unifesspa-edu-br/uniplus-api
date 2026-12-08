@@ -36,57 +36,57 @@ public sealed class GravacaoDoTipoDocumento(
         return gravado.IsFailure ? Result<Guid>.ValidationFailure(gravado.Errors) : Result<Guid>.Success(tipo.Id);
     }
 
-    /// <summary>
-    /// Recusa os campos antes de buscar o tipo: a validação vence o "não encontrado". A categoria só é conferida contra
-    /// o cadastro quando muda, porque a referência é autônoma depois da escrita e exigir a categoria viva a cada edição
-    /// travaria a manutenção de um tipo cuja categoria foi removida ou renomeada.
-    /// </summary>
+    /// <summary>Confere a declaração e as referências antes de alterar o tipo.</summary>
     public async Task<Result> EditarAsync(Guid id, DeclaracaoDoTipoDocumento declaracao, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(declaracao);
         Result<CamposDoTipoDocumento> campos = TipoDocumento.ValidarDeclaracao(declaracao);
-        if (campos.IsFailure)
+        TipoDocumento? tipo = await tipos.ObterPorIdAsync(id, cancellationToken).ConfigureAwait(false);
+        if (tipo is null)
         {
-            return Result.ValidationFailure(campos.Errors);
+            return RecusasDoCadastro.RegistroNaoEncontrado(campos.Errors, NaoEncontrado());
         }
 
-        TipoDocumento? tipo = await tipos.ObterPorIdAsync(id, cancellationToken).ConfigureAwait(false);
-
-        return tipo is null
-            ? Result.Failure(NaoEncontrado())
-            : await AplicarEdicaoAsync(tipo, declaracao, campos.Value!, cancellationToken).ConfigureAwait(false);
+        return await AplicarEdicaoAsync(tipo, declaracao, campos.Errors, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result> AplicarEdicaoAsync(
-        TipoDocumento tipo, DeclaracaoDoTipoDocumento declaracao, CamposDoTipoDocumento campos, CancellationToken cancellationToken)
+        TipoDocumento tipo, DeclaracaoDoTipoDocumento declaracao, IReadOnlyList<FieldError> erros, CancellationToken cancellationToken)
     {
-        Result cadastro = await ConferirCadastroAsync(campos.Codigo, campos.Categoria, tipo, cancellationToken)
-            .ConfigureAwait(false);
-        if (cadastro.IsFailure)
+        CodigoTipoDocumento? codigo = erros.Any(e => e.Field == "codigo") ? null : CodigoTipoDocumento.Criar(declaracao.Codigo).Value;
+        string? categoria = erros.Any(e => e.Field == "categoria") ? null : declaracao.Categoria;
+        Result cadastro = await ConferirCadastroAsync(codigo, categoria, tipo, cancellationToken).ConfigureAwait(false);
+        FieldError[] recusas = [.. erros, .. cadastro.Errors];
+        if (recusas.Length > 0)
         {
-            return cadastro;
+            return Result.ValidationFailure(recusas);
         }
 
         Result editado = tipo.Atualizar(declaracao);
-
         return editado.IsFailure ? editado : await GravarAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result> ConferirCadastroAsync(
-        CodigoTipoDocumento codigo, string categoria, TipoDocumento? anterior, CancellationToken cancellationToken)
+        CodigoTipoDocumento? codigo, string? categoria, TipoDocumento? anterior, CancellationToken cancellationToken)
     {
-        bool categoriaMudou = anterior is null || !string.Equals(categoria, anterior.Categoria, StringComparison.Ordinal);
-        if (categoriaMudou && !await categorias.CodigoExisteEntreVivosAsync(categoria, null, cancellationToken).ConfigureAwait(false))
+        List<FieldError> erros = [];
+        if (await CategoriaInexistenteAsync(categoria, anterior, cancellationToken).ConfigureAwait(false))
         {
-            return Result.ValidationFailure([new("categoria", CategoriaNaoEncontrada(categoria))]);
+            erros.Add(new("categoria", CategoriaNaoEncontrada()));
         }
 
-        bool codigoMudou = anterior is null || anterior.Codigo != codigo;
-        if (codigoMudou && await tipos.CodigoExisteEntreVivosAsync(codigo, anterior?.Id, cancellationToken).ConfigureAwait(false))
+        if (codigo is not null && await tipos.CodigoExisteEntreVivosAsync(codigo, anterior?.Id, cancellationToken).ConfigureAwait(false))
         {
-            return Result.Failure(CodigoJaExiste());
+            erros.Add(new("codigo", CodigoJaExiste()));
         }
 
-        return Result.Success();
+        return erros.Count > 0 ? Result.ValidationFailure(erros) : Result.Success();
+    }
+
+    private async Task<bool> CategoriaInexistenteAsync(string? categoria, TipoDocumento? anterior, CancellationToken cancellationToken)
+    {
+        bool mudou = categoria is not null && (anterior is null || !string.Equals(categoria, anterior.Categoria, StringComparison.Ordinal));
+        return mudou && !await categorias.CodigoExisteEntreVivosAsync(categoria!, null, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result> GravarAsync(CancellationToken cancellationToken)
@@ -106,8 +106,8 @@ public sealed class GravacaoDoTipoDocumento(
     private static DomainError CodigoJaExiste() =>
         new(TipoDocumentoErrorCodes.CodigoJaExiste, "Já existe um tipo de documento vivo com o código informado.");
 
-    private static DomainError CategoriaNaoEncontrada(string categoria) =>
-        new(TipoDocumentoErrorCodes.CategoriaNaoEncontrada, $"Não existe categoria de documento viva com o código '{categoria}'.");
+    private static DomainError CategoriaNaoEncontrada() =>
+        new(TipoDocumentoErrorCodes.CategoriaNaoEncontrada, "Não existe categoria de documento viva com o código informado.");
 
     private static DomainError NaoEncontrado() =>
         new(TipoDocumentoErrorCodes.NaoEncontrado, "Tipo de documento não encontrado.");
