@@ -22,7 +22,7 @@ public sealed class AmpliaOsVinculosDaComposicaoFamiliarTests : IAsyncLifetime, 
         foreach (ComandoDaSemente comando in SementePsrMedicina2027.ComandosDoTipoTermosEDados().Concat(SementePsrMedicina2027.ComandosDosModelos()))
             await _banco.ExecutarSqlAsync(comando.Texto);
         _grupoDaSemente = (await GrupoAsync()).Single();
-        _modeloAntigo = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Migracoes", "Fixtures", "modelo-habilitacao-hml.json"));
+        _modeloAntigo = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Migracoes", "Fixtures", "modelo-habilitacao-hml.json"));
         await GravarModeloAntigoAsync();
         await PrepararCatalogoAntigoAsync();
     }
