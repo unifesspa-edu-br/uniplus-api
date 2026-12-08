@@ -145,7 +145,8 @@ internal static class LeituraDosItensDoFormulario
         return (new RegrasLidasDoCampo(exibicao, obrigatoriedade, restricoes, impedimento.Value)
         {
             PredicadoDaObrigatoriedadeParaConferencia = predicado,
-            QuandoDoImpedimentoParaConferencia = EntradaDeRegras.LerPredicado(regras?.Impedimento?.Quando).ParaAConferencia,
+            ImpedimentoEnviado = regras?.Impedimento is { } enviado
+                ? new(EntradaDeRegras.LerPredicado(enviado.Quando).ParaAConferencia, enviado.Mensagem) : null,
             GruposDasOpcoesRecusadas = GruposRecusados(regras?.Restricoes, restricoes),
         }, erros);
     }

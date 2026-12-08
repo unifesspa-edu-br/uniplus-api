@@ -24,15 +24,15 @@ public sealed record Impedimento(PredicadoDnf Quando, string Mensagem)
     /// de inscrição ou não declara nada: só o que serve a ela tem impedimento, porque o impedimento
     /// impede a inscrição do candidato.
     /// </summary>
-    public static List<FieldError> ConferirDeclaracao(DeclaracaoDoFormulario? declaracao, IEnumerable<Impedimento?> impedimentosDosItens)
+    public static List<FieldError> ConferirDeclaracao(DeclaracaoDoFormulario? declaracao, IEnumerable<bool> itensComImpedimento)
     {
-        ArgumentNullException.ThrowIfNull(impedimentosDosItens);
+        ArgumentNullException.ThrowIfNull(itensComImpedimento);
 
         return declaracao is { ServeAFaseDeInscricao: true }
             ? []
-            : [.. impedimentosDosItens
+            : [.. itensComImpedimento
                 .Select(static (impedimento, indice) => (Impedimento: impedimento, Indice: indice))
-                .Where(static p => p.Impedimento is not null)
+                .Where(static p => p.Impedimento)
                 .Select(static p => new FieldError($"itens[{p.Indice}].{DadoColetadoInput.CaminhoDasRegras}.impedimento", new DomainError(
                     ItemFormularioErrorCodes.ImpedimentoForaDaInscricao,
                     "Só o formulário de inscrição tem impedimento: ele impede a inscrição do candidato.")))];

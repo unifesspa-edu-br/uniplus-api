@@ -26,8 +26,10 @@ internal sealed record ConteudoLido(
     public required bool PorInteiro { get; init; }
     public required IReadOnlyList<PaginaLidaNaEstrutura>? PaginasNaEstrutura { get; init; }
 
+    public required IReadOnlyList<bool> ImpedimentosDosItens { get; init; }
+
     public LeituraDoConteudoDoModelo ParaConferencia() =>
-        new(PorInteiro, PaginasNaEstrutura, [.. Paginas.Select(static p => p.Indice)]);
+        new(PorInteiro, PaginasNaEstrutura, [.. Paginas.Select(static p => p.Indice)], ImpedimentosDosItens, [.. Itens.Select(static i => i.Indice)]);
 
     public ConteudoDoModelo ParaConteudo() => new(
         Titulo, [.. Paginas.Select(static e => e.Pagina)], [.. Itens.Select(static i => i.Item)], [.. Termos.Select(static t => t.Termo)], Pressupostos,
@@ -42,7 +44,6 @@ internal sealed record ConteudoLido(
         ArgumentNullException.ThrowIfNull(doDominio);
         ListaDaEntrada[] listas =
         [
-            Lista("itens", Itens.Select(static e => e.Indice)),
             Lista("termos", Termos.Select(static e => e.Indice)),
             Lista("grupos", Grupos.Lidos.Select(static e => e.Indice)),
             Lista(ConjuntoDeDocumentosDoModelo.ListaDosDocumentos, Documentos.DocumentosExigidos.Select(static e => e.Indice)),

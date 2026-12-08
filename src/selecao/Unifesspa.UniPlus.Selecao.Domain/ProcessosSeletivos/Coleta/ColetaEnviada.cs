@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
-internal sealed record ItemEnviado(string DadoCodigo, int? Ordem, string? PaginaCodigo, Impedimento? Impedimento);
+internal sealed record ItemEnviado(string DadoCodigo, int? Ordem, string? PaginaCodigo, bool TemImpedimento);
 internal sealed record GrupoEnviado(string Codigo, int? Ordem, string? PaginaCodigo, IReadOnlyList<ItemEnviado> Campos);
 
 internal sealed record ColetaEnviada(IReadOnlyList<ItemEnviado> Itens, IReadOnlyList<GrupoEnviado> Grupos, PosicoesEnviadas Posicoes)
@@ -11,7 +11,7 @@ internal sealed record ColetaEnviada(IReadOnlyList<ItemEnviado> Itens, IReadOnly
     internal static ColetaEnviada DosAceitos(IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos, PosicoesEnviadas posicoes) =>
         new([.. dados.Select(DoAceito)], GruposDosAceitos(grupos), posicoes);
 
-    private static ItemEnviado DoAceito(DadoColetado dado) => new(dado.DadoCodigo, dado.Ordem, dado.PaginaCodigo, dado.Impedimento);
+    private static ItemEnviado DoAceito(DadoColetado dado) => new(dado.DadoCodigo, dado.Ordem, dado.PaginaCodigo, dado.Impedimento is not null);
 
     internal static IReadOnlyList<GrupoEnviado> GruposDosAceitos(IEnumerable<GrupoColetado> grupos) =>
         [.. grupos.Select(static grupo => new GrupoEnviado(grupo.Codigo, grupo.Ordem, grupo.PaginaCodigo, [.. grupo.Subitens.Select(DoAceito)]))];
@@ -50,5 +50,5 @@ internal sealed record ColetaEnviada(IReadOnlyList<ItemEnviado> Itens, IReadOnly
         [.. Itens.Select(static i => new ItemEstrutura(i.DadoCodigo, i.Ordem, i.PaginaCodigo)),
          .. Grupos.Select(static g => new ItemEstrutura(g.Codigo, g.Ordem, g.PaginaCodigo))];
 
-    internal IReadOnlyList<Impedimento?> Impedimentos() => [.. Itens.Select(static i => i.Impedimento)];
+    internal IReadOnlyList<bool> ItensComImpedimento() => [.. Itens.Select(static i => i.TemImpedimento)];
 }

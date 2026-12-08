@@ -313,7 +313,7 @@ public static class RegrasDaColeta
     private static Result ConferirForma(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, ColetaEnviada enviada)
     {
         List<FieldError> recusas = [.. FormaDoItem.ValidarQuantidade(FormaDoItem.QuantidadeNoTeto(enviada.Itens.Count, enviada.Grupos.Select(static g => g.Campos.Count))),
-            .. Impedimento.ConferirDeclaracao(configuracao.Estrutura(formulario.Declarado), enviada.Impedimentos())];
+            .. Impedimento.ConferirDeclaracao(configuracao.Estrutura(formulario.Declarado), enviada.ItensComImpedimento())];
         return recusas.Count > 0 ? Result.ValidationFailure(recusas) : Result.Success();
     }
 }

@@ -53,7 +53,7 @@ public static class ConferenciaDoConteudoDoModelo
         bool partesValidas = erros.Count == 0 && leitura.PorInteiro;
         erros.AddRange(declaracao is { ServeAFaseDeInscricao: true }
             ? ConferenciaDosDadosCalculadosNaInscricao.Conferir(conteudo, calculados) : []);
-        List<FieldError> estrutura = ConferirEstruturaPelaDeclaracao(declaracao ?? new DeclaracaoDoFormulario(true, false), conteudo, leitura);
+        List<FieldError> estrutura = [.. NasPosicoesDosItens(ConferirEstruturaPelaDeclaracao(declaracao ?? new DeclaracaoDoFormulario(true, false), conteudo, leitura), leitura)];
         erros.AddRange(estrutura);
         if (partesValidas && estrutura.Count == 0 && declaracao is not null
             && ConferirGrafo(conteudo, calculados, dadosRecusadosPeloCatalogo) is { } recusa)
@@ -67,21 +67,28 @@ public static class ConferenciaDoConteudoDoModelo
         DeclaracaoDoFormulario? declaracao, ConteudoDoModelo conteudo, LeituraDoConteudoDoModelo leitura)
     {
         ListaDaEntrada paginas = new("paginas", leitura.PosicoesDasPaginasLidas);
-        return [.. ConferirPartesDoConteudo(declaracao, conteudo, leitura.PorInteiro)
-            .Select(e => e.Field is { } campo ? e with { Field = paginas.NaPosicaoDaEntrada(campo) ?? campo } : e)];
+        IEnumerable<FieldError> partes = ConferirPartesDoConteudo(declaracao, conteudo, leitura);
+        return [.. NasPosicoesDaEntrada(paginas, partes)];
     }
 
     private static List<FieldError> ConferirPartesDoConteudo(
-        DeclaracaoDoFormulario? declaracao, ConteudoDoModelo conteudo, bool conteudoPorInteiro) =>
+        DeclaracaoDoFormulario? declaracao, ConteudoDoModelo conteudo, LeituraDoConteudoDoModelo leitura) =>
     [
-        .. conteudo.TextosNaoGravaveis(),
+        .. NasPosicoesDosItens(conteudo.TextosNaoGravaveis(), leitura),
         .. FormaDoCabecalho.ValidarTitulo(conteudo.Titulo),
         .. ConferirFormaDasPaginas(conteudo),
-        .. ConferirCamposEGrupos(declaracao, conteudo, conteudoPorInteiro),
-        .. ConferirFormaDosTermos(conteudo, conteudoPorInteiro),
+        .. ConferirCamposEGrupos(declaracao, conteudo, leitura),
+        .. ConferirFormaDosTermos(conteudo, leitura.PorInteiro),
         .. ConferirPressupostos(declaracao, conteudo),
         .. FormatoDosCodigosDoConteudo.Conferir(conteudo),
     ];
+
+    // Traduz itens apenas nas fontes que numeram os itens lidos.
+    private static IEnumerable<FieldError> NasPosicoesDosItens(IEnumerable<FieldError> erros, LeituraDoConteudoDoModelo leitura) =>
+        NasPosicoesDaEntrada(new ListaDaEntrada("itens", leitura.PosicoesDosItensLidos), erros);
+
+    private static IEnumerable<FieldError> NasPosicoesDaEntrada(ListaDaEntrada lista, IEnumerable<FieldError> erros) =>
+        erros.Select(e => e.Field is { } campo ? e with { Field = lista.NaPosicaoDaEntrada(campo) ?? campo } : e);
 
     private static IEnumerable<FieldError> ConferirFormaDasPaginas(ConteudoDoModelo conteudo) =>
         conteudo.Paginas.SelectMany((pagina, i) => NoCaminho(
@@ -92,17 +99,17 @@ public static class ConferenciaDoConteudoDoModelo
     /// O teto de itens só é conferido com o conteúdo por inteiro: com parte recusada na leitura, a leitura o confere
     /// sobre o pedido, e os itens e campos recusados não estão aqui.
     /// </summary>
-    private static List<FieldError> ConferirCamposEGrupos(DeclaracaoDoFormulario? declaracao, ConteudoDoModelo conteudo, bool conteudoPorInteiro)
+    private static List<FieldError> ConferirCamposEGrupos(DeclaracaoDoFormulario? declaracao, ConteudoDoModelo conteudo, LeituraDoConteudoDoModelo leitura)
     {
-        List<FieldError> excesso = conteudoPorInteiro
+        List<FieldError> excesso = leitura.PorInteiro
             ? FormaDoItem.ValidarQuantidade(FormaDoItem.QuantidadeNoTeto(conteudo.Itens.Count, conteudo.Grupos.Select(static g => g.Subitens.Count)))
             : [];
         return excesso.Count > 0
             ? excesso
             :
             [
-                .. conteudo.Itens.SelectMany((item, i) => ConferirCampo(item, $"itens[{i}]")),
-                .. Impedimento.ConferirDeclaracao(declaracao, conteudo.Itens.Select(static i => i.Regras.Impedimento)),
+                .. NasPosicoesDosItens(conteudo.Itens.SelectMany((item, i) => ConferirCampo(item, $"itens[{i}]")), leitura),
+                .. Impedimento.ConferirDeclaracao(declaracao, leitura.ImpedimentosDosItens),
                 .. conteudo.Grupos.SelectMany((grupo, i) => ConferirGrupo(grupo, $"grupos[{i}]")),
             ];
     }

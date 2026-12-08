@@ -54,6 +54,10 @@ internal static class ApoioDoConteudoLido
         .Using<JsonElement>(static contexto => JsonElement.DeepEquals(contexto.Subject, contexto.Expectation).Should().BeTrue())
         .WhenTypeIs<JsonElement>();
 
+    private static Recusa MensagemInvalida(string item) =>
+        ($"{item}.regras.impedimento.mensagem", ItemFormularioErrorCodes.ImpedimentoMensagemInvalida,
+            "A mensagem que explica o impedimento ao candidato é obrigatória e tem no máximo 500 caracteres.");
+
     internal static Recusa[] RecusasEsperadas() =>
         [.. RecusasDasPaginas(), .. RecusasDosItens(), .. RecusasDosTermos(), .. RecusasDosGrupos(), .. RecusasDosDocumentos(), .. RecusasDeTermoRepetido()];
 
@@ -87,8 +91,10 @@ internal static class ApoioDoConteudoLido
         ("itens[1].regras.restricoes[1]", RestricaoValorErrorCodes.TipoDesconhecido,
             "O tipo da restrição é FAIXA_NUMERICA, TAMANHO_TEXTO, OPCOES_PERMITIDAS, OPCOES_DAS_RESPOSTAS, MUNICIPIOS_DA_UF ou FAIXA_DE_DATA."),
         ClausulaVazia("itens[1].regras.impedimento.quando"),
+        MensagemInvalida("itens[1]"),
         ("itens[2].regras.obrigatoriedade", ModeloFormularioErrorCodes.ObrigatoriedadeInvalida, ObrigatoriedadeIncoerente),
         ("itens[2].regras.impedimento.quando", ItemFormularioErrorCodes.ImpedimentoSemCondicao, "O impedimento tem a condição sobre a resposta do campo."),
+        MensagemInvalida("itens[2]"),
     ];
 
     internal static TermoExigidoInput[] TermosRecusados() =>

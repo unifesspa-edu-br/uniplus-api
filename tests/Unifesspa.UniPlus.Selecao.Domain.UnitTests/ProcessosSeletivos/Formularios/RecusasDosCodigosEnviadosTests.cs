@@ -64,7 +64,7 @@ public sealed class RecusasDosCodigosEnviadosTests
     [Fact]
     public void RecusasDosCodigosEnviados_ItemECampoSemOrdem_ReconheceCodigosRepetidos()
     {
-        ItemEnviado semOrdem = new("CODIGO", null, null, null);
+        ItemEnviado semOrdem = new("CODIGO", null, null, false);
         Conferir([semOrdem, Item("CODIGO", 1)], [])
             .Select(static erro => (erro.Error.Code, erro.Field, erro.Origem))
             .Should().Equal((GrafoFormularioErrorCodes.DadoDuplicado, null, "CODIGO"));
@@ -80,7 +80,7 @@ public sealed class RecusasDosCodigosEnviadosTests
         return ConferenciaDaGravacaoComPartesRecusadas.RecusasDosCodigosEnviados(configuracao, formulario.Codigo, new ColetaEnviada(itens, grupos, PosicoesEnviadas.Nenhuma), CatalogoDosDadosCitados.Vazio);
     }
 
-    private static ItemEnviado Item(string codigo, int ordem) => new(codigo, ordem, null, null);
+    private static ItemEnviado Item(string codigo, int ordem) => new(codigo, ordem, null, false);
 
     private static GrupoEnviado Grupo(string codigo, int ordem, IReadOnlyList<ItemEnviado> campos) => new(codigo, ordem, null, campos);
 }

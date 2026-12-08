@@ -105,7 +105,7 @@ public class ImpedimentoTests : TestesDeAvaliacao
     [InlineData(true, true)]
     [InlineData(true, false)]
     public void ConferirDeclaracao_ServeAInscricao_NaoRecusa(bool serveAFaseDeInscricao, bool obrigatorio) =>
-        Impedimento.ConferirDeclaracao(new DeclaracaoDoFormulario(serveAFaseDeInscricao, obrigatorio), [ImpedimentoDoVinculo()])
+        Impedimento.ConferirDeclaracao(new DeclaracaoDoFormulario(serveAFaseDeInscricao, obrigatorio), [true])
             .Should().BeEmpty();
 
     [Theory(DisplayName = "O formulário que não serve à fase de inscrição recusa o impedimento na posição do item, e só dele")]
@@ -114,7 +114,7 @@ public class ImpedimentoTests : TestesDeAvaliacao
     public void ConferirDeclaracao_NaoServeAInscricao_RecusaOItemComImpedimento(bool serveAFaseDeInscricao, bool obrigatorio)
     {
         List<FieldError> erros = Impedimento.ConferirDeclaracao(
-            new DeclaracaoDoFormulario(serveAFaseDeInscricao, obrigatorio), [null, ImpedimentoDoVinculo(), null]);
+            new DeclaracaoDoFormulario(serveAFaseDeInscricao, obrigatorio), [false, true, false]);
 
         erros.Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
@@ -125,12 +125,12 @@ public class ImpedimentoTests : TestesDeAvaliacao
 
     [Fact(DisplayName = "Sem declaração do formulário, o impedimento é recusado")]
     public void ConferirDeclaracao_SemDeclaracao_RecusaOImpedimento() =>
-        Impedimento.ConferirDeclaracao(declaracao: null, [ImpedimentoDoVinculo()])
+        Impedimento.ConferirDeclaracao(declaracao: null, [true])
             .Should().ContainSingle().Which.Error.Code.Should().Be(ItemFormularioErrorCodes.ImpedimentoForaDaInscricao);
 
     [Fact(DisplayName = "Item sem impedimento não é recusado em formulário que não serve à fase de inscrição")]
     public void ConferirDeclaracao_ItemSemImpedimento_NaoRecusa() =>
-        Impedimento.ConferirDeclaracao(new DeclaracaoDoFormulario(ServeAFaseDeInscricao: false, Obrigatorio: true), [null, null])
+        Impedimento.ConferirDeclaracao(new DeclaracaoDoFormulario(ServeAFaseDeInscricao: false, Obrigatorio: true), [false, false])
             .Should().BeEmpty();
 
     private static Impedimento ImpedimentoDoVinculo() => new(Predicado(("VINCULO_PARFOR", true)), Mensagem);
