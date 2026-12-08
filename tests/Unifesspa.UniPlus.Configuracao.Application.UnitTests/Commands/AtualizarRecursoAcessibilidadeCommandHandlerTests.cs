@@ -29,7 +29,7 @@ public sealed class AtualizarRecursoAcessibilidadeCommandHandlerTests
             new AtualizarRecursoAcessibilidadeCommand(Guid.CreateVersion7(), "", "", new string('x', 2001)), _repository, _unitOfWork, CancellationToken.None);
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
             ("codigo", RecursoAcessibilidadeErrorCodes.CodigoObrigatorio), ("nome", RecursoAcessibilidadeErrorCodes.NomeObrigatorio),
-            ("descricao", RecursoAcessibilidadeErrorCodes.DescricaoTamanho));
+            ("descricao", RecursoAcessibilidadeErrorCodes.DescricaoTamanho), (null, RecursoAcessibilidadeErrorCodes.NaoEncontrado));
     }
 
     [Fact(DisplayName = "Recurso inexistente retorna NaoEncontrado (404)")]
@@ -58,7 +58,7 @@ public sealed class AtualizarRecursoAcessibilidadeCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(RecursoAcessibilidadeErrorCodes.CodigoJaExiste);
-        resultado.Errors.Single().Field.Should().BeNull();
+        resultado.Errors.Single().Field.Should().Be("codigo");
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 

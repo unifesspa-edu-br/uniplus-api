@@ -27,6 +27,7 @@ internal sealed class ConferenciaDasAreasDoPeso
 
     private readonly List<FieldError> _erros;
     private readonly List<AreaValidada> _validas = [];
+    private readonly List<decimal> _pesosAceitos = [];
     private readonly HashSet<string> _vistas = new(StringComparer.Ordinal);
 
     private ConferenciaDasAreasDoPeso(List<FieldError> erros)
@@ -68,17 +69,22 @@ internal sealed class ConferenciaDasAreasDoPeso
         AreaEnemDescrita? descrita = Identificar(campo, informada.Codigo);
         bool repetida = RecusarSeRepetida(campo, descrita);
 
-        // A área repetida continua conhecida: peso e corte dela são conferidos pela regra da própria
-        // área, só não entram na linha.
         string nomeDaArea = descrita?.Rotulo ?? "esta área";
         int errosAntes = _erros.Count;
         ConferirPeso(campo, informada.Peso, nomeDaArea);
+        RegistrarPesoAceito(descrita, repetida, errosAntes, informada.Peso);
         ConferirCorte(campo, informada.Corte, nomeDaArea);
 
         if (descrita is not null && !repetida && _erros.Count == errosAntes && informada.Peso is { } peso)
         {
             _validas.Add(new AreaValidada(descrita, Arredondar(peso, EscalaPeso), ArredondarCorte(informada.Corte)));
         }
+    }
+
+    private void RegistrarPesoAceito(AreaEnemDescrita? descrita, bool repetida, int errosAntes, decimal? peso)
+    {
+        if (descrita is not null && !repetida && _erros.Count == errosAntes && peso is { } aceito)
+            _pesosAceitos.Add(Arredondar(aceito, EscalaPeso));
     }
 
     private AreaEnemDescrita? Identificar(string campo, string? codigo)
@@ -154,7 +160,7 @@ internal sealed class ConferenciaDasAreasDoPeso
     // arredondar à escala gravada) não há média a calcular.
     private void RecusarPesosTodosZerados(string[] faltando)
     {
-        if (faltando.Length == 0 && _validas.Count == PesoAreaEnem.Areas.Count && _validas.All(static a => a.Peso == 0m))
+        if (faltando.Length == 0 && _pesosAceitos.Count == PesoAreaEnem.Areas.Count && _pesosAceitos.All(static peso => peso == 0m))
         {
             Recusar("areas", PesoAreaEnemErrorCodes.PesosSomamZero,
                 "Informe ao menos uma área com peso maior que zero; a nota da etapa é a média ponderada por esses pesos.");

@@ -55,7 +55,7 @@ public sealed class CriarCondicaoAtendimentoCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(CondicaoAtendimentoErrorCodes.CodigoJaExiste);
-        resultado.Errors.Single().Field.Should().BeNull();
+        resultado.Errors.Single().Field.Should().Be("codigo");
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<CondicaoAtendimentoEspecializado>(), Arg.Any<CancellationToken>());
     }
 
@@ -83,9 +83,8 @@ public sealed class CriarCondicaoAtendimentoCommandHandlerTests
             comando, _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().HaveCount(2);
-        resultado.Errors[0].Field.Should().Be("codigo");
-        resultado.Errors[1].Field.Should().Be("nome");
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("codigo", CondicaoAtendimentoErrorCodes.CodigoObrigatorio), ("nome", CondicaoAtendimentoErrorCodes.NomeObrigatorio));
     }
 
     [Fact]

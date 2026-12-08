@@ -52,7 +52,7 @@ public sealed class RecursoAcessibilidadeCorridaDeUnicidadeTests
         Result<Guid> resultado = await CriarEmCorridaAsync(ctx, codigo, NomeUnico());
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(RecursoAcessibilidadeErrorCodes.CodigoJaExiste);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(("codigo", RecursoAcessibilidadeErrorCodes.CodigoJaExiste));
         await SaveChangesPosterior(ctx).Should().NotThrowAsync(
             "o handler descartou o rastreamento antes de devolver a falha");
     }

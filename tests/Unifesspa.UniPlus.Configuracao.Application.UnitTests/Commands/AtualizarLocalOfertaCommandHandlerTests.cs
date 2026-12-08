@@ -55,8 +55,8 @@ public sealed class AtualizarLocalOfertaCommandHandlerTests
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Tipo inválido propaga o erro de domínio sem buscar o local por Id nem persistir")]
-    public async Task Handle_TipoInvalido_RetornaErroSemBuscarPorIdNemPersistir()
+    [Fact(DisplayName = "Tipo inválido propaga o erro de domínio e inexistência sem persistir")]
+    public async Task Handle_TipoInvalido_RetornaRecusasEAviso()
     {
         var comando = new AtualizarLocalOfertaCommand(
             Guid.CreateVersion7(), "INEXISTENTE", "1504208", "Marabá", "PA", null, null, null);
@@ -65,8 +65,9 @@ public sealed class AtualizarLocalOfertaCommandHandlerTests
             comando, _repository, _campusRepository, _unitOfWork, TimeProvider.System, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(LocalOfertaErrorCodes.TipoInvalido);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("tipo", LocalOfertaErrorCodes.TipoInvalido), (null, LocalOfertaErrorCodes.NaoEncontrado));
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -80,9 +81,12 @@ public sealed class AtualizarLocalOfertaCommandHandlerTests
             comando, _repository, _campusRepository, _unitOfWork, TimeProvider.System, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().HaveCount(4);
-        resultado.Errors[0].Field.Should().Be("tipo");
-        resultado.Errors[1].Field.Should().Be("cidadeCodigoIbge");
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("tipo", LocalOfertaErrorCodes.TipoInvalido),
+            ("cidadeCodigoIbge", Unifesspa.UniPlus.Kernel.Domain.Cidades.CidadeReferenciaErrorCodes.CodigoIbgeObrigatorio),
+            ("cidadeNome", Unifesspa.UniPlus.Kernel.Domain.Cidades.CidadeReferenciaErrorCodes.NomeObrigatorio),
+            ("cidadeUf", Unifesspa.UniPlus.Kernel.Domain.Cidades.CidadeReferenciaErrorCodes.UfObrigatoria),
+            (null, LocalOfertaErrorCodes.NaoEncontrado));
     }
 
     [Fact(DisplayName = "Campus responsável inexistente retorna erro sem persistir")]

@@ -50,8 +50,8 @@ public sealed class LocalOfertaEnderecoInvalidoHandlerTests
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<LocalOferta>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Atualizar com endereço malformado e tipo inválido acumula o tipo e depois o endereço sem buscar o local")]
-    public async Task Atualizar_EnderecoMalformadoETipoInvalido_AcumulaSemBuscarOLocal()
+    [Fact(DisplayName = "Atualizar com endereço malformado e tipo inválido acumula tipo, endereço e inexistência")]
+    public async Task Atualizar_EnderecoMalformadoETipoInvalido_AcumulaComInexistencia()
     {
         var comando = new AtualizarLocalOfertaCommand(
             Guid.CreateVersion7(), "INEXISTENTE", "1504208", "Marabá", "PA", null, EnderecoMalformado, null);
@@ -59,8 +59,8 @@ public sealed class LocalOfertaEnderecoInvalidoHandlerTests
         Result resultado = await AtualizarLocalOfertaCommandHandler.Handle(
             comando, _repository, _campusRepository, _unitOfWork, TimeProvider.System, CancellationToken.None);
 
-        resultado.Errors.Select(erro => erro.Field).Should().Equal("tipo", "endereco.cep");
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(erro => erro.Field).Should().Equal("tipo", "endereco.cep", null);
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Criar com o endereço sem nenhum dado obrigatório recusa cada campo no seu caminho, depois do tipo")]

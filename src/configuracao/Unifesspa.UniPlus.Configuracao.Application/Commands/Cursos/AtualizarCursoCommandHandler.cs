@@ -7,13 +7,6 @@ using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
-/// <summary>
-/// Handler do <see cref="AtualizarCursoCommand"/>. Valida os cinco campos
-/// editáveis primeiro (sem I/O) — validação sempre vence 404 — só então busca o
-/// registro por Id; como o código é editável, confere a unicidade entre cursos
-/// vivos quando ele muda (ignorando o próprio registro) e protege a corrida
-/// traduzindo a violação do índice único parcial em <c>CodigoJaExiste</c>.
-/// </summary>
 public static class AtualizarCursoCommandHandler
 {
     public static async Task<Result> Handle(
@@ -28,28 +21,22 @@ public static class AtualizarCursoCommandHandler
 
         Result<(string Codigo, string Nome, string Grau, string NivelEnsino, GrupoCurso? GrupoAreaEnem)> campos =
             Curso.ValidarCamposEditaveis(command.Codigo, command.Nome, command.Grau, command.NivelEnsino, command.GrupoAreaEnem);
-        if (campos.IsFailure)
-        {
-            return Result.ValidationFailure(campos.Errors);
-        }
+        Curso? curso = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
+        if (curso is null)
+            return RecusasDoCadastro.RegistroNaoEncontrado(campos.Errors, new DomainError(CursoErrorCodes.NaoEncontrado, "Curso não encontrado."));
 
-        return await AtualizarAsync(command, campos.Value.Codigo, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
+        return await AtualizarExistenteAsync(command, curso, campos.Errors, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<Result> AtualizarAsync(AtualizarCursoCommand comando, string codigo,
+    private static async Task<Result> AtualizarExistenteAsync(AtualizarCursoCommand command, Curso curso, IReadOnlyList<FieldError> campos,
         ICursoRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        Curso? curso = await repository.ObterPorIdAsync(comando.Id, cancellationToken).ConfigureAwait(false);
-        if (curso is null)
-        {
-            return Result.Failure(new DomainError(CursoErrorCodes.NaoEncontrado, "Curso não encontrado."));
-        }
-        if (!string.Equals(codigo, curso.Codigo, StringComparison.Ordinal)
-            && await repository.CodigoExisteEntreVivosAsync(codigo, comando.Id, cancellationToken).ConfigureAwait(false))
-        {
-            return Result.Failure(CodigoJaExisteErro());
-        }
-        return await AplicarAsync(curso, comando, unitOfWork, cancellationToken).ConfigureAwait(false);
+        List<FieldError> recusas = [.. campos];
+        if (!recusas.Any(erro => erro.Field == "codigo") && !string.Equals(command.Codigo, curso.Codigo, StringComparison.Ordinal)
+            && await repository.CodigoExisteEntreVivosAsync(command.Codigo!, command.Id, cancellationToken).ConfigureAwait(false))
+            recusas.Add(new FieldError("codigo", CodigoJaExisteErro()));
+        return recusas.Count > 0 ? Result.ValidationFailure(recusas)
+            : await AplicarAsync(curso, command, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> AplicarAsync(Curso curso, AtualizarCursoCommand comando,
@@ -70,7 +57,7 @@ public static class AtualizarCursoCommandHandler
             && UniqueConstraintViolation.IsCodigoConflict(restricao))
         {
             unitOfWork.DescartarAlteracoesNaoSalvas();
-            return Result.Failure(CodigoJaExisteErro());
+            return Result.ValidationFailure([new FieldError("codigo", CodigoJaExisteErro())]);
         }
     }
 

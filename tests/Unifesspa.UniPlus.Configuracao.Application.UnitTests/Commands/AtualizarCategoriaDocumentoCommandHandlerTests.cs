@@ -60,16 +60,18 @@ public sealed class AtualizarCategoriaDocumentoCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Payload inválido é recusado antes de buscar o registro — validação vence 404")]
-    public async Task Handle_PayloadInvalido_NaoBuscaRegistro()
+    [Fact(DisplayName = "Pedido inválido e registro inexistente retornam todas as recusas")]
+    public async Task Handle_PayloadInvalido_RetornaRecusasEAviso()
     {
         Result resultado = await AtualizarCategoriaDocumentoCommandHandler.Handle(
             new AtualizarCategoriaDocumentoCommand(Guid.CreateVersion7(), "01", "", null, -1),
             _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Select(e => e.Field).Should().Equal(["codigo", "nome", "ordem"]);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("codigo", CategoriaDocumentoErrorCodes.CodigoFormatoInvalido), ("nome", CategoriaDocumentoErrorCodes.NomeObrigatorio),
+            ("ordem", CategoriaDocumentoErrorCodes.OrdemInvalida), (null, CategoriaDocumentoErrorCodes.NaoEncontrada));
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Novo código já usado por outra categoria viva retorna CodigoJaExiste")]
@@ -125,4 +127,17 @@ public sealed class AtualizarCategoriaDocumentoCommandHandlerTests
 
     private static DbUpdateException ViolacaoDeUnicidade(string restricao) =>
         new("violação sintética de teste", new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: restricao));
+    [Fact]
+    public async Task Handle_NomeInvalidoECodigoRepetido_ReuneRecusas()
+    {
+        CategoriaDocumento categoria = Existente();
+        _repository.ObterPorIdAsync(categoria.Id, Arg.Any<CancellationToken>()).Returns(categoria);
+        _repository.CodigoExisteEntreVivosAsync("OUTRO", categoria.Id, Arg.Any<CancellationToken>()).Returns(true);
+        Result resultado = await AtualizarCategoriaDocumentoCommandHandler.Handle(
+            new(categoria.Id, "OUTRO", "", null, 0), _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("nome", CategoriaDocumentoErrorCodes.NomeObrigatorio), ("codigo", CategoriaDocumentoErrorCodes.CodigoJaExiste));
+        categoria.Codigo.Valor.Should().Be("RENDA");
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
 }

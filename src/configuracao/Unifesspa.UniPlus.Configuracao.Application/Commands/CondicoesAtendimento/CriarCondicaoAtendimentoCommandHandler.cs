@@ -34,8 +34,8 @@ public static class CriarCondicaoAtendimentoCommandHandler
     {
         await repository.AdicionarAsync(condicao, cancellationToken).ConfigureAwait(false);
 
-        Result gravado = await GravacaoDoCadastro.SalvarTraduzindoCorridaAsync(
+        Result gravado = await GravacaoDoCadastro.SalvarTraduzindoCorridaNoCampoAsync(
             unitOfWork, UniqueConstraintViolation.ConflitoDeUnicidade, cancellationToken).ConfigureAwait(false);
-        return gravado.IsSuccess ? Result<Guid>.Success(condicao.Id) : Result<Guid>.Failure(gravado.Error!);
+        return gravado.IsSuccess ? Result<Guid>.Success(condicao.Id) : Result<Guid>.ValidationFailure(gravado.Errors);
     }
 }

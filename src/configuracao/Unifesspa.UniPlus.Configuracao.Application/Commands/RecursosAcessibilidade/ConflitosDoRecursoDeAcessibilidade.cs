@@ -11,8 +11,8 @@ internal static class ConflitosDoRecursoDeAcessibilidade
         string? codigo, string? nome, IReadOnlyList<FieldError> campos, RecursoAcessibilidade? atual,
         IRecursoAcessibilidadeRepository repository, CancellationToken cancellationToken) =>
         RecusasDoCadastro.RepetidosAsync(campos,
-            new(new("codigo", UniqueConstraintViolation.CodigoJaExisteErro()), codigo, atual?.Codigo.Valor,
+            new(UniqueConstraintViolation.CodigoRepetido(), codigo, atual?.Codigo.Valor,
                 valor => repository.CodigoExisteEntreVivosAsync(valor, atual?.Id, cancellationToken)),
-            new(new("nome", UniqueConstraintViolation.NomeJaExisteErro()), NormalizacaoDoCampoTextual.Aparar(nome), atual?.Nome,
+            new(UniqueConstraintViolation.NomeRepetido(), NormalizacaoDoCampoTextual.Aparar(nome), atual?.Nome,
                 valor => repository.NomeExisteEntreVivosAsync(valor, atual?.Id, cancellationToken)));
 }

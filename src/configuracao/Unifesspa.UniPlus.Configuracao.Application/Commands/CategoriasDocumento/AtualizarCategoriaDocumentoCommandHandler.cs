@@ -7,13 +7,6 @@ using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
-/// <summary>
-/// Handler do <see cref="AtualizarCategoriaDocumentoCommand"/>. Valida os campos
-/// editáveis primeiro (sem I/O) — validação sempre vence 404 — só então busca o
-/// registro por Id; como o código é editável, confere a unicidade entre categorias
-/// vivas quando ele muda (ignorando o próprio registro) e protege a corrida
-/// traduzindo a violação do índice único parcial em <c>CodigoJaExiste</c>.
-/// </summary>
 public static class AtualizarCategoriaDocumentoCommandHandler
 {
     public static async Task<Result> Handle(
@@ -28,35 +21,30 @@ public static class AtualizarCategoriaDocumentoCommandHandler
 
         Result<(CodigoCategoriaDocumento Codigo, string Nome, string? Descricao, int Ordem)> campos =
             CategoriaDocumento.ValidarCamposEditaveis(command.Codigo, command.Nome, command.Descricao, command.Ordem);
-        if (campos.IsFailure)
-        {
-            return Result.ValidationFailure(campos.Errors);
-        }
-
-        CategoriaDocumento? categoria = await repository
-            .ObterPorIdAsync(command.Id, cancellationToken)
-            .ConfigureAwait(false);
+        CategoriaDocumento? categoria = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
         if (categoria is null)
-        {
-            return Result.Failure(new DomainError(
-                CategoriaDocumentoErrorCodes.NaoEncontrada,
-                "Categoria de documento não encontrada."));
-        }
+            return RecusasDoCadastro.RegistroNaoEncontrado(campos.Errors, new DomainError(
+                CategoriaDocumentoErrorCodes.NaoEncontrada, "Categoria de documento não encontrada."));
 
-        // Código é case-sensitive (Ordinal) — só checa colisão quando o código
-        // normalizado efetivamente muda em relação ao atual.
-        if (!string.Equals(campos.Value.Codigo.Valor, categoria.Codigo.Valor, StringComparison.Ordinal)
-            && await repository.CodigoExisteEntreVivosAsync(campos.Value.Codigo.Valor, command.Id, cancellationToken).ConfigureAwait(false))
-        {
-            return Result.Failure(CodigoJaExisteErro());
-        }
+        return await AtualizarExistenteAsync(command, categoria, campos.Errors, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
 
-        Result atualizarResult = categoria.Atualizar(command.Codigo, command.Nome, command.Descricao, command.Ordem);
-        if (atualizarResult.IsFailure)
-        {
-            return atualizarResult;
-        }
+    private static async Task<Result> AtualizarExistenteAsync(AtualizarCategoriaDocumentoCommand command, CategoriaDocumento categoria,
+        IReadOnlyList<FieldError> campos, ICategoriaDocumentoRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
+        List<FieldError> recusas = [.. campos];
+        if (!recusas.Any(erro => erro.Field == "codigo")
+            && !string.Equals(command.Codigo, categoria.Codigo.Valor, StringComparison.Ordinal)
+            && await repository.CodigoExisteEntreVivosAsync(command.Codigo!, command.Id, cancellationToken).ConfigureAwait(false))
+            recusas.Add(new FieldError("codigo", CodigoJaExisteErro()));
+        if (recusas.Count > 0)
+            return Result.ValidationFailure(recusas);
+        Result atualizado = categoria.Atualizar(command.Codigo, command.Nome, command.Descricao, command.Ordem);
+        return atualizado.IsFailure ? atualizado : await SalvarAsync(unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
 
+    private static async Task<Result> SalvarAsync(IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
         try
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
@@ -64,11 +52,8 @@ public static class AtualizarCategoriaDocumentoCommandHandler
         catch (Exception ex) when (UniqueConstraintViolation.GetViolatedConstraint(ex) is { } constraint
             && UniqueConstraintViolation.IsCodigoConflict(constraint))
         {
-            // Corrida entre a checagem de unicidade e o UPDATE: o índice único parcial
-            // dispara 23505; sem descartar, o SaveChangesAsync automático do Wolverine
-            // repetiria o mesmo UPDATE fora deste catch e o 409 pretendido viraria 500.
             unitOfWork.DescartarAlteracoesNaoSalvas();
-            return Result.Failure(CodigoJaExisteErro());
+            return Result.ValidationFailure([new FieldError("codigo", CodigoJaExisteErro())]);
         }
 
         return Result.Success();

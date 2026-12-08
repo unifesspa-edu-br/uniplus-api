@@ -56,7 +56,7 @@ public sealed class CriarTipoDeficienciaCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TipoDeficienciaErrorCodes.CodigoJaExiste);
-        resultado.Errors.Single().Field.Should().BeNull();
+        resultado.Errors.Single().Field.Should().Be("codigo");
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<TipoDeficiencia>(), Arg.Any<CancellationToken>());
     }
 
@@ -71,7 +71,7 @@ public sealed class CriarTipoDeficienciaCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TipoDeficienciaErrorCodes.NomeJaExiste);
-        resultado.Errors.Single().Field.Should().BeNull();
+        resultado.Errors.Single().Field.Should().Be("nome");
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<TipoDeficiencia>(), Arg.Any<CancellationToken>());
     }
 
@@ -114,9 +114,8 @@ public sealed class CriarTipoDeficienciaCommandHandlerTests
             comando, _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().HaveCount(2);
-        resultado.Errors[0].Field.Should().Be("codigo");
-        resultado.Errors[1].Field.Should().Be("descricao");
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("codigo", TipoDeficienciaErrorCodes.CodigoFormatoInvalido), ("descricao", TipoDeficienciaErrorCodes.DescricaoObrigatoria));
     }
 
     [Fact(DisplayName = "Código, nome e descrição ausentes no mesmo payload acumulam as três violações")]
@@ -128,10 +127,9 @@ public sealed class CriarTipoDeficienciaCommandHandlerTests
             comando, _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().HaveCount(3);
-        resultado.Errors[0].Field.Should().Be("codigo");
-        resultado.Errors[1].Field.Should().Be("nome");
-        resultado.Errors[2].Field.Should().Be("descricao");
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("codigo", TipoDeficienciaErrorCodes.CodigoObrigatorio), ("nome", TipoDeficienciaErrorCodes.NomeObrigatorio),
+            ("descricao", TipoDeficienciaErrorCodes.DescricaoObrigatoria));
     }
 
     [Fact]

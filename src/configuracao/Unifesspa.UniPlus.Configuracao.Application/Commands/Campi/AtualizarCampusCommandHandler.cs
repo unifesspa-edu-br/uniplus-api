@@ -27,12 +27,9 @@ public static class AtualizarCampusCommandHandler
         DateTimeOffset agora = timeProvider.GetUtcNow();
         Result validacao = Validar(command, agora);
 
-        return validacao.IsFailure
-            ? validacao
-            : await AtualizarAsync(command, repository, unitOfWork, agora, cancellationToken).ConfigureAwait(false);
+        return await AtualizarAsync(command, validacao, repository, unitOfWork, agora, cancellationToken).ConfigureAwait(false);
     }
 
-    // Sem consultar o repositório: um comando mal formado nunca chega a "não encontrado".
     private static Result Validar(AtualizarCampusCommand command, DateTimeOffset agora)
     {
         (IReadOnlyList<FieldError> enderecoErros, ReferenciaEnderecoGeo? endereco) =
@@ -49,34 +46,34 @@ public static class AtualizarCampusCommandHandler
 
     private static async Task<Result> AtualizarAsync(
         AtualizarCampusCommand command,
-        ICampusRepository repository,
-        IUnitOfWork unitOfWork,
-        DateTimeOffset agora,
-        CancellationToken cancellationToken)
+        Result validacao, ICampusRepository repository,
+        IUnitOfWork unitOfWork, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         Campus? campus = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
         if (campus is null)
         {
-            return Result.Failure(new DomainError(CampusErrorCodes.NaoEncontrado, "Campus não encontrado."));
+            return RecusasDoCadastro.RegistroNaoEncontrado(validacao.Errors, new DomainError(CampusErrorCodes.NaoEncontrado, "Campus não encontrado."));
         }
 
-        return await GravarAsync(command, campus, repository, unitOfWork, agora, cancellationToken).ConfigureAwait(false);
+        return await GravarAsync(command, campus, validacao.Errors, repository, unitOfWork, agora, cancellationToken).ConfigureAwait(false);
     }
 
     // O Wolverine grava o que estiver rastreado mesmo quando o handler devolve falha; por isso
     // o agregado só é alterado depois de confirmar a unicidade da sigla.
     private static async Task<Result> GravarAsync(
         AtualizarCampusCommand command,
-        Campus campus,
+        Campus campus, IReadOnlyList<FieldError> campos,
         ICampusRepository repository,
         IUnitOfWork unitOfWork,
         DateTimeOffset agora,
         CancellationToken cancellationToken)
     {
-        if (await SiglaEmUsoAsync(command, campus, repository, cancellationToken).ConfigureAwait(false))
-        {
-            return Result.ValidationFailure([RecusasDoCampus.SiglaJaExiste()]);
-        }
+        List<FieldError> recusas = [.. campos];
+        if (!campos.Any(erro => erro.Field == "sigla")
+            && await SiglaEmUsoAsync(command, campus, repository, cancellationToken).ConfigureAwait(false))
+            recusas.Add(RecusasDoCampus.SiglaJaExiste());
+        if (recusas.Count > 0)
+            return Result.ValidationFailure(recusas);
 
         Aplicar(command, campus, agora);
 

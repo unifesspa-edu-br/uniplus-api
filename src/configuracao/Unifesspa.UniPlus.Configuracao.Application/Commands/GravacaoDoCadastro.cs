@@ -12,6 +12,13 @@ internal static class GravacaoDoCadastro
         return recusa is null ? Result.Success() : Result.Failure(recusa);
     }
 
+    public static async Task<Result> SalvarTraduzindoCorridaNoCampoAsync(
+        IUnitOfWork unitOfWork, Func<Exception, FieldError?> traduzir, CancellationToken cancellationToken)
+    {
+        FieldError? recusa = await SalvarOuDevolverRecusaAsync(unitOfWork, traduzir, cancellationToken).ConfigureAwait(false);
+        return recusa is null ? Result.Success() : Result.ValidationFailure([recusa]);
+    }
+
     // O descarte evita que o salvamento do outbox repita a gravação recusada (ADR-0119).
     public static async Task<TRecusa?> SalvarOuDevolverRecusaAsync<TRecusa>(
         IUnitOfWork unitOfWork, Func<Exception, TRecusa?> traduzir, CancellationToken cancellationToken)

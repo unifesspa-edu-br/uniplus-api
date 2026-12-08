@@ -10,6 +10,6 @@ internal static class ConflitosDaCondicaoDeAtendimento
         string? codigo, IReadOnlyList<FieldError> campos, CondicaoAtendimentoEspecializado? atual,
         ICondicaoAtendimentoRepository repository, CancellationToken cancellationToken) =>
         RecusasDoCadastro.RepetidosAsync(campos,
-            new ValorUnico(new("codigo", UniqueConstraintViolation.CodigoJaExisteErro()), codigo, atual?.Codigo.Valor,
+            new ValorUnico(UniqueConstraintViolation.CodigoRepetido(), codigo, atual?.Codigo.Valor,
                 valor => repository.CodigoExisteEntreVivosAsync(valor, atual?.Id, cancellationToken)));
 }

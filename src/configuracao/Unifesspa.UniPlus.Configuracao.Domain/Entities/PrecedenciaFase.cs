@@ -132,7 +132,7 @@ public sealed class PrecedenciaFase : SoftDeletableEntity, IAuditableEntity
 
     /// <summary>
     /// Recusa a ausência de <paramref name="permiteSobreposicao"/> como campo obrigatório. É a mesma
-    /// conferência de <see cref="Atualizar"/>, para o pedido ser recusado antes de buscar a aresta.
+    /// conferência de <see cref="Atualizar"/>, para conferir o pedido sem alterar a aresta.
     /// </summary>
     public static Result ConferirSobreposicao(bool? permiteSobreposicao) =>
         permiteSobreposicao is null

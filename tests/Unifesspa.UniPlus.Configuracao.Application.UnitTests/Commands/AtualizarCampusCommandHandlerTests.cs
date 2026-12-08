@@ -43,15 +43,8 @@ public sealed class AtualizarCampusCommandHandlerTests
         resultado.Error!.Code.Should().Be(CampusErrorCodes.NaoEncontrado);
     }
 
-    /// <summary>
-    /// Antes da ADR-0125, o validator FluentValidation rodava como middleware
-    /// antes do handler, então um payload mal formado nunca chegava a
-    /// ObterPorIdAsync — validação sempre vencia sobre "não encontrado". Sem o
-    /// validator, o handler precisa preservar essa prioridade explicitamente,
-    /// validando antes de consultar o repositório.
-    /// </summary>
-    [Fact(DisplayName = "PUT para Id inexistente com Sigla vazia devolve a violação de campo, não NaoEncontrado")]
-    public async Task Handle_IdInexistenteComSiglaVazia_RetornaViolacaoDeCampoSemConsultarRepositorio()
+    [Fact(DisplayName = "PUT para Id inexistente com sigla vazia devolve ambas as recusas")]
+    public async Task Handle_IdInexistenteComSiglaVazia_RetornaAmbasAsRecusas()
     {
         Guid idInexistente = Guid.NewGuid();
         AtualizarCampusCommand comando = new(
@@ -62,7 +55,9 @@ public sealed class AtualizarCampusCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(CampusErrorCodes.SiglaObrigatoria);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("sigla", CampusErrorCodes.SiglaObrigatoria), (null, CampusErrorCodes.NaoEncontrado));
+        await _repository.Received(1).ObterPorIdAsync(idInexistente, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "S4: PUT sem mudar a cidade preserva cidade_display_atualizado_em")]
@@ -71,10 +66,7 @@ public sealed class AtualizarCampusCommandHandlerTests
         Campus campus = CampusExistente();
         _repository.ObterPorIdAsync(campus.Id, Arg.Any<CancellationToken>()).Returns(campus);
 
-        // Muda só o nome do campus; o trio de cidade permanece igual.
-        AtualizarCampusCommand comando = new(
-            campus.Id, "CAMar", "Campus Marabá Renomeado", "1504208", "Marabá", "PA",
-            null, null);
+        AtualizarCampusCommand comando = new(campus.Id, "CAMar", "Campus Marabá Renomeado", "1504208", "Marabá", "PA", null, null);
 
         Result resultado = await AtualizarCampusCommandHandler.Handle(
             comando, _repository, _unitOfWork, TimeProvider.System, CancellationToken.None);
@@ -91,9 +83,7 @@ public sealed class AtualizarCampusCommandHandlerTests
         Campus campus = CampusExistente();
         _repository.ObterPorIdAsync(campus.Id, Arg.Any<CancellationToken>()).Returns(campus);
 
-        AtualizarCampusCommand comando = new(
-            campus.Id, "CAMar", "Campus Marabá", "1501402", "Belém", "PA",
-            null, null);
+        AtualizarCampusCommand comando = new(campus.Id, "CAMar", "Campus Marabá", "1501402", "Belém", "PA", null, null);
 
         Result resultado = await AtualizarCampusCommandHandler.Handle(
             comando, _repository, _unitOfWork, TimeProvider.System, CancellationToken.None);
@@ -145,32 +135,21 @@ public sealed class AtualizarCampusCommandHandlerTests
         resultado.IsFailure.Should().BeTrue();
     }
 
-    /// <summary>
-    /// Antes: a checagem de unicidade rodava antes de <see cref="Campus.Atualizar"/>
-    /// validar, então uma sigla já usada mascarava qualquer outra violação de
-    /// campo (ex.: Nome inválido) atrás de um SiglaJaExiste — e ainda gastava uma
-    /// consulta ao repositório com um comando que já se sabe inválido por outro
-    /// motivo.
-    /// </summary>
-    [Fact(DisplayName = "PUT com sigla já usada E nome vazio reporta a violação de Nome, não SiglaJaExiste")]
-    public async Task Handle_SiglaDuplicadaENomeVazio_ReportaViolacaoDeCampoAntesDeConsultarUnicidade()
+    [Fact(DisplayName = "PUT com sigla já usada e nome vazio devolve ambas as recusas")]
+    public async Task Handle_SiglaDuplicadaENomeVazio_RetornaAmbasAsRecusas()
     {
         Campus campus = CampusExistente();
         _repository.ObterPorIdAsync(campus.Id, Arg.Any<CancellationToken>()).Returns(campus);
         _repository.SiglaExisteEntreLivosAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(true);
 
-        AtualizarCampusCommand comando = new(
-            campus.Id, "CABel", "", "1504208", "Marabá", "PA",
-            null, null);
+        AtualizarCampusCommand comando = new(campus.Id, "CABel", "", "1504208", "Marabá", "PA", null, null);
 
         Result resultado = await AtualizarCampusCommandHandler.Handle(
             comando, _repository, _unitOfWork, TimeProvider.System, CancellationToken.None);
 
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(CampusErrorCodes.NomeObrigatorio);
-        await _repository.DidNotReceive()
-            .SiglaExisteEntreLivosAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("nome", CampusErrorCodes.NomeObrigatorio), ("sigla", CampusErrorCodes.SiglaJaExiste));
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -188,9 +167,9 @@ public sealed class AtualizarCampusCommandHandlerTests
             comando, _repository, _unitOfWork, TimeProvider.System, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().HaveCount(2);
-        resultado.Errors[0].Error.Code.Should().Be(CampusErrorCodes.NomeObrigatorio);
-        resultado.Errors[1].Field.Should().Be("endereco.cep");
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", CampusErrorCodes.NomeObrigatorio),
+            ("endereco.cep", Unifesspa.UniPlus.Kernel.Domain.Enderecos.EnderecoReferenciaErrorCodes.CepFormatoInvalido));
     }
 
     /// <summary>
@@ -234,9 +213,7 @@ public sealed class AtualizarCampusCommandHandlerTests
         _repository.SiglaExisteEntreLivosAsync("CABEL", campus.Id, Arg.Any<CancellationToken>())
             .Returns(true);
 
-        AtualizarCampusCommand comando = new(
-            campus.Id, "CABel", "Campus Marabá", "1504208", "Marabá", "PA",
-            null, null);
+        AtualizarCampusCommand comando = new(campus.Id, "CABel", "Campus Marabá", "1504208", "Marabá", "PA", null, null);
 
         Result resultado = await AtualizarCampusCommandHandler.Handle(
             comando, _repository, _unitOfWork, TimeProvider.System, CancellationToken.None);
@@ -255,10 +232,7 @@ public sealed class AtualizarCampusCommandHandlerTests
         Campus campus = CampusExistente(enderecoExistente);
         _repository.ObterPorIdAsync(campus.Id, Arg.Any<CancellationToken>()).Returns(campus);
 
-        // Mesmo conteúdo de endereço, só muda o nome do campus.
-        AtualizarCampusCommand comando = new(
-            campus.Id, "CAMar", "Campus Marabá Renomeado", "1504208", "Marabá", "PA",
-            EnderecoInput(), null);
+        AtualizarCampusCommand comando = new(campus.Id, "CAMar", "Campus Marabá Renomeado", "1504208", "Marabá", "PA", EnderecoInput(), null);
 
         Result resultado = await AtualizarCampusCommandHandler.Handle(
             comando, _repository, _unitOfWork, TimeProvider.System, CancellationToken.None);

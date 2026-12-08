@@ -58,7 +58,7 @@ public sealed class TipoDeficienciaCorridaDeUnicidadeTests
         Result<Guid> resultado = await CriarEmCorridaAsync(ctx, codigo, NomeDePersistenciaUnico());
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(TipoDeficienciaErrorCodes.CodigoJaExiste);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(("codigo", TipoDeficienciaErrorCodes.CodigoJaExiste));
         await SaveChangesPosterior(ctx).Should().NotThrowAsync(
             "o handler descartou o rastreamento antes de devolver a falha");
     }
@@ -73,9 +73,7 @@ public sealed class TipoDeficienciaCorridaDeUnicidadeTests
         Result<Guid> resultado = await CriarEmCorridaAsync(ctx, CodigoUnico(), nome);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(
-            TipoDeficienciaErrorCodes.NomeJaExiste,
-            "a constraint violada foi a do nome — devolver CodigoJaExiste apontaria o campo errado ao operador");
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(("nome", TipoDeficienciaErrorCodes.NomeJaExiste));
         await SaveChangesPosterior(ctx).Should().NotThrowAsync();
     }
 
@@ -94,7 +92,7 @@ public sealed class TipoDeficienciaCorridaDeUnicidadeTests
             new RepositorioComUnicidadeCega(ctx), ctx, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(TipoDeficienciaErrorCodes.CodigoJaExiste);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(("codigo", TipoDeficienciaErrorCodes.CodigoJaExiste));
         await SaveChangesPosterior(ctx).Should().NotThrowAsync();
     }
 

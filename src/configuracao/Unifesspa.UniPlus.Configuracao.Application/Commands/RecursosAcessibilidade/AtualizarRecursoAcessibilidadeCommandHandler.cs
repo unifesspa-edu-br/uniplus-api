@@ -43,7 +43,7 @@ public static class AtualizarRecursoAcessibilidadeCommandHandler
         }
 
         Result atualizar = recurso.Atualizar(command.Codigo, command.Nome, command.Descricao);
-        return atualizar.IsFailure ? atualizar : await GravacaoDoCadastro.SalvarTraduzindoCorridaAsync(
+        return atualizar.IsFailure ? atualizar : await GravacaoDoCadastro.SalvarTraduzindoCorridaNoCampoAsync(
             unitOfWork, UniqueConstraintViolation.ConflitoDeUnicidade, cancellationToken).ConfigureAwait(false);
     }
 
