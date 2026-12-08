@@ -12406,7 +12406,7 @@
         "O código informado para a unidade tem caracteres incompatíveis com o formato do cadastro."
       ],
       "comoResolver": [
-        "Comece com uma letra sem acento ou um algarismo. Use apenas letras sem acento, algarismos, ponto, hífen ou sublinhado. Não use um identificador no formato UUID: 32 dígitos hexadecimais em grupos de 8, 4, 4, 4 e 12, separados por hífen."
+        "Comece com uma letra sem acento ou um algarismo. Use apenas letras sem acento, algarismos, ponto, hífen ou sublinhado. Não use um código no formato dos identificadores gerados pelo sistema: 32 algarismos ou letras de A a F, em grupos de 8, 4, 4, 4 e 12, separados por hífen."
       ]
     },
     {
