@@ -19,12 +19,12 @@ internal static class MiddlewareDeErrosDeTeste
     internal static GlobalExceptionMiddleware Criar(RequestDelegate next) =>
         Criar(next, Substitute.For<ILogger<GlobalExceptionMiddleware>>());
 
-    internal static GlobalExceptionMiddleware Criar(RequestDelegate next, ILogger<GlobalExceptionMiddleware> logger)
+    internal static GlobalExceptionMiddleware Criar(RequestDelegate next, ILogger<GlobalExceptionMiddleware> logger, CancelamentoPeloCliente? cancelamento = null)
     {
         ProblemTypeUriFactory problemTypeUriFactory = new(
             Options.Create(new ProblemTypeOptions { BaseUri = BaseUriDoCatalogo }));
         DomainErrorMappingRegistry mapper = new([new KernelDomainErrorRegistration()], problemTypeUriFactory);
-        return new GlobalExceptionMiddleware(next, logger, problemTypeUriFactory, mapper);
+        return new GlobalExceptionMiddleware(next, logger, problemTypeUriFactory, mapper, cancelamento ?? ApoioDeRequestLogging.CriarClassificador());
     }
 
     internal static DefaultHttpContext CriarContexto()

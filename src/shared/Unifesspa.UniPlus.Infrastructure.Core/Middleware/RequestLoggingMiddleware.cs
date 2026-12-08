@@ -7,6 +7,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using Serilog.Context;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Logging;
+
 /// <summary>Middleware de logging estruturado de requests HTTP.</summary>
 /// <remarks>
 /// Mascara valores de query string via <see cref="QueryStringMasker"/>, mas não segmentos
@@ -19,69 +23,90 @@ public sealed partial class RequestLoggingMiddleware
     private readonly RequestDelegate _next;
     private readonly ILogger<RequestLoggingMiddleware> _logger;
     private readonly QueryStringMasker _masker;
+    private readonly CancelamentoPeloCliente _cancelamento;
     private readonly ImmutableArray<string> _prefixosSilenciados;
 
     public RequestLoggingMiddleware(
         RequestDelegate next,
         ILogger<RequestLoggingMiddleware> logger,
         QueryStringMasker masker,
-        IOptions<RequestLoggingOptions> options)
+        IOptions<RequestLoggingOptions> options,
+        CancelamentoPeloCliente cancelamento)
     {
         ArgumentNullException.ThrowIfNull(next);
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(masker);
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(cancelamento);
         _next = next;
         _logger = logger;
         _masker = masker;
+        _cancelamento = cancelamento;
 
-        // ImmutableArray (não FrozenSet): matching é prefix+boundary, não igualdade.
-        _prefixosSilenciados = options.Value.PrefixosSilenciados
+        // ImmutableArray (não FrozenSet): a correspondência é por prefixo e fronteira, não por igualdade.
+        _prefixosSilenciados = NormalizarPrefixos(options.Value.PrefixosSilenciados);
+    }
+
+    private static ImmutableArray<string> NormalizarPrefixos(IEnumerable<string> prefixos) =>
+        prefixos
             .Select(NormalizarPrefixo)
             .Where(p => p.Length > 0)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToImmutableArray();
-    }
 
+    // A exceção que escapa do pipeline é registrada aqui; sem isso apareceria como Information 200, o status padrão.
     public async Task InvokeAsync(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-
         long startTimestamp = Stopwatch.GetTimestamp();
-        Exception? falha = null;
-
-        // Capturamos para elevar o log a Error; `throw;` preserva stack para o
-        // GlobalExceptionMiddleware. Sem isso, exception que escapa o pipeline
-        // aparece como Information 200 no log (default do status code).
         try
         {
-            await _next(context).ConfigureAwait(false);
+            await ExecutarComMarcacaoDoCancelamentoAsync(context).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            falha = ex;
+            RegistrarResultado(context, startTimestamp, ex);
             throw;
         }
-        finally
-        {
-            double elapsedMs = Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds;
-            string method = context.Request.Method;
-            string path = context.Request.Path.HasValue ? context.Request.Path.Value! : "/";
-            string query = _masker.Mascarar(context.Request.QueryString);
-            int statusCode = context.Response.StatusCode;
 
-            if (falha is not null || statusCode >= 500)
-            {
-                LogRequestServerError(_logger, method, path, query, statusCode, elapsedMs, falha);
-            }
-            else if (statusCode >= 400)
-            {
-                LogRequestClientError(_logger, method, path, query, statusCode, elapsedMs);
-            }
-            else if (!DeveSilenciar(path))
-            {
-                LogRequestSucesso(_logger, method, path, query, statusCode, elapsedMs);
-            }
+        RegistrarResultado(context, startTimestamp, null);
+    }
+
+    private async Task ExecutarComMarcacaoDoCancelamentoAsync(HttpContext context)
+    {
+        using IDisposable escopo = LogContext.Push(new MarcacaoDoErroDeCancelamento(_cancelamento, CancelamentoDoPedidoHttp.De(context).Token));
+        await _next(context).ConfigureAwait(false);
+    }
+
+    private void RegistrarResultado(HttpContext context, long startTimestamp, Exception? falha)
+    {
+        double elapsedMs = Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds;
+        string method = context.Request.Method;
+        string path = context.Request.Path.HasValue ? context.Request.Path.Value! : "/";
+        string query = _masker.Mascarar(context.Request.QueryString);
+        int statusCode = context.Response.StatusCode;
+        if (falha is not null || statusCode >= 500)
+        {
+            LogRequestServerError(_logger, method, path, query, statusCode, elapsedMs, falha);
+            return;
+        }
+
+        RegistrarResposta(context, method, path, query, statusCode, elapsedMs);
+    }
+
+    private void RegistrarResposta(HttpContext context, string method, string path, string query, int statusCode, double elapsedMs)
+    {
+        if (CancelamentoDoPedidoHttp.De(context).FoiDoCliente)
+        {
+            LogPedidoCancelado(_logger, method, path, query, statusCode, elapsedMs);
+        }
+        else if (statusCode >= 400)
+        {
+            LogRequestClientError(_logger, method, path, query, statusCode, elapsedMs);
+        }
+        else if (!DeveSilenciar(path))
+        {
+            LogRequestSucesso(_logger, method, path, query, statusCode, elapsedMs);
         }
     }
 
@@ -93,17 +118,9 @@ public sealed partial class RequestLoggingMiddleware
         {
             pathSpan = pathSpan.TrimEnd('/');
         }
-
         foreach (string prefixo in _prefixosSilenciados)
         {
-            if (pathSpan.Equals(prefixo, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-
-            if (pathSpan.Length > prefixo.Length &&
-                pathSpan.StartsWith(prefixo, StringComparison.OrdinalIgnoreCase) &&
-                pathSpan[prefixo.Length] == '/')
+            if (CorrespondeAoPrefixo(pathSpan, prefixo))
             {
                 return true;
             }
@@ -112,8 +129,17 @@ public sealed partial class RequestLoggingMiddleware
         return false;
     }
 
+    private static bool CorrespondeAoPrefixo(ReadOnlySpan<char> path, string prefixo) =>
+        path.Equals(prefixo, StringComparison.OrdinalIgnoreCase) ||
+        (path.Length > prefixo.Length &&
+         path.StartsWith(prefixo, StringComparison.OrdinalIgnoreCase) &&
+         path[prefixo.Length] == '/');
+
     private static string NormalizarPrefixo(string valor) =>
         valor.Length > 1 && valor.EndsWith('/') ? valor.TrimEnd('/') : valor;
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "HTTP {Method} {Path}{Query} cancelado pelo cliente, status {StatusCode}, em {ElapsedMs}ms")]
+    private static partial void LogPedidoCancelado(ILogger logger, string method, string path, string query, int statusCode, double elapsedMs);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "HTTP {Method} {Path}{Query} respondeu {StatusCode} em {ElapsedMs}ms")]
     private static partial void LogRequestSucesso(ILogger logger, string method, string path, string query, int statusCode, double elapsedMs);

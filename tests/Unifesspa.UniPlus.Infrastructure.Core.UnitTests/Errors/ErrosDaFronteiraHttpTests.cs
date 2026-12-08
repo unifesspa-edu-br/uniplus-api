@@ -157,7 +157,7 @@ public sealed class ErrosDaFronteiraHttpTests
     {
         ProblemTypeUriFactory fabrica = new(Options.Create(new ProblemTypeOptions { BaseUri = BaseUriDoCatalogo }));
         DomainErrorMappingRegistry mapeador = new([new KernelDomainErrorRegistration()], fabrica);
-        return new GlobalExceptionMiddleware(proximo, Substitute.For<ILogger<GlobalExceptionMiddleware>>(), fabrica, mapeador);
+        return new GlobalExceptionMiddleware(proximo, Substitute.For<ILogger<GlobalExceptionMiddleware>>(), fabrica, mapeador, ApoioDeRequestLogging.CriarClassificador());
     }
 
     private static DefaultHttpContext CriarContextoComFabricaDeTipo()
