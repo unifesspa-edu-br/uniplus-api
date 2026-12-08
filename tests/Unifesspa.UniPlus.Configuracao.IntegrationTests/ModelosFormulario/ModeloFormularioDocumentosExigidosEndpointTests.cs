@@ -82,8 +82,9 @@ public sealed class ModeloFormularioDocumentosExigidosEndpointTests
 
         IReadOnlyList<(string?, string?)> recusas = await RecusasDoCadastroAsync(client, documentos);
 
-        recusas.Select(static r => r.Item1).Should().Contain(
-            ["conteudo.conjuntoDeDocumentos.documentosExigidos[0].faseCodigo", "conteudo.conjuntoDeDocumentos.documentosExigidos[1].quando"]);
+        recusas.Should().Equal(
+            ("conteudo.conjuntoDeDocumentos.documentosExigidos[0].faseCodigo", "uniplus.configuracao.modelo_formulario.entrada_malformada"),
+            ("conteudo.conjuntoDeDocumentos.documentosExigidos[1].quando[0][0].dado", "uniplus.predicado_dnf.dado_desconhecido"));
     }
 
     [Fact(DisplayName = "A recusa da exigência por opção aponta a posição do documento na entrada, com um documento nulo antes dele")]
@@ -105,8 +106,8 @@ public sealed class ModeloFormularioDocumentosExigidosEndpointTests
 
         IReadOnlyList<(string?, string?)> recusas = await RecusasDoCadastroAsync(client, documentos);
 
-        recusas.Select(static r => r.Item1).Should().Contain("conteudo.conjuntoDeDocumentos.documentosExigidos[1].quando")
-            .And.NotContain("conteudo.conjuntoDeDocumentos.documentosExigidos[0].quando");
+        recusas.Should().Equal(
+            ("conteudo.conjuntoDeDocumentos.documentosExigidos[1].quando[0][0].dado", "uniplus.predicado_dnf.dado_desconhecido"));
     }
 
     [Fact(DisplayName = "O grupo de documentos é gravado e devolvido com a quantidade, o indeferimento e os documentos dele")]
@@ -135,7 +136,8 @@ public sealed class ModeloFormularioDocumentosExigidosEndpointTests
         HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Post, Base, modelo);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await CamposRecusadosAsync(resposta)).Should().Contain("conteudo.conjuntoDeDocumentos.gruposDeDocumentos[0].documentos[0].quando");
+        (await RecusasAsync(resposta)).Should().Equal(
+            ("conteudo.conjuntoDeDocumentos.gruposDeDocumentos[0].documentos[0].quando[0][0].dado", "uniplus.predicado_dnf.dado_desconhecido"));
     }
 
     [Fact(DisplayName = "A edição recusa com a posição do documento na entrada, com um documento sem fase antes dele")]
@@ -149,7 +151,9 @@ public sealed class ModeloFormularioDocumentosExigidosEndpointTests
         HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Put, $"{Base}/{id}", Edicao("Habilitação", conteudo));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await CamposRecusadosAsync(resposta)).Should().Contain("conteudo.conjuntoDeDocumentos.documentosExigidos[1].quando");
+        (await RecusasAsync(resposta)).Should().Equal(
+            ("conteudo.conjuntoDeDocumentos.documentosExigidos[0].faseCodigo", "uniplus.configuracao.modelo_formulario.entrada_malformada"),
+            ("conteudo.conjuntoDeDocumentos.documentosExigidos[1].quando[0][0].dado", "uniplus.predicado_dnf.dado_desconhecido"));
     }
 
     private static async Task<IReadOnlyList<(string?, string?)>> RecusasDoCadastroAsync(HttpClient client, IEnumerable<JsonNode?> documentos)
@@ -165,10 +169,11 @@ public sealed class ModeloFormularioDocumentosExigidosEndpointTests
             .Select(static e => (e.GetProperty("field").GetString(), e.GetProperty("code").GetString()))];
     }
 
-    private static async Task<IReadOnlyList<string?>> CamposRecusadosAsync(HttpResponseMessage resposta)
+    private static async Task<IReadOnlyList<(string?, string?)>> RecusasAsync(HttpResponseMessage resposta)
     {
         using JsonDocument problema = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
-        return [.. problema.RootElement.GetProperty("errors").EnumerateArray().Select(static e => e.GetProperty("field").GetString())];
+        return [.. problema.RootElement.GetProperty("errors").EnumerateArray()
+            .Select(static e => (e.GetProperty("field").GetString(), e.GetProperty("code").GetString()))];
     }
 
     private static JsonObject RequisitosComPrazo(string escolha) => new()

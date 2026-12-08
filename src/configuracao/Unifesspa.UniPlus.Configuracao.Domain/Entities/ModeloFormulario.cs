@@ -69,7 +69,7 @@ public sealed class ModeloFormulario : EntityBase, IAuditableEntity
         ConteudoDoModelo conteudo,
         DadosCalculadosDoCatalogo calculados)
     {
-        List<FieldError> erros = ConferirCriacao(codigo, descritivo, declaracao, conteudo, calculados, conteudoPorInteiro: true);
+        List<FieldError> erros = ConferirCriacao(codigo, descritivo, declaracao, conteudo, calculados, conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
         if (erros.Count > 0)
         {
             return Result<ModeloFormulario>.ValidationFailure(erros);
@@ -92,7 +92,7 @@ public sealed class ModeloFormulario : EntityBase, IAuditableEntity
         ConteudoDoModelo conteudo,
         DadosCalculadosDoCatalogo calculados)
     {
-        List<FieldError> erros = ConferirAtualizacao(descritivo, conteudo, calculados, conteudoPorInteiro: true);
+        List<FieldError> erros = ConferirAtualizacao(descritivo, conteudo, calculados, conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
         if (erros.Count > 0)
         {
             return Result.ValidationFailure(erros);
@@ -133,23 +133,23 @@ public sealed class ModeloFormulario : EntityBase, IAuditableEntity
     /// </summary>
     public static List<FieldError> ConferirCriacao(
         string? codigo, DescritivoDoModelo descritivo, DeclaracaoDoFormulario? declaracao,
-        ConteudoDoModelo conteudo, DadosCalculadosDoCatalogo calculados, bool conteudoPorInteiro)
+        ConteudoDoModelo conteudo, DadosCalculadosDoCatalogo calculados, bool conteudoPorInteiro, IReadOnlySet<string> dadosRecusadosPeloCatalogo)
     {
         ArgumentNullException.ThrowIfNull(descritivo);
         ArgumentNullException.ThrowIfNull(conteudo);
         ArgumentNullException.ThrowIfNull(calculados);
 
-        return RecusasDaCriacao(codigo, descritivo, declaracao, conteudo, calculados, conteudoPorInteiro);
+        return RecusasDaCriacao(codigo, descritivo, declaracao, conteudo, calculados, conteudoPorInteiro, dadosRecusadosPeloCatalogo);
     }
 
     private static List<FieldError> RecusasDaCriacao(
         string? codigo, DescritivoDoModelo descritivo, DeclaracaoDoFormulario? declaracao,
-        ConteudoDoModelo conteudo, DadosCalculadosDoCatalogo calculados, bool conteudoPorInteiro) =>
+        ConteudoDoModelo conteudo, DadosCalculadosDoCatalogo calculados, bool conteudoPorInteiro, IReadOnlySet<string> dadosRecusadosPeloCatalogo) =>
     [
         .. ValidarCodigo(codigo),
         .. descritivo.Conferir(),
         .. ValidarDeclaracao(declaracao),
-        .. ConferenciaDoConteudoDoModelo.Conferir(declaracao, conteudo.NaFormaGravada(), calculados, conteudoPorInteiro),
+        .. ConferenciaDoConteudoDoModelo.Conferir(declaracao, conteudo.NaFormaGravada(), calculados, conteudoPorInteiro, dadosRecusadosPeloCatalogo),
     ];
 
     /// <summary>
@@ -158,7 +158,7 @@ public sealed class ModeloFormulario : EntityBase, IAuditableEntity
     /// </summary>
     public List<FieldError> ConferirAtualizacao(
         DescritivoDoModelo descritivo, ConteudoDoModelo conteudo,
-        DadosCalculadosDoCatalogo calculados, bool conteudoPorInteiro)
+        DadosCalculadosDoCatalogo calculados, bool conteudoPorInteiro, IReadOnlySet<string> dadosRecusadosPeloCatalogo)
     {
         ArgumentNullException.ThrowIfNull(descritivo);
         ArgumentNullException.ThrowIfNull(conteudo);
@@ -167,7 +167,7 @@ public sealed class ModeloFormulario : EntityBase, IAuditableEntity
         return
         [
             .. descritivo.Conferir(),
-            .. ConferenciaDoConteudoDoModelo.Conferir(Declaracao, conteudo.NaFormaGravada(), calculados, conteudoPorInteiro),
+            .. ConferenciaDoConteudoDoModelo.Conferir(Declaracao, conteudo.NaFormaGravada(), calculados, conteudoPorInteiro, dadosRecusadosPeloCatalogo),
         ];
     }
 

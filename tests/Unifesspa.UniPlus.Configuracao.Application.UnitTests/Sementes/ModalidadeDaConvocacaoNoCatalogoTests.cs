@@ -20,7 +20,7 @@ public sealed class ModalidadeDaConvocacaoNoCatalogoTests
     {
         DadosCalculadosDoCatalogo catalogo = DadosCalculadosDoCatalogo.De(
             DadoCandidatoSeed.Itens.Select(static dado => (dado.Codigo, dado.Nome, dado.PontoResolucao, dado.Binding, dado.RegrasPadrao ?? [])));
-        FieldError erro = ConferenciaDoConteudoDoModelo.Conferir(DeclaracaoDoFormulario.DaInscricao, Conteudo(), catalogo, true)
+        FieldError erro = ConferenciaDoConteudoDoModelo.Conferir(DeclaracaoDoFormulario.DaInscricao, Conteudo(), catalogo, true, new HashSet<string>(StringComparer.Ordinal))
             .Single(e => e.Error.Code == ModeloFormularioErrorCodes.DadoConhecidoDepoisDaInscricao);
         erro.Origem.Should().Be("MODALIDADE_CONVOCACAO");
         erro.Error.Message.Should().Be("O dado 'Modalidade da convocação' só fica conhecido depois da inscrição e não pode ser citado em regra do modelo de inscrição.");

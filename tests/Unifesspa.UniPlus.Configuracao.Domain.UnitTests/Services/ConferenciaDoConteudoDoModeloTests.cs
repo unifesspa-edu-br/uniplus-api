@@ -29,7 +29,7 @@ public sealed class ConferenciaDoConteudoDoModeloTests
     private static List<FieldError> Conferir(ConteudoDoModelo conteudo) => Conferir(conteudo, DeOutraFaseObrigatoria);
 
     private static List<FieldError> Conferir(ConteudoDoModelo conteudo, DeclaracaoDoFormulario? declaracao) =>
-        ConferenciaDoConteudoDoModelo.Conferir(declaracao, conteudo, SemCalculados, conteudoPorInteiro: true);
+        ConferenciaDoConteudoDoModelo.Conferir(declaracao, conteudo, SemCalculados, conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
 
     private static string[] Campos(IEnumerable<FieldError> erros) => [.. erros.Select(static e => e.Field ?? "(sem campo)")];
 
@@ -53,8 +53,8 @@ public sealed class ConferenciaDoConteudoDoModeloTests
     [Fact(DisplayName = "O conteúdo e as derivações são obrigatórios")]
     public void ConteudoOuDerivacoesNulos_Lanca()
     {
-        Action semConteudo = () => ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, null!, SemCalculados, conteudoPorInteiro: true);
-        Action semDerivacoes = () => ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, Conteudo(), null!, conteudoPorInteiro: true);
+        Action semConteudo = () => ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, null!, SemCalculados, conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
+        Action semDerivacoes = () => ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, Conteudo(), null!, conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
 
         semConteudo.Should().Throw<ArgumentNullException>();
         semDerivacoes.Should().Throw<ArgumentNullException>();
@@ -135,7 +135,7 @@ public sealed class ConferenciaDoConteudoDoModeloTests
     {
         ConteudoDoModelo conteudo = Conteudo(ItensComOPrimeiroSemRotulo(FormaDoItem.MaximoDeItens + 1));
 
-        List<FieldError> erros = ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, conteudo, SemCalculados, conteudoPorInteiro: false);
+        List<FieldError> erros = ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, conteudo, SemCalculados, conteudoPorInteiro: false, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
 
         Codigos(erros).Should().Equal(ItemFormularioErrorCodes.RotuloObrigatorio);
     }
@@ -184,7 +184,7 @@ public sealed class ConferenciaDoConteudoDoModeloTests
     {
         ConteudoDoModelo conteudo = Conteudo(Item("CERTIFICADO")) with { Termos = [Termo(" ", 0), Termo("LGPD", 1), Termo("LGPD", 1)] };
 
-        List<FieldError> erros = ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, conteudo, SemCalculados, conteudoPorInteiro: false);
+        List<FieldError> erros = ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, conteudo, SemCalculados, conteudoPorInteiro: false, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
 
         Codigos(erros).Should().Equal(TermoFormularioErrorCodes.CodigoObrigatorio);
     }
@@ -259,9 +259,9 @@ public sealed class ConferenciaDoConteudoDoModeloTests
         ConteudoDoModelo citaDadoQueNaoColeta = Conteudo(Item("CERTIFICADO", 0, Quando("OUTRO_DADO")));
         ConteudoDoModelo pressupostoRepetido = Conteudo(Item("CERTIFICADO")) with { Pressupostos = ["SEXO", "SEXO"] };
 
-        ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, foraDeSecao, SemCalculados, conteudoPorInteiro: false).Should().BeEmpty();
-        ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, citaDadoQueNaoColeta, SemCalculados, conteudoPorInteiro: false).Should().BeEmpty();
-        Codigos(ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, pressupostoRepetido, SemCalculados, conteudoPorInteiro: false))
+        ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, foraDeSecao, SemCalculados, conteudoPorInteiro: false, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal)).Should().BeEmpty();
+        ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, citaDadoQueNaoColeta, SemCalculados, conteudoPorInteiro: false, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal)).Should().BeEmpty();
+        Codigos(ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, pressupostoRepetido, SemCalculados, conteudoPorInteiro: false, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal)))
             .Should().Equal(ModeloFormularioErrorCodes.PressupostoRepetido);
     }
 

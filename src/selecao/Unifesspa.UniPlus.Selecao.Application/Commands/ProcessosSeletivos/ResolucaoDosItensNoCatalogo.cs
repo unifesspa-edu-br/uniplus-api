@@ -4,7 +4,6 @@ using Domain.Entities;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
-using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
@@ -39,7 +38,7 @@ internal static class ResolucaoDosItensNoCatalogo
     internal static IReadOnlySet<string> DadosRecusados(
         IReadOnlyList<DadoColetadoInput> enviados, IReadOnlyList<DadoColetado> aceitos,
         IReadOnlyList<GrupoColetadoInput> gruposEnviados, IReadOnlyList<GrupoColetado> gruposAceitos, IEnumerable<FieldError> erros) =>
-        new HashSet<string>(CodigosRecusados(enviados, aceitos, gruposEnviados, gruposAceitos).Concat(DadosDesconhecidos(erros)), StringComparer.Ordinal);
+        new HashSet<string>(CodigosRecusados(enviados, aceitos, gruposEnviados, gruposAceitos).Concat(ConferenciaNoCatalogo.DadosRecusadosPeloCatalogo(erros)), StringComparer.Ordinal);
 
     private static IEnumerable<string> CodigosRecusados(IReadOnlyList<DadoColetadoInput> itensEnviados, IReadOnlyList<DadoColetado> itensAceitos,
         IReadOnlyList<GrupoColetadoInput> gruposEnviados, IReadOnlyList<GrupoColetado> gruposAceitos)
@@ -50,9 +49,6 @@ internal static class ResolucaoDosItensNoCatalogo
             gruposEnviados.SelectMany(static g => (g.Subitens ?? []).Select(static i => i.DadoCodigo)),
             gruposAceitos.SelectMany(static g => g.Subitens.Select(static i => i.DadoCodigo))));
     }
-
-    private static IEnumerable<string> DadosDesconhecidos(IEnumerable<FieldError> erros) =>
-        erros.Where(static e => e.Error.Code == PredicadoDnfErrorCodes.DadoDesconhecido).Select(static e => e.Origem).OfType<string>();
 
     private static IEnumerable<string> CodigosComRecusa(IEnumerable<string?> enviados, IEnumerable<string> aceitos) =>
         enviados.OfType<string>().GroupBy(static codigo => codigo, StringComparer.Ordinal)
