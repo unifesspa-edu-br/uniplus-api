@@ -28,6 +28,7 @@ public sealed class SeedTiposAtoTests
     private static readonly string[] ResultadosPermitidos =
     [
             "CONFIRMACAO_INTERESSE",
+            "CONFIRMACAO_INTERESSE_LISTA_ESPERA",
             "GABARITO",
             "HOMOLOGACAO_ANALISE_DOCUMENTAL",
             "HOMOLOGACAO_HABILITACAO",
@@ -41,8 +42,8 @@ public sealed class SeedTiposAtoTests
             "RESULTADO_ISENCAO",
     ];
 
-    [Fact(DisplayName = "O arquivo de seed existe e traz os dezenove tipos de ato")]
-    public void Seed_TrazOsDezenoveTipos()
+    [Fact(DisplayName = "O arquivo de seed existe e traz os vinte tipos de ato")]
+    public void Seed_TrazOsVinteTipos()
     {
         LinhaSeed[] linhas = Carregar();
 
@@ -50,7 +51,7 @@ public sealed class SeedTiposAtoTests
         // correspondente para ser configurável num cronograma — sem ele a fase não
         // tem o que declarar como produto, e a invariante da conclusão recusa a
         // publicação (uniplus-api#1436).
-        linhas.Should().HaveCount(19);
+        linhas.Should().HaveCount(20);
         linhas.Select(l => l.Codigo).Should().OnlyHaveUniqueItems();
     }
 

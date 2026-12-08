@@ -337,7 +337,7 @@ O roteiro de teste não cita `HOMOLOGACAO`; quem o usa em HML precisa do cadastr
 |---|---|---|
 | `docs/adrs/0113-fase-x-etapa-eixo-temporal-e-eixo-de-pontuacao.md`, linhas 95 a 98 | lista as seis arestas estruturais, entre elas `INSCRICAO→HOMOLOGACAO` | renomear, por emenda na ADR, que a #2322 já prevê atualizar |
 | `docs/adrs/0137-formularios-por-finalidade-e-modelos-por-tipo-de-processo.md`, linha 36 | finalidades `INSCRICAO`, `ISENCAO_TAXA` e `HABILITACAO` | manter; PA-2 |
-| `docs/adrs/0103-ato-normativo-generalizado-retificacao-como-relacao.md`, linha 65 | exemplos de tipo de ato (`CONVOCACAO`, `HOMOLOGACAO_ANALISE`, `LISTA_ESPERA`); `HOMOLOGACAO_ANALISE` não existe no seed (o código é `HOMOLOGACAO_ANALISE_DOCUMENTAL`) | ponto em aberto para o líder técnico (PA-6); emenda de ADR |
+| `docs/adrs/0103-ato-normativo-generalizado-retificacao-como-relacao.md`, linha 65 | exemplos de tipo de ato (`CONVOCACAO`, `HOMOLOGACAO_ANALISE`, `CONFIRMACAO_INTERESSE_LISTA_ESPERA`); `HOMOLOGACAO_ANALISE` não existe no seed (o código é `HOMOLOGACAO_ANALISE_DOCUMENTAL`) | ponto em aberto para o líder técnico (PA-6); emenda de ADR |
 | `docs/adrs/0113`, emenda 1 e demais menções à fase por nome | prosa | manter |
 
 ### 3.9 Contratos OpenAPI, Postman e permissões
@@ -550,6 +550,7 @@ Origem: **cadastro versionado de Publicações** (`TipoAtoPublicado`), referênc
 | Código atual no seed | Código novo ou mantido | Ação |
 |---|---|---|
 | `EDITAL_ABERTURA`, `EDITAL_RETIFICACAO`, `AVISO`, `COMUNICADO`, `CONVOCACAO`, `CHAMADA`, `ERRATA`, `GABARITO`, `LISTA_ESPERA`, `CONFIRMACAO_INTERESSE`, `RESULTADO_CLASSIFICACAO`, `RESULTADO_ISENCAO`, `RESULTADO_HETEROIDENTIFICACAO`, `RESULTADO_AVALIACAO_BIOPSICOSSOCIAL` | mantidos | manter |
+| nenhum | `CONFIRMACAO_INTERESSE_LISTA_ESPERA` | acrescentar |
 | `HOMOLOGACAO_INSCRICOES` | mantido | manter |
 | `HOMOLOGACAO_ANALISE_DOCUMENTAL` | mantido | manter |
 | `HOMOLOGACAO_RECURSOS` | mantido | manter |
