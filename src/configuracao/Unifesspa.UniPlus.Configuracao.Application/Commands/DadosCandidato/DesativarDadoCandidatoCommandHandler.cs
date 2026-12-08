@@ -17,6 +17,6 @@ public static class DesativarDadoCandidatoCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         return MutacaoDoDado.AplicarAsync(
-            command.Id, static dado => dado.Desativar(), repository, unitOfWork, cancellationToken);
+            command.Id, [], static dado => dado.Desativar(), repository, unitOfWork, cancellationToken);
     }
 }

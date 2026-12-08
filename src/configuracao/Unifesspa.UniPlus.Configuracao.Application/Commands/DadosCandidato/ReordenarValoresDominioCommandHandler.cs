@@ -23,6 +23,6 @@ public static class ReordenarValoresDominioCommandHandler
         return presenca.IsFailure
             ? Task.FromResult(presenca)
             : MutacaoDoDado.AplicarAsync(
-                command.DadoId, dado => dado.ReordenarValores(command.Codigos), repository, unitOfWork, cancellationToken);
+                command.DadoId, [], dado => dado.ReordenarValores(command.Codigos), repository, unitOfWork, cancellationToken);
     }
 }

@@ -36,7 +36,7 @@ internal sealed class AceiteDaRecomendacao
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(alteracoes);
 
-        Result resultado = await alteracoes.AplicarAsync(command.Id, AceitarNoDado, cancellationToken).ConfigureAwait(false);
+        Result resultado = await alteracoes.AplicarAsync(command.Id, [], AceitarNoDado, cancellationToken).ConfigureAwait(false);
 
         return resultado.IsFailure || _aceito is not { } dado
             ? (resultado, [])

@@ -19,19 +19,14 @@ internal static class RedefinicaoDoDadoDeSistema
         + "Código, domínio, cardinalidade, origem, fonte e formato dos valores, valores de domínio, regras padrão, ponto de resolução, "
         + "escopo e ativação continuam travados, porque o sistema calcula ou lê a definição.");
 
-    /// <summary>
-    /// A recusa que a alteração merece antes de tocar na proteção — o token fora do vocabulário, ou a
-    /// definição travada —, ou <see langword="null"/> quando só a proteção muda.
-    /// </summary>
-    internal static Result? Recusa(DefinicaoDoDado definicao, EixosDaDefinicao atuais)
+    internal static List<FieldError> Recusa(DefinicaoDoDado definicao, EixosDaDefinicao atuais)
     {
-        List<FieldError> foraDoVocabulario = [.. ForaDoVocabulario(definicao)];
-        if (foraDoVocabulario.Count > 0)
+        List<FieldError> erros = [.. ForaDoVocabulario(definicao)];
+        if (TocaNaDefinicao(definicao, atuais))
         {
-            return Result.ValidationFailure(foraDoVocabulario);
+            erros.Add(new FieldError(null, RecusaDaDefinicao));
         }
-
-        return TocaNaDefinicao(definicao, atuais) ? Result.Failure(RecusaDaDefinicao) : null;
+        return erros;
     }
 
     // O token que o vocabulário não conhece é erro de vocabulário no campo, e não troca de definição travada.
@@ -57,5 +52,5 @@ internal static class RedefinicaoDoDadoDeSistema
 
     private static bool Difere<T>(CodigoInformado<T> informado, T? atual)
         where T : struct, Enum =>
-        informado.Informado && !Nullable.Equals(informado.Valor, atual);
+        informado.Informado && !informado.Desconhecido && !Nullable.Equals(informado.Valor, atual);
 }

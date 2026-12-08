@@ -37,15 +37,16 @@ internal sealed class ValoresDoDominioDoDado(DadoCandidato dado, List<DadoValorD
 
     internal Result Corrigir(string codigo, string? descricao, string? orientacao)
     {
+        Result<TextosDoValor> textos = ConferenciaDosValoresDoDado.ConferirTextos(dado.Origem, descricao, orientacao);
         Result<DadoValorDominio> alvo = ValorEditavel(codigo);
+        List<FieldError> erros = [.. textos.Errors];
         if (alvo.IsFailure)
         {
-            return Result.Failure(alvo.Error!);
+            erros.Add(new FieldError(null, alvo.Error!));
         }
-        Result<TextosDoValor> textos = ConferenciaDosValoresDoDado.ConferirTextos(dado.Origem, descricao, orientacao);
-        if (textos.IsFailure)
+        if (erros.Count > 0)
         {
-            return Result.ValidationFailure(textos.Errors);
+            return Result.ValidationFailure(erros);
         }
         alvo.Value!.CorrigirTextos(textos.Value.Descricao, textos.Value.Orientacao);
         dado.Aprovacao.AoEditarItem(protecaoMudou: false);

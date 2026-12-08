@@ -17,6 +17,6 @@ public static class DesativarValorDominioCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         return MutacaoDoDado.AplicarAsync(
-            command.DadoId, dado => dado.DesativarValor(command.Codigo), repository, unitOfWork, cancellationToken);
+            command.DadoId, [], dado => dado.DesativarValor(command.Codigo), repository, unitOfWork, cancellationToken);
     }
 }

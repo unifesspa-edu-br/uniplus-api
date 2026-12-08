@@ -4,6 +4,8 @@ using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
+using static Unifesspa.UniPlus.Configuracao.Domain.Entities.ConferenciaDaDefinicaoDoDado;
+
 /// <summary>
 /// A alteração da definição do dado: a do administrador propõe os eixos (<see cref="ConferenciaDaRedefinicaoDoDado"/>),
 /// aplica e desfaz quando há recusa; a do dado de sistema só troca a proteção de dados. O dado só muda
@@ -28,21 +30,26 @@ internal static class RedefinicaoDoDado
 
     internal static Result DoDadoDeSistema(DadoCandidato dado, DefinicaoDoDado definicao, CatalogoDeDados catalogo)
     {
-        if (RedefinicaoDoDadoDeSistema.Recusa(definicao, dado.Eixos) is { } recusa)
+        List<FieldError> erros = RecusasDoDadoDeSistema(dado, definicao);
+        if (erros.Count > 0)
         {
-            return recusa;
+            return Result.ValidationFailure(erros);
         }
 
         ProtecaoDeDados anterior = dado.Protecao;
         Result troca = TrocaDaProtecaoDoDado.Trocar(dado, definicao.ClassificacaoProtecao, definicao.FinalidadeTratamento, definicao.HipoteseLegal, catalogo);
-        if (troca.IsFailure)
+        if (troca.IsSuccess)
         {
-            return troca;
+            dado.Aprovacao.AoEditarItem(dado.Protecao != anterior);
         }
-
-        dado.Aprovacao.AoEditarItem(dado.Protecao != anterior);
-        return Result.Success();
+        return troca;
     }
+
+    private static List<FieldError> RecusasDoDadoDeSistema(DadoCandidato dado, DefinicaoDoDado definicao) =>
+    [
+        .. RedefinicaoDoDadoDeSistema.Recusa(definicao, dado.Eixos),
+        .. ValidarProtecao(dado.Dominio, definicao.ClassificacaoProtecao, definicao.FinalidadeTratamento, definicao.HipoteseLegal).Errors,
+    ];
 
     private static List<FieldError> ErrosDaProposta(DadoCandidato dado, PropostaDaRedefinicao proposta, CatalogoDeDados catalogo) =>
     [

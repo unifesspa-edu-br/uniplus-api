@@ -41,7 +41,7 @@ internal static class ConferenciaDosValoresDoDado
     }
 
     /// <summary>A descrição e a orientação aparadas; as recusas acumulam, cada uma no seu campo (ADR-0125).</summary>
-    internal static Result<TextosDoValor> ConferirTextos(OrigemDado origem, string? descricao, string? orientacao)
+    internal static Result<TextosDoValor> ConferirTextos(OrigemDado? origem, string? descricao, string? orientacao)
     {
         string? descricaoAparada = AparadoOuNulo(descricao);
         string? orientacaoAparada = AparadoOuNulo(orientacao);
@@ -112,7 +112,7 @@ internal static class ConferenciaDosValoresDoDado
                 "Já existe um valor de domínio com este código neste dado.")
             : null);
 
-    private static FieldError? RecusaDaDescricao(string? descricao, OrigemDado origem) => descricao switch
+    private static FieldError? RecusaDaDescricao(string? descricao, OrigemDado? origem) => descricao switch
     {
         { Length: > DadoValorDominio.DescricaoMaxLength } => Recusa("descricao", DadoValorDominioErrorCodes.DescricaoTamanho,
             $"Descrição do valor de domínio deve ter no máximo {DadoValorDominio.DescricaoMaxLength} caracteres."),

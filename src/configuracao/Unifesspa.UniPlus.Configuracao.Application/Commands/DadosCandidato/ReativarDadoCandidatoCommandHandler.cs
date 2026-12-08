@@ -17,6 +17,6 @@ public static class ReativarDadoCandidatoCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         return MutacaoDoDado.AplicarAsync(
-            command.Id, static dado => dado.Reativar(), repository, unitOfWork, cancellationToken);
+            command.Id, [], static dado => dado.Reativar(), repository, unitOfWork, cancellationToken);
     }
 }
