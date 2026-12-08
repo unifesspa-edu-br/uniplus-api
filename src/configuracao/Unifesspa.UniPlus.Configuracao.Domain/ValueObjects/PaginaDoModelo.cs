@@ -10,5 +10,8 @@ public sealed record PaginaDoModelo(
     public IReadOnlyCollection<string> DadosCitados => Exibicao?.DadosCitados ?? [];
 
     /// <summary>A exibição da página, com o caminho do campo dela na entrada.</summary>
-    public IReadOnlyList<PredicadoNaEntrada> Predicados() => [new("exibicao", Exibicao)];
+    public IReadOnlyList<PredicadoNaEntrada> Predicados() => PredicadosNaEntrada(Exibicao);
+
+    /// <summary>O caminho e a condição disponíveis na entrada.</summary>
+    public static IReadOnlyList<PredicadoNaEntrada> PredicadosNaEntrada(PredicadoDnf? predicado) => [new("exibicao", predicado)];
 }

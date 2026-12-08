@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Regras.Formularios;
 
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
@@ -23,6 +24,10 @@ public sealed record ExibicaoEObrigatoriedade
     /// </summary>
     public static ExibicaoEObrigatoriedade ParaConferirAForma(PredicadoDnf? exibicao, Obrigatoriedade? obrigatoriedade) =>
         new(exibicao, obrigatoriedade ?? Obrigatoriedade.Nunca);
+
+    /// <summary>A obrigatoriedade lida ou a condição montada, para conferir suas referências.</summary>
+    public static Obrigatoriedade? ObrigatoriedadeParaAForma(Obrigatoriedade? lida, PredicadoDnf? montado) =>
+        lida ?? (montado is null ? null : Obrigatoriedade.DaForma(TipoObrigatoriedade.Quando, montado));
 
     /// <summary>Quando o grupo aparece; nulo quando aparece sempre.</summary>
     public PredicadoDnf? Exibicao { get; }

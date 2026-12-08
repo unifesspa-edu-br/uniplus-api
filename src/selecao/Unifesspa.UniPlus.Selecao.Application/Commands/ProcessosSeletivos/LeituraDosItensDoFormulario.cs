@@ -140,13 +140,12 @@ internal static class LeituraDosItensDoFormulario
         Obrigatoriedade? obrigatoriedade = ConferirObrigatoriedade(
             regras?.Obrigatoriedade?.Tipo, regras?.Obrigatoriedade?.Predicado, $"{campo}.obrigatoriedade", $"{campo}.obrigatoriedade.predicado", erros, out PredicadoDnf? predicado);
         IReadOnlyList<RestricaoValor?> restricoes = ConferirRestricoes(regras?.Restricoes, campo, erros);
-        Result<Impedimento?> impedimento = EntradaDeRegras.Impedimento(regras?.Impedimento);
+        (Result<Impedimento?> impedimento, ImpedimentoLido? enviado) = EntradaDeRegras.LerImpedimento(regras?.Impedimento);
         erros.AddRange(impedimento.Errors.Select(erro => erro.NoCaminhoDoItem($"{campo}.impedimento.quando")));
         return (new RegrasLidasDoCampo(exibicao, obrigatoriedade, restricoes, impedimento.Value)
         {
             PredicadoDaObrigatoriedadeParaConferencia = predicado,
-            ImpedimentoEnviado = regras?.Impedimento is { } enviado
-                ? new(EntradaDeRegras.LerPredicado(enviado.Quando).ParaAConferencia, enviado.Mensagem) : null,
+            ImpedimentoEnviado = enviado,
             GruposDasOpcoesRecusadas = GruposRecusados(regras?.Restricoes, restricoes),
         }, erros);
     }
@@ -182,7 +181,7 @@ internal static class LeituraDosItensDoFormulario
     // forma lida dos campos; as recusas são acumuladas na mesma resposta (ADR-0125).
     private static IEnumerable<FieldError> RecusasDaFormaDoGrupo(
         GrupoColetadoInput input, OcorrenciasLidasDoGrupo ocorrencias, ExibicaoEObrigatoriedadeLidas regras, ItensLidos campos, string caminho) =>
-        NoCaminho(FormaDoGrupoNaEntrada.Conferir(input, ocorrencias, regras.Exibicao, regras.Obrigatoriedade, CamposDoMembro(input, campos)), caminho);
+        NoCaminho(FormaDoGrupoNaEntrada.Conferir(input, ocorrencias, regras.Exibicao, ExibicaoEObrigatoriedade.ObrigatoriedadeParaAForma(regras.Obrigatoriedade, regras.PredicadoDaObrigatoriedade), CamposDoMembro(input, campos)), caminho);
 
     private static ExibicaoEObrigatoriedadeLidas LerRegrasDoGrupo(GrupoColetadoInput input, string caminho)
     {

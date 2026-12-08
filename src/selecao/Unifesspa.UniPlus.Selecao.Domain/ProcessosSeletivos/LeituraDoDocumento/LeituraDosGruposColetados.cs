@@ -63,7 +63,8 @@ internal static class LeituraDosGruposColetados
 
     // A forma que a fábrica confere, pela mesma leitura da tela: o campo que a leitura recusou não é conferido outra vez, e só se acusa o que falta ao grupo.
     private static List<FieldError> FormaDoGrupo(GrupoNoDocumento grupo, OcorrenciasLidasDoGrupo ocorrencias, RegrasDoGrupoLidas regras, ItemLido[] campos) =>
-        FormaDoGrupoNaEntrada.Conferir(Entrada(grupo, InteirosDoGrupo.Ler(grupo)), ocorrencias, regras.Exibicao, regras.Obrigatoriedade, [.. campos.Select(CampoDoMembroLido)]);
+        FormaDoGrupoNaEntrada.Conferir(Entrada(grupo, InteirosDoGrupo.Ler(grupo)), ocorrencias, regras.ExibicaoParaAForma,
+            ExibicaoEObrigatoriedade.ObrigatoriedadeParaAForma(regras.Obrigatoriedade, regras.PredicadoDaObrigatoriedade), [.. campos.Select(CampoDoMembroLido)]);
 
     private static CampoDoMembro? CampoDoMembroLido(ItemLido campo) =>
         campo.Regras.Montadas is { } regras && campo.CodigoDoDado is { } codigo
@@ -83,15 +84,16 @@ internal static class LeituraDosGruposColetados
 }
 
 /// <summary>A exibição e a obrigatoriedade do grupo como o documento as escreve; a parte recusada fica nula, e as recusas saem no campo do grupo.</summary>
-internal sealed record RegrasDoGrupoLidas(PredicadoDnf? Exibicao, Obrigatoriedade? Obrigatoriedade, IReadOnlyList<FieldError> Recusas)
+internal sealed record RegrasDoGrupoLidas(PredicadoDnf? Exibicao, Obrigatoriedade? Obrigatoriedade, IReadOnlyList<FieldError> Recusas,
+    PredicadoDnf? ExibicaoParaAForma, PredicadoDnf? PredicadoDaObrigatoriedade)
 {
     internal static RegrasDoGrupoLidas Ler(GrupoNoDocumento grupo)
     {
         ParteLida<PredicadoDnf> exibicao = CondicoesDoDocumento.Predicado(grupo.Exibicao, "exibicao");
-        (Obrigatoriedade? obrigatoriedade, IReadOnlyList<FieldError> daObrigatoriedade) =
+        (Obrigatoriedade? obrigatoriedade, IReadOnlyList<FieldError> daObrigatoriedade, PredicadoDnf? predicado) =
             CondicoesDoDocumento.Obrigatoriedade(grupo.Obrigatoriedade, "obrigatoriedade", DadoColetadoErrorCodes.ObrigatoriedadeInvalida);
 
-        return new(exibicao.Valor, obrigatoriedade, [.. exibicao.Recusas, .. daObrigatoriedade]);
+        return new(exibicao.Valor, obrigatoriedade, [.. exibicao.Recusas, .. daObrigatoriedade], exibicao.ParaConferencia, predicado);
     }
 }
 

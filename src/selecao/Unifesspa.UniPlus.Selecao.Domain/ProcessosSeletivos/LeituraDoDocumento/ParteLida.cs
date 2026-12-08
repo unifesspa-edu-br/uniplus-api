@@ -9,6 +9,10 @@ using Unifesspa.UniPlus.Kernel.Results;
 internal sealed record ParteLida<T>(T? Valor, IReadOnlyList<FieldError> Recusas, bool Cortada = false)
     where T : class
 {
+    internal T? Parcial { get; init; }
+
+    internal T? ParaConferencia => Parcial ?? Valor;
+
     internal static ParteLida<T> Ausente { get; } = new(null, []);
 
     internal static ParteLida<T> CortadaSemCausa { get; } = new(null, [], true);
