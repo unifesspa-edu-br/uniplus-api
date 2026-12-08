@@ -36,11 +36,18 @@ public sealed class ModeloDeDocumento : EntityBase, IAuditableEntity
     {
         ArgumentNullException.ThrowIfNull(declaracao);
         List<FieldError> erros = [.. declaracao.Recusas()];
-        if (Situacao == SituacaoDoModeloDeDocumento.Ativo && declaracao.TipoDeDocumentoId is { } tipo && tipo != Guid.Empty && tipo != TipoDeDocumentoId)
-            erros.Add(new("tipoDeDocumentoId", Erro(ModeloDeDocumentoDoCadastroErrorCodes.TipoDeModeloAtivoNaoMuda, "O tipo de documento só pode mudar com o modelo inativo. Inative o modelo antes.")));
+        if (RecusaDaAlteracaoDoTipo(declaracao) is { } recusa) erros.Add(recusa);
         if (erros.Count > 0) return Result.ValidationFailure(erros);
         Aplicar(declaracao);
         return Result.Success();
+    }
+
+    public FieldError? RecusaDaAlteracaoDoTipo(DeclaracaoDoModeloDeDocumento declaracao)
+    {
+        ArgumentNullException.ThrowIfNull(declaracao);
+        return Situacao == SituacaoDoModeloDeDocumento.Ativo && declaracao.TipoDeDocumentoId is { } tipo && tipo != Guid.Empty && tipo != TipoDeDocumentoId
+            ? new("tipoDeDocumentoId", Erro(ModeloDeDocumentoDoCadastroErrorCodes.TipoDeModeloAtivoNaoMuda, "O tipo de documento só pode mudar com o modelo inativo. Inative o modelo antes."))
+            : null;
     }
 
     public Result Ativar(TimeProvider clock)

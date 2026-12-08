@@ -13,24 +13,23 @@ public static class AlterarModeloDeDocumentoCommandHandler
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
+        DeclaracaoDoModeloDeDocumento declaracao = new(command.Nome, command.Descricao, command.TipoDeDocumentoId);
+        List<FieldError> recusas = [.. declaracao.Recusas()];
+        if (!recusas.Any(r => r.Field == "tipoDeDocumentoId") &&
+            !await repository.TipoDeDocumentoExisteAsync(declaracao.TipoDeDocumentoId!.Value, cancellationToken).ConfigureAwait(false))
+            recusas.Add(new("tipoDeDocumentoId", RecusasDoModeloDeDocumento.TipoInexistente));
         ModeloDeDocumento? modelo = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
-        if (modelo is null) return Result.Failure(RecusasDoModeloDeDocumento.NaoEncontrado);
-        Result resultado = modelo.Alterar(new(command.Nome, command.Descricao, command.TipoDeDocumentoId));
+        return await ConcluirAsync(modelo, declaracao, recusas, unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result> ConcluirAsync(ModeloDeDocumento? modelo, DeclaracaoDoModeloDeDocumento declaracao,
+        List<FieldError> recusas, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
+        if (modelo is null) recusas.Add(new(null, RecusasDoModeloDeDocumento.NaoEncontrado));
+        else if (modelo.RecusaDaAlteracaoDoTipo(declaracao) is { } recusa) recusas.Add(recusa);
+        if (recusas.Count > 0) return Result.ValidationFailure(recusas);
+        Result resultado = modelo!.Alterar(declaracao);
         if (resultado.IsFailure) return resultado;
-        return await ConferirTipoEGravarAsync(modelo, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task<Result> ConferirTipoEGravarAsync(ModeloDeDocumento modelo, IModeloDeDocumentoRepository repository,
-        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
-    {
-        if (await repository.TipoDeDocumentoExisteAsync(modelo.TipoDeDocumentoId, cancellationToken).ConfigureAwait(false))
-            return await GravarAsync(unitOfWork, cancellationToken).ConfigureAwait(false);
-        unitOfWork.DescartarAlteracoesNaoSalvas();
-        return Result.Failure(RecusasDoModeloDeDocumento.TipoInexistente);
-    }
-
-    private static async Task<Result> GravarAsync(IUnitOfWork unitOfWork, CancellationToken cancellationToken)
-    {
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }

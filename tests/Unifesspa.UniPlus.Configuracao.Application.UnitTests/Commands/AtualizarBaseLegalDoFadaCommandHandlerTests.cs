@@ -45,6 +45,25 @@ public sealed class AtualizarBaseLegalDoFadaCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task Handle_InexistenteEPedidoInvalido_AcumulaRecusas()
+    {
+        AtualizarBaseLegalDoFadaCommand comando = Comando(Guid.NewGuid()) with
+        {
+            TipoInstrumento = "INVALIDO",
+            Identificacao = "",
+            Descricao = "",
+            Municipios = [],
+        };
+        Result resultado = await AtualizarBaseLegalDoFadaCommandHandler.Handle(comando, _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("tipoInstrumento", BaseLegalDoFadaErrorCodes.TipoInstrumentoInvalido),
+            ("identificacao", BaseLegalDoFadaErrorCodes.IdentificacaoObrigatoria),
+            ("descricao", BaseLegalDoFadaErrorCodes.DescricaoObrigatoria),
+            ("municipios", BaseLegalDoFadaErrorCodes.SemMunicipios),
+            (null, BaseLegalDoFadaErrorCodes.NaoEncontrado));
+    }
+
     [Fact(DisplayName = "Payload válido atualiza os campos e persiste")]
     public async Task Handle_PayloadValido_AtualizaEPersiste()
     {
