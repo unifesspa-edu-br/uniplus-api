@@ -217,7 +217,10 @@ public static class ValidadorRegrasPadrao
             Result<DerivacaoDoDado>? estrutura = ConferirEstruturaDaRegra(derivado, regras[i].Montada, citados, dominio);
             if (estrutura is { IsFailure: true })
             {
-                recusar($"regras[{i}]", estrutura.Error!.Code, estrutura.Error.Message);
+                foreach (FieldError erro in estrutura.Errors)
+                {
+                    recusar($"regras[{i}]", erro.Error.Code, erro.Error.Message);
+                }
             }
         }
     }

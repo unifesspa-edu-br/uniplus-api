@@ -63,7 +63,7 @@ internal sealed class DerivacaoInformada
         Result<ConfiguracaoDerivacaoDado> montada = Montar(_dadoAlvo, contexto.Dados[_dadoAlvo], contexto.DominiosDinamicos);
         return montada.IsSuccess
             ? new(_recusasDeForma, semantica, [], montada.Value)
-            : new(_recusasDeForma, semantica, [new FieldError("regras", montada.Error!)], null);
+            : new(_recusasDeForma, semantica, [.. montada.Errors.Select(static erro => erro.NoCaminhoDoItem("regras"))], null);
     }
 
     // O alvo tem de existir e ser derivado com o binding da própria regra de derivação
@@ -129,7 +129,7 @@ internal sealed class DerivacaoInformada
             ? configuracao.ParaDerivacaoDoDado(valores)
             : null;
         return dominio is { IsFailure: true }
-            ? Result<ConfiguracaoDerivacaoDado>.Failure(dominio.Error!)
+            ? Result<ConfiguracaoDerivacaoDado>.ValidationFailure(dominio.Errors)
             : Result<ConfiguracaoDerivacaoDado>.Success(configuracao);
     }
 

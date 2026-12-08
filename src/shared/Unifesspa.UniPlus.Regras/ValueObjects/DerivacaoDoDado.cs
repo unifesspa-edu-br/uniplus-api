@@ -70,9 +70,8 @@ public sealed record DerivacaoDoDado
         ArgumentNullException.ThrowIfNull(dependenciasDeclaradas);
         ArgumentNullException.ThrowIfNull(dominioDoDado);
         ExigirCodigo(codigoDado);
-        return RecusaSemRegras(codigoDado, regras)
-            ?? RecusaForaDoDominio(codigoDado, regras, dominioDoDado)
-            ?? CriarComEstrutura(codigoDado, regras, dependenciasDeclaradas, booleano: false);
+        List<FieldError> recusas = RecusasForaDoDominio(codigoDado, regras, dominioDoDado);
+        return CriarComEstrutura(codigoDado, regras, dependenciasDeclaradas, booleano: false, recusas);
     }
 
     /// <summary>
@@ -88,9 +87,8 @@ public sealed record DerivacaoDoDado
         ArgumentNullException.ThrowIfNull(regras);
         ArgumentNullException.ThrowIfNull(dependenciasDeclaradas);
         ExigirCodigo(codigoDado);
-        return RecusaSemRegras(codigoDado, regras)
-            ?? RecusaContribuicaoNaBooleana(codigoDado, regras)
-            ?? CriarComEstrutura(codigoDado, regras, dependenciasDeclaradas, booleano: true);
+        List<FieldError> recusas = RecusasDeContribuicaoNaBooleana(codigoDado, regras);
+        return CriarComEstrutura(codigoDado, regras, dependenciasDeclaradas, booleano: true, recusas);
     }
 
     private static void ExigirCodigo(string codigoDado)
@@ -101,40 +99,48 @@ public sealed record DerivacaoDoDado
         }
     }
 
-    private static Result<DerivacaoDoDado>? RecusaSemRegras(string codigoDado, IReadOnlyList<RegraDerivacao> regras) =>
-        regras.Count == 0
-            ? Falha(DerivacaoDoDadoErrorCodes.SemRegras, $"A derivação de '{codigoDado}' precisa de ao menos uma regra.")
-            : null;
-
-    private static Result<DerivacaoDoDado>? RecusaForaDoDominio(
+    private static List<FieldError> RecusasForaDoDominio(
         string codigoDado, IReadOnlyList<RegraDerivacao> regras, IReadOnlyCollection<string> dominioDoDado)
     {
         HashSet<string> dominio = new(dominioDoDado, StringComparer.Ordinal);
-        return regras.FirstOrDefault(r => r.Contribui is null || !dominio.Contains(r.Contribui)) is { } fora
-            ? Falha(
-                DerivacaoDoDadoErrorCodes.ContribuiForaDoDominio,
-                $"A regra que contribui '{fora.Contribui}' cita um código fora do domínio de '{codigoDado}'.")
-            : null;
+        List<FieldError> recusas = [];
+        for (int i = 0; i < regras.Count; i++)
+        {
+            string? contribui = regras[i].Contribui;
+            if (contribui is null || !dominio.Contains(contribui))
+            {
+                recusas.Add(new($"[{i}].contribui", new DomainError(DerivacaoDoDadoErrorCodes.ContribuiForaDoDominio,
+                    $"A regra que contribui '{contribui}' cita um código fora do domínio de '{codigoDado}'.")));
+            }
+        }
+
+        return recusas;
     }
 
-    private static Result<DerivacaoDoDado>? RecusaContribuicaoNaBooleana(string codigoDado, IReadOnlyList<RegraDerivacao> regras) =>
-        regras.Any(static r => r.Contribui is not null)
-            ? Falha(
+    private static List<FieldError> RecusasDeContribuicaoNaBooleana(string codigoDado, IReadOnlyList<RegraDerivacao> regras) =>
+    [
+        .. regras.Select((regra, i) => (regra, i)).Where(static item => item.regra.Contribui is not null)
+            .Select(item => new FieldError($"[{item.i}].contribui", new DomainError(
                 DerivacaoDoDadoErrorCodes.ContribuiForaDoDominio,
-                $"A derivação booleana de '{codigoDado}' não contribui código: a regra ativa torna o derivado verdadeiro.")
-            : null;
+                $"A derivação booleana de '{codigoDado}' não contribui código: a regra ativa torna o derivado verdadeiro."))),
+    ];
 
     private static Result<DerivacaoDoDado> CriarComEstrutura(
-        string codigoDado,
-        IReadOnlyList<RegraDerivacao> regras,
-        IReadOnlyCollection<string> dependenciasDeclaradas,
-        bool booleano)
+        string codigoDado, IReadOnlyList<RegraDerivacao> regras, IReadOnlyCollection<string> dependenciasDeclaradas,
+        bool booleano, List<FieldError> recusas)
     {
+        if (regras.Count == 0)
+        {
+            return Falha(DerivacaoDoDadoErrorCodes.SemRegras, $"A derivação de '{codigoDado}' precisa de ao menos uma regra.");
+        }
+
         HashSet<string> citados = new(regras.SelectMany(static r => r.DadosCitados), StringComparer.Ordinal);
         HashSet<string> declarados = new(dependenciasDeclaradas, StringComparer.Ordinal);
-        return RecusaDeAutorreferencia(codigoDado.Trim(), citados)
-            ?? RecusaDependenciasIncoerentes(codigoDado, citados, declarados)
-            ?? Result<DerivacaoDoDado>.Success(new DerivacaoDoDado(codigoDado.Trim(), [.. regras], declarados, booleano));
+        recusas.AddRange(RecusaDeAutorreferencia(codigoDado.Trim(), citados)?.Errors ?? []);
+        recusas.AddRange(RecusaDependenciasIncoerentes(codigoDado, citados, declarados)?.Errors ?? []);
+        return recusas.Count > 0
+            ? Result<DerivacaoDoDado>.ValidationFailure(recusas)
+            : Result<DerivacaoDoDado>.Success(new DerivacaoDoDado(codigoDado.Trim(), [.. regras], declarados, booleano));
     }
 
     // Auto-referência: uma regra que cita o próprio dado derivado exigiria que ele já estivesse
