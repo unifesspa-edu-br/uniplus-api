@@ -34,6 +34,7 @@ internal static class ConferenciaDaDefinicaoDoDado
         ForaDoVocabularioFechado(definicao.Cardinalidade, "cardinalidade", DadoCandidatoErrorCodes.CardinalidadeInvalida, MensagemDaCardinalidadeInvalida),
         ForaDoVocabularioFechado(definicao.FonteValores, "fonteValores", DadoCandidatoErrorCodes.FonteValoresInvalida, MensagemDaFonteInvalida),
         ForaDoVocabularioFechado(definicao.Formato, "formato", DadoCandidatoErrorCodes.FormatoInvalido, MensagemDoFormatoInvalido),
+        RecusaDoPontoForaDoConjunto(definicao.PontoResolucao),
         ForaDoVocabularioFechado(definicao.Escopo, "escopo", DadoCandidatoErrorCodes.EscopoInvalido, MensagemDoEscopoInvalido));
 
     private static FieldError? ForaDoVocabularioFechado<T>(CodigoInformado<T> informado, string campo, string codigo, string mensagem)
@@ -260,15 +261,16 @@ internal static class ConferenciaDaDefinicaoDoDado
         string normalizado = pontoResolucao?.Trim() ?? string.Empty;
         DomainError? recusa = normalizado.Length == 0
             ? new DomainError(DadoCandidatoErrorCodes.PontoResolucaoObrigatorio, "Ponto de resolução do dado é obrigatório.")
-            : RecusaDaFaseDoPonto(normalizado);
+            : RecusaDoPontoForaDoConjunto(normalizado)?.Error;
 
         return recusa is null ? Result<string>.Success(normalizado) : Result<string>.Failure(recusa);
     }
 
-    private static DomainError? RecusaDaFaseDoPonto(string normalizado) =>
-        TipoFaseCatalogo.EhCanonico(normalizado)
+    internal static FieldError? RecusaDoPontoForaDoConjunto(string? ponto) =>
+        string.IsNullOrWhiteSpace(ponto) || TipoFaseCatalogo.EhCanonico(ponto.Trim())
             ? null
-            : new DomainError(DadoCandidatoErrorCodes.PontoResolucaoInvalido, "Ponto de resolução do dado fora do conjunto canônico de fases.");
+            : new FieldError("pontoResolucao", new DomainError(DadoCandidatoErrorCodes.PontoResolucaoInvalido,
+                "Ponto de resolução do dado fora do conjunto canônico de fases."));
 
     internal static Result<string> ValidarBinding(string binding, OrigemDado origem, string codigo)
     {

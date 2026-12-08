@@ -36,6 +36,7 @@ internal static class RedefinicaoDoDadoDeSistema
         || Difere(definicao.Formato, atuais.Formato)
         || Difere(definicao.Escopo, atuais.Escopo)
         || (!string.IsNullOrWhiteSpace(definicao.PontoResolucao)
+            && RecusaDoPontoForaDoConjunto(definicao.PontoResolucao) is null
             && !string.Equals(definicao.PontoResolucao.Trim(), atuais.PontoResolucao, StringComparison.Ordinal));
 
     private static bool Difere<T>(CodigoInformado<T> informado, T? atual)
