@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ModelosFormulario;
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -29,7 +30,7 @@ public sealed class ConteudoLidoNasPosicoesDaEntradaTests
 
         ConteudoLido lido = Ler(Conteudo(itens));
 
-        Posicoes(lido, "conteudo.itens[1]", "conteudo.itens[10].formato", "conteudo.itens[10]x", "conteudo.itens[11]")
+        PosicoesDosItens(lido, "conteudo.itens[1]", "conteudo.itens[10].formato", "conteudo.itens[10]x", "conteudo.itens[11]")
             .Should().Equal("conteudo.itens[2]", "conteudo.itens[11].formato", "conteudo.itens[10]x", "conteudo.itens[11]");
     }
 
@@ -108,6 +109,12 @@ public sealed class ConteudoLidoNasPosicoesDaEntradaTests
     };
 
     private static ConteudoLido Ler(ConteudoDoModeloInput entrada) => new LeituraDoConteudo(SemFormatos).Ler(entrada);
+
+    private static string?[] PosicoesDosItens(ConteudoLido lido, params string[] campos)
+    {
+        ListaDaEntrada lista = new("conteudo.itens", lido.ParaConferencia().PosicoesDosItensLidos);
+        return [.. campos.Select(campo => lista.NaPosicaoDaEntrada(campo) ?? campo)];
+    }
 
     private static string?[] Posicoes(ConteudoLido lido, params string[] campos) =>
         [.. lido.NasPosicoesDaEntrada(campos.Select(static c => new FieldError(c, Recusa))).Select(static e => e.Field)];

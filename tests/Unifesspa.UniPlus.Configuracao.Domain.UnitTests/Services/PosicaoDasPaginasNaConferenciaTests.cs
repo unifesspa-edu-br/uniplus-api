@@ -18,7 +18,7 @@ public sealed class PosicaoDasPaginasNaConferenciaTests
         PaginaDoModelo pagina = Pagina() with { Titulo = "" };
         ConteudoDoModelo conteudo = new("Formulário", [pagina], [], [], [], []);
         PaginaLidaNaEstrutura estrutura = PaginaLidaNaEstrutura.DaEntrada(pagina.Codigo, pagina.Ordem, pagina.Tipo, pagina.Bloco);
-        LeituraDoConteudoDoModelo leitura = new(false, [new(null, null, null, null), estrutura], [1]);
+        LeituraDoConteudoDoModelo leitura = new(false, [new(null, null, null, null), estrutura], [1], [], []);
         List<FieldError> erros = ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, conteudo,
             DadosCalculadosDoCatalogo.Nenhum, leitura, new HashSet<string>(StringComparer.Ordinal));
         erros.Select(static e => (e.Field, e.Error.Code)).Should().Equal(

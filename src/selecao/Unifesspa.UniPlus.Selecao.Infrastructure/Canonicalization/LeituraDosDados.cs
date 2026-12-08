@@ -195,7 +195,7 @@ internal static class LeituraDosDados
         DeclaracaoDoDado declaracaoDoDado, Impedimento? impedimento, string path, FormulariosDoDocumento formularios) =>
         declaracaoDoDado.Formulario is null || impedimento is null
             ? []
-            : Impedimento.ConferirDeclaracao(formularios.DeclaracaoDe(declaracaoDoDado.Formulario), [impedimento]).Select(recusa => new FieldError(
+            : Impedimento.ConferirDeclaracao(formularios.DeclaracaoDe(declaracaoDoDado.Formulario), [true]).Select(recusa => new FieldError(
                 "impedimento", new DomainError(ErrosCodecEnvelope.EnvelopeMalformado, $"'{path}.impedimento': {recusa.Error.Message}")));
 
     /// <summary>

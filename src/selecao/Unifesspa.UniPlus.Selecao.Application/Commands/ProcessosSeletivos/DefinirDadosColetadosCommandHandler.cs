@@ -109,7 +109,7 @@ public static class DefinirDadosColetadosCommandHandler
     private static Result RecusarFormularioAusente(
         DefinirDadosColetadosCommand command, ProcessoSeletivo processo, ColetaMesclada coleta, ColetaResolvida resolvida)
     {
-        ColetaEnviada enviada = new(ItensEnviados(coleta, resolvida), GruposEnviados(command, coleta) ?? [], PosicoesDoPedido(command, coleta));
+        ColetaEnviada enviada = new(ItensEnviados(coleta), GruposEnviados(command, coleta) ?? [], PosicoesDoPedido(command, coleta));
         IReadOnlyList<FieldError> erros = [.. resolvida.Erros, .. RegrasDaColeta.RecusasSemOFormulario(processo.Declaracao(), enviada, resolvida.Catalogo)];
         DomainError ausente = RegrasDosFormularios.FormularioNaoEncontrado();
         return erros.Count == 0 ? Result.Failure(ausente) : Result.ValidationFailure([.. erros, new FieldError(null, ausente)]);
@@ -118,7 +118,7 @@ public static class DefinirDadosColetadosCommandHandler
     private static Result ConferirRecusas(
         CodigoDoFormulario codigo, DefinirDadosColetadosCommand command, ProcessoSeletivo processo, ColetaMesclada coleta, ColetaResolvida resolvida)
     {
-        ColetaEnviada enviada = PrepararColeta(command, processo, codigo, coleta, resolvida);
+        ColetaEnviada enviada = PrepararColeta(command, processo, codigo, coleta);
         IReadOnlyList<FieldError> codigos = ConferenciaDaGravacaoComPartesRecusadas.RecusasDosCodigosEnviados(processo.Declaracao(), codigo,
             enviada, resolvida.Catalogo);
         IReadOnlyList<FieldError> citacoes = ConferenciaDaGravacaoComPartesRecusadas.ConferirCitacoesDosItensAceitos(processo.Declaracao(), codigo,
@@ -129,15 +129,15 @@ public static class DefinirDadosColetadosCommandHandler
     }
 
     private static ColetaEnviada PrepararColeta(DefinirDadosColetadosCommand command, ProcessoSeletivo processo,
-        CodigoDoFormulario codigo, ColetaMesclada coleta, ColetaResolvida resolvida)
+        CodigoDoFormulario codigo, ColetaMesclada coleta)
     {
-        IReadOnlyList<ItemEnviado> itens = ItensEnviados(coleta, resolvida);
+        IReadOnlyList<ItemEnviado> itens = ItensEnviados(coleta);
         IReadOnlyList<GrupoEnviado>? grupos = GruposEnviados(command, coleta);
         return ConferenciaDaGravacaoComPartesRecusadas.PrepararColeta(processo.Declaracao(), codigo, itens, grupos, PosicoesDoPedido(command, coleta));
     }
 
-    private static IReadOnlyList<ItemEnviado> ItensEnviados(ColetaMesclada coleta, ColetaResolvida resolvida) =>
-        [.. (coleta.Itens ?? []).Select((item, i) => ConversorDaColetaEnviada.ParaEnviado(item, resolvida.Impedimentos[i]))];
+    private static IReadOnlyList<ItemEnviado> ItensEnviados(ColetaMesclada coleta) =>
+        [.. (coleta.Itens ?? []).Select(ConversorDaColetaEnviada.ParaEnviado)];
 
     private static IReadOnlyList<GrupoEnviado>? GruposEnviados(DefinirDadosColetadosCommand command, ColetaMesclada coleta) =>
         GravaGrupos(command, coleta) ? [.. coleta.Grupos.Select(ConversorDaColetaEnviada.ParaEnviado)] : null;

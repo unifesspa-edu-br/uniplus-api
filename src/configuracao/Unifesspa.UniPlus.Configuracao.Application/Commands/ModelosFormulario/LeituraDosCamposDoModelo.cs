@@ -99,7 +99,8 @@ internal sealed class LeituraDosCamposDoModelo(RecusasDaLeituraDoModelo recusas,
         return new RegrasLidasDoCampo(exibicao.ParaAConferencia, obrigatoriedade, restricoes, LerImpedimento(impedimentoEntrada, campo))
         {
             PredicadoDaObrigatoriedadeParaConferencia = EntradaDeRegras.LerPredicado(obrigatoriedadeEntrada?.Predicado).ParaAConferencia,
-            QuandoDoImpedimentoParaConferencia = EntradaDeRegras.LerPredicado(impedimentoEntrada?.Quando).ParaAConferencia,
+            ImpedimentoEnviado = impedimentoEntrada is { } enviado
+                ? new(EntradaDeRegras.LerPredicado(enviado.Quando).ParaAConferencia, enviado.Mensagem) : null,
             GruposDasOpcoesRecusadas = GruposRecusados(entrada?.Restricoes, restricoes),
         };
     }

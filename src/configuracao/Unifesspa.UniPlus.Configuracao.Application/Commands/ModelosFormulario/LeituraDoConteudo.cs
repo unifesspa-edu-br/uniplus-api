@@ -61,8 +61,11 @@ internal sealed class LeituraDoConteudo
             new GruposLidos(_recusas.ListaComPosicao(ListaObrigatoria(entrada, entrada?.Grupos, "grupos"), "grupos", LerGrupo), _camposDeGruposNaoLidos),
             documentos.Ler(entrada?.ConjuntoDeDocumentos),
             new PartesNaoLidas(_campos.CamposNaoLidos, documentos.DadosPorOpcaoNaoLidos))
-        { Titulo = entrada?.Titulo, PaginasNaEstrutura = PaginasNaEstrutura(entrada?.Paginas), PorInteiro = _recusas.Recusas.Count == 0 };
+        { Titulo = entrada?.Titulo, PaginasNaEstrutura = PaginasNaEstrutura(entrada?.Paginas), ImpedimentosDosItens = ImpedimentosDosItens(entrada), PorInteiro = _recusas.Recusas.Count == 0 };
     }
+
+    private static IReadOnlyList<bool> ImpedimentosDosItens(ConteudoDoModeloInput? entrada) =>
+        [.. (entrada?.Itens ?? []).Select(static i => i?.Regras?.Impedimento is not null)];
 
     private IReadOnlyList<string> LerPressupostos(ConteudoDoModeloInput? entrada) =>
         [.. (ListaObrigatoria(entrada, entrada?.Pressupostos, "pressupostos") ?? []).Select(static p => p ?? string.Empty)];

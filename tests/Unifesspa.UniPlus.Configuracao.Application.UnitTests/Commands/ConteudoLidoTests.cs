@@ -85,7 +85,8 @@ public sealed class ConteudoLidoTests
 
         leitura.Recusas.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("itens[0].regras.exibicao[0][0].dado", "CondicaoDnf.DadoObrigatorio"),
-            ("itens[0].regras.impedimento.quando[0][0].dado", "CondicaoDnf.DadoObrigatorio"));
+            ("itens[0].regras.impedimento.quando[0][0].dado", "CondicaoDnf.DadoObrigatorio"),
+            ("itens[0].regras.impedimento.mensagem", ItemFormularioErrorCodes.ImpedimentoMensagemInvalida));
     }
 
     [Fact(DisplayName = "O bloco ausente é a pagina sem bloco, e o código do bloco lido vai para a pagina")]

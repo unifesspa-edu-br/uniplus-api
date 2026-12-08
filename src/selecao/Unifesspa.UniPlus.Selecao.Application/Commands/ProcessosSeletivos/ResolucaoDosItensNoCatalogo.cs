@@ -23,7 +23,7 @@ internal static class ResolucaoDosItensNoCatalogo
         List<FieldError> vinculoNovo = RecusasDoVinculoNovo(processo, contexto, itensLidos, gruposLidos);
         return new ColetaResolvida(dados, grupos, [.. erros, .. errosDosGrupos, .. coleta.RecusasDaSecao, .. vinculoNovo], CatalogoDosDadosCitadosDoVivo.De(contexto.Dados.Values),
             DadosNaoJulgados(coleta, contexto, dados, grupos, erros.Concat(errosDosGrupos)),
-            [.. itensLidos.Itens.Select(static item => item.Configuracao?.Impedimento)], new IndicesDasPartesAceitas(indicesDosItens, indicesDosGrupos));
+            new IndicesDasPartesAceitas(indicesDosItens, indicesDosGrupos));
     }
 
     private static HashSet<string> DadosNaoJulgados(ColetaMesclada coleta, ContextoDoCatalogo contexto,
@@ -65,7 +65,7 @@ internal static class ResolucaoDosItensNoCatalogo
 }
 
 /// <summary>Os itens e grupos resolvidos e as recusas da leitura.</summary>
-internal sealed record ColetaResolvida(List<DadoColetado> Dados, List<GrupoColetado> Grupos, List<FieldError> Erros, CatalogoDosDadosCitados Catalogo, IReadOnlySet<string> CodigosRecusados, IReadOnlyList<Impedimento?> Impedimentos, IndicesDasPartesAceitas IndicesAceitos);
+internal sealed record ColetaResolvida(List<DadoColetado> Dados, List<GrupoColetado> Grupos, List<FieldError> Erros, CatalogoDosDadosCitados Catalogo, IReadOnlySet<string> CodigosRecusados, IndicesDasPartesAceitas IndicesAceitos);
 
 internal sealed record IndicesDasPartesAceitas(IReadOnlyList<int> Itens, IReadOnlyList<IndicesDoGrupo> Grupos)
 {

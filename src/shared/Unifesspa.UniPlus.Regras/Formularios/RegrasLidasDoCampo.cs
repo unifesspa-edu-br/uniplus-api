@@ -24,9 +24,7 @@ public sealed record RegrasLidasDoCampo(
     Impedimento? Impedimento)
 {
     private PredicadoDnf? _predicadoDaObrigatoriedadeParaConferencia;
-    private PredicadoDnf? _quandoDoImpedimentoParaConferencia;
     private bool _predicadoInformado;
-    private bool _quandoInformado;
 
     public PredicadoDnf? PredicadoDaObrigatoriedadeParaConferencia
     {
@@ -34,11 +32,9 @@ public sealed record RegrasLidasDoCampo(
         init { _predicadoInformado = true; _predicadoDaObrigatoriedadeParaConferencia = value; }
     }
 
-    public PredicadoDnf? QuandoDoImpedimentoParaConferencia
-    {
-        get => _quandoInformado ? _quandoDoImpedimentoParaConferencia : Impedimento?.Quando;
-        init { _quandoInformado = true; _quandoDoImpedimentoParaConferencia = value; }
-    }
+    public ImpedimentoLido? ImpedimentoEnviado { get; init; }
+
+    public PredicadoDnf? QuandoDoImpedimentoParaConferencia => ImpedimentoEnviado?.Quando ?? Impedimento?.Quando;
 
     public IReadOnlyList<GrupoDeOpcoesLido> GruposDasOpcoesRecusadas { get; init; } = [];
 
@@ -211,13 +207,13 @@ public sealed record RegrasLidasDoCampo(
     /// mensagem ao candidato é obrigatória e limitada.
     /// </summary>
     private IEnumerable<FieldError> RecusasDoImpedimento(string dadoDoCampo, TipoDeCampo? tipo) =>
-        Impedimento is null
+        ImpedimentoEnviado is null && Impedimento is null
             ? []
             :
             [
                 .. RecusasDoImpedimentoForaDoTipoDoCampo(tipo),
-                .. RecusasDaCondicaoDoImpedimento(Impedimento, dadoDoCampo),
-                .. RecusasDaMensagemDoImpedimento(Impedimento),
+                .. Impedimento is null ? [] : RecusasDaCondicaoDoImpedimento(Impedimento, dadoDoCampo),
+                .. RecusasDaMensagemDoImpedimento(ImpedimentoEnviado?.Mensagem ?? Impedimento?.Mensagem),
             ];
 
     private static IEnumerable<FieldError> RecusasDoImpedimentoForaDoTipoDoCampo(TipoDeCampo? tipo)
@@ -246,9 +242,9 @@ public sealed record RegrasLidasDoCampo(
         }
     }
 
-    private static IEnumerable<FieldError> RecusasDaMensagemDoImpedimento(Impedimento impedimento)
+    private static IEnumerable<FieldError> RecusasDaMensagemDoImpedimento(string? mensagemEnviada)
     {
-        if (FormaDoItem.TextoOpcional(impedimento.Mensagem) is not { Length: <= FormaDoItem.MensagemDoImpedimentoMaxLength } mensagem
+        if (FormaDoItem.TextoOpcional(mensagemEnviada) is not { Length: <= FormaDoItem.MensagemDoImpedimentoMaxLength } mensagem
             || mensagem.Contains('\0', StringComparison.Ordinal))
         {
             yield return new("impedimento.mensagem", new DomainError(

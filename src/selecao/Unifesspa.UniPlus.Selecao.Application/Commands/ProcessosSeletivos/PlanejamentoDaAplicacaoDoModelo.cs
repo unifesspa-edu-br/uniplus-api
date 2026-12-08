@@ -49,7 +49,7 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
         HashSet<string> recusados = new(ResolucaoDosItensNoCatalogo.DadosRecusados(
             formulario.Itens.Entradas, formulario.Itens.Itens, formulario.Grupos.Entradas, formulario.Grupos.Grupos, aplicacao), StringComparer.Ordinal);
         recusados.UnionWith(copia.DadosRecusados);
-        ColetaEnviada enviada = new([.. formulario.Itens.Entradas.Select(i => ConversorDaColetaEnviada.ParaEnviado(i, null))],
+        ColetaEnviada enviada = new([.. formulario.Itens.Entradas.Select(ConversorDaColetaEnviada.ParaEnviado)],
             [.. formulario.Grupos.Entradas.Select(ConversorDaColetaEnviada.ParaEnviado)],
             EscritaDasPaginasDoFormulario.Posicoes(formulario.EntradasDasPaginas, formulario.Paginas.PorPosicao));
         RecusasDaCopiaDoModelo conferencia = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), plano.Copia, enviada, recusados, formulario.Paginas.ComoEnviadas);

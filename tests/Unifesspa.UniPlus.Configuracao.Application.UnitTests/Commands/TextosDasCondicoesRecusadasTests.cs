@@ -66,7 +66,8 @@ public sealed class TextosDasCondicoesRecusadasTests
         DaLeitura(Conteudo(item)).Should().Equal(
             ("itens[0].regras.impedimento.quando[0][0].operador", "CondicaoDnf.OperadorInvalido"),
             ("itens[0].regras.impedimento.quando", ModeloFormularioErrorCodes.TextoNaoGravavel),
-            ("itens[0].regras.impedimento.mensagem", ModeloFormularioErrorCodes.TextoNaoGravavel));
+            ("itens[0].regras.impedimento.mensagem", ModeloFormularioErrorCodes.TextoNaoGravavel),
+            ("itens[0].regras.impedimento.mensagem", "ItemFormulario.ImpedimentoMensagemInvalida"));
     }
 
     [Fact]
