@@ -15,15 +15,14 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport.CenarioDaObrigatoriedadeLegal;
 
 /// <summary>
-/// Os campos são conferidos primeiro, pelo domínio e todos juntos; só um lote sem violação de campo chega às
-/// consultas. Um campo em branco nunca vira busca por texto vazio, que sairia como "não encontrado".
+/// Os campos são conferidos antes das referências, que dependem apenas do próprio campo aceito.
 /// </summary>
 public sealed class ObrigatoriedadeLegalOrdemDasConferenciasTests
 {
     private readonly CenarioDaObrigatoriedadeLegal _cenario = new();
 
-    [Fact(DisplayName = "Criar com vários campos inválidos devolve todas as violações e não consulta nada")]
-    public async Task Criar_CamposInvalidos_AcumulaESemConsultas()
+    [Fact(DisplayName = "Criar com campos inválidos não consulta o que depende de campo recusado")]
+    public async Task Criar_CamposInvalidos_NaoConsultaCamposRecusados()
     {
         ITipoProcessoReader tipos = _cenario.TiposDeProcesso = Substitute.For<ITipoProcessoReader>();
         CriarObrigatoriedadeLegalCommand comando = ComandoDeCriar() with
@@ -57,13 +56,14 @@ public sealed class ObrigatoriedadeLegalOrdemDasConferenciasTests
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("predicado");
     }
 
-    [Fact(DisplayName = "Atualizar com campos inválidos recusa antes de buscar a regra")]
-    public async Task Atualizar_CamposInvalidos_RecusaAntesDeBuscarARegra()
+    [Fact(DisplayName = "Atualizar com campos inválidos soma o aviso de regra inexistente")]
+    public async Task Atualizar_CamposInvalidos_SomaAvisoDeRegraInexistente()
     {
         Result resultado = await _cenario.AtualizarAsync(ComandoDeAtualizar(Guid.Empty) with { Categoria = null });
 
-        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("categoria");
-        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().ObterPorIdAsync(default, default);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("categoria", "ObrigatoriedadeLegal.CategoriaInvalida"), (null, "ObrigatoriedadeLegal.NaoEncontrada"));
+        await _cenario.Repositorio.Received(1).ObterPorIdAsync(Guid.Empty, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Atualizar regra inexistente com campos válidos é não encontrada, mesmo com Id vazio")]

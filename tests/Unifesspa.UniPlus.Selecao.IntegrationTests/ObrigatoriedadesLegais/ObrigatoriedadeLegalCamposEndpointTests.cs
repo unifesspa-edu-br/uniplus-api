@@ -63,7 +63,7 @@ public sealed class ObrigatoriedadeLegalCamposEndpointTests : ObrigatoriedadeLeg
             .Should().Contain(campoDoErro);
     }
 
-    [Theory(DisplayName = "PUT com campo inválido devolve 422 com o código de domínio, antes de buscar a regra")]
+    [Theory(DisplayName = "PUT com campo inválido devolve 422 com o código de domínio e o aviso de inexistência")]
     [MemberData(nameof(CamposDeTexto))]
     [MemberData(nameof(CamposDeTipoEVigencia))]
     public async Task Atualizar_CampoInvalido_Retorna422ComCodigoDeDominio(string campo, object? valor, string codigo, string campoDoErro)
@@ -76,7 +76,7 @@ public sealed class ObrigatoriedadeLegalCamposEndpointTests : ObrigatoriedadeLeg
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, corpo);
         using JsonDocument doc = JsonDocument.Parse(corpo);
         doc.RootElement.GetProperty("type").GetString().Should().EndWith($"uniplus.selecao.obrigatoriedade_legal.{codigo}");
-        doc.RootElement.GetProperty("errors").EnumerateArray().Select(static e => e.GetProperty("field").GetString())
+        doc.RootElement.GetProperty("errors").EnumerateArray().Select(static e => e.TryGetProperty("field", out JsonElement campo) ? campo.GetString() : null)
             .Should().Contain(campoDoErro);
     }
 
@@ -121,6 +121,25 @@ public sealed class ObrigatoriedadeLegalCamposEndpointTests : ObrigatoriedadeLeg
         HttpResponseMessage response = await PutAsync(client, $"{Url}/{Guid.Empty}", PayloadValido("id", Guid.Empty));
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound, await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact(DisplayName = "PUT confere referência do predicado mesmo com outro campo inválido")]
+    public async Task Atualizar_CampoInvalidoEPredicadoComReferenciaAusente_Acumula()
+    {
+        using HttpClient client = await ClienteComConcessaoAsync();
+        Dictionary<string, object?> payload = PayloadValido("categoria", "nenhuma");
+        payload["predicado"] = new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            ["$tipo"] = "etapaObrigatoria",
+            ["tipoEtapaCodigo"] = "TIPO_INEXISTENTE",
+        };
+        HttpResponseMessage response = await PutAsync(client, $"{Url}/{Guid.Empty}", payload);
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
+        erros.Select(e => e.TryGetProperty("field", out JsonElement campo) ? campo.GetString() : null)
+            .Should().Equal("categoria", "predicado.tipoEtapaCodigo", null);
     }
 
     private static Dictionary<string, object?> PayloadValido(string campo, object? valor)

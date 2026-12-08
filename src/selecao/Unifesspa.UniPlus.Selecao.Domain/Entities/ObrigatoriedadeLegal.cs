@@ -126,59 +126,61 @@ public sealed class ObrigatoriedadeLegal : SoftDeletableEntity, IAuditableEntity
         return validacao;
     }
 
-    /// <summary>
-    /// Recusa predicado cujo conteúdo o tornaria impossível de avaliar ou
-    /// vacuamente verdadeiro. Valida <b>forma</b>, não existência: se o código
-    /// referenciado corresponde a um cadastro vivo é pergunta com I/O, que o
-    /// handler responde (ADR-0125).
-    /// </summary>
-    /// <remarks>
-    /// <para>Público porque a ordem importa: o handler confere a forma <b>antes</b> de
-    /// resolver as referências no cadastro. Um código em branco vira busca por string
-    /// vazia, que o cadastro legitimamente não encontra — e a recusa sairia como
-    /// "código não existe", escondendo do cliente que o campo simplesmente não foi
-    /// preenchido. A factory chama esta mesma validação, então a regra continua com
-    /// uma fonte só.</para>
-    /// <para>Uma exigência de modalidades mínimas sem nenhuma modalidade é aprovada por
-    /// vacuidade em <c>AvaliadorConformidadeLegal</c> — a regra existe, aparece
-    /// como cumprida e não exige nada de ninguém. Código em branco tem o mesmo
-    /// efeito: nunca casa com o valor congelado no processo, e a cláusula vira
-    /// letra morta sem que nada sinalize.</para>
-    /// </remarks>
-    public static Result ValidarFormaDoPredicado(PredicadoObrigatoriedade predicado) => predicado switch
+    /// <summary>Confere a forma do predicado antes das consultas de catálogo.</summary>
+    internal static Result ValidarFormaDoPredicado(PredicadoObrigatoriedade predicado) => predicado switch
     {
         ModalidadesMinimas m => ValidarModalidadesMinimas(m),
-        EtapaObrigatoria e => CodigoPreenchido(e.TipoEtapaCodigo, "Exigência de etapa obrigatória precisa do código do tipo de etapa."),
+        EtapaObrigatoria e => CodigoPreenchido(e.TipoEtapaCodigo, "tipoEtapaCodigo", "Exigência de etapa obrigatória precisa do código do tipo de etapa."),
         DocumentoObrigatorioParaModalidade d => ValidarDocumentoPorModalidade(d),
         AtendimentoDisponivel a => ValidarAtendimentoDisponivel(a),
-        DesempateDeveIncluir d => CodigoPreenchido(d.Criterio, "Exigência de critério de desempate precisa do código do critério."),
+        DesempateDeveIncluir d => CodigoPreenchido(d.Criterio, "criterio", "Exigência de critério de desempate precisa do código do critério."),
         _ => Result.Success(),
     };
 
+    internal static string CampoDoPredicado(string campo) => $"predicado.{campo}";
+
+    internal static string CampoDoPredicado(string campo, int indice) => $"predicado.{campo}[{indice}]";
+
     private static Result ValidarModalidadesMinimas(ModalidadesMinimas modalidades) =>
         modalidades.Codigos is null || modalidades.Codigos.Count == 0
-            ? Falha(ModalidadesMinimasVazia, "Exigência de modalidades mínimas precisa de ao menos um código de modalidade.")
-            : modalidades.Codigos.Any(string.IsNullOrWhiteSpace)
-                ? Falha(ModalidadesMinimasVazia, "Exigência de modalidades mínimas não admite código em branco na lista.")
-                : Result.Success();
-
-    private static Result ValidarDocumentoPorModalidade(DocumentoObrigatorioParaModalidade documento) =>
-        string.IsNullOrWhiteSpace(documento.Modalidade) || string.IsNullOrWhiteSpace(documento.TipoDocumento)
-            ? Falha(CodigoEmBranco, "Exigência de documento por modalidade precisa do código da modalidade e do tipo de documento.")
-            : Result.Success();
+            ? Falha(CampoDoPredicado("codigos"), ModalidadesMinimasVazia, "Exigência de modalidades mínimas precisa de ao menos um código de modalidade.")
+            : ValidarLista(modalidades.Codigos, "codigos", ModalidadesMinimasVazia, "Exigência de modalidades mínimas não admite código em branco na lista.");
 
     private static Result ValidarAtendimentoDisponivel(AtendimentoDisponivel atendimento) =>
         atendimento.Necessidades is null || atendimento.Necessidades.Count == 0
-            ? Falha(AtendimentoDisponivelVazio, "Exigência de atendimento disponível precisa de ao menos um código de tipo de deficiência.")
-            : atendimento.Necessidades.Any(string.IsNullOrWhiteSpace)
-                ? Falha(CodigoEmBranco, "Exigência de atendimento disponível não admite código em branco na lista.")
-                : Result.Success();
+            ? Falha(CampoDoPredicado("necessidades"), AtendimentoDisponivelVazio, "Exigência de atendimento disponível precisa de ao menos um código de tipo de deficiência.")
+            : ValidarLista(atendimento.Necessidades, "necessidades", CodigoEmBranco, "Exigência de atendimento disponível não admite código em branco na lista.");
 
-    private static Result CodigoPreenchido(string? codigo, string mensagem) =>
-        string.IsNullOrWhiteSpace(codigo) ? Falha(CodigoEmBranco, mensagem) : Result.Success();
+    private static Result ValidarLista(IReadOnlyList<string> valores, string campo, string codigo, string mensagem)
+    {
+        List<FieldError> erros = [.. RecusasDaLista(valores, campo, codigo, mensagem)];
+        return erros.Count == 0 ? Result.Success() : Result.ValidationFailure(erros);
+    }
 
-    private static Result Falha(string codigo, string mensagem) =>
-        Result.ValidationFailure([new FieldError("predicado", new DomainError(codigo, mensagem))]);
+    private static IEnumerable<FieldError> RecusasDaLista(IReadOnlyList<string> valores, string campo, string codigo, string mensagem)
+    {
+        for (int i = 0; i < valores.Count; i++)
+        {
+            if (string.IsNullOrWhiteSpace(valores[i]))
+            {
+                yield return new FieldError(CampoDoPredicado(campo, i), new DomainError(codigo, mensagem));
+            }
+        }
+    }
+
+    private static Result ValidarDocumentoPorModalidade(DocumentoObrigatorioParaModalidade documento)
+    {
+        const string mensagem = "Exigência de documento por modalidade precisa do código da modalidade e do tipo de documento.";
+        List<FieldError> erros = [.. CodigoPreenchido(documento.Modalidade, "modalidade", mensagem).Errors,
+            .. CodigoPreenchido(documento.TipoDocumento, "tipoDocumento", mensagem).Errors];
+        return erros.Count == 0 ? Result.Success() : Result.ValidationFailure(erros);
+    }
+
+    private static Result CodigoPreenchido(string? codigo, string campo, string mensagem) =>
+        string.IsNullOrWhiteSpace(codigo) ? Falha(CampoDoPredicado(campo), CodigoEmBranco, mensagem) : Result.Success();
+
+    private static Result Falha(string campo, string codigo, string mensagem) =>
+        Result.ValidationFailure([new FieldError(campo, new DomainError(codigo, mensagem))]);
 
     // Só recebe lote que passou por ValidarCampos: os campos obrigatórios chegam preenchidos.
     private void Aplicar(

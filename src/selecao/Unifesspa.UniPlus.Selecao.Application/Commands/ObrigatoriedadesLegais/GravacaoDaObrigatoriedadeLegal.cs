@@ -18,18 +18,17 @@ internal static class GravacaoDaObrigatoriedadeLegal
     /// Recusa o código de regra que outra regra ativa já usa. É consulta de adiantamento: a corrida entre ela e a
     /// gravação é tratada em <see cref="SalvarAsync"/>.
     /// </summary>
-    internal static async Task<Result> ConferirUnicidadeAsync(
-        IObrigatoriedadeLegalRepository repository,
-        string? regraCodigo,
-        Guid? excluirId,
-        CancellationToken cancellationToken)
+    internal static async Task<FieldError?> ConferirUnicidadeAsync(
+        IObrigatoriedadeLegalRepository repository, IReadOnlyList<FieldError> recusas,
+        string? regraCodigo, Guid? excluirId, CancellationToken cancellationToken)
     {
-        bool duplicada = await repository
-            .ExisteRegraCodigoAtivoAsync(regraCodigo!, excluirId, cancellationToken).ConfigureAwait(false);
+        if (!ConferenciaDaObrigatoriedadeLegal.CampoAceito(recusas, "regraCodigo"))
+        {
+            return null;
+        }
 
-        return duplicada
-            ? Result.Failure(RecusasDaObrigatoriedadeLegal.RegraCodigoDuplicada())
-            : Result.Success();
+        bool duplicada = await repository.ExisteRegraCodigoAtivoAsync(regraCodigo!, excluirId, cancellationToken).ConfigureAwait(false);
+        return duplicada ? new FieldError("regraCodigo", RecusasDaObrigatoriedadeLegal.RegraCodigoDuplicada()) : null;
     }
 
     internal static async Task<Result> SalvarAsync(
@@ -45,12 +44,12 @@ internal static class GravacaoDaObrigatoriedadeLegal
             && ConstraintsDaRegraAtiva.EhDeUnicidadeDaRegra(constraint))
         {
             unitOfWork.DescartarAlteracoesNaoSalvas();
-            return Result.Failure(RecusaDaConstraint(constraint));
+            return RecusaDaConstraint(constraint);
         }
     }
 
-    private static DomainError RecusaDaConstraint(string constraint) =>
+    private static Result RecusaDaConstraint(string constraint) =>
         ConstraintsDaRegraAtiva.EhConflitoDoCodigoDaRegra(constraint)
-            ? RecusasDaObrigatoriedadeLegal.RegraCodigoDuplicada()
-            : RecusasDaObrigatoriedadeLegal.ConteudoCanonicoDuplicado();
+            ? Result.ValidationFailure([new FieldError("regraCodigo", RecusasDaObrigatoriedadeLegal.RegraCodigoDuplicada())])
+            : Result.Failure(RecusasDaObrigatoriedadeLegal.ConteudoCanonicoDuplicado());
 }

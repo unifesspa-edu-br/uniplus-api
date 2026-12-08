@@ -91,20 +91,20 @@ public sealed class ObrigatoriedadeLegalCriarTests
 
     [Theory(DisplayName = "Predicado sem forma é recusado pela factory, sem chegar a persistir")]
     [MemberData(nameof(PredicadosSemForma))]
-    public void Criar_PredicadoSemForma_Falha(PredicadoObrigatoriedade predicado, string codigoEsperado)
+    public void Criar_PredicadoSemForma_Falha(PredicadoObrigatoriedade predicado, string codigoEsperado, string campoEsperado)
     {
         Result<ObrigatoriedadeLegal> r = Nova(predicado: predicado);
 
         r.Errors.Should().ContainSingle().Which.Should()
-            .Match<FieldError>(e => e.Error.Code == codigoEsperado && e.Field == "predicado");
+            .Match<FieldError>(e => e.Error.Code == codigoEsperado && e.Field == campoEsperado);
     }
 
-    public static TheoryData<PredicadoObrigatoriedade, string> PredicadosSemForma() => new()
+    public static TheoryData<PredicadoObrigatoriedade, string, string> PredicadosSemForma() => new()
     {
-        { new EtapaObrigatoria(""), "ObrigatoriedadeLegal.PredicadoComCodigoEmBranco" },
-        { new EtapaObrigatoria("   "), "ObrigatoriedadeLegal.PredicadoComCodigoEmBranco" },
-        { new DocumentoObrigatorioParaModalidade("LB_PPI", "  "), "ObrigatoriedadeLegal.PredicadoComCodigoEmBranco" },
-        { new ModalidadesMinimas(["AC", "   "]), "ObrigatoriedadeLegal.ModalidadesMinimasVazia" },
+        { new EtapaObrigatoria(""), "ObrigatoriedadeLegal.PredicadoComCodigoEmBranco", "predicado.tipoEtapaCodigo" },
+        { new EtapaObrigatoria("   "), "ObrigatoriedadeLegal.PredicadoComCodigoEmBranco", "predicado.tipoEtapaCodigo" },
+        { new DocumentoObrigatorioParaModalidade("LB_PPI", "  "), "ObrigatoriedadeLegal.PredicadoComCodigoEmBranco", "predicado.tipoDocumento" },
+        { new ModalidadesMinimas(["AC", "   "]), "ObrigatoriedadeLegal.ModalidadesMinimasVazia", "predicado.codigos[1]" },
     };
 
     [Fact(DisplayName = "Atualizar para modalidades mínimas com código em branco é recusado e não muda a regra")]

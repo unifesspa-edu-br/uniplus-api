@@ -99,7 +99,7 @@ public sealed class CriarObrigatoriedadeLegalCommandHandlerTests
         Result<Guid> resultado = await _cenario.CriarAsync(ComandoDeCriar(new EtapaObrigatoria(null!)));
 
         resultado.Errors.Should().ContainSingle().Which.Should()
-            .Match<FieldError>(e => e.Error.Code == "ObrigatoriedadeLegal.PredicadoComCodigoEmBranco" && e.Field == "predicado");
+            .Match<FieldError>(e => e.Error.Code == "ObrigatoriedadeLegal.PredicadoComCodigoEmBranco" && e.Field == "predicado.tipoEtapaCodigo");
         await tipos.DidNotReceiveWithAnyArgs().ObterAtivoPorCodigoAsync(default!, default);
     }
 
