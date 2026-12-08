@@ -1,10 +1,11 @@
 namespace Unifesspa.UniPlus.Regras.ValueObjects;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Entradas;
 
 internal sealed class CondicoesLidasDoPredicado
 {
-    private readonly List<(int Clausula, CondicaoDnf Condicao)> _condicoes = [];
+    private readonly List<CondicaoNaPosicao> _condicoes = [];
     private readonly List<FieldError> _recusas = [];
 
     internal void RecusarClausula(int clausula, DomainError recusa) =>
@@ -15,16 +16,17 @@ internal sealed class CondicoesLidasDoPredicado
         _recusas.AddRange(lida.Errors.Select(erro => erro.NoCaminhoDe($"[{clausula}][{posicao}]")));
         if (lida.IsSuccess)
         {
-            _condicoes.Add((clausula, lida.Value!));
+            _condicoes.Add(new CondicaoNaPosicao(clausula, posicao, lida.Value!));
         }
     }
 
-    internal Result<List<(int Clausula, CondicaoDnf Condicao)>> Condicoes() =>
-        _recusas.Count > 0
-            ? Result<List<(int Clausula, CondicaoDnf Condicao)>>.ValidationFailure(_recusas)
-            : Result<List<(int Clausula, CondicaoDnf Condicao)>>.Success(_condicoes);
+    internal PredicadoLido Leitura(bool enviada)
+    {
+        PredicadoDnf? predicado = enviada ? PredicadoDnf.DasCondicoesAceitas(_condicoes) : null;
+        return new PredicadoLido(_recusas.Count == 0 ? predicado : null, predicado, _recusas.AsReadOnly());
+    }
 
     internal Result<PredicadoDnf> Predicado() => _recusas.Count > 0
         ? Result<PredicadoDnf>.ValidationFailure(_recusas)
-        : PredicadoDnf.CriarDeCondicoesAgrupadas(_condicoes);
+        : Result<PredicadoDnf>.Success(PredicadoDnf.DasCondicoesAceitas(_condicoes));
 }

@@ -26,30 +26,15 @@ public static class EntradaDeRegras
     /// <summary>O predicado da entrada; nulo ou sem cláusula é ausência de condição.</summary>
     public static Result<PredicadoDnf?> Predicado(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? clausulas)
     {
-        if (!PredicadoEnviado(clausulas))
-        {
-            return Result<PredicadoDnf?>.Success(null);
-        }
-
-        CondicoesLidasDoPredicado lidas = LerClausulas(clausulas);
-        Result<List<(int Clausula, CondicaoDnf Condicao)>> linhas = lidas.Condicoes();
-        if (linhas.IsFailure)
-        {
-            return Result<PredicadoDnf?>.ValidationFailure(linhas.Errors);
-        }
-
-        Result<PredicadoDnf> predicado = lidas.Predicado();
-        return predicado.IsSuccess ? Result<PredicadoDnf?>.Success(predicado.Value) : Result<PredicadoDnf?>.ValidationFailure(predicado.Errors);
+        PredicadoLido lido = LerPredicado(clausulas);
+        return lido.Recusas.Count == 0
+            ? Result<PredicadoDnf?>.Success(lido.Completo)
+            : Result<PredicadoDnf?>.ValidationFailure(lido.Recusas);
     }
 
-    /// <summary>
-    /// As condições da entrada, cada uma com a posição da cláusula. É a única leitura de condição vinda do pedido: acumula
-    /// as recusas de todas as cláusulas e condições, cada uma no caminho <c>[cláusula][condição].campo</c>. A lista nula
-    /// é a ausência de condição.
-    /// </summary>
-    public static Result<List<(int Clausula, CondicaoDnf Condicao)>> Condicoes(
-        IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput?>?>? clausulas)
-        => LerClausulas(clausulas).Condicoes();
+    /// <summary>Lê todas as condições e conserva as posições originais para conferência.</summary>
+    public static PredicadoLido LerPredicado(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput?>?>? clausulas) =>
+        LerClausulas(clausulas).Leitura(clausulas is { Count: > 0 });
 
     private static CondicoesLidasDoPredicado LerClausulas(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput?>?>? clausulas)
     {

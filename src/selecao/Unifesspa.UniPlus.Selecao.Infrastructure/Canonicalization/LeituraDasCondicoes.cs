@@ -73,8 +73,14 @@ internal static class LeituraDasCondicoes
     internal static bool ExibicaoEnviada(IReadOnlyList<LinhaDoPredicado> linhas) =>
         EntradaDeRegras.PredicadoEnviado(Clausulas(linhas));
 
-    internal static Result<List<(int Clausula, CondicaoDnf Condicao)>> CondicoesDasLinhas(IReadOnlyList<LinhaDoPredicado> linhas) =>
-        EntradaDeRegras.Condicoes(Clausulas(linhas));
+    internal static Result<List<(int Clausula, CondicaoDnf Condicao)>> CondicoesDasLinhas(IReadOnlyList<LinhaDoPredicado> linhas)
+    {
+        PredicadoLido lido = EntradaDeRegras.LerPredicado(Clausulas(linhas));
+        return lido.Recusas.Count > 0
+            ? Result<List<(int Clausula, CondicaoDnf Condicao)>>.ValidationFailure(lido.Recusas)
+            : Result<List<(int Clausula, CondicaoDnf Condicao)>>.Success(
+                [.. (lido.Completo?.NasPosicoes ?? []).Select(static c => (c.Clausula, c.Condicao))]);
+    }
 
     private static List<IReadOnlyList<CondicaoPrecondicaoInput>> Clausulas(IReadOnlyList<LinhaDoPredicado> linhas) =>
         linhas.GroupBy(linha => linha.Clausula)

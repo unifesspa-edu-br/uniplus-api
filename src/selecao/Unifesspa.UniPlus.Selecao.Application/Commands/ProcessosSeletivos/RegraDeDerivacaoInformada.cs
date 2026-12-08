@@ -25,15 +25,13 @@ internal sealed class RegraDeDerivacaoInformada
     private RegraDeDerivacaoInformada(RegraDerivacaoInput entrada)
     {
         _entrada = entrada;
-        Result<List<(int Clausula, CondicaoDnf Condicao)>> linhas = EntradaDeRegras.Condicoes(entrada.Quando);
+        PredicadoLido lido = EntradaDeRegras.LerPredicado(entrada.Quando);
         List<FieldError> recusas = [.. RegraDerivacaoConfigurada.ValidarFormaBasica(entrada.Ordem, entrada.Contribui)];
-        recusas.AddRange(linhas.Errors.Select(NoPredicado));
-        if (linhas.IsSuccess)
+        recusas.AddRange(lido.Recusas.Select(NoPredicado));
+        if (lido.Completo is { } predicado)
         {
-            _linhas = linhas.Value!;
-            Result<PredicadoDnf> predicado = PredicadoDnf.CriarDeCondicoesAgrupadas(_linhas);
-            _predicado = _linhas.Count > 0 && predicado.IsSuccess ? predicado.Value : null;
-            recusas.AddRange(predicado.Errors.Select(static e => new FieldError("quando", e.Error)));
+            _linhas = [.. predicado.NasPosicoes.Select(static condicao => (condicao.Clausula, condicao.Condicao))];
+            _predicado = predicado;
         }
 
         RecusasDeForma = recusas;

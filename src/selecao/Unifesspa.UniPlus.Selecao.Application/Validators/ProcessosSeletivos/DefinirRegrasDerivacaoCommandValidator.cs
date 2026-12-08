@@ -12,7 +12,7 @@ using FluentValidation;
 /// código do dado, presença de regras, unicidade de ordem e regras com e sem código por
 /// <c>ConfiguracaoDerivacaoDado.ValidarFormaBasica</c>; ordem e contribuição por
 /// <c>RegraDerivacaoConfigurada.ValidarFormaBasica</c>; cláusula vazia e condição nula por
-/// <c>EntradaDeRegras.Condicoes</c>.
+/// <c>EntradaDeRegras.LerPredicado</c>.
 /// </summary>
 public sealed class DefinirRegrasDerivacaoCommandValidator : AbstractValidator<DefinirRegrasDerivacaoCommand>
 {
