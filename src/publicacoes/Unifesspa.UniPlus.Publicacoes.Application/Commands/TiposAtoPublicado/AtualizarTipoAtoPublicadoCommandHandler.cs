@@ -10,8 +10,8 @@ using Unifesspa.UniPlus.Publicacoes.Domain.ValueObjects;
 /// <summary>
 /// Handler do <see cref="AtualizarTipoAtoPublicadoCommand"/>. Confere a declaração e busca o tipo, e soma na
 /// mesma resposta, nesta ordem: as recusas da declaração, o código alterado e a vigência sobreposta. Cada
-/// conferência só deixa de rodar quando o dado de que depende foi recusado. Com a declaração recusada, o
-/// tipo inexistente não é anunciado: a validação vence a inexistência. A sobreposição só é consultada
+/// conferência só deixa de rodar quando o dado de que depende foi recusado. Se o tipo não existe, o aviso
+/// segue as recusas da declaração. A sobreposição só é consultada
 /// quando a vigência mudou — alterar o nome ou os atributos de consequência não pode criar conflito.
 /// </summary>
 public static class AtualizarTipoAtoPublicadoCommandHandler
@@ -36,9 +36,7 @@ public static class AtualizarTipoAtoPublicadoCommandHandler
     }
 
     private static Result SemTipo(List<FieldError> recusasDaDeclaracao) =>
-        recusasDaDeclaracao.Count > 0
-            ? Result.ValidationFailure(recusasDaDeclaracao)
-            : Result.Failure(NaoEncontradoErro());
+        Result.ValidationFailure([.. recusasDaDeclaracao, new FieldError(null, NaoEncontradoErro())]);
 
     private static async Task SomarRecusasDoTipo(
         DeclaracaoDoTipoAtoPublicado declaracao, TipoAtoPublicado tipo, List<FieldError> recusas,

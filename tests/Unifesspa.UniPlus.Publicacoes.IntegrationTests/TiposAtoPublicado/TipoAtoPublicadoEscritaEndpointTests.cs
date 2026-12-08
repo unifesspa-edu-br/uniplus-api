@@ -335,7 +335,7 @@ public sealed class TipoAtoPublicadoEscritaEndpointTests
         doc.RootElement.GetProperty("nome").GetString().Should().Be("Tipo de ato de teste");
     }
 
-    [Fact(DisplayName = "PUT com Id vazio na rota e no corpo é recusado pela validação do comando, não como divergente")]
+    [Fact(DisplayName = "PUT com Id vazio na rota e no corpo informa tipo inexistente")]
     public async Task Atualizar_IdVazioNaRotaENoCorpo_NaoEhDivergente()
     {
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -343,8 +343,25 @@ public sealed class TipoAtoPublicadoEscritaEndpointTests
 
         HttpResponseMessage response = await AtualizarAsync(client, Guid.Empty, corpo);
 
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        string corpoDaResposta = await response.Content.ReadAsStringAsync();
+        corpoDaResposta.Should().Contain("nao_encontrado").And.NotContain("divergente");
+    }
+
+    [Fact(DisplayName = "PUT com Id vazio e nome inválido soma a recusa e o aviso")]
+    public async Task Atualizar_IdVazioENomeInvalido_AcumulaAviso()
+    {
+        using HttpClient client = _fixture.Factory.CreateClient();
+        CorpoDoTipoDeAto corpo = new(CodigoUnico()) { Id = Guid.Empty, Nome = "" };
+        HttpResponseMessage response = await AtualizarAsync(client, Guid.Empty, corpo);
+
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await response.Content.ReadAsStringAsync()).Should().NotContain("divergente");
+        using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
+        erros.Should().HaveCount(2);
+        erros[0].GetProperty("field").GetString().Should().Be("nome");
+        erros[1].TryGetProperty("field", out _).Should().BeFalse();
+        erros[1].GetProperty("code").GetString().Should().EndWith("nao_encontrado");
     }
 
     [Fact(DisplayName = "DELETE remove, retorna 204 e o tipo some da leitura")]

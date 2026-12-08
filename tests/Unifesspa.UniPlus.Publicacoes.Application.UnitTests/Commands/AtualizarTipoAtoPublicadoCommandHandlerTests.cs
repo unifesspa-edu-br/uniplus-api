@@ -177,15 +177,19 @@ public sealed class AtualizarTipoAtoPublicadoCommandHandlerTests
         await NaoConsultouSobreposicao();
     }
 
-    [Fact(DisplayName = "Declaração recusada e tipo inexistente devolve só as recusas da declaração")]
-    public async Task Handle_ComDeclaracaoRecusadaETipoInexistente_RecusaSoADeclaracao()
+    [Fact(DisplayName = "Declaração recusada e tipo inexistente somam as recusas e o aviso")]
+    public async Task Handle_ComDeclaracaoRecusadaETipoInexistente_SomaAviso()
     {
         Guid id = Guid.NewGuid();
         _repository.ObterPorIdAsync(id, Arg.Any<CancellationToken>()).Returns((TipoAtoPublicado?)null);
 
-        Result resultado = await Atualizar(Comando(id) with { Nome = "" });
+        Result resultado = await Atualizar(Comando(id) with { Codigo = "", Nome = "", VigenciaFim = Inicio });
 
-        ResumoDasRecusas.De(resultado.Errors).Should().Equal(("nome", TipoAtoPublicadoErrorCodes.NomeObrigatorio));
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(
+            ("codigo", TipoAtoPublicadoErrorCodes.CodigoObrigatorio),
+            ("nome", TipoAtoPublicadoErrorCodes.NomeObrigatorio),
+            ("vigenciaFim", TipoAtoPublicadoErrorCodes.VigenciaFimAnteriorAoInicio),
+            (null, TipoAtoPublicadoErrorCodes.NaoEncontrado));
         await NaoConsultouSobreposicao();
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
