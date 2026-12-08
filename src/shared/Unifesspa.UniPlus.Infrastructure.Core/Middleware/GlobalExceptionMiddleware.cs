@@ -13,21 +13,25 @@ public sealed class GlobalExceptionMiddleware
     private readonly ILogger<GlobalExceptionMiddleware> _logger;
     private readonly IProblemTypeUriFactory _problemTypeUriFactory;
     private readonly IDomainErrorMapper _domainErrorMapper;
+    private readonly CancelamentoPeloCliente _cancelamento;
 
     public GlobalExceptionMiddleware(
         RequestDelegate next,
         ILogger<GlobalExceptionMiddleware> logger,
         IProblemTypeUriFactory problemTypeUriFactory,
-        IDomainErrorMapper domainErrorMapper)
+        IDomainErrorMapper domainErrorMapper,
+        CancelamentoPeloCliente cancelamento)
     {
         ArgumentNullException.ThrowIfNull(next);
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(problemTypeUriFactory);
         ArgumentNullException.ThrowIfNull(domainErrorMapper);
+        ArgumentNullException.ThrowIfNull(cancelamento);
         _next = next;
         _logger = logger;
         _problemTypeUriFactory = problemTypeUriFactory;
         _domainErrorMapper = domainErrorMapper;
+        _cancelamento = cancelamento;
     }
 
     [SuppressMessage(
@@ -38,15 +42,32 @@ public sealed class GlobalExceptionMiddleware
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        CancelamentoDoPedidoHttp pedido = CancelamentoDoPedidoHttp.De(context);
         try
         {
             await _next(context).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            TraducaoDeExcecao traducao = TraducoesDeExcecao.Da(ex);
-            traducao.Registrar(_logger, context.Request.Path, ex);
-            await traducao.Escrever(context, ex, _problemTypeUriFactory, _domainErrorMapper).ConfigureAwait(false);
+            await TratarExcecaoAsync(context, ex, pedido).ConfigureAwait(false);
         }
+    }
+
+    private async Task TratarExcecaoAsync(HttpContext context, Exception ex, CancelamentoDoPedidoHttp pedido)
+    {
+        if (_cancelamento.Causou(ex, pedido.Token))
+        {
+            pedido.RegistrarComoDoCliente();
+            if (!context.Response.HasStarted)
+            {
+                context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
+            }
+
+            return;
+        }
+
+        TraducaoDeExcecao traducao = TraducoesDeExcecao.Da(ex);
+        traducao.Registrar(_logger, context.Request.Path, ex);
+        await traducao.Escrever(context, ex, _problemTypeUriFactory, _domainErrorMapper).ConfigureAwait(false);
     }
 }

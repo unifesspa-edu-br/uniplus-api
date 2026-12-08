@@ -134,7 +134,7 @@ public sealed class RequestLoggingTermoDeBuscaTests
     }
 
     private static RequestLoggingMiddleware CriarMiddleware(ILoggerFactory fabrica, HttpContext contexto, int status, Exception? falha) =>
-        new(_ => ResponderAsync(contexto, status, falha), fabrica.CreateLogger<RequestLoggingMiddleware>(), CriarMasker(), CriarOpcoes());
+        new(_ => ResponderAsync(contexto, status, falha), fabrica.CreateLogger<RequestLoggingMiddleware>(), CriarMasker(), CriarOpcoes(), ApoioDeRequestLogging.CriarClassificador());
 
     // A falha é repassada ao middleware de erros; aqui interessa só o registro que ficou no log.
     private static async Task InvocarIgnorandoFalhaAsync(RequestLoggingMiddleware middleware, HttpContext contexto)

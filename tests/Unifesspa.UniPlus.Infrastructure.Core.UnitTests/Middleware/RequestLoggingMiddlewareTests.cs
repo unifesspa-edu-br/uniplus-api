@@ -3,17 +3,12 @@ namespace Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Middleware;
 using AwesomeAssertions;
 
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 
-using Serilog;
-using Serilog.Context;
-using Serilog.Core;
 using Serilog.Events;
-using Serilog.Extensions.Logging;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Middleware;
+
+using static Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Middleware.ApoioDeRequestLogging;
 
 public class RequestLoggingMiddlewareTests
 {
@@ -23,15 +18,11 @@ public class RequestLoggingMiddlewareTests
         DefaultHttpContext context = CriarContexto("GET", "/api/recurso");
         bool proximoFoiChamado = false;
 
-        RequestLoggingMiddleware middleware = new(
-            _ =>
-            {
-                proximoFoiChamado = true;
-                return Task.CompletedTask;
-            },
-            NullLogger<RequestLoggingMiddleware>.Instance,
-            CriarMasker(),
-            CriarOptions());
+        RequestLoggingMiddleware middleware = CriarMiddleware(_ =>
+        {
+            proximoFoiChamado = true;
+            return Task.CompletedTask;
+        });
 
         await middleware.InvokeAsync(context);
 
@@ -97,11 +88,7 @@ public class RequestLoggingMiddlewareTests
     [Fact]
     public async Task InvokeAsync_ComQueryStringSensivel_DeveRegistrarValorMascarado()
     {
-        List<LogEvent> eventos = await ExecutarERetornarLogsAsync(
-            "GET",
-            "/api/candidatos",
-            200,
-            query: "?cpf=12345678900&page=1");
+        List<LogEvent> eventos = await ExecutarERetornarLogsAsync("GET", "/api/candidatos", 200, query: "?cpf=12345678900&page=1");
 
         LogEvent log = eventos.Should().ContainSingle().Subject;
         string queryValue = log.Properties["Query"].ToString().Trim('"');
@@ -209,13 +196,8 @@ public class RequestLoggingMiddlewareTests
     [Fact]
     public async Task InvokeAsync_ComListaDePrefixosVazia_DeveLogarTodosOsPathsIncluindoHealth()
     {
-        // Validator aceita PrefixosSilenciados vazia explicitamente — é o modo
-        // documentado de desativar o silenciamento. Este teste trava esse
-        // contrato: se alguma normalização futura começar a reintroduzir
-        // defaults quando a lista está vazia, o teste falha antes de entrar
-        // em produção.
-        RequestLoggingOptions opcoes = new();
-        opcoes.PrefixosSilenciados.Clear();
+        // A lista vazia desativa o silenciamento; os valores padrão não devem ser restaurados.
+        RequestLoggingOptions opcoes = CriarOpcoesSemPrefixos();
 
         List<LogEvent> eventosHealth = await ExecutarERetornarLogsAsync("GET", "/health", 200, opcoes: opcoes);
         List<LogEvent> eventosMetrics = await ExecutarERetornarLogsAsync("GET", "/metrics", 200, opcoes: opcoes);
@@ -241,220 +223,4 @@ public class RequestLoggingMiddlewareTests
         eventosHealth.Should().ContainSingle();
     }
 
-    [Fact]
-    public async Task InvokeAsync_QuandoProximoLancaExcecao_DeveLogarNivelErrorComExceptionEPropagar()
-    {
-        // Cenário defensivo: GlobalExceptionMiddleware normalmente absorve
-        // exceções e seta status 5xx. Se por algum motivo a exception
-        // escapar (bug no pipeline, middleware removido), o request-logger
-        // precisa sinalizar a falha — não pode aparecer como Information 200.
-        DefaultHttpContext context = CriarContexto("GET", "/api/x");
-        (Logger logger, List<LogEvent> eventos) = CriarLoggerSerilog();
-        InvalidOperationException falhaSimulada = new("falha simulada");
-
-        try
-        {
-            using SerilogLoggerFactory factory = new(logger);
-            RequestLoggingMiddleware middleware = new(
-                _ => throw falhaSimulada,
-                factory.CreateLogger<RequestLoggingMiddleware>(),
-                CriarMasker(),
-                CriarOptions());
-
-            Func<Task> acao = () => middleware.InvokeAsync(context);
-
-            await acao.Should().ThrowAsync<InvalidOperationException>()
-                .Where(ex => ReferenceEquals(ex, falhaSimulada));
-        }
-        finally
-        {
-            await logger.DisposeAsync();
-        }
-
-        LogEvent log = eventos.Should().ContainSingle().Subject;
-        log.Level.Should().Be(LogEventLevel.Error);
-        log.Exception.Should().BeSameAs(falhaSimulada);
-    }
-
-    [Fact]
-    public async Task InvokeAsync_QuandoProximoLancaExcecaoEmPathSilenciado_DeveAindaLogar()
-    {
-        // Silenciamento aplica-se apenas a requests bem-sucedidos. Falha
-        // (exception) em /health não pode desaparecer — é exatamente quando
-        // o oncall precisa enxergar.
-        DefaultHttpContext context = CriarContexto("GET", "/health");
-        (Logger logger, List<LogEvent> eventos) = CriarLoggerSerilog();
-
-        try
-        {
-            using SerilogLoggerFactory factory = new(logger);
-            RequestLoggingMiddleware middleware = new(
-                _ => throw new InvalidOperationException("dependência indisponível"),
-                factory.CreateLogger<RequestLoggingMiddleware>(),
-                CriarMasker(),
-                CriarOptions());
-
-            await FluentActions.Invoking(() => middleware.InvokeAsync(context))
-                .Should().ThrowAsync<InvalidOperationException>();
-        }
-        finally
-        {
-            await logger.DisposeAsync();
-        }
-
-        eventos.Should().ContainSingle();
-        eventos[0].Level.Should().Be(LogEventLevel.Error);
-    }
-
-    [Fact]
-    public async Task InvokeAsync_DentroDoEscopoDeLogContext_DeveEnriquecerComCorrelationId()
-    {
-        // Middleware vive dentro do escopo criado por CorrelationIdMiddleware,
-        // que faz LogContext.PushProperty("CorrelationId", ...). O enrichment
-        // aplica-se automaticamente a qualquer log emitido dentro desse escopo —
-        // teste confirma que o log do request carrega o correlation id.
-        const string correlationId = "req-logging-test-id";
-        DefaultHttpContext context = CriarContexto("GET", "/api/x");
-        (Logger logger, List<LogEvent> eventos) = CriarLoggerSerilog();
-
-        try
-        {
-            using SerilogLoggerFactory factory = new(logger);
-            RequestLoggingMiddleware middleware = new(
-                _ =>
-                {
-                    context.Response.StatusCode = 200;
-                    return Task.CompletedTask;
-                },
-                factory.CreateLogger<RequestLoggingMiddleware>(),
-                CriarMasker(),
-                CriarOptions());
-
-            using (LogContext.PushProperty(CorrelationIdMiddleware.LogContextProperty, correlationId))
-            {
-                await middleware.InvokeAsync(context);
-            }
-        }
-        finally
-        {
-            await logger.DisposeAsync();
-        }
-
-        LogEvent log = eventos.Should().ContainSingle().Subject;
-        log.Properties.Should().ContainKey(CorrelationIdMiddleware.LogContextProperty);
-        log.Properties[CorrelationIdMiddleware.LogContextProperty]
-            .ToString().Trim('"').Should().Be(correlationId);
-    }
-
-    [Fact]
-    public void Construtor_ComDependenciaNula_DeveLancarArgumentNullException()
-    {
-        Func<RequestLoggingMiddleware> semNext =
-            () => new RequestLoggingMiddleware(null!, NullLogger<RequestLoggingMiddleware>.Instance, CriarMasker(), CriarOptions());
-        Func<RequestLoggingMiddleware> semLogger =
-            () => new RequestLoggingMiddleware(_ => Task.CompletedTask, null!, CriarMasker(), CriarOptions());
-        Func<RequestLoggingMiddleware> semMasker =
-            () => new RequestLoggingMiddleware(_ => Task.CompletedTask, NullLogger<RequestLoggingMiddleware>.Instance, null!, CriarOptions());
-        Func<RequestLoggingMiddleware> semOptions =
-            () => new RequestLoggingMiddleware(_ => Task.CompletedTask, NullLogger<RequestLoggingMiddleware>.Instance, CriarMasker(), null!);
-
-        semNext.Should().Throw<ArgumentNullException>();
-        semLogger.Should().Throw<ArgumentNullException>();
-        semMasker.Should().Throw<ArgumentNullException>();
-        semOptions.Should().Throw<ArgumentNullException>();
-    }
-
-    [Fact]
-    public async Task InvokeAsync_ComContextoNulo_DeveLancarArgumentNullException()
-    {
-        RequestLoggingMiddleware middleware = new(
-            _ => Task.CompletedTask,
-            NullLogger<RequestLoggingMiddleware>.Instance,
-            CriarMasker(),
-            CriarOptions());
-
-        Func<Task> acao = () => middleware.InvokeAsync(null!);
-
-        await acao.Should().ThrowAsync<ArgumentNullException>();
-    }
-
-    private static async Task<List<LogEvent>> ExecutarERetornarLogsAsync(
-        string method,
-        string path,
-        int statusCode,
-        string? query = null,
-        RequestLoggingOptions? opcoes = null)
-    {
-        DefaultHttpContext context = CriarContexto(method, path, query);
-        (Logger logger, List<LogEvent> eventos) = CriarLoggerSerilog();
-
-        try
-        {
-            using SerilogLoggerFactory factory = new(logger);
-            RequestLoggingMiddleware middleware = new(
-                _ =>
-                {
-                    context.Response.StatusCode = statusCode;
-                    return Task.CompletedTask;
-                },
-                factory.CreateLogger<RequestLoggingMiddleware>(),
-                CriarMasker(opcoes),
-                CriarOptions(opcoes));
-
-            await middleware.InvokeAsync(context);
-        }
-        finally
-        {
-            await logger.DisposeAsync();
-        }
-
-        return eventos;
-    }
-
-    private static DefaultHttpContext CriarContexto(string method, string path, string? query = null)
-    {
-        DefaultHttpContext context = new();
-        context.Request.Method = method;
-        context.Request.Path = path;
-        if (!string.IsNullOrEmpty(query))
-        {
-            context.Request.QueryString = new QueryString(query);
-        }
-
-        return context;
-    }
-
-    private static QueryStringMasker CriarMasker(RequestLoggingOptions? opcoes = null) =>
-        new(Options.Create(opcoes ?? new RequestLoggingOptions()));
-
-    private static IOptions<RequestLoggingOptions> CriarOptions(RequestLoggingOptions? opcoes = null) =>
-        Options.Create(opcoes ?? new RequestLoggingOptions());
-
-    private static (Logger Logger, List<LogEvent> Eventos) CriarLoggerSerilog()
-    {
-        List<LogEvent> eventos = new();
-        CapturingSink sink = new(eventos);
-        Logger logger = new LoggerConfiguration()
-            .MinimumLevel.Verbose()
-            .Enrich.FromLogContext()
-            .WriteTo.Sink(sink)
-            .CreateLogger();
-        return (logger, eventos);
-    }
-
-    private sealed class CapturingSink : ILogEventSink
-    {
-        private readonly List<LogEvent> _eventos;
-
-        public CapturingSink(List<LogEvent> eventos)
-        {
-            _eventos = eventos;
-        }
-
-        public void Emit(LogEvent logEvent)
-        {
-            ArgumentNullException.ThrowIfNull(logEvent);
-            _eventos.Add(logEvent);
-        }
-    }
 }
