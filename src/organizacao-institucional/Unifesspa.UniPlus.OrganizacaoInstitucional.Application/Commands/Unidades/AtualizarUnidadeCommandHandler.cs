@@ -4,12 +4,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Entities;
 
-/// <summary>
-/// Handler do <see cref="AtualizarUnidadeCommand"/>. A conferência é de <see cref="ConferenciaDoCadastroDaUnidade"/>:
-/// valida o payload por inteiro antes de qualquer I/O (validação sempre vence 404) e só então busca a Unidade,
-/// confere unicidade e hierarquia. A gravação é de <see cref="GravacaoDaUnidade"/>, que registra a mudança de
-/// identificadores no dia civil do fuso da instituição; se esse fuso não é reconhecido, nada é gravado.
-/// </summary>
+/// <summary>Confere e grava a atualização do cadastro.</summary>
 public static class AtualizarUnidadeCommandHandler
 {
     public static async Task<Result> Handle(

@@ -8,12 +8,7 @@ using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Errors;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Interfaces;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.ValueObjects;
 
-/// <summary>
-/// As conferências que antecedem a gravação da Instituição, na ordem em que recusam: o payload inteiro
-/// (validação sempre vence I/O e 404), depois o que depende do repositório. Na criação, a Instituição
-/// já existir viva (ADR-0055) e, em ambas, o vínculo com a Unidade raiz, que deve ser uma reitoria viva
-/// (UNI-REQ-0007). A Instituição só é montada depois de todas as recusas.
-/// </summary>
+/// <summary>Confere os campos e o vínculo da instituição antes da gravação.</summary>
 public sealed class ConferenciaDoCadastroDaInstituicao
 {
     private readonly IInstituicaoRepository _instituicoes;
@@ -32,33 +27,29 @@ public sealed class ConferenciaDoCadastroDaInstituicao
         CriarInstituicaoCommand command, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         (Result validacao, ReferenciaEnderecoGeo? endereco) = PrevalidacaoDaInstituicao.Executar(command, agora);
-        if (validacao.IsFailure)
-        {
-            return Result<Instituicao>.ValidationFailure(validacao.Errors);
-        }
-
-        DomainError? recusa = await RecusaDaNovaAsync(command.UnidadeRaizId, cancellationToken).ConfigureAwait(false);
-        return recusa is null
-            ? Instituicao.Criar(
-                command.Identificacao(), command.Cidade().Carimbada(CidadeDaSede.Nenhuma, agora), endereco, command.UnidadeRaizId)
-            : Result<Instituicao>.Failure(recusa);
+        List<FieldError> recusas = [.. validacao.Errors];
+        AdicionarVinculo(recusas, await RecusaDoVinculoAsync(command.UnidadeRaizId, cancellationToken).ConfigureAwait(false));
+        if (await _instituicoes.ExisteAlgumaVivaAsync(cancellationToken).ConfigureAwait(false))
+            recusas.Add(new FieldError(null, InstituicaoHandlerErros.JaExisteInstituicaoViva()));
+        return recusas.Count == 0
+            ? Instituicao.Criar(command.Identificacao(), command.Cidade().Carimbada(CidadeDaSede.Nenhuma, agora), endereco, command.UnidadeRaizId)
+            : Result<Instituicao>.ValidationFailure(recusas);
     }
 
     internal async Task<Result<Instituicao>> ConferirAtualizacaoAsync(
         AtualizarInstituicaoCommand command, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         (Result validacao, _) = PrevalidacaoDaInstituicao.Executar(command, agora);
-        if (validacao.IsFailure)
-        {
-            return Result<Instituicao>.ValidationFailure(validacao.Errors);
-        }
-
+        List<FieldError> recusas = [.. validacao.Errors];
+        AdicionarVinculo(recusas, await RecusaDoVinculoAsync(command.UnidadeRaizId, cancellationToken).ConfigureAwait(false));
         Instituicao? instituicao = await _instituicoes.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
-        DomainError? recusa = instituicao is null
-            ? InstituicaoHandlerErros.NaoEncontrada()
-            : await RecusaDoVinculoAsync(command.UnidadeRaizId, cancellationToken).ConfigureAwait(false);
+        if (instituicao is null) recusas.Add(new FieldError(null, InstituicaoHandlerErros.NaoEncontrada()));
+        return recusas.Count == 0 ? Result<Instituicao>.Success(instituicao!) : Result<Instituicao>.ValidationFailure(recusas);
+    }
 
-        return recusa is null ? Result<Instituicao>.Success(instituicao!) : Result<Instituicao>.Failure(recusa);
+    private static void AdicionarVinculo(List<FieldError> recusas, DomainError? recusa)
+    {
+        if (recusa is not null) recusas.Add(new FieldError("unidadeRaizId", recusa));
     }
 
     /// <summary>
@@ -78,16 +69,6 @@ public sealed class ConferenciaDoCadastroDaInstituicao
             : new DomainError(
                 InstituicaoErrorCodes.UnidadeRaizNaoEhReitoria,
                 "A Unidade informada como raiz da Instituição deve ser do tipo reitoria.");
-    }
-
-    private async Task<DomainError?> RecusaDaNovaAsync(Guid? unidadeRaizId, CancellationToken cancellationToken)
-    {
-        if (await _instituicoes.ExisteAlgumaVivaAsync(cancellationToken).ConfigureAwait(false))
-        {
-            return InstituicaoHandlerErros.JaExisteInstituicaoViva();
-        }
-
-        return await RecusaDoVinculoAsync(unidadeRaizId, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<DomainError?> RecusaDoVinculoAsync(Guid? unidadeRaizId, CancellationToken cancellationToken)

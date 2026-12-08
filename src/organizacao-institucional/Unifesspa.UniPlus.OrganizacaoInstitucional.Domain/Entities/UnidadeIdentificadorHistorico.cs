@@ -38,8 +38,7 @@ public sealed class UnidadeIdentificadorHistorico : EntityBase
 
     /// <summary>
     /// Valida o motivo da mudança, opcional, contra o tamanho da coluna. Público porque
-    /// o handler de atualização o roda junto de <see cref="Unidade.ValidarCampos"/>
-    /// antes de buscar a Unidade.
+    /// o handler de atualização o roda junto de <see cref="Unidade.ValidarCampos"/>.
     /// </summary>
     public static Result ValidarMotivoMudanca(string? motivo) =>
         motivo is not null && motivo.Trim().Length > MotivoMudancaMaxLength

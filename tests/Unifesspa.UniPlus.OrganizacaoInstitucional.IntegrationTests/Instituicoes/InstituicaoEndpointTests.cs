@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.OrganizacaoInstitucional.IntegrationTests.Instituico
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Text;
+using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -65,6 +66,38 @@ public sealed class InstituicaoEndpointTests : IAsyncLifetime
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest,
             "Idempotency-Key é obrigatório — sem ela o filtro retorna 400 antes do action");
+    }
+
+    [Fact]
+    public async Task Criar_InstituicaoExistenteERaizInexistente_DevolveRecusasEmOrdem()
+    {
+        await _fixture.SemearInstituicaoAsync();
+        using HttpClient client = _fixture.Factory.CreateClient();
+        using HttpRequestMessage requisicao = RequisicaoAdministrativa.Criar(HttpMethod.Post, "instituicao", CorpoComRaizInexistente());
+        using HttpResponseMessage response = await client.SendAsync(requisicao);
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        ConferirRecusas(await response.Content.ReadAsStringAsync());
+    }
+
+    private static object CorpoComRaizInexistente() => new
+    {
+        codigoEmec = "3990",
+        nome = "",
+        sigla = "UF",
+        organizacaoAcademica = "Universidade",
+        categoriaAdministrativa = "Pública",
+        unidadeRaizId = Guid.NewGuid(),
+    };
+
+    private static void ConferirRecusas(string conteudo)
+    {
+        using JsonDocument json = JsonDocument.Parse(conteudo);
+        JsonElement[] erros = json.RootElement.GetProperty("errors").EnumerateArray().ToArray();
+        erros.Select(e => e.GetProperty("code").GetString()).Should().Equal(
+            "Instituicao.NomeObrigatorio", "Instituicao.UnidadeRaizNaoEncontrada", "Instituicao.JaExisteInstituicaoViva");
+        erros[0].GetProperty("field").GetString().Should().Be("nome");
+        erros[1].GetProperty("field").GetString().Should().Be("unidadeRaizId");
+        erros[2].TryGetProperty("field", out _).Should().BeFalse();
     }
 
     [Fact(DisplayName = "POST /api/organizacao/admin/instituicao sem autenticação retorna 401")]

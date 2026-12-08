@@ -5,11 +5,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Application.Commands.Enderecos;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Entities;
 
-/// <summary>
-/// A validação do payload inteiro da Instituição antes de qualquer I/O (validação sempre vence I/O e
-/// 404), que a criação e a atualização repetem: resolve o endereço, valida os campos e junta o erro
-/// de formato do endereço ao fim da lista (ADR-0125).
-/// </summary>
+/// <summary>Confere os campos e o endereço da instituição.</summary>
 internal static class PrevalidacaoDaInstituicao
 {
     /// <returns>

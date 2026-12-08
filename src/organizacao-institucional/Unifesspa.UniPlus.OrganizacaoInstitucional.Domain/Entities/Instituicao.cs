@@ -143,15 +143,7 @@ public sealed class Instituicao : SoftDeletableEntity, IAuditableEntity
         return Result.Success();
     }
 
-    /// <summary>
-    /// Valida todos os campos da Instituição, acumulando cada violação em vez de
-    /// retornar na primeira (ADR-0125) — o array <c>errors[]</c> do contrato
-    /// público (ADR-0023) precisa de todas as regras de campo violadas no mesmo
-    /// lote, não só a primeira. Público para o handler de atualização poder
-    /// validar o payload inteiro antes de buscar o registro por Id (validação
-    /// sempre vence 404) — mesmo uso que o handler de criação faz antes do guard
-    /// de singleton e do vínculo com a Unidade raiz.
-    /// </summary>
+    /// <summary>Valida os campos da instituição e acumula as recusas.</summary>
     public static Result ValidarCampos(
         IdentificacaoRegulatoriaDaInstituicao identificacao,
         CidadeDaSede cidade,

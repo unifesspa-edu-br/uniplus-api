@@ -43,10 +43,10 @@ public sealed class GravacaoDaUnidadeCorridaTests : IClassFixture<UnidadeDbFixtu
     }
 
     [Theory(DisplayName = "Criar com a conferência obsoleta devolve a recusa do identificador em uso e nada além da primeira é gravado")]
-    [InlineData(TipoIdentificador.IdentificadorNoEnderecoWeb, UnidadeErrorCodes.SlugJaExiste)]
-    [InlineData(TipoIdentificador.Sigla, UnidadeErrorCodes.SiglaJaExiste)]
-    [InlineData(TipoIdentificador.Codigo, UnidadeErrorCodes.CodigoJaExiste)]
-    public async Task Criar_ConferenciaObsoleta_DevolveARecusaDoIdentificador(TipoIdentificador emUso, string codigoEsperado)
+    [InlineData(TipoIdentificador.IdentificadorNoEnderecoWeb, UnidadeErrorCodes.SlugJaExiste, "slug")]
+    [InlineData(TipoIdentificador.Sigla, UnidadeErrorCodes.SiglaJaExiste, "sigla")]
+    [InlineData(TipoIdentificador.Codigo, UnidadeErrorCodes.CodigoJaExiste, "codigo")]
+    public async Task Criar_ConferenciaObsoleta_DevolveARecusaDoIdentificador(TipoIdentificador emUso, string codigoEsperado, string campo)
     {
         Unidade primeira = NovaUnidade("Primeira");
         await _fixture.GravarAsync(Usuario, primeira);
@@ -56,7 +56,7 @@ public sealed class GravacaoDaUnidadeCorridaTests : IClassFixture<UnidadeDbFixtu
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(Usuario);
         Result<Guid> resultado = await CriarComConferenciaObsoletaAsync(ctx, segunda);
 
-        resultado.Error!.Code.Should().Be(codigoEsperado);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal((campo, codigoEsperado));
         await using UniPlusDbContext leitura = _fixture.CreateDbContext(userId: null);
         (await leitura.Unidades.AnyAsync(u => u.Nome == nomeDaTentativa)).Should().BeFalse();
         (await leitura.Unidades.AnyAsync(u => u.Id == primeira.Id)).Should().BeTrue();
@@ -72,7 +72,7 @@ public sealed class GravacaoDaUnidadeCorridaTests : IClassFixture<UnidadeDbFixtu
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(Usuario);
         Result resultado = await AtualizarComConferenciaObsoletaAsync(ctx, ComandoDeAtualizacao(b) with { Slug = a.Slug.Valor });
 
-        resultado.Error!.Code.Should().Be(UnidadeErrorCodes.SlugJaExiste);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(("slug", UnidadeErrorCodes.SlugJaExiste));
         (await _fixture.RecarregarAsync<Unidade>(b.Id)).Slug.Should().Be(b.Slug);
     }
 

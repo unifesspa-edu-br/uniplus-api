@@ -35,9 +35,9 @@ public sealed class GravacaoDaUnidade
     internal async Task<Result<Guid>> GravarNovaAsync(Unidade nova, CancellationToken cancellationToken)
     {
         await _unidades.AdicionarAsync(nova, cancellationToken).ConfigureAwait(false);
-        if (await SalvarSemColisaoAsync(nova, cancellationToken).ConfigureAwait(false) is { } colisao)
+        if (await SalvarSemColisaoAsync(cancellationToken).ConfigureAwait(false) is { } colisao)
         {
-            return Result<Guid>.Failure(colisao);
+            return Result<Guid>.ValidationFailure([colisao]);
         }
 
         await _cache.InvalidarAsync(cancellationToken).ConfigureAwait(false);
@@ -53,9 +53,9 @@ public sealed class GravacaoDaUnidade
             return aplicada;
         }
 
-        if (await SalvarSemColisaoAsync(unidade, cancellationToken).ConfigureAwait(false) is { } colisao)
+        if (await SalvarSemColisaoAsync(cancellationToken).ConfigureAwait(false) is { } colisao)
         {
-            return Result.Failure(colisao);
+            return Result.ValidationFailure([colisao]);
         }
 
         await _cache.InvalidarAsync(cancellationToken).ConfigureAwait(false);
@@ -83,26 +83,26 @@ public sealed class GravacaoDaUnidade
     /// Wolverine chama <c>SaveChangesAsync</c> de novo depois que o handler retorna (ADR-0004, ADR-0119), e
     /// sem o descarte a mesma exceção estouraria de novo fora do <c>catch</c>.
     /// </summary>
-    private async Task<DomainError?> SalvarSemColisaoAsync(Unidade unidade, CancellationToken cancellationToken)
+    private async Task<FieldError?> SalvarSemColisaoAsync(CancellationToken cancellationToken)
     {
         try
         {
             await _unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
             return null;
         }
-        catch (Exception ex) when (RecusaDaRestricaoViolada(ex, unidade) is { } recusa)
+        catch (Exception ex) when (RecusaDaRestricaoViolada(ex) is { } recusa)
         {
             _unitOfWork.DescartarAlteracoesNaoSalvas();
             return recusa;
         }
     }
 
-    private static DomainError? RecusaDaRestricaoViolada(Exception ex, Unidade unidade) =>
+    private static FieldError? RecusaDaRestricaoViolada(Exception ex) =>
         ConstraintVioladaNaGravacao.NomeDaConstraintViolada(ex) switch
         {
-            RestricoesDoBanco.UnidadeSlugVivo => UnidadeHandlerErros.SlugJaExiste(unidade.Slug),
-            RestricoesDoBanco.UnidadeSiglaAtivos => UnidadeHandlerErros.SiglaJaExiste(unidade.Sigla),
-            RestricoesDoBanco.UnidadeCodigoAtivos => UnidadeHandlerErros.CodigoJaExiste(unidade.Codigo),
+            RestricoesDoBanco.UnidadeSlugVivo => UnidadeHandlerErros.SlugJaExiste(),
+            RestricoesDoBanco.UnidadeSiglaAtivos => UnidadeHandlerErros.SiglaJaExiste(),
+            RestricoesDoBanco.UnidadeCodigoAtivos => UnidadeHandlerErros.CodigoJaExiste(),
             _ => null,
         };
 

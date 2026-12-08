@@ -53,23 +53,21 @@ public sealed class ConferenciaDoCadastroDaInstituicaoTests
         resultado.Value!.CodigoEmec.Should().Be("3990");
     }
 
-    [Fact(DisplayName = "Nova com payload inválido acumula os erros e não consulta o repositório — validação vence I/O")]
-    public async Task ConferirNova_PayloadInvalido_AcumulaOsErrosSemConsultar()
+    [Fact(DisplayName = "Nova com payload inválido acumula os erros")]
+    public async Task ConferirNova_PayloadInvalido_AcumulaOsErros()
     {
         Result<Instituicao> resultado = await ConferirNovaAsync(ComandosDeInstituicaoDeTeste.Criacao() with { CodigoEmec = "", Sigla = "" });
 
         resultado.Errors.Select(erro => erro.Field).Should().Equal("codigoEmec", "sigla");
-        await _repo.DidNotReceive().ExisteAlgumaVivaAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Nova com endereço mas sem cidade da sede recusa antes de consultar o repositório")]
-    public async Task ConferirNova_EnderecoSemCidade_RecusaSemConsultar()
+    [Fact(DisplayName = "Nova com endereço mas sem cidade da sede recusa")]
+    public async Task ConferirNova_EnderecoSemCidade_Recusa()
     {
         Result<Instituicao> resultado = await ConferirNovaAsync(
             ComandosDeInstituicaoDeTeste.Criacao() with { Endereco = ComandosDeInstituicaoDeTeste.EnderecoEmMaraba() });
 
         resultado.Error!.Code.Should().Be(EnderecoReferenciaErrorCodes.CidadeObrigatoriaComEndereco);
-        await _repo.DidNotReceive().ExisteAlgumaVivaAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Nova com endereço e cidade coerente leva o endereço à Instituição")]
@@ -111,15 +109,16 @@ public sealed class ConferenciaDoCadastroDaInstituicaoTests
         resultado.Value!.CidadeDaSede.Should().Be(CidadeDaSede.Nenhuma);
     }
 
-    [Fact(DisplayName = "Nova com Instituição viva existente recusa sem consultar o vínculo")]
-    public async Task ConferirNova_ComInstituicaoViva_RecusaSemConsultarOVinculo()
+    [Fact(DisplayName = "Nova com Instituição viva e raiz inexistente acumula recusas")]
+    public async Task ConferirNova_ComInstituicaoVivaERaizInexistente_AcumulaRecusas()
     {
         _repo.ExisteAlgumaVivaAsync(Arg.Any<CancellationToken>()).Returns(true);
 
         Result<Instituicao> resultado = await ConferirNovaAsync(ComandosDeInstituicaoDeTeste.Criacao(Guid.CreateVersion7()));
 
-        resultado.Error!.Code.Should().Be(InstituicaoErrorCodes.JaExisteInstituicaoViva);
-        await _unidades.DidNotReceive().ObterPorIdParaLeituraAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("unidadeRaizId", InstituicaoErrorCodes.UnidadeRaizNaoEncontrada),
+            (null, InstituicaoErrorCodes.JaExisteInstituicaoViva));
     }
 
     [Fact(DisplayName = "Nova com unidade raiz inexistente recusa com UnidadeRaizNaoEncontrada")]
@@ -160,24 +159,24 @@ public sealed class ConferenciaDoCadastroDaInstituicaoTests
         await _unidades.DidNotReceive().ObterPorIdParaLeituraAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Atualização com payload inválido recusa sem buscar a Instituição por Id — validação vence 404")]
-    public async Task ConferirAtualizacao_PayloadInvalido_RecusaSemBuscar()
+    [Fact(DisplayName = "Atualização com campo inválido e instituição inexistente acumula recusas")]
+    public async Task ConferirAtualizacao_PayloadInvalido_AcumulaInexistencia()
     {
         Result<Instituicao> resultado = await ConferirAtualizacaoAsync(
             ComandosDeInstituicaoDeTeste.Atualizacao(Guid.CreateVersion7()) with { Nome = "" });
 
-        resultado.Error!.Code.Should().Be(InstituicaoErrorCodes.NomeObrigatorio);
-        await _repo.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", InstituicaoErrorCodes.NomeObrigatorio), (null, InstituicaoErrorCodes.NaoEncontrada));
     }
 
-    [Fact(DisplayName = "Atualização de Instituição inexistente recusa antes de consultar o vínculo")]
-    public async Task ConferirAtualizacao_Inexistente_RecusaAntesDoVinculo()
+    [Fact(DisplayName = "Atualização de Instituição e raiz inexistentes acumula recusas")]
+    public async Task ConferirAtualizacao_Inexistente_AcumulaRecusaDoVinculo()
     {
         Result<Instituicao> resultado = await ConferirAtualizacaoAsync(
             ComandosDeInstituicaoDeTeste.Atualizacao(Guid.CreateVersion7(), Guid.CreateVersion7()));
 
-        resultado.Error!.Code.Should().Be(InstituicaoErrorCodes.NaoEncontrada);
-        await _unidades.DidNotReceive().ObterPorIdParaLeituraAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("unidadeRaizId", InstituicaoErrorCodes.UnidadeRaizNaoEncontrada), (null, InstituicaoErrorCodes.NaoEncontrada));
     }
 
     [Fact(DisplayName = "Atualização com unidade raiz inexistente recusa com UnidadeRaizNaoEncontrada")]

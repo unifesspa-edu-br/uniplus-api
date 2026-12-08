@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.OrganizacaoInstitucional.IntegrationTests.Instituicoes;
 
 using System.Net;
+using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -74,6 +75,23 @@ public sealed class InstituicaoAtualizarEndpointTests : IAsyncLifetime
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         consultas.Total.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Atualizar_InexistenteComNomeInvalido_DevolveAsDuasRecusas()
+    {
+        Guid id = Guid.NewGuid();
+        using HttpClient client = _fixture.Factory.CreateClient();
+        using HttpRequestMessage requisicao = RequisicaoAdministrativa.Criar(
+            HttpMethod.Put, $"instituicao/{id}", new { id, codigoEmec = "3990", nome = "", sigla = "UF", organizacaoAcademica = "Universidade", categoriaAdministrativa = "Pública" });
+        using HttpResponseMessage response = await client.SendAsync(requisicao);
+        using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        JsonElement[] erros = json.RootElement.GetProperty("errors").EnumerateArray().ToArray();
+        erros.Select(e => e.GetProperty("code").GetString()).Should().Equal("Instituicao.NomeObrigatorio", "Instituicao.NaoEncontrada");
+        erros[0].GetProperty("field").GetString().Should().Be("nome");
+        erros[1].TryGetProperty("field", out _).Should().BeFalse();
     }
 
     private static object CorpoDaAtualizacao(Instituicao instituicao) =>

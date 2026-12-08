@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Kernel.Domain.Cidades;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Application.Commands.Unidades;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Entities;
@@ -22,8 +23,8 @@ public sealed class ConferenciaDaAtualizacaoDaUnidadeTests
     private static AtualizarUnidadeCommand SemMudanca(Unidade unidade) =>
         CadastroDeUnidadeSimulado.AtualizacaoSemMudancaDeIdentificador(unidade.Id);
 
-    [Fact(DisplayName = "Motivo com mais de 500 caracteres e sigla ausente acumulam os dois erros sem buscar a Unidade")]
-    public async Task PayloadInvalido_AcumulaOsErrosSemBuscar()
+    [Fact(DisplayName = "Motivo com mais de 500 caracteres e sigla ausente acumulam os erros com a inexistência")]
+    public async Task PayloadInvalido_AcumulaOsErrosEInexistencia()
     {
         AtualizarUnidadeCommand command = CadastroDeUnidadeSimulado.AtualizacaoSemMudancaDeIdentificador(Guid.NewGuid())
             with
@@ -32,22 +33,21 @@ public sealed class ConferenciaDaAtualizacaoDaUnidadeTests
         Result<Unidade> resultado = await ConferirAsync(command);
 
         resultado.Errors.Select(e => e.Error.Code).Should()
-            .BeEquivalentTo([UnidadeErrorCodes.SiglaObrigatoria, UnidadeErrorCodes.MotivoMudancaTamanho]);
-        _cadastro.Unidades.ReceivedCalls().Should().BeEmpty();
+            .Equal(UnidadeErrorCodes.SiglaObrigatoria, UnidadeErrorCodes.MotivoMudancaTamanho, UnidadeErrorCodes.NaoEncontrada);
     }
 
-    [Fact(DisplayName = "Tipo desconhecido recusa TipoInvalido sem buscar a Unidade")]
-    public async Task TipoDesconhecido_RecusaSemBuscar()
+    [Fact(DisplayName = "Tipo desconhecido e unidade inexistente acumulam recusas")]
+    public async Task TipoDesconhecido_AcumulaInexistencia()
     {
         Result<Unidade> resultado = await ConferirAsync(
             CadastroDeUnidadeSimulado.AtualizacaoSemMudancaDeIdentificador(Guid.NewGuid()) with { Tipo = "NENHUM" });
 
-        resultado.Errors.Should().ContainSingle(e => e.Field == "tipo" && e.Error.Code == UnidadeErrorCodes.TipoInvalido);
-        _cadastro.Unidades.ReceivedCalls().Should().BeEmpty();
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("tipo", UnidadeErrorCodes.TipoInvalido), (null, UnidadeErrorCodes.NaoEncontrada));
     }
 
-    [Fact(DisplayName = "Unidade inexistente recusa NaoEncontrada antes de conferir a unicidade")]
-    public async Task UnidadeInexistente_RecusaAntesDaUnicidade()
+    [Fact(DisplayName = "Unidade inexistente devolve NaoEncontrada sem conferir a unicidade")]
+    public async Task UnidadeInexistente_NaoConfereUnicidade()
     {
         _cadastro.SlugEmUso();
 
@@ -170,8 +170,8 @@ public sealed class ConferenciaDaAtualizacaoDaUnidadeTests
         resultado.Value.Should().BeSameAs(unidade);
     }
 
-    [Fact(DisplayName = "Identificador em uso é recusado antes de conferir o superior")]
-    public async Task IdentificadorEmUso_RecusadoAntesDoSuperior()
+    [Fact(DisplayName = "Identificador em uso e superior igual acumulam recusas")]
+    public async Task IdentificadorEmUso_AcumulaRecusaDoSuperior()
     {
         Unidade unidade = _cadastro.UnidadeCadastrada();
         _cadastro.SlugEmUso();
@@ -179,6 +179,66 @@ public sealed class ConferenciaDaAtualizacaoDaUnidadeTests
         Result<Unidade> resultado = await ConferirAsync(
             SemMudanca(unidade) with { Slug = "cga", UnidadeSuperiorId = unidade.Id });
 
-        resultado.Error!.Code.Should().Be(UnidadeErrorCodes.SlugJaExiste);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("unidadeSuperiorId", UnidadeErrorCodes.SuperiorFormaCiclo), ("slug", UnidadeErrorCodes.SlugJaExiste));
+    }
+
+    [Fact]
+    public async Task Atualizar_TodosOsConflitos_AcumulaNaOrdem()
+    {
+        Unidade unidade = _cadastro.UnidadeCadastrada();
+        _cadastro.SlugEmUso();
+        _cadastro.SiglaEmUso();
+        _cadastro.CodigoEmUso();
+        Result<Unidade> resultado = await ConferirAsync(SemMudanca(unidade) with
+        { Slug = "outro", Sigla = "OUTRA", Codigo = "002", UnidadeSuperiorId = unidade.Id });
+
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("unidadeSuperiorId", UnidadeErrorCodes.SuperiorFormaCiclo), ("slug", UnidadeErrorCodes.SlugJaExiste),
+            ("sigla", UnidadeErrorCodes.SiglaJaExiste), ("codigo", UnidadeErrorCodes.CodigoJaExiste));
+    }
+
+    [Fact]
+    public async Task Atualizar_InexistenteComCamposInvalidos_AcumulaReferenciasEAviso()
+    {
+        AtualizarUnidadeCommand command = PedidoComCamposInvalidos();
+        Result<Unidade> resultado = await ConferirAsync(command);
+
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("tipo", UnidadeErrorCodes.TipoInvalido), ("unidadeAcademica", CodigosDeValidacao.Obrigatorio),
+            ("nome", UnidadeErrorCodes.NomeObrigatorio), ("slug", UnidadeErrorCodes.SlugObrigatorio),
+            ("sigla", UnidadeErrorCodes.SiglaObrigatoria), ("codigo", UnidadeErrorCodes.CodigoObrigatorio),
+            ("alias", UnidadeErrorCodes.AliasTamanho), ("cidadeNome", CidadeReferenciaErrorCodes.NomeObrigatorio),
+            ("cidadeUf", CidadeReferenciaErrorCodes.UfIncoerente), ("motivoMudancaIdentificador", UnidadeErrorCodes.MotivoMudancaTamanho),
+            ("unidadeSuperiorId", UnidadeErrorCodes.SuperiorNaoEncontrado), (null, UnidadeErrorCodes.NaoEncontrada));
+        await _cadastro.SlugNaoConsultadoAsync();
+        await _cadastro.Unidades.DidNotReceive().EhDescendenteAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+    private static AtualizarUnidadeCommand PedidoComCamposInvalidos() => CadastroDeUnidadeSimulado.AtualizacaoSemMudancaDeIdentificador(Guid.NewGuid()) with
+    {
+        Nome = "",
+        Sigla = "",
+        Codigo = "",
+        Slug = "",
+        Tipo = "",
+        UnidadeAcademica = null,
+        Alias = new string('a', 101),
+        MotivoMudancaIdentificador = new string('m', 501),
+        CidadeCodigoIbge = "1504208",
+        CidadeUf = "SP",
+        UnidadeSuperiorId = Guid.NewGuid()
+    };
+
+    [Fact]
+    public async Task Atualizar_VigenciaIncoerenteEIdentificadorEmUso_AcumulaRecusas()
+    {
+        Unidade unidade = _cadastro.UnidadeCadastrada();
+        _cadastro.SlugEmUso();
+        Result<Unidade> resultado = await ConferirAsync(SemMudanca(unidade) with
+        { Nome = "", Slug = "outro", VigenciaFim = unidade.VigenciaInicio.AddDays(-1) });
+
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", UnidadeErrorCodes.NomeObrigatorio), ("vigenciaFim", UnidadeErrorCodes.VigenciaFimAnteriorAoInicio),
+            ("slug", UnidadeErrorCodes.SlugJaExiste));
     }
 }
