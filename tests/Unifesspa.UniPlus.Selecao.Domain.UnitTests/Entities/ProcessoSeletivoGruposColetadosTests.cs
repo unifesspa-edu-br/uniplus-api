@@ -191,7 +191,7 @@ public sealed class ProcessoSeletivoGruposColetadosTests
 
         FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
         erro.Error.Code.Should().Be(EstruturaFormularioErrorCodes.ItemForaDeSecao);
-        erro.Field.Should().Be(grupo ? $"itens[{FormularioDeTeste.DadosBasicos().Count}].paginaCodigo" : "itens[0].paginaCodigo");
+        erro.Field.Should().Be(grupo ? "grupos[0].paginaCodigo" : "itens[0].paginaCodigo");
     }
 
     [Fact]
