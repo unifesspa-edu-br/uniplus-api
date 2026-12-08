@@ -43,10 +43,7 @@ public sealed class RecusaDaProjecaoDaVersaoPublicadaTests
         ILogger<ProjecaoDaVersaoPublicada> registro = Substitute.For<ILogger<ProjecaoDaVersaoPublicada>>();
         registro.IsEnabled(LogLevel.Warning).Returns(true);
         Result<JsonObject> resultado = CriarProjecao(registro).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
-        resultado.Error.Message.Should().Be(ApoioDaProjecaoDaVersaoPublicada.MensagemDaRecusa).And.NotContain(Valor);
-        resultado.Errors.Should().ContainSingle().Which.Field.Should().BeNull();
+        ApoioDaProjecaoDaVersaoPublicada.ConferirRecusa(resultado);
         ConferirPontoDaRecusa(registro, referencia, caminho);
     }
 
