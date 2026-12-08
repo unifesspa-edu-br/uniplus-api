@@ -220,44 +220,17 @@ public sealed class DadosDasVersoesPublicadas
         return !_garantidos.TryGetValue(formulario, out SortedSet<string>? garantidos) || garantidos.Contains(dado);
     }
 
-    /// <summary>
-    /// O primeiro dado que a inscrição coletava na versão base e que os itens e os grupos dados
-    /// deixam de coletar no mesmo papel: o item continua item, e o campo de grupo continua no grupo
-    /// de mesmo código. Nulo quando todos continuam.
-    /// </summary>
-    public string? PrimeiroDaInscricaoQueDeixaDeSerColetado(IEnumerable<DadoColetado> itens, IEnumerable<GrupoColetado> grupos)
+    /// <summary>Dados que a inscrição deixa de coletar no mesmo papel, primeiro itens e depois grupos.</summary>
+    public IReadOnlyList<string> DadosDaInscricaoQueDeixamDeSerColetados(IEnumerable<DadoColetado> itens, IEnumerable<GrupoColetado> grupos)
     {
         ArgumentNullException.ThrowIfNull(itens);
         ArgumentNullException.ThrowIfNull(grupos);
-
         HashSet<string> itensColetados = new(itens.Select(static f => f.DadoCodigo), StringComparer.Ordinal);
         Dictionary<string, HashSet<string>> camposPorGrupo = grupos.ToDictionary(
             static g => g.Codigo, static g => new HashSet<string>(g.Subitens.Select(static s => s.DadoCodigo), StringComparer.Ordinal), StringComparer.Ordinal);
-
-        if (ItensDaInscricaoNaBase.FirstOrDefault(item => !itensColetados.Contains(item)) is { } item)
-        {
-            return item;
-        }
-
-        return PrimeiroDoGrupoQueDeixaDeSerColetado(camposPorGrupo);
-    }
-
-    private string? PrimeiroDoGrupoQueDeixaDeSerColetado(Dictionary<string, HashSet<string>> camposPorGrupo)
-    {
-        foreach ((string grupo, SortedSet<string> campos) in _gruposDaInscricaoNaBase)
-        {
-            if (!camposPorGrupo.TryGetValue(grupo, out HashSet<string>? enviados))
-            {
-                return grupo;
-            }
-
-            if (campos.FirstOrDefault(campo => !enviados.Contains(campo)) is { } campo)
-            {
-                return campo;
-            }
-        }
-
-        return null;
+        return [.. ItensDaInscricaoNaBase.Where(item => !itensColetados.Contains(item)),
+            .. _gruposDaInscricaoNaBase.SelectMany(par => camposPorGrupo.TryGetValue(par.Key, out HashSet<string>? enviados)
+                ? par.Value.Where(campo => !enviados.Contains(campo)) : [par.Key])];
     }
 
     /// <summary>

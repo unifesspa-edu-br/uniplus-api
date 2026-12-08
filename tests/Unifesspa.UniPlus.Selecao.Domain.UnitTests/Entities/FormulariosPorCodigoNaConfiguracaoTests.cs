@@ -87,7 +87,7 @@ public sealed class FormulariosPorCodigoNaConfiguracaoTests
         processo.DefinirDadosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), [Item("DIPLOMA", 0, pagina: null)], Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio, null)
             .IsSuccess.Should().BeTrue();
 
-        DomainError? recusa = PendenciasDosFormularios.PendenciaDosItensForaDeSecao(processo.Declaracao());
+        DomainError? recusa = PendenciasDosFormularios.PendenciasDosItensForaDeSecao(processo.Declaracao()).SingleOrDefault();
 
         recusa.Should().NotBeNull();
         recusa!.Code.Should().Be(FormularioProcessoErrorCodes.ItemForaDeSecao);
@@ -100,7 +100,7 @@ public sealed class FormulariosPorCodigoNaConfiguracaoTests
         processo.DefinirFormulario(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Habilitacao, null), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio)
             .IsSuccess.Should().BeTrue();
 
-        DomainError? recusa = PendenciasDosFormularios.PendenciaDaFaseDosFormularios(processo.Declaracao());
+        DomainError? recusa = PendenciasDosFormularios.PendenciasDaFaseDosFormularios(processo.Declaracao()).SingleOrDefault();
 
         recusa.Should().NotBeNull();
         recusa!.Code.Should().Be(FormularioProcessoErrorCodes.SemFase);

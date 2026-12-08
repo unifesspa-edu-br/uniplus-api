@@ -28,14 +28,18 @@ public static class PendenciasDosFormularios
     /// numa versão anterior o informou, e os outros formulários e as versões seguintes contam com ele (UNI-REQ-0144).
     /// Sem versão publicada, nada foi coletado ainda.
     /// </summary>
-    internal static DomainError? PendenciaDeDadoJaColetadoRemovido(ConfiguracaoDeclarada configuracao, HistoricoDasVersoesPublicadas historico)
+    internal static IReadOnlyList<DomainError> PendenciasDeDadoJaColetadoRemovido(ConfiguracaoDeclarada configuracao, HistoricoDasVersoesPublicadas historico)
     {
+        if (historico.Falha is { } falha)
+        {
+            return [falha];
+        }
+
         IReadOnlySet<Guid> daInscricao = configuracao.IdsDaInscricao();
-        return historico.Falha ?? (historico.Dados?.PrimeiroDaInscricaoQueDeixaDeSerColetado(
+        return [.. (historico.Dados?.DadosDaInscricaoQueDeixamDeSerColetados(
             configuracao.Coleta.Itens.Where(f => f.FormularioId is { } id && daInscricao.Contains(id)),
-            configuracao.Coleta.GruposColetados.Where(g => g.FormularioId is { } id && daInscricao.Contains(id))) is { } retirado
-            ? DadoJaColetadoRemovido(retirado)
-            : null);
+            configuracao.Coleta.GruposColetados.Where(g => g.FormularioId is { } id && daInscricao.Contains(id))) ?? [])
+            .Select(DadoJaColetadoRemovido)];
     }
 
     internal static DomainError DadoJaColetadoRemovido(string retirado) => new(
@@ -146,10 +150,11 @@ public static class PendenciasDosFormularios
     /// a fase é informada, e o cronograma pode ter mudado depois. A estrutura das páginas se confere de novo contra
     /// o cronograma de hoje: o formulário que serve à fase de inscrição tem as seções que ela pede.
     /// </summary>
-    internal static DomainError? PendenciaDaFaseDosFormularios(ConfiguracaoDeclarada configuracao) =>
-        FormulariosEmOrdem(configuracao)
-            .Select(formulario => RecusaDaFaseFaltanteOuForaDaRegra(configuracao, formulario) ?? RecusaDaEstruturaDasPaginas(configuracao, formulario))
-            .FirstOrDefault(static recusa => recusa is not null);
+    internal static IReadOnlyList<DomainError> PendenciasDaFaseDosFormularios(ConfiguracaoDeclarada configuracao) =>
+        [.. FormulariosEmOrdem(configuracao).SelectMany(formulario =>
+            RecusaDaFaseFaltanteOuForaDaRegra(configuracao, formulario) is { } fase
+                ? [fase] : EstruturaFormulario.ValidarPaginas(configuracao.Estrutura(formulario.Declarado), formulario.Estrutura)
+                    .Select(static recusa => recusa.Error))];
 
     private static DomainError? RecusaDaFaseFaltanteOuForaDaRegra(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario) =>
         formulario.FaseId is not { } fase
@@ -158,38 +163,23 @@ public static class PendenciasDosFormularios
                 "O formulário ainda não declara a fase em que é respondido.")
             : RegrasDosFormularios.RecusaDaFaseForaDoCronograma(configuracao, fase);
 
-    private static DomainError? RecusaDaEstruturaDasPaginas(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario) =>
-        EstruturaFormulario.ValidarPaginas(configuracao.Estrutura(formulario.Declarado), formulario.Estrutura) is [{ } primeira, ..]
-            ? primeira.Error
-            : null;
-
     private static IOrderedEnumerable<FormularioProcesso> FormulariosEmOrdem(ConfiguracaoDeclarada configuracao) =>
         configuracao.Coleta.Formularios.OrderBy(static formulario => formulario.Codigo, CodigoDoFormulario.OrdemOrdinal);
 
     /// <summary>Todo item publicado está numa seção do seu formulário, na ordem das seções.</summary>
-    internal static DomainError? PendenciaDosItensForaDeSecao(ConfiguracaoDeclarada configuracao)
-    {
-        foreach (FormularioProcesso formulario in FormulariosEmOrdem(configuracao))
-        {
-            if (EstruturaFormulario.ValidarItens(formulario.Estrutura, PaginasNaoMontadas.Nenhuma, RegrasDosFormularios.ItensDoFormulario(configuracao, formulario), true) is [{ } primeiro, ..])
-            {
-                return new DomainError(FormularioProcessoErrorCodes.ItemForaDeSecao, primeiro.Error.Message);
-            }
-        }
-
-        return null;
-    }
+    internal static IReadOnlyList<DomainError> PendenciasDosItensForaDeSecao(ConfiguracaoDeclarada configuracao) =>
+        [.. FormulariosEmOrdem(configuracao).SelectMany(formulario =>
+            EstruturaFormulario.ValidarItens(formulario.Estrutura, PaginasNaoMontadas.Nenhuma,
+                RegrasDosFormularios.ItensDoFormulario(configuracao, formulario), true)
+                .Select(static recusa => new DomainError(FormularioProcessoErrorCodes.ItemForaDeSecao, recusa.Error.Message)))];
 
     /// <summary>
     /// O mesmo teto da gravação, conferido de novo na publicação: uma gravação feita fora do
     /// agregado não publica formulário que o PUT seguinte da mesma lista recusaria.
     /// </summary>
-    internal static DomainError? PendenciaDosItensEmExcesso(ConfiguracaoDeclarada configuracao) =>
-        FormulariosEmOrdem(configuracao)
-            .Select(formulario => FormaDoItem.ValidarQuantidade(CitacoesDosFormularios.QuantidadeNoTeto(
-                configuracao.Coleta.ItensDo(formulario).Count(), configuracao.Coleta.GruposDo(formulario))))
-            .FirstOrDefault(static erros => erros.Count > 0) is [var excesso, ..]
-            ? excesso.Error
-            : null;
-
+    internal static IReadOnlyList<DomainError> PendenciasDosItensEmExcesso(ConfiguracaoDeclarada configuracao) =>
+        [.. FormulariosEmOrdem(configuracao).SelectMany(formulario =>
+            FormaDoItem.ValidarQuantidade(CitacoesDosFormularios.QuantidadeNoTeto(
+                configuracao.Coleta.ItensDo(formulario).Count(), configuracao.Coleta.GruposDo(formulario)))
+                .Select(static erro => erro.Error))];
 }

@@ -46,7 +46,7 @@ public sealed class HistoricoDasVersoesPublicadasTests
         DomainError falha = new("Historico.Ilegivel", "Histórico ilegível");
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
 
-        PendenciasDosFormularios.PendenciaDeDadoJaColetadoRemovido(processo.Declaracao(), HistoricoDasVersoesPublicadas.Ilegivel(falha))
+        PendenciasDosFormularios.PendenciasDeDadoJaColetadoRemovido(processo.Declaracao(), HistoricoDasVersoesPublicadas.Ilegivel(falha)).SingleOrDefault()
             .Should().Be(falha);
     }
 }

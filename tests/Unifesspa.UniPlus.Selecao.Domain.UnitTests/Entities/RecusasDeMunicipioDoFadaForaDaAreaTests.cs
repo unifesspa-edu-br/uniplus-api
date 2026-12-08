@@ -85,7 +85,7 @@ public sealed class RecusasDeMunicipioDoFadaForaDaAreaTests
         processo.DefinirFada(false, null).IsSuccess.Should().BeTrue();
         processo.DefinirItensNaFaseDaImportacao([Dado("MUNICIPIO_A", 0)]).IsSuccess.Should().BeTrue();
         PendenciasDosDados.RecusasDeMunicipioDoFadaForaDaArea(processo.Declaracao()).Should().BeEmpty();
-        PendenciasDosDados.PendenciaDeDadoColetadoSemValoresOfertados(processo.Declaracao()).Should().NotBeNull();
+        PendenciasDosDados.PendenciasDeDadoColetadoSemValoresOfertados(processo.Declaracao()).SingleOrDefault().Should().NotBeNull();
         VermelhosForaDoFormulario(processo).Should().NotContain(item => item.Codigo == "dado_coletavel_municipio_citado_fora_da_area_do_fada");
     }
 }

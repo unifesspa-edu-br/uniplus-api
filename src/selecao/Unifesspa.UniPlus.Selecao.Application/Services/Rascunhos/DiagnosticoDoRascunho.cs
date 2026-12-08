@@ -63,8 +63,8 @@ public sealed class DiagnosticoDoRascunho(
             ? [new FieldError("/formularios", erro)] : [];
 
     private static IEnumerable<FieldError> CausaDaOfertaDeValores(ConfiguracaoDeclarada configuracao) =>
-        PendenciasDosDados.PendenciaDeDadoColetadoSemValoresOfertados(configuracao) is { } erro
-            ? [new FieldError("/formularios", erro)] : [];
+        PendenciasDosDados.PendenciasDeDadoColetadoSemValoresOfertados(configuracao)
+            .Select(static erro => new FieldError("/formularios", erro));
 
     // O motivo desativado é a mesma regra da conferência da publicação, que o aponta pela posição que o documento enviou.
     private static IEnumerable<FieldError> CausasDaLeitura(ConfiguracaoLida lida)
