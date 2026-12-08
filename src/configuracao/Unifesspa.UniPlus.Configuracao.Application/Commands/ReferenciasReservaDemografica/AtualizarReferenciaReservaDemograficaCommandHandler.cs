@@ -35,9 +35,8 @@ public static class AtualizarReferenciaReservaDemograficaCommandHandler
         IReadOnlyList<FieldError> erros, IReferenciaReservaDemograficaRepository repository,
         IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        Result censo = erros.Any(e => e.Field == "censoReferencia")
-            ? Result.Success()
-            : await CensoUnicoDaReferencia.ConferirNaEdicaoAsync(referencia, command.CensoReferencia, repository, cancellationToken).ConfigureAwait(false);
+        Result censo = await CensoUnicoDaReferencia.ConferirNaEdicaoAsync(
+            referencia, command.CensoReferencia, repository, cancellationToken, erros).ConfigureAwait(false);
         FieldError[] recusas = [.. erros, .. censo.Errors];
         return recusas.Length > 0
             ? Result.ValidationFailure(recusas)

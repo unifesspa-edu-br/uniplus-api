@@ -10,9 +10,11 @@ internal static class UniqueConstraintViolation
 {
     public static FieldError? ConflitoDeUnicidade(Exception excecao) =>
         ConstraintVioladaNaGravacao.NomeDaConstraintViolada(excecao) == RestricoesDoBanco.PesoPorAreaDoEnemResolucaoGrupoAtivos
-            ? new FieldError("resolucao", ParJaExisteErro()) : null;
+            ? ParRepetido() : null;
 
-    public static DomainError ParJaExisteErro() =>
+    public static FieldError ParRepetido() => new("resolucao", ParJaExisteErro());
+
+    private static DomainError ParJaExisteErro() =>
         new(PesoAreaEnemErrorCodes.ParJaExiste,
             "Já existe uma linha de pesos viva para a resolução e o grupo informados.");
 }

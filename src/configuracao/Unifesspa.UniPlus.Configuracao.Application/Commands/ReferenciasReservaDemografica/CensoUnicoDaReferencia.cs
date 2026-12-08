@@ -21,14 +21,20 @@ internal static class CensoUnicoDaReferencia
     /// própria referência em edição.
     /// </summary>
     public static async Task<Result> ConferirAsync(
-        string censo,
+        string? censo,
         Guid? referenciaEditadaId,
         IReferenciaReservaDemograficaRepository repository,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyList<FieldError>? recusas = null)
     {
         ArgumentNullException.ThrowIfNull(repository);
 
-        return await repository.CensoExisteEntreLivosAsync(censo, referenciaEditadaId, cancellationToken).ConfigureAwait(false)
+        if (recusas?.Any(e => e.Field == "censoReferencia") == true)
+        {
+            return Result.Success();
+        }
+
+        return await repository.CensoExisteEntreLivosAsync(censo!, referenciaEditadaId, cancellationToken).ConfigureAwait(false)
             ? Result.ValidationFailure([new FieldError("censoReferencia", CensoJaExiste())])
             : Result.Success();
     }
@@ -41,13 +47,14 @@ internal static class CensoUnicoDaReferencia
         ReferenciaReservaDemografica referencia,
         string? censoInformado,
         IReferenciaReservaDemograficaRepository repository,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyList<FieldError>? recusas = null)
     {
         ArgumentNullException.ThrowIfNull(referencia);
 
         return censoInformado is { } censo
             && !string.Equals(censo.Trim(), referencia.CensoReferencia, StringComparison.Ordinal)
-            ? await ConferirAsync(censo, referencia.Id, repository, cancellationToken).ConfigureAwait(false)
+            ? await ConferirAsync(censo, referencia.Id, repository, cancellationToken, recusas).ConfigureAwait(false)
             : Result.Success();
     }
 
