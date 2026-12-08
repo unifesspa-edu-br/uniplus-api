@@ -21,9 +21,9 @@ public sealed class EixosDoItemCongeladoTests
 
     [Theory(DisplayName = "Cada um dos seis eixos identifica a diferença entre o publicado e o novo")]
     [MemberData(nameof(Diferencas))]
-    public void PrimeiraTroca_EixoDiferente_IdentificaOEixo(EixosDoItemCongelado novo, string eixo)
+    public void Trocas_EixoDiferente_IdentificaOEixo(EixosDoItemCongelado novo, string eixo)
     {
-        TrocaDeEixo? troca = Publicado.PrimeiraTroca("DADO", novo);
+        TrocaDeEixo? troca = EixosDoItemCongelado.Trocas("DADO", [Publicado], novo).Single();
 
         troca.Should().NotBeNull();
         troca!.Dado.Should().Be("DADO");
@@ -36,33 +36,34 @@ public sealed class EixosDoItemCongeladoTests
     {
         EixosDoItemCongelado novo = Publicado with { Formato = "FORMATO_NOVO_FICTICIO_ZETA" };
 
-        DomainError erro = Publicado.PrimeiraTroca("DADO_FICTICIO_ALFA", novo)!.ParaErro();
+        DomainError erro = EixosDoItemCongelado.Trocas("DADO_FICTICIO_ALFA", [Publicado], novo).Single().ParaErro();
 
         erro.Code.Should().Be("Retificacao.EixoDoDadoJaColetadoAlterado");
         erro.Message.Should().NotContainEquivalentOf("ZETA").And.Contain("DADO_FICTICIO_ALFA");
     }
 
     [Fact(DisplayName = "Eixos iguais, inclusive formato nulo, não geram recusa")]
-    public void PrimeiraTroca_EixosIguais_NaoRecusa() =>
-        Publicado.PrimeiraTroca("DADO", Publicado with { }).Should().BeNull();
+    public void Trocas_EixosIguais_NaoRecusa() =>
+        EixosDoItemCongelado.Trocas("DADO", [Publicado], Publicado with { }).Should().BeEmpty();
 
     [Fact(DisplayName = "Retirar o formato publicado é troca de eixo")]
-    public void PrimeiraTroca_FormatoRetirado_Recusa()
+    public void Trocas_FormatoRetirado_Recusa()
     {
-        TrocaDeEixo? troca = (Publicado with { Formato = "FORMATO" }).PrimeiraTroca("DADO", Publicado);
+        TrocaDeEixo? troca = EixosDoItemCongelado.Trocas("DADO", [Publicado with { Formato = "FORMATO" }], Publicado).Single();
 
         troca.Should().Be(new TrocaDeEixo("DADO", "formato", "FORMATO"));
     }
 
-    [Fact(DisplayName = "A primeira diferença segue a ordem dos seis eixos")]
-    public void PrimeiraTroca_DoisEixosDiferentes_IdentificaOPrimeiro()
+    [Fact(DisplayName = "As diferenças seguem a ordem dos seis eixos")]
+    public void Trocas_DoisEixosDiferentes_IdentificaAmbos()
     {
-        TrocaDeEixo? troca = Publicado.PrimeiraTroca("DADO", Publicado with { OrigemValores = "OPCOES_DO_PROCESSO", FinalidadeTratamento = "Outra finalidade." });
+        EixosDoItemCongelado novo = Publicado with { OrigemValores = "OPCOES_DO_PROCESSO", FinalidadeTratamento = "Outra finalidade." };
 
-        troca!.Eixo.Should().Be("origem dos valores");
+        EixosDoItemCongelado.Trocas("DADO", [Publicado], novo).Select(static troca => troca.Eixo)
+            .Should().Equal("origem dos valores", "finalidade do tratamento");
     }
 
     [Fact(DisplayName = "A comparação dos eixos usa igualdade ordinal")]
-    public void PrimeiraTroca_MaiusculasDiferentes_Recusa() =>
-        Publicado.PrimeiraTroca("DADO", Publicado with { TipoDeCampo = "texto" })!.Eixo.Should().Be("tipo de campo");
+    public void Trocas_MaiusculasDiferentes_Recusa() =>
+        EixosDoItemCongelado.Trocas("DADO", [Publicado], Publicado with { TipoDeCampo = "texto" }).Single().Eixo.Should().Be("tipo de campo");
 }

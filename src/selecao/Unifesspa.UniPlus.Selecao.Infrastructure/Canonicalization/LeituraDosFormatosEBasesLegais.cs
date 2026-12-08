@@ -79,7 +79,7 @@ internal static class LeituraDosFormatosEBasesLegais
     private static FormatosPermitidos? CriarFormatosPermitidos(LeitorEnvelope leitor, bool qualquer, List<(string Formato, int? TamanhoMaximoBytesMax)>? entradas, string caminho)
     {
         Result<FormatosPermitidos> resultado = FormatosPermitidos.Criar(qualquer, entradas);
-        return resultado.IsFailure ? leitor.Propagar<FormatosPermitidos>(resultado.Errors, caminho) : resultado.Value;
+        return resultado.IsFailure ? leitor.Propagar<FormatosPermitidos>([.. resultado.Errors.Select(erro => erro.NoCaminhoDe("lista"))], caminho) : resultado.Value;
     }
 
     private static List<(string Formato, int? TamanhoMaximoBytesMax)> LerEntradasDeFormato(LeitorEnvelope leitor, JsonArray lista, string path)

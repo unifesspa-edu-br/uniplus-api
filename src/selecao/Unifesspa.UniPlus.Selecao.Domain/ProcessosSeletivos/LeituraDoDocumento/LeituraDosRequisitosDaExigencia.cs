@@ -25,10 +25,13 @@ internal static class LeituraDosRequisitosDaExigencia
             : ParteLida<RequisitosDoDocumento>.Montada(new(formatos.Valor, exigencia.TamanhoMaximoBytes, prazo.Valor, validade.Valor));
     }
 
-    private static ParteLida<FormatosPermitidos> Formatos(FormatosPermitidosNoDocumento? formatos) =>
-        ParteLida<FormatosPermitidos>.Do(
-            FormatosPermitidos.Criar(formatos?.Qualquer ?? false, formatos is null ? null : [.. formatos.Lista.Select(Entrada)]),
-            CampoDosFormatos);
+    private static ParteLida<FormatosPermitidos> Formatos(FormatosPermitidosNoDocumento? formatos)
+    {
+        Result<FormatosPermitidos> resultado = FormatosPermitidos.Criar(
+            formatos?.Qualquer ?? false, formatos is null ? null : [.. formatos.Lista.Select(Entrada)]);
+        return resultado.IsSuccess ? ParteLida<FormatosPermitidos>.Montada(resultado.Value!)
+            : ParteLida<FormatosPermitidos>.Recusada(resultado.Errors.Select(erro => erro.NoCaminhoDe("lista").NoCaminhoDoItem(CampoDosFormatos)));
+    }
 
     // O formato ausente fica sem código, e a fábrica o recusa como formato não reconhecido.
     private static (string Formato, int? TamanhoMaximoBytesMax) Entrada(FormatoPermitidoNoDocumento formato) =>

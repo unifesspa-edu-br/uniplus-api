@@ -27,7 +27,7 @@ internal static class ConferenciaDosEixosDosDadosColetados
         return Congelado(versao.DadosDeCatalogo.MetadadosDadosCongelados, versao.DadosDeCatalogo.AgregadosDosGrupos!);
     }
 
-    /// <summary>Uma causa por item trocado, na ordem recebida, depois por metadado e por operação de agregado.</summary>
+    /// <summary>Uma causa por eixo trocado de cada item, na ordem recebida, depois por metadado e por operação de agregado.</summary>
     public static IReadOnlyList<FieldError> Conferir(
         DadosDasVersoesPublicadas publicadas,
         IEnumerable<ItemNoDocumento> itens,
@@ -51,11 +51,12 @@ internal static class ConferenciaDosEixosDosDadosColetados
     {
         foreach (ItemNoDocumento atual in itens)
         {
-            if (publicados.TryGetValue(atual.Item.DadoCodigo, out IReadOnlyCollection<EixosDoItemCongelado>? eixos)
-                && eixos.Select(publicado => publicado.PrimeiraTroca(atual.Item.DadoCodigo, EixosDoItemCongelado.De(atual.Item)))
-                    .OfType<TrocaDeEixo>().FirstOrDefault() is { } troca)
+            if (publicados.TryGetValue(atual.Item.DadoCodigo, out IReadOnlyCollection<EixosDoItemCongelado>? eixos))
             {
-                yield return new FieldError(atual.Caminho, troca.ParaErro());
+                foreach (TrocaDeEixo troca in EixosDoItemCongelado.Trocas(atual.Item.DadoCodigo, eixos, EixosDoItemCongelado.De(atual.Item)))
+                {
+                    yield return new FieldError(atual.Caminho, troca.ParaErro());
+                }
             }
         }
     }

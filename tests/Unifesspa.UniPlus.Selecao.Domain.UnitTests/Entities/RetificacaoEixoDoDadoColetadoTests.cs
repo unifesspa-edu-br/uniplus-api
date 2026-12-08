@@ -44,7 +44,7 @@ public sealed class RetificacaoEixoDoDadoColetadoTests
             .Should().BeEmpty("o dado que nenhuma versão coletou não é afetado");
     }
 
-    [Fact(DisplayName = "Todas as trocas de eixo saem juntas: os metadados primeiro, depois as operações dos agregados, cada dado uma vez, na ordem de entrada")]
+    [Fact(DisplayName = "Todas as trocas de eixo saem juntas: os metadados primeiro, depois as operações dos agregados, na ordem de entrada")]
     public void EixosCongeladosTrocados_AcumulamMetadadosEDepoisAgregados()
     {
         DadosDasVersoesPublicadas publicadas = DadosDasVersoesPublicadas.De(

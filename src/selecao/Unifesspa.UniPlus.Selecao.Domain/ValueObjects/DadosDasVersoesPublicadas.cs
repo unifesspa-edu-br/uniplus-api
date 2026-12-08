@@ -262,7 +262,7 @@ public sealed class DadosDasVersoesPublicadas
 
     /// <summary>
     /// Cada dado já coletado cujo metadado, e cada agregado cuja operação, a versão nova congelaria diferente do que alguma versão
-    /// publicada congelou: primeiro os metadados e depois os agregados, cada grupo na ordem de entrada, uma troca por dado.
+    /// publicada congelou: primeiro os metadados e depois os agregados, cada grupo na ordem de entrada, com todas as trocas distintas.
     /// Recebe o que a versão nova vai congelar, nunca o catálogo vivo: o dado que a versão nova não cita numa condição não é
     /// comparado.
     /// </summary>
@@ -274,21 +274,21 @@ public sealed class DadosDasVersoesPublicadas
 
         return
         [
-            .. metadados.Select(par => TrocaDoMetadado(par.Key, par.Value)).OfType<TrocaDeEixo>(),
-            .. operacaoDosAgregados.Select(par => TrocaDaOperacao(par.Key, par.Value)).OfType<TrocaDeEixo>(),
+            .. metadados.SelectMany(par => TrocasDoMetadado(par.Key, par.Value)),
+            .. operacaoDosAgregados.SelectMany(par => TrocasDaOperacao(par.Key, par.Value)),
         ];
     }
 
-    private TrocaDeEixo? TrocaDoMetadado(string dado, EixosDoMetadadoCongelado novo) =>
+    private IReadOnlyList<TrocaDeEixo> TrocasDoMetadado(string dado, EixosDoMetadadoCongelado novo) =>
         _eixosDosItens.ContainsKey(dado) && _eixosDosMetadados.TryGetValue(dado, out HashSet<EixosDoMetadadoCongelado>? publicados)
-            ? publicados.Select(publicado => TrocaDeEixo.Primeira(dado, publicado.Eixos(), novo.Eixos())).OfType<TrocaDeEixo>().FirstOrDefault()
-            : null;
+            ? TrocaDeEixo.Todas(dado, publicados.Select(static publicado => publicado.Eixos()), novo.Eixos())
+            : [];
 
-    private TrocaDeEixo? TrocaDaOperacao(string agregado, string novo) =>
+    private IEnumerable<TrocaDeEixo> TrocasDaOperacao(string agregado, string novo) =>
         _operacoesDosAgregados.TryGetValue(agregado, out HashSet<string>? publicadas)
-        && publicadas.FirstOrDefault(publicada => !string.Equals(publicada, novo, StringComparison.Ordinal)) is { } diferente
-            ? new TrocaDeEixo(agregado, "operação do agregado", diferente, DeAgregado: true)
-            : null;
+            ? publicadas.Where(publicada => !string.Equals(publicada, novo, StringComparison.Ordinal))
+                .Select(publicada => new TrocaDeEixo(agregado, "operação do agregado", publicada, DeAgregado: true))
+            : [];
 
     /// <summary>Os itens, os grupos e os campos de grupo que o formulário coleta na versão.</summary>
     private static SortedSet<string> Produzidos(ConfiguracaoPublicada versao, FormularioProcesso formulario)
