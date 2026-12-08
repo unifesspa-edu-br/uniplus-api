@@ -50,9 +50,9 @@ public static class PredicadoDnfValidador
     {
         ArgumentNullException.ThrowIfNull(predicado);
         ArgumentNullException.ThrowIfNull(vocabularioFechado);
-        return [.. predicado.Clausulas.SelectMany((clausula, clausulaIndice) => clausula.Condicoes
-            .Select((condicao, condicaoIndice) => ConferirCondicao(condicao, clausulaIndice, condicaoIndice, vocabularioFechado, dadosColetadosPeloProcesso, dominiosDinamicos))
-            .OfType<RecusaDaCondicao>())];
+        return [.. predicado.NasPosicoes
+            .Select(posicao => ConferirCondicao(posicao.Condicao, posicao.Clausula, posicao.Posicao, vocabularioFechado, dadosColetadosPeloProcesso, dominiosDinamicos))
+            .OfType<RecusaDaCondicao>()];
     }
 
     private static Result ResultadoDasRecusas(IReadOnlyList<RecusaDaCondicao> recusas) => recusas.Count == 0

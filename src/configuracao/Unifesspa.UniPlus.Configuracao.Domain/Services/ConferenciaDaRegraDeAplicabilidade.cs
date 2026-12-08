@@ -49,7 +49,7 @@ public static class ConferenciaDaRegraDeAplicabilidade
     }
 
     private static IEnumerable<(int Clausula, int Posicao, CondicaoDnf Condicao)> CondicoesNoPedido(PredicadoDnf regra) =>
-        regra.Clausulas.SelectMany((clausula, c) => clausula.Condicoes.Select((condicao, i) => (c, i, condicao)));
+        regra.NasPosicoes.Select(static posicao => (posicao.Clausula, posicao.Posicao, posicao.Condicao));
 
     private static void ConferirPredicado(
         PredicadoDnf regra, Dictionary<string, DadoCandidato> dados,

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Regras.ValueObjects;
 
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -21,15 +22,26 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// </remarks>
 public sealed record PredicadoDnf
 {
-    private PredicadoDnf(IReadOnlyList<ClausulaDnf> clausulas)
+    private PredicadoDnf(IReadOnlyList<ClausulaDnf> clausulas, IReadOnlyList<CondicaoNaPosicao>? posicoes = null)
     {
         Clausulas = Array.AsReadOnly([.. clausulas]);
+        NasPosicoes = Array.AsReadOnly<CondicaoNaPosicao>(posicoes is null
+            ? [.. Clausulas.SelectMany((clausula, c) => clausula.Condicoes.Select((condicao, i) => new CondicaoNaPosicao(c, i, condicao)))]
+            : [.. posicoes]);
     }
 
     /// <summary>O predicado sem cláusula: a regra de derivação incondicional, a âncora.</summary>
     public static PredicadoDnf SemClausula { get; } = new([]);
 
     public IReadOnlyList<ClausulaDnf> Clausulas { get; }
+
+    /// <summary>As condições com suas posições na entrada.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<CondicaoNaPosicao> NasPosicoes { get; }
+
+    public bool Equals(PredicadoDnf? outro) => outro is not null && EqualityComparer<IReadOnlyList<ClausulaDnf>>.Default.Equals(Clausulas, outro.Clausulas);
+
+    public override int GetHashCode() => HashCode.Combine(typeof(PredicadoDnf), Clausulas);
 
     /// <summary>Os códigos de dado citados pelas condições, sem repetição, na ordem em que aparecem.</summary>
     public IReadOnlyCollection<string> DadosCitados =>
@@ -76,6 +88,15 @@ public sealed record PredicadoDnf
         }
 
         return Result<PredicadoDnf>.Success(new PredicadoDnf(clausulas));
+    }
+
+    internal static PredicadoDnf DasCondicoesAceitas(IReadOnlyList<CondicaoNaPosicao> condicoes)
+    {
+        List<ClausulaDnf> clausulas = [];
+        (int Clausula, CondicaoDnf Condicao)[] linhas = condicoes.Select(static c => (c.Clausula, c.Condicao)).ToArray();
+        Result resultado = AdicionarClausulas(linhas, clausulas);
+        if (resultado.IsFailure) throw new InvalidOperationException(resultado.Error!.Message);
+        return new PredicadoDnf(clausulas, condicoes);
     }
 
     private static Result AdicionarClausulas(

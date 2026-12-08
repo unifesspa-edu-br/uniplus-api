@@ -63,7 +63,7 @@ public static class ValidadorRegrasPadrao
             HashSet<string> naoCitaveis = ConferirDependencias(derivado, regras[i], catalogo, dados, vocabulario, campo, Recusar);
             PredicadoDnf quando = regras[i].Quando;
             erros.AddRange(PredicadoDnfValidador.ConferirCondicoes(quando, vocabulario, dominiosDinamicos: dominios)
-                .Where(recusa => !naoCitaveis.Contains(quando.Clausulas[recusa.Clausula].Condicoes[recusa.Condicao].Dado))
+                .Where(recusa => !naoCitaveis.Contains(quando.NasPosicoes.First(posicao => posicao.Clausula == recusa.Clausula && posicao.Posicao == recusa.Condicao).Condicao.Dado))
                 .Select(recusa => recusa.NoPredicado.NoCaminhoDe($"{campo}.quando") with
                 { Origem = $"{campo}.{recusa.NaCondicao.Origem}" }));
         }
