@@ -171,7 +171,7 @@ internal static class CatalogosDoEnvelopeFechado
     {
         Result<TipoDocumento> tipoDocumento = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
             $"DOC_LIMPEZA_{sufixo.ToUpperInvariant()}", "Documento — Limpeza 1421", Descricao: null, Categoria: "IDENTIFICACAO", FormatosAceitos: null,
-            TamanhoMaximoMb: null, TipoEquivalente: null, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal,
+            TamanhoMaximoMb: null, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal,
             FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
         tipoDocumento.IsSuccess.Should().BeTrue(tipoDocumento.Error?.Message);
 

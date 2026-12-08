@@ -144,7 +144,7 @@ public static class TipoDocumentoSeed
         new(SeedId(70), "RELATO_HISTORIA_VIDA", "Relato de história de vida", "PRODUCAO_AVALIATIVA", ClassificacaoDeProtecao.Pessoal),
 
         // Documentos que o edital de Medicina 2027 pede e o catálogo consolidado não tinha.
-        new(SeedId(71), "CIN", "Carteira de Identidade Nacional", "IDENTIFICACAO", ClassificacaoDeProtecao.Identificador, TipoEquivalente: "RG"),
+        new(SeedId(71), "CIN", "Carteira de Identidade Nacional", "IDENTIFICACAO", ClassificacaoDeProtecao.Identificador),
         new(SeedId(72), "CNH", "Carteira Nacional de Habilitação", "IDENTIFICACAO", ClassificacaoDeProtecao.Identificador),
         new(SeedId(73), "PASSAPORTE", "Passaporte", "IDENTIFICACAO", ClassificacaoDeProtecao.Identificador),
         new(SeedId(74), "RNM", "Registro Nacional Migratório", "IDENTIFICACAO", ClassificacaoDeProtecao.Identificador),
@@ -181,5 +181,4 @@ public sealed record TipoDocumentoSeedItem(
     string Codigo,
     string Nome,
     string Categoria,
-    ClassificacaoDeProtecao ClassificacaoProtecao,
-    string? TipoEquivalente = null);
+    ClassificacaoDeProtecao ClassificacaoProtecao);

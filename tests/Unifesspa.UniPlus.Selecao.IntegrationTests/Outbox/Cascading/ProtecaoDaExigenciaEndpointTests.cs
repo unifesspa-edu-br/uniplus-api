@@ -220,7 +220,7 @@ public sealed class ProtecaoDaExigenciaEndpointTests
     private async Task<Guid> SemearTipoAsync(ClassificacaoDeProtecao classificacao, string prefixo, string? nome = null)
     {
         TipoDocumento tipo = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
-            $"{prefixo}_{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}", nome ?? prefixo, null, "SAUDE", null, null, null,
+            $"{prefixo}_{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}", nome ?? prefixo, null, "SAUDE", null, null,
             classificacao, "Comprovação documental do candidato.", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
@@ -236,7 +236,7 @@ public sealed class ProtecaoDaExigenciaEndpointTests
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         TipoDocumento tipo = await db.TiposDocumento.SingleAsync(t => t.Id == tipoId);
         tipo.Atualizar(new DeclaracaoDoTipoDocumento(
-            tipo.Codigo.Valor, tipo.Nome, tipo.Descricao, tipo.Categoria, tipo.FormatosAceitos, tipo.TamanhoMaximoMb, tipo.TipoEquivalente,
+            tipo.Codigo.Valor, tipo.Nome, tipo.Descricao, tipo.Categoria, tipo.FormatosAceitos, tipo.TamanhoMaximoMb,
             classificacao, tipo.FinalidadeTratamento, tipo.HipoteseLegal)).IsSuccess.Should().BeTrue();
         await db.SaveChangesAsync();
         await db.AprovarCatalogoAsync();

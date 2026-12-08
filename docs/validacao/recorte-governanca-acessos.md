@@ -299,7 +299,7 @@ O roteiro concede ao `admin` os perfis de cadastro (um gestor cria a versão, o 
 
 ```bash
 GESTOR_ID=019a0000-0000-7000-8000-000000000001; REPRESENTANTE_ID=019a0000-0000-7000-8000-000000000002
-ENCARREGADO_ID=019a0000-0000-7000-8000-000000000003
+GESTOR_PROTECAO_DADOS_ID=019a0000-0000-7000-8000-000000000003
 api diogo.souza GET "/api/autorizacao/concessoes?perfil=$REPRESENTANTE_ID&situacao=ativa&limit=100"
 corpo -c '[.[] | select(.ativa)] | {representantes: length, comPrazo: map(select(.validaAte != null)) | length}'   # {2, 0}
 api admin GET "/api/organizacao/unidades?limit=100"; CEPS=$(corpo -r '.[] | select(.codigo=="CEPS") | .id' | head -1)
@@ -440,7 +440,7 @@ CLASSE_NOVA=SENSIVEL                           # diferente da semente nos dois i
 
 api admin GET "/api/configuracao/tipos-documento/$TD_ID"
 api admin PUT "/api/configuracao/admin/tipos-documento/$TD_ID" "$(corpo -c --arg c "$CLASSE_NOVA" '{id, codigo, nome, categoria, descricao,
-  formatosAceitos, tamanhoMaximoMb, tipoEquivalente, classificacaoProtecao: $c, finalidadeTratamento, hipoteseLegal: .hipoteseLegal.codigo}')"
+  formatosAceitos, tamanhoMaximoMb, classificacaoProtecao: $c, finalidadeTratamento, hipoteseLegal: .hipoteseLegal.codigo}')"
 espera 204 "" "6.5 admin muda a classificação do tipo de documento da semente"
 api admin GET "/api/configuracao/admin/fatos-candidato/$FATO_ID"
 api admin PUT "/api/configuracao/admin/fatos-candidato/$FATO_ID/definicao" "$(corpo -c --arg c "$CLASSE_NOVA" '.fato.definicao | {pontoResolucao: .resolucao.pontoResolucao,

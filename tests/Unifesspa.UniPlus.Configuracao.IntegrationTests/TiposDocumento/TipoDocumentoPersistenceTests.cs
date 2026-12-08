@@ -21,7 +21,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// <summary>
 /// Integração ponta-a-ponta do TipoDocumento contra Postgres real (UNI-REQ-0013):
 /// persistência, UNIQUE parcial do código vivo, liberação do slot por soft-delete,
-/// CHECK de auto-equivalência, ausência de domínio fechado na categoria — que agora
+/// ausência de domínio fechado na categoria — que agora
 /// é código de cadastro —, não-bloqueio de remoção de um tipo apontado como
 /// equivalente, e leitura cross-módulo (CA-01, CA-02, CA-04).
 /// </summary>
@@ -98,21 +98,6 @@ public sealed class TipoDocumentoPersistenceTests
         await act.Should().NotThrowAsync("o slot do código foi liberado pelo soft-delete");
     }
 
-    [Fact(DisplayName = "CA-04: remover um tipo apontado como equivalente por outro vivo NÃO é bloqueado")]
-    public async Task SoftDelete_TipoApontadoComoEquivalente_NaoBloqueia()
-    {
-        (string codigoCin, string codigoRg) = (CodigoUnico(), CodigoUnico());
-        // RG aponta CIN como equivalente: rótulo classificatório, sem chave estrangeira.
-        await PersistirAsync(
-            AdminA, Novo(codigoCin, categoria: "IDENTIFICACAO"), Novo(codigoRg, categoria: "IDENTIFICACAO", tipoEquivalente: codigoCin));
-        Func<Task> act = () => RemoverAsync(AdminB, codigoCin);
-        await act.Should().NotThrowAsync("tipo_equivalente é rótulo, não FK — a remoção não é bloqueada");
-        await using UniPlusDbContext readCtx = _fixture.CreateDbContext(userId: null);
-        CodigoTipoDocumento rgVo = Vo(codigoRg);
-        TipoDocumento rg = await readCtx.TiposDocumento.SingleAsync(t => t.Codigo == rgVo);
-        rg.TipoEquivalente.Should().Be(codigoCin, "o rótulo permanece, agora apontando para um código sem alvo vivo");
-    }
-
     [Fact(DisplayName = "Banco aceita categoria fora dos sete tokens antigos — o domínio fechado saiu do schema")]
     public async Task Banco_AceitaCategoriaForaDoRosterAntigo()
     {
@@ -160,19 +145,6 @@ public sealed class TipoDocumentoPersistenceTests
             $"INSERT INTO configuracao.tipos_de_documento (id, codigo, nome, categoria, classificacao_protecao, finalidade_tratamento, hipotese_legal, created_at, is_deleted, protecao_situacao, protecao_ciclo, protecao_manifestacao_desfavoravel, protecao_manifestacoes_no_ciclo) VALUES ({id}, {CodigoUnico()}, {"X"}, {categoriaLonga}, {"PESSOAL"}, {"Comprovação documental do candidato."}, {"CUMPRIMENTO_OBRIGACAO_LEGAL"}, {DateTimeOffset.UtcNow}, {false}, 'PENDENTE', 1, false, 0)");
 
         await act.Should().NotThrowAsync();
-    }
-
-    [Fact(DisplayName = "CHECK de banco rejeita tipo_equivalente igual ao código via SQL cru")]
-    public async Task Check_RejeitaEquivalenteIgualCodigoViaSqlCru()
-    {
-        string codigo = CodigoUnico();
-        await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
-
-        Func<Task> act = async () => await ctx.Database.ExecuteSqlAsync(
-            $"INSERT INTO configuracao.tipos_de_documento (id, codigo, nome, categoria, tipo_equivalente, created_at, is_deleted, classificacao_protecao, finalidade_tratamento, hipotese_legal, protecao_situacao, protecao_ciclo, protecao_manifestacao_desfavoravel, protecao_manifestacoes_no_ciclo) VALUES ({Guid.CreateVersion7()}, {codigo}, {"X"}, {"OUTROS"}, {codigo}, {DateTimeOffset.UtcNow}, {false}, 'PESSOAL', 'Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.', 'CUMPRIMENTO_OBRIGACAO_LEGAL', 'PENDENTE', 1, false, 0)");
-
-        await act.Should().ThrowAsync<Npgsql.PostgresException>(
-            "o CHECK tipo_equivalente <> codigo impede o INSERT direto");
     }
 
     [Fact(DisplayName = "CHECK de banco rejeita tamanho_maximo_mb não-positivo via SQL cru")]
@@ -312,9 +284,8 @@ public sealed class TipoDocumentoPersistenceTests
 
     private static TipoDocumento Novo(
         string codigo,
-        string categoria = "SAUDE",
-        string? tipoEquivalente = null) =>
-        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, "Laudo médico", null, categoria, "pdf,jpg", 10, tipoEquivalente, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+        string categoria = "SAUDE") =>
+        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, "Laudo médico", null, categoria, "pdf,jpg", 10, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 
     private static string CodigoUnico() => $"DOC_{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}";
 

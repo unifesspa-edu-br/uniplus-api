@@ -17,7 +17,6 @@ public static class TipoDocumentoMapping
             tipo.Categoria,
             tipo.FormatosAceitos,
             tipo.TamanhoMaximoMb,
-            tipo.TipoEquivalente,
             CodigoComRotulo<ClassificacaoDeProtecao>.De(tipo.ClassificacaoProtecao),
             tipo.FinalidadeTratamento,
             CodigoComRotulo<HipoteseLegalTratamento>.De(tipo.HipoteseLegal),

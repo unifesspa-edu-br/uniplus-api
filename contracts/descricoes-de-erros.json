@@ -9412,36 +9412,6 @@
       ]
     },
     {
-      "codigo": "uniplus.configuracao.tipo_documento.tipo_equivalente_igual_codigo",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O código informado como **tipo equivalente** é o mesmo código do próprio\ntipo de documento — uma auto-referência sem sentido, já que equivalência é\numa relação entre dois tipos distintos (por exemplo, RG ≡ CIN).",
-        "A comparação é sensível a maiúsculas/minúsculas, a mesma exatidão do CHECK\ncorrespondente no banco."
-      ],
-      "comoResolver": [
-        "Informe o código de outro tipo de documento como equivalente, ou omita o\ncampo se este tipo não tem equivalente declarado."
-      ],
-      "ondeAparece": [
-        "Criação de um tipo de documento",
-        "Atualização de um tipo de documento"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.tipo_documento.tipo_equivalente_tamanho",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O **tipo equivalente** informado excede o tamanho máximo aceito: 50\ncaracteres — o mesmo limite do código de um tipo de documento, que é o que ele\nguarda.",
-        "Tipo equivalente é um rótulo classificatório (por exemplo, RG ≡ CIN), não\num relacionamento material: guarda o código de outro tipo, sem chave\nestrangeira. A integridade referencial (se o código apontado existe) não é\nconferida — remover o tipo apontado como equivalente por outro não é\nbloqueado, e o rótulo do outro fica simplesmente apontando para um código\nsem alvo vivo."
-      ],
-      "comoResolver": [
-        "Reduza o código do tipo equivalente para até 50 caracteres."
-      ],
-      "ondeAparece": [
-        "Criação de um tipo de documento",
-        "Atualização de um tipo de documento"
-      ]
-    },
-    {
       "codigo": "uniplus.configuracao.tipo_etapa.admite_eliminacao_obrigatorio",
       "requisitos": [
         "UNI-REQ-0245"

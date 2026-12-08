@@ -24,8 +24,6 @@ public static class TipoDocumentoErrorCodes
     public const string CategoriaNaoEncontrada = "TipoDocumento.CategoriaNaoEncontrada";
     public const string FormatosAceitosTamanho = "TipoDocumento.FormatosAceitosTamanho";
     public const string TamanhoMaximoInvalido = "TipoDocumento.TamanhoMaximoInvalido";
-    public const string TipoEquivalenteTamanho = "TipoDocumento.TipoEquivalenteTamanho";
-    public const string TipoEquivalenteIgualCodigo = "TipoDocumento.TipoEquivalenteIgualCodigo";
     public const string RemocaoBloqueadaPorProcessoSeletivo = "TipoDocumento.RemocaoBloqueadaPorProcessoSeletivo";
     public const string NaoEncontrado = "TipoDocumento.NaoEncontrado";
 

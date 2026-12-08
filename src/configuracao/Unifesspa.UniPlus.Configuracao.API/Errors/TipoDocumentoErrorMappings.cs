@@ -76,18 +76,6 @@ internal static class TipoDocumentoErrorMappings
                 "uniplus.configuracao.tipo_documento.tamanho_maximo_invalido",
                 "Tamanho máximo em MB do tipo de documento deve ser positivo")),
 
-        new(TipoDocumentoErrorCodes.TipoEquivalenteTamanho,
-            new DomainErrorMapping(
-                StatusCodes.Status422UnprocessableEntity,
-                "uniplus.configuracao.tipo_documento.tipo_equivalente_tamanho",
-                "Tamanho do tipo equivalente inválido")),
-
-        new(TipoDocumentoErrorCodes.TipoEquivalenteIgualCodigo,
-            new DomainErrorMapping(
-                StatusCodes.Status422UnprocessableEntity,
-                "uniplus.configuracao.tipo_documento.tipo_equivalente_igual_codigo",
-                "Um tipo de documento não pode ser equivalente a si mesmo")),
-
         new(TipoDocumentoErrorCodes.ProtecaoObrigatoria,
             new DomainErrorMapping(
                 StatusCodes.Status422UnprocessableEntity,

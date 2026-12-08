@@ -31,14 +31,13 @@ public sealed record AtualizarTipoDocumentoCommand(
     string? Descricao = null,
     string? FormatosAceitos = null,
     int? TamanhoMaximoMb = null,
-    string? TipoEquivalente = null,
     [property: AceitaCodigosDe<ClassificacaoDeProtecao>] string? ClassificacaoProtecao = null,
     string? FinalidadeTratamento = null,
     [property: AceitaCodigosDe<HipoteseLegalTratamento>] string? HipoteseLegal = null) : ICommand<Result>
 {
     public DeclaracaoDoTipoDocumento Declaracao() =>
         new(
-            Codigo, Nome, Descricao, Categoria, FormatosAceitos, TamanhoMaximoMb, TipoEquivalente,
+            Codigo, Nome, Descricao, Categoria, FormatosAceitos, TamanhoMaximoMb,
             CodigoInformado<ClassificacaoDeProtecao>.Ler(ClassificacaoProtecao),
             FinalidadeTratamento,
             CodigoInformado<HipoteseLegalTratamento>.Ler(HipoteseLegal));

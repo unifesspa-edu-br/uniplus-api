@@ -12,7 +12,7 @@ internal static class TipoDocumentoDeTeste
     public static TipoDocumento Criar(UniPlusDbContext db)
     {
         string codigo = $"DOC_{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}";
-        TipoDocumento tipo = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, "Tipo para modelo público", null, "OUTROS", "pdf,docx", 10, null,
+        TipoDocumento tipo = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, "Tipo para modelo público", null, "OUTROS", "pdf,docx", 10,
             ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.",
             HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
         db.TiposDocumento.Add(tipo);

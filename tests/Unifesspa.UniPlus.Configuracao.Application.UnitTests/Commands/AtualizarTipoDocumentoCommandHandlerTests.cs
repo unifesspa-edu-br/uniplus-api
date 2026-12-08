@@ -40,10 +40,10 @@ public sealed class AtualizarTipoDocumentoCommandHandlerTests
     }
 
     private static TipoDocumento TipoExistente(string codigo = "CIN", string categoria = "IDENTIFICACAO") =>
-        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, "Carteira de Identidade Nacional", null, categoria, null, null, null, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, "Carteira de Identidade Nacional", null, categoria, null, null, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 
     private static AtualizarTipoDocumentoCommand Comando(Guid id, string codigo = "CIN", string categoria = "IDENTIFICACAO") =>
-        new(id, codigo, "Carteira de Identidade Nacional", categoria, "Documento unificado", "pdf", 5, null,
+        new(id, codigo, "Carteira de Identidade Nacional", categoria, "Documento unificado", "pdf", 5,
             "PESSOAL", "Comprovação documental do candidato.", "CUMPRIMENTO_OBRIGACAO_LEGAL");
 
     [Fact(DisplayName = "Tipo inexistente retorna NaoEncontrado (404)")]
@@ -268,7 +268,7 @@ public sealed class AtualizarTipoDocumentoCommandHandlerTests
             ("codigo", TipoDocumentoErrorCodes.CodigoObrigatorio), ("nome", TipoDocumentoErrorCodes.NomeObrigatorio),
             ("descricao", TipoDocumentoErrorCodes.DescricaoTamanho), ("categoria", TipoDocumentoErrorCodes.CategoriaObrigatoria),
             ("formatosAceitos", TipoDocumentoErrorCodes.FormatosAceitosTamanho), ("tamanhoMaximoMb", TipoDocumentoErrorCodes.TamanhoMaximoInvalido),
-            ("tipoEquivalente", TipoDocumentoErrorCodes.TipoEquivalenteTamanho), ("classificacaoProtecao", TipoDocumentoErrorCodes.ProtecaoObrigatoria),
+            ("classificacaoProtecao", TipoDocumentoErrorCodes.ProtecaoObrigatoria),
             ("finalidadeTratamento", TipoDocumentoErrorCodes.ProtecaoObrigatoria), ("hipoteseLegal", TipoDocumentoErrorCodes.ProtecaoObrigatoria),
             (null, TipoDocumentoErrorCodes.NaoEncontrado));
     }
@@ -281,7 +281,6 @@ public sealed class AtualizarTipoDocumentoCommandHandlerTests
         Categoria = "",
         FormatosAceitos = new string('a', 201),
         TamanhoMaximoMb = 0,
-        TipoEquivalente = new string('a', 51),
         ClassificacaoProtecao = null,
         FinalidadeTratamento = null,
         HipoteseLegal = null,

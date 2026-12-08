@@ -60,7 +60,6 @@ public sealed class TipoDocumentoSeedTests
         persistido.Codigo.Valor.Should().Be(item.Codigo);
         persistido.Nome.Should().Be(item.Nome);
         persistido.Categoria.Should().Be(item.Categoria);
-        persistido.TipoEquivalente.Should().Be(item.TipoEquivalente);
         persistido.ClassificacaoProtecao.Should().Be(item.ClassificacaoProtecao);
         persistido.FinalidadeTratamento.Should().Be(TipoDocumentoSeed.FinalidadeTratamento);
         persistido.HipoteseLegal.Should().Be(TipoDocumentoSeed.HipoteseLegal);

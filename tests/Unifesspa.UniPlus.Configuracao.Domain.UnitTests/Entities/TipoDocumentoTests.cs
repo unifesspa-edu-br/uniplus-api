@@ -24,7 +24,7 @@ public sealed class TipoDocumentoTests
         string? formatosAceitos = "pdf,jpg",
         int? tamanhoMaximoMb = 10,
         string? tipoEquivalente = null) =>
-        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, nome, descricao, categoria, formatosAceitos, tamanhoMaximoMb, tipoEquivalente, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
+        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, nome, descricao, categoria, formatosAceitos, tamanhoMaximoMb, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
 
     [Fact(DisplayName = "Criar com dados válidos preenche os campos e fica ativo com Guid v7")]
     public void Criar_DadosValidos_Preenche()
@@ -38,19 +38,17 @@ public sealed class TipoDocumentoTests
         tipo.Categoria.Should().Be("SAUDE");
         tipo.FormatosAceitos.Should().Be("pdf,jpg");
         tipo.TamanhoMaximoMb.Should().Be(10);
-        tipo.TipoEquivalente.Should().BeNull();
         tipo.IsDeleted.Should().BeFalse();
     }
 
     [Fact(DisplayName = "Criar sem campos opcionais (descrição, formatos, tamanho, equivalente) é aceito")]
     public void Criar_SemOpcionais_Aceita()
     {
-        TipoDocumento tipo = Criar(descricao: null, formatosAceitos: null, tamanhoMaximoMb: null, tipoEquivalente: null).Value!;
+        TipoDocumento tipo = Criar(descricao: null, formatosAceitos: null, tamanhoMaximoMb: null).Value!;
 
         tipo.Descricao.Should().BeNull();
         tipo.FormatosAceitos.Should().BeNull();
         tipo.TamanhoMaximoMb.Should().BeNull();
-        tipo.TipoEquivalente.Should().BeNull();
     }
 
     [Theory(DisplayName = "Código ausente ou em branco é rejeitado")]
@@ -181,32 +179,6 @@ public sealed class TipoDocumentoTests
         }
     }
 
-    [Fact(DisplayName = "Tipo equivalente igual ao próprio código é rejeitado")]
-    public void Criar_EquivalenteIgualCodigo_Falha()
-    {
-        Result<TipoDocumento> resultado = Criar(codigo: "RG", tipoEquivalente: "RG");
-
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(TipoDocumentoErrorCodes.TipoEquivalenteIgualCodigo);
-    }
-
-    /// <summary>
-    /// O guard de auto-equivalência compara os valores já normalizados dos dois
-    /// campos — só roda quando ambos passaram nas próprias checagens individuais.
-    /// Com código ausente não há valor normalizado para comparar, então o guard
-    /// nunca dispara, mesmo com um TipoEquivalente presente.
-    /// </summary>
-    [Fact(DisplayName = "Código ausente não dispara o guard de auto-equivalência")]
-    public void Criar_CodigoAusenteComTipoEquivalentePresente_NaoDisparaAutoEquivalencia()
-    {
-        Result<TipoDocumento> resultado = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
-            "", Nome, null, Categoria, null, null, "RG", ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
-
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().ContainSingle();
-        resultado.Errors[0].Error.Code.Should().Be(TipoDocumentoErrorCodes.CodigoObrigatorio);
-    }
-
     // ── Acumulação (ADR-0125) ──────────────────────────────────────────────────
 
     /// <summary>
@@ -218,7 +190,7 @@ public sealed class TipoDocumentoTests
     public void Criar_QuatroCamposInvalidos_AcumulaAsQuatroViolacoesRotuladas()
     {
         Result<TipoDocumento> resultado = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
-            "", "", null, "1", null, 0, null, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
+            "", "", null, "1", null, 0, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Should().HaveCount(4);
@@ -232,24 +204,11 @@ public sealed class TipoDocumentoTests
         resultado.Errors[3].Error.Code.Should().Be(TipoDocumentoErrorCodes.TamanhoMaximoInvalido);
     }
 
-    [Fact(DisplayName = "Tipo equivalente igual ao código válido acumula junto com nome ausente")]
-    public void Criar_NomeAusenteEEquivalenteIgualCodigo_AcumulaAsDuasViolacoes()
-    {
-        Result<TipoDocumento> resultado = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
-            "RG", "", null, Categoria, null, null, "RG", ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
-
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().HaveCount(2);
-        resultado.Errors[0].Field.Should().Be("nome");
-        resultado.Errors[1].Field.Should().Be("tipoEquivalente");
-        resultado.Errors[1].Error.Code.Should().Be(TipoDocumentoErrorCodes.TipoEquivalenteIgualCodigo);
-    }
-
     [Fact(DisplayName = "Campos obrigatórios nulos não lançam — devolvem a violação de domínio")]
     public void Criar_CamposObrigatoriosNulos_NaoLancaEDevolveViolacaoDeDominio()
     {
         Result<TipoDocumento> resultado = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
-            null, null, null, null, null, null, null, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
+            null, null, null, null, null, null, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Should().HaveCount(3);
@@ -268,14 +227,6 @@ public sealed class TipoDocumentoTests
         tipo.Descricao.Should().Be(new string('a', 1000));
     }
 
-    [Fact(DisplayName = "Tipo equivalente apontando para outro código é aceito como rótulo classificatório")]
-    public void Criar_EquivalenteOutroCodigo_Aceita()
-    {
-        TipoDocumento tipo = Criar(codigo: "RG", categoria: "IDENTIFICACAO", tipoEquivalente: "CIN").Value!;
-
-        tipo.TipoEquivalente.Should().Be("CIN");
-    }
-
     [Fact(DisplayName = "Atualizar troca os atributos editáveis, inclusive o código (editável)")]
     public void Atualizar_AlteraAtributos_InclusiveCodigo()
     {
@@ -283,7 +234,7 @@ public sealed class TipoDocumentoTests
         Guid idOriginal = tipo.Id;
 
         Result resultado = tipo.Atualizar(new DeclaracaoDoTipoDocumento(
-            "CIN_NOVO", "Carteira de Identidade Nacional", "Documento unificado", "IDENTIFICACAO", "pdf", 5, null, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
+            "CIN_NOVO", "Carteira de Identidade Nacional", "Documento unificado", "IDENTIFICACAO", "pdf", 5, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
 
         resultado.IsSuccess.Should().BeTrue();
         tipo.Codigo.Valor.Should().Be("CIN_NOVO");
@@ -296,7 +247,7 @@ public sealed class TipoDocumentoTests
 
     private static Result<TipoDocumento> CriarComProtecao(
         CodigoInformado<ClassificacaoDeProtecao> classificacao, string? finalidade, CodigoInformado<HipoteseLegalTratamento> hipotese) =>
-        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(Codigo, Nome, null, Categoria, null, null, null, classificacao, finalidade, hipotese));
+        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(Codigo, Nome, null, Categoria, null, null, classificacao, finalidade, hipotese));
 
     [Fact(DisplayName = "Criar sem classificação, finalidade e hipótese legal recusa os três como proteção obrigatória")]
     public void Criar_SemProtecao_RecusaOsTresCampos()

@@ -14,7 +14,6 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// <param name="Categoria">Código de uma categoria do cadastro, obrigatório; a existência é conferida na gravação.</param>
 /// <param name="FormatosAceitos">Formatos aceitos, opcional.</param>
 /// <param name="TamanhoMaximoMb">Tamanho máximo em MB, opcional; quando informado, positivo.</param>
-/// <param name="TipoEquivalente">Código de outro tipo tido como equivalente, opcional; nunca o do próprio tipo.</param>
 /// <param name="ClassificacaoProtecao">Classificação de proteção do documento; ausente é recusada como obrigatória.</param>
 /// <param name="FinalidadeTratamento">Finalidade do tratamento do dado do documento.</param>
 /// <param name="HipoteseLegal">Hipótese legal do tratamento do dado do documento.</param>
@@ -25,7 +24,6 @@ public sealed record DeclaracaoDoTipoDocumento(
     string? Categoria,
     string? FormatosAceitos,
     int? TamanhoMaximoMb,
-    string? TipoEquivalente,
     CodigoInformado<ClassificacaoDeProtecao> ClassificacaoProtecao,
     string? FinalidadeTratamento,
     CodigoInformado<HipoteseLegalTratamento> HipoteseLegal);
