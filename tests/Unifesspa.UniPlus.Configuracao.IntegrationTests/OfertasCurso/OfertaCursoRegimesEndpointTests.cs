@@ -69,6 +69,7 @@ public sealed class OfertaCursoRegimesEndpointTests
         using HttpResponseMessage response = await EnviarPostAdmin(client, corpo);
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.oferta_curso.turno_invalido");
         doc.RootElement.GetProperty("errors").EnumerateArray()
             .Select(e => (e.GetProperty("field").GetString(), e.GetProperty("code").GetString())).Should().Equal(
                 ("turnos", "uniplus.configuracao.oferta_curso.turno_invalido"),

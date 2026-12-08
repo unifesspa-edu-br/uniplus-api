@@ -111,5 +111,7 @@ public sealed class TipoEtapaValidacaoDaEscritaEndpointTests
         HttpResponseMessage response = await EnviarPutAdmin(client, id, new { id, nome = "", avaliacao = new { conceitosAdmitidos = Array.Empty<string>(), admitePontuacao = true, admiteEliminacao = true, exigeCorrecaoIndependente = false } });
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.tipo_etapa.nome_obrigatorio");
     }
 }

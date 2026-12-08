@@ -20,6 +20,7 @@ public sealed class AtualizacaoDaBaseInexistenteTests(ConfiguracaoEndpointFixtur
         using HttpResponseMessage resposta = await client.SendAsync(pedido);
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument corpo = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        corpo.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.base_legal_do_fada.identificacao_obrigatoria");
         JsonElement[] erros = corpo.RootElement.GetProperty("errors").EnumerateArray().ToArray();
         erros.Select(e => e.GetProperty("code").GetString()).Should().Equal("uniplus.configuracao.base_legal_do_fada.identificacao_obrigatoria", "uniplus.configuracao.base_legal_do_fada.nao_encontrado");
         erros[0].GetProperty("field").GetString().Should().Be("identificacao");

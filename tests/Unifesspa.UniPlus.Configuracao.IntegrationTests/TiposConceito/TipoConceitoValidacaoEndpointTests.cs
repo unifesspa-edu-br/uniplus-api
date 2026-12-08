@@ -100,6 +100,8 @@ public sealed class TipoConceitoValidacaoEndpointTests
             client, id, Numerico().Sem("codigo").Com("id", id).Sem("numerico"));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument problema = await LerAsync(resposta);
+        problema.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.tipo_conceito.escala_numerica_obrigatoria");
         (await ErrosAsync(resposta)).Should().Equal(
             ("definicao.numerico", $"{Prefixo}escala_numerica_obrigatoria"),
             (null, $"{Prefixo}nao_encontrado"));

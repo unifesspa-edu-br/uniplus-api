@@ -184,6 +184,7 @@ public sealed class PesoAreaEnemEndpointTests
         using HttpResponseMessage response = await EnviarAdmin(client, HttpMethod.Post, AdminPath, Corpo(ResolucaoUnica(), areas));
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.peso_area_enem.corte_negativo");
         doc.RootElement.GetProperty("errors").EnumerateArray()
             .Select(e => (e.GetProperty("field").GetString(), e.GetProperty("code").GetString())).Should().Equal(
                 ("areas[0].corte", "uniplus.configuracao.peso_area_enem.corte_negativo"),

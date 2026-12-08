@@ -221,6 +221,8 @@ public sealed class TipoBancaEndpointTests
         HttpResponseMessage response = await client.SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.tipo_banca.nome_obrigatorio");
     }
 
     private Task LiberarCodigosAsync(params string[] codigos) =>

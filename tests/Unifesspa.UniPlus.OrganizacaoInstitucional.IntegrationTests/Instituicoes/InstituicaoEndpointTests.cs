@@ -92,6 +92,7 @@ public sealed class InstituicaoEndpointTests : IAsyncLifetime
     private static void ConferirRecusas(string conteudo)
     {
         using JsonDocument json = JsonDocument.Parse(conteudo);
+        json.RootElement.GetProperty("code").GetString().Should().Be("uniplus.organizacao.instituicao.nome_obrigatorio");
         JsonElement[] erros = json.RootElement.GetProperty("errors").EnumerateArray().ToArray();
         erros.Select(e => e.GetProperty("code").GetString()).Should().Equal(
             "uniplus.organizacao.instituicao.nome_obrigatorio", "uniplus.organizacao.instituicao.unidade_raiz_nao_encontrada", "uniplus.organizacao.instituicao.ja_existe");

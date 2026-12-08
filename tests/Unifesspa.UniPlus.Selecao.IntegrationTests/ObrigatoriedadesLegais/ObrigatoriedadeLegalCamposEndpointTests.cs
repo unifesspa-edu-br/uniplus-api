@@ -26,24 +26,24 @@ public sealed class ObrigatoriedadeLegalCamposEndpointTests : ObrigatoriedadeLeg
 
     public static TheoryData<string, object?, string, string> CamposDeTexto() => new()
     {
-        { "regraCodigo", null, "regra_codigo_obrigatorio", "regraCodigo" },
-        { "regraCodigo", new string('a', 129), "regra_codigo_invalido", "regraCodigo" },
-        { "baseLegal", null, "base_legal_obrigatoria", "baseLegal" },
-        { "baseLegal", new string('a', 501), "base_legal_invalida", "baseLegal" },
-        { "descricaoHumana", null, "descricao_humana_obrigatoria", "descricaoHumana" },
-        { "descricaoHumana", new string('a', 1001), "descricao_humana_invalida", "descricaoHumana" },
+        { "regraCodigo", null, "uniplus.selecao.obrigatoriedade_legal.regra_codigo_obrigatorio", "regraCodigo" },
+        { "regraCodigo", new string('a', 129), "uniplus.selecao.obrigatoriedade_legal.regra_codigo_invalido", "regraCodigo" },
+        { "baseLegal", null, "uniplus.selecao.obrigatoriedade_legal.base_legal_obrigatoria", "baseLegal" },
+        { "baseLegal", new string('a', 501), "uniplus.selecao.obrigatoriedade_legal.base_legal_invalida", "baseLegal" },
+        { "descricaoHumana", null, "uniplus.selecao.obrigatoriedade_legal.descricao_humana_obrigatoria", "descricaoHumana" },
+        { "descricaoHumana", new string('a', 1001), "uniplus.selecao.obrigatoriedade_legal.descricao_humana_invalida", "descricaoHumana" },
     };
 
     public static TheoryData<string, object?, string, string> CamposDeTipoEVigencia() => new()
     {
-        { "tipoProcessoCodigo", null, "tipo_processo_codigo_obrigatorio", "tipoProcessoCodigo" },
-        { "tipoProcessoCodigo", new string('A', 81), "tipo_processo_codigo_invalido", "tipoProcessoCodigo" },
-        { "categoria", "nenhuma", "categoria_invalida", "categoria" },
-        { "atoNormativoUrl", new string('a', 1001), "ato_normativo_url_invalido", "atoNormativoUrl" },
-        { "portariaInternaCodigo", new string('a', 129), "portaria_interna_codigo_invalido", "portariaInternaCodigo" },
-        { "vigenciaInicio", null, "vigencia_inicio_obrigatorio", "vigenciaInicio" },
-        { "vigenciaFim", "2026-01-01", "vigencia_invalida", "vigenciaFim" },
-        { "predicado", null, "predicado_obrigatorio", "predicado" },
+        { "tipoProcessoCodigo", null, "uniplus.selecao.obrigatoriedade_legal.tipo_processo_codigo_obrigatorio", "tipoProcessoCodigo" },
+        { "tipoProcessoCodigo", new string('A', 81), "uniplus.selecao.obrigatoriedade_legal.tipo_processo_codigo_invalido", "tipoProcessoCodigo" },
+        { "categoria", "nenhuma", "uniplus.selecao.obrigatoriedade_legal.categoria_invalida", "categoria" },
+        { "atoNormativoUrl", new string('a', 1001), "uniplus.selecao.obrigatoriedade_legal.ato_normativo_url_invalido", "atoNormativoUrl" },
+        { "portariaInternaCodigo", new string('a', 129), "uniplus.selecao.obrigatoriedade_legal.portaria_interna_codigo_invalido", "portariaInternaCodigo" },
+        { "vigenciaInicio", null, "uniplus.selecao.obrigatoriedade_legal.vigencia_inicio_obrigatorio", "vigenciaInicio" },
+        { "vigenciaFim", "2026-01-01", "uniplus.selecao.obrigatoriedade_legal.vigencia_invalida", "vigenciaFim" },
+        { "predicado", null, "uniplus.selecao.obrigatoriedade_legal.predicado_obrigatorio", "predicado" },
     };
 
     [Theory(DisplayName = "POST com campo inválido devolve 422 com o código de domínio e o campo em errors")]
@@ -58,7 +58,7 @@ public sealed class ObrigatoriedadeLegalCamposEndpointTests : ObrigatoriedadeLeg
         string corpo = await response.Content.ReadAsStringAsync();
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, corpo);
         using JsonDocument doc = JsonDocument.Parse(corpo);
-        doc.RootElement.GetProperty("type").GetString().Should().EndWith($"uniplus.selecao.obrigatoriedade_legal.{codigo}");
+        doc.RootElement.GetProperty("type").GetString().Should().EndWith(codigo);
         doc.RootElement.GetProperty("errors").EnumerateArray().Select(static e => e.GetProperty("field").GetString())
             .Should().Contain(campoDoErro);
     }
@@ -75,7 +75,8 @@ public sealed class ObrigatoriedadeLegalCamposEndpointTests : ObrigatoriedadeLeg
         string corpo = await response.Content.ReadAsStringAsync();
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, corpo);
         using JsonDocument doc = JsonDocument.Parse(corpo);
-        doc.RootElement.GetProperty("type").GetString().Should().EndWith($"uniplus.selecao.obrigatoriedade_legal.{codigo}");
+        doc.RootElement.GetProperty("code").GetString().Should().Be(codigo);
+        doc.RootElement.GetProperty("type").GetString().Should().EndWith(codigo);
         JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
         ConferirCampoEAviso(erros, campoDoErro, codigo);
     }
@@ -84,7 +85,7 @@ public sealed class ObrigatoriedadeLegalCamposEndpointTests : ObrigatoriedadeLeg
     {
         erros.Should().HaveCount(2);
         erros[0].GetProperty("field").GetString().Should().Be(campoDoErro);
-        erros[0].GetProperty("code").GetString().Should().Be($"uniplus.selecao.obrigatoriedade_legal.{codigo}");
+        erros[0].GetProperty("code").GetString().Should().Be(codigo);
         erros[1].TryGetProperty("field", out _).Should().BeFalse();
         erros[1].GetProperty("code").GetString().Should().Be("uniplus.selecao.obrigatoriedade_legal.nao_encontrada");
     }
@@ -146,6 +147,7 @@ public sealed class ObrigatoriedadeLegalCamposEndpointTests : ObrigatoriedadeLeg
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.selecao.obrigatoriedade_legal.categoria_invalida");
         JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
         ConferirCategoriaReferenciaEAviso(erros);
     }
