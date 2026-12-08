@@ -59,18 +59,16 @@ public sealed class AtualizarTipoEtapaCommandHandlerTests
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    /// <summary>
-    /// A validação de campo vence o "não encontrado", e um payload mal formado não chega a
-    /// ObterPorIdAsync (ADR-0125, item 5).
-    /// </summary>
-    [Fact(DisplayName = "Id inexistente com Nome vazio devolve a violação de campo, não NaoEncontrado, sem consultar o repositório")]
-    public async Task Handle_IdInexistenteComNomeVazio_RetornaViolacaoDeCampoSemConsultarRepositorio()
+    [Fact(DisplayName = "Nome vazio e tipo inexistente são recusados juntos")]
+    public async Task Handle_IdInexistenteComNomeVazio_AcumulaRecusas()
     {
         Result resultado = await Atualizar(new AtualizarTipoEtapaCommand(Guid.CreateVersion7(), "", AvaliacaoDasEtapasDeTeste.Padrao().ComPontuacao(true).ComEliminacao(true).ComCorrecaoIndependente(false).ComConceitos().Construir()));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TipoEtapaErrorCodes.NomeObrigatorio);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", TipoEtapaErrorCodes.NomeObrigatorio), (null, TipoEtapaErrorCodes.NaoEncontrado));
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Nome vazio e descrição longa no mesmo payload acumulam as duas violações")]
@@ -79,17 +77,15 @@ public sealed class AtualizarTipoEtapaCommandHandlerTests
         Result resultado = await Atualizar(new AtualizarTipoEtapaCommand(Guid.CreateVersion7(), "", AvaliacaoDasEtapasDeTeste.Padrao().ComPontuacao(true).ComEliminacao(true).ComCorrecaoIndependente(false).ComConceitos().Construir(), new string('a', 1001)));
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().HaveCount(2);
+        resultado.Errors.Should().HaveCount(3);
         resultado.Errors[0].Field.Should().Be("nome");
         resultado.Errors[1].Field.Should().Be("descricao");
+        resultado.Errors[2].Field.Should().BeNull();
+        resultado.Errors[2].Error.Code.Should().Be(TipoEtapaErrorCodes.NaoEncontrado);
     }
 
-    /// <summary>
-    /// A recusa que depende do tipo só aparece com os campos válidos: com campo inválido o
-    /// handler não busca o tipo (ADR-0125, item 5).
-    /// </summary>
-    [Fact(DisplayName = "Campo inválido e pontuação desligada devolvem só a violação de campo, sem buscar o tipo")]
-    public async Task Handle_CampoInvalidoESemPontuacao_DevolveSoOCampo()
+    [Fact(DisplayName = "Campo inválido é recusado após buscar o tipo existente")]
+    public async Task Handle_CampoInvalidoESemPontuacao_RecusaCampo()
     {
         TipoEtapa existente = Existente();
         _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
@@ -100,7 +96,7 @@ public sealed class AtualizarTipoEtapaCommandHandlerTests
         resultado.Errors.Select(erro => (erro.Field, erro.Error.Code)).Should().Equal(("nome", TipoEtapaErrorCodes.NomeObrigatorio));
         existente.Nome.Should().Be("Nome original");
         existente.AdmitePontuacao.Should().BeTrue();
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -119,20 +115,21 @@ public sealed class AtualizarTipoEtapaCommandHandlerTests
         existente.ConceitosAdmitidos.Should().ContainSingle().Which.Should().BeSameAs(nota);
     }
 
-    [Fact(DisplayName = "Lista ausente é recusada como campo obrigatório, sem buscar o tipo nem consultar o catálogo")]
-    public async Task Handle_ListaAusente_RecusaSemBuscarOTipo()
+    [Fact(DisplayName = "Lista ausente e tipo inexistente são recusados sem consultar o catálogo")]
+    public async Task Handle_ListaAusenteETipoInexistente_AcumulaRecusas()
     {
         Result resultado = await Atualizar(new AtualizarTipoEtapaCommand(Guid.CreateVersion7(), "Nome", AvaliacaoDasEtapasDeTeste.Padrao().ComPontuacao(true).ComEliminacao(true).ComCorrecaoIndependente(false).ComConceitos(null).Construir()));
 
         resultado.Errors.Select(erro => (erro.Field, erro.Error.Code)).Should().Equal(
-            ("avaliacao.conceitosAdmitidos", TipoEtapaErrorCodes.ConceitosAdmitidosObrigatorio));
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            ("avaliacao.conceitosAdmitidos", TipoEtapaErrorCodes.ConceitosAdmitidosObrigatorio),
+            (null, TipoEtapaErrorCodes.NaoEncontrado));
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _conceitos.DidNotReceive().ListarPorCodigosAsync(
             Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Conceito inexistente acumula com a violação de campo, não busca o tipo e preserva o conjunto")]
-    public async Task Handle_ConceitoInexistenteENomeAusente_AcumulaSemBuscarOTipo()
+    [Fact(DisplayName = "Conceito inexistente e nome ausente acumulam com a inexistência do tipo")]
+    public async Task Handle_ConceitoInexistenteENomeAusente_AcumulaComInexistencia()
     {
         CatalogoTem();
 
@@ -140,8 +137,9 @@ public sealed class AtualizarTipoEtapaCommandHandlerTests
 
         resultado.Errors.Select(erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("nome", TipoEtapaErrorCodes.NomeObrigatorio),
-            ("avaliacao.conceitosAdmitidos", TipoEtapaErrorCodes.ConceitoInexistente));
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            ("avaliacao.conceitosAdmitidos", TipoEtapaErrorCodes.ConceitoInexistente),
+            (null, TipoEtapaErrorCodes.NaoEncontrado));
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "DbUpdateConcurrencyException (xmin) ao substituir os conceitos descarta o rastreamento e devolve o conflito")]

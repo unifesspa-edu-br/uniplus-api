@@ -29,7 +29,7 @@ internal static class CensoUnicoDaReferencia
         ArgumentNullException.ThrowIfNull(repository);
 
         return await repository.CensoExisteEntreLivosAsync(censo, referenciaEditadaId, cancellationToken).ConfigureAwait(false)
-            ? Result.Failure(CensoJaExiste())
+            ? Result.ValidationFailure([new FieldError("censoReferencia", CensoJaExiste())])
             : Result.Success();
     }
 
@@ -70,7 +70,7 @@ internal static class CensoUnicoDaReferencia
         {
             unitOfWork.DescartarAlteracoesNaoSalvas();
 
-            return Result.Failure(CensoJaExiste());
+            return Result.ValidationFailure([new FieldError("censoReferencia", CensoJaExiste())]);
         }
     }
 }

@@ -116,7 +116,7 @@ public sealed class TipoFase : SoftDeletableEntity, IAuditableEntity
     /// Recusa o que o corpo da atualização decide sem o código da fase: os quatro campos comuns
     /// (nome, descrição, base legal e origem da data), a ausência de cada sinalizador e a
     /// exclusividade entre coletar inscrição e coletar solicitação de isenção, acumulados nesta ordem. Sem mutar nada e sem depender de
-    /// I/O — existe para o handler de atualização falhar rápido antes de buscar a fase por Id.
+    /// I/O — permite conferir o pedido mesmo quando a fase não existe.
     /// O que depende do código gravado fica para <see cref="Atualizar"/>.
     /// </summary>
     public static Result ValidarOQueNaoDependeDoCodigo(
@@ -185,6 +185,26 @@ public sealed class TipoFase : SoftDeletableEntity, IAuditableEntity
         return Result<TipoFase>.Success(fase);
     }
 
+    /// <summary>Confere os campos e sua coerência com o código gravado, sem alterar a fase.</summary>
+    public Result ValidarEdicao(string? nome, string? descricao, string? baseLegal, string? origemData, SinalizadoresInformados sinalizadores)
+    {
+        Result<(string Nome, string? Descricao, string? BaseLegal, OrigemDataFase OrigemData)> validacao =
+            ConferirEdicao(nome, descricao, baseLegal, origemData, sinalizadores);
+        return validacao.IsFailure ? Result.ValidationFailure(validacao.Errors) : Result.Success();
+    }
+
+    private Result<(string Nome, string? Descricao, string? BaseLegal, OrigemDataFase OrigemData)> ConferirEdicao(
+        string? nome, string? descricao, string? baseLegal, string? origemData, SinalizadoresInformados sinalizadores)
+    {
+        ArgumentNullException.ThrowIfNull(sinalizadores);
+        Result<(string Nome, string? Descricao, string? BaseLegal, OrigemDataFase OrigemData)> comuns =
+            ValidarCamposComuns(nome, descricao, baseLegal, origemData);
+        FieldError[] erros = [.. comuns.Errors, .. sinalizadores.Recusas(Codigo)];
+        return erros.Length > 0
+            ? Result<(string, string?, string?, OrigemDataFase)>.ValidationFailure(erros)
+            : comuns;
+    }
+
     /// <summary>
     /// Atualiza os atributos editáveis da fase. O <c>Codigo</c> e o <c>Id</c> são
     /// <b>imutáveis</b> — este método não os recebe. Revalida os quatro campos comuns
@@ -199,16 +219,14 @@ public sealed class TipoFase : SoftDeletableEntity, IAuditableEntity
         string? origemData,
         SinalizadoresInformados sinalizadores)
     {
-        ArgumentNullException.ThrowIfNull(sinalizadores);
-        Result<(string Nome, string? Descricao, string? BaseLegal, OrigemDataFase OrigemData)> comuns =
-            ValidarCamposComuns(nome, descricao, baseLegal, origemData);
-        List<FieldError> erros = [.. comuns.Errors, .. sinalizadores.Recusas(Codigo)];
-        if (erros.Count > 0)
+        Result<(string Nome, string? Descricao, string? BaseLegal, OrigemDataFase OrigemData)> validacao =
+            ConferirEdicao(nome, descricao, baseLegal, origemData, sinalizadores);
+        if (validacao.IsFailure)
         {
-            return Result.ValidationFailure(erros);
+            return Result.ValidationFailure(validacao.Errors);
         }
 
-        AplicarCampos(comuns.Value, sinalizadores);
+        AplicarCampos(validacao.Value, sinalizadores);
 
         return Result.Success();
     }

@@ -9,11 +9,6 @@ using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
-/// <summary>
-/// Valida os campos e os conceitos admitidos, acumulando no mesmo lote, antes de buscar o tipo: a violação
-/// de campo vence o "não encontrado", e um payload mal formado não consulta o repositório do tipo (ADR-0125,
-/// item 5). Por isso a recusa que depende do tipo só aparece quando os campos estão válidos.
-/// </summary>
 public static class AtualizarTipoEtapaCommandHandler
 {
     public static async Task<Result> Handle(
@@ -29,22 +24,24 @@ public static class AtualizarTipoEtapaCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         Result<IReadOnlyList<TipoConceito>> admitidos = await ConferirCampos(command, conceitos, cancellationToken).ConfigureAwait(false);
-        return admitidos.IsFailure
-            ? Result.ValidationFailure(admitidos.Errors)
-            : await AtualizarSeExistir(command, admitidos.Value!, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
+        TipoEtapa? tipo = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
+        if (tipo is null)
+        {
+            return RecusasDoCadastro.RegistroNaoEncontrado(admitidos.Errors, new DomainError(TipoEtapaErrorCodes.NaoEncontrado, "Tipo de etapa não encontrado."));
+        }
+
+        return await AtualizarExistenteAsync(tipo, command, admitidos, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<Result> AtualizarSeExistir(
-        AtualizarTipoEtapaCommand command,
-        IReadOnlyList<TipoConceito> admitidos,
-        ITipoEtapaRepository repository,
-        IUnitOfWork unitOfWork,
-        CancellationToken cancellationToken)
+    private static async Task<Result> AtualizarExistenteAsync(
+        TipoEtapa tipo, AtualizarTipoEtapaCommand command, Result<IReadOnlyList<TipoConceito>> admitidos,
+        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        TipoEtapa? tipo = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
-        return tipo is null
-            ? Result.Failure(new DomainError(TipoEtapaErrorCodes.NaoEncontrado, "Tipo de etapa não encontrado."))
-            : await Aplicar(tipo, command, admitidos, unitOfWork, cancellationToken).ConfigureAwait(false);
+        AvaliacaoDasEtapasInput avaliacao = command.Avaliacao ?? AvaliacaoDasEtapasInput.Ausente;
+        FieldError[] erros = [.. admitidos.Errors, .. CaminhoDaAvaliacao.Aplicar(tipo.ViolacoesDaOrigemDaNota(avaliacao.AdmitePontuacao, avaliacao.ExigeCorrecaoIndependente))];
+        return erros.Length > 0
+            ? Result.ValidationFailure(erros)
+            : await Aplicar(tipo, command, admitidos.Value!, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     // Os conceitos resolvidos, ou todas as violações dos campos e dos conceitos no mesmo lote.
@@ -71,8 +68,6 @@ public static class AtualizarTipoEtapaCommandHandler
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
-        // Com os campos já confirmados, só a regra que depende do próprio tipo pode recusar
-        // aqui, e o tipo recusa antes de mutar.
         AvaliacaoDasEtapasInput avaliacao = command.Avaliacao ?? AvaliacaoDasEtapasInput.Ausente;
         Result atualizar = tipo.Atualizar(
             command.Nome, command.Descricao, avaliacao.AdmitePontuacao, avaliacao.AdmiteEliminacao, avaliacao.ExigeCorrecaoIndependente);

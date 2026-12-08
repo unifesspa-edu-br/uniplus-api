@@ -76,8 +76,8 @@ public sealed class AtualizarReferenciaReservaDemograficaCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Campo inválido no payload propaga o erro sem buscar a referência por Id — validação vence 404")]
-    public async Task Handle_CampoInvalido_RetornaErroSemBuscarPorId()
+    [Fact(DisplayName = "Percentual inválido e referência inexistente são recusados juntos")]
+    public async Task Handle_CampoInvalidoEReferenciaInexistente_AcumulaRecusas()
     {
         Result resultado = await AtualizarReferenciaReservaDemograficaCommandHandler.Handle(
             new AtualizarReferenciaReservaDemograficaCommand(Guid.CreateVersion7(), "2022", 120m, 1.3m, 8.5m, BaseLegal),
@@ -85,7 +85,9 @@ public sealed class AtualizarReferenciaReservaDemograficaCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error?.Code.Should().Be(ReferenciaReservaDemograficaErrorCodes.PercentualForaDeFaixa);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("ppiPercentual", ReferenciaReservaDemograficaErrorCodes.PercentualForaDeFaixa), (null, ReferenciaReservaDemograficaErrorCodes.NaoEncontrada));
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -107,19 +109,20 @@ public sealed class AtualizarReferenciaReservaDemograficaCommandHandlerTests
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
-    [Theory(DisplayName = "Percentual ausente é recusado como obrigatório antes de buscar a referência e não zera o valor existente")]
+    [Theory(DisplayName = "Percentual ausente é recusado e preserva o valor existente")]
     [InlineData("ppiPercentual")]
     [InlineData("quilombolaPercentual")]
     [InlineData("pcdPercentual")]
-    public async Task Handle_PercentualAusente_RecusaComoObrigatorioSemBuscarNemGravar(string campo)
+    public async Task Handle_PercentualAusente_RecusaComoObrigatorioSemGravar(string campo)
     {
         ReferenciaReservaDemografica existente = Existente();
+        _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
 
         Result resultado = await AtualizarReferenciaReservaDemograficaCommandHandler.Handle(
             SemOPercentual(existente.Id, campo), _repository, _unitOfWork, CancellationToken.None);
 
         resultado.Errors.Should().ContainSingle(e => e.Field == campo && e.Error.Code == CodigosDeValidacao.Obrigatorio);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _repository.Received(1).ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
         existente.PpiPercentual.Valor.Should().Be(78.50m);
     }

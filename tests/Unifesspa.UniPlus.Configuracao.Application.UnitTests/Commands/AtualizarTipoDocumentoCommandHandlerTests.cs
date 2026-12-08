@@ -145,13 +145,8 @@ public sealed class AtualizarTipoDocumentoCommandHandlerTests
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    /// <summary>
-    /// Antes do validator removido, um payload mal formado nunca chegava a
-    /// ObterPorIdAsync — validação sempre vencia sobre "não encontrado". Sem o
-    /// validator, o handler precisa preservar essa prioridade explicitamente.
-    /// </summary>
-    [Fact(DisplayName = "Id inexistente com Nome vazio devolve a violação de campo, não NaoEncontrado, sem consultar o repositório")]
-    public async Task Handle_IdInexistenteComNomeVazio_RetornaViolacaoDeCampoSemConsultarRepositorio()
+    [Fact(DisplayName = "Nome vazio e tipo inexistente são recusados juntos")]
+    public async Task Handle_IdInexistenteComNomeVazio_AcumulaRecusas()
     {
         AtualizarTipoDocumentoCommand comando = Comando(Guid.CreateVersion7()) with { Nome = "" };
 
@@ -159,16 +154,13 @@ public sealed class AtualizarTipoDocumentoCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TipoDocumentoErrorCodes.NomeObrigatorio);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", TipoDocumentoErrorCodes.NomeObrigatorio), (null, TipoDocumentoErrorCodes.NaoEncontrado));
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
-    /// <summary>
-    /// Antes: a checagem de unicidade rodava antes de o agregado revalidar os
-    /// demais campos, então um código colidente mascarava qualquer outra
-    /// violação de campo atrás de um CodigoJaExiste.
-    /// </summary>
-    [Fact(DisplayName = "Editar para código colidente com Nome vazio reporta a violação de Nome, não CodigoJaExiste")]
-    public async Task Handle_CodigoColidenteComNomeVazio_ReportaViolacaoDeCampoAntesDeConsultarUnicidade()
+    [Fact(DisplayName = "Código colidente e nome vazio são recusados juntos")]
+    public async Task Handle_CodigoColidenteComNomeVazio_AcumulaRecusas()
     {
         TipoDocumento existente = TipoExistente("CIN");
         _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
@@ -180,12 +172,14 @@ public sealed class AtualizarTipoDocumentoCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TipoDocumentoErrorCodes.NomeObrigatorio);
-        await _repository.DidNotReceive()
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", TipoDocumentoErrorCodes.NomeObrigatorio), ("codigo", TipoDocumentoErrorCodes.CodigoJaExiste));
+        await _repository.Received(1)
             .CodigoExisteEntreVivosAsync(Arg.Any<CodigoTipoDocumento>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Editar sem mudar o código não consulta a unicidade")]
-    public async Task Handle_CodigoInalterado_NaoChecaUnicidade()
+    [Fact(DisplayName = "Editar com código aceito consulta a unicidade excluindo o próprio tipo")]
+    public async Task Handle_CodigoInalterado_ConsultaUnicidadeExcluindoOTipo()
     {
         TipoDocumento existente = TipoExistente("CIN");
         _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
@@ -194,8 +188,8 @@ public sealed class AtualizarTipoDocumentoCommandHandlerTests
             Comando(existente.Id, codigo: "CIN"), _gravacao, CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
-        await _repository.DidNotReceive()
-            .CodigoExisteEntreVivosAsync(Arg.Any<CodigoTipoDocumento>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+        await _repository.Received(1)
+            .CodigoExisteEntreVivosAsync(Codigo("CIN"), existente.Id, Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -213,8 +207,8 @@ public sealed class AtualizarTipoDocumentoCommandHandlerTests
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
-    [Fact(DisplayName = "Categoria inexistente é recusada antes de conferir o código, mesmo com o código colidente")]
-    public async Task Handle_CategoriaInexistenteECodigoColidente_RecusaACategoriaSemConsultarOCodigo()
+    [Fact(DisplayName = "Categoria inexistente e código colidente são recusados juntos")]
+    public async Task Handle_CategoriaInexistenteECodigoColidente_AcumulaRecusas()
     {
         TipoDocumento existente = TipoExistente("CIN");
         _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
@@ -224,8 +218,9 @@ public sealed class AtualizarTipoDocumentoCommandHandlerTests
         Result resultado = await AtualizarTipoDocumentoCommandHandler.Handle(
             Comando(existente.Id, codigo: "RG", categoria: "INEXISTENTE"), _gravacao, CancellationToken.None);
 
-        resultado.Error!.Code.Should().Be(TipoDocumentoErrorCodes.CategoriaNaoEncontrada);
-        await _repository.DidNotReceive().CodigoExisteEntreVivosAsync(Arg.Any<CodigoTipoDocumento>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("categoria", TipoDocumentoErrorCodes.CategoriaNaoEncontrada), ("codigo", TipoDocumentoErrorCodes.CodigoJaExiste));
+        await _repository.Received(1).CodigoExisteEntreVivosAsync(Codigo("RG"), existente.Id, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "A edição recusada pelo agregado não grava nem altera o tipo")]

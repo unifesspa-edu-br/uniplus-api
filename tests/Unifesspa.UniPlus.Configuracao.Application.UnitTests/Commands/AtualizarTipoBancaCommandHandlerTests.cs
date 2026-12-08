@@ -34,13 +34,8 @@ public sealed class AtualizarTipoBancaCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    /// <summary>
-    /// Antes do validator removido, um payload mal formado nunca chegava a
-    /// ObterPorIdAsync — validação sempre vencia sobre "não encontrado". Sem o
-    /// validator, o handler precisa preservar essa prioridade explicitamente.
-    /// </summary>
-    [Fact(DisplayName = "Id inexistente com Nome vazio devolve a violação de campo, não NaoEncontrado")]
-    public async Task Handle_IdInexistenteComNomeVazio_RetornaViolacaoDeCampoSemConsultarRepositorio()
+    [Fact(DisplayName = "Nome vazio e banca inexistente são recusados juntos")]
+    public async Task Handle_IdInexistenteComNomeVazio_AcumulaRecusas()
     {
         Guid idInexistente = Guid.CreateVersion7();
 
@@ -49,7 +44,9 @@ public sealed class AtualizarTipoBancaCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TipoBancaErrorCodes.NomeObrigatorio);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors[^1].Field.Should().BeNull();
+        resultado.Errors[^1].Error.Code.Should().Be(TipoBancaErrorCodes.NaoEncontrado);
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Nome vazio e descrição longa no mesmo payload acumulam as duas violações")]
@@ -60,9 +57,11 @@ public sealed class AtualizarTipoBancaCommandHandlerTests
             _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().HaveCount(2);
+        resultado.Errors.Should().HaveCount(3);
         resultado.Errors[0].Field.Should().Be("nome");
         resultado.Errors[1].Field.Should().Be("descricao");
+        resultado.Errors[2].Field.Should().BeNull();
+        resultado.Errors[2].Error.Code.Should().Be(TipoBancaErrorCodes.NaoEncontrado);
     }
 
     [Fact(DisplayName = "Atualização válida persiste e o código permanece imutável")]
@@ -83,14 +82,16 @@ public sealed class AtualizarTipoBancaCommandHandlerTests
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Id inexistente com papel ausente devolve a violação do papel, não NaoEncontrado")]
-    public async Task Handle_IdInexistenteSemPapel_RetornaPapelObrigatorioSemConsultarRepositorio()
+    [Fact(DisplayName = "Papel ausente e banca inexistente são recusados juntos")]
+    public async Task Handle_IdInexistenteSemPapel_AcumulaRecusas()
     {
         Result resultado = await AtualizarTipoBancaCommandHandler.Handle(
             new AtualizarTipoBancaCommand(Guid.CreateVersion7(), Nome: "x"), _repository, _unitOfWork, CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(TipoBancaErrorCodes.PapelObrigatorio);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors[^1].Field.Should().BeNull();
+        resultado.Errors[^1].Error.Code.Should().Be(TipoBancaErrorCodes.NaoEncontrado);
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Atualização troca o papel, as marcas e os tipos de decisão, e persiste")]
@@ -122,8 +123,9 @@ public sealed class AtualizarTipoBancaCommandHandlerTests
             ("papel", TipoBancaErrorCodes.PapelObrigatorio),
             ("exigeDuasOuMaisBancas", CodigosDeValidacao.Obrigatorio),
             ("encerraRecursoNaPrimeiraInstancia", CodigosDeValidacao.Obrigatorio),
-            ("tiposDeDecisaoJulgados", CodigosDeValidacao.Obrigatorio));
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            ("tiposDeDecisaoJulgados", CodigosDeValidacao.Obrigatorio),
+            (null, TipoBancaErrorCodes.NaoEncontrado));
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Marcas falsas e lista vazia informadas são aceitas e substituem o que estava gravado")]

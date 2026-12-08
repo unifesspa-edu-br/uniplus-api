@@ -89,8 +89,8 @@ public sealed class EditarRascunhoTermoConsentimentoCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Campo inválido no payload propaga o erro sem buscar o termo por Id — validação vence 404")]
-    public async Task Handle_CampoInvalido_RetornaErroSemBuscarPorId()
+    [Fact(DisplayName = "Texto inválido e termo inexistente são recusados juntos")]
+    public async Task Handle_CampoInvalidoETermoInexistente_AcumulaRecusas()
     {
         EditarRascunhoTermoConsentimentoCommand comando = new(
             Guid.CreateVersion7(), new string('A', 20_001), "Base legal");
@@ -100,7 +100,9 @@ public sealed class EditarRascunhoTermoConsentimentoCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TermoConsentimentoErrorCodes.TextoTamanho);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("textoRascunho", TermoConsentimentoErrorCodes.TextoTamanho), (null, TermoConsentimentoErrorCodes.NaoEncontrado));
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 }

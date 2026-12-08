@@ -7,11 +7,6 @@ using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 
-/// <summary>
-/// Handler do <see cref="EditarRascunhoTermoConsentimentoCommand"/>. Valida o
-/// payload (422, sem I/O) ANTES de buscar o termo por Id — validação sempre
-/// vence 404.
-/// </summary>
 public static class EditarRascunhoTermoConsentimentoCommandHandler
 {
     public static async Task<Result> Handle(
@@ -23,27 +18,28 @@ public static class EditarRascunhoTermoConsentimentoCommandHandler
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
+        Result conferenciaDaDeclaracao = TermoConsentimento.ValidarCamposDoPayload(command.TextoRascunho, command.BaseLegalRascunho);
 
-        Result conferenciaDaDeclaracao = TermoConsentimento.ValidarCamposDoPayload(
-            command.TextoRascunho, command.BaseLegalRascunho);
-
-        return conferenciaDaDeclaracao.IsFailure
-            ? Result.ValidationFailure(conferenciaDaDeclaracao.Errors)
-            : await EditarAsync(command, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task<Result> EditarAsync(
-        EditarRascunhoTermoConsentimentoCommand command,
-        ITermoConsentimentoRepository repository,
-        IUnitOfWork unitOfWork,
-        CancellationToken cancellationToken)
-    {
         TermoConsentimento? termo = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
         if (termo is null)
         {
-            return Result.Failure(new DomainError(
-                TermoConsentimentoErrorCodes.NaoEncontrado,
-                "Termo de consentimento não encontrado."));
+            return RecusasDoCadastro.RegistroNaoEncontrado(conferenciaDaDeclaracao.Errors, new DomainError(
+                TermoConsentimentoErrorCodes.NaoEncontrado, "Termo de consentimento não encontrado."));
+        }
+
+        return await EditarExistenteAsync(command, termo, conferenciaDaDeclaracao.Errors, unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result> EditarExistenteAsync(
+        EditarRascunhoTermoConsentimentoCommand command,
+        TermoConsentimento termo,
+        IReadOnlyList<FieldError> recusas,
+        IUnitOfWork unitOfWork,
+        CancellationToken cancellationToken)
+    {
+        if (recusas.Count > 0)
+        {
+            return Result.ValidationFailure(recusas);
         }
 
         Result editado = termo.EditarRascunho(command.TextoRascunho, command.BaseLegalRascunho);

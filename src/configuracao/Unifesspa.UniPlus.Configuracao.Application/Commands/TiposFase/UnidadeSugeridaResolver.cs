@@ -38,14 +38,14 @@ internal static class UnidadeSugeridaResolver
             .ConfigureAwait(false);
         if (unidade is null)
         {
-            return Result<UnidadeSugerida?>.ValidationFailure([UnidadeNaoEncontrada(id)]);
+            return Result<UnidadeSugerida?>.ValidationFailure([UnidadeNaoEncontrada()]);
         }
 
         return Result<UnidadeSugerida?>.Success(new UnidadeSugerida(unidade.Id, unidade.Sigla, unidade.Nome));
     }
 
-    private static FieldError UnidadeNaoEncontrada(Guid id) =>
+    private static FieldError UnidadeNaoEncontrada() =>
         new("unidadeSugeridaId", new DomainError(
             TipoFaseErrorCodes.UnidadeSugeridaNaoEncontrada,
-            $"Unidade sugerida {id} não encontrada ou não está mais viva."));
+            "Unidade sugerida não encontrada ou não está mais viva."));
 }
