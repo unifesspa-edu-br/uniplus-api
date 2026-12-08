@@ -64,19 +64,26 @@ public static class DefinirRegrasDerivacaoCommandHandler
     private static async Task<Result> DefinirNoProcesso(ProcessoSeletivo processo, IReadOnlyList<ConfiguracaoDerivacaoInput> entradas,
         ContextoDoCatalogo contexto, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        (List<DerivacaoNaPosicao> resolvidas, List<FieldError> recusas, List<string?> codigosAceitos) = ResolucaoDasDerivacoes.Resolver(processo, entradas, contexto);
-        recusas.AddRange(ConferenciaDeVinculoNovo.ConferirNosCampos(contexto.Dados, ReferenciasVivas.Vinculos(processo.Declaracao()),
-            [.. resolvidas.Select(static r => r.VinculosNoCampo())]));
-        recusas.AddRange(RegrasDaColeta.ConferirCodigosDasDerivacoes(processo.Declaracao(),
-            codigosAceitos, static i => $"[{i}].codigoDado").Errors);
+        List<ResolucaoDaDerivacao> resolvidas = ResolucaoDasDerivacoes.Resolver(processo, entradas, contexto);
+        List<FieldError> recusas = Recusas(processo, contexto, resolvidas);
         Result definido = recusas.Count > 0 ? Result.ValidationFailure(recusas)
-            : processo.DefinirRegrasDerivacao([.. resolvidas.Select(static r => r.Configuracao)]);
+            : processo.DefinirRegrasDerivacao([.. resolvidas.Select(static r => r.Configuracao).OfType<ConfiguracaoDerivacaoDado>()]);
         if (definido.IsSuccess)
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
         }
 
         return definido;
+    }
+
+    private static List<FieldError> Recusas(ProcessoSeletivo processo, ContextoDoCatalogo contexto, List<ResolucaoDaDerivacao> resolvidas)
+    {
+        List<FieldError> recusas = [.. ResolucaoDasDerivacoes.RecusasPorGrupo(resolvidas, static (erro, i) => erro.NoCaminhoDe($"configuracoes[{i}]"))];
+        recusas.AddRange(ConferenciaDeVinculoNovo.ConferirNosCampos(contexto.Dados, ReferenciasVivas.Vinculos(processo.Declaracao()),
+            [.. resolvidas.Select(static (r, i) => new VinculosDoCampo($"configuracoes[{i}]", r.Vinculos))]));
+        recusas.AddRange(RegrasDaColeta.ConferirCodigosDasDerivacoes(processo.Declaracao(),
+            [.. resolvidas.Select(static r => r.DadoAlvoAceito)], static i => $"[{i}].codigoDado").Errors);
+        return recusas;
     }
 }
 

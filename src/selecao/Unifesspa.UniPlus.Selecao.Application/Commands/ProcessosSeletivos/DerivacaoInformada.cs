@@ -56,7 +56,7 @@ internal sealed class DerivacaoInformada
         DadoCandidatoView? alvo = ConferirDadoAlvo(contexto.Dados, out List<FieldError> recusasDoAlvo);
         List<FieldError> semantica = [.. recusasDoAlvo, .. RecusasDoPredicadoDasRegras(contexto, universo)];
         return alvo is null
-            ? new(_recusasDeForma, semantica, [], null, null)
+            ? new(_recusasDeForma, semantica, [], null, null, Vinculos(null))
             : ResolverComDadoAlvo(_dadoAlvo!, alvo, semantica, contexto.DominiosDinamicos);
     }
 
@@ -66,13 +66,18 @@ internal sealed class DerivacaoInformada
         List<FieldError> coerencia = RecusasDeCoerencia(codigo, alvo, dominios);
         if (_recusasDeForma.Count > 0 || semantica.Count > 0 || coerencia.Count > 0)
         {
-            return new(_recusasDeForma, semantica, coerencia, null, codigo);
+            return new(_recusasDeForma, semantica, coerencia, null, codigo, Vinculos(codigo));
         }
 
         Result<ConfiguracaoDerivacaoDado> montada = Montar(codigo);
         return new(_recusasDeForma, semantica,
-            [.. montada.Errors.Select(static erro => erro.NoCaminhoDoItem("regras"))], montada.Value, codigo);
+            [.. montada.Errors.Select(static erro => erro.NoCaminhoDoItem("regras"))], montada.Value, codigo, Vinculos(codigo));
     }
+
+    private VinculosDeDados Vinculos(string? codigo) => VinculosDeDados.De(
+        codigo is null ? [] : [codigo],
+        _regras.SelectMany(static r => r.Comparacoes),
+        codigo is null ? [] : _regras.Where(static r => !string.IsNullOrWhiteSpace(r.Contribui)).Select(r => (codigo, r.Contribui!)));
 
     // O domínio do dado no catálogo decide a forma das regras, inclusive na fonte que o servidor não enumera: inferir
     // o booleano só das regras deixaria um categórico sem código virar booleano. Todo código contribuído pertence aos
@@ -183,4 +188,5 @@ internal sealed record ResolucaoDaDerivacao(
     IReadOnlyList<FieldError> RecusasDeSemantica,
     IReadOnlyList<FieldError> RecusasDeCoerencia,
     ConfiguracaoDerivacaoDado? Configuracao,
-    string? DadoAlvoAceito);
+    string? DadoAlvoAceito,
+    VinculosDeDados Vinculos);

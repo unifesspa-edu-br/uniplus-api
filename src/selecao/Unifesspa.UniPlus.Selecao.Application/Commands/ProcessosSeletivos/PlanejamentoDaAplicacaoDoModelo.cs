@@ -103,12 +103,26 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
         DerivacoesResolvidas resolvidas = derivacoes.Resolver(escolhidas.ACopiar, universo);
         TermosResolvidos termosResolvidos = SelecaoDosTermosDoModelo.Resolver(termos, contexto);
         List<FieldError> recusas = [.. escolhidas.Recusas];
-        if (semDistribuicaoDeVagas is not null) recusas.Add(semDistribuicaoDeVagas);
+        if (semDistribuicaoDeVagas is not null)
+        {
+            recusas.Add(semDistribuicaoDeVagas);
+        }
         recusas.AddRange(resolvidas.Recusas);
         recusas.AddRange(termosResolvidos.Recusas);
-        HashSet<string> dadosRecusados = new(escolhidas.CodigosRecusados.Concat(resolvidas.CodigosRecusados), StringComparer.Ordinal);
-        if (semDistribuicaoDeVagas is not null) dadosRecusados.UnionWith(contexto.DadosDeModalidadeSemConferenciaDeValor);
-        return new PartesResolvidas(resolvidas.Derivacoes, termosResolvidos.Termos, recusas, dadosRecusados);
+        HashSet<string> dadosRecusados = DadosRecusados(contexto, escolhidas, resolvidas, semDistribuicaoDeVagas);
+        return new PartesResolvidas(resolvidas.Derivacoes, termosResolvidos.Termos, recusas, dadosRecusados, resolvidas.Vinculos);
+    }
+
+    private static HashSet<string> DadosRecusados(ContextoDoCatalogo contexto, DerivacoesEscolhidas escolhidas,
+        DerivacoesResolvidas resolvidas, FieldError? semDistribuicaoDeVagas)
+    {
+        HashSet<string> recusados = new(escolhidas.CodigosRecusados.Concat(resolvidas.CodigosRecusados), StringComparer.Ordinal);
+        if (semDistribuicaoDeVagas is not null)
+        {
+            recusados.UnionWith(contexto.DadosDeModalidadeSemConferenciaDeValor);
+        }
+
+        return recusados;
     }
 
     private HashSet<string> DadosDisponiveisNaAplicacao(ContextoDoCatalogo contexto, HashSet<string> coletados, DerivacoesEscolhidas escolhidas) =>
@@ -121,19 +135,19 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
         ConferenciaDeVinculoNovo.Conferir(
             contexto.Dados,
             ReferenciasVivas.Vinculos(processo.Declaracao()),
-            VinculosDeDados.De(
-                formulario.Itens.Itens.Concat(formulario.Grupos.Grupos.SelectMany(static g => g.Subitens)).Select(static i => i.DadoCodigo)
-                    .Concat(copia.Derivacoes.Select(static d => d.CodigoDado)),
-                CondicoesDaCopia(formulario, copia),
-                copia.Derivacoes.SelectMany(static d => d.CodigosContribuidos)));
+            VinculosDeDados.Unir([
+                VinculosDeDados.De(
+                    formulario.Itens.Itens.Concat(formulario.Grupos.Grupos.SelectMany(static g => g.Subitens)).Select(static i => i.DadoCodigo),
+                    CondicoesDaCopia(formulario, copia)),
+                copia.Vinculos,
+            ]));
 
     private static IEnumerable<(string Dado, JsonElement Valor)> CondicoesDaCopia(FormularioSelecionado formulario, PartesResolvidas copia) =>
         formulario.Itens.Itens.SelectMany(static i => i.Condicoes)
             .Concat(formulario.Grupos.Grupos.SelectMany(static g => g.Condicoes))
             .Concat(formulario.Paginas.Montadas.SelectMany(static e => e.Condicoes))
             .Concat(copia.Termos.SelectMany(static t => t.Condicoes))
-            .Select(static c => (c.Dado, c.Valor))
-            .Concat(copia.Derivacoes.SelectMany(static d => d.Regras).SelectMany(static r => r.Condicoes).Select(static c => (c.Dado, c.Valor)));
+            .Select(static c => (c.Dado, c.Valor));
 
     private PlanoDaAplicacaoDoModelo NovoPlano(
         ConteudoDoModeloInput conteudo,
@@ -163,5 +177,5 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
     }
 
     private sealed record PartesResolvidas(
-        List<ConfiguracaoDerivacaoDado> Derivacoes, List<TermoExigidoFormulario> Termos, List<FieldError> Recusas, IReadOnlySet<string> DadosRecusados);
+        List<ConfiguracaoDerivacaoDado> Derivacoes, List<TermoExigidoFormulario> Termos, List<FieldError> Recusas, IReadOnlySet<string> DadosRecusados, VinculosDeDados Vinculos);
 }
