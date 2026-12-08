@@ -15,19 +15,13 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </summary>
 internal static class ResolucaoDasDerivacoes
 {
-    public static (List<DerivacaoNaPosicao> Resolvidas, List<FieldError> Recusas, List<string?> CodigosAceitos) Resolver(
+    public static List<ResolucaoDaDerivacao> Resolver(
         ProcessoSeletivo processo,
         IReadOnlyList<ConfiguracaoDerivacaoInput> entradas,
         ContextoDoCatalogo contexto)
     {
         IReadOnlySet<string> universo = DadosDisponiveis(processo, entradas);
-        List<ResolucaoDaDerivacao> resolucoes =
-            [.. entradas.Select(entrada => DerivacaoInformada.De(entrada).Resolver(contexto, universo))];
-        List<FieldError> recusas = [.. RecusasPorGrupo(resolucoes, static (erro, i) => erro.NoCaminhoDe($"configuracoes[{i}]"))];
-
-        return ([.. resolucoes.Select((r, i) => (Posicao: i, r.Configuracao))
-            .Where(static r => r.Configuracao is not null)
-            .Select(static r => new DerivacaoNaPosicao(r.Posicao, r.Configuracao!))], recusas, [.. resolucoes.Select(static r => r.DadoAlvoAceito)]);
+        return [.. entradas.Select(entrada => DerivacaoInformada.De(entrada).Resolver(contexto, universo))];
     }
 
     // Os dados disponíveis na configuração final: os coletados pelo processo, os derivados definidos neste mesmo
@@ -59,12 +53,4 @@ internal static class ResolucaoDasDerivacoes
         Func<ResolucaoDaDerivacao, IReadOnlyList<FieldError>> recusasDoGrupo,
         Func<FieldError, int, FieldError> naPosicao) =>
         resolucoes.SelectMany((resolucao, i) => recusasDoGrupo(resolucao).Select(erro => naPosicao(erro, i)));
-}
-
-internal sealed record DerivacaoNaPosicao(int Posicao, ConfiguracaoDerivacaoDado Configuracao)
-{
-    public VinculosDoCampo VinculosNoCampo() => new($"configuracoes[{Posicao}]",
-        VinculosDeDados.De([Configuracao.CodigoDado],
-            Configuracao.Regras.SelectMany(static r => r.Condicoes).Select(static c => (c.Dado, c.Valor)),
-            Configuracao.CodigosContribuidos));
 }

@@ -68,7 +68,8 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
             resolucoes, (erro, i) => erro with { Field = PosicaoNoModelo.Campo, Origem = aCopiar[i].CodigoDado })];
 
         return new DerivacoesResolvidas([.. resolucoes.Select(static r => r.Configuracao).OfType<ConfiguracaoDerivacaoDado>()], recusas,
-            [.. resolucoes.Select((r, i) => r.Configuracao is null ? aCopiar[i].CodigoDado : null).OfType<string>()]);
+            [.. resolucoes.Select((r, i) => r.Configuracao is null ? aCopiar[i].CodigoDado : null).OfType<string>()],
+            VinculosDeDados.Unir(resolucoes.Select(static r => r.Vinculos)));
     }
 
     private IEnumerable<Visita> Visitas(
@@ -204,4 +205,4 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
 internal sealed record DerivacoesEscolhidas(List<ConfiguracaoDerivacaoInput> ACopiar, List<FieldError> Recusas, List<string> CodigosRecusados);
 
 /// <summary>As derivações resolvidas contra o universo de dados e as recusas das que não resolvem.</summary>
-internal sealed record DerivacoesResolvidas(List<ConfiguracaoDerivacaoDado> Derivacoes, List<FieldError> Recusas, List<string> CodigosRecusados);
+internal sealed record DerivacoesResolvidas(List<ConfiguracaoDerivacaoDado> Derivacoes, List<FieldError> Recusas, List<string> CodigosRecusados, VinculosDeDados Vinculos);

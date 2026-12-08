@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
+using System.Text.Json;
+
 using Domain.Entities;
 
 using Kernel.Results;
@@ -58,6 +60,8 @@ internal sealed class RegraDeDerivacaoInformada
         _predicado is null
             ? []
             : [.. PredicadoDnfValidador.Validar(_predicado, vocabulario, universo, dominiosDinamicos).Errors.Select(NoPredicado)];
+
+    public IEnumerable<(string Dado, JsonElement Valor)> Comparacoes => _linhas.Select(static linha => (linha.Condicao.Dado, linha.Condicao.Valor));
 
     public string? Contribui => _entrada.Contribui?.Trim();
 
