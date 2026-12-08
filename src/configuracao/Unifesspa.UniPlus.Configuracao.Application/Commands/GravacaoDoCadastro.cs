@@ -5,13 +5,6 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 internal static class GravacaoDoCadastro
 {
-    public static async Task<Result> SalvarTraduzindoCorridaAsync(
-        IUnitOfWork unitOfWork, Func<Exception, DomainError?> traduzir, CancellationToken cancellationToken)
-    {
-        DomainError? recusa = await SalvarOuDevolverRecusaAsync(unitOfWork, traduzir, cancellationToken).ConfigureAwait(false);
-        return recusa is null ? Result.Success() : Result.Failure(recusa);
-    }
-
     public static async Task<Result> SalvarTraduzindoCorridaNoCampoAsync(
         IUnitOfWork unitOfWork, Func<Exception, FieldError?> traduzir, CancellationToken cancellationToken)
     {

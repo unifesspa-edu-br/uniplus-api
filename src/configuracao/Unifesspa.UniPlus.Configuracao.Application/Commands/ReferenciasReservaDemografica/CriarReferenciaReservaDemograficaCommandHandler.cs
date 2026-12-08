@@ -44,16 +44,16 @@ public static class CriarReferenciaReservaDemograficaCommandHandler
     {
         Result censo = await CensoUnicoDaReferencia
             .ConferirAsync(referencia.CensoReferencia, null, repository, cancellationToken).ConfigureAwait(false);
-        if (censo.Error is { } censoRecusado)
+        if (censo.IsFailure)
         {
-            return Result<Guid>.Failure(censoRecusado);
+            return Result<Guid>.ValidationFailure(censo.Errors);
         }
 
         await repository.AdicionarAsync(referencia, cancellationToken).ConfigureAwait(false);
         Result gravado = await CensoUnicoDaReferencia.GravarAsync(unitOfWork, cancellationToken).ConfigureAwait(false);
 
-        return gravado.Error is { } gravacaoRecusada
-            ? Result<Guid>.Failure(gravacaoRecusada)
+        return gravado.IsFailure
+            ? Result<Guid>.ValidationFailure(gravado.Errors)
             : Result<Guid>.Success(referencia.Id);
     }
 }

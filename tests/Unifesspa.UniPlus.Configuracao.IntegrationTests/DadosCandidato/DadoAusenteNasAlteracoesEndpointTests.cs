@@ -17,8 +17,8 @@ public sealed class DadoAusenteNasAlteracoesEndpointTests(ConfiguracaoEndpointFi
 
     [Fact]
     public async Task Definicao_DadoAusente_RetornaRecusaEInexistencia() =>
-        await ConferirRecusasAsync("/definicao", new { pontoResolucao = "INSCRICAO", classificacaoProtecao = "INVALIDO", finalidadeTratamento = "Finalidade", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" },
-            "classificacaoProtecao", "uniplus.configuracao.dado_candidato.classificacao_protecao_invalida");
+        await ConferirRecusasAsync("/definicao", new { pontoResolucao = "INSCRICAO", dominio = "INVALIDO", classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Finalidade", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" },
+            "dominio", "uniplus.configuracao.dado_candidato.dominio_invalido");
 
     [Fact]
     public async Task Correcao_DadoAusente_RetornaRecusaEInexistencia() =>

@@ -99,7 +99,7 @@ public sealed class GravacaoDoTipoDocumento(
             && UniqueConstraintViolation.IsCodigoConflict(constraint))
         {
             unitOfWork.DescartarAlteracoesNaoSalvas();
-            return Result.Failure(CodigoJaExiste());
+            return Result.ValidationFailure([new FieldError("codigo", CodigoJaExiste())]);
         }
     }
 

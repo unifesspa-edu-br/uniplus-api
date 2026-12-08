@@ -39,7 +39,7 @@ public sealed class RecusasDaAlteracaoDoDadoTests
     }
 
     [Fact]
-    public void RecusasDaDefinicao_SemDado_ConfereSomenteProtecao()
+    public void RecusasDaDefinicao_SemDado_ConfereVocabularioEProtecao()
     {
         DefinicaoDoDado definicao = Definicao(null, escopo: null) with
         {
@@ -47,6 +47,6 @@ public sealed class RecusasDaAlteracaoDoDadoTests
             ClassificacaoProtecao = CodigoInformado<ClassificacaoDeProtecao>.Ler("INVALIDO"),
         };
         DadoCandidato.RecusasDaDefinicaoQueNaoDependemDoDado(definicao).Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("classificacaoProtecao", DadoCandidatoErrorCodes.ClassificacaoProtecaoInvalida));
+            ("dominio", DadoCandidatoErrorCodes.DominioInvalido), ("classificacaoProtecao", DadoCandidatoErrorCodes.ClassificacaoProtecaoInvalida));
     }
 }

@@ -22,6 +22,24 @@ internal static class ConferenciaDaDefinicaoDoDado
     internal const int DescricaoMaxLength = 1000;
     internal const int BindingMaxLength = 200;
 
+    private const string MensagemDoDominioInvalido = "Domínio do dado fora do vocabulário fechado.";
+    private const string MensagemDaCardinalidadeInvalida = "Cardinalidade do dado fora do vocabulário fechado.";
+    private const string MensagemDaFonteInvalida = "Fonte dos valores do dado fora do vocabulário fechado.";
+    private const string MensagemDoFormatoInvalido = "Formato do dado fora do vocabulário fechado.";
+    private const string MensagemDoEscopoInvalido = "Escopo do dado fora do vocabulário fechado.";
+
+    // O token que o vocabulário não conhece é erro de vocabulário no campo, e não troca de definição travada.
+    internal static IEnumerable<FieldError> ForaDoVocabulario(DefinicaoDoDado definicao) => Presentes(
+        ForaDoVocabularioFechado(definicao.Dominio, "dominio", DadoCandidatoErrorCodes.DominioInvalido, MensagemDoDominioInvalido),
+        ForaDoVocabularioFechado(definicao.Cardinalidade, "cardinalidade", DadoCandidatoErrorCodes.CardinalidadeInvalida, MensagemDaCardinalidadeInvalida),
+        ForaDoVocabularioFechado(definicao.FonteValores, "fonteValores", DadoCandidatoErrorCodes.FonteValoresInvalida, MensagemDaFonteInvalida),
+        ForaDoVocabularioFechado(definicao.Formato, "formato", DadoCandidatoErrorCodes.FormatoInvalido, MensagemDoFormatoInvalido),
+        ForaDoVocabularioFechado(definicao.Escopo, "escopo", DadoCandidatoErrorCodes.EscopoInvalido, MensagemDoEscopoInvalido));
+
+    private static FieldError? ForaDoVocabularioFechado<T>(CodigoInformado<T> informado, string campo, string codigo, string mensagem)
+        where T : struct, Enum =>
+        informado.Desconhecido ? new FieldError(campo, new DomainError(codigo, mensagem)) : null;
+
     // Um dado derivado tem três mecanismos de produção de valor: computar de um atributo do
     // candidato (FAIXA_ETARIA, RENDA_PER_CAPITA), referenciar a regra de derivação congelada do
     // processo (MODALIDADE) ou receber o resultado da classificação (MODALIDADE_CONVOCACAO, o grupo
@@ -59,7 +77,7 @@ internal static class ConferenciaDaDefinicaoDoDado
     private static (string Codigo, string Mensagem)? RecusaDoDominio(CodigoInformado<TipoDoDado> tipo) => tipo switch
     {
         { Informado: false } => (DadoCandidatoErrorCodes.DominioObrigatorio, "Domínio do dado é obrigatório."),
-        { Desconhecido: true } => (DadoCandidatoErrorCodes.DominioInvalido, "Domínio do dado fora do vocabulário fechado."),
+        { Desconhecido: true } => (DadoCandidatoErrorCodes.DominioInvalido, MensagemDoDominioInvalido),
         _ => null,
     };
 
@@ -69,7 +87,7 @@ internal static class ConferenciaDaDefinicaoDoDado
         (string Codigo, string Mensagem)? recusa = (tipoConferido, quantidade) switch
         {
             (_, { Informado: false }) => (DadoCandidatoErrorCodes.CardinalidadeObrigatoria, "Cardinalidade do dado é obrigatória."),
-            (_, { Desconhecido: true }) => (DadoCandidatoErrorCodes.CardinalidadeInvalida, "Cardinalidade do dado fora do vocabulário fechado."),
+            (_, { Desconhecido: true }) => (DadoCandidatoErrorCodes.CardinalidadeInvalida, MensagemDaCardinalidadeInvalida),
             ({ } tipo, { Valor: QuantidadeDeValores.VariosValores }) when tipo != TipoDoDado.Opcao =>
                 (DadoCandidatoErrorCodes.VariosValoresForaDeOpcao, "Só dado de opção pode ter vários valores."),
             _ => null,
@@ -83,7 +101,7 @@ internal static class ConferenciaDaDefinicaoDoDado
         (string Codigo, string Mensagem)? recusa = (tipoConferido, fonteValores) switch
         {
             (_, { Desconhecido: true }) =>
-                (DadoCandidatoErrorCodes.FonteValoresInvalida, "Fonte dos valores do dado fora do vocabulário fechado."),
+                (DadoCandidatoErrorCodes.FonteValoresInvalida, MensagemDaFonteInvalida),
             (TipoDoDado.Opcao, { Informado: false }) =>
                 (DadoCandidatoErrorCodes.FonteValoresObrigatoria, "Dado categórico precisa declarar a fonte dos seus valores."),
             ({ } tipo, { Informado: true }) when tipo != TipoDoDado.Opcao =>
@@ -99,7 +117,7 @@ internal static class ConferenciaDaDefinicaoDoDado
         (string Codigo, string Mensagem)? recusa = (tipoConferido, formato) switch
         {
             (_, { Desconhecido: true }) =>
-                (DadoCandidatoErrorCodes.FormatoInvalido, "Formato do dado fora do vocabulário fechado."),
+                (DadoCandidatoErrorCodes.FormatoInvalido, MensagemDoFormatoInvalido),
             (TipoDoDado.Texto, { Informado: false }) =>
                 (DadoCandidatoErrorCodes.FormatoObrigatorio, "Dado de domínio texto precisa declarar o formato."),
             ({ } tipo, { Informado: true }) when tipo != TipoDoDado.Texto =>
@@ -125,7 +143,7 @@ internal static class ConferenciaDaDefinicaoDoDado
         (string Codigo, string Mensagem)? recusa = escopo switch
         {
             { Informado: false } => (DadoCandidatoErrorCodes.EscopoObrigatorio, "Escopo do dado é obrigatório."),
-            { Desconhecido: true } => (DadoCandidatoErrorCodes.EscopoInvalido, "Escopo do dado fora do vocabulário fechado."),
+            { Desconhecido: true } => (DadoCandidatoErrorCodes.EscopoInvalido, MensagemDoEscopoInvalido),
             _ => null,
         };
         RegistrarRecusa(erros, "escopo", recusa);

@@ -159,6 +159,21 @@ public sealed class CriarTipoDocumentoCommandHandlerTests
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
+    [Fact]
+    public async Task Handle_CorridaNoIndiceUnico_ApontaCodigo()
+    {
+        _repository.CodigoExisteEntreVivosAsync(Codigo("LAUDO_MEDICO"), null, Arg.Any<CancellationToken>()).Returns(false);
+        _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
+            .ThrowsAsync(new DbUpdateException(
+                "violação sintética de teste",
+                new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: RestricoesDoBanco.TipoDeDocumentoCodigoAtivos)));
+
+        Result<Guid> resultado = await CriarTipoDocumentoCommandHandler.Handle(ComandoValido(), _gravacao, CancellationToken.None);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("codigo", TipoDocumentoErrorCodes.CodigoJaExiste));
+        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+    }
+
     [Fact(DisplayName = "A violação de outro índice único não é traduzida: propaga sem descartar")]
     public async Task Handle_ViolacaoDeOutroIndice_Propaga()
     {

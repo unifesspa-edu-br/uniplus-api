@@ -11,8 +11,12 @@ using NSubstitute.ExceptionExtensions;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Application.Commands;
+using Unifesspa.UniPlus.Configuracao.Application.Commands.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
+using Unifesspa.UniPlus.Configuracao.Application.UnitTests.Cenarios;
+using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
+using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 
 using Condicao = Unifesspa.UniPlus.Configuracao.Application.Commands.CondicoesAtendimento.UniqueConstraintViolation;
@@ -44,4 +48,19 @@ public sealed class CorridaNosCadastrosTests
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal((campo, codigo));
         unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
+    [Fact]
+    public async Task AlterarDado_CorridaNoCodigoDoValor_RecusaNoCampo()
+    {
+        DadoCandidato dado = new CatalogoDeDadosBuilder().Construir().Dados.First();
+        IDadoCandidatoRepository repository = Substitute.For<IDadoCandidatoRepository>();
+        repository.ObterPorIdAsync(dado.Id, Arg.Any<CancellationToken>()).Returns(dado);
+        IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
+        var erro = new PostgresException("violação sintética", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation,
+            constraintName: RestricoesDoBanco.ValorDeDominioDoDadoCodigoUnico);
+        unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new DbUpdateException("erro", erro));
+        Result resultado = await MutacaoDoDado.AplicarAsync(dado.Id, [], _ => Result.Success(), repository, unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("codigo", DadoValorDominioErrorCodes.CodigoDuplicado));
+        unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+    }
+
 }

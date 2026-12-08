@@ -76,6 +76,23 @@ public sealed class AtualizarTipoDocumentoCommandHandlerTests
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
+    [Fact]
+    public async Task Handle_CorridaNoIndiceUnico_ApontaCodigo()
+    {
+        TipoDocumento existente = TipoExistente("CIN");
+        _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
+        _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
+            .ThrowsAsync(new DbUpdateException(
+                "violação sintética de teste",
+                new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: RestricoesDoBanco.TipoDeDocumentoCodigoAtivos)));
+
+        Result resultado = await AtualizarTipoDocumentoCommandHandler.Handle(
+            Comando(existente.Id), _gravacao, CancellationToken.None);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("codigo", TipoDocumentoErrorCodes.CodigoJaExiste));
+        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+    }
+
     [Fact(DisplayName = "Trocar para categoria ausente do cadastro é recusado sem persistir")]
     public async Task Handle_NovaCategoriaInexistente_Recusa()
     {
