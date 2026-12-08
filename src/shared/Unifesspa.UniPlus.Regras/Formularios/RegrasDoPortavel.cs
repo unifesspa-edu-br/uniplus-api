@@ -23,22 +23,19 @@ internal static class RegrasDoPortavel
         return EntradaDeRegras.Predicado(clausulas);
     }
 
-    /// <summary>
-    /// A obrigatoriedade lida; a condição recusada fica em <c>predicado</c> e impede a conferência da forma, que
-    /// depende dela.
-    /// </summary>
+    /// <summary>A obrigatoriedade lida e todas as recusas da condição e do tipo.</summary>
     internal static Result<Obrigatoriedade> Obrigatoriedade(ObrigatoriedadeInput? obrigatoriedade)
     {
-        RecusasDoElemento recusas = new();
-        PredicadoDnf? quando = recusas.Parte(Predicado(obrigatoriedade?.Predicado), "predicado");
+        PredicadoLido lido = EntradaDeRegras.LerPredicado(obrigatoriedade?.Predicado);
+        List<FieldError> recusas = [.. lido.Recusas.Select(e => e.NoCaminhoDoItem("predicado"))];
+        if (!EntradaDeRegras.ObrigatoriedadeTemFormaValida(obrigatoriedade?.Tipo, obrigatoriedade?.Predicado is not null))
+        {
+            recusas.Add(new FieldError(null, new DomainError(FormularioPortavelErrorCodes.ObrigatoriedadeInvalida,
+                "A obrigatoriedade é SEMPRE ou NUNCA sem predicado, ou QUANDO com ele.")));
+        }
 
-        return recusas.ConferidoPor(() => DaForma(obrigatoriedade?.Tipo, quando));
+        return recusas.Count > 0
+            ? Result<Obrigatoriedade>.ValidationFailure(recusas)
+            : Result<Obrigatoriedade>.Success(EntradaDeRegras.Obrigatoriedade(obrigatoriedade?.Tipo, Predicado(obrigatoriedade?.Predicado).Value)!);
     }
-
-    private static Result<Obrigatoriedade> DaForma(string? tipo, PredicadoDnf? quando) =>
-        EntradaDeRegras.Obrigatoriedade(tipo, quando) is { } valida
-            ? Result<Obrigatoriedade>.Success(valida)
-            : Result<Obrigatoriedade>.Failure(new DomainError(
-                FormularioPortavelErrorCodes.ObrigatoriedadeInvalida,
-                "A obrigatoriedade é SEMPRE ou NUNCA sem predicado, ou QUANDO com ele."));
 }

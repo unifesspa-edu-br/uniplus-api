@@ -71,20 +71,14 @@ internal sealed class RecusasDaLeituraDoModelo
     {
         int recusasAntes = Recusas.Count;
         PredicadoDnf? predicado = LerPredicado(predicadoDeEntrada, caminhoDoPredicado);
-        return RecusouDesde(recusasAntes) ? null : ObrigatoriedadeDoCodigo(codigo, predicado, caminhoDoCodigo);
-    }
-
-    private Obrigatoriedade? ObrigatoriedadeDoCodigo(string? codigo, PredicadoDnf? predicado, string caminho)
-    {
-        Obrigatoriedade? obrigatoriedade = EntradaDeRegras.Obrigatoriedade(codigo, predicado);
-        if (obrigatoriedade is null)
+        if (!EntradaDeRegras.ObrigatoriedadeTemFormaValida(codigo, EntradaDeRegras.PredicadoEnviado(predicadoDeEntrada)))
         {
-            Recusar(caminho, new DomainError(
+            Recusar(caminhoDoCodigo, new DomainError(
                 ModeloFormularioErrorCodes.ObrigatoriedadeInvalida,
                 "A obrigatoriedade é SEMPRE ou NUNCA, sem predicado, ou QUANDO, com predicado."));
         }
 
-        return obrigatoriedade;
+        return RecusouDesde(recusasAntes) ? null : EntradaDeRegras.Obrigatoriedade(codigo, predicado);
     }
 
     /// <summary>As recusas, uma por campo, dos textos da parte que o banco não grava, sem repetir o texto enviado.</summary>
