@@ -17,10 +17,12 @@ public static class AtualizarBaseLegalDoFadaCommandHandler
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
+        Result<CamposDaBaseLegalDoFada> validacao = BaseLegalDoFada.ValidarCampos(
+            command.TipoInstrumento, command.Identificacao, command.Descricao, CriarMunicipioDaBaseLegalDoFadaCommand.ParaABaseLegal(command.Municipios));
         BaseLegalDoFada? entity = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
 
         return entity is null
-            ? Result.Failure(RecusasDaBaseLegalDoFada.NaoEncontrada())
+            ? Result.ValidationFailure([.. validacao.Errors, new FieldError(null, RecusasDaBaseLegalDoFada.NaoEncontrada())])
             : await AtualizarAsync(entity, command, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 

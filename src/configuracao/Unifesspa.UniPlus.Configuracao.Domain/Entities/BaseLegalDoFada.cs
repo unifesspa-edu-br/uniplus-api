@@ -45,7 +45,7 @@ public sealed class BaseLegalDoFada : SoftDeletableEntity, IAuditableEntity
 
     private BaseLegalDoFada() { }
 
-    private static Result<CamposDaBaseLegalDoFada> ValidarCampos(
+    public static Result<CamposDaBaseLegalDoFada> ValidarCampos(
         string? tipoInstrumentoCodigo, string? identificacao, string? descricao,
         IEnumerable<(string? CodigoIbge, string? Nome, string? Uf)>? municipios)
     {

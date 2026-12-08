@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 public sealed record DeclaracaoDoModeloDeDocumento(string? Nome, string? Descricao, Guid? TipoDeDocumentoId)
 {
-    internal IReadOnlyList<FieldError> Recusas()
+    public IReadOnlyList<FieldError> Recusas()
     {
         List<FieldError> erros = [];
         ConferirNome(erros);

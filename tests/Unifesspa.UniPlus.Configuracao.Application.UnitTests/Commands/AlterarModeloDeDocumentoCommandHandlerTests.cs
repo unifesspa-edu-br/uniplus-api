@@ -33,17 +33,30 @@ public sealed class AlterarModeloDeDocumentoCommandHandlerTests
     [Fact]
     public async Task Handle_ModeloInexistente_RetornaNaoEncontrado()
     {
+        _repository.TipoDeDocumentoExisteAsync(_tipo, Arg.Any<CancellationToken>()).Returns(true);
         Result resultado = await Executar(new(Guid.NewGuid(), "Nome", null, _tipo));
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.NaoEncontrado);
     }
 
     [Fact]
-    public async Task Handle_TipoInexistente_DescartaAlteracoes()
+    public async Task Handle_InexistenteEPedidoInvalido_AcumulaRecusas()
+    {
+        Result resultado = await Executar(new(Guid.NewGuid(), null, new string('x', 1001), Guid.NewGuid()));
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", ModeloDeDocumentoDoCadastroErrorCodes.NomeObrigatorio),
+            ("descricao", ModeloDeDocumentoDoCadastroErrorCodes.DescricaoTamanho),
+            ("tipoDeDocumentoId", ModeloDeDocumentoDoCadastroErrorCodes.TipoDocumentoInexistente),
+            (null, ModeloDeDocumentoDoCadastroErrorCodes.NaoEncontrado));
+    }
+
+    [Fact]
+    public async Task Handle_TipoInexistente_NaoAltera()
     {
         ModeloDeDocumento modelo = Preparar();
         Result resultado = await Executar(new(modelo.Id, "Novo", null, Guid.NewGuid()));
         resultado.Error!.Code.Should().Be(ModeloDeDocumentoDoCadastroErrorCodes.TipoDocumentoInexistente);
-        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+        modelo.Nome.Should().Be("Modelo");
+        _unitOfWork.DidNotReceive().DescartarAlteracoesNaoSalvas();
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -65,10 +78,13 @@ public sealed class AlterarModeloDeDocumentoCommandHandlerTests
         modelo.EnviarParaVerificacao(arquivo, "etag");
         modelo.RegistrarResultadoDaVerificacao(arquivo.Id, 1, new string('a', 64), TimeProvider.System.GetUtcNow(), arquivo.ChaveDefinitivaPrevista);
         modelo.Ativar(TimeProvider.System);
-        Result resultado = await Executar(new(modelo.Id, null, new string('x', 1001), Guid.NewGuid()));
-        resultado.Errors.Select(e => e.Error.Code).Should().BeEquivalentTo(
-            ModeloDeDocumentoDoCadastroErrorCodes.NomeObrigatorio, ModeloDeDocumentoDoCadastroErrorCodes.DescricaoTamanho,
-            ModeloDeDocumentoDoCadastroErrorCodes.TipoDeModeloAtivoNaoMuda);
+        Guid tipo = Guid.NewGuid();
+        Result resultado = await Executar(new(modelo.Id, null, new string('x', 1001), tipo));
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", ModeloDeDocumentoDoCadastroErrorCodes.NomeObrigatorio),
+            ("descricao", ModeloDeDocumentoDoCadastroErrorCodes.DescricaoTamanho),
+            ("tipoDeDocumentoId", ModeloDeDocumentoDoCadastroErrorCodes.TipoDocumentoInexistente),
+            ("tipoDeDocumentoId", ModeloDeDocumentoDoCadastroErrorCodes.TipoDeModeloAtivoNaoMuda));
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
