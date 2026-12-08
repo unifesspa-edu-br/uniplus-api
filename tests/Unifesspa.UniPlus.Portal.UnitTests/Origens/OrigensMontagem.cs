@@ -15,7 +15,7 @@ internal static class OrigensMontagem
     public const string EnderecoSelecao = "http://selecao.origem.test";
     public const string EnderecoPublicacoes = "http://publicacoes.origem.test";
 
-    public static ServiceProvider Montar(RedeSimulada rede, IDictionary<string, string?>? ajustes = null)
+    public static ServiceProvider Montar(HttpMessageHandler rede, IDictionary<string, string?>? ajustes = null)
     {
         IConfiguration configuracao = new ConfigurationBuilder().AddInMemoryCollection(Valores(ajustes)).Build();
 
@@ -28,7 +28,7 @@ internal static class OrigensMontagem
         return servicos.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 
-    private static void UsarSomenteARede(ServiceCollection servicos, RedeSimulada rede) =>
+    private static void UsarSomenteARede(ServiceCollection servicos, HttpMessageHandler rede) =>
         servicos.ConfigureAll<HttpClientFactoryOptions>(opcoes =>
             opcoes.HttpMessageHandlerBuilderActions.Add(construtor => construtor.PrimaryHandler = rede));
 
