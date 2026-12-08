@@ -16,7 +16,7 @@ internal static class VinculosDasPartesNaoLidas
         return VinculosDeDados.Unir(
         [
             VinculosDeDados.De(
-                conteudo.PartesNaoLidas.Campos.Select(static c => c.DadoCodigo).Concat(conteudo.PartesNaoLidas.DadosPorOpcaoDeDocumentos), []),
+                conteudo.PartesNaoLidas.Campos.Select(static c => c.DadoCodigo).OfType<string>().Concat(conteudo.PartesNaoLidas.DadosPorOpcaoDeDocumentos), []),
             .. conteudo.Grupos.CamposDeGruposNaoLidos.Select(static c => c.Campo.Vinculos()),
             .. conteudo.Documentos.DocumentosDeGruposNaoLidos.Select(static d => d.Documento.Vinculos()),
         ]);

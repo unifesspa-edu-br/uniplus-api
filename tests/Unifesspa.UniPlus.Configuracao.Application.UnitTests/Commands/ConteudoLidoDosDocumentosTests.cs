@@ -94,7 +94,8 @@ public sealed class ConteudoLidoDosDocumentosTests
 
         IReadOnlyList<string> campos = CamposRecusadosDoItemCom(opcoes);
 
-        campos.Should().Equal("itens[0].regras.restricoes[0].entradas[0]", "itens[0].regras.restricoes[0].entradas[1].quando[0][0].operador");
+        campos.Should().Equal("itens[0].regras.restricoes[0].entradas[0]", "itens[0].regras.restricoes[0].entradas[1].quando[0][0].operador",
+            "itens[0].regras.restricoes[0]");
     }
 
     [Fact(DisplayName = "A faixa de data com os dois limites inválidos recusa os dois, o mínimo antes do máximo")]
