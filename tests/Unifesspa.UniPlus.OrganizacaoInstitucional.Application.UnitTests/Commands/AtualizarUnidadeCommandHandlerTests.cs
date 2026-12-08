@@ -35,14 +35,15 @@ public sealed class AtualizarUnidadeCommandHandlerTests
         _cadastro.Cache.ReceivedCalls().Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Payload inválido devolve o erro sem buscar a Unidade")]
-    public async Task PayloadInvalido_NaoBusca()
+    [Fact(DisplayName = "Payload inválido e unidade inexistente acumulam recusas")]
+    public async Task PayloadInvalido_AcumulaInexistencia()
     {
         Result resultado = await AtualizarAsync(
             CadastroDeUnidadeSimulado.AtualizacaoSemMudancaDeIdentificador(Guid.NewGuid()) with { Sigla = "" });
 
         resultado.Error!.Code.Should().Be(UnidadeErrorCodes.SiglaObrigatoria);
-        _cadastro.Unidades.ReceivedCalls().Should().BeEmpty();
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("sigla", UnidadeErrorCodes.SiglaObrigatoria), (null, UnidadeErrorCodes.NaoEncontrada));
     }
 
     [Fact(DisplayName = "Conferência aceita grava e invalida o cache")]

@@ -133,8 +133,7 @@ public sealed class Unidade : SoftDeletableEntity, IAuditableEntity
     /// <summary>
     /// Valida todos os campos da Unidade, acumulando cada violação em vez de retornar na
     /// primeira (ADR-0125): o array <c>errors[]</c> do contrato público (ADR-0023) leva todas
-    /// de uma vez. Público para os handlers validarem o payload inteiro antes de qualquer I/O,
-    /// porque validação sempre vence 404 e as checagens de unicidade.
+    /// de uma vez, para uso na criação e atualização.
     /// </summary>
     public static Result ValidarCampos(
         string? nome,

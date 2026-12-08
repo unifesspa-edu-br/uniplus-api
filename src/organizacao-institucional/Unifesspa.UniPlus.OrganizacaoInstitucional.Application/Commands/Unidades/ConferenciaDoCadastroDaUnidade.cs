@@ -8,13 +8,7 @@ using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Interfaces;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
-/// <summary>
-/// As conferências que antecedem a gravação da Unidade, na ordem em que recusam: o payload inteiro
-/// (validação sempre vence I/O e 404), depois o que depende do repositório. Slug, sigla e código são únicos
-/// entre as Unidades vivas, conferidos nesta ordem; na atualização, só o identificador cujo valor muda. O
-/// superior não pode ser a própria Unidade, deve existir e, na atualização, não pode ser descendente da
-/// Unidade editada (formaria ciclo na hierarquia); na criação, só a existência é conferida.
-/// </summary>
+/// <summary>Confere os campos, identificadores e a hierarquia antes da gravação.</summary>
 public sealed class ConferenciaDoCadastroDaUnidade
 {
     private const int LimiteDeProcessos = 5;
@@ -37,31 +31,21 @@ public sealed class ConferenciaDoCadastroDaUnidade
     internal async Task<Result<Unidade>> ConferirNovaAsync(CriarUnidadeCommand command, CancellationToken cancellationToken)
     {
         Result validacao = ValidarPayloadDaCriacao(command);
-        if (validacao.IsFailure)
-        {
-            return Result<Unidade>.ValidationFailure(validacao.Errors);
-        }
-
-        DomainError? recusa = await RecusaDosConflitosAsync(
-            command.Identificadores(), null, command.UnidadeSuperiorId, cancellationToken).ConfigureAwait(false);
-        return recusa is null ? NovaUnidade(command) : Result<Unidade>.Failure(recusa);
+        List<FieldError> recusas = [.. validacao.Errors];
+        await ConferirConflitosAsync(command.Identificadores(), null, command.UnidadeSuperiorId, recusas, cancellationToken).ConfigureAwait(false);
+        return recusas.Count == 0 ? NovaUnidade(command) : Result<Unidade>.ValidationFailure(recusas);
     }
 
     internal async Task<Result<Unidade>> ConferirAtualizacaoAsync(
         AtualizarUnidadeCommand command, CancellationToken cancellationToken)
     {
-        Result payload = ValidarPayloadDaAtualizacao(command);
-        if (payload.IsFailure)
-        {
-            return Result<Unidade>.ValidationFailure(payload.Errors);
-        }
-
         Unidade? unidade = await _unidades.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
-        DomainError? recusa = unidade is null
-            ? UnidadeHandlerErros.NaoEncontrada()
-            : await RecusaDosConflitosAsync(
-                command.Identificadores(), unidade, command.UnidadeSuperiorId, cancellationToken).ConfigureAwait(false);
-        return recusa is null ? Result<Unidade>.Success(unidade!) : Result<Unidade>.Failure(recusa);
+        List<FieldError> recusas = [.. ValidarPayloadDaAtualizacao(command, unidade).Errors];
+        Adicionar(recusas, "unidadeSuperiorId", await RecusaDoSuperiorAsync(command.UnidadeSuperiorId, unidade?.Id, cancellationToken).ConfigureAwait(false));
+        if (unidade is not null)
+            await ConferirIdentificadoresAsync(command.Identificadores(), unidade, recusas, cancellationToken).ConfigureAwait(false);
+        if (unidade is null) recusas.Add(new FieldError(null, UnidadeHandlerErros.NaoEncontrada()));
+        return recusas.Count == 0 ? Result<Unidade>.Success(unidade!) : Result<Unidade>.ValidationFailure(recusas);
     }
 
     internal async Task<Result<Unidade>> ConferirRemocaoAsync(Guid unidadeId, CancellationToken cancellationToken)
@@ -81,16 +65,14 @@ public sealed class ConferenciaDoCadastroDaUnidade
             command.Vigencia(),
             command.UnidadeAcademica);
 
-    // A coerência entre VigenciaFim e VigenciaInicio exige o valor persistido, então
-    // roda de novo dentro de Unidade.Atualizar, depois de buscar a Unidade.
-    private static Result ValidarPayloadDaAtualizacao(AtualizarUnidadeCommand command)
+    private static Result ValidarPayloadDaAtualizacao(AtualizarUnidadeCommand command, Unidade? unidade)
     {
         Result campos = Unidade.ValidarCampos(
             command.Nome,
             command.Identificadores(),
             command.Cidade(),
             TipoDaUnidadeDaEntrada.Ler(command.Tipo),
-            new VigenciaDaUnidade(DateOnly.MinValue, null),
+            new VigenciaDaUnidade(unidade?.VigenciaInicio ?? DateOnly.MinValue, unidade is null ? null : command.VigenciaFim),
             command.UnidadeAcademica);
         Result motivo = UnidadeIdentificadorHistorico.ValidarMotivoMudanca(command.MotivoMudancaIdentificador);
 
@@ -109,39 +91,58 @@ public sealed class ConferenciaDoCadastroDaUnidade
             CatalogoDe<TipoUnidade>.Obter(command.Tipo!),
             command.UnidadeAcademica);
 
-    private async Task<DomainError?> RecusaDosConflitosAsync(
-        IdentificadoresDaUnidade novos, Unidade? atual, Guid? superiorId, CancellationToken cancellationToken) =>
-        await RecusaDosIdentificadoresAsync(novos, atual, cancellationToken).ConfigureAwait(false)
-        ?? await RecusaDoSuperiorAsync(superiorId, atual?.Id, cancellationToken).ConfigureAwait(false);
+    private async Task ConferirConflitosAsync(
+        IdentificadoresDaUnidade novos, Unidade? atual, Guid? superiorId, List<FieldError> recusas, CancellationToken cancellationToken)
+    {
+        Adicionar(recusas, "unidadeSuperiorId", await RecusaDoSuperiorAsync(superiorId, atual?.Id, cancellationToken).ConfigureAwait(false));
+        await ConferirIdentificadoresAsync(novos, atual, recusas, cancellationToken).ConfigureAwait(false);
+    }
 
-    private async Task<DomainError?> RecusaDosIdentificadoresAsync(
-        IdentificadoresDaUnidade novos, Unidade? atual, CancellationToken cancellationToken) =>
-        await RecusaDoSlugAsync(novos, atual, cancellationToken).ConfigureAwait(false)
-        ?? await RecusaDaSiglaAsync(novos, atual, cancellationToken).ConfigureAwait(false)
-        ?? await RecusaDoCodigoAsync(novos, atual, cancellationToken).ConfigureAwait(false);
+    private async Task ConferirIdentificadoresAsync(
+        IdentificadoresDaUnidade novos, Unidade? atual, List<FieldError> recusas, CancellationToken cancellationToken)
+    {
+        if (CampoAceito(recusas, "slug"))
+            AdicionarIdentificador(recusas, await RecusaDoSlugAsync(novos, atual, cancellationToken).ConfigureAwait(false));
+        if (CampoAceito(recusas, "sigla"))
+            AdicionarIdentificador(recusas, await RecusaDaSiglaAsync(novos, atual, cancellationToken).ConfigureAwait(false));
+        if (CampoAceito(recusas, "codigo"))
+            AdicionarIdentificador(recusas, await RecusaDoCodigoAsync(novos, atual, cancellationToken).ConfigureAwait(false));
+    }
 
-    private async Task<DomainError?> RecusaDoSlugAsync(
+    private static void AdicionarIdentificador(List<FieldError> recusas, FieldError? recusa)
+    {
+        if (recusa is not null) recusas.Add(recusa);
+    }
+
+    private static bool CampoAceito(List<FieldError> recusas, string campo) => recusas.All(e => e.Field != campo);
+
+    private static void Adicionar(List<FieldError> recusas, string campo, DomainError? recusa)
+    {
+        if (recusa is not null) recusas.Add(new FieldError(campo, recusa));
+    }
+
+    private async Task<FieldError?> RecusaDoSlugAsync(
         IdentificadoresDaUnidade novos, Unidade? atual, CancellationToken cancellationToken)
     {
         Slug slug = Slug.From(novos.Slug).Value!;
         bool mudou = atual is null || !string.Equals(slug.Valor, atual.Slug.Valor, StringComparison.OrdinalIgnoreCase);
 
         return mudou && await _unidades.SlugExisteEntreVivosAsync(slug, atual?.Id, cancellationToken).ConfigureAwait(false)
-            ? UnidadeHandlerErros.SlugJaExiste(slug)
+            ? UnidadeHandlerErros.SlugJaExiste()
             : null;
     }
 
-    private async Task<DomainError?> RecusaDaSiglaAsync(
+    private async Task<FieldError?> RecusaDaSiglaAsync(
         IdentificadoresDaUnidade novos, Unidade? atual, CancellationToken cancellationToken)
     {
         bool mudou = atual is null || !string.Equals(novos.Sigla, atual.Sigla, StringComparison.OrdinalIgnoreCase);
 
         return mudou && await _unidades.SiglaExisteEntreVivosAsync(novos.Sigla!, atual?.Id, cancellationToken).ConfigureAwait(false)
-            ? UnidadeHandlerErros.SiglaJaExiste(novos.Sigla)
+            ? UnidadeHandlerErros.SiglaJaExiste()
             : null;
     }
 
-    private async Task<DomainError?> RecusaDoCodigoAsync(
+    private async Task<FieldError?> RecusaDoCodigoAsync(
         IdentificadoresDaUnidade novos, Unidade? atual, CancellationToken cancellationToken)
     {
         // Código é case-sensitive (o agregado preserva a caixa e o índice único também):
@@ -149,7 +150,7 @@ public sealed class ConferenciaDoCadastroDaUnidade
         bool mudou = atual is null || !string.Equals(novos.Codigo!.Trim(), atual.Codigo, StringComparison.Ordinal);
 
         return mudou && await _unidades.CodigoExisteEntreVivosAsync(novos.Codigo!, atual?.Id, cancellationToken).ConfigureAwait(false)
-            ? UnidadeHandlerErros.CodigoJaExiste(novos.Codigo)
+            ? UnidadeHandlerErros.CodigoJaExiste()
             : null;
     }
 

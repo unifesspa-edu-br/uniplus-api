@@ -95,21 +95,20 @@ public sealed class OrdemDasRecusasDaInstituicaoTests
             ("cnpj", InstituicaoErrorCodes.CampoOpcionalTamanho));
     }
 
-    [Fact(DisplayName = "Na atualização, tudo inválido recusa na mesma ordem, antes de buscar a Instituição")]
-    public async Task Atualizar_TudoInvalido_RecusaNaOrdemDoContratoSemBuscar()
+    [Fact(DisplayName = "Na atualização, tudo inválido recusa na mesma ordem com o aviso por último")]
+    public async Task Atualizar_TudoInvalido_RecusaNaOrdemDoContrato()
     {
         Result resultado = await AtualizarInstituicaoCommandHandler.Handle(
             new AtualizarInstituicaoCommand(
                 Guid.CreateVersion7(), null, " ", null, "", null,
                 AcimaDeQualquerLimite, AcimaDeQualquerLimite, AcimaDeQualquerLimite, AcimaDeQualquerLimite, AcimaDeQualquerLimite,
                 AcimaDeQualquerLimite, AcimaDeQualquerLimite, AcimaDeQualquerLimite, AcimaDeQualquerLimite,
-                EnderecoEmMaraba(cep: "123"), "1504208", null, "SP", null),
+                EnderecoEmMaraba(cep: "123"), "1504208", null, "SP", Guid.NewGuid()),
             new ConferenciaDoCadastroDaInstituicao(_repositorio, Substitute.For<IUnidadeRepository>()),
             new GravacaoDaInstituicao(_repositorio, Substitute.For<IUnitOfWork>(), Substitute.For<IInstituicaoCacheInvalidator>()),
             TimeProvider.System, CancellationToken.None);
 
-        Recusas(resultado.Errors).Should().Equal(RecusasDeTudoInvalido);
-        await _repositorio.DidNotReceiveWithAnyArgs().ObterPorIdAsync(default, default);
+        Recusas(resultado.Errors).Should().Equal([.. RecusasDeTudoInvalido, ("unidadeRaizId", InstituicaoErrorCodes.UnidadeRaizNaoEncontrada), (null, InstituicaoErrorCodes.NaoEncontrada)]);
     }
 
     private Task<Result<Guid>> CriarAsync(CriarInstituicaoCommand command) =>

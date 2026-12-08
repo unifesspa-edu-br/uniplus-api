@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.OrganizacaoInstitucional.Application.Commands.Unidad
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Errors;
-using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.ValueObjects;
 
 /// <summary>As recusas que os handlers da Unidade devolvem por regra de negócio.</summary>
 internal static class UnidadeHandlerErros
@@ -10,14 +9,14 @@ internal static class UnidadeHandlerErros
     internal static DomainError NaoEncontrada() =>
         new(UnidadeErrorCodes.NaoEncontrada, "Unidade não encontrada.");
 
-    internal static DomainError SlugJaExiste(Slug slug) =>
-        new(UnidadeErrorCodes.SlugJaExiste, $"Já existe uma Unidade viva com o slug '{slug}'.");
+    internal static FieldError SlugJaExiste() =>
+        new("slug", new DomainError(UnidadeErrorCodes.SlugJaExiste, "Já existe uma Unidade viva com este slug."));
 
-    internal static DomainError SiglaJaExiste(string? sigla) =>
-        new(UnidadeErrorCodes.SiglaJaExiste, $"Já existe uma Unidade viva com a sigla '{sigla}'.");
+    internal static FieldError SiglaJaExiste() =>
+        new("sigla", new DomainError(UnidadeErrorCodes.SiglaJaExiste, "Já existe uma Unidade viva com esta sigla."));
 
-    internal static DomainError CodigoJaExiste(string? codigo) =>
-        new(UnidadeErrorCodes.CodigoJaExiste, $"Já existe uma Unidade viva com o código '{codigo}'.");
+    internal static FieldError CodigoJaExiste() =>
+        new("codigo", new DomainError(UnidadeErrorCodes.CodigoJaExiste, "Já existe uma Unidade viva com este código."));
 
     internal static DomainError SuperiorNaoEncontrado() =>
         new(UnidadeErrorCodes.SuperiorNaoEncontrado, "A Unidade superior informada não foi encontrada.");

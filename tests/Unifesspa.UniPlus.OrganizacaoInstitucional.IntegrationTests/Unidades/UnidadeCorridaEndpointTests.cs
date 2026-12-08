@@ -70,8 +70,8 @@ public sealed class UnidadeCorridaEndpointTests
         int consultasDaPrimeira = consultas.Total;
         RespostaDoConflito reenvio = await EnviarAsync(client, metodo, recurso, corpo, chave);
 
-        primeiro.Should().Be(new RespostaDoConflito(HttpStatusCode.Conflict, CodigoDoSlugEmUso, Reproduzida: false));
-        reenvio.Should().Be(new RespostaDoConflito(HttpStatusCode.Conflict, CodigoDoSlugEmUso, Reproduzida: false));
+        primeiro.Should().Be(new RespostaDoConflito(HttpStatusCode.Conflict, CodigoDoSlugEmUso, "slug", Reproduzida: false));
+        reenvio.Should().Be(new RespostaDoConflito(HttpStatusCode.Conflict, CodigoDoSlugEmUso, "slug", Reproduzida: false));
         consultasDaPrimeira.Should().BeGreaterThan(0, "a conferência obsoleta precisa ter sido a consultada pelo handler");
         consultas.Total.Should().BeGreaterThan(consultasDaPrimeira, "o reenvio é executado de novo, não reproduzido");
     }
@@ -151,8 +151,9 @@ public sealed class UnidadeCorridaEndpointTests
         using HttpResponseMessage resposta = await client.SendAsync(request);
         using JsonDocument documento = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
         string codigo = documento.RootElement.TryGetProperty("code", out JsonElement valor) ? valor.GetString() ?? string.Empty : string.Empty;
-        return new RespostaDoConflito(resposta.StatusCode, codigo, resposta.Headers.Contains("Idempotency-Replayed"));
+        string? campo = documento.RootElement.GetProperty("errors")[0].GetProperty("field").GetString();
+        return new RespostaDoConflito(resposta.StatusCode, codigo, campo, resposta.Headers.Contains("Idempotency-Replayed"));
     }
 
-    private sealed record RespostaDoConflito(HttpStatusCode Status, string Codigo, bool Reproduzida);
+    private sealed record RespostaDoConflito(HttpStatusCode Status, string Codigo, string? Campo, bool Reproduzida);
 }

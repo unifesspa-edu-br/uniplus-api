@@ -85,18 +85,18 @@ public sealed class GravacaoDaUnidadeTests
     }
 
     [Theory(DisplayName = "Corrida no índice único na criação vira a recusa do identificador, descarta o rastreamento e não invalida o cache")]
-    [InlineData(RestricoesDoBanco.UnidadeSlugVivo, UnidadeErrorCodes.SlugJaExiste, "'ceps'")]
-    [InlineData(RestricoesDoBanco.UnidadeSiglaAtivos, UnidadeErrorCodes.SiglaJaExiste, "'CEPS'")]
-    [InlineData(RestricoesDoBanco.UnidadeCodigoAtivos, UnidadeErrorCodes.CodigoJaExiste, "'0001'")]
+    [InlineData(RestricoesDoBanco.UnidadeSlugVivo, UnidadeErrorCodes.SlugJaExiste, "slug", "'ceps'")]
+    [InlineData(RestricoesDoBanco.UnidadeSiglaAtivos, UnidadeErrorCodes.SiglaJaExiste, "sigla", "'CEPS'")]
+    [InlineData(RestricoesDoBanco.UnidadeCodigoAtivos, UnidadeErrorCodes.CodigoJaExiste, "codigo", "'0001'")]
     public async Task GravarNova_ConflitoDoIndiceDoIdentificador_DevolveARecusaDescartandoSemInvalidarCache(
-        string restricao, string codigoEsperado, string valorCitado)
+        string restricao, string codigoEsperado, string campo, string valorCitado)
     {
         GravacaoRecusadaPelaRestricao(restricao);
 
         Result<Guid> resultado = await GravarNovaAsync();
 
-        resultado.Error!.Code.Should().Be(codigoEsperado);
-        resultado.Error.Message.Should().Contain(valorCitado);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal((campo, codigoEsperado));
+        resultado.Error!.Message.Should().NotContain(valorCitado);
         await ConferirQueDescartouSemInvalidarOCacheAsync();
     }
 
@@ -173,18 +173,18 @@ public sealed class GravacaoDaUnidadeTests
     }
 
     [Theory(DisplayName = "Corrida no índice único na atualização vira a recusa do identificador, descarta o rastreamento e não invalida o cache")]
-    [InlineData(RestricoesDoBanco.UnidadeSlugVivo, UnidadeErrorCodes.SlugJaExiste, "'ceps'")]
-    [InlineData(RestricoesDoBanco.UnidadeSiglaAtivos, UnidadeErrorCodes.SiglaJaExiste, "'CEPS'")]
-    [InlineData(RestricoesDoBanco.UnidadeCodigoAtivos, UnidadeErrorCodes.CodigoJaExiste, "'0001'")]
+    [InlineData(RestricoesDoBanco.UnidadeSlugVivo, UnidadeErrorCodes.SlugJaExiste, "slug", "'ceps'")]
+    [InlineData(RestricoesDoBanco.UnidadeSiglaAtivos, UnidadeErrorCodes.SiglaJaExiste, "sigla", "'CEPS'")]
+    [InlineData(RestricoesDoBanco.UnidadeCodigoAtivos, UnidadeErrorCodes.CodigoJaExiste, "codigo", "'0001'")]
     public async Task GravarAtualizacao_ConflitoDoIndiceDoIdentificador_DevolveARecusaDescartandoSemInvalidarCache(
-        string restricao, string codigoEsperado, string valorCitado)
+        string restricao, string codigoEsperado, string campo, string valorCitado)
     {
         GravacaoRecusadaPelaRestricao(restricao);
 
         Result resultado = await GravarAtualizacaoAsync();
 
-        resultado.Error!.Code.Should().Be(codigoEsperado);
-        resultado.Error.Message.Should().Contain(valorCitado);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal((campo, codigoEsperado));
+        resultado.Error!.Message.Should().NotContain(valorCitado);
         await ConferirQueDescartouSemInvalidarOCacheAsync();
     }
 

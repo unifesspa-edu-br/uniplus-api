@@ -19,32 +19,28 @@ public sealed class ConferenciaDaNovaUnidadeTests
     private Task<Result<Unidade>> ConferirAsync(CriarUnidadeCommand command) =>
         _cadastro.Conferencia.ConferirNovaAsync(command, CancellationToken.None);
 
-    [Fact(DisplayName = "Payload com nome ausente e slug inválido acumula os dois erros sem consultar o repositório")]
-    public async Task PayloadInvalido_AcumulaOsErrosSemConsultar()
+    [Fact(DisplayName = "Payload com nome ausente e slug inválido acumula os dois erros")]
+    public async Task PayloadInvalido_AcumulaOsErros()
     {
         Result<Unidade> resultado = await ConferirAsync(
             CadastroDeUnidadeSimulado.Criacao() with { Nome = "", Slug = "SLUG-COM-MAIUSCULAS" });
 
-        resultado.Errors.Should().HaveCount(2);
-        resultado.Errors.Should().Contain(e => e.Field == "nome" && e.Error.Code == UnidadeErrorCodes.NomeObrigatorio);
-        resultado.Errors.Should().Contain(e => e.Field == "slug" && e.Error.Code == UnidadeErrorCodes.SlugFormatoInvalido);
-        _cadastro.Unidades.ReceivedCalls().Should().BeEmpty();
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", UnidadeErrorCodes.NomeObrigatorio), ("slug", UnidadeErrorCodes.SlugFormatoInvalido));
     }
 
-    [Theory(DisplayName = "Tipo ausente, desconhecido ou em outra grafia acumula TipoInvalido com o nome ausente sem consultar o repositório")]
+    [Theory(DisplayName = "Tipo ausente, desconhecido ou em outra grafia acumula TipoInvalido com o nome ausente")]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("centro")]
     [InlineData("Centro")]
     [InlineData("3")]
-    public async Task TipoQueNaoEhCodigo_AcumulaTipoInvalidoSemConsultar(string? tipo)
+    public async Task TipoQueNaoEhCodigo_AcumulaTipoInvalido(string? tipo)
     {
         Result<Unidade> resultado = await ConferirAsync(CadastroDeUnidadeSimulado.Criacao() with { Nome = "", Tipo = tipo });
 
-        resultado.Errors.Should().HaveCount(2);
-        resultado.Errors.Should().Contain(e => e.Field == "nome" && e.Error.Code == UnidadeErrorCodes.NomeObrigatorio);
-        resultado.Errors.Should().Contain(e => e.Field == "tipo" && e.Error.Code == UnidadeErrorCodes.TipoInvalido);
-        _cadastro.Unidades.ReceivedCalls().Should().BeEmpty();
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("tipo", UnidadeErrorCodes.TipoInvalido), ("nome", UnidadeErrorCodes.NomeObrigatorio));
     }
 
     [Theory(DisplayName = "Cada código de tipo cria a Unidade do tipo correspondente")]
@@ -71,29 +67,30 @@ public sealed class ConferenciaDaNovaUnidadeTests
         await _cadastro.Unidades.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Slug em uso recusa SlugJaExiste citando o slug, sem consultar sigla nem código")]
-    public async Task SlugEmUso_RecusaSemConsultarOsDemais()
+    [Fact(DisplayName = "Slug em uso recusa apenas o slug")]
+    public async Task SlugEmUso_RecusaApenasOSlug()
     {
         _cadastro.SlugEmUso();
 
         Result<Unidade> resultado = await ConferirAsync(CadastroDeUnidadeSimulado.Criacao());
 
         resultado.Error!.Code.Should().Be(UnidadeErrorCodes.SlugJaExiste);
-        resultado.Error.Message.Should().Contain("'ceps'");
-        await _cadastro.SiglaNaoConsultadaAsync();
-        await _cadastro.CodigoNaoConsultadoAsync();
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(("slug", UnidadeErrorCodes.SlugJaExiste));
     }
 
-    [Fact(DisplayName = "Slug, sigla e código em uso recusam o slug primeiro")]
-    public async Task TudoEmUso_RecusaOSlugPrimeiro()
+    [Fact(DisplayName = "Slug, sigla, código e superior inexistente são recusados juntos")]
+    public async Task TudoEmUso_AcumulaRecusas()
     {
         _cadastro.SlugEmUso();
         _cadastro.SiglaEmUso();
         _cadastro.CodigoEmUso();
 
-        Result<Unidade> resultado = await ConferirAsync(CadastroDeUnidadeSimulado.Criacao());
+        Result<Unidade> resultado = await ConferirAsync(
+            CadastroDeUnidadeSimulado.Criacao() with { UnidadeSuperiorId = Guid.NewGuid() });
 
-        resultado.Error!.Code.Should().Be(UnidadeErrorCodes.SlugJaExiste);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("unidadeSuperiorId", UnidadeErrorCodes.SuperiorNaoEncontrado), ("slug", UnidadeErrorCodes.SlugJaExiste),
+            ("sigla", UnidadeErrorCodes.SiglaJaExiste), ("codigo", UnidadeErrorCodes.CodigoJaExiste));
     }
 
     [Fact(DisplayName = "Sigla e código em uso recusam a sigla antes do código")]
@@ -105,11 +102,11 @@ public sealed class ConferenciaDaNovaUnidadeTests
         Result<Unidade> resultado = await ConferirAsync(CadastroDeUnidadeSimulado.Criacao());
 
         resultado.Error!.Code.Should().Be(UnidadeErrorCodes.SiglaJaExiste);
-        resultado.Error.Message.Should().Contain("'CEPS'");
-        await _cadastro.CodigoNaoConsultadoAsync();
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("sigla", UnidadeErrorCodes.SiglaJaExiste), ("codigo", UnidadeErrorCodes.CodigoJaExiste));
     }
 
-    [Fact(DisplayName = "Só o código em uso recusa CodigoJaExiste citando o código")]
+    [Fact(DisplayName = "Só o código em uso recusa CodigoJaExiste")]
     public async Task SoCodigoEmUso_RecusaOCodigo()
     {
         _cadastro.CodigoEmUso();
@@ -117,7 +114,7 @@ public sealed class ConferenciaDaNovaUnidadeTests
         Result<Unidade> resultado = await ConferirAsync(CadastroDeUnidadeSimulado.Criacao());
 
         resultado.Error!.Code.Should().Be(UnidadeErrorCodes.CodigoJaExiste);
-        resultado.Error.Message.Should().Contain("'0001'");
+        resultado.Errors.Should().ContainSingle(e => e.Field == "codigo" && e.Error.Code == UnidadeErrorCodes.CodigoJaExiste);
     }
 
     [Fact(DisplayName = "Superior inexistente recusa SuperiorNaoEncontrado")]
@@ -144,15 +141,15 @@ public sealed class ConferenciaDaNovaUnidadeTests
         await _cadastro.Unidades.DidNotReceive().EhDescendenteAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Identificador em uso é recusado antes de conferir o superior")]
-    public async Task IdentificadorEmUso_RecusadoAntesDoSuperior()
+    [Fact(DisplayName = "Identificador em uso e superior inexistente acumulam recusas")]
+    public async Task IdentificadorEmUso_AcumulaRecusaDoSuperior()
     {
         _cadastro.SlugEmUso();
 
         Result<Unidade> resultado = await ConferirAsync(
             CadastroDeUnidadeSimulado.Criacao() with { UnidadeSuperiorId = Guid.NewGuid() });
 
-        resultado.Error!.Code.Should().Be(UnidadeErrorCodes.SlugJaExiste);
-        await _cadastro.Unidades.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("unidadeSuperiorId", UnidadeErrorCodes.SuperiorNaoEncontrado), ("slug", UnidadeErrorCodes.SlugJaExiste));
     }
 }
