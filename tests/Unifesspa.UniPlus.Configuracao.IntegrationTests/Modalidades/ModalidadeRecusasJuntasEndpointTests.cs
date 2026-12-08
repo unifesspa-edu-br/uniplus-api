@@ -137,6 +137,7 @@ public sealed class ModalidadeRecusasJuntasEndpointTests
             client, HttpMethod.Put, $"{Raiz}/{idInexistente}", CotaParaAtualizar(idInexistente, string.Empty, RegraComDadoDeTexto));
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.modalidade.nome_obrigatorio");
         doc.RootElement.GetProperty("errors").EnumerateArray()
             .Select(e => (e.TryGetProperty("field", out JsonElement campo) ? campo.GetString() : null, e.GetProperty("code").GetString()))
             .Should().Equal(("nome", Prefixo + "nome_obrigatorio"), ("regraDeAplicabilidade[0][1].dado", RegraNaoCitavel),

@@ -219,6 +219,7 @@ public sealed class PrecedenciaFaseEndpointTests
         using HttpResponseMessage resposta = await EnviarPutAdmin(client, id, new { id });
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.validacao.obrigatorio");
         JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
         ConferirRecusasDaArestaInexistente(erros);
     }

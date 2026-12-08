@@ -36,6 +36,7 @@ public sealed class DadoAusenteNasAlteracoesEndpointTests(ConfiguracaoEndpointFi
         using HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Put, $"{Base}/{Guid.NewGuid()}{sufixo}", corpo);
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument problema = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        problema.RootElement.GetProperty("code").GetString().Should().Be(codigo);
         JsonElement[] erros = [.. problema.RootElement.GetProperty("errors").EnumerateArray()];
         erros.Should().HaveCount(2);
         erros[0].GetProperty("field").GetString().Should().Be(campo);

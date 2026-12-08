@@ -56,6 +56,7 @@ public sealed class AtualizacaoDeModalidadeInexistenteEndpointTests
             client, HttpMethod.Put, $"{Raiz}/{id}", new { id, nome = (string?)null, naturezaLegal = "XPTO", regraDeAplicabilidade = Array.Empty<object>() });
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.modalidade.nome_obrigatorio");
         JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
         erros.Select(e => (e.TryGetProperty("field", out JsonElement campo) ? campo.GetString() : null, e.GetProperty("code").GetString()))
             .Should().Equal(("nome", "uniplus.configuracao.modalidade.nome_obrigatorio"),

@@ -290,17 +290,18 @@ public sealed class TipoDocumentoEndpointTests
     public async Task Atualizar_IdInexistenteENomeVazio_Retorna422()
     {
         Guid id = Guid.NewGuid();
-        var body = new { id, codigo = CodigoUnico(), nome = "", categoria = "OUTROS", classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Comprovação documental do candidato.", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" };
 
         using HttpClient client = _fixture.Factory.CreateClient();
         using HttpRequestMessage request = new(HttpMethod.Put, new Uri($"/api/configuracao/admin/tipos-documento/{id}", UriKind.Relative));
         request.Headers.Add("Authorization", $"{TestAuthHandler.AuthorizationScheme} {TestAuthHandler.TokenValue}");
         request.Headers.Add(TestAuthHandler.RolesHeader, "plataforma-admin");
         request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
-        request.Content = JsonContent.Create(body);
+        request.Content = JsonContent.Create(new { id, codigo = CodigoUnico(), nome = "", categoria = "OUTROS", classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Comprovação documental do candidato.", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" });
 
         HttpResponseMessage response = await client.SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.tipo_documento.nome_obrigatorio");
     }
 }

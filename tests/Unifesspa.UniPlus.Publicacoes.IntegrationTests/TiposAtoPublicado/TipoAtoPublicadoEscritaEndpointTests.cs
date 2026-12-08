@@ -345,7 +345,9 @@ public sealed class TipoAtoPublicadoEscritaEndpointTests
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         string corpoDaResposta = await response.Content.ReadAsStringAsync();
-        corpoDaResposta.Should().Contain("nao_encontrado").And.NotContain("divergente");
+        corpoDaResposta.Should().NotContain("divergente");
+        using JsonDocument doc = JsonDocument.Parse(corpoDaResposta);
+        doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.publicacoes.tipo_ato.nao_encontrado");
     }
 
     [Fact(DisplayName = "PUT com Id vazio e nome inválido soma a recusa e o aviso")]
@@ -357,6 +359,7 @@ public sealed class TipoAtoPublicadoEscritaEndpointTests
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.publicacoes.tipo_ato.nome_obrigatorio");
         JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
         erros.Should().HaveCount(2);
         erros[0].GetProperty("field").GetString().Should().Be("nome");

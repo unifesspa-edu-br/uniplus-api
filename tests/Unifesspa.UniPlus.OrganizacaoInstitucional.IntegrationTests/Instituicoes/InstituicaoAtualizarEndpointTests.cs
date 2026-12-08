@@ -86,6 +86,7 @@ public sealed class InstituicaoAtualizarEndpointTests : IAsyncLifetime
             HttpMethod.Put, $"instituicao/{id}", new { id, codigoEmec = "3990", nome = "", sigla = "UF", organizacaoAcademica = "Universidade", categoriaAdministrativa = "Pública" });
         using HttpResponseMessage response = await client.SendAsync(requisicao);
         using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        json.RootElement.GetProperty("code").GetString().Should().Be("uniplus.organizacao.instituicao.nome_obrigatorio");
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         JsonElement[] erros = json.RootElement.GetProperty("errors").EnumerateArray().ToArray();

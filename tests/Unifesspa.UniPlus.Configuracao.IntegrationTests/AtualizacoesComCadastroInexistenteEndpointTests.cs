@@ -13,17 +13,17 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 public sealed class AtualizacoesComCadastroInexistenteEndpointTests(ConfiguracaoEndpointFixture fixture)
 {
     [Theory]
-    [InlineData("locais-oferta", "tipo", "local_oferta", "tipo_invalido", "nao_encontrado")]
-    [InlineData("referencias-reserva-demografica", "ppiPercentual", "referencia_reserva_demografica", "percentual_fora_de_faixa", "nao_encontrada")]
-    [InlineData("termos-consentimento", "textoRascunho", "termo_consentimento", "texto_tamanho", "nao_encontrado")]
-    [InlineData("tipos-banca", "nome", "tipo_banca", "nome_obrigatorio", "nao_encontrado")]
-    [InlineData("tipos-conceito", "definicao.nome", "tipo_conceito", "nome_obrigatorio", "nao_encontrado")]
-    [InlineData("tipos-documento", "nome", "tipo_documento", "nome_obrigatorio", "nao_encontrado")]
-    [InlineData("tipos-etapa", "nome", "tipo_etapa", "nome_obrigatorio", "nao_encontrado")]
-    [InlineData("tipos-de-fase", "nome", "tipo_fase", "nome_obrigatorio", "nao_encontrado")]
-    [InlineData("tipos-processo", "nome", "tipo_processo", "nome_obrigatorio", "nao_encontrado")]
+    [InlineData("locais-oferta", "tipo", "uniplus.configuracao.local_oferta.tipo_invalido", "uniplus.configuracao.local_oferta.nao_encontrado")]
+    [InlineData("referencias-reserva-demografica", "ppiPercentual", "uniplus.configuracao.referencia_reserva_demografica.percentual_fora_de_faixa", "uniplus.configuracao.referencia_reserva_demografica.nao_encontrada")]
+    [InlineData("termos-consentimento", "textoRascunho", "uniplus.configuracao.termo_consentimento.texto_tamanho", "uniplus.configuracao.termo_consentimento.nao_encontrado")]
+    [InlineData("tipos-banca", "nome", "uniplus.configuracao.tipo_banca.nome_obrigatorio", "uniplus.configuracao.tipo_banca.nao_encontrado")]
+    [InlineData("tipos-conceito", "definicao.nome", "uniplus.configuracao.tipo_conceito.nome_obrigatorio", "uniplus.configuracao.tipo_conceito.nao_encontrado")]
+    [InlineData("tipos-documento", "nome", "uniplus.configuracao.tipo_documento.nome_obrigatorio", "uniplus.configuracao.tipo_documento.nao_encontrado")]
+    [InlineData("tipos-etapa", "nome", "uniplus.configuracao.tipo_etapa.nome_obrigatorio", "uniplus.configuracao.tipo_etapa.nao_encontrado")]
+    [InlineData("tipos-de-fase", "nome", "uniplus.configuracao.tipo_fase.nome_obrigatorio", "uniplus.configuracao.tipo_fase.nao_encontrado")]
+    [InlineData("tipos-processo", "nome", "uniplus.configuracao.tipo_processo.nome_obrigatorio", "uniplus.configuracao.tipo_processo.nao_encontrado")]
     public async Task Atualizar_CampoInvalidoECadastroInexistente_RetornaRecusaEAviso(
-        string cadastro, string campo, string familia, string codigo, string aviso)
+        string cadastro, string campo, string codigo, string aviso)
     {
         Guid id = Guid.CreateVersion7();
         using HttpClient client = fixture.Factory.CreateClient();
@@ -31,12 +31,13 @@ public sealed class AtualizacoesComCadastroInexistenteEndpointTests(Configuracao
         using HttpResponseMessage response = await client.SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        json.RootElement.GetProperty("code").GetString().Should().Be(codigo);
         JsonElement[] erros = [.. json.RootElement.GetProperty("errors").EnumerateArray()];
         erros.Should().HaveCount(2);
         erros[0].GetProperty("field").GetString().Should().Be(campo);
-        erros[0].GetProperty("code").GetString().Should().Be($"uniplus.configuracao.{familia}.{codigo}");
+        erros[0].GetProperty("code").GetString().Should().Be(codigo);
         erros[1].TryGetProperty("field", out _).Should().BeFalse();
-        erros[1].GetProperty("code").GetString().Should().Be($"uniplus.configuracao.{familia}.{aviso}");
+        erros[1].GetProperty("code").GetString().Should().Be(aviso);
     }
 
     private static HttpRequestMessage Requisicao(string cadastro, Guid id)

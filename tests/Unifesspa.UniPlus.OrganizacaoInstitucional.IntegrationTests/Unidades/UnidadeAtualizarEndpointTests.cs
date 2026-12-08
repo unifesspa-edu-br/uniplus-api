@@ -83,6 +83,7 @@ public sealed class UnidadeAtualizarEndpointTests
             HttpMethod.Put, $"unidades/{id}", new { id, nome = "", slug = "teste", sigla = "TESTE", codigo = "001", tipo = "CENTRO", unidadeAcademica = false });
         using HttpResponseMessage response = await client.SendAsync(requisicao);
         using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        json.RootElement.GetProperty("code").GetString().Should().Be("uniplus.organizacao.unidade.nome_obrigatorio");
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         JsonElement[] erros = json.RootElement.GetProperty("errors").EnumerateArray().ToArray();

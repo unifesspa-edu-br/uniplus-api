@@ -65,6 +65,7 @@ public sealed class ModelosDeDocumentoEndpointTests(ConfiguracaoEndpointFixture 
         using HttpResponseMessage resposta = await client.SendAsync(request);
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.modelo_documento.nome_obrigatorio");
         JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
         ConferirRecusasDaAlteracao(erros);
     }

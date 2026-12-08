@@ -93,6 +93,7 @@ public sealed class ReferenciaReservaDemograficaEndpointTests
         resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
         using JsonDocument problema = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
         JsonElement erro = problema.RootElement.GetProperty("errors")[0];
+        problema.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.referencia_reserva_demografica.censo_ja_existe");
         erro.GetProperty("field").GetString().Should().Be("censoReferencia");
         erro.GetProperty("code").GetString().Should().Be("uniplus.configuracao.referencia_reserva_demografica.censo_ja_existe");
     }
@@ -109,6 +110,8 @@ public sealed class ReferenciaReservaDemograficaEndpointTests
         await RecusaDeCampoObrigatorioNoDominio.ConferirRecusasAsync(resposta,
             ("ppiPercentual", "uniplus.configuracao.referencia_reserva_demografica.percentual_fora_de_faixa"),
             ("censoReferencia", "uniplus.configuracao.referencia_reserva_demografica.censo_ja_existe"));
+        using JsonDocument problema = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        problema.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.referencia_reserva_demografica.percentual_fora_de_faixa");
     }
 
     [Fact(DisplayName = "POST admin com percentual fora do intervalo retorna 422")]

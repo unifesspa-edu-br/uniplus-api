@@ -79,6 +79,7 @@ public sealed class MotivoDeDecisaoAdminEndpointTests : IAsyncLifetime
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.selecao.motivo_de_decisao.descricao_obrigatoria");
         JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
         erros.Should().HaveCount(2);
         erros[0].GetProperty("field").GetString().Should().Be("descricao");
