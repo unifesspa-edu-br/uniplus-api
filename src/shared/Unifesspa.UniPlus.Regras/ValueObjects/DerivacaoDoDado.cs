@@ -106,15 +106,23 @@ public sealed record DerivacaoDoDado
         List<FieldError> recusas = [];
         for (int i = 0; i < regras.Count; i++)
         {
-            string? contribui = regras[i].Contribui;
-            if (contribui is null || !dominio.Contains(contribui))
+            if (RecusaDeContribuicaoForaDoDominio(codigoDado, regras[i].Contribui, dominio) is { } recusa)
             {
-                recusas.Add(new($"[{i}].contribui", new DomainError(DerivacaoDoDadoErrorCodes.ContribuiForaDoDominio,
-                    $"A regra que contribui '{contribui}' cita um código fora do domínio de '{codigoDado}'.")));
+                recusas.Add(new($"[{i}].contribui", recusa));
             }
         }
 
         return recusas;
+    }
+
+    public static DomainError? RecusaDeContribuicaoForaDoDominio(
+        string codigoDado, string? contribui, IReadOnlySet<string> dominioDoDado)
+    {
+        ArgumentNullException.ThrowIfNull(dominioDoDado);
+        return contribui is null || !dominioDoDado.Contains(contribui)
+            ? new DomainError(DerivacaoDoDadoErrorCodes.ContribuiForaDoDominio,
+                $"A regra que contribui '{contribui}' cita um código fora do domínio de '{codigoDado}'.")
+            : null;
     }
 
     private static List<FieldError> RecusasDeContribuicaoNaBooleana(string codigoDado, IReadOnlyList<RegraDerivacao> regras) =>

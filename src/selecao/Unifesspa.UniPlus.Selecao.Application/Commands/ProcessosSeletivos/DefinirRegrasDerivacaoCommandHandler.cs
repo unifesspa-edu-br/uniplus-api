@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
 
@@ -57,30 +58,25 @@ public static class DefinirRegrasDerivacaoCommandHandler
     {
         IReadOnlyList<DadoCandidatoView> dados = await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
         ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, dados, await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false));
-        Result<List<ConfiguracaoDerivacaoDado>> configuracoes = ResolucaoDasDerivacoes.Resolver(processo, command.Configuracoes, contexto);
-        Result definido = configuracoes.IsFailure
-            ? Result.ValidationFailure(configuracoes.Errors)
-            : DefinirNoProcesso(processo, contexto.Dados, configuracoes.Value!);
+        return await DefinirNoProcesso(processo, command.Configuracoes, contexto, unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result> DefinirNoProcesso(ProcessoSeletivo processo, IReadOnlyList<ConfiguracaoDerivacaoInput> entradas,
+        ContextoDoCatalogo contexto, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
+        (List<DerivacaoNaPosicao> resolvidas, List<FieldError> recusas, List<string?> codigosAceitos) = ResolucaoDasDerivacoes.Resolver(processo, entradas, contexto);
+        recusas.AddRange(ConferenciaDeVinculoNovo.ConferirNosCampos(contexto.Dados, ReferenciasVivas.Vinculos(processo.Declaracao()),
+            [.. resolvidas.Select(static r => r.VinculosNoCampo())]));
+        recusas.AddRange(RegrasDaColeta.ConferirCodigosDasDerivacoes(processo.Declaracao(),
+            codigosAceitos, static i => $"[{i}].codigoDado").Errors);
+        Result definido = recusas.Count > 0 ? Result.ValidationFailure(recusas)
+            : processo.DefinirRegrasDerivacao([.. resolvidas.Select(static r => r.Configuracao)]);
         if (definido.IsSuccess)
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
         }
 
         return definido;
-    }
-
-    private static Result DefinirNoProcesso(
-        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogo, List<ConfiguracaoDerivacaoDado> configuracoes)
-    {
-        Result vinculoNovo = ConferenciaDeVinculoNovo.Conferir(
-            catalogo,
-            ReferenciasVivas.Vinculos(processo.Declaracao()),
-            VinculosDeDados.De(
-                configuracoes.Select(static c => c.CodigoDado),
-                configuracoes.SelectMany(static c => c.Regras).SelectMany(static r => r.Condicoes).Select(static c => (c.Dado, c.Valor)),
-                configuracoes.SelectMany(static c => c.CodigosContribuidos)));
-
-        return vinculoNovo.IsFailure ? vinculoNovo : processo.DefinirRegrasDerivacao(configuracoes);
     }
 }
 

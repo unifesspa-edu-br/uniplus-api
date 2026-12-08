@@ -143,17 +143,26 @@ public static class RegrasDaColeta
     internal static Result ConferirDerivacoes(ConfiguracaoDeclarada configuracao, IReadOnlyList<ConfiguracaoDerivacaoDado> regrasDerivacao, Func<int, string> caminho)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
-        List<FieldError> recusas = [.. ColisoesDasDerivacoes(configuracao, regrasDerivacao, caminho), .. RecusasDasDerivacoes(regrasDerivacao, caminho)];
+        return ConferirCodigosDasDerivacoes(configuracao, [.. regrasDerivacao.Select(static r => r.CodigoDado)], caminho);
+    }
+
+    public static Result ConferirCodigosDasDerivacoes(ConfiguracaoDeclarada configuracao, IReadOnlyList<string?> codigos, Func<int, string> caminho)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        ArgumentNullException.ThrowIfNull(codigos);
+        ArgumentNullException.ThrowIfNull(caminho);
+        IEnumerable<string> coleta = CodigosDaColeta(configuracao);
+        List<FieldError> recusas = [.. ColisoesDosCodigos(codigos, caminho, coleta), .. RecusasDasDerivacoes(codigos, caminho)];
         return recusas.Count > 0 ? Result.ValidationFailure(recusas) : Result.Success();
     }
 
-    private static List<FieldError> RecusasDasDerivacoes(IReadOnlyList<ConfiguracaoDerivacaoDado> derivacoes, Func<int, string> caminho)
+    private static List<FieldError> RecusasDasDerivacoes(IReadOnlyList<string?> derivacoes, Func<int, string> caminho)
     {
         HashSet<string> codigos = new(StringComparer.Ordinal);
         List<FieldError> recusas = [];
         for (int i = 0; i < derivacoes.Count; i++)
         {
-            if (RecusaDaDerivacao(derivacoes[i].CodigoDado, codigos) is { } recusa)
+            if (derivacoes[i] is { } codigo && RecusaDaDerivacao(codigo, codigos) is { } recusa)
             {
                 recusas.Add(new FieldError(caminho(i), recusa));
             }
@@ -181,7 +190,10 @@ public static class RegrasDaColeta
     internal static IReadOnlyList<FieldError> ColisoesDasDerivacoes(
         ConfiguracaoDeclarada configuracao, IReadOnlyList<ConfiguracaoDerivacaoDado> derivacoes, Func<int, string>? caminho = null) =>
         ConferirColisoesDasDerivacoes(derivacoes, caminho ?? CaminhoNoDocumento,
-            CodigosDaColeta(ColetaEnviada.ItensParaGrafo(configuracao.Coleta.Campos), ColetaEnviada.GruposParaGrafo(configuracao.Coleta.GruposColetados)));
+            CodigosDaColeta(configuracao));
+
+    private static IEnumerable<string> CodigosDaColeta(ConfiguracaoDeclarada configuracao) =>
+        CodigosDaColeta(ColetaEnviada.ItensParaGrafo(configuracao.Coleta.Campos), ColetaEnviada.GruposParaGrafo(configuracao.Coleta.GruposColetados));
 
     private static IEnumerable<string> CodigosDaColeta(IEnumerable<ItemDoGrafo> dados, IEnumerable<GrupoDoGrafo> grupos) =>
         dados.Select(static dado => dado.DadoCodigo)
@@ -189,16 +201,18 @@ public static class RegrasDaColeta
 
     /// <summary>Confere se os códigos dos cálculos já são usados na coleta.</summary>
     private static IReadOnlyList<FieldError> ConferirColisoesDasDerivacoes(
-        IReadOnlyList<ConfiguracaoDerivacaoDado> derivacoes, Func<int, string> caminho, IEnumerable<string> codigosDaColeta)
+        IReadOnlyList<ConfiguracaoDerivacaoDado> derivacoes, Func<int, string> caminho, IEnumerable<string> codigosDaColeta) =>
+        ColisoesDosCodigos([.. derivacoes.Select(static d => d.CodigoDado)], caminho, codigosDaColeta);
+
+    private static IReadOnlyList<FieldError> ColisoesDosCodigos(
+        IReadOnlyList<string?> derivacoes, Func<int, string> caminho, IEnumerable<string> codigosDaColeta)
     {
-        ArgumentNullException.ThrowIfNull(derivacoes);
-        ArgumentNullException.ThrowIfNull(codigosDaColeta);
         HashSet<string> codigos = new(codigosDaColeta, StringComparer.Ordinal);
-        return [.. derivacoes.Select((derivacao, posicao) => (derivacao, posicao))
-            .Where(item => codigos.Contains(item.derivacao.CodigoDado))
+        return [.. derivacoes.Select((codigo, posicao) => (codigo, posicao))
+            .Where(item => item.codigo is not null && codigos.Contains(item.codigo))
             .Select(item => new FieldError(caminho(item.posicao),
                 new DomainError(ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado,
-                    MensagemDeColisao), Origem: item.derivacao.CodigoDado))];
+                    MensagemDeColisao), Origem: item.codigo))];
     }
 
     internal static Result<PlanoDaRecopiaDoCatalogo> PlanejarRecopia(
