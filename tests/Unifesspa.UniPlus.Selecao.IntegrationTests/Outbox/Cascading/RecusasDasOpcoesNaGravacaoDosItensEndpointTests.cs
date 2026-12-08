@@ -26,16 +26,15 @@ public sealed class RecusasDasOpcoesNaGravacaoDosItensEndpointTests
 
     public RecusasDasOpcoesNaGravacaoDosItensEndpointTests(CascadingFixture fixture) => _fixture = fixture;
 
-    [Fact(DisplayName = "Opções com um grupo nulo e outro com condição inválida recusam os dois grupos, cada um no seu caminho")]
+    [Fact(DisplayName = "Opções com grupo nulo e condição inválida em campo de sim ou não recusam os grupos e a restrição incoerente")]
     public async Task DefinirItens_OpcoesComGrupoNuloEGrupoRecusado_RecusaOsDoisGrupos()
     {
         IReadOnlyList<(string? Campo, string? Codigo)> recusas = await RecusasAsync(OpcoesComGrupoNuloEGrupoRecusado());
 
-        recusas.Should().HaveCount(2);
-        recusas[0].Campo.Should().EndWith("restricoes[0].entradas[0]");
-        recusas[0].Codigo.Should().Be("uniplus.restricao_valor.opcoes_vazias");
-        recusas[1].Campo.Should().EndWith("restricoes[0].entradas[1].quando[0][0].operador");
-        recusas[1].Codigo.Should().Be("uniplus.condicao_dnf.operador_invalido");
+        recusas.Should().Equal(
+            ("itens[0].regras.restricoes[0].entradas[0]", "uniplus.restricao_valor.opcoes_vazias"),
+            ("itens[0].regras.restricoes[0].entradas[1].quando[0][0].operador", "uniplus.condicao_dnf.operador_invalido"),
+            ("itens[0].regras.restricoes[0]", "uniplus.item_formulario.restricao_incoerente"));
     }
 
     [Fact(DisplayName = "Faixa de data com os dois limites inválidos recusa o mínimo e depois o máximo")]

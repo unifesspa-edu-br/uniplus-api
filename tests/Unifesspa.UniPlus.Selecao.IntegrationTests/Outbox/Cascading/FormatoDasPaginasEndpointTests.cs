@@ -31,7 +31,8 @@ public sealed class FormatoDasPaginasEndpointTests(CascadingFixture fixture)
         JsonElement[] erros = [.. corpo.RootElement.GetProperty("errors").EnumerateArray()];
         erros.Select(static erro => (erro.GetProperty("field").GetString(), erro.GetProperty("code").GetString())).Should().Equal(
             ("paginas[0].codigo", "uniplus.estrutura_formulario.pagina_codigo_invalido"),
-            ("paginas[0].apresentacao.titulo", "uniplus.estrutura_formulario.pagina_titulo_invalido"));
+            ("paginas[0].apresentacao.titulo", "uniplus.estrutura_formulario.pagina_titulo_invalido"),
+            ("paginas", "uniplus.estrutura_formulario.bloco_exigido_ausente"));
         (await EstadoDoFormularioAsync(contexto)).Should().Be(antes);
     }
 
@@ -50,7 +51,8 @@ public sealed class FormatoDasPaginasEndpointTests(CascadingFixture fixture)
         (await ErrosAsync(resposta)).Should().Equal(
             ("obrigatorio", "uniplus.validacao.obrigatorio"),
             ("paginas[0].codigo", "uniplus.estrutura_formulario.pagina_codigo_invalido"),
-            ("paginas[0].apresentacao.titulo", "uniplus.estrutura_formulario.pagina_titulo_invalido"));
+            ("paginas[0].apresentacao.titulo", "uniplus.estrutura_formulario.pagina_titulo_invalido"),
+            ("paginas", "uniplus.estrutura_formulario.bloco_exigido_ausente"));
         (await EstadoDoFormularioAsync(contexto)).Should().Be(antes);
     }
 
