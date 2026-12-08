@@ -35,8 +35,8 @@ public static class AtualizarRecursoAcessibilidadeCommandHandler
         AtualizarRecursoAcessibilidadeCommand command, RecursoAcessibilidade recurso, IReadOnlyList<FieldError> campos,
         IRecursoAcessibilidadeRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        IReadOnlyList<FieldError> recusas = RecusasDoCadastro.Juntar(campos,
-            await ConflitosDoRecursoDeAcessibilidade.ConsultarAsync(command.Codigo, command.Nome, campos, recurso, repository, cancellationToken).ConfigureAwait(false));
+        IReadOnlyList<FieldError> recusas = [.. campos,
+            .. await ConflitosDoRecursoDeAcessibilidade.ConsultarAsync(command.Codigo, command.Nome, campos, recurso, repository, cancellationToken).ConfigureAwait(false)];
         if (recusas.Count > 0)
         {
             return Result.ValidationFailure(recusas);

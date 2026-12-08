@@ -19,8 +19,8 @@ public static class CriarTipoDeficienciaCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         Result<TipoDeficiencia> criar = TipoDeficiencia.Criar(command.Codigo, command.Nome, command.Descricao, command.Permanente);
-        IReadOnlyList<FieldError> recusas = RecusasDoCadastro.Juntar(criar.Errors,
-            await ConflitosDoTipoDeDeficiencia.ConsultarAsync(command.Codigo, command.Nome, criar.Errors, null, repository, cancellationToken).ConfigureAwait(false));
+        IReadOnlyList<FieldError> recusas = [.. criar.Errors,
+            .. await ConflitosDoTipoDeDeficiencia.ConsultarAsync(command.Codigo, command.Nome, criar.Errors, null, repository, cancellationToken).ConfigureAwait(false)];
         if (recusas.Count > 0)
         {
             return Result<Guid>.ValidationFailure(recusas);

@@ -40,8 +40,7 @@ public static class AtualizarModalidadeCommandHandler
             modalidade, regra, declaracao, repository, dadoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
         if (modalidade is null)
         {
-            recusas.Add(new FieldError(null, new DomainError(ModalidadeErrorCodes.NaoEncontrada, "Modalidade de concorrência não encontrada.")));
-            return Result.ValidationFailure(recusas);
+            return RecusasDoCadastro.RegistroNaoEncontrado(recusas, new DomainError(ModalidadeErrorCodes.NaoEncontrada, "Modalidade de concorrência não encontrada."));
         }
 
         Result guarda = modalidade.ConferirEdicaoPermitida(declaracao);

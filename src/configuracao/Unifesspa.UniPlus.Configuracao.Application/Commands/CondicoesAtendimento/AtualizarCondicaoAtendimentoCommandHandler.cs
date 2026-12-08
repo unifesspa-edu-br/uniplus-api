@@ -36,8 +36,7 @@ public static class AtualizarCondicaoAtendimentoCommandHandler
         ICondicaoAtendimentoRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         FieldError[] conflitos = await ConflitosDaCondicaoDeAtendimento.ConsultarAsync(command.Codigo, campos, condicao, repository, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<FieldError> recusas = RecusasDoCadastro.Juntar(campos,
-            [.. condicao.RecusasDoCodigoReservado(command.Codigo), .. conflitos]);
+        IReadOnlyList<FieldError> recusas = [.. campos, .. condicao.RecusasDoCodigoReservado(command.Codigo), .. conflitos];
         if (recusas.Count > 0)
         {
             return Result.ValidationFailure(recusas);

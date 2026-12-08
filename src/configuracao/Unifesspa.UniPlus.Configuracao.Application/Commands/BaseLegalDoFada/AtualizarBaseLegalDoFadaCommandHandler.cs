@@ -22,7 +22,7 @@ public static class AtualizarBaseLegalDoFadaCommandHandler
         BaseLegalDoFada? entity = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
 
         return entity is null
-            ? Result.ValidationFailure([.. validacao.Errors, new FieldError(null, RecusasDaBaseLegalDoFada.NaoEncontrada())])
+            ? RecusasDoCadastro.RegistroNaoEncontrado(validacao.Errors, RecusasDaBaseLegalDoFada.NaoEncontrada())
             : await AtualizarAsync(entity, command, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 

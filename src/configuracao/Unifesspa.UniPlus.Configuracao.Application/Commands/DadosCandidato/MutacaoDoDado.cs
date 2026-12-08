@@ -38,7 +38,7 @@ internal static class MutacaoDoDado
         DadoCandidato? dado = await repository.ObterPorIdAsync(id, cancellationToken).ConfigureAwait(false);
         if (dado is null)
         {
-            return Result.ValidationFailure([.. recusasDoPedido, new FieldError(null, new DomainError(DadoCandidatoErrorCodes.NaoEncontrado, "Dado do candidato não encontrado."))]);
+            return RecusasDoCadastro.RegistroNaoEncontrado(recusasDoPedido, new DomainError(DadoCandidatoErrorCodes.NaoEncontrado, "Dado do candidato não encontrado."));
         }
 
         Result resultado = await mutacao(dado).ConfigureAwait(false);
