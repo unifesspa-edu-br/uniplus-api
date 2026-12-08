@@ -258,4 +258,41 @@ public sealed class AtualizarTipoFaseCommandHandlerTests
 
         _unitOfWork.DidNotReceive().DescartarAlteracoesNaoSalvas();
     }
+
+    [Fact]
+    public async Task Handle_CamposInvalidosEFaseInexistente_RetornaTodasAsRecusas()
+    {
+        Result resultado = await Executar(AtualizacaoComCamposInvalidos());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", TipoFaseErrorCodes.NomeObrigatorio), ("descricao", TipoFaseErrorCodes.DescricaoTamanho),
+            ("baseLegal", TipoFaseErrorCodes.BaseLegalTamanho), ("origemData", TipoFaseErrorCodes.OrigemDataObrigatoria),
+            ("agrupaEtapas", CodigosDeValidacao.Obrigatorio), ("permitePedidoDeReenvio", CodigosDeValidacao.Obrigatorio),
+            ("coletaInscricao", CodigosDeValidacao.Obrigatorio), ("coletaSolicitacaoIsencao", CodigosDeValidacao.Obrigatorio),
+            ("organizadaEmChamadas", CodigosDeValidacao.Obrigatorio), (null, TipoFaseErrorCodes.NaoEncontrado));
+    }
+
+    [Fact]
+    public async Task Handle_FaseExistenteComCoerenciaInvalidaEUnidadeAusente_RetornaAmbasAsRecusas()
+    {
+        TipoFase existente = Existente("HOMOLOGACAO_INSCRICOES");
+        _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
+        Result resultado = await Executar(Atualizacao(existente.Id) with { AgrupaEtapas = true, UnidadeSugeridaId = Guid.CreateVersion7() });
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("agrupaEtapas", TipoFaseErrorCodes.AgrupaEtapasApenasAvaliacao),
+            ("unidadeSugeridaId", TipoFaseErrorCodes.UnidadeSugeridaNaoEncontrada));
+    }
+
+    private static AtualizarTipoFaseCommand AtualizacaoComCamposInvalidos() => Atualizacao(Guid.CreateVersion7()) with
+    {
+        Nome = "",
+        Descricao = new string('a', 301),
+        BaseLegal = new string('a', 501),
+        OrigemData = null,
+        AgrupaEtapas = null,
+        PermitePedidoDeReenvio = null,
+        ColetaInscricao = null,
+        ColetaSolicitacaoIsencao = null,
+        OrganizadaEmChamadas = null,
+    };
+
 }

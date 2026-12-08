@@ -146,4 +146,18 @@ public sealed class AtualizarTipoBancaCommandHandlerTests
         existente.Atuacao.EncerraRecursoNaPrimeiraInstancia.Should().BeFalse();
         existente.Atuacao.TiposDeDecisaoJulgados.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Handle_CamposInvalidosEBancaInexistente_RetornaTodasAsRecusas()
+    {
+        Result resultado = await AtualizarTipoBancaCommandHandler.Handle(
+            new(Guid.CreateVersion7(), Nome: "", FaseTipica: new string('a', 61), Descricao: new string('a', 301)),
+            _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", TipoBancaErrorCodes.NomeObrigatorio), ("faseTipica", TipoBancaErrorCodes.FaseTipicaTamanho),
+            ("descricao", TipoBancaErrorCodes.DescricaoTamanho), ("papel", TipoBancaErrorCodes.PapelObrigatorio),
+            ("exigeDuasOuMaisBancas", CodigosDeValidacao.Obrigatorio), ("encerraRecursoNaPrimeiraInstancia", CodigosDeValidacao.Obrigatorio),
+            ("tiposDeDecisaoJulgados", CodigosDeValidacao.Obrigatorio), (null, TipoBancaErrorCodes.NaoEncontrado));
+    }
+
 }

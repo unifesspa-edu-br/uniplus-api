@@ -11,7 +11,7 @@ using static Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure.Tipo
 
 /// <summary>
 /// A definição inválida do tipo de conceito volta como 422 com todas as violações no mesmo lote, cada uma no
-/// campo em camelCase, e a validação vence o 404 na edição.
+/// campo em camelCase, e a inexistência é somada na edição.
 /// </summary>
 [Collection(ConfiguracaoEndpointCollection.Name)]
 public sealed class TipoConceitoValidacaoEndpointTests
@@ -90,7 +90,7 @@ public sealed class TipoConceitoValidacaoEndpointTests
         (await ErrosAsync(resposta)).Should().Contain((campo, $"{Prefixo}{codigo}"));
     }
 
-    [Fact(DisplayName = "PUT inexistente com corpo inválido retorna 422: a validação vence o 404")]
+    [Fact(DisplayName = "PUT inexistente com corpo inválido retorna as recusas e o aviso")]
     public async Task Atualizar_InexistenteComCorpoInvalido_Retorna422()
     {
         Guid id = Guid.CreateVersion7();
@@ -100,7 +100,9 @@ public sealed class TipoConceitoValidacaoEndpointTests
             client, id, Numerico().Sem("codigo").Com("id", id).Sem("numerico"));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await ErrosAsync(resposta)).Should().Equal(("definicao.numerico", $"{Prefixo}escala_numerica_obrigatoria"));
+        (await ErrosAsync(resposta)).Should().Equal(
+            ("definicao.numerico", $"{Prefixo}escala_numerica_obrigatoria"),
+            (null, $"{Prefixo}nao_encontrado"));
     }
 
     [Fact(DisplayName = "PUT inválido não altera o tipo gravado")]
@@ -139,6 +141,6 @@ public sealed class TipoConceitoValidacaoEndpointTests
     {
         using JsonDocument problema = await LerAsync(resposta);
         return [.. problema.RootElement.GetProperty("errors").EnumerateArray()
-            .Select(erro => (erro.GetProperty("field").GetString(), erro.GetProperty("code").GetString()))];
+            .Select(erro => (erro.TryGetProperty("field", out JsonElement campo) ? campo.GetString() : null, erro.GetProperty("code").GetString()))];
     }
 }

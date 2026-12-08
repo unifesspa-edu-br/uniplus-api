@@ -241,4 +241,33 @@ public sealed class AtualizarTipoDocumentoCommandHandlerTests
     /// que recebe `CodigoTipoDocumento` — não a string crua.
     private static CodigoTipoDocumento Codigo(string valor) => CodigoTipoDocumento.Criar(valor).Value!;
 
+
+    [Fact]
+    public async Task Handle_CamposInvalidosETipoInexistente_RetornaTodasAsRecusas()
+    {
+        AtualizarTipoDocumentoCommand comando = ComandoComCamposInvalidos();
+        Result resultado = await AtualizarTipoDocumentoCommandHandler.Handle(comando, _gravacao, CancellationToken.None);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("codigo", TipoDocumentoErrorCodes.CodigoObrigatorio), ("nome", TipoDocumentoErrorCodes.NomeObrigatorio),
+            ("descricao", TipoDocumentoErrorCodes.DescricaoTamanho), ("categoria", TipoDocumentoErrorCodes.CategoriaObrigatoria),
+            ("formatosAceitos", TipoDocumentoErrorCodes.FormatosAceitosTamanho), ("tamanhoMaximoMb", TipoDocumentoErrorCodes.TamanhoMaximoInvalido),
+            ("tipoEquivalente", TipoDocumentoErrorCodes.TipoEquivalenteTamanho), ("classificacaoProtecao", TipoDocumentoErrorCodes.ProtecaoObrigatoria),
+            ("finalidadeTratamento", TipoDocumentoErrorCodes.ProtecaoObrigatoria), ("hipoteseLegal", TipoDocumentoErrorCodes.ProtecaoObrigatoria),
+            (null, TipoDocumentoErrorCodes.NaoEncontrado));
+    }
+
+    private static AtualizarTipoDocumentoCommand ComandoComCamposInvalidos() => Comando(Guid.CreateVersion7()) with
+    {
+        Codigo = "",
+        Nome = "",
+        Descricao = new string('a', 1001),
+        Categoria = "",
+        FormatosAceitos = new string('a', 201),
+        TamanhoMaximoMb = 0,
+        TipoEquivalente = new string('a', 51),
+        ClassificacaoProtecao = null,
+        FinalidadeTratamento = null,
+        HipoteseLegal = null,
+    };
+
 }
