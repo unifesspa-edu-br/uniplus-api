@@ -45,7 +45,7 @@ internal static class CondicoesDoDocumento
         PredicadoLido lido = EntradaDeRegras.LerPredicado(Entrada(alternativas));
 
         return lido.Recusas.Count > 0
-            ? ParteLida<PredicadoDnf>.Recusada(NomesNoDocumento.DoDocumento(lido.Recusas.Select(recusa => recusa.NoCaminhoDoItem(campo))))
+            ? ParteLida<PredicadoDnf>.Recusada(NomesNoDocumento.DoDocumento(lido.Recusas.Select(recusa => recusa.NoCaminhoDoItem(campo)))) with { Parcial = lido.ParaAConferencia }
             : lido.Completo is { } predicado ? ParteLida<PredicadoDnf>.Montada(predicado) : ParteLida<PredicadoDnf>.Ausente;
     }
 
@@ -53,7 +53,7 @@ internal static class CondicoesDoDocumento
     /// A obrigatoriedade e as recusas dela; é nula quando recusada, com o predicado recusado ou o tipo inválido. O código da recusa do
     /// tipo é o da parte que a declara: o item e o termo têm o seu.
     /// </summary>
-    internal static (Obrigatoriedade? Obrigatoriedade, IReadOnlyList<FieldError> Recusas) Obrigatoriedade(
+    internal static (Obrigatoriedade? Obrigatoriedade, IReadOnlyList<FieldError> Recusas, PredicadoDnf? Predicado) Obrigatoriedade(
         ObrigatoriedadeNoDocumento? lida, string campo, string codigoDaRecusaDoTipo)
     {
         ParteLida<PredicadoDnf> predicado = Predicado(lida?.Quando, $"{campo}.quando");
@@ -67,7 +67,7 @@ internal static class CondicoesDoDocumento
         }
 
         Obrigatoriedade? obrigatoriedade = recusas.Count == 0 ? EntradaDeRegras.Obrigatoriedade(lida?.Tipo, predicado.Valor) : null;
-        return (obrigatoriedade, recusas);
+        return (obrigatoriedade, recusas, predicado.ParaConferencia);
     }
 
     private static DomainError RecusaDoTipo(string codigo) =>

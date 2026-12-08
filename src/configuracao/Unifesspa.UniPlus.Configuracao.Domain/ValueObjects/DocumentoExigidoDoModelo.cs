@@ -25,7 +25,10 @@ public sealed record DocumentoExigidoDoModelo(
             : [.. (Quando?.DadosCitados ?? []).Append(PorOpcao.DadoCodigo).Distinct(StringComparer.Ordinal)];
 
     /// <summary>A condição que torna o documento exigido, com o caminho do campo dela na entrada.</summary>
-    public IReadOnlyList<PredicadoNaEntrada> Predicados() => [new("quando", Quando)];
+    public IReadOnlyList<PredicadoNaEntrada> Predicados() => PredicadosNaEntrada(Quando);
+
+    /// <summary>O caminho e a condição disponíveis na entrada.</summary>
+    public static IReadOnlyList<PredicadoNaEntrada> PredicadosNaEntrada(PredicadoDnf? predicado) => [new("quando", predicado)];
 
     /// <summary>O que o documento vincula no catálogo: o dado das opções que o multiplicam e os que a condição cita, com os valores dela.</summary>
     public VinculosDeDados Vinculos() => VinculosDeDados.De(

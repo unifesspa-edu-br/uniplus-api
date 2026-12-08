@@ -23,13 +23,12 @@ internal sealed record ConjuntoLidoDeDocumentos(
     /// Cada documento lido ou de grupo recusado, com o caminho dele: os avulsos primeiro e depois os dos grupos, cada um
     /// na posição do pedido.
     /// </summary>
-    public IEnumerable<(string Caminho, DocumentoExigidoDoModelo Documento)> ComCaminhoNaOrdemDoPedido() =>
-        DocumentosExigidos.Select(static d => (Ordem: (0, d.Indice, 0), Caminho: ConjuntoDeDocumentosDoModelo.CaminhoDoDocumento(d.Indice), d.Documento))
+    public IEnumerable<(LugarDoDocumento Lugar, DocumentoExigidoDoModelo Documento)> ComLugarNaOrdemDoPedido() =>
+        DocumentosExigidos.Select(static d => (Lugar: new LugarDoDocumento(d.Indice), d.Documento))
             .Concat(GruposDeDocumentos.SelectMany(static g => g.Grupo.Documentos.Select(
-                d => (Ordem: (1, g.Indice, d.Indice), Caminho: ConjuntoDeDocumentosDoModelo.CaminhoDoDocumentoDoGrupo(g.Indice, d.Indice), d.Documento))))
-            .Concat(DocumentosDeGruposNaoLidos.Select(static d => (Ordem: (1, d.Grupo, d.Posicao), d.Caminho, d.Documento)))
-            .OrderBy(static d => d.Ordem)
-            .Select(static d => (d.Caminho, d.Documento));
+                d => (Lugar: new LugarDoDocumento(d.Indice, g.Indice), d.Documento))))
+            .Concat(DocumentosDeGruposNaoLidos.Select(static d => (Lugar: new LugarDoDocumento(d.Posicao, d.Grupo), d.Documento)))
+            .OrderBy(static d => d.Lugar.Ordem);
 
     public ConjuntoDeDocumentosDoModelo ParaConjunto() => new(
         [.. DocumentosExigidos.Select(static d => d.Documento)],
@@ -37,7 +36,4 @@ internal sealed record ConjuntoLidoDeDocumentos(
 }
 
 /// <summary>Um documento lido de um grupo de documentos que a leitura recusou, com a posição do grupo e a do documento na entrada.</summary>
-internal sealed record DocumentoDeGrupoNaoLido(int Grupo, int Posicao, DocumentoExigidoDoModelo Documento)
-{
-    public string Caminho => ConjuntoDeDocumentosDoModelo.CaminhoDoDocumentoDoGrupo(Grupo, Posicao);
-}
+internal sealed record DocumentoDeGrupoNaoLido(int Grupo, int Posicao, DocumentoExigidoDoModelo Documento);

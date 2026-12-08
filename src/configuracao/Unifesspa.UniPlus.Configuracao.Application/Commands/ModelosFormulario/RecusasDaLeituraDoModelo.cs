@@ -51,26 +51,22 @@ internal sealed class RecusasDaLeituraDoModelo
         return ler(entrada, campo);
     }
 
-    public PredicadoDnf? LerPredicado(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? entrada, string campo)
+    public PredicadoLido LerPredicado(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? entrada, string campo)
     {
-        Result<PredicadoDnf?> predicado = EntradaDeRegras.Predicado(entrada);
-        if (predicado.IsFailure)
-        {
-            Recusas.AddRange(predicado.Errors.Select(e => e.NoCaminhoDoItem(campo)));
-        }
-
-        return predicado.Value;
+        PredicadoLido lido = EntradaDeRegras.LerPredicado(entrada);
+        Recusas.AddRange(lido.Recusas.Select(e => e.NoCaminhoDoItem(campo)));
+        return lido;
     }
 
     /// <summary>
     /// A obrigatoriedade lida: o predicado malformado a recusa, e o código que não é SEMPRE, NUNCA ou QUANDO com
     /// predicado também. Nula quando recusada.
     /// </summary>
-    public Obrigatoriedade? LerObrigatoriedade(
+    public (Obrigatoriedade? Obrigatoriedade, PredicadoLido Predicado) LerObrigatoriedade(
         string? codigo, IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? predicadoDeEntrada, string caminhoDoCodigo, string caminhoDoPredicado)
     {
         int recusasAntes = Recusas.Count;
-        PredicadoDnf? predicado = LerPredicado(predicadoDeEntrada, caminhoDoPredicado);
+        PredicadoLido predicado = LerPredicado(predicadoDeEntrada, caminhoDoPredicado);
         if (!EntradaDeRegras.ObrigatoriedadeTemFormaValida(codigo, EntradaDeRegras.PredicadoEnviado(predicadoDeEntrada)))
         {
             Recusar(caminhoDoCodigo, new DomainError(
@@ -78,7 +74,7 @@ internal sealed class RecusasDaLeituraDoModelo
                 "A obrigatoriedade é SEMPRE ou NUNCA, sem predicado, ou QUANDO, com predicado."));
         }
 
-        return RecusouDesde(recusasAntes) ? null : EntradaDeRegras.Obrigatoriedade(codigo, predicado);
+        return (RecusouDesde(recusasAntes) ? null : EntradaDeRegras.Obrigatoriedade(codigo, predicado.Completo), predicado);
     }
 
     /// <summary>As recusas, uma por campo, dos textos da parte que o banco não grava, sem repetir o texto enviado.</summary>

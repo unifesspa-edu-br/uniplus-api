@@ -28,6 +28,10 @@ internal sealed record ConteudoLido(
 
     public required IReadOnlyList<bool> ImpedimentosDosItens { get; init; }
 
+    public IEnumerable<TermoParaConferencia> TermosParaConferencia() =>
+        Termos.Select(static t => new TermoParaConferencia(t.Indice, t.Termo.Predicados(), t.Termo.TermoId, t.Termo.VersaoId))
+            .Concat(PartesNaoLidas.Termos).OrderBy(static t => t.Posicao);
+
     public LeituraDoConteudoDoModelo ParaConferencia() =>
         new(PorInteiro, PaginasNaEstrutura, [.. Paginas.Select(static p => p.Indice)], ImpedimentosDosItens, [.. Itens.Select(static i => i.Indice)]);
 
@@ -76,7 +80,12 @@ internal sealed record CampoDeGrupoNaoLido(int Grupo, int Posicao, ItemDoModelo 
 /// O que a leitura guarda das partes que recusou, para que as recusas do catálogo saiam junto das da leitura: o campo que
 /// ela recusou, pelo dado que coleta, e o dado das opções de cada documento recusado, como vieram no pedido.
 /// </summary>
-internal sealed record PartesNaoLidas(IReadOnlyList<CampoNaoLido> Campos, IReadOnlyList<string> DadosPorOpcaoDeDocumentos);
+internal sealed record PartesNaoLidas(
+    IReadOnlyList<CampoNaoLido> Campos,
+    IReadOnlyList<ParteParaConferencia> Paginas,
+    IReadOnlyList<ParteParaConferencia> Grupos,
+    IReadOnlyList<TermoParaConferencia> Termos,
+    IReadOnlyList<DocumentoParaConferencia> Documentos);
 
 /// <summary>Onde está um campo no pedido: a posição na lista de itens, ou a do campo e a do grupo que o contém.</summary>
 internal readonly record struct LugarDoCampo(int Posicao, int? NoGrupo = null);

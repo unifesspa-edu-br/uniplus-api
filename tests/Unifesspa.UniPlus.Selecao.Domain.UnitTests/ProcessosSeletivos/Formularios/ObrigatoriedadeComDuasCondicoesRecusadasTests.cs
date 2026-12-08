@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 public sealed class ObrigatoriedadeComDuasCondicoesRecusadasTests
@@ -16,7 +17,7 @@ public sealed class ObrigatoriedadeComDuasCondicoesRecusadasTests
         CondicaoSobreDadoNoDocumento condicao = new("COR", "INVALIDO", JsonSerializer.SerializeToElement(true));
         ObrigatoriedadeNoDocumento entrada = new("INVALIDO", [[condicao, condicao]]);
 
-        (Obrigatoriedade? Obrigatoriedade, IReadOnlyList<FieldError> Recusas) resultado = CondicoesDoDocumento.Obrigatoriedade(entrada, "obrigatoriedade", "DadoColetado.ObrigatoriedadeInvalida");
+        (Obrigatoriedade? Obrigatoriedade, IReadOnlyList<FieldError> Recusas, PredicadoDnf? Predicado) resultado = CondicoesDoDocumento.Obrigatoriedade(entrada, "obrigatoriedade", "DadoColetado.ObrigatoriedadeInvalida");
 
         resultado.Obrigatoriedade.Should().BeNull();
         resultado.Recusas.Select(static r => (r.Field, r.Error.Code)).Should().Equal(
@@ -30,7 +31,7 @@ public sealed class ObrigatoriedadeComDuasCondicoesRecusadasTests
     [InlineData("QUANDO")]
     public void Obrigatoriedade_AlternativasVazias_MantemRecusaUnica(string tipo)
     {
-        (Obrigatoriedade? Obrigatoriedade, IReadOnlyList<FieldError> Recusas) resultado = CondicoesDoDocumento.Obrigatoriedade(new(tipo, []), "obrigatoriedade", "DadoColetado.ObrigatoriedadeInvalida");
+        (Obrigatoriedade? Obrigatoriedade, IReadOnlyList<FieldError> Recusas, PredicadoDnf? Predicado) resultado = CondicoesDoDocumento.Obrigatoriedade(new(tipo, []), "obrigatoriedade", "DadoColetado.ObrigatoriedadeInvalida");
 
         resultado.Recusas.Select(static r => (r.Field, r.Error.Code, r.Error.Message)).Should().Equal(
             ("obrigatoriedade.quando", "ClausulaDnf.ClausulaVazia", "A condição precisa de ao menos uma alternativa; omita-a para valer sempre."));

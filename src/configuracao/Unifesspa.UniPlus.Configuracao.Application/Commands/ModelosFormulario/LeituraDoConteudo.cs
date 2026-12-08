@@ -26,6 +26,9 @@ internal sealed class LeituraDoConteudo
     private readonly RecusasDaLeituraDoModelo _recusas = new();
     private readonly LeituraDosCamposDoModelo _campos;
     private readonly List<CampoDeGrupoNaoLido> _camposDeGruposNaoLidos = [];
+    private readonly List<ParteParaConferencia> _paginasNaoLidas = [];
+    private readonly List<ParteParaConferencia> _gruposNaoLidos = [];
+    private readonly List<TermoParaConferencia> _termosNaoLidos = [];
 
     public LeituraDoConteudo(IReadOnlyDictionary<string, string> formatos) => _campos = new(_recusas, formatos);
 
@@ -54,13 +57,13 @@ internal sealed class LeituraDoConteudo
     {
         LeituraDosDocumentosDoModelo documentos = new(_recusas);
         return new(
-            _recusas.Lista(ListaObrigatoria(entrada, entrada?.Paginas, "paginas"), "paginas", LerPagina),
+            _recusas.ListaComPosicao(ListaObrigatoria(entrada, entrada?.Paginas, "paginas"), "paginas", LerPagina),
             LerItens(entrada),
-            _recusas.Lista(ListaObrigatoria(entrada, entrada?.Termos, "termos"), "termos", LerTermo),
+            _recusas.ListaComPosicao(ListaObrigatoria(entrada, entrada?.Termos, "termos"), "termos", LerTermo),
             LerPressupostos(entrada),
             new GruposLidos(_recusas.ListaComPosicao(ListaObrigatoria(entrada, entrada?.Grupos, "grupos"), "grupos", LerGrupo), _camposDeGruposNaoLidos),
             documentos.Ler(entrada?.ConjuntoDeDocumentos),
-            new PartesNaoLidas(_campos.CamposNaoLidos, documentos.DadosPorOpcaoNaoLidos))
+            new PartesNaoLidas(_campos.CamposNaoLidos, _paginasNaoLidas, _gruposNaoLidos, _termosNaoLidos, documentos.DocumentosNaoLidos))
         { Titulo = entrada?.Titulo, PaginasNaEstrutura = PaginasNaEstrutura(entrada?.Paginas), ImpedimentosDosItens = ImpedimentosDosItens(entrada), PorInteiro = _recusas.Recusas.Count == 0 };
     }
 
@@ -104,21 +107,22 @@ internal sealed class LeituraDoConteudo
         return TipoEBlocoDaEntrada.PaginaNaEstrutura(entrada.Codigo, entrada.Ordem, entrada.Tipo, entrada.Bloco);
     }
 
-    private PaginaDoModelo? LerPagina(PaginaDoFormularioInput entrada, string campo)
+    private PaginaDoModelo? LerPagina(PaginaDoFormularioInput entrada, int posicao, string campo)
     {
         int recusasAntes = _recusas.Recusas.Count;
-        PredicadoDnf? exibicao = _recusas.LerPredicado(entrada.Exibicao, $"{campo}.exibicao");
+        PredicadoLido exibicao = _recusas.LerPredicado(entrada.Exibicao, $"{campo}.exibicao");
         TipoPaginaFormulario? tipo = LerTipoDaPagina(entrada.Tipo, $"{campo}.tipo");
         BlocoSistema? bloco = LerBlocoDaPagina(entrada.Bloco, $"{campo}.bloco");
         if (_recusas.RecusouDesde(recusasAntes) || entrada.Ordem is null)
         {
+            _paginasNaoLidas.Add(new(posicao, PaginaDoModelo.PredicadosNaEntrada(exibicao.ParaAConferencia)));
             RecusarPaginaNaoLida(entrada, campo, tipo);
             return null;
         }
 
         return new PaginaDoModelo(
             entrada.Codigo, entrada.Ordem.GetValueOrDefault(), tipo!.Value, bloco,
-            entrada.Apresentacao?.Titulo ?? string.Empty, entrada.Apresentacao?.Descricao, entrada.Apresentacao?.Aviso, exibicao);
+            entrada.Apresentacao?.Titulo ?? string.Empty, entrada.Apresentacao?.Descricao, entrada.Apresentacao?.Aviso, exibicao.Completo);
     }
 
     /// <summary>
@@ -155,20 +159,21 @@ internal sealed class LeituraDoConteudo
         return bloco.IsSuccess ? bloco.Value : null;
     }
 
-    private TermoDoModelo? LerTermo(TermoExigidoInput entrada, string campo)
+    private TermoDoModelo? LerTermo(TermoExigidoInput entrada, int posicao, string campo)
     {
         int recusasAntes = _recusas.Recusas.Count;
         _recusas.Recusas.AddRange(VersaoDoTermoLida.Recusas(entrada.Termo, campo));
-        (PredicadoDnf? exibicao, Obrigatoriedade? obrigatoriedade) = LerExibicaoEObrigatoriedadePorPartes(entrada.Regras, $"{campo}.{TermoExigidoInput.CaminhoDasRegras}");
+        RegrasDaParteLidas regras = LerExibicaoEObrigatoriedadePorPartes(entrada.Regras, $"{campo}.{TermoExigidoInput.CaminhoDasRegras}");
         if (_recusas.RecusouDesde(recusasAntes) || entrada.Ordem is null)
         {
+            _termosNaoLidos.Add(new(posicao, TermoDoModelo.PredicadosNaEntrada(regras.Exibicao.ParaAConferencia, regras.PredicadoDaObrigatoriedade.ParaAConferencia), entrada.Termo?.TermoId, entrada.Termo?.VersaoId));
             RecusarTermoNaoLido(entrada, campo);
             return null;
         }
 
         return new TermoDoModelo(
             entrada.Codigo, entrada.Ordem.GetValueOrDefault(), entrada.Termo!.TermoId!.Value, entrada.Termo.VersaoId!.Value,
-            new ExibicaoEObrigatoriedade(exibicao, obrigatoriedade!));
+            new ExibicaoEObrigatoriedade(regras.Exibicao.Completo, regras.Obrigatoriedade!));
     }
 
     private void RecusarTermoNaoLido(TermoExigidoInput entrada, string campo)
@@ -183,14 +188,14 @@ internal sealed class LeituraDoConteudo
         int recusasAntes = _recusas.Recusas.Count;
         OcorrenciasLidasDoGrupo ocorrencias = OcorrenciasLidasDoGrupo.Ler(entrada.Ocorrencias);
         _recusas.Recusas.AddRange(ocorrencias.Recusas.Select(recusa => recusa.NoCaminhoDoItem(campo)));
-        (PredicadoDnf? exibicao, Obrigatoriedade? obrigatoriedade) = LerExibicaoEObrigatoriedadePorPartes(entrada.Regras, $"{campo}.{GrupoColetadoInput.CaminhoDasRegras}");
+        RegrasDaParteLidas regras = LerExibicaoEObrigatoriedadePorPartes(entrada.Regras, $"{campo}.{GrupoColetadoInput.CaminhoDasRegras}");
         int antesDosSubitens = _recusas.Recusas.Count;
         SubitensLidos subitens = _campos.LerSubitens(entrada, campo, posicao);
         return _recusas.RecusouDesde(recusasAntes) || entrada.Ordem is null || entrada.Subitens is null
-            ? RecusarGrupoNaoLido(entrada, posicao, ocorrencias, (exibicao, obrigatoriedade), subitens, antesDosSubitens)
+            ? RecusarGrupoNaoLido(entrada, posicao, ocorrencias, regras, subitens, antesDosSubitens)
             : new GrupoDoModelo(
                 entrada.Codigo, entrada.Ordem.GetValueOrDefault(), entrada.PaginaCodigo, entrada.Rotulo, ocorrencias.Declaradas!,
-                new ExibicaoEObrigatoriedade(exibicao, obrigatoriedade!), [.. subitens.Lidos.Select(static s => s.Parte)]);
+                new ExibicaoEObrigatoriedade(regras.Exibicao.Completo, regras.Obrigatoriedade!), [.. subitens.Lidos.Select(static s => s.Parte)]);
     }
 
     /// <summary>
@@ -202,16 +207,18 @@ internal sealed class LeituraDoConteudo
         GrupoColetadoInput entrada,
         int posicao,
         OcorrenciasLidasDoGrupo ocorrencias,
-        (PredicadoDnf? Exibicao, Obrigatoriedade? Obrigatoriedade) regras,
+        RegrasDaParteLidas regras,
         SubitensLidos subitens,
         int posicaoDosSubitens)
     {
+        _gruposNaoLidos.Add(new(posicao, GrupoDoModelo.PredicadosNaEntrada(regras.Exibicao.ParaAConferencia, regras.PredicadoDaObrigatoriedade.ParaAConferencia)));
         string campo = $"grupos[{posicao}]";
         _recusas.Recusas.RemoveRange(posicaoDosSubitens, _recusas.Recusas.Count - posicaoDosSubitens);
         _recusas.Recusas.AddRange(RecusasDaLeituraDoModelo.TextosNaoGravaveis(TextosDoConteudoDoModelo.DoGrupo(
             campo, entrada.PaginaCodigo, entrada.Rotulo, entrada.Regras)));
         _recusas.Recusas.AddRange(FormaDoGrupoNaEntrada.Conferir(
-            entrada, ocorrencias, regras.Exibicao, regras.Obrigatoriedade, CamposDoMembro(entrada, subitens)).Select(erro => erro.NoCaminhoDoItem(campo)));
+            entrada, ocorrencias, regras.Exibicao.ParaAConferencia,
+            ExibicaoEObrigatoriedade.ObrigatoriedadeParaAForma(regras.Obrigatoriedade, regras.PredicadoDaObrigatoriedade.ParaAConferencia), CamposDoMembro(entrada, subitens)).Select(erro => erro.NoCaminhoDoItem(campo)));
         _recusas.Recusas.AddRange(subitens.RecusasNaOrdem);
         _camposDeGruposNaoLidos.AddRange(subitens.Lidos.Select(s => new CampoDeGrupoNaoLido(posicao, s.Indice, s.Parte)));
         return null;
@@ -229,11 +236,11 @@ internal sealed class LeituraDoConteudo
     }
 
     /// <summary>A exibição e a obrigatoriedade lidas cada uma por si: a recusa de uma não impede a leitura da outra.</summary>
-    private (PredicadoDnf? Exibicao, Obrigatoriedade? Obrigatoriedade) LerExibicaoEObrigatoriedadePorPartes(ExibicaoEObrigatoriedadeInput? entrada, string campo)
+    private RegrasDaParteLidas LerExibicaoEObrigatoriedadePorPartes(ExibicaoEObrigatoriedadeInput? entrada, string campo)
     {
-        PredicadoDnf? exibicao = _recusas.LerPredicado(entrada?.Exibicao, $"{campo}.exibicao");
-        Obrigatoriedade? obrigatoriedade = _recusas.LerObrigatoriedade(
+        PredicadoLido exibicao = _recusas.LerPredicado(entrada?.Exibicao, $"{campo}.exibicao");
+        (Obrigatoriedade? obrigatoriedade, PredicadoLido predicado) = _recusas.LerObrigatoriedade(
             entrada?.Obrigatoriedade?.Tipo, entrada?.Obrigatoriedade?.Predicado, $"{campo}.obrigatoriedade", $"{campo}.obrigatoriedade.predicado");
-        return (exibicao, obrigatoriedade);
+        return new(exibicao, predicado, obrigatoriedade);
     }
 }

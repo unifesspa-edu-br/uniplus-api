@@ -29,7 +29,7 @@ internal static class LeituraDosTermosExigidos
         InteiroLido numero = NumeroDoDocumento.Inteiro(termo.VersaoNumero, "versaoNumero", VersaoNaoEncontrada);
         VersaoTermoEscolhida? versao = cadastros.VersaoDeTermo(termo.TermoCodigo, numero.Valor);
         ParteLida<PredicadoDnf> exibicao = CondicoesDoDocumento.Predicado(termo.Exibicao, "exibicao");
-        (Obrigatoriedade? obrigatoriedade, IReadOnlyList<FieldError> daObrigatoriedade) =
+        (Obrigatoriedade? obrigatoriedade, IReadOnlyList<FieldError> daObrigatoriedade, _) =
             CondicoesDoDocumento.Obrigatoriedade(termo.Obrigatoriedade, "obrigatoriedade", TermoExigidoFormularioErrorCodes.ObrigatoriedadeInvalida);
         FieldError[] recusas = [.. DaVersao(numero, versao), .. FormaDoTermo.ValidarFormaBasica(termo.Codigo, termo.PosicaoNoDocumento + 1), .. exibicao.Recusas, .. daObrigatoriedade, .. new[] { repeticao }.OfType<FieldError>()];
 

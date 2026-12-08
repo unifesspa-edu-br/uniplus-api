@@ -51,7 +51,7 @@ internal sealed class EscritaDoModelo(
         ConteudoLido conteudo, CatalogoDoModelo catalogo, List<FieldError> daLeitura, VinculosDoModelo existentes, CancellationToken cancellationToken)
     {
         IReadOnlyList<VersaoTermoConsentimentoView> versoes = await termoReader
-            .ListarVersoesAsync([.. conteudo.Termos.Select(static t => t.Termo.VersaoId).Distinct()], cancellationToken)
+            .ListarVersoesAsync([.. conteudo.TermosParaConferencia().Select(static t => t.VersaoId).OfType<Guid>().Distinct()], cancellationToken)
             .ConfigureAwait(false);
         return [.. ConferenciaDoConteudoDoModelo.NoConteudo(
             daLeitura.Concat(ConferenciaDoModelo.Conferir(conteudo, catalogo, versoes.ToDictionary(static v => v.VersaoId), existentes)))];

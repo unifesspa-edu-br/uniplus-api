@@ -70,9 +70,9 @@ internal static class ConferenciaDoModelo
         return [
             .. ConferirItens(conteudo, catalogo),
             .. ConferirGrupos(conteudo, catalogo),
-            .. ConferirDocumentos(conteudo.Documentos.ComCaminhoNaOrdemDoPedido(), catalogo),
-            .. ConferirPaginas(conteudo.Paginas, catalogo),
-            .. ConferirTermos(conteudo.Termos, catalogo, versoes, existentes.Termos),
+            .. ConferirDocumentos(conteudo, catalogo),
+            .. ConferirPaginas(conteudo, catalogo),
+            .. ConferirTermos(conteudo, catalogo, versoes, existentes.Termos),
             .. ConferirPressupostos(conteudo.Pressupostos, catalogo),
             .. ConferirVinculos(conteudo, catalogo, existentes),
         ];
@@ -119,6 +119,8 @@ internal static class ConferenciaDoModelo
     private static IEnumerable<FieldError> ConferirGrupos(ConteudoLido conteudo, CatalogoDoModelo catalogo) =>
         conteudo.Grupos.Lidos.Select(grupo => (Lugar: new LugarDoCampo(grupo.Indice, 0),
                 Recusas: ConferirGrupo(grupo.Grupo, $"grupos[{grupo.Indice}]", catalogo)))
+            .Concat(conteudo.PartesNaoLidas.Grupos.Select(grupo => (Lugar: new LugarDoCampo(grupo.Posicao),
+                Recusas: ConferirPredicados($"grupos[{grupo.Posicao}]", grupo.Predicados, catalogo))))
             .Concat(conteudo.Grupos.CamposDeGruposNaoLidos.Select(campo => (Lugar: new LugarDoCampo(campo.Grupo, campo.Posicao),
                 Recusas: ConferirCampo(campo.Campo.DadoCodigo, campo.Campo.Apresentacao.TipoDeCampo, RegrasLidasDoCampo.De(campo.Campo.Regras), campo.Caminho, catalogo, ConferenciaNoCatalogo.DadoDoSubitem))))
             .Concat(conteudo.PartesNaoLidas.Campos.Where(static campo => campo.DeGrupo).Select(campo =>
@@ -133,34 +135,35 @@ internal static class ConferenciaDoModelo
             ConferirCampo(subitem.DadoCodigo, subitem.Apresentacao.TipoDeCampo, RegrasLidasDoCampo.De(subitem.Regras), $"{caminho}.subitens[{posicao}]", catalogo, ConferenciaNoCatalogo.DadoDoSubitem)),
     ];
 
-    private static IEnumerable<FieldError> ConferirDocumentos(
-        IEnumerable<(string Caminho, DocumentoExigidoDoModelo Documento)> documentos, CatalogoDoModelo catalogo) =>
-        documentos.SelectMany(documento => ConferirDocumento(documento.Documento, documento.Caminho, catalogo));
+    private static IEnumerable<FieldError> ConferirDocumentos(ConteudoLido conteudo, CatalogoDoModelo catalogo) =>
+        conteudo.Documentos.ComLugarNaOrdemDoPedido()
+            .Select(static d => new DocumentoParaConferencia(d.Lugar, d.Documento.Predicados(), d.Documento.PorOpcao?.DadoCodigo))
+            .Concat(conteudo.PartesNaoLidas.Documentos).OrderBy(static d => d.Lugar.Ordem)
+            .SelectMany(d => ConferirDocumento(d, catalogo));
 
-    private static IEnumerable<FieldError> ConferirDocumento(DocumentoExigidoDoModelo documento, string caminho, CatalogoDoModelo catalogo) =>
+    private static IEnumerable<FieldError> ConferirDocumento(DocumentoParaConferencia documento, CatalogoDoModelo catalogo) =>
     [
-        .. ConferirPredicados(caminho, documento.Predicados(), catalogo),
-        .. ConferirExigenciaPorOpcao(documento.PorOpcao, caminho, catalogo),
+        .. ConferirPredicados(documento.Lugar.Caminho, documento.Predicados, catalogo),
+        .. ConferirExigenciaPorOpcao(documento.DadoPorOpcao, documento.Lugar.Caminho, catalogo),
     ];
 
-    private static IEnumerable<FieldError> ConferirPaginas(IReadOnlyList<(int Indice, PaginaDoModelo Pagina)> paginas, CatalogoDoModelo catalogo) =>
-        paginas.SelectMany(pagina => ConferirPredicados($"paginas[{pagina.Indice}]", pagina.Pagina.Predicados(), catalogo));
+    private static IEnumerable<FieldError> ConferirPaginas(ConteudoLido conteudo, CatalogoDoModelo catalogo) =>
+        conteudo.Paginas.Select(static p => new ParteParaConferencia(p.Indice, p.Pagina.Predicados()))
+            .Concat(conteudo.PartesNaoLidas.Paginas).OrderBy(static p => p.Posicao)
+            .SelectMany(p => ConferirPredicados($"paginas[{p.Posicao}]", p.Predicados, catalogo));
 
     private static IEnumerable<FieldError> ConferirTermos(
-        IReadOnlyList<(int Indice, TermoDoModelo Termo)> termos,
-        CatalogoDoModelo catalogo,
+        ConteudoLido conteudo, CatalogoDoModelo catalogo,
         IReadOnlyDictionary<Guid, VersaoTermoConsentimentoView> versoes,
         IReadOnlySet<(Guid TermoId, Guid VersaoId)> termosExistentes) =>
-        termos.SelectMany(termo => ConferirTermo(termo.Termo, $"termos[{termo.Indice}]", catalogo, versoes, termosExistentes));
+        conteudo.TermosParaConferencia().SelectMany(termo => ConferirTermo(termo, $"termos[{termo.Posicao}]", catalogo, versoes, termosExistentes));
 
     private static IEnumerable<FieldError> ConferirTermo(
-        TermoDoModelo termo,
-        string caminho,
-        CatalogoDoModelo catalogo,
+        TermoParaConferencia termo, string caminho, CatalogoDoModelo catalogo,
         IReadOnlyDictionary<Guid, VersaoTermoConsentimentoView> versoes,
         IReadOnlySet<(Guid TermoId, Guid VersaoId)> termosExistentes) =>
     [
-        .. ConferirPredicados(caminho, termo.Predicados(), catalogo),
+        .. ConferirPredicados(caminho, termo.Predicados, catalogo),
         .. ConferirVersaoDoTermo(termo, caminho, versoes, termosExistentes),
     ];
 
@@ -212,15 +215,16 @@ internal static class ConferenciaDoModelo
     }
 
     private static IEnumerable<FieldError> ConferirVersaoDoTermo(
-        TermoDoModelo termo,
+        TermoParaConferencia termo,
         string caminho,
         IReadOnlyDictionary<Guid, VersaoTermoConsentimentoView> versoes,
         IReadOnlySet<(Guid TermoId, Guid VersaoId)> termosExistentes)
     {
         // A versão já escolhida pelo modelo continua com ele, mesmo que o catálogo tenha excluído o
         // termo depois: a recusa é só do vínculo novo (ADR-0136).
-        if (termosExistentes.Contains((termo.TermoId, termo.VersaoId))
-            || (versoes.TryGetValue(termo.VersaoId, out VersaoTermoConsentimentoView? versao) && versao.TermoId == termo.TermoId))
+        if (termo is not { TermoId: { } termoId, VersaoId: { } versaoId }
+            || termosExistentes.Contains((termoId, versaoId))
+            || (versoes.TryGetValue(versaoId, out VersaoTermoConsentimentoView? versao) && versao.TermoId == termoId))
         {
             return [];
         }
@@ -239,9 +243,9 @@ internal static class ConferenciaDoModelo
         predicado is null ? [] : PredicadoDnfValidador.Validar(predicado, catalogo.Vocabulario, null, catalogo.DominiosDinamicos)
             .Errors.Select(recusa => recusa.NoCaminhoDe(campo));
 
-    private static IEnumerable<FieldError> ConferirExigenciaPorOpcao(ExigenciaPorOpcao? porOpcao, string caminho, CatalogoDoModelo catalogo) =>
-        porOpcao is not null && CodigoDadoCandidato.EhValido(porOpcao.DadoCodigo) && RecusaDoDadoPorOpcao(porOpcao.DadoCodigo, catalogo) is { } recusa
-            ? [new FieldError($"{caminho}.porOpcao.dadoCodigo", recusa, porOpcao.DadoCodigo)]
+    private static IEnumerable<FieldError> ConferirExigenciaPorOpcao(string? dadoCodigo, string caminho, CatalogoDoModelo catalogo) =>
+        CodigoDadoCandidato.EhValido(dadoCodigo) && RecusaDoDadoPorOpcao(dadoCodigo!, catalogo) is { } recusa
+            ? [new FieldError($"{caminho}.porOpcao.dadoCodigo", recusa, dadoCodigo)]
             : [];
 
     /// <summary>

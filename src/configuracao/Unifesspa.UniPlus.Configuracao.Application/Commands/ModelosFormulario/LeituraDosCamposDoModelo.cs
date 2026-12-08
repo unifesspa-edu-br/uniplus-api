@@ -91,16 +91,15 @@ internal sealed class LeituraDosCamposDoModelo(RecusasDaLeituraDoModelo recusas,
     {
         ObrigatoriedadeInput? obrigatoriedadeEntrada = entrada?.Obrigatoriedade;
         ImpedimentoInput? impedimentoEntrada = entrada?.Impedimento;
-        PredicadoLido exibicao = EntradaDeRegras.LerPredicado(entrada?.Exibicao);
-        recusas.Recusas.AddRange(exibicao.Recusas.Select(e => e.NoCaminhoDoItem($"{campo}.exibicao")));
-        Obrigatoriedade? obrigatoriedade = recusas.LerObrigatoriedade(
+        PredicadoLido exibicao = recusas.LerPredicado(entrada?.Exibicao, $"{campo}.exibicao");
+        (Obrigatoriedade? obrigatoriedade, PredicadoLido predicado) = recusas.LerObrigatoriedade(
             obrigatoriedadeEntrada?.Tipo, obrigatoriedadeEntrada?.Predicado, $"{campo}.obrigatoriedade", $"{campo}.obrigatoriedade.predicado");
         List<RestricaoValor?> restricoes = LerRestricoes(entrada?.Restricoes, campo);
-        return new RegrasLidasDoCampo(exibicao.ParaAConferencia, obrigatoriedade, restricoes, LerImpedimento(impedimentoEntrada, campo))
+        (Impedimento? impedimento, ImpedimentoLido? enviado) = LerImpedimento(impedimentoEntrada, campo);
+        return new RegrasLidasDoCampo(exibicao.ParaAConferencia, obrigatoriedade, restricoes, impedimento)
         {
-            PredicadoDaObrigatoriedadeParaConferencia = EntradaDeRegras.LerPredicado(obrigatoriedadeEntrada?.Predicado).ParaAConferencia,
-            ImpedimentoEnviado = impedimentoEntrada is { } enviado
-                ? new(EntradaDeRegras.LerPredicado(enviado.Quando).ParaAConferencia, enviado.Mensagem) : null,
+            PredicadoDaObrigatoriedadeParaConferencia = predicado.ParaAConferencia,
+            ImpedimentoEnviado = enviado,
             GruposDasOpcoesRecusadas = GruposRecusados(entrada?.Restricoes, restricoes),
         };
     }
@@ -135,15 +134,15 @@ internal sealed class LeituraDosCamposDoModelo(RecusasDaLeituraDoModelo recusas,
         return restricao.Value;
     }
 
-    private Impedimento? LerImpedimento(ImpedimentoInput? entrada, string campo)
+    private (Impedimento?, ImpedimentoLido?) LerImpedimento(ImpedimentoInput? entrada, string campo)
     {
-        Result<Impedimento?> impedimento = EntradaDeRegras.Impedimento(entrada);
+        (Result<Impedimento?> impedimento, ImpedimentoLido? enviado) = EntradaDeRegras.LerImpedimento(entrada);
         if (impedimento.IsFailure)
         {
             recusas.Recusas.AddRange(impedimento.Errors.Select(e => e.NoCaminhoDoItem($"{campo}.impedimento.quando")));
         }
 
-        return impedimento.Value;
+        return (impedimento.Value, enviado);
     }
 
     private string? FormatoDoCatalogo(string? dadoCodigo) =>

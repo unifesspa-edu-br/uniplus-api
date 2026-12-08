@@ -90,20 +90,21 @@ public static class EntradaDeRegras
     /// O impedimento da entrada; nulo quando o campo não tem. A condição é obrigatória; a mensagem e
     /// as cláusulas sobre o próprio campo são conferidas pela forma do item.
     /// </summary>
-    public static Result<Impedimento?> Impedimento(ImpedimentoInput? input)
+    public static Result<Impedimento?> Impedimento(ImpedimentoInput? input) => LerImpedimento(input).Montado;
+
+    /// <summary>O impedimento montado e as condições disponíveis para conferência.</summary>
+    public static (Result<Impedimento?> Montado, ImpedimentoLido? Enviado) LerImpedimento(ImpedimentoInput? input)
     {
         if (input is null)
         {
-            return Result<Impedimento?>.Success(null);
+            return (Result<Impedimento?>.Success(null), null);
         }
 
-        Result<PredicadoDnf?> quando = Predicado(input.Quando);
-        if (quando.IsFailure)
-        {
-            return Result<Impedimento?>.ValidationFailure(quando.Errors);
-        }
-
-        return ImpedimentoSobre(quando.Value, input.Mensagem);
+        PredicadoLido quando = LerPredicado(input.Quando);
+        Result<Impedimento?> montado = quando.Recusas.Count > 0
+            ? Result<Impedimento?>.ValidationFailure(quando.Recusas)
+            : ImpedimentoSobre(quando.Completo, input.Mensagem);
+        return (montado, new ImpedimentoLido(quando.ParaAConferencia, input.Mensagem));
     }
 
     private static Result<Impedimento?> ImpedimentoSobre(PredicadoDnf? condicao, string? mensagem) =>

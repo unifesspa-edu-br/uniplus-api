@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
@@ -14,10 +15,10 @@ internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _rec
     private readonly List<DocumentoDeGrupoNaoLido> _documentosDeGruposNaoLidos = [];
 
     /// <summary>O dado das opções que cada documento recusado multiplica, como veio no pedido.</summary>
-    public List<string> DadosPorOpcaoNaoLidos { get; } = [];
+    public List<DocumentoParaConferencia> DocumentosNaoLidos { get; } = [];
 
     public ConjuntoLidoDeDocumentos Ler(ConjuntoDeDocumentosDoModeloInput? entrada) => new(
-        _recusas.Lista(entrada?.DocumentosExigidos, ConjuntoDeDocumentosDoModelo.ListaDosDocumentos, LerDocumento),
+        _recusas.ListaComPosicao(entrada?.DocumentosExigidos, ConjuntoDeDocumentosDoModelo.ListaDosDocumentos, (documento, posicao, _) => LerDocumento(documento, new LugarDoDocumento(posicao))),
         _recusas.ListaComPosicao(entrada?.GruposDeDocumentos, ConjuntoDeDocumentosDoModelo.ListaDosGrupos, LerGrupoDeDocumentos),
         _documentosDeGruposNaoLidos);
 
@@ -30,7 +31,7 @@ internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _rec
         int recusasAntes = _recusas.Recusas.Count;
         IndeferimentoDoGrupoDeDocumentosDoModelo? indeferimento = LerIndeferimentoDoGrupo(entrada, campo);
         int antesDosDocumentos = _recusas.Recusas.Count;
-        DocumentosLidosDoGrupo documentos = LerDocumentosDoGrupo(entrada, campo);
+        DocumentosLidosDoGrupo documentos = LerDocumentosDoGrupo(entrada, posicao);
         if (_recusas.RecusouDesde(recusasAntes))
         {
             RecusarGrupoNaoLido(entrada, posicao, documentos, antesDosDocumentos);
@@ -45,13 +46,13 @@ internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _rec
     /// Lê os documentos do grupo e guarda, na ordem do pedido, as recusas de cada um: as da leitura, dos textos e do formato
     /// dos códigos, se não se leu, ou as dos textos e do formato, se se leu.
     /// </summary>
-    private DocumentosLidosDoGrupo LerDocumentosDoGrupo(GrupoDeDocumentosDoModeloInput entrada, string campo)
+    private DocumentosLidosDoGrupo LerDocumentosDoGrupo(GrupoDeDocumentosDoModeloInput entrada, int posicao)
     {
         List<(int Indice, DocumentoExigidoDoModelo Documento)> lidos = [];
         List<FieldError> recusasNaOrdem = [];
         foreach ((int indice, DocumentoExigidoDoModeloInput? documento) in (entrada.Documentos ?? []).Index())
         {
-            (DocumentoExigidoDoModelo? lido, List<FieldError> doDocumento) = LerDocumentoDoGrupo(documento, $"{campo}.documentos[{indice}]");
+            (DocumentoExigidoDoModelo? lido, List<FieldError> doDocumento) = LerDocumentoDoGrupo(documento, new LugarDoDocumento(indice, posicao));
             if (lido is not null)
             {
                 lidos.Add((indice, lido));
@@ -63,10 +64,11 @@ internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _rec
         return new DocumentosLidosDoGrupo(lidos, recusasNaOrdem);
     }
 
-    private (DocumentoExigidoDoModelo? Documento, List<FieldError> Recusas) LerDocumentoDoGrupo(DocumentoExigidoDoModeloInput? documento, string caminho)
+    private (DocumentoExigidoDoModelo? Documento, List<FieldError> Recusas) LerDocumentoDoGrupo(DocumentoExigidoDoModeloInput? documento, LugarDoDocumento lugar)
     {
         int antes = _recusas.Recusas.Count;
-        DocumentoExigidoDoModelo? lido = _recusas.LerPresente(documento, caminho, LerDocumento);
+        string caminho = lugar.Caminho;
+        DocumentoExigidoDoModelo? lido = _recusas.LerPresente(documento, caminho, (presente, _) => LerDocumento(presente, lugar));
         return (lido, lido is null ? _recusas.Recusas.GetRange(antes, _recusas.Recusas.Count - antes) : [.. RecusasDoDocumentoLido(lido, caminho)]);
     }
 
@@ -108,20 +110,21 @@ internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _rec
     /// catálogo, e que os dados citados sejam do processo, quem confere é a aplicação do modelo, que tem o
     /// processo.
     /// </summary>
-    private DocumentoExigidoDoModelo? LerDocumento(DocumentoExigidoDoModeloInput entrada, string campo)
+    private DocumentoExigidoDoModelo? LerDocumento(DocumentoExigidoDoModeloInput entrada, LugarDoDocumento lugar)
     {
+        string campo = lugar.Caminho;
         int recusasAntes = _recusas.Recusas.Count;
-        PredicadoDnf? quando = _recusas.LerPredicado(entrada.Quando, $"{campo}.quando");
+        PredicadoLido quando = _recusas.LerPredicado(entrada.Quando, $"{campo}.quando");
         IndeferimentoDoDocumentoDoModelo indeferimento = LerIndeferimento(entrada, campo);
         RequisitosLidosDoDocumento requisitos = LerRequisitos(entrada.Requisitos, campo);
         ExigenciaPorOpcao? porOpcao = entrada.PorOpcao is { } opcoes ? LerExigenciaPorOpcao(opcoes, campo) : null;
         if (_recusas.RecusouDesde(recusasAntes))
         {
-            RecusarDocumentoNaoLido(entrada, campo, requisitos);
+            RecusarDocumentoNaoLido(entrada, lugar, requisitos, quando);
             return null;
         }
 
-        return new DocumentoExigidoDoModelo(entrada.FaseCodigo, entrada.TipoDocumentoCodigo, quando, indeferimento, requisitos.Declarados!, porOpcao);
+        return new DocumentoExigidoDoModelo(entrada.FaseCodigo, entrada.TipoDocumentoCodigo, quando.Completo, indeferimento, requisitos.Declarados!, porOpcao);
     }
 
     /// <summary>
@@ -129,30 +132,22 @@ internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _rec
     /// pedido: o código ausente já foi recusado.
     /// </summary>
     private void RecusarDocumentoNaoLido(
-        DocumentoExigidoDoModeloInput entrada, string campo, RequisitosLidosDoDocumento requisitos)
+        DocumentoExigidoDoModeloInput entrada, LugarDoDocumento lugar, RequisitosLidosDoDocumento requisitos, PredicadoLido quando)
     {
-        List<(string Campo, string? Texto)> referencias = [.. requisitos.ReferenciasInformadas.Select(r => ($"{campo}.{r.Campo}", r.Texto))];
+        List<(string Campo, string? Texto)> referencias = [.. requisitos.ReferenciasInformadas.Select(r => ($"{lugar.Caminho}.{r.Campo}", r.Texto))];
         (string? dadoPorOpcao, IReadOnlyList<string?>? exceto) = entrada.PorOpcao is { } porOpcao
             ? (porOpcao.DadoCodigo, porOpcao.Exceto ?? [])
             : (null, null);
-        GuardarDadoPorOpcao(dadoPorOpcao);
+        DocumentosNaoLidos.Add(new(lugar, DocumentoExigidoDoModelo.PredicadosNaEntrada(quando.ParaAConferencia), dadoPorOpcao));
         IEnumerable<(string Campo, string? Texto)> opcoes = exceto is null
             ? []
-            : TextosDoConteudoDoModelo.DaExigenciaPorOpcao(campo, dadoPorOpcao, exceto);
+            : TextosDoConteudoDoModelo.DaExigenciaPorOpcao(lugar.Caminho, dadoPorOpcao, exceto);
         IEnumerable<(string Campo, string? Texto)> indeferimento = TextosDoConteudoDoModelo.DoIndeferimento(
-            campo, entrada.Indeferimento?.ConsequenciaDoDescumprimento, BasesNaPosicaoDoPedido(entrada.Indeferimento?.BasesLegais));
+            lugar.Caminho, entrada.Indeferimento?.ConsequenciaDoDescumprimento, BasesNaPosicaoDoPedido(entrada.Indeferimento?.BasesLegais));
         _recusas.Recusas.AddRange(RecusasDaLeituraDoModelo.TextosNaoGravaveis(TextosDoConteudoDoModelo.DoDocumento(
-            campo, entrada.FaseCodigo, entrada.TipoDocumentoCodigo, entrada.Quando, referencias, opcoes, indeferimento)));
+            lugar.Caminho, entrada.FaseCodigo, entrada.TipoDocumentoCodigo, entrada.Quando, referencias, opcoes, indeferimento)));
         _recusas.Recusas.AddRange(FormatoDosCodigosDoConteudo.ConferirCodigosInformados(
-            entrada.FaseCodigo, entrada.TipoDocumentoCodigo, referencias, dadoPorOpcao, exceto, campo));
-    }
-
-    private void GuardarDadoPorOpcao(string? dadoPorOpcao)
-    {
-        if (CodigoDadoCandidato.EhValido(dadoPorOpcao))
-        {
-            DadosPorOpcaoNaoLidos.Add(dadoPorOpcao!);
-        }
+            entrada.FaseCodigo, entrada.TipoDocumentoCodigo, referencias, dadoPorOpcao, exceto, lugar.Caminho));
     }
 
     private IndeferimentoDoDocumentoDoModelo LerIndeferimento(DocumentoExigidoDoModeloInput entrada, string campo)

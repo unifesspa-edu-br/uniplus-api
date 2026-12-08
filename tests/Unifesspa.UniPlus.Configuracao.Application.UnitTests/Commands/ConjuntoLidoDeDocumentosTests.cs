@@ -122,7 +122,7 @@ public sealed class ConjuntoLidoDeDocumentosTests
     {
         ConteudoLido lido = Ler(ConjuntoComRecusas(), out _);
 
-        lido.Documentos.ComCaminhoNaOrdemDoPedido().Select(static c => (c.Caminho, c.Documento.TipoDocumentoCodigo)).Should().Equal(
+        lido.Documentos.ComLugarNaOrdemDoPedido().Select(static c => (c.Lugar.Caminho, c.Documento.TipoDocumentoCodigo)).Should().Equal(
             ("conjuntoDeDocumentos.documentosExigidos[0]", "RG"),
             ("conjuntoDeDocumentos.documentosExigidos[2]", "LAUDO"),
             ("conjuntoDeDocumentos.gruposDeDocumentos[1].documentos[0]", "HISTORICO"),
