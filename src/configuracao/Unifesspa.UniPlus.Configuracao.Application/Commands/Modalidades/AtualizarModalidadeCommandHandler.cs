@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>Confere o pedido, as referências e a modalidade antes de gravar a atualização.</summary>
@@ -34,8 +35,8 @@ public static class AtualizarModalidadeCommandHandler
         IDadoCandidatoRepository dadoRepository, IPrecedenciaFaseRepository precedenciaRepository,
         IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        Result<PredicadoDnf?> regra = RegraDeAplicabilidadeDaEntrada.Montar(command.RegraDeAplicabilidade);
-        DeclaracaoDaModalidade declaracao = command.Declaracao(regra.IsSuccess ? regra.Value : null);
+        PredicadoLido regra = RegraDeAplicabilidadeDaEntrada.Montar(command.RegraDeAplicabilidade);
+        DeclaracaoDaModalidade declaracao = command.Declaracao(regra.Completo);
         List<FieldError> recusas = await RecusasDaDeclaracaoAsync(
             modalidade, regra, declaracao, repository, dadoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
         if (modalidade is null)
@@ -55,7 +56,7 @@ public static class AtualizarModalidadeCommandHandler
     /// </summary>
     private static async Task<List<FieldError>> RecusasDaDeclaracaoAsync(
         Modalidade? modalidade,
-        Result<PredicadoDnf?> regra,
+        PredicadoLido regra,
         DeclaracaoDaModalidade declaracao,
         IModalidadeRepository repository,
         IDadoCandidatoRepository dadoRepository,
@@ -65,7 +66,7 @@ public static class AtualizarModalidadeCommandHandler
         Result<CamposResolvidosDaModalidade> validada = ValidacaoDosCamposDaModalidade.ValidarCampos(declaracao, modalidade?.Codigo);
         List<FieldError> recusas = RegraDeAplicabilidadeDaEntrada.ComAsRecusasDaMontagem(regra, validada.Errors);
         recusas.AddRange(await ReferenciasDeModalidade.RecusasAsync(declaracao, recusas, repository, cancellationToken).ConfigureAwait(false));
-        if (regra.IsSuccess && regra.Value is { } montada)
+        if (regra.ParaAConferencia is { } montada)
         {
             recusas.AddRange(await ConferirContraOCatalogoAsync(montada, modalidade, dadoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false));
         }

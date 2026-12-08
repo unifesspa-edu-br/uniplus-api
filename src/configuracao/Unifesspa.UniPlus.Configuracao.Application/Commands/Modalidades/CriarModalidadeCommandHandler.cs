@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
@@ -48,8 +49,8 @@ public static class CriarModalidadeCommandHandler
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
-        Result<PredicadoDnf?> regra = RegraDeAplicabilidadeDaEntrada.Montar(command.RegraDeAplicabilidade);
-        DeclaracaoDaModalidade declaracao = command.Declaracao(regra.IsSuccess ? regra.Value : null);
+        PredicadoLido regra = RegraDeAplicabilidadeDaEntrada.Montar(command.RegraDeAplicabilidade);
+        DeclaracaoDaModalidade declaracao = command.Declaracao(regra.Completo);
         Result<Modalidade> nova = Modalidade.Criar(command.Codigo, declaracao);
         List<FieldError> recusas = await RecusasDeCampoAsync(regra, nova, dadoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
         recusas.AddRange(await RecusasDoBancoAsync(command.Codigo, declaracao, recusas, repository, cancellationToken).ConfigureAwait(false));
@@ -60,7 +61,7 @@ public static class CriarModalidadeCommandHandler
     }
 
     private static async Task<List<FieldError>> RecusasDeCampoAsync(
-        Result<PredicadoDnf?> regra,
+        PredicadoLido regra,
         Result<Modalidade> modalidade,
         IDadoCandidatoRepository dadoRepository,
         IPrecedenciaFaseRepository precedenciaRepository,
@@ -68,7 +69,7 @@ public static class CriarModalidadeCommandHandler
     {
         List<FieldError> erros = RegraDeAplicabilidadeDaEntrada.ComAsRecusasDaMontagem(
             regra, modalidade.IsFailure ? modalidade.Errors : []);
-        if (regra.IsSuccess && regra.Value is { } regraMontada)
+        if (regra.ParaAConferencia is { } regraMontada)
         {
             erros.AddRange(await RecusasDaRegraContraOCatalogoAsync(regraMontada, dadoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false));
         }

@@ -77,7 +77,6 @@ public sealed class AtualizarModalidadeOrdemDasRecusasTests
             ("remanejamento.destino", ModalidadeErrorCodes.ReferenciaInexistenteOuInativa),
             (null, ModalidadeErrorCodes.NaoEncontrada));
         await _repository.DidNotReceive().NomeExisteEntreVivosAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
-        await _dadoRepository.DidNotReceive().ListarTodosAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
