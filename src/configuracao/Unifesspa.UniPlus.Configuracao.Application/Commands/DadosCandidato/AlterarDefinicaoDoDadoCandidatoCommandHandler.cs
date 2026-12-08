@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.DadosCandidato;
 
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -21,7 +22,7 @@ public static class AlterarDefinicaoDoDadoCandidatoCommandHandler
 
         DefinicaoDoDado definicao = Ler(command.Definicao);
 
-        return alteracoes.AplicarAsync(command.Id, (dado, catalogo) => dado.AlterarDefinicao(definicao, catalogo), cancellationToken);
+        return alteracoes.AplicarAsync(command.Id, DadoCandidato.RecusasDaDefinicaoQueNaoDependemDoDado(definicao), (dado, catalogo) => dado.AlterarDefinicao(definicao, catalogo), cancellationToken);
     }
 
     private static DefinicaoDoDado Ler(DefinicaoDoDadoInput entrada) =>

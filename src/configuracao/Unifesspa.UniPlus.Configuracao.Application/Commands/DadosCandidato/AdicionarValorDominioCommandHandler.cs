@@ -17,6 +17,6 @@ public static class AdicionarValorDominioCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         return MutacaoDoDado.AplicarAsync(
-            command.DadoId, dado => dado.AdicionarValorDominio(command.Codigo, command.Descricao, command.Ordem, ativo: true, command.Orientacao), repository, unitOfWork, cancellationToken);
+            command.DadoId, [], dado => dado.AdicionarValorDominio(command.Codigo, command.Descricao, command.Ordem, ativo: true, command.Orientacao), repository, unitOfWork, cancellationToken);
     }
 }

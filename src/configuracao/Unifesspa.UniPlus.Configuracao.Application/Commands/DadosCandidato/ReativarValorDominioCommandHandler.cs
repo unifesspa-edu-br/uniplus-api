@@ -17,6 +17,6 @@ public static class ReativarValorDominioCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         return MutacaoDoDado.AplicarAsync(
-            command.DadoId, dado => dado.ReativarValor(command.Codigo), repository, unitOfWork, cancellationToken);
+            command.DadoId, [], dado => dado.ReativarValor(command.Codigo), repository, unitOfWork, cancellationToken);
     }
 }

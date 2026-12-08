@@ -21,6 +21,7 @@ public sealed class AlteracaoConferidaDoDado(
 {
     public async Task<Result> AplicarAsync(
         Guid id,
+        IReadOnlyList<FieldError> recusasDoPedido,
         Func<DadoCandidato, CatalogoDeDados, Result> alteracao,
         CancellationToken cancellationToken)
     {
@@ -30,10 +31,10 @@ public sealed class AlteracaoConferidaDoDado(
         // esta são serializadas.
         await repository.TravarRegrasPadraoParaEscritaAsync(cancellationToken).ConfigureAwait(false);
 
-        // O dado inexistente (404) é recusado antes de qualquer carga; os modelos e as modalidades,
+        // Os modelos e as modalidades,
         // que são a carga pesada, só são lidos depois de o próprio dado aceitar a alteração.
         return await MutacaoDoDado.AplicarAsync(
-            id, dado => AlterarAsync(dado, alteracao, cancellationToken), repository, unitOfWork, cancellationToken)
+            id, recusasDoPedido, dado => AlterarAsync(dado, alteracao, cancellationToken), repository, unitOfWork, cancellationToken)
             .ConfigureAwait(false);
     }
 

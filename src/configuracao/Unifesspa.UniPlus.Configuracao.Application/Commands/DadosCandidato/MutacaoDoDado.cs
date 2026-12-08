@@ -19,15 +19,17 @@ internal static class MutacaoDoDado
 
     public static Task<Result> AplicarAsync(
         Guid id,
+        IReadOnlyList<FieldError> recusasDoPedido,
         Func<DadoCandidato, Result> mutacao,
         IDadoCandidatoRepository repository,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken) =>
-        AplicarAsync(id, dado => Task.FromResult(mutacao(dado)), repository, unitOfWork, cancellationToken);
+        AplicarAsync(id, recusasDoPedido, dado => Task.FromResult(mutacao(dado)), repository, unitOfWork, cancellationToken);
 
     /// <summary>A mutação assíncrona carrega o que precisa só depois de o dado existir.</summary>
     public static async Task<Result> AplicarAsync(
         Guid id,
+        IReadOnlyList<FieldError> recusasDoPedido,
         Func<DadoCandidato, Task<Result>> mutacao,
         IDadoCandidatoRepository repository,
         IUnitOfWork unitOfWork,
@@ -36,7 +38,7 @@ internal static class MutacaoDoDado
         DadoCandidato? dado = await repository.ObterPorIdAsync(id, cancellationToken).ConfigureAwait(false);
         if (dado is null)
         {
-            return Result.Failure(new DomainError(DadoCandidatoErrorCodes.NaoEncontrado, "Dado do candidato não encontrado."));
+            return Result.ValidationFailure([.. recusasDoPedido, new FieldError(null, new DomainError(DadoCandidatoErrorCodes.NaoEncontrado, "Dado do candidato não encontrado."))]);
         }
 
         Result resultado = await mutacao(dado).ConfigureAwait(false);
@@ -45,30 +47,31 @@ internal static class MutacaoDoDado
             return resultado;
         }
 
+        return await GravarAsync(unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result> GravarAsync(IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
         try
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
+            return Result.Success();
         }
         catch (Exception ex) when (UniqueConstraintViolation.EhConflito(ex, IndiceUnicoDoValor))
         {
-            // Dois acréscimos simultâneos do mesmo código de valor que o token do dado não separou
-            // (o interceptor o avança em toda mudança de valor, mas a linha nova pode chegar ao
-            // índice único antes da checagem do token).
-            unitOfWork.DescartarAlteracoesNaoSalvas();
-            return Result.Failure(new DomainError(
-                DadoValorDominioErrorCodes.CodigoDuplicado,
-                "Já existe um valor de domínio com o código informado neste dado."));
+            return RecusarGravacao(unitOfWork, DadoValorDominioErrorCodes.CodigoDuplicado,
+                "Já existe um valor de domínio com o código informado neste dado.");
         }
         catch (Exception ex) when (OptimisticConcurrencyViolation.Is(ex))
         {
-            // Os endpoints têm Idempotency-Key (ADR-0119): captura local e descarte, para o
-            // SaveChangesAsync do outbox não reencontrar a entidade modificada.
-            unitOfWork.DescartarAlteracoesNaoSalvas();
-            return Result.Failure(new DomainError(
-                DadoCandidatoErrorCodes.ConflitoDeConcorrencia,
-                "Este dado foi alterado concorrentemente. Tente novamente."));
+            return RecusarGravacao(unitOfWork, DadoCandidatoErrorCodes.ConflitoDeConcorrencia,
+                "Este dado foi alterado concorrentemente. Tente novamente.");
         }
+    }
 
-        return Result.Success();
+    private static Result RecusarGravacao(IUnitOfWork unitOfWork, string codigo, string mensagem)
+    {
+        unitOfWork.DescartarAlteracoesNaoSalvas();
+        return Result.Failure(new DomainError(codigo, mensagem));
     }
 }

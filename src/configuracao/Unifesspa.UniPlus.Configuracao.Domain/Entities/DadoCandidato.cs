@@ -42,6 +42,18 @@ public sealed class DadoCandidato : EntityBase, IAuditableEntity
     /// </summary>
     public const string CodigoDoNomeSocial = "NOME_SOCIAL";
 
+    public static IReadOnlyList<FieldError> RecusasDoDescritivo(string nome, string? descricao, CodigoInformado<ComponenteDeExibicao> componente) =>
+        ValidarDescritivo(nome, descricao, componente).Errors;
+
+    public static IReadOnlyList<FieldError> RecusasDaDefinicaoQueNaoDependemDoDado(DefinicaoDoDado definicao)
+    {
+        ArgumentNullException.ThrowIfNull(definicao);
+        return ValidarProtecao(null, definicao.ClassificacaoProtecao, definicao.FinalidadeTratamento, definicao.HipoteseLegal).Errors;
+    }
+
+    public static IReadOnlyList<FieldError> RecusasDaCorrecaoDeValorQueNaoDependemDoDado(string? descricao, string? orientacao) =>
+        ConferenciaDosValoresDoDado.ConferirTextos(null, descricao, orientacao).Errors;
+
     public string Codigo { get; private set; } = null!;
     public string Nome { get; private set; } = null!;
     /// <summary>

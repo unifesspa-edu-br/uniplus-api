@@ -50,7 +50,7 @@ public static class DefinirRegrasPadraoCommandHandler
         CatalogoDeDados catalogo = await CarregarCatalogoAsync(repository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
 
         return await MutacaoDoDado.AplicarAsync(
-            id, dado => dado.DefinirRegrasPadrao(regras, catalogo), repository, unitOfWork, cancellationToken)
+            id, [], dado => dado.DefinirRegrasPadrao(regras, catalogo), repository, unitOfWork, cancellationToken)
             .ConfigureAwait(false);
     }
 
