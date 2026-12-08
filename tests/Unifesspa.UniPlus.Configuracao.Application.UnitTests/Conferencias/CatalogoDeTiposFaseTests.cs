@@ -99,7 +99,7 @@ public sealed class CatalogoDeTiposFaseTests
         // tenha decidido isso.
         TipoFaseSeed.Itens.Where(item => item.OrigemData == OrigemDataFase.NaExecucao)
             .Select(item => item.Codigo)
-            .Should().BeEquivalentTo("LISTA_ESPERA", "CHAMADA");
+            .Should().BeEquivalentTo("CONFIRMACAO_INTERESSE_LISTA_ESPERA", "CHAMADA");
     }
 
     /// <summary>

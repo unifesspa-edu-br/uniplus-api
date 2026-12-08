@@ -125,7 +125,7 @@ public sealed class VocabulariosEndpointTests
         "AVALIACAO_BIOPSICOSSOCIAL",
         "MATRICULA",
         "HOMOLOGACAO_RESULTADO_FINAL",
-        "LISTA_ESPERA",
+        "CONFIRMACAO_INTERESSE_LISTA_ESPERA",
         "CHAMADA",
     ];
 

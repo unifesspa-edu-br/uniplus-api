@@ -51,7 +51,7 @@ public static class TipoFaseCatalogo
         new("AVALIACAO_BIOPSICOSSOCIAL", "Avaliação biopsicossocial"),
         new("MATRICULA", "Matrícula"),
         new("HOMOLOGACAO_RESULTADO_FINAL", "Homologação do resultado final"),
-        new("LISTA_ESPERA", "Lista de espera"),
+        new("CONFIRMACAO_INTERESSE_LISTA_ESPERA", "Confirmação de interesse da lista de espera"),
         new("CHAMADA", "Chamada"),
     ];
 

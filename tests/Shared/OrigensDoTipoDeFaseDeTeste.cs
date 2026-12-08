@@ -25,7 +25,7 @@ internal static class OrigensDoTipoDeFaseDeTeste
         ["AVALIACAO_BIOPSICOSSOCIAL"] = "Avaliação biopsicossocial",
         ["MATRICULA"] = "Matrícula",
         ["HOMOLOGACAO_RESULTADO_FINAL"] = "Homologação do resultado final",
-        ["LISTA_ESPERA"] = "Lista de espera",
+        ["CONFIRMACAO_INTERESSE_LISTA_ESPERA"] = "Confirmação de interesse da lista de espera",
         ["CHAMADA"] = "Chamada",
     };
 

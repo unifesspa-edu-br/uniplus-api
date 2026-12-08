@@ -9822,7 +9822,7 @@
       ],
       "oQueAconteceu": [
         "O código informado respeita o formato (`^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$`), mas não é um dos\ncatorze códigos do conjunto canônico:",
-        "`INSCRICAO`, `SOLICITACAO_ISENCAO`, `HOMOLOGACAO_INSCRICOES`, `ENSALAMENTO`,\n`AVALIACAO`, `CLASSIFICACAO`, `RESULTADO_FINAL`, `HETEROIDENTIFICACAO`,\n`AVALIACAO_BIOPSICOSSOCIAL`, `HABILITACAO`, `MATRICULA`,\n`HOMOLOGACAO_RESULTADO_FINAL`, `LISTA_ESPERA`, `CHAMADA`.",
+        "`INSCRICAO`, `SOLICITACAO_ISENCAO`, `HOMOLOGACAO_INSCRICOES`, `ENSALAMENTO`,\n`AVALIACAO`, `CLASSIFICACAO`, `RESULTADO_FINAL`, `HETEROIDENTIFICACAO`,\n`AVALIACAO_BIOPSICOSSOCIAL`, `HABILITACAO`, `MATRICULA`,\n`HOMOLOGACAO_RESULTADO_FINAL`, `CONFIRMACAO_INTERESSE_LISTA_ESPERA`, `CHAMADA`.",
         "Não há código para o resultado preliminar nem para o recurso: toda fase que publica um\nresultado preliminar publica nela mesma o definitivo do mesmo tipo de ato, e o\nrecurso é configuração da fase ou da etapa.",
         "Os catorze tipos de fase já vêm cadastrados. Os atributos de cada tipo que\npodem ser alterados estão no `UNI-REQ-0139`. O próprio conjunto de códigos aceitos é fixo em código, não\nconfigurável."
       ],

@@ -112,7 +112,7 @@ Origem única do conjunto: `TipoFaseCatalogo.Descritos` (`src/configuracao/Unife
 | `AVALIACAO_BIOPSICOSSOCIAL` | mantido | manter |
 | `MATRICULA` | mantido | manter |
 | `HOMOLOGACAO_RESULTADO_FINAL` | mantido | manter |
-| `LISTA_ESPERA` | mantido | manter |
+| `LISTA_ESPERA` | `CONFIRMACAO_INTERESSE_LISTA_ESPERA` | renomear; o código antigo passa a ser recusado |
 | `CHAMADA` | mantido | manter |
 
 ### 3.2 Vocabulário fechado em código e cadastro configurável
