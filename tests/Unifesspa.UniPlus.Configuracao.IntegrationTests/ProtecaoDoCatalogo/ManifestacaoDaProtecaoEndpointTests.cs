@@ -35,7 +35,7 @@ public sealed class ManifestacaoDaProtecaoEndpointTests : ManifestacaoDaProtecao
 
         JsonElement detalhe = await DetalheAsync(client, cadastro, id);
         JsonElement aprovacao = detalhe.GetProperty("aprovacao");
-        (aprovacao.GetProperty("situacao").GetString(), aprovacao.GetProperty("ciclo").GetInt32(), aprovacao.GetProperty("manifestacaoDesfavoravel").GetBoolean())
+        (aprovacao.GetProperty("situacao").GetProperty("codigo").GetString(), aprovacao.GetProperty("ciclo").GetInt32(), aprovacao.GetProperty("manifestacaoDesfavoravel").GetBoolean())
             .Should().Be(("SOLICITADA", 1, true));
         detalhe.GetProperty("manifestacoesVigentes").EnumerateArray().Select(m => (m.GetProperty("parecer").GetString(), m.GetProperty("autorNome").GetString()))
             .Should().Equal(("RECOMENDA_NAO_USO", Kevin.Nome));
@@ -124,7 +124,7 @@ public sealed class ManifestacaoDaProtecaoEndpointTests : ManifestacaoDaProtecao
 
         representante.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         gestorDeProtecaoDeDados.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await DetalheAsync(client, "TIPO_DOCUMENTO", id)).GetProperty("aprovacao").GetProperty("situacao").GetString().Should().Be("SOLICITADA");
+        (await DetalheAsync(client, "TIPO_DOCUMENTO", id)).GetProperty("aprovacao").GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("SOLICITADA");
     }
 
     [Fact(DisplayName = "A nova manifestação da mesma pessoa substitui a vigente; a de outra pessoa coexiste")]

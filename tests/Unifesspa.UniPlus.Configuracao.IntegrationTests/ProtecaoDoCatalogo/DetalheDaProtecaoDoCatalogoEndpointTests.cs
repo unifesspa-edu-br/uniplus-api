@@ -41,7 +41,7 @@ public sealed class DetalheDaProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalog
         HttpResponseMessage editada = await EnviarAsync(client, HttpMethod.Put, $"{Dados}/{IdDeQuilombola}/definicao", DefinicaoDe(original, hipoteseLegal: "EXERCICIO_REGULAR_DE_DIREITOS"));
         editada.StatusCode.Should().Be(HttpStatusCode.NoContent);
         JsonElement depois = await ObterDadoAsync(client, IdDeQuilombola);
-        (ProtecaoDoDado(depois).GetProperty("hipoteseLegal").GetProperty("codigo").GetString(), ProtecaoDoDado(depois).GetProperty("aprovacao").GetProperty("situacao").GetString()).Should().Be(("EXERCICIO_REGULAR_DE_DIREITOS", "PENDENTE"));
+        (ProtecaoDoDado(depois).GetProperty("hipoteseLegal").GetProperty("codigo").GetString(), ProtecaoDoDado(depois).GetProperty("aprovacao").GetProperty("situacao").GetProperty("codigo").GetString()).Should().Be(("EXERCICIO_REGULAR_DE_DIREITOS", "PENDENTE"));
 
         (await EnviarAsync(client, HttpMethod.Put, $"{Dados}/{IdDeQuilombola}/definicao", DefinicaoDe(original))).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
@@ -59,7 +59,7 @@ public sealed class DetalheDaProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalog
         (await EnviarAsync(client, HttpMethod.Post, $"{Dados}/{IdDeQuilombola}/aceite-da-recomendacao")).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         JsonElement aceito = await ObterDadoAsync(client, IdDeQuilombola);
-        (aceito.GetProperty("codigo").GetString(), ProtecaoDoDado(aceito).GetProperty("classificacao").GetProperty("codigo").GetString(), ProtecaoDoDado(aceito).GetProperty("aprovacao").GetProperty("situacao").GetString())
+        (aceito.GetProperty("codigo").GetString(), ProtecaoDoDado(aceito).GetProperty("classificacao").GetProperty("codigo").GetString(), ProtecaoDoDado(aceito).GetProperty("aprovacao").GetProperty("situacao").GetProperty("codigo").GetString())
             .Should().Be(("QUILOMBOLA", "PESSOAL", "APROVADA"));
         (await EnviarAsync(client, HttpMethod.Put, $"{Dados}/{IdDeQuilombola}/definicao", DefinicaoDe(original))).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
@@ -77,7 +77,7 @@ public sealed class DetalheDaProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalog
         JsonElement detalhe = await resposta.Content.ReadFromJsonAsync<JsonElement>();
         (detalhe.GetProperty("tipo").GetString(), detalhe.GetProperty("nome").GetString(), detalhe.GetProperty("descricao").GetString())
             .Should().Be(("DADO_DO_CANDIDATO", "Identidade de gênero", "Como a pessoa se identifica."));
-        (detalhe.GetProperty("classificacaoProtecao").GetProperty("codigo").GetString(), detalhe.GetProperty("aprovacao").GetProperty("situacao").GetString()).Should().Be(("SENSIVEL", "PENDENTE"));
+        (detalhe.GetProperty("classificacaoProtecao").GetProperty("codigo").GetString(), detalhe.GetProperty("aprovacao").GetProperty("situacao").GetProperty("codigo").GetString()).Should().Be(("SENSIVEL", "PENDENTE"));
         detalhe.GetProperty("tipoDocumento").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
@@ -106,7 +106,7 @@ public sealed class DetalheDaProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalog
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         JsonElement detalhe = await resposta.Content.ReadFromJsonAsync<JsonElement>();
-        (detalhe.GetProperty("tipo").GetString(), detalhe.GetProperty("descricao").GetString(), detalhe.GetProperty("aprovacao").GetProperty("situacao").GetString())
+        (detalhe.GetProperty("tipo").GetString(), detalhe.GetProperty("descricao").GetString(), detalhe.GetProperty("aprovacao").GetProperty("situacao").GetProperty("codigo").GetString())
             .Should().Be(("TIPO_DOCUMENTO", "Laudo que atesta a condição de saúde.", "PENDENTE"));
         detalhe.GetProperty("dado").ValueKind.Should().Be(JsonValueKind.Null);
         JsonElement tipo = detalhe.GetProperty("tipoDocumento");

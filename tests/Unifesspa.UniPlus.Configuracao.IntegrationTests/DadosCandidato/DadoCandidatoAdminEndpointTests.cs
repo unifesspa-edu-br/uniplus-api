@@ -191,7 +191,7 @@ public sealed class DadoCandidatoAdminEndpointTests(ConfiguracaoEndpointFixture 
         return new ApresentacaoLida(
             CodigoDoComponente(Em(dado, "descritivo", "componenteExibicao")),
             Em(dado, "descritivo", "descricao").GetString()!,
-            Em(dado, "definicao", "protecao", "aprovacao", "situacao").GetString()!);
+            Em(dado, "definicao", "protecao", "aprovacao", "situacao", "codigo").GetString()!);
     }
 
     private static string? CodigoDoComponente(JsonElement componente) =>

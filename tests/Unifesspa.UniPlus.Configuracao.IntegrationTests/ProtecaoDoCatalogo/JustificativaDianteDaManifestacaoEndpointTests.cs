@@ -59,7 +59,7 @@ public sealed class JustificativaDianteDaManifestacaoEndpointTests : Manifestaca
         comJustificativa.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await AceitarAsync(client, cadastro, id)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         JsonElement aprovacao = (await DetalheAsync(client, cadastro, id)).GetProperty("aprovacao");
-        (aprovacao.GetProperty("situacao").GetString(), aprovacao.GetProperty("ciclo").GetInt32()).Should().Be(("APROVADA", 1));
+        (aprovacao.GetProperty("situacao").GetProperty("codigo").GetString(), aprovacao.GetProperty("ciclo").GetInt32()).Should().Be(("APROVADA", 1));
     }
 
     [Fact(DisplayName = "Sem manifestação, a aprovação aceita a justificativa opcional e o ato a guarda")]

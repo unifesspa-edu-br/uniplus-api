@@ -179,7 +179,7 @@ public sealed class SolicitacaoDaProtecaoNoHostTests
         EnviarAsync(client, HttpMethod.Post, $"{Base}/solicitacoes", new { itens = new[] { new { cadastro = "TIPO_DOCUMENTO", id = pendente } } });
 
     private static async Task<string?> SituacaoAsync(HttpClient client, Guid id) =>
-        (await ListarAsync(client)).Single(i => i.GetProperty("id").GetGuid() == id).GetProperty("aprovacao").GetProperty("situacao").GetString();
+        (await ListarAsync(client)).Single(i => i.GetProperty("id").GetGuid() == id).GetProperty("aprovacao").GetProperty("situacao").GetProperty("codigo").GetString();
 
     private static bool TemMensagemPara(JsonElement lista, string destinatario) =>
         lista.GetProperty("messages").EnumerateArray().Any(m => m.GetProperty("To").EnumerateArray().Any(t => t.GetProperty("Address").GetString() == destinatario));

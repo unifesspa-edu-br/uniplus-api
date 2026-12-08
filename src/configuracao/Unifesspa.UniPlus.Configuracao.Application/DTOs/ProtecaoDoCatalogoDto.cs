@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.DTOs;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
 
@@ -9,7 +10,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// situação, os instantes de cada passo, a classificação que o Representante do controlador recomendou no ajuste e a
 /// justificativa da decisão. Quem agiu fica registrado e não sai na resposta.
 /// </summary>
-/// <param name="Situacao">Token canônico: <c>PENDENTE</c>, <c>SOLICITADA</c>, <c>APROVADA</c>, <c>AJUSTE_RECOMENDADO</c> ou <c>DEVOLVIDA</c>.</param>
+/// <param name="Situacao">Código e rótulo da situação da aprovação.</param>
 /// <param name="Ciclo">O ciclo de aprovação corrente, que a manifestação e a decisão informam ao se registrar.</param>
 /// <param name="ClassificacaoRecomendada">Código e rótulo da classificação, quando o ajuste foi recomendado.</param>
 /// <param name="Justificativa">
@@ -22,7 +23,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// Quantas manifestações técnicas (registros e substituições) o ciclo recebeu; a decisão a informa como foi lida.
 /// </param>
 public sealed record AprovacaoDaProtecaoDto(
-    string Situacao,
+    CodigoComRotulo<SituacaoDaAprovacao> Situacao,
     int Ciclo,
     DateTimeOffset? SolicitadaEm,
     DateTimeOffset? DecididaEm,

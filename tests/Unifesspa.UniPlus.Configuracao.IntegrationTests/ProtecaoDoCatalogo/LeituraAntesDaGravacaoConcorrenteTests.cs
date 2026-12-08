@@ -43,7 +43,7 @@ public sealed class LeituraAntesDaGravacaoConcorrenteTests : ManifestacaoDaProte
             client, new(cadastro, id, decisao, Classificacao(cadastro), recomendada, Justificativa), lida);
 
         await DeveSerConflitoSemNovaTentativaAsync(resposta, "manifestacao_nao_lida");
-        (await DetalheAsync(client, cadastro, id)).GetProperty("aprovacao").GetProperty("situacao").GetString().Should().Be("SOLICITADA");
+        (await DetalheAsync(client, cadastro, id)).GetProperty("aprovacao").GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("SOLICITADA");
     }
 
     [Theory(DisplayName = "Lido o item com a decisão ainda em curso, a manifestação enviada depois dela é recusada por conflito")]

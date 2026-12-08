@@ -2,7 +2,7 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.Enums;
 
 /// <summary>
 /// Mapeamento entre <see cref="CadastroDoCatalogo"/> e o token textual de contrato/banco (UPPER_SNAKE),
-/// com parsing de domínio fechado por allowlist explícita (molde de <see cref="SituacoesDaAprovacao"/>).
+/// com parsing de domínio fechado por allowlist explícita.
 /// </summary>
 public static class CadastrosDoCatalogo
 {

@@ -50,7 +50,7 @@ public sealed class ProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalogoTestBase
 
         (await DecidirAsync(client, "TIPO_DOCUMENTO", id, "AJUSTE_RECOMENDADO", "SENSIVEL")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         JsonElement ajustado = (await ObterDoCatalogoAsync(client, id)).GetProperty("aprovacao");
-        (ajustado.GetProperty("situacao").GetString(), ajustado.GetProperty("classificacaoRecomendada").GetProperty("codigo").GetString()).Should().Be(("AJUSTE_RECOMENDADO", "SENSIVEL"));
+        (ajustado.GetProperty("situacao").GetProperty("codigo").GetString(), ajustado.GetProperty("classificacaoRecomendada").GetProperty("codigo").GetString()).Should().Be(("AJUSTE_RECOMENDADO", "SENSIVEL"));
         (await EnviarAsync(client, HttpMethod.Post, $"{Tipos}/{id}/aceite-da-recomendacao")).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         JsonElement aprovado = await (await client.GetAsync(new Uri($"/api/configuracao/tipos-documento/{id}", UriKind.Relative))).Content.ReadFromJsonAsync<JsonElement>();
@@ -95,7 +95,7 @@ public sealed class ProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalogoTestBase
         (await DecidirAsync(client, "TIPO_DOCUMENTO", id, "DEVOLUCAO", justificativa: Justificativa)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         JsonElement devolvido = (await ObterDoCatalogoAsync(client, id)).GetProperty("aprovacao");
-        (devolvido.GetProperty("situacao").GetString(), devolvido.GetProperty("justificativa").GetString()).Should().Be(("DEVOLVIDA", Justificativa));
+        (devolvido.GetProperty("situacao").GetProperty("codigo").GetString(), devolvido.GetProperty("justificativa").GetString()).Should().Be(("DEVOLVIDA", Justificativa));
         JsonElement detalhe = await (await EnviarAsync(client, HttpMethod.Get, $"{Base}/tipos-documento/{id}")).Content.ReadFromJsonAsync<JsonElement>();
         detalhe.GetProperty("aprovacao").GetProperty("justificativa").GetString().Should().Be(Justificativa);
         HttpResponseMessage aceite = await EnviarAsync(client, HttpMethod.Post, $"{Tipos}/{id}/aceite-da-recomendacao");
@@ -165,7 +165,7 @@ public sealed class ProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalogoTestBase
             client, HttpMethod.Post, $"{Base}/solicitacoes", new { itens = new[] { new { cadastro = "DADO_DO_CANDIDATO", id = IdDeQuilombola } } });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        ProtecaoDoDado(await ObterDadoAsync(client, IdDeQuilombola)).GetProperty("aprovacao").GetProperty("situacao").GetString().Should().Be("PENDENTE");
+        ProtecaoDoDado(await ObterDadoAsync(client, IdDeQuilombola)).GetProperty("aprovacao").GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("PENDENTE");
         (await EnviarAsync(client, HttpMethod.Put, $"{Dados}/{IdDeQuilombola}/definicao", DefinicaoDe(quilombola))).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
