@@ -53,10 +53,14 @@ public static class RestricoesDeValor
 
     private static List<FieldError> RecusasDosGrupos(IReadOnlyList<(PredicadoDnf? Quando, IReadOnlyCollection<string> Valores)> entradas) =>
         [.. entradas
-            .Select(static (grupo, posicao) => (Violacao: OpcoesCondicionadas.Violacao(grupo.Valores), Posicao: posicao))
-            .Where(static grupo => grupo.Violacao is not null)
+            .Select(static (grupo, posicao) => (Recusa: RecusaDosValoresDoGrupo(grupo.Valores), Posicao: posicao))
+            .Where(static grupo => grupo.Recusa is not null)
             .Select(static grupo => new FieldError(
-                $"entradas[{grupo.Posicao}].valores", new DomainError(RestricaoValorErrorCodes.OpcoesVazias, grupo.Violacao!)))];
+                $"entradas[{grupo.Posicao}].valores", grupo.Recusa!))];
+
+    internal static DomainError? RecusaDosValoresDoGrupo(IReadOnlyCollection<string> valores) =>
+        OpcoesCondicionadas.Violacao(valores) is { } violacao
+            ? new DomainError(RestricaoValorErrorCodes.OpcoesVazias, violacao) : null;
 
     public static Result<RestricaoValor> DasRespostas(IReadOnlyCollection<string> dados)
     {

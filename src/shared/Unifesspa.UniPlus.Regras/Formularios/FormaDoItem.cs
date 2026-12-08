@@ -86,6 +86,9 @@ public static class FormaDoItem
     public static bool CodigoPodeSerRepetidoNaMensagem(string? codigo) =>
         FormatoDoCodigo.TemFormatoValido(codigo, DadoCodigoMaxLength);
 
+    /// <summary>Se o código do dado passa na forma do item: informado e dentro do tamanho máximo.</summary>
+    public static bool CodigoDoDadoTemFormaAceita(string? dadoCodigo) => !RecusasDoCodigoDoDado(dadoCodigo).Any();
+
     private static IEnumerable<FieldError> RecusasDoCodigoDoDado(string? dadoCodigo)
     {
         if (string.IsNullOrWhiteSpace(dadoCodigo))

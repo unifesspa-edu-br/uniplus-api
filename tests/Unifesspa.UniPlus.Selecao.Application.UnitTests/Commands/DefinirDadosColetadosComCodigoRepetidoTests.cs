@@ -122,7 +122,8 @@ public sealed class DefinirDadosColetadosComCodigoRepetidoTests
         DadoColetadoInput item = EntradaDoDadoColetadoDeTeste.Coletando("COMPOSICAO_FAMILIAR").ComRotulo("Campo").DoTipo("INVALIDO").Construir();
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), new(processo.Id, PapelDoFormularioDeTeste.Habilitacao.Codigo(), [item]));
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("itens[0].apresentacao.tipoDeCampo", ItemFormularioErrorCodes.TipoDeCampoInvalido), (null, GrafoFormularioErrorCodes.DadoDuplicado),
+            ("itens[0].apresentacao.tipoDeCampo", ItemFormularioErrorCodes.TipoDeCampoInvalido),
+            ("itens[0].dadoCodigo", ItemFormularioErrorCodes.DadoDesconhecido), (null, GrafoFormularioErrorCodes.DadoDuplicado),
             (null, GrafoFormularioErrorCodes.CitaDadoNaoConhecido));
     }
     [Fact]
@@ -144,6 +145,7 @@ public sealed class DefinirDadosColetadosComCodigoRepetidoTests
         DadoColetadoInput segundo = EntradaDoDadoColetadoDeTeste.Coletando("BAIXA_RENDA").ComRotulo("Renda").Construir() with { Ordem = null };
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), new(processo.Id, PapelDoFormularioDeTeste.Habilitacao.Codigo(), [primeiro, segundo]));
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("itens[0].ordem", CodigosDeValidacao.Obrigatorio), ("itens[1].ordem", CodigosDeValidacao.Obrigatorio));
+            ("itens[0].ordem", CodigosDeValidacao.Obrigatorio), ("itens[1].ordem", CodigosDeValidacao.Obrigatorio),
+            ("itens[0].apresentacao.tipoDeCampo", ItemFormularioErrorCodes.TipoDeCampoIncoerenteComDominio));
     }
 }

@@ -154,10 +154,10 @@ internal static class EscritaDosTermos
 
     private static ExibicaoEObrigatoriedadeLidas LerRegras(ExibicaoEObrigatoriedadeInput? entrada, string campo)
     {
-        Result<PredicadoDnf?> exibicao = EntradaDeRegras.Predicado(entrada?.Exibicao);
-        List<FieldError> erros = [.. exibicao.Errors.Select(erro => erro.NoCaminhoDoItem($"{campo}.exibicao"))];
+        PredicadoLido exibicao = EntradaDeRegras.LerPredicado(entrada?.Exibicao);
+        List<FieldError> erros = [.. exibicao.Recusas.Select(erro => erro.NoCaminhoDoItem($"{campo}.exibicao"))];
         (PredicadoDnf? predicado, Obrigatoriedade? obrigatoriedade) = LerObrigatoriedade(entrada?.Obrigatoriedade, $"{campo}.obrigatoriedade", erros);
-        return new(exibicao.IsSuccess ? exibicao.Value : null, predicado, obrigatoriedade, erros);
+        return new(exibicao.ParaAConferencia, predicado, obrigatoriedade, erros);
     }
 
     private static (PredicadoDnf? Predicado, Obrigatoriedade? Obrigatoriedade) LerObrigatoriedade(
@@ -173,6 +173,6 @@ internal static class EscritaDosTermos
 
         Obrigatoriedade? obrigatoriedade = valida && predicado.Recusas.Count == 0
             ? EntradaDeRegras.Obrigatoriedade(entrada?.Tipo, predicado.Completo) : null;
-        return (predicado.Completo, obrigatoriedade);
+        return (predicado.ParaAConferencia, obrigatoriedade);
     }
 }

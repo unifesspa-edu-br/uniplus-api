@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
 /// A resolução contra o catálogo dos itens e dos grupos do formulário do processo, já lidos pela forma, sem ler nem
-/// mudar o processo: para os itens de forma válida, a coletabilidade (só se coleta dado
+/// mudar o processo: a coletabilidade (só se coleta dado
 /// declarado com vínculo de campo) e a semântica das regras (operador × domínio × valor do dado
 /// citado, contra a oferta do próprio processo para os domínios dinâmicos). A validação estrutural
 /// do grafo e o guard de mutação são do agregado.
@@ -30,7 +30,7 @@ internal static class EscritaDosItens
     /// <summary>
     /// Os grupos conferidos contra o catálogo, acumulando tudo no mesmo lote (ADR-0125): os campos
     /// como os itens, mas coletando dado de membro; a semântica da exibição e da obrigatoriedade
-    /// do grupo e a recusa de dado calculado de atributo, sempre que as regras tiverem forma. O
+    /// do grupo e a recusa de dado calculado de atributo, inclusive com regras parcialmente lidas. O
     /// grupo montável segue para a conferência mesmo quando algum campo foi recusado.
     /// </summary>
     public static (List<GrupoColetado> Grupos, List<FieldError> Erros, List<IndicesDoGrupo> Indices) ResolverGrupos(
@@ -47,13 +47,9 @@ internal static class EscritaDosItens
     private static (GrupoColetado? Grupo, List<FieldError> Erros, List<int> Indices) ResolverGrupo(GrupoLido lido, string caminho, ContextoDoCatalogo contexto)
     {
         (List<DadoColetado> campos, List<FieldError> dosCampos, List<int> indices) = Resolver(lido.Campos with { Erros = [] }, contexto, $"{caminho}.subitens", campoDeGrupo: true);
-        if (lido.Configuracao is not { } configuracao)
-        {
-            return (null, dosCampos, indices);
-        }
-
-        List<FieldError> doGrupo = [.. ConferenciaDoItemNoCatalogo.DoGrupo(configuracao, contexto).Select(erro => erro.NoCaminhoDe(caminho))];
-        Result<GrupoColetado>? grupo = lido.Ocorrencias is null || !lido.FormaValida || campos.Count == 0
+        List<FieldError> doGrupo = [.. ConferenciaDoItemNoCatalogo.DoGrupo(lido.Regras.Exibicao, lido.Regras.PredicadoDaObrigatoriedade, contexto)
+            .Select(erro => erro.NoCaminhoDe(caminho))];
+        Result<GrupoColetado>? grupo = lido.Ocorrencias is null || !lido.FormaValida || campos.Count == 0 || lido.Configuracao is not { } configuracao
             ? null : CriarGrupo(lido, lido.Ocorrencias, configuracao, campos);
         return (grupo?.IsSuccess == true ? grupo.Value : null, [.. doGrupo, .. dosCampos], indices);
     }
@@ -64,7 +60,7 @@ internal static class EscritaDosItens
         GrupoColetado.Criar(lido.Entrada.Codigo, lido.Entrada.Ordem, lido.Entrada.PaginaCodigo, lido.Entrada.Rotulo, ocorrencias, configuracao, campos);
 
     /// <summary>
-    /// Os itens de forma válida conferidos contra o catálogo, com as recusas da forma e da semântica
+    /// Os itens conferidos contra o catálogo, com as recusas da forma e da semântica
     /// no mesmo lote. O campo de grupo coleta dado de membro; o item, dado do candidato.
     /// </summary>
     public static (List<DadoColetado> Itens, List<FieldError> Erros, List<int> Indices) Resolver(
@@ -73,63 +69,58 @@ internal static class EscritaDosItens
         ArgumentNullException.ThrowIfNull(lidos);
         ArgumentNullException.ThrowIfNull(contexto);
         List<(int indice, (DadoColetado? Dado, List<FieldError> Erros) Resultado)> resolvidos = lidos.Itens.Select((item, indice) => (indice, item))
-            .Where(static par => par.item.Configuracao is not null)
-            .Select(par => (par.indice, Resultado: ResolverDado(par.item.Entrada, par.item.Configuracao!, contexto, campoDeGrupo))).ToList();
+            .Select(par => (par.indice, Resultado: ResolverDado(par.item, contexto, campoDeGrupo))).ToList();
         return ([.. resolvidos.Select(static r => r.Resultado.Dado).OfType<DadoColetado>()],
             [.. lidos.Erros, .. resolvidos.SelectMany(r => r.Resultado.Erros.Select(erro => erro.NoCaminhoDe($"{caminho}[{r.indice}]")))],
             [.. resolvidos.Where(static r => r.Resultado.Dado is not null).Select(static r => r.indice)]);
     }
 
-    private static (DadoColetado? Dado, List<FieldError> Erros) ResolverDado(DadoColetadoInput input, ConfiguracaoDoItem configuracao, ContextoDoCatalogo contexto, bool campoDeGrupo)
+    private static (DadoColetado? Dado, List<FieldError> Erros) ResolverDado(
+        ItemLido lido, ContextoDoCatalogo contexto, bool campoDeGrupo)
     {
-        Result<DadoCandidatoView> dado = DadoColetavelNoCampo(input, configuracao.TipoDeCampo, contexto, campoDeGrupo);
-        if (dado.IsFailure)
+        List<FieldError> erros = [];
+        DadoCandidatoView? dado = ConferirDado(lido, contexto, campoDeGrupo, erros);
+        bool dadoAceito = erros.Count == 0;
+        erros.InsertRange(0, lido.Configuracao is null ? [] : lido.RecusasDaExibicao);
+        erros.AddRange(ConferenciaDoItemNoCatalogo.Semantica(dado, lido.Tipo, lido.Regras, contexto));
+        if (!dadoAceito || dado is null || lido.Configuracao is not { } configuracao)
         {
-            return (null, [.. dado.Errors]);
+            return (null, erros);
         }
 
-        (RegrasDoCampo regras, List<FieldError> erros) = ConferirSemanticaDasRegras(input, dado.Value!, configuracao, contexto);
-        Result<DadoColetado> item = CriarComAsCopiasDoCatalogo(input, configuracao.TipoDeCampo, regras, dado.Value!);
+        RegrasDoCampo regras = configuracao.RegrasComExibicao(lido.Regras.Exibicao);
+        Result<DadoColetado> item = CriarComAsCopiasDoCatalogo(lido.Entrada, configuracao.TipoDeCampo, regras, dado);
         return (item.IsSuccess ? item.Value : null, [.. erros, .. item.Errors]);
     }
 
-    /// <summary>
-    /// O dado que o campo coleta, do catálogo: o item coleta dado declarado do próprio candidato; o
-    /// campo de grupo, dado declarado de membro, e derivados e calculados não se respondem. O tipo
-    /// de campo tem de ser coerente com o dado.
-    /// </summary>
-    private static Result<DadoCandidatoView> DadoColetavelNoCampo(
-        DadoColetadoInput input, TipoDeCampo tipoDeCampo, ContextoDoCatalogo contexto, bool campoDeGrupo)
+    private static DadoCandidatoView? ConferirDado(
+        ItemLido lido, ContextoDoCatalogo contexto, bool campoDeGrupo, List<FieldError> erros)
     {
-        DomainError? naoColetavel = campoDeGrupo
-            ? ConferenciaNoCatalogo.DadoDoSubitem(input.DadoCodigo, contexto.DadosDasRegras)
-            : ConferenciaNoCatalogo.DadoDoItem(input.DadoCodigo, contexto.DadosDasRegras);
-        if (naoColetavel is not null)
+        string codigo = lido.Entrada.DadoCodigo;
+        if (!FormaDoItem.CodigoDoDadoTemFormaAceita(codigo))
         {
-            return Result<DadoCandidatoView>.ValidationFailure([new("dadoCodigo", naoColetavel)]);
+            return null;
         }
 
-        DadoCandidatoView dado = contexto.Dados[input.DadoCodigo];
-        return ConferenciaDoItemNoCatalogo.Coerencia(dado, tipoDeCampo) is { } incoerencia
-            ? Result<DadoCandidatoView>.ValidationFailure([new($"{DadoColetadoInput.CaminhoDaApresentacao}.tipoDeCampo", incoerencia)])
-            : Result<DadoCandidatoView>.Success(dado);
+        ConferirColetabilidade(codigo, contexto, campoDeGrupo, erros);
+        contexto.Dados.TryGetValue(codigo, out DadoCandidatoView? dado);
+        if (dado is not null && lido.Tipo is { } tipo && ConferenciaDoItemNoCatalogo.Coerencia(dado, tipo) is { } incoerencia)
+        {
+            erros.Add(new($"{DadoColetadoInput.CaminhoDaApresentacao}.tipoDeCampo", incoerencia));
+        }
+
+        return dado;
     }
 
-    /// <summary>
-    /// A exibição lida da entrada e a semântica de todas as regras do item contra o catálogo. Devolve
-    /// as regras com que o item é criado e todas as recusas.
-    /// </summary>
-    private static (RegrasDoCampo Regras, List<FieldError> Erros) ConferirSemanticaDasRegras(
-        DadoColetadoInput input, DadoCandidatoView dado, ConfiguracaoDoItem configuracao, ContextoDoCatalogo contexto)
+    private static void ConferirColetabilidade(string codigo, ContextoDoCatalogo contexto, bool campoDeGrupo, List<FieldError> erros)
     {
-        Result<PredicadoDnf?> exibicao = EntradaDeRegras.Predicado(input.Regras?.Exibicao);
-        RegrasDoCampo lidas = configuracao.RegrasComExibicao(exibicao.IsSuccess ? exibicao.Value : null);
-        List<FieldError> erros =
-        [
-            .. exibicao.Errors.Select(static e => e.NoCaminhoDoItem(ConferenciaDoItemNoCatalogo.CaminhoDaExibicao)),
-            .. ConferenciaDoItemNoCatalogo.Semantica(dado, configuracao.TipoDeCampo, lidas, contexto),
-        ];
-        return (lidas, erros);
+        DomainError? recusa = campoDeGrupo
+            ? ConferenciaNoCatalogo.DadoDoSubitem(codigo, contexto.DadosDasRegras)
+            : ConferenciaNoCatalogo.DadoDoItem(codigo, contexto.DadosDasRegras);
+        if (recusa is not null)
+        {
+            erros.Add(new("dadoCodigo", recusa));
+        }
     }
 
     /// <summary>

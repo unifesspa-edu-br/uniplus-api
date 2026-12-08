@@ -97,6 +97,7 @@ public sealed class DefinirDadosColetadosRecusasComCitacoesTests
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), Comando(processo, [naoColetavel, ItemCitandoDadoDesconhecido()]));
         Recusas(resultado).Should().Equal(
             ("itens[0].dadoCodigo", ItemFormularioErrorCodes.DadoNaoColetavel),
+            ("itens[0].apresentacao.tipoDeCampo", ItemFormularioErrorCodes.TipoDeCampoIncoerenteComDominio),
             ("itens[1].regras.exibicao[0][0].dado", GrafoFormularioErrorCodes.CitaDadoNaoConhecido));
     }
 
@@ -284,6 +285,7 @@ public sealed class DefinirDadosColetadosRecusasComCitacoesTests
             [ItemComCitacao("PARENTESCO_MEMBRO_FAMILIA", "FILHO")], [recusado, aceito]));
         Recusas(resultado).Should().Equal(
             OrdemDoGrupoAusente, ("grupos[0].subitens[0].apresentacao.tipoDeCampo", ItemFormularioErrorCodes.TipoDeCampoInvalido),
+            ("grupos[0].subitens[0].dadoCodigo", ItemFormularioErrorCodes.DadoNaoColetavel),
             (null, GrafoFormularioErrorCodes.DadoDuplicado),
             ("itens[0].regras.exibicao[0][0].dado", GrafoFormularioErrorCodes.CitaDadoDeMembroForaDoGrupo));
     }
@@ -310,7 +312,7 @@ public sealed class DefinirDadosColetadosRecusasComCitacoesTests
         DadoColetadoInput desativado = EntradaDoDadoColetadoDeTeste.Coletando("OPCAO_LISTA_ESPERA", 2).ComRotulo("Opção").DoTipo("ESCOLHA_UNICA").Construir();
         Result resultado = await DefinirNaInscricaoAsync(mocks, processo, [invalido, citacao, desativado], [GrupoSemOrdem()]);
         Recusas(resultado).Should().Equal(
-            TipoDeCampoInvalido,
+            TipoDeCampoInvalido, ("itens[0].dadoCodigo", ItemFormularioErrorCodes.DadoNaoColetavel),
             OrdemDoGrupoAusente,
             ("itens[1].paginaCodigo", EstruturaFormularioErrorCodes.SecaoReservada),
             (null, VinculoCatalogoErrorCodes.DadoDesativado), (null, GrafoFormularioErrorCodes.DadoDuplicado),
