@@ -67,7 +67,7 @@ internal sealed record GruposLidos(IReadOnlyList<GrupoLido> Grupos, IReadOnlyLis
 
     /// <summary>As condições lidas das regras dos grupos e dos campos deles, inclusive as dos recusados.</summary>
     public IEnumerable<CondicaoDnf> CondicoesLidas =>
-        Grupos.SelectMany(static grupo => grupo.Regras.ParaAConferenciaDaForma.Condicoes.Concat(grupo.Campos.CondicoesLidas));
+        Grupos.SelectMany(static grupo => grupo.Regras.Condicoes.Concat(grupo.Campos.CondicoesLidas));
 }
 
 /// <summary>

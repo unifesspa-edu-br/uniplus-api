@@ -12,8 +12,6 @@ internal sealed record ExibicaoEObrigatoriedadeLidas(
 {
     public ExibicaoEObrigatoriedade? Completas => Erros.Count == 0 && Obrigatoriedade is not null ? new(Exibicao, Obrigatoriedade) : null;
 
-    public ExibicaoEObrigatoriedade ParaAConferenciaDaForma => ExibicaoEObrigatoriedade.ParaConferirAForma(Exibicao, Obrigatoriedade);
-
     public IEnumerable<CondicaoDnf> Condicoes =>
         (Exibicao?.Clausulas ?? []).Concat(PredicadoDaObrigatoriedade?.Clausulas ?? []).SelectMany(static clausula => clausula.Condicoes);
 }
