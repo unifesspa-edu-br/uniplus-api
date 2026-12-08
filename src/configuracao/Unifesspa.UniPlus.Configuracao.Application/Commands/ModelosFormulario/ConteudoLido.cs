@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Configuracao.Application.Commands.ModelosFormulario;
 using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 
 /// <summary>
@@ -80,7 +81,7 @@ internal sealed record PartesNaoLidas(IReadOnlyList<CampoNaoLido> Campos, IReadO
 internal readonly record struct LugarDoCampo(int Posicao, int? NoGrupo = null);
 
 /// <summary>Um campo que a leitura recusou, com o caminho, o dado que coleta e o lugar no pedido.</summary>
-internal sealed record CampoNaoLido(string Caminho, string DadoCodigo, LugarDoCampo Lugar)
+internal sealed record CampoNaoLido(string Caminho, string? DadoCodigo, LugarDoCampo Lugar, TipoDeCampo? Tipo, RegrasLidasDoCampo Regras)
 {
     public bool DeGrupo => Lugar.NoGrupo is not null;
 }

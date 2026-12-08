@@ -78,25 +78,36 @@ internal sealed class LeituraDosCamposDoModelo(RecusasDaLeituraDoModelo recusas,
     {
         string campo = onde.Caminho;
         string? formato = FormatoDoCatalogo(entrada.DadoCodigo);
-        if (CodigoDadoCandidato.EhValido(entrada.DadoCodigo))
-        {
-            CamposNaoLidos.Add(new CampoNaoLido(campo, entrada.DadoCodigo, onde.Lugar));
-        }
+        CamposNaoLidos.Add(new CampoNaoLido(campo, entrada.DadoCodigo, onde.Lugar, tipo, regras));
 
         recusas.Recusas.AddRange(RecusasDaLeituraDoModelo.TextosNaoGravaveis(TextosDoConteudoDoModelo.DoCampo(
-            campo, entrada.DadoCodigo, entrada.PaginaCodigo, entrada.Apresentacao?.Rotulo, entrada.Apresentacao?.Ajuda, formato, regras)));
+            campo, entrada.DadoCodigo, entrada.PaginaCodigo, entrada.Apresentacao?.Rotulo, entrada.Apresentacao?.Ajuda, formato,
+            regras with { Exibicao = EntradaDeRegras.Predicado(entrada.Regras?.Exibicao).Value })));
         recusas.Recusas.AddRange(FormaDoItem.Conferir(entrada.DadoCodigo, entrada.Ordem, ApresentacaoLidaDoCampo.DaEntrada(entrada.Apresentacao, tipo), formato, regras).Select(erro => erro.NoCaminhoDoItem(campo)));
         return null;
     }
 
     private RegrasLidasDoCampo LerRegrasDoCampo(RegrasDoCampoInput? entrada, string campo)
     {
-        PredicadoDnf? exibicao = recusas.LerPredicado(entrada?.Exibicao, $"{campo}.exibicao");
+        ObrigatoriedadeInput? obrigatoriedadeEntrada = entrada?.Obrigatoriedade;
+        ImpedimentoInput? impedimentoEntrada = entrada?.Impedimento;
+        PredicadoLido exibicao = EntradaDeRegras.LerPredicado(entrada?.Exibicao);
+        recusas.Recusas.AddRange(exibicao.Recusas.Select(e => e.NoCaminhoDoItem($"{campo}.exibicao")));
         Obrigatoriedade? obrigatoriedade = recusas.LerObrigatoriedade(
-            entrada?.Obrigatoriedade?.Tipo, entrada?.Obrigatoriedade?.Predicado, $"{campo}.obrigatoriedade", $"{campo}.obrigatoriedade.predicado");
+            obrigatoriedadeEntrada?.Tipo, obrigatoriedadeEntrada?.Predicado, $"{campo}.obrigatoriedade", $"{campo}.obrigatoriedade.predicado");
         List<RestricaoValor?> restricoes = LerRestricoes(entrada?.Restricoes, campo);
-        return new RegrasLidasDoCampo(exibicao, obrigatoriedade, restricoes, LerImpedimento(entrada?.Impedimento, campo));
+        return new RegrasLidasDoCampo(exibicao.ParaAConferencia, obrigatoriedade, restricoes, LerImpedimento(impedimentoEntrada, campo))
+        {
+            PredicadoDaObrigatoriedadeParaConferencia = EntradaDeRegras.LerPredicado(obrigatoriedadeEntrada?.Predicado).ParaAConferencia,
+            QuandoDoImpedimentoParaConferencia = EntradaDeRegras.LerPredicado(impedimentoEntrada?.Quando).ParaAConferencia,
+            GruposDasOpcoesRecusadas = GruposRecusados(entrada?.Restricoes, restricoes),
+        };
     }
+
+    private static IReadOnlyList<GrupoDeOpcoesLido> GruposRecusados(
+        IReadOnlyList<RestricaoValorInput?>? entradas, List<RestricaoValor?> restricoes) =>
+        [.. (entradas ?? []).SelectMany((entrada, indice) => restricoes[indice] is null
+            ? EntradaDeRegras.GruposDeOpcoesLidos(entrada, indice) : [])];
 
     private TipoDeCampo? LerTipoDeCampo(string? codigo, string campo)
     {
