@@ -112,15 +112,15 @@ public sealed class CodigoDoFormularioNaEscritaTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Definir os itens com código fora do formato é recusado como formulário inexistente antes de ler o catálogo")]
-    public async Task DefinirItens_CodigoForaDoFormato_RecusaAntesDoCatalogo()
+    [Fact(DisplayName = "Definir os itens com código fora do formato é recusado como formulário inexistente e nada é gravado")]
+    public async Task DefinirItens_CodigoForaDoFormato_RecusaComoInexistente()
     {
         Result resultado = await DefinirDadosColetadosCommandHandler.Handle(
             new DefinirDadosColetadosCommand(_processo.Id, "inscricao", []), _repository, _catalogo, Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>(), _unitOfWork, CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(FormularioProcessoErrorCodes.NaoEncontrado);
         resultado.Error.Message.Should().NotContain("inscricao");
-        await ConferirQueNadaFoiLidoNemGravadoAsync();
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Remover formulário inexistente recusa sem repetir o código e nada é gravado")]

@@ -67,14 +67,9 @@ public static class DefinirDadosColetadosCommandHandler
         }
 
         Result<CodigoDoFormulario> codigo = RegrasDosFormularios.CodigoDoCaminho(command.FormularioCodigo);
-        if (codigo.IsFailure)
-        {
-            return Result.Failure(codigo.Error!);
-        }
-
-        ColetaMesclada coleta = SecaoDadosBasicosDoProcesso.Mesclar(processo, codigo.Value!, command);
+        ColetaMesclada coleta = SecaoDadosBasicosDoProcesso.Mesclar(processo, codigo.Value, command);
         ColetaResolvida resolvida = await ResolverNoCatalogoAsync(processo, coleta, dadoCandidatoReader, modalidadeReader, cancellationToken).ConfigureAwait(false);
-        return GravarOuRecusar(codigo.Value!, command, processo, coleta, resolvida);
+        return GravarOuRecusar(codigo, command, processo, coleta, resolvida);
     }
 
     /// <summary>
@@ -100,9 +95,22 @@ public static class DefinirDadosColetadosCommandHandler
     }
 
     private static Result GravarOuRecusar(
+        Result<CodigoDoFormulario> codigo, DefinirDadosColetadosCommand command, ProcessoSeletivo processo, ColetaMesclada coleta, ColetaResolvida resolvida)
+    {
+        if (codigo.IsFailure || processo.FormularioDe(codigo.Value!) is null)
+        {
+            DomainError ausente = RegrasDosFormularios.FormularioNaoEncontrado();
+            return resolvida.Erros.Count == 0 ? Result.Failure(ausente)
+                : Result.ValidationFailure([.. resolvida.Erros, new FieldError(null, ausente)]);
+        }
+
+        return resolvida.Erros.Count == 0 ? Gravar(codigo.Value!, command, processo, coleta, resolvida)
+            : ConferirRecusas(codigo.Value!, command, processo, coleta, resolvida);
+    }
+
+    private static Result ConferirRecusas(
         CodigoDoFormulario codigo, DefinirDadosColetadosCommand command, ProcessoSeletivo processo, ColetaMesclada coleta, ColetaResolvida resolvida)
     {
-        if (resolvida.Erros.Count == 0) return Gravar(codigo, command, processo, coleta, resolvida);
         ColetaEnviada enviada = PrepararColeta(command, processo, codigo, coleta, resolvida);
         IReadOnlyList<FieldError> codigos = ConferenciaDaGravacaoComPartesRecusadas.RecusasDosCodigosEnviados(processo.Declaracao(), codigo,
             enviada, resolvida.Catalogo);

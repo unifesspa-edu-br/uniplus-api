@@ -33,12 +33,11 @@ internal static class SecaoDadosBasicosDoProcesso
     /// para o deslocamento ter uma fonte só e a ordem seguir única. Nos demais formulários nada se mescla, nem quando o pedido não
     /// envia os itens: a mescla depende deles, e a recusa da lista ausente é da leitura dos itens.
     /// </summary>
-    public static ColetaMesclada Mesclar(ProcessoSeletivo processo, CodigoDoFormulario codigo, DefinirDadosColetadosCommand command)
+    public static ColetaMesclada Mesclar(ProcessoSeletivo processo, CodigoDoFormulario? codigo, DefinirDadosColetadosCommand command)
     {
         ArgumentNullException.ThrowIfNull(processo);
-        ArgumentNullException.ThrowIfNull(codigo);
         ArgumentNullException.ThrowIfNull(command);
-        FormularioProcesso? formulario = processo.Declaracao().Coleta.FormularioDe(codigo);
+        FormularioProcesso? formulario = codigo is null ? null : processo.Declaracao().Coleta.FormularioDe(codigo);
         if (command.Itens is null || formulario is null || !ConjuntoBasicoNaInscricao.Guarda(processo.Declaracao(), formulario.Declarado))
         {
             return new ColetaMesclada(command.Itens, command.Grupos ?? [], [], false);
