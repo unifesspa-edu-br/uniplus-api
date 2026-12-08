@@ -117,14 +117,13 @@ public static class ConferenciaNoCatalogo
     /// A restrição que não cabe no tipo do campo fica para a recusa de coerência do item.
     /// </summary>
     public static IEnumerable<FieldError> SemanticaDasRestricoes(
-        DadoDoCatalogo alvo,
-        TipoDeCampo tipoDeCampo,
+        DadoDoCatalogo? alvo,
+        TipoDeCampo? tipoDeCampo,
         RegrasLidasDoCampo regras,
         IReadOnlyDictionary<string, DadoDoCatalogo> catalogo,
         IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario,
         IReadOnlyDictionary<string, DominioDeValores> dominiosDinamicos)
     {
-        ArgumentNullException.ThrowIfNull(alvo);
         ArgumentNullException.ThrowIfNull(regras);
         ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(vocabulario);
@@ -202,30 +201,29 @@ public static class ConferenciaNoCatalogo
             : $"Um valor do dado do candidato '{dado.Nome}' está desativado no catálogo e não aceita vínculo novo.";
 
     private static IEnumerable<FieldError> Semantica(
-        DadoDoCatalogo alvo,
-        TipoDeCampo tipoDeCampo,
+        DadoDoCatalogo? alvo,
+        TipoDeCampo? tipoDeCampo,
         RegrasLidasDoCampo regras,
         IReadOnlyDictionary<string, DadoDoCatalogo> catalogo,
         IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario,
         IReadOnlyDictionary<string, DominioDeValores> dominiosDinamicos)
     {
         return regras.Restricoes.SelectMany((restricao, indice) => restricao is null
-            ? SemanticaDosGruposRecusados(regras, indice, tipoDeCampo, alvo, vocabulario, dominiosDinamicos)
-            : FormaDoItem.RestricaoCabeNoCampo(restricao.Tipo, tipoDeCampo)
-                ? SemanticaDaRestricao(restricao, $"restricoes[{indice}]", alvo, catalogo, vocabulario, dominiosDinamicos)
-                : []);
+            ? SemanticaDosGruposRecusados(regras, indice, AlvoCompativel(alvo, tipoDeCampo, TipoRestricaoValor.OpcoesPermitidas), vocabulario, dominiosDinamicos)
+            : SemanticaDaRestricao(restricao, $"restricoes[{indice}]", AlvoCompativel(alvo, tipoDeCampo, restricao.Tipo), catalogo, vocabulario, dominiosDinamicos));
     }
 
+    private static DadoDoCatalogo? AlvoCompativel(DadoDoCatalogo? alvo, TipoDeCampo? tipo, TipoRestricaoValor restricao) =>
+        tipo is { } campo && FormaDoItem.RestricaoCabeNoCampo(restricao, campo) ? alvo : null;
+
     private static IEnumerable<FieldError> SemanticaDosGruposRecusados(
-        RegrasLidasDoCampo regras, int indice, TipoDeCampo tipo, DadoDoCatalogo alvo,
+        RegrasLidasDoCampo regras, int indice, DadoDoCatalogo? alvo,
         IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores> dominios) =>
-        FormaDoItem.RestricaoCabeNoCampo(TipoRestricaoValor.OpcoesPermitidas, tipo)
-            ? regras.GruposDasOpcoesRecusadas.Where(g => g.Restricao == indice)
-                .SelectMany(g => ConferirGrupoDeOpcoes(g, $"restricoes[{indice}]", alvo, vocabulario, dominios))
-            : [];
+        regras.GruposDasOpcoesRecusadas.Where(g => g.Restricao == indice)
+            .SelectMany(g => ConferirGrupoDeOpcoes(g, $"restricoes[{indice}]", alvo, vocabulario, dominios));
 
     private static IEnumerable<FieldError> SemanticaDaRestricao(
-        RestricaoValor restricao, string campo, DadoDoCatalogo alvo, IReadOnlyDictionary<string, DadoDoCatalogo> catalogo,
+        RestricaoValor restricao, string campo, DadoDoCatalogo? alvo, IReadOnlyDictionary<string, DadoDoCatalogo> catalogo,
         IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores> dominiosDinamicos)
     {
         if (restricao is OpcoesPermitidas opcoes)
@@ -241,12 +239,12 @@ public static class ConferenciaNoCatalogo
         return ConferirOutrasRestricoes(restricao, campo, catalogo) is { } erro ? [erro] : [];
     }
 
-    private static List<FieldError> ConferirRespostas(OpcoesDasRespostas respostas, string campo, DadoDoCatalogo alvo,
+    private static List<FieldError> ConferirRespostas(OpcoesDasRespostas respostas, string campo, DadoDoCatalogo? alvo,
         IReadOnlyDictionary<string, DadoDoCatalogo> catalogo, IReadOnlyDictionary<string, DominioDeValores> dominios)
     {
         List<FieldError> recusas = [.. respostas.Dados.Where(dado => !catalogo.ContainsKey(dado))
             .Select(dado => new FieldError($"{campo}.dados", DadoDesconhecido(), dado))];
-        string[] outros = [.. respostas.Dados.Where(dado => catalogo.TryGetValue(dado, out DadoDoCatalogo? fonte)
+        string[] outros = [.. respostas.Dados.Where(dado => alvo is not null && catalogo.TryGetValue(dado, out DadoDoCatalogo? fonte)
             && !OpcoesDaFonteCabemNoAlvo(alvo, fonte, dominios)).Order(StringComparer.Ordinal)];
         if (outros.Length > 0)
         {
@@ -269,7 +267,7 @@ public static class ConferenciaNoCatalogo
         };
 
     private static IEnumerable<FieldError> ConferirOpcoes(
-        OpcoesPermitidas opcoes, string campo, DadoDoCatalogo alvo,
+        OpcoesPermitidas opcoes, string campo, DadoDoCatalogo? alvo,
         IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores> dominios)
     {
         for (int entrada = 0; entrada < opcoes.Entradas.Count; entrada++)
@@ -283,7 +281,7 @@ public static class ConferenciaNoCatalogo
         }
     }
 
-    private static IEnumerable<FieldError> ConferirGrupoDeOpcoes(GrupoDeOpcoesLido grupo, string campo, DadoDoCatalogo alvo,
+    private static IEnumerable<FieldError> ConferirGrupoDeOpcoes(GrupoDeOpcoesLido grupo, string campo, DadoDoCatalogo? alvo,
         IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores> dominios)
     {
         if (grupo.Quando is { } quando)
@@ -294,7 +292,7 @@ public static class ConferenciaNoCatalogo
             }
         }
 
-        if (grupo.Valores is { } valores && ConferirValores(valores, campo, grupo.Entrada, alvo, vocabulario, dominios) is { } erro)
+        if (alvo is not null && grupo.Valores is { } valores && ConferirValores(valores, campo, grupo.Entrada, alvo, vocabulario, dominios) is { } erro)
         {
             yield return erro;
         }

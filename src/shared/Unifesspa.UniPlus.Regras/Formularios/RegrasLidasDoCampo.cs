@@ -153,19 +153,30 @@ public sealed record RegrasLidasDoCampo(
         && Restricoes.All(static r => r is not null)
         && !Restricoes.Any(static r => r is MunicipiosDaUf);
 
-    private static IEnumerable<FieldError> RecusasDaRestricao(string dadoDoCampo, TipoDeCampo? tipo, RestricaoValor? restricao, int indice) =>
+    private IEnumerable<FieldError> RecusasDaRestricao(string dadoDoCampo, TipoDeCampo? tipo, RestricaoValor? restricao, int indice) =>
         restricao is null
-            ? []
+            ? RecusasDosGrupos(dadoDoCampo, tipo, indice)
             :
             [
-                .. RecusasDeRestricaoForaDoTipoDoCampo(tipo, restricao, indice),
+                .. RecusasDeRestricaoForaDoTipoDoCampo(tipo, restricao.Tipo, indice),
                 .. RecusasDeCasasDecimaisDaFaixa(restricao, indice),
                 .. RecusasDeRestricaoQueCitaOProprioDado(dadoDoCampo, restricao, indice),
             ];
 
-    private static IEnumerable<FieldError> RecusasDeRestricaoForaDoTipoDoCampo(TipoDeCampo? tipo, RestricaoValor restricao, int indice)
+    private IEnumerable<FieldError> RecusasDosGrupos(string dadoDoCampo, TipoDeCampo? tipo, int indice)
     {
-        if (tipo is { } campo && !FormaDoItem.RestricaoCabeNoCampo(restricao.Tipo, campo))
+        GrupoDeOpcoesLido[] grupos = [.. GruposDasOpcoesRecusadas.Where(g => g.Restricao == indice)];
+        if (grupos.Length == 0) return [];
+        return
+        [
+            .. RecusasDeRestricaoForaDoTipoDoCampo(tipo, TipoRestricaoValor.OpcoesPermitidas, indice),
+            .. RecusasDaAutorreferencia(dadoDoCampo, grupos.SelectMany(static g => g.Quando?.DadosCitados ?? []), indice),
+        ];
+    }
+
+    private static IEnumerable<FieldError> RecusasDeRestricaoForaDoTipoDoCampo(TipoDeCampo? tipo, TipoRestricaoValor restricao, int indice)
+    {
+        if (tipo is { } campo && !FormaDoItem.RestricaoCabeNoCampo(restricao, campo))
         {
             yield return new($"restricoes[{indice}]", new DomainError(
                 ItemFormularioErrorCodes.RestricaoIncoerente,
@@ -184,9 +195,12 @@ public sealed record RegrasLidasDoCampo(
         }
     }
 
-    private static IEnumerable<FieldError> RecusasDeRestricaoQueCitaOProprioDado(string dadoDoCampo, RestricaoValor restricao, int indice)
+    private static IEnumerable<FieldError> RecusasDeRestricaoQueCitaOProprioDado(string dadoDoCampo, RestricaoValor restricao, int indice) =>
+        RecusasDaAutorreferencia(dadoDoCampo, restricao.DadosCitados, indice);
+
+    private static IEnumerable<FieldError> RecusasDaAutorreferencia(string dadoDoCampo, IEnumerable<string> citados, int indice)
     {
-        if (restricao.DadosCitados.Contains(dadoDoCampo, StringComparer.Ordinal))
+        if (citados.Contains(dadoDoCampo, StringComparer.Ordinal))
         {
             yield return new($"restricoes[{indice}]", new DomainError(ItemFormularioErrorCodes.RegraAutorreferente, "A restrição cita o próprio dado."));
         }
