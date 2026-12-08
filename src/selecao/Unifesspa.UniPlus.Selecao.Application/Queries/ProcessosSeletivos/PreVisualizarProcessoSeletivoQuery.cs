@@ -78,7 +78,7 @@ public static class PreVisualizarProcessoSeletivoQueryHandler
         Result<DefinicaoAvaliavel> montada = DefinicaoAvaliavelDoProcesso.DaConfiguracaoViva(processo, catalogo, await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false));
         if (montada.IsFailure || erros.Count > 0)
         {
-            return Result<PreVisualizacaoDoProcessoDto>.ValidationFailure(montada.IsFailure ? montada.Errors : erros);
+            return Result<PreVisualizacaoDoProcessoDto>.ValidationFailure([.. montada.Errors, .. erros]);
         }
 
         Result<ResultadoDaAvaliacaoDaInscricao> avaliada = AvaliacaoDaInscricao.Avaliar(
