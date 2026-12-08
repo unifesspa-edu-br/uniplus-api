@@ -25,6 +25,7 @@ public sealed class OpcoesPermitidasTodasAsRecusasTests
 
         recusas.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("itens[0].regras.restricoes[0].entradas[0].valores", CodigosDeValidacao.Obrigatorio),
+            ("itens[0].regras.restricoes[0]", ItemFormularioErrorCodes.RegraAutorreferente),
             ("itens[0].regras.restricoes[0].entradas[0].quando[0][0].valor", PredicadoDnfErrorCodes.ValorForaDoDominio),
             ("itens[0].regras.restricoes[0].entradas[1].valores", PredicadoDnfErrorCodes.ValorForaDoDominio));
     }

@@ -63,9 +63,9 @@ internal static class ConferenciaDoItemNoCatalogo
 
     private static IEnumerable<FieldError> Restricoes(DadoCandidatoView? dado, TipoDeCampo? tipo,
         RegrasLidasDoCampo regras, ContextoDoCatalogo contexto) =>
-        dado is not null && tipo is { } campo && contexto.DadosDasRegras.TryGetValue(dado.Codigo, out DadoDoCatalogo? alvo)
-            ? ConferenciaNoCatalogo.SemanticaDasRestricoes(alvo, campo, regras, contexto.DadosDasRegras, contexto.Vocabulario, contexto.DominiosDinamicos)
-            : [];
+        ConferenciaNoCatalogo.SemanticaDasRestricoes(
+            dado is not null ? contexto.DadosDasRegras.GetValueOrDefault(dado.Codigo) : null,
+            tipo, regras, contexto.DadosDasRegras, contexto.Vocabulario, contexto.DominiosDinamicos);
 
     /// <summary>O predicado, quando há, confere com o vocabulário e os domínios do catálogo; cada recusa aponta a condição.</summary>
     internal static IEnumerable<FieldError> SemanticaDoPredicado(string caminho, PredicadoDnf? predicado, ContextoDoCatalogo contexto)
