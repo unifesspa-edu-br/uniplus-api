@@ -91,6 +91,19 @@ public sealed class CatalogoDeTiposAtoHealthCheckTests : IAsyncLifetime
         entrada.Status.Should().Be(HealthStatus.Healthy);
     }
 
+    [Fact(DisplayName = "Ato declarado ausente de cadastro parcialmente carregado não degrada")]
+    public async Task Conferencia_QuandoAtoDeclaradoEstaAusenteDoCadastroParcial_DeveFicarSaudavel()
+    {
+        LinhaDeclarada[] declaradas = await SemearCatalogoDeclaradoAsync();
+        declaradas.Should().HaveCountGreaterThan(1);
+        await RemoverAsync(declaradas.First(linha => linha.EhResultado).Codigo);
+
+        using WebApplicationFactory<HostAssemblyMarker> host = _fixture.Factory.ComConferenciaDoCatalogoLigada();
+        HealthReportEntry entrada = await ConsultarAsync(host);
+
+        entrada.Status.Should().Be(HealthStatus.Healthy);
+    }
+
     [Fact(DisplayName = "Atributo declarado que o cadastro nega degrada e nomeia o código")]
     public async Task Conferencia_QuandoOCadastroNegaUmAtributoDeclarado_DeveDegradar()
     {
