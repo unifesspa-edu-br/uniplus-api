@@ -9374,7 +9374,7 @@
       "comoResolver": [
         "Envie de novo o cadastro com os três dados preenchidos:",
         "- **classificação de proteção**, na mesma escala dos dados do candidato: público,\n  interno, pessoal, identificador ou sensível;\n- **finalidade do tratamento**, que explica para que o documento é pedido;\n- **hipótese legal**, que fundamenta o tratamento.",
-        "Na dúvida sobre a classificação de um tipo de documento, consulte o Encarregado pelo Tratamento de Dados Pessoais\nda Unifesspa antes de cadastrá-lo."
+        "Na dúvida sobre a classificação de um tipo de documento, consulte o Gestor de proteção de dados\nda Unifesspa antes de cadastrá-lo."
       ],
       "ondeAparece": [
         "Cadastro de um tipo de documento",

@@ -1,6 +1,6 @@
 # Validação local de ponta a ponta do recorte da governança de acessos
 
-Roteiro reproduzível e resultado da validação local do recorte obrigatório da governança de acessos: separação entre quem cria e quem aprova, segunda etapa pela proteção de dados, designação do Encarregado de dados, continuidade dos gestores e do Representante do controlador, registro de acesso no tópico Kafka e E2E reais da web. A execução usa a stack local do `uniplus-api` (docker compose, Keycloak e Kafka locais) e o `uniplus-web` servido com `nx serve`. HML e produção não fazem parte desta validação.
+Roteiro reproduzível e resultado da validação local do recorte obrigatório da governança de acessos: separação entre quem cria e quem aprova, segunda etapa pela proteção de dados, designação do Gestor de proteção de dados, continuidade dos gestores e do Representante do controlador, registro de acesso no tópico Kafka e E2E reais da web. A execução usa a stack local do `uniplus-api` (docker compose, Keycloak e Kafka locais) e o `uniplus-web` servido com `nx serve`. HML e produção não fazem parte desta validação.
 
 Tudo que o roteiro grava passa pela API, sem escrita direta no banco. As identidades são as personas fictícias do realm `unifesspa` (`docker/keycloak/personas.json`). Nenhum token, `contaId` ou e-mail entra no registro do resultado.
 
@@ -279,7 +279,7 @@ Todas entram com a senha `Uni+Teste26` pelo client `admin-cli`.
 | Executor dos roteiros de preparo | `admin` | perfis do roteiro concedidos pela API (`scripts/acessos-do-roteiro.sh`) |
 | Gestor de acessos 1 e 2 | `diogo.souza`, `leandro.viana` | instalação pelo `ambiente-init` |
 | Representante do controlador 1 e 2 | `betina.neves`, `caroline.jesus` | preparo (`scripts/governanca-do-roteiro.sh`); a segunda etapa da designação de `caroline.jesus` é decidida por `betina.neves` |
-| Encarregado de dados | `isabella.figueiredo` | passo 5.3; é parte do próprio pedido |
+| Gestor de proteção de dados | `isabella.figueiredo` | passo 5.3; é parte do próprio pedido |
 | Solicitante sem permissão | `manoel.aparicio` | pede o perfil protegido para outra pessoa (5.2) |
 | Beneficiário do pedido protegido | `kevin.carvalho` | aceita o pedido do 5.2 |
 | Pessoa sem nenhum pedido | `evelyn.moraes` | nenhuma ação |
@@ -352,22 +352,22 @@ api betina.neves POST "/api/autorizacao/pedidos-de-concessao/$PEDIDO_K/aprovacoe
 espera 200 "" "5.2 Representante decide a segunda etapa"; CONC_K=$(corpo -r .concessaoId)
 ```
 
-### 5.3 Designação do Encarregado de dados
+### 5.3 Designação do Gestor de proteção de dados
 
 O pedido do perfil de governança sempre declara documento. `isabella.figueiredo` pede para si; a segunda etapa é decidida por `caroline.jesus`.
 
 ```bash
-api isabella.figueiredo POST /api/autorizacao/pedidos-de-concessao "$(jq -nc --arg p "$ENCARREGADO_ID" --arg t "$TERMO" \
+api isabella.figueiredo POST /api/autorizacao/pedidos-de-concessao "$(jq -nc --arg p "$GESTOR_PROTECAO_DADOS_ID" --arg t "$TERMO" \
   '{beneficiarioEmail: null, perfilId: $p, unidadeId: null, anexaraDocumento: true, termoVersaoApresentadaId: $t,
-    justificativa: "Designação fictícia do Encarregado de dados na validação local."}')"
-espera 201 "" "5.3 pedido de Encarregado de dados"; PEDIDO_E=$(corpo -r .id)
+    justificativa: "Designação fictícia do Gestor de proteção de dados na validação local."}')"
+espera 201 "" "5.3 pedido de Gestor de proteção de dados"; PEDIDO_E=$(corpo -r .id)
 api isabella.figueiredo POST "/api/autorizacao/pedidos-de-concessao/$PEDIDO_E/anexos" "{\"tamanhoDoPdf\":$TAM}"
 ANEXO_E=$(corpo -r .id); ETAG=$(enviar_pdf "$(corpo -r .urlDeEnvio)")
 api isabella.figueiredo POST "/api/autorizacao/pedidos-de-concessao/$PEDIDO_E/anexos/$ANEXO_E/confirmacao" "{\"etag\":\"$ETAG\"}"
 for i in $(seq 1 80); do [ "$(situacao_do_pedido "$PEDIDO_E" isabella.figueiredo)" != AGUARDANDO_DOCUMENTO ] && break; sleep 3; done
 api isabella.figueiredo POST "/api/autorizacao/pedidos-de-concessao/$PEDIDO_E/aceite" "{\"termoVersaoApresentadaId\":\"$TERMO\"}"
 api diogo.souza POST "/api/autorizacao/pedidos-de-concessao/$PEDIDO_E/aprovacoes"; espera 200 "" "5.3 gestor aprova a etapa funcional"
-# Leitura K10 (seção 6), aqui, antes da concessão: o Encarregado ainda não tem a permissão e lê por titularidade.
+# Leitura K10 (seção 6), aqui, antes da concessão: o Gestor de proteção de dados ainda não tem a permissão e lê por titularidade.
 P=/api/autorizacao/pedidos-de-concessao; N_INICIO=$(fim_do_topico)
 k_leitura K10 isabella.figueiredo "$P?fila=meus&limit=50" 200 corpo
 api caroline.jesus POST "/api/autorizacao/pedidos-de-concessao/$PEDIDO_E/aprovacoes"
@@ -400,7 +400,7 @@ Formato, conforme o esquema Avro `LoteDoRegistroDeAcesso.avsc` (ver `contracts/R
 
 | Origem do acesso | `permissao` | `fonteGrant` | `grantId` | `perfilId` |
 |---|---|---|---|---|
-| Encarregado de dados com a concessão | `autorizacao:pedidos:consultar` | `concessao` | a concessão do Encarregado | `019a…0003` |
+| Gestor de proteção de dados com a concessão | `autorizacao:pedidos:consultar` | `concessao` | a concessão do Gestor de proteção de dados | `019a…0003` |
 | Parte sem a permissão de consulta | `autorizacao:pedidos:ler-proprios` | `titularidade` | nulo | nulo |
 
 ```bash
@@ -553,13 +553,13 @@ A rodada completa da seleção fica para uma base com a Geo carregada.
 | Pedido protegido: solicitante decide | 403 `uniplus.auth.forbidden` | 403 `uniplus.auth.forbidden` | passou |
 | Pedido protegido: gestor decide a segunda etapa | 422 `pedido.etapa_invalida` | 422 `pedido.etapa_invalida` | passou |
 | Pedido protegido: Representante decide | 200 `aprovado`, concessão ativa | 200 `aprovado`, concessão ativa na CEPS | passou |
-| Encarregado de dados: segunda etapa pelo outro Representante | 200 `aprovado` | 200 `aprovado`; perfil em `/api/profile/me` | passou |
+| Gestor de proteção de dados: segunda etapa pelo outro Representante | 200 `aprovado` | 200 `aprovado`; perfil em `/api/profile/me` | passou |
 | Revogação comum | 204; `ativa=false` | 204; `ativa=false` com motivo | passou |
 | Penúltimo gestor | 422 `minimo_de_gestores` | 422; 2 gestores ativos; concessão intacta | passou |
 | Um de dois Representantes | 204 | 204 | passou |
 | Último Representante | 422 `ultimo_representante`; trilha sem revogação | 422; o detail orienta a designar antes quem substitui; 1 ativo; trilha sem `revogada` | passou |
-| K10, Encarregado antes da concessão | titularidade | 1 lote, `ler-proprios` por `titularidade` | passou |
-| K1-K4, Encarregado com a concessão | concessão, `grantId` da concessão, perfil `0003` | 1 lote e 1 registro em cada, `consultar` por `concessao`; K4 com `Cache-Control: no-store` e `anexo_lido` na trilha; `resourceId` é o id do pedido | passou |
+| K10, Gestor de proteção de dados antes da concessão | titularidade | 1 lote, `ler-proprios` por `titularidade` | passou |
+| K1-K4, Gestor de proteção de dados com a concessão | concessão, `grantId` da concessão, perfil `0003` | 1 lote e 1 registro em cada, `consultar` por `concessao`; K4 com `Cache-Control: no-store` e `anexo_lido` na trilha; `resourceId` é o id do pedido | passou |
 | K5-K8 e K7b, partes sem a permissão | titularidade | 1 registro em cada, `ler-proprios` por `titularidade`, `grantId` e `perfilId` nulos; K8 com o Representante também por titularidade | passou |
 | K9, página vazia | 200 `[]` e nenhuma mensagem | 200 `[]`, 0 mensagens | passou |
 | K11, pedido inexistente | 404 e negativas | 404 `pedido.nao_encontrado`; 1 lote com 4 negativas `sem_concessao_aplicavel`, `resourceId` nulo | passou |
@@ -578,7 +578,7 @@ A rodada completa da seleção fica para uma base com a Geo carregada.
 
 Os E2E e as chamadas acima não cobrem:
 
-1. A tela com o broker parado: entrar como parte (`manoel.aparicio`) e como Encarregado de dados (`isabella.figueiredo`) na lista e no detalhe dos próprios pedidos no app de configuração, com o Kafka parado. Esperado: aviso de indisponibilidade em pt-BR, sem dado parcial, sem levar a `/acesso-negado` nem ao login.
+1. A tela com o broker parado: entrar como parte (`manoel.aparicio`) e como Gestor de proteção de dados (`isabella.figueiredo`) na lista e no detalhe dos próprios pedidos no app de configuração, com o Kafka parado. Esperado: aviso de indisponibilidade em pt-BR, sem dado parcial, sem levar a `/acesso-negado` nem ao login.
 2. A mensagem do `ultimo_representante` na tela da concessão (`/acessos/concessoes/:id`), como gestor, tentando revogar o único Representante: o texto orienta a designar antes quem substitui.
 3. A recusa `decisor_e_autor` na tela da versão de perfil (`/acessos/perfis/:id/versoes/:versaoId`), como o gestor que criou a versão.
 4. O registro no Kafka das leituras pela tela: nenhuma spec da web confere o tópico nessas leituras; o passo 6 as confere pela API.
