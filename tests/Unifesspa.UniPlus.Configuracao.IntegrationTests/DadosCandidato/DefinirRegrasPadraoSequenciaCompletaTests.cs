@@ -41,6 +41,34 @@ public sealed class DefinirRegrasPadraoSequenciaCompletaTests(ConfiguracaoEndpoi
         await ConferirAsync(resposta, RecusasDoCorpo());
     }
 
+    [Fact]
+    public async Task Definir_DadoAusenteComCorpoCompleto_AcumulaNaoEncontrado()
+    {
+        using HttpClient client = Fixture.Factory.CreateClient();
+        HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Put, $"{Base}/{Guid.NewGuid()}/regras-padrao", CorpoCompleto());
+        await ConferirAsync(resposta, [.. RecusasDoCorpo(), (null, DadoCandidatoErrorCodes.NaoEncontrado)]);
+    }
+
+    [Fact]
+    public async Task Definir_DadoAusenteComValorInvalido_AcumulaNaoEncontrado()
+    {
+        using HttpClient client = Fixture.Factory.CreateClient();
+        HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Put, $"{Base}/{Guid.NewGuid()}/regras-padrao", CorpoComValorInvalido());
+        await ConferirAsync(resposta, [("regras[0].quando[0][0].valor", PredicadoDnfErrorCodes.ValorForaDoDominio),
+            (null, DadoCandidatoErrorCodes.NaoEncontrado)]);
+    }
+
+    [Fact]
+    public async Task Definir_DadoAusenteComCorpoValido_RetornaNaoEncontrado()
+    {
+        using HttpClient client = Fixture.Factory.CreateClient();
+        HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Put, $"{Base}/{Guid.NewGuid()}/regras-padrao", new { regras = Array.Empty<object>() });
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using JsonDocument documento = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        documento.RootElement.GetProperty("code").GetString().Should().Be(DadoCandidatoErrorCodes.NaoEncontrado);
+        documento.RootElement.TryGetProperty("errors", out _).Should().BeFalse();
+    }
+
     private static object CorpoCompleto() => new
     {
         regras = new object[]
