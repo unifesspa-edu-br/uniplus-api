@@ -35,7 +35,7 @@ internal static class ApoioDoConteudoLido
     internal static IReadOnlyList<string> CamposRecusadosDoItemCom(RestricaoValorInput restricao)
     {
         LeituraDoConteudo leitura = new(Formatos);
-        leitura.Ler(new ConteudoDoModeloInput(null, [Item("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComRestricoes(restricao).Construir()], [], [], []));
+        leitura.Ler(new ConteudoDoModeloInput([], [Item("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComRestricoes(restricao).Construir()], [], [], []));
         return [.. leitura.Recusas.Select(static e => e.Field!)];
     }
 

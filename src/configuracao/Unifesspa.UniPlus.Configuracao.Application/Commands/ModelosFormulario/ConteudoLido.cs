@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Configuracao.Application.Commands.ModelosFormulario;
 using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Formularios;
 
 /// <summary>
 /// O conteúdo do modelo lido da escrita, com a posição de cada parte na entrada: as recusas da
@@ -12,16 +13,21 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <param name="PartesNaoLidas">O dado que cada campo e cada documento recusados coletam ou multiplicam, como veio no pedido.</param>
 /// <param name="PorInteiro">Se a leitura não recusou nada: o conteúdo lido é o enviado, sem parte de fora.</param>
 internal sealed record ConteudoLido(
-    string? Titulo,
     IReadOnlyList<(int Indice, PaginaDoModelo Pagina)> Paginas,
     IReadOnlyList<(int Indice, ItemDoModelo Item)> Itens,
     IReadOnlyList<(int Indice, TermoDoModelo Termo)> Termos,
     IReadOnlyList<string> Pressupostos,
     GruposLidos Grupos,
     ConjuntoLidoDeDocumentos Documentos,
-    PartesNaoLidas PartesNaoLidas,
-    bool PorInteiro)
+    PartesNaoLidas PartesNaoLidas)
 {
+    public required string? Titulo { get; init; }
+    public required bool PorInteiro { get; init; }
+    public required IReadOnlyList<PaginaLidaNaEstrutura>? PaginasNaEstrutura { get; init; }
+
+    public LeituraDoConteudoDoModelo ParaConferencia() =>
+        new(PorInteiro, PaginasNaEstrutura, [.. Paginas.Select(static p => p.Indice)]);
+
     public ConteudoDoModelo ParaConteudo() => new(
         Titulo, [.. Paginas.Select(static e => e.Pagina)], [.. Itens.Select(static i => i.Item)], [.. Termos.Select(static t => t.Termo)], Pressupostos,
         [.. Grupos.Lidos.Select(static g => g.Grupo)], Documentos.ParaConjunto());
@@ -35,7 +41,6 @@ internal sealed record ConteudoLido(
         ArgumentNullException.ThrowIfNull(doDominio);
         ListaDaEntrada[] listas =
         [
-            Lista("paginas", Paginas.Select(static e => e.Indice)),
             Lista("itens", Itens.Select(static e => e.Indice)),
             Lista("termos", Termos.Select(static e => e.Indice)),
             Lista("grupos", Grupos.Lidos.Select(static e => e.Indice)),

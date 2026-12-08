@@ -9,9 +9,8 @@ using Unifesspa.UniPlus.Regras.Services;
 /// <summary>
 /// As regras do conteúdo do modelo de formulário, as mesmas do formulário do processo, aplicadas por
 /// <c>Unifesspa.UniPlus.Regras</c>. As recusas acumulam (ADR-0125) na ordem das regras: o cabeçalho, a forma
-/// de cada página, item, grupo e termo, o teto de itens e os pressupostos; a estrutura pela declaração e o
-/// grafo de coleta só são conferidos sobre partes bem formadas e sobre o conteúdo inteiro, porque dependem
-/// de todas as partes. O teto de itens e a unicidade dos termos contam o pedido inteiro: com parte recusada na
+/// de cada página, item, grupo e termo, o teto de itens e os pressupostos; a estrutura usa as páginas
+/// reconhecidas, e o grafo depende de partes bem formadas e do conteúdo inteiro. O teto de itens e a unicidade dos termos contam o pedido inteiro: com parte recusada na
 /// leitura, é a leitura que os confere sobre o pedido.
 /// </summary>
 public static class ConferenciaDoConteudoDoModelo
@@ -26,37 +25,50 @@ public static class ConferenciaDoConteudoDoModelo
     /// <summary>
     /// Confere o conteúdo na forma gravada (<see cref="ConteudoDoModelo.NaFormaGravada"/>), com as recusas
     /// no caminho do conteúdo. As <paramref name="calculados"/> são as dependências de cada derivado por
-    /// regra do catálogo, para o grafo. Com <paramref name="conteudoPorInteiro"/> falso, parte do que foi enviado
-    /// não está em <paramref name="conteudo"/>: a estrutura e o grafo não são conferidos, mas as demais regras sim.
+    /// regra do catálogo, para o grafo. Quando a leitura é parcial, parte do que foi enviado
+    /// não está em <paramref name="conteudo"/>: o grafo não é conferido; a estrutura usa as páginas reconhecidas.
     /// </summary>
     public static List<FieldError> Conferir(
         DeclaracaoDoFormulario? declaracao,
         ConteudoDoModelo conteudo,
         DadosCalculadosDoCatalogo calculados,
-        bool conteudoPorInteiro,
+        LeituraDoConteudoDoModelo leitura,
         IReadOnlySet<string> dadosRecusadosPeloCatalogo)
     {
         ArgumentNullException.ThrowIfNull(conteudo);
         ArgumentNullException.ThrowIfNull(calculados);
+        ArgumentNullException.ThrowIfNull(leitura);
 
-        return [.. NoConteudo(ConferirNormalizado(declaracao, conteudo, calculados, conteudoPorInteiro, dadosRecusadosPeloCatalogo))];
+        return [.. NoConteudo(ConferirNormalizado(declaracao, conteudo, calculados, leitura, dadosRecusadosPeloCatalogo))];
     }
 
     private static List<FieldError> ConferirNormalizado(
         DeclaracaoDoFormulario? declaracao,
         ConteudoDoModelo conteudo,
         DadosCalculadosDoCatalogo calculados,
-        bool conteudoPorInteiro,
+        LeituraDoConteudoDoModelo leitura,
         IReadOnlySet<string> dadosRecusadosPeloCatalogo)
     {
-        List<FieldError> erros = ConferirPartesDoConteudo(declaracao, conteudo, conteudoPorInteiro);
-
-        bool partesValidas = erros.Count == 0 && conteudoPorInteiro;
+        List<FieldError> erros = ConferirPartesNasPosicoes(declaracao, conteudo, leitura);
+        bool partesValidas = erros.Count == 0 && leitura.PorInteiro;
         erros.AddRange(declaracao is { ServeAFaseDeInscricao: true }
             ? ConferenciaDosDadosCalculadosNaInscricao.Conferir(conteudo, calculados) : []);
-        erros.AddRange(partesValidas && declaracao is { } declarada
-            ? ConferirEstruturaEGrafo(declarada, conteudo, calculados, dadosRecusadosPeloCatalogo) : []);
+        List<FieldError> estrutura = ConferirEstruturaPelaDeclaracao(declaracao ?? new DeclaracaoDoFormulario(true, false), conteudo, leitura);
+        erros.AddRange(estrutura);
+        if (partesValidas && estrutura.Count == 0 && declaracao is not null
+            && ConferirGrafo(conteudo, calculados, dadosRecusadosPeloCatalogo) is { } recusa)
+        {
+            erros.Add(recusa);
+        }
         return erros;
+    }
+
+    private static List<FieldError> ConferirPartesNasPosicoes(
+        DeclaracaoDoFormulario? declaracao, ConteudoDoModelo conteudo, LeituraDoConteudoDoModelo leitura)
+    {
+        ListaDaEntrada paginas = new("paginas", leitura.PosicoesDasPaginasLidas);
+        return [.. ConferirPartesDoConteudo(declaracao, conteudo, leitura.PorInteiro)
+            .Select(e => e.Field is { } campo ? e with { Field = paginas.NaPosicaoDaEntrada(campo) ?? campo } : e)];
     }
 
     private static List<FieldError> ConferirPartesDoConteudo(
@@ -70,18 +82,6 @@ public static class ConferenciaDoConteudoDoModelo
         .. ConferirPressupostos(declaracao, conteudo),
         .. FormatoDosCodigosDoConteudo.Conferir(conteudo),
     ];
-
-    private static List<FieldError> ConferirEstruturaEGrafo(
-        DeclaracaoDoFormulario declaracao, ConteudoDoModelo conteudo, DadosCalculadosDoCatalogo calculados, IReadOnlySet<string> dadosRecusadosPeloCatalogo)
-    {
-        List<FieldError> erros = ConferirEstruturaPelaDeclaracao(declaracao, conteudo);
-        if (erros.Count == 0 && ConferirGrafo(conteudo, calculados, dadosRecusadosPeloCatalogo) is { } recusa)
-        {
-            erros.Add(recusa);
-        }
-
-        return erros;
-    }
 
     private static IEnumerable<FieldError> ConferirFormaDasPaginas(ConteudoDoModelo conteudo) =>
         conteudo.Paginas.SelectMany((pagina, i) => NoCaminho(
@@ -205,22 +205,26 @@ public static class ConferenciaDoConteudoDoModelo
             ModeloFormularioErrorCodes.PressupostoTambemItem,
             "O dado é item do modelo e não pode ser também pressuposto: ou o formulário o coleta, ou o recebe da inscrição."));
 
-    private static List<FieldError> ConferirEstruturaPelaDeclaracao(DeclaracaoDoFormulario declaracao, ConteudoDoModelo conteudo)
+    private static List<FieldError> ConferirEstruturaPelaDeclaracao(
+        DeclaracaoDoFormulario declaracao, ConteudoDoModelo conteudo, LeituraDoConteudoDoModelo leitura)
     {
-        PaginaEstrutura[] paginas = [.. conteudo.Paginas.Select(static e => new PaginaEstrutura(e.Codigo, e.Ordem, e.Tipo, e.Bloco))];
-        List<FieldError> erros = [.. EstruturaFormulario.ValidarPaginas(declaracao, paginas)];
-        if (erros.Count == 0)
-        {
-            erros.AddRange(EstruturaFormulario.ValidarItens(
-                paginas, PaginasNaoMontadas.Nenhuma,
-                [
-                    .. conteudo.Itens.Select(static i => new ItemEstrutura(i.DadoCodigo, i.Ordem, i.PaginaCodigo)),
-                    .. conteudo.Grupos.Select(static g => new ItemEstrutura(g.Codigo, g.Ordem, g.PaginaCodigo)),
-                ],
-                secaoObrigatoria: true));
-        }
+        return
+        [
+            .. leitura.PaginasDoPedido is { } paginas ? EstruturaFormulario.ValidarPaginasLidas(declaracao, paginas) : [],
+            .. ConferirItens(conteudo, leitura),
+        ];
+    }
 
-        return erros;
+    private static IEnumerable<FieldError> ConferirItens(ConteudoDoModelo conteudo, LeituraDoConteudoDoModelo leitura)
+    {
+        IReadOnlyList<PaginaLidaNaEstrutura> paginasDoPedido = leitura.PaginasDoPedido ?? [];
+        PaginaEstrutura[] paginas = [.. conteudo.Paginas.Select((p, i) => (Pagina: p, Pedido: paginasDoPedido[leitura.PosicoesDasPaginasLidas[i]]))
+            .Where(static p => p.Pedido.Codigo is not null)
+            .Select(static p => new PaginaEstrutura(p.Pedido.Codigo!, p.Pedido.Ordem, p.Pagina.Tipo, p.Pagina.Bloco))];
+        ItemEstrutura[] itens = [.. conteudo.Itens.Select(static i => new ItemEstrutura(i.DadoCodigo, i.Ordem, i.PaginaCodigo)),
+            .. conteudo.Grupos.Select(static g => new ItemEstrutura(g.Codigo, g.Ordem, g.PaginaCodigo))];
+        return EstruturaFormulario.ValidarItens(paginas, leitura.NaoMontadas, itens, true)
+            .Select(e => PosicaoDoGrupoNaEstrutura.Traduzir(e, conteudo.Itens.Count));
     }
 
     /// <summary>

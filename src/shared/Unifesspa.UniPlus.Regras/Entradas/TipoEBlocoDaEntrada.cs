@@ -33,6 +33,15 @@ public static class TipoEBlocoDaEntrada
                 $"O bloco de sistema não é reconhecido. Os blocos aceitos são {CodigosAceitos<BlocoSistema>()}."));
     }
 
+    /// <summary>Reconhece os dados da página necessários à estrutura.</summary>
+    public static PaginaLidaNaEstrutura PaginaNaEstrutura(string? codigo, int? ordem, string? tipoTexto, string? blocoTexto)
+    {
+        Result<TipoPaginaFormulario> tipo = LerTipo(tipoTexto);
+        Result<BlocoSistema?> bloco = LerBloco(blocoTexto);
+        return PaginaLidaNaEstrutura.DaEntrada(codigo, ordem,
+            tipo.IsSuccess && bloco.IsSuccess ? tipo.Value : null, bloco.IsSuccess ? bloco.Value : null);
+    }
+
     private static string CodigosAceitos<TEnum>()
         where TEnum : struct, Enum =>
         string.Join(", ", CatalogoDe<TEnum>.Todos().Select(static d => d.Codigo));

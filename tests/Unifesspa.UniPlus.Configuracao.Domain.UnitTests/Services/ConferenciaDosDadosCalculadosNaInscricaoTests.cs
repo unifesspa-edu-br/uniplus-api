@@ -24,7 +24,7 @@ public sealed class ConferenciaDosDadosCalculadosNaInscricaoTests
 
     private static ConteudoDoModelo Conteudo() => new("Inscrição", [Pagina(), new("REVISAO", 1, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite, "Revisão", null, null, null)], [Item("CAMPO")], [], [], []);
     private static List<FieldError> Conferir(ConteudoDoModelo conteudo, DeclaracaoDoFormulario declaracao, bool inteiro = true) =>
-        ConferenciaDoConteudoDoModelo.Conferir(declaracao, conteudo, Calculados, inteiro, new HashSet<string>(StringComparer.Ordinal));
+        ConferenciaDoConteudoDoModelo.Conferir(declaracao, conteudo, Calculados, (LeituraDoConteudoDoModelo.Inteira(conteudo) with { PorInteiro = inteiro }), new HashSet<string>(StringComparer.Ordinal));
 
     [Theory]
     [InlineData("item")]

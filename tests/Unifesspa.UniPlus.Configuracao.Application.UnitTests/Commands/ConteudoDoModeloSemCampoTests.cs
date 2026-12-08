@@ -269,7 +269,8 @@ public sealed class ConteudoDoModeloSemCampoTests
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ($"conteudo.{lista}", CodigosDeValidacao.Obrigatorio),
-            ("conteudo.paginas[1].codigo", EstruturaFormularioErrorCodes.PaginaCodigoInvalido));
+            ("conteudo.paginas[1].codigo", EstruturaFormularioErrorCodes.PaginaCodigoInvalido),
+            ("conteudo.paginas", EstruturaFormularioErrorCodes.BlocoExigidoAusente));
         await _cenario.Repository.DidNotReceive().AdicionarAsync(Arg.Any<ModeloFormulario>(), Arg.Any<CancellationToken>());
     }
 
@@ -285,7 +286,8 @@ public sealed class ConteudoDoModeloSemCampoTests
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ($"conteudo.{lista}", CodigosDeValidacao.Obrigatorio),
-            ("conteudo.paginas[1].codigo", EstruturaFormularioErrorCodes.PaginaCodigoInvalido));
+            ("conteudo.paginas[1].codigo", EstruturaFormularioErrorCodes.PaginaCodigoInvalido),
+            ("conteudo.paginas", EstruturaFormularioErrorCodes.BlocoExigidoAusente));
         existente.Conteudo.Should().BeSameAs(conteudoAntes);
         await _cenario.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }

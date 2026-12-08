@@ -81,7 +81,7 @@ public sealed class ConteudoLidoTests
             .ComImpedimento(new ImpedimentoInput(condicoes, null)).Construir();
         LeituraDoConteudo leitura = new(Formatos);
 
-        leitura.Ler(new ConteudoDoModeloInput(null, [item], [], [], []));
+        leitura.Ler(new ConteudoDoModeloInput([], [item], [], [], []));
 
         leitura.Recusas.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("itens[0].regras.exibicao[0][0].dado", "CondicaoDnf.DadoObrigatorio"),
@@ -119,7 +119,7 @@ public sealed class ConteudoLidoTests
         LeituraDoConteudo leituraSemEntrada = new(Formatos);
         LeituraDoConteudo leituraComListasVazias = new(Formatos);
         ConteudoLido semEntrada = leituraSemEntrada.Ler(null);
-        ConteudoLido comListasVazias = leituraComListasVazias.Ler(new ConteudoDoModeloInput(null, [], [], [], []));
+        ConteudoLido comListasVazias = leituraComListasVazias.Ler(new ConteudoDoModeloInput([], [], [], [], []));
 
         leituraSemEntrada.Recusas.Should().BeEmpty();
         leituraComListasVazias.Recusas.Should().BeEmpty();

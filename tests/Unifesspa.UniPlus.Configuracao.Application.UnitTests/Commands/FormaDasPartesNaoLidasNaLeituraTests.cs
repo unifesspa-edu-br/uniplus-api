@@ -19,7 +19,7 @@ public sealed class FormaDasPartesNaoLidasNaLeituraTests
     {
         DadoColetadoInput item = Montar("CERTIFICADO", 0, "texto").ComRotulo(string.Empty).Construir();
 
-        IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput(null, [item], [], [], []));
+        IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput([], [item], [], [], []));
 
         campos.Should().Equal("itens[0].apresentacao.tipoDeCampo", "itens[0].apresentacao.rotulo");
     }
@@ -29,7 +29,7 @@ public sealed class FormaDasPartesNaoLidasNaLeituraTests
     {
         TermoExigidoInput termo = EntradaDoTermoExigidoDeTeste.Exigindo("TERMO RUIM").DaVersao(Guid.CreateVersion7(), Guid.CreateVersion7()).ComObrigatoriedade("TALVEZ").Construir();
 
-        IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput(null, [], [termo], [], []));
+        IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput([], [], [termo], [], []));
 
         campos.Should().Equal("termos[0].regras.obrigatoriedade", "termos[0].codigo");
     }

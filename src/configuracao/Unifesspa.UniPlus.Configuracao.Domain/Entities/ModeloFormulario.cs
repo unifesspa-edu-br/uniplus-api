@@ -69,7 +69,7 @@ public sealed class ModeloFormulario : EntityBase, IAuditableEntity
         ConteudoDoModelo conteudo,
         DadosCalculadosDoCatalogo calculados)
     {
-        List<FieldError> erros = ConferirCriacao(codigo, descritivo, declaracao, conteudo, calculados, conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
+        List<FieldError> erros = ConferirCriacao(codigo, descritivo, declaracao, conteudo, calculados, leitura: LeituraDoConteudoDoModelo.Inteira(conteudo), dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
         if (erros.Count > 0)
         {
             return Result<ModeloFormulario>.ValidationFailure(erros);
@@ -92,7 +92,7 @@ public sealed class ModeloFormulario : EntityBase, IAuditableEntity
         ConteudoDoModelo conteudo,
         DadosCalculadosDoCatalogo calculados)
     {
-        List<FieldError> erros = ConferirAtualizacao(descritivo, conteudo, calculados, conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
+        List<FieldError> erros = ConferirAtualizacao(descritivo, conteudo, calculados, leitura: LeituraDoConteudoDoModelo.Inteira(conteudo), dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
         if (erros.Count > 0)
         {
             return Result.ValidationFailure(erros);
@@ -128,37 +128,37 @@ public sealed class ModeloFormulario : EntityBase, IAuditableEntity
 
     /// <summary>
     /// Todas as recusas da criação, na ordem das regras: código, descritivo, declaração e conteúdo. Não muda
-    /// nada. <paramref name="conteudoPorInteiro"/> é falso quando parte do conteúdo enviado não pôde ser lida:
-    /// o que depende do conteúdo inteiro — a estrutura e o grafo de coleta — não é conferido.
+    /// nada. a leitura é parcial quando parte do conteúdo enviado não pôde ser lida:
+    /// o grafo de coleta não é conferido.
     /// </summary>
     public static List<FieldError> ConferirCriacao(
         string? codigo, DescritivoDoModelo descritivo, DeclaracaoDoFormulario? declaracao,
-        ConteudoDoModelo conteudo, DadosCalculadosDoCatalogo calculados, bool conteudoPorInteiro, IReadOnlySet<string> dadosRecusadosPeloCatalogo)
+        ConteudoDoModelo conteudo, DadosCalculadosDoCatalogo calculados, LeituraDoConteudoDoModelo leitura, IReadOnlySet<string> dadosRecusadosPeloCatalogo)
     {
         ArgumentNullException.ThrowIfNull(descritivo);
         ArgumentNullException.ThrowIfNull(conteudo);
         ArgumentNullException.ThrowIfNull(calculados);
 
-        return RecusasDaCriacao(codigo, descritivo, declaracao, conteudo, calculados, conteudoPorInteiro, dadosRecusadosPeloCatalogo);
+        return RecusasDaCriacao(codigo, descritivo, declaracao, conteudo, calculados, leitura, dadosRecusadosPeloCatalogo);
     }
 
     private static List<FieldError> RecusasDaCriacao(
         string? codigo, DescritivoDoModelo descritivo, DeclaracaoDoFormulario? declaracao,
-        ConteudoDoModelo conteudo, DadosCalculadosDoCatalogo calculados, bool conteudoPorInteiro, IReadOnlySet<string> dadosRecusadosPeloCatalogo) =>
+        ConteudoDoModelo conteudo, DadosCalculadosDoCatalogo calculados, LeituraDoConteudoDoModelo leitura, IReadOnlySet<string> dadosRecusadosPeloCatalogo) =>
     [
         .. ValidarCodigo(codigo),
         .. descritivo.Conferir(),
         .. ValidarDeclaracao(declaracao),
-        .. ConferenciaDoConteudoDoModelo.Conferir(declaracao, conteudo.NaFormaGravada(), calculados, conteudoPorInteiro, dadosRecusadosPeloCatalogo),
+        .. ConferenciaDoConteudoDoModelo.Conferir(declaracao, conteudo.NaFormaGravada(), calculados, leitura, dadosRecusadosPeloCatalogo),
     ];
 
     /// <summary>
     /// Todas as recusas da edição, na ordem das regras: descritivo e conteúdo, com a declaração do modelo
-    /// gravado. Não muda nada; <paramref name="conteudoPorInteiro"/> tem o sentido de <see cref="ConferirCriacao"/>.
+    /// gravado. Não muda nada; <paramref name="leitura"/> tem o sentido de <see cref="ConferirCriacao"/>.
     /// </summary>
     public List<FieldError> ConferirAtualizacao(
         DescritivoDoModelo descritivo, ConteudoDoModelo conteudo,
-        DadosCalculadosDoCatalogo calculados, bool conteudoPorInteiro, IReadOnlySet<string> dadosRecusadosPeloCatalogo)
+        DadosCalculadosDoCatalogo calculados, LeituraDoConteudoDoModelo leitura, IReadOnlySet<string> dadosRecusadosPeloCatalogo)
     {
         ArgumentNullException.ThrowIfNull(descritivo);
         ArgumentNullException.ThrowIfNull(conteudo);
@@ -167,7 +167,7 @@ public sealed class ModeloFormulario : EntityBase, IAuditableEntity
         return
         [
             .. descritivo.Conferir(),
-            .. ConferenciaDoConteudoDoModelo.Conferir(Declaracao, conteudo.NaFormaGravada(), calculados, conteudoPorInteiro, dadosRecusadosPeloCatalogo),
+            .. ConferenciaDoConteudoDoModelo.Conferir(Declaracao, conteudo.NaFormaGravada(), calculados, leitura, dadosRecusadosPeloCatalogo),
         ];
     }
 

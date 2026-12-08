@@ -105,7 +105,7 @@ public sealed class FormaDoGrupoNaoLidoNaLeituraTests
     private static IReadOnlyList<(string Campo, string Codigo)> Ler(params GrupoColetadoInput[] grupos)
     {
         LeituraDoConteudo leitura = new(SemFormatos);
-        leitura.Ler(new ConteudoDoModeloInput(null, [], [], [], grupos, "Habilitação"));
+        leitura.Ler(new ConteudoDoModeloInput([], [], [], [], grupos, "Habilitação"));
         return [.. leitura.Recusas.Select(static e => (e.Field!, e.Error.Code))];
     }
 

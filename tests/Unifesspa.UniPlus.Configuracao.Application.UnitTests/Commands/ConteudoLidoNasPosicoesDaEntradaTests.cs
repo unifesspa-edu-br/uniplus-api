@@ -33,13 +33,13 @@ public sealed class ConteudoLidoNasPosicoesDaEntradaTests
             .Should().Equal("conteudo.itens[2]", "conteudo.itens[11].formato", "conteudo.itens[10]x", "conteudo.itens[11]");
     }
 
-    [Fact(DisplayName = "Página e termo que a leitura deixou de fora deslocam os seguintes")]
-    public void PaginasETermos_ParteNaoLida_DeslocaOsSeguintes()
+    [Fact(DisplayName = "Termo que a leitura deixou de fora desloca o seguinte")]
+    public void Termos_ParteNaoLida_DeslocaOsSeguintes()
     {
         ConteudoDoModeloInput entrada = ComPrimeiraPaginaEPrimeiroTermoNaoLidos();
 
-        Posicoes(Ler(entrada), "conteudo.paginas[0].codigo", "conteudo.termos[0].codigo")
-            .Should().Equal("conteudo.paginas[1].codigo", "conteudo.termos[1].codigo");
+        Posicoes(Ler(entrada), "conteudo.termos[0].codigo")
+            .Should().Equal("conteudo.termos[1].codigo");
     }
 
     [Fact(DisplayName = "O campo de um grupo lido muda só o índice do grupo; a posição dentro dele não muda")]

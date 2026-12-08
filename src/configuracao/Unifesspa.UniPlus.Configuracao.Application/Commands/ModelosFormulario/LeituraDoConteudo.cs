@@ -47,23 +47,28 @@ internal sealed class LeituraDoConteudo
                 [.. (entrada?.Termos ?? []).Select(static t => t is null ? null : ((string?, int?)?)(t.Codigo, t.Ordem))]));
         }
 
-        return partes with { PorInteiro = porInteiro };
+        return partes;
     }
 
     private ConteudoLido LerPartes(ConteudoDoModeloInput? entrada)
     {
         LeituraDosDocumentosDoModelo documentos = new(_recusas);
         return new(
-            entrada?.Titulo,
-            _recusas.Lista(entrada?.Paginas, "paginas", LerPagina),
+            _recusas.Lista(ListaObrigatoria(entrada, entrada?.Paginas, "paginas"), "paginas", LerPagina),
             LerItens(entrada),
             _recusas.Lista(ListaObrigatoria(entrada, entrada?.Termos, "termos"), "termos", LerTermo),
-            [.. (ListaObrigatoria(entrada, entrada?.Pressupostos, "pressupostos") ?? []).Select(static p => p ?? string.Empty)],
+            LerPressupostos(entrada),
             new GruposLidos(_recusas.ListaComPosicao(ListaObrigatoria(entrada, entrada?.Grupos, "grupos"), "grupos", LerGrupo), _camposDeGruposNaoLidos),
             documentos.Ler(entrada?.ConjuntoDeDocumentos),
-            new PartesNaoLidas(_campos.CamposNaoLidos, documentos.DadosPorOpcaoNaoLidos),
-            false);
+            new PartesNaoLidas(_campos.CamposNaoLidos, documentos.DadosPorOpcaoNaoLidos))
+        { Titulo = entrada?.Titulo, PaginasNaEstrutura = PaginasNaEstrutura(entrada?.Paginas), PorInteiro = _recusas.Recusas.Count == 0 };
     }
+
+    private IReadOnlyList<string> LerPressupostos(ConteudoDoModeloInput? entrada) =>
+        [.. (ListaObrigatoria(entrada, entrada?.Pressupostos, "pressupostos") ?? []).Select(static p => p ?? string.Empty)];
+
+    private static IReadOnlyList<PaginaLidaNaEstrutura>? PaginasNaEstrutura(IReadOnlyList<PaginaDoFormularioInput>? paginas) =>
+        paginas is null ? null : [.. paginas.Select(PaginaNaEstrutura)];
 
     private List<(int Indice, ItemDoModelo Item)> LerItens(ConteudoDoModeloInput? entrada)
     {
@@ -84,6 +89,16 @@ internal sealed class LeituraDoConteudo
         }
 
         return lista;
+    }
+
+    private static PaginaLidaNaEstrutura PaginaNaEstrutura(PaginaDoFormularioInput? entrada)
+    {
+        if (entrada is null)
+        {
+            return new(null, null, null, null);
+        }
+
+        return TipoEBlocoDaEntrada.PaginaNaEstrutura(entrada.Codigo, entrada.Ordem, entrada.Tipo, entrada.Bloco);
     }
 
     private PaginaDoModelo? LerPagina(PaginaDoFormularioInput entrada, string campo)

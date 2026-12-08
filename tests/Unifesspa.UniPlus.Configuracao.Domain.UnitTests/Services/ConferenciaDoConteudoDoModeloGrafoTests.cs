@@ -32,7 +32,7 @@ public sealed class ConferenciaDoConteudoDoModeloGrafoTests
         ConteudoDoModelo conteudo,
         DeclaracaoDoFormulario? declaracao = null,
         IReadOnlyDictionary<string, IReadOnlyCollection<string>>? derivacoes = null) =>
-        ConferenciaDoConteudoDoModelo.Conferir(declaracao ?? DeOutraFaseObrigatoria, conteudo, derivacoes is null ? SemCalculados : DadosCalculadosDoCatalogo.De(derivacoes.Select(static d => new DadoCalculadoDoCatalogo(d.Key, d.Key, "INSCRICAO", d.Value))), conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
+        ConferenciaDoConteudoDoModelo.Conferir(declaracao ?? DeOutraFaseObrigatoria, conteudo, derivacoes is null ? SemCalculados : DadosCalculadosDoCatalogo.De(derivacoes.Select(static d => new DadoCalculadoDoCatalogo(d.Key, d.Key, "INSCRICAO", d.Value))), leitura: LeituraDoConteudoDoModelo.Inteira(conteudo), dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
 
     private static ItemDoModelo Opcional(string dado, int ordem = 0) => Item(dado, ordem).ComObrigatoriedade(Obrigatoriedade.Nunca);
 
