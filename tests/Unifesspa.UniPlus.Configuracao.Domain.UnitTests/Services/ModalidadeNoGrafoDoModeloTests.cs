@@ -29,7 +29,7 @@ public sealed class ModalidadeNoGrafoDoModeloTests
         [item], [], [], []);
 
     private static List<FieldError> Conferir(ConteudoDoModelo conteudo) =>
-        ConferenciaDoConteudoDoModelo.Conferir(DaInscricao, conteudo, Calculados, conteudoPorInteiro: true);
+        ConferenciaDoConteudoDoModelo.Conferir(DaInscricao, conteudo, Calculados, conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
 
     [Fact]
     public void Item_CitaModalidadeSemRegraPadrao_Aceita() =>

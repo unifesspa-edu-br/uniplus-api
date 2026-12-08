@@ -42,7 +42,7 @@ public sealed class ResumoDoGrupoNoModeloTests
 
     private static List<FieldError> Conferir(ConteudoDoModelo conteudo) =>
         ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, conteudo,
-            DadosCalculadosDoCatalogo.De([new DadoCalculadoDoCatalogo("TOTAL", "Total", "INSCRICAO", ["RENDA"])]), conteudoPorInteiro: true);
+            DadosCalculadosDoCatalogo.De([new DadoCalculadoDoCatalogo("TOTAL", "Total", "INSCRICAO", ["RENDA"])]), conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
 
     [Theory]
     [InlineData(true, GrafoFormularioErrorCodes.CitaDadoPosterior)]
@@ -55,7 +55,7 @@ public sealed class ResumoDoGrupoNoModeloTests
         ConteudoDoModelo conteudo = new("Modelo", [primeira, segunda, revisao], [Item("OUTRO", 2) with { PaginaCodigo = "OUTRA" }], [], [], [Grupo("FAMILIA", 1, null, Item("RENDA") with { PaginaCodigo = null })]);
         DadosCalculadosDoCatalogo catalogo = DadosCalculadosDoCatalogo.De([new DadoCalculadoDoCatalogo("TOTAL", "Total", "INSCRICAO", ["RENDA"])]);
 
-        ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, conteudo, catalogo, conteudoPorInteiro: true)
+        ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, conteudo, catalogo, conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal))
             .Select(static e => e.Error.Code).Should().Equal(codigo is null ? [] : [codigo]);
     }
 }

@@ -101,8 +101,8 @@ public sealed class ConferenciaDoModeloTests
     private static Recusa[] RecusasDoSubitem() =>
     [
         DadoInexistenteNoPredicado("grupos[0].subitens[0].regras.restricoes[0].entradas[0].quando"),
-        ("grupos[0].subitens[0].regras.restricoes[1].dados", ItemFormularioErrorCodes.OpcoesDeOutroDominio,
-            "As opções formadas pelas respostas vêm de campos de seleção cujas opções são todas opções do campo."),
+        ("grupos[0].subitens[0].regras.restricoes[1].dados", ItemFormularioErrorCodes.DadoDesconhecido,
+            "O dado do candidato informado não existe no catálogo."),
         DadoInexistenteNoPredicado("grupos[0].subitens[0].regras.impedimento.quando"),
     ];
 
@@ -187,8 +187,8 @@ public sealed class ConferenciaDoModeloTests
         DadoInexistenteNoPredicado("itens[3].regras.restricoes[0].entradas[0].quando"),
         ("itens[3].regras.restricoes[0].entradas[1].valores", PredicadoDnfErrorCodes.ValorForaDoDominio,
             "O valor 'Z' da condição sobre 'CONDICAO' não pertence ao domínio declarado."),
-        ("itens[3].regras.restricoes[1].dados", ItemFormularioErrorCodes.OpcoesDeOutroDominio,
-            "As opções formadas pelas respostas vêm de campos de seleção cujas opções são todas opções do campo."),
+        ("itens[3].regras.restricoes[1].dados", ItemFormularioErrorCodes.DadoDesconhecido,
+            "O dado do candidato informado não existe no catálogo."),
         DadoInexistenteNoPredicado("itens[3].regras.impedimento.quando"),
     ];
 

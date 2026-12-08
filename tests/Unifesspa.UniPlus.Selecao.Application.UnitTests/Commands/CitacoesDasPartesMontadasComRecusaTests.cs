@@ -15,6 +15,18 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaCol
 public sealed class CitacoesDasPartesMontadasComRecusaTests
 {
     [Fact]
+    public async Task Handle_RestricaoComDadoForaDoCatalogo_DevolveUmaRecusa()
+    {
+        ProcessoSeletivo processo = ProcessoEmRascunho();
+        DadoColetadoInput item = EntradaDoDadoColetadoDeTeste.Coletando("COR_RACA", 0).ComRotulo("Cor")
+            .DoTipo("ESCOLHA_UNICA").ComRestricoes(new RestricaoValorInput("OPCOES_DAS_RESPOSTAS", Dados: ["AUSENTE"]))
+            .Construir();
+        Result resultado = await DefinirNaHabilitacaoAsync(processo, [item]);
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("itens[0].regras.restricoes[0].dados", "ItemFormulario.DadoDesconhecido"));
+    }
+
+    [Fact]
     public async Task Handle_CampoRepetidoComPrimeiroRecusado_ApontaSegundaOcorrencia()
     {
         ProcessoSeletivo processo = ProcessoEmRascunho();

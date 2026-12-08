@@ -140,7 +140,7 @@ public sealed class ConjuntoBasicoDoModeloTests
 
         List<FieldError> erros = ModeloFormulario.ConferirCriacao(
             "MODELO_DO_TESTE", new DescritivoDoModelo("Modelo do teste", null, null), DaInscricao, mesclado,
-            DadosCalculadosDoCatalogo.De(DerivadosDoSistema.ComAsDoSistema([]).Select(static d => new DadoCalculadoDoCatalogo(d.Key, d.Key, "INSCRICAO", d.Value))), conteudoPorInteiro: true);
+            DadosCalculadosDoCatalogo.De(DerivadosDoSistema.ComAsDoSistema([]).Select(static d => new DadoCalculadoDoCatalogo(d.Key, d.Key, "INSCRICAO", d.Value))), conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
 
         erros.Select(static e => (e.Field, e.Error.Code)).Should().BeEmpty();
     }

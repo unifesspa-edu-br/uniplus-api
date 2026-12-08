@@ -33,19 +33,21 @@ public static class ConferenciaDoConteudoDoModelo
         DeclaracaoDoFormulario? declaracao,
         ConteudoDoModelo conteudo,
         DadosCalculadosDoCatalogo calculados,
-        bool conteudoPorInteiro)
+        bool conteudoPorInteiro,
+        IReadOnlySet<string> dadosRecusadosPeloCatalogo)
     {
         ArgumentNullException.ThrowIfNull(conteudo);
         ArgumentNullException.ThrowIfNull(calculados);
 
-        return [.. NoConteudo(ConferirNormalizado(declaracao, conteudo, calculados, conteudoPorInteiro))];
+        return [.. NoConteudo(ConferirNormalizado(declaracao, conteudo, calculados, conteudoPorInteiro, dadosRecusadosPeloCatalogo))];
     }
 
     private static List<FieldError> ConferirNormalizado(
         DeclaracaoDoFormulario? declaracao,
         ConteudoDoModelo conteudo,
         DadosCalculadosDoCatalogo calculados,
-        bool conteudoPorInteiro)
+        bool conteudoPorInteiro,
+        IReadOnlySet<string> dadosRecusadosPeloCatalogo)
     {
         List<FieldError> erros = ConferirPartesDoConteudo(declaracao, conteudo, conteudoPorInteiro);
 
@@ -53,7 +55,7 @@ public static class ConferenciaDoConteudoDoModelo
         erros.AddRange(declaracao is { ServeAFaseDeInscricao: true }
             ? ConferenciaDosDadosCalculadosNaInscricao.Conferir(conteudo, calculados) : []);
         erros.AddRange(partesValidas && declaracao is { } declarada
-            ? ConferirEstruturaEGrafo(declarada, conteudo, calculados) : []);
+            ? ConferirEstruturaEGrafo(declarada, conteudo, calculados, dadosRecusadosPeloCatalogo) : []);
         return erros;
     }
 
@@ -70,10 +72,10 @@ public static class ConferenciaDoConteudoDoModelo
     ];
 
     private static List<FieldError> ConferirEstruturaEGrafo(
-        DeclaracaoDoFormulario declaracao, ConteudoDoModelo conteudo, DadosCalculadosDoCatalogo calculados)
+        DeclaracaoDoFormulario declaracao, ConteudoDoModelo conteudo, DadosCalculadosDoCatalogo calculados, IReadOnlySet<string> dadosRecusadosPeloCatalogo)
     {
         List<FieldError> erros = ConferirEstruturaPelaDeclaracao(declaracao, conteudo);
-        if (erros.Count == 0 && ConferirGrafo(conteudo, calculados) is { } recusa)
+        if (erros.Count == 0 && ConferirGrafo(conteudo, calculados, dadosRecusadosPeloCatalogo) is { } recusa)
         {
             erros.Add(recusa);
         }
@@ -226,18 +228,18 @@ public static class ConferenciaDoConteudoDoModelo
     /// e as derivações, as do catálogo. Depois, as citações dos termos e dos documentos exigidos, que só
     /// podem citar o que o modelo coleta, e o campo opcional que alimenta derivação ou negação.
     /// </summary>
-    private static FieldError? ConferirGrafo(ConteudoDoModelo conteudo, DadosCalculadosDoCatalogo calculados)
+    private static FieldError? ConferirGrafo(ConteudoDoModelo conteudo, DadosCalculadosDoCatalogo calculados, IReadOnlySet<string> dadosRecusadosPeloCatalogo)
     {
         ItemDoGrafo[] itens = [.. conteudo.Itens.Select(ParaGrafo)];
         PaginaDoGrafo[] paginas = [.. conteudo.Paginas.Select(static e => new PaginaDoGrafo(e.Codigo, e.Ordem, e.DadosCitados))];
         GrupoDoGrafo[] grupos = [.. conteudo.Grupos.Select(static g => new GrupoDoGrafo(
             g.Codigo, g.Ordem, g.PaginaCodigo, g.DadosCitados, [.. g.Subitens.OrderBy(static s => s.Ordem).Select(ParaGrafo)]))];
-        HashSet<string> pressupostos = new(conteudo.Pressupostos, StringComparer.Ordinal);
-        pressupostos.UnionWith(calculados.SemDependenciasDeclaradas);
+        HashSet<string> conhecidosAntes = new(conteudo.Pressupostos.Concat(calculados.SemDependenciasDeclaradas)
+            .Concat(dadosRecusadosPeloCatalogo), StringComparer.Ordinal);
         IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes = calculados.Dependencias;
 
-        return NoConteudoDoGrafo(GrafoDoFormulario.ValidarColeta(itens, paginas, pressupostos, derivacoes, grupos))
-            ?? ConferirCitacoesDosTermosEDosDocumentos(conteudo, GrafoDoFormulario.Dependencias(itens, pressupostos, derivacoes, grupos))
+        return NoConteudoDoGrafo(GrafoDoFormulario.ValidarColeta(itens, paginas, conhecidosAntes, derivacoes, grupos))
+            ?? ConferirCitacoesDosTermosEDosDocumentos(conteudo, GrafoDoFormulario.Dependencias(itens, conhecidosAntes, derivacoes, grupos))
             ?? NoConteudoDoGrafo(ConferirCampoOpcionalQueAlimentaRegra(conteudo, derivacoes));
     }
 

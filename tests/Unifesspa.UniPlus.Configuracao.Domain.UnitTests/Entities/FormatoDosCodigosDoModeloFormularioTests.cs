@@ -59,7 +59,7 @@ public sealed class FormatoDosCodigosDoModeloFormularioTests
 
     private static List<FieldError> Conferir(string codigo, string? tipo) =>
         ModeloFormulario.ConferirCriacao(
-            codigo, new DescritivoDoModelo("Modelo", null, tipo), DeOutraFaseObrigatoria, Conteudo([Item("CERTIFICADO", 0)]), SemCalculados, conteudoPorInteiro: true);
+            codigo, new DescritivoDoModelo("Modelo", null, tipo), DeOutraFaseObrigatoria, Conteudo([Item("CERTIFICADO", 0)]), SemCalculados, conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
 
     private static void ConferirRecusa(List<FieldError> erros, string codigo, string valor)
     {

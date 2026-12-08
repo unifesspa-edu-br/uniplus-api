@@ -45,6 +45,12 @@ public sealed record DadoDoCatalogo(
 /// </summary>
 public static class ConferenciaNoCatalogo
 {
+    /// <summary>Os dados cuja ausência no catálogo já foi recusada.</summary>
+    public static IReadOnlySet<string> DadosRecusadosPeloCatalogo(IEnumerable<FieldError> recusas) =>
+        new HashSet<string>(recusas.Where(static recusa => recusa.Error.Code is
+            PredicadoDnfErrorCodes.DadoDesconhecido or ItemFormularioErrorCodes.DadoDesconhecido)
+            .Select(static recusa => recusa.Origem).OfType<string>(), StringComparer.Ordinal);
+
     /// <summary>
     /// Coletável é o dado declarado, respondido num campo de formulário, do próprio candidato. O
     /// derivado e o calculado não se respondem; o de membro de grupo só existe dentro do grupo.
@@ -226,28 +232,40 @@ public static class ConferenciaNoCatalogo
             return ConferirOpcoes(opcoes, campo, alvo, vocabulario, dominiosDinamicos);
         }
 
-        return ConferirOutrasRestricoes(restricao, campo, alvo, catalogo, dominiosDinamicos) is { } erro ? [erro] : [];
+        if (restricao is OpcoesDasRespostas respostas)
+        {
+            return ConferirRespostas(respostas, campo, alvo, catalogo, dominiosDinamicos);
+        }
+
+        return ConferirOutrasRestricoes(restricao, campo, catalogo) is { } erro ? [erro] : [];
     }
 
-    private static FieldError? ConferirOutrasRestricoes(RestricaoValor restricao, string campo, DadoDoCatalogo alvo,
-        IReadOnlyDictionary<string, DadoDoCatalogo> catalogo, IReadOnlyDictionary<string, DominioDeValores> dominiosDinamicos) =>
+    private static List<FieldError> ConferirRespostas(OpcoesDasRespostas respostas, string campo, DadoDoCatalogo alvo,
+        IReadOnlyDictionary<string, DadoDoCatalogo> catalogo, IReadOnlyDictionary<string, DominioDeValores> dominios)
+    {
+        List<FieldError> recusas = [.. respostas.Dados.Where(dado => !catalogo.ContainsKey(dado))
+            .Select(dado => new FieldError($"{campo}.dados", DadoDesconhecido(), dado))];
+        string[] outros = [.. respostas.Dados.Where(dado => catalogo.TryGetValue(dado, out DadoDoCatalogo? fonte)
+            && !OpcoesDaFonteCabemNoAlvo(alvo, fonte, dominios)).Order(StringComparer.Ordinal)];
+        if (outros.Length > 0)
+        {
+            recusas.Add(new FieldError($"{campo}.dados", new DomainError(ItemFormularioErrorCodes.OpcoesDeOutroDominio,
+                "As opções formadas pelas respostas vêm de campos de seleção cujas opções são todas opções do campo."), string.Join(',', outros)));
+        }
+
+        return recusas;
+    }
+
+    private static FieldError? ConferirOutrasRestricoes(RestricaoValor restricao, string campo, IReadOnlyDictionary<string, DadoDoCatalogo> catalogo) =>
         restricao switch
         {
-            OpcoesDasRespostas respostas when respostas.Dados.Any(f => !catalogo.TryGetValue(f, out DadoDoCatalogo? fonte) || !OpcoesDaFonteCabemNoAlvo(alvo, fonte, dominiosDinamicos)) =>
-                RecusaDasRespostas(respostas, campo, alvo, catalogo, dominiosDinamicos),
-            MunicipiosDaUf daUf when !catalogo.TryGetValue(daUf.DadoUf, out DadoDoCatalogo? uf)
-                || uf.FonteValores != FonteValoresDado.UnidadesFederativas
-                || uf.Cardinalidade != QuantidadeDeValores.ValorUnico =>
+            MunicipiosDaUf daUf when !catalogo.ContainsKey(daUf.DadoUf) => new($"{campo}.dados", DadoDesconhecido(), daUf.DadoUf),
+            MunicipiosDaUf daUf when catalogo[daUf.DadoUf].FonteValores != FonteValoresDado.UnidadesFederativas
+                || catalogo[daUf.DadoUf].Cardinalidade != QuantidadeDeValores.ValorUnico =>
                 new($"{campo}.dados", new DomainError(ItemFormularioErrorCodes.UfDoMunicipioInvalida,
                     "Os municípios da UF citam um campo de UF de resposta única, com as UFs do Geo."), daUf.DadoUf),
             _ => null,
         };
-
-    private static FieldError RecusaDasRespostas(OpcoesDasRespostas respostas, string campo, DadoDoCatalogo alvo,
-        IReadOnlyDictionary<string, DadoDoCatalogo> catalogo, IReadOnlyDictionary<string, DominioDeValores> dominios) =>
-        new($"{campo}.dados", new DomainError(ItemFormularioErrorCodes.OpcoesDeOutroDominio,
-            "As opções formadas pelas respostas vêm de campos de seleção cujas opções são todas opções do campo."),
-            string.Join(',', respostas.Dados.Where(f => !catalogo.TryGetValue(f, out DadoDoCatalogo? fonte) || !OpcoesDaFonteCabemNoAlvo(alvo, fonte, dominios)).Order(StringComparer.Ordinal)));
 
     private static IEnumerable<FieldError> ConferirOpcoes(
         OpcoesPermitidas opcoes, string campo, DadoDoCatalogo alvo,
