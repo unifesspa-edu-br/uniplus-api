@@ -287,7 +287,7 @@ public sealed class SementePsrMedicina2027Tests
         dados.Select(static f => f.Codigo).Should().BeEquivalentTo(CodigosDosDados);
         dados.Should().OnlyContain(static f => (f.Codigo == "CATEGORIA_RENDA_MEMBRO_FAMILIA" || !f.SemeadoPeloSistema) && f.Ativo && !string.IsNullOrWhiteSpace(f.Descricao));
         dados.Single(static f => f.Codigo == "CATEGORIA_RENDA_MEMBRO_FAMILIA").SemeadoPeloSistema.Should().BeTrue();
-        dados.Single(static f => f.Codigo == "CATEGORIA_RENDA_MEMBRO_FAMILIA").ValoresDominioDeclarados.Should().HaveCount(11);
+        dados.Single(static f => f.Codigo == "CATEGORIA_RENDA_MEMBRO_FAMILIA").ValoresDominioDeclarados.Should().HaveCount(12);
         dados.Single(static f => f.Codigo == "CATEGORIAS_RENDA_FAMILIA").Binding.Should().Be("RESUMO_DE_GRUPO:CATEGORIA_RENDA_MEMBRO_FAMILIA");
         IReadOnlyCollection<DadoValorDominio> caminhos = dados.Single(static f => f.Codigo == "CAMINHO_FATOR_ATENUACAO").ValoresDominioDeclarados;
         caminhos.Single(static v => v.Codigo == "RESIDENCIA").Descricao.Should().Be("Tenho certificação e residi na área no período do edital");
