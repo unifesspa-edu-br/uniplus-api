@@ -4,16 +4,17 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
-using Unifesspa.UniPlus.Configuracao.Contracts;
-using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Configuracao.Application.UnitTests.Commands.CenarioDoHandlerDoModelo;
@@ -50,6 +51,36 @@ public sealed class ModeloFormularioRecusasDoDocumentoTests
 
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("conteudo.itens[1].regras.restricoes[0].dados", "ItemFormulario.DadoDesconhecido"));
+    }
+
+    [Fact]
+    public async Task Criar_MunicipiosComUfForaDoCatalogo_DevolveUmaRecusa()
+    {
+        CenarioDoHandlerDoModelo cenario = new();
+        DadoCandidato municipio = CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado("MUNICIPIO", "Município", "Descrição do dado."),
+            new DefinicaoDoDado(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresDado.Municipios, null, "INSCRICAO", EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, Hipotese)).Value!;
+        Aprovar(municipio);
+        cenario.Dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([cenario.Certificado, municipio]);
+        DadoColetadoInput item = Montar("MUNICIPIO", 1, "MUNICIPIO")
+            .ComRestricoes(new RestricaoValorInput("MUNICIPIOS_DA_UF", Dados: ["AUSENTE"])).Construir();
+        Result<Guid> resultado = await cenario.CriarAsync(Conteudo(Item("CERTIFICADO", 0), item));
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("conteudo.itens[1].regras.restricoes[0].dados", ItemFormularioErrorCodes.DadoDesconhecido));
+    }
+
+    [Fact]
+    public async Task Criar_OpcoesComDadoAusenteEOutroDominio_DevolveDuasRecusas()
+    {
+        CenarioDoHandlerDoModelo cenario = new();
+        DadoCandidato opcao = Opcao();
+        cenario.Dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([cenario.Certificado, opcao]);
+        DadoColetadoInput item = Montar("OPCAO", 1, "ESCOLHA_UNICA")
+            .ComRestricoes(new RestricaoValorInput("OPCOES_DAS_RESPOSTAS", Dados: ["AUSENTE", "CERTIFICADO"])).Construir();
+        Result<Guid> resultado = await cenario.CriarAsync(Conteudo(Item("CERTIFICADO", 0), item));
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("conteudo.itens[1].regras.restricoes[0].dados", ItemFormularioErrorCodes.DadoDesconhecido),
+            ("conteudo.itens[1].regras.restricoes[0].dados", ItemFormularioErrorCodes.OpcoesDeOutroDominio));
     }
 
     [Fact]
