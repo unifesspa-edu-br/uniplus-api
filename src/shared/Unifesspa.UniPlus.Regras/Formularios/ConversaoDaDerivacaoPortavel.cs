@@ -16,9 +16,22 @@ internal static class ConversaoDaDerivacaoPortavel
     {
         RecusasDoElemento recusas = new();
         List<RegraDerivacao> regras = recusas.Lista(derivacao.Regras, "regras", regra => Regra(derivacao.Booleano, regra!));
-        recusas.Recusar(ConversaoDoPortavel.Estrutura(DerivacaoDoDado.Violacao(derivacao.DadoCodigo)), "dadoCodigo");
+        string? violacao = DerivacaoDoDado.Violacao(derivacao.DadoCodigo);
+        recusas.Recusar(ConversaoDoPortavel.Estrutura(violacao), "dadoCodigo");
+        if (recusas.Recusas.Count > 0 && violacao is null)
+        {
+            recusas.Recusar(Autorreferencia(derivacao));
+        }
 
         return recusas.ConferidoPor(() => DerivacaoDasRegras(derivacao, regras));
+    }
+
+    private static DomainError? Autorreferencia(DerivacaoPortavel derivacao)
+    {
+        IEnumerable<string> citados = (derivacao.Regras ?? [])
+            .SelectMany(static regra => EntradaDeRegras.LerPredicado(regra.Quando).ParaAConferencia?.DadosCitados ?? []);
+        Result<DerivacaoDoDado>? recusa = DerivacaoDoDado.RecusaDeAutorreferencia(derivacao.DadoCodigo.Trim(), citados);
+        return recusa is null ? null : new DomainError(FormularioPortavelErrorCodes.DerivacaoInvalida, recusa.Error!.Message);
     }
 
     private static Result<RegraDerivacao> Regra(bool booleano, RegraDerivacaoPortavel regra)
