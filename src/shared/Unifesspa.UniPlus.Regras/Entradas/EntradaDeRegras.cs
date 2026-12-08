@@ -246,15 +246,20 @@ public static class EntradaDeRegras
 
         RecusasDoElemento recusas = new();
         recusas.Recusar(RecusaDosValores(entrada.Valores), "valores");
-        PredicadoLido lido = LerPredicado(entrada.Quando);
-        recusas.Parte(lido.Recusas.Count == 0 ? Result<PredicadoDnf?>.Success(lido.Completo)
-            : Result<PredicadoDnf?>.ValidationFailure(lido.Recusas), "quando");
+        Result<PredicadoDnf?> lido = Predicado(entrada.Quando);
+        recusas.Parte(lido, "quando");
 
-        return recusas.Montado<(PredicadoDnf? Quando, IReadOnlyCollection<string> Valores)>(() => (lido.Completo, entrada.Valores!));
+        return recusas.Montado<(PredicadoDnf? Quando, IReadOnlyCollection<string> Valores)>(() => (lido.Value, entrada.Valores!));
     }
 
     private static DomainError? RecusaDosValores(IReadOnlyCollection<string>? valores) =>
         valores is null ? ValoresObrigatorios : RestricoesDeValor.RecusaDosValoresDoGrupo(valores);
+
+    /// <summary>Os grupos disponíveis das restrições que não foram montadas.</summary>
+    public static IReadOnlyList<GrupoDeOpcoesLido> GruposDasOpcoesRecusadas(
+        IReadOnlyList<RestricaoValorInput?>? entradas, IReadOnlyList<RestricaoValor?> restricoes) =>
+        [.. (entradas ?? []).SelectMany((entrada, indice) => restricoes[indice] is null
+            ? GruposDeOpcoesLidos(entrada, indice) : [])];
 
     /// <summary>Os grupos disponíveis para conferência de uma restrição recusada.</summary>
     public static IReadOnlyList<GrupoDeOpcoesLido> GruposDeOpcoesLidos(RestricaoValorInput? input, int restricao) =>

@@ -75,7 +75,7 @@ public static class EstruturaFormulario
     {
         ArgumentNullException.ThrowIfNull(paginas);
 
-        return ValidarPaginasLidas(declaracao, [.. paginas.Select(static p => p is null ? new PaginaLidaNaEstrutura(null, null, null, null) : new PaginaLidaNaEstrutura(p.Codigo, p.Ordem, p.Tipo, p.Bloco))]);
+        return ValidarPaginasLidas(declaracao, [.. paginas.Select(static p => p is null ? PaginaLidaNaEstrutura.Nula : new PaginaLidaNaEstrutura(p.Codigo, p.Ordem, p.Tipo, p.Bloco))]);
     }
 
     /// <summary>Confere os atributos conhecidos de todas as páginas enviadas.</summary>

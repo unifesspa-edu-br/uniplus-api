@@ -100,14 +100,9 @@ internal sealed class LeituraDosCamposDoModelo(RecusasDaLeituraDoModelo recusas,
         {
             PredicadoDaObrigatoriedadeParaConferencia = predicado.ParaAConferencia,
             ImpedimentoEnviado = enviado,
-            GruposDasOpcoesRecusadas = GruposRecusados(entrada?.Restricoes, restricoes),
+            GruposDasOpcoesRecusadas = EntradaDeRegras.GruposDasOpcoesRecusadas(entrada?.Restricoes, restricoes),
         };
     }
-
-    private static IReadOnlyList<GrupoDeOpcoesLido> GruposRecusados(
-        IReadOnlyList<RestricaoValorInput?>? entradas, List<RestricaoValor?> restricoes) =>
-        [.. (entradas ?? []).SelectMany((entrada, indice) => restricoes[indice] is null
-            ? EntradaDeRegras.GruposDeOpcoesLidos(entrada, indice) : [])];
 
     private TipoDeCampo? LerTipoDeCampo(string? codigo, string campo)
     {

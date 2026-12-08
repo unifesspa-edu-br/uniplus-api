@@ -147,33 +147,10 @@ internal static class EscritaDosTermos
 
         List<FieldError> recusasDaForma = FormaDoTermo.ValidarFormaBasica(entrada.Codigo, entrada.Ordem);
         erros.AddRange(recusasDaForma.Select(erro => erro.NoCaminhoDe(campo)));
-        ExibicaoEObrigatoriedadeLidas regras = LerRegras(entrada.Regras, $"{campo}.{TermoExigidoInput.CaminhoDasRegras}");
+        ExibicaoEObrigatoriedadeLidas regras = LeituraDosItensDoFormulario.LerExibicaoEObrigatoriedade(
+            entrada.Regras, $"{campo}.{TermoExigidoInput.CaminhoDasRegras}", ObrigatoriedadeInvalida);
         erros.AddRange(regras.Erros);
         return new TermoLido(entrada, regras, recusasDaForma);
     }
 
-    private static ExibicaoEObrigatoriedadeLidas LerRegras(ExibicaoEObrigatoriedadeInput? entrada, string campo)
-    {
-        PredicadoLido exibicao = EntradaDeRegras.LerPredicado(entrada?.Exibicao);
-        List<FieldError> erros = [.. exibicao.Recusas.Select(erro => erro.NoCaminhoDoItem($"{campo}.exibicao"))];
-        (PredicadoDnf? predicado, Obrigatoriedade? obrigatoriedade) = LerObrigatoriedade(entrada?.Obrigatoriedade, $"{campo}.obrigatoriedade", erros);
-        return new(exibicao.ParaAConferencia, predicado, obrigatoriedade, erros);
-    }
-
-    private static (PredicadoDnf? Predicado, Obrigatoriedade? Obrigatoriedade) LerObrigatoriedade(
-        ObrigatoriedadeInput? entrada, string campo, List<FieldError> erros)
-    {
-        PredicadoLido predicado = EntradaDeRegras.LerPredicado(entrada?.Predicado);
-        erros.AddRange(predicado.Recusas.Select(erro => erro.NoCaminhoDoItem($"{campo}.predicado")));
-        string? tipo = entrada?.Tipo;
-        bool valida = EntradaDeRegras.ObrigatoriedadeTemFormaValida(tipo, EntradaDeRegras.PredicadoEnviado(entrada?.Predicado));
-        if (!valida)
-        {
-            erros.Add(new(campo, ObrigatoriedadeInvalida));
-        }
-
-        Obrigatoriedade? obrigatoriedade = valida && predicado.Recusas.Count == 0
-            ? EntradaDeRegras.Obrigatoriedade(tipo, predicado.Completo) : null;
-        return (predicado.ParaAConferencia, obrigatoriedade);
-    }
 }

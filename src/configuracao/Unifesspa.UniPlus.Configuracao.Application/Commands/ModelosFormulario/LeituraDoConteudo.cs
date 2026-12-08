@@ -101,7 +101,7 @@ internal sealed class LeituraDoConteudo
     {
         if (entrada is null)
         {
-            return new(null, null, null, null);
+            return PaginaLidaNaEstrutura.Nula;
         }
 
         return TipoEBlocoDaEntrada.PaginaNaEstrutura(entrada.Codigo, entrada.Ordem, entrada.Tipo, entrada.Bloco);

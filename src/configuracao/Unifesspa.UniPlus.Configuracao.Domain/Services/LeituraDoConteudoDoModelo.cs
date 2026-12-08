@@ -14,11 +14,11 @@ public sealed record LeituraDoConteudoDoModelo(
         {
             if (PaginasDoPedido is null)
             {
-                return new([], true);
+                return PaginasNaoMontadas.DasPaginas([null]);
             }
 
             PaginaLidaNaEstrutura[] naoLidas = [.. PaginasDoPedido.Where((p, i) => !PosicoesDasPaginasLidas.Contains(i) || p.Codigo is null)];
-            return new(naoLidas.Select(static p => p.Codigo).OfType<string>(), naoLidas.Any(static p => p.Codigo is null));
+            return PaginasNaoMontadas.DasPaginas(naoLidas.Select(static p => p.Codigo));
         }
     }
 
