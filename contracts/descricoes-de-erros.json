@@ -16318,7 +16318,7 @@
         "Na definição das regras de derivação do processo, as regras de uma configuração têm uma forma\nuniforme (todas contribuem código ou nenhuma contribui), mas a forma é a oposta da que o\ndomínio do dado no catálogo pede:",
         "- **Dado booleano:** as regras não contribuem código (`contribui` ausente), e a regra ativa\n  torna o dado verdadeiro. Regras que contribuem código são recusadas.\n- **Dado categórico:** toda regra contribui um código do domínio do dado. Regras sem\n  `contribui` são recusadas.",
         "O domínio do dado é o do catálogo; a forma das regras não o define. Assim, um dado categórico\ncujas regras ficaram todas sem código não é tratado como booleano.",
-        "A mistura de regras com e sem código dentro da mesma configuração é recusada antes, na\nconferência de forma, por\n[`regras_com_e_sem_codigo`](/erros/uniplus.selecao.configuracao_derivacao_dado.regras_com_e_sem_codigo).\nEsta recusa vem da etapa que confere o pedido contra o catálogo e, como as demais dessa etapa,\npara na primeira configuração que falhar."
+        "A mistura de regras com e sem código dentro da mesma configuração também é recusada por [`regras_com_e_sem_codigo`](/erros/uniplus.selecao.configuracao_derivacao_dado.regras_com_e_sem_codigo). As configurações que podem ser conferidas contra o catálogo são examinadas mesmo quando há outras recusas; cada problema aparece na posição da configuração ou da regra."
       ],
       "comoResolver": [
         "Ajuste as regras ao domínio do dado:",
@@ -16334,7 +16334,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "Na definição das regras de derivação do processo, o `codigoDado` de uma configuração tem forma\nválida, mas não corresponde a nenhum dado do catálogo de dados do candidato. A conferência\ncompara o código exatamente como foi enviado.",
-        "Esta recusa vem da etapa que confere o pedido contra o catálogo, que só roda depois de a forma\nde todas as configurações ser aceita (ver\n[`codigo_dado_obrigatorio`](/erros/uniplus.selecao.configuracao_derivacao_dado.codigo_dado_obrigatorio)).\nNessa etapa o processamento para na primeira configuração ou regra que falhar: corrigir esta\nconfiguração pode revelar, no reenvio, uma recusa de outra configuração da mesma lista.",
+        "O código é conferido contra o catálogo mesmo quando há outras recusas no pedido. Cada dado desconhecido aparece na posição da configuração enviada; as demais configurações e regras que podem ser conferidas também são examinadas.",
         "Dado que existe no catálogo mas não pode ter regras de derivação é recusado em\n[`dado_nao_derivavel`](/erros/uniplus.selecao.configuracao_derivacao_dado.dado_nao_derivavel)."
       ],
       "comoResolver": [
@@ -16350,7 +16350,7 @@
       "oQueAconteceu": [
         "Na definição das regras de derivação do processo, o `codigoDado` de uma configuração existe no\ncatálogo de dados do candidato, mas o dado não é um alvo de derivação. Só pode ter regras\nconfiguradas o dado que reúne as três condições:",
         "- é derivado, e não declarado pelo candidato;\n- tem domínio categórico ou booleano;\n- é resolvido pela própria regra de derivação do catálogo, e não por outro mecanismo, como o\n  cálculo a partir de atributo do candidato.",
-        "A conferência vem depois da de dado desconhecido\n([`dado_desconhecido`](/erros/uniplus.selecao.configuracao_derivacao_dado.dado_desconhecido)) e,\ncomo ela, para na primeira configuração da lista que falhar."
+        "Cada dado conhecido que não pode ter regras de derivação é apontado na posição da configuração enviada. As demais configurações e regras que podem ser conferidas também são examinadas. Um dado desconhecido recebe outra recusa ([`dado_desconhecido`](/erros/uniplus.selecao.configuracao_derivacao_dado.dado_desconhecido))."
       ],
       "comoResolver": [
         "Troque o `codigoDado` pelo de um dado derivado por regra de derivação, categórico ou\nbooleano. Se o dado que se quer derivar não tem essas características no catálogo, a\ncaracterística dele (origem, domínio ou forma de resolução) é decisão do cadastro do catálogo\nde dados, e não do pedido de definição das regras do processo."
@@ -20557,7 +20557,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "Cada formato aceito por uma exigência aparece uma vez na lista, com o seu limite de tamanho\npróprio, se houver. A lista enviada repete um formato. A mensagem de detalhe diz que o formato aparece\nmais de uma vez na lista, sem repetir o código recebido.",
-        "A conferência acontece na montagem de cada exigência, depois das conferências do tipo de\ndocumento, das condições e das bases legais, e depois da idade máxima de emissão. A conferência registra as recusas das regras informadas, e a lista de\nformatos para na primeira entrada com defeito. Em cada entrada, o formato desconhecido\n([`formato_invalido`](/erros/uniplus.selecao.formatos_permitidos.formato_invalido)) é conferido\nantes da repetição, e o limite por formato\n([`tamanho_maximo_bytes_max_invalido`](/erros/uniplus.selecao.formatos_permitidos.tamanho_maximo_bytes_max_invalido))\ndepois dela.",
+        "Cada item da lista de formatos é conferido, e as recusas vêm juntas, cada uma na posição do item. Um mesmo item pode ter recusa pelo formato desconhecido ou repetido e também pelo limite de tamanho inválido. As recusas das demais regras da exigência também são informadas.",
         "Esta mesma conferência é refeita quando o sistema relê a configuração congelada da versão\npublicada: em toda operação que lê essa configuração e devolve a violação ao chamador (a retificação, a consulta dos formulários,\nas operações da inscrição, entre outras; a lista completa está no cabeçalho da página).\nPelo caminho normal de gravação, a configuração congelada nunca traz formato repetido, porque a\ndefinição o recusa antes. Nessas leituras a recusa se refere à versão congelada, não ao pedido\nenviado."
       ],
       "comoResolver": [
@@ -20583,7 +20583,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "Os formatos de arquivo que uma exigência pode aceitar são `PDF`, `JPEG` e `PNG`, com a grafia\nexata em maiúsculas. Um item da lista de formatos permitidos trouxe outro formato. A mensagem de\ndetalhe diz que o formato não é reconhecido, sem repetir o valor recebido.",
-        "A conferência acontece na montagem de cada exigência, depois das conferências do tipo de\ndocumento, das condições e das bases legais, e depois da idade máxima de emissão. A conferência registra as recusas das regras informadas, e a lista de\nformatos para na primeira entrada com defeito, que é conferida nesta ordem: formato reconhecido,\nformato sem repetição\n([`formato_duplicado`](/erros/uniplus.selecao.formatos_permitidos.formato_duplicado)) e limite por\nformato positivo\n([`tamanho_maximo_bytes_max_invalido`](/erros/uniplus.selecao.formatos_permitidos.tamanho_maximo_bytes_max_invalido)).",
+        "Cada item da lista de formatos é conferido, e as recusas vêm juntas, cada uma na posição do item. Um mesmo item pode ter recusa pelo formato desconhecido ou repetido e também pelo limite de tamanho inválido. As recusas das demais regras da exigência também são informadas.",
         "Esta mesma conferência é refeita quando o sistema relê a configuração congelada da versão\npublicada: em toda operação que lê essa configuração e devolve a violação ao chamador (a retificação, a consulta dos formulários,\nas operações da inscrição, entre outras; a lista completa está no cabeçalho da página).\nPelo caminho normal de gravação, a configuração congelada nunca traz formato desconhecido,\nporque a definição o recusa antes. Nessas leituras a recusa se refere à versão congelada, não ao\npedido enviado."
       ],
       "comoResolver": [
@@ -20652,7 +20652,7 @@
       "oQueAconteceu": [
         "Cada formato da lista de formatos permitidos pode ter um limite de tamanho próprio,\n`tamanhoMaximoBytesMax`, em bytes. Quando o limite é informado, ele precisa ser maior que zero, e\na entrada trouxe zero ou um número negativo. Um valor que não seja número inteiro é outra recusa\n([`forma_invalida`](/erros/uniplus.selecao.formatos_permitidos.forma_invalida)).",
         "Este limite é independente do limite geral da exigência, `tamanhoMaximoBytes`, cuja recusa é outra\n([`tamanho_maximo_bytes_invalido`](/erros/uniplus.selecao.documento_exigido.tamanho_maximo_bytes_invalido)).",
-        "A conferência acontece na montagem de cada exigência, depois das conferências do tipo de\ndocumento, das condições e das bases legais, e depois da idade máxima de emissão. A conferência registra as recusas das regras informadas, e a lista de\nformatos para na primeira entrada com defeito. Em cada entrada, o limite é a última conferência,\ndepois do formato reconhecido\n([`formato_invalido`](/erros/uniplus.selecao.formatos_permitidos.formato_invalido)) e da repetição\n([`formato_duplicado`](/erros/uniplus.selecao.formatos_permitidos.formato_duplicado)).",
+        "Cada item da lista de formatos é conferido, e as recusas vêm juntas, cada uma na posição do item. Um mesmo item pode ter recusa pelo formato desconhecido ou repetido e também pelo limite de tamanho inválido. As recusas das demais regras da exigência também são informadas.",
         "Esta mesma conferência é refeita quando o sistema relê a configuração congelada da versão\npublicada: em toda operação que lê essa configuração e devolve a violação ao chamador (a retificação, a consulta dos formulários,\nas operações da inscrição, entre outras; a lista completa está no cabeçalho da página).\nPelo caminho normal de gravação, a configuração congelada nunca traz limite não positivo, porque a\ndefinição o recusa antes. Nessas leituras a recusa se refere à versão congelada, não ao pedido\nenviado."
       ],
       "comoResolver": [
@@ -21142,11 +21142,11 @@
       ],
       "oQueAconteceu": [
         "A ordem de coleta reúne quatro motivos de dependência: um campo informa um dado, um dado condiciona a exibição, um dado calcula outro e um dado condiciona uma exigência de documento. A configuração não pode formar um ciclo (UNI-REQ-0077 e UNI-REQ-0078).",
-        "As dependências configuradas formam um ciclo: uma parte depende, direta ou indiretamente, dela mesma. A mensagem diz que há partes que dependem umas das outras, sem trazer o caminho do ciclo nem o tipo e o código das partes. A publicação é recusada com **422**, sem congelar a configuração.",
+        "As dependências configuradas formam um ciclo: uma parte depende, direta ou indiretamente, dela mesma. Cada ciclo independente gera uma recusa, e a mensagem mostra o caminho com o tipo e o código de cada parte. A publicação é recusada com **422**, sem congelar a configuração.",
         "A consulta de conformidade também informa essa pendência."
       ],
       "comoResolver": [
-        "Como a mensagem não traz o caminho do ciclo, revise os campos, as regras de exibição, de cálculo e de condição de documento exigido da configuração, para que cada dado seja conhecido antes de ser usado na exibição, no cálculo ou na condição da exigência de documento.",
+        "Siga o caminho mostrado em cada recusa e revise as partes indicadas. Ajuste as dependências para desfazer cada ciclo, de modo que cada dado seja conhecido antes de ser usado na exibição, no cálculo ou na condição da exigência de documento.",
         "Em processo já publicado, faça o ajuste numa retificação e repita a operação recusada."
       ],
       "ondeAparece": [
@@ -28744,7 +28744,7 @@
         "UNI-REQ-0212"
       ],
       "oQueAconteceu": [
-        "**Hoje**, na retificação, a API recusa só no formulário de inscrição: a inscrição\nfoi regravada (`PUT .../formularios/inscricao/itens`) sem um dado que a versão\npublicada dela já coleta (retirada), ou com esse dado movido de item para campo de\ngrupo, ou de um grupo para outro (mudança de lugar). A recusa sai com **422**, e o\n`detail` cita o dado. A API protege o dado porque quem se inscreveu numa versão\nanterior o informou, e os outros formulários e as versões seguintes contam com ele.",
+        "**Hoje**, na retificação, a API recusa só no formulário de inscrição: a inscrição\nfoi regravada (`PUT .../formularios/inscricao/itens`) sem um dado que a versão\npublicada dela já coleta (retirada), ou com esse dado movido de item para campo de\ngrupo, ou de um grupo para outro (mudança de lugar). A recusa sai com **422**, e o\n`detail` cita o dado. A API protege o dado porque quem se inscreveu numa versão\nanterior o informou, e os outros formulários e as versões seguintes contam com ele. Os dados retirados ou mudados de lugar são apontados em recusas separadas; se um grupo inteiro foi retirado, a recusa aponta o grupo. A mensagem da primeira vem em `detail`.",
         "**Previsto** com o UNI-REQ-0212: a **retirada** de pergunta passa a ser aceita em\nqualquer formulário; se a versão nova ainda usar o dado retirado, a recusa é\n`uniplus.selecao.retificacao.dado_ausente_de_versao_publicada`. A recusa por este\ncódigo fica só para a **mudança de lugar**, que passa a valer para qualquer\nformulário com envio, como a habilitação, com a gravação dos itens dele (`PUT\n.../formularios/{codigo}/itens`). A extensão a outros formulários é regra prevista,\nainda não emitida pela API."
       ],
       "comoResolver": [
@@ -28761,9 +28761,9 @@
         "UNI-REQ-0144"
       ],
       "oQueAconteceu": [
-        "Ao retificar um processo já publicado, a versão nova congelaria um dado com\ndefinição diferente da que alguma versão publicada já coletou. A retificação é\nrecusada com **422**. A mensagem cita o dado (ou o resumo de grupo), o eixo que mudou e o valor\npublicado; o valor novo não vai na mensagem. A resposta traz em `detail` a mensagem da primeira recusa. As recusas são independentes e saem nesta ordem: uma por **item de formulário** alterado, na ordem do documento, com o campo do item apontado; depois uma por **dado citado em condição de documento** alterado e uma por **resumo de grupo** com a operação alterada, ambas sem campo. Um mesmo dado pode gerar mais de uma recusa, por exemplo a do item e a do dado citado em condição de documento. Quando há mais de uma recusa, ou alguma aponta campo, todas vêm em `errors`.",
+        "Ao retificar um processo já publicado, a versão nova congelaria um dado com definição diferente da que alguma versão publicada já coletou. A retificação é recusada com **422**. Cada característica alterada gera uma recusa que cita o dado ou resumo de grupo, a característica e o valor publicado; o valor novo não vai na mensagem. A resposta traz em `detail` a mensagem da primeira recusa. Primeiro vêm as alterações dos itens de formulário, na ordem do documento e com o campo do item apontado; depois as dos dados citados em condições de documento e as das operações de resumos de grupo, sem campo. A mesma alteração encontrada em mais de uma versão não é repetida. Um dado pode gerar recusas em mais de uma dessas situações. Quando há mais de uma recusa, ou alguma aponta campo, todas vêm em `errors`.",
         "A recusa sai ao congelar a versão nova, e os eixos são de dois tipos:",
-        "- **eixos do campo que coleta o dado**: são conferidos nos itens de qualquer formulário do processo (inscrição, isenção ou habilitação) que a nova versão publicaria. São seis, comparados nesta ordem: o **tipo de campo** (como a pessoa responde à pergunta), a **origem dos valores**, o **formato** do texto, a **classificação de proteção** do dado, a **hipótese legal** e a **finalidade do tratamento**; a recusa cita o primeiro que difere;\n- **eixos do dado citado em condição de documento exigido**: vêm do catálogo atual no momento da publicação. São três, conferidos só para o dado que alguma versão publicada também coletou em um campo: o **domínio** (tipo de dado), a **cardinalidade** (um valor ou vários) e o **ponto de resolução** (a fase em que o dado é resolvido);\n- **operação do resumo de grupo**: a operação aplicada aos campos do grupo também vem do catálogo no momento da publicação.",
+        "- **eixos do campo que coleta o dado**: são conferidos nos itens de qualquer formulário do processo (inscrição, isenção ou habilitação) que a nova versão publicaria. São seis, comparados nesta ordem: o **tipo de campo** (como a pessoa responde à pergunta), a **origem dos valores**, o **formato** do texto, a **classificação de proteção** do dado, a **hipótese legal** e a **finalidade do tratamento**; cada característica que difere é apontada;\n- **eixos do dado citado em condição de documento exigido**: vêm do catálogo atual no momento da publicação. São três, conferidos só para o dado que alguma versão publicada também coletou em um campo: o **domínio** (tipo de dado), a **cardinalidade** (um valor ou vários) e o **ponto de resolução** (a fase em que o dado é resolvido);\n- **operação do resumo de grupo**: a operação aplicada aos campos do grupo também vem do catálogo no momento da publicação.",
         "Os eixos do catálogo são conferidos no congelamento da retificação em ato único.\nPor isso a recusa sai mesmo sem alterar nenhum campo, se o catálogo mudou depois\nda publicação.",
         "A recusa da operação vale para qualquer resumo de grupo cuja operação alguma\nversão publicada tenha congelado; a API não exige que o campo de membro tenha\nsido coletado.",
         "A lista protegida é a do que a versão publicada congela do dado, e a conferência compara os seis eixos do campo descritos acima, inclusive a hipótese legal e a finalidade do tratamento. Quem\nresponde o dado (candidato ou membro de grupo) já é recusado por outra regra de\ncoletabilidade, e não por este código.",
