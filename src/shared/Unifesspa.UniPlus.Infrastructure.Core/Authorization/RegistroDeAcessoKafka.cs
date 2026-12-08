@@ -33,7 +33,7 @@ public sealed partial class RegistroDeAcessoKafka : IRegistroOperacionalRestrito
     private readonly Func<IProducer<string, byte[]>> _fabrica;
     private readonly IAsyncSerializer<LoteDoRegistroDeAcesso> _serializador;
     private readonly Lock _trava = new();
-    private readonly SemaphoreSlim _vagaDeSerializacao = new(1, 1);
+    private readonly SemaphoreSlim _serializacaoExclusiva = new(1, 1);
     private readonly TimeProvider _relogio;
     private readonly string _topico;
     private readonly TimeSpan _prazo;
@@ -97,10 +97,19 @@ public sealed partial class RegistroDeAcessoKafka : IRegistroOperacionalRestrito
         Message<string, byte[]> mensagem = await MensagemOuFalhaAsync(execucaoId, registros, cancellationToken).ConfigureAwait(false);
 
         IProducer<string, byte[]> produtor = ProdutorAtual();
+        await ProduzirAteAConfirmacaoAsync(produtor, mensagem, cancellationToken).ConfigureAwait(false);
+    }
 
+    private async Task ProduzirAteAConfirmacaoAsync(
+        IProducer<string, byte[]> produtor, Message<string, byte[]> mensagem, CancellationToken cancellationToken)
+    {
         try
         {
             await produtor.ProduceAsync(_topico, mensagem, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException falha) when (falha.CancellationToken == default && cancellationToken.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(falha.Message, falha, cancellationToken);
         }
         catch (Exception falha) when (falha is not OperationCanceledException)
         {
@@ -138,27 +147,35 @@ public sealed partial class RegistroDeAcessoKafka : IRegistroOperacionalRestrito
     // próprio: o serializador consulta o Schema Registry, que fora do ar retentaria por muito mais tempo, e a requisição
     // esperaria esse tempo. Cada etapa é limitada ao prazo, então no pior caso a requisição espera até o dobro dele.
     // Falha ou prazo vencido aqui é lote que nunca chegou ao produtor, portanto nada gravado. O serializador não aceita
-    // cancelamento, então uma só serialização fica em voo por vez, e quem espera a vez desiste no prazo, ou quando a
-    // requisição é cancelada, sem produzir o lote: com o Schema Registry fora, o trabalho abandonado não se acumula, e
-    // quando ele volta a primeira chamada libera a vez.
+    // cancelamento, então uma só serialização fica em andamento por vez. O mesmo prazo cobre a espera por outra serialização e a própria serialização:
+    // quem espera desiste no prazo, ou quando a requisição é cancelada, sem produzir o lote. Com o Schema Registry fora, o
+    // trabalho abandonado não se acumula, e quando ele volta a primeira chamada libera a serialização.
     private async Task<byte[]> SerializarAsync(LoteDoRegistroDeAcesso lote, CancellationToken cancellationToken)
     {
-        using CancellationTokenSource limite = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        limite.CancelAfter(_prazo);
+        using CancellationTokenSource prazo = new(_prazo, _relogio);
+        using CancellationTokenSource limite = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, prazo.Token);
+        return await SerializarSeparandoPrazoDeCancelamentoAsync(lote, prazo, limite, cancellationToken).ConfigureAwait(false);
+    }
 
+    private async Task<byte[]> SerializarSeparandoPrazoDeCancelamentoAsync(
+        LoteDoRegistroDeAcesso lote, CancellationTokenSource prazo, CancellationTokenSource limite, CancellationToken cancellationToken)
+    {
         try
         {
-            await _vagaDeSerializacao.WaitAsync(limite.Token).ConfigureAwait(false);
-
-            return await SerializarLiberandoAVagaAsync(lote).WaitAsync(limite.Token).ConfigureAwait(false);
+            await _serializacaoExclusiva.WaitAsync(limite.Token).ConfigureAwait(false);
+            return await SerializarELiberarAsync(lote).WaitAsync(limite.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException esgotado) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException falha) when (falha.CancellationToken == limite.Token && !prazo.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(falha.Message, falha, cancellationToken);
+        }
+        catch (OperationCanceledException esgotado) when (prazo.IsCancellationRequested || !cancellationToken.IsCancellationRequested)
         {
             throw new TimeoutException($"O lote do registro de acesso não foi serializado em {_prazo}.", esgotado);
         }
     }
 
-    private async Task<byte[]> SerializarLiberandoAVagaAsync(LoteDoRegistroDeAcesso lote)
+    private async Task<byte[]> SerializarELiberarAsync(LoteDoRegistroDeAcesso lote)
     {
         try
         {
@@ -168,7 +185,7 @@ public sealed partial class RegistroDeAcessoKafka : IRegistroOperacionalRestrito
         }
         finally
         {
-            _vagaDeSerializacao.Release();
+            _serializacaoExclusiva.Release();
         }
     }
 
@@ -193,7 +210,7 @@ public sealed partial class RegistroDeAcessoKafka : IRegistroOperacionalRestrito
             finally
             {
                 _produtor.Dispose();
-                _vagaDeSerializacao.Dispose();
+                _serializacaoExclusiva.Dispose();
             }
         }
     }
@@ -256,7 +273,7 @@ public sealed partial class RegistroDeAcessoKafka : IRegistroOperacionalRestrito
     }
 
     // Após erro fatal o produtor idempotente não volta a funcionar: troca-o para as próximas requisições e descarta o
-    // antigo em segundo plano. As chamadas em voo terminam (com erro, e então 503), e a requisição corrente, que responde
+    // antigo em segundo plano. As chamadas em andamento terminam (com erro, e então 503), e a requisição corrente, que responde
     // 503 do mesmo jeito, não espera o descarte.
     private void RecriarSeFatal(Exception falha, IProducer<string, byte[]> falho)
     {
