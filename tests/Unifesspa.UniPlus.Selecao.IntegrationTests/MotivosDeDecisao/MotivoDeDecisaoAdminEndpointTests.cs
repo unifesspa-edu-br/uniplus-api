@@ -82,8 +82,9 @@ public sealed class MotivoDeDecisaoAdminEndpointTests : IAsyncLifetime
         JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
         erros.Should().HaveCount(2);
         erros[0].GetProperty("field").GetString().Should().Be("descricao");
+        erros[0].GetProperty("code").GetString().Should().Be("uniplus.selecao.motivo_de_decisao.descricao_obrigatoria");
         erros[1].TryGetProperty("field", out _).Should().BeFalse();
-        erros[1].GetProperty("code").GetString().Should().EndWith("nao_encontrado");
+        erros[1].GetProperty("code").GetString().Should().Be("uniplus.selecao.motivo_de_decisao.nao_encontrado");
     }
 
     [Fact(DisplayName = "POST com a permissão de manutenção cria o motivo")]

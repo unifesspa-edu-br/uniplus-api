@@ -61,15 +61,21 @@ public sealed class ModelosDeDocumentoEndpointTests(ConfiguracaoEndpointFixture 
         Guid id = Guid.NewGuid();
         using HttpRequestMessage request = CriarRequisicao(HttpMethod.Put, $"{Rota}/{id}");
         request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
-        request.Content = new StringContent(JsonSerializer.Serialize(new { id, nome = (string?)null, tipoDeDocumentoId = Guid.NewGuid() }), Encoding.UTF8, "application/json");
+        request.Content = new StringContent(JsonSerializer.Serialize(new { id, nome = (string?)null, descricao = (string?)null, tipoDeDocumentoId = Guid.NewGuid() }), Encoding.UTF8, "application/json");
         using HttpResponseMessage resposta = await client.SendAsync(request);
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
         JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
+        ConferirRecusasDaAlteracao(erros);
+    }
+
+    private static void ConferirRecusasDaAlteracao(JsonElement[] erros)
+    {
         erros.Select(e => (e.TryGetProperty("field", out JsonElement campo) ? campo.GetString() : null, e.GetProperty("code").GetString()))
             .Should().Equal(("nome", "uniplus.configuracao.modelo_documento.nome_obrigatorio"),
                 ("tipoDeDocumentoId", "uniplus.configuracao.modelo_documento.tipo_documento_inexistente"),
                 (null, "uniplus.configuracao.modelo_documento.nao_encontrado"));
+        erros[2].TryGetProperty("field", out _).Should().BeFalse();
     }
 
     private static HttpRequestMessage CriarRequisicao(HttpMethod metodo, string rota)

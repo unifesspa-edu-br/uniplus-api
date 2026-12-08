@@ -86,7 +86,7 @@ public sealed class UnidadeAtualizarEndpointTests
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         JsonElement[] erros = json.RootElement.GetProperty("errors").EnumerateArray().ToArray();
-        erros.Select(e => e.GetProperty("code").GetString()).Should().Equal("Unidade.NomeObrigatorio", "Unidade.NaoEncontrada");
+        erros.Select(e => e.GetProperty("code").GetString()).Should().Equal("uniplus.organizacao.unidade.nome_obrigatorio", "uniplus.organizacao.unidade.nao_encontrada");
         erros[0].GetProperty("field").GetString().Should().Be("nome");
         erros[1].TryGetProperty("field", out _).Should().BeFalse();
     }

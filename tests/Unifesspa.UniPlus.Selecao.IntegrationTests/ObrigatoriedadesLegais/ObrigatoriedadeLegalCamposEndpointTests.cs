@@ -76,8 +76,17 @@ public sealed class ObrigatoriedadeLegalCamposEndpointTests : ObrigatoriedadeLeg
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, corpo);
         using JsonDocument doc = JsonDocument.Parse(corpo);
         doc.RootElement.GetProperty("type").GetString().Should().EndWith($"uniplus.selecao.obrigatoriedade_legal.{codigo}");
-        doc.RootElement.GetProperty("errors").EnumerateArray().Select(static e => e.TryGetProperty("field", out JsonElement campo) ? campo.GetString() : null)
-            .Should().Contain(campoDoErro);
+        JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
+        ConferirCampoEAviso(erros, campoDoErro, codigo);
+    }
+
+    private static void ConferirCampoEAviso(JsonElement[] erros, string campoDoErro, string codigo)
+    {
+        erros.Should().HaveCount(2);
+        erros[0].GetProperty("field").GetString().Should().Be(campoDoErro);
+        erros[0].GetProperty("code").GetString().Should().Be($"uniplus.selecao.obrigatoriedade_legal.{codigo}");
+        erros[1].TryGetProperty("field", out _).Should().BeFalse();
+        erros[1].GetProperty("code").GetString().Should().Be("uniplus.selecao.obrigatoriedade_legal.nao_encontrada");
     }
 
     [Theory(DisplayName = "POST com campo omitido do corpo devolve 422, não erro de leitura")]
@@ -138,8 +147,18 @@ public sealed class ObrigatoriedadeLegalCamposEndpointTests : ObrigatoriedadeLeg
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
+        ConferirCategoriaReferenciaEAviso(erros);
+    }
+
+    private static void ConferirCategoriaReferenciaEAviso(JsonElement[] erros)
+    {
         erros.Select(e => e.TryGetProperty("field", out JsonElement campo) ? campo.GetString() : null)
             .Should().Equal("categoria", "predicado.tipoEtapaCodigo", null);
+        erros[2].TryGetProperty("field", out _).Should().BeFalse();
+        erros.Select(e => e.GetProperty("code").GetString()).Should().Equal(
+            "uniplus.selecao.obrigatoriedade_legal.categoria_invalida",
+            "uniplus.selecao.obrigatoriedade_legal.tipo_etapa_nao_encontrado_ou_inativo",
+            "uniplus.selecao.obrigatoriedade_legal.nao_encontrada");
     }
 
     private static Dictionary<string, object?> PayloadValido(string campo, object? valor)
