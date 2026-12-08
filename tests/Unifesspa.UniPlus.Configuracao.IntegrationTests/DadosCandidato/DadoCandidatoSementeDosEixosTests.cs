@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.Services;
+using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
@@ -217,7 +218,7 @@ public sealed class DadoCandidatoSementeDosEixosTests
         List<DadoValorDominio> valores = await ctx.DadosValorDominio.AsNoTracking()
             .Where(v => ctx.Set<DadoCandidato>().Any(f => f.Id == v.DadoCandidatoId && f.SemeadoPeloSistema))
             .ToListAsync();
-        valores.Should().HaveCount(DadoValorDominioSeed.Itens.Count).And.HaveCount(144);
+        valores.Should().HaveCount(DadoValorDominioSeed.Itens.Count).And.HaveCount(155);
 
         await ConferirCorRacaAsync(ctx, valores);
         await ConferirSexoENacionalidadeAsync(ctx, valores);
@@ -225,6 +226,21 @@ public sealed class DadoCandidatoSementeDosEixosTests
         await ConferirOrgaoEmissorAsync(ctx, valores);
         await ConferirValoresDeEscolaridadeAsync(ctx, valores);
         await ConferirAusenciaDeValoresDaModalidadeAsync(ctx, valores);
+    }
+
+    [Fact]
+    public async Task Seed_AgregadoDeParentescos_HerdaNovosVinculos()
+    {
+        await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
+        DadoCandidato membro = await ctx.DadosCandidato.AsNoTracking().Include(d => d.ValoresDominioDeclarados)
+            .SingleAsync(d => d.Codigo == "PARENTESCO_MEMBRO_FAMILIA");
+        DadoCandidato agregado = CriacaoDoDado.CriarAgregadoDoAdministrador(
+            new DescritivoDoDado("PARENTESCOS_NA_FAMILIA", "Vínculos familiares", "Vínculos da família."),
+            membro.Codigo, new CatalogoDeDados([membro], []),
+            new DefinicaoDoDado(null, null, null, null, "INSCRICAO", null, ClassificacaoDeProtecao.Pessoal,
+                "Composição familiar.", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+        VocabularioDoCatalogo.ParaRegras([membro, agregado])["PARENTESCOS_NA_FAMILIA"].Valores
+            .Select(v => v.Codigo).Should().Contain(["ENTEADO", "MENOR_SOB_GUARDA"]);
     }
 
     private static async Task ConferirCorRacaAsync(UniPlusDbContext ctx, List<DadoValorDominio> valores)
@@ -259,18 +275,29 @@ public sealed class DadoCandidatoSementeDosEixosTests
     private static async Task ConferirValoresFamiliaresAsync(UniPlusDbContext ctx, List<DadoValorDominio> valores)
     {
         DadoCandidato parentesco = await ctx.DadosCandidato.AsNoTracking().SingleAsync(f => f.Codigo == "PARENTESCO_MEMBRO_FAMILIA");
-        string[] codigosParentesco = [.. valores
-            .Where(v => v.DadoCandidatoId == parentesco.Id)
-            .OrderBy(v => v.Ordem)
-            .Select(v => v.Codigo)];
-        codigosParentesco.Should().Equal(
-            "PROPRIO_CANDIDATO", "CONJUGE_OU_COMPANHEIRO", "FILHO_OU_ENTEADO", "PAI_OU_MAE", "PADRASTO_OU_MADRASTA", "IRMAO",
-            "AVO", "NETO", "SOGRO", "GENRO_OU_NORA", "OUTRO_PARENTE", "NAO_PARENTE");
+        ConferirParentescos(valores, parentesco);
+        (await ctx.DadosCandidato.AsNoTracking().SingleAsync(f => f.Codigo == "SOB_GUARDA_MEMBRO_FAMILIA")).Ativo.Should().BeFalse();
 
         DadoCandidato estadoCivil = await ctx.DadosCandidato.AsNoTracking().SingleAsync(f => f.Codigo == "ESTADO_CIVIL");
         valores.Where(v => v.DadoCandidatoId == estadoCivil.Id).OrderBy(v => v.Ordem).Select(v => v.Codigo)
             .Should().Equal("SOLTEIRO", "CASADO", "UNIAO_ESTAVEL", "SEPARADO", "DIVORCIADO", "VIUVO");
 
+    }
+
+    private static void ConferirParentescos(List<DadoValorDominio> valores, DadoCandidato parentesco)
+    {
+        string[] codigosParentesco = [.. valores
+            .Where(v => v.DadoCandidatoId == parentesco.Id)
+            .OrderBy(v => v.Ordem)
+            .Select(v => v.Codigo)];
+        codigosParentesco.Should().Equal(
+            "PROPRIO_CANDIDATO", "CONJUGE_OU_COMPANHEIRO", "PAI_OU_MAE", "FILHO", "PADRASTO_OU_MADRASTA",
+            "ENTEADO", "SOGRO", "GENRO_OU_NORA", "IRMAO", "AVO",
+            "NETO", "CUNHADO", "BISNETO", "TIO", "SOBRINHO",
+            "PRIMO", "OUTRO_PARENTE", "MENOR_SOB_GUARDA", "MENOR_SOB_TUTELA", "PESSOA_SOB_CURATELA",
+            "RESPONSAVEL_LEGAL", "NAO_PARENTE", "FILHO_OU_ENTEADO");
+        valores.Where(v => v.DadoCandidatoId == parentesco.Id && v.Codigo != "FILHO_OU_ENTEADO").Should().OnlyContain(v => v.Ativo);
+        valores.Single(v => v.DadoCandidatoId == parentesco.Id && v.Codigo == "FILHO_OU_ENTEADO").Ativo.Should().BeFalse();
     }
 
     private static async Task ConferirOrgaoEmissorAsync(UniPlusDbContext ctx, List<DadoValorDominio> valores)

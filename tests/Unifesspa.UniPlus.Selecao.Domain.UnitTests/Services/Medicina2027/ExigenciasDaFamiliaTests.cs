@@ -23,13 +23,57 @@ public sealed class ExigenciasDaFamiliaTests
     [Fact]
     public void Avaliar_DoisFilhosComIdadesDiferentes_AplicaAsCondicoesDoEditalPorPessoa()
     {
-        using JsonDocument modelo = JsonDocument.Parse(File.ReadAllText(Path.Join(AppContext.BaseDirectory, "Services/Medicina2027/condicoes-documentais.json")));
+        using JsonDocument modelo = LerModelo();
         DocumentoExigido[] documentos = [.. modelo.RootElement.EnumerateObject().Select(Documento)];
         RegraDeComprovacao[] regras = [.. documentos.Select((d, i) => RegraDeComprovacao.CriarRegraDeDocumento(d, i, grupoDoFormularioParaRepeticao: Familia).Value!)];
-        Dictionary<string, DadoResolvido> modalidade = new(StringComparer.Ordinal) { ["MODALIDADE_CONVOCACAO"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement("LB_EP")) };
+        Dictionary<string, DadoResolvido> modalidade = ModalidadeLbEp();
         ResultadoDaComprovacao resultado = Resolver(Regras(regras), modalidade, ocorrencias: FamiliaAvaliada()).Value!;
         DocumentosPendentes(resultado, documentos, "adulto").Should().BeEquivalentTo("DECLARACAO_IRPF", "CARTEIRA_TRABALHO", "CNIS", "EXTRATO_BANCARIO_PF");
         DocumentosPendentes(resultado, documentos, "menor").Should().Equal("CERTIDAO_NASCIMENTO");
+    }
+
+    [Fact]
+    public void Avaliar_CertidaoPedidaParaFilho_NaoPedeParaEnteado() =>
+        PendenciasPara("FILHO", "ENTEADO").Should().BeEmpty();
+
+    [Fact]
+    public void Avaliar_CertidaoPedidaParaFilhoOuEnteado_PedeParaEnteadoMenor()
+    {
+        using JsonDocument modelo = LerModelo();
+        DocumentoExigido documento = Documento(modelo.RootElement.EnumerateObject().Single(p => p.Name == "CERTIDAO_NASCIMENTO"));
+        Dictionary<string, DadoResolvido> modalidade = ModalidadeLbEp();
+        ResultadoDaComprovacao resultado = ResolverDocumento(documento, modalidade, "ENTEADO");
+        DocumentosPendentes(resultado, [documento], "menor").Should().Equal("CERTIDAO_NASCIMENTO");
+    }
+
+    [Fact]
+    public void Avaliar_DocumentoDeEnteado_NaoPedeParaFilho() =>
+        PendenciasPara("ENTEADO", "FILHO").Should().BeEmpty();
+
+    [Fact]
+    public void Avaliar_MenorSobGuarda_PedeDocumentoJudicial() =>
+        PendenciasPara("MENOR_SOB_GUARDA", "MENOR_SOB_GUARDA").Should().Equal("DOCUMENTO");
+
+    private static Dictionary<string, DadoResolvido> ModalidadeLbEp() =>
+        new(StringComparer.Ordinal) { ["MODALIDADE_CONVOCACAO"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement("LB_EP")) };
+
+    private static JsonDocument LerModelo() =>
+        JsonDocument.Parse(File.ReadAllText(Path.Join(AppContext.BaseDirectory, "Services/Medicina2027/condicoes-documentais.json")));
+
+    private static ResultadoDaComprovacao ResolverDocumento(DocumentoExigido documento, Dictionary<string, DadoResolvido> dados, string parentesco)
+    {
+        RegraDeComprovacao regra = RegraDeComprovacao.CriarRegraDeDocumento(documento, 0, grupoDoFormularioParaRepeticao: Familia).Value!;
+        return Resolver(Regras(regra), dados, ocorrencias: FamiliaAvaliada(parentesco)).Value!;
+    }
+
+    private static string[] PendenciasPara(string valores, string parentesco)
+    {
+        const string operador = "IGUAL";
+        string json = JsonSerializer.Serialize(new { DOCUMENTO = new[] { new[] { new { codigoDoDado = CandidatoComoMembro.DadoParentesco, operador, valor = valores } } } });
+        using JsonDocument modelo = JsonDocument.Parse(json);
+        DocumentoExigido documento = Documento(modelo.RootElement.EnumerateObject().Single());
+        ResultadoDaComprovacao resultado = ResolverDocumento(documento, new Dictionary<string, DadoResolvido>(), parentesco);
+        return DocumentosPendentes(resultado, [documento], "menor").ToArray();
     }
 
     private static IEnumerable<string> DocumentosPendentes(ResultadoDaComprovacao resultado, DocumentoExigido[] documentos, string pessoa) =>
@@ -44,9 +88,9 @@ public sealed class ExigenciasDaFamiliaTests
             .NaFase(FaseId, PapelDoFormularioDeTeste.Habilitacao).ComAplicabilidade(new(Aplicabilidade.Condicional, condicoes)).Construir();
     }
 
-    private static Dictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> FamiliaAvaliada()
+    private static Dictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> FamiliaAvaliada(string parentesco = "FILHO")
     {
-        OcorrenciaRespondida[] filhos = [Filho("adulto", "2009-01-28"), Filho("menor", "2009-01-30")];
+        OcorrenciaRespondida[] filhos = [Filho("adulto", "2009-01-28"), Filho("menor", "2009-01-30", parentesco)];
         DefinicaoItem[] campos = [.. filhos[0].Respostas.Keys.Select(static c => new DefinicaoItem(c, null, Obrigatoriedade.Sempre, []))];
         DefinicaoGrupo grupo = new(Familia, null, Obrigatoriedade.Sempre, 1, null, campos, false);
         DefinicaoFormulario formulario = new([new DefinicaoPagina("RENDA", null, [], [grupo])], [], []);
@@ -59,10 +103,10 @@ public sealed class ExigenciasDaFamiliaTests
         return OcorrenciasDe(Familia, [.. avaliado.Ocorrencias.Select(static o => new OcorrenciaDoGrupo(o.Id, o.Dados))]);
     }
 
-    private static OcorrenciaRespondida Filho(string id, string nascimento) => new(id, new Dictionary<string, JsonElement>(StringComparer.Ordinal)
+    private static OcorrenciaRespondida Filho(string id, string nascimento, string parentesco = "FILHO") => new(id, new Dictionary<string, JsonElement>(StringComparer.Ordinal)
     {
         [IdadeDoMembro.Nascimento] = JsonSerializer.SerializeToElement(nascimento),
-        [CandidatoComoMembro.DadoParentesco] = JsonSerializer.SerializeToElement("FILHO_OU_ENTEADO"),
+        [CandidatoComoMembro.DadoParentesco] = JsonSerializer.SerializeToElement(parentesco),
         ["DECLARA_IRPF_MEMBRO_FAMILIA"] = JsonSerializer.SerializeToElement(true),
         ["CATEGORIA_RENDA_MEMBRO_FAMILIA"] = JsonSerializer.SerializeToElement(new[] { "ASSALARIADO" }),
     });

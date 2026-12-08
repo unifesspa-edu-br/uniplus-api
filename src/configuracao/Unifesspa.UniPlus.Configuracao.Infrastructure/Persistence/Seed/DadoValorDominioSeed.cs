@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Regras.Services;
 /// <summary>
 /// Fonte única do seed de <c>opcoes_dos_dados</c> (ADR-0116): a descrição por
 /// valor dos dados categóricos <b>estáticos</b> desta colheita —
-/// <c>COR_RACA</c> (6), <c>SEXO</c> (3), <c>SEXO_CIVIL</c> (2), <c>IDENTIDADE_GENERO</c> (6), <c>ORIENTACAO_SEXUAL</c> (6), <c>NACIONALIDADE</c> (3), <c>PARENTESCO_MEMBRO_FAMILIA</c> (12),
+/// <c>COR_RACA</c> (6), <c>SEXO</c> (3), <c>SEXO_CIVIL</c> (2), <c>IDENTIDADE_GENERO</c> (6), <c>ORIENTACAO_SEXUAL</c> (6), <c>NACIONALIDADE</c> (3), <c>PARENTESCO_MEMBRO_FAMILIA</c> (23),
 /// <c>CATEGORIA_RENDA_MEMBRO_FAMILIA</c> (11), <c>ESTADO_CIVIL</c> (6), <c>RG_ORGAO_EMISSOR</c> (12), <c>TIPO_ENDERECO</c> (7) e a origem
 /// escolar, <c>FORMA_CONCLUSAO_EM</c> (5) e <c>ONDE_CURSOU_EM</c> (12). Consumida pela
 /// configuração EF Core (<c>HasData</c> na migration) e pelos testes de
@@ -26,7 +26,7 @@ public static class DadoValorDominioSeed
     private static Guid SeedId(int n) =>
         Guid.Parse($"fa70d000-0000-7000-8000-{n:D12}");
 
-    private static Guid DadoCandidatoId(string codigo) =>
+    internal static Guid DadoCandidatoId(string codigo) =>
         DadoCandidatoSeed.Itens.Single(item => item.Codigo == codigo).Id;
 
     private static readonly Guid FormaDeConclusao = DadoCandidatoId(OrigemEscolar.DadoFormaDeConclusao);
@@ -44,7 +44,7 @@ public static class DadoValorDominioSeed
     private const string PrefiroNaoInformar = "PREFIRO_NAO_INFORMAR";
 
     /// <summary>
-    /// As linhas do seed (6 COR_RACA + 3 SEXO + 2 SEXO_CIVIL + 6 IDENTIDADE_GENERO + 6 ORIENTACAO_SEXUAL + 3 NACIONALIDADE + 12 PARENTESCO_MEMBRO_FAMILIA + 6 ESTADO_CIVIL
+    /// As linhas do seed (6 COR_RACA + 3 SEXO + 2 SEXO_CIVIL + 6 IDENTIDADE_GENERO + 6 ORIENTACAO_SEXUAL + 3 NACIONALIDADE + 23 PARENTESCO_MEMBRO_FAMILIA + 6 ESTADO_CIVIL
     /// + 11 CATEGORIA_RENDA_MEMBRO_FAMILIA + 12 RG_ORGAO_EMISSOR + 7 TIPO_ENDERECO + 5 FORMA_CONCLUSAO_EM + 12 ONDE_CURSOU_EM).
     /// </summary>
     public static IReadOnlyList<DadoValorDominioSeedItem> Itens { get; } =
@@ -90,17 +90,33 @@ public static class DadoValorDominioSeed
         // o inclui identifica.
         new(SeedId(13), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), CandidatoComoMembro.ProprioCandidato, "O próprio candidato", 0, true),
         new(SeedId(14), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "CONJUGE_OU_COMPANHEIRO", "Cônjuge ou companheiro(a)", 1, true),
-        new(SeedId(15), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "FILHO_OU_ENTEADO", "Filho(a) ou enteado(a)", 2, true),
-        new(SeedId(16), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "PAI_OU_MAE", "Pai ou mãe", 3, true),
+        new(SeedId(16), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "PAI_OU_MAE", "Pai ou mãe", 2, true),
+        new(SeedId(147), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "FILHO", "Filho(a)", 3, true),
         new(SeedId(17), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "PADRASTO_OU_MADRASTA", "Padrasto ou madrasta", 4, true),
-        new(SeedId(18), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "IRMAO", "Irmão ou irmã", 5, true),
-        new(SeedId(19), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "AVO", "Avô ou avó", 6, true),
-        new(SeedId(20), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "NETO", "Neto(a)", 7, true),
-        new(SeedId(21), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "SOGRO", "Sogro ou sogra", 8, true),
-        new(SeedId(22), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "GENRO_OU_NORA", "Genro ou nora", 9, true),
-        new(SeedId(23), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "OUTRO_PARENTE", "Outro parente", 10, true),
-        new(SeedId(24), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "NAO_PARENTE", "Sem parentesco", 11, true,
-            "Pessoa sem parentesco com o candidato que integra o grupo familiar."),
+        new(SeedId(148), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "ENTEADO", "Enteado(a)", 5, true,
+            "Filho ou filha do cônjuge ou companheiro(a) da pessoa candidata."),
+        new(SeedId(21), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "SOGRO", "Sogro ou sogra", 6, true),
+        new(SeedId(22), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "GENRO_OU_NORA", "Genro ou nora", 7, true),
+        new(SeedId(18), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "IRMAO", "Irmão ou irmã", 8, true),
+        new(SeedId(19), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "AVO", "Avô ou avó", 9, true),
+        new(SeedId(20), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "NETO", "Neto(a)", 10, true),
+        new(SeedId(157), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "CUNHADO", "Cunhado(a)", 11, true),
+        new(SeedId(152), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "BISNETO", "Bisneto(a)", 12, true),
+        new(SeedId(154), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "TIO", "Tio(a)", 13, true),
+        new(SeedId(155), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "SOBRINHO", "Sobrinho(a)", 14, true),
+        new(SeedId(156), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "PRIMO", "Primo(a)", 15, true),
+        new(SeedId(23), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "OUTRO_PARENTE", "Outro parente", 16, true),
+        new(SeedId(149), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "MENOR_SOB_GUARDA", "Menor sob guarda", 17, true,
+            "Pessoa com menos de 18 anos que está sob a sua guarda ou a de alguém da família, por decisão judicial."),
+        new(SeedId(150), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "MENOR_SOB_TUTELA", "Menor sob tutela", 18, true,
+            "Pessoa com menos de 18 anos sob a tutela da pessoa candidata ou de alguém da família, por decisão judicial."),
+        new(SeedId(153), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "PESSOA_SOB_CURATELA", "Pessoa sob curatela", 19, true,
+            "Pessoa maior de idade sob a curatela da pessoa candidata ou de alguém da família, por decisão judicial."),
+        new(SeedId(151), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "RESPONSAVEL_LEGAL", "Responsável legal (guardião(ã), tutor(a) ou curador(a))", 20, true,
+            "Pessoa que tem a guarda, a tutela ou a curatela da pessoa candidata, por decisão judicial."),
+        new(SeedId(24), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "NAO_PARENTE", "Sem parentesco (agregado ou convivente)", 21, true,
+            "Pessoa sem parentesco com a pessoa candidata que integra o grupo familiar, como agregado ou convivente."),
+        new(SeedId(15), DadoCandidatoId(CandidatoComoMembro.DadoParentesco), "FILHO_OU_ENTEADO", "Filho(a) ou enteado(a)", 22, false),
 
         new(SeedId(91), DadoCandidatoId("CATEGORIA_RENDA_MEMBRO_FAMILIA"), "ASSALARIADO", "Assalariado", 0, true),
         new(SeedId(92), DadoCandidatoId("CATEGORIA_RENDA_MEMBRO_FAMILIA"), "ATIVIDADE_RURAL", "Atividade rural", 1, true),

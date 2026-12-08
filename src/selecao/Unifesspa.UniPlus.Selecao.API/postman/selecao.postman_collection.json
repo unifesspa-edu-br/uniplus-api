@@ -5193,7 +5193,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"itens\": [],\n  \"grupos\": [\n    {\n      \"codigo\": \"COMPOSICAO_FAMILIAR\",\n      \"ordem\": 0,\n      \"rotulo\": \"Composição familiar\",\n      \"paginaCodigo\": \"DADOS\",\n      \"minimo\": 1,\n      \"maximo\": 10,\n      \"obrigatoriedade\": \"SEMPRE\",\n      \"subitens\": [\n        {\n          \"dadoCodigo\": \"DATA_NASCIMENTO_MEMBRO_FAMILIA\",\n          \"ordem\": 0,\n          \"rotulo\": \"Data de nascimento\",\n          \"tipoDeCampo\": \"DATA\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        },\n        {\n          \"dadoCodigo\": \"SEM_RENDA_MEMBRO_FAMILIA\",\n          \"ordem\": 1,\n          \"rotulo\": \"Sem renda\",\n          \"tipoDeCampo\": \"SIM_OU_NAO\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        },\n        {\n          \"dadoCodigo\": \"SOB_GUARDA_MEMBRO_FAMILIA\",\n          \"ordem\": 2,\n          \"rotulo\": \"Sob guarda\",\n          \"tipoDeCampo\": \"SIM_OU_NAO\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        }\n      ]\n    }\n  ]\n}",
+              "raw": "{\n  \"itens\": [],\n  \"grupos\": [\n    {\n      \"codigo\": \"COMPOSICAO_FAMILIAR\",\n      \"ordem\": 0,\n      \"rotulo\": \"Composição familiar\",\n      \"paginaCodigo\": \"DADOS\",\n      \"minimo\": 1,\n      \"maximo\": 10,\n      \"obrigatoriedade\": \"SEMPRE\",\n      \"subitens\": [\n        {\n          \"dadoCodigo\": \"DATA_NASCIMENTO_MEMBRO_FAMILIA\",\n          \"ordem\": 0,\n          \"rotulo\": \"Data de nascimento\",\n          \"tipoDeCampo\": \"DATA\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        },\n        {\n          \"dadoCodigo\": \"SEM_RENDA_MEMBRO_FAMILIA\",\n          \"ordem\": 1,\n          \"rotulo\": \"Sem renda\",\n          \"tipoDeCampo\": \"SIM_OU_NAO\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        },\n        {\n          \"dadoCodigo\": \"PARENTESCO_MEMBRO_FAMILIA\",\n          \"ordem\": 2,\n          \"rotulo\": \"Vínculo com você\",\n          \"tipoDeCampo\": \"ESCOLHA_UNICA\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        }\n      ]\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5811,7 +5811,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"itens\": [],\n  \"grupos\": [\n    {\n      \"codigo\": \"COMPOSICAO_FAMILIAR\",\n      \"ordem\": 0,\n      \"rotulo\": \"Composição familiar\",\n      \"paginaCodigo\": \"DADOS\",\n      \"minimo\": 1,\n      \"maximo\": 10,\n      \"obrigatoriedade\": \"SEMPRE\",\n      \"subitens\": [\n        {\n          \"dadoCodigo\": \"DATA_NASCIMENTO_MEMBRO_FAMILIA\",\n          \"ordem\": 0,\n          \"rotulo\": \"Data de nascimento\",\n          \"tipoDeCampo\": \"DATA\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        },\n        {\n          \"dadoCodigo\": \"SEM_RENDA_MEMBRO_FAMILIA\",\n          \"ordem\": 1,\n          \"rotulo\": \"Sem renda\",\n          \"tipoDeCampo\": \"SIM_OU_NAO\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        },\n        {\n          \"dadoCodigo\": \"SOB_GUARDA_MEMBRO_FAMILIA\",\n          \"ordem\": 2,\n          \"rotulo\": \"Sob guarda\",\n          \"tipoDeCampo\": \"SIM_OU_NAO\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        }\n      ]\n    }\n  ]\n}",
+              "raw": "{\n  \"itens\": [],\n  \"grupos\": [\n    {\n      \"codigo\": \"COMPOSICAO_FAMILIAR\",\n      \"ordem\": 0,\n      \"rotulo\": \"Composição familiar\",\n      \"paginaCodigo\": \"DADOS\",\n      \"minimo\": 1,\n      \"maximo\": 10,\n      \"obrigatoriedade\": \"SEMPRE\",\n      \"subitens\": [\n        {\n          \"dadoCodigo\": \"DATA_NASCIMENTO_MEMBRO_FAMILIA\",\n          \"ordem\": 0,\n          \"rotulo\": \"Data de nascimento\",\n          \"tipoDeCampo\": \"DATA\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        },\n        {\n          \"dadoCodigo\": \"SEM_RENDA_MEMBRO_FAMILIA\",\n          \"ordem\": 1,\n          \"rotulo\": \"Sem renda\",\n          \"tipoDeCampo\": \"SIM_OU_NAO\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        },\n        {\n          \"dadoCodigo\": \"PARENTESCO_MEMBRO_FAMILIA\",\n          \"ordem\": 2,\n          \"rotulo\": \"Vínculo com você\",\n          \"tipoDeCampo\": \"ESCOLHA_UNICA\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        }\n      ]\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5824,7 +5824,7 @@
           }
         },
         {
-          "name": "Padrão 3 — Guarda condicional (SOB_GUARDA_MEMBRO_FAMILIA): PUT",
+          "name": "Padrão 3 — Guarda condicional (PARENTESCO_MEMBRO_FAMILIA): PUT",
           "request": {
             "method": "PUT",
             "header": [
@@ -5864,7 +5864,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "[\n  {\n    \"forma\": \"DOCUMENTO\",\n    \"documento\": {\n      \"tipoDocumento\": {\n        \"id\": \"{{tipo_documento_id}}\"\n      },\n      \"momento\": {\n        \"faseId\": \"{{regras_fase_id_p3}}\",\n        \"formularioCodigo\": \"INSCRICAO\"\n      },\n      \"aplicabilidade\": {\n        \"tipo\": \"CONDICIONAL\",\n        \"condicoes\": [\n          {\n            \"clausula\": 0,\n            \"dado\": \"SOB_GUARDA_MEMBRO_FAMILIA\",\n            \"operador\": \"IGUAL\",\n            \"valor\": \"true\"\n          }\n        ]\n      },\n      \"indeferimento\": {\n        \"obrigatorio\": true,\n        \"consequenciaDoDescumprimento\": \"ELIMINA_DO_PROCESSO\",\n        \"basesLegais\": [\n          {\n            \"referencia\": \"Lei 12.711/2012, art. 3º\",\n            \"abrangencia\": \"INTERNA_EDITAL\",\n            \"observacao\": \"Documento judicial de guarda\",\n            \"situacao\": \"RESOLVIDO\"\n          }\n        ]\n      },\n      \"requisitos\": {\n        \"formatosPermitidos\": \"QUALQUER\",\n        \"tamanhoMaximoBytes\": null,\n        \"prazoDeEmissao\": null,\n        \"validade\": null\n      }\n    },\n    \"cardinalidade\": {\n      \"quantidadeMinima\": null,\n      \"distincao\": null\n    },\n    \"indeferimento\": {\n      \"consequenciaDoDescumprimento\": null,\n      \"basesLegais\": null\n    },\n    \"itens\": null,\n    \"grupoDoFormularioParaRepeticao\": \"COMPOSICAO_FAMILIAR\"\n  }\n]",
+              "raw": "[\n  {\n    \"forma\": \"DOCUMENTO\",\n    \"documento\": {\n      \"tipoDocumento\": {\n        \"id\": \"{{tipo_documento_id}}\"\n      },\n      \"momento\": {\n        \"faseId\": \"{{regras_fase_id_p3}}\",\n        \"formularioCodigo\": \"INSCRICAO\"\n      },\n      \"aplicabilidade\": {\n        \"tipo\": \"CONDICIONAL\",\n        \"condicoes\": [\n          {\n            \"clausula\": 0,\n            \"dado\": \"PARENTESCO_MEMBRO_FAMILIA\",\n            \"operador\": \"IGUAL\",\n            \"valor\": \"MENOR_SOB_GUARDA\"\n          }\n        ]\n      },\n      \"indeferimento\": {\n        \"obrigatorio\": true,\n        \"consequenciaDoDescumprimento\": \"ELIMINA_DO_PROCESSO\",\n        \"basesLegais\": [\n          {\n            \"referencia\": \"Lei 12.711/2012, art. 3º\",\n            \"abrangencia\": \"INTERNA_EDITAL\",\n            \"observacao\": \"Documento judicial de guarda\",\n            \"situacao\": \"RESOLVIDO\"\n          }\n        ]\n      },\n      \"requisitos\": {\n        \"formatosPermitidos\": \"QUALQUER\",\n        \"tamanhoMaximoBytes\": null,\n        \"prazoDeEmissao\": null,\n        \"validade\": null\n      }\n    },\n    \"cardinalidade\": {\n      \"quantidadeMinima\": null,\n      \"distincao\": null\n    },\n    \"indeferimento\": {\n      \"consequenciaDoDescumprimento\": null,\n      \"basesLegais\": null\n    },\n    \"itens\": null,\n    \"grupoDoFormularioParaRepeticao\": \"COMPOSICAO_FAMILIAR\"\n  }\n]",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5879,7 +5879,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"204 No Content — Guarda condicional (SOB_GUARDA_MEMBRO_FAMILIA): PUT\", () => {",
+                  "pm.test(\"204 No Content — Guarda condicional (PARENTESCO_MEMBRO_FAMILIA): PUT\", () => {",
                   "  pm.response.to.have.status(204);",
                   "});"
                 ]
@@ -5926,7 +5926,7 @@
                   "  const regraDeDocumento = pm.response.json().regrasDeComprovacao[0];",
                   "  pm.expect(regraDeDocumento.forma.codigo).to.eql('DOCUMENTO');",
                   "  pm.expect(regraDeDocumento.grupoDoFormularioParaRepeticao).to.eql('COMPOSICAO_FAMILIAR');",
-                  "  pm.expect(regraDeDocumento.documento.aplicabilidade.condicoes[0].dado).to.eql('SOB_GUARDA_MEMBRO_FAMILIA');",
+                  "  pm.expect(regraDeDocumento.documento.aplicabilidade.condicoes[0].dado).to.eql('PARENTESCO_MEMBRO_FAMILIA');",
                   "});"
                 ]
               }
@@ -6422,7 +6422,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"itens\": [],\n  \"grupos\": [\n    {\n      \"codigo\": \"COMPOSICAO_FAMILIAR\",\n      \"ordem\": 0,\n      \"rotulo\": \"Composição familiar\",\n      \"paginaCodigo\": \"DADOS\",\n      \"minimo\": 1,\n      \"maximo\": 10,\n      \"obrigatoriedade\": \"SEMPRE\",\n      \"subitens\": [\n        {\n          \"dadoCodigo\": \"DATA_NASCIMENTO_MEMBRO_FAMILIA\",\n          \"ordem\": 0,\n          \"rotulo\": \"Data de nascimento\",\n          \"tipoDeCampo\": \"DATA\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        },\n        {\n          \"dadoCodigo\": \"SEM_RENDA_MEMBRO_FAMILIA\",\n          \"ordem\": 1,\n          \"rotulo\": \"Sem renda\",\n          \"tipoDeCampo\": \"SIM_OU_NAO\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        },\n        {\n          \"dadoCodigo\": \"SOB_GUARDA_MEMBRO_FAMILIA\",\n          \"ordem\": 2,\n          \"rotulo\": \"Sob guarda\",\n          \"tipoDeCampo\": \"SIM_OU_NAO\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        }\n      ]\n    }\n  ]\n}",
+              "raw": "{\n  \"itens\": [],\n  \"grupos\": [\n    {\n      \"codigo\": \"COMPOSICAO_FAMILIAR\",\n      \"ordem\": 0,\n      \"rotulo\": \"Composição familiar\",\n      \"paginaCodigo\": \"DADOS\",\n      \"minimo\": 1,\n      \"maximo\": 10,\n      \"obrigatoriedade\": \"SEMPRE\",\n      \"subitens\": [\n        {\n          \"dadoCodigo\": \"DATA_NASCIMENTO_MEMBRO_FAMILIA\",\n          \"ordem\": 0,\n          \"rotulo\": \"Data de nascimento\",\n          \"tipoDeCampo\": \"DATA\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        },\n        {\n          \"dadoCodigo\": \"SEM_RENDA_MEMBRO_FAMILIA\",\n          \"ordem\": 1,\n          \"rotulo\": \"Sem renda\",\n          \"tipoDeCampo\": \"SIM_OU_NAO\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        },\n        {\n          \"dadoCodigo\": \"PARENTESCO_MEMBRO_FAMILIA\",\n          \"ordem\": 2,\n          \"rotulo\": \"Vínculo com você\",\n          \"tipoDeCampo\": \"ESCOLHA_UNICA\",\n          \"obrigatoriedade\": \"SEMPRE\"\n        }\n      ]\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"

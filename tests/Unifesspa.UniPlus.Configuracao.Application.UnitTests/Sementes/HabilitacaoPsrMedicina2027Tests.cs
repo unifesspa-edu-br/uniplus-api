@@ -30,7 +30,7 @@ public sealed class HabilitacaoPsrMedicina2027Tests
         ItemDoModelo campo = grupo.Subitens.Single(static i => i.DadoCodigo == "PARENTESCO_MEMBRO_FAMILIA");
 
         campo.Apresentacao.Rotulo.Should().Be("Vínculo com você");
-        campo.Ordem.Should().Be(1);
+        campo.Ordem.Should().Be(2);
         campo.Apresentacao.TipoDeCampo.Should().Be(TipoDeCampo.EscolhaUnica);
         campo.Apresentacao.Ajuda.Should().BeNull();
         campo.Regras.Obrigatoriedade.Should().Be(Obrigatoriedade.Sempre);
