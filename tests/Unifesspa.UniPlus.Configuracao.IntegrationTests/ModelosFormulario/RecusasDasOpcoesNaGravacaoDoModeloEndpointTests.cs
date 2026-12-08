@@ -28,11 +28,10 @@ public sealed class RecusasDasOpcoesNaGravacaoDoModeloEndpointTests
     {
         IReadOnlyList<(string? Campo, string? Codigo)> recusas = await RecusasAsync(OpcoesComGrupoNuloEGrupoRecusado());
 
-        recusas.Should().HaveCount(2);
-        recusas[0].Campo.Should().EndWith("restricoes[0].entradas[0]");
-        recusas[0].Codigo.Should().Be("uniplus.restricao_valor.opcoes_vazias");
-        recusas[1].Campo.Should().EndWith("restricoes[0].entradas[1].quando[0][0].operador");
-        recusas[1].Codigo.Should().Be("uniplus.condicao_dnf.operador_invalido");
+        recusas.Should().Equal(
+            ("conteudo.itens[0].regras.restricoes[0].entradas[0]", "uniplus.restricao_valor.opcoes_vazias"),
+            ("conteudo.itens[0].regras.restricoes[0].entradas[1].quando[0][0].operador", "uniplus.condicao_dnf.operador_invalido"),
+            ("conteudo.paginas", "uniplus.estrutura_formulario.bloco_exigido_ausente"));
     }
 
     [Fact(DisplayName = "Faixa de data com os dois limites inválidos recusa o mínimo e depois o máximo")]
@@ -43,10 +42,10 @@ public sealed class RecusasDasOpcoesNaGravacaoDoModeloEndpointTests
 
         IReadOnlyList<(string? Campo, string? Codigo)> recusas = await RecusasAsync(faixa);
 
-        recusas.Should().HaveCount(2);
-        recusas[0].Campo.Should().EndWith("restricoes[0].dataMinima");
-        recusas[1].Campo.Should().EndWith("restricoes[0].dataMaxima");
-        recusas.Should().OnlyContain(static recusa => recusa.Codigo == "uniplus.restricao_valor.limite_de_data_invalido");
+        recusas.Should().Equal(
+            ("conteudo.itens[0].regras.restricoes[0].dataMinima", "uniplus.restricao_valor.limite_de_data_invalido"),
+            ("conteudo.itens[0].regras.restricoes[0].dataMaxima", "uniplus.restricao_valor.limite_de_data_invalido"),
+            ("conteudo.paginas", "uniplus.estrutura_formulario.bloco_exigido_ausente"));
     }
 
     private async Task<IReadOnlyList<(string? Campo, string? Codigo)>> RecusasAsync(object restricao)
