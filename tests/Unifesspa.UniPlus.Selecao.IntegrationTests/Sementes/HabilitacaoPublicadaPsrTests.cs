@@ -79,6 +79,7 @@ public sealed partial class AplicarModelosPsrMedicina2027Tests
     private static void DefinirFormulariosNasFases(ProcessoSeletivo processo)
     {
         MoverOFormularioDeInscricaoParaAFaseDeInscricao(processo);
+        processo.DefinirReferenciaTemporalDados(ReferenciaTemporalDados.Criar(ReferenciaTipo.FimInscricao, null, null).Value!);
         processo.DefinirFormularioSemConjuntoBasico(FormulariosDoProcessoDeTeste.Habilitacao,
             processo.CronogramaFases.Single(static f => f.Codigo == "HABILITACAO").Id, obrigatorio: true);
     }
