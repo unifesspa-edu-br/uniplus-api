@@ -55,13 +55,15 @@ public static class FormaDaPagina
         }
     }
 
+    public static bool OrdemTemFormaValida(int? ordem) => ordem is >= 0;
+
     private static IEnumerable<FieldError> RecusasDaOrdem(int? ordem)
     {
         if (ordem is null)
         {
             yield return new("ordem", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe a ordem."));
         }
-        else if (ordem < 0)
+        else if (!OrdemTemFormaValida(ordem))
         {
             yield return new("ordem", new DomainError(EstruturaFormularioErrorCodes.PaginaOrdemInvalida, "A ordem da página não pode ser negativa."));
         }

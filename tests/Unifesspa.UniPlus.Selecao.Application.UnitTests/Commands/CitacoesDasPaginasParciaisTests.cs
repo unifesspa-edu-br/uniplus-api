@@ -33,6 +33,7 @@ public sealed class CitacoesDasPaginasParciaisTests
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("paginas[0].tipo", EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio),
+            ("paginas[1].codigo", EstruturaFormularioErrorCodes.PaginaCodigoDuplicado),
             ("paginas[1].exibicao[0][0].dado", "GrafoFormulario.CitaDadoNaoConhecido"));
     }
 
@@ -62,7 +63,7 @@ public sealed class CitacoesDasPaginasParciaisTests
         PaginaDoFormularioInput? pagina = caso == "nulo" ? null : Secao("DADOS", 0) with { Codigo = caso == "ausente" ? null! : "pagina ruim", Apresentacao = Secao("DADOS", 0).Apresentacao! with { Titulo = "" } };
         Result resultado = await DefinirAsync(processo, [pagina!], null);
         (string?, string)[] esperadas = caso == "nulo" ? new (string?, string)[] { ("obrigatorio", CodigosDeValidacao.Obrigatorio), ("paginas[0]", EstruturaFormularioErrorCodes.PaginaCodigoInvalido) }
-            : new (string?, string)[] { ("obrigatorio", CodigosDeValidacao.Obrigatorio), ("paginas[0].codigo", EstruturaFormularioErrorCodes.PaginaCodigoInvalido), ("paginas[0].apresentacao.titulo", EstruturaFormularioErrorCodes.PaginaTituloInvalido) };
+            : new (string?, string)[] { ("obrigatorio", CodigosDeValidacao.Obrigatorio), ("paginas[0].codigo", EstruturaFormularioErrorCodes.PaginaCodigoInvalido), ("paginas[0].apresentacao.titulo", EstruturaFormularioErrorCodes.PaginaTituloInvalido), ("paginas", EstruturaFormularioErrorCodes.BlocoExigidoAusente) };
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(esperadas);
     }
 

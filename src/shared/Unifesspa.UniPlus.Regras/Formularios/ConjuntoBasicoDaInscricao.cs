@@ -226,8 +226,8 @@ public static class ConjuntoBasicoDaInscricao
 
     private static IReadOnlyList<PaginaDoFormularioInput> PaginasComASecao(IReadOnlyList<PaginaDoFormularioInput> enviadas, PaginaDoFormularioInput doConjunto)
     {
-        bool colide = enviadas.Any(e => e is not null && e.Ordem <= doConjunto.Ordem);
-        return [.. enviadas.Select(e => colide && e is not null ? e with { Ordem = e.Ordem + 1 } : e!), doConjunto];
+        bool colide = enviadas.Any(e => e is not null && FormaDaPagina.OrdemTemFormaValida(e.Ordem) && e.Ordem <= doConjunto.Ordem);
+        return [.. enviadas.Select(e => colide && e is not null && FormaDaPagina.OrdemTemFormaValida(e.Ordem) ? e with { Ordem = e.Ordem + 1 } : e!), doConjunto];
     }
 
     private static bool EhDaSecao(string? paginaCodigo) => string.Equals(paginaCodigo, CodigoDaSecao, StringComparison.Ordinal);

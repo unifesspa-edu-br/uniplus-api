@@ -47,7 +47,7 @@ public sealed class DefinirFormularioCamposObrigatoriosTests
             processo, new Pedido(Obrigatorio: null, paginas, Titulo: new string('a', 301), Consequencia: "XPTO"));
 
         result.Errors.Select(static e => e.Field).Should().Equal(
-            "obrigatorio", "paginas[0].apresentacao.titulo", "consequenciaDaFaltaDeEnvio", "titulo");
+            "obrigatorio", "paginas[0].apresentacao.titulo", "consequenciaDaFaltaDeEnvio", "titulo", "paginas");
     }
 
     [Fact(DisplayName = "Lista de páginas ausente é recusada no campo com o código de campo obrigatório e nada é gravado")]

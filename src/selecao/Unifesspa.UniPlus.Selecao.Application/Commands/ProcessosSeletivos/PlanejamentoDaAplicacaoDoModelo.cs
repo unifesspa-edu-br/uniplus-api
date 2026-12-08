@@ -52,7 +52,7 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
         ColetaEnviada enviada = new([.. formulario.Itens.Entradas.Select(i => ConversorDaColetaEnviada.ParaEnviado(i, null))],
             [.. formulario.Grupos.Entradas.Select(ConversorDaColetaEnviada.ParaEnviado)],
             EscritaDasPaginasDoFormulario.Posicoes(formulario.EntradasDasPaginas, formulario.Paginas.PorPosicao));
-        RecusasDaCopiaDoModelo conferencia = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), plano.Copia, enviada, recusados, formulario.Paginas.PorPosicao);
+        RecusasDaCopiaDoModelo conferencia = ConferenciaDasCitacoesDaCopiaDoModelo.Conferir(processo.Declaracao(), plano.Copia, enviada, recusados, formulario.Paginas.ComoEnviadas);
         Result vinculo = ConferirVinculoNovo(contexto, formulario, copia);
         FieldError[] recusas = [.. RecusasDaCopia(plano, formulario, termos, aplicacao, conferencia), .. vinculo.Errors.Select(static e => PosicaoNoModelo.NoModelo(e))];
         return recusas.Length == 0 ? Result<PlanoDaAplicacaoDoModelo>.Success(plano) : Recusar(recusas);

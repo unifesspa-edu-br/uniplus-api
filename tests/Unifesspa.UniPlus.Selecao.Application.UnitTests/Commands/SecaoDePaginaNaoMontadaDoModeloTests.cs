@@ -25,8 +25,8 @@ public sealed class SecaoDePaginaNaoMontadaDoModeloTests
         modelo = modelo with { Conteudo = modelo.Conteudo with { Paginas = [pagina] } };
         Result<AplicacaoDeModeloDto> resultado = await cenario.AplicarAsync(PapelDoFormularioDeTeste.Habilitacao, modelo);
         (string?, string)[] esperadas = desconhecido
-            ? [("modelo.paginas[0].codigo", EstruturaFormularioErrorCodes.PaginaCodigoInvalido), ("modelo.paginas[0].apresentacao.titulo", EstruturaFormularioErrorCodes.PaginaTituloInvalido)]
-            : [("modelo.paginas[0].apresentacao.titulo", EstruturaFormularioErrorCodes.PaginaTituloInvalido), ("modelo.itens[0].paginaCodigo", EstruturaFormularioErrorCodes.ItemForaDeSecao)];
+            ? [("modelo.paginas[0].codigo", EstruturaFormularioErrorCodes.PaginaCodigoInvalido), ("modelo.paginas[0].apresentacao.titulo", EstruturaFormularioErrorCodes.PaginaTituloInvalido), ("modelo.paginas", EstruturaFormularioErrorCodes.BlocoExigidoAusente)]
+            : [("modelo.paginas[0].apresentacao.titulo", EstruturaFormularioErrorCodes.PaginaTituloInvalido), ("modelo.paginas", EstruturaFormularioErrorCodes.BlocoExigidoAusente), ("modelo.itens[0].paginaCodigo", EstruturaFormularioErrorCodes.ItemForaDeSecao)];
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(esperadas);
     }
 }

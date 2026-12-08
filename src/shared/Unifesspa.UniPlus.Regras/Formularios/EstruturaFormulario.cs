@@ -75,78 +75,77 @@ public static class EstruturaFormulario
     {
         ArgumentNullException.ThrowIfNull(paginas);
 
-        return [.. ValidarCadaPagina(declaracao, paginas), .. ConferirBlocosDoFormulario(paginas, BlocosAdmitidos(declaracao))];
+        return ValidarPaginasLidas(declaracao, [.. paginas.Select(static p => p is null ? new PaginaLidaNaEstrutura(null, null, null, null) : new PaginaLidaNaEstrutura(p.Codigo, p.Ordem, p.Tipo, p.Bloco))]);
     }
 
-    /// <summary>Confere o conjunto somente quando todas as páginas foram lidas.</summary>
-    public static IReadOnlyList<FieldError> ValidarPaginasLidas(DeclaracaoDoFormulario declaracao, IReadOnlyList<PaginaEstrutura?> paginas)
+    /// <summary>Confere os atributos conhecidos de todas as páginas enviadas.</summary>
+    public static IReadOnlyList<FieldError> ValidarPaginasLidas(DeclaracaoDoFormulario declaracao, IReadOnlyList<PaginaLidaNaEstrutura> paginas)
     {
         ArgumentNullException.ThrowIfNull(paginas);
-        return paginas.Any(static pagina => pagina is null)
-            ? ValidarCadaPagina(declaracao, paginas)
-            : ValidarPaginas(declaracao, [.. paginas.OfType<PaginaEstrutura>()]);
-    }
-
-    /// <summary>
-    /// Confere cada página contra as outras: código e ordem únicos, seção sem bloco, bloco admitido e não
-    /// repetido. A lista vem na posição do pedido; a posição nula é a página recusada, que não entra na
-    /// comparação e não desloca a posição das demais. Não confere o conjunto (blocos exigidos, revisão e
-    /// aceite no fim), que só se conclui com todas as páginas.
-    /// </summary>
-    public static IReadOnlyList<FieldError> ValidarCadaPagina(DeclaracaoDoFormulario declaracao, IReadOnlyList<PaginaEstrutura?> paginas)
-    {
-        ArgumentNullException.ThrowIfNull(paginas);
-
         IReadOnlySet<BlocoSistema> admitidos = BlocosAdmitidos(declaracao);
-        return [.. paginas.SelectMany((pagina, i) => pagina is null ? [] : ConferirPagina(paginas, i, pagina, admitidos))];
+        return [.. ValidarCadaPagina(declaracao, paginas), .. FaltaDoBloco(paginas, admitidos), .. RevisaoForaDoFim(paginas, admitidos)];
+    }
+
+    /// <summary>Confere cada página contra as anteriores, preservando as posições enviadas.</summary>
+    public static IReadOnlyList<FieldError> ValidarCadaPagina(DeclaracaoDoFormulario declaracao, IReadOnlyList<PaginaLidaNaEstrutura> paginas)
+    {
+        ArgumentNullException.ThrowIfNull(paginas);
+        IReadOnlySet<BlocoSistema> admitidos = BlocosAdmitidos(declaracao);
+        return [.. paginas.SelectMany((pagina, i) => ConferirPagina(paginas, i, pagina, admitidos))];
     }
 
     private static IEnumerable<FieldError> ConferirPagina(
-        IReadOnlyList<PaginaEstrutura?> paginas, int posicao, PaginaEstrutura pagina, IReadOnlySet<BlocoSistema> admitidos)
+        IReadOnlyList<PaginaLidaNaEstrutura> paginas, int posicao, PaginaLidaNaEstrutura pagina, IReadOnlySet<BlocoSistema> admitidos)
     {
         string campo = $"{CaminhoDasPaginas}[{posicao}]";
-        PaginaEstrutura[] anteriores = [.. paginas.Take(posicao).OfType<PaginaEstrutura>()];
+        PaginaLidaNaEstrutura[] anteriores = [.. paginas.Take(posicao)];
         FieldError?[] recusas =
         [
-            anteriores.Any(a => string.Equals(a.Codigo, pagina.Codigo, StringComparison.Ordinal))
-                ? Recusa($"{campo}.codigo", EstruturaFormularioErrorCodes.PaginaCodigoDuplicado, "Existe outra página com o mesmo código no formulário.")
-                : null,
-            anteriores.Any(a => a.Ordem == pagina.Ordem)
-                ? Recusa($"{campo}.ordem", EstruturaFormularioErrorCodes.PaginaOrdemDuplicada, "Duas páginas do formulário têm a mesma ordem.")
-                : null,
+            pagina.Codigo is not null && anteriores.Any(a => string.Equals(a.Codigo, pagina.Codigo, StringComparison.Ordinal))
+                ? Recusa($"{campo}.codigo", EstruturaFormularioErrorCodes.PaginaCodigoDuplicado, "Existe outra página com o mesmo código no formulário.") : null,
+            pagina.Ordem is not null && anteriores.Any(a => a.Ordem == pagina.Ordem)
+                ? Recusa($"{campo}.ordem", EstruturaFormularioErrorCodes.PaginaOrdemDuplicada, "Duas páginas do formulário têm a mesma ordem.") : null,
             RecusaDoBloco(pagina, $"{campo}.bloco", anteriores, admitidos),
         ];
         return recusas.OfType<FieldError>();
     }
 
     private static FieldError? RecusaDoBloco(
-        PaginaEstrutura pagina, string campo, IEnumerable<PaginaEstrutura> anteriores, IReadOnlySet<BlocoSistema> admitidos) =>
+        PaginaLidaNaEstrutura pagina, string campo, IEnumerable<PaginaLidaNaEstrutura> anteriores, IReadOnlySet<BlocoSistema> admitidos) =>
         (pagina.Tipo, pagina.Bloco) switch
         {
             (TipoPaginaFormulario.Secao, not null) =>
                 Recusa(campo, EstruturaFormularioErrorCodes.SecaoComBloco, "Uma seção não declara bloco de sistema."),
             (TipoPaginaFormulario.Bloco, { } bloco) when admitidos.Contains(bloco) =>
                 anteriores.Any(a => a.Tipo == TipoPaginaFormulario.Bloco && a.Bloco == bloco)
-                    ? Recusa(campo, EstruturaFormularioErrorCodes.BlocoRepetido, "O bloco aparece mais de uma vez no formulário.")
-                    : null,
+                    ? Recusa(campo, EstruturaFormularioErrorCodes.BlocoRepetido, "O bloco aparece mais de uma vez no formulário.") : null,
             (TipoPaginaFormulario.Bloco, _) =>
                 Recusa(campo, EstruturaFormularioErrorCodes.BlocoNaoAdmitido, "O bloco não é admitido pelo formulário."),
             _ => null,
         };
 
-    private static IEnumerable<FieldError> ConferirBlocosDoFormulario(IReadOnlyList<PaginaEstrutura> paginas, IReadOnlySet<BlocoSistema> admitidos)
+    private static IEnumerable<FieldError> FaltaDoBloco(IReadOnlyList<PaginaLidaNaEstrutura> paginas, IReadOnlySet<BlocoSistema> admitidos)
     {
-        HashSet<BlocoSistema> blocos = [.. paginas.Where(static e => e.Tipo == TipoPaginaFormulario.Bloco).Select(static e => e.Bloco).OfType<BlocoSistema>().Where(admitidos.Contains)];
+        if (paginas.Any(static p => p.Tipo is null)) yield break;
+        HashSet<BlocoSistema> blocos = BlocosConhecidos(paginas, admitidos);
         foreach (BlocoSistema exigido in BlocosExigidos().Where(b => !blocos.Contains(b)).Order())
         {
             yield return Recusa(CaminhoDasPaginas, EstruturaFormularioErrorCodes.BlocoExigidoAusente, $"O formulário precisa do bloco {exigido.Codigo()}.");
         }
+    }
 
-        if (blocos.Contains(BlocoSistema.RevisaoEAceite) && paginas.MaxBy(static e => e.Ordem)?.Bloco != BlocoSistema.RevisaoEAceite)
+    private static IEnumerable<FieldError> RevisaoForaDoFim(IReadOnlyList<PaginaLidaNaEstrutura> paginas, IReadOnlySet<BlocoSistema> admitidos)
+    {
+        if (!BlocosConhecidos(paginas, admitidos).Contains(BlocoSistema.RevisaoEAceite)) yield break;
+        if (paginas.Any(static p => p.Tipo == TipoPaginaFormulario.Bloco && p.Bloco == BlocoSistema.RevisaoEAceite && p.Ordem is null)) yield break;
+        if (paginas.Where(static p => p.Ordem is not null).MaxBy(static p => p.Ordem)?.Bloco != BlocoSistema.RevisaoEAceite)
         {
             yield return Recusa(CaminhoDasPaginas, EstruturaFormularioErrorCodes.RevisaoEAceiteForaDoFim, "A revisão e aceite é sempre a última página do formulário.");
         }
     }
+
+    private static HashSet<BlocoSistema> BlocosConhecidos(IReadOnlyList<PaginaLidaNaEstrutura> paginas, IReadOnlySet<BlocoSistema> admitidos) =>
+        [.. paginas.Where(static p => p.Tipo == TipoPaginaFormulario.Bloco).Select(static p => p.Bloco).OfType<BlocoSistema>().Where(admitidos.Contains)];
 
     private static FieldError Recusa(string campo, string codigo, string mensagem) => new(campo, new DomainError(codigo, mensagem));
 
