@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -66,7 +67,7 @@ public static class ListarProtecaoDoCatalogoQueryHandler
             return true;
         }
 
-        bool valida = SituacoesDaAprovacao.TryAnalisar(token, out SituacaoDaAprovacao analisada) && analisada != SituacaoDaAprovacao.Aprovada;
+        bool valida = CatalogoDe<SituacaoDaAprovacao>.TentarObter(token, out SituacaoDaAprovacao analisada) && analisada != SituacaoDaAprovacao.Aprovada;
         situacao = valida ? analisada : null;
 
         return valida;
@@ -100,5 +101,5 @@ public static class ListarProtecaoDoCatalogoQueryHandler
     }
 
     private static bool NaSituacao(ItemDaProtecaoDoCatalogoDto item, SituacaoDaAprovacao? situacao) =>
-        situacao is null || item.Aprovacao.Situacao == SituacoesDaAprovacao.ParaTokenCanonico(situacao.Value);
+        situacao is null || item.Aprovacao.Situacao.Codigo == situacao.Value.Codigo();
 }

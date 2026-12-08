@@ -18,7 +18,7 @@ internal static class ProtecaoDoCatalogoMapping
     {
         ArgumentNullException.ThrowIfNull(aprovacao);
         return new AprovacaoDaProtecaoDto(
-            SituacoesDaAprovacao.ParaTokenCanonico(aprovacao.Situacao),
+            CodigoComRotulo<SituacaoDaAprovacao>.De(aprovacao.Situacao),
             aprovacao.Ciclo.Numero,
             aprovacao.SolicitadaEm,
             aprovacao.DecididaEm,

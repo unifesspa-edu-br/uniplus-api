@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.UnitTests.Queries;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -33,10 +35,23 @@ public sealed class ListarProtecaoDoCatalogoQueryHandlerTests
     {
         Result<IReadOnlyList<ItemDaProtecaoDoCatalogoDto>> resultado = await ListarAsync(null, PermissaoConfiguracao.ProtecaoDoCatalogoAprovar);
 
-        resultado.Value!.Select(static i => (i.Tipo, i.Codigo, i.Aprovacao.Situacao)).Should().Equal(
+        resultado.Value!.Select(static i => (i.Tipo, i.Codigo, i.Aprovacao.Situacao.Codigo)).Should().Equal(
             ("TIPO_DOCUMENTO", "LAUDO_MEDICO_COMPLEMENTAR", "SOLICITADA"),
             ("TIPO_DOCUMENTO", "COMPROVANTE_RESIDENCIA", "PENDENTE"),
             ("DADO_DO_CANDIDATO", "TEM_RENDA", "PENDENTE"));
+    }
+
+    [Fact(DisplayName = "A fila devolve a situação da aprovação com código e rótulo")]
+    public async Task Fila_DevolveSituacaoComCodigoERotulo()
+    {
+        Result<IReadOnlyList<ItemDaProtecaoDoCatalogoDto>> resultado =
+            await ListarAsync("PENDENTE", PermissaoConfiguracao.ProtecaoDoCatalogoAprovar);
+        JsonElement aprovacao = JsonSerializer.SerializeToElement(resultado.Value![0].Aprovacao, JsonSerializerOptions.Web);
+        JsonElement situacao = aprovacao.GetProperty("situacao");
+
+        situacao.ValueKind.Should().Be(JsonValueKind.Object);
+        situacao.GetProperty("codigo").GetString().Should().Be("PENDENTE");
+        situacao.GetProperty("rotulo").GetString().Should().Be("Pendente");
     }
 
     [Fact(DisplayName = "Quem só mantém os dados não vê os tipos de documento")]
@@ -64,7 +79,7 @@ public sealed class ListarProtecaoDoCatalogoQueryHandlerTests
         devolvido.DevolverProtecao("Corrija o item.", Isabella, Agora);
         _tipos.ListarSemProtecaoAprovadaAsync(Arg.Any<CancellationToken>()).Returns([devolvido, NovoTipo()]);
         Result<IReadOnlyList<ItemDaProtecaoDoCatalogoDto>> resultado = await ListarAsync("DEVOLVIDA", PermissaoConfiguracao.ProtecaoDoCatalogoAprovar);
-        resultado.Value!.Should().ContainSingle().Which.Aprovacao.Situacao.Should().Be("DEVOLVIDA");
+        resultado.Value!.Should().ContainSingle().Which.Aprovacao.Situacao.Codigo.Should().Be("DEVOLVIDA");
     }
 
     [Theory(DisplayName = "A situação aprovada ou desconhecida não é filtro")]

@@ -31,7 +31,7 @@ public sealed class HistoricoDaProtecaoEndpointTests : HistoricoDaProtecaoTestBa
         using HttpClient client = Fixture.Factory.CreateClient();
         Guid id = await DadoDevolvidoECorrigidoAsync(client);
 
-        AprovacaoDoDado(await ObterDadoAsync(client, id)).GetProperty("situacao").GetString().Should().Be("PENDENTE");
+        AprovacaoDoDado(await ObterDadoAsync(client, id)).GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("PENDENTE");
         HttpResponseMessage historico = await Enviar(client, HttpMethod.Get, $"{Dados}/{id}/protecao/atos", Isabella);
         historico.StatusCode.Should().Be(HttpStatusCode.OK);
         historico.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.uniplus.protecao-do-catalogo-ato.v1+json");

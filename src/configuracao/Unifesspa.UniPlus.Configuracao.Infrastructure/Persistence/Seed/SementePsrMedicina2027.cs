@@ -333,7 +333,7 @@ public static class SementePsrMedicina2027
 
     private static (string Coluna, string Valor)[] ColunasDaAprovacao(AprovacaoDaProtecao aprovacao) =>
     [
-        ("protecao_situacao", Texto(SituacoesDaAprovacao.ParaTokenCanonico(aprovacao.Situacao))),
+        ("protecao_situacao", Texto(aprovacao.Situacao.Codigo())),
         ("protecao_ciclo", aprovacao.Ciclo.Numero.ToString(CultureInfo.InvariantCulture)),
         ("protecao_manifestacao_desfavoravel", Logico(aprovacao.ManifestacaoDesfavoravelVigente)),
         ("protecao_manifestacoes_no_ciclo", aprovacao.ManifestacoesNoCiclo.ToString(CultureInfo.InvariantCulture)),

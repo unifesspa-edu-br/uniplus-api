@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Configuratio
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
@@ -10,6 +9,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Converters;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Converters;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
@@ -24,9 +24,6 @@ internal static class AprovacaoDaProtecaoOwnedConfiguration
     private const int SituacaoMaxLength = 20;
     private const int AtorMaxLength = 255;
 
-    private static readonly ValueConverter<SituacaoDaAprovacao, string> SituacaoConverter =
-        new(situacao => SituacoesDaAprovacao.ParaTokenCanonico(situacao), token => SituacoesDaAprovacao.Analisar(token));
-
     public static void Configure<TOwner>(OwnedNavigationBuilder<TOwner, AprovacaoDaProtecao> aprovacao)
         where TOwner : class
     {
@@ -36,7 +33,6 @@ internal static class AprovacaoDaProtecaoOwnedConfiguration
 
         aprovacao.Property(a => a.Situacao)
             .HasColumnName("protecao_situacao")
-            .HasConversion(SituacaoConverter)
             .HasMaxLength(SituacaoMaxLength)
             .IsRequired();
 
@@ -80,7 +76,7 @@ internal static class AprovacaoDaProtecaoOwnedConfiguration
     {
         ArgumentNullException.ThrowIfNull(table);
 
-        string tokens = string.Join(", ", SituacoesDaAprovacao.TokensCanonicos.Select(token => $"'{token}'"));
+        string tokens = string.Join(", ", CatalogoDe<SituacaoDaAprovacao>.Todos().Select(static situacao => $"'{situacao.Codigo}'"));
         table.HasCheckConstraint($"ck_{tabela}_protecao_situacao", $"protecao_situacao IN ({tokens})");
         table.HasCheckConstraint(
             $"ck_{tabela}_protecao_ajuste_com_recomendacao",

@@ -82,7 +82,7 @@ public abstract class ProtecaoDoCatalogoTestBase
     }
 
     private protected static async Task<string?> SituacaoAsync(HttpClient client, Guid id) =>
-        (await ObterDoCatalogoAsync(client, id)).GetProperty("aprovacao").GetProperty("situacao").GetString();
+        (await ObterDoCatalogoAsync(client, id)).GetProperty("aprovacao").GetProperty("situacao").GetProperty("codigo").GetString();
 
     private protected static async Task<Guid> CadastrarTipoAsync(HttpClient client, string classificacao)
     {

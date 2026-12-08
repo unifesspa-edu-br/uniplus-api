@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
 
@@ -109,8 +110,8 @@ public sealed class AtoDaProtecaoDoCatalogoTests
         devolucao.Should().Be(AtoDaProtecao.Devolucao);
         AtosDaProtecao.TryAnalisar("devolucao", out _).Should().BeFalse();
         AtosDaProtecao.TryAnalisar("REPROVACAO", out _).Should().BeFalse();
-        SituacoesDaAprovacao.Analisar("DEVOLVIDA").Should().Be(SituacaoDaAprovacao.Devolvida);
-        new Action(() => SituacoesDaAprovacao.Analisar("REPROVADA")).Should().Throw<ArgumentOutOfRangeException>();
+        CatalogoDe<SituacaoDaAprovacao>.Obter("DEVOLVIDA").Should().Be(SituacaoDaAprovacao.Devolvida);
+        new Action(() => CatalogoDe<SituacaoDaAprovacao>.Obter("REPROVADA")).Should().Throw<ArgumentException>();
         CadastrosDoCatalogo.TokensCanonicos.Should().Equal("TIPO_DOCUMENTO", "DADO_DO_CANDIDATO");
         CadastrosDoCatalogo.TryAnalisar("DADO_DO_CANDIDATO", out CadastroDoCatalogo dado).Should().BeTrue();
         dado.Should().Be(CadastroDoCatalogo.Dado);
@@ -129,7 +130,7 @@ public sealed class AtoDaProtecaoDoCatalogoTests
     {
         CadastrosDoCatalogo.TryAnalisar(" DADO_DO_CANDIDATO ", out _).Should().BeFalse();
         AtosDaProtecao.TryAnalisar(" DEVOLUCAO ", out _).Should().BeFalse();
-        SituacoesDaAprovacao.TryAnalisar(" DEVOLVIDA ", out _).Should().BeFalse();
+        CatalogoDe<SituacaoDaAprovacao>.TentarObter(" DEVOLVIDA ", out _).Should().BeFalse();
         PareceresDaManifestacao.TryAnalisar(" RECOMENDA_AJUSTE ", out _).Should().BeFalse();
     }
 

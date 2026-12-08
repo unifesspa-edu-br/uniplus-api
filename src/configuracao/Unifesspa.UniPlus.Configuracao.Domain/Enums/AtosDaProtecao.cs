@@ -2,7 +2,7 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.Enums;
 
 /// <summary>
 /// Mapeamento entre <see cref="AtoDaProtecao"/> e o token textual de contrato/banco (UPPER_SNAKE), com
-/// parsing de domínio fechado por allowlist explícita (molde de <see cref="SituacoesDaAprovacao"/>).
+/// parsing de domínio fechado por allowlist explícita.
 /// </summary>
 public static class AtosDaProtecao
 {
