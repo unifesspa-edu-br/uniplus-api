@@ -352,13 +352,13 @@ public sealed class GrafoDependenciaConjuntaTests
         construir.Should().Throw<InvalidOperationException>();
     }
 
-    [Fact(DisplayName = "A recusa do ciclo diz a regra violada sem citar os códigos das partes")]
-    public void Ciclo_Mensagem_NaoCitaOsCodigosDasPartes()
+    [Fact(DisplayName = "A recusa do ciclo identifica as partes")]
+    public void Ciclo_Mensagem_CitaAsPartes()
     {
         Result<GrafoDependenciaConjunta> resultado = Construir([Declarado("CAMPO_FICTICIO_ALFA", 0, "DADO_FICTICIO_BETA")], [Derivado("DADO_FICTICIO_BETA", "CAMPO_FICTICIO_ALFA")]);
 
         resultado.Error!.Code.Should().Be(GrafoDependenciaConjuntaErrorCodes.GrafoConjuntoComCiclo);
-        resultado.Error.Message.Should().Be("As dependências entre campos, dados, exigências, seções e termos da configuração formam um ciclo: há partes que dependem umas das outras.");
+        resultado.Error.Message.Should().Be("As dependências entre campos, dados, exigências, seções e termos da configuração formam um ciclo: Campo do formulário CAMPO_FICTICIO_ALFA → Dado do candidato DADO_FICTICIO_BETA → Dado do candidato CAMPO_FICTICIO_ALFA → Campo do formulário CAMPO_FICTICIO_ALFA.");
     }
 
 }

@@ -21,7 +21,7 @@ public static class CitacoesDosFormularios
     /// (dado derivado + dependências), as exigências (gatilho), as seções com exibição condicional e
     /// os termos com condição — e valida a sua
     /// aciclicidade sobre as quatro classes de aresta juntas. Projeção read-only, sem mutar o
-    /// agregado: um ciclo volta como erro nomeado, nunca lança. O congelamento do grafo no envelope e
+    /// agregado: cada ciclo independente volta como erro nomeado, nunca lança. O congelamento do grafo no envelope e
     /// a recusa de publicação por ciclo são da fatia de determinismo (§7).
     /// </summary>
     public static Result<GrafoDependenciaConjunta> ConstruirGrafoDependencia(ConfiguracaoDeclarada configuracao)

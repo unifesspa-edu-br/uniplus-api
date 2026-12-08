@@ -29,18 +29,19 @@ public sealed class GrafoDependenciaConjunta
         ArgumentNullException.ThrowIfNull(formularios);
         ArgumentNullException.ThrowIfNull(termos);
         MontagemDasDependencias montagem = MontagemDasDependencias.Montar(dadosColetados, regrasDerivacao, documentosExigidos, formularios, termos, grupos ?? []);
-        if (montagem.PrimeiroCiclo() is not null)
+        IReadOnlyList<FieldError> erros = [.. montagem.Ciclos().Select(static ciclo => new FieldError(null, ErroDeCiclo(ciclo)))];
+        if (erros.Count > 0)
         {
-            return Result<GrafoDependenciaConjunta>.Failure(ErroDeCiclo());
+            return Result<GrafoDependenciaConjunta>.ValidationFailure(erros);
         }
 
         OrdemDasDependencias ordem = new(montagem);
         return Result<GrafoDependenciaConjunta>.Success(new(ordem.PartesEmOrdem(), ordem.DependenciasEmOrdem(), ordem.OrdemDeColeta()));
     }
 
-    private static DomainError ErroDeCiclo() => new(
+    private static DomainError ErroDeCiclo(IReadOnlyList<ParteDaConfiguracao> ciclo) => new(
         GrafoDependenciaConjuntaErrorCodes.GrafoConjuntoComCiclo,
-        "As dependências entre campos, dados, exigências, seções e termos da configuração formam um ciclo: há partes que dependem umas das outras.");
+        $"As dependências entre campos, dados, exigências, seções e termos da configuração formam um ciclo: {string.Join(" → ", ciclo.Select(static parte => parte.Rotulo))}.");
 }
 
 /// <summary>Códigos de erro das dependências da configuração.</summary>

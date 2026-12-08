@@ -50,7 +50,7 @@ internal static class CondicoesParaRegistrarConfiguracao
         new(static (configuracao, _) => RegrasDasModalidadesNasOfertas.RemanejamentoIncoerenteComANatureza(configuracao.Vagas.DistribuicaoVagas, configuracao.Origem)),
         Conferencia.Unica("distribuicaoVagas", static (configuracao, _) => PendenciasDaDistribuicaoDeVagas.PendenciaDasCotasDaLeiEntreOfertas(configuracao)),
         new(static (configuracao, _) => ExclusividadeEntreCotaEAcaoAfirmativa.RecusasDaExclusividadeEntreCotaEAcaoAfirmativa(configuracao)),
-        Conferencia.Unica("coleta", static (configuracao, _) => PendenciasDosDados.PendenciaDoGrafoConjunto(configuracao)),
+        Conferencia.Varias("coleta", static (configuracao, _) => PendenciasDosDados.PendenciasDoGrafoConjunto(configuracao)),
         new(static (configuracao, _) => PendenciasDoDesempate.RecusasDosCriteriosDesempate(configuracao)),
     ];
 
