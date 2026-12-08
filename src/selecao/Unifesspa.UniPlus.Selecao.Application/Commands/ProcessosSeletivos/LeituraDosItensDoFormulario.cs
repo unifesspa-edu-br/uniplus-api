@@ -207,12 +207,15 @@ internal static class LeituraDosItensDoFormulario
         string caminhoDoPredicado,
         List<FieldError> erros)
     {
-        Result<PredicadoDnf?> predicado = EntradaDeRegras.Predicado(predicadoInput);
-        Obrigatoriedade? obrigatoriedade = predicado.IsSuccess ? EntradaDeRegras.Obrigatoriedade(token, predicado.Value) : null;
-        erros.AddRange(predicado.IsFailure
-            ? [.. predicado.Errors.Select(e => e.NoCaminhoDoItem(caminhoDoPredicado))]
-            : obrigatoriedade is null ? [new FieldError(caminhoDoToken, ObrigatoriedadeInvalida)] : []);
-        return obrigatoriedade;
+        PredicadoLido predicado = EntradaDeRegras.LerPredicado(predicadoInput);
+        erros.AddRange(predicado.Recusas.Select(e => e.NoCaminhoDoItem(caminhoDoPredicado)));
+        bool valida = EntradaDeRegras.ObrigatoriedadeTemFormaValida(token, EntradaDeRegras.PredicadoEnviado(predicadoInput));
+        if (!valida)
+        {
+            erros.Add(new FieldError(caminhoDoToken, ObrigatoriedadeInvalida));
+        }
+
+        return valida && predicado.Recusas.Count == 0 ? EntradaDeRegras.Obrigatoriedade(token, predicado.Completo) : null;
     }
 
     private static readonly DomainError ObrigatoriedadeInvalida = new(

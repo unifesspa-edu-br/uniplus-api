@@ -260,13 +260,14 @@ public sealed class ConversaoDoPortavelTests
         formulario.ParaDefinicao().Errors.Select(static e => e.Field).Should().Equal("paginas[0].exibicao[1]");
     }
 
-    [Fact(DisplayName = "Condição recusada da obrigatoriedade não confere a forma dela")]
-    public void ParaDefinicao_CondicaoRecusadaDaObrigatoriedade_NaoConfereAForma()
+    [Fact(DisplayName = "Condição recusada da obrigatoriedade sai junto com a recusa da forma dela")]
+    public void ParaDefinicao_CondicaoRecusadaDaObrigatoriedade_RecusaTambemAForma()
     {
         JsonElement valor = JsonSerializer.SerializeToElement(true);
         FormularioPortavel formulario = Formulario(ItemComRegras(new RegrasDoCampoInput(new ObrigatoriedadeInput("NUNCA", [[new("", "IGUAL", valor)]]), null, [], null)));
 
-        formulario.ParaDefinicao().Errors.Select(static e => e.Field).Should().Equal("paginas[0].itens[0].regras.obrigatoriedade.predicado[0][0].dado");
+        formulario.ParaDefinicao().Errors.Select(static e => e.Field).Should().Equal(
+            "paginas[0].itens[0].regras.obrigatoriedade.predicado[0][0].dado", "paginas[0].itens[0].regras.obrigatoriedade");
     }
 
     [Fact(DisplayName = "Página recusada vem antes do termo recusado")]

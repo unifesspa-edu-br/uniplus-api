@@ -42,11 +42,11 @@ internal static class CondicoesDoDocumento
 
     private static ParteLida<PredicadoDnf> PredicadoDasAlternativas(IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>> alternativas, string campo)
     {
-        Result<PredicadoDnf?> lido = EntradaDeRegras.Predicado(Entrada(alternativas));
+        PredicadoLido lido = EntradaDeRegras.LerPredicado(Entrada(alternativas));
 
-        return lido.IsFailure
-            ? ParteLida<PredicadoDnf>.Recusada(NomesNoDocumento.DoDocumento(lido.Errors.Select(recusa => recusa.NoCaminhoDoItem(campo))))
-            : lido.Value is { } predicado ? ParteLida<PredicadoDnf>.Montada(predicado) : ParteLida<PredicadoDnf>.Ausente;
+        return lido.Recusas.Count > 0
+            ? ParteLida<PredicadoDnf>.Recusada(NomesNoDocumento.DoDocumento(lido.Recusas.Select(recusa => recusa.NoCaminhoDoItem(campo))))
+            : lido.Completo is { } predicado ? ParteLida<PredicadoDnf>.Montada(predicado) : ParteLida<PredicadoDnf>.Ausente;
     }
 
     /// <summary>
@@ -57,14 +57,17 @@ internal static class CondicoesDoDocumento
         ObrigatoriedadeNoDocumento? lida, string campo, string codigoDaRecusaDoTipo)
     {
         ParteLida<PredicadoDnf> predicado = Predicado(lida?.Quando, $"{campo}.quando");
-        if (predicado.Recusas.Count > 0)
+        List<FieldError> recusas = [.. predicado.Recusas];
+        // A lista vazia já é recusada por si e não deve tornar incoerente um tipo reconhecido.
+        bool valida = EntradaDeRegras.ObrigatoriedadeTemFormaValida(lida?.Tipo, lida?.Quando is not null)
+            || (lida?.Quando is { Count: 0 } && EntradaDeRegras.ObrigatoriedadeTemFormaValida(lida.Tipo, false));
+        if (!valida)
         {
-            return (null, predicado.Recusas);
+            recusas.Add(new FieldError(campo, RecusaDoTipo(codigoDaRecusaDoTipo)));
         }
 
-        Obrigatoriedade? obrigatoriedade = EntradaDeRegras.Obrigatoriedade(lida?.Tipo, predicado.Valor);
-
-        return (obrigatoriedade, obrigatoriedade is null ? [new FieldError(campo, RecusaDoTipo(codigoDaRecusaDoTipo))] : []);
+        Obrigatoriedade? obrigatoriedade = recusas.Count == 0 ? EntradaDeRegras.Obrigatoriedade(lida?.Tipo, predicado.Valor) : null;
+        return (obrigatoriedade, recusas);
     }
 
     private static DomainError RecusaDoTipo(string codigo) =>

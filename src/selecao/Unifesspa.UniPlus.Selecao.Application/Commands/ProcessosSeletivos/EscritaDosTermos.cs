@@ -163,14 +163,16 @@ internal static class EscritaDosTermos
     private static (PredicadoDnf? Predicado, Obrigatoriedade? Obrigatoriedade) LerObrigatoriedade(
         ObrigatoriedadeInput? entrada, string campo, List<FieldError> erros)
     {
-        Result<PredicadoDnf?> predicado = EntradaDeRegras.Predicado(entrada?.Predicado);
-        erros.AddRange(predicado.Errors.Select(erro => erro.NoCaminhoDoItem($"{campo}.predicado")));
-        Obrigatoriedade? obrigatoriedade = predicado.IsSuccess ? EntradaDeRegras.Obrigatoriedade(entrada?.Tipo, predicado.Value) : null;
-        if ((predicado.IsSuccess && obrigatoriedade is null) || !EntradaDeRegras.TipoDeObrigatoriedadeReconhecido(entrada?.Tipo))
+        PredicadoLido predicado = EntradaDeRegras.LerPredicado(entrada?.Predicado);
+        erros.AddRange(predicado.Recusas.Select(erro => erro.NoCaminhoDoItem($"{campo}.predicado")));
+        bool valida = EntradaDeRegras.ObrigatoriedadeTemFormaValida(entrada?.Tipo, EntradaDeRegras.PredicadoEnviado(entrada?.Predicado));
+        if (!valida)
         {
             erros.Add(new(campo, ObrigatoriedadeInvalida));
         }
 
-        return (predicado.IsSuccess ? predicado.Value : null, obrigatoriedade);
+        Obrigatoriedade? obrigatoriedade = valida && predicado.Recusas.Count == 0
+            ? EntradaDeRegras.Obrigatoriedade(entrada?.Tipo, predicado.Completo) : null;
+        return (predicado.Completo, obrigatoriedade);
     }
 }
