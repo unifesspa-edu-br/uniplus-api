@@ -14,7 +14,7 @@ public sealed record LeituraDoConteudoDoModelo(
         {
             if (PaginasDoPedido is null)
             {
-                return PaginasNaoMontadas.DasPaginas([null]);
+                return PaginasNaoMontadas.SemListaDePaginas;
             }
 
             PaginaLidaNaEstrutura[] naoLidas = [.. PaginasDoPedido.Where((p, i) => !PosicoesDasPaginasLidas.Contains(i) || p.Codigo is null)];

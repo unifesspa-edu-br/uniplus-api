@@ -35,7 +35,5 @@ public sealed record ItemDoModelo(
         Regras.Restricoes.OfType<OpcoesPermitidas>().SelectMany(static o => o.Entradas).SelectMany(e => e.Valores.Select(v => (DadoCodigo, v)));
 
     /// <summary>O que o item vincula no catálogo: o dado que coleta, os que as restrições e as condições citam, e os valores de cada um.</summary>
-    public VinculosDeDados Vinculos() => VinculosDeDados.De(
-        Regras.Restricoes.SelectMany(static r => r.DadosCitados).Prepend(DadoCodigo),
-        RegrasLidasDoCampo.De(Regras).CondicoesDoCampo(DadoCodigo).Select(static c => (c.Dado, c.Valor)));
+    public VinculosDeDados Vinculos() => RegrasLidasDoCampo.De(Regras).Vinculos(DadoCodigo);
 }

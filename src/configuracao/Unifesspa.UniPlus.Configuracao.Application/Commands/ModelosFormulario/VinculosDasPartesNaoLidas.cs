@@ -17,20 +17,18 @@ internal static class VinculosDasPartesNaoLidas
         return VinculosDeDados.Unir(
         [
             VinculosDeDados.De(Dados(conteudo.PartesNaoLidas), Condicoes(conteudo.PartesNaoLidas).Select(static c => (c.Dado, c.Valor))),
+            .. conteudo.PartesNaoLidas.Campos.Select(static c => c.Regras.Vinculos(c.DadoCodigo)),
             .. conteudo.Grupos.CamposDeGruposNaoLidos.Select(static c => c.Campo.Vinculos()),
             .. conteudo.Documentos.DocumentosDeGruposNaoLidos.Select(static d => d.Documento.Vinculos()),
         ]);
     }
     private static IEnumerable<string> Dados(PartesNaoLidas partes) =>
-        partes.Campos.Select(static c => c.DadoCodigo).OfType<string>()
-            .Concat(partes.Campos.SelectMany(static c => c.Regras.Restricoes.OfType<RestricaoValor>().SelectMany(static r => r.DadosCitados)))
-            .Concat(partes.Documentos.Select(static d => d.DadoPorOpcao).OfType<string>().Where(CodigoDadoCandidato.EhValido));
+        partes.Documentos.Select(static d => d.DadoPorOpcao).OfType<string>().Where(CodigoDadoCandidato.EhValido);
 
     private static IEnumerable<CondicaoDnf> Condicoes(PartesNaoLidas partes) =>
-        partes.Campos.SelectMany(static c => c.Regras.CondicoesDoCampo(c.DadoCodigo))
-            .Concat(partes.Paginas.Concat(partes.Grupos).SelectMany(static p => p.Predicados)
-                .Concat(partes.Termos.SelectMany(static t => t.Predicados))
-                .Concat(partes.Documentos.SelectMany(static d => d.Predicados))
-                .SelectMany(static p => p.Predicado?.Clausulas ?? [])
-                .SelectMany(static c => c.Condicoes));
+        partes.Paginas.Concat(partes.Grupos).SelectMany(static p => p.Predicados)
+            .Concat(partes.Termos.SelectMany(static t => t.Predicados))
+            .Concat(partes.Documentos.SelectMany(static d => d.Predicados))
+            .SelectMany(static p => p.Predicado?.Clausulas ?? [])
+            .SelectMany(static c => c.Condicoes);
 }
