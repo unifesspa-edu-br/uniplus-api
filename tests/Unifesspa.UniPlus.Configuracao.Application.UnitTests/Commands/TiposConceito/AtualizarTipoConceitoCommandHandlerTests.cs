@@ -132,4 +132,31 @@ public sealed class AtualizarTipoConceitoCommandHandlerTests
         await acao.Should().ThrowAsync<DbUpdateException>();
         _unitOfWork.DidNotReceive().DescartarAlteracoesNaoSalvas();
     }
+
+    [Fact]
+    public async Task Handle_DefinicaoInvalidaETipoInexistente_RetornaTodasAsRecusas()
+    {
+        Result resultado = await Atualizar(DefinicaoNumericaInvalida());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("definicao.nome", TipoConceitoErrorCodes.NomeObrigatorio), ("definicao.descricao", TipoConceitoErrorCodes.DescricaoTamanho),
+            ("definicao.valores", TipoConceitoErrorCodes.ParametrosIncompativeisComANatureza),
+            ("definicao.numerico", TipoConceitoErrorCodes.EscalaNumericaInvalida),
+            ("definicao.numerico.casasDecimais", TipoConceitoErrorCodes.CasasDecimaisInvalidas), (null, TipoConceitoErrorCodes.NaoEncontrado));
+    }
+
+    private static AtualizarTipoConceitoCommand DefinicaoNumericaInvalida()
+    {
+        AtualizarTipoConceitoCommand comando = TiposConceitoDeTeste.AtualizarNumerico(Guid.NewGuid());
+        return comando with
+        {
+            Definicao = comando.Definicao! with
+            {
+                Nome = "",
+                Descricao = new string('a', 1001),
+                Numerico = new EscalaNumericaCommand(10m, 0m, 10),
+                Valores = [],
+            },
+        };
+    }
+
 }

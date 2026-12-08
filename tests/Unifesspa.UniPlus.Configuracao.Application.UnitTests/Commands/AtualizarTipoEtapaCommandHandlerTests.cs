@@ -184,4 +184,31 @@ public sealed class AtualizarTipoEtapaCommandHandlerTests
         resultado.IsSuccess.Should().BeTrue();
         existente.ExigeCorrecaoIndependente.Should().BeTrue();
     }
+
+    [Fact]
+    public async Task Handle_TipoExistenteComNomeEConceitoInvalidos_RetornaAmbasAsRecusas()
+    {
+        TipoEtapa existente = Existente();
+        _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
+        CatalogoTem();
+        Result resultado = await Atualizar(new AtualizarTipoEtapaCommand(existente.Id, "",
+            AvaliacaoDasEtapasDeTeste.Padrao().ComPontuacao(true).ComEliminacao(true).ComCorrecaoIndependente(false).ComConceitos("FANTASMA").Construir()));
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", TipoEtapaErrorCodes.NomeObrigatorio), ("avaliacao.conceitosAdmitidos", TipoEtapaErrorCodes.ConceitoInexistente));
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_CamposInvalidosETipoInexistente_RetornaTodasAsRecusas()
+    {
+        Result resultado = await Atualizar(new AtualizarTipoEtapaCommand(Guid.CreateVersion7(), "", new AvaliacaoDasEtapasInput(null, null, null, ["FANTASMA"]), new string('a', 1001)));
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", TipoEtapaErrorCodes.NomeObrigatorio), ("descricao", TipoEtapaErrorCodes.DescricaoTamanho),
+            ("avaliacao.admitePontuacao", TipoEtapaErrorCodes.AdmitePontuacaoObrigatorio),
+            ("avaliacao.admiteEliminacao", TipoEtapaErrorCodes.AdmiteEliminacaoObrigatorio),
+            ("avaliacao.exigeCorrecaoIndependente", TipoEtapaErrorCodes.ExigeCorrecaoIndependenteObrigatorio),
+            ("avaliacao.conceitosAdmitidos", TipoEtapaErrorCodes.ConceitoInexistente),
+            (null, TipoEtapaErrorCodes.NaoEncontrado));
+    }
+
 }

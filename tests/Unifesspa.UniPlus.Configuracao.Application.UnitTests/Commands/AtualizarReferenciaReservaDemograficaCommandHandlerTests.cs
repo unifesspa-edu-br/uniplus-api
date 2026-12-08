@@ -138,4 +138,35 @@ public sealed class AtualizarReferenciaReservaDemograficaCommandHandlerTests
             _ => completo with { PcdPercentual = null },
         };
     }
+
+    [Fact]
+    public async Task Handle_TodosOsCamposInvalidosEReferenciaInexistente_RetornaTodasAsRecusas()
+    {
+        Result resultado = await AtualizarReferenciaReservaDemograficaCommandHandler.Handle(
+            new(Guid.CreateVersion7(), "", 101m, 102m, 103m, ""), _repository, _unitOfWork, CancellationToken.None);
+
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("censoReferencia", ReferenciaReservaDemograficaErrorCodes.CensoObrigatorio),
+            ("ppiPercentual", ReferenciaReservaDemograficaErrorCodes.PercentualForaDeFaixa),
+            ("quilombolaPercentual", ReferenciaReservaDemograficaErrorCodes.PercentualForaDeFaixa),
+            ("pcdPercentual", ReferenciaReservaDemograficaErrorCodes.PercentualForaDeFaixa),
+            ("baseLegal", ReferenciaReservaDemograficaErrorCodes.BaseLegalObrigatoria),
+            (null, ReferenciaReservaDemograficaErrorCodes.NaoEncontrada));
+    }
+
+    [Fact]
+    public async Task Handle_PercentualInvalidoECensoRepetido_RetornaAmbasAsRecusas()
+    {
+        ReferenciaReservaDemografica existente = Existente();
+        _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
+        _repository.CensoExisteEntreLivosAsync("2010", existente.Id, Arg.Any<CancellationToken>()).Returns(true);
+        Result resultado = await AtualizarReferenciaReservaDemograficaCommandHandler.Handle(
+            new(existente.Id, "2010", 101m, 1m, 1m, BaseLegal), _repository, _unitOfWork, CancellationToken.None);
+
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("ppiPercentual", ReferenciaReservaDemograficaErrorCodes.PercentualForaDeFaixa),
+            ("censoReferencia", ReferenciaReservaDemograficaErrorCodes.CensoJaExiste));
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
 }

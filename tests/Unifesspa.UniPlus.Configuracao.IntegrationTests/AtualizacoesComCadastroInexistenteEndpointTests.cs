@@ -1,0 +1,63 @@
+namespace Unifesspa.UniPlus.Configuracao.IntegrationTests;
+
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+
+[Collection(ConfiguracaoEndpointCollection.Name)]
+public sealed class AtualizacoesComCadastroInexistenteEndpointTests(ConfiguracaoEndpointFixture fixture)
+{
+    [Theory]
+    [InlineData("referencias-reserva-demografica", "ppiPercentual", "referencia_reserva_demografica", "percentual_fora_de_faixa", "nao_encontrada")]
+    [InlineData("termos-consentimento", "textoRascunho", "termo_consentimento", "texto_tamanho", "nao_encontrado")]
+    [InlineData("tipos-banca", "nome", "tipo_banca", "nome_obrigatorio", "nao_encontrado")]
+    [InlineData("tipos-conceito", "definicao.nome", "tipo_conceito", "nome_obrigatorio", "nao_encontrado")]
+    [InlineData("tipos-documento", "nome", "tipo_documento", "nome_obrigatorio", "nao_encontrado")]
+    [InlineData("tipos-etapa", "nome", "tipo_etapa", "nome_obrigatorio", "nao_encontrado")]
+    [InlineData("tipos-de-fase", "nome", "tipo_fase", "nome_obrigatorio", "nao_encontrado")]
+    [InlineData("tipos-processo", "nome", "tipo_processo", "nome_obrigatorio", "nao_encontrado")]
+    public async Task Atualizar_CampoInvalidoECadastroInexistente_RetornaRecusaEAviso(
+        string cadastro, string campo, string familia, string codigo, string aviso)
+    {
+        Guid id = Guid.CreateVersion7();
+        using HttpClient client = fixture.Factory.CreateClient();
+        using HttpRequestMessage request = Requisicao(cadastro, id);
+        using HttpResponseMessage response = await client.SendAsync(request);
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        JsonElement[] erros = [.. json.RootElement.GetProperty("errors").EnumerateArray()];
+        erros.Should().HaveCount(2);
+        erros[0].GetProperty("field").GetString().Should().Be(campo);
+        erros[0].GetProperty("code").GetString().Should().Be($"uniplus.configuracao.{familia}.{codigo}");
+        erros[1].TryGetProperty("field", out _).Should().BeFalse();
+        erros[1].GetProperty("code").GetString().Should().Be($"uniplus.configuracao.{familia}.{aviso}");
+    }
+
+    private static HttpRequestMessage Requisicao(string cadastro, Guid id)
+    {
+        string sufixo = cadastro == "termos-consentimento" ? "/rascunho" : "";
+        HttpRequestMessage request = new(HttpMethod.Put, new Uri($"/api/configuracao/admin/{cadastro}/{id}{sufixo}", UriKind.Relative));
+        request.Headers.Add("Authorization", $"{TestAuthHandler.AuthorizationScheme} {TestAuthHandler.TokenValue}");
+        request.Headers.Add(TestAuthHandler.RolesHeader, "plataforma-admin");
+        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        request.Content = JsonContent.Create(Corpo(cadastro, id));
+        return request;
+    }
+
+    private static object Corpo(string cadastro, Guid id) => cadastro switch
+    {
+        "referencias-reserva-demografica" => new { id, censoReferencia = "2022", ppiPercentual = 101m, quilombolaPercentual = 1m, pcdPercentual = 1m, baseLegal = "Lei" },
+        "termos-consentimento" => new { id, textoRascunho = new string('a', 20001), baseLegalRascunho = "Lei" },
+        "tipos-banca" => new { id, nome = "", papel = "IMPORTA_CANDIDATOS", exigeDuasOuMaisBancas = false, encerraRecursoNaPrimeiraInstancia = false, tiposDeDecisaoJulgados = Array.Empty<string>() },
+        "tipos-conceito" => new { id, definicao = new { nome = "", natureza = "NUMERICO", numerico = new { escalaMinima = 0m, escalaMaxima = 10m, casasDecimais = 2 } } },
+        "tipos-documento" => new { id, codigo = "CIN", nome = "", categoria = "OUTROS", classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Comprovação documental.", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" },
+        "tipos-etapa" => new { id, nome = "", avaliacao = new { admitePontuacao = true, admiteEliminacao = true, exigeCorrecaoIndependente = false, conceitosAdmitidos = Array.Empty<string>() } },
+        "tipos-de-fase" => new { id, nome = "", origemData = "NO_EDITAL", agrupaEtapas = false, permitePedidoDeReenvio = false, coletaInscricao = false, coletaSolicitacaoIsencao = false, organizadaEmChamadas = false },
+        _ => new { id, nome = "" },
+    };
+}

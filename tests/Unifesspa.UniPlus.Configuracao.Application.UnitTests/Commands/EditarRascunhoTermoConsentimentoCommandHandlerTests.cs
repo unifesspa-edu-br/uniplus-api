@@ -105,4 +105,18 @@ public sealed class EditarRascunhoTermoConsentimentoCommandHandlerTests
         await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task Handle_CamposLongosETermoInexistente_RetornaTodasAsRecusas()
+    {
+        EditarRascunhoTermoConsentimentoCommand comando = new(Guid.CreateVersion7(), new string('A', 20001), new string('B', 501));
+        Result resultado = await EditarRascunhoTermoConsentimentoCommandHandler.Handle(
+            comando, _repository, _unitOfWork, CancellationToken.None);
+
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("textoRascunho", TermoConsentimentoErrorCodes.TextoTamanho),
+            ("baseLegalRascunho", TermoConsentimentoErrorCodes.BaseLegalTamanho),
+            (null, TermoConsentimentoErrorCodes.NaoEncontrado));
+    }
+
 }

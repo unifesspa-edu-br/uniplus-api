@@ -95,4 +95,17 @@ public sealed class AtualizarTipoProcessoCommandHandlerTests
         resultado.Error!.Code.Should().Be(TipoProcessoErrorCodes.ConflitoDeConcorrencia);
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
+
+    [Fact]
+    public async Task Handle_CamposInvalidosETipoInexistente_RetornaTodasAsRecusas()
+    {
+        Result resultado = await AtualizarTipoProcessoCommandHandler.Handle(
+            new(Guid.CreateVersion7(), "", new string('a', 1001)), _repository, _unitOfWork, CancellationToken.None);
+
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", TipoProcessoErrorCodes.NomeObrigatorio),
+            ("descricao", TipoProcessoErrorCodes.DescricaoTamanho),
+            (null, TipoProcessoErrorCodes.NaoEncontrado));
+    }
+
 }

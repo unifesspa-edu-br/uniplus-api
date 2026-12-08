@@ -206,7 +206,7 @@ public sealed class TipoBancaEndpointTests
         doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.tipo_banca.codigo_obrigatorio");
     }
 
-    [Fact(DisplayName = "PUT com Id inexistente e Nome vazio devolve 422 (validação vence sobre 404)")]
+    [Fact(DisplayName = "PUT com Id inexistente e Nome vazio devolve 422")]
     public async Task Atualizar_IdInexistenteENomeVazio_Retorna422()
     {
         var body = new { id = Guid.NewGuid(), nome = "" };
