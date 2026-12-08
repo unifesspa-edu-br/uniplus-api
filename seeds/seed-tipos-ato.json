@@ -143,6 +143,19 @@
     "baseLegal": null
   },
   {
+    "codigo": "CONFIRMACAO_INTERESSE_LISTA_ESPERA",
+    "nome": "Confirmação de interesse da lista de espera",
+    "congelaConfiguracao": false,
+    "unicoPorObjeto": false,
+    "efeitoIrreversivel": false,
+    "ehResultado": true,
+    "publicavelComoAvulso": false,
+    "exigeAtoCorrigido": false,
+    "vigenciaInicio": "2026-01-01",
+    "vigenciaFim": null,
+    "baseLegal": null
+  },
+  {
     "codigo": "GABARITO",
     "nome": "Gabarito",
     "congelaConfiguracao": false,

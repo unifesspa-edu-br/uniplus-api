@@ -62,7 +62,7 @@ A cadeia de retificação é **linear**: um ato é retificado no máximo uma vez
 
 ### Positivas
 
-- Acrescentar um tipo de ato (`CONVOCACAO`, `HOMOLOGACAO_ANALISE`, `LISTA_ESPERA`) passa a ser **linha de cadastro**, sem migration nem deploy.
+- Acrescentar um tipo de ato (`CONVOCACAO`, `HOMOLOGACAO_ANALISE`, `CONFIRMACAO_INTERESSE_LISTA_ESPERA`) passa a ser **linha de cadastro**, sem migration nem deploy.
 - Um aviso pode retificar um edital, e um comunicado sem número pode prorrogar um prazo — como já ocorre na prática.
 - A linhagem do que foi publicado deixa de depender do número do documento, que a retificação repete.
 - A verificação de integridade (`congela(retificador) == congela(retificado)`) é genérica: não enumera tipos.
