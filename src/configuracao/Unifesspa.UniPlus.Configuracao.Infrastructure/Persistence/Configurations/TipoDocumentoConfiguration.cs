@@ -26,7 +26,6 @@ public sealed class TipoDocumentoConfiguration
     private const int CategoriaMaxLength = TamanhosMaximosDosDocumentos.CodigoDaCategoria;
     private const int FormatosAceitosMaxLength = 200;
     // Acompanha o teto do próprio código: o campo guarda o código de outro tipo.
-    private const int TipoEquivalenteMaxLength = TamanhosMaximosDosDocumentos.CodigoDoTipo;
 
     public void Configure(EntityTypeBuilder<TipoDocumento> builder)
     {
@@ -53,13 +52,6 @@ public sealed class TipoDocumentoConfiguration
                 t.HasCheckConstraint(
                     "ck_tipos_de_documento_codigo_formato",
                     $"codigo ~ '{FormatoDoCodigo.ExpressaoNoBanco}'");
-
-                // Tipo equivalente é rótulo classificatório: nunca aponta para o próprio
-                // código. Null-safe (a coluna é opcional). Case-sensitive, alinhado ao
-                // guard de domínio (StringComparison.Ordinal).
-                t.HasCheckConstraint(
-                    "ck_tipos_de_documento_equivalente_diferente_codigo",
-                    "tipo_equivalente IS NULL OR tipo_equivalente <> codigo");
 
                 // Tamanho máximo (quando informado) é positivo — defesa em profundidade
                 // do invariante de domínio contra inserts crus (espelha a proteção
@@ -93,7 +85,6 @@ public sealed class TipoDocumentoConfiguration
 
         builder.Property(t => t.FormatosAceitos).HasMaxLength(FormatosAceitosMaxLength);
         builder.Property(t => t.TamanhoMaximoMb);
-        builder.Property(t => t.TipoEquivalente).HasMaxLength(TipoEquivalenteMaxLength);
 
         // Proteção do documento (ADR-0081, ADR-0136): obrigatória em todo tipo, como no dado.
         builder.Property(t => t.ClassificacaoProtecao)
@@ -164,7 +155,6 @@ public sealed class TipoDocumentoConfiguration
             item.Categoria,
             FormatosAceitos = (string?)null,
             TamanhoMaximoMb = (int?)null,
-            item.TipoEquivalente,
             item.ClassificacaoProtecao,
             FinalidadeTratamento = TipoDocumentoSeed.FinalidadeTratamento,
             HipoteseLegal = TipoDocumentoSeed.HipoteseLegal,

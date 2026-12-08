@@ -13,5 +13,4 @@ public sealed record CamposDoTipoDocumento(
     string Categoria,
     string? FormatosAceitos,
     int? TamanhoMaximoMb,
-    string? TipoEquivalente,
     ProtecaoDeDados Protecao);

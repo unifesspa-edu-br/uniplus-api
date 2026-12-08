@@ -20,7 +20,6 @@ public sealed record TipoDocumentoDto(
     string Categoria,
     string? FormatosAceitos,
     int? TamanhoMaximoMb,
-    string? TipoEquivalente,
     CodigoComRotulo<ClassificacaoDeProtecao> ClassificacaoProtecao,
     string FinalidadeTratamento,
     CodigoComRotulo<HipoteseLegalTratamento> HipoteseLegal,

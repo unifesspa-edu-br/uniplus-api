@@ -64,7 +64,7 @@ internal sealed record CenarioDoDocumentoExigido(HttpClient Cliente, Guid Proces
 
     private static TipoDocumento CriarTipoDeDocumento(string sufixo) => TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
         $"COMPROVANTE_{sufixo}", "Comprovante", Descricao: null, Categoria: "IDENTIFICACAO", FormatosAceitos: null, TamanhoMaximoMb: null,
-        TipoEquivalente: null, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental.",
+        ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental.",
         HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 
     internal static string CampoDoIndeferimento(string campo) => $"{Caminho}.indeferimento.{campo}";

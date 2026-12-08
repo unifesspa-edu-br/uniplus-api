@@ -27,14 +27,8 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// <c>PrecedenciaFase</c> → <c>TipoFase</c>. A existência é conferida pelo
 /// handler no momento da escrita; depois disso o rótulo é autônomo: renomear ou
 /// remover a categoria não altera nem invalida os tipos que a referenciavam, e um
-/// tipo pode acabar apontando para código sem alvo vivo. É a mesma natureza do
-/// <c>TipoEquivalente</c> abaixo: esse rótulo não impede a remoção da categoria,
-/// que é recusada quando um processo seletivo não excluído a cita.</para>
-/// <para>O <c>TipoEquivalente</c> é <b>rótulo classificatório</b> (RG ≡ CIN), não
-/// relacionamento material: guarda o <c>Codigo</c> de outro tipo (sem FK), e o
-/// único guarda é não ser equivalente a si mesmo. Por ser rótulo e não FK,
-/// remover um tipo apontado como equivalente por outro <b>não</b> é bloqueado
-/// (CA-04) — o rótulo do outro fica apontando para um código sem alvo vivo.</para>
+/// tipo pode apontar para um código sem categoria ativa. A remoção da categoria é recusada
+/// quando um processo seletivo ativo a referencia.</para>
 /// <para>O tipo declara a proteção do documento que descreve — classificação, finalidade e hipótese
 /// legal, obrigatórias, com as mesmas regras do dado do candidato. O cadastro em si é dado
 /// institucional sem PII. A remoção é lógica e é recusada quando um processo
@@ -48,7 +42,6 @@ public sealed class TipoDocumento : SoftDeletableEntity, IAuditableEntity
     public string Categoria { get; private set; } = string.Empty;
     public string? FormatosAceitos { get; private set; }
     public int? TamanhoMaximoMb { get; private set; }
-    public string? TipoEquivalente { get; private set; }
 
     /// <summary>
     /// Proteção que o documento exige: o tipo diz o que o documento contém, e a exigência de um
@@ -110,7 +103,7 @@ public sealed class TipoDocumento : SoftDeletableEntity, IAuditableEntity
 
     /// <summary>
     /// Atualiza os atributos do TipoDocumento. O <c>Codigo</c> é editável; a unicidade dele (quando alterado) é da
-    /// gravação. Reconfere a declaração por <see cref="ValidarDeclaracao"/>, inclusive a auto-equivalência.
+    /// gravação. Reconfere a declaração por <see cref="ValidarDeclaracao"/>.
     /// </summary>
     public Result Atualizar(DeclaracaoDoTipoDocumento declaracao)
     {
@@ -174,7 +167,6 @@ public sealed class TipoDocumento : SoftDeletableEntity, IAuditableEntity
         Categoria = campos.Categoria;
         FormatosAceitos = campos.FormatosAceitos;
         TamanhoMaximoMb = campos.TamanhoMaximoMb;
-        TipoEquivalente = campos.TipoEquivalente;
         AplicarProtecao(campos.Protecao);
     }
 

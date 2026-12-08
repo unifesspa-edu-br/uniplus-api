@@ -73,11 +73,19 @@ public sealed class ModelosDeDocumentoNoModeloTests
         permissao.Requisito.Sensibilidade.Should().Be(ClassificacaoDeProtecao.Interno);
     }
 
+    [Fact]
+    public void TipoDeDocumento_NaoMapeiaEquivalencia()
+    {
+        IEntityType tipo = Modelo.Value.FindEntityType(typeof(TipoDocumento))!;
+        tipo.FindProperty("TipoEquivalente").Should().BeNull();
+        tipo.GetCheckConstraints().Select(c => c.Name).Should()
+            .NotContain("ck_tipos_de_documento_equivalente_diferente_codigo");
+    }
+
     [Theory]
     [InlineData(typeof(TipoDocumento), "Codigo", TamanhosMaximosDosDocumentos.CodigoDoTipo)]
     [InlineData(typeof(TipoDocumento), "Nome", TamanhosMaximosDosDocumentos.NomeDoTipo)]
     [InlineData(typeof(TipoDocumento), "Categoria", TamanhosMaximosDosDocumentos.CodigoDaCategoria)]
-    [InlineData(typeof(TipoDocumento), "TipoEquivalente", TamanhosMaximosDosDocumentos.CodigoDoTipo)]
     [InlineData(typeof(CategoriaDocumento), "Codigo", TamanhosMaximosDosDocumentos.CodigoDaCategoria)]
     [InlineData(typeof(CondicaoAtendimentoEspecializado), "Nome", TamanhosMaximosDoAtendimento.NomeDaCondicao)]
     [InlineData(typeof(RecursoAcessibilidade), "Nome", TamanhosMaximosDoAtendimento.NomeDoRecurso)]

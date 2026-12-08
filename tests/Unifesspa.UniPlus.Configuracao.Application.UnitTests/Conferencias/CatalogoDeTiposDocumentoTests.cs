@@ -55,7 +55,7 @@ public sealed class CatalogoDeTiposDocumentoTests
         // Coleta os recusados em vez de asserir item a item: a falha nomeia quais
         // códigos a factory rejeitou, em vez de dizer só que "algum" item falhou.
         string[] recusados = [.. TipoDocumentoSeed.Itens
-            .Where(item => TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(item.Codigo, item.Nome, null, item.Categoria, null, null, item.TipoEquivalente, item.ClassificacaoProtecao, TipoDocumentoSeed.FinalidadeTratamento, TipoDocumentoSeed.HipoteseLegal)).IsFailure)
+            .Where(item => TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(item.Codigo, item.Nome, null, item.Categoria, null, null, item.ClassificacaoProtecao, TipoDocumentoSeed.FinalidadeTratamento, TipoDocumentoSeed.HipoteseLegal)).IsFailure)
             .Select(item => item.Codigo)];
 
         recusados.Should().BeEmpty(
@@ -81,14 +81,6 @@ public sealed class CatalogoDeTiposDocumentoTests
             item.ClassificacaoProtecao.Should().Be(protecao, codigo);
         }
     }
-
-    [Fact(DisplayName = "A CIN aponta o RG como equivalente, e o RG existe no catálogo")]
-    public void Seed_CinEquivaleAoRg()
-    {
-        TipoDocumentoSeed.Itens.Single(i => i.Codigo == "CIN").TipoEquivalente.Should().Be("RG");
-        TipoDocumentoSeed.Itens.Should().Contain(i => i.Codigo == "RG");
-    }
-
 
     [Fact(DisplayName = "Toda categoria referenciada existe no cadastro semeado")]
     public void Seed_CategoriasExistemNoCadastro()

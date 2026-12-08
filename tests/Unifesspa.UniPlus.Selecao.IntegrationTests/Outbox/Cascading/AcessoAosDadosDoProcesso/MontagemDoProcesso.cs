@@ -113,7 +113,7 @@ internal sealed class MontagemDoProcesso(CascadingFixture fixture, RequisicoesAu
     private async Task<Guid> SemearTipoAsync(ClassificacaoDeProtecao classificacao, string prefixo)
     {
         TipoDocumento tipo = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
-            $"{prefixo}_{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}", prefixo, null, "SAUDE", null, null, null,
+            $"{prefixo}_{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}", prefixo, null, "SAUDE", null, null,
             classificacao, "Comprovação documental do candidato.", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
         await GravarNoCatalogoAprovadoAsync(tipo);
         return tipo.Id;

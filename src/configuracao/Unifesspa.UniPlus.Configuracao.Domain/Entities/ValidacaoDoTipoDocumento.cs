@@ -9,8 +9,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// Confere, sem I/O, a declaração de um tipo de documento e devolve os campos já normalizados, ou todas as recusas de uma
-/// vez (ADR-0125), cada uma rotulada pelo campo declarado. A auto-equivalência só é conferida depois de o código e o tipo
-/// equivalente passarem nas próprias conferências, para não mascarar a causa de um dos dois atrás de uma relação inválida.
+/// vez (ADR-0125), cada uma rotulada pelo campo declarado.
 /// </summary>
 internal sealed class ValidacaoDoTipoDocumento(DeclaracaoDoTipoDocumento declaracao)
 {
@@ -19,16 +18,11 @@ internal sealed class ValidacaoDoTipoDocumento(DeclaracaoDoTipoDocumento declara
     private const int DescricaoMaxLength = 1000;
     private const int FormatosAceitosMaxLength = 200;
 
-    // Acompanha o teto do próprio código (2 a 50): o campo guarda o Codigo de outro
-    // tipo, então dimensioná-lo acima aceitaria texto que jamais poderá ser um código.
-    private const int TipoEquivalenteMaxLength = TamanhosMaximosDosDocumentos.CodigoDoTipo;
-
     private readonly List<FieldError> _erros = [];
 
     private CodigoTipoDocumento? _codigo;
     private string? _nome;
     private string? _categoria;
-    private string? _tipoEquivalente;
 
     public Result<CamposDoTipoDocumento> Resolver()
     {
@@ -38,8 +32,6 @@ internal sealed class ValidacaoDoTipoDocumento(DeclaracaoDoTipoDocumento declara
         ConferirCategoria();
         ConferirFormatosAceitos();
         ConferirTamanhoMaximo();
-        ConferirTipoEquivalente();
-        ConferirAutoEquivalencia();
 
         Result<ProtecaoDeDados> protecao = ConferirProtecao();
 
@@ -56,7 +48,6 @@ internal sealed class ValidacaoDoTipoDocumento(DeclaracaoDoTipoDocumento declara
             _categoria!,
             Opcional(declaracao.FormatosAceitos),
             declaracao.TamanhoMaximoMb,
-            _tipoEquivalente,
             protecao);
 
     // Obrigatoriedade e formato são do value object: ele é a única definição do que conta
@@ -140,34 +131,6 @@ internal sealed class ValidacaoDoTipoDocumento(DeclaracaoDoTipoDocumento declara
                 "tamanhoMaximoMb",
                 TipoDocumentoErrorCodes.TamanhoMaximoInvalido,
                 "Tamanho máximo em MB, quando informado, deve ser positivo.");
-        }
-    }
-
-    private void ConferirTipoEquivalente()
-    {
-        string? equivalente = Opcional(declaracao.TipoEquivalente);
-        if (equivalente?.Length > TipoEquivalenteMaxLength)
-        {
-            Recusar(
-                "tipoEquivalente",
-                TipoDocumentoErrorCodes.TipoEquivalenteTamanho,
-                $"Tipo equivalente deve ter no máximo {TipoEquivalenteMaxLength} caracteres.");
-            return;
-        }
-
-        _tipoEquivalente = equivalente;
-    }
-
-    // Guarda de auto-equivalência case-sensitive (Ordinal), alinhada ao CHECK
-    // `tipo_equivalente <> codigo` do banco (também case-sensitive).
-    private void ConferirAutoEquivalencia()
-    {
-        if (_codigo is not null && string.Equals(_tipoEquivalente, _codigo.Valor, StringComparison.Ordinal))
-        {
-            Recusar(
-                "tipoEquivalente",
-                TipoDocumentoErrorCodes.TipoEquivalenteIgualCodigo,
-                "Um tipo de documento não pode declarar-se equivalente a si mesmo.");
         }
     }
 
