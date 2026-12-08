@@ -12,8 +12,8 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// <summary>
 /// Uma regra do pedido, conferida com as recusas acumuladas (ADR-0125). A forma da regra (ordem e código
 /// contribuído) e a forma das condições não dependem uma da outra e saem juntas. A semântica do predicado, contra o
-/// vocabulário e a oferta do processo, depende do predicado bem formado e só é conferida quando as
-/// condições vieram sem recusa. Os campos vêm relativos à regra: <c>ordem</c>, <c>contribui</c> e
+/// vocabulário e a oferta do processo, é conferida sobre as condições aceitas, mesmo quando outras são recusadas.
+/// Os campos vêm relativos à regra: <c>ordem</c>, <c>contribui</c> e
 /// <c>quando[cláusula][condição].campo</c>.
 /// </summary>
 internal sealed class RegraDeDerivacaoInformada
@@ -28,7 +28,7 @@ internal sealed class RegraDeDerivacaoInformada
         PredicadoLido lido = EntradaDeRegras.LerPredicado(entrada.Quando);
         List<FieldError> recusas = [.. RegraDerivacaoConfigurada.ValidarFormaBasica(entrada.Ordem, entrada.Contribui)];
         recusas.AddRange(lido.Recusas.Select(NoPredicado));
-        if (lido.Completo is { } predicado)
+        if (lido.ParaAConferencia is { } predicado)
         {
             _linhas = [.. predicado.NasPosicoes.Select(static condicao => (condicao.Clausula, condicao.Condicao))];
             _predicado = predicado;
@@ -49,7 +49,7 @@ internal sealed class RegraDeDerivacaoInformada
 
     /// <summary>
     /// A semântica do predicado: dado citado no vocabulário e disponível na configuração final, operador e valor
-    /// do domínio do dado. Vazia quando as condições vieram mal formadas, e na regra incondicional, que não tem condição.
+    /// do domínio do dado. Confere as condições aceitas nas posições originais do pedido.
     /// </summary>
     public IReadOnlyList<FieldError> RecusasDeSemantica(
         IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario,
@@ -58,6 +58,10 @@ internal sealed class RegraDeDerivacaoInformada
         _predicado is null
             ? []
             : [.. PredicadoDnfValidador.Validar(_predicado, vocabulario, universo, dominiosDinamicos).Errors.Select(NoPredicado)];
+
+    public string? Contribui => _entrada.Contribui?.Trim();
+
+    public IEnumerable<string> DadosCitados => _predicado?.DadosCitados ?? [];
 
     /// <summary>A regra como se grava. Só vale para a regra sem recusa de forma.</summary>
     public Result<RegraDerivacaoConfigurada> Montar()

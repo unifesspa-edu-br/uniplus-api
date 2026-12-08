@@ -13,9 +13,8 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// <summary>
 /// A derivação de um dado do pedido, conferida com as recusas acumuladas (ADR-0125), em três grupos que
 /// saem nesta ordem: a forma (da configuração e de cada regra), a semântica (o dado alvo e o predicado de cada
-/// regra, contra o vocabulário e a oferta do processo) e a coerência da configuração montada com o domínio do dado.
-/// Cada grupo corta só o que depende do dado recusado: o predicado mal formado corta a semântica da própria
-/// regra, e a configuração com recusa de forma ou de semântica não é montada. Os campos vêm relativos à
+/// regra, contra o vocabulário e a oferta do processo) e a coerência das regras com o domínio do dado.
+/// Cada grupo corta só o que depende da parte recusada; a configuração com recusa não é gravada. Os campos vêm relativos à
 /// configuração: <c>codigoDado</c>, <c>regras</c> e <c>regras[i]</c> com o campo da regra.
 /// </summary>
 internal sealed class DerivacaoInformada
@@ -54,47 +53,104 @@ internal sealed class DerivacaoInformada
     /// </summary>
     public ResolucaoDaDerivacao Resolver(ContextoDoCatalogo contexto, IReadOnlySet<string> universo)
     {
-        List<FieldError> semantica = [.. RecusasDoDadoAlvo(contexto.Dados), .. RecusasDoPredicadoDasRegras(contexto, universo)];
-        if (_dadoAlvo is null || _recusasDeForma.Count > 0 || semantica.Count > 0)
+        DadoCandidatoView? alvo = ConferirDadoAlvo(contexto.Dados, out List<FieldError> recusasDoAlvo);
+        List<FieldError> semantica = [.. recusasDoAlvo, .. RecusasDoPredicadoDasRegras(contexto, universo)];
+        return alvo is null
+            ? new(_recusasDeForma, semantica, [], null, null)
+            : ResolverComDadoAlvo(_dadoAlvo!, alvo, semantica, contexto.DominiosDinamicos);
+    }
+
+    private ResolucaoDaDerivacao ResolverComDadoAlvo(string codigo, DadoCandidatoView alvo,
+        List<FieldError> semantica, IReadOnlyDictionary<string, DominioDeValores> dominios)
+    {
+        List<FieldError> coerencia = RecusasDeCoerencia(codigo, alvo, dominios);
+        if (_recusasDeForma.Count > 0 || semantica.Count > 0 || coerencia.Count > 0)
         {
-            return new(_recusasDeForma, semantica, [], null);
+            return new(_recusasDeForma, semantica, coerencia, null, codigo);
         }
 
-        Result<ConfiguracaoDerivacaoDado> montada = Montar(_dadoAlvo, contexto.Dados[_dadoAlvo], contexto.DominiosDinamicos);
-        return montada.IsSuccess
-            ? new(_recusasDeForma, semantica, [], montada.Value)
-            : new(_recusasDeForma, semantica, [.. montada.Errors.Select(static erro => erro.NoCaminhoDoItem("regras"))], null);
+        Result<ConfiguracaoDerivacaoDado> montada = Montar(codigo);
+        return new(_recusasDeForma, semantica,
+            [.. montada.Errors.Select(static erro => erro.NoCaminhoDoItem("regras"))], montada.Value, codigo);
+    }
+
+    // O domínio do dado no catálogo decide a forma das regras, inclusive na fonte que o servidor não enumera: inferir
+    // o booleano só das regras deixaria um categórico sem código virar booleano. Todo código contribuído pertence aos
+    // valores que o dado tem no processo, pela fonte (ADR-0136); o valor desativado do catálogo pertence ao domínio e
+    // é recusado adiante, como vínculo novo, e a fonte que o servidor não enumera (Geo) não tem conferência aqui.
+    private List<FieldError> RecusasDeCoerencia(string codigo, DadoCandidatoView alvo, IReadOnlyDictionary<string, DominioDeValores> dominios)
+    {
+        bool booleano = alvo.DominioValor == TipoDoDado.SimOuNao;
+        List<FieldError> recusas = [];
+        if (_regras.Count > 0 && (booleano ? _regras.Any(static r => !string.IsNullOrWhiteSpace(r.Contribui)) : _regras.All(static r => r.Contribui is null)))
+        {
+            recusas.Add(new("regras", RecusaDeContribuicaoIncoerente(booleano)));
+        }
+
+        if (VocabularioDeDados.DominioDeContribuicao(alvo, dominios) is { } valores)
+        {
+            recusas.AddRange(RecusasNoDominio(codigo, booleano, valores));
+        }
+
+        return recusas;
+    }
+
+    private List<FieldError> RecusasNoDominio(string codigo, bool booleano, IReadOnlyCollection<string> valores)
+    {
+        HashSet<string> dominio = new(valores, StringComparer.Ordinal);
+        List<FieldError> recusas = [];
+        for (int i = 0; i < _regras.Count; i++)
+        {
+            if (!booleano && !string.IsNullOrWhiteSpace(_regras[i].Contribui)
+                && DerivacaoDoDado.RecusaDeContribuicaoForaDoDominio(codigo, _regras[i].Contribui, dominio) is { } recusa)
+            {
+                recusas.Add(new($"regras[{i}].contribui", recusa));
+            }
+        }
+
+        recusas.AddRange((DerivacaoDoDado.RecusaDeAutorreferencia(codigo.Trim(), _regras.SelectMany(static r => r.DadosCitados))?.Errors ?? [])
+            .Select(static e => e.NoCaminhoDoItem("regras")));
+        return recusas;
     }
 
     // O alvo tem de existir e ser derivado com o binding da própria regra de derivação
     // (REGRA_DE_CALCULO:{codigo}); um dado declarado, ou derivado por outro mecanismo, não tem regras configuráveis.
-    private IEnumerable<FieldError> RecusasDoDadoAlvo(IReadOnlyDictionary<string, DadoCandidatoView> catalogo)
+    private DadoCandidatoView? ConferirDadoAlvo(IReadOnlyDictionary<string, DadoCandidatoView> catalogo, out List<FieldError> recusas)
     {
+        recusas = [];
         if (_dadoAlvo is null)
         {
-            return [];
+            return null;
         }
 
-        return !catalogo.TryGetValue(_dadoAlvo, out DadoCandidatoView? alvo)
-            ? [new FieldError("codigoDado", new DomainError(
-                DerivabilidadeDeDado.DadoDesconhecido,
-                "O dado não pertence ao vocabulário de dados do candidato."))]
-            : RecusaDeAlvoNaoDerivavel(alvo);
+        if (!catalogo.TryGetValue(_dadoAlvo, out DadoCandidatoView? alvo))
+        {
+            recusas.Add(new("codigoDado", new DomainError(DerivabilidadeDeDado.DadoDesconhecido,
+                "O dado não pertence ao vocabulário de dados do candidato.")));
+            return null;
+        }
+
+        return ConferirDerivabilidade(alvo, recusas);
     }
 
-    private static IEnumerable<FieldError> RecusaDeAlvoNaoDerivavel(DadoCandidatoView alvo) =>
-        DerivabilidadeDeDado.EhAlvoDeDerivacao(alvo)
-            ? []
-            : [new FieldError("codigoDado", new DomainError(
-                DerivabilidadeDeDado.DadoNaoDerivavel,
-                "O dado não é um alvo de derivação — só um dado categórico ou booleano "
-                + "derivado com binding de regra de derivação pode ter regras configuradas."))];
+    private static DadoCandidatoView? ConferirDerivabilidade(DadoCandidatoView alvo, List<FieldError> recusas)
+    {
+        if (DerivabilidadeDeDado.EhAlvoDeDerivacao(alvo))
+        {
+            return alvo;
+        }
+
+        recusas.Add(new("codigoDado", new DomainError(DerivabilidadeDeDado.DadoNaoDerivavel,
+            "O dado não é um alvo de derivação — só um dado categórico ou booleano "
+            + "derivado com binding de regra de derivação pode ter regras configuradas.")));
+        return null;
+    }
 
     private IEnumerable<FieldError> RecusasDoPredicadoDasRegras(ContextoDoCatalogo contexto, IReadOnlySet<string> universo) =>
         _regras.SelectMany((regra, i) => regra.RecusasDeSemantica(contexto.Vocabulario, universo, contexto.DominiosDinamicos)
             .Select(erro => erro.NoCaminhoDe($"regras[{i}]")));
 
-    private Result<ConfiguracaoDerivacaoDado> Montar(string codigoDado, DadoCandidatoView alvo, IReadOnlyDictionary<string, DominioDeValores> dominiosDinamicos)
+    private Result<ConfiguracaoDerivacaoDado> Montar(string codigoDado)
     {
         List<RegraDerivacaoConfigurada> regras = [];
         foreach (RegraDeDerivacaoInformada informada in _regras)
@@ -108,29 +164,7 @@ internal sealed class DerivacaoInformada
             regras.Add(regra.Value!);
         }
 
-        Result<ConfiguracaoDerivacaoDado> configuracao = ConfiguracaoDerivacaoDado.Criar(codigoDado, regras);
-        return configuracao.IsFailure ? configuracao : ConferirComODominioDoDado(configuracao.Value!, alvo, dominiosDinamicos);
-    }
-
-    // O domínio do dado no catálogo decide a forma das regras, inclusive na fonte que o servidor não enumera: inferir
-    // o booleano só das regras deixaria um categórico sem código virar booleano. Todo código contribuído pertence aos
-    // valores que o dado tem no processo, pela fonte (ADR-0136); o valor desativado do catálogo pertence ao domínio e
-    // é recusado adiante, como vínculo novo, e a fonte que o servidor não enumera (Geo) não tem conferência aqui.
-    private static Result<ConfiguracaoDerivacaoDado> ConferirComODominioDoDado(
-        ConfiguracaoDerivacaoDado configuracao, DadoCandidatoView alvo, IReadOnlyDictionary<string, DominioDeValores> dominiosDinamicos)
-    {
-        bool alvoBooleano = alvo.DominioValor == TipoDoDado.SimOuNao;
-        if (configuracao.Booleano != alvoBooleano)
-        {
-            return Result<ConfiguracaoDerivacaoDado>.Failure(RecusaDeContribuicaoIncoerente(alvoBooleano));
-        }
-
-        Result<DerivacaoDoDado>? dominio = VocabularioDeDados.DominioDeContribuicao(alvo, dominiosDinamicos) is { } valores
-            ? configuracao.ParaDerivacaoDoDado(valores)
-            : null;
-        return dominio is { IsFailure: true }
-            ? Result<ConfiguracaoDerivacaoDado>.ValidationFailure(dominio.Errors)
-            : Result<ConfiguracaoDerivacaoDado>.Success(configuracao);
+        return ConfiguracaoDerivacaoDado.Criar(codigoDado, regras);
     }
 
     private static DomainError RecusaDeContribuicaoIncoerente(bool alvoBooleano) => new(
@@ -148,4 +182,5 @@ internal sealed record ResolucaoDaDerivacao(
     IReadOnlyList<FieldError> RecusasDeForma,
     IReadOnlyList<FieldError> RecusasDeSemantica,
     IReadOnlyList<FieldError> RecusasDeCoerencia,
-    ConfiguracaoDerivacaoDado? Configuracao);
+    ConfiguracaoDerivacaoDado? Configuracao,
+    string? DadoAlvoAceito);

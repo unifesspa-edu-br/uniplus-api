@@ -5,6 +5,9 @@ using Domain.Services;
 
 using Kernel.Results;
 
+using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.ValueObjects;
+
 /// <summary>
 /// Resolve as derivações do pedido contra o vocabulário de dados do candidato e a oferta do processo, acumulando as
 /// recusas (ADR-0125) de todas as derivações: primeiro as de forma, depois as de semântica e por fim as de coerência com o domínio do dado, cada grupo na ordem
@@ -12,7 +15,7 @@ using Kernel.Results;
 /// </summary>
 internal static class ResolucaoDasDerivacoes
 {
-    public static Result<List<ConfiguracaoDerivacaoDado>> Resolver(
+    public static (List<DerivacaoNaPosicao> Resolvidas, List<FieldError> Recusas, List<string?> CodigosAceitos) Resolver(
         ProcessoSeletivo processo,
         IReadOnlyList<ConfiguracaoDerivacaoInput> entradas,
         ContextoDoCatalogo contexto)
@@ -22,9 +25,9 @@ internal static class ResolucaoDasDerivacoes
             [.. entradas.Select(entrada => DerivacaoInformada.De(entrada).Resolver(contexto, universo))];
         List<FieldError> recusas = [.. RecusasPorGrupo(resolucoes, static (erro, i) => erro.NoCaminhoDe($"configuracoes[{i}]"))];
 
-        return recusas.Count > 0
-            ? Result<List<ConfiguracaoDerivacaoDado>>.ValidationFailure(recusas)
-            : Result<List<ConfiguracaoDerivacaoDado>>.Success([.. resolucoes.Select(static r => r.Configuracao!)]);
+        return ([.. resolucoes.Select((r, i) => (Posicao: i, r.Configuracao))
+            .Where(static r => r.Configuracao is not null)
+            .Select(static r => new DerivacaoNaPosicao(r.Posicao, r.Configuracao!))], recusas, [.. resolucoes.Select(static r => r.DadoAlvoAceito)]);
     }
 
     // Os dados disponíveis na configuração final: os coletados pelo processo, os derivados definidos neste mesmo
@@ -56,4 +59,12 @@ internal static class ResolucaoDasDerivacoes
         Func<ResolucaoDaDerivacao, IReadOnlyList<FieldError>> recusasDoGrupo,
         Func<FieldError, int, FieldError> naPosicao) =>
         resolucoes.SelectMany((resolucao, i) => recusasDoGrupo(resolucao).Select(erro => naPosicao(erro, i)));
+}
+
+internal sealed record DerivacaoNaPosicao(int Posicao, ConfiguracaoDerivacaoDado Configuracao)
+{
+    public VinculosDoCampo VinculosNoCampo() => new($"configuracoes[{Posicao}]",
+        VinculosDeDados.De([Configuracao.CodigoDado],
+            Configuracao.Regras.SelectMany(static r => r.Condicoes).Select(static c => (c.Dado, c.Valor)),
+            Configuracao.CodigosContribuidos));
 }
