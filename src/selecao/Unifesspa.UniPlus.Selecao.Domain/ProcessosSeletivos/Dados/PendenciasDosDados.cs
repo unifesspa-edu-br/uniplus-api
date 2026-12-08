@@ -171,9 +171,9 @@ public static class PendenciasDosDados
     /// então esta conferência <b>não</b> prova sozinho que todo dado citado existe — essa é uma recusa
     /// à parte (§7.3). Aqui só se garante a aciclicidade.
     /// </remarks>
-    internal static DomainError? PendenciaDoGrafoConjunto(ConfiguracaoDeclarada configuracao)
+    internal static IReadOnlyList<DomainError> PendenciasDoGrafoConjunto(ConfiguracaoDeclarada configuracao)
     {
         Result<GrafoDependenciaConjunta> grafo = CitacoesDosFormularios.ConstruirGrafoDependencia(configuracao);
-        return grafo.IsFailure ? grafo.Error : null;
+        return [.. grafo.Errors.Select(static erro => erro.Error)];
     }
 }

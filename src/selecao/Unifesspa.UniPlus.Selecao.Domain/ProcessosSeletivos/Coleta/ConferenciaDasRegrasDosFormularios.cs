@@ -167,22 +167,7 @@ public static class ConferenciaDasRegrasDosFormularios
         ConhecimentoDosDados Conhecimento, ColetaDoFormulario Coleta, Func<string, ConhecimentoDoDadoNoPonto> NoPonto, DependenciasDoFormulario Ordem, HashSet<string> DoCiclo);
 
     private static HashSet<string> DadosQueAlcancamCiclo(Dictionary<string, IReadOnlyCollection<string>> dependencias) =>
-        [.. dependencias.Keys.Where(dado => GrafoDeDados.DetectarCiclo(DoSubgrafo(dependencias, dado)) is not null)];
-
-    private static Dictionary<string, IReadOnlyCollection<string>> DoSubgrafo(Dictionary<string, IReadOnlyCollection<string>> dependencias, string origem)
-    {
-        Dictionary<string, IReadOnlyCollection<string>> alcancado = new(StringComparer.Ordinal);
-        Stack<string> pendentes = new([origem]);
-        while (pendentes.TryPop(out string? dado))
-        {
-            if (dependencias.TryGetValue(dado, out IReadOnlyCollection<string>? citados) && alcancado.TryAdd(dado, citados))
-            {
-                citados.ToList().ForEach(pendentes.Push);
-            }
-        }
-
-        return alcancado;
-    }
+        [.. dependencias.Keys.Where(dado => GrafoDeDados.DetectarCiclo(CiclosDoGrafo.SubgrafoAlcancadoPor(dependencias, dado)) is not null)];
 
     /// <summary>
     /// As dependências entre os dados que as regras do formulário alcançam: o que cada campo cita e, a partir

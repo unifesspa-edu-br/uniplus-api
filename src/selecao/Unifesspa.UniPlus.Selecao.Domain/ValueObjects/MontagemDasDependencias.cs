@@ -39,14 +39,14 @@ internal sealed class MontagemDasDependencias
         return montagem;
     }
 
-    internal IReadOnlyList<ParteDaConfiguracao>? PrimeiroCiclo()
+    internal IReadOnlyList<IReadOnlyList<ParteDaConfiguracao>> Ciclos()
     {
         Dictionary<string, ParteDaConfiguracao> porIdentidade = Partes.ToDictionary(static p => p.Identidade, StringComparer.Ordinal);
         ILookup<ParteDaConfiguracao, ParteDaConfiguracao> citacoes = _dependencias.ToLookup(static d => d.Destino, static d => d.Origem);
         Dictionary<string, IReadOnlyCollection<string>> dependencias = Partes.Order(ParteDaConfiguracao.PorTipoECodigo)
             .ToDictionary(static p => p.Identidade, p => (IReadOnlyCollection<string>)[.. citacoes[p]
                 .Order(ParteDaConfiguracao.PorTipoECodigo).Select(static c => c.Identidade)], StringComparer.Ordinal);
-        return GrafoDeDados.DetectarCiclo(dependencias) is { } ciclo ? [.. ciclo.Select(id => porIdentidade[id])] : null;
+        return [.. CiclosDoGrafo.Independentes(dependencias).Select(ciclo => (IReadOnlyList<ParteDaConfiguracao>)[.. ciclo.Select(id => porIdentidade[id])])];
     }
 
     private IEnumerable<(DadoColetado Item, int PosicaoDoFormulario, int Ordem)> ItensNaPosicaoDeColeta(
