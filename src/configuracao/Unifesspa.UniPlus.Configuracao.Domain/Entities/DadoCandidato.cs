@@ -48,7 +48,7 @@ public sealed class DadoCandidato : EntityBase, IAuditableEntity
     public static IReadOnlyList<FieldError> RecusasDaDefinicaoQueNaoDependemDoDado(DefinicaoDoDado definicao)
     {
         ArgumentNullException.ThrowIfNull(definicao);
-        return ValidarProtecao(null, definicao.ClassificacaoProtecao, definicao.FinalidadeTratamento, definicao.HipoteseLegal).Errors;
+        return [.. ForaDoVocabulario(definicao), .. ValidarProtecao(null, definicao.ClassificacaoProtecao, definicao.FinalidadeTratamento, definicao.HipoteseLegal).Errors];
     }
 
     public static IReadOnlyList<FieldError> RecusasDaCorrecaoDeValorQueNaoDependemDoDado(string? descricao, string? orientacao) =>

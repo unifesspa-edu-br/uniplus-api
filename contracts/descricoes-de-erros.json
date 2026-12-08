@@ -24316,7 +24316,7 @@
       "codigo": "uniplus.selecao.obrigatoriedade_legal.tipo_etapa_nao_encontrado_ou_inativo",
       "requisitos": [],
       "oQueAconteceu": [
-        "O predicado de **etapa obrigatória** da regra legal cita um tipo de etapa por código, e esse código\nnão corresponde a nenhum tipo de etapa ativo no cadastro do módulo Configuração. A mensagem da\nresposta traz o código informado. Nada é gravado.",
+        "O predicado de **etapa obrigatória** da regra legal cita um tipo de etapa por código, e esse código\nnão corresponde a nenhum tipo de etapa ativo no cadastro do módulo Configuração. A mensagem da\nresposta não repete o código informado. Nada é gravado.",
         "O código é consultado como foi enviado. Tipo desativado também é recusado, inclusive na atualização de uma regra que já o citava e que não mudou o código.",
         "A regra é a mesma na criação e na atualização, para que uma referência recusada num caminho não\nentre pelo outro.",
         "Código ausente ou em branco não chega aqui: a forma do predicado é conferida antes e a recusa é\n[`predicado_com_codigo_em_branco`](/erros/uniplus.selecao.obrigatoriedade_legal.predicado_com_codigo_em_branco).\nExiste outro código com o mesmo título,\n[`processo_seletivo.tipo_etapa_nao_encontrado_ou_inativo`](/erros/uniplus.selecao.processo_seletivo.tipo_etapa_nao_encontrado_ou_inativo),\nemitido na definição das etapas de um processo seletivo, e não no cadastro de regra legal; o campo\n`code` do corpo de erro diz qual dos dois foi emitido."

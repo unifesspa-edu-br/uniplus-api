@@ -8,9 +8,9 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <summary>Traduz a violação de unicidade do par de resolução e grupo.</summary>
 internal static class UniqueConstraintViolation
 {
-    public static DomainError? ConflitoDeUnicidade(Exception excecao) =>
+    public static FieldError? ConflitoDeUnicidade(Exception excecao) =>
         ConstraintVioladaNaGravacao.NomeDaConstraintViolada(excecao) == RestricoesDoBanco.PesoPorAreaDoEnemResolucaoGrupoAtivos
-            ? ParJaExisteErro() : null;
+            ? new FieldError("resolucao", ParJaExisteErro()) : null;
 
     public static DomainError ParJaExisteErro() =>
         new(PesoAreaEnemErrorCodes.ParJaExiste,

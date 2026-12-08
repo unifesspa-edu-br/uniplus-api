@@ -2,10 +2,16 @@ namespace Unifesspa.UniPlus.Configuracao.Application.UnitTests.Commands;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+
+using Npgsql;
+
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ReferenciasReservaDemografica;
+using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
@@ -47,6 +53,31 @@ public sealed class CriarReferenciaReservaDemograficaCommandHandlerTests
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(ReferenciaReservaDemograficaErrorCodes.CensoJaExiste);
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<ReferenciaReservaDemografica>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_CensoDuplicado_ApontaCampo()
+    {
+        _repository.CensoExisteEntreLivosAsync("2022", null, Arg.Any<CancellationToken>())
+            .Returns(true);
+
+        Result<Guid> resultado = await CriarReferenciaReservaDemograficaCommandHandler.Handle(
+            ComandoValido(), _repository, _unitOfWork, CancellationToken.None);
+
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("censoReferencia", ReferenciaReservaDemograficaErrorCodes.CensoJaExiste));
+        await _repository.DidNotReceive().AdicionarAsync(Arg.Any<ReferenciaReservaDemografica>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_CorridaNoCenso_RetornaCampo()
+    {
+        var erro = new PostgresException("violação sintética", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation,
+            constraintName: RestricoesDoBanco.ReferenciaDemograficaCensoAtivos);
+        _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new DbUpdateException("erro", erro));
+        Result<Guid> resultado = await CriarReferenciaReservaDemograficaCommandHandler.Handle(ComandoValido(), _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("censoReferencia", ReferenciaReservaDemograficaErrorCodes.CensoJaExiste));
+        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
     [Fact(DisplayName = "Percentual inválido propaga o erro de domínio sem persistir")]

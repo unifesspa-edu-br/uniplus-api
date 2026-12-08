@@ -2,10 +2,16 @@ namespace Unifesspa.UniPlus.Configuracao.Application.UnitTests.Commands;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+
+using Npgsql;
+
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.PesosAreaEnem;
+using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
@@ -67,6 +73,17 @@ public sealed class CriarPesoAreaEnemCommandHandlerTests
         resultado.Error!.Code.Should().Be(PesoAreaEnemErrorCodes.ParJaExiste);
         resultado.Errors.Single().Field.Should().Be("resolucao");
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<PesoAreaEnem>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_CorridaNoPar_RetornaConflitoNoCampo()
+    {
+        var erro = new PostgresException("violação sintética", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation,
+            constraintName: RestricoesDoBanco.PesoPorAreaDoEnemResolucaoGrupoAtivos);
+        _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new DbUpdateException("erro", erro));
+        Result<Guid> resultado = await CriarPesoAreaEnemCommandHandler.Handle(ComandoValido(), _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("resolucao", PesoAreaEnemErrorCodes.ParJaExiste));
+        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
     [Fact(DisplayName = "Peso negativo propaga o erro no campo da área, sem persistir")]

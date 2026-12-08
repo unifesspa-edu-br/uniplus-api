@@ -59,18 +59,18 @@ internal static class MutacaoDoDado
         }
         catch (Exception ex) when (UniqueConstraintViolation.EhConflito(ex, IndiceUnicoDoValor))
         {
-            return RecusarGravacao(unitOfWork, DadoValorDominioErrorCodes.CodigoDuplicado,
-                "Já existe um valor de domínio com o código informado neste dado.");
+            return RecusarGravacao(unitOfWork, new FieldError("codigo", new DomainError(DadoValorDominioErrorCodes.CodigoDuplicado,
+                "Já existe um valor de domínio com o código informado neste dado.")));
         }
         catch (Exception ex) when (OptimisticConcurrencyViolation.Is(ex))
         {
-            return RecusarGravacao(unitOfWork, DadoCandidatoErrorCodes.ConflitoDeConcorrencia, "Este dado foi alterado concorrentemente. Tente novamente.");
+            return RecusarGravacao(unitOfWork, new FieldError(null, new DomainError(DadoCandidatoErrorCodes.ConflitoDeConcorrencia, "Este dado foi alterado concorrentemente. Tente novamente.")));
         }
     }
 
-    private static Result RecusarGravacao(IUnitOfWork unitOfWork, string codigo, string mensagem)
+    private static Result RecusarGravacao(IUnitOfWork unitOfWork, FieldError recusa)
     {
         unitOfWork.DescartarAlteracoesNaoSalvas();
-        return Result.Failure(new DomainError(codigo, mensagem));
+        return Result.ValidationFailure([recusa]);
     }
 }

@@ -29,18 +29,6 @@ internal static class RedefinicaoDoDadoDeSistema
         return erros;
     }
 
-    // O token que o vocabulário não conhece é erro de vocabulário no campo, e não troca de definição travada.
-    private static IEnumerable<FieldError> ForaDoVocabulario(DefinicaoDoDado definicao) => Presentes(
-        ForaDoVocabularioFechado(definicao.Dominio, "dominio", DadoCandidatoErrorCodes.DominioInvalido, "Domínio do dado fora do vocabulário fechado."),
-        ForaDoVocabularioFechado(definicao.Cardinalidade, "cardinalidade", DadoCandidatoErrorCodes.CardinalidadeInvalida, "Cardinalidade do dado fora do vocabulário fechado."),
-        ForaDoVocabularioFechado(definicao.FonteValores, "fonteValores", DadoCandidatoErrorCodes.FonteValoresInvalida, "Fonte dos valores do dado fora do vocabulário fechado."),
-        ForaDoVocabularioFechado(definicao.Formato, "formato", DadoCandidatoErrorCodes.FormatoInvalido, "Formato do dado fora do vocabulário fechado."),
-        ForaDoVocabularioFechado(definicao.Escopo, "escopo", DadoCandidatoErrorCodes.EscopoInvalido, "Escopo do dado fora do vocabulário fechado."));
-
-    private static FieldError? ForaDoVocabularioFechado<T>(CodigoInformado<T> informado, string campo, string codigo, string mensagem)
-        where T : struct, Enum =>
-        informado.Desconhecido ? new FieldError(campo, new DomainError(codigo, mensagem)) : null;
-
     private static bool TocaNaDefinicao(DefinicaoDoDado definicao, EixosDaDefinicao atuais) =>
         Difere(definicao.Dominio, atuais.Dominio)
         || Difere(definicao.Cardinalidade, atuais.Cardinalidade)
