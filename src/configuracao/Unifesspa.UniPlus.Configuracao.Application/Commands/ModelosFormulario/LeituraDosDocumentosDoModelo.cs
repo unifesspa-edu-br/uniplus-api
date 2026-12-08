@@ -117,7 +117,7 @@ internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _rec
         ExigenciaPorOpcao? porOpcao = entrada.PorOpcao is { } opcoes ? LerExigenciaPorOpcao(opcoes, campo) : null;
         if (_recusas.RecusouDesde(recusasAntes))
         {
-            RecusarDocumentoNaoLido(entrada, campo, quando, requisitos);
+            RecusarDocumentoNaoLido(entrada, campo, requisitos);
             return null;
         }
 
@@ -126,10 +126,10 @@ internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _rec
 
     /// <summary>
     /// Recusa os textos e o formato dos códigos do documento que a leitura recusou, com o que se leu dele e nas posições do
-    /// pedido: o código ausente já foi recusado, e o texto da condição malformada não conta.
+    /// pedido: o código ausente já foi recusado.
     /// </summary>
     private void RecusarDocumentoNaoLido(
-        DocumentoExigidoDoModeloInput entrada, string campo, PredicadoDnf? quando, RequisitosLidosDoDocumento requisitos)
+        DocumentoExigidoDoModeloInput entrada, string campo, RequisitosLidosDoDocumento requisitos)
     {
         List<(string Campo, string? Texto)> referencias = [.. requisitos.ReferenciasInformadas.Select(r => ($"{campo}.{r.Campo}", r.Texto))];
         (string? dadoPorOpcao, IReadOnlyList<string?>? exceto) = entrada.PorOpcao is { } porOpcao
@@ -142,7 +142,7 @@ internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _rec
         IEnumerable<(string Campo, string? Texto)> indeferimento = TextosDoConteudoDoModelo.DoIndeferimento(
             campo, entrada.Indeferimento?.ConsequenciaDoDescumprimento, BasesNaPosicaoDoPedido(entrada.Indeferimento?.BasesLegais));
         _recusas.Recusas.AddRange(RecusasDaLeituraDoModelo.TextosNaoGravaveis(TextosDoConteudoDoModelo.DoDocumento(
-            campo, entrada.FaseCodigo, entrada.TipoDocumentoCodigo, quando, referencias, opcoes, indeferimento)));
+            campo, entrada.FaseCodigo, entrada.TipoDocumentoCodigo, entrada.Quando, referencias, opcoes, indeferimento)));
         _recusas.Recusas.AddRange(FormatoDosCodigosDoConteudo.ConferirCodigosInformados(
             entrada.FaseCodigo, entrada.TipoDocumentoCodigo, referencias, dadoPorOpcao, exceto, campo));
     }

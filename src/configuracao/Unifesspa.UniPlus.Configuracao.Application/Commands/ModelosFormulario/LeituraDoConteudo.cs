@@ -109,7 +109,7 @@ internal sealed class LeituraDoConteudo
         BlocoSistema? bloco = LerBlocoDaPagina(entrada.Bloco, $"{campo}.bloco");
         if (_recusas.RecusouDesde(recusasAntes) || entrada.Ordem is null)
         {
-            RecusarPaginaNaoLida(entrada, campo, tipo, exibicao);
+            RecusarPaginaNaoLida(entrada, campo, tipo);
             return null;
         }
 
@@ -122,10 +122,10 @@ internal sealed class LeituraDoConteudo
     /// Recusa os textos e a forma da página que a leitura recusou. A exibição conta como enviada mesmo malformada: que só a
     /// seção a tem não depende de ela estar bem formada.
     /// </summary>
-    private void RecusarPaginaNaoLida(PaginaDoFormularioInput entrada, string campo, TipoPaginaFormulario? tipo, PredicadoDnf? exibicao)
+    private void RecusarPaginaNaoLida(PaginaDoFormularioInput entrada, string campo, TipoPaginaFormulario? tipo)
     {
         _recusas.Recusas.AddRange(RecusasDaLeituraDoModelo.TextosNaoGravaveis(TextosDoConteudoDoModelo.DaPagina(
-            campo, entrada.Apresentacao?.Titulo, entrada.Apresentacao?.Descricao, entrada.Apresentacao?.Aviso, exibicao)));
+            campo, entrada.Apresentacao?.Titulo, entrada.Apresentacao?.Descricao, entrada.Apresentacao?.Aviso, entrada.Exibicao)));
         _recusas.Recusas.AddRange(FormaDaPagina.ConferirEntrada(entrada, tipo)
             .Select(erro => erro.NoCaminhoDoItem(campo)));
     }
@@ -159,7 +159,7 @@ internal sealed class LeituraDoConteudo
         (PredicadoDnf? exibicao, Obrigatoriedade? obrigatoriedade) = LerExibicaoEObrigatoriedadePorPartes(entrada.Regras, $"{campo}.{TermoExigidoInput.CaminhoDasRegras}");
         if (_recusas.RecusouDesde(recusasAntes) || entrada.Ordem is null)
         {
-            RecusarTermoNaoLido(entrada, campo, exibicao, obrigatoriedade);
+            RecusarTermoNaoLido(entrada, campo);
             return null;
         }
 
@@ -168,10 +168,10 @@ internal sealed class LeituraDoConteudo
             new ExibicaoEObrigatoriedade(exibicao, obrigatoriedade!));
     }
 
-    private void RecusarTermoNaoLido(TermoExigidoInput entrada, string campo, PredicadoDnf? exibicao, Obrigatoriedade? obrigatoriedade)
+    private void RecusarTermoNaoLido(TermoExigidoInput entrada, string campo)
     {
         _recusas.Recusas.AddRange(RecusasDaLeituraDoModelo.TextosNaoGravaveis(
-            TextosDoConteudoDoModelo.DoTermo(campo, exibicao, obrigatoriedade?.Predicado)));
+            TextosDoConteudoDoModelo.DoTermo(campo, entrada.Regras)));
         _recusas.Recusas.AddRange(FormaDoTermo.ValidarFormaBasica(entrada.Codigo, entrada.Ordem).Select(erro => erro.NoCaminhoDoItem(campo)));
     }
 
@@ -206,7 +206,7 @@ internal sealed class LeituraDoConteudo
         string campo = $"grupos[{posicao}]";
         _recusas.Recusas.RemoveRange(posicaoDosSubitens, _recusas.Recusas.Count - posicaoDosSubitens);
         _recusas.Recusas.AddRange(RecusasDaLeituraDoModelo.TextosNaoGravaveis(TextosDoConteudoDoModelo.DoGrupo(
-            campo, entrada.PaginaCodigo, entrada.Rotulo, regras.Exibicao, regras.Obrigatoriedade?.Predicado)));
+            campo, entrada.PaginaCodigo, entrada.Rotulo, entrada.Regras)));
         _recusas.Recusas.AddRange(FormaDoGrupoNaEntrada.Conferir(
             entrada, ocorrencias, regras.Exibicao, regras.Obrigatoriedade, CamposDoMembro(entrada, subitens)).Select(erro => erro.NoCaminhoDoItem(campo)));
         _recusas.Recusas.AddRange(subitens.RecusasNaOrdem);

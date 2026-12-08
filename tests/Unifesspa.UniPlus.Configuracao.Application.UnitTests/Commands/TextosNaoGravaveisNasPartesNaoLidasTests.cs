@@ -15,7 +15,7 @@ using static Unifesspa.UniPlus.Configuracao.Application.UnitTests.Commands.Recus
 
 /// <summary>
 /// O texto que o banco não grava, com o caractere nulo (U+0000), é recusado também na parte que a leitura recusa, uma vez por
-/// campo e sem repetir o texto enviado; o texto dentro de condição malformada não é conferido.
+/// campo e sem repetir o texto enviado, inclusive dentro de condição malformada.
 /// </summary>
 public sealed class TextosNaoGravaveisNasPartesNaoLidasTests
 {
@@ -51,12 +51,14 @@ public sealed class TextosNaoGravaveisNasPartesNaoLidasTests
             .Should().Equal("ClausulaDnf.ClausulaVazia", ModeloFormularioErrorCodes.TextoNaoGravavel, ModeloFormularioErrorCodes.CodigoDoConteudoFormatoInvalido);
     }
 
-    [Fact(DisplayName = "O texto dentro da condição malformada de item não lido não é conferido")]
-    public void Ler_NuloDentroDeCondicaoMalformada_NaoRecusaOTexto()
+    [Fact(DisplayName = "O texto dentro da condição malformada de item não lido é conferido")]
+    public void Ler_NuloDentroDeCondicaoMalformada_RecusaOTexto()
     {
         DadoColetadoInput item = Montar("CERTIFICADO", 0).ExibidoQuando([[], [new CondicaoPrecondicaoInput($"DADO{Nulo}", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement(true))]]).Construir();
 
-        DaLeitura(Conteudo(item)).Select(static r => r.Codigo).Should().NotContain(ModeloFormularioErrorCodes.TextoNaoGravavel);
+        DaLeitura(Conteudo(item)).Should().Equal(
+            ("itens[0].regras.exibicao[0]", "ClausulaDnf.ClausulaVazia"),
+            ("itens[0].regras.exibicao", ModeloFormularioErrorCodes.TextoNaoGravavel));
     }
 
     [Fact(DisplayName = "Dois textos com nulo no mesmo campo da parte não lida geram uma recusa só")]

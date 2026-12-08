@@ -17,7 +17,7 @@ public static class TextosDoConteudoDoModelo
 {
     /// <summary>Os textos de uma página: o título, a descrição, o aviso e os da condição de exibição.</summary>
     public static IEnumerable<(string Campo, string? Texto)> DaPagina(
-        string caminho, string? titulo, string? descricao, string? aviso, PredicadoDnf? exibicao)
+        string caminho, string? titulo, string? descricao, string? aviso, IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput?>?>? exibicao)
     {
         string apresentacao = $"{caminho}.{PaginaDoFormularioInput.CaminhoDaApresentacao}";
         return new (string, string?)[]
@@ -29,7 +29,7 @@ public static class TextosDoConteudoDoModelo
 
     /// <summary>
     /// Os textos de um campo, item ou campo de grupo: os códigos, a apresentação, o formato e os das regras —
-    /// exibição, obrigatoriedade, restrições e impedimento. As regras recusadas na leitura chegam nulas e não têm texto.
+    /// exibição, obrigatoriedade, restrições e impedimento. As regras são percorridas na forma recebida.
     /// </summary>
     public static IEnumerable<(string Campo, string? Texto)> DoCampo(
         string caminho,
@@ -38,10 +38,8 @@ public static class TextosDoConteudoDoModelo
         string? rotulo,
         string? ajuda,
         string? formato,
-        RegrasLidasDoCampo regras)
+        RegrasDoCampoInput? regras)
     {
-        ArgumentNullException.ThrowIfNull(regras);
-
         string apresentacao = $"{caminho}.{DadoColetadoInput.CaminhoDaApresentacao}";
         string caminhoDasRegras = $"{caminho}.{DadoColetadoInput.CaminhoDasRegras}";
         return new (string, string?)[]
@@ -49,18 +47,18 @@ public static class TextosDoConteudoDoModelo
             ($"{caminho}.dadoCodigo", dadoCodigo), ($"{caminho}.paginaCodigo", paginaCodigo),
             ($"{apresentacao}.rotulo", rotulo), ($"{caminho}.formato", formato), ($"{apresentacao}.ajuda", ajuda),
         }
-        .Concat(DasRegrasDoCampo(caminhoDasRegras, regras.Exibicao, regras.Obrigatoriedade?.Predicado, regras.Restricoes, regras.Impedimento));
+        .Concat(DasRegrasDoCampo(caminhoDasRegras, regras?.Exibicao, regras?.Obrigatoriedade?.Predicado, regras?.Restricoes, regras?.Impedimento));
     }
 
     /// <summary>Os textos de um grupo repetível, sem os campos dele: a página, o rótulo e os da exibição e da obrigatoriedade.</summary>
     public static IEnumerable<(string Campo, string? Texto)> DoGrupo(
-        string caminho, string? paginaCodigo, string? rotulo, PredicadoDnf? exibicao, PredicadoDnf? obrigatoriedade) =>
+        string caminho, string? paginaCodigo, string? rotulo, ExibicaoEObrigatoriedadeInput? regras) =>
         new (string, string?)[] { ($"{caminho}.paginaCodigo", paginaCodigo), ($"{caminho}.rotulo", rotulo) }
-            .Concat(DasRegrasDeExibicaoEObrigatoriedade($"{caminho}.{GrupoColetadoInput.CaminhoDasRegras}", exibicao, obrigatoriedade));
+            .Concat(DasRegrasDeExibicaoEObrigatoriedade($"{caminho}.{GrupoColetadoInput.CaminhoDasRegras}", regras?.Exibicao, regras?.Obrigatoriedade?.Predicado));
 
     /// <summary>Os textos de um termo: os da exibição e os da obrigatoriedade.</summary>
-    public static IEnumerable<(string Campo, string? Texto)> DoTermo(string caminho, PredicadoDnf? exibicao, PredicadoDnf? obrigatoriedade) =>
-        DasRegrasDeExibicaoEObrigatoriedade($"{caminho}.{TermoExigidoInput.CaminhoDasRegras}", exibicao, obrigatoriedade);
+    public static IEnumerable<(string Campo, string? Texto)> DoTermo(string caminho, ExibicaoEObrigatoriedadeInput? regras) =>
+        DasRegrasDeExibicaoEObrigatoriedade($"{caminho}.{TermoExigidoInput.CaminhoDasRegras}", regras?.Exibicao, regras?.Obrigatoriedade?.Predicado);
 
     /// <summary>
     /// Os textos de um documento exigido: a fase, o tipo, a condição e os das partes que o documento lido e o recusado na
@@ -71,7 +69,7 @@ public static class TextosDoConteudoDoModelo
         string caminho,
         string? faseCodigo,
         string? tipoDocumentoCodigo,
-        PredicadoDnf? quando,
+        IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput?>?>? quando,
         IEnumerable<(string Campo, string? Texto)> referencias,
         IEnumerable<(string Campo, string? Texto)> opcoes,
         IEnumerable<(string Campo, string? Texto)> indeferimento)
@@ -96,7 +94,7 @@ public static class TextosDoConteudoDoModelo
             caminho,
             documento.FaseCodigo,
             documento.TipoDocumentoCodigo,
-            documento.Quando,
+            EntradaDeRegras.ParaEntrada(documento.Quando),
             documento.Requisitos.TextosDasReferencias(caminho),
             documento.PorOpcao is { } porOpcao ? DaExigenciaPorOpcao(caminho, porOpcao.DadoCodigo, porOpcao.Exceto) : [],
             DoIndeferimento(caminho, documento.Indeferimento.ConsequenciaDoDescumprimento, documento.Indeferimento.BasesLegais));
@@ -138,36 +136,33 @@ public static class TextosDoConteudoDoModelo
             });
 
     private static IEnumerable<(string Campo, string? Texto)> DasRegrasDeExibicaoEObrigatoriedade(
-        string caminho, PredicadoDnf? exibicao, PredicadoDnf? obrigatoriedade) =>
+        string caminho, IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput?>?>? exibicao,
+        IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput?>?>? obrigatoriedade) =>
         DoPredicado($"{caminho}.exibicao", exibicao).Concat(DoPredicado($"{caminho}.obrigatoriedade.predicado", obrigatoriedade));
 
     private static IEnumerable<(string Campo, string? Texto)> DasRegrasDoCampo(
-        string caminho,
-        PredicadoDnf? exibicao,
-        PredicadoDnf? obrigatoriedade,
-        IReadOnlyList<RestricaoValor?> restricoes,
-        Impedimento? impedimento) =>
+        string caminho, IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput?>?>? exibicao,
+        IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput?>?>? obrigatoriedade,
+        IReadOnlyList<RestricaoValorInput?>? restricoes, ImpedimentoInput? impedimento) =>
         DasRegrasDeExibicaoEObrigatoriedade(caminho, exibicao, obrigatoriedade)
-            .Concat(restricoes.SelectMany((restricao, j) => DaRestricao($"{caminho}.restricoes[{j}]", restricao)))
+            .Concat((restricoes ?? []).SelectMany((restricao, j) => DaRestricao($"{caminho}.restricoes[{j}]", restricao)))
             .Concat(DoImpedimento(caminho, impedimento));
 
-    private static IEnumerable<(string Campo, string? Texto)> DoImpedimento(string caminho, Impedimento? impedimento) =>
-        impedimento is null
-            ? []
-            : DoPredicado($"{caminho}.impedimento.quando", impedimento.Quando).Append(($"{caminho}.impedimento.mensagem", impedimento.Mensagem));
+    private static IEnumerable<(string Campo, string? Texto)> DoImpedimento(string caminho, ImpedimentoInput? impedimento) =>
+        impedimento is null ? [] : DoPredicado($"{caminho}.impedimento.quando", impedimento.Quando)
+            .Append(($"{caminho}.impedimento.mensagem", impedimento.Mensagem));
 
-    private static IEnumerable<(string Campo, string? Texto)> DaRestricao(string campo, RestricaoValor? restricao) => restricao switch
-    {
-        OpcoesPermitidas opcoes => opcoes.Entradas.SelectMany((e, k) => e.Valores.Select(v => ($"{campo}.entradas[{k}].valores", (string?)v))
-            .Concat(DoPredicado($"{campo}.entradas[{k}].quando", e.Quando))),
-        OpcoesDasRespostas respostas => respostas.Dados.Select(f => ($"{campo}.dados", (string?)f)),
-        MunicipiosDaUf daUf => [($"{campo}.dados", daUf.DadoUf)],
-        _ => [],
-    };
+    private static IEnumerable<(string Campo, string? Texto)> DaRestricao(string campo, RestricaoValorInput? restricao) =>
+        (restricao?.Entradas ?? []).SelectMany((e, k) => e is null ? [] :
+            (e.Valores ?? []).Select(v => ($"{campo}.entradas[{k}].valores", (string?)v))
+                .Concat(DoPredicado($"{campo}.entradas[{k}].quando", e.Quando)))
+        .Concat((restricao?.Dados ?? []).Select(d => ($"{campo}.dados", (string?)d)));
 
-    private static IEnumerable<(string Campo, string? Texto)> DoPredicado(string campo, PredicadoDnf? predicado) =>
-        (predicado?.Clausulas ?? []).SelectMany(static c => c.Condicoes)
-            .SelectMany(c => new[] { (campo, (string?)c.Dado) }.Concat(DoValor(c.Valor).Select(v => (campo, (string?)v))));
+    private static IEnumerable<(string Campo, string? Texto)> DoPredicado(
+        string campo, IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput?>?>? predicado) =>
+        (predicado ?? []).Where(static c => c is not null).SelectMany(static c => c!)
+            .Where(static c => c is not null)
+            .SelectMany(c => new[] { (campo, (string?)c!.Dado) }.Concat(DoValor(c.Valor).Select(v => (campo, (string?)v))));
 
     private static IEnumerable<string> DoValor(JsonElement valor) => valor.ValueKind switch
     {

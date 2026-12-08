@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
@@ -30,6 +31,15 @@ public sealed class TextosDoConteudoDoModeloTests
         [new MunicipiosDaUf("UF_RESPONDIDA")],
         new Impedimento(Condicao("RENDA"), "Mensagem"));
 
+    private static RegrasDoCampoInput ParaEntrada(RegrasLidasDoCampo regras) => new(
+        regras.Obrigatoriedade is null ? null : EntradaDeRegras.ObrigatoriedadeNaEntrada(regras.Obrigatoriedade),
+        EntradaDeRegras.ParaEntrada(regras.Exibicao),
+        [.. regras.Restricoes.Select(static r => r is null ? null! : EntradaDeRegras.ParaEntrada(r))],
+        EntradaDeRegras.ParaEntrada(regras.Impedimento));
+
+    private static ExibicaoEObrigatoriedadeInput RegrasDeExibicao() =>
+        EntradaDeRegras.ParaEntrada(new ExibicaoEObrigatoriedade(Condicao("A"), Obrigatoriedade.Quando(Condicao("B"))));
+
     private static DocumentoExigidoDoModelo DocumentoCompleto => Documento(
         "CERTIDAO", Condicao("RENDA"), new ExigenciaPorOpcao("OPCAO_DADO", ["EXCETO"]), RequisitosAPartirDasFases("FASE_PRAZO", "FASE_VALIDADE"))
         with
@@ -47,7 +57,7 @@ public sealed class TextosDoConteudoDoModeloTests
     [Fact(DisplayName = "A página tem título, descrição, aviso e os textos da condição de exibição, cada um no seu campo")]
     public void DaPagina_TemCadaTextoNoSeuCampo()
     {
-        IEnumerable<(string Campo, string? Texto)> textos = TextosDoConteudoDoModelo.DaPagina("paginas[2]", "Título", "Descrição", null, Condicao("RENDA"));
+        IEnumerable<(string Campo, string? Texto)> textos = TextosDoConteudoDoModelo.DaPagina("paginas[2]", "Título", "Descrição", null, EntradaDeRegras.ParaEntrada(Condicao("RENDA")));
 
         Campos(textos).Should().Equal(
             "paginas[2].apresentacao.titulo", "paginas[2].apresentacao.descricao", "paginas[2].apresentacao.aviso",
@@ -63,7 +73,7 @@ public sealed class TextosDoConteudoDoModeloTests
     public void DoCampo_ComTodasAsRegras_TemCadaTextoNoSeuCampo()
     {
         IEnumerable<(string Campo, string? Texto)> textos =
-            TextosDoConteudoDoModelo.DoCampo("itens[1]", "RENDA", "DADOS", "Rótulo", "Ajuda", "FORMATO", ComTodasAsRegras);
+            TextosDoConteudoDoModelo.DoCampo("itens[1]", "RENDA", "DADOS", "Rótulo", "Ajuda", "FORMATO", ParaEntrada(ComTodasAsRegras));
 
         Campos(textos).Should().Equal(
             "itens[1].dadoCodigo", "itens[1].paginaCodigo", "itens[1].apresentacao.rotulo", "itens[1].formato", "itens[1].apresentacao.ajuda",
@@ -80,7 +90,7 @@ public sealed class TextosDoConteudoDoModeloTests
     {
         RegrasLidasDoCampo regras = new(null, null, [null, new OpcoesDasRespostas(["DADO_DA_OPCAO"])], null);
 
-        IEnumerable<(string Campo, string? Texto)> textos = TextosDoConteudoDoModelo.DoCampo("itens[0]", null, null, null, null, null, regras);
+        IEnumerable<(string Campo, string? Texto)> textos = TextosDoConteudoDoModelo.DoCampo("itens[0]", null, null, null, null, null, ParaEntrada(regras));
 
         Campos(textos).Should().Equal(
             "itens[0].dadoCodigo", "itens[0].paginaCodigo", "itens[0].apresentacao.rotulo", "itens[0].formato", "itens[0].apresentacao.ajuda",
@@ -95,7 +105,7 @@ public sealed class TextosDoConteudoDoModeloTests
             Restricoes = [new OpcoesPermitidas([new OpcoesCondicionadas(Condicao("CONDICAO"), ["A", "B"])])],
         };
 
-        IEnumerable<(string Campo, string? Texto)> textos = TextosDoConteudoDoModelo.DoCampo("grupos[0].subitens[1]", "F", "P", "R", null, null, regras)
+        IEnumerable<(string Campo, string? Texto)> textos = TextosDoConteudoDoModelo.DoCampo("grupos[0].subitens[1]", "F", "P", "R", null, null, ParaEntrada(regras))
             .Skip(5);
 
         Campos(textos).Should().Equal(
@@ -110,13 +120,13 @@ public sealed class TextosDoConteudoDoModeloTests
         JsonElement valor = JsonSerializer.SerializeToElement(new[] { "UM", "DOIS" });
         RegrasLidasDoCampo regras = SemRegras with { Exibicao = Quando("DADO", Operador.AlgumDe, valor) };
 
-        Valores(TextosDoConteudoDoModelo.DoCampo("itens[0]", "F", "P", "R", null, null, regras).Skip(5)).Should().Equal("DADO", "UM", "DOIS");
+        Valores(TextosDoConteudoDoModelo.DoCampo("itens[0]", "F", "P", "R", null, null, ParaEntrada(regras)).Skip(5)).Should().Equal("DADO", "UM", "DOIS");
     }
 
     [Fact(DisplayName = "O grupo tem a página, o rótulo e os textos da exibição e da obrigatoriedade, no caminho das regras do grupo")]
     public void DoGrupo_TemCadaTextoNoSeuCampo()
     {
-        IEnumerable<(string Campo, string? Texto)> textos = TextosDoConteudoDoModelo.DoGrupo("grupos[1]", "DADOS", "Família", Condicao("A"), Condicao("B"));
+        IEnumerable<(string Campo, string? Texto)> textos = TextosDoConteudoDoModelo.DoGrupo("grupos[1]", "DADOS", "Família", RegrasDeExibicao());
 
         Campos(textos).Should().Equal(
             "grupos[1].paginaCodigo", "grupos[1].rotulo",
@@ -127,12 +137,12 @@ public sealed class TextosDoConteudoDoModeloTests
 
     [Fact(DisplayName = "O grupo sem regras só tem a página e o rótulo")]
     public void DoGrupo_SemRegras_SoPaginaERotulo() =>
-        Campos(TextosDoConteudoDoModelo.DoGrupo("grupos[0]", "DADOS", "Família", null, null)).Should().Equal("grupos[0].paginaCodigo", "grupos[0].rotulo");
+        Campos(TextosDoConteudoDoModelo.DoGrupo("grupos[0]", "DADOS", "Família", null)).Should().Equal("grupos[0].paginaCodigo", "grupos[0].rotulo");
 
     [Fact(DisplayName = "O termo tem os textos da exibição e da obrigatoriedade")]
     public void DoTermo_TemExibicaoEObrigatoriedade()
     {
-        IEnumerable<(string Campo, string? Texto)> textos = TextosDoConteudoDoModelo.DoTermo("termos[3]", Condicao("A"), Condicao("B"));
+        IEnumerable<(string Campo, string? Texto)> textos = TextosDoConteudoDoModelo.DoTermo("termos[3]", RegrasDeExibicao());
 
         Campos(textos).Should().Equal(
             "termos[3].regras.exibicao", "termos[3].regras.exibicao",
@@ -141,7 +151,7 @@ public sealed class TextosDoConteudoDoModeloTests
     }
 
     [Fact(DisplayName = "O termo sem regras não tem texto")]
-    public void DoTermo_SemRegras_SemTexto() => TextosDoConteudoDoModelo.DoTermo("termos[0]", null, null).Should().BeEmpty();
+    public void DoTermo_SemRegras_SemTexto() => TextosDoConteudoDoModelo.DoTermo("termos[0]", null).Should().BeEmpty();
 
     [Fact(DisplayName = "O documento tem os códigos, a consequência, a condição, as referências, as opções e as bases legais")]
     public void DoDocumento_ComTudo_TemCadaTextoNoSeuCampo()

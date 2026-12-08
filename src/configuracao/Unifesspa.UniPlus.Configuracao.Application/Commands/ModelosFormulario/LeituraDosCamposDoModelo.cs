@@ -68,7 +68,7 @@ internal sealed class LeituraDosCamposDoModelo(RecusasDaLeituraDoModelo recusas,
     {
         RegrasLidasDoCampo regras = RegrasLidasDoCampo.De(item.Regras);
         return RecusasDaLeituraDoModelo.TextosNaoGravaveis(TextosDoConteudoDoModelo.DoCampo(
-                caminho, item.DadoCodigo, item.PaginaCodigo, item.Apresentacao.Rotulo, item.Apresentacao.Ajuda, item.Formato, regras))
+                caminho, item.DadoCodigo, item.PaginaCodigo, item.Apresentacao.Rotulo, item.Apresentacao.Ajuda, item.Formato, EntradaDeRegras.ParaEntrada(item.Regras)))
             .Concat(FormaDoItem.Conferir(item.DadoCodigo, item.Ordem, ApresentacaoLidaDoCampo.De(item.Apresentacao), item.Formato, regras).Select(erro => erro.NoCaminhoDoItem(caminho)));
     }
 
@@ -82,7 +82,7 @@ internal sealed class LeituraDosCamposDoModelo(RecusasDaLeituraDoModelo recusas,
 
         recusas.Recusas.AddRange(RecusasDaLeituraDoModelo.TextosNaoGravaveis(TextosDoConteudoDoModelo.DoCampo(
             campo, entrada.DadoCodigo, entrada.PaginaCodigo, entrada.Apresentacao?.Rotulo, entrada.Apresentacao?.Ajuda, formato,
-            regras with { Exibicao = EntradaDeRegras.Predicado(entrada.Regras?.Exibicao).Value })));
+            entrada.Regras)));
         recusas.Recusas.AddRange(FormaDoItem.Conferir(entrada.DadoCodigo, entrada.Ordem, ApresentacaoLidaDoCampo.DaEntrada(entrada.Apresentacao, tipo), formato, regras).Select(erro => erro.NoCaminhoDoItem(campo)));
         return null;
     }
