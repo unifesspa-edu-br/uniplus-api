@@ -144,7 +144,7 @@ public sealed class DadoCandidatoSementeDosEixosTests
 
         foreach (DadoCandidato derivado in dados.Where(static f => f.RegrasPadrao.Count > 0))
         {
-            Result conferencia = ValidadorRegrasPadrao.Validar(derivado, derivado.RegrasPadrao, catalogo);
+            Result conferencia = ValidadorRegrasPadrao.Validar(derivado, RegraPadraoLida.DasGravadas(derivado.RegrasPadrao), catalogo);
 
             conferencia.IsSuccess.Should().BeTrue(
                 $"a regra padrão semeada de '{derivado.Codigo}' tem de valer no catálogo — "

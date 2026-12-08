@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
@@ -27,13 +28,26 @@ public static class DefinirRegrasPadraoCommandHandler
         ArgumentNullException.ThrowIfNull(precedenciaRepository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        Result<IReadOnlyList<RegraDerivacao>> regras = Montar(command.Regras);
-
-        return regras.IsFailure
-            ? Result.ValidationFailure(regras.Errors)
-            : await GravarConferidasAsync(
-                command.Id, regras.Value!, repository, precedenciaRepository, unitOfWork, cancellationToken)
+        (IReadOnlyList<RegraPadraoLida> regras, IReadOnlyList<FieldError> recusas) = Montar(command.Regras);
+        if (recusas.Count > 0)
+        {
+            return await ConferirRecusadasAsync(command.Id, regras, recusas, repository, precedenciaRepository, cancellationToken)
                 .ConfigureAwait(false);
+        }
+
+        return await GravarConferidasAsync(command.Id, [.. regras.Select(static regra => regra.Montada!)],
+            repository, precedenciaRepository, unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result> ConferirRecusadasAsync(
+        Guid id, IReadOnlyList<RegraPadraoLida> regras, IReadOnlyList<FieldError> recusas,
+        IDadoCandidatoRepository repository, IPrecedenciaFaseRepository precedenciaRepository, CancellationToken cancellationToken)
+    {
+        CatalogoDeDados catalogo = await CarregarCatalogoAsync(repository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
+        DadoCandidato? dado = await repository.ObterPorIdAsync(id, cancellationToken).ConfigureAwait(false);
+        return dado is null
+            ? Result.ValidationFailure([.. recusas, .. ValidadorRegrasPadrao.ConferirCitacoesDoPedido(null, regras, catalogo)])
+            : Result.ValidationFailure([.. recusas, .. dado.ConferirRegrasPadrao(regras, catalogo).Errors]);
     }
 
     private static async Task<Result> GravarConferidasAsync(
@@ -63,43 +77,40 @@ public static class DefinirRegrasPadraoCommandHandler
         return new CatalogoDeDados(dados, precedencias);
     }
 
-    private static Result<IReadOnlyList<RegraDerivacao>> Montar(IReadOnlyList<RegraPadraoInput>? entradas) =>
+    private static (IReadOnlyList<RegraPadraoLida>, IReadOnlyList<FieldError>) Montar(IReadOnlyList<RegraPadraoInput>? entradas) =>
         entradas is null
-            ? Result<IReadOnlyList<RegraDerivacao>>.ValidationFailure([new FieldError(
-                "regras", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe as regras; a lista vazia remove as regras."))])
+            ? ([], [new FieldError("regras", new DomainError(CodigosDeValidacao.Obrigatorio,
+                "Informe as regras; a lista vazia remove as regras."))])
             : MontarTodas(entradas);
 
-    private static Result<IReadOnlyList<RegraDerivacao>> MontarTodas(IReadOnlyList<RegraPadraoInput> entradas)
+    private static (IReadOnlyList<RegraPadraoLida>, IReadOnlyList<FieldError>) MontarTodas(IReadOnlyList<RegraPadraoInput> entradas)
     {
-        List<Result<RegraDerivacao>> montadas = [.. entradas.Select(MontarRegra)];
-        List<FieldError> erros = [.. montadas.SelectMany(ErrosDaRegra)];
+        List<RegraPadraoLida> regras = [];
+        List<FieldError> recusas = [];
+        for (int i = 0; i < entradas.Count; i++)
+        {
+            (RegraPadraoLida regra, IReadOnlyList<FieldError> erros) = MontarRegra(entradas[i]);
+            regras.Add(regra);
+            recusas.AddRange(erros.Select(erro => erro.NoCaminhoDoItem($"regras[{i}]")));
+        }
 
-        return erros.Count > 0
-            ? Result<IReadOnlyList<RegraDerivacao>>.ValidationFailure(erros)
-            : Result<IReadOnlyList<RegraDerivacao>>.Success([.. montadas.Select(regra => regra.Value!)]);
+        return (regras, recusas);
     }
 
-    private static IEnumerable<FieldError> ErrosDaRegra(Result<RegraDerivacao> regra, int posicao) =>
-        regra.IsSuccess
-            ? []
-            : regra.Errors.Select(e => e.NoCaminhoDoItem($"regras[{posicao}]"));
-
-    private static Result<RegraDerivacao> MontarRegra(RegraPadraoInput? entrada)
+    private static (RegraPadraoLida, IReadOnlyList<FieldError>) MontarRegra(RegraPadraoInput? entrada)
     {
         if (entrada is null)
         {
-            return Result<RegraDerivacao>.Failure(RegraNula());
+            return (new(null, null), [new FieldError("", RegraNula())]);
         }
 
-        Result<PredicadoDnf> predicado = MontagemDoPredicado.Montar(entrada.Quando, RegraNula());
-        if (predicado.IsFailure)
-        {
-            return Result<RegraDerivacao>.ValidationFailure([.. predicado.Errors.Select(e => e.NoCaminhoDoItem("quando"))]);
-        }
-
-        return entrada.Contribui is null
-            ? Result<RegraDerivacao>.Success(RegraDerivacao.CriarBooleana(predicado.Value!))
-            : RegraDerivacao.Criar(predicado.Value!, entrada.Contribui);
+        PredicadoLido predicado = MontagemDoPredicado.Ler(entrada.Quando, RegraNula());
+        PredicadoDnf quando = predicado.ParaAConferencia ?? PredicadoDnf.SemClausula;
+        Result<RegraDerivacao> regra = entrada.Contribui is null
+            ? Result<RegraDerivacao>.Success(RegraDerivacao.CriarBooleana(quando))
+            : RegraDerivacao.Criar(quando, entrada.Contribui);
+        return (new(quando, regra.Value), [.. regra.Errors,
+            .. predicado.Recusas.Select(erro => erro.NoCaminhoDoItem("quando"))]);
     }
 
     private static DomainError RegraNula() => new(

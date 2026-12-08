@@ -180,7 +180,7 @@ public sealed class DadoCandidato : EntityBase, IAuditableEntity
         ArgumentNullException.ThrowIfNull(regras);
         ArgumentNullException.ThrowIfNull(catalogo);
 
-        Result validacao = ConferenciaDasRegrasPadraoDoDado.Conferir(this, regras, catalogo);
+        Result validacao = ConferirRegrasPadrao(RegraPadraoLida.DasGravadas(regras), catalogo);
         if (validacao.IsFailure)
         {
             return validacao;
@@ -189,6 +189,14 @@ public sealed class DadoCandidato : EntityBase, IAuditableEntity
         RegrasPadrao = [.. regras];
         Aprovacao.AoEditarItem(protecaoMudou: false);
         return Result.Success();
+    }
+
+    /// <summary>Confere as regras sem alterar o dado.</summary>
+    public Result ConferirRegrasPadrao(IReadOnlyList<RegraPadraoLida> regras, CatalogoDeDados catalogo)
+    {
+        ArgumentNullException.ThrowIfNull(regras);
+        ArgumentNullException.ThrowIfNull(catalogo);
+        return ConferenciaDasRegrasPadraoDoDado.Conferir(this, regras, catalogo);
     }
 
     /// <summary>

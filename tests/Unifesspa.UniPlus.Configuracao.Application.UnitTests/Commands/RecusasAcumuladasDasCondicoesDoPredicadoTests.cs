@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.Modalidades;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.Predicados;
+using Unifesspa.UniPlus.Configuracao.Application.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
@@ -36,13 +37,14 @@ public sealed class RecusasAcumuladasDasCondicoesDoPredicadoTests
             Substitute.For<IUnitOfWork>(),
             CancellationToken.None);
 
-    private static Task<Result> DefinirRegrasPadraoAsync(IReadOnlyList<IReadOnlyList<CondicaoDoPredicadoInput>>?[] regras) =>
-        DefinirRegrasPadraoCommandHandler.Handle(
+    private static Task<Result> DefinirRegrasPadraoAsync(IReadOnlyList<IReadOnlyList<CondicaoDoPredicadoInput>>?[] regras)
+    {
+        IDadoCandidatoRepository repositorio = Substitute.For<IDadoCandidatoRepository>();
+        repositorio.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([CatalogoDeDadosBuilder.Declarado("COR_RACA")]);
+        return DefinirRegrasPadraoCommandHandler.Handle(
             new DefinirRegrasPadraoCommand(Guid.CreateVersion7(), [.. regras.Select(static quando => new RegraPadraoInput(null, quando))]),
-            Substitute.For<IDadoCandidatoRepository>(),
-            Substitute.For<IPrecedenciaFaseRepository>(),
-            Substitute.For<IUnitOfWork>(),
-            CancellationToken.None);
+            repositorio, Substitute.For<IPrecedenciaFaseRepository>(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
+    }
 
     [Fact(DisplayName = "Regra de aplicabilidade com dado vazio e operador desconhecido na mesma condição recusa os dois campos")]
     public async Task Criar_RegraComDadoVazioEOperadorDesconhecido_AcumulaOsDoisCampos()

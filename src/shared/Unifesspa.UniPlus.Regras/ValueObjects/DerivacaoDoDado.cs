@@ -132,7 +132,7 @@ public sealed record DerivacaoDoDado
     {
         HashSet<string> citados = new(regras.SelectMany(static r => r.DadosCitados), StringComparer.Ordinal);
         HashSet<string> declarados = new(dependenciasDeclaradas, StringComparer.Ordinal);
-        return RecusaAutorreferencia(codigoDado.Trim(), citados)
+        return RecusaDeAutorreferencia(codigoDado.Trim(), citados)
             ?? RecusaDependenciasIncoerentes(codigoDado, citados, declarados)
             ?? Result<DerivacaoDoDado>.Success(new DerivacaoDoDado(codigoDado.Trim(), [.. regras], declarados, booleano));
     }
@@ -140,8 +140,8 @@ public sealed record DerivacaoDoDado
     // Auto-referência: uma regra que cita o próprio dado derivado exigiria que ele já estivesse
     // resolvido para ser computado — o gate do motor o manteria indeterminado para sempre, ou o
     // decidiria por um valor pré-computado obsoleto. É recusada no cadastro.
-    private static Result<DerivacaoDoDado>? RecusaAutorreferencia(string codigoNormalizado, HashSet<string> citados) =>
-        citados.Contains(codigoNormalizado)
+    public static Result<DerivacaoDoDado>? RecusaDeAutorreferencia(string codigoNormalizado, IEnumerable<string> citados) =>
+        citados.Contains(codigoNormalizado, StringComparer.Ordinal)
             ? Falha(
                 DerivacaoDoDadoErrorCodes.DerivacaoAutorreferente,
                 $"A derivação de '{codigoNormalizado}' cita o próprio dado — um derivado não pode depender de si mesmo.")

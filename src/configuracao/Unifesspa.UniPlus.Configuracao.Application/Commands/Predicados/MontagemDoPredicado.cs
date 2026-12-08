@@ -16,13 +16,19 @@ internal static class MontagemDoPredicado
         IReadOnlyList<IReadOnlyList<CondicaoDoPredicadoInput>>? quando,
         DomainError condicaoNula)
     {
-        PredicadoLido lido = EntradaDeRegras.LerPredicado(Entrada(quando));
+        PredicadoLido lido = Ler(quando, condicaoNula);
         if (lido.Recusas.Count > 0)
         {
-            return Result<PredicadoDnf>.ValidationFailure([.. lido.Recusas.Select(recusa => TraduzirCondicaoNula(recusa, condicaoNula))]);
+            return Result<PredicadoDnf>.ValidationFailure(lido.Recusas);
         }
 
         return Result<PredicadoDnf>.Success(lido.Completo ?? PredicadoDnf.SemClausula);
+    }
+
+    public static PredicadoLido Ler(IReadOnlyList<IReadOnlyList<CondicaoDoPredicadoInput>>? quando, DomainError condicaoNula)
+    {
+        PredicadoLido lido = EntradaDeRegras.LerPredicado(Entrada(quando));
+        return lido with { Recusas = [.. lido.Recusas.Select(recusa => TraduzirCondicaoNula(recusa, condicaoNula))] };
     }
 
     private static FieldError TraduzirCondicaoNula(FieldError recusa, DomainError condicaoNula) =>

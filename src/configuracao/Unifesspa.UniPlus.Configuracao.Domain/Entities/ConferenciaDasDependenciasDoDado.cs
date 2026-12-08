@@ -56,7 +56,7 @@ internal static class ConferenciaDasDependenciasDoDado
             return [];
         }
 
-        Result regras = ValidadorRegrasPadrao.Validar(derivado, derivado.RegrasPadrao, catalogo);
+        Result regras = ValidadorRegrasPadrao.Validar(derivado, RegraPadraoLida.DasGravadas(derivado.RegrasPadrao), catalogo);
         return regras.Errors.Select(static e => NoEixoQueCausou(e)).Where(e => ComEixoValido(e, pontoValido, protecaoValida));
     }
 
