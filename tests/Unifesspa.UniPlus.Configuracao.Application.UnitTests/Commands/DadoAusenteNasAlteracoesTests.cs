@@ -45,12 +45,12 @@ public sealed class DadoAusenteNasAlteracoesTests
     {
         AlteracaoConferidaDoDado alteracoes = new(_dados, Substitute.For<IPrecedenciaFaseRepository>(),
             Substitute.For<IModeloFormularioRepository>(), Substitute.For<IModalidadeRepository>(), _unitOfWork);
-        DefinicaoDoDadoInput definicao = new("INSCRICAO", "INVALIDO", "", "INVALIDO", "INVALIDO", "INVALIDO", "INVALIDO", "INVALIDO", "INVALIDO");
+        DefinicaoDoDadoInput definicao = new("FASE_INEXISTENTE", "INVALIDO", "", "INVALIDO", "INVALIDO", "INVALIDO", "INVALIDO", "INVALIDO", "INVALIDO");
         Result resultado = await AlterarDefinicaoDoDadoCandidatoCommandHandler.Handle(new(Guid.NewGuid(), definicao), alteracoes, CancellationToken.None);
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("dominio", DadoCandidatoErrorCodes.DominioInvalido), ("cardinalidade", DadoCandidatoErrorCodes.CardinalidadeInvalida),
             ("fonteValores", DadoCandidatoErrorCodes.FonteValoresInvalida), ("formato", DadoCandidatoErrorCodes.FormatoInvalido),
-            ("escopo", DadoCandidatoErrorCodes.EscopoInvalido), ("classificacaoProtecao", DadoCandidatoErrorCodes.ClassificacaoProtecaoInvalida),
+            ("pontoResolucao", DadoCandidatoErrorCodes.PontoResolucaoInvalido), ("escopo", DadoCandidatoErrorCodes.EscopoInvalido), ("classificacaoProtecao", DadoCandidatoErrorCodes.ClassificacaoProtecaoInvalida),
             ("finalidadeTratamento", DadoCandidatoErrorCodes.FinalidadeTratamentoObrigatoria),
             ("hipoteseLegal", DadoCandidatoErrorCodes.HipoteseLegalInvalida), (null, DadoCandidatoErrorCodes.NaoEncontrado));
     }
@@ -61,6 +61,16 @@ public sealed class DadoAusenteNasAlteracoesTests
         AlteracaoConferidaDoDado alteracoes = new(_dados, Substitute.For<IPrecedenciaFaseRepository>(),
             Substitute.For<IModeloFormularioRepository>(), Substitute.For<IModalidadeRepository>(), _unitOfWork);
         DefinicaoDoDadoInput definicao = new("INSCRICAO", "PESSOAL", "Finalidade", "CUMPRIMENTO_OBRIGACAO_LEGAL");
+        Result resultado = await AlterarDefinicaoDoDadoCandidatoCommandHandler.Handle(new(Guid.NewGuid(), definicao), alteracoes, CancellationToken.None);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal((null, DadoCandidatoErrorCodes.NaoEncontrado));
+    }
+
+    [Fact]
+    public async Task Definicao_DadoAusenteEPontoVazio_NaoRecusaPonto()
+    {
+        AlteracaoConferidaDoDado alteracoes = new(_dados, Substitute.For<IPrecedenciaFaseRepository>(),
+            Substitute.For<IModeloFormularioRepository>(), Substitute.For<IModalidadeRepository>(), _unitOfWork);
+        DefinicaoDoDadoInput definicao = new(" ", "PESSOAL", "Finalidade", "CUMPRIMENTO_OBRIGACAO_LEGAL");
         Result resultado = await AlterarDefinicaoDoDadoCandidatoCommandHandler.Handle(new(Guid.NewGuid(), definicao), alteracoes, CancellationToken.None);
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal((null, DadoCandidatoErrorCodes.NaoEncontrado));
     }

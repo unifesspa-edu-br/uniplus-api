@@ -64,6 +64,15 @@ public sealed class AprovacaoDaProtecaoDoDadoTests
         outroPonto.Error!.Code.Should().Be(DadoCandidatoErrorCodes.DefinicaoDoDadoDeSistemaTravada);
     }
 
+    [Fact]
+    public void DadoDeSistema_PontoForaDoConjunto_RecusaSomenteOCampo()
+    {
+        DadoCandidato dado = DadoAprovado(NovoDadoDeSistema());
+        Result resultado = dado.AlterarDefinicao(Definicao(dado) with { PontoResolucao = "FASE_INEXISTENTE" }, Catalogo(dado));
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("pontoResolucao", DadoCandidatoErrorCodes.PontoResolucaoInvalido));
+    }
+
     [Fact(DisplayName = "O dado fora de solicitação não é devolvido")]
     public void Dado_DevolverSemSolicitacao_Recusado()
     {

@@ -21,6 +21,11 @@ public sealed class DadoAusenteNasAlteracoesEndpointTests(ConfiguracaoEndpointFi
             "dominio", "uniplus.configuracao.dado_candidato.dominio_invalido");
 
     [Fact]
+    public async Task Definicao_DadoAusenteEPontoInvalido_RetornaRecusaEInexistencia() =>
+        await ConferirRecusasAsync("/definicao", new { pontoResolucao = "FASE_INEXISTENTE", classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Finalidade", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" },
+            "pontoResolucao", "uniplus.configuracao.dado_candidato.ponto_resolucao_invalido");
+
+    [Fact]
     public async Task Correcao_DadoAusente_RetornaRecusaEInexistencia() =>
         await ConferirRecusasAsync("/valores/A", new { descricao = new string('x', DadoValorDominio.DescricaoMaxLength + 1) },
             "descricao", "uniplus.configuracao.dado_valor_dominio.descricao_tamanho");

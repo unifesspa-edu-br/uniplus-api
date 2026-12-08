@@ -96,25 +96,32 @@ public sealed class CriarReferenciaReservaDemograficaCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Campo inválido propaga o erro sem consultar unicidade nem persistir — validação vence I/O")]
-    public async Task Handle_CampoInvalido_RetornaErroSemConsultarBancoNemPersistir()
+    [Fact]
+    public async Task Handle_PercentualInvalidoECensoRepetido_AcumulaRecusas()
     {
-        CriarReferenciaReservaDemograficaCommand comando = ComandoValido() with { PcdPercentual = 120m };
-
+        _repository.CensoExisteEntreLivosAsync("2022", null, Arg.Any<CancellationToken>()).Returns(true);
         Result<Guid> resultado = await CriarReferenciaReservaDemograficaCommandHandler.Handle(
-            comando, _repository, _unitOfWork, CancellationToken.None);
-
-        resultado.IsFailure.Should().BeTrue();
-        await _repository.DidNotReceive().CensoExisteEntreLivosAsync(
-            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+            ComandoValido() with { PcdPercentual = 120m }, _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("pcdPercentual", ReferenciaReservaDemograficaErrorCodes.PercentualForaDeFaixa),
+            ("censoReferencia", ReferenciaReservaDemograficaErrorCodes.CensoJaExiste));
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<ReferenciaReservaDemografica>(), Arg.Any<CancellationToken>());
     }
 
-    [Theory(DisplayName = "Percentual ausente é recusado como obrigatório antes de qualquer consulta ou gravação")]
+    [Fact]
+    public async Task Handle_CensoRecusado_NaoConsultaUnicidade()
+    {
+        Result<Guid> resultado = await CriarReferenciaReservaDemograficaCommandHandler.Handle(
+            ComandoValido() with { CensoReferencia = " " }, _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Should().ContainSingle(e => e.Field == "censoReferencia" && e.Error.Code == ReferenciaReservaDemograficaErrorCodes.CensoObrigatorio);
+        await _repository.DidNotReceive().CensoExisteEntreLivosAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory(DisplayName = "Percentual ausente é recusado como obrigatório sem gravação")]
     [InlineData("ppiPercentual")]
     [InlineData("quilombolaPercentual")]
     [InlineData("pcdPercentual")]
-    public async Task Handle_PercentualAusente_RecusaComoObrigatorioSemConsultarNemGravar(string campo)
+    public async Task Handle_PercentualAusente_RecusaComoObrigatorioSemGravar(string campo)
     {
         CriarReferenciaReservaDemograficaCommand comando = campo switch
         {
@@ -127,8 +134,6 @@ public sealed class CriarReferenciaReservaDemograficaCommandHandlerTests
             comando, _repository, _unitOfWork, CancellationToken.None);
 
         resultado.Errors.Should().ContainSingle(e => e.Field == campo && e.Error.Code == CodigosDeValidacao.Obrigatorio);
-        await _repository.DidNotReceive().CensoExisteEntreLivosAsync(
-            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 

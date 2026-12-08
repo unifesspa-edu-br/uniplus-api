@@ -97,6 +97,20 @@ public sealed class ReferenciaReservaDemograficaEndpointTests
         erro.GetProperty("code").GetString().Should().Be("uniplus.configuracao.referencia_reserva_demografica.censo_ja_existe");
     }
 
+    [Fact]
+    public async Task Criar_PercentualInvalidoECensoDuplicado_AcumulaRecusas()
+    {
+        using HttpClient client = _fixture.Factory.CreateClient();
+        string censo = CensoUnico();
+        using HttpResponseMessage primeira = await EnviarPostAdmin(client, AdminPath, CorpoValido(censo));
+        primeira.StatusCode.Should().Be(HttpStatusCode.Created);
+        var corpo = new { censoReferencia = censo, ppiPercentual = 120m, quilombolaPercentual = 1.2m, pcdPercentual = 8.4m, baseLegal = "Lei 12.711/2012" };
+        using HttpResponseMessage resposta = await EnviarPostAdmin(client, AdminPath, corpo);
+        await RecusaDeCampoObrigatorioNoDominio.ConferirRecusasAsync(resposta,
+            ("ppiPercentual", "uniplus.configuracao.referencia_reserva_demografica.percentual_fora_de_faixa"),
+            ("censoReferencia", "uniplus.configuracao.referencia_reserva_demografica.censo_ja_existe"));
+    }
+
     [Fact(DisplayName = "POST admin com percentual fora do intervalo retorna 422")]
     public async Task Criar_PercentualInvalido_Retorna422()
     {

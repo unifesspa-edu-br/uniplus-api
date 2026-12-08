@@ -2,15 +2,12 @@ namespace Unifesspa.UniPlus.Configuracao.Application.Commands.ReferenciasReserva
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
-using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// Handler do <see cref="CriarReferenciaReservaDemograficaCommand"/>
-/// (convention-based Wolverine): valida o payload primeiro (422, sem I/O —
-/// validação sempre vence I/O), confere a unicidade do Censo entre referências
-/// vivas (409, DB), persiste e commita.
+/// Handler do <see cref="CriarReferenciaReservaDemograficaCommand"/>: confere os campos e a unicidade do Censo aceito entre referências vivas,
+/// reúne as recusas e grava quando não há impedimentos.
 /// </summary>
 public static class CriarReferenciaReservaDemograficaCommandHandler
 {
@@ -25,15 +22,15 @@ public static class CriarReferenciaReservaDemograficaCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         Result<ReferenciaReservaDemografica> referenciaResult = ReferenciaReservaDemografica.Criar(
-            command.CensoReferencia,
-            command.PpiPercentual,
-            command.QuilombolaPercentual,
-            command.PcdPercentual,
-            command.BaseLegal);
+            command.CensoReferencia, command.PpiPercentual, command.QuilombolaPercentual, command.PcdPercentual, command.BaseLegal);
 
-        return referenciaResult.Value is not { } referencia
-            ? Result<Guid>.ValidationFailure(referenciaResult.Errors)
-            : await IncluirAsync(referencia, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
+        Result censo = referenciaResult.Errors.Any(e => e.Field == "censoReferencia")
+            ? Result.Success()
+            : await CensoUnicoDaReferencia.ConferirAsync(command.CensoReferencia!.Trim(), null, repository, cancellationToken).ConfigureAwait(false);
+        FieldError[] recusas = [.. referenciaResult.Errors, .. censo.Errors];
+        return recusas.Length > 0
+            ? Result<Guid>.ValidationFailure(recusas)
+            : await IncluirAsync(referenciaResult.Value!, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<Guid>> IncluirAsync(
@@ -42,13 +39,6 @@ public static class CriarReferenciaReservaDemograficaCommandHandler
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
-        Result censo = await CensoUnicoDaReferencia
-            .ConferirAsync(referencia.CensoReferencia, null, repository, cancellationToken).ConfigureAwait(false);
-        if (censo.IsFailure)
-        {
-            return Result<Guid>.ValidationFailure(censo.Errors);
-        }
-
         await repository.AdicionarAsync(referencia, cancellationToken).ConfigureAwait(false);
         Result gravado = await CensoUnicoDaReferencia.GravarAsync(unitOfWork, cancellationToken).ConfigureAwait(false);
 
