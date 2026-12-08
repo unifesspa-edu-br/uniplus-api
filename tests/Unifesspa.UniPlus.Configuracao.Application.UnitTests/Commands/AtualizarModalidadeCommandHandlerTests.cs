@@ -76,7 +76,7 @@ public sealed class AtualizarModalidadeCommandHandlerTests
             new AtualizarModalidadeCommand(id, Nome: ModalidadesDeTeste.Nome, Descricao: "x", RegraDeAplicabilidade: Incondicional), _repository, _dadoRepository, _precedenciaRepository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.NaoEncontrada);
+        Recusas(resultado).Should().Equal((null, ModalidadeErrorCodes.NaoEncontrada));
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -236,8 +236,8 @@ public sealed class AtualizarModalidadeCommandHandlerTests
     private static AtualizarModalidadeCommand ComandoComONome(Guid id, string? nome) => new(
         id, Nome: nome, NaturezaLegal: "AMPLA", ComposicaoVagas: "RESTANTE_DAS_VAGAS_OFERTADAS", RegraDeAplicabilidade: Incondicional);
 
-    [Fact(DisplayName = "Modalidade legal fixa recusa alteração estrutural antes de checar referências")]
-    public async Task Handle_LegalFixa_RecusaSemChecarReferencias()
+    [Fact(DisplayName = "Modalidade legal fixa soma referência inexistente e estrutura protegida")]
+    public async Task Handle_LegalFixa_SomaReferenciaEEstruturaProtegida()
     {
         Modalidade existente = ExistenteNoRepositorio("LB_PPI");
 
@@ -248,9 +248,9 @@ public sealed class AtualizarModalidadeCommandHandlerTests
         Result resultado = await Atualizar(comando);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.EstruturaProtegidaNaoEditavel);
-        await _repository.DidNotReceive().CodigosVivosExistemAsync(
-            Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("remanejamento.destino", ModalidadeErrorCodes.ReferenciaInexistenteOuInativa),
+            (null, ModalidadeErrorCodes.EstruturaProtegidaNaoEditavel));
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -272,12 +272,8 @@ public sealed class AtualizarModalidadeCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    /// <summary>
-    /// O payload é internamente incoerente (AMPLA não admite regra) E também tenta alterar a estrutura de uma
-    /// modalidade legal fixa: a guarda tem que vencer, não a coerência.
-    /// </summary>
-    [Fact(DisplayName = "Legal fixa com payload internamente incoerente ainda responde estrutura protegida, não a coerência")]
-    public async Task Handle_LegalFixaComPayloadIncoerente_RespondeEstruturaProtegida()
+    [Fact(DisplayName = "Legal fixa soma incoerência e estrutura protegida")]
+    public async Task Handle_LegalFixaComPedidoIncoerente_SomaAsRecusas()
     {
         Modalidade existente = ExistenteNoRepositorio("LB_PPI");
         var comando = new AtualizarModalidadeCommand(
@@ -287,7 +283,9 @@ public sealed class AtualizarModalidadeCommandHandlerTests
         Result resultado = await Atualizar(comando);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.EstruturaProtegidaNaoEditavel);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("remanejamento.regra", ModalidadeErrorCodes.NaturezaRemanejamentoIncoerente),
+            (null, ModalidadeErrorCodes.EstruturaProtegidaNaoEditavel));
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -349,8 +347,8 @@ public sealed class AtualizarModalidadeCommandHandlerTests
         ]);
     }
 
-    [Fact(DisplayName = "Legal fixa recusa a estrutura sem conferir a regra contra o catálogo")]
-    public async Task Handle_LegalFixa_NaoConfereOCatalogo()
+    [Fact(DisplayName = "Legal fixa confere a regra contra o catálogo mesmo com estrutura protegida")]
+    public async Task Handle_LegalFixa_ConfereOCatalogo()
     {
         Modalidade existente = ExistenteNoRepositorio("LB_PPI");
 
@@ -358,8 +356,9 @@ public sealed class AtualizarModalidadeCommandHandlerTests
             new AtualizarModalidadeCommand(existente.Id, Nome: ModalidadesDeTeste.Nome, NaturezaLegal: "AMPLA", RegraDeAplicabilidade: [[Condicao("PCD", true)]]),
             _repository, _dadoRepository, _precedenciaRepository, _unitOfWork, CancellationToken.None);
 
-        resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.EstruturaProtegidaNaoEditavel);
-        await _dadoRepository.DidNotReceive().ListarTodosAsync(Arg.Any<CancellationToken>());
+        resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.AmplaConcorrenciaComCondicao);
+        resultado.Errors.Should().Contain(e => e.Error.Code == ModalidadeErrorCodes.EstruturaProtegidaNaoEditavel);
+        await _dadoRepository.Received(1).ListarTodosAsync(Arg.Any<CancellationToken>());
     }
 
     private static PredicadoDnf Predicado(params CondicaoDoPredicadoInput[] condicoes) =>

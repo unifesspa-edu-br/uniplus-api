@@ -8,18 +8,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
-/// <summary>
-/// Handler do <see cref="AtualizarModalidadeCommand"/>. A ordem das conferências:
-/// 1) busca a modalidade por Id, e a ausente devolve 404 na hora, antes de olhar o corpo;
-/// 2) a guarda do catálogo legal fixo (<see cref="Modalidade.ConferirEdicaoPermitida"/>): quando decide, devolve só
-/// ela, porque a estrutura inteira é recusada e as demais recusas não se aplicam; ela só decide com os campos da
-/// estrutura aceitos;
-/// 3) as recusas de campo e da regra de aplicabilidade, as de coerência, as da regra contra o catálogo, as de
-/// citação a modalidade inexistente (422, banco) e, por último, a de nome já usado por outra modalidade viva (409,
-/// banco), todas somadas na mesma resposta; cada conferência roda quando o dado dela foi aceito, e o status e o código
-/// principais são os da primeira recusa, então só o nome repetido sozinho dá 409;
-/// 4) sem recusa, grava, traduzindo a violação do índice único do nome numa corrida em <c>NomeJaExiste</c>.
-/// </summary>
+/// <summary>Confere o pedido, as referências e a modalidade antes de gravar a atualização.</summary>
 public static class AtualizarModalidadeCommandHandler
 {
     public static async Task<Result> Handle(
@@ -37,32 +26,26 @@ public static class AtualizarModalidadeCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         Modalidade? modalidade = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
-
-        return modalidade is null
-            ? NaoEncontrada()
-            : await AtualizarAsync(modalidade, command, repository, dadoRepository, precedenciaRepository, unitOfWork, cancellationToken).ConfigureAwait(false);
+        return await AtualizarAsync(modalidade, command, repository, dadoRepository, precedenciaRepository, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> AtualizarAsync(
-        Modalidade modalidade,
-        AtualizarModalidadeCommand command,
-        IModalidadeRepository repository,
-        IDadoCandidatoRepository dadoRepository,
-        IPrecedenciaFaseRepository precedenciaRepository,
-        IUnitOfWork unitOfWork,
-        CancellationToken cancellationToken)
+        Modalidade? modalidade, AtualizarModalidadeCommand command, IModalidadeRepository repository,
+        IDadoCandidatoRepository dadoRepository, IPrecedenciaFaseRepository precedenciaRepository,
+        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         Result<PredicadoDnf?> regra = RegraDeAplicabilidadeDaEntrada.Montar(command.RegraDeAplicabilidade);
         DeclaracaoDaModalidade declaracao = command.Declaracao(regra.IsSuccess ? regra.Value : null);
-        Result guarda = modalidade.ConferirEdicaoPermitida(declaracao);
-        if (guarda.IsFailure)
+        List<FieldError> recusas = await RecusasDaDeclaracaoAsync(
+            modalidade, regra, declaracao, repository, dadoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
+        if (modalidade is null)
         {
-            return guarda;
+            recusas.Add(new FieldError(null, new DomainError(ModalidadeErrorCodes.NaoEncontrada, "Modalidade de concorrência não encontrada.")));
+            return Result.ValidationFailure(recusas);
         }
 
-        List<FieldError> recusas = await RecusasDaDeclaracaoAsync(
-            modalidade, regra, declaracao, dadoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
-
+        Result guarda = modalidade.ConferirEdicaoPermitida(declaracao);
+        if (guarda.IsFailure) recusas.AddRange(guarda.Errors);
         return await ConcluirAsync(modalidade, declaracao, recusas, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
@@ -72,19 +55,20 @@ public static class AtualizarModalidadeCommandHandler
     /// recusado, pois a conferência só depende dela.
     /// </summary>
     private static async Task<List<FieldError>> RecusasDaDeclaracaoAsync(
-        Modalidade modalidade,
+        Modalidade? modalidade,
         Result<PredicadoDnf?> regra,
         DeclaracaoDaModalidade declaracao,
+        IModalidadeRepository repository,
         IDadoCandidatoRepository dadoRepository,
         IPrecedenciaFaseRepository precedenciaRepository,
         CancellationToken cancellationToken)
     {
-        PredicadoDnf vigente = modalidade.RegraDeAplicabilidade;
-        Result atualizada = modalidade.Atualizar(declaracao);
-        List<FieldError> recusas = RegraDeAplicabilidadeDaEntrada.ComAsRecusasDaMontagem(regra, atualizada.IsFailure ? atualizada.Errors : []);
+        Result<CamposResolvidosDaModalidade> validada = ValidacaoDosCamposDaModalidade.ValidarCampos(declaracao, modalidade?.Codigo);
+        List<FieldError> recusas = RegraDeAplicabilidadeDaEntrada.ComAsRecusasDaMontagem(regra, validada.Errors);
+        recusas.AddRange(await ReferenciasDeModalidade.RecusasAsync(declaracao, recusas, repository, cancellationToken).ConfigureAwait(false));
         if (regra.IsSuccess && regra.Value is { } montada)
         {
-            recusas.AddRange(await ConferirContraOCatalogoAsync(montada, vigente, dadoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false));
+            recusas.AddRange(await ConferirContraOCatalogoAsync(montada, modalidade, dadoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false));
         }
 
         return recusas;
@@ -92,20 +76,22 @@ public static class AtualizarModalidadeCommandHandler
 
     private static async Task<IReadOnlyList<FieldError>> ConferirContraOCatalogoAsync(
         PredicadoDnf regra,
-        PredicadoDnf vigente,
+        Modalidade? modalidade,
         IDadoCandidatoRepository dadoRepository,
         IPrecedenciaFaseRepository precedenciaRepository,
         CancellationToken cancellationToken)
     {
         CatalogoDeDados catalogo = await RegraDeAplicabilidadeDaEntrada
             .CarregarCatalogoAsync(dadoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
-        return ConferenciaDaRegraDeAplicabilidade.Conferir(regra, vigente, catalogo);
+        return modalidade is null
+            ? ConferenciaDaRegraDeAplicabilidade.ConferirSemARegraVigente(regra, catalogo)
+            : ConferenciaDaRegraDeAplicabilidade.Conferir(regra, modalidade.RegraDeAplicabilidade, catalogo);
     }
 
     private static async Task<List<FieldError>> RecusasDoBancoAsync(
         DeclaracaoDaModalidade declaracao, IReadOnlyList<FieldError> recusasDeCampo, Guid id, IModalidadeRepository repository, CancellationToken cancellationToken)
     {
-        List<FieldError> recusas = [.. await ReferenciasDeModalidade.RecusasAsync(declaracao, recusasDeCampo, repository, cancellationToken).ConfigureAwait(false)];
+        List<FieldError> recusas = [];
         if (await ConflitosDaModalidade.RecusaDoNomeAsync(declaracao.Nome, recusasDeCampo, id, repository, cancellationToken).ConfigureAwait(false) is { } nome)
         {
             recusas.Add(nome);
@@ -114,10 +100,6 @@ public static class AtualizarModalidadeCommandHandler
         return recusas;
     }
 
-    /// <summary>
-    /// <see cref="Modalidade.Atualizar"/> já mutou o agregado rastreado: toda recusa que vem depois dele
-    /// descarta a alteração antes de devolver a falha, senão o save automático do Wolverine a persistiria.
-    /// </summary>
     private static async Task<Result> ConcluirAsync(
         Modalidade modalidade,
         DeclaracaoDaModalidade declaracao,
@@ -129,7 +111,8 @@ public static class AtualizarModalidadeCommandHandler
         recusas.AddRange(await RecusasDoBancoAsync(declaracao, recusas, modalidade.Id, repository, cancellationToken).ConfigureAwait(false));
         if (recusas.Count == 0)
         {
-            return await SalvarAsync(unitOfWork, cancellationToken).ConfigureAwait(false);
+            Result atualizada = modalidade.Atualizar(declaracao);
+            return atualizada.IsFailure ? atualizada : await SalvarAsync(unitOfWork, cancellationToken).ConfigureAwait(false);
         }
 
         unitOfWork.DescartarAlteracoesNaoSalvas();
@@ -155,6 +138,4 @@ public static class AtualizarModalidadeCommandHandler
         return Result.Success();
     }
 
-    private static Result NaoEncontrada() =>
-        Result.Failure(new DomainError(ModalidadeErrorCodes.NaoEncontrada, "Modalidade de concorrência não encontrada."));
 }

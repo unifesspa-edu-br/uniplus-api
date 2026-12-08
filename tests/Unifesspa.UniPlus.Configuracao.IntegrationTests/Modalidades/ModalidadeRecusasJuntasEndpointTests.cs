@@ -128,19 +128,19 @@ public sealed class ModalidadeRecusasJuntasEndpointTests
         (await LerNomeAsync(client, id)).Should().Be(nomeAnterior);
     }
 
-    [Fact(DisplayName = "PUT de modalidade inexistente com corpo inválido retorna 404, sem as recusas de campo")]
-    public async Task Atualizar_IdInexistenteComCorpoInvalido_Retorna404SemRecusasDeCampo()
+    [Fact(DisplayName = "PUT de modalidade inexistente soma campo, regra e aviso")]
+    public async Task Atualizar_IdInexistenteComCorpoInvalido_SomaAsRecusas()
     {
         using HttpClient client = _fixture.Factory.CreateClient();
         Guid idInexistente = Guid.NewGuid();
-
-        HttpResponseMessage resposta = await EnviarAsync(
+        using HttpResponseMessage resposta = await EnviarAsync(
             client, HttpMethod.Put, $"{Raiz}/{idInexistente}", CotaParaAtualizar(idInexistente, string.Empty, RegraComDadoDeTexto));
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
-        doc.RootElement.GetProperty("code").GetString().Should().Be(Prefixo + "nao_encontrada");
-        doc.RootElement.TryGetProperty("errors", out JsonElement erros).Should().BeFalse($"o 404 não traz recusa de campo, mas trouxe {erros}");
+        doc.RootElement.GetProperty("errors").EnumerateArray()
+            .Select(e => (e.TryGetProperty("field", out JsonElement campo) ? campo.GetString() : null, e.GetProperty("code").GetString()))
+            .Should().Equal(("nome", Prefixo + "nome_obrigatorio"), ("regraDeAplicabilidade[0][1].dado", RegraNaoCitavel),
+                (null, Prefixo + "nao_encontrada"));
     }
 
     [Fact(DisplayName = "POST com regra malformada e coerência recusada retorna 422 com a regra antes da coerência")]

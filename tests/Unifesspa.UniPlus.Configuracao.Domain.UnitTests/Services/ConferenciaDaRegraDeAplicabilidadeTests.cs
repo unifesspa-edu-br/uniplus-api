@@ -281,6 +281,32 @@ public sealed class ConferenciaDaRegraDeAplicabilidadeTests
         erro.Error.Message.Should().Be("O valor 'OUTRO' da condição sobre 'DADO_DE_TESTE' não pertence ao domínio declarado.");
     }
 
+    [Fact]
+    public void ConferirSemARegraVigente_CitacoesDiversas_ConfereSomenteOQueIndependeDaRegraGravada()
+    {
+        CatalogoDeDados catalogo = CatalogoParaRegraSemVigente();
+        PredicadoDnf regra = Quando(("TEXTO", "valor"), ("POSTERIOR", true), ("INATIVO", true),
+            ("OPCAO", "VALOR"), (ModalidadeDoCandidato.Dado, "AC"));
+        IReadOnlyList<FieldError> erros = ConferenciaDaRegraDeAplicabilidade.ConferirSemARegraVigente(regra, catalogo);
+
+        erros.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("regraDeAplicabilidade[0][0].dado", ModalidadeErrorCodes.RegraCitaDadoNaoCitavel),
+            ("regraDeAplicabilidade[0][1].dado", ModalidadeErrorCodes.RegraCitaDadoPosteriorAInscricao),
+            ("regraDeAplicabilidade", ModalidadeErrorCodes.RegraDependeDaModalidade));
+    }
+
+    private static CatalogoDeDados CatalogoParaRegraSemVigente()
+    {
+        DadoCandidato texto = Declarado("TEXTO", TipoDoDado.Texto, formato: FormatoTexto.NomePessoa);
+        DadoCandidato posterior = Declarado("POSTERIOR", ponto: "RESULTADO_FINAL");
+        DadoCandidato inativo = Declarado("INATIVO");
+        inativo.Desativar();
+        DadoCandidato opcao = Declarado("OPCAO", TipoDoDado.Opcao);
+        opcao.AdicionarValorDominio("VALOR", "Valor", 0, ativo: true);
+        opcao.DesativarValor("VALOR");
+        return Catalogo(texto, posterior, inativo, opcao, Modalidade());
+    }
+
     private static string[] Codigos(IReadOnlyList<FieldError> erros) => [.. erros.Select(static e => e.Error.Code)];
 
     private static DadoCandidato Modalidade()
