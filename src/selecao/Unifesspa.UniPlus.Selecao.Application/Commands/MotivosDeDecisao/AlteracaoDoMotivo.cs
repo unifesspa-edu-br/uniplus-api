@@ -22,7 +22,7 @@ internal static class AlteracaoDoMotivo
         MotivoDeDecisao? motivo = await repository.ObterPorIdAsync(id, cancellationToken).ConfigureAwait(false);
         if (motivo is null)
         {
-            return SemMotivo(recusasDoPedido);
+            return Result.ValidationFailure([.. recusasDoPedido, new FieldError(null, MotivoDeDecisaoHandlerErros.NaoEncontrado())]);
         }
 
         return await AplicarEGravarAsync(motivo, operacao, unitOfWork, cancellationToken).ConfigureAwait(false);
@@ -40,9 +40,6 @@ internal static class AlteracaoDoMotivo
 
         return await GravarAsync(unitOfWork, cancellationToken).ConfigureAwait(false);
     }
-
-    private static Result SemMotivo(IReadOnlyList<FieldError> recusas) =>
-        Result.ValidationFailure([.. recusas, new FieldError(null, MotivoDeDecisaoHandlerErros.NaoEncontrado())]);
 
     private static async Task<Result> GravarAsync(IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {

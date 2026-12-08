@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
 /// Handler convention-based do <see cref="AtualizarObrigatoriedadeLegalCommand"/>. Semântica full-replace
-/// (ADR-0058 Emenda 1): o caller repassa todos os campos. Confere os campos antes de buscar a regra, e só muda
+/// (ADR-0058 Emenda 1): o caller repassa todos os campos. Confere o pedido e busca a regra, e só muda
 /// a regra rastreada depois de todas as recusas, para que uma recusa não deixe estado alterado no contexto.
 /// </summary>
 public static class AtualizarObrigatoriedadeLegalCommandHandler

@@ -204,4 +204,14 @@ public sealed class ObrigatoriedadeLegalValidacaoTests
 
         forma.Errors.Should().ContainSingle().Which.Field.Should().Be("predicado.tipoEtapaCodigo");
     }
+    [Fact]
+    public void ValidarFormaDoPredicado_DocumentoSemCodigos_ExplicaCadaCampo()
+    {
+        Result resultado = ObrigatoriedadeLegal.ValidarFormaDoPredicado(new DocumentoObrigatorioParaModalidade("", ""));
+
+        resultado.Errors.Select(e => (e.Field, e.Error.Message)).Should().Equal(
+            ("predicado.modalidade", "Informe o código da modalidade."),
+            ("predicado.tipoDocumento", "Informe o código do tipo de documento."));
+    }
+
 }

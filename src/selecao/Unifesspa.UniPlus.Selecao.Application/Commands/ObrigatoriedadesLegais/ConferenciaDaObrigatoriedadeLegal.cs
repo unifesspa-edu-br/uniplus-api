@@ -24,7 +24,7 @@ public sealed class ConferenciaDaObrigatoriedadeLegal(
             recusas.Add(new FieldError("tipoProcessoCodigo", RecusasDaObrigatoriedadeLegal.TipoProcessoNaoEncontradoOuInativo()));
         }
 
-        recusas.AddRange(await referenciasDoPredicado.ConferirAsync(conteudo.Predicado, cancellationToken).ConfigureAwait(false));
+        recusas.AddRange(await referenciasDoPredicado.ConferirAsync(conteudo.Predicado, recusas, cancellationToken).ConfigureAwait(false));
         return recusas;
     }
 

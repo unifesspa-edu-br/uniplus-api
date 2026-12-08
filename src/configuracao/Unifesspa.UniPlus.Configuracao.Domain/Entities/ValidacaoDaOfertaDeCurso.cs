@@ -167,11 +167,12 @@ internal sealed class ValidacaoDaOfertaDeCurso(DeclaracaoDaOfertaDeCurso declara
         {
             AdicionarErroDeTurnos(OfertaCursoErrorCodes.TurnoInvalido, $"Turno da oferta deve ser um de: {CodigosAceitos<TurnoOferta>()}.");
         }
-        if (reconhecidos.Distinct().Count() != reconhecidos.Count)
+        bool repetidos = reconhecidos.Distinct().Count() != reconhecidos.Count;
+        if (repetidos)
         {
             AdicionarErroDeTurnos(OfertaCursoErrorCodes.TurnoRepetido, "Os turnos da oferta devem ser distintos entre si.");
         }
-        if (reconhecidos.Count == declarados.Count && reconhecidos.Distinct().Count() == reconhecidos.Count)
+        if (reconhecidos.Count == declarados.Count && !repetidos)
         {
             _turnos = reconhecidos;
         }

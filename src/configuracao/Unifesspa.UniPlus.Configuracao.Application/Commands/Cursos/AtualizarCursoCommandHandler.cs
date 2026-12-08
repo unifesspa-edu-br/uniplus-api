@@ -31,10 +31,10 @@ public static class AtualizarCursoCommandHandler
     private static async Task<Result> AtualizarExistenteAsync(AtualizarCursoCommand command, Curso curso, IReadOnlyList<FieldError> campos,
         ICursoRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        List<FieldError> recusas = [.. campos];
-        if (!recusas.Any(erro => erro.Field == "codigo") && !string.Equals(command.Codigo, curso.Codigo, StringComparison.Ordinal)
-            && await repository.CodigoExisteEntreVivosAsync(command.Codigo!, command.Id, cancellationToken).ConfigureAwait(false))
-            recusas.Add(new FieldError("codigo", CodigoJaExisteErro()));
+        FieldError[] repetidos = await RecusasDoCadastro.RepetidosAsync(campos,
+            new ValorUnico(new("codigo", CodigoJaExisteErro()), command.Codigo, curso.Codigo,
+                codigo => repository.CodigoExisteEntreVivosAsync(codigo, command.Id, cancellationToken))).ConfigureAwait(false);
+        List<FieldError> recusas = [.. campos, .. repetidos];
         return recusas.Count > 0 ? Result.ValidationFailure(recusas)
             : await AplicarAsync(curso, command, unitOfWork, cancellationToken).ConfigureAwait(false);
     }

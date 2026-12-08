@@ -1,8 +1,8 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.DadosCandidato;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
-using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
+using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 
 public static class CorrigirValorDominioCommandHandler

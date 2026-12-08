@@ -96,8 +96,8 @@ public sealed class AtualizarModalidadeCommandHandlerTests
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Nome já usado por outra modalidade viva retorna conflito, descarta a alteração e não persiste")]
-    public async Task Handle_NomeDeOutraModalidade_RetornaConflitoEDescarta()
+    [Fact(DisplayName = "Nome já usado por outra modalidade viva retorna conflito sem alterar nem persistir")]
+    public async Task Handle_NomeDeOutraModalidade_RetornaConflitoSemAlterar()
     {
         Modalidade existente = ExistenteNoRepositorio();
         _repository.NomeExisteEntreVivosAsync("Nome de outra modalidade", existente.Id, Arg.Any<CancellationToken>()).Returns(true);
@@ -105,7 +105,7 @@ public sealed class AtualizarModalidadeCommandHandlerTests
         Result resultado = await Atualizar(ComandoComONome(existente.Id, "Nome de outra modalidade"));
 
         Recusas(resultado).Should().Equal(("nome", ModalidadeErrorCodes.NomeJaExiste));
-        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+        _unitOfWork.DidNotReceive().DescartarAlteracoesNaoSalvas();
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -124,7 +124,7 @@ public sealed class AtualizarModalidadeCommandHandlerTests
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Referência inexistente e nome já usado voltam juntos, a referência primeiro, a alteração é descartada e nada é gravado")]
+    [Fact(DisplayName = "Referência inexistente e nome já usado voltam juntos, a referência primeiro, sem alterar nem gravar")]
     public async Task Handle_NomeDeOutraModalidadeEReferenciaInexistente_AcumulaAsDuasRecusas()
     {
         Modalidade existente = ExistenteNoRepositorio("SUP");
@@ -139,7 +139,7 @@ public sealed class AtualizarModalidadeCommandHandlerTests
         Recusas(resultado).Should().Equal(
             ("remanejamento.destino", ModalidadeErrorCodes.ReferenciaInexistenteOuInativa), ("nome", ModalidadeErrorCodes.NomeJaExiste));
         resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.ReferenciaInexistenteOuInativa);
-        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+        _unitOfWork.DidNotReceive().DescartarAlteracoesNaoSalvas();
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -170,7 +170,7 @@ public sealed class AtualizarModalidadeCommandHandlerTests
 
         Recusas(resultado).Should().Equal(
             ("regraDeAplicabilidade[0][1].dado", ModalidadeErrorCodes.RegraCitaDadoDesativado), ("nome", ModalidadeErrorCodes.NomeJaExiste));
-        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+        _unitOfWork.DidNotReceive().DescartarAlteracoesNaoSalvas();
     }
 
     [Fact(DisplayName = "Nome recusado pelo tamanho não é procurado no banco")]
@@ -185,15 +185,15 @@ public sealed class AtualizarModalidadeCommandHandlerTests
         await _repository.DidNotReceive().NomeExisteEntreVivosAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Atualização sem nome é recusada e a alteração é descartada")]
-    public async Task Handle_SemNome_RecusaEDescarta()
+    [Fact(DisplayName = "Atualização sem nome é recusada sem alterar")]
+    public async Task Handle_SemNome_RecusaSemAlterar()
     {
         Modalidade existente = ExistenteNoRepositorio();
 
         Result resultado = await Atualizar(ComandoComONome(existente.Id, null));
 
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ModalidadeErrorCodes.NomeObrigatorio);
-        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+        _unitOfWork.DidNotReceive().DescartarAlteracoesNaoSalvas();
     }
 
     [Fact(DisplayName = "O nome é editável numa modalidade legal fixa, que mantém a estrutura")]
@@ -313,7 +313,7 @@ public sealed class AtualizarModalidadeCommandHandlerTests
 
         jaCitado.IsSuccess.Should().BeTrue();
         citacaoNova.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ModalidadeErrorCodes.RegraCitaDadoDesativado);
-        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+        _unitOfWork.DidNotReceive().DescartarAlteracoesNaoSalvas();
     }
 
     private Modalidade ExistenteQueJaCitaODadoPcd()

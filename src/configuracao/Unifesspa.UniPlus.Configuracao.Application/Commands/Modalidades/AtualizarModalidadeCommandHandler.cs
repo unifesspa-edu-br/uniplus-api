@@ -114,7 +114,6 @@ public static class AtualizarModalidadeCommandHandler
             return atualizada.IsFailure ? atualizada : await SalvarAsync(unitOfWork, cancellationToken).ConfigureAwait(false);
         }
 
-        unitOfWork.DescartarAlteracoesNaoSalvas();
         return Result.ValidationFailure(recusas);
     }
 
@@ -136,5 +135,4 @@ public static class AtualizarModalidadeCommandHandler
 
         return Result.Success();
     }
-
 }

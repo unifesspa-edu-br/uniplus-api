@@ -64,8 +64,7 @@ internal static class MutacaoDoDado
         }
         catch (Exception ex) when (OptimisticConcurrencyViolation.Is(ex))
         {
-            return RecusarGravacao(unitOfWork, DadoCandidatoErrorCodes.ConflitoDeConcorrencia,
-                "Este dado foi alterado concorrentemente. Tente novamente.");
+            return RecusarGravacao(unitOfWork, DadoCandidatoErrorCodes.ConflitoDeConcorrencia, "Este dado foi alterado concorrentemente. Tente novamente.");
         }
     }
 

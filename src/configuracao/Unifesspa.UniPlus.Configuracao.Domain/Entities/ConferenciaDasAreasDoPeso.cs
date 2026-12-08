@@ -72,19 +72,14 @@ internal sealed class ConferenciaDasAreasDoPeso
         string nomeDaArea = descrita?.Rotulo ?? "esta área";
         int errosAntes = _erros.Count;
         ConferirPeso(campo, informada.Peso, nomeDaArea);
-        RegistrarPesoAceito(descrita, repetida, errosAntes, informada.Peso);
+        bool pesoAceito = descrita is not null && !repetida && _erros.Count == errosAntes && informada.Peso is not null;
+        if (pesoAceito) _pesosAceitos.Add(Arredondar(informada.Peso!.Value, EscalaPeso));
         ConferirCorte(campo, informada.Corte, nomeDaArea);
 
-        if (descrita is not null && !repetida && _erros.Count == errosAntes && informada.Peso is { } peso)
+        if (pesoAceito && _erros.Count == errosAntes && informada.Peso is { } peso)
         {
-            _validas.Add(new AreaValidada(descrita, Arredondar(peso, EscalaPeso), ArredondarCorte(informada.Corte)));
+            _validas.Add(new AreaValidada(descrita!, Arredondar(peso, EscalaPeso), ArredondarCorte(informada.Corte)));
         }
-    }
-
-    private void RegistrarPesoAceito(AreaEnemDescrita? descrita, bool repetida, int errosAntes, decimal? peso)
-    {
-        if (descrita is not null && !repetida && _erros.Count == errosAntes && peso is { } aceito)
-            _pesosAceitos.Add(Arredondar(aceito, EscalaPeso));
     }
 
     private AreaEnemDescrita? Identificar(string campo, string? codigo)
