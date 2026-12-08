@@ -54,17 +54,16 @@ internal static class PublicacaoPeloEndpointDeTeste
 
     internal static Task<HttpResponseMessage> RetificarAsync(
         HttpClient client, Guid processoId, Guid documentoId, string? tipoAto = null, string? chaveDeIdempotencia = null) =>
-        EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(
-            client,
-            processoId,
-            new
-            {
-                motivo = "Correção do prazo de inscrição",
-                numero = "001/2026-R1",
-                documentoEditalId = documentoId,
-                ato = AtoDeTeste(tipoAto ?? DadosDoAtoDeTeste.TipoRetificacao),
-            },
-            chaveDeIdempotencia);
+        EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(client, processoId, CorpoDaRetificacao(documentoId, tipoAto), chaveDeIdempotencia);
+
+    /// <summary>O pedido de retificação sem o documento da configuração.</summary>
+    internal static object CorpoDaRetificacao(Guid documentoId, string? tipoAto = null) => new
+    {
+        motivo = "Correção do prazo de inscrição",
+        numero = "001/2026-R1",
+        documentoEditalId = documentoId,
+        ato = AtoDeTeste(tipoAto ?? DadosDoAtoDeTeste.TipoRetificacao),
+    };
 
     private static object AtoDeTeste(string tipoAtoCodigo, DateOnly? dataDoAto = null) => new
     {

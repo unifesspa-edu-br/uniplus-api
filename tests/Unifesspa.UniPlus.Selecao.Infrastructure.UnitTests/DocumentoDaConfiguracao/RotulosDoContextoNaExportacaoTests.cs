@@ -69,8 +69,8 @@ public sealed class RotulosDoContextoNaExportacaoTests
     private static (List<RotuloEncontrado> Gravados, Dictionary<string, int> Exportados) Ler(string arquivo)
     {
         string congelado = EnvelopesDeReferenciaDeTeste.Ler(arquivo);
-        JsonObject documento = new ProjecaoDaVersaoPublicada(new EsquemaDoDocumentoDaConfiguracao())
-            .Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
+        JsonObject documento = ApoioDaProjecaoDaVersaoPublicada.CriarProjecao()
+            .Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado)).Value!;
         List<RotuloEncontrado> gravados = [.. RotulosDe(JsonNode.Parse(congelado)!).Where(static rotulo => rotulo.EstaNoContexto)];
         Dictionary<string, int> exportados = RotulosDe(documento)
             .GroupBy(static rotulo => rotulo.Assinatura)

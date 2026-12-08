@@ -17,7 +17,7 @@ public sealed class ConsequenciaDaAusenciaNaExportacaoTests
         string banca = """{"chave":"banca","codigo":"BANCA","consequenciaDaAusencia":"ELIMINA_DO_PROCESSO","contexto":{"consequenciaDaAusenciaRotulo":"Rótulo congelado"}}""";
         string lista = $"[{{\"chave\":\"parte\",\"{bancas}\":[{banca}]}}]";
         string congelado = fases is null ? $"{{\"etapas\":{lista}}}" : $"{{\"cronogramaFases\":{{\"fases\":{lista}}}}}";
-        JsonObject documento = new ProjecaoDaVersaoPublicada(new EsquemaDoDocumentoDaConfiguracao()).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
+        JsonObject documento = ApoioDaProjecaoDaVersaoPublicada.CriarProjecao().Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado)).Value!;
         JsonNode bancaProjetada = fases is null ? documento[parte]![0]![bancas]![0]! : documento[parte]![fases]![0]![bancas]![0]!;
         bancaProjetada["consequenciaDaAusencia"]!.GetValue<string>().Should().Be("ELIMINA_DO_PROCESSO");
         bancaProjetada["consequenciaDaAusenciaRotulo"]!.GetValue<string>().Should().Be("Rótulo congelado");
@@ -29,7 +29,7 @@ public sealed class ConsequenciaDaAusenciaNaExportacaoTests
         string formulario = """{"codigo":"HABILITACAO","consequenciaDaFaltaDeEnvio":"RETIRA_O_ACRESCIMO","contexto":{"consequenciaDaFaltaDeEnvioRotulo":"Rótulo congelado"}}""";
         string congelado = $"{{\"formularios\":[{formulario}]}}";
 
-        JsonObject documento = new ProjecaoDaVersaoPublicada(new EsquemaDoDocumentoDaConfiguracao()).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
+        JsonObject documento = ApoioDaProjecaoDaVersaoPublicada.CriarProjecao().Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado)).Value!;
 
         JsonNode projetado = documento["formularios"]![0]!;
         projetado["consequenciaDaFaltaDeEnvio"]!.GetValue<string>().Should().Be("RETIRA_O_ACRESCIMO");

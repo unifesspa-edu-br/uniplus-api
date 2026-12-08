@@ -4,6 +4,8 @@ using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
 
@@ -14,8 +16,8 @@ public sealed class ProjecaoDaExportacaoDeRecursosTests
     [InlineData("etapas", """{"tiposDeAto":[{"codigo":"RESULTADO","nome":"Resultado"}],"etapas":[{"chave":"etapa","carater":"AMBAS","itensDeAvaliacao":[{"id":"11111111-1111-1111-1111-111111111111","chave":"item"}],"bancas":[{"chave":"banca","codigo":"BANCA","candidatosAtendidos":[{"codigo":"AAA","nome":"Primeiro"}]}],"publicacoesPrevistas":[{"id":"produto","atoCodigo":"RESULTADO","papel":"PRELIMINAR"}],"recursos":[{"regra":{"codigo":"PRAZO","versao":"v1"},"publicacaoDeReferenciaId":"produto","parametros":{"prazoValor":"1.0000"},"procedimentos":[{"tipoDeDecisao":"NOTA_DA_ETAPA","alvo":{"tipo":"ITEM_AVALIACAO","valor":"11111111-1111-1111-1111-111111111111"},"regra":{"codigo":"PROCEDIMENTO_RECURSO_RECORRECAO","versao":"v1","hash":"hash"}}]}]}]}""", """[{"chave":"etapa","carater":"AMBAS","itensDeAvaliacao":[{"id":"11111111-1111-1111-1111-111111111111","chave":"item"}],"publicacoesPrevistas":[{"atoCodigo":"RESULTADO","atoNome":"Resultado","papel":"PRELIMINAR"}],"bancas":[{"chave":"banca","tipoBancaCodigo":"BANCA"}],"recursos":[{"regraCodigo":"PRAZO","regraVersao":"v1","prazoValor":1.0000,"publicacaoDeReferenciaAtoCodigo":"RESULTADO","procedimentosDeRecurso":[{"tipoDeDecisao":"NOTA_DA_ETAPA","alvo":{"itemDeAvaliacaoChave":"item"},"regra":{"codigo":"PROCEDIMENTO_RECURSO_RECORRECAO","versao":"v1"}}]}]}]""")]
     public void Projetar_RecursosEPublicacoes_UsaOsDadosDoCongelado(string parte, string congelado, string esperado)
     {
-        JsonObject documento = new ProjecaoDaVersaoPublicada(new EsquemaDoDocumentoDaConfiguracao())
-            .Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
+        JsonObject documento = ApoioDaProjecaoDaVersaoPublicada.CriarProjecao()
+            .Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado)).Value!;
         documento[parte]!.ToJsonString().Should().Be(JsonNode.Parse(esperado)!.ToJsonString());
     }
 
@@ -23,10 +25,11 @@ public sealed class ProjecaoDaExportacaoDeRecursosTests
     [InlineData("""{"cronogramaFases":{"fases":[{"regraRecurso":{"publicacaoDeReferenciaId":"ausente"}}]}}""")]
     [InlineData("""{"etapas":[{"publicacoesPrevistas":[{"atoCodigo":"AUSENTE"}]}]}""")]
     [InlineData("""{"etapas":[{"recursos":[{"procedimentos":[{"alvo":{"tipo":"ITEM_AVALIACAO","valor":"ausente"}}]}]}]}""")]
-    public void Projetar_ReferenciaNaoEncontrada_LancaExcecao(string congelado)
+    public void Projetar_ReferenciaNaoEncontrada_Recusa(string congelado)
     {
-        Action projetar = () => new ProjecaoDaVersaoPublicada(new EsquemaDoDocumentoDaConfiguracao())
+        Result<JsonObject> resultado = ApoioDaProjecaoDaVersaoPublicada.CriarProjecao()
             .Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
-        projetar.Should().Throw<InvalidOperationException>();
+        ApoioDaProjecaoDaVersaoPublicada.ConferirRecusa(resultado);
     }
+
 }

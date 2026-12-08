@@ -132,7 +132,7 @@ public sealed class RotulosGravadosPeloSerializadorNaExportacaoTests
     }
 
     private static JsonObject Exportar(JsonObject congelado) =>
-        new ProjecaoDaVersaoPublicada(Esquema).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado.ToJsonString()));
+        ApoioDaProjecaoDaVersaoPublicada.CriarProjecao(Esquema).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado.ToJsonString())).Value!;
 
     private static void EstaValidoNoEsquema(JsonObject documento)
     {

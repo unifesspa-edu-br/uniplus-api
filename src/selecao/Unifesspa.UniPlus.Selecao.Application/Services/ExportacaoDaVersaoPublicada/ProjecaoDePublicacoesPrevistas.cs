@@ -21,7 +21,7 @@ internal static class ProjecaoDePublicacoesPrevistas
             JsonObject? ato = (congelado["tiposDeAto"] as JsonArray)?.OfType<JsonObject>()
                 .FirstOrDefault(item => string.Equals(item["codigo"]?.ToString(), codigo.ToString(), StringComparison.Ordinal));
             if (ato is null)
-                throw new InvalidOperationException($"Tipo de ato '{codigo}' não encontrado no documento congelado.");
+                throw new DocumentoCongeladoIlegivelException("tipo de ato", "publicacoesPrevistas.atoCodigo");
             ProjecaoDeParte.Transferir(copia, "atoNome", ato["nome"]);
         }
         return copia;

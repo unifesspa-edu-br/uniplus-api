@@ -7,6 +7,8 @@ using AwesomeAssertions;
 
 using Json.Schema;
 
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
 
@@ -55,7 +57,7 @@ public sealed class ProjecaoDasPartesPublicadasTests
     [InlineData("motivosDeDecisao", """{"etapas":[{"id":"44444444-4444-4444-4444-444444444444","chave":"etapa"}],"motivosDeDecisao":[{"tipoDeDecisaoCodigo":"HOMOLOGACAO_DAS_INSCRICOES","codigo":"MOTIVO","lugar":{"tipo":"ETAPA","id":"44444444-4444-4444-4444-444444444444"},"descricao":"Motivo","sentido":"FAVORAVEL","versaoDoEditalDeEntrada":1}]}""", """[{"etapaChave":"etapa","tipoDeDecisaoCodigo":"HOMOLOGACAO_DAS_INSCRICOES","codigo":"MOTIVO","descricao":"Motivo","sentido":"FAVORAVEL","versaoDoEditalDeEntrada":1}]""")]
     public void Projetar_FragmentoCongelado_RespeitaFormaEEsquema(string nome, string congelado, string esperado)
     {
-        JsonObject documento = new ProjecaoDaVersaoPublicada(Esquema).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
+        JsonObject documento = ApoioDaProjecaoDaVersaoPublicada.CriarProjecao(Esquema).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado)).Value!;
         JsonNode parte = documento[nome]!;
         parte.ToJsonString().Should().Be(JsonNode.Parse(esperado)!.ToJsonString());
         EsquemaDaParte(nome).Evaluate(JsonSerializer.SerializeToElement(parte), new EvaluationOptions { RequireFormatValidation = true }).IsValid.Should().BeTrue();
@@ -67,7 +69,7 @@ public sealed class ProjecaoDasPartesPublicadasTests
     public void Projetar_RegraDeEliminacaoComEtapa_UsaChaveDoCongelado(string codigo, string nota)
     {
         string congelado = """{"etapas":[{"id":"44444444-4444-4444-4444-444444444444","chave":"prova"}],"classificacao":{"regrasEliminacao":[{"regra":{"codigo":"CODIGO","versao":"v1"},"parametros":{"etapaId":"44444444-4444-4444-4444-444444444444"@NOTA@}}]}}""".Replace("CODIGO", codigo, StringComparison.Ordinal).Replace("@NOTA@", nota, StringComparison.Ordinal);
-        JsonObject documento = new ProjecaoDaVersaoPublicada(Esquema).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
+        JsonObject documento = ApoioDaProjecaoDaVersaoPublicada.CriarProjecao(Esquema).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado)).Value!;
         JsonNode classificacao = documento["classificacao"]!;
         JsonNode parametros = classificacao["regrasEliminacao"]![0]!["parametros"]!;
         parametros["etapaChave"]!.GetValue<string>().Should().Be("prova");
@@ -78,11 +80,11 @@ public sealed class ProjecaoDasPartesPublicadasTests
     [Theory]
     [InlineData("ELIM-NOTA-MINIMA-ETAPA")]
     [InlineData("ELIM-AUSENCIA-NA-ETAPA")]
-    public void Projetar_RegraDeEliminacaoComEtapaNaoEncontrada_LancaExcecao(string codigo)
+    public void Projetar_RegraDeEliminacaoComEtapaNaoEncontrada_Recusa(string codigo)
     {
         string congelado = """{"etapas":[],"classificacao":{"regrasEliminacao":[{"regra":{"codigo":"CODIGO","versao":"v1"},"parametros":{"etapaId":"44444444-4444-4444-4444-444444444444"}}]}}""".Replace("CODIGO", codigo, StringComparison.Ordinal);
-        Action projetar = () => new ProjecaoDaVersaoPublicada(Esquema).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
-        projetar.Should().Throw<InvalidOperationException>().WithMessage("*44444444-4444-4444-4444-444444444444*etapa*");
+        Result<JsonObject> resultado = ApoioDaProjecaoDaVersaoPublicada.CriarProjecao(Esquema).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
+        ApoioDaProjecaoDaVersaoPublicada.ConferirRecusa(resultado);
     }
 
     [Theory]
@@ -91,27 +93,28 @@ public sealed class ProjecaoDasPartesPublicadasTests
     [InlineData("manifestacaoDeInteresse", """{"manifestacaoDeInteresse":null}""")]
     public void Projetar_BlocoNaoPresente_OmiteAParte(string nome, string congelado)
     {
-        JsonObject documento = new ProjecaoDaVersaoPublicada(Esquema).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
+        JsonObject documento = ApoioDaProjecaoDaVersaoPublicada.CriarProjecao(Esquema).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado)).Value!;
         documento.ContainsKey(nome).Should().BeFalse();
     }
 
     [Fact]
-    public void Projetar_OfertaNaoEncontrada_InformaOIdentificador()
+    public void Projetar_OfertaNaoEncontrada_Recusa()
     {
         const string congelado = """{"distribuicao":[{"ofertaCursoOrigemId":"11111111-1111-1111-1111-111111111111"}],"ofertas":[]}""";
-        Action projetar = () => new ProjecaoDaVersaoPublicada(Esquema).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
-        projetar.Should().Throw<InvalidOperationException>().WithMessage("*11111111-1111-1111-1111-111111111111*");
+        Result<JsonObject> resultado = ApoioDaProjecaoDaVersaoPublicada.CriarProjecao(Esquema).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
+        ApoioDaProjecaoDaVersaoPublicada.ConferirRecusa(resultado);
     }
 
     [Theory]
     [InlineData("[]")]
     [InlineData("[{\"id\":\"11111111-1111-1111-1111-111111111111\",\"tipoFaseOrigemId\":\"33333333-3333-3333-3333-333333333333\",\"chave\":\"a\"},{\"id\":\"22222222-2222-2222-2222-222222222222\",\"tipoFaseOrigemId\":\"33333333-3333-3333-3333-333333333333\",\"chave\":\"b\"}]")]
-    public void Projetar_MotivoComTipoDeFaseSemCorrespondenciaUnica_LancaExcecao(string fases)
+    public void Projetar_MotivoComTipoDeFaseSemCorrespondenciaUnica_Recusa(string fases)
     {
         string congelado = "{\"cronogramaFases\":{\"fases\":" + fases + "},\"motivosDeDecisao\":[{\"lugar\":{\"tipo\":\"FASE\",\"id\":\"33333333-3333-3333-3333-333333333333\"}}]}";
-        Action projetar = () => new ProjecaoDaVersaoPublicada(Esquema).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
-        projetar.Should().Throw<InvalidOperationException>().WithMessage("*33333333-3333-3333-3333-333333333333*");
+        Result<JsonObject> resultado = ApoioDaProjecaoDaVersaoPublicada.CriarProjecao(Esquema).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
+        ApoioDaProjecaoDaVersaoPublicada.ConferirRecusa(resultado);
     }
+
 
     private static JsonSchema EsquemaDaParte(string nome)
     {

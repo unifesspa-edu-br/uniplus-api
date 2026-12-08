@@ -24,7 +24,8 @@ public sealed class ChavesDoDocumentoCongeladoTests
     {
         ChavesDoDocumentoCongelado chaves = new(new JsonObject());
         Action resolver = () => chaves.Fase("ausente");
-        resolver.Should().Throw<InvalidOperationException>().WithMessage("*ausente*fase*");
+        resolver.Should().Throw<InvalidOperationException>().WithMessage("*fase*")
+            .Which.Message.Should().NotContain("ausente");
     }
     [Theory]
     [InlineData("[]")]

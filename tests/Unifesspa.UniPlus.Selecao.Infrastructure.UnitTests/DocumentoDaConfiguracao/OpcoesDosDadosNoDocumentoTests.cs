@@ -16,7 +16,7 @@ public sealed class OpcoesDosDadosNoDocumentoTests
     public void Exportar_EnemComLimites_DeclaraSomenteMaxima()
     {
         const string congelado = """{ "opcoesDosDados": [{ "dadoCodigo": "EDICOES_DO_ENEM", "opcoes": [{ "codigo": "2024", "rotulo": "2024" }], "quantidadeMinimaDeEscolhas": 1, "quantidadeMaximaDeEscolhas": 1 }] }""";
-        JsonObject documento = new ProjecaoDaVersaoPublicada(Esquema).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
+        JsonObject documento = ApoioDaProjecaoDaVersaoPublicada.CriarProjecao(Esquema).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado)).Value!;
         JsonObject dado = documento["coleta"]!["opcoesDosDados"]![0]!.AsObject();
         dado.ContainsKey("quantidadeMinimaDeEscolhas").Should().BeFalse();
         dado["quantidadeMaximaDeEscolhas"]!.GetValue<int>().Should().Be(1);

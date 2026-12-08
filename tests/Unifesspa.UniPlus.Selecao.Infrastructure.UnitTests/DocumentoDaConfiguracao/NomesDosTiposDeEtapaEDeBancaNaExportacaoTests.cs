@@ -40,8 +40,8 @@ public sealed class NomesDosTiposDeEtapaEDeBancaNaExportacaoTests
         Textos(documento["cronograma"]!["fases"], "bancasRequeridas", "tipoBancaNome").Should().NotBeEmpty();
     }
 
-    private JsonObject Exportar() => new ProjecaoDaVersaoPublicada(new EsquemaDoDocumentoDaConfiguracao())
-        .Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, _congelado.ToJsonString()));
+    private JsonObject Exportar() => ApoioDaProjecaoDaVersaoPublicada.CriarProjecao()
+        .Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, _congelado.ToJsonString())).Value!;
 
     private static List<string> Textos(JsonNode? lista, params string[] caminho)
     {

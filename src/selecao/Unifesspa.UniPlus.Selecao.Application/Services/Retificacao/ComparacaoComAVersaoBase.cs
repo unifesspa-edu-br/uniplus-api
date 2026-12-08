@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
 
 using System.Text.Json.Nodes;
 
+using Unifesspa.UniPlus.Kernel.Results;
+
 using DocumentoDaConfiguracao;
 
 using Domain.Entities;
@@ -21,8 +23,9 @@ public sealed class ComparacaoComAVersaoBase(IProjecaoDaVersaoPublicada projecao
         ArgumentNullException.ThrowIfNull(versaoBase);
         ArgumentNullException.ThrowIfNull(enviado);
 
-        JsonObject daBase = projecao.Projetar(
+        Result<JsonObject> resultado = projecao.Projetar(
             new VersaoPublicada(versaoBase.ProcessoSeletivoId, versaoBase.NumeroVersao, versaoBase.VigenteAPartirDe, versaoBase.ConfiguracaoCongelada));
+        JsonObject daBase = resultado.Value ?? throw new InvalidOperationException(resultado.Error?.Message);
         new NormalizacaoDoDocumento(esquema.Forma).Normalizar(daBase);
 
         return DiferencasDoDocumento.Entre(daBase, enviado, esquema.Forma);
