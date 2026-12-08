@@ -30,7 +30,7 @@ public sealed class AtualizarCondicaoAtendimentoCommandHandlerTests
             new AtualizarCondicaoAtendimentoCommand(Guid.CreateVersion7(), "", "", new string('x', 2001)), _repository, _unitOfWork, CancellationToken.None);
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
             ("codigo", CondicaoAtendimentoErrorCodes.CodigoObrigatorio), ("nome", CondicaoAtendimentoErrorCodes.NomeObrigatorio),
-            ("descricao", CondicaoAtendimentoErrorCodes.DescricaoTamanho));
+            ("descricao", CondicaoAtendimentoErrorCodes.DescricaoTamanho), (null, CondicaoAtendimentoErrorCodes.NaoEncontrada));
     }
 
     [Fact(DisplayName = "Condição inexistente retorna NaoEncontrada (404)")]
@@ -104,14 +104,14 @@ public sealed class AtualizarCondicaoAtendimentoCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(CondicaoAtendimentoErrorCodes.CodigoProtegidoNaoEditavel);
-        resultado.Errors.Single().Field.Should().BeNull();
+        resultado.Errors.Single().Field.Should().Be("codigo");
         await _repository.Received(1)
             .CodigoExisteEntreVivosAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Payload inválido em Id inexistente retorna a violação de validação, não NaoEncontrada")]
-    public async Task Handle_PayloadInvalidoEIdInexistente_RetornaViolacaoDeValidacao()
+    [Fact(DisplayName = "Pedido inválido e cadastro inexistente retornam todas as recusas")]
+    public async Task Handle_PayloadInvalidoEIdInexistente_RetornaRecusasEAviso()
     {
         Guid id = Guid.CreateVersion7();
         var comando = new AtualizarCondicaoAtendimentoCommand(id, "", "", null);
@@ -120,8 +120,10 @@ public sealed class AtualizarCondicaoAtendimentoCommandHandlerTests
             comando, _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().HaveCount(2);
-        resultado.Error!.Code.Should().NotBe(CondicaoAtendimentoErrorCodes.NaoEncontrada);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("codigo", CondicaoAtendimentoErrorCodes.CodigoObrigatorio),
+            ("nome", CondicaoAtendimentoErrorCodes.NomeObrigatorio),
+            (null, CondicaoAtendimentoErrorCodes.NaoEncontrada));
         await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
     [Fact]

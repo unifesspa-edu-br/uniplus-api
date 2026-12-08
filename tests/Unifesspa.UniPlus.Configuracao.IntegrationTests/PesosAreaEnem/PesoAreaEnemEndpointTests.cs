@@ -176,6 +176,20 @@ public sealed class PesoAreaEnemEndpointTests
             "uniplus.configuracao.peso_area_enem.peso_obrigatorio");
     }
 
+    [Fact]
+    public async Task Criar_CorteNegativoEPesosZerados_RetornaAmbasAsRecusas()
+    {
+        object[] areas = [.. AreasEsperadas.Select((a, i) => (object)new { codigo = a.Codigo, peso = 0m, corte = i == 0 ? -1m : (decimal?)null })];
+        using HttpClient client = _fixture.Factory.CreateClient();
+        using HttpResponseMessage response = await EnviarAdmin(client, HttpMethod.Post, AdminPath, Corpo(ResolucaoUnica(), areas));
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("errors").EnumerateArray()
+            .Select(e => (e.GetProperty("field").GetString(), e.GetProperty("code").GetString())).Should().Equal(
+                ("areas[0].corte", "uniplus.configuracao.peso_area_enem.corte_negativo"),
+                ("areas", "uniplus.configuracao.peso_area_enem.pesos_somam_zero"));
+    }
+
     [Fact(DisplayName = "POST admin com corte em área que não é a Redação cria a linha com o corte")]
     public async Task Criar_CorteForaDaRedacao_Cria()
     {

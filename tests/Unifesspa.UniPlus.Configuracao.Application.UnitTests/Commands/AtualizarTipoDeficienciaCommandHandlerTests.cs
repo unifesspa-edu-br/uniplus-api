@@ -33,7 +33,7 @@ public sealed class AtualizarTipoDeficienciaCommandHandlerTests
             new AtualizarTipoDeficienciaCommand(Guid.CreateVersion7(), "", "", ""), _repository, _unitOfWork, CancellationToken.None);
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
             ("codigo", TipoDeficienciaErrorCodes.CodigoObrigatorio), ("nome", TipoDeficienciaErrorCodes.NomeObrigatorio),
-            ("descricao", TipoDeficienciaErrorCodes.DescricaoObrigatoria));
+            ("descricao", TipoDeficienciaErrorCodes.DescricaoObrigatoria), (null, TipoDeficienciaErrorCodes.NaoEncontrado));
     }
 
     [Fact(DisplayName = "Tipo inexistente retorna NaoEncontrado (404)")]
@@ -63,7 +63,7 @@ public sealed class AtualizarTipoDeficienciaCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TipoDeficienciaErrorCodes.CodigoJaExiste);
-        resultado.Errors.Single().Field.Should().BeNull();
+        resultado.Errors.Single().Field.Should().Be("codigo");
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -144,8 +144,8 @@ public sealed class AtualizarTipoDeficienciaCommandHandlerTests
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Payload inválido em Id inexistente retorna a violação de validação, não NaoEncontrado")]
-    public async Task Handle_PayloadInvalidoEIdInexistente_RetornaViolacaoDeValidacao()
+    [Fact(DisplayName = "Pedido inválido e cadastro inexistente retornam todas as recusas")]
+    public async Task Handle_PayloadInvalidoEIdInexistente_RetornaRecusasEAviso()
     {
         Guid id = Guid.CreateVersion7();
         AtualizarTipoDeficienciaCommand comando = Comando(id, codigo: "", nome: "") with { Descricao = "" };
@@ -154,8 +154,9 @@ public sealed class AtualizarTipoDeficienciaCommandHandlerTests
             comando, _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().HaveCount(3);
-        resultado.Error!.Code.Should().NotBe(TipoDeficienciaErrorCodes.NaoEncontrado);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("codigo", TipoDeficienciaErrorCodes.CodigoObrigatorio), ("nome", TipoDeficienciaErrorCodes.NomeObrigatorio),
+            ("descricao", TipoDeficienciaErrorCodes.DescricaoObrigatoria), (null, TipoDeficienciaErrorCodes.NaoEncontrado));
         await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
     [Fact]

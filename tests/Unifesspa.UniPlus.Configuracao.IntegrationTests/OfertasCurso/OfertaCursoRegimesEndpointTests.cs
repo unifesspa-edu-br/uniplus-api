@@ -59,6 +59,22 @@ public sealed class OfertaCursoRegimesEndpointTests
             corpo, wireCodeEsperado, "cada violação de regime ou turno tem wire code próprio no catálogo público");
     }
 
+    [Fact]
+    public async Task Criar_TurnoInvalidoERepetido_RetornaAmbasAsRecusas()
+    {
+        DependenciasDaOferta dependencias = await _apoio.SemearDependenciasAsync("turnos");
+        Dictionary<string, object?> corpo = CorpoOferta(dependencias);
+        corpo["turnos"] = new[] { "MATUTINO", "MATUTINO", "INEXISTENTE" };
+        using HttpClient client = _fixture.Factory.CreateClient();
+        using HttpResponseMessage response = await EnviarPostAdmin(client, corpo);
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("errors").EnumerateArray()
+            .Select(e => (e.GetProperty("field").GetString(), e.GetProperty("code").GetString())).Should().Equal(
+                ("turnos", "uniplus.configuracao.oferta_curso.turno_invalido"),
+                ("turnos", "uniplus.configuracao.oferta_curso.turno_repetido"));
+    }
+
     [Theory(DisplayName = "POST com regime de funcionamento ausente, nulo ou fora do domínio retorna 422 pelo wire code correspondente")]
     [InlineData(null, "uniplus.configuracao.oferta_curso.regime_de_funcionamento_obrigatorio")]
     [InlineData("", "uniplus.configuracao.oferta_curso.regime_de_funcionamento_obrigatorio")]

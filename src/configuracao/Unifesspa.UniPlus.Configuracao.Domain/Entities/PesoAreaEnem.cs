@@ -144,8 +144,7 @@ public sealed class PesoAreaEnem : SoftDeletableEntity, IAuditableEntity
 
     /// <summary>
     /// Valida as áreas e a base legal — os únicos campos editáveis na atualização — sem
-    /// I/O e sem mutar nada. Para o handler de atualização falhar rápido antes de buscar
-    /// a linha por Id (validação sempre vence 404).
+    /// I/O e sem mutar nada, permitindo reunir as recusas com o aviso de cadastro inexistente.
     /// </summary>
     public static Result ValidarCamposDoPayload(
         IReadOnlyList<AreaInformada>? areas,

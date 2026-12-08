@@ -7,14 +7,6 @@ using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
-/// <summary>
-/// Handler do <see cref="AtualizarPesoAreaEnemCommand"/>. Valida o payload (422,
-/// sem I/O) ANTES de buscar a linha por Id — validação sempre vence 404. Edita
-/// apenas o peso e o corte de cada área e a base legal — a chave de negócio (resolução + grupo) e o
-/// <c>Id</c> são imutáveis — mudá-los caracterizaria outra linha, não uma edição
-/// —, logo não há colisão de unicidade possível e nenhuma checagem de corrida é
-/// necessária.
-/// </summary>
 public static class AtualizarPesoAreaEnemCommandHandler
 {
     public static async Task<Result> Handle(
@@ -30,25 +22,31 @@ public static class AtualizarPesoAreaEnemCommandHandler
         IReadOnlyList<AreaInformada>? areas = AreasDoComando.ParaDominio(command.Areas);
         Result conferenciaDaDeclaracao = PesoAreaEnem.ValidarCamposDoPayload(areas, command.BaseLegal);
 
-        return conferenciaDaDeclaracao.IsFailure
-            ? Result.ValidationFailure(conferenciaDaDeclaracao.Errors)
-            : await AtualizarSeExistirAsync(command, areas, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
+        return await AtualizarSeExistirAsync(command, areas, conferenciaDaDeclaracao, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> AtualizarSeExistirAsync(
         AtualizarPesoAreaEnemCommand command,
         IReadOnlyList<AreaInformada>? areas,
-        IPesoAreaEnemRepository repository,
-        IUnitOfWork unitOfWork,
-        CancellationToken cancellationToken)
+        Result conferenciaDaDeclaracao, IPesoAreaEnemRepository repository,
+        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         PesoAreaEnem? peso = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
         if (peso is null)
         {
-            return Result.Failure(new DomainError(PesoAreaEnemErrorCodes.NaoEncontrado, "Linha de pesos do ENEM não encontrada."));
+            return RecusasDoCadastro.RegistroNaoEncontrado(conferenciaDaDeclaracao.Errors, new DomainError(PesoAreaEnemErrorCodes.NaoEncontrado, "Linha de pesos do ENEM não encontrada."));
         }
 
-        Result atualizado = peso.Atualizar(areas, command.BaseLegal);
+        if (conferenciaDaDeclaracao.IsFailure)
+            return conferenciaDaDeclaracao;
+
+        return await AplicarAsync(peso, areas, command.BaseLegal, unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result> AplicarAsync(PesoAreaEnem peso, IReadOnlyList<AreaInformada>? areas, string? baseLegal,
+        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
+        Result atualizado = peso.Atualizar(areas, baseLegal);
         if (atualizado.IsSuccess)
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);

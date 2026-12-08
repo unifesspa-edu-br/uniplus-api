@@ -8,12 +8,14 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <summary>Traduz as violações de unicidade conhecidas do cadastro.</summary>
 internal static class UniqueConstraintViolation
 {
-    public static DomainError? ConflitoDeUnicidade(Exception excecao) =>
+    public static FieldError? ConflitoDeUnicidade(Exception excecao) =>
         ConstraintVioladaNaGravacao.NomeDaConstraintViolada(excecao) switch
         {
-            RestricoesDoBanco.CondicaoDeAtendimentoCodigoAtivos => CodigoJaExisteErro(),
+            RestricoesDoBanco.CondicaoDeAtendimentoCodigoAtivos => CodigoRepetido(),
             _ => null,
         };
+
+    public static FieldError CodigoRepetido() => new("codigo", CodigoJaExisteErro());
 
     public static DomainError CodigoJaExisteErro() =>
         new(CondicaoAtendimentoErrorCodes.CodigoJaExiste,

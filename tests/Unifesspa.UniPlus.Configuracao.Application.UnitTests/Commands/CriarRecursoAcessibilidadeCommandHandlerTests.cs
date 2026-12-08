@@ -55,7 +55,7 @@ public sealed class CriarRecursoAcessibilidadeCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(RecursoAcessibilidadeErrorCodes.CodigoJaExiste);
-        resultado.Errors.Single().Field.Should().BeNull();
+        resultado.Errors.Single().Field.Should().Be("codigo");
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<RecursoAcessibilidade>(), Arg.Any<CancellationToken>());
     }
 
@@ -70,7 +70,7 @@ public sealed class CriarRecursoAcessibilidadeCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(RecursoAcessibilidadeErrorCodes.NomeJaExiste);
-        resultado.Errors.Single().Field.Should().BeNull();
+        resultado.Errors.Single().Field.Should().Be("nome");
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<RecursoAcessibilidade>(), Arg.Any<CancellationToken>());
     }
 

@@ -43,7 +43,7 @@ public static class AtualizarTipoDeficienciaCommandHandler
         }
 
         Result atualizar = tipo.Atualizar(command.Codigo, command.Nome, command.Descricao, command.Permanente);
-        return atualizar.IsFailure ? atualizar : await GravacaoDoCadastro.SalvarTraduzindoCorridaAsync(
+        return atualizar.IsFailure ? atualizar : await GravacaoDoCadastro.SalvarTraduzindoCorridaNoCampoAsync(
             unitOfWork, UniqueConstraintViolation.ConflitoDeUnicidade, cancellationToken).ConfigureAwait(false);
     }
 

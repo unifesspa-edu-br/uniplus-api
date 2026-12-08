@@ -78,16 +78,17 @@ public sealed class AtualizarPrecedenciaFaseCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "PermiteSobreposicao ausente em aresta inexistente é recusado com 422, antes da busca e do 404")]
-    public async Task Handle_SobreposicaoAusenteEInexistente_Recusa422SemBuscar()
+    [Fact(DisplayName = "PermiteSobreposicao ausente e aresta inexistente retornam ambas as recusas")]
+    public async Task Handle_SobreposicaoAusenteEInexistente_RetornaAmbasAsRecusas()
     {
         Guid id = Guid.CreateVersion7();
 
         Result resultado = await AtualizarPrecedenciaFaseCommandHandler.Handle(
             new AtualizarPrecedenciaFaseCommand(id, null), _repository, _unitOfWork, CancellationToken.None);
 
-        FieldError recusa = resultado.Errors.Should().ContainSingle().Subject;
-        (recusa.Field, recusa.Error.Code).Should().Be(("permiteSobreposicao", CodigosDeValidacao.Obrigatorio));
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("permiteSobreposicao", CodigosDeValidacao.Obrigatorio),
+            (null, PrecedenciaFaseErrorCodes.NaoEncontrada));
+        await _repository.Received(1).ObterPorIdAsync(id, Arg.Any<CancellationToken>());
     }
 }

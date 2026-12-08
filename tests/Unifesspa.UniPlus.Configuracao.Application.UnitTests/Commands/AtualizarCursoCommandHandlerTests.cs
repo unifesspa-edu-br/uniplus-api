@@ -82,19 +82,20 @@ public sealed class AtualizarCursoCommandHandlerTests
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Grupo de área do ENEM inválido propaga o erro de domínio sem buscar por Id nem persistir")]
-    public async Task Handle_GrupoAreaEnemInvalido_RetornaErroSemBuscarPorIdNemPersistir()
+    [Fact(DisplayName = "Grupo de área do ENEM inválido propaga o erro de domínio e inexistência sem persistir")]
+    public async Task Handle_GrupoAreaEnemInvalido_RetornaRecusasEAviso()
     {
         Result resultado = await AtualizarCursoCommandHandler.Handle(
             Comando(Guid.CreateVersion7()) with { GrupoAreaEnem = "Exatas" }, _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(CursoErrorCodes.GrupoAreaEnemInvalido);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("grupoAreaEnem", CursoErrorCodes.GrupoAreaEnemInvalido), (null, CursoErrorCodes.NaoEncontrado));
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Payload inválido em Id inexistente retorna a violação de validação, não NaoEncontrado")]
+    [Fact(DisplayName = "Pedido inválido e cadastro inexistente retornam todas as recusas")]
     public async Task Handle_PayloadInvalidoEIdInexistente_RetornaViolacaoDeValidacao()
     {
         Guid id = Guid.CreateVersion7();
@@ -104,8 +105,23 @@ public sealed class AtualizarCursoCommandHandlerTests
             comando, _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().HaveCount(4);
-        resultado.Error!.Code.Should().NotBe(CursoErrorCodes.NaoEncontrado);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("codigo", CursoErrorCodes.CodigoObrigatorio), ("nome", CursoErrorCodes.NomeObrigatorio),
+            ("grau", CursoErrorCodes.GrauObrigatorio), ("nivelEnsino", CursoErrorCodes.NivelEnsinoObrigatorio),
+            (null, CursoErrorCodes.NaoEncontrado));
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+    [Fact]
+    public async Task Handle_NomeInvalidoECodigoRepetido_ReuneRecusas()
+    {
+        Curso curso = CursoExistente();
+        _repository.ObterPorIdAsync(curso.Id, Arg.Any<CancellationToken>()).Returns(curso);
+        _repository.CodigoExisteEntreVivosAsync("MEDICINA", curso.Id, Arg.Any<CancellationToken>()).Returns(true);
+        Result resultado = await AtualizarCursoCommandHandler.Handle(
+            Comando(curso.Id, "MEDICINA") with { Nome = "" }, _repository, _unitOfWork, CancellationToken.None);
+        resultado.Errors.Select(erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("nome", CursoErrorCodes.NomeObrigatorio), ("codigo", CursoErrorCodes.CodigoJaExiste));
+        curso.Codigo.Should().Be("ENG_CIVIL");
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 }

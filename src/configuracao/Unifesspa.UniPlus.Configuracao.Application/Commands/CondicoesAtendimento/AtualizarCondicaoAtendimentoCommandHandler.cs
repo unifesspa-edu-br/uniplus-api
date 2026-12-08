@@ -44,7 +44,7 @@ public static class AtualizarCondicaoAtendimentoCommandHandler
         }
 
         Result atualizar = condicao.Atualizar(command.Codigo, command.Nome, command.Descricao);
-        return atualizar.IsFailure ? atualizar : await GravacaoDoCadastro.SalvarTraduzindoCorridaAsync(
+        return atualizar.IsFailure ? atualizar : await GravacaoDoCadastro.SalvarTraduzindoCorridaNoCampoAsync(
             unitOfWork, UniqueConstraintViolation.ConflitoDeUnicidade, cancellationToken).ConfigureAwait(false);
     }
 

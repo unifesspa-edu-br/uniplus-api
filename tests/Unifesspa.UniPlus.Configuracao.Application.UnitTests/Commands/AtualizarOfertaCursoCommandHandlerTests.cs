@@ -97,15 +97,16 @@ public sealed class AtualizarOfertaCursoCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Campo inválido no payload propaga o erro sem buscar a oferta por Id — validação vence 404")]
-    public async Task Handle_CampoInvalido_RetornaErroSemBuscarPorId()
+    [Fact(DisplayName = "Campo inválido e oferta inexistente retornam ambas as recusas")]
+    public async Task Handle_CampoInvalido_RetornaRecusasEAviso()
     {
         Result resultado = await AtualizarOfertaCursoCommandHandler.Handle(
             Comando(Guid.CreateVersion7(), programa: "PROUNI"), _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(OfertaCursoErrorCodes.ProgramaDeOfertaInvalido);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("programaDeOferta", OfertaCursoErrorCodes.ProgramaDeOfertaInvalido), (null, OfertaCursoErrorCodes.NaoEncontrada));
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -151,10 +152,8 @@ public sealed class AtualizarOfertaCursoCommandHandlerTests
         Result resultado = await AtualizarOfertaCursoCommandHandler.Handle(
             Comando(oferta.Id, programa: "PROUNI"), _repository, _unitOfWork, CancellationToken.None);
 
-        resultado.Errors.Should().HaveCountGreaterThan(1);
-        resultado.Errors[0].Error.Code.Should().Be(OfertaCursoErrorCodes.ProgramaDeOfertaInvalido);
-        resultado.Errors[^1].Field.Should().Be("codigo");
-        resultado.Errors[^1].Error.Code.Should().Be(OfertaCursoErrorCodes.CodigoJaEmUso);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("programaDeOferta", OfertaCursoErrorCodes.ProgramaDeOfertaInvalido), ("codigo", OfertaCursoErrorCodes.CodigoJaEmUso));
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 

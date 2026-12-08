@@ -8,16 +8,6 @@ using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Domain.Enderecos;
 using Unifesspa.UniPlus.Kernel.Results;
 
-/// <summary>
-/// Handler do <see cref="AtualizarLocalOfertaCommand"/>. Confere antes de I/O só
-/// o que é determinável sem o registro persistido — tipo, cidade, formato e
-/// coerência do endereço com a cidade da própria declaração, código e-MEC — e só
-/// então busca o Local de Oferta por Id (validação sempre vence 404). A
-/// resolução final do endereço (preservando o instante da cópia da cidade quando
-/// o conteúdo não muda) só é possível depois do fetch, mas o formato já foi
-/// confirmado válido na conferência prévia com a mesma declaração e o mesmo
-/// instante — não pode falhar de novo.
-/// </summary>
 public static class AtualizarLocalOfertaCommandHandler
 {
     public static async Task<Result> Handle(
@@ -37,9 +27,7 @@ public static class AtualizarLocalOfertaCommandHandler
         DateTimeOffset agora = timeProvider.GetUtcNow();
         Result declaracao = ConferirDeclaracao(command, agora);
 
-        return declaracao.IsFailure
-            ? declaracao
-            : await AtualizarAsync(command, repository, campusRepository, unitOfWork, agora, cancellationToken).ConfigureAwait(false);
+        return await AtualizarAsync(command, declaracao, repository, campusRepository, unitOfWork, agora, cancellationToken).ConfigureAwait(false);
     }
 
     private static Result ConferirDeclaracao(AtualizarLocalOfertaCommand command, DateTimeOffset agora)
@@ -55,22 +43,16 @@ public static class AtualizarLocalOfertaCommandHandler
 
     private static async Task<Result> AtualizarAsync(
         AtualizarLocalOfertaCommand command,
-        ILocalOfertaRepository repository,
-        ICampusRepository campusRepository,
-        IUnitOfWork unitOfWork,
-        DateTimeOffset agora,
+        Result declaracao, ILocalOfertaRepository repository,
+        ICampusRepository campusRepository, IUnitOfWork unitOfWork, DateTimeOffset agora,
         CancellationToken cancellationToken)
     {
         LocalOferta? local = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
-        if (local is null)
-        {
-            return Result.Failure(new DomainError(LocalOfertaErrorCodes.NaoEncontrado, "Local de Oferta não encontrado."));
-        }
-
         Result campus = await ConferirCampusResponsavelAsync(command, local, campusRepository, cancellationToken).ConfigureAwait(false);
-
-        return campus.IsFailure
-            ? campus
+        FieldError[] recusas = [.. declaracao.Errors, .. (campus.IsFailure ? [new FieldError("campusResponsavelId", campus.Error!)] : Array.Empty<FieldError>())];
+        if (local is null)
+            return RecusasDoCadastro.RegistroNaoEncontrado(recusas, new DomainError(LocalOfertaErrorCodes.NaoEncontrado, "Local de Oferta não encontrado."));
+        return recusas.Length > 0 ? Result.ValidationFailure(recusas)
             : await GravarAsync(command, local, unitOfWork, agora, cancellationToken).ConfigureAwait(false);
     }
 
@@ -89,9 +71,9 @@ public static class AtualizarLocalOfertaCommandHandler
     }
 
     private static async Task<Result> ConferirCampusResponsavelAsync(
-        AtualizarLocalOfertaCommand command, LocalOferta local, ICampusRepository campusRepository, CancellationToken cancellationToken)
+        AtualizarLocalOfertaCommand command, LocalOferta? local, ICampusRepository campusRepository, CancellationToken cancellationToken)
     {
-        return command.CampusResponsavelId is { } campusId && campusId != local.CampusResponsavelId
+        return command.CampusResponsavelId is { } campusId && campusId != local?.CampusResponsavelId
             ? await CampusResponsavelDoLocal.ConferirAsync(campusId, campusRepository, cancellationToken).ConfigureAwait(false)
             : Result.Success();
     }

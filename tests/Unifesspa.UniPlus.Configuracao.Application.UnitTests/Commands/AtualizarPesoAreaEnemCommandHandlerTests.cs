@@ -67,15 +67,17 @@ public sealed class AtualizarPesoAreaEnemCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Campo inválido no payload propaga o erro sem buscar a linha por Id — validação vence 404")]
-    public async Task Handle_CampoInvalido_RetornaErroSemBuscarPorId()
+    [Fact(DisplayName = "Campo inválido e linha inexistente retornam ambas as recusas")]
+    public async Task Handle_CampoInvalido_RetornaRecusasEAviso()
     {
         Result resultado = await AtualizarPesoAreaEnemCommandHandler.Handle(
             Comando(Guid.CreateVersion7(), mt: -1.00m), _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(PesoAreaEnemErrorCodes.PesoNegativo);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("areas[4].peso", PesoAreaEnemErrorCodes.PesoNegativo),
+            (null, PesoAreaEnemErrorCodes.NaoEncontrado));
+        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 }
