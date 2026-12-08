@@ -76,8 +76,11 @@ public static class PreVisualizarProcessoSeletivoQueryHandler
                 g.Key, (IReadOnlyList<OcorrenciaRecebida>?)g.Value?.Select(static o => new OcorrenciaRecebida(o?.Id, o?.Respostas)).ToList())), OcorrenciaInvalida);
         IReadOnlyList<DadoCandidatoView> catalogo = await dados.ListarAsync(cancellationToken).ConfigureAwait(false);
         Result<DefinicaoAvaliavel> montada = DefinicaoAvaliavelDoProcesso.DaConfiguracaoViva(processo, catalogo, await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false));
-        if (montada.IsFailure) return Result<PreVisualizacaoDoProcessoDto>.Failure(montada.Error!);
-        if (erros.Count > 0) return Result<PreVisualizacaoDoProcessoDto>.ValidationFailure(erros);
+        if (montada.IsFailure || erros.Count > 0)
+        {
+            return Result<PreVisualizacaoDoProcessoDto>.ValidationFailure(montada.IsFailure ? montada.Errors : erros);
+        }
+
         Result<ResultadoDaAvaliacaoDaInscricao> avaliada = AvaliacaoDaInscricao.Avaliar(
             ConfiguracaoAvaliavelDoProcesso.DaConfiguracaoViva(processo, montada.Value!), Entrada(processo, simulacao, ocorrencias));
         return avaliada.IsFailure ? Result<PreVisualizacaoDoProcessoDto>.Failure(avaliada.Error!)

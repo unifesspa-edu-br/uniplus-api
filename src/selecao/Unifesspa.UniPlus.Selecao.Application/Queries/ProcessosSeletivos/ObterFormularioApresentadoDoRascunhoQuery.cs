@@ -71,7 +71,7 @@ public static class ObterFormularioApresentadoDoRascunhoQueryHandler
         IReadOnlyList<DadoCandidatoView> catalogo = await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
         Result<DefinicaoAvaliavel> avaliavel = DefinicaoAvaliavelDoProcesso.DaConfiguracaoViva(processo, catalogo, await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false));
         return avaliavel.IsFailure
-            ? Result<FormularioApresentadoDoProcessoDto>.Failure(avaliavel.Error!)
+            ? Result<FormularioApresentadoDoProcessoDto>.ValidationFailure(avaliavel.Errors)
             : Projetar(processo, codigo, avaliavel.Value!, fuso.Value!, catalogo);
     }
 

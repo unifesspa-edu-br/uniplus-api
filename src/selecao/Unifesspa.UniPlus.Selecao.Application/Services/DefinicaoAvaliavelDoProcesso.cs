@@ -44,7 +44,7 @@ public static class DefinicaoAvaliavelDoProcesso
         Dictionary<string, DadoCandidatoView> porCodigo = catalogo.ToDictionary(static f => f.Codigo, StringComparer.Ordinal);
         if (ConferenciaDeColetabilidadeDeDados.Conferir(processo, porCodigo) is { IsFailure: true } naoColetavel)
         {
-            return Result<DefinicaoAvaliavel>.Failure(naoColetavel.Error!);
+            return Result<DefinicaoAvaliavel>.ValidationFailure(naoColetavel.Errors);
         }
 
         return ResolverOfertaDaConfiguracaoViva(processo, porCodigo, descricoesDasModalidades);
@@ -57,7 +57,7 @@ public static class DefinicaoAvaliavelDoProcesso
             ResolvedorValoresSelecionaveisCongelados.Resolver(processo, porCodigo);
         if (oferta.IsFailure)
         {
-            return Result<DefinicaoAvaliavel>.Failure(oferta.Error!);
+            return Result<DefinicaoAvaliavel>.ValidationFailure(oferta.Errors);
         }
 
         return ComOfertaDaConfiguracaoViva(processo, porCodigo, oferta.Value!, descricoesDasModalidades);
@@ -70,7 +70,7 @@ public static class DefinicaoAvaliavelDoProcesso
         Result<IReadOnlyList<DerivacaoDoDado>> derivacoes = Derivacoes(processo, porCodigo, descricoesDasModalidades);
         if (derivacoes.IsFailure)
         {
-            return Result<DefinicaoAvaliavel>.Failure(derivacoes.Error!);
+            return Result<DefinicaoAvaliavel>.ValidationFailure(derivacoes.Errors);
         }
 
         DefinicaoFormulario definicao = DefinicaoDoProcesso.Montar(
@@ -78,7 +78,7 @@ public static class DefinicaoAvaliavelDoProcesso
             derivacoes.Value!, AgregadosDosGrupos(processo.GruposColetados, porCodigo));
 
         Result<IReadOnlyDictionary<string, ApresentacaoDoDado>> apresentacao = ApresentarPressupostos(definicao, processo, porCodigo);
-        return apresentacao.IsFailure ? Result<DefinicaoAvaliavel>.Failure(apresentacao.Error!)
+        return apresentacao.IsFailure ? Result<DefinicaoAvaliavel>.ValidationFailure(apresentacao.Errors)
             : Result<DefinicaoAvaliavel>.Success(new(definicao, Ofertados(oferta), oferta, apresentacao.Value!));
     }
 
@@ -86,20 +86,32 @@ public static class DefinicaoAvaliavelDoProcesso
         ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> porCodigo)
     {
         Dictionary<string, ApresentacaoDoDado> apresentacao = new(StringComparer.Ordinal);
+        List<FieldError> recusas = [];
         foreach (string codigo in PressupostosNaoPerguntados(definicao, processo.Formularios, processo.DadosColetados))
         {
-            if (!porCodigo.TryGetValue(codigo, out DadoCandidatoView? dado))
-            {
-                return Result<IReadOnlyDictionary<string, ApresentacaoDoDado>>.Failure(new DomainError(
-                    "ProcessoSeletivo.PressupostoSemCadastro",
-                    $"O dado '{codigo}', que as regras de um formulário citam, não está no catálogo de dados do candidato."));
-            }
-
-            apresentacao[codigo] = VocabularioDeDados.Apresentacao(dado);
+            AcrescentarPressuposto(codigo, porCodigo, apresentacao, recusas);
         }
 
-        return Result<IReadOnlyDictionary<string, ApresentacaoDoDado>>.Success(apresentacao);
+        return recusas.Count > 0 ? Result<IReadOnlyDictionary<string, ApresentacaoDoDado>>.ValidationFailure(recusas)
+            : Result<IReadOnlyDictionary<string, ApresentacaoDoDado>>.Success(apresentacao);
     }
+
+    private static void AcrescentarPressuposto(string codigo, IReadOnlyDictionary<string, DadoCandidatoView> catalogo,
+        Dictionary<string, ApresentacaoDoDado> apresentacao, List<FieldError> recusas)
+    {
+        if (catalogo.TryGetValue(codigo, out DadoCandidatoView? dado))
+        {
+            apresentacao[codigo] = VocabularioDeDados.Apresentacao(dado);
+        }
+        else
+        {
+            recusas.Add(PressupostoSemCadastro(codigo));
+        }
+    }
+
+    private static FieldError PressupostoSemCadastro(string codigo) => new(null, new DomainError(
+        "ProcessoSeletivo.PressupostoSemCadastro",
+        $"O dado '{codigo}', que as regras de um formulário citam, não está no catálogo de dados do candidato."));
 
     /// <summary>
     /// A definição da versão congelada, sem o catálogo vivo (ADR-0070): a oferta e os agregados são
@@ -191,19 +203,20 @@ public static class DefinicaoAvaliavelDoProcesso
         IEnumerable<ConfiguracaoDerivacaoDado> configuracoes, IReadOnlyDictionary<string, DadoCandidatoView> catalogo,
         IReadOnlyDictionary<string, DominioDeValores> dominios, List<DerivacaoDoDado> derivacoes)
     {
+        List<FieldError> recusas = [];
         foreach (ConfiguracaoDerivacaoDado configuracao in configuracoes.OrderBy(static c => c.CodigoDado, StringComparer.Ordinal))
         {
-            IReadOnlyCollection<string> dominio = DominioDeContribuicao(configuracao, catalogo, dominios);
-            Result<DerivacaoDoDado> derivacao = configuracao.ParaDerivacaoDoDado(dominio);
-            if (derivacao.IsFailure)
+            Result<DerivacaoDoDado> derivacao = configuracao.ParaDerivacaoDoDado(DominioDeContribuicao(configuracao, catalogo, dominios));
+            if (derivacao.IsSuccess)
             {
-                return Result<IReadOnlyList<DerivacaoDoDado>>.Failure(derivacao.Error!);
+                derivacoes.Add(derivacao.Value!);
             }
 
-            derivacoes.Add(derivacao.Value!);
+            recusas.AddRange(derivacao.Errors.Select(static erro => new FieldError(null, erro.Error)));
         }
 
-        return Result<IReadOnlyList<DerivacaoDoDado>>.Success(derivacoes);
+        return recusas.Count > 0 ? Result<IReadOnlyList<DerivacaoDoDado>>.ValidationFailure(recusas)
+            : Result<IReadOnlyList<DerivacaoDoDado>>.Success(derivacoes);
     }
 
     private static IReadOnlyCollection<string> DominioDeContribuicao(ConfiguracaoDerivacaoDado configuracao,
