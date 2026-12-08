@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Autorizacao.Application.Commands.RevisoesDasConcesso
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 
 /// <summary>
@@ -30,6 +31,7 @@ public sealed class MaterializacaoPrevia
 
     public async Task GarantirAsync(Guid perfilId, CancellationToken cancellationToken)
     {
+        using IDisposable suspensao = AmbienteDoPedido.Suspender();
         if (!await _revisoes.TemRevisaoPorEncerrarAsync(perfilId, _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false))
         {
             return;

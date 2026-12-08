@@ -15,7 +15,7 @@ public sealed record DesfechoDaVersao
     /// <summary>A recusa da operação; nulo quando ela foi concluída.</summary>
     public DomainError? Erro { get; private init; }
 
-    /// <summary>O agregado mudou e precisa ser gravado, ainda que a operação tenha sido recusada.</summary>
+    /// <summary>O desfecho deve ser gravado, inclusive quando houve recusa.</summary>
     public bool Gravar { get; private init; }
 
     /// <summary>A troca de vigência que a operação fez; nula quando ela não trocou a versão em vigor.</summary>
@@ -35,7 +35,7 @@ public sealed record DesfechoDaVersao
 
     public bool Concluida => Erro is null;
 
-    /// <summary>Recusada sem alterar nada.</summary>
+    /// <summary>Recusada sem alteração feita por esta operação; o chamador pode ter materializado uma expiração.</summary>
     public static DesfechoDaVersao Recusa(DomainError erro) => new() { Erro = erro };
 
     /// <summary>Recusada depois de alterar o agregado, como o fim do prazo que a operação materializou.</summary>

@@ -40,7 +40,7 @@ public sealed class GravacaoDaUnidade
             return Result<Guid>.ValidationFailure([colisao]);
         }
 
-        await _cache.InvalidarAsync(cancellationToken).ConfigureAwait(false);
+        await AmbienteDoPedido.AposConfirmarAsync(_cache.InvalidarAsync, cancellationToken).ConfigureAwait(false);
         return Result<Guid>.Success(nova.Id);
     }
 
@@ -58,7 +58,7 @@ public sealed class GravacaoDaUnidade
             return Result.ValidationFailure([colisao]);
         }
 
-        await _cache.InvalidarAsync(cancellationToken).ConfigureAwait(false);
+        await AmbienteDoPedido.AposConfirmarAsync(_cache.InvalidarAsync, cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
@@ -72,7 +72,7 @@ public sealed class GravacaoDaUnidade
         _unidades.Remover(unidade);
 
         await _unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
-        await _cache.InvalidarAsync(cancellationToken).ConfigureAwait(false);
+        await AmbienteDoPedido.AposConfirmarAsync(_cache.InvalidarAsync, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

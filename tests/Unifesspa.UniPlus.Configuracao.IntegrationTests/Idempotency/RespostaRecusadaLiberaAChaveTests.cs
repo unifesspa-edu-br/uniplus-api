@@ -19,7 +19,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// <b>A resposta 4xx produzida dentro do MVC libera a chave; a que sai por exceção a retém.</b>
+/// <b>A resposta 4xx comum e a exceção propagada liberam a chave.</b>
 /// </summary>
 /// <remarks>
 /// Os testes correm no nível do <b>filtro</b> e verificam pelo <c>LookupAsync</c>, não pela
@@ -73,8 +73,8 @@ public sealed class RespostaRecusadaLiberaAChaveTests
         desfecho.Should().Be(IdempotencyOutcome.Miss);
     }
 
-    [Fact(DisplayName = "409 propagado como exceção ao tratador global continua retendo a reserva")]
-    public async Task Conflito_PropagadoComoExcecao_DeveReterAReserva()
+    [Fact(DisplayName = "409 propagado como exceção ao tratador global libera a reserva")]
+    public async Task Conflito_PropagadoComoExcecao_DeveLiberarAReserva()
     {
         IdempotencyOutcome desfecho = await ExecutarComRespostaAsync(
             StatusCodes.Status409Conflict,
@@ -82,8 +82,8 @@ public sealed class RespostaRecusadaLiberaAChaveTests
             excecaoPendente: new InvalidOperationException("conflito sintético propagado"));
 
         desfecho.Should().Be(
-            IdempotencyOutcome.Processing,
-            "a exceção pode ter surgido depois de a mutação ser gravada; o caminho por exceção é tratado à parte");
+            IdempotencyOutcome.Miss,
+            "a transação é desfeita e a chave liberada antes de a exceção ser propagada");
     }
 
     [Fact(DisplayName = "A declaração sobrevive à serialização que o host configura")]

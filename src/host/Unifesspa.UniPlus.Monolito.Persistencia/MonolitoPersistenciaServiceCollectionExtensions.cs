@@ -28,12 +28,24 @@ public static class MonolitoPersistenciaServiceCollectionExtensions
 
         services.AddUniPlusEfInterceptors();
         services.AddDbContext<MonolitoDbContext>(ConfigurarOpcoes);
+        services.AddScoped(static sp => Alistar(ActivatorUtilities.CreateInstance<MonolitoDbContext>(sp)));
         services.AddScoped<UniPlusDbContext>(static sp => sp.GetRequiredService<MonolitoDbContext>());
         services.AddScoped<IUnitOfWork>(static sp => sp.GetRequiredService<MonolitoDbContext>());
         services.AddDbContextMigrationsOnStartup<MonolitoDbContext>(
             ScriptsDasContribuicoes.Assemblies(MonolitoDbContext.ContribuicoesDoMonolito), ExecutarEtapasPosterioresDosModulosAsync);
 
         return services;
+    }
+
+    private static MonolitoDbContext Alistar(MonolitoDbContext contexto)
+    {
+        if (contexto.Database.CurrentTransaction is null && TransacaoDoPedidoComChave.Atual is { } transacao)
+        {
+            contexto.Database.SetDbConnection(transacao.Conexao);
+            contexto.Database.UseTransaction(transacao.Transacao);
+        }
+
+        return contexto;
     }
 
     private static void ConfigurarOpcoes(IServiceProvider servicos, DbContextOptionsBuilder opcoes)

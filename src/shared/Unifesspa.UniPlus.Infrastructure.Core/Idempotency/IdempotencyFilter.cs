@@ -23,8 +23,6 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 /// <remarks>
 /// <para><b>Por que ResourceFilter e não Middleware:</b> precisamos do metadata da action (atributo
 /// <c>[RequiresIdempotencyKey]</c>), disponível após o routing e antes do model binding.</para>
-/// <para><b>Atomicidade vs ADR-0027:</b> reserva e conclusão rodam em transações separadas (limitação documentada na ADR-0027
-/// §"Negativas"). A janela de inconsistência é coberta pelo status Processing, que responde 409 a um retry concorrente.</para>
 /// </remarks>
 public sealed class IdempotencyFilter(
     IIdempotencyStore store,
@@ -33,10 +31,9 @@ public sealed class IdempotencyFilter(
     TimeProvider time,
     IUserContext userContext,
     IOptions<IdempotencyOptions> options,
-    IProblemTypeUriFactory problemTypeUriFactory) : IAsyncResourceFilter
+    IdempotentExecution execution) : IAsyncResourceFilter
 {
     private readonly IdempotencyOptions _options = options.Value;
-    private readonly IdempotentExecution _execution = new(store, encryption, problemTypeUriFactory);
 
     public async Task OnResourceExecutionAsync(ResourceExecutingContext context, ResourceExecutionDelegate next)
     {
@@ -65,37 +62,42 @@ public sealed class IdempotencyFilter(
             return;
         }
 
-        if (await ReserveAsync(context, key.Value!, attribute).ConfigureAwait(false))
-        {
-            await _execution.ExecuteAsync(context, next, key.Value!).ConfigureAwait(false);
-        }
+        await ExecuteAcceptedAsync(context, next, attribute, key.Value!).ConfigureAwait(false);
+    }
+
+    private async Task ExecuteAcceptedAsync(ResourceExecutingContext context, ResourceExecutionDelegate next, RequiresIdempotencyKeyAttribute attribute, IdempotencyRequestKey key)
+    {
+        context.HttpContext.RequestAborted.ThrowIfCancellationRequested();
+        using PedidoSemCancelamentoPeloCliente pedido = new(context.HttpContext, _options.PrazoDaOperacao, time);
+        TimeSpan validade = attribute.TtlSeconds >= 0 ? TimeSpan.FromSeconds(attribute.TtlSeconds) : _options.Ttl;
+        ReservaDeIdempotencia? reserva = await ReserveAsync(context, key, validade).ConfigureAwait(false);
+        if (reserva is not null)
+            await execution.ExecuteAsync(context, next, reserva, pedido.Original).ConfigureAwait(false);
     }
 
     // Em miss, reserva a chave. Se a UNIQUE perder a corrida, relê: o vencedor pode já ter concluído (replay), ainda estar
     // em Processing (409) ou ter corpo diferente (422). Sem a releitura, o perdedor receberia 409 mesmo com o vencedor
     // pronto para replay, quebrando o contrato do draft IETF §3.
-    private async Task<bool> ReserveAsync(ResourceExecutingContext context, IdempotencyRequestKey key, RequiresIdempotencyKeyAttribute attribute)
+    private async Task<ReservaDeIdempotencia?> ReserveAsync(ResourceExecutingContext context, IdempotencyRequestKey key, TimeSpan validade)
     {
-        CancellationToken aborted = context.HttpContext.RequestAborted;
-
-        if (await RespondFromCacheAsync(context, key, aborted).ConfigureAwait(false))
+        CancellationToken token = context.HttpContext.RequestAborted;
+        // A reserva vencedora pode ter sido apagada antes da releitura.
+        for (int tentativa = 0; tentativa < 2; tentativa++)
         {
-            return false;
+            if (await RespondFromCacheAsync(context, key, token).ConfigureAwait(false)) return null;
+            ReservaDeIdempotencia? id = await TryReserveAsync(key, validade, token).ConfigureAwait(false);
+            if (id is not null) return id;
         }
-
-        if (await TryReserveAsync(key, attribute, aborted).ConfigureAwait(false))
-        {
-            return true;
-        }
-
-        await RespondAfterRaceAsync(context, key, aborted).ConfigureAwait(false);
-        return false;
+        await RespondAfterRaceAsync(context, key, token).ConfigureAwait(false);
+        return null;
     }
 
-    private Task<bool> TryReserveAsync(IdempotencyRequestKey key, RequiresIdempotencyKeyAttribute attribute, CancellationToken cancellationToken)
+    private async Task<ReservaDeIdempotencia?> TryReserveAsync(IdempotencyRequestKey key, TimeSpan validade, CancellationToken cancellationToken)
     {
-        TimeSpan validity = attribute.TtlSeconds >= 0 ? TimeSpan.FromSeconds(attribute.TtlSeconds) : _options.Ttl;
-        return store.TryReserveAsync(key.Scope, key.Endpoint, key.IdempotencyKey, key.BodyHash, time.GetUtcNow().Add(validity), cancellationToken);
+        DateTimeOffset instante = time.GetUtcNow();
+        Guid? id = await store.TryReserveAsync(key.Scope, key.Endpoint, key.IdempotencyKey, key.BodyHash,
+            instante, instante.Add(_options.PrazoDeRecuperacao), cancellationToken).ConfigureAwait(false);
+        return id is { } valor ? new ReservaDeIdempotencia(valor, instante.Add(validade)) : null;
     }
 
     private Task<IdempotencyLookupResult> LookupAsync(IdempotencyRequestKey key, CancellationToken cancellationToken) =>
@@ -132,7 +134,7 @@ public sealed class IdempotencyFilter(
         return refusal is not null;
     }
 
-    private static DomainError? RefusalFromCache(IdempotencyOutcome outcome) => outcome switch
+    internal static DomainError? RefusalFromCache(IdempotencyOutcome outcome) => outcome switch
     {
         IdempotencyOutcome.HitMismatch => new DomainError(IdempotencyDomainErrorCodes.BodyMismatch, "Mesma Idempotency-Key reusada com body diferente."),
         IdempotencyOutcome.Processing => new DomainError(IdempotencyDomainErrorCodes.ProcessingConflict, "Request com a mesma Idempotency-Key ainda em processamento; tentar novamente."),
@@ -143,7 +145,8 @@ public sealed class IdempotencyFilter(
     {
         byte[] encrypted = entry.EncryptedResponseBody
             ?? throw new InvalidOperationException("A entrada de idempotência não guarda o corpo da resposta.");
-        byte[] body = await encryption.DecryptAsync(IdempotencyOptions.EncryptionKeyName, encrypted, cancellationToken).ConfigureAwait(false);
+        Task<byte[]> decifra = encryption.DecryptAsync(IdempotencyOptions.EncryptionKeyName, encrypted, cancellationToken);
+        byte[] body = await decifra.WaitAsync(_options.PrazoDaCifra, time, cancellationToken).ConfigureAwait(false);
 
         StoredResponse.Replay(context, entry, body);
     }

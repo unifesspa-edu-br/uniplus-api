@@ -23,6 +23,7 @@ internal sealed class ResponseCapture : IAsyncDisposable
 
     public async Task ReturnToClientAsync(CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         _captured.Position = 0;
         await _captured.CopyToAsync(_original, cancellationToken).ConfigureAwait(false);
     }

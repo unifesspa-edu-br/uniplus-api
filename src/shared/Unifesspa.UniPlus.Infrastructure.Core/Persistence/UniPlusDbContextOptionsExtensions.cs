@@ -60,7 +60,8 @@ public static class UniPlusDbContextOptionsExtensions
         options.UseSnakeCaseNamingConvention();
         options.AddInterceptors(
             serviceProvider.GetRequiredService<SoftDeleteInterceptor>(),
-            serviceProvider.GetRequiredService<AuditableInterceptor>());
+            serviceProvider.GetRequiredService<AuditableInterceptor>(),
+            serviceProvider.GetRequiredService<ConfirmacaoSomentePeloResponsavel>());
 
         return options;
     }
@@ -165,6 +166,7 @@ public static class UniPlusDbContextOptionsExtensions
 
         services.TryAddScoped<SoftDeleteInterceptor>();
         services.TryAddScoped<AuditableInterceptor>();
+        services.TryAddScoped<ConfirmacaoSomentePeloResponsavel>();
 
         return services;
     }

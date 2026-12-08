@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Extensions;
 
 /// <summary>
@@ -12,14 +13,6 @@ using Unifesspa.UniPlus.Kernel.Extensions;
 /// <see cref="IdempotencyEntry"/> é mapeada no esquema da plataforma, e a chave única (Scope, Endpoint, IdempotencyKey)
 /// impede colisão entre módulos.
 /// </summary>
-/// <remarks>
-/// Trade-off documentado em ADR-0027 §"Negativas — Atomicidade parcial":
-/// TryReserve, Complete e Delete rodam em transações curtas separadas — não
-/// na mesma <c>IEnvelopeTransaction</c> do agregado. UNIQUE index garante que
-/// duas reservations concorrentes não criam duplicação. Em 5xx/Canceled o
-/// filter chama <see cref="DeleteAsync"/> para liberar a key (cliente pode
-/// retry após falha transitória do servidor).
-/// </remarks>
 public sealed class EfCoreIdempotencyStore : IIdempotencyStore
 {
     private const string PostgresUniqueViolationSqlState = "23505";
@@ -39,114 +32,104 @@ public sealed class EfCoreIdempotencyStore : IIdempotencyStore
         string scope, string endpoint, string idempotencyKey, string bodyHash,
         CancellationToken cancellationToken)
     {
-        IdempotencyEntry? entry = await _db.Set<IdempotencyEntry>()
-            .AsNoTracking()
-            .FirstOrDefaultAsync(
-                e => e.Scope == scope && e.Endpoint == endpoint && e.IdempotencyKey == idempotencyKey,
-                cancellationToken)
-            .ConfigureAwait(false);
+        IdempotencyEntry? entry = await LerAsync(scope, endpoint, idempotencyKey, cancellationToken).ConfigureAwait(false);
 
-        if (entry is null || await DescartarSeExpiradaAsync(entry, cancellationToken).ConfigureAwait(false))
+        if (entry is null || await DescartarSeExpiradaAsync(entry, bodyHash, cancellationToken).ConfigureAwait(false))
             return new IdempotencyLookupResult(IdempotencyOutcome.Miss, null);
 
-        return Classificar(entry, bodyHash);
+        if (entry.ExpiresAt <= _timeProvider.GetUtcNow())
+            entry = await LerAsync(scope, endpoint, idempotencyKey, cancellationToken).ConfigureAwait(false);
+
+        return entry is null ? new IdempotencyLookupResult(IdempotencyOutcome.Miss, null) : Classificar(entry, bodyHash);
     }
+
+    private Task<IdempotencyEntry?> LerAsync(string scope, string endpoint, string idempotencyKey, CancellationToken cancellationToken) =>
+        _db.Set<IdempotencyEntry>().AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Scope == scope && e.Endpoint == endpoint && e.IdempotencyKey == idempotencyKey, cancellationToken);
 
     /// <summary>
     /// Reserva a chave numa transação curta própria. Só a violação UNIQUE (corrida com outra request) sinaliza
     /// reserva concorrente; outros <see cref="DbUpdateException"/> (FK, disco cheio, lock timeout) propagam para a
     /// infra de logs e o cliente recebe 5xx, em vez de serem mascarados como 409 ProcessingConflict.
     /// </summary>
-    public async Task<bool> TryReserveAsync(
+    public async Task<Guid?> TryReserveAsync(
         string scope, string endpoint, string idempotencyKey, string bodyHash,
-        DateTimeOffset expiresAt,
+        DateTimeOffset createdAt, DateTimeOffset expiresAt,
         CancellationToken cancellationToken)
     {
-        IdempotencyEntry entry = NovaReserva(scope, endpoint, idempotencyKey, bodyHash, expiresAt);
+        IdempotencyEntry entry = NovaReserva(scope, endpoint, idempotencyKey, bodyHash, createdAt, expiresAt);
         _db.Set<IdempotencyEntry>().Add(entry);
 
         try
         {
             await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            return true;
+            return entry.Id;
         }
         catch (DbUpdateException ex) when (IsUniqueViolation(ex))
         {
             _db.Set<IdempotencyEntry>().Entry(entry).State = EntityState.Detached;
-            return false;
+            return null;
         }
     }
 
-    /// <summary>
-    /// Conclui a reserva com um UPDATE atômico, sem carregar nem rastrear a entry: evita commitar estado fantasma do
-    /// request scope (o ChangeTracker pode ter outras entities pendentes do controller). O filtro por
-    /// <c>Status == Processing</c> é idempotente: chamada dupla não sobrescreve entry já concluída, e o UPDATE que
-    /// não alcança nenhuma linha (concluída por concorrente ou expirada antes) não é erro.
-    /// </summary>
-    public async Task CompleteAsync(
-        string scope, string endpoint, string idempotencyKey,
-        int responseStatus, string? responseHeadersJson, byte[] responseBodyCipher,
-        CancellationToken cancellationToken)
+    public async Task<bool> PrenderAsync(Guid reservaId, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(responseBodyCipher);
+        List<IdempotencyEntry> entradas = await _db.Set<IdempotencyEntry>()
+            .FromSqlInterpolated($"SELECT * FROM plataforma.chaves_de_idempotencia WHERE id = {reservaId} AND status = {IdempotencyStatus.Processing.Codigo()} FOR UPDATE")
+            .AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+        return entradas.Count == 1;
+    }
 
-        await _db.Set<IdempotencyEntry>()
-            .Where(e => e.Scope == scope
-                && e.Endpoint == endpoint
-                && e.IdempotencyKey == idempotencyKey
-                && e.Status == IdempotencyStatus.Processing)
+    public Task<int> CompleteAsync(
+        Guid reservaId, int responseStatus, string? responseHeadersJson, byte[] responseBodyCipher,
+        DateTimeOffset expiresAt, CancellationToken cancellationToken) =>
+        _db.Set<IdempotencyEntry>()
+            .Where(e => e.Id == reservaId && e.Status == IdempotencyStatus.Processing)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(e => e.Status, IdempotencyStatus.Completed)
                 .SetProperty(e => e.ResponseStatus, (int?)responseStatus)
                 .SetProperty(e => e.ResponseHeadersJson, responseHeadersJson)
-                .SetProperty(e => e.EncryptedResponseBody, responseBodyCipher),
-                cancellationToken)
-            .ConfigureAwait(false);
-    }
+                .SetProperty(e => e.EncryptedResponseBody, responseBodyCipher)
+                .SetProperty(e => e.ExpiresAt, expiresAt.TruncadoEmMicrossegundos()), cancellationToken);
 
-    public async Task DeleteAsync(
-        string scope, string endpoint, string idempotencyKey,
-        CancellationToken cancellationToken)
+    public async Task DeleteAsync(Guid reservaId, CancellationToken cancellationToken)
     {
         await _db.Set<IdempotencyEntry>()
-            .Where(e => e.Scope == scope
-                && e.Endpoint == endpoint
-                && e.IdempotencyKey == idempotencyKey)
-            .ExecuteDeleteAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .Where(e => e.Id == reservaId && e.Status == IdempotencyStatus.Processing)
+            .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Entry expirada conta como miss, mas precisa ser DELETADA antes de retornar: sem isso a UNIQUE em
-    /// (scope, endpoint, key) bloquearia o próximo TryReserve do cliente, dando 409 espúrio a uma request que deveria
-    /// ser tratada como nova. O DELETE filtrado por Id e ExpiresAt é seguro contra concorrência: a request que perde
-    /// a corrida vê 0 linhas e segue normal.
+    /// Uma entrada vencida é descartada se a linha não estiver presa e, em processamento, o corpo corresponder.
     /// </summary>
-    private async Task<bool> DescartarSeExpiradaAsync(IdempotencyEntry entry, CancellationToken cancellationToken)
+    private async Task<bool> DescartarSeExpiradaAsync(IdempotencyEntry entry, string bodyHash, CancellationToken cancellationToken)
     {
         DateTimeOffset now = _timeProvider.GetUtcNow();
-        if (entry.ExpiresAt > now)
+        if (entry.ExpiresAt > now || (entry.Status == IdempotencyStatus.Processing
+            && Classificar(entry, bodyHash).Outcome == IdempotencyOutcome.HitMismatch))
             return false;
 
-        await _db.Set<IdempotencyEntry>()
-            .Where(e => e.Id == entry.Id && e.ExpiresAt <= now)
-            .ExecuteDeleteAsync(cancellationToken)
-            .ConfigureAwait(false);
-        return true;
+        int removidas = await _db.Database.ExecuteSqlInterpolatedAsync($"""
+            DELETE FROM plataforma.chaves_de_idempotencia
+            WHERE id = (SELECT id FROM plataforma.chaves_de_idempotencia
+                        WHERE id = {entry.Id} AND expira_em <= {now} FOR UPDATE SKIP LOCKED)
+            """, cancellationToken).ConfigureAwait(false);
+        return removidas == 1;
     }
 
     private static IdempotencyLookupResult Classificar(IdempotencyEntry entry, string bodyHash)
     {
+        if (!string.Equals(entry.BodyHash, bodyHash, StringComparison.Ordinal))
+            return new IdempotencyLookupResult(IdempotencyOutcome.HitMismatch, entry);
+
         if (entry.Status == IdempotencyStatus.Processing)
             return new IdempotencyLookupResult(IdempotencyOutcome.Processing, entry);
 
-        return string.Equals(entry.BodyHash, bodyHash, StringComparison.Ordinal)
-            ? new IdempotencyLookupResult(IdempotencyOutcome.HitMatch, entry)
-            : new IdempotencyLookupResult(IdempotencyOutcome.HitMismatch, entry);
+        return new IdempotencyLookupResult(IdempotencyOutcome.HitMatch, entry);
     }
 
-    private IdempotencyEntry NovaReserva(
-        string scope, string endpoint, string idempotencyKey, string bodyHash, DateTimeOffset expiresAt) =>
+    private static IdempotencyEntry NovaReserva(
+        string scope, string endpoint, string idempotencyKey, string bodyHash, DateTimeOffset createdAt, DateTimeOffset expiresAt) =>
         new()
         {
             Scope = scope,
@@ -155,7 +138,7 @@ public sealed class EfCoreIdempotencyStore : IIdempotencyStore
             BodyHash = bodyHash,
             Status = IdempotencyStatus.Processing,
             ExpiresAt = expiresAt.TruncadoEmMicrossegundos(),
-            CreatedAt = _timeProvider.GetUtcNow(),
+            CreatedAt = createdAt.TruncadoEmMicrossegundos(),
         };
 
     private static bool IsUniqueViolation(DbUpdateException ex) =>
