@@ -6238,6 +6238,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         },
                         new
                         {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000158"),
+                            Ativo = true,
+                            Codigo = "TRABALHADOR_DO_LAR",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
+                            Descricao = "Trabalhador(a) do lar",
+                            Ordem = 11
+                        },
+                        new
+                        {
                             Id = new Guid("fa70d000-0000-7000-8000-000000000027"),
                             Ativo = true,
                             Codigo = "SOLTEIRO",

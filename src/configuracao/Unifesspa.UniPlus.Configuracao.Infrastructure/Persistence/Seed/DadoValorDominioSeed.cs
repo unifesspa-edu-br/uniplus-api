@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Regras.Services;
 /// Fonte única do seed de <c>opcoes_dos_dados</c> (ADR-0116): a descrição por
 /// valor dos dados categóricos <b>estáticos</b> desta colheita —
 /// <c>COR_RACA</c> (6), <c>SEXO</c> (3), <c>SEXO_CIVIL</c> (2), <c>IDENTIDADE_GENERO</c> (6), <c>ORIENTACAO_SEXUAL</c> (6), <c>NACIONALIDADE</c> (3), <c>PARENTESCO_MEMBRO_FAMILIA</c> (23),
-/// <c>CATEGORIA_RENDA_MEMBRO_FAMILIA</c> (11), <c>ESTADO_CIVIL</c> (6), <c>RG_ORGAO_EMISSOR</c> (12), <c>TIPO_ENDERECO</c> (7) e a origem
+/// <c>CATEGORIA_RENDA_MEMBRO_FAMILIA</c> (12), <c>ESTADO_CIVIL</c> (6), <c>RG_ORGAO_EMISSOR</c> (12), <c>TIPO_ENDERECO</c> (7) e a origem
 /// escolar, <c>FORMA_CONCLUSAO_EM</c> (5) e <c>ONDE_CURSOU_EM</c> (12). Consumida pela
 /// configuração EF Core (<c>HasData</c> na migration) e pelos testes de
 /// integração, mesmo papel de <see cref="DadoCandidatoSeed"/> para o pai.
@@ -45,7 +45,7 @@ public static class DadoValorDominioSeed
 
     /// <summary>
     /// As linhas do seed (6 COR_RACA + 3 SEXO + 2 SEXO_CIVIL + 6 IDENTIDADE_GENERO + 6 ORIENTACAO_SEXUAL + 3 NACIONALIDADE + 23 PARENTESCO_MEMBRO_FAMILIA + 6 ESTADO_CIVIL
-    /// + 11 CATEGORIA_RENDA_MEMBRO_FAMILIA + 12 RG_ORGAO_EMISSOR + 7 TIPO_ENDERECO + 5 FORMA_CONCLUSAO_EM + 12 ONDE_CURSOU_EM).
+    /// + 12 CATEGORIA_RENDA_MEMBRO_FAMILIA + 12 RG_ORGAO_EMISSOR + 7 TIPO_ENDERECO + 5 FORMA_CONCLUSAO_EM + 12 ONDE_CURSOU_EM).
     /// </summary>
     public static IReadOnlyList<DadoValorDominioSeedItem> Itens { get; } =
     [
@@ -129,6 +129,7 @@ public static class DadoValorDominioSeed
         new(SeedId(144), DadoCandidatoId("CATEGORIA_RENDA_MEMBRO_FAMILIA"), "COMERCIANTE_OU_EMPRESARIO", "Comerciante ou empresário", 8, true),
         new(SeedId(145), DadoCandidatoId("CATEGORIA_RENDA_MEMBRO_FAMILIA"), "MEI", "Microempreendedor individual (MEI)", 9, true),
         new(SeedId(146), DadoCandidatoId("CATEGORIA_RENDA_MEMBRO_FAMILIA"), "PENSAO_ALIMENTICIA_OU_AUXILIO_TERCEIROS", "Pensão alimentícia ou auxílio financeiro de terceiros", 10, true),
+        new(SeedId(158), DadoCandidatoId("CATEGORIA_RENDA_MEMBRO_FAMILIA"), "TRABALHADOR_DO_LAR", "Trabalhador(a) do lar", 11, true),
 
         // ── ESTADO_CIVIL ─────────────────────────────────────────────────
         new(SeedId(27), DadoCandidatoId("ESTADO_CIVIL"), "SOLTEIRO", "Solteiro(a)", 0, true),
