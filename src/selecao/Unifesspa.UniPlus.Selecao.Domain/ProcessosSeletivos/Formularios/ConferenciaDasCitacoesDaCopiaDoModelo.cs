@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public static class ConferenciaDasCitacoesDaCopiaDoModelo
 {
     /// <summary>Devolve os erros da cópia e as citações que podem ser conferidas.</summary>
-    internal static RecusasDaCopiaDoModelo Conferir(ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, ColetaEnviada enviada, IReadOnlySet<string> dadosRecusados, IReadOnlyList<PaginaDoFormulario?> paginas)
+    internal static RecusasDaCopiaDoModelo Conferir(ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, ColetaEnviada enviada, IReadOnlySet<string> dadosRecusados, IReadOnlyList<PaginaEnviada> paginas)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(copia);

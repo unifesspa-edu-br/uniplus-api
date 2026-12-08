@@ -31,14 +31,14 @@ public sealed class CriacaoDoFormularioComCodigoInvalidoTests
     }
 
     [Fact]
-    public async Task Handle_CodigoInvalidoEPaginaRecusada_NaoRecusaBlocoAusente()
+    public async Task Handle_CodigoInvalidoEPaginaRecusada_RecusaBlocoAusente()
     {
         PaginaDoFormularioInput pagina = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("").Construir();
 
         Result resultado = await DefinirAsync([pagina]);
 
         resultado.Errors.Select(static erro => erro.Field).Should().Contain(["formularioCodigo", "paginas[0].apresentacao.titulo"]);
-        resultado.Errors.Should().NotContain(static erro => erro.Error.Code == "EstruturaFormulario.BlocoExigidoAusente");
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Contain(("paginas", "EstruturaFormulario.BlocoExigidoAusente"));
     }
 
     [Fact]

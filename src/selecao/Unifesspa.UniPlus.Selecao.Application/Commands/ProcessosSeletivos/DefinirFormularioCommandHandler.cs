@@ -175,7 +175,7 @@ public static class DefinirFormularioCommandHandler
             .. EscritaDasPaginasDoFormulario.ConferirExibicoes(lidas, contexto),
             .. LeituraDaConsequenciaDaFaltaDeEnvio.Ler(command.ConsequenciaDaFaltaDeEnvio).Errors,
             .. FormaDoCabecalho.ValidarTitulo(command.Titulo), .. RegrasDosFormularios.RecusasDaFase(configuracao, command.FaseId),
-            .. (lidas.ParaAEstrutura is { } paginas ? RegrasDosFormularios.RecusasDaEstruturaDasPaginas(configuracao, command.FaseId, command.Obrigatorio ?? false, paginas) : []),
+            .. (lidas.Enviadas ? RegrasDosFormularios.RecusasDaEstruturaDasPaginas(configuracao, command.FaseId, command.Obrigatorio ?? false, lidas.ComoEnviadas) : []),
             .. RecusasDoVinculoNovo(processo, contexto, lidas, null)];
     }
 

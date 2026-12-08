@@ -16,30 +16,29 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 /// <summary>
-/// As páginas lidas pela forma, sem leitura externa, na posição da entrada (nulo na página recusada), com a
+/// As páginas lidas pela forma, sem leitura externa, na posição da entrada, incluindo os atributos conhecidos das páginas recusadas, com a
 /// exibição de cada posição.
 /// </summary>
 internal sealed record PaginasDoFormularioLidas(
-    IReadOnlyList<PaginaDoFormulario?> PorPosicao, IReadOnlyList<PredicadoDnf?> Exibicoes, IReadOnlyList<FieldError> Erros, bool Enviadas = true)
+    IReadOnlyList<PaginaEnviada> ComoEnviadas, IReadOnlyList<PredicadoDnf?> Exibicoes, IReadOnlyList<FieldError> Erros, bool Enviadas)
 {
     /// <summary>A lista que o pedido não enviou: nenhuma página lida e a recusa da lista ausente.</summary>
     public static PaginasDoFormularioLidas Ausentes { get; } = new(
         [], [], [new FieldError(EstruturaFormulario.CaminhoDasPaginas, new DomainError(CodigosDeValidacao.Obrigatorio, "Informe as páginas do formulário."))],
         Enviadas: false);
 
-    /// <summary>As páginas por posição para a conferência da estrutura; nulo quando a lista não foi enviada e as regras dela são cortadas.</summary>
-    public IReadOnlyList<PaginaDoFormulario?>? ParaAEstrutura => Enviadas ? PorPosicao : null;
+    public IReadOnlyList<PaginaDoFormulario?> PorPosicao => [.. ComoEnviadas.Select(static p => p.Pagina)];
 
     public IReadOnlyList<RegraNaoDeclarada> NaoMontadas { get; init; } = [];
 
-    public PaginasEnviadas? ParaAConferencia => Enviadas ? new(PorPosicao, NaoMontadas) : null;
+    public PaginasEnviadas? ParaAConferencia => Enviadas ? new(ComoEnviadas, NaoMontadas) : null;
 
     /// <summary>As páginas que a forma aceitou, sem a posição das recusadas.</summary>
     public IReadOnlyList<PaginaDoFormulario> Montadas => [.. PorPosicao.OfType<PaginaDoFormulario>()];
 }
 
 /// <summary>A página lida de uma posição da entrada: a página criada, a exibição lida e as recusas das duas.</summary>
-internal sealed record PaginaLida(PaginaDoFormulario? Pagina, PredicadoDnf? Exibicao, IReadOnlyList<FieldError> Erros);
+internal sealed record PaginaLida(PaginaDoFormulario? Pagina, PredicadoDnf? Exibicao, IReadOnlyList<FieldError> Erros, PaginaLidaNaEstrutura Reconhecida);
 
 /// <summary>
 /// A escrita das páginas do formulário do processo, sem ler nem mudar o processo: a forma de cada
@@ -64,9 +63,9 @@ internal static class EscritaDasPaginasDoFormulario
 
         List<PaginaLida> lidas = [.. entradas.Select((entrada, i) => LerPagina(entrada, $"{EstruturaFormulario.CaminhoDasPaginas}[{i}]"))];
         return new PaginasDoFormularioLidas(
-            [.. lidas.Select(static l => l.Pagina)],
+            [.. lidas.Select(static l => l.Pagina is { } pagina ? PaginaEnviada.Montada(pagina) : PaginaEnviada.NaoMontada(l.Reconhecida))],
             [.. lidas.Select(static l => l.Exibicao)],
-            [.. lidas.SelectMany(static l => l.Erros)])
+            [.. lidas.SelectMany(static l => l.Erros)], Enviadas: true)
         { NaoMontadas = NaoMontadas(entradas, lidas) };
     }
 
@@ -84,27 +83,30 @@ internal static class EscritaDasPaginasDoFormulario
     {
         if (entrada is null)
         {
-            return new(null, null, [new(campo, new DomainError(EstruturaFormularioErrorCodes.PaginaCodigoInvalido, "A página veio nula."))]);
+            return new(null, null, [new(campo, new DomainError(EstruturaFormularioErrorCodes.PaginaCodigoInvalido, "A página veio nula."))], new(null, null, null, null));
         }
 
         PredicadoLido exibicao = EntradaDeRegras.LerPredicado(entrada.Exibicao);
-        (PaginaDoFormulario? pagina, IReadOnlyList<FieldError> recusas) = CriarPagina(entrada, exibicao, campo);
-        return new(pagina, exibicao.ParaAConferencia, recusas);
+        (PaginaDoFormulario? pagina, IReadOnlyList<FieldError> recusas, PaginaLidaNaEstrutura reconhecida) = CriarPagina(entrada, exibicao, campo);
+        return new(pagina, exibicao.ParaAConferencia, recusas, reconhecida);
     }
 
     /// <summary>
     /// Com a exibição, o tipo ou o bloco recusado a página não é montada, mas a forma dela é conferida e as recusas saem
     /// juntas; só a regra da exibição, que depende do tipo, deixa de ser conferida quando o tipo foi recusado.
     /// </summary>
-    private static (PaginaDoFormulario? Pagina, IReadOnlyList<FieldError> Recusas) CriarPagina(
+    private static (PaginaDoFormulario? Pagina, IReadOnlyList<FieldError> Recusas, PaginaLidaNaEstrutura Reconhecida) CriarPagina(
         PaginaDoFormularioInput entrada, PredicadoLido exibicao, string campo)
     {
         Result<TipoPaginaFormulario> tipo = TipoEBlocoDaEntrada.LerTipo(entrada.Tipo);
         Result<BlocoSistema?> bloco = TipoEBlocoDaEntrada.LerBloco(entrada.Bloco);
         FieldError[] recusas = [.. exibicao.Recusas.Select(erro => erro.NoCaminhoDoItem($"{campo}.exibicao")), .. Recusa(tipo, $"{campo}.tipo"), .. Recusa(bloco, $"{campo}.bloco")];
-        return recusas.Length > 0
+        PaginaLidaNaEstrutura reconhecida = PaginaLidaNaEstrutura.DaEntrada(entrada.Codigo, entrada.Ordem,
+            tipo.IsSuccess && bloco.IsSuccess ? tipo.Value : null, bloco.IsSuccess ? bloco.Value : null);
+        (PaginaDoFormulario? pagina, IReadOnlyList<FieldError> erros) = recusas.Length > 0
             ? (null, [.. recusas, .. FormaDaPaginaNaoMontada(entrada, tipo.IsSuccess ? tipo.Value : null, campo)])
             : MontarPagina(entrada, tipo.Value, bloco.Value, exibicao.Completo, campo);
+        return (pagina, erros, reconhecida);
     }
 
     private static IEnumerable<FieldError> FormaDaPaginaNaoMontada(PaginaDoFormularioInput entrada, TipoPaginaFormulario? tipo, string campo) =>

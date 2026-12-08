@@ -59,13 +59,13 @@ internal sealed record DadosDoFormulario(
         return criado.Value;
     }
 
-    // A estrutura em conjunto só se confere com todas as páginas lidas; com alguma recusada, só o que cada página diz de si e das anteriores.
+    // As páginas recusadas ainda podem declarar o tipo e o bloco necessários à conferência do conjunto.
     private static IReadOnlyList<FieldError> EstruturaDasPaginas(
         FormularioNoDocumento formulario, CronogramaDoProcesso cronograma, FormularioDeclarado? declarado, ParteCitadaNoDocumento fase, PaginaLida[] paginas)
     {
         bool serveAInscricao = declarado is null || fase.RecusadaNaLeitura || declarado.Estrutura(cronograma).ServeAFaseDeInscricao;
         DeclaracaoDoFormulario declaracao = new(serveAInscricao, formulario.Obrigatorio ?? false);
-        PaginaEstrutura?[] estruturas = [.. paginas.Select(static pagina => pagina.Pagina?.Estrutura)];
+        PaginaLidaNaEstrutura[] estruturas = [.. paginas.Select(static pagina => pagina.Reconhecida)];
 
         return EstruturaFormulario.ValidarPaginasLidas(declaracao, estruturas);
     }

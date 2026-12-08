@@ -15,6 +15,9 @@ public sealed class EstruturaFormularioTests
 
     private static PaginaEstrutura Bloco(BlocoSistema bloco, int ordem) => new(bloco.ToString(), ordem, TipoPaginaFormulario.Bloco, bloco);
 
+    private static PaginaLidaNaEstrutura Lida(PaginaEstrutura? pagina) => pagina is null
+        ? new(null, null, null, null) : new(pagina.Codigo, pagina.Ordem, pagina.Tipo, pagina.Bloco);
+
     private static readonly DeclaracaoDoFormulario ServeAInscricao = new(ServeAFaseDeInscricao: true, Obrigatorio: true);
 
     private static readonly DeclaracaoDoFormulario ObrigatorioForaDaInscricao = new(ServeAFaseDeInscricao: false, Obrigatorio: true);
@@ -45,32 +48,32 @@ public sealed class EstruturaFormularioTests
 
     [Fact(DisplayName = "A página recusada não muda a posição das outras: o código repetido aponta a posição do pedido")]
     public void ValidarCadaPagina_PaginaRecusadaNaoMudaAPosicao() =>
-        EstruturaFormulario.ValidarCadaPagina(ServeAInscricao, [Secao("DADOS", 0), null, Secao("DADOS", 2)])
+        EstruturaFormulario.ValidarCadaPagina(ServeAInscricao, [Lida(Secao("DADOS", 0)), new(null, null, null, null), Lida(Secao("DADOS", 2))])
             .Select(static e => (e.Field, e.Error.Code)).Should().Equal(("paginas[2].codigo", EstruturaFormularioErrorCodes.PaginaCodigoDuplicado));
 
     [Fact(DisplayName = "Cada página não confere o conjunto: sem revisão e aceite e com página recusada não há bloco exigido ausente nem revisão fora do fim")]
     public void ValidarCadaPagina_NaoConfereOConjunto() =>
-        EstruturaFormulario.ValidarCadaPagina(ServeAInscricao, [Secao("DADOS", 0), null]).Should().BeEmpty();
+        EstruturaFormulario.ValidarCadaPagina(ServeAInscricao, [Lida(Secao("DADOS", 0)), new(null, null, null, null)]).Should().BeEmpty();
 
     [Fact(DisplayName = "Cada página não confere a revisão e aceite no fim, que só se conclui com todas as páginas")]
     public void ValidarCadaPagina_NaoConfereARevisaoNoFim() =>
-        EstruturaFormulario.ValidarCadaPagina(ServeAInscricao, [Bloco(BlocoSistema.RevisaoEAceite, 0), null, Secao("DADOS", 2)]).Should().BeEmpty();
+        EstruturaFormulario.ValidarCadaPagina(ServeAInscricao, [Lida(Bloco(BlocoSistema.RevisaoEAceite, 0)), new(null, null, null, null), Lida(Secao("DADOS", 2))]).Should().BeEmpty();
 
     [Fact(DisplayName = "A seção com bloco é recusada ao lado de página recusada")]
     public void ValidarCadaPagina_SecaoComBloco() =>
         EstruturaFormulario.ValidarCadaPagina(
-            ServeAInscricao, [null, new PaginaEstrutura("DADOS", 1, TipoPaginaFormulario.Secao, BlocoSistema.ComprovacaoDocumental)])
+            ServeAInscricao, [new(null, null, null, null), Lida(new PaginaEstrutura("DADOS", 1, TipoPaginaFormulario.Secao, BlocoSistema.ComprovacaoDocumental))])
             .Select(static e => (e.Field, e.Error.Code)).Should().Equal(("paginas[1].bloco", EstruturaFormularioErrorCodes.SecaoComBloco));
 
     [Fact(DisplayName = "O bloco não admitido é recusado ao lado de página recusada")]
     public void ValidarCadaPagina_BlocoNaoAdmitido() =>
-        EstruturaFormulario.ValidarCadaPagina(ObrigatorioForaDaInscricao, [null, Bloco(BlocoSistema.ModalidadesCalculadas, 1)])
+        EstruturaFormulario.ValidarCadaPagina(ObrigatorioForaDaInscricao, [new(null, null, null, null), Lida(Bloco(BlocoSistema.ModalidadesCalculadas, 1))])
             .Select(static e => (e.Field, e.Error.Code)).Should().Equal(("paginas[1].bloco", EstruturaFormularioErrorCodes.BlocoNaoAdmitido));
 
     [Fact(DisplayName = "O bloco repetido é recusado na segunda posição, ao lado de página recusada")]
     public void ValidarCadaPagina_BlocoRepetido() =>
         EstruturaFormulario.ValidarCadaPagina(
-            ServeAInscricao, [Bloco(BlocoSistema.ComprovacaoDocumental, 0), null, new PaginaEstrutura("OUTRO", 2, TipoPaginaFormulario.Bloco, BlocoSistema.ComprovacaoDocumental)])
+            ServeAInscricao, [Lida(Bloco(BlocoSistema.ComprovacaoDocumental, 0)), new(null, null, null, null), Lida(new PaginaEstrutura("OUTRO", 2, TipoPaginaFormulario.Bloco, BlocoSistema.ComprovacaoDocumental))])
             .Select(static e => (e.Field, e.Error.Code)).Should().Equal(("paginas[2].bloco", EstruturaFormularioErrorCodes.BlocoRepetido));
 
     [Theory(DisplayName = "As recusas com uma página trocada por nula estão contidas nas do pedido completo, no mesmo campo e código")]
@@ -89,7 +92,7 @@ public sealed class EstruturaFormularioTests
 
         IEnumerable<(string?, string)> doPedidoCompleto = EstruturaFormulario.ValidarPaginas(ObrigatorioForaDaInscricao, [.. completo.OfType<PaginaEstrutura>()])
             .Select(static e => (e.Field, e.Error.Code));
-        IEnumerable<(string?, string)> comPaginaRecusada = EstruturaFormulario.ValidarCadaPagina(ObrigatorioForaDaInscricao, comRecusada)
+        IEnumerable<(string?, string)> comPaginaRecusada = EstruturaFormulario.ValidarCadaPagina(ObrigatorioForaDaInscricao, [.. comRecusada.Select(Lida)])
             .Select(static e => (e.Field, e.Error.Code));
 
         comPaginaRecusada.Should().BeSubsetOf(doPedidoCompleto);

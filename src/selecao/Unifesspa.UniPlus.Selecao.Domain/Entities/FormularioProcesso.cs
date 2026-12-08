@@ -94,6 +94,14 @@ public sealed class FormularioProcesso : EntityBase, IParteDoProcesso
         return formulario;
     }
 
+    internal static FormularioProcesso PropostoDaCopia(FormularioDeclarado declarado, string? titulo,
+        IReadOnlyList<PaginaDoFormulario> paginas, ModeloDeOrigem origem)
+    {
+        FormularioProcesso formulario = Novo(declarado, titulo, origem);
+        formulario.AdicionarPaginas([.. paginas.Select(static pagina => pagina.ComOrdem(pagina.Ordem))]);
+        return formulario;
+    }
+
     private static FormularioProcesso Novo(FormularioDeclarado declarado, string? titulo, ModeloDeOrigem? modeloDeOrigem) => new()
     {
         Codigo = declarado.Codigo,

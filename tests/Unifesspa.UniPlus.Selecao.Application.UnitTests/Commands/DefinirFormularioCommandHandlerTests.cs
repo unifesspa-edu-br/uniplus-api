@@ -80,7 +80,7 @@ public sealed class DefinirFormularioCommandHandlerTests
         Result result = await DefinirAsync(
             processo, PapelDoFormularioDeTeste.Habilitacao, Guid.NewGuid(), new string('a', 301), EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("").Construir());
 
-        result.Errors.Select(static e => e.Field).Should().BeEquivalentTo(["paginas[0].apresentacao.titulo", "titulo", "faseId"]);
+        result.Errors.Select(static e => e.Field).Should().BeEquivalentTo(["paginas[0].apresentacao.titulo", "titulo", "faseId", "paginas"]);
     }
 
     [Fact(DisplayName = "Pagina sem a apresentação é recusada no título, no caminho da apresentação")]
@@ -140,8 +140,8 @@ public sealed class DefinirFormularioCommandHandlerTests
             ("paginas[2].codigo", EstruturaFormularioErrorCodes.PaginaCodigoDuplicado));
     }
 
-    [Fact(DisplayName = "Página de tipo recusado com código igual ao de outra recebe só a recusa do tipo, sem código duplicado")]
-    public async Task Handle_TipoRecusadoECodigoIgualAoDeOutra_NaoRecusaCodigoDuplicado()
+    [Fact(DisplayName = "Página de tipo recusado com código igual ao de outra recebe as duas recusas")]
+    public async Task Handle_TipoRecusadoECodigoIgualAoDeOutra_RecusaCodigoDuplicado()
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Formulário", out Guid faseDeInscricao);
 
@@ -150,7 +150,8 @@ public sealed class DefinirFormularioCommandHandlerTests
             PaginaDeTipoInvalido("DADOS", 1));
 
         result.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("paginas[1].tipo", EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio));
+            ("paginas[1].tipo", EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio),
+            ("paginas[1].codigo", EstruturaFormularioErrorCodes.PaginaCodigoDuplicado));
     }
 
     [Fact(DisplayName = "Com página recusada, o formulário sem revisão e aceite não recebe a recusa do bloco exigido")]
@@ -303,7 +304,7 @@ public sealed class DefinirFormularioCommandHandlerTests
         Result result = await DefinirComConsequenciaAsync(
             processo, "XPTO", [EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("").Construir()]);
 
-        result.Errors.Select(static e => e.Field).Should().BeEquivalentTo(["paginas[0].apresentacao.titulo", "consequenciaDaFaltaDeEnvio"]);
+        result.Errors.Select(static e => e.Field).Should().BeEquivalentTo(["paginas[0].apresentacao.titulo", "consequenciaDaFaltaDeEnvio", "paginas"]);
     }
 
     [Fact]

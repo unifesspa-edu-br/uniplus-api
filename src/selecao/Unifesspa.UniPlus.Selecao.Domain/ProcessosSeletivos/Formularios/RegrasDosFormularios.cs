@@ -30,7 +30,7 @@ public static class RegrasDosFormularios
 
         FormularioProcesso? existente = configuracao.Coleta.FormularioDe(declarado.Codigo);
         IReadOnlyList<DadoColetado>? itensIniciais = existente is null && itensDaCriacao is { Count: > 0 } ? itensDaCriacao : null;
-        IReadOnlyList<FieldError> recusas = ConferirFormulario(configuracao, declarado, titulo, new PaginasEnviadas(paginas, []), catalogo, posicoes, new(itensIniciais ?? [], new HashSet<string>()));
+        IReadOnlyList<FieldError> recusas = ConferirFormulario(configuracao, declarado, titulo, PaginasEnviadas.TodasMontadas(paginas), catalogo, posicoes, new(itensIniciais ?? [], new HashSet<string>()));
         if (recusas.Count > 0) return Result<PlanoDoFormulario>.ValidationFailure(recusas);
         Result<FormularioProcesso> criado = FormularioProcesso.Criar(declarado, configuracao.CronogramaLido(), titulo, paginas);
         return criado.IsFailure ? Result<PlanoDoFormulario>.ValidationFailure(criado.Errors)
@@ -59,8 +59,7 @@ public static class RegrasDosFormularios
     /// <summary>
     /// A fase do formulário, se informada, está no cronograma; as páginas têm estrutura válida, acomodam
     /// os itens e só citam dados que o formulário conhece antes delas. A lista vem na posição do pedido,
-    /// com nulo na página recusada: cada página montada é conferida contra as outras montadas, e o que
-    /// conclui algo sobre o formulário inteiro (blocos exigidos e revisão e aceite no fim) só é conferido com todas as páginas.
+    /// com os atributos reconhecidos das páginas recusadas, que também entram nas conferências independentes.
     /// Os itens são conferidos contra as páginas montadas, adiando os que apontam páginas não montadas. A lista nula é a que o pedido não enviou: as regras das páginas
     /// são cortadas, e a recusa da lista é de quem a leu.
     /// </summary>
@@ -89,28 +88,32 @@ public static class RegrasDosFormularios
             ? [new("faseId", recusa)] : [];
     }
 
-    /// <summary>Confere as páginas lidas e, quando completas, o conjunto.</summary>
+    /// <summary>Confere os atributos conhecidos das páginas enviadas.</summary>
     public static IReadOnlyList<FieldError> RecusasDaEstruturaDasPaginas(
-        ConfiguracaoDeclarada configuracao, Guid? faseId, bool obrigatorio, IReadOnlyList<PaginaDoFormulario?> paginas)
+        ConfiguracaoDeclarada configuracao, Guid? faseId, bool obrigatorio, IReadOnlyList<PaginaEnviada> paginas)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(paginas);
         DeclaracaoDoFormulario declaracao = new(configuracao.CronogramaLido().ServeAFaseDeInscricao(faseId), obrigatorio);
-        return EstruturaFormulario.ValidarPaginasLidas(declaracao, [.. paginas.Select(static p => p?.Estrutura)]);
+        return EstruturaFormulario.ValidarPaginasLidas(declaracao, [.. paginas.Select(static p => p.NaEstrutura)]);
     }
 
     private static List<FieldError> RecusasDasPaginas(
-        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, PaginasEnviadas paginas, ItensDaCriacao itens, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes) =>
-        paginas.PorPosicao.Any(static p => p is null)
+        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, PaginasEnviadas paginas, ItensDaCriacao itens, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
+    {
+        List<FieldError> recusas = [.. RecusasDaEstruturaDasPaginas(configuracao, declarado.FaseId, declarado.Obrigatorio, paginas.PorPosicao)];
+        recusas.AddRange(paginas.PorPosicao.Any(static p => p.Pagina is null)
             ? RecusasDasPaginasParciais(configuracao, declarado, paginas, itens, catalogo, posicoes)
-            : RecusasDoFormularioCompleto(configuracao, declarado, [.. paginas.PorPosicao.OfType<PaginaDoFormulario>()], itens, catalogo, posicoes);
+            : RecusasDoFormularioCompleto(configuracao, declarado, paginas.Montadas, itens, catalogo, posicoes));
+        return recusas;
+    }
 
     private static List<FieldError> RecusasDasPaginasParciais(
         ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, PaginasEnviadas paginas,
         ItensDaCriacao itens, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
     {
-        List<FieldError> recusas = [.. RecusasDaEstruturaDasPaginas(configuracao, declarado.FaseId, declarado.Obrigatorio, paginas.PorPosicao)];
-        FormularioProcesso proposto = FormularioProcesso.Proposto(declarado, [.. paginas.PorPosicao.OfType<PaginaDoFormulario>()]);
+        List<FieldError> recusas = [];
+        FormularioProcesso proposto = FormularioProcesso.Proposto(declarado, paginas.Montadas);
         FormularioProcesso? existente = configuracao.Coleta.FormularioDe(declarado.Codigo);
         IReadOnlyList<FieldError> citacoes = existente is null
             ? RecusasDaCriacao(configuracao, proposto, itens, catalogo, posicoes, paginas.NaoMontadas)
@@ -125,7 +128,7 @@ public static class RegrasDosFormularios
         ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario> paginas, ItensDaCriacao itens, CatalogoDosDadosCitados catalogo, PosicoesEnviadas posicoes)
     {
         IReadOnlyList<PaginaEstrutura> estrutura = [.. paginas.Select(static e => e.Estrutura)];
-        List<FieldError> recusas = [.. EstruturaFormulario.ValidarPaginas(configuracao.Estrutura(declarado), estrutura)];
+        List<FieldError> recusas = [];
         FormularioProcesso? existente = configuracao.Coleta.FormularioDe(declarado.Codigo);
         recusas.AddRange(RecusasDosItens(configuracao, existente, estrutura, itens.Aceitos, posicoes.PaginasNaoMontadas));
 
