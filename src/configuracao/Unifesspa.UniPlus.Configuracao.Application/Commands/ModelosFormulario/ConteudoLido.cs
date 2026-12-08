@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 /// conferência contra o catálogo apontam o índice que veio. A parte que não se leu fica de fora; a
 /// recusa dela está em <see cref="LeituraDoConteudo.Recusas"/>.
 /// </summary>
-/// <param name="PartesNaoLidas">O dado que cada campo e cada documento recusados coletam ou multiplicam, como veio no pedido.</param>
+/// <param name="PartesNaoLidas">As partes recusadas e suas condições lidas, preservadas para conferência.</param>
 /// <param name="PorInteiro">Se a leitura não recusou nada: o conteúdo lido é o enviado, sem parte de fora.</param>
 internal sealed record ConteudoLido(
     IReadOnlyList<(int Indice, PaginaDoModelo Pagina)> Paginas,
@@ -75,8 +75,7 @@ internal sealed record CampoDeGrupoNaoLido(int Grupo, int Posicao, ItemDoModelo 
 }
 
 /// <summary>
-/// O que a leitura guarda das partes que recusou, para que as recusas do catálogo saiam junto das da leitura: o campo que
-/// ela recusou, pelo dado que coleta, e o dado das opções de cada documento recusado, como vieram no pedido.
+/// Campos, páginas, grupos, termos e documentos recusados, com suas partes lidas para a conferência no catálogo.
 /// </summary>
 internal sealed record PartesNaoLidas(
     IReadOnlyList<CampoNaoLido> Campos,

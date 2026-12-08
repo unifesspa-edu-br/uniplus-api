@@ -20,7 +20,7 @@ internal sealed record ConjuntoLidoDeDocumentos(
     IReadOnlyList<DocumentoDeGrupoNaoLido> DocumentosDeGruposNaoLidos)
 {
     /// <summary>
-    /// Cada documento lido ou de grupo recusado, com o caminho dele: os avulsos primeiro e depois os dos grupos, cada um
+    /// Cada documento lido ou de grupo recusado, com o lugar dele: os avulsos primeiro e depois os dos grupos, cada um
     /// na posição do pedido.
     /// </summary>
     public IEnumerable<(LugarDoDocumento Lugar, DocumentoExigidoDoModelo Documento)> ComLugarNaOrdemDoPedido() =>

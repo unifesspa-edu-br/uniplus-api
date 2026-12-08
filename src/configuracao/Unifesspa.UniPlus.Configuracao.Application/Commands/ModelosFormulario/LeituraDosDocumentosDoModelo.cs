@@ -14,7 +14,7 @@ internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _rec
 {
     private readonly List<DocumentoDeGrupoNaoLido> _documentosDeGruposNaoLidos = [];
 
-    /// <summary>O dado das opções que cada documento recusado multiplica, como veio no pedido.</summary>
+    /// <summary>O lugar, as condições lidas e o dado das opções de cada documento recusado.</summary>
     public List<DocumentoParaConferencia> DocumentosNaoLidos { get; } = [];
 
     public ConjuntoLidoDeDocumentos Ler(ConjuntoDeDocumentosDoModeloInput? entrada) => new(

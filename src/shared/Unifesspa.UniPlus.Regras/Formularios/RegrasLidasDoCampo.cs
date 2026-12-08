@@ -60,6 +60,11 @@ public sealed record RegrasLidasDoCampo(
             .Concat(CondicoesDasOpcoes(dadoDoCampo));
     }
 
+    /// <summary>O dado do campo e os dados e valores citados pelas regras lidas.</summary>
+    public VinculosDeDados Vinculos(string? dadoDoCampo) => VinculosDeDados.De(
+        Restricoes.OfType<RestricaoValor>().SelectMany(static r => r.DadosCitados).Concat(new[] { dadoDoCampo }.OfType<string>()),
+        CondicoesDoCampo(dadoDoCampo).Select(static c => (c.Dado, c.Valor)));
+
     private IEnumerable<CondicaoDnf> CondicoesDasOpcoes(string? dadoDoCampo) =>
         Restricoes.OfType<OpcoesPermitidas>()
             .SelectMany(opcoes => CondicoesDasOpcoesMontadas(opcoes, dadoDoCampo))

@@ -18,6 +18,9 @@ public sealed class PaginasNaoMontadas
         return new(enviados.OfType<string>(), enviados.Any(static c => c is null));
     }
 
+    /// <summary>O pedido veio sem a lista de páginas; a conferência da seção de todo item fica adiada.</summary>
+    public static PaginasNaoMontadas SemListaDePaginas { get; } = new([], true);
+
     public static PaginasNaoMontadas Nenhuma { get; } = new([], false);
     public IReadOnlySet<string> Codigos { get; }
     public bool HaPaginaSemCodigoConhecido { get; }
