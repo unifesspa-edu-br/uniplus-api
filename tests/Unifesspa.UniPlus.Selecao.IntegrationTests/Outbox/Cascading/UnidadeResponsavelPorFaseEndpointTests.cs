@@ -36,7 +36,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.ApoioDo
 public sealed class UnidadeResponsavelPorFaseEndpointTests
 {
     private const string CodigoFaseDaChamada = "CHAMADA";
-    private const string CodigoFaseDaListaDeEspera = "LISTA_ESPERA";
+    private const string CodigoFaseDaListaDeEspera = "CONFIRMACAO_INTERESSE_LISTA_ESPERA";
 
     private readonly CascadingFixture _fixture;
 

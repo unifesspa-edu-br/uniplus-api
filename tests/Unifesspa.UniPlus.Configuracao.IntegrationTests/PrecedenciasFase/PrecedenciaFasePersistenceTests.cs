@@ -92,7 +92,7 @@ public sealed class PrecedenciaFasePersistenceTests
     [Fact(DisplayName = "Soft-delete preserva a trilha e libera o slot da UNIQUE parcial do par")]
     public async Task SoftDelete_LiberaSlot()
     {
-        PrecedenciaFase aresta = Aresta("LISTA_ESPERA", "CHAMADA");
+        PrecedenciaFase aresta = Aresta("CONFIRMACAO_INTERESSE_LISTA_ESPERA", "CHAMADA");
         await _apoio.GravarAsync(AdminA, aresta);
         await _apoio.ExcluirAsync(AdminB, aresta.Id);
 
@@ -100,7 +100,7 @@ public sealed class PrecedenciaFasePersistenceTests
         excluida.IsDeleted.Should().BeTrue();
         excluida.DeletedBy.Should().Be(AdminB);
 
-        Func<Task> act = () => _apoio.GravarAsync(AdminA, Aresta("LISTA_ESPERA", "CHAMADA"));
+        Func<Task> act = () => _apoio.GravarAsync(AdminA, Aresta("CONFIRMACAO_INTERESSE_LISTA_ESPERA", "CHAMADA"));
         await act.Should().NotThrowAsync("o slot do par foi liberado pelo soft-delete");
     }
 

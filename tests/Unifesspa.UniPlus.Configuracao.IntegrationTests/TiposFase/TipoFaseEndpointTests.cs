@@ -167,9 +167,9 @@ public sealed class TipoFaseEndpointTests
     [Fact(DisplayName = "POST com código já existente entre vivos retorna 409")]
     public async Task Criar_CodigoDuplicado_Retorna409()
     {
-        await LiberarSlotDoSeedAsync("LISTA_ESPERA");
+        await LiberarSlotDoSeedAsync("CONFIRMACAO_INTERESSE_LISTA_ESPERA");
 
-        var body = new CorpoDoTipoDeFase { Codigo = "LISTA_ESPERA", Nome = "Lista de espera" };
+        var body = new CorpoDoTipoDeFase { Codigo = "CONFIRMACAO_INTERESSE_LISTA_ESPERA", Nome = "Confirmação de interesse da lista de espera" };
 
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage primeiro = await EnviarPostAdmin(client, body);

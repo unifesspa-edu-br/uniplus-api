@@ -116,8 +116,8 @@ public static class TipoFaseSeed
             ColetaInscricao: false, AgrupaEtapas: false, PermitePedidoDeReenvio: false,
             BaseLegal: null),
 
-        new(SeedId(14), "LISTA_ESPERA", "Lista de espera",
-            "Fila de candidatos classificados além das vagas, convocados conforme as vagas são liberadas.",
+        new(SeedId(14), "CONFIRMACAO_INTERESSE_LISTA_ESPERA", "Confirmação de interesse da lista de espera",
+            "Etapa em que a pessoa candidata da lista de espera confirma o interesse em continuar concorrendo",
             OrigemDataFase.NaExecucao,
             ColetaInscricao: false, AgrupaEtapas: false, PermitePedidoDeReenvio: false,
             BaseLegal: null),
