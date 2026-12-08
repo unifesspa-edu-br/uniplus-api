@@ -139,20 +139,20 @@ public sealed record ConteudoDoModelo(
 
     private IEnumerable<(string Campo, string? Texto)> TextosDoConteudo() =>
         new (string, string?)[] { ("titulo", Titulo) }
-            .Concat(Paginas.SelectMany(static (p, i) => TextosDoConteudoDoModelo.DaPagina($"paginas[{i}]", p.Titulo, p.Descricao, p.Aviso, p.Exibicao)))
+            .Concat(Paginas.SelectMany(static (p, i) => TextosDoConteudoDoModelo.DaPagina($"paginas[{i}]", p.Titulo, p.Descricao, p.Aviso, EntradaDeRegras.ParaEntrada(p.Exibicao))))
             .Concat(Itens.SelectMany(static (item, i) => TextosDoCampo($"itens[{i}]", item)))
             .Concat(Grupos.SelectMany(static (grupo, i) => TextosDoGrupo($"grupos[{i}]", grupo)))
-            .Concat(Termos.SelectMany(static (t, i) => TextosDoConteudoDoModelo.DoTermo($"termos[{i}]", t.Regras.Exibicao, t.Regras.Obrigatoriedade.Predicado)))
+            .Concat(Termos.SelectMany(static (t, i) => TextosDoConteudoDoModelo.DoTermo($"termos[{i}]", EntradaDeRegras.ParaEntrada(t.Regras))))
             .Concat(Documentos.ComCaminho().SelectMany(static c => TextosDoConteudoDoModelo.DoDocumentoLido(c.Caminho, c.Documento)))
             .Concat(Documentos.GruposDeDocumentos.SelectMany(static (g, i) => TextosDoGrupoDeDocumentos(ConjuntoDeDocumentosDoModelo.CaminhoDoGrupo(i), g)))
             .Concat(Pressupostos.Select(static (p, i) => ($"pressupostos[{i}]", (string?)p)));
 
     private static IEnumerable<(string Campo, string? Texto)> TextosDoCampo(string caminho, ItemDoModelo campo) =>
         TextosDoConteudoDoModelo.DoCampo(
-            caminho, campo.DadoCodigo, campo.PaginaCodigo, campo.Apresentacao.Rotulo, campo.Apresentacao.Ajuda, campo.Formato, RegrasLidasDoCampo.De(campo.Regras));
+            caminho, campo.DadoCodigo, campo.PaginaCodigo, campo.Apresentacao.Rotulo, campo.Apresentacao.Ajuda, campo.Formato, EntradaDeRegras.ParaEntrada(campo.Regras));
 
     private static IEnumerable<(string Campo, string? Texto)> TextosDoGrupo(string caminho, GrupoDoModelo grupo) =>
-        TextosDoConteudoDoModelo.DoGrupo(caminho, grupo.PaginaCodigo, grupo.Rotulo, grupo.Regras.Exibicao, grupo.Regras.Obrigatoriedade.Predicado)
+        TextosDoConteudoDoModelo.DoGrupo(caminho, grupo.PaginaCodigo, grupo.Rotulo, EntradaDeRegras.ParaEntrada(grupo.Regras))
             .Concat(grupo.Subitens.SelectMany((s, j) => TextosDoCampo($"{caminho}.subitens[{j}]", s)));
 
     private static IEnumerable<(string Campo, string? Texto)> TextosDoGrupoDeDocumentos(string caminho, GrupoDeDocumentosDoModelo grupo) =>
