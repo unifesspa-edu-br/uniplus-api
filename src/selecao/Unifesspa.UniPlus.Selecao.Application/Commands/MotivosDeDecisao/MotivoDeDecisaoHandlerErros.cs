@@ -9,8 +9,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 /// </summary>
 internal static class MotivoDeDecisaoHandlerErros
 {
-    public static DomainError NaoEncontrado(Guid id) =>
-        new(MotivoDeDecisaoErrorCodes.NaoEncontrado, $"Motivo de decisão {id} não encontrado.");
+    public static DomainError NaoEncontrado() =>
+        new(MotivoDeDecisaoErrorCodes.NaoEncontrado, "Motivo de decisão não encontrado.");
 
     public static DomainError CodigoJaExiste() =>
         new(MotivoDeDecisaoErrorCodes.CodigoJaExiste, "Já existe um motivo de decisão com o código informado neste tipo.");

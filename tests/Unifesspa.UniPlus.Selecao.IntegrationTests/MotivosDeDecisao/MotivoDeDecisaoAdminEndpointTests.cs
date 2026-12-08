@@ -70,6 +70,22 @@ public sealed class MotivoDeDecisaoAdminEndpointTests : IAsyncLifetime
             $"DELETE FROM selecao.motivos_de_decisao WHERE codigo LIKE 'TEST\\_MDI\\_%' ESCAPE '\\'");
     }
 
+    [Fact(DisplayName = "PUT com motivo inexistente e descrição inválida soma o aviso")]
+    public async Task Atualizar_IdVazioEDescricaoInvalida_AcumulaAviso()
+    {
+        using HttpClient client = await ClienteComConcessaoAsync();
+        using HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Put,
+            $"/api/selecao/admin/motivos-de-decisao/{Guid.Empty}", new { id = Guid.Empty, descricao = "" });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
+        erros.Should().HaveCount(2);
+        erros[0].GetProperty("field").GetString().Should().Be("descricao");
+        erros[1].TryGetProperty("field", out _).Should().BeFalse();
+        erros[1].GetProperty("code").GetString().Should().EndWith("nao_encontrado");
+    }
+
     [Fact(DisplayName = "POST com a permissão de manutenção cria o motivo")]
     public async Task Criar_ComPermissao_Cria()
     {
