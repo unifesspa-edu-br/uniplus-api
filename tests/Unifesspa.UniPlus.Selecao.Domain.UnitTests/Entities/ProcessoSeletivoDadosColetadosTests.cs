@@ -50,7 +50,7 @@ public sealed class ProcessoSeletivoDadosColetadosTests
 
         Result recopia = processo.RecopiarAoCongelar(new(
             new Dictionary<string, CopiaDoItemNoCatalogo> { ["CPF"] = CopiaCorrigida("CPF"), ["RG"] = CopiaCorrigida("LIVRE") },
-            new HashSet<string>(["RG"], StringComparer.Ordinal), new Dictionary<Guid, UnidadeResponsavelSnapshot>(), new ProtecaoVigenteDasExigencias(new Dictionary<string, Unifesspa.UniPlus.Kernel.Domain.Enums.ClassificacaoDeProtecao>(), new Dictionary<Guid, ProtecaoDoDocumento>(), new HashSet<string>(), new HashSet<Guid>()), MunicipiosConferidosNoGeo.Nenhum));
+            new HashSet<string>(["RG"], StringComparer.Ordinal), new Dictionary<Guid, UnidadeResponsavelSnapshot>(), new ProtecaoVigenteDasExigencias(new Dictionary<string, Unifesspa.UniPlus.Kernel.Domain.Enums.ClassificacaoDeProtecao>(), new Dictionary<Guid, ProtecaoDoDocumento>(), new HashSet<string>(), new HashSet<Guid>()), MunicipiosConferidosNoGeo.Nenhum, new Dictionary<Guid, PadraoDeArquivoDoTipo>()));
 
         recopia.IsSuccess.Should().BeTrue();
         processo.DadosColetados.Single(f => f.DadoCodigo == "CPF").ClassificacaoProtecao.Should().Be("IDENTIFICADOR");
@@ -82,7 +82,7 @@ public sealed class ProcessoSeletivoDadosColetadosTests
         HashSet<string> nenhum = new(StringComparer.Ordinal);
 
         IReadOnlyList<RecusaDaCopiaDoItem> recusas = RegrasDaColeta.ConferirCopiasDoCatalogo(processo.Declaracao(), catalogo, nenhum);
-        Result recopia = processo.RecopiarAoCongelar(new(catalogo, nenhum, new Dictionary<Guid, UnidadeResponsavelSnapshot>(), new ProtecaoVigenteDasExigencias(new Dictionary<string, Unifesspa.UniPlus.Kernel.Domain.Enums.ClassificacaoDeProtecao>(), new Dictionary<Guid, ProtecaoDoDocumento>(), new HashSet<string>(), new HashSet<Guid>()), MunicipiosConferidosNoGeo.Nenhum));
+        Result recopia = processo.RecopiarAoCongelar(new(catalogo, nenhum, new Dictionary<Guid, UnidadeResponsavelSnapshot>(), new ProtecaoVigenteDasExigencias(new Dictionary<string, Unifesspa.UniPlus.Kernel.Domain.Enums.ClassificacaoDeProtecao>(), new Dictionary<Guid, ProtecaoDoDocumento>(), new HashSet<string>(), new HashSet<Guid>()), MunicipiosConferidosNoGeo.Nenhum, new Dictionary<Guid, PadraoDeArquivoDoTipo>()));
 
         recusas.Select(static r => r.Item.DadoCodigo).Should().BeEquivalentTo("CPF", "NIS");
         recusas.Should().OnlyContain(static r => r.Erro.Field == "formato");

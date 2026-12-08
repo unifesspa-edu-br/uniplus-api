@@ -12,6 +12,7 @@ using Domain.ValueObjects;
 using Kernel.Results;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Services;
@@ -261,7 +262,11 @@ internal sealed class SelecaoDosDocumentosDoModelo(
                 documento.Quando is { Count: > 0 } ? "CONDICIONAL" : "GERAL", CondicoesDoGatilho(documento.Quando)),
             IndeferimentoDoModelo(documento.Indeferimento),
             new RequisitosDoDocumentoInput(
-                JsonSerializer.SerializeToElement("QUALQUER"), null, prazoEValidade.Prazo, prazoEValidade.Validade));
+                FormatosDoModelo(documento.Requisitos?.FormatosPermitidos),
+                null, prazoEValidade.Prazo, prazoEValidade.Validade));
+
+    private static JsonElement? FormatosDoModelo(IReadOnlyList<string>? declarados) =>
+        declarados is null ? null : JsonSerializer.SerializeToElement(declarados);
 
     private static IndeferimentoDoDocumentoInput IndeferimentoDoModelo(IndeferimentoDoDocumentoDoModeloInput? indeferimento) =>
         new(indeferimento?.Obrigatorio ?? false, indeferimento?.ConsequenciaDoDescumprimento, BasesLegaisDoModelo(indeferimento));

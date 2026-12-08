@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Configuracao.Application.Commands.TiposDocumento;
 using System.ComponentModel;
 
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
@@ -29,15 +30,17 @@ public sealed record AtualizarTipoDocumentoCommand(
     [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Categoria,
     string? Descricao = null,
-    string? FormatosAceitos = null,
-    int? TamanhoMaximoMb = null,
+    [property: ObrigatorioNoContrato, AceitaCodigosDe<FormatoDoTipoDeDocumento>, Description("Códigos dos formatos aceitos: PDF, JPEG, PNG, DOCX, ODT, XLSX ou ODS.")]
+    IReadOnlyList<string>? FormatosAceitos = null,
+    [property: ObrigatorioNoContrato, Description("Tamanho máximo do arquivo em bytes, de 1 byte até 20 MB.")]
+    long? TamanhoMaximoBytes = null,
     [property: AceitaCodigosDe<ClassificacaoDeProtecao>] string? ClassificacaoProtecao = null,
     string? FinalidadeTratamento = null,
     [property: AceitaCodigosDe<HipoteseLegalTratamento>] string? HipoteseLegal = null) : ICommand<Result>
 {
     public DeclaracaoDoTipoDocumento Declaracao() =>
         new(
-            Codigo, Nome, Descricao, Categoria, FormatosAceitos, TamanhoMaximoMb,
+            Codigo, Nome, Descricao, Categoria, FormatosAceitos, TamanhoMaximoBytes,
             CodigoInformado<ClassificacaoDeProtecao>.Ler(ClassificacaoProtecao),
             FinalidadeTratamento,
             CodigoInformado<HipoteseLegalTratamento>.Ler(HipoteseLegal));

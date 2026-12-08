@@ -58,7 +58,7 @@ public sealed class AtualizacoesComCadastroInexistenteEndpointTests(Configuracao
         "termos-consentimento" => new { id, textoRascunho = new string('a', 20001), baseLegalRascunho = "Lei" },
         "tipos-banca" => new { id, nome = "", papel = "IMPORTA_CANDIDATOS", exigeDuasOuMaisBancas = false, encerraRecursoNaPrimeiraInstancia = false, tiposDeDecisaoJulgados = Array.Empty<string>() },
         "tipos-conceito" => new { id, definicao = new { nome = "", natureza = "NUMERICO", numerico = new { escalaMinima = 0m, escalaMaxima = 10m, casasDecimais = 2 } } },
-        "tipos-documento" => new { id, codigo = "CIN", nome = "", categoria = "OUTROS", classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Comprovação documental.", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" },
+        "tipos-documento" => new { id, codigo = "CIN", nome = "", categoria = "OUTROS", formatosAceitos = new[] { "PDF" }, tamanhoMaximoBytes = 10 * 1024 * 1024, classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Comprovação documental.", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" },
         "tipos-etapa" => new { id, nome = "", avaliacao = new { admitePontuacao = true, admiteEliminacao = true, exigeCorrecaoIndependente = false, conceitosAdmitidos = Array.Empty<string>() } },
         "tipos-de-fase" => new { id, nome = "", origemData = "NO_EDITAL", agrupaEtapas = false, permitePedidoDeReenvio = false, coletaInscricao = false, coletaSolicitacaoIsencao = false, organizadaEmChamadas = false },
         _ => new { id, nome = "" },

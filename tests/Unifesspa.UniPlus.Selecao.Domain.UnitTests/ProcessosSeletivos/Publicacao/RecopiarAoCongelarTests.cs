@@ -38,7 +38,7 @@ public sealed class RecopiarAoCongelarTests
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: FaseDeInscricao());
         UnidadeResponsavelSnapshot unidade = new(UnidadesDeTeste.Ceps.OrigemId, "CODIGO_NOVO", "CEPS", "Centro de Processos Seletivos");
 
-        processo.RecopiarAoCongelar(new(new Dictionary<string, CopiaDoItemNoCatalogo>(), new HashSet<string>(), new Dictionary<Guid, UnidadeResponsavelSnapshot> { [unidade.OrigemId] = unidade }, new ProtecaoVigenteDasExigencias(new Dictionary<string, Unifesspa.UniPlus.Kernel.Domain.Enums.ClassificacaoDeProtecao>(), new Dictionary<Guid, ProtecaoDoDocumento>(), new HashSet<string>(), new HashSet<Guid>()), MunicipiosConferidosNoGeo.Nenhum));
+        processo.RecopiarAoCongelar(new(new Dictionary<string, CopiaDoItemNoCatalogo>(), new HashSet<string>(), new Dictionary<Guid, UnidadeResponsavelSnapshot> { [unidade.OrigemId] = unidade }, new ProtecaoVigenteDasExigencias(new Dictionary<string, Unifesspa.UniPlus.Kernel.Domain.Enums.ClassificacaoDeProtecao>(), new Dictionary<Guid, ProtecaoDoDocumento>(), new HashSet<string>(), new HashSet<Guid>()), MunicipiosConferidosNoGeo.Nenhum, new Dictionary<Guid, PadraoDeArquivoDoTipo>()));
 
         processo.CronogramaFases.Single().UnidadeResponsavel!.Codigo.Should().Be("CODIGO_NOVO");
     }
@@ -54,7 +54,7 @@ public sealed class RecopiarAoCongelarTests
             new Dictionary<Guid, ProtecaoDoDocumento> { [exigencia.Id] = ProtecaoDoDocumentoDeTeste.Pessoal }, new HashSet<string>(), new HashSet<Guid>());
 
         Result resultado = processo.RecopiarAoCongelar(new(new Dictionary<string, CopiaDoItemNoCatalogo>(),
-            new HashSet<string>(), new Dictionary<Guid, UnidadeResponsavelSnapshot>(), protecao, MunicipiosConferidosNoGeo.Nenhum));
+            new HashSet<string>(), new Dictionary<Guid, UnidadeResponsavelSnapshot>(), protecao, MunicipiosConferidosNoGeo.Nenhum, new Dictionary<Guid, PadraoDeArquivoDoTipo>()));
 
         resultado.IsSuccess.Should().BeTrue();
         exigencia.ClassificacaoProtecao.Should().Be(ClassificacaoDeProtecao.Pessoal);
@@ -72,7 +72,7 @@ public sealed class RecopiarAoCongelarTests
             new Dictionary<string, ClassificacaoDeProtecao>(),
             new Dictionary<Guid, ProtecaoDoDocumento> { [exigencia.Id] = ProtecaoDoDocumentoDeTeste.De(ClassificacaoDeProtecao.Pessoal) },
             new HashSet<string>(),
-            new HashSet<Guid>()), MunicipiosConferidosNoGeo.Nenhum);
+            new HashSet<Guid>()), MunicipiosConferidosNoGeo.Nenhum, new Dictionary<Guid, PadraoDeArquivoDoTipo>());
 
     private static FaseCronograma FaseDeInscricao() => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(

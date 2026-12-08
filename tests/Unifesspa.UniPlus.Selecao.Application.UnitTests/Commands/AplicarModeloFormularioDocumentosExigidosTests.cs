@@ -167,6 +167,24 @@ public sealed class AplicarModeloFormularioDocumentosExigidosTests
             ("modelo.conjuntoDeDocumentos.documentosExigidos[1]", FormulariosDeclaradosErrorCodes.ExigenciaEmFormularioDeOutraFase));
     }
 
+    [Fact]
+    public async Task Handle_ModeloComTipoDeFormatoIncompativel_AplicaFormatoAceito()
+    {
+        _cenario.FaseDoCronograma("INSCRICAO");
+        _cenario.DeclararAtendimentoEspecializado(["DOCX"]);
+        DocumentoExigidoDoModeloInput documento = DocumentoDoModelo("LAUDO_MEDICO", "PCD") with
+        {
+            Requisitos = new(FormatosPermitidos: ["PDF"]),
+        };
+
+        Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(ModeloComDocumentos(documento));
+
+        resultado.IsSuccess.Should().BeTrue(MotivosDaRecusa(resultado));
+        DocumentoExigido exigencia = _cenario.Processo.DocumentosExigidos.Should().ContainSingle().Which;
+        exigencia.FormatosPermitidos.Lista.Should().ContainSingle().Which.Formato.Should().Be(FormatoPermitido.Pdf);
+        exigencia.Requisitos.FormatosHerdados.Should().BeFalse();
+    }
+
     private DocumentoExigido ExigenciaMantida() => new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
         .ComChave(ChaveLocal.Criar("exigencia_laudo_medico").Value)
         .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "LAUDO_MEDICO", "Laudo médico", "SAUDE", ProtecaoDoDocumentoDeTeste.Pessoal))

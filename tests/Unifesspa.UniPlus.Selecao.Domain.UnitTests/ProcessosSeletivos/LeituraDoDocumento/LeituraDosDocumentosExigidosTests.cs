@@ -192,6 +192,29 @@ public sealed class LeituraDosDocumentosExigidosTests
             ("/documentosExigidos/exigencias/0/tamanhoMaximoBytes", "DocumentoExigido.TamanhoMaximoBytesInvalido"));
     }
 
+    [Fact]
+    public void Exigencia_TamanhoHerdado_IgnoraValorDoDocumento()
+    {
+        ExigenciaNoDocumento exigencia = Exigencia(0, "a") with { TamanhoHerdado = true, TamanhoMaximoBytes = 0 };
+
+        ExigenciasLidas lidas = Ler(exigencia);
+
+        Causas(lidas).Should().BeEmpty();
+        lidas.Exigencias.DocumentosExigidos.Should().ContainSingle().Which.Requisitos.TamanhoMaximoBytes.Should().Be(1000);
+    }
+
+    [Fact]
+    public void Exigencia_FormatosRecusadosETamanhoHerdadoInvalido_AcumulaRecusas()
+    {
+        ExigenciaNoDocumento exigencia = Exigencia(0, "a") with { FormatosPermitidos = new(false, [new(0, null, null)]) };
+        CadastrosCitadosNoDocumento cadastros = CadastrosDasExigencias(new(["PDF"], 25 * 1024 * 1024));
+
+        ExigenciasLidas lidas = Ler(new([exigencia], []), Fases(), [], cadastros);
+
+        Causas(lidas).Select(static causa => causa.Codigo).Should().Equal(
+            "FormatosPermitidos.FormatoInvalido", "DocumentoExigido.TamanhoMaximoBytesInvalido");
+    }
+
     [Fact(DisplayName = "A exigência com todos os campos ausentes é recusada sem exceção, com a causa de cada campo")]
     public void ExigenciaVazia_NaoLanca()
     {
@@ -203,8 +226,7 @@ public sealed class LeituraDosDocumentosExigidosTests
             ("/documentosExigidos/exigencias/0/tipoDocumentoCodigo", CodigosDeValidacao.Obrigatorio),
             ("/documentosExigidos/exigencias/0/formularioCodigo", "FormularioProcesso.CodigoObrigatorio"),
             ("/documentosExigidos/exigencias/0/aplicabilidade", "DocumentoExigido.AplicabilidadeObrigatoria"),
-            ("/documentosExigidos/exigencias/0/obrigatorio", CodigosDeValidacao.Obrigatorio),
-            ("/documentosExigidos/exigencias/0/formatosPermitidos", "FormatosPermitidos.Obrigatorio"));
+            ("/documentosExigidos/exigencias/0/obrigatorio", CodigosDeValidacao.Obrigatorio));
     }
 
     [Fact(DisplayName = "A exigência sem a obrigatoriedade é recusada como informação obrigatória, e não vale falso")]

@@ -20,14 +20,22 @@ public sealed class ArquivoDaApresentacaoTests
     private const long MegaByte = 1024 * 1024;
 
     private static DocumentoExigido Exigencia(
-        IReadOnlyList<(string Formato, int? Teto)>? formatos = null, int? tamanhoMaximoBytes = null) => new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
+        IReadOnlyList<(string Formato, int? Teto)>? formatos = null, int? tamanhoMaximoBytes = null)
+    {
+        DocumentoExigido exigencia = new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
             .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "LAUDO", "Laudo médico", "SAUDE", ProtecaoDoDocumentoDeTeste.Pessoal))
             .ComMomento(new MomentoDaExigencia(Guid.CreateVersion7(), null, FormularioDeTeste.FormularioDaInscricao))
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(false, null, []))
-            .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(formatos is null, formatos).Value!, tamanhoMaximoBytes, null, null))
+            .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(formatos is null, formatos).Value!, tamanhoMaximoBytes > 20 * MegaByte ? null : tamanhoMaximoBytes, null, null) { TamanhoHerdado = tamanhoMaximoBytes > 20 * MegaByte })
             .ComDados(null)
             .Criar().Value!;
+        if (tamanhoMaximoBytes > 20 * MegaByte)
+        {
+            exigencia.Requisitos.AplicarPadrao(exigencia.Requisitos.FormatosPermitidos, tamanhoMaximoBytes);
+        }
+        return exigencia;
+    }
 
     private static Result<ArquivoDaApresentacao> Iniciar(DocumentoExigido exigencia, string? tipoDeMidia, long tamanhoBytes) =>
         ArquivoDaApresentacao.IniciarPendente(
@@ -91,6 +99,13 @@ public sealed class ArquivoDaApresentacaoTests
         Iniciar(exigencia, "application/pdf", naoCabe).Errors
             .Should().ContainSingle(e => e.Error.Code == DocumentoDaInscricaoErrorCodes.TamanhoExcedido);
     }
+
+    [Theory]
+    [InlineData(6000, "5,85 KB")]
+    [InlineData(9, "9 bytes")]
+    public void TamanhoExcedidoAte_LimitePequeno_UsaUnidadeAdequada(long bytes, string limite) =>
+        ArquivoDaApresentacao.TamanhoExcedidoAte(bytes).Message
+            .Should().Be($"O arquivo excede o tamanho máximo de {limite} que esta exigência admite.");
 
     [Theory(DisplayName = "Arquivo sem conteúdo declarado é recusado como vazio")]
     [InlineData(0)]

@@ -79,6 +79,16 @@ public sealed class ColunasGravadasInvalidasTests
     }
 
     [Fact]
+    public void Leitura_FormatoGravadoCom25Megabytes_PreservaTamanho()
+    {
+        object? lido = Conversor(typeof(FormatosPermitidos), nameof(FormatosPermitidos.Lista))
+            .ConvertFromProvider("""[{"formato":"PDF","tamanhoMaximoBytesMax":26214400}]""");
+
+        lido.Should().BeAssignableTo<IReadOnlyList<FormatoPermitidoEntry>>().Which
+            .Should().ContainSingle().Which.TamanhoMaximoBytesMax.Should().Be(25 * 1024 * 1024);
+    }
+
+    [Fact]
     public void Leitura_AtosGravadosSemRelacoes_LeCamposComoNulos()
     {
         object? lido = Conversor(typeof(CertameDivulgado), nameof(CertameDivulgado.AtosDivulgados))

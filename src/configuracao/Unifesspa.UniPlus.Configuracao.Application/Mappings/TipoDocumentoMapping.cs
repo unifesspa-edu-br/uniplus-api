@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Mappings;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
@@ -15,8 +16,9 @@ public static class TipoDocumentoMapping
         return new TipoDocumentoDto(
             tipo.Id, tipo.Codigo.Valor, tipo.Nome, tipo.Descricao,
             tipo.Categoria,
-            tipo.FormatosAceitos,
-            tipo.TamanhoMaximoMb,
+            [.. tipo.FormatosAceitos.Select(static formato => formato.Codigo())],
+            tipo.TamanhoMaximoBytes,
+            MensagensDaVerificacaoDoArquivo.TamanhoFormatado(tipo.TamanhoMaximoBytes),
             CodigoComRotulo<ClassificacaoDeProtecao>.De(tipo.ClassificacaoProtecao),
             tipo.FinalidadeTratamento,
             CodigoComRotulo<HipoteseLegalTratamento>.De(tipo.HipoteseLegal),

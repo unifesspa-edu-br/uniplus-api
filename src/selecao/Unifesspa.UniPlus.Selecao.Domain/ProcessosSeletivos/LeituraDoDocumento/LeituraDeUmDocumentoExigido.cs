@@ -19,7 +19,7 @@ internal static class LeituraDeUmDocumentoExigido
     {
         Result<ChaveLocal> chave = ChaveLocal.Criar(exigencia.Chave);
         CitacoesDaExigencia citacoes = LeituraDasCitacoesDaExigencia.Ler(exigencia, cadastros, fases, etapas);
-        PartesDaExigencia partes = LerPartes(exigencia, cadastros, fases);
+        PartesDaExigencia partes = LerPartes(exigencia, citacoes.Tipo?.PadraoDeArquivo, fases);
         FieldError[] recusas = [.. chave.Errors.Select(static recusa => recusa.NoCaminhoDoItem("chave")), .. citacoes.Recusas, .. partes.Recusas];
 
         return recusas.Length == 0 && citacoes.Completas && partes.Completas
@@ -27,12 +27,12 @@ internal static class LeituraDeUmDocumentoExigido
             : new(null, exigencia.PosicaoNoDocumento, exigencia.Chave, recusas);
     }
 
-    private static PartesDaExigencia LerPartes(ExigenciaNoDocumento exigencia, CadastrosCitadosNoDocumento cadastros, FasesLidas fases)
+    private static PartesDaExigencia LerPartes(ExigenciaNoDocumento exigencia, PadraoDeArquivoDoTipo? padrao, FasesLidas fases)
     {
         Result<CodigoDoFormulario> formulario = CodigoDoFormulario.Criar(exigencia.FormularioCodigo);
         ParteLida<IReadOnlyList<CondicaoGatilho>> condicoes = LeituraDasCondicoesDaExigencia.Ler(exigencia.Condicoes);
         ParteLida<IReadOnlyList<DocumentoExigidoBaseLegal>> bases = LeituraDasBasesLegais.DoDocumento(exigencia.BasesLegais);
-        ParteLida<RequisitosDoDocumento> requisitos = LeituraDosRequisitosDaExigencia.Ler(exigencia, cadastros, fases);
+        ParteLida<RequisitosDoDocumento> requisitos = LeituraDosRequisitosDaExigencia.Ler(exigencia, padrao, fases);
         FieldError[] recusas =
         [
             .. formulario.Errors.Select(static recusa => recusa.NoCaminhoDoItem(CampoDoFormulario)),
@@ -68,7 +68,7 @@ internal static class LeituraDeUmDocumentoExigido
             exigencia.Condicoes.Sum(static alternativa => alternativa.Count),
             exigencia.DadosComprovados,
             exigencia.Obrigatorio),
-        .. RequisitosDoDocumento.ValidarTamanho(exigencia.TamanhoMaximoBytes),
+        .. RequisitosDoDocumento.ValidarTamanho(exigencia.TamanhoDeclarado()),
     ];
 }
 

@@ -279,6 +279,18 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         SubstituirCadastroDeReserva(declarada.CadastroDeReserva);
     }
 
+    /// <summary>Refaz as cópias dos cadastros ao congelar.</summary>
+    public Result RecopiarAoCongelar(CopiasDoCongelamento copias)
+    {
+        ArgumentNullException.ThrowIfNull(copias);
+        Result<PlanoDosItensDoCongelamento> plano = PlanoDosItensDoCongelamento.Planejar(Declaracao(), copias);
+        if (plano.IsFailure) return Result.ValidationFailure(plano.Errors);
+        plano.Value!.Aplicar(AplicarMudanca);
+        RegrasDoCronograma.AplicarUnidadesVivas(CronogramaFases, copias.UnidadesVivas);
+        ProtecaoDasExigencias.Planejar(Declaracao(), copias.ProtecaoVigente).Aplicar();
+        ProvaPresencial = ProvaPresencial?.ComNomesDoGeo(copias.MunicipiosDoGeo);
+        return Result.Success();
+    }
     /// <summary>Substitui as etapas pontuadas. O caráter e o peso definem o divisor da média; a <c>Ordem</c> é só apresentação.</summary>
     public Result DefinirEtapas(IReadOnlyList<EtapaProcesso> etapas)
     {
@@ -456,24 +468,6 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         ArgumentNullException.ThrowIfNull(dadosColetados);
 
         return Editar(() => RegrasDaColeta.Planejar(Declaracao(), codigo, dadosColetados, grupos, catalogo, enviadas), AplicarMudanca);
-    }
-
-    /// <summary>Refaz a cópia dos itens, a das unidades das fases, a proteção das exigências e os nomes dos municípios de prova vindos do Geo, nessa ordem, antes de canonicalizar; a recusa dos itens deixa o resto como está.</summary>
-    public Result RecopiarAoCongelar(CopiasDoCongelamento copias)
-    {
-        ArgumentNullException.ThrowIfNull(copias);
-
-        Result<PlanoDosItensDoCongelamento> plano = PlanoDosItensDoCongelamento.Planejar(Declaracao(), copias);
-        if (plano.IsFailure)
-        {
-            return Result.ValidationFailure(plano.Errors);
-        }
-
-        plano.Value!.Aplicar(AplicarMudanca);
-        RegrasDoCronograma.AplicarUnidadesVivas(CronogramaFases, copias.UnidadesVivas);
-        ProtecaoDasExigencias.Planejar(Declaracao(), copias.ProtecaoVigente).Aplicar();
-        ProvaPresencial = ProvaPresencial?.ComNomesDoGeo(copias.MunicipiosDoGeo);
-        return Result.Success();
     }
 
     public Result DefinirRegrasDerivacao(IReadOnlyList<ConfiguracaoDerivacaoDado> regrasDerivacao)

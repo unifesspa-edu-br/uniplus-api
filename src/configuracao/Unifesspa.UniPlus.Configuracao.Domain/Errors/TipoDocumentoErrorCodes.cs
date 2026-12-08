@@ -22,7 +22,9 @@ public static class TipoDocumentoErrorCodes
     /// cadastro, não do agregado, que valida só a forma (ADR-0125).
     /// </summary>
     public const string CategoriaNaoEncontrada = "TipoDocumento.CategoriaNaoEncontrada";
-    public const string FormatosAceitosTamanho = "TipoDocumento.FormatosAceitosTamanho";
+    public const string FormatosAceitosObrigatorios = "TipoDocumento.FormatosAceitosObrigatorios";
+    public const string FormatosAceitosInvalidos = "TipoDocumento.FormatosAceitosInvalidos";
+    public const string TamanhoMaximoObrigatorio = "TipoDocumento.TamanhoMaximoObrigatorio";
     public const string TamanhoMaximoInvalido = "TipoDocumento.TamanhoMaximoInvalido";
     public const string RemocaoBloqueadaPorProcessoSeletivo = "TipoDocumento.RemocaoBloqueadaPorProcessoSeletivo";
     public const string NaoEncontrado = "TipoDocumento.NaoEncontrado";

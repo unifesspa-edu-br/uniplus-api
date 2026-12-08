@@ -44,7 +44,7 @@ public sealed class OperacoesComProtocoloProprioTests
     }
 
     private static CopiasDoCongelamento Copias(ProtecaoVigenteDasExigencias protecao) =>
-        new(CatalogoVazio, new HashSet<string>(), new Dictionary<Guid, UnidadeResponsavelSnapshot>(), protecao, MunicipiosConferidosNoGeo.Nenhum);
+        new(CatalogoVazio, new HashSet<string>(), new Dictionary<Guid, UnidadeResponsavelSnapshot>(), protecao, MunicipiosConferidosNoGeo.Nenhum, new Dictionary<Guid, PadraoDeArquivoDoTipo>());
 
     private static ProtecaoVigenteDasExigencias ProtecaoVazia() => new(
         new Dictionary<string, ClassificacaoDeProtecao>(), new Dictionary<Guid, ProtecaoDoDocumento>(), new HashSet<string>(), new HashSet<Guid>());

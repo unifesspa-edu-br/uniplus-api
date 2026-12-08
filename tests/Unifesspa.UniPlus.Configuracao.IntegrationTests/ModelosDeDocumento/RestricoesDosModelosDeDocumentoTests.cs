@@ -32,16 +32,18 @@ public sealed class RestricoesDosModelosDeDocumentoTests(ConfiguracaoDbFixture f
     public async Task TrocaDeAtivo_NaMesmaGravacao_AceitaEstadoFinal()
     {
         await using UniPlusDbContext db = fixture.CreateDbContext("admin");
-        Guid tipo = await db.TiposDocumento.Select(t => t.Id).FirstAsync();
         Guid anterior = Guid.NewGuid();
         Guid novo = Guid.NewGuid();
         await using IDbContextTransaction tx = await db.Database.BeginTransactionAsync();
+        Guid tipo = TipoDocumentoDeTeste.Criar(db).Id;
+        await db.SaveChangesAsync();
         await InserirModeloAsync(db, anterior, tipo, "ATIVO");
         await InserirModeloAsync(db, novo, tipo, "INATIVO");
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE configuracao.modelos_documento SET situacao = 'ATIVO' WHERE id = {novo}");
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE configuracao.modelos_documento SET situacao = 'INATIVO' WHERE id = {anterior}");
         await tx.CommitAsync();
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM configuracao.modelos_documento WHERE id = {anterior} OR id = {novo}");
+        await db.TiposDocumento.Where(t => t.Id == tipo).ExecuteDeleteAsync();
     }
 
     [Fact]

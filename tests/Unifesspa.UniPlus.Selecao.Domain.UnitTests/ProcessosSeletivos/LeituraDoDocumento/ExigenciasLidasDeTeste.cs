@@ -25,14 +25,14 @@ internal static class ExigenciasLidasDeTeste
     internal const string FaseDeResultado = "resultado";
     internal const string Formulario = "INSCRICAO";
 
-    internal static CadastrosCitadosNoDocumento CadastrosDasExigencias() => new(LidoEm)
+    internal static CadastrosCitadosNoDocumento CadastrosDasExigencias(PadraoDeArquivoDoTipo? padrao = null) => new(LidoEm)
     {
         VagasEExigencias = new()
         {
             TiposDeDocumento = new Dictionary<string, CopiaDoTipoDeDocumento>
             {
-                [Identidade] = Tipo(Identidade, "Documento de identidade"),
-                [Residencia] = Tipo(Residencia, "Comprovante de residência"),
+                [Identidade] = Tipo(Identidade, "Documento de identidade") with { PadraoDeArquivo = padrao ?? new(["PDF"], 1000) },
+                [Residencia] = Tipo(Residencia, "Comprovante de residência") with { PadraoDeArquivo = new(["PDF"], 1000) },
             },
         },
     };
@@ -42,7 +42,7 @@ internal static class ExigenciasLidasDeTeste
     internal static ExigenciasLidas Ler(ExigenciasNoDocumento? bloco, FaseNoDocumento[] fases, EtapaNoDocumento[] etapas) =>
         Ler(bloco, fases, etapas, CadastrosDasExigencias());
 
-    private static ExigenciasLidas Ler(ExigenciasNoDocumento? bloco, FaseNoDocumento[] fases, EtapaNoDocumento[] etapas, CadastrosCitadosNoDocumento cadastros)
+    internal static ExigenciasLidas Ler(ExigenciasNoDocumento? bloco, FaseNoDocumento[] fases, EtapaNoDocumento[] etapas, CadastrosCitadosNoDocumento cadastros)
     {
         FasesLidas fasesLidas = LeituraDasFases.Ler(fases, Cadastros());
         EtapasLidas etapasLidas = LeituraDasEtapas.Ler(etapas, fasesLidas, CadastrosDasEtapas());

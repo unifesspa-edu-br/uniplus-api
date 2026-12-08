@@ -97,7 +97,7 @@ public sealed class ExigenciaComDadoDeFasePosteriorEndpointTests(CascadingFixtur
             new DefinicaoDoDado(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, FaseDoDado, EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, "Isenção da taxa", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
         TipoDocumento tipoDocumento = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
             codigoDoDocumento, "Comprovante de elegibilidade", Descricao: null, Categoria: "IDENTIFICACAO",
-            FormatosAceitos: null, TamanhoMaximoMb: null, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+            FormatosAceitos: ["PDF"], TamanhoMaximoBytes: 10 * 1024 * 1024, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         db.AddRange(elegivel, tipoDocumento);

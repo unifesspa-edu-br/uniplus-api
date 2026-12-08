@@ -96,7 +96,7 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
     [Fact(DisplayName = "Handle marca não conforme o tipo da exigência sem a proteção aprovada, como a publicação o recusa")]
     public async Task Handle_TipoSemProtecaoAprovada_ItemVermelho()
     {
-        TipoDocumentoView tipo = CadastrosVivos.TipoDocumento("LAUDO_MEDICO") with { ProtecaoAprovada = false };
+        TipoDocumentoView tipo = CadastrosVivos.TipoDocumento("LAUDO_MEDICO") with { Protecao = CadastrosVivos.TipoDocumento("LAUDO_MEDICO").Protecao with { Aprovada = false } };
         ProcessoSeletivo processo = QueExigeODocumento("PS painel da proteção", tipo);
 
         ConformidadeProcessoSeletivoDto? result = (await ServicosNeutros(RepositorioDo(processo)).ComMotivosDeDecisaoDoProcesso(processo)

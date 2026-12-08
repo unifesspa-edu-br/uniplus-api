@@ -43,6 +43,19 @@ public sealed class ModelosSemeadosTests
         foreach (ComandoDaSemente modelo in modelos) ConferirIdaEVolta(modelo);
     }
 
+    [Fact]
+    public void FormatosPropriosDaExigencia_SobrevivemAoArmazenamentoEALeituraDoModelo()
+    {
+        RequisitosDoDocumentoDoModelo requisitos = RequisitosLidosDoDocumento.Ler(new(FormatosPermitidos: ["PDF"])).Declarados!;
+        DocumentoExigidoDoModelo exigencia = new("INSCRICAO", "RG", null, new(false, null, []), requisitos.NaFormaGravada());
+        ConteudoDoModelo original = new(null, [], [], [], [], [], new([exigencia], []));
+
+        ConteudoDoModelo lido = ConteudoDoModeloJson.Desserializar(ConteudoDoModeloJson.Serializar(original));
+
+        lido.ParaEntrada().ConjuntoDeDocumentos!.DocumentosExigidos.Should().ContainSingle()
+            .Which.Requisitos!.FormatosPermitidos.Should().Equal("PDF");
+    }
+
     private static void ConferirIdaEVolta(ComandoDaSemente modelo)
     {
         ConteudoDoModeloInput conteudo = LerConteudo(modelo);

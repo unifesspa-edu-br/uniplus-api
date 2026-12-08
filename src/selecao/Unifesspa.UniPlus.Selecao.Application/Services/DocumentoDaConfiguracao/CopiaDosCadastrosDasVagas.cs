@@ -60,7 +60,25 @@ internal static class CopiaDosCadastrosDasVagas
     internal static OpcaoDeAtendimentoCitada Deficiencia(TipoDeficienciaView view) => new(view.Id, view.Codigo, view.Nome);
 
     internal static CopiaDoTipoDeDocumento TipoDeDocumento(TipoDocumentoView tipo) =>
-        new(tipo.Id, tipo.Codigo, tipo.Nome, tipo.Categoria, new ProtecaoDoDocumento(tipo.ClassificacaoProtecao, tipo.FinalidadeTratamento, tipo.HipoteseLegal));
+        new(tipo.Id, tipo.Codigo, tipo.Nome, tipo.Categoria, Protecao(tipo))
+        {
+            PadraoDeArquivo = PadraoDeArquivo(tipo),
+        };
+
+    internal static ProtecaoDoDocumento Protecao(TipoDocumentoView tipo) =>
+        new(tipo.Protecao.Classificacao, tipo.Protecao.Finalidade, tipo.Protecao.HipoteseLegal);
+
+    internal static PadraoDeArquivoDoTipo PadraoDeArquivo(TipoDocumentoView tipo)
+    {
+        List<string> aceitos = [];
+        List<string> foraDoEnvio = [];
+        foreach (FormatoDoTipoView formato in tipo.PadraoDeArquivo.Formatos)
+        {
+            if (CatalogoDe<FormatoPermitido>.TentarObter(formato.Codigo, out _)) aceitos.Add(formato.Codigo);
+            else foraDoEnvio.Add($"{formato.Codigo} — {formato.Nome}");
+        }
+        return new(aceitos, foraDoEnvio, tipo.PadraoDeArquivo.TamanhoMaximoBytes);
+    }
 
     internal static BaseLegalCongelada BaseLegalDoFada(BaseLegalDoFadaView baseLegal) => new(
         baseLegal.Id,

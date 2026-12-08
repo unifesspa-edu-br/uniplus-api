@@ -263,7 +263,7 @@ public sealed class AprovacaoDaProtecaoTests
         ClassificacaoDeProtecao classificacao = ClassificacaoDeProtecao.Pessoal,
         HipoteseLegalTratamento hipotese = HipoteseLegalTratamento.CumprimentoObrigacaoLegal) =>
         TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
-            "COMPROVANTE_RESIDENCIA", "Comprovante de residência", null, "ENDERECO", null, null, classificacao, Finalidade, hipotese)).Value!;
+            "COMPROVANTE_RESIDENCIA", "Comprovante de residência", null, "ENDERECO", ["PDF"], 10 * 1024 * 1024, classificacao, Finalidade, hipotese)).Value!;
 
     private static TipoDocumento TipoSolicitado()
     {
@@ -293,5 +293,5 @@ public sealed class AprovacaoDaProtecaoTests
         ClassificacaoDeProtecao classificacao = ClassificacaoDeProtecao.Pessoal,
         HipoteseLegalTratamento hipotese = HipoteseLegalTratamento.CumprimentoObrigacaoLegal,
         string finalidade = Finalidade) =>
-        tipo.Atualizar(new DeclaracaoDoTipoDocumento("COMPROVANTE_RESIDENCIA", nome, null, "ENDERECO", null, null, classificacao, finalidade, hipotese));
+        tipo.Atualizar(new DeclaracaoDoTipoDocumento("COMPROVANTE_RESIDENCIA", nome, null, "ENDERECO", ["PDF"], 10 * 1024 * 1024, classificacao, finalidade, hipotese));
 }

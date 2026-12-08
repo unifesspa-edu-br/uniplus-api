@@ -86,6 +86,8 @@ public abstract class HistoricoDaProtecaoTestBase
             codigo = $"TIPO_{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}",
             nome,
             categoria = "SAUDE",
+            formatosAceitos = new[] { "PDF" },
+            tamanhoMaximoBytes = 10 * 1024 * 1024,
             classificacaoProtecao = "INTERNO",
             finalidadeTratamento = Finalidade,
             hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",

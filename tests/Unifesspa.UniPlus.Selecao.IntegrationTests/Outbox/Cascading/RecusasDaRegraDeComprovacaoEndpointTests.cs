@@ -66,11 +66,11 @@ public sealed class RecusasDaRegraDeComprovacaoEndpointTests(CascadingFixture fi
     }
 
     [Fact]
-    public async Task DefinirDocumentosExigidos_DoisDocumentosSemFormatos_ApontaCadaCaminho()
+    public async Task DefinirDocumentosExigidos_DoisDocumentosComFormatosInvalidos_ApontaCadaCaminho()
     {
         (Guid processo, Guid tipo, Guid fase) = await PrepararDocumentoAsync();
         using HttpClient client = fixture.Factory.CreateClient();
-        object regra = RegraSemFormatos(tipo, fase);
+        object regra = RegraComFormatosInvalidos(tipo, fase);
         using HttpResponseMessage resposta = await EnviarAsync(client, processo, [regra, regra]);
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument problema = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
@@ -126,7 +126,7 @@ public sealed class RecusasDaRegraDeComprovacaoEndpointTests(CascadingFixture fi
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         TipoDocumento tipo = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento($"COMPROVANTE_{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}", "Comprovante", null, "IDENTIFICACAO",
-            null, null, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental.",
+            ["PDF"], 10 * 1024 * 1024, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental.",
             HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
         db.Add(tipo);
         await db.SaveChangesAsync();
@@ -138,7 +138,7 @@ public sealed class RecusasDaRegraDeComprovacaoEndpointTests(CascadingFixture fi
         return (processo.Id, tipo.Id, processo.CronogramaFases.Single().Id);
     }
 
-    private static object RegraSemFormatos(Guid tipo, Guid fase) => new
+    private static object RegraComFormatosInvalidos(Guid tipo, Guid fase) => new
     {
         forma = "DOCUMENTO",
         documento = new
@@ -146,7 +146,8 @@ public sealed class RecusasDaRegraDeComprovacaoEndpointTests(CascadingFixture fi
             tipoDocumento = new { id = tipo },
             momento = new { faseId = fase, formularioCodigo = FormulariosDoProcessoDeTeste.Inscricao },
             aplicabilidade = new { tipo = "GERAL", condicoes = Array.Empty<object>() },
-            indeferimento = new { obrigatorio = true, basesLegais = Array.Empty<object>() }
+            indeferimento = new { obrigatorio = true, basesLegais = Array.Empty<object>() },
+            requisitos = new { formatosPermitidos = "INVALIDO" },
         },
     };
 

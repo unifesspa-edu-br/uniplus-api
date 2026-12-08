@@ -105,7 +105,7 @@ public sealed class TipoDocumentoPersistenceTests
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
 
         Func<Task> act = async () => await ctx.Database.ExecuteSqlAsync(
-            $"INSERT INTO configuracao.tipos_de_documento (id, codigo, nome, categoria, classificacao_protecao, finalidade_tratamento, hipotese_legal, created_at, is_deleted, protecao_situacao, protecao_ciclo, protecao_manifestacao_desfavoravel, protecao_manifestacoes_no_ciclo) VALUES ({id}, {CodigoUnico()}, {"X"}, {"DOCUMENTO_MILITAR"}, {"PESSOAL"}, {"Comprovação documental do candidato."}, {"CUMPRIMENTO_OBRIGACAO_LEGAL"}, {DateTimeOffset.UtcNow}, {false}, 'PENDENTE', 1, false, 0)");
+            $"INSERT INTO configuracao.tipos_de_documento (id, codigo, nome, categoria, formatos_aceitos, tamanho_maximo_bytes, classificacao_protecao, finalidade_tratamento, hipotese_legal, created_at, is_deleted, protecao_situacao, protecao_ciclo, protecao_manifestacao_desfavoravel, protecao_manifestacoes_no_ciclo) VALUES ({id}, {CodigoUnico()}, {"X"}, {"DOCUMENTO_MILITAR"}, ARRAY['PDF'], 10485760, {"PESSOAL"}, {"Comprovação documental do candidato."}, {"CUMPRIMENTO_OBRIGACAO_LEGAL"}, {DateTimeOffset.UtcNow}, {false}, 'PENDENTE', 1, false, 0)");
 
         await act.Should().NotThrowAsync(
             "a categoria virou código de cadastro: um CHECK preso aos sete tokens do enum recusaria "
@@ -123,7 +123,7 @@ public sealed class TipoDocumentoPersistenceTests
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
 
         Func<Task> act = async () => await ctx.Database.ExecuteSqlAsync(
-            $"INSERT INTO configuracao.tipos_de_documento (id, codigo, nome, categoria, created_at, is_deleted, classificacao_protecao, finalidade_tratamento, hipotese_legal, protecao_situacao, protecao_ciclo, protecao_manifestacao_desfavoravel, protecao_manifestacoes_no_ciclo) VALUES ({Guid.CreateVersion7()}, {CodigoUnico()}, {"X"}, {"renda familiar"}, {DateTimeOffset.UtcNow}, {false}, 'PESSOAL', 'Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.', 'CUMPRIMENTO_OBRIGACAO_LEGAL', 'PENDENTE', 1, false, 0)");
+            $"INSERT INTO configuracao.tipos_de_documento (id, codigo, nome, categoria, formatos_aceitos, tamanho_maximo_bytes, created_at, is_deleted, classificacao_protecao, finalidade_tratamento, hipotese_legal, protecao_situacao, protecao_ciclo, protecao_manifestacao_desfavoravel, protecao_manifestacoes_no_ciclo) VALUES ({Guid.CreateVersion7()}, {CodigoUnico()}, {"X"}, {"renda familiar"}, ARRAY['PDF'], 10485760, {DateTimeOffset.UtcNow}, {false}, 'PESSOAL', 'Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.', 'CUMPRIMENTO_OBRIGACAO_LEGAL', 'PENDENTE', 1, false, 0)");
 
         await act.Should().ThrowAsync<Npgsql.PostgresException>(
             "o domínio fechado saiu, mas a forma continua protegida: sem conversor de enum, "
@@ -142,21 +142,21 @@ public sealed class TipoDocumentoPersistenceTests
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
 
         Func<Task> act = async () => await ctx.Database.ExecuteSqlAsync(
-            $"INSERT INTO configuracao.tipos_de_documento (id, codigo, nome, categoria, classificacao_protecao, finalidade_tratamento, hipotese_legal, created_at, is_deleted, protecao_situacao, protecao_ciclo, protecao_manifestacao_desfavoravel, protecao_manifestacoes_no_ciclo) VALUES ({id}, {CodigoUnico()}, {"X"}, {categoriaLonga}, {"PESSOAL"}, {"Comprovação documental do candidato."}, {"CUMPRIMENTO_OBRIGACAO_LEGAL"}, {DateTimeOffset.UtcNow}, {false}, 'PENDENTE', 1, false, 0)");
+            $"INSERT INTO configuracao.tipos_de_documento (id, codigo, nome, categoria, formatos_aceitos, tamanho_maximo_bytes, classificacao_protecao, finalidade_tratamento, hipotese_legal, created_at, is_deleted, protecao_situacao, protecao_ciclo, protecao_manifestacao_desfavoravel, protecao_manifestacoes_no_ciclo) VALUES ({id}, {CodigoUnico()}, {"X"}, {categoriaLonga}, ARRAY['PDF'], 10485760, {"PESSOAL"}, {"Comprovação documental do candidato."}, {"CUMPRIMENTO_OBRIGACAO_LEGAL"}, {DateTimeOffset.UtcNow}, {false}, 'PENDENTE', 1, false, 0)");
 
         await act.Should().NotThrowAsync();
     }
 
-    [Fact(DisplayName = "CHECK de banco rejeita tamanho_maximo_mb não-positivo via SQL cru")]
+    [Fact(DisplayName = "CHECK de banco rejeita tamanho_maximo_bytes não-positivo via SQL cru")]
     public async Task Check_RejeitaTamanhoMaximoNaoPositivoViaSqlCru()
     {
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
 
         Func<Task> act = async () => await ctx.Database.ExecuteSqlAsync(
-            $"INSERT INTO configuracao.tipos_de_documento (id, codigo, nome, categoria, tamanho_maximo_mb, created_at, is_deleted, classificacao_protecao, finalidade_tratamento, hipotese_legal, protecao_situacao, protecao_ciclo, protecao_manifestacao_desfavoravel, protecao_manifestacoes_no_ciclo) VALUES ({Guid.CreateVersion7()}, {CodigoUnico()}, {"X"}, {"OUTROS"}, {0}, {DateTimeOffset.UtcNow}, {false}, 'PESSOAL', 'Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.', 'CUMPRIMENTO_OBRIGACAO_LEGAL', 'PENDENTE', 1, false, 0)");
+            $"INSERT INTO configuracao.tipos_de_documento (id, codigo, nome, categoria, formatos_aceitos, tamanho_maximo_bytes, created_at, is_deleted, classificacao_protecao, finalidade_tratamento, hipotese_legal, protecao_situacao, protecao_ciclo, protecao_manifestacao_desfavoravel, protecao_manifestacoes_no_ciclo) VALUES ({Guid.CreateVersion7()}, {CodigoUnico()}, {"X"}, {"OUTROS"}, ARRAY['PDF'], {0}, {DateTimeOffset.UtcNow}, {false}, 'PESSOAL', 'Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.', 'CUMPRIMENTO_OBRIGACAO_LEGAL', 'PENDENTE', 1, false, 0)");
 
         await act.Should().ThrowAsync<Npgsql.PostgresException>(
-            "o CHECK tamanho_maximo_mb > 0 impede o INSERT direto");
+            "o CHECK tamanho_maximo_bytes > 0 impede o INSERT direto");
     }
 
     [Fact(DisplayName = "Reader.ListarVivosAsync ordena por código e exclui soft-deleted")]
@@ -215,8 +215,8 @@ public sealed class TipoDocumentoPersistenceTests
         Func<Task> act = async () => await ctx.Database.ExecuteSqlRawAsync(
             """
             INSERT INTO configuracao.tipos_de_documento
-                (id, codigo, nome, categoria, created_at, is_deleted, classificacao_protecao, finalidade_tratamento, hipotese_legal, protecao_situacao, protecao_ciclo, protecao_manifestacao_desfavoravel, protecao_manifestacoes_no_ciclo)
-            VALUES ({0}, '01', 'Certificado', 'ESCOLARIDADE', now(), false, 'PESSOAL', 'Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.', 'CUMPRIMENTO_OBRIGACAO_LEGAL', 'PENDENTE', 1, false, 0)
+                (id, codigo, nome, categoria, formatos_aceitos, tamanho_maximo_bytes, created_at, is_deleted, classificacao_protecao, finalidade_tratamento, hipotese_legal, protecao_situacao, protecao_ciclo, protecao_manifestacao_desfavoravel, protecao_manifestacoes_no_ciclo)
+            VALUES ({0}, '01', 'Certificado', 'ESCOLARIDADE', ARRAY['PDF'], 10485760, now(), false, 'PESSOAL', 'Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.', 'CUMPRIMENTO_OBRIGACAO_LEGAL', 'PENDENTE', 1, false, 0)
             """,
             Guid.CreateVersion7());
         Npgsql.PostgresException pg = (await act.Should().ThrowAsync<Npgsql.PostgresException>()).Which;
@@ -285,7 +285,7 @@ public sealed class TipoDocumentoPersistenceTests
     private static TipoDocumento Novo(
         string codigo,
         string categoria = "SAUDE") =>
-        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, "Laudo médico", null, categoria, "pdf,jpg", 10, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, "Laudo médico", null, categoria, ["PDF", "JPEG"], 10 * 1024 * 1024, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 
     private static string CodigoUnico() => $"DOC_{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}";
 

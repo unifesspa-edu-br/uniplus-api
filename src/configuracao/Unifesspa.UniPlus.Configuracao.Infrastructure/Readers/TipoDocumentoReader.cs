@@ -104,8 +104,6 @@ internal sealed class TipoDocumentoReader : ITipoDocumentoReader
             t.Codigo.Valor,
             t.Nome,
             t.Categoria,
-            t.ClassificacaoProtecao,
-            t.FinalidadeTratamento,
-            t.HipoteseLegal.Codigo(),
-            t.Aprovacao.EstaAprovada);
+            new(t.ClassificacaoProtecao, t.FinalidadeTratamento, t.HipoteseLegal.Codigo(), t.Aprovacao.EstaAprovada),
+            new([.. t.FormatosAceitos.Select(static formato => new FormatoDoTipoView(formato.Codigo(), formato.Rotulo()))], t.TamanhoMaximoBytes));
 }

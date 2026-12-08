@@ -40,6 +40,15 @@ public sealed class RequisitosLidosDoDocumentoTests
         lidos.Declarados.Should().BeNull();
     }
 
+    [Fact]
+    public void Ler_FormatoDesconhecido_RecusaNoItem()
+    {
+        RequisitosLidosDoDocumento lidos = RequisitosLidosDoDocumento.Ler(new RequisitosDoDocumentoDoModeloInput(FormatosPermitidos: ["PDF", CodigoDesconhecido]));
+
+        lidos.Recusas.Should().ContainSingle().Which.Field.Should().Be("requisitos.formatosPermitidos[1]");
+        lidos.Declarados.Should().BeNull();
+    }
+
     [Fact(DisplayName = "Sem requisitos na entrada, nenhuma escolha foi feita e não há recusa")]
     public void Ler_EntradaAusente_AindaNaoEscolhidos()
     {

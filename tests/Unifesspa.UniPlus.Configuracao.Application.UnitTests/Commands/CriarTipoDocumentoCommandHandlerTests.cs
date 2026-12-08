@@ -37,7 +37,7 @@ public sealed class CriarTipoDocumentoCommandHandlerTests
     }
 
     private static CriarTipoDocumentoCommand ComandoValido() =>
-        new("LAUDO_MEDICO", "Laudo médico", "SAUDE", "Documento de saúde", "pdf,jpg", 10,
+        new("LAUDO_MEDICO", "Laudo médico", "SAUDE", "Documento de saúde", ["PDF", "JPEG"], 10 * 1024 * 1024,
             "SENSIVEL", "Comprovação do atendimento especializado.", "TUTELA_DA_SAUDE");
 
     [Fact(DisplayName = "Código livre cria o tipo, persiste e retorna o Id")]

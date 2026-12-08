@@ -31,7 +31,7 @@ internal static class LeituraDosFormatosEBasesLegais
     /// <c>formatoPermitido</c> — objeto SEMPRE presente (o VO é obrigatório em
     /// <see cref="DocumentoExigido"/>), com <c>lista</c> nula ⟺ <c>qualquer</c> verdadeiro.
     /// A validação de forma/coerência (formato reconhecido, sem duplicata, teto por formato
-    /// positivo, QUALQUER exclusivo) é <see cref="Domain.ValueObjects.FormatosPermitidos.Criar"/> —
+    /// positivo, QUALQUER exclusivo) é <see cref="Domain.ValueObjects.FormatosPermitidos.Reidratar"/> —
     /// mesma fronteira de responsabilidade que o restante deste decoder (congelamento dos parâmetros na publicação, UNI-REQ-0019: o congelado
     /// não revalida semântica, só forma).
     /// </summary>
@@ -78,7 +78,7 @@ internal static class LeituraDosFormatosEBasesLegais
 
     private static FormatosPermitidos? CriarFormatosPermitidos(LeitorEnvelope leitor, bool qualquer, List<(string Formato, int? TamanhoMaximoBytesMax)>? entradas, string caminho)
     {
-        Result<FormatosPermitidos> resultado = FormatosPermitidos.Criar(qualquer, entradas);
+        Result<FormatosPermitidos> resultado = FormatosPermitidos.Reidratar(qualquer, entradas);
         return resultado.IsFailure ? leitor.Propagar<FormatosPermitidos>([.. resultado.Errors.Select(erro => erro.NoCaminhoDe("lista"))], caminho) : resultado.Value;
     }
 

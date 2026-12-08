@@ -87,7 +87,7 @@ public sealed class ListarModelosPublicosTests
     }
 
     private static TipoDocumento Tipo(string codigo, string nome) => TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
-        codigo, nome, null, "IDENTIFICACAO", null, null, ClassificacaoDeProtecao.Pessoal,
+        codigo, nome, null, "IDENTIFICACAO", ["PDF"], 10 * 1024 * 1024, ClassificacaoDeProtecao.Pessoal,
         "Comprovação documental.", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 
     private static ModeloDeDocumento Modelo(Guid tipoId, string nome = "Modelo")

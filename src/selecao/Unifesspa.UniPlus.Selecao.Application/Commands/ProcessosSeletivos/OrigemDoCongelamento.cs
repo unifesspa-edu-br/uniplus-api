@@ -203,9 +203,11 @@ internal sealed record BaseDaRetificacao(
 internal sealed record DocumentoDaRetificacao(
     AlteracoesDoDocumento Alteracoes, PeriodosRetificados Periodos, IReadOnlyDictionary<object, int>? PosicoesDaColeta = null)
 {
+    internal ExigenciasNoDocumento? Exigencias { get; init; }
+
     /// <summary>O documento de uma retificação sobre o processo como está agora, antes de o congelamento refazer a coleta.</summary>
-    internal static DocumentoDaRetificacao DoProcesso(AlteracoesDoDocumento alteracoes, PeriodosRetificados periodos, ProcessoSeletivo processo) =>
-        new(alteracoes, periodos, ListasDaColeta.PosicoesNaExportacao(processo.Declaracao()));
+    internal static DocumentoDaRetificacao DoProcesso(AlteracoesDoDocumento alteracoes, PeriodosRetificados periodos, ProcessoSeletivo processo, ExigenciasNoDocumento? exigencias = null) =>
+        new(alteracoes, periodos, ListasDaColeta.PosicoesNaExportacao(processo.Declaracao())) { Exigencias = exigencias };
 }
 
 /// <summary>
@@ -228,11 +230,9 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
 
     public override OrigemNoDocumento OrigemDasCausas(ConfiguracaoDeclarada declaracao)
     {
-        OrigemNoDocumento dosPeriodos = Documento.Periodos.OrigemDasPosicoes(declaracao);
-        if (Documento.PosicoesDaColeta is null)
-        {
-            return dosPeriodos;
-        }
+        OrigemNoDocumento dosPeriodos = OrigemNoDocumento.Reunir(
+            [Documento.Periodos.OrigemDasPosicoes(declaracao), Documento.Exigencias?.OrigemDasPosicoes(declaracao) ?? OrigemNoDocumento.Identidade]);
+        if (Documento.PosicoesDaColeta is null) return dosPeriodos;
 
         OrigemNoDocumento daColeta = OrigemNoDocumento.DasPartes(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), Documento.PosicoesDaColeta);
 

@@ -20,8 +20,20 @@ internal static class TiposDocumentoCenario
         finalidadeTratamento = "Comprovação do atendimento especializado.",
         hipoteseLegal = "TUTELA_DA_SAUDE",
         descricao = "Documento de saúde",
-        formatosAceitos = "pdf,jpg",
-        tamanhoMaximoMb = 10,
+        formatosAceitos = new[] { "PDF", "JPEG" },
+        tamanhoMaximoBytes = 10 * 1024 * 1024,
+    };
+
+    internal static object DadosDoTipo(string codigo, string nome, string categoria) => new
+    {
+        codigo,
+        nome,
+        categoria,
+        formatosAceitos = new[] { "PDF" },
+        tamanhoMaximoBytes = 10 * 1024 * 1024,
+        classificacaoProtecao = "PESSOAL",
+        finalidadeTratamento = "Comprovação documental do candidato.",
+        hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
     };
 
     internal static async Task<Guid> ConferirCriacaoComId(HttpResponseMessage criar)
@@ -41,14 +53,14 @@ internal static class TiposDocumentoCenario
     internal static async Task ConferirCategoriaViva(HttpClient client, string codigoCategoria)
     {
         HttpResponseMessage aceito = await EnviarPostAdmin(
-            client, new { codigo = CodigoUnico(), nome = "Antes da remoção", categoria = codigoCategoria, classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Comprovação documental do candidato.", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" });
+            client, DadosDoTipo(CodigoUnico(), "Antes da remoção", codigoCategoria));
         aceito.StatusCode.Should().Be(HttpStatusCode.Created, "a categoria estava viva");
     }
 
     internal static async Task<Guid> CriarTipoComCategoriaLonga(HttpClient client, string categoriaLonga)
     {
         HttpResponseMessage response = await EnviarPostAdmin(
-            client, new { codigo = CodigoUnico(), nome = "Tipo de categoria longa", categoria = categoriaLonga, classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Comprovação documental do candidato.", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" });
+            client, DadosDoTipo(CodigoUnico(), "Tipo de categoria longa", categoriaLonga));
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         return await response.Content.ReadFromJsonAsync<Guid>();
     }
@@ -58,7 +70,8 @@ internal static class TiposDocumentoCenario
         root.GetProperty("codigo").GetString().Should().Be(codigo);
         root.GetProperty("nome").GetString().Should().Be("Laudo médico");
         root.GetProperty("categoria").GetString().Should().Be("SAUDE");
-        root.GetProperty("tamanhoMaximoMb").GetInt32().Should().Be(10);
+        root.GetProperty("tamanhoMaximoBytes").GetInt32().Should().Be(10 * 1024 * 1024);
+        root.GetProperty("tamanhoMaximoFormatado").GetString().Should().Be("10 MB");
         root.GetProperty("classificacaoProtecao").GetProperty("codigo").GetString().Should().Be("SENSIVEL");
         root.GetProperty("finalidadeTratamento").GetString().Should().Be("Comprovação do atendimento especializado.");
         root.GetProperty("hipoteseLegal").GetProperty("codigo").GetString().Should().Be("TUTELA_DA_SAUDE");

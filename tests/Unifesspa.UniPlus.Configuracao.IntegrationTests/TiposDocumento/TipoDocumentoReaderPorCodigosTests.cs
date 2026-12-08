@@ -109,7 +109,7 @@ public sealed class TipoDocumentoReaderPorCodigosTests(ConfiguracaoDbFixture fix
     }
 
     private static TipoDocumento Tipo(string codigo) =>
-        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, $"Documento {codigo}", null, "OUTROS", "pdf", 10,
+        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, $"Documento {codigo}", null, "OUTROS", ["PDF"], 10 * 1024 * 1024,
             ClassificacaoDeProtecao.Pessoal,
             "Comprovação documental do candidato.",
             HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;

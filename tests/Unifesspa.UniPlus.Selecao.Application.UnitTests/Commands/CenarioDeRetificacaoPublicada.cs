@@ -96,7 +96,7 @@ internal sealed class CenarioDeRetificacaoPublicada
     {
         _handlers.TiposDocumento = Substitute.For<ITipoDocumentoReader>();
         _handlers.TiposDocumento.ListarVivosAsync(Arg.Any<CancellationToken>())
-            .Returns([CadastrosVivos.TipoDocumento("LAUDO_MEDICO") with { ProtecaoAprovada = false }]);
+            .Returns([CadastrosVivos.TipoDocumento("LAUDO_MEDICO") with { Protecao = CadastrosVivos.TipoDocumento("LAUDO_MEDICO").Protecao with { Aprovada = false } }]);
     }
 
     /// <summary>O dado que o gatilho cita voltou a pendente na proteção de dados depois de vinculado.</summary>

@@ -72,7 +72,7 @@ internal static class ApoioDosDocumentosExigidos
             CancellationToken.None);
 
     internal static TipoDocumentoView TipoDocumentoResultado(Guid id) =>
-        new(id, "IDENTIDADE", "Documento de identidade", "PESSOAL", ClassificacaoDeProtecao.Pessoal, "Comprovação documental do candidato.", "CUMPRIMENTO_OBRIGACAO_LEGAL", ProtecaoAprovada: true);
+        new(id, "IDENTIDADE", "Documento de identidade", "PESSOAL", new(ClassificacaoDeProtecao.Pessoal, "Comprovação documental do candidato.", "CUMPRIMENTO_OBRIGACAO_LEGAL", true), new([new("PDF", "Documento PDF")], 10_485_760));
 
     internal static FaseCronograma FaseQualquer() => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(

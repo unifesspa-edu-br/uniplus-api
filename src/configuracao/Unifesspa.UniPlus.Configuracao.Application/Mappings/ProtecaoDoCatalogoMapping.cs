@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Mappings;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ProtecaoDoCatalogo;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
@@ -72,7 +73,7 @@ internal static class ProtecaoDoCatalogoMapping
             CodigoComRotulo<ClassificacaoDeProtecao>.De(tipo.ClassificacaoProtecao), CodigoComRotulo<HipoteseLegalTratamento>.De(tipo.HipoteseLegal), tipo.FinalidadeTratamento,
             tipo.Aprovacao.ToDto(),
             Dado: null,
-            new DetalheDoTipoDeDocumentoDto(tipo.Categoria, tipo.FormatosAceitos, tipo.TamanhoMaximoMb),
+            new DetalheDoTipoDeDocumentoDto(tipo.Categoria, [.. tipo.FormatosAceitos.Select(static formato => formato.Codigo())], tipo.TamanhoMaximoBytes, MensagensDaVerificacaoDoArquivo.TamanhoFormatado(tipo.TamanhoMaximoBytes)),
             [.. atos.Select(static a => a.ToDto())],
             manifestacoes.ToVigentesDto());
     }

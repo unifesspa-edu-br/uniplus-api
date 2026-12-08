@@ -73,7 +73,6 @@ public sealed class CamposDoPedidoNoContratoTests
         ["RegraDeComprovacaoInformada"] = ["forma"],
         ["RegraDeDeliberacaoInput"] = ["integrantes", "modo", "suplentes"],
         ["RegraRecursoFaseInput"] = ["efeitoSuspensivo", "prazoUnidade", "prazoValor", "quemPodeRecorrer"],
-        ["RequisitosDoDocumentoInput"] = ["formatosPermitidos"],
         ["ValidadeDoDocumentoInput"] = ["escolha"],
     };
 
@@ -125,7 +124,7 @@ public sealed class CamposDoPedidoNoContratoTests
         ["RegraDerivacaoInput"] = ["contribui"],
         ["RegraEliminacaoInput"] = ["areaCodigo", "etapaRef", "minimo", "notaMinima"],
         ["RegraRecursoFaseInput"] = ["guardaDaVaga", "prazoSegundaInstanciaUnidade", "prazoSegundaInstanciaValor"],
-        ["RequisitosDoDocumentoInput"] = ["prazoDeEmissao", "tamanhoMaximoBytes", "validade"],
+        ["RequisitosDoDocumentoInput"] = ["formatosPermitidos", "prazoDeEmissao", "tamanhoMaximoBytes", "validade"],
         ["RetificarProcessoSeletivoRequest"] = ["numero"],
         ["ValidadeDoDocumentoInput"] = ["efeitoDoVencimento", "referencia"],
     };

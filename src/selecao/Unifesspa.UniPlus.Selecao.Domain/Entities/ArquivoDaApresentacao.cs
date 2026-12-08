@@ -27,7 +27,6 @@ public sealed class ArquivoDaApresentacao : EntityBase
 {
     /// <summary>O teto do sistema, vigente só quando a exigência não define limite.</summary>
     public const long TetoDoSistemaBytes = 10 * 1024 * 1024;
-    public const long TetoAbsolutoBytes = 20 * 1024 * 1024;
     public Guid? ApresentacaoId { get; private set; }
     public Guid? ApresentacaoDaCorrecaoPendenteId { get; private set; }
     public Guid? ExigenciaId { get; private set; }
@@ -301,7 +300,7 @@ public sealed class ArquivoDaApresentacao : EntityBase
 
     public static DomainError TamanhoExcedidoAte(long limiteBytes) => new(
         DocumentoDaInscricaoErrorCodes.TamanhoExcedido,
-        $"O arquivo excede o tamanho máximo de {MensagensDaVerificacaoDoArquivo.MegabytesDe(limiteBytes)} MB que esta exigência admite.");
+        $"O arquivo excede o tamanho máximo de {MensagensDaVerificacaoDoArquivo.TamanhoFormatado(limiteBytes)} que esta exigência admite.");
 
     private const string PrefixoDasChaves = "selecao/documentos-da-inscricao";
 

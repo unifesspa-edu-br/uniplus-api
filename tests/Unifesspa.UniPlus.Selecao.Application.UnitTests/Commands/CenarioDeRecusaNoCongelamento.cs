@@ -193,7 +193,7 @@ internal sealed class CenarioDeRecusaNoCongelamento
     {
         ITipoDocumentoReader tipos = Substitute.For<ITipoDocumentoReader>();
         tipos.ListarVivosAsync(Arg.Any<CancellationToken>())
-            .Returns([CadastrosVivos.TipoDocumento("LAUDO_MEDICO") with { ProtecaoAprovada = false }]);
+            .Returns([CadastrosVivos.TipoDocumento("LAUDO_MEDICO") with { Protecao = CadastrosVivos.TipoDocumento("LAUDO_MEDICO").Protecao with { Aprovada = false } }]);
 
         return tipos;
     }

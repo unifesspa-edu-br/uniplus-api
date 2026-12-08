@@ -96,5 +96,5 @@ public sealed class ProvaPresencialDoProcessoTests
     private static CopiasDoCongelamento Copias(MunicipiosConferidosNoGeo municipios) => new(
         new Dictionary<string, CopiaDoItemNoCatalogo>(), new HashSet<string>(), new Dictionary<Guid, UnidadeResponsavelSnapshot>(),
         new ProtecaoVigenteDasExigencias(new Dictionary<string, ClassificacaoDeProtecao>(), new Dictionary<Guid, ProtecaoDoDocumento>(),
-            new HashSet<string>(), new HashSet<Guid>()), municipios);
+            new HashSet<string>(), new HashSet<Guid>()), municipios, new Dictionary<Guid, PadraoDeArquivoDoTipo>());
 }

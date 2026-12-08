@@ -239,7 +239,7 @@ public sealed class ExportacaoDoRascunhoTests
     }
 
     private static TipoDocumentoView TipoDeDocumento(string codigo, string nome, ClassificacaoDeProtecao classificacao) =>
-        new(Guid.CreateVersion7(), codigo, nome, "ACADEMICO", classificacao, "Análise da inscrição", "OBRIGACAO_LEGAL", true);
+        new(Guid.CreateVersion7(), codigo, nome, "ACADEMICO", new(classificacao, "Análise da inscrição", "OBRIGACAO_LEGAL", true), new([new("PDF", "PDF")], 10_485_760));
 
     private static void ConferirDescricao(JsonObject exigencia, TipoDocumentoView tipo, string classificacao)
     {
@@ -248,8 +248,8 @@ public sealed class ExportacaoDoRascunhoTests
         exigencia["tipoDocumentoNome"]!.GetValue<string>().Should().Be(tipo.Nome);
         exigencia["tipoDocumentoCategoria"]!.GetValue<string>().Should().Be(tipo.Categoria);
         exigencia["classificacaoProtecao"]!.GetValue<string>().Should().Be(classificacao);
-        exigencia["finalidadeTratamento"]!.GetValue<string>().Should().Be(tipo.FinalidadeTratamento);
-        exigencia["hipoteseLegal"]!.GetValue<string>().Should().Be(tipo.HipoteseLegal);
+        exigencia["finalidadeTratamento"]!.GetValue<string>().Should().Be(tipo.Protecao.Finalidade);
+        exigencia["hipoteseLegal"]!.GetValue<string>().Should().Be(tipo.Protecao.HipoteseLegal);
         exigencia["dadosComprovados"].Should().BeNull();
     }
 }

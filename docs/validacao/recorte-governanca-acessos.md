@@ -440,7 +440,7 @@ CLASSE_NOVA=SENSIVEL                           # diferente da semente nos dois i
 
 api admin GET "/api/configuracao/tipos-documento/$TD_ID"
 api admin PUT "/api/configuracao/admin/tipos-documento/$TD_ID" "$(corpo -c --arg c "$CLASSE_NOVA" '{id, codigo, nome, categoria, descricao,
-  formatosAceitos, tamanhoMaximoMb, classificacaoProtecao: $c, finalidadeTratamento, hipoteseLegal: .hipoteseLegal.codigo}')"
+  formatosAceitos, tamanhoMaximoBytes, classificacaoProtecao: $c, finalidadeTratamento, hipoteseLegal: .hipoteseLegal.codigo}')"
 espera 204 "" "6.5 admin muda a classificação do tipo de documento da semente"
 api admin GET "/api/configuracao/admin/fatos-candidato/$FATO_ID"
 api admin PUT "/api/configuracao/admin/fatos-candidato/$FATO_ID/definicao" "$(corpo -c --arg c "$CLASSE_NOVA" '.fato.definicao | {pontoResolucao: .resolucao.pontoResolucao,

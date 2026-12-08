@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.ModelosFormulario;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -24,13 +26,14 @@ internal sealed record RequisitosLidosDoDocumento(
     PrazoDeEmissaoDoModelo? PrazoDeEmissao,
     ValidadeDoDocumentoDoModelo? Validade,
     IReadOnlyList<FieldError> Recusas,
-    IReadOnlyList<(string Campo, string? Texto)> ReferenciasInformadas)
+    IReadOnlyList<(string Campo, string? Texto)> ReferenciasInformadas,
+    IReadOnlyList<string>? FormatosPermitidos)
 {
     private const string CaminhoDoPrazo = "requisitos.prazoDeEmissao";
     private const string CaminhoDaValidade = "requisitos.validade";
 
     /// <summary>Os requisitos declarados; nulos quando a leitura teve alguma recusa.</summary>
-    public RequisitosDoDocumentoDoModelo? Declarados => Recusas.Count == 0 ? new(PrazoDeEmissao, Validade) : null;
+    public RequisitosDoDocumentoDoModelo? Declarados => Recusas.Count == 0 ? new(PrazoDeEmissao, Validade, FormatosPermitidos) : null;
 
     /// <summary>Lê os requisitos da entrada; a entrada ausente é "ainda não escolhidos".</summary>
     public static RequisitosLidosDoDocumento Ler(RequisitosDoDocumentoDoModeloInput? entrada)
@@ -39,7 +42,20 @@ internal sealed record RequisitosLidosDoDocumento(
         List<(string Campo, string? Texto)> referencias = [];
         PrazoDeEmissaoDoModelo? prazo = LerPrazo(entrada?.PrazoDeEmissao, recusas, referencias);
         ValidadeDoDocumentoDoModelo? validade = LerValidade(entrada?.Validade, recusas, referencias);
-        return new RequisitosLidosDoDocumento(prazo, validade, recusas, referencias);
+        IReadOnlyList<string>? formatos = LerFormatos(entrada?.FormatosPermitidos, recusas);
+        return new RequisitosLidosDoDocumento(prazo, validade, recusas, referencias, formatos);
+    }
+
+    private static IReadOnlyList<string>? LerFormatos(IReadOnlyList<string>? codigos, List<FieldError> recusas)
+    {
+        if (codigos is null)
+        {
+            return null;
+        }
+
+        (IReadOnlyList<FormatoDoTipoDeDocumento> formatos, IReadOnlyList<FieldError> recusasDosFormatos) = FormatosDoTipoDeDocumento.Ler(codigos);
+        recusas.AddRange(recusasDosFormatos.Select(static recusa => recusa.NoCaminhoDe("requisitos.formatosPermitidos")));
+        return [.. formatos.Select(static formato => formato.Codigo())];
     }
 
     private static PrazoDeEmissaoDoModelo? LerPrazo(

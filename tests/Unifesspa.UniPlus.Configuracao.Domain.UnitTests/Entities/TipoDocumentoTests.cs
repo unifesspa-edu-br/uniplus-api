@@ -16,15 +16,63 @@ public sealed class TipoDocumentoTests
     private const string Nome = "Laudo médico";
     private const string Categoria = "SAUDE";
 
+    [Fact]
+    public void Criar_FormatosDesconhecidoERepetido_RecusaCadaPosicao()
+    {
+        DeclaracaoDoTipoDocumento declaracao = new DeclaracaoDoTipoDocumento(Codigo, Nome, null, Categoria, ["PDF", "XPTO", "PDF"], 1024, ClassificacaoDeProtecao.Pessoal, "Comprovação documental.", HipoteseLegalTratamento.CumprimentoObrigacaoLegal);
+        Result<TipoDocumento> resultado = TipoDocumento.Criar(declaracao);
+
+        resultado.Errors.Select(erro => erro.Field).Should().Equal("formatosAceitos[1]", "formatosAceitos[2]");
+    }
+
+    [Fact]
+    public void Criar_FormatosValidos_GuardaEnums()
+    {
+        DeclaracaoDoTipoDocumento declaracao = new DeclaracaoDoTipoDocumento(Codigo, Nome, null, Categoria, ["PDF", "JPEG"], 1024, ClassificacaoDeProtecao.Pessoal, "Comprovação documental.", HipoteseLegalTratamento.CumprimentoObrigacaoLegal);
+        TipoDocumento tipo = TipoDocumento.Criar(declaracao).Value!;
+
+        tipo.FormatosAceitos.Should().Equal(FormatoDoTipoDeDocumento.Pdf, FormatoDoTipoDeDocumento.Jpeg);
+    }
+
     private static Result<TipoDocumento> Criar(
         string codigo = Codigo,
         string nome = Nome,
         string? descricao = null,
         string categoria = Categoria,
-        string? formatosAceitos = "pdf,jpg",
-        int? tamanhoMaximoMb = 10,
-        string? tipoEquivalente = null) =>
-        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, nome, descricao, categoria, formatosAceitos, tamanhoMaximoMb, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
+        IReadOnlyList<string>? formatosAceitos = null,
+        long? tamanhoMaximoBytes = 10 * 1024 * 1024) =>
+        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, nome, descricao, categoria, formatosAceitos ?? ["PDF", "JPEG"], tamanhoMaximoBytes, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
+
+    [Fact]
+    public void Criar_JpegELimiteLegadoGrande_RecusaOTamanho()
+    {
+        const long limiteLegado = 2048L * 1024 * 1024;
+        Result<TipoDocumento> resultado = Criar(formatosAceitos: ["JPEG"], tamanhoMaximoBytes: limiteLegado);
+
+        resultado.Error!.Code.Should().Be(TipoDocumentoErrorCodes.TamanhoMaximoInvalido);
+        resultado.Error.Message.Should().Contain("2048 MB").And.Contain("20 MB");
+        Criar(formatosAceitos: ["JPEG"]).Value!.FormatosAceitos.Should().Equal(FormatoDoTipoDeDocumento.Jpeg);
+    }
+
+    [Fact(DisplayName = "Criação sem formato e tamanho recusa os dois campos juntos")]
+    public void Criar_SemFormatoETamanho_RecusaOsDoisCampos()
+    {
+        Result<TipoDocumento> resultado = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(Codigo, Nome, null, Categoria, null, null, ClassificacaoDeProtecao.Pessoal, "Comprovação documental.", HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
+
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Errors.Select(erro => erro.Field).Should().BeEquivalentTo("formatosAceitos", "tamanhoMaximoBytes");
+    }
+
+    [Theory(DisplayName = "Foto 3x4 aceita JPEG e PNG e recusa PDF")]
+    [InlineData("JPEG,PNG", true)]
+    [InlineData("PDF", false)]
+    public void Criar_Foto3x4_ConfereOsFormatos(string formatos, bool aceito)
+    {
+        ArgumentNullException.ThrowIfNull(formatos);
+        Result<TipoDocumento> resultado = Criar(codigo: "FOTO_3X4", formatosAceitos: formatos.Split(','));
+
+        resultado.IsSuccess.Should().Be(aceito);
+    }
 
     [Fact(DisplayName = "Criar com dados válidos preenche os campos e fica ativo com Guid v7")]
     public void Criar_DadosValidos_Preenche()
@@ -36,19 +84,17 @@ public sealed class TipoDocumentoTests
         tipo.Nome.Should().Be(Nome);
         tipo.Descricao.Should().Be("Laudo emitido por profissional de saúde");
         tipo.Categoria.Should().Be("SAUDE");
-        tipo.FormatosAceitos.Should().Be("pdf,jpg");
-        tipo.TamanhoMaximoMb.Should().Be(10);
+        tipo.FormatosAceitos.Should().Equal(FormatoDoTipoDeDocumento.Pdf, FormatoDoTipoDeDocumento.Jpeg);
+        tipo.TamanhoMaximoBytes.Should().Be(10 * 1024 * 1024);
         tipo.IsDeleted.Should().BeFalse();
     }
 
-    [Fact(DisplayName = "Criar sem campos opcionais (descrição, formatos, tamanho, equivalente) é aceito")]
+    [Fact(DisplayName = "Criar sem descrição é aceito")]
     public void Criar_SemOpcionais_Aceita()
     {
-        TipoDocumento tipo = Criar(descricao: null, formatosAceitos: null, tamanhoMaximoMb: null).Value!;
+        TipoDocumento tipo = Criar(descricao: null).Value!;
 
         tipo.Descricao.Should().BeNull();
-        tipo.FormatosAceitos.Should().BeNull();
-        tipo.TamanhoMaximoMb.Should().BeNull();
     }
 
     [Theory(DisplayName = "Código ausente ou em branco é rejeitado")]
@@ -163,14 +209,13 @@ public sealed class TipoDocumentoTests
         resultado.Error!.Code.Should().Be(TipoDocumentoErrorCodes.CategoriaFormatoInvalido);
     }
 
-    [Theory(DisplayName = "Tamanho máximo zero ou negativo é rejeitado; positivo e nulo são aceitos")]
+    [Theory(DisplayName = "Tamanho máximo zero ou negativo é rejeitado; positivo é aceito")]
     [InlineData(0, false)]
     [InlineData(-5, false)]
     [InlineData(10, true)]
-    [InlineData(null, true)]
-    public void Criar_TamanhoMaximo_ValidaPositividade(int? mb, bool deveAceitar)
+    public void Criar_TamanhoMaximo_ValidaPositividade(int bytes, bool deveAceitar)
     {
-        Result<TipoDocumento> resultado = Criar(tamanhoMaximoMb: mb);
+        Result<TipoDocumento> resultado = Criar(tamanhoMaximoBytes: bytes);
 
         resultado.IsSuccess.Should().Be(deveAceitar);
         if (!deveAceitar)
@@ -190,7 +235,7 @@ public sealed class TipoDocumentoTests
     public void Criar_QuatroCamposInvalidos_AcumulaAsQuatroViolacoesRotuladas()
     {
         Result<TipoDocumento> resultado = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
-            "", "", null, "1", null, 0, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
+            "", "", null, "1", ["PDF"], 0, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Should().HaveCount(4);
@@ -200,7 +245,7 @@ public sealed class TipoDocumentoTests
         resultado.Errors[1].Error.Code.Should().Be(TipoDocumentoErrorCodes.NomeObrigatorio);
         resultado.Errors[2].Field.Should().Be("categoria");
         resultado.Errors[2].Error.Code.Should().Be(TipoDocumentoErrorCodes.CategoriaFormatoInvalido);
-        resultado.Errors[3].Field.Should().Be("tamanhoMaximoMb");
+        resultado.Errors[3].Field.Should().Be("tamanhoMaximoBytes");
         resultado.Errors[3].Error.Code.Should().Be(TipoDocumentoErrorCodes.TamanhoMaximoInvalido);
     }
 
@@ -208,10 +253,18 @@ public sealed class TipoDocumentoTests
     public void Criar_CamposObrigatoriosNulos_NaoLancaEDevolveViolacaoDeDominio()
     {
         Result<TipoDocumento> resultado = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
-            null, null, null, null, null, null, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
+            null, null, null, null, null, null, default, null, default));
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().HaveCount(3);
+        resultado.Errors.Select(erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("codigo", TipoDocumentoErrorCodes.CodigoObrigatorio),
+            ("nome", TipoDocumentoErrorCodes.NomeObrigatorio),
+            ("categoria", TipoDocumentoErrorCodes.CategoriaObrigatoria),
+            ("formatosAceitos", TipoDocumentoErrorCodes.FormatosAceitosObrigatorios),
+            ("tamanhoMaximoBytes", TipoDocumentoErrorCodes.TamanhoMaximoObrigatorio),
+            ("classificacaoProtecao", TipoDocumentoErrorCodes.ProtecaoObrigatoria),
+            ("finalidadeTratamento", TipoDocumentoErrorCodes.ProtecaoObrigatoria),
+            ("hipoteseLegal", TipoDocumentoErrorCodes.ProtecaoObrigatoria));
     }
 
     /// <summary>
@@ -234,7 +287,7 @@ public sealed class TipoDocumentoTests
         Guid idOriginal = tipo.Id;
 
         Result resultado = tipo.Atualizar(new DeclaracaoDoTipoDocumento(
-            "CIN_NOVO", "Carteira de Identidade Nacional", "Documento unificado", "IDENTIFICACAO", "pdf", 5, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
+            "CIN_NOVO", "Carteira de Identidade Nacional", "Documento unificado", "IDENTIFICACAO", ["PDF"], 5 * 1024 * 1024, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
 
         resultado.IsSuccess.Should().BeTrue();
         tipo.Codigo.Valor.Should().Be("CIN_NOVO");
@@ -247,7 +300,7 @@ public sealed class TipoDocumentoTests
 
     private static Result<TipoDocumento> CriarComProtecao(
         CodigoInformado<ClassificacaoDeProtecao> classificacao, string? finalidade, CodigoInformado<HipoteseLegalTratamento> hipotese) =>
-        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(Codigo, Nome, null, Categoria, null, null, classificacao, finalidade, hipotese));
+        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(Codigo, Nome, null, Categoria, ["PDF"], 10 * 1024 * 1024, classificacao, finalidade, hipotese));
 
     [Fact(DisplayName = "Criar sem classificação, finalidade e hipótese legal recusa os três como proteção obrigatória")]
     public void Criar_SemProtecao_RecusaOsTresCampos()

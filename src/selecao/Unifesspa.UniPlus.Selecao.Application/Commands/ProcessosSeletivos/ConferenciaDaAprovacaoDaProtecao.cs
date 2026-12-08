@@ -55,7 +55,7 @@ internal static class ConferenciaDaAprovacaoDaProtecao
         List<Guid> exigidos = [.. processo.DocumentosExigidos.Select(static d => d.TipoDocumentoOrigemId).Distinct()];
         IEnumerable<FieldError> naoEncontrados = exigidos.Where(id => !tiposVivos.ContainsKey(id)).Select(TipoExigidoNaoEncontrado);
         IEnumerable<FieldError> pendentes = exigidos.Where(tiposVivos.ContainsKey).Select(id => tiposVivos[id])
-            .Where(static tipo => !tipo.ProtecaoAprovada)
+            .Where(static tipo => !tipo.Protecao.Aprovada)
             .OrderBy(static tipo => tipo.Codigo, StringComparer.Ordinal)
             .Select(TipoExigidoPendente);
         return [.. naoEncontrados, .. pendentes];

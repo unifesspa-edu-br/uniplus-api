@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.Entities;
 using Domain.Interfaces;
+using Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Domain.ProcessosSeletivos.Retificacao;
 
 using Kernel.Results;
@@ -105,10 +106,10 @@ public static class RetificarProcessoSeletivoCommandHandler
         ServicosDaRetificacao servicos,
         CancellationToken cancellationToken)
     {
+        DeclaracoesDoDocumento declaracoes = DeclaracoesDoDocumentoLidas.De(lido.Documento.Documento);
         DocumentoDaRetificacao doDocumento = DocumentoDaRetificacao.DoProcesso(
             servicos.Comparacao.Comparar(baseDaRetificacao.VersaoVigente, lido.Documento.Documento),
-            PeriodosRetificados.Das(DeclaracoesDoDocumentoLidas.De(lido.Documento.Documento)),
-            processo);
+            PeriodosRetificados.Das(declaracoes), processo, declaracoes.Exigencias);
 
         return servicos.Congelamento.CongelarAsync(
             processo, command.Edital, command.Ato, new RetificacaoPeloDocumento(baseDaRetificacao, doDocumento, lido.CiclosNovos),

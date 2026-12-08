@@ -119,6 +119,8 @@ public sealed class HistoricoDasManifestacoesEndpointTests : ManifestacaoDaProte
             codigo = detalhe.GetProperty("codigo").GetString(),
             nome = $"{Marca()} Laudo médico",
             categoria = "SAUDE",
+            formatosAceitos = new[] { "PDF" },
+            tamanhoMaximoBytes = 10 * 1024 * 1024,
             classificacaoProtecao = "INTERNO",
             finalidadeTratamento = Finalidade,
             hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",

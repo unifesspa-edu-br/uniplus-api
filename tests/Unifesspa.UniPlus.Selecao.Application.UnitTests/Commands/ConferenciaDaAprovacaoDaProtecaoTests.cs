@@ -35,7 +35,7 @@ public sealed class ConferenciaDaAprovacaoDaProtecaoTests
         (ProcessoSeletivo processo, TipoDocumentoView tipo) = await ProcessoComExigenciaAsync(dadosComprovados: ["MODALIDADE"]);
 
         Result resultado = ConferenciaDaAprovacaoDaProtecao.Conferir(
-            processo, Vivos(tipo with { ProtecaoAprovada = false }), [Dado("MODALIDADE", OrigemDado.Calculado, aprovada: false), Dado("SEXO", OrigemDado.Declarado, aprovada: false)]);
+            processo, Vivos(tipo with { Protecao = tipo.Protecao with { Aprovada = false } }), [Dado("MODALIDADE", OrigemDado.Calculado, aprovada: false), Dado("SEXO", OrigemDado.Declarado, aprovada: false)]);
 
         resultado.Errors.Select(static e => (e.Field, e.Origem, e.Error.Code)).Should().Equal(
             (null, "LAUDO_MEDICO", "ProcessoSeletivo.TipoDocumentoComProtecaoPendente"),
@@ -48,7 +48,7 @@ public sealed class ConferenciaDaAprovacaoDaProtecaoTests
         (ProcessoSeletivo processo, TipoDocumentoView tipo) = await ProcessoComExigenciaAsync(dadosComprovados: ["MODALIDADE"]);
         DadoCandidatoView dado = Dado("MODALIDADE", OrigemDado.Calculado, aprovada: false) with { Nome = "Modalidade de concorrência" };
 
-        Result resultado = ConferenciaDaAprovacaoDaProtecao.Conferir(processo, Vivos(tipo with { ProtecaoAprovada = false }), [dado]);
+        Result resultado = ConferenciaDaAprovacaoDaProtecao.Conferir(processo, Vivos(tipo with { Protecao = tipo.Protecao with { Aprovada = false } }), [dado]);
 
         resultado.Errors.Select(static e => e.Error.Message).Should().Equal(
             "O tipo de documento 'Laudo médico', exigido pelo processo, aguarda a aprovação do Representante do controlador, "
@@ -100,7 +100,7 @@ public sealed class ConferenciaDaAprovacaoDaProtecaoTests
         (ProcessoSeletivo comDadoPendente, TipoDocumentoView tipoComDado) = await ProcessoComExigenciaAsync(dadosComprovados: ["MODALIDADE"]);
         (ProcessoSeletivo aprovado, TipoDocumentoView tipoAprovado) = await ProcessoComExigenciaAsync(dadosComprovados: ["MODALIDADE"]);
 
-        MarcadasDe(pendente, Vivos(tipoPendente with { ProtecaoAprovada = false }), []).Should().Equal(pendente.DocumentosExigidos.Single().Id);
+        MarcadasDe(pendente, Vivos(tipoPendente with { Protecao = tipoPendente.Protecao with { Aprovada = false } }), []).Should().Equal(pendente.DocumentosExigidos.Single().Id);
         MarcadasDe(excluido, new Dictionary<Guid, TipoDocumentoView>(), []).Should().Equal(excluido.DocumentosExigidos.Single().Id);
         MarcadasDe(comDadoPendente, Vivos(tipoComDado), [Dado("MODALIDADE", OrigemDado.Calculado, aprovada: false)]).Should().Equal(comDadoPendente.DocumentosExigidos.Single().Id);
         MarcadasDe(aprovado, Vivos(tipoAprovado), [Dado("MODALIDADE", OrigemDado.Calculado, aprovada: true)]).Should().BeEmpty();
@@ -127,13 +127,13 @@ public sealed class ConferenciaDaAprovacaoDaProtecaoTests
         TipoDocumentoView atestado = TipoAprovado("A_ATESTADO", "Atestado de matrícula");
         await DefinirExigenciasDosTiposAsync(processo, fase, [laudo, atestado]);
 
-        Result resultado = ConferenciaDaAprovacaoDaProtecao.Conferir(processo, Vivos(laudo with { ProtecaoAprovada = false }, atestado with { ProtecaoAprovada = false }), []);
+        Result resultado = ConferenciaDaAprovacaoDaProtecao.Conferir(processo, Vivos(laudo with { Protecao = laudo.Protecao with { Aprovada = false } }, atestado with { Protecao = atestado.Protecao with { Aprovada = false } }), []);
 
         resultado.Errors.Select(static e => e.Origem).Should().Equal("A_ATESTADO", "Z_LAUDO");
     }
 
     private static TipoDocumentoView TipoAprovado(string codigo, string nome) =>
-        new(Guid.CreateVersion7(), codigo, nome, "SAUDE", ClassificacaoDeProtecao.Sensivel, "Comprovação do atendimento especializado.", "TUTELA_DA_SAUDE", ProtecaoAprovada: true);
+        new(Guid.CreateVersion7(), codigo, nome, "SAUDE", new(ClassificacaoDeProtecao.Sensivel, "Comprovação do atendimento especializado.", "TUTELA_DA_SAUDE", true), new([new("PDF", "PDF")], 10_485_760));
 
     private static async Task DefinirExigenciasDosTiposAsync(ProcessoSeletivo processo, FaseCronograma fase, TipoDocumentoView[] tipos)
     {
@@ -162,7 +162,7 @@ public sealed class ConferenciaDaAprovacaoDaProtecaoTests
     private static async Task<(ProcessoSeletivo Processo, TipoDocumentoView Tipo)> ProcessoComExigenciaAsync(string[] dadosComprovados)
     {
         (ProcessoSeletivo processo, FaseCronograma fase) = ProcessoComUmaFase();
-        TipoDocumentoView tipo = new(Guid.CreateVersion7(), "LAUDO_MEDICO", "Laudo médico", "SAUDE", ClassificacaoDeProtecao.Sensivel, "Comprovação do atendimento especializado.", "TUTELA_DA_SAUDE", ProtecaoAprovada: true);
+        TipoDocumentoView tipo = new(Guid.CreateVersion7(), "LAUDO_MEDICO", "Laudo médico", "SAUDE", new(ClassificacaoDeProtecao.Sensivel, "Comprovação do atendimento especializado.", "TUTELA_DA_SAUDE", true), new([new("PDF", "PDF")], 10_485_760));
         await DefinirExigenciaDoTipoAsync(processo, fase, tipo, dadosComprovados);
 
         return (processo, tipo);

@@ -114,10 +114,10 @@ public sealed record IndeferimentoDoDocumentoInput([property: ObrigatorioNoContr
 /// </summary>
 /// <param name="FormatosPermitidos">
 /// Valor JSON polimórfico: a string <c>"QUALQUER"</c> ou um array de itens, cada um um texto ou um objeto
-/// <c>{formato, tamanhoMaximoBytesMax}</c>. Ausente (propriedade ausente ou <c>null</c>) é recusado com
-/// <c>FormatosPermitidos.Obrigatorio</c>; presente em forma inválida, com <c>FormatosPermitidos.FormaInvalida</c>.
+/// <c>{formato, tamanhoMaximoBytesMax}</c>. Ausente ou nulo, herda os formatos do tipo de documento.
+/// Em forma inválida, é recusado com <c>FormatosPermitidos.FormaInvalida</c>.
 /// </param>
-/// <param name="TamanhoMaximoBytes">Tamanho máximo do arquivo, em bytes, quando presente.</param>
+/// <param name="TamanhoMaximoBytes">Tamanho máximo do arquivo, em bytes, até 20 MB, quando presente.</param>
 /// <param name="PrazoDeEmissao">
 /// Prazo de emissão do documento; omitido, a escolha é apagada e a publicação a recusa como pendente.
 /// </param>
@@ -125,12 +125,16 @@ public sealed record IndeferimentoDoDocumentoInput([property: ObrigatorioNoContr
 /// Validade do documento; omitida, a escolha é apagada e a publicação a recusa como pendente.
 /// </param>
 public sealed record RequisitosDoDocumentoInput(
-    [property: ObrigatorioNoContrato]
-    [property: Description("Obrigatório; ausente ou nulo é recusado (422). Código do formato permitido; devolva só o código de cada formato lido no GET. Informe QUALQUER ou uma lista de códigos ou objetos com formato e tamanhoMaximoBytesMax.")]
-    JsonElement? FormatosPermitidos,
+    [property: Description("Ausente ou nulo, herda os formatos do tipo. Informe QUALQUER ou uma lista de códigos ou objetos com formato e tamanhoMaximoBytesMax de até 20 MB.")]
+    JsonElement? FormatosPermitidos = null,
+    [property: Description("Tamanho máximo em bytes, de 1 byte até 20 MB; ausente ou nulo, herda o tamanho do tipo.")]
     int? TamanhoMaximoBytes = null,
     PrazoDeEmissaoInput? PrazoDeEmissao = null,
-    ValidadeDoDocumentoInput? Validade = null)
+    ValidadeDoDocumentoInput? Validade = null,
+    [property: Description("Para continuar herdando os formatos do tipo, envie true ou omita formatosPermitidos.")]
+    bool FormatosHerdados = false,
+    [property: Description("Para continuar herdando o tamanho do tipo, envie true ou omita tamanhoMaximoBytes.")]
+    bool TamanhoHerdado = false)
 {
     /// <summary>O caminho do tamanho máximo no pedido.</summary>
     public const string CaminhoDoTamanhoMaximo = "requisitos.tamanhoMaximoBytes";

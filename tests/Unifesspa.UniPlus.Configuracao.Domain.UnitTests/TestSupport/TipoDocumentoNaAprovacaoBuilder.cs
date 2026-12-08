@@ -31,7 +31,7 @@ internal sealed class TipoDocumentoNaAprovacaoBuilder
     public TipoDocumento Build()
     {
         TipoDocumento tipo = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
-            "LAUDO_MEDICO_COMPLEMENTAR", "Laudo médico complementar", null, "SAUDE", null, null,
+            "LAUDO_MEDICO_COMPLEMENTAR", "Laudo médico complementar", null, "SAUDE", ["PDF"], 10 * 1024 * 1024,
             ClassificacaoDeProtecao.Pessoal, Finalidade, HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
         if (_situacao != SituacaoDaAprovacao.Pendente)
         {
@@ -45,13 +45,13 @@ internal sealed class TipoDocumentoNaAprovacaoBuilder
     /// <summary>Edita o tipo mudando só o nome: não mexe na proteção.</summary>
     public static void EditarONome(TipoDocumento tipo) =>
         tipo.Atualizar(new DeclaracaoDoTipoDocumento(
-            "LAUDO_MEDICO_COMPLEMENTAR", "Laudo médico", null, "SAUDE", null, null,
+            "LAUDO_MEDICO_COMPLEMENTAR", "Laudo médico", null, "SAUDE", ["PDF"], 10 * 1024 * 1024,
             tipo.ClassificacaoProtecao, Finalidade, tipo.HipoteseLegal));
 
     /// <summary>Edita o tipo mudando a classificação para sensível, com a hipótese do art. 11.</summary>
     public static void EditarAProtecao(TipoDocumento tipo) =>
         tipo.Atualizar(new DeclaracaoDoTipoDocumento(
-            "LAUDO_MEDICO_COMPLEMENTAR", "Laudo médico complementar", null, "SAUDE", null, null,
+            "LAUDO_MEDICO_COMPLEMENTAR", "Laudo médico complementar", null, "SAUDE", ["PDF"], 10 * 1024 * 1024,
             ClassificacaoDeProtecao.Sensivel, Finalidade, HipoteseLegalTratamento.TutelaDaSaude));
 
     private TipoDocumentoNaAprovacaoBuilder Em(SituacaoDaAprovacao situacao)

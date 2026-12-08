@@ -34,7 +34,7 @@ public sealed class RetificacaoComConjuntoBasicoAntigoTests
         ConjuntoBasicoReconferido conferido = ReconferenciaDoConjuntoBasico.Reconferir(
             processo, ContextoDoCatalogo.De(processo, CatalogoDoConjuntoBasico.Dados), null);
         processo.RecopiarAoCongelar(new(new Dictionary<string, CopiaDoItemNoCatalogo>(), new HashSet<string>(),
-            new Dictionary<Guid, UnidadeResponsavelSnapshot>(), protecao, MunicipiosConferidosNoGeo.Nenhum, conferido.Conjunto))
+            new Dictionary<Guid, UnidadeResponsavelSnapshot>(), protecao, MunicipiosConferidosNoGeo.Nenhum, new Dictionary<Guid, PadraoDeArquivoDoTipo>(), conferido.Conjunto))
             .IsSuccess.Should().BeTrue();
     }
 
@@ -51,6 +51,11 @@ public sealed class RetificacaoComConjuntoBasicoAntigoTests
 
         Recopiar(processo);
 
+        ConferirOrigemDasCausas(processo, origem, noDocumento);
+    }
+
+    private static void ConferirOrigemDasCausas(ProcessoSeletivo processo, RetificacaoPeloDocumento origem, int noDocumento)
+    {
         ConfiguracaoDeclarada declaracao = processo.Declaracao();
         int depois = PosicaoNoFormulario(processo, "BAIXA_RENDA");
         int acrescentado = PosicaoNoFormulario(processo, "SEXO_CIVIL");

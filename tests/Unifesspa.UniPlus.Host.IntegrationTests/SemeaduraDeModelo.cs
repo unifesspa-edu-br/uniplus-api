@@ -38,7 +38,7 @@ internal static class SemeaduraDeModelo
     }
 
     private static TipoDocumento NovoTipo() => TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
-        $"DOC_{Guid.NewGuid():N}"[..16].ToUpperInvariant(), "Tipo de teste", null, "OUTROS", "pdf", 10, null,
+        $"DOC_{Guid.NewGuid():N}"[..16].ToUpperInvariant(), "Tipo de teste", null, "OUTROS", ["PDF"], 10,
         ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental.",
         HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 

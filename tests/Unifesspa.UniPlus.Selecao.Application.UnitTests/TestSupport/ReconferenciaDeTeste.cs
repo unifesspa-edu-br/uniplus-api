@@ -17,13 +17,13 @@ internal static class ReconferenciaDeTeste
         ProcessoSeletivo processo, IReadOnlyList<DadoCandidatoView> catalogo, IReadOnlySet<string>? dadosJaColetados)
     {
         Result<CopiasConferidas> copias = ReconferenciaDasCopiasDoItem.Conferir(processo, catalogo, dadosJaColetados);
-        return copias.IsFailure
-            ? Result.ValidationFailure(copias.Errors)
-            : processo.RecopiarAoCongelar(new CopiasDoCongelamento(
+        if (copias.IsFailure) return Result.ValidationFailure(copias.Errors);
+        Result recopia = processo.RecopiarAoCongelar(new CopiasDoCongelamento(
                 copias.Value!.Copias,
                 copias.Value.DadosJaColetados,
                 new Dictionary<Guid, UnidadeResponsavelSnapshot>(),
                 new ProtecaoVigenteDasExigencias(
-                    new Dictionary<string, ClassificacaoDeProtecao>(), new Dictionary<Guid, ProtecaoDoDocumento>(), new HashSet<string>(), new HashSet<Guid>()), MunicipiosConferidosNoGeo.Nenhum));
+                    new Dictionary<string, ClassificacaoDeProtecao>(), new Dictionary<Guid, ProtecaoDoDocumento>(), new HashSet<string>(), new HashSet<Guid>()), MunicipiosConferidosNoGeo.Nenhum, new Dictionary<Guid, PadraoDeArquivoDoTipo>()));
+        return recopia.IsFailure ? Result.ValidationFailure(recopia.Errors) : Result.Success();
     }
 }

@@ -92,7 +92,7 @@ public sealed class ComposicaoDosGruposEndpointTests(CascadingFixture fixture)
 
     private static TipoDocumento CriarTipoDeDocumento() => TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
         $"COMPROVANTE_{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}", "Comprovante", Descricao: null, Categoria: "IDENTIFICACAO",
-        FormatosAceitos: null, TamanhoMaximoMb: null, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal,
+        FormatosAceitos: ["PDF"], TamanhoMaximoBytes: 10 * 1024 * 1024, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal,
         FinalidadeTratamento: "Comprovação documental.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 
     private static void ConfigurarGrupo(ProcessoSeletivo processo)

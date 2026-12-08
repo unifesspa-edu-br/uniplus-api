@@ -83,7 +83,7 @@ public sealed class MunicipiosDaProvaPresencialTests
             ["1502152"] = ResultadoDoMunicipioNoGeo.Conferido("Canaã dos Carajás"),
         });
         ProtecaoVigenteDasExigencias protecao = new(new Dictionary<string, ClassificacaoDeProtecao>(), new Dictionary<Guid, ProtecaoDoDocumento>(), new HashSet<string>(), new HashSet<Guid>());
-        processo.RecopiarAoCongelar(new CopiasDoCongelamento(new Dictionary<string, CopiaDoItemNoCatalogo>(), new HashSet<string>(), new Dictionary<Guid, UnidadeResponsavelSnapshot>(), protecao, municipios)).IsSuccess.Should().BeTrue();
+        processo.RecopiarAoCongelar(new CopiasDoCongelamento(new Dictionary<string, CopiaDoItemNoCatalogo>(), new HashSet<string>(), new Dictionary<Guid, UnidadeResponsavelSnapshot>(), protecao, municipios, new Dictionary<Guid, PadraoDeArquivoDoTipo>())).IsSuccess.Should().BeTrue();
     }
 
     private static void ColetarCidade(ProcessoSeletivo processo) =>
