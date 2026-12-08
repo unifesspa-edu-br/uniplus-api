@@ -49,27 +49,12 @@ desse achado — issue #1027).
   `ICommandBus`/`IQueryBus` (ADR-0003), que é o padrão deste projeto. A decisão desta
   ADR se apoia em evidência empírica reproduzida neste codebase, não em confirmação
   oficial do framework.
-- **Achado que restringe o escopo da decisão:** `IdempotencyFilter<TDbContext>`
-  (`Infrastructure.Core/Idempotency/IdempotencyFilter.cs`) não verifica
-  `ResourceExecutedContext.Exception`/`ExceptionHandled` — quando o `next()` do
-  resource filter retorna com uma exceção pendente (não lançada sincronamente, apenas
-  registrada no context pelo `ResourceInvoker` do ASP.NET Core MVC), o filtro segue o
-  caminho de sucesso: lê `httpContext.Response.StatusCode` (ainda no valor default,
-  já que nenhum `IActionResult` foi produzido), não bate em nenhuma das condições de
-  "não cachear" (`>= 500`, precondição, `Canceled`), e chama `_store.CompleteAsync`
-  cacheando uma entrada **200 com corpo vazio** sob a Idempotency-Key — só depois disso
-  o `ResourceInvoker` relança a exceção, que aí sim chega ao `GlobalExceptionMiddleware`.
-  Um replay subsequente da mesma chave devolveria a entrada cacheada incorreta em vez
-  de refletir o 409 que o cliente originalmente recebeu (ou de reexecutar). Isso é
-  debito PRÉ-EXISTENTE do `IdempotencyFilter`, não introduzido por esta ADR — mas
-  significa que "propagar sem capturar" só é seguro para endpoints **sem**
-  `[RequiresIdempotencyKey]`, até que esse gap seja corrigido (rastreado em issue
-  separada).
+- O filtro de idempotência verifica exceções não tratadas, desfaz a operação e tenta liberar a reserva antes da propagação, salvo na espera esgotada pela trava, à qual responde `503`.
 
 ## Opções consideradas
 
 - **A. Formalizar `try/catch + ChangeTracker.Clear()` como padrão obrigatório em todo handler.** Repetitivo, sujeito a esquecimento (é exatamente o que já aconteceu).
-- **B. Deixar `DbUpdateConcurrencyException` propagar sem catch local; mapear centralmente uma única vez no `GlobalExceptionMiddleware` → 409.** Elimina a repetição e a necessidade de `ChangeTracker.Clear()`, mas só é seguro no caminho síncrono HTTP request/reply, e é inseguro para endpoints idempotency-protected enquanto o `IdempotencyFilter` não checar `ResourceExecutedContext.Exception`.
+- **B. Deixar `DbUpdateConcurrencyException` propagar sem catch local; mapear centralmente uma única vez no `GlobalExceptionMiddleware` → 409.** Elimina a repetição e a necessidade de `ChangeTracker.Clear()`, e depende do tratamento central no caminho síncrono HTTP request/reply.
 - **C. Híbrido — a escolha desta ADR.** Ver "Resultado da decisão".
 
 ## Resultado da decisão
@@ -77,7 +62,7 @@ desse achado — issue #1027).
 **Escolhida:** "C — híbrido, condicionado a `[RequiresIdempotencyKey]`":
 
 - **Endpoint SEM `[RequiresIdempotencyKey]`** (ex.: `DELETE`, naturalmente idempotente por semântica HTTP, como os dois handlers `Remover` migrados nesta ADR): o handler **não captura** `DbUpdateConcurrencyException` — deixa propagar. O `GlobalExceptionMiddleware` (`Infrastructure.Core/Middleware/GlobalExceptionMiddleware.cs`) mapeia centralmente para `409 Conflict`, `code=uniplus.concorrencia.conflito`, um único branch para todo o monólito modular.
-- **Endpoint COM `[RequiresIdempotencyKey]`**: o handler **continua capturando** `DbUpdateConcurrencyException` localmente e chamando `unitOfWork.DescartarAlteracoesNaoSalvas()` (`ChangeTracker.Clear()`) antes de devolver `Result.Failure` — o padrão do PR #1019, mantido explicitamente enquanto o gap do `IdempotencyFilter` não for corrigido.
+- **Endpoint COM `[RequiresIdempotencyKey]`**: o handler **continua capturando** `DbUpdateConcurrencyException` localmente e chamando `unitOfWork.DescartarAlteracoesNaoSalvas()` (`ChangeTracker.Clear()`) antes de devolver `Result.Failure` para que a gravação automática seguinte do Wolverine não repita a falha e a recusa 409 possa ser devolvida.
 - **Escopo restrito ao caminho síncrono HTTP request/reply.** Um handler Wolverine invocado por consumidor durável/background (sem `HttpContext`, fora do `GlobalExceptionMiddleware`) segue as políticas de retry/dead-letter do próprio Wolverine quando lança — comportamento correto para esse contexto, não coberto por esta ADR.
 - **Investigado por emenda (issue #1032):** a exclusion constraint `DEFERRABLE INITIALLY DEFERRED` de `MarcarVigenteCalendarioDiasUteisCommandHandler` (`ex_calendarios_de_dias_uteis_vigente_unico`) — ver "Emenda (issue #1032)" abaixo. Conclusão: nenhuma mudança de código foi necessária para esse handler no shape atual.
 
@@ -107,9 +92,6 @@ Handlers migrados nesta ADR: `RemoverTermoConsentimentoCommandHandler` e
 - Dois padrões coexistem no mesmo módulo (propagar vs. catch local), diferenciados por
   `[RequiresIdempotencyKey]` — exige que quem escreve um novo handler saiba qual dos
   dois se aplica; documentado no `CLAUDE.md`.
-- O gap do `IdempotencyFilter` (não checar `ResourceExecutedContext.Exception`) é mais
-  amplo que esta ADR — afeta qualquer exceção não capturada em qualquer endpoint
-  idempotency-protected do monólito, não só concorrência. Rastreado em issue separada.
 
 ### Neutras
 
@@ -146,13 +128,11 @@ código — ver nota nos arquivos de teste):
 ### B — propagar sempre, sem condicionar a idempotência
 
 - Bom, porque é o mais simples de enunciar.
-- Ruim, porque corrompe o cache de idempotência (200 vazio) para qualquer endpoint
-  `[RequiresIdempotencyKey]` até o `IdempotencyFilter` ser corrigido — regressão real,
-  não hipotética.
+- A propagação é tratada pelo filtro de idempotência e pelo middleware de exceções.
 
 ### C — híbrido condicionado a idempotência (escolhida)
 
-- Bom, porque não introduz a regressão de B nem mantém 100% do débito de A.
+- Bom, porque mantém a recusa específica dos handlers com chave e simplifica os demais.
 - Ruim, porque exige que quem escreve o handler saiba qual padrão usar — mitigado por
   documentação no `CLAUDE.md`.
 
@@ -203,6 +183,10 @@ o `ChangeTracker`.
 
 - [ADR-0004](0004-outbox-transacional-via-wolverine.md) — outbox transacional via Wolverine, `AutoApplyTransactions`.
 - [ADR-0024](0024-mapeamento-domain-error-http.md) — mapeamento `DomainError` → HTTP, mesmo espírito de centralização aplicado aqui a uma exceção de infraestrutura.
-- [ADR-0027](0027-idempotency-key-store-postgresql.md) — Idempotency-Key; o gap do `IdempotencyFilter` descrito nesta ADR é um risco para a garantia de cache verbatim de 4xx que a ADR-0027 estabelece.
+- [ADR-0027](0027-idempotency-key-store-postgresql.md) — reserva e resposta de idempotência.
 - **Emenda à ADR-0046** (validação sem exceção): a ADR-0046 cita `DbUpdateException` como exemplo de falha inesperada → 500. Esta ADR refina isso: `DbUpdateConcurrencyException` (subtipo específico, ligado ao token de concorrência otimista xmin) é tratado como conflito esperado → 409 quando propagado por um handler sem `[RequiresIdempotencyKey]`. Não é contradição — é uma decisão posterior e mais específica sobre um subtipo que a ADR-0046 não distinguia.
 - Wolverine — documentação consultada e resultado da pesquisa: [Transactional Middleware](https://wolverinefx.io/guide/durability/efcore/transactional-middleware.html) (não cobre o cenário), [Error Handling](https://wolverinefx.net/guide/handlers/error-handling.html) (cobre retry/DLQ pós-falha, não interceptação pré-outbox), `JasperFx/wolverine#1735` (assunto relacionado mas distinto — `ExecuteUpdate`/`ExecuteDelete` bypassando o outbox).
+
+## Emenda (2026-12-08) — exceções e chave de idempotência
+
+O filtro examina a exceção não tratada, desfaz a operação e tenta liberar a reserva antes de propagá-la; a exceção de espera esgotada pela trava é a ressalva: o filtro responde `503` (ADR-0027). Mantém-se a regra para os handlers com chave: ao capturar o conflito e retornar uma recusa, descartam as alterações rastreadas para que a gravação automática do Wolverine não repita a falha e impeça a resposta `409`.
