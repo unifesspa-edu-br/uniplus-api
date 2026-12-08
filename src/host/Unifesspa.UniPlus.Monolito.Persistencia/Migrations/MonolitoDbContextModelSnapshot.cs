@@ -4415,7 +4415,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         new
                         {
                             Id = new Guid("fa700000-0000-7000-8000-000000000025"),
-                            Ativo = true,
+                            Ativo = false,
                             Binding = "CAMPO_FORMULARIO:SOB_GUARDA_MEMBRO_FAMILIA",
                             Cardinalidade = "VALOR_UNICO",
                             ClassificacaoProtecao = "PESSOAL",
@@ -5912,22 +5912,22 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         },
                         new
                         {
-                            Id = new Guid("fa70d000-0000-7000-8000-000000000015"),
-                            Ativo = true,
-                            Codigo = "FILHO_OU_ENTEADO",
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
-                            Descricao = "Filho(a) ou enteado(a)",
-                            Ordem = 2
-                        },
-                        new
-                        {
                             Id = new Guid("fa70d000-0000-7000-8000-000000000016"),
                             Ativo = true,
                             Codigo = "PAI_OU_MAE",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Descricao = "Pai ou mãe",
+                            Ordem = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000147"),
+                            Ativo = true,
+                            Codigo = "FILHO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
+                            Descricao = "Filho(a)",
                             Ordem = 3
                         },
                         new
@@ -5942,33 +5942,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         },
                         new
                         {
-                            Id = new Guid("fa70d000-0000-7000-8000-000000000018"),
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000148"),
                             Ativo = true,
-                            Codigo = "IRMAO",
+                            Codigo = "ENTEADO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
-                            Descricao = "Irmão ou irmã",
-                            Ordem = 5
-                        },
-                        new
-                        {
-                            Id = new Guid("fa70d000-0000-7000-8000-000000000019"),
-                            Ativo = true,
-                            Codigo = "AVO",
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
-                            Descricao = "Avô ou avó",
-                            Ordem = 6
-                        },
-                        new
-                        {
-                            Id = new Guid("fa70d000-0000-7000-8000-000000000020"),
-                            Ativo = true,
-                            Codigo = "NETO",
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
-                            Descricao = "Neto(a)",
-                            Ordem = 7
+                            Descricao = "Enteado(a)",
+                            Ordem = 5,
+                            Orientacao = "Filho ou filha do cônjuge ou companheiro(a) da pessoa candidata."
                         },
                         new
                         {
@@ -5978,7 +5959,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Descricao = "Sogro ou sogra",
-                            Ordem = 8
+                            Ordem = 6
                         },
                         new
                         {
@@ -5988,7 +5969,87 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Descricao = "Genro ou nora",
+                            Ordem = 7
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000018"),
+                            Ativo = true,
+                            Codigo = "IRMAO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
+                            Descricao = "Irmão ou irmã",
+                            Ordem = 8
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000019"),
+                            Ativo = true,
+                            Codigo = "AVO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
+                            Descricao = "Avô ou avó",
                             Ordem = 9
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000020"),
+                            Ativo = true,
+                            Codigo = "NETO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
+                            Descricao = "Neto(a)",
+                            Ordem = 10
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000157"),
+                            Ativo = true,
+                            Codigo = "CUNHADO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
+                            Descricao = "Cunhado(a)",
+                            Ordem = 11
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000152"),
+                            Ativo = true,
+                            Codigo = "BISNETO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
+                            Descricao = "Bisneto(a)",
+                            Ordem = 12
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000154"),
+                            Ativo = true,
+                            Codigo = "TIO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
+                            Descricao = "Tio(a)",
+                            Ordem = 13
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000155"),
+                            Ativo = true,
+                            Codigo = "SOBRINHO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
+                            Descricao = "Sobrinho(a)",
+                            Ordem = 14
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000156"),
+                            Ativo = true,
+                            Codigo = "PRIMO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
+                            Descricao = "Primo(a)",
+                            Ordem = 15
                         },
                         new
                         {
@@ -5998,7 +6059,51 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Descricao = "Outro parente",
-                            Ordem = 10
+                            Ordem = 16
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000149"),
+                            Ativo = true,
+                            Codigo = "MENOR_SOB_GUARDA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
+                            Descricao = "Menor sob guarda",
+                            Ordem = 17,
+                            Orientacao = "Pessoa com menos de 18 anos que está sob a sua guarda ou a de alguém da família, por decisão judicial."
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000150"),
+                            Ativo = true,
+                            Codigo = "MENOR_SOB_TUTELA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
+                            Descricao = "Menor sob tutela",
+                            Ordem = 18,
+                            Orientacao = "Pessoa com menos de 18 anos sob a tutela da pessoa candidata ou de alguém da família, por decisão judicial."
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000153"),
+                            Ativo = true,
+                            Codigo = "PESSOA_SOB_CURATELA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
+                            Descricao = "Pessoa sob curatela",
+                            Ordem = 19,
+                            Orientacao = "Pessoa maior de idade sob a curatela da pessoa candidata ou de alguém da família, por decisão judicial."
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000151"),
+                            Ativo = true,
+                            Codigo = "RESPONSAVEL_LEGAL",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
+                            Descricao = "Responsável legal (guardião(ã), tutor(a) ou curador(a))",
+                            Ordem = 20,
+                            Orientacao = "Pessoa que tem a guarda, a tutela ou a curatela da pessoa candidata, por decisão judicial."
                         },
                         new
                         {
@@ -6007,9 +6112,19 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "NAO_PARENTE",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
-                            Descricao = "Sem parentesco",
-                            Ordem = 11,
-                            Orientacao = "Pessoa sem parentesco com o candidato que integra o grupo familiar."
+                            Descricao = "Sem parentesco (agregado ou convivente)",
+                            Ordem = 21,
+                            Orientacao = "Pessoa sem parentesco com a pessoa candidata que integra o grupo familiar, como agregado ou convivente."
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000015"),
+                            Ativo = false,
+                            Codigo = "FILHO_OU_ENTEADO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
+                            Descricao = "Filho(a) ou enteado(a)",
+                            Ordem = 22
                         },
                         new
                         {

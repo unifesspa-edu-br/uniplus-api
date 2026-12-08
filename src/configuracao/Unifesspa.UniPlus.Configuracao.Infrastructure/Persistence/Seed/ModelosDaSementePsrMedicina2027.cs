@@ -271,11 +271,11 @@ internal static class ModelosDaSementePsrMedicina2027
             new OcorrenciasDoGrupo(Minimo: 1, Maximo: null, IncluiCandidato: true),
             new ExibicaoEObrigatoriedade(null, Obrigatoriedade.Sempre),
             [
-                Campo(CandidatoComoMembro.DadoParentesco, 1, null, "Vínculo com você", TipoDeCampo.EscolhaUnica, null),
-                Campo("CATEGORIA_RENDA_MEMBRO_FAMILIA", 2, null, "Fontes de renda desta pessoa", TipoDeCampo.EscolhaMultipla,
+                Campo(IdadeDoMembro.Nascimento, 1, null, "Data de nascimento", TipoDeCampo.Data, null),
+                Campo(CandidatoComoMembro.DadoParentesco, 2, null, "Vínculo com você", TipoDeCampo.EscolhaUnica, null)
+                    .ComRestricoes([OpcoesDeVinculo()]),
+                Campo("CATEGORIA_RENDA_MEMBRO_FAMILIA", 3, null, "Fontes de renda desta pessoa", TipoDeCampo.EscolhaMultipla,
                     "Marque todas. Elas definem os documentos de renda a apresentar."),
-                Campo("SOB_GUARDA_MEMBRO_FAMILIA", 3, null, "É menor de idade sob guarda?", TipoDeCampo.SimOuNao,
-                    "Sob a sua guarda ou a de alguém da família."),
             ]);
 
     private static PaginaDoModelo Secao(string codigo, int ordem, string titulo, string descricao) =>
@@ -292,6 +292,17 @@ internal static class ModelosDaSementePsrMedicina2027
 
     private static ItemDoModelo ComRestricoes(this ItemDoModelo item, IReadOnlyList<RestricaoValor> restricoes) =>
         item with { Regras = new RegrasDoCampo(item.Regras.Exibicao, item.Regras.Obrigatoriedade, restricoes, item.Regras.Impedimento) };
+
+    private static OpcoesPermitidas OpcoesDeVinculo()
+    {
+        string[] menores = ["MENOR_SOB_GUARDA", "MENOR_SOB_TUTELA"];
+        string[] maiores = ["PESSOA_SOB_CURATELA"];
+        Guid dado = DadoValorDominioSeed.DadoCandidatoId(CandidatoComoMembro.DadoParentesco);
+        string[] demais = [.. DadoValorDominioSeed.Itens.Where(i => i.DadoCandidatoId == dado && i.Ativo
+            && !menores.Contains(i.Codigo, StringComparer.Ordinal) && !maiores.Contains(i.Codigo, StringComparer.Ordinal)).Select(i => i.Codigo)];
+        return new([new(null, demais), new(Se(IdadeDoMembro.Maioridade, Operador.Igual, false), menores),
+            new(Se(IdadeDoMembro.Maioridade, Operador.Igual, true), maiores)]);
+    }
 
     /// <summary>
     /// Onde cursou oferece "Concluí por certificação" só a quem respondeu que concluiu por

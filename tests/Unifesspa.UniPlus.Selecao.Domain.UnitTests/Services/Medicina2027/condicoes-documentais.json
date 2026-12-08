@@ -321,8 +321,8 @@
       },
       {
         "codigoDoDado": "PARENTESCO_MEMBRO_FAMILIA",
-        "operador": "IGUAL",
-        "valor": "FILHO_OU_ENTEADO"
+        "operador": "ALGUM_DE",
+        "valor": ["FILHO", "ENTEADO"]
       },
       {
         "codigoDoDado": "MAIOR_IDADE_MEMBRO_FAMILIA",

@@ -50,6 +50,24 @@ public sealed class AgregadoDeGrupoTests
         agregado.Valor!.Value.EnumerateArray().Select(static v => v.GetString()).Should().Equal("RURAL", "URBANA");
     }
 
+    [Fact]
+    public void Calcular_ParentescosDaFamilia_ResumeEAvaliaOsVinculosPresentes()
+    {
+        AvaliacaoGrupo grupo = Grupo(EstadoDado.Resolvido, [Resolvido("ENTEADO"), Resolvido("FILHO"), Resolvido("MENOR_SOB_GUARDA")], "PARENTESCO_MEMBRO_FAMILIA");
+        DadoResolvido resumo = AgregadoDeGrupo.Calcular(grupo, "PARENTESCO_MEMBRO_FAMILIA", OperacaoAgregado.ValoresPresentes);
+        resumo.Valor!.Value.EnumerateArray().Select(static v => v.GetString()).Should().Equal("ENTEADO", "FILHO", "MENOR_SOB_GUARDA");
+        Dictionary<string, DadoResolvido> dados = new(StringComparer.Ordinal) { ["PARENTESCOS_NA_FAMILIA"] = resumo };
+        foreach (string vinculo in new[] { "ENTEADO", "FILHO", "MENOR_SOB_GUARDA" })
+            AvaliarParentesco(dados, vinculo).Should().Be(Ternario.Verdadeiro);
+        AvaliarParentesco(dados, "IRMAO").Should().Be(Ternario.Falso);
+    }
+
+    private static Ternario AvaliarParentesco(Dictionary<string, DadoResolvido> dados, string vinculo)
+    {
+        CondicaoDnf condicao = CondicaoDnf.Criar("PARENTESCOS_NA_FAMILIA", Operador.Igual, JsonSerializer.SerializeToElement(vinculo)).Value!;
+        return ClausulaDnf.Criar([condicao]).Value!.Avaliar(dados);
+    }
+
     [Theory]
     [InlineData(EstadoDado.NaoAplicavel)]
     [InlineData(EstadoDado.NaoInformado)]
@@ -70,8 +88,8 @@ public sealed class AgregadoDeGrupoTests
 
     private static DadoResolvido Resolvido(object valor) => DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(valor));
 
-    private static AvaliacaoGrupo Grupo(EstadoDado estado, IReadOnlyList<DadoResolvido> dadosDasOcorrencias) => new(
+    private static AvaliacaoGrupo Grupo(EstadoDado estado, IReadOnlyList<DadoResolvido> dadosDasOcorrencias, string codigo = "MENOR_SOB_GUARDA") => new(
         "COMPOSICAO", "DADOS", Ternario.Verdadeiro, Ternario.Falso, estado, ContagemValida: true, OcorrenciaDoCandidatoValida: true,
-        [.. dadosDasOcorrencias.Select(static (f, i) => new AvaliacaoOcorrencia(
-            $"m{i}", [], new Dictionary<string, DadoResolvido>(StringComparer.Ordinal) { ["MENOR_SOB_GUARDA"] = f }, EstadoDado.Resolvido))]);
+        [.. dadosDasOcorrencias.Select((f, i) => new AvaliacaoOcorrencia(
+            $"m{i}", [], new Dictionary<string, DadoResolvido>(StringComparer.Ordinal) { [codigo] = f }, EstadoDado.Resolvido))]);
 }

@@ -247,7 +247,7 @@ public static class DadoCandidatoSeed
         new(SeedId(25), "SOB_GUARDA_MEMBRO_FAMILIA", "Sob guarda", "Se o membro da composição familiar está sob guarda.",
             TipoDoDado.SimOuNao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, null,
             PontoResolucaoInscricao, "CAMPO_FORMULARIO:SOB_GUARDA_MEMBRO_FAMILIA",
-            ClassificacaoDeProtecao.Pessoal, FinalidadeComposicaoFamiliar, EscopoDado.MembroGrupo),
+            ClassificacaoDeProtecao.Pessoal, FinalidadeComposicaoFamiliar, EscopoDado.MembroGrupo, Ativo: false),
 
         // O parentesco de cada membro identifica, no grupo que inclui o candidato, a ocorrência
         // dele próprio.
