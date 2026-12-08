@@ -5285,7 +5285,7 @@
       ],
       "ondeAparece": [
         "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade fora do catálogo legal fixo (PUT /api/configuracao/admin/modalidades/`{id}`), depois de a modalidade ser encontrada"
+        "Atualização de uma modalidade encontrada, inclusive do catálogo legal fixo (PUT /api/configuracao/admin/modalidades/`{id}`)."
       ]
     },
     {
@@ -5317,7 +5317,7 @@
       ],
       "ondeAparece": [
         "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade fora do catálogo legal fixo (PUT /api/configuracao/admin/modalidades/`{id}`), depois de a modalidade ser encontrada"
+        "Atualização de uma modalidade (PUT /api/configuracao/admin/modalidades/`{id}`)"
       ]
     },
     {
@@ -5325,7 +5325,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "A **base legal** da modalidade excede o tamanho máximo aceito: 500\ncaracteres.",
-        "A base legal é um dos dois campos editáveis mesmo numa modalidade do\ncatálogo legal fixo (o outro é a descrição) — esta validação de tamanho vale\npara todas as modalidades, fixas ou não."
+        "A base legal é um dos três campos editáveis mesmo numa modalidade do catálogo legal fixo; os outros são o nome e a descrição. Este limite vale para todas as modalidades, fixas ou não."
       ],
       "comoResolver": [
         "Reduza a base legal para até 500 caracteres."
@@ -5390,7 +5390,7 @@
       ],
       "ondeAparece": [
         "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade fora do catálogo legal fixo (PUT /api/configuracao/admin/modalidades/`{id}`), depois de a modalidade ser encontrada"
+        "Atualização de uma modalidade encontrada (PUT /api/configuracao/admin/modalidades/`{id}`)"
       ]
     },
     {
@@ -5423,7 +5423,7 @@
       ],
       "ondeAparece": [
         "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade fora do catálogo legal fixo (PUT /api/configuracao/admin/modalidades/`{id}`), depois de a modalidade ser encontrada"
+        "Atualização de uma modalidade (PUT /api/configuracao/admin/modalidades/`{id}`)"
       ]
     },
     {
@@ -5460,7 +5460,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "A modalidade é uma das doze do **catálogo legal fixo** — as oito cotas da Lei 12.711/2012 (redação da Lei 14.723/2023), a ampla\nconcorrência (`AC`) e as três ações afirmativas institucionais da\nResolução nº 967/2026 (`AC_PCD`, `AC_I` e `AC_Q`) — e a atualização tentou mudar um campo além de nome,\ndescrição e base legal.",
-        "Nessas doze, a estrutura de vagas (natureza legal, composição, remanejamento,\ncritérios cumulativos, ação no indeferimento) vem da norma que institui a\nmodalidade — a lei de cotas ou a resolução do conselho superior —, não do\ncadastro administrativo, e só nasce do seed. Só nome, descrição e base legal permanecem\neditáveis por cadastro; qualquer divergência em outro campo é recusada antes\nmesmo de conferir se o valor enviado seria, isoladamente, coerente."
+        "Nessas doze, a estrutura de vagas — natureza legal, composição, remanejamento, critérios cumulativos e ação no indeferimento — vem da norma que institui a modalidade, a lei de cotas ou a resolução do conselho superior, e nasce da carga inicial, não do cadastro administrativo. Só nome, descrição e base legal permanecem editáveis por cadastro; uma tentativa de mudar a estrutura pode ser recusada junto com outras recusas do pedido."
       ],
       "comoResolver": [
         "Envie a atualização só com nome, descrição e/ou base legal. Mudar a estrutura de\numa modalidade legal fixa exige alteração no seed e migração — o mesmo canal\nque a criou, não o cadastro administrativo."
@@ -5637,7 +5637,7 @@
       ],
       "ondeAparece": [
         "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade fora do catálogo legal fixo (PUT /api/configuracao/admin/modalidades/`{id}`), depois de a modalidade ser encontrada"
+        "Atualização de uma modalidade encontrada (PUT /api/configuracao/admin/modalidades/`{id}`)"
       ]
     },
     {
@@ -5655,7 +5655,7 @@
       ],
       "ondeAparece": [
         "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade fora do catálogo legal fixo (PUT /api/configuracao/admin/modalidades/`{id}`), depois de a modalidade ser encontrada"
+        "Atualização de uma modalidade (PUT /api/configuracao/admin/modalidades/`{id}`)"
       ]
     },
     {
@@ -5673,7 +5673,7 @@
       ],
       "ondeAparece": [
         "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade fora do catálogo legal fixo (PUT /api/configuracao/admin/modalidades/`{id}`), depois de a modalidade ser encontrada"
+        "Atualização de uma modalidade (PUT /api/configuracao/admin/modalidades/`{id}`)"
       ]
     },
     {
@@ -5691,7 +5691,7 @@
       ],
       "ondeAparece": [
         "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade fora do catálogo legal fixo (PUT /api/configuracao/admin/modalidades/`{id}`), depois de a modalidade ser encontrada"
+        "Atualização de uma modalidade encontrada (PUT /api/configuracao/admin/modalidades/`{id}`)"
       ]
     },
     {
@@ -5741,7 +5741,7 @@
       ],
       "ondeAparece": [
         "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade fora do catálogo legal fixo (PUT /api/configuracao/admin/modalidades/`{id}`), depois de a modalidade ser encontrada"
+        "Atualização de uma modalidade (PUT /api/configuracao/admin/modalidades/`{id}`)"
       ]
     },
     {
@@ -5771,7 +5771,7 @@
       ],
       "ondeAparece": [
         "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade fora do catálogo legal fixo (PUT /api/configuracao/admin/modalidades/`{id}`), depois de a modalidade ser encontrada"
+        "Atualização de uma modalidade encontrada (PUT /api/configuracao/admin/modalidades/`{id}`)"
       ]
     },
     {
@@ -5786,7 +5786,7 @@
       ],
       "ondeAparece": [
         "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade fora do catálogo legal fixo (PUT /api/configuracao/admin/modalidades/`{id}`), depois de a modalidade ser encontrada"
+        "Atualização de uma modalidade encontrada (PUT /api/configuracao/admin/modalidades/`{id}`)"
       ]
     },
     {
@@ -5801,7 +5801,7 @@
       ],
       "ondeAparece": [
         "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade fora do catálogo legal fixo (PUT /api/configuracao/admin/modalidades/`{id}`), depois de a modalidade ser encontrada"
+        "Atualização de uma modalidade encontrada (PUT /api/configuracao/admin/modalidades/`{id}`)"
       ]
     },
     {
@@ -8020,7 +8020,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "O identificador informado não corresponde a nenhum recurso de\nacessibilidade existente — ou porque nunca existiu, ou porque já foi\nremovido (soft delete).",
-        "A remoção nunca é bloqueada por referência."
+        "A remoção é bloqueada quando um processo seletivo não excluído cita o recurso."
       ],
       "comoResolver": [
         "Confira o identificador do recurso. Se ele foi removido, cadastre um novo\nou use outro já existente."
@@ -8050,7 +8050,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "A operação foi recusada porque o **nome** do recurso de acessibilidade não\nfoi preenchido.",
-        "Assim como em tipo de deficiência, não há campo de código separado — o\nnome (ex.: Ledor, Tempo Adicional, Prova Ampliada, Intérprete de Libras) é\na própria chave natural do cadastro: único entre recursos vivos e\neditável."
+        "O recurso tem código e nome separados. Ambos são editáveis e únicos entre os recursos não removidos."
       ],
       "comoResolver": [
         "Informe um nome para o recurso de acessibilidade."
@@ -8564,7 +8564,7 @@
         "UNI-REQ-0139"
       ],
       "oQueAconteceu": [
-        "O tipo de banca foi criado ou atualizado sem o papel. O papel diz o que as bancas desse tipo fazem: avaliam o mérito, julgam o recurso em 1ª instância, importam as notas do INEP, importam candidatos ou julgam o recurso em 2ª instância. As regras do processo seletivo leem o papel registrado em cada banca, e não o nome do tipo (UNI-REQ-0139).",
+        "O pedido de criação ou atualização do tipo de banca não informou o papel. O papel diz o que as bancas desse tipo fazem: avaliam o mérito, julgam o recurso em 1ª instância, importam as notas do INEP, importam candidatos ou julgam o recurso em 2ª instância. As regras do processo seletivo leem o papel registrado em cada banca, e não o nome do tipo (UNI-REQ-0139).",
         "A recusa vem na lista `errors[]` da resposta, no caminho do campo `papel`, com\nstatus 422. As recusas do cadastro se acumulam na mesma resposta, e a mensagem\nnão repete o valor recebido."
       ],
       "comoResolver": [
@@ -8641,9 +8641,9 @@
       "codigo": "uniplus.configuracao.tipo_conceito.casas_decimais_invalidas",
       "requisitos": [],
       "oQueAconteceu": [
-        "O tipo de conceito é de natureza `numerico` e a escala enviada em `numerico` traz `casasDecimais` menor que 0 ou maior que 4. A criação (`POST /api/configuracao/admin/tipos-conceito`) e a atualização (`PUT /api/configuracao/admin/tipos-conceito/{id}`) conferem o mesmo limite.",
-        "A recusa vem na lista `errors` da resposta, com `field` igual a `definicao.numerico.casasDecimais`. Ela só aparece quando a escala chegou completa, com mínimo, máximo e casas decimais: se alguma das três partes falta, a recusa é [escala numérica obrigatória](/erros/uniplus.configuracao.tipo_conceito.escala_numerica_obrigatoria). Quando o mínimo também não é menor que o máximo, as duas recusas vêm na mesma resposta. Na natureza `categorico` a escala não é conferida, porque nela a escala é recusada por inteiro ([parâmetros incompatíveis com a natureza](/erros/uniplus.configuracao.tipo_conceito.parametros_incompativeis_com_a_natureza)). Nada é gravado.",
-        "Na atualização, com o corpo desserializável e o `id` do corpo igual ao da rota, a conferência do corpo vem antes da busca do tipo: com um `{id}` que não existe e uma escala assim, a resposta é esta, e não a de [tipo de conceito não encontrado](/erros/uniplus.configuracao.tipo_conceito.nao_encontrado). O corpo que não desserializa e o `id` do corpo diferente do da rota são recusados antes, com 400 e sem o código desta página."
+        "O tipo de conceito é de natureza `NUMERICO` e a escala enviada em `numerico` traz `casasDecimais` menor que 0 ou maior que 4. A criação (`POST /api/configuracao/admin/tipos-conceito`) e a atualização (`PUT /api/configuracao/admin/tipos-conceito/{id}`) conferem o mesmo limite.",
+        "A recusa vem na lista `errors` da resposta, com `field` igual a `definicao.numerico.casasDecimais`. Ela só aparece quando a escala chegou completa, com mínimo, máximo e casas decimais: se alguma das três partes falta, a recusa é [escala numérica obrigatória](/erros/uniplus.configuracao.tipo_conceito.escala_numerica_obrigatoria). Quando o mínimo também não é menor que o máximo, as duas recusas vêm na mesma resposta. Na natureza `POR_OPCOES` a escala não é conferida, porque nela a escala é recusada por inteiro ([parâmetros incompatíveis com a natureza](/erros/uniplus.configuracao.tipo_conceito.parametros_incompativeis_com_a_natureza)). Nada é gravado.",
+        "Na atualização, com o corpo desserializável e o `id` do corpo igual ao da rota, se o tipo não existir, o aviso de [tipo de conceito não encontrado](/erros/uniplus.configuracao.tipo_conceito.nao_encontrado) vem depois das recusas do pedido, sem campo. O corpo que não desserializa e o `id` do corpo diferente do da rota são recusados antes, com 400 e sem o código desta página."
       ],
       "comoResolver": [
         "Envie `casasDecimais` como um inteiro de 0 a 4 e repita o pedido."
@@ -8702,7 +8702,7 @@
       "oQueAconteceu": [
         "Duas alterações do mesmo tipo de conceito chegaram ao mesmo tempo, ou os valores categóricos do tipo foram substituídos por outra atualização durante a gravação. Só uma delas pôde ser aplicada, e esta foi recusada. Nada deste pedido foi gravado.",
         "A atualização (`PUT /api/configuracao/admin/tipos-conceito/{id}`) substitui por inteiro os valores categóricos do tipo; sem a recusa, uma das edições apagaria a outra sem que ninguém percebesse. Esta é a única operação do cadastro que responde com este código.",
-        "A recusa descreve uma corrida que já passou, não um estado que permanece: a resposta traz `retryable: true`, e repetir o pedido pode dar certo. Ela vem por último, depois da leitura do corpo, da conferência do `id` do corpo contra o da rota, da validação do conteúdo (422) e da busca do tipo: com um `{id}` que não existe prevalece [tipo de conceito não encontrado](/erros/uniplus.configuracao.tipo_conceito.nao_encontrado), e com o conteúdo do corpo inválido prevalece a recusa de validação correspondente; corpo que não desserializa e `id` do corpo diferente do da rota são recusados antes de tudo, com 400."
+        "A recusa descreve uma corrida que já passou, não um estado que permanece: a resposta traz `retryable: true`, e repetir o pedido pode dar certo. Ela vem depois da leitura e da conferência do pedido e da busca do tipo: se o tipo não existir, o aviso de [tipo de conceito não encontrado](/erros/uniplus.configuracao.tipo_conceito.nao_encontrado) vem após as recusas do pedido; se o conteúdo for inválido, as recusas correspondentes são devolvidas antes da gravação. Corpo que não desserializa e `id` do corpo diferente do da rota são recusados antes de tudo, com 400."
       ],
       "comoResolver": [
         "Repita o pedido de atualização. Se a recusa se repetir, consulte o tipo (`GET /api/configuracao/tipos-conceito/{id}`, que traz os tipos ativos) para ver o que a outra alteração gravou e refaça o pedido sobre o conteúdo atual, porque a atualização substitui os valores categóricos por inteiro."
@@ -8745,7 +8745,7 @@
       "codigo": "uniplus.configuracao.tipo_conceito.escala_numerica_invalida",
       "requisitos": [],
       "oQueAconteceu": [
-        "O tipo de conceito é de natureza `numerico`, e a escala enviada em `numerico` tem `escalaMinima` igual ou maior que `escalaMaxima`. A escala precisa ter uma faixa: o mínimo estritamente menor que o máximo. A criação (`POST /api/configuracao/admin/tipos-conceito`) e a atualização (`PUT /api/configuracao/admin/tipos-conceito/{id}`) conferem a mesma regra.",
+        "O tipo de conceito é de natureza `NUMERICO`, e a escala enviada em `numerico` tem `escalaMinima` igual ou maior que `escalaMaxima`. A escala precisa ter uma faixa: o mínimo estritamente menor que o máximo. A criação (`POST /api/configuracao/admin/tipos-conceito`) e a atualização (`PUT /api/configuracao/admin/tipos-conceito/{id}`) conferem a mesma regra.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `definicao.numerico`. Ela só aparece quando a escala chegou completa; se falta alguma das três partes, a recusa é [escala numérica obrigatória](/erros/uniplus.configuracao.tipo_conceito.escala_numerica_obrigatoria). Se as casas decimais também estão fora do limite, as duas recusas vêm na mesma resposta. Nada é gravado.",
         "Na atualização, se o tipo não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404. O corpo que não desserializa e o `id` do corpo diferente do da rota são recusados antes, com 400."
       ],
@@ -8761,7 +8761,7 @@
       "codigo": "uniplus.configuracao.tipo_conceito.escala_numerica_obrigatoria",
       "requisitos": [],
       "oQueAconteceu": [
-        "O tipo de conceito é de natureza `numerico`, mas o campo `numerico` está ausente ou nulo, ou falta alguma de suas três partes: `escalaMinima`, `escalaMaxima` e `casasDecimais`. Os campos da escala são declarados como anuláveis de propósito, para que a ausência chegue à regra do domínio e responda 422 com o código desta página, em vez de uma recusa genérica de 400. A criação (`POST /api/configuracao/admin/tipos-conceito`) e a atualização (`PUT /api/configuracao/admin/tipos-conceito/{id}`) conferem a mesma regra.",
+        "O tipo de conceito é de natureza `NUMERICO`, mas o campo `numerico` está ausente ou nulo, ou falta alguma de suas três partes: `escalaMinima`, `escalaMaxima` e `casasDecimais`. Os campos da escala são declarados como anuláveis de propósito, para que a ausência chegue à regra do domínio e responda 422 com o código desta página, em vez de uma recusa genérica de 400. A criação (`POST /api/configuracao/admin/tipos-conceito`) e a atualização (`PUT /api/configuracao/admin/tipos-conceito/{id}`) conferem a mesma regra.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `definicao.numerico`. As demais recusas do corpo vêm na mesma resposta, e nada é gravado. Na atualização, se o tipo não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404. O corpo que não desserializa e o `id` do corpo diferente do da rota são recusados antes, com 400. Como a atualização sempre traz os parâmetros da natureza escolhida, trocar um tipo categórico por numérico exige enviar a escala completa."
       ],
       "comoResolver": [
@@ -8853,7 +8853,7 @@
       "codigo": "uniplus.configuracao.tipo_conceito.parametros_incompativeis_com_a_natureza",
       "requisitos": [],
       "oQueAconteceu": [
-        "O corpo da criação (`POST /api/configuracao/admin/tipos-conceito`) ou da atualização (`PUT /api/configuracao/admin/tipos-conceito/{id}`) traz o parâmetro da outra natureza. Com `natureza` igual a `numerico`, o campo `valores` precisa estar ausente ou nulo; uma lista vazia (`[]`) já conta como enviada. Com `natureza` igual a `categorico`, o campo `numerico` precisa estar ausente ou nulo.",
+        "O corpo da criação (`POST /api/configuracao/admin/tipos-conceito`) ou da atualização (`PUT /api/configuracao/admin/tipos-conceito/{id}`) traz o parâmetro da outra natureza. Com `natureza` igual a `NUMERICO`, o campo `valores` precisa estar ausente ou nulo; uma lista vazia (`[]`) já conta como enviada. Com `natureza` igual a `POR_OPCOES`, o campo `numerico` precisa estar ausente ou nulo.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `definicao.valores` (tipo numérico com valores) ou a `definicao.numerico` (tipo categórico com escala). Ela só aparece quando a natureza é válida; com natureza inválida a resposta é [natureza inválida](/erros/uniplus.configuracao.tipo_conceito.natureza_invalida). As demais recusas do corpo vêm na mesma resposta, e nada é gravado.",
         "A atualização sempre traz os parâmetros da natureza escolhida e descarta os da anterior: ao trocar a natureza de um tipo, envie só o parâmetro da natureza nova. Na atualização, se o tipo não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404. O corpo que não desserializa e o `id` do corpo diferente do da rota são recusados antes, com 400."
       ],
@@ -8870,7 +8870,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "Um item de `valores`, na criação (`POST /api/configuracao/admin/tipos-conceito`) ou na atualização (`PUT /api/configuracao/admin/tipos-conceito/{id}`) de um tipo categórico, traz um `codigo` que não é aceito. O código é recusado quando está ausente, vazio ou só com espaços; quando passa de 50 caracteres; quando tem o caractere nulo ou texto que não é Unicode válido; e quando o texto recebido não começa por letra maiúscula de A a Z, contém caracteres fora de A a Z, dígitos e sublinhado ou tem sublinhados consecutivos ou no final. Letra minúscula e letra acentuada são recusadas. Um item `null` na lista chega ao domínio e é recusado aqui e também em [rótulo de valor categórico inválido](/erros/uniplus.configuracao.tipo_conceito.valor_categorico_rotulo_invalido).",
-        "A recusa vem na lista `errors` da resposta, com `field` igual a `definicao.valores[i].codigo`, em que `i` é a posição do item, contada a partir de 0. Cada item com problema gera a própria entrada, e nada é gravado. A recusa só aparece em tipo de natureza `categorico`.",
+        "A recusa vem na lista `errors` da resposta, com `field` igual a `definicao.valores[i].codigo`, em que `i` é a posição do item, contada a partir de 0. Cada item com problema gera a própria entrada, e nada é gravado. A recusa só aparece em tipo de natureza `POR_OPCOES`.",
         "Todo item de `valores` precisa dizer se conta como aprovação: o item que omite `contaComoAprovacao` é recusado no próprio campo, com [conta como aprovação obrigatória](/erros/uniplus.configuracao.tipo_conceito.valor_categorico_conta_como_aprovacao_obrigatoria), junto das recusas de código e de rótulo do mesmo item. Por isso `valores: [{}]` produz as três recusas, uma para cada campo.",
         "Na atualização, se o tipo não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404. O corpo que não desserializa e o `id` do corpo diferente do da rota são recusados antes, com 400."
       ],
@@ -8887,7 +8887,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "Um item de `valores`, na criação (`POST /api/configuracao/admin/tipos-conceito`) ou na atualização (`PUT /api/configuracao/admin/tipos-conceito/{id}`) de um tipo categórico, não traz `contaComoAprovacao`, ou traz `null`. A aprovação é a decisão que o valor carrega: ela diz se escolher aquele valor conta como aprovação na etapa. Por isso o sistema não a presume, e o valor `false` precisa ser dito, não omitido.",
-        "A recusa vem na lista `errors` da resposta, com `field` igual a `definicao.valores[i].contaComoAprovacao`, em que `i` é a posição do item, contada a partir de 0. Cada item com problema gera a própria entrada, junto das recusas de [código](/erros/uniplus.configuracao.tipo_conceito.valor_categorico_codigo_invalido) e de [rótulo](/erros/uniplus.configuracao.tipo_conceito.valor_categorico_rotulo_invalido) do mesmo item, e nada é gravado. A recusa só aparece em tipo de natureza `categorico`.",
+        "A recusa vem na lista `errors` da resposta, com `field` igual a `definicao.valores[i].contaComoAprovacao`, em que `i` é a posição do item, contada a partir de 0. Cada item com problema gera a própria entrada, junto das recusas de [código](/erros/uniplus.configuracao.tipo_conceito.valor_categorico_codigo_invalido) e de [rótulo](/erros/uniplus.configuracao.tipo_conceito.valor_categorico_rotulo_invalido) do mesmo item, e nada é gravado. A recusa só aparece em tipo de natureza `POR_OPCOES`.",
         "Na atualização, se o tipo não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404. O corpo que não desserializa e o `id` do corpo diferente do da rota são recusados antes, com 400."
       ],
       "comoResolver": [
@@ -8918,7 +8918,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "Um item de `valores`, na criação (`POST /api/configuracao/admin/tipos-conceito`) ou na atualização (`PUT /api/configuracao/admin/tipos-conceito/{id}`) de um tipo categórico, traz um `rotulo` que não é aceito: ausente, vazio ou só com espaços; com mais de 100 caracteres, depois de aparado e normalizado; ou com o caractere nulo ou texto que não é Unicode válido. O rótulo é o texto que as pessoas leem ao escolher o valor. Um item `null` na lista chega ao domínio e também cai aqui, junto com [código de valor categórico inválido](/erros/uniplus.configuracao.tipo_conceito.valor_categorico_codigo_invalido).",
-        "A recusa vem na lista `errors` da resposta, com `field` igual a `definicao.valores[i].rotulo`, em que `i` é a posição do item, contada a partir de 0. Cada item com problema gera a própria entrada, e nada é gravado. A recusa só aparece em tipo de natureza `categorico`.",
+        "A recusa vem na lista `errors` da resposta, com `field` igual a `definicao.valores[i].rotulo`, em que `i` é a posição do item, contada a partir de 0. Cada item com problema gera a própria entrada, e nada é gravado. A recusa só aparece em tipo de natureza `POR_OPCOES`.",
         "Todo item de `valores` precisa dizer se conta como aprovação: o item que omite `contaComoAprovacao` é recusado no próprio campo, com [conta como aprovação obrigatória](/erros/uniplus.configuracao.tipo_conceito.valor_categorico_conta_como_aprovacao_obrigatoria), junto das recusas de código e de rótulo do mesmo item. Por isso `valores: [{}]` produz as três recusas, uma para cada campo.",
         "Na atualização, se o tipo não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404. O corpo que não desserializa e o `id` do corpo diferente do da rota são recusados antes, com 400."
       ],
@@ -8934,7 +8934,7 @@
       "codigo": "uniplus.configuracao.tipo_conceito.valores_categoricos_insuficientes",
       "requisitos": [],
       "oQueAconteceu": [
-        "O tipo de conceito é de natureza `categorico`, mas `valores` está ausente, nulo, vazio ou com um único item. Escolher entre valores só faz sentido com pelo menos duas opções. A criação (`POST /api/configuracao/admin/tipos-conceito`) e a atualização (`PUT /api/configuracao/admin/tipos-conceito/{id}`) conferem a mesma regra, e a lista enviada substitui por inteiro a que o tipo tinha.",
+        "O tipo de conceito é de natureza `POR_OPCOES`, mas `valores` está ausente, nulo, vazio ou com um único item. Escolher entre valores só faz sentido com pelo menos duas opções. A criação (`POST /api/configuracao/admin/tipos-conceito`) e a atualização (`PUT /api/configuracao/admin/tipos-conceito/{id}`) conferem a mesma regra, e a lista enviada substitui por inteiro a que o tipo tinha.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `definicao.valores`. As demais recusas do conteúdo, inclusive as dos itens enviados, vêm na mesma resposta, e nada é gravado.",
         "Todo item de `valores` precisa dizer se conta como aprovação: o item que omite `contaComoAprovacao` é recusado no próprio campo, com [conta como aprovação obrigatória](/erros/uniplus.configuracao.tipo_conceito.valor_categorico_conta_como_aprovacao_obrigatoria). Um único objeto `{}` em `valores` produz as recusas de código, de rótulo e de aprovação do item, além desta, porque a lista continua com menos de dois valores.",
         "Na atualização, se o tipo não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404. O corpo que não desserializa e o `id` do corpo diferente do da rota são recusados antes, com 400."
@@ -9038,7 +9038,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "O identificador informado não corresponde a nenhum tipo de deficiência\nexistente — ou porque nunca existiu, ou porque já foi removido (soft\ndelete).",
-        "A remoção nunca é bloqueada por referência."
+        "A remoção é bloqueada quando um processo seletivo não excluído cita o tipo de deficiência."
       ],
       "comoResolver": [
         "Confira o identificador do tipo de deficiência. Se ele foi removido,\ncadastre um novo ou use outro já existente."
@@ -9550,7 +9550,7 @@
       "codigo": "uniplus.configuracao.tipo_etapa.conceito_inexistente",
       "requisitos": [],
       "oQueAconteceu": [
-        "Algum código listado em `conceitosAdmitidos` não corresponde a nenhum tipo de conceito do catálogo. Os códigos são comparados como recebidos, e um item em branco também conta como inexistente. A resposta indica só a espécie da recusa, no campo `conceitosAdmitidos`: ela **não repete** o código informado nem diz qual item da lista falhou. Nada foi gravado.",
+        "Algum código listado em `conceitosAdmitidos` não corresponde a nenhum tipo de conceito do catálogo. Os códigos são comparados como recebidos, e um item em branco também conta como inexistente. A resposta indica só a espécie da recusa, no campo `avaliacao.conceitosAdmitidos`: ela não repete o código informado nem diz qual item da lista falhou. Nada foi gravado.",
         "Na atualização, esta recusa aparece junto com as demais recusas do pedido. Se o cadastro não existir, o aviso de inexistência aparece por último, sem campo; quando ele é a única causa, a resposta é 404."
       ],
       "comoResolver": [
@@ -9889,7 +9889,7 @@
       ],
       "ondeAparece": [
         "Criação de um tipo de fase (POST /api/configuracao/admin/tipos-de-fase)",
-        "Atualização de um tipo de fase (PUT /api/configuracao/admin/tipos-de-fase/`{id}`), depois de o tipo ser encontrado"
+        "Atualização de um tipo de fase (PUT /api/configuracao/admin/tipos-de-fase/`{id}`), mesmo quando o tipo não é encontrado"
       ]
     },
     {
@@ -9911,7 +9911,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "O identificador informado não corresponde a nenhum tipo de fase existente\n— ou porque nunca existiu, ou porque já foi removida (soft delete).",
-        "A remoção de um tipo de fase não é bloqueada pelo uso da cópia guardada na configuração do módulo Seleção (ADR-0061)."
+        "A remoção de um tipo de fase é bloqueada quando um processo seletivo não excluído o cita."
       ],
       "comoResolver": [
         "Confira o identificador da fase. Se ela foi removida, cadastre uma nova ou\nuse outra já existente."
@@ -10004,7 +10004,7 @@
       "oQueAconteceu": [
         "O tipo de fase trouxe `coletaSolicitacaoIsencao` incoerente com o seu código. A regra vale nos dois sentidos:",
         "- `coletaSolicitacaoIsencao` verdadeiro só é aceito na fase com código `SOLICITACAO_ISENCAO`;\n- na fase `SOLICITACAO_ISENCAO`, o campo precisa ser verdadeiro.",
-        "Quando o campo é omitido, vale falso. Por isso, ao cadastrar a fase `SOLICITACAO_ISENCAO`, é preciso informar `coletaSolicitacaoIsencao: true` de forma explícita. Nada foi gravado.",
+        "O campo precisa ser informado; sua ausência é recusada. Por isso, ao cadastrar a fase `SOLICITACAO_ISENCAO`, é preciso informar `coletaSolicitacaoIsencao: true` de forma explícita. Nada foi gravado.",
         "Na atualização, esta recusa pode aparecer junto com outras recusas do pedido. Se o tipo de fase não existir, o aviso de inexistência aparece por último, sem campo."
       ],
       "comoResolver": [
@@ -10020,7 +10020,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "O campo `unidadeSugeridaId` não corresponde a nenhuma unidade da Unifesspa **viva**: o identificador não existe, ou a unidade foi removida. A unidade sugerida é opcional e orientativa: indica qual unidade costuma responder pela fase, mas o processo seletivo define a unidade responsável na sua própria configuração. A resposta aponta o campo `unidadeSugeridaId` em `errors[]`. Nada foi gravado.",
-        "**Na criação**, o campo é conferido depois das demais conferências da fase (a fase só chega a esta etapa com os outros campos válidos), e omiti-lo cria a fase sem unidade sugerida.",
+        "**Na criação**, a unidade sugerida é conferida mesmo quando outros campos são recusados. Omiti-la cria a fase sem unidade sugerida, desde que o restante do pedido seja aceito.",
         "Na atualização, a unidade sugerida é conferida quando o tipo de fase existe e a sugestão mudou. Reenviar a sugestão já gravada a preserva, mesmo que a unidade tenha sido removida depois. Omitir o campo ou enviá-lo nulo remove a sugestão existente."
       ],
       "comoResolver": [
@@ -10028,7 +10028,7 @@
         "- **Criação:** omita o campo se a fase não tem unidade sugerida.\n- **Atualização:** para manter a sugestão atual, reenvie o identificador já gravado; para trocá-la, envie o de uma unidade viva; para retirá-la, omita o campo ou envie nulo. Omitir o campo sem querer remove a sugestão."
       ],
       "ondeAparece": [
-        "Criação de um tipo de fase (POST /api/configuracao/admin/tipos-de-fase), depois de as demais conferências da fase",
+        "Criação de um tipo de fase (POST /api/configuracao/admin/tipos-de-fase), inclusive junto com outras recusas do pedido",
         "Atualização de um tipo de fase (PUT /api/configuracao/admin/tipos-de-fase/`{id}`), depois de o tipo ser encontrado e quando a unidade sugerida enviada é diferente da gravada"
       ]
     },
@@ -12178,7 +12178,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "A operação foi recusada porque a **categoria administrativa** da\ninstituição não foi informada.",
-        "Atualmente, o valor admitido para categoria administrativa é `publica-federal`."
+        "A categoria administrativa precisa ser preenchida e respeitar o limite de tamanho."
       ],
       "comoResolver": [
         "Informe a categoria administrativa da instituição. Se o valor estiver\npresente mas exceder o tamanho aceito, a causa é outra: veja\n[categoria administrativa excede o tamanho](/erros/uniplus.organizacao.instituicao.categoria_administrativa_tamanho)."
@@ -12296,7 +12296,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "A operação foi recusada porque a **organização acadêmica** da instituição\nnão foi informada.",
-        "Atualmente, o valor admitido para organização acadêmica é `universidade`."
+        "A organização acadêmica precisa ser preenchida e respeitar o limite de tamanho."
       ],
       "comoResolver": [
         "Informe a organização acadêmica da instituição. Se o valor estiver\npresente mas exceder o tamanho aceito, a causa é outra: veja\n[organização acadêmica excede o tamanho](/erros/uniplus.organizacao.instituicao.organizacao_academica_tamanho)."
@@ -12372,7 +12372,7 @@
       ],
       "oQueAconteceu": [
         "O **Id** declarado como unidade raiz da instituição não corresponde a\nnenhuma unidade existente, ou foi removida.",
-        "A instituição — o registro singleton que descreve a própria IES —\ndeclara o vínculo com sua unidade raiz (a reitoria) por Id, sem chave\nestrangeira entre bancos. Sem uma unidade real para apontar, o vínculo\nnão pode ser estabelecido."
+        "A instituição — o registro único que descreve a própria IES — declara o vínculo com sua unidade raiz, a reitoria, por identificador; esse vínculo tem chave estrangeira no mesmo banco. Sem uma unidade real para apontar, o vínculo\nnão pode ser estabelecido."
       ],
       "comoResolver": [
         "Confira o Id informado como unidade raiz. Se a unidade foi removida,\nescolha outra unidade viva do tipo reitoria. Se o problema não é a\nunidade não existir, mas ela não ser do tipo correto, a causa é outra:\nveja\n[unidade raiz não é reitoria](/erros/uniplus.organizacao.instituicao.unidade_raiz_nao_eh_reitoria)."
@@ -12406,7 +12406,7 @@
         "O código informado para a unidade tem caracteres incompatíveis com o formato do cadastro."
       ],
       "comoResolver": [
-        "Comece com uma letra sem acento ou um algarismo. Use apenas letras sem acento, algarismos, ponto, hífen ou sublinhado. Não use um código no formato dos identificadores gerados pelo sistema (32 letras e algarismos em grupos separados por hífen)."
+        "Comece com uma letra sem acento ou um algarismo. Use apenas letras sem acento, algarismos, ponto, hífen ou sublinhado. Não use um identificador no formato UUID: 32 dígitos hexadecimais em grupos de 8, 4, 4, 4 e 12, separados por hífen."
       ]
     },
     {
@@ -12642,7 +12642,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "Já existe uma **unidade viva** (não removida) com o mesmo slug.",
-        "O slug é único entre unidades vivas — nunca entre todas as que já\nexistiram: uma unidade removida (soft-delete) libera o slug para reuso.\nA comparação não distingue maiúsculas de minúsculas (o slug já é\nnormalizado para minúsculas na validação de formato). Por ser conflito\ncom o estado já gravado, o status é **409**, não 422.",
+        "O slug é único entre unidades vivas — nunca entre todas as que já\nexistiram: uma unidade removida (soft-delete) libera o slug para reuso.\nNa atualização, a comparação com o slug atual não distingue maiúsculas de minúsculas. A validação apara os espaços das pontas, mas exige letras minúsculas e não converte letras maiúsculas. Por ser conflito\ncom o estado já gravado, o status é **409**, não 422.",
         "Na atualização, esta conferência só roda quando o slug efetivamente muda."
       ],
       "comoResolver": [
@@ -23176,15 +23176,18 @@
         "UNI-REQ-0285"
       ],
       "oQueAconteceu": [
-        "Para cada fundamento de isenção habilitado no processo, o edital escolhe ao menos um motivo favorável e um desfavorável (UNI-REQ-0123). Falta pelo menos um deles, e a publicação e a retificação em ato único são recusadas com **422**. O erro aparece no campo `motivosDeDecisao`, uma entrada para cada fundamento e sentido que faltam.",
-        "Esta verificação é a última antes do congelamento: as demais pendências da configuração aparecem antes dela. Hoje ela cobre a isenção da taxa; as outras decisões passam a ser exigidas quando o edital puder declará-las."
+        "Na isenção da taxa, cada fase ou etapa que declara essa decisão precisa ter, para cada fundamento habilitado quando há cobrança, pelo menos um motivo favorável e um desfavorável escolhidos nela. A falta aparece no ponteiro `/motivosDeDecisao`, com uma entrada para cada combinação de fase ou etapa, fundamento e sentido que falta (UNI-REQ-0123).",
+        "Na homologação das inscrições, cada condição da regra de uma fase que declara essa decisão precisa informar o código de um motivo desfavorável desse tipo escolhido na própria fase. A falta aparece no ponteiro `/cronograma/fases/i/regraDeHomologacao/alternativas/a/condicoes/c/motivoDesfavoravelCodigo`, com uma entrada para cada condição descoberta, mesmo que várias apontem para o mesmo código.",
+        "A cobertura é conferida antes de congelar a configuração, na publicação e na retificação em ato único. As faltas são reunidas com as demais pendências da conferência; a recusa sai com **422**. O painel de conformidade também indica cobertura pendente."
       ],
       "comoResolver": [
-        "Para cada entrada, escolha no rascunho, com `PUT /api/selecao/processos-seletivos/{id}/fases/{tipoFaseOrigemId}/motivos-de-decisao/{motivoId}` (ou, na etapa, `PUT /api/selecao/processos-seletivos/{id}/etapas/{etapaId}/motivos-de-decisao/{motivoId}`), um motivo do tipo `ISENCAO_DA_TAXA` com o fundamento e o sentido indicados. Se o cadastro não tem esse motivo, peça a quem o mantém que o crie. Depois, publique de novo."
+        "Para a isenção, escolha na fase ou etapa indicada um motivo do tipo `ISENCAO_DA_TAXA` para cada fundamento e sentido que faltam. Para a homologação, informe em cada condição o código de um motivo desfavorável do tipo de homologação escolhido na mesma fase. Se necessário, peça a quem mantém o cadastro que crie o motivo e escolha-o no rascunho.",
+        "Para escolher o motivo, use `PUT /api/selecao/processos-seletivos/{id}/fases/{tipoFaseOrigemId}/motivos-de-decisao/{motivoId}` ou, para a isenção em uma etapa, `PUT /api/selecao/processos-seletivos/{id}/etapas/{etapaId}/motivos-de-decisao/{motivoId}`. Corrija as demais pendências e tente publicar ou retificar novamente."
       ],
       "ondeAparece": [
-        "Publicação do edital",
-        "Retificação em ato único"
+        "Conferência da publicação do edital",
+        "Conferência da retificação em ato único",
+        "Painel de conformidade da configuração"
       ]
     },
     {
@@ -23511,8 +23514,8 @@
         "UNI-REQ-0283"
       ],
       "oQueAconteceu": [
-        "Cada tipo de motivo tem a sua regra, que diz quais sentidos ele admite. O sentido enviado em `POST /api/selecao/admin/motivos-de-decisao` não é admitido pelo tipo informado. A recusa sai com **422**, e o erro aparece no campo `sentido`, com o tipo e o sentido no `detail`.",
-        "Hoje os seis tipos admitem os dois sentidos; esta recusa protege a regra de um tipo que venha a restringi-los."
+        "Cada tipo de motivo tem a sua regra, que diz quais sentidos ele admite. O sentido enviado em `POST /api/selecao/admin/motivos-de-decisao` não é admitido pelo tipo informado. A recusa sai com **422**, e o erro aparece no campo `sentido`.",
+        "Hoje os oito tipos admitem os dois sentidos; esta recusa protege a regra de um tipo que venha a restringi-los."
       ],
       "comoResolver": [
         "Confira o tipo e o sentido do motivo. Se o tipo não admite o sentido, a decisão daquele tipo não usa motivo nesse sentido, e o motivo não deve ser cadastrado."
@@ -23633,19 +23636,18 @@
         "UNI-REQ-0283"
       ],
       "oQueAconteceu": [
-        "O cadastro de motivos de decisão é organizado por tipo, e os tipos formam um vocabulário próprio (UNI-REQ-0283). Foi informado um tipo que **não pertence a esse vocabulário**: o texto veio preenchido, mas não é um dos códigos aceitos. A comparação é exata, então um código escrito em minúsculas ou fora da grafia oficial também é recusado. A recusa sai com **422**, e o erro aparece no campo `tipo`.",
-        "Isso acontece em dois momentos:",
-        "- no cadastro do motivo (`POST /api/selecao/admin/motivos-de-decisao`), campo `tipo` do corpo;\n- na listagem pública de motivos (`GET /api/selecao/motivos-de-decisao`), quando o filtro `tipo` é informado.",
-        "O vocabulário aceito é o que a API reconhece hoje, de seis tipos (listados abaixo). O UNI-REQ-0283 lista mais dois, `GABARITO_DA_PROVA` e `NOTA_DA_ETAPA`, que a API ainda recusa com este erro. A defasagem entre o requisito e a API está por resolver, na\n[issue #512](https://github.com/unifesspa-edu-br/uniplus-developers/issues/512).",
-        "A mensagem lista os tipos aceitos e não repete o valor recebido. Quando o tipo não foi informado, o erro é outro: [`uniplus.selecao.motivo_de_decisao.tipo_obrigatorio`](/erros/uniplus.selecao.motivo_de_decisao.tipo_obrigatorio). Na listagem, o filtro `tipo` ausente não é erro: a consulta devolve os motivos de todos os tipos.",
-        "No cadastro, esta recusa convive com as de código e descrição na mesma resposta. As conferências de subclassificação e de sentido dependem do tipo e só são feitas quando o tipo é válido."
+        "Foi informado um tipo que não pertence ao vocabulário de decisões (UNI-REQ-0283). Os códigos são comparados exatamente como enviados. A mensagem lista os nomes dos oito tipos aceitos sem repetir o valor recebido.",
+        "No cadastro de motivo (`POST /api/selecao/admin/motivos-de-decisao`), a recusa sai com **422** no campo `tipo`. Se o tipo estiver ausente, vazio ou só com espaços, a recusa é [`tipo_obrigatorio`](/erros/uniplus.selecao.motivo_de_decisao.tipo_obrigatorio).",
+        "Esta recusa também aparece na declaração dos tipos de decisão e dos procedimentos de recurso de uma fase ou etapa, inclusive quando o tipo declarado está vazio ou ausente. A resposta aponta o campo ou a posição correspondente.",
+        "No cadastro, ela pode vir junto das recusas de código, descrição e sentido obrigatório. A subclassificação e a compatibilidade do sentido com o tipo só são conferidas quando o tipo é válido.",
+        "Na listagem de motivos, um filtro de tipo inválido tem recusa própria: [`filtro_de_tipo_invalido`](/erros/uniplus.selecao.motivo_de_decisao.filtro_de_tipo_invalido). O filtro ausente é aceito."
       ],
       "comoResolver": [
-        "Use no campo `tipo` (ou no filtro) exatamente um dos códigos que a API aceita hoje, que a própria mensagem da resposta lista: `ISENCAO_DA_TAXA`, `HOMOLOGACAO_DAS_INSCRICOES`, `ANALISE_DOCUMENTAL`, `HETEROIDENTIFICACAO`, `AVALIACAO_BIOPSICOSSOCIAL` ou `CLASSIFICACAO`. O recurso não é um tipo próprio: usa os motivos do tipo da decisão recorrida."
+        "Informe exatamente um dos oito códigos aceitos: `ISENCAO_DA_TAXA`, `HOMOLOGACAO_DAS_INSCRICOES`, `ANALISE_DOCUMENTAL`, `HETEROIDENTIFICACAO`, `AVALIACAO_BIOPSICOSSOCIAL`, `CLASSIFICACAO`, `GABARITO_DA_PROVA` ou `NOTA_DA_ETAPA`. O recurso usa o tipo da decisão recorrida."
       ],
       "ondeAparece": [
         "Cadastro de motivo de decisão",
-        "Listagem de motivos de decisão filtrada por tipo"
+        "Declaração dos tipos de decisão e dos procedimentos de recurso de fase ou etapa"
       ]
     },
     {
@@ -23659,7 +23661,7 @@
         "O recurso não é um tipo: ele usa os motivos do tipo da decisão recorrida."
       ],
       "comoResolver": [
-        "Informe no campo `tipo` um dos códigos aceitos, que a própria mensagem da resposta lista: `ISENCAO_DA_TAXA`, `HOMOLOGACAO_DAS_INSCRICOES`, `ANALISE_DOCUMENTAL`, `HETEROIDENTIFICACAO`, `AVALIACAO_BIOPSICOSSOCIAL` ou `CLASSIFICACAO`. O tipo não muda depois de criado; para usar o mesmo texto em outro tipo, cadastre outro motivo."
+        "Informe no campo `tipo` um dos códigos aceitos: `ISENCAO_DA_TAXA`, `HOMOLOGACAO_DAS_INSCRICOES`, `ANALISE_DOCUMENTAL`, `HETEROIDENTIFICACAO`, `AVALIACAO_BIOPSICOSSOCIAL`, `CLASSIFICACAO`, `GABARITO_DA_PROVA` ou `NOTA_DA_ETAPA`. O tipo não muda depois de criado; para usar o mesmo texto em outro tipo, cadastre outro motivo."
       ],
       "ondeAparece": [
         "Cadastro de motivo de decisão"
@@ -24137,7 +24139,7 @@
         "UNI-REQ-0018"
       ],
       "oQueAconteceu": [
-        "A regra é do tipo **modalidades mínimas** (`$tipo` `modalidadesMinimas`) — exige que o processo\nofereça um conjunto de modalidades —, e a lista `codigos` do predicado não serve. Duas situações\ncaem aqui, e a violação é apontada no campo `predicado`:",
+        "A regra é do tipo **modalidades mínimas** (`$tipo` `modalidadesMinimas`) — exige que o processo ofereça um conjunto de modalidades —, e a lista `codigos` do predicado não serve. A resposta aponta a lista ou cada item recusado:",
         "- a lista veio ausente, nula ou vazia;\n- a lista tem ao menos um item nulo, vazio ou só com espaços.",
         "Um código preenchido que não existe no cadastro não é o caso: ele passa por esta conferência e é\nrecusado depois, por\n[`modalidade_nao_encontrada`](/erros/uniplus.selecao.obrigatoriedade_legal.modalidade_nao_encontrada).",
         "Uma lista vazia é satisfeita por qualquer processo, inclusive por um que não\nofereça modalidade alguma: não há nada a conferir. A cláusula legal ficaria\naprovada por vacuidade, e o edital publicaria sob uma exigência que na prática\nnão existe.",
@@ -24158,8 +24160,8 @@
       "oQueAconteceu": [
         "O identificador da rota não corresponde a nenhuma obrigatoriedade legal ativa. A mensagem não repete o identificador. Na atualização, o aviso aparece depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404. Nada é alterado.",
         "Regra já desativada também não é encontrada: a desativação retira a regra das operações de\natualização e de nova desativação. Por isso repetir a desativação de uma regra devolve este erro na\nsegunda tentativa.",
-        "Na atualização, a regra é buscada depois de os campos do corpo serem conferidos pelas regras do\ndomínio, cujas recusas têm status 422 e código próprio por campo (por exemplo,\n[`regra_codigo_obrigatorio`](/erros/uniplus.selecao.obrigatoriedade_legal.regra_codigo_obrigatorio)\ne\n[`vigencia_inicio_obrigatorio`](/erros/uniplus.selecao.obrigatoriedade_legal.vigencia_inicio_obrigatorio)),\ne antes de qualquer conferência que consulte cadastros, como a do tipo de processo\n([`tipo_processo_nao_encontrado_ou_inativo`](/erros/uniplus.selecao.obrigatoriedade_legal.tipo_processo_nao_encontrado_ou_inativo)).\nVêm antes de tudo a permissão para manter obrigatoriedades legais e a leitura do corpo da requisição,\nque recusa com status 400 o JSON ilegível e o corpo ausente, e a conferência de que o identificador do\ncorpo é o da rota, que também recusa com status 400 (`uniplus.contract.id_path_body_divergente`).",
-        "Se os campos de uma atualização estiverem incorretos, a resposta indica o erro de campo mesmo quando a regra não existe. Isso também vale para um identificador composto de zeros na rota e no corpo: com os campos corretos, a resposta é esta; caso contrário, é a recusa do campo. A desativação não recebe corpo e responde este erro diretamente.",
+        "Na atualização, os campos do corpo são conferidos pelas regras do domínio, cujas recusas têm status 422 e código próprio por campo, como [`regra_codigo_obrigatorio`](/erros/uniplus.selecao.obrigatoriedade_legal.regra_codigo_obrigatorio) e [`vigencia_inicio_obrigatorio`](/erros/uniplus.selecao.obrigatoriedade_legal.vigencia_inicio_obrigatorio). As referências cujos campos foram aceitos também são conferidas antes da busca da regra, inclusive o tipo de processo; as recusas encontradas acompanham o aviso de inexistência.\nVêm antes de tudo a permissão para manter obrigatoriedades legais e a leitura do corpo da requisição,\nque recusa com status 400 o JSON ilegível e o corpo ausente, e a conferência de que o identificador do\ncorpo é o da rota, que também recusa com status 400 (`uniplus.contract.id_path_body_divergente`).",
+        "Se os campos de uma atualização estiverem incorretos, a resposta indica o erro de campo mesmo quando a regra não existe. Isso também vale para um identificador composto de zeros na rota e no corpo: as recusas do pedido, quando houver, vêm antes do aviso de inexistência. A desativação não recebe corpo e responde este erro diretamente.",
         "A consulta pública de uma regra por identificador não usa este código."
       ],
       "comoResolver": [
@@ -24192,7 +24194,7 @@
         "UNI-REQ-0018"
       ],
       "oQueAconteceu": [
-        "Um código que o predicado da regra referencia veio nulo, vazio ou só com espaços. A violação é\napontada no campo `predicado`. O domínio confere estes campos, por tipo de predicado:",
+        "Um código que o predicado da regra referencia veio nulo, vazio ou só com espaços. A resposta aponta o campo ou o item recusado dentro de `predicado`. O domínio confere estes campos, por tipo de predicado:",
         "- `etapaObrigatoria`: `tipoEtapaCodigo`;\n- `documentoObrigatorioParaModalidade`: `modalidade` e `tipoDocumento`, cada um;\n- `desempateDeveIncluir`: `criterio`;\n- `atendimentoDisponivel`: cada item da lista `necessidades`.",
         "Dois casos parecidos têm código próprio. A lista de modalidades de `modalidadesMinimas`, vazia ou com\nitem em branco, é\n[`modalidades_minimas_vazia`](/erros/uniplus.selecao.obrigatoriedade_legal.modalidades_minimas_vazia).\nA lista `necessidades` de `atendimentoDisponivel` vazia ou ausente é\n[`atendimento_disponivel_vazio`](/erros/uniplus.selecao.obrigatoriedade_legal.atendimento_disponivel_vazio);\njá um item em branco dentro dela é este erro. Os demais tipos de predicado não têm código a conferir\naqui.",
         "Código em branco não é o mesmo que \"qualquer um\": a comparação é por igualdade\nexata, então o vazio simplesmente nunca casa. A regra ficaria gravada com\naparência de válida e sem efeito prático — pior que uma regra ausente, porque\ndá a impressão de que a exigência legal está coberta.",
@@ -24231,7 +24233,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "O código de regra informado já pertence a outra obrigatoriedade legal **ativa**. O código identifica\na regra, e duas regras vigentes com o mesmo código tornariam ambígua a referência a ela. A mensagem\nda resposta não repete o código informado. Nada é gravado.",
-        "A comparação é exata, com diferença entre maiúsculas e minúsculas, depois de aparar os espaços das\npontas. Só regra ativa conta: o código de uma regra desativada fica livre para uso. Na atualização, a\nprópria regra é desconsiderada, de modo que ela pode manter o código que já tem.",
+        "A comparação é exata e diferencia maiúsculas de minúsculas; espaços nas pontas são recusados na conferência do formato. Só regra ativa conta: o código de uma regra desativada fica livre para uso. Na atualização, a\nprópria regra é desconsiderada, de modo que ela pode manter o código que já tem.",
         "A conferência vem depois da leitura do corpo, da conferência dos campos (entre eles, o próprio código\nde regra:\n[`regra_codigo_obrigatorio`](/erros/uniplus.selecao.obrigatoriedade_legal.regra_codigo_obrigatorio) e\n[`regra_codigo_invalido`](/erros/uniplus.selecao.obrigatoriedade_legal.regra_codigo_invalido)), de, na\natualização, a regra ser encontrada\n([`nao_encontrada`](/erros/uniplus.selecao.obrigatoriedade_legal.nao_encontrada)), e da do tipo de\nprocesso\n([`tipo_processo_nao_encontrado_ou_inativo`](/erros/uniplus.selecao.obrigatoriedade_legal.tipo_processo_nao_encontrado_ou_inativo))\ne das referências do predicado, e antes da gravação.",
         "Duas escritas simultâneas com o mesmo código podem passar juntas pela conferência. Nesse caso é o\nbanco de dados que recusa a segunda, e a resposta é esta mesma, com status 409: a corrida não resulta\nem erro interno do servidor. Se o conteúdo das duas for idêntico,\na recusa pode vir como\n[`hash_colisao`](/erros/uniplus.selecao.obrigatoriedade_legal.hash_colisao)."
       ],
