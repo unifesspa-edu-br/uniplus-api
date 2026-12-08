@@ -2,12 +2,19 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 using Entities;
 
+using Unifesspa.UniPlus.Kernel.Pagination;
+
 /// <summary>
 /// Repositório de <see cref="RascunhoDeProcessoSeletivo"/>, independente de <see cref="IProcessoSeletivoRepository"/>:
 /// o rascunho é um agregado próprio, com a linha dele coordenando quem o salva, exclui e publica.
 /// </summary>
 public interface IRascunhoDeProcessoSeletivoRepository
 {
+    /// <summary>Lista uma página dos rascunhos pertencentes às unidades informadas.</summary>
+    Task<(IReadOnlyList<ResumoDoRascunhoDeProcessoSeletivo> Itens, (string SortKey, Guid Id)? Anterior, (string SortKey, Guid Id)? Proximo)> ListarPaginadoAsync(
+        string? afterSortKey, Guid? afterId, int limit, PaginationDirection direction,
+        IReadOnlyCollection<Guid> unidades, CancellationToken cancellationToken = default);
+
     /// <summary>O rascunho sem rastreamento, para leitura; nulo quando não existe.</summary>
     Task<RascunhoDeProcessoSeletivo?> ObterAsync(Guid id, CancellationToken cancellationToken = default);
 

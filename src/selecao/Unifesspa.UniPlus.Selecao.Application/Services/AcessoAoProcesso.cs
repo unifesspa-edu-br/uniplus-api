@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
+using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Authorization.Errors;
@@ -283,6 +284,26 @@ public static class AcessoAoProcesso
                 verificador, unidadeId, PermissaoSelecao.ProcessosConfigurar, unidade => ResourceDoProcesso(unidade, processoId),
                 cancellationToken)
             .ConfigureAwait(false) == ResultadoDoAcesso.Permitido;
+
+    /// <summary>
+    /// As unidades das concessões da pessoa em que o ponto de decisão permite configurar. As concessões só indicam onde
+    /// olhar; escopo, vigência e código da permissão são regras da decisão, que cada unidade candidata consulta. É
+    /// pergunta de capacidade: não registra acesso.
+    /// </summary>
+    public static async Task<Guid[]> UnidadesOndeQuemConsultaConfiguraAsync(
+        IVerificadorDeAcesso verificador, IConcessoesAtivasDoSujeito concessoes, IUserContext userContext, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(concessoes);
+        ArgumentNullException.ThrowIfNull(userContext);
+        if (!userContext.IsAuthenticated
+            || UsuarioRef.From(userContext.Issuer ?? string.Empty, userContext.UserId ?? string.Empty) is not { IsSuccess: true } usuario)
+        {
+            return [];
+        }
+
+        IReadOnlyList<ConcessaoAtiva> ativas = await concessoes.ListarAsync(usuario.Value!, cancellationToken).ConfigureAwait(false);
+        return await UnidadesOndeConfiguraAsync(verificador, ativas, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>As unidades concedidas em que a pessoa pode configurar processos, sem registrar acesso.</summary>
     public static async Task<Guid[]> UnidadesOndeConfiguraAsync(

@@ -22,6 +22,7 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.CampoDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Queries.InscricoesDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.Queries.Rascunhos;
 
 internal static class ExcecoesDeAcessoDasAcoes
 {
@@ -36,6 +37,8 @@ internal static class ExcecoesDeAcessoDasAcoes
         [Acao(typeof(ProcessoSeletivoController), nameof(ProcessoSeletivoController.Criar))] = typeof(CriarProcessoSeletivoCommand),
         // A criação do rascunho depende da unidade que o documento informa, porque o rascunho ainda não existe.
         [Acao(typeof(RascunhosDeProcessosSeletivosController), nameof(RascunhosDeProcessosSeletivosController.Criar))] = typeof(CriarRascunhoDeProcessoSeletivoCommand),
+        // A listagem não tem um rascunho sobre o qual decidir: o handler resolve as unidades em que a pessoa configura.
+        [Acao(typeof(RascunhosDeProcessosSeletivosConsultaController), nameof(RascunhosDeProcessosSeletivosConsultaController.Listar))] = typeof(ListarRascunhosDeProcessosSeletivosQuery),
         // O detalhe, a revelação de um campo e o acesso ao arquivo dependem da inscrição (e, no campo, da classificação congelada do dado
         // e, no arquivo, da da exigência), e a recusa responde o mesmo 404 do que não existe.
         [Acao(typeof(InscricoesDoProcessoController), nameof(InscricoesDoProcessoController.Obter))] = typeof(ObterInscricaoAdministrativaQuery),

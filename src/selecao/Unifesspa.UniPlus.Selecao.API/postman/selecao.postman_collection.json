@@ -3089,6 +3089,31 @@
           ]
         },
         {
+          "name": "Rascunho do processo: listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/vnd.uniplus.resumo-de-rascunho-de-processo-seletivo.v1+json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/selecao/rascunhos-de-processos-seletivos?limit=20",
+              "host": ["{{base_url}}"],
+              "path": ["api", "selecao", "rascunhos-de-processos-seletivos"],
+              "query": [{"key": "limit", "value": "20"}]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{token}}", "type": "string"}]
+            }
+          },
+          "response": [],
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"]}}]
+        },
+        {
           "name": "Rascunho do processo: exportar",
           "request": {
             "method": "GET",
