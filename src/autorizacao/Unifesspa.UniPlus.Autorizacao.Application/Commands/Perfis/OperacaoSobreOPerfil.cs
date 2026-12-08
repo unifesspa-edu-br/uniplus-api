@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Autorizacao.Application.Commands.Perfis;
 
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.Errors;
 using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
@@ -9,7 +10,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// O que uma operação sobre o perfil decidiu: o resultado, os avisos que a gravação dela pede e se o perfil precisa ser
-/// gravado ainda que o resultado seja uma recusa, como o fim do prazo materializado pela própria operação.
+/// gravado quando a recusa é marcada como posterior à gravação.
 /// </summary>
 /// <param name="Resultado">O resultado da operação.</param>
 /// <param name="GravarMesmoNaFalha">O perfil mudou e a mudança vale mesmo com a recusa.</param>
@@ -31,11 +32,11 @@ public sealed record GravacaoDaOperacao<T>(Result<T> Resultado, IReadOnlyList<En
 /// <summary>
 /// Executa uma operação sobre o perfil na ordem única de acesso exclusivo: localiza o perfil e o reserva (<c>FOR UPDATE</c>),
 /// recarrega-o por inteiro, materializa o prazo vencido da pendente, deixa a operação validar e fazer a transição e só
-/// então grava. O instante da operação é lido depois da reserva, e a expiração materializada grava mesmo que a operação
-/// seguinte recuse. Duas operações sobre o mesmo perfil, ou sobre um documento dele, nunca correm juntas: a segunda lê o
+/// então grava. Com chave de idempotência, a recusa que grava a expiração também confirma a transação.
+/// Duas operações nunca correm juntas: a segunda lê o
 /// que a primeira confirmou. O conflito de concorrência na gravação segue a ADR-0119: as operações de endpoint com chave
-/// de idempotência o capturam e devolvem como recusa, para não corromper o cache da chave; as que não têm chave o deixam
-/// propagar até o middleware de exceções, que responde 409.
+/// de idempotência o capturam e descartam o rastreamento antes de devolver a recusa, evitando nova falha na gravação
+/// automática do Wolverine; as que não têm chave o deixam propagar até o middleware, que responde 409.
 /// </summary>
 public sealed class OperacaoSobreOPerfil
 {
@@ -153,7 +154,7 @@ public sealed class OperacaoSobreOPerfil
 
     /// <summary>
     /// Grava o desfecho que teve sucesso, o que a operação pede que se grave mesmo recusado e o de toda operação que
-    /// encontrou o prazo vencido e o materializou; descarta o resto.
+    /// encontrou o prazo vencido e o materializou; sinaliza a recusa que grava ao pedido com chave. Descarta o resto.
     /// </summary>
     private async Task<GravacaoDaOperacao<T>> GravarOuDescartarAsync<T>(
         DesfechoDaOperacao<T> desfecho,
@@ -163,9 +164,10 @@ public sealed class OperacaoSobreOPerfil
     {
         bool grava = desfecho.Resultado.IsSuccess || desfecho.GravarMesmoNaFalha || contexto.VersaoExpirada is not null;
 
-        return grava
-            ? await salvar(desfecho, cancellationToken).ConfigureAwait(false)
-            : Descartar(desfecho.Resultado);
+        if (!grava) return Descartar(desfecho.Resultado);
+        GravacaoDaOperacao<T> gravacao = await salvar(desfecho, cancellationToken).ConfigureAwait(false);
+        if (desfecho.Resultado.IsFailure && ReferenceEquals(desfecho.Resultado, gravacao.Resultado)) AmbienteDoPedido.GravarMesmoNaRecusa();
+        return gravacao;
     }
 
     /// <summary>Grava o perfil novo. A unicidade do nome é conferida antes; o índice único barra a corrida.</summary>
@@ -201,7 +203,7 @@ public sealed class OperacaoSobreOPerfil
     }
 
     // Com Idempotency-Key o conflito é capturado e o rastreamento descartado (ADR-0119): a segunda operação recebe o
-    // conflito em vez de sobrescrever a primeira, e a resposta cacheada pela chave é a recusa.
+    // conflito em vez de sobrescrever a primeira, e a recusa libera a chave.
     private async Task<GravacaoDaOperacao<T>> SalvarComChaveAsync<T>(DesfechoDaOperacao<T> desfecho, CancellationToken cancellationToken)
     {
         try

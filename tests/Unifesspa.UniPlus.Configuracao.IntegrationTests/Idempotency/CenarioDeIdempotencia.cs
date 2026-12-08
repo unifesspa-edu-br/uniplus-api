@@ -27,17 +27,33 @@ internal sealed class CenarioDeIdempotencia
     private readonly string _usuario;
     private readonly string _chave = Guid.NewGuid().ToString();
     private readonly byte[] _corpo = Encoding.UTF8.GetBytes("""{"texto":"corpo de teste"}""");
-    private readonly EfCoreIdempotencyStore _store;
+    private readonly IIdempotencyStore _store;
 
-    public CenarioDeIdempotencia(IServiceProvider services, string usuario)
+    public CenarioDeIdempotencia(IServiceProvider services, string usuario, IUniPlusEncryptionService? cifragem = null, IIdempotencyStore? store = null, TimeProvider? tempo = null)
     {
         _services = services;
         _usuario = usuario;
-        _store = ActivatorUtilities.CreateInstance<EfCoreIdempotencyStore>(services);
-        Filter = CriarFiltro(services, _store, usuario);
+        _store = store ?? ActivatorUtilities.CreateInstance<EfCoreIdempotencyStore>(services);
+        Filter = CriarFiltro(services, _store, usuario, cifragem, tempo);
     }
 
     public IdempotencyFilter Filter { get; }
+
+    private string Escopo => $"user:{_usuario}";
+    private static string Endpoint => $"POST {Rota}";
+    private string ResumoDoCorpo => Convert.ToHexStringLower(SHA256.HashData(_corpo));
+
+    public Task<Guid?> ReservarAsync(IIdempotencyStore store, DateTimeOffset inicio, DateTimeOffset fim) =>
+        store.TryReserveAsync(Escopo, Endpoint, _chave, ResumoDoCorpo, inicio, fim, CancellationToken.None);
+
+    public ResourceExecutingContext CriarRequisicaoComOutroCorpo()
+    {
+        ResourceExecutingContext requisicao = CriarRequisicao();
+        byte[] corpo = Encoding.UTF8.GetBytes("outro corpo");
+        requisicao.HttpContext.Request.Body = new MemoryStream(corpo);
+        requisicao.HttpContext.Request.ContentLength = corpo.Length;
+        return requisicao;
+    }
 
     public ResourceExecutingContext CriarRequisicao()
     {
@@ -57,21 +73,24 @@ internal sealed class CenarioDeIdempotencia
             .Single(acao => acao.ControllerTypeInfo.AsType() == typeof(TermosConsentimentoController)
                 && acao.ActionName == nameof(TermosConsentimentoController.MarcarRevisado));
 
-    public async Task<IdempotencyLookupResult> ConsultarReservaAsync()
-    {
-        string hash = Convert.ToHexStringLower(SHA256.HashData(_corpo));
-        return await _store.LookupAsync($"user:{_usuario}", $"POST {Rota}", _chave, hash, CancellationToken.None);
-    }
+    public Task<IdempotencyLookupResult> ConsultarReservaAsync() =>
+        _store.LookupAsync(Escopo, Endpoint, _chave, ResumoDoCorpo, CancellationToken.None);
 
-    private static IdempotencyFilter CriarFiltro(IServiceProvider services, EfCoreIdempotencyStore store, string usuario)
+    internal static IdempotencyFilter CriarFiltro(IServiceProvider services, IIdempotencyStore store, string usuario, IUniPlusEncryptionService? cifragem = null, TimeProvider? tempo = null)
     {
+        tempo ??= services.GetRequiredService<TimeProvider>();
+        cifragem ??= services.GetRequiredService<IUniPlusEncryptionService>();
         IUserContext user = Substitute.For<IUserContext>();
         user.IsAuthenticated.Returns(true);
         user.UserId.Returns(usuario);
         return new IdempotencyFilter(
-            store, services.GetRequiredService<IUniPlusEncryptionService>(),
-            services.GetRequiredService<IDomainErrorMapper>(), services.GetRequiredService<TimeProvider>(),
+            store, cifragem,
+            services.GetRequiredService<IDomainErrorMapper>(), tempo,
             user, services.GetRequiredService<IOptions<IdempotencyOptions>>(),
-            services.GetRequiredService<IProblemTypeUriFactory>());
+            new IdempotentExecution(store, cifragem,
+                services.GetRequiredService<IProblemTypeUriFactory>(), tempo,
+                services.GetRequiredService<IOptions<IdempotencyOptions>>().Value,
+                services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<IdempotentExecution>>(),
+                services.GetRequiredService<IDomainErrorMapper>()));
     }
 }

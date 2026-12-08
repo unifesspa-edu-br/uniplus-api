@@ -3,9 +3,7 @@ namespace Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
 /// <summary>
 /// POCO mapeado para a tabela <c>chaves_de_idempotencia</c> (ADR-0027), no esquema da
 /// plataforma do contexto único; lido e gravado pelo <c>EfCoreIdempotencyStore</c>.
-/// Entries persistidas e atualizadas pelo <c>IdempotencyFilter</c> em
-/// transações curtas separadas da transação do agregado (trade-off
-/// documentado em ADR-0027 Consequências negativas).
+/// A reserva é criada antes da operação; a resposta é guardada na transação da operação.
 /// </summary>
 public sealed class IdempotencyEntry
 {

@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
@@ -265,6 +266,8 @@ internal sealed class ColisaoDoPreenchimento(IServiceProvider servicos) : SaveCh
 
     private async Task GravarConcorrenteAsync(PreenchimentoDoFormularioRecord preenchimento, CancellationToken cancellationToken)
     {
+        // O outro pedido não participa da transação deste.
+        using IDisposable outroPedido = AmbienteDoPedido.Suspender();
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         db.PreenchimentosDoFormulario.Add(PreenchimentoConcorrente(preenchimento));
@@ -306,6 +309,8 @@ internal sealed class ColisaoDaApresentacao(IServiceProvider servicos) : SaveCha
 
     private async Task GravarConcorrenteAsync(ApresentacaoDeDocumento apresentacao, CancellationToken cancellationToken)
     {
+        // O outro pedido não participa da transação deste.
+        using IDisposable outroPedido = AmbienteDoPedido.Suspender();
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         Guid preenchimento = await db.PreenchimentosDoFormulario.Where(p => p.InscricaoId == apresentacao.InscricaoId)

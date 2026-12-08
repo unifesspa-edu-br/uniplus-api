@@ -26,4 +26,13 @@ public sealed record IdempotencyOptions
     /// microssegundos inteiros, a precisão do banco.
     /// </summary>
     public TimeSpan Ttl { get; init => field = value.TruncadoEmMicrossegundos(); } = TimeSpan.FromHours(24);
+
+    /// <summary>Limita a duração do pedido aceito, mesmo após o cancelamento pelo cliente.</summary>
+    public TimeSpan PrazoDaOperacao { get; init; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>Prazo para recuperar uma reserva abandonada.</summary>
+    public TimeSpan PrazoDeRecuperacao { get; init; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>Limita a espera pela cifra ou decifra, pois o cliente do Vault não repassa o token de cancelamento.</summary>
+    public TimeSpan PrazoDaCifra { get; init; } = TimeSpan.FromSeconds(10);
 }

@@ -4,8 +4,11 @@ using Cryptography;
 
 using Errors;
 
+using Kernel.Results;
+
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.Logging;
 
 using Middleware;
 
@@ -13,141 +16,227 @@ using OpenApi;
 
 using Persistence;
 
+using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 
-/// <summary>
-/// Executa a action de uma requisição idempotente já reservada, capturando a resposta, e decide o destino da reserva: guarda
-/// a resposta cifrada quando ela reflete uma mutação persistida ou recusa a repetição, ou libera a chave para o cliente
-/// repetir.
-/// </summary>
-internal sealed class IdempotentExecution(
-    IIdempotencyStore store,
-    IUniPlusEncryptionService encryption,
-    IProblemTypeUriFactory problemTypeUriFactory)
+/// <summary>Executa o pedido e guarda sua resposta na transação da operação.</summary>
+public sealed partial class IdempotentExecution(
+    IIdempotencyStore store, IUniPlusEncryptionService encryption, IProblemTypeUriFactory problemTypeUriFactory,
+    TimeProvider time, IdempotencyOptions options, ILogger<IdempotentExecution> logger, IDomainErrorMapper errorMapper)
 {
-    public async Task ExecuteAsync(ResourceExecutingContext context, ResourceExecutionDelegate next, IdempotencyRequestKey key)
+    internal async Task ExecuteAsync(ResourceExecutingContext context, ResourceExecutionDelegate next, ReservaDeIdempotencia reserva, CancellationToken conexao)
     {
-        ResponseCapture capture = new(context.HttpContext.Response);
-        await using (capture.ConfigureAwait(false))
+        HttpContext http = context.HttpContext;
+        ResponseCapture captura = new(http.Response);
+        await using (captura.ConfigureAwait(false))
         {
-            ResourceExecutedContext executed = await ExecuteOrReleaseAsync(next, key).ConfigureAwait(false);
-            await ConcludeAsync(context.HttpContext, executed, key, capture).ConfigureAwait(false);
+            await ExecutarECopiarAsync(context, next, reserva, captura, conexao).ConfigureAwait(false);
         }
     }
 
-    // Só a falha de dentro do next() libera a reserva: o handler nem completou, e o retry pode rodar de novo. Depois que ele
-    // completou, a mutação pode já estar commitada, e apagar a reserva deixaria o retry recriar o agregado (dois
-    // EditalPublicado para o mesmo edital). Ali a entrada fica em Processing até o TTL, e o cliente recebe 409 nesse intervalo
-    // (ADR-0027 §"Atomicidade parcial").
-    private async Task<ResourceExecutedContext> ExecuteOrReleaseAsync(ResourceExecutionDelegate next, IdempotencyRequestKey key)
+    private async Task ExecutarECopiarAsync(ResourceExecutingContext contexto, ResourceExecutionDelegate next,
+        ReservaDeIdempotencia reserva, ResponseCapture captura, CancellationToken conexao)
+    {
+        PosseDaReserva posse = await AbrirAsync(contexto.HttpContext, reserva).ConfigureAwait(false);
+        await using (posse.ConfigureAwait(false))
+        {
+            bool devolver;
+            using (posse.Pedido.Ativar())
+            {
+                devolver = await ExecutarNaTransacaoAsync(contexto, next, reserva, posse, captura).ConfigureAwait(false);
+            }
+            if (devolver) await captura.ReturnToClientAsync(conexao).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<PosseDaReserva> AbrirAsync(HttpContext http, ReservaDeIdempotencia reserva)
     {
         try
         {
-            return await next().ConfigureAwait(false);
+            return await PosseDaReserva.AbrirAsync(http.RequestServices, http.RequestAborted).ConfigureAwait(false);
         }
-        catch
+        catch (Exception falha)
         {
-            await ReleaseWithoutFailingAsync(key).ConfigureAwait(false);
+            RegistrarFalhaNaOperacao(logger, falha, reserva.Id);
+            await LiberarAsync(reserva.Id).ConfigureAwait(false);
             throw;
         }
     }
 
-    private async Task ConcludeAsync(HttpContext http, ResourceExecutedContext executed, IdempotencyRequestKey key, ResponseCapture capture)
-    {
-        // O ResourceInvoker não relança do next(): ele devolve o contexto com a exceção e só a relança depois que todos os
-        // resource filters retornam sem marcá-la como tratada. A reserva não é apagada: next() cobre também a serialização
-        // do resultado, e a exceção pode ter nascido depois de o comando persistir.
-        if (executed.Exception is not null && !executed.ExceptionHandled)
-        {
-            await ConcludeFailureAsync(http, executed, key, capture).ConfigureAwait(false);
-            return;
-        }
-
-        await (ShouldReleaseReservation(executed, http.Response.StatusCode) ? ReleaseAsync(key) : StoreAsync(http, key, capture)).ConfigureAwait(false);
-        await capture.ReturnToClientAsync(http.RequestAborted).ConfigureAwait(false);
-    }
-
-    private async Task ConcludeFailureAsync(HttpContext http, ResourceExecutedContext executed, IdempotencyRequestKey key, ResponseCapture capture)
-    {
-        EsperaPelaTravaEsgotadaException? waitExhausted = Find<EsperaPelaTravaEsgotadaException>(executed.Exception!);
-        if (waitExhausted is not null)
-        {
-            await StoreRefusalToRepeatAsync(http, key, capture).ConfigureAwait(false);
-            executed.ExceptionHandled = true;
-            return;
-        }
-
-        await ReleaseIfFailureBeforeMutationAsync(executed.Exception!, key).ConfigureAwait(false);
-    }
-
-    // Só se guarda a resposta que reflete uma mutação persistida (ADR-0027 §"Status codes em cache"): o 2xx, e o 4xx que o
-    // handler devolve depois de gravar (RespostaDeRecusaAposGravacao), pois um retry o executaria sobre o estado já mudado.
-    // Todo outro 4xx produzido dentro do MVC, e todo 5xx devolvido por ele, libera a reserva: o 4xx recusa a requisição, não
-    // a executa, e guardá-lo prenderia por 24 h o cliente que corrige a causa e repete a chave.
-    private static bool ShouldReleaseReservation(ResourceExecutedContext executed, int status)
-    {
-        bool refusalAfterWrite = status < 500 && executed.Result is RespostaDeRecusaAposGravacao;
-        return (status >= 400 && !refusalAfterWrite) || executed.Canceled;
-    }
-
-    private async Task StoreAsync(HttpContext http, IdempotencyRequestKey key, ResponseCapture capture)
-    {
-        byte[] encrypted = await encryption
-            .EncryptAsync(IdempotencyOptions.EncryptionKeyName, capture.Content(), http.RequestAborted)
-            .ConfigureAwait(false);
-
-        await store.CompleteAsync(
-            key.Scope, key.Endpoint, key.IdempotencyKey, http.Response.StatusCode,
-            StoredResponse.SerializeHeaders(http.Response), encrypted, http.RequestAborted).ConfigureAwait(false);
-    }
-
-    // A espera esgotada guarda a recusa (StoreRefusalToRepeatAsync), porque a mesma requisição, repetida depois da corrida
-    // perdida, pode agir sobre o que o vencedor mudou. A falha de registrar o acesso e o catálogo desatualizado nascem antes
-    // da mutação: nada foi persistido, e prender a chave por 24 h faria a repetição, que agora poderia dar certo, receber 409.
-    private async Task ReleaseIfFailureBeforeMutationAsync(Exception failure, IdempotencyRequestKey key)
-    {
-        if (Find<RegistroDeAcessoNaoGravadoException>(failure) is not null || Find<CatalogoDesatualizadoException>(failure) is not null)
-        {
-            await ReleaseAsync(key).ConfigureAwait(false);
-        }
-    }
-
-    // A reserva guarda o 503: o cliente que repete com a mesma chave recebe esta mesma recusa, e a saída é reler o estado e
-    // enviar com outra chave. O middleware de erros não guarda nada, então a resposta é escrita aqui.
-    private async Task StoreRefusalToRepeatAsync(HttpContext http, IdempotencyRequestKey key, ResponseCapture capture)
-    {
-        await RespostaDaEsperaEsgotadaPelaTrava.EscreverAsync(http, problemTypeUriFactory).ConfigureAwait(false);
-        await StoreAsync(http, key, capture).ConfigureAwait(false);
-        await capture.ReturnToClientAsync(http.RequestAborted).ConfigureAwait(false);
-    }
-
-    private static T? Find<T>(Exception failure)
-        where T : Exception
-    {
-        for (Exception? current = failure; current is not null; current = current.InnerException)
-        {
-            if (current is T found)
-            {
-                return found;
-            }
-        }
-
-        return null;
-    }
-
-    // CancellationToken.None: o RequestAborted já está disparado quando o cliente cancelou a requisição.
-    private Task ReleaseAsync(IdempotencyRequestKey key) =>
-        store.DeleteAsync(key.Scope, key.Endpoint, key.IdempotencyKey, CancellationToken.None);
-
-    private async Task ReleaseWithoutFailingAsync(IdempotencyRequestKey key)
+    internal async Task<bool> ExecutarNaTransacaoAsync(ResourceExecutingContext contexto, ResourceExecutionDelegate next,
+        ReservaDeIdempotencia reserva, PosseDaReserva posse, ResponseCapture captura)
     {
         try
         {
-            await ReleaseAsync(key).ConfigureAwait(false);
+            return await ExecutarComEsperaAsync(contexto, next, reserva, posse, captura).ConfigureAwait(false);
         }
-        catch
+        catch (Exception falha)
         {
-            // Melhor esforço: se o delete falhar, a entrada expira pelo TTL.
+            RegistrarFalhaNaOperacao(logger, falha, reserva.Id);
+            await LimparSemOcultarAsync(reserva, posse).ConfigureAwait(false);
+            throw;
         }
     }
+
+    private async Task<bool> ExecutarComEsperaAsync(ResourceExecutingContext contexto, ResourceExecutionDelegate next,
+        ReservaDeIdempotencia reserva, PosseDaReserva posse, ResponseCapture captura)
+    {
+        try
+        {
+            if (!await ConfirmarPosseAsync(contexto, reserva, posse).ConfigureAwait(false)) return false;
+            return await ExecutarPresoAsync(contexto, next, reserva, posse, captura).ConfigureAwait(false);
+        }
+        catch (Exception falha) when (Encontrar<EsperaPelaTravaEsgotadaException>(falha) is not null)
+        {
+            RegistrarFalhaNaOperacao(logger, falha, reserva.Id);
+            await TratarEsperaLancadaAsync(contexto, falha, reserva, posse, captura).ConfigureAwait(false);
+            return true;
+        }
+    }
+
+    private async Task<bool> ConfirmarPosseAsync(ResourceExecutingContext contexto, ReservaDeIdempotencia reserva, PosseDaReserva posse)
+    {
+        if (await store.PrenderAsync(reserva.Id, contexto.HttpContext.RequestAborted).ConfigureAwait(false)) return true;
+        await posse.DesfazerAsync().ConfigureAwait(false);
+        DomainError erro = IdempotencyFilter.RefusalFromCache(IdempotencyOutcome.Processing)!;
+        contexto.Result = Result.Failure(erro).ToActionResult(errorMapper);
+        return false;
+    }
+
+    private async Task TratarEsperaLancadaAsync(ResourceExecutingContext contexto, Exception falha,
+        ReservaDeIdempotencia reserva, PosseDaReserva posse, ResponseCapture captura)
+    {
+        ResourceExecutedContext executado = new(contexto, contexto.Filters) { Exception = falha };
+        await TratarExcecaoAsync(contexto.HttpContext, executado, reserva, posse, captura).ConfigureAwait(false);
+    }
+
+    private async Task LimparSemOcultarAsync(ReservaDeIdempotencia reserva, PosseDaReserva posse)
+    {
+        try
+        {
+            await DesfazerELiberarAsync(reserva, posse).ConfigureAwait(false);
+        }
+        catch (Exception falha)
+        {
+            RegistrarFalhaAoLiberar(logger, falha, reserva.Id);
+        }
+    }
+
+    private async Task<bool> ExecutarPresoAsync(ResourceExecutingContext contexto, ResourceExecutionDelegate next,
+        ReservaDeIdempotencia reserva, PosseDaReserva posse, ResponseCapture captura)
+    {
+        ResourceExecutedContext executado = await next().ConfigureAwait(false);
+        if (executado.Exception is not null && !executado.ExceptionHandled)
+        {
+            await TratarExcecaoAsync(contexto.HttpContext, executado, reserva, posse, captura).ConfigureAwait(false);
+            return executado.ExceptionHandled;
+        }
+        if (DeveLiberar(executado, contexto.HttpContext.Response.StatusCode, posse.Pedido.DeveGravarMesmoNaRecusa))
+            await DesfazerELiberarAsync(reserva, posse).ConfigureAwait(false);
+        else
+            await ConfirmarAsync(contexto.HttpContext, reserva, posse, captura).ConfigureAwait(false);
+        return true;
+    }
+
+    private async Task ConfirmarAsync(HttpContext http, ReservaDeIdempotencia reserva, PosseDaReserva posse, ResponseCapture captura)
+    {
+        await GuardarAsync(http, reserva, captura, exigirLinha: true).ConfigureAwait(false);
+        await posse.Pedido.ConfirmarSemEnviarAsync(http.RequestAborted).ConfigureAwait(false);
+        await DepoisDeConfirmarAsync(reserva, posse).ConfigureAwait(false);
+    }
+
+    private async Task TratarExcecaoAsync(HttpContext http, ResourceExecutedContext executado,
+        ReservaDeIdempotencia reserva, PosseDaReserva posse, ResponseCapture captura)
+    {
+        if (Encontrar<EsperaPelaTravaEsgotadaException>(executado.Exception!) is null)
+        {
+            await DesfazerELiberarAsync(reserva, posse).ConfigureAwait(false);
+            return;
+        }
+        await posse.DesfazerAsync().ConfigureAwait(false);
+        await RespostaDaEsperaEsgotadaPelaTrava.EscreverAsync(http, problemTypeUriFactory).ConfigureAwait(false);
+        await GuardarAsync(http, reserva, captura, exigirLinha: false).ConfigureAwait(false);
+        executado.ExceptionHandled = true;
+    }
+
+    private async Task GuardarAsync(HttpContext http, ReservaDeIdempotencia reserva, ResponseCapture captura, bool exigirLinha)
+    {
+        byte[] corpo = await CifrarAsync(http, captura).ConfigureAwait(false);
+        int linhas = await store.CompleteAsync(reserva.Id, http.Response.StatusCode, StoredResponse.SerializeHeaders(http.Response),
+            corpo, reserva.ExpiraEm, http.RequestAborted).ConfigureAwait(false);
+        if (exigirLinha && linhas != 1) throw new InvalidOperationException("A reserva não pertence mais ao pedido.");
+    }
+
+    internal async Task<byte[]> CifrarAsync(HttpContext http, ResponseCapture captura)
+    {
+        http.RequestAborted.ThrowIfCancellationRequested();
+        Task<byte[]> cifra = encryption.EncryptAsync(IdempotencyOptions.EncryptionKeyName, captura.Content(), http.RequestAborted);
+        return await cifra.WaitAsync(options.PrazoDaCifra, time, http.RequestAborted).ConfigureAwait(false);
+    }
+
+    private async Task DesfazerELiberarAsync(ReservaDeIdempotencia reserva, PosseDaReserva posse)
+    {
+        try
+        {
+            await posse.DesfazerAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            await LiberarAsync(reserva.Id).ConfigureAwait(false);
+        }
+    }
+
+    private async Task LiberarAsync(Guid reservaId)
+    {
+        try
+        {
+            await store.DeleteAsync(reservaId, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception falha)
+        {
+            RegistrarFalhaAoLiberar(logger, falha, reservaId);
+        }
+    }
+
+    private async Task DepoisDeConfirmarAsync(ReservaDeIdempotencia reserva, PosseDaReserva posse)
+    {
+        using IDisposable suspensao = AmbienteDoPedido.Suspender();
+        await ExecutarDepoisAsync(() => posse.DisposeAsync().AsTask(), reserva.Id).ConfigureAwait(false);
+        foreach (Func<CancellationToken, Task> acao in posse.Pedido.AcoesAposConfirmar)
+        {
+            await ExecutarDepoisAsync(() => acao(CancellationToken.None), reserva.Id).ConfigureAwait(false);
+        }
+        await ExecutarDepoisAsync(posse.Pedido.EnviarAsync, reserva.Id).ConfigureAwait(false);
+    }
+
+    private async Task ExecutarDepoisAsync(Func<Task> acao, Guid reservaId)
+    {
+        try
+        {
+            await acao().ConfigureAwait(false);
+        }
+        catch (Exception falha)
+        {
+            RegistrarFalhaDepoisDaConfirmacao(logger, falha, reservaId);
+        }
+    }
+
+    private static bool DeveLiberar(ResourceExecutedContext executado, int status, bool gravarMesmoNaRecusa) =>
+        executado.Canceled || !((status >= 200 && status < 300) || (status >= 400 && status < 500 && (gravarMesmoNaRecusa || executado.Result is RespostaDeRecusaAposGravacao)));
+
+    private static T? Encontrar<T>(Exception falha) where T : Exception
+    {
+        for (Exception? atual = falha; atual is not null; atual = atual.InnerException)
+            if (atual is T encontrada) return encontrada;
+        return null;
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Falha na operação da reserva {ReservaId}.")]
+    private static partial void RegistrarFalhaNaOperacao(ILogger logger, Exception falha, Guid reservaId);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Não foi possível liberar a reserva {ReservaId}.")]
+    private static partial void RegistrarFalhaAoLiberar(ILogger logger, Exception falha, Guid reservaId);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Falha após confirmar a reserva {ReservaId}.")]
+    private static partial void RegistrarFalhaDepoisDaConfirmacao(ILogger logger, Exception falha, Guid reservaId);
 }

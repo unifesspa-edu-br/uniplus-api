@@ -13,27 +13,21 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 
 using Npgsql;
 
-using NSubstitute;
 
-using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Configuracao.API.Controllers;
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
-using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
-using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
 using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
 /// <summary>
-/// O filtro de idempotência só libera a chave quando a falha nasceu antes da mutação. A espera esgotada pela trava é
+/// O filtro desfaz a operação e libera a chave quando ocorre uma falha. A espera esgotada pela trava é
 /// diferente: o banco abortou a transação e nada foi gravado, mas repetir a requisição depois da corrida perdida pode agir
 /// sobre o que o vencedor mudou, então a recusa fica guardada pela chave, e a repetição recebe a mesma resposta sem executar.
-/// Qualquer outra falha pendente mantém a reserva, porque a mutação pode já ter sido gravada.
 /// </summary>
 [Collection(ConfiguracaoEndpointCollection.Name)]
 [Trait("Category", "Integration")]
@@ -66,25 +60,25 @@ public sealed class FalhaAnteriorAMutacaoNoFiltroTests(ConfiguracaoEndpointFixtu
         (await filtro.EstadoDaChaveAsync()).Should().Be(IdempotencyOutcome.HitMatch);
     }
 
-    [Fact(DisplayName = "A exceção genérica não libera a reserva: a mutação pode já ter sido gravada")]
-    public async Task ExcecaoGenerica_MantemAReserva()
+    [Fact(DisplayName = "A exceção genérica desfaz a operação e libera a reserva")]
+    public async Task ExcecaoGenerica_LiberaAReserva()
     {
         await using FiltroComFalhaPendente filtro = FiltroComFalhaPendente.Criar(fixture.Factory.Services, comDeclaracao: true);
 
         await filtro.ExecutarComFalhaAsync(new InvalidOperationException("falha qualquer"));
 
-        (await filtro.EstadoDaChaveAsync()).Should().Be(IdempotencyOutcome.Processing);
+        (await filtro.EstadoDaChaveAsync()).Should().Be(IdempotencyOutcome.Miss);
     }
 
-    [Fact(DisplayName = "O erro 55P03 do banco, sem a conversão feita na trava do processo, não libera a reserva")]
-    public async Task LockNotAvailableSemConversao_MantemAReserva()
+    [Fact(DisplayName = "O erro 55P03 sem conversão desfaz a operação e libera a reserva")]
+    public async Task LockNotAvailableSemConversao_LiberaAReserva()
     {
         await using FiltroComFalhaPendente filtro = FiltroComFalhaPendente.Criar(fixture.Factory.Services, comDeclaracao: true);
         PostgresException crua = new("ERROR", "ERROR", "canceling statement due to lock timeout", PostgresErrorCodes.LockNotAvailable);
 
         await filtro.ExecutarComFalhaAsync(crua);
 
-        (await filtro.EstadoDaChaveAsync()).Should().Be(IdempotencyOutcome.Processing);
+        (await filtro.EstadoDaChaveAsync()).Should().Be(IdempotencyOutcome.Miss);
     }
 
     private static EsperaPelaTravaEsgotadaException EsperaEsgotada() =>
@@ -118,7 +112,7 @@ public sealed class FalhaAnteriorAMutacaoNoFiltroTests(ConfiguracaoEndpointFixtu
             _escopo = escopo;
             _acao = AcaoDoHost(escopo.ServiceProvider, comDeclaracao);
             _store = ActivatorUtilities.CreateInstance<EfCoreIdempotencyStore>(escopo.ServiceProvider);
-            _filtro = CriarFiltro(escopo.ServiceProvider, _store);
+            _filtro = CenarioDeIdempotencia.CriarFiltro(escopo.ServiceProvider, _store, Usuario);
         }
 
         internal static FiltroComFalhaPendente Criar(IServiceProvider servicos, bool comDeclaracao) => new(servicos.CreateAsyncScope(), comDeclaracao);
@@ -183,21 +177,6 @@ public sealed class FalhaAnteriorAMutacaoNoFiltroTests(ConfiguracaoEndpointFixtu
         private static bool DeclaraAEsperaEsgotada(ControllerActionDescriptor acao) =>
             acao.EndpointMetadata.OfType<RequiresIdempotencyKeyAttribute>().Any()
             && acao.EndpointMetadata.OfType<EmiteEsperaEsgotadaPelaTravaAttribute>().Any();
-
-        private static IdempotencyFilter CriarFiltro(IServiceProvider servicos, EfCoreIdempotencyStore store)
-        {
-            IUserContext usuario = Substitute.For<IUserContext>();
-            usuario.IsAuthenticated.Returns(true);
-            usuario.UserId.Returns(Usuario);
-            return new IdempotencyFilter(
-                store,
-                servicos.GetRequiredService<IUniPlusEncryptionService>(),
-                servicos.GetRequiredService<IDomainErrorMapper>(),
-                servicos.GetRequiredService<TimeProvider>(),
-                usuario,
-                servicos.GetRequiredService<IOptions<IdempotencyOptions>>(),
-                servicos.GetRequiredService<IProblemTypeUriFactory>());
-        }
 
         private static string HashDoCorpo() => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Corpo));
 

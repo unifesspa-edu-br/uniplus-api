@@ -61,6 +61,7 @@ public sealed class InterceptadoresDosModulosTests
         ordem.Select(static i => i.GetType()).Should().Equal(
             typeof(SoftDeleteInterceptor),
             typeof(AuditableInterceptor),
+            typeof(ConfirmacaoSomentePeloResponsavel),
             typeof(InterceptadorDoPrimeiroModulo),
             typeof(InterceptadorDoSegundoModulo));
     }

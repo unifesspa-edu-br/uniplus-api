@@ -40,7 +40,7 @@ public sealed class GravacaoDaInstituicao
             return Result<Guid>.Failure(conflito);
         }
 
-        await _cache.InvalidarAsync(cancellationToken).ConfigureAwait(false);
+        await AmbienteDoPedido.AposConfirmarAsync(_cache.InvalidarAsync, cancellationToken).ConfigureAwait(false);
         return Result<Guid>.Success(nova.Id);
     }
 
@@ -54,7 +54,7 @@ public sealed class GravacaoDaInstituicao
         }
 
         await _unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
-        await _cache.InvalidarAsync(cancellationToken).ConfigureAwait(false);
+        await AmbienteDoPedido.AposConfirmarAsync(_cache.InvalidarAsync, cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
@@ -65,7 +65,7 @@ public sealed class GravacaoDaInstituicao
         _instituicoes.Remover(instituicao);
 
         await _unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
-        await _cache.InvalidarAsync(cancellationToken).ConfigureAwait(false);
+        await AmbienteDoPedido.AposConfirmarAsync(_cache.InvalidarAsync, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

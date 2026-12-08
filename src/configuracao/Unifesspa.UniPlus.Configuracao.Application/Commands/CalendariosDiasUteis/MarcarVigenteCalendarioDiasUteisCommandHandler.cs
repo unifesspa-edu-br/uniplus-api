@@ -60,41 +60,14 @@ public static class MarcarVigenteCalendarioDiasUteisCommandHandler
         }
         catch (Exception ex) when (ExclusionConstraintViolation.IsVigenteConflict(ex))
         {
-            // Corrida entre duas ativações concorrentes: exclusion constraint,
-            // dois registros disputando o mesmo "vigente = true". Diferente de
-            // DbUpdateConcurrencyException (xmin, tratado no catch abaixo), a
-            // violação aqui acontece no ExecuteSqlRawAsync da checagem forçada
-            // acima, DEPOIS que SalvarAlteracoesAsync já teve sucesso e o
-            // ChangeTracker já foi resetado — não sobra entidade Added/Modified
-            // pendente para o SaveChangesAsync automático do outbox reprocessar,
-            // então ChangeTracker.Clear() seria um no-op aqui (investigação
-            // empírica da emenda à ADR-0119, issue #1032). O que evita o
-            // vazamento fora deste catch é a transação Postgres ter sido deixada
-            // abortada pelo comando que falhou: o único comando que o outbox
-            // ainda precisa emitir depois que este handler retorna (este
-            // handler não emite domain events em nenhum branch) é o COMMIT da
-            // transação ambiente, e um COMMIT contra transação já abortada é
-            // tratado pelo protocolo Postgres como ROLLBACK implícito, sem erro
-            // adicional — descarta a escrita não commitada junto com o resto.
-            // Se este handler um dia passar a emitir domain events também no
-            // caminho de falha, essa proteção deixa de bastar (o outbox
-            // precisaria inserir um envelope DENTRO da transação abortada, o
-            // que falharia com 25P02 fora de qualquer catch).
+            // A constraint aborta a transação; a recusa faz o responsável pelo pedido desfazer as alterações.
             return Result.Failure(new DomainError(
                 CalendarioDiasUteisErrorCodes.ConflitoDeConcorrencia,
                 "Outra alteração concorrente já marcou um calendário como vigente. Tente novamente."));
         }
         catch (Exception ex) when (OptimisticConcurrencyViolation.Is(ex))
         {
-            // Corrida entre esta ativação e uma remoção concorrente do MESMO
-            // calendário (xmin) — padrão canônico da ADR-0119: como o endpoint tem
-            // [RequiresIdempotencyKey], a exceção não pode propagar sem catch
-            // (IdempotencyFilter não verifica ResourceExecutedContext.Exception
-            // antes de cachear a resposta). Descarta o
-            // rastreamento ANTES de devolver: o SaveChangesAsync automático do
-            // outbox roda de novo depois que este handler retorna, e sem isso a
-            // mesma exceção estouraria de novo fora deste catch, virando 500 em
-            // vez de 409.
+            // Descarta o rastreamento para o outbox não tentar gravar novamente a alteração concorrente.
             unitOfWork.DescartarAlteracoesNaoSalvas();
             return Result.Failure(new DomainError(
                 CalendarioDiasUteisErrorCodes.ConflitoDeConcorrencia,

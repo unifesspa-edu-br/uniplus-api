@@ -77,6 +77,7 @@ public static class MessagingMiddlewarePolicies
         ArgumentNullException.ThrowIfNull(options);
 
         options.Policies.AddMiddleware(typeof(CorrelationIdEnvelopeMiddleware));
+        options.Policies.AddMiddleware(typeof(EnvioAposConfirmacaoMiddleware));
     }
 
     /// <summary>

@@ -50,8 +50,7 @@ internal static class AlteracaoDoMotivo
         }
         catch (Exception ex) when (OptimisticConcurrencyViolation.Is(ex))
         {
-            // As rotas exigem chave de idempotência: deixar a exceção escapar prenderia a reserva da
-            // chave até o TTL. Descartar evita que o SaveChanges seguinte repita o mesmo UPDATE.
+            // Descartar evita que o SaveChanges automático seguinte repita o UPDATE e impeça a recusa 409.
             unitOfWork.DescartarAlteracoesNaoSalvas();
             return Result.Failure(MotivoDeDecisaoHandlerErros.SituacaoAlteradaConcorrentemente());
         }

@@ -26,20 +26,35 @@ public sealed class IdempotencyFilterExceptionTests
         _fixture = fixture;
     }
 
-    [Fact(DisplayName =
-        "Exceção pendente e não tratada no next() não é cacheada como sucesso — reservation fica em Processing, não é liberada")]
-    public async Task OnResourceExecutionAsync_WithPendingException_DoesNotCacheAndKeepsProcessing()
+    [Fact(DisplayName = "A exceção pendente desfaz a operação e libera a reserva")]
+    public async Task OnResourceExecutionAsync_ExcecaoPendente_LiberaReserva()
     {
         await using AsyncServiceScope scope = _fixture.Factory.Services.CreateAsyncScope();
         CenarioDeIdempotencia cenario = new(scope.ServiceProvider, "idempotency-filter-exception-test-user");
         ResourceExecutingContext requisicao = cenario.CriarRequisicao();
         await cenario.Filter.OnResourceExecutionAsync(requisicao, () => ExcecaoPendenteAsync(requisicao));
-        IdempotencyLookupResult lookup = await cenario.ConsultarReservaAsync();
-        lookup.Outcome.Should().Be(
-            IdempotencyOutcome.Processing,
-            "uma exceção pendente e não tratada não deve deixar entrada Completed (200 fabricado) nem ser apagada — "
-            + "apagar arriscaria reexecutar uma mutação que já pode ter persistido antes da exceção");
-        await VerificarRepeticaoRecusadaAsync(cenario);
+        (await cenario.ConsultarReservaAsync()).Outcome.Should().Be(IdempotencyOutcome.Miss);
+    }
+
+    [Fact(DisplayName = "A desconexão não substitui a exceção pendente depois da reversão")]
+    public async Task OnResourceExecutionAsync_ExcecaoPendenteComConexaoCancelada_PreservaExcecao()
+    {
+        await using AsyncServiceScope scope = _fixture.Factory.Services.CreateAsyncScope();
+        CenarioDeIdempotencia cenario = new(scope.ServiceProvider, "idempotency-filter-exception-cancel-test-user");
+        ResourceExecutingContext requisicao = cenario.CriarRequisicao();
+        using CancellationTokenSource conexao = new();
+        requisicao.HttpContext.RequestAborted = conexao.Token;
+        ResourceExecutedContext executado = new(requisicao, requisicao.Filters) { Exception = new InvalidOperationException() };
+        await cenario.Filter.OnResourceExecutionAsync(requisicao, () => CancelarAsync(conexao, executado));
+        executado.Exception.Should().BeOfType<InvalidOperationException>();
+        executado.ExceptionHandled.Should().BeFalse();
+        (await cenario.ConsultarReservaAsync()).Outcome.Should().Be(IdempotencyOutcome.Miss);
+    }
+
+    private static Task<ResourceExecutedContext> CancelarAsync(CancellationTokenSource conexao, ResourceExecutedContext executado)
+    {
+        conexao.Cancel();
+        return Task.FromResult(executado);
     }
 
     [Fact(DisplayName =
@@ -68,18 +83,4 @@ public sealed class IdempotencyFilterExceptionTests
             ExceptionHandled = false,
         });
 
-    private static async Task VerificarRepeticaoRecusadaAsync(CenarioDeIdempotencia cenario)
-    {
-        ResourceExecutingContext requisicao = cenario.CriarRequisicao();
-        bool nextInvoked = false;
-        await cenario.Filter.OnResourceExecutionAsync(requisicao, () =>
-        {
-            nextInvoked = true;
-            return Task.FromResult(new ResourceExecutedContext(requisicao, requisicao.Filters));
-        });
-        nextInvoked.Should().BeFalse(
-            "o retry imediato deve ser rejeitado pelo lookup de Processing, sem nunca chegar a invocar a action de novo");
-        requisicao.Result.Should().NotBeNull(
-            "o filtro deve ter produzido a resposta 409 ProcessingConflict via short-circuit");
-    }
 }
