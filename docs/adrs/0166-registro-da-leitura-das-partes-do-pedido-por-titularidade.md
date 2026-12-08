@@ -123,8 +123,10 @@ Em 13/11/2026 o líder técnico decidiu que a leitura feita pelas partes de um p
 
 ## Mais informações
 
+> Correção de nomenclatura (2026-12-08, #3030). O nome do perfil no Uni+ é Gestor de proteção de dados.
+
 - Issues: #2389 (esta decisão), #2406 (leitura das partes com a consulta dos pedidos, registrada pela permissão), #2364 (registro por item nas listagens governadas por permissão), #2373 (épica).
-- UNI-REQ-0203 (registro antes da entrega; a emendar no portal de desenvolvedores para cobrir a leitura das partes do pedido de concessão), UNI-REQ-0372 (leituras do Encarregado de dados registradas), UNI-REQ-0184 (governança das concessões), UNI-REQ-0209 (registro do acesso permitido a partir de dado pessoal) e UNI-REQ-0379 (consulta, retenção e controle de acesso dos registros, incremento planejado).
+- UNI-REQ-0203 (registro antes da entrega; a emendar no portal de desenvolvedores para cobrir a leitura das partes do pedido de concessão), UNI-REQ-0372 (leituras do Gestor de proteção de dados registradas), UNI-REQ-0184 (governança das concessões), UNI-REQ-0209 (registro do acesso permitido a partir de dado pessoal) e UNI-REQ-0379 (consulta, retenção e controle de acesso dos registros, incremento planejado).
 - **Emenda a [ADR-0153](0153-projecao-por-protecao.md):** o escopo deixa de excluir a leitura feita pelas partes de um pedido de concessão, que é registrada com a fonte `titularidade`.
 - **Emenda a [ADR-0078](0078-modelo-de-autorizacao-pbac-abac.md):** o vocabulário da fonte registrada ganha `titularidade`, que existe só no registro e não é fonte de concessão efetiva.
 - **[ADR-0162](0162-separacao-das-atribuicoes-de-governanca.md):** quando esta ADR for aceita, a regra "Leituras do gestor de proteção de dados" deixa de remeter a fila dos próprios pedidos à issue #2389 e passa a dizer que a parte sem a consulta dos pedidos tem a leitura registrada por titularidade, como decidido aqui.
