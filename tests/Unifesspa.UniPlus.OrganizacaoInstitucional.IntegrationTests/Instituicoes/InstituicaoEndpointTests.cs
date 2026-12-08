@@ -94,7 +94,7 @@ public sealed class InstituicaoEndpointTests : IAsyncLifetime
         using JsonDocument json = JsonDocument.Parse(conteudo);
         JsonElement[] erros = json.RootElement.GetProperty("errors").EnumerateArray().ToArray();
         erros.Select(e => e.GetProperty("code").GetString()).Should().Equal(
-            "Instituicao.NomeObrigatorio", "Instituicao.UnidadeRaizNaoEncontrada", "Instituicao.JaExisteInstituicaoViva");
+            "uniplus.organizacao.instituicao.nome_obrigatorio", "uniplus.organizacao.instituicao.unidade_raiz_nao_encontrada", "uniplus.organizacao.instituicao.ja_existe");
         erros[0].GetProperty("field").GetString().Should().Be("nome");
         erros[1].GetProperty("field").GetString().Should().Be("unidadeRaizId");
         erros[2].TryGetProperty("field", out _).Should().BeFalse();

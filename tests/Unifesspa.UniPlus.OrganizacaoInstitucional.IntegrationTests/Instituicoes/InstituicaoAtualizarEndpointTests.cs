@@ -89,7 +89,7 @@ public sealed class InstituicaoAtualizarEndpointTests : IAsyncLifetime
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         JsonElement[] erros = json.RootElement.GetProperty("errors").EnumerateArray().ToArray();
-        erros.Select(e => e.GetProperty("code").GetString()).Should().Equal("Instituicao.NomeObrigatorio", "Instituicao.NaoEncontrada");
+        erros.Select(e => e.GetProperty("code").GetString()).Should().Equal("uniplus.organizacao.instituicao.nome_obrigatorio", "uniplus.organizacao.instituicao.nao_encontrada");
         erros[0].GetProperty("field").GetString().Should().Be("nome");
         erros[1].TryGetProperty("field", out _).Should().BeFalse();
     }

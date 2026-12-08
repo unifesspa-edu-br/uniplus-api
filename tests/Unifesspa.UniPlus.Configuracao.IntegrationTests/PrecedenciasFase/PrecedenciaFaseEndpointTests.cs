@@ -210,13 +210,26 @@ public sealed class PrecedenciaFaseEndpointTests
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
-    [Fact(DisplayName = "PUT sem o campo em aresta inexistente retorna 422, não 404")]
+    [Fact(DisplayName = "PUT sem o campo em aresta inexistente soma a recusa e o aviso")]
     public async Task Atualizar_CampoAusenteEInexistente_Retorna422()
     {
         Guid id = Guid.CreateVersion7();
 
         using HttpClient client = _fixture.Factory.CreateClient();
-        await RecusaDeCampoObrigatorioNoDominio.ConferirAsync(await EnviarPutAdmin(client, id, new { id }), "permiteSobreposicao");
+        using HttpResponseMessage resposta = await EnviarPutAdmin(client, id, new { id });
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
+        ConferirRecusasDaArestaInexistente(erros);
+    }
+
+    private static void ConferirRecusasDaArestaInexistente(JsonElement[] erros)
+    {
+        erros.Should().HaveCount(2);
+        erros[0].GetProperty("field").GetString().Should().Be("permiteSobreposicao");
+        erros[0].GetProperty("code").GetString().Should().Be(RecusaDeCampoObrigatorioNoDominio.Code);
+        erros[1].TryGetProperty("field", out _).Should().BeFalse();
+        erros[1].GetProperty("code").GetString().Should().Be("uniplus.configuracao.precedencia_fase.nao_encontrada");
     }
 
     [Fact(DisplayName = "PUT altera PermiteSobreposicao mantendo o par imutável; sem o campo ou com ele nulo, retorna 422 e não apaga o valor")]
