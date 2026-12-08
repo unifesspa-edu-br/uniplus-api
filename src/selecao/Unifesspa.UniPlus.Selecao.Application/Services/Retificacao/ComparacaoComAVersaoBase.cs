@@ -2,14 +2,14 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
 
 using System.Text.Json.Nodes;
 
-using Unifesspa.UniPlus.Kernel.Results;
-
 using DocumentoDaConfiguracao;
 
 using Domain.Entities;
 using Domain.ProcessosSeletivos.Retificacao;
 
 using ExportacaoDaVersaoPublicada;
+
+using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// Compara o documento enviado com o que a versão base grava: a versão é projetada no mesmo documento que a exportação
