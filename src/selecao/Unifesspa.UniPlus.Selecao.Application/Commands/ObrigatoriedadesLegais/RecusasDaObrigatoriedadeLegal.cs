@@ -9,9 +9,9 @@ internal static class RecusasDaObrigatoriedadeLegal
         "ObrigatoriedadeLegal.TipoProcessoNaoEncontradoOuInativo",
         "Tipo de processo seletivo não encontrado ou não está ativo.");
 
-    internal static DomainError NaoEncontrada(Guid id) => new(
+    internal static DomainError NaoEncontrada() => new(
         "ObrigatoriedadeLegal.NaoEncontrada",
-        $"ObrigatoriedadeLegal {id} não encontrada.");
+        "Obrigatoriedade legal não encontrada.");
 
     internal static DomainError RegraCodigoDuplicada() => new(
         "ObrigatoriedadeLegal.RegraCodigoDuplicada",

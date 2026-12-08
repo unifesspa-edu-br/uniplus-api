@@ -67,8 +67,8 @@ public sealed class ObrigatoriedadeLegalValidacaoTests
         { () => Validar(fim: Inicio.AddDays(-1)), "ObrigatoriedadeLegal.VigenciaInvalida", "vigenciaFim" },
         { () => SemInicio(), "ObrigatoriedadeLegal.VigenciaInicioObrigatorio", "vigenciaInicio" },
         { () => SemPredicado(), "ObrigatoriedadeLegal.PredicadoObrigatorio", "predicado" },
-        { () => Validar(predicado: new EtapaObrigatoria(" ")), "ObrigatoriedadeLegal.PredicadoComCodigoEmBranco", "predicado" },
-        { () => Validar(predicado: new ModalidadesMinimas([])), "ObrigatoriedadeLegal.ModalidadesMinimasVazia", "predicado" },
+        { () => Validar(predicado: new EtapaObrigatoria(" ")), "ObrigatoriedadeLegal.PredicadoComCodigoEmBranco", "predicado.tipoEtapaCodigo" },
+        { () => Validar(predicado: new ModalidadesMinimas([])), "ObrigatoriedadeLegal.ModalidadesMinimasVazia", "predicado.codigos" },
     };
 
     private static Result SemInicio() =>
@@ -202,6 +202,6 @@ public sealed class ObrigatoriedadeLegalValidacaoTests
     {
         Result forma = ObrigatoriedadeLegal.ValidarFormaDoPredicado(new EtapaObrigatoria(" "));
 
-        forma.Errors.Should().ContainSingle().Which.Field.Should().Be("predicado");
+        forma.Errors.Should().ContainSingle().Which.Field.Should().Be("predicado.tipoEtapaCodigo");
     }
 }

@@ -6,7 +6,6 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Handler convention-based do <see cref="AtualizarObrigatoriedadeLegalCommand"/>. Semântica full-replace
@@ -16,76 +15,43 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public static class AtualizarObrigatoriedadeLegalCommandHandler
 {
     public static async Task<Result> Handle(
-        AtualizarObrigatoriedadeLegalCommand command,
-        IObrigatoriedadeLegalRepository repository,
-        ConferenciaDaObrigatoriedadeLegal conferencia,
-        IUnitOfWork unitOfWork,
-        CancellationToken cancellationToken)
+        AtualizarObrigatoriedadeLegalCommand command, IObrigatoriedadeLegalRepository repository,
+        ConferenciaDaObrigatoriedadeLegal conferencia, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(conferencia);
-        Result campos = ConferenciaDaObrigatoriedadeLegal.ConferirCampos(command);
-
-        return campos.IsFailure
-            ? campos
-            : await ConferirEAtualizarAsync(command, repository, conferencia, unitOfWork, cancellationToken)
-                .ConfigureAwait(false);
-    }
-
-    private static async Task<Result> ConferirEAtualizarAsync(
-        AtualizarObrigatoriedadeLegalCommand command,
-        IObrigatoriedadeLegalRepository repository,
-        ConferenciaDaObrigatoriedadeLegal conferencia,
-        IUnitOfWork unitOfWork,
-        CancellationToken cancellationToken)
-    {
+        List<FieldError> recusas = [.. await conferencia.ConferirAsync(command, cancellationToken).ConfigureAwait(false)];
         ObrigatoriedadeLegal? regra = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
         if (regra is null)
         {
-            return Result.Failure(RecusasDaObrigatoriedadeLegal.NaoEncontrada(command.Id));
+            return Result.ValidationFailure([.. recusas, new FieldError(null, RecusasDaObrigatoriedadeLegal.NaoEncontrada())]);
         }
 
-        Result<PredicadoObrigatoriedade> predicado = await conferencia
-            .ConferirReferenciasAsync(command, cancellationToken).ConfigureAwait(false);
-
-        return predicado.IsFailure
-            ? Result.Failure(predicado.Error!)
-            : await AtualizarEGravarAsync(command, regra, predicado.Value!, repository, unitOfWork, cancellationToken)
-                .ConfigureAwait(false);
+        FieldError? repetida = await GravacaoDaObrigatoriedadeLegal.ConferirUnicidadeAsync(
+            repository, recusas, command.RegraCodigo, command.Id, cancellationToken).ConfigureAwait(false);
+        if (repetida is not null) recusas.Add(repetida);
+        return recusas.Count > 0 ? Result.ValidationFailure(recusas)
+            : await AtualizarEGravarAsync(command, regra, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> AtualizarEGravarAsync(
-        AtualizarObrigatoriedadeLegalCommand command,
-        ObrigatoriedadeLegal regra,
-        PredicadoObrigatoriedade predicado,
-        IObrigatoriedadeLegalRepository repository,
-        IUnitOfWork unitOfWork,
-        CancellationToken cancellationToken)
+        AtualizarObrigatoriedadeLegalCommand command, ObrigatoriedadeLegal regra,
+        IObrigatoriedadeLegalRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        Result unica = await GravacaoDaObrigatoriedadeLegal
-            .ConferirUnicidadeAsync(repository, command.RegraCodigo, command.Id, cancellationToken).ConfigureAwait(false);
-        if (unica.IsFailure)
-        {
-            return unica;
-        }
-
-        Aplicar(command, regra, predicado);
+        Aplicar(command, regra);
         repository.Atualizar(regra);
-
-        return await GravacaoDaObrigatoriedadeLegal
-            .SalvarAsync(unitOfWork, cancellationToken).ConfigureAwait(false);
+        return await GravacaoDaObrigatoriedadeLegal.SalvarAsync(unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     // Os campos já passaram pela conferência do domínio, então a atualização não falha.
     private static void Aplicar(
         AtualizarObrigatoriedadeLegalCommand command,
-        ObrigatoriedadeLegal regra,
-        PredicadoObrigatoriedade predicado) =>
+        ObrigatoriedadeLegal regra) =>
         regra.Atualizar(
             command.TipoProcessoCodigo,
             CodigoLidoDoPedido.Ler<CategoriaObrigatoriedade>(command.Categoria),
             command.RegraCodigo,
-            predicado,
+            command.Predicado,
             command.ComoTextoNormativo(),
             command.VigenciaInicio,
             command.VigenciaFim);

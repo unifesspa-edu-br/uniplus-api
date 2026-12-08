@@ -29,14 +29,17 @@ public static class DesativarObrigatoriedadeLegalCommandHandler
             .ConfigureAwait(false);
         if (regra is null)
         {
-            return Result.Failure(new DomainError(
-                "ObrigatoriedadeLegal.NaoEncontrada",
-                $"ObrigatoriedadeLegal {command.Id} não encontrada."));
+            return Result.Failure(RecusasDaObrigatoriedadeLegal.NaoEncontrada());
         }
 
+        return await DesativarAsync(regra, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
+    private static async Task<Result> DesativarAsync(
+        ObrigatoriedadeLegal regra, IObrigatoriedadeLegalRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
         repository.Remover(regra);
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
-
         return Result.Success();
     }
+
 }
