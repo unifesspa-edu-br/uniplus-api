@@ -170,9 +170,8 @@ public sealed class ObrigatoriedadeLegal : SoftDeletableEntity, IAuditableEntity
 
     private static Result ValidarDocumentoPorModalidade(DocumentoObrigatorioParaModalidade documento)
     {
-        const string mensagem = "Exigência de documento por modalidade precisa do código da modalidade e do tipo de documento.";
-        List<FieldError> erros = [.. CodigoPreenchido(documento.Modalidade, "modalidade", mensagem).Errors,
-            .. CodigoPreenchido(documento.TipoDocumento, "tipoDocumento", mensagem).Errors];
+        List<FieldError> erros = [.. CodigoPreenchido(documento.Modalidade, "modalidade", "Informe o código da modalidade.").Errors,
+            .. CodigoPreenchido(documento.TipoDocumento, "tipoDocumento", "Informe o código do tipo de documento.").Errors];
         return erros.Count == 0 ? Result.Success() : Result.ValidationFailure(erros);
     }
 

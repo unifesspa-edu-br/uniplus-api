@@ -32,11 +32,10 @@ public static class AtualizarCategoriaDocumentoCommandHandler
     private static async Task<Result> AtualizarExistenteAsync(AtualizarCategoriaDocumentoCommand command, CategoriaDocumento categoria,
         IReadOnlyList<FieldError> campos, ICategoriaDocumentoRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        List<FieldError> recusas = [.. campos];
-        if (!recusas.Any(erro => erro.Field == "codigo")
-            && !string.Equals(command.Codigo, categoria.Codigo.Valor, StringComparison.Ordinal)
-            && await repository.CodigoExisteEntreVivosAsync(command.Codigo!, command.Id, cancellationToken).ConfigureAwait(false))
-            recusas.Add(new FieldError("codigo", CodigoJaExisteErro()));
+        FieldError[] repetidos = await RecusasDoCadastro.RepetidosAsync(campos,
+            new ValorUnico(new("codigo", CodigoJaExisteErro()), command.Codigo, categoria.Codigo.Valor,
+                codigo => repository.CodigoExisteEntreVivosAsync(codigo, command.Id, cancellationToken))).ConfigureAwait(false);
+        List<FieldError> recusas = [.. campos, .. repetidos];
         if (recusas.Count > 0)
             return Result.ValidationFailure(recusas);
         Result atualizado = categoria.Atualizar(command.Codigo, command.Nome, command.Descricao, command.Ordem);

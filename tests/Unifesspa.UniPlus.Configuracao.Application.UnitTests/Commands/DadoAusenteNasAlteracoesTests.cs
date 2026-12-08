@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.UnitTests.Commands;
 
 using AwesomeAssertions;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Application.UnitTests.Cenarios;

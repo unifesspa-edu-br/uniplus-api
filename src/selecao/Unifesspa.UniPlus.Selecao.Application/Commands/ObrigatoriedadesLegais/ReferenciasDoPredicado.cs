@@ -16,13 +16,13 @@ public sealed class ReferenciasDoPredicado(
     IRegraCatalogoReader regraCatalogoReader)
 {
     /// <summary>Devolve uma recusa por referência inexistente.</summary>
-    public Task<IReadOnlyList<FieldError>> ConferirAsync(PredicadoObrigatoriedade? predicado, CancellationToken cancellationToken) => predicado switch
+    public Task<IReadOnlyList<FieldError>> ConferirAsync(PredicadoObrigatoriedade? predicado, IReadOnlyList<FieldError> recusas, CancellationToken cancellationToken) => predicado switch
     {
-        EtapaObrigatoria e => ConferirEtapaAsync(e, cancellationToken),
-        DocumentoObrigatorioParaModalidade d => ConferirDocumentoAsync(d, cancellationToken),
-        ModalidadesMinimas m => ConferirModalidadesAsync(m, cancellationToken),
-        AtendimentoDisponivel a => ConferirNecessidadesAsync(a, cancellationToken),
-        DesempateDeveIncluir d => ConferirCriterioAsync(d, cancellationToken),
+        EtapaObrigatoria e => ConferirEtapaAsync(e, recusas, cancellationToken),
+        DocumentoObrigatorioParaModalidade d => ConferirDocumentoAsync(d, recusas, cancellationToken),
+        ModalidadesMinimas m => ConferirModalidadesAsync(m, recusas, cancellationToken),
+        AtendimentoDisponivel a => ConferirNecessidadesAsync(a, recusas, cancellationToken),
+        DesempateDeveIncluir d => ConferirCriterioAsync(d, recusas, cancellationToken),
         _ => Task.FromResult<IReadOnlyList<FieldError>>([]),
     };
 
@@ -32,53 +32,53 @@ public sealed class ReferenciasDoPredicado(
     internal static DomainError TipoDeficienciaNaoEncontrada() => new("ObrigatoriedadeLegal.TipoDeficienciaNaoEncontrada", "O tipo de deficiência não existe no cadastro ou foi removido.");
     internal static DomainError CriterioDesempateNaoEncontrado() => new("ObrigatoriedadeLegal.CriterioDesempateNaoEncontrado", "Critério de desempate não encontrado no catálogo de regras.");
 
-    private async Task<IReadOnlyList<FieldError>> ConferirEtapaAsync(EtapaObrigatoria etapa, CancellationToken ct)
+    private async Task<IReadOnlyList<FieldError>> ConferirEtapaAsync(EtapaObrigatoria etapa, IReadOnlyList<FieldError> recusas, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(etapa.TipoEtapaCodigo)) return [];
+        if (!ConferenciaDaObrigatoriedadeLegal.CampoAceito(recusas, ObrigatoriedadeLegal.CampoDoPredicado("tipoEtapaCodigo"))) return [];
         return await tipoEtapaReader.ObterAtivoPorCodigoAsync(etapa.TipoEtapaCodigo, ct).ConfigureAwait(false) is null
             ? [new FieldError(ObrigatoriedadeLegal.CampoDoPredicado("tipoEtapaCodigo"), TipoEtapaNaoEncontradoOuInativo())] : [];
     }
 
-    private async Task<IReadOnlyList<FieldError>> ConferirDocumentoAsync(DocumentoObrigatorioParaModalidade documento, CancellationToken ct)
+    private async Task<IReadOnlyList<FieldError>> ConferirDocumentoAsync(DocumentoObrigatorioParaModalidade documento, IReadOnlyList<FieldError> recusas, CancellationToken ct)
     {
         List<FieldError> erros = [];
-        if (!string.IsNullOrWhiteSpace(documento.Modalidade) && !await ModalidadeVivaAsync(documento.Modalidade, ct).ConfigureAwait(false))
+        if (ConferenciaDaObrigatoriedadeLegal.CampoAceito(recusas, ObrigatoriedadeLegal.CampoDoPredicado("modalidade")) && !await ModalidadeVivaAsync(documento.Modalidade, ct).ConfigureAwait(false))
             erros.Add(new FieldError(ObrigatoriedadeLegal.CampoDoPredicado("modalidade"), ModalidadeNaoEncontrada()));
-        if (!string.IsNullOrWhiteSpace(documento.TipoDocumento) && await tipoDocumentoReader.ObterVivoPorCodigoAsync(documento.TipoDocumento, ct).ConfigureAwait(false) is null)
+        if (ConferenciaDaObrigatoriedadeLegal.CampoAceito(recusas, ObrigatoriedadeLegal.CampoDoPredicado("tipoDocumento")) && await tipoDocumentoReader.ObterVivoPorCodigoAsync(documento.TipoDocumento, ct).ConfigureAwait(false) is null)
             erros.Add(new FieldError(ObrigatoriedadeLegal.CampoDoPredicado("tipoDocumento"), TipoDocumentoNaoEncontrado()));
         return erros;
     }
 
-    private async Task<IReadOnlyList<FieldError>> ConferirModalidadesAsync(ModalidadesMinimas modalidades, CancellationToken ct)
+    private async Task<IReadOnlyList<FieldError>> ConferirModalidadesAsync(ModalidadesMinimas modalidades, IReadOnlyList<FieldError> recusas, CancellationToken ct)
     {
         List<FieldError> erros = [];
         if (modalidades.Codigos is null) return erros;
         for (int i = 0; i < modalidades.Codigos.Count; i++)
         {
             string codigo = modalidades.Codigos[i];
-            if (!string.IsNullOrWhiteSpace(codigo) && !await ModalidadeVivaAsync(codigo, ct).ConfigureAwait(false))
+            if (ConferenciaDaObrigatoriedadeLegal.CampoAceito(recusas, ObrigatoriedadeLegal.CampoDoPredicado("codigos", i)) && !await ModalidadeVivaAsync(codigo, ct).ConfigureAwait(false))
                 erros.Add(new FieldError(ObrigatoriedadeLegal.CampoDoPredicado("codigos", i), ModalidadeNaoEncontrada()));
         }
         return erros;
     }
 
-    private async Task<IReadOnlyList<FieldError>> ConferirNecessidadesAsync(AtendimentoDisponivel atendimento, CancellationToken ct)
+    private async Task<IReadOnlyList<FieldError>> ConferirNecessidadesAsync(AtendimentoDisponivel atendimento, IReadOnlyList<FieldError> recusas, CancellationToken ct)
     {
         List<FieldError> erros = [];
-        if (atendimento.Necessidades is null || !atendimento.Necessidades.Any(c => !string.IsNullOrWhiteSpace(c))) return erros;
+        if (atendimento.Necessidades is null || !Enumerable.Range(0, atendimento.Necessidades.Count).Any(i => ConferenciaDaObrigatoriedadeLegal.CampoAceito(recusas, ObrigatoriedadeLegal.CampoDoPredicado("necessidades", i)))) return erros;
         IReadOnlyList<TipoDeficienciaView> vivos = await tipoDeficienciaReader.ListarVivosAsync(ct).ConfigureAwait(false);
         for (int i = 0; i < atendimento.Necessidades.Count; i++)
         {
             string codigo = atendimento.Necessidades[i];
-            if (!string.IsNullOrWhiteSpace(codigo) && vivos.All(v => !string.Equals(v.Codigo, codigo, StringComparison.Ordinal)))
+            if (ConferenciaDaObrigatoriedadeLegal.CampoAceito(recusas, ObrigatoriedadeLegal.CampoDoPredicado("necessidades", i)) && vivos.All(v => !string.Equals(v.Codigo, codigo, StringComparison.Ordinal)))
                 erros.Add(new FieldError(ObrigatoriedadeLegal.CampoDoPredicado("necessidades", i), TipoDeficienciaNaoEncontrada()));
         }
         return erros;
     }
 
-    private async Task<IReadOnlyList<FieldError>> ConferirCriterioAsync(DesempateDeveIncluir desempate, CancellationToken ct)
+    private async Task<IReadOnlyList<FieldError>> ConferirCriterioAsync(DesempateDeveIncluir desempate, IReadOnlyList<FieldError> recusas, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(desempate.Criterio)) return [];
+        if (!ConferenciaDaObrigatoriedadeLegal.CampoAceito(recusas, ObrigatoriedadeLegal.CampoDoPredicado("criterio"))) return [];
         IReadOnlyList<RegraCatalogo> regras = await regraCatalogoReader.ListarPorTipoAsync(TipoRegra.CriterioDesempate, ct).ConfigureAwait(false);
         return regras.Any(r => string.Equals(r.Codigo, desempate.Criterio, StringComparison.Ordinal))
             ? [] : [new FieldError(ObrigatoriedadeLegal.CampoDoPredicado("criterio"), CriterioDesempateNaoEncontrado())];

@@ -34,6 +34,7 @@ public static class DesativarObrigatoriedadeLegalCommandHandler
 
         return await DesativarAsync(regra, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
+
     private static async Task<Result> DesativarAsync(
         ObrigatoriedadeLegal regra, IObrigatoriedadeLegalRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
@@ -41,5 +42,4 @@ public static class DesativarObrigatoriedadeLegalCommandHandler
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
-
 }

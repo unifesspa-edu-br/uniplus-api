@@ -2,7 +2,9 @@ namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.DadosCandidato;
 
 using System.Net;
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 

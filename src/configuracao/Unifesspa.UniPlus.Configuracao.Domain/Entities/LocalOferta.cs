@@ -97,9 +97,8 @@ public sealed class LocalOferta : SoftDeletableEntity, IAuditableEntity
     }
 
     /// <summary>
-    /// Confere a declaração sem construir nem mutar nada, para o handler de atualização recusar o payload inteiro antes de
-    /// buscar o registro por Id (validação sempre vence 404). <see cref="Criar"/> e <see cref="Atualizar"/> revalidam por
-    /// conta própria: este método só antecipa a mesma checagem.
+    /// Confere a declaração sem construir nem alterar o local. <see cref="Criar"/> e <see cref="Atualizar"/>
+    /// também conferem a declaração.
     /// </summary>
     public static Result ValidarDeclaracao(DeclaracaoDoLocalDeOferta declaracao)
     {

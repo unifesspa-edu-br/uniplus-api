@@ -31,8 +31,7 @@ public sealed class AlteracaoConferidaDoDado(
         // esta são serializadas.
         await repository.TravarRegrasPadraoParaEscritaAsync(cancellationToken).ConfigureAwait(false);
 
-        // Os modelos e as modalidades,
-        // que são a carga pesada, só são lidos depois de o próprio dado aceitar a alteração.
+        // Os modelos e as modalidades só são lidos depois de o próprio dado aceitar a alteração.
         return await MutacaoDoDado.AplicarAsync(
             id, recusasDoPedido, dado => AlterarAsync(dado, alteracao, cancellationToken), repository, unitOfWork, cancellationToken)
             .ConfigureAwait(false);

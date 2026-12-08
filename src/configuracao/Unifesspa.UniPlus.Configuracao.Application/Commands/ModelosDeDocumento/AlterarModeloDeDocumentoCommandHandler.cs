@@ -25,10 +25,10 @@ public static class AlterarModeloDeDocumentoCommandHandler
     private static async Task<Result> ConcluirAsync(ModeloDeDocumento? modelo, DeclaracaoDoModeloDeDocumento declaracao,
         List<FieldError> recusas, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        if (modelo is null) recusas.Add(new(null, RecusasDoModeloDeDocumento.NaoEncontrado));
-        else if (modelo.RecusaDaAlteracaoDoTipo(declaracao) is { } recusa) recusas.Add(recusa);
+        if (modelo is null) return RecusasDoCadastro.RegistroNaoEncontrado(recusas, RecusasDoModeloDeDocumento.NaoEncontrado);
+        if (modelo.RecusaDaAlteracaoDoTipo(declaracao) is { } recusa) recusas.Add(recusa);
         if (recusas.Count > 0) return Result.ValidationFailure(recusas);
-        Result resultado = modelo!.Alterar(declaracao);
+        Result resultado = modelo.Alterar(declaracao);
         if (resultado.IsFailure) return resultado;
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();

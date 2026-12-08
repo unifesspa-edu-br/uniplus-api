@@ -177,7 +177,7 @@ public sealed class AtualizarModalidadeOrdemDasRecusasTests
             ("remanejamento.destino", ModalidadeErrorCodes.ReferenciaInexistenteOuInativa),
             ("nome", ModalidadeErrorCodes.NomeJaExiste));
         resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.DescricaoTamanho);
-        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+        _unitOfWork.DidNotReceive().DescartarAlteracoesNaoSalvas();
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -193,7 +193,7 @@ public sealed class AtualizarModalidadeOrdemDasRecusasTests
         Recusas(resultado).Should().Equal(
             ("descricao", ModalidadeErrorCodes.DescricaoTamanho), ("naturezaLegal", ModalidadeErrorCodes.NaturezaInvalida));
         resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.DescricaoTamanho);
-        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+        _unitOfWork.DidNotReceive().DescartarAlteracoesNaoSalvas();
     }
 
     [Fact(DisplayName = "Legal fixa com regra malformada não decide pela guarda e devolve a recusa da regra")]

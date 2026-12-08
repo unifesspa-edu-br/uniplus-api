@@ -1,11 +1,13 @@
 namespace Unifesspa.UniPlus.Configuracao.Domain.UnitTests.Services;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
+
 using static Unifesspa.UniPlus.Configuracao.Domain.UnitTests.Services.DadoDeTesteDaAlteracao;
 
 public sealed class RecusasDaAlteracaoDoDadoTests
@@ -27,7 +29,8 @@ public sealed class RecusasDaAlteracaoDoDadoTests
         DadoCandidato dado = Unifesspa.UniPlus.Configuracao.Domain.UnitTests.Entities.DadoCandidatoDeTeste.Criar(sistema: true).Value!;
         DefinicaoDoDado definicao = Definicao(null, escopo: null) with
         {
-            Dominio = CodigoInformado<TipoDoDado>.Ler("INVALIDO"), PontoResolucao = "HABILITACAO",
+            Dominio = CodigoInformado<TipoDoDado>.Ler("INVALIDO"),
+            PontoResolucao = "HABILITACAO",
             ClassificacaoProtecao = CodigoInformado<ClassificacaoDeProtecao>.Ler("INVALIDO"),
         };
         dado.AlterarDefinicao(definicao, Catalogo(dado)).Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
