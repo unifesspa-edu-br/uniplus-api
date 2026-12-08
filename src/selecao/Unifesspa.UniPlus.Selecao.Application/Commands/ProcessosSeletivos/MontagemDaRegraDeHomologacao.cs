@@ -89,13 +89,12 @@ internal sealed class MontagemDaRegraDeHomologacao(
             return Result<PredicadoDnf?>.Success(PredicadoDnf.SemClausula);
         }
 
-        Result<PredicadoDnf?> predicado = EntradaDeRegras.Predicado(clausulas);
-        if (predicado.IsFailure || predicado.Value is null)
-        {
-            return predicado.IsFailure ? RecusasDoEnquadramento(predicado.Errors) : predicado;
-        }
-
-        return await ConferirEnquadramentoAsync(predicado, predicado.Value, cancellationToken).ConfigureAwait(false);
+        PredicadoLido lido = EntradaDeRegras.LerPredicado(clausulas);
+        Result<PredicadoDnf?> predicado = lido.Recusas.Count > 0
+            ? RecusasDoEnquadramento(lido.Recusas) : Result<PredicadoDnf?>.Success(lido.Completo);
+        return lido.ParaAConferencia is null || (predicado.IsFailure && lido.ParaAConferencia.NasPosicoes.Count == 0)
+            ? predicado
+            : await ConferirEnquadramentoAsync(predicado, lido.ParaAConferencia, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<PredicadoDnf?>> ConferirEnquadramentoAsync(
@@ -104,7 +103,7 @@ internal sealed class MontagemDaRegraDeHomologacao(
         ContextoDoCatalogo catalogo = (await catalogos.ObterAsync(processo, cancellationToken).ConfigureAwait(false))!;
         IReadOnlyList<RecusaDaCondicao> recusas = PredicadoDnfValidador.ConferirCondicoes(enquadramento, catalogo.Vocabulario, null, catalogo.DominiosDinamicos);
         IReadOnlyCollection<string> modalidades = VocabularioDeDados.ComValoresDeModalidade(catalogo.Dados.Values).Codigos;
-        return recusas.Count == 0 ? predicado : Result<PredicadoDnf?>.ValidationFailure([.. recusas.Select(recusa =>
+        return recusas.Count == 0 ? predicado : Result<PredicadoDnf?>.ValidationFailure([.. predicado.Errors, .. recusas.Select(recusa =>
             RecusaDoEnquadramento(recusa.NoPredicado, recusa.TipoEsperado,
                 modalidades.Any(codigo => recusa.NaCondicao.Origem?.StartsWith($"{codigo}=", StringComparison.Ordinal) == true)))]);
     }
