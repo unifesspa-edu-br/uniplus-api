@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.ModelosDeDocumento;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -50,6 +51,25 @@ public sealed class ModelosDeDocumentoEndpointTests(ConfiguracaoEndpointFixture 
         request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
         using HttpResponseMessage resposta = await client.SendAsync(request);
         resposta.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Alterar_ModeloInexistenteECamposInvalidos_SomaRecusasEInexistencia()
+    {
+        await ConcessoesDeTeste.ConcederPermissoesAsync(fixture.Factory.Services, Conta, PermissaoConfiguracao.ModelosDocumentoManter.Codigo);
+        using HttpClient client = fixture.Factory.CreateClient();
+        Guid id = Guid.NewGuid();
+        using HttpRequestMessage request = CriarRequisicao(HttpMethod.Put, $"{Rota}/{id}");
+        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        request.Content = new StringContent(JsonSerializer.Serialize(new { id, nome = (string?)null, tipoDeDocumentoId = Guid.NewGuid() }), Encoding.UTF8, "application/json");
+        using HttpResponseMessage resposta = await client.SendAsync(request);
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
+        erros.Select(e => (e.TryGetProperty("field", out JsonElement campo) ? campo.GetString() : null, e.GetProperty("code").GetString()))
+            .Should().Equal(("nome", "uniplus.configuracao.modelo_documento.nome_obrigatorio"),
+                ("tipoDeDocumentoId", "uniplus.configuracao.modelo_documento.tipo_documento_inexistente"),
+                (null, "uniplus.configuracao.modelo_documento.nao_encontrado"));
     }
 
     private static HttpRequestMessage CriarRequisicao(HttpMethod metodo, string rota)

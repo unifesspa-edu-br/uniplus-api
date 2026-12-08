@@ -35,8 +35,7 @@ public static class ValidacaoDosCamposDaModalidade
     /// reconhecidos (senão o erro reportado seria derivado de um código inválido,
     /// não uma incoerência independente — ex.: reportar "SEGUE_ORDEM_DE_REMANEJAMENTO exigido"
     /// sobre uma <c>NaturezaLegal</c> que nem chegou a resolver para um valor de
-    /// domínio). Sem I/O — existe também para o handler de atualização falhar
-    /// rápido antes de buscar a modalidade por Id.
+    /// domínio). Sem I/O; o código da modalidade permite conferir as regras que dependem dele.
     /// </summary>
     public static Result<CamposResolvidosDaModalidade> ValidarCampos(DeclaracaoDaModalidade declaracao, CodigoModalidade? codigo = null)
     {

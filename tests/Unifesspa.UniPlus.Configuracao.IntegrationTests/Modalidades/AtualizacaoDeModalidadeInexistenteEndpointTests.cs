@@ -47,6 +47,22 @@ public sealed class AtualizacaoDeModalidadeInexistenteEndpointTests
         await ConferirAsync(resposta, "uniplus.contract.id_path_body_divergente");
     }
 
+    [Fact(DisplayName = "PUT de modalidade inexistente soma as recusas e o aviso")]
+    public async Task Atualizar_IdInexistenteECamposInvalidos_RetornaRecusasEInexistencia()
+    {
+        using HttpClient client = _fixture.Factory.CreateClient();
+        Guid id = Guid.NewGuid();
+        using HttpResponseMessage resposta = await ModalidadeRecusasJuntasEndpointTests.EnviarAsync(
+            client, HttpMethod.Put, $"{Raiz}/{id}", new { id, nome = (string?)null, naturezaLegal = "XPTO", regraDeAplicabilidade = Array.Empty<object>() });
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
+        erros.Select(e => (e.TryGetProperty("field", out JsonElement campo) ? campo.GetString() : null, e.GetProperty("code").GetString()))
+            .Should().Equal(("nome", "uniplus.configuracao.modalidade.nome_obrigatorio"),
+                ("naturezaLegal", "uniplus.configuracao.modalidade.natureza_invalida"),
+                (null, "uniplus.configuracao.modalidade.nao_encontrada"));
+    }
+
     private static async Task ConferirAsync(HttpResponseMessage resposta, string codigo)
     {
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);

@@ -23,21 +23,27 @@ public static class ConferenciaDaRegraDeAplicabilidade
         ArgumentNullException.ThrowIfNull(regra);
         ArgumentNullException.ThrowIfNull(catalogo);
 
-        return ConferirRegra(regra, vigente, catalogo);
+        return ConferirRegra(regra, Vinculos(vigente), catalogo);
     }
 
-    private static List<FieldError> ConferirRegra(PredicadoDnf regra, PredicadoDnf? vigente, CatalogoDeDados catalogo)
+    public static IReadOnlyList<FieldError> ConferirSemARegraVigente(PredicadoDnf regra, CatalogoDeDados catalogo)
+    {
+        ArgumentNullException.ThrowIfNull(regra);
+        ArgumentNullException.ThrowIfNull(catalogo);
+        return ConferirRegra(regra, null, catalogo);
+    }
+
+    private static List<FieldError> ConferirRegra(PredicadoDnf regra, VinculosDeDados? existentes, CatalogoDeDados catalogo)
     {
         Dictionary<string, DadoCandidato> dados = catalogo.Dados.ToDictionary(static f => f.Codigo, StringComparer.Ordinal);
         Dictionary<string, DescritorDadoCandidato> vocabulario = VocabularioDoCatalogo.Descritores(dados.Values);
-        VinculosDeDados existentes = Vinculos(vigente);
         List<FieldError> erros = [];
         void Recusar(string campo, string codigo, string mensagem, string origem) =>
             erros.Add(new(campo, new DomainError(codigo, mensagem), origem));
 
         HashSet<(int Clausula, int Posicao)> naoCitaveis = ConferirDados(regra, catalogo, dados, vocabulario, existentes, Recusar);
         ConferirPredicado(regra, dados, vocabulario, naoCitaveis, Recusar);
-        ConferirValores(regra, dados, existentes, Recusar);
+        if (existentes is not null) ConferirValores(regra, dados, existentes, Recusar);
         ConferirCiclo(regra, dados.Values, Recusar);
         return erros;
     }
@@ -70,7 +76,7 @@ public static class ConferenciaDaRegraDeAplicabilidade
 
     private static HashSet<(int Clausula, int Posicao)> ConferirDados(
         PredicadoDnf regra, CatalogoDeDados catalogo, Dictionary<string, DadoCandidato> dados,
-        Dictionary<string, DescritorDadoCandidato> vocabulario, VinculosDeDados existentes,
+        Dictionary<string, DescritorDadoCandidato> vocabulario, VinculosDeDados? existentes,
         Action<string, string, string, string> recusar)
     {
         HashSet<(int Clausula, int Posicao)> naoCitaveis = [];
@@ -86,13 +92,13 @@ public static class ConferenciaDaRegraDeAplicabilidade
     }
 
     private static void ConferirDado(
-        string campo, DadoCandidato dado, bool naoCitavel, VinculosDeDados existentes,
+        string campo, DadoCandidato dado, bool naoCitavel, VinculosDeDados? existentes,
         IReadOnlyCollection<PrecedenciaFase> precedencias, Action<string, string, string, string> recusar)
     {
         if (naoCitavel)
             recusar(campo, ModalidadeErrorCodes.RegraCitaDadoNaoCitavel,
                 "O dado não pode ser citado em regra: texto, data, endereço, dado de membro de grupo e categórico sem valores não entram em predicado.", dado.Codigo);
-        if (!dado.Ativo && !existentes.Dados.Contains(dado.Codigo))
+        if (existentes is not null && !dado.Ativo && !existentes.Dados.Contains(dado.Codigo))
             recusar(campo, ModalidadeErrorCodes.RegraCitaDadoDesativado, "O dado está desativado e não aceita citação nova.", dado.Codigo);
         if (!ConhecidoAteAInscricao(dado.PontoResolucao, precedencias))
             recusar(campo, ModalidadeErrorCodes.RegraCitaDadoPosteriorAInscricao,
