@@ -165,14 +165,15 @@ internal static class EscritaDosTermos
     {
         PredicadoLido predicado = EntradaDeRegras.LerPredicado(entrada?.Predicado);
         erros.AddRange(predicado.Recusas.Select(erro => erro.NoCaminhoDoItem($"{campo}.predicado")));
-        bool valida = EntradaDeRegras.ObrigatoriedadeTemFormaValida(entrada?.Tipo, EntradaDeRegras.PredicadoEnviado(entrada?.Predicado));
+        string? tipo = entrada?.Tipo;
+        bool valida = EntradaDeRegras.ObrigatoriedadeTemFormaValida(tipo, EntradaDeRegras.PredicadoEnviado(entrada?.Predicado));
         if (!valida)
         {
             erros.Add(new(campo, ObrigatoriedadeInvalida));
         }
 
         Obrigatoriedade? obrigatoriedade = valida && predicado.Recusas.Count == 0
-            ? EntradaDeRegras.Obrigatoriedade(entrada?.Tipo, predicado.Completo) : null;
+            ? EntradaDeRegras.Obrigatoriedade(tipo, predicado.Completo) : null;
         return (predicado.ParaAConferencia, obrigatoriedade);
     }
 }
