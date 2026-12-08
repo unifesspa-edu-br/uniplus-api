@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Host.IntegrationTests.Pedidos;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
 /// <summary>
-/// Transação do módulo Autorização mantida aberta pelo teste, com o escopo de serviços que a usa. Dá a ordem das
+/// Transação mantida aberta pelo teste, com o escopo de serviços que a usa. Dá a ordem dos
 /// bloqueios que duas operações concorrentes teriam, sem gancho no código de produção: o teste decide quando cada uma
 /// confirma e espera o banco registrar a outra bloqueada.
 /// </summary>
@@ -31,15 +31,15 @@ internal sealed class TransacaoRetidaDeTeste : IAsyncDisposable
 
     public IServiceProvider Servicos => _escopo.ServiceProvider;
 
-    public static async Task<TransacaoRetidaDeTeste> AbrirAsync(IServiceProvider servicos)
+    public static async Task<TransacaoRetidaDeTeste> AbrirAsync(IServiceProvider servicos, CancellationToken cancelamento = default)
     {
         AsyncServiceScope escopo = servicos.CreateAsyncScope();
         UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        IDbContextTransaction transacao = await contexto.Database.BeginTransactionAsync();
-        int pid = await contexto.Database.SqlQuery<int>($"SELECT pg_backend_pid() AS \"Value\"").SingleAsync();
+        IDbContextTransaction transacao = await contexto.Database.BeginTransactionAsync(cancelamento);
+        int pid = await contexto.Database.SqlQuery<int>($"SELECT pg_backend_pid() AS \"Value\"").SingleAsync(cancelamento);
         string inicio = await contexto.Database
             .SqlQuery<string>($"SELECT backend_start::text AS \"Value\" FROM pg_stat_activity WHERE pid = pg_backend_pid()")
-            .SingleAsync();
+            .SingleAsync(cancelamento);
 
         return new TransacaoRetidaDeTeste(escopo, transacao, pid, inicio);
     }
@@ -47,7 +47,7 @@ internal sealed class TransacaoRetidaDeTeste : IAsyncDisposable
     /// <summary>
     /// Espera o banco registrar o número de sessões bloqueadas por esta transação, direta ou indiretamente (na fila atrás de
     /// outra que ela bloqueia), no banco do teste: a operação concorrente chegou ao ponto da disputa. Sessões presas em
-    /// outras bloqueios, de outros testes, não contam. Esgotado o prazo, a falha traz o estado da transação e das esperas.
+    /// outros bloqueios, de outros testes, não contam. Esgotado o prazo, a falha traz o estado da transação e das esperas.
     /// </summary>
     public async Task AguardarBloqueioAsync(int sessoes = 1)
     {
