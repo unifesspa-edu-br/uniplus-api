@@ -40,8 +40,8 @@ public sealed class TipoDocumento : SoftDeletableEntity, IAuditableEntity
     public string Nome { get; private set; } = string.Empty;
     public string? Descricao { get; private set; }
     public string Categoria { get; private set; } = string.Empty;
-    public string? FormatosAceitos { get; private set; }
-    public int? TamanhoMaximoMb { get; private set; }
+    public IReadOnlyList<FormatoDoTipoDeDocumento> FormatosAceitos { get; private set; } = [];
+    public long TamanhoMaximoBytes { get; private set; }
 
     /// <summary>
     /// Proteção que o documento exige: o tipo diz o que o documento contém, e a exigência de um
@@ -166,7 +166,7 @@ public sealed class TipoDocumento : SoftDeletableEntity, IAuditableEntity
         Descricao = campos.Descricao;
         Categoria = campos.Categoria;
         FormatosAceitos = campos.FormatosAceitos;
-        TamanhoMaximoMb = campos.TamanhoMaximoMb;
+        TamanhoMaximoBytes = campos.TamanhoMaximoBytes;
         AplicarProtecao(campos.Protecao);
     }
 

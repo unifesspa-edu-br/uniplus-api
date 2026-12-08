@@ -12,20 +12,20 @@ using Kernel.Results;
 /// formatos permitidos.
 /// </summary>
 internal sealed record EscritaDasRestricoesDoDocumento(
-    PrazoDeEmissao? Prazo, ValidadeDoDocumento? Validade, FormatosPermitidos Formatos)
+    PrazoDeEmissao? Prazo, ValidadeDoDocumento? Validade, ArquivoDeclaradoNaExigencia Arquivo, IReadOnlyList<FieldError> Recusas, bool FormatosInvalidos)
 {
     /// <summary>Resolve as restrições na ordem de prazo, validade e formatos, juntando todas as recusas.</summary>
-    public static Result<EscritaDasRestricoesDoDocumento> Resolver(
-        ItemDocumentoExigidoInput documento)
+    public static EscritaDasRestricoesDoDocumento Resolver(ItemDocumentoExigidoInput documento)
     {
         Result<PrazoDeEmissao?> prazo = EscritaDoPrazoEDaValidadeDoDocumento.Prazo(documento.PrazoDeEmissao());
         Result<ValidadeDoDocumento?> validade = EscritaDoPrazoEDaValidadeDoDocumento.Validade(documento.Validade());
-        Result<FormatosPermitidos> formatos = EscritaDosFormatosPermitidos.Resolver(documento.FormatosPermitidos());
+        Result<FormatosPermitidos>? formatos = documento.FormatosPermitidos() is { } declarados
+            ? EscritaDosFormatosPermitidos.Resolver(declarados) : null;
         List<FieldError> recusa = [.. prazo.Errors, .. validade.Errors,
-            .. formatos.Errors.Select(erro => erro.NoCaminhoDoItem("requisitos.formatosPermitidos"))];
-        return recusa.Count > 0
-            ? Result<EscritaDasRestricoesDoDocumento>.ValidationFailure(recusa)
-            : Result<EscritaDasRestricoesDoDocumento>.Success(new EscritaDasRestricoesDoDocumento(prazo.Value, validade.Value, formatos.Value!));
+            .. (formatos?.Errors ?? []).Select(erro => erro.NoCaminhoDoItem("requisitos.formatosPermitidos"))];
+        return new(prazo.Value, validade.Value, new(formatos?.Value, documento.TamanhoMaximoBytes()), recusa, formatos?.IsFailure == true);
     }
 
+    public Result<RequisitosDoDocumento> Requisitos(PadraoDeArquivoDoTipo padrao) =>
+        RequisitosDoDocumento.Declarar(Arquivo, padrao, Prazo, Validade);
 }

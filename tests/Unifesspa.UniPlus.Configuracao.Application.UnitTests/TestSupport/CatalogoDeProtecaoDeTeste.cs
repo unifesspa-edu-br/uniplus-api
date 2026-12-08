@@ -64,7 +64,7 @@ internal static class CatalogoDeProtecaoDeTeste
         string nome = "Laudo médico complementar",
         ClassificacaoDeProtecao classificacao = ClassificacaoDeProtecao.Interno) =>
         TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
-            codigo, nome, null, "SAUDE", null, null, classificacao, Finalidade, HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+            codigo, nome, null, "SAUDE", ["PDF"], 10 * 1024 * 1024, classificacao, Finalidade, HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 
     public static DadoCandidato NovoDado(string codigo = "TEM_RENDA", string nome = "Tem renda") =>
         CriacaoDoDado.CriarDoAdministrador(

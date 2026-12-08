@@ -143,7 +143,7 @@ public sealed class ModelosPublicosPersistenceTests(ConfiguracaoDbFixture fixtur
     private static ModeloDeDocumento Criar(UniPlusDbContext context)
     {
         string codigo = $"DOC_{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}";
-        TipoDocumento tipo = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, "Tipo para modelo público", null, "OUTROS", "pdf,docx", 10,
+        TipoDocumento tipo = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(codigo, "Tipo para modelo público", null, "OUTROS", ["PDF", "DOCX"], 10 * 1024 * 1024,
             ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.",
             HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
         context.TiposDocumento.Add(tipo);

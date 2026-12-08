@@ -19,7 +19,7 @@ internal sealed class ApoioDaExigenciaDePublicacao(CascadingFixture fixture)
     internal string TipoCodigo { get; } = $"DOC_{Guid.CreateVersion7():N}"[..20].ToUpperInvariant();
     internal async Task<Guid> SemearTipoAprovadoAsync()
     {
-        TipoDocumento tipo = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(TipoCodigo, "Comprovante fictício", null, "IDENTIFICACAO", null, null,
+        TipoDocumento tipo = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(TipoCodigo, "Comprovante fictício", null, "IDENTIFICACAO", ["PDF"], 10 * 1024 * 1024,
             ClassificacaoDeProtecao.Pessoal, "Comprovação documental.", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
         DateTimeOffset instante = new(2026, 11, 2, 9, 0, 0, TimeSpan.Zero);
         tipo.SolicitarAprovacaoDaProtecao("pessoa_ficticia_solicitante", instante).IsSuccess.Should().BeTrue();

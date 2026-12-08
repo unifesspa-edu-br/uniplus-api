@@ -177,6 +177,16 @@
           "type": "integer",
           "minimum": 1
         },
+        "formatosHerdados": {
+          "title": "Formatos herdados do tipo",
+          "type": "boolean",
+          "description": "Se a exigência segue o padrão de formatos do tipo de documento até o congelamento."
+        },
+        "tamanhoHerdado": {
+          "title": "Tamanho herdado do tipo",
+          "type": "boolean",
+          "description": "Se a exigência segue o limite de tamanho do tipo de documento até o congelamento."
+        },
         "prazoDeEmissao": {
           "title": "Prazo de emissão",
           "description": "Escolha e detalhes do prazo de emissão do documento.",

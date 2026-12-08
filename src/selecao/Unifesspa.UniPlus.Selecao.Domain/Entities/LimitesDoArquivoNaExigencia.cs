@@ -4,6 +4,7 @@ using Enums;
 
 using Errors;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 
 using ValueObjects;
@@ -52,9 +53,9 @@ internal static class LimitesDoArquivoNaExigencia
         tamanhoDeclaradoBytes switch
         {
             <= 0 => [new FieldError("tamanhoBytes", ArquivoDaApresentacao.ArquivoVazio)],
-            > ArquivoDaApresentacao.TetoAbsolutoBytes => [new FieldError("tamanhoBytes", new DomainError(
+            > LimiteDoTamanhoDoArquivo.TetoAbsolutoBytes => [new FieldError("tamanhoBytes", new DomainError(
                 DocumentoDaInscricaoErrorCodes.TamanhoExcedido,
-                $"O arquivo excede o tamanho máximo de {(ArquivoDaApresentacao.TetoAbsolutoBytes / (1024 * 1024))} MB que o sistema aceita."))],
+                $"O arquivo excede o tamanho máximo de {MensagensDaVerificacaoDoArquivo.TamanhoFormatado(LimiteDoTamanhoDoArquivo.TetoAbsolutoBytes)} que o sistema aceita."))],
             _ => [],
         };
 
@@ -96,7 +97,7 @@ internal static class LimitesDoArquivoNaExigencia
             (null, int porFormato) => porFormato,
             _ => null,
         };
-        return Math.Min(daExigencia ?? ArquivoDaApresentacao.TetoDoSistemaBytes, ArquivoDaApresentacao.TetoAbsolutoBytes);
+        return Math.Min(daExigencia ?? ArquivoDaApresentacao.TetoDoSistemaBytes, LimiteDoTamanhoDoArquivo.TetoAbsolutoBytes);
     }
 
 }

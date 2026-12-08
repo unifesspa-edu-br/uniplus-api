@@ -74,8 +74,7 @@ internal sealed class JulgamentoDoRascunhoDeTeste
 
     public void ConfigurarTipoDeDocumento()
     {
-        TipoDocumentoView tipo = new(Guid.CreateVersion7(), "COMPROVANTE", "Comprovante fictício", "PESSOAL", ClassificacaoDeProtecao.Pessoal,
-            "Comprovação documental", "CUMPRIMENTO_OBRIGACAO_LEGAL", true);
+        TipoDocumentoView tipo = new(Guid.CreateVersion7(), "COMPROVANTE", "Comprovante fictício", "PESSOAL", new(ClassificacaoDeProtecao.Pessoal, "Comprovação documental", "CUMPRIMENTO_OBRIGACAO_LEGAL", true), new([new("PDF", "PDF")], 10_485_760));
         Cenario.TiposDeDocumento.ListarVivosPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns([tipo]);
     }
 

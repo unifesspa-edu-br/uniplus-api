@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -18,4 +19,5 @@ public sealed record CopiasDoCongelamento(
     IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot> UnidadesVivas,
     ProtecaoVigenteDasExigencias ProtecaoVigente,
     MunicipiosConferidosNoGeo MunicipiosDoGeo,
+    IReadOnlyDictionary<Guid, PadraoDeArquivoDoTipo> PadroesDeArquivo,
     ConjuntoBasicoRecopiado? ConjuntoBasico = null);

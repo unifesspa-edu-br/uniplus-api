@@ -64,17 +64,29 @@ internal static class TipoDocumentoErrorMappings
                 "uniplus.configuracao.tipo_documento.categoria_nao_encontrada",
                 "Categoria de documento não encontrada entre as vivas do cadastro")),
 
-        new(TipoDocumentoErrorCodes.FormatosAceitosTamanho,
+        new(TipoDocumentoErrorCodes.FormatosAceitosObrigatorios,
             new DomainErrorMapping(
                 StatusCodes.Status422UnprocessableEntity,
-                "uniplus.configuracao.tipo_documento.formatos_aceitos_tamanho",
-                "Tamanho dos formatos aceitos do tipo de documento inválido")),
+                "uniplus.configuracao.tipo_documento.formatos_aceitos_obrigatorios",
+                "Os formatos aceitos do tipo de documento são obrigatórios")),
+
+        new(TipoDocumentoErrorCodes.FormatosAceitosInvalidos,
+            new DomainErrorMapping(
+                StatusCodes.Status422UnprocessableEntity,
+                "uniplus.configuracao.tipo_documento.formatos_aceitos_invalidos",
+                "Formatos aceitos do tipo de documento inválidos")),
+
+        new(TipoDocumentoErrorCodes.TamanhoMaximoObrigatorio,
+            new DomainErrorMapping(
+                StatusCodes.Status422UnprocessableEntity,
+                "uniplus.configuracao.tipo_documento.tamanho_maximo_obrigatorio",
+                "O tamanho máximo do tipo de documento é obrigatório")),
 
         new(TipoDocumentoErrorCodes.TamanhoMaximoInvalido,
             new DomainErrorMapping(
                 StatusCodes.Status422UnprocessableEntity,
                 "uniplus.configuracao.tipo_documento.tamanho_maximo_invalido",
-                "Tamanho máximo em MB do tipo de documento deve ser positivo")),
+                "Tamanho máximo do tipo de documento inválido")),
 
         new(TipoDocumentoErrorCodes.ProtecaoObrigatoria,
             new DomainErrorMapping(

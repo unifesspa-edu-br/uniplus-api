@@ -86,7 +86,7 @@ public sealed class ConsultasDoModeloDeDocumentoTests
     private static ModeloDeDocumento CriarModelo(Guid tipoId) => ModeloDeDocumento.Cadastrar(new("Modelo", null, tipoId)).Value!;
 
     private static TipoDocumento CriarTipo() => TipoDocumento.Criar(new DeclaracaoDoTipoDocumento("RG", "Identidade", null,
-        "IDENTIFICACAO", null, null, ClassificacaoDeProtecao.Pessoal, "Comprovação documental.",
+        "IDENTIFICACAO", ["PDF"], 10 * 1024 * 1024, ClassificacaoDeProtecao.Pessoal, "Comprovação documental.",
         HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 
     private static void AdicionarArquivos(ModeloDeDocumento modelo)

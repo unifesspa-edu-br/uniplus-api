@@ -207,21 +207,24 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
             [("regrasDeComprovacao[0].documento.aplicabilidade.condicoes", "DocumentoExigido.GeralComCondicao"), ("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[0].dado", "PredicadoDnf.DadoDesconhecido")]);
     }
 
-    [Fact(DisplayName = "Sem o objeto dos requisitos, os formatos permitidos ausentes são recusados com código")]
-    public async Task Handle_SemRequisitos_RecusaFormatosPermitidosObrigatorio()
+    [Fact(DisplayName = "Sem o objeto dos requisitos, os formatos são herdados do tipo")]
+    public async Task Handle_SemRequisitos_HerdaFormatosDoTipo()
     {
         CenarioDaExigencia cenario = ProcessoComUmaFase();
 
         Result resultado = await cenario.DefinirAsync(cenario.ItemGeral().SemRequisitos());
 
-        resultado.Error!.Code.Should().Be("FormatosPermitidos.Obrigatorio");
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        RequisitosDoDocumento requisitos = cenario.Processo.DocumentosExigidos.Should().ContainSingle().Which.Requisitos;
+        requisitos.FormatosPermitidos.Lista.Should().ContainSingle().Which.Formato.Should().Be(FormatoPermitido.Pdf);
+        requisitos.FormatosHerdados.Should().BeTrue();
     }
 
     [Fact]
-    public async Task Handle_DoisDocumentosSemFormatos_IdentificaCadaRegra()
+    public async Task Handle_DoisDocumentosComListasDeFormatosVazias_IdentificaCadaRegra()
     {
         CenarioDaExigencia cenario = ProcessoComUmaFase();
-        ItemDocumentoExigidoInput documento = cenario.ItemGeral().SemRequisitos().Construir();
+        ItemDocumentoExigidoInput documento = cenario.ItemGeral(JsonSerializer.SerializeToElement(Array.Empty<string>())).Construir();
         Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [new("DOCUMENTO", documento), new("DOCUMENTO", documento)]));
 
         resultado.Errors.Select(e => e.Field).Should().Equal("regrasDeComprovacao[0].documento.requisitos.formatosPermitidos", "regrasDeComprovacao[1].documento.requisitos.formatosPermitidos");
@@ -233,7 +236,7 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
         CenarioDaExigencia cenario = ProcessoComUmaFase();
         PrazoDeEmissaoInput prazoSemUnidade = new("COM_PRAZO", 1, null, null, null);
         ValidadeDoDocumentoInput validadeSemReferencia = new("EXIGE_DOCUMENTO_VALIDO", null, null);
-        RequisitosDoDocumentoInput requisitos = new(null, null, prazoSemUnidade, validadeSemReferencia);
+        RequisitosDoDocumentoInput requisitos = new(JsonSerializer.SerializeToElement(Array.Empty<string>()), null, prazoSemUnidade, validadeSemReferencia);
         ItemDocumentoExigidoInput documento = cenario.ItemGeral().Construir() with { Requisitos = requisitos };
 
         Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [new("DOCUMENTO", documento)]));
@@ -243,10 +246,10 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
     }
 
     [Fact]
-    public async Task Handle_QuantidadeInvalidaEFormatosAusentes_AcumulaUmaVez()
+    public async Task Handle_QuantidadeInvalidaEListaDeFormatosVazia_AcumulaUmaVez()
     {
         CenarioDaExigencia cenario = ProcessoComUmaFase();
-        RegraDeComprovacaoInformada regra = RegraDeComprovacaoDeTeste.DeDocumento(cenario.ItemGeral().SemRequisitos()).ComQuantidadeMinima(0).Construir();
+        RegraDeComprovacaoInformada regra = RegraDeComprovacaoDeTeste.DeDocumento(cenario.ItemGeral(JsonSerializer.SerializeToElement(Array.Empty<string>()))).ComQuantidadeMinima(0).Construir();
         Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [regra]));
         resultado.Errors.Select(e => e.Field).Should().Equal("regrasDeComprovacao[0].cardinalidade.quantidadeMinima", "regrasDeComprovacao[0].documento.requisitos.formatosPermitidos");
     }
@@ -265,7 +268,7 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
     {
         CenarioDaExigencia cenario = ProcessoComUmaFase();
         ItemDocumentoExigidoInput item = cenario.ItemCondicional(new(0, "DADO_FICTICIO", "IGUAL", "SIM")).Construir();
-        item = item with { Requisitos = new(null, null, null, null) };
+        item = item with { Requisitos = new(JsonSerializer.SerializeToElement(Array.Empty<string>()), null, null, null) };
         Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [new("DOCUMENTO", item, GrupoDoFormularioParaRepeticao: "INEXISTENTE")]));
         resultado.Errors.Select(e => e.Error.Code).Should().Equal("RegraDeComprovacao.GrupoParaRepeticaoNaoDeclarado", "FormatosPermitidos.Obrigatorio");
         await cenario.Mocks.DadoCandidatoReader.DidNotReceiveWithAnyArgs().ListarAsync(default);
@@ -288,8 +291,8 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
         CenarioDaExigencia cenario = ProcessoComUmaFase();
         ItemDocumentoExigidoInput primeira = cenario.ItemGeral().NoFormulario("INSCRICAO").Construir();
         ItemDocumentoExigidoInput outra = primeira with { Momento = primeira.Momento! with { FaseId = Guid.CreateVersion7() } };
-        ItemDocumentoExigidoInput semFormato = cenario.ItemGeral().SemRequisitos().Construir();
-        Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [GrupoCom(primeira, outra), new("DOCUMENTO", semFormato)]));
+        ItemDocumentoExigidoInput listaVazia = cenario.ItemGeral(JsonSerializer.SerializeToElement(Array.Empty<string>())).Construir();
+        Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [GrupoCom(primeira, outra), new("DOCUMENTO", listaVazia)]));
         resultado.Errors.Select(e => e.Error.Code).Should().Equal("FormatosPermitidos.Obrigatorio", "RegraDeComprovacao.GrupoComFasesDiferentes");
         resultado.Error!.Code.Should().Be("FormatosPermitidos.Obrigatorio");
     }

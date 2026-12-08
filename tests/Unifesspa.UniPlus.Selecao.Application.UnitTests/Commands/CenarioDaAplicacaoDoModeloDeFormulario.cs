@@ -189,13 +189,18 @@ internal sealed class CenarioDaAplicacaoDoModeloDeFormulario
         return fases[0];
     }
 
-    public void DeclararAtendimentoEspecializado()
+    public void DeclararAtendimentoEspecializado(IReadOnlyList<string>? formatosDoTipo = null, long tamanhoDoTipo = 10_485_760)
     {
         Catalogo.Add(Declarado("SOLICITA_ATENDIMENTO_ESPECIALIZADO"));
         Catalogo.Add(new DadoCandidatoView(Guid.CreateVersion7(), "CONDICAO_ATENDIMENTO", "Condição", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores), ["PCD", "LACTANTE"], "INSCRICAO",
             "CAMPO_FORMULARIO:CONDICAO_ATENDIMENTO", [new("PCD", "PcD", 0, true), new("LACTANTE", "Lactante", 1, true)], CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Catalogo), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true)
         { Dependencias = [] });
-        List<TipoDocumentoView> tipos = [.. new[] { "LAUDO_MEDICO", "CERTIDAO_NASCIMENTO" }.Select(static codigo => new TipoDocumentoView(Guid.CreateVersion7(), codigo, codigo, "SAUDE", ClassificacaoDeProtecao.Pessoal, "Comprovação documental do candidato.", "CUMPRIMENTO_OBRIGACAO_LEGAL", ProtecaoAprovada: true))];
+        List<TipoDocumentoView> tipos = [.. new[] { "LAUDO_MEDICO", "CERTIDAO_NASCIMENTO" }.Select(static codigo => new TipoDocumentoView(Guid.CreateVersion7(), codigo, codigo, "SAUDE", new(ClassificacaoDeProtecao.Pessoal, "Comprovação documental do candidato.", "CUMPRIMENTO_OBRIGACAO_LEGAL", true), new([new("PDF", "PDF")], 10_485_760)))];
+        if (formatosDoTipo is not null)
+        {
+            tipos[0] = tipos[0] with { PadraoDeArquivo = new([.. formatosDoTipo.Select(static codigo => new FormatoDoTipoView(codigo, codigo switch { "DOCX" => "Documento Word", "ODT" => "Documento OpenDocument", _ => codigo }))], tamanhoDoTipo) };
+        }
+
         _tiposDocumento.ObterVivoPorCodigoAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call => tipos.Single(t => t.Codigo == call.Arg<string>()));
         _tiposDocumento.ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call => tipos.Single(t => t.Id == call.Arg<Guid>()));
     }

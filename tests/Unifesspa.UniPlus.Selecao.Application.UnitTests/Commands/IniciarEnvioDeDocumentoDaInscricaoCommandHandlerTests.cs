@@ -281,7 +281,7 @@ public sealed class IniciarEnvioDeDocumentoDaInscricaoCommandHandlerTests
         ApresentacaoDeDocumento outra = ApresentacaoDeDocumento.Criar(inscricao.Id, Guid.NewGuid(), _cenario.Laudo, null, null).Value!;
         _cenario.Documentos.ObterApresentacaoAsync(outra.Id, Arg.Any<CancellationToken>()).Returns(outra);
         Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(
-            _cenario.Certidao.Id, ArquivoDaApresentacao.TetoAbsolutoBytes + 1, "image/png", "pessoa-ausente", outra.Id);
+            _cenario.Certidao.Id, Unifesspa.UniPlus.ArquivosEnviados.LimiteDoTamanhoDoArquivo.TetoAbsolutoBytes + 1, "image/png", "pessoa-ausente", outra.Id);
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("ocorrenciaId", DocumentoDaInscricaoErrorCodes.OcorrenciaInvalida),
@@ -295,7 +295,7 @@ public sealed class IniciarEnvioDeDocumentoDaInscricaoCommandHandlerTests
     {
         _cenario.Rascunho();
 
-        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(Guid.CreateVersion7(), ArquivoDaApresentacao.TetoAbsolutoBytes + 1, "text/plain", "pessoa-ausente", Guid.NewGuid());
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(Guid.CreateVersion7(), Unifesspa.UniPlus.ArquivosEnviados.LimiteDoTamanhoDoArquivo.TetoAbsolutoBytes + 1, "text/plain", "pessoa-ausente", Guid.NewGuid());
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("exigenciaId", DocumentoDaInscricaoErrorCodes.ExigenciaNaoEncontrada),
@@ -321,7 +321,7 @@ public sealed class IniciarEnvioDeDocumentoDaInscricaoCommandHandlerTests
     {
         _cenario.Rascunho();
 
-        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(null, ArquivoDaApresentacao.TetoAbsolutoBytes + 1);
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(null, Unifesspa.UniPlus.ArquivosEnviados.LimiteDoTamanhoDoArquivo.TetoAbsolutoBytes + 1);
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("exigenciaId", CodigosDeValidacao.Obrigatorio),
@@ -346,7 +346,7 @@ public sealed class IniciarEnvioDeDocumentoDaInscricaoCommandHandlerTests
         _cenario.Rascunho();
 
         Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(
-            _cenario.Laudo.Id, ArquivoDaApresentacao.TetoAbsolutoBytes + 1, "image/png");
+            _cenario.Laudo.Id, Unifesspa.UniPlus.ArquivosEnviados.LimiteDoTamanhoDoArquivo.TetoAbsolutoBytes + 1, "image/png");
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("tipoDeMidia", DocumentoDaInscricaoErrorCodes.FormatoNaoAceitoPelaExigencia),

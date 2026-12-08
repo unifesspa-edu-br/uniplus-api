@@ -66,7 +66,7 @@ internal static class LeitoresDeCadastroParaObrigatoriedadeLegal
         new(Guid.CreateVersion7(), codigo, ModalidadesNoCadastroDeTeste.NomeDe(codigo), null, "COTA_RESERVADA", "DENTRO_DA_RESERVA_LEGAL", null, null, null, null, null, PredicadoDnf.CriarDeCondicoesAgrupadas([]).Value!, null, null);
 
     private static TipoDocumentoView TipoDocumentoVivo(string codigo) =>
-        new(Guid.CreateVersion7(), codigo, "Documento", "OUTROS", ClassificacaoDeProtecao.Pessoal, "Comprovação documental do candidato.", "CUMPRIMENTO_OBRIGACAO_LEGAL", ProtecaoAprovada: true);
+        new(Guid.CreateVersion7(), codigo, "Documento", "OUTROS", new(ClassificacaoDeProtecao.Pessoal, "Comprovação documental do candidato.", "CUMPRIMENTO_OBRIGACAO_LEGAL", true), new([new("PDF", "PDF")], 10_485_760));
 
     internal static ITipoEtapaReader TipoEtapaReaderComResposta(TipoEtapaView? resposta)
     {

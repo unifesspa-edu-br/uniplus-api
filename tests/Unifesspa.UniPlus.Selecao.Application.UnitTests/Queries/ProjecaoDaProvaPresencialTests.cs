@@ -52,6 +52,6 @@ public sealed class ProjecaoDaProvaPresencialTests
         ProtecaoVigenteDasExigencias protecao = new(new Dictionary<string, ClassificacaoDeProtecao>(),
             new Dictionary<Guid, ProtecaoDoDocumento>(), new HashSet<string>(), new HashSet<Guid>());
         processo.RecopiarAoCongelar(new CopiasDoCongelamento(new Dictionary<string, CopiaDoItemNoCatalogo>(),
-            new HashSet<string>(), new Dictionary<Guid, UnidadeResponsavelSnapshot>(), protecao, geo)).IsSuccess.Should().BeTrue();
+            new HashSet<string>(), new Dictionary<Guid, UnidadeResponsavelSnapshot>(), protecao, geo, new Dictionary<Guid, PadraoDeArquivoDoTipo>())).IsSuccess.Should().BeTrue();
     }
 }

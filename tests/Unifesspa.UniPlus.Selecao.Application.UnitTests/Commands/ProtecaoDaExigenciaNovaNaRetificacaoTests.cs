@@ -31,7 +31,7 @@ public sealed class ProtecaoDaExigenciaNovaNaRetificacaoTests
 
     private static TipoDocumentoView TipoPessoal(DocumentoExigido exigencia) => new(
         exigencia.TipoDocumentoOrigemId, exigencia.TipoDocumentoCodigo, exigencia.TipoDocumentoNome, exigencia.TipoDocumentoCategoria,
-        ClassificacaoDeProtecao.Pessoal, "Finalidade atual.", "CUMPRIMENTO_OBRIGACAO_LEGAL", ProtecaoAprovada: true);
+        new(ClassificacaoDeProtecao.Pessoal, "Finalidade atual.", "CUMPRIMENTO_OBRIGACAO_LEGAL", true), new([new("PDF", "PDF")], 10_485_760));
 
     private static CongeladoNaVersaoVigente VersaoComOutraExigenciaDoTipo(Guid tipoId) => new(
         new Dictionary<Guid, ExigenciaCongelada>

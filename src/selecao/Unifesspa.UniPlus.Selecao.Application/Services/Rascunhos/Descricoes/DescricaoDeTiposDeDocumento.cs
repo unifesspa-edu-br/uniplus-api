@@ -17,6 +17,6 @@ public sealed class DescricaoDeTiposDeDocumento(ITipoDocumentoReader tipos) : ID
     }
 
     private static IReadOnlyList<object?> Atributos(TipoDocumentoView tipo) =>
-        [tipo.Nome, tipo.Categoria, ClassificacoesDeProtecao.ParaTokenCanonico(tipo.ClassificacaoProtecao),
-            tipo.FinalidadeTratamento, tipo.HipoteseLegal];
+        [tipo.Nome, tipo.Categoria, ClassificacoesDeProtecao.ParaTokenCanonico(tipo.Protecao.Classificacao),
+            tipo.Protecao.Finalidade, tipo.Protecao.HipoteseLegal];
 }

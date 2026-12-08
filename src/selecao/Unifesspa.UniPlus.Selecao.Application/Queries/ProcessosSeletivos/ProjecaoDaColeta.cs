@@ -181,7 +181,11 @@ internal static class ProjecaoDaColeta
         ProjetarFormatosPermitidos(documento.FormatosPermitidos),
         documento.TamanhoMaximoBytes,
         ProjecaoDoPrazoEDaValidadeDoDocumento.Projetar(documento.PrazoDeEmissao),
-        ProjecaoDoPrazoEDaValidadeDoDocumento.Projetar(documento.Validade));
+        ProjecaoDoPrazoEDaValidadeDoDocumento.Projetar(documento.Validade))
+    {
+        FormatosHerdados = documento.Requisitos.FormatosHerdados,
+        TamanhoHerdado = documento.Requisitos.TamanhoHerdado,
+    };
 
     private static RegraDeComprovacaoDto ProjetarRegra(RegraDeComprovacao regra, QuantidadesDosDadosCitados quantidades) => new(
         regra.Id,

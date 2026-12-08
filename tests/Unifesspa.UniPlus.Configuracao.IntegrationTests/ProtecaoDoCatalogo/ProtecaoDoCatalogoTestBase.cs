@@ -91,6 +91,8 @@ public abstract class ProtecaoDoCatalogoTestBase
             codigo = $"TIPO_{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}",
             nome = "Laudo médico complementar",
             categoria = "SAUDE",
+            formatosAceitos = new[] { "PDF" },
+            tamanhoMaximoBytes = 10 * 1024 * 1024,
             classificacaoProtecao = classificacao,
             finalidadeTratamento = "Comprovação documental do candidato.",
             hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",

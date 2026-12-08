@@ -28,9 +28,11 @@ internal static class ExigenciaDeclarada
     public static IReadOnlyList<BaseLegalInput> BasesLegais(this ItemDocumentoExigidoInput item) =>
         item.Indeferimento?.BasesLegais ?? [];
 
-    public static JsonElement? FormatosPermitidos(this ItemDocumentoExigidoInput item) => item.Requisitos?.FormatosPermitidos;
+    public static JsonElement? FormatosPermitidos(this ItemDocumentoExigidoInput item) =>
+        item.Requisitos is { FormatosHerdados: false } requisitos ? requisitos.FormatosPermitidos : null;
 
-    public static int? TamanhoMaximoBytes(this ItemDocumentoExigidoInput item) => item.Requisitos?.TamanhoMaximoBytes;
+    public static int? TamanhoMaximoBytes(this ItemDocumentoExigidoInput item) =>
+        item.Requisitos is { TamanhoHerdado: false } requisitos ? requisitos.TamanhoMaximoBytes : null;
 
     public static PrazoDeEmissaoInput? PrazoDeEmissao(this ItemDocumentoExigidoInput item) => item.Requisitos?.PrazoDeEmissao;
 

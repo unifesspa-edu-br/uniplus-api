@@ -215,8 +215,9 @@ public sealed class LeituraDosCadastrosDaConfiguracaoCitadosTests
         Result<CadastrosDaConfiguracaoCitados> lidos = await _leitura.LerAsync(SemCodigos with { TiposDeDocumento = ["RG", "CPF"] }, CancellationToken.None);
 
         lidos.Value!.TiposDeDocumento.Keys.Should().Equal("RG");
-        lidos.Value.TiposDeDocumento["RG"].Should().Be(new CopiaDoTipoDeDocumento(
-            rg.Id, "RG", "Documento RG", "PESSOAL", new ProtecaoDoDocumento(ClassificacaoDeProtecao.Pessoal, "Finalidade de teste", "CUMPRIMENTO_OBRIGACAO_LEGAL")));
+        lidos.Value.TiposDeDocumento["RG"].Should().BeEquivalentTo(new CopiaDoTipoDeDocumento(
+            rg.Id, "RG", "Documento RG", "PESSOAL", new ProtecaoDoDocumento(ClassificacaoDeProtecao.Pessoal, "Finalidade de teste", "CUMPRIMENTO_OBRIGACAO_LEGAL"))
+        { PadraoDeArquivo = new([.. rg.PadraoDeArquivo.Formatos.Select(static formato => formato.Codigo)], 10_485_760) });
         await _tiposDeDocumento.Received(1).ListarVivosPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
     }
 
@@ -229,5 +230,5 @@ public sealed class LeituraDosCadastrosDaConfiguracaoCitadosTests
     }
 
     private static TipoDocumentoView TipoDocumento(string codigo) =>
-        new(Guid.CreateVersion7(), codigo, $"Documento {codigo}", "PESSOAL", ClassificacaoDeProtecao.Pessoal, "Finalidade de teste", "CUMPRIMENTO_OBRIGACAO_LEGAL", ProtecaoAprovada: true);
+        new(Guid.CreateVersion7(), codigo, $"Documento {codigo}", "PESSOAL", new(ClassificacaoDeProtecao.Pessoal, "Finalidade de teste", "CUMPRIMENTO_OBRIGACAO_LEGAL", true), new([new("PDF", "PDF")], 10_485_760));
 }

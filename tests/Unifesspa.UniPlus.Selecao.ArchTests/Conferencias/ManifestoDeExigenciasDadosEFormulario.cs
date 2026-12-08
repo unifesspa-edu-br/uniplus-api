@@ -68,7 +68,12 @@ internal static class ManifestoDeExigenciasDadosEFormulario
             ["Referencia", "Abrangencia", "Situacao", "Observacao"],
             [("RegraDeComprovacaoId", "FK interna.")]),
 
-        [typeof(RequisitosDoDocumento)] = (["FormatosPermitidos", "TamanhoMaximoBytes", "PrazoDeEmissao", "Validade"], []),
+        [typeof(RequisitosDoDocumento)] = (
+            ["FormatosPermitidos", "TamanhoMaximoBytes", "PrazoDeEmissao", "Validade"],
+            [
+                ("FormatosHerdados", "Indica a origem de edição; o envelope leva os formatos aplicados ao congelar."),
+                ("TamanhoHerdado", "Indica a origem de edição; o envelope leva o tamanho aplicado ao congelar."),
+            ]),
 
         [typeof(ModeloDaExigencia)] = (["ModeloId", "Nome", "Arquivos"], []),
         [typeof(ArquivoDoModeloDaExigencia)] = (["Formato", "TamanhoBytes", "HashSha256", "ChaveNoAcervo"], []),

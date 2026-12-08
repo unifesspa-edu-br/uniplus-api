@@ -15,7 +15,10 @@ public sealed record DocumentoExigidoDoModeloDto(
     ExigenciaPorOpcaoDto? PorOpcao);
 
 /// <summary>O prazo de emissão e a validade que o modelo escolhe para o documento; cada um é nulo quando ainda não foi escolhido.</summary>
-public sealed record RequisitosDoDocumentoDoModeloDto(PrazoDeEmissaoDoModeloDto? PrazoDeEmissao, ValidadeDoDocumentoDoModeloDto? Validade);
+public sealed record RequisitosDoDocumentoDoModeloDto(
+    PrazoDeEmissaoDoModeloDto? PrazoDeEmissao,
+    ValidadeDoDocumentoDoModeloDto? Validade,
+    IReadOnlyList<string>? FormatosPermitidos);
 
 /// <summary>O indeferimento do documento exigido do modelo: a obrigatoriedade, a consequência e as bases legais.</summary>
 public sealed record IndeferimentoDoDocumentoDoModeloDto(bool Obrigatorio, string? ConsequenciaDoDescumprimento, IReadOnlyList<BaseLegalDoModeloDto> BasesLegais);

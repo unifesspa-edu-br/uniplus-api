@@ -117,18 +117,26 @@ public sealed class OrdemDasRecusasDaRecopiaDoConjuntoBasicoTests
         DadoColetado naoColetado = processo.DadosColetados.Single(static i => i.DadoCodigo == "NOME_MAE");
         (string protecao, string? formato) = (coletado.ClassificacaoProtecao, coletado.Formato);
         string protecaoDoNaoColetado = naoColetado.ClassificacaoProtecao;
-        IEnumerable<DadoCandidatoView> catalogo = CatalogoDoConjuntoBasico.Dados.Select(static d => d.Codigo is "NOME_PAI" or "NOME_MAE"
-            ? d with { ClassificacaoProtecao = CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("IDENTIFICADOR")) }
-            : d);
+        IEnumerable<DadoCandidatoView> catalogo = CatalogoComProtecaoAlterada();
 
         Result<CopiasConferidas> copias = ReconferenciaDosItensAoCongelar.Conferir(processo, Catalogo(catalogo), new HashSet<string> { "NOME_PAI" });
         copias.IsSuccess.Should().BeTrue(copias.Error?.Message);
-        processo.RecopiarAoCongelar(new(copias.Value!.Copias, copias.Value.DadosJaColetados, new Dictionary<Guid, UnidadeResponsavelSnapshot>(),
-            ProtecaoVazia(), MunicipiosConferidosNoGeo.Nenhum, copias.Value.ConjuntoBasico)).IsSuccess.Should().BeTrue();
+        AplicarCopiasAoCongelar(processo, copias.Value!);
 
         coletado.ClassificacaoProtecao.Should().Be(protecao);
         coletado.Formato.Should().Be(formato);
         naoColetado.ClassificacaoProtecao.Should().Be("IDENTIFICADOR").And.NotBe(protecaoDoNaoColetado);
+    }
+
+    private static IEnumerable<DadoCandidatoView> CatalogoComProtecaoAlterada() =>
+        CatalogoDoConjuntoBasico.Dados.Select(static d => d.Codigo is "NOME_PAI" or "NOME_MAE"
+            ? d with { ClassificacaoProtecao = CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("IDENTIFICADOR")) }
+            : d);
+
+    private static void AplicarCopiasAoCongelar(ProcessoSeletivo processo, CopiasConferidas copias)
+    {
+        processo.RecopiarAoCongelar(new(copias.Copias, copias.DadosJaColetados, new Dictionary<Guid, UnidadeResponsavelSnapshot>(),
+            ProtecaoVazia(), MunicipiosConferidosNoGeo.Nenhum, new Dictionary<Guid, PadraoDeArquivoDoTipo>(), copias.ConjuntoBasico)).IsSuccess.Should().BeTrue();
     }
 
     [Theory(DisplayName = "Com parte do formulário que guarda o conjunto, ou da lista de formulários, recusada na leitura, o conjunto não é reconferido")]

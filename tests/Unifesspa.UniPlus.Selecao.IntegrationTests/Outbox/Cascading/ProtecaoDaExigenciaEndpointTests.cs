@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -220,7 +221,7 @@ public sealed class ProtecaoDaExigenciaEndpointTests
     private async Task<Guid> SemearTipoAsync(ClassificacaoDeProtecao classificacao, string prefixo, string? nome = null)
     {
         TipoDocumento tipo = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
-            $"{prefixo}_{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}", nome ?? prefixo, null, "SAUDE", null, null,
+            $"{prefixo}_{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}", nome ?? prefixo, null, "SAUDE", ["PDF"], 10 * 1024 * 1024,
             classificacao, "Comprovação documental do candidato.", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
@@ -236,7 +237,7 @@ public sealed class ProtecaoDaExigenciaEndpointTests
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         TipoDocumento tipo = await db.TiposDocumento.SingleAsync(t => t.Id == tipoId);
         tipo.Atualizar(new DeclaracaoDoTipoDocumento(
-            tipo.Codigo.Valor, tipo.Nome, tipo.Descricao, tipo.Categoria, tipo.FormatosAceitos, tipo.TamanhoMaximoMb,
+            tipo.Codigo.Valor, tipo.Nome, tipo.Descricao, tipo.Categoria, [.. tipo.FormatosAceitos.Select(static formato => formato.Codigo())], tipo.TamanhoMaximoBytes,
             classificacao, tipo.FinalidadeTratamento, tipo.HipoteseLegal)).IsSuccess.Should().BeTrue();
         await db.SaveChangesAsync();
         await db.AprovarCatalogoAsync();

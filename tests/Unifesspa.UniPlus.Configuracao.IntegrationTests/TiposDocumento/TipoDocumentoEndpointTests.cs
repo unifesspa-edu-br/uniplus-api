@@ -106,7 +106,7 @@ public sealed class TipoDocumentoEndpointTests
     [Fact(DisplayName = "Contrato classificatório puro: o recurso não expõe nenhuma regra material (validade/assinatura/lideranças)")]
     public async Task Criar_RecursoNaoExpoeRegraMaterial()
     {
-        var body = new { codigo = CodigoUnico(), nome = "Comprovante de residência", categoria = "RESIDENCIA", classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Comprovação documental do candidato.", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" };
+        object body = DadosDoTipo(CodigoUnico(), "Comprovante de residência", "RESIDENCIA");
 
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage criar = await EnviarPostAdmin(client, body);
@@ -122,7 +122,7 @@ public sealed class TipoDocumentoEndpointTests
     [Fact(DisplayName = "A listagem e a consulta do tipo informam se a proteção está aprovada, sem expor a situação detalhada")]
     public async Task ListarEObter_InformamProtecaoAprovadaSemExporAAprovacao()
     {
-        var body = new { codigo = CodigoUnico(), nome = "Laudo médico", categoria = "SAUDE", classificacaoProtecao = "SENSIVEL", finalidadeTratamento = "Comprovação do atendimento especializado.", hipoteseLegal = "TUTELA_DA_SAUDE" };
+        var body = new { codigo = CodigoUnico(), nome = "Laudo médico", categoria = "SAUDE", formatosAceitos = new[] { "PDF" }, tamanhoMaximoBytes = 10 * 1024 * 1024, classificacaoProtecao = "SENSIVEL", finalidadeTratamento = "Comprovação do atendimento especializado.", hipoteseLegal = "TUTELA_DA_SAUDE" };
 
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage criar = await EnviarPostAdmin(client, body);
@@ -141,7 +141,7 @@ public sealed class TipoDocumentoEndpointTests
     [Fact(DisplayName = "POST com categoria fora do formato de código retorna 422 com erro de forma")]
     public async Task Criar_CategoriaForaDoFormato_Retorna422()
     {
-        var body = new { codigo = CodigoUnico(), nome = "Categoria mal formada", categoria = "financeiro", classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Comprovação documental do candidato.", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" };
+        object body = DadosDoTipo(CodigoUnico(), "Categoria mal formada", "financeiro");
 
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage response = await EnviarPostAdmin(client, body);
@@ -155,7 +155,7 @@ public sealed class TipoDocumentoEndpointTests
     [Fact(DisplayName = "POST sem a proteção do documento retorna 422 com proteção obrigatória")]
     public async Task Criar_SemProtecao_Retorna422()
     {
-        var body = new { codigo = CodigoUnico(), nome = "Laudo médico", categoria = "SAUDE" };
+        var body = new { codigo = CodigoUnico(), nome = "Laudo médico", categoria = "SAUDE", formatosAceitos = new[] { "PDF" }, tamanhoMaximoBytes = 10 * 1024 * 1024 };
 
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage response = await EnviarPostAdmin(client, body);
@@ -169,7 +169,7 @@ public sealed class TipoDocumentoEndpointTests
     [Fact(DisplayName = "POST com categoria bem formada mas ausente do cadastro retorna 422 distinguível do erro de forma")]
     public async Task Criar_CategoriaInexistenteNoCadastro_Retorna422()
     {
-        var body = new { codigo = CodigoUnico(), nome = "Categoria inexistente", categoria = "CATEGORIA_QUE_NAO_EXISTE", classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Comprovação documental do candidato.", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" };
+        object body = DadosDoTipo(CodigoUnico(), "Categoria inexistente", "CATEGORIA_QUE_NAO_EXISTE");
 
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage response = await EnviarPostAdmin(client, body);
@@ -194,7 +194,7 @@ public sealed class TipoDocumentoEndpointTests
         await RemoverCategoria(client, categoriaId);
 
         HttpResponseMessage recusado = await EnviarPostAdmin(
-            client, new { codigo = CodigoUnico(), nome = "Depois da remoção", categoria = codigoCategoria, classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Comprovação documental do candidato.", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" });
+            client, DadosDoTipo(CodigoUnico(), "Depois da remoção", codigoCategoria));
 
         recusado.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity,
             "só categoria viva vale — o soft-delete tira a categoria de circulação para novos tipos");
@@ -205,7 +205,7 @@ public sealed class TipoDocumentoEndpointTests
     {
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage criar = await EnviarPostAdmin(
-            client, new { codigo = CodigoUnico(), nome = "Comprovante de renda", categoria = " RENDA ", classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Comprovação documental do candidato.", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" });
+            client, DadosDoTipo(CodigoUnico(), "Comprovante de renda", " RENDA "));
 
         criar.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         string corpo = await criar.Content.ReadAsStringAsync();
@@ -234,20 +234,20 @@ public sealed class TipoDocumentoEndpointTests
     public async Task Criar_CodigoDuplicado_Retorna409()
     {
         string codigo = CodigoUnico();
-        var body = new { codigo, nome = "Primeiro", categoria = "OUTROS", classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Comprovação documental do candidato.", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" };
+        object body = DadosDoTipo(codigo, "Primeiro", "OUTROS");
 
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage primeiro = await EnviarPostAdmin(client, body);
         primeiro.StatusCode.Should().Be(HttpStatusCode.Created);
 
-        HttpResponseMessage segundo = await EnviarPostAdmin(client, new { codigo, nome = "Segundo", categoria = "OUTROS", classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Comprovação documental do candidato.", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" });
+        HttpResponseMessage segundo = await EnviarPostAdmin(client, DadosDoTipo(codigo, "Segundo", "OUTROS"));
         segundo.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
     [Fact(DisplayName = "ADR-0125: POST com nome vazio e categoria mal formada devolve as duas violações em errors[], campo em camelCase")]
     public async Task Criar_NomeVazioECategoriaMalFormada_DevolveAsDuasViolacoesEmErrors()
     {
-        var body = new { codigo = CodigoUnico(), nome = "", categoria = "financeiro", classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Comprovação documental do candidato.", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" };
+        object body = DadosDoTipo(CodigoUnico(), "", "financeiro");
 
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage response = await EnviarPostAdmin(client, body);
@@ -296,7 +296,7 @@ public sealed class TipoDocumentoEndpointTests
         request.Headers.Add("Authorization", $"{TestAuthHandler.AuthorizationScheme} {TestAuthHandler.TokenValue}");
         request.Headers.Add(TestAuthHandler.RolesHeader, "plataforma-admin");
         request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
-        request.Content = JsonContent.Create(new { id, codigo = CodigoUnico(), nome = "", categoria = "OUTROS", classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Comprovação documental do candidato.", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" });
+        request.Content = JsonContent.Create(new { id, codigo = CodigoUnico(), nome = "", categoria = "OUTROS", formatosAceitos = new[] { "PDF" }, tamanhoMaximoBytes = 10 * 1024 * 1024, classificacaoProtecao = "PESSOAL", finalidadeTratamento = "Comprovação documental do candidato.", hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL" });
 
         HttpResponseMessage response = await client.SendAsync(request);
 

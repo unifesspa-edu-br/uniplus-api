@@ -116,7 +116,8 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         if (vivo.IsFailure || jaCongelados.IsFailure)
         {
             IReadOnlyList<FieldError> daAprovacao = vivo.IsSuccess ? vivo.Value!.CausasDaAprovacao : [];
-            return Result<LeiturasDoCongelamento>.ValidationFailure([.. daAprovacao.Concat(vivo.Errors).Concat(jaCongelados.Errors).Distinct()]);
+            IReadOnlyList<FieldError> dosFormatos = vivo.IsSuccess ? vivo.Value!.Recopiado.RecusasDosFormatos : [];
+            return Result<LeiturasDoCongelamento>.ValidationFailure([.. daAprovacao.Concat(vivo.Errors).Concat(dosFormatos).Concat(jaCongelados.Errors).Distinct()]);
         }
 
         CadastrosDaConfiguracao lidos = await cadastros.LerAsync(processo, ato, origem, jaCongelados.Value!, vivo.Value!, cancellationToken).ConfigureAwait(false);
@@ -155,7 +156,7 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         ConfiguracaoDeclarada declaracao = origem.DeclaracaoConferida(processo);
         IReadOnlyList<FieldError> causas =
         [
-            .. NoDocumento([.. lidos.CausasDaAprovacao, .. daConfiguracao.Errors, .. daOperacao.CausasDosDocumentos], declaracao, origem),
+            .. NoDocumento([.. lidos.CausasDaAprovacao, .. lidos.Recopiado.RecusasDosFormatos, .. daConfiguracao.Errors, .. daOperacao.CausasDosDocumentos], declaracao, origem),
             .. daOperacao.CausasDoPedido,
             .. NoDocumento([.. daOperacao.CausasDosDados, .. daOperacao.CausasDosPrazos], declaracao, origem),
             .. daOperacao.CausasDosCiclosNovos,

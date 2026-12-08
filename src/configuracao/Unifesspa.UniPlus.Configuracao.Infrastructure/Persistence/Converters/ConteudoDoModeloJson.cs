@@ -104,7 +104,7 @@ internal static class ConteudoDoModeloJson
         ["documentos"] = new JsonArray([.. grupo.Documentos.Select(DocumentoParaJson)]),
     };
 
-    private static JsonObject DocumentoParaJson(DocumentoExigidoDoModelo documento) => new()
+    private static JsonObject DocumentoParaJson(DocumentoExigidoDoModelo documento) => ComFormatosProprios(documento.Requisitos.FormatosPermitidos, new()
     {
         ["faseCodigo"] = documento.FaseCodigo,
         ["tipoDocumentoCodigo"] = documento.TipoDocumentoCodigo,
@@ -115,7 +115,17 @@ internal static class ConteudoDoModeloJson
         ["prazoDeEmissao"] = PrazoParaJson(documento.Requisitos.PrazoDeEmissao),
         ["validade"] = ValidadeParaJson(documento.Requisitos.Validade),
         ["porOpcao"] = PorOpcaoParaJson(documento.PorOpcao),
-    };
+    });
+
+    private static JsonObject ComFormatosProprios(IReadOnlyList<string>? formatos, JsonObject documento)
+    {
+        if (formatos is not null)
+        {
+            documento["formatosPermitidos"] = JsonSerializer.SerializeToNode(formatos);
+        }
+
+        return documento;
+    }
 
     private static JsonObject? PrazoParaJson(PrazoDeEmissaoDoModelo? prazo) => prazo is null ? null : new()
     {
@@ -262,8 +272,13 @@ internal static class ConteudoDoModeloJson
             documento.GetProperty("obrigatorio").GetBoolean(),
             Texto(documento, "consequenciaDoDescumprimento"),
             [.. documento.GetProperty("basesLegais").EnumerateArray().Select(BaseLegalDeJson)]),
-        new RequisitosDoDocumentoDoModelo(PrazoDeJson(documento), ValidadeDeJson(documento)),
+        new RequisitosDoDocumentoDoModelo(PrazoDeJson(documento), ValidadeDeJson(documento), FormatosDoDocumentoDeJson(documento)),
         PorOpcaoDeJson(documento));
+
+    private static string[]? FormatosDoDocumentoDeJson(JsonElement documento) =>
+        documento.TryGetProperty("formatosPermitidos", out JsonElement formatos) && formatos.ValueKind == JsonValueKind.Array
+            ? formatos.Deserialize<string[]>()
+            : null;
 
     // Chave ausente ou nula é "ainda não escolhido".
     private static PrazoDeEmissaoDoModelo? PrazoDeJson(JsonElement documento) =>

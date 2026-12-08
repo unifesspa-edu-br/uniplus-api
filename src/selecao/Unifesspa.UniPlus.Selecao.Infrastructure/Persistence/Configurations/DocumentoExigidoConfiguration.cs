@@ -193,6 +193,10 @@ public sealed class DocumentoExigidoConfiguration : IEntityTypeConfiguration<Doc
             ConfigurarFormatosPermitidos(requisitos);
             requisitos.Property(d => d.TamanhoMaximoBytes).HasColumnName("tamanho_maximo_bytes")
                 .HasComment("Tamanho máximo do arquivo do documento, em bytes; vazio quando não há limite.");
+            requisitos.Property(d => d.FormatosHerdados).HasColumnName("formatos_herdados").HasDefaultValue(false)
+                .HasComment("Se os formatos seguem o padrão do tipo até a publicação.");
+            requisitos.Property(d => d.TamanhoHerdado).HasColumnName("tamanho_herdado").HasDefaultValue(false)
+                .HasComment("Se o limite de tamanho segue o padrão do tipo até a publicação.");
             requisitos.OwnsOne(d => d.PrazoDeEmissao, ConfigurarPrazoDeEmissao);
             requisitos.OwnsOne(d => d.Validade, ConfigurarValidade);
         });
@@ -275,9 +279,8 @@ public sealed class DocumentoExigidoConfiguration : IEntityTypeConfiguration<Doc
                 JsonOptions);
 
     /// <summary>
-    /// Reidrata direto do jsonb já validado na escrita (<see cref="FormatosPermitidos.Criar"/>) —
-    /// mesmo raciocínio de <c>DocumentoExigido.Reidratar</c>: revalidar aqui é defesa em
-    /// profundidade contra dado corrompido, não uma segunda fonte de verdade.
+    /// Reidrata o jsonb gravado conferindo só a forma do valor, contra dado corrompido; o limite de
+    /// tamanho vale na declaração e não é reaplicado ao que já está gravado.
     /// </summary>
     private static List<FormatoPermitidoEntry>? DeserializeFormatosPermitidosLista(string? json)
     {
@@ -294,7 +297,7 @@ public sealed class DocumentoExigidoConfiguration : IEntityTypeConfiguration<Doc
 
     private static FormatoPermitidoEntry EntradaDoFormato(FormatoPermitidoEntryJson item) =>
         ObjetoDeValorGravado.Reidratar(
-            FormatoPermitidoEntry.Criar(CatalogoDe<FormatoPermitido>.Obter(item.Formato), item.TamanhoMaximoBytesMax),
+            FormatoPermitidoEntry.Reidratar(CatalogoDe<FormatoPermitido>.Obter(item.Formato), item.TamanhoMaximoBytesMax),
             nameof(FormatoPermitidoEntry));
 
     private sealed record FormatoPermitidoEntryJson(string Formato, int? TamanhoMaximoBytesMax);

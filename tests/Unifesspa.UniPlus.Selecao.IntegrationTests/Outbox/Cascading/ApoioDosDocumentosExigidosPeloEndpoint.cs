@@ -63,7 +63,7 @@ internal sealed record CenarioDoDocumentoExigido(HttpClient Cliente, Guid Proces
             ClassificacaoDeProtecao.Pessoal, "Comprovação documental", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 
     private static TipoDocumento CriarTipoDeDocumento(string sufixo) => TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
-        $"COMPROVANTE_{sufixo}", "Comprovante", Descricao: null, Categoria: "IDENTIFICACAO", FormatosAceitos: null, TamanhoMaximoMb: null,
+        $"COMPROVANTE_{sufixo}", "Comprovante", Descricao: null, Categoria: "IDENTIFICACAO", FormatosAceitos: ["PDF"], TamanhoMaximoBytes: 10 * 1024 * 1024,
         ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental.",
         HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 

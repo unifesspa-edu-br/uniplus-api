@@ -51,7 +51,7 @@ internal static class DocumentosDoModeloMapping
         new(baseLegal.Referencia, baseLegal.Abrangencia, baseLegal.Situacao, baseLegal.Observacao);
 
     private static RequisitosDoDocumentoDoModeloDto RequisitosParaLeitura(RequisitosDoDocumentoDoModelo requisitos) =>
-        new(PrazoParaLeitura(requisitos.PrazoDeEmissao), ValidadeParaLeitura(requisitos.Validade));
+        new(PrazoParaLeitura(requisitos.PrazoDeEmissao), ValidadeParaLeitura(requisitos.Validade), requisitos.FormatosPermitidos);
 
     private static PrazoDeEmissaoDoModeloDto? PrazoParaLeitura(PrazoDeEmissaoDoModelo? prazo) => prazo is null ? null : new(
         CodigoComRotulo<EscolhaDoPrazoDeEmissao>.De(prazo.Escolha),
@@ -85,7 +85,7 @@ internal static class DocumentosDoModeloMapping
         new(baseLegal.Referencia, baseLegal.Abrangencia, baseLegal.Situacao, baseLegal.Observacao);
 
     private static RequisitosDoDocumentoDoModeloInput RequisitosParaEntrada(RequisitosDoDocumentoDoModelo requisitos) =>
-        new(PrazoParaEntrada(requisitos.PrazoDeEmissao), ValidadeParaEntrada(requisitos.Validade));
+        new(PrazoParaEntrada(requisitos.PrazoDeEmissao), ValidadeParaEntrada(requisitos.Validade), requisitos.FormatosPermitidos);
 
     private static PrazoDeEmissaoDoModeloInput? PrazoParaEntrada(PrazoDeEmissaoDoModelo? prazo) => prazo is null ? null : new(
         prazo.Escolha.Codigo(), prazo.Valor, prazo.Unidade?.Codigo(), ReferenciaParaEntrada(prazo.Referencia), prazo.EfeitoForaDoPrazo?.Codigo());

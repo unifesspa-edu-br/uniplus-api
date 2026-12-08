@@ -64,7 +64,12 @@ public sealed record RequisitosDoDocumentoDto(
     JsonElement FormatosPermitidos,
     int? TamanhoMaximoBytes,
     PrazoDeEmissaoDto? PrazoDeEmissao,
-    ValidadeDoDocumentoDto? Validade);
+    ValidadeDoDocumentoDto? Validade)
+{
+    public bool FormatosHerdados { get; init; }
+
+    public bool TamanhoHerdado { get; init; }
+}
 
 /// <summary>
 /// DTO de leitura de <see cref="Domain.Entities.CondicaoGatilho"/>.

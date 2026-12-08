@@ -46,15 +46,17 @@ public sealed class DefinirDocumentosExigidosFormatosPermitidosCommandHandlerTes
         exigencia.TamanhoMaximoBytes.Should().Be(2_000_000);
     }
 
-    [Fact(DisplayName = "FormatosPermitidos ausente (JsonElement? null) retorna FormatosPermitidos.Obrigatorio")]
-    public async Task Handle_FormatosPermitidosAusente_RetornaErroNomeado()
+    [Fact(DisplayName = "FormatosPermitidos ausente herda os formatos do tipo")]
+    public async Task Handle_FormatosPermitidosAusente_HerdaFormatosDoTipo()
     {
         CenarioDaExigencia cenario = ProcessoComUmaFase();
 
         Result resultado = await cenario.DefinirAsync(cenario.ItemGeral().ComFormatos(null));
 
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("FormatosPermitidos.Obrigatorio");
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        RequisitosDoDocumento requisitos = cenario.Processo.DocumentosExigidos.Should().ContainSingle().Which.Requisitos;
+        requisitos.FormatosPermitidos.Lista.Should().ContainSingle().Which.Formato.Should().Be(FormatoPermitido.Pdf);
+        requisitos.FormatosHerdados.Should().BeTrue();
     }
 
     [Theory(DisplayName = "FormatosPermitidos em forma inválida (ValueKind inesperado ou string diferente de QUALQUER) retorna FormatosPermitidos.FormaInvalida")]

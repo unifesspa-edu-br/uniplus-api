@@ -9,8 +9,12 @@ using Domain.ValueObjects;
 
 using Kernel.Results;
 
+using Services.DocumentoDaConfiguracao;
+
+using Unifesspa.UniPlus.Configuracao.Contracts;
+
 /// <summary>A proteção do processo que a canonicalização congela e os dados que as versões publicadas já coletaram.</summary>
-internal sealed record RecopiadoAoCongelar(ProtecaoVigenteDoProcesso Protecao, DadosDasVersoesPublicadas? Publicadas);
+internal sealed record RecopiadoAoCongelar(ProtecaoVigenteDoProcesso Protecao, DadosDasVersoesPublicadas? Publicadas, IReadOnlyList<FieldError> RecusasDosFormatos);
 
 /// <summary>
 /// O que a publicação e a retificação fazem antes de canonicalizar: o catálogo é
@@ -36,50 +40,45 @@ public sealed class RecopiaAoCongelar(IResolvedorDaUnidadeResponsavel unidadeRes
             return Result<RecopiadoAoCongelar>.Failure(publicadas.Error!);
         }
 
-        Result<ProtecaoVigenteDoProcesso> recopia = await RecopiarCopiasEUnidadesAsync(
-            processo, catalogo, publicadas.Value?.DadosJaColetados, origem.CongeladoNaVersaoVigente, municipios, origem.DeclaracaoConferida(processo), cancellationToken)
+        Result<RecopiadoAoCongelar> recopia = await RecopiarCopiasEUnidadesAsync(
+            processo, catalogo, origem, municipios, origem.DeclaracaoConferida(processo), publicadas.Value, cancellationToken)
             .ConfigureAwait(false);
         return recopia.IsFailure
             ? Result<RecopiadoAoCongelar>.ValidationFailure(recopia.Errors)
-            : Result<RecopiadoAoCongelar>.Success(new RecopiadoAoCongelar(recopia.Value!, publicadas.Value));
+            : recopia;
     }
 
-    private async Task<Result<ProtecaoVigenteDoProcesso>> RecopiarCopiasEUnidadesAsync(
+    private async Task<Result<RecopiadoAoCongelar>> RecopiarCopiasEUnidadesAsync(
         ProcessoSeletivo processo,
         CatalogoVivo catalogo,
-        IReadOnlySet<string>? dadosJaColetados,
-        CongeladoNaVersaoVigente? daVersaoVigente,
+        OrigemDoCongelamento origem,
         MunicipiosConferidosNoGeo municipios,
         ConfiguracaoDeclarada conferida,
-        CancellationToken cancellationToken)
+        DadosDasVersoesPublicadas? publicadas, CancellationToken cancellationToken)
     {
-        Result<CopiasConferidas> copias = ReconferenciaDosItensAoCongelar.Conferir(processo, catalogo, dadosJaColetados, conferida);
+        Result<CopiasConferidas> copias = ReconferenciaDosItensAoCongelar.Conferir(processo, catalogo, publicadas?.DadosJaColetados, conferida);
         Result<IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot>> unidades = await ReconferenciaDasUnidadesDasFases
             .ConferirAsync(processo, unidadeResponsavelResolvedor, cancellationToken)
             .ConfigureAwait(false);
-        if (copias.IsFailure || unidades.IsFailure)
-        {
-            return Result<ProtecaoVigenteDoProcesso>.ValidationFailure([.. copias.Errors, .. unidades.Errors]);
-        }
-
-        // O tipo de documento é editável depois que a exigência copiou dele a proteção: o valor vigente é
-        // o que se congela, e a montagem não lê o que o agregado refaz a seguir.
-        ProtecaoVigenteDoProcesso protecao = ProtecaoVigenteDasExigenciasDoProcesso.Montar(processo, catalogo.TiposVivos, catalogo.Dados, daVersaoVigente);
-
-        return Recopiar(processo, copias.Value!, unidades.Value!, protecao, municipios);
+        IReadOnlyDictionary<Guid, PadraoDeArquivoDoTipo> padroes = PadroesDosTipos(catalogo.TiposVivos);
+        IReadOnlyList<FieldError> formatos = ConferenciaDosFormatosHerdados.Conferir(conferida.Exigencias.DocumentosExigidos, padroes, origem.OrigemDasCausas(conferida));
+        if (copias.IsFailure || unidades.IsFailure) return RecusasDaReconferencia(copias, unidades, formatos);
+        ProtecaoVigenteDoProcesso protecao = ProtecaoVigenteDasExigenciasDoProcesso.Montar(processo, catalogo.TiposVivos, catalogo.Dados, origem.CongeladoNaVersaoVigente);
+        Result recopia = Recopiar(processo, copias.Value!, unidades.Value!, protecao, municipios, padroes);
+        return recopia.IsFailure ? Result<RecopiadoAoCongelar>.ValidationFailure([.. recopia.Errors, .. formatos])
+            : Result<RecopiadoAoCongelar>.Success(new(protecao, publicadas, formatos));
     }
 
-    private static Result<ProtecaoVigenteDoProcesso> Recopiar(
-        ProcessoSeletivo processo,
-        CopiasConferidas copias,
-        IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot> unidades,
-        ProtecaoVigenteDoProcesso protecao,
-        MunicipiosConferidosNoGeo municipios)
-    {
-        Result recopiado = processo.RecopiarAoCongelar(new CopiasDoCongelamento(copias.Copias, copias.DadosJaColetados, unidades, protecao.Exigencias, municipios, copias.ConjuntoBasico));
+    private static Result<RecopiadoAoCongelar> RecusasDaReconferencia(
+        Result<CopiasConferidas> copias, Result<IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot>> unidades, IReadOnlyList<FieldError> formatos) =>
+        Result<RecopiadoAoCongelar>.ValidationFailure([.. copias.Errors, .. unidades.Errors, .. formatos]);
 
-        return recopiado.IsSuccess
-            ? Result<ProtecaoVigenteDoProcesso>.Success(protecao)
-            : Result<ProtecaoVigenteDoProcesso>.ValidationFailure(recopiado.Errors);
-    }
+    private static Dictionary<Guid, PadraoDeArquivoDoTipo> PadroesDosTipos(IReadOnlyDictionary<Guid, TipoDocumentoView> tipos) =>
+        tipos.Values.ToDictionary(static tipo => tipo.Id, static tipo => CopiaDosCadastrosDasVagas.PadraoDeArquivo(tipo));
+
+    private static Result Recopiar(
+        ProcessoSeletivo processo, CopiasConferidas copias, IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot> unidades,
+        ProtecaoVigenteDoProcesso protecao, MunicipiosConferidosNoGeo municipios, IReadOnlyDictionary<Guid, PadraoDeArquivoDoTipo> padroes) =>
+        processo.RecopiarAoCongelar(new CopiasDoCongelamento(
+            copias.Copias, copias.DadosJaColetados, unidades, protecao.Exigencias, municipios, padroes, copias.ConjuntoBasico));
 }

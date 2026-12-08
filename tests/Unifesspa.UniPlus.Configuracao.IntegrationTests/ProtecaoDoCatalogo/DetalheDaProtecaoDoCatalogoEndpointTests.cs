@@ -110,7 +110,8 @@ public sealed class DetalheDaProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalog
             .Should().Be(("TIPO_DOCUMENTO", "Laudo que atesta a condição de saúde.", "PENDENTE"));
         detalhe.GetProperty("dado").ValueKind.Should().Be(JsonValueKind.Null);
         JsonElement tipo = detalhe.GetProperty("tipoDocumento");
-        (tipo.GetProperty("categoria").GetString(), tipo.GetProperty("formatosAceitos").GetString(), tipo.GetProperty("tamanhoMaximoMb").GetInt32()).Should().Be(("SAUDE", "PDF", 5));
+        (tipo.GetProperty("categoria").GetString(), tipo.GetProperty("tamanhoMaximoBytes").GetInt32()).Should().Be(("SAUDE", 5 * 1024 * 1024));
+        tipo.GetProperty("formatosAceitos").EnumerateArray().Select(static formato => formato.GetString()).Should().Equal("PDF");
     }
 
     [Theory(DisplayName = "O detalhe de item inexistente responde 404 com o código do cadastro procurado")]
@@ -189,8 +190,8 @@ public sealed class DetalheDaProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalog
         nome = "Laudo médico complementar",
         descricao = "Laudo que atesta a condição de saúde.",
         categoria = "SAUDE",
-        formatosAceitos = "PDF",
-        tamanhoMaximoMb = 5,
+        formatosAceitos = new[] { "PDF" },
+        tamanhoMaximoBytes = 5 * 1024 * 1024,
         classificacaoProtecao = "SENSIVEL",
         finalidadeTratamento = "Comprovação documental do candidato.",
         hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",

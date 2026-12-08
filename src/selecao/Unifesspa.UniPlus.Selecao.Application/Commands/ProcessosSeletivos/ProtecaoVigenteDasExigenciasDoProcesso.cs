@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 
 /// <summary>
 /// Monta o contexto de proteção das exigências que o painel de conformidade, a publicação e a
@@ -92,7 +93,7 @@ internal static class ProtecaoVigenteDasExigenciasDoProcesso
         }
 
         return tiposVivos.TryGetValue(exigencia.TipoDocumentoOrigemId, out TipoDocumentoView? tipo)
-            ? new ProtecaoDoDocumento(tipo.ClassificacaoProtecao, tipo.FinalidadeTratamento, tipo.HipoteseLegal)
+            ? CopiaDosCadastrosDasVagas.Protecao(tipo)
             : null;
     }
 
@@ -128,7 +129,7 @@ internal static class ProtecaoVigenteDasExigenciasDoProcesso
         [
             .. processo.DocumentosExigidos
                 .Where(exigencia => !tiposVivos.TryGetValue(exigencia.TipoDocumentoOrigemId, out TipoDocumentoView? tipo)
-                    || !tipo.ProtecaoAprovada
+                    || !tipo.Protecao.Aprovada
                     || exigencia.DadosComprovados.Any(dadosPendentes.Contains))
                 .Select(static exigencia => exigencia.Id),
         ];

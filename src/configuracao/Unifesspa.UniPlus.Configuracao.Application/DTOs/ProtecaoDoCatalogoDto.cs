@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Configuracao.Application.DTOs;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
 
@@ -100,9 +101,10 @@ public sealed record DetalheDoValorDoDadoDto(string Codigo, string? Descricao, s
 
 /// <summary>O tipo de documento, para quem avalia a proteção: a categoria e o que é pedido ao candidato.</summary>
 /// <param name="Categoria">Código da categoria do documento no cadastro de categorias.</param>
-/// <param name="FormatosAceitos">Formatos de arquivo aceitos, quando o cadastro os define.</param>
-/// <param name="TamanhoMaximoMb">Tamanho máximo do arquivo em megabytes, quando o cadastro o define.</param>
-public sealed record DetalheDoTipoDeDocumentoDto(string Categoria, string? FormatosAceitos, int? TamanhoMaximoMb);
+/// <param name="FormatosAceitos">Formatos de arquivo aceitos.</param>
+/// <param name="TamanhoMaximoBytes">Tamanho máximo do arquivo em bytes.</param>
+/// <param name="TamanhoMaximoFormatado">Tamanho máximo apresentado em MB ou em KB.</param>
+public sealed record DetalheDoTipoDeDocumentoDto(string Categoria, [property: AceitaCodigosDe<FormatoDoTipoDeDocumento>] IReadOnlyList<string> FormatosAceitos, long TamanhoMaximoBytes, string TamanhoMaximoFormatado);
 
 /// <summary>
 /// Um ato do circuito de aprovação da proteção de dados de um tipo de documento ou dado do candidato, registrado de

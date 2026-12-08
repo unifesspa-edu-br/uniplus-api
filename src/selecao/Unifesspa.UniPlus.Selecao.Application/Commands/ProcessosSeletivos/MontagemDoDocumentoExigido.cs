@@ -17,7 +17,7 @@ internal sealed class MontagemDoDocumentoExigido(ContextoDaMontagemDasExigencias
 
     /// <param name="VinculoDoTipo">Recusa do tipo de documento como vínculo novo; não impede a montagem, para que a conferência dos dados da mesma exigência rode junto.</param>
     internal sealed record Partes(
-        TipoDocumentoView Tipo, IReadOnlyList<CondicaoGatilho> Condicoes, EscritaDasRestricoesDoDocumento Restricoes, Result VinculoDoTipo);
+        TipoDocumentoView Tipo, IReadOnlyList<CondicaoGatilho> Condicoes, RequisitosDoDocumento Requisitos, Result VinculoDoTipo);
 
     public async Task<Result<Partes>> ConferirReferenciasAsync(
         ItemDocumentoExigidoInput documento, RepeticaoDaRegra repeticao, CancellationToken cancellationToken)
@@ -25,17 +25,23 @@ internal sealed class MontagemDoDocumentoExigido(ContextoDaMontagemDasExigencias
         Result<TipoDocumentoView> tipo = await TipoDeDocumentoAsync(documento, cancellationToken).ConfigureAwait(false);
         Result<IReadOnlyList<CondicaoGatilho>> condicoes = repeticao.Recusada
             ? Result<IReadOnlyList<CondicaoGatilho>>.Success([]) : Condicoes(documento, repeticao.Grupo);
-        Result<EscritaDasRestricoesDoDocumento> restricoes = EscritaDasRestricoesDoDocumento.Resolver(documento);
+        EscritaDasRestricoesDoDocumento restricoes = EscritaDasRestricoesDoDocumento.Resolver(documento);
         return Reunir(tipo, condicoes, restricoes);
     }
 
     private Result<Partes> Reunir(Result<TipoDocumentoView> tipo, Result<IReadOnlyList<CondicaoGatilho>> condicoes,
-        Result<EscritaDasRestricoesDoDocumento> restricoes)
+        EscritaDasRestricoesDoDocumento restricoes)
     {
-        List<FieldError> demais = [.. condicoes.Errors, .. restricoes.Errors];
+        PadraoDeArquivoDoTipo? padrao = tipo.Value is { } cadastrado ? CopiaDosCadastrosDasVagas.PadraoDeArquivo(cadastrado) : null;
+        Result<RequisitosDoDocumento>? requisitos = padrao is not null && !restricoes.FormatosInvalidos
+            ? restricoes.Requisitos(padrao) : null;
+        List<FieldError> demais = [.. condicoes.Errors, .. restricoes.Recusas,
+            .. (requisitos?.Errors ?? []).Select(erro => erro.NoCaminhoDoItem("requisitos")),
+            .. RequisitosDoDocumento.RecusasDoTamanhoQuandoOsFormatosForamRecusados(restricoes.FormatosInvalidos, restricoes.Arquivo.TamanhoMaximoBytes, padrao)
+                .Select(erro => erro.NoCaminhoDoItem("requisitos"))];
         return tipo.Errors.Count + demais.Count > 0
             ? Result<Partes>.ValidationFailure([.. tipo.Errors, .. VinculoRecusadoDoTipo(tipo), .. demais])
-            : Result<Partes>.Success(new(tipo.Value!, condicoes.Value!, restricoes.Value!, VinculoDoTipo(tipo.Value!)));
+            : Result<Partes>.Success(new(tipo.Value!, condicoes.Value!, requisitos!.Value!, VinculoDoTipo(tipo.Value!)));
     }
 
     // Quando outra referência da mesma exigência é recusada, a recusa do vínculo novo do tipo vai junto, para a pessoa
@@ -69,7 +75,7 @@ internal sealed class MontagemDoDocumentoExigido(ContextoDaMontagemDasExigencias
     // O tipo sem a proteção aprovada só continua onde o processo já o exige: o vínculo novo é recusado, e
     // a publicação barra o que ficou pendente depois de vinculado (ADR-0153).
     private Result VinculoDoTipo(TipoDocumentoView tipo) =>
-        !tipo.ProtecaoAprovada && contexto.Processo.DocumentosExigidos.All(d => d.TipoDocumentoOrigemId != tipo.Id)
+        !tipo.Protecao.Aprovada && contexto.Processo.DocumentosExigidos.All(d => d.TipoDocumentoOrigemId != tipo.Id)
             ? Result.Failure(new DomainError(
                 ProcessoSeletivoErrorCodes.TipoDocumentoNoVinculoComProtecaoPendente,
                 $"O tipo de documento '{tipo.Nome}' aguarda a aprovação do Representante do controlador e não pode ser exigido agora. "
@@ -91,15 +97,15 @@ internal sealed class MontagemDoDocumentoExigido(ContextoDaMontagemDasExigencias
         ItemDocumentoExigidoInput documentoInformado, Partes partes, IReadOnlyList<DocumentoExigidoBaseLegal> basesLegais)
     {
         TipoDocumentoView tipo = partes.Tipo;
-        EscritaDasRestricoesDoDocumento restricoes = partes.Restricoes;
         // A forma da exigência já recusou o código do formulário ausente ou fora do formato.
         DocumentoExigidoDeclarado declarado = new(
             CopiaDosCadastrosDasVagas.TipoDeDocumento(tipo),
             new MomentoDaExigencia(documentoInformado.FaseId()!.Value, documentoInformado.EtapaId(), EscritaDaExigencia.FormularioDoCodigo(documentoInformado.FormularioCodigo())!),
             new AplicabilidadeDaExigencia(EscritaDaExigencia.AplicabilidadeDoToken(documentoInformado.Aplicabilidade()), partes.Condicoes),
             new IndeferimentoDoDocumento(documentoInformado.Obrigatorio(), documentoInformado.ConsequenciaDoDescumprimento(), basesLegais),
-            new RequisitosDoDocumento(restricoes.Formatos, documentoInformado.TamanhoMaximoBytes(), restricoes.Prazo, restricoes.Validade),
+            partes.Requisitos,
             documentoInformado.DadosComprovados);
         return contexto.Reconhecimento.Criar(documentoInformado.Chave, tipo.Codigo, declarado);
     }
+
 }

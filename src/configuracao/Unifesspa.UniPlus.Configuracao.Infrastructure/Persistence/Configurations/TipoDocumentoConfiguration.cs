@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Configurations;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
@@ -18,14 +19,17 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 public sealed class TipoDocumentoConfiguration
     : IEntityTypeConfiguration<TipoDocumento>
 {
+    private static readonly ValueComparer<IReadOnlyList<FormatoDoTipoDeDocumento>> ComparadorDosFormatos = new(
+        (primeiro, segundo) => primeiro != null && segundo != null && primeiro.SequenceEqual(segundo),
+        formatos => formatos.Aggregate(0, (hash, formato) => HashCode.Combine(hash, formato)),
+        formatos => formatos.ToArray());
+
     private const int CodigoMaxLength = TamanhosMaximosDosDocumentos.CodigoDoTipo;
     private const int NomeMaxLength = TamanhosMaximosDosDocumentos.NomeDoTipo;
     private const int DescricaoMaxLength = 1000;
     // Acompanha o teto do código no cadastro de categorias (2 a 50): dimensionar
     // por baixo faria uma categoria legítima estourar o banco em vez de ser aceita.
     private const int CategoriaMaxLength = TamanhosMaximosDosDocumentos.CodigoDaCategoria;
-    private const int FormatosAceitosMaxLength = 200;
-    // Acompanha o teto do próprio código: o campo guarda o código de outro tipo.
 
     public void Configure(EntityTypeBuilder<TipoDocumento> builder)
     {
@@ -53,12 +57,9 @@ public sealed class TipoDocumentoConfiguration
                     "ck_tipos_de_documento_codigo_formato",
                     $"codigo ~ '{FormatoDoCodigo.ExpressaoNoBanco}'");
 
-                // Tamanho máximo (quando informado) é positivo — defesa em profundidade
-                // do invariante de domínio contra inserts crus (espelha a proteção
-                // numérica de pesos_por_area_do_enem). Null-safe (a coluna é opcional).
                 t.HasCheckConstraint(
-                    "ck_tipos_de_documento_tamanho_maximo_mb_positivo",
-                    "tamanho_maximo_mb IS NULL OR tamanho_maximo_mb > 0");
+                    "ck_tipos_de_documento_tamanho_maximo_bytes_positivo",
+                    "tamanho_maximo_bytes > 0");
 
                 AprovacaoDaProtecaoOwnedConfiguration.ConfigurarChecks(t, "tipos_de_documento");
             });
@@ -83,8 +84,9 @@ public sealed class TipoDocumentoConfiguration
             .HasMaxLength(CategoriaMaxLength)
             .IsRequired();
 
-        builder.Property(t => t.FormatosAceitos).HasMaxLength(FormatosAceitosMaxLength);
-        builder.Property(t => t.TamanhoMaximoMb);
+        builder.PrimitiveCollection(t => t.FormatosAceitos)
+            .HasColumnType("text[]").IsRequired().Metadata.SetValueComparer(ComparadorDosFormatos);
+        builder.Property(t => t.TamanhoMaximoBytes).IsRequired();
 
         // Proteção do documento (ADR-0081, ADR-0136): obrigatória em todo tipo, como no dado.
         builder.Property(t => t.ClassificacaoProtecao)
@@ -129,18 +131,8 @@ public sealed class TipoDocumentoConfiguration
 
     /// <summary>
     /// Projeta o seed (<see cref="TipoDocumentoSeed.Itens"/>) para linhas que o
-    /// <c>HasData</c> congela como literais na migration inicial. O instante-âncora é fixo
-    /// (as linhas não passam pelo <c>AuditableInterceptor</c>/<c>SoftDeleteInterceptor</c>);
-    /// mudar o seed muda o modelo, e a migration inicial é gerada de novo.
+    /// <c>HasData</c> congela no modelo. Em bases existentes, a migração preserva as escolhas do cadastro.
     /// </summary>
-    /// <remarks>
-    /// O cadastro é administrado e semeado ao mesmo tempo, então as duas escritas
-    /// disputam as mesmas linhas: editar um item desta lista faz o EF gerar um
-    /// <c>UpdateData</c> que sobrescreve o que o administrador do cadastro tiver mudado no tipo
-    /// semeado. É o mesmo trade-off já aceito em <c>CategoriaDocumentoConfiguration</c>
-    /// e <c>PrecedenciaFaseConfiguration</c>, e o que faz o catálogo de tipos de documento existir desde a
-    /// migração, sem ato operacional pós-deploy.
-    /// </remarks>
     private static IEnumerable<object> MaterializarSeed()
     {
         // Instante-âncora fixo do seed (HasData exige valor determinístico).
@@ -153,8 +145,8 @@ public sealed class TipoDocumentoConfiguration
             item.Nome,
             Descricao = (string?)null,
             item.Categoria,
-            FormatosAceitos = (string?)null,
-            TamanhoMaximoMb = (int?)null,
+            item.FormatosAceitos,
+            item.TamanhoMaximoBytes,
             item.ClassificacaoProtecao,
             FinalidadeTratamento = TipoDocumentoSeed.FinalidadeTratamento,
             HipoteseLegal = TipoDocumentoSeed.HipoteseLegal,

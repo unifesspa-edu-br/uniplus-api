@@ -23,7 +23,7 @@ public sealed class RemoverTipoDocumentoCommandHandlerTests
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
     private static TipoDocumento Tipo() =>
-        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento("RG", "Registro Geral", null, "IDENTIFICACAO", null, null, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+        TipoDocumento.Criar(new DeclaracaoDoTipoDocumento("RG", "Registro Geral", null, "IDENTIFICACAO", ["PDF"], 10 * 1024 * 1024, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 
     [Fact(DisplayName = "Remover um tipo sem citação faz soft-delete")]
     public async Task Handle_TipoExistente_FazSoftDelete()

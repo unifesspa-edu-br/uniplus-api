@@ -147,7 +147,7 @@ internal static class CadastrosVivos
         new(IdentidadeDe(codigo), codigo, ModalidadesNoCadastroDeTeste.NomeDe(codigo), null, "COTA_RESERVADA", "DENTRO_DA_RESERVA_LEGAL", null, null, null, null, null, PredicadoDnf.CriarDeCondicoesAgrupadas([]).Value!, null, null);
 
     public static TipoDocumentoView TipoDocumento(string codigo) =>
-        new(IdentidadeDe(codigo), codigo, "Documento", "OUTROS", ClassificacaoDeProtecao.Pessoal, "Comprovação documental do candidato.", "CUMPRIMENTO_OBRIGACAO_LEGAL", ProtecaoAprovada: true);
+        new(IdentidadeDe(codigo), codigo, "Documento", "OUTROS", new(ClassificacaoDeProtecao.Pessoal, "Comprovação documental do candidato.", "CUMPRIMENTO_OBRIGACAO_LEGAL", true), new([new("PDF", "PDF")], 10_485_760));
 
     /// <summary>
     /// Tipo de etapa vivo que admite qualquer caráter, por ser o caso comum dos cenários de

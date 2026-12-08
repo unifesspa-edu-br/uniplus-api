@@ -46,7 +46,9 @@ public sealed record IndeferimentoDoDocumentoDoModeloInput(
 /// </summary>
 public sealed record RequisitosDoDocumentoDoModeloInput(
     PrazoDeEmissaoDoModeloInput? PrazoDeEmissao = null,
-    ValidadeDoDocumentoDoModeloInput? Validade = null);
+    ValidadeDoDocumentoDoModeloInput? Validade = null,
+    [property: Description("Formatos próprios da exigência ao aplicar o modelo. A Seleção confere os códigos e, se ausentes, usa o padrão do tipo.")]
+    IReadOnlyList<string>? FormatosPermitidos = null);
 
 /// <summary>
 /// O indeferimento de um grupo de documentos do modelo: a consequência de o candidato não apresentar a

@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
@@ -55,7 +56,7 @@ public sealed class CatalogoDeTiposDocumentoTests
         // Coleta os recusados em vez de asserir item a item: a falha nomeia quais
         // códigos a factory rejeitou, em vez de dizer só que "algum" item falhou.
         string[] recusados = [.. TipoDocumentoSeed.Itens
-            .Where(item => TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(item.Codigo, item.Nome, null, item.Categoria, null, null, item.ClassificacaoProtecao, TipoDocumentoSeed.FinalidadeTratamento, TipoDocumentoSeed.HipoteseLegal)).IsFailure)
+            .Where(item => TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(item.Codigo, item.Nome, null, item.Categoria, [.. item.FormatosAceitos.Select(static formato => formato.Codigo())], item.TamanhoMaximoBytes, item.ClassificacaoProtecao, TipoDocumentoSeed.FinalidadeTratamento, TipoDocumentoSeed.HipoteseLegal)).IsFailure)
             .Select(item => item.Codigo)];
 
         recusados.Should().BeEmpty(

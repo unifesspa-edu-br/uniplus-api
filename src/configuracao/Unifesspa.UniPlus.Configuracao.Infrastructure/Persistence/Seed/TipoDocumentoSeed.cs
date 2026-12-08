@@ -1,6 +1,8 @@
 namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
+using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
 
@@ -181,4 +183,10 @@ public sealed record TipoDocumentoSeedItem(
     string Codigo,
     string Nome,
     string Categoria,
-    ClassificacaoDeProtecao ClassificacaoProtecao);
+    ClassificacaoDeProtecao ClassificacaoProtecao)
+{
+    public IReadOnlyList<FormatoDoTipoDeDocumento> FormatosAceitos => FormatosDoTipoDeDocumento.EhTipoDeFoto(Codigo) ? [FormatoDoTipoDeDocumento.Jpeg, FormatoDoTipoDeDocumento.Png] : [FormatoDoTipoDeDocumento.Pdf];
+
+    public long TamanhoMaximoBytes => (FormatosDoTipoDeDocumento.EhTipoDeFoto(Codigo) ? 20 : 10)
+        * MensagensDaVerificacaoDoArquivo.BytesPorMegabyte;
+}

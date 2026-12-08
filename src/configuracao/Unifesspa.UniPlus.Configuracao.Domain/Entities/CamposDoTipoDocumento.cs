@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Domain.Entities;
 
+using Unifesspa.UniPlus.Configuracao.Domain.Enums;
+
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 
 /// <summary>
@@ -11,6 +13,6 @@ public sealed record CamposDoTipoDocumento(
     string Nome,
     string? Descricao,
     string Categoria,
-    string? FormatosAceitos,
-    int? TamanhoMaximoMb,
+    IReadOnlyList<FormatoDoTipoDeDocumento> FormatosAceitos,
+    long TamanhoMaximoBytes,
     ProtecaoDeDados Protecao);

@@ -9273,14 +9273,31 @@
       ]
     },
     {
-      "codigo": "uniplus.configuracao.tipo_documento.formatos_aceitos_tamanho",
-      "requisitos": [],
+      "codigo": "uniplus.configuracao.tipo_documento.formatos_aceitos_invalidos",
+      "requisitos": [
+        "UNI-REQ-0013"
+      ],
       "oQueAconteceu": [
-        "O texto de **formatos aceitos** excede o tamanho máximo aceito: 200\ncaracteres.",
-        "Este campo é um default classificatório, sem efeito material em runtime —\na regra que de dado vale numa inscrição é a que a exigência documental do\nedital congela, não a lida direto do cadastro."
+        "Um formato não faz parte da lista aceita, está repetido ou não se aplica a um tipo de foto."
       ],
       "comoResolver": [
-        "Reduza o texto de formatos aceitos para até 200 caracteres."
+        "Informe formatos distintos aceitos pelo catálogo. Para fotos, informe JPEG, PNG ou ambos."
+      ],
+      "ondeAparece": [
+        "Criação de um tipo de documento",
+        "Atualização de um tipo de documento"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_documento.formatos_aceitos_obrigatorios",
+      "requisitos": [
+        "UNI-REQ-0013"
+      ],
+      "oQueAconteceu": [
+        "O cadastro foi enviado sem uma lista de formatos aceitos."
+      ],
+      "comoResolver": [
+        "Informe pelo menos um formato aceito."
       ],
       "ondeAparece": [
         "Criação de um tipo de documento",
@@ -9398,13 +9415,30 @@
     },
     {
       "codigo": "uniplus.configuracao.tipo_documento.tamanho_maximo_invalido",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0013"
+      ],
       "oQueAconteceu": [
-        "O **tamanho máximo em MB** informado é zero ou negativo.",
-        "Este campo é opcional (o tipo pode não declarar um teto), mas quando\ninformado precisa ser estritamente positivo — assim como formatos aceitos,\né um default classificatório, sem efeito material em runtime."
+        "O tamanho máximo em bytes informado é zero ou negativo."
       ],
       "comoResolver": [
-        "Informe um valor positivo, ou omita o campo se o tipo não tem teto de\ntamanho a declarar."
+        "Informe um tamanho máximo maior que zero bytes."
+      ],
+      "ondeAparece": [
+        "Criação de um tipo de documento",
+        "Atualização de um tipo de documento"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_documento.tamanho_maximo_obrigatorio",
+      "requisitos": [
+        "UNI-REQ-0013"
+      ],
+      "oQueAconteceu": [
+        "O pedido foi enviado sem o tamanho máximo do arquivo."
+      ],
+      "comoResolver": [
+        "Informe o tamanho máximo em bytes."
       ],
       "ondeAparece": [
         "Criação de um tipo de documento",
@@ -19457,6 +19491,23 @@
         "Consulta administrativa da inscrição e dos documentos dela",
         "Publicação de produto do edital e listagem de produtos previstos do processo",
         "Notas do ENEM (importação de lote, geração do envio ao INEP e consulta de lotes e de envios)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.formato_do_tipo_fora_do_envio",
+      "requisitos": [
+        "UNI-REQ-0066"
+      ],
+      "oQueAconteceu": [
+        "Você deixou a exigência herdar os formatos do tipo de documento, mas o tipo aceita um formato que o envio da inscrição não recebe. A mensagem identifica cada formato incompatível."
+      ],
+      "comoResolver": [
+        "Informe na exigência somente formatos recebidos pelo envio da inscrição ou ajuste os formatos aceitos pelo tipo de documento e tente novamente."
+      ],
+      "ondeAparece": [
+        "Definição de documentos exigidos do processo seletivo",
+        "Aplicação de modelo ao processo seletivo",
+        "Publicação e retificação do processo seletivo"
       ]
     },
     {

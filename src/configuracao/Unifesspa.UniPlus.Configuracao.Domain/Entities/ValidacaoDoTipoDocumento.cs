@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.Entities;
 
 using System.Text;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
@@ -16,13 +18,13 @@ internal sealed class ValidacaoDoTipoDocumento(DeclaracaoDoTipoDocumento declara
     private const int NomeMinLength = 2;
     private const int NomeMaxLength = TamanhosMaximosDosDocumentos.NomeDoTipo;
     private const int DescricaoMaxLength = 1000;
-    private const int FormatosAceitosMaxLength = 200;
 
     private readonly List<FieldError> _erros = [];
 
     private CodigoTipoDocumento? _codigo;
     private string? _nome;
     private string? _categoria;
+    private IReadOnlyList<FormatoDoTipoDeDocumento>? _formatos;
 
     public Result<CamposDoTipoDocumento> Resolver()
     {
@@ -46,8 +48,8 @@ internal sealed class ValidacaoDoTipoDocumento(DeclaracaoDoTipoDocumento declara
             _nome!,
             Opcional(declaracao.Descricao),
             _categoria!,
-            Opcional(declaracao.FormatosAceitos),
-            declaracao.TamanhoMaximoMb,
+            _formatos!,
+            declaracao.TamanhoMaximoBytes!.Value,
             protecao);
 
     // Obrigatoriedade e formato são do value object: ele é a única definição do que conta
@@ -114,23 +116,34 @@ internal sealed class ValidacaoDoTipoDocumento(DeclaracaoDoTipoDocumento declara
 
     private void ConferirFormatosAceitos()
     {
-        if (Opcional(declaracao.FormatosAceitos)?.Length > FormatosAceitosMaxLength)
+        if (declaracao.FormatosAceitos is null)
         {
-            Recusar(
-                "formatosAceitos",
-                TipoDocumentoErrorCodes.FormatosAceitosTamanho,
-                $"Formatos aceitos devem ter no máximo {FormatosAceitosMaxLength} caracteres.");
+            Recusar("formatosAceitos", TipoDocumentoErrorCodes.FormatosAceitosObrigatorios, "Informe os formatos aceitos.");
+            return;
+        }
+
+        (IReadOnlyList<FormatoDoTipoDeDocumento> formatos, IReadOnlyList<FieldError> recusas) = FormatosDoTipoDeDocumento.Ler(declaracao.FormatosAceitos);
+        _formatos = formatos;
+        _erros.AddRange(recusas.Select(static recusa => recusa.NoCaminhoDe("formatosAceitos")));
+        if (FormatosDoTipoDeDocumento.EhTipoDeFoto(_codigo?.Valor) && formatos.Any(static formato => formato is not (FormatoDoTipoDeDocumento.Jpeg or FormatoDoTipoDeDocumento.Png)))
+        {
+            Recusar("formatosAceitos", TipoDocumentoErrorCodes.FormatosAceitosInvalidos, "Uma foto aceita somente JPEG ou PNG.");
         }
     }
 
     private void ConferirTamanhoMaximo()
     {
-        if (declaracao.TamanhoMaximoMb is <= 0)
+        if (declaracao.TamanhoMaximoBytes is null)
         {
-            Recusar(
-                "tamanhoMaximoMb",
-                TipoDocumentoErrorCodes.TamanhoMaximoInvalido,
-                "Tamanho máximo em MB, quando informado, deve ser positivo.");
+            Recusar("tamanhoMaximoBytes", TipoDocumentoErrorCodes.TamanhoMaximoObrigatorio, "Informe o tamanho máximo do arquivo.");
+        }
+        else if (declaracao.TamanhoMaximoBytes.Value <= 0)
+        {
+            Recusar("tamanhoMaximoBytes", TipoDocumentoErrorCodes.TamanhoMaximoInvalido, "O tamanho máximo deve ser maior que zero.");
+        }
+        else if (LimiteDoTamanhoDoArquivo.Recusa(declaracao.TamanhoMaximoBytes.Value) is { } mensagem)
+        {
+            Recusar("tamanhoMaximoBytes", TipoDocumentoErrorCodes.TamanhoMaximoInvalido, mensagem);
         }
     }
 
