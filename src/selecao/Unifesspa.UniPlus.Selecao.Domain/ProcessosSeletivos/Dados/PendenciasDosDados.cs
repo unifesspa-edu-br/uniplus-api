@@ -55,7 +55,7 @@ public static class PendenciasDosDados
     private static IEnumerable<FieldError> RecusasDaDerivacao(
         ConfiguracaoDerivacaoDado derivacao, int posicao, HashSet<string> universo, DadosDeModalidade? dados) =>
         derivacao.Regras.SelectMany((regra, indice) => regra.Condicoes.OrderBy(static condicao => condicao.Clausula)
-            .Where(condicao => !universo.Contains(condicao.Dado)).DistinctBy(static condicao => condicao.Dado, StringComparer.Ordinal)
+            .Where(condicao => !universo.Contains(condicao.Dado)).DistinctBy(static condicao => (condicao.Dado, condicao.Clausula))
             .Select(condicao => new FieldError(PartesRecusadasDaColeta.DaClausulaDoCalculo(posicao, indice, condicao.Clausula),
                 new DomainError(DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado,
                     $"A regra de cálculo do dado {NomeDoDado(derivacao.CodigoDado, dados)} cita um dado que o processo não coleta nem calcula. Inclua o dado citado na coleta ou retire a condição."), condicao.Dado)));
@@ -110,13 +110,12 @@ public static class PendenciasDosDados
     /// Dados geridos pelo atendimento exigem oferta; municípios do FADA exigem sua configuração.
     /// As demais opções do processo são conferidas na conferência das opções ao congelar.
     /// </summary>
-    public static DomainError? PendenciaDeDadoColetadoSemValoresOfertados(ConfiguracaoDeclarada configuracao)
+    public static IReadOnlyList<DomainError> PendenciasDeDadoColetadoSemValoresOfertados(ConfiguracaoDeclarada configuracao)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
-        return configuracao.Coleta.Campos
+        return [.. configuracao.Coleta.Campos
             .Where(static dado => dado.TipoDeCampo.EhEscolha())
-            .Select(dado => SemValoresOfertados(configuracao, dado))
-            .FirstOrDefault(static pendencia => pendencia is not null);
+            .Select(dado => SemValoresOfertados(configuracao, dado)).OfType<DomainError>()];
     }
 
     private static DomainError? SemValoresOfertados(ConfiguracaoDeclarada configuracao, DadoColetado dado) =>
