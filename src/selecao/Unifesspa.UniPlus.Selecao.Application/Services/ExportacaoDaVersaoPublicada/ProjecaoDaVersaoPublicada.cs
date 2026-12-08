@@ -2,9 +2,14 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPubli
 
 using System.Text.Json.Nodes;
 
+using Microsoft.Extensions.Logging;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 
-public sealed class ProjecaoDaVersaoPublicada(IEsquemaDoDocumentoDaConfiguracao esquema) : IProjecaoDaVersaoPublicada
+public sealed class ProjecaoDaVersaoPublicada(IEsquemaDoDocumentoDaConfiguracao esquema, ILogger<ProjecaoDaVersaoPublicada> logger) : IProjecaoDaVersaoPublicada
 {
     private static readonly (string Nome, Func<JsonObject, FormaDoNo, ChavesDoDocumentoCongelado, JsonNode?> Projetar)[] Partes =
     [
@@ -30,11 +35,24 @@ public sealed class ProjecaoDaVersaoPublicada(IEsquemaDoDocumentoDaConfiguracao 
         ("manifestacaoDeInteresse", ProjecaoDeManifestacaoDeInteresse.Projetar),
     ];
 
-    public JsonObject Projetar(VersaoPublicada versao)
+    public Result<JsonObject> Projetar(VersaoPublicada versao)
     {
         ArgumentNullException.ThrowIfNull(versao);
+        try
+        {
+            return Result<JsonObject>.Success(ProjetarDocumento(versao));
+        }
+        catch (DocumentoCongeladoIlegivelException erro)
+        {
+            return Result<JsonObject>.Failure(RecusaDaVersaoPublicadaIlegivel.De(
+                logger, versao.ProcessoSeletivoId, versao.Numero, ErrosCodecEnvelope.EnvelopeMalformado, erro.Referencia, erro.Caminho));
+        }
+    }
+
+    private JsonObject ProjetarDocumento(VersaoPublicada versao)
+    {
         JsonObject congelado = JsonNode.Parse(versao.Conteudo) as JsonObject
-            ?? throw new InvalidOperationException("O documento congelado não é um objeto JSON.");
+            ?? throw new DocumentoCongeladoIlegivelException("documento", "$");
         ChavesDoDocumentoCongelado chaves = new(congelado);
         JsonObject documento = CriarRaiz(versao);
         foreach ((string nome, Func<JsonObject, FormaDoNo, ChavesDoDocumentoCongelado, JsonNode?> projetar) in Partes)

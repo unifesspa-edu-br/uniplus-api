@@ -19,9 +19,9 @@ public sealed class ProjecaoDosEnvelopesDeReferenciaTests
     {
         VersaoPublicada versao = new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, EnvelopesDeReferenciaDeTeste.Ler(arquivo));
         EsquemaDoDocumentoDaConfiguracao esquema = new();
-        ProjecaoDaVersaoPublicada projecao = new(esquema);
+        ProjecaoDaVersaoPublicada projecao = new(esquema, Microsoft.Extensions.Logging.Abstractions.NullLogger<ProjecaoDaVersaoPublicada>.Instance);
 
-        JsonObject documento = projecao.Projetar(versao);
+        JsonObject documento = projecao.Projetar(versao).Value!;
 
         documento.Should().NotBeNull();
         IReadOnlyList<FieldError> erros = esquema.Avaliar(documento);

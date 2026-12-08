@@ -2,9 +2,9 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPubli
 
 using System.Text.Json.Nodes;
 
-public sealed record VersaoPublicada(Guid ProcessoSeletivoId, int Numero, DateTimeOffset PublicadaEm, string Conteudo);
+using Unifesspa.UniPlus.Kernel.Results;
 
 public interface IProjecaoDaVersaoPublicada
 {
-    JsonObject Projetar(VersaoPublicada versao);
+    Result<JsonObject> Projetar(VersaoPublicada versao);
 }

@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 internal static class DocumentoDoProcessoDeTeste
 {
-    private static readonly ProjecaoDaVersaoPublicada Projecao = new(new EsquemaDoDocumentoDaConfiguracao());
+    private static readonly ProjecaoDaVersaoPublicada Projecao = new(new EsquemaDoDocumentoDaConfiguracao(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ProjecaoDaVersaoPublicada>.Instance);
 
     /// <summary>O documento do processo com os motivos de decisão que ele escolheu, que a raiz não guarda.</summary>
     internal static JsonObject Exportar(ProcessoSeletivo processo, IReadOnlyList<MotivoEscolhidoComOrigem> motivosEscolhidos)
@@ -36,7 +36,7 @@ internal static class DocumentoDoProcessoDeTeste
         };
         SnapshotCanonico congelado = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
 
-        return Projecao.Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, Encoding.UTF8.GetString(congelado.Bytes)));
+        return Projecao.Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, Encoding.UTF8.GetString(congelado.Bytes))).Value!;
     }
 
     private static DadosDeCatalogoDaConfiguracaoPublicada DadosDoCatalogo(ProcessoSeletivo processo) => new(

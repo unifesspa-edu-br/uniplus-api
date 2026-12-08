@@ -105,8 +105,8 @@ public sealed class EsquemaDoDocumentoDaConfiguracaoTests
     public void Exportacao_PrazoDeclaradoEHeranca_ValidaContraOEsquemaReal()
     {
         const string congelado = """{ "formularios": [{ "codigo": "INSCRICAO", "inicioDoEnvio": "2026-03-01T00:00:00Z", "fimDoEnvio": null, "prazoDeEnvio": { "inicio": "2026-03-01T00:00:00Z", "fim": "2026-03-20T00:00:00Z" } }] }""";
-        JsonObject documento = new ProjecaoDaVersaoPublicada(Esquema)
-            .Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
+        JsonObject documento = ApoioDaProjecaoDaVersaoPublicada.CriarProjecao(Esquema)
+            .Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado)).Value!;
 
         Esquema.Avaliar(documento).Should().BeEmpty();
         JsonObject formulario = documento["formularios"]![0]!.AsObject();
@@ -130,8 +130,8 @@ public sealed class EsquemaDoDocumentoDaConfiguracaoTests
     [Fact]
     public void Exportacao_ReferenciasDeFase_PreservaChavesNoEsquemaReal()
     {
-        JsonObject documento = new ProjecaoDaVersaoPublicada(Esquema)
-            .Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, CongeladoComReferencias));
+        JsonObject documento = ApoioDaProjecaoDaVersaoPublicada.CriarProjecao(Esquema)
+            .Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, CongeladoComReferencias)).Value!;
 
         Esquema.Avaliar(documento).Should().BeEmpty();
         JsonArray fases = documento["cronograma"]!["fases"]!.AsArray();

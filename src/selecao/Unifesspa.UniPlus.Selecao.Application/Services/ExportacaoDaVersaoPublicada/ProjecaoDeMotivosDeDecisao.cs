@@ -24,7 +24,7 @@ internal static class ProjecaoDeMotivosDeDecisao
         {
             case "FASE": origem["faseChave"] = chaves.FasePeloTipo(id); break;
             case "ETAPA": origem["etapaChave"] = chaves.Etapa(id); break;
-            default: throw new InvalidOperationException($"Lugar de decisão inválido: '{tipo}'.");
+            default: throw new DocumentoCongeladoIlegivelException("lugar de decisão", "motivosDeDecisao.lugar.tipo");
         }
         return origem;
     }

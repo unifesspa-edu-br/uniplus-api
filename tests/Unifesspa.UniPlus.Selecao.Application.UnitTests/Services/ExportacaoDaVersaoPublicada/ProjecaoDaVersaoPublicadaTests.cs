@@ -19,8 +19,8 @@ public sealed class ProjecaoDaVersaoPublicadaTests
         DateTimeOffset instante = new(2026, 3, 13, 19, 0, 0, TimeSpan.Zero);
         IEsquemaDoDocumentoDaConfiguracao esquema = Substitute.For<IEsquemaDoDocumentoDaConfiguracao>();
         esquema.Forma.Returns(FormaDaRaiz());
-        ProjecaoDaVersaoPublicada projecao = new(esquema);
-        JsonObject documento = projecao.Projetar(new(id, 2, instante, "{}"));
+        ProjecaoDaVersaoPublicada projecao = new(esquema, Microsoft.Extensions.Logging.Abstractions.NullLogger<ProjecaoDaVersaoPublicada>.Instance);
+        JsonObject documento = projecao.Projetar(new(id, 2, instante, "{}")).Value!;
         documento.Select(propriedade => propriedade.Key).Should().Equal("formato", "versaoFormato", "id", "versao", "publicadoEm");
         documento["formato"]!.GetValue<string>().Should().Be("uniplus.selecao.configuracao");
         documento["versaoFormato"]!.GetValue<int>().Should().Be(1);

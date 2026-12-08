@@ -94,13 +94,17 @@ internal sealed class ProcessoPublicavelComAMarca
     /// Acrescenta ao registro uma versão sucessora cuja marca da primeira fase não é verdadeiro nem falso, como um registro que o
     /// banco guardaria fora da forma: é essa a versão que a retificação seguinte lê.
     /// </summary>
-    internal async Task SucederComORegistroForaDaFormaAsync()
+    internal Task SucederComORegistroForaDaFormaAsync() =>
+        SucederComORegistroForaDaFormaAsync(registro => registro["cronogramaFases"]!["fases"]![0]!["noMesmoMomentoDaAnterior"] = "sim");
+
+    /// <summary>Acrescenta uma versão com a alteração indicada e hash coerente com os bytes guardados.</summary>
+    internal async Task SucederComORegistroForaDaFormaAsync(Action<JsonObject> alterar)
     {
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         VersaoConfiguracao anterior = await db.VersoesConfiguracao.Where(v => v.ProcessoSeletivoId == ProcessoId).OrderByDescending(v => v.NumeroVersao).FirstAsync();
         JsonObject registro = JsonNode.Parse(anterior.ConfiguracaoCongelada)!.AsObject();
-        registro["cronogramaFases"]!["fases"]![0]!["noMesmoMomentoDaAnterior"] = "sim";
+        alterar(registro);
         DocumentoCongelado congelado = new(PerfilCanonicoV1.Instancia.Serializar(registro), anterior.SchemaVersion, anterior.AlgoritmoHash, anterior.AtoCriadorHash);
         db.VersoesConfiguracao.Add(VersaoConfiguracao.Suceder(anterior, congelado, Guid.CreateVersion7(), "plataforma-admin", DateTimeOffset.UtcNow));
         await db.SaveChangesAsync();

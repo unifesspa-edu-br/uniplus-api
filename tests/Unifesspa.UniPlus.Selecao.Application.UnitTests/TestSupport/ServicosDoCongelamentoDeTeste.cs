@@ -368,7 +368,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
         RetificarProcessoSeletivoCommand comando, IEsquemaDoDocumentoDaConfiguracao esquema, System.Text.Json.Nodes.JsonObject documentoDaBase)
     {
         IProjecaoDaVersaoPublicada projecao = Substitute.For<IProjecaoDaVersaoPublicada>();
-        projecao.Projetar(Arg.Any<VersaoPublicada>()).Returns(documentoDaBase);
+        projecao.Projetar(Arg.Any<VersaoPublicada>()).Returns(Result<System.Text.Json.Nodes.JsonObject>.Success(documentoDaBase));
 
         (Result<string> resposta, IEnumerable<object> eventos) = await RetificarProcessoSeletivoCommandHandler.Handle(
             comando, Repositorio, Congelamento(), LeituraDaBase(), LeituraDoPedido(esquema),

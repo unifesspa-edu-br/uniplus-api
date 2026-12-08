@@ -13,7 +13,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -58,6 +60,65 @@ public sealed class ExportarVersaoPublicadaEndpointTests(CascadingFixture fixtur
         using HttpResponseMessage resposta = await ExportarAsync(processoId, "");
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await ClienteDoRascunhoDeTeste.Corpo(resposta)).GetProperty("type").GetString().Should().Contain("vigente_ausente");
+    }
+
+    [Fact]
+    public async Task Exportar_RegistroIlegivel_DevolveRecusaSemConteudo()
+    {
+        ProcessoPublicavelComAMarca processo = await PrepararProcessoPublicadoAsync();
+        const string conteudo = "VALOR_GUARDADO_FORA_DA_FORMA";
+        await processo.SucederComORegistroForaDaFormaAsync(registro => registro["cronogramaFases"]!["fases"]![0]!["noMesmoMomentoDaAnterior"] = conteudo);
+        using HttpResponseMessage resposta = await ExportarAsync(processo.ProcessoId, "?versao=2");
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        corpo.Should().Contain("envelope_malformado").And.NotContain(conteudo);
+    }
+
+    [Fact]
+    public async Task Exportar_ChaveDesconhecidaNaRaiz_RecusaSemRevelarConteudo()
+    {
+        ProcessoPublicavelComAMarca processo = await PrepararProcessoPublicadoAsync();
+        await processo.SucederComORegistroForaDaFormaAsync(registro => registro["Maria da Silva"] = "VALOR_FICTICIO");
+        using HttpResponseMessage resposta = await ExportarAsync(processo.ProcessoId, "?versao=2");
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        corpo.Should().Contain("envelope_malformado").And.NotContain("Maria da Silva").And.NotContain("VALOR_FICTICIO");
+    }
+
+    [Fact]
+    public async Task Exportar_EtapaComFaseInexistente_LeRegistroERecusaMontagemSemRevelarValor()
+    {
+        ProcessoPublicavelComAMarca processo = await PrepararProcessoPublicadoAsync();
+        const string valor = "FASE_INEXISTENTE";
+        Guid atoAnterior = (await processo.UltimaVersaoPublicadaAsync()).AtoCriadorId;
+        await processo.SucederComORegistroForaDaFormaAsync(registro =>
+        {
+            registro["etapas"]![0]!["faseCodigo"] = valor;
+            registro["retificacao"] = SerializacaoDaRetificacao.Serializar(new RetificacaoDoEdital(atoAnterior, "Correção", []));
+        });
+        using HttpResponseMessage resposta = await ExportarAsync(processo.ProcessoId, "?versao=2");
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        JsonDocument.Parse(corpo).RootElement.GetProperty("detail").GetString().Should().Be("A versão publicada não pôde ser lida. Nada foi gravado; avise a equipe de suporte.");
+        corpo.Should().Contain("uniplus.selecao.envelope_codec.envelope_malformado").And.NotContain(valor);
+    }
+
+    private async Task<ProcessoPublicavelComAMarca> PrepararProcessoPublicadoAsync()
+    {
+        ProcessoPublicavelComAMarca processo = await ProcessoPublicavelComAMarca.SemearAsync(fixture, "Exportação ilegível", 1);
+        await ConcederAcessoAsync(processo.ProcessoId);
+        using HttpResponseMessage publicacao = await processo.PublicarAsync();
+        publicacao.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        return processo;
+    }
+
+    private async Task ConcederAcessoAsync(Guid processoId)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        Guid unidade = await banco.Set<ProcessoSeletivo>().Where(processo => processo.Id == processoId)
+            .Select(processo => processo.UnidadeAdministradoraOrigemId).SingleAsync();
+        await new ClienteDoRascunhoDeTeste(fixture).ConcederAsync(Conta, unidade);
     }
 
     private async Task<(Guid ProcessoId, Guid DocumentoId)> PrepararAsync()

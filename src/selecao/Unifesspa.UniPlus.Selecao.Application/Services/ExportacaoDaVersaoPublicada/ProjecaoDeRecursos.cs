@@ -51,7 +51,7 @@ internal static class ProjecaoDeRecursos
         JsonObject? publicacao = (lugar["publicacoesPrevistas"] as JsonArray)?.OfType<JsonObject>()
             .FirstOrDefault(item => string.Equals(item["id"]?.ToString(), identificador.ToString(), StringComparison.OrdinalIgnoreCase));
         ProjecaoDeParte.Transferir(copia, "publicacaoDeReferenciaAtoCodigo", publicacao?["atoCodigo"]
-            ?? throw new InvalidOperationException($"Publicação '{identificador}' não encontrada no documento congelado."));
+            ?? throw new DocumentoCongeladoIlegivelException("publicação", "publicacaoDeReferenciaId"));
     }
 
     private static JsonObject PrepararProcedimento(JsonObject procedimento, ChavesDoDocumentoCongelado chaves)
@@ -63,7 +63,7 @@ internal static class ProjecaoDeRecursos
             {
                 TipoDeAlvoDoProcedimentoDeRecurso.ItemDeAvaliacao => new JsonObject { ["itemDeAvaliacaoChave"] = chaves.ItemDeAvaliacao(valor.ToString()) },
                 TipoDeAlvoDoProcedimentoDeRecurso.AreaDoEnem => new JsonObject { ["areaDoEnem"] = valor.DeepClone() },
-                _ => throw new InvalidOperationException($"Tipo de alvo '{alvo["tipo"]}' não encontrado no documento congelado."),
+                _ => throw new DocumentoCongeladoIlegivelException("tipo de alvo", "procedimentos.alvo.tipo"),
             };
         }
         return copia;

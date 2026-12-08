@@ -79,7 +79,7 @@ public sealed class ParametrosDoRecursoNoDocumentoTests
             """;
         string congelado = modelo.Replace("EFEITO_DECLARADO", efeito, StringComparison.Ordinal);
 
-        JsonObject documento = new ProjecaoDaVersaoPublicada(Esquema).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado));
+        JsonObject documento = new ProjecaoDaVersaoPublicada(Esquema, Microsoft.Extensions.Logging.Abstractions.NullLogger<ProjecaoDaVersaoPublicada>.Instance).Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, congelado)).Value!;
 
         documento["cronograma"]!["fases"]![0]!["regraRecurso"]!["efeitoSuspensivo"]!.GetValue<string>().Should().Be(efeito);
     }

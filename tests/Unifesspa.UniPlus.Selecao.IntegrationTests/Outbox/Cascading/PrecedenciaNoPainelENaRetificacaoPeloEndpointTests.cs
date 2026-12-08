@@ -1,6 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 using System.Net;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
@@ -85,13 +87,13 @@ public sealed class PrecedenciaNoPainelENaRetificacaoPeloEndpointTests(Cascading
         ProcessoPublicavelComAMarca processo = await ProcessoPublicavelComAMarca.SemearAsync(fixture, "Versão ilegível", 1, Criar(Habilitacao, 2, 3));
         using HttpResponseMessage publicada = await processo.PublicarAsync();
         publicada.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        await processo.SucederComORegistroForaDaFormaAsync();
-
-        using HttpResponseMessage retificada = await processo.RetificarAsync();
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        (JsonObject documento, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo.ProcessoId);
+        using HttpResponseMessage retificada = await RetificarComVersaoIlegivelAsync(cliente, processo, documento);
 
         string corpo = await retificada.Content.ReadAsStringAsync();
         retificada.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, corpo);
-        corpo.Should().Contain("uniplus.selecao.documento_da_configuracao.tipo_invalido").And.NotContain(CodigoDaRecusa);
+        corpo.Should().Contain("uniplus.selecao.envelope_codec.envelope_malformado").And.NotContain(CodigoDaRecusa);
         (await processo.VersoesPublicadasAsync()).Should().Be(2, "só a versão sucessora que o teste inseriu: a retificação não criou outra");
     }
 
@@ -116,6 +118,17 @@ public sealed class PrecedenciaNoPainelENaRetificacaoPeloEndpointTests(Cascading
 
         ItemDaVersaoIlegivel(itens).Ok.Should().BeFalse();
         itens.Single(static i => i.Codigo == ProcessoPublicavelComAMarca.ItemDaPrecedenciaNoPainel).Ok.Should().BeTrue();
+    }
+
+    private async Task<HttpResponseMessage> RetificarComVersaoIlegivelAsync(HttpClient cliente, ProcessoPublicavelComAMarca processo, JsonObject documento)
+    {
+        Guid edital = await PublicacaoPeloEndpointDeTeste.SemearDocumentoConfirmadoAsync(fixture.Factory, processo.ProcessoId);
+        await processo.SucederComORegistroForaDaFormaAsync();
+        string etag = (await processo.UltimaVersaoPublicadaAsync()).ETag;
+        JsonObject corpo = JsonSerializer.SerializeToNode(PublicacaoPeloEndpointDeTeste.CorpoDaRetificacao(edital))!.AsObject();
+        corpo["configuracao"] = documento;
+        using HttpRequestMessage pedido = EnvioUnicoDaRetificacaoDeTeste.PedidoCom(processo.ProcessoId, corpo, etag, Guid.CreateVersion7().ToString("N"));
+        return await cliente.SendAsync(pedido);
     }
 
     private async Task<ProcessoPublicavelComAMarca> PublicadoComAVersaoIlegivelAsync(bool marcarAHabilitacao)

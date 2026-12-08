@@ -45,8 +45,8 @@ public sealed class OrdemDasFasesNaExportacaoTests
         entrada.Processo.DefinirTaxaInscricao(ConfiguracaoTaxaInscricao.Criar(false, null, null).Value!).IsSuccess.Should().BeTrue();
         SnapshotCanonico congelado = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
 
-        JsonObject documento = new ProjecaoDaVersaoPublicada(new EsquemaDoDocumentoDaConfiguracao())
-            .Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, Encoding.UTF8.GetString(congelado.Bytes)));
+        JsonObject documento = ApoioDaProjecaoDaVersaoPublicada.CriarProjecao()
+            .Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, Encoding.UTF8.GetString(congelado.Bytes))).Value!;
 
         return documento["cronograma"]!["fases"]!.AsArray();
     }
