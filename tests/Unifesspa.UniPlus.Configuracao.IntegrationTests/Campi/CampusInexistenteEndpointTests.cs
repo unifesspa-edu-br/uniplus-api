@@ -23,6 +23,7 @@ public sealed class CampusInexistenteEndpointTests(ConfiguracaoEndpointFixture f
         JsonElement erros = problema.RootElement.GetProperty("errors");
         erros.GetArrayLength().Should().Be(2);
         erros[0].GetProperty("field").GetString().Should().Be("sigla");
+        erros[0].GetProperty("code").GetString().Should().Be("uniplus.configuracao.campus.sigla_obrigatoria");
         erros[1].TryGetProperty("field", out _).Should().BeFalse();
         erros[1].GetProperty("code").GetString().Should().Be("uniplus.configuracao.campus.nao_encontrado");
         problema.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.campus.sigla_obrigatoria");
