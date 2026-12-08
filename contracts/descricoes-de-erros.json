@@ -5200,14 +5200,14 @@
       ],
       "oQueAconteceu": [
         "O identificador de **campus responsável** informado não corresponde a\nnenhum campus vivo.",
-        "O vínculo com um campus responsável é opcional — um local de oferta pode\nnão declarar nenhum (por exemplo, um polo EaD sem campus associado). Mas\nquando o campo é informado, ele precisa apontar para um campus vivo; esta é\na integridade referencial que sustenta o modelo *flat* de local de oferta\n(ADR-0065), ligando `LocalOferta` ao `Campus` responsável quando aplicável\n(UNI-REQ-0009)."
+        "O vínculo com um campus responsável é opcional — um local de oferta pode\nnão declarar nenhum (por exemplo, um polo EaD sem campus associado). Mas\nna criação ou quando o campo muda, ele precisa apontar para um campus vivo; esta é\na integridade referencial que sustenta o modelo *flat* de local de oferta\n(ADR-0065), ligando `LocalOferta` ao `Campus` responsável quando aplicável\n(UNI-REQ-0009)."
       ],
       "comoResolver": [
         "Confira o identificador do campus responsável, ou omita o campo se este\nlocal não tem campus associado."
       ],
       "ondeAparece": [
         "Criação de um local de oferta, quando um campus responsável é informado",
-        "Atualização de um local de oferta, quando um campus responsável é informado"
+        "Atualização de um local de oferta existente, quando o campus responsável é alterado"
       ]
     },
     {

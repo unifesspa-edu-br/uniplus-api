@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 public sealed class AtualizacoesComCadastroInexistenteEndpointTests(ConfiguracaoEndpointFixture fixture)
 {
     [Theory]
+    [InlineData("locais-oferta", "tipo", "local_oferta", "tipo_invalido", "nao_encontrado")]
     [InlineData("referencias-reserva-demografica", "ppiPercentual", "referencia_reserva_demografica", "percentual_fora_de_faixa", "nao_encontrada")]
     [InlineData("termos-consentimento", "textoRascunho", "termo_consentimento", "texto_tamanho", "nao_encontrado")]
     [InlineData("tipos-banca", "nome", "tipo_banca", "nome_obrigatorio", "nao_encontrado")]
@@ -51,6 +52,7 @@ public sealed class AtualizacoesComCadastroInexistenteEndpointTests(Configuracao
 
     private static object Corpo(string cadastro, Guid id) => cadastro switch
     {
+        "locais-oferta" => new { id, tipo = "INEXISTENTE", cidadeCodigoIbge = "1504208", cidadeNome = "Marabá", cidadeUf = "PA", campusResponsavelId = Guid.CreateVersion7() },
         "referencias-reserva-demografica" => new { id, censoReferencia = "2022", ppiPercentual = 101m, quilombolaPercentual = 1m, pcdPercentual = 1m, baseLegal = "Lei" },
         "termos-consentimento" => new { id, textoRascunho = new string('a', 20001), baseLegalRascunho = "Lei" },
         "tipos-banca" => new { id, nome = "", papel = "IMPORTA_CANDIDATOS", exigeDuasOuMaisBancas = false, encerraRecursoNaPrimeiraInstancia = false, tiposDeDecisaoJulgados = Array.Empty<string>() },

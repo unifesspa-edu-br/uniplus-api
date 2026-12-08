@@ -48,7 +48,7 @@ public static class AtualizarLocalOfertaCommandHandler
         CancellationToken cancellationToken)
     {
         LocalOferta? local = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
-        Result campus = await ConferirCampusResponsavelAsync(command, local, campusRepository, cancellationToken).ConfigureAwait(false);
+        Result campus = local is null ? Result.Success() : await ConferirCampusResponsavelAsync(command, local, campusRepository, cancellationToken).ConfigureAwait(false);
         FieldError[] recusas = [.. declaracao.Errors, .. (campus.IsFailure ? [new FieldError("campusResponsavelId", campus.Error!)] : Array.Empty<FieldError>())];
         if (local is null)
             return RecusasDoCadastro.RegistroNaoEncontrado(recusas, new DomainError(LocalOfertaErrorCodes.NaoEncontrado, "Local de Oferta não encontrado."));
@@ -71,9 +71,9 @@ public static class AtualizarLocalOfertaCommandHandler
     }
 
     private static async Task<Result> ConferirCampusResponsavelAsync(
-        AtualizarLocalOfertaCommand command, LocalOferta? local, ICampusRepository campusRepository, CancellationToken cancellationToken)
+        AtualizarLocalOfertaCommand command, LocalOferta local, ICampusRepository campusRepository, CancellationToken cancellationToken)
     {
-        return command.CampusResponsavelId is { } campusId && campusId != local?.CampusResponsavelId
+        return command.CampusResponsavelId is { } campusId && campusId != local.CampusResponsavelId
             ? await CampusResponsavelDoLocal.ConferirAsync(campusId, campusRepository, cancellationToken).ConfigureAwait(false)
             : Result.Success();
     }

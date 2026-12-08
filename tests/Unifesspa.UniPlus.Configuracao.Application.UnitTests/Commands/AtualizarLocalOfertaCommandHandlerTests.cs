@@ -89,6 +89,25 @@ public sealed class AtualizarLocalOfertaCommandHandlerTests
             (null, LocalOfertaErrorCodes.NaoEncontrado));
     }
 
+    [Fact]
+    public async Task Handle_LocalInexistenteComCampusInformado_RetornaDeclaracaoEAviso()
+    {
+        var comando = new AtualizarLocalOfertaCommand(Guid.CreateVersion7(), "INEXISTENTE", null, null, null, Guid.CreateVersion7(), null, new string('X', 21));
+        TimeProvider relogio = Substitute.For<TimeProvider>();
+        relogio.GetUtcNow().Returns(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+
+        Result resultado = await AtualizarLocalOfertaCommandHandler.Handle(
+            comando, _repository, _campusRepository, _unitOfWork, relogio, CancellationToken.None);
+
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("tipo", LocalOfertaErrorCodes.TipoInvalido),
+            ("cidadeCodigoIbge", CidadeReferenciaErrorCodes.CodigoIbgeObrigatorio),
+            ("cidadeNome", CidadeReferenciaErrorCodes.NomeObrigatorio),
+            ("cidadeUf", CidadeReferenciaErrorCodes.UfObrigatoria), ("codigoEmec", LocalOfertaErrorCodes.CodigoEmecTamanho),
+            (null, LocalOfertaErrorCodes.NaoEncontrado));
+        await _campusRepository.DidNotReceive().ExisteVivoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact(DisplayName = "Campus responsável inexistente retorna erro sem persistir")]
     public async Task Handle_CampusResponsavelInexistente_RetornaErroSemPersistir()
     {
