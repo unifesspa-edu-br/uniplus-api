@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Configuracao.Application.Commands.ModelosFormulario;
 using Unifesspa.UniPlus.Configuracao.Application.Mappings;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
+using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
@@ -140,7 +141,7 @@ public sealed class ConjuntoBasicoDoModeloTests
 
         List<FieldError> erros = ModeloFormulario.ConferirCriacao(
             "MODELO_DO_TESTE", new DescritivoDoModelo("Modelo do teste", null, null), DaInscricao, mesclado,
-            DadosCalculadosDoCatalogo.De(DerivadosDoSistema.ComAsDoSistema([]).Select(static d => new DadoCalculadoDoCatalogo(d.Key, d.Key, "INSCRICAO", d.Value))), conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
+            DadosCalculadosDoCatalogo.De(DerivadosDoSistema.ComAsDoSistema([]).Select(static d => new DadoCalculadoDoCatalogo(d.Key, d.Key, "INSCRICAO", d.Value))), leitura: LeituraDoConteudoDoModelo.Inteira(mesclado), dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
 
         erros.Select(static e => (e.Field, e.Error.Code)).Should().BeEmpty();
     }

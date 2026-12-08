@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
+using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -121,7 +122,7 @@ public sealed class ModeloFormularioEstruturaECicloDeVidaTests
         DescritivoDoModelo invalido = new(" ", null, null);
         ConteudoDoModelo foraDeSecao = ConteudoComItemForaDeSecao();
 
-        List<FieldError> conferidas = modelo.ConferirAtualizacao(invalido, foraDeSecao, SemCalculados, conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
+        List<FieldError> conferidas = modelo.ConferirAtualizacao(invalido, foraDeSecao, SemCalculados, leitura: LeituraDoConteudoDoModelo.Inteira(foraDeSecao), dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
         Result atualizada = modelo.Atualizar(invalido, foraDeSecao, SemCalculados);
         conferidas.Select(static e => e.Error.Code).Should().Equal(ModeloFormularioErrorCodes.NomeObrigatorio, EstruturaFormularioErrorCodes.ItemForaDeSecao);
         atualizada.Errors.Select(static e => e.Error.Code).Should().Equal(conferidas.Select(static e => e.Error.Code));

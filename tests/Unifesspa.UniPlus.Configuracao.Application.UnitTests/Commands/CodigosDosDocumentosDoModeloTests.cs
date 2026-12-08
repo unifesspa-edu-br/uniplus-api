@@ -29,7 +29,7 @@ public sealed class CodigosDosDocumentosDoModeloTests
         BaseLegalDoModeloInput baseLegal = new("Lei de referência", "DESCONHECIDO", "DESCONHECIDO", null);
         GrupoDeDocumentosDoModeloInput grupo = new(1, new("DESCONHECIDO", [baseLegal]), []);
         LeituraDoConteudo leitura = new(new Dictionary<string, string>(StringComparer.Ordinal));
-        leitura.Ler(new ConteudoDoModeloInput(null, [], [], [], [], null, new(null, [grupo])));
+        leitura.Ler(new ConteudoDoModeloInput([], [], [], [], [], null, new(null, [grupo])));
 
         leitura.Recusas.Select(static r => r.Field).Should().Equal(
             "conjuntoDeDocumentos.gruposDeDocumentos[0].indeferimento.basesLegais[0].abrangencia",
@@ -46,7 +46,7 @@ public sealed class CodigosDosDocumentosDoModeloTests
         BaseLegalDoModeloInput baseLegal = new("Lei de referência", abrangencia, situacao, null);
         DocumentoExigidoDoModeloInput documento = new("INSCRICAO", "DOCUMENTO", new(true, consequenciaDoDescumprimento, [baseLegal]), null);
         LeituraDoConteudo leitura = new(new Dictionary<string, string>(StringComparer.Ordinal));
-        leitura.Ler(new ConteudoDoModeloInput(null, [], [], [], [], null, new([documento], null)));
+        leitura.Ler(new ConteudoDoModeloInput([], [], [], [], [], null, new([documento], null)));
         return leitura.Recusas.Select(static r => (r.Field, r.Error.Code));
     }
 }

@@ -101,8 +101,7 @@ internal static class EscritaDasPaginasDoFormulario
         Result<TipoPaginaFormulario> tipo = TipoEBlocoDaEntrada.LerTipo(entrada.Tipo);
         Result<BlocoSistema?> bloco = TipoEBlocoDaEntrada.LerBloco(entrada.Bloco);
         FieldError[] recusas = [.. exibicao.Recusas.Select(erro => erro.NoCaminhoDoItem($"{campo}.exibicao")), .. Recusa(tipo, $"{campo}.tipo"), .. Recusa(bloco, $"{campo}.bloco")];
-        PaginaLidaNaEstrutura reconhecida = PaginaLidaNaEstrutura.DaEntrada(entrada.Codigo, entrada.Ordem,
-            tipo.IsSuccess && bloco.IsSuccess ? tipo.Value : null, bloco.IsSuccess ? bloco.Value : null);
+        PaginaLidaNaEstrutura reconhecida = TipoEBlocoDaEntrada.PaginaNaEstrutura(entrada.Codigo, entrada.Ordem, entrada.Tipo, entrada.Bloco);
         (PaginaDoFormulario? pagina, IReadOnlyList<FieldError> erros) = recusas.Length > 0
             ? (null, [.. recusas, .. FormaDaPaginaNaoMontada(entrada, tipo.IsSuccess ? tipo.Value : null, campo)])
             : MontarPagina(entrada, tipo.Value, bloco.Value, exibicao.Completo, campo);

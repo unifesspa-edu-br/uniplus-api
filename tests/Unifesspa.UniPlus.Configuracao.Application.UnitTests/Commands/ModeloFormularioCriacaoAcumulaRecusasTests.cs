@@ -37,7 +37,8 @@ public sealed class ModeloFormularioCriacaoAcumulaRecusasTests
 
         Campos(resultado).Should().Equal(
             ("conteudo.itens[0].regras.obrigatoriedade", ModeloFormularioErrorCodes.ObrigatoriedadeInvalida),
-            ("conteudo.paginas[1].codigo", EstruturaFormularioErrorCodes.PaginaCodigoInvalido));
+            ("conteudo.paginas[1].codigo", EstruturaFormularioErrorCodes.PaginaCodigoInvalido),
+            ("conteudo.paginas", EstruturaFormularioErrorCodes.BlocoExigidoAusente));
         await _cenario.Repository.DidNotReceive().AdicionarAsync(Arg.Any<ModeloFormulario>(), Arg.Any<CancellationToken>());
     }
 

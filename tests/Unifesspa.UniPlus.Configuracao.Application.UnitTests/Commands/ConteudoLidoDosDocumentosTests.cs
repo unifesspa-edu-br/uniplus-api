@@ -34,7 +34,7 @@ public sealed class ConteudoLidoDosDocumentosTests
         DocumentoExigidoDoModeloInput documento = DocumentoValido() with { Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", null), PorOpcao = new ExigenciaPorOpcaoInput("CONDICAO", null) };
 
         LeituraDoConteudo leitura = new(Formatos);
-        ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput(null, [], [], [], [], null, ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(documento)));
+        ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput([], [], [], [], [], null, ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(documento)));
 
         leitura.Recusas.Should().BeEmpty();
         lido.Documentos.DocumentosExigidos.Single().Documento.Indeferimento.BasesLegais.Should().BeEmpty();
@@ -47,7 +47,7 @@ public sealed class ConteudoLidoDosDocumentosTests
         DocumentoExigidoDoModeloInput documento = DocumentoValido() with { Indeferimento = new(true, null, null) };
         GrupoDeDocumentosDoModeloInput grupo = new(1, new(null, null), [documento]);
         LeituraDoConteudo leitura = new(Formatos);
-        ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput(null, [], [], [], [], null, new([documento], [grupo])));
+        ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput([], [], [], [], [], null, new([documento], [grupo])));
         leitura.Recusas.Should().BeEmpty();
         lido.Documentos.DocumentosExigidos.Single().Documento.Indeferimento.ConsequenciaDoDescumprimento.Should().BeNull();
         lido.Documentos.GruposDeDocumentos.Single().Grupo.Grupo.Indeferimento!.ConsequenciaDoDescumprimento.Should().BeNull();
@@ -61,7 +61,7 @@ public sealed class ConteudoLidoDosDocumentosTests
         DocumentoExigidoDoModeloInput documento = DocumentoValido() with { Requisitos = requisitos };
 
         LeituraDoConteudo leitura = new(Formatos);
-        ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput(null, [], [], [], [], null, ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(documento)));
+        ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput([], [], [], [], [], null, ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(documento)));
 
         leitura.Recusas.Should().BeEmpty();
         lido.Documentos.DocumentosExigidos.Single().Documento.Requisitos.PrazoDeEmissao!.Referencia!.FaseCodigo.Should().Be("HABILITACAO");
@@ -79,7 +79,7 @@ public sealed class ConteudoLidoDosDocumentosTests
         };
 
         LeituraDoConteudo leitura = new(Formatos);
-        ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput(null, [], [], [], [], null, ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(documento)));
+        ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput([], [], [], [], [], null, ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(documento)));
 
         leitura.Recusas.Select(static e => e.Field).Should().Equal(
             "conjuntoDeDocumentos.documentosExigidos[0].indeferimento.consequenciaDoDescumprimento", "conjuntoDeDocumentos.documentosExigidos[0].requisitos.prazoDeEmissao.escolha", "conjuntoDeDocumentos.documentosExigidos[0].porOpcao.dadoCodigo");

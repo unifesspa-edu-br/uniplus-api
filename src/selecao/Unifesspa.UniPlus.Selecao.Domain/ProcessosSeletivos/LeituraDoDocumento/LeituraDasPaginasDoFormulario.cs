@@ -34,8 +34,7 @@ internal static class LeituraDasPaginasDoFormulario
             : Montar(pagina, ordem, tipo.Value, bloco.Value, exibicao.Valor);
         string caminho = $"paginas[{pagina.PosicaoNoDocumento}]";
 
-        PaginaLidaNaEstrutura reconhecida = PaginaLidaNaEstrutura.DaEntrada(pagina.Codigo, ordem,
-            tipo.IsSuccess && bloco.IsSuccess ? tipo.Value : null, bloco.IsSuccess ? bloco.Value : null);
+        PaginaLidaNaEstrutura reconhecida = TipoEBlocoDaEntrada.PaginaNaEstrutura(pagina.Codigo, ordem, pagina.Tipo, pagina.Bloco);
         return new(montada, pagina.PosicaoNoDocumento, [.. exibicao.Recusas.Concat(citacoes).Concat(daForma).Select(recusa => recusa.NoCaminhoDoItem(caminho))], reconhecida);
     }
 

@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
+using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -59,7 +60,7 @@ public sealed class FormatoDosCodigosDoModeloFormularioTests
 
     private static List<FieldError> Conferir(string codigo, string? tipo) =>
         ModeloFormulario.ConferirCriacao(
-            codigo, new DescritivoDoModelo("Modelo", null, tipo), DeOutraFaseObrigatoria, Conteudo([Item("CERTIFICADO", 0)]), SemCalculados, conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
+            codigo, new DescritivoDoModelo("Modelo", null, tipo), DeOutraFaseObrigatoria, Conteudo([Item("CERTIFICADO", 0)]), SemCalculados, leitura: LeituraDoConteudoDoModelo.Inteira(Conteudo([Item("CERTIFICADO", 0)])), dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
 
     private static void ConferirRecusa(List<FieldError> erros, string codigo, string valor)
     {

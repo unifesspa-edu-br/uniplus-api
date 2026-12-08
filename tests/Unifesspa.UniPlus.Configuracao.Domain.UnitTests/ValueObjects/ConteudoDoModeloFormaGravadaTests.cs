@@ -57,7 +57,7 @@ public sealed class ConteudoDoModeloFormaGravadaTests
 
     [Theory]
     [InlineData(false, "conteudo.itens[0].paginaCodigo")]
-    [InlineData(true, "conteudo.itens[0].paginaCodigo")]
+    [InlineData(true, "conteudo.grupos[0].paginaCodigo")]
     public void Conferir_CitacaoDePaginaComEspacos_Recusa(bool grupo, string campo)
     {
         ItemDoModelo item = Item("DADO") with { PaginaCodigo = grupo ? null : " DADOS " };
@@ -68,7 +68,7 @@ public sealed class ConteudoDoModeloFormaGravadaTests
             Grupos = grupo ? [Grupo("GRUPO", 0, null, item) with { PaginaCodigo = " DADOS " }] : []
         };
 
-        List<FieldError> erros = ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, conteudo.NaFormaGravada(), DadosCalculadosDoCatalogo.Nenhum, conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
+        List<FieldError> erros = ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, conteudo.NaFormaGravada(), DadosCalculadosDoCatalogo.Nenhum, leitura: LeituraDoConteudoDoModelo.Inteira(conteudo), dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
 
         erros.Should().ContainSingle(erro => erro.Field == campo && erro.Error.Code == EstruturaFormularioErrorCodes.ItemForaDeSecao);
     }

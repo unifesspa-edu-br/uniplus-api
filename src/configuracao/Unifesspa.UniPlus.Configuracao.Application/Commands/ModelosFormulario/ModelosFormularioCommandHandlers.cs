@@ -46,7 +46,7 @@ public static class CriarModeloFormularioCommandHandler
         (ConteudoLido conteudo, CatalogoDoModelo catalogo, List<FieldError> erros) = await escrita.LerEConferirAsync(
             command.Conteudo, declaracao, descritivo.TipoProcessoCodigo, ModeloGravado.Nenhum, cancellationToken).ConfigureAwait(false);
         erros.AddRange(conteudo.NasPosicoesDaEntrada(ModeloFormulario.ConferirCriacao(
-            command.Codigo, descritivo, declaracao, conteudo.ParaConteudo(), catalogo.Calculados, conteudo.PorInteiro, ConferenciaNoCatalogo.DadosRecusadosPeloCatalogo(erros))));
+            command.Codigo, descritivo, declaracao, conteudo.ParaConteudo(), catalogo.Calculados, conteudo.ParaConferencia(), ConferenciaNoCatalogo.DadosRecusadosPeloCatalogo(erros))));
         return erros.Count > 0
             ? Result<ModeloFormulario>.ValidationFailure(erros)
             : ModeloFormulario.Criar(command.Codigo, descritivo, declaracao, conteudo.ParaConteudo(), catalogo.Calculados);
@@ -87,7 +87,7 @@ public static class AtualizarModeloFormularioCommandHandler
         (ConteudoLido conteudo, CatalogoDoModelo catalogo, List<FieldError> erros) = await escrita.LerEConferirAsync(
             command.Conteudo, modelo.Declaracao, descritivo.TipoProcessoCodigo, ModeloGravado.De(modelo), cancellationToken).ConfigureAwait(false);
         erros.AddRange(conteudo.NasPosicoesDaEntrada(modelo.ConferirAtualizacao(
-            descritivo, conteudo.ParaConteudo(), catalogo.Calculados, conteudo.PorInteiro, ConferenciaNoCatalogo.DadosRecusadosPeloCatalogo(erros))));
+            descritivo, conteudo.ParaConteudo(), catalogo.Calculados, conteudo.ParaConferencia(), ConferenciaNoCatalogo.DadosRecusadosPeloCatalogo(erros))));
         return erros.Count > 0
             ? Result.ValidationFailure(erros)
             : modelo.Atualizar(descritivo, conteudo.ParaConteudo(), catalogo.Calculados);

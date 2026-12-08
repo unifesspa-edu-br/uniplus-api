@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Configuracao.Application.Commands.ModelosFormulario;
+namespace Unifesspa.UniPlus.Configuracao.Domain.Services;
 
 using System.Globalization;
 
@@ -8,15 +8,15 @@ using System.Globalization;
 /// </summary>
 /// <param name="Caminho">O caminho da lista, sem a posição.</param>
 /// <param name="Posicoes">A posição de entrada de cada parte lida, na ordem em que foi lida.</param>
-internal sealed record ListaDaEntrada(string Caminho, IReadOnlyList<int> Posicoes)
+public sealed record ListaDaEntrada(string Caminho, IReadOnlyList<int> Posicoes)
 {
     /// <summary>
     /// O campo na posição de entrada, ou nulo quando não é de uma parte desta lista. O campo é o da parte
     /// inteira ou de dentro dela, depois de um ponto: a posição 1 não casa com a 10.
     /// </summary>
-    public string? NaPosicaoDaEntrada(string campo)
+    public string? NaPosicaoDaEntrada(string? campo)
     {
-        if (PosicaoLida(campo) is not var (lida, fecha))
+        if (campo is null || PosicaoLida(campo) is not var (lida, fecha))
         {
             return null;
         }

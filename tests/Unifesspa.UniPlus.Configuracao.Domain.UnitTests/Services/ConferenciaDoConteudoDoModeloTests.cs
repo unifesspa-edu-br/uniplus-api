@@ -29,7 +29,7 @@ public sealed class ConferenciaDoConteudoDoModeloTests
     private static List<FieldError> Conferir(ConteudoDoModelo conteudo) => Conferir(conteudo, DeOutraFaseObrigatoria);
 
     private static List<FieldError> Conferir(ConteudoDoModelo conteudo, DeclaracaoDoFormulario? declaracao) =>
-        ConferenciaDoConteudoDoModelo.Conferir(declaracao, conteudo, SemCalculados, conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
+        ConferenciaDoConteudoDoModelo.Conferir(declaracao, conteudo, SemCalculados, leitura: LeituraDoConteudoDoModelo.Inteira(conteudo), dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
 
     private static string[] Campos(IEnumerable<FieldError> erros) => [.. erros.Select(static e => e.Field ?? "(sem campo)")];
 
@@ -53,8 +53,8 @@ public sealed class ConferenciaDoConteudoDoModeloTests
     [Fact(DisplayName = "O conteúdo e as derivações são obrigatórios")]
     public void ConteudoOuDerivacoesNulos_Lanca()
     {
-        Action semConteudo = () => ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, null!, SemCalculados, conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
-        Action semDerivacoes = () => ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, Conteudo(), null!, conteudoPorInteiro: true, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
+        Action semConteudo = () => ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, null!, SemCalculados, leitura: LeituraDoConteudoDoModelo.Inteira(null), dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
+        Action semDerivacoes = () => ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, Conteudo(), null!, leitura: LeituraDoConteudoDoModelo.Inteira(Conteudo()), dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
 
         semConteudo.Should().Throw<ArgumentNullException>();
         semDerivacoes.Should().Throw<ArgumentNullException>();
@@ -135,7 +135,7 @@ public sealed class ConferenciaDoConteudoDoModeloTests
     {
         ConteudoDoModelo conteudo = Conteudo(ItensComOPrimeiroSemRotulo(FormaDoItem.MaximoDeItens + 1));
 
-        List<FieldError> erros = ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, conteudo, SemCalculados, conteudoPorInteiro: false, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
+        List<FieldError> erros = ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, conteudo, SemCalculados, leitura: (LeituraDoConteudoDoModelo.Inteira(conteudo) with { PorInteiro = false }), dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
 
         Codigos(erros).Should().Equal(ItemFormularioErrorCodes.RotuloObrigatorio);
     }
@@ -184,7 +184,7 @@ public sealed class ConferenciaDoConteudoDoModeloTests
     {
         ConteudoDoModelo conteudo = Conteudo(Item("CERTIFICADO")) with { Termos = [Termo(" ", 0), Termo("LGPD", 1), Termo("LGPD", 1)] };
 
-        List<FieldError> erros = ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, conteudo, SemCalculados, conteudoPorInteiro: false, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
+        List<FieldError> erros = ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, conteudo, SemCalculados, leitura: (LeituraDoConteudoDoModelo.Inteira(conteudo) with { PorInteiro = false }), dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal));
 
         Codigos(erros).Should().Equal(TermoFormularioErrorCodes.CodigoObrigatorio);
     }
@@ -242,26 +242,26 @@ public sealed class ConferenciaDoConteudoDoModeloTests
             ("conteudo.itens", EstruturaFormularioErrorCodes.ItemForaDaOrdemDasSecoes));
     }
 
-    [Fact(DisplayName = "A estrutura da declaração só é conferida sobre partes bem formadas")]
-    public void Estrutura_NaoEConferidaComParteMalFormada()
+    [Fact(DisplayName = "A estrutura da declaração é conferida com outras recusas")]
+    public void Estrutura_ComParteMalFormada_Conferida()
     {
         ConteudoDoModelo foraDeSecao = Conteudo(Item("CERTIFICADO") with { PaginaCodigo = null });
 
         Codigos(Conferir(foraDeSecao)).Should().Equal(EstruturaFormularioErrorCodes.ItemForaDeSecao);
         Codigos(Conferir(foraDeSecao with { Titulo = new string('T', FormaDoCabecalho.TituloMaxLength + 1) }))
-            .Should().Equal(EstruturaFormularioErrorCodes.TituloTamanho);
+            .Should().Equal(EstruturaFormularioErrorCodes.TituloTamanho, EstruturaFormularioErrorCodes.ItemForaDeSecao);
     }
 
-    [Fact(DisplayName = "Com parte do conteúdo fora, a estrutura e o grafo não são conferidos, e as demais regras são")]
-    public void ConteudoSemParte_NaoConfereEstruturaNemGrafoEConfereAsDemaisRegras()
+    [Fact(DisplayName = "Com parte do conteúdo fora, a estrutura é conferida e o grafo é adiado")]
+    public void ConteudoSemParte_ConfereEstruturaEAdiaGrafo()
     {
         ConteudoDoModelo foraDeSecao = Conteudo(Item("CERTIFICADO") with { PaginaCodigo = null });
         ConteudoDoModelo citaDadoQueNaoColeta = Conteudo(Item("CERTIFICADO", 0, Quando("OUTRO_DADO")));
         ConteudoDoModelo pressupostoRepetido = Conteudo(Item("CERTIFICADO")) with { Pressupostos = ["SEXO", "SEXO"] };
 
-        ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, foraDeSecao, SemCalculados, conteudoPorInteiro: false, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal)).Should().BeEmpty();
-        ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, citaDadoQueNaoColeta, SemCalculados, conteudoPorInteiro: false, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal)).Should().BeEmpty();
-        Codigos(ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, pressupostoRepetido, SemCalculados, conteudoPorInteiro: false, dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal)))
+        ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, foraDeSecao, SemCalculados, leitura: (LeituraDoConteudoDoModelo.Inteira(foraDeSecao) with { PorInteiro = false }), dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal)).Select(static e => e.Error.Code).Should().Equal(EstruturaFormularioErrorCodes.ItemForaDeSecao);
+        ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, citaDadoQueNaoColeta, SemCalculados, leitura: (LeituraDoConteudoDoModelo.Inteira(citaDadoQueNaoColeta) with { PorInteiro = false }), dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal)).Should().BeEmpty();
+        Codigos(ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, pressupostoRepetido, SemCalculados, leitura: (LeituraDoConteudoDoModelo.Inteira(pressupostoRepetido) with { PorInteiro = false }), dadosRecusadosPeloCatalogo: new HashSet<string>(StringComparer.Ordinal)))
             .Should().Equal(ModeloFormularioErrorCodes.PressupostoRepetido);
     }
 
@@ -275,17 +275,18 @@ public sealed class ConferenciaDoConteudoDoModeloTests
         Codigos(Conferir(citaDadoQueNaoColeta)).Should().Equal(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
-    [Fact(DisplayName = "Com a declaração recusada no cadastro, a estrutura que depende dela não é conferida")]
-    public void Estrutura_NaoEConferidaSemDeclaracao() =>
-        Conferir(Conteudo(Item("CERTIFICADO") with { PaginaCodigo = null }), declaracao: null).Should().BeEmpty();
+    [Fact(DisplayName = "Com a declaração recusada no cadastro, a estrutura é conferida")]
+    public void Estrutura_SemDeclaracao_ConfereItens() =>
+        Conferir(Conteudo(Item("CERTIFICADO") with { PaginaCodigo = null }), declaracao: null)
+            .Select(static e => (e.Field, e.Error.Code)).Should().Equal(("conteudo.itens[0].paginaCodigo", EstruturaFormularioErrorCodes.ItemForaDeSecao));
 
-    [Fact(DisplayName = "A estrutura das paginas recusada impede a conferência da posição dos itens")]
-    public void Estrutura_PaginaRecusada_ImpedeAConferenciaDosItens()
+    [Fact(DisplayName = "A estrutura das páginas não impede a conferência dos itens")]
+    public void Estrutura_PaginaRecusada_ConfereOsItens()
     {
         PaginaDoModelo repetida = Pagina() with { Ordem = 2 };
         ConteudoDoModelo conteudo = Conteudo(Item("CERTIFICADO") with { PaginaCodigo = null }) with { Paginas = [Pagina(), repetida, Revisao with { Ordem = 3 }] };
 
-        Codigos(Conferir(conteudo)).Should().Equal(EstruturaFormularioErrorCodes.PaginaCodigoDuplicado);
+        Codigos(Conferir(conteudo)).Should().Equal(EstruturaFormularioErrorCodes.PaginaCodigoDuplicado, EstruturaFormularioErrorCodes.ItemForaDeSecao);
     }
 
     [Fact(DisplayName = "As recusas das famílias acumulam juntas, cada uma no seu ponteiro, na ordem das regras do conteúdo")]
