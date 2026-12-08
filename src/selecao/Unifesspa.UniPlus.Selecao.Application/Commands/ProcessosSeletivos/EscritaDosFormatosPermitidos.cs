@@ -42,40 +42,40 @@ internal static class EscritaDosFormatosPermitidos
 
     private static Result<FormatosPermitidos> ResolverLista(JsonElement lista)
     {
-        List<(string Formato, int? TamanhoMaximoBytesMax)> entradas = [];
-        foreach (JsonElement item in lista.EnumerateArray())
+        List<FormatoLido> lidos = [.. lista.EnumerateArray().Select(ResolverItem)];
+        List<FieldError> recusas = [.. lidos.SelectMany((item, i) => item.Recusas.Select(erro => new FieldError($"[{i}]", erro)))];
+        List<(string? Formato, int? TamanhoMaximoBytesMax)> entradas = [.. lidos.Select(item => (item.Formato, item.TamanhoMaximoBytesMax))];
+        if (recusas.Count == 0)
         {
-            Result<(string Formato, int? TamanhoMaximoBytesMax)> entrada = ResolverItem(item);
-            if (entrada.IsFailure)
-            {
-                return Result<FormatosPermitidos>.Failure(entrada.Error!);
-            }
-
-            entradas.Add(entrada.Value);
+            return FormatosPermitidos.Criar(false, [.. entradas.Select(item => (item.Formato!, item.TamanhoMaximoBytesMax))]);
         }
 
-        return FormatosPermitidos.Criar(qualquer: false, entradas);
+        recusas.AddRange(FormatosPermitidos.RecusasDosItens(entradas));
+        return Result<FormatosPermitidos>.ValidationFailure(recusas);
     }
 
-    private static Result<(string Formato, int? TamanhoMaximoBytesMax)> ResolverItem(JsonElement item) => item.ValueKind switch
+    private static FormatoLido ResolverItem(JsonElement item) => item.ValueKind switch
     {
-        JsonValueKind.String => Result<(string Formato, int? TamanhoMaximoBytesMax)>.Success((item.GetString() ?? string.Empty, null)),
+        JsonValueKind.String => new(item.GetString() ?? string.Empty, null, []),
         JsonValueKind.Object => ResolverObjeto(item),
-        _ => Falha("Cada item da lista de formatos permitidos deve ser um texto ou um objeto {formato, tamanhoMaximoBytesMax}."),
+        _ => new(null, null, [new DomainError(FormaInvalida, "Cada item da lista de formatos permitidos deve ser um texto ou um objeto {formato, tamanhoMaximoBytesMax}.")]),
     };
 
-    private static Result<(string Formato, int? TamanhoMaximoBytesMax)> ResolverObjeto(JsonElement item)
+    private static FormatoLido ResolverObjeto(JsonElement item)
     {
-        if (FormatoDoObjeto(item) is not { } formato)
+        string? formato = FormatoDoObjeto(item);
+        Result<int?> tamanho = ResolverTamanhoMaximoBytesMax(item);
+        List<DomainError> recusas = [];
+        if (formato is null)
         {
-            return Falha("Cada item da lista de formatos permitidos deve declarar 'formato'.");
+            recusas.Add(new DomainError(FormaInvalida, "Cada item da lista de formatos permitidos deve declarar 'formato'."));
         }
 
-        Result<int?> tamanho = ResolverTamanhoMaximoBytesMax(item);
-        return tamanho.IsFailure
-            ? Result<(string Formato, int? TamanhoMaximoBytesMax)>.Failure(tamanho.Error!)
-            : Result<(string Formato, int? TamanhoMaximoBytesMax)>.Success((formato, tamanho.Value));
+        recusas.AddRange(tamanho.Errors.Select(static erro => erro.Error));
+        return new(formato, tamanho.Value, recusas);
     }
+
+    private sealed record FormatoLido(string? Formato, int? TamanhoMaximoBytesMax, IReadOnlyList<DomainError> Recusas);
 
     private static string? FormatoDoObjeto(JsonElement item) =>
         item.TryGetProperty("formato", out JsonElement formato) && formato.ValueKind == JsonValueKind.String
@@ -97,9 +97,6 @@ internal static class EscritaDosFormatosPermitidos
             ? Result<int?>.Success(tamanho)
             : Result<int?>.Failure(new DomainError(FormaInvalida, "'tamanhoMaximoBytesMax', quando presente, deve ser um número inteiro."));
     }
-
-    private static Result<(string Formato, int? TamanhoMaximoBytesMax)> Falha(string mensagem) =>
-        Result<(string Formato, int? TamanhoMaximoBytesMax)>.Failure(new DomainError(FormaInvalida, mensagem));
 
     private static DomainError RecusaDaForma() =>
         new(FormaInvalida, "FormatosPermitidos deve ser o token QUALQUER ou um array de formatos.");

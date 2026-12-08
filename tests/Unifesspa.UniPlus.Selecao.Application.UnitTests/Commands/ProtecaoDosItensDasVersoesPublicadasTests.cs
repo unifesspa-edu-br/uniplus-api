@@ -72,10 +72,11 @@ public sealed class ProtecaoDosItensDasVersoesPublicadasTests
 
         (Result resposta, IEnumerable<object> eventos) = await cenario.RetificarAsync();
 
-        FieldError causa = resposta.Errors.Should().ContainSingle().Subject;
-        causa.Error.Code.Should().Be(CodigoDaRecusaDoEixoAlterado);
-        causa.Error.Message.Should().Contain(Dado).And.Contain("hipótese legal");
-        causa.Field.Should().Be($"/formularios/0/itens/{FormularioDeTeste.IndiceDoItemDaInscricao(cenario.Processo, Dado)}");
+        string caminho = $"/formularios/0/itens/{FormularioDeTeste.IndiceDoItemDaInscricao(cenario.Processo, Dado)}";
+        resposta.Errors.Select(static causa => (causa.Field, causa.Error.Code)).Should().Equal(
+            (caminho, CodigoDaRecusaDoEixoAlterado), (caminho, CodigoDaRecusaDoEixoAlterado));
+        resposta.Errors[0].Error.Message.Should().Contain(Dado).And.Contain("hipótese legal");
+        resposta.Errors[1].Error.Message.Should().Contain(Dado).And.Contain("finalidade");
         eventos.Should().BeEmpty();
         cenario.Processo.DomainEvents.Should().BeEmpty();
         await cenario.Servicos.NadaFoiGravadoAsync();

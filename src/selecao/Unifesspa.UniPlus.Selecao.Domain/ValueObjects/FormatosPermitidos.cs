@@ -31,15 +31,17 @@ public sealed record FormatoPermitidoEntry
             return Result<FormatoPermitidoEntry>.Failure(new DomainError("FormatosPermitidos.FormatoInvalido", "Formato não reconhecido."));
         }
 
-        if (tamanhoMaximoBytesMax is <= 0)
-        {
-            return Result<FormatoPermitidoEntry>.Failure(new DomainError(
-                "FormatosPermitidos.TamanhoMaximoBytesMaxInvalido",
-                "O tamanho máximo em bytes por formato, quando presente, deve ser maior que zero."));
-        }
-
-        return Result<FormatoPermitidoEntry>.Success(new FormatoPermitidoEntry(formato, tamanhoMaximoBytesMax));
+        return RecusaDoTamanho(tamanhoMaximoBytesMax) is { } recusa
+            ? Result<FormatoPermitidoEntry>.Failure(recusa)
+            : Result<FormatoPermitidoEntry>.Success(new FormatoPermitidoEntry(formato, tamanhoMaximoBytesMax));
     }
+
+    internal static FormatoPermitidoEntry Montar(FormatoPermitido formato, int? tamanho) => new(formato, tamanho);
+
+    internal static DomainError? RecusaDoTamanho(int? tamanho) => tamanho is <= 0
+        ? new DomainError("FormatosPermitidos.TamanhoMaximoBytesMaxInvalido",
+            "O tamanho máximo em bytes por formato, quando presente, deve ser maior que zero.")
+        : null;
 }
 
 /// <summary>
@@ -75,51 +77,74 @@ public sealed record FormatosPermitidos
     public static Result<FormatosPermitidos> Criar(
         bool qualquer, IReadOnlyList<(string Formato, int? TamanhoMaximoBytesMax)>? entradas)
     {
-        if (qualquer)
+        if (qualquer && entradas is not { Count: > 0 })
         {
-            return entradas is { Count: > 0 }
-                ? Result<FormatosPermitidos>.Failure(new DomainError(
-                    "FormatosPermitidos.QualquerComFormatosEspecificos",
-                    "QUALQUER não pode conviver com uma lista de formatos específicos — são mutuamente exclusivos."))
-                : Result<FormatosPermitidos>.Success(new FormatosPermitidos(true, null));
+            return Result<FormatosPermitidos>.Success(new FormatosPermitidos(true, null));
         }
 
-        return entradas is null || entradas.Count == 0
-            ? Result<FormatosPermitidos>.Failure(new DomainError(
+        if (entradas is null || entradas.Count == 0)
+        {
+            return Result<FormatosPermitidos>.Failure(new DomainError(
                 "FormatosPermitidos.Obrigatorio",
-                "FormatosPermitidos é obrigatório: declare QUALQUER ou uma lista com ao menos um formato."))
-            : CriarLista(entradas);
+                "FormatosPermitidos é obrigatório: declare QUALQUER ou uma lista com ao menos um formato."));
+        }
+
+        List<FieldError> recusas = RecusasDaLista(qualquer, entradas);
+        return recusas.Count > 0 ? Result<FormatosPermitidos>.ValidationFailure(recusas) : CriarLista(entradas);
+    }
+
+    private static List<FieldError> RecusasDaLista(bool qualquer, IReadOnlyList<(string Formato, int? TamanhoMaximoBytesMax)> entradas)
+    {
+        List<FieldError> recusas = [];
+        if (qualquer)
+        {
+            recusas.Add(new FieldError(null, new DomainError("FormatosPermitidos.QualquerComFormatosEspecificos",
+                "QUALQUER não pode conviver com uma lista de formatos específicos — são mutuamente exclusivos.")));
+        }
+
+        recusas.AddRange(RecusasDosItens([.. entradas.Select(static entrada => ((string?)(entrada.Formato ?? string.Empty), entrada.TamanhoMaximoBytesMax))]));
+        return recusas;
+    }
+
+    public static IReadOnlyList<FieldError> RecusasDosItens(IReadOnlyList<(string? Formato, int? TamanhoMaximoBytesMax)> entradas)
+    {
+        ArgumentNullException.ThrowIfNull(entradas);
+        HashSet<FormatoPermitido> vistos = [];
+        return [.. entradas.SelectMany((entrada, i) => RecusasDoItem(entrada, i, vistos))];
+    }
+
+    private static IEnumerable<FieldError> RecusasDoItem((string? Formato, int? TamanhoMaximoBytesMax) entrada, int indice, HashSet<FormatoPermitido> vistos)
+    {
+        if (entrada.Formato is not null && RecusaDoFormato(entrada.Formato, vistos) is { } formato)
+        {
+            yield return new FieldError($"[{indice}]", formato);
+        }
+
+        if (FormatoPermitidoEntry.RecusaDoTamanho(entrada.TamanhoMaximoBytesMax) is { } tamanho)
+        {
+            yield return new FieldError($"[{indice}]", tamanho);
+        }
+    }
+
+    private static DomainError? RecusaDoFormato(string codigo, HashSet<FormatoPermitido> vistos)
+    {
+        if (!CatalogoDe<FormatoPermitido>.TentarObter(codigo, out FormatoPermitido formato))
+        {
+            return new DomainError("FormatosPermitidos.FormatoInvalido", "Formato não reconhecido.");
+        }
+
+        return vistos.Add(formato) ? null : new DomainError("FormatosPermitidos.FormatoDuplicado", "O formato aparece mais de uma vez na lista.");
     }
 
     private static Result<FormatosPermitidos> CriarLista(IReadOnlyList<(string Formato, int? TamanhoMaximoBytesMax)> entradas)
     {
         List<FormatoPermitidoEntry> lista = [];
-        HashSet<FormatoPermitido> vistos = [];
         foreach ((string codigo, int? tamanho) in entradas)
         {
-            Result<FormatoPermitidoEntry> resultado = CriarEntrada(codigo, tamanho, vistos);
-            if (resultado.IsFailure)
-            {
-                return Result<FormatosPermitidos>.Failure(resultado.Error!);
-            }
-
-            lista.Add(resultado.Value!);
+            CatalogoDe<FormatoPermitido>.TentarObter(codigo, out FormatoPermitido formato);
+            lista.Add(FormatoPermitidoEntry.Montar(formato, tamanho));
         }
 
         return Result<FormatosPermitidos>.Success(new FormatosPermitidos(false, lista));
-    }
-
-    private static Result<FormatoPermitidoEntry> CriarEntrada(string codigo, int? tamanho, HashSet<FormatoPermitido> vistos)
-    {
-        if (!CatalogoDe<FormatoPermitido>.TentarObter(codigo, out FormatoPermitido formato))
-        {
-            return Result<FormatoPermitidoEntry>.Failure(new DomainError(
-                "FormatosPermitidos.FormatoInvalido", "Formato não reconhecido."));
-        }
-
-        return vistos.Add(formato)
-            ? FormatoPermitidoEntry.Criar(formato, tamanho)
-            : Result<FormatoPermitidoEntry>.Failure(new DomainError(
-                "FormatosPermitidos.FormatoDuplicado", "O formato aparece mais de uma vez na lista."));
     }
 }

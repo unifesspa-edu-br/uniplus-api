@@ -25,13 +25,14 @@ public sealed record EixosDoItemCongelado(
         return new(item.TipoDeCampo.Codigo(), item.OrigemValores.Codigo(), item.Formato, item.ClassificacaoProtecao, item.HipoteseLegal, item.FinalidadeTratamento);
     }
 
-    /// <summary>A primeira diferença entre o publicado e o item que a retificação congelaria, na ordem dos seis eixos.</summary>
-    public TrocaDeEixo? PrimeiraTroca(string dado, EixosDoItemCongelado novo)
+    /// <summary>As diferenças na ordem dos eixos e, em cada eixo, das versões publicadas.</summary>
+    public static IReadOnlyList<TrocaDeEixo> Trocas(string dado, IEnumerable<EixosDoItemCongelado> publicados, EixosDoItemCongelado novo)
     {
         ArgumentException.ThrowIfNullOrEmpty(dado);
+        ArgumentNullException.ThrowIfNull(publicados);
         ArgumentNullException.ThrowIfNull(novo);
 
-        return TrocaDeEixo.Primeira(dado, Eixos(), novo.Eixos());
+        return TrocaDeEixo.Todas(dado, publicados.Select(static publicado => publicado.Eixos()), novo.Eixos());
     }
 
     internal IEnumerable<(string Eixo, string? Valor)> Eixos() =>
@@ -85,9 +86,11 @@ public sealed record TrocaDeEixo(string Dado, string Eixo, string? Publicado, bo
         $"O resumo de grupo '{Dado}' já foi usado por versão publicada do edital e a operação dele mudou em relação ao valor publicado '{Publicado ?? "(vazio)"}'. "
         + "O resumo de grupo já usado mantém a definição da versão publicada: a retificação não a troca, e a mudança vale para processo novo.";
 
-    internal static TrocaDeEixo? Primeira(string dado, IEnumerable<(string Eixo, string? Valor)> publicado, IEnumerable<(string Eixo, string? Valor)> novo) =>
-        publicado.Zip(novo)
-            .Where(static par => !string.Equals(par.First.Valor, par.Second.Valor, StringComparison.Ordinal))
-            .Select(par => new TrocaDeEixo(dado, par.First.Eixo, par.First.Valor))
-            .FirstOrDefault();
+    internal static IReadOnlyList<TrocaDeEixo> Todas(
+        string dado, IEnumerable<IEnumerable<(string Eixo, string? Valor)>> publicados, IEnumerable<(string Eixo, string? Valor)> novo) =>
+        [.. publicados.SelectMany(publicado => publicado.Zip(novo).Select((par, indice) => (par, indice)))
+            .Where(static item => !string.Equals(item.par.First.Valor, item.par.Second.Valor, StringComparison.Ordinal))
+            .OrderBy(static item => item.indice)
+            .Select(item => new TrocaDeEixo(dado, item.par.First.Eixo, item.par.First.Valor))
+            .Distinct()];
 }
