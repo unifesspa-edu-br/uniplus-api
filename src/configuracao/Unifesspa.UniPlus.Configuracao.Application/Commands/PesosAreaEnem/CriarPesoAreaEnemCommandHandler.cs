@@ -41,7 +41,7 @@ public static class CriarPesoAreaEnemCommandHandler
         }
 
         return await RecusasDoCadastro.RepetidosAsync(campos,
-            new ValorUnico(new("resolucao", UniqueConstraintViolation.ParJaExisteErro()), resolucao, null,
+            new ValorUnico(UniqueConstraintViolation.ParRepetido(), resolucao, null,
                 valor => repository.ParExisteEntreVivosAsync(valor, grupo.Value!.Codigo, null, cancellationToken))).ConfigureAwait(false);
     }
 

@@ -24,9 +24,8 @@ public static class CriarReferenciaReservaDemograficaCommandHandler
         Result<ReferenciaReservaDemografica> referenciaResult = ReferenciaReservaDemografica.Criar(
             command.CensoReferencia, command.PpiPercentual, command.QuilombolaPercentual, command.PcdPercentual, command.BaseLegal);
 
-        Result censo = referenciaResult.Errors.Any(e => e.Field == "censoReferencia")
-            ? Result.Success()
-            : await CensoUnicoDaReferencia.ConferirAsync(command.CensoReferencia!.Trim(), null, repository, cancellationToken).ConfigureAwait(false);
+        Result censo = await CensoUnicoDaReferencia.ConferirAsync(
+            command.CensoReferencia?.Trim(), null, repository, cancellationToken, referenciaResult.Errors).ConfigureAwait(false);
         FieldError[] recusas = [.. referenciaResult.Errors, .. censo.Errors];
         return recusas.Length > 0
             ? Result<Guid>.ValidationFailure(recusas)

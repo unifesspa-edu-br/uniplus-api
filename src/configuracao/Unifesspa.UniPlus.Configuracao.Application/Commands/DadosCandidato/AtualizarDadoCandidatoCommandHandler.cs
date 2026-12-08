@@ -19,7 +19,7 @@ public static class AtualizarDadoCandidatoCommandHandler
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        var componente = CodigoInformado<ComponenteDeExibicao>.Ler(command.ComponenteExibicao);
+        CodigoInformado<ComponenteDeExibicao> componente = CodigoInformado<ComponenteDeExibicao>.Ler(command.ComponenteExibicao);
         return MutacaoDoDado.AplicarAsync(
             command.Id, DadoCandidato.RecusasDoDescritivo(command.Nome, command.Descricao, componente), dado => dado.AlterarDescritivo(command.Nome, command.Descricao, componente), repository, unitOfWork, cancellationToken);
     }
