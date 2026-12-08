@@ -5,10 +5,7 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
-using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
-using Unifesspa.UniPlus.Regras.Errors;
-using Unifesspa.UniPlus.Regras.ValueObjects;
 
 [Collection(ConfiguracaoEndpointCollection.Name)]
 public sealed class DefinirRegrasPadraoSequenciaCompletaTests(ConfiguracaoEndpointFixture fixture)
@@ -19,7 +16,7 @@ public sealed class DefinirRegrasPadraoSequenciaCompletaTests(ConfiguracaoEndpoi
     {
         using HttpClient client = Fixture.Factory.CreateClient();
         HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Put, $"{Base}/{IdDeCorRaca}/regras-padrao", CorpoCompleto());
-        await ConferirAsync(resposta, [.. RecusasDoCorpo(), (null, DadoCandidatoErrorCodes.DefinicaoDoDadoDeSistemaTravada)]);
+        await ConferirAsync(resposta, [.. RecusasDoCorpo(), (null, "uniplus.configuracao.dado_candidato.definicao_do_dado_de_sistema_travada")]);
     }
 
     [Fact]
@@ -28,8 +25,8 @@ public sealed class DefinirRegrasPadraoSequenciaCompletaTests(ConfiguracaoEndpoi
         using HttpClient client = Fixture.Factory.CreateClient();
         Guid id = await CadastrarAsync(client, DadoBooleano(CodigoUnico()));
         HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Put, $"{Base}/{id}/regras-padrao", CorpoComValorInvalido());
-        await ConferirAsync(resposta, [("regras[0].quando[0][0].valor", PredicadoDnfErrorCodes.ValorForaDoDominio),
-            (null, DadoCandidatoErrorCodes.RegrasPadraoSoEmDerivadoPorRegra)]);
+        await ConferirAsync(resposta, [("regras[0].quando[0][0].valor", "uniplus.predicado_dnf.valor_fora_do_dominio"),
+            (null, "uniplus.configuracao.dado_candidato.regras_padrao_so_em_derivado_por_regra")]);
     }
 
     [Fact]
@@ -38,7 +35,7 @@ public sealed class DefinirRegrasPadraoSequenciaCompletaTests(ConfiguracaoEndpoi
         using HttpClient client = Fixture.Factory.CreateClient();
         Guid id = await CadastrarAsync(client, DerivadoCategorico(), "/derivados");
         HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Put, $"{Base}/{id}/regras-padrao", CorpoCompleto());
-        await ConferirAsync(resposta, RecusasDoCorpo());
+        await ConferirAsync(resposta, RecusasDoDerivado());
     }
 
     [Fact]
@@ -46,7 +43,7 @@ public sealed class DefinirRegrasPadraoSequenciaCompletaTests(ConfiguracaoEndpoi
     {
         using HttpClient client = Fixture.Factory.CreateClient();
         HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Put, $"{Base}/{Guid.NewGuid()}/regras-padrao", CorpoCompleto());
-        await ConferirAsync(resposta, [.. RecusasDoCorpo(), (null, DadoCandidatoErrorCodes.NaoEncontrado)]);
+        await ConferirAsync(resposta, [.. RecusasDoCorpo(), (null, "uniplus.configuracao.dado_candidato.nao_encontrado")]);
     }
 
     [Fact]
@@ -54,8 +51,8 @@ public sealed class DefinirRegrasPadraoSequenciaCompletaTests(ConfiguracaoEndpoi
     {
         using HttpClient client = Fixture.Factory.CreateClient();
         HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Put, $"{Base}/{Guid.NewGuid()}/regras-padrao", CorpoComValorInvalido());
-        await ConferirAsync(resposta, [("regras[0].quando[0][0].valor", PredicadoDnfErrorCodes.ValorForaDoDominio),
-            (null, DadoCandidatoErrorCodes.NaoEncontrado)]);
+        await ConferirAsync(resposta, [("regras[0].quando[0][0].valor", "uniplus.predicado_dnf.valor_fora_do_dominio"),
+            (null, "uniplus.configuracao.dado_candidato.nao_encontrado")]);
     }
 
     [Fact]
@@ -65,7 +62,7 @@ public sealed class DefinirRegrasPadraoSequenciaCompletaTests(ConfiguracaoEndpoi
         HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Put, $"{Base}/{Guid.NewGuid()}/regras-padrao", new { regras = Array.Empty<object>() });
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
         using JsonDocument documento = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
-        documento.RootElement.GetProperty("code").GetString().Should().Be(DadoCandidatoErrorCodes.NaoEncontrado);
+        documento.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.dado_candidato.nao_encontrado");
         documento.RootElement.TryGetProperty("errors", out _).Should().BeFalse();
     }
 
@@ -89,10 +86,18 @@ public sealed class DefinirRegrasPadraoSequenciaCompletaTests(ConfiguracaoEndpoi
     };
 
     private static (string?, string)[] RecusasDoCorpo() =>
-        [("regras[0].quando[0][0].operador", "CondicaoDnf.OperadorInvalido"),
-         ("regras[1]", RegraDerivacaoErrorCodes.ContribuiObrigatorio),
-         ("regras[0]", DadoCandidatoErrorCodes.RegraCitaDadoNaoCitavel),
-         ("regras[0].quando[0][2].valor", PredicadoDnfErrorCodes.ValorForaDoDominio)];
+        [("regras[0].quando[0][0].operador", "uniplus.condicao_dnf.operador_invalido"),
+         ("regras[1]", "uniplus.regra_derivacao.contribui_obrigatorio"),
+         ("regras[0]", "uniplus.configuracao.dado_candidato.regra_cita_dado_nao_citavel"),
+         ("regras[0].quando[0][2].valor", "uniplus.predicado_dnf.valor_fora_do_dominio")];
+
+    private static (string?, string)[] RecusasDoDerivado() =>
+        [("regras[0].quando[0][0].operador", "uniplus.condicao_dnf.operador_invalido"),
+         ("regras[1]", "uniplus.regra_derivacao.contribui_obrigatorio"),
+         ("regras[0]", "uniplus.configuracao.dado_candidato.regra_cita_dado_nao_citavel"),
+         ("regras[0]", "uniplus.configuracao.dado_candidato.classificacao_abaixo_da_dependencia"),
+         ("regras[0].quando[0][2].valor", "uniplus.predicado_dnf.valor_fora_do_dominio"),
+         ("regras[0]", "uniplus.regras_derivacao_dado.contribui_fora_do_dominio")];
 
     private static async Task ConferirAsync(HttpResponseMessage resposta, (string?, string)[] esperadas)
     {

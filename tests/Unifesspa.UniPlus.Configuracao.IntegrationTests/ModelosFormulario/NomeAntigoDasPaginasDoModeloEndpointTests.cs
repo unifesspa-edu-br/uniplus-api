@@ -15,7 +15,7 @@ using static Unifesspa.UniPlus.Configuracao.IntegrationTests.ModelosFormulario.M
 public sealed class NomeAntigoDasPaginasDoModeloEndpointTests(ConfiguracaoEndpointFixture fixture)
 {
     [Fact]
-    public async Task Criar_ComEtapasNoConteudo_RecusaBlocoExigidoEmPaginas()
+    public async Task Criar_ComEtapasNoConteudo_RecusaListaDePaginasObrigatoria()
     {
         using HttpClient cliente = fixture.Factory.CreateClient();
         JsonObject pedido = JsonSerializer.SerializeToNode(Habilitacao(CodigoUnico()))!.AsObject();
@@ -27,6 +27,6 @@ public sealed class NomeAntigoDasPaginasDoModeloEndpointTests(ConfiguracaoEndpoi
         using JsonDocument problema = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
         problema.RootElement.GetProperty("errors").EnumerateArray()
             .Select(static erro => (erro.GetProperty("field").GetString(), erro.GetProperty("code").GetString()))
-            .Should().Contain(("conteudo.paginas", "uniplus.estrutura_formulario.bloco_exigido_ausente"));
+            .Should().Equal(("conteudo.paginas", "uniplus.validacao.obrigatorio"));
     }
 }
