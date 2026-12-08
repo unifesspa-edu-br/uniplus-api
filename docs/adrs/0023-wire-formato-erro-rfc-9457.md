@@ -45,6 +45,8 @@ Toda resposta 4xx ou 5xx é emitida com `Content-Type: application/problem+json`
 - **`detail`** — frase em pt-BR explicando a instância específica do erro. **Não pode** ecoar valores rejeitados, refletir nomes de classes/exceptions internas nem expor caminhos de arquivo. Quando não há informação adicional além do `title`, omitir o campo.
 - **`instance`** — identificador opaco gerado por request, nunca CPF, número de inscrição ou identificador externo (princípio LGPD da umbrella + [ADR-0019](0019-proibir-pii-em-path-segments-de-url.md)). A escolha do esquema de geração (ULID, GUID v7, snowflake) cabe à camada de implementação.
 
+> **Emenda (2026-12-08) — o pedido cancelado pelo cliente sai sem corpo se a resposta não começou.** A [ADR-0189](0189-cancelamento-pelo-cliente-so-com-prova-na-duvida-e-erro.md) decide quando um pedido abortado é cancelamento pelo cliente. Nesse caso, se a resposta ainda não começou, ela sai sem corpo e com status 499; se já começou, permanecem o status e o corpo enviados. Todo outro 4xx ou 5xx continua com corpo `application/problem+json`.
+
 ### Extensions adotadas
 
 Extensions obrigatórias em toda resposta de erro:
