@@ -25,7 +25,10 @@ public static class ValidadorRegrasPadrao
 {
     private delegate void Recusa(string campo, string codigo, string mensagem, string? origem = null);
 
-    public static Result Validar(DadoCandidato derivado, IReadOnlyList<RegraDerivacao> regras, CatalogoDeDados catalogo)
+    private sealed record ContextoDoCatalogo(Dictionary<string, DadoCandidato> Dados,
+        Dictionary<string, DescritorDadoCandidato> Vocabulario, Dictionary<string, DominioDeValores> Dominios);
+
+    public static Result Validar(DadoCandidato derivado, IReadOnlyList<RegraPadraoLida> regras, CatalogoDeDados catalogo)
     {
         ArgumentNullException.ThrowIfNull(derivado);
         ArgumentNullException.ThrowIfNull(regras);
@@ -34,55 +37,79 @@ public static class ValidadorRegrasPadrao
         return Conferir(derivado, regras, catalogo);
     }
 
-    private static Result Conferir(DadoCandidato derivado, IReadOnlyList<RegraDerivacao> regras, CatalogoDeDados catalogo)
+    private static Result Conferir(DadoCandidato derivado, IReadOnlyList<RegraPadraoLida> regras, CatalogoDeDados catalogo)
     {
         Dictionary<string, DadoCandidato> dados = catalogo.Dados.ToDictionary(static f => f.Codigo, StringComparer.Ordinal);
-        Dictionary<string, DescritorDadoCandidato> vocabulario = VocabularioDoCatalogo.Descritores(dados.Values);
-        Dictionary<string, DominioDeValores> dominios = VocabularioDoCatalogo.DominiosDinamicos(dados.Values);
         List<FieldError> erros = [];
         void Recusar(string campo, string codigo, string mensagem, string? origem = null) =>
             erros.Add(new(campo, new DomainError(codigo, mensagem), origem ?? campo));
 
-        ConferirPredicados(derivado, regras, catalogo, dados, vocabulario, dominios, erros);
-
+        ConferirPredicados(derivado, derivado.Codigo, regras, catalogo, erros);
         ConferirVinculosNovos(derivado, regras, dados, Recusar);
         ConferirEstrutura(derivado, regras, Recusar);
         ConferirCiclo(derivado, regras, dados.Values, Recusar);
         return erros.Count > 0 ? Result.ValidationFailure(erros) : Result.Success();
     }
 
-    private static void ConferirPredicados(DadoCandidato derivado, IReadOnlyList<RegraDerivacao> regras,
-        CatalogoDeDados catalogo, Dictionary<string, DadoCandidato> dados, Dictionary<string, DescritorDadoCandidato> vocabulario,
-        Dictionary<string, DominioDeValores> dominios, List<FieldError> erros)
+    public static IReadOnlyList<FieldError> ConferirCitacoesDoPedido(
+        string? codigoDoDerivado, IReadOnlyList<RegraPadraoLida> regras, CatalogoDeDados catalogo)
     {
-        void Recusar(string campo, string codigo, string mensagem, string? origem = null) =>
-            erros.Add(new(campo, new DomainError(codigo, mensagem), origem ?? campo));
+        ArgumentNullException.ThrowIfNull(regras);
+        ArgumentNullException.ThrowIfNull(catalogo);
+        List<FieldError> erros = [];
+        ConferirPredicados(null, codigoDoDerivado, regras, catalogo, erros);
+        return erros;
+    }
+
+    private static void ConferirPredicados(DadoCandidato? derivado, string? codigoDoDerivado,
+        IReadOnlyList<RegraPadraoLida> regras, CatalogoDeDados catalogo, List<FieldError> erros)
+    {
+        Dictionary<string, DadoCandidato> dados = catalogo.Dados.ToDictionary(static f => f.Codigo, StringComparer.Ordinal);
+        ContextoDoCatalogo contexto = new(dados, VocabularioDoCatalogo.Descritores(dados.Values),
+            VocabularioDoCatalogo.DominiosDinamicos(dados.Values));
         for (int i = 0; i < regras.Count; i++)
         {
-            string campo = $"regras[{i}]";
-            HashSet<string> naoCitaveis = ConferirDependencias(derivado, regras[i], catalogo, dados, vocabulario, campo, Recusar);
-            PredicadoDnf quando = regras[i].Quando;
-            erros.AddRange(PredicadoDnfValidador.ConferirCondicoes(quando, vocabulario, dominiosDinamicos: dominios)
-                .Where(recusa => !naoCitaveis.Contains(quando.NasPosicoes.First(posicao => posicao.Clausula == recusa.Clausula && posicao.Posicao == recusa.Condicao).Condicao.Dado))
-                .Select(recusa => recusa.NoPredicado.NoCaminhoDe($"{campo}.quando") with
-                { Origem = $"{campo}.{recusa.NaCondicao.Origem}" }));
+            if (regras[i].Quando is not null)
+            {
+                ConferirRegra(derivado, codigoDoDerivado, regras[i], catalogo, contexto, $"regras[{i}]", erros);
+            }
         }
     }
 
+    private static void ConferirRegra(DadoCandidato? derivado, string? codigoDoDerivado, RegraPadraoLida regra,
+        CatalogoDeDados catalogo, ContextoDoCatalogo contexto, string campo, List<FieldError> erros)
+    {
+        void Recusar(string caminho, string codigo, string mensagem, string? origem = null) =>
+            erros.Add(new(caminho, new DomainError(codigo, mensagem), origem ?? caminho));
+        PredicadoDnf quando = regra.Quando!;
+        HashSet<string> naoCitaveis = ConferirDependencias(derivado, codigoDoDerivado, quando, catalogo, contexto, campo, Recusar);
+        erros.AddRange(RecusasDasCondicoes(quando, contexto.Vocabulario, contexto.Dominios, naoCitaveis, campo));
+    }
+
+    private static IEnumerable<FieldError> RecusasDasCondicoes(PredicadoDnf quando,
+        Dictionary<string, DescritorDadoCandidato> vocabulario, Dictionary<string, DominioDeValores> dominios,
+        HashSet<string> naoCitaveis, string campo)
+    {
+        Dictionary<(int, int), string> dadosPorPosicao = quando.NasPosicoes.ToDictionary(p => (p.Clausula, p.Posicao), p => p.Condicao.Dado);
+        return PredicadoDnfValidador.ConferirCondicoes(quando, vocabulario, dominiosDinamicos: dominios)
+            .Where(recusa => !naoCitaveis.Contains(dadosPorPosicao[(recusa.Clausula, recusa.Condicao)]))
+            .Select(recusa => recusa.NoPredicado.NoCaminhoDe($"{campo}.quando") with
+            { Origem = $"{campo}.{recusa.NaCondicao.Origem}" });
+    }
+
     private static HashSet<string> ConferirDependencias(
-        DadoCandidato derivado, RegraDerivacao regra, CatalogoDeDados catalogo,
-        Dictionary<string, DadoCandidato> dados, Dictionary<string, DescritorDadoCandidato> vocabulario,
-        string campo, Recusa recusar)
+        DadoCandidato? derivado, string? codigoDoDerivado, PredicadoDnf quando, CatalogoDeDados catalogo,
+        ContextoDoCatalogo contexto, string campo, Recusa recusar)
     {
         HashSet<string> naoCitaveis = new(StringComparer.Ordinal);
-        foreach (string citado in regra.DadosCitados)
+        IEnumerable<string> citados = quando.DadosCitados.Where(c => c != codigoDoDerivado && contexto.Dados.ContainsKey(c));
+        foreach (string citado in citados)
         {
-            if (dados.TryGetValue(citado, out DadoCandidato? dependencia)
-                && !string.Equals(citado, derivado.Codigo, StringComparison.Ordinal))
+            bool naoCitavel = !contexto.Vocabulario.ContainsKey(citado);
+            ConferirDependencia(derivado, contexto.Dados[citado], catalogo.Precedencias, campo, naoCitavel, recusar);
+            if (naoCitavel)
             {
-                bool naoCitavel = !vocabulario.ContainsKey(citado);
-                ConferirDependencia(derivado, dependencia, catalogo.Precedencias, campo, naoCitavel, recusar);
-                if (naoCitavel) naoCitaveis.Add(citado);
+                naoCitaveis.Add(citado);
             }
         }
 
@@ -90,20 +117,28 @@ public static class ValidadorRegrasPadrao
     }
 
     private static void ConferirDependencia(
-        DadoCandidato derivado, DadoCandidato dependencia, IReadOnlyCollection<PrecedenciaFase> precedencias,
+        DadoCandidato? derivado, DadoCandidato dependencia, IReadOnlyCollection<PrecedenciaFase> precedencias,
         string campo, bool naoCitavel, Recusa recusar)
     {
-        string citado = dependencia.Codigo;
         if (naoCitavel)
         {
             recusar(campo, DadoCandidatoErrorCodes.RegraCitaDadoNaoCitavel,
-                "O dado não pode ser citado em regra: texto, data, endereço, dado de membro de grupo e categórico sem valores não entram em predicado.", $"{campo}.{citado}");
+                "O dado não pode ser citado em regra: texto, data, endereço, dado de membro de grupo e categórico sem valores não entram em predicado.", $"{campo}.{dependencia.Codigo}");
         }
 
+        if (derivado is not null)
+        {
+            ConferirProtecaoEFase(derivado, dependencia, precedencias, campo, recusar);
+        }
+    }
+
+    private static void ConferirProtecaoEFase(DadoCandidato derivado, DadoCandidato dependencia,
+        IReadOnlyCollection<PrecedenciaFase> precedencias, string campo, Recusa recusar)
+    {
         if (derivado.ClassificacaoProtecao < dependencia.ClassificacaoProtecao)
         {
             recusar(campo, DadoCandidatoErrorCodes.ClassificacaoAbaixoDaDependencia,
-                "O derivado revela o que se sabe do dado citado e não pode ter proteção de dados mais fraca que a dele.", $"{campo}.{citado}");
+                "O derivado revela o que se sabe do dado citado e não pode ter proteção de dados mais fraca que a dele.", $"{campo}.{dependencia.Codigo}");
         }
 
         ConferirPrecedencia(derivado, dependencia, precedencias, campo, recusar);
@@ -124,19 +159,14 @@ public static class ValidadorRegrasPadrao
     /// Desativar recusa só vínculo novo: a regra que já citava o dado ou o valor desativado, ou já
     /// contribuía o valor, continua aceita quando as regras são regravadas.
     /// </summary>
-    private static void ConferirVinculosNovos(
-        DadoCandidato derivado,
-        IReadOnlyList<RegraDerivacao> regras,
-        Dictionary<string, DadoCandidato> dados,
-        Recusa recusar)
+    private static void ConferirVinculosNovos(DadoCandidato derivado, IReadOnlyList<RegraPadraoLida> regras,
+        Dictionary<string, DadoCandidato> dados, Recusa recusar)
     {
-        VinculosDeDados existentes = Vinculos(derivado.Codigo, derivado.RegrasPadrao);
-
+        VinculosDeDados existentes = Vinculos(derivado.Codigo, RegraPadraoLida.DasGravadas(derivado.RegrasPadrao));
         for (int i = 0; i < regras.Count; i++)
         {
             string campo = $"regras[{i}]";
             VinculosDeDados propostos = Vinculos(derivado.Codigo, [regras[i]]);
-
             ConferirDadosDesativados(campo, existentes, propostos, dados, recusar);
             ConferirValoresDesativados(campo, existentes, propostos, dados, recusar);
         }
@@ -178,21 +208,27 @@ public static class ValidadorRegrasPadrao
     /// valores dele, e nenhuma cita o derivado.
     /// </summary>
     private static void ConferirEstrutura(
-        DadoCandidato derivado, IReadOnlyList<RegraDerivacao> regras, Recusa recusar)
+        DadoCandidato derivado, IReadOnlyList<RegraPadraoLida> regras, Recusa recusar)
     {
         string[] dominio = [.. derivado.ValoresDominioDeclarados.Select(static v => v.Codigo)];
         for (int i = 0; i < regras.Count; i++)
         {
-            string[] citados = [.. regras[i].DadosCitados.Distinct(StringComparer.Ordinal)];
-            Result<DerivacaoDoDado> estrutura = derivado.Dominio == TipoDoDado.SimOuNao
-                ? DerivacaoDoDado.CriarBooleana(derivado.Codigo, [regras[i]], citados)
-                : DerivacaoDoDado.Criar(derivado.Codigo, [regras[i]], citados, dominio);
-            if (estrutura.IsFailure)
+            string[] citados = [.. regras[i].Quando?.DadosCitados ?? []];
+            Result<DerivacaoDoDado>? estrutura = ConferirEstruturaDaRegra(derivado, regras[i].Montada, citados, dominio);
+            if (estrutura is { IsFailure: true })
             {
                 recusar($"regras[{i}]", estrutura.Error!.Code, estrutura.Error.Message);
             }
         }
     }
+
+    private static Result<DerivacaoDoDado>? ConferirEstruturaDaRegra(
+        DadoCandidato derivado, RegraDerivacao? montada, string[] citados, string[] dominio) =>
+        montada is null
+            ? DerivacaoDoDado.RecusaDeAutorreferencia(derivado.Codigo, citados)
+            : derivado.Dominio == TipoDoDado.SimOuNao
+                ? DerivacaoDoDado.CriarBooleana(derivado.Codigo, [montada], citados)
+                : DerivacaoDoDado.Criar(derivado.Codigo, [montada], citados, dominio);
 
     /// <summary>
     /// O grafo das regras padrão do catálogo, com as novas no lugar das do derivado, não pode ter
@@ -200,14 +236,14 @@ public static class ValidadorRegrasPadrao
     /// </summary>
     private static void ConferirCiclo(
         DadoCandidato derivado,
-        IReadOnlyList<RegraDerivacao> regras,
+        IReadOnlyList<RegraPadraoLida> regras,
         IEnumerable<DadoCandidato> dados,
         Recusa recusar)
     {
         Dictionary<string, IReadOnlyCollection<string>> citacoes = new(StringComparer.Ordinal);
         foreach (DadoCandidato dado in dados.Where(f => f.RegrasPadrao.Count > 0 && f.Codigo != derivado.Codigo))
         {
-            citacoes[dado.Codigo] = Citados(dado.RegrasPadrao);
+            citacoes[dado.Codigo] = Citados(RegraPadraoLida.DasGravadas(dado.RegrasPadrao));
         }
 
         // A autorreferência é recusada pela estrutura; aqui fica o ciclo entre derivados distintos.
@@ -220,16 +256,16 @@ public static class ValidadorRegrasPadrao
         }
     }
 
-    private static HashSet<string> Citados(IEnumerable<RegraDerivacao> regras) =>
-        new(regras.SelectMany(static r => r.DadosCitados), StringComparer.Ordinal);
+    private static HashSet<string> Citados(IEnumerable<RegraPadraoLida> regras) =>
+        new(regras.SelectMany(static r => r.Quando?.DadosCitados ?? []), StringComparer.Ordinal);
 
-    private static VinculosDeDados Vinculos(string derivado, IEnumerable<RegraDerivacao> regras)
+    private static VinculosDeDados Vinculos(string derivado, IEnumerable<RegraPadraoLida> regras)
     {
-        RegraDerivacao[] lista = [.. regras];
+        RegraPadraoLida[] lista = [.. regras];
         return VinculosDeDados.De(
             [],
-            lista.SelectMany(static r => r.Quando.Clausulas.SelectMany(static c => c.Condicoes)).Select(static c => (c.Dado, c.Valor)),
-            lista.Where(static r => r.Contribui is not null).Select(r => (derivado, r.Contribui!)));
+            lista.SelectMany(static r => r.Quando?.Clausulas.SelectMany(static c => c.Condicoes) ?? []).Select(static c => (c.Dado, c.Valor)),
+            lista.Where(static r => r.Montada?.Contribui is not null).Select(r => (derivado, r.Montada!.Contribui!)));
     }
 
     /// <summary>

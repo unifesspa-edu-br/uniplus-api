@@ -53,8 +53,8 @@ internal static class ConferenciaDasCitacoesDoDado
             && f.RegrasPadrao.Any(r => r.DadosCitados.Contains(codigo, StringComparer.Ordinal))))
         {
             string[] novas = Novas(
-                ValidadorRegrasPadrao.Validar(outro, outro.RegrasPadrao, depois).Errors,
-                ValidadorRegrasPadrao.Validar(outro, outro.RegrasPadrao, antes).Errors);
+                ValidadorRegrasPadrao.Validar(outro, RegraPadraoLida.DasGravadas(outro.RegrasPadrao), depois).Errors,
+                ValidadorRegrasPadrao.Validar(outro, RegraPadraoLida.DasGravadas(outro.RegrasPadrao), antes).Errors);
             Recusar(erros, "regrasPadrao", outro.Codigo, DadoCandidatoErrorCodes.AlteracaoQuebraRegraPadraoDeOutroDado,
                 $"As regras padrão de '{outro.Codigo}' deixariam de valer", novas);
         }

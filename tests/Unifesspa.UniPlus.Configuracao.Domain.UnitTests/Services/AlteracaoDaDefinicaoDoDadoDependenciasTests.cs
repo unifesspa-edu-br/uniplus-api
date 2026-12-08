@@ -179,10 +179,10 @@ public sealed class AlteracaoDaDefinicaoDoDadoDependenciasTests
         derivado.DefinirRegrasPadrao([Booleana(("DADO_A", true), ("DADO_B", true))], Catalogo(a, b, derivado)).IsSuccess.Should().BeTrue();
         CatalogoDeDados catalogo = Catalogo(a, b, derivado);
         a.AlterarDefinicao(DeDeclarado(TipoDoDado.SimOuNao, classificacao: ClassificacaoDeProtecao.Sensivel), catalogo).IsSuccess.Should().BeTrue();
-        List<FieldError> antes = [.. ValidadorRegrasPadrao.Validar(derivado, derivado.RegrasPadrao, catalogo).Errors];
+        List<FieldError> antes = [.. ValidadorRegrasPadrao.Validar(derivado, RegraPadraoLida.DasGravadas(derivado.RegrasPadrao), catalogo).Errors];
 
         b.AlterarDefinicao(DeDeclarado(TipoDoDado.SimOuNao, classificacao: ClassificacaoDeProtecao.Sensivel), catalogo).IsSuccess.Should().BeTrue();
-        List<FieldError> depois = [.. ValidadorRegrasPadrao.Validar(derivado, derivado.RegrasPadrao, catalogo).Errors];
+        List<FieldError> depois = [.. ValidadorRegrasPadrao.Validar(derivado, RegraPadraoLida.DasGravadas(derivado.RegrasPadrao), catalogo).Errors];
 
         DiferencaDeRecusas.Novas(depois, antes).Should().ContainSingle()
             .Which.Should().Match<FieldError>(static e =>
@@ -197,10 +197,10 @@ public sealed class AlteracaoDaDefinicaoDoDadoDependenciasTests
         derivado.DefinirRegrasPadrao([Booleana(("DADO_A", true))], Catalogo(a, derivado)).IsSuccess.Should().BeTrue();
         CatalogoDeDados catalogo = CatalogoComInscricaoAntesDeHabilitacaoEDoResultadoFinal(a, derivado);
         a.AlterarDefinicao(DeDeclarado(TipoDoDado.SimOuNao, ponto: "HABILITACAO"), catalogo).IsSuccess.Should().BeTrue();
-        List<FieldError> antes = [.. ValidadorRegrasPadrao.Validar(derivado, derivado.RegrasPadrao, catalogo).Errors];
+        List<FieldError> antes = [.. ValidadorRegrasPadrao.Validar(derivado, RegraPadraoLida.DasGravadas(derivado.RegrasPadrao), catalogo).Errors];
 
         a.AlterarDefinicao(DeDeclarado(TipoDoDado.SimOuNao, ponto: "RESULTADO_FINAL"), catalogo).IsSuccess.Should().BeTrue();
-        List<FieldError> depois = [.. ValidadorRegrasPadrao.Validar(derivado, derivado.RegrasPadrao, catalogo).Errors];
+        List<FieldError> depois = [.. ValidadorRegrasPadrao.Validar(derivado, RegraPadraoLida.DasGravadas(derivado.RegrasPadrao), catalogo).Errors];
 
         antes.Should().ContainSingle();
         depois.Should().ContainSingle().Which.Error.Message.Should().NotBe(antes[0].Error.Message);

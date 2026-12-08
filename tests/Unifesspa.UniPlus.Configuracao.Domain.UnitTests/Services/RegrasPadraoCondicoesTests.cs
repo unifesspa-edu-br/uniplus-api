@@ -21,7 +21,7 @@ public sealed class RegrasPadraoCondicoesTests
         PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, primeira), (1, valida), (1, segunda)]).Value!;
         DadoCandidato derivado = DadoDeTesteDaAlteracao.Derivado("DERIVADO");
         CatalogoDeDados catalogo = new([DadoDeTesteDaAlteracao.Declarado("DADO"), derivado], []);
-        Result resultado = ValidadorRegrasPadrao.Validar(derivado, [RegraDerivacao.CriarBooleana(predicado)], catalogo);
+        Result resultado = ValidadorRegrasPadrao.Validar(derivado, RegraPadraoLida.DasGravadas([RegraDerivacao.CriarBooleana(predicado)]), catalogo);
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("regras[0].quando[0][0].dado", "PredicadoDnf.DadoDesconhecido"),
             ("regras[0].quando[1][1].dado", "PredicadoDnf.DadoDesconhecido"));
