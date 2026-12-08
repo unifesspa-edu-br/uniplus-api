@@ -211,7 +211,8 @@ public sealed class FormaDosItensDaColetaDeDadosTests
             [EntradaDoDadoColetadoDeTeste.Coletando("COR_RACA").ComRotulo("Cor ou raça").DoTipo("ESCOLHA_UNICA").ComRestricoes([opcoes]).Construir()]);
 
         resultado.Errors.Select(static e => e.Field).Should().Equal(
-            "itens[0].regras.restricoes[0].entradas[0]", "itens[0].regras.restricoes[0].entradas[1].quando[0][0].operador");
+            "itens[0].regras.restricoes[0].entradas[0]", "itens[0].regras.restricoes[0].entradas[1].quando[0][0].operador",
+            "itens[0].regras.restricoes[0].entradas[1].valores");
     }
 
     [Fact(DisplayName = "Faixa de data com os dois limites inválidos recusa os dois, o mínimo antes do máximo")]

@@ -219,7 +219,7 @@ internal static class ConferenciaDoModelo
             .. ConferirTipoDoCampo(item, dado, codigo, caminho),
             .. ConferirPredicados(caminho, item.Predicados(), catalogo),
             .. ConferenciaNoCatalogo.SemanticaDasRestricoes(
-                dado, item.Apresentacao.TipoDeCampo, item.Regras.Restricoes, catalogo.Dados, catalogo.Vocabulario, catalogo.DominiosDinamicos)
+                dado, item.Apresentacao.TipoDeCampo, RegrasLidasDoCampo.De(item.Regras), catalogo.Dados, catalogo.Vocabulario, catalogo.DominiosDinamicos)
                 .Select(restricao => restricao.NoCaminhoDe($"{caminho}.{DadoColetadoInput.CaminhoDasRegras}")),
             .. ConferirImpedimentoDoItem(item, caminho, catalogo),
         ];

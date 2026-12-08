@@ -155,7 +155,7 @@ public class DocumentoDeIdentificacaoSeedTests
             [escolha.Codigo] = DescritorDadoCandidato.Criar(escolha.Codigo, TipoDominioDado.CategoricoEstatico, valores).Value!,
         };
         OpcoesPermitidas restricao = new([new OpcoesCondicionadas(null, ["RG", "INVALIDO"])]);
-        ConferenciaNoCatalogo.SemanticaDasRestricoes(dado, TipoDeCampo.EscolhaUnica, [restricao], catalogo, vocabulario,
+        ConferenciaNoCatalogo.SemanticaDasRestricoes(dado, TipoDeCampo.EscolhaUnica, new RegrasLidasDoCampo(null, null, [restricao], null), catalogo, vocabulario,
             new Dictionary<string, DominioDeValores>(StringComparer.Ordinal)).Select(static e => (e.Field, e.Error.Code))
             .Should().Equal(("restricoes[0].entradas[0].valores", "PredicadoDnf.ValorForaDoDominio"));
     }

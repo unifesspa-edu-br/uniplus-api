@@ -244,11 +244,28 @@ public static class EntradaDeRegras
         }
 
         RecusasDoElemento recusas = new();
-        recusas.Recusar(entrada.Valores is null ? ValoresObrigatorios : null, "valores");
-        PredicadoDnf? quando = recusas.Parte(Predicado(entrada.Quando), "quando");
+        recusas.Recusar(RecusaDosValores(entrada.Valores), "valores");
+        PredicadoLido lido = LerPredicado(entrada.Quando);
+        recusas.Parte(lido.Recusas.Count == 0 ? Result<PredicadoDnf?>.Success(lido.Completo)
+            : Result<PredicadoDnf?>.ValidationFailure(lido.Recusas), "quando");
 
-        return recusas.Montado<(PredicadoDnf? Quando, IReadOnlyCollection<string> Valores)>(() => (quando, entrada.Valores!));
+        return recusas.Montado<(PredicadoDnf? Quando, IReadOnlyCollection<string> Valores)>(() => (lido.Completo, entrada.Valores!));
     }
+
+    private static DomainError? RecusaDosValores(IReadOnlyCollection<string>? valores) =>
+        valores is null ? ValoresObrigatorios : RestricoesDeValor.RecusaDosValoresDoGrupo(valores);
+
+    /// <summary>Os grupos disponíveis para conferência de uma restrição recusada.</summary>
+    public static IReadOnlyList<GrupoDeOpcoesLido> GruposDeOpcoesLidos(RestricaoValorInput? input, int restricao) =>
+        RestricoesDeValor.TipoDeclarado(input?.Tipo) != TipoRestricaoValor.OpcoesPermitidas || input?.Entradas is null
+            ? []
+            : [.. input.Entradas.Select((grupo, indice) => (grupo, indice))
+                .Where(static par => par.grupo is not null)
+                .Select(par => GrupoLido(par.grupo!, restricao, par.indice))];
+
+    private static GrupoDeOpcoesLido GrupoLido(OpcoesCondicionadasInput entrada, int restricao, int indice) =>
+        new(restricao, indice, LerPredicado(entrada.Quando).ParaAConferencia,
+            RecusaDosValores(entrada.Valores) is null ? entrada.Valores : null);
 
     /// <summary>
     /// O predicado na forma da entrada — o OU de cláusulas, cada uma o E de condições —, para a

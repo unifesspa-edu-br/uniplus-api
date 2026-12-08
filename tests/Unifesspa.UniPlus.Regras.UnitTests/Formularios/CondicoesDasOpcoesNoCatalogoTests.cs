@@ -21,7 +21,7 @@ public sealed class CondicoesDasOpcoesNoCatalogoTests
         Dictionary<string, DescritorDadoCandidato> vocabulario = new(StringComparer.Ordinal)
         { ["ALVO"] = DescritorDadoCandidato.Criar("ALVO", TipoDominioDado.CategoricoEstatico, ["A"]).Value! };
 
-        IEnumerable<FieldError> recusas = ConferenciaNoCatalogo.SemanticaDasRestricoes(alvo, TipoDeCampo.EscolhaUnica, [opcoes],
+        IEnumerable<FieldError> recusas = ConferenciaNoCatalogo.SemanticaDasRestricoes(alvo, TipoDeCampo.EscolhaUnica, new RegrasLidasDoCampo(null, null, [opcoes], null),
             new Dictionary<string, DadoDoCatalogo>(), vocabulario, new Dictionary<string, DominioDeValores>());
 
         recusas.Select(static recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(

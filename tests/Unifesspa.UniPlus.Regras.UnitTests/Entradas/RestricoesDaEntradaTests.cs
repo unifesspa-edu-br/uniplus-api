@@ -27,14 +27,28 @@ public sealed class RestricoesDaEntradaTests
         resultado.Errors.Select(static e => e.Field).Should().Equal("entradas[0]", "entradas[1].quando[0][0].operador");
     }
 
-    [Fact(DisplayName = "Com grupo recusado na leitura, os valores dos outros grupos não são conferidos")]
-    public void Restricao_GrupoNuloEOutroSemValores_InformaSoOGrupoNulo()
+    [Fact(DisplayName = "Grupo de opções nulo e outro grupo sem valores voltam juntos, cada um no seu campo")]
+    public void Restricao_GrupoNuloEOutroSemValores_InformaOsDois()
     {
         RestricaoValorInput entrada = new("OPCOES_PERMITIDAS", Entradas: [null!, new OpcoesCondicionadasInput([], null)]);
 
         Result<RestricaoValor> resultado = EntradaDeRegras.Restricao(entrada);
 
-        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("entradas[0]");
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("entradas[0]", RestricaoValorErrorCodes.OpcoesVazias),
+            ("entradas[1].valores", RestricaoValorErrorCodes.OpcoesVazias));
+    }
+
+    [Fact]
+    public void Restricao_ValoresVaziosEOperadorInvalido_InformaAmbos()
+    {
+        CondicaoPrecondicaoInput condicao = new("DADO", "INVALIDO", JsonSerializer.SerializeToElement("x"));
+        RestricaoValorInput entrada = new("OPCOES_PERMITIDAS", Entradas: [new([], null), new(["A"], [[condicao]])]);
+        Result<RestricaoValor> resultado = EntradaDeRegras.Restricao(entrada);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("entradas[0].valores", RestricaoValorErrorCodes.OpcoesVazias),
+            ("entradas[1].quando[0][0].operador", "CondicaoDnf.OperadorInvalido"));
     }
 
     [Fact(DisplayName = "Grupos nulos entre grupos válidos mantêm a posição de cada um")]

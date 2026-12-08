@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// as demais seguirem no índice do pedido. Cada regra é conferida aqui, uma única vez, tenha o campo sido lido por
 /// inteiro ou não.
 /// </summary>
-/// <param name="Exibicao">Quando o campo aparece; nulo quando aparece sempre ou quando foi recusada.</param>
+/// <param name="Exibicao">As condições aceitas da exibição, nas posições do pedido; nulo quando ausente.</param>
 /// <param name="Obrigatoriedade">Nula quando recusada.</param>
 /// <param name="Restricoes">Na ordem do pedido; a recusada é nula.</param>
 /// <param name="Impedimento">Nulo quando não há ou quando foi recusado.</param>
@@ -23,6 +23,25 @@ public sealed record RegrasLidasDoCampo(
     IReadOnlyList<RestricaoValor?> Restricoes,
     Impedimento? Impedimento)
 {
+    private PredicadoDnf? _predicadoDaObrigatoriedadeParaConferencia;
+    private PredicadoDnf? _quandoDoImpedimentoParaConferencia;
+    private bool _predicadoInformado;
+    private bool _quandoInformado;
+
+    public PredicadoDnf? PredicadoDaObrigatoriedadeParaConferencia
+    {
+        get => _predicadoInformado ? _predicadoDaObrigatoriedadeParaConferencia : Obrigatoriedade?.Predicado;
+        init { _predicadoInformado = true; _predicadoDaObrigatoriedadeParaConferencia = value; }
+    }
+
+    public PredicadoDnf? QuandoDoImpedimentoParaConferencia
+    {
+        get => _quandoInformado ? _quandoDoImpedimentoParaConferencia : Impedimento?.Quando;
+        init { _quandoInformado = true; _quandoDoImpedimentoParaConferencia = value; }
+    }
+
+    public IReadOnlyList<GrupoDeOpcoesLido> GruposDasOpcoesRecusadas { get; init; } = [];
+
     /// <summary>As regras de um campo lido por inteiro.</summary>
     public static RegrasLidasDoCampo De(RegrasDoCampo regras)
     {
@@ -39,24 +58,33 @@ public sealed record RegrasLidasDoCampo(
     public IEnumerable<CondicaoDnf> CondicoesDoCampo(string? dadoDoCampo)
     {
         return (Exibicao?.Clausulas ?? [])
-            .Concat(Obrigatoriedade?.Predicado?.Clausulas ?? [])
-            .Concat(Impedimento?.Quando.Clausulas ?? [])
+            .Concat(PredicadoDaObrigatoriedadeParaConferencia?.Clausulas ?? [])
+            .Concat(QuandoDoImpedimentoParaConferencia?.Clausulas ?? [])
             .SelectMany(static clausula => clausula.Condicoes)
             .Concat(CondicoesDasOpcoes(dadoDoCampo));
     }
 
-    private IEnumerable<CondicaoDnf> CondicoesDasOpcoes(string? dadoDoCampo)
+    private IEnumerable<CondicaoDnf> CondicoesDasOpcoes(string? dadoDoCampo) =>
+        Restricoes.OfType<OpcoesPermitidas>()
+            .SelectMany(opcoes => CondicoesDasOpcoesMontadas(opcoes, dadoDoCampo))
+            .Concat(CondicoesDosGrupos(GruposDasOpcoesRecusadas.Select(g => (g.Quando, g.Valores)), dadoDoCampo));
+
+    private static IEnumerable<CondicaoDnf> CondicoesDasOpcoesMontadas(OpcoesPermitidas opcoes, string? dado) =>
+        CondicoesDosGrupos(opcoes.Entradas.Select(e => (e.Quando, (IReadOnlyCollection<string>?)null)), dado)
+            .Concat(CondicoesDosGrupos([(null, opcoes.ValoresCitados)], dado));
+
+    private static IEnumerable<CondicaoDnf> CondicoesDosGrupos(
+        IEnumerable<(PredicadoDnf? Quando, IReadOnlyCollection<string>? Valores)> grupos, string? dado)
     {
-        foreach (OpcoesPermitidas opcoes in Restricoes.OfType<OpcoesPermitidas>())
+        foreach ((PredicadoDnf? quando, IReadOnlyCollection<string>? valores) in grupos)
         {
-            foreach (CondicaoDnf condicao in opcoes.Entradas.SelectMany(static e => e.Quando?.Clausulas ?? []).SelectMany(static c => c.Condicoes))
+            foreach (CondicaoDnf condicao in (quando?.Clausulas ?? []).SelectMany(static c => c.Condicoes))
             {
                 yield return condicao;
             }
 
-            Result<CondicaoDnf> pertinencia = CondicaoDnf.Criar(
-                dadoDoCampo ?? string.Empty, Operador.AlgumDe, JsonSerializer.SerializeToElement(opcoes.ValoresCitados.Order(StringComparer.Ordinal)));
-            if (pertinencia.IsSuccess)
+            if (valores is not null && CondicaoDnf.Criar(dado ?? string.Empty, Operador.AlgumDe,
+                JsonSerializer.SerializeToElement(valores.Order(StringComparer.Ordinal))) is { IsSuccess: true } pertinencia)
             {
                 yield return pertinencia.Value!;
             }
@@ -87,7 +115,7 @@ public sealed record RegrasLidasDoCampo(
 
     private IEnumerable<FieldError> RecusasDaObrigatoriedade(string dadoDoCampo)
     {
-        if ((Obrigatoriedade?.DadosCitados ?? []).Contains(dadoDoCampo, StringComparer.Ordinal))
+        if ((PredicadoDaObrigatoriedadeParaConferencia?.DadosCitados ?? []).Contains(dadoDoCampo, StringComparer.Ordinal))
         {
             yield return new("obrigatoriedade.predicado", new DomainError(
                 ItemFormularioErrorCodes.RegraAutorreferente, "A obrigatoriedade cita o próprio dado."));

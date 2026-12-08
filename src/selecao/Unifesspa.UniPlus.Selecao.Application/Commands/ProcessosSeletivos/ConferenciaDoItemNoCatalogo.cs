@@ -43,9 +43,8 @@ internal static class ConferenciaDoItemNoCatalogo
     /// A semântica das regras do item contra o vocabulário e os domínios do catálogo.
     /// </summary>
     public static List<FieldError> Semantica(
-        DadoCandidatoView dado, TipoDeCampo tipoDeCampo, RegrasDoCampo regras, ContextoDoCatalogo contexto)
+        DadoCandidatoView? dado, TipoDeCampo? tipoDeCampo, RegrasLidasDoCampo regras, ContextoDoCatalogo contexto)
     {
-        ArgumentNullException.ThrowIfNull(dado);
         ArgumentNullException.ThrowIfNull(regras);
         ArgumentNullException.ThrowIfNull(contexto);
         return
@@ -54,14 +53,19 @@ internal static class ConferenciaDoItemNoCatalogo
         ];
     }
 
-    private static IEnumerable<FieldError> SemanticaDasRegras(DadoCandidatoView dado, TipoDeCampo tipoDeCampo, RegrasDoCampo regras, ContextoDoCatalogo contexto) =>
+    private static IEnumerable<FieldError> SemanticaDasRegras(DadoCandidatoView? dado, TipoDeCampo? tipoDeCampo, RegrasLidasDoCampo regras, ContextoDoCatalogo contexto) =>
     [
         .. SemanticaDoPredicado("exibicao", regras.Exibicao, contexto),
-        .. SemanticaDoPredicado("obrigatoriedade.predicado", regras.Obrigatoriedade.Predicado, contexto),
-        .. ConferenciaNoCatalogo.SemanticaDasRestricoes(
-            contexto.DadosDasRegras[dado.Codigo], tipoDeCampo, regras.Restricoes, contexto.DadosDasRegras, contexto.Vocabulario, contexto.DominiosDinamicos),
-        .. SemanticaDoPredicado("impedimento.quando", regras.Impedimento?.Quando, contexto),
+        .. SemanticaDoPredicado("obrigatoriedade.predicado", regras.PredicadoDaObrigatoriedadeParaConferencia, contexto),
+        .. Restricoes(dado, tipoDeCampo, regras, contexto),
+        .. SemanticaDoPredicado("impedimento.quando", regras.QuandoDoImpedimentoParaConferencia, contexto),
     ];
+
+    private static IEnumerable<FieldError> Restricoes(DadoCandidatoView? dado, TipoDeCampo? tipo,
+        RegrasLidasDoCampo regras, ContextoDoCatalogo contexto) =>
+        dado is not null && tipo is { } campo && contexto.DadosDasRegras.TryGetValue(dado.Codigo, out DadoDoCatalogo? alvo)
+            ? ConferenciaNoCatalogo.SemanticaDasRestricoes(alvo, campo, regras, contexto.DadosDasRegras, contexto.Vocabulario, contexto.DominiosDinamicos)
+            : [];
 
     /// <summary>O predicado, quando há, confere com o vocabulário e os domínios do catálogo; cada recusa aponta a condição.</summary>
     internal static IEnumerable<FieldError> SemanticaDoPredicado(string caminho, PredicadoDnf? predicado, ContextoDoCatalogo contexto)
@@ -76,14 +80,13 @@ internal static class ConferenciaDoItemNoCatalogo
     /// <summary>
     /// A semântica da exibição e da obrigatoriedade do grupo contra o catálogo.
     /// </summary>
-    public static List<FieldError> DoGrupo(ExibicaoEObrigatoriedade regras, ContextoDoCatalogo contexto)
+    public static List<FieldError> DoGrupo(PredicadoDnf? exibicao, PredicadoDnf? predicadoDaObrigatoriedade, ContextoDoCatalogo contexto)
     {
-        ArgumentNullException.ThrowIfNull(regras);
         ArgumentNullException.ThrowIfNull(contexto);
         return
         [
-            .. SemanticaDoPredicado($"{GrupoColetadoInput.CaminhoDasRegras}.exibicao", regras.Exibicao, contexto),
-            .. SemanticaDoPredicado($"{GrupoColetadoInput.CaminhoDasRegras}.obrigatoriedade.predicado", regras.Obrigatoriedade.Predicado, contexto),
+            .. SemanticaDoPredicado($"{GrupoColetadoInput.CaminhoDasRegras}.exibicao", exibicao, contexto),
+            .. SemanticaDoPredicado($"{GrupoColetadoInput.CaminhoDasRegras}.obrigatoriedade.predicado", predicadoDaObrigatoriedade, contexto),
         ];
     }
 
@@ -92,7 +95,7 @@ internal static class ConferenciaDoItemNoCatalogo
     /// envelope guardam o grupo plano, e a recusa aponta o campo plano: <c>exibicao</c> e <c>predicadoObrigatoriedade</c>.
     /// </summary>
     public static List<FieldError> DoGrupoGravado(ExibicaoEObrigatoriedade regras, ContextoDoCatalogo contexto) =>
-        [.. DoGrupo(regras, contexto).Select(static erro => NoPlano(erro, RegrasNoGrupo, CamposPlanosDoGrupo))];
+        [.. DoGrupo(regras.Exibicao, regras.Obrigatoriedade.Predicado, contexto).Select(static erro => NoPlano(erro, RegrasNoGrupo, CamposPlanosDoGrupo))];
 
     private static FieldError NoPlano(FieldError erro, string regrasNaParte, (string NasRegras, string NoPlano)[] camposPlanos) =>
         erro.Field is { } campo && campo.StartsWith(regrasNaParte, StringComparison.Ordinal)
@@ -121,7 +124,7 @@ internal static class ConferenciaDoItemNoCatalogo
             return erros;
         }
 
-        erros.AddRange(Semantica(dado, item.TipoDeCampo, item.Regras, contexto)
+        erros.AddRange(Semantica(dado, item.TipoDeCampo, RegrasLidasDoCampo.De(item.Regras), contexto)
             .Select(static erro => NoPlano(erro, RegrasNoItem, CamposPlanosDoItem)));
         return erros;
     }

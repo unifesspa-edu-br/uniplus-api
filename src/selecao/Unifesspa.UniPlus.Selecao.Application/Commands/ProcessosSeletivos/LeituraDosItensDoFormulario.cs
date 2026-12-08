@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using CampoDoMembro = (string DadoCodigo, bool TemExibicao, Unifesspa.UniPlus.Regras.Formularios.Obrigatoriedade Obrigatoriedade, System.Collections.Generic.IReadOnlyList<Unifesspa.UniPlus.Regras.Formularios.RestricaoValor> Restricoes);
 
 /// <summary>Um item lido pela forma: o que foi enviado, as regras que a leitura aceitou e a configuração, nula quando o item foi recusado.</summary>
-internal sealed record ItemLido(DadoColetadoInput Entrada, RegrasLidasDoCampo Regras, ConfiguracaoDoItem? Configuracao);
+internal sealed record ItemLido(DadoColetadoInput Entrada, RegrasLidasDoCampo Regras, ConfiguracaoDoItem? Configuracao, TipoDeCampo? Tipo, IReadOnlyList<FieldError> RecusasDaExibicao);
 
 /// <summary>Os itens lidos pela forma, sem leitura externa, e todas as recusas da leitura deles.</summary>
 internal sealed record ItensLidos(IReadOnlyList<ItemLido> Itens, IReadOnlyList<FieldError> Erros)
@@ -107,18 +107,18 @@ internal static class LeituraDosItensDoFormulario
     private static ItemLido LerItem(DadoColetadoInput entrada, ContextoDoCatalogo contexto, string campo, List<FieldError> erros)
     {
         (TipoDeCampo? tipo, List<FieldError> doTipo) = LerTipoDeCampo(entrada.Apresentacao?.TipoDeCampo, $"{campo}.{DadoColetadoInput.CaminhoDaApresentacao}");
-        (PredicadoDnf? exibicao, List<FieldError> daExibicao) = LerExibicao(entrada.Regras?.Exibicao, $"{campo}.{ConferenciaDoItemNoCatalogo.CaminhoDaExibicao}");
+        (PredicadoDnf? exibicao, List<FieldError> daExibicao) = LerExibicao(entrada.Regras?.Exibicao, ConferenciaDoItemNoCatalogo.CaminhoDaExibicao);
         (RegrasLidasDoCampo regras, List<FieldError> dasRegras) = LerRegras(entrada.Regras, exibicao, $"{campo}.{DadoColetadoInput.CaminhoDasRegras}");
         bool recusado = doTipo.Count > 0 || dasRegras.Count > 0
             || FormaDoItem.ValidarFormaBasica(entrada.DadoCodigo, entrada.Ordem, entrada.Apresentacao?.Rotulo).Count > 0;
         if (!recusado)
         {
-            return new ItemLido(entrada, regras, ConfiguracaoDoItem.De(tipo!.Value, regras));
+            return new ItemLido(entrada, regras, ConfiguracaoDoItem.De(tipo!.Value, regras), tipo, daExibicao);
         }
 
         string? formato = contexto.FormatoDoDado(entrada.DadoCodigo);
-        erros.AddRange([.. doTipo, .. daExibicao, .. dasRegras, .. FormaDoItem.Conferir(entrada.DadoCodigo, entrada.Ordem, ApresentacaoLidaDoCampo.DaEntrada(entrada.Apresentacao, tipo), formato, regras).Select(erro => erro.NoCaminhoDoItem(campo))]);
-        return new ItemLido(entrada, regras, null);
+        erros.AddRange([.. doTipo, .. daExibicao.Select(erro => erro.NoCaminhoDoItem(campo)), .. dasRegras, .. FormaDoItem.Conferir(entrada.DadoCodigo, entrada.Ordem, ApresentacaoLidaDoCampo.DaEntrada(entrada.Apresentacao, tipo), formato, regras).Select(erro => erro.NoCaminhoDoItem(campo))]);
+        return new ItemLido(entrada, regras, null, tipo, daExibicao);
     }
 
     private static (TipoDeCampo? Tipo, List<FieldError> Erros) LerTipoDeCampo(string? codigo, string campo)
@@ -129,8 +129,8 @@ internal static class LeituraDosItensDoFormulario
 
     private static (PredicadoDnf? Exibicao, List<FieldError> Erros) LerExibicao(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? entrada, string campo)
     {
-        Result<PredicadoDnf?> exibicao = EntradaDeRegras.Predicado(entrada);
-        return (exibicao.IsSuccess ? exibicao.Value : null, [.. exibicao.Errors.Select(erro => erro.NoCaminhoDoItem(campo))]);
+        PredicadoLido exibicao = EntradaDeRegras.LerPredicado(entrada);
+        return (exibicao.ParaAConferencia, [.. exibicao.Recusas.Select(erro => erro.NoCaminhoDoItem(campo))]);
     }
 
     /// <summary>A obrigatoriedade, as restrições e o impedimento do item pela forma, no caminho das regras, com a exibição já lida.</summary>
@@ -138,12 +138,22 @@ internal static class LeituraDosItensDoFormulario
     {
         List<FieldError> erros = [];
         Obrigatoriedade? obrigatoriedade = ConferirObrigatoriedade(
-            regras?.Obrigatoriedade?.Tipo, regras?.Obrigatoriedade?.Predicado, $"{campo}.obrigatoriedade", $"{campo}.obrigatoriedade.predicado", erros);
+            regras?.Obrigatoriedade?.Tipo, regras?.Obrigatoriedade?.Predicado, $"{campo}.obrigatoriedade", $"{campo}.obrigatoriedade.predicado", erros, out PredicadoDnf? predicado);
         IReadOnlyList<RestricaoValor?> restricoes = ConferirRestricoes(regras?.Restricoes, campo, erros);
         Result<Impedimento?> impedimento = EntradaDeRegras.Impedimento(regras?.Impedimento);
         erros.AddRange(impedimento.Errors.Select(erro => erro.NoCaminhoDoItem($"{campo}.impedimento.quando")));
-        return (new RegrasLidasDoCampo(exibicao, obrigatoriedade, restricoes, impedimento.Value), erros);
+        return (new RegrasLidasDoCampo(exibicao, obrigatoriedade, restricoes, impedimento.Value)
+        {
+            PredicadoDaObrigatoriedadeParaConferencia = predicado,
+            QuandoDoImpedimentoParaConferencia = EntradaDeRegras.LerPredicado(regras?.Impedimento?.Quando).ParaAConferencia,
+            GruposDasOpcoesRecusadas = GruposRecusados(regras?.Restricoes, restricoes),
+        }, erros);
     }
+
+    private static IReadOnlyList<GrupoDeOpcoesLido> GruposRecusados(
+        IReadOnlyList<RestricaoValorInput>? entradas, IReadOnlyList<RestricaoValor?> restricoes) =>
+        [.. (entradas ?? []).SelectMany((entrada, indice) => restricoes[indice] is null
+            ? EntradaDeRegras.GruposDeOpcoesLidos(entrada, indice) : [])];
 
     /// <summary>
     /// Os grupos pela forma, sem leitura externa: a exibição e a obrigatoriedade de cada um, a forma do grupo — código,
@@ -176,12 +186,12 @@ internal static class LeituraDosItensDoFormulario
     private static ExibicaoEObrigatoriedadeLidas LerRegrasDoGrupo(GrupoColetadoInput input, string caminho)
     {
         string caminhoDasRegras = $"{caminho}.{GrupoColetadoInput.CaminhoDasRegras}";
-        Result<PredicadoDnf?> exibicao = EntradaDeRegras.Predicado(input.Regras?.Exibicao);
-        List<FieldError> erros = [.. exibicao.Errors.Select(e => e.NoCaminhoDoItem($"{caminhoDasRegras}.exibicao"))];
+        PredicadoLido exibicao = EntradaDeRegras.LerPredicado(input.Regras?.Exibicao);
+        List<FieldError> erros = [.. exibicao.Recusas.Select(e => e.NoCaminhoDoItem($"{caminhoDasRegras}.exibicao"))];
         Obrigatoriedade? obrigatoriedade = ConferirObrigatoriedade(
             input.Regras?.Obrigatoriedade?.Tipo, input.Regras?.Obrigatoriedade?.Predicado,
-            $"{caminhoDasRegras}.obrigatoriedade", $"{caminhoDasRegras}.obrigatoriedade.predicado", erros);
-        return new ExibicaoEObrigatoriedadeLidas(exibicao.IsSuccess ? exibicao.Value : null, obrigatoriedade?.Predicado, obrigatoriedade, erros);
+            $"{caminhoDasRegras}.obrigatoriedade", $"{caminhoDasRegras}.obrigatoriedade.predicado", erros, out PredicadoDnf? predicado);
+        return new ExibicaoEObrigatoriedadeLidas(exibicao.ParaAConferencia, predicado, obrigatoriedade, erros);
     }
 
     private static IEnumerable<FieldError> NoCaminho(IEnumerable<FieldError> erros, string caminho) =>
@@ -205,9 +215,11 @@ internal static class LeituraDosItensDoFormulario
         IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? predicadoInput,
         string caminhoDoToken,
         string caminhoDoPredicado,
-        List<FieldError> erros)
+        List<FieldError> erros,
+        out PredicadoDnf? predicadoParaConferencia)
     {
         PredicadoLido predicado = EntradaDeRegras.LerPredicado(predicadoInput);
+        predicadoParaConferencia = predicado.ParaAConferencia;
         erros.AddRange(predicado.Recusas.Select(e => e.NoCaminhoDoItem(caminhoDoPredicado)));
         bool valida = EntradaDeRegras.ObrigatoriedadeTemFormaValida(token, EntradaDeRegras.PredicadoEnviado(predicadoInput));
         if (!valida)

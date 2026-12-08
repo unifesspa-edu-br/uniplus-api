@@ -87,9 +87,9 @@ internal static class EscritaDasPaginasDoFormulario
             return new(null, null, [new(campo, new DomainError(EstruturaFormularioErrorCodes.PaginaCodigoInvalido, "A página veio nula."))]);
         }
 
-        Result<PredicadoDnf?> exibicao = EntradaDeRegras.Predicado(entrada.Exibicao);
+        PredicadoLido exibicao = EntradaDeRegras.LerPredicado(entrada.Exibicao);
         (PaginaDoFormulario? pagina, IReadOnlyList<FieldError> recusas) = CriarPagina(entrada, exibicao, campo);
-        return new(pagina, exibicao.IsSuccess ? exibicao.Value : null, recusas);
+        return new(pagina, exibicao.ParaAConferencia, recusas);
     }
 
     /// <summary>
@@ -97,14 +97,14 @@ internal static class EscritaDasPaginasDoFormulario
     /// juntas; só a regra da exibição, que depende do tipo, deixa de ser conferida quando o tipo foi recusado.
     /// </summary>
     private static (PaginaDoFormulario? Pagina, IReadOnlyList<FieldError> Recusas) CriarPagina(
-        PaginaDoFormularioInput entrada, Result<PredicadoDnf?> exibicao, string campo)
+        PaginaDoFormularioInput entrada, PredicadoLido exibicao, string campo)
     {
         Result<TipoPaginaFormulario> tipo = TipoEBlocoDaEntrada.LerTipo(entrada.Tipo);
         Result<BlocoSistema?> bloco = TipoEBlocoDaEntrada.LerBloco(entrada.Bloco);
-        FieldError[] recusas = [.. exibicao.Errors.Select(erro => erro.NoCaminhoDoItem($"{campo}.exibicao")), .. Recusa(tipo, $"{campo}.tipo"), .. Recusa(bloco, $"{campo}.bloco")];
+        FieldError[] recusas = [.. exibicao.Recusas.Select(erro => erro.NoCaminhoDoItem($"{campo}.exibicao")), .. Recusa(tipo, $"{campo}.tipo"), .. Recusa(bloco, $"{campo}.bloco")];
         return recusas.Length > 0
             ? (null, [.. recusas, .. FormaDaPaginaNaoMontada(entrada, tipo.IsSuccess ? tipo.Value : null, campo)])
-            : MontarPagina(entrada, tipo.Value, bloco.Value, exibicao.Value, campo);
+            : MontarPagina(entrada, tipo.Value, bloco.Value, exibicao.Completo, campo);
     }
 
     private static IEnumerable<FieldError> FormaDaPaginaNaoMontada(PaginaDoFormularioInput entrada, TipoPaginaFormulario? tipo, string campo) =>
