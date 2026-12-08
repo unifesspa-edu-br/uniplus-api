@@ -20,6 +20,4 @@ internal static class RecusasDoCadastro
     public static Result RegistroNaoEncontrado(IReadOnlyList<FieldError> deCampo, DomainError naoEncontrado) =>
         Result.ValidationFailure([.. deCampo, new FieldError(null, naoEncontrado)]);
 
-    public static IReadOnlyList<FieldError> Juntar(IReadOnlyList<FieldError> deCampo, IReadOnlyList<FieldError> doCadastro) =>
-        [.. deCampo, .. doCadastro];
 }

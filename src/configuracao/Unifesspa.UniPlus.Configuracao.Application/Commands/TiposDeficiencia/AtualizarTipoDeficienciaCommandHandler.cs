@@ -35,8 +35,8 @@ public static class AtualizarTipoDeficienciaCommandHandler
         AtualizarTipoDeficienciaCommand command, TipoDeficiencia tipo, IReadOnlyList<FieldError> campos,
         ITipoDeficienciaRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        IReadOnlyList<FieldError> recusas = RecusasDoCadastro.Juntar(campos,
-            await ConflitosDoTipoDeDeficiencia.ConsultarAsync(command.Codigo, command.Nome, campos, tipo, repository, cancellationToken).ConfigureAwait(false));
+        IReadOnlyList<FieldError> recusas = [.. campos,
+            .. await ConflitosDoTipoDeDeficiencia.ConsultarAsync(command.Codigo, command.Nome, campos, tipo, repository, cancellationToken).ConfigureAwait(false)];
         if (recusas.Count > 0)
         {
             return Result.ValidationFailure(recusas);

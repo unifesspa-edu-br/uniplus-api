@@ -20,8 +20,8 @@ public static class CriarPesoAreaEnemCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         Result<PesoAreaEnem> criar = PesoAreaEnem.Criar(command.Resolucao, command.GrupoCurso, AreasDoComando.ParaDominio(command.Areas), command.BaseLegal);
-        IReadOnlyList<FieldError> recusas = RecusasDoCadastro.Juntar(criar.Errors,
-            await ConferirCadastroAsync(command, criar.Errors, repository, cancellationToken).ConfigureAwait(false));
+        IReadOnlyList<FieldError> recusas = [.. criar.Errors,
+            .. await ConferirCadastroAsync(command, criar.Errors, repository, cancellationToken).ConfigureAwait(false)];
         if (recusas.Count > 0)
         {
             return Result<Guid>.ValidationFailure(recusas);

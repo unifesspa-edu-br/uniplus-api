@@ -19,8 +19,8 @@ public static class CriarRecursoAcessibilidadeCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         Result<RecursoAcessibilidade> criar = RecursoAcessibilidade.Criar(command.Codigo, command.Nome, command.Descricao);
-        IReadOnlyList<FieldError> recusas = RecusasDoCadastro.Juntar(criar.Errors,
-            await ConflitosDoRecursoDeAcessibilidade.ConsultarAsync(command.Codigo, command.Nome, criar.Errors, null, repository, cancellationToken).ConfigureAwait(false));
+        IReadOnlyList<FieldError> recusas = [.. criar.Errors,
+            .. await ConflitosDoRecursoDeAcessibilidade.ConsultarAsync(command.Codigo, command.Nome, criar.Errors, null, repository, cancellationToken).ConfigureAwait(false)];
         if (recusas.Count > 0)
         {
             return Result<Guid>.ValidationFailure(recusas);
