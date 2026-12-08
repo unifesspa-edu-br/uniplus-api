@@ -94,12 +94,29 @@ public static class RegrasDaColeta
     private static IReadOnlyList<FieldError> RecusasDeOrdem(IReadOnlyList<FieldError> unicidade) =>
         [.. unicidade.Where(static erro => erro.Error.Code == GrafoFormularioErrorCodes.OrdemDuplicada)];
 
+    internal static IReadOnlyList<FieldError> RecusasSemOFormulario(
+        ConfiguracaoDeclarada configuracao, ColetaEnviada enviada, CatalogoDosDadosCitados catalogo)
+    {
+        Dictionary<string, IReadOnlyCollection<string>> derivacoes = CitacoesDosFormularios.DependenciasDasDerivacoes(configuracao, catalogo);
+        HashSet<string> conhecidos = new(StringComparer.Ordinal);
+        IReadOnlyList<FieldError> ordem = GrafoDoFormulario.ConferirUnicidade(enviada.ItensComOrdemLida(), enviada.GruposComOrdemLida(), conhecidos, derivacoes);
+        IReadOnlyList<ItemDoGrafo> itens = enviada.TodosOsItensParaGrafo();
+        IReadOnlyList<GrupoDoGrafo> grupos = enviada.TodosOsGruposParaGrafo();
+        IReadOnlyList<FieldError> unicidade = GrafoDoFormulario.ConferirUnicidade(itens, grupos, conhecidos, derivacoes);
+        return [.. RecusasDeOrdem(ordem), .. CodigosComFormaValida(enviada, MontarRecusasDosCodigos(configuracao, itens, grupos, unicidade))];
+    }
+
     internal static IReadOnlyList<FieldError> RecusasDosCodigosEnviados(
         ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, ColetaEnviada enviada, CatalogoDosDadosCitados catalogo)
     {
+        return CodigosComFormaValida(enviada, RecusasDosCodigos(configuracao, formulario,
+            enviada.TodosOsItensParaGrafo(), enviada.TodosOsGruposParaGrafo(), catalogo));
+    }
+
+    private static IReadOnlyList<FieldError> CodigosComFormaValida(ColetaEnviada enviada, IReadOnlyList<FieldError> recusas)
+    {
         HashSet<string> conferidos = [.. enviada.CodigosDosItens(), .. enviada.CodigosDosGrupos()];
-        return [.. RecusasDosCodigos(configuracao, formulario, enviada.TodosOsItensParaGrafo(), enviada.TodosOsGruposParaGrafo(), catalogo)
-            .Where(erro => erro.Origem is { } origem && conferidos.Contains(origem))];
+        return [.. recusas.Where(erro => erro.Origem is { } origem && conferidos.Contains(origem))];
     }
 
     /// <summary>
