@@ -88,11 +88,12 @@ public sealed class RecusasAcumuladasDasCondicoesDoPredicadoTests
         Result resultado = await DefinirRegrasPadraoAsync(
             [[[Condicao("", "XPTO")]], [[Condicao("COR_RACA", "IGUAL")], [Condicao("COR_RACA", "XPTO")]]]);
 
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
         [
             ("regras[0].quando[0][0].dado", DadoVazioNaoInformado),
             ("regras[0].quando[0][0].operador", OperadorDesconhecido),
             ("regras[1].quando[1][0].operador", OperadorDesconhecido),
+            (null, DadoCandidatoErrorCodes.NaoEncontrado),
         ]);
     }
 
@@ -104,8 +105,9 @@ public sealed class RecusasAcumuladasDasCondicoesDoPredicadoTests
             comando, Substitute.For<IDadoCandidatoRepository>(), Substitute.For<IPrecedenciaFaseRepository>(),
             Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
-        resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(static e =>
-            e.Field == "regras[0]" && e.Error.Code == "RegraDerivacao.ContribuiObrigatorio");
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("regras[0]", "RegraDerivacao.ContribuiObrigatorio"),
+            (null, DadoCandidatoErrorCodes.NaoEncontrado));
     }
 
     [Fact(DisplayName = "Regra padrão com condição nula mantém o código próprio do módulo")]
@@ -113,8 +115,9 @@ public sealed class RecusasAcumuladasDasCondicoesDoPredicadoTests
     {
         Result resultado = await DefinirRegrasPadraoAsync([[[null!]]]);
 
-        resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(static e =>
-            e.Field == "regras[0].quando[0][0]" && e.Error.Code == DadoCandidatoErrorCodes.RegraPadraoMalformada);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("regras[0].quando[0][0]", DadoCandidatoErrorCodes.RegraPadraoMalformada),
+            (null, DadoCandidatoErrorCodes.NaoEncontrado));
     }
 
     [Fact(DisplayName = "Regras padrão ausentes ou nulas são recusadas como obrigatórias no campo das regras")]
@@ -124,7 +127,8 @@ public sealed class RecusasAcumuladasDasCondicoesDoPredicadoTests
             new DefinirRegrasPadraoCommand(Guid.CreateVersion7(), null), Substitute.For<IDadoCandidatoRepository>(),
             Substitute.For<IPrecedenciaFaseRepository>(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("regras", CodigosDeValidacao.Obrigatorio));
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("regras", CodigosDeValidacao.Obrigatorio), (null, DadoCandidatoErrorCodes.NaoEncontrado));
     }
 
     [Fact(DisplayName = "Regras padrão com lista vazia declaram nenhuma regra e não são recusadas pela forma")]

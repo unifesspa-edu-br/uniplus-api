@@ -15,6 +15,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 internal static class MutacaoDoDado
 {
+    internal static readonly DomainError NaoEncontrado = new(DadoCandidatoErrorCodes.NaoEncontrado, "Dado do candidato não encontrado.");
+
     private const string IndiceUnicoDoValor = RestricoesDoBanco.ValorDeDominioDoDadoCodigoUnico;
 
     public static Task<Result> AplicarAsync(
@@ -38,7 +40,7 @@ internal static class MutacaoDoDado
         DadoCandidato? dado = await repository.ObterPorIdAsync(id, cancellationToken).ConfigureAwait(false);
         if (dado is null)
         {
-            return RecusasDoCadastro.RegistroNaoEncontrado(recusasDoPedido, new DomainError(DadoCandidatoErrorCodes.NaoEncontrado, "Dado do candidato não encontrado."));
+            return RecusasDoCadastro.RegistroNaoEncontrado(recusasDoPedido, NaoEncontrado);
         }
 
         Result resultado = await mutacao(dado).ConfigureAwait(false);

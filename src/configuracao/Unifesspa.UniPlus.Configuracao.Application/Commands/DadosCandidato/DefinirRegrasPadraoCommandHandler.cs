@@ -46,7 +46,7 @@ public static class DefinirRegrasPadraoCommandHandler
         CatalogoDeDados catalogo = await CarregarCatalogoAsync(repository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
         DadoCandidato? dado = await repository.ObterPorIdAsync(id, cancellationToken).ConfigureAwait(false);
         return dado is null
-            ? Result.ValidationFailure([.. recusas, .. ValidadorRegrasPadrao.ConferirCitacoesDoPedido(null, regras, catalogo)])
+            ? RecusasDoCadastro.RegistroNaoEncontrado([.. recusas, .. ValidadorRegrasPadrao.ConferirCitacoesDoPedido(null, regras, catalogo)], MutacaoDoDado.NaoEncontrado)
             : Result.ValidationFailure([.. recusas, .. dado.ConferirRegrasPadrao(regras, catalogo).Errors]);
     }
 
@@ -64,7 +64,8 @@ public static class DefinirRegrasPadraoCommandHandler
         CatalogoDeDados catalogo = await CarregarCatalogoAsync(repository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
 
         return await MutacaoDoDado.AplicarAsync(
-            id, [], dado => dado.DefinirRegrasPadrao(regras, catalogo), repository, unitOfWork, cancellationToken)
+            id, ValidadorRegrasPadrao.ConferirCitacoesDoPedido(null, RegraPadraoLida.DasGravadas(regras), catalogo),
+            dado => dado.DefinirRegrasPadrao(regras, catalogo), repository, unitOfWork, cancellationToken)
             .ConfigureAwait(false);
     }
 

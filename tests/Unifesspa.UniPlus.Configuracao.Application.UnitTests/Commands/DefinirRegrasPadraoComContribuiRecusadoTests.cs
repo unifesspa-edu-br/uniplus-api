@@ -72,7 +72,8 @@ public sealed class DefinirRegrasPadraoComContribuiRecusadoTests
     public async Task Definir_DadoAusente_ConfereOCorpoCompleto()
     {
         Result resultado = await DefinirPara(null, CorpoCompleto());
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(RecusasDoCorpo());
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            [.. RecusasDoCorpo(), (null, DadoCandidatoErrorCodes.NaoEncontrado)]);
     }
 
     [Fact]
