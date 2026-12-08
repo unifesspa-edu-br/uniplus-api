@@ -136,7 +136,8 @@ public static class DefinirFormularioCommandHandler
 
     /// <summary>
     /// As recusas do formulário somam-se às das páginas (ADR-0125). Cada página montada é conferida contra as outras na posição
-    /// do pedido; o que conclui algo sobre o formulário inteiro só é conferido com todas as páginas montadas.
+    /// do pedido. A falta de bloco obrigatório se aponta quando o tipo e o bloco de todas as páginas são
+    /// conhecidos; as demais conclusões sobre o formulário inteiro pedem todas as páginas montadas.
     /// </summary>
     private static IEnumerable<FieldError> ConferirEstrutura(DefinirFormularioCommand command, FormularioDeclarado declarado, ProcessoSeletivo processo, FormularioLido lido)
     {
