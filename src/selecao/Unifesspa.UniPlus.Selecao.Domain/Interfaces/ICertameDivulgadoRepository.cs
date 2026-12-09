@@ -36,6 +36,8 @@ public interface ICertameDivulgadoRepository
     /// <summary>Divulgação corrente do processo, rastreada para mutação. Nula quando não é público.</summary>
     Task<CertameDivulgado?> ObterParaMutacaoAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default);
 
+    Task<Dictionary<Guid, string>> ObterNomesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
+
     /// <summary>Divulgação corrente do processo, para leitura. Nula quando não é público.</summary>
     Task<CertameDivulgado?> ObterParaLeituraAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default);
 

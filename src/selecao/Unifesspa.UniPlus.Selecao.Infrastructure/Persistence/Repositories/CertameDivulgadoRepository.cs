@@ -27,6 +27,10 @@ internal sealed class CertameDivulgadoRepository(UniPlusDbContext context) : ICe
         CancellationToken cancellationToken = default) =>
         _context.CertamesDivulgados.FirstOrDefaultAsync(c => c.Id == processoSeletivoId, cancellationToken);
 
+    public Task<Dictionary<Guid, string>> ObterNomesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default) =>
+        _context.CertamesDivulgados.AsNoTracking().Where(c => ids.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => c.Nome, cancellationToken);
+
     public Task<CertameDivulgado?> ObterParaLeituraAsync(
         Guid processoSeletivoId,
         CancellationToken cancellationToken = default) =>
