@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Pagination;
 
 /// <summary>
@@ -23,6 +24,8 @@ public interface ITipoDocumentoRepository
     /// os pontos de continuação de <c>prev</c>/<c>next</c> (nulas quando não há aquele lado).
     /// </summary>
     Task<(IReadOnlyList<TipoDocumento> Itens, (string SortKey, Guid Id)? Anterior, (string SortKey, Guid Id)? Proximo)> ListarPaginadoAsync(
+        TermoDeBusca? busca,
+        string? categoria,
         string? afterSortKey,
         Guid? afterId,
         int limit,

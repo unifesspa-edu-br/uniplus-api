@@ -27,6 +27,7 @@ public sealed class RequestLoggingTermoDeBuscaTests
     public static readonly TheoryData<string, string, string> ConsultasComTextoDoCliente = new()
     {
         { "GET", "/api/configuracao/cursos", "q" },
+        { "GET", "/api/configuracao/tipos-documento", "categoria" },
         { "GET", "/api/configuracao/ofertas-curso", "q" },
         { "GET", "/api/organizacao/unidades", "q" },
         { "GET", "/api/configuracao/termos-consentimento", "q" },

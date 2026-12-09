@@ -1,9 +1,12 @@
 namespace Unifesspa.UniPlus.Configuracao.API.Controllers;
 
+using System.ComponentModel;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 
+using Unifesspa.UniPlus.Application.Abstractions.Consultas;
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ProtecaoDoCatalogo;
@@ -65,20 +68,30 @@ public sealed class TiposDocumentoController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status410Gone)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity, Description = "Texto pesquisado com mais de 200 caracteres, sem contar os espaços das pontas (uniplus.consulta.busca_muito_longa), código de categoria malformado (uniplus.configuracao.tipo_documento.categoria_formato_invalido) ou outro parâmetro de consulta inválido.")]
     public async Task<IActionResult> Listar(
         [FromCursor(ResourceTag)] PageRequest page,
+        [FromQuery(Name = BuscaPedida.NomeDoParametro)]
+        [Description("Busca no código ou nome, sem diferenciar maiúsculas e acentos. Até 200 caracteres, sem contar espaços nas pontas.")]
+        string? q,
+        [FromQuery(Name = "categoria")]
+        [Description("Código exato da categoria gravada no tipo; não precisa existir no cadastro de categorias.")]
+        string? categoria,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(page);
-
-        ListarTiposDocumentoResult resultado = await _queryBus
-            .Send(new ListarTiposDocumentoQuery(page.AfterSortKey, page.AfterId, page.Limit, page.Direction), cancellationToken)
+        Result<ListarTiposDocumentoResult> resultado = await _queryBus
+            .Send(new ListarTiposDocumentoQuery(q, categoria, page.AfterSortKey, page.AfterId, page.Limit, page.Direction), cancellationToken)
             .ConfigureAwait(false);
+        return resultado.IsSuccess
+            ? await MontarPaginaAsync(resultado.Value!, page, cancellationToken).ConfigureAwait(false)
+            : resultado.ToActionResult(_mapper);
+    }
 
-        TipoDocumentoDto[] comLinks =
-            [.. resultado.Items.Select(t => t with { Links = _linksBuilder.Build(t) })];
-
+    private async Task<IActionResult> MontarPaginaAsync(
+        ListarTiposDocumentoResult resultado, PageRequest page, CancellationToken cancellationToken)
+    {
+        TipoDocumentoDto[] comLinks = [.. resultado.Items.Select(t => t with { Links = _linksBuilder.Build(t) })];
         return await this.OkPaginatedAsync(
             comLinks, resultado.Anterior, resultado.Proximo, page,
             cancellationToken: cancellationToken).ConfigureAwait(false);

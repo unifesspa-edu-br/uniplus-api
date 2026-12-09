@@ -106,13 +106,7 @@ internal sealed class ValidacaoDoTipoDocumento(DeclaracaoDoTipoDocumento declara
     private static DomainError? RecusaDaCategoria(string? categoria) =>
         categoria is null
             ? new(TipoDocumentoErrorCodes.CategoriaObrigatoria, "Categoria do tipo de documento é obrigatória.")
-            : !CodigoCategoriaDocumento.EhValido(categoria)
-                ? new(
-                    TipoDocumentoErrorCodes.CategoriaFormatoInvalido,
-                    "Categoria do tipo de documento deve ser um código que inicia com letra maiúscula "
-                    + $"e contém apenas letras maiúsculas, dígitos e sublinhado, com no máximo {TamanhosMaximosDosDocumentos.CodigoDaCategoria} caracteres "
-                    + "(ex.: RENDA, DOCUMENTO_PROCESSUAL).")
-                : null;
+            : TipoDocumento.ConferirFormatoDaCategoria(categoria);
 
     private void ConferirFormatosAceitos()
     {

@@ -11,7 +11,8 @@ public sealed class RequestLoggingOptions
     /// (comparação case-insensitive após decodificação percent-encoding). Defaults
     /// cobrem o mínimo regulatório LGPD: cpf, email, senha, password, token, e os
     /// parâmetros de texto livre que o cliente informa: de busca (<c>q</c>, <c>busca</c>), que pode ser nome,
-    /// e-mail ou número de documento; <c>contaId</c>, que identifica a pessoa; e <c>ocorrencia</c>, sem
+    /// e-mail ou número de documento; <c>contaId</c>, que identifica a pessoa; <c>categoria</c>, que chega ao log
+    /// antes de o formato do código ser conferido; e <c>ocorrencia</c>, sem
     /// validação de formato.
     /// Configuração amplia os defaults em vez de substituir — é impossível
     /// acidentalmente remover um parâmetro sensível via appsettings. Para substituir
@@ -41,7 +42,7 @@ public sealed class RequestLoggingOptions
     public string ValorMascarado { get; set; } = "***";
 
     public static IList<string> DefaultsNomesParametrosSensiveis() =>
-        ["cpf", "email", "senha", "password", "token", "q", "busca", "contaId", "ocorrencia"];
+        ["cpf", "email", "senha", "password", "token", "q", "busca", "contaId", "ocorrencia", "categoria"];
 
     public static IList<string> DefaultsPrefixosSilenciados() =>
         ["/health", "/metrics"];

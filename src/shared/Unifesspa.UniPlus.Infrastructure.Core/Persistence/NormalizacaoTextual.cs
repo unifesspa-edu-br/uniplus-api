@@ -14,6 +14,9 @@ public static class NormalizacaoTextual
     /// <summary>Nome da função do banco que aplica esta normalização.</summary>
     public const string FuncaoSql = "plataforma.normalizar_para_comparacao";
 
+    /// <summary>Caractere de escape dos curingas do LIKE.</summary>
+    public const string CaractereDeEscape = @"\";
+
     /// <summary>Chamada da função sobre a coluna informada.</summary>
     public static string ExpressaoSql(string coluna) => $"{FuncaoSql}({coluna})";
 
@@ -29,9 +32,9 @@ public static class NormalizacaoTextual
         ArgumentNullException.ThrowIfNull(termo);
 
         return termo
-            .Replace("\\", "\\\\", StringComparison.Ordinal)
-            .Replace("%", "\\%", StringComparison.Ordinal)
-            .Replace("_", "\\_", StringComparison.Ordinal);
+            .Replace(CaractereDeEscape, CaractereDeEscape + CaractereDeEscape, StringComparison.Ordinal)
+            .Replace("%", CaractereDeEscape + "%", StringComparison.Ordinal)
+            .Replace("_", CaractereDeEscape + "_", StringComparison.Ordinal);
     }
 
     /// <summary>Escapa os curingas do termo validado para uso no <c>LIKE</c>.</summary>

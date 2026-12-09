@@ -14295,6 +14295,22 @@
         "operationId": "ListarTiposDeDocumento",
         "parameters": [
           {
+            "name": "q",
+            "in": "query",
+            "description": "Busca no c\u00F3digo ou nome, sem diferenciar mai\u00FAsculas e acentos. At\u00E9 200 caracteres, sem contar espa\u00E7os nas pontas.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoria",
+            "in": "query",
+            "description": "C\u00F3digo exato da categoria gravada no tipo; n\u00E3o precisa existir no cadastro de categorias.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "cursor",
             "in": "query",
             "description": "Cursor opaco AES-GCM emitido pelo servidor no header Link da p\u00E1gina anterior. Ausente na primeira p\u00E1gina. Cliente trata como string opaca \u2014 n\u00E3o decodificar (ADR-0026, ADR-0031).",
@@ -14385,7 +14401,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable Entity",
+            "description": "Texto pesquisado com mais de 200 caracteres, sem contar os espa\u00E7os das pontas (uniplus.consulta.busca_muito_longa), c\u00F3digo de categoria malformado (uniplus.configuracao.tipo_documento.categoria_formato_invalido) ou outro par\u00E2metro de consulta inv\u00E1lido.",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
