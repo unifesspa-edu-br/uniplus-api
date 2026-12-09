@@ -8,12 +8,9 @@ using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Pagination;
 
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Performance",
-    "CA1812:Avoid uninstantiated internal classes",
-    Justification = "Instanciada via DI em ConfiguracaoInfrastructureRegistration.")]
 public sealed class TipoDocumentoRepository : ITipoDocumentoRepository
 {
     private readonly UniPlusDbContext _dbContext;
@@ -38,18 +35,39 @@ public sealed class TipoDocumentoRepository : ITipoDocumentoRepository
     }
 
     public async Task<(IReadOnlyList<TipoDocumento> Itens, (string SortKey, Guid Id)? Anterior, (string SortKey, Guid Id)? Proximo)> ListarPaginadoAsync(
+        TermoDeBusca? busca,
+        string? categoria,
         string? afterSortKey,
         Guid? afterId,
         int limit,
         PaginationDirection direction,
         CancellationToken cancellationToken)
     {
-        // Keyset bidirecional (ADR-0089): ordenação por Id (Guid v7, ADR-0026/0032).
+        string? termo = NormalizacaoTextual.PrepararTermoDeBusca(busca);
+        IQueryable<TipoDocumento> consulta = Filtrar(_dbContext.TiposDocumento.AsNoTracking(), termo, categoria);
+        CondicoesDoFiltro condicoes = CondicoesDoFiltro.De(ParteDoFiltro.De(termo), ParteDoFiltro.De(categoria));
         OrderedKeysetPage<TipoDocumento> page = await CursorKeyset
-            .ApplyAsync(_dbContext.TiposDocumento.AsNoTracking(), CondicoesDoFiltro.Nenhuma, afterSortKey, afterId, limit, direction, cancellationToken)
+            .ApplyAsync(consulta, condicoes, afterSortKey, afterId, limit, direction, cancellationToken)
             .ConfigureAwait(false);
 
         return (page.Items, page.Previous, page.Next);
+    }
+
+    private static IQueryable<TipoDocumento> Filtrar(IQueryable<TipoDocumento> consulta, string? termo, string? categoria)
+    {
+        if (categoria is not null)
+        {
+            consulta = consulta.Where(t => t.Categoria == categoria);
+        }
+
+        if (termo is not null)
+        {
+            string padrao = "%" + termo + "%";
+            consulta = consulta.Where(t => EF.Functions.ILike(FuncoesDaPlataforma.NormalizarParaComparacao(t.Nome), padrao, NormalizacaoTextual.CaractereDeEscape)
+                || EF.Functions.ILike(FuncoesDaPlataforma.NormalizarParaComparacao((string)(object)t.Codigo), padrao, NormalizacaoTextual.CaractereDeEscape));
+        }
+
+        return consulta;
     }
 
     public async Task AdicionarAsync(TipoDocumento tipo, CancellationToken cancellationToken)

@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Configuracao.Domain.Entities;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
+using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
@@ -81,6 +83,16 @@ public sealed class TipoDocumento : SoftDeletableEntity, IAuditableEntity
 
         return new ValidacaoDoTipoDocumento(declaracao).Resolver();
     }
+
+    /// <summary>Confere a forma do código de categoria, sem consultar o cadastro.</summary>
+    public static DomainError? ConferirFormatoDaCategoria(string categoria) =>
+        CodigoCategoriaDocumento.EhValido(categoria)
+            ? null
+            : new DomainError(
+                TipoDocumentoErrorCodes.CategoriaFormatoInvalido,
+                "Categoria do tipo de documento deve ser um código que inicia com letra maiúscula "
+                + $"e contém apenas letras maiúsculas, dígitos e sublinhado, com no máximo {TamanhosMaximosDosDocumentos.CodigoDaCategoria} caracteres "
+                + "(ex.: RENDA, DOCUMENTO_PROCESSUAL).");
 
     /// <summary>
     /// Cria um novo TipoDocumento. Reconfere a declaração por <see cref="ValidarDeclaracao"/>, acumulando toda

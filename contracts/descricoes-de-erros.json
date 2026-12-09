@@ -9129,14 +9129,15 @@
       ],
       "oQueAconteceu": [
         "A **categoria** informada não tem a forma de um código de cadastro —\n`^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$`. São recusados, entre outros, o valor em caixa baixa\n(`renda`), o que traz acento (`RAÇA_ETNIA`), o que usa hífen (`RACA-ETNIA`) e o\nque começa por dígito.",
-        "Este erro é sobre a **forma** do valor, não sobre o conjunto: mesmo bem escrito,\num código sem categoria correspondente no cadastro é recusado por\n[categoria não encontrada](/erros/uniplus.configuracao.tipo_documento.categoria_nao_encontrada).\nA distinção existe para que o operador saiba se errou a grafia ou se a categoria\nsimplesmente não existe."
+        "Na criação e na atualização, um código bem formado sem categoria cadastrada é recusado por\n[categoria não encontrada](/erros/uniplus.configuracao.tipo_documento.categoria_nao_encontrada).\nNa listagem, esse código não é recusado: devolve os tipos que o gravaram, ou uma lista vazia."
       ],
       "comoResolver": [
         "Corrija a grafia — maiúsculas, dígitos e sublinhado, começando por letra — e\nconfirme o código no catálogo de categorias."
       ],
       "ondeAparece": [
         "Criação de um tipo de documento",
-        "Atualização de um tipo de documento"
+        "Atualização de um tipo de documento",
+        "Listagem de tipos de documento"
       ]
     },
     {
@@ -10258,6 +10259,7 @@
       ],
       "ondeAparece": [
         "Listagem de cursos",
+        "Listagem de tipos de documento",
         "Listagem de ofertas de curso",
         "Listagem de termos de consentimento",
         "Listagem das decisões da proteção de dados do catálogo",
