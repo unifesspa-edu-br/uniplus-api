@@ -43,11 +43,11 @@ public sealed class InscricaoCancelamentoTests
     public void ConferirComprovanteEmitivel_SoRecusaACancelada()
     {
         Inscricao enviada = NovaInscricaoEnviada();
-        enviada.ConferirComprovanteEmitivel().Should().BeNull();
+        enviada.Estado.ConferirComprovanteEmitivel().Should().BeNull();
 
         enviada.Cancelar("Mudei de curso", "conta-1", Instante(), PrecondicaoIfMatch.DeTags([enviada.ETag])).IsSuccess.Should().BeTrue();
 
-        enviada.ConferirComprovanteEmitivel()!.Code.Should().Be(InscricaoErrorCodes.ComprovanteDeInscricaoCancelada);
+        enviada.Estado.ConferirComprovanteEmitivel()!.Code.Should().Be(InscricaoErrorCodes.ComprovanteDeInscricaoCancelada);
     }
 
     [Theory(DisplayName = "Cancelar sem motivo grava \"a pedido do candidato\"")]
@@ -121,11 +121,11 @@ public sealed class InscricaoCancelamentoTests
         Inscricao cancelada = NovaInscricaoEnviada();
         cancelada.Cancelar(null, "conta-1", Instante(), PrecondicaoIfMatch.DeTags([cancelada.ETag]));
 
-        enviada.AcoesPermitidas(inscricoesAbertas: true).Should().Be(new AcoesDaInscricao(false, true, true, false));
-        enviada.AcoesPermitidas(inscricoesAbertas: false).Should().Be(new AcoesDaInscricao(false, false, false, false));
-        rascunho.AcoesPermitidas(inscricoesAbertas: true).Should().Be(new AcoesDaInscricao(true, false, false, true));
-        rascunho.AcoesPermitidas(inscricoesAbertas: false).Should().Be(new AcoesDaInscricao(false, false, false, false));
-        cancelada.AcoesPermitidas(inscricoesAbertas: true).Should().Be(new AcoesDaInscricao(false, false, false, false));
+        enviada.Estado.AcoesPermitidas(inscricoesAbertas: true).Should().Be(new AcoesDaInscricao(false, true, true, false));
+        enviada.Estado.AcoesPermitidas(inscricoesAbertas: false).Should().Be(new AcoesDaInscricao(false, false, false, false));
+        rascunho.Estado.AcoesPermitidas(inscricoesAbertas: true).Should().Be(new AcoesDaInscricao(true, false, false, true));
+        rascunho.Estado.AcoesPermitidas(inscricoesAbertas: false).Should().Be(new AcoesDaInscricao(false, false, false, false));
+        cancelada.Estado.AcoesPermitidas(inscricoesAbertas: true).Should().Be(new AcoesDaInscricao(false, false, false, false));
     }
 
     private static IReadOnlyList<DomainError?> RecusasDaCancelada(Inscricao inscricao, PrecondicaoIfMatch corrente) =>

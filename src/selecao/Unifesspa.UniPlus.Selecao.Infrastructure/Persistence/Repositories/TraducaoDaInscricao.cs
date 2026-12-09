@@ -34,10 +34,16 @@ internal sealed class TraducaoDaInscricao
 
         return Inscricao.Reidratar(record.Id, record.ProcessoSeletivoId,
             TitularDaInscricao.Reidratar(cpf, record.ContaId, record.EmissorToken),
-            EstadoDaInscricao.Reidratar(record.Situacao, record.NumeroInscricao, CancelamentoDaInscricao.Reidratar(record.CanceladaEm, record.CanceladaPor, record.MotivoDoCancelamento)),
-            FormularioDaInscricao.Reidratar(record.VersaoFormularioId, PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(record.OfertaCursoId, record.OfertaCursoSegundaOpcaoId, record.OfertaCursoListaDeEsperaId), lidas.Informadas, grupos, aceites),
+            Estado(record),
+            FormularioDaInscricao.Reidratar(record.VersaoFormularioId, PreenchimentoDoCandidato.Criar(Opcoes(record), lidas.Informadas, grupos, aceites),
                 lidas.Derivadas, lidas.Definicoes, PreenchimentosDaInscricao.Ler(linhas), lidas.DatasDeReferencia), record.Revisao, new DatasDeGravacaoDaInscricao(record.CreatedAt, record.UpdatedAt));
     }
+
+    internal static EstadoDaInscricao Estado(InscricaoRecord record) =>
+        EstadoDaInscricao.Reidratar(record.Situacao, record.NumeroInscricao, CancelamentoDaInscricao.Reidratar(record.CanceladaEm, record.CanceladaPor, record.MotivoDoCancelamento));
+
+    internal static OpcoesDeCursoDaInscricao Opcoes(InscricaoRecord record) =>
+        OpcoesDeCursoDaInscricao.Reidratar(record.OfertaCursoId, record.OfertaCursoSegundaOpcaoId, record.OfertaCursoListaDeEsperaId);
 
     /// <summary>
     /// As linhas que a inscrição deve ter. Cifra antes de qualquer mutação do que o ChangeTracker

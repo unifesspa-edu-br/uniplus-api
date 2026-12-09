@@ -48,7 +48,7 @@ public sealed class MinhasInscricoesQueryHandlerTests
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
         IConsultasDaInscricaoDoDono inscricaoRepository = Substitute.For<IConsultasDaInscricaoDoDono>();
         inscricaoRepository.ObterTodasPorCpfEContaAsync(cpf, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns((IReadOnlyList<Inscricao>)[Inscricao.Iniciar(Guid.CreateVersion7(), cpf, "conta-1", "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!]);
+            .Returns((IReadOnlyList<InscricaoNaListaDoDono>)[ApoioDaListaDeInscricoes.Leitura(Inscricao.Iniciar(Guid.CreateVersion7(), cpf, "conta-1", "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!)]);
 
         Result<IReadOnlyList<MinhaInscricaoDto>> resultado = await MinhasInscricoesQueryHandler.Handle(new MinhasInscricoesQuery(), inscricaoRepository, Substitute.For<IComprovanteDaInscricaoRepository>(), _apoio.ProcessosSemDivulgacao(), ApoioDaListaDeInscricoes.UsuarioComCpf(cpf, contaId: ""), CancellationToken.None);
 
@@ -61,7 +61,7 @@ public sealed class MinhasInscricoesQueryHandlerTests
     {
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
         IConsultasDaInscricaoDoDono inscricaoRepository = Substitute.For<IConsultasDaInscricaoDoDono>();
-        inscricaoRepository.ObterTodasPorCpfEContaAsync(cpf, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<Inscricao>)[]);
+        inscricaoRepository.ObterTodasPorCpfEContaAsync(cpf, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<InscricaoNaListaDoDono>)[]);
 
         Result<IReadOnlyList<MinhaInscricaoDto>> resultado = await MinhasInscricoesQueryHandler.Handle(new MinhasInscricoesQuery(), inscricaoRepository, Substitute.For<IComprovanteDaInscricaoRepository>(), _apoio.ProcessosSemDivulgacao(), ApoioDaListaDeInscricoes.UsuarioComCpf(cpf), CancellationToken.None);
 
@@ -76,7 +76,7 @@ public sealed class MinhasInscricoesQueryHandlerTests
         Inscricao deOutraConta = Inscricao.Iniciar(Guid.CreateVersion7(), cpf, "outra-conta", "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
         IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository, IConsultasDaInscricaoDoDono>();
         IConsultasDaInscricaoDoDono repositorio = (IConsultasDaInscricaoDoDono)inscricoes;
-        repositorio.ObterTodasPorCpfEContaAsync(cpf, "outra-conta", Arg.Any<CancellationToken>()).Returns((IReadOnlyList<Inscricao>)[deOutraConta]);
+        repositorio.ObterTodasPorCpfEContaAsync(cpf, "outra-conta", Arg.Any<CancellationToken>()).Returns((IReadOnlyList<InscricaoNaListaDoDono>)[ApoioDaListaDeInscricoes.Leitura(deOutraConta)]);
         Result<IReadOnlyList<MinhaInscricaoDto>> resultado = await MinhasInscricoesQueryHandler.Handle(new MinhasInscricoesQuery(), repositorio,
             Substitute.For<IComprovanteDaInscricaoRepository>(), _apoio.ProcessosSemDivulgacao(), ApoioDaListaDeInscricoes.UsuarioComCpf(cpf), CancellationToken.None);
         resultado.Value!.Should().BeEmpty();
@@ -132,7 +132,7 @@ public sealed class MinhasInscricoesQueryHandlerTests
     public void De_InscricaoCanceladaEEmissoesNulas_RecusaEmissoesAntesDasOfertas()
     {
         Inscricao cancelada = ApoioDaListaDeInscricoes.InscricaoCancelada(PersonasDeTeste.KevinCarvalho, Guid.CreateVersion7());
-        Action acao = () => MinhaInscricaoDto.De(cancelada, null, null, null!, null!);
+        Action acao = () => MinhaInscricaoDto.De(ApoioDaListaDeInscricoes.Leitura(cancelada), null, null, null!, null!);
 
         acao.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("emissoes");
     }

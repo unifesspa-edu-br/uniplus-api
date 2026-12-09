@@ -21,6 +21,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 [Collection(InscricaoSobreProcessoPublicadoColecao.Nome)]
@@ -88,7 +89,7 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
         await cenario.GravarAsync(inscricao);
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
         await using UniPlusDbContext contexto = cenario.CriarDbContext();
-        IReadOnlyList<Inscricao> negadas = await RepositoriosDaInscricaoDeTeste.Consultas(contexto, fixture, cifra).ObterTodasPorCpfEContaAsync(inscricao.Titular.Cpf, "outra-conta");
+        IReadOnlyList<InscricaoNaListaDoDono> negadas = await RepositoriosDaInscricaoDeTeste.Consultas(contexto, fixture, cifra).ObterTodasPorCpfEContaAsync(inscricao.Titular.Cpf, "outra-conta");
         negadas.Should().NotContain(i => i.Id == inscricao.Id);
         await cifra.DidNotReceiveWithAnyArgs().DecryptAsync(default!, default!, default);
         (await cenario.Consultas(contexto).ObterTodasPorCpfEContaAsync(inscricao.Titular.Cpf, inscricao.Titular.ContaId)).Should().Contain(i => i.Id == inscricao.Id);
@@ -104,10 +105,29 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
         await cenario.GravarAsync(segunda);
         await using UniPlusDbContext contexto = cenario.CriarDbContext();
         ConsultasDaInscricaoDoDono repo = cenario.Consultas(contexto);
-        IReadOnlyList<Inscricao> conta1 = await repo.ObterTodasPorCpfEContaAsync(primeira.Titular.Cpf, "conta-1");
-        IReadOnlyList<Inscricao> conta2 = await repo.ObterTodasPorCpfEContaAsync(primeira.Titular.Cpf, "conta-2");
+        IReadOnlyList<InscricaoNaListaDoDono> conta1 = await repo.ObterTodasPorCpfEContaAsync(primeira.Titular.Cpf, "conta-1");
+        IReadOnlyList<InscricaoNaListaDoDono> conta2 = await repo.ObterTodasPorCpfEContaAsync(primeira.Titular.Cpf, "conta-2");
         conta1.Select(i => i.Id).Should().Contain(primeira.Id).And.NotContain(segunda.Id);
         conta2.Select(i => i.Id).Should().Contain(segunda.Id).And.NotContain(primeira.Id);
+    }
+
+    [Fact]
+    public async Task ObterTodasPorCpfEConta_RespostasCifradas_LeEstadoEOpcoesSemDecifrar()
+    {
+        CenarioDaInscricaoGravada cenario = new(fixture);
+        Inscricao original = await GravarCanceladaAsync(cenario, Guid.CreateVersion7(), new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero), "001103");
+        Inscricao gravada = await cenario.LerAsync(original.Id);
+        ApoioDaPersistenciaDoProcessoSeletivo.CapturadorDeSql contador = new();
+        IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
+        await using MonolitoDbContext contexto = Contexto(contador);
+        IReadOnlyList<InscricaoNaListaDoDono> lista = await RepositoriosDaInscricaoDeTeste.Consultas(contexto, fixture, cifra)
+            .ObterTodasPorCpfEContaAsync(gravada.Titular.Cpf, gravada.Titular.ContaId);
+        InscricaoNaListaDoDono lida = lista.Single(i => i.Id == gravada.Id);
+        lida.Estado.Should().Be(gravada.Estado);
+        lida.VersaoFormularioId.Should().Be(gravada.Formulario.VersaoFormularioId);
+        lida.Opcoes.Should().Be(gravada.Formulario.Preenchimento.Opcoes);
+        contador.Comandos.Should().ContainSingle();
+        await cifra.DidNotReceiveWithAnyArgs().DecryptAsync(default!, default!, default);
     }
 
     [Fact]
@@ -192,7 +212,7 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
         return new(repo, documentos, usuario, null!, TimeProvider.System, new InscricaoDoDono(repo, usuario));
     }
 
-    private MonolitoDbContext Contexto(GuardaDeConsulta guarda)
+    private MonolitoDbContext Contexto(DbCommandInterceptor guarda)
     {
         DbContextOptions<MonolitoDbContext> opcoes = new DbContextOptionsBuilder<MonolitoDbContext>(UniPlusDbContextOptionsExtensions.BuildDesignTimeOptions<MonolitoDbContext>(UniPlusDbContext.EsquemaDaPlataforma))
             .UseNpgsql(fixture.ConnectionString).AddInterceptors(guarda).Options;

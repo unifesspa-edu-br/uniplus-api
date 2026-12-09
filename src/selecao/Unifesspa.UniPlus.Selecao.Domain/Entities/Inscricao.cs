@@ -135,11 +135,6 @@ public sealed class Inscricao : EntityBase
                 "Esta inscrição foi cancelada e não pode mais ser alterada. Para participar, inicie uma nova inscrição.")
             : null;
 
-    /// <summary>A inscrição cancelada não tem comprovante para exibir nem imprimir; os já emitidos ficam preservados, sem exibição.</summary>
-    public DomainError? ConferirComprovanteEmitivel() => Estado.Situacao == SituacaoInscricao.Cancelada
-        ? new DomainError(InscricaoErrorCodes.ComprovanteDeInscricaoCancelada, "Esta inscrição foi cancelada e não tem comprovante para exibir nem imprimir.")
-        : null;
-
     /// <summary>
     /// Confere o descarte do rascunho: inscrição ainda não enviada e <c>If-Match</c> corrente — a recusa definitiva vem antes da que pede releitura. A enviada
     /// tem número e comprovante, e sai pelo cancelamento — nunca por remoção.
@@ -196,16 +191,6 @@ public sealed class Inscricao : EntityBase
         Revisao++;
         AddDomainEvent(new InscricaoCanceladaEvent(Id, ProcessoSeletivoId, Estado.NumeroInscricao!, instante));
     }
-
-    /// <summary>
-    /// O que o candidato pode fazer com a inscrição, dado se as inscrições estão abertas. Corrigir e
-    /// cancelar pedem inscrição enviada e período aberto; continuar e descartar pedem rascunho e período aberto.
-    /// </summary>
-    public AcoesDaInscricao AcoesPermitidas(bool inscricoesAbertas) => new(
-        PodeContinuar: Estado.Situacao == SituacaoInscricao.Rascunho && inscricoesAbertas,
-        PodeCorrigir: Estado.Situacao == SituacaoInscricao.Enviada && inscricoesAbertas,
-        PodeCancelar: Estado.Situacao == SituacaoInscricao.Enviada && inscricoesAbertas,
-        PodeDescartar: Estado.Situacao == SituacaoInscricao.Rascunho && inscricoesAbertas);
 
     /// <summary>
     /// O rascunho passa para a versão divulgada <paramref name="versaoVigenteId"/>: troca a versão e tira o

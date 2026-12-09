@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Queries.Inscricoes;
 using Domain.Entities;
 using Domain.Errors;
 using Domain.Interfaces;
+using Domain.ValueObjects;
 
 using DTOs;
 
@@ -32,7 +33,7 @@ public static class MinhasInscricoesQueryHandler
         ArgumentNullException.ThrowIfNull(processos);
         ArgumentNullException.ThrowIfNull(userContext);
 
-        Result<IReadOnlyList<Inscricao>> doDono = await InscricoesDoDonoAsync(inscricaoRepository, userContext, cancellationToken).ConfigureAwait(false);
+        Result<IReadOnlyList<InscricaoNaListaDoDono>> doDono = await InscricoesDoDonoAsync(inscricaoRepository, userContext, cancellationToken).ConfigureAwait(false);
 
         return doDono.IsFailure
             ? Result<IReadOnlyList<MinhaInscricaoDto>>.Failure(doDono.Error!)
@@ -46,18 +47,18 @@ public static class MinhasInscricoesQueryHandler
     /// de outro candidato. Sem conta não há dono a conferir, e a recusa é a das demais rotas, e não a lista vazia, que diria ao
     /// candidato que ele não tem inscrição.
     /// </summary>
-    private static async Task<Result<IReadOnlyList<Inscricao>>> InscricoesDoDonoAsync(
+    private static async Task<Result<IReadOnlyList<InscricaoNaListaDoDono>>> InscricoesDoDonoAsync(
         IConsultasDaInscricaoDoDono inscricaoRepository, IUserContext userContext, CancellationToken cancellationToken)
     {
         Result<Cpf> cpf = InscricaoDoDono.CpfDoToken(userContext, "acessar as próprias inscrições");
         DomainError? recusa = cpf.IsFailure ? cpf.Error : ContaAusenteNoToken(userContext);
         if (recusa is not null)
         {
-            return Result<IReadOnlyList<Inscricao>>.Failure(recusa);
+            return Result<IReadOnlyList<InscricaoNaListaDoDono>>.Failure(recusa);
         }
 
-        IReadOnlyList<Inscricao> inscricoes = await inscricaoRepository.ObterTodasPorCpfEContaAsync(cpf.Value!, userContext.UserId!, cancellationToken).ConfigureAwait(false);
-        return Result<IReadOnlyList<Inscricao>>.Success(inscricoes);
+        IReadOnlyList<InscricaoNaListaDoDono> inscricoes = await inscricaoRepository.ObterTodasPorCpfEContaAsync(cpf.Value!, userContext.UserId!, cancellationToken).ConfigureAwait(false);
+        return Result<IReadOnlyList<InscricaoNaListaDoDono>>.Success(inscricoes);
     }
 
     private static DomainError? ContaAusenteNoToken(IUserContext userContext) =>
@@ -66,7 +67,7 @@ public static class MinhasInscricoesQueryHandler
             : null;
 
     private static async Task<IReadOnlyList<MinhaInscricaoDto>> ListarAsync(
-        IReadOnlyList<Inscricao> inscricoes, IComprovanteDaInscricaoRepository comprovanteRepository, ProcessosDasInscricoes processos, CancellationToken cancellationToken)
+        IReadOnlyList<InscricaoNaListaDoDono> inscricoes, IComprovanteDaInscricaoRepository comprovanteRepository, ProcessosDasInscricoes processos, CancellationToken cancellationToken)
     {
         ILookup<Guid, DateTimeOffset> emissoes = await EmissoesPorInscricaoAsync(inscricoes, comprovanteRepository, cancellationToken).ConfigureAwait(false);
         Dictionary<Guid, SituacaoDoProcessoDaInscricao> situacoes = await processos.SituacoesAsync(inscricoes, cancellationToken).ConfigureAwait(false);
@@ -79,12 +80,12 @@ public static class MinhasInscricoesQueryHandler
                 situacoes[i.ProcessoSeletivoId].Nome,
                 situacoes[i.ProcessoSeletivoId].MotivoDoFechamento,
                 [.. emissoes[i.Id]],
-                ofertas.GetValueOrDefault(i.Formulario.VersaoFormularioId, []))),
+                ofertas.GetValueOrDefault(i.VersaoFormularioId, []))),
         ];
     }
 
     private static async Task<ILookup<Guid, DateTimeOffset>> EmissoesPorInscricaoAsync(
-        IReadOnlyList<Inscricao> inscricoes, IComprovanteDaInscricaoRepository comprovanteRepository, CancellationToken cancellationToken) =>
+        IReadOnlyList<InscricaoNaListaDoDono> inscricoes, IComprovanteDaInscricaoRepository comprovanteRepository, CancellationToken cancellationToken) =>
         (await comprovanteRepository.ObterEmissoesAsync([.. inscricoes.Select(static i => i.Id)], cancellationToken).ConfigureAwait(false))
             .ToLookup(static e => e.InscricaoId, static e => e.Instante);
 }

@@ -147,7 +147,7 @@ public sealed record MinhaInscricaoDto
     /// <param name="emissoes">Os instantes de emissão dos comprovantes da inscrição, em ordem de emissão.</param>
     /// <param name="ofertasDaVersao">As ofertas de curso da versão em que a inscrição está, com o nome congelado na publicação.</param>
     public static MinhaInscricaoDto De(
-        Inscricao inscricao, string? nomeDoProcesso, MotivoDasInscricoesFechadas? motivoDoFechamento, IReadOnlyList<DateTimeOffset> emissoes, IReadOnlyList<OfertaDeCursoCertameDto> ofertasDaVersao)
+        InscricaoNaListaDoDono inscricao, string? nomeDoProcesso, MotivoDasInscricoesFechadas? motivoDoFechamento, IReadOnlyList<DateTimeOffset> emissoes, IReadOnlyList<OfertaDeCursoCertameDto> ofertasDaVersao)
     {
         ArgumentNullException.ThrowIfNull(inscricao);
         ArgumentNullException.ThrowIfNull(emissoes);
@@ -156,7 +156,7 @@ public sealed record MinhaInscricaoDto
     }
 
     private static MinhaInscricaoDto MontarItemDaLista(
-        Inscricao inscricao, string? nomeDoProcesso, MotivoDasInscricoesFechadas? motivoDoFechamento, IReadOnlyList<DateTimeOffset> emissoes, IReadOnlyList<OfertaDeCursoCertameDto> ofertasDaVersao) =>
+        InscricaoNaListaDoDono inscricao, string? nomeDoProcesso, MotivoDasInscricoesFechadas? motivoDoFechamento, IReadOnlyList<DateTimeOffset> emissoes, IReadOnlyList<OfertaDeCursoCertameDto> ofertasDaVersao) =>
         new()
         {
             InscricaoId = inscricao.Id,
@@ -172,21 +172,21 @@ public sealed record MinhaInscricaoDto
             NumeroDoUltimoComprovante = UltimoComprovanteLegivel(inscricao, emissoes),
         };
 
-    private static AcoesDaInscricaoDto AcoesDa(Inscricao inscricao, MotivoDasInscricoesFechadas? motivoDoFechamento)
+    private static AcoesDaInscricaoDto AcoesDa(InscricaoNaListaDoDono inscricao, MotivoDasInscricoesFechadas? motivoDoFechamento)
     {
-        AcoesDaInscricao acoes = inscricao.AcoesPermitidas(motivoDoFechamento is null);
+        AcoesDaInscricao acoes = inscricao.Estado.AcoesPermitidas(motivoDoFechamento is null);
 
         return new AcoesDaInscricaoDto(acoes.PodeContinuar, acoes.PodeCorrigir, acoes.PodeCancelar, acoes.PodeDescartar);
     }
 
-    private static int? UltimoComprovanteLegivel(Inscricao inscricao, IReadOnlyList<DateTimeOffset> emissoes) =>
-        inscricao.ConferirComprovanteEmitivel() is null ? ComprovanteNaPosicao.NumeroDoUltimo(emissoes.Count) : null;
+    private static int? UltimoComprovanteLegivel(InscricaoNaListaDoDono inscricao, IReadOnlyList<DateTimeOffset> emissoes) =>
+        inscricao.Estado.ConferirComprovanteEmitivel() is null ? ComprovanteNaPosicao.NumeroDoUltimo(emissoes.Count) : null;
 
     /// <summary>A 2ª opção só conta com a 1ª escolhida, como no agregado: sem a 1ª nomeada pela versão, não há opções a listar.</summary>
-    private static List<OpcaoDeCursoDaInscricaoDto> OpcoesDe(Inscricao inscricao, IReadOnlyList<OfertaDeCursoCertameDto> ofertas)
+    private static List<OpcaoDeCursoDaInscricaoDto> OpcoesDe(InscricaoNaListaDoDono inscricao, IReadOnlyList<OfertaDeCursoCertameDto> ofertas)
     {
         List<OpcaoDeCursoDaInscricaoDto> opcoes = [];
-        foreach (Guid? escolhida in new[] { inscricao.Formulario.Preenchimento.Opcoes.Primeira, inscricao.Formulario.Preenchimento.Opcoes.Segunda })
+        foreach (Guid? escolhida in new[] { inscricao.Opcoes.Primeira, inscricao.Opcoes.Segunda })
         {
             OfertaDeCursoCertameDto? oferta = ofertas.FirstOrDefault(o => o.OfertaCursoOrigemId == escolhida);
             if (oferta is null)

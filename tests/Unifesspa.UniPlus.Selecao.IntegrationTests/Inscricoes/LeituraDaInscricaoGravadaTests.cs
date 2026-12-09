@@ -184,7 +184,7 @@ public sealed class LeituraDaInscricaoGravadaTests
     private async Task<IReadOnlySet<Guid>> IdentificadoresDasInscricoesDoCpfAsync(Cpf cpf)
     {
         await using UniPlusDbContext contexto = _cenario.CriarDbContext();
-        IReadOnlyList<Inscricao> lidas = await _cenario.Consultas(contexto).ObterTodasPorCpfEContaAsync(cpf, "conta-1");
+        IReadOnlyList<InscricaoNaListaDoDono> lidas = await _cenario.Consultas(contexto).ObterTodasPorCpfEContaAsync(cpf, "conta-1");
 
         return lidas.Select(static i => i.Id).ToHashSet();
     }
