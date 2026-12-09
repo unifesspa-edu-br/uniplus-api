@@ -50,7 +50,7 @@ public sealed class DetalheDoLoteDeNotasMontadorTests
             OfertasDeTeste.ComDistribuicao(configuracao, OfertasDeTeste.DistribuicaoDoCurso(ofertaId, "Curso A", "AC")));
         DivulgacaoDeTeste.ConfigurarDivulgada(processos, codecs, versaoB,
             OfertasDeTeste.ComDistribuicao(configuracao, OfertasDeTeste.DistribuicaoDoCurso(ofertaId, "Curso B", "AC")));
-        processos.ObterVersoesAsync(versaoA.ProcessoSeletivoId, Arg.Any<CancellationToken>()).Returns([versaoA, versaoB]);
+        processos.ObterVersoesPorIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([versaoA, versaoB]);
     }
 
     private static ILoteDeNotasDoEnemRepository Lotes(Guid a, Guid b, Guid versaoA, Guid versaoB, Guid oferta)

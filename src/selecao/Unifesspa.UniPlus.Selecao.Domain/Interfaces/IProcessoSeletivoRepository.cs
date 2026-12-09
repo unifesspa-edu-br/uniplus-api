@@ -97,6 +97,10 @@ public interface IProcessoSeletivoRepository : IRepository<ProcessoSeletivo>
         Guid processoSeletivoId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Obtém as versões pelos identificadores informados.</summary>
+    Task<IReadOnlyList<VersaoConfiguracao>> ObterVersoesPorIdsAsync(
+        IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Todas as versões de configuração do processo, da primeira à corrente, em ordem de
     /// <see cref="VersaoConfiguracao.NumeroVersao"/>. Vazia quando o processo nunca foi publicado.

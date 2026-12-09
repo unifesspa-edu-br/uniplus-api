@@ -27,19 +27,12 @@ internal sealed class ProcessoPublicadoParaOPeriodoDeTeste
 
     public bool ComFormularioDeInscricao { get; init; } = true;
 
-    private Guid AtoCriadorId { get; } = Guid.CreateVersion7();
-
     public VersaoConfiguracao Versao { get; private set; } = null!;
 
     /// <summary>Registra o processo nos repositórios e no codec de teste, sem desfazer o que outros processos registraram.</summary>
-    public void Registrar(ICertameDivulgadoRepository certames, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs)
+    public void Registrar(IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs)
     {
         Versao = ApoioDaListaDeInscricoes.NovaVersao(ProcessoId, VersaoLegivel ? ApoioDaListaDeInscricoes.SchemaVersion : VersaoDeEsquemaQueNaoSeLe);
-        if (Divulgado)
-        {
-            certames.ObterParaLeituraAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(Certame());
-        }
-
         processos.ObterVersaoAtualAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(Divulgado ? Versao : null);
         codecs.LeAVersao(ApoioDaListaDeInscricoes.SchemaVersion).Returns(true);
         codecs.Reidratar(Arg.Is<VersaoConfiguracao>(v => v.Id == Versao.Id)).Returns(Result<EnvelopeReidratado>.Success(Envelope()));
@@ -54,13 +47,13 @@ internal sealed class ProcessoPublicadoParaOPeriodoDeTeste
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
         foreach (ProcessoPublicadoParaOPeriodoDeTeste processo in processos)
         {
-            processo.Registrar(certames, repositorioDeProcessos, codecs);
+            processo.Registrar(repositorioDeProcessos, codecs);
         }
 
+        certames.ObterNomesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(processos.Where(static p => p.Divulgado).ToDictionary(static p => p.ProcessoId, static _ => "Certame do período"));
         return (certames, repositorioDeProcessos, codecs);
     }
-
-    private CertameDivulgado Certame() => CertameDivulgado.Criar(ProcessoId, new(1, AtoCriadorId, new string('a', 64), "1", """{"nome":"documento"}""", InicioDoPeriodo), new FacetasDoCertameDivulgado("certame-do-periodo", "Certame do período", "001/2026", ["AC"], InicioDoPeriodo, FimDoPeriodo));
 
     private EnvelopeReidratado Envelope()
     {

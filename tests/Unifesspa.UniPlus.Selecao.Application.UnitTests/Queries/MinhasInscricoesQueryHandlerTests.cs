@@ -94,7 +94,7 @@ public sealed class MinhasInscricoesQueryHandlerTests
         IReadOnlyList<EmissaoDoComprovante> emissoes = [new(inscricao.Id, instante), new(inscricao.Id, instante.AddHours(1))];
 
         Result<IReadOnlyList<MinhaInscricaoDto>> resultado = await _apoio.ListarAsync([inscricao],
-            divulgados: ApoioDaListaDeInscricoes.DivulgacaoDoProcesso(processoId, instante), emissoes: emissoes);
+            divulgados: ApoioDaListaDeInscricoes.DivulgacaoDoProcesso(processoId), emissoes: emissoes);
 
         MinhaInscricaoDto item = resultado.Value!.Should().ContainSingle().Subject;
         item.NomeDoProcesso.Should().Be("PSS Medicina 2027");

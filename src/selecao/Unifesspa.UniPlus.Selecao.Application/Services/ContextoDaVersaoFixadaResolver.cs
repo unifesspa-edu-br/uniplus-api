@@ -140,44 +140,32 @@ public sealed class ContextoDaVersaoFixadaResolver(
                 avaliavel.Value!, ConfiguracaoAvaliavelDoProcesso.DoCongelado(envelope.Configuracao, avaliavel.Value!, ofertasDeCurso)));
     }
 
-    /// <summary>
-    /// As ofertas de curso de cada versão pedida — a da inscrição, nunca a vigente. Cada processo tem
-    /// as versões lidas uma vez e cada versão é reidratada uma vez. Versão que não se lê não derruba o
-    /// resultado: fica de fora.
-    /// </summary>
-    public async Task<Dictionary<Guid, IReadOnlyList<OfertaDeCursoCertameDto>>> OfertasDasVersoesAsync(IEnumerable<(Guid ProcessoSeletivoId, Guid VersaoFormularioId)> versoesPedidas,
-        CancellationToken cancellationToken)
+    /// <summary>Lê as ofertas da versão da inscrição; uma versão ilegível não impede a lista.</summary>
+    public async Task<Dictionary<(Guid ProcessoSeletivoId, Guid VersaoFormularioId), IReadOnlyList<OfertaDeCursoCertameDto>>> OfertasDasVersoesAsync(
+        IEnumerable<(Guid ProcessoSeletivoId, Guid VersaoFormularioId)> versoesPedidas, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(versoesPedidas);
-        ArgumentNullException.ThrowIfNull(processoSeletivoRepository);
-        ArgumentNullException.ThrowIfNull(registroCodecs);
-
-        Dictionary<Guid, IReadOnlyList<OfertaDeCursoCertameDto>> ofertas = [];
-        foreach (IGrouping<Guid, (Guid ProcessoSeletivoId, Guid VersaoFormularioId)> doProcesso in versoesPedidas.Distinct().GroupBy(static v => v.ProcessoSeletivoId))
+        HashSet<(Guid ProcessoSeletivoId, Guid VersaoFormularioId)> pedidas = [.. versoesPedidas];
+        Dictionary<(Guid ProcessoSeletivoId, Guid VersaoFormularioId), IReadOnlyList<OfertaDeCursoCertameDto>> ofertas = [];
+        if (pedidas.Count == 0)
         {
-            IReadOnlyList<VersaoConfiguracao> versoes = await processoSeletivoRepository
-                .ObterVersoesAsync(doProcesso.Key, cancellationToken)
-                .ConfigureAwait(false);
-            AcrescentarOfertas(doProcesso.Select(static v => v.VersaoFormularioId), versoes, ofertas);
+            return ofertas;
         }
-
+        IReadOnlyList<VersaoConfiguracao> versoes = await processoSeletivoRepository
+            .ObterVersoesPorIdsAsync([.. pedidas.Select(static v => v.VersaoFormularioId).Distinct()], cancellationToken).ConfigureAwait(false);
+        AcrescentarOfertas(pedidas, versoes, ofertas);
         return ofertas;
     }
 
-    private void AcrescentarOfertas(
-        IEnumerable<Guid> pedidas, IReadOnlyList<VersaoConfiguracao> versoes, Dictionary<Guid, IReadOnlyList<OfertaDeCursoCertameDto>> ofertas)
+    private void AcrescentarOfertas(HashSet<(Guid ProcessoSeletivoId, Guid VersaoFormularioId)> pedidas,
+        IReadOnlyList<VersaoConfiguracao> versoes, Dictionary<(Guid ProcessoSeletivoId, Guid VersaoFormularioId), IReadOnlyList<OfertaDeCursoCertameDto>> ofertas)
     {
-        foreach (Guid versaoId in pedidas)
+        foreach (VersaoConfiguracao versao in versoes.Where(v => pedidas.Contains((v.ProcessoSeletivoId, v.Id))))
         {
-            VersaoConfiguracao? versao = versoes.FirstOrDefault(v => v.Id == versaoId);
-            if (versao is null)
-            {
-                continue;
-            }
             Result<EnvelopeReidratado> reidratado = Reidratar(versao, registroCodecs);
             if (reidratado.IsSuccess)
             {
-                ofertas[versaoId] = OfertasDaVersao(reidratado.Value!.Configuracao);
+                ofertas[(versao.ProcessoSeletivoId, versao.Id)] = OfertasDaVersao(reidratado.Value!.Configuracao);
             }
         }
     }

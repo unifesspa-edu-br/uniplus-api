@@ -44,13 +44,20 @@ internal sealed class ApoioDaListaDeInscricoes(TimeProvider relogio)
     }
 
     /// <summary>Nenhum processo divulgado: o nome do processo sai nulo e a lista não depende dele.</summary>
-    internal static ICertameDivulgadoRepository CertamesDivulgados() => Substitute.For<ICertameDivulgadoRepository>();
+    internal static ICertameDivulgadoRepository CertamesDivulgados()
+    {
+        ICertameDivulgadoRepository divulgados = Substitute.For<ICertameDivulgadoRepository>();
+        divulgados.ObterNomesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, string>());
+        return divulgados;
+    }
 
     internal ProcessosDasInscricoes Processos(
         ICertameDivulgadoRepository divulgados, IProcessoSeletivoRepository processoRepository, IRegistroCodecsEnvelope registro,
         IResolvedorFusoInstitucional? fuso = null) =>
         new(
             divulgados,
+            processoRepository,
+            registro,
             new PeriodoDaInscricaoResolver(processoRepository, registro, fuso ?? DivulgacaoDeTeste.Fuso()),
             new ContextoDaVersaoFixadaResolver(processoRepository, registro),
             relogio,
@@ -83,12 +90,13 @@ internal sealed class ApoioDaListaDeInscricoes(TimeProvider relogio)
     internal static IProcessoSeletivoRepository ProcessosComVersoes(VersaoConfiguracao[] versoes)
     {
         IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
-        foreach (IGrouping<Guid, VersaoConfiguracao> porProcesso in versoes.GroupBy(static v => v.ProcessoSeletivoId))
-        {
-            processos.ObterVersoesAsync(porProcesso.Key, Arg.Any<CancellationToken>()).Returns([.. porProcesso]);
-        }
+        PrepararVersoes(processos, versoes);
         return processos;
     }
+
+    internal static void PrepararVersoes(IProcessoSeletivoRepository processos, VersaoConfiguracao[] versoes) =>
+        processos.ObterVersoesPorIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(call => versoes.Where(v => call.ArgAt<IReadOnlyCollection<Guid>>(0).Contains(v.Id)).ToArray());
 
     internal static Inscricao Rascunho(Cpf cpf, Guid processoId) =>
         Inscricao.Iniciar(processoId, cpf, "conta-1", "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
@@ -156,10 +164,10 @@ internal sealed class ApoioDaListaDeInscricoes(TimeProvider relogio)
         return registro;
     }
 
-    internal static ICertameDivulgadoRepository DivulgacaoDoProcesso(Guid processoId, DateTimeOffset instante)
+    internal static ICertameDivulgadoRepository DivulgacaoDoProcesso(Guid processoId)
     {
         ICertameDivulgadoRepository divulgados = Substitute.For<ICertameDivulgadoRepository>();
-        divulgados.ObterParaLeituraAsync(processoId, Arg.Any<CancellationToken>()).Returns(CertameDivulgado.Criar(processoId, new(1, Guid.CreateVersion7(), new string('a', 64), "1", """{"nome":"documento"}""", instante), new FacetasDoCertameDivulgado("pss-medicina-2027", "PSS Medicina 2027", "001/2026", ["AC"], instante, instante.AddDays(30))));
+        divulgados.ObterNomesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, string> { [processoId] = "PSS Medicina 2027" });
         return divulgados;
     }
 }

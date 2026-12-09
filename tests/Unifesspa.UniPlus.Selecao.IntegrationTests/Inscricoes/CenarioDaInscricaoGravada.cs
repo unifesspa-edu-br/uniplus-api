@@ -4,12 +4,16 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+
 using Npgsql;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -116,6 +120,22 @@ internal sealed class CenarioDaInscricaoGravada
     }
 
     public UniPlusDbContext CriarDbContext() => _fixture.CreateDbContext();
+
+    public MonolitoDbContext CriarDbContext(DbCommandInterceptor interceptor)
+    {
+        DbContextOptions<MonolitoDbContext> opcoes = new DbContextOptionsBuilder<MonolitoDbContext>(
+            UniPlusDbContextOptionsExtensions.BuildDesignTimeOptions<MonolitoDbContext>(UniPlusDbContext.EsquemaDaPlataforma))
+            .UseNpgsql(_fixture.ConnectionString).AddInterceptors(interceptor).Options;
+        return new MonolitoDbContext(opcoes);
+    }
+
+    public async Task<Inscricao> GravarCanceladaAsync(Inscricao inscricao, string numero, DateTimeOffset instante, ConteudoDoEnvio? conteudo = null)
+    {
+        Enviar(inscricao, numero, conteudo).IsSuccess.Should().BeTrue();
+        await GravarAsync(inscricao);
+        await CancelarAsync(inscricao.Id, null, instante);
+        return inscricao;
+    }
 
     public ConsultasDaInscricaoDoDono Consultas(UniPlusDbContext contexto) =>
         RepositoriosDaInscricaoDeTeste.Consultas(contexto, _fixture);

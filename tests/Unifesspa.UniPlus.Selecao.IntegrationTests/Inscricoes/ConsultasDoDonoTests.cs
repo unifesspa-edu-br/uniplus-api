@@ -34,7 +34,7 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
         await new CenarioDaInscricaoGravada(fixture).GravarAsync(inscricao);
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
         GuardaDeConsulta guarda = new("SELECT");
-        await using MonolitoDbContext contexto = Contexto(guarda);
+        await using MonolitoDbContext contexto = new CenarioDaInscricaoGravada(fixture).CriarDbContext(guarda);
         DonoDaInscricao? dono = await RepositoriosDaInscricaoDeTeste.Consultas(contexto, fixture, cifra)
             .ObterDonoDaAtivaPorProcessoECpfAsync(inscricao.ProcessoSeletivoId, inscricao.Titular.Cpf);
         dono.Should().Be(new DonoDaInscricao(inscricao.Id, inscricao.Titular.ContaId));
@@ -49,7 +49,7 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
         await new CenarioDaInscricaoGravada(fixture).GravarAsync(inscricao);
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
         GuardaDeConsulta guarda = new("SELECT");
-        await using MonolitoDbContext contexto = Contexto(guarda);
+        await using MonolitoDbContext contexto = new CenarioDaInscricaoGravada(fixture).CriarDbContext(guarda);
         DonoDaInscricao? dono = await RepositoriosDaInscricaoDeTeste.Consultas(contexto, fixture, cifra)
             .ObterDonoDaUltimaPorProcessoECpfAsync(inscricao.ProcessoSeletivoId, inscricao.Titular.Cpf);
         dono.Should().Be(new DonoDaInscricao(inscricao.Id, inscricao.Titular.ContaId));
@@ -63,22 +63,12 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
         Guid processo = Guid.CreateVersion7();
         DateTimeOffset instante = DateTimeOffset.UtcNow;
         CenarioDaInscricaoGravada cenario = new(fixture);
-        Inscricao primeira = await GravarCanceladaAsync(cenario, processo, instante, "001101");
-        Inscricao segunda = await GravarCanceladaAsync(cenario, processo, instante, "001102");
+        Inscricao primeira = await cenario.GravarCanceladaAsync(CenarioDaInscricaoGravada.NovaInscricao(PersonasDeTeste.FernandaDrumond, processo), "001101", instante);
+        Inscricao segunda = await cenario.GravarCanceladaAsync(CenarioDaInscricaoGravada.NovaInscricao(PersonasDeTeste.FernandaDrumond, processo), "001102", instante);
         await using UniPlusDbContext contexto = cenario.CriarDbContext();
         DonoDaInscricao? dono = await cenario.Consultas(contexto)
             .ObterDonoDaUltimaPorProcessoECpfAsync(processo, primeira.Titular.Cpf);
         dono!.InscricaoId.Should().Be(new[] { primeira.Id, segunda.Id }.Max());
-    }
-
-    private static async Task<Inscricao> GravarCanceladaAsync(CenarioDaInscricaoGravada cenario,
-        Guid processo, DateTimeOffset instante, string numero)
-    {
-        Inscricao inscricao = CenarioDaInscricaoGravada.NovaInscricao(PersonasDeTeste.FernandaDrumond, processo);
-        CenarioDaInscricaoGravada.Enviar(inscricao, numero).IsSuccess.Should().BeTrue();
-        await cenario.GravarAsync(inscricao);
-        await cenario.CancelarAsync(inscricao.Id, null, instante);
-        return inscricao;
     }
 
     [Fact]
@@ -115,11 +105,11 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
     public async Task ObterTodasPorCpfEConta_RespostasCifradas_LeEstadoEOpcoesSemDecifrar()
     {
         CenarioDaInscricaoGravada cenario = new(fixture);
-        Inscricao original = await GravarCanceladaAsync(cenario, Guid.CreateVersion7(), new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero), "001103");
+        Inscricao original = await cenario.GravarCanceladaAsync(CenarioDaInscricaoGravada.NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7()), "001103", new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero));
         Inscricao gravada = await cenario.LerAsync(original.Id);
         ApoioDaPersistenciaDoProcessoSeletivo.CapturadorDeSql contador = new();
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
-        await using MonolitoDbContext contexto = Contexto(contador);
+        await using MonolitoDbContext contexto = cenario.CriarDbContext(contador);
         IReadOnlyList<InscricaoNaListaDoDono> lista = await RepositoriosDaInscricaoDeTeste.Consultas(contexto, fixture, cifra)
             .ObterTodasPorCpfEContaAsync(gravada.Titular.Cpf, gravada.Titular.ContaId);
         InscricaoNaListaDoDono lida = lista.Single(i => i.Id == gravada.Id);
@@ -154,7 +144,7 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
         await arquivos.GravarAsync();
         Guid processo = await ProcessoAsync(arquivos.InscricaoId);
         GuardaDeConsulta guarda = new("EXISTS");
-        await using MonolitoDbContext contexto = Contexto(guarda);
+        await using MonolitoDbContext contexto = new CenarioDaInscricaoGravada(fixture).CriarDbContext(guarda);
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
         bool existe = await RepositoriosDaInscricaoDeTeste.Consultas(contexto, fixture, cifra)
             .ExisteArquivoDoDonoAsync(arquivos.ArquivoId, processo, PersonasDeTeste.FernandaDrumond, "conta-1");
@@ -170,7 +160,7 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
         await arquivos.GravarAsync();
         Guid processo = await ProcessoAsync(arquivos.InscricaoId);
         GuardaDeConsulta guarda = new("EXISTS");
-        await using MonolitoDbContext contexto = Contexto(guarda);
+        await using MonolitoDbContext contexto = new CenarioDaInscricaoGravada(fixture).CriarDbContext(guarda);
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
         IUserContext usuario = UsuarioDeOutraConta();
         IDocumentoDaInscricaoRepository documentos = Substitute.For<IDocumentoDaInscricaoRepository>();
@@ -186,7 +176,7 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
     public async Task Guarda_ConsultaDeRespostas_RecusaLeitura()
     {
         GuardaDeConsulta guarda = new("SELECT");
-        await using MonolitoDbContext contexto = Contexto(guarda);
+        await using MonolitoDbContext contexto = new CenarioDaInscricaoGravada(fixture).CriarDbContext(guarda);
         Func<Task> ler = async () => await contexto.RespostasDaInscricao.FirstOrDefaultAsync();
         await ler.Should().ThrowAsync<InvalidOperationException>();
     }
@@ -210,13 +200,6 @@ public sealed class ConsultasDoDonoTests(InscricaoDbFixture fixture)
     {
         ConsultasDaInscricaoDoDono repo = RepositoriosDaInscricaoDeTeste.Consultas(contexto, fixture, cifra);
         return new(repo, documentos, usuario, null!, TimeProvider.System, new InscricaoDoDono(repo, usuario));
-    }
-
-    private MonolitoDbContext Contexto(DbCommandInterceptor guarda)
-    {
-        DbContextOptions<MonolitoDbContext> opcoes = new DbContextOptionsBuilder<MonolitoDbContext>(UniPlusDbContextOptionsExtensions.BuildDesignTimeOptions<MonolitoDbContext>(UniPlusDbContext.EsquemaDaPlataforma))
-            .UseNpgsql(fixture.ConnectionString).AddInterceptors(guarda).Options;
-        return new MonolitoDbContext(opcoes);
     }
 
     private sealed class GuardaDeConsulta(string trecho) : DbCommandInterceptor

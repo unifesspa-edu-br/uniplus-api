@@ -70,8 +70,7 @@ public static class MinhasInscricoesQueryHandler
         IReadOnlyList<InscricaoNaListaDoDono> inscricoes, IComprovanteDaInscricaoRepository comprovanteRepository, ProcessosDasInscricoes processos, CancellationToken cancellationToken)
     {
         ILookup<Guid, DateTimeOffset> emissoes = await EmissoesPorInscricaoAsync(inscricoes, comprovanteRepository, cancellationToken).ConfigureAwait(false);
-        Dictionary<Guid, SituacaoDoProcessoDaInscricao> situacoes = await processos.SituacoesAsync(inscricoes, cancellationToken).ConfigureAwait(false);
-        Dictionary<Guid, IReadOnlyList<OfertaDeCursoCertameDto>> ofertas = await processos.OfertasDasVersoesAsync(inscricoes, cancellationToken).ConfigureAwait(false);
+        (Dictionary<Guid, SituacaoDoProcessoDaInscricao> situacoes, Dictionary<(Guid ProcessoSeletivoId, Guid VersaoFormularioId), IReadOnlyList<OfertaDeCursoCertameDto>> ofertas) = await processos.LerAsync(inscricoes, cancellationToken).ConfigureAwait(false);
 
         return
         [
@@ -80,7 +79,7 @@ public static class MinhasInscricoesQueryHandler
                 situacoes[i.ProcessoSeletivoId].Nome,
                 situacoes[i.ProcessoSeletivoId].MotivoDoFechamento,
                 [.. emissoes[i.Id]],
-                ofertas.GetValueOrDefault(i.VersaoFormularioId, []))),
+                ofertas.GetValueOrDefault((i.ProcessoSeletivoId, i.VersaoFormularioId), []))),
         ];
     }
 

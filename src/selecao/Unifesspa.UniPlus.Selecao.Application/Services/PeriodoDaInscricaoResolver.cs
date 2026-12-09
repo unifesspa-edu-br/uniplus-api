@@ -36,9 +36,13 @@ public sealed class PeriodoDaInscricaoResolver(
         ArgumentNullException.ThrowIfNull(resolvedorFuso);
 
         Result<EnvelopeReidratado> reidratado = ContextoDaVersaoFixadaResolver.Reidratar(versaoAtual, registroCodecs);
-        return reidratado.IsFailure
-            ? PeriodoNaoConfirmado(reidratado.Error!)
-            : Conferir(reidratado.Value!, instante);
+        return Conferir(reidratado, instante);
+    }
+
+    public InscricoesFechadas? Conferir(Result<EnvelopeReidratado> reidratado, DateTimeOffset instante)
+    {
+        ArgumentNullException.ThrowIfNull(reidratado);
+        return reidratado.IsFailure ? PeriodoNaoConfirmado(reidratado.Error!) : Conferir(reidratado.Value!, instante);
     }
 
     public InscricoesFechadas? Conferir(EnvelopeReidratado envelope, DateTimeOffset instante)
