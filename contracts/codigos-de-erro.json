@@ -2907,9 +2907,14 @@
       "titulo": "Finalidade do tratamento do tipo de documento acima do tamanho máximo"
     },
     {
-      "codigo": "uniplus.configuracao.tipo_documento.formatos_aceitos_tamanho",
+      "codigo": "uniplus.configuracao.tipo_documento.formatos_aceitos_invalidos",
       "status": 422,
-      "titulo": "Tamanho dos formatos aceitos do tipo de documento inválido"
+      "titulo": "Formatos aceitos do tipo de documento inválidos"
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_documento.formatos_aceitos_obrigatorios",
+      "status": 422,
+      "titulo": "Os formatos aceitos do tipo de documento são obrigatórios"
     },
     {
       "codigo": "uniplus.configuracao.tipo_documento.hipotese_legal_incompativel_com_classificacao",
@@ -2949,17 +2954,12 @@
     {
       "codigo": "uniplus.configuracao.tipo_documento.tamanho_maximo_invalido",
       "status": 422,
-      "titulo": "Tamanho máximo em MB do tipo de documento deve ser positivo"
+      "titulo": "Tamanho máximo do tipo de documento inválido"
     },
     {
-      "codigo": "uniplus.configuracao.tipo_documento.tipo_equivalente_igual_codigo",
+      "codigo": "uniplus.configuracao.tipo_documento.tamanho_maximo_obrigatorio",
       "status": 422,
-      "titulo": "Um tipo de documento não pode ser equivalente a si mesmo"
-    },
-    {
-      "codigo": "uniplus.configuracao.tipo_documento.tipo_equivalente_tamanho",
-      "status": 422,
-      "titulo": "Tamanho do tipo equivalente inválido"
+      "titulo": "O tamanho máximo do tipo de documento é obrigatório"
     },
     {
       "codigo": "uniplus.configuracao.tipo_etapa.admite_eliminacao_obrigatorio",
@@ -5785,6 +5785,11 @@
       "codigo": "uniplus.selecao.documento_exigido.fase_nao_pertence_ao_processo",
       "status": 422,
       "titulo": "A fase informada não pertence ao cronograma deste processo"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.formato_do_tipo_fora_do_envio",
+      "status": 422,
+      "titulo": "Formato do tipo de documento não recebido no envio"
     },
     {
       "codigo": "uniplus.selecao.documento_exigido.geral_com_condicao",

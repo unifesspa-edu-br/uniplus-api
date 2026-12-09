@@ -17613,7 +17613,7 @@
         "type": "object",
         "properties": {
           "situacao": {
-            "type": "string"
+            "$ref": "#/components/schemas/SituacaoDaAprovacao"
           },
           "ciclo": {
             "type": "integer",
@@ -18465,7 +18465,9 @@
           "id",
           "codigo",
           "nome",
-          "categoria"
+          "categoria",
+          "formatosAceitos",
+          "tamanhoMaximoBytes"
         ],
         "type": "object",
         "properties": {
@@ -18492,23 +18494,16 @@
             ]
           },
           "formatosAceitos": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormatoDoTipoDeDocumentoCodigo"
+            },
+            "description": "C\u00F3digos dos formatos aceitos: PDF, JPEG, PNG, DOCX, ODT, XLSX ou ODS."
           },
-          "tamanhoMaximoMb": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "tipoEquivalente": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "tamanhoMaximoBytes": {
+            "type": "integer",
+            "description": "Tamanho m\u00E1ximo do arquivo em bytes, de 1 byte at\u00E9 20 MB.",
+            "format": "int64"
           },
           "classificacaoProtecao": {
             "oneOf": [
@@ -20654,7 +20649,9 @@
         "required": [
           "codigo",
           "nome",
-          "categoria"
+          "categoria",
+          "formatosAceitos",
+          "tamanhoMaximoBytes"
         ],
         "type": "object",
         "properties": {
@@ -20677,23 +20674,16 @@
             ]
           },
           "formatosAceitos": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormatoDoTipoDeDocumentoCodigo"
+            },
+            "description": "C\u00F3digos dos formatos aceitos: PDF, JPEG, PNG, DOCX, ODT, XLSX ou ODS."
           },
-          "tamanhoMaximoMb": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "tipoEquivalente": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "tamanhoMaximoBytes": {
+            "type": "integer",
+            "description": "Tamanho m\u00E1ximo do arquivo em bytes, de 1 byte at\u00E9 20 MB.",
+            "format": "int64"
           },
           "classificacaoProtecao": {
             "oneOf": [
@@ -21983,7 +21973,8 @@
         "required": [
           "categoria",
           "formatosAceitos",
-          "tamanhoMaximoMb"
+          "tamanhoMaximoBytes",
+          "tamanhoMaximoFormatado"
         ],
         "type": "object",
         "properties": {
@@ -21991,17 +21982,17 @@
             "type": "string"
           },
           "formatosAceitos": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormatoDoTipoDeDocumentoCodigo"
+            }
           },
-          "tamanhoMaximoMb": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
+          "tamanhoMaximoBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tamanhoMaximoFormatado": {
+            "type": "string"
           }
         }
       },
@@ -22828,6 +22819,19 @@
         ],
         "type": "string",
         "description": "- \u0060PDF\u0060: PDF\n- \u0060DOCX\u0060: DOCX\n- \u0060XLSX\u0060: XLSX\n- \u0060ODT\u0060: ODT\n- \u0060ODS\u0060: ODS"
+      },
+      "FormatoDoTipoDeDocumentoCodigo": {
+        "enum": [
+          "PDF",
+          "JPEG",
+          "PNG",
+          "DOCX",
+          "ODT",
+          "XLSX",
+          "ODS"
+        ],
+        "type": "string",
+        "description": "- \u0060PDF\u0060: Documento PDF\n- \u0060JPEG\u0060: Imagem JPEG\n- \u0060PNG\u0060: Imagem PNG\n- \u0060DOCX\u0060: Documento Word\n- \u0060ODT\u0060: Documento OpenDocument\n- \u0060XLSX\u0060: Planilha Excel\n- \u0060ODS\u0060: Planilha OpenDocument"
       },
       "FormatoPedagogico": {
         "required": [
@@ -25835,7 +25839,8 @@
       "RequisitosDoDocumentoDoModeloDto": {
         "required": [
           "prazoDeEmissao",
-          "validade"
+          "validade",
+          "formatosPermitidos"
         ],
         "type": "object",
         "properties": {
@@ -25858,6 +25863,15 @@
                 "$ref": "#/components/schemas/ValidadeDoDocumentoDoModeloDto"
               }
             ]
+          },
+          "formatosPermitidos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -25883,6 +25897,16 @@
                 "$ref": "#/components/schemas/ValidadeDoDocumentoDoModeloInput"
               }
             ]
+          },
+          "formatosPermitidos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Formatos pr\u00F3prios da exig\u00EAncia ao aplicar o modelo. A Sele\u00E7\u00E3o confere os c\u00F3digos e, se ausentes, usa o padr\u00E3o do tipo."
           }
         }
       },
@@ -26051,6 +26075,32 @@
             "$ref": "#/components/schemas/TernarioCodigo"
           }
         }
+      },
+      "SituacaoDaAprovacao": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoDaAprovacaoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoDaAprovacaoCodigo": {
+        "enum": [
+          "PENDENTE",
+          "SOLICITADA",
+          "APROVADA",
+          "AJUSTE_RECOMENDADO",
+          "DEVOLVIDA"
+        ],
+        "type": "string",
+        "description": "- \u0060PENDENTE\u0060: Pendente\n- \u0060SOLICITADA\u0060: Solicitada\n- \u0060APROVADA\u0060: Aprovada\n- \u0060AJUSTE_RECOMENDADO\u0060: Ajuste recomendado\n- \u0060DEVOLVIDA\u0060: Devolvida"
       },
       "SituacaoDoArquivoDoModelo": {
         "required": [
@@ -26717,8 +26767,8 @@
           "descricao",
           "categoria",
           "formatosAceitos",
-          "tamanhoMaximoMb",
-          "tipoEquivalente",
+          "tamanhoMaximoBytes",
+          "tamanhoMaximoFormatado",
           "classificacaoProtecao",
           "finalidadeTratamento",
           "hipoteseLegal",
@@ -26747,23 +26797,17 @@
             "type": "string"
           },
           "formatosAceitos": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormatoDoTipoDeDocumentoCodigo"
+            }
           },
-          "tamanhoMaximoMb": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
+          "tamanhoMaximoBytes": {
+            "type": "integer",
+            "format": "int64"
           },
-          "tipoEquivalente": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "tamanhoMaximoFormatado": {
+            "type": "string"
           },
           "classificacaoProtecao": {
             "$ref": "#/components/schemas/ClassificacaoDeProtecao"
