@@ -40,7 +40,7 @@ public static class ObterComprovanteDaInscricaoQueryHandler
     private static async Task<Result<ComprovanteDaInscricaoDto>> LerAsync(
         Inscricao inscricao, int numero, IComprovanteDaInscricaoRepository comprovanteRepository, MontadorDoComprovante montador, CancellationToken cancellationToken)
     {
-        if (inscricao.ConferirComprovanteEmitivel() is { } cancelada)
+        if (inscricao.Estado.ConferirComprovanteEmitivel() is { } cancelada)
         {
             return Result<ComprovanteDaInscricaoDto>.Failure(cancelada);
         }

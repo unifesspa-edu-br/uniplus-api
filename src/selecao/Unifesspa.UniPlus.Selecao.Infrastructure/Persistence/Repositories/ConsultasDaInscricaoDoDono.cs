@@ -75,13 +75,14 @@ public sealed class ConsultasDaInscricaoDoDono : IConsultasDaInscricaoDoDono
         return record is null ? null : (await _montagem.MontarAsync([record], cancellationToken).ConfigureAwait(false))[0];
     }
 
-    public async Task<IReadOnlyList<Inscricao>> ObterTodasPorCpfEContaAsync(Cpf cpf, string contaId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<InscricaoNaListaDoDono>> ObterTodasPorCpfEContaAsync(Cpf cpf, string contaId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(cpf);
         byte[] indice = await _indiceDoCpf.ComputarAsync(cpf.Valor, cancellationToken).ConfigureAwait(false);
         List<InscricaoRecord> records = await _dbContext.Inscricoes.AsNoTracking().Where(r => r.CpfIndice.SequenceEqual(indice) && r.ContaId == contaId)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        return await _montagem.MontarAsync(records, cancellationToken).ConfigureAwait(false);
+        return records.Select(static r => new InscricaoNaListaDoDono(r.Id, r.ProcessoSeletivoId,
+            TraducaoDaInscricao.Estado(r), r.VersaoFormularioId, TraducaoDaInscricao.Opcoes(r))).ToList();
     }
 
     public async Task<bool> ExisteArquivoDoDonoAsync(Guid arquivoId, Guid processoSeletivoId, Cpf cpf, string contaId, CancellationToken cancellationToken = default)

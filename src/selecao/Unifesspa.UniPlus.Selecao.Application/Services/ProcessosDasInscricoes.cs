@@ -48,7 +48,7 @@ public sealed partial class ProcessosDasInscricoes
 
     /// <summary>A situação de cada processo das inscrições, lida num só instante.</summary>
     public async Task<Dictionary<Guid, SituacaoDoProcessoDaInscricao>> SituacoesAsync(
-        IEnumerable<Inscricao> inscricoes, CancellationToken cancellationToken)
+        IEnumerable<InscricaoNaListaDoDono> inscricoes, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(inscricoes);
 
@@ -64,11 +64,11 @@ public sealed partial class ProcessosDasInscricoes
 
     /// <summary>As ofertas de curso da versão em que cada inscrição está, com o nome congelado na publicação.</summary>
     public Task<Dictionary<Guid, IReadOnlyList<OfertaDeCursoCertameDto>>> OfertasDasVersoesAsync(
-        IEnumerable<Inscricao> inscricoes, CancellationToken cancellationToken)
+        IEnumerable<InscricaoNaListaDoDono> inscricoes, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(inscricoes);
 
-        return _contexto.OfertasDasVersoesAsync(inscricoes.Select(static i => (i.ProcessoSeletivoId, i.Formulario.VersaoFormularioId)), cancellationToken);
+        return _contexto.OfertasDasVersoesAsync(inscricoes.Select(static i => (i.ProcessoSeletivoId, i.VersaoFormularioId)), cancellationToken);
     }
 
     private async Task<SituacaoDoProcessoDaInscricao> SituacaoAsync(Guid processo, DateTimeOffset agora, CancellationToken cancellationToken)

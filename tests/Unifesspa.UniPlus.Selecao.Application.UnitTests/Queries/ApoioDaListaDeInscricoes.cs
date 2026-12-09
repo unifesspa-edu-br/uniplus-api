@@ -70,12 +70,15 @@ internal sealed class ApoioDaListaDeInscricoes(TimeProvider relogio)
         IReadOnlyList<Inscricao> inscricoes, ProcessosDasInscricoes processos, IReadOnlyList<EmissaoDoComprovante>? emissoes = null)
     {
         IConsultasDaInscricaoDoDono repositorio = Substitute.For<IConsultasDaInscricaoDoDono>();
-        repositorio.ObterTodasPorCpfEContaAsync(inscricoes[0].Titular.Cpf, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(inscricoes);
+        repositorio.ObterTodasPorCpfEContaAsync(inscricoes[0].Titular.Cpf, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(inscricoes.Select(Leitura).ToArray());
         IComprovanteDaInscricaoRepository comprovantes = Substitute.For<IComprovanteDaInscricaoRepository>();
         comprovantes.ObterEmissoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(emissoes ?? []);
         return MinhasInscricoesQueryHandler.Handle(new MinhasInscricoesQuery(), repositorio, comprovantes, processos,
             UsuarioComCpf(inscricoes[0].Titular.Cpf), CancellationToken.None);
     }
+
+    internal static InscricaoNaListaDoDono Leitura(Inscricao inscricao) =>
+        new(inscricao.Id, inscricao.ProcessoSeletivoId, inscricao.Estado, inscricao.Formulario.VersaoFormularioId, inscricao.Formulario.Preenchimento.Opcoes);
 
     internal static IProcessoSeletivoRepository ProcessosComVersoes(VersaoConfiguracao[] versoes)
     {

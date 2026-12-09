@@ -65,6 +65,6 @@ public sealed class PrazoDaCorrecaoDoComprovante
 
         bool inscricoesAbertas = janela.Conferir(_timeProvider.GetUtcNow(), fuso.Value!) is null;
 
-        return new PrazoDaCorrecaoDto(janela.Fim, FusoHorarioDto.Institucional, inscricao.AcoesPermitidas(inscricoesAbertas).PodeCorrigir);
+        return new PrazoDaCorrecaoDto(janela.Fim, FusoHorarioDto.Institucional, inscricao.Estado.AcoesPermitidas(inscricoesAbertas).PodeCorrigir);
     }
 }
