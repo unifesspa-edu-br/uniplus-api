@@ -28,9 +28,21 @@ internal static class ProcessoPublicadoComExigenciaDeDocumento
 {
     public static async Task<(Guid ProcessoId, Guid ExigenciaId)> PublicarAsync(InstantesEmResiduoApiFactory api)
     {
+        (Guid processoId, Guid documentoEditalId, Guid exigenciaId) = await DefinirAsync(api);
+        await PublicarAsync(api, processoId, documentoEditalId);
+        return (processoId, exigenciaId);
+    }
+
+    public static async Task<(Guid ProcessoId, Guid DocumentoEditalId, Guid ExigenciaId)> DefinirAsync(
+        InstantesEmResiduoApiFactory api, CopiaDoTipoDeDocumento? tipo = null, RequisitosDoDocumento? requisitos = null)
+    {
         api.Relogio.Liberar();
         await TiposDeAtoSeeder.SemearAsync(api.Services);
-        (Guid processoId, Guid documentoEditalId, Guid exigenciaId) = await SemearAsync(api);
+        return await SemearAsync(api, tipo, requisitos);
+    }
+
+    public static async Task PublicarAsync(InstantesEmResiduoApiFactory api, Guid processoId, Guid documentoEditalId)
+    {
         using HttpClient client = api.CreateClient();
         using HttpResponseMessage publicacao = await InstantesDeTeste.EnviarComoAdministradorAsync(
             client, HttpMethod.Post, $"/api/selecao/processos-seletivos/{processoId}/publicacao", PedidoDePublicacao(documentoEditalId));
@@ -38,7 +50,6 @@ internal static class ProcessoPublicadoComExigenciaDeDocumento
 
         await AtoNoRegistroCentral.LerAsync(api, await AtoDaVersaoAsync(api, processoId));
         await AguardarDivulgacaoAsync(client, processoId);
-        return (processoId, exigenciaId);
     }
 
     private static object PedidoDePublicacao(Guid documentoEditalId) => new
@@ -56,30 +67,31 @@ internal static class ProcessoPublicadoComExigenciaDeDocumento
         },
     };
 
-    private static async Task<(Guid ProcessoId, Guid DocumentoEditalId, Guid ExigenciaId)> SemearAsync(InstantesEmResiduoApiFactory api)
+    private static async Task<(Guid ProcessoId, Guid DocumentoEditalId, Guid ExigenciaId)> SemearAsync(
+        InstantesEmResiduoApiFactory api, CopiaDoTipoDeDocumento? tipo, RequisitosDoDocumento? requisitos)
     {
         await using AsyncServiceScope escopo = api.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         Guid exigenciaId = Guid.Empty;
-        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS com exigência de documento {Guid.CreateVersion7()}", Complementar = processo => exigenciaId = ExigirDocumento(processo), FimDasInscricoes = new DateTimeOffset(2099, 12, 31, 0, 0, 0, TimeSpan.Zero) });
+        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS com exigência de documento {Guid.CreateVersion7()}", Complementar = processo => exigenciaId = ExigirDocumento(processo, tipo, requisitos), FimDasInscricoes = new DateTimeOffset(2099, 12, 31, 0, 0, 0, TimeSpan.Zero) });
         return (processo.Id, documento.Id, exigenciaId);
     }
 
-    private static Guid ExigirDocumento(ProcessoSeletivo processo)
+    private static Guid ExigirDocumento(ProcessoSeletivo processo, CopiaDoTipoDeDocumento? tipo, RequisitosDoDocumento? requisitos)
     {
-        DocumentoExigido exigencia = ExigenciaDoPdf(processo.CronogramaFases.Single().Id);
+        DocumentoExigido exigencia = ExigenciaDoPdf(processo.CronogramaFases.Single().Id, tipo, requisitos);
         processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!])
             .IsSuccess.Should().BeTrue();
         return exigencia.Id;
     }
 
-    private static DocumentoExigido ExigenciaDoPdf(Guid faseId) => DocumentoExigido.Criar(
+    private static DocumentoExigido ExigenciaDoPdf(Guid faseId, CopiaDoTipoDeDocumento? tipo, RequisitosDoDocumento? requisitos) => DocumentoExigido.Criar(
         Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("exigencia_autodeclaracao_etnico_racial").Value!,
-        new DocumentoExigidoDeclarado(new CopiaDoTipoDeDocumento(TipoDocumentoSeed.Itens[0].Id, "AUTODECLARACAO_ETNICO_RACIAL", "Autodeclaração étnico-racial", "PESSOAL", ProtecaoDoDocumentoDeTeste.Pessoal),
+        new DocumentoExigidoDeclarado(tipo ?? new CopiaDoTipoDeDocumento(TipoDocumentoSeed.Itens[0].Id, "AUTODECLARACAO_ETNICO_RACIAL", "Autodeclaração étnico-racial", "PESSOAL", ProtecaoDoDocumentoDeTeste.Pessoal),
             new MomentoDaExigencia(faseId, null, FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Inscricao)),
             new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []),
             new IndeferimentoDoDocumento(true, null, [BaseLegalDaResolucao()]),
-            RequisitosDoDocumentoDeTeste.Com(FormatosPermitidos.Criar(false, [("PDF", null)]).Value!),
+            requisitos ?? RequisitosDoDocumentoDeTeste.Com(FormatosPermitidos.Criar(false, [("PDF", null)]).Value!),
             null)).Value!;
 
     private static DocumentoExigidoBaseLegal BaseLegalDaResolucao() => DocumentoExigidoBaseLegal.Criar(
