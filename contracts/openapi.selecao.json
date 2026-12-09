@@ -21043,9 +21043,19 @@
           "tamanhoMaximoBytes": {
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Tamanho m\u00E1ximo",
-            "description": "Tamanho m\u00E1ximo do arquivo, em bytes, para os formatos sem limite pr\u00F3prio.",
+            "description": "Tamanho m\u00E1ximo do arquivo, em bytes, at\u00E9 20 MB, para os formatos sem limite pr\u00F3prio.",
             "type": "integer",
             "minimum": 1
+          },
+          "formatosHerdados": {
+            "title": "Formatos herdados do tipo",
+            "type": "boolean",
+            "description": "Se a exig\u00EAncia segue o padr\u00E3o de formatos do tipo de documento at\u00E9 o congelamento."
+          },
+          "tamanhoHerdado": {
+            "title": "Tamanho herdado do tipo",
+            "type": "boolean",
+            "description": "Se a exig\u00EAncia segue o limite de tamanho do tipo de documento at\u00E9 o congelamento."
           },
           "prazoDeEmissao": {
             "title": "Prazo de emiss\u00E3o",
@@ -21098,7 +21108,7 @@
                 "tamanhoMaximoBytesMax": {
                   "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
                   "title": "Tamanho m\u00E1ximo",
-                  "description": "Tamanho m\u00E1ximo do arquivo nesse formato, em bytes.",
+                  "description": "Tamanho m\u00E1ximo do arquivo nesse formato, em bytes, at\u00E9 20 MB.",
                   "type": "integer",
                   "minimum": 1
                 }
@@ -31459,24 +31469,25 @@
                 "$ref": "#/components/schemas/ValidadeDoDocumentoDto"
               }
             ]
+          },
+          "formatosHerdados": {
+            "type": "boolean"
+          },
+          "tamanhoHerdado": {
+            "type": "boolean"
           }
         }
       },
       "RequisitosDoDocumentoInput": {
-        "required": [
-          "formatosPermitidos"
-        ],
         "type": "object",
         "properties": {
-          "formatosPermitidos": {
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422). C\u00F3digo do formato permitido; devolva s\u00F3 o c\u00F3digo de cada formato lido no GET. Informe QUALQUER ou uma lista de c\u00F3digos ou objetos com formato e tamanhoMaximoBytesMax.",
-            "$ref": "#/components/schemas/JsonElement"
-          },
+          "formatosPermitidos": {},
           "tamanhoMaximoBytes": {
             "type": [
               "null",
               "integer"
             ],
+            "description": "Tamanho m\u00E1ximo em bytes, de 1 byte at\u00E9 20 MB; ausente ou nulo, herda o tamanho do tipo.",
             "format": "int32"
           },
           "prazoDeEmissao": {
@@ -31498,6 +31509,16 @@
                 "$ref": "#/components/schemas/ValidadeDoDocumentoInput"
               }
             ]
+          },
+          "formatosHerdados": {
+            "type": "boolean",
+            "description": "Para continuar herdando os formatos do tipo, envie true ou omita formatosPermitidos.",
+            "default": false
+          },
+          "tamanhoHerdado": {
+            "type": "boolean",
+            "description": "Para continuar herdando o tamanho do tipo, envie true ou omita tamanhoMaximoBytes.",
+            "default": false
           }
         }
       },

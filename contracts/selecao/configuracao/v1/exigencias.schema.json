@@ -173,7 +173,7 @@
         "tamanhoMaximoBytes": {
           "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
           "title": "Tamanho máximo",
-          "description": "Tamanho máximo do arquivo, em bytes, para os formatos sem limite próprio.",
+          "description": "Tamanho máximo do arquivo, em bytes, até 20 MB, para os formatos sem limite próprio.",
           "type": "integer",
           "minimum": 1
         },
@@ -238,7 +238,7 @@
               "tamanhoMaximoBytesMax": {
                 "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
                 "title": "Tamanho máximo",
-                "description": "Tamanho máximo do arquivo nesse formato, em bytes.",
+                "description": "Tamanho máximo do arquivo nesse formato, em bytes, até 20 MB.",
                 "type": "integer",
                 "minimum": 1
               }

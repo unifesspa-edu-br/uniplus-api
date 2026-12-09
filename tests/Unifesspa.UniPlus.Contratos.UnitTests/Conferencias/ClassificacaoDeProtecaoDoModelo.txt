@@ -905,8 +905,7 @@ configuracao.tipos_de_documento.protecao_recomendada: Interno
 configuracao.tipos_de_documento.protecao_situacao: Interno
 configuracao.tipos_de_documento.protecao_solicitada_em: Interno
 configuracao.tipos_de_documento.protecao_solicitada_por: Pessoal
-configuracao.tipos_de_documento.tamanho_maximo_mb: Interno
-configuracao.tipos_de_documento.tipo_equivalente: Interno
+configuracao.tipos_de_documento.tamanho_maximo_bytes: Interno
 configuracao.tipos_de_documento.updated_at: Interno
 configuracao.tipos_de_documento.updated_by: Pessoal
 configuracao.tipos_de_documento.xmin: Interno
@@ -1601,6 +1600,7 @@ selecao.documentos_exigidos.dados_comprovados: Interno
 selecao.documentos_exigidos.exigido_na_etapa_id: Interno
 selecao.documentos_exigidos.exigido_na_fase_id: Interno
 selecao.documentos_exigidos.finalidade_tratamento: Interno
+selecao.documentos_exigidos.formatos_herdados: Interno
 selecao.documentos_exigidos.formatos_permitidos_lista: Interno
 selecao.documentos_exigidos.formatos_permitidos_qualquer: Interno
 selecao.documentos_exigidos.formulario_codigo: Interno
@@ -1615,6 +1615,7 @@ selecao.documentos_exigidos.prazo_emissao_referencia_tipo: Interno
 selecao.documentos_exigidos.prazo_emissao_unidade: Interno
 selecao.documentos_exigidos.prazo_emissao_valor: Interno
 selecao.documentos_exigidos.processo_seletivo_id: Interno
+selecao.documentos_exigidos.tamanho_herdado: Interno
 selecao.documentos_exigidos.tamanho_maximo_bytes: Interno
 selecao.documentos_exigidos.tipo_documento_categoria: Interno
 selecao.documentos_exigidos.tipo_documento_codigo: Interno

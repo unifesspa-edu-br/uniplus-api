@@ -9419,10 +9419,10 @@
         "UNI-REQ-0013"
       ],
       "oQueAconteceu": [
-        "O tamanho máximo em bytes informado é zero ou negativo."
+        "O tamanho máximo informado deve ser positivo e não pode passar de 20 MB."
       ],
       "comoResolver": [
-        "Informe um tamanho máximo maior que zero bytes."
+        "Informe um número inteiro de bytes entre 1 e 20 MB."
       ],
       "ondeAparece": [
         "Criação de um tipo de documento",
@@ -19518,7 +19518,7 @@
       "oQueAconteceu": [
         "Um documento `GERAL` é exigido de todos os candidatos, sem restrição. Uma condição, ao\ncontrário, restringe o documento a quem satisfaz o que ela pede. As duas declarações se\ncontradizem, e o sistema não escolhe por conta própria qual delas vale.",
         "A mensagem da resposta diz, na gravação: \"A exigência é geral e não pode ter condição de\naplicação ativa.\" Na publicação, ela nomeia o tipo de documento: \"A exigência '*código do\ntipo de documento*' é geral e não pode ter condição de aplicação ativa.\"",
-        "É uma conferência de forma, feita antes de o sistema consultar o tipo de documento, as fases ou\nas demais configurações do processo. Ela examina todas as exigências recebidas, sem parar na primeira que tem defeito, e cada defeito aparece no campo da exigência; dentro de uma mesma exigência, os defeitos de forma aparecem juntos."
+        "A conferência do valor declarado ocorre junto das demais recusas da exigência. Quando o limite é herdado, o valor do cadastro é conferido após a consulta ao tipo de documento, e a recusa identifica a exigência."
       ],
       "comoResolver": [
         "Se o documento é exigido de todos, retire as condições dele. Se é exigido só de quem satisfaz\nas condições, troque a aplicabilidade para `CONDICIONAL`.",
@@ -19553,14 +19553,18 @@
       "codigo": "uniplus.selecao.documento_exigido.tamanho_maximo_bytes_invalido",
       "requisitos": [],
       "oQueAconteceu": [
-        "O documento exigido pode declarar o tamanho máximo, em bytes, do arquivo que o candidato envia.\nQuando o valor é informado, ele precisa ser maior que zero. A definição trouxe um valor igual a\nzero ou negativo.",
-        "É uma conferência de forma, feita antes de o sistema consultar o tipo de documento, as fases ou\nas demais configurações do processo. Ela examina todas as exigências recebidas, sem parar na primeira que tem defeito, e cada defeito aparece no campo da exigência; dentro de uma mesma exigência, os defeitos de forma aparecem juntos."
+        "O documento exigido pode declarar o tamanho máximo, em bytes, do arquivo que o candidato envia.\nQuando informado, o valor precisa ser maior que zero e não pode passar de 20 MB. O limite herdado do tipo de documento também é conferido.",
+        "A conferência do valor declarado ocorre junto das demais recusas da exigência. Quando o limite é herdado, o valor do cadastro é conferido após a consulta ao tipo de documento, e a recusa identifica a exigência."
       ],
       "comoResolver": [
-        "Informe o tamanho máximo como um número de bytes maior que zero. Se a exigência não deve ter\nlimite geral, omita o campo. Isso não garante o teto de 10 MB do sistema para arquivos de\ninscrição: a exigência também pode ter limite específico por formato na lista de formatos\naceitos, e vale o menor entre o limite do formato e o geral. O teto de 10 MB só vale quando\nnenhum dos dois está definido, e nenhum arquivo passa de 20 MB, qualquer que seja a\nexigência."
+        "Informe o tamanho máximo como um número de bytes maior que zero e de até 20 MB. Se a exigência não deve ter\nlimite geral, omita o campo para herdar o limite do tipo. Isso não garante o teto de 10 MB do sistema para arquivos de\ninscrição: a exigência também pode ter limite específico por formato na lista de formatos\naceitos, e vale o menor entre o limite do formato e o geral. O teto de 10 MB só vale quando\nnenhum dos dois está definido, e nenhum arquivo passa de 20 MB, qualquer que seja a\nexigência."
       ],
       "ondeAparece": [
-        "Definição de documentos exigidos do processo seletivo"
+        "Definição de documentos exigidos do processo seletivo",
+        "Aplicação de modelo de formulário",
+        "Leitura do documento de configuração",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
       ]
     },
     {
@@ -20671,13 +20675,13 @@
       "codigo": "uniplus.selecao.formatos_permitidos.tamanho_maximo_bytes_max_invalido",
       "requisitos": [],
       "oQueAconteceu": [
-        "Cada formato da lista de formatos permitidos pode ter um limite de tamanho próprio,\n`tamanhoMaximoBytesMax`, em bytes. Quando o limite é informado, ele precisa ser maior que zero, e\na entrada trouxe zero ou um número negativo. Um valor que não seja número inteiro é outra recusa\n([`forma_invalida`](/erros/uniplus.selecao.formatos_permitidos.forma_invalida)).",
+        "Cada formato da lista de formatos permitidos pode ter um limite de tamanho próprio,\n`tamanhoMaximoBytesMax`, em bytes. Quando informado, ele precisa ser maior que zero e de até 20 MB. Um valor que não seja número inteiro é outra recusa\n([`forma_invalida`](/erros/uniplus.selecao.formatos_permitidos.forma_invalida)).",
         "Este limite é independente do limite geral da exigência, `tamanhoMaximoBytes`, cuja recusa é outra\n([`tamanho_maximo_bytes_invalido`](/erros/uniplus.selecao.documento_exigido.tamanho_maximo_bytes_invalido)).",
         "Cada item da lista de formatos é conferido, e as recusas vêm juntas, cada uma na posição do item. Um mesmo item pode ter recusa pelo formato desconhecido ou repetido e também pelo limite de tamanho inválido. As recusas das demais regras da exigência também são informadas.",
-        "Esta mesma conferência é refeita quando o sistema relê a configuração congelada da versão\npublicada: em toda operação que lê essa configuração e devolve a violação ao chamador (a retificação, a consulta dos formulários,\nas operações da inscrição, entre outras; a lista completa está no cabeçalho da página).\nPelo caminho normal de gravação, a configuração congelada nunca traz limite não positivo, porque a\ndefinição o recusa antes. Nessas leituras a recusa se refere à versão congelada, não ao pedido\nenviado."
+        "Esta mesma conferência é refeita quando o sistema relê a configuração congelada da versão\npublicada: em toda operação que lê essa configuração e devolve a violação ao chamador (a retificação, a consulta dos formulários,\nas operações da inscrição, entre outras; a lista completa está no cabeçalho da página).\nPelo caminho normal de gravação, a configuração congelada nunca traz limite não positivo nem acima de 20 MB, porque a\ndefinição o recusa antes. Nessas leituras a recusa se refere à versão congelada, não ao pedido\nenviado."
       ],
       "comoResolver": [
-        "Informe `tamanhoMaximoBytesMax` como um número inteiro de bytes maior que zero, ou omita o campo\n(ou envie nulo) para o formato não ter limite próprio. Depois, envie a definição de novo.",
+        "Informe `tamanhoMaximoBytesMax` como um número inteiro de bytes maior que zero e de até 20 MB, ou omita o campo\n(ou envie nulo) para o formato não ter limite próprio. Depois, envie a definição de novo.",
         "Se a recusa apareceu em uma operação que lê a configuração congelada (qualquer uma das listadas no cabeçalho, exceto a definição da própria configuração e a simulação), o pedido enviado agora não é a causa: o sistema\nrecusou a configuração congelada da versão publicada, e redefinir os documentos exigidos do\nprocesso não a corrige. A causa é investigada pela equipe técnica do Uni+."
       ],
       "ondeAparece": [
