@@ -8991,10 +8991,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("finalidade_tratamento");
 
-                    b.Property<string>("FormatosAceitos")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("formatos_aceitos");
+                    b.PrimitiveCollection<string[]>("FormatosAceitos")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("formatos_aceitos")
+                        .HasComment("Códigos: PDF, JPEG, PNG, DOCX, ODT, XLSX, ODS.");
 
                     b.Property<string>("HipoteseLegal")
                         .IsRequired()
@@ -9014,14 +9015,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("nome");
 
-                    b.Property<int?>("TamanhoMaximoMb")
-                        .HasColumnType("integer")
-                        .HasColumnName("tamanho_maximo_mb");
-
-                    b.Property<string>("TipoEquivalente")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("tipo_equivalente");
+                    b.Property<long>("TamanhoMaximoBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tamanho_maximo_bytes");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -9058,8 +9054,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_tipos_de_documento_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
 
-                            t.HasCheckConstraint("ck_tipos_de_documento_equivalente_diferente_codigo", "tipo_equivalente IS NULL OR tipo_equivalente <> codigo");
-
                             t.HasCheckConstraint("ck_tipos_de_documento_protecao_ajuste_com_recomendacao", "protecao_situacao <> 'AJUSTE_RECOMENDADO' OR protecao_recomendada IS NOT NULL");
 
                             t.HasCheckConstraint("ck_tipos_de_documento_protecao_ciclo_positivo", "protecao_ciclo >= 1");
@@ -9072,7 +9066,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_tipos_de_documento_protecao_situacao", "protecao_situacao IN ('PENDENTE', 'SOLICITADA', 'APROVADA', 'AJUSTE_RECOMENDADO', 'DEVOLVIDA')");
 
-                            t.HasCheckConstraint("ck_tipos_de_documento_tamanho_maximo_mb_positivo", "tamanho_maximo_mb IS NULL OR tamanho_maximo_mb > 0");
+                            t.HasCheckConstraint("ck_tipos_de_documento_tamanho_maximo_bytes_positivo", "tamanho_maximo_bytes > 0");
                         });
 
                     b.HasData(
@@ -9084,9 +9078,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "RG",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "RG"
+                            Nome = "RG",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9096,9 +9092,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "CPF",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "CPF"
+                            Nome = "CPF",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9108,9 +9106,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "TITULO_ELEITOR",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Título de eleitor"
+                            Nome = "Título de eleitor",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9120,9 +9120,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "QUITACAO_ELEITORAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Comprovante de quitação eleitoral"
+                            Nome = "Comprovante de quitação eleitoral",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9132,9 +9134,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "QUITACAO_SERVICO_MILITAR",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Quitação com o serviço militar"
+                            Nome = "Quitação com o serviço militar",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9144,9 +9148,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "CERTIDAO_NASCIMENTO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Certidão de nascimento"
+                            Nome = "Certidão de nascimento",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9156,9 +9162,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "CERTIDAO_CASAMENTO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Certidão de casamento"
+                            Nome = "Certidão de casamento",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9168,9 +9176,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "FOTO_3X4",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "JPEG", "PNG" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Foto 3x4"
+                            Nome = "Foto 3x4",
+                            TamanhoMaximoBytes = 20971520L
                         },
                         new
                         {
@@ -9180,9 +9190,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "FOTO_FRENTE",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "JPEG", "PNG" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Foto de frente"
+                            Nome = "Foto de frente",
+                            TamanhoMaximoBytes = 20971520L
                         },
                         new
                         {
@@ -9192,9 +9204,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "FOTO_PERFIL_DIREITO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "JPEG", "PNG" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Foto de perfil do lado direito"
+                            Nome = "Foto de perfil do lado direito",
+                            TamanhoMaximoBytes = 20971520L
                         },
                         new
                         {
@@ -9204,9 +9218,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "FOTO_PERFIL_ESQUERDO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "JPEG", "PNG" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Foto de perfil do lado esquerdo"
+                            Nome = "Foto de perfil do lado esquerdo",
+                            TamanhoMaximoBytes = 20971520L
                         },
                         new
                         {
@@ -9216,9 +9232,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "HISTORICO_ENSINO_FUNDAMENTAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Histórico do ensino fundamental"
+                            Nome = "Histórico do ensino fundamental",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9228,9 +9246,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "HISTORICO_ENSINO_MEDIO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Histórico do ensino médio"
+                            Nome = "Histórico do ensino médio",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9240,9 +9260,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "CERTIFICADO_ENSINO_MEDIO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Certificado de conclusão do ensino médio"
+                            Nome = "Certificado de conclusão do ensino médio",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9252,9 +9274,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "HISTORICO_GRADUACAO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Histórico de graduação"
+                            Nome = "Histórico de graduação",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9264,9 +9288,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DIPLOMA_GRADUACAO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Diploma de graduação"
+                            Nome = "Diploma de graduação",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9276,9 +9302,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DIPLOMA_POS_GRADUACAO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Diploma de mestrado ou doutorado"
+                            Nome = "Diploma de mestrado ou doutorado",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9288,9 +9316,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "MATRIZ_CURRICULAR",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Matriz curricular"
+                            Nome = "Matriz curricular",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9300,9 +9330,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_VINCULO_INSTITUCIONAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de vínculo institucional"
+                            Nome = "Declaração de vínculo institucional",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9312,9 +9344,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "CONTRACHEQUE",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Contracheque"
+                            Nome = "Contracheque",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9324,9 +9358,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "CARTEIRA_TRABALHO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Carteira de trabalho"
+                            Nome = "Carteira de trabalho",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9336,9 +9372,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "EXTRATO_FGTS",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Extrato do FGTS"
+                            Nome = "Extrato do FGTS",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9348,9 +9386,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "EXTRATO_BANCARIO_PF",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Extrato bancário de pessoa física"
+                            Nome = "Extrato bancário de pessoa física",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9360,9 +9400,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "EXTRATO_BANCARIO_PJ",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Extrato bancário de pessoa jurídica"
+                            Nome = "Extrato bancário de pessoa jurídica",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9372,9 +9414,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "EXTRATO_PAGAMENTO_BENEFICIO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Extrato de pagamento de benefício"
+                            Nome = "Extrato de pagamento de benefício",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9384,9 +9428,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "NOTA_FISCAL_VENDAS",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Nota fiscal de vendas"
+                            Nome = "Nota fiscal de vendas",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9396,9 +9442,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "GUIA_RECOLHIMENTO_INSS",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Guia de recolhimento ao INSS"
+                            Nome = "Guia de recolhimento ao INSS",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9408,9 +9456,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "CONTRATO_LOCACAO_ARRENDAMENTO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Contrato de locação ou arrendamento"
+                            Nome = "Contrato de locação ou arrendamento",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9420,9 +9470,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "REGISTRATO_BACEN",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Registrato do Banco Central"
+                            Nome = "Registrato do Banco Central",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9432,9 +9484,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "CADASTRO_UNICO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Cadastro Único"
+                            Nome = "Cadastro Único",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9444,9 +9498,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_IRPF",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de IRPF"
+                            Nome = "Declaração de IRPF",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9456,9 +9512,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_ISENCAO_IRPF",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de isenção de IRPF"
+                            Nome = "Declaração de isenção de IRPF",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9468,9 +9526,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_TRIBUTARIA_PJ",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração tributária de pessoa jurídica"
+                            Nome = "Declaração tributária de pessoa jurídica",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9480,9 +9540,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_TRABALHADOR_RURAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de trabalhador rural"
+                            Nome = "Declaração de trabalhador rural",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9492,9 +9554,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_TRABALHADOR_AUTONOMO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de trabalhador autônomo"
+                            Nome = "Declaração de trabalhador autônomo",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9504,9 +9568,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_ATIVIDADE_DO_LAR",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de atividade do lar"
+                            Nome = "Declaração de atividade do lar",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9516,9 +9582,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_AUSENCIA_RENDIMENTOS",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de ausência de rendimentos"
+                            Nome = "Declaração de ausência de rendimentos",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9528,9 +9596,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_PENSAO_ALIMENTICIA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de recebimento de pensão alimentícia"
+                            Nome = "Declaração de recebimento de pensão alimentícia",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9540,9 +9610,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_RENDIMENTO_ALUGUEL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de rendimentos de aluguel"
+                            Nome = "Declaração de rendimentos de aluguel",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9552,9 +9624,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_SEM_CONTA_BANCARIA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de que não possui conta bancária"
+                            Nome = "Declaração de que não possui conta bancária",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9564,9 +9638,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "COMPROVANTE_PAGAMENTO_TAXA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Comprovante de pagamento da taxa de inscrição"
+                            Nome = "Comprovante de pagamento da taxa de inscrição",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9576,9 +9652,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "AUTODECLARACAO_ETNICO_RACIAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Autodeclaração étnico-racial justificada"
+                            Nome = "Autodeclaração étnico-racial justificada",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9588,9 +9666,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "AUTODECLARACAO_INDIGENA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Autodeclaração indígena"
+                            Nome = "Autodeclaração indígena",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9600,9 +9680,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "AUTODECLARACAO_QUILOMBOLA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Autodeclaração quilombola"
+                            Nome = "Autodeclaração quilombola",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9612,9 +9694,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_PERTENCIMENTO_INDIGENA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de pertencimento indígena"
+                            Nome = "Declaração de pertencimento indígena",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9624,9 +9708,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_PERTENCIMENTO_QUILOMBOLA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de pertencimento quilombola"
+                            Nome = "Declaração de pertencimento quilombola",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9636,9 +9722,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "LAUDO_MEDICO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Laudo médico"
+                            Nome = "Laudo médico",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9648,9 +9736,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "COMPROVANTE_VACINACAO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Comprovante de vacinação"
+                            Nome = "Comprovante de vacinação",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9660,9 +9750,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "COMPROVANTE_RESIDENCIA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Comprovante de residência"
+                            Nome = "Comprovante de residência",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9672,9 +9764,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_RESIDENCIA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de residência"
+                            Nome = "Declaração de residência",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9684,9 +9778,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "REQUERIMENTO_INSCRICAO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Requerimento de inscrição"
+                            Nome = "Requerimento de inscrição",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9696,9 +9792,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "REQUERIMENTO_NOME_SOCIAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Requerimento de inclusão de nome social"
+                            Nome = "Requerimento de inclusão de nome social",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9708,9 +9806,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "REQUERIMENTO_DESISTENCIA_VAGA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Requerimento de desistência de vaga"
+                            Nome = "Requerimento de desistência de vaga",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9720,9 +9820,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "RECURSO_ADMINISTRATIVO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Recurso administrativo"
+                            Nome = "Recurso administrativo",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9732,9 +9834,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "PROCURACAO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Procuração"
+                            Nome = "Procuração",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9744,9 +9848,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "TERMO_ACEITE",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Termo de aceite"
+                            Nome = "Termo de aceite",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9756,9 +9862,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "TERMO_COMPROMISSO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Termo de compromisso"
+                            Nome = "Termo de compromisso",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9768,9 +9876,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_AUTENTICIDADE",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de autenticidade dos documentos"
+                            Nome = "Declaração de autenticidade dos documentos",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9780,9 +9890,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_DISPONIBILIDADE",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de disponibilidade"
+                            Nome = "Declaração de disponibilidade",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9792,9 +9904,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "FORMULARIO_OPCAO_ENTREVISTA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Formulário de escolha do formato de entrevista"
+                            Nome = "Formulário de escolha do formato de entrevista",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9804,9 +9918,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_FUNCIONAL_SIG",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração funcional emitida pelo SIG"
+                            Nome = "Declaração funcional emitida pelo SIG",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9816,9 +9932,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "COMPROVACAO_EXPERIENCIA_PROFISSIONAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Comprovação de experiência profissional"
+                            Nome = "Comprovação de experiência profissional",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9828,9 +9946,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "COMPROVACAO_EXPERIENCIA_ESCOLA_CAMPO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Comprovação de experiência profissional em escola do campo"
+                            Nome = "Comprovação de experiência profissional em escola do campo",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9840,9 +9960,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "COMPROVACAO_ATIVIDADE_POVOS_TRADICIONAIS",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Comprovação de atividade junto a povos tradicionais"
+                            Nome = "Comprovação de atividade junto a povos tradicionais",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9852,9 +9974,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "COMPROVACAO_VINCULO_DOCENTE_REDE_PUBLICA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Comprovação de vínculo docente na rede pública"
+                            Nome = "Comprovação de vínculo docente na rede pública",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9864,9 +9988,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "COMPROVACAO_ATUACAO_APOIO_EDUCACAO_ESPECIAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Comprovação de atuação como profissional de apoio da educação especial"
+                            Nome = "Comprovação de atuação como profissional de apoio da educação especial",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9876,9 +10002,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "COMPROVACAO_LATTES_PESQUISA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Comprovação de pesquisa concluída no currículo Lattes"
+                            Nome = "Comprovação de pesquisa concluída no currículo Lattes",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9888,9 +10016,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "COMPROVACAO_LATTES_EXTENSAO_ENSINO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Comprovação de extensão e ensino no currículo Lattes"
+                            Nome = "Comprovação de extensão e ensino no currículo Lattes",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9900,9 +10030,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "CARTA_INTENCAO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Carta de intenção"
+                            Nome = "Carta de intenção",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9912,9 +10044,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "RELATO_HISTORIA_VIDA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Relato de história de vida"
+                            Nome = "Relato de história de vida",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9924,10 +10058,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "CIN",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
                             Nome = "Carteira de Identidade Nacional",
-                            TipoEquivalente = "RG"
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9937,9 +10072,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "CNH",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Carteira Nacional de Habilitação"
+                            Nome = "Carteira Nacional de Habilitação",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9949,9 +10086,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "PASSAPORTE",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Passaporte"
+                            Nome = "Passaporte",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9961,9 +10100,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "RNM",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Registro Nacional Migratório"
+                            Nome = "Registro Nacional Migratório",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9973,9 +10114,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "BOLETIM_OCORRENCIA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Boletim de ocorrência"
+                            Nome = "Boletim de ocorrência",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9985,9 +10128,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DOCUMENTO_JUDICIAL_GUARDA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Documento judicial de guarda"
+                            Nome = "Documento judicial de guarda",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -9997,9 +10142,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_CONCLUSAO_ENSINO_MEDIO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Atestado ou declaração de conclusão do ensino médio"
+                            Nome = "Atestado ou declaração de conclusão do ensino médio",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -10009,9 +10156,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "CNIS",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Extrato do Cadastro Nacional de Informações Sociais (CNIS)"
+                            Nome = "Extrato do Cadastro Nacional de Informações Sociais (CNIS)",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -10021,9 +10170,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_IRPJ",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de IRPJ"
+                            Nome = "Declaração de IRPJ",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -10033,9 +10184,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "ECF",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Escrituração Contábil Fiscal (ECF)"
+                            Nome = "Escrituração Contábil Fiscal (ECF)",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -10045,9 +10198,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECORE",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração Comprobatória de Percepção de Rendimentos (DECORE)"
+                            Nome = "Declaração Comprobatória de Percepção de Rendimentos (DECORE)",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -10057,9 +10212,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DEFIS",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de Informações Socioeconômicas e Fiscais (DEFIS)"
+                            Nome = "Declaração de Informações Socioeconômicas e Fiscais (DEFIS)",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -10069,9 +10226,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DASN_SIMEI",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração Anual do Simples Nacional do MEI (DASN-SIMEI)"
+                            Nome = "Declaração Anual do Simples Nacional do MEI (DASN-SIMEI)",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -10081,9 +10240,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_INATIVIDADE_EMPRESA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de inatividade da empresa"
+                            Nome = "Declaração de inatividade da empresa",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -10093,9 +10254,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_RENDIMENTOS_AUFERIDOS",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de rendimentos auferidos"
+                            Nome = "Declaração de rendimentos auferidos",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -10105,9 +10268,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "DECLARACAO_AUSENCIA_RENDIMENTOS_ALUGUEL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Declaração de ausência de rendimentos de aluguel"
+                            Nome = "Declaração de ausência de rendimentos de aluguel",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -10117,9 +10282,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "EXTRATO_PREVIDENCIA_PRIVADA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Extrato de benefício de previdência privada"
+                            Nome = "Extrato de benefício de previdência privada",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -10129,9 +10296,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "TRCT",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Termo de rescisão do contrato de trabalho (TRCT)"
+                            Nome = "Termo de rescisão do contrato de trabalho (TRCT)",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -10141,9 +10310,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "LAUDO_PSICOLOGICO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Laudo psicológico"
+                            Nome = "Laudo psicológico",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -10153,9 +10324,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "EXAME_AUDIOMETRIA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Exame de audiometria"
+                            Nome = "Exame de audiometria",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -10165,9 +10338,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "EXAME_OFTALMOLOGICO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Exame oftalmológico com acuidade visual"
+                            Nome = "Exame oftalmológico com acuidade visual",
+                            TamanhoMaximoBytes = 10485760L
                         },
                         new
                         {
@@ -10177,9 +10352,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "TERMO_RESPONSABILIDADE_CERTIFICADO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             FinalidadeTratamento = "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.",
+                            FormatosAceitos = new[] { "PDF" },
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             IsDeleted = false,
-                            Nome = "Termo de responsabilidade pela entrega do certificado de conclusão"
+                            Nome = "Termo de responsabilidade pela entrega do certificado de conclusão",
+                            TamanhoMaximoBytes = 10485760L
                         });
                 });
 
@@ -19821,7 +19998,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasMaxLength(20)
                                 .HasColumnType("character varying(20)")
                                 .HasColumnName("protecao_situacao")
-                                .HasComment("Situação da análise.");
+                                .HasComment("Situação da análise. Códigos: PENDENTE, SOLICITADA, APROVADA, AJUSTE_RECOMENDADO, DEVOLVIDA.");
 
                             b1.Property<DateTimeOffset?>("SolicitadaEm")
                                 .HasColumnType("timestamp with time zone")
@@ -21035,7 +21212,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .IsRequired()
                                 .HasMaxLength(20)
                                 .HasColumnType("character varying(20)")
-                                .HasColumnName("protecao_situacao");
+                                .HasColumnName("protecao_situacao")
+                                .HasComment("Códigos: PENDENTE, SOLICITADA, APROVADA, AJUSTE_RECOMENDADO, DEVOLVIDA.");
 
                             b1.Property<DateTimeOffset?>("SolicitadaEm")
                                 .HasColumnType("timestamp with time zone")
@@ -23521,6 +23699,20 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.Property<Guid>("DocumentoExigidoId")
                                 .HasColumnType("uuid")
                                 .HasColumnName("id");
+
+                            b1.Property<bool>("FormatosHerdados")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("boolean")
+                                .HasDefaultValue(false)
+                                .HasColumnName("formatos_herdados")
+                                .HasComment("Se os formatos seguem o padrão do tipo até a publicação.");
+
+                            b1.Property<bool>("TamanhoHerdado")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("boolean")
+                                .HasDefaultValue(false)
+                                .HasColumnName("tamanho_herdado")
+                                .HasComment("Se o limite de tamanho segue o padrão do tipo até a publicação.");
 
                             b1.Property<int?>("TamanhoMaximoBytes")
                                 .HasColumnType("integer")
