@@ -125,4 +125,16 @@ public sealed class CriarCampusCommandHandlerTests
         resultado.Error!.Code.Should().Be(EnderecoReferenciaErrorCodes.CidadeIncoerente);
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task Handle_SiglaComEspacoENomeVazio_RecusaSemConsultarOuGravar()
+    {
+        CriarCampusCommand comando = ComandoValido() with { Sigla = "MAR ABA", Nome = "" };
+        Result<Guid> resultado = await CriarCampusCommandHandler.Handle(
+            comando, _repository, _unitOfWork, TimeProvider.System, CancellationToken.None);
+        resultado.Errors.Select(erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("sigla", CampusErrorCodes.SiglaEspacoInternoInvalido), ("nome", CampusErrorCodes.NomeObrigatorio));
+        _repository.ReceivedCalls().Should().BeEmpty();
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
 }

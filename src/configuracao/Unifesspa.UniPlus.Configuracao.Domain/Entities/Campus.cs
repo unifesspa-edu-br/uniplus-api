@@ -1,8 +1,6 @@
 namespace Unifesspa.UniPlus.Configuracao.Domain.Entities;
 
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
-using System.Text;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Kernel.Domain.Cidades;
@@ -32,8 +30,6 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </remarks>
 public sealed class Campus : SoftDeletableEntity, IAuditableEntity
 {
-    private const int SiglaMinLength = 1;
-    private const int SiglaMaxLength = 20;
     private const int NomeMinLength = 2;
     private const int NomeMaxLength = 200;
     private const int CodigoEmecMaxLength = 20;
@@ -197,8 +193,7 @@ public sealed class Campus : SoftDeletableEntity, IAuditableEntity
     /// público (ADR-0023) precisa de todas as regras de campo violadas no mesmo
     /// lote, não só a primeira. Cidade/endereço delegam a
     /// <see cref="ReferenciaCidadeGeo"/>/<see cref="ReferenciaEnderecoGeo"/>
-    /// (fonte única compartilhada com os demais cadastros que referenciam cidade)
-    /// e contribuem no máximo um erro cada.
+    /// (fonte única compartilhada com os demais cadastros que referenciam cidade).
     /// </summary>
     private static Result ValidarCampos(
         string? sigla,
@@ -210,28 +205,15 @@ public sealed class Campus : SoftDeletableEntity, IAuditableEntity
         string? codigoEmec)
     {
         List<FieldError> erros = [];
+        ConferenciaDaSiglaDoCampus.Conferir(sigla, erros);
+        ValidarNome(nome, erros);
+        ValidarCidadeEEndereco(cidadeCodigoIbge, cidadeNome, cidadeUf, endereco, erros);
+        ValidarCodigoEmec(codigoEmec, erros);
+        return erros.Count == 0 ? Result.Success() : Result.ValidationFailure(erros);
+    }
 
-        if (string.IsNullOrWhiteSpace(sigla))
-        {
-            erros.Add(new("sigla", new DomainError(
-                CampusErrorCodes.SiglaObrigatoria, "Sigla do Campus é obrigatória.")));
-        }
-        else if (sigla.Trim().Length is < SiglaMinLength or > SiglaMaxLength)
-        {
-            erros.Add(new("sigla", new DomainError(
-                CampusErrorCodes.SiglaTamanho,
-                $"Sigla do Campus deve ter entre {SiglaMinLength} e {SiglaMaxLength} caracteres.")));
-        }
-        else if (ContemAcentuacaoGrafica(sigla.Trim()))
-        {
-            // Recusa em vez de remover o acento: transformar "CÁMAR" em "CAMAR"
-            // alteraria o valor informado e poderia colidir com a sigla de outro
-            // Campus vivo. Mensagem sem ecoar o valor rejeitado (ADR-0023).
-            erros.Add(new("sigla", new DomainError(
-                CampusErrorCodes.SiglaAcentuacaoInvalida,
-                "A sigla do Campus não pode conter acentuação gráfica.")));
-        }
-
+    private static void ValidarNome(string? nome, List<FieldError> erros)
+    {
         if (string.IsNullOrWhiteSpace(nome))
         {
             erros.Add(new("nome", new DomainError(
@@ -243,71 +225,36 @@ public sealed class Campus : SoftDeletableEntity, IAuditableEntity
                 CampusErrorCodes.NomeTamanho,
                 $"Nome do Campus deve ter entre {NomeMinLength} e {NomeMaxLength} caracteres.")));
         }
+    }
 
+    private static void ValidarCidadeEEndereco(
+        string? cidadeCodigoIbge, string? cidadeNome, string? cidadeUf,
+        ReferenciaEnderecoGeo? endereco, List<FieldError> erros)
+    {
         Result cidade = ReferenciaCidadeGeo.Validar(cidadeCodigoIbge, cidadeNome, cidadeUf);
         if (cidade.IsFailure)
         {
-            // ReferenciaCidadeGeo.Validar acumula toda violação independente do
-            // trio de cidade (ex.: código, nome e UF ausentes ao mesmo tempo
-            // viram três erros) — cada um mapeado para o campo real que descreve.
             erros.AddRange(CamposDaCidadeDoPedido.Apontar(cidade.Errors));
-        }
-        else
-        {
-            // CA-04: só faz sentido checar coerência quando a referência de cidade em
-            // si já é válida — senão a causa raiz (formato) fica mascarada por
-            // "incoerente".
-            Result coerencia = ReferenciaEnderecoGeo.ValidarCoerencia(
-                endereco?.CidadeCodigoIbge, endereco?.CidadeUf, cidadeCodigoIbge, cidadeUf);
-            if (coerencia.IsFailure)
-            {
-                erros.Add(new("endereco", coerencia.Error!));
-            }
+            return;
         }
 
+        Result coerencia = ReferenciaEnderecoGeo.ValidarCoerencia(
+            endereco?.CidadeCodigoIbge, endereco?.CidadeUf, cidadeCodigoIbge, cidadeUf);
+        if (coerencia.IsFailure)
+        {
+            erros.Add(new("endereco", coerencia.Error!));
+        }
+    }
+
+    private static void ValidarCodigoEmec(string? codigoEmec, List<FieldError> erros)
+    {
         if (codigoEmec is not null && codigoEmec.Trim().Length > CodigoEmecMaxLength)
         {
             erros.Add(new("codigoEmec", new DomainError(
                 CampusErrorCodes.CodigoEmecTamanho,
                 $"Código e-MEC do Campus deve ter no máximo {CodigoEmecMaxLength} caracteres.")));
         }
-
-        return erros.Count == 0 ? Result.Success() : Result.ValidationFailure(erros);
     }
-
-    /// <summary>
-    /// Indica se <paramref name="valor"/> contém acentuação gráfica — qualquer
-    /// diacrítico, esteja ele pré-composto (<c>Á</c>, U+00C1) ou já recebido como
-    /// letra seguida de marca combinante (<c>A</c> + U+0301). A decomposição
-    /// canônica (NFD) reduz os dois casos ao mesmo sinal: uma marca sem avanço de
-    /// largura (<see cref="UnicodeCategory.NonSpacingMark"/>), categoria em que
-    /// caem agudo, grave, circunflexo, til, trema e cedilha — a mesma que o
-    /// restante do repositório já usa para reconhecer diacrítico.
-    /// </summary>
-    /// <remarks>
-    /// <para>Iterar por <see cref="Rune"/> em vez de <see cref="char"/> tem duas
-    /// razões: um diacrítico fora do plano básico chega como par substituto e
-    /// escaparia de uma checagem char a char; e <c>EnumerateRunes</c> substitui
-    /// par substituto malformado por U+FFFD, de modo que uma sigla mal-formada
-    /// segue para as demais regras em vez de estourar a
-    /// <see cref="ArgumentException"/> que <c>String.Normalize</c> lançaria — 422,
-    /// nunca 500. Pela mesma razão a decomposição é feita caractere a caractere,
-    /// não sobre a string inteira.</para>
-    /// <para>O recorte é toda marca sem avanço de largura, deliberadamente. Ele
-    /// deixa de fora as marcas combinantes de outros sistemas de escrita
-    /// (categorias <c>Mc</c> e <c>Me</c>), que não são acentuação gráfica, e
-    /// abrange alguns caracteres invisíveis que compartilham a categoria sem
-    /// acentuar coisa alguma — seletor de variação, juntor de grafema. Recusá-los
-    /// é o resultado desejado: a sigla é identificador institucional, e um
-    /// caractere invisível nela produz exatamente a variação visualmente
-    /// indistinguível que esta regra existe para evitar. Fora do recorte, a regra
-    /// não redefine os demais caracteres aceitos — hífen e dígitos seguem
-    /// válidos.</para>
-    /// </remarks>
-    private static bool ContemAcentuacaoGrafica(string valor) =>
-        valor.EnumerateRunes().Any(static caractere =>
-            caractere.ToString().Normalize(NormalizationForm.FormD).EnumerateRunes()
-                .Any(static parte => Rune.GetUnicodeCategory(parte) == UnicodeCategory.NonSpacingMark));
 
     private static readonly CamposDaCidade CamposDaCidadeDoPedido = new("cidadeCodigoIbge", "cidadeNome", "cidadeUf");
 }
