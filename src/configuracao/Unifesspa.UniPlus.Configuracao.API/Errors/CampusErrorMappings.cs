@@ -27,6 +27,12 @@ internal static class CampusErrorMappings
                 "uniplus.configuracao.campus.sigla_acentuacao_invalida",
                 "Sigla do campus contém acentuação gráfica")),
 
+        new(CampusErrorCodes.SiglaEspacoInternoInvalido,
+            new DomainErrorMapping(
+                StatusCodes.Status422UnprocessableEntity,
+                "uniplus.configuracao.campus.sigla_espaco_interno_invalido",
+                "Sigla do campus contém espaço interno")),
+
         new(CampusErrorCodes.SiglaJaExiste,
             new DomainErrorMapping(
                 StatusCodes.Status409Conflict,

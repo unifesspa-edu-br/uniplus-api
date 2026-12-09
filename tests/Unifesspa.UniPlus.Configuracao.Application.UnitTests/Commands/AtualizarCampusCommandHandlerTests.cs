@@ -241,4 +241,19 @@ public sealed class AtualizarCampusCommandHandlerTests
         campus.Endereco!.DisplayAtualizadoEm.Should().Be(enderecoCarimbadoEm,
             "o conteúdo do endereço não mudou, então o carimbo de frescura é preservado");
     }
+
+    [Fact]
+    public async Task Handle_SiglaComEspacoENomeVazio_RecusaSemConsultarUnicidadeOuGravar()
+    {
+        Campus campus = CampusExistente();
+        _repository.ObterPorIdAsync(campus.Id, Arg.Any<CancellationToken>()).Returns(campus);
+        AtualizarCampusCommand comando = new(campus.Id, "MAR ABA", "", "1504208", "Marabá", "PA", null, null);
+        Result resultado = await AtualizarCampusCommandHandler.Handle(
+            comando, _repository, _unitOfWork, TimeProvider.System, CancellationToken.None);
+        resultado.Errors.Select(erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("sigla", CampusErrorCodes.SiglaEspacoInternoInvalido), ("nome", CampusErrorCodes.NomeObrigatorio));
+        await _repository.DidNotReceive().SiglaExisteEntreLivosAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+        campus.Sigla.Should().Be("CAMAR");
+    }
 }

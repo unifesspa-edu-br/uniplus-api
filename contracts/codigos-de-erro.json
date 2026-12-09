@@ -1037,6 +1037,11 @@
       "titulo": "Sigla do campus contém acentuação gráfica"
     },
     {
+      "codigo": "uniplus.configuracao.campus.sigla_espaco_interno_invalido",
+      "status": 422,
+      "titulo": "Sigla do campus contém espaço interno"
+    },
+    {
       "codigo": "uniplus.configuracao.campus.sigla_ja_existe",
       "status": 409,
       "titulo": "Já existe um campus ativo com esta sigla"

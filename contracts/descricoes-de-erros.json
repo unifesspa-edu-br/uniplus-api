@@ -3372,6 +3372,20 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.campus.sigla_espaco_interno_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A sigla contém espaço em branco entre caracteres, como `MAR ABA`. Espaços nas pontas continuam sendo removidos."
+      ],
+      "comoResolver": [
+        "Reenvie a sigla sem espaço interno ou use hífen, como `CMRB-I`. A API não junta os caracteres nem altera o valor informado para corrigir o espaço."
+      ],
+      "ondeAparece": [
+        "Criação de um campus",
+        "Atualização de um campus"
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.campus.sigla_ja_existe",
       "requisitos": [],
       "oQueAconteceu": [
