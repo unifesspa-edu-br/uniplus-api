@@ -38,7 +38,7 @@ internal sealed class PesoAreaEnemConfiguration
             t =>
             {
                 // Domínio fechado do código do grupo de área (Resolução nº
-                // 805/2024/Consepe, Anexo I), montado da lista do domínio.
+                // 966/2026/Consepe, Anexo I), montado da lista do domínio.
                 t.HasCheckConstraint(
                     "ck_pesos_por_area_do_enem_grupo_curso",
                     $"grupo_curso IN ({GrupoCursoValueConverter.CodigosEmSql()})");
@@ -58,7 +58,7 @@ internal sealed class PesoAreaEnemConfiguration
             .HasConversion<GrupoCursoValueConverter>()
             .HasMaxLength(GrupoCursoMaxLength)
             .IsRequired()
-            .HasComment("Código do grupo de área do ENEM (Anexo I da Resolução nº 805/2024/Consepe), sem abreviação e sem acento, restrito aos quatro grupos pelo CHECK ck_pesos_por_area_do_enem_grupo_curso; com a resolução, forma a chave de negócio da linha. O rótulo fica em grupo_curso_rotulo.");
+            .HasComment("Código do grupo de área do ENEM (Anexo I da Resolução nº 966/2026/Consepe), sem abreviação e sem acento, restrito aos quatro grupos pelo CHECK ck_pesos_por_area_do_enem_grupo_curso; com a resolução, forma a chave de negócio da linha. O rótulo fica em grupo_curso_rotulo.");
 
         // Rótulo do grupo, gravado pelo sistema ao lado do código (campo privado do
         // agregado).
@@ -66,7 +66,7 @@ internal sealed class PesoAreaEnemConfiguration
             .HasColumnName("grupo_curso_rotulo")
             .HasMaxLength(GrupoCursoRotuloMaxLength)
             .IsRequired()
-            .HasComment("Rótulo do grupo de área do ENEM (Anexo I da Resolução nº 805/2024/Consepe), posto pelo sistema a partir do código em grupo_curso.");
+            .HasComment("Rótulo do grupo de área do ENEM (Anexo I da Resolução nº 966/2026/Consepe), posto pelo sistema a partir do código em grupo_curso.");
 
         // As cinco áreas numa tabela filha, uma linha por área. A chave (pai, código)
         // garante cada área uma vez por linha de pesos; código e rótulo são postos pelo
@@ -108,7 +108,7 @@ internal sealed class PesoAreaEnemConfiguration
             area.Property(a => a.Rotulo)
                 .HasMaxLength(AreaRotuloMaxLength)
                 .IsRequired()
-                .HasComment("Rótulo oficial da área (Anexo I da Resolução nº 805/2024/Consepe), posto pelo sistema a partir do código.");
+                .HasComment("Rótulo oficial da área (Anexo I da Resolução nº 966/2026/Consepe), posto pelo sistema a partir do código.");
 
             // Peso numeric(4,2); corte numeric(7,3) — escala 3 com 4 dígitos inteiros para
             // acomodar a nota máxima de uma área do ENEM (1000), que não cabe em numeric(6,3).

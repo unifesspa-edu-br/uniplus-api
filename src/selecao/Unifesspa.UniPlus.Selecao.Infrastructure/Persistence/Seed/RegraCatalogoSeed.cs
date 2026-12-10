@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Fonte única do seed da biblioteca <c>regras_do_catalogo</c>: as
-/// regras <c>v1</c> tipadas e versionadas que a configuração do Processo
+/// regras tipadas e versionadas que a configuração do Processo
 /// Seletivo referencia. Consumida tanto pelo modelo (<c>HasData</c>, que materializa as
 /// linhas) quanto pelos testes (que recomputam o hash e conferem a
 /// completude), garantindo uma única definição por regra.
@@ -40,19 +40,16 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <para>
 /// <b>Precondição (ADR-0112):</b> substituir ou remover uma entrada deste seed exige
 /// verificar, antes de alterar qualquer linha, que nenhuma <c>VersaoConfiguracao</c>
-/// referencia o par código e versão afetado. Enquanto não há produção, a Emenda 1 da
-/// ADR-0112 autoriza, além de recusar a mudança, descartar o processo inteiro que
-/// carrega a referência.
+/// referencia o par código e versão afetado.
 /// </para>
 /// </remarks>
 public static class RegraCatalogoSeed
 {
-    /// <summary>
-    /// Versão única de toda regra semeada: sem produção, o catálogo não carrega uma segunda
-    /// versão só para preservar configuração que ninguém publicou — a Emenda 1 da ADR-0112
-    /// registra a fronteira.
-    /// </summary>
+    /// <summary>Primeira versão das regras do catálogo.</summary>
     public const string VersaoV1 = "v1";
+
+    /// <summary>Segunda versão das regras do catálogo.</summary>
+    public const string VersaoV2 = "v2";
 
     private const string BaseLegalDeclaradaPeloEdital =
         "O edital de abertura é o fundamento normativo do prazo de interposição e declara a convenção "
@@ -65,7 +62,7 @@ public static class RegraCatalogoSeed
     private static Guid SeedId(int n) =>
         Guid.Parse($"d0a00000-0000-7000-8000-{n:D12}");
 
-    /// <summary>As regras do catálogo, na ordem canônica, todas em <see cref="VersaoV1"/>.</summary>
+    /// <summary>As regras do catálogo, na ordem canônica.</summary>
     public static IReadOnlyList<RegraCatalogoSeedItem> Itens { get; } =
     [
         // regra_calculo — fórmula da nota final
@@ -107,6 +104,16 @@ public static class RegraCatalogoSeed
             "{}",
             """["nota zero em qualquer área do ENEM → elimina"]""",
             "Res. 805/2024 art. 5º (zero em qualquer área elimina)"),
+
+        new(SeedId(40), RegraDeEliminacaoPorCalculo.CorteEmAreaDoEnem.Codigo(), VersaoV2, TipoRegra.RegraEliminacao,
+            "{}",
+            """["nota na área < mínimo → elimina","no máximo um corte por área"]""",
+            "Res. CONSEPE 966/2026, art. 5º e Anexo I (ponto de corte por área do ENEM; Redação = 400)"),
+
+        new(SeedId(41), RegraDeEliminacaoPorCalculo.ZeroEmAreaDoEnem.Codigo(), VersaoV2, TipoRegra.RegraEliminacao,
+            "{}",
+            """["nota zero em qualquer área do ENEM → elimina"]""",
+            "Res. CONSEPE 966/2026, art. 5º (zero em qualquer área elimina)"),
 
         // Falta não é nota zero: quem falta fica sem nota nas áreas do dia, e quem tira zero
         // compareceu. A segunda invariante cobre o ano de referência do ENEM informado errado.
