@@ -162,7 +162,7 @@ public sealed class PrimeiraPublicacaoDoRascunhoTests
             JsonNode.Parse(DocumentoComAPrimeiraFaseRecusada)!.AsObject(), VersaoConfiguracao.NumeroDaAbertura, CancellationToken.None);
         lida.IsSuccess.Should().BeTrue(lida.Error?.Message);
 
-        return (ProcessoSeletivo.NascerNaPrimeiraPublicacao(Guid.CreateVersion7(), CenarioDoRascunho.Ceps.Id, lida.Value!.Configuracao), lida.Value);
+        return (ProcessoSeletivo.NascerDoDocumentoDoRascunho(Guid.CreateVersion7(), CenarioDoRascunho.Ceps.Id, lida.Value!.Configuracao), lida.Value);
     }
 
     private static async Task<Result<ConfiguracaoConferida>> ConferirAsync(

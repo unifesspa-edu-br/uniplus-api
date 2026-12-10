@@ -27,7 +27,7 @@ public static class PublicarRascunhoDeProcessoSeletivoCommandHandler
         LeituraDoInstanteDoComando instantes,
         ConfiguracaoDoRascunhoAPublicar configuracao,
         CongelamentoDaVersao congelamento,
-        NascimentoDoProcessoPublicado nascimento,
+        RegistroDoProcessoDoRascunho registro,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
@@ -35,7 +35,7 @@ public static class PublicarRascunhoDeProcessoSeletivoCommandHandler
         ArgumentNullException.ThrowIfNull(instantes);
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(congelamento);
-        ArgumentNullException.ThrowIfNull(nascimento);
+        ArgumentNullException.ThrowIfNull(registro);
 
         Result<RascunhoDeProcessoSeletivo> rascunho = await bloqueio
             .BloquearEConferirAsync(command.Id, command.Precondicao, PermissaoSelecao.ProcessosPublicar, cancellationToken).ConfigureAwait(false);
@@ -43,14 +43,14 @@ public static class PublicarRascunhoDeProcessoSeletivoCommandHandler
 
         return instante.IsFailure
             ? (Result.ValidationFailure(instante.Errors), [])
-            : await PublicarAsync(command, rascunho.Value!, instante.Value, (configuracao, congelamento, nascimento), cancellationToken).ConfigureAwait(false);
+            : await PublicarAsync(command, rascunho.Value!, instante.Value, (configuracao, congelamento, registro), cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<(Result Resposta, IEnumerable<object> Eventos)> PublicarAsync(
         PublicarRascunhoDeProcessoSeletivoCommand command,
         RascunhoDeProcessoSeletivo rascunho,
         InstanteDoComando instante,
-        (ConfiguracaoDoRascunhoAPublicar Configuracao, CongelamentoDaVersao Congelamento, NascimentoDoProcessoPublicado Nascimento) servicos,
+        (ConfiguracaoDoRascunhoAPublicar Configuracao, CongelamentoDaVersao Congelamento, RegistroDoProcessoDoRascunho Registro) servicos,
         CancellationToken cancellationToken)
     {
         Result<ConfiguracaoDoRascunho> montada = await servicos.Configuracao.MontarAsync(rascunho, instante, cancellationToken).ConfigureAwait(false);
@@ -64,14 +64,14 @@ public static class PublicarRascunhoDeProcessoSeletivoCommandHandler
         PublicarRascunhoDeProcessoSeletivoCommand command,
         RascunhoDeProcessoSeletivo rascunho,
         ConfiguracaoDoRascunho nascido,
-        (ConfiguracaoDoRascunhoAPublicar Configuracao, CongelamentoDaVersao Congelamento, NascimentoDoProcessoPublicado Nascimento) servicos,
+        (ConfiguracaoDoRascunhoAPublicar Configuracao, CongelamentoDaVersao Congelamento, RegistroDoProcessoDoRascunho Registro) servicos,
         CancellationToken cancellationToken) =>
         servicos.Congelamento.CongelarAsync(
             nascido.Processo,
             command.Edital,
             command.Ato,
             nascido.Origem,
-            pedido => TransitarAsync(nascido, rascunho, pedido, servicos.Nascimento, cancellationToken),
+            pedido => TransitarAsync(nascido, rascunho, pedido, servicos.Registro, cancellationToken),
             cancellationToken);
 
     // A transição vem depois de tudo conferido: só então o processo, os motivos e a remoção do rascunho entram no contexto, sem salvar.
@@ -79,13 +79,13 @@ public static class PublicarRascunhoDeProcessoSeletivoCommandHandler
         ConfiguracaoDoRascunho nascido,
         RascunhoDeProcessoSeletivo rascunho,
         PedidoDeCongelamento pedido,
-        NascimentoDoProcessoPublicado nascimento,
+        RegistroDoProcessoDoRascunho registro,
         CancellationToken cancellationToken)
     {
         Result<VersaoConfiguracao> versao = nascido.Processo.Publicar(pedido);
         if (versao.IsSuccess)
         {
-            await nascimento.RegistrarAsync(nascido, rascunho, cancellationToken).ConfigureAwait(false);
+            await registro.RegistrarAsync(nascido, rascunho, cancellationToken).ConfigureAwait(false);
         }
 
         return versao;

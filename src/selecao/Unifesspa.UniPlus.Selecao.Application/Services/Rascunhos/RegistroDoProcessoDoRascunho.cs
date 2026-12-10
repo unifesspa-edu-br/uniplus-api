@@ -4,11 +4,10 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
-/// O que a publicação do rascunho acrescenta ao contexto do banco depois de conferido tudo: o processo que nasceu, os motivos que o
-/// documento escolheu e a remoção do rascunho. Nada é salvo aqui: a gravação única da versão congelada leva tudo na mesma transação,
-/// e a recusa dela descarta o que foi acrescentado.
+/// O que o cadastro ou a publicação do rascunho acrescenta ao contexto do banco depois de conferido tudo: o processo que nasceu,
+/// os motivos que o documento escolheu e a remoção do rascunho. Nada é salvo aqui: quem chama grava tudo numa transação só.
 /// </summary>
-public sealed class NascimentoDoProcessoPublicado(
+public sealed class RegistroDoProcessoDoRascunho(
     IProcessoSeletivoRepository processos,
     IMotivoDeDecisaoDoProcessoRepository motivos,
     IRascunhoDeProcessoSeletivoRepository rascunhos)

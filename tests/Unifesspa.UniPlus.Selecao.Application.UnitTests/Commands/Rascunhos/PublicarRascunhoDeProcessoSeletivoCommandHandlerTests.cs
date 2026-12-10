@@ -55,7 +55,7 @@ public sealed class PublicarRascunhoDeProcessoSeletivoCommandHandlerTests
             new LeituraDoInstanteDoComando(_relogioDoInstante, new ResolvedorFusoDeTeste()),
             new ConfiguracaoDoRascunhoAPublicar(_cenario.Leitura, _cenario.UnidadesDoDocumento),
             _servicos.Congelamento(),
-            new NascimentoDoProcessoPublicado(_cenario.Processos, _motivos, _cenario.Rascunhos),
+            new RegistroDoProcessoDoRascunho(_cenario.Processos, _motivos, _cenario.Rascunhos),
             CancellationToken.None);
     }
 
@@ -95,7 +95,7 @@ public sealed class PublicarRascunhoDeProcessoSeletivoCommandHandlerTests
     public async Task LinhaAusenteComProcesso_JaPublicado()
     {
         Guid id = Guid.CreateVersion7();
-        _cenario.Processos.ExisteAsync(id, Arg.Any<CancellationToken>()).Returns(true);
+        _cenario.Processos.ObterEstadoAsync(id, Arg.Any<CancellationToken>()).Returns(new Unifesspa.UniPlus.Selecao.Domain.Interfaces.EstadoDoProcesso(Guid.Empty, Unifesspa.UniPlus.Selecao.Domain.Enums.SituacaoDoProcessoSeletivo.Publicado, true));
 
         (Result resposta, IEnumerable<object> eventos) = await Publicar(id, PrecondicaoIfMatch.DeTags(["\"1\""]));
 

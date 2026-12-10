@@ -88,7 +88,7 @@ public sealed class SubstituirRascunhoDeProcessoSeletivoCommandHandlerTests
     public async Task LinhaAusenteComProcesso_JaPublicado()
     {
         Guid id = Guid.CreateVersion7();
-        _cenario.Processos.ExisteAsync(id, Arg.Any<CancellationToken>()).Returns(true);
+        _cenario.Processos.ObterEstadoAsync(id, Arg.Any<CancellationToken>()).Returns(new Unifesspa.UniPlus.Selecao.Domain.Interfaces.EstadoDoProcesso(Guid.Empty, Unifesspa.UniPlus.Selecao.Domain.Enums.SituacaoDoProcessoSeletivo.Publicado, true));
 
         Result<RascunhoSalvoDto> resultado = await Substituir(id, CenarioDoRascunho.DocumentoValido(), PrecondicaoIfMatch.Curinga);
 

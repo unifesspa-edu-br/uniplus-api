@@ -63,11 +63,15 @@ public sealed class BloqueioDoRascunhoDeProcessoSeletivo(
             : Result<RascunhoDeProcessoSeletivo>.Success(rascunho);
     }
 
-    // O rascunho some quando a publicação o consome: se o processo de mesmo id existe, o recurso virou processo (409); senão, nunca existiu.
     private async Task<DomainError> RecusaDaLinhaAusenteAsync(Guid id, CancellationToken cancellationToken) =>
-        await processos.ExisteAsync(id, cancellationToken).ConfigureAwait(false)
-            ? new DomainError(
+        await processos.ObterEstadoAsync(id, cancellationToken).ConfigureAwait(false) switch
+        {
+            { JaPublicado: true } => new DomainError(
                 RascunhoDeProcessoSeletivoErrorCodes.JaPublicado,
-                "O rascunho já foi publicado e virou o processo seletivo de mesmo identificador; consulte o processo publicado.")
-            : AcessoAoProcesso.NaoEncontrado();
+                "O rascunho já foi publicado e virou o processo seletivo de mesmo identificador; consulte o processo publicado."),
+            { JaPublicado: false } => new DomainError(
+                RascunhoDeProcessoSeletivoErrorCodes.JaCadastrado,
+                "O rascunho já foi cadastrado como o processo seletivo de mesmo identificador, que continua em rascunho; edite e publique pelo processo."),
+            null => AcessoAoProcesso.NaoEncontrado(),
+        };
 }
