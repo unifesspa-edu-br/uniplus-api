@@ -27484,6 +27484,16 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.rascunho_de_processo_seletivo.ja_cadastrado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O rascunho já deu origem a um processo seletivo em rascunho com o mesmo identificador."
+      ],
+      "comoResolver": [
+        "Abra o processo para editar sua configuração e publicá-lo."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.rascunho_de_processo_seletivo.ja_publicado",
       "requisitos": [
         "UNI-REQ-0427"

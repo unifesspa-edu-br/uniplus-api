@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
 /// <summary>
 /// Lê a unidade dona numa consulta só, <c>UNION ALL</c> da linha do processo e da do rascunho. O identificador é um
-/// só e a publicação apaga o rascunho na mesma transação em que cria o processo, então no máximo uma das linhas existe.
+/// só e o cadastro ou a publicação apaga o rascunho na mesma transação em que cria o processo, então no máximo uma das linhas existe.
 /// </summary>
 /// <remarks>
 /// Público de propósito, pelo mesmo motivo de <see cref="RascunhoDeProcessoSeletivoRepository"/>: handlers recebem a porta.

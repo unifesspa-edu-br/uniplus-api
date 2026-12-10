@@ -8117,6 +8117,11 @@
       "titulo": "O documento do rascunho veio sem conteúdo"
     },
     {
+      "codigo": "uniplus.selecao.rascunho_de_processo_seletivo.ja_cadastrado",
+      "status": 409,
+      "titulo": "O rascunho já virou processo seletivo em rascunho"
+    },
+    {
       "codigo": "uniplus.selecao.rascunho_de_processo_seletivo.ja_publicado",
       "status": 409,
       "titulo": "O rascunho já virou processo seletivo"
