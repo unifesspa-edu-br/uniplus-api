@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.ArquivosEnviados.UnitTests;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class ETagDoArmazenamentoTests
 {
@@ -14,7 +15,10 @@ public sealed class ETagDoArmazenamentoTests
     public void Recusa_ETagInvalido_InformaCampoECodigo(string? etag, string codigo)
     {
         ETagDoArmazenamento.Normalizar(etag).Should().BeNull();
-        ETagDoArmazenamento.Recusa(etag).Should().Be(new FieldError("etag", new(codigo, "Informe um ETag válido com até 200 caracteres.")));
+        FieldError recusa = ETagDoArmazenamento.Recusa(etag);
+        recusa.Field.Should().Be("etag");
+        recusa.Error.Code.Should().Be(codigo);
+        TextoSemTermosTecnicosDeTeste.Conferir(recusa.Error.Message, "Não foi possível confirmar o envio do arquivo. Envie o arquivo de novo.");
     }
 
     [Fact]

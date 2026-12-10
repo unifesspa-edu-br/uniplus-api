@@ -29,6 +29,7 @@ public sealed class SalvarCorrecaoConcorrenciaTests
         int revisao = cenario.Inscricao.Revisao;
         Result<InscricaoDto> resultado = await SalvarAsync(cenario, cenario.Inscricao.ETag);
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.PrecondicaoFalhou);
+        TextoSemTermosTecnicosDeTeste.Conferir(resultado.Error.Message, "Recarregue a inscrição para ver a versão atual e refaça a alteração.");
         await cenario.Inscricoes.Received(1).TentarAvancarRevisaoAsync(cenario.Inscricao.Id, revisao, false, Arg.Any<CancellationToken>());
         await cenario.Correcoes.DidNotReceiveWithAnyArgs().GravarAsync(default!, default);
         await cenario.UnidadeDeTrabalho.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
@@ -41,6 +42,7 @@ public sealed class SalvarCorrecaoConcorrenciaTests
         Cenario cenario = CriarCenario();
         Result<InscricaoDto> resultado = await SalvarAsync(cenario, "\"obsoleta\"");
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.PrecondicaoFalhou);
+        TextoSemTermosTecnicosDeTeste.Conferir(resultado.Error.Message, "Recarregue a inscrição para ver a versão atual e refaça a alteração.");
         await cenario.Inscricoes.DidNotReceiveWithAnyArgs().TentarAvancarRevisaoAsync(default, default, default, default);
         await cenario.Correcoes.DidNotReceiveWithAnyArgs().GravarAsync(default!, default);
     }

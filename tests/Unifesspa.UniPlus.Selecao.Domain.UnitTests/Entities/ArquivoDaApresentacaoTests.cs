@@ -151,7 +151,9 @@ public sealed class ArquivoDaApresentacaoTests
     {
         ArquivoDaApresentacao arquivo = Iniciar(Exigencia(), "application/pdf", 1024).Value!;
 
-        arquivo.Confirmar(etag!, TimeProvider.System).Error!.Code.Should().Be(DocumentoDaInscricaoErrorCodes.ETagObrigatorio);
+        Result resultado = arquivo.Confirmar(etag!, TimeProvider.System);
+        resultado.Error!.Code.Should().Be(DocumentoDaInscricaoErrorCodes.ETagObrigatorio);
+        TextoSemTermosTecnicosDeTeste.Conferir(resultado.Error.Message, "Envie o arquivo de novo.");
         arquivo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.Pendente);
     }
 

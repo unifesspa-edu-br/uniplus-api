@@ -63,8 +63,7 @@ public sealed class SalvamentoDaCorrecao(
         if (!await inscricoes.TentarAvancarRevisaoAsync(pedido.Inscricao.Id, revisaoLida, false, cancellationToken).ConfigureAwait(false))
         {
             unitOfWork.DescartarAlteracoesNaoSalvas();
-            return Result.Failure(new DomainError(InscricaoErrorCodes.PrecondicaoFalhou,
-                "O If-Match informado não corresponde ao estado atual da inscrição — releia e refaça a operação."));
+            return Result.Failure(Inscricao.AlteradaDepoisDeAberta);
         }
         await correcoes.GravarAsync(pedido.Correcoes!, cancellationToken).ConfigureAwait(false);
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);

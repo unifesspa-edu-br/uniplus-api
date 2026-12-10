@@ -4,6 +4,8 @@ using Commands.DocumentosDaInscricao;
 
 using FluentValidation;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
+
 public sealed class ConfirmarEnvioDeDocumentoDaInscricaoCommandValidator : AbstractValidator<ConfirmarEnvioDeDocumentoDaInscricaoCommand>
 {
     public const int ETagMaxLength = 256;
@@ -12,6 +14,6 @@ public sealed class ConfirmarEnvioDeDocumentoDaInscricaoCommandValidator : Abstr
     {
         RuleFor(x => x.ETag)
             .MaximumLength(ETagMaxLength)
-            .WithMessage($"O ETag deve ter no máximo {ETagMaxLength} caracteres.");
+            .WithMessage(ETagDoArmazenamento.MensagemDeEnvioNaoConfirmado);
     }
 }

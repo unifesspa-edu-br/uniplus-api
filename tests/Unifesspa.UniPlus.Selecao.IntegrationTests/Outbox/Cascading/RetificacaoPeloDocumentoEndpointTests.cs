@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -36,6 +37,7 @@ public sealed class RetificacaoPeloDocumentoEndpointTests
         using HttpResponseMessage resposta = await client.SendAsync(pedido);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.PreconditionRequired, await resposta.Content.ReadAsStringAsync());
+        await ConferirTextoAsync(resposta, "Não foi possível conferir se o processo seletivo está atualizado", "Exporte de novo a versão atual do processo e tente de novo.");
         (await VersoesAsync(_fixture, processoId)).Should().Be(1);
     }
 
@@ -49,6 +51,7 @@ public sealed class RetificacaoPeloDocumentoEndpointTests
         using HttpResponseMessage resposta = await client.SendAsync(pedido);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed, await resposta.Content.ReadAsStringAsync());
+        await ConferirTextoAsync(resposta, "O processo seletivo foi alterado depois que você o abriu", "Exporte de novo a versão atual do processo e refaça a retificação.");
         (await VersoesAsync(_fixture, processoId)).Should().Be(1);
     }
 
@@ -154,6 +157,13 @@ public sealed class RetificacaoPeloDocumentoEndpointTests
         using JsonDocument problema = JsonDocument.Parse(corpo);
         problema.RootElement.ToString().Should().Contain("/cronograma/fases/0/fim").And.Contain("antecipado");
         (await VersoesAsync(_fixture, processoId)).Should().Be(1);
+    }
+
+    private static async Task ConferirTextoAsync(HttpResponseMessage resposta, string titulo, string detalhe)
+    {
+        JsonElement problema = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        TextoSemTermosTecnicosDeTeste.Conferir(problema.GetProperty("title").GetString()!, titulo);
+        TextoSemTermosTecnicosDeTeste.Conferir(problema.GetProperty("detail").GetString()!, detalhe);
     }
 
     private static async Task ConferirRecusaDoCorteAsync(HttpResponseMessage resposta, string ponteiro)

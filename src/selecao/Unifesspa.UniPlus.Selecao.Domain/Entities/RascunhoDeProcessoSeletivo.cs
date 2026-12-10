@@ -61,7 +61,7 @@ public sealed class RascunhoDeProcessoSeletivo : EntityBase
             ? Result.Success()
             : Result.Failure(new DomainError(
                 PrecondicaoErrorCodes.Requerida,
-                "Informe o If-Match com o ETag da revisão do rascunho que você leu."));
+                "Recarregue o rascunho e tente de novo."));
     }
 
     /// <summary>
@@ -77,7 +77,7 @@ public sealed class RascunhoDeProcessoSeletivo : EntityBase
             ? exigida
             : Result.Failure(new DomainError(
                 PrecondicaoErrorCodes.Falhou,
-                "O If-Match informado não corresponde à revisão atual do rascunho — releia o rascunho e refaça a operação."));
+                "Recarregue o rascunho para ver a versão atual e refaça a alteração."));
     }
 
     /// <summary>

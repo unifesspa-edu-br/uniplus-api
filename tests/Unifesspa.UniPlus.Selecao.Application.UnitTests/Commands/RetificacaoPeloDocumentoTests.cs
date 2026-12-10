@@ -132,6 +132,7 @@ public sealed class RetificacaoPeloDocumentoTests
             cenario, Documento(FimPublicado), PrecondicaoIfMatch.DeTags(["\"de-outra-versao\""]));
 
         resposta.Error!.Code.Should().Be(PrecondicaoErrorCodes.Falhou);
+        TextoSemTermosTecnicosDeTeste.Conferir(resposta.Error.Message, "Exporte de novo a versão atual do processo e refaça a retificação.");
         eventos.Should().BeEmpty();
         await cenario.Servicos.Atos.DidNotReceiveWithAnyArgs().ListarDoProcessoAsync(default, default);
         await cenario.Servicos.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
@@ -148,6 +149,7 @@ public sealed class RetificacaoPeloDocumentoTests
         (Result resposta, _) = await cenario.Servicos.RetificarAsync(comando, EsquemaDoDocumentoDeTeste.ComFasesEEtapasPorChave(), baseDoDocumento);
 
         resposta.Error!.Code.Should().Be(PrecondicaoErrorCodes.Falhou);
+        TextoSemTermosTecnicosDeTeste.Conferir(resposta.Error.Message, "Exporte de novo a versão atual do processo e refaça a retificação.");
         await cenario.Servicos.RepositorioDasExigencias.DidNotReceiveWithAnyArgs().ObterVersoesAsync(default, default);
     }
 

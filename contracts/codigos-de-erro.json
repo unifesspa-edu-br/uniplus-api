@@ -5694,7 +5694,7 @@
     {
       "codigo": "uniplus.selecao.documento_da_inscricao.etag_obrigatorio",
       "status": 422,
-      "titulo": "O ETag do envio é obrigatório"
+      "titulo": "Falta a confirmação do envio do arquivo"
     },
     {
       "codigo": "uniplus.selecao.documento_da_inscricao.exigencia_nao_encontrada",
@@ -6694,12 +6694,12 @@
     {
       "codigo": "uniplus.selecao.inscricao.precondicao_falhou",
       "status": 412,
-      "titulo": "O If-Match não corresponde ao estado atual da inscrição"
+      "titulo": "A inscrição foi alterada depois que você a abriu"
     },
     {
       "codigo": "uniplus.selecao.inscricao.precondicao_requerida",
       "status": 428,
-      "titulo": "A mutação da inscrição exige o If-Match com o ETag corrente"
+      "titulo": "Não foi possível conferir se a inscrição está atualizada"
     },
     {
       "codigo": "uniplus.selecao.inscricao.processo_sem_inscricao",
@@ -7324,17 +7324,17 @@
     {
       "codigo": "uniplus.selecao.precondicao_falhou",
       "status": 412,
-      "titulo": "O If-Match não corresponde ao estado atual do recurso"
+      "titulo": "O processo seletivo foi alterado depois que você o abriu"
     },
     {
       "codigo": "uniplus.selecao.precondicao_malformada",
       "status": 400,
-      "titulo": "If-Match sintaticamente inválido (RFC 9110 §8.8.3)"
+      "titulo": "Não foi possível conferir qual versão você estava vendo"
     },
     {
       "codigo": "uniplus.selecao.precondicao_requerida",
       "status": 428,
-      "titulo": "A mutação exige o If-Match com o ETag corrente"
+      "titulo": "Não foi possível conferir se o processo seletivo está atualizado"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.acao_quando_indeferido_divergente",

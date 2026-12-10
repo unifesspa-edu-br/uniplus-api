@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Autorizacao.Domain.UnitTests.ApoioDoPedido;
 using static Unifesspa.UniPlus.Autorizacao.Domain.UnitTests.PedidoDeConcessaoBuilder;
@@ -248,7 +249,9 @@ public sealed class PedidoDeConcessaoCicloTests
         PedidoDeConcessao pedido = Pedido().AguardandoGestor();
         AnexoDoPedido anexo = pedido.NovoAnexo(2048).Value!;
 
-        IEnumerable<string> codigos = Codigos(pedido.ConfirmarAnexo(anexo.Id, etag, Agora));
+        Result<AnexoDoPedido> resultado = pedido.ConfirmarAnexo(anexo.Id, etag, Agora);
+        IEnumerable<string> codigos = Codigos(resultado);
+        TextoSemTermosTecnicosDeTeste.Conferir(resultado.Error!.Message, "Não foi possível confirmar o envio do arquivo. Envie o arquivo de novo.");
 
         anexo.Situacao.Should().Be(SituacaoDoAnexo.AguardandoEnvio);
         anexo.ETag.Should().BeNull();

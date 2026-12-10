@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class RascunhoDeProcessoSeletivoPrecondicaoTests
 {
@@ -20,6 +21,7 @@ public sealed class RascunhoDeProcessoSeletivoPrecondicaoTests
         Result resultado = RascunhoDeProcessoSeletivo.ExigirPrecondicao(PrecondicaoIfMatch.Ausente);
 
         resultado.Error!.Code.Should().Be(PrecondicaoErrorCodes.Requerida);
+        TextoSemTermosTecnicosDeTeste.Conferir(resultado.Error.Message, "Recarregue o rascunho e tente de novo.");
     }
 
     [Fact(DisplayName = "A exigência da precondição aceita qualquer If-Match presente, sem conferir a revisão")]
@@ -34,6 +36,7 @@ public sealed class RascunhoDeProcessoSeletivoPrecondicaoTests
         Result resultado = Novo().ConferirPrecondicao(PrecondicaoIfMatch.Ausente);
 
         resultado.Error!.Code.Should().Be(PrecondicaoErrorCodes.Requerida);
+        TextoSemTermosTecnicosDeTeste.Conferir(resultado.Error.Message, "Recarregue o rascunho e tente de novo.");
     }
 
     [Fact(DisplayName = "Conferir a precondição de outra revisão devolve a precondição falha, sem mudar o rascunho")]
@@ -44,6 +47,7 @@ public sealed class RascunhoDeProcessoSeletivoPrecondicaoTests
         Result resultado = rascunho.ConferirPrecondicao(PrecondicaoIfMatch.DeTags(["\"2\""]));
 
         resultado.Error!.Code.Should().Be(PrecondicaoErrorCodes.Falhou);
+        TextoSemTermosTecnicosDeTeste.Conferir(resultado.Error.Message, "Recarregue o rascunho para ver a versão atual e refaça a alteração.");
         rascunho.Revisao.Should().Be(1);
     }
 

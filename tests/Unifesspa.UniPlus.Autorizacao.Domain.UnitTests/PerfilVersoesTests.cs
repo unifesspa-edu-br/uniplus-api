@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class PerfilVersoesTests
 {
@@ -268,8 +269,9 @@ public sealed class PerfilVersoesTests
     {
         Perfil perfil = PerfisDeTeste.Pendente("Analista", Descricao, [Consultar], Catalogo);
 
-        CodigosDaRecusa(DocumentosDoPerfil.Confirmar(perfil, perfil.VersaoPendente!.Id, etag, PerfisDeTeste.Instante))
-            .Should().Equal(PerfilErrorCodes.DocumentoInvalido);
+        Result<DocumentoDaVersao> resultado = DocumentosDoPerfil.Confirmar(perfil, perfil.VersaoPendente!.Id, etag, PerfisDeTeste.Instante);
+        CodigosDaRecusa(resultado).Should().Equal(PerfilErrorCodes.DocumentoInvalido);
+        TextoSemTermosTecnicosDeTeste.Conferir(resultado.Error!.Message, "Não foi possível confirmar o envio do arquivo. Envie o arquivo de novo.");
     }
 
     [Fact(DisplayName = "Confirmar de novo um documento já em verificação é recusado")]

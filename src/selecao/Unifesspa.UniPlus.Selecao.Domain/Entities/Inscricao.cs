@@ -104,12 +104,14 @@ public sealed class Inscricao : EntityBase
 
         return !precondicao.Presente
             ? new DomainError(InscricaoErrorCodes.PrecondicaoRequerida,
-                "Informe o If-Match com o ETag da inscrição antes de salvar ou enviar.")
+                "Recarregue a inscrição e tente de novo.")
             : !precondicao.Casa(ETag)
-                ? new DomainError(InscricaoErrorCodes.PrecondicaoFalhou,
-                    "O If-Match informado não corresponde ao estado atual da inscrição — releia e refaça a operação.")
+                ? AlteradaDepoisDeAberta
                 : null;
     }
+
+    public static DomainError AlteradaDepoisDeAberta { get; } = new(
+        InscricaoErrorCodes.PrecondicaoFalhou, "Recarregue a inscrição para ver a versão atual e refaça a alteração.");
 
     /// <summary>A recusa de quem não tem inscrição no processo. Não cita o CPF nem o processo: vai para a resposta e para o log.</summary>
     public static DomainError NaoEncontrada { get; } = new(

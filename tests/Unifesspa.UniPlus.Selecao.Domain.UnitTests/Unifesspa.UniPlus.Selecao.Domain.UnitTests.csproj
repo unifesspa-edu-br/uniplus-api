@@ -96,4 +96,7 @@
   <ItemGroup>
     <Compile Include="../Shared/DocumentoAPublicarConfirmadoDeTeste.cs" Link="DocumentoAPublicarConfirmadoDeTeste.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/TextoSemTermosTecnicosDeTeste.cs" Link="Shared/TextoSemTermosTecnicosDeTeste.cs" />
+  </ItemGroup>
 </Project>
