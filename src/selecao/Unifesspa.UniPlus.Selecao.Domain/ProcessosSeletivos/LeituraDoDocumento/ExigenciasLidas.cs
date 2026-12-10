@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -12,7 +13,7 @@ public sealed record ExigenciasLidas(ExigenciasDeclaradas Exigencias, OrigemNoDo
 {
     /// <summary>Lê o bloco contra os cadastros citados, lidos antes num instante único, e as fases e etapas que a leitura adotou ou recusou.</summary>
     internal static ExigenciasLidas Ler(
-        DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, FasesLidas fases, EtapasLidas etapas)
+        DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, FasesLidas fases, EtapasLidas etapas, ExigenciasConhecidasPelaChave conhecidas)
     {
         ArgumentNullException.ThrowIfNull(declaracoes);
         ArgumentNullException.ThrowIfNull(cadastros);
@@ -20,13 +21,13 @@ public sealed record ExigenciasLidas(ExigenciasDeclaradas Exigencias, OrigemNoDo
         ArgumentNullException.ThrowIfNull(etapas);
 
         return declaracoes.Exigencias is { } bloco
-            ? Ler(bloco, cadastros, fases, etapas)
+            ? Ler(bloco, cadastros, fases, etapas, conhecidas)
             : new(new([], []), OrigemNoDocumento.Identidade);
     }
 
-    private static ExigenciasLidas Ler(ExigenciasNoDocumento bloco, CadastrosCitadosNoDocumento cadastros, FasesLidas fases, EtapasLidas etapas)
+    private static ExigenciasLidas Ler(ExigenciasNoDocumento bloco, CadastrosCitadosNoDocumento cadastros, FasesLidas fases, EtapasLidas etapas, ExigenciasConhecidasPelaChave conhecidas)
     {
-        DocumentosLidos documentos = LeituraDosDocumentosExigidos.Ler(bloco.Exigencias, cadastros, fases, etapas);
+        DocumentosLidos documentos = LeituraDosDocumentosExigidos.Ler(bloco.Exigencias, cadastros, fases, etapas, conhecidas);
         ArvoreLida arvore = LeituraDaArvoreDeComprovacao.Ler(bloco.RegrasDeComprovacao, documentos);
 
         OrigemNoDocumento origem = OrigemNoDocumento.Reunir([

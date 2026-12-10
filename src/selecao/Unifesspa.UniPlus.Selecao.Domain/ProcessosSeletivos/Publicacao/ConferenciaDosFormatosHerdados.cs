@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 public static class ConferenciaDosFormatosHerdados
 {
@@ -10,7 +11,7 @@ public static class ConferenciaDosFormatosHerdados
     {
         ArgumentNullException.ThrowIfNull(exigencias);
         ArgumentNullException.ThrowIfNull(padroes);
-        return [.. (origem ?? OrigemNoDocumento.Identidade).NaOrdemDeOrigem("exigencias", exigencias.Count)
+        return [.. (origem ?? OrigemNoDocumento.Identidade).NaOrdemDeOrigem(PartesRecusadasDasExigencias.ListaDasExigencias, exigencias.Count)
             .SelectMany(indice => Recusas(exigencias[indice], indice, padroes))];
     }
 

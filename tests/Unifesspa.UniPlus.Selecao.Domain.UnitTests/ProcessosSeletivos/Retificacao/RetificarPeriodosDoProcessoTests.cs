@@ -21,7 +21,7 @@ public sealed class RetificarPeriodosDoProcessoTests
         FaseCronograma fase = processo.CronogramaFases.Single();
         (Guid id, string chave, DateTimeOffset inicio) = (fase.Id, fase.Chave.Valor, fase.Inicio!.Value);
 
-        Result resultado = processo.RetificarPeriodos(new([new(chave, 0, inicio, NovoFim)], []));
+        Result resultado = processo.AplicarDocumentoDaRetificacao(new(new([new(chave, 0, inicio, NovoFim)], []), processo.Declaracao().Exigencias));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         FaseCronograma depois = processo.CronogramaFases.Single();
@@ -40,7 +40,7 @@ public sealed class RetificarPeriodosDoProcessoTests
         FaseCronograma fase = processo.CronogramaFases.Single();
         (Guid id, DateTimeOffset? fimDaFase, int ordemDaFase) = (etapa.Id, fase.Fim, fase.Ordem);
 
-        Result resultado = processo.RetificarPeriodos(new([], [new(etapa.Chave.Valor, 0, etapa.Inicio, NovoFim)]));
+        Result resultado = processo.AplicarDocumentoDaRetificacao(new(new([], [new(etapa.Chave.Valor, 0, etapa.Inicio, NovoFim)]), processo.Declaracao().Exigencias));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         processo.Etapas.First(e => e.Id == id).Fim.Should().Be(NovoFim);
@@ -55,7 +55,7 @@ public sealed class RetificarPeriodosDoProcessoTests
         FaseCronograma fase = processo.CronogramaFases.Single();
         DateTimeOffset? fimAntes = fase.Fim;
 
-        Result resultado = processo.RetificarPeriodos(new([new(fase.Chave.Valor, 0, fase.Inicio, NovoFim)], []));
+        Result resultado = processo.AplicarDocumentoDaRetificacao(new(new([new(fase.Chave.Valor, 0, fase.Inicio, NovoFim)], []), processo.Declaracao().Exigencias));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.TransicaoInvalida");
@@ -68,7 +68,7 @@ public sealed class RetificarPeriodosDoProcessoTests
         ProcessoSeletivo processo = NovoProcessoPublicado(Relogio(), out _);
         DateTimeOffset? fimAntes = processo.CronogramaFases.Single().Fim;
 
-        Action retificar = () => processo.RetificarPeriodos(new([new("fase-que-nao-existe", 0, null, NovoFim)], []));
+        Action retificar = () => processo.AplicarDocumentoDaRetificacao(new(new([new("fase-que-nao-existe", 0, null, NovoFim)], []), processo.Declaracao().Exigencias));
 
         retificar.Should().Throw<InvalidOperationException>();
         processo.CronogramaFases.Single().Fim.Should().Be(fimAntes);

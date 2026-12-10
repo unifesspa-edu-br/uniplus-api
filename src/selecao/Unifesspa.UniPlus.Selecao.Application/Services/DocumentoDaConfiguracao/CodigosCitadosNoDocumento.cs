@@ -76,6 +76,14 @@ internal static class CodigosCitadosNoDocumento
         };
     }
 
+    internal static CodigosCitadosPorCadastro NasExigencias(DeclaracoesDoDocumento declaracoes) =>
+        new([], null, [], [], [], null, [], [])
+        {
+            TiposDeDocumento = CodigosCitadosNasVagasENasExigencias.Em(declaracoes).TiposDeDocumento,
+            DadosDoCandidato = CodigosDistintos.De((declaracoes.Exigencias?.Exigencias ?? [])
+                .SelectMany(static exigencia => CodigosCitadosNaColeta.DasCondicoes(exigencia.Condicoes))),
+        };
+
     /// <summary>Os pares de código e tipo de decisão dos motivos do documento, sem repetição e na ordem em que aparecem; o motivo com um dos dois ausente não entra.</summary>
     internal static IReadOnlyList<(string Codigo, string TipoDeDecisao)> MotivosEm(DeclaracoesDoDocumento declaracoes)
     {

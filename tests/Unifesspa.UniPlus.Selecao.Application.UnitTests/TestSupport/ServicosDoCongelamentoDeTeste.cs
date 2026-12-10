@@ -317,7 +317,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
     public LeituraDosDadosDaExecucao DadosDaExecucao() => new(LeitorDeFasesIniciadas, Atos, Certames,
         new PrazosAEncerrarDoProcesso(new PrazoDoFormularioResolver(Repositorio, Codecs, Fuso), EncerramentosDePrazo), Fuso);
 
-    public ConferenciaDaOperacaoAoCongelar Operacao() => new(DocumentosDaOperacao(), new ConferenciaDasCondicoesDaRetificacao(DadosDaExecucao()));
+    public ConferenciaDaOperacaoAoCongelar Operacao() => new(DocumentosDaOperacao(), new ConferenciaDasCondicoesDaRetificacao(DadosDaExecucao(), Comparacao));
 
     private static IFasesIniciadasDoProcesso FasesIniciadasSemNenhuma()
     {
@@ -342,7 +342,20 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public GravacaoDaVersaoCongelada Gravacao() => new(Repositorio, Atos, Registro, Divulgacao(), UnitOfWork);
 
-    public CongelamentoDaVersao Congelamento() => new(AtoEDocumento(), Conferencia(), Montagem(), Gravacao(), UnitOfWork);
+    public CongelamentoDaVersao Congelamento() => new(AtoEDocumento(), Conferencia(), Montagem(), Gravacao(), Aplicacao(), UnitOfWork);
+
+    public IProcessoSeletivoRepository RepositorioDasExigencias { get; } = Substitute.For<IProcessoSeletivoRepository>();
+
+    internal ComparacaoComAVersaoBase Comparacao { get; private set; } = new(Substitute.For<IProjecaoDaVersaoPublicada>(), EsquemaVazio());
+
+    public CenarioDoRascunho CadastrosDaRetificacao { get; } = new();
+
+    private AplicacaoDoDocumentoDaRetificacao Aplicacao()
+    {
+        RepositorioDasExigencias.ObterVersoesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => Repositorio.ObterVersoesAsync(chamada.Arg<Guid>(), chamada.Arg<CancellationToken>()));
+        return new(CadastrosDaRetificacao.CadastrosCitados, new ExigenciasJaPublicadas(RepositorioDasExigencias, Codecs), Comparacao);
+    }
 
     public Task<(Result Resposta, IEnumerable<object> Eventos)> PublicarAsync(PublicarProcessoSeletivoCommand comando) =>
         PublicarProcessoSeletivoCommandHandler.Handle(comando, Repositorio, Congelamento(), CancellationToken.None);
@@ -370,9 +383,10 @@ internal sealed class ServicosDoCongelamentoDeTeste
         IProjecaoDaVersaoPublicada projecao = Substitute.For<IProjecaoDaVersaoPublicada>();
         projecao.Projetar(Arg.Any<VersaoPublicada>()).Returns(Result<System.Text.Json.Nodes.JsonObject>.Success(documentoDaBase));
 
+        Comparacao = new(projecao, esquema);
         (Result<string> resposta, IEnumerable<object> eventos) = await RetificarProcessoSeletivoCommandHandler.Handle(
             comando, Repositorio, Congelamento(), LeituraDaBase(), LeituraDoPedido(esquema),
-            new ComparacaoComAVersaoBase(projecao, esquema), CancellationToken.None).ConfigureAwait(false);
+            Comparacao, CancellationToken.None).ConfigureAwait(false);
 
         return (resposta.IsSuccess ? Result.Success() : Result.ValidationFailure(resposta.Errors), eventos);
     }

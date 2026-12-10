@@ -137,7 +137,7 @@ internal sealed class CenarioDoEncerramentoDoPrazo(InscricaoDbFixture fixture)
     internal async Task RetificarFimAsync(DateTimeOffset fim)
     {
         FaseCronograma fase = _processo.CronogramaFases.Single();
-        Result retificacao = _processo.RetificarPeriodos(new([new(fase.Chave.Valor, 0, fase.Inicio, fim)], []));
+        Result retificacao = _processo.AplicarDocumentoDaRetificacao(new(new([new(fase.Chave.Valor, 0, fase.Inicio, fim)], []), _processo.Declaracao().Exigencias));
         retificacao.IsSuccess.Should().BeTrue(retificacao.Error?.Message);
         await using UniPlusDbContext db = fixture.CreateDbContext();
         await PublicacaoDoProcessoDeTeste.PublicarRetificacaoAsync(db, _processo.Id, _processo, _dados);

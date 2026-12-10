@@ -25,7 +25,12 @@ internal static class EsquemaDoDocumentoDeTeste
     {
         FormaDoNo cronograma = Objeto(new() { ["fases"] = ListaDePartesComChave("fase") });
 
-        return Objeto(new() { ["cronograma"] = cronograma, ["etapas"] = ListaDePartesComChave("etapa") });
+        return Objeto(new()
+        {
+            ["cronograma"] = cronograma,
+            ["etapas"] = ListaDePartesComChave("etapa"),
+            ["documentosExigidos"] = Objeto(new() { ["exigencias"] = ListaDePartesComChave("exigencia") })
+        });
     }
 
     private static FormaDoNo ListaDePartesComChave(string tipo)

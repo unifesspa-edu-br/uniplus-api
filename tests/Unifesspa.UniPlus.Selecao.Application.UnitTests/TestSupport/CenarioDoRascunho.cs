@@ -115,15 +115,17 @@ internal sealed class CenarioDoRascunho
 
     public ConferenciaDaProvaPresencialDoDocumento ProvaPresencial => new(new ConferenciaDosMunicipiosNoGeo(Geo));
 
-    public LeituraDaConfiguracaoDoDocumento Leitura => new(
-        new LeituraDosCadastrosCitados(
+    public LeituraDosCadastrosCitados CadastrosCitados => new(
             Unidades,
             Geo,
             CadastrosDoCatalogo,
             new(Tipos, TiposFase, TiposDeBanca, CategoriasDeDocumento, TiposDeEtapa, Pesos, TiposDeDocumento),
             CadastrosDasVagas,
             new(Motivos),
-            new(Relogio, new ResolvedorFusoDeTeste())),
+            new(Relogio, new ResolvedorFusoDeTeste()));
+
+    public LeituraDaConfiguracaoDoDocumento Leitura => new(
+        CadastrosCitados,
         Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = LimiteDeMunicipios }));
 
     public DiagnosticoDoRascunho Diagnostico => new(Leitura, ProvaPresencial);

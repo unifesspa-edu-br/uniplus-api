@@ -10,7 +10,7 @@ public sealed class AlteracoesAceitasNaRetificacaoTests
     private const string Fases = "/cronograma/fases";
     private const string Etapas = "/etapas";
 
-    private static AlteracoesDoDocumento.Alteracao Alt(string bloco, string? chave, string? campo, string ponteiro) => new(bloco, chave, campo, ponteiro);
+    private static AlteracoesDoDocumento.Alteracao Alt(string bloco, string? chave, string? campo, string ponteiro) => new(bloco, chave, campo, ponteiro, campo is null ? TipoDaAlteracao.ParteIncluida : TipoDaAlteracao.CampoAlterado);
 
     private static IReadOnlyList<FieldError> Conferir(params AlteracoesDoDocumento.Alteracao[] alteracoes) =>
         AlteracoesAceitasNaRetificacao.Conferir(new AlteracoesDoDocumento(alteracoes));

@@ -20,6 +20,7 @@ public sealed class CongelamentoDaVersao(
     ConferenciaDaConfiguracaoAoCongelar conferencia,
     MontagemDoCongelamento montagem,
     GravacaoDaVersaoCongelada gravacao,
+    AplicacaoDoDocumentoDaRetificacao aplicacao,
     IUnitOfWork unitOfWork)
 {
     /// <summary>
@@ -89,12 +90,13 @@ public sealed class CongelamentoDaVersao(
         Func<PedidoDeCongelamento, Task<Result<VersaoConfiguracao>>> transicao,
         CancellationToken cancellationToken)
     {
-        Result aplicada = origem.AplicarAoProcesso(processo);
+        Result<OrigemDoCongelamento> aplicada = await origem.AplicarAoProcessoAsync(aplicacao, processo, ato.Publicacao, cancellationToken).ConfigureAwait(false);
         if (aplicada.IsFailure)
         {
-            return (aplicada, []);
+            return (Result.ValidationFailure(aplicada.Errors), []);
         }
 
+        origem = aplicada.Value!;
         Result<ConfiguracaoConferida> conferida = await conferencia
             .ConferirAsync(processo, edital, ato, origem, cancellationToken).ConfigureAwait(false);
 

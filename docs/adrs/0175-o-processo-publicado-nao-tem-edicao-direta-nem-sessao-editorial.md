@@ -49,7 +49,7 @@ A conferência única da configuração ([ADR-0174](0174-conferencia-unica-da-co
 
 ### Negativas
 
-- Até a retificação pelo documento entrar, o processo publicado não tem como mudar a configuração, apenas retificar o ato.
+- Além da inclusão e retirada de exigências de documento, a retificação pelo documento aceita apenas mudanças nos prazos de fases e etapas.
 - O cliente que usava a sessão editorial deixa de ter rascunho de retificação persistido.
 
 ### Neutras
@@ -89,3 +89,11 @@ Decisão do líder técnico (23/11/2026), com a nota de 23/11 da ADR-0109. O ite
 Consequência no código: a porta `IRegistroCodecsEnvelope` continua, com o mesmo nome, e passa a ter uma implementação só, com o codec do envelope atual. Sai a estrutura de várias versões, que não tem nenhuma versão anterior em uso: as capacidades por versão, a recodificação por versão, a interface de codec por versão e a recusa `EnvelopeCodec.VersaoNaoReidratavel`, com o seu código no catálogo de erros e a sua página no portal. A recusa da versão desconhecida continua.
 
 E a linha das consequências fica assim: "A ADR-0110 passa a substituída; o que ela decidiu sobre codecs (D1, E2.1 e E2.2, com o limite da ADR-0137) e sobre a identidade das filhas continua valendo como registro, no escopo do item 3."
+
+## Emenda 2 (2026-12-10) — exigências de documento na retificação
+
+A retificação aceita incluir e retirar exigências de documento em fases não concluídas. A exigência mantida deve permanecer idêntica à da versão vigente; a reincluída deve ser idêntica à última publicada com a mesma chave. A exigência incluída só entra no nível de cima ou em um grupo novo; um grupo com exigência de fase concluída não perde item. As regras de comprovação só mudam no necessário para incluir ou retirar exigências, preservando o sentido das mantidas. A fase está concluída quando todos os seus resultados definitivos foram publicados ou, se ela não publica resultado definitivo, quando seu período terminou, sobre a versão vigente no instante do comando; a divergência com o UNI-REQ-0211 fica registrada para decisão.
+
+A chave identifica a exigência durante toda a vida do processo. Reincluí-la recupera o identificador da última versão publicada que a contém; o tipo de documento não identifica a exigência. O arquivo antes associado permanece guardado e volta a contar se ainda for válido. Não há migração: a identidade vem do envelope publicado.
+
+Esta emenda altera a consequência negativa “Até a retificação pelo documento entrar…”: fora as exigências de documento, o documento continua aceitando somente o início e o fim de fases e etapas.

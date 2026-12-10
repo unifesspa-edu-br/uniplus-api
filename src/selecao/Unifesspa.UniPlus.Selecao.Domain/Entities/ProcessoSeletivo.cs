@@ -537,18 +537,16 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     }
 
     /// <summary>
-    /// Grava o início e o fim de fases e etapas que o processo publicado já tem, achadas pela chave, mantendo o <c>Id</c> de
-    /// cada uma: é a mudança que a retificação aplica ao processo antes de conferir e congelar a versão nova. O estado e o
-    /// plano são conferidos antes de qualquer efeito; fora da retificação, nada chama este método.
+    /// Aplica períodos e exigências antes de conferir e congelar a versão nova, preservando as partes mantidas.
     /// </summary>
     /// <exception cref="InvalidOperationException">Alguma chave não é de nenhuma fase ou etapa do processo.</exception>
-    public Result RetificarPeriodos(PeriodosRetificados periodos)
+    public Result AplicarDocumentoDaRetificacao(PlanoDaRetificacao plano)
     {
-        ArgumentNullException.ThrowIfNull(periodos);
+        ArgumentNullException.ThrowIfNull(plano);
 
         return Executar(
             Situacao.RecusaDeRetificacaoForaDoPublicado(),
-            () => PlanoDosPeriodosRetificados.Planejar(Declaracao(), periodos),
+            () => plano.Planejar(Declaracao()),
             Aplicar);
     }
 

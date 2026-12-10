@@ -98,7 +98,7 @@ public static class RetificarProcessoSeletivoCommandHandler
             : (Result<string>.ValidationFailure(resposta.Errors), eventos);
     }
 
-    private static Task<(Result Resposta, IEnumerable<object> Eventos)> CongelarAsync(
+    private static async Task<(Result Resposta, IEnumerable<object> Eventos)> CongelarAsync(
         ProcessoSeletivo processo,
         RetificarProcessoSeletivoCommand command,
         PedidoLido lido,
@@ -106,15 +106,15 @@ public static class RetificarProcessoSeletivoCommandHandler
         ServicosDaRetificacao servicos,
         CancellationToken cancellationToken)
     {
+        AlteracoesDoDocumento alteracoes = servicos.Comparacao.Comparar(baseDaRetificacao.VersaoVigente, lido.Documento.Documento);
         DeclaracoesDoDocumento declaracoes = DeclaracoesDoDocumentoLidas.De(lido.Documento.Documento);
         DocumentoDaRetificacao doDocumento = DocumentoDaRetificacao.DoProcesso(
-            servicos.Comparacao.Comparar(baseDaRetificacao.VersaoVigente, lido.Documento.Documento),
-            PeriodosRetificados.Das(declaracoes), processo, declaracoes.Exigencias);
+            alteracoes, PeriodosRetificados.Das(declaracoes), processo, declaracoes, lido.Documento.Documento);
 
-        return servicos.Congelamento.CongelarAsync(
+        return await servicos.Congelamento.CongelarAsync(
             processo, command.Edital, command.Ato, new RetificacaoPeloDocumento(baseDaRetificacao, doDocumento, lido.CiclosNovos),
             pedido => Task.FromResult(processo.Retificar(pedido, baseDaRetificacao.VersaoVigente, baseDaRetificacao.Motivo)),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
     }
 
     // A versão que a retificação gravou é a de maior número do processo, lida na mesma transação que a gravou.

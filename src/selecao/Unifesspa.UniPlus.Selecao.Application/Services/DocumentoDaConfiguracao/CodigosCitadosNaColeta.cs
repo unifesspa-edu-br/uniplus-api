@@ -68,7 +68,7 @@ internal static class CodigosCitadosNaColeta
         .. calculo.Regras.SelectMany(static regra => DasCondicoes(regra.Quando)),
     ];
 
-    private static IEnumerable<string?> DasCondicoes(IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>>? alternativas) =>
+    internal static IEnumerable<string?> DasCondicoes(IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>>? alternativas) =>
         (alternativas ?? []).SelectMany(static alternativa => alternativa).Select(static condicao => condicao.CodigoDoDado);
 
     private static IReadOnlyList<(string Codigo, int Numero)> VersoesDeTermoDos(IReadOnlyList<FormularioNoDocumento> formularios) =>

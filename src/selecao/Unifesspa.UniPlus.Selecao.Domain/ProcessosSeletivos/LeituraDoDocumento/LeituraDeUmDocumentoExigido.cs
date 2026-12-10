@@ -15,7 +15,7 @@ internal static class LeituraDeUmDocumentoExigido
 {
     private const string CampoDoFormulario = "formularioCodigo";
 
-    internal static ExigenciaLida Ler(ExigenciaNoDocumento exigencia, CadastrosCitadosNoDocumento cadastros, FasesLidas fases, EtapasLidas etapas)
+    internal static ExigenciaLida Ler(ExigenciaNoDocumento exigencia, CadastrosCitadosNoDocumento cadastros, FasesLidas fases, EtapasLidas etapas, Guid? idPublicado)
     {
         Result<ChaveLocal> chave = ChaveLocal.Criar(exigencia.Chave);
         CitacoesDaExigencia citacoes = LeituraDasCitacoesDaExigencia.Ler(exigencia, cadastros, fases, etapas);
@@ -23,7 +23,7 @@ internal static class LeituraDeUmDocumentoExigido
         FieldError[] recusas = [.. chave.Errors.Select(static recusa => recusa.NoCaminhoDoItem("chave")), .. citacoes.Recusas, .. partes.Recusas];
 
         return recusas.Length == 0 && citacoes.Completas && partes.Completas
-            ? Criar(exigencia, chave.Value, citacoes, partes)
+            ? Criar(exigencia, chave.Value, citacoes, partes, idPublicado)
             : new(null, exigencia.PosicaoNoDocumento, exigencia.Chave, recusas);
     }
 
@@ -45,7 +45,7 @@ internal static class LeituraDeUmDocumentoExigido
         return new(formulario.Value, condicoes.Valor, bases.Valor, requisitos.Valor, !requisitos.Cortada, recusas);
     }
 
-    private static ExigenciaLida Criar(ExigenciaNoDocumento exigencia, ChaveLocal chave, CitacoesDaExigencia citacoes, PartesDaExigencia partes)
+    private static ExigenciaLida Criar(ExigenciaNoDocumento exigencia, ChaveLocal chave, CitacoesDaExigencia citacoes, PartesDaExigencia partes, Guid? idPublicado)
     {
         DocumentoExigidoDeclarado declarado = new(
             citacoes.Tipo!,
@@ -56,7 +56,8 @@ internal static class LeituraDeUmDocumentoExigido
             exigencia.DadosComprovados);
         Result<DocumentoExigido> criado = DocumentoExigido.Criar(chave, declarado);
 
-        return new(criado.Value, exigencia.PosicaoNoDocumento, exigencia.Chave, criado.Errors);
+        return new(criado.IsSuccess && idPublicado is { } id ? DocumentoExigido.Reidratar(chave, id, declarado) : criado.Value,
+            exigencia.PosicaoNoDocumento, exigencia.Chave, criado.Errors);
     }
 
     // A forma da exigência que a fábrica confere: a aplicabilidade, a consequência, os dados comprovados, a obrigatoriedade e o tamanho máximo.

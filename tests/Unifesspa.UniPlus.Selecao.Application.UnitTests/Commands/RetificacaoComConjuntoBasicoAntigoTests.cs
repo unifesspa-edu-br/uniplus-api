@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using System.Text.Json.Nodes;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
@@ -8,6 +10,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial;
@@ -47,7 +50,7 @@ public sealed class RetificacaoComConjuntoBasicoAntigoTests
         processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Inscricao, [.. FormularioDeTeste.DadosBasicosDeAntesDosDadosDeGenero(), doAutor])
             .IsSuccess.Should().BeTrue();
         int noDocumento = PosicaoNoFormulario(processo, "BAIXA_RENDA");
-        RetificacaoPeloDocumento origem = new(null!, DocumentoDaRetificacao.DoProcesso(AlteracoesDoDocumento.Nenhuma, new PeriodosRetificados([], []), processo));
+        RetificacaoPeloDocumento origem = new(null!, DocumentoDaRetificacao.DoProcesso(AlteracoesDoDocumento.Nenhuma, new PeriodosRetificados([], []), processo, DeclaracoesDoDocumentoLidas.De(new JsonObject()), new JsonObject()));
 
         Recopiar(processo);
 
