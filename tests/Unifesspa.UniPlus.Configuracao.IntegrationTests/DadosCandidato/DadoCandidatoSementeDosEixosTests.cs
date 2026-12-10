@@ -251,8 +251,8 @@ public sealed class DadoCandidatoSementeDosEixosTests
             .OrderBy(v => v.Ordem)
             .Select(v => v.Codigo)];
         codigosCorRaca.Should().Equal("BRANCA", "PRETA", "PARDA", "AMARELA", "INDIGENA", "NAO_INFORMADO");
-        valores.Where(v => v.DadoCandidatoId == corRaca.Id).Should().OnlyContain(v => v.Descricao != null && v.Ativo);
-
+        valores.Where(v => v.DadoCandidatoId == corRaca.Id).Should().OnlyContain(v =>
+            v.Descricao != null && v.Ativo == (v.Codigo != "NAO_INFORMADO"));
     }
 
     private static async Task ConferirSexoENacionalidadeAsync(UniPlusDbContext ctx, List<DadoValorDominio> valores)

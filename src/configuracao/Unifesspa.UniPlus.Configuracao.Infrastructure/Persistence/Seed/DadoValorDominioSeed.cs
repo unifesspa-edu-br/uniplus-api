@@ -69,7 +69,7 @@ public static class DadoValorDominioSeed
             "Pessoa de origem asiática."),
         new(SeedId(5), DadoCandidatoId("COR_RACA"), "INDIGENA", "Indígena", 4, true,
             "Pessoa que se reconhece como pertencente a um povo indígena."),
-        new(SeedId(6), DadoCandidatoId("COR_RACA"), "NAO_INFORMADO", "Prefiro não informar", 5, true,
+        new(SeedId(6), DadoCandidatoId("COR_RACA"), "NAO_INFORMADO", "Prefiro não informar", 5, false,
             "Sem essa informação, você não concorre às vagas reservadas por cor ou raça."),
 
         // ── SEXO ───────────────────────────────────────────────────────────
