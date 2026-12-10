@@ -46,7 +46,7 @@ public enum DefeitoDoCongelamento
 
 /// <summary>
 /// Uma operação que congela, sobre um processo conforme, a que os testes acrescentam defeitos. O defeito que impede
-/// as conferências seguintes (as leituras e as unidades) recusa sozinho; o documento e o tipo do ato impedem a conferência da configuração, mas se
+/// as conferências seguintes (as leituras e as unidades) não esconde os anexos enviados; o documento e o tipo do ato impedem a conferência da configuração, mas se
 /// somam entre si; os demais se acumulam, na ordem em que a conferência os julga.
 /// </summary>
 internal sealed class CenarioDeRecusaNoCongelamento
@@ -95,7 +95,7 @@ internal sealed class CenarioDeRecusaNoCongelamento
         DefeitoDoCongelamento.TiposDeAtoCongelados, DefeitoDoCongelamento.ConformidadeLegal, DefeitoDoCongelamento.Anexos,
     ];
 
-    private static readonly HashSet<DefeitoDoCongelamento> QueRecusamSozinhos =
+    private static readonly HashSet<DefeitoDoCongelamento> QueRecusamALeituraDosCadastros =
     [
         DefeitoDoCongelamento.VersoesPublicadasIlegiveis, DefeitoDoCongelamento.UnidadeExcluida,
     ];
@@ -150,12 +150,13 @@ internal sealed class CenarioDeRecusaNoCongelamento
     public static IReadOnlyList<string> CausasDo(DefeitoDoCongelamento defeito) => Causas[defeito];
 
     /// <summary>
-    /// O primeiro defeito impede que o segundo apareça na resposta: recusa sozinho, ou é do documento ou do tipo do ato e o segundo
-    /// é da configuração. O documento e o tipo do ato não impedem um ao outro, nem os anexos do pedido.
+    /// O primeiro defeito impede que o segundo apareça na resposta: é recusa da leitura dos cadastros, ou é do documento ou do tipo do ato e o segundo
+    /// é da configuração. Os anexos enviados nunca são impedidos.
     /// </summary>
     public static bool ImpedeOSegundo(DefeitoDoCongelamento primeiro, DefeitoDoCongelamento segundo) =>
-        QueRecusamSozinhos.Contains(primeiro)
-        || (QueImpedemAConfiguracao.Contains(primeiro) && !QueImpedemAConfiguracao.Contains(segundo) && segundo != DefeitoDoCongelamento.Anexos);
+        segundo != DefeitoDoCongelamento.Anexos
+        && (QueRecusamALeituraDosCadastros.Contains(primeiro)
+            || (QueImpedemAConfiguracao.Contains(primeiro) && !QueImpedemAConfiguracao.Contains(segundo)));
 
     public CenarioDeRecusaNoCongelamento Com(DefeitoDoCongelamento defeito)
     {

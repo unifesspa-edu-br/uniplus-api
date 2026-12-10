@@ -127,7 +127,7 @@ public sealed class RecusasAcumuladasNoCongelamentoTests
 
         DocumentoAPublicar pendente = CenarioDoDocumentoAPublicar.Pendente(cenario.Processo.Id);
         cenario.Servicos.ComDocumentos(DublesDoCongelamentoDeTeste.RepositorioDeDocumento(cenario.Processo.Id, pendente));
-        Result resposta = await PublicarComPeriodoAsync(cenario);
+        (Result resposta, _) = await PublicarComPeriodoAsync(cenario);
 
         resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             (null, CodigoDa(DefeitoDoCongelamento.ConformidadeLegal)),
@@ -158,6 +158,9 @@ public sealed class RecusasAcumuladasNoCongelamentoTests
     public async Task FusoAusente_RecusaSozinho(OperacaoQueCongela operacao)
     {
         CenarioDeRecusaNoCongelamento cenario = Para(operacao).Com(DefeitoDoCongelamento.ProtecaoPendente);
+        cenario.Com(DefeitoDoCongelamento.Anexos);
+        DocumentoAPublicar pendente = CenarioDoDocumentoAPublicar.Pendente(cenario.Processo.Id);
+        cenario.Servicos.ComDocumentos(DublesDoCongelamentoDeTeste.RepositorioDeDocumento(cenario.Processo.Id, pendente));
         cenario.Servicos.ComFusoDaConferencia(new ResolvedorFusoIndisponivelDeTeste());
 
         (Result resposta, IEnumerable<object> eventos) = await cenario.ExecutarAsync();
@@ -168,13 +171,63 @@ public sealed class RecusasAcumuladasNoCongelamentoTests
         await cenario.Servicos.NadaFoiGravadoAsync();
     }
 
-    private static async Task<Result> PublicarComPeriodoAsync(CenarioDeRecusaNoCongelamento cenario)
+    [Fact]
+    public async Task Publicar_CadastrosAnexoEPeriodoRecusados_AcumulaNaOrdem()
     {
-        (Result resposta, _) = await cenario.Servicos.PublicarAsync(new PublicarProcessoSeletivoCommand(
-            cenario.Processo.Id, "001/2026", InicioInformado, FimInformado, DocumentoEditalId: Guid.CreateVersion7(), Ato: NovoAto()));
-
-        return resposta;
+        CenarioDeRecusaNoCongelamento cenario = Para(OperacaoQueCongela.Publicar)
+            .Com(DefeitoDoCongelamento.ProtecaoPendente).Com(DefeitoDoCongelamento.UnidadeExcluida);
+        DocumentoAPublicar pendente = CenarioDoDocumentoAPublicar.Pendente(cenario.Processo.Id);
+        cenario.Servicos.ComDocumentos(DublesDoCongelamentoDeTeste.RepositorioDeDocumento(cenario.Processo.Id, pendente));
+        (Result resposta, IEnumerable<object> eventos) = await PublicarComPeriodoAsync(cenario);
+        resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            (null, CodigoDa(DefeitoDoCongelamento.ProtecaoPendente)),
+            ("/cronograma/fases/0/unidadeResponsavelCodigo", CodigoDa(DefeitoDoCongelamento.UnidadeExcluida)),
+            ("anexos[0].documentoId", "AnexoDoEdital.NaoConfirmado"),
+            ("periodoInscricaoInicio", PeriodoNaoInformavel), ("periodoInscricaoFim", PeriodoNaoInformavel));
+        resposta.Error!.Code.Should().Be(CodigoDa(DefeitoDoCongelamento.ProtecaoPendente));
+        eventos.Should().BeEmpty();
+        await cenario.Servicos.NadaFoiGravadoAsync();
+        cenario.AfirmarQueNaoTransitou();
     }
+
+    [Fact]
+    public async Task Retificar_CadastroEAnexoRecusados_AcumulaNaOrdem()
+    {
+        CenarioDeRecusaNoCongelamento cenario = Para(OperacaoQueCongela.Retificar)
+            .Com(DefeitoDoCongelamento.UnidadeExcluida).Com(DefeitoDoCongelamento.Anexos);
+        (Result resposta, IEnumerable<object> eventos) = await cenario.ExecutarAsync();
+        resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("/cronograma/fases/0/unidadeResponsavelCodigo", CodigoDa(DefeitoDoCongelamento.UnidadeExcluida)),
+            ("anexos[0].documentoId", "AnexoDoEdital.NaoEncontrado"));
+        resposta.Error!.Code.Should().Be(CodigoDa(DefeitoDoCongelamento.UnidadeExcluida));
+        eventos.Should().BeEmpty();
+        await cenario.Servicos.NadaFoiGravadoAsync();
+        cenario.AfirmarQueNaoTransitou();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Retificar_CadastroEPeriodoRecusados_AcumulaDepoisDosAnexos(bool comAnexo)
+    {
+        CenarioDeRecusaNoCongelamento cenario = Para(OperacaoQueCongela.Retificar).Com(DefeitoDoCongelamento.UnidadeExcluida);
+        AnexoSolicitadoDoEdital[]? anexos = comAnexo ? [new(Guid.CreateVersion7(), "Anexo")] : null;
+        EditalDeclarado edital = new("001/2026-R1", InicioInformado, FimInformado, Guid.CreateVersion7(), anexos);
+        (Result resposta, IEnumerable<object> eventos) = await cenario.Servicos.RetificarAsync(
+            new RetificarProcessoSeletivoCommand(cenario.Processo.Id, PrecondicaoIfMatch.Curinga, ConfiguracaoDeTeste.SemMudancas, "Correção do prazo", edital, NovoAto()));
+        resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            [("/cronograma/fases/0/unidadeResponsavelCodigo", CodigoDa(DefeitoDoCongelamento.UnidadeExcluida)),
+             .. comAnexo ? new[] { ("anexos[0].documentoId", "AnexoDoEdital.NaoEncontrado") } : Array.Empty<(string, string)>(),
+             ("periodoInscricaoInicio", PeriodoNaoInformavel), ("periodoInscricaoFim", PeriodoNaoInformavel)]);
+        resposta.Error!.Code.Should().Be(CodigoDa(DefeitoDoCongelamento.UnidadeExcluida));
+        eventos.Should().BeEmpty();
+        await cenario.Servicos.NadaFoiGravadoAsync();
+        cenario.AfirmarQueNaoTransitou();
+    }
+
+    private static Task<(Result resposta, IEnumerable<object> eventos)> PublicarComPeriodoAsync(CenarioDeRecusaNoCongelamento cenario) =>
+        cenario.Servicos.PublicarAsync(new PublicarProcessoSeletivoCommand(
+            cenario.Processo.Id, "001/2026", InicioInformado, FimInformado, DocumentoEditalId: Guid.CreateVersion7(), Ato: NovoAto()));
 
     private static IDadoCandidatoReader CatalogoComAModalidadeDerivada()
     {

@@ -38,8 +38,8 @@ internal sealed record CatalogoERecopia(CatalogoVivo Catalogo, RecopiadoAoCongel
 /// <summary>
 /// Confere a configuração que a publicação e a retificação de ato único congelam, numa ordem só
 /// de recusa (ADR-0109 D5, ADR-0125): lê os cadastros, confere a aprovação da proteção, confere a configuração
-/// (<see cref="ConfiguracaoAptaACongelar"/>) e confere o que só a operação sabe. Uma leitura que falha impede todo o resto,
-/// porque sem ela não há configuração a julgar; a aprovação da proteção é regra sobre uma leitura que nunca falha, então
+/// (<see cref="ConfiguracaoAptaACongelar"/>) e confere o que só a operação sabe. A recusa dos cadastros impede julgar a
+/// configuração, mas não os anexos enviados nem o período; a aprovação da proteção é regra sobre uma leitura que nunca falha, então
 /// roda junto das demais, e a resposta traz as causas de todas: a aprovação, a configuração e a operação, nessa ordem. Nada é canonicalizado nem gravado enquanto houver causa. O que difere entre as operações vem da
 /// <see cref="OrigemDoCongelamento"/>.
 /// </summary>
@@ -64,50 +64,64 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         OrigemDoCongelamento origem,
         CancellationToken cancellationToken)
     {
-        Result<LeiturasDoCongelamento> lidos = await LerOsCadastrosAsync(processo, ato, origem, cancellationToken).ConfigureAwait(false);
-        if (lidos.IsFailure)
+        Result<(TimeZoneInfo Fuso, Result<CatalogoERecopia> Vivo)> leitura = await LerOFusoEOCatalogoAsync(processo, origem, cancellationToken).ConfigureAwait(false);
+        if (leitura.IsFailure)
         {
-            return Result<ConfiguracaoConferida>.ValidationFailure(NoDocumento(lidos.Errors, origem.DeclaracaoConferida(processo), origem));
+            return Result<ConfiguracaoConferida>.ValidationFailure(leitura.Errors);
         }
 
-        Result<ConfiguracaoAptaACongelar> daConfiguracao =
-            ConfiguracaoAptaACongelar.Conferir(processo.Id, origem.DeclaracaoConferida(processo), lidos.Value!.Cadastros);
-        OperacaoConferida daOperacao = await operacao
-            .ConferirAsync(processo, edital, ato, origem, lidos.Value, cancellationToken)
-            .ConfigureAwait(false);
+        Result<LeiturasDoCongelamento> lidos = await ConcluirLeituraAsync(processo, ato, origem, leitura.Value.Fuso, leitura.Value.Vivo, cancellationToken).ConfigureAwait(false);
+        if (lidos.IsFailure)
+        {
+            return await RecusarPelosCadastrosAsync(processo, edital, origem, lidos.Errors, cancellationToken).ConfigureAwait(false);
+        }
 
-        return Resultado(daConfiguracao, daOperacao, processo, ato, origem, lidos.Value);
+        return await ConferirComOsCadastrosAsync(processo, edital, ato, origem, lidos.Value!, cancellationToken).ConfigureAwait(false);
     }
 
-    // Os identificadores se tiram antes da conversão, porque leem o índice canônico que a causa emitiu e o ponteiro o troca pela posição de origem.
+    private async Task<Result<ConfiguracaoConferida>> ConferirComOsCadastrosAsync(
+        ProcessoSeletivo processo, EditalDeclarado edital, AtoEDocumentoConferidos ato, OrigemDoCongelamento origem,
+        LeiturasDoCongelamento lidos, CancellationToken cancellationToken)
+    {
+        Result<ConfiguracaoAptaACongelar> daConfiguracao =
+            ConfiguracaoAptaACongelar.Conferir(processo.Id, origem.DeclaracaoConferida(processo), lidos.Cadastros);
+        OperacaoConferida daOperacao = await operacao
+            .ConferirAsync(processo, edital, ato, origem, lidos, cancellationToken)
+            .ConfigureAwait(false);
+
+        return Resultado(daConfiguracao, daOperacao, processo, ato, origem, lidos);
+    }
+
+    // Os identificadores se tiram antes da conversão, porque leem o índice padrão que a causa emitiu e o ponteiro o troca pela posição de origem.
     // A posição de origem vem da operação: a do documento enviado na retificação, e a da própria declaração na publicação.
     internal static IReadOnlyList<FieldError> NoDocumento(IReadOnlyList<FieldError> causas, ConfiguracaoDeclarada declaracao, OrigemDoCongelamento origem) =>
         PonteiroNoDocumento.Converter(IdentificacaoDosItensDaCausa.Identificar(causas, declaracao), origem.OrigemDasCausas(declaracao));
 
-    // O fuso ausente é defeito de instalação (500), e não causa da configuração: recusa sozinho, sem ler os demais cadastros. O catálogo com a cópia refeita dos dados do item e os
-    // tipos que a versão vigente já congelou são leituras independentes e acumulam as causas.
-    private async Task<Result<LeiturasDoCongelamento>> LerOsCadastrosAsync(
-        ProcessoSeletivo processo, AtoEDocumentoConferidos ato, OrigemDoCongelamento origem, CancellationToken cancellationToken)
+    // O fuso ausente é defeito de instalação (500), e não causa da configuração: recusa sozinho, sem ler os demais cadastros.
+    private async Task<Result<(TimeZoneInfo Fuso, Result<CatalogoERecopia> Vivo)>> LerOFusoEOCatalogoAsync(
+        ProcessoSeletivo processo, OrigemDoCongelamento origem, CancellationToken cancellationToken)
     {
         Result<TimeZoneInfo> fuso = resolvedorFuso.Resolver();
-
-        return fuso.IsFailure
-            ? Result<LeiturasDoCongelamento>.ValidationFailure(fuso.Errors)
-            : await LerOsCadastrosComFusoAsync(processo, ato, origem, fuso.Value!, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<Result<LeiturasDoCongelamento>> LerOsCadastrosComFusoAsync(
-        ProcessoSeletivo processo, AtoEDocumentoConferidos ato, OrigemDoCongelamento origem, TimeZoneInfo fuso, CancellationToken cancellationToken)
-    {
-        Result<CatalogoERecopia> vivo = await LerOCatalogoEARecopiaAsync(processo, origem, cancellationToken).ConfigureAwait(false);
-        if (vivo.Error?.Code == ConferenciaEnderecoGeoErrorCodes.GeoIndisponivel)
+        if (fuso.IsFailure)
         {
-            return Result<LeiturasDoCongelamento>.Failure(vivo.Error);
+            return Result<(TimeZoneInfo, Result<CatalogoERecopia>)>.ValidationFailure(fuso.Errors);
         }
 
-        return await ConcluirLeituraAsync(processo, ato, origem, fuso, vivo, cancellationToken).ConfigureAwait(false);
+        Result<CatalogoERecopia> vivo = await LerOCatalogoEARecopiaAsync(processo, origem, cancellationToken).ConfigureAwait(false);
+        return vivo.Error?.Code == ConferenciaEnderecoGeoErrorCodes.GeoIndisponivel
+            ? Result<(TimeZoneInfo, Result<CatalogoERecopia>)>.Failure(vivo.Error)
+            : Result<(TimeZoneInfo, Result<CatalogoERecopia>)>.Success((fuso.Value!, vivo));
     }
 
+    private async Task<Result<ConfiguracaoConferida>> RecusarPelosCadastrosAsync(
+        ProcessoSeletivo processo, EditalDeclarado edital, OrigemDoCongelamento origem,
+        IReadOnlyList<FieldError> causas, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<FieldError> doPedido = await operacao.ConferirComCadastroRecusadoAsync(processo, edital, origem, cancellationToken).ConfigureAwait(false);
+        return Result<ConfiguracaoConferida>.ValidationFailure([.. NoDocumento(causas, origem.DeclaracaoConferida(processo), origem), .. doPedido]);
+    }
+
+    // O catálogo com a cópia refeita dos dados do item e os tipos que a versão vigente já congelou são leituras independentes e acumulam as causas.
     private async Task<Result<LeiturasDoCongelamento>> ConcluirLeituraAsync(
         ProcessoSeletivo processo, AtoEDocumentoConferidos ato, OrigemDoCongelamento origem, TimeZoneInfo fuso,
         Result<CatalogoERecopia> vivo, CancellationToken cancellationToken)

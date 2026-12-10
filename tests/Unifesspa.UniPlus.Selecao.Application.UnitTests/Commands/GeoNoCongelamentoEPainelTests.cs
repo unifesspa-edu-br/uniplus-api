@@ -29,6 +29,21 @@ public sealed class GeoNoCongelamentoEPainelTests
     }
 
     [Fact]
+    public async Task Publicar_GeoIndisponivelEAnexoRecusado_DevolveSomenteIndisponibilidade()
+    {
+        ProcessoSeletivo processo = ProcessoComMunicipio();
+        ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo);
+        DocumentoAPublicar pendente = CenarioDoDocumentoAPublicar.Pendente(processo.Id);
+        servicos.ComDocumentos(DublesDoCongelamentoDeTeste.RepositorioDeDocumento(processo.Id, pendente));
+        GeoIndisponivel(servicos);
+        (Result resposta, IEnumerable<object> eventos) = await servicos.PublicarAsync(processo.Id);
+        resposta.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ConferenciaEnderecoGeoErrorCodes.GeoIndisponivel);
+        eventos.Should().BeEmpty();
+        await servicos.NadaFoiGravadoAsync();
+        processo.DequeueDomainEvents().Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Publicar_MunicipioDesconhecido_RecusaNoCampoDoItem()
     {
         ProcessoSeletivo processo = ProcessoComMunicipio();
