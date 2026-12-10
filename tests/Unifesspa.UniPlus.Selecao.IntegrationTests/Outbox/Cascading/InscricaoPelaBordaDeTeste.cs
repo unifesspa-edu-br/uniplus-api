@@ -82,7 +82,7 @@ internal static class InscricaoPelaBordaDeTeste
         ["SEXO_CIVIL"] = "FEMININO",
         ["IDENTIDADE_GENERO"] = "PREFIRO_NAO_INFORMAR",
         ["ORIENTACAO_SEXUAL"] = "PREFIRO_NAO_INFORMAR",
-        ["COR_RACA"] = "NAO_INFORMADO",
+        ["COR_RACA"] = "BRANCA",
         ["EMAIL"] = "fernanda.drumond@example.com",
         ["TELEFONE"] = "94999999999",
         ["TIPO_ENDERECO"] = "URBANO",

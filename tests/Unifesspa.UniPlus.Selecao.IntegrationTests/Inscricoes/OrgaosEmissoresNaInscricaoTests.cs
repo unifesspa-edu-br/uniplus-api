@@ -175,7 +175,7 @@ public sealed class OrgaosEmissoresNaInscricaoTests
     private static Dictionary<string, JsonElement> RespostasDoDocumento(string documento, string campo, string orgao) => new(StringComparer.Ordinal)
     {
         ["NACIONALIDADE"] = JsonSerializer.SerializeToElement("NATO"),
-        ["COR_RACA"] = JsonSerializer.SerializeToElement("NAO_INFORMADO"),
+        ["COR_RACA"] = JsonSerializer.SerializeToElement("BRANCA"),
         ["DOCUMENTO_IDENTIFICACAO"] = JsonSerializer.SerializeToElement(documento),
         ["CIN_DATA_VALIDADE"] = JsonSerializer.SerializeToElement("2030-01-01"),
         ["DOCUMENTO_IDENTIFICACAO_UF"] = JsonSerializer.SerializeToElement("PA"),

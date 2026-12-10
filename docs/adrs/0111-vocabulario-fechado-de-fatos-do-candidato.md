@@ -181,7 +181,7 @@ escopo-processo, `ValoresDominio` nulo).
 
 | Código | Domínio | Cardinalidade | Valores / fonte | Base legal / observação |
 |---|---|---|---|---|
-| `COR_RACA` | Categórico | Escalar | `BRANCA`, `PRETA`, `PARDA`, `AMARELA`, `INDIGENA`, `NAO_INFORMADO` (quesito IBGE, autodeclaração) | `NAO_INFORMADO` representa a opção válida de não declarar; o subconjunto `{PRETA, PARDA}` é o sujeito à banca de heteroidentificação da autodeclaração (Lei 12.711/2012 art. 3º e resoluções da Unifesspa que disciplinam o procedimento) |
+| `COR_RACA` | Categórico | Escalar | `BRANCA`, `PRETA`, `PARDA`, `AMARELA`, `INDIGENA`, `NAO_INFORMADO` (quesito IBGE, autodeclaração) | `NAO_INFORMADO` permanece no cadastro, inativo (Emenda 6); o subconjunto `{PRETA, PARDA}` é o sujeito à banca de heteroidentificação da autodeclaração (Lei 12.711/2012 art. 3º e resoluções da Unifesspa que disciplinam o procedimento) |
 | `QUILOMBOLA` | Booleano | Escalar | sim/não (autodeclaração) | Lei 12.711/2012 art. 3º (red. Lei 14.723/2023) — categoria autodeclarada **distinta** de cor/raça |
 | `PCD` | Booleano | Escalar | sim/não | Lei 12.711/2012 art. 3º (red. Lei 14.723/2023) c/c Lei 13.409/2016 |
 | `MODALIDADE` | Categórico | Multivalorado | fonte: `Modalidade.Codigo` (cadastro vivo, `Configuracao`) | Validado no instante de configuração contra os códigos vivos, via leitor cross-módulo |
@@ -532,3 +532,7 @@ A origem do dado passa a ser um enum único no projeto compartilhado de regras (
 ## Emenda pela ADR-0181
 
 A data congelada é individual para cada dado calculado a partir de data citado pela configuração, conforme a fase em que fica conhecido; sem data resolvida, a publicação é recusada. Veja a [ADR-0181](0181-data-de-referencia-por-fase-e-idade-dos-membros.md).
+
+## Emenda 6 (2026-12-10) — cor ou raça obrigatória
+
+Decisão do líder técnico (10/12/2026). Informar a cor ou raça é obrigatório por causa do censo. A opção `NAO_INFORMADO` permanece no cadastro, inativa, e nunca é apagada. Conforme a [ADR-0136](0136-catalogo-de-fatos-do-candidato-administravel.md), a desativação impede apenas novos vínculos e preserva os existentes. As opções de não informar identidade de gênero e orientação sexual continuam ativas.

@@ -5819,7 +5819,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         new
                         {
                             Id = new Guid("fa70d000-0000-7000-8000-000000000006"),
-                            Ativo = true,
+                            Ativo = false,
                             Codigo = "NAO_INFORMADO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000001"),
