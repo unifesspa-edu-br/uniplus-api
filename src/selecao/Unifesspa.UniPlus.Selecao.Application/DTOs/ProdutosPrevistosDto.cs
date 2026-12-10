@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -43,6 +45,15 @@ public sealed record ImpedimentoDoProdutoDto(CodigoComRotulo<ImpedimentoDoProdut
     }
 }
 
+/// <summary>Identificação de um resultado que aceita novo ciclo na retificação.</summary>
+/// <param name="FaseChave">Chave da fase, quando o resultado pertence a uma fase.</param>
+/// <param name="EtapaChave">Chave da etapa, quando o resultado pertence a uma etapa.</param>
+/// <param name="AtoCodigo">Código do tipo de ato do resultado.</param>
+/// <param name="Papel">Papel do resultado na publicação.</param>
+public sealed record CicloNovoNaRetificacaoDto(
+    string? FaseChave, string? EtapaChave, string AtoCodigo,
+    [property: AceitaCodigosDe<PapelDaPublicacaoPrevista>] string Papel);
+
 /// <summary>
 /// Um item que o edital declara publicar, congelado com um <c>Id</c> próprio, e a situação dele no
 /// registro dos atos do processo.
@@ -58,6 +69,7 @@ public sealed record ImpedimentoDoProdutoDto(CodigoComRotulo<ImpedimentoDoProdut
 /// <param name="Correcoes">Os atos que corrigem a publicação do ciclo vigente, do mais antigo para o mais recente.</param>
 /// <param name="PodePublicar">Se o item pode ser publicado agora.</param>
 /// <param name="Impedimento">O motivo de não poder; nulo quando pode.</param>
+/// <param name="CicloNovoNaRetificacao">O objeto a devolver em ciclosNovos; nulo quando o item não aceita novo ciclo.</param>
 public sealed record ProdutoPrevistoDto(
     Guid Id,
     string TipoCodigo,
@@ -69,7 +81,9 @@ public sealed record ProdutoPrevistoDto(
     IReadOnlyList<AtoDoProcessoDto> PublicacoesAnteriores,
     IReadOnlyList<AtoDoProcessoDto> Correcoes,
     bool PodePublicar,
-    ImpedimentoDoProdutoDto? Impedimento);
+    ImpedimentoDoProdutoDto? Impedimento,
+    [property: Description("Resultado preliminar que aceita novo ciclo de recurso. Para declarar o novo ciclo deste resultado, inclua este objeto como está em ciclosNovos ao retificar. Nulo quando o item não aceita novo ciclo.")]
+    CicloNovoNaRetificacaoDto? CicloNovoNaRetificacao);
 
 /// <summary>Os itens previstos de uma etapa.</summary>
 public sealed record EtapaComProdutosPrevistosDto(

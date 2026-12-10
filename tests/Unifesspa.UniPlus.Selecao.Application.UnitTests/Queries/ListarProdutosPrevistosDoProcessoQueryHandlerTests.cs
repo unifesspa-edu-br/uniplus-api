@@ -4,24 +4,15 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
-using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
-using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
-using Unifesspa.UniPlus.Selecao.Application.Queries.AtosDoProcesso;
-using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
-using Unifesspa.UniPlus.Selecao.Application.Services;
-using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
-using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.CenarioDosProdutosPrevistos;
 
 /// <summary>
 /// A consulta dos itens que o edital vigente declara publicar cruza o cronograma congelado com o
@@ -29,131 +20,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
 {
-    private const string Materia = "RESULTADO_HOMOLOGACAO";
-    private const string OutraMateria = "RESULTADO_ISENCAO";
-    private const string Versao = "0.0.10";
-    private static readonly DateTimeOffset Agora = new(2027, 1, 20, 12, 0, 0, TimeSpan.Zero);
-
-    private readonly Guid _processoId = Guid.CreateVersion7();
-    private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
-    private readonly ICertameDivulgadoRepository _certames = Substitute.For<ICertameDivulgadoRepository>();
-    private readonly IAtoDoProcessoRepository _atos = Substitute.For<IAtoDoProcessoRepository>();
-    private readonly IDocumentoAPublicarRepository _documentos = Substitute.For<IDocumentoAPublicarRepository>();
-    private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
-    private readonly ITipoAtoPublicadoReader _tipos = Substitute.For<ITipoAtoPublicadoReader>();
-    private readonly IResolvedorFusoInstitucional _fuso = Substitute.For<IResolvedorFusoInstitucional>();
-    private readonly List<DocumentoAPublicar> _documentosDoProcesso = [];
-    private readonly List<AtoDoProcesso> _atosDoProcesso = [];
-    private readonly Dictionary<string, string> _nomesDasCopias = new(StringComparer.Ordinal);
-    private Dictionary<Guid, IdentidadeDoItemDoEdital> _itensDoCronograma = [];
-
-    public ListarProdutosPrevistosDoProcessoQueryHandlerTests()
-    {
-        _processos.ExisteAsync(_processoId, Arg.Any<CancellationToken>()).Returns(true);
-        _atos.ListarDoProcessoAsync(_processoId, Arg.Any<CancellationToken>()).Returns(_ => _atosDoProcesso.ToList());
-        _documentos.ListarDoProcessoAsync(_processoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(_ => _documentosDoProcesso.ToList());
-        _codecs.LeAVersao(Versao).Returns(true);
-        _fuso.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.Utc));
-        TiposVigentes(Materia, OutraMateria);
-    }
-
-    private void TiposVigentes(params string[] codigos) =>
-        _tipos.ListarVigentesAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
-            .Returns(codigos.Select(c => new TipoAtoPublicadoView(c, $"Nome de {c}", false, true, false, true)).ToList());
-
-    private void Cronograma(IReadOnlyList<FaseCronograma> fases, IReadOnlyList<EtapaProcesso>? etapas = null, ConfiguracaoDivulgacao? divulgacao = null)
-    {
-        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2027 — Medicina");
-        _itensDoCronograma = IdentidadeDoItemDoEdital.Dos(fases, etapas ?? [.. processo.Etapas]);
-        VersaoConfiguracao versao = VersaoConfiguracao.Abrir(
-            _processoId, new DocumentoCongelado([1], Versao, "canonical-json/sha256@v1", new string('a', 64)),
-            Guid.CreateVersion7(), "sub", Agora);
-        _processos.ObterVersaoVigenteAsync(_processoId, Agora, Arg.Any<CancellationToken>()).Returns(versao);
-        _codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(Envelope(processo, fases, etapas, divulgacao)));
-    }
-
-    private Dictionary<string, TipoDeAtoCongelado> CopiasDosTiposDeclarados(IReadOnlyList<FaseCronograma> fases, IReadOnlyList<EtapaProcesso>? etapas) =>
-        fases.SelectMany(static f => f.Produtos.Select(static p => p.AtoCodigo))
-            .Concat((etapas ?? []).SelectMany(static e => e.Produtos.Select(static p => p.AtoCodigo)))
-            .Distinct(StringComparer.Ordinal)
-            .ToDictionary(static c => c, c => new TipoDeAtoCongelado(c, _nomesDasCopias.GetValueOrDefault(c) ?? $"Cópia de {c}", false, true, false), StringComparer.Ordinal);
-
-    private EnvelopeReidratado Envelope(
-        ProcessoSeletivo processo, IReadOnlyList<FaseCronograma> fases, IReadOnlyList<EtapaProcesso>? etapas, ConfiguracaoDivulgacao? divulgacao) =>
-        new(new ConfiguracaoPublicada(
-            new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, fases),
-            new AvaliacaoDeclarada(etapas ?? [.. processo.Etapas], [.. processo.CriteriosDesempate], processo.Classificacao!),
-            new VagasDeclaradas([.. processo.DistribuicaoVagas], new(1, false), processo.Fada is not null,
-                processo.Fada, null, processo.AtendimentoEspecializado!),
-            new ExigenciasDeclaradas([.. processo.DocumentosExigidos], []),
-            new ColetaDeclarada([], [], [], [],
-                [], [], null),
-            new DivulgacaoETaxaDeclaradas(divulgacao, null), null),
-            DadosEdital.Criar("001/2027", Agora, Agora.AddDays(30), Guid.CreateVersion7()).Value!,
-            new string('a', 64), "America/Sao_Paulo", retificacao: null, conformidade: null, dadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(TiposDeAtoCongelados: CopiasDosTiposDeclarados(fases, etapas)));
-
-    private static FaseCronograma Fase(string codigo, int ordem, params ProdutoDaFase[] produtos) =>
-        FaseDeOrigem(Guid.CreateVersion7(), codigo, ordem, produtos);
-
-    private static FaseCronograma FaseDeOrigem(Guid origem, string codigo, int ordem, params ProdutoDaFase[] produtos) =>
-        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
-            OrigensDoTipoDeFaseDeTeste.Da(origem, codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
-            new DecisoesDeCronogramaDaFase(ordem, Inicio: Agora, Fim: Agora.AddDays(10), UnidadeResponsavel: UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase(Produtos: produtos, RegraRecurso: null),
-            bancasRequeridas: []).Value!;
-
-    private static EtapaProcesso Etapa(string nome, string? faseCodigo, params ProdutoDaEtapa[] produtos)
-    {
-        EtapaProcesso etapa = EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
-            new IdentificacaoDaEtapa(Nome: nome, Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(CadastrosVivos.IdentidadeDe("PROVA_OBJETIVA"), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!, Ordem: 1, FaseCodigo: faseCodigo),
-            new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
-        etapa.DefinirProdutos(produtos).IsSuccess.Should().BeTrue();
-        return etapa;
-    }
-
-    private DocumentoAPublicar Documento()
-    {
-        DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
-            _processoId, FinalidadeDoDocumento.DocumentoDeAto, "lista.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(2048, new string('c', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
-        _documentosDoProcesso.Add(documento);
-        return documento;
-    }
-
-    private AtoDoProcesso Publicar(string tipo, Guid? produtoId, Guid? corrige = null, DateTimeOffset? publicadoEm = null)
-    {
-        AtoDoProcesso ato = AtoDoProcesso.Registrar(
-            new NovoAtoDoProcesso(
-                Guid.CreateVersion7(), _processoId, tipo, $"Nome de {tipo}", "5/2027", new DateOnly(2027, 1, 20),
-                "Diretor do CEPS", "ceps", "psm-medicina-2027", Documento().Id, [],
-                PublicacaoDoItem: PublicacaoDoItemDe(produtoId, corrige), AtoCorrigidoId: corrige, MotivoDaCorrecao: corrige is null ? null : "Erro de digitação"),
-            publicadoEm ?? Agora.AddMinutes(-10 + _atosDoProcesso.Count)).Value!;
-        _atosDoProcesso.Add(ato);
-        return ato;
-    }
-
-    private PublicacaoDoItemDoEdital? PublicacaoDoItemDe(Guid? produtoId, Guid? corrige) => produtoId switch
-    {
-        null => null,
-        { } id when corrige is null => PublicacaoDoItemDoEdital.Original(_itensDoCronograma[id], PublicacaoDoItemDoEdital.PrimeiroCiclo),
-        { } id => PublicacaoDoItemDoEdital.Correcao(_itensDoCronograma[id]),
-    };
-
-    private async Task<Result<ProdutosPrevistosDoProcessoDto>> Consultar() =>
-        await new ListarProdutosPrevistosDoProcessoQueryHandler(
-            new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new LeituraDosCiclosDosItens(_atos, new DeclaracoesDeCicloNovoDasVersoes(_processos, _codecs)), _documentos, _certames, _tipos, _fuso, new RelogioFixo(Agora))
-            .Handle(new ListarProdutosPrevistosDoProcessoQuery(_processoId), CancellationToken.None);
-
-    private async Task<ProdutoPrevistoDto> ItemDaFase(Guid produtoId)
-    {
-        Result<ProdutosPrevistosDoProcessoDto> resultado = await Consultar();
-        resultado.IsSuccess.Should().BeTrue();
-        return resultado.Value!.Fases.SelectMany(f => f.Produtos).Single(p => p.Id == produtoId);
-    }
-
-    private static (ProdutoDaFase Preliminar, ProdutoDaFase Definitivo) Par(string materia = Materia) =>
-        (ProdutoDaFase.Criar(materia, PapelDaPublicacaoPrevista.Preliminar), ProdutoDaFase.Criar(materia, PapelDaPublicacaoPrevista.Definitivo));
+    private readonly CenarioDosProdutosPrevistos _cenario = new();
 
     [Fact(DisplayName = "A consulta mostra a política de divulgação que a versão congelou, e o piso quando ela não declarou")]
     public async Task Consultar_ExibeAPoliticaDeDivulgacaoDaVersao()
@@ -162,12 +29,12 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
         ConfiguracaoDivulgacao ampliada = ConfiguracaoDivulgacao.Criar(
             [ConfiguracaoDivulgacao.NumeroInscricao, ConfiguracaoDivulgacao.Nome], "Lista nominal exigida pelo edital").Value!;
 
-        Cronograma([Fase("HOMOLOGACAO_INSCRICOES", 1, preliminar)], divulgacao: ampliada);
-        (await Consultar()).Value!.PoliticaDeDivulgacao.CamposPublicos
+        _cenario.Cronograma([Fase("HOMOLOGACAO_INSCRICOES", 1, preliminar)], divulgacao: ampliada);
+        (await _cenario.Consultar()).Value!.PoliticaDeDivulgacao.CamposPublicos
             .Should().BeEquivalentTo([ConfiguracaoDivulgacao.NumeroInscricao, ConfiguracaoDivulgacao.Nome]);
 
-        Cronograma([Fase("HOMOLOGACAO_INSCRICOES", 1, preliminar)]);
-        (await Consultar()).Value!.PoliticaDeDivulgacao.CamposPublicos
+        _cenario.Cronograma([Fase("HOMOLOGACAO_INSCRICOES", 1, preliminar)]);
+        (await _cenario.Consultar()).Value!.PoliticaDeDivulgacao.CamposPublicos
             .Should().Equal(ConfiguracaoDivulgacao.NumeroInscricao);
     }
 
@@ -175,9 +42,9 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
     public async Task Handle_PreliminarEDefinitivoAbertos_DefinitivoNaoPodeSair()
     {
         (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = Par();
-        Cronograma([Fase("INSCRICAO", 1, preliminar, definitivo)]);
+        _cenario.Cronograma([Fase("INSCRICAO", 1, preliminar, definitivo)]);
 
-        Result<ProdutosPrevistosDoProcessoDto> resultado = await Consultar();
+        Result<ProdutosPrevistosDoProcessoDto> resultado = await _cenario.Consultar();
 
         ProdutoPrevistoDto[] produtos = [.. resultado.Value!.Fases.Single().Produtos];
         produtos.Select(p => p.Situacao.Codigo).Should().AllBeEquivalentTo("ABERTO");
@@ -194,13 +61,13 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
     {
         Guid origem = Guid.CreateVersion7();
         (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = Par();
-        Cronograma([FaseDeOrigem(origem, "INSCRICAO", 1, preliminar, definitivo)]);
-        AtoDoProcesso ato = Publicar(Materia, preliminar.Id);
+        _cenario.Cronograma([FaseDeOrigem(origem, "INSCRICAO", 1, preliminar, definitivo)]);
+        AtoDoProcesso ato = _cenario.Publicar(Materia, preliminar.Id);
         (ProdutoDaFase preliminarRecriado, ProdutoDaFase definitivoRecriado) = Par();
-        Cronograma([Fase("HOMOLOGACAO_INSCRICOES", 1), FaseDeOrigem(origem, "INSCRICAO", 2, preliminarRecriado, definitivoRecriado)]);
+        _cenario.Cronograma([Fase("HOMOLOGACAO_INSCRICOES", 1), FaseDeOrigem(origem, "INSCRICAO", 2, preliminarRecriado, definitivoRecriado)]);
 
-        ProdutoPrevistoDto doPreliminar = await ItemDaFase(preliminarRecriado.Id);
-        ProdutoPrevistoDto doDefinitivo = await ItemDaFase(definitivoRecriado.Id);
+        ProdutoPrevistoDto doPreliminar = await _cenario.ItemDaFase(preliminarRecriado.Id);
+        ProdutoPrevistoDto doDefinitivo = await _cenario.ItemDaFase(definitivoRecriado.Id);
 
         doPreliminar.Situacao.Codigo.Should().Be("PUBLICADO");
         doPreliminar.Ato!.Id.Should().Be(ato.Id);
@@ -212,10 +79,10 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
     public async Task Handle_PreliminarPublicado_LiberaODefinitivo()
     {
         (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = Par();
-        Cronograma([Fase("INSCRICAO", 1, preliminar, definitivo)]);
-        AtoDoProcesso ato = Publicar(Materia, preliminar.Id);
-        ProdutoPrevistoDto doPreliminar = await ItemDaFase(preliminar.Id);
-        ProdutoPrevistoDto doDefinitivo = await ItemDaFase(definitivo.Id);
+        _cenario.Cronograma([Fase("INSCRICAO", 1, preliminar, definitivo)]);
+        AtoDoProcesso ato = _cenario.Publicar(Materia, preliminar.Id);
+        ProdutoPrevistoDto doPreliminar = await _cenario.ItemDaFase(preliminar.Id);
+        ProdutoPrevistoDto doDefinitivo = await _cenario.ItemDaFase(definitivo.Id);
         doPreliminar.Situacao.Codigo.Should().Be("PUBLICADO");
         doPreliminar.Ato!.Id.Should().Be(ato.Id);
         doPreliminar.Ato.Numero.Should().Be("5/2027");
@@ -229,11 +96,11 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
     {
         (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = Par();
         (ProdutoDaFase outroPreliminar, ProdutoDaFase outroDefinitivo) = Par(OutraMateria);
-        Cronograma([Fase("INSCRICAO", 1, preliminar, definitivo, outroPreliminar, outroDefinitivo)]);
-        Publicar(OutraMateria, outroPreliminar.Id);
+        _cenario.Cronograma([Fase("INSCRICAO", 1, preliminar, definitivo, outroPreliminar, outroDefinitivo)]);
+        _cenario.Publicar(OutraMateria, outroPreliminar.Id);
 
-        (await ItemDaFase(definitivo.Id)).Impedimento!.Motivo.Codigo.Should().Be("PRELIMINAR_NAO_PUBLICADO");
-        (await ItemDaFase(outroDefinitivo.Id)).PodePublicar.Should().BeTrue();
+        (await _cenario.ItemDaFase(definitivo.Id)).Impedimento!.Motivo.Codigo.Should().Be("PRELIMINAR_NAO_PUBLICADO");
+        (await _cenario.ItemDaFase(outroDefinitivo.Id)).PodePublicar.Should().BeTrue();
     }
 
     [Fact(DisplayName = "O definitivo não espera o preliminar de outra fase")]
@@ -241,12 +108,12 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
     {
         (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = Par();
         ProdutoDaFase definitivoDaOutraFase = ProdutoDaFase.Criar(Materia, PapelDaPublicacaoPrevista.Definitivo);
-        Cronograma([Fase("INSCRICAO", 1, preliminar, definitivo), Fase("ISENCAO", 2, definitivoDaOutraFase)]);
-        Publicar(Materia, preliminar.Id);
+        _cenario.Cronograma([Fase("INSCRICAO", 1, preliminar, definitivo), Fase("ISENCAO", 2, definitivoDaOutraFase)]);
+        _cenario.Publicar(Materia, preliminar.Id);
 
         // Sem preliminar declarado na própria fase, o definitivo não espera nada.
-        (await ItemDaFase(definitivoDaOutraFase.Id)).PodePublicar.Should().BeTrue();
-        (await ItemDaFase(definitivo.Id)).PodePublicar.Should().BeTrue();
+        (await _cenario.ItemDaFase(definitivoDaOutraFase.Id)).PodePublicar.Should().BeTrue();
+        (await _cenario.ItemDaFase(definitivo.Id)).PodePublicar.Should().BeTrue();
     }
 
     [Fact(DisplayName = "O definitivo da fase espera o preliminar do mesmo tipo de ato da própria fase, e não o de outro tipo")]
@@ -255,16 +122,16 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
         ProdutoDaFase preliminar = ProdutoDaFase.Criar(Materia, PapelDaPublicacaoPrevista.Preliminar);
         ProdutoDaFase preliminarOutroTipo = ProdutoDaFase.Criar(OutraMateria, PapelDaPublicacaoPrevista.Preliminar);
         ProdutoDaFase definitivo = ProdutoDaFase.Criar(Materia, PapelDaPublicacaoPrevista.Definitivo);
-        Cronograma([Fase("AVALIACAO", 1, preliminar, preliminarOutroTipo, definitivo)]);
+        _cenario.Cronograma([Fase("AVALIACAO", 1, preliminar, preliminarOutroTipo, definitivo)]);
 
-        (await ItemDaFase(definitivo.Id)).Impedimento!.Motivo.Codigo.Should().Be("PRELIMINAR_NAO_PUBLICADO");
+        (await _cenario.ItemDaFase(definitivo.Id)).Impedimento!.Motivo.Codigo.Should().Be("PRELIMINAR_NAO_PUBLICADO");
 
-        Publicar(OutraMateria, preliminarOutroTipo.Id);
-        (await ItemDaFase(definitivo.Id)).Impedimento!.Motivo.Codigo.Should().Be(
+        _cenario.Publicar(OutraMateria, preliminarOutroTipo.Id);
+        (await _cenario.ItemDaFase(definitivo.Id)).Impedimento!.Motivo.Codigo.Should().Be(
             "PRELIMINAR_NAO_PUBLICADO", "o preliminar de outro tipo de ato não libera o definitivo");
 
-        Publicar(Materia, preliminar.Id);
-        (await ItemDaFase(definitivo.Id)).PodePublicar.Should().BeTrue();
+        _cenario.Publicar(Materia, preliminar.Id);
+        (await _cenario.ItemDaFase(definitivo.Id)).PodePublicar.Should().BeTrue();
     }
 
     [Fact(DisplayName = "O preliminar de uma fase não é esperado pelo definitivo do mesmo tipo de outra fase")]
@@ -272,21 +139,21 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
     {
         ProdutoDaFase preliminar = ProdutoDaFase.Criar(Materia, PapelDaPublicacaoPrevista.Preliminar);
         ProdutoDaFase definitivo = ProdutoDaFase.Criar(Materia, PapelDaPublicacaoPrevista.Definitivo);
-        Cronograma([Fase("PROVA", 1, preliminar), Fase("RESULTADO", 2, definitivo)]);
+        _cenario.Cronograma([Fase("PROVA", 1, preliminar), Fase("RESULTADO", 2, definitivo)]);
 
-        (await ItemDaFase(definitivo.Id)).PodePublicar.Should().BeTrue();
+        (await _cenario.ItemDaFase(definitivo.Id)).PodePublicar.Should().BeTrue();
     }
 
     [Fact(DisplayName = "A correção de uma lista publicada entra na cadeia e não substitui a primeira publicação")]
     public async Task Handle_Correcao_EntraNaCadeiaDoProduto()
     {
         (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = Par();
-        Cronograma([Fase("INSCRICAO", 1, preliminar, definitivo)]);
-        AtoDoProcesso primeira = Publicar(Materia, preliminar.Id);
-        AtoDoProcesso errata = Publicar("ERRATA", null, corrige: primeira.Id);
-        AtoDoProcesso retificacao = Publicar("RETIFICACAO", null, corrige: errata.Id);
+        _cenario.Cronograma([Fase("INSCRICAO", 1, preliminar, definitivo)]);
+        AtoDoProcesso primeira = _cenario.Publicar(Materia, preliminar.Id);
+        AtoDoProcesso errata = _cenario.Publicar("ERRATA", null, corrige: primeira.Id);
+        AtoDoProcesso retificacao = _cenario.Publicar("RETIFICACAO", null, corrige: errata.Id);
 
-        ProdutoPrevistoDto doPreliminar = await ItemDaFase(preliminar.Id);
+        ProdutoPrevistoDto doPreliminar = await _cenario.ItemDaFase(preliminar.Id);
 
         doPreliminar.Ato!.Id.Should().Be(primeira.Id);
         doPreliminar.Situacao.Codigo.Should().Be("PUBLICADO");
@@ -299,10 +166,10 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
         ProdutoDaEtapa gabarito = ProdutoDaEtapa.Criar(Materia, PapelDaPublicacaoPrevista.Preliminar);
         ProdutoDaEtapa semFase = ProdutoDaEtapa.Criar(OutraMateria, null);
         ProdutoDaFase daFase = ProdutoDaFase.Criar(OutraMateria, null);
-        Cronograma(
+        _cenario.Cronograma(
             [Fase("AVALIACAO", 1, daFase), Fase("RESULTADO", 2)],
             [Etapa("Prova objetiva", "AVALIACAO", gabarito), Etapa("Entrevista", null, semFase)]);
-        Result<ProdutosPrevistosDoProcessoDto> resultado = await Consultar();
+        Result<ProdutosPrevistosDoProcessoDto> resultado = await _cenario.Consultar();
 
         ConferirProdutosAgrupados(resultado.Value!, daFase, gabarito, semFase);
     }
@@ -322,11 +189,11 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
     public async Task Handle_TipoNaoVigente_Impede()
     {
         (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = Par();
-        _nomesDasCopias[Materia] = "Resultado da homologação";
-        Cronograma([Fase("INSCRICAO", 1, preliminar, definitivo)]);
-        TiposVigentes();
+        _cenario.NomesDasCopias[Materia] = "Resultado da homologação";
+        _cenario.Cronograma([Fase("INSCRICAO", 1, preliminar, definitivo)]);
+        _cenario.TiposVigentes();
 
-        ProdutoPrevistoDto doPreliminar = await ItemDaFase(preliminar.Id);
+        ProdutoPrevistoDto doPreliminar = await _cenario.ItemDaFase(preliminar.Id);
 
         doPreliminar.PodePublicar.Should().BeFalse();
         doPreliminar.Impedimento!.Motivo.Codigo.Should().Be("TIPO_DE_ATO_NAO_VIGENTE");
@@ -338,10 +205,10 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
     public async Task Handle_CatalogoMudouONome_ItemUsaONomeDaCopia()
     {
         (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = Par();
-        _nomesDasCopias[Materia] = "Resultado da homologação";
-        Cronograma([Fase("INSCRICAO", 1, preliminar, definitivo)]);
+        _cenario.NomesDasCopias[Materia] = "Resultado da homologação";
+        _cenario.Cronograma([Fase("INSCRICAO", 1, preliminar, definitivo)]);
 
-        ProdutoPrevistoDto item = await ItemDaFase(preliminar.Id);
+        ProdutoPrevistoDto item = await _cenario.ItemDaFase(preliminar.Id);
 
         item.TipoNome.Should().Be("Resultado da homologação").And.NotBe($"Nome de {Materia}");
         item.Impedimento.Should().BeNull();
@@ -351,22 +218,22 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
     public async Task Handle_TipoComDuasVersoesVigentes_NaoFalha()
     {
         (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = Par();
-        Cronograma([Fase("INSCRICAO", 1, preliminar, definitivo)]);
-        _tipos.ListarVigentesAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
+        _cenario.Cronograma([Fase("INSCRICAO", 1, preliminar, definitivo)]);
+        _cenario.Tipos.ListarVigentesAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
             .Returns([
                 new TipoAtoPublicadoView(Materia, "Primeira versão", false, true, false, true),
                 new TipoAtoPublicadoView(Materia, "Segunda versão", false, true, false, true),
             ]);
 
-        (await ItemDaFase(preliminar.Id)).PodePublicar.Should().BeTrue();
+        (await _cenario.ItemDaFase(preliminar.Id)).PodePublicar.Should().BeTrue();
     }
 
     [Fact(DisplayName = "Processo sem versão vigente devolve a recusa nomeada, e processo inexistente devolve não encontrado")]
     public async Task Handle_SemVersaoVigente_DistingueDeInexistente()
     {
-        Result<ProdutosPrevistosDoProcessoDto> semVersao = await Consultar();
-        _processos.ExisteAsync(_processoId, Arg.Any<CancellationToken>()).Returns(false);
-        Result<ProdutosPrevistosDoProcessoDto> inexistente = await Consultar();
+        Result<ProdutosPrevistosDoProcessoDto> semVersao = await _cenario.Consultar();
+        _cenario.Processos.ExisteAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns(false);
+        Result<ProdutosPrevistosDoProcessoDto> inexistente = await _cenario.Consultar();
 
         semVersao.Error!.Code.Should().Be("Snapshot.VigenteAusente");
         inexistente.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
@@ -375,19 +242,19 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
     public async Task Handle_DivulgacaoComCorrecaoESubstituicao_DocumentosPrevistosIncluemRelacoes()
     {
         (ProdutoDaFase preliminar, _) = Par();
-        Cronograma([Fase("INSCRICAO", 1, preliminar)]);
-        AtoDoProcesso ato = Publicar(Materia, preliminar.Id);
-        CertameDivulgado divulgado = CertameDivulgadoDeTeste.Divulgado(_processoId, CertameDivulgadoDeTeste.Projecao(_processoId));
+        _cenario.Cronograma([Fase("INSCRICAO", 1, preliminar)]);
+        AtoDoProcesso ato = _cenario.Publicar(Materia, preliminar.Id);
+        CertameDivulgado divulgado = CertameDivulgadoDeTeste.Divulgado(_cenario.ProcessoId, CertameDivulgadoDeTeste.Projecao(_cenario.ProcessoId));
         divulgado.AbrirEntradaDoAto(new(ato.Id, 1, "Resultado", null, null, null, new DateOnly(2026, 12, 10)));
         divulgado.AbrirEntradaDoAto(new(Guid.CreateVersion7(), null, "Errata", null, ato.Id, null, new DateOnly(2026, 12, 10)));
         divulgado.AbrirEntradaDoAto(new(Guid.CreateVersion7(), null, "Resultado", null, null, ato.Id, new DateOnly(2026, 12, 10)));
-        _certames.ObterParaLeituraAsync(_processoId, Arg.Any<CancellationToken>()).Returns(divulgado);
-        AtoDoProcessoDto resultado = (await ItemDaFase(preliminar.Id)).Ato!;
+        _cenario.Certames.ObterParaLeituraAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns(divulgado);
+        AtoDoProcessoDto resultado = (await _cenario.ItemDaFase(preliminar.Id)).Ato!;
         AtoDivulgado entrada = divulgado.AtosDivulgados.Single(a => a.AtoId == ato.Id);
         resultado.CorrigidaPor.Should().BeEquivalentTo(new { entrada.CorrigidaPor!.AtoId, entrada.CorrigidaPor.TipoNome, entrada.CorrigidaPor.Numero, Natureza = new { Codigo = "ERRATA", Rotulo = "Errata" } });
         entrada.SubstituidaPor.Should().NotBeNull();
         resultado.SubstituidaPor.Should().BeEquivalentTo(entrada.SubstituidaPor);
-        await _certames.Received(1).ObterParaLeituraAsync(_processoId, Arg.Any<CancellationToken>());
+        await _cenario.Certames.Received(1).ObterParaLeituraAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>());
     }
 
 }

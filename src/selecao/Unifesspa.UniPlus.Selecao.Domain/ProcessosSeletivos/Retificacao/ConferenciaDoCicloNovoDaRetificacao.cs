@@ -50,14 +50,14 @@ public static class ConferenciaDoCicloNovoDaRetificacao
         ArgumentNullException.ThrowIfNull(dados);
         ArgumentNullException.ThrowIfNull(nomesDaVersaoPublicada);
 
-        HashSet<IdentidadeDoItemDoEdital> abertos = PreliminaresComCicloAberto(fasesDaBase, etapasDaBase, dados);
+        HashSet<IdentidadeDoItemDoEdital> abertos = PreliminaresComCicloAberto(fasesDaBase, etapasDaBase, dados.ItensPublicados);
         IEnumerable<IdentidadeDoItemDoEdital> piso = PisoDoCicloNovo.Preliminares(fasesDaBase, etapasDaBase, fasesNovas, etapasNovas, abertos);
         RecusasDoCicloNovo recusas = new(fasesDaBase, etapasDaBase, nomesDaVersaoPublicada);
 
         return [.. recusas.DoPisoNaoDeclarado(piso, declarados.ItensNaVersao(fasesDaBase, etapasDaBase)), .. recusas.DosDeclaradosSemCicloAberto(declarados, abertos)];
     }
 
-    private static HashSet<IdentidadeDoItemDoEdital> PreliminaresComCicloAberto(
-        IReadOnlyCollection<FaseCronograma> fasesDaBase, IReadOnlyCollection<EtapaProcesso> etapasDaBase, DadosDaExecucao dados) =>
-        [.. ConferenciaDoCicloRecursalAberto.CiclosAbertos(fasesDaBase, etapasDaBase, dados.ItensPublicados).Select(static ciclo => ciclo.Preliminar)];
+    internal static HashSet<IdentidadeDoItemDoEdital> PreliminaresComCicloAberto(
+        IReadOnlyCollection<FaseCronograma> fasesDaBase, IReadOnlyCollection<EtapaProcesso> etapasDaBase, IReadOnlySet<IdentidadeDoItemDoEdital> itensPublicados) =>
+        [.. ConferenciaDoCicloRecursalAberto.CiclosAbertos(fasesDaBase, etapasDaBase, itensPublicados).Select(static ciclo => ciclo.Preliminar)];
 }
