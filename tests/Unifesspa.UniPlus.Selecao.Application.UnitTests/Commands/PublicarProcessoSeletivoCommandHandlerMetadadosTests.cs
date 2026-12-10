@@ -119,8 +119,8 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
         ]);
     }
 
-    [Fact(DisplayName = "Sem condição de gatilho, MetadadosDadosCongelados é null mesmo com o catálogo consultado")]
-    public async Task Handle_SemCondicaoDeGatilho_MetadadosENulo()
+    [Fact(DisplayName = "Sem condição de gatilho, congela metadados dos demais dados citados e não coletados")]
+    public async Task Handle_SemCondicaoDeGatilho_CongelaDadosCitados()
     {
         ProcessoSeletivo processo = NovoProcessoConforme(out _);
 
@@ -131,9 +131,7 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         entradaCapturada.Should().NotBeNull();
-        entradaCapturada!.DadosDeCatalogo.MetadadosDadosCongelados.Should().BeNull(
-            "nenhuma condição de gatilho existe no processo — nada a congelar, mesmo o catálogo tendo sido lido " +
-            "para a verificação de valor inativo");
+        entradaCapturada!.DadosDeCatalogo.MetadadosDadosCongelados.Should().ContainKey("IDADE_NA_DATA_DO_ENVIO");
         _ = await mocks.DadoCandidatoReader.Received(1).ListarAsync(Arg.Any<CancellationToken>());
     }
 

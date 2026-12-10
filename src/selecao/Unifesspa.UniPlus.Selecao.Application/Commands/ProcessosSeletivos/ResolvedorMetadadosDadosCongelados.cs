@@ -6,44 +6,26 @@ using Domain.Entities;
 
 using Kernel.Results;
 
+using Services;
+
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
 
 /// <summary>
-/// Resolve o metadado congelável (congelamento dos parâmetros na publicação, UNI-REQ-0019) de cada dado do candidato citado em
-/// alguma <see cref="CondicaoGatilho"/> de alguma <see cref="DocumentoExigido"/> viva do
-/// processo — mapeando <see cref="DadoCandidatoView"/> (Configuração) para
-/// <see cref="MetadadoDadoCongelado"/> (Application.Abstractions), nunca reaproveitando
-/// <see cref="Regras.ValueObjects.DescritorDadoCandidato"/> (VO mínimo do validador de
-/// predicado, propósito distinto: validação de forma, não congelamento de evidência).
+/// Resolve no catálogo os metadados dos dados citados em gatilhos de documentos e dos demais dados citados que não são coletados.
+/// O catálogo recebido é compartilhado pelas conferências da publicação e da retificação.
+/// Recebe o catálogo já lido: uma segunda leitura deixaria a conferência aprovar um catálogo e o congelamento gravar outro.
+/// O dado citado não coletado é congelado para a leitura do processo publicado não consultar o catálogo vivo.
 /// </summary>
-/// <remarks>
-/// Espelha <see cref="ConferenciaDeConformidadeLegal"/>/<see cref="ConferenciaDoTipoDeAto"/>
-/// em estilo: helper estático compartilhado pelos dois handlers que congelam
-/// (<c>Publicar</c> e <c>Retificar</c>) — os dois precisam do
-/// mesmo metadado congelado, pela mesma razão (qualquer um deles pode congelar uma versão
-/// com gatilho de documento vivo). Não faz I/O próprio: recebe o catálogo já lido pelo
-/// handler (uma leitura só por congelamento, compartilhada com a conferência de
-/// coletabilidade e o resolvedor de valores selecionáveis) — duas leituras abririam janela para
-/// a conferência aprovar sobre um catálogo e este resolvedor congelar sobre outro.
-/// </remarks>
 internal static class ResolvedorMetadadosDadosCongelados
 {
     private static readonly IReadOnlySet<string> NenhumDadoExcluido = new HashSet<string>(StringComparer.Ordinal);
 
     internal static IReadOnlySet<string> Ausentes(ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogo) =>
-        processo.DocumentosExigidos.SelectMany(static documento => documento.Condicoes)
-            .Select(static condicao => condicao.Dado).Where(dado => !catalogo.ContainsKey(dado)).ToHashSet(StringComparer.Ordinal);
+        Codigos(processo).Where(dado => !catalogo.ContainsKey(dado)).ToHashSet(StringComparer.Ordinal);
 
-    /// <summary>
-    /// <see langword="null"/> quando o processo não tem nenhuma condição de gatilho. Quando
-    /// existe ao menos uma, todo código referenciado tem de resolver contra
-    /// <paramref name="catalogo"/>: o vocabulário de dados é fechado e append-only (ADR-0111),
-    /// então um código que não resolve é defesa em profundidade — nunca deveria acontecer, mas
-    /// aborta o congelamento com um erro nomeado por dado ausente, na ordem das condições, em vez
-    /// de deixar o canonicalizador congelar um metadado incompleto em silêncio.
-    /// </summary>
+    /// <summary>Resolve os dados citados, recusando cada código ausente do catálogo.</summary>
     public static Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> Resolver(
         ProcessoSeletivo processo,
         IReadOnlyDictionary<string, DadoCandidatoView> catalogo) =>
@@ -63,15 +45,20 @@ internal static class ResolvedorMetadadosDadosCongelados
         ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(dadosExcluidos);
 
-        IReadOnlyList<string> codigos = [.. processo.DocumentosExigidos
-            .SelectMany(static d => d.Condicoes)
-            .Select(static c => c.Dado)
-            .Where(c => !dadosExcluidos.Contains(c))
-            .Distinct(StringComparer.Ordinal)];
+        IReadOnlyList<string> codigos = [.. Codigos(processo).Where(c => !dadosExcluidos.Contains(c))];
 
         return codigos.Count == 0
             ? Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?>.Success(null)
             : ResolverOsCitados(processo, catalogo, codigos);
+    }
+
+    private static IReadOnlyList<string> Codigos(ProcessoSeletivo processo)
+    {
+        IEnumerable<string> coletados = processo.DadosColetados.Select(static d => d.DadoCodigo)
+            .Concat(processo.GruposColetados.SelectMany(static g => g.Subitens).Select(static d => d.DadoCodigo));
+        return [.. processo.DocumentosExigidos.SelectMany(static d => d.Condicoes).Select(static c => c.Dado)
+            .Concat(DadosCitadosNoProcesso.De(processo).Except(coletados, StringComparer.Ordinal))
+            .Distinct(StringComparer.Ordinal)];
     }
 
     private static Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> ResolverOsCitados(
@@ -98,7 +85,7 @@ internal static class ResolvedorMetadadosDadosCongelados
     private static DomainError DadoNaoEncontrado(string codigo) =>
         new(
             "ProcessoSeletivo.DadoCongeladoNaoEncontrado",
-            $"O dado '{codigo}', citado numa condição de gatilho de documento exigido, não foi encontrado " +
+            $"O dado '{codigo}', citado numa condição do processo, não foi encontrado " +
             "no catálogo de dados do candidato — o congelamento não persiste um metadado incompleto.");
 
     private static MetadadoDadoCongelado Metadado(DadoCandidatoView dado, IReadOnlyList<DadoValorDominioViewItem> vigentes) =>

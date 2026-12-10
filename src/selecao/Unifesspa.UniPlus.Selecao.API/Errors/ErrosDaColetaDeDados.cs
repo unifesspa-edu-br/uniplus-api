@@ -70,7 +70,7 @@ internal static class ErrosDaColetaDeDados
     /// não declara valores de domínio nem é categórico conhecido do processo.</summary>
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DoCongelamentoDosDados() =>
     [
-        new("ProcessoSeletivo.DadoCongeladoNaoEncontrado", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.dado_congelado_nao_encontrado", "Dado citado em condição de gatilho não encontrado no catálogo de dados do candidato")),
+        new("ProcessoSeletivo.DadoCongeladoNaoEncontrado", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.dado_congelado_nao_encontrado", "Dado citado em condição do processo não encontrado no catálogo de dados do candidato")),
         new("ProcessoSeletivo.PressupostoSemCadastro", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.pressuposto_sem_cadastro", "Dado citado pelas regras de um formulário não encontrado no catálogo de dados do candidato")),
         new("ProcessoSeletivo.DadoColetadoNaoMaisDeclarado", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.dado_coletado_nao_mais_declarado", "Dado coletado deixou de ser declarado/vinculado a campo de inscrição no catálogo de dados do candidato")),
         new("ProcessoSeletivo.DadoDeSelecaoSemOrigemDeValores", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.dado_de_selecao_sem_origem_de_valores", "Dado de seleção sem origem conhecida de valores selecionáveis")),

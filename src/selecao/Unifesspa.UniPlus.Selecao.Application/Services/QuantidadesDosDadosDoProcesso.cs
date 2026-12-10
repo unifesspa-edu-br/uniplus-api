@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Leituras;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -69,7 +70,7 @@ internal static class QuantidadesDosDadosDoProcesso
 
     /// <summary>
     /// Da versão publicada: o dado coletado pelo tipo de campo do item congelado, o dado derivado pela cardinalidade
-    /// congelada dele e o dado citado só num gatilho de documento pela do metadado congelado.
+    /// congelada dele e o dado citado não coletado pela do metadado congelado.
     /// </summary>
     public static QuantidadesDosDadosCitados DaVersao(EnvelopeReidratado envelope)
     {
@@ -79,6 +80,9 @@ internal static class QuantidadesDosDadosDoProcesso
             .Concat(envelope.DadosDeCatalogo.DadosDerivadosCongelados!.Select(static d => KeyValuePair.Create(d.Key, d.Value.Cardinalidade)))
             .Concat((envelope.DadosDeCatalogo.MetadadosDadosCongelados ?? new Dictionary<string, MetadadoDadoCongelado>())
                 .Select(static m => KeyValuePair.Create(m.Key, m.Value.Cardinalidade)))
+            // Dados de sistema citados por regras fixas têm quantidade invariável, sem consultar o catálogo vivo.
+            .Concat(OpcaoPelasCotasDaLei.DependenciasDaOpcao.Concat(OrigemEscolar.DependenciasDoEgresso)
+                .Select(static codigo => KeyValuePair.Create(codigo, QuantidadeDeValores.ValorUnico)))
             .GroupBy(static par => par.Key, StringComparer.Ordinal)
             .ToDictionary(static g => g.Key, static g => g.First().Value, StringComparer.Ordinal));
     }

@@ -29573,6 +29573,7 @@
           "regrasDeComprovacao",
           "referenciaTemporalDados",
           "regrasDerivacao",
+          "derivacoesDaOferta",
           "formularios",
           "opcoesDosDados",
           "configuracaoDivulgacao",
@@ -29749,6 +29750,12 @@
             ]
           },
           "regrasDerivacao": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConfiguracaoDerivacaoDto"
+            }
+          },
+          "derivacoesDaOferta": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ConfiguracaoDerivacaoDto"

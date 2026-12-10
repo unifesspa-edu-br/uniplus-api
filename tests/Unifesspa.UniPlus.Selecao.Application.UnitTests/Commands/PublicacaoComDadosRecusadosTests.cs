@@ -20,6 +20,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -42,6 +43,23 @@ public sealed class PublicacaoComDadosRecusadosTests
         resposta.Errors.Select(static erro => erro.Error.Code)
             .Where(static codigo => codigo is "ProcessoSeletivo.DadoColetadoNaoMaisDeclarado" or ItemFormularioErrorCodes.OpcionalQueAlimentaRegra)
             .Should().Equal("ProcessoSeletivo.DadoColetadoNaoMaisDeclarado", ItemFormularioErrorCodes.OpcionalQueAlimentaRegra);
+    }
+
+    [Fact]
+    public async Task Publicar_DadoSoNaModalidadeAusenteEGrupoOpcional_RecusaNaOrdemCompleta()
+    {
+        ProcessoSeletivo processo = ProcessoComModalidadeEGrupo();
+        ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo).ComCatalogoDeDados(CatalogoDoGrupo());
+
+        (Result resposta, IEnumerable<object> eventos) = await servicos.PublicarAsync(processo.Id);
+
+        resposta.Errors.Select(static erro => erro.Error.Code).Should().Equal(
+            "ProcessoSeletivo.RegraDeModalidadeCitaDadoNaoColetado", "DadoColetado.PrecondicaoCitaDadoNaoColetado",
+            "ProcessoSeletivo.ItemDoFormularioForaDeSecao", "ProcessoSeletivo.DadoColetadoNaoMaisDeclarado",
+            "ProcessoSeletivo.DadoCongeladoNaoEncontrado", ItemFormularioErrorCodes.OpcionalQueAlimentaRegra);
+        resposta.Errors[4].Error.Message.Should().Contain("DADO_AUSENTE_MODALIDADE");
+        eventos.Should().BeEmpty();
+        await servicos.NadaFoiGravadoAsync();
     }
 
     [Fact]
@@ -69,9 +87,49 @@ public sealed class PublicacaoComDadosRecusadosTests
         resultado.Errors[1].Origem.Should().Be(Dado);
     }
 
+    private static ProcessoSeletivo ProcessoComModalidadeEGrupo()
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo com modalidade");
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Inscricao, [Item(TipoDeCampo.SimOuNao)], [Grupo()]).IsSuccess.Should().BeTrue();
+        processo.DefinirRegrasDerivacao([Derivacao()]).IsSuccess.Should().BeTrue();
+        DefinirModalidadeComDadoAusente(processo);
+        return processo;
+    }
+
+    private static void DefinirModalidadeComDadoAusente(ProcessoSeletivo processo)
+    {
+        ConfiguracaoDistribuicaoVagas anterior = processo.DistribuicaoVagas.Single();
+        ModalidadeSelecionada modalidade = ModalidadeComDadoAusente();
+        ConfiguracaoDistribuicaoVagas oferta = OfertaComModalidade(anterior, modalidade);
+        processo.DefinirDistribuicaoVagas([oferta], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+    }
+
+    private static ModalidadeSelecionada ModalidadeComDadoAusente()
+    {
+        PredicadoDnf condicao = PredicadoDnf.CriarDeCondicoesAgrupadas([
+            (0, CondicaoDnf.Criar("DADO_AUSENTE_MODALIDADE", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!),
+        ]).Value!;
+        return ModalidadeSelecionada.Criar(
+            ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.SuplementarAoTotal)
+                with
+            { RegraDeAplicabilidade = condicao }, 20).Value!;
+    }
+
+    private static ConfiguracaoDistribuicaoVagas OfertaComModalidade(ConfiguracaoDistribuicaoVagas anterior, ModalidadeSelecionada modalidade) =>
+        ConfiguracaoDistribuicaoVagas.Criar(anterior.OfertaCursoOrigemId,
+            new DistribuicaoDeVagasDeclarada
+            {
+                VagasOfertadasBase = 20,
+                PercentualDaReservaLegal = 1m,
+                RegraDeDistribuicao = anterior.RegraDistribuicao,
+                Modalidades = [modalidade]
+            },
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+
     private static Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> Conferir(ProcessoSeletivo processo)
     {
-        Dictionary<string, DadoCandidatoView> catalogo = CatalogoDoConjuntoBasico.Com([DadoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL")])
+        Dictionary<string, DadoCandidatoView> catalogo = CatalogoDoConjuntoBasico.Com([DadoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL"),
+            DadoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL") with { Codigo = "PROFESSOR_RURAL" }])
             .ToDictionary(static dado => dado.Codigo, StringComparer.Ordinal);
         return ConferenciaDosDadosAoCongelar.Conferir(processo, catalogo, CadastrosDeTeste.Para(processo), NenhumDado);
     }

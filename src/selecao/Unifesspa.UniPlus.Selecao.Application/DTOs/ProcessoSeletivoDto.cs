@@ -51,6 +51,8 @@ public sealed record ProcessoSeletivoDto(
     IReadOnlyList<RegraDeComprovacaoDto> RegrasDeComprovacao,
     ReferenciaTemporalDadosDto? ReferenciaTemporalDados,
     IReadOnlyList<ConfiguracaoDerivacaoDto> RegrasDerivacao,
+    // Somente leitura, calculado da oferta de vagas; não é aceito na gravação.
+    IReadOnlyList<ConfiguracaoDerivacaoDto> DerivacoesDaOferta,
     // Formulários do processo (UNI-REQ-0144): read-back administrativo do que foi salvo antes
     // da publicação — o GET público projeta só da versão vigente, e não serve para reler a tela de
     // edição. Cada formulário traz os itens e os termos dele.

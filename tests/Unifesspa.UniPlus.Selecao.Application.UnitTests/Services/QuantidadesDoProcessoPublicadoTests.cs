@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Leituras;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
@@ -60,6 +61,23 @@ public sealed class QuantidadesDoProcessoPublicadoTests
 
         quantidades.Operador(DadoDerivadoDoSistema, Operador.Igual).Should().Be(OperadoresDoDado.ComRotulo(Operador.Igual, QuantidadeDeValores.VariosValores));
         quantidades.Operador(DadoColetado, Operador.Igual).Should().Be(OperadoresDoDado.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
+    }
+
+    [Fact]
+    public void DaVersao_SemMetadadosDasRegrasFixas_UsaQuantidadeUnica()
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo");
+        EnvelopeReidratado envelope = new(
+            ConfiguracaoPublicadaDeTeste.DoProcesso(processo),
+            DadosEdital.Criar("001/2026", DivulgacaoDeTeste.InicioDoPeriodo, DivulgacaoDeTeste.FimDoPeriodo,
+                new Guid("01a0d640-0000-7000-8000-000000000b01")).Value!,
+            new string('a', 64), "America/Belem", retificacao: null, conformidade: null, new DadosDeCatalogoDaConfiguracaoPublicada());
+        QuantidadesDosDadosCitados quantidades = QuantidadesDosDadosDoProcesso.DaVersao(envelope);
+
+        foreach (string dado in OpcaoPelasCotasDaLei.DependenciasDaOpcao.Concat(OrigemEscolar.DependenciasDoEgresso))
+        {
+            quantidades.Operador(dado, Operador.Igual).Should().Be(OperadoresDoDado.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
+        }
     }
 
     private static QuantidadesDosDadosCitados QuantidadesDoConteudoCongelado(ProcessoSeletivo processo, IReadOnlyList<DadoCandidatoView> catalogo)

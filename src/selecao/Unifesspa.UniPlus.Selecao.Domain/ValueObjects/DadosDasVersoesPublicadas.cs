@@ -74,7 +74,7 @@ public sealed class DadosDasVersoesPublicadas
     /// <summary>Os dados que alguma versão publicada coletou, em item ou em campo de grupo.</summary>
     public IReadOnlySet<string> DadosJaColetados { get; }
 
-    /// <summary>Por dado citado por condição de documento exigido, os eixos que as versões congelaram dele.</summary>
+    /// <summary>Por dado citado em gatilho de documento ou não coletado, os eixos que as versões congelaram dele.</summary>
     public IReadOnlyDictionary<string, IReadOnlyCollection<EixosDoMetadadoCongelado>> EixosDosMetadados =>
         _eixosDosMetadados.ToDictionary(static par => par.Key, static par => (IReadOnlyCollection<EixosDoMetadadoCongelado>)par.Value, StringComparer.Ordinal);
 

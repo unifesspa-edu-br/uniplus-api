@@ -7454,7 +7454,7 @@
     {
       "codigo": "uniplus.selecao.processo_seletivo.dado_congelado_nao_encontrado",
       "status": 422,
-      "titulo": "Dado citado em condição de gatilho não encontrado no catálogo de dados do candidato"
+      "titulo": "Dado citado em condição do processo não encontrado no catálogo de dados do candidato"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.dado_de_selecao_sem_origem_de_valores",

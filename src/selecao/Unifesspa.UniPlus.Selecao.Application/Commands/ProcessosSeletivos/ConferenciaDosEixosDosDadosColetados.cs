@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 
 /// <summary>
 /// Compara o que a versão nova vai congelar de um dado já coletado com o que as versões publicadas
-/// congelaram (UNI-REQ-0144): os itens e campos de grupo, o metadado dos dados citados por condição de documento exigido e a
+/// congelaram (UNI-REQ-0144): os itens e campos de grupo, o metadado dos dados citados em gatilhos de documentos ou não coletados e a
 /// operação de cada agregado, que o handler resolve do catálogo na hora de congelar. A comparação é sempre contra o que a versão nova
 /// congelaria, nunca contra o catálogo vivo: edição do catálogo que a versão nova não congela não
 /// recusa a retificação.
