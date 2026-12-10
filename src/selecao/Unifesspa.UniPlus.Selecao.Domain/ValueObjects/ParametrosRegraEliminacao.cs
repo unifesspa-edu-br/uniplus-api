@@ -79,7 +79,7 @@ public sealed record ParametrosEliminacaoPorAusenciaNaEtapa([property: JsonRequi
 
 /// <summary>
 /// Elimina quando a nota do candidato na área do ENEM <see cref="AreaCodigo"/> é menor que
-/// <see cref="Minimo"/> (ex.: Redação 400 — Res. 805 Anexo I). A área é citada pelo código do
+/// <see cref="Minimo"/> (ex.: Redação 400 — Res. 966 Anexo I). A área é citada pelo código do
 /// quadro de pesos por área.
 /// </summary>
 public sealed record ParametrosEliminacaoPorCorteEmAreaDoEnem(string AreaCodigo, decimal Minimo) : ParametrosRegraEliminacao
@@ -95,7 +95,7 @@ public sealed record ParametrosEliminacaoPorCorteEmAreaDoEnem(string AreaCodigo,
     public override bool ExigeEnem() => true;
 }
 
-/// <summary>Elimina quando há nota zero em qualquer área do ENEM (Res. 805 art. 5º). Sem parâmetros.</summary>
+/// <summary>Elimina quando há nota zero em qualquer área do ENEM (Res. 966 art. 5º). Sem parâmetros.</summary>
 public sealed record ParametrosEliminacaoPorZeroEmAreaDoEnem : ParametrosRegraEliminacao
 {
     public override RegraDeEliminacaoPorCalculo RegraCorrespondente() => RegraDeEliminacaoPorCalculo.ZeroEmAreaDoEnem;

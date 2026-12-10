@@ -3775,7 +3775,7 @@
       "codigo": "uniplus.configuracao.curso.grupo_area_enem_invalido",
       "requisitos": [],
       "oQueAconteceu": [
-        "O **grupo de área do ENEM** informado não corresponde a nenhum dos\nquatro códigos da Resolução nº 805/2024/Consepe, da Unifesspa (Anexo I):\n`TECNOLOGICA`, `HUMANISTICA_I`, `HUMANISTICA_II` ou `SAUDE_E_BIOLOGICAS`. O código é comparado exatamente como foi enviado, sem espaços nas pontas, em maiúsculas e sem acento; o rótulo (\"Tecnológica\") não serve como código.",
+        "O **grupo de área do ENEM** informado não corresponde a nenhum dos\nquatro códigos da Resolução nº 966/2026/Consepe, da Unifesspa (Anexo I):\n`TECNOLOGICA`, `HUMANISTICA_I`, `HUMANISTICA_II` ou `SAUDE_E_BIOLOGICAS`. O código é comparado exatamente como foi enviado, sem espaços nas pontas, em maiúsculas e sem acento; o rótulo (\"Tecnológica\") não serve como código.",
         "O campo é opcional — nem todo curso classifica por área do ENEM — mas,\nquando informado, precisa ser um desses códigos. É o mesmo\nvocabulário que o cadastro de peso por área do ENEM referencia por\ncódigo, sem chave estrangeira."
       ],
       "comoResolver": [
@@ -7040,7 +7040,7 @@
         "UNI-REQ-0174"
       ],
       "oQueAconteceu": [
-        "Cada linha de pesos por área do ENEM traz o peso das cinco áreas: Redação, Ciências da Natureza, Ciências Humanas, Linguagens e Matemática. Os pesos de cada grupo de área vêm do Anexo I da Resolução nº 805/2024/Consepe, da Unifesspa, que dá o peso de cada uma das cinco áreas. A nota da etapa do ENEM é a média das cinco áreas ponderada por esses pesos (UNI-REQ-0174), e por isso nenhuma pode faltar. A lista `areas` enviada não traz o peso de pelo menos uma delas, ou não foi enviada.",
+        "Cada linha de pesos por área do ENEM traz o peso das cinco áreas: Redação, Ciências da Natureza, Ciências Humanas, Linguagens e Matemática. Os pesos de cada grupo de área vêm do Anexo I da Resolução nº 966/2026/Consepe, da Unifesspa, que dá o peso de cada uma das cinco áreas. A nota da etapa do ENEM é a média das cinco áreas ponderada por esses pesos (UNI-REQ-0174), e por isso nenhuma pode faltar. A lista `areas` enviada não traz o peso de pelo menos uma delas, ou não foi enviada.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `areas`, e a mensagem cita os códigos das áreas que faltaram. As demais recusas do corpo vêm na mesma resposta, e nada é gravado. Na atualização, se a linha não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404."
       ],
       "comoResolver": [
@@ -7057,7 +7057,7 @@
         "UNI-REQ-0174"
       ],
       "oQueAconteceu": [
-        "Um item da lista `areas` traz um código de área que o cadastro não conhece, ou traz o código ausente, nulo ou vazio. As áreas são cinco e fixas, com código e rótulo definidos pelo sistema a partir do Anexo I da Resolução nº 805/2024/Consepe, da Unifesspa: `REDACAO`, `CIENCIAS_DA_NATUREZA`, `CIENCIAS_HUMANAS`, `LINGUAGENS` e `MATEMATICA` (UNI-REQ-0174). O código é comparado exatamente como foi enviado: espaços nas pontas, minúsculas ou acento recusam o item, e o rótulo não serve como código.",
+        "Um item da lista `areas` traz um código de área que o cadastro não conhece, ou traz o código ausente, nulo ou vazio. As áreas são cinco e fixas, com código e rótulo definidos pelo sistema a partir do Anexo I da Resolução nº 966/2026/Consepe, da Unifesspa: `REDACAO`, `CIENCIAS_DA_NATUREZA`, `CIENCIAS_HUMANAS`, `LINGUAGENS` e `MATEMATICA` (UNI-REQ-0174). O código é comparado exatamente como foi enviado: espaços nas pontas, minúsculas ou acento recusam o item, e o rótulo não serve como código.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `areas[i].codigo`, em que `i` é a posição do item recusado na lista, começando em zero. A mensagem lista os códigos aceitos. As demais recusas do corpo vêm na mesma resposta, e nada é gravado. Na atualização, se a linha não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404."
       ],
       "comoResolver": [
@@ -7074,7 +7074,7 @@
         "UNI-REQ-0174"
       ],
       "oQueAconteceu": [
-        "Cada área do ENEM tem um único peso por linha de pesos, como no Anexo I da Resolução nº 805/2024/Consepe, da Unifesspa, em que cada grupo de área dá um peso a cada área. A lista `areas` traz o mesmo código de área em mais de um item, e a API não escolhe qual dos pesos vale (UNI-REQ-0174).",
+        "Cada área do ENEM tem um único peso por linha de pesos, como no Anexo I da Resolução nº 966/2026/Consepe, da Unifesspa, em que cada grupo de área dá um peso a cada área. A lista `areas` traz o mesmo código de área em mais de um item, e a API não escolhe qual dos pesos vale (UNI-REQ-0174).",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `areas[i].codigo`, em que `i` é a posição da segunda ocorrência da área, começando em zero. O peso e o corte do item repetido também são conferidos pelas regras da própria área, mas não entram na linha. As demais recusas do corpo vêm na mesma resposta, e nada é gravado. Na atualização, se a linha não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404."
       ],
       "comoResolver": [
@@ -7089,7 +7089,7 @@
       "codigo": "uniplus.configuracao.peso_area_enem.areas_em_excesso",
       "requisitos": [],
       "oQueAconteceu": [
-        "Os pesos por área têm as cinco áreas do Anexo I da Resolução nº 805/2024/Consepe, da Unifesspa, uma vez cada. A lista `areas` enviada traz mais de 20 itens, e a API a recusa inteira, sem conferir um por um: uma entrada pequena não pode gerar uma resposta desproporcional, com um erro por item.",
+        "Os pesos por área têm as cinco áreas do Anexo I da Resolução nº 966/2026/Consepe, da Unifesspa, uma vez cada. A lista `areas` enviada traz mais de 20 itens, e a API a recusa inteira, sem conferir um por um: uma entrada pequena não pode gerar uma resposta desproporcional, com um erro por item.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `areas`, e a mensagem diz quantos itens vieram. Enquanto a lista passar do limite, os itens não são conferidos; as recusas da base legal, quando houver, vêm na mesma resposta. Nada é gravado. Na atualização, se a linha não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404."
       ],
       "comoResolver": [
@@ -7104,7 +7104,7 @@
       "codigo": "uniplus.configuracao.peso_area_enem.base_legal_caractere_invalido",
       "requisitos": [],
       "oQueAconteceu": [
-        "A base legal dos pesos, que identifica a norma de onde eles saíram (por exemplo, o Anexo I da Resolução nº 805/2024/Consepe, da Unifesspa), contém o caractere nulo ou um caractere que não é texto, como um par incompleto de caracteres Unicode, que não pode ser normalizado nem gravado. Quebras de linha, tabulações e outros caracteres comuns de texto jurídico colado de outro documento são aceitos.",
+        "A base legal dos pesos, que identifica a norma de onde eles saíram (por exemplo, o Anexo I da Resolução nº 966/2026/Consepe, da Unifesspa), contém o caractere nulo ou um caractere que não é texto, como um par incompleto de caracteres Unicode, que não pode ser normalizado nem gravado. Quebras de linha, tabulações e outros caracteres comuns de texto jurídico colado de outro documento são aceitos.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `baseLegal`. As demais recusas do corpo vêm na mesma resposta, e nada é gravado. Na atualização, se a linha não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404."
       ],
       "comoResolver": [
@@ -7119,7 +7119,7 @@
       "codigo": "uniplus.configuracao.peso_area_enem.base_legal_obrigatoria",
       "requisitos": [],
       "oQueAconteceu": [
-        "Toda linha de pesos por área do ENEM registra a base legal que fundamenta os pesos, e o campo `baseLegal` veio ausente, vazio ou só com espaços. A base legal acompanha a linha quando um processo seletivo a congela no edital; para os pesos do Anexo I da Resolução nº 805/2024/Consepe, da Unifesspa, ela identifica a norma e o anexo de onde os valores saíram.",
+        "Toda linha de pesos por área do ENEM registra a base legal que fundamenta os pesos, e o campo `baseLegal` veio ausente, vazio ou só com espaços. A base legal acompanha a linha quando um processo seletivo a congela no edital; para os pesos do Anexo I da Resolução nº 966/2026/Consepe, da Unifesspa, ela identifica a norma e o anexo de onde os valores saíram.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `baseLegal`. As demais recusas do corpo vêm na mesma resposta, e nada é gravado. Na atualização, se a linha não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404."
       ],
       "comoResolver": [
@@ -7134,7 +7134,7 @@
       "codigo": "uniplus.configuracao.peso_area_enem.base_legal_tamanho",
       "requisitos": [],
       "oQueAconteceu": [
-        "A base legal dos pesos, que identifica a norma de onde eles saíram (por exemplo, o Anexo I da Resolução nº 805/2024/Consepe, da Unifesspa), tem mais de 500 caracteres. O limite vale para o texto depois de aparado e normalizado (forma NFC), que é a forma em que ele é gravado e depois congelado no processo seletivo; por isso um texto com acentos decompostos pode passar do limite mesmo parecendo curto.",
+        "A base legal dos pesos, que identifica a norma de onde eles saíram (por exemplo, o Anexo I da Resolução nº 966/2026/Consepe, da Unifesspa), tem mais de 500 caracteres. O limite vale para o texto depois de aparado e normalizado (forma NFC), que é a forma em que ele é gravado e depois congelado no processo seletivo; por isso um texto com acentos decompostos pode passar do limite mesmo parecendo curto.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `baseLegal`. As demais recusas do corpo vêm na mesma resposta, e nada é gravado. Na atualização, se a linha não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404."
       ],
       "comoResolver": [
@@ -7149,7 +7149,7 @@
       "codigo": "uniplus.configuracao.peso_area_enem.corte_excede_maximo",
       "requisitos": [],
       "oQueAconteceu": [
-        "Um item da lista `areas` traz um corte maior que 1.000, a nota máxima de uma área do ENEM. O corte, quando o Anexo I da Resolução nº 805/2024/Consepe, da Unifesspa, o fixa, é uma nota mínima nessa escala. Nenhuma nota passa disso, então um corte acima dela nunca seria alcançado.",
+        "Um item da lista `areas` traz um corte maior que 1.000, a nota máxima de uma área do ENEM. O corte, quando o Anexo I da Resolução nº 966/2026/Consepe, da Unifesspa, o fixa, é uma nota mínima nessa escala. Nenhuma nota passa disso, então um corte acima dela nunca seria alcançado.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `areas[i].corte`, em que `i` é a posição do item recusado na lista, começando em zero. A mensagem cita o nome da área quando seu código é reconhecido. As demais recusas do corpo vêm na mesma resposta, e nada é gravado. Na atualização, se a linha não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404."
       ],
       "comoResolver": [
@@ -7164,7 +7164,7 @@
       "codigo": "uniplus.configuracao.peso_area_enem.corte_negativo",
       "requisitos": [],
       "oQueAconteceu": [
-        "Um item da lista `areas` traz um corte menor que zero. O corte é a nota mínima da área, que o Anexo I da Resolução nº 805/2024/Consepe, da Unifesspa, pode fixar para cada grupo, e é opcional: sem corte, a área não tem nota mínima. Quando informado, vai de zero a 1.000, a escala das notas do ENEM.",
+        "Um item da lista `areas` traz um corte menor que zero. O corte é a nota mínima da área, que o Anexo I da Resolução nº 966/2026/Consepe, da Unifesspa, pode fixar para cada grupo, e é opcional: sem corte, a área não tem nota mínima. Quando informado, vai de zero a 1.000, a escala das notas do ENEM.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `areas[i].corte`, em que `i` é a posição do item recusado na lista, começando em zero. A mensagem cita o nome da área quando seu código é reconhecido. As demais recusas do corpo vêm na mesma resposta, e nada é gravado. Na atualização, se a linha não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404."
       ],
       "comoResolver": [
@@ -7179,7 +7179,7 @@
       "codigo": "uniplus.configuracao.peso_area_enem.grupo_curso_invalido",
       "requisitos": [],
       "oQueAconteceu": [
-        "O campo `grupoCurso` do cadastro de uma linha de pesos por área do ENEM veio ausente ou com um código que não é um dos quatro grupos de área da Resolução nº 805/2024/Consepe, da Unifesspa (Anexo I): `TECNOLOGICA`, `HUMANISTICA_I`, `HUMANISTICA_II` e `SAUDE_E_BIOLOGICAS`. O grupo é escolhido pelo código, sem acento e em maiúsculas, e o rótulo é sempre posto pelo sistema; o rótulo escrito por extenso não serve como código. O código é comparado exatamente como foi enviado: espaços nas pontas, minúsculas ou acento recusam o campo.",
+        "O campo `grupoCurso` do cadastro de uma linha de pesos por área do ENEM veio ausente ou com um código que não é um dos quatro grupos de área da Resolução nº 966/2026/Consepe, da Unifesspa (Anexo I): `TECNOLOGICA`, `HUMANISTICA_I`, `HUMANISTICA_II` e `SAUDE_E_BIOLOGICAS`. O grupo é escolhido pelo código, sem acento e em maiúsculas, e o rótulo é sempre posto pelo sistema; o rótulo escrito por extenso não serve como código. O código é comparado exatamente como foi enviado: espaços nas pontas, minúsculas ou acento recusam o campo.",
         "O grupo só é enviado no cadastro: na atualização, a resolução e o grupo da linha não mudam. A recusa vem na lista `errors` da resposta, com `field` igual a `grupoCurso`, e a mensagem lista os códigos aceitos. As demais recusas do corpo vêm na mesma resposta, e nada é gravado. É o mesmo domínio fechado que o cadastro de curso confere (ver [grupo de área do ENEM do curso inválido](/erros/uniplus.configuracao.curso.grupo_area_enem_invalido))."
       ],
       "comoResolver": [
@@ -7208,7 +7208,7 @@
       "codigo": "uniplus.configuracao.peso_area_enem.par_ja_existe",
       "requisitos": [],
       "oQueAconteceu": [
-        "O cadastro (`POST /api/configuracao/admin/pesos-area-enem`) trouxe uma resolução e um grupo de área do ENEM para os quais já existe uma linha de pesos. Cada resolução, como a Resolução nº 805/2024/Consepe, da Unifesspa, tem uma linha por grupo de área, e a combinação é única entre as linhas existentes. A resolução é comparada depois de aparada e normalizada, e as maiúsculas e minúsculas contam. Duas requisições simultâneas com a mesma combinação também terminam nesta recusa: a que confirma por último a recebe.",
+        "O cadastro (`POST /api/configuracao/admin/pesos-area-enem`) trouxe uma resolução e um grupo de área do ENEM para os quais já existe uma linha de pesos. Cada resolução, como a Resolução nº 966/2026/Consepe, da Unifesspa, tem uma linha por grupo de área, e a combinação é única entre as linhas existentes. A resolução é comparada depois de aparada e normalizada, e as maiúsculas e minúsculas contam. Duas requisições simultâneas com a mesma combinação também terminam nesta recusa: a que confirma por último a recebe.",
         "Esta conferência vem depois das recusas do corpo e pode aparecer junto delas quando a resolução e o grupo são válidos. Nada é gravado."
       ],
       "comoResolver": [
@@ -7222,7 +7222,7 @@
       "codigo": "uniplus.configuracao.peso_area_enem.peso_excede_maximo",
       "requisitos": [],
       "oQueAconteceu": [
-        "Um item da lista `areas` traz um peso maior que 99,99, o limite do que o cadastro consegue gravar, com duas casas decimais. Os pesos cadastrados são os do Anexo I da Resolução nº 805/2024/Consepe, da Unifesspa, e o cadastro só consegue gravar valores até esse limite. Sem a recusa, o valor estouraria a gravação.",
+        "Um item da lista `areas` traz um peso maior que 99,99, o limite do que o cadastro consegue gravar, com duas casas decimais. Os pesos cadastrados são os do Anexo I da Resolução nº 966/2026/Consepe, da Unifesspa, e o cadastro só consegue gravar valores até esse limite. Sem a recusa, o valor estouraria a gravação.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `areas[i].peso`, em que `i` é a posição do item recusado na lista, começando em zero. A mensagem cita o nome da área quando seu código é reconhecido. As demais recusas do corpo vêm na mesma resposta, e nada é gravado. Na atualização, se a linha não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404."
       ],
       "comoResolver": [
@@ -7237,7 +7237,7 @@
       "codigo": "uniplus.configuracao.peso_area_enem.peso_negativo",
       "requisitos": [],
       "oQueAconteceu": [
-        "Um item da lista `areas` traz um peso menor que zero. O peso de cada área, tal como no Anexo I da Resolução nº 805/2024/Consepe, da Unifesspa, entra na média ponderada que dá a nota da etapa do ENEM e só aceita zero ou valor positivo. O peso vai de zero a 99,99, e zero é aceito, desde que ao menos uma das cinco áreas tenha peso maior que zero.",
+        "Um item da lista `areas` traz um peso menor que zero. O peso de cada área, tal como no Anexo I da Resolução nº 966/2026/Consepe, da Unifesspa, entra na média ponderada que dá a nota da etapa do ENEM e só aceita zero ou valor positivo. O peso vai de zero a 99,99, e zero é aceito, desde que ao menos uma das cinco áreas tenha peso maior que zero.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `areas[i].peso`, em que `i` é a posição do item recusado na lista, começando em zero. A mensagem cita o nome da área quando seu código é reconhecido. As demais recusas do corpo vêm na mesma resposta, e nada é gravado. Na atualização, se a linha não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404."
       ],
       "comoResolver": [
@@ -7252,7 +7252,7 @@
       "codigo": "uniplus.configuracao.peso_area_enem.peso_obrigatorio",
       "requisitos": [],
       "oQueAconteceu": [
-        "Um item da lista `areas` não traz o `peso`, ou traz `null`. O peso de cada área, tal como no Anexo I da Resolução nº 805/2024/Consepe, da Unifesspa, entra na média ponderada que dá a nota da etapa do ENEM, e por isso toda área precisa declará-lo. O zero é um peso válido, desde que ao menos uma das cinco áreas tenha peso maior que zero, e não se confunde com a ausência do campo.",
+        "Um item da lista `areas` não traz o `peso`, ou traz `null`. O peso de cada área, tal como no Anexo I da Resolução nº 966/2026/Consepe, da Unifesspa, entra na média ponderada que dá a nota da etapa do ENEM, e por isso toda área precisa declará-lo. O zero é um peso válido, desde que ao menos uma das cinco áreas tenha peso maior que zero, e não se confunde com a ausência do campo.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `areas[i].peso`, em que `i` é a posição do item na lista, começando em zero. A mensagem cita o nome da área quando seu código é reconhecido. As demais recusas do corpo vêm na mesma resposta, e nada é gravado. Na atualização, se a linha não existir, o aviso de inexistência vem depois das recusas do pedido, sem campo; quando é a única causa, a resposta é 404."
       ],
       "comoResolver": [
@@ -7283,7 +7283,7 @@
       "codigo": "uniplus.configuracao.peso_area_enem.resolucao_caractere_invalido",
       "requisitos": [],
       "oQueAconteceu": [
-        "O campo `resolucao` do cadastro (`POST /api/configuracao/admin/pesos-area-enem`), que identifica a norma dos pesos, como a Resolução nº 805/2024/Consepe, da Unifesspa, contém um caractere de controle, de formatação, de quebra de linha ou que não é texto. A resolução volta em mensagens de recusa e em registros do sistema, e por isso não pode trazer caractere que reescreva a linha em que aparece, como a quebra de linha ou a inversão da direção de leitura. Texto colado de outro documento costuma trazer esses caracteres sem que se vejam.",
+        "O campo `resolucao` do cadastro (`POST /api/configuracao/admin/pesos-area-enem`), que identifica a norma dos pesos, como a Resolução nº 966/2026/Consepe, da Unifesspa, contém um caractere de controle, de formatação, de quebra de linha ou que não é texto. A resolução volta em mensagens de recusa e em registros do sistema, e por isso não pode trazer caractere que reescreva a linha em que aparece, como a quebra de linha ou a inversão da direção de leitura. Texto colado de outro documento costuma trazer esses caracteres sem que se vejam.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `resolucao`. As demais recusas do corpo vêm na mesma resposta, e nada é gravado."
       ],
       "comoResolver": [
@@ -7297,7 +7297,7 @@
       "codigo": "uniplus.configuracao.peso_area_enem.resolucao_obrigatoria",
       "requisitos": [],
       "oQueAconteceu": [
-        "Toda linha de pesos por área do ENEM pertence a uma resolução, a norma que fundamenta os pesos, hoje a Resolução nº 805/2024/Consepe, da Unifesspa. O campo `resolucao` do cadastro (`POST /api/configuracao/admin/pesos-area-enem`) veio ausente, vazio ou só com espaços. A resolução, junto com o grupo de área, identifica a linha, e é por ela que o processo seletivo escolhe e congela os pesos que usa.",
+        "Toda linha de pesos por área do ENEM pertence a uma resolução, a norma que fundamenta os pesos, hoje a Resolução nº 966/2026/Consepe, da Unifesspa. O campo `resolucao` do cadastro (`POST /api/configuracao/admin/pesos-area-enem`) veio ausente, vazio ou só com espaços. A resolução, junto com o grupo de área, identifica a linha, e é por ela que o processo seletivo escolhe e congela os pesos que usa.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `resolucao`. As demais recusas do corpo vêm na mesma resposta, e nada é gravado."
       ],
       "comoResolver": [
@@ -7311,7 +7311,7 @@
       "codigo": "uniplus.configuracao.peso_area_enem.resolucao_tamanho",
       "requisitos": [],
       "oQueAconteceu": [
-        "O campo `resolucao` do cadastro (`POST /api/configuracao/admin/pesos-area-enem`), que identifica a norma dos pesos, como a Resolução nº 805/2024/Consepe, da Unifesspa, tem mais de 40 caracteres. O limite vale para o texto depois de aparado e normalizado (forma NFC), que é a forma em que a resolução é gravada e congelada no processo seletivo; por isso um texto com acentos decompostos pode passar do limite mesmo parecendo curto.",
+        "O campo `resolucao` do cadastro (`POST /api/configuracao/admin/pesos-area-enem`), que identifica a norma dos pesos, como a Resolução nº 966/2026/Consepe, da Unifesspa, tem mais de 40 caracteres. O limite vale para o texto depois de aparado e normalizado (forma NFC), que é a forma em que a resolução é gravada e congelada no processo seletivo; por isso um texto com acentos decompostos pode passar do limite mesmo parecendo curto.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `resolucao`. As demais recusas do corpo vêm na mesma resposta, e nada é gravado."
       ],
       "comoResolver": [
@@ -21209,7 +21209,7 @@
       "oQueAconteceu": [
         "O código ou o rótulo do grupo de área do ENEM contém o caractere nulo (U+0000), um caractere de controle ou\nde formatação, ou outro caractere que não é texto. O texto congelado entra aparado e\nnormalizado, e esses caracteres são recusados porque não fazem parte de um código nem de um rótulo legíveis; deixá-los passar\nfaria a falha aparecer só depois, na gravação ou na publicação.",
         "Cada oferta da distribuição de vagas e cada grupo do quadro de pesos por área da classificação\nguardam uma cópia do grupo de área do ENEM do curso, com código e rótulo, congelada com o processo.\nO código é a identidade do grupo (é por ele que o processo casa a oferta com a linha de Pesos por\nÁrea), e o rótulo é o que o edital publicado mostra. Editar o curso depois não alcança o processo;\nquem quiser o grupo novo redefine a distribuição de vagas ou a classificação.",
-        "O grupo vem do cadastro de Configuração, que só aceita os quatro grupos do Anexo I da Resolução\nnº 805/2024/Consepe (Tecnológica, Humanística I, Humanística II e Saúde e Biológicas) e põe o código e o\nrótulo de cada um. Um curso que não declara grupo não gera esta recusa: a ausência é válida.",
+        "O grupo vem do cadastro de Configuração, que só aceita os quatro grupos do Anexo I da Resolução\nnº 966/2026/Consepe (Tecnológica, Humanística I, Humanística II e Saúde e Biológicas) e põe o código e o\nrótulo de cada um. Um curso que não declara grupo não gera esta recusa: a ausência é válida.",
         "Na distribuição de vagas a recusa vem no campo `distribuicaoVagas[<índice>].grupoAreaEnem.codigo` ou `distribuicaoVagas[<índice>].grupoAreaEnem.rotulo`, conforme o campo recusado, e\nacumula, na mesma resposta, com as demais violações da distribuição. Na classificação vem no campo\n`resolucaoPesoAreaEnem`, junto das demais violações do quadro de pesos.",
         "Este mesmo código também aparece quando o sistema relê a configuração congelada da versão publicada, em operações como a retificação, a consulta dos formulários e as operações da inscrição (a lista completa está no cabeçalho da página). Nesse caso, o dado congelado da versão tem um valor que o sistema não aceita ler. A resposta traz só a primeira causa encontrada, sem campo e sem a lista `errors[]`, e se refere à versão congelada, não ao pedido enviado. Não há o que corrigir na tela: acione a equipe técnica do Uni+, informando o processo e o horário do erro. Quando o valor está em branco ou longo demais, a recusa tem outro código ([`envelope_malformado`](/erros/uniplus.selecao.envelope_codec.envelope_malformado)).",
         "O código e o rótulo são conferidos juntos, e a recusa de um não esconde a do outro. Em cada campo, a conferência vem\ndepois da do campo em branco ([`codigo_obrigatorio`](/erros/uniplus.selecao.grupo_area_enem_snapshot.codigo_obrigatorio) e [`rotulo_obrigatorio`](/erros/uniplus.selecao.grupo_area_enem_snapshot.rotulo_obrigatorio)) e antes da do tamanho\n([`tamanho_invalido`](/erros/uniplus.selecao.grupo_area_enem_snapshot.tamanho_invalido))."
@@ -21241,7 +21241,7 @@
       "oQueAconteceu": [
         "O grupo de área do ENEM que o processo congelaria chegou sem código, ou com o código em branco.",
         "Cada oferta da distribuição de vagas e cada grupo do quadro de pesos por área da classificação\nguardam uma cópia do grupo de área do ENEM do curso, com código e rótulo, congelada com o processo.\nO código é a identidade do grupo (é por ele que o processo casa a oferta com a linha de Pesos por\nÁrea), e o rótulo é o que o edital publicado mostra. Editar o curso depois não alcança o processo;\nquem quiser o grupo novo redefine a distribuição de vagas ou a classificação.",
-        "O grupo vem do cadastro de Configuração, que só aceita os quatro grupos do Anexo I da Resolução\nnº 805/2024/Consepe (Tecnológica, Humanística I, Humanística II e Saúde e Biológicas) e põe o código e o\nrótulo de cada um. Um curso que não declara grupo não gera esta recusa: a ausência é válida.",
+        "O grupo vem do cadastro de Configuração, que só aceita os quatro grupos do Anexo I da Resolução\nnº 966/2026/Consepe (Tecnológica, Humanística I, Humanística II e Saúde e Biológicas) e põe o código e o\nrótulo de cada um. Um curso que não declara grupo não gera esta recusa: a ausência é válida.",
         "Na distribuição de vagas a recusa vem no campo `distribuicaoVagas[<índice>].grupoAreaEnem.codigo` ou `distribuicaoVagas[<índice>].grupoAreaEnem.rotulo`, conforme o campo recusado, e\nacumula, na mesma resposta, com as demais violações da distribuição. Na classificação vem no campo\n`resolucaoPesoAreaEnem`, junto das demais violações do quadro de pesos.",
         "O rótulo é conferido junto: o código em branco não esconde a recusa do rótulo ([`rotulo_obrigatorio`](/erros/uniplus.selecao.grupo_area_enem_snapshot.rotulo_obrigatorio), [`caractere_invalido`](/erros/uniplus.selecao.grupo_area_enem_snapshot.caractere_invalido) ou [`tamanho_invalido`](/erros/uniplus.selecao.grupo_area_enem_snapshot.tamanho_invalido)), e cada recusa vem no seu campo.\nNa releitura da configuração congelada, o código em branco já é recusado antes, como [`envelope_malformado`](/erros/uniplus.selecao.envelope_codec.envelope_malformado),\ne esta causa não aparece."
       ],
@@ -21260,7 +21260,7 @@
       "oQueAconteceu": [
         "O grupo de área do ENEM que o processo congelaria chegou sem rótulo, ou com o rótulo em branco. O\nrótulo é o que o edital publicado mostra para o grupo.",
         "Cada oferta da distribuição de vagas e cada grupo do quadro de pesos por área da classificação\nguardam uma cópia do grupo de área do ENEM do curso, com código e rótulo, congelada com o processo.\nO código é a identidade do grupo (é por ele que o processo casa a oferta com a linha de Pesos por\nÁrea), e o rótulo é o que o edital publicado mostra. Editar o curso depois não alcança o processo;\nquem quiser o grupo novo redefine a distribuição de vagas ou a classificação.",
-        "O grupo vem do cadastro de Configuração, que só aceita os quatro grupos do Anexo I da Resolução\nnº 805/2024/Consepe (Tecnológica, Humanística I, Humanística II e Saúde e Biológicas) e põe o código e o\nrótulo de cada um. Um curso que não declara grupo não gera esta recusa: a ausência é válida.",
+        "O grupo vem do cadastro de Configuração, que só aceita os quatro grupos do Anexo I da Resolução\nnº 966/2026/Consepe (Tecnológica, Humanística I, Humanística II e Saúde e Biológicas) e põe o código e o\nrótulo de cada um. Um curso que não declara grupo não gera esta recusa: a ausência é válida.",
         "Na distribuição de vagas a recusa vem no campo `distribuicaoVagas[<índice>].grupoAreaEnem.codigo` ou `distribuicaoVagas[<índice>].grupoAreaEnem.rotulo`, conforme o campo recusado, e\nacumula, na mesma resposta, com as demais violações da distribuição. Na classificação vem no campo\n`resolucaoPesoAreaEnem`, junto das demais violações do quadro de pesos.",
         "O código é conferido junto: o rótulo em branco não esconde a recusa do código ([`codigo_obrigatorio`](/erros/uniplus.selecao.grupo_area_enem_snapshot.codigo_obrigatorio), [`caractere_invalido`](/erros/uniplus.selecao.grupo_area_enem_snapshot.caractere_invalido) ou [`tamanho_invalido`](/erros/uniplus.selecao.grupo_area_enem_snapshot.tamanho_invalido)), e cada recusa vem no seu campo.\nNa releitura da configuração congelada, o rótulo em branco já é recusado antes, como [`envelope_malformado`](/erros/uniplus.selecao.envelope_codec.envelope_malformado),\ne esta causa não aparece."
       ],
@@ -21279,7 +21279,7 @@
       "oQueAconteceu": [
         "O código do grupo de área do ENEM passa de 30 caracteres, ou o rótulo passa de 60, contados depois\nde aparar o texto e normalizá-lo. São os mesmos limites do cadastro de cursos.",
         "Cada oferta da distribuição de vagas e cada grupo do quadro de pesos por área da classificação\nguardam uma cópia do grupo de área do ENEM do curso, com código e rótulo, congelada com o processo.\nO código é a identidade do grupo (é por ele que o processo casa a oferta com a linha de Pesos por\nÁrea), e o rótulo é o que o edital publicado mostra. Editar o curso depois não alcança o processo;\nquem quiser o grupo novo redefine a distribuição de vagas ou a classificação.",
-        "O grupo vem do cadastro de Configuração, que só aceita os quatro grupos do Anexo I da Resolução\nnº 805/2024/Consepe (Tecnológica, Humanística I, Humanística II e Saúde e Biológicas) e põe o código e o\nrótulo de cada um. Um curso que não declara grupo não gera esta recusa: a ausência é válida.",
+        "O grupo vem do cadastro de Configuração, que só aceita os quatro grupos do Anexo I da Resolução\nnº 966/2026/Consepe (Tecnológica, Humanística I, Humanística II e Saúde e Biológicas) e põe o código e o\nrótulo de cada um. Um curso que não declara grupo não gera esta recusa: a ausência é válida.",
         "Na distribuição de vagas a recusa vem no campo `distribuicaoVagas[<índice>].grupoAreaEnem.codigo` ou `distribuicaoVagas[<índice>].grupoAreaEnem.rotulo`, conforme o campo recusado, e\nacumula, na mesma resposta, com as demais violações da distribuição. Na classificação vem no campo\n`resolucaoPesoAreaEnem`, junto das demais violações do quadro de pesos.",
         "O código e o rótulo são conferidos juntos, e a recusa de um não esconde a do outro. Em cada campo, esta é a última conferência,\ndepois da do campo em branco e da do caractere nulo ([`caractere_invalido`](/erros/uniplus.selecao.grupo_area_enem_snapshot.caractere_invalido)). Na releitura da configuração congelada, o texto acima\ndo limite já é recusado antes, como [`envelope_malformado`](/erros/uniplus.selecao.envelope_codec.envelope_malformado), e esta causa não aparece."
       ],

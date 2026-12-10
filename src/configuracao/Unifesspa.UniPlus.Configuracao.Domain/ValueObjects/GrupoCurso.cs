@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// Grupo de área do ENEM (Anexo I da Resolução nº 805/2024/Consepe) — domínio
+/// Grupo de área do ENEM (Anexo I da Resolução nº 966/2026/Consepe) — domínio
 /// <b>fechado</b> de quatro grupos, cada um com <b>código</b> (sem abreviação e sem
 /// acento, identidade estável) e <b>rótulo</b> fixos. O usuário escolhe o grupo pelo
 /// código; o rótulo é sempre posto pelo sistema.

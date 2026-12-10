@@ -2,7 +2,7 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 
 /// <summary>
 /// Uma das áreas de conhecimento do ENEM definidas pelo cadastro de Pesos por Área
-/// (Anexo I da Resolução nº 805/2024/Consepe), com o rótulo oficial que o cadastro grava
+/// (Anexo I da Resolução nº 966/2026/Consepe), com o rótulo oficial que o cadastro grava
 /// ao lado do código. Não há vocabulário de áreas fora deste cadastro: a lista vive em
 /// <see cref="Entities.PesoAreaEnem.Areas"/>.
 /// </summary>

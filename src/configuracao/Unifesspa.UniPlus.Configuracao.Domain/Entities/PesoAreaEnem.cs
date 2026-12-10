@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Regras.Services;
 
 /// <summary>
 /// Pesos por Área do ENEM, por grupo de área — materializa o Anexo I da Resolução
-/// nº 805/2024/Consepe: para cada grupo de área (<see cref="GrupoCurso"/>), o peso de
+/// nº 966/2026/Consepe: para cada grupo de área (<see cref="GrupoCurso"/>), o peso de
 /// cada área de conhecimento e, opcionalmente, a nota mínima (corte) de cada área.
 /// </summary>
 /// <remarks>
@@ -41,7 +41,7 @@ public sealed class PesoAreaEnem : SoftDeletableEntity, IAuditableEntity
 
     /// <summary>
     /// As cinco áreas do cadastro, na ordem padrão de exibição e de leitura, com o
-    /// rótulo do Anexo I da Resolução nº 805/2024/Consepe, a resolução que fundamenta os
+    /// rótulo do Anexo I da Resolução nº 966/2026/Consepe, a resolução que fundamenta os
     /// pesos — por isso "Linguagens e suas Tecnologias", e não a grafia do INEP.
     /// </summary>
     public static IReadOnlyList<AreaEnemDescrita> Areas { get; } =

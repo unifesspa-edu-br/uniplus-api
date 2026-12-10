@@ -28,7 +28,7 @@ public sealed class VocabulariosDoCursoController : ControllerBase
     }
 
     /// <summary>
-    /// Lista os quatro grupos de área do ENEM (Anexo I da Resolução nº 805/2024/Consepe),
+    /// Lista os quatro grupos de área do ENEM (Anexo I da Resolução nº 966/2026/Consepe),
     /// com código e rótulo, na ordem de exibição — para os formulários de cursos e de
     /// Pesos por Área montarem o `select` sem cópia própria dos grupos.
     /// </summary>
