@@ -18,13 +18,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 /// O que o nascimento acrescenta ao contexto depois da conferência: o processo, cada motivo do documento já ligado ao processo e a
 /// remoção do rascunho. Nada é salvo aqui.
 /// </summary>
-public sealed class NascimentoDoProcessoPublicadoTests
+public sealed class RegistroDoProcessoDoRascunhoTests
 {
     private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
     private readonly IMotivoDeDecisaoDoProcessoRepository _motivos = Substitute.For<IMotivoDeDecisaoDoProcessoRepository>();
     private readonly IRascunhoDeProcessoSeletivoRepository _rascunhos = Substitute.For<IRascunhoDeProcessoSeletivoRepository>();
 
-    private NascimentoDoProcessoPublicado Servico => new(_processos, _motivos, _rascunhos);
+    private RegistroDoProcessoDoRascunho Servico => new(_processos, _motivos, _rascunhos);
 
     private static (ConfiguracaoDoRascunho Nascido, RascunhoDeProcessoSeletivo Rascunho) NascidoComUmMotivo()
     {

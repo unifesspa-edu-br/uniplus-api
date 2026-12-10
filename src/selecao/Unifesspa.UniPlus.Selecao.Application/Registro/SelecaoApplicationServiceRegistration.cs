@@ -233,7 +233,8 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDaProvaPresencialDoDocumento>();
         services.AddScoped<DiagnosticoDoRascunho>();
         services.AddScoped<ConfiguracaoDoRascunhoAPublicar>();
-        services.AddScoped<NascimentoDoProcessoPublicado>();
+        services.AddScoped<RegistroDoProcessoDoRascunho>();
+        services.AddScoped<CadastroDoProcessoDoRascunho>();
         AddExportacaoDoRascunho(services);
     }
 

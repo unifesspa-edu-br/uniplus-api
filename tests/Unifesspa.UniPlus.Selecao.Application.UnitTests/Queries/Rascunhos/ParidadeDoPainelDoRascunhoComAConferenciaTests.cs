@@ -62,10 +62,10 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
     public async Task RascunhoCompleto_TodoConformeESemCausa()
     {
         ProcessoSeletivo conforme = NovoProcessoConforme();
-        ProcessoSeletivo nascido = ProcessoSeletivo.NascerNaPrimeiraPublicacao(Guid.CreateVersion7(), conforme.UnidadeAdministradoraOrigemId, conforme.Declaracao());
+        ProcessoSeletivo nascido = ProcessoSeletivo.NascerDoDocumentoDoRascunho(Guid.CreateVersion7(), conforme.UnidadeAdministradoraOrigemId, conforme.Declaracao());
         PrimeiraPublicacaoDoRascunho origem = new(JulgamentoDoRascunhoDeTeste.Instante, OrigemNoDocumento.Identidade, MotivosDeDecisaoDoProcessoDeTeste.Escolha(conforme), conforme.Declaracao().Coleta.OpcoesDosDados);
 
-        ProcessoSeletivo nascidoParaAConferencia = ProcessoSeletivo.NascerNaPrimeiraPublicacao(Guid.CreateVersion7(), conforme.UnidadeAdministradoraOrigemId, conforme.Declaracao());
+        ProcessoSeletivo nascidoParaAConferencia = ProcessoSeletivo.NascerDoDocumentoDoRascunho(Guid.CreateVersion7(), conforme.UnidadeAdministradoraOrigemId, conforme.Declaracao());
         ResultadoDoJulgamento julgamento = await _julgador.JulgarAsync(nascido, origem, nascidoParaAConferencia, origem);
 
         Pendentes(julgamento.Painel).Should().BeEmpty();

@@ -102,7 +102,7 @@ public sealed class ProcessosQueCitamCadastroPorTipoReaderTests(ProcessoSeletivo
         Guid unidade = Guid.NewGuid();
         Guid id = await RascunhosSemeadosParaTeste.SemearRascunhoAsync(fixture, unidade);
         ProcessoSeletivo modelo = NovoProcesso($"ps-{Guid.NewGuid():N}", unidade);
-        ProcessoSeletivo processo = ProcessoSeletivo.NascerNaPrimeiraPublicacao(id, unidade, modelo.Declaracao());
+        ProcessoSeletivo processo = ProcessoSeletivo.NascerDoDocumentoDoRascunho(id, unidade, modelo.Declaracao());
         await PersistirAsync(processo);
         Conferir(await ConsultarAsync(CadastroCitadoPorProcesso.Unidade, unidade), 0, 1);
     }
