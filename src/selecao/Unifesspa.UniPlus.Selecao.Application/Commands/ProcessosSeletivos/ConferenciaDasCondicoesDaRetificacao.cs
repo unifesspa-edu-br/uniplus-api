@@ -12,8 +12,8 @@ using Services.DocumentoDaConfiguracao;
 using Services.Retificacao;
 
 /// <summary>
-/// O que a retificação confere sobre o que o processo já fez e o documento mudou: as diferenças que o corte não aceita
-/// (apontadas no documento enviado) e as recusas das regras de prazo e do ciclo recursal aberto (no caminho canônico da
+/// O que a retificação confere sobre o que o processo já fez e o documento mudou: as diferenças que a retificação ainda não aceita
+/// (apontadas no documento enviado) e as recusas das regras de prazo e do ciclo recursal aberto (no caminho padrão da
 /// configuração, que quem monta a resposta converte em ponteiro do documento enviado) e as do ciclo novo (sem campo ou no item
 /// do pedido, que não são caminho do documento e por isso não se convertem).
 /// </summary>
@@ -25,7 +25,13 @@ internal sealed record CondicoesConferidas(IReadOnlyList<FieldError> Alteracoes,
 
 public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecucao dados, ComparacaoComAVersaoBase comparacao)
 {
-    internal async Task<CondicoesConferidas> ConferirAsync(
+    internal Task<CondicoesConferidas> ConferirAsync(
+        ProcessoSeletivo processo, RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken cancellationToken)
+        => origem.Base.VersaoReidratada.IsSuccess
+            ? ConferirContraAVersaoVigenteAsync(processo, origem, instante, cancellationToken)
+            : Task.FromResult(new CondicoesConferidas(AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes), [], []));
+
+    private async Task<CondicoesConferidas> ConferirContraAVersaoVigenteAsync(
         ProcessoSeletivo processo, RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken cancellationToken)
     {
         ConfiguracaoPublicada daBase = origem.Base.VersaoReidratada.Value!.Configuracao;

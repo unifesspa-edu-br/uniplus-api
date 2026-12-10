@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O que os testes do cronograma de fases declaram: os tipos de fase do cadastro, as entradas de fase
@@ -17,6 +18,13 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 internal static class FasesDoCronogramaDeTeste
 {
     public const string AtoDaClassificacao = "RESULTADO_CLASSIFICACAO";
+
+    // A cópia sai sem bancas: criar a fase vincula cada banca a ela, e reaproveitar as da original mudaria a fase em edição.
+    public static FaseCronograma CopiaDaFase(FaseCronograma fase) => FaseCronograma.Criar(
+        ChaveLocal.Criar(fase.Chave.Valor).Value!,
+        OrigensDoTipoDeFaseDeTeste.Da(fase.TipoFaseOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao),
+        new DecisoesDeCronogramaDaFase(fase.Ordem, fase.Inicio, fase.Fim, fase.UnidadeResponsavel),
+        new PublicacoesDaFase(Produtos: [.. fase.Produtos], RegraRecurso: null), bancasRequeridas: []).Value!;
 
     public static TipoFaseView TipoFaseDoResultadoFinal() =>
         TipoFase("RESULTADO_FINAL", "Resultado Final");

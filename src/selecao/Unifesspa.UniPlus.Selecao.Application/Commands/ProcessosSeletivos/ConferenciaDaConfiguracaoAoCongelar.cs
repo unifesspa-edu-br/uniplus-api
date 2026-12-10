@@ -39,7 +39,7 @@ internal sealed record CatalogoERecopia(CatalogoVivo Catalogo, RecopiadoAoCongel
 /// Confere a configuração que a publicação e a retificação de ato único congelam, numa ordem só
 /// de recusa (ADR-0109 D5, ADR-0125): lê os cadastros, confere a aprovação da proteção, confere a configuração
 /// (<see cref="ConfiguracaoAptaACongelar"/>) e confere o que só a operação sabe. A recusa dos cadastros impede julgar a
-/// configuração, mas não os anexos enviados nem o período; a aprovação da proteção é regra sobre uma leitura que nunca falha, então
+/// configuração, mas não os anexos, o período e as condições disponíveis da retificação; a aprovação da proteção é regra sobre uma leitura que nunca falha, então
 /// roda junto das demais, e a resposta traz as causas de todas: a aprovação, a configuração e a operação, nessa ordem. Nada é canonicalizado nem gravado enquanto houver causa. O que difere entre as operações vem da
 /// <see cref="OrigemDoCongelamento"/>.
 /// </summary>
@@ -73,7 +73,7 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         Result<LeiturasDoCongelamento> lidos = await ConcluirLeituraAsync(processo, ato, origem, leitura.Value.Fuso, leitura.Value.Vivo, cancellationToken).ConfigureAwait(false);
         if (lidos.IsFailure)
         {
-            return await RecusarPelosCadastrosAsync(processo, edital, origem, lidos.Errors, cancellationToken).ConfigureAwait(false);
+            return await RecusarPelosCadastrosAsync(processo, edital, ato, origem, lidos.Errors, cancellationToken).ConfigureAwait(false);
         }
 
         return await ConferirComOsCadastrosAsync(processo, edital, ato, origem, lidos.Value!, cancellationToken).ConfigureAwait(false);
@@ -114,11 +114,12 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
     }
 
     private async Task<Result<ConfiguracaoConferida>> RecusarPelosCadastrosAsync(
-        ProcessoSeletivo processo, EditalDeclarado edital, OrigemDoCongelamento origem,
+        ProcessoSeletivo processo, EditalDeclarado edital, AtoEDocumentoConferidos ato, OrigemDoCongelamento origem,
         IReadOnlyList<FieldError> causas, CancellationToken cancellationToken)
     {
-        IReadOnlyList<FieldError> doPedido = await operacao.ConferirComCadastroRecusadoAsync(processo, edital, origem, cancellationToken).ConfigureAwait(false);
-        return Result<ConfiguracaoConferida>.ValidationFailure([.. NoDocumento(causas, origem.DeclaracaoConferida(processo), origem), .. doPedido]);
+        (IReadOnlyList<FieldError> DoPedido, CondicoesConferidas Condicoes) conferidas = await operacao.ConferirComCadastroRecusadoAsync(processo, edital, ato, origem, cancellationToken).ConfigureAwait(false);
+        return Result<ConfiguracaoConferida>.ValidationFailure(
+            NaOrdemDaResposta(causas, conferidas.DoPedido, [], conferidas.Condicoes, origem.DeclaracaoConferida(processo), origem));
     }
 
     // O catálogo com a cópia refeita dos dados do item e os tipos que a versão vigente já congelou são leituras independentes e acumulam as causas.
@@ -168,20 +169,26 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         LeiturasDoCongelamento lidos)
     {
         ConfiguracaoDeclarada declaracao = origem.DeclaracaoConferida(processo);
-        IReadOnlyList<FieldError> causas =
-        [
-            .. NoDocumento([.. lidos.CausasDaAprovacao, .. lidos.Recopiado.RecusasDosFormatos, .. daConfiguracao.Errors, .. daOperacao.CausasDosDocumentos], declaracao, origem),
-            .. daOperacao.CausasDoPedido,
-            .. NoDocumento([.. daOperacao.CausasDosDados, .. daOperacao.CausasDosPrazos], declaracao, origem),
-            .. daOperacao.CausasDosCiclosNovos,
-            .. daOperacao.CausasDoCorte,
-        ];
+        IReadOnlyList<FieldError> causas = NaOrdemDaResposta(
+            [.. lidos.CausasDaAprovacao, .. lidos.Recopiado.RecusasDosFormatos, .. daConfiguracao.Errors, .. daOperacao.CausasDosDocumentos],
+            daOperacao.CausasDoPedido, daOperacao.CausasDosDados, daOperacao.Condicoes, declaracao, origem);
 
         return causas.Count > 0
             ? Result<ConfiguracaoConferida>.ValidationFailure(causas)
             : Result<ConfiguracaoConferida>.Success(
                 new ConfiguracaoConferida(Entrada(processo, ato, origem, lidos, daOperacao), daConfiguracao.Value!, lidos.Cadastros));
     }
+
+    private static IReadOnlyList<FieldError> NaOrdemDaResposta(
+        IReadOnlyList<FieldError> antesDoPedido, IReadOnlyList<FieldError> doPedido, IReadOnlyList<FieldError> dosDados,
+        CondicoesConferidas condicoes, ConfiguracaoDeclarada declaracao, OrigemDoCongelamento origem) =>
+    [
+        .. NoDocumento(antesDoPedido, declaracao, origem),
+        .. doPedido,
+        .. NoDocumento([.. dosDados, .. condicoes.Prazos], declaracao, origem),
+        .. condicoes.CiclosNovos,
+        .. condicoes.Alteracoes,
+    ];
 
     private static EntradaCanonicalizacao Entrada(
         ProcessoSeletivo processo, AtoEDocumentoConferidos ato, OrigemDoCongelamento origem, LeiturasDoCongelamento lidos, OperacaoConferida daOperacao) =>

@@ -35,6 +35,14 @@ internal sealed class CenarioDoPrazoEmEncerramentoNaConferencia
 
     public ProcessoSeletivo Processo { get; }
 
+    public async Task<(Result Resposta, IEnumerable<object> Eventos)> RetificarComCadastroRecusadoAsync()
+    {
+        _servicos.ComUnidades(ResolvedorDeUnidadeDeTeste.Com());
+        _servicos.Certames.ObterParaMutacaoAsync(Processo.Id, Arg.Any<CancellationToken>()).Returns(CertameDivulgadoDeTeste.DaVersao(_base.VersaoVigente));
+        _servicos.Repositorio.ObterVersoesAsync(Processo.Id, Arg.Any<CancellationToken>()).Returns([_base.VersaoVigente]);
+        return await _servicos.RetificarAsync(Processo.Id);
+    }
+
     public static CenarioDoPrazoEmEncerramentoNaConferencia ComPrazoVencidoAEncerrar(int diasAMaisNoTermino)
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Prazo em encerramento", out _);
