@@ -47,7 +47,7 @@ public sealed class CadastroDoProcessoEquivalenciaEndpointTests(CascadingFixture
         cenario.CriarRascunhoCompletoAsync(Conta, documento =>
         {
             if (codigo is not null)
-                MotivoDoCadastroDeTeste.Incluir(documento, codigo);
+                MotivoDoCadastroDeTeste.IncluirParaPublicacao(documento, codigo);
         });
 
     private static void CopiarDocumento(JsonObject origem, JsonObject destino)

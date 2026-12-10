@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
@@ -11,11 +12,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public static class ConferenciaDoCadastroDoProcesso
 {
     /// <summary>Devolve as recusas de identificação, declarações e conjunto na ordem da conferência.</summary>
-    public static IReadOnlyList<FieldError> Conferir(ConfiguracaoDeclarada configuracao, IReadOnlyDictionary<string, DadoDoCatalogoParaOpcoes> dadosParaOpcoes)
+    public static IReadOnlyList<FieldError> Conferir(ConfiguracaoDeclarada configuracao, IReadOnlyDictionary<string, DadoDoCatalogoParaOpcoes> dadosParaOpcoes, MotivosEscolhidos motivos)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(dadosParaOpcoes);
-
+        ArgumentNullException.ThrowIfNull(motivos);
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
         EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem);
         return
@@ -25,6 +26,7 @@ public static class ConferenciaDoCadastroDoProcesso
             .. ConferenciaDasOpcoesAoCongelar.Declaracoes(configuracao, dadosParaOpcoes),
             .. CausasQueImpedemCongelar.ConjuntoDoCadastro(configuracao, cronograma, etapas, PrecedenciasDosCadastros.NaoLidas),
             .. ConferenciaDasOpcoesAoCongelar.Conjunto(configuracao, dadosParaOpcoes),
+            .. motivos.Desativados(LugaresDaDecisao.Da(configuracao)),
         ];
     }
 }

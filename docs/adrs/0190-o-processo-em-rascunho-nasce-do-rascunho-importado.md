@@ -13,13 +13,6 @@ O documento importado precisa dar origem a um processo editável antes da public
 
 ## Opções consideradas
 
-- A. Criar o processo com o identificador do rascunho e remover o rascunho na mesma transação.
-- B. Criar o processo com um identificador novo. Documentos e anexos continuariam ligados ao identificador antigo, com risco de ficarem sem dono.
-- C. Manter o rascunho marcado como já usado. Haveria duas fontes para o mesmo processo, e a consulta da unidade dona espera no máximo uma linha.
-- D. Recusar o cadastro só pelo que o diagnóstico do salvamento aponta ou fazer toda a conferência da publicação. A primeira alternativa deixaria passar partes perdidas; a segunda cobraria completude.
-
-## Opções consideradas
-
 Identidade e destino do rascunho:
 
 - A. Criar o processo com o identificador do rascunho e remover o rascunho na mesma transação.
@@ -36,11 +29,9 @@ Conferência no cadastro:
 
 **Escolhidas: A e D.** A preserva a identidade dos documentos e evita duas fontes para o mesmo processo; D não perde parte do documento em silêncio e não exige o processo completo para cadastrar.
 
-**Escolhida: A**, porque preserva a identidade dos documentos e evita manter duas fontes para o mesmo processo, sem exigir que ele esteja completo para publicação.
-
 O cadastro cria o processo em rascunho com o identificador do rascunho e remove o rascunho na mesma transação. Documentos, anexos e arquivos continuam ligados ao mesmo identificador. Não há evento de publicação.
 
-O cadastro usa a mesma leitura do documento da publicação. Recusa a identificação mínima ausente, as partes recusadas na leitura e as declarações e regras de conjunto da [ADR-0173](0173-regras-da-configuracao-sobre-declaracoes-parciais.md); não cobra completude para publicação, não lê precedência entre fases do cadastro e não confere no Geo os municípios de prova. A resolução da localidade na leitura permanece. Não há regra de validação nova.
+O cadastro usa a mesma leitura do documento da publicação. Recusa a identificação mínima ausente, as partes recusadas na leitura e as declarações e regras de conjunto da [ADR-0173](0173-regras-da-configuracao-sobre-declaracoes-parciais.md); não cobra completude para publicação, não lê precedência entre fases do cadastro e não confere no Geo os municípios de prova. A resolução da localidade na leitura permanece. O cadastro recusa motivo desativado no catálogo; como na gravação por parte, tipo de decisão não declarado pelo lugar e cobertura ficam para a publicação.
 
 Após o cadastro, operações sobre o rascunho respondem `ja_cadastrado`. A publicação posterior segue o fluxo do processo da [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md). O processo em rascunho fica sem exclusão até decisão própria. Esta decisão emenda o § 7 da [ADR-0172](0172-esquema-json-versionado-do-documento-de-configuracao.md).
 

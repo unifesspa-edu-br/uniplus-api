@@ -183,6 +183,34 @@ public sealed class CadastroDoProcessoDoRascunhoEndpointTests(CascadingFixture f
         string chave = rascunho.Documento["cronograma"]!["fases"]![0]!["chave"]!.GetValue<string>();
         Guid fase = processo.GetProperty("cronogramaFases").EnumerateArray().Single(item => item.GetProperty("chave").GetString() == chave).GetProperty("tipoFase").GetProperty("origemId").GetGuid();
         motivos.EnumerateArray().Should().ContainSingle(motivo => motivo.GetProperty("codigo").GetString() == codigo && motivo.GetProperty("lugar").GetProperty("tipoFaseOrigemId").GetGuid() == fase);
+        await PublicacaoRecusaTipoNaoDeclaradoAsync(rascunho);
+    }
+
+    private async Task PublicacaoRecusaTipoNaoDeclaradoAsync(RascunhoPronto rascunho)
+    {
+        using HttpResponseMessage resposta = await _cenario.Cliente.EnviarAsync(Conta, HttpMethod.Post,
+            $"/api/selecao/processos-seletivos/{rascunho.Id}/publicacao", CorpoDaPublicacao(rascunho.DocumentoDoEditalId), chave: Guid.CreateVersion7().ToString());
+        await ConferirRecusaAsync(resposta, "tipo_de_decisao_nao_declarado");
+    }
+
+    [Fact]
+    public async Task Cadastrar_MotivoDesativadoDepoisDoRascunho_RecusaSemCriarProcesso()
+    {
+        string codigo = await MotivoDoCadastroDeTeste.SemearAsync(fixture.Factory.Services);
+        RascunhoPronto rascunho = await _cenario.CriarRascunhoCompletoAsync(Conta, documento => MotivoDoCadastroDeTeste.Incluir(documento, codigo));
+        await MotivoDoCadastroDeTeste.DesativarAsync(fixture.Factory.Services, codigo);
+        using HttpResponseMessage resposta = await _cenario.Cliente.EnviarAsync(Conta, HttpMethod.Post,
+            $"{Rota}/{rascunho.Id}/cadastro", ifMatch: "\"1\"", chave: Guid.CreateVersion7().ToString());
+        await ConferirRecusaAsync(resposta, "motivo_desativado");
+        (await _cenario.ContarAsync(rascunho.Id)).Should().Be(new ContagemDaPublicacao(0, 0, 0, 0, 1));
+    }
+
+    private static async Task ConferirRecusaAsync(HttpResponseMessage resposta, string codigo)
+    {
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, await resposta.Content.ReadAsStringAsync());
+        JsonElement[] erros = [.. (await Corpo(resposta)).GetProperty("errors").EnumerateArray()];
+        erros.Should().Contain(erro => erro.GetProperty("code").GetString()!.EndsWith("." + codigo, StringComparison.Ordinal)
+            && erro.GetProperty("field").GetString() == "/motivosDeDecisao/0");
     }
 
     [Fact]
