@@ -13,9 +13,9 @@ using Queries.ProdutosPrevistos;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 
 /// <summary>
-/// O que a execução do processo já fez e que a retificação compara com o documento novo, lido uma só vez, depois do bloqueio
-/// do processo e no instante único da operação: as fases e etapas já iniciadas e os itens do edital já publicados. A fonte que
-/// não responde não vira "nada aconteceu": a falha propaga e nenhum dado se inventa.
+/// O que a execução do processo já fez e que a retificação compara com o documento novo, lido uma só vez no instante
+/// único da operação: as fases e etapas já iniciadas e os itens do edital já publicados. A fonte que não responde não
+/// vira "nada aconteceu": a falha propaga e nenhum dado se inventa.
 /// </summary>
 public sealed class LeituraDosDadosDaExecucao(IFasesIniciadasDoProcesso fasesIniciadas, IAtoDoProcessoRepository atos,
     ICertameDivulgadoRepository certames, PrazosAEncerrarDoProcesso prazos, IResolvedorFusoInstitucional fusos)

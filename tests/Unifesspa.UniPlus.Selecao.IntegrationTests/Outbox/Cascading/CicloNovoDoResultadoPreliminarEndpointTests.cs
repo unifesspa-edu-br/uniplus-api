@@ -114,7 +114,7 @@ public sealed class CicloNovoDoResultadoPreliminarEndpointTests
     public async Task SemPermissaoDePublicar_RecusaAntesDeLerOCorpoENadaMuda()
     {
         ProcessoComCicloNovoAberto cenario = await CriarAsync(nameof(SemPermissaoDePublicar_RecusaAntesDeLerOCorpoENadaMuda));
-        await ConcederSoAConsultaAsync(cenario.Processo.ProcessoId, Diogo);
+        await ConcederSoAConsultaAsync(_fixture.Factory.Services, cenario.Processo.ProcessoId, Diogo);
         ItemPrevistoLido itemAntes = await cenario.ItemAsync(cenario.PreliminarDaFase);
         IReadOnlyList<AtoLido> atosAntes = await cenario.AtosAsync();
 
@@ -153,9 +153,8 @@ public sealed class CicloNovoDoResultadoPreliminarEndpointTests
         _ => throw new InvalidOperationException($"Impedimento sem recusa conhecida: {impedimento}."),
     };
 
-    private async Task ConcederSoAConsultaAsync(Guid processoId, string contaId)
+    internal static async Task ConcederSoAConsultaAsync(IServiceProvider servicos, Guid processoId, string contaId)
     {
-        IServiceProvider servicos = _fixture.Factory.Services;
         await ConcessoesDeTeste.RemoverDaPessoaAsync(servicos, contaId);
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
         Guid unidade = await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().ProcessosSeletivos.AsNoTracking()

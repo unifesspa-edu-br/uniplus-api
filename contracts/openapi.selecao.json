@@ -11584,6 +11584,92 @@
         ]
       }
     },
+    "/api/selecao/processos-seletivos/{id}/andamento-fases": {
+      "get": {
+        "tags": [
+          "ProcessoSeletivo"
+        ],
+        "operationId": "ObterAndamentoDasFases",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.andamento-fases-do-processo.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndamentoFasesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos": {
       "get": {
         "tags": [
@@ -14060,6 +14146,68 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "AndamentoDaFase": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/AndamentoDaFaseCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "AndamentoDaFaseCodigo": {
+        "enum": [
+          "POR_COMECAR",
+          "EM_ANDAMENTO",
+          "CONCLUIDA"
+        ],
+        "type": "string",
+        "description": "- \u0060POR_COMECAR\u0060: Por come\u00E7ar\n- \u0060EM_ANDAMENTO\u0060: Em andamento\n- \u0060CONCLUIDA\u0060: Conclu\u00EDda"
+      },
+      "AndamentoDaFaseDto": {
+        "required": [
+          "chave",
+          "tipoFaseCodigo",
+          "andamento"
+        ],
+        "type": "object",
+        "properties": {
+          "chave": {
+            "type": "string"
+          },
+          "tipoFaseCodigo": {
+            "type": "string"
+          },
+          "andamento": {
+            "$ref": "#/components/schemas/AndamentoDaFase"
+          }
+        }
+      },
+      "AndamentoFasesDto": {
+        "required": [
+          "numeroDaVersao",
+          "fases"
+        ],
+        "type": "object",
+        "properties": {
+          "numeroDaVersao": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AndamentoDaFaseDto"
+            }
           }
         }
       },

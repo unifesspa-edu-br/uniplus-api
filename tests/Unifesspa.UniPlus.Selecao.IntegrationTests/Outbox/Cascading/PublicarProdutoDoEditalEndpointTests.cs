@@ -196,11 +196,17 @@ public sealed class PublicarProdutoDoEditalEndpointTests
         HttpClient client = api.CreateClient();
         (Guid processoId, _) = await PublicarAtoAvulsoEndpointTests.PublicarEditalAsync(api, client, ProdutosDaHomologacao());
 
+        ItensDoTeste itens = await ConsultarPreliminarEDefinitivoAsync(client, processoId);
+        return (api, client, processoId, itens);
+    }
+
+    internal static async Task<ItensDoTeste> ConsultarPreliminarEDefinitivoAsync(HttpClient client, Guid processoId)
+    {
         JsonElement itens = await ConsultarItensAsync(client, processoId);
-        JsonElement[] produtos = [.. itens.GetProperty("fases").EnumerateArray().SelectMany(static f => f.GetProperty("produtos").EnumerateArray())];
-        return (api, client, processoId, new ItensDoTeste(
-            produtos.Single(static p => p.GetProperty("papel").GetProperty("codigo").GetString() == "PRELIMINAR").GetProperty("id").GetGuid(),
-            produtos.Single(static p => p.GetProperty("papel").GetProperty("codigo").GetString() == "DEFINITIVO").GetProperty("id").GetGuid()));
+        JsonElement[] produtos = [.. itens.GetProperty("fases").EnumerateArray().SelectMany(static fase => fase.GetProperty("produtos").EnumerateArray())];
+        return new ItensDoTeste(
+            produtos.Single(static produto => produto.GetProperty("papel").GetProperty("codigo").GetString() == "PRELIMINAR").GetProperty("id").GetGuid(),
+            produtos.Single(static produto => produto.GetProperty("papel").GetProperty("codigo").GetString() == "DEFINITIVO").GetProperty("id").GetGuid());
     }
 
     /// <summary>O que a fase do formulário declara publicar: o preliminar e o definitivo da homologação, cada um com o seu <c>Id</c>.</summary>
@@ -260,15 +266,17 @@ public sealed class PublicarProdutoDoEditalEndpointTests
             .CountAsync(a => a.ProcessoSeletivoId == processoId && a.ItemDoEdital == item && a.AtoCorrigidoId == null);
     }
 
-    private sealed record ItensDoTeste(Guid Preliminar, Guid Definitivo);
+    internal sealed record ItensDoTeste(Guid Preliminar, Guid Definitivo);
 
     /// <summary>O que varia na publicação do item: a chave de idempotência, a confirmação da política e a correção de um ato anterior.</summary>
     internal sealed record OpcoesDaPublicacao(string? Chave = null, bool Confirma = true, Guid? AtoCorrigidoId = null, string? Motivo = null)
     {
+        internal string? DataDoAto { get; init; }
+
         internal JsonContent Corpo(Guid documentoPrincipal) => JsonContent.Create(new
         {
             numero = "7/2026",
-            dataDoAto = PublicarAtoAvulsoEndpointTests.HojeEmTexto(),
+            dataDoAto = DataDoAto ?? PublicarAtoAvulsoEndpointTests.HojeEmTexto(),
             assinante = "Diretor do CEPS",
             documentoPrincipalId = documentoPrincipal,
             politicaDeDivulgacaoConfirmada = Confirma,

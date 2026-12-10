@@ -96,4 +96,21 @@ public sealed class ProcessoSeletivoVersaoController : ControllerBase
         return Ok(resultado.Value.Documento);
     }
 
+    /// <summary>Consulta o andamento das fases da versão publicada vigente.</summary>
+    [HttpGet("{id:guid}/andamento-fases")]
+    [EndpointName("ObterAndamentoDasFases")]
+    [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
+    [VendorMediaType(Resource = "andamento-fases-do-processo", Versions = [1])]
+    [ProducesResponseType(typeof(AndamentoFasesDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> ObterAndamentoDasFases(Guid id, CancellationToken cancellationToken)
+    {
+        Result<AndamentoFasesDto> resultado = await _queryBus.Send(new ObterAndamentoDasFasesQuery(id), cancellationToken).ConfigureAwait(false);
+        return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
+    }
+
 }

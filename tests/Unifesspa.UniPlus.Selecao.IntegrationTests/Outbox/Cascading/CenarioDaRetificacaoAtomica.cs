@@ -93,11 +93,15 @@ internal sealed class CenarioDaRetificacaoAtomica : IAsyncDisposable
         CascadingFixture fixture, string nome, DateTimeOffset instanteDoRelogio, DateTimeOffset fimDasInscricoes) =>
         PublicadoAsync(fixture, nome, fimDasInscricoes, instanteDoRelogio);
 
-    private static async Task<CenarioDaRetificacaoAtomica> PublicadoAsync(CascadingFixture fixture, string nome, DateTimeOffset? fimDasInscricoes, DateTimeOffset? instanteDoRelogio)
+    internal static Task<CenarioDaRetificacaoAtomica> PublicadoComOpcoesAsync(
+        CascadingFixture fixture, OpcoesDoProcessoSeletivoPublicavel opcoes, DateTimeOffset instante) =>
+        PublicadoAsync(fixture, opcoes.Nome, opcoes.FimDasInscricoes, instante, opcoes);
+
+    private static async Task<CenarioDaRetificacaoAtomica> PublicadoAsync(CascadingFixture fixture, string nome, DateTimeOffset? fimDasInscricoes, DateTimeOffset? instanteDoRelogio, OpcoesDoProcessoSeletivoPublicavel? opcoes = null)
     {
         ArgumentNullException.ThrowIfNull(fixture);
         await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
-        (Guid processoId, Guid documentoId) = await SemearProcessoAsync(fixture.Factory, nome, fimDasInscricoes);
+        (Guid processoId, Guid documentoId) = await SemearProcessoAsync(fixture.Factory, nome, fimDasInscricoes, opcoes);
         CenarioDaRetificacaoAtomica cenario = new(fixture.Factory, processoId, documentoId, instanteDoRelogio);
         await cenario.PublicarAAberturaAsync();
 
@@ -170,9 +174,9 @@ internal sealed class CenarioDaRetificacaoAtomica : IAsyncDisposable
     }
 
     private static async Task<(Guid ProcessoId, Guid DocumentoId)> SemearProcessoAsync(
-        CascadingApiFactory api, string nome, DateTimeOffset? fimDasInscricoes)
+        CascadingApiFactory api, string nome, DateTimeOffset? fimDasInscricoes, OpcoesDoProcessoSeletivoPublicavel? opcoes)
     {
-        if (fimDasInscricoes is null)
+        if (fimDasInscricoes is null && opcoes is null)
         {
             return await PublicacaoPeloEndpointDeTeste.SemearProcessoAsync(api, nome);
         }
@@ -180,7 +184,7 @@ internal sealed class CenarioDaRetificacaoAtomica : IAsyncDisposable
         await using AsyncServiceScope escopo = api.Services.CreateAsyncScope();
         (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(
             escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(),
-            new OpcoesDoProcessoSeletivoPublicavel { Nome = $"{nome} {Guid.CreateVersion7()}", FimDasInscricoes = fimDasInscricoes });
+            opcoes ?? new OpcoesDoProcessoSeletivoPublicavel { Nome = $"{nome} {Guid.CreateVersion7()}", FimDasInscricoes = fimDasInscricoes });
 
         return (processo.Id, documento.Id);
     }

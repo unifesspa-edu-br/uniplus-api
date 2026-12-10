@@ -73,6 +73,19 @@ internal static class RetificacaoDeProcessoPublicadoDeTeste
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         JsonNode fase = configuracao["cronograma"]!["fases"]![0]!;
+        return MudarOFimDaFase(fase, dias);
+    }
+
+    /// <summary>Muda o fim da fase identificada pela chave e devolve o fim que ela tinha.</summary>
+    internal static DateTimeOffset MudarOFimDaFase(JsonObject configuracao, string chave, int dias)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        JsonNode fase = configuracao["cronograma"]!["fases"]!.AsArray().Single(item => item!["chave"]!.GetValue<string>() == chave)!;
+        return MudarOFimDaFase(fase, dias);
+    }
+
+    private static DateTimeOffset MudarOFimDaFase(JsonNode fase, int dias)
+    {
         DateTimeOffset antes = fase["fim"]!.GetValue<DateTimeOffset>();
         fase["fim"] = antes.AddDays(dias).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'", CultureInfo.InvariantCulture);
 
