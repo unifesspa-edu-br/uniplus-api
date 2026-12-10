@@ -91,4 +91,7 @@ public interface IPedidoDeConcessaoRepository : IRepository<PedidoDeConcessao>
         int limit,
         PaginationDirection direction,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Conta os pedidos que atendem à fila e à situação do filtro, sem registrar leitura dos itens.</summary>
+    Task<long> ContarAsync(FiltroDePedidos filtro, CancellationToken cancellationToken = default);
 }

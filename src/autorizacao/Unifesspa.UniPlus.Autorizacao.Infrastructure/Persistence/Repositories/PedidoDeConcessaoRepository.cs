@@ -138,6 +138,15 @@ public sealed class PedidoDeConcessaoRepository : IPedidoDeConcessaoRepository
         return (await ComPerfilAsync(page.Items, cancellationToken).ConfigureAwait(false), page.Previous, page.Next);
     }
 
+    public async Task<long> ContarAsync(FiltroDePedidos filtro, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filtro);
+
+        return await FiltrarPorSituacao(FiltrarPorFila(_context.Pedidos.AsNoTracking(), filtro), filtro.Situacao)
+            .LongCountAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     private static IQueryable<PedidoDeConcessao> FiltrarPorFila(IQueryable<PedidoDeConcessao> consulta, FiltroDePedidos filtro)
     {
         return filtro.Fila switch
