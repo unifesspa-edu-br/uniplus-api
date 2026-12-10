@@ -20,7 +20,7 @@ internal sealed record OperacaoConferida(
     /// <summary>As diferenças do documento que o corte da retificação recusa, já com o ponteiro do documento enviado.</summary>
     public IReadOnlyList<FieldError> CausasDoCorte => Condicoes.Alteracoes;
 
-    /// <summary>As recusas das regras de prazo, no caminho canônico da configuração.</summary>
+    /// <summary>As recusas das regras de prazo, no caminho padrão da configuração.</summary>
     public IReadOnlyList<FieldError> CausasDosPrazos => Condicoes.Prazos;
 
     /// <summary>As recusas do ciclo novo: sem campo, ou no item do pedido (<c>ciclosNovos[i]</c>), nunca no documento.</summary>
@@ -32,11 +32,22 @@ internal sealed record OperacaoConferida(
 /// na retificação, as condições dela.
 /// Cada conferência roda sempre e acumula a sua causa; só deixa de rodar a que lê o dado que
 /// outra recusou (<see cref="ConferenciaDosDocumentosDaOperacao"/> e <see cref="ConferenciaDosDadosDaVersao"/>).
+/// Se os cadastros forem recusados, ainda confere os anexos enviados e o período de inscrição.
 /// </summary>
 public sealed class ConferenciaDaOperacaoAoCongelar(
     ConferenciaDosDocumentosDaOperacao documentos,
     ConferenciaDasCondicoesDaRetificacao condicoes)
 {
+    internal async Task<IReadOnlyList<FieldError>> ConferirComCadastroRecusadoAsync(
+        ProcessoSeletivo processo, EditalDeclarado edital, OrigemDoCongelamento origem, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<FieldError> dosAnexos = edital.Anexos is null
+            ? []
+            : (await documentos.ConferirOsAnexosAsync(processo, edital, origem, cancellationToken).ConfigureAwait(false)).Recusas;
+        PeriodoDeInscricaoConferido periodo = ResolucaoDoPeriodoDeInscricao.Resolver(processo, edital.PeriodoInscricaoInicio, edital.PeriodoInscricaoFim);
+        return [.. dosAnexos, .. periodo.Recusas];
+    }
+
     internal async Task<OperacaoConferida> ConferirAsync(
         ProcessoSeletivo processo,
         EditalDeclarado edital,

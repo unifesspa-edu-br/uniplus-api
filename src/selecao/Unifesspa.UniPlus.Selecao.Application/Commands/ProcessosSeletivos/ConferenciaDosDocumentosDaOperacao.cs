@@ -39,9 +39,7 @@ public sealed class ConferenciaDosDocumentosDaOperacao(
         CancellationToken cancellationToken)
     {
         IReadOnlyDictionary<string, TipoDeAtoCongelado> tipos = CongelamentoDosTiposDeAto.Resolver(origem.DeclaracaoConferida(processo), lidos.Cadastros.TiposDeAtoUnicos);
-        AnexosConferidos anexosConferidos = await anexos
-            .ConferirAsync(processo.Id, edital.Anexos, origem.AnexosVigentes(herdaOsDaVersao: edital.Anexos is null), cancellationToken)
-            .ConfigureAwait(false);
+        AnexosConferidos anexosConferidos = await ConferirOsAnexosAsync(processo, edital, origem, cancellationToken).ConfigureAwait(false);
         EditalResolvido resolvido = ResolverOEdital(processo, edital, ato.Documento, anexosConferidos);
         Result<ResultadoConformidade>? conformidade = resolvido.Periodo is { } periodo && processo.Identidade.TipoProcesso is { } tipo
             ? await AvaliarAsync(processo, tipo.Codigo, periodo, lidos, cancellationToken).ConfigureAwait(false)
@@ -50,6 +48,10 @@ public sealed class ConferenciaDosDocumentosDaOperacao(
         return new DocumentosConferidos(
             resolvido.Dados, conformidade?.Value, tipos, [.. conformidade?.Errors ?? []], resolvido.Recusas);
     }
+
+    internal Task<AnexosConferidos> ConferirOsAnexosAsync(
+        ProcessoSeletivo processo, EditalDeclarado edital, OrigemDoCongelamento origem, CancellationToken cancellationToken) =>
+        anexos.ConferirAsync(processo.Id, edital.Anexos, origem.AnexosVigentes(herdaOsDaVersao: edital.Anexos is null), cancellationToken);
 
     // As recusas dos anexos e do período são independentes e somam. O edital só se monta sem nenhuma recusa e com período
     // resolvido; com a fase que define o período sem início ou sem fim, não há o que montar, e a recusa vem da conferência da configuração.
