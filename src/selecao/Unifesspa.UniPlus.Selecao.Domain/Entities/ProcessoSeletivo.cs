@@ -247,11 +247,10 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     }
 
     /// <summary>
-    /// O processo que nasce na primeira publicação, com o id do rascunho e a configuração que a leitura do documento entregou. Ele existe só
-    /// em memória, na situação de rascunho, até a conferência e a transição: as regras da configuração já rodaram na leitura e na
-    /// conferência, e por isso a adoção não passa por <c>Editar</c> nem devolve resultado.
+    /// O processo nasce em rascunho com o id e a configuração lida do documento. A adoção das declarações não passa por
+    /// <c>Editar</c>; a conferência cabe à operação que recebe o processo.
     /// </summary>
-    public static ProcessoSeletivo NascerNaPrimeiraPublicacao(Guid id, Guid unidadeAdministradoraOrigemId, ConfiguracaoDeclarada configuracao)
+    public static ProcessoSeletivo NascerDoDocumentoDoRascunho(Guid id, Guid unidadeAdministradoraOrigemId, ConfiguracaoDeclarada configuracao)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
 

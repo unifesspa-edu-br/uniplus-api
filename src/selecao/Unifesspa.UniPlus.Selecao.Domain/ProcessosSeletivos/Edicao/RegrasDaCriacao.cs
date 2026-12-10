@@ -1,11 +1,22 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Prazos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Os campos sem os quais um processo não nasce.</summary>
 internal static class RegrasDaCriacao
 {
+    internal static IReadOnlyList<FieldError> Recusas(ConfiguracaoDeclarada configuracao) =>
+    [
+        .. CompletudeDaIdentificacao.Recusas(configuracao),
+        .. CausasDaRecusa.Da(ContagemDePrazos.PendenciaDoIdentificadorLegivel(configuracao), IdentidadeDoProcessoDeclarada.CampoDoIdentificadorLegivel),
+        .. CausasDaRecusa.Da(ContagemDePrazos.PendenciaDaLocalidade(configuracao), IdentidadeDoProcessoDeclarada.CampoDaLocalidade),
+    ];
+
     internal static void Conferir(
         string nome,
         TipoProcessoSnapshot tipoProcesso,

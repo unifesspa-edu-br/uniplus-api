@@ -112,6 +112,8 @@ public sealed record CronogramaDoProcesso
 
     public IReadOnlyList<FieldError> ConferirEstrutura() => EstruturaDoCronograma.Recusas(this);
 
+    internal IReadOnlyList<FieldError> ConferirEstruturaDasFasesDeclaradas() => EstruturaDoCronograma.RecusasDasFasesDeclaradas(this);
+
     /// <summary>
     /// O item de que as fases, em conjunto, não repetem ordem nem tipo de fase: a mesma recusa da estrutura que a conferência
     /// da configuração chama, fora a ausência de fases, que já tem item próprio.

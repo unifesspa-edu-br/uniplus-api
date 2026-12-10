@@ -18,6 +18,11 @@ internal static class EstruturaDoCronograma
     internal static IReadOnlyList<FieldError> Recusas(CronogramaDoProcesso cronograma) =>
     [
         .. FasesAusentes(cronograma),
+        .. RecusasDasFasesDeclaradas(cronograma),
+    ];
+
+    internal static IReadOnlyList<FieldError> RecusasDasFasesDeclaradas(CronogramaDoProcesso cronograma) =>
+    [
         .. OrdensRepetidas(cronograma.Fases),
         .. TiposFaseRepetidas(cronograma.Fases),
         .. PrimeiraFaseNoMesmoMomentoDaAnterior(cronograma),
@@ -62,7 +67,7 @@ internal static class EstruturaDoCronograma
                 "A primeira fase do cronograma está marcada para acontecer no mesmo momento da anterior, mas não há fase antes dela. Retire a marca dessa fase ou coloque antes dela a fase com que ela deve acontecer."));
 
     // A leitura que recusou fase do documento deixa a lista sem as fases que o autor escreveu: a ausência não se afirma.
-    private static IEnumerable<FieldError> FasesAusentes(CronogramaDoProcesso cronograma) =>
+    internal static IEnumerable<FieldError> FasesAusentes(CronogramaDoProcesso cronograma) =>
         cronograma.Fases.Count == 0 && !cronograma.TemParteRecusadaNaListaDeFases
             ? [new FieldError(CronogramaDoProcesso.ListaDasFases, new DomainError(CronogramaVazio, "O processo deve ter ao menos uma fase no cronograma."))]
             : [];

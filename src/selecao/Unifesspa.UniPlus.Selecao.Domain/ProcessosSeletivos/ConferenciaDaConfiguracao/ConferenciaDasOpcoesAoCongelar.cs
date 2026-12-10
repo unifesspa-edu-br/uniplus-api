@@ -13,6 +13,9 @@ public static class ConferenciaDasOpcoesAoCongelar
 {
     internal static IEnumerable<FieldError> Declaracoes(ContextoDaConferencia contexto) => Declaracoes(new ContextoDasOpcoes(contexto.Configuracao, contexto.Cadastros.DadosParaOpcoes));
 
+    internal static IEnumerable<FieldError> Declaracoes(ConfiguracaoDeclarada configuracao, IReadOnlyDictionary<string, DadoDoCatalogoParaOpcoes> dados) =>
+        Declaracoes(new ContextoDasOpcoes(configuracao, dados));
+
     private static IEnumerable<FieldError> Declaracoes(ContextoDasOpcoes contexto) =>
         PorDado(contexto, static (c, dado, catalogo) => DeclaracoesDoDado(c, dado, catalogo));
 
@@ -30,6 +33,9 @@ public static class ConferenciaDasOpcoesAoCongelar
     }
 
     internal static IEnumerable<FieldError> Conjunto(ContextoDaConferencia contexto) => Conjunto(new ContextoDasOpcoes(contexto.Configuracao, contexto.Cadastros.DadosParaOpcoes));
+
+    internal static IEnumerable<FieldError> Conjunto(ConfiguracaoDeclarada configuracao, IReadOnlyDictionary<string, DadoDoCatalogoParaOpcoes> dados) =>
+        Conjunto(new ContextoDasOpcoes(configuracao, dados));
 
     private static IEnumerable<FieldError> Conjunto(ContextoDasOpcoes contexto) =>
     [
