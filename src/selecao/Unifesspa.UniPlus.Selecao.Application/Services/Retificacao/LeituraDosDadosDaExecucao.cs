@@ -34,7 +34,7 @@ public sealed class LeituraDosDadosDaExecucao(IFasesIniciadasDoProcesso fasesIni
             FusoInstitucional = FusoInstitucional(),
             PrazosVencidosAEncerrar = pendentes,
             FasesIniciadas = iniciadas,
-            ItensPublicados = ItensPublicados(atosDoProcesso, configuracaoDaBase),
+            ItensPublicados = CadeiasDosProdutosPrevistos.De(atosDoProcesso).ItensPublicados(configuracaoDaBase),
         };
     }
 
@@ -55,16 +55,4 @@ public sealed class LeituraDosDadosDaExecucao(IFasesIniciadasDoProcesso fasesIni
         return pendentes.ToDictionary(static prazo => prazo.CodigoDoFormulario, static prazo => prazo.Fim);
     }
 
-    // A publicação do item vem do registro local dos atos, que enxerga também o ato ainda pendente de confirmação, e chega
-    // ao domínio como o conjunto das identidades cuja primeira publicação existe.
-    private static HashSet<IdentidadeDoItemDoEdital> ItensPublicados(IReadOnlyList<AtoDoProcesso> atosDoProcesso, ConfiguracaoPublicada daBase)
-    {
-        CadeiasDosProdutosPrevistos cadeias = CadeiasDosProdutosPrevistos.De(atosDoProcesso);
-
-        return
-        [
-            .. IdentidadeDoItemDoEdital.Dos(daBase.Cronograma.CronogramaFases, daBase.Avaliacao.Etapas).Values
-                .Where(item => cadeias.PrimeiraPublicacaoDe(item) is not null),
-        ];
-    }
 }

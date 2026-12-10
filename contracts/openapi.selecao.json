@@ -15963,6 +15963,35 @@
           }
         }
       },
+      "CicloNovoNaRetificacaoDto": {
+        "required": [
+          "faseChave",
+          "etapaChave",
+          "atoCodigo",
+          "papel"
+        ],
+        "type": "object",
+        "properties": {
+          "faseChave": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "etapaChave": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "atoCodigo": {
+            "type": "string"
+          },
+          "papel": {
+            "$ref": "#/components/schemas/PapelDaPublicacaoPrevistaCodigo"
+          }
+        }
+      },
       "CodigoIndicadorDoProcessoCodigo": {
         "enum": [
           "INSCRICOES",
@@ -29595,7 +29624,8 @@
           "publicacoesAnteriores",
           "correcoes",
           "podePublicar",
-          "impedimento"
+          "impedimento",
+          "cicloNovoNaRetificacao"
         ],
         "type": "object",
         "properties": {
@@ -29661,6 +29691,17 @@
               },
               {
                 "$ref": "#/components/schemas/ImpedimentoDoProdutoDto"
+              }
+            ]
+          },
+          "cicloNovoNaRetificacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Resultado preliminar que aceita novo ciclo de recurso. Para declarar o novo ciclo deste resultado, inclua este objeto como est\u00E1 em ciclosNovos ao retificar. Nulo quando o item n\u00E3o aceita novo ciclo.",
+                "$ref": "#/components/schemas/CicloNovoNaRetificacaoDto"
               }
             ]
           }

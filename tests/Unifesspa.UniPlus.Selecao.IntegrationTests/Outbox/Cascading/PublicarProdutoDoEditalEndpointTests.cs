@@ -247,7 +247,7 @@ public sealed class PublicarProdutoDoEditalEndpointTests
         return (await resposta.Content.ReadFromJsonAsync<JsonElement>()).Clone();
     }
 
-    private static async Task<JsonElement> ItemAsync(HttpClient client, Guid processoId, Guid produtoId) =>
+    internal static async Task<JsonElement> ItemAsync(HttpClient client, Guid processoId, Guid produtoId) =>
         (await ConsultarItensAsync(client, processoId)).GetProperty("fases").EnumerateArray()
             .SelectMany(static f => f.GetProperty("produtos").EnumerateArray())
             .Single(p => p.GetProperty("id").GetGuid() == produtoId);

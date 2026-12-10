@@ -1,12 +1,14 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -35,7 +37,9 @@ internal static class ProjecaoDosProdutosPrevistos
     /// <param name="AtoCodigo">O tipo de ato do item.</param>
     /// <param name="Papel">O papel do item no ciclo recursal.</param>
     /// <param name="Item">A identidade do item entre versões, a que o ato publicado guarda.</param>
-    internal sealed record Declarado(Guid Id, string AtoCodigo, PapelDaPublicacaoPrevista? Papel, IdentidadeDoItemDoEdital Item);
+    /// <param name="FaseChave">A chave local da fase, quando o item pertence a uma fase.</param>
+    /// <param name="EtapaChave">A chave local da etapa, quando o item pertence a uma etapa.</param>
+    internal sealed record Declarado(Guid Id, string AtoCodigo, PapelDaPublicacaoPrevista? Papel, IdentidadeDoItemDoEdital Item, string? FaseChave, string? EtapaChave);
 
     /// <summary>Os códigos dos tipos de ato que o cronograma declara publicar.</summary>
     public static IReadOnlyList<string> TiposDeAtoDeclarados(ConfiguracaoPublicada configuracaoPublicada)
@@ -69,10 +73,10 @@ internal static class ProjecaoDosProdutosPrevistos
     }
 
     private static Declarado DeclaradoDaFase(FaseCronograma fase, ProdutoDaFase produto) =>
-        new(produto.Id, produto.AtoCodigo, produto.Papel, IdentidadeDoItemDoEdital.DaFase(fase, produto));
+        new(produto.Id, produto.AtoCodigo, produto.Papel, IdentidadeDoItemDoEdital.DaFase(fase, produto), fase.Chave.Valor, null);
 
     private static Declarado DeclaradoDaEtapa(EtapaProcesso etapa, ProdutoDaEtapa produto) =>
-        new(produto.Id, produto.AtoCodigo, produto.Papel, IdentidadeDoItemDoEdital.DaEtapa(etapa, produto));
+        new(produto.Id, produto.AtoCodigo, produto.Papel, IdentidadeDoItemDoEdital.DaEtapa(etapa, produto), null, etapa.Chave.Valor);
 
     public static ProdutosPrevistosDoProcessoDto Projetar(
         ConfiguracaoVigente vigente,
@@ -85,29 +89,31 @@ internal static class ProjecaoDosProdutosPrevistos
         ArgumentNullException.ThrowIfNull(tiposVigentes);
         ArgumentNullException.ThrowIfNull(projetarAto);
 
+        IReadOnlySet<IdentidadeDoItemDoEdital> preliminaresComCicloAberto = ConferenciaDoCicloNovoDaRetificacao.PreliminaresComCicloAberto(
+            vigente.Configuracao.Cronograma.CronogramaFases, vigente.Configuracao.Avaliacao.Etapas, ciclos.Cadeias.ItensPublicados(vigente.Configuracao));
         return new ProdutosPrevistosDoProcessoDto(
             vigente.NumeroDaVersao,
             PoliticaDeDivulgacaoDaVersao(vigente.Configuracao),
-            [.. vigente.Configuracao.Cronograma.CronogramaFases.OrderBy(static f => f.Ordem).Select(f => Fase(f, vigente, ciclos, tiposVigentes, projetarAto))],
-            EtapasDaFase(null, vigente, ciclos, tiposVigentes, projetarAto));
+            [.. vigente.Configuracao.Cronograma.CronogramaFases.OrderBy(static f => f.Ordem).Select(f => Fase(f, vigente, ciclos, tiposVigentes, projetarAto, preliminaresComCicloAberto))],
+            EtapasDaFase(null, vigente, ciclos, tiposVigentes, projetarAto, preliminaresComCicloAberto));
     }
 
     private static List<EtapaComProdutosPrevistosDto> EtapasDaFase(string? faseCodigo, ConfiguracaoVigente vigente,
-        CiclosDosItensDoEdital ciclos, IReadOnlySet<string> tiposVigentes, Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto) =>
+        CiclosDosItensDoEdital ciclos, IReadOnlySet<string> tiposVigentes, Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto, IReadOnlySet<IdentidadeDoItemDoEdital> preliminaresComCicloAberto) =>
         [.. vigente.Configuracao.Avaliacao.Etapas.Where(e => string.Equals(e.FaseCodigo, faseCodigo, StringComparison.Ordinal))
             .OrderBy(static e => e.Ordem).ThenBy(static e => e.Nome, StringComparer.Ordinal)
-            .Select(e => Etapa(e, vigente, ciclos, tiposVigentes, projetarAto))];
+            .Select(e => Etapa(e, vigente, ciclos, tiposVigentes, projetarAto, preliminaresComCicloAberto))];
 
     private static EtapaComProdutosPrevistosDto Etapa(EtapaProcesso etapa, ConfiguracaoVigente vigente,
         CiclosDosItensDoEdital ciclos, IReadOnlySet<string> tiposVigentes,
-        Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto) => new(etapa.Id, etapa.Nome, etapa.Ordem,
-        Produtos([.. etapa.Produtos.Select(p => DeclaradoDaEtapa(etapa, p))], vigente, ciclos, tiposVigentes, projetarAto));
+        Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto, IReadOnlySet<IdentidadeDoItemDoEdital> preliminaresComCicloAberto) => new(etapa.Id, etapa.Nome, etapa.Ordem,
+        Produtos([.. etapa.Produtos.Select(p => DeclaradoDaEtapa(etapa, p))], vigente, ciclos, tiposVigentes, projetarAto, preliminaresComCicloAberto));
 
     private static FaseComProdutosPrevistosDto Fase(FaseCronograma fase, ConfiguracaoVigente vigente,
         CiclosDosItensDoEdital ciclos, IReadOnlySet<string> tiposVigentes,
-        Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto) => new(fase.Id, fase.Codigo, fase.Ordem,
-        Produtos([.. fase.Produtos.Select(p => DeclaradoDaFase(fase, p))], vigente, ciclos, tiposVigentes, projetarAto),
-        EtapasDaFase(fase.Codigo, vigente, ciclos, tiposVigentes, projetarAto));
+        Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto, IReadOnlySet<IdentidadeDoItemDoEdital> preliminaresComCicloAberto) => new(fase.Id, fase.Codigo, fase.Ordem,
+        Produtos([.. fase.Produtos.Select(p => DeclaradoDaFase(fase, p))], vigente, ciclos, tiposVigentes, projetarAto, preliminaresComCicloAberto),
+        EtapasDaFase(fase.Codigo, vigente, ciclos, tiposVigentes, projetarAto, preliminaresComCicloAberto));
 
     /// <summary>
     /// A política de divulgação do certame como a versão congelou, e não como o cadastro está hoje.
@@ -127,15 +133,17 @@ internal static class ProjecaoDosProdutosPrevistos
         ConfiguracaoVigente vigente,
         CiclosDosItensDoEdital ciclos,
         IReadOnlySet<string> tiposVigentes,
-        Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto) =>
-        [.. declarados.Select(d => Produto(d, vigente, ciclos, tiposVigentes, projetarAto))];
+        Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto,
+        IReadOnlySet<IdentidadeDoItemDoEdital> preliminaresComCicloAberto) =>
+        [.. declarados.Select(d => Produto(d, vigente, ciclos, tiposVigentes, projetarAto, preliminaresComCicloAberto))];
 
     private static ProdutoPrevistoDto Produto(
         Declarado produto,
         ConfiguracaoVigente vigente,
         CiclosDosItensDoEdital ciclos,
         IReadOnlySet<string> tiposVigentes,
-        Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto)
+        Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto,
+        IReadOnlySet<IdentidadeDoItemDoEdital> preliminaresComCicloAberto)
     {
         CicloVigenteDoItem ciclo = ciclos.CicloVigenteDe(produto.Item);
         string? nomeDoTipo = vigente.TiposDeAto.GetValueOrDefault(produto.AtoCodigo)?.Nome ?? (ciclo.Publicacao ?? ciclo.PublicacaoSubstituida)?.TipoNome;
@@ -146,7 +154,10 @@ internal static class ProjecaoDosProdutosPrevistos
             CodigoComRotulo<SituacaoDoProdutoPrevisto>.De(SituacaoDe(ciclo)), ciclo.Numero,
             publicacoes.Ato, publicacoes.Anteriores, publicacoes.Correcoes,
             PodePublicar: impedimento is null,
-            impedimento);
+            impedimento,
+            preliminaresComCicloAberto.Contains(produto.Item)
+                ? new CicloNovoNaRetificacaoDto(produto.FaseChave, produto.EtapaChave, produto.AtoCodigo, PapelDaPublicacaoPrevista.Preliminar.Codigo())
+                : null);
     }
 
     /// <summary>O ato do ciclo vigente com as correções dele, e as publicações dos ciclos que ele substituiu.</summary>
