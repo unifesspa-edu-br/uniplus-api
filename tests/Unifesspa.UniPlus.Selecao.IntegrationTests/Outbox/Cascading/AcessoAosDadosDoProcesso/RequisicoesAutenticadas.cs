@@ -25,6 +25,13 @@ internal sealed class RequisicoesAutenticadas(CascadingFixture fixture)
     public Task<HttpResponseMessage> GetAsync(string persona, string rota, string? papel = null) =>
         SendAsync(persona, HttpMethod.Get, rota, null, papel);
 
+    public static async Task<HttpResponseMessage> GetAsync(HttpClient cliente, string persona, string rota, string midia)
+    {
+        using HttpRequestMessage request = DaPersona(persona, HttpMethod.Get, rota, null, null);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(midia));
+        return await cliente.SendAsync(request);
+    }
+
     public async Task<HttpResponseMessage> SendAsync(string persona, HttpMethod metodo, string rota, object? corpo, string? papel = null)
     {
         using HttpClient client = fixture.Factory.CreateClient();

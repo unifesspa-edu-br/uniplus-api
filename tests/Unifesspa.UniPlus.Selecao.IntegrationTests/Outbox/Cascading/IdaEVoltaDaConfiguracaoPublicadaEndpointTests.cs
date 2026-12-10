@@ -50,6 +50,8 @@ public sealed class IdaEVoltaDaConfiguracaoPublicadaEndpointTests(CascadingFixtu
 
     private static void CompararConfiguracoes(JsonObject antes, JsonObject depois)
     {
+        antes.ToJsonString().Should().NotContain("andamento");
+        depois.ToJsonString().Should().NotContain("andamento");
         antes["versao"]!.GetValue<int>().Should().Be(1);
         depois["versao"]!.GetValue<int>().Should().Be(2);
         ConferirInstantesDePublicacao(antes, depois);
