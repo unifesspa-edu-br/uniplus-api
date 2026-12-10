@@ -131,12 +131,12 @@ public sealed class RecusasDosAnexosEDoPeriodoNoEditalEndpointTests
         ComCicloDeRecurso = true,
     };
 
-    internal static async Task<Guid> SemearAnexoPendenteAsync(CascadingApiFactory api, Guid processoId)
+    internal static async Task<Guid> SemearAnexoPendenteAsync(CascadingApiFactory api, Guid processoId, string nomeArquivo = "quadro.pdf")
     {
         await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         DocumentoAPublicar anexo = DocumentoAPublicar.IniciarPendente(
-            processoId, FinalidadeDoDocumento.AnexoDoEdital, "quadro.pdf", TiposDeMidiaDeArquivo.Pdf, Relogio, TimeSpan.FromMinutes(15)).Value!;
+            processoId, FinalidadeDoDocumento.AnexoDoEdital, nomeArquivo, TiposDeMidiaDeArquivo.Pdf, Relogio, TimeSpan.FromMinutes(15)).Value!;
         await db.DocumentosAPublicar.AddAsync(anexo);
         await db.SaveChangesAsync();
         return anexo.Id;
@@ -152,12 +152,12 @@ public sealed class RecusasDosAnexosEDoPeriodoNoEditalEndpointTests
             .Should().Equal(("anexos[0].documentoId", "uniplus.selecao.anexo_do_edital.nao_confirmado"), ("periodoInscricaoFim", CodigoDoPeriodo));
     }
 
-    internal static async Task<Guid> SemearAnexoConfirmadoAsync(CascadingApiFactory api, Guid processoId)
+    internal static async Task<Guid> SemearAnexoConfirmadoAsync(CascadingApiFactory api, Guid processoId, string nomeArquivo = "quadro.pdf")
     {
         await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         DocumentoAPublicar anexo = DocumentoAPublicar.IniciarPendente(
-            processoId, FinalidadeDoDocumento.AnexoDoEdital, "quadro.pdf", TiposDeMidiaDeArquivo.Pdf, Relogio, TimeSpan.FromMinutes(15)).Value!;
+            processoId, FinalidadeDoDocumento.AnexoDoEdital, nomeArquivo, TiposDeMidiaDeArquivo.Pdf, Relogio, TimeSpan.FromMinutes(15)).Value!;
         new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(anexo).Confirmar(2048, string.Concat(Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N")), Relogio).IsSuccess.Should().BeTrue();
         await db.DocumentosAPublicar.AddAsync(anexo);
         await db.SaveChangesAsync();

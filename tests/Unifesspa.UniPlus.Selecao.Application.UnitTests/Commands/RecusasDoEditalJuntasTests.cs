@@ -9,6 +9,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
@@ -37,7 +38,57 @@ public sealed class RecusasDoEditalJuntasTests
     private static readonly DateTimeOffset Inicio = new(2026, 2, 1, 0, 0, 0, TimeSpan.FromHours(-3));
     private static readonly DateTimeOffset Fim = new(2026, 2, 28, 23, 59, 59, TimeSpan.FromHours(-3));
 
-    private static readonly FakeTimeProvider Relogio = new(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+    [Fact]
+    public async Task Retificar_FormaRecusadaSemListaEVersaoIlegivel_RetornaRecusasDaForma()
+    {
+        (ProcessoSeletivo processo, VersaoConfiguracao vigente) = ProcessoPublicado("{}"u8.ToArray());
+        RetificarProcessoSeletivoCommand pedido = Retificacao(processo, [], null, null) with
+        { Configuracao = null!, Ato = null, Edital = new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), null) };
+
+        (Result resposta, _) = await ServicosParaRetificacao(processo, vigente, []).RetificarAsync(pedido);
+
+        Sequencia(resposta).Should().Equal(("configuracao", CodigosDeValidacao.Obrigatorio), ("ato", CodigosDeValidacao.Obrigatorio));
+    }
+
+    [Fact]
+    public async Task Publicar_AnexosGuardados_EntregaNaOrdemAoRegistro()
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme();
+        DocumentoAPublicar[] documentos = DocumentosDoProcesso(processo, 2);
+        documentos[0].DefinirApresentacaoNoEdital(0, "primeiro");
+        documentos[1].DefinirApresentacaoNoEdital(1, "segundo");
+        ServicosDoCongelamentoDeTeste servicos = Servicos(processo, documentos);
+        (Result resposta, _) = await servicos.PublicarAsync(new PublicarProcessoSeletivoCommand(processo.Id, "001/2026", null, null, Guid.NewGuid(), NovoAto()));
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        servicos.AtoEntregue().Anexos.Should().Equal(documentos.Select(d => new AnexoDoAtoPublicado(d.NomeNoEdital!, d.TipoDeMidia, d.HashSha256!)));
+    }
+
+    [Fact]
+    public async Task Publicar_NomeRepetido_RecusaSemGravar()
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme();
+        DocumentoAPublicar[] documentos = DocumentosDoProcesso(processo, 2);
+        documentos[0].DefinirApresentacaoNoEdital(0, "quadro");
+        documentos[1].DefinirApresentacaoNoEdital(1, "quadro.pdf");
+        ServicosDoCongelamentoDeTeste servicos = Servicos(processo, documentos);
+        (Result resposta, IEnumerable<object> eventos) = await servicos.PublicarAsync(new PublicarProcessoSeletivoCommand(processo.Id, "001/2026", null, null, Guid.NewGuid(), NovoAto()));
+        Sequencia(resposta).Should().Equal(("anexos[1].nome", AtoDoProcessoErrorCodes.AnexoNomeRepetido));
+        eventos.Should().BeEmpty();
+        await servicos.NadaFoiGravadoAsync();
+    }
+
+    [Fact]
+    public async Task Retificar_NomeRepetidoNoPedido_RecusaSemGravar()
+    {
+        (ProcessoSeletivo processo, VersaoConfiguracao vigente) = ProcessoPublicado();
+        DocumentoAPublicar[] documentos = DocumentosDoProcesso(processo, 2);
+        ServicosDoCongelamentoDeTeste servicos = ServicosParaRetificacao(processo, vigente, documentos);
+        AnexoSolicitadoDoEdital[] pedidos = [new(documentos[0].Id, "quadro"), new(documentos[1].Id, "quadro.pdf")];
+        (Result resposta, IEnumerable<object> eventos) = await servicos.RetificarAsync(Retificacao(processo, pedidos, Inicio, null));
+        Sequencia(resposta).Should().Equal(("anexos[1].nome", AtoDoProcessoErrorCodes.AnexoNomeRepetido), ("periodoInscricaoInicio", NaoInformavel));
+        eventos.Should().BeEmpty();
+        await servicos.NadaFoiGravadoAsync();
+    }
 
     [Fact(DisplayName = "Retificar soma quantidade excedida, nome inválido, repetição e período informado, nessa ordem")]
     public async Task Retificar_SomaQuantidadeAnexoRepeticaoEPeriodo()
@@ -252,15 +303,6 @@ public sealed class RecusasDoEditalJuntasTests
 
     private static DocumentoAPublicar[] DocumentosDoProcesso(ProcessoSeletivo processo, int quantidade) =>
         [.. Enumerable.Range(0, quantidade).Select(i => AnexoConfirmado(processo.Id, $"Anexo {i}"))];
-
-    private static DocumentoAPublicar AnexoConfirmado(Guid processoId, string nome)
-    {
-        DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
-            processoId, FinalidadeDoDocumento.AnexoDoEdital, nome, TiposDeMidiaDeArquivo.Pdf, Relogio, TimeSpan.FromMinutes(15)).Value!;
-        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, new string('a', 64), Relogio).IsSuccess.Should().BeTrue();
-
-        return documento;
-    }
 
     private static ServicosDoCongelamentoDeTeste Servicos(ProcessoSeletivo processo, DocumentoAPublicar[] documentos) =>
         ServicosDoCongelamentoDeTeste.Para(processo)

@@ -14298,18 +14298,24 @@
     {
       "codigo": "uniplus.selecao.ato_do_processo.anexo_nome_repetido",
       "requisitos": [
+        "UNI-REQ-0154",
         "UNI-REQ-0155"
       ],
       "oQueAconteceu": [
-        "O nome dado a um anexo é o nome do arquivo que a pessoa recebe ao baixá-lo, e cada anexo do\nato precisa de um nome próprio. Dois anexos ficaram com o mesmo nome.",
+        "O nome dado a um anexo é o nome do arquivo que a pessoa recebe ao baixá-lo, e cada anexo do\nmesmo ato ou do mesmo edital precisa de um nome próprio. Dois anexos ficaram com o mesmo nome.",
         "A extensão do formato é acrescentada ao nome quando falta. Por isso `quadro` e `quadro.pdf`,\nnum anexo em PDF, contam como o mesmo nome. Espaços no começo e no fim também não distinguem\num nome do outro.",
-        "A recusa aponta o campo `anexos[n].nome` do anexo, com uma causa por anexo; no nome\nrepetido, a causa é a do segundo anexo e dos seguintes."
+        "A recusa aponta o campo `anexos[n].nome` do anexo, com uma causa por anexo; no nome\nrepetido, a causa é a do segundo anexo e dos seguintes.",
+        "Na retificação sem lista de anexos, em que a versão em vigor já tem nomes repetidos, a recusa\naponta o campo `anexos`."
       ],
       "comoResolver": [
-        "Dê a cada anexo um nome que o distinga dos demais, por exemplo `quadro de vagas` e\n`quadro de vagas retificado`, e repita a publicação."
+        "Dê a cada anexo um nome que o distinga dos demais, por exemplo `quadro de vagas` e\n`quadro de vagas retificado`, e repita a operação.",
+        "Na retificação que herda nomes repetidos da versão em vigor, envie a lista de anexos com nomes\ndiferentes."
       ],
       "ondeAparece": [
-        "Publicação de documento avulso do processo"
+        "Publicação de documento avulso do processo",
+        "Gravação da lista de anexos do edital",
+        "Publicação do processo seletivo",
+        "Retificação do processo seletivo"
       ]
     },
     {

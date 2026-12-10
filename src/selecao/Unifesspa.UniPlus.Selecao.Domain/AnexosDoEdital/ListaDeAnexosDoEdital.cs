@@ -49,7 +49,7 @@ public sealed class ListaDeAnexosDoEdital
     }
 
     private IEnumerable<FieldError> Recusas(IReadOnlyList<AnexoSolicitadoDoEdital> pedidos) =>
-        [.. RecusasDaListaDeAnexosDoEdital.Reunir(pedidos, RecusasDoAnexo), .. RecusasDaLista(pedidos)];
+        [.. RecusasDaListaDeAnexosDoEdital.Reunir(pedidos, _documentos, RecusasDoAnexo), .. RecusasDaLista(pedidos)];
 
     private IEnumerable<FieldError> RecusasDoAnexo(AnexoSolicitadoDoEdital pedido, int posicao)
     {

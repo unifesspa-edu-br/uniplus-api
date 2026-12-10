@@ -34,7 +34,32 @@ public sealed class ConferenciaDosAnexosDoEditalTests
             .ConferirAsync(ProcessoId, null, [vigente], CancellationToken.None);
 
         resultado.Aceitos.Should().Equal(vigente);
+        resultado.Recusas.Should().BeEmpty();
         await repositorio.DidNotReceiveWithAnyArgs().ListarDoProcessoAsync(default, default!, default);
+    }
+
+    [Fact]
+    public async Task ConferirAsync_HerdadosComNomesRepetidos_RecusaCadaOcorrenciaAdicional()
+    {
+        AnexoDoEdital primeiro = AnexoVigente(Documento("Quadro", TiposDeMidiaDeArquivo.Pdf));
+        AnexoDoEdital segundo = primeiro with { Id = Guid.NewGuid(), DocumentoId = Guid.NewGuid() };
+        AnexosConferidos resultado = await new ConferenciaDosAnexosDoEdital(Substitute.For<IDocumentoAPublicarRepository>())
+            .ConferirAsync(ProcessoId, null, [primeiro, segundo, segundo], CancellationToken.None);
+
+        resultado.Recusas.Select(static r => (r.Field, r.Error.Code, r.Error.Message)).Should().Equal(
+            ("anexos", AtoDoProcessoErrorCodes.AnexoNomeRepetido, "A versão em vigor do edital tem mais de um anexo chamado 'Quadro.pdf'. Envie na retificação a lista de anexos com nomes diferentes."),
+            ("anexos", AtoDoProcessoErrorCodes.AnexoNomeRepetido, "A versão em vigor do edital tem mais de um anexo chamado 'Quadro.pdf'. Envie na retificação a lista de anexos com nomes diferentes."));
+    }
+
+    [Fact]
+    public async Task ConferirAsync_HerdadosComNomesDistintos_Aceita()
+    {
+        AnexoDoEdital primeiro = AnexoVigente(Documento("Quadro", TiposDeMidiaDeArquivo.Pdf));
+        AnexoDoEdital segundo = AnexoVigente(Documento("Cronograma", TiposDeMidiaDeArquivo.Pdf));
+        AnexosConferidos resultado = await new ConferenciaDosAnexosDoEdital(Substitute.For<IDocumentoAPublicarRepository>())
+            .ConferirAsync(ProcessoId, null, [primeiro, segundo], CancellationToken.None);
+        resultado.Aceitos.Should().Equal(primeiro, segundo);
+        resultado.Recusas.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Lista vazia retira todos os anexos da vigente")]
@@ -260,10 +285,11 @@ public sealed class ConferenciaDosAnexosDoEditalTests
         AnexosConferidos conferidos = await ConferirAsync(pedidos, [], documentos);
         (string?, string)[] daPublicacao = [.. conferidos.Recusas.Select(static e => (e.Field, e.Error.Code))];
 
-        daPublicacao.Should().Equal(("anexos", AnexoDoEditalErrorCodes.QuantidadeExcedida),
+        daPublicacao.Should().Equal([("anexos", AnexoDoEditalErrorCodes.QuantidadeExcedida),
             ("anexos[0].documentoId", AnexoDoEditalErrorCodes.NaoEncontrado),
             ("anexos[1].nome", AnexoDoEditalErrorCodes.NomeInvalido),
-            ("anexos[2].documentoId", AnexoDoEditalErrorCodes.Repetido));
+            ("anexos[2].documentoId", AnexoDoEditalErrorCodes.Repetido),
+            .. Enumerable.Range(4, 17).Select(static i => ($"anexos[{i}].nome", AtoDoProcessoErrorCodes.AnexoNomeRepetido))]);
         lista.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal([.. daPublicacao, ("anexos", AnexoDoEditalErrorCodes.ListaIncompleta)]);
     }
 

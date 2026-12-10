@@ -108,7 +108,7 @@ public sealed class ConferenciaDosDocumentosDoAto(
         nomesUsados.Add(NomeDoAnexoPublicado.Normalizar(nome))
             ? Result<DocumentoLido>.Success(lido with { Nome = nome })
             : Falha(lido.Pedido.CampoDoNome, AtoDoProcessoErrorCodes.AnexoNomeRepetido,
-                "Há mais de um anexo com o mesmo nome no ato. O nome do download leva a extensão do arquivo, então 'quadro' e 'quadro.pdf' são o mesmo nome.");
+                MensagensDoDocumentoAPublicar.AnexoNomeRepetido);
 
     private async Task<EtapaDosDocumentos> ConferirUsosAsync(
         Guid processoId, IReadOnlyList<DocumentoLido> lidos, CancellationToken cancellationToken)

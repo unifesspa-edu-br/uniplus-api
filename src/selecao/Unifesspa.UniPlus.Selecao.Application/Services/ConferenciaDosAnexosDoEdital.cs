@@ -23,8 +23,8 @@ public sealed class ConferenciaDosAnexosDoEdital(IDocumentoAPublicarRepository r
     /// </summary>
     /// <param name="processoSeletivoId">O processo do edital.</param>
     /// <param name="solicitados">
-    /// O que o administrador pediu. Nulo mantém <paramref name="vigentes"/>, que já foram conferidos
-    /// quando congelaram; uma lista é o conjunto inteiro da versão nova.
+    /// O que o administrador pediu. Nulo mantém <paramref name="vigentes"/> e confere seus nomes;
+    /// uma lista é o conjunto inteiro da versão nova.
     /// </param>
     /// <param name="vigentes">Os anexos da versão em vigor, vazios na primeira publicação.</param>
     /// <param name="cancellationToken">Token de cancelamento.</param>
@@ -42,7 +42,7 @@ public sealed class ConferenciaDosAnexosDoEdital(IDocumentoAPublicarRepository r
         ArgumentNullException.ThrowIfNull(vigentes);
 
         return solicitados is null
-            ? new AnexosConferidos(vigentes, [])
+            ? new AnexosConferidos(vigentes, RecusasDaListaDeAnexosDoEdital.DosHerdados(vigentes))
             : await ConferirOsSolicitadosAsync(processoSeletivoId, solicitados, vigentes, cancellationToken).ConfigureAwait(false);
     }
 
@@ -68,7 +68,7 @@ public sealed class ConferenciaDosAnexosDoEdital(IDocumentoAPublicarRepository r
         return new AnexosConferidos(
             [.. conferidos.Where(static resultado => resultado is { IsSuccess: true })
                 .Select(resultado => ComAIdentidadeDoQueContinua(resultado!.Value!, vigentes))],
-            RecusasDaListaDeAnexosDoEdital.Reunir(solicitados, (pedido, posicao) =>
+            RecusasDaListaDeAnexosDoEdital.Reunir(solicitados, documentos, (pedido, posicao) =>
                 conferidos[posicao]?.Errors ?? RecusasDaListaDeAnexosDoEdital.DoNome(null, pedido.Nome, posicao)));
     }
 

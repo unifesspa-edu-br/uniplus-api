@@ -6,10 +6,12 @@ using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -195,6 +197,45 @@ public sealed class GravacaoDaVersaoCongeladaTests
         publicacao.Servicos.UnitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Gravar_AnexosDoEdital_EntregaMesmosDadosNaOrdem(bool retificar)
+    {
+        Preparo preparo = await Preparo.NovoAsync();
+        AnexoDoEdital[] anexos = [Anexo("primeiro.pdf", 'a'), Anexo("segundo.pdf", 'b')];
+        RetificacaoDoEdital? retificacao = PrepararRetificacao(preparo, retificar);
+        (Result resposta, _) = await preparo.GravarComAnexosAsync(anexos, retificacao);
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        preparo.Servicos.AtoEntregue().Anexos.Should().Equal(anexos.Select(a => new AnexoDoAtoPublicado(a.NomeArquivo, a.TipoDeMidia, a.HashSha256)));
+    }
+
+    [Fact]
+    public async Task Gravar_SemAnexos_EntregaListaVazia()
+    {
+        Preparo preparo = await Preparo.NovoAsync();
+        (Result resposta, _) = await preparo.GravarComAnexosAsync([], null);
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        preparo.Servicos.AtoEntregue().Anexos.Should().BeEmpty();
+    }
+
+    private static AnexoDoEdital Anexo(string nome, char hash) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), nome, FormatoDeDocumento.Pdf, 10, new string(hash, 64));
+
+    private static RetificacaoDoEdital? PrepararRetificacao(Preparo preparo, bool retificar)
+    {
+        if (!retificar)
+        {
+            return null;
+        }
+
+        RetificacaoDoEdital retificacao = new(preparo.Versao.AtoCriadorId, "Correção do prazo", []);
+        CertameDivulgado divulgado = CertameDivulgadoDeTeste.DaVersao(preparo.Versao);
+        preparo.PrepararVersaoSucessora();
+        preparo.Servicos.Certames.ObterParaMutacaoAsync(preparo.Processo.Id, Arg.Any<CancellationToken>()).Returns(divulgado);
+        return retificacao;
+    }
+
     private sealed class Preparo
     {
         private readonly DadosEdital _dados = DadosDoEdital();
@@ -237,6 +278,14 @@ public sealed class GravacaoDaVersaoCongeladaTests
 
         public Task<(Result Resposta, IEnumerable<object> Eventos)> GravarAsync(RetificacaoDoEdital? retificacao = null) =>
             Servicos.Gravacao().GravarAsync(Processo, Versao, Conferidos, _dados, retificacao, CancellationToken.None);
+
+        public Task<(Result Resposta, IEnumerable<object> Eventos)> GravarComAnexosAsync(
+            IReadOnlyList<AnexoDoEdital> anexos, RetificacaoDoEdital? retificacao)
+        {
+            DadosEdital dados = DadosEdital.Criar(_dados.Numero, _dados.PeriodoInscricaoInicio, _dados.PeriodoInscricaoFim,
+                _dados.DocumentoEditalId, anexos).Value!;
+            return Servicos.Gravacao().GravarAsync(Processo, Versao, Conferidos, dados, retificacao, CancellationToken.None);
+        }
 
         public AtoDoProcesso AtoGravado() => _gravado ?? throw new InvalidOperationException("Nenhum ato foi gravado.");
     }
