@@ -43,7 +43,16 @@ internal static class ProjecaoDaColeta
 
     internal static IReadOnlyList<ConfiguracaoDerivacaoDto> ProjetarDerivacoes(
         ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
-        [.. processo.RegrasDerivacao.OrderBy(static c => c.CodigoDado, StringComparer.Ordinal).Select(c => ProjetarDerivacao(c, quantidades))];
+        ProjetarDerivacoes(processo.RegrasDerivacao, quantidades);
+
+    internal static IReadOnlyList<ConfiguracaoDerivacaoDto> ProjetarDerivacoesDaOferta(
+        ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
+        ProjetarDerivacoes(processo.DerivacoesEfetivas().ExceptBy(
+            processo.RegrasDerivacao.Select(static d => d.CodigoDado), static d => d.CodigoDado, StringComparer.Ordinal), quantidades);
+
+    private static IReadOnlyList<ConfiguracaoDerivacaoDto> ProjetarDerivacoes(
+        IEnumerable<ConfiguracaoDerivacaoDado> derivacoes, QuantidadesDosDadosCitados quantidades) =>
+        [.. derivacoes.OrderBy(static c => c.CodigoDado, StringComparer.Ordinal).Select(c => ProjetarDerivacao(c, quantidades))];
 
     internal static IReadOnlyList<DocumentoExigidoDto> ProjetarDocumentosExigidos(
         ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>

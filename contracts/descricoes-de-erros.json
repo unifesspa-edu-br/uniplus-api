@@ -25238,11 +25238,11 @@
       "codigo": "uniplus.selecao.processo_seletivo.dado_congelado_nao_encontrado",
       "requisitos": [],
       "oQueAconteceu": [
-        "A condição de gatilho de uma exigência de documento cita um dado que o catálogo de\ndados do candidato não tem. O congelamento guarda, na versão, o que o catálogo diz de\ncada dado citado nas condições; sem o dado, esse registro ficaria incompleto, e a\noperação é recusada em vez de congelá-lo assim. A mensagem de detalhe cita o código do\ndado. A recusa sai com **422**.",
+        "A condição do processo cita um dado que o catálogo de\ndados do candidato não tem. O congelamento guarda, na versão, o que o catálogo diz dos\ndados citados em gatilhos de documentos e dos demais dados citados não coletados; sem o dado, esse registro ficaria incompleto, e a\noperação é recusada em vez de congelá-lo assim. A mensagem de detalhe cita o código do\ndado. A recusa sai com **422**.",
         "O vocabulário de dados é fechado e só cresce, então a situação não é esperada em\noperação normal; a recusa existe para que, se ela ocorrer, o erro seja nomeado."
       ],
       "comoResolver": [
-        "Confira o código do dado na condição da exigência e corrija ou remova a condição\n(`PUT /api/selecao/processos-seletivos/{id}/documentos-exigidos`). Se o código estiver\ncerto e o dado deveria existir, a correção é no catálogo de dados do candidato, da\ngestão do cadastro; abra uma investigação, porque o estado não é esperado."
+        "Confira o código do dado na condição do processo e corrija ou remova a condição.\nSe o código estiver certo e o dado deveria existir, a correção é no catálogo de dados\ndo candidato, da gestão do cadastro; abra uma investigação, porque o estado não é esperado."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",

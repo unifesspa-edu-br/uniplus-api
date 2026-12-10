@@ -138,7 +138,9 @@ public sealed class DesativacaoNoCatalogoTests
         processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!])
             .IsSuccess.Should().BeTrue();
 
-        MetadadoDadoCongelado metadado = ResolvedorMetadadosDadosCongelados.Resolver(processo, Catalogo(CorRaca())).Value!["COR_RACA"];
+        Dictionary<string, DadoCandidatoView> catalogo = Catalogo(CorRaca());
+        catalogo["IDADE_NA_DATA_DO_ENVIO"] = CatalogoDoConjuntoBasico.Dados.Single(static d => d.Codigo == "IDADE_NA_DATA_DO_ENVIO");
+        MetadadoDadoCongelado metadado = ResolvedorMetadadosDadosCongelados.Resolver(processo, catalogo).Value!["COR_RACA"];
 
         metadado.ValoresDominio.Should().Equal("BRANCA", "PARDA");
         metadado.ValoresDominioDeclarados!.Select(static v => v.Codigo).Should().Equal("BRANCA", "PARDA");

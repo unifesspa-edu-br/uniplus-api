@@ -47,7 +47,7 @@ public sealed record EixosDoItemCongelado(
 }
 
 /// <summary>
-/// Os eixos que a versão publicada congela do dado citado por condição de documento exigido: o
+/// Os eixos que a versão publicada congela do dado citado em gatilho de documento ou não coletado: o
 /// domínio, a cardinalidade e o ponto de resolução.
 /// </summary>
 public sealed record EixosDoMetadadoCongelado(TipoDoDado Dominio, QuantidadeDeValores Cardinalidade, string PontoResolucao)
@@ -60,8 +60,8 @@ public sealed record EixosDoMetadadoCongelado(TipoDoDado Dominio, QuantidadeDeVa
     ];
 }
 
-/// <summary>O que uma versão publicada congelou além dos itens: o metadado dos dados dos gatilhos e a operação de cada agregado.</summary>
-/// <param name="Metadados">Por código do dado citado por condição de documento exigido.</param>
+/// <summary>O que uma versão publicada congelou além dos itens: o metadado dos dados citados e a operação de cada agregado.</summary>
+/// <param name="Metadados">Por código do dado citado em gatilho de documento ou não coletado.</param>
 /// <param name="OperacaoDosAgregados">Por código do agregado, o token da operação.</param>
 public sealed record EixosDeVersaoPublicada(
     IReadOnlyDictionary<string, EixosDoMetadadoCongelado> Metadados,

@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Os dados que as condições do processo citam em todo lugar onde a leitura do processo mostra um operador: a exibição das
-/// páginas, as regras dos campos, dos grupos e dos termos, a derivação, os documentos exigidos, a aplicabilidade das
+/// páginas, as regras dos campos, dos grupos e dos termos, as derivações efetivas, os documentos exigidos, a aplicabilidade das
 /// modalidades, o enquadramento da homologação e o critério de desempate sobre um dado.
 /// </summary>
 internal static class DadosCitadosNoProcesso
@@ -29,7 +29,7 @@ internal static class DadosCitadosNoProcesso
             .Concat(processo.DadosColetados.SelectMany(static f => f.Condicoes).Select(static c => c.Dado))
             .Concat(processo.GruposColetados.SelectMany(static g => g.Condicoes).Select(static c => c.Dado))
             .Concat(processo.TermosExigidos.SelectMany(static t => t.Condicoes).Select(static c => c.Dado))
-            .Concat(processo.RegrasDerivacao.SelectMany(static d => d.Regras).SelectMany(static r => r.Condicoes).Select(static c => c.Dado));
+            .Concat(processo.DerivacoesEfetivas().SelectMany(static d => d.Regras).SelectMany(static r => r.Condicoes).Select(static c => c.Dado));
 
     private static IEnumerable<string> CitadosNaExigencia(ProcessoSeletivo processo) =>
         processo.DocumentosExigidos
