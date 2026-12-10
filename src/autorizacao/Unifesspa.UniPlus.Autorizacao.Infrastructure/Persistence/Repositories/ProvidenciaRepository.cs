@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Autorizacao.Infrastructure.Persistence.Repositories;
 
+using System.Linq.Expressions;
+
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
@@ -17,6 +19,9 @@ using Unifesspa.UniPlus.Kernel.Pagination;
 /// </summary>
 public sealed class ProvidenciaRepository : IProvidenciaRepository
 {
+    private static readonly Expression<Func<Providencia, bool>> EstadoPersistidoPendente =
+        static providencia => providencia.Estado == EstadoDaProvidencia.Aberta;
+
     private readonly UniPlusDbContext _context;
 
     public ProvidenciaRepository(UniPlusDbContext context)
@@ -102,6 +107,11 @@ public sealed class ProvidenciaRepository : IProvidenciaRepository
         return (await ComAlvosAsync(page.Items, cancellationToken).ConfigureAwait(false), page.Previous, page.Next);
     }
 
+    public async Task<long> ContarPendentesAsync(DateTimeOffset agora, CancellationToken cancellationToken = default) =>
+        await NaSituacao(SituacaoDaProvidencia.Aberta, agora, _context.Providencias.AsNoTracking())
+            .LongCountAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task<IReadOnlyList<Providencia>> ListarDaConcessaoAsync(Guid concessaoId, CancellationToken cancellationToken = default) =>
         await _context.Providencias
             .AsNoTracking()
@@ -114,16 +124,20 @@ public sealed class ProvidenciaRepository : IProvidenciaRepository
     private IQueryable<Providencia> NaSituacao(FiltroDeProvidencias filtro)
     {
         IQueryable<Providencia> providencias = DaConcessao(filtro.ConcessaoId);
-        IQueryable<Guid> ativas = ConcessoesAtivas(filtro.Agora);
+        return filtro.Situacao is { } situacao ? NaSituacao(situacao, filtro.Agora, providencias) : providencias;
+    }
 
-        return filtro.Situacao switch
+    private IQueryable<Providencia> NaSituacao(SituacaoDaProvidencia situacao, DateTimeOffset agora, IQueryable<Providencia> providencias)
+    {
+        IQueryable<Guid> ativas = ConcessoesAtivas(agora);
+
+        return situacao switch
         {
-            SituacaoDaProvidencia.Aberta => providencias.Where(p => p.Estado == EstadoDaProvidencia.Aberta && ativas.Contains(p.ConcessaoId)),
-            SituacaoDaProvidencia.Prejudicada => providencias.Where(p => p.Estado == EstadoDaProvidencia.Aberta && !ativas.Contains(p.ConcessaoId)),
+            SituacaoDaProvidencia.Aberta => providencias.Where(EstadoPersistidoPendente).Where(p => ativas.Contains(p.ConcessaoId)),
+            SituacaoDaProvidencia.Prejudicada => providencias.Where(EstadoPersistidoPendente).Where(p => !ativas.Contains(p.ConcessaoId)),
             SituacaoDaProvidencia.Respondida => providencias.Where(p => p.Estado == EstadoDaProvidencia.Respondida),
             SituacaoDaProvidencia.Atendida => providencias.Where(p => p.Estado == EstadoDaProvidencia.Atendida),
-            null => providencias,
-            _ => throw new ArgumentOutOfRangeException(nameof(filtro), filtro.Situacao, "Situação da providência desconhecida."),
+            _ => throw new ArgumentOutOfRangeException(nameof(situacao), situacao, "Situação da providência desconhecida."),
         };
     }
 

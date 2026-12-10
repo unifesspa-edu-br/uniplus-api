@@ -175,6 +175,8 @@ public sealed class AcessoDoAprovadorTests
             FiltroDePedidos filtro, string? afterSortKey, Guid? afterId, int limit, Kernel.Pagination.PaginationDirection direction, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
+        public Task<long> ContarAsync(FiltroDePedidos filtro, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<PedidoDeConcessao>> ObterTodosAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public Task AdicionarAsync(PedidoDeConcessao entity, CancellationToken cancellationToken = default) => throw new NotSupportedException();
