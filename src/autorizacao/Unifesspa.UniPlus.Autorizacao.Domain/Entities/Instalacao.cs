@@ -276,7 +276,7 @@ public sealed class Instalacao : EntityBase
 
     private static Result ETagAusente() => Result.ValidationFailure([new FieldError("etag", new DomainError(
         InstalacaoErrorCodes.DocumentoInvalido,
-        "O ETag que o armazenamento devolveu ao enviar o PDF é obrigatório."))]);
+        ETagDoArmazenamento.MensagemDeEnvioNaoConfirmado))]);
 
     private static DomainError SituacaoInvalida() => new(
         InstalacaoErrorCodes.SituacaoInvalida,

@@ -19163,14 +19163,16 @@
       "codigo": "uniplus.selecao.documento_da_inscricao.etag_obrigatorio",
       "requisitos": [],
       "oQueAconteceu": [
+        "A confirmação do envio do arquivo chegou sem o comprovante desse envio.",
         "O arquivo do candidato chega ao Uni+ em três passos: o início do envio, que devolve o endereço\nde envio; o envio do arquivo direto ao armazenamento, sem passar pela API; e a confirmação. O\narmazenamento devolve um ETag ao receber o arquivo, e a confirmação precisa dele para que a\nverificação confira a versão exata do arquivo que foi enviado. A confirmação veio sem ETag ou\ncom ele em branco.",
         "A conferência do ETag vem depois de a inscrição e o arquivo serem encontrados e antes da\nconferência da situação do arquivo (ver\n[`status_invalido_para_confirmacao`](/erros/uniplus.selecao.documento_da_inscricao.status_invalido_para_confirmacao))."
       ],
       "comoResolver": [
-        "Informe na confirmação o ETag que a resposta do armazenamento devolveu ao envio do arquivo. Se\no ETag não foi guardado, envie o arquivo de novo, a partir de um novo início de envio."
+        "Envie o arquivo de novo.",
+        "Para quem integra: informe na confirmação o ETag que a resposta do armazenamento devolveu ao envio do arquivo. Se\no ETag não foi guardado, envie o arquivo de novo, a partir de um novo início de envio (`POST /api/selecao/processos-seletivos/{id}/inscricao/documentos/envios`), seguido da confirmação (`POST /api/selecao/processos-seletivos/{id}/inscricao/documentos/envios/{arquivoId}/confirmacao`)."
       ],
       "ondeAparece": [
-        "Confirmação do envio de documento da inscrição"
+        "Confirmação do envio de documento da inscrição (`POST /api/selecao/processos-seletivos/{id}/inscricao/documentos/envios/{arquivoId}/confirmacao`)"
       ]
     },
     {
@@ -22655,33 +22657,37 @@
       "codigo": "uniplus.selecao.inscricao.precondicao_falhou",
       "requisitos": [],
       "oQueAconteceu": [
+        "A versão informada não corresponde à inscrição atual. Ela pode ter mudado depois de aberta, por outra aba ou aparelho, ou ter passado a outra versão do formulário. Nada foi gravado.",
         "A alteração da inscrição só é aceita se partir do estado mais recente dela, o\nque o cabeçalho `If-Match` garante ao trazer o `ETag` da última leitura. O\n`ETag` enviado não corresponde ao atual: a inscrição foi alterada depois, por\noutra aba ou dispositivo, ou passou a outra versão do formulário, ou o `ETag`\né fraco ou de outra inscrição. O pedido foi recusado antes de qualquer\nalteração, com **412**."
       ],
       "comoResolver": [
-        "Leia a inscrição de novo (`GET .../inscricao`), que devolve o `ETag` atual na\nresposta, confira como ela ficou e repita a operação com `If-Match: <ETag>`.\nQuem integra não deve reaproveitar o `ETag` de uma leitura anterior."
+        "Recarregue a inscrição para ver a versão atual e refaça a alteração.",
+        "Para quem integra: leia a inscrição de novo (`GET /api/selecao/processos-seletivos/{id}/inscricao`), que devolve o `ETag` atual na\nresposta, confira como ela ficou e repita a operação com `If-Match: <ETag>`.\nQuem integra não deve reaproveitar o `ETag` de uma leitura anterior."
       ],
       "ondeAparece": [
-        "Gravação do rascunho da inscrição",
-        "Envio da inscrição do candidato",
-        "Descarte do rascunho da inscrição do candidato",
-        "Cancelamento da inscrição do candidato"
+        "Gravação do rascunho da inscrição (`PUT /api/selecao/processos-seletivos/{id}/inscricao`)",
+        "Envio da inscrição do candidato (`POST /api/selecao/processos-seletivos/{id}/inscricao/envio`)",
+        "Descarte do rascunho da inscrição do candidato (`DELETE /api/selecao/processos-seletivos/{id}/inscricao`)",
+        "Cancelamento da inscrição do candidato (`POST /api/selecao/processos-seletivos/{id}/inscricao/cancelamento`)"
       ]
     },
     {
       "codigo": "uniplus.selecao.inscricao.precondicao_requerida",
       "requisitos": [],
       "oQueAconteceu": [
+        "O pedido não informou qual versão da inscrição serviu de base. Nada foi gravado.",
         "O pedido chegou sem o cabeçalho `If-Match`. A recusa sai com **428**, antes de\nqualquer alteração. Sem o `If-Match` com o `ETag` atual, não se sabe se o\npedido parte do estado mais recente da inscrição, e uma gravação poderia\napagar outra feita em outra aba sem que ninguém percebesse.",
-        "Esta recusa é da inscrição do candidato, e tem código próprio, diferente do da\nprecondição do rascunho do processo\n(`uniplus.selecao.precondicao_requerida`)."
+        "Esta recusa é da inscrição do candidato, e tem código próprio, diferente do da\nprecondição do rascunho do processo\n[`precondicao_requerida`](/erros/uniplus.selecao.precondicao_requerida)."
       ],
       "comoResolver": [
-        "Leia a inscrição (`GET .../inscricao`), guarde o `ETag` da resposta e repita o\npedido com `If-Match: <ETag>`. Cada alteração aceita da inscrição muda o\n`ETag`: use o novo no pedido seguinte."
+        "Recarregue a inscrição e tente de novo.",
+        "Para quem integra: leia a inscrição (`GET /api/selecao/processos-seletivos/{id}/inscricao`), guarde o `ETag` da resposta e repita o\npedido com `If-Match: <ETag>`. Cada alteração aceita da inscrição muda o\n`ETag`: use o novo no pedido seguinte."
       ],
       "ondeAparece": [
-        "Gravação do rascunho da inscrição",
-        "Envio da inscrição do candidato",
-        "Descarte do rascunho da inscrição do candidato",
-        "Cancelamento da inscrição do candidato"
+        "Gravação do rascunho da inscrição (`PUT /api/selecao/processos-seletivos/{id}/inscricao`)",
+        "Envio da inscrição do candidato (`POST /api/selecao/processos-seletivos/{id}/inscricao/envio`)",
+        "Descarte do rascunho da inscrição do candidato (`DELETE /api/selecao/processos-seletivos/{id}/inscricao`)",
+        "Cancelamento da inscrição do candidato (`POST /api/selecao/processos-seletivos/{id}/inscricao/cancelamento`)"
       ]
     },
     {
@@ -24756,16 +24762,20 @@
         "UNI-REQ-0021"
       ],
       "oQueAconteceu": [
-        "O pedido trouxe `If-Match`, mas o `ETag` não é o da revisão do rascunho como ela\nestá agora. A recusa sai com **412**, antes de qualquer regra de negócio: a\nalteração não foi gravada. Há duas causas comuns:",
-        "- outra gravação, sua em outra tela ou de outra pessoa da unidade, chegou\n  antes e mudou o rascunho;\n- o pedido reaproveitou o `ETag` de uma resposta anterior, e não o da última\n  alteração aceita.",
+        "A versão informada não corresponde ao processo seletivo atual. Ele pode ter mudado depois que foi aberto ou exportado. Nada foi gravado.",
+        "O pedido trouxe `If-Match`, mas o `ETag` não corresponde à revisão atual do rascunho ou à versão atual do processo publicado. A recusa sai com **412**, antes da alteração. Há duas causas comuns:",
+        "- outra gravação, sua em outra tela ou de outra pessoa da unidade, chegou\n  antes e mudou o rascunho ou criou uma versão nova do processo;\n- o pedido reaproveitou o `ETag` de uma resposta anterior, e não o da última\n  alteração aceita.",
         "O `ETag` em forma fraca (`W/\"...\"`) nunca corresponde, porque a comparação é\nforte."
       ],
       "comoResolver": [
-        "Leia de novo o rascunho (`GET /api/selecao/rascunhos-de-processos-seletivos/{id}`)\npara ver o que mudou. Refaça a alteração sobre esse estado, com `If-Match` igual\nao `ETag` que acabou de ler. Repetir o pedido igual, sem reler, é recusado de\nnovo."
+        "Recarregue o rascunho para ver a versão atual e refaça a alteração. Para retificar, exporte de novo a versão atual do processo e refaça a retificação.",
+        "Para quem integra: leia de novo o rascunho (`GET /api/selecao/rascunhos-de-processos-seletivos/{id}`)\npara ver o que mudou. Refaça a alteração sobre esse estado, com `If-Match` igual\nao `ETag` que acabou de ler. Repetir o pedido igual, sem reler, é recusado de\nnovo. Para retificar, exporte a versão atual (`GET /api/selecao/processos-seletivos/{id}/configuracao`) e envie o `ETag` recebido em `If-Match` na retificação. Para publicar, use o `ETag` da leitura do rascunho no pedido de publicação."
       ],
       "ondeAparece": [
         "Substituição do rascunho (`PUT /api/selecao/rascunhos-de-processos-seletivos/{id}`)",
-        "Exclusão do rascunho (`DELETE /api/selecao/rascunhos-de-processos-seletivos/{id}`)"
+        "Exclusão do rascunho (`DELETE /api/selecao/rascunhos-de-processos-seletivos/{id}`)",
+        "Publicação do rascunho (`POST /api/selecao/rascunhos-de-processos-seletivos/{id}/publicacao`)",
+        "Retificação do processo publicado (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
       ]
     },
     {
@@ -24774,16 +24784,21 @@
         "UNI-REQ-0021"
       ],
       "oQueAconteceu": [
+        "A informação sobre a versão que serviu de base chegou em formato que o sistema não consegue ler. Nada foi feito.",
         "O cabeçalho `If-Match` veio, mas fora da forma que a\n[RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1) define.\nA recusa sai com **400** em três casos:",
         "- o cabeçalho veio vazio ou só com vírgulas, sem nenhuma entity-tag;\n- o curinga `*` veio junto com entity-tags;\n- uma entity-tag veio sem as aspas duplas, como `If-Match: 0193...:3` em vez de\n  `If-Match: \"0193...:3\"`.",
         "Cabeçalho ausente não é este caso: no rascunho do processo ele é recusado com\n[`precondicao_requerida`](/erros/uniplus.selecao.precondicao_requerida) e, na\ninscrição, com\n[`inscricao.precondicao_requerida`](/erros/uniplus.selecao.inscricao.precondicao_requerida)."
       ],
       "comoResolver": [
-        "Envie o `ETag` exatamente como a resposta o devolveu, com as aspas, por\nexemplo `If-Match: \"0193...:3\"`, e repita o pedido. Para ler o `ETag` atual,\nconsulte o rascunho (`GET /api/selecao/rascunhos-de-processos-seletivos/{id}`)\nou a inscrição (`GET /api/selecao/processos-seletivos/{id}/inscricao`)."
+        "Recarregue a página e tente de novo.",
+        "Para quem integra: envie o `ETag` exatamente como a resposta o devolveu, com as aspas, por\nexemplo `If-Match: \"0193...:3\"`, e repita o pedido. Para ler o `ETag` atual,\nconsulte o rascunho (`GET /api/selecao/rascunhos-de-processos-seletivos/{id}`)\nou a inscrição (`GET /api/selecao/processos-seletivos/{id}/inscricao`). Para retificar, exporte a versão atual (`GET /api/selecao/processos-seletivos/{id}/configuracao`) e envie o `ETag` recebido em `If-Match` na retificação. Para publicar, use o `ETag` da leitura do rascunho no pedido de publicação."
       ],
       "ondeAparece": [
-        "Alteração e exclusão do rascunho de processo seletivo",
-        "Operações da inscrição que aceitam If-Match"
+        "Substituição do rascunho (`PUT /api/selecao/rascunhos-de-processos-seletivos/{id}`)",
+        "Exclusão do rascunho (`DELETE /api/selecao/rascunhos-de-processos-seletivos/{id}`)",
+        "Publicação do rascunho (`POST /api/selecao/rascunhos-de-processos-seletivos/{id}/publicacao`)",
+        "Retificação do processo publicado (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)",
+        "Operações da inscrição (`PUT /api/selecao/processos-seletivos/{id}/inscricao`, `DELETE /api/selecao/processos-seletivos/{id}/inscricao`, `POST /api/selecao/processos-seletivos/{id}/inscricao/envio` e `POST /api/selecao/processos-seletivos/{id}/inscricao/cancelamento`)"
       ]
     },
     {
@@ -24793,16 +24808,20 @@
         "UNI-REQ-0022"
       ],
       "oQueAconteceu": [
-        "O pedido para alterar o rascunho do processo seletivo chegou **sem** o cabeçalho\n`If-Match`. A recusa sai com **428**, antes de qualquer regra de negócio: a\nalteração não chegou a ser tentada.",
+        "O pedido não informou qual versão do processo seletivo serviu de base. Nada foi gravado.",
+        "O pedido de alteração ou publicação do rascunho ou de retificação do processo chegou sem o cabeçalho `If-Match`. A recusa sai com **428**, antes da alteração.",
         "O rascunho pode estar aberto por duas pessoas, ou em duas telas, ao mesmo\ntempo. Só o `If-Match` com o `ETag` exato garante que o pedido parte da revisão\nmais recente do rascunho, para que uma gravação não apague outra sem que\nninguém perceba.",
-        "A inscrição do candidato tem a própria precondição, com outro código\n(`uniplus.selecao.inscricao.precondicao_requerida`)."
+        "A inscrição do candidato tem a própria precondição, com outro código\n[`inscricao.precondicao_requerida`](/erros/uniplus.selecao.inscricao.precondicao_requerida)."
       ],
       "comoResolver": [
-        "Leia o rascunho (`GET /api/selecao/rascunhos-de-processos-seletivos/{id}`),\nguarde o `ETag` da resposta e repita o pedido com `If-Match: <ETag>`. Cada\nalteração aceita devolve um `ETag` novo: use-o no pedido seguinte."
+        "Recarregue o rascunho e tente de novo. Para retificar, exporte de novo a versão atual do processo e tente de novo.",
+        "Para quem integra: leia o rascunho (`GET /api/selecao/rascunhos-de-processos-seletivos/{id}`),\nguarde o `ETag` da resposta e repita o pedido com `If-Match: <ETag>`. Cada\nalteração aceita devolve um `ETag` novo: use-o no pedido seguinte. Para retificar, exporte a versão atual (`GET /api/selecao/processos-seletivos/{id}/configuracao`) e envie o `ETag` recebido em `If-Match` na retificação. Para publicar, use o `ETag` da leitura do rascunho no pedido de publicação."
       ],
       "ondeAparece": [
         "Substituição do rascunho (`PUT /api/selecao/rascunhos-de-processos-seletivos/{id}`)",
-        "Exclusão do rascunho (`DELETE /api/selecao/rascunhos-de-processos-seletivos/{id}`)"
+        "Exclusão do rascunho (`DELETE /api/selecao/rascunhos-de-processos-seletivos/{id}`)",
+        "Publicação do rascunho (`POST /api/selecao/rascunhos-de-processos-seletivos/{id}/publicacao`)",
+        "Retificação do processo publicado (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
       ]
     },
     {

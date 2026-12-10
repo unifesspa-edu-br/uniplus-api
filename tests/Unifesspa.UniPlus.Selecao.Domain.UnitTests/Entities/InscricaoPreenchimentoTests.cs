@@ -46,6 +46,7 @@ public sealed class InscricaoPreenchimentoTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.PrecondicaoRequerida);
+        TextoSemTermosTecnicosDeTeste.Conferir(resultado.Error.Message, "Recarregue a inscrição e tente de novo.");
     }
 
     [Fact(DisplayName = "Salvar com If-Match vencido é recusado, sem mutar nada")]
@@ -58,6 +59,7 @@ public sealed class InscricaoPreenchimentoTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.PrecondicaoFalhou);
+        TextoSemTermosTecnicosDeTeste.Conferir(resultado.Error.Message, "Recarregue a inscrição para ver a versão atual e refaça a alteração.");
         inscricao.ETag.Should().Be(etagOriginal, "a recusa não pode avançar a revisão");
         inscricao.Formulario.Preenchimento.Opcoes.Primeira.Should().BeNull();
     }

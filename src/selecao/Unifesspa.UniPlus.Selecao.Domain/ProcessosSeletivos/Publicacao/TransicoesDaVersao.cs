@@ -44,7 +44,7 @@ public static class TransicoesDaVersao
             ? Result.Success()
             : Result.Failure(new DomainError(
                 PrecondicaoErrorCodes.Requerida,
-                "Informe o If-Match com o ETag da versão do processo que você exportou para retificar."));
+                "Exporte de novo a versão atual do processo e tente de novo."));
     }
 
     /// <summary>
@@ -61,7 +61,7 @@ public static class TransicoesDaVersao
             ? exigida
             : Result.Failure(new DomainError(
                 PrecondicaoErrorCodes.Falhou,
-                "O If-Match informado não corresponde à versão atual do processo — exporte a versão atual do processo de novo e refaça a retificação."));
+                "Exporte de novo a versão atual do processo e refaça a retificação."));
     }
 
     internal static Result<VersaoEmitida> Publicar(Guid processoId, SituacaoDoProcessoSeletivo situacao, PedidoDeCongelamento pedido)

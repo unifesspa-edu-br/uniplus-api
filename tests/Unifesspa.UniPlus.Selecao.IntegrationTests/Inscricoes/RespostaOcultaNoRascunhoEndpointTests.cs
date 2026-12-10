@@ -48,6 +48,8 @@ public sealed class RespostaOcultaNoRascunhoEndpointTests(CascadingFixture fixtu
         resposta.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
         JsonElement problema = await resposta.Content.ReadFromJsonAsync<JsonElement>();
         problema.GetProperty("code").GetString().Should().Be("uniplus.selecao.inscricao.precondicao_falhou");
+        TextoSemTermosTecnicosDeTeste.Conferir(problema.GetProperty("title").GetString()!, "A inscrição foi alterada depois que você a abriu");
+        TextoSemTermosTecnicosDeTeste.Conferir(problema.GetProperty("detail").GetString()!, "Recarregue a inscrição para ver a versão atual e refaça a alteração.");
         await ConferirBancoAsync(inicio.GetProperty("id").GetGuid(), removida: false);
     }
 

@@ -127,5 +127,5 @@ public sealed class AnexoDoPedido : EntityBase
 
     private static Result ETagAusente() => Result.ValidationFailure([new FieldError("etag", new DomainError(
         PedidoErrorCodes.AnexoInvalido,
-        "O ETag que o armazenamento devolveu ao enviar o PDF é obrigatório."))]);
+        ETagDoArmazenamento.MensagemDeEnvioNaoConfirmado))]);
 }

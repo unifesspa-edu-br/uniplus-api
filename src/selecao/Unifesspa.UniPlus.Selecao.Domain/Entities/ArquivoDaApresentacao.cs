@@ -296,7 +296,7 @@ public sealed class ArquivoDaApresentacao : EntityBase
         DocumentoDaInscricaoErrorCodes.StatusInvalidoParaConfirmacao, "Somente um arquivo pendente pode ser confirmado.");
 
     public static DomainError ETagObrigatorio { get; } = new(
-        DocumentoDaInscricaoErrorCodes.ETagObrigatorio, "Informe o ETag que a resposta do envio devolveu.");
+        DocumentoDaInscricaoErrorCodes.ETagObrigatorio, "Envie o arquivo de novo.");
 
     public static DomainError TamanhoExcedidoAte(long limiteBytes) => new(
         DocumentoDaInscricaoErrorCodes.TamanhoExcedido,

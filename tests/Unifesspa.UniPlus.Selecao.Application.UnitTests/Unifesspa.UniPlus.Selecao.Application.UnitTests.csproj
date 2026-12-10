@@ -106,4 +106,7 @@
     <None Include="../../contracts/selecao/configuracao/exemplos/*.json" Link="Contratos/selecao-configuracao/exemplos/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../Shared/TextoSemTermosTecnicosDeTeste.cs" Link="Shared/TextoSemTermosTecnicosDeTeste.cs" />
+  </ItemGroup>
 </Project>

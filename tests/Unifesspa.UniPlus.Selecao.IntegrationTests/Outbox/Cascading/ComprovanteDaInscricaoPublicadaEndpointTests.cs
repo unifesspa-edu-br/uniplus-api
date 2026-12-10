@@ -228,9 +228,16 @@ public sealed class ComprovanteDaInscricaoPublicadaEndpointTests
         JsonElement salvo = await LerAsync(await EnviarAsync(HttpMethod.Put, rota, "inscricao", pedido, rascunho.GetProperty("eTag").GetString(), null));
         using HttpResponseMessage semPrecondicao = await EnviarAsync(HttpMethod.Post, $"{rota}/envio", "recibo-da-inscricao", pedido, null, null);
         semPrecondicao.StatusCode.Should().Be(HttpStatusCode.PreconditionRequired);
+        await ConferirTextoDaPrecondicaoAsync(semPrecondicao);
         (await EnviarAsync(HttpMethod.Post, $"{rota}/envio", "recibo-da-inscricao", pedido, salvo.GetProperty("eTag").GetString(), null))
             .StatusCode.Should().Be(HttpStatusCode.OK);
+    }
 
+    private static async Task ConferirTextoDaPrecondicaoAsync(HttpResponseMessage resposta)
+    {
+        JsonElement problema = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        TextoSemTermosTecnicosDeTeste.Conferir(problema.GetProperty("title").GetString()!, "Não foi possível conferir se a inscrição está atualizada");
+        TextoSemTermosTecnicosDeTeste.Conferir(problema.GetProperty("detail").GetString()!, "Recarregue a inscrição e tente de novo.");
     }
 
     private async Task ConferirFormulariosDaInscricaoAsync(string rota)

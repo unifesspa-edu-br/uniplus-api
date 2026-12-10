@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.Domain.Errors;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class InstalacaoTests
 {
@@ -156,7 +157,9 @@ public sealed class InstalacaoTests
     {
         Instalacao instalacao = Iniciada();
 
-        CodigosDaRecusa(instalacao.ConfirmarDocumento("  ")).Should().Equal(InstalacaoErrorCodes.DocumentoInvalido);
+        Result resultado = instalacao.ConfirmarDocumento("  ");
+        CodigosDaRecusa(resultado).Should().Equal(InstalacaoErrorCodes.DocumentoInvalido);
+        TextoSemTermosTecnicosDeTeste.Conferir(resultado.Error!.Message, "Não foi possível confirmar o envio do arquivo. Envie o arquivo de novo.");
         instalacao.Situacao.Should().Be(SituacaoDaInstalacao.AguardandoDocumento);
     }
 

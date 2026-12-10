@@ -30,4 +30,7 @@
     <Using Include="Unifesspa.UniPlus.Autorizacao.Apoio" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../Shared/TextoSemTermosTecnicosDeTeste.cs" Link="Shared/TextoSemTermosTecnicosDeTeste.cs" />
+  </ItemGroup>
 </Project>

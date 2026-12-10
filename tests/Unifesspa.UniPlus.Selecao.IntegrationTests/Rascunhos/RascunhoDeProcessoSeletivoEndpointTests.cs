@@ -45,17 +45,14 @@ public sealed class RascunhoDeProcessoSeletivoEndpointTests : IAsyncLifetime
     public async Task Ciclo_CriaExportaSubstituiRecusaRevisaoVelhaEExclui()
     {
         await _cliente.ConcederAsync(Leandro, UnidadesDeTeste.Ceps.OrigemId);
-
         Guid id = await _cliente.CriarAsync(Leandro, "CEPS");
         await ExportadoComOIdEOsDescritivosAsync(id);
         await SubstituidoNaRevisao1Async(id);
-
         using HttpResponseMessage obsoleta = await _cliente.EnviarAsync(Leandro, HttpMethod.Put, $"{Rota}/{id}", Documento("CEPS", "Terceiro nome"), ifMatch: "\"1\"");
         using HttpResponseMessage excluido = await _cliente.EnviarAsync(Leandro, HttpMethod.Delete, $"{Rota}/{id}", ifMatch: "\"2\"");
         using HttpResponseMessage depois = await _cliente.EnviarAsync(Leandro, HttpMethod.Get, $"{Rota}/{id}");
-
         obsoleta.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
-        (await Corpo(obsoleta)).GetProperty("code").GetString().Should().Be("uniplus.selecao.precondicao_falhou");
+        await ConferirRecusaAsync(obsoleta, "uniplus.selecao.precondicao_falhou", "O processo seletivo foi alterado depois que você o abriu", "Recarregue o rascunho para ver a versão atual e refaça a alteração.");
         excluido.StatusCode.Should().Be(HttpStatusCode.NoContent);
         depois.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -73,6 +70,7 @@ public sealed class RascunhoDeProcessoSeletivoEndpointTests : IAsyncLifetime
         using HttpResponseMessage inexistente = await _cliente.EnviarAsync(Diogo, HttpMethod.Get, $"{Rota}/{Guid.CreateVersion7()}");
 
         new[] { lido, substituido, excluido, inexistente }.Should().OnlyContain(r => r.StatusCode == HttpStatusCode.NotFound);
+        (await Corpo(substituido)).GetProperty("title").GetString().Should().NotBe("O processo seletivo foi alterado depois que você o abriu");
     }
 
     [Fact(DisplayName = "Criar o rascunho numa unidade em que a pessoa não configura recusa 403, como o código de unidade que não existe")]
@@ -94,16 +92,23 @@ public sealed class RascunhoDeProcessoSeletivoEndpointTests : IAsyncLifetime
     {
         await _cliente.ConcederAsync(Leandro, UnidadesDeTeste.Ceps.OrigemId);
         Guid id = await _cliente.CriarAsync(Leandro, "CEPS");
-
         using HttpResponseMessage substituirSemIfMatch = await _cliente.EnviarAsync(Leandro, HttpMethod.Put, $"{Rota}/{id}", Documento("CEPS"));
         using HttpResponseMessage excluirSemIfMatch = await _cliente.EnviarAsync(Leandro, HttpMethod.Delete, $"{Rota}/{id}");
         using HttpResponseMessage malformado = await _cliente.EnviarAsync(Leandro, HttpMethod.Delete, $"{Rota}/{id}", ifMatch: "sem-aspas");
-
         substituirSemIfMatch.StatusCode.Should().Be(HttpStatusCode.PreconditionRequired);
         excluirSemIfMatch.StatusCode.Should().Be(HttpStatusCode.PreconditionRequired);
-        (await Corpo(substituirSemIfMatch)).GetProperty("code").GetString().Should().Be("uniplus.selecao.precondicao_requerida");
+        await ConferirRecusaAsync(substituirSemIfMatch, "uniplus.selecao.precondicao_requerida", "Não foi possível conferir se o processo seletivo está atualizado", "Recarregue o rascunho e tente de novo.");
         (await Corpo(excluirSemIfMatch)).GetProperty("code").GetString().Should().Be("uniplus.selecao.precondicao_requerida");
         malformado.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        await ConferirRecusaAsync(malformado, "uniplus.selecao.precondicao_malformada", "Não foi possível conferir qual versão você estava vendo", "Recarregue a página e tente de novo.");
+    }
+
+    private static async Task ConferirRecusaAsync(HttpResponseMessage resposta, string codigo, string titulo, string detalhe)
+    {
+        JsonElement problema = await Corpo(resposta);
+        problema.GetProperty("code").GetString().Should().Be(codigo);
+        TextoSemTermosTecnicosDeTeste.Conferir(problema.GetProperty("title").GetString()!, titulo);
+        TextoSemTermosTecnicosDeTeste.Conferir(problema.GetProperty("detail").GetString()!, detalhe);
     }
 
     private async Task ExportadoComOIdEOsDescritivosAsync(Guid id)

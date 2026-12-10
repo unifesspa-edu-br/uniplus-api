@@ -28,8 +28,8 @@ internal static class ErrosDoEnvelopeEDaRetificacao
 
     private static KeyValuePair<string, DomainErrorMapping>[] DaRetificacaoEDoEstadoEditavel() =>
     [
-        // O If-Match da inscrição que a gramática da RFC 9110 recusa: 400, antes de a operação ser tentada.
-        new("Precondicao.Malformada", new DomainErrorMapping(StatusCodes.Status400BadRequest, "uniplus.selecao.precondicao_malformada", "If-Match sintaticamente inválido (RFC 9110 §8.8.3)")),
+        // O If-Match recusado pela gramática da RFC 9110: 400, antes de a operação ser tentada.
+        new("Precondicao.Malformada", new DomainErrorMapping(StatusCodes.Status400BadRequest, "uniplus.selecao.precondicao_malformada", "Não foi possível conferir qual versão você estava vendo")),
         // Dados das versões publicadas (UNI-REQ-0144): o candidato pode ter preenchido um formulário
         // em qualquer versão publicada, então a retificação não usa, de outro formulário, dado que não foi
         // coletado em todas elas, e não retira da inscrição o dado que ela já coletava.
