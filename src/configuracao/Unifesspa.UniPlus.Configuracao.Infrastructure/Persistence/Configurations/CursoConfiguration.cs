@@ -46,7 +46,7 @@ public sealed class CursoConfiguration
             {
                 t.HasCheckConstraint("ck_cursos_codigo_formato", $"codigo ~ '{FormatoDoCodigo.ExpressaoNoBanco}'");
                 // Domínio fechado do código do grupo de área do ENEM (Resolução nº
-                // 805/2024/Consepe, Anexo I), montado da lista do domínio — espelha o
+                // 966/2026/Consepe, Anexo I), montado da lista do domínio — espelha o
                 // CHECK de pesos_por_area_do_enem, mas null-safe: a coluna é opcional (nem todo
                 // curso classifica por área do ENEM).
                 t.HasCheckConstraint(
@@ -68,14 +68,14 @@ public sealed class CursoConfiguration
         builder.Property(c => c.GrupoAreaEnem)
             .HasConversion<GrupoCursoValueConverter>()
             .HasMaxLength(GrupoAreaEnemMaxLength)
-            .HasComment("Código do grupo de área do ENEM (Anexo I da Resolução nº 805/2024/Consepe), sem abreviação e sem acento, restrito aos quatro grupos pelo CHECK ck_cursos_grupo_area_enem. O rótulo fica em grupo_area_enem_rotulo. Nulo quando o curso não declara grupo.");
+            .HasComment("Código do grupo de área do ENEM (Anexo I da Resolução nº 966/2026/Consepe), sem abreviação e sem acento, restrito aos quatro grupos pelo CHECK ck_cursos_grupo_area_enem. O rótulo fica em grupo_area_enem_rotulo. Nulo quando o curso não declara grupo.");
 
         // Rótulo do grupo, gravado pelo sistema ao lado do código (campo privado do
         // agregado); nulo quando o curso não declara grupo.
         builder.Property<string?>("_grupoAreaEnemRotulo")
             .HasColumnName("grupo_area_enem_rotulo")
             .HasMaxLength(GrupoAreaEnemRotuloMaxLength)
-            .HasComment("Rótulo do grupo de área do ENEM (Anexo I da Resolução nº 805/2024/Consepe), posto pelo sistema a partir do código em grupo_area_enem. Nulo quando o curso não declara grupo.");
+            .HasComment("Rótulo do grupo de área do ENEM (Anexo I da Resolução nº 966/2026/Consepe), posto pelo sistema a partir do código em grupo_area_enem. Nulo quando o curso não declara grupo.");
 
         // Auditoria (IAuditableEntity)
         builder.Property(c => c.CreatedBy).HasMaxLength(255);

@@ -3632,7 +3632,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("grupo_area_enem")
-                        .HasComment("Código do grupo de área do ENEM (Anexo I da Resolução nº 805/2024/Consepe), sem abreviação e sem acento, restrito aos quatro grupos pelo CHECK ck_cursos_grupo_area_enem. O rótulo fica em grupo_area_enem_rotulo. Nulo quando o curso não declara grupo.");
+                        .HasComment("Código do grupo de área do ENEM (Anexo I da Resolução nº 966/2026/Consepe), sem abreviação e sem acento, restrito aos quatro grupos pelo CHECK ck_cursos_grupo_area_enem. O rótulo fica em grupo_area_enem_rotulo. Nulo quando o curso não declara grupo.");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
@@ -3675,7 +3675,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
                         .HasColumnName("grupo_area_enem_rotulo")
-                        .HasComment("Rótulo do grupo de área do ENEM (Anexo I da Resolução nº 805/2024/Consepe), posto pelo sistema a partir do código em grupo_area_enem. Nulo quando o curso não declara grupo.");
+                        .HasComment("Rótulo do grupo de área do ENEM (Anexo I da Resolução nº 966/2026/Consepe), posto pelo sistema a partir do código em grupo_area_enem. Nulo quando o curso não declara grupo.");
 
                     b.HasKey("Id")
                         .HasName("pk_cursos");
@@ -8162,7 +8162,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("grupo_curso")
-                        .HasComment("Código do grupo de área do ENEM (Anexo I da Resolução nº 805/2024/Consepe), sem abreviação e sem acento, restrito aos quatro grupos pelo CHECK ck_pesos_por_area_do_enem_grupo_curso; com a resolução, forma a chave de negócio da linha. O rótulo fica em grupo_curso_rotulo.");
+                        .HasComment("Código do grupo de área do ENEM (Anexo I da Resolução nº 966/2026/Consepe), sem abreviação e sem acento, restrito aos quatro grupos pelo CHECK ck_pesos_por_area_do_enem_grupo_curso; com a resolução, forma a chave de negócio da linha. O rótulo fica em grupo_curso_rotulo.");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
@@ -8191,7 +8191,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
                         .HasColumnName("grupo_curso_rotulo")
-                        .HasComment("Rótulo do grupo de área do ENEM (Anexo I da Resolução nº 805/2024/Consepe), posto pelo sistema a partir do código em grupo_curso.");
+                        .HasComment("Rótulo do grupo de área do ENEM (Anexo I da Resolução nº 966/2026/Consepe), posto pelo sistema a partir do código em grupo_curso.");
 
                     b.HasKey("Id")
                         .HasName("pk_pesos_por_area_do_enem");
@@ -17332,6 +17332,30 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         },
                         new
                         {
+                            Id = new Guid("d0a00000-0000-7000-8000-000000000040"),
+                            BaseLegal = "Res. CONSEPE 966/2026, art. 5º e Anexo I (ponto de corte por área do ENEM; Redação = 400)",
+                            Codigo = "ELIMINACAO_CORTE_EM_AREA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DeclaracaoDaRegra = "{}",
+                            Hash = "a541cec321288d47ff2cd1e44d904d5925fc20f0841d8416af7b7d129beace18",
+                            Invariantes = "[\"nota na área < mínimo → elimina\",\"no máximo um corte por área\"]",
+                            Tipo = "REGRA_ELIMINACAO",
+                            Versao = "v2"
+                        },
+                        new
+                        {
+                            Id = new Guid("d0a00000-0000-7000-8000-000000000041"),
+                            BaseLegal = "Res. CONSEPE 966/2026, art. 5º (zero em qualquer área elimina)",
+                            Codigo = "ELIMINACAO_ZERO_EM_AREA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DeclaracaoDaRegra = "{}",
+                            Hash = "dae0ac93c51aec3b827260f94d123bd88c5e5d2ad3c12cff1d4ac0c84c3ab0dd",
+                            Invariantes = "[\"nota zero em qualquer área do ENEM → elimina\"]",
+                            Tipo = "REGRA_ELIMINACAO",
+                            Versao = "v2"
+                        },
+                        new
+                        {
                             Id = new Guid("d0a00000-0000-7000-8000-000000000029"),
                             BaseLegal = "Edital (falta em dia de prova do ENEM)",
                             Codigo = "ELIMINACAO_FALTA_EM_DIA_DE_PROVA_ENEM",
@@ -21004,7 +21028,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasMaxLength(100)
                                 .HasColumnType("character varying(100)")
                                 .HasColumnName("rotulo")
-                                .HasComment("Rótulo oficial da área (Anexo I da Resolução nº 805/2024/Consepe), posto pelo sistema a partir do código.");
+                                .HasComment("Rótulo oficial da área (Anexo I da Resolução nº 966/2026/Consepe), posto pelo sistema a partir do código.");
 
                             b1.HasKey("PesoAreaEnemId", "Codigo")
                                 .HasName("pk_areas_dos_pesos_do_enem");

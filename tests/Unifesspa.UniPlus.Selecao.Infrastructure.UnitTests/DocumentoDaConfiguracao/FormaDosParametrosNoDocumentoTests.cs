@@ -29,7 +29,7 @@ public sealed class FormaDosParametrosNoDocumentoTests
         JsonArray condicoes = ArquivosDoEsquema.DoAssembly().PorNome[arquivo]["allOf"]!.AsArray();
         string[] codigos = condicoes.Select(c => c!["if"]!["properties"]!["regra"]!["properties"]!["codigo"]!["const"]!.GetValue<string>()).ToArray();
         codigos.Should().NotBeEmpty();
-        codigos.Should().BeEquivalentTo(RegraCatalogoSeed.Itens.Where(i => i.Tipo == tipo).Select(i => i.Codigo));
+        codigos.Should().BeEquivalentTo(RegraCatalogoSeed.Itens.Where(i => i.Tipo == tipo).Select(i => i.Codigo).Distinct());
     }
 
     [Theory]
