@@ -11,6 +11,7 @@
   <ItemGroup>
     <PackageReference Include="Confluent.SchemaRegistry.Serdes.Avro" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
     <!-- Uso direto pelos OpenAPI transformers (OpenApi/*Transformer); pin ≥2.7.5 (CVE-2026-49451). -->
