@@ -1,7 +1,14 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ConferenciaDaConfiguracao;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Services;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
@@ -114,6 +121,34 @@ public sealed class ConferenciaDoCadastroDoProcessoTests
         ConferenciaDoCadastroDoProcesso.Conferir(configuracao, Dados).Select(causa => causa.Error.Code).Should().Equal(
             "ProcessoSeletivo.NomeAusente", "FaseCronograma.JanelaInvertida", "EtapaProcesso.JanelaInvertida", "ProcessoSeletivo.OrdemEtapaDuplicada");
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Conferir_OpcaoSemConfiguracao_RecusaSomenteQuandoReferenciada(bool referenciada)
+    {
+        ConfiguracaoDeclarada configuracao = ConfiguracaoComOpcaoSemConfiguracao(referenciada);
+        FieldError[] recusas = [.. ConferenciaDoCadastroDoProcesso.Conferir(configuracao, Dados)];
+        if (referenciada) recusas.Should().ContainSingle(erro => erro.Field == "coleta.opcoesDosDados" && erro.Error.Code == OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada);
+        else recusas.Should().BeEmpty();
+    }
+
+    private static ConfiguracaoDeclarada ConfiguracaoComOpcaoSemConfiguracao(bool referenciada)
+    {
+        ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
+        ColetaDeclarada coleta = original.Coleta;
+        DadoColetado campo = DadoColetadoDeTeste.Coletando("DADO", 0).ComOrigem(OrigemValoresColeta.OpcoesDoProcesso).Construir();
+        campo.VincularFormulario(coleta.Formularios[0]);
+        ConfiguracaoDerivacaoDado[] regras = referenciada ? [RegraComReferencia()] : [];
+        ColetaDeclarada nova = ColetaDeclarada.ComOpcoesDosDados([], [campo], coleta.GruposColetados, coleta.Formularios,
+            coleta.TermosExigidos, regras, coleta.ReferenciaTemporalDados);
+        return new(original.Identidade, original.Cronograma, original.Avaliacao,
+            original.Vagas, original.Exigencias, nova, original.DivulgacaoETaxa);
+    }
+
+    private static ConfiguracaoDerivacaoDado RegraComReferencia() => ConfiguracaoDerivacaoDado.Criar("DERIVADO",
+        [RegraDerivacaoConfigurada.Criar(0, "SIM", [CondicaoRegraDerivacao.Criar(0, "DADO", Operador.AlgumDe,
+            JsonSerializer.SerializeToElement(new[] { "A" })).Value!]).Value!]).Value!;
 
     private static ConfiguracaoDeclarada ComCampoAusente(ConfiguracaoDeclarada original, string ausente)
     {
