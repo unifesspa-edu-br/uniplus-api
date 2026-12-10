@@ -125,6 +125,22 @@ public sealed class CadastrarProcessoDoRascunhoCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_MotivoDesativado_RecusaSemRegistrar()
+    {
+        MotivoDeDecisao motivo = MotivoDeDecisao.Criar(new CamposDoMotivo("ISENCAO_DA_TAXA", "RENDA", "Descrição de teste", FundamentoIsencao.CadastroUnico.Codigo(), SentidoDoMotivo.Favoravel)).Value!;
+        motivo.Desativar().IsSuccess.Should().BeTrue();
+        _cenario.Motivos.ListarPorCodigosAsync(default!, default).ReturnsForAnyArgs([motivo]);
+        _cenario.TiposFase.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs(
+            [new TipoFaseView(Guid.CreateVersion7(), "INSCRICAO", "Inscrição", null, false, false, null, true, false, false, "NO_EDITAL")]);
+        string documento = Documento()[..^1] + """, "cronograma": {"fases": [{"chave": "inscricao", "tipoFaseCodigo": "INSCRICAO", "inicio": "2027-01-10T03:00:00Z", "fim": "2027-01-20T03:00:00Z"}]}, "motivosDeDecisao": [{"faseChave": "inscricao", "tipoDeDecisaoCodigo": "ISENCAO_DA_TAXA", "codigo": "RENDA"}]}""";
+        RascunhoDeProcessoSeletivo rascunho = _cenario.ExisteUmRascunhoNaRevisao1(CenarioDoRascunho.Ceps, documento);
+        Result resultado = await Cadastrar(rascunho.Id, CenarioDoRascunho.Precondicao(rascunho));
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Errors.Should().ContainSingle(e => e.Field == "/motivosDeDecisao/0" && e.Error.Code == MotivoDeDecisaoErrorCodes.MotivoDesativado);
+        await NadaGravado();
+    }
+
+    [Fact]
     public async Task Handle_IdentificadorEmUsoEAusenciaDeNome_AcrescentaUsoPorUltimo()
     {
         _cenario.Processos.IdentificadorLegivelEmUsoAsync(default!, default, default).ReturnsForAnyArgs(true);

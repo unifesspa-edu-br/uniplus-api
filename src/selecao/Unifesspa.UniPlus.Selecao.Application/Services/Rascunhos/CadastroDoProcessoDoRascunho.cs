@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -24,7 +25,8 @@ public sealed class CadastroDoProcessoDoRascunho(
     private async Task<Result> ConferirERegistrarAsync(ConfiguracaoDoRascunho montada, RascunhoDeProcessoSeletivo rascunho, CancellationToken cancellationToken)
     {
         ConfiguracaoDeclarada declaracao = montada.Origem.DeclaracaoConferida(montada.Processo);
-        List<FieldError> causas = [.. ConferenciaDoCadastroDoProcesso.Conferir(declaracao, montada.Lida.DadosParaOpcoes)];
+        List<FieldError> causas = [.. ConferenciaDoCadastroDoProcesso.Conferir(declaracao, montada.Lida.DadosParaOpcoes,
+            new MotivosEscolhidos(montada.Lida.MotivosEscolhidos, VersaoConfiguracao.NumeroDaAbertura))];
         causas.AddRange(await RecusaDoUsoAsync(declaracao, causas, cancellationToken).ConfigureAwait(false));
         IReadOnlyList<FieldError> recusas = ConferenciaDaConfiguracaoAoCongelar.NoDocumento(causas, declaracao, montada.Origem);
         if (recusas.Count > 0) return Result.ValidationFailure(recusas);
