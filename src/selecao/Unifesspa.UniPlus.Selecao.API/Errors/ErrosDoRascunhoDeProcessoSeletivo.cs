@@ -14,6 +14,7 @@ internal static class ErrosDoRascunhoDeProcessoSeletivo
 {
     internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
     [
+        new(RascunhoDeProcessoSeletivoErrorCodes.JaCadastrado, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.rascunho_de_processo_seletivo.ja_cadastrado", "O rascunho já virou processo seletivo em rascunho")),
         new(RascunhoDeProcessoSeletivoErrorCodes.JaPublicado, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.rascunho_de_processo_seletivo.ja_publicado", "O rascunho já virou processo seletivo")),
         new(RascunhoDeProcessoSeletivoErrorCodes.UnidadeAdministradoraAusente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.rascunho_de_processo_seletivo.unidade_administradora_ausente", "O documento não informa a unidade administradora")),
         new(RascunhoDeProcessoSeletivoErrorCodes.UnidadeForaDaPermissao, new DomainErrorMapping(StatusCodes.Status403Forbidden, "uniplus.selecao.rascunho_de_processo_seletivo.unidade_fora_da_permissao", "Sem permissão para configurar processos na unidade informada")),

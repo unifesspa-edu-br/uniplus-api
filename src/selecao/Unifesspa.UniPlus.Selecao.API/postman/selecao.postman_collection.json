@@ -3396,6 +3396,37 @@
       ]
     },
     {
+      "name": "Rascunho do processo — Cadastro",
+      "description": "Fluxo alternativo: requer um rascunho com identificação mínima e declarações válidas; o cadastro o consome.",
+      "item": [
+        {
+          "name": "Rascunho do processo: cadastrar processo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Idempotency-Key", "value": "{{$guid}}", "type": "text"},
+              {"key": "If-Match", "value": "{{rascunho_etag}}", "type": "text"}
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/selecao/rascunhos-de-processos-seletivos/{{rascunho_id}}/cadastro",
+              "host": ["{{base_url}}"],
+              "path": ["api", "selecao", "rascunhos-de-processos-seletivos", "{{rascunho_id}}", "cadastro"]
+            },
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{token}}", "type": "string"}]},
+            "description": "Cadastre depois de completar a identificação mínima e corrigir as recusas do documento; o rascunho é consumido."
+          },
+          "response": [],
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+            "pm.test('201 com o identificador do rascunho e Location do processo', () => {",
+            "  pm.response.to.have.status(201);",
+            "  pm.expect(pm.response.json().id).to.eql(pm.environment.get('rascunho_id'));",
+            "  pm.expect(pm.response.headers.get('Location')).to.include('/processos-seletivos/' + pm.environment.get('rascunho_id'));",
+            "});"
+          ]}}]
+        }
+      ]
+    },
+    {
       "name": "ProcessoSeletivo — Publicação",
       "item": [
         {

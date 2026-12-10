@@ -8,10 +8,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O processo seletivo antes da primeira publicação: o documento da configuração, guardado como texto, com a revisão
-/// que o identifica e a unidade que o possui. O <see cref="EntityBase.Id"/> é o do processo que a publicação cria.
+/// que o identifica e a unidade que o possui. O <see cref="EntityBase.Id"/> é o do processo criado pelo cadastro ou pela publicação.
 /// </summary>
 /// <remarks>
-/// O agregado não interpreta o conteúdo: guarda texto, revisão e dono. Não é soft-deletable: a publicação o consome e a
+/// O agregado não interpreta o conteúdo: guarda texto, revisão e dono. Não é soft-deletable: o cadastro e a publicação o consomem e a
 /// exclusão apaga a linha. A coordenação entre editores é o <c>ETag</c>, conferido sob a trava da linha.
 /// </remarks>
 public sealed class RascunhoDeProcessoSeletivo : EntityBase

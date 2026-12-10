@@ -61,7 +61,7 @@ public sealed class RascunhosDeProcessosSeletivosController : ControllerBase
     /// <summary>
     /// Cria um rascunho a partir do documento da configuração, digitado pela tela ou importado de um arquivo. O documento
     /// precisa respeitar o formato e nomear em <c>identificacao.unidadeAdministradoraCodigo</c> uma unidade em que a pessoa
-    /// configura processos. O rascunho nasce na revisão 1 e o <c>id</c> devolvido será o do processo na publicação.
+    /// configura processos. O rascunho nasce na revisão 1 e o <c>id</c> devolvido será o do processo no cadastro ou na publicação.
     /// </summary>
     /// <remarks>
     /// O <c>id</c>, a <c>versao</c> e o <c>publicadoEm</c> da raiz e todo campo marcado <c>readOnly</c> no esquema são
@@ -69,7 +69,7 @@ public sealed class RascunhosDeProcessosSeletivosController : ControllerBase
     /// sistema não a atribui. A parte sem <c>chave</c> recusa o salvamento (422), no ponteiro da chave que falta. O
     /// diagnóstico aponta as recusas do cadastro de reserva (no ponteiro do item e do campo recusado) e da manifestação de interesse, e as da prova presencial: a
     /// declaração que falta, o processo sem município, cada município com a UF diferente da do código, repetido ou que o Geo não
-    /// conhece, e a lista acima do limite. Nada disso impede o salvamento: a recusa (422) vem na publicação. O código do IBGE fora do
+    /// conhece, e a lista acima do limite. Nada disso impede o salvamento: as recusas das declarações vêm no cadastro ou na publicação, e as da prova presencial, na publicação. O código do IBGE fora do
     /// formato (sete dígitos com o prefixo de uma UF) é forma do documento: recusa o salvamento (422), sem consultar o Geo. Com o Geo fora do ar, o rascunho é salvo e o
     /// diagnóstico traz um só aviso de Geo indisponível no campo dos municípios, sem aviso por município.
     /// <para>
@@ -153,7 +153,7 @@ public sealed class RascunhosDeProcessosSeletivosController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict,
-        Description = "O rascunho já foi publicado e virou o processo seletivo de mesmo identificador (uniplus.selecao.rascunho_de_processo_seletivo.ja_publicado).")]
+        Description = "O rascunho já virou processo de mesmo identificador, publicado (uniplus.selecao.rascunho_de_processo_seletivo.ja_publicado) ou em rascunho (uniplus.selecao.rascunho_de_processo_seletivo.ja_cadastrado).")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status413PayloadTooLarge,
         Description = DescricaoDoCorpoAcimaDoLimite)]
@@ -178,7 +178,7 @@ public sealed class RascunhosDeProcessosSeletivosController : ControllerBase
 
     /// <summary>
     /// Exclui o rascunho, na revisão que a pessoa leu (<c>If-Match</c>). Só o rascunho que ainda não virou processo se exclui:
-    /// o publicado responde 409.
+    /// o processo já cadastrado ou publicado responde 409.
     /// </summary>
     [HttpDelete("{id:guid}")]
     [EndpointName("ExcluirRascunhoDeProcessoSeletivo")]
@@ -189,7 +189,7 @@ public sealed class RascunhosDeProcessosSeletivosController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict,
-        Description = "O rascunho já foi publicado e virou o processo seletivo de mesmo identificador (uniplus.selecao.rascunho_de_processo_seletivo.ja_publicado).")]
+        Description = "O rascunho já virou processo de mesmo identificador, publicado (uniplus.selecao.rascunho_de_processo_seletivo.ja_publicado) ou em rascunho (uniplus.selecao.rascunho_de_processo_seletivo.ja_cadastrado).")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
     public async Task<IActionResult> Excluir(
@@ -205,6 +205,39 @@ public sealed class RascunhosDeProcessosSeletivosController : ControllerBase
             .Send(new ExcluirRascunhoDeProcessoSeletivoCommand(id, precondicao.Value!), cancellationToken)
             .ConfigureAwait(false);
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
+    }
+
+    /// <summary>Cadastra o processo em rascunho a partir do documento, sem publicá-lo.</summary>
+    /// <remarks>
+    /// Exige a revisão lida e uma chave de idempotência. A identificação mínima e as declarações são conferidas;
+    /// as pendências de completude ficam para a publicação. O 422 aponta cada recusa no documento.
+    /// O rascunho é removido na mesma transação e o processo conserva seu identificador e documentos.
+    /// </remarks>
+    [HttpPost("{id:guid}/cadastro")]
+    [EndpointName("CadastrarProcessoDoRascunho")]
+    [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
+    [RequiresIdempotencyKey]
+    [PrecondicaoObrigatoria]
+    [EmiteEsperaEsgotadaPelaTrava]
+    [EmiteHeader("Location", "Endereço do processo criado.", Status = "201")]
+    [ProducesResponseType(typeof(ProcessoCadastradoDoRascunhoResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict,
+        Description = "O rascunho já virou processo publicado (uniplus.selecao.rascunho_de_processo_seletivo.ja_publicado) ou em rascunho (uniplus.selecao.rascunho_de_processo_seletivo.ja_cadastrado), o identificador legível está em uso ou há conflito de idempotência.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
+    public async Task<IActionResult> Cadastrar(
+        Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken)
+    {
+        Result<PrecondicaoIfMatch> precondicao = PrecondicaoDoRascunho.Exigir(ifMatch);
+        Result resultado = precondicao.IsFailure
+            ? Result.ValidationFailure(precondicao.Errors)
+            : await _commandBus.Send(new CadastrarProcessoDoRascunhoCommand(id, precondicao.Value!), cancellationToken).ConfigureAwait(false);
+        return resultado.IsSuccess
+            ? CreatedAtAction(nameof(ProcessoSeletivoController.ObterPorId), "ProcessoSeletivo", new { id }, new ProcessoCadastradoDoRascunhoResponse(id))
+            : resultado.ToActionResult(_mapper);
     }
 
     /// <summary>
@@ -229,7 +262,7 @@ public sealed class RascunhosDeProcessosSeletivosController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict,
-        Description = "O rascunho já virou processo (uniplus.selecao.rascunho_de_processo_seletivo.ja_publicado), o identificador legível já é de outro certame (uniplus.selecao.processo_seletivo.identificador_legivel_em_uso), o objeto já tem ato vivo do tipo ou outra requisição com a mesma Idempotency-Key ainda está em processamento.")]
+        Description = "O rascunho já virou processo (uniplus.selecao.rascunho_de_processo_seletivo.ja_publicado ou uniplus.selecao.rascunho_de_processo_seletivo.ja_cadastrado), o identificador legível já é de outro certame (uniplus.selecao.processo_seletivo.identificador_legivel_em_uso), o objeto já tem ato vivo do tipo ou outra requisição com a mesma Idempotency-Key ainda está em processamento.")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
