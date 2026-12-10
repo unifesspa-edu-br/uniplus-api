@@ -6,6 +6,8 @@ using Domain.ValueObjects;
 
 using Kernel.Results;
 
+using Queries.ProcessosSeletivos;
+
 using Services;
 using Services.DocumentoDaConfiguracao;
 
@@ -27,17 +29,18 @@ public sealed class LeituraDoPedidoDaRetificacao(
     internal async Task<IReadOnlyList<FieldError>> RecusasDoEditalAsync(RetificarProcessoSeletivoCommand command, CancellationToken cancellationToken)
     {
         IReadOnlyList<FieldError> ausentes = AusenciasNaDeclaracaoDoEdital.Listar(command.Edital.DocumentoEditalId, command.Ato, command.Edital.Anexos);
-        InstanteDoComando? instante = await InstanteDaSucessaoAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        VersaoConfiguracao? atual = await processos.ObterVersaoAtualAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        InstanteDoComando? instante = InstanteDaSucessao(atual);
+        IReadOnlyList<AnexoDoEdital> vigentes = atual is null ? [] : LeituraDoCertameEdital.AnexosDaVersaoQuandoLegiveis(atual);
 
-        return [.. ausentes, .. await atoEDocumento.ConferirOPresenteAsync(command.ProcessoSeletivoId, command.Edital, command.Ato, instante, cancellationToken).ConfigureAwait(false)];
+        return [.. ausentes, .. await atoEDocumento.ConferirOPresenteAsync(command.ProcessoSeletivoId, command.Edital, command.Ato, instante, vigentes, cancellationToken).ConfigureAwait(false)];
     }
 
     // A versão que a retificação sucede é a corrente, a mesma que a leitura da base lê depois da trava, e não a vigente pelo relógio:
     // a versão que ainda não vigora também é sucedida. Sem versão corrente (o processo não existe ou não foi publicado) ou sem o fuso, o
-    // tipo do ato não tem em que dia ser conferido; quem responde isso é a retificação, depois da trava.
-    private async Task<InstanteDoComando?> InstanteDaSucessaoAsync(Guid processoId, CancellationToken cancellationToken)
+    // tipo do ato não tem em que dia ser conferido. Anexos só são lidos quando a versão permite; a retificação responde depois da trava.
+    private InstanteDoComando? InstanteDaSucessao(VersaoConfiguracao? atual)
     {
-        VersaoConfiguracao? atual = await processos.ObterVersaoAtualAsync(processoId, cancellationToken).ConfigureAwait(false);
         Result<InstanteDoComando>? sucessao = atual is null ? null : instantes.LerNaSucessaoDe(atual);
 
         return sucessao is { IsSuccess: true } ? sucessao.Value : null;

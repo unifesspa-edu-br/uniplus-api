@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Abstractions;
 
 using Domain.Entities;
+using Domain.ValueObjects;
 
 using ProcessosSeletivos;
 
@@ -21,17 +22,16 @@ internal static class AtoPublicadoPeloProcesso
     public static AtoNormativoPublicado DaVersao(
         ProcessoSeletivo processo,
         VersaoConfiguracao versao,
-        DadosDoAtoCompletos ato,
-        TipoAtoPublicadoView tipoConferido,
-        string? numeroDeclarado,
-        string documentoHash,
+        AtoEDocumentoConferidos ato,
+        DadosEdital dados,
         RetificacaoDoEdital? retificacao)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(versao);
 
-        return Montar(ato, tipoConferido, processo.Id, versao.AtoCriadorId, versao.VigenteAPartirDe, numeroDeclarado, documentoHash) with
+        return Montar(ato.Ato, ato.TipoDoAto, processo.Id, versao.AtoCriadorId, versao.VigenteAPartirDe, dados.Numero, ato.Documento.HashSha256!) with
         {
+            Anexos = [.. dados.Anexos.Select(static a => new AnexoDoAtoPublicado(a.NomeArquivo, a.TipoDeMidia, a.HashSha256))],
             VersaoDoObjeto = new VersaoDoObjetoDoAto(versao.Id, versao.HashConfiguracao),
             Retificacao = retificacao is null ? null : new RetificacaoDoAto(retificacao.EditalRetificadoId, retificacao.Motivo),
         };

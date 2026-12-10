@@ -59,8 +59,8 @@ public static class RetificarProcessoSeletivoCommandHandler
             : await RetificarOProcessoAsync(processo, command, new(documento.Value!, ciclosNovos.Value!), servicos, cancellationToken).ConfigureAwait(false);
     }
 
-    // Quem recusa a forma recusa junto o que do edital não depende dela: as ausências e as recusas dos valores presentes. Os prazos
-    // dependem do processo e da trava, que a forma recusada não espera.
+    // Quem recusa a forma recusa junto o que do edital não depende dela: as ausências e as recusas dos valores presentes. Os
+    // anexos herdados vêm da versão corrente quando legíveis. Os prazos dependem do processo e da trava, que a forma recusada não espera.
     private static async Task<Result<string>> FormaRecusadaAsync(
         RetificarProcessoSeletivoCommand command,
         Result<DocumentoLido> documento,

@@ -133,6 +133,23 @@ public sealed class AnexosDoEditalEndpointTests(CascadingFixture fixture) : IAsy
     }
 
     [Fact]
+    public async Task Definir_NomeRepetido_RecusaSemGravar()
+    {
+        Guid processo = await _cliente.CriarAsync(Pessoa, "CEPS");
+        DocumentoAPublicar primeiro = await SemearAsync(processo);
+        DocumentoAPublicar segundo = await SemearAsync(processo);
+        string rota = RotaDosAnexos(processo);
+        using HttpResponseMessage antes = await LerAsync(rota);
+        string original = (await Corpo(antes)).ToString();
+        string pedido = $$"""{"anexos":[{"documentoId":"{{primeiro.Id}}","nome":"quadro"},{"documentoId":"{{segundo.Id}}","nome":"quadro.pdf"}]}""";
+        using HttpResponseMessage resposta = await _cliente.EnviarAsync(Pessoa, HttpMethod.Put, rota, pedido);
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await resposta.Content.ReadAsStringAsync()).Should().Contain("ato_do_processo.anexo_nome_repetido");
+        using HttpResponseMessage depois = await LerAsync(rota);
+        (await Corpo(depois)).ToString().Should().Be(original);
+    }
+
+    [Fact]
     public async Task Remover_Anexo_SaiDaListaEDoAcessoPreservandoOrdemENomes()
     {
         Guid processo = await _cliente.CriarAsync(Pessoa, "CEPS");

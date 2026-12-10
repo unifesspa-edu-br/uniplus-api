@@ -102,7 +102,7 @@ public sealed class RecusasDoEditalPorCriterioEndpointTests(CascadingFixture fix
     {
         for (int i = 0; i < 21; i++)
         {
-            await SemearAnexoPendenteAsync(api, processo);
+            await SemearAnexoPendenteAsync(api, processo, $"quadro-{i}.pdf");
         }
     }
 
@@ -111,7 +111,7 @@ public sealed class RecusasDoEditalPorCriterioEndpointTests(CascadingFixture fix
         List<Anexo> anexos = [];
         for (int i = 0; i < quantidade; i++)
         {
-            anexos.Add(new Anexo(await SemearAnexoConfirmadoAsync(api, processo), $"Anexo {i}"));
+            anexos.Add(new Anexo(await SemearAnexoConfirmadoAsync(api, processo, $"quadro-{i}.pdf"), $"Anexo {i}"));
         }
 
         return [.. anexos];

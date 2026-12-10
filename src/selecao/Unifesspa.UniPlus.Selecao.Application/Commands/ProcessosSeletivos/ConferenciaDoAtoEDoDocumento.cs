@@ -80,8 +80,9 @@ public sealed class ConferenciaDoAtoEDoDocumento(
         Result<TipoAtoPublicadoView>? tipoDoAto = await ConferirOTipoAsync(ato, instante, cancellationToken).ConfigureAwait(false);
         FieldError[] causas = [.. ausentes, .. documento?.Errors ?? [], .. tipoDoAto?.Errors ?? []];
 
+        // Ao reunir recusas, os anexos herdados entram somente quando são legíveis.
         return causas.Length > 0
-            ? Result<AtoEDocumentoConferidos>.ValidationFailure([.. causas, .. await ConferirOsAnexosAsync(processoId, edital, cancellationToken).ConfigureAwait(false)])
+            ? Result<AtoEDocumentoConferidos>.ValidationFailure([.. causas, .. await ConferirOsAnexosAsync(processoId, edital, origem.AnexosVigentes(herdaOsDaVersao: false), cancellationToken).ConfigureAwait(false)])
             : await ReunirALinhagemAsync(
                 processoId, AusenciasNaDeclaracaoDoEdital.Completar(ato)!, documento!.Value!, tipoDoAto!.Value!, instante, cancellationToken)
                 .ConfigureAwait(false);
@@ -92,26 +93,21 @@ public sealed class ConferenciaDoAtoEDoDocumento(
     /// tipo do ato e os anexos não dependem do que foi recusado, e saem nessa ordem. Sem o instante, o tipo do ato não se confere.
     /// </summary>
     internal async Task<IReadOnlyList<FieldError>> ConferirOPresenteAsync(
-        Guid processoId, EditalDeclarado edital, DadosDoAto? ato, InstanteDoComando? instante, CancellationToken cancellationToken)
+        Guid processoId, EditalDeclarado edital, DadosDoAto? ato, InstanteDoComando? instante, IReadOnlyList<AnexoDoEdital> vigentes, CancellationToken cancellationToken)
     {
         Result<DocumentoAPublicar>? documento = await ConferirODocumentoAsync(processoId, edital, "na retificação", cancellationToken).ConfigureAwait(false);
         Result<TipoAtoPublicadoView>? tipo = instante is { } lido ? await ConferirOTipoAsync(ato, lido, cancellationToken).ConfigureAwait(false) : null;
 
-        return [.. documento?.Errors ?? [], .. tipo?.Errors ?? [], .. await ConferirOsAnexosAsync(processoId, edital, cancellationToken).ConfigureAwait(false)];
+        return [.. documento?.Errors ?? [], .. tipo?.Errors ?? [], .. await ConferirOsAnexosAsync(processoId, edital, vigentes, cancellationToken).ConfigureAwait(false)];
     }
 
     // Os anexos não dependem do documento do edital nem do tipo do ato: com qualquer outra recusa, a deles sai junto. Sem recusa, a
     // conferência dos anexos acontece depois, na conferência da configuração, que monta o edital com eles.
     private async Task<IReadOnlyList<FieldError>> ConferirOsAnexosAsync(
-        Guid processoId, EditalDeclarado edital, CancellationToken cancellationToken)
+        Guid processoId, EditalDeclarado edital, IReadOnlyList<AnexoDoEdital> vigentes, CancellationToken cancellationToken)
     {
-        if (edital.Anexos is not { } pedidos)
-        {
-            return [];
-        }
-
         AnexosConferidos conferidos = await anexos
-            .ConferirAsync(processoId, pedidos, [], cancellationToken)
+            .ConferirAsync(processoId, edital.Anexos, vigentes, cancellationToken)
             .ConfigureAwait(false);
 
         return conferidos.Recusas;

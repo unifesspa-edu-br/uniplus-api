@@ -94,7 +94,9 @@ public sealed class ListaDeAnexosDoEditalTests
     {
         DocumentoAPublicar documento = Criar(Guid.NewGuid());
         Result resultado = new ListaDeAnexosDoEdital([documento]).DefinirOrdemENomes([new(documento.Id, "Nome"), new(documento.Id, "Nome")]);
-        resultado.Errors.Should().ContainSingle().Which.Error.Should().Be(AnexoDoEdital.DocumentoRepetido);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("anexos[1].documentoId", AnexoDoEditalErrorCodes.Repetido),
+            ("anexos[1].nome", AtoDoProcessoErrorCodes.AnexoNomeRepetido));
         documento.ApresentacaoNoEdital.Should().BeNull();
     }
 
@@ -115,6 +117,21 @@ public sealed class ListaDeAnexosDoEditalTests
         primeiro.ApresentacaoNoEdital.Should().BeNull();
     }
 
-    private static DocumentoAPublicar Criar(Guid processo) => DocumentoAPublicar.IniciarPendente(
-        processo, FinalidadeDoDocumento.AnexoDoEdital, "arquivo", TiposDeMidiaDeArquivo.Pdf, new FakeTimeProvider(), TimeSpan.FromMinutes(15)).Value!;
+    [Fact]
+    public void DefinirOrdemENomes_RecusasIndependentes_MantemASequencia()
+    {
+        DocumentoAPublicar a = Criar(Guid.NewGuid(), TiposDeMidiaDeArquivo.Pdf);
+        DocumentoAPublicar b = Criar(Guid.NewGuid(), TiposDeMidiaDeArquivo.Pdf);
+        Result resultado = new ListaDeAnexosDoEdital([a, b]).DefinirOrdemENomes(
+            [new(Guid.NewGuid(), "ruim/"), new(a.Id, "quadro"), new(a.Id, "quadro.pdf")]);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("anexos[0].documentoId", AnexoDoEditalErrorCodes.NaoEncontrado),
+            ("anexos[0].nome", AnexoDoEditalErrorCodes.NomeInvalido),
+            ("anexos[2].documentoId", AnexoDoEditalErrorCodes.Repetido),
+            ("anexos[2].nome", AtoDoProcessoErrorCodes.AnexoNomeRepetido),
+            ("anexos", AnexoDoEditalErrorCodes.ListaIncompleta));
+    }
+
+    internal static DocumentoAPublicar Criar(Guid processo, string tipo = TiposDeMidiaDeArquivo.Pdf) => DocumentoAPublicar.IniciarPendente(
+        processo, FinalidadeDoDocumento.AnexoDoEdital, "arquivo", tipo, new FakeTimeProvider(), TimeSpan.FromMinutes(15)).Value!;
 }

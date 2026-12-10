@@ -46,7 +46,7 @@ public sealed class GravacaoDaVersaoCongelada(
         }
 
         AtoNormativoPublicado publicado = AtoPublicadoPeloProcesso.DaVersao(
-            processo, versao, ato.Ato, ato.TipoDoAto, dados.Numero, ato.Documento.HashSha256!, retificacao);
+            processo, versao, ato, dados, retificacao);
         Result gravada = await GravarVersaoAtoEDivulgacaoAsync(processo, versao, registroDoAto.Value!, publicado, cancellationToken).ConfigureAwait(false);
 
         return gravada.IsFailure

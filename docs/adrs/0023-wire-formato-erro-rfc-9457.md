@@ -207,3 +207,7 @@ O cliente localiza a causa sem interpretar a mensagem, que continua indicando a 
 ### Emenda — posição no texto formatado (2026-12-04)
 
 A emenda de 2026-11-29 vale também para o texto formatado (ADR-0184), lido por linhas. Cada recusa do formato aponta o campo do texto (no termo, `field: "texto"`) e traz `posicaoNoArquivo` com `linha`, inteira a partir de 1, da linha do texto normalizado em que o elemento recusado começa. A `coluna` é omitida, porque a API e a web não medem a coluna do mesmo jeito. A mensagem continua citando a linha e nunca repete o trecho enviado. O nome do membro e os códigos não mudam; a descrição do membro no `ProblemDetails` do OpenAPI passa a dizer "arquivo ou texto enviado". Foi descartado um membro novo para a linha do texto, que repetiria o significado de `posicaoNoArquivo`.
+
+### Emenda — nome de anexo repetido no edital (2026-12-10)
+
+Nas recusas dos anexos do edital, a recusa de nome repetido vem logo após a de documento repetido. Na retificação sem lista, nomes repetidos herdados apontam o campo `anexos`, antes da recusa do período.

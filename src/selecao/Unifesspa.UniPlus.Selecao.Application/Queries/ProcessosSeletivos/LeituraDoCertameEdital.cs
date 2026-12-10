@@ -153,15 +153,24 @@ internal static class LeituraDoCertameEdital
     {
         ArgumentNullException.ThrowIfNull(versao);
 
+        if (!herdaOsDaVersao)
+        {
+            return AnexosDaVersaoQuandoLegiveis(versao);
+        }
+
         if (TentarAnexosDaVersao(versao, out List<AnexoDoEdital>? anexos))
         {
             return anexos;
         }
 
-        return herdaOsDaVersao
-            ? throw new InvalidOperationException(
-                $"Configuração congelada do processo {versao.ProcessoSeletivoId} não tem a forma esperada nos anexos do edital.")
-            : [];
+        throw new InvalidOperationException(
+            $"Configuração congelada do processo {versao.ProcessoSeletivoId} não tem a forma esperada nos anexos do edital.");
+    }
+
+    internal static IReadOnlyList<AnexoDoEdital> AnexosDaVersaoQuandoLegiveis(VersaoConfiguracao versao)
+    {
+        ArgumentNullException.ThrowIfNull(versao);
+        return TentarAnexosDaVersao(versao, out List<AnexoDoEdital>? anexos) ? anexos : [];
     }
 
     private static bool TentarAnexosDaVersao(VersaoConfiguracao versao, [NotNullWhen(true)] out List<AnexoDoEdital>? anexos)
