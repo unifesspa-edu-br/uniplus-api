@@ -1,8 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
-using System.Text;
-using System.Text.Json.Nodes;
-
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -18,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.DublesDoCongelamentoDeTeste;
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.EnvelopeCongeladoDeTeste;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.PublicacaoDeTeste;
 
 public sealed class RetificacaoDeAnexosHerdadosTests
@@ -89,28 +87,6 @@ public sealed class RetificacaoDeAnexosHerdadosTests
         cenario.Servicos.AtoEntregue().Anexos.Should().Equal(new AnexoDoAtoPublicado("quadro.pdf", "application/pdf", new string('a', 64)),
             new AnexoDoAtoPublicado("cronograma.pdf", "application/pdf", new string('a', 64)));
     }
-
-    private static byte[] EnvelopeComAnexos(bool repetidos)
-    {
-        JsonNode envelope = JsonNode.Parse(EnvelopeCongeladoDeTeste.SemAnexos())!;
-        JsonArray anexos = envelope["hashesEdital"]!["anexos"]!.AsArray();
-        for (int i = 0; i < 2; i++)
-        {
-            anexos.Add(AnexoDoEnvelope(i == 0 || repetidos ? "quadro.pdf" : "cronograma.pdf"));
-        }
-
-        return Encoding.UTF8.GetBytes(envelope.ToJsonString());
-    }
-
-    private static JsonObject AnexoDoEnvelope(string nome) => new()
-    {
-        ["anexoId"] = Guid.NewGuid(),
-        ["documentoId"] = Guid.NewGuid(),
-        ["nomeArquivo"] = nome,
-        ["tipoDeMidia"] = "application/pdf",
-        ["tamanhoBytes"] = 10,
-        ["hashSha256"] = new string('a', 64)
-    };
 
     private static async Task ConferirSemGravacaoAsync(CenarioDeRetificacaoPublicada cenario)
     {

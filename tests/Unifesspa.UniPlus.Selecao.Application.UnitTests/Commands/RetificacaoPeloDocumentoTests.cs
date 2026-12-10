@@ -50,18 +50,10 @@ public sealed class RetificacaoPeloDocumentoTests
     private static CenarioDeRetificacaoPublicada Publicado()
     {
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
-        cenario.ComCronogramaPublicado([.. cenario.Processo.CronogramaFases.Select(CopiaDaFase)]);
+        cenario.ComCronogramaPublicado([.. cenario.Processo.CronogramaFases.Select(FasesDoCronogramaDeTeste.CopiaDaFase)]);
 
         return cenario;
     }
-
-    private static FaseCronograma CopiaDaFase(FaseCronograma fase) => FaseCronograma.Criar(
-        ChaveLocal.Criar(fase.Chave.Valor).Value!,
-        OrigensDoTipoDeFaseDeTeste.Da(
-            fase.TipoFaseOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao),
-        new DecisoesDeCronogramaDaFase(fase.Ordem, fase.Inicio, fase.Fim, fase.UnidadeResponsavel),
-        new PublicacoesDaFase(Produtos: [.. fase.Produtos], RegraRecurso: null),
-        bancasRequeridas: []).Value!;
 
     private static Task<(Result Resposta, IEnumerable<object> Eventos)> RetificarAsync(
         CenarioDeRetificacaoPublicada cenario, string? configuracao, PrecondicaoIfMatch? precondicao = null) =>

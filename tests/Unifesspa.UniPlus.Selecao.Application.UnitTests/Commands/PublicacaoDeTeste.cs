@@ -35,10 +35,10 @@ internal static class PublicacaoDeTeste
         return (processo, Publicar(processo, envelopeCongelado));
     }
 
-    public static VersaoConfiguracao Publicar(ProcessoSeletivo processo, byte[]? envelopeCongelado = null)
+    public static VersaoConfiguracao Publicar(ProcessoSeletivo processo, byte[]? envelopeCongelado = null, CadastrosDaConfiguracao? cadastros = null)
     {
-        Result<VersaoConfiguracao> versao = processo.Publicar(
-            new CenarioDeCongelamento { Dados = DadosDoEdital(), Documento = new DocumentoCongelado(envelopeCongelado ?? EnvelopeCongeladoDeTeste.SemAnexos(), "1.1", "canonical-json/sha256@v1", ProcessoSeletivoConformeBuilder.HashFixo), AtorUsuarioContaId = "user-conta-1", Relogio = new RelogioFixo(Agora) });
+        CenarioDeCongelamento cenario = new() { Dados = DadosDoEdital(), Documento = new DocumentoCongelado(envelopeCongelado ?? EnvelopeCongeladoDeTeste.SemAnexos(), "1.1", "canonical-json/sha256@v1", ProcessoSeletivoConformeBuilder.HashFixo), AtorUsuarioContaId = "user-conta-1", Relogio = new RelogioFixo(Agora) };
+        Result<VersaoConfiguracao> versao = cadastros is null ? processo.Publicar(cenario) : processo.Publicar(cenario, processo.Declaracao(), cadastros);
         versao.IsSuccess.Should().BeTrue(versao.Error?.Message);
         processo.DequeueDomainEvents();
 

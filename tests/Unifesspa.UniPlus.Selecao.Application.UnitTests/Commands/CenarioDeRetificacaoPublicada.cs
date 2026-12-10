@@ -127,15 +127,19 @@ internal sealed class CenarioDeRetificacaoPublicada
             .Returns([new TipoAtoPublicadoView(FasesDoCronogramaDeTeste.AtoDaClassificacao, "Resultado", CongelaConfiguracao: true, UnicoPorObjeto: true, EfeitoIrreversivel: false, EhResultado: true)]);
     }
 
-    /// <summary>
-    /// A versão publicada declara o par preliminar e definitivo da mesma matéria e o preliminar já saiu;
-    /// o processo em edição, que não declara cronograma, ficou sem os dois.
-    /// </summary>
-    public void ComPreliminarPublicadoEDefinitivoPendente()
+    /// <summary>A versão publicada tem a fase com preliminar publicado e definitivo pendente; o processo não tem as fases.</summary>
+    public void ComPreliminarPublicadoEDefinitivoPendente() =>
+        ComPreliminarPublicado("fase", fase => [fase]);
+
+    /// <summary>A versão publicada tem o cronograma do processo e uma fase de prova com preliminar publicado e definitivo pendente.</summary>
+    public void ComPreliminarPublicadoJuntoDoCronogramaDoProcesso() =>
+        ComPreliminarPublicado("prova", fase => [.. Processo.CronogramaFases.Select(FasesDoCronogramaDeTeste.CopiaDaFase), fase]);
+
+    private void ComPreliminarPublicado(string chave, Func<FaseCronograma, IReadOnlyList<FaseCronograma>> fases)
     {
         ProdutoDaFase preliminar = ProdutoDaFase.Criar("RESULTADO_PROVA", PapelDaPublicacaoPrevista.Preliminar);
-        FaseCronograma fase = FaseDaProvaComPreliminarEDefinitivo(preliminar);
-        _handlers.Codecs.Reidratar(_versao).Returns(Result<EnvelopeReidratado>.Success(EnvelopeDaVersaoComAFase(fase)));
+        FaseCronograma fase = FaseDaProvaComPreliminarEDefinitivo(preliminar, chave);
+        _handlers.Codecs.Reidratar(_versao).Returns(Result<EnvelopeReidratado>.Success(EnvelopeDaVersaoComFases(fases(fase))));
         _handlers.Atos.ListarDoProcessoAsync(Processo.Id, Arg.Any<CancellationToken>()).Returns([PreliminarJaPublicado(Processo.Id, fase, preliminar)]);
     }
 
@@ -144,8 +148,8 @@ internal sealed class CenarioDeRetificacaoPublicada
             ? VersoesPublicadasDeTeste.DoProcesso(ProcessoSoComOItemPublicado(dado.TipoDoItemPublicado))
             : VersoesPublicadasDeTeste.DoProcesso(processo);
 
-    private static FaseCronograma FaseDaProvaComPreliminarEDefinitivo(ProdutoDaFase preliminar) =>
-        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    private static FaseCronograma FaseDaProvaComPreliminarEDefinitivo(ProdutoDaFase preliminar, string chave) =>
+        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar(chave).Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
                 Guid.CreateVersion7(), "PROVA", OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(1, Inicio: Agora, Fim: Agora.AddDays(10), UnidadeResponsavel: UnidadesDeTeste.Ceps),
@@ -162,10 +166,10 @@ internal sealed class CenarioDeRetificacaoPublicada
             relogio.GetUtcNow()).Value!;
     }
 
-    private EnvelopeReidratado EnvelopeDaVersaoComAFase(FaseCronograma fase)
+    private EnvelopeReidratado EnvelopeDaVersaoComFases(IReadOnlyList<FaseCronograma> fases)
     {
         ConfiguracaoPublicada configuracao = new ConfiguracaoPublicada(
-            new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [fase]),
+            new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, fases),
             new AvaliacaoDeclarada([.. Processo.Etapas], [.. Processo.CriteriosDesempate], Processo.Classificacao!),
             new VagasDeclaradas([.. Processo.DistribuicaoVagas], new(1, false), Processo.Fada is not null,
                 Processo.Fada, null, Processo.AtendimentoEspecializado!),
