@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConsequenciasDoDescumprimento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -76,15 +77,13 @@ internal static class CausasQueImpedemCongelar
 
     private static IEnumerable<FieldError> Identificacao(ConfiguracaoDeclarada configuracao, ContextoDeContagemDePrazos contexto) =>
     [
-        .. CompletudeDaIdentificacao.Recusas(configuracao),
-        .. CausasDaRecusa.Da(ContagemDePrazos.PendenciaDoIdentificadorLegivel(configuracao), IdentidadeDoProcessoDeclarada.CampoDoIdentificadorLegivel),
-        .. CausasDaRecusa.Da(ContagemDePrazos.PendenciaDaLocalidade(configuracao), IdentidadeDoProcessoDeclarada.CampoDaLocalidade),
+        .. RegrasDaCriacao.Recusas(configuracao),
         .. CausasDaRecusa.Da(ContagemDePrazos.PendenciaDoAlgoritmoDeContagem(configuracao), IdentidadeDoProcessoDeclarada.CampoDaConvencaoDeContagem),
         .. CausasDaRecusa.Da(ContagemDePrazos.PendenciaDoCalendarioVigente(configuracao, contexto), "identificacao"),
     ];
 
     // A parte que a leitura recusou já traz a causa como ponteiro do documento; vem na frente das recusas das declarações que ficaram.
-    private static IEnumerable<FieldError> Declaracoes(OrigemNoDocumento origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+    internal static IEnumerable<FieldError> Declaracoes(OrigemNoDocumento origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
     [
         .. origem.PartesRecusadas.Select(static parte => parte.Causa),
         .. cronograma.RecusasDasDeclaracoes(),
@@ -92,10 +91,17 @@ internal static class CausasQueImpedemCongelar
     ];
 
     // A precedência do cadastro só é julgada quando a operação a leu: a conferência da publicação a repete porque o cadastro muda entre gravar e publicar.
-    private static IEnumerable<FieldError> Conjunto(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, PrecedenciasDosCadastros precedencias) =>
+    internal static IEnumerable<FieldError> Conjunto(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, PrecedenciasDosCadastros precedencias) =>
+        Conjunto(configuracao, cronograma, etapas, precedencias, cronograma.ConferirEstrutura());
+
+    internal static IEnumerable<FieldError> ConjuntoDoCadastro(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, PrecedenciasDosCadastros precedencias) =>
+        Conjunto(configuracao, cronograma, etapas, precedencias, cronograma.ConferirEstruturaDasFasesDeclaradas());
+
+    private static IEnumerable<FieldError> Conjunto(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas,
+        PrecedenciasDosCadastros precedencias, IReadOnlyList<FieldError> estruturaDoCronograma) =>
     [
         .. DatasDeReferenciaNoCronograma.ConferirConjunto(configuracao.Cronograma.CronogramaFases, configuracao.Exigencias.DocumentosExigidos, CaminhosDasExigencias.NaLista("exigencias", configuracao.Exigencias.DocumentosExigidos.Count)),
-        .. cronograma.ConferirEstrutura(),
+        .. estruturaDoCronograma,
         .. precedencias.FoiLida ? cronograma.ConferirPrecedencia(precedencias.Arestas) : [],
         .. etapas.Conferir(),
         .. EtapasNoCronograma.ConferirFaseDasEtapas(cronograma, etapas),

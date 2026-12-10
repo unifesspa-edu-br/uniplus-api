@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Forma, a partir do documento do rascunho, o processo que a publicação cria: lê o documento e os cadastros que ele cita no instante
+/// Forma, a partir do documento do rascunho, o processo que poderá ser cadastrado ou publicado: lê o documento e os cadastros que ele cita no instante
 /// que o comando já leu, confere que a unidade que o documento cita é a unidade da linha do rascunho e faz o processo nascer em
 /// memória com a configuração lida. Não trava e não lê o rascunho: quem chama o entrega pronto, sob a trava quando o objetivo é
 /// publicar e sem trava quando é só avaliar. O processo nunca entra no contexto do banco aqui.
@@ -39,7 +39,7 @@ public sealed class ConfiguracaoDoRascunhoAPublicar(LeituraDaConfiguracaoDoDocum
 
     private static ConfiguracaoDoRascunho Nascer(RascunhoDeProcessoSeletivo rascunho, InstanteDoComando instante, ConfiguracaoLida lida)
     {
-        ProcessoSeletivo processo = ProcessoSeletivo.NascerNaPrimeiraPublicacao(rascunho.Id, rascunho.UnidadeAdministradoraOrigemId, lida.Configuracao);
+        ProcessoSeletivo processo = ProcessoSeletivo.NascerDoDocumentoDoRascunho(rascunho.Id, rascunho.UnidadeAdministradoraOrigemId, lida.Configuracao);
 
         return new(processo, lida, new PrimeiraPublicacaoDoRascunho(instante, lida.Configuracao.Origem, lida.MotivosEscolhidos, lida.Configuracao.Coleta.OpcoesDosDados));
     }

@@ -16,7 +16,7 @@ public sealed class NascimentoNaPrimeiraPublicacaoTests
         Guid unidade = Guid.CreateVersion7();
         ConfiguracaoDeclarada declarada = ProcessoConformeFactory.Criar().Declaracao();
 
-        ProcessoSeletivo nascido = ProcessoSeletivo.NascerNaPrimeiraPublicacao(id, unidade, declarada);
+        ProcessoSeletivo nascido = ProcessoSeletivo.NascerDoDocumentoDoRascunho(id, unidade, declarada);
 
         nascido.Id.Should().Be(id);
         nascido.UnidadeAdministradoraOrigemId.Should().Be(unidade);
@@ -29,7 +29,7 @@ public sealed class NascimentoNaPrimeiraPublicacaoTests
     {
         ConfiguracaoDeclarada declarada = ProcessoConformeFactory.Criar().Declaracao();
 
-        ConfiguracaoDeclarada doNascido = ProcessoSeletivo.NascerNaPrimeiraPublicacao(Guid.CreateVersion7(), Guid.CreateVersion7(), declarada).Declaracao();
+        ConfiguracaoDeclarada doNascido = ProcessoSeletivo.NascerDoDocumentoDoRascunho(Guid.CreateVersion7(), Guid.CreateVersion7(), declarada).Declaracao();
 
         ConferirCronogramaAvaliacaoEVagas(declarada, doNascido);
         ConferirExigenciasColetaEDivulgacao(declarada, doNascido);
@@ -62,7 +62,7 @@ public sealed class NascimentoNaPrimeiraPublicacaoTests
     {
         Guid id = Guid.CreateVersion7();
 
-        ProcessoSeletivo nascido = ProcessoSeletivo.NascerNaPrimeiraPublicacao(id, Guid.CreateVersion7(), ProcessoConformeFactory.Criar().Declaracao());
+        ProcessoSeletivo nascido = ProcessoSeletivo.NascerDoDocumentoDoRascunho(id, Guid.CreateVersion7(), ProcessoConformeFactory.Criar().Declaracao());
 
         nascido.CronogramaFases.Should().NotBeEmpty().And.OnlyContain(fase => fase.ProcessoSeletivoId == id);
         nascido.Formularios.Should().NotBeEmpty().And.OnlyContain(formulario => formulario.ProcessoSeletivoId == id);
@@ -72,7 +72,7 @@ public sealed class NascimentoNaPrimeiraPublicacaoTests
     [Fact(DisplayName = "O processo nascido não carrega eventos de domínio nem situação publicada")]
     public void Nascer_NaoPublicaNada()
     {
-        ProcessoSeletivo nascido = ProcessoSeletivo.NascerNaPrimeiraPublicacao(Guid.CreateVersion7(), Guid.CreateVersion7(), ProcessoConformeFactory.Criar().Declaracao());
+        ProcessoSeletivo nascido = ProcessoSeletivo.NascerDoDocumentoDoRascunho(Guid.CreateVersion7(), Guid.CreateVersion7(), ProcessoConformeFactory.Criar().Declaracao());
 
         nascido.DomainEvents.Should().BeEmpty();
         nascido.MutacaoBloqueada().Should().BeNull();
@@ -81,7 +81,7 @@ public sealed class NascimentoNaPrimeiraPublicacaoTests
     [Fact(DisplayName = "A configuração ausente é defeito de quem chama")]
     public void Nascer_SemConfiguracao_Lanca()
     {
-        Action nascer = () => ProcessoSeletivo.NascerNaPrimeiraPublicacao(Guid.CreateVersion7(), Guid.CreateVersion7(), null!);
+        Action nascer = () => ProcessoSeletivo.NascerDoDocumentoDoRascunho(Guid.CreateVersion7(), Guid.CreateVersion7(), null!);
 
         nascer.Should().Throw<ArgumentNullException>();
     }
