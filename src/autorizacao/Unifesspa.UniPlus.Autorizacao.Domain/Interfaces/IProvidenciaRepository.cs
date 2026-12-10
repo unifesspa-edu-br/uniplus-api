@@ -61,6 +61,9 @@ public interface IProvidenciaRepository : IRepository<Providencia>
         PaginationDirection direction,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Conta providências efetivamente abertas no instante informado, sem registrar leitura dos itens.</summary>
+    Task<long> ContarPendentesAsync(DateTimeOffset agora, CancellationToken cancellationToken = default);
+
     /// <summary>As providências da concessão, sem rastreamento, para a trilha dela.</summary>
     Task<IReadOnlyList<Providencia>> ListarDaConcessaoAsync(Guid concessaoId, CancellationToken cancellationToken = default);
 }

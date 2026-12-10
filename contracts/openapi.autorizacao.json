@@ -2398,6 +2398,51 @@
         ]
       }
     },
+    "/api/autorizacao/filas-de-acesso/totais": {
+      "get": {
+        "tags": [
+          "FilasDeAcesso"
+        ],
+        "operationId": "ObterTotaisDasFilasDeAcesso",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.totais-das-filas-de-acesso.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotaisDasFilasDeAcessoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/autorizacao/instalacao": {
       "post": {
         "tags": [
@@ -12085,6 +12130,37 @@
         "type": "string",
         "description": "- \u0060SUSPENSAO\u0060: Suspens\u00E3o\n- \u0060DECISAO_DA_RETOMADA\u0060: Decis\u00E3o de etapa da retomada\n- \u0060RETOMADA\u0060: Retomada\n- \u0060DESATIVACAO\u0060: Desativa\u00E7\u00E3o\n- \u0060REATIVACAO\u0060: Reativa\u00E7\u00E3o"
       },
+      "TotaisDasFilasDeAcessoDto": {
+        "required": [
+          "providencias",
+          "gestaoDeAcessos",
+          "representanteDoControlador"
+        ],
+        "type": "object",
+        "properties": {
+          "providencias": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "gestaoDeAcessos": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "representanteDoControlador": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "TrocaDeVersaoDoPedidoDto": {
         "required": [
           "versaoAnterior",
@@ -12434,6 +12510,9 @@
     },
     {
       "name": "ContencaoDoPerfil"
+    },
+    {
+      "name": "FilasDeAcesso"
     },
     {
       "name": "Instalacao"

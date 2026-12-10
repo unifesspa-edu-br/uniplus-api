@@ -35,4 +35,6 @@ internal sealed class PedidosNaMemoria(PedidoDeConcessao? pedido = null) : IPedi
     public Task<(IReadOnlyList<PedidoComPerfil> Itens, (string SortKey, Guid Id)? Anterior, (string SortKey, Guid Id)? Proximo)> ListarPaginadoAsync(
         FiltroDePedidos filtro, string? afterSortKey, Guid? afterId, int limit, PaginationDirection direction, CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException();
+
+    public Task<long> ContarAsync(FiltroDePedidos filtro, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
 }

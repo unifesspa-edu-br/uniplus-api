@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Autorizacao.Application.Commands.Perfis;
 using Unifesspa.UniPlus.Autorizacao.Application.Commands.Reclassificacoes;
 using Unifesspa.UniPlus.Autorizacao.Application.Commands.Revisoes;
 using Unifesspa.UniPlus.Autorizacao.Application.Commands.RevisoesDasConcessoes;
+using Unifesspa.UniPlus.Autorizacao.Application.Queries.FilasDeAcesso;
 using Unifesspa.UniPlus.Autorizacao.Application.Queries.Pedidos;
 using Unifesspa.UniPlus.Autorizacao.Application.Queries.Perfis;
 using Unifesspa.UniPlus.Autorizacao.Application.Queries.Reclassificacoes;
@@ -33,6 +34,8 @@ internal static class ExcecoesDeAcessoDasAcoes
     /// </summary>
     internal static readonly Dictionary<string, Type> DecididasNoHandler = new(StringComparer.Ordinal)
     {
+        // Cada total só é consultado quando o handler confirma acesso à fila correspondente.
+        [Acao(typeof(FilasDeAcessoController), nameof(FilasDeAcessoController.ObterTotais))] = typeof(ObterTotaisDasFilasDeAcessoQuery),
         // A criação do processo depende da unidade informada no corpo, porque o processo ainda não existe.
         [Acao(typeof(ProcessoSeletivoController), nameof(ProcessoSeletivoController.Criar))] = typeof(CriarProcessoSeletivoCommand),
         // A criação do rascunho depende da unidade que o documento informa, porque o rascunho ainda não existe.
