@@ -30,7 +30,7 @@
 #   ADMIN_USER=diogo.souza scripts/roteiro-processo-teste-notas-do-enem.sh
 #
 # Variáveis de ambiente opcionais: as do roteiro original, mais
-#   RESOLUCAO_PESOS (default: Resolução nº 805/2024/Consepe)
+#   RESOLUCAO_PESOS (default: Resolução nº 966/2026/Consepe)
 #   SENHA_PERSONAS  (default: $ADMIN_PASS)
 #   FAKE_PEOPLE     (default: ../uniplus-developers/src/data/fake-people.json)
 #   PERSONA_NAO_INSCRITA, PERSONA_FORA_DO_ARQUIVO (usernames; ver abaixo)
@@ -102,8 +102,8 @@ definir_classificacao() {
         casasArredondamento: 2,
         regraOrdemAlocacaoCodigo: "ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA", regraOrdemAlocacaoVersao: "v1",
         regrasEliminacao: [
-            {regraCodigo: "ELIMINACAO_CORTE_EM_AREA", regraVersao: "v1", etapaRef: null, notaMinima: null, minimo: 400, areaCodigo: "REDACAO"},
-            {regraCodigo: "ELIMINACAO_ZERO_EM_AREA", regraVersao: "v1", etapaRef: null, notaMinima: null, minimo: null, areaCodigo: null}
+            {regraCodigo: "ELIMINACAO_CORTE_EM_AREA", regraVersao: "v2", etapaRef: null, notaMinima: null, minimo: 400, areaCodigo: "REDACAO"},
+            {regraCodigo: "ELIMINACAO_ZERO_EM_AREA", regraVersao: "v2", etapaRef: null, notaMinima: null, minimo: null, areaCodigo: null}
         ],
         baseadoEmEnem: true, resolucaoPesoAreaEnem: $r, escalaNotaFinal: 1000
     }')" >/dev/null

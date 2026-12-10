@@ -21,7 +21,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// (ADR-0061): editar o código vivo não altera o rótulo já congelado num edital de
 /// Seleção. A unicidade é checada pelo handler (com proteção de corrida via índice).</para>
 /// <para>O <c>GrupoAreaEnem</c> é opcional: nem todo curso classifica por área do
-/// ENEM. Quando informado, é um dos quatro grupos da Resolução nº 805/2024/Consepe
+/// ENEM. Quando informado, é um dos quatro grupos da Resolução nº 966/2026/Consepe
 /// (<see cref="GrupoCurso"/>), gravado com código e rótulo — o pareamento
 /// <c>cursos.grupo_area_enem ↔ pesos_por_area_do_enem.grupo_curso</c> é pelo código, sem FK.</para>
 /// <para>Dado institucional sem PII (LGPD inaplicável). A remoção é soft-delete e

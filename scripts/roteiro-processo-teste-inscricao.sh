@@ -10,9 +10,7 @@
 # reaproveitados numa segunda execução, assim como o processo identificado pelo
 # mesmo identificador legível.
 #
-# A minuta remete os pesos à Resolução nº 966/2026 e não os traz; até ela ser
-# fornecida, o cálculo usa os pesos de teste da Resolução nº 805/2024. O
-# cronograma usa datas deslocadas do Anexo I para inscrição, resultado,
+# O cronograma usa datas deslocadas do Anexo I para inscrição, resultado,
 # habilitação, chamada e matrícula; por padrão, a inscrição
 # está aberta no dia da execução. Na habilitação, o roteiro define documentos
 # comuns e documentos para comprovar o FADA, preservando os do modelo. Com a
@@ -55,7 +53,7 @@
 #                 PSR_INSCRICAO_SEM_PROVA, SementePsrMedicina2027; para
 #                 simular processo com prova, 5e3d0006-0000-7000-8000-000000000003,
 #                 PSR_INSCRICAO_COM_PROVA)
-#   RESOLUCAO_PESOS (default: Resolução nº 805/2024/Consepe)
+#   RESOLUCAO_PESOS (default: Resolução nº 966/2026/Consepe)
 #   EXIGIR_DOCUMENTO_NA_INSCRICAO (padrão: 0) — com 1, exige comprovante de
 #                 residência na inscrição; com 0, o processo padrão não muda.
 #   GEO_URL       (default: http://localhost:5400) — cadastro geográfico local
@@ -99,7 +97,7 @@ DADO_CIDADE_DE_PROVA=""
 EDITAL_PDF="${EDITAL_PDF:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/edital-de-teste.pdf}"
 NOME_PROCESSO="${NOME_PROCESSO:-Processo Seletivo para o Curso de Medicina Unifesspa 2027}"
 IDENTIFICADOR_PROCESSO="${IDENTIFICADOR_PROCESSO:-psm-2027}"
-RESOLUCAO_PESOS="${RESOLUCAO_PESOS:-Resolução nº 805/2024/Consepe}"
+RESOLUCAO_PESOS="${RESOLUCAO_PESOS:-Resolução nº 966/2026/Consepe}"
 # O domínio remove espaços nas pontas e normaliza os caracteres. Para texto
 # fora de ASCII, python3 é necessário para aplicar a mesma normalização.
 if command -v python3 >/dev/null 2>&1; then
@@ -848,7 +846,7 @@ definir_criterios_desempate() {
     ok "critério de desempate definido (maior idade)"
 }
 
-# Os dois roteiros usam o quadro da Resolução nº 805/2024/Consepe (Anexo I).
+# Os dois roteiros usam o quadro da Resolução nº 966/2026/Consepe (Anexo I).
 # Cada linha existente é conferida antes de ser reaproveitada; o corte de 400
 # na redação consta do quadro para todos os grupos.
 conferir_pesos_existentes() {
@@ -892,7 +890,7 @@ cadastrar_pesos_por_area() {
     for grupo in $(jq -r 'keys[]' <<< "$quadro"); do
         corpo=$(jq -nc \
             --arg r "$RESOLUCAO_PESOS" --arg g "$grupo" --argjson q "$quadro" '{
-            resolucao: $r, grupoCurso: $g, baseLegal: "Resolução nº 805/2024/Consepe - Anexo I",
+            resolucao: $r, grupoCurso: $g, baseLegal: "Resolução nº 966/2026/Consepe - Anexo I",
             areas: ($q[$g] | to_entries | map({codigo: .key, peso: .value, corte: (if .key == "REDACAO" then 400 else null end)}))
         }')
         id=$(post_tolerante "/api/configuracao/admin/pesos-area-enem" "uniplus.configuracao.peso_area_enem.par_ja_existe" "$corpo")
@@ -905,8 +903,6 @@ cadastrar_pesos_por_area() {
 
 definir_classificacao() {
     log "Definir Classificação (média ponderada pelos pesos por área)"
-    # A minuta cita a Resolução nº 966/2026 sem trazer os pesos. Até ela ser
-    # fornecida, usamos para teste os pesos da Resolução nº 805/2024.
     api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/classificacao" "$(jq -nc --arg r "$RESOLUCAO_PESOS" '{
         regraCalculoCodigo: "FORMULA_MEDIA_PONDERADA", regraCalculoVersao: "v1",
         regraArredondamentoCodigo: "PRECISAO_TRUNCAR", regraArredondamentoVersao: "v1",

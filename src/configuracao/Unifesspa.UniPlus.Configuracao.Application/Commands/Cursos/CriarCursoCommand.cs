@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <summary>
 /// Cria um curso — matriz curricular pura: código (chave natural), nome, grau e
 /// nível de ensino (texto livre obrigatório) e o código do grupo de área do ENEM,
-/// opcional (um dos quatro grupos da Resolução nº 805/2024/Consepe; o rótulo é posto
+/// opcional (um dos quatro grupos da Resolução nº 966/2026/Consepe; o rótulo é posto
 /// pelo sistema). Código e-MEC, local e
 /// unidade pertencem à <c>OfertaCurso</c> (#749), não aqui. O ator de auditoria
 /// (<c>created_by</c>) é carimbado server-side via <c>IUserContext</c>, não no payload.
