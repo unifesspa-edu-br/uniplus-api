@@ -39,11 +39,11 @@ internal sealed record LugarNoDocumento(string Ponteiro, string? Bloco, string? 
 
     /// <summary>O valor deste ponto mudou: o campo é o caminho dele dentro da parte.</summary>
     public AlteracoesDoDocumento.Alteracao ValorAlterado() =>
-        new(Bloco ?? BlocoDoTopo(), Chave, Caminho.Count == 0 ? null : string.Join('/', Caminho), Ponteiro);
+        new(Bloco ?? BlocoDoTopo(), Chave, Caminho.Count == 0 ? null : string.Join('/', Caminho), Ponteiro, TipoDaAlteracao.CampoAlterado);
 
     /// <summary>A parte foi incluída, retirada ou reordenada nesta lista; o ponteiro aponta <paramref name="ponteiro"/>.</summary>
-    public AlteracoesDoDocumento.Alteracao ParteAlterada(string ponteiro, string? chaveDaParte) =>
-        new(Bloco ?? Ponteiro, Chave ?? chaveDaParte, null, ponteiro);
+    public AlteracoesDoDocumento.Alteracao ParteAlterada(string ponteiro, string? chaveDaParte, TipoDaAlteracao tipo) =>
+        new(Bloco ?? Ponteiro, Chave ?? chaveDaParte, null, ponteiro, tipo);
 
     // O bloco de quem não está numa lista com chave é o primeiro nível do documento que o contém.
     private string BlocoDoTopo() =>

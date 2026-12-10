@@ -145,6 +145,20 @@ public sealed class RetificacaoPeloDocumentoTests
         await cenario.Servicos.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
 
+    [Fact]
+    public async Task Retificar_IfMatchDesatualizadoComExigenciaIncluida_NaoLeIdentidadesPublicadas()
+    {
+        CenarioDeRetificacaoPublicada cenario = Publicado();
+        string documento = Documento(FimPublicado, ",\"documentosExigidos\":{\"exigencias\":[{\"chave\":\"nova\",\"obrigatorio\":true}]}");
+
+        JsonObject baseDoDocumento = (JsonObject)JsonNode.Parse(Documento(FimPublicado, ",\"documentosExigidos\":{\"exigencias\":[]}"))!;
+        RetificarProcessoSeletivoCommand comando = Comando(cenario.Processo.Id, documento, PrecondicaoIfMatch.DeTags(["\"de-outra-versao\""]));
+        (Result resposta, _) = await cenario.Servicos.RetificarAsync(comando, EsquemaDoDocumentoDeTeste.ComFasesEEtapasPorChave(), baseDoDocumento);
+
+        resposta.Error!.Code.Should().Be(PrecondicaoErrorCodes.Falhou);
+        await cenario.Servicos.RepositorioDasExigencias.DidNotReceiveWithAnyArgs().ObterVersoesAsync(default, default);
+    }
+
     [Fact(DisplayName = "O If-Match com o ETag da versão vigente é aceito")]
     public async Task IfMatchDaVersaoVigente_Aceito()
     {

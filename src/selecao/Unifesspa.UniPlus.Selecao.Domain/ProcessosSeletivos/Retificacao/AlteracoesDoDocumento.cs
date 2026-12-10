@@ -8,6 +8,18 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 /// <param name="Itens">As diferenças, na ordem do documento enviado; o que o documento retirou vem no fim da lista que o continha.</param>
 public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.Alteracao> Itens)
 {
+    internal const string BlocoDosDocumentosExigidos = "/documentosExigidos";
+    internal const string PonteiroDasExigencias = BlocoDosDocumentosExigidos + "/exigencias";
+    internal const string PonteiroDasRegrasDeComprovacao = BlocoDosDocumentosExigidos + "/regrasDeComprovacao";
+
+    /// <summary>Indica se o bloco de exigências mudou.</summary>
+    public bool MudamAsExigencias => Itens.Any(static item => item.Bloco == BlocoDosDocumentosExigidos || item.Bloco.StartsWith(BlocoDosDocumentosExigidos + "/", StringComparison.Ordinal));
+
+    /// <summary>As chaves das exigências incluídas ou retiradas.</summary>
+    public HashSet<string> ChavesDasExigencias(TipoDaAlteracao tipo) =>
+        Itens.Where(item => item.Bloco == PonteiroDasExigencias && item.Tipo == tipo && item.Chave is not null)
+            .Select(static item => item.Chave!).ToHashSet(StringComparer.Ordinal);
+
     /// <summary>Nenhuma diferença: o documento enviado grava o mesmo que a versão base.</summary>
     public static AlteracoesDoDocumento Nenhuma { get; } = new([]);
 
@@ -18,5 +30,14 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
     /// retirada ou reordenada; <paramref name="Ponteiro"/> aponta o lugar no documento enviado, ou a lista, quando a parte foi
     /// retirada.
     /// </summary>
-    public sealed record Alteracao(string Bloco, string? Chave, string? Campo, string Ponteiro);
+    public sealed record Alteracao(string Bloco, string? Chave, string? Campo, string Ponteiro, TipoDaAlteracao Tipo);
+}
+
+/// <summary>O tipo da diferença encontrada no documento.</summary>
+public enum TipoDaAlteracao
+{
+    ParteIncluida,
+    ParteRetirada,
+    OrdemAlterada,
+    CampoAlterado,
 }

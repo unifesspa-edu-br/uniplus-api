@@ -13,9 +13,9 @@ internal static class ErrosDasCondicoesDaRetificacao
 {
     internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
     [
-        new(RetificacaoErrorCodes.AlteracaoAindaNaoAceita, Recusa("alteracao_ainda_nao_aceita", "A retificação ainda só aceita mudar o início e o fim de fases e etapas")),
+        new(RetificacaoErrorCodes.AlteracaoAindaNaoAceita, Recusa("alteracao_ainda_nao_aceita", "A retificação aceita mudanças de prazos e inclusão e retirada de exigência de documento")),
         new(RetificacaoErrorCodes.PrazoVencidoAindaEmEncerramento, Recusa("prazo_vencido_ainda_em_encerramento", "O prazo vencido de um formulário só muda depois de encerrado em todas as inscrições")),
-        new(RetificacaoErrorCodes.FaseConcluidaAlterada, Recusa("fase_concluida_alterada", "A fase concluída não muda o prazo")),
+        new(RetificacaoErrorCodes.FaseConcluidaAlterada, Recusa("fase_concluida_alterada", "A fase concluída não pode ter o prazo ou as exigências de documento alterados")),
         new(RetificacaoErrorCodes.InicioDeFaseIniciadaAlterado, Recusa("inicio_de_fase_iniciada_alterado", "O início de uma fase que já começou não muda")),
         new(RetificacaoErrorCodes.InicioDeEtapaIniciadaAlterado, Recusa("inicio_de_etapa_iniciada_alterado", "O início de uma etapa que já começou não muda")),
         new(RetificacaoErrorCodes.TerminoDaInscricaoAntecipado, Recusa("termino_da_inscricao_antecipado", "O término das inscrições não é antecipado")),

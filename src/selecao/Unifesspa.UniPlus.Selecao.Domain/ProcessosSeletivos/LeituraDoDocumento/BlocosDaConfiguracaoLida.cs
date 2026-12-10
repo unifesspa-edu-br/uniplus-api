@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -34,7 +36,7 @@ internal sealed record CorpoDaConfiguracaoLido(VagasLidas Vagas, ExigenciasLidas
 {
     internal static CorpoDaConfiguracaoLido Ler(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, CronogramaEAvaliacaoLidos estrutura) => new(
         VagasLidas.Ler(declaracoes, cadastros),
-        ExigenciasLidas.Ler(declaracoes, cadastros, estrutura.Fases, estrutura.Etapas),
+        ExigenciasLidas.Ler(declaracoes, cadastros, estrutura.Fases, estrutura.Etapas, ExigenciasConhecidasPelaChave.Nenhuma),
         ColetaLida.Ler(declaracoes, cadastros, estrutura.Fases),
         DivulgacaoETaxaLidas.Ler(declaracoes));
 

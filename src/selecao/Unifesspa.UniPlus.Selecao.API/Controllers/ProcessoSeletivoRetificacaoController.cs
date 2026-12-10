@@ -68,8 +68,7 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
     /// Retifica o processo já publicado pelo envio único do documento da configuração (UNI-REQ-0019, ADR-0101, ADR-0174): registra um
     /// novo ato, que emenda o ato criador da versão corrente e a sucede; a versão anterior permanece imutável. O corpo traz o
     /// documento inteiro, o motivo, o ato e o edital de retificação, e o <c>If-Match</c> traz o ETag da versão que a pessoa leu na
-    /// exportação. Por enquanto só o início e o fim de fases e de etapas podem mudar; o resto do documento tem de ser o da versão
-    /// atual do processo.
+    /// exportação. A retificação aceita mudanças de prazos e inclusão e retirada de exigência de documento em fase não concluída.
     /// </summary>
     /// <remarks>
     /// As permissões de configurar e de publicar o processo (UNI-REQ-0210) e o <c>If-Match</c> são conferidos antes de o corpo ser lido. Sem <c>If-Match</c> a resposta é 428; se a versão atual do processo já

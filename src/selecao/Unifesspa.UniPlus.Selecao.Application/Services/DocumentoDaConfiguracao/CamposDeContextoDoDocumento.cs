@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 
+using Domain.ProcessosSeletivos.Retificacao;
+
 internal sealed record CampoDeContexto(string Caminho, string Codigo, string Cadastro, IReadOnlyList<string> Atributos, string? CodigoComplementar = null);
 
 /// <summary>Uma lista de códigos de um cadastro, com a lista de nomes só de leitura que a exportação põe ao lado dela, na mesma ordem.</summary>
@@ -30,7 +32,7 @@ internal static class CamposDeContextoDoDocumento
     [
         new("/identificacao", "tipoProcessoCodigo", TiposDeProcesso, ["tipoProcessoNome"]),
         new("/cronograma/fases/*", "unidadeResponsavelCodigo", Unidades, ["unidadeResponsavelNome", "unidadeResponsavelSigla"]),
-        new("/documentosExigidos/exigencias/*", "tipoDocumentoCodigo", TiposDeDocumento,
+        new(AlteracoesDoDocumento.BlocoDosDocumentosExigidos + "/exigencias/*", "tipoDocumentoCodigo", TiposDeDocumento,
             ["tipoDocumentoNome", "tipoDocumentoCategoria", "classificacaoProtecao", "finalidadeTratamento", "hipoteseLegal"]),
         new("/motivosDeDecisao/*", "codigo", MotivosDeDecisao,
             ["descricao", "subclassificacao", "sentido", "sentidoRotulo", "versaoDoEditalDeEntrada"], "tipoDeDecisaoCodigo"),

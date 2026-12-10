@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
@@ -30,6 +31,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 internal sealed class ApoioDoProcessoParaEnvioDeDocumento(Unifesspa.UniPlus.Selecao.IntegrationTests.InstantesEmMicrossegundos.InstantesEmResiduoFixture fixture)
 {
+    private static readonly TipoDocumentoSeedItem TipoDeDocumento = TipoDocumentoSeed.Itens[0];
+
     internal async Task<(Guid ProcessoId, Guid ExigenciaComPrazo, Guid ExigenciaSemPrazo)> PrepararAsync(DateTimeOffset fim, bool faseAdicional = false)
     {
         fixture.Factory.Relogio.ParaNo(new DateTimeOffset(2027, 3, 1, 12, 0, 0, TimeSpan.Zero));
@@ -133,7 +136,7 @@ internal sealed class ApoioDoProcessoParaEnvioDeDocumento(Unifesspa.UniPlus.Sele
         Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoExigido.Criar(
             Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar(chave).Value!,
             new DocumentoExigidoDeclarado(
-                new CopiaDoTipoDeDocumento(Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed.TipoDocumentoSeed.Itens[0].Id, "AUTODECLARACAO_ETNICO_RACIAL", "Autodeclaração étnico-racial", "PESSOAL", ProtecaoDoDocumentoDeTeste.Pessoal),
+                new CopiaDoTipoDeDocumento(TipoDeDocumento.Id, TipoDeDocumento.Codigo, TipoDeDocumento.Nome, TipoDeDocumento.Categoria, ProtecaoDoDocumentoDeTeste.De(TipoDeDocumento.ClassificacaoProtecao)),
                 new MomentoDaExigencia(faseId, null, FormulariosDoProcessoDeTeste.Codigo(formulario)),
                 new AplicabilidadeDaExigencia(Unifesspa.UniPlus.Selecao.Domain.Enums.Aplicabilidade.Geral, []),
                 new IndeferimentoDoDocumento(true, null, [DocumentoExigidoBaseLegal.Criar("Res. Unifesspa 532/2021, art. 12", Unifesspa.UniPlus.Regras.Enums.TipoAbrangencia.InternaNorma, Unifesspa.UniPlus.Regras.Enums.StatusBaseLegal.Resolvido, null).Value!]),

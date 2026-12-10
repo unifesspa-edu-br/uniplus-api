@@ -42,12 +42,12 @@ internal static class ExigenciasLidasDeTeste
     internal static ExigenciasLidas Ler(ExigenciasNoDocumento? bloco, FaseNoDocumento[] fases, EtapaNoDocumento[] etapas) =>
         Ler(bloco, fases, etapas, CadastrosDasExigencias());
 
-    internal static ExigenciasLidas Ler(ExigenciasNoDocumento? bloco, FaseNoDocumento[] fases, EtapaNoDocumento[] etapas, CadastrosCitadosNoDocumento cadastros)
+    internal static ExigenciasLidas Ler(ExigenciasNoDocumento? bloco, FaseNoDocumento[] fases, EtapaNoDocumento[] etapas, CadastrosCitadosNoDocumento cadastros, IReadOnlyDictionary<string, DocumentoExigido>? gravadas = null)
     {
         FasesLidas fasesLidas = LeituraDasFases.Ler(fases, Cadastros());
         EtapasLidas etapasLidas = LeituraDasEtapas.Ler(etapas, fasesLidas, CadastrosDasEtapas());
 
-        return ExigenciasLidas.Ler(new(Identificacao(), fases) { Etapas = etapas, Exigencias = bloco }, cadastros, fasesLidas, etapasLidas);
+        return ExigenciasLidas.Ler(new(Identificacao(), fases) { Etapas = etapas, Exigencias = bloco }, cadastros, fasesLidas, etapasLidas, new ExigenciasConhecidasPelaChave(gravadas ?? new Dictionary<string, DocumentoExigido>(StringComparer.Ordinal), new Dictionary<string, Guid>(StringComparer.Ordinal)));
     }
 
     internal static ExigenciasLidas Ler(ExigenciasNoDocumento? bloco) => Ler(bloco, Fases(), [Etapa(0, "prova", fase: FaseDeInscricao)]);

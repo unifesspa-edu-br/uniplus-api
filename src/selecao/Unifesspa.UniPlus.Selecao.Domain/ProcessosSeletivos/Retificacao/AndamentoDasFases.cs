@@ -27,6 +27,10 @@ public sealed record AndamentoDasFases(
         return EstaConcluida(faseDaBase) ? AndamentoDaFase.Concluida : AndamentoDaFase.EmAndamento;
     }
 
+    internal bool FaseConcluida(Guid? faseId, string? chaveDaFase = null) =>
+        FasesDaBase.Any(fase => (fase.Id == faseId || fase.Chave.Valor == chaveDaFase)
+            && Da(fase) == AndamentoDaFase.Concluida);
+
     private bool EstaConcluida(FaseCronograma fase) =>
         fase.PublicaResultadoDefinitivo ? TodosOsDefinitivosPublicados(fase) : PeriodoEncerrado(fase);
 

@@ -8489,7 +8489,7 @@
     {
       "codigo": "uniplus.selecao.retificacao.alteracao_ainda_nao_aceita",
       "status": 422,
-      "titulo": "A retificação ainda só aceita mudar o início e o fim de fases e etapas"
+      "titulo": "A retificação aceita mudanças de prazos e inclusão e retirada de exigência de documento"
     },
     {
       "codigo": "uniplus.selecao.retificacao.ciclo_novo_de_item_sem_preliminar_aberto",
@@ -8519,7 +8519,7 @@
     {
       "codigo": "uniplus.selecao.retificacao.fase_concluida_alterada",
       "status": 422,
-      "titulo": "A fase concluída não muda o prazo"
+      "titulo": "A fase concluída não pode ter o prazo ou as exigências de documento alterados"
     },
     {
       "codigo": "uniplus.selecao.retificacao.inicio_de_etapa_iniciada_alterado",

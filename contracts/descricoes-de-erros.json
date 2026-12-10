@@ -28728,11 +28728,11 @@
         "UNI-REQ-0211"
       ],
       "oQueAconteceu": [
-        "O documento enviado na retificação difere da versão publicada em algo que não é o início ou o fim de uma fase ou etapa. Por enquanto a retificação só aceita mudar esses prazos.",
-        "A recusa é **422** e aponta, no campo, o lugar do documento que foi alterado. Se houver mais de uma alteração fora do prazo, todas são devolvidas juntas."
+        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças de prazos e inclusão e retirada de exigência de documento em fase não concluída.",
+        "A recusa é **422** e aponta, no campo, o lugar do documento que foi alterado. Se houver mais de uma alteração recusada, as causas são devolvidas juntas."
       ],
       "comoResolver": [
-        "Devolva ao documento o valor da versão publicada nos lugares apontados e mantenha só a mudança de início ou de fim de fases e etapas. Outras mudanças de configuração não são aceitas nesta retificação."
+        "Devolva ao documento os valores da versão publicada nos lugares apontados. Exigências mantidas devem permanecer idênticas, e as regras de comprovação só podem mudar conforme a inclusão ou retirada de exigências."
       ]
     },
     {
@@ -28833,11 +28833,11 @@
         "UNI-REQ-0211"
       ],
       "oQueAconteceu": [
-        "O documento enviado muda o prazo de uma fase que já foi concluída. O prazo de uma fase concluída não se altera.",
-        "A recusa é **422** e aponta o início ou o fim da fase no documento."
+        "O documento enviado muda o prazo ou inclui, retira ou altera uma exigência de documento de uma fase concluída.",
+        "A recusa é **422** e aponta o prazo ou a exigência no documento."
       ],
       "comoResolver": [
-        "Mantenha o início e o fim da fase concluída como estão na versão publicada e altere apenas fases que ainda não terminaram."
+        "Mantenha o prazo e as exigências de documento da fase concluída como estão na versão publicada."
       ]
     },
     {

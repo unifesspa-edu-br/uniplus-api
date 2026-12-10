@@ -1,12 +1,14 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.Entities;
+using Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Domain.ProcessosSeletivos.Retificacao;
 using Domain.ValueObjects;
 
 using Kernel.Results;
 
 using Services;
+using Services.DocumentoDaConfiguracao;
 using Services.Retificacao;
 
 /// <summary>
@@ -21,7 +23,7 @@ internal sealed record CondicoesConferidas(IReadOnlyList<FieldError> Alteracoes,
     public static CondicoesConferidas Nenhuma { get; } = new([], [], []);
 }
 
-public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecucao dados)
+public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecucao dados, ComparacaoComAVersaoBase comparacao)
 {
     internal async Task<CondicoesConferidas> ConferirAsync(
         ProcessoSeletivo processo, RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken cancellationToken)
@@ -38,7 +40,20 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
             daBase.Cronograma.CronogramaFases, daBase.Avaliacao.Etapas, processo.CronogramaFases, processo.Etapas,
             origem.CiclosNovos, lidos, NomesDaVersaoPublicada(origem));
 
-        return new CondicoesConferidas(AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes), [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos);
+        return new CondicoesConferidas([.. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes), .. ConferirComprovacao(origem, processo, daBase, andamento)], [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos);
+    }
+
+    private IReadOnlyList<FieldError> ConferirComprovacao(RetificacaoPeloDocumento origem, ProcessoSeletivo processo,
+        ConfiguracaoPublicada daBase, AndamentoDasFases andamento)
+    {
+        if (!origem.Documento.Alteracoes.MudamAsExigencias) return [];
+        ExigenciasNoDocumento? baseNoDocumento = DeclaracoesDoDocumentoLidas.De(comparacao.Projetar(origem.Base.VersaoVigente)).Exigencias;
+        ExigenciasNoDocumento? enviado = origem.Documento.Declaracoes.Exigencias;
+        HashSet<string> adotadas = processo.Declaracao().Exigencias.DocumentosExigidos.Select(static e => e.Chave.Valor).ToHashSet(StringComparer.Ordinal);
+        HashSet<string> recusadas = (enviado?.Exigencias ?? []).Where(e => !adotadas.Contains(e.Chave)).Select(static e => e.Chave).ToHashSet(StringComparer.Ordinal);
+        return [.. ConferenciaDasExigenciasDeFaseConcluida.Conferir(origem.Documento.Alteracoes, enviado, daBase.Exigencias, andamento),
+            .. ConferenciaDasRegrasDeComprovacaoDaRetificacao.Conferir(baseNoDocumento?.RegrasDeComprovacao ?? [],
+                enviado?.RegrasDeComprovacao ?? [], origem.Documento.Alteracoes, recusadas, daBase.Exigencias, andamento)];
     }
 
     // Os nomes vêm das cópias que a versão publicada guarda dos tipos de ato, e não do catálogo vivo; a leitura delas já foi conferida antes.

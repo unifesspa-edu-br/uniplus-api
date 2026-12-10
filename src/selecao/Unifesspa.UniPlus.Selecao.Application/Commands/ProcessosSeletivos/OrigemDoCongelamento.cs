@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
+using System.Text.Json.Nodes;
+
 using Abstractions;
 
 using Domain.Entities;
@@ -52,9 +54,10 @@ internal abstract record OrigemDoCongelamento
 
     /// <summary>
     /// A mudança que a operação aplica ao processo antes de a configuração ser conferida: nenhuma na primeira publicação, e na
-    /// retificação o início e o fim das fases e das etapas que o documento enviado traz.
+    /// retificação os períodos das fases e etapas, as exigências e as regras de comprovação.
     /// </summary>
-    public abstract Result AplicarAoProcesso(ProcessoSeletivo processo);
+    public abstract Task<Result<OrigemDoCongelamento>> AplicarAoProcessoAsync(AplicacaoDoDocumentoDaRetificacao servico, ProcessoSeletivo processo,
+        InstanteDoComando instante, CancellationToken cancellationToken);
 
     /// <summary>
     /// O que a operação confere sobre o que o processo já fez e o documento mudou, no instante único da operação: o corte da
@@ -132,7 +135,8 @@ internal record PrimeiraPublicacao : OrigemDoCongelamento
 
     public override OrigemNoDocumento OrigemDasCausas(ConfiguracaoDeclarada declaracao) => declaracao.Origem;
 
-    public override Result AplicarAoProcesso(ProcessoSeletivo processo) => Result.Success();
+    public override Task<Result<OrigemDoCongelamento>> AplicarAoProcessoAsync(AplicacaoDoDocumentoDaRetificacao servico, ProcessoSeletivo processo,
+        InstanteDoComando instante, CancellationToken cancellationToken) => Task.FromResult(Result<OrigemDoCongelamento>.Success(this));
 
     public override Task<CondicoesConferidas> ConferirCondicoesAsync(
         ConferenciaDasCondicoesDaRetificacao condicoes, ProcessoSeletivo processo, InstanteDoComando instante, CancellationToken cancellationToken) =>
@@ -201,18 +205,16 @@ internal sealed record BaseDaRetificacao(
 /// <param name="Periodos">Os períodos que o documento escreve.</param>
 /// <param name="PosicoesDaColeta">A posição no documento enviado de cada parte da coleta, por referência da entidade; sem ela, a coleta segue a ordem canônica.</param>
 internal sealed record DocumentoDaRetificacao(
-    AlteracoesDoDocumento Alteracoes, PeriodosRetificados Periodos, IReadOnlyDictionary<object, int>? PosicoesDaColeta = null)
+    AlteracoesDoDocumento Alteracoes, PeriodosRetificados Periodos, DeclaracoesDoDocumento Declaracoes, JsonObject Enviado, IReadOnlyDictionary<object, int>? PosicoesDaColeta = null)
 {
-    internal ExigenciasNoDocumento? Exigencias { get; init; }
-
     /// <summary>O documento de uma retificação sobre o processo como está agora, antes de o congelamento refazer a coleta.</summary>
-    internal static DocumentoDaRetificacao DoProcesso(AlteracoesDoDocumento alteracoes, PeriodosRetificados periodos, ProcessoSeletivo processo, ExigenciasNoDocumento? exigencias = null) =>
-        new(alteracoes, periodos, ListasDaColeta.PosicoesNaExportacao(processo.Declaracao())) { Exigencias = exigencias };
+    internal static DocumentoDaRetificacao DoProcesso(AlteracoesDoDocumento alteracoes, PeriodosRetificados periodos, ProcessoSeletivo processo, DeclaracoesDoDocumento declaracoes, JsonObject enviado) =>
+        new(alteracoes, periodos, declaracoes, enviado, ListasDaColeta.PosicoesNaExportacao(processo.Declaracao()));
 }
 
 /// <summary>
 /// A retificação pelo envio único do documento: parte da versão vigente, e os dados já coletados saem das versões publicadas.
-/// Hoje o documento só muda o início e o fim de fases e de etapas. Os ciclos novos vêm do pedido, e não do documento: só chega
+/// O documento aplica períodos, exigências e regras de comprovação. Os ciclos novos vêm do pedido: só chega
 /// à gravação quem passou na conferência deles.
 /// </summary>
 internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, DocumentoDaRetificacao Documento, CiclosNovosDeclarados CiclosNovos) : OrigemDoCongelamento
@@ -231,7 +233,7 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
     public override OrigemNoDocumento OrigemDasCausas(ConfiguracaoDeclarada declaracao)
     {
         OrigemNoDocumento dosPeriodos = OrigemNoDocumento.Reunir(
-            [Documento.Periodos.OrigemDasPosicoes(declaracao), Documento.Exigencias?.OrigemDasPosicoes(declaracao) ?? OrigemNoDocumento.Identidade]);
+            [Documento.Periodos.OrigemDasPosicoes(declaracao), OrigemDasExigencias]);
         if (Documento.PosicoesDaColeta is null) return dosPeriodos;
 
         OrigemNoDocumento daColeta = OrigemNoDocumento.DasPartes(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), Documento.PosicoesDaColeta);
@@ -240,8 +242,19 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
             [dosPeriodos, daColeta.ComAsListasDaColeta(ListasDaColeta.Refeitas(declaracao, daColeta))]);
     }
 
-    public override Result AplicarAoProcesso(ProcessoSeletivo processo) =>
-        processo.RetificarPeriodos(Documento.Periodos.SomenteDasPartesDe(processo.Declaracao()));
+    private OrigemNoDocumento OrigemDasExigencias { get; init; } = OrigemNoDocumento.Identidade;
+
+    public override async Task<Result<OrigemDoCongelamento>> AplicarAoProcessoAsync(AplicacaoDoDocumentoDaRetificacao servico, ProcessoSeletivo processo,
+        InstanteDoComando instante, CancellationToken cancellationToken)
+    {
+        Result<DocumentoAplicado> aplicada = await servico.AplicarAsync(Documento, Base.VersaoVigente, processo, instante, cancellationToken).ConfigureAwait(false);
+        return aplicada.IsFailure
+            ? Result<OrigemDoCongelamento>.ValidationFailure(aplicada.Errors)
+            : Result<OrigemDoCongelamento>.Success(this with { OrigemDasExigencias = aplicada.Value!.Origem, Documento = Documento with { Alteracoes = aplicada.Value.Alteracoes } });
+    }
+
+    public override ConfiguracaoDeclarada DeclaracaoConferida(ProcessoSeletivo processo) =>
+        processo.Declaracao().ComOrigemDoDocumento(OrigemDasExigencias);
 
     public override Task<CondicoesConferidas> ConferirCondicoesAsync(
         ConferenciaDasCondicoesDaRetificacao condicoes, ProcessoSeletivo processo, InstanteDoComando instante, CancellationToken cancellationToken) =>
