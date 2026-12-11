@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using System.Collections.ObjectModel;
 using System.Text.Json;
 
-using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -255,9 +254,8 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
             .ComRespostasSensiveis(RespostasPorCifra(respostas, true));
     }
 
-    private bool EhCpf(string codigo) => codigo == ConjuntoBasicoDaInscricao.Cpf
-        || (DefinicoesDasRespostas.TryGetValue(codigo, out DefinicaoDaResposta? definicao)
-            && definicao.Formato == FormatoTexto.Cpf.Codigo());
+    private bool EhCpf(string codigo) =>
+        ConjuntoBasicoDaInscricao.EhCpf(codigo, DefinicoesDasRespostas.TryGetValue(codigo, out DefinicaoDaResposta? definicao) ? definicao.Formato : null);
 
     /// <summary>Retira identificadores e códigos sem definição dos valores informados.</summary>
     public Dictionary<string, JsonElement> SemNumerosDeDocumento(IReadOnlyDictionary<string, JsonElement> respostas) =>

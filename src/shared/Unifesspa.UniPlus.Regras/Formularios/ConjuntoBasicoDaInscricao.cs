@@ -39,6 +39,11 @@ public static class ConjuntoBasicoDaInscricao
     /// <summary>O nome social do candidato, que tem de ser o da conta.</summary>
     public const string NomeSocial = "NOME_SOCIAL";
 
+    /// <summary>O dado é o CPF: pelo código do dado ou pelo formato de CPF do texto.</summary>
+    public static bool EhCpf(string dadoCodigo, string? formato) =>
+        string.Equals(dadoCodigo, Cpf, StringComparison.Ordinal)
+        || string.Equals(formato, FormatoTexto.Cpf.Codigo(), StringComparison.Ordinal);
+
     /// <summary>
     /// O formato com que a resposta do dado é conferida. O nome civil vem do login e se confere pela
     /// igualdade com ele, não por formato: o formato congelado num formulário publicado não o alcança.
