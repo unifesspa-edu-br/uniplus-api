@@ -23962,7 +23962,7 @@
           "SITUACAO"
         ],
         "type": "string",
-        "description": "- \u0060PADRAO\u0060: Padr\u00E3o \u2014 O valor aparece conforme sua forma.\n- \u0060CPF\u0060: CPF \u2014 O CPF aparece mascarado.\n- \u0060IDENTIFICADOR\u0060: Identificador \u2014 O identificador aparece mascarado.\n- \u0060MOEDA\u0060: Valor em reais \u2014 O valor aparece em reais, como R$ 1.234,56.\n- \u0060SITUACAO\u0060: Situa\u00E7\u00E3o \u2014 A tela mostra o r\u00F3tulo numa etiqueta, sem mudar a forma do valor."
+        "description": "- \u0060PADRAO\u0060: Padr\u00E3o \u2014 O valor aparece conforme sua forma.\n- \u0060CPF\u0060: CPF \u2014 O CPF aparece mascarado.\n- \u0060IDENTIFICADOR\u0060: Identificador \u2014 A forma do identificador depende de quem l\u00EA.\n- \u0060MOEDA\u0060: Valor em reais \u2014 O valor aparece em reais, como R$ 1.234,56.\n- \u0060SITUACAO\u0060: Situa\u00E7\u00E3o \u2014 A tela mostra o r\u00F3tulo numa etiqueta, sem mudar a forma do valor."
       },
       "ExibicaoEObrigatoriedadeDto": {
         "required": [
