@@ -37,7 +37,7 @@ public sealed class MontadorDoComprovanteTests
         IProcessoSeletivoRepository processos = ProcessosComVersoes(primeira, retificada);
         IRegistroCodecsEnvelope registro = RegistroComVersoes(primeira, retificada);
 
-        Result<ComprovanteDaInscricaoDto> resultado = await NovoMontador(processos, registro).MontarAsync(inscricao, posicao, CancellationToken.None);
+        Result<ComprovanteDaInscricaoDto> resultado = await NovoMontador(processos, registro).MontarAsync(inscricao, posicao, VisaoDoComprovante.Titular, CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         TodosOsItens(resultado.Value!).Should().ContainSingle().Which.Rotulo.Should().Be("Apelido");
@@ -54,7 +54,7 @@ public sealed class MontadorDoComprovanteTests
         processos.ObterVersoesAsync(inscricao.ProcessoSeletivoId, Arg.Any<CancellationToken>()).Returns([outra]);
 
         Result<ComprovanteDaInscricaoDto> resultado = await NovoMontador(processos, Substitute.For<IRegistroCodecsEnvelope>())
-            .MontarAsync(inscricao, new ComprovanteNaPosicao(Emitir(inscricao, Respostas()), 1, 1), CancellationToken.None);
+            .MontarAsync(inscricao, new ComprovanteNaPosicao(Emitir(inscricao, Respostas()), 1, 1), VisaoDoComprovante.Titular, CancellationToken.None);
 
         resultado.Error!.Code.Should().Be("Snapshot.VigenteAusente");
     }

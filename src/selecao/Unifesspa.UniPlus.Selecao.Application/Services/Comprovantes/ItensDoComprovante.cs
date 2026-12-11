@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 
 /// <summary>
-/// As respostas e os derivados do comprovante na forma do titular: a mesma resolução de rótulo, tipo e valor da consulta
+/// As respostas e os derivados do comprovante na visão solicitada: a mesma resolução de rótulo, tipo e valor da consulta
 /// administrativa, sem a classificação, a base legal nem a revelação, que são da leitura de quem opera o processo.
 /// </summary>
 internal static class ItensDoComprovante
@@ -13,7 +13,8 @@ internal static class ItensDoComprovante
     {
         Dictionary<string, string> titulos = TitulosDasOcorrencias.Dos(dados.Grupos, insumos.Comprovante.Grupos);
         IReadOnlyList<SecaoDaInscricaoDto> secoes = ItensDaInscricao.Secoes(
-            CandidatoDoComprovante.SemOsDadosDoNome(insumos.Comprovante.TodasAsRespostas()), insumos.Comprovante.Grupos, dados, podeRevelar: false);
+            CandidatoDoComprovante.SemOsDadosDoNome(insumos.Respostas), insumos.Comprovante.Grupos, dados, podeRevelar: false,
+            insumos.Visao == VisaoDoComprovante.Titular ? FormaDoIdentificador.Completo : FormaDoIdentificador.Mascarado);
 
         return [.. secoes.Select(s => new SecaoDoComprovanteDto(s.Codigo, s.Titulo, Itens(s.Itens), [.. s.Grupos.Select(g => Grupo(g, titulos))]))];
     }

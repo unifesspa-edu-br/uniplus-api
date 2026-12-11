@@ -16,7 +16,7 @@ internal static class ComprovanteDoTitular
         {
             Candidato = CandidatoDoComprovante.De(insumos),
             Inscricao = MontarInscricao(insumos),
-            Processo = MontarProcesso(insumos),
+            Processo = insumos.Processo,
             EscolhasDeCurso = OpcoesDeCursoDoComprovante.Montar(insumos),
             Formulario = MontarFormulario(insumos),
         };
@@ -33,14 +33,6 @@ internal static class ComprovanteDoTitular
         Envio = EnvioDoComprovante.De(insumos),
         Cancelamento = insumos.Cancelamento,
         PrazoDaCorrecao = insumos.Prazo,
-    };
-
-    private static ProcessoNoComprovanteDto MontarProcesso(InsumosDoComprovante insumos) => new()
-    {
-        ProcessoSeletivoId = insumos.Inscricao.ProcessoSeletivoId,
-        NomeDoProcesso = insumos.NomeDoProcesso,
-        IdentificadorDoProcesso = insumos.Envelope.Configuracao.IdentificadorLegivel?.Valor,
-        UnidadeAdministradora = insumos.NomeDaUnidadeAdministradora,
     };
 
     private static FormularioNoComprovanteDto MontarFormulario(InsumosDoComprovante insumos)

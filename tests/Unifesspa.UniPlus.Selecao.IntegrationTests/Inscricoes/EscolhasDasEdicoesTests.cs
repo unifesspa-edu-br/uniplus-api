@@ -251,7 +251,7 @@ public sealed class EscolhasDasEdicoesTests
             new CancelamentoDoComprovante(Fuso()));
         Inscricao inscricao = (await _cenario.NovoRepositorioDeInscricao(db).ObterPorIdAsync(inscricaoId))!;
         ComprovanteNaPosicao comprovante = (await _cenario.NovoRepositorioDeComprovantes(db).ObterComprovanteAsync(inscricaoId, numero))!;
-        return (await montador.MontarAsync(inscricao, comprovante, CancellationToken.None)).Value!;
+        return (await montador.MontarAsync(inscricao, comprovante, VisaoDoComprovante.Titular, CancellationToken.None)).Value!;
     }
 
     private static string?[] Edicoes(ComprovanteDaInscricaoDto comprovante) =>

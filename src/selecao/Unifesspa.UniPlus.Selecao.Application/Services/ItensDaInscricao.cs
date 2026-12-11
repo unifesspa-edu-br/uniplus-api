@@ -13,13 +13,19 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+internal enum FormaDoIdentificador
+{
+    Mascarado,
+    Completo,
+}
+
 /// <summary>
 /// O resolvedor da inscrição: para cada resposta, a proteção que o processo congelou (classificação e base legal), o
 /// rótulo, a descrição, o tipo e o componente, e o valor na forma do tipo (ADR-0153). É o único lugar que responde "qual é
 /// a proteção deste item" para a consulta administrativa; a permissão que decide a saída é do projetor.
 /// </summary>
 /// <remarks>
-/// O identificador mantém a classificação própria e carrega só o valor mascarado: a fonte sem a transformação nunca sai.
+/// O identificador mantém a classificação própria e sua forma depende da leitura solicitada.
 /// O valor sai pelo par do identificador. Para identificadores, a resposta ausente ou vazia não gera item; nos demais
 /// dados, o item sai com o valor respondido na forma do tipo. A classificação que não se resolve vale como sensível.
 /// </remarks>
@@ -34,6 +40,7 @@ internal static class ItensDaInscricao
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> gruposRespondidos,
         DadosDaVersao dados,
         bool podeRevelar,
+        FormaDoIdentificador formaDoIdentificador,
         IPermissoesDaProjecao? decisoes = null)
     {
         ArgumentNullException.ThrowIfNull(respostas);
@@ -41,19 +48,19 @@ internal static class ItensDaInscricao
         ArgumentNullException.ThrowIfNull(dados);
 
         return AgruparPorSecao(
-            ItensDeFora(respostas, dados, podeRevelar), GruposRespondidos(gruposRespondidos, dados, podeRevelar, decisoes), dados.TitulosDasSecoes);
+            ItensDeFora(respostas, dados, podeRevelar, formaDoIdentificador), GruposRespondidos(gruposRespondidos, dados, podeRevelar, formaDoIdentificador, decisoes), dados.TitulosDasSecoes);
     }
 
     private sealed record ItemNaSecao(int Ordem, string Secao, ItemDeRespostaDto Item);
 
     private sealed record GrupoNaSecao(int Ordem, string Secao, GrupoDaInscricaoDto Grupo);
 
-    private static List<ItemNaSecao> ItensDeFora(IReadOnlyDictionary<string, JsonElement> respostas, DadosDaVersao dados, bool podeRevelar)
+    private static List<ItemNaSecao> ItensDeFora(IReadOnlyDictionary<string, JsonElement> respostas, DadosDaVersao dados, bool podeRevelar, FormaDoIdentificador formaDoIdentificador)
     {
         List<ItemNaSecao> itens = [];
         foreach ((string codigo, JsonElement valor) in respostas)
         {
-            if (dados.Coletados.TryGetValue(codigo, out DadoDoProcesso? dado) && Item(dado, valor, podeRevelar) is { } item)
+            if (dados.Coletados.TryGetValue(codigo, out DadoDoProcesso? dado) && Item(dado, valor, podeRevelar, formaDoIdentificador) is { } item)
             {
                 itens.Add(new ItemNaSecao(dado.Ordem, dado.Secao ?? string.Empty, item));
             }
@@ -63,28 +70,28 @@ internal static class ItensDaInscricao
     }
 
     private static List<GrupoNaSecao> GruposRespondidos(
-        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> respondidos, DadosDaVersao dados, bool podeRevelar, IPermissoesDaProjecao? decisoes) =>
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> respondidos, DadosDaVersao dados, bool podeRevelar, FormaDoIdentificador formaDoIdentificador, IPermissoesDaProjecao? decisoes) =>
     [
         .. dados.Grupos.Where(g => respondidos.ContainsKey(g.Codigo))
-            .Select(g => GrupoRespondido(g, respondidos[g.Codigo], dados, podeRevelar, decisoes)),
+            .Select(g => GrupoRespondido(g, respondidos[g.Codigo], dados, podeRevelar, formaDoIdentificador, decisoes)),
     ];
 
     private static GrupoNaSecao GrupoRespondido(GrupoDoProcesso grupo, IReadOnlyList<OcorrenciaDeGrupoInscricao> pessoas,
-        DadosDaVersao dados, bool podeRevelar, IPermissoesDaProjecao? decisoes)
+        DadosDaVersao dados, bool podeRevelar, FormaDoIdentificador formaDoIdentificador, IPermissoesDaProjecao? decisoes)
     {
         bool candidataUnica = pessoas.Count(p => CandidatoComoMembro.EhDoCandidato(p.Respostas)) == 1;
-        OcorrenciaDaInscricaoDto[] ocorrencias = [.. pessoas.Select(p => Ocorrencia(grupo, p, candidataUnica, dados, podeRevelar, decisoes))];
+        OcorrenciaDaInscricaoDto[] ocorrencias = [.. pessoas.Select(p => Ocorrencia(grupo, p, candidataUnica, dados, podeRevelar, formaDoIdentificador, decisoes))];
         return new GrupoNaSecao(grupo.Ordem, grupo.Secao ?? string.Empty, new GrupoDaInscricaoDto(grupo.Codigo, grupo.Rotulo, ocorrencias));
     }
 
     private static OcorrenciaDaInscricaoDto Ocorrencia(GrupoDoProcesso grupo, OcorrenciaDeGrupoInscricao ocorrencia,
-        bool candidataUnica, DadosDaVersao dados, bool podeRevelar, IPermissoesDaProjecao? decisoes) =>
+        bool candidataUnica, DadosDaVersao dados, bool podeRevelar, FormaDoIdentificador formaDoIdentificador, IPermissoesDaProjecao? decisoes) =>
         new(
             ocorrencia.Id,
             [.. ocorrencia.Respostas
                 .Where(r => grupo.Subitens.ContainsKey(r.Key))
                 .OrderBy(r => grupo.Subitens[r.Key].Ordem)
-                .Select(r => Item(grupo.Subitens[r.Key], r.Value, podeRevelar))
+                .Select(r => Item(grupo.Subitens[r.Key], r.Value, podeRevelar, formaDoIdentificador))
                 .OfType<ItemDeRespostaDto>(),
              .. Derivados(ocorrencia.Calculadas
                 .Where(p => decisoes is null || ProtecaoDaIdadeNaFamilia.Permite(p.Key, grupo, ocorrencia, candidataUnica, dados, decisoes))
@@ -122,7 +129,7 @@ internal static class ItensDaInscricao
             .. derivados
                 .Where(d => dados.Derivados.ContainsKey(d.Key))
                 .OrderBy(static d => d.Key, StringComparer.Ordinal)
-                .Select(d => Item(dados.Derivados[d.Key], d.Value, podeRevelar: false))
+                .Select(d => Item(dados.Derivados[d.Key], d.Value, podeRevelar: false, FormaDoIdentificador.Mascarado))
                 .OfType<ItemDeRespostaDto>(),
         ];
     }
@@ -167,7 +174,7 @@ internal static class ItensDaInscricao
         return [.. itens.Where(decisoes.ItemSai)];
     }
 
-    private static ItemDeRespostaDto? Item(DadoDoProcesso dado, JsonElement bruto, bool podeRevelar) =>
+    private static ItemDeRespostaDto? Item(DadoDoProcesso dado, JsonElement bruto, bool podeRevelar, FormaDoIdentificador formaDoIdentificador) =>
         dado.EhIdentificador && !Respondido(bruto) ? null : new ItemDeRespostaDto(dado.Classificacao, dado.BaseLegal)
         {
             DadoCodigo = dado.Codigo,
@@ -175,7 +182,7 @@ internal static class ItensDaInscricao
             Descricao = dado.Descricao,
             Tipo = CodigoComRotulo<FormaDoValorDoItem>.De(dado.Forma),
             Componente = CodigoComRotulo<ExibicaoDoValorDoItem>.De(dado.Exibicao),
-            Valor = ValorQueSai(dado, bruto),
+            Valor = ValorQueSai(dado, bruto, formaDoIdentificador),
             PodeRevelar = dado.EhIdentificador && podeRevelar,
         };
 
@@ -183,8 +190,8 @@ internal static class ItensDaInscricao
     /// O CPF sai sempre mascarado, qualquer que seja a classificação congelada: o completo só sai pela revelação. Assim,
     /// reclassificar o CPF não abre o valor a quem consulta os dados da classe.
     /// </remarks>
-    private static JsonElement ValorQueSai(DadoDoProcesso dado, JsonElement bruto) =>
-        dado.EhIdentificador || (dado.EhCpf && Respondido(bruto)) ? Mascarado(bruto, dado.EhCpf) : ValorNaFormaDoTipo(dado, bruto);
+    private static JsonElement ValorQueSai(DadoDoProcesso dado, JsonElement bruto, FormaDoIdentificador formaDoIdentificador) =>
+        (dado.EhIdentificador && formaDoIdentificador == FormaDoIdentificador.Mascarado) || (dado.EhCpf && Respondido(bruto)) ? Mascarado(bruto, dado.EhCpf) : ValorNaFormaDoTipo(dado, bruto);
 
     private static bool Respondido(JsonElement bruto) => bruto.ValueKind switch
     {

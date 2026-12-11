@@ -9,7 +9,7 @@ public enum ExibicaoDoValorDoItem
     Padrao,
     [CodigoDeContrato("CPF", "CPF", Descricao = "O CPF aparece mascarado.")]
     Cpf,
-    [CodigoDeContrato("IDENTIFICADOR", "Identificador", Descricao = "O identificador aparece mascarado.")]
+    [CodigoDeContrato("IDENTIFICADOR", "Identificador", Descricao = "A forma do identificador depende de quem lê.")]
     Identificador,
     [CodigoDeContrato("MOEDA", "Valor em reais", Descricao = "O valor aparece em reais, como R$ 1.234,56.")]
     Moeda,

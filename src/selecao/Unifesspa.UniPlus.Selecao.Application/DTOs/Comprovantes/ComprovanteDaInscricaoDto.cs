@@ -4,8 +4,8 @@ using System.ComponentModel;
 
 /// <summary>
 /// O comprovante de um envio da inscrição, pronto para exibir: o texto (rótulos, seções, nomes de termos e de cursos) é o da
-/// versão do formulário em que a inscrição foi enviada, e os valores são os que aquele envio gravou. Não traz número de
-/// documento, classificação de proteção nem base legal; o CPF sai sempre mascarado.
+/// versão do formulário em que a inscrição foi enviada, e os valores são os que aquele envio gravou e a visão permite.
+/// O titular recebe números de documento disponíveis; a unidade não recebe identificadores cifrados. O CPF sai mascarado.
 /// </summary>
 public sealed record ComprovanteDaInscricaoDto
 {

@@ -18,6 +18,7 @@ internal static class ComprovanteDoNumero
         int numero,
         IComprovanteDaInscricaoRepository comprovanteRepository,
         MontadorDoComprovante montador,
+        VisaoDoComprovante visao,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(inscricao);
@@ -30,6 +31,6 @@ internal static class ComprovanteDoNumero
         return posicao is null
             ? Result<ComprovanteDaInscricaoDto>.Failure(new DomainError(
                 InscricaoErrorCodes.ComprovanteNaoEncontrado, "O comprovante solicitado não foi encontrado."))
-            : await montador.MontarAsync(inscricao, posicao, cancellationToken).ConfigureAwait(false);
+            : await montador.MontarAsync(inscricao, posicao, visao, cancellationToken).ConfigureAwait(false);
     }
 }
