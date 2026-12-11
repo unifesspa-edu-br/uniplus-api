@@ -156,9 +156,15 @@ public sealed class ComprovanteInscricao : IForensicEntity
         RespostasSensiveis = decifradas;
     }
 
-    /// <summary>Todas as respostas do envio: as gravadas em claro e as de cifra individual, que o repositório restaura ao ler.</summary>
-    public IReadOnlyDictionary<string, JsonElement> TodasAsRespostas() =>
-        Respostas.Concat(RespostasSensiveis).ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
+    /// <summary>As respostas em claro e todas as respostas restauradas da área cifrada.</summary>
+    public IReadOnlyDictionary<string, JsonElement> TodasAsRespostas() => JuntarRespostas(RespostasSensiveis);
+
+    /// <summary>As respostas em claro e, da área cifrada, apenas as de cifra individual.</summary>
+    public IReadOnlyDictionary<string, JsonElement> RespostasDaUnidade() =>
+        JuntarRespostas(RespostasSensiveis.Where(static r => DefinicaoDaResposta.EhDadoComCifraIndividual(r.Key)));
+
+    private Dictionary<string, JsonElement> JuntarRespostas(IEnumerable<KeyValuePair<string, JsonElement>> cifradas) =>
+        Respostas.Concat(cifradas).ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
 
     /// <summary>Recalcula o hash a partir do conteúdo, como faria quem audita o comprovante.</summary>
     public bool IntegridadeConfere() =>
