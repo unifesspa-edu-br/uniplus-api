@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 
 /// <summary>
-/// O comprovante montado a partir dos insumos, o mesmo para o titular e para a unidade que o emite: o texto vem da versão fixada da inscrição e os valores, do próprio
+/// O comprovante montado para a visão indicada nos insumos: o texto vem da versão fixada da inscrição e os valores, do próprio
 /// comprovante, de modo que o documento emitido não muda com a retificação do edital. Nada daqui lê o que o certame serve hoje.
 /// </summary>
 internal static class ComprovanteDoTitular

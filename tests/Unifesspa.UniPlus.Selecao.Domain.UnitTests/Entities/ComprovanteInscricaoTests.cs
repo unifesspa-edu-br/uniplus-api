@@ -241,6 +241,22 @@ public sealed class ComprovanteInscricaoTests
         comprovante.TodasAsRespostas().Keys.Should().BeEquivalentTo(["APELIDO", "IDENTIDADE_GENERO"]);
     }
 
+    [Fact(DisplayName = "As respostas da unidade incluem as comuns e apenas as de cifra individual da área cifrada")]
+    public void RespostasDaUnidade_ComIdentificadorECifraIndividual_ExcluiIdentificador()
+    {
+        Conteudo c = Base();
+        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(Inscricao, c.Numero, c.Instante,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(c.Oferta, null), Valores(("APELIDO", "Pessoa fictícia")), c.Grupos, c.Aceites),
+            c.Derivados, c.Documentos, ModalidadesDoEnvio.DoComprovante(c.Modalidades, null));
+        comprovante.RestaurarSensiveis(Valores(("CPF", "identificador fictício"), ("IDENTIDADE_GENERO", "PESSOA_CIS"), ("ORIENTACAO_SEXUAL", "BISSEXUAL")));
+
+        IReadOnlyDictionary<string, JsonElement> respostas = comprovante.RespostasDaUnidade();
+        respostas.Keys.Should().BeEquivalentTo(["APELIDO", "IDENTIDADE_GENERO", "ORIENTACAO_SEXUAL"]);
+        respostas["APELIDO"].GetString().Should().Be("Pessoa fictícia");
+        respostas["IDENTIDADE_GENERO"].GetString().Should().Be("PESSOA_CIS");
+        respostas["ORIENTACAO_SEXUAL"].GetString().Should().Be("BISSEXUAL");
+    }
+
     [Fact(DisplayName = "A posição vale só no último comprovante, e os vizinhos faltam nas pontas")]
     public void ComprovanteNaPosicao_ValeEVizinhos()
     {
