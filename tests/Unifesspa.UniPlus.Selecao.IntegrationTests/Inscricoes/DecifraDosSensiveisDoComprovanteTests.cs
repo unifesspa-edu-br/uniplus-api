@@ -43,6 +43,36 @@ public sealed class DecifraDosSensiveisDoComprovanteTests : IClassFixture<Inscri
         _cenario = new CenarioDaInscricaoGravada(fixture);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ComprovanteAntigo_ComOuSemAreaCifrada_MantemCodigoDeVerificacao(bool comSensiveis)
+    {
+        Inscricao inscricao = NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
+        ComprovanteInscricao comprovante = comSensiveis ? Emitir(inscricao, Primeiro, "CIS", "HETEROSSEXUAL") : EmitirSemAreaCifrada(inscricao);
+        string hash = comprovante.HashIntegridade;
+        await GravarAsync(inscricao, comprovante);
+
+        ComprovanteInscricao relido = (await _cenario.ComprovantesGravadosAsync(inscricao.Id)).Should().ContainSingle().Subject;
+
+        relido.HashIntegridade.Should().Be(hash);
+        relido.IntegridadeConfere().Should().BeTrue();
+        relido.RespostasSensiveis.Keys.Should().BeEquivalentTo(comSensiveis ? ["IDENTIDADE_GENERO", "ORIENTACAO_SEXUAL"] : Array.Empty<string>());
+        (relido.SensiveisCifrados is not null).Should().Be(comSensiveis);
+        ValoresDeCifraIndividual(relido).Should().Equal(comSensiveis ? new[] { "CIS", "HETEROSSEXUAL" } : Array.Empty<string>());
+    }
+
+    private static IEnumerable<string> ValoresDeCifraIndividual(ComprovanteInscricao comprovante) =>
+        new[] { "IDENTIDADE_GENERO", "ORIENTACAO_SEXUAL" }
+            .Where(comprovante.RespostasSensiveis.ContainsKey)
+            .Select(codigo => comprovante.RespostasSensiveis[codigo].GetString()!);
+
+    private static ComprovanteInscricao EmitirSemAreaCifrada(Inscricao inscricao) =>
+        ComprovanteInscricao.Emitir(inscricao.Id, "000901", Primeiro,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(StringComparer.Ordinal),
+                new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), []),
+            new Dictionary<string, JsonElement>(StringComparer.Ordinal), [], ModalidadesDoEnvio.DoComprovante(null, null));
+
     [Fact(DisplayName = "Ler o comprovante pedido decifra só os sensíveis dele, e listar as emissões da inscrição não decifra nenhum")]
     public async Task DecifraSoOComprovantePedido()
     {

@@ -75,6 +75,40 @@ public sealed class EmissaoDoComprovantePelaUnidadeEndpointTests : IAsyncLifetim
         corpo.Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor);
     }
 
+    [Fact]
+    public async Task ComprovanteComIdentificadoresCifrados_UnidadeNaoRecebeIdentificadores()
+    {
+        Cenario cenario = await SemearAsync();
+        await GravarComIdentificadoresAsync(cenario.Enviada);
+        await ConcederAsync(QuemEmite, cenario.UnidadeId, PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.InscricoesEmitirComprovante);
+        using HttpResponseMessage resposta = await EmitirAsync(QuemEmite, cenario.ProcessoId, cenario.Enviada, numero: 2);
+
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
+        corpo.Should().NotContain(PersonasDeTeste.NomeFernandaDrumond).And.NotContain("Ariel Drumond").And.NotContain("1234567");
+    }
+
+    private async Task GravarComIdentificadoresAsync(Guid inscricaoId)
+    {
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        PreenchimentoDoCandidato preenchimento = PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null),
+            new Dictionary<string, JsonElement>(StringComparer.Ordinal) { ["DESEJA_NOME_SOCIAL"] = JsonSerializer.SerializeToElement(true) },
+            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), []).ComRespostasSensiveis(IdentificadoresEDadosSensiveis());
+        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(inscricaoId, "000321", DateTimeOffset.UtcNow.AddMinutes(1), preenchimento,
+            new Dictionary<string, JsonElement>(StringComparer.Ordinal), [], ModalidadesDoEnvio.DoComprovante(null, null));
+        await escopo.ServiceProvider.GetRequiredService<IComprovanteDaInscricaoRepository>().AdicionarComprovanteAsync(comprovante);
+        await escopo.ServiceProvider.GetRequiredService<IUnitOfWork>().SalvarAlteracoesAsync();
+    }
+
+    private static Dictionary<string, JsonElement> IdentificadoresEDadosSensiveis() => new(StringComparer.Ordinal)
+    {
+        ["NOME"] = JsonSerializer.SerializeToElement(PersonasDeTeste.NomeFernandaDrumond),
+        ["NOME_SOCIAL"] = JsonSerializer.SerializeToElement("Ariel Drumond"),
+        ["RG_NUMERO"] = JsonSerializer.SerializeToElement("1234567"),
+        ["IDENTIDADE_GENERO"] = JsonSerializer.SerializeToElement("PREFIRO_NAO_INFORMAR"),
+        ["ORIENTACAO_SEXUAL"] = JsonSerializer.SerializeToElement("PREFIRO_NAO_INFORMAR"),
+    };
+
     [Fact(DisplayName = "A inscrição cancelada também sai, com o aviso, a data de cancelamento e o motivo")]
     public async Task Cancelada_Responde200ComCancelamento()
     {

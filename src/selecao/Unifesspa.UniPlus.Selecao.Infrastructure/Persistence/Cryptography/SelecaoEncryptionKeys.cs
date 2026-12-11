@@ -6,7 +6,8 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 /// índice cego: a unicidade de CPF por processo seletivo na inscrição do candidato, issue #1858).
 /// Uma chave por categoria de dado (ADR-0121, decisão 3): os números de documento
 /// (<c>Identificadores*</c>) e os dados pessoais sensíveis de cifra individual (<c>Sensiveis*</c>) —
-/// identidade de gênero e orientação sexual — não compartilham chave.
+/// identidade de gênero e orientação sexual — usam chaves distintas nas respostas da inscrição.
+/// A área cifrada do comprovante também reúne identificadores sob a chave dos sensíveis (ADR-0121, emenda 5).
 /// Em produção (<c>Provider=vault</c>) as chaves correspondentes precisam existir no Transit engine
 /// antes do deploy — provisionamento é trabalho de infraestrutura (uniplus-infra), fora do escopo
 /// deste módulo. Em dev/CI (<c>Provider=local</c>) qualquer nome funciona sem provisionamento prévio.
@@ -28,12 +29,12 @@ public static class SelecaoEncryptionKeys
 
     /// <summary>
     /// Categoria dos dados pessoais sensíveis de cifra individual da inscrição (identidade de gênero e
-    /// orientação sexual), na resposta e no comprovante.
+    /// orientação sexual), na resposta e no comprovante; no comprovante também cifra identificadores.
     /// </summary>
     public const string SensiveisAesGcm = "uniplus-selecao-sensiveis-aesgcm";
 
     /// <summary>
-    /// HMAC que prende os valores sensíveis ao comprovante a que pertencem (não é índice de busca): a
+    /// Chave de HMAC, distinta da chave de cifra, que prende os valores cifrados ao comprovante a que pertencem (não é índice de busca): a
     /// troca do envelope cifrado entre comprovantes é detectada na leitura.
     /// </summary>
     public const string SensiveisHmac = "uniplus-selecao-sensiveis-hmac";

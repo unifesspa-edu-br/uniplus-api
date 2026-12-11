@@ -21,7 +21,7 @@ using static InscricaoDeTeste;
 public sealed class InscricaoComprovantesTests
 {
     [Fact(DisplayName = "A resposta do CPF segue cifrada como identificador ao salvar e ao enviar, mesmo com o dado congelado como pessoal")]
-    public void CpfReclassificadoComoPessoal_ContinuaCifradoENaoVaiAoComprovante()
+    public void CpfReclassificadoComoPessoal_ContinuaCifradoEForaDoComprovante()
     {
         RespostasAdmitidas comoPessoal = ComCpfClassificadoComoPessoal();
         Inscricao inscricao = NovaInscricao();
@@ -35,25 +35,24 @@ public sealed class InscricaoComprovantesTests
 
         envio.IsSuccess.Should().BeTrue();
         inscricao.Formulario.DefinicoesDasRespostas["CPF"].Identificador.Should().BeTrue();
-        envio.Value!.Respostas.Should().NotContainKey("CPF", "o número de documento nunca vai ao comprovante");
+        envio.Value!.Respostas.Should().NotContainKey("CPF");
+        envio.Value.RespostasSensiveis.Should().NotContainKey("CPF");
     }
 
-    [Fact(DisplayName = "O comprovante nunca carrega número de documento, mesmo que a inscrição carregue")]
-    public void Submeter_Comprovante_NaoCarregaDocumento()
+    [Fact(DisplayName = "O comprovante leva o número do RG à área cifrada")]
+    public void Submeter_Comprovante_LevaOsIdentificadoresAAreaCifrada()
     {
         Inscricao inscricao = NovaInscricao();
 
-        Dictionary<string, JsonElement> respostas = new(StringComparer.Ordinal)
-        {
-            ["RG_NUMERO"] = JsonSerializer.SerializeToElement("12.868.927-4"),
-            ["NOME_SOCIAL"] = JsonSerializer.SerializeToElement("Ariel Drumond"),
-        };
+        Dictionary<string, JsonElement> respostas = Respostas(("RG_NUMERO", "12.868.927-4"), ("NOME_SOCIAL", "Ariel Drumond"));
 
         Result<ComprovanteInscricao> resultado = inscricao.Submeter("000123",
             Recebido(respostas, SemGrupos(), SemAceites()), Admitidas,
             Apuracao(FormularioDeTeste.AvaliacaoSemOcultos), PrecondicaoIfMatch.DeTags([inscricao.ETag]), Instante());
 
         resultado.Value!.Respostas.Should().NotContainKey("RG_NUMERO");
+        resultado.Value.RespostasSensiveis["RG_NUMERO"].GetString().Should().Be("12.868.927-4");
+        resultado.Value.IntegridadeConfere().Should().BeTrue();
         resultado.Value!.Respostas.Should().ContainKey("NOME_SOCIAL");
     }
 

@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using System.Collections.ObjectModel;
 using System.Text.Json;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -243,50 +244,39 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
     internal FormularioDaInscricao ComFormulariosDasRespostas(FormulariosDasRespostas formularios) =>
         new(VersaoFormularioId, Preenchimento, Derivados, DefinicoesDasRespostas, formularios.ComRetiradosDe(FormulariosDasRespostas), DatasDeReferenciaDosDerivados);
 
+    /// <summary>Separa as respostas cifradas e omite CPF e número da CIN do comprovante.</summary>
     internal PreenchimentoDoCandidato PreenchimentoParaOComprovante()
     {
-        IReadOnlyDictionary<string, JsonElement> respostas = SemNumerosDeDocumento(Preenchimento.Respostas);
-        return PreenchimentoDoCandidato.Criar(Preenchimento.Opcoes, SemCifraIndividual(respostas),
+        Dictionary<string, JsonElement> respostas = Preenchimento.Respostas
+            .Where(r => r.Key != ConjuntoBasicoDaInscricao.CinNumero && !EhCpf(r.Key))
+            .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
+        return PreenchimentoDoCandidato.Criar(Preenchimento.Opcoes, RespostasPorCifra(respostas, false),
             SemNumerosDeDocumentoNosGrupos(Preenchimento.Grupos), Preenchimento.Aceites)
-            .ComRespostasSensiveis(ApenasCifraIndividual(respostas));
+            .ComRespostasSensiveis(RespostasPorCifra(respostas, true));
     }
 
-    /// <summary>
-    /// O comprovante nunca carrega número de documento — o domínio aplica
-    /// esta invariante por si, independente do que a Infrastructure faça com o jsonb de respostas.
-    /// </summary>
+    private bool EhCpf(string codigo) => codigo == ConjuntoBasicoDaInscricao.Cpf
+        || (DefinicoesDasRespostas.TryGetValue(codigo, out DefinicaoDaResposta? definicao)
+            && definicao.Formato == FormatoTexto.Cpf.Codigo());
+
+    /// <summary>Retira identificadores e códigos sem definição dos valores informados.</summary>
     public Dictionary<string, JsonElement> SemNumerosDeDocumento(IReadOnlyDictionary<string, JsonElement> respostas) =>
-        respostas
-            .Where(r => DefinicoesDasRespostas.TryGetValue(r.Key, out DefinicaoDaResposta? definicao) && !definicao.Identificador)
+        respostas.Where(r => DefinicoesDasRespostas.TryGetValue(r.Key, out DefinicaoDaResposta? definicao) && !definicao.Identificador)
+            .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
+
+    private Dictionary<string, JsonElement> RespostasPorCifra(IReadOnlyDictionary<string, JsonElement> respostas, bool cifrada) =>
+        respostas.Where(r => DefinicoesDasRespostas.TryGetValue(r.Key, out DefinicaoDaResposta? definicao) && definicao.Cifrada == cifrada)
             .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
 
     /// <summary>
-    /// As respostas sem as de cifra individual: o comprovante não as guarda em claro junto das demais,
-    /// e as leva à parte, para o repositório cifrá-las.
-    /// </summary>
-    public Dictionary<string, JsonElement> SemCifraIndividual(IReadOnlyDictionary<string, JsonElement> respostas) =>
-        respostas
-            .Where(r => !TemCifraIndividual(r.Key))
-            .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
-
-    public Dictionary<string, JsonElement> ApenasCifraIndividual(IReadOnlyDictionary<string, JsonElement> respostas) =>
-        respostas
-            .Where(r => TemCifraIndividual(r.Key))
-            .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
-
-    private bool TemCifraIndividual(string dadoCodigo) =>
-        DefinicoesDasRespostas.TryGetValue(dadoCodigo, out DefinicaoDaResposta? definicao) && definicao.CifraIndividual;
-
-    /// <summary>
-    /// A mesma exclusão de <see cref="SemNumerosDeDocumento"/>, aplicada às respostas de cada
-    /// ocorrência dentro de cada grupo — um grupo repetível também pode coletar um dado
-    /// <c>Identificador</c> por membro (ex.: documento de um dependente).
+    /// As respostas de cada ocorrência de grupo excluem identificadores e dados de cifra individual,
+    /// além dos códigos sem definição.
     /// </summary>
     public Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> SemNumerosDeDocumentoNosGrupos(
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos) =>
         grupos.ToDictionary(
             static g => g.Key,
             g => (IReadOnlyList<OcorrenciaDeGrupoInscricao>)
-                [.. g.Value.Select(o => new OcorrenciaDeGrupoInscricao(o.Id, SemCifraIndividual(SemNumerosDeDocumento(o.Respostas))))],
+                [.. g.Value.Select(o => new OcorrenciaDeGrupoInscricao(o.Id, RespostasPorCifra(o.Respostas, false)))],
             StringComparer.Ordinal);
 }

@@ -9,11 +9,10 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 /// <summary>Como o valor de um dado é gravado na inscrição.</summary>
-/// <param name="Identificador">Número de documento: gravado cifrado, nunca em claro nem no comprovante.</param>
+/// <param name="Identificador">Dado identificador gravado cifrado; respostas avulsas podem integrar a área cifrada do comprovante.</param>
 /// <param name="Formato">O formato da resposta de texto no catálogo, como <c>TELEFONE</c>; nulo nos demais tipos.</param>
 /// <param name="CifraIndividual">
-/// Dado pessoal sensível gravado cifrado, mas que o titular lê de volta, inclusive no comprovante: ao
-/// contrário do número de documento, que nunca sai da gravação.
+/// Dado pessoal sensível gravado cifrado, que o titular lê de volta, inclusive no comprovante.
 /// </param>
 public sealed record DefinicaoDaResposta(
     TipoDoValorDeResposta Tipo, bool Multivalorado, bool Identificador, string? Formato = null, bool CifraIndividual = false)
