@@ -28,6 +28,10 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 internal sealed class CenarioDaInscricaoGravada
 {
+    /// <summary>A linha crua do comprovante da inscrição: o jsonb em claro e a área cifrada.</summary>
+    public const string ComprovanteCru =
+        "SELECT respostas::text, sensiveis_cifrados FROM selecao.comprovantes_inscricao WHERE inscricao_id = @id";
+
     internal static readonly Guid OfertaDoProcesso = Guid.CreateVersion7();
     internal static readonly Guid VersaoDoTermoVeracidade = Guid.CreateVersion7();
 

@@ -1,7 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
-using System.Text.Json;
 using System.Text;
+using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -9,18 +9,18 @@ using Npgsql;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
-using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
-using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Inscricoes;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -118,7 +118,7 @@ public sealed class EnvioEComprovanteDaInscricaoTests
     {
         await using NpgsqlConnection conexao = new(_cenario.StringDeConexao);
         await conexao.OpenAsync();
-        await using NpgsqlCommand comando = new("SELECT respostas::text, sensiveis_cifrados FROM selecao.comprovantes_inscricao WHERE inscricao_id = @id", conexao);
+        await using NpgsqlCommand comando = new(CenarioDaInscricaoGravada.ComprovanteCru, conexao);
         comando.Parameters.AddWithValue("id", inscricaoId);
         await using NpgsqlDataReader leitor = await comando.ExecuteReaderAsync();
         (await leitor.ReadAsync()).Should().BeTrue();

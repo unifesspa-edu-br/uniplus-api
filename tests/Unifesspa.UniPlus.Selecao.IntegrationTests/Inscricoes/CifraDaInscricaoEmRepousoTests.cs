@@ -44,9 +44,6 @@ public sealed class CifraDaInscricaoEmRepousoTests
     private const string RespostasDaInscricao =
         "SELECT codigo_do_dado, valor_codigo, valor_cifrado FROM selecao.respostas_da_inscricao WHERE inscricao_id = @id";
 
-    private const string ComprovanteCru =
-        "SELECT respostas::text, sensiveis_cifrados FROM selecao.comprovantes_inscricao WHERE inscricao_id = @id";
-
     private readonly CenarioDaInscricaoGravada _cenario;
 
     public CifraDaInscricaoEmRepousoTests(InscricaoDbFixture fixture) => _cenario = new CenarioDaInscricaoGravada(fixture);
@@ -184,7 +181,7 @@ public sealed class CifraDaInscricaoEmRepousoTests
     private async Task ConferirQueOComprovanteGuardaOsSensiveisCifradosAsync(Guid inscricaoId)
     {
         List<(string Respostas, byte[] SensiveisCifrados)> linhas = await _cenario.ConsultarAsync(
-            ComprovanteCru, inscricaoId, static l => ((string)l["respostas"], (byte[])l["sensiveis_cifrados"]));
+            CenarioDaInscricaoGravada.ComprovanteCru, inscricaoId, static l => ((string)l["respostas"], (byte[])l["sensiveis_cifrados"]));
 
         linhas.Should().NotBeEmpty();
         linhas[0].Respostas.Should().Contain("FEMININO").And.NotContain("PESSOA_NAO_BINARIA").And.NotContain("BISSEXUAL");
