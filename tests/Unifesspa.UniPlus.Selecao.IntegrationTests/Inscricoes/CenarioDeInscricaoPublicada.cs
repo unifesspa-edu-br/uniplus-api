@@ -52,6 +52,10 @@ internal sealed class CenarioDeInscricaoPublicada
 
     public string StringDeConexao => _fixture.ConnectionString;
 
+    public string? NomeSocialDoLogin { get; set; }
+
+    public string? NomeCivilDoLogin { get; set; }
+
     public UniPlusDbContext CriarDbContext() => _fixture.CreateDbContext();
 
     public InscricaoRepository NovoRepositorioDeInscricao(UniPlusDbContext db) =>
@@ -121,7 +125,7 @@ internal sealed class CenarioDeInscricaoPublicada
         await SubmeterInscricaoCommandHandler.Handle(
             new SubmeterInscricaoCommand(processoId, pedido, PrecondicaoIfMatch.DeTags([etag])),
             ProcessoSeletivoRepositoryDeTeste.Criar(db),
-            new InscricaoDoDono(RepositoriosDaInscricaoDeTeste.Consultas(db, _fixture), UsuarioComCpf(PersonasDeTeste.FernandaDrumond)),
+            new InscricaoDoDono(RepositoriosDaInscricaoDeTeste.Consultas(db, _fixture), UsuarioParaEnvio()),
             Submissao(db, numero, comprovantes, documentos), db, CancellationToken.None);
 
     private SubmissaoDaInscricao Submissao(UniPlusDbContext db, string numero,
@@ -134,8 +138,16 @@ internal sealed class CenarioDeInscricaoPublicada
             new PreparacaoDoEnvioDaInscricao(new PeriodoDaInscricaoResolver(processos, RegistroCodecs, Fuso()),
                 new VersaoDaInscricaoResolver(processos, RegistroCodecs), new ContextoDaVersaoFixadaResolver(processos, RegistroCodecs), _relogio),
             new ConferenciaDoEnvioDaInscricao(new ConferenciaDoEnderecoDaInscricao(geo), new ConferenciaDosMunicipiosDaInscricao(geo),
-                documentos, Fuso(), UsuarioComCpf(PersonasDeTeste.FernandaDrumond)),
+                documentos, Fuso(), UsuarioParaEnvio()),
             new RegistroDoEnvioDaInscricao(NovoRepositorioDeInscricao(db), comprovantes ?? NovoRepositorioDeComprovantes(db), GeradorQueDevolve(numero)));
+    }
+
+    private IUserContext UsuarioParaEnvio()
+    {
+        IUserContext usuario = UsuarioComCpf(PersonasDeTeste.FernandaDrumond);
+        usuario.NomeSocial.Returns(NomeSocialDoLogin);
+        usuario.NomeCompleto.Returns(NomeCivilDoLogin ?? PersonasDeTeste.NomeFernandaDrumond);
+        return usuario;
     }
 
     private static RascunhoDoCandidato Rascunho(IConsultasDaInscricaoDoDono consultas, IProcessoSeletivoRepository processos,

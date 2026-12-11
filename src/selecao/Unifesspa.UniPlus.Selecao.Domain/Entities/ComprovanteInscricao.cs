@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O comprovante de uma submissão da <see cref="Inscricao"/> (issue #1858, §4.1 do plano da
-/// #1855): cópia do que foi enviado, SEM nenhum número de documento, com o hash de integridade
+/// #1855): cópia do que foi enviado, com identificadores avulsos em área cifrada e com o hash de integridade
 /// que prova que o comprovante não mudou. O hash é o SHA-256 do JSON canônico do conteúdo
 /// (número, instante em microssegundos UTC, oferta, respostas, derivados, grupos, aceites, documentos e, quando a
 /// versão deriva a modalidade, as modalidades em que o candidato concorre; e, quando a inscrição
@@ -22,7 +22,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// comprovante NOVO; o anterior nunca muda.
 /// </para>
 /// <para>
-/// As respostas de cifra individual (identidade de gênero e orientação sexual) ficam fora do hash e
+/// Os valores identificadores e de cifra individual ficam fora do hash e
 /// do JSON em claro: um valor de poucas opções, hasheado junto do conteúdo, seria recuperável por
 /// tentativa. Vão à parte em <see cref="RespostasSensiveis"/>, cifradas pelo repositório. O AES-GCM
 /// garante que o envelope não foi alterado, mas não a que comprovante ele pertence: o HMAC de id e
@@ -51,7 +51,7 @@ public sealed class ComprovanteInscricao : IForensicEntity
     /// <summary>A oferta indicada para a lista de espera; nula quando não há participação.</summary>
     public Guid? OfertaCursoListaDeEsperaId { get; private init; }
 
-    /// <summary>O que o candidato informou, no momento da submissão — sem números de documento.</summary>
+    /// <summary>Respostas em claro no momento da submissão; identificadores e dados de cifra individual ficam à parte.</summary>
     public IReadOnlyDictionary<string, JsonElement> Respostas { get; private init; } =
         new Dictionary<string, JsonElement>(StringComparer.Ordinal);
 
@@ -59,7 +59,7 @@ public sealed class ComprovanteInscricao : IForensicEntity
     public IReadOnlyDictionary<string, JsonElement> Derivados { get; private init; } =
         new Dictionary<string, JsonElement>(StringComparer.Ordinal);
 
-    /// <summary>As ocorrências de grupo repetível no momento da submissão — mesma exclusão de documento que <see cref="Respostas"/>.</summary>
+    /// <summary>As ocorrências de grupo repetível, sem identificadores nem dados de cifra individual.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> Grupos { get; private init; } =
         new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal);
 
@@ -72,13 +72,13 @@ public sealed class ComprovanteInscricao : IForensicEntity
     public IReadOnlyList<DocumentoDoComprovante> Documentos { get; private init; } = [];
 
     /// <summary>
-    /// As respostas de cifra individual desta submissão, em claro só em memória: o repositório as cifra
-    /// ao gravar (<see cref="SensiveisCifrados"/>) e as devolve ao ler. Fora do hash.
+    /// As respostas identificadoras e de cifra individual desta submissão, em claro só em memória: o repositório as cifra
+    /// ao gravar (<see cref="SensiveisCifrados"/>) e as devolve ao ler. O hash cobre apenas os códigos.
     /// </summary>
     public IReadOnlyDictionary<string, JsonElement> RespostasSensiveis { get; private set; } =
         new Dictionary<string, JsonElement>(StringComparer.Ordinal);
 
-    /// <summary>As respostas de cifra individual como o banco as guarda: cifradas, nulo quando não há.</summary>
+    /// <summary>As respostas da área cifrada como o banco as guarda: cifradas, nulo quando não há.</summary>
     public byte[]? SensiveisCifrados { get; private set; }
 
     /// <summary>
@@ -142,7 +142,7 @@ public sealed class ComprovanteInscricao : IForensicEntity
             ModalidadesSegundaOpcao = modalidades.Segunda is { Derivada: true } ? modalidades.Segunda.Itens : null,
         };
 
-    /// <summary>Guarda as respostas de cifra individual cifradas; só o repositório, ao gravar, chama.</summary>
+    /// <summary>Guarda a área cifrada e seu HMAC; só o repositório, ao gravar, chama.</summary>
     public void GuardarSensiveisCifrados(byte[]? cifrados, byte[]? hmac)
     {
         SensiveisCifrados = cifrados;
