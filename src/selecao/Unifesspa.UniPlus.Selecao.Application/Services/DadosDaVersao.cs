@@ -70,7 +70,7 @@ internal sealed record DadosDaVersao(
         dado.PaginaCodigo,
         dado.Ordem,
         dado.OrigemValores == OrigemValoresColeta.UnidadesFederativas ? NomesDasUfs() : Opcoes(dado.DadoCodigo, declaradas, envelope),
-        EhCpf(dado.DadoCodigo, dado.Formato));
+        ConjuntoBasicoDaInscricao.EhCpf(dado.DadoCodigo, dado.Formato));
 
     private static Dictionary<string, DadoDoProcesso> ColetadosForaDeGrupo(
         EnvelopeReidratado envelope, IReadOnlyList<FormularioProcesso> formularios, Dictionary<string, Dictionary<string, string>> declaradas) =>
@@ -235,10 +235,6 @@ internal sealed record DadosDaVersao(
             }
         }
     }
-
-    private static bool EhCpf(string dadoCodigo, string? formato) =>
-        string.Equals(dadoCodigo, ConjuntoBasicoDaInscricao.Cpf, StringComparison.Ordinal)
-        || string.Equals(formato, FormatoTexto.Cpf.Codigo(), StringComparison.Ordinal);
 
     private static ClassificacaoDeProtecao Classificacao(string? token) =>
         ClassificacoesDeProtecao.Resolvida(ClassificacoesDeProtecao.TryAnalisar(token, out ClassificacaoDeProtecao classificacao) ? classificacao : null);

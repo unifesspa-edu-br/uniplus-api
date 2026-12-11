@@ -21,6 +21,14 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
 {
     private static readonly int Teto = ConjuntoBasicoDaInscricao.Itens.Count;
 
+    [Theory(DisplayName = "O dado é o CPF pelo código do dado ou pelo formato de CPF, e nenhum outro")]
+    [InlineData("CPF", null, true)]
+    [InlineData("CPF_FAMILIAR", "CPF", true)]
+    [InlineData("RG_NUMERO", null, false)]
+    [InlineData("TELEFONE", "TELEFONE", false)]
+    public void EhCpf_ReconhecePeloCodigoOuPeloFormato(string dadoCodigo, string? formato, bool esperado) =>
+        ConjuntoBasicoDaInscricao.EhCpf(dadoCodigo, formato).Should().Be(esperado);
+
     [Theory(DisplayName = "Os itens do cliente sobem acima da seção só quando colidem com ela, e os básicos omitidos entram")]
     [InlineData(0, false)]
     [InlineData(28, false)]
