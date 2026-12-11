@@ -370,3 +370,9 @@ repositório e o índice cego, não muda.
 ## Emenda 4 (2026-11-25) — remoção do conversor de CPF e da convenção global de conversores
 
 O `CpfValueConverter` e a convenção `ValueObjectConventions`, citados no contexto, nas consequências e em "Mais informações", foram removidos (issue #2914, emenda 2 da ADR-0054): nenhuma propriedade os usava. Deixa de valer o item das consequências neutras segundo o qual o `CpfValueConverter` "continua existindo, sem alteração", e os dois caminhos de arquivo de "Mais informações" que apontam para eles não existem mais. A decisão desta ADR não muda: a cifra de campo sensível é adotada por propriedade, na fronteira do repositório, e nunca como característica de todas as propriedades de um tipo. O CPF é gravado só cifrado, pelos repositórios do Discentes e da Seleção; não há mapeamento de CPF em texto claro.
+
+## Emenda 5 (2026-12-11) — Uma chave de cifra para o comprovante da inscrição
+
+A área cifrada do comprovante da inscrição reúne os dados de identificação e os dados sensíveis de cifra individual em um único conteúdo. Como exceção à decisão 3, todos os dados dessa área usam a chave `uniplus-selecao-sensiveis-aesgcm`. O HMAC existente, calculado com sua própria chave, vincula o conteúdo ao comprovante.
+
+O repositório decifra a área inteira para conferir o comprovante. A aplicação decide quais dados cada pessoa recebe. O uso da mesma chave reúne essas categorias sob a mesma proteção criptográfica, conforme decisão do líder técnico. As respostas gravadas individualmente na inscrição seguem a divisão por categoria.
