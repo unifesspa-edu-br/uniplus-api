@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -20,7 +21,7 @@ using static ComprovanteDeTeste;
 
 /// <summary>
 /// O cabeçalho, o cartão do candidato e as respostas do comprovante do titular: o cartão não repete as respostas, o que é
-/// sensível sai na seção do formulário e nenhum número de documento sai.
+/// sensível sai na seção do formulário e os identificadores dependem de quem lê.
 /// </summary>
 public sealed class ComprovanteDoTitularTests
 {
@@ -76,13 +77,14 @@ public sealed class ComprovanteDoTitularTests
         Inscricao inscricao = UmaInscricao(cpf);
         EnvelopeReidratado envelope = Envelope(BasicosE());
 
-        ComprovanteDaInscricaoDto comNome = Montar(inscricao, Emitir(inscricao, Respostas(
-            ("NOME", PersonasDeTeste.NomeFernandaDrumond), ("DESEJA_NOME_SOCIAL", true), ("NOME_SOCIAL", PersonasDeTeste.NomeSocialFernandaDrumond))), envelope);
-        ComprovanteDaInscricaoDto semNome = Montar(inscricao, Emitir(inscricao, Respostas(
-            ("NOME", PersonasDeTeste.NomeFernandaDrumond), ("DESEJA_NOME_SOCIAL", false), ("NOME_SOCIAL", PersonasDeTeste.NomeSocialFernandaDrumond))), envelope);
+        ComprovanteDaInscricaoDto comNome = Montar(inscricao, Emitir(inscricao, Respostas(("DESEJA_NOME_SOCIAL", true)), sensiveis: Respostas(
+            ("NOME", PersonasDeTeste.NomeFernandaDrumond), ("NOME_SOCIAL", PersonasDeTeste.NomeSocialFernandaDrumond))), envelope);
+        ComprovanteDaInscricaoDto semNome = Montar(inscricao, Emitir(inscricao, Respostas(("DESEJA_NOME_SOCIAL", false)), sensiveis: Respostas(
+            ("NOME", PersonasDeTeste.NomeFernandaDrumond), ("NOME_SOCIAL", PersonasDeTeste.NomeSocialFernandaDrumond))), envelope);
 
         comNome.Candidato.Should().Be(new CandidatoDoComprovanteDto(
             PersonasDeTeste.NomeFernandaDrumond, PersonasDeTeste.NomeSocialFernandaDrumond, UsaNomeSocial: true, cpf.Mascarado));
+        JsonSerializer.Serialize(comNome).Should().NotContain("Não informado");
         semNome.Candidato.Should().Be(new CandidatoDoComprovanteDto(
             PersonasDeTeste.NomeFernandaDrumond, NomeSocial: null, UsaNomeSocial: false, cpf.Mascarado));
     }
@@ -118,21 +120,110 @@ public sealed class ComprovanteDoTitularTests
         ConferirItensSensiveis(dto);
     }
 
-    [Fact(DisplayName = "O CPF e o número do documento respondidos não saem em claro em nenhum lugar do comprovante")]
-    public void Montar_NaoCarregaCpfNemNumeroDeDocumento()
+    [Fact]
+    public void Montar_Unidade_NaoCarregaIdentificadoresCifrados()
     {
-        const string NumeroDoRg = "12.868.927-4";
-        Inscricao inscricao = UmaInscricao();
-        ComprovanteInscricao comprovante = Emitir(inscricao, Respostas(
-            ("CPF", PersonasDeTeste.FernandaDrumond.Valor), ("RG_NUMERO", NumeroDoRg), ("DOCUMENTO_IDENTIFICACAO_NUMERO", "DOC-EXEMPLO")));
-
-        ComprovanteDaInscricaoDto dto = Montar(inscricao, comprovante, Envelope(BasicosE(Texto("DOCUMENTO_IDENTIFICACAO_NUMERO", "Número do documento", FormularioDeTeste.PrimeiraOrdemDeInscricao, "IDENTIFICADOR"))));
+        Inscricao inscricao = InscricaoComDefinicoesDeDocumentos();
+        ComprovanteInscricao comprovante = ComIdentificadores(inscricao);
+        ComprovanteDaInscricaoDto dto = Montar(inscricao, comprovante, EnvelopeComDocumentos(), visao: VisaoDoComprovante.Unidade);
 
         string json = JsonSerializer.Serialize(dto);
-        json.Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor).And.NotContain(NumeroDoRg).And.NotContain("DOC-EXEMPLO");
-        TodosOsItens(dto).Single(i => i.Rotulo == "Número do documento").Valor!.Value.GetString().Should().Be("•••••••");
-        TodosOsItens(dto).Single(i => i.Rotulo == RotuloDoBasico("RG_NUMERO")).Valor!.Value.GetString().Should().Be("•••••••");
+        json.Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor).And.NotContain("RG-EXEMPLO").And.NotContain("DOC-EXEMPLO");
+        TodosOsItens(dto).Should().NotContain(i => i.Rotulo == "Número do documento" || i.Rotulo == RotuloDoBasico("RG_NUMERO"));
+    }
+
+    [Fact]
+    public void Montar_Titular_ExibeDocumentosECpfMascarado()
+    {
+        Inscricao inscricao = InscricaoComDefinicoesDeDocumentos();
+        ComprovanteDaInscricaoDto dto = Montar(inscricao, ComIdentificadores(inscricao), EnvelopeComDocumentos());
+
+        TodosOsItens(dto).Single(i => i.Rotulo == "Número do documento").Valor!.Value.GetString().Should().Be("DOC-EXEMPLO");
+        TodosOsItens(dto).Single(i => i.Rotulo == RotuloDoBasico("RG_NUMERO")).Valor!.Value.GetString().Should().Be("RG-EXEMPLO");
         TodosOsItens(dto).Single(i => i.Rotulo == RotuloDoBasico("CPF")).Valor!.Value.GetString().Should().Be(PersonasDeTeste.FernandaDrumond.Mascarado);
+    }
+
+    private static Inscricao InscricaoComDefinicoesDeDocumentos()
+    {
+        Inscricao inscricao = UmaInscricao();
+        FormularioDaInscricao original = inscricao.Formulario;
+        Dictionary<string, DefinicaoDaResposta> definicoes = new(original.DefinicoesDasRespostas, StringComparer.Ordinal)
+        {
+            ["RG_NUMERO"] = DefinicaoDaResposta.De(TipoDeCampo.Texto, "IDENTIFICADOR"),
+            ["DOCUMENTO_IDENTIFICACAO_NUMERO"] = DefinicaoDaResposta.De(TipoDeCampo.Texto, "IDENTIFICADOR"),
+        };
+        FormularioDaInscricao formulario = FormularioDaInscricao.Reidratar(original.VersaoFormularioId, original.Preenchimento,
+            original.Derivados, definicoes, original.FormulariosDasRespostas);
+        return Inscricao.Reidratar(inscricao.Id, inscricao.ProcessoSeletivoId, inscricao.Titular, inscricao.Estado,
+            formulario, inscricao.Revisao, new DatasDeGravacaoDaInscricao(default, null));
+    }
+
+    private static ComprovanteInscricao ComIdentificadores(Inscricao inscricao) => Emitir(inscricao, Respostas(), sensiveis: Respostas(
+        ("CPF", PersonasDeTeste.FernandaDrumond.Valor), ("RG_NUMERO", "RG-EXEMPLO"), ("DOCUMENTO_IDENTIFICACAO_NUMERO", "DOC-EXEMPLO")));
+
+    private static EnvelopeReidratado EnvelopeComDocumentos() => Envelope(BasicosE(
+        Texto("DOCUMENTO_IDENTIFICACAO_NUMERO", "Número do documento", FormularioDeTeste.PrimeiraOrdemDeInscricao, "IDENTIFICADOR")));
+
+    [Fact]
+    public void Montar_Unidade_PreservaSensiveisESuprimeNomes()
+    {
+        Inscricao inscricao = UmaInscricao();
+        ComprovanteInscricao comprovante = Emitir(inscricao, Respostas(("DESEJA_NOME_SOCIAL", true)), sensiveis: Respostas(
+            ("NOME", PersonasDeTeste.NomeFernandaDrumond), ("NOME_SOCIAL", PersonasDeTeste.NomeSocialFernandaDrumond),
+            ("IDENTIDADE_GENERO", "CIS"), ("ORIENTACAO_SEXUAL", "HETEROSSEXUAL"), ("RG_NUMERO", "RG-EXEMPLO")));
+        ComprovanteDaInscricaoDto dto = Montar(inscricao, comprovante, Envelope(BasicosE()), visao: VisaoDoComprovante.Unidade);
+
+        dto.Candidato.NomeCivil.Should().BeEmpty();
+        dto.Candidato.NomeSocial.Should().BeNull();
+        JsonSerializer.Serialize(dto).Should().NotContain("RG-EXEMPLO").And.NotContain(PersonasDeTeste.NomeFernandaDrumond);
+        ConferirGeneroEOrientacao(dto);
+    }
+
+    [Fact]
+    public void Montar_Unidade_IdentificadoresNaoAparecemNoJson()
+    {
+        Inscricao inscricao = UmaInscricao();
+        ComprovanteInscricao comprovante = Emitir(inscricao, Respostas(("DESEJA_NOME_SOCIAL", true)), sensiveis: Respostas(
+            ("NOME", PersonasDeTeste.NomeFernandaDrumond), ("NOME_SOCIAL", PersonasDeTeste.NomeSocialFernandaDrumond),
+            ("RG_NUMERO", "RG-EXEMPLO"), ("IDENTIDADE_GENERO", "CIS"), ("ORIENTACAO_SEXUAL", "HETEROSSEXUAL")));
+        ComprovanteDaInscricaoDto dto = Montar(inscricao, comprovante, Envelope(BasicosE()), visao: VisaoDoComprovante.Unidade);
+
+        string json = JsonSerializer.Serialize(dto);
+        json.Should().NotContain(PersonasDeTeste.NomeFernandaDrumond).And.NotContain(PersonasDeTeste.NomeSocialFernandaDrumond)
+            .And.NotContain("RG-EXEMPLO").And.Contain("CIS").And.Contain("HETEROSSEXUAL");
+        ConferirGeneroEOrientacao(dto);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Montar_ComprovanteAntigo_VisoesPreservamConteudo(bool temSensiveis)
+    {
+        Inscricao inscricao = UmaInscricao();
+        Dictionary<string, JsonElement> sensiveis = temSensiveis
+            ? Respostas(("IDENTIDADE_GENERO", "CIS"), ("ORIENTACAO_SEXUAL", "HETEROSSEXUAL")) : Respostas();
+        ComprovanteInscricao comprovante = Emitir(inscricao, Respostas(), sensiveis: sensiveis);
+        EnvelopeReidratado envelope = Envelope(BasicosE());
+
+        ConferirComprovanteAntigo(Montar(inscricao, comprovante, envelope), temSensiveis);
+        ConferirComprovanteAntigo(Montar(inscricao, comprovante, envelope, visao: VisaoDoComprovante.Unidade), temSensiveis);
+    }
+
+    private static void ConferirComprovanteAntigo(ComprovanteDaInscricaoDto dto, bool temSensiveis)
+    {
+        dto.Candidato.Should().Be(new CandidatoDoComprovanteDto("", null, false, PersonasDeTeste.FernandaDrumond.Mascarado));
+        dto.Formulario.Secoes.Select(static s => (s.Codigo, s.Titulo)).Should().Equal(
+            temSensiveis ? [("DADOS_BASICOS", "Dados do candidato")] : []);
+        TodosOsItens(dto).Select(static i => (i.Rotulo, Valor: i.Valor!.Value.GetProperty("codigo").GetString())).Should().Equal(
+            temSensiveis ? [("Identidade de gênero", "CIS"), ("Orientação sexual", "HETEROSSEXUAL")] : []);
+        dto.Formulario.Secoes.SelectMany(static s => s.Grupos).Should().BeEmpty();
+        dto.Formulario.Derivados.Should().BeEmpty();
+    }
+
+    private static void ConferirGeneroEOrientacao(ComprovanteDaInscricaoDto dto)
+    {
+        TodosOsItens(dto).Select(static i => (i.Rotulo, Valor: i.Valor!.Value.GetProperty("codigo").GetString())).Should().Equal(
+            ("Identidade de gênero", "CIS"), ("Orientação sexual", "HETEROSSEXUAL"));
     }
 
     [Fact(DisplayName = "As ocorrências do grupo se chamam Você (candidato) e Integrante n, na ordem do envio")]

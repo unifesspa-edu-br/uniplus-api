@@ -104,6 +104,6 @@ public static class EmitirComprovanteDaInscricaoQueryHandler
 
         return inscricao is null
             ? Result<ComprovanteDaInscricaoDto>.Failure(AcessoAInscricao.NaoEncontradaNoProcesso)
-            : await ComprovanteDoNumero.MontarAsync(inscricao, query.Numero, comprovanteRepository, montador, cancellationToken).ConfigureAwait(false);
+            : await ComprovanteDoNumero.MontarAsync(inscricao, query.Numero, comprovanteRepository, montador, VisaoDoComprovante.Unidade, cancellationToken).ConfigureAwait(false);
     }
 }

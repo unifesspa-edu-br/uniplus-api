@@ -45,6 +45,6 @@ public static class ObterComprovanteDaInscricaoQueryHandler
             return Result<ComprovanteDaInscricaoDto>.Failure(cancelada);
         }
 
-        return await ComprovanteDoNumero.MontarAsync(inscricao, numero, comprovanteRepository, montador, cancellationToken).ConfigureAwait(false);
+        return await ComprovanteDoNumero.MontarAsync(inscricao, numero, comprovanteRepository, montador, VisaoDoComprovante.Titular, cancellationToken).ConfigureAwait(false);
     }
 }

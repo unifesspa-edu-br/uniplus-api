@@ -16,7 +16,7 @@ internal static class CandidatoDoComprovante
 
     public static CandidatoDoComprovanteDto De(InsumosDoComprovante insumos)
     {
-        IReadOnlyDictionary<string, JsonElement> respostas = insumos.Comprovante.TodasAsRespostas();
+        IReadOnlyDictionary<string, JsonElement> respostas = insumos.Respostas;
         bool usaNomeSocial = respostas.TryGetValue(ConjuntoBasicoDaInscricao.DesejaNomeSocial, out JsonElement deseja)
             && deseja.ValueKind == JsonValueKind.True;
 

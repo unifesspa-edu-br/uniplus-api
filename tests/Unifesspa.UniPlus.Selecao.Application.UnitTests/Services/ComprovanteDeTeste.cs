@@ -73,9 +73,9 @@ internal static class ComprovanteDeTeste
             derivados ?? new Dictionary<string, JsonElement>(), [], ModalidadesDoEnvio.DoComprovante(modalidades, null));
 
     public static ComprovanteDaInscricaoDto Montar(
-        Inscricao inscricao, ComprovanteInscricao comprovante, EnvelopeReidratado envelope, int numero = 1, int total = 1) =>
+        Inscricao inscricao, ComprovanteInscricao comprovante, EnvelopeReidratado envelope, int numero = 1, int total = 1, VisaoDoComprovante visao = VisaoDoComprovante.Titular) =>
         ComprovanteDoTitular.Montar(new InsumosDoComprovante(
-            inscricao, new ComprovanteNaPosicao(comprovante, numero, total), envelope, "PSS Medicina 2027", "Centro de Processos Seletivos", Prazo: null, Cancelamento: null));
+            inscricao, new ComprovanteNaPosicao(comprovante, numero, total), envelope, new ProcessoNoComprovanteDto { ProcessoSeletivoId = inscricao.ProcessoSeletivoId, NomeDoProcesso = "PSS Medicina 2027", UnidadeAdministradora = "Centro de Processos Seletivos", IdentificadorDoProcesso = envelope.Configuracao.IdentificadorLegivel?.Valor }, visao, Prazo: null, Cancelamento: null));
 
     public static Inscricao UmaInscricao(Cpf? cpf = null) =>
         Inscricao.Iniciar(Guid.CreateVersion7(), cpf ?? PersonasDeTeste.FernandaDrumond, "conta-1", "https://issuer", Guid.CreateVersion7(), RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;

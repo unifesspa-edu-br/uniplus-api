@@ -37,7 +37,7 @@ public sealed class MontadorDoComprovante
     }
 
     public async Task<Result<ComprovanteDaInscricaoDto>> MontarAsync(
-        Inscricao inscricao, ComprovanteNaPosicao posicao, CancellationToken cancellationToken)
+        Inscricao inscricao, ComprovanteNaPosicao posicao, VisaoDoComprovante visao, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(inscricao);
         ArgumentNullException.ThrowIfNull(posicao);
@@ -50,17 +50,24 @@ public sealed class MontadorDoComprovante
         }
 
         return Result<ComprovanteDaInscricaoDto>.Success(ComprovanteDoTitular.Montar(
-            await InsumosAsync(inscricao, posicao, envelope.Value!, cancelamento.Value, cancellationToken).ConfigureAwait(false)));
+            await InsumosAsync(inscricao, posicao, envelope.Value!, cancelamento.Value, visao, cancellationToken).ConfigureAwait(false)));
     }
 
     private async Task<InsumosDoComprovante> InsumosAsync(
-        Inscricao inscricao, ComprovanteNaPosicao posicao, EnvelopeReidratado envelope, CancelamentoNoComprovanteDto? cancelamento, CancellationToken cancellationToken)
+        Inscricao inscricao, ComprovanteNaPosicao posicao, EnvelopeReidratado envelope, CancelamentoNoComprovanteDto? cancelamento, VisaoDoComprovante visao, CancellationToken cancellationToken)
     {
         string nome = await _processoSeletivoRepository.ObterNomeAsync(inscricao.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false) ?? string.Empty;
         string unidade = await _processoSeletivoRepository.ObterNomeDaUnidadeAdministradoraAsync(inscricao.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false) ?? string.Empty;
         PrazoDaCorrecaoDto? prazo = await _prazoDaCorrecao.LerAsync(inscricao, posicao.Vale, cancellationToken).ConfigureAwait(false);
 
-        return new InsumosDoComprovante(inscricao, posicao, envelope, nome, unidade, prazo, cancelamento);
+        ProcessoNoComprovanteDto processo = new()
+        {
+            ProcessoSeletivoId = inscricao.ProcessoSeletivoId,
+            NomeDoProcesso = nome,
+            IdentificadorDoProcesso = envelope.Configuracao.IdentificadorLegivel?.Valor,
+            UnidadeAdministradora = unidade,
+        };
+        return new InsumosDoComprovante(inscricao, posicao, envelope, processo, visao, prazo, cancelamento);
     }
 
     private async Task<Result<EnvelopeReidratado>> EnvelopeFixadoAsync(Inscricao inscricao, CancellationToken cancellationToken)

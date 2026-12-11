@@ -149,7 +149,7 @@ public sealed class ListaDeEsperaNaVersaoPublicadaTests(InscricaoDbFixture fixtu
         await using UniPlusDbContext db = _cenario.CriarDbContext();
         VersaoConfiguracao versao = await db.VersoesConfiguracao.SingleAsync(v => v.Id == inscricao.Formulario.VersaoFormularioId);
         EnvelopeReidratado envelope = ContextoDaVersaoFixadaResolver.Reidratar(versao, RegistroCodecs).Value!;
-        InsumosDoComprovante insumos = new InsumosDoComprovante(inscricao, new ComprovanteNaPosicao(comprovantes.Single(), 1, 1), envelope, "Processo", "Unidade", null, null);
+        InsumosDoComprovante insumos = new InsumosDoComprovante(inscricao, new ComprovanteNaPosicao(comprovantes.Single(), 1, 1), envelope, new ProcessoNoComprovanteDto { ProcessoSeletivoId = inscricao.ProcessoSeletivoId, NomeDoProcesso = "Processo", UnidadeAdministradora = "Unidade" }, VisaoDoComprovante.Titular, null, null);
         EscolhasDeCursoNoComprovanteDto escolhas = OpcoesDeCursoDoComprovante.Montar(insumos);
         escolhas.OrdemDaOpcaoNaListaDeEspera.Should().Be(ordem);
         escolhas.OpcoesDeCurso[ordem - 1].Nome.Should().Contain(ordem == 1 ? "Medicina" : "Pedagogia");

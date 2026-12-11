@@ -69,7 +69,7 @@ public static class MontadorDaInscricaoAdministrativa
             DadosDaVersao dados = DadosDaVersao.De(conteudo.Envelope);
 
             return new ItensVisiveis(
-                ItensDaInscricao.Permitidas(ItensDaInscricao.Secoes(inscricao.Formulario.Preenchimento.Respostas, inscricao.Formulario.Preenchimento.Grupos, dados, projecao.PodeRevelar, projecao.Decisoes), projecao.Decisoes),
+                ItensDaInscricao.Permitidas(ItensDaInscricao.Secoes(inscricao.Formulario.Preenchimento.Respostas, inscricao.Formulario.Preenchimento.Grupos, dados, projecao.PodeRevelar, FormaDoIdentificador.Mascarado, projecao.Decisoes), projecao.Decisoes),
                 ItensDaInscricao.Visiveis(ItensDaInscricao.Derivados(inscricao.Formulario.Derivados, dados), projecao.Decisoes),
                 [.. conteudo.Arquivos.Where(projecao.Decisoes.ItemSai)]);
         }

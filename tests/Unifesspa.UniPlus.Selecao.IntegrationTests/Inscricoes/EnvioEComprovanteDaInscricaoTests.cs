@@ -170,8 +170,8 @@ public sealed class EnvioEComprovanteDaInscricaoTests
         MontadorDoComprovante montador = Montador(leitura);
         Inscricao inscricao = (await repositorio.ObterPorIdAsync(inscricaoId))!;
 
-        ComprovanteDaInscricaoDto antigo = (await montador.MontarAsync(inscricao, (await _cenario.NovoRepositorioDeComprovantes(leitura).ObterComprovanteAsync(inscricao.Id, 1))!, CancellationToken.None)).Value!;
-        ComprovanteDaInscricaoDto atual = (await montador.MontarAsync(inscricao, (await _cenario.NovoRepositorioDeComprovantes(leitura).ObterComprovanteAsync(inscricao.Id, 2))!, CancellationToken.None)).Value!;
+        ComprovanteDaInscricaoDto antigo = (await montador.MontarAsync(inscricao, (await _cenario.NovoRepositorioDeComprovantes(leitura).ObterComprovanteAsync(inscricao.Id, 1))!, VisaoDoComprovante.Titular, CancellationToken.None)).Value!;
+        ComprovanteDaInscricaoDto atual = (await montador.MontarAsync(inscricao, (await _cenario.NovoRepositorioDeComprovantes(leitura).ObterComprovanteAsync(inscricao.Id, 2))!, VisaoDoComprovante.Titular, CancellationToken.None)).Value!;
 
         return (antigo, atual);
     }

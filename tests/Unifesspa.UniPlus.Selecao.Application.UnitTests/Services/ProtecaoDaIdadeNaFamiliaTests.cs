@@ -68,7 +68,7 @@ public sealed class ProtecaoDaIdadeNaFamiliaTests
         GrupoDoProcesso outro = GrupoComNascimentoSensivel(familia);
         versao = versao with { Grupos = [familia, outro] };
         Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = new() { ["FAMILIA"] = [Pessoa("pessoa", "IRMA")], ["OUTRO"] = [Pessoa("pessoa", "IRMA")] };
-        IReadOnlyList<SecaoDaInscricaoDto> secoes = ItensDaInscricao.Secoes(new Dictionary<string, JsonElement>(), grupos, versao, false, Permissoes(false, true, true));
+        IReadOnlyList<SecaoDaInscricaoDto> secoes = ItensDaInscricao.Secoes(new Dictionary<string, JsonElement>(), grupos, versao, false, FormaDoIdentificador.Mascarado, Permissoes(false, true, true));
         secoes.SelectMany(static s => s.Grupos).Single(g => g.Codigo == "FAMILIA").Ocorrencias.Single().Itens.Should().Contain(i => i.DadoCodigo == IdadeDoMembro.Idade);
         secoes.SelectMany(static s => s.Grupos).Single(g => g.Codigo == "OUTRO").Ocorrencias.Single().Itens.Should().NotContain(i => i.DadoCodigo == IdadeDoMembro.Idade);
     }
@@ -85,7 +85,7 @@ public sealed class ProtecaoDaIdadeNaFamiliaTests
     private static IReadOnlyList<SecaoDaInscricaoDto> Projetar(DadosDaVersao dados, IPermissoesDaProjecao decisoes, OcorrenciaDeGrupoInscricao[] pessoas, bool incluiCandidata = true) =>
         ItensDaInscricao.Permitidas(ItensDaInscricao.Secoes(new Dictionary<string, JsonElement>(),
             new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> { ["FAMILIA"] = pessoas },
-            incluiCandidata ? dados : dados with { Grupos = [dados.Grupos.Single() with { IncluiCandidato = false }] }, false, decisoes), decisoes);
+            incluiCandidata ? dados : dados with { Grupos = [dados.Grupos.Single() with { IncluiCandidato = false }] }, false, FormaDoIdentificador.Mascarado, decisoes), decisoes);
 
     private static bool TemIdade(IReadOnlyList<SecaoDaInscricaoDto> secoes, string id) => Codigos(secoes, id).Contains(IdadeDoMembro.Idade);
 
