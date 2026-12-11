@@ -259,11 +259,14 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
 
     /// <summary>Retira identificadores e códigos sem definição dos valores informados.</summary>
     public Dictionary<string, JsonElement> SemNumerosDeDocumento(IReadOnlyDictionary<string, JsonElement> respostas) =>
-        respostas.Where(r => DefinicoesDasRespostas.TryGetValue(r.Key, out DefinicaoDaResposta? definicao) && !definicao.Identificador)
-            .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
+        ComDefinicaoQue(respostas, static definicao => !definicao.Identificador);
 
     private Dictionary<string, JsonElement> RespostasPorCifra(IReadOnlyDictionary<string, JsonElement> respostas, bool cifrada) =>
-        respostas.Where(r => DefinicoesDasRespostas.TryGetValue(r.Key, out DefinicaoDaResposta? definicao) && definicao.Cifrada == cifrada)
+        ComDefinicaoQue(respostas, definicao => definicao.Cifrada == cifrada);
+
+    /// <summary>As respostas cuja definição atende ao critério; o código sem definição é descartado.</summary>
+    private Dictionary<string, JsonElement> ComDefinicaoQue(IReadOnlyDictionary<string, JsonElement> respostas, Func<DefinicaoDaResposta, bool> criterio) =>
+        respostas.Where(r => DefinicoesDasRespostas.TryGetValue(r.Key, out DefinicaoDaResposta? definicao) && criterio(definicao))
             .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
 
     /// <summary>
