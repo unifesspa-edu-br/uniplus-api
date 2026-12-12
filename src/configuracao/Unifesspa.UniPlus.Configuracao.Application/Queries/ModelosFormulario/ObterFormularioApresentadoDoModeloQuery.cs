@@ -140,5 +140,8 @@ public static class ObterFormularioApresentadoDoModeloQueryHandler
             ConjuntoBasicoDaInscricao.AjudaDoCampo(declaracao, item.DadoCodigo, item.Apresentacao.Ajuda),
             item.Apresentacao.PedirConfirmacao),
         LeituraDeRegras.FormatoLido(item.Formato),
-        opcoes.GetValueOrDefault(item.DadoCodigo));
+        opcoes.GetValueOrDefault(item.DadoCodigo))
+        {
+            AjudaDaOpcaoSim = ConjuntoBasicoDaInscricao.AjudaDaOpcaoSim(declaracao, item.DadoCodigo),
+        };
 }

@@ -25,6 +25,9 @@ public sealed record CampoApresentado(
     CodigoComRotulo<FormatoTexto>? Formato,
     IReadOnlyList<ValorSelecionavel>? ValoresSelecionaveis)
 {
+    /// <summary>O que o candidato precisa saber para responder Sim; nulo nos campos sem essa ajuda.</summary>
+    public string? AjudaDaOpcaoSim { get; init; }
+
     public int? QuantidadeMinimaDeEscolhas { get; init; }
 
     public int? QuantidadeMaximaDeEscolhas { get; init; }
