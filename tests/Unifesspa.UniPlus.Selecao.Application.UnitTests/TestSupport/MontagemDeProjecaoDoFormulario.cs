@@ -6,7 +6,6 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
-using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
@@ -16,11 +15,11 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 internal static class MontagemDeProjecaoDoFormulario
 {
-    private const string Secao = "DADOS";
+    internal const string Secao = "DADOS";
 
-    private const string CodigoDaInscricao = "INSCRICAO";
+    internal const string CodigoDaInscricao = "INSCRICAO";
 
-    private const string CodigoDaHabilitacao = "HABILITACAO";
+    internal const string CodigoDaHabilitacao = "HABILITACAO";
 
     /// <summary>
     /// As fases do processo e dois formulários dele: o de inscrição, ligado à fase que coleta inscrição, e o de habilitação,
@@ -119,5 +118,4 @@ internal static class MontagemDeProjecaoDoFormulario
             .NaSecao(pagina)
             .Construir()
             .NoFormulario(formulario);
-
 }

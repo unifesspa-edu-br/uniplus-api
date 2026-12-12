@@ -33,12 +33,6 @@ public sealed class ProjecaoDoFormularioApresentadoTests
 
     private static readonly object FormatoNomePessoa = new { Codigo = "NOME_PESSOA", NomePessoaDeclarado.Rotulo };
 
-    private const string Secao = "DADOS";
-
-    private const string CodigoDaInscricao = "INSCRICAO";
-
-    private const string CodigoDaHabilitacao = "HABILITACAO";
-
     [Fact(DisplayName = "Sem formulário do código, não há o que projetar")]
     public void Projetar_SemFormularioDoCodigo_Nulo()
     {
