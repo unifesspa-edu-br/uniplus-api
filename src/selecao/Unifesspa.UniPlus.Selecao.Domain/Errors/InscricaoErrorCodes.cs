@@ -36,6 +36,8 @@ public static class InscricaoErrorCodes
     public const string NomeAusenteNoLogin = "Inscricao.NomeAusenteNoLogin";
     public const string NomeSocialDiferenteDaConta = "Inscricao.NomeSocialDiferenteDaConta";
     public const string NomeSocialAusenteNaConta = "Inscricao.NomeSocialAusenteNaConta";
+    public const string NomeSocialComUmaSoPalavra = "Inscricao.NomeSocialComUmaSoPalavra";
+    public const string NomeSocialIgualAoNomeCivil = "Inscricao.NomeSocialIgualAoNomeCivil";
     public const string EnderecoSemCep = "Inscricao.EnderecoSemCep";
     public const string EnderecoComplementoLongo = "Inscricao.EnderecoComplementoLongo";
     public const string EnderecoCepNaoEncontrado = "Inscricao.EnderecoCepNaoEncontrado";

@@ -6672,9 +6672,19 @@
       "titulo": "A conta do candidato não tem nome social cadastrado"
     },
     {
+      "codigo": "uniplus.selecao.inscricao.nome_social_com_uma_so_palavra",
+      "status": 422,
+      "titulo": "O nome social tem uma só palavra"
+    },
+    {
       "codigo": "uniplus.selecao.inscricao.nome_social_diferente_da_conta",
       "status": 422,
       "titulo": "O nome social informado não é o da conta do candidato"
+    },
+    {
+      "codigo": "uniplus.selecao.inscricao.nome_social_igual_ao_nome_civil",
+      "status": 422,
+      "titulo": "O nome social é igual ao nome civil"
     },
     {
       "codigo": "uniplus.selecao.inscricao.oferta_fora_do_processo",

@@ -22585,6 +22585,23 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.inscricao.nome_social_com_uma_so_palavra",
+      "requisitos": [
+        "UNI-REQ-0153",
+        "UNI-REQ-0144"
+      ],
+      "oQueAconteceu": [
+        "O nome social informado tem uma só palavra. O nome social deve ter pelo menos duas palavras separadas por espaço; hífen não separa palavras."
+      ],
+      "comoResolver": [
+        "Corrija o nome social em **Meu perfil**, no menu da conta, ou responda «Não» à pergunta sobre usar nome social."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho da inscrição",
+        "Envio da inscrição do candidato"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.inscricao.nome_social_diferente_da_conta",
       "requisitos": [
         "UNI-REQ-0153",
@@ -22602,6 +22619,23 @@
         "Gravação do rascunho da inscrição",
         "Envio da inscrição do candidato",
         "Envio do formulário que coleta a escolha do uso do nome social, em processo de resultado importado (regra prevista, UNI-REQ-0144)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.inscricao.nome_social_igual_ao_nome_civil",
+      "requisitos": [
+        "UNI-REQ-0153",
+        "UNI-REQ-0144"
+      ],
+      "oQueAconteceu": [
+        "O nome social informado é igual ao nome civil da conta. A comparação ignora diferenças entre maiúsculas e minúsculas e espaços extras, mas distingue acentos."
+      ],
+      "comoResolver": [
+        "Corrija o nome social em **Meu perfil**, no menu da conta, ou responda «Não» à pergunta sobre usar nome social."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho da inscrição",
+        "Envio da inscrição do candidato"
       ]
     },
     {
