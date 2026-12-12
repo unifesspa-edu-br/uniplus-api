@@ -52,14 +52,22 @@ public static class ConjuntoBasicoDaInscricao
         string.Equals(dadoCodigo, Nome, StringComparison.Ordinal) ? null : formato;
 
     /// <summary>
-    /// A ajuda com que o campo é publicado. O nome social vem da conta em toda inscrição, inclusive na
-    /// de formulário já gravado ou publicado sem essa orientação: a ajuda acompanha a regra, não a
-    /// versão do formulário. A regra é do formulário que serve à fase de inscrição; fora dele, vale a ajuda gravada.
+    /// Na inscrição, as orientações sobre nome social acompanham as regras, inclusive nos formulários
+    /// já publicados; nos demais campos e formulários, vale a ajuda gravada.
     /// </summary>
     public static string? AjudaDoCampo(DeclaracaoDoFormulario declaracao, string dadoCodigo, string? ajuda) =>
-        declaracao.ServeAFaseDeInscricao && string.Equals(dadoCodigo, NomeSocial, StringComparison.Ordinal)
-            ? AjudaDoNomeSocial
-            : ajuda;
+        declaracao.ServeAFaseDeInscricao ? dadoCodigo switch
+        {
+            NomeSocial => AjudaDoNomeSocial,
+            DesejaNomeSocial => AjudaDaPerguntaDoNomeSocial,
+            _ => ajuda,
+        } : ajuda;
+
+    /// <summary>A orientação para responder Sim à pergunta de nome social na inscrição, quando aplicável.</summary>
+    public static string? AjudaDaOpcaoSim(DeclaracaoDoFormulario declaracao, string dadoCodigo) =>
+        declaracao.ServeAFaseDeInscricao && string.Equals(dadoCodigo, DesejaNomeSocial, StringComparison.Ordinal)
+            ? AjudaDaOpcaoSimDoNomeSocial
+            : null;
 
     private const string Nacionalidade = "NACIONALIDADE";
     private const string Estrangeiro = "ESTRANGEIRO";
@@ -67,6 +75,12 @@ public static class ConjuntoBasicoDaInscricao
 
     private const string AjudaDoNomeSocial =
         "Vem da sua conta e não pode ser alterado aqui. Para cadastrar ou alterar, salve a inscrição, acesse Meu perfil no menu da sua conta e depois volte para concluir.";
+
+    private const string AjudaDaPerguntaDoNomeSocial =
+        "Nome social é o nome pelo qual a pessoa travesti ou transexual se identifica e é reconhecida socialmente (Decreto nº 8.727/2016). Não é apelido. Selecione “Não” se esse não for o seu caso.";
+
+    private const string AjudaDaOpcaoSimDoNomeSocial =
+        "Confirmo que sou uma pessoa travesti ou transexual, identificada e reconhecida socialmente assim.";
 
     /// <summary>
     /// Quantos anos antes do envio a data de nascimento e a de emissão do RG ainda são plausíveis: o

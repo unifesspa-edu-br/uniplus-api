@@ -155,9 +155,13 @@ public static class ProjecaoDoFormularioApresentado
 
         public CampoApresentado Campo(DadoColetado dado) => CampoComLimites(dado) with
         {
+            AjudaDaOpcaoSim = ConjuntoBasicoDaInscricao.AjudaDaOpcaoSim(DeclaracaoDoCampo(dado), dado.DadoCodigo),
             QuantidadeMinimaDeEscolhas = DefinicaoDaResposta.MinimoEfetivo(dado.DadoCodigo, Opcoes.GetValueOrDefault(dado.DadoCodigo)?.QuantidadeMinimaDeEscolhas),
             QuantidadeMaximaDeEscolhas = Opcoes.GetValueOrDefault(dado.DadoCodigo)?.QuantidadeMaximaDeEscolhas,
         };
+
+        private DeclaracaoDoFormulario DeclaracaoDoCampo(DadoColetado dado) =>
+            DeclaracaoPorFormulario.GetValueOrDefault(dado.FormularioId.GetValueOrDefault());
 
         private CampoApresentado CampoComLimites(DadoColetado dado) => new(
             dado.DadoCodigo,
@@ -166,7 +170,7 @@ public static class ProjecaoDoFormularioApresentado
             new ApresentacaoDoCampoDto(
                 dado.Rotulo,
                 CodigoComRotulo<TipoDeCampo>.De(dado.TipoDeCampo),
-                ConjuntoBasicoDaInscricao.AjudaDoCampo(DeclaracaoPorFormulario.GetValueOrDefault(dado.FormularioId.GetValueOrDefault()), dado.DadoCodigo, dado.Ajuda),
+                ConjuntoBasicoDaInscricao.AjudaDoCampo(DeclaracaoDoCampo(dado), dado.DadoCodigo, dado.Ajuda),
                 dado.PedirConfirmacao),
             LeituraDeRegras.FormatoLido(ConjuntoBasicoDaInscricao.FormatoDaResposta(dado.DadoCodigo, dado.Formato)),
             Valores.GetValueOrDefault(dado.DadoCodigo) is { } doCampo
