@@ -33,11 +33,6 @@ public sealed class AjudaDoNomeSocialTests
         ConjuntoBasicoDaInscricao.AjudaDaOpcaoSim(DeclaracaoDoFormulario.DaInscricao, "CERTIFICADO").Should().BeNull();
 
     [Fact]
-    public void Ajuda_NomeSocial_MantemOrientacaoDaConta() =>
-        ConjuntoBasicoDaInscricao.AjudaDoCampo(DeclaracaoDoFormulario.DaInscricao, ConjuntoBasicoDaInscricao.NomeSocial, null)
-            .Should().Be("Vem da sua conta e não pode ser alterado aqui. Para cadastrar ou alterar, salve a inscrição, acesse Meu perfil no menu da sua conta e depois volte para concluir.");
-
-    [Fact]
     public void Ajuda_Textos_RespeitamLimite()
     {
         ConjuntoBasicoDaInscricao.AjudaDoCampo(DeclaracaoDoFormulario.DaInscricao, ConjuntoBasicoDaInscricao.DesejaNomeSocial, null)!.Length

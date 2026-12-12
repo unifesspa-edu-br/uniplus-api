@@ -228,6 +228,29 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
         resultado.Pressupostos.FusoDoEnvio.Should().BeNull();
     }
 
+    [Fact]
+    public async Task Handle_ModeloDeInscricao_ApresentaOrientacoesDoNomeSocial()
+    {
+        FormularioApresentado formulario = (await ObterAsync(Modelo(DaInscricao))).Value!;
+        CampoApresentado pergunta = formulario.Coleta.Itens.Single(static i => i.DadoCodigo == ConjuntoBasicoDaInscricao.DesejaNomeSocial);
+        pergunta.Apresentacao.Ajuda.Should().Be(ConjuntoBasicoDaInscricao.AjudaDoCampo(DaInscricao, ConjuntoBasicoDaInscricao.DesejaNomeSocial, null));
+        pergunta.AjudaDaOpcaoSim.Should().Be(ConjuntoBasicoDaInscricao.AjudaDaOpcaoSim(DaInscricao, ConjuntoBasicoDaInscricao.DesejaNomeSocial));
+        pergunta.ValoresSelecionaveis.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Handle_ModeloDeOutraFase_PreservaAjudaGravadaDoNomeSocial()
+    {
+        ItemDoModelo item = new(ConjuntoBasicoDaInscricao.DesejaNomeSocial, 0, "DADOS",
+            new ApresentacaoDoCampo("Nome social", TipoDeCampo.SimOuNao, "Ajuda gravada."),
+            null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, []));
+        FormularioApresentado formulario = (await ObterAsync(Modelo(DeOutraFaseObrigatoria, itens: [item]))).Value!;
+        CampoApresentado pergunta = formulario.Coleta.Itens.Single();
+        pergunta.Apresentacao.Ajuda.Should().Be("Ajuda gravada.");
+        pergunta.AjudaDaOpcaoSim.Should().BeNull();
+        pergunta.ValoresSelecionaveis.Should().BeNull();
+    }
+
     private Task<Kernel.Results.Result<FormularioApresentado>> ObterAsync(ModeloFormulario modelo)
     {
         _repository.ObterPorIdParaLeituraAsync(modelo.Id, Arg.Any<CancellationToken>()).Returns(modelo);

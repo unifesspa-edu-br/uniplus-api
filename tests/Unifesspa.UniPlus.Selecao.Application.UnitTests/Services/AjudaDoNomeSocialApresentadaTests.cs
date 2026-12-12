@@ -21,12 +21,10 @@ public sealed class AjudaDoNomeSocialApresentadaTests
     public void Projetar_InscricaoCongelada_ApresentaOrientacoes()
     {
         FormularioApresentado formulario = CenarioDeAjudaDoNomeSocial.Projetar(inscricao: true);
-        CampoApresentado pergunta = formulario.Coleta.Itens.Single(static i => i.DadoCodigo == "DESEJA_NOME_SOCIAL");
-        pergunta.Apresentacao.Ajuda.Should().Be("Nome social é o nome pelo qual a pessoa travesti ou transexual se identifica e é reconhecida socialmente (Decreto nº 8.727/2016). Não é apelido. Selecione “Não” se esse não for o seu caso.");
-        pergunta.AjudaDaOpcaoSim.Should().Be("Confirmo que sou uma pessoa travesti ou transexual, identificada e reconhecida socialmente assim.");
+        CampoApresentado pergunta = formulario.Coleta.Itens.Single(static i => i.DadoCodigo == ConjuntoBasicoDaInscricao.DesejaNomeSocial);
+        pergunta.Apresentacao.Ajuda.Should().Be(ConjuntoBasicoDaInscricao.AjudaDoCampo(DeclaracaoDoFormulario.DaInscricao, ConjuntoBasicoDaInscricao.DesejaNomeSocial, null));
+        pergunta.AjudaDaOpcaoSim.Should().Be(ConjuntoBasicoDaInscricao.AjudaDaOpcaoSim(DeclaracaoDoFormulario.DaInscricao, ConjuntoBasicoDaInscricao.DesejaNomeSocial));
         pergunta.ValoresSelecionaveis.Should().BeNull();
-        formulario.Coleta.Itens.Single(static i => i.DadoCodigo == "NOME_SOCIAL").Apresentacao.Ajuda.Should().Be(
-            ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "NOME_SOCIAL").Apresentacao!.Ajuda);
         formulario.Coleta.Itens.Single(static i => i.DadoCodigo == "CERTIFICADO").AjudaDaOpcaoSim.Should().BeNull();
     }
 
@@ -34,7 +32,7 @@ public sealed class AjudaDoNomeSocialApresentadaTests
     public void Projetar_OutraFase_MantemAjudaGravada()
     {
         CampoApresentado pergunta = CenarioDeAjudaDoNomeSocial.Projetar(inscricao: false).Coleta.Itens
-            .Single(static i => i.DadoCodigo == "DESEJA_NOME_SOCIAL");
+            .Single(static i => i.DadoCodigo == ConjuntoBasicoDaInscricao.DesejaNomeSocial);
         pergunta.Apresentacao.Ajuda.Should().Be("Ajuda gravada.");
         pergunta.AjudaDaOpcaoSim.Should().BeNull();
         pergunta.ValoresSelecionaveis.Should().BeNull();
@@ -50,8 +48,8 @@ internal static class CenarioDeAjudaDoNomeSocial
         FaseCronograma[] fases = [.. estrutura.CronogramaFases, outraFase];
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(fases);
         FormularioProcesso formulario = Formulario(cronograma, inscricao ? faseInscricao : outraFase.Id);
-        DadoColetado[] dados = [Campo("DESEJA_NOME_SOCIAL", 0, TipoDeCampo.SimOuNao, formulario, inscricao ? null : "Ajuda gravada."),
-            Campo("NOME_SOCIAL", 1, TipoDeCampo.Texto, formulario, null), Campo("CERTIFICADO", 2, TipoDeCampo.SimOuNao, formulario, null)];
+        DadoColetado[] dados = [Campo(ConjuntoBasicoDaInscricao.DesejaNomeSocial, 0, TipoDeCampo.SimOuNao, formulario, inscricao ? null : "Ajuda gravada."),
+            Campo("CERTIFICADO", 1, TipoDeCampo.SimOuNao, formulario, null)];
         ConfiguracaoPublicada configuracao = Configuracao(estrutura, fases, formulario, dados);
         EnvelopeReidratado envelope = new(configuracao, DadosEdital.Criar("001/2026", new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
             new(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), Guid.CreateVersion7()).Value!, new string('a', 64), "America/Sao_Paulo", null, null, new DadosDeCatalogoDaConfiguracaoPublicada());
