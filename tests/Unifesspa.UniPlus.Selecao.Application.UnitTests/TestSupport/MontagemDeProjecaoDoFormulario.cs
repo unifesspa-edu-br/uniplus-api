@@ -15,10 +15,6 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 internal static class MontagemDeProjecaoDoFormulario
 {
-    internal const string Secao = "DADOS";
-
-    internal const string CodigoDaInscricao = "INSCRICAO";
-
     internal const string CodigoDaHabilitacao = "HABILITACAO";
 
     /// <summary>
@@ -33,7 +29,7 @@ internal static class MontagemDeProjecaoDoFormulario
             FaseDaHabilitacao = HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(2, codigo: "HABILITACAO");
             Fases = [.. Estrutura.CronogramaFases, FaseDaHabilitacao];
             Cronograma = CronogramaDoProcesso.Do(Fases);
-            Inscricao = Formulario(CodigoDaInscricao, faseDaInscricao);
+            Inscricao = Formulario(FormularioDeTeste.CodigoDaInscricao, faseDaInscricao);
             Habilitacao = Formulario(CodigoDaHabilitacao, FaseDaHabilitacao.Id);
         }
 
@@ -53,7 +49,7 @@ internal static class MontagemDeProjecaoDoFormulario
             FormularioProcesso.Criar(
                 new FormularioDeclarado(CodigoDoFormulario.Criar(codigo).Value!, faseId, Obrigatorio: true), Cronograma, null,
                 [
-                    PaginaDoFormulario.Criar(new PaginaEstrutura(Secao, 0, TipoPaginaFormulario.Secao, null), "Dados", null, null).Value!,
+                    PaginaDoFormulario.Criar(new PaginaEstrutura(FormularioDeTeste.Secao, 0, TipoPaginaFormulario.Secao, null), "Dados", null, null).Value!,
                     PaginaDoFormulario.Criar(new PaginaEstrutura("REVISAO", 1, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite), "Revisão e aceite", null, null).Value!,
                 ]).Value!;
     }
@@ -108,7 +104,7 @@ internal static class MontagemDeProjecaoDoFormulario
         TipoDeCampo tipo,
         FormularioProcesso formulario,
         string? formato = null,
-        string? pagina = Secao,
+        string? pagina = FormularioDeTeste.Secao,
         (string Dado, object Valor)[]? quando = null) =>
         DadoColetadoDeTeste.Coletando(codigo, ordem)
             .DoTipo(tipo)

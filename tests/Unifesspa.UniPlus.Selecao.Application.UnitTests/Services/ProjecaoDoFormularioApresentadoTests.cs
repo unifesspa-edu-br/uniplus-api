@@ -49,10 +49,10 @@ public sealed class ProjecaoDoFormularioApresentadoTests
         Configuracao configuracao = new(
             cenario, [cenario.Inscricao], [CampoDeNome("NOME_SOCIAL", 0, cenario.Inscricao)], [], [Termo("VERACIDADE", cenario.Inscricao)]);
 
-        FormularioApresentado formulario = configuracao.Projetar(CodigoDaInscricao)!;
+        FormularioApresentado formulario = configuracao.Projetar(FormularioDeTeste.CodigoDaInscricao)!;
 
         formulario.Paginas.Select(static e => (e.Codigo, e.CodigoNasRegras)).Should().Equal(
-            (Secao, DefinicaoDoProcesso.CodigoDaPagina(cenario.Inscricao.Codigo, Secao)), ("REVISAO", (string?)null));
+            (FormularioDeTeste.Secao, DefinicaoDoProcesso.CodigoDaPagina(cenario.Inscricao.Codigo, FormularioDeTeste.Secao)), ("REVISAO", (string?)null));
         formulario.Termos.Should().ContainSingle().Which.CodigoNasRegras.Should().Be(
             DefinicaoDoProcesso.CodigoDoTermo(cenario.Inscricao.Codigo, "VERACIDADE"));
         formulario.Regras.Paginas!.Select(static e => e.Codigo).Should().Contain(formulario.Paginas[0].CodigoNasRegras);
@@ -82,7 +82,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
         Configuracao configuracao = new(
             cenario, [cenario.Inscricao], [CampoDeNome("NOME", 0, cenario.Inscricao), CampoDeNome("NOME_MAE", 1, cenario.Inscricao)], [], []);
 
-        FormularioApresentado formulario = configuracao.Projetar(CodigoDaInscricao)!;
+        FormularioApresentado formulario = configuracao.Projetar(FormularioDeTeste.CodigoDaInscricao)!;
 
         formulario.Coleta.Itens.Single(static f => f.DadoCodigo == "NOME").Formato.Should().BeNull();
         formulario.Coleta.Itens.Single(static f => f.DadoCodigo == "NOME_MAE").Formato.Should().BeEquivalentTo(FormatoNomePessoa);
@@ -95,7 +95,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
         Configuracao configuracao = new(
             cenario, [cenario.Inscricao], [CampoDeNome("NOME_SOCIAL", 0, cenario.Inscricao), CampoDeNome("NOME_MAE", 1, cenario.Inscricao)], [], []);
 
-        FormularioApresentado formulario = configuracao.Projetar(CodigoDaInscricao)!;
+        FormularioApresentado formulario = configuracao.Projetar(FormularioDeTeste.CodigoDaInscricao)!;
 
         formulario.Coleta.Itens.Single(static f => f.DadoCodigo == "NOME_SOCIAL").Apresentacao.Ajuda
             .Should().Be(ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "NOME_SOCIAL").Apresentacao!.Ajuda);
@@ -123,7 +123,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
     {
         Configuracao configuracao = ConfiguracaoComValores();
 
-        FormularioApresentado formulario = configuracao.Projetar(CodigoDaInscricao)!;
+        FormularioApresentado formulario = configuracao.Projetar(FormularioDeTeste.CodigoDaInscricao)!;
 
         formulario.Coleta.Itens[0].ValoresSelecionaveis!.Select(static v => v.Codigo).Should().Equal("BRANCA", "AMARELA", "PRETA");
         formulario.Coleta.Itens[0].ValoresSelecionaveis!.Select(static v => v.Orientacao)
@@ -153,7 +153,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
     public void Projetar_Paginas_LevamCodigoERotuloDoCatalogo()
     {
         Cenario cenario = new();
-        FormularioApresentado formulario = new Configuracao(cenario, [cenario.Inscricao], [], [], []).Projetar(CodigoDaInscricao)!;
+        FormularioApresentado formulario = new Configuracao(cenario, [cenario.Inscricao], [], [], []).Projetar(FormularioDeTeste.CodigoDaInscricao)!;
 
         PaginaApresentada secao = formulario.Paginas[0];
         PaginaApresentada revisao = formulario.Paginas[1];
@@ -166,7 +166,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
     [Fact(DisplayName = "O tipo do campo sai com código e rótulo do catálogo")]
     public void Projetar_Campo_TipoDeCampoComRotuloDoCatalogo()
     {
-        FormularioApresentado formulario = ConfiguracaoComValores().Projetar(CodigoDaInscricao)!;
+        FormularioApresentado formulario = ConfiguracaoComValores().Projetar(FormularioDeTeste.CodigoDaInscricao)!;
 
         formulario.Coleta.Itens[0].Apresentacao.TipoDeCampo.Should().BeEquivalentTo(
             new { Codigo = "ESCOLHA_UNICA", Rotulo = RotuloDe<TipoDeCampo>("ESCOLHA_UNICA") });
@@ -185,7 +185,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
     public void Projetar_EdicoesDeclaradas_LevaOpcoesELimitesAoCampoEAsRegras()
     {
         Configuracao configuracao = ConfiguracaoComEdicoes();
-        FormularioApresentado formulario = configuracao.Projetar(CodigoDaInscricao)!;
+        FormularioApresentado formulario = configuracao.Projetar(FormularioDeTeste.CodigoDaInscricao)!;
         CampoApresentado campo = formulario.Coleta.Itens.Single();
         ItemPortavel regra = formulario.Regras.Paginas!.SelectMany(static p => p.Itens!).Single();
         campo.ValoresSelecionaveis!.Select(static o => o.Codigo).Should().Equal("2024", "2025");
@@ -203,7 +203,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
         Configuracao configuracao = new(cenario, [cenario.Inscricao],
             [Campo(ConjuntoBasicoDaInscricao.DesejaNomeSocial, 0, TipoDeCampo.SimOuNao, cenario.Inscricao),
              Campo("CERTIFICADO", 1, TipoDeCampo.SimOuNao, cenario.Inscricao)], [], []);
-        FormularioApresentado formulario = configuracao.Projetar(CodigoDaInscricao)!;
+        FormularioApresentado formulario = configuracao.Projetar(FormularioDeTeste.CodigoDaInscricao)!;
         CampoApresentado pergunta = formulario.Coleta.Itens.Single(static i => i.DadoCodigo == ConjuntoBasicoDaInscricao.DesejaNomeSocial);
         pergunta.Apresentacao.Ajuda.Should().Be(ConjuntoBasicoDaInscricao.AjudaDoCampo(DeclaracaoDoFormulario.DaInscricao, ConjuntoBasicoDaInscricao.DesejaNomeSocial, null));
         pergunta.AjudaDaOpcaoSim.Should().Be(ConjuntoBasicoDaInscricao.AjudaDaOpcaoSim(DeclaracaoDoFormulario.DaInscricao, ConjuntoBasicoDaInscricao.DesejaNomeSocial));
@@ -217,7 +217,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
         Cenario cenario = new();
         DadoColetado campo = DadoColetadoDeTeste.Coletando(ConjuntoBasicoDaInscricao.DesejaNomeSocial, 0)
             .DoTipo(TipoDeCampo.SimOuNao).ComAjuda("Ajuda gravada.").ComObrigatoriedade(Obrigatoriedade.Sempre)
-            .NaSecao(Secao).Construir().NoFormulario(cenario.Habilitacao);
+            .NaSecao(FormularioDeTeste.Secao).Construir().NoFormulario(cenario.Habilitacao);
         Configuracao configuracao = new(cenario, [cenario.Habilitacao],
             [campo, Campo("CERTIFICADO", 1, TipoDeCampo.SimOuNao, cenario.Habilitacao)], [], []);
         CampoApresentado pergunta = configuracao.Projetar(CodigoDaHabilitacao)!.Coleta.Itens
@@ -282,7 +282,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
     }
 
     private static GrupoColetado Familia(FormularioProcesso formulario) => GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", 1)
-        .NaSecao(Secao)
+        .NaSecao(FormularioDeTeste.Secao)
         .ComOcorrencias(0, null)
         .ComCampos(Campo("TRABALHADOR_RURAL", 0, TipoDeCampo.SimOuNao, formulario, pagina: null))
         .Construir();
