@@ -93,6 +93,8 @@ internal static class ErrosDaInscricao
         new(InscricaoErrorCodes.NomeAusenteNoLogin, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.nome_ausente_no_login", "O login não traz o nome completo do candidato")),
         new(InscricaoErrorCodes.NomeSocialDiferenteDaConta, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.nome_social_diferente_da_conta", "O nome social informado não é o da conta do candidato")),
         new(InscricaoErrorCodes.NomeSocialAusenteNaConta, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.nome_social_ausente_na_conta", "A conta do candidato não tem nome social cadastrado")),
+        new(InscricaoErrorCodes.NomeSocialComUmaSoPalavra, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.nome_social_com_uma_so_palavra", "O nome social tem uma só palavra")),
+        new(InscricaoErrorCodes.NomeSocialIgualAoNomeCivil, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.nome_social_igual_ao_nome_civil", "O nome social é igual ao nome civil")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> EnderecoDoCandidato() =>

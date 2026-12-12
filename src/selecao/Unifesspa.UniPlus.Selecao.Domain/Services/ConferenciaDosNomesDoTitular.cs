@@ -46,7 +46,7 @@ public static class ConferenciaDosNomesDoTitular
             return [];
         }
 
-        return RecusasDoNomeSocialInformado(valor, admitidas.NomeSocialDoLogin);
+        return RecusasDoNomeSocialInformado(valor, admitidas);
     }
 
     public static IEnumerable<FieldError> RecusasDoNomeSocialAoEnviar(IReadOnlyDictionary<string, JsonElement> respostas, RespostasAdmitidas admitidas)
@@ -59,8 +59,8 @@ public static class ConferenciaDosNomesDoTitular
         }
 
         bool informado = TemNomeSocial(respostas, out JsonElement valor);
-        return string.IsNullOrWhiteSpace(admitidas.NomeSocialDoLogin) ? [RecusaDoNomeSocialAusente()]
-            : informado ? RecusasDoNomeSocialInformado(valor, admitidas.NomeSocialDoLogin) : [];
+        return informado ? RecusasDoNomeSocialInformado(valor, admitidas)
+            : string.IsNullOrWhiteSpace(admitidas.NomeSocialDoLogin) ? [RecusaDoNomeSocialAusente()] : [];
     }
 
     private static bool DeveConferirNomeSocial(IReadOnlyDictionary<string, JsonElement> respostas, RespostasAdmitidas admitidas) =>
@@ -73,7 +73,23 @@ public static class ConferenciaDosNomesDoTitular
         && valor.ValueKind != JsonValueKind.Null
         && !(valor.ValueKind == JsonValueKind.String && string.IsNullOrWhiteSpace(valor.GetString()));
 
-    private static IEnumerable<FieldError> RecusasDoNomeSocialInformado(JsonElement valor, string? nomeDaConta)
+    private static IEnumerable<FieldError> RecusasDoNomeSocialInformado(JsonElement valor, RespostasAdmitidas admitidas)
+    {
+        foreach (FieldError recusa in RecusasDoNomeSocialDaConta(valor, admitidas.NomeSocialDoLogin))
+        {
+            yield return recusa;
+        }
+
+        if (valor.ValueKind == JsonValueKind.String)
+        {
+            foreach (FieldError recusa in RecusasDoTextoDoNomeSocial(valor.GetString()!, admitidas.NomeCivilDoLogin))
+            {
+                yield return recusa;
+            }
+        }
+    }
+
+    private static IEnumerable<FieldError> RecusasDoNomeSocialDaConta(JsonElement valor, string? nomeDaConta)
     {
         if (string.IsNullOrWhiteSpace(nomeDaConta))
         {
@@ -83,6 +99,24 @@ public static class ConferenciaDosNomesDoTitular
         return ValorIgualAoNome(valor, nomeDaConta) ? [] : [new FieldError(ConjuntoBasicoDaInscricao.NomeSocial,
             new DomainError(InscricaoErrorCodes.NomeSocialDiferenteDaConta, "O nome social informado tem de ser o da sua conta. Para cadastrar ou alterar, use Meu perfil."))];
     }
+
+    private static IEnumerable<FieldError> RecusasDoTextoDoNomeSocial(string nomeSocial, string? nomeCivil)
+    {
+        if (!NomeNormalizado(nomeSocial).Contains(' ', StringComparison.Ordinal))
+        {
+            yield return new FieldError(ConjuntoBasicoDaInscricao.NomeSocial, new DomainError(InscricaoErrorCodes.NomeSocialComUmaSoPalavra,
+                "O nome social tem de ter pelo menos duas palavras separadas por espaço. Corrija o nome social em Meu perfil ou responda «Não» à pergunta sobre usar nome social."));
+        }
+
+        if (!string.IsNullOrWhiteSpace(nomeCivil) && NomesIguaisSemDiferenciarCaixa(nomeSocial, nomeCivil))
+        {
+            yield return new FieldError(ConjuntoBasicoDaInscricao.NomeSocial, new DomainError(InscricaoErrorCodes.NomeSocialIgualAoNomeCivil,
+                "O nome social não pode ser igual ao nome civil. Corrija o nome social em Meu perfil ou responda «Não» à pergunta sobre usar nome social."));
+        }
+    }
+
+    private static bool NomesIguaisSemDiferenciarCaixa(string primeiro, string segundo) =>
+        string.Equals(NomeNormalizado(primeiro), NomeNormalizado(segundo), StringComparison.OrdinalIgnoreCase);
 
     private static FieldError RecusaDoNomeSocialAusente() => new(ConjuntoBasicoDaInscricao.NomeSocial,
         new DomainError(InscricaoErrorCodes.NomeSocialAusenteNaConta,
