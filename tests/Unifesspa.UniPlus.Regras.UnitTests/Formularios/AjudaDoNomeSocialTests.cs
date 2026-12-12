@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Regras.UnitTests.Formularios;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Regras.Formularios;
 
 public sealed class AjudaDoNomeSocialTests
