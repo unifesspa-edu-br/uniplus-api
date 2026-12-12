@@ -15804,6 +15804,12 @@
               "$ref": "#/components/schemas/ValorSelecionavel"
             }
           },
+          "ajudaDaOpcaoSim": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "quantidadeMinimaDeEscolhas": {
             "type": [
               "null",
