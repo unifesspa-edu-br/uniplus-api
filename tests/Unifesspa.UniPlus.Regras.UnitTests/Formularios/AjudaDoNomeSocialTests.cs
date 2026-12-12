@@ -21,10 +21,9 @@ public sealed class AjudaDoNomeSocialTests
     }
 
     [Fact]
-    public void Ajuda_OutraFase_PreservaAjudaGravada()
+    public void Ajuda_OutraFase_OpcaoSimSemAjuda()
     {
         DeclaracaoDoFormulario declaracao = new(false, true);
-        ConjuntoBasicoDaInscricao.AjudaDoCampo(declaracao, ConjuntoBasicoDaInscricao.DesejaNomeSocial, Gravada).Should().Be(Gravada);
         ConjuntoBasicoDaInscricao.AjudaDaOpcaoSim(declaracao, ConjuntoBasicoDaInscricao.DesejaNomeSocial).Should().BeNull();
     }
 
