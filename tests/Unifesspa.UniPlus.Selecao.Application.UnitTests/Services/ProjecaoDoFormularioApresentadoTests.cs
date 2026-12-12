@@ -2,8 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services;
 
 using System.Text.Json;
 
-using static Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport.MontagemDeProjecaoDoFormulario;
-
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
@@ -21,6 +19,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport.MontagemDeProjecaoDoFormulario;
 
 /// <summary>
 /// A projeção única do formulário apresentado (ADR-0139): a apresentação sai das entidades e dos
