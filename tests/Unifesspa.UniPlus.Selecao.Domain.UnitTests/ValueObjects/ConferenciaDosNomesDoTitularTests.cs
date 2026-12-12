@@ -68,7 +68,8 @@ public sealed class ConferenciaDosNomesDoTitularTests
     {
         ConferirRecusas(Respostas("  ARIEL   DRUMOND "), Admitidas with
         {
-            NomeSocialDoLogin = "ARIEL DRUMOND", NomeCivilDoLogin = "Ariel Drumond",
+            NomeSocialDoLogin = "ARIEL DRUMOND",
+            NomeCivilDoLogin = "Ariel Drumond",
         }, InscricaoErrorCodes.NomeSocialIgualAoNomeCivil);
     }
 
