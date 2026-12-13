@@ -166,6 +166,16 @@ A decisão "B" e as Emendas 1 e 2 permanecem. Esta emenda **prevalece sobre o te
 
 Requisitos afetados: UNI-REQ-0152, 0235 e 0242, 0264, 0330, 0341, 0343 e 0345 (importação e homologação das inscrições), UNI-REQ-0274, em que a banca do recurso pode ser dedicada ou uma das que avaliaram, UNI-REQ-0276, que ganha a composição sem pessoa em comum, UNI-REQ-0338, 0339 e 0340 (homologação das inscrições com mais de uma banca e importação), e os novos UNI-REQ-0470 a 0479 e 0483, que registram as decisões desta emenda.
 
+### Complemento (2026-12-13)
+
+**Contexto.** A distribuição entre bancas e a responsabilidade individual por cadastro são decisões distintas.
+
+**Decisão.** Dentro da banca, a pessoa avaliadora assume cadastro disponível. Presidência e vice podem devolver ou redistribuir com justificativa, no alcance da designação. O pedido de devolução também tem justificativa. A atribuição vigente e cada mudança são gravadas juntas. A pré-análise só confere e pede reenvio, e a análise aplica a reserva a quem pré-analisou enquanto essa pessoa integrar a banca de análise. Para assumir ou receber trabalho, a gravação serializa pela designação de destino antes de contar a capacidade usada e efetivar a atribuição. A unicidade protege a primeira atribuição e a revisão protege as alterações seguintes. A conclusão libera capacidade. Rever reenvio na mesma pré-análise concluída segue a exceção do UNI-REQ-0645.
+
+**Consequências.** A escolha individual preserva a competência das bancas e os impedimentos recursais. Avaliação publicada segue o procedimento do ato. A prova cobre duas pessoas disputando o mesmo cadastro, duas atribuições disputando o limite e redistribuição a pessoa no limite. A Emenda 7 passa a declarar que o documento indeferido é **opcional** no recurso e que o deferido não aceita novo envio nesse formulário.
+
+O Ingresso encaminha a convocação à banca da competência da sua modalidade de origem; se houver mais de uma banca da mesma competência, a regra de distribuição ainda será definida. Esta decisão prevalece sobre os critérios anteriores de distribuição entre bancas paralelas da mesma competência, inclusive equilíbrio, ordem de inscrição, ordem declarada, chegada e menor carga, sem afastar os impedimentos recursais.
+
 ## Emenda 4 (2026-11-21) — o tipo de banca declara o papel, as marcas e os tipos de decisão, e a banca guarda a cópia
 
 As decisões anteriores permanecem. Esta emenda **prevalece sobre o texto anterior** onde divergir.
@@ -216,6 +226,10 @@ As decisões anteriores permanecem. Esta emenda **prevalece sobre o texto anteri
 **Consequências.** A configuração do recurso ganha a lista de dados por procedimento e o tipo do documento adicional ([ADR-0172](0172-esquema-json-versionado-do-documento-de-configuracao.md), emenda de 2026-12-06). O parecer ganha a marca. O recurso com arquivo reenviado tem dois passos, o reexame e o julgamento, ainda que a mesma banca faça os dois quando é a única da competência, e o julgamento só começa depois do reexame. Entre a publicação do definitivo e a aplicação da correção há um intervalo curto, em que a inscrição ainda mostra o valor anterior.
 
 **Confirmação.** Testes: dado fora da lista recusado na publicação e na marcação; parecer sem marca aceito; só o dado marcado editável e só o documento marcado obrigatório; documento adicional acima da quantidade, fora do formato, acima do tamanho, com senha ou com ameaça recusado sem nada guardado; recurso com arquivo reenviado só chega à banca que julga depois do reexame; acesso negado antes da leitura à banca de análise documental fora da matéria que avaliou e a todo arquivo que não seja o reenviado, e à 2ª instância fora do recurso que julga (testes negativos de exposição); correção deferida em 1ª e em 2ª instância vale depois do definitivo, e a indeferida não muda nada; o recurso de 2ª instância com correção ou arquivo reenviado é recusado; a classificação é recusada enquanto houver correção deferida por aplicar e roda depois da aplicação.
+
+### Complemento (2026-12-13)
+
+O documento indeferido é **opcional** no recurso: o recurso só com argumentos é aceito. O documento deferido não aceita novo envio nesse formulário. Esta decisão prevalece sobre a obrigatoriedade anterior de reenvio do documento indeferido.
 
 ## Emenda 8 (2026-12-12) — bancas da habilitação, publicação e julgamento dos recursos
 
