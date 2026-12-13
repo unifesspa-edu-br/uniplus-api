@@ -5,6 +5,8 @@ public static class BancaErrorCodes
 {
     public const string LimiteDeCadastrosInvalido = "Banca.LimiteDeCadastrosInvalido";
     public const string FormaDeAtribuicaoInvalida = "Banca.FormaDeAtribuicaoInvalida";
+    public const string FormaDaSessaoIncoerente = "Banca.FormaDaSessaoIncoerente";
+    public const string LiberacaoDaDeclaracaoIncoerente = "Banca.LiberacaoDaDeclaracaoIncoerente";
     public const string ConsequenciaDaAusenciaInvalida = "Banca.ConsequenciaDaAusenciaInvalida";
     public const string ConsequenciaDaAusenciaSoEmBancaQueAvaliaOMerito = "Banca.ConsequenciaDaAusenciaSoEmBancaQueAvaliaOMerito";
     public const string ModoDeDeliberacaoInvalido = "Banca.ModoDeDeliberacaoInvalido";

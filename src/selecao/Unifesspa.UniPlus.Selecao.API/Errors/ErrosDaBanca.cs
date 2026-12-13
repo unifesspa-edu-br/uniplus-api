@@ -15,6 +15,8 @@ internal static class ErrosDaBanca
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaIdentificacaoDaBanca() =>
     [
+        new(BancaErrorCodes.FormaDaSessaoIncoerente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.forma_da_sessao_incoerente", "O local ou endereço da sessão não corresponde à forma escolhida")),
+        new(BancaErrorCodes.LiberacaoDaDeclaracaoIncoerente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.liberacao_da_declaracao_incoerente", "Não foi possível definir quando liberar a declaração")),
         new(BancaErrorCodes.ConsequenciaDaAusenciaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.consequencia_da_ausencia_invalida", "A consequência da ausência não é uma opção conhecida")),
         new(BancaErrorCodes.ConsequenciaDaAusenciaSoEmBancaQueAvaliaOMerito, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.consequencia_da_ausencia_so_em_banca_que_avalia_o_merito", "A consequência da ausência que muda o resultado exige banca que avalia o mérito")),
         new("publicacao_prevista.banca_fora_do_contexto", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.publicacao_prevista.banca_fora_do_contexto", "A banca não pode publicar este resultado")),
@@ -24,7 +26,7 @@ internal static class ErrosDaBanca
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaFaixaDeIntegrantes() =>
     [
         new(BancaErrorCodes.FaixaDeIntegrantesInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.faixa_de_integrantes_invalida", "Faixa de integrantes inválida")),
-        new(BancaErrorCodes.IntegrantesExatosComFaixa, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.integrantes_exatos_com_faixa", "A composição tem duas formas")),
+        new(BancaErrorCodes.IntegrantesExatosComFaixa, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.integrantes_exatos_com_faixa", "A quantidade de integrantes foi informada de duas maneiras")),
         new(BancaErrorCodes.FaixaExigeAtoIndividualSemVotacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.faixa_exige_ato_individual_sem_votacao", "A banca não admite faixa de integrantes")),
     ];
 
@@ -32,15 +34,15 @@ internal static class ErrosDaBanca
     [
         new(BancaErrorCodes.ModalidadeDaConvocacaoDesconhecida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.modalidade_da_convocacao_desconhecida", "Modalidade da convocação desconhecida")),
         new(BancaErrorCodes.ModalidadeDaConvocacaoRepetida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.modalidade_da_convocacao_repetida", "Modalidade da convocação repetida")),
-        new(BancaErrorCodes.CompetenciasSobrepostas, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.competencias_sobrepostas", "Competências de banca sobrepostas")),
-        new(BancaErrorCodes.ModalidadeDoItemForaDaCompetencia, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.modalidade_do_item_fora_da_competencia", "Item de conferência fora da competência da banca")),
+        new(BancaErrorCodes.CompetenciasSobrepostas, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.competencias_sobrepostas", "Duas bancas atendem a mesma modalidade")),
+        new(BancaErrorCodes.ModalidadeDoItemForaDaCompetencia, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.modalidade_do_item_fora_da_competencia", "O item de conferência inclui uma modalidade que a banca não atende")),
         new(BancaErrorCodes.ModalidadeSemAtendimento, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.modalidade_sem_atendimento", "Modalidade sem banca responsável")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaDistribuicaoDosCadastros() =>
     [
         new(BancaErrorCodes.LimiteDeCadastrosInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.limite_de_cadastros_invalido", "Limite de cadastros inválido")),
-        new(BancaErrorCodes.FormaDeAtribuicaoInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.forma_de_atribuicao_invalida", "Forma de atribuição inválida")),
+        new(BancaErrorCodes.FormaDeAtribuicaoInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.forma_de_atribuicao_invalida", "A forma de distribuir os cadastros não é reconhecida")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaDeclaracaoDaRegra() =>
