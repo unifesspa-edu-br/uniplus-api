@@ -8,10 +8,13 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.PublicacaoDeTeste;
 
@@ -48,6 +51,51 @@ public sealed class RetificacaoComPartesIncluidasTests
         resposta.Errors.Should().Contain(e => e.Field == "/cronograma/fases/0/tipoFaseCodigo");
         eventos.Should().BeEmpty();
         await cenario.Servicos.NadaFoiGravadoAsync();
+    }
+
+    [Fact]
+    public async Task Retificar_BancaComTipoInexistente_RecusaSemGravar()
+    {
+        CenarioDeRetificacaoPublicada cenario = Cenario();
+        Guid[] bancasAntes = [.. cenario.Processo.CronogramaFases.Single().BancasRequeridas.Select(b => b.Id)];
+        string anterior = Base.Replace("\"fim\":\"2026-01-31T00:00:00Z\"", "\"fim\":\"2026-01-31T00:00:00Z\",\"bancasRequeridas\":[]", StringComparison.Ordinal);
+        string enviado = anterior.Replace("\"bancasRequeridas\":[]", "\"bancasRequeridas\":[{\"chave\":\"nova\",\"tipoBancaCodigo\":\"AUSENTE\",\"categoriasDocumentoCodigos\":[\"AUSENTE\"],\"regraDeDeliberacao\":{\"modo\":\"COLEGIADA_COM_VOTACAO\",\"integrantes\":3,\"suplentes\":-1,\"quorum\":2,\"criterio\":\"MAIORIA_ABSOLUTA\",\"desempate\":\"VOTO_DA_PRESIDENCIA\",\"encerramento\":\"PRESIDENCIA_NO_QUORUM\"}}]", StringComparison.Ordinal);
+        (Result resposta, IEnumerable<object> eventos) = await cenario.Servicos.RetificarAsync(ComandoComBanca(cenario, enviado),
+            EsquemaComBancas(), JsonNode.Parse(anterior)!.AsObject());
+        resposta.IsFailure.Should().BeTrue();
+        resposta.Errors.Select(e => e.Field).Should().Equal(
+            "/cronograma/fases/0/bancasRequeridas/0/tipoBancaCodigo",
+            "/cronograma/fases/0/bancasRequeridas/0/categoriasDocumentoCodigos/0",
+            "/cronograma/fases/0/bancasRequeridas/0/regraDeDeliberacao/suplentes");
+        eventos.Should().BeEmpty();
+        cenario.Processo.CronogramaFases.Single().BancasRequeridas.Select(b => b.Id).Should().Equal(bancasAntes);
+        await cenario.Servicos.NadaFoiGravadoAsync();
+    }
+
+    [Fact]
+    public async Task Retificar_BancaNovaNaFase_GravaNaVersaoSeguinte()
+    {
+        CenarioDeRetificacaoPublicada cenario = Cenario();
+        cenario.Servicos.CadastrosDaRetificacao.TiposDeBanca.ListarVivosPorCodigosAsync(default!, default).ReturnsForAnyArgs(
+            [new TipoBancaView(Guid.CreateVersion7(), TipoDeBanca.Entrevista, "Entrevista", null, null, PapelDaBanca.AvaliaOMerito, false, false, [TipoMotivoDeDecisao.NotaDaEtapa])]);
+        string anterior = Base.Replace("\"fim\":\"2026-01-31T00:00:00Z\"", "\"fim\":\"2026-01-31T00:00:00Z\",\"bancasRequeridas\":[]", StringComparison.Ordinal);
+        string enviado = anterior.Replace("\"bancasRequeridas\":[]", "\"bancasRequeridas\":[{\"chave\":\"nova\",\"tipoBancaCodigo\":\"BANCA_ENTREVISTA\",\"regraDeDeliberacao\":{\"modo\":\"COLEGIADA_COM_VOTACAO\",\"integrantes\":3,\"suplentes\":1,\"quorum\":2,\"criterio\":\"MAIORIA_ABSOLUTA\",\"desempate\":\"VOTO_DA_PRESIDENCIA\",\"encerramento\":\"PRESIDENCIA_NO_QUORUM\"}}]", StringComparison.Ordinal);
+        (Result resposta, _) = await cenario.Servicos.RetificarAsync(ComandoComBanca(cenario, enviado), EsquemaComBancas(), JsonNode.Parse(anterior)!.AsObject());
+        resposta.IsSuccess.Should().BeTrue(string.Join(", ", resposta.Errors.Select(e => e.Error.Message)));
+        cenario.EntradaCanonicalizada!.Processo.CronogramaFases.Single().BancasRequeridas.Should().Contain(b => b.Chave.Valor == "nova");
+        await ConferirVersaoSeguinteAsync(cenario);
+    }
+
+    private static RetificarProcessoSeletivoCommand ComandoComBanca(CenarioDeRetificacaoPublicada cenario, string documento) =>
+        new(cenario.Processo.Id, PrecondicaoIfMatch.Curinga, documento, "Inclusão de banca",
+            new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), null), NovoAto());
+
+    private static IEsquemaDoDocumentoDaConfiguracao EsquemaComBancas()
+    {
+        IEsquemaDoDocumentoDaConfiguracao esquema = Substitute.For<IEsquemaDoDocumentoDaConfiguracao>();
+        esquema.Forma.Returns(new EsquemaDoDocumentoDaConfiguracao().Forma);
+        esquema.Avaliar(Arg.Any<JsonObject>()).Returns([]);
+        return esquema;
     }
 
     private static Task ConferirVersaoSeguinteAsync(CenarioDeRetificacaoPublicada cenario) =>

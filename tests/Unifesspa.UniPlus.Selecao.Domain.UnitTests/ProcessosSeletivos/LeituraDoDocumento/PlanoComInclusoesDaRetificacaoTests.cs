@@ -2,12 +2,14 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraD
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDaPublicacaoDoProcessoSeletivo;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDaRetificacaoDoProcessoSeletivo;
@@ -32,6 +34,53 @@ public sealed class PlanoComInclusoesDaRetificacaoTests
         inclusoes.Fases.Single().Ordem.Should().BeGreaterThan(fases.Max(f => f.Ordem));
         inclusoes.Etapas.Single().Ordem.Should().BeGreaterThan(etapas.Max(e => e.Ordem));
     }
+
+    [Fact]
+    public void AplicarDocumentoDaRetificacao_BancasIncluidas_ConservaIdentidadeEPosicao()
+    {
+        ProcessoSeletivo processo = NovoProcessoPublicado(Relogio(), out _);
+        FaseCronograma fase = processo.CronogramaFases[0];
+        BancaRequerida existente = Banca("existente", TipoDeBanca.Heteroidentificacao);
+        fase.IncluirBancas([existente]);
+        Guid identificador = existente.Id;
+        BancasIncluidasLidas bancas = BancasPara(fase.Chave.Valor);
+        InclusoesLidas inclusoes = new([], [], OrigemNoDocumento.Identidade) { BancasIncluidas = bancas };
+        processo.AplicarDocumentoDaRetificacao(new(new([], []), null, inclusoes)).IsSuccess.Should().BeTrue();
+        fase.BancasRequeridas.Single(b => b.Chave.Valor == "existente").Id.Should().Be(identificador);
+        fase.BancasRequeridas.Select(b => (b.Chave.Valor, b.PosicaoNoTipo)).Should().BeEquivalentTo(
+            [("banca_homologacao_inscricoes", 1), ("existente", 1), ("recurso", 1), ("hetero1", 2), ("hetero2", 3), ("bio1", 1), ("bio2", 2)]);
+        bancas.DasFases[fase.Chave.Valor].Select(b => b.Item).Should().OnlyContain(b => b.RegraDeDeliberacao!.Integrantes == 3 && b.RegraDeDeliberacao.Quorum == 2);
+    }
+
+    [Fact]
+    public void AplicarDocumentoDaRetificacao_BancaIncluidaNaEtapa_ConservaAExistente()
+    {
+        ProcessoSeletivo processo = NovoProcessoPublicado(Relogio(), out _);
+        EtapaProcesso etapa = processo.Etapas[0];
+        TipoDeBancaCopiado tipo = TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista);
+        BancaDaEtapa existente = Unifesspa.UniPlus.Selecao.Domain.Entities.BancaDaEtapa.Criar(ChaveLocal.Criar("existente").Value, tipo);
+        etapa.DefinirBancas([existente]);
+        BancaDaEtapa nova = Unifesspa.UniPlus.Selecao.Domain.Entities.BancaDaEtapa.Criar(ChaveLocal.Criar("nova").Value, tipo);
+        BancasIncluidasLidas bancas = new(new Dictionary<string, IReadOnlyList<(BancaRequerida, int)>>(),
+            new Dictionary<string, IReadOnlyList<(BancaDaEtapa, int)>> { [etapa.Chave.Valor] = [(nova, 0)] }, OrigemNoDocumento.Identidade);
+        InclusoesLidas inclusoes = new([], [], OrigemNoDocumento.Identidade) { BancasIncluidas = bancas };
+        processo.AplicarDocumentoDaRetificacao(new(new([], []), null, inclusoes)).IsSuccess.Should().BeTrue();
+        etapa.Bancas.Select(b => (b.Id, b.PosicaoNoTipo)).Should().Equal((existente.Id, 1), (nova.Id, 2));
+    }
+
+    private static BancasIncluidasLidas BancasPara(string fase) => new(
+        new Dictionary<string, IReadOnlyList<(BancaRequerida, int)>>
+        {
+            [fase] =
+            [(Banca("recurso", TipoDeBanca.AnaliseDeRecursos), 4), (Banca("hetero1", TipoDeBanca.Heteroidentificacao), 3),
+             (Banca("hetero2", TipoDeBanca.Heteroidentificacao), 2), (Banca("bio1", TipoDeBanca.AvaliacaoBiopsicossocial), 1),
+             (Banca("bio2", TipoDeBanca.AvaliacaoBiopsicossocial), 0)]
+        },
+        new Dictionary<string, IReadOnlyList<(BancaDaEtapa, int)>>(), OrigemNoDocumento.Identidade);
+
+    private static BancaRequerida Banca(string chave, TipoDeBanca tipo) => BancaRequerida.Criar(
+        ChaveLocal.Criar(chave).Value, TiposDeBancaCopiadosDeTeste.De(tipo), [],
+        RegraDeDeliberacao.Criar(new("COLEGIADA_COM_VOTACAO", 3, 1, new(2, "MAIORIA_ABSOLUTA", "VOTO_DA_PRESIDENCIA", "PRESIDENCIA_NO_QUORUM", null))).Value);
 
     [Fact]
     public void AplicarDocumentoDaRetificacao_SemInclusoes_PreservaColecoes()

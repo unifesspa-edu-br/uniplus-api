@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -12,20 +13,21 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal sealed record PlanoAplicadoDaRetificacao(
     IReadOnlyList<(FaseCronograma Fase, PeriodosRetificados.Periodo Periodo)> Fases,
-    IReadOnlyList<(EtapaProcesso Etapa, PeriodosRetificados.Periodo Periodo)> Etapas, MudancaDaConfiguracao Mudanca) : IPlanoDaEdicao
+    IReadOnlyList<(EtapaProcesso Etapa, PeriodosRetificados.Periodo Periodo)> Etapas, MudancaDaConfiguracao Mudanca, ConfiguracaoDeclarada Declaracao, BancasIncluidasLidas? BancasIncluidas) : IPlanoDaEdicao
 {
     /// <summary>
     /// Acha cada parte pela chave. A chave que o processo não tem é defeito de quem pediu: o corte da retificação só deixa
     /// passar parte que o processo publicado já tem.
     /// </summary>
     /// <exception cref="InvalidOperationException">Uma chave não é de nenhuma fase ou etapa do processo.</exception>
-    internal static Result<PlanoAplicadoDaRetificacao> Planejar(ConfiguracaoDeclarada declaracao, PeriodosRetificados periodos, MudancaDaConfiguracao mudanca) =>
+    internal static Result<PlanoAplicadoDaRetificacao> Planejar(ConfiguracaoDeclarada declaracao, PeriodosRetificados periodos, MudancaDaConfiguracao mudanca, BancasIncluidasLidas? bancasIncluidas) =>
         Result<PlanoAplicadoDaRetificacao>.Success(new PlanoAplicadoDaRetificacao(
             [.. periodos.Fases.Select(periodo => (Achar(declaracao.Cronograma.CronogramaFases, static fase => fase.Chave, periodo), periodo))],
-            [.. periodos.Etapas.Select(periodo => (Achar(declaracao.Avaliacao.Etapas, static etapa => etapa.Chave, periodo), periodo))], mudanca));
+            [.. periodos.Etapas.Select(periodo => (Achar(declaracao.Avaliacao.Etapas, static etapa => etapa.Chave, periodo), periodo))], mudanca, declaracao, bancasIncluidas));
 
     public void AtualizarPartes()
     {
+        IncluirBancas();
         foreach ((FaseCronograma fase, PeriodosRetificados.Periodo periodo) in Fases)
         {
             fase.RetificarPeriodo(periodo.Inicio, periodo.Fim);
@@ -35,6 +37,15 @@ internal sealed record PlanoAplicadoDaRetificacao(
         {
             etapa.RetificarPeriodo(periodo.Inicio, periodo.Fim);
         }
+    }
+
+    private void IncluirBancas()
+    {
+        if (BancasIncluidas is null) return;
+        foreach (FaseCronograma fase in Declaracao.Cronograma.CronogramaFases.Where(fase => BancasIncluidas.DasFases.ContainsKey(fase.Chave.Valor)))
+            fase.IncluirBancas([.. BancasIncluidas.DasFases[fase.Chave.Valor].Select(static banca => banca.Item)]);
+        foreach (EtapaProcesso etapa in Declaracao.Avaliacao.Etapas.Where(etapa => BancasIncluidas.DasEtapas.ContainsKey(etapa.Chave.Valor)))
+            etapa.IncluirBancas([.. BancasIncluidas.DasEtapas[etapa.Chave.Valor].Select(static banca => banca.Item)]);
     }
 
     private static T Achar<T>(IEnumerable<T> partes, Func<T, ChaveLocal> chaveDe, PeriodosRetificados.Periodo periodo) =>
