@@ -62,7 +62,7 @@ o valor enum `Nenhum` ou outro valor sem mapa interrompe a migration.
 `ObrigatoriedadeLegal.TipoProcessoCodigo` tem validação estrutural no domínio e
 validação de pertença a um tipo ativo no handler. `TODOS_OS_TIPOS` não consulta
 os tipos ativos. Depois de gravada, a regra guarda seu código; a avaliação usa exclusivamente o
-snapshot do processo, e não a configuração atual. O envelope canônico inclui o bloco
+snapshot do processo, e não a configuração atual. O envelope no formato padrão inclui o bloco
 `tipoProcesso` com id de origem, código e nome.
 
 Esta decisão emenda a ADR-0056 quanto à residência de `TipoProcesso` e emenda a
@@ -123,5 +123,5 @@ O `rotulo` é texto de tela e cobre também o código reservado, que não tem ca
 - UNI-REQ-0098 — tipos de processo seletivo configuráveis.
 - ADR-0056 — Configuração e readers cross-módulo.
 - ADR-0061 — referência cross-módulo por snapshot-copy.
-- ADR-0109 — envelope canônico do congelamento.
+- ADR-0109 — envelope no formato padrão do congelamento.
 - ADR-0114 — ruleset de conformidade legal.
