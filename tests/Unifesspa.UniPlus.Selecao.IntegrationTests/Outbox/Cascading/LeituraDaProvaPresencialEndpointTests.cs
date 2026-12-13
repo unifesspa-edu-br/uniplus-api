@@ -47,7 +47,7 @@ public sealed class LeituraDaProvaPresencialEndpointTests(CascadingFixture fixtu
         Conferir(await LerAsync(client, id), "Xinguara", "Marabá");
     }
 
-    private static void PedirACidadeDeProvaNaInscricao(ProcessoSeletivo processo)
+    internal static void PedirACidadeDeProvaNaInscricao(ProcessoSeletivo processo)
     {
         DadoColetado cidade = DadoColetadoDeTeste.Coletando("CIDADE_DE_PROVA", FormularioDeTeste.PrimeiraOrdemDeInscricao)
             .ComRotulo("Cidade de prova")
