@@ -99,7 +99,7 @@ DROP TRIGGER IF EXISTS trg_bancas_uma_declaracao ON selecao.bancas_da_etapa;
 CREATE CONSTRAINT TRIGGER trg_bancas_uma_declaracao AFTER INSERT OR DELETE OR UPDATE OF id, processo_seletivo_id, chave_local ON selecao.bancas_da_etapa
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION selecao.fn_banca_com_uma_declaracao();
 
--- A unicidade no processo inteiro substitui as garantias locais às duas declarações.
+-- Confere a unicidade no processo inteiro após a migration remover os índices anteriores.
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_index WHERE indexrelid = to_regclass('selecao.ux_bancas_processo_chave_local')
@@ -110,5 +110,3 @@ BEGIN
         RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'O índice único das identidades das bancas não está disponível; aplique a estrutura correta antes de prosseguir.';
     END IF;
 END $$;
-DROP INDEX IF EXISTS selecao.ux_bancas_requeridas_processo_chave_local;
-DROP INDEX IF EXISTS selecao.ux_bancas_da_etapa_processo_chave_local;

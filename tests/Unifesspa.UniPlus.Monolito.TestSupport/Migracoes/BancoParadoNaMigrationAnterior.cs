@@ -11,7 +11,7 @@ using Testcontainers.PostgreSql;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 
-public sealed class BancoParadoNaMigrationAnterior(string nomeDaMigration) : IDisposable
+public sealed class BancoParadoNaMigrationAnterior(string nomeDaMigration, string? esquemaDoHistorico = null) : IDisposable
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18-alpine").Build();
 
@@ -25,7 +25,10 @@ public sealed class BancoParadoNaMigrationAnterior(string nomeDaMigration) : IDi
     {
         await _postgres.StartAsync();
         DbContextOptions<MonolitoDbContext> opcoes = new DbContextOptionsBuilder<MonolitoDbContext>()
-            .UseNpgsql(ConnectionString).UseSnakeCaseNamingConvention().Options;
+            .UseNpgsql(ConnectionString, opcoes =>
+            {
+                if (esquemaDoHistorico is not null) opcoes.MigrationsHistoryTable("__EFMigrationsHistory", esquemaDoHistorico);
+            }).UseSnakeCaseNamingConvention().Options;
         Contexto = new MonolitoDbContext(opcoes);
         if (migrar) await MigrarParaAnteriorAsync();
     }
@@ -75,11 +78,12 @@ public sealed class BancoParadoNaMigrationAnterior(string nomeDaMigration) : IDi
 
     public async Task ExecutarRecursoAsync(System.Reflection.Assembly assembly, string nome)
     {
-        ArgumentNullException.ThrowIfNull(assembly);
-        string recurso = assembly.GetManifestResourceNames().Single(n => n.EndsWith(nome, StringComparison.Ordinal));
-        await using Stream fluxo = assembly.GetManifestResourceStream(recurso)!;
-        using StreamReader leitor = new(fluxo);
-        await ExecutarSqlAsync(await leitor.ReadToEndAsync());
+        await using NpgsqlConnection conexao = new(ConnectionString);
+        await conexao.OpenAsync();
+        await using NpgsqlTransaction transacao = await conexao.BeginTransactionAsync();
+        await using NpgsqlCommand comando = new(await RecursosDeMigracao.LerAsync(assembly, nome), conexao, transacao);
+        await comando.ExecuteNonQueryAsync();
+        await transacao.CommitAsync();
     }
 
     public async Task<string[]> LerStringsAsync(string sql)

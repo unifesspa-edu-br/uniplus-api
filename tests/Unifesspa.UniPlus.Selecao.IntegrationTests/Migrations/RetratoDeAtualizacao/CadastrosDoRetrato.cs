@@ -21,10 +21,9 @@ internal static class CadastrosDoRetrato
 
     internal static async Task SemearAsync(IServiceProvider servicos)
     {
-        string pasta = Environment.GetEnvironmentVariable("UNIPLUS_JSON_DOS_PROCESSOS")
-            ?? throw new InvalidOperationException("Informe UNIPLUS_JSON_DOS_PROCESSOS.");
-        using JsonDocument psr = await LerAsync(pasta, "psr-2027.configuracao.json");
-        using JsonDocument medicina = await LerAsync(pasta, "medicina-2027.configuracao.json");
+        string pasta = DocumentosDosProcessos.Pasta;
+        using JsonDocument psr = await LerAsync(pasta, DocumentosDosProcessos.Psr);
+        using JsonDocument medicina = await LerAsync(pasta, DocumentosDosProcessos.Medicina);
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         await SemearDocumentosAsync(banco, [psr.RootElement, medicina.RootElement]);

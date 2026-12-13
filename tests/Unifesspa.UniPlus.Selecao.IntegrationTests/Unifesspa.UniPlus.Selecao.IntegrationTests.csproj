@@ -40,6 +40,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Migrations/Dados/retrato-main-20261210185401_DesativaOpcaoNaoInformadoDeCorOuRaca.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="Unifesspa.UniPlus.Testes.Compartilhado" />
   </ItemGroup>
