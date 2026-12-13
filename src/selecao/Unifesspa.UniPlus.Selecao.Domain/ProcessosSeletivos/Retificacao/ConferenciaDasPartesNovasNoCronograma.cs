@@ -11,10 +11,10 @@ internal static class ConferenciaDasPartesNovasNoCronograma
     internal static IEnumerable<FieldError> BancasDasFases(IEnumerable<FaseCronograma> fases, AndamentoDasFases andamento, OrigemNoDocumento origem) =>
         OrdemDaConfiguracao.Fases(fases).SelectMany((fase, posicao) =>
         {
-            FaseCronograma? publicada = andamento.FasesDaBase.FirstOrDefault(f => f.Chave.Valor == fase.Chave.Valor);
+            FaseCronograma? publicada = andamento.FasesDaBase.FaseDeMesmaChave(fase);
             return publicada is null || andamento.Da(publicada) != AndamentoDaFase.Concluida ? [] :
                 fase.BancasRequeridas.Select((banca, indice) => (banca, indice))
-                    .Where(par => !publicada.BancasRequeridas.Any(b => b.Chave.Valor == par.banca.Chave.Valor))
+                    .Where(par => !publicada.BancasRequeridas.Select(static banca => banca.Chave).BancaJaExistiaNaVersaoPublicada(par.banca.Chave))
                     .Select(par => RecusaDaBanca($"fases[{posicao}].bancasRequeridas[{par.indice}]", publicada))
                     .Concat(BancasRecusadas($"fases[{posicao}].bancasRequeridas", publicada, origem, IdentificacaoDosItensDaCausa.IdentificadorDaFase(fase)));
         });
@@ -22,11 +22,11 @@ internal static class ConferenciaDasPartesNovasNoCronograma
     internal static IEnumerable<FieldError> BancasDasEtapas(IEnumerable<EtapaProcesso> etapas, AndamentoDasFases andamento, OrigemNoDocumento origem) =>
         OrdemDaConfiguracao.Etapas(etapas).SelectMany((etapa, posicao) =>
         {
-            EtapaProcesso? publicada = andamento.EtapasDaBase.FirstOrDefault(e => e.Chave.Valor == etapa.Chave.Valor);
+            EtapaProcesso? publicada = andamento.EtapasDaBase.EtapaDeMesmaChave(etapa);
             FaseCronograma? fase = andamento.FasesDaBase.FaseDaEtapa(etapa);
             return publicada is null || fase is null || andamento.Da(fase) != AndamentoDaFase.Concluida ? [] :
                 etapa.Bancas.Select((banca, indice) => (banca, indice))
-                    .Where(par => !publicada.Bancas.Any(b => b.Chave.Valor == par.banca.Chave.Valor))
+                    .Where(par => !publicada.Bancas.Select(static banca => banca.Chave).BancaJaExistiaNaVersaoPublicada(par.banca.Chave))
                     .Select(par => RecusaDaBanca($"etapas[{posicao}].bancas[{par.indice}]", fase))
                     .Concat(BancasRecusadas($"etapas[{posicao}].bancas", fase, origem, IdentificacaoDosItensDaCausa.IdentificadorDaEtapa(etapa)));
         });
@@ -39,12 +39,13 @@ internal static class ConferenciaDasPartesNovasNoCronograma
     private static FieldError RecusaDaBanca(string campo, FaseCronograma fase, IdentificadorDoItem? identificador = null) =>
         Recusa(campo, RetificacaoErrorCodes.BancaNovaEmFaseConcluida,
             $"A fase {fase.Citacao} já foi concluída; uma banca nova nela não pode ser incluída na retificação.")
-            with { Identificadores = identificador is null ? null : [identificador] };
+            with
+        { Identificadores = identificador is null ? null : [identificador] };
 
     internal static IEnumerable<FieldError> Fases(IEnumerable<FaseCronograma> fases, AndamentoDasFases andamento) =>
         OrdemDaConfiguracao.Fases(fases)
             .Select(static (fase, posicao) => (Fase: fase, Posicao: posicao))
-            .Where(par => !andamento.FasesDaBase.Any(fase => fase.Chave.Valor == par.Fase.Chave.Valor)
+            .Where(par => !andamento.FasesDaBase.TemFaseDeMesmaChave(par.Fase)
                 && par.Fase.Inicio is { } inicio && inicio <= andamento.Dados.Instante)
             .Select(par => Recusa($"fases[{par.Posicao}].inicio", RetificacaoErrorCodes.FaseNovaJaIniciada,
                 "A fase nova precisa começar depois do momento da retificação."));
@@ -52,7 +53,7 @@ internal static class ConferenciaDasPartesNovasNoCronograma
     internal static IEnumerable<FieldError> Etapas(IEnumerable<EtapaProcesso> etapas, AndamentoDasFases andamento) =>
         OrdemDaConfiguracao.Etapas(etapas)
             .Select(static (etapa, posicao) => (Etapa: etapa, Posicao: posicao))
-            .Where(par => !andamento.EtapasDaBase.Any(etapa => etapa.Chave.Valor == par.Etapa.Chave.Valor))
+            .Where(par => !andamento.EtapasDaBase.TemEtapaDeMesmaChave(par.Etapa))
             .Select(par => RecusaDaEtapa(par.Etapa, par.Posicao, andamento))
             .OfType<FieldError>();
 
