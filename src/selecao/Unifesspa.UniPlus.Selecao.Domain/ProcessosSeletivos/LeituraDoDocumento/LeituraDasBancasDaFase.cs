@@ -15,9 +15,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class LeituraDasBancasDaFase
 {
-    internal static ValorLido<IReadOnlyList<(BancaRequerida Item, int PosicaoNoDocumento)>> Ler(FaseNoDocumento fase, CadastrosCitadosNoDocumento cadastros)
+    internal static ValorLido<IReadOnlyList<(BancaRequerida Item, int PosicaoNoDocumento)>> Ler(IReadOnlyList<BancaNoDocumento> bancas, CadastrosCitadosNoDocumento cadastros)
     {
-        (BancaNoDocumento Citada, ValorLido<BancaRequerida?> Lida)[] lidas = [.. fase.Bancas.Select(banca => (banca, Banca(banca, cadastros)))];
+        (BancaNoDocumento Citada, ValorLido<BancaRequerida?> Lida)[] lidas = [.. bancas.Select(banca => (banca, Banca(banca, cadastros)))];
 
         return new(
             [.. lidas.Where(static par => par.Lida.Valor is not null).Select(static par => (par.Lida.Valor!, par.Citada.PosicaoNoDocumento))],

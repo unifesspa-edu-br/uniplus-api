@@ -17,12 +17,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class LeituraDasBancasDaEtapa
 {
-    internal static ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento)>> Ler(EtapaNoDocumento etapa, CadastrosCitadosNoDocumento cadastros)
+    internal static ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento)>> Ler(IReadOnlyList<BancaNoDocumento> bancas, CadastrosCitadosNoDocumento cadastros)
     {
-        ArgumentNullException.ThrowIfNull(etapa);
+        ArgumentNullException.ThrowIfNull(bancas);
         ArgumentNullException.ThrowIfNull(cadastros);
 
-        (BancaNoDocumento Citada, ValorLido<BancaDaEtapa?> Lida)[] lidas = [.. etapa.Bancas.Select(banca => (banca, Banca(banca, cadastros)))];
+        (BancaNoDocumento Citada, ValorLido<BancaDaEtapa?> Lida)[] lidas = [.. bancas.Select(banca => (banca, Banca(banca, cadastros)))];
 
         return new(
             [.. lidas.Where(static par => par.Lida.Valor is not null).Select(static par => (par.Lida.Valor!, par.Citada.PosicaoNoDocumento))],

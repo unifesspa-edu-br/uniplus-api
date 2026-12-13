@@ -40,7 +40,7 @@ internal static class LeituraDasEtapas
         ValorLido<string?> fase = LeituraDaFaseDaEtapa.Ler(etapa, fases);
         AvaliacaoLidaDaEtapa avaliacao = LeituraDaAvaliacaoDaEtapa.Ler(etapa, cadastros);
         ValorLido<IReadOnlyList<(ProdutoDaEtapa Item, int PosicaoNoDocumento)>> produtos = LeituraDosProdutosDaEtapa.Ler(etapa, cadastros);
-        ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento)>> bancas = LeituraDasBancasDaEtapa.Ler(etapa, cadastros);
+        ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento)>> bancas = LeituraDasBancasDaEtapa.Ler(etapa.Bancas, cadastros);
         ProdutoDaEtapa[] produtosAceitos = [.. produtos.Valor.Select(static par => par.Item)];
         ValorLido<RecursosLidosDaEtapa> recursos = LeituraDosRecursosDaEtapa.Ler(etapa, produtos, tipo, avaliacao.ItensPelaChave, cadastros);
 
