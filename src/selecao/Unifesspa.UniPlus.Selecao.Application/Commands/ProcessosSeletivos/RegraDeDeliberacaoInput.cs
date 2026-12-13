@@ -20,13 +20,16 @@ public sealed record RegraDeDeliberacaoInput
     [AceitaCodigosDe<ModoDeDeliberacao>]
     public string? Modo { get; init; }
 
-    [ObrigatorioNoContrato]
-    [Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    [Description("Número exato de titulares; use este campo ou a faixa de integrantes.")]
     public int? Integrantes { get; init; }
 
     [ObrigatorioNoContrato]
     [Description("Obrigatório; ausente ou nulo é recusado (422).")]
     public int? Suplentes { get; init; }
+
+    public FaixaDeIntegrantes? FaixaDeIntegrantes { get; init; }
+
+    public bool? TemVicePresidente { get; init; }
 
     public int? Quorum { get; init; }
 
@@ -43,5 +46,5 @@ public sealed record RegraDeDeliberacaoInput
     public string? SemUnanimidade { get; init; }
 
     internal DeclaracaoDaDeliberacao ParaDeclaracao() =>
-        new(Modo, Integrantes, Suplentes, new(Quorum, Criterio, Desempate, Encerramento, SemUnanimidade));
+        new(Modo, Integrantes, Suplentes, new(Quorum, Criterio, Desempate, Encerramento, SemUnanimidade), FaixaDeIntegrantes, TemVicePresidente);
 }

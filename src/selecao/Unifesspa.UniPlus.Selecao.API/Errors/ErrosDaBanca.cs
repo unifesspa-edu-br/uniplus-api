@@ -11,13 +11,20 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 internal static class ErrosDaBanca
 {
     internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
-        [.. DaIdentificacaoDaBanca(), .. DaDeclaracaoDaRegra(), .. DaExigenciaNaPublicacao()];
+        [.. DaIdentificacaoDaBanca(), .. DaFaixaDeIntegrantes(), .. DaDeclaracaoDaRegra(), .. DaExigenciaNaPublicacao()];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaIdentificacaoDaBanca() =>
     [
         new(BancaErrorCodes.ConsequenciaDaAusenciaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.consequencia_da_ausencia_invalida", "A consequência da ausência não é uma opção conhecida")),
         new(BancaErrorCodes.ConsequenciaDaAusenciaSoEmBancaQueAvaliaOMerito, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.consequencia_da_ausencia_so_em_banca_que_avalia_o_merito", "A consequência da ausência que muda o resultado exige banca que avalia o mérito")),
         new(BancaErrorCodes.IdDuplicado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.id_duplicado", "Duas bancas da mesma fase ou etapa têm o mesmo identificador")),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaFaixaDeIntegrantes() =>
+    [
+        new(BancaErrorCodes.FaixaDeIntegrantesInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.faixa_de_integrantes_invalida", "Faixa de integrantes inválida")),
+        new(BancaErrorCodes.IntegrantesExatosComFaixa, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.integrantes_exatos_com_faixa", "A composição tem duas formas")),
+        new(BancaErrorCodes.FaixaExigeAtoIndividualSemVotacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.faixa_exige_ato_individual_sem_votacao", "A banca não admite faixa de integrantes")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaDeclaracaoDaRegra() =>

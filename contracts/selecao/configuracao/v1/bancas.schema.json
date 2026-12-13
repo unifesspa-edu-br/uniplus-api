@@ -100,6 +100,22 @@
           "type": "integer",
           "minimum": 0
         },
+        "faixaDeIntegrantes": {
+          "title": "Faixa de integrantes",
+          "description": "Limites inclusivos de titulares, em ato individual sem votação, inclusive no recurso.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["minimo", "maximo"],
+          "properties": {
+            "minimo": { "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits" },
+            "maximo": { "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits" }
+          }
+        },
+        "temVicePresidente": {
+          "title": "Vice-presidente da banca",
+          "description": "Indica se a composição admite um vice-presidente entre os integrantes.",
+          "type": "boolean"
+        },
         "suplentes": {
           "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
           "title": "Suplentes",

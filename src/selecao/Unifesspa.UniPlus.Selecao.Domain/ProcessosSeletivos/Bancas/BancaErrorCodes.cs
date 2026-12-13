@@ -6,6 +6,9 @@ public static class BancaErrorCodes
     public const string ConsequenciaDaAusenciaInvalida = "Banca.ConsequenciaDaAusenciaInvalida";
     public const string ConsequenciaDaAusenciaSoEmBancaQueAvaliaOMerito = "Banca.ConsequenciaDaAusenciaSoEmBancaQueAvaliaOMerito";
     public const string ModoDeDeliberacaoInvalido = "Banca.ModoDeDeliberacaoInvalido";
+    public const string FaixaDeIntegrantesInvalida = "Banca.FaixaDeIntegrantesInvalida";
+    public const string IntegrantesExatosComFaixa = "Banca.IntegrantesExatosComFaixa";
+    public const string FaixaExigeAtoIndividualSemVotacao = "Banca.FaixaExigeAtoIndividualSemVotacao";
     public const string IntegrantesInvalidos = "Banca.IntegrantesInvalidos";
     public const string SuplentesInvalidos = "Banca.SuplentesInvalidos";
     public const string QuorumForaDoIntervalo = "Banca.QuorumForaDoIntervalo";

@@ -71,7 +71,7 @@ public sealed class CamposDoPedidoNoContratoTests
         ["RecursoDaEtapaInput"] = ["atoAncoraCodigo", "efeitoSuspensivo", "prazoUnidade", "prazoValor", "quemPodeRecorrer"],
         ["ReferenciaRegraInput"] = ["codigo", "versao"],
         ["RegraDeComprovacaoInformada"] = ["forma"],
-        ["RegraDeDeliberacaoInput"] = ["integrantes", "modo", "suplentes"],
+        ["RegraDeDeliberacaoInput"] = ["modo", "suplentes"],
         ["RegraRecursoFaseInput"] = ["efeitoSuspensivo", "prazoUnidade", "prazoValor", "quemPodeRecorrer"],
         ["ValidadeDoDocumentoInput"] = ["escolha"],
     };
@@ -120,7 +120,7 @@ public sealed class CamposDoPedidoNoContratoTests
         ["PublicarProcessoSeletivoRequest"] = ["numero"],
         ["PublicarProdutoDoEditalRequest"] = ["numero"],
         ["RecursoDaEtapaInput"] = ["guardaDaVaga", "prazoSegundaInstanciaUnidade", "prazoSegundaInstanciaValor"],
-        ["RegraDeDeliberacaoInput"] = ["criterio", "desempate", "encerramento", "quorum", "semUnanimidade"],
+        ["RegraDeDeliberacaoInput"] = ["criterio", "desempate", "encerramento", "faixaDeIntegrantes", "integrantes", "quorum", "semUnanimidade", "temVicePresidente"],
         ["RegraDerivacaoInput"] = ["contribui"],
         ["RegraEliminacaoInput"] = ["areaCodigo", "etapaRef", "minimo", "notaMinima"],
         ["RegraRecursoFaseInput"] = ["guardaDaVaga", "prazoSegundaInstanciaUnidade", "prazoSegundaInstanciaValor"],

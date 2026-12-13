@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 
 using Domain.Enums;
+using Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 
@@ -8,7 +9,9 @@ using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 public sealed record RegraDeDeliberacaoDto
 {
     public required CodigoComRotulo<ModoDeDeliberacao> Modo { get; init; }
-    public required int Integrantes { get; init; }
+    public required int? Integrantes { get; init; }
+    public FaixaDeIntegrantes? FaixaDeIntegrantes { get; init; }
+    public bool? TemVicePresidente { get; init; }
     public required int Suplentes { get; init; }
 
     /// <summary>Quórum da votação do colegiado ou da votação do recurso no ato individual, quando declarada.</summary>

@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <param name="Integrantes">Titulares da banca, no mínimo 1; ausente é recusado.</param>
 /// <param name="Suplentes">Suplentes da banca, no mínimo 0; ausente é recusado.</param>
 /// <param name="Votacao">Campos declarados para a votação.</param>
-public sealed record DeclaracaoDaDeliberacao(string? Modo, int? Integrantes, int? Suplentes, DeclaracaoDaVotacao Votacao)
+public sealed record DeclaracaoDaDeliberacao(string? Modo, int? Integrantes, int? Suplentes, DeclaracaoDaVotacao Votacao, FaixaDeIntegrantes? FaixaDeIntegrantes = null, bool? TemVicePresidente = null)
 {
     internal ModoDeDeliberacao? ModoConferido() =>
         CatalogoDe<ModoDeDeliberacao>.TentarObter(Modo, out ModoDeDeliberacao valor) ? valor : null;
@@ -25,7 +25,11 @@ public sealed class RegraDeDeliberacao
 {
     public ModoDeDeliberacao Modo { get; private set; }
 
-    public int Integrantes { get; private set; }
+    public int? Integrantes { get; private set; }
+
+    public FaixaDeIntegrantes? FaixaDeIntegrantes { get; private set; }
+
+    public bool? TemVicePresidente { get; private set; }
 
     public int Suplentes { get; private set; }
 
@@ -54,7 +58,9 @@ public sealed class RegraDeDeliberacao
     private RegraDeDeliberacao(DeclaracaoDaDeliberacao declarada)
     {
         Modo = declarada.ModoConferido()!.Value;
-        Integrantes = declarada.Integrantes!.Value;
+        Integrantes = declarada.Integrantes;
+        FaixaDeIntegrantes = declarada.FaixaDeIntegrantes;
+        TemVicePresidente = declarada.TemVicePresidente;
         Suplentes = declarada.Suplentes!.Value;
         Quorum = declarada.Votacao.Quorum;
         Criterio = declarada.Votacao.CriterioConferido();

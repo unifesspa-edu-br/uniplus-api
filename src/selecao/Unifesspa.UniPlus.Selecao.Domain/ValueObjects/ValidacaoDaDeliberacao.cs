@@ -28,10 +28,11 @@ internal static class ValidacaoDaDeliberacao
     }
 
     private static IEnumerable<FieldError> DaComposicao(DeclaracaoDaDeliberacao declarada) =>
-        [.. DosIntegrantes(declarada.Integrantes), .. DosSuplentes(declarada.Suplentes)];
+        [.. ValidacaoDaFaixaDeIntegrantes.Violacoes(declarada), .. DosIntegrantes(declarada.Integrantes, declarada.FaixaDeIntegrantes), .. DosSuplentes(declarada.Suplentes)];
 
-    private static IEnumerable<FieldError> DosIntegrantes(int? integrantes) => integrantes switch
+    private static IEnumerable<FieldError> DosIntegrantes(int? integrantes, FaixaDeIntegrantes? faixa) => integrantes switch
     {
+        null when faixa is not null => [],
         null => [Obrigatorio("integrantes", "Informe o número de integrantes da banca.")],
         < 1 => [Recusa("integrantes", BancaErrorCodes.IntegrantesInvalidos, "A banca deve ter no mínimo 1 integrante.")],
         _ => [],

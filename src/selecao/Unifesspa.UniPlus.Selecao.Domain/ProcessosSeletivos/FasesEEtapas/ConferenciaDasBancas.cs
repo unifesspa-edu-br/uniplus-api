@@ -257,9 +257,10 @@ public static class ConferenciaDasBancas
             banca.Regra,
             banca.Julgadas.Where(julgada => corretores.RegraResolvida(julgada.Etapa.RegraConsolidacao)).Select(julgada => corretores.EmCampoDaRegra(julgada.Etapa.RegraConsolidacao)));
 
-        return banca.Regra.Integrantes >= minimo
+        int integrantes = banca.Regra.Integrantes ?? banca.Regra.FaixaDeIntegrantes!.Minimo;
+        return integrantes >= minimo
             ? null
-            : banca.Localiza(MinimoDeIntegrantes.AbaixoDoMinimo(banca.Citacao, banca.Onde, banca.Regra.Integrantes, minimo));
+            : banca.Localiza(MinimoDeIntegrantes.AbaixoDoMinimo(banca.Citacao, banca.Onde, integrantes, minimo));
     }
 
     /// <summary>Um item do painel das bancas e as causas que ele projeta: vermelho quando houver alguma.</summary>
