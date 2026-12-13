@@ -7,6 +7,7 @@ using Abstractions;
 using Domain.Entities;
 using Domain.Interfaces;
 using Domain.MotivosDeDecisao;
+using Domain.ProcessosSeletivos.Cronograma;
 using Domain.ProcessosSeletivos.Edicao;
 using Domain.ProcessosSeletivos.FasesEEtapas;
 using Domain.ProcessosSeletivos.LeituraDoDocumento;
@@ -232,8 +233,8 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
 
     public override OrigemNoDocumento OrigemDasCausas(ConfiguracaoDeclarada declaracao)
     {
-        OrigemNoDocumento dosPeriodos = OrigemNoDocumento.Reunir(
-            [Documento.Periodos.OrigemDasPosicoes(declaracao), OrigemDasExigencias]);
+        OrigemNoDocumento dosPeriodos = OrigemDaLeitura.TemLista(CronogramaDoProcesso.ListaDasFases) ? OrigemDaLeitura : OrigemNoDocumento.Reunir(
+            [Documento.Periodos.OrigemDasPosicoes(declaracao), OrigemDaLeitura]);
         if (Documento.PosicoesDaColeta is null) return dosPeriodos;
 
         OrigemNoDocumento daColeta = OrigemNoDocumento.DasPartes(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), Documento.PosicoesDaColeta);
@@ -242,7 +243,7 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
             [dosPeriodos, daColeta.ComAsListasDaColeta(ListasDaColeta.Refeitas(declaracao, daColeta))]);
     }
 
-    private OrigemNoDocumento OrigemDasExigencias { get; init; } = OrigemNoDocumento.Identidade;
+    private OrigemNoDocumento OrigemDaLeitura { get; init; } = OrigemNoDocumento.Identidade;
 
     public override async Task<Result<OrigemDoCongelamento>> AplicarAoProcessoAsync(AplicacaoDoDocumentoDaRetificacao servico, ProcessoSeletivo processo,
         InstanteDoComando instante, CancellationToken cancellationToken)
@@ -250,11 +251,11 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
         Result<DocumentoAplicado> aplicada = await servico.AplicarAsync(Documento, Base.VersaoVigente, processo, instante, cancellationToken).ConfigureAwait(false);
         return aplicada.IsFailure
             ? Result<OrigemDoCongelamento>.ValidationFailure(aplicada.Errors)
-            : Result<OrigemDoCongelamento>.Success(this with { OrigemDasExigencias = aplicada.Value!.Origem, Documento = Documento with { Alteracoes = aplicada.Value.Alteracoes } });
+            : Result<OrigemDoCongelamento>.Success(this with { OrigemDaLeitura = aplicada.Value!.Origem, Documento = Documento with { Alteracoes = aplicada.Value.Alteracoes } });
     }
 
     public override ConfiguracaoDeclarada DeclaracaoConferida(ProcessoSeletivo processo) =>
-        processo.Declaracao().ComOrigemDoDocumento(OrigemDasExigencias);
+        processo.Declaracao().ComOrigemDoDocumento(OrigemDaLeitura);
 
     public override Task<CondicoesConferidas> ConferirCondicoesAsync(
         ConferenciaDasCondicoesDaRetificacao condicoes, ProcessoSeletivo processo, InstanteDoComando instante, CancellationToken cancellationToken) =>

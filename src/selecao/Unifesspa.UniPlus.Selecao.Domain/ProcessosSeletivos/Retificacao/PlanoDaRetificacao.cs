@@ -2,10 +2,11 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>As mudanças do documento a aplicar ao processo publicado.</summary>
-public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, ExigenciasDeclaradas? Exigencias)
+public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, ExigenciasDeclaradas? Exigencias, InclusoesLidas? Inclusoes = null)
 {
     /// <summary>Plano que altera somente os períodos.</summary>
     public static PlanoDaRetificacao DosPeriodos(PeriodosRetificados periodos) => new(periodos, null);
@@ -17,6 +18,11 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
             DocumentosExigidos = Troca.Substituindo(declaracao.Exigencias.DocumentosExigidos, Exigencias.DocumentosExigidos),
             RegrasDeComprovacao = Troca.Substituindo(declaracao.Exigencias.RegrasDeComprovacao, Exigencias.RegrasDeComprovacao),
         };
-        return PlanoAplicadoDaRetificacao.Planejar(declaracao, Periodos, mudanca);
+        return PlanoAplicadoDaRetificacao.Planejar(declaracao, Periodos, ComInclusoes(mudanca));
     }
+    private MudancaDaConfiguracao ComInclusoes(MudancaDaConfiguracao mudanca) => Inclusoes is null ? mudanca : mudanca with
+    {
+        CronogramaFases = Troca.Acrescentando(Inclusoes.Fases),
+        Etapas = Troca.Acrescentando(Inclusoes.Etapas),
+    };
 }
