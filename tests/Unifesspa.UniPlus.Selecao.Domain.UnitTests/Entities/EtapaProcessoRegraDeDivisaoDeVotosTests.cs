@@ -19,7 +19,7 @@ public sealed class EtapaProcessoRegraDeDivisaoDeVotosTests
     private static EtapaProcesso Etapa() => EtapaProcesso.Criar(
         ChaveLocal.Criar("etapa").Value!,
         new IdentificacaoDaEtapa("Heteroidentificação", CaraterEtapa.Eliminatoria, TipoEtapaSnapshot.Criar(
-            Guid.CreateVersion7(), "HETEROIDENTIFICACAO", "Heteroidentificação", admitePontuacao: false, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!, 1, null),
+            Guid.CreateVersion7(), "HETEROIDENTIFICACAO", "Heteroidentificação", admitePontuacao: false, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, 1, null),
         new DeclaracaoDaAvaliacaoDaEtapa(null, null, null, null, null, null, null)).Value!;
 
     [Fact(DisplayName = "A etapa nova não declara regra de divisão de votos")]

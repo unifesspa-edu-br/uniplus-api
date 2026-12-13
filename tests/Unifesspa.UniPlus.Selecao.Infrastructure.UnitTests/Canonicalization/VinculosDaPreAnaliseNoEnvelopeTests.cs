@@ -154,11 +154,7 @@ public sealed class VinculosDaPreAnaliseNoEnvelopeTests
     {
         foreach (JsonObject etapa in documento["etapas"]!.AsArray().OfType<JsonObject>())
         {
-            etapa["tipoEtapa"]!.AsObject().Remove("admiteConferencia");
-            foreach (string chave in ChavesDaEtapa)
-            {
-                etapa.Remove(chave);
-            }
+            EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.RetirarAsChavesNovasDaEtapa(etapa);
         }
     }
 
