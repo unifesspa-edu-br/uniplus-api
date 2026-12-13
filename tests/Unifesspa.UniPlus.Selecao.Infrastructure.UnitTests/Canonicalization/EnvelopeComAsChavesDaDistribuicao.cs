@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
-/// <summary>Acrescenta, a um envelope escrito antes da distribuição dos cadastros, as duas chaves que a versão atual exige em cada banca, com null por ausência.</summary>
+/// <summary>Acrescenta, a um envelope escrito antes da distribuição dos cadastros, as chaves que a versão atual exige em cada banca e em cada regra de deliberação, com null por ausência.</summary>
 internal static class EnvelopeComAsChavesDaDistribuicao
 {
     internal static byte[] De(byte[] envelope)
@@ -33,6 +33,7 @@ internal static class EnvelopeComAsChavesDaDistribuicao
         foreach ((string nome, JsonNode? filho) in objeto.ToArray())
         {
             AcrescentarNasBancas(nome, filho);
+            AcrescentarNaRegra(nome, filho);
             Acrescentar(filho);
         }
     }
@@ -42,6 +43,19 @@ internal static class EnvelopeComAsChavesDaDistribuicao
         foreach (JsonNode? item in lista)
         {
             Acrescentar(item);
+        }
+    }
+
+    private static void AcrescentarNaRegra(string nome, JsonNode? filho)
+    {
+        if (nome != "regraDeDeliberacao" || filho is not JsonObject regra)
+        {
+            return;
+        }
+
+        foreach (string chave in ComposicaoDaRegraNoEnvelope.Chaves)
+        {
+            regra[chave] = null;
         }
     }
 
