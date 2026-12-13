@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Inscricoes;
 
 using AwesomeAssertions;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;

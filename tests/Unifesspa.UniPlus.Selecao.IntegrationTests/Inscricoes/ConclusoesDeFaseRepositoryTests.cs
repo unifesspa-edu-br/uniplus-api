@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 using AwesomeAssertions;
+
 using Microsoft.EntityFrameworkCore;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
@@ -11,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
 using static ProcessosDeInscricaoDeTeste;
 
 [Collection(InscricaoSobreProcessoPublicadoColecao.Nome)]

@@ -24,8 +24,14 @@ public sealed class ConclusoesDeFase(UniPlusDbContext contexto) : IConclusoesDeF
             return;
         }
 
-        contexto.ConclusoesDeFase.Add(new ConclusaoDeFaseRecord { InscricaoId = inscricaoId, FaseChave = faseChave,
-            VersaoConfiguracaoId = conclusao.VersaoConfiguracaoId, ConcluidaEm = conclusao.ConcluidaEm, Origem = conclusao.Origem });
+        contexto.ConclusoesDeFase.Add(new ConclusaoDeFaseRecord
+        {
+            InscricaoId = inscricaoId,
+            FaseChave = faseChave,
+            VersaoConfiguracaoId = conclusao.VersaoConfiguracaoId,
+            ConcluidaEm = conclusao.ConcluidaEm,
+            Origem = conclusao.Origem
+        });
     }
 
     private static Expression<Func<ConclusaoDeFaseRecord, bool>> DaInscricaoNaFase(Guid inscricaoId, ChaveLocal faseChave) =>

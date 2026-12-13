@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 
 using Abstractions;
+
 using Domain.Entities;
 using Domain.Interfaces;
 using Domain.ValueObjects;

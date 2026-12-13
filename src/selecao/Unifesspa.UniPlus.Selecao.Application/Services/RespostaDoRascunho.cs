@@ -16,6 +16,7 @@ using Kernel.Domain.ValueObjects;
 using Kernel.Results;
 
 using Queries.ProcessosSeletivos;
+
 using Services.Inscricoes;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
