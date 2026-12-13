@@ -95,7 +95,9 @@ public static class CaraterDaEtapa
         return peso.HasValue && carater is CaraterEtapa.Eliminatoria or CaraterEtapa.Conferencia
             ? new("peso", new DomainError(
                 "EtapaProcesso.PesoSemCaraterQuePontua",
-                "Peso só se aplica a etapa cujo caráter compõe a nota final; etapa apenas eliminatória aprova ou reprova sem pontuar."))
+                carater == CaraterEtapa.Conferencia
+                    ? "Peso só se aplica a etapa cujo caráter compõe a nota final; etapa de conferência não pontua."
+                    : "Peso só se aplica a etapa cujo caráter compõe a nota final; etapa apenas eliminatória aprova ou reprova sem pontuar."))
             : null;
     }
 
@@ -110,7 +112,9 @@ public static class CaraterDaEtapa
         return notaMinima.HasValue && carater is CaraterEtapa.Classificatoria or CaraterEtapa.Conferencia
             ? new("notaMinima", new DomainError(
                 "EtapaProcesso.NotaMinimaSemCaraterQueElimina",
-                "Nota mínima só se aplica a etapa cujo caráter elimina; etapa apenas classificatória pontua sem reprovar."))
+                carater == CaraterEtapa.Conferencia
+                    ? "Nota mínima só se aplica a etapa cujo caráter elimina; etapa de conferência não elimina."
+                    : "Nota mínima só se aplica a etapa cujo caráter elimina; etapa apenas classificatória pontua sem reprovar."))
             : null;
     }
 }

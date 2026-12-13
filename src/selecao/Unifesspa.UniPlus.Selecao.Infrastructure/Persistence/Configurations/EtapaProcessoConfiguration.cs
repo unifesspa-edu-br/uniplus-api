@@ -39,6 +39,12 @@ public sealed class EtapaProcessoConfiguration : IEntityTypeConfiguration<EtapaP
                 "ck_etapas_processo_regra_de_divisao_de_votos_valida",
                 $"regra_de_divisao_de_votos IS NULL OR regra_de_divisao_de_votos IN ({SqlDosCodigosDeContrato.Lista<RegraDeDivisaoDeVotos>()})");
             t.HasCheckConstraint("ck_etapas_processo_carater_valido", $"carater IN ({SqlDosCodigosDeContrato.Lista<CaraterEtapa>()})");
+            t.HasCheckConstraint(
+                "ck_etapas_processo_conferencia_sem_peso_nota_e_periodo",
+                $"carater <> {SqlDosCodigosDeContrato.Literal(CaraterEtapa.Conferencia)} OR (peso IS NULL AND nota_minima IS NULL AND inicio IS NULL AND fim IS NULL)");
+            t.HasCheckConstraint(
+                "ck_etapas_processo_conferencia_admitida_pelo_tipo",
+                $"carater <> {SqlDosCodigosDeContrato.Literal(CaraterEtapa.Conferencia)} OR tipo_etapa_admite_conferencia = true");
         });
         builder.HasKey(e => e.Id);
         // Chave Guid v7 do domínio (EntityBase) — ValueGeneratedNever para o EF
