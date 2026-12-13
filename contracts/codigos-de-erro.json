@@ -4789,7 +4789,7 @@
     {
       "codigo": "uniplus.selecao.conferencia_endereco_geo.geo_indisponivel",
       "status": 503,
-      "titulo": "Não foi possível conferir o endereço agora"
+      "titulo": "Não foi possível conferir os municípios e endereços agora"
     },
     {
       "codigo": "uniplus.selecao.conferencia_endereco_geo.municipio_divergente",

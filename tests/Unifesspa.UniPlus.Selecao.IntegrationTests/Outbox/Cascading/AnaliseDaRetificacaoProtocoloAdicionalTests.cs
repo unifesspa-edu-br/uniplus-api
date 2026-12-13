@@ -57,7 +57,7 @@ public sealed class AnaliseDaRetificacaoProtocoloAdicionalTests(CascadingFixture
         using HttpResponseMessage resposta = await clienteSemGeo.SendAsync(pedido);
         resposta.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable, await resposta.Content.ReadAsStringAsync());
         JsonElement corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
-        corpo.GetProperty("title").GetString().Should().Be("Não foi possível conferir o endereço agora");
+        corpo.GetProperty("title").GetString().Should().Be("Não foi possível conferir os municípios e endereços agora");
         using HttpResponseMessage envio = await EnviarComAConfiguracaoAsync(clienteSemGeo, id, edital, documento);
         envio.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable, await envio.Content.ReadAsStringAsync());
         JsonElement corpoDoEnvio = await envio.Content.ReadFromJsonAsync<JsonElement>();

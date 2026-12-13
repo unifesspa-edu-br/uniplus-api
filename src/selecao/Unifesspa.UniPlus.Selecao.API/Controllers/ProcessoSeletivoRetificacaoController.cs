@@ -22,6 +22,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
 using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
+using Unifesspa.UniPlus.Selecao.API.Errors;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -147,7 +148,7 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status413PayloadTooLarge, Description = DescricaoDoCorpoAcimaDoLimite)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity, Description = "Situação não permite a operação (uniplus.selecao.processo_seletivo.transicao_invalida).")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired, Description = "If-Match obrigatório (uniplus.selecao.precondicao_requerida).")]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable, Description = "Não foi possível conferir o endereço agora.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable, Description = ErrosDasIntegracoesExternas.TituloGeoIndisponivel)]
     public async Task<IActionResult> Analisar(
         Guid id, [FromBody] AnalisarRetificacaoRequest request,
         [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken)
