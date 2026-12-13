@@ -131,3 +131,9 @@ Pela [ADR-0179](0179-consequencia-do-descumprimento-declarada-na-parte-do-proces
 - As primeiras causas não mudam para quem já declarava tudo.
 - O hash do envelope muda, e o envelope `0.0.57` (número da época; hoje é `0.0.59`) é editado no lugar, sem leitor da forma antiga, porque não há produção.
 - Sete códigos de erro novos, com prefixo `uniplus.selecao.importacao_resultado.`, ganham página no portal depois do merge da API.
+
+## Emenda (2026-12-13) — referência a banca
+
+A existência e o alcance da banca citada são diagnóstico no documento editável e no processo em rascunho, inclusive ao cadastrá-lo a partir da importação. Na publicação e na retificação, são conferidos em conjunto, na ordem de entrada. O formato 1 cita bancas por chave local.
+
+A recusa de código de catálogo inexistente no cadastro segue a regra vigente. A retificação é um envio único, com a mesma conferência em conjunto e a mesma gravação da publicação, sem rascunho de retificação. O alcance da retificação segue a ADR-0175, Emenda 3; quando ela incluir bancas, usa o mesmo plano de identidades das bancas, sob a trava do processo e o `If-Match` vigentes, antes de congelar. A conferência lê a chave declarada e reutiliza `documento_da_configuracao.chave_inexistente` para existência e `publicacao_prevista.banca_fora_do_contexto` para alcance. Se uma declaração recusada puder conter a banca, a existência fica indeterminada; só as verificações dependentes param. O primeiro erro dá o código da resposta 422 e as causas independentes seguem em `errors[]`, conforme a ADR-0023. Qualquer recusa impede o congelamento.

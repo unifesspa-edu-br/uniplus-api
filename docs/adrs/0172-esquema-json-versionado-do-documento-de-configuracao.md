@@ -108,7 +108,7 @@ Regra de formação, a mesma no servidor e na tela:
 3. O texto vai sem acento e em minúsculas; tudo o que não é letra de `a` a `z` ou dígito vira `_`, sem `_` repetido nem nas pontas.
 4. Se o texto já é o prefixo ou começa por prefixo e `_`, o prefixo não se repete (`BANCA_HETEROIDENTIFICACAO` forma `banca_heteroidentificacao`); começar pelas mesmas letras sem o `_` não conta (`BANCARIA` forma `banca_bancaria`).
 5. Se o texto fica vazio depois da limpeza, a chave é só o prefixo (`item`).
-6. Se a chave já existe, recebe o menor sufixo livre `_2`, `_3`…. Conta-se o conjunto das partes do mesmo tipo e escopo (fases, etapas e exigências no processo; itens e níveis na etapa; bancas da fase e da etapa juntas no documento inteiro) e toda referência `*Chave` presente no documento, inclusive a que cita parte já excluída. Na gravação por dimensão, as chaves em uso são as das partes reconhecidas do mesmo escopo; nas bancas, são as das fases e das etapas de todo o documento. As referências por chave só existem no documento de troca.
+6. Se a chave já existe, recebe o menor sufixo livre `_2`, `_3`…. Conta-se o conjunto das partes do mesmo tipo e escopo (fases, etapas e exigências no processo; itens e níveis na etapa; bancas da fase e da etapa juntas no documento inteiro) e toda referência `*Chave` presente no documento, inclusive a que cita parte já excluída. Na gravação por dimensão, as chaves em uso são as das partes reconhecidas do mesmo escopo; nas bancas, são as das fases e das etapas de todo o documento. No formato 1, as referências a bancas usam chave local também na configuração editável; as demais referências por chave seguem o documento de troca.
 7. Acima de 64 caracteres, corta na última palavra inteira que cabe em 64 caracteres, contando o sufixo.
 8. O formato final é `^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$`, com até 64 caracteres.
 
@@ -364,3 +364,11 @@ Nas modalidades, o par dono e código é chave primária, a identidade de origem
 **Consequências.** A persistência da declaração usa coluna inteira anulável com `CHECK > 0` nas declarações filhas da opção S. Os documentos já publicados conservam a ausência do campo, os bytes, a versão, o resumo de integridade e os identificadores. Esta redação substitui a orientação do parecer pleno de manter o limite declarado fora do documento congelado.
 
 A coluna da tabela de bancas é `lugar` (`LugarDaBanca`); as chaves de banca referenciam `selecao.bancas`.
+
+### Complemento (2026-12-13) — referência a banca
+
+A existência e o alcance da banca citada são diagnóstico no documento editável e no processo em rascunho, inclusive ao cadastrá-lo a partir da importação. Na publicação e na retificação, são conferidos em conjunto, na ordem de entrada. O formato 1 cita bancas por chave local.
+
+A recusa de código de catálogo inexistente no cadastro segue a regra vigente. A retificação é um envio único, com a mesma conferência em conjunto e a mesma gravação da publicação, sem rascunho de retificação. O alcance da retificação segue a ADR-0175, Emenda 3; quando ela incluir bancas, usa o mesmo plano de identidades das bancas, sob a trava do processo e o `If-Match` vigentes, antes de congelar. As citações usam `bancaResponsavelChave` e `bancasQuePublicamChaves`, conservando a chave declarada e a posição de cada ocorrência pendente. Os UUIDs somente de leitura das declarações de banca são ignorados na importação; as chaves resolvidas apontam para `selecao.bancas`. Nos PUTs integrais, devem ser devolvidos os IDs das bancas mantidas e as chaves ou listas a conservar; omissão retira a declaração e `[]` declara lista vazia.
+
+Nas tabelas de vínculos de publicadoras, a chave declarada é conservada mesmo sem resolução, e a FK para a banca é anulável enquanto pendente. Esta regra ajusta a descrição anterior do par de item e banca como chave primária.

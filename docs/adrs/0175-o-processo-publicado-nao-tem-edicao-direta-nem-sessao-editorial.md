@@ -113,3 +113,11 @@ Esta emenda altera a consequência negativa “Até a retificação pelo documen
 **Consequências.** O UNI-REQ-0211 rege o estado das fases, a ordem das inclusões e os prazos. Os UNI-REQ-0212 e 0144 admitem a retirada autorizada com preservação dos envios e das conclusões. O UNI-REQ-0084 continua protegendo o formulário e o preenchimento na versão em que o envio ocorreu. O rascunho segue a versão aplicável e, em fase organizada em chamadas, vale a versão fixada na publicação da chamada, inclusive durante o preenchimento. A `Inicial` fica fixa. Mudança de modelo entra por migration nova que preserva os registros, conforme a ADR-0170, Emendas 2 e 3.
 
 **Referências.** UNI-REQ-0211, 0212, 0144, 0084 e 0429. [api#3158](https://github.com/unifesspa-edu-br/uniplus-api/issues/3158) · [api#3706](https://github.com/unifesspa-edu-br/uniplus-api/issues/3706) · [api#3707](https://github.com/unifesspa-edu-br/uniplus-api/issues/3707) · [api#3708](https://github.com/unifesspa-edu-br/uniplus-api/issues/3708) · [api#3159](https://github.com/unifesspa-edu-br/uniplus-api/issues/3159) · [api#2211](https://github.com/unifesspa-edu-br/uniplus-api/issues/2211)
+
+## Emenda 4 (2026-12-13) — referência a banca e versão congelada
+
+A forma coordenada `0.0.60` congela a chave e o UUID das referências aceitas. A leitura histórica usa exclusivamente a versão gravada.
+
+A retificação é um envio único, sem rascunho de retificação, com a mesma conferência em conjunto e a mesma gravação da publicação. A existência e o alcance da banca citada são diagnóstico na configuração editável e no processo em rascunho; na publicação e na retificação, são conferidos em conjunto, na ordem de entrada. A recusa de código de catálogo inexistente no cadastro segue a regra vigente.
+
+O alcance da retificação segue a Emenda 3. Quando ela incluir bancas, usa o mesmo plano de identidades das bancas da edição do rascunho, e a conferência usa a configuração resultante, sob a trava do processo e o `If-Match` vigentes, antes do congelamento. A versão publicada usa a cópia congelada, mesmo quando a banca deixa a configuração vigente; a exportação projeta as chaves. A única `0.0.60` coordenada segue a ADR-0109, Emenda 16.

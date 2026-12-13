@@ -199,3 +199,9 @@ Depois da primeira implantação em produção, os dados semeados pelo modelo (d
 Designações, substituições, sessões, publicações por banca e vínculos de bancas publicadoras referenciam `bancas` por chave estrangeira. A indicação singular de banca responsável também usa essa identidade. A existência do vínculo não concede acesso: a autorização confere a designação vigente, e a autoridade e a competência são resolvidas na versão aplicável.
 
 **Consequências.** Uma migration nova e o script de implantação acrescentam a estrutura e copiam os UUIDs, processos e chaves locais existentes das duas origens. Colisão de UUID ou de chave local no mesmo processo interrompe a implantação, sem trocar identidades publicadas. A cópia é conferida como correspondência um a um; uma reaplicação só aceita correspondências idênticas. Os escritores de bancas permanecem suspensos durante a mudança até a nova API assumir. A exportação histórica continua lendo as versões gravadas, preservando seus bytes, resumos e identificadores.
+
+### Complemento (2026-12-13) — referência a banca
+
+Toda citação a banca na configuração editável conserva a chave declarada e grava, quando resolvida, o UUID com FK para `selecao.bancas`. A retirada limpa o UUID das citações editáveis na mesma transação e preserva a chave. Referências operacionais impedem a retirada.
+
+Os registros operacionais que dependem da banca têm FK obrigatória para `selecao.bancas` e impedem sua retirada. O agregado resolve as chaves sobre a configuração resultante, inclusive a parte não substituída, sob a trava do processo e na mesma transação da alteração. Ao retirar uma identidade, limpa antes as FKs editáveis; ao inserir uma banca, grava depois os novos vínculos.

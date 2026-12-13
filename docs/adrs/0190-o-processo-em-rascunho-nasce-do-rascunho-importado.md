@@ -42,3 +42,9 @@ O processo pode ser editado antes da publicação sem trocar a identidade dos do
 ## Confirmação
 
 Testes de unidade conferem o cadastro, suas recusas e a preservação dos motivos; testes de integração conferem os documentos associados e a equivalência com a publicação direta.
+
+## Emenda (2026-12-13) — referência a banca
+
+A existência e o alcance da banca citada são diagnóstico no documento editável e no processo em rascunho, inclusive ao cadastrá-lo a partir da importação. Na publicação e na retificação, são conferidos em conjunto, na ordem de entrada. O formato 1 cita bancas por chave local.
+
+A recusa de código de catálogo inexistente no cadastro segue a regra vigente. A retificação é um envio único, com a mesma conferência em conjunto e a mesma gravação da publicação, sem rascunho de retificação. O alcance da retificação segue a ADR-0175, Emenda 3; quando ela incluir bancas, usa o mesmo plano de identidades das bancas, sob a trava do processo e o `If-Match` vigentes, antes de congelar. No cadastro a partir da importação, a chave declarada pendente é conservada e sua existência e alcance ficam no diagnóstico, sem impedir a criação do processo em rascunho. As demais recusas de cadastro continuam vigentes.
