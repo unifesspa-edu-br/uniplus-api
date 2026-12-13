@@ -43,6 +43,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
     public async Task Atualizar_ProcessosPublicados_PreservaDadosEIdentidadesDasBancas()
     {
         string retrato = await RetratoRestaurado.LerAsync();
+        retrato.Should().Contain($"-- Relógio: {InstanteDoRetrato.Valor:yyyy-MM-dd'T'HH:mm:ss'Z'}");
         await RetratoRestaurado.RestaurarAsync(_banco, retrato);
         await RetratoRestaurado.ConferirContagensAsync(_banco, retrato);
         EstadoDosProcessos anterior = await EstadoDosProcessos.RegistrarAsync(_banco);

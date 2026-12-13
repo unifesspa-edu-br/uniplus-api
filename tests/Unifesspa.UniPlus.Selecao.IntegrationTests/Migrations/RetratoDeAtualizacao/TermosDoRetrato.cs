@@ -11,8 +11,6 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 internal static class TermosDoRetrato
 {
-    private static readonly DateTimeOffset Instante = new(2026, 12, 16, 12, 0, 0, TimeSpan.Zero);
-
     internal static async Task SemearAsync(UniPlusDbContext banco, JsonElement[] documentos)
     {
         List<TermoConsentimento> existentes = await banco.TermosConsentimento.Include(termo => termo.Versoes).ToListAsync();
@@ -40,8 +38,8 @@ internal static class TermosDoRetrato
     {
         while (termo.Versoes.Count < numero)
         {
-            Exigir(termo.MarcarRevisado("conta-ficticia-retrato", Instante));
-            TermoConsentimentoVersao versao = Exigir(termo.Promover("conta-ficticia-retrato", Instante));
+            Exigir(termo.MarcarRevisado("conta-ficticia-retrato", InstanteDoRetrato.Valor));
+            TermoConsentimentoVersao versao = Exigir(termo.Promover("conta-ficticia-retrato", InstanteDoRetrato.Valor));
             if (banco.Entry(termo).State != EntityState.Added) banco.Add(versao);
         }
     }
