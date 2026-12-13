@@ -15074,6 +15074,34 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.limite_de_cadastros_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O limite de cadastros por avaliador é inválido."
+      ],
+      "comoResolver": [
+        "Informe um número de cadastros por avaliador maior que zero."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma de fases do processo seletivo",
+        "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.forma_de_atribuicao_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A forma de atribuição dos cadastros é desconhecida."
+      ],
+      "comoResolver": [
+        "Informe uma forma de atribuição conhecida."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma de fases do processo seletivo",
+        "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.faixa_de_integrantes_invalida",
       "requisitos": [
         "UNI-REQ-0275",

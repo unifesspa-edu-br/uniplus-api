@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 internal static class ErrosDaBanca
 {
     internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
-        [.. DaIdentificacaoDaBanca(), .. DaFaixaDeIntegrantes(), .. DaDeclaracaoDaRegra(), .. DaExigenciaNaPublicacao()];
+        [.. DaIdentificacaoDaBanca(), .. DaFaixaDeIntegrantes(), .. DaDistribuicaoDosCadastros(), .. DaDeclaracaoDaRegra(), .. DaExigenciaNaPublicacao()];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaIdentificacaoDaBanca() =>
     [
@@ -26,6 +26,12 @@ internal static class ErrosDaBanca
         new(BancaErrorCodes.FaixaDeIntegrantesInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.faixa_de_integrantes_invalida", "Faixa de integrantes inválida")),
         new(BancaErrorCodes.IntegrantesExatosComFaixa, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.integrantes_exatos_com_faixa", "A composição tem duas formas")),
         new(BancaErrorCodes.FaixaExigeAtoIndividualSemVotacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.faixa_exige_ato_individual_sem_votacao", "A banca não admite faixa de integrantes")),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaDistribuicaoDosCadastros() =>
+    [
+        new(BancaErrorCodes.LimiteDeCadastrosInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.limite_de_cadastros_invalido", "Limite de cadastros inválido")),
+        new(BancaErrorCodes.FormaDeAtribuicaoInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.forma_de_atribuicao_invalida", "Forma de atribuição inválida")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaDeclaracaoDaRegra() =>

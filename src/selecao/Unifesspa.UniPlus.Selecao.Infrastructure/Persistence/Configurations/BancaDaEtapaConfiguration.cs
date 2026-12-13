@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Converters;
 
 /// <summary>Mapeamento de <see cref="BancaDaEtapa"/> — filha de <see cref="EtapaProcesso"/>.</summary>
@@ -23,6 +24,7 @@ public sealed class BancaDaEtapaConfiguration : IEntityTypeConfiguration<BancaDa
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
 
         ConfigurarTipoDocumentoDoTermo(builder);
+        ConfigurarDistribuicaoDosCadastros(builder);
 
         builder.ToTable("bancas_da_etapa", tabela => tabela.HasCheckConstraint("ck_bancas_da_etapa_consequencia_da_ausencia",
             $"consequencia_da_ausencia IS NULL OR consequencia_da_ausencia IN ({SqlDosCodigosDeContrato.Lista<ConsequenciaDoDescumprimento>()})"));
@@ -46,6 +48,18 @@ public sealed class BancaDaEtapaConfiguration : IEntityTypeConfiguration<BancaDa
         // A unicidade do par código e posição, e o índice que atende à busca por lugar e tipo, são a restrição adiada do
         // script de posição única das bancas.
     }
+    private static void ConfigurarDistribuicaoDosCadastros(EntityTypeBuilder<BancaDaEtapa> builder)
+    {
+        builder.ToTable("bancas_da_etapa", tabela =>
+        {
+            tabela.HasCheckConstraint("ck_bancas_da_etapa_limite_de_cadastros_por_avaliador", "limite_de_cadastros_por_avaliador IS NULL OR limite_de_cadastros_por_avaliador > 0");
+            tabela.HasCheckConstraint("ck_bancas_da_etapa_forma_de_atribuicao", $"forma_de_atribuicao IS NULL OR forma_de_atribuicao IN ({SqlDosCodigosDeContrato.Lista<FormaDeAtribuicaoAosAvaliadores>()})");
+        });
+        builder.Property(b => b.LimiteDeCadastrosPorAvaliador).HasComment("Limite de cadastros por avaliador da banca.");
+        builder.Property(b => b.FormaDeAtribuicaoAosAvaliadores).HasColumnName("forma_de_atribuicao").HasColumnType("text")
+            .HasComment("Forma de atribuição dos cadastros aos avaliadores da banca.");
+    }
+
     private static void ConfigurarTipoDocumentoDoTermo(EntityTypeBuilder<BancaDaEtapa> builder)
     {
         builder.ToTable("bancas_da_etapa", tabela => tabela.HasCheckConstraint("ck_bancas_da_etapa_tipo_documento_do_termo",
