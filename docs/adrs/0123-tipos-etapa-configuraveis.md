@@ -75,7 +75,7 @@ pertença a um tipo ativo no handler, na criação e na atualização; depois de
 gravada, a regra guarda seu código, e a avaliação usa exclusivamente o snapshot
 da etapa, não a configuração atual.
 
-O envelope canônico avança de `0.0.7` para `0.0.8`: cada item do bloco `etapas`
+O envelope no formato padrão avança de `0.0.7` para `0.0.8`: cada item do bloco `etapas`
 ganha o snapshot aninhado `tipoEtapa` (mesmo shape do bloco de topo
 `tipoProcesso`), sem criar novo bloco (permanecem 24). Sem produção em nenhum
 ambiente, o avanço não cria decodificador de compatibilidade retroativa — mesma
@@ -210,7 +210,7 @@ O documento de configuração ([ADR-0172](0172-esquema-json-versionado-do-docume
 - UNI-REQ-0015, UNI-REQ-0087 — requisitos de produto relacionados.
 - ADR-0056 — Configuração e readers cross-módulo.
 - ADR-0061 — referência cross-módulo por snapshot-copy.
-- ADR-0109 — envelope canônico do congelamento.
+- ADR-0109 — envelope no formato padrão do congelamento.
 - ADR-0113 — fase × etapa: eixo temporal e eixo de pontuação.
 - ADR-0114 — ruleset de conformidade legal.
 - ADR-0122 — tipos de processo seletivo configuráveis (precedente estrutural direto).
