@@ -23,7 +23,8 @@ internal sealed record RecopiadoAoCongelar(ProtecaoVigenteDoProcesso Protecao, D
 /// os gates avaliam a cópia. Tudo é conferido antes e a recusa sai num só lote (ADR-0125); só então o
 /// agregado refaz as cópias.
 /// </summary>
-public sealed class RecopiaAoCongelar(IResolvedorDaUnidadeResponsavel unidadeResponsavelResolvedor, LeituraDasVersoesPublicadas versoesPublicadas)
+public sealed class RecopiaAoCongelar(
+    IResolvedorDaUnidadeResponsavel unidadeResponsavelResolvedor, LeituraDasVersoesPublicadas versoesPublicadas, IModalidadeReader modalidadeReader)
 {
     /// <returns>
     /// A proteção do processo que a canonicalização congela e os dados já coletados que a origem informa; ou a
@@ -57,28 +58,35 @@ public sealed class RecopiaAoCongelar(IResolvedorDaUnidadeResponsavel unidadeRes
         DadosDasVersoesPublicadas? publicadas, CancellationToken cancellationToken)
     {
         Result<CopiasConferidas> copias = ReconferenciaDosItensAoCongelar.Conferir(processo, catalogo, publicadas?.DadosJaColetados, conferida);
-        Result<IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot>> unidades = await ReconferenciaDasUnidadesDasFases
-            .ConferirAsync(processo, unidadeResponsavelResolvedor, cancellationToken)
-            .ConfigureAwait(false);
+        CopiasVivas vivas = await LerCopiasVivasAsync(processo, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, PadraoDeArquivoDoTipo> padroes = PadroesDosTipos(catalogo.TiposVivos);
         IReadOnlyList<FieldError> formatos = ConferenciaDosFormatosHerdados.Conferir(conferida.Exigencias.DocumentosExigidos, padroes, origem.OrigemDasCausas(conferida));
-        if (copias.IsFailure || unidades.IsFailure) return RecusasDaReconferencia(copias, unidades, formatos);
+        if (copias.IsFailure || vivas.Recusado) return Result<RecopiadoAoCongelar>.ValidationFailure([.. copias.Errors, .. vivas.Recusas, .. formatos]);
         ProtecaoVigenteDoProcesso protecao = ProtecaoVigenteDasExigenciasDoProcesso.Montar(processo, catalogo.TiposVivos, catalogo.Dados, origem.CongeladoNaVersaoVigente);
-        Result recopia = Recopiar(processo, copias.Value!, unidades.Value!, protecao, municipios, padroes);
+        Result recopia = Recopiar(processo, copias.Value!, vivas, protecao, municipios, padroes);
         return recopia.IsFailure ? Result<RecopiadoAoCongelar>.ValidationFailure([.. recopia.Errors, .. formatos])
             : Result<RecopiadoAoCongelar>.Success(new(protecao, publicadas, formatos));
     }
 
-    private static Result<RecopiadoAoCongelar> RecusasDaReconferencia(
-        Result<CopiasConferidas> copias, Result<IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot>> unidades, IReadOnlyList<FieldError> formatos) =>
-        Result<RecopiadoAoCongelar>.ValidationFailure([.. copias.Errors, .. unidades.Errors, .. formatos]);
+    private async Task<CopiasVivas> LerCopiasVivasAsync(ProcessoSeletivo processo, CancellationToken cancellationToken) => new(
+        await ReconferenciaDasUnidadesDasFases.ConferirAsync(processo, unidadeResponsavelResolvedor, cancellationToken).ConfigureAwait(false),
+        await ReconferenciaDasModalidadesDasBancas.ConferirAsync(processo, modalidadeReader, cancellationToken).ConfigureAwait(false));
 
     private static Dictionary<Guid, PadraoDeArquivoDoTipo> PadroesDosTipos(IReadOnlyDictionary<Guid, TipoDocumentoView> tipos) =>
         tipos.Values.ToDictionary(static tipo => tipo.Id, static tipo => CopiaDosCadastrosDasVagas.PadraoDeArquivo(tipo));
 
     private static Result Recopiar(
-        ProcessoSeletivo processo, CopiasConferidas copias, IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot> unidades,
-        ProtecaoVigenteDoProcesso protecao, MunicipiosConferidosNoGeo municipios, IReadOnlyDictionary<Guid, PadraoDeArquivoDoTipo> padroes) =>
+        ProcessoSeletivo processo, CopiasConferidas copias, CopiasVivas vivas, ProtecaoVigenteDoProcesso protecao, MunicipiosConferidosNoGeo municipios,
+        IReadOnlyDictionary<Guid, PadraoDeArquivoDoTipo> padroes) =>
         processo.RecopiarAoCongelar(new CopiasDoCongelamento(
-            copias.Copias, copias.DadosJaColetados, unidades, protecao.Exigencias, municipios, padroes, copias.ConjuntoBasico));
+            copias.Copias, copias.DadosJaColetados, vivas.Unidades.Value!, protecao.Exigencias, municipios, padroes, copias.ConjuntoBasico) { ModalidadesVivas = vivas.Modalidades.Value! });
+
+    /// <summary>As cópias vivas das unidades das fases e das modalidades das bancas, lidas do cadastro, ou as recusas de cada uma.</summary>
+    private sealed record CopiasVivas(
+        Result<IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot>> Unidades, Result<IReadOnlyDictionary<string, ModalidadeDaConvocacaoCopiada>> Modalidades)
+    {
+        internal bool Recusado => Unidades.IsFailure || Modalidades.IsFailure;
+
+        internal IEnumerable<FieldError> Recusas => [.. Unidades.Errors, .. Modalidades.Errors];
+    }
 }

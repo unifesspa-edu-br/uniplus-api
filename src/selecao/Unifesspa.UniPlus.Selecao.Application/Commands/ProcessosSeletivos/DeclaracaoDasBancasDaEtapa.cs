@@ -16,7 +16,8 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// Declara as bancas de uma etapa e acumula as violações da regra de deliberação de todas elas. A banca nova ou que troca de
 /// tipo copia o tipo de banca do cadastro; a que continua com o mesmo tipo mantém a cópia que já tem, sem ler o cadastro.
 /// </summary>
-internal sealed class DeclaracaoDasBancasDaEtapa(LeituraMemoizada<Guid, TipoBancaView> tiposDeBanca, ChavesDasBancasDoProcesso chaves)
+internal sealed class DeclaracaoDasBancasDaEtapa(
+    LeituraMemoizada<Guid, TipoBancaView> tiposDeBanca, ModalidadesDaConvocacaoLidas modalidadesDaConvocacao, ChavesDasBancasDoProcesso chaves)
 {
     public async Task<Result> DeclararAsync(EtapaProcesso etapa, EtapaProcessoInput input, CancellationToken cancellationToken)
     {
@@ -54,11 +55,22 @@ internal sealed class DeclaracaoDasBancasDaEtapa(LeituraMemoizada<Guid, TipoBanc
         Result<ConsequenciaDoDescumprimento?> consequencia = ConsequenciaDaAusenciaNaBanca.Ler(declarada.ConsequenciaDaAusencia, $"{banca}.consequenciaDaAusencia");
         string citacao = CitacaoDaBancaNaLista.De([.. declaradas.Select(static banca => banca.TipoBancaId)], posicao, tipo);
         Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao);
+        Result<IReadOnlyList<ModalidadeDaConvocacaoCopiada>>? modalidades = modalidadesDaConvocacao.Resolver(declarada.ModalidadesDaConvocacao, banca, citacao);
         FieldError[] erros = [.. TipoNaoEncontrado(tipo, banca), .. regra.Errors, .. consequencia.Errors, .. ViolacaoDaConsequencia(tipo, consequencia.Value, banca),
-            .. distribuicao.Errors.Select(erro => new FieldError($"{banca}.{erro.Field}", erro.Error))];
+            .. distribuicao.Errors.Select(erro => new FieldError($"{banca}.{erro.Field}", erro.Error)), .. modalidades?.Errors ?? []];
         return tipo is null || erros.Length > 0
             ? Result<BancaDaEtapa>.ValidationFailure(erros)
-            : Result<BancaDaEtapa>.Success(Nova(declarada, tipo, regra.Value, consequencia.Value, gravadas, citacao));
+            : Result<BancaDaEtapa>.Success(ComModalidades(Nova(declarada, tipo, regra.Value, consequencia.Value, gravadas, citacao), modalidades));
+    }
+
+    private static BancaDaEtapa ComModalidades(BancaDaEtapa banca, Result<IReadOnlyList<ModalidadeDaConvocacaoCopiada>>? modalidades)
+    {
+        if (modalidades is not null)
+        {
+            banca.DeclararModalidades(modalidades.Value!);
+        }
+
+        return banca;
     }
 
     private BancaDaEtapa Nova(

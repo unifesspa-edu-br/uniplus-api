@@ -41,6 +41,16 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
     /// <summary>Como a banca é composta e delibera; ausente enquanto o rascunho não a declara.</summary>
     public RegraDeDeliberacao? RegraDeDeliberacao { get; private set; }
 
+    /// <summary>Se a banca declarou as modalidades da convocação que atende; sem a declaração, atende o público inteiro.</summary>
+    public bool FiltroDeModalidadesDeclarado { get; private set; }
+
+    private readonly List<ModalidadeDaConvocacaoCopiada> _modalidadesDaConvocacao = [];
+
+    /// <summary>As modalidades da convocação que a banca atende, quando declaradas; declarado e vazio, nenhuma.</summary>
+    public IReadOnlyCollection<ModalidadeDaConvocacaoCopiada> ModalidadesDaConvocacao => _modalidadesDaConvocacao.AsReadOnly();
+
+    internal FiltroDeModalidades Filtro => FiltroDeModalidades.De(FiltroDeModalidadesDeclarado, _modalidadesDaConvocacao);
+
     /// <summary>Consequência própria da ausência do candidato, quando declarada.</summary>
     public ConsequenciaDoDescumprimento? ConsequenciaDaAusencia { get; private set; }
 
@@ -88,6 +98,18 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
         };
     }
 
+    /// <summary>Declara as modalidades da convocação que a banca atende; lista vazia declara nenhuma. Sem esta chamada, a banca atende todas.</summary>
+    public void DeclararModalidades(IReadOnlyList<ModalidadeDaConvocacaoCopiada> modalidades)
+    {
+        ArgumentNullException.ThrowIfNull(modalidades);
+
+        FiltroDeModalidadesDeclarado = true;
+        ModalidadesDaBanca.Reconciliar(_modalidadesDaConvocacao, modalidades);
+    }
+
+    internal void RecopiarModalidades(IReadOnlyDictionary<string, ModalidadeDaConvocacaoCopiada> vivas) =>
+        ModalidadesDaBanca.RecopiarOrigens(_modalidadesDaConvocacao, vivas);
+
     public Result DeclararDistribuicaoDosCadastros(decimal? limite, string? forma, string banca)
     {
         Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(limite, forma, banca);
@@ -112,6 +134,8 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
         LimiteDeCadastrosPorAvaliador = declarada.LimiteDeCadastrosPorAvaliador;
         FormaDeAtribuicaoAosAvaliadores = declarada.FormaDeAtribuicaoAosAvaliadores;
         PosicaoNoTipo = declarada.PosicaoNoTipo;
+        FiltroDeModalidadesDeclarado = declarada.FiltroDeModalidadesDeclarado;
+        ModalidadesDaBanca.Reconciliar(_modalidadesDaConvocacao, declarada._modalidadesDaConvocacao);
     }
 
     void IBancaDoLugar<BancaDaEtapa>.PosicionarNoTipo(int posicaoNoTipo) => PosicaoNoTipo = posicaoNoTipo;

@@ -29,6 +29,9 @@ internal sealed class CadastrosDasFases(
 
     public IRegraCatalogoReader Regras { get; } = regraCatalogoReader;
 
+    /// <summary>As modalidades da convocação das bancas, lidas uma vez por gravação antes de montar as fases.</summary>
+    public ModalidadesDaConvocacaoLidas ModalidadesDaConvocacao { get; } = new(modalidadeReader);
+
     public LeituraMemoizada<Guid, UnidadeResponsavelSnapshot> Unidades { get; } =
         new((unidadeId, cancellationToken) => unidadeResponsavelResolvedor.ResolverAsync(unidadeId, cancellationToken));
 

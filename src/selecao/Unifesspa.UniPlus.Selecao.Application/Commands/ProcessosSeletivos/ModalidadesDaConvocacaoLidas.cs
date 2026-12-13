@@ -1,0 +1,40 @@
+namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+
+using Domain.ProcessosSeletivos.Bancas;
+using Domain.ValueObjects;
+
+using Kernel.Results;
+
+using Unifesspa.UniPlus.Configuracao.Contracts;
+
+/// <summary>
+/// As modalidades da convocação que as bancas de uma gravação declaram, lidas do cadastro vivo numa só consulta e copiadas por
+/// código e identificador de origem. O domínio não consulta o cadastro: recebe a busca já resolvida.
+/// </summary>
+internal sealed class ModalidadesDaConvocacaoLidas(IModalidadeReader modalidades)
+{
+    private IReadOnlyDictionary<string, ModalidadeDaConvocacaoCopiada> _vivas = new Dictionary<string, ModalidadeDaConvocacaoCopiada>();
+
+    /// <summary>Lê, numa só consulta, os códigos distintos das listas declaradas pelas bancas, as ausentes ignoradas; sem código citado, o cadastro não é consultado.</summary>
+    public async Task LerAsync(IEnumerable<IReadOnlyList<string>?> declaracoes, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(declaracoes);
+
+        string[] distintos = [.. declaracoes.SelectMany(static declarada => declarada ?? []).Distinct(StringComparer.Ordinal)];
+        _vivas = distintos.Length == 0
+            ? new Dictionary<string, ModalidadeDaConvocacaoCopiada>()
+            : Copias(await modalidades.ListarVivosPorCodigosAsync(distintos, cancellationToken).ConfigureAwait(false));
+    }
+
+    internal static Dictionary<string, ModalidadeDaConvocacaoCopiada> Copias(IEnumerable<ModalidadeView> vivas) =>
+        vivas.ToDictionary(static modalidade => modalidade.Codigo, static modalidade => ModalidadeDaConvocacaoCopiada.Criar(modalidade.Codigo, modalidade.Id), StringComparer.Ordinal);
+
+    /// <summary>
+    /// As modalidades declaradas pela banca, ou as recusas de código desconhecido e de código repetido; ausente quando a banca não
+    /// declara o filtro.
+    /// </summary>
+    public Result<IReadOnlyList<ModalidadeDaConvocacaoCopiada>>? Resolver(IReadOnlyList<string>? declaradas, string campoDaBanca, string citacao) =>
+        declaradas is null
+            ? null
+            : ModalidadesDaBanca.Resolver(declaradas, codigo => _vivas.GetValueOrDefault(codigo), campoDaBanca, citacao);
+}

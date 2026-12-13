@@ -288,7 +288,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         Result<PlanoDosItensDoCongelamento> plano = PlanoDosItensDoCongelamento.Planejar(Declaracao(), copias);
         if (plano.IsFailure) return Result.ValidationFailure(plano.Errors);
         plano.Value!.Aplicar(AplicarMudanca);
-        RegrasDoCronograma.AplicarUnidadesVivas(CronogramaFases, copias.UnidadesVivas);
+        CopiasVivasDoCronograma.Aplicar(CronogramaFases, Etapas, copias);
         ProtecaoDasExigencias.Planejar(Declaracao(), copias.ProtecaoVigente).Aplicar();
         ProvaPresencial = ProvaPresencial?.ComNomesDoGeo(copias.MunicipiosDoGeo);
         return Result.Success();

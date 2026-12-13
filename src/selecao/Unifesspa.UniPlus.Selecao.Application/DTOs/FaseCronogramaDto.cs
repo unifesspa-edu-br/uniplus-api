@@ -40,7 +40,8 @@ public sealed record BancaRequeridaDto(
     IReadOnlyList<CodigoComRotulo<TipoMotivoDeDecisao>> TiposDeDecisaoJulgados,
     RegraDeDeliberacaoDto? RegraDeDeliberacao,
     IReadOnlyList<CategoriaJulgadaDto> CandidatosAtendidos, CodigoComRotulo<ConsequenciaDoDescumprimento>? ConsequenciaDaAusencia = null,
-    int? LimiteDeCadastrosPorAvaliador = null, CodigoComRotulo<FormaDeAtribuicaoAosAvaliadores>? FormaDeAtribuicaoAosAvaliadores = null);
+    int? LimiteDeCadastrosPorAvaliador = null, CodigoComRotulo<FormaDeAtribuicaoAosAvaliadores>? FormaDeAtribuicaoAosAvaliadores = null,
+    IReadOnlyList<string>? ModalidadesDaConvocacao = null);
 
 /// <summary>Projeção de leitura de <c>ParametrosRegraPrazoRecurso</c>.</summary>
 /// <param name="PrazoValor">Valor do prazo de interposição do recurso na 1ª instância.</param>

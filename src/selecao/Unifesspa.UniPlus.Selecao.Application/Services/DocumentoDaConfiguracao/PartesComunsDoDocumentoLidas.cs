@@ -23,7 +23,8 @@ internal static class PartesComunsDoDocumentoLidas
         Deliberacao(Objeto(banca, "regraDeDeliberacao")),
         Texto(banca, "consequenciaDaAusencia"),
         Valor<decimal>(banca, "limiteDeCadastrosPorAvaliador"),
-        Texto(banca, "formaDeAtribuicaoAosAvaliadores"));
+        Texto(banca, "formaDeAtribuicaoAosAvaliadores"),
+        banca["modalidadesDaConvocacao"] is JsonArray ? Textos(banca, "modalidadesDaConvocacao") : null);
 
     internal static DeclaracaoDaDeliberacao? Deliberacao(JsonObject? bloco) => bloco is null
         ? null

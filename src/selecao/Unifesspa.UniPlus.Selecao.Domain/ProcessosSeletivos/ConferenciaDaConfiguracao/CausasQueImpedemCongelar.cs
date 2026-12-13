@@ -42,7 +42,7 @@ internal static class CausasQueImpedemCongelar
         new(NomeDoAssunto.Conjunto, static c => Conjunto(c.Configuracao, c.Cronograma, c.Etapas, c.Cadastros.Precedencias)),
         new(NomeDoAssunto.Completude, static c => Completude(c.Configuracao, c.Cronograma, c.Etapas, c.Cadastros.ContagemDePrazos, c.Cadastros.TiposDeAtoUnicos.Nomes)),
         new(NomeDoAssunto.Recursos, static c => Recursos(c.Configuracao, c.Cronograma)),
-        new(NomeDoAssunto.Bancas, static c => Bancas(c.Configuracao.Identidade.OrigemCandidatos, c.Cronograma, c.Etapas, c.Cadastros.Corretores)),
+        new(NomeDoAssunto.Bancas, static c => Bancas(c.Configuracao.Identidade.OrigemCandidatos, c.Cronograma, c.Etapas, c.Cadastros.Corretores, c.Configuracao.Vagas.ModalidadesOferecidas)),
         new(NomeDoAssunto.CorrecaoIndependente, static c => CorrecaoIndependente(c.Configuracao, c.Cadastros.Corretores)),
         new(NomeDoAssunto.TiposDeAto, static c => TiposDeAto(c.Cronograma, c.Etapas, c.Cadastros.TiposDeAtoUnicos)),
         new(NomeDoAssunto.Cascata, static c => CausasDaRecusa.NoCampo(CoberturaDaCascata.CausasDaCascata(c.Configuracao), "ordemDeRemanejamento")),
@@ -131,7 +131,7 @@ internal static class CausasQueImpedemCongelar
 
     // Os candidatos atendidos são recusa da declaração da banca e já saem junto das declarações.
     private static IEnumerable<FieldError> Bancas(
-        OrigemCandidatos? origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, CorretoresDasEtapas corretores) =>
+        OrigemCandidatos? origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, CorretoresDasEtapas corretores, IReadOnlyList<string> modalidadesOferecidas) =>
     [
         .. QuemJulgaORecurso.SemBanca(cronograma, etapas),
         .. QuemJulgaORecurso.InstanciaSuperiorNaoAdmitida(cronograma, etapas),
@@ -140,6 +140,7 @@ internal static class CausasQueImpedemCongelar
         .. ExigenciaDasBancasDaHomologacao.Causas(origem, cronograma, etapas),
         .. ConferenciaDasBancas.ConferirRegrasDeDeliberacao(cronograma, etapas),
         .. ConferenciaDasBancas.ConferirMinimoDeIntegrantes(cronograma, etapas, corretores),
+        .. ConferenciaDasCompetenciasDasBancas.Conferir(cronograma, etapas, modalidadesOferecidas),
     ];
 
     private static IEnumerable<FieldError> CorrecaoIndependente(ConfiguracaoDeclarada configuracao, CorretoresDasEtapas corretores) =>

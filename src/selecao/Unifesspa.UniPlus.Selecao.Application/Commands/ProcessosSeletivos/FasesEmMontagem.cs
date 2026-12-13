@@ -57,8 +57,7 @@ internal sealed class FasesEmMontagem
     public async Task<Result<List<FaseCronograma>>> MontarAsync(
         IReadOnlyList<FaseCronogramaInput> fases, CancellationToken cancellationToken)
     {
-        ReservarChaves(fases);
-        _bancas = new MontagemDasBancasDaFase(_cadastros, ChavesDasBancasNaEdicao.DasFases(_processo, fases));
+        await PrepararAsync(fases, cancellationToken).ConfigureAwait(false);
         for (int indice = 0; indice < fases.Count; indice++)
         {
             Result interrupcao = await MontarFaseAsync(fases[indice], indice, cancellationToken).ConfigureAwait(false);
@@ -70,6 +69,16 @@ internal sealed class FasesEmMontagem
 
         ResolverReferencias(fases);
         return ResultadoDaMontagem();
+    }
+
+    // As modalidades da convocação de todas as bancas das fases são lidas numa só consulta, antes de montar a primeira banca.
+    private async Task PrepararAsync(IReadOnlyList<FaseCronogramaInput> fases, CancellationToken cancellationToken)
+    {
+        ReservarChaves(fases);
+        await _cadastros.ModalidadesDaConvocacao
+            .LerAsync(fases.SelectMany(static fase => fase.BancasRequeridas).Select(static banca => banca.ModalidadesDaConvocacao), cancellationToken)
+            .ConfigureAwait(false);
+        _bancas = new MontagemDasBancasDaFase(_cadastros, ChavesDasBancasNaEdicao.DasFases(_processo, fases));
     }
 
     private Result<List<FaseCronograma>> ResultadoDaMontagem() => _recusas.Count > 0

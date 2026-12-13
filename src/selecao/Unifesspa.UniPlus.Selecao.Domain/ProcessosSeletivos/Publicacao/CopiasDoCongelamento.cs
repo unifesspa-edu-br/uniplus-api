@@ -20,4 +20,8 @@ public sealed record CopiasDoCongelamento(
     ProtecaoVigenteDasExigencias ProtecaoVigente,
     MunicipiosConferidosNoGeo MunicipiosDoGeo,
     IReadOnlyDictionary<Guid, PadraoDeArquivoDoTipo> PadroesDeArquivo,
-    ConjuntoBasicoRecopiado? ConjuntoBasico = null);
+    ConjuntoBasicoRecopiado? ConjuntoBasico = null)
+{
+    /// <summary>A cópia viva de cada modalidade da convocação que as bancas atendem, pelo código; vazia quando nenhuma banca declara modalidades.</summary>
+    public IReadOnlyDictionary<string, ModalidadeDaConvocacaoCopiada> ModalidadesVivas { get; init; } = new Dictionary<string, ModalidadeDaConvocacaoCopiada>();
+}

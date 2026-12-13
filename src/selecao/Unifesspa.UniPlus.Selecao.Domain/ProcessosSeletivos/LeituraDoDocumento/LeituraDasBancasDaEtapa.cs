@@ -38,18 +38,23 @@ internal static class LeituraDasBancasDaEtapa
         Result<ConsequenciaDoDescumprimento?> consequencia = ConsequenciaDaAusenciaNaBanca.Ler(banca.ConsequenciaDaAusencia, $"{campo}.consequenciaDaAusencia");
         string citacao = CitacaoDaBancaNaLista.De(tipos, indice, tipo);
         Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores, citacao);
+        ValorLido<IReadOnlyList<ModalidadeDaConvocacaoCopiada>?> modalidades = LeituraDasModalidadesDaBanca.Ler(banca, cadastros, EtapaDeclarada.ListaDasBancas, citacao);
         RecusaDaParte[] recusas = [.. DoTipo(banca, tipo, campo), .. DaDeliberacao(banca, violacoes, campo), .. consequencia.Errors.Select(erro => Recusa(banca, erro.Field!, erro.Error)),
-            .. distribuicao.Errors.Select(erro => Recusa(banca, $"{campo}.{erro.Field}", erro.Error))];
+            .. distribuicao.Errors.Select(erro => Recusa(banca, $"{campo}.{erro.Field}", erro.Error)), .. modalidades.Recusas];
 
         return recusas.Length > 0 || tipo is null
             ? new(null, recusas)
-            : new(Montada(banca, tipo, regra, consequencia.Value, citacao), []);
+            : new(Montada(banca, tipo, regra, consequencia.Value, citacao, modalidades.Valor), []);
     }
 
-    private static BancaDaEtapa Montada(BancaNoDocumento banca, TipoDeBancaCopiado tipo, RegraDeDeliberacao? regra, ConsequenciaDoDescumprimento? consequencia, string citacao)
+    private static BancaDaEtapa Montada(BancaNoDocumento banca, TipoDeBancaCopiado tipo, RegraDeDeliberacao? regra, ConsequenciaDoDescumprimento? consequencia, string citacao, IReadOnlyList<ModalidadeDaConvocacaoCopiada>? modalidades)
     {
         BancaDaEtapa montada = BancaDaEtapa.Criar(ChaveLocal.Criar(banca.Chave).Value, tipo, regra, null, consequencia);
         montada.DeclararDistribuicaoDosCadastros(banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores, citacao);
+        if (modalidades is not null)
+        {
+            montada.DeclararModalidades(modalidades);
+        }
 
         return montada;
     }
