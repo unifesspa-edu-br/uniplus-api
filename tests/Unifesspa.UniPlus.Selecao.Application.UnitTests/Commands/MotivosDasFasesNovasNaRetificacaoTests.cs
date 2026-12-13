@@ -1,0 +1,93 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
+
+using System.Text.Json.Nodes;
+using AwesomeAssertions;
+using NSubstitute;
+using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.PublicacaoDeTeste;
+
+public sealed class MotivosDasFasesNovasNaRetificacaoTests
+{
+    private const string Base = """{"cronograma":{"fases":[{"chave":"fase","inicio":"2026-01-01T00:00:00Z","fim":"2026-01-31T00:00:00Z"}]},"etapas":[{"chave":"etapa"}]}""";
+    private const string Fases = """{"cronograma":{"fases":[{"chave":"nova","tipoFaseCodigo":"NOVA","unidadeResponsavelCodigo":"CEPS","inicio":"2027-01-01T00:00:00Z","fim":"2027-01-10T00:00:00Z","tiposDeDecisao":["HOMOLOGACAO_DAS_INSCRICOES"],"publicacoesPrevistas":[{"atoCodigo":"RESULTADO_HOMOLOGACAO","papel":"DEFINITIVO"}],"bancasRequeridas":[{"chave":"banca","tipoBancaCodigo":"BANCA_HOMOLOGACAO_INSCRICOES","regraDeDeliberacao":{"modo":"COLEGIADA_COM_VOTACAO","integrantes":3,"suplentes":1,"quorum":2,"criterio":"MAIORIA_ABSOLUTA","desempate":"VOTO_DA_PRESIDENCIA","encerramento":"PRESIDENCIA_NO_QUORUM"}}],"regraDeHomologacao":{"resultadoAtoCodigo":"RESULTADO_HOMOLOGACAO","alternativas":[{"condicoes":[{"tipo":"RESULTADO_NO_RETORNO_DO_INEP","edicaoDoExame":2025,"motivoDesfavoravelCodigo":"SEM_NOTA"}]}]}},{"chave":"fase","inicio":"2026-01-01T00:00:00Z","fim":"2026-01-31T00:00:00Z"}]},"etapas":[{"chave":"etapa"}]}""";
+    private const string Motivo = """{"faseChave":"nova","tipoDeDecisaoCodigo":"HOMOLOGACAO_DAS_INSCRICOES","codigo":"SEM_NOTA"}""";
+
+    [Fact]
+    public async Task Retificar_FaseNovaSemMotivo_RecusaCoberturaSemGravar()
+    {
+        CenarioDeRetificacaoPublicada cenario = Cenario();
+        (Result resposta, IEnumerable<object> eventos) = await Retificar(cenario, "");
+        resposta.Errors.Should().Contain(e => e.Error.Code == MotivoDeDecisaoErrorCodes.CoberturaInsuficiente);
+        eventos.Should().BeEmpty();
+        await NadaGravado(cenario);
+    }
+
+    [Fact]
+    public async Task Retificar_FaseNovaComMotivo_GravaNaVersaoNova()
+    {
+        CenarioDeRetificacaoPublicada cenario = Cenario();
+        (Result resposta, _) = await Retificar(cenario, Motivo);
+        resposta.IsSuccess.Should().BeTrue(string.Join(", ", resposta.Errors.Select(e => $"{e.Field}: {e.Error.Code}: {e.Error.Message}")));
+        Guid faseId = cenario.Processo.CronogramaFases.Single(f => f.Chave.Valor == "nova").TipoFaseOrigemId;
+        await cenario.Servicos.MotivosEscolhidos.Received(1).AdicionarAsync(
+            Arg.Is<MotivoDeDecisaoDoProcesso>(m => m.ProcessoSeletivoId == cenario.Processo.Id && m.Lugar.Equals(LugarDaDecisao.DaFase(faseId)) && m.Vigencia.VersaoDoEditalDeEntrada == 2), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("desativado", 0, MotivoDeDecisaoErrorCodes.MotivoDesativado)]
+    [InlineData("repetido", 1, MotivoDeDecisaoErrorCodes.JaEscolhido)]
+    [InlineData("desconhecido", 0, RetificacaoErrorCodes.AlteracaoAindaNaoAceita)]
+    public async Task Retificar_MotivoInvalido_RecusaNaPosicaoEnviada(string caso, int posicao, string codigo)
+    {
+        CenarioDeRetificacaoPublicada cenario = Cenario(caso == "desativado");
+        string motivos = caso == "repetido" ? Motivo + "," + Motivo : caso == "desconhecido" ? Motivo.Replace("nova", "ausente") : Motivo;
+        (Result resposta, IEnumerable<object> eventos) = await Retificar(cenario, motivos);
+        resposta.Errors.Should().Contain(e => e.Field == $"/motivosDeDecisao/{posicao}" && e.Error.Code == codigo);
+        eventos.Should().BeEmpty();
+        await NadaGravado(cenario);
+    }
+
+    private static CenarioDeRetificacaoPublicada Cenario(bool desativado = false)
+    {
+        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
+        cenario.ComCronogramaPublicadoIgualAoDoProcesso();
+        cenario.Servicos.TiposDeAto.ComQualquerTipoDeclarado();
+        cenario.ComUnidadesVivas(cenario.Processo.CronogramaFases.Single().UnidadeResponsavel!,
+            new UnidadeResponsavelSnapshot(CenarioDoRascunho.Ceps.Id, "CEPS", "CEPS", "Centro de Processos Seletivos"));
+        cenario.Servicos.CadastrosDaRetificacao.TiposFase.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs(
+            [new TipoFaseView(Guid.CreateVersion7(), "NOVA", "Nova", null, false, false, null, false, false, false, "NO_EDITAL")]);
+        ConfigurarBancaEMotivo(cenario, desativado);
+        return cenario;
+    }
+
+    private static void ConfigurarBancaEMotivo(CenarioDeRetificacaoPublicada cenario, bool desativado)
+    {
+        cenario.Servicos.CadastrosDaRetificacao.TiposDeBanca.ListarVivosPorCodigosAsync(default!, default).ReturnsForAnyArgs(
+            [new TipoBancaView(Guid.CreateVersion7(), TipoDeBanca.HomologacaoDasInscricoes, "Banca", null, null, PapelDaBanca.AvaliaOMerito, false, false, [TipoMotivoDeDecisao.HomologacaoDasInscricoes])]);
+        MotivoDeDecisao motivo = MotivoDeDecisao.Criar(new CamposDoMotivo("HOMOLOGACAO_DAS_INSCRICOES", "SEM_NOTA", "Sem resultado", null, SentidoDoMotivo.Desfavoravel)).Value!;
+        if (desativado) motivo.Desativar();
+        cenario.Servicos.CadastrosDaRetificacao.Motivos.ListarPorCodigosAsync(default!, default).ReturnsForAnyArgs([motivo]);
+    }
+
+    private static async Task NadaGravado(CenarioDeRetificacaoPublicada cenario)
+    {
+        await cenario.Servicos.NadaFoiGravadoAsync();
+        await cenario.Servicos.MotivosEscolhidos.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+    }
+
+    private static Task<(Result Resposta, IEnumerable<object> Eventos)> Retificar(CenarioDeRetificacaoPublicada cenario, string motivos) =>
+        cenario.Servicos.RetificarAsync(new RetificarProcessoSeletivoCommand(cenario.Processo.Id, PrecondicaoIfMatch.Curinga,
+            Fases[..^1] + ",\"motivosDeDecisao\":[" + motivos + "]}", "Inclusão de fase",
+            new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), null), NovoAto()),
+            EsquemaDoDocumentoDeTeste.ComFasesEEtapasPorChave(), JsonNode.Parse(Base)!.AsObject());
+}
