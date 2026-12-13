@@ -36,10 +36,11 @@ internal static class PisoDoCicloNovo
 
     private static HashSet<Guid> FasesAtingidas(IReadOnlyCollection<FaseCronograma> fasesDaBase, IReadOnlyCollection<FaseCronograma> fasesNovas)
     {
-        Dictionary<Guid, FaseCronograma> novasPorOrigem = fasesNovas.ToDictionary(static fase => fase.TipoFaseOrigemId);
+        FaseCronograma[] fasesMantidas = [.. fasesNovas.Where(fase => fasesDaBase.Any(basePublicada => basePublicada.Chave.Valor == fase.Chave.Valor))];
+        Dictionary<Guid, FaseCronograma> novasPorOrigem = fasesMantidas.ToDictionary(static fase => fase.TipoFaseOrigemId);
         HashSet<Guid> mantidas = [.. fasesDaBase.Select(static fase => fase.TipoFaseOrigemId).Where(novasPorOrigem.ContainsKey)];
-        Dictionary<Guid, HashSet<Guid>> antesNaBase = MantidasAntesDeCada(fasesDaBase, mantidas);
-        Dictionary<Guid, HashSet<Guid>> antesNasNovas = MantidasAntesDeCada(fasesNovas, mantidas);
+        Dictionary<Guid, HashSet<Guid>> antesNaBase = MantidasAntesDeCada(fasesDaBase, fasesDaBase, mantidas);
+        Dictionary<Guid, HashSet<Guid>> antesNasNovas = MantidasAntesDeCada(fasesNovas, fasesDaBase, mantidas);
         HashSet<Guid> alteradas = FasesAlteradas(fasesDaBase, novasPorOrigem, antesNaBase, antesNasNovas);
 
         return
@@ -67,10 +68,12 @@ internal static class PisoDoCicloNovo
 
     // O momento da fase mantida é o conjunto das fases mantidas que vêm antes dela na ordem da versão: o número do momento muda
     // em todas só por entrar uma fase no começo, e o conjunto muda só nas que ganham ou perdem uma anterior.
-    private static Dictionary<Guid, HashSet<Guid>> MantidasAntesDeCada(IReadOnlyCollection<FaseCronograma> fasesDaVersao, HashSet<Guid> mantidas)
+    private static Dictionary<Guid, HashSet<Guid>> MantidasAntesDeCada(
+        IReadOnlyCollection<FaseCronograma> fasesDaVersao, IReadOnlyCollection<FaseCronograma> fasesDaBase, HashSet<Guid> mantidas)
     {
         OrdemDoCronograma ordem = OrdemDoCronograma.Do(fasesDaVersao);
-        FaseCronograma[] daVersao = [.. fasesDaVersao.Where(fase => mantidas.Contains(fase.TipoFaseOrigemId))];
+        FaseCronograma[] daVersao = [.. fasesDaVersao.Where(fase => mantidas.Contains(fase.TipoFaseOrigemId)
+            && fasesDaBase.Any(basePublicada => basePublicada.Chave.Valor == fase.Chave.Valor))];
 
         return daVersao.ToDictionary(
             static fase => fase.TipoFaseOrigemId,
