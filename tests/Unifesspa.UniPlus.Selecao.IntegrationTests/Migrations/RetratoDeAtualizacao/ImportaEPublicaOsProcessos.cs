@@ -19,10 +19,9 @@ internal static class ImportaEPublicaOsProcessos
 
     internal static async Task<(Guid Psr, Guid Medicina)> ExecutarAsync(IServiceProvider servicos, ClienteDoRascunhoDeTeste cliente, TimeProvider relogio)
     {
-        string pasta = Environment.GetEnvironmentVariable("UNIPLUS_JSON_DOS_PROCESSOS")
-            ?? throw new InvalidOperationException("Informe UNIPLUS_JSON_DOS_PROCESSOS.");
-        return (await ImportarAsync(servicos, cliente, relogio, Path.Combine(pasta, "psr-2027.configuracao.json")),
-            await ImportarAsync(servicos, cliente, relogio, Path.Combine(pasta, "medicina-2027.configuracao.json")));
+        string pasta = DocumentosDosProcessos.Pasta;
+        return (await ImportarAsync(servicos, cliente, relogio, CaminhoDoArquivoDoRetrato.Em(pasta, DocumentosDosProcessos.Psr)),
+            await ImportarAsync(servicos, cliente, relogio, CaminhoDoArquivoDoRetrato.Em(pasta, DocumentosDosProcessos.Medicina)));
     }
 
     internal static string ContaDaPublicacao => Conta;
@@ -60,7 +59,14 @@ internal static class ImportaEPublicaOsProcessos
     {
         numero = "001/2027",
         documentoEditalId = edital,
-        ato = new { orgao = "CEPS", serie = "EDITAL", ano = 2026, dataDoAto = "2026-12-16",
-            assinante = PersonasDeTeste.NomeKevinCarvalho, tipoAtoCodigo = "EDITAL_ABERTURA" },
+        ato = new
+        {
+            orgao = "CEPS",
+            serie = "EDITAL",
+            ano = 2026,
+            dataDoAto = "2026-12-16",
+            assinante = PersonasDeTeste.NomeKevinCarvalho,
+            tipoAtoCodigo = "EDITAL_ABERTURA"
+        },
     });
 }

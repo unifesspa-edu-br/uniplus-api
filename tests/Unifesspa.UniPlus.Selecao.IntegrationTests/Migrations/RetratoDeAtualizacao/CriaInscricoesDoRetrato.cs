@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -38,36 +39,54 @@ internal static class CriaInscricoesDoRetrato
         await ConferirAsync(atual, HttpStatusCode.OK);
         using HttpRequestMessage envio = Pedido(HttpMethod.Post, rota + "/envio", "recibo-da-inscricao");
         envio.Headers.TryAddWithoutValidation("If-Match", atual.Headers.ETag?.ToString() ?? throw new InvalidOperationException("Inscrição sem ETag."));
-        envio.Content = JsonContent.Create(await ConteudoAsync(servicos, identificadorDoProcesso));
+        FormularioApresentadoDoProcessoDto[] formularios = await LerFormulariosAsync(cliente, rota);
+        envio.Content = JsonContent.Create(await ConteudoAsync(servicos, identificadorDoProcesso, formularios));
         using HttpResponseMessage enviada = await cliente.SendAsync(envio);
         await ConferirAsync(enviada, HttpStatusCode.OK);
     }
 
-    private static async Task<InscricaoRequest> ConteudoAsync(IServiceProvider servicos, Guid identificadorDoProcesso)
+    internal static async Task<FormularioApresentadoDoProcessoDto[]> LerFormulariosAsync(HttpClient cliente, string rota)
+    {
+        using HttpRequestMessage pedido = Pedido(HttpMethod.Get, rota + "/formularios", "formularios-inscricao");
+        using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
+        await ConferirAsync(resposta, HttpStatusCode.OK);
+        return await resposta.Content.ReadFromJsonAsync<FormularioApresentadoDoProcessoDto[]>()
+            ?? throw new InvalidOperationException("Formulários da inscrição ausentes.");
+    }
+
+    internal static async Task<InscricaoRequest> ConteudoAsync(IServiceProvider servicos, Guid identificadorDoProcesso, FormularioApresentadoDoProcessoDto[] formularios)
     {
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        ProcessoSeletivo processo = await ProcessoSeletivoRepositoryDeTeste.Criar(banco).ObterPorIdAsync(identificadorDoProcesso)
+        ProcessoSeletivo processo = await ProcessoSeletivoRepositoryDeTeste.Criar(banco).ObterComConfiguracaoAsync(identificadorDoProcesso)
             ?? throw new InvalidOperationException("Processo publicado não encontrado.");
         ProcessoSeletivo modelo = ProcessosDeInscricaoDeTeste.NovoProcessoDeInscricao("Modelo do retrato");
         InscricaoRequest baseDoPedido = CenarioDeInscricaoPublicada.PedidoDeEnvio(modelo, RespostasDoProcesso());
-        Dictionary<string, JsonElement> respostas = baseDoPedido.Respostas!.Where(par => processo.Campos.Any(campo => campo.DadoCodigo == par.Key))
+        HashSet<string> campos = [.. formularios.SelectMany(f => f.Formulario.Coleta.Itens).Select(c => c.DadoCodigo)];
+        Dictionary<string, JsonElement> respostas = baseDoPedido.Respostas!.Where(par => campos.Contains(par.Key))
             .ToDictionary(par => par.Key, par => par.Value, StringComparer.Ordinal);
-        AceiteDeTermoInput[] aceites = Aceites(processo, respostas);
-        return new InscricaoRequest(processo.DistribuicaoVagas.First().OfertaCursoOrigemId, respostas, null, aceites);
+        AceiteDeTermoInput[] aceites = [.. formularios.SelectMany(f => Aceites(f, respostas))];
+        return PedidoDoProcesso(processo, respostas, aceites);
     }
 
-    private static AceiteDeTermoInput[] Aceites(ProcessoSeletivo processo, Dictionary<string, JsonElement> respostas)
+    private static InscricaoRequest PedidoDoProcesso(ProcessoSeletivo processo, Dictionary<string, JsonElement> respostas, AceiteDeTermoInput[] aceites)
     {
-        FormularioProcesso formulario = processo.Formularios.Single(formulario => formulario.Codigo.Valor == "INSCRICAO");
-        TermoExigidoFormulario[] termos = [.. processo.TermosExigidos.Where(termo => termo.FormularioId == formulario.Id)];
-        DefinicaoFormulario definicao = new([], [.. termos.Select(termo => new DefinicaoTermo(termo.Codigo, termo.Exibicao, termo.Obrigatoriedade))], []);
+        Guid oferta = processo.DistribuicaoVagas.First().OfertaCursoOrigemId;
+        Guid? listaDeEspera = processo.OpcoesDeCurso.IndicaCursoDaListaDeEspera ? oferta : null;
+        return new InscricaoRequest(oferta, respostas, null, aceites, OfertaCursoListaDeEsperaId: listaDeEspera);
+    }
+
+    private static AceiteDeTermoInput[] Aceites(FormularioApresentadoDoProcessoDto formulario, Dictionary<string, JsonElement> respostas)
+    {
+        Result<DefinicaoFormulario> conversao = formulario.Formulario.Regras.ParaDefinicao();
+        if (conversao.IsFailure) throw new InvalidOperationException("Regras do formulário publicado inválidas.");
+        DefinicaoFormulario definicao = new([], conversao.Value!.Termos, []);
         Dictionary<string, DadoResolvido> dados = respostas.ToDictionary(par => par.Key, par => DadoResolvido.Resolvido(par.Value), StringComparer.Ordinal);
         dados["MODALIDADE"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(new[] { "AC" }));
         AvaliacaoFormulario avaliacao = AvaliadorFormulario.Avaliar(definicao, EntradaAvaliacaoFormulario.SoComRespostas(respostas) with { DadosConhecidos = dados });
         if (avaliacao.Termos.Any(termo => termo.Visivel == Ternario.Indeterminado)) throw new InvalidOperationException("Exibição de termo indeterminada.");
-        return [.. termos.Where(termo => avaliacao.Termos.Any(termoAvaliado => termoAvaliado.Codigo == termo.Codigo && termoAvaliado.Visivel == Ternario.Verdadeiro))
-            .Select(termo => new AceiteDeTermoInput(formulario.Codigo.Valor, termo.Codigo, termo.VersaoId, termo.HashVersao))];
+        return [.. formulario.Formulario.Termos.Where(termo => avaliacao.Termos.Any(avaliado => avaliado.Codigo == termo.CodigoNasRegras && avaliado.Visivel == Ternario.Verdadeiro))
+            .Select(termo => new AceiteDeTermoInput(formulario.Codigo, termo.Codigo, termo.VersaoId, termo.Conteudo.HashVersao))];
     }
 
     private static Dictionary<string, JsonElement> RespostasDoProcesso()
