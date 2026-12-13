@@ -234,6 +234,19 @@
           "type": "string",
           "readOnly": true
         },
+        "formaDeAberturaDoRecurso": {
+          "title": "Forma de abertura do recurso",
+          "description": "Como o recurso é aberto em relação aos resultados preliminares: a partir do resultado preliminar consolidado (RESULTADO_PRELIMINAR_CONSOLIDADO). Opcional: ausente, o recurso conserva a forma anterior. Na importação, omitir retira a declaração.",
+          "enum": [
+            "RESULTADO_PRELIMINAR_CONSOLIDADO"
+          ]
+        },
+        "formaDeAberturaDoRecursoRotulo": {
+          "title": "Rótulo da forma de abertura do recurso",
+          "description": "Rótulo da forma de abertura do recurso. Campo só de leitura: ignorado na importação; a referência é o código.",
+          "type": "string",
+          "readOnly": true
+        },
         "procedimentosDeRecurso": {
           "title": "Procedimentos de recurso",
           "description": "O procedimento que revisa o recurso de cada matéria que a fase ou a etapa decide. Cada matéria tem um único procedimento, e um tipo de decisão não mistura procedimento para o tipo inteiro com procedimento por alvo.",

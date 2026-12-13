@@ -30,6 +30,7 @@ internal static class ParametrosDoRecursoOwnedConfiguration
     private const string ColunaDeQuemPodeRecorrer = "quem_pode_recorrer";
     private const string ColunaDaGuardaDaVaga = "guarda_da_vaga";
     private const string ColunaDoFormulario = "formulario_codigo";
+    private const string ColunaDaFormaDeAbertura = "forma_de_abertura_do_recurso";
     private const string PrefixoDoPrazo = "prazo";
     private const string PrefixoDoPrazoDaSegundaInstancia = "prazo_segunda_instancia";
     private const string SufixoDaColunaDaUnidade = "_unidade";
@@ -70,6 +71,10 @@ internal static class ParametrosDoRecursoOwnedConfiguration
             .HasConversion<CodigoDoFormularioValueConverter>().HasMaxLength(CodigoDoFormulario.TamanhoMaximo)
             .HasComment("Código do formulário do processo que o candidato preenche para recorrer; a existência é conferida na publicação e na retificação.");
 
+        parametros.Property(x => x.FormaDeAbertura).HasColumnName(ColunaDaFormaDeAbertura)
+            .HasMaxLength(TamanhoDoCodigoDeContrato.Maximo)
+            .HasComment("Como o recurso é aberto em relação aos resultados preliminares; ausente conserva a forma anterior.");
+
         return parametros;
     }
 
@@ -87,6 +92,9 @@ internal static class ParametrosDoRecursoOwnedConfiguration
         tabela.HasCheckConstraint($"ck_{nomeDaTabela}_{ColunaDoEfeitoSuspensivo}", CodigosDoTipo<EfeitoSuspensivo>(ColunaDoEfeitoSuspensivo));
         tabela.HasCheckConstraint($"ck_{nomeDaTabela}_{ColunaDeQuemPodeRecorrer}", CodigosDoTipo<QuemPodeRecorrer>(ColunaDeQuemPodeRecorrer));
         tabela.HasCheckConstraint($"ck_{nomeDaTabela}_{ColunaDaGuardaDaVaga}", CodigosDoTipo<GuardaDaVaga>(ColunaDaGuardaDaVaga));
+        tabela.HasCheckConstraint(
+            $"ck_{nomeDaTabela}_{ColunaDaFormaDeAbertura}",
+            $"{ColunaDaFormaDeAbertura} IS NULL OR {CodigosDoTipo<FormaDeAberturaDoRecurso>(ColunaDaFormaDeAbertura)}");
     }
 
     private static void RestringirUnidadesDosPrazos<TDono>(TableBuilder<TDono> tabela, string nomeDaTabela)

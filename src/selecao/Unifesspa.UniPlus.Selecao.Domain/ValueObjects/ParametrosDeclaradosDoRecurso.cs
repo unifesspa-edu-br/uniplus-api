@@ -26,6 +26,9 @@ public sealed record ParametrosDeclaradosDoRecurso(
     string? GuardaDaVaga,
     string? FormularioCodigo = null)
 {
+    /// <summary>Código da forma de abertura do recurso, como foi escrito; ausente conserva a forma anterior e o desconhecido é recusado.</summary>
+    public string? FormaDeAberturaDoRecurso { get; init; }
+
     private const string PrazoValor = "prazoValor";
     private const string PrazoUnidade = "prazoUnidade";
     private const string SegundaInstanciaValor = "prazoSegundaInstanciaValor";
@@ -41,7 +44,7 @@ public sealed record ParametrosDeclaradosDoRecurso(
 
     /// <summary>
     /// As recusas, acumuladas na ordem: prazo de interposição, instância superior ausente, efeito suspensivo, quem pode recorrer, guarda não declarável, prazo da 2ª instância
-    /// "não guarda" com instância superior e formato do formulário. Sem recusa, os parâmetros conferidos; com recusa, nenhum.
+    /// "não guarda" com instância superior formato do formulário e forma de abertura desconhecida. Sem recusa, os parâmetros conferidos; com recusa, nenhum.
     /// </summary>
     public (ParametrosRegraPrazoRecurso? Conferidos, IReadOnlyList<RecusaDosParametrosDoRecurso> Recusas) Conferir()
     {
@@ -60,6 +63,7 @@ public sealed record ParametrosDeclaradosDoRecurso(
         yield return RecusaDoPrazoDaSegundaInstancia();
         yield return RecusaDeNaoGuardarComInstanciaSuperior();
         yield return RecusaDoFormularioMalFormado();
+        yield return FormaDeAberturaDoRecursoDeclarada.Recusa(FormaDeAberturaDoRecurso);
     }
 
     private RecusaDosParametrosDoRecurso? RecusaDaInstanciaSuperiorAusente() =>
@@ -152,5 +156,8 @@ public sealed record ParametrosDeclaradosDoRecurso(
             && GuardaConferida() is { } guarda
             ? new ParametrosRegraPrazoRecurso(
                 interposicao, admiteInstanciaSuperior, admiteInstanciaSuperior ? PrazoDaSegundaInstancia.ComoPrazo() : null, efeito, quemPodeRecorrer, guarda, FormularioConferido())
+            {
+                FormaDeAbertura = FormaDeAberturaDoRecursoDeclarada.Conferida(FormaDeAberturaDoRecurso),
+            }
             : null;
 }

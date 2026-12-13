@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.API.Errors;
 using Microsoft.AspNetCore.Http;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 /// <summary>
 /// Recusas da declaração de procedimentos de recurso, na janela de etapa e na janela de fase. Os códigos são
@@ -12,6 +13,7 @@ internal static class ErrosDosProcedimentosDeRecurso
 {
     internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
     [
+        new(AberturaDoRecursoErrorCodes.FormaDeAberturaDesconhecida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.recurso.forma_de_abertura_desconhecida", "A forma de abertura do recurso não é aceita")),
         new("RecursoDaEtapa.ProcedimentoDeRecursoDesconhecido", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.recurso_da_etapa.procedimento_de_recurso_desconhecido", "A regra declarada não é um procedimento de recurso do catálogo")),
         new("RecursoDaEtapa.ProcedimentoDeRecursoDuplicado", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.recurso_da_etapa.procedimento_de_recurso_duplicado", "A mesma matéria tem mais de um procedimento de recurso declarado")),
         new("RecursoDaEtapa.ProcedimentoDeRecursoConflitante", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.recurso_da_etapa.procedimento_de_recurso_conflitante", "O tipo de decisão tem procedimento sem alvo e procedimento com alvo ao mesmo tempo")),

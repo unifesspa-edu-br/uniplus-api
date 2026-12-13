@@ -35,6 +35,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 /// <param name="QuemPodeRecorrer">Código de quem pode recorrer; obrigatório e sem valor padrão.</param>
 /// <param name="GuardaDaVaga">Código da guarda da vaga; ausente vale guardar até o resultado definitivo.</param>
 /// <param name="FormularioCodigo">Código do formulário preenchido para recorrer.</param>
+/// <param name="FormaDeAberturaDoRecurso">Como o recurso é aberto, entre as formas reconhecidas; ausente conserva a forma anterior.</param>
 /// <param name="Procedimentos">Como o recurso de cada matéria que a fase produz é revisado.</param>
 public sealed record RegraRecursoFaseInput(
     [property: ObrigatorioNoContrato]
@@ -65,7 +66,9 @@ public sealed record RegraRecursoFaseInput(
     [property: AceitaCodigosDe<UnidadePrazo>] string? PrazoSegundaInstanciaUnidade = null,
     [property: AceitaCodigosDe<GuardaDaVaga>] string? GuardaDaVaga = null,
     [property: Description("Código do formulário do processo que o candidato preenche para recorrer. Na substituição integral, omitir apaga o formulário já indicado; a publicação recusa recurso sem formulário.")] string? FormularioCodigo = null,
-    IReadOnlyList<ProcedimentoDeRecursoInput>? Procedimentos = null);
+    IReadOnlyList<ProcedimentoDeRecursoInput>? Procedimentos = null,
+    [property: Description("Como o recurso é aberto; hoje só RESULTADO_PRELIMINAR_CONSOLIDADO. Na substituição integral, omitir retira a declaração e o recurso volta à forma anterior; o código desconhecido é recusado (422).")]
+    [property: AceitaCodigosDe<FormaDeAberturaDoRecurso>] string? FormaDeAberturaDoRecurso = null);
 
 /// <summary>
 /// Entrada de um produto publicado pela fase, usada por <see cref="FaseCronogramaInput"/>.

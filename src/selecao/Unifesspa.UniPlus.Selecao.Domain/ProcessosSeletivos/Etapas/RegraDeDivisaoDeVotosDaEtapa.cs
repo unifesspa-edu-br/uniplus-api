@@ -25,9 +25,9 @@ public static class RegraDeDivisaoDeVotosDaEtapa
             ? Result<RegraDeDivisaoDeVotos?>.Success(valor)
             : Result<RegraDeDivisaoDeVotos?>.ValidationFailure([new(Campo, new DomainError(
                 ProcessoSeletivoErrorCodes.RegraDeDivisaoDeVotosInvalida,
-                $"A regra de divisão de votos \"{Resumida(codigo)}\" informada na etapa \"{etapa}\" não é aceita. Selecione uma regra que resolva a divisão a favor da pessoa candidata."))]);
+                $"A regra de divisão de votos \"{Resumida(codigo)}\" informada na etapa \"{etapa}\" não é aceita. Escolha a regra \"Resultado favorável à pessoa candidata\" ou retire a declaração."))]);
     }
 
-    private static string Resumida(string valor) =>
+    internal static string Resumida(string valor) =>
         valor.Length <= LimiteDaCitacao ? valor : string.Concat(valor.AsSpan(0, LimiteDaCitacao - 1), "…");
 }

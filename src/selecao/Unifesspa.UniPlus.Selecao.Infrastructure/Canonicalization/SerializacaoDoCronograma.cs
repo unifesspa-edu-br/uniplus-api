@@ -163,6 +163,7 @@ internal static class SerializacaoDoCronograma
         ContextoDosRotulos.Acrescentar(objeto, "efeitoSuspensivo", parametros.EfeitoSuspensivo);
         ContextoDosRotulos.Acrescentar(objeto, "quemPodeRecorrer", parametros.QuemPodeRecorrer);
         ContextoDosRotulos.Acrescentar(objeto, "guardaDaVaga", parametros.GuardaDaVaga);
+        FormaDeAberturaDoRecursoNoEnvelope.Escrever(objeto, parametros.FormaDeAbertura);
         return objeto;
     }
 

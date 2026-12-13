@@ -40,6 +40,7 @@ public static class RotulosDosCodigosDeContrato
         CodigoDeContratoNoEsquema.De<EfeitoSuspensivo>(Recurso + "efeitoSuspensivo"),
         CodigoDeContratoNoEsquema.De<QuemPodeRecorrer>(Recurso + "quemPodeRecorrer"),
         CodigoDeContratoNoEsquema.De<GuardaDaVaga>(Recurso + "guardaDaVaga"),
+        CodigoDeContratoNoEsquema.De<FormaDeAberturaDoRecurso>(Recurso + "formaDeAberturaDoRecurso"),
         CodigoDeContratoNoEsquema.De<TipoMotivoDeDecisao>(Comuns + "tipoDeDecisao"),
         CodigoDeContratoNoEsquema.De<Operador>(Condicoes + "condicao/properties/operador"),
         CodigoDeContratoNoEsquema.De<TipoObrigatoriedade>(Condicoes + "obrigatoriedade/properties/tipo"),

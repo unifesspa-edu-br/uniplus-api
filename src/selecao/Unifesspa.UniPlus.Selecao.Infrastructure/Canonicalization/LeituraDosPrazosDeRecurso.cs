@@ -138,8 +138,13 @@ internal static class LeituraDosPrazosDeRecurso
     }
 
     private static void ExigirChavesDosParametros(LeitorEnvelope leitor, JsonObject objeto, string path) =>
-        leitor.ExigirChaves(objeto, path, "prazoValor", "prazoUnidade", "admiteInstanciaSuperior",
-            "prazoSegundaInstanciaValor", "prazoSegundaInstanciaUnidade", "efeitoSuspensivo", "quemPodeRecorrer", "guardaDaVaga", "formularioCodigo");
+        leitor.ExigirChaves(objeto, path, [.. ChavesComunsDosParametros, .. FormaDeAberturaDoRecursoNoEnvelope.ChavesDaVersao(leitor.SchemaVersion)]);
+
+    private static readonly string[] ChavesComunsDosParametros =
+    [
+        "prazoValor", "prazoUnidade", "admiteInstanciaSuperior", "prazoSegundaInstanciaValor", "prazoSegundaInstanciaUnidade",
+        "efeitoSuspensivo", "quemPodeRecorrer", "guardaDaVaga", "formularioCodigo",
+    ];
 
     private static ParametrosDeclaradosDoRecurso? LerParametros(LeitorEnvelope leitor, JsonObject objeto, string path)
     {
@@ -150,10 +155,11 @@ internal static class LeituraDosPrazosDeRecurso
         string quemPodeRecorrer = leitor.Texto(objeto, "quemPodeRecorrer", path);
         string guarda = leitor.Texto(objeto, "guardaDaVaga", path);
         string formulario = leitor.TextoNaoVazio(objeto, "formularioCodigo", path, CodigoDoFormulario.TamanhoMaximo);
+        string? forma = FormaDeAberturaDoRecursoNoEnvelope.Ler(leitor, objeto, path);
 
         return leitor.Falhou
             ? null
-            : new ParametrosDeclaradosDoRecurso(interposicao, admiteInstanciaSuperior, segundaInstancia, efeito, quemPodeRecorrer, guarda, formulario);
+            : new ParametrosDeclaradosDoRecurso(interposicao, admiteInstanciaSuperior, segundaInstancia, efeito, quemPodeRecorrer, guarda, formulario) { FormaDeAberturaDoRecurso = forma };
     }
 
     private static PrazoDeclarado LerPrazo(LeitorEnvelope leitor, JsonObject objeto, string path, string prefixo, bool obrigatorio)

@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Http;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using Xunit;
@@ -39,6 +40,12 @@ public sealed class ErrosDaConfiguracaoDoRecursoTests
         MotivoDaRecusaDosParametros.InstanciaSuperiorNaoDeclarada,
     ];
 
+    // A forma de abertura desconhecida sai com código próprio, comum à fase e à etapa (mapeado em ErrosDosProcedimentosDeRecurso).
+    private static readonly MotivoDaRecusaDosParametros[] MotivosComCodigoDaAberturaDoRecurso =
+    [
+        MotivoDaRecusaDosParametros.FormaDeAberturaDesconhecida,
+    ];
+
     public static TheoryData<MotivoDaRecusaDosParametros> Motivos => [.. MotivosComCodigoProprio()];
 
     [Fact(DisplayName = "Todo motivo de recusa dos parâmetros do recurso tem o código estável declarado neste teste")]
@@ -55,8 +62,12 @@ public sealed class ErrosDaConfiguracaoDoRecursoTests
     public void RecusaDaEtapa_MapeadaPara422ComOCodigoEstavel(MotivoDaRecusaDosParametros motivo) =>
         ConferirMapeamento($"RecursoDaEtapa.{motivo}", $"uniplus.selecao.configuracao_do_recurso_da_etapa.{SufixosNoFio[motivo]}");
 
+    [Fact(DisplayName = "A forma de abertura desconhecida é mapeada para 422 com código próprio")]
+    public void FormaDeAberturaDesconhecida_MapeadaPara422ComCodigoProprio() =>
+        ConferirMapeamento(AberturaDoRecursoErrorCodes.FormaDeAberturaDesconhecida, "uniplus.selecao.recurso.forma_de_abertura_desconhecida");
+
     private static IEnumerable<MotivoDaRecusaDosParametros> MotivosComCodigoProprio() =>
-        Enum.GetValues<MotivoDaRecusaDosParametros>().Except(MotivosComCodigoGenerico);
+        Enum.GetValues<MotivoDaRecusaDosParametros>().Except(MotivosComCodigoGenerico).Except(MotivosComCodigoDaAberturaDoRecurso);
 
     private static void ConferirMapeamento(string codigoDoDominio, string codigoNoFio)
     {
