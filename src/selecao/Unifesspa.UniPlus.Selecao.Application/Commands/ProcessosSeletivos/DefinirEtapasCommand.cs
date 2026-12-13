@@ -118,7 +118,8 @@ public sealed record NivelDeAtendimentoInput([property: ObrigatorioNoContrato, D
 /// O id da banca que a leitura devolveu. Com ele, a banca é a mesma e mantém a identidade ao mudar de tipo, de regra ou de
 /// posição; sem ele, ou com id que não é de banca da etapa, a banca é criada de novo.
 /// </param>
-public sealed record BancaDaEtapaInput(Guid TipoBancaId, RegraDeDeliberacaoInput? RegraDeDeliberacao = null, Guid? Id = null, [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDaAusencia = null);
+public sealed record BancaDaEtapaInput(Guid TipoBancaId, RegraDeDeliberacaoInput? RegraDeDeliberacao = null, Guid? Id = null, [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDaAusencia = null,
+    decimal? LimiteDeCadastrosPorAvaliador = null, [property: AceitaCodigosDe<FormaDeAtribuicaoAosAvaliadores>] string? FormaDeAtribuicaoAosAvaliadores = null);
 
 /// <summary>
 /// Um recurso da etapa. <paramref name="AtoAncoraCodigo"/> é o tipo de ato do resultado

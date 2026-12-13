@@ -39,6 +39,7 @@ internal static class ProjecaoDeBancas
         ProjecaoDeParte.Transferir(copia, "tipoBancaCodigo", banca["codigo"]);
         ProjecaoDeParte.Transferir(copia, "tipoBancaNome", banca["nome"]);
         ProjecaoDeParte.Transferir(copia, "consequenciaDaAusenciaRotulo", banca["contexto"]?["consequenciaDaAusenciaRotulo"]);
+        ProjecaoDeParte.Transferir(copia, "formaDeAtribuicaoAosAvaliadoresRotulo", banca["contexto"]?["formaDeAtribuicaoAosAvaliadoresRotulo"]);
         return copia;
     }
 

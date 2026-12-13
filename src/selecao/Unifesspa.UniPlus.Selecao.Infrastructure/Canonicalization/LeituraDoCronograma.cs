@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 
 using Unifesspa.UniPlus.Kernel.Domain.Cidades;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -235,8 +236,14 @@ internal static class LeituraDoCronograma
         BancaLida? lida = BancaLida.Ler(leitor, item, path);
         IReadOnlyList<CategoriaJulgada> atendidos = lida is null ? [] : LeituraDosPrazosDeRecurso.LerCandidatosAtendidos(leitor, item, path);
 
-        return leitor.Falhou || lida is null
-            ? null
-            : (BancaRequerida.ReconstruirDosDadosSalvos(lida.Chave, lida.Id, lida.Tipo, atendidos, lida.Regra, lida.ConsequenciaDaAusencia), lida);
+        if (leitor.Falhou || lida is null)
+        {
+            return null;
+        }
+
+        BancaRequerida banca = BancaRequerida.ReconstruirDosDadosSalvos(lida.Chave, lida.Id, lida.Tipo, atendidos, lida.Regra, lida.ConsequenciaDaAusencia);
+        banca.DeclararDistribuicaoDosCadastros(lida.Distribuicao.Limite, lida.Distribuicao.Forma?.Codigo(), path);
+
+        return (banca, lida);
     }
 }

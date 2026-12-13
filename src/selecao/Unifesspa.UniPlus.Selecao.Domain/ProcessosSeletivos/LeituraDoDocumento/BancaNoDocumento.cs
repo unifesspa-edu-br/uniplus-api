@@ -12,4 +12,6 @@ public sealed record BancaNoDocumento(
     string TipoBancaCodigo,
     IReadOnlyList<string> CategoriasDocumentoCodigos,
     DeclaracaoDaDeliberacao? RegraDeDeliberacao,
-    string? ConsequenciaDaAusencia = null);
+    string? ConsequenciaDaAusencia = null,
+    decimal? LimiteDeCadastrosPorAvaliador = null,
+    string? FormaDeAtribuicaoAosAvaliadores = null);

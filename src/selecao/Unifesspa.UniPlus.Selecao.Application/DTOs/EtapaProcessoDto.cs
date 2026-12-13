@@ -120,7 +120,8 @@ public sealed record BancaDaEtapaDto(
     bool ExigeDuasOuMaisBancas,
     bool EncerraRecursoNaPrimeiraInstancia,
     IReadOnlyList<CodigoComRotulo<TipoMotivoDeDecisao>> TiposDeDecisaoJulgados,
-    RegraDeDeliberacaoDto? RegraDeDeliberacao, CodigoComRotulo<ConsequenciaDoDescumprimento>? ConsequenciaDaAusencia = null);
+    RegraDeDeliberacaoDto? RegraDeDeliberacao, CodigoComRotulo<ConsequenciaDoDescumprimento>? ConsequenciaDaAusencia = null,
+    int? LimiteDeCadastrosPorAvaliador = null, CodigoComRotulo<FormaDeAtribuicaoAosAvaliadores>? FormaDeAtribuicaoAosAvaliadores = null);
 
 /// <summary>Projeção de leitura de <c>RecursoDaEtapa</c>.</summary>
 public sealed record RecursoDaEtapaDto(

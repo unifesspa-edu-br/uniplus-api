@@ -106,7 +106,8 @@ public sealed record BancaRequeridaInput(
     Guid TipoBancaId,
     IReadOnlyList<Guid> CategoriasDocumentoIds,
     RegraDeDeliberacaoInput? RegraDeDeliberacao = null,
-    Guid? Id = null, [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDaAusencia = null);
+    Guid? Id = null, [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDaAusencia = null,
+    decimal? LimiteDeCadastrosPorAvaliador = null, [property: AceitaCodigosDe<FormaDeAtribuicaoAosAvaliadores>] string? FormaDeAtribuicaoAosAvaliadores = null);
 
 /// <summary>
 /// Entrada de uma fase do cronograma, usada por
