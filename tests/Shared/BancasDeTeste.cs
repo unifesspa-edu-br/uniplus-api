@@ -38,10 +38,16 @@ internal static class BancasDeTeste
     public static BancaRequerida DaHomologacaoDasInscricoesDaFase() => DaFase(TipoDeBanca.HomologacaoDasInscricoes);
 
     /// <summary>Uma banca da fase do tipo pedido, com a regra de deliberação declarada.</summary>
-    public static BancaRequerida DaFase(TipoDeBanca tipo) => BancaRequerida.Criar(Chave(tipo), TiposDeBancaCopiadosDeTeste.De(tipo), [], Regra());
+    public static BancaRequerida DaFase(TipoDeBanca tipo) => DaFase(tipo, Chave(tipo));
 
     /// <summary>Uma banca da etapa do tipo pedido, com a regra de deliberação declarada.</summary>
-    public static BancaDaEtapa DaEtapa(TipoDeBanca tipo) => BancaDaEtapa.Criar(Chave(tipo), TiposDeBancaCopiadosDeTeste.De(tipo), Regra());
+    public static BancaDaEtapa DaEtapa(TipoDeBanca tipo) => DaEtapa(tipo, Chave(tipo));
+
+    /// <summary>Uma banca da fase com chave local explícita.</summary>
+    public static BancaRequerida DaFase(TipoDeBanca tipo, ChaveLocal chave) => BancaRequerida.Criar(chave, TiposDeBancaCopiadosDeTeste.De(tipo), [], Regra());
+
+    /// <summary>Uma banca da etapa com chave local explícita.</summary>
+    public static BancaDaEtapa DaEtapa(TipoDeBanca tipo, ChaveLocal chave) => BancaDaEtapa.Criar(chave, TiposDeBancaCopiadosDeTeste.De(tipo), Regra());
 
     private static ChaveLocal Chave(TipoDeBanca tipo) => FormacaoDeChaveLocal.Formar("banca", tipo.Codigo(), new ChavesEmUso());
 }
