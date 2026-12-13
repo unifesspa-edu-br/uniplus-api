@@ -2,7 +2,9 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 using System.Globalization;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>Forma declarada para a sessão de uma banca.</summary>
 public sealed record FormaDaSessaoDeclarada(string? Forma, string? Local, string? EnderecoInstitucional);
@@ -13,6 +15,10 @@ public sealed record LiberacaoDaDeclaracaoDeclarada(string? Data);
 /// <summary>Confere as declarações independentes sem acessar o endereço institucional.</summary>
 public static class DeclaracoesDaSessaoEDaLiberacao
 {
+    public const int ComprimentoMaximoDaForma = 16;
+    public const int ComprimentoMaximoDoLocal = 300;
+    public const int ComprimentoMaximoDoEndereco = 2048;
+
     public static IReadOnlyList<FieldError> Violacoes(FormaDaSessaoDeclarada? sessao, LiberacaoDaDeclaracaoDeclarada? liberacao, string campo)
     {
         List<FieldError> erros = [];
@@ -36,16 +42,26 @@ public static class DeclaracoesDaSessaoEDaLiberacao
         && DateTimeOffset.TryParseExact(texto, "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK", CultureInfo.InvariantCulture, DateTimeStyles.None, out data)
         ? true : SemData(out data);
 
-    private static bool SessaoValida(FormaDaSessaoDeclarada sessao) => sessao.Forma switch
-    {
-        "PRESENCIAL" => !string.IsNullOrWhiteSpace(sessao.Local) && sessao.EnderecoInstitucional is null,
-        "VIDEOCONFERENCIA" => sessao.Local is null && EnderecoValido(sessao.EnderecoInstitucional),
-        _ => false,
-    };
+    private static bool SessaoValida(FormaDaSessaoDeclarada sessao) =>
+        CatalogoDe<FormaDaSessao>.TentarObter(sessao.Forma, out FormaDaSessao forma) && forma switch
+        {
+            FormaDaSessao.Presencial => !string.IsNullOrWhiteSpace(sessao.Local)
+                && sessao.Local.Length <= ComprimentoMaximoDoLocal && sessao.EnderecoInstitucional is null,
+            FormaDaSessao.Videoconferencia => sessao.Local is null
+                && NormalizarEndereco(sessao.EnderecoInstitucional) is { Length: <= ComprimentoMaximoDoEndereco },
+            _ => false,
+        };
 
-    private static bool EnderecoValido(string? endereco) =>
-        Uri.TryCreate(endereco, UriKind.Absolute, out Uri? uri)
-        && uri.Scheme == Uri.UriSchemeHttps && !string.IsNullOrWhiteSpace(uri.Host) && string.IsNullOrEmpty(uri.UserInfo);
+    public static string? NormalizarEndereco(string? endereco)
+    {
+        string? texto = endereco?.Trim();
+        if (!Uri.TryCreate(texto, UriKind.Absolute, out Uri? uri) || uri.Scheme != Uri.UriSchemeHttps
+            || string.IsNullOrWhiteSpace(uri.Host) || !string.IsNullOrEmpty(uri.UserInfo))
+            return null;
+
+        int fimDaAutoridade = texto!.IndexOfAny(['/', '?', '#'], texto.IndexOf("://", StringComparison.Ordinal) + 3);
+        return uri.GetLeftPart(UriPartial.Authority) + (fimDaAutoridade < 0 ? "" : texto[fimDaAutoridade..]);
+    }
 
     private static bool SemData(out DateTimeOffset data)
     {

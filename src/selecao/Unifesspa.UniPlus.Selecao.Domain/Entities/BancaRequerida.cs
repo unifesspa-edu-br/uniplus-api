@@ -116,7 +116,7 @@ public sealed class BancaRequerida : EntityBase, IBancaDoLugar<BancaRequerida>
 
         FormaDaSessao = sessao?.Forma;
         LocalDaSessao = sessao?.Local;
-        EnderecoInstitucionalDaSessao = sessao?.EnderecoInstitucional;
+        EnderecoInstitucionalDaSessao = DeclaracoesDaSessaoEDaLiberacao.NormalizarEndereco(sessao?.EnderecoInstitucional);
         DataDeLiberacaoDaDeclaracao = liberacao is null ? null : DeclaracoesDaSessaoEDaLiberacao.TentarLerData(liberacao.Data, out DateTimeOffset data) ? data : null;
         return erros;
     }
