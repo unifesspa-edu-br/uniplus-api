@@ -56,6 +56,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="Canonicalization\Fixtures\historicos-prd\*.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Os três envelopes de referência, lidos para conferir o que a exportação leva do contexto dos rótulos. -->
     <None Include="..\Unifesspa.UniPlus.Selecao.IntegrationTests\ProcessosSeletivos\Fixtures\envelope*.json" Link="ProcessosSeletivos\Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Unifesspa.UniPlus.Selecao.IntegrationTests\ProcessosSeletivos\Fixtures\historicos\envelope*.json" Link="ProcessosSeletivos\Fixtures\historicos\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
