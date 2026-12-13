@@ -11271,7 +11271,7 @@
         },
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "A an\u00E1lise foi conclu\u00EDda. Confira as altera\u00E7\u00F5es e as pend\u00EAncias encontradas.",
             "content": {
               "application/vnd.uniplus.analise-da-retificacao.v1\u002Bjson": {
                 "schema": {
@@ -11281,7 +11281,7 @@
             }
           },
           "400": {
-            "description": "If-Match malformado (uniplus.selecao.precondicao_malformada).",
+            "description": "N\u00E3o foi poss\u00EDvel entender qual vers\u00E3o do processo est\u00E1 sendo vista. Recarregue a p\u00E1gina e tente de novo.",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -11291,7 +11291,7 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "\u00C9 preciso entrar na conta para analisar a retifica\u00E7\u00E3o.",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -11301,7 +11301,7 @@
             }
           },
           "403": {
-            "description": "Acesso impedido por inscri\u00E7\u00E3o no processo (uniplus.auth.impedido_por_inscricao_no_processo).",
+            "description": "Quem est\u00E1 inscrito neste processo n\u00E3o pode atuar nele. Pe\u00E7a a outra pessoa da equipe.",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -11311,7 +11311,7 @@
             }
           },
           "404": {
-            "description": "Processo n\u00E3o encontrado.",
+            "description": "O processo n\u00E3o foi encontrado, ou a pessoa n\u00E3o tem permiss\u00E3o nele.",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -11321,7 +11321,7 @@
             }
           },
           "406": {
-            "description": "Vers\u00E3o de m\u00EDdia n\u00E3o aceita.",
+            "description": "A vers\u00E3o pedida do formato da resposta n\u00E3o \u00E9 aceita.",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -11331,7 +11331,7 @@
             }
           },
           "412": {
-            "description": "A base n\u00E3o \u00E9 mais a vigente (uniplus.selecao.precondicao_falhou).",
+            "description": "Outra pessoa alterou o processo depois que ele foi aberto. Exporte de novo a vers\u00E3o atual e refa\u00E7a a retifica\u00E7\u00E3o.",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -11341,7 +11341,7 @@
             }
           },
           "413": {
-            "description": "O corpo passa de 2 MiB (uniplus.requisicao.corpo_acima_do_limite), ou o documento passa do limite de profundidade ou de n\u00F3s do formato (uniplus.selecao.documento_da_configuracao.acima_do_limite).",
+            "description": "O documento enviado \u00E9 maior que o limite aceito.",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -11351,7 +11351,7 @@
             }
           },
           "422": {
-            "description": "Situa\u00E7\u00E3o n\u00E3o permite a opera\u00E7\u00E3o (uniplus.selecao.processo_seletivo.transicao_invalida).",
+            "description": "O processo precisa estar publicado para ser retificado.",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -11361,7 +11361,7 @@
             }
           },
           "428": {
-            "description": "If-Match obrigat\u00F3rio (uniplus.selecao.precondicao_requerida).",
+            "description": "Falta informar qual vers\u00E3o do processo est\u00E1 sendo vista. Exporte de novo a vers\u00E3o atual e tente de novo.",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -11371,7 +11371,7 @@
             }
           },
           "503": {
-            "description": "N\u00E3o foi poss\u00EDvel conferir os munic\u00EDpios e endere\u00E7os agora",
+            "description": "N\u00E3o foi poss\u00EDvel conferir os munic\u00EDpios e endere\u00E7os agora. Tente de novo em alguns minutos.",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
