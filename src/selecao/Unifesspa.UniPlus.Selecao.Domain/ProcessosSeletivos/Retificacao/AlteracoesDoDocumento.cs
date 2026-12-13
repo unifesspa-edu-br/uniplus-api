@@ -15,6 +15,9 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
     /// <summary>Indica se o bloco de exigências mudou.</summary>
     public bool MudamAsExigencias => Itens.Any(static item => item.Bloco == BlocoDosDocumentosExigidos || item.Bloco.StartsWith(BlocoDosDocumentosExigidos + "/", StringComparison.Ordinal));
 
+    /// <summary>Indica se a manifestação de interesse mudou.</summary>
+    public bool MudaAManifestacao => Itens.Any(static item => item.Bloco == "/manifestacaoDeInteresse");
+
     /// <summary>Indica se foram incluídas fases ou etapas.</summary>
     public bool IncluemPartes => Itens.Any(static item => item.Bloco is "/cronograma/fases" or "/etapas"
         && item.Chave is not null && item.Campo is null && item.Tipo == TipoDaAlteracao.ParteIncluida);

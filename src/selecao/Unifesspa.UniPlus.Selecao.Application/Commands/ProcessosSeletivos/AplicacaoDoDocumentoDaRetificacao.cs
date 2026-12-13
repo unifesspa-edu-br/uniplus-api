@@ -30,7 +30,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         if (!documento.Alteracoes.MudamAsExigencias) return AplicarPeriodos(processo, configuracao, periodos, documento);
         Result<ExigenciasDaRetificacaoLidas> lidas = await leitura.LerAsync(documento, versaoBase, processo, configuracao, instante, cancellationToken).ConfigureAwait(false);
         if (lidas.IsFailure) return Result<DocumentoAplicado>.Failure(lidas.Error!);
-        return AplicarPlano(processo, new(periodos, lidas.Value!.Exigencias.Exigencias), lidas.Value.Exigencias.Origem, lidas.Value.Alteracoes);
+        return AplicarPlano(processo, new(periodos, lidas.Value!.Exigencias.Exigencias), lidas.Value.Exigencias.Origem, lidas.Value.Alteracoes, documento);
     }
 
     private async Task<Result<DocumentoAplicado>> AplicarComInclusoesAsync(DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase,
@@ -40,26 +40,29 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         InclusoesLidas inclusoes = lidas.Inclusoes;
         ConfiguracaoDeclarada ampliada = processo.Declaracao().ComPartesIncluidas(inclusoes.Fases, inclusoes.Etapas);
         if (!documento.Alteracoes.MudamAsExigencias)
-            return AplicarPlano(processo, new(periodos, null, inclusoes), OrigemNoDocumento.Reunir([inclusoes.Origem, ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, ampliada)]), documento.Alteracoes);
+            return AplicarPlano(processo, new(periodos, null, inclusoes), OrigemNoDocumento.Reunir([inclusoes.Origem, ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, ampliada)]), documento.Alteracoes, documento);
         Result<ExigenciasDaRetificacaoLidas> exigencias = await leitura.LerAsync(documento, versaoBase, processo, ampliada, instante, cancellationToken, lidas.Cadastros).ConfigureAwait(false);
         if (exigencias.IsFailure) return Result<DocumentoAplicado>.Failure(exigencias.Error!);
         return AplicarPlano(processo, new(periodos, exigencias.Value!.Exigencias.Exigencias, inclusoes),
-            OrigemNoDocumento.Reunir([inclusoes.Origem, exigencias.Value.Exigencias.Origem]), exigencias.Value.Alteracoes);
+            OrigemNoDocumento.Reunir([inclusoes.Origem, exigencias.Value.Exigencias.Origem]), exigencias.Value.Alteracoes, documento);
     }
 
-    private static Result<DocumentoAplicado> AplicarPlano(ProcessoSeletivo processo, PlanoDaRetificacao plano, OrigemNoDocumento origem, AlteracoesDoDocumento alteracoes)
+    private static Result<DocumentoAplicado> AplicarPlano(ProcessoSeletivo processo, PlanoDaRetificacao plano, OrigemNoDocumento origem, AlteracoesDoDocumento alteracoes, DocumentoDaRetificacao documento)
     {
-        Result aplicada = processo.AplicarDocumentoDaRetificacao(plano);
+        ManifestacaoLida manifestacao = LerManifestacao(documento);
+        Result aplicada = processo.AplicarDocumentoDaRetificacao(plano with { Manifestacao = manifestacao.Valor });
         return aplicada.IsFailure ? Result<DocumentoAplicado>.ValidationFailure(aplicada.Errors)
-            : Result<DocumentoAplicado>.Success(new(origem, alteracoes));
+            : Result<DocumentoAplicado>.Success(new(OrigemNoDocumento.Reunir([origem, manifestacao.Origem]), alteracoes));
     }
 
     private static Result<DocumentoAplicado> AplicarPeriodos(ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, PeriodosRetificados periodos, DocumentoDaRetificacao documento)
     {
-        Result aplicada = processo.AplicarDocumentoDaRetificacao(PlanoDaRetificacao.DosPeriodos(periodos));
-        return aplicada.IsFailure ? Result<DocumentoAplicado>.ValidationFailure(aplicada.Errors)
-            : Result<DocumentoAplicado>.Success(new(ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, configuracao), documento.Alteracoes));
+        return AplicarPlano(processo, PlanoDaRetificacao.DosPeriodos(periodos),
+            ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, configuracao), documento.Alteracoes, documento);
     }
+    private static ManifestacaoLida LerManifestacao(DocumentoDaRetificacao documento) => documento.Alteracoes.MudaAManifestacao
+        ? ManifestacaoDaRetificacao.Ler(documento.Declaracoes)
+        : new(null, OrigemNoDocumento.Identidade);
 }
 
 internal sealed record DocumentoAplicado(OrigemNoDocumento Origem, AlteracoesDoDocumento Alteracoes);

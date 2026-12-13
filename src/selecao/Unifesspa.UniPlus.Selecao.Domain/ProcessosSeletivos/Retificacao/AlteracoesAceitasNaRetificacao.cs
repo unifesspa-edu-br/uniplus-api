@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
 
 /// <summary>Confere as diferenças aceitas na retificação.</summary>
 public static class AlteracoesAceitasNaRetificacao
@@ -10,26 +11,30 @@ public static class AlteracoesAceitasNaRetificacao
     private const string Inicio = "inicio";
     private const string Fim = "fim";
 
-    public static IReadOnlyList<FieldError> Conferir(AlteracoesDoDocumento alteracoes)
+    public static IReadOnlyList<FieldError> Conferir(AlteracoesDoDocumento alteracoes, ManifestacaoDeInteresse? manifestacaoPublicada = null)
     {
         ArgumentNullException.ThrowIfNull(alteracoes);
 
         return
         [
             .. alteracoes.Itens
-                .Where(alteracao => !Aceita(alteracao) && !DentroDeParteIncluida(alteracao, alteracoes))
+                .Where(alteracao => !Aceita(alteracao, manifestacaoPublicada) && !DentroDeParteIncluida(alteracao, alteracoes))
                 .DistinctBy(static alteracao => alteracao.Ponteiro, StringComparer.Ordinal)
                 .Select(static alteracao => new FieldError(alteracao.Ponteiro, Recusa(alteracao))),
         ];
     }
 
-    private static bool Aceita(AlteracoesDoDocumento.Alteracao alteracao) =>
-        (alteracao.Chave is not null && alteracao.Bloco is BlocoDasFases or BlocoDasEtapas
-            && alteracao.Campo is Inicio or Fim)
+    private static bool Aceita(AlteracoesDoDocumento.Alteracao alteracao, ManifestacaoDeInteresse? manifestacaoPublicada) =>
+        PrazoDaParte(alteracao)
+        || (manifestacaoPublicada is null && alteracao.Ponteiro == "/manifestacaoDeInteresse")
         || ParteIncluida(alteracao)
         || ParteDaExigencia(alteracao)
         || alteracao.Ponteiro.StartsWith(AlteracoesDoDocumento.PonteiroDasRegrasDeComprovacao + "/", StringComparison.Ordinal)
         || alteracao.Ponteiro == AlteracoesDoDocumento.PonteiroDasRegrasDeComprovacao;
+
+    private static bool PrazoDaParte(AlteracoesDoDocumento.Alteracao alteracao) =>
+        alteracao.Chave is not null && alteracao.Bloco is BlocoDasFases or BlocoDasEtapas
+        && alteracao.Campo is Inicio or Fim;
 
     private static bool ParteIncluida(AlteracoesDoDocumento.Alteracao alteracao) =>
         alteracao.Bloco is BlocoDasFases or BlocoDasEtapas && alteracao.Chave is not null
@@ -46,6 +51,6 @@ public static class AlteracoesAceitasNaRetificacao
     private static DomainError Recusa(AlteracoesDoDocumento.Alteracao alteracao) => new(
         RetificacaoErrorCodes.AlteracaoAindaNaoAceita,
         alteracao.Campo is null
-            ? "A retificação aceita mudanças de prazos, inclusão e retirada de exigências de documento e inclusão de novas fases e etapas ao fim."
-            : "A retificação ainda não aceita mudar este valor. São aceitas mudanças de prazos, inclusão e retirada de exigências de documento e inclusão de novas fases e etapas ao fim.");
+            ? "A retificação aceita mudanças de prazos, inclusão e retirada de exigências de documento e inclusão de novas fases e etapas ao fim e inclusão de manifestação de interesse quando não prevista."
+            : "A retificação ainda não aceita mudar este valor. São aceitas mudanças de prazos, inclusão e retirada de exigências de documento e inclusão de novas fases e etapas ao fim e inclusão de manifestação de interesse quando não prevista.");
 }
