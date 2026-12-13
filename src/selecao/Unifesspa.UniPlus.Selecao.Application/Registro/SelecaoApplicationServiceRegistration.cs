@@ -315,6 +315,7 @@ public static class SelecaoApplicationServiceRegistration
     {
         AddConferenciasDoCongelamento(services);
         services.AddScoped<ExigenciasJaPublicadas>();
+        services.AddScoped<LeituraDasExigenciasDaRetificacao>();
         services.AddScoped<AplicacaoDoDocumentoDaRetificacao>();
         services.AddScoped<LeituraDoContextoDeContagemDePrazos>();
         services.AddScoped<LeituraDasRegrasCitadasNaConfiguracao>();

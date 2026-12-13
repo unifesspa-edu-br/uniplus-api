@@ -32,7 +32,7 @@ public sealed class AplicacaoDosPeriodosDaRetificacaoTests
         ProcessoSeletivo processo = ProcessoComRegra();
         Guid idDaRegra = processo.Declaracao().Exigencias.RegrasDeComprovacao.Single().Id;
         CenarioDoRascunho cadastros = new CenarioDoRascunho();
-        AplicacaoDoDocumentoDaRetificacao servico = new AplicacaoDoDocumentoDaRetificacao(cadastros.CadastrosCitados, new ExigenciasJaPublicadas(Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>()), new ComparacaoComAVersaoBase(Substitute.For<IProjecaoDaVersaoPublicada>(), ServicosDoCongelamentoDeTeste.EsquemaVazio()));
+        AplicacaoDoDocumentoDaRetificacao servico = new AplicacaoDoDocumentoDaRetificacao(new LeituraDasExigenciasDaRetificacao(cadastros.CadastrosCitados, new ExigenciasJaPublicadas(Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>()), new ComparacaoComAVersaoBase(Substitute.For<IProjecaoDaVersaoPublicada>(), ServicosDoCongelamentoDeTeste.EsquemaVazio())));
         DocumentoDaRetificacao documento = new DocumentoDaRetificacao(AlteracoesDoDocumento.Nenhuma, new([], []), DeclaracoesDoDocumentoLidas.De(new JsonObject()), new JsonObject());
         InstanteDoComando instante = new InstanteDoComando(DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow));
 
