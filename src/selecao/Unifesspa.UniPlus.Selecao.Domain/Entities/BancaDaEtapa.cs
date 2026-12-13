@@ -1,7 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
-using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -45,62 +45,58 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
     /// <summary>Se a banca declarou as modalidades da convocação que atende; sem a declaração, atende o público inteiro.</summary>
     public bool FiltroDeModalidadesDeclarado { get; private set; }
 
-    private readonly List<ModalidadeDaConvocacaoCopiada> _modalidadesDaConvocacao = [];
+    private readonly ListaDeModalidadesDaBanca _modalidadesDaConvocacao = [];
 
     /// <summary>As modalidades da convocação que a banca atende, quando declaradas; declarado e vazio, nenhuma.</summary>
-    public IReadOnlyCollection<ModalidadeDaConvocacaoCopiada> ModalidadesDaConvocacao => _modalidadesDaConvocacao.AsReadOnly();
+    public IReadOnlyCollection<ModalidadeDaConvocacaoCopiada> ModalidadesDaConvocacao => new System.Collections.ObjectModel.ReadOnlyCollection<ModalidadeDaConvocacaoCopiada>(_modalidadesDaConvocacao);
 
     internal FiltroDeModalidades Filtro => FiltroDeModalidades.De(FiltroDeModalidadesDeclarado, _modalidadesDaConvocacao);
 
-    private readonly List<ItemDeConferencia> _itensDeConferencia = [];
+    private readonly ListaDeItensDeConferenciaDaBanca _itensDeConferencia = [];
 
     /// <summary>Os itens que a banca de conferência verifica, na ordem declarada.</summary>
-    public IReadOnlyCollection<ItemDeConferencia> ItensDeConferencia => _itensDeConferencia.AsReadOnly();
+    public IReadOnlyCollection<ItemDeConferencia> ItensDeConferencia => new System.Collections.ObjectModel.ReadOnlyCollection<ItemDeConferencia>(_itensDeConferencia);
+
+    /// <summary>Restaura as declarações opcionais guardadas para a banca.</summary>
+    public void RestaurarDeclaracoes(DeclaracoesOpcionaisDaBanca declaracoes)
+    {
+        ArgumentNullException.ThrowIfNull(declaracoes);
+        DeclararDistribuicaoDosCadastros(declaracoes.Distribuicao);
+        DeclararSessaoELiberacao(declaracoes.SessaoELiberacao.Sessao, declaracoes.SessaoELiberacao.Liberacao);
+        if (declaracoes.Modalidades is { } modalidades)
+        {
+            DeclararModalidades(modalidades);
+        }
+
+        DeclararItensDeConferencia(declaracoes.Itens);
+    }
 
     /// <summary>Declara os itens de conferência da banca, substituindo os que ela já tem; o item de mesma chave continua sendo a mesma linha.</summary>
     public void DeclararItensDeConferencia(IReadOnlyList<ItemDeConferencia> itens)
     {
         ArgumentNullException.ThrowIfNull(itens);
 
-        ItensDeConferenciaDaBanca.Reconciliar(_itensDeConferencia, itens);
+        _itensDeConferencia.Reconciliar(itens);
     }
 
     /// <summary>Consequência própria da ausência do candidato, quando declarada.</summary>
     public ConsequenciaDoDescumprimento? ConsequenciaDaAusencia { get; private set; }
 
-    public int? LimiteDeCadastrosPorAvaliador { get; private set; }
+    public DistribuicaoDosCadastrosDaBanca Distribuicao { get; private set; } = DistribuicaoDosCadastrosDaBanca.NaoDeclarada;
 
-    public FormaDeAtribuicaoAosAvaliadores? FormaDeAtribuicaoAosAvaliadores { get; private set; }
+    public SessaoDaBanca? Sessao { get; private set; }
+
+    public LiberacaoDaDeclaracaoDeParticipacao? Liberacao { get; private set; }
 
     public string? TipoDocumentoDoTermoCodigo { get; private set; }
 
     public Guid? TipoDocumentoDoTermoOrigemId { get; private set; }
-    /// <summary>Forma declarada para a sessão da banca.</summary>
-    public string? FormaDaSessao { get; private set; }
 
-    /// <summary>Local da sessão presencial.</summary>
-    public string? LocalDaSessao { get; private set; }
-
-    /// <summary>Endereço institucional da videoconferência.</summary>
-    public string? EnderecoInstitucionalDaSessao { get; private set; }
-
-    /// <summary>Instante UTC que libera a declaração de participação.</summary>
-    public DateTimeOffset? DataDeLiberacaoDaDeclaracao { get; private set; }
-
-    /// <summary>Substitui as declarações opcionais após conferir suas regras independentes.</summary>
-    public IReadOnlyList<FieldError> DeclararSessaoELiberacao(FormaDaSessaoDeclarada? sessao, LiberacaoDaDeclaracaoDeclarada? liberacao, string campo)
+    /// <summary>Recebe as declarações opcionais já conferidas.</summary>
+    public void DeclararSessaoELiberacao(SessaoDaBanca? sessao, LiberacaoDaDeclaracaoDeParticipacao? liberacao)
     {
-        IReadOnlyList<FieldError> erros = DeclaracoesDaSessaoEDaLiberacao.Violacoes(sessao, liberacao, campo);
-        if (erros.Count > 0)
-        {
-            return erros;
-        }
-
-        FormaDaSessao = sessao?.Forma;
-        LocalDaSessao = sessao?.Local;
-        EnderecoInstitucionalDaSessao = DeclaracoesDaSessaoEDaLiberacao.NormalizarEndereco(sessao?.EnderecoInstitucional);
-        DataDeLiberacaoDaDeclaracao = liberacao is null ? null : DeclaracoesDaSessaoEDaLiberacao.TentarLerData(liberacao.Data, out DateTimeOffset data) ? data : null;
-        return erros;
+        Sessao = sessao;
+        Liberacao = liberacao;
     }
 
     private BancaDaEtapa() { }
@@ -145,13 +141,13 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
         ArgumentNullException.ThrowIfNull(modalidades);
 
         FiltroDeModalidadesDeclarado = true;
-        ModalidadesDaBanca.Reconciliar(_modalidadesDaConvocacao, modalidades);
+        _modalidadesDaConvocacao.Reconciliar(modalidades);
     }
 
     internal void RecopiarModalidades(IReadOnlyDictionary<string, ModalidadeDaConvocacaoCopiada> vivas)
     {
-        ModalidadesDaBanca.RecopiarOrigens(_modalidadesDaConvocacao, vivas);
-        ItensDeConferenciaDaBanca.RecopiarModalidades(_itensDeConferencia, vivas);
+        _modalidadesDaConvocacao.RecopiarOrigens(vivas);
+        _itensDeConferencia.RecopiarModalidades(vivas);
     }
 
     public Result DeclararDistribuicaoDosCadastros(decimal? limite, string? forma, string banca)
@@ -159,10 +155,12 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
         Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(limite, forma, banca);
         if (resultado.IsFailure) return Result.ValidationFailure(resultado.Errors);
 
-        LimiteDeCadastrosPorAvaliador = resultado.Value!.LimiteDeCadastrosPorAvaliador;
-        FormaDeAtribuicaoAosAvaliadores = resultado.Value.FormaDeAtribuicaoAosAvaliadores;
+        DeclararDistribuicaoDosCadastros(resultado.Value!);
         return Result.Success();
     }
+
+    internal void DeclararDistribuicaoDosCadastros(DistribuicaoDosCadastrosDaBanca distribuicao) =>
+        Distribuicao = distribuicao;
 
     /// <summary>
     /// Assume a declaração que substitui esta banca, preservando o <see cref="EntityBase.Id"/>: a banca que continua
@@ -175,16 +173,13 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
         Tipo = Tipo.OrigemId == declarada.Tipo.OrigemId ? Tipo : declarada.Tipo;
         RegraDeDeliberacao = declarada.RegraDeDeliberacao;
         ConsequenciaDaAusencia = declarada.ConsequenciaDaAusencia;
-        LimiteDeCadastrosPorAvaliador = declarada.LimiteDeCadastrosPorAvaliador;
-        FormaDeAtribuicaoAosAvaliadores = declarada.FormaDeAtribuicaoAosAvaliadores;
-        FormaDaSessao = declarada.FormaDaSessao;
-        LocalDaSessao = declarada.LocalDaSessao;
-        EnderecoInstitucionalDaSessao = declarada.EnderecoInstitucionalDaSessao;
-        DataDeLiberacaoDaDeclaracao = declarada.DataDeLiberacaoDaDeclaracao;
+        Distribuicao = declarada.Distribuicao;
+        Sessao = declarada.Sessao;
+        Liberacao = declarada.Liberacao;
         PosicaoNoTipo = declarada.PosicaoNoTipo;
         FiltroDeModalidadesDeclarado = declarada.FiltroDeModalidadesDeclarado;
-        ModalidadesDaBanca.Reconciliar(_modalidadesDaConvocacao, declarada._modalidadesDaConvocacao);
-        ItensDeConferenciaDaBanca.Reconciliar(_itensDeConferencia, [.. declarada._itensDeConferencia]);
+        _modalidadesDaConvocacao.Reconciliar(declarada._modalidadesDaConvocacao);
+        _itensDeConferencia.Reconciliar([.. declarada._itensDeConferencia]);
     }
 
     void IBancaDoLugar<BancaDaEtapa>.PosicionarNoTipo(int posicaoNoTipo) => PosicaoNoTipo = posicaoNoTipo;

@@ -2,7 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Bancas;
 
 using AwesomeAssertions;
 
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Xunit;
 
@@ -15,6 +15,6 @@ public sealed class FormatoDaDataDeLiberacaoTests
     [InlineData("2026-12-12T12:00:00+00:00", true)]
     public void TentarLerData_FormatoDoInstante_Confere(string texto, bool valido)
     {
-        DeclaracoesDaSessaoEDaLiberacao.TentarLerData(texto, out _).Should().Be(valido);
+        LeituraDaDataDeLiberacao.Ler(texto).HasValue.Should().Be(valido);
     }
 }
