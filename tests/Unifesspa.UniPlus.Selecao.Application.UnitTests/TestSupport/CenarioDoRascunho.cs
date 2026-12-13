@@ -160,8 +160,10 @@ internal sealed class CenarioDoRascunho
 
     public IDadoCandidatoReader DadosDoCandidato { get; } = Substitute.For<IDadoCandidatoReader>();
 
+    public ITipoAtoPublicadoReader TiposDeAto { get; } = Substitute.For<ITipoAtoPublicadoReader>().ComQualquerTipoDeclarado();
+
     private LeituraDosCadastrosDoCatalogoCitados CadastrosDoCatalogo => new(
-        Regras, Substitute.For<ITipoAtoPublicadoReader>().ComQualquerTipoDeclarado(), new(DadosDoCandidato), new(Substitute.For<ITermoConsentimentoReader>()));
+        Regras, TiposDeAto, new(DadosDoCandidato), new(Substitute.For<ITermoConsentimentoReader>()));
 
     public LeituraDasVagasDoRascunho LeituraDasVagas => new(CadastrosDasVagas, CadastrosDoCatalogo, Relogio);
 
