@@ -109,6 +109,14 @@ public sealed class EtapasDoDocumentoLidasTests
         etapa.TiposDeDecisao.Should().Equal("NOTA_DA_ETAPA");
     }
 
+    [Fact(DisplayName = "A leitura conserva a banca responsável e aceita documentos anteriores sem a declaração")]
+    public void Publicacoes_ComBancaEOmissao_CopiamAChaveOuNull()
+    {
+        EtapaNoDocumento etapa = Lidas("""[{"chave":"etapa","publicacoesPrevistas":[{"atoCodigo":"RESULTADO","bancaResponsavelChave":"banca"},{"atoCodigo":"AVISO"}]}]""").Single();
+
+        etapa.PublicacoesPrevistas.Select(static produto => produto.BancaResponsavelChave).Should().Equal("banca", null);
+    }
+
     [Fact(DisplayName = "A banca da etapa copia a posição, a chave, o tipo, a deliberação e a consequência da ausência, sem categorias de candidatos")]
     public void Bancas_CopiamPosicaoChaveTipoEDeliberacao()
     {
