@@ -30,6 +30,7 @@ public sealed class ProdutoDaFaseConfiguration : IEntityTypeConfiguration<Produt
         {
             tabela.HasComment("Publicações previstas para uma fase do cronograma.");
             tabela.HasCheckConstraint("ck_publicacoes_previstas_da_fase_papel", $"papel IS NULL OR papel IN ({SqlDosCodigosDeContrato.Lista<PapelDaPublicacaoPrevista>()})");
+            tabela.HasCheckConstraint("ck_publicacoes_previstas_da_fase_banca_resolvida", "banca_responsavel_id IS NULL OR banca_responsavel_chave IS NOT NULL");
         });
         builder.Property(p => p.FaseCronogramaId).HasComment("Identificador do registro ao qual esta configuração pertence.");
         builder.HasKey(p => p.Id);
@@ -37,7 +38,12 @@ public sealed class ProdutoDaFaseConfiguration : IEntityTypeConfiguration<Produt
 
         builder.Property(p => p.AtoCodigo).HasComment("Código do ato previsto para publicação.").HasMaxLength(AtoCodigoMaxLength).IsRequired();
         builder.Property(p => p.BancaResponsavelChave).HasMaxLength(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.ComprimentoMaximo).HasComment("Chave local da banca responsável pela publicação.");
+        builder.Property(p => p.BancaResponsavelId).HasComment("Identificador da banca que a chave cita, quando ela existe no processo; derivado da chave, nulo quando a banca foi retirada.");
         builder.Property(p => p.Papel).HasMaxLength(TamanhoDoCodigoDeContrato.Maximo).HasComment("Papel da publicação no resultado, quando aplicável.");
+
+        builder.HasOne<IdentidadeDaBanca>().WithMany().HasForeignKey(p => p.BancaResponsavelId)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_publicacoes_previstas_da_fase_banca");
+        builder.HasIndex(p => p.BancaResponsavelId).HasDatabaseName("ix_publicacoes_previstas_da_fase_banca_responsavel");
 
         // O par ato + papel declarado uma única vez por fase — a mesma matéria é publicada
         // uma vez como preliminar e outra como definitiva, então o ato sozinho não é chave.

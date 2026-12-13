@@ -581,7 +581,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         TrocarColeta(mudanca);
         Trocar(_distribuicaoVagas, mudanca.DistribuicaoVagas);
         Trocar(_criteriosDesempate, mudanca.CriteriosDesempate);
-        Trocar(_identidadesDasBancas, PlanoDasIdentidadesDasBancas.Planejar(_identidadesDasBancas, _cronogramaFases, _etapas));
+        Trocar(_identidadesDasBancas, PlanoDasIdentidadesDasBancas.Conciliar(_identidadesDasBancas, _cronogramaFases, _etapas));
     }
 
     private void TrocarColeta(MudancaDaConfiguracao mudanca)
