@@ -3,12 +3,13 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using System.Text.Json.Nodes;
 
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O que a banca da fase e a da etapa guardam em comum no envelope: a identidade, a posição no tipo, a cópia do tipo e a regra.
 /// </summary>
-internal sealed record BancaLida(ChaveLocal Chave, Guid Id, int PosicaoNoTipo, TipoDeBancaCopiado Tipo, RegraDeDeliberacao? Regra, ConsequenciaDoDescumprimento? ConsequenciaDaAusencia)
+internal sealed record BancaLida(ChaveLocal Chave, Guid Id, int PosicaoNoTipo, TipoDeBancaCopiado Tipo, RegraDeDeliberacao? Regra, ConsequenciaDoDescumprimento? ConsequenciaDaAusencia, DistribuicaoLida Distribuicao)
 {
     /// <summary>
     /// Lê a banca. A posição no tipo é lida como está no envelope e conferida contra a que a fase ou a etapa atribui, depois
@@ -24,7 +25,22 @@ internal sealed record BancaLida(ChaveLocal Chave, Guid Id, int PosicaoNoTipo, T
         RegraDeDeliberacao? regra = RegraDeDeliberacaoNoEnvelope.Ler(leitor, item, path);
 
         ConsequenciaDoDescumprimento? consequencia = leitor.CodigoDeContratoOpcional<ConsequenciaDoDescumprimento>(item, "consequenciaDaAusencia", path);
-        return leitor.Falhou ? null : new BancaLida(chave, id, posicaoNoTipo, tipo!, regra, consequencia);
+        return leitor.Falhou ? null : new BancaLida(chave, id, posicaoNoTipo, tipo!, regra, consequencia, LerDistribuicao(leitor, item, path));
+    }
+
+    private static DistribuicaoLida LerDistribuicao(LeitorEnvelope leitor, JsonObject item, string path)
+    {
+        if (leitor.Falhou || !ChavesDaBancaNoEnvelope.GuardaADistribuicao(leitor.SchemaVersion))
+        {
+            return DistribuicaoLida.Ausente;
+        }
+
+        int? limite = leitor.InteiroOpcional(item, "limiteDeCadastrosPorAvaliador", path);
+        FormaDeAtribuicaoAosAvaliadores? forma = leitor.CodigoDeContratoOpcional<FormaDeAtribuicaoAosAvaliadores>(item, "formaDeAtribuicaoAosAvaliadores", path);
+
+        return limite is < 1
+            ? leitor.Malformado<DistribuicaoLida>($"{path}.limiteDeCadastrosPorAvaliador", "o limite de cadastros começa em 1.")
+            : new DistribuicaoLida(limite, forma);
     }
 
     private static int LerPosicaoNoTipo(LeitorEnvelope leitor, JsonObject item, string path)
@@ -35,4 +51,10 @@ internal sealed record BancaLida(ChaveLocal Chave, Guid Id, int PosicaoNoTipo, T
             ? leitor.Malformado<int>($"{path}.posicaoNoTipo", "a posição no tipo começa em 1.")
             : posicao;
     }
+}
+
+/// <summary>O limite de cadastros por avaliador e a forma de atribuição da banca como o envelope os guarda; ambos nulos quando a banca não os declara.</summary>
+internal readonly record struct DistribuicaoLida(int? Limite, FormaDeAtribuicaoAosAvaliadores? Forma)
+{
+    internal static DistribuicaoLida Ausente => new(null, null);
 }

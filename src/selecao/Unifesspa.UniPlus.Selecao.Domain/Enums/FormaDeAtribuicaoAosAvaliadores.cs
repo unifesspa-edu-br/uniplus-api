@@ -11,6 +11,6 @@ public enum FormaDeAtribuicaoAosAvaliadores
     [CodigoDeContrato("MANUAL", "Manual", Descricao = "Uma pessoa autorizada atribui os cadastros aos avaliadores.")]
     Manual = 2,
 
-    [CodigoDeContrato("ESCOLHA_DO_AVALIADOR", "Escolha do avaliador", Descricao = "O avaliador assume cadastros disponíveis.")]
+    [CodigoDeContrato("ESCOLHA_DO_AVALIADOR", "Escolha pelo avaliador", Descricao = "O avaliador assume cadastros disponíveis.")]
     EscolhaDoAvaliador = 3,
 }

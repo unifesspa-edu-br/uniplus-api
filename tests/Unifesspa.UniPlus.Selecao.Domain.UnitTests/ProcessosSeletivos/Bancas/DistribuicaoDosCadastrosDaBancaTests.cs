@@ -16,7 +16,7 @@ public sealed class DistribuicaoDosCadastrosDaBancaTests
     [InlineData("ESCOLHA_DO_AVALIADOR", FormaDeAtribuicaoAosAvaliadores.EscolhaDoAvaliador)]
     public void Criar_ValoresValidos_ConservaDeclaracao(string codigo, FormaDeAtribuicaoAosAvaliadores esperada)
     {
-        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(1, codigo);
+        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(1, codigo, "Entrevista 1");
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.LimiteDeCadastrosPorAvaliador.Should().Be(1);
         resultado.Value.FormaDeAtribuicaoAosAvaliadores.Should().Be(esperada);
@@ -25,22 +25,22 @@ public sealed class DistribuicaoDosCadastrosDaBancaTests
     [Fact]
     public void Criar_CamposAusentes_AceitaAusencia()
     {
-        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(null, null);
+        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(null, null, "Entrevista 1");
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.LimiteDeCadastrosPorAvaliador.Should().BeNull();
         resultado.Value.FormaDeAtribuicaoAosAvaliadores.Should().BeNull();
     }
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    [InlineData(1.5)]
-    [InlineData(2147483648)]
-    public void Criar_LimiteInvalidoEFormaDesconhecida_AcumulaRecusas(double limite)
+    [InlineData(0, "0")]
+    [InlineData(-1, "-1")]
+    [InlineData(1.5, "1,5")]
+    [InlineData(2147483648, "2147483648")]
+    public void Criar_LimiteInvalidoEFormaDesconhecida_AcumulaRecusas(double limite, string textoDoLimite)
     {
-        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar((decimal)limite, "DESCONHECIDA");
+        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar((decimal)limite, "DESCONHECIDA", "Entrevista 1");
         resultado.Errors.Select(erro => (erro.Field, erro.Error.Code, erro.Error.Message)).Should().Equal(
-            ("limiteDeCadastrosPorAvaliador", BancaErrorCodes.LimiteDeCadastrosInvalido, "Informe um número de cadastros por avaliador maior que zero."),
-            ("formaDeAtribuicaoAosAvaliadores", BancaErrorCodes.FormaDeAtribuicaoInvalida, "Informe uma forma de atribuição conhecida."));
+            ("limiteDeCadastrosPorAvaliador", BancaErrorCodes.LimiteDeCadastrosInvalido, $"O limite de cadastros \"{textoDoLimite}\" informado na banca \"Entrevista 1\" não é aceito. Informe um número inteiro maior que zero."),
+            ("formaDeAtribuicaoAosAvaliadores", BancaErrorCodes.FormaDeAtribuicaoInvalida, "A forma de atribuição \"DESCONHECIDA\" informada na banca \"Entrevista 1\" não é aceita. Use automática, manual ou escolha pelo avaliador."));
     }
 }

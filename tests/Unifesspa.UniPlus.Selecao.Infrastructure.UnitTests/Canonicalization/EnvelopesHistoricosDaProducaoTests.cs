@@ -36,7 +36,7 @@ public sealed class EnvelopesHistoricosDaProducaoTests
     {
         byte[] bytes = LerBytes(arquivo);
         VersaoConfiguracao historica = CriarVersao(bytes, "0.0.59");
-        VersaoConfiguracao atual = CriarVersao(bytes, "0.0.60");
+        VersaoConfiguracao atual = CriarVersao(EnvelopeComAsChavesDaDistribuicao.De(bytes), "0.0.60");
         Result<EnvelopeReidratado> lido = Ler(historica);
         Result<EnvelopeReidratado> relido = Ler(historica);
         Result<EnvelopeReidratado> lidoAtual = Ler(atual);
@@ -45,6 +45,17 @@ public sealed class EnvelopesHistoricosDaProducaoTests
         JsonNode.DeepEquals(exportado, exportadoAtual).Should().BeTrue();
         ConferirArvore(relido.Value!, lido.Value!);
         ConferirArvore(lidoAtual.Value!, lido.Value!);
+    }
+
+    [Theory]
+    [InlineData("psr-2027.envelope-0.0.59.json")]
+    [InlineData("medicina-2027.envelope-0.0.59.json")]
+    public void Reidratar_EnvelopeHistoricoRotuladoNaVersaoAtual_EhMalformado(string arquivo)
+    {
+        Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(CriarVersao(LerBytes(arquivo), "0.0.60"));
+
+        lido.IsSuccess.Should().BeFalse();
+        lido.Error!.Message.Should().Contain("está ausente");
     }
 
     private static void ConferirArvore(EnvelopeReidratado obtido, EnvelopeReidratado esperado)

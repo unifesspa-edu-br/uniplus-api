@@ -36,7 +36,7 @@ internal sealed class DeclaracaoDasBancasDaEtapa(LeituraMemoizada<Guid, TipoBanc
         RecusasAcumuladas<BancaDaEtapa> bancas = new();
         for (int posicao = 0; posicao < input.Bancas.Count; posicao++)
         {
-            bancas.Juntar(await BancaAsync(input.Bancas[posicao], etapa.Bancas, posicao, cancellationToken).ConfigureAwait(false));
+            bancas.Juntar(await BancaAsync(input.Bancas, etapa.Bancas, posicao, cancellationToken).ConfigureAwait(false));
         }
 
         bancas.Acrescentar(IdentificadorDasBancas.Repetidos(input.Bancas.Select(static banca => banca.Id), EtapaDeclarada.ListaDasBancas, IdentificadorDasBancas.DaEtapa));
@@ -45,16 +45,29 @@ internal sealed class DeclaracaoDasBancasDaEtapa(LeituraMemoizada<Guid, TipoBanc
     }
 
     private async Task<Result<BancaDaEtapa>> BancaAsync(
-        BancaDaEtapaInput declarada, IReadOnlyCollection<BancaDaEtapa> gravadas, int posicao, CancellationToken cancellationToken)
+        IReadOnlyList<BancaDaEtapaInput> declaradas, IReadOnlyCollection<BancaDaEtapa> gravadas, int posicao, CancellationToken cancellationToken)
     {
+        BancaDaEtapaInput declarada = declaradas[posicao];
         TipoDeBancaCopiado? tipo = await TipoAsync(declarada, gravadas, cancellationToken).ConfigureAwait(false);
         string banca = $"{EtapaDeclarada.ListaDasBancas}[{posicao}]";
         Result<RegraDeDeliberacao?> regra = MontagemDaRegraDeDeliberacao.Montar(declarada.RegraDeDeliberacao, banca);
         Result<ConsequenciaDoDescumprimento?> consequencia = ConsequenciaDaAusenciaNaBanca.Ler(declarada.ConsequenciaDaAusencia, $"{banca}.consequenciaDaAusencia");
-        FieldError[] erros = [.. TipoNaoEncontrado(tipo, banca), .. regra.Errors, .. consequencia.Errors, .. ViolacaoDaConsequencia(tipo, consequencia.Value, banca)];
+        string citacao = CitacaoDaBancaNaLista.De([.. declaradas.Select(static banca => banca.TipoBancaId)], posicao, tipo);
+        Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao);
+        FieldError[] erros = [.. TipoNaoEncontrado(tipo, banca), .. regra.Errors, .. consequencia.Errors, .. ViolacaoDaConsequencia(tipo, consequencia.Value, banca),
+            .. distribuicao.Errors.Select(erro => new FieldError($"{banca}.{erro.Field}", erro.Error))];
         return tipo is null || erros.Length > 0
             ? Result<BancaDaEtapa>.ValidationFailure(erros)
-            : Result<BancaDaEtapa>.Success(BancaDaEtapa.Criar(gravadas.FirstOrDefault(gravada => gravada.Id == declarada.Id)?.Chave ?? chaves.Formar(tipo.Codigo.Codigo()), tipo, regra.Value, declarada.Id, consequencia.Value));
+            : Result<BancaDaEtapa>.Success(Nova(declarada, tipo, regra.Value, consequencia.Value, gravadas, citacao));
+    }
+
+    private BancaDaEtapa Nova(
+        BancaDaEtapaInput declarada, TipoDeBancaCopiado tipo, RegraDeDeliberacao? regra, ConsequenciaDoDescumprimento? consequencia, IReadOnlyCollection<BancaDaEtapa> gravadas, string citacao)
+    {
+        BancaDaEtapa nova = BancaDaEtapa.Criar(gravadas.FirstOrDefault(gravada => gravada.Id == declarada.Id)?.Chave ?? chaves.Formar(tipo.Codigo.Codigo()), tipo, regra, declarada.Id, consequencia);
+        nova.DeclararDistribuicaoDosCadastros(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao);
+
+        return nova;
     }
 
     private static FieldError[] TipoNaoEncontrado(TipoDeBancaCopiado? tipo, string banca) => tipo is not null ? [] :

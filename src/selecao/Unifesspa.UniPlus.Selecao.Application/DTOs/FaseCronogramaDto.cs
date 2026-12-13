@@ -39,7 +39,8 @@ public sealed record BancaRequeridaDto(
     bool EncerraRecursoNaPrimeiraInstancia,
     IReadOnlyList<CodigoComRotulo<TipoMotivoDeDecisao>> TiposDeDecisaoJulgados,
     RegraDeDeliberacaoDto? RegraDeDeliberacao,
-    IReadOnlyList<CategoriaJulgadaDto> CandidatosAtendidos, CodigoComRotulo<ConsequenciaDoDescumprimento>? ConsequenciaDaAusencia = null);
+    IReadOnlyList<CategoriaJulgadaDto> CandidatosAtendidos, CodigoComRotulo<ConsequenciaDoDescumprimento>? ConsequenciaDaAusencia = null,
+    int? LimiteDeCadastrosPorAvaliador = null, CodigoComRotulo<FormaDeAtribuicaoAosAvaliadores>? FormaDeAtribuicaoAosAvaliadores = null);
 
 /// <summary>Projeção de leitura de <c>ParametrosRegraPrazoRecurso</c>.</summary>
 /// <param name="PrazoValor">Valor do prazo de interposição do recurso na 1ª instância.</param>

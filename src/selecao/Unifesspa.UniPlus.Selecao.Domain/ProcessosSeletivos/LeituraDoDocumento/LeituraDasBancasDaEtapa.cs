@@ -22,24 +22,36 @@ internal static class LeituraDasBancasDaEtapa
         ArgumentNullException.ThrowIfNull(bancas);
         ArgumentNullException.ThrowIfNull(cadastros);
 
-        (BancaNoDocumento Citada, ValorLido<BancaDaEtapa?> Lida)[] lidas = [.. bancas.Select(banca => (banca, Banca(banca, cadastros)))];
+        string[] tipos = [.. bancas.Select(static banca => banca.TipoBancaCodigo)];
+        (BancaNoDocumento Citada, ValorLido<BancaDaEtapa?> Lida)[] lidas = [.. bancas.Select((banca, indice) => (banca, Banca(banca, cadastros, tipos, indice)))];
 
         return new(
             [.. lidas.Where(static par => par.Lida.Valor is not null).Select(static par => (par.Lida.Valor!, par.Citada.PosicaoNoDocumento))],
             [.. lidas.SelectMany(static par => par.Lida.Recusas)]);
     }
 
-    private static ValorLido<BancaDaEtapa?> Banca(BancaNoDocumento banca, CadastrosCitadosNoDocumento cadastros)
+    private static ValorLido<BancaDaEtapa?> Banca(BancaNoDocumento banca, CadastrosCitadosNoDocumento cadastros, string[] tipos, int indice)
     {
         TipoDeBancaCopiado? tipo = cadastros.TipoDeBanca(banca.TipoBancaCodigo);
         (RegraDeDeliberacao? regra, IReadOnlyList<FieldError> violacoes) = Deliberacao(banca.RegraDeDeliberacao);
         string campo = $"{EtapaDeclarada.ListaDasBancas}[{banca.PosicaoNoDocumento}]";
         Result<ConsequenciaDoDescumprimento?> consequencia = ConsequenciaDaAusenciaNaBanca.Ler(banca.ConsequenciaDaAusencia, $"{campo}.consequenciaDaAusencia");
-        RecusaDaParte[] recusas = [.. DoTipo(banca, tipo, campo), .. DaDeliberacao(banca, violacoes, campo), .. consequencia.Errors.Select(erro => Recusa(banca, erro.Field!, erro.Error))];
+        string citacao = CitacaoDaBancaNaLista.De(tipos, indice, tipo);
+        Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores, citacao);
+        RecusaDaParte[] recusas = [.. DoTipo(banca, tipo, campo), .. DaDeliberacao(banca, violacoes, campo), .. consequencia.Errors.Select(erro => Recusa(banca, erro.Field!, erro.Error)),
+            .. distribuicao.Errors.Select(erro => Recusa(banca, $"{campo}.{erro.Field}", erro.Error))];
 
         return recusas.Length > 0 || tipo is null
             ? new(null, recusas)
-            : new(BancaDaEtapa.Criar(ChaveLocal.Criar(banca.Chave).Value, tipo, regra, null, consequencia.Value), []);
+            : new(Montada(banca, tipo, regra, consequencia.Value, citacao), []);
+    }
+
+    private static BancaDaEtapa Montada(BancaNoDocumento banca, TipoDeBancaCopiado tipo, RegraDeDeliberacao? regra, ConsequenciaDoDescumprimento? consequencia, string citacao)
+    {
+        BancaDaEtapa montada = BancaDaEtapa.Criar(ChaveLocal.Criar(banca.Chave).Value, tipo, regra, null, consequencia);
+        montada.DeclararDistribuicaoDosCadastros(banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores, citacao);
+
+        return montada;
     }
 
     private static (RegraDeDeliberacao? Regra, IReadOnlyList<FieldError> Violacoes) Deliberacao(DeclaracaoDaDeliberacao? declarada)

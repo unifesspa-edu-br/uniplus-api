@@ -130,6 +130,7 @@ internal static class SerializacaoDasEtapas
         };
         item["consequenciaDaAusencia"] = banca.ConsequenciaDaAusencia?.Codigo();
         ContextoDosRotulos.Acrescentar(item, "consequenciaDaAusencia", banca.ConsequenciaDaAusencia);
+        DistribuicaoDaBancaNoEnvelope.Escrever(item, banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores);
         TipoDeBancaNoEnvelope.Serializar(item, banca.Tipo);
 
         return item;

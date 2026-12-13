@@ -21,7 +21,9 @@ internal static class PartesComunsDoDocumentoLidas
         Texto(banca, "tipoBancaCodigo")!,
         Textos(banca, "categoriasDocumentoCodigos"),
         Deliberacao(Objeto(banca, "regraDeDeliberacao")),
-        Texto(banca, "consequenciaDaAusencia"));
+        Texto(banca, "consequenciaDaAusencia"),
+        Valor<decimal>(banca, "limiteDeCadastrosPorAvaliador"),
+        Texto(banca, "formaDeAtribuicaoAosAvaliadores"));
 
     internal static DeclaracaoDaDeliberacao? Deliberacao(JsonObject? bloco) => bloco is null
         ? null

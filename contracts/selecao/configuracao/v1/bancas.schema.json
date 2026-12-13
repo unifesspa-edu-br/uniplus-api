@@ -80,6 +80,12 @@
       "description": "Forma de distribuir os cadastros; ausente quando não declarada.",
       "enum": ["AUTOMATICA", "MANUAL", "ESCOLHA_DO_AVALIADOR"]
     },
+    "formaDeAtribuicaoAosAvaliadoresRotulo": {
+      "title": "Rótulo da forma de atribuição aos avaliadores",
+      "description": "Rótulo registrado na publicação. Campo só de leitura: ignorado na importação; a referência é o código.",
+      "type": "string",
+      "readOnly": true
+    },
     "regraDeDeliberacao": {
       "$ref": "#/$defs/regraDeDeliberacao"
     }

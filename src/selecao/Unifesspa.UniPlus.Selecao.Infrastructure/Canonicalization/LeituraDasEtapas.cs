@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 
 using Unifesspa.UniPlus.Kernel.Domain.Cidades;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -365,8 +366,14 @@ internal static class LeituraDasEtapas
         leitor.ExigirChaves(itemBanca, caminhoBanca, ChavesDaBancaNoEnvelope.DaEtapa(leitor.SchemaVersion));
         BancaLida? lida = BancaLida.Ler(leitor, itemBanca, caminhoBanca);
 
-        return lida is null
-            ? null
-            : (BancaDaEtapa.ReconstruirDosDadosSalvos(lida.Chave, lida.Id, lida.Tipo, lida.Regra, lida.ConsequenciaDaAusencia), lida);
+        if (lida is null)
+        {
+            return null;
+        }
+
+        BancaDaEtapa banca = BancaDaEtapa.ReconstruirDosDadosSalvos(lida.Chave, lida.Id, lida.Tipo, lida.Regra, lida.ConsequenciaDaAusencia);
+        banca.DeclararDistribuicaoDosCadastros(lida.Distribuicao.Limite, lida.Distribuicao.Forma?.Codigo(), caminhoBanca);
+
+        return (banca, lida);
     }
 }

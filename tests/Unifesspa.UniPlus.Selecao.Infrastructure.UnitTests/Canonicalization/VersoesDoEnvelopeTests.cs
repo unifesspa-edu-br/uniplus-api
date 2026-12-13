@@ -40,7 +40,7 @@ public sealed class VersoesDoEnvelopeTests
         VersaoConfiguracao versao = CriarVersao(bytes, objeto, "0.0.59");
         ConferirLeitura(versao, reidratavel);
         JsonNode.DeepEquals(Exportar(historico), Exportar(atual)).Should().BeTrue();
-        ConferirLeitura(CriarVersao(bytes, objeto, "0.0.60"), reidratavel);
+        ConferirLeitura(CriarVersao(EnvelopeComAsChavesDaDistribuicao.De(bytes), objeto, "0.0.60"), reidratavel);
     }
 
     private static void ConferirLeitura(VersaoConfiguracao versao, bool reidratavel)
@@ -56,6 +56,17 @@ public sealed class VersoesDoEnvelopeTests
     [Fact]
     public void Canonicalizar_Entrada_GravaVersaoAtual() =>
         new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada()).SchemaVersion.Should().Be("0.0.60");
+
+    [Fact]
+    public void Reidratar_EnvelopeRicoAnteriorRotuladoNaVersaoAtual_EhMalformado()
+    {
+        byte[] bytes = Encoding.UTF8.GetBytes(EnvelopesDeReferenciaDeTeste.Ler(Path.Join("historicos", "envelope-rico.json")).Trim());
+
+        Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(CriarVersao(bytes, JsonNode.Parse(bytes)!.AsObject(), "0.0.60"));
+
+        lido.IsSuccess.Should().BeFalse();
+        lido.Error!.Message.Should().Contain("limiteDeCadastrosPorAvaliador").And.Contain("está ausente");
+    }
 
     private static VersaoConfiguracao CriarVersao(byte[] bytes, JsonObject objeto, string versao)
     {

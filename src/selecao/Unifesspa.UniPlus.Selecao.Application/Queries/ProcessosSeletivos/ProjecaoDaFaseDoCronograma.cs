@@ -88,7 +88,8 @@ internal static class ProjecaoDaFaseDoCronograma
         ProjecaoDaRegraDeDeliberacao.De(banca.RegraDeDeliberacao),
         [.. OrdemDaConfiguracao.CandidatosAtendidos(banca.CandidatosAtendidos)
             .Select(static c => new CategoriaJulgadaDto(c.Id, c.CategoriaDocumentoOrigemId, c.Codigo))],
-        banca.ConsequenciaDaAusencia is { } consequencia ? CodigoComRotulo<ConsequenciaDoDescumprimento>.De(consequencia) : null);
+        banca.ConsequenciaDaAusencia is { } consequencia ? CodigoComRotulo<ConsequenciaDoDescumprimento>.De(consequencia) : null,
+        banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores is { } forma ? CodigoComRotulo<FormaDeAtribuicaoAosAvaliadores>.De(forma) : null);
 
     private static RegraDeHomologacaoDto ProjetarRegraDeHomologacao(
         RegraDeHomologacaoDasInscricoes regra, QuantidadesDosDadosCitados quantidades) => new(
