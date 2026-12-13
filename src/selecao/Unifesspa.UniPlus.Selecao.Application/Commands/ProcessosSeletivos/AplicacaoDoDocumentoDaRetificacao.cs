@@ -54,9 +54,19 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         ManifestacaoLida manifestacao = LerManifestacao(documento);
         IReadOnlyList<MotivoNoDocumento> publicados = DeclaracoesDoDocumentoLidas.De(leitura.Comparacao.Projetar(versaoBase)).MotivosDeDecisao;
         Result aplicada = processo.AplicarDocumentoDaRetificacao(plano with { Manifestacao = manifestacao.Valor });
-        return aplicada.IsFailure ? Result<DocumentoAplicado>.ValidationFailure(aplicada.Errors)
-            : Result<DocumentoAplicado>.Success(new(OrigemNoDocumento.Reunir([origem, manifestacao.Origem, OrigemDosMotivosDaRetificacao.Das(documento.Declaracoes, processo.Declaracao(), publicados, (plano.Inclusoes?.PosicoesDosMotivosAdotados ?? []).ToHashSet())]), alteracoes, plano.Inclusoes?.Motivos ?? []));
+        if (aplicada.IsFailure) return Result<DocumentoAplicado>.ValidationFailure(aplicada.Errors);
+        ConfiguracaoDeclarada configuracao = processo.Declaracao();
+        OrigemNoDocumento origemDasBancas = OrigemDasBancasIncluidas(documento, configuracao, plano);
+        OrigemNoDocumento origemDosMotivos = OrigemDosMotivosDaRetificacao.Das(documento.Declaracoes, configuracao,
+            publicados, (plano.Inclusoes?.PosicoesDosMotivosAdotados ?? []).ToHashSet());
+        OrigemNoDocumento reunida = OrigemNoDocumento.Reunir([origem, manifestacao.Origem, origemDasBancas, origemDosMotivos]);
+        return Result<DocumentoAplicado>.Success(new(reunida, alteracoes, plano.Inclusoes?.Motivos ?? []));
     }
+
+    private static OrigemNoDocumento OrigemDasBancasIncluidas(DocumentoDaRetificacao documento, ConfiguracaoDeclarada configuracao, PlanoDaRetificacao plano) =>
+        plano.Inclusoes?.BancasIncluidas is { } bancas
+            ? BancasIncluidasNaRetificacao.OrigemDasBancas(documento.Declaracoes, configuracao, bancas)
+            : OrigemNoDocumento.Identidade;
 
     private Result<DocumentoAplicado> AplicarPeriodos(ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, PeriodosRetificados periodos, DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase)
     {

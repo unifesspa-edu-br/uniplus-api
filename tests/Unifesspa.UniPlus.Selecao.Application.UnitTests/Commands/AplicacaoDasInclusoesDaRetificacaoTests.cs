@@ -77,6 +77,31 @@ public sealed class AplicacaoDasInclusoesDaRetificacaoTests
         await cadastros.TiposDeDocumento.DidNotReceiveWithAnyArgs().ListarVivosPorCodigosAsync(default!, default);
     }
 
+    [Fact]
+    public async Task AplicarAsync_BancaRecusada_ReuneOrigemDaRecusa()
+    {
+        ProcessoSeletivo processo = PublicacaoDeTeste.NovoProcessoConforme();
+        VersaoConfiguracao versao = PublicacaoDeTeste.Publicar(processo);
+        FaseCronograma fase = processo.CronogramaFases.Single();
+        DocumentoDaRetificacao documento = DocumentoComBancaRecusada(fase);
+        Result<DocumentoAplicado> resultado = await Servico(new()).AplicarAsync(documento, versao, processo,
+            new InstanteDoComando(DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)), CancellationToken.None);
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.Origem.PartesRecusadas.Select(p => p.Causa.Field).Should().ContainSingle()
+            .Which.Should().Be("/cronograma/fases/0/bancasRequeridas/0/tipoBancaCodigo");
+        fase.BancasRequeridas.Should().NotContain(b => b.Chave.Valor == "nova");
+    }
+
+    private static DocumentoDaRetificacao DocumentoComBancaRecusada(FaseCronograma fase)
+    {
+        BancaNoDocumento recusada = new(0, "nova", "AUSENTE", [], null);
+        BancaNoDocumento[] mantidas = [.. fase.BancasRequeridas.Select((b, i) => new BancaNoDocumento(i + 1, b.Chave.Valor, "MANTIDA", [], null))];
+        FaseNoDocumento faseNoDocumento = new(0, fase.Chave.Valor, new("TIPO", null), new(null, null), new([], null, null), [recusada, .. mantidas], null);
+        DeclaracoesDoDocumento declaracoes = new(new(null, null, null, null, null, null, null), [faseNoDocumento]);
+        AlteracoesDoDocumento alteracoes = new([new("/cronograma/fases", "nova", "bancasRequeridas", "/cronograma/fases/0/bancasRequeridas/0", TipoDaAlteracao.ParteIncluida)]);
+        return new(alteracoes, new([], []), declaracoes, new JsonObject());
+    }
+
     private static CenarioDoRascunho CadastrosParaFase()
     {
         CenarioDoRascunho cadastros = new();

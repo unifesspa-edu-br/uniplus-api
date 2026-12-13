@@ -345,6 +345,10 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
         SubstituirBancas(bancas);
     }
 
+    /// <summary>Acrescenta bancas depois das já declaradas em cada tipo.</summary>
+    internal void IncluirBancas(IReadOnlyList<BancaDaEtapa> bancas) =>
+        DefinirBancas([.. Bancas, .. bancas]);
+
     /// <summary>
     /// A etapa como está agora, lida como se acabasse de ser declarada (<see cref="EtapaComoDeclarada"/>). As listas da etapa que a
     /// leitura do documento deixou sem alguma parte (<paramref name="colecoesComParteRecusada"/>) ficam sem julgar nas regras que as

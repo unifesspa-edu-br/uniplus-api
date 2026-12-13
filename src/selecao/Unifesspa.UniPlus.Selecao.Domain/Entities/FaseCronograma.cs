@@ -319,6 +319,10 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
         AdotarProdutos(reconciliados.Produtos);
     }
 
+    /// <summary>Acrescenta bancas depois das já declaradas em cada tipo.</summary>
+    internal void IncluirBancas(IReadOnlyList<BancaRequerida> bancas) =>
+        AdotarBancasRequeridas([.. BancasRequeridas, .. bancas]);
+
     private void ReporBancasRequeridasDe(FaseCronograma origem) => AdotarBancasRequeridas(origem.BancasRequeridas);
 
     private void ReporRegraDeRecursoDe(FaseCronograma origem, IReadOnlyList<ProdutoDaFase> produtos)

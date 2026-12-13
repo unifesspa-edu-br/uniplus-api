@@ -19,7 +19,7 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
             DocumentosExigidos = Troca.Substituindo(declaracao.Exigencias.DocumentosExigidos, Exigencias.DocumentosExigidos),
             RegrasDeComprovacao = Troca.Substituindo(declaracao.Exigencias.RegrasDeComprovacao, Exigencias.RegrasDeComprovacao),
         };
-        return PlanoAplicadoDaRetificacao.Planejar(declaracao, Periodos, ComInclusoes(mudanca));
+        return PlanoAplicadoDaRetificacao.Planejar(declaracao, Periodos, ComInclusoes(mudanca), Inclusoes?.BancasIncluidas);
     }
     private MudancaDaConfiguracao ComInclusoes(MudancaDaConfiguracao mudanca) => Inclusoes is null ? mudanca : mudanca with
     {
