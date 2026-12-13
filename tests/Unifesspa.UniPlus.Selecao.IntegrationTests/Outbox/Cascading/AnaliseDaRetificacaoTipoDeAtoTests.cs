@@ -25,16 +25,8 @@ public sealed class AnaliseDaRetificacaoTipoDeAtoTests(CascadingFixture fixture)
     [InlineData(false)]
     public async Task Analisar_TipoUnicoNoProduto_ContaTipoDoAtoQuandoInformado(bool informado)
     {
-        string tipo = $"RETIFICACAO_UNICA_{string.Concat(Guid.CreateVersion7().ToString("N").Select(c => (char)('A' + Convert.ToInt32(c.ToString(), 16))))}";
-        await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
-        await TiposDeAtoSeeder.SemearTipoAsync(fixture.Factory.Services, tipo, unicoPorObjeto: true);
-        OpcoesDoProcessoSeletivoPublicavel opcoes = new()
-        {
-            Nome = $"Tipo único {Guid.CreateVersion7()}",
-            ProdutosDaFase =
-            [ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Definitivo), ProdutoDaFase.Criar(tipo, null)]
-        };
-        await using CenarioDaRetificacaoAtomica cenario = await CenarioDaRetificacaoAtomica.PublicadoComOpcoesAsync(fixture, opcoes, DateTimeOffset.UtcNow);
+        (CenarioDaRetificacaoAtomica cenarioCriado, string tipo) = await PublicarComTipoUnicoNoProdutoAsync();
+        await using CenarioDaRetificacaoAtomica cenario = cenarioCriado;
         (JsonObject documento, string etag) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cenario.Cliente, cenario.ProcessoId);
         using HttpRequestMessage pedido = Pedido(cenario.ProcessoId, documento, etag);
         pedido.Content = JsonContent.Create(new { configuracao = documento, ato = informado ? new { tipoAtoCodigo = tipo } : null });
@@ -53,6 +45,20 @@ public sealed class AnaliseDaRetificacaoTipoDeAtoTests(CascadingFixture fixture)
         pedido.Content = JsonContent.Create(new { configuracao = documento, ato = new { tipoAtoCodigo = "TIPO_QUE_NAO_EXISTE" } });
         using HttpResponseMessage resposta = await client.SendAsync(pedido);
         (await RecusasAsync(resposta, HttpStatusCode.OK)).Should().Contain((Inexistente, "ato.tipoAtoCodigo"));
+    }
+
+    private async Task<(CenarioDaRetificacaoAtomica Cenario, string Tipo)> PublicarComTipoUnicoNoProdutoAsync()
+    {
+        string tipo = $"RETIFICACAO_UNICA_{string.Concat(Guid.CreateVersion7().ToString("N").Select(c => (char)('A' + Convert.ToInt32(c.ToString(), 16))))}";
+        await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
+        await TiposDeAtoSeeder.SemearTipoAsync(fixture.Factory.Services, tipo, unicoPorObjeto: true);
+        OpcoesDoProcessoSeletivoPublicavel opcoes = new()
+        {
+            Nome = $"Tipo único {Guid.CreateVersion7()}",
+            ProdutosDaFase =
+            [ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Definitivo), ProdutoDaFase.Criar(tipo, null)]
+        };
+        return (await CenarioDaRetificacaoAtomica.PublicadoComOpcoesAsync(fixture, opcoes, DateTimeOffset.UtcNow), tipo);
     }
 
     private static async Task CompararTipoAsync(CenarioDaRetificacaoAtomica cenario, JsonObject documento, string tipo, (string? Codigo, string? Campo)[] analise)
