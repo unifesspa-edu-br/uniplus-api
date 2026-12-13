@@ -28791,11 +28791,11 @@
         "UNI-REQ-0211"
       ],
       "oQueAconteceu": [
-        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças de prazos e inclusão e retirada de exigência de documento em fase não concluída.",
+        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças de prazos, inclusão e retirada de exigência de documento em fase não concluída, inclusão de fases e etapas novas ao fim, com seus motivos de decisão, e a declaração da manifestação de interesse quando o processo ainda não a previa.",
         "A recusa é **422** e aponta, no campo, o lugar do documento que foi alterado. Se houver mais de uma alteração recusada, as causas são devolvidas juntas."
       ],
       "comoResolver": [
-        "Devolva ao documento os valores da versão publicada nos lugares apontados. Exigências mantidas devem permanecer idênticas, e as regras de comprovação só podem mudar conforme a inclusão ou retirada de exigências."
+        "Devolva ao documento os valores da versão publicada nos lugares apontados. Exigências mantidas devem permanecer idênticas, e as regras de comprovação só podem mudar conforme a inclusão ou retirada de exigências. A reserva por número da chamada e a retirada de fases, etapas ou motivos já publicados ainda não são aceitas."
       ]
     },
     {
@@ -28890,6 +28890,20 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.retificacao.etapa_nova_em_fase_iniciada",
+      "requisitos": [
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "O documento enviado inclui uma etapa nova em uma fase que já foi concluída ou está em andamento. Uma etapa nova só pode ser incluída em uma fase que ainda não começou ou em uma fase incluída no mesmo envio.",
+        "A recusa é **422** e aponta a fase da etapa no documento, em `/etapas/N/faseCodigo`, em que N é a posição da etapa enviada."
+      ],
+      "comoResolver": [
+        "Inclua a etapa em uma fase que ainda não começou ou em uma fase nova do mesmo envio."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.retificacao.fase_concluida_alterada",
       "requisitos": [
         "UNI-REQ-0106",
@@ -28901,6 +28915,20 @@
       ],
       "comoResolver": [
         "Mantenha o prazo e as exigências de documento da fase concluída como estão na versão publicada."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.fase_nova_ja_iniciada",
+      "requisitos": [
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "O documento enviado inclui uma fase nova cujo início não é posterior ao momento do envio. A fase incluída precisa ser futura.",
+        "A recusa é **422** e aponta o início da fase nova no documento, em `/cronograma/fases/N/inicio`, em que N é a posição da fase enviada."
+      ],
+      "comoResolver": [
+        "Informe para a fase nova um início depois do momento da retificação. Se a fase já deveria estar em andamento, ela não pode ser incluída por retificação."
       ]
     },
     {
