@@ -76,12 +76,10 @@ internal static class LeituraDasFases
     {
         (FaseCronograma Fase, int Posicao)[] adotadas = [.. lidas.Where(static lida => lida.Fase is not null).Select(static lida => (lida.Fase!, lida.PosicaoNoDocumento))];
         IReadOnlyList<FaseCronograma> mantidas = existentes is null ? [] : existentes.Fases;
-        int anteriores = mantidas.Count;
         OrigemNoDocumento posicoes = PosicoesDasInclusoes.Montar(CronogramaDoProcesso.ListaDasFases, adotadas, OrdemDaConfiguracao.Fases, posicoesExistentes);
-        OrigemNoDocumento origem = OrigemDasFases(lidas, posicoes, anteriores);
+        OrigemNoDocumento origem = OrigemDasFases(lidas, posicoes, mantidas.Count);
 
-        Dictionary<string, string> codigoPelaChave = CodigoPelaChave(adotadas);
-        AcrescentarCodigosExistentes(codigoPelaChave, existentes);
+        Dictionary<string, string> codigoPelaChave = CodigoPelaChave(adotadas, existentes);
 
         return new(
             [.. mantidas, .. OrdemDaConfiguracao.Fases(adotadas.Select(static par => par.Fase))],
@@ -95,13 +93,7 @@ internal static class LeituraDasFases
         OrigemNoDocumento.Reunir([posicoes, OrigemNoDocumento.SoComPartesRecusadas(PartesRecusadasDasFases.De(lidas, posicoes, anteriores)),
             .. ListasDasFases.Origens(lidas, posicoes, anteriores)]);
 
-    private static void AcrescentarCodigosExistentes(Dictionary<string, string> codigos, FasesLidas? existentes)
-    {
-        if (existentes is null) return;
-        foreach ((string chave, string codigo) in existentes.CodigoPelaChave) codigos.TryAdd(chave, codigo);
-    }
-
-    private static Dictionary<string, string> CodigoPelaChave(IEnumerable<(FaseCronograma Fase, int Posicao)> adotadas)
+    private static Dictionary<string, string> CodigoPelaChave(IEnumerable<(FaseCronograma Fase, int Posicao)> adotadas, FasesLidas? existentes)
     {
         Dictionary<string, string> codigoPelaChave = new(StringComparer.Ordinal);
         foreach ((FaseCronograma fase, _) in adotadas)
@@ -109,6 +101,13 @@ internal static class LeituraDasFases
             codigoPelaChave.TryAdd(fase.Chave.Valor, fase.Codigo);
         }
 
+        if (existentes is not null)
+        {
+            foreach ((string chave, string codigo) in existentes.CodigoPelaChave)
+            {
+                codigoPelaChave.TryAdd(chave, codigo);
+            }
+        }
         return codigoPelaChave;
     }
 
