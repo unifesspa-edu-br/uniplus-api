@@ -23,7 +23,7 @@ public sealed class CongelamentoDaVersao(
     GravacaoDaVersaoCongelada gravacao,
     AplicacaoDoDocumentoDaRetificacao aplicacao,
     IUnitOfWork unitOfWork,
-    IMotivoDeDecisaoDoProcessoRepository? motivos = null)
+    IMotivoDeDecisaoDoProcessoRepository motivos)
 {
     /// <summary>
     /// A cópia refeita dos dados do item e a mudança que a operação aplica ao processo (os períodos, na retificação) alteram o agregado rastreado antes da
@@ -125,7 +125,7 @@ public sealed class CongelamentoDaVersao(
     private async Task AdicionarMotivosAsync(OrigemDoCongelamento origem, Guid processoId, CancellationToken cancellationToken)
     {
         foreach (MotivoEscolhidoComOrigem motivo in origem.MotivosAGravar)
-            await (motivos ?? throw new InvalidOperationException("O repositório dos motivos não foi informado."))
+            await motivos
                 .AdicionarAsync(motivo.Escolhido.ParaOProcesso(processoId), cancellationToken).ConfigureAwait(false);
     }
 }

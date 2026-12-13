@@ -342,7 +342,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public GravacaoDaVersaoCongelada Gravacao() => new(Repositorio, Atos, Registro, Divulgacao(), UnitOfWork);
 
-    public CongelamentoDaVersao Congelamento() => new(AtoEDocumento(), Conferencia(), Montagem(), Gravacao(), Aplicacao(), UnitOfWork);
+    public CongelamentoDaVersao Congelamento() => new(AtoEDocumento(), Conferencia(), Montagem(), Gravacao(), Aplicacao(), UnitOfWork, MotivosEscolhidos);
 
     public IProcessoSeletivoRepository RepositorioDasExigencias { get; } = Substitute.For<IProcessoSeletivoRepository>();
 
