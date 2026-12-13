@@ -125,6 +125,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<PreparacaoDoEnvioDaInscricao>();
         services.AddScoped<ConferenciaDoEnvioDaInscricao>();
         services.AddScoped<RegistroDoEnvioDaInscricao>();
+        services.AddScoped<AvaliacaoDaConclusaoDaFase>();
         services.AddScoped<SubmissaoDaInscricao>();
     }
 

@@ -26,4 +26,17 @@ public sealed class ConclusaoDaFaseTests
     {
         ConclusaoDaFase.Cumprida([], new HashSet<CodigoDoFormulario>()).Should().BeTrue();
     }
+    [Fact]
+    public void CodigosQueFaltam_ObrigatoriosEmOrdem_RetornaSomenteFaltantesNaMesmaOrdem()
+    {
+        CodigoDoFormulario primeiro = Codigo("PRIMEIRO");
+        CodigoDoFormulario segundo = Codigo("SEGUNDO");
+        CodigoDoFormulario terceiro = Codigo("TERCEIRO");
+        ConclusaoDaFase.CodigosQueFaltam([terceiro, primeiro, segundo], new HashSet<CodigoDoFormulario> { primeiro })
+            .Should().Equal(terceiro, segundo);
+    }
+
+    [Fact]
+    public void CodigosQueFaltam_SemObrigatorios_RetornaListaVazia() =>
+        ConclusaoDaFase.CodigosQueFaltam([], new HashSet<CodigoDoFormulario>()).Should().BeEmpty();
 }
