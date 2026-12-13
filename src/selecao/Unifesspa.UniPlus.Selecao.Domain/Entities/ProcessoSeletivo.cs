@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fada;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
@@ -80,6 +81,11 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
 
     /// <summary>O eixo temporal do certame, distinto das <see cref="Etapas"/> (eixo de pontuação).</summary>
     public IReadOnlyList<FaseCronograma> CronogramaFases => [.. OrdemDaConfiguracao.Fases(_cronogramaFases)];
+
+    private readonly List<IdentidadeDaBanca> _identidadesDasBancas = [];
+
+    /// <summary>As identidades das bancas das fases e etapas.</summary>
+    public IReadOnlyCollection<IdentidadeDaBanca> IdentidadesDasBancas => _identidadesDasBancas.AsReadOnly();
 
     private readonly List<DocumentoExigido> _documentosExigidos = [];
 
@@ -294,7 +300,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
 
         return Editar(
             () => RegrasDasEtapas.ConferirSubstituicao(Declaracao(), etapas).Com(etapas),
-            novas => Substituir(_etapas, novas));
+            novas => AplicarMudanca(new MudancaDaConfiguracao { Etapas = Troca.Substituindo(_etapas, novas) }));
     }
 
     /// <summary>Define o atendimento especializado, sem deixar de fora um código que uma condição viva ainda cita.</summary>
@@ -572,6 +578,14 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         Trocar(_cronogramaFases, mudanca.CronogramaFases);
         Trocar(_documentosExigidos, mudanca.DocumentosExigidos);
         Trocar(_regrasDeComprovacao, mudanca.RegrasDeComprovacao);
+        TrocarColeta(mudanca);
+        Trocar(_distribuicaoVagas, mudanca.DistribuicaoVagas);
+        Trocar(_criteriosDesempate, mudanca.CriteriosDesempate);
+        Trocar(_identidadesDasBancas, PlanoDasIdentidadesDasBancas.Planejar(_identidadesDasBancas, _cronogramaFases, _etapas));
+    }
+
+    private void TrocarColeta(MudancaDaConfiguracao mudanca)
+    {
         Trocar(_campos, mudanca.Campos);
         Trocar(_gruposColetados, mudanca.GruposColetados);
         Trocar(_formularios, mudanca.Formularios);
@@ -579,8 +593,6 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         Trocar(_opcoesDeclaradas, mudanca.OpcoesDeclaradas);
         Trocar(_limitesDeEscolhas, mudanca.LimitesDeEscolhas);
         Trocar(_regrasDerivacao, mudanca.RegrasDerivacao);
-        Trocar(_distribuicaoVagas, mudanca.DistribuicaoVagas);
-        Trocar(_criteriosDesempate, mudanca.CriteriosDesempate);
     }
 
     private void Trocar<T>(List<T> lista, Troca<T> troca)
