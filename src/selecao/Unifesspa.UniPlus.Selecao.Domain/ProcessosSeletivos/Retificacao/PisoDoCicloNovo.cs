@@ -40,7 +40,7 @@ internal static class PisoDoCicloNovo
 
     private static HashSet<Guid> FasesAtingidas(IReadOnlyCollection<FaseCronograma> fasesDaBase, IReadOnlyCollection<FaseCronograma> fasesNovas)
     {
-        FaseCronograma[] fasesMantidas = [.. fasesNovas.Where(fase => fasesDaBase.Any(basePublicada => basePublicada.Chave.Valor == fase.Chave.Valor))];
+        FaseCronograma[] fasesMantidas = [.. fasesNovas.Where(fasesDaBase.TemFaseDeMesmaChave)];
         Dictionary<Guid, FaseCronograma> novasPorOrigem = fasesMantidas.ToDictionary(static fase => fase.TipoFaseOrigemId);
         HashSet<Guid> mantidas = [.. fasesDaBase.Select(static fase => fase.TipoFaseOrigemId).Where(novasPorOrigem.ContainsKey)];
         Dictionary<Guid, HashSet<Guid>> antesNaBase = MantidasAntesDeCada(fasesDaBase, fasesDaBase, mantidas);
@@ -77,7 +77,7 @@ internal static class PisoDoCicloNovo
     {
         OrdemDoCronograma ordem = OrdemDoCronograma.Do(fasesDaVersao);
         FaseCronograma[] daVersao = [.. fasesDaVersao.Where(fase => mantidas.Contains(fase.TipoFaseOrigemId)
-            && fasesDaBase.Any(basePublicada => basePublicada.Chave.Valor == fase.Chave.Valor))];
+            && fasesDaBase.TemFaseDeMesmaChave(fase))];
 
         return daVersao.ToDictionary(
             static fase => fase.TipoFaseOrigemId,

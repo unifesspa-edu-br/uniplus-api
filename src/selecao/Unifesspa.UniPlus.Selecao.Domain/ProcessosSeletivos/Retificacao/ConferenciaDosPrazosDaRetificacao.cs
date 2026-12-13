@@ -51,7 +51,7 @@ public static class ConferenciaDosPrazosDaRetificacao
         IEnumerable<FaseCronograma> fasesNovas, IReadOnlyCollection<FaseCronograma> fasesDaBase) =>
         OrdemDaConfiguracao.Fases(fasesNovas)
             .Select(static (fase, posicao) => (Fase: fase, Posicao: posicao))
-            .Where(par => fasesDaBase.Any(fase => fase.Chave.Valor == par.Fase.Chave.Valor))
+            .Where(par => fasesDaBase.TemFaseDeMesmaChave(par.Fase))
             .ToDictionary(static par => par.Fase.TipoFaseOrigemId);
 
     private static IEnumerable<FieldError> RecusasDaFase(FaseCronograma basePublicada, (FaseCronograma Fase, int Posicao) noDocumento, AndamentoDasFases andamento)
