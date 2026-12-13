@@ -15693,17 +15693,18 @@
         "UNI-REQ-0407"
       ],
       "oQueAconteceu": [
-        "O sistema confere no Geo, o cadastro de localidades do Uni+, os\nmunicípios e os endereços informados, e não aceita um município ou um\nendereço sem essa conferência. O Geo não respondeu. Este aviso é\ntemporário e não aponta erro nos dados informados.",
+        "O serviço que confere municípios e endereços não respondeu. A conferência\nnão pôde ser concluída. Este aviso é temporário e não aponta erro nos\ndados informados.",
         "O que vale depende de onde a conferência foi pedida:",
-        "- **Envio da inscrição:** o envio foi recusado por inteiro e nada desta\n  tentativa foi gravado. No primeiro envio, a inscrição não foi enviada, e o\n  que fica é a última versão salva do rascunho; se você alterou respostas\n  depois do último salvamento e as mandou junto com o pedido de envio,\n  essas alterações não foram gravadas. Na correção de inscrição já\n  enviada, a correção não foi gravada, e a inscrição e o comprovante do\n  envio anterior continuam valendo. Este aviso só é dado quando não há\n  nenhuma outra recusa que o candidato possa corrigir: se houvesse, o\n  envio seria recusado com 422 e a lista dessas recusas.\n- **Publicação e retificação do processo seletivo:** a conferência dos\n  municípios de prova não foi feita, e nada foi gravado.\n- **Salvamento e importação do rascunho da configuração do processo:** o\n  rascunho é salvo. O aviso vem uma só vez, no campo dos municípios de\n  prova (`/provaPresencial/municipios`), no lugar de um aviso por\n  município, e nenhum município fica aprovado por falta de conferência.\n  No painel de conformidade, o item da prova presencial fica pendente."
+        "- **Envio da inscrição:** o envio foi recusado por inteiro e nada desta\n  tentativa foi gravado. No primeiro envio, a inscrição não foi enviada, e o\n  que fica é a última versão salva do rascunho; se você alterou respostas\n  depois do último salvamento e as mandou junto com o pedido de envio,\n  essas alterações não foram gravadas. Na correção de inscrição já\n  enviada, a correção não foi gravada, e a inscrição e o comprovante do\n  envio anterior continuam valendo. Este aviso só é dado quando não há\n  nenhuma outra recusa que o candidato possa corrigir: se houvesse, o\n  envio seria recusado com 422 e a lista dessas recusas.\n- **Publicação, retificação e análise da retificação do processo seletivo:** a conferência dos\n  municípios de prova não foi feita, e nada foi gravado.\n- **Salvamento e importação do rascunho da configuração do processo:** o\n  rascunho é salvo. O aviso vem uma só vez, no campo dos municípios de\n  prova (`/provaPresencial/municipios`), no lugar de um aviso por\n  município, e nenhum município fica aprovado por falta de conferência.\n  No painel de conformidade, o item da prova presencial fica pendente."
       ],
       "comoResolver": [
         "Aguarde alguns minutos e tente de novo. Se for o primeiro envio de\ninscrição, abra o rascunho e confira as respostas que você alterou desde o\núltimo salvamento, refazendo as que faltarem. Se for a correção de uma\ninscrição já enviada, refaça a correção a partir da inscrição como ela\nestá. Em seguida, envie outra vez. Se o prazo de inscrição estiver perto\ndo fim, tente de novo o quanto antes.",
-        "Na configuração do processo seletivo, salve o rascunho outra vez ou\ntente publicar de novo quando o Geo voltar: a conferência dos municípios\nde prova se repete a cada salvamento e na publicação. Se o aviso\npersistir por muito tempo, procure o canal de suporte do processo\nseletivo."
+        "Na configuração do processo seletivo, salve o rascunho outra vez ou\ntente novamente a operação quando o serviço voltar: a conferência dos municípios\nde prova se repete a cada salvamento e nas operações que a exigem. Se o aviso\npersistir por muito tempo, procure o canal de suporte do processo\nseletivo."
       ],
       "ondeAparece": [
         "Envio da inscrição do candidato",
         "Publicação e retificação do processo seletivo",
+        "Análise da retificação",
         "Salvamento e importação do rascunho da configuração do processo"
       ]
     },
@@ -27192,7 +27193,7 @@
       "oQueAconteceu": [
         "O comando pedido exige que o processo seletivo esteja numa situação que ele não\ntem agora. A mesma causa cobre as duas transições do ciclo de vida:",
         "- **Publicar** só é permitido com o processo em **rascunho**. Um processo já\n  publicado, encerrado ou cancelado recusa uma nova publicação.\n- **Retificar** só é permitido com o processo **publicado**. Um processo ainda\n  em rascunho não tem o que retificar.",
-        "O título emitido no corpo de erro (\"Só é possível publicar um processo em\nrascunho\") é fixo por `code` e não muda conforme a transição — mesmo numa\nfalha de retificação, o título é esse. É o campo `detail` que distingue as\nduas: ele sempre inclui a situação atual do processo e a transição que foi de\ndado tentada, e é onde a causa real fica clara."
+        "O título é neutro: \"A situação do processo seletivo não permite esta operação\". O campo `detail` informa a situação atual do processo e a operação tentada."
       ],
       "comoResolver": [
         "Confirme a situação atual do processo (`GET /api/selecao/processos-seletivos/{id}`)\nantes de tentar a transição:",
@@ -27200,7 +27201,8 @@
       ],
       "ondeAparece": [
         "Publicação do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Análise da retificação"
       ]
     },
     {
