@@ -39,13 +39,13 @@ regra de código ou dado de cadastro?
 
 ## Drivers da decisão
 
-- O gate de publicação não pode ramificar por rótulo de código de fase, dono
+- A verificação da publicação não pode ramificar por rótulo de código de fase, dono
   institucional ou tipo de processo (proibição já vigente no projeto,
   `SelecaoSemRamificacaoPorTipoProcesso`).
 - Um processo sem prova (SiSU) precisa publicar sem etapa nem fase de avaliação —
   a distinção Fase × Etapa não pode tornar isso impossível.
 - A precedência entre fases (ex.: inscrição antes de homologação) muda por
-  decisão institucional, não por release do sistema — não pode ser `if` no gate.
+  decisão institucional, não por release do sistema — não pode ser `if` na verificação.
 - RN08 (congelamento de parâmetros por edital): o bloco publicado precisa ser
   autossuficiente, sem releitura do cadastro vivo em runtime para decidir gates.
 
@@ -58,7 +58,7 @@ regra de código ou dado de cadastro?
   temporal** — a fase organiza o tempo (período, ordem, dono, produção de ato); a
   etapa organiza a nota (peso, caráter); a fase de avaliação apenas *agrupa*
   etapas via um sinalizador.
-- **Precedência entre fases como código** (switch/if no gate por par de códigos)
+- **Precedência entre fases como código** (switch/if na verificação por par de códigos)
   versus **precedência como dado de cadastro** lido por um reader.
 
 ## Resultado da decisão
@@ -110,16 +110,16 @@ cronograma mínimo (ex.: importação → classificação → habilitação).
 
 **Revisão declarada do `TipoFaseSnapshot`.** O snapshot que o Módulo Seleção
 congela por valor (ADR-0061) documentava, até esta ADR, que `AgrupaEtapas` "não
-é congelado — é atributo do cadastro vivo". Essa decisão é revista: como o gate
+é congelado — é atributo do cadastro vivo". Essa decisão é revista: como a verificação
 de avaliação × etapa é bicondicional e o bloco `cronogramaFases` da versão
 publicada precisa ser autossuficiente (RN08), ler o cadastro vivo em runtime para
-decidir esse gate violaria o congelamento. `AgrupaEtapas` passa a ser congelado
+fazer essa verificação violaria o congelamento. `AgrupaEtapas` passa a ser congelado
 como qualquer outro atributo do snapshot.
 
 O **critério** que decide o que entra no snapshot é este, e é o que esta ADR
-fixa: congela-se todo atributo do cadastro que algum gate da publicação
-consulta, porque o bloco congelado tem de decidir sozinho. Atributo que nenhum
-gate consulta fica no cadastro vivo. **A lista concreta é do record**
+fixa: congela-se todo atributo do cadastro que alguma verificação da publicação
+consulta, porque o bloco congelado tem de decidir sozinho. Atributo que nenhuma
+verificação consulta fica no cadastro vivo. **A lista concreta é do record**
 `TipoFaseSnapshot`, que é a fonte autoritativa e muda com o conjunto de
 gates — enumerá-la aqui só criaria uma segunda versão para envelhecer.
 
@@ -133,7 +133,7 @@ nunca por literal solto.
 
 ### Positivas
 
-- O gate de publicação nunca precisa saber o nome de uma fase, de um dono
+- A verificação da publicação nunca precisa saber o nome de uma fase, de um dono
   institucional ou de um tipo de processo — toda decisão lê um atributo
   declarado, seja do cadastro (`TipoFase`, `PrecedenciaFase`) seja do
   processo (`OrigemCandidatos`).
@@ -173,7 +173,7 @@ nunca por literal solto.
   `ck_tipos_de_fase_codigo_canonico`, `ck_tipos_de_fase_origem_data`,
   `ck_precedencias_entre_fases_sem_self_loop`, `ck_precedencias_entre_fases_antecessora_canonica`,
   `ck_precedencias_entre_fases_sucessora_canonica`.
-- O consumo do grafo pelo gate de `FaseCronograma` (bicondicional Fase × Etapa,
+- O consumo do grafo pela verificação de `FaseCronograma` (bicondicional Fase × Etapa,
   piso mínimo por `OrigemCandidatos`, precedência sem ramificação por tipo) é
   escopo de PR posterior sobre o Módulo Seleção; esta ADR fixa o contrato de
   dados que ele consome.
@@ -197,7 +197,7 @@ nunca por literal solto.
 
 ### Precedência entre fases como código
 
-- Bom, porque seria mais simples de ler numa primeira leitura do gate.
+- Bom, porque seria mais simples de ler numa primeira leitura da verificação.
 - Ruim, porque qualquer novo par de precedência exigiria deploy, e o histórico do
   projeto já mostrou (ADR-0056, ADR-0111) que vocabulário institucional pertence
   a cadastro, não a `switch`.
@@ -290,7 +290,7 @@ Esta ADR carregava duas listas concretas que envelheceram sem que ninguém perce
 O que esta emenda faz é retirar as duas enumerações e deixar no lugar o **critério**, que é o que não muda:
 
 - **Tipos de fase** — esta ADR decide que o vocabulário é **fechado**. Quantas fases existem e quais são é conteúdo do catálogo, e o catálogo é a fonte.
-- **Snapshot** — esta ADR decide **o que justifica congelar**: todo atributo do cadastro que algum gate da publicação consulta, porque o bloco congelado tem de decidir sozinho (RN08). A lista concreta é do record `TipoFaseSnapshot`, e muda junto com o conjunto de gates.
+- **Snapshot** — esta ADR decide **o que justifica congelar**: todo atributo do cadastro que alguma verificação da publicação consulta, porque o bloco congelado tem de decidir sozinho (RN08). A lista concreta é do record `TipoFaseSnapshot`, e muda junto com o conjunto de verificações.
 
 ### O que motivou a revisão
 
