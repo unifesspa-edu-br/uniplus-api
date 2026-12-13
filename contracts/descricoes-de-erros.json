@@ -2,6 +2,32 @@
   "versaoDoFormato": 1,
   "descricoes": [
     {
+      "codigo": "uniplus.selecao.banca.forma_da_sessao_incoerente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A forma da sessão exige outro dado."
+      ],
+      "comoResolver": [
+        "Informe apenas o local para sessão presencial ou apenas o endereço institucional HTTPS para videoconferência."
+      ],
+      "ondeAparece": [
+        "Configuração de bancas da fase ou da etapa."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.liberacao_da_declaracao_incoerente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Liberação da declaração inválida."
+      ],
+      "comoResolver": [
+        "Informe uma data ou um marco de liberação reconhecido."
+      ],
+      "ondeAparece": [
+        "Configuração de bancas da fase ou da etapa."
+      ]
+    },
+    {
       "codigo": "uniplus.auth.aceite_do_termo_de_confidencialidade_pendente",
       "requisitos": [
         "UNI-REQ-0586",

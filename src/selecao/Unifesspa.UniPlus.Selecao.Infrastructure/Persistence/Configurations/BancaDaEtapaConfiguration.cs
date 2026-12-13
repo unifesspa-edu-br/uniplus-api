@@ -35,6 +35,15 @@ public sealed class BancaDaEtapaConfiguration : IEntityTypeConfiguration<BancaDa
             .ClassificaComo(ClassificacaoDeProtecao.Publico)
             .HasComment("Consequência própria da ausência do candidato à banca.");
         builder.ConfigurarLugarDaBanca(LugarDaBanca.Etapa);
+        builder.ToTable(tabela => tabela.HasCheckConstraint("ck_bancas_da_etapa_forma_da_sessao",
+            "((forma_da_sessao IS NULL AND local_da_sessao IS NULL AND endereco_institucional_da_sessao IS NULL) OR " +
+            "(forma_da_sessao = 'PRESENCIAL' AND local_da_sessao IS NOT NULL AND length(btrim(local_da_sessao)) > 0 AND endereco_institucional_da_sessao IS NULL) OR " +
+            "(forma_da_sessao = 'VIDEOCONFERENCIA' AND local_da_sessao IS NULL AND endereco_institucional_da_sessao LIKE 'https://%')) IS TRUE"));
+        builder.Property(b => b.FormaDaSessao).HasComment("Forma declarada para a sessão da banca.");
+        builder.Property(b => b.LocalDaSessao).HasComment("Local da sessão presencial da banca.");
+        builder.Property(b => b.EnderecoInstitucionalDaSessao).HasComment("Endereço institucional da videoconferência da banca.");
+        builder.Property(b => b.DataDeLiberacaoDaDeclaracao).HasColumnType("timestamp with time zone")
+            .HasComment("Instante UTC que libera a declaração de participação.");
         builder.HasKey(b => b.Id);
         builder.Property<Guid>("ProcessoSeletivoId").HasComment("Processo seletivo ao qual a banca pertence.");
         builder.Property(b => b.Chave)

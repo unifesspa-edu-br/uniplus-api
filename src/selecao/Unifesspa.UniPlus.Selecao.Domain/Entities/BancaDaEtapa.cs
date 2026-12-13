@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -74,6 +75,33 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
     public string? TipoDocumentoDoTermoCodigo { get; private set; }
 
     public Guid? TipoDocumentoDoTermoOrigemId { get; private set; }
+    /// <summary>Forma declarada para a sessão da banca.</summary>
+    public string? FormaDaSessao { get; private set; }
+
+    /// <summary>Local da sessão presencial.</summary>
+    public string? LocalDaSessao { get; private set; }
+
+    /// <summary>Endereço institucional da videoconferência.</summary>
+    public string? EnderecoInstitucionalDaSessao { get; private set; }
+
+    /// <summary>Instante UTC que libera a declaração de participação.</summary>
+    public DateTimeOffset? DataDeLiberacaoDaDeclaracao { get; private set; }
+
+    /// <summary>Substitui as declarações opcionais após conferir suas regras independentes.</summary>
+    public IReadOnlyList<FieldError> DeclararSessaoELiberacao(FormaDaSessaoDeclarada? sessao, LiberacaoDaDeclaracaoDeclarada? liberacao, string campo)
+    {
+        IReadOnlyList<FieldError> erros = DeclaracoesDaSessaoEDaLiberacao.Violacoes(sessao, liberacao, campo);
+        if (erros.Count > 0)
+        {
+            return erros;
+        }
+
+        FormaDaSessao = sessao?.Forma;
+        LocalDaSessao = sessao?.Local;
+        EnderecoInstitucionalDaSessao = sessao?.EnderecoInstitucional;
+        DataDeLiberacaoDaDeclaracao = liberacao is null ? null : DeclaracoesDaSessaoEDaLiberacao.TentarLerData(liberacao.Data, out DateTimeOffset data) ? data : null;
+        return erros;
+    }
 
     private BancaDaEtapa() { }
 
@@ -149,6 +177,10 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
         ConsequenciaDaAusencia = declarada.ConsequenciaDaAusencia;
         LimiteDeCadastrosPorAvaliador = declarada.LimiteDeCadastrosPorAvaliador;
         FormaDeAtribuicaoAosAvaliadores = declarada.FormaDeAtribuicaoAosAvaliadores;
+        FormaDaSessao = declarada.FormaDaSessao;
+        LocalDaSessao = declarada.LocalDaSessao;
+        EnderecoInstitucionalDaSessao = declarada.EnderecoInstitucionalDaSessao;
+        DataDeLiberacaoDaDeclaracao = declarada.DataDeLiberacaoDaDeclaracao;
         PosicaoNoTipo = declarada.PosicaoNoTipo;
         FiltroDeModalidadesDeclarado = declarada.FiltroDeModalidadesDeclarado;
         ModalidadesDaBanca.Reconciliar(_modalidadesDaConvocacao, declarada._modalidadesDaConvocacao);
