@@ -2,9 +2,10 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Canonicalization;
 
 using System.Text.Json.Nodes;
 
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
-/// <summary>Acrescenta, a um envelope escrito antes dessas declarações, as chaves da distribuição dos cadastros, da sessão e da liberação da declaração em cada banca, as da faixa e do vice em cada regra de deliberação, a da regra de divisão de votos em cada etapa, a da forma de abertura nos parâmetros de cada recurso e o `admiteConferencia` falso no tipo de cada etapa que a versão atual exige, com null por ausência.</summary>
+/// <summary>Acrescenta, a um envelope escrito antes dessas declarações, as chaves da distribuição dos cadastros, da sessão e da liberação da declaração em cada banca, as da faixa e do vice em cada regra de deliberação, a da regra de divisão de votos em cada etapa, a da forma de abertura nos parâmetros de cada recurso, os vínculos da pré-análise nas etapas e nos formulários e o `admiteConferencia` falso no tipo de cada etapa que a versão atual exige, com null por ausência.</summary>
 internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
 {
     internal static byte[] De(byte[] envelope)
@@ -22,12 +23,47 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
         foreach (JsonObject etapa in raiz["etapas"]!.AsArray().OfType<JsonObject>())
         {
             AcrescentarNoTipoDaEtapa(etapa);
+            AcrescentarOsVinculosDaEtapa(etapa);
         }
 
         return PerfilCanonicoV1.Instancia.Serializar(raiz);
     }
 
     private static void AcrescentarNoTipoDaEtapa(JsonObject etapa) => etapa["tipoEtapa"]!["admiteConferencia"] = false;
+
+    private static void AcrescentarOsVinculosDaEtapa(JsonObject etapa)
+    {
+        foreach (string chave in VinculosDaPreAnaliseNoEnvelope.DaEtapa("0.0.60"))
+        {
+            etapa[chave] = null;
+        }
+    }
+
+    private static void AcrescentarNosFormularios(string nome, JsonNode? filho)
+    {
+        if (nome != "formularios" || filho is not JsonArray formularios)
+        {
+            return;
+        }
+
+        foreach (JsonObject formulario in formularios.OfType<JsonObject>())
+        {
+            formulario[VinculosDaPreAnalise.CampoDaEtapaProdutora] = null;
+        }
+    }
+
+    private static void AcrescentarNasEtapas(string nome, JsonNode? filho)
+    {
+        if (nome != "etapas" || filho is not JsonArray etapas)
+        {
+            return;
+        }
+
+        foreach (JsonObject etapa in etapas.OfType<JsonObject>())
+        {
+            AcrescentarOsVinculosDaEtapa(etapa);
+        }
+    }
 
     private static void Acrescentar(JsonNode? no)
     {
@@ -48,6 +84,8 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
         {
             AcrescentarNasEtapas(nome, filho);
             AcrescentarNasBancas(nome, filho);
+            AcrescentarNasEtapas(nome, filho);
+            AcrescentarNosFormularios(nome, filho);
             if (nome == "tipoEtapa" && filho is JsonObject tipo)
             {
                 tipo["admiteConferencia"] = false;

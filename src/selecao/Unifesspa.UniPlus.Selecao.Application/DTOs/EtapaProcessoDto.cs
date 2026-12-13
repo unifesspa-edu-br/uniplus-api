@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 
+using System.Text.Json.Serialization;
+
 using Domain.Enums;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
@@ -42,12 +44,18 @@ public sealed record EtapaProcessoDto(
 /// O código da fase do cronograma onde a etapa acontece; é por código, e não por id, porque o id da fase
 /// não identifica a fase fora do processo.
 /// </param>
+/// <param name="FaseProdutoraChave">Chave local da fase que produz os dados que a etapa de conferência confere; ausente quando não declarada.</param>
+/// <param name="EtapaProdutoraChave">Chave local da etapa que produz os dados que a etapa de conferência confere; ausente quando não declarada.</param>
+/// <param name="EtapaDePreAnaliseChave">Chave local da etapa de conferência que antecede a análise documental; ausente quando não declarada.</param>
 public sealed record IdentificacaoDaEtapaDto(
     string Nome,
     CodigoComRotulo<CaraterEtapa> Carater,
     TipoEtapaSnapshotDto TipoEtapa,
     int Ordem,
-    string? FaseCodigo);
+    string? FaseCodigo,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? FaseProdutoraChave = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EtapaProdutoraChave = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EtapaDePreAnaliseChave = null);
 
 /// <summary>O peso da etapa na nota final e a escala em que a nota é lançada.</summary>
 /// <param name="Peso">O peso da etapa na média, ou nulo quando ela não compõe a nota final.</param>

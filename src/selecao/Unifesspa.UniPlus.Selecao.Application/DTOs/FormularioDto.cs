@@ -48,4 +48,7 @@ public sealed record FormularioDto(
     public DateTimeOffset? InicioDoEnvio { get; init; }
 
     public DateTimeOffset? FimDoEnvio { get; init; }
+
+    /// <summary>Chave local da etapa que produz os dados do formulário; nula quando o formulário não é de pré-análise.</summary>
+    public string? EtapaProdutoraChave { get; init; }
 }

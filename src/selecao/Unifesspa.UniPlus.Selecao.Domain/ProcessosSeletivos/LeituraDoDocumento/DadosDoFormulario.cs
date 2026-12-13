@@ -55,6 +55,7 @@ internal sealed record DadosDoFormulario(
         Result<FormularioProcesso> criado = FormularioProcesso.Criar(Declarado, cronograma, formulario.Titulo, [.. paginas.Select(static pagina => pagina.Pagina!)]);
         criado.Value?.DeclararConsequenciaDaFaltaDeEnvio(formulario.ConsequenciaDaFaltaDeEnvio);
         criado.Value?.DeclararPrazoDeEnvio(formulario.PrazoDeEnvio);
+        criado.Value?.DeclararEtapaProdutora(formulario.EtapaProdutoraChave);
 
         return criado.Value;
     }

@@ -120,6 +120,21 @@
       "description": "Chave local da fase do cronograma que contém a etapa.",
       "$ref": "comuns.schema.json#/$defs/chave"
     },
+    "faseProdutoraChave": {
+      "title": "Fase produtora",
+      "description": "Só na etapa de conferência: chave local da fase que produz os dados conferidos. Exclusiva com etapaProdutoraChave. Ausente: a etapa não declara fase produtora.",
+      "$ref": "comuns.schema.json#/$defs/chave"
+    },
+    "etapaProdutoraChave": {
+      "title": "Etapa produtora",
+      "description": "Só na etapa de conferência: chave local da etapa que produz os dados conferidos. Exclusiva com faseProdutoraChave. Ausente: a etapa não declara etapa produtora.",
+      "$ref": "comuns.schema.json#/$defs/chave"
+    },
+    "etapaDePreAnaliseChave": {
+      "title": "Etapa de pré-análise",
+      "description": "Na etapa de análise documental: chave local da etapa de conferência que a antecede. Ausente: a análise não tem pré-análise.",
+      "$ref": "comuns.schema.json#/$defs/chave"
+    },
     "inicio": {
       "title": "Início da etapa",
       "description": "Instante em que a etapa começa, em UTC. Ausente quando ela segue o período da fase.",

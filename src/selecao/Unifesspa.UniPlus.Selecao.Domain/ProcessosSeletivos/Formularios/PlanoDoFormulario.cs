@@ -12,6 +12,7 @@ internal sealed record PlanoDoFormulario(FormularioProcesso Novo, FormularioProc
     {
         Novo.DeclararConsequenciaDaFaltaDeEnvio(envio.ConsequenciaDaFalta);
         Novo.DeclararPrazoDeEnvio(envio.Prazo);
+        Novo.DeclararEtapaProdutora(envio.EtapaProdutoraChave);
     }
 
     public void AtualizarPartes() => Existente?.Substituir(Novo);

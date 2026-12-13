@@ -45,6 +45,7 @@ internal static class AplicacaoDeModeloDeFormulario
         FormularioProcesso novo = FormularioProcesso.PropostoDaCopia(existente.Declarado, copia.Conteudo.Titulo, copia.Conteudo.Paginas, copia.Origem);
         novo.DeclararConsequenciaDaFaltaDeEnvio(existente.ConsequenciaDaFaltaDeEnvio);
         novo.DeclararPrazoDeEnvio(existente.PrazoDeEnvio);
+        novo.DeclararEtapaProdutora(existente.EtapaProdutoraChave);
         ConferenciaDaCopia conferencia = Conferir(configuracao, copia, novo, existente, enviada, dadosRecusados);
         IReadOnlyList<FieldError> forma = [.. FormaDoCabecalho.ValidarTitulo(copia.Conteudo.Titulo),
             .. RegrasDosFormularios.RecusasDaEstruturaDasPaginas(configuracao, existente.Declarado.FaseId, existente.Declarado.Obrigatorio, paginas)];

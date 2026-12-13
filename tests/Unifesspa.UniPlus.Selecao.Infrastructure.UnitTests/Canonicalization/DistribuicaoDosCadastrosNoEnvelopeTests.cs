@@ -117,6 +117,11 @@ public sealed class DistribuicaoDosCadastrosNoEnvelopeTests
         JsonObject etapas = Etapas(null, null);
         etapas["etapas"]![0]!.AsObject().Remove(RegraDeDivisaoDeVotosNoEnvelope.Chave);
         etapas["etapas"]![0]!["tipoEtapa"]!.AsObject().Remove("admiteConferencia");
+        foreach (string chave in VinculosDaPreAnaliseNoEnvelope.DaEtapa("0.0.60"))
+        {
+            etapas["etapas"]![0]!.AsObject().Remove(chave);
+        }
+
         JsonObject banca = etapas["etapas"]![0]!["bancas"]![0]!.AsObject();
         banca.Remove(Forma);
         SemAsChavesDaSessaoEDaLiberacao(banca);

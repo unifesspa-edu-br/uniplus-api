@@ -23,7 +23,8 @@ public static class ConferenciaDaDeclaracaoDaEtapa
         CaraterEtapa? carater,
         int? ordem,
         DeclaracaoDaAvaliacaoDaEtapa avaliacao,
-        IReadOnlyList<ItemDeAvaliacaoDeclarado?>? itens)
+        IReadOnlyList<ItemDeAvaliacaoDeclarado?>? itens,
+        VinculosDaPreAnalise? vinculos = null)
     {
         ArgumentNullException.ThrowIfNull(avaliacao);
 
@@ -34,6 +35,7 @@ public static class ConferenciaDaDeclaracaoDaEtapa
         erros.AddRange(ValidarOrdem(ordem));
         erros.AddRange(ConferenciaDosItensDeAvaliacao.Recusas(itens, avaliacao.PassoDoLancamento));
         erros.AddRange(NiveisDeAtendimento.Validar(avaliacao.EscalaDeAtendimento));
+        erros.AddRange(vinculos?.Recusas() ?? []);
 
         return erros;
     }
@@ -46,7 +48,7 @@ public static class ConferenciaDaDeclaracaoDaEtapa
         ArgumentNullException.ThrowIfNull(identificacao.TipoEtapa, nameof(identificacao));
 
         TipoEtapaSnapshot tipo = identificacao.TipoEtapa;
-        List<FieldError> erros = ValidarFormaBasica(identificacao.Nome, identificacao.Carater, identificacao.Ordem, avaliacao, itens);
+        List<FieldError> erros = ValidarFormaBasica(identificacao.Nome, identificacao.Carater, identificacao.Ordem, avaliacao, itens, identificacao.Vinculos);
         erros.AddRange(CaraterDaEtapa.ValidarAdmitido(identificacao.Carater, tipo.AdmitePontuacao, tipo.AdmiteEliminacao, tipo.Nome, tipo.AdmiteConferencia));
         erros.AddRange(CoerenciaDaAvaliacaoDaEtapa.Validar(new AvaliacaoParaCoerencia(
             tipo.NotaDeOrigemNoEnem, avaliacao.FormaDeAvaliacao, avaliacao.RegraConsolidacao?.Codigo,

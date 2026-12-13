@@ -69,6 +69,7 @@ public static class DefinirFormularioCommandHandler
         }
 
         (FormularioDeclarado declarado, List<FieldError> recusasDaDeclaracao) = FormularioDeclarado.Declarar(codigo.Value!, command.FaseId, command.Obrigatorio);
+        recusasDaDeclaracao.AddRange(RecusaDaEtapaProdutora(command));
         return await LerEGravarAsync(command, declarado, recusasDaDeclaracao, processo, dadoCandidatoReader, modalidadeReader, cancellationToken).ConfigureAwait(false);
     }
 
@@ -149,7 +150,7 @@ public static class DefinirFormularioCommandHandler
     private static Result Gravar(DefinirFormularioCommand command, FormularioDeclarado declarado, ProcessoSeletivo processo, FormularioLido lido)
     {
         Result definido = processo.DefinirFormulario(declarado, command.Titulo, lido.Paginas.Lidas.Montadas, lido.ItensDaCriacao,
-            new(lido.ConsequenciaDaFaltaDeEnvio, command.PrazoDeEnvio), lido.Catalogo, lido.Paginas.Posicoes);
+            new(lido.ConsequenciaDaFaltaDeEnvio, command.PrazoDeEnvio, command.EtapaProdutoraChave), lido.Catalogo, lido.Paginas.Posicoes);
         return definido.IsFailure ? Result.ValidationFailure(definido.Errors) : Result.Success();
     }
 
@@ -172,13 +173,16 @@ public static class DefinirFormularioCommandHandler
         DefinirFormularioCommand command, ProcessoSeletivo processo, ContextoDoCatalogo contexto, PaginasDoFormularioLidas lidas)
     {
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
-        return [.. FormularioDeclarado.RecusasDaDeclaracao(command.Obrigatorio), .. lidas.Erros,
+        return [.. FormularioDeclarado.RecusasDaDeclaracao(command.Obrigatorio), .. RecusaDaEtapaProdutora(command), .. lidas.Erros,
             .. EscritaDasPaginasDoFormulario.ConferirExibicoes(lidas, contexto),
             .. LeituraDaConsequenciaDaFaltaDeEnvio.Ler(command.ConsequenciaDaFaltaDeEnvio).Errors,
             .. FormaDoCabecalho.ValidarTitulo(command.Titulo), .. RegrasDosFormularios.RecusasDaFase(configuracao, command.FaseId),
             .. (lidas.Enviadas ? RegrasDosFormularios.RecusasDaEstruturaDasPaginas(configuracao, command.FaseId, command.Obrigatorio ?? false, lidas.ComoEnviadas) : []),
             .. RecusasDoVinculoNovo(processo, contexto, lidas, null)];
     }
+
+    private static IEnumerable<FieldError> RecusaDaEtapaProdutora(DefinirFormularioCommand command) =>
+        VinculosDaPreAnalise.RecusaDoFormato(command.EtapaProdutoraChave, VinculosDaPreAnalise.CampoDaEtapaProdutora);
 
     /// <summary>As páginas lidas pela forma, as recusas da seção dos dados básicos e se o formulário nasce com os itens dela.</summary>
     private sealed record PaginasEmLeitura(PaginasDoFormularioLidas Lidas, List<FieldError> DaSecao, bool CriaInscricao, PosicoesEnviadas Posicoes);

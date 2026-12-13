@@ -24,6 +24,11 @@
       "description": "Chave local da fase do cronograma a que o formulário pertence.",
       "$ref": "comuns.schema.json#/$defs/chave"
     },
+    "etapaProdutoraChave": {
+      "title": "Etapa produtora",
+      "description": "Chave local da etapa que produz os dados do formulário. Só etapa produz formulário. Ausente: o formulário não declara etapa produtora.",
+      "$ref": "comuns.schema.json#/$defs/chave"
+    },
     "titulo": {
       "title": "Título",
       "description": "Título do formulário, de até 300 caracteres.",

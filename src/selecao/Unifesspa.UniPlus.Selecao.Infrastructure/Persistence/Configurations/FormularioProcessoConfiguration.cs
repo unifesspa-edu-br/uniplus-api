@@ -60,6 +60,8 @@ public sealed class FormularioProcessoConfiguration : IEntityTypeConfiguration<F
         builder.Property(f => f.ConsequenciaDaFaltaDeEnvio).HasMaxLength(30)
             .ClassificaComo(ClassificacaoDeProtecao.Publico)
             .HasComment("Consequência própria da falta de envio do formulário pelo candidato, nula quando o edital não a declara.");
+        builder.Property(f => f.EtapaProdutoraChave).HasColumnName("etapa_produtora_chave").HasMaxLength(ChaveLocal.ComprimentoMaximo)
+            .HasComment("Nome-chave da etapa em que são produzidos os dados do formulário.");
         builder.Ignore(f => f.Estrutura);
         builder.Ignore(f => f.Declarado);
 

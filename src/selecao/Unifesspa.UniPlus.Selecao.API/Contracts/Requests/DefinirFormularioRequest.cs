@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// Corpo de <see cref="FormulariosController.DefinirFormulario"/> — o processo e o código do formulário
 /// vêm da rota. Dizer se o formulário é obrigatório e enviar a lista de páginas são obrigatórios no corpo: o que
 /// falta é recusado com o código de campo obrigatório (422), junto das demais recusas. O formulário termina sempre na revisão e aceite. A consequência da
-/// falta de envio é opcional, e a ausência dela retira a que o formulário tinha.
+/// falta de envio e a etapa produtora são opcionais, e a ausência delas retira as que o formulário tinha.
 /// </summary>
 public sealed record DefinirFormularioRequest(
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] bool? Obrigatorio,
@@ -24,7 +24,8 @@ public sealed record DefinirFormularioRequest(
     string? Titulo = null,
     [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDaFaltaDeEnvio = null,
     [property: Description("Opcional; a ausência retira o prazo próprio. Para mantê-lo, devolva os valores.")] DateTimeOffset? InicioDoEnvio = null,
-    [property: Description("Opcional; a ausência retira o prazo próprio. Para mantê-lo, devolva os valores.")] DateTimeOffset? FimDoEnvio = null);
+    [property: Description("Opcional; a ausência retira o prazo próprio. Para mantê-lo, devolva os valores.")] DateTimeOffset? FimDoEnvio = null,
+    [property: Description("Opcional; chave local da etapa que produz os dados do formulário. Só etapa produz formulário. A ausência retira a declaração.")] string? EtapaProdutoraChave = null);
 
 /// <summary>
 /// Corpo de <see cref="FormulariosController.DefinirItens"/>. A lista de itens é obrigatória: só a

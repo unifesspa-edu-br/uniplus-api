@@ -63,6 +63,7 @@ internal static class SerializacaoDasEtapas
         item["tipoEtapa"] = SerializarTipoEtapa(etapa);
         item["ordem"] = etapa.Ordem;
         item["faseCodigo"] = etapa.FaseCodigo;
+        VinculosDaPreAnaliseNoEnvelope.Escrever(item, etapa.Vinculos);
     }
 
     private static void AcrescentarAvaliacao(JsonObject item, EtapaProcesso etapa)

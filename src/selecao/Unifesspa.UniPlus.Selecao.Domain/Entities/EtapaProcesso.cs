@@ -39,6 +39,18 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
     /// </summary>
     public string? FaseCodigo { get; private set; }
 
+    /// <summary>Chave local da fase que produz os dados que a etapa de conferência confere; exclusiva com <see cref="EtapaProdutoraChave"/>.</summary>
+    public string? FaseProdutoraChave { get; private set; }
+
+    /// <summary>Chave local da etapa que produz os dados que a etapa de conferência confere; exclusiva com <see cref="FaseProdutoraChave"/>.</summary>
+    public string? EtapaProdutoraChave { get; private set; }
+
+    /// <summary>Chave local da etapa de conferência que antecede esta etapa de análise documental.</summary>
+    public string? EtapaDePreAnaliseChave { get; private set; }
+
+    /// <summary>As chaves da pré-análise como a etapa as guarda.</summary>
+    public VinculosDaPreAnalise Vinculos => new(FaseProdutoraChave, EtapaProdutoraChave, EtapaDePreAnaliseChave);
+
     public string Nome { get; private set; } = string.Empty;
     public CaraterEtapa Carater { get; private set; }
 
@@ -242,6 +254,7 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
         TipoEtapa = normalizada.TipoEtapa;
         Ordem = normalizada.Ordem ?? throw new ArgumentException("A ordem da etapa é obrigatória.", nameof(identificacao));
         FaseCodigo = normalizada.FaseCodigo;
+        (FaseProdutoraChave, EtapaProdutoraChave, EtapaDePreAnaliseChave) = normalizada.Vinculos;
     }
 
     private void DefinirLancamentoDaNota(DeclaracaoDaAvaliacaoDaEtapa avaliacao)
@@ -289,13 +302,13 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
     /// <summary>Declara o período próprio da etapa, normalizado para UTC.</summary>
     public Result DefinirPeriodo(DateTimeOffset? inicio, DateTimeOffset? fim)
     {
-        JanelaDeTempo janela = new(inicio, fim);
-        if (CaraterDaEtapa.RecusaDasDatas(Carater, janela) is { } recusa)
+        JanelaDeTempo periodo = new(inicio, fim);
+        if (CaraterDaEtapa.RecusaDasDatas(Carater, periodo) is { } recusa)
         {
             return Result.ValidationFailure([recusa]);
         }
 
-        if (ConferenciaDaDeclaracaoDaEtapa.JanelaInvertida(janela) is { } invertida)
+        if (ConferenciaDaDeclaracaoDaEtapa.JanelaInvertida(periodo) is { } invertida)
         {
             return Result.Failure(invertida);
         }

@@ -12,6 +12,9 @@ public static class EtapaProcessoErrorCodes
 
     public const string ConferenciaComDatas = "EtapaProcesso.ConferenciaComDatas";
 
+    /// <summary>A etapa declara a fase produtora e a etapa produtora ao mesmo tempo.</summary>
+    public const string ProdutorasDeDadosSimultaneas = "EtapaProcesso.ProdutorasDeDadosSimultaneas";
+
     public const string NotaMaximaInvalida = "EtapaProcesso.NotaMaximaInvalida";
     public const string PassoDoLancamentoInvalido = "EtapaProcesso.PassoDoLancamentoInvalido";
     public const string NotaMinimaAcimaDaNotaMaxima = "EtapaProcesso.NotaMinimaAcimaDaNotaMaxima";

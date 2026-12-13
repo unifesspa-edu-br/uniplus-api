@@ -63,10 +63,13 @@ internal static class LeituraDosFormularios
 
     private sealed record FormularioComTermosExigidos(FormularioProcesso Formulario, IReadOnlyList<TermoExigidoFormulario> Termos);
 
+    private static readonly string[] ChavesDoFormulario =
+        ["codigo", "faseId", "obrigatorio", "titulo", "consequenciaDaFaltaDeEnvio", "inicioDoEnvio", "fimDoEnvio", "prazoDeEnvio", "modeloOrigem", "paginas", "termos"];
+
     private static FormularioComTermosExigidos? LerFormulario(
         LeitorEnvelope leitor, JsonObject bloco, string path, CodigoDoFormulario? codigoAnterior, CronogramaDoProcesso cronograma)
     {
-        leitor.ExigirChaves(bloco, path, "codigo", "faseId", "obrigatorio", "titulo", "consequenciaDaFaltaDeEnvio", "inicioDoEnvio", "fimDoEnvio", "prazoDeEnvio", "modeloOrigem", "paginas", "termos");
+        leitor.ExigirChaves(bloco, path, [.. ChavesDoFormulario, .. VinculosDaPreAnaliseNoEnvelope.DoFormulario(leitor.SchemaVersion)]);
         DeclaracaoFormulario declaracao = LerDeclaracaoDoFormulario(leitor, bloco, path);
         if (leitor.Falhou)
         {
@@ -98,12 +101,18 @@ internal static class LeituraDosFormularios
         List<PaginaDoFormulario> paginas = LerPaginasDoFormulario(leitor, bloco, path);
         JsonArray itensDeTermo = leitor.Array(bloco, "termos", path);
         ConsequenciaDoDescumprimento? consequencia = leitor.CodigoDeContratoOpcional<ConsequenciaDoDescumprimento>(bloco, "consequenciaDaFaltaDeEnvio", path);
-        return new DeclaracaoFormulario(codigo, faseId, obrigatorio, titulo, modeloDeOrigem, paginas, itensDeTermo, consequencia);
+        return new DeclaracaoFormulario(codigo, faseId, obrigatorio, titulo, modeloDeOrigem, paginas, itensDeTermo, consequencia)
+        {
+            EtapaProdutoraChave = VinculosDaPreAnaliseNoEnvelope.LerDoFormulario(leitor, bloco, path),
+        };
     }
 
     private sealed record DeclaracaoFormulario(
         CodigoDoFormulario? Codigo, Guid? FaseId, bool Obrigatorio, string? Titulo, ModeloDeOrigem? ModeloDeOrigem,
-        IReadOnlyList<PaginaDoFormulario> Paginas, JsonArray Termos, ConsequenciaDoDescumprimento? Consequencia);
+        IReadOnlyList<PaginaDoFormulario> Paginas, JsonArray Termos, ConsequenciaDoDescumprimento? Consequencia)
+    {
+        public string? EtapaProdutoraChave { get; init; }
+    }
 
     private static FormularioComTermosExigidos? CriarFormulario(
         LeitorEnvelope leitor, string path, CodigoDoFormulario? codigoAnterior, CronogramaDoProcesso cronograma, DeclaracaoFormulario declaracao)
@@ -119,6 +128,7 @@ internal static class LeituraDosFormularios
             return leitor.Propagar<FormularioComTermosExigidos?>(formulario.Errors, path);
         }
         formulario.Value!.DeclararConsequenciaDaFaltaDeEnvio(declaracao.Consequencia);
+        formulario.Value!.DeclararEtapaProdutora(declaracao.EtapaProdutoraChave);
         List<TermoExigidoFormulario> termos = LerTermos(leitor, declaracao.Termos, path, formulario.Value!);
         return leitor.Falhou ? null : new FormularioComTermosExigidos(formulario.Value!, termos);
     }

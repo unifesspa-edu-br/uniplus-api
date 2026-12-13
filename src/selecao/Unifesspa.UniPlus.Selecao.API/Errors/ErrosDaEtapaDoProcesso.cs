@@ -7,8 +7,8 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 /// <summary>
-/// Recusas da etapa do processo: declaração, avaliação, itens e escala de atendimento, caráter e composição da
-/// nota. A ordem vale: o registro global guarda o último mapeamento de um código repetido.
+/// Recusas da etapa do processo: declaração, avaliação, itens e escala de atendimento, caráter, composição da
+/// nota e vínculos da pré-análise. A ordem vale: o registro global guarda o último mapeamento de um código repetido.
 /// </summary>
 internal static class ErrosDaEtapaDoProcesso
 {
@@ -18,6 +18,7 @@ internal static class ErrosDaEtapaDoProcesso
         .. AvaliacaoDaEtapa(),
         .. ItensEEscalaDeAtendimento(),
         .. CaraterEComposicaoDaNota(),
+        .. PreAnaliseDaEtapa(),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DeclaracaoDaEtapa() =>
@@ -78,5 +79,11 @@ internal static class ErrosDaEtapaDoProcesso
         new("ProcessoSeletivo.EtapaNotaEnemComProdutoOuRecursoEmAto", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.etapa_nota_enem_com_produto_ou_recurso_em_ato", "Etapa de nota do ENEM não declara produto nem recurso; o recurso é o da regra de recurso da fase")),
         new("ProcessoSeletivo.EtapaNotaEnemSemClassificacaoEnem", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.etapa_nota_enem_sem_classificacao_enem", "Etapa de nota do ENEM exige classificação baseada em ENEM pela média ponderada")),
         new("ProcessoSeletivo.EtapaReferenciadaPorClassificacao", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.etapa_referenciada_por_classificacao", "Etapa referenciada por regra de eliminação da classificação")),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> PreAnaliseDaEtapa() =>
+    [
+        new(EtapaProcessoErrorCodes.ProdutorasDeDadosSimultaneas, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.etapa_processo.produtoras_de_dados_simultaneas", "Foram informadas duas origens para os dados da conferência")),
+        new(ProcessoSeletivoErrorCodes.VinculoDePreAnaliseIncoerente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.vinculo_de_pre_analise_incoerente", "A ligação entre a análise e a conferência precisa ser corrigida")),
     ];
 }

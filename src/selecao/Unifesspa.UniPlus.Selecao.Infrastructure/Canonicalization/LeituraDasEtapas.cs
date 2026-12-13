@@ -183,7 +183,7 @@ internal static class LeituraDasEtapas
 
     private static EtapaProcesso? LerEtapa(LeitorEnvelope leitor, JsonObject item, string caminho)
     {
-        leitor.ExigirChaves(item, caminho, ChavesDaEtapa(leitor.SchemaVersion));
+        leitor.ExigirChaves(item, caminho, [.. ChavesDaEtapa(leitor.SchemaVersion), .. VinculosDaPreAnaliseNoEnvelope.DaEtapa(leitor.SchemaVersion)]);
 
         EtapaProcesso? etapa = ReidratarEtapa(leitor, item, caminho);
         if (etapa is null)
@@ -283,10 +283,11 @@ internal static class LeituraDasEtapas
         (DeclaracaoDaAvaliacaoDaEtapa avaliacao, List<ItemDeAvaliacao> itens) = LerAvaliacaoDaEtapa(leitor, item, caminho);
         (int ordem, string? faseCodigo) = (
             leitor.Inteiro(item, "ordem", caminho), leitor.TextoOpcional(item, "faseCodigo", caminho, LimitesDoEnvelope.FaseCodigo));
+        VinculosDaPreAnalise vinculos = VinculosDaPreAnaliseNoEnvelope.Ler(leitor, item, caminho);
 
         return leitor.Falhou
             ? null
-            : ReidratarDentroDosLimites(leitor, caminho, (id, chave), new IdentificacaoDaEtapa(nome, carater, tipoEtapa!, ordem, faseCodigo), avaliacao, itens);
+            : ReidratarDentroDosLimites(leitor, caminho, (id, chave), new IdentificacaoDaEtapa(nome, carater, tipoEtapa!, ordem, faseCodigo, vinculos), avaliacao, itens);
     }
 
     private static (DeclaracaoDaAvaliacaoDaEtapa Avaliacao, List<ItemDeAvaliacao> Itens) LerAvaliacaoDaEtapa(
