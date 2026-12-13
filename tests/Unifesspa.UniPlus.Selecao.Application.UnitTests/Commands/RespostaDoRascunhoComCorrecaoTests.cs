@@ -22,7 +22,7 @@ public sealed class RespostaDoRascunhoComCorrecaoTests
         Inscricao inscricao = cenario.ComFormularioEnviado();
         ArquivoDaApresentacao arquivo = PrepararArquivo(cenario, inscricao);
         PedidoDoRascunho pedido = await PedidoAsync(cenario, inscricao);
-        RespostaDoRascunho resposta = new(new DocumentosEnviadosDaInscricao(cenario.Documentos, cenario.Correcoes),
+        RespostaDoRascunho resposta = new(new DocumentosEnviadosDaInscricao(cenario.Documentos, cenario.Correcoes, cenario.ResolverPermissao()),
             new PreparacaoDaAvaliacaoDaInscricao(Substitute.For<IConferenciaEnderecoGeo>()), DivulgacaoDeTeste.Enderecos());
         Result<InscricaoDto> resultado = await resposta.ResponderAsync(pedido, CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);

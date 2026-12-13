@@ -7,7 +7,6 @@ using Commands.DocumentosDaInscricao;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Interfaces;
-using Domain.ProcessosSeletivos.Formularios;
 using Domain.ValueObjects;
 
 using DTOs;
@@ -24,7 +23,7 @@ public sealed class ConfirmacaoDoEnvioDeDocumento(
     IDocumentoDaInscricaoRepository documentos,
     DocumentosEnviadosDaInscricao enviados,
     IOptions<ReconciliacaoDaVerificacaoOptions> reconciliacao,
-    TimeProvider timeProvider, ICorrecaoPendenteRepository correcoes, PrazoDoFormularioResolver prazo)
+    TimeProvider timeProvider)
 {
     public async Task<Result<ArquivoDaApresentacao>> ConfirmarAsync(
         Inscricao inscricao, ArquivoDaApresentacao arquivo, ConfirmarEnvioDeDocumentoDaInscricaoCommand command, CancellationToken cancellationToken)
@@ -33,30 +32,14 @@ public sealed class ConfirmacaoDoEnvioDeDocumento(
         ArgumentNullException.ThrowIfNull(arquivo);
         ArgumentNullException.ThrowIfNull(command);
         DateTimeOffset agora = timeProvider.GetUtcNow();
-        if (!inscricao.EhRascunho && await ConferirPrazoAsync(inscricao, arquivo, agora, cancellationToken).ConfigureAwait(false) is { } recusaDoPrazo)
-            return Result<ArquivoDaApresentacao>.Failure(recusaDoPrazo);
+        if (!inscricao.EhRascunho)
+        {
+            ArquivosDaInscricao arquivos = await enviados.CarregarParaOCandidatoAsync(inscricao, null, agora, cancellationToken).ConfigureAwait(false);
+            if (arquivos.RecusaDoPrazoDe(arquivo) is { } recusaDoPrazo) return Result<ArquivoDaApresentacao>.Failure(recusaDoPrazo);
+        }
         return ConferirArquivo(arquivo, command.ETag, agora) is { } recusa
             ? Result<ArquivoDaApresentacao>.Failure(recusa)
             : await ReivindicarAsync(inscricao, arquivo, command.ETag, agora, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<DomainError?> ConferirPrazoAsync(Inscricao inscricao, ArquivoDaApresentacao arquivo, DateTimeOffset agora, CancellationToken cancellationToken)
-    {
-        Guid? preenchimento = arquivo.ApresentacaoId is { } id
-            ? (await documentos.ObterApresentacaoAsync(id, cancellationToken).ConfigureAwait(false))?.PreenchimentoId
-            : await PreenchimentoDaCorrecaoAsync(inscricao.Id, arquivo, cancellationToken).ConfigureAwait(false);
-        string? codigo = preenchimento is { } valor
-            ? await documentos.ObterFormularioDoPreenchimentoAsync(valor, cancellationToken).ConfigureAwait(false) : null;
-        return codigo is null ? AcessoAoDocumentoDaInscricao.ArquivoNaoEncontrado
-            : await prazo.ConferirAsync(inscricao.ProcessoSeletivoId, CodigoDoFormulario.Criar(codigo).Value!, agora, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<Guid?> PreenchimentoDaCorrecaoAsync(Guid inscricaoId, ArquivoDaApresentacao arquivo, CancellationToken cancellationToken)
-    {
-        IReadOnlyList<ApresentacaoDaCorrecaoPendente> apresentacoes = await documentos.ListarDocumentosDaCorrecaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
-        Guid? correcaoId = apresentacoes.SingleOrDefault(d => d.Id == arquivo.ApresentacaoDaCorrecaoPendenteId)?.CorrecaoPendenteId;
-        CorrecoesDaInscricao pendentes = await correcoes.ObterDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
-        return pendentes.Todas.SingleOrDefault(c => c.Id == correcaoId)?.PreenchimentoId;
     }
 
     private static DomainError? ConferirArquivo(ArquivoDaApresentacao arquivo, string etag, DateTimeOffset agora)
@@ -103,10 +86,10 @@ public sealed class ConfirmacaoDoEnvioDeDocumento(
 
     /// <summary>Relê os arquivos já confirmados para compor a resposta e o pedido de verificação no outbox.</summary>
     public async Task<(Result<ArquivoDaApresentacaoDto> Resposta, IEnumerable<object> Mensagens)> ResponderAsync(
-        ArquivoDaApresentacao arquivo, CancellationToken cancellationToken)
+        Inscricao inscricao, ArquivoDaApresentacao arquivo, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arquivo);
-        ArquivosDaInscricao daInscricao = await enviados.CarregarParaOCandidatoAsync(arquivo.InscricaoId, cancellationToken).ConfigureAwait(false);
+        ArquivosDaInscricao daInscricao = await enviados.CarregarParaOCandidatoAsync(inscricao, null, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         return (Result<ArquivoDaApresentacaoDto>.Success(daInscricao.ParaOCandidato().Single(a => a.ArquivoId == arquivo.Id)), [PedidoDeVerificacao.De(arquivo)]);
     }
 }

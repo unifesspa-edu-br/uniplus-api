@@ -128,8 +128,8 @@ public sealed class DocumentosDaInscricaoController : ControllerBase
     }
 
     /// <summary>
-    /// Remove o arquivo do rascunho, apagando o registro e as duas chaves do armazenamento. Depois do
-    /// envio da inscrição o arquivo é retido, e a remoção responde 422.
+    /// Remove o arquivo enquanto o prazo do formulário estiver aberto. Fora do prazo, responde 422
+    /// com envio_fora_do_prazo. Arquivo já retirado na correção responde 204 sem alterar a inscrição.
     /// </summary>
     [HttpDelete("arquivos/{arquivoId:guid}")]
     [EndpointName("RemoverArquivoDaInscricao")]

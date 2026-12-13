@@ -71,12 +71,11 @@ public sealed class ConsultaDaAvaliacaoDaInscricao(
         {
             return Result<AvaliacaoDaInscricaoDto>.Failure(fuso.Error!);
         }
-        ArquivosDaInscricao arquivos = await documentos.CarregarAsync(inscricao.Id, cancellationToken).ConfigureAwait(false);
+        ArquivosDaInscricao arquivos = await documentos.CarregarParaOCandidatoAsync(inscricao, null, instante, cancellationToken).ConfigureAwait(false);
         Result<ResultadoDaAvaliacaoDaInscricao> avaliacao = await preparacao.AvaliarAsync(inscricao, contexto,
-            InscricaoRequestMapper.ParaRespostas(query.Request?.Respostas), grupos, new EnvioDasRespostas(instante, fuso.Value!), arquivos, cancellationToken).ConfigureAwait(false);
-        return avaliacao.IsFailure
-            ? Result<AvaliacaoDaInscricaoDto>.Failure(avaliacao.Error!)
-            : ProjecaoDaAvaliacaoDaInscricao.Projetar(avaliacao.Value!, contexto, enderecos, arquivos.ParaOCandidato(), query.FaseId);
+            InscricaoRequestMapper.ParaRespostas(query.Request?.Respostas), grupos, new EnvioDasRespostas(instante, fuso.Value!), arquivos.DosEnviados(), cancellationToken).ConfigureAwait(false);
+        if (avaliacao.IsFailure) return Result<AvaliacaoDaInscricaoDto>.Failure(avaliacao.Error!);
+        return ProjecaoDaAvaliacaoDaInscricao.Projetar(avaliacao.Value!, contexto, enderecos, arquivos, query.FaseId);
     }
 
 }

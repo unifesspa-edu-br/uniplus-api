@@ -179,7 +179,7 @@ public sealed class ObterAcessoAoDocumentoDaInscricaoQueryHandlerTests
         consultas.ExisteArquivoDoDonoAsync(arquivo.Id, cenario.ProcessoId, PersonasDeTeste.FernandaDrumond, "conta-candidato", Arg.Any<CancellationToken>()).Returns(true);
         AcessoAoDocumentoDaInscricao acesso = new(consultas, mundo.Documentos, titular,
             new PeriodoDaInscricaoResolver(mundo.Processos, mundo.Codecs, DivulgacaoDeTeste.Fuso()), DivulgacaoDeTeste.Relogio, new InscricaoDoDono(consultas, titular));
-        EmissaoDoAcessoAoArquivo emissao = new(new DocumentosEnviadosDaInscricao(mundo.Documentos, Substitute.For<ICorrecaoPendenteRepository>()), _storage, DivulgacaoDeTeste.Relogio);
+        EmissaoDoAcessoAoArquivo emissao = new(new DocumentosEnviadosDaInscricao(mundo.Documentos, Substitute.For<ICorrecaoPendenteRepository>(), new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()), _storage, DivulgacaoDeTeste.Relogio);
         return ObterAcessoDoArquivoDoCandidatoQueryHandler.Handle(new(cenario.ProcessoId, arquivo.Id), acesso, emissao, titular, NullLogger.Instance, CancellationToken.None);
     }
 
@@ -213,7 +213,7 @@ public sealed class ObterAcessoAoDocumentoDaInscricaoQueryHandlerTests
         return ObterAcessoAoDocumentoDaInscricaoQueryHandler.Handle(
             new ObterAcessoAoDocumentoDaInscricaoQuery(cenario.ProcessoId, cenario.InscricaoId, arquivoId),
             acesso,
-            new EmissaoDoAcessoAoArquivo(new DocumentosEnviadosDaInscricao(mundo.Documentos, NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()), _storage, new RelogioFixo(DateTimeOffset.UnixEpoch)),
+            new EmissaoDoAcessoAoArquivo(new DocumentosEnviadosDaInscricao(mundo.Documentos, NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>(), new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()), _storage, new RelogioFixo(DateTimeOffset.UnixEpoch)),
             Substitute.For<IUserContext>(),
             NullLogger.Instance,
             CancellationToken.None);

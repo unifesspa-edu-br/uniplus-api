@@ -12,6 +12,8 @@ using Kernel.Results;
 
 using Queries.ProcessosSeletivos;
 
+using Services.Inscricoes;
+
 /// <summary>
 /// A avaliação da inscrição na forma que o candidato recebe: as modalidades e os documentos das fases
 /// do cronograma da versão que a inscrição fixou, com o endereço no acervo do modelo de cada exigência.
@@ -24,12 +26,13 @@ public static class ProjecaoDaAvaliacaoDaInscricao
         ResultadoDaAvaliacaoDaInscricao resultado,
         ContextoDaVersaoFixada contexto,
         IEnderecoNoAcervoPublico acervo,
-        IReadOnlyList<ArquivoDaApresentacaoDto> arquivos,
+        ArquivosDaInscricao arquivos,
         Guid? faseId = null)
     {
         ArgumentNullException.ThrowIfNull(resultado);
         ArgumentNullException.ThrowIfNull(contexto);
         ArgumentNullException.ThrowIfNull(acervo);
+        ArgumentNullException.ThrowIfNull(arquivos);
 
         FaseCronograma[] fases = [.. contexto.Configuracao.Fases.Where(f => faseId is not { } pedida || f.Id == pedida)];
         if (faseId is not null && fases.Length == 0)
@@ -39,6 +42,6 @@ public static class ProjecaoDaAvaliacaoDaInscricao
                 "A fase pedida deve ser uma das fases do cronograma da versão do formulário que a inscrição fixou."));
         }
 
-        return Result<AvaliacaoDaInscricaoDto>.Success(AvaliacaoDaInscricaoDto.De(resultado, fases, arquivos, contexto.ModelosDasExigencias, acervo));
+        return Result<AvaliacaoDaInscricaoDto>.Success(AvaliacaoDaInscricaoDto.De(resultado, fases, arquivos.ParaOCandidato(), contexto, acervo, arquivos.Permissao));
     }
 }

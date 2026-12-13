@@ -22,7 +22,7 @@ public interface IDocumentoDaInscricaoRepository : IArquivoEnviadoRepository
 
     Task<ApresentacaoDeDocumento?> ObterApresentacaoAsync(Guid id, CancellationToken cancellationToken = default);
 
-    Task<string?> ObterFormularioDoPreenchimentoAsync(Guid preenchimentoId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyDictionary<Guid, string>> ListarFormulariosDosPreenchimentosAsync(Guid inscricaoId, CancellationToken cancellationToken = default);
 
     Task<Guid?> ObterPreenchimentoAsync(Guid inscricaoId, string formularioCodigo, CancellationToken cancellationToken = default);
 

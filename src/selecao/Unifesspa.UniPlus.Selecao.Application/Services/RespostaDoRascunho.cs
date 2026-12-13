@@ -32,11 +32,11 @@ public sealed class RespostaDoRascunho(DocumentosEnviadosDaInscricao documentos,
     {
         ArgumentNullException.ThrowIfNull(pedido);
 
-        ArquivosDaInscricao arquivos = await documentos.CarregarAsync(pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false);
-        Result<ResultadoDaAvaliacaoDaInscricao> avaliada = await AvaliarOGravadoAsync(pedido, arquivos, cancellationToken).ConfigureAwait(false);
+        ArquivosDaInscricao arquivos = await documentos.CarregarParaOCandidatoAsync(pedido.Inscricao, pedido.Correcoes, pedido.Envio.Instante, cancellationToken).ConfigureAwait(false);
+        Result<ResultadoDaAvaliacaoDaInscricao> avaliada = await AvaliarOGravadoAsync(pedido, arquivos.DosEnviados(), cancellationToken).ConfigureAwait(false);
         return avaliada.IsFailure
             ? Result<InscricaoDto>.ValidationFailure(avaliada.Errors)
-            : await ProjetarAsync(pedido, avaliada.Value!, cancellationToken).ConfigureAwait(false);
+            : Projetar(pedido, avaliada.Value!, arquivos);
     }
 
     private async Task<Result<ResultadoDaAvaliacaoDaInscricao>> AvaliarOGravadoAsync(
@@ -50,11 +50,10 @@ public sealed class RespostaDoRascunho(DocumentosEnviadosDaInscricao documentos,
             arquivos,
             cancellationToken, pedido.Inscricao.Formulario.Preenchimento).ConfigureAwait(false);
 
-    private async Task<Result<InscricaoDto>> ProjetarAsync(
-        PedidoDoRascunho pedido, ResultadoDaAvaliacaoDaInscricao avaliada, CancellationToken cancellationToken)
+    private Result<InscricaoDto> Projetar(
+        PedidoDoRascunho pedido, ResultadoDaAvaliacaoDaInscricao avaliada, ArquivosDaInscricao arquivos)
     {
-        ArquivosDaInscricao arquivos = await documentos.CarregarParaOCandidatoAsync(pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false);
-        Result<AvaliacaoDaInscricaoDto> projetada = ProjecaoDaAvaliacaoDaInscricao.Projetar(avaliada, pedido.Contexto, enderecos, arquivos.ParaOCandidato());
+        Result<AvaliacaoDaInscricaoDto> projetada = ProjecaoDaAvaliacaoDaInscricao.Projetar(avaliada, pedido.Contexto, enderecos, arquivos);
         return projetada.IsFailure
             ? Result<InscricaoDto>.ValidationFailure(projetada.Errors)
             : Result<InscricaoDto>.Success(InscricaoDto.De(

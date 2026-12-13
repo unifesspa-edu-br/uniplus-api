@@ -4,48 +4,52 @@ using Domain.Entities;
 using Domain.Interfaces;
 using Domain.ValueObjects;
 
-/// <summary>
-/// Carrega os documentos enviados para a avaliação da inscrição.
-/// </summary>
-public sealed class DocumentosEnviadosDaInscricao(IDocumentoDaInscricaoRepository repositorio, ICorrecaoPendenteRepository correcoes)
+using Services.Inscricoes;
+
+/// <summary>Carrega os documentos enviados para a avaliação da inscrição.</summary>
+public sealed class DocumentosEnviadosDaInscricao(
+    IDocumentoDaInscricaoRepository repositorio, ICorrecaoPendenteRepository correcoes,
+    PermissaoParaAlterarArquivosResolver permissoes)
 {
-    public async Task<ArquivosDaInscricao> CarregarAsync(
-        Guid inscricaoId, CancellationToken cancellationToken)
+    public async Task<ArquivosDaInscricao> CarregarAsync(Guid inscricaoId, CancellationToken cancellationToken)
     {
         CorrecoesDaInscricao? pendentes = await correcoes.ObterDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
-        return await CarregarAsync(inscricaoId, pendentes, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<ApresentacaoDeDocumento> documentos = await repositorio.ListarApresentacoesDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        return await CarregarArquivosAsync(inscricaoId, documentos, pendentes, null, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<ArquivosDaInscricao> CarregarAsync(Guid inscricaoId, CorrecoesDaInscricao? pendentes, CancellationToken cancellationToken)
+    public async Task<ArquivosDaInscricao> CarregarParaOCandidatoAsync(
+        Inscricao inscricao, CorrecoesDaInscricao? pendentes, DateTimeOffset agora, CancellationToken cancellationToken)
     {
-        IReadOnlyList<ApresentacaoDeDocumento> documentos = await repositorio
-            .ListarApresentacoesDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
-        return await CarregarArquivosAsync(inscricaoId, documentos, pendentes, cancellationToken).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(inscricao);
+        pendentes ??= await correcoes.ObterDaInscricaoAsync(inscricao.Id, cancellationToken).ConfigureAwait(false);
+        PermissaoParaAlterarArquivos permissao = await permissoes.ResolverAsync(inscricao, pendentes, agora, cancellationToken).ConfigureAwait(false);
+        return await CarregarDoCandidatoAsync(inscricao.Id, pendentes, permissao, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<ArquivosDaInscricao> CarregarParaOCandidatoAsync(Guid inscricaoId, CancellationToken cancellationToken)
+    public async Task<string?> NomeParaDownloadAsync(Guid inscricaoId, Guid arquivoId, CancellationToken cancellationToken)
     {
-        CorrecoesDaInscricao? pendentes = await correcoes.ObterDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
-        return await CarregarParaOCandidatoAsync(inscricaoId, pendentes, cancellationToken).ConfigureAwait(false);
+        CorrecoesDaInscricao pendentes = await correcoes.ObterDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        ArquivosDaInscricao arquivos = await CarregarDoCandidatoAsync(inscricaoId, pendentes, null, cancellationToken).ConfigureAwait(false);
+        return arquivos.NomeParaDownload(arquivoId);
     }
 
-    public async Task<ArquivosDaInscricao> CarregarParaOCandidatoAsync(Guid inscricaoId, CorrecoesDaInscricao? pendentes, CancellationToken cancellationToken)
+    private async Task<ArquivosDaInscricao> CarregarDoCandidatoAsync(Guid inscricaoId, CorrecoesDaInscricao? pendentes,
+        PermissaoParaAlterarArquivos? permissao, CancellationToken cancellationToken)
     {
-        IReadOnlyList<ApresentacaoDeDocumento> enviados = await repositorio
-            .ListarApresentacoesDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<ApresentacaoDaCorrecaoPendente> correcoes = await repositorio
-            .ListarDocumentosDaCorrecaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
-        return await CarregarArquivosAsync(inscricaoId, enviados.Cast<IDocumentoDaInscricao>().Concat(correcoes), pendentes, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<ApresentacaoDeDocumento> enviados = await repositorio.ListarApresentacoesDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<ApresentacaoDaCorrecaoPendente> documentos = await repositorio.ListarDocumentosDaCorrecaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        return await CarregarArquivosAsync(inscricaoId, enviados.Cast<IDocumentoDaInscricao>().Concat(documentos), pendentes, permissao, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<ArquivosDaInscricao> CarregarArquivosAsync(
-        Guid inscricaoId, IEnumerable<IDocumentoDaInscricao> documentos, CorrecoesDaInscricao? pendentes, CancellationToken cancellationToken)
+    private async Task<ArquivosDaInscricao> CarregarArquivosAsync(Guid inscricaoId, IEnumerable<IDocumentoDaInscricao> documentos,
+        CorrecoesDaInscricao? pendentes, PermissaoParaAlterarArquivos? permissao, CancellationToken cancellationToken)
     {
         Dictionary<Guid, IDocumentoDaInscricao> apresentacoes = documentos.ToDictionary(static documento => documento.Id);
-        ArquivoDaApresentacao[] arquivos = [.. (await repositorio
-            .ListarArquivosDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false))
+        ArquivoDaApresentacao[] arquivos = [.. (await repositorio.ListarArquivosDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false))
             .Where(a => (a.ApresentacaoId ?? a.ApresentacaoDaCorrecaoPendenteId) is { } id && apresentacoes.ContainsKey(id))];
-        IEnumerable<Guid> retirados = pendentes?.Todas.SelectMany(static correcao => correcao.ArquivosRetirados) ?? [];
-        return ArquivosDaInscricao.Criar(apresentacoes, arquivos, retirados);
+        IReadOnlyDictionary<Guid, string> formularios = permissao is null ? new Dictionary<Guid, string>()
+            : await repositorio.ListarFormulariosDosPreenchimentosAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        return ArquivosDaInscricao.Criar(apresentacoes, arquivos, pendentes, formularios, permissao);
     }
 }

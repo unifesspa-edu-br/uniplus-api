@@ -41,6 +41,12 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
     /// <summary>Fase do cronograma do mesmo processo em que o documento é exigido — NOT NULL.</summary>
     public Guid ExigidoNaFaseId { get; private set; }
 
+    public bool ExigidoNaFaseDeInscricao(FaseCronograma fase)
+    {
+        ArgumentNullException.ThrowIfNull(fase);
+        return fase.ColetaInscricao && fase.Id == ExigidoNaFaseId;
+    }
+
     /// <summary>
     /// Etapa dessa mesma fase que coleta o documento, quando a fase se subdivide — nula
     /// quando o documento é da fase inteira, que é o caso de toda fase sem etapa.

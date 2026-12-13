@@ -124,8 +124,8 @@ internal sealed class CenarioDaRetificacaoDeExigencias(InstantesEmResiduoFixture
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        DocumentosEnviadosDaInscricao documentos = new(new DocumentoDaInscricaoRepository(db), Substitute.For<ICorrecaoPendenteRepository>());
-        ArquivosDaInscricao arquivos = await documentos.CarregarAsync(InscricaoId, null, CancellationToken.None);
+        DocumentosEnviadosDaInscricao documentos = new(new DocumentoDaInscricaoRepository(db), Inscricoes.CenarioDeInscricaoPublicada.CorrecoesSemPendencia(), escopo.ServiceProvider.GetRequiredService<Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes.PermissaoParaAlterarArquivosResolver>());
+        ArquivosDaInscricao arquivos = await documentos.CarregarAsync(InscricaoId, CancellationToken.None);
         Result<ResultadoDaComprovacao> resultado = AvaliadorDaComprovacao.Resolver(RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada(exigencias.RegrasDeComprovacao),
             new Dictionary<string, Unifesspa.UniPlus.Regras.ValueObjects.DadoResolvido>(StringComparer.Ordinal), arquivos.ApresentacoesVerificadas());
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);

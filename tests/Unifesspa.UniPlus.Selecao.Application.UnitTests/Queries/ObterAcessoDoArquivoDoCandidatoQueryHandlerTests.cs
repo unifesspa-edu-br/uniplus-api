@@ -84,7 +84,7 @@ public sealed class ObterAcessoDoArquivoDoCandidatoQueryHandlerTests
         return ObterAcessoDoArquivoDoCandidatoQueryHandler.Handle(
             new ObterAcessoDoArquivoDoCandidatoQuery(processoId ?? ProcessoId, arquivoId),
             Acesso(usuario),
-            new EmissaoDoAcessoAoArquivo(new DocumentosEnviadosDaInscricao(_documentos, NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()), _storage, new RelogioFixo(DateTimeOffset.UnixEpoch)),
+            new EmissaoDoAcessoAoArquivo(new DocumentosEnviadosDaInscricao(_documentos, NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>(), new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()), _storage, new RelogioFixo(DateTimeOffset.UnixEpoch)),
             usuario,
             NullLogger.Instance,
             CancellationToken.None);

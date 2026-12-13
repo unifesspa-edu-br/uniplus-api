@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -16,7 +17,11 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class DocumentosDaCorrecaoParaOCandidatoTests
 {
-    private readonly Guid _inscricaoId = Guid.NewGuid();
+    private readonly CenarioDosDocumentosDaInscricaoDeTeste _cenario = new();
+    private Guid _inscricaoId => _inscricao.Id;
+    private readonly Inscricao _inscricao;
+
+    public DocumentosDaCorrecaoParaOCandidatoTests() => _inscricao = _cenario.Rascunho();
     private readonly IDocumentoDaInscricaoRepository _repositorio = Substitute.For<IDocumentoDaInscricaoRepository>();
     private readonly DocumentoExigido _exigencia = DocumentoExigidoDeTeste.Novo().ComTipo("LAUDO", "Laudo", "CAT").Criar().Value!;
 
@@ -24,7 +29,7 @@ public sealed class DocumentosDaCorrecaoParaOCandidatoTests
     public async Task CarregarParaOCandidato_ArquivoDaCorrecao_IncluiArquivoIdentificado()
     {
         ArquivoDaApresentacao arquivo = PrepararArquivo();
-        ArquivosDaInscricao candidato = await Leitura().CarregarParaOCandidatoAsync(_inscricaoId, CancellationToken.None);
+        ArquivosDaInscricao candidato = await Leitura().CarregarParaOCandidatoAsync(_inscricao, new CorrecoesDaInscricao(_inscricaoId, new Dictionary<string, Guid>(StringComparer.Ordinal), []), DivulgacaoDeTeste.DentroDoPeriodo, CancellationToken.None);
         candidato.ParaOCandidato().Should().ContainSingle().Which.DaCorrecaoPendente.Should().BeTrue();
         candidato.ParaOCandidato().Single().ApresentacaoId.Should().Be(arquivo.ApresentacaoDaCorrecaoPendenteId!.Value);
     }
@@ -52,7 +57,7 @@ public sealed class DocumentosDaCorrecaoParaOCandidatoTests
         await storage.Received(1).GerarUrlLeituraAsync(arquivo.ChaveDefinitiva!, "Arquivo 1 - Laudo - aaaaaaaa.pdf", Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
     }
 
-    private DocumentosEnviadosDaInscricao Leitura() => new(_repositorio, Substitute.For<ICorrecaoPendenteRepository>());
+    private DocumentosEnviadosDaInscricao Leitura() => new(_repositorio, Substitute.For<ICorrecaoPendenteRepository>(), _cenario.ResolverPermissao());
 
     private ArquivoDaApresentacao PrepararArquivo()
     {
