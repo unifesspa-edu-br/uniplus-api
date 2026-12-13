@@ -135,3 +135,20 @@ O alcance da retificação segue a Emenda 3. Quando ela incluir bancas, usa o me
 **Consequências.** A proteção das fases concluídas da Emenda 3 passa a cobrir a inclusão de banca. Se o LT decidir de outro modo para as bancas, esta emenda é revista.
 
 **Referências.** [api#3707](https://github.com/unifesspa-edu-br/uniplus-api/issues/3707) · ADR-0174 · ADR-0175, Emendas 3 e 4.
+
+## Emenda 6 (2026-12-13) — retirada e mudança das perguntas do formulário de inscrição
+
+**Contexto.** O item 5 da decisão proíbe a retificação de retirar um dado já coletado. Isso impede corrigir uma pergunta publicada por engano, mesmo quando nada na versão nova a usa. O UNI-REQ-0212 decide que a retificação pode acrescentar e retirar pergunta e que não muda de lugar a pergunta já respondida. Em 13/12/2026, o líder técnico confirmou que a retificação deve permitir retirar a pergunta, nas condições abaixo. A definição do dado já coletado (UNI-REQ-0144) não muda por esta emenda.
+
+**Decisão.** Esta emenda vale para o formulário de inscrição, o único que a API confere hoje para dado já coletado. O formulário com envio de outra fase, como a habilitação, mantém a regra do item 5 para o dado e o lugar das perguntas até que a API registre o envio por formulário e por versão (api#2211); então uma emenda própria estende a regra. A retirada de formulário inteiro de fase não concluída segue a Emenda 3 e a api#2230, sem mudança aqui.
+
+- **Retirar pergunta é aceito**, salvo enquanto a configuração resultante ainda usa o dado: em outro formulário, em regra de formulário que o cita ou em exigência de documento. A recusa diz qual formulário, regra ou exigência usa o dado. Retirar um formulário inteiro segue a mesma regra para as perguntas dele.
+- **Mudar de lugar é recusado**: o dado que o formulário de inscrição já coleta não passa de pergunta avulsa para campo de grupo, nem o contrário, nem de um grupo para outro no mesmo formulário. Passar a pergunta para outro formulário é retirá-la de um e acrescentá-la em outro, e vale a regra de retirada.
+- **Conjunto básico:** continua protegido pela Emenda 7 da ADR-0171. A recópia que retiraria dado já coletado do conjunto básico segue recusada.
+- **Recusas:** `uniplus.selecao.retificacao.dado_ja_coletado_mudado_de_lugar` (422) para a mudança de lugar; a mensagem diz a pergunta e o formulário. `uniplus.selecao.retificacao.dado_ja_coletado_removido` passa a ser emitido só pela recópia do conjunto básico. As recusas são conferidas em conjunto com as demais causas, conforme a ADR-0174, e se somam. Na ordem única, a mudança de lugar vem antes das recusas de regra de formulário e de exigência de documento que ficaram sem o dado.
+- **Painel de conformidade:** o item `formulario_dado_ja_coletado_mudado_de_lugar` representa a conferência de mudança de lugar e sai da mesma conferência da retificação. O item `formulario_dado_ja_coletado_removido` deixa de existir, porque a recópia do conjunto básico já tem item próprio.
+- **Respostas:** a resposta gravada no rascunho é comparada sempre com a versão que o rascunho adota. O rascunho que adota a versão sem a pergunta perde a resposta nessa adoção, e se a pergunta volta depois ela é pedida de novo. O rascunho que passa direto da versão antiga para a que tem a pergunta de volta mantém a resposta, se a definição da pergunta não mudou. A edição ainda não salva na tela segue o UNI-REQ-0580, sem mudança. A inscrição já enviada mantém a resposta e a versão em que foi dada.
+
+**Consequências.** A coleta da inscrição passa a ser corrigível depois da publicação, sem perder o que já foi enviado. Para o formulário de inscrição, a proteção do dado coletado, no item 5, deixa de proibir a retirada e passa a proibir só a mudança de lugar e a saída de dado do conjunto básico. A configuração resultante é conferida em memória, com a mesma preparação na análise e no envio da retificação. Nenhuma mudança de modelo é necessária.
+
+**Referências.** [api#2233](https://github.com/unifesspa-edu-br/uniplus-api/issues/2233) · UNI-REQ-0212, UNI-REQ-0144, UNI-REQ-0084, UNI-REQ-0580 · ADR-0171, Emenda 7 · ADR-0174 · ADR-0175, Emenda 3.
