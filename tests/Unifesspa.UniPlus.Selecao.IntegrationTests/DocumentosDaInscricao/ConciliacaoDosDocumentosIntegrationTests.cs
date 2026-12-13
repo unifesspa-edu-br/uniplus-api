@@ -36,7 +36,7 @@ public sealed class ConciliacaoDosDocumentosIntegrationTests : IClassFixture<Ins
         await AdicionarArquivosAsync(repositorio, confirmada, inscricaoId, laudo, 1, verificar: false);
         await context.SaveChangesAsync();
 
-        ArquivosDaInscricao arquivos = await new DocumentosEnviadosDaInscricao(repositorio, NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>()).CarregarAsync(inscricaoId, CancellationToken.None);
+        ArquivosDaInscricao arquivos = await new DocumentosEnviadosDaInscricao(repositorio, CenarioDeInscricaoPublicada.CorrecoesSemPendencia(), CenarioDeInscricaoPublicada.PermissaoParaAlterarArquivos(ProcessoSeletivoRepositoryDeTeste.Criar(context))).CarregarAsync(inscricaoId, CancellationToken.None);
 
         arquivos.ApresentacoesVerificadas().Should().ContainSingle()
             .Which.Value.Should().ContainSingle().Which.Id.Should().Be(confirmada.Id);

@@ -50,26 +50,25 @@ public sealed class LeituraDaInscricao(
             atual.Formulario.Preenchimento.Opcoes.Primeira, atual.Formulario.Preenchimento.Opcoes.Segunda, cancellationToken).ConfigureAwait(false);
         return fixado.IsFailure
             ? Result<InscricaoDto>.Failure(fixado.Error!)
-            : await AvaliarEProjetarAsync(atual, fixado.Value!, envio, correcoes, inscricao.Formulario.Preenchimento, cancellationToken).ConfigureAwait(false);
+            : await AvaliarEProjetarAsync(atual, fixado.Value!, envio, correcoes, inscricao, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<InscricaoDto>> AvaliarEProjetarAsync(
-        Inscricao inscricao, ContextoDaVersaoFixada fixado, EnvioDasRespostas envio, CorrecoesDaInscricao? correcoes, PreenchimentoDoCandidato original, CancellationToken cancellationToken)
+        Inscricao inscricao, ContextoDaVersaoFixada fixado, EnvioDasRespostas envio, CorrecoesDaInscricao? correcoes, Inscricao original, CancellationToken cancellationToken)
     {
-        ArquivosDaInscricao arquivos = await visao.Documentos.CarregarAsync(inscricao.Id, correcoes, cancellationToken).ConfigureAwait(false);
+        ArquivosDaInscricao arquivos = await visao.Documentos.CarregarParaOCandidatoAsync(original, correcoes, envio.Instante, cancellationToken).ConfigureAwait(false);
         Result<ResultadoDaAvaliacaoDaInscricao> avaliacao = await preparacao.AvaliarAsync(inscricao, fixado,
             new Dictionary<string, JsonElement>(StringComparer.Ordinal),
-            new Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>(StringComparer.Ordinal), envio, arquivos, cancellationToken, original).ConfigureAwait(false);
+            new Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>(StringComparer.Ordinal), envio, arquivos.DosEnviados(), cancellationToken, original.Formulario.Preenchimento).ConfigureAwait(false);
         return avaliacao.IsFailure
             ? Result<InscricaoDto>.Failure(avaliacao.Error!)
-            : await ProjetarAsync(inscricao, fixado, avaliacao.Value!, correcoes, cancellationToken).ConfigureAwait(false);
+            : Projetar(inscricao, fixado, avaliacao.Value!, arquivos);
     }
 
-    private async Task<Result<InscricaoDto>> ProjetarAsync(
-        Inscricao inscricao, ContextoDaVersaoFixada fixado, ResultadoDaAvaliacaoDaInscricao avaliacao, CorrecoesDaInscricao? correcoes, CancellationToken cancellationToken)
+    private Result<InscricaoDto> Projetar(
+        Inscricao inscricao, ContextoDaVersaoFixada fixado, ResultadoDaAvaliacaoDaInscricao avaliacao, ArquivosDaInscricao arquivos)
     {
-        ArquivosDaInscricao arquivos = await visao.Documentos.CarregarParaOCandidatoAsync(inscricao.Id, correcoes, cancellationToken).ConfigureAwait(false);
-        Result<AvaliacaoDaInscricaoDto> projetada = ProjecaoDaAvaliacaoDaInscricao.Projetar(avaliacao, fixado, enderecos, arquivos.ParaOCandidato());
+        Result<AvaliacaoDaInscricaoDto> projetada = ProjecaoDaAvaliacaoDaInscricao.Projetar(avaliacao, fixado, enderecos, arquivos);
         return projetada.IsFailure
             ? Result<InscricaoDto>.Failure(projetada.Error!)
             : Result<InscricaoDto>.Success(InscricaoDto.De(inscricao, projetada.Value!, fixado.Admitidas.OpcoesDeCurso, fixado.OfertasDeCurso));

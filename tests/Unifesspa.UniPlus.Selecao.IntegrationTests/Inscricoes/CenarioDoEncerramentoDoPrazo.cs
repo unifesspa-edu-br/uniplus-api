@@ -152,7 +152,7 @@ internal sealed class CenarioDoEncerramentoDoPrazo(InscricaoDbFixture fixture)
             inscricoes = RepositorioQueDisputa(inscricoes);
         EncerrarPrazoDoPreenchimentoCommandHandler handler = new(new EncerramentoDoPrazoRepository(db),
             inscricoes, db, _relogio,
-            new PrazoDoFormularioResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs, CenarioDeInscricaoPublicada.Fuso()));
+            new PrazoDoFormularioResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs));
         await handler.Handle(new EncerrarPrazoDoPreenchimentoCommand(PreenchimentoId, fim), CancellationToken.None);
     }
     private IInscricaoRepository RepositorioQueDisputa(IInscricaoRepository original)

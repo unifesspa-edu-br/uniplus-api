@@ -16,7 +16,16 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// <summary>O rótulo e o nome de download que a API informa de cada arquivo: a posição conta dentro da exigência e da ocorrência.</summary>
 public sealed class RotuloDosArquivosDoCandidatoTests
 {
-    private static readonly Guid InscricaoId = Guid.CreateVersion7();
+    private readonly CenarioDosDocumentosDaInscricaoDeTeste _cenario = new();
+    private readonly Inscricao _inscricao;
+    private Guid InscricaoId => _inscricao.Id;
+
+    public RotuloDosArquivosDoCandidatoTests()
+    {
+        _inscricao = _cenario.Rascunho();
+        _correcoes.ObterDaInscricaoAsync(InscricaoId, Arg.Any<CancellationToken>()).Returns(
+            new CorrecoesDaInscricao(InscricaoId, new Dictionary<string, Guid>(StringComparer.Ordinal), []));
+    }
 
     private readonly ICorrecaoPendenteRepository _correcoes = Substitute.For<ICorrecaoPendenteRepository>();
     private readonly IDocumentoDaInscricaoRepository _repositorio = Substitute.For<IDocumentoDaInscricaoRepository>();
@@ -49,7 +58,7 @@ public sealed class RotuloDosArquivosDoCandidatoTests
     {
         _repositorio.ListarApresentacoesDaInscricaoAsync(InscricaoId, Arg.Any<CancellationToken>()).Returns([.. _apresentacoes]);
         _repositorio.ListarArquivosDaInscricaoAsync(InscricaoId, Arg.Any<CancellationToken>()).Returns([.. _arquivos]);
-        return (await new DocumentosEnviadosDaInscricao(_repositorio, _correcoes).CarregarAsync(InscricaoId, CancellationToken.None)).ParaOCandidato();
+        return (await new DocumentosEnviadosDaInscricao(_repositorio, _correcoes, _cenario.ResolverPermissao()).CarregarParaOCandidatoAsync(_inscricao, null, DivulgacaoDeTeste.DentroDoPeriodo, CancellationToken.None)).ParaOCandidato();
     }
 
     [Fact]

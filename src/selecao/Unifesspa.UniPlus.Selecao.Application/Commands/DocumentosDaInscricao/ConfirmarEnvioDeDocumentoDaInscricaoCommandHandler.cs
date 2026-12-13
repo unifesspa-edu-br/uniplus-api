@@ -48,7 +48,7 @@ public static class ConfirmarEnvioDeDocumentoDaInscricaoCommandHandler
             return Recusa(resultado.Error!);
         }
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
-        return await confirmacao.ResponderAsync(resultado.Value!, cancellationToken).ConfigureAwait(false);
+        return await confirmacao.ResponderAsync(inscricao, resultado.Value!, cancellationToken).ConfigureAwait(false);
     }
 
     private static (Result<ArquivoDaApresentacaoDto> Resposta, IEnumerable<object> Mensagens) Recusa(DomainError erro) =>

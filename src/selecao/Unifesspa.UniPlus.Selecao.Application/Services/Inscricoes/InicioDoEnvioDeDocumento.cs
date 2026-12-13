@@ -19,7 +19,7 @@ using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 public sealed class InicioDoEnvioDeDocumento(
     VersaoDaInscricaoResolver versao, ContextoDaVersaoFixadaResolver contextos,
     IInscricaoRepository inscricaoRepository,
-    IArquivoDoCandidatoStorage storage, TimeProvider timeProvider, PrazoDoFormularioResolver prazo, DocumentoDoArquivoNovo documentoNovo)
+    IArquivoDoCandidatoStorage storage, TimeProvider timeProvider, PermissaoParaAlterarArquivosResolver permissoes, DocumentoDoArquivoNovo documentoNovo)
 {
     public async Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> IniciarAsync(
         Inscricao inscricao, CorrecoesDaInscricao correcoes, IniciarEnvioDeDocumentoDaInscricaoCommand command, CancellationToken cancellationToken)
@@ -54,26 +54,24 @@ public sealed class InicioDoEnvioDeDocumento(
     {
         if (busca is not { IsSuccess: true })
         {
-            return [.. busca is null ? [] : new[] { new FieldError("exigenciaId", busca.Error!) },
-                .. ArquivoDaApresentacao.RecusasDoTipoDeMidiaNuncaAceito(pedido.TipoDeMidia),
-                .. ArquivoDaApresentacao.RecusasDoTamanhoSemExigencia(pedido.TamanhoBytes)];
+            return RecusasSemExigencia(pedido, busca);
         }
 
         ExigenciaDaInscricao.Localizada localizada = busca.Value!;
-        IReadOnlyList<FieldError> doPrazo = await RecusasDoPrazoAsync(inscricao, localizada, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<FieldError> daOcorrencia = DaOcorrencia(correcoes.RecebeCorrecao(localizada.Exigencia.FormularioCodigo.Valor) ? inscricao.ComAsCorrecoes(correcoes) : inscricao, localizada, pedido.OcorrenciaId);
+        PermissaoParaAlterarArquivos permissao = await permissoes.ResolverAsync(inscricao, correcoes, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        string formulario = localizada.Exigencia.FormularioCodigo.Valor;
+        DomainError? prazo = permissao.RecusaDaAlteracao(formulario);
+        DomainError? ocorrencia = permissao.RecusaDaOcorrencia(formulario, localizada.GrupoRepetido, pedido.OcorrenciaId);
         IReadOnlyList<FieldError> daApresentacao = await RecusasDaApresentacaoAsync(inscricao, correcoes, localizada, pedido, cancellationToken).ConfigureAwait(false);
-        return [.. doPrazo, .. daOcorrencia, .. daApresentacao,
+        return [.. prazo is null ? [] : new[] { new FieldError("exigenciaId", prazo) },
+            .. ocorrencia is null ? [] : new[] { new FieldError("ocorrenciaId", ocorrencia) }, .. daApresentacao,
             .. ArquivoDaApresentacao.RecusasDoArquivo(localizada.Exigencia, pedido.TipoDeMidia, pedido.TamanhoBytes)];
     }
 
-    private async Task<IReadOnlyList<FieldError>> RecusasDoPrazoAsync(
-        Inscricao inscricao, ExigenciaDaInscricao.Localizada localizada, CancellationToken cancellationToken)
-    {
-        DomainError? recusa = await prazo.ConferirAsync(inscricao.ProcessoSeletivoId, localizada.Exigencia.FormularioCodigo,
-            timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
-        return recusa is null ? [] : [new FieldError("exigenciaId", recusa)];
-    }
+    private static IReadOnlyList<FieldError> RecusasSemExigencia(PedidoParcial pedido, Result<ExigenciaDaInscricao.Localizada>? busca) =>
+        [.. busca is null ? [] : new[] { new FieldError("exigenciaId", busca.Error!) },
+            .. ArquivoDaApresentacao.RecusasDoTipoDeMidiaNuncaAceito(pedido.TipoDeMidia),
+            .. ArquivoDaApresentacao.RecusasDoTamanhoSemExigencia(pedido.TamanhoBytes)];
 
     private async Task<IReadOnlyList<FieldError>> RecusasDaApresentacaoAsync(
         Inscricao inscricao, CorrecoesDaInscricao correcoes, ExigenciaDaInscricao.Localizada localizada, PedidoParcial pedido, CancellationToken cancellationToken)
@@ -86,9 +84,6 @@ public sealed class InicioDoEnvioDeDocumento(
         Result conferida = await documentoNovo.ConferirPedidoAsync(inscricao, correcoes, localizada, pedido.OcorrenciaId, apresentacaoId, cancellationToken).ConfigureAwait(false);
         return conferida.IsFailure ? [new FieldError("apresentacaoId", conferida.Error!)] : [];
     }
-
-    private static IReadOnlyList<FieldError> DaOcorrencia(Inscricao inscricao, ExigenciaDaInscricao.Localizada localizada, string? ocorrenciaId) =>
-        OcorrenciaInvalida(inscricao, localizada.GrupoRepetido, ocorrenciaId) is { } recusa ? [new FieldError("ocorrenciaId", recusa)] : [];
 
     // Nulo quando não há como conferir: exigência não informada ou versão da inscrição ilegível.
     private async Task<Result<ExigenciaDaInscricao.Localizada>?> BuscarExigenciaInformadaAsync(
@@ -176,7 +171,7 @@ public sealed class InicioDoEnvioDeDocumento(
         {
             return Result<ExigenciaDaInscricao.Localizada>.Failure(new DomainError(DocumentoDaInscricaoErrorCodes.ExigenciaNaoEncontrada, "A exigência não existe na versão desta inscrição."));
         }
-        return contexto.Configuracao.Fases.Any(f => f.ColetaInscricao && f.Id == localizada.Exigencia.ExigidoNaFaseId)
+        return contexto.Configuracao.Fases.Any(localizada.Exigencia.ExigidoNaFaseDeInscricao)
             ? Result<ExigenciaDaInscricao.Localizada>.Success(localizada)
             : Result<ExigenciaDaInscricao.Localizada>.Failure(new DomainError(DocumentoDaInscricaoErrorCodes.ExigenciaNaoEncontrada, "A exigência não é da fase de inscrição desta versão."));
     }
@@ -200,25 +195,6 @@ public sealed class InicioDoEnvioDeDocumento(
         await documentoNovo.GravarArquivoAsync(arquivo, correcoes, cancellationToken).ConfigureAwait(false);
         return Result<IniciarEnvioDeDocumentoDaInscricaoDto>.Success(new IniciarEnvioDeDocumentoDaInscricaoDto(
             arquivo.Id, (documento.ApresentacaoId ?? documento.ApresentacaoDaCorrecaoId)!.Value, new Uri(url, UriKind.Absolute), arquivo.TipoDeMidia, arquivo.ExpiraEm));
-    }
-
-    /// <summary>
-    /// A exigência que se repete pede a ocorrência de uma das que a inscrição tem no grupo; a que não
-    /// se repete não admite ocorrência.
-    /// </summary>
-    private static DomainError? OcorrenciaInvalida(Inscricao inscricao, string? grupoRepetido, string? ocorrenciaId)
-    {
-        bool valida = grupoRepetido is null
-            ? string.IsNullOrWhiteSpace(ocorrenciaId)
-            : inscricao.Formulario.Preenchimento.Grupos.TryGetValue(grupoRepetido, out IReadOnlyList<OcorrenciaDeGrupoInscricao>? ocorrencias)
-                && ocorrencias.Any(o => string.Equals(o.Id, ocorrenciaId, StringComparison.Ordinal));
-        return valida
-            ? null
-            : new DomainError(
-                DocumentoDaInscricaoErrorCodes.OcorrenciaInvalida,
-                grupoRepetido is null
-                    ? "Esta exigência não se repete: não informe a ocorrência."
-                    : "Esta exigência vale por ocorrência: informe uma ocorrência que a inscrição tenha.");
     }
 
     // O que o pedido traz de cada campo, completo ou não: a conferência das recusas independentes é a mesma nos dois casos.

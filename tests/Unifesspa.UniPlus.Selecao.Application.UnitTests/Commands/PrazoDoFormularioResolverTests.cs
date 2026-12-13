@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -32,7 +33,7 @@ public sealed class PrazoDoFormularioResolverTests
         CenarioDosDocumentosDaInscricaoDeTeste cenario = new();
         cenario.Configuracao.Coleta.Formularios.Single(f => f.Codigo == cenario.Laudo.FormularioCodigo)
             .DeclararPrazoDeEnvio(new JanelaDeTempo(null, DivulgacaoDeTeste.DentroDoPeriodo.AddDays(-1)));
-        DomainError? recusa = await cenario.ResolverPrazo().ConferirAsync(cenario.ProcessoId, cenario.Laudo.FormularioCodigo, DivulgacaoDeTeste.DentroDoPeriodo, CancellationToken.None);
+        DomainError? recusa = (await Permissao(cenario, cenario.Rascunho())).RecusaDoPrazo(cenario.Laudo.FormularioCodigo.Valor);
         recusa!.Code.Should().Be(FormularioProcessoErrorCodes.EnvioForaDoPrazo);
     }
 
@@ -41,8 +42,9 @@ public sealed class PrazoDoFormularioResolverTests
     {
         CenarioDosDocumentosDaInscricaoDeTeste cenario = new();
         CodigoDoFormulario codigo = CodigoDoFormulario.Criar("INEXISTENTE").Value!;
-        DomainError? recusa = await cenario.ResolverPrazo().ConferirAsync(cenario.ProcessoId, codigo, DivulgacaoDeTeste.DentroDoPeriodo, CancellationToken.None);
+        DomainError? recusa = (await Permissao(cenario, cenario.Rascunho())).RecusaDoPrazo(codigo.Valor);
         recusa!.Message.Should().Be("Este formulário não recebe mais envios.");
+        recusa.Code.Should().Be(FormularioProcessoErrorCodes.EnvioForaDoPrazo);
     }
     [Fact]
     public async Task ConferirAsync_FormularioRetiradoDaVersaoDivulgada_RecusaEnvioDaInscricaoAnterior()
@@ -58,8 +60,9 @@ public sealed class PrazoDoFormularioResolverTests
         cenario.Processos.ObterVersaoAtualAsync(cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns(divulgada);
         inscricao.Formulario.VersaoFormularioId.Should().Be(cenario.VersaoId).And.NotBe(divulgada.Id);
         nova.Coleta.FormularioDe(codigo).Should().BeNull();
-        DomainError? recusa = await cenario.ResolverPrazo().ConferirAsync(inscricao.ProcessoSeletivoId, codigo, DivulgacaoDeTeste.DentroDoPeriodo, CancellationToken.None);
+        DomainError? recusa = (await Permissao(cenario, inscricao)).RecusaDoPrazo(codigo.Valor);
         recusa!.Message.Should().Be("Este formulário não recebe mais envios.");
+        recusa.Code.Should().Be(FormularioProcessoErrorCodes.EnvioForaDoPrazo);
     }
 
     [Fact]
@@ -73,6 +76,10 @@ public sealed class PrazoDoFormularioResolverTests
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
         resultado.Error.Message.Should().Be("Processo seletivo não encontrado.");
     }
+
+    private static async Task<PermissaoParaAlterarArquivos> Permissao(CenarioDosDocumentosDaInscricaoDeTeste cenario, Inscricao inscricao) =>
+        await cenario.ResolverPermissao().ResolverAsync(inscricao,
+            await cenario.Correcoes.ObterDaInscricaoAsync(inscricao.Id), DivulgacaoDeTeste.DentroDoPeriodo, CancellationToken.None);
 
     private static ConfiguracaoPublicada SemFormulario(ConfiguracaoPublicada anterior, CodigoDoFormulario codigo)
     {

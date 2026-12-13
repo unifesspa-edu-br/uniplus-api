@@ -47,26 +47,26 @@ public sealed record ArquivoDaApresentacaoDto(
     string Rotulo,
     string? NomeParaDownload,
     bool DaCorrecaoPendente,
-    bool RetiradoNaCorrecaoPendente)
+    bool RetiradoNaCorrecaoPendente,
+    AcoesDoArquivoDto Acoes)
 {
     private const int TamanhoDoHashNoNome = 8;
     /// <summary>Cabe, com o rótulo, o hash e a extensão, nos 255 bytes que os sistemas de arquivos aceitam, mesmo com acentos.</summary>
     private const int TamanhoMaximoDoNomeDoDocumento = 60;
 
-    public static ArquivoDaApresentacaoDto De(ArquivoDaApresentacao arquivo, IDocumentoDaInscricao apresentacao, int posicao, bool retiradoNaCorrecaoPendente)
+    public static ArquivoDaApresentacaoDto De(ArquivoDaApresentacao arquivo, IDocumentoDaInscricao apresentacao, string rotulo, bool retiradoNaCorrecaoPendente, bool podeRemover)
     {
         ArgumentNullException.ThrowIfNull(arquivo);
         ArgumentNullException.ThrowIfNull(apresentacao);
 
-        string rotulo = $"Arquivo {posicao}";
         return new ArquivoDaApresentacaoDto(
             arquivo.Id, apresentacao.Id, apresentacao.ExigenciaId, apresentacao.MembroId,
             arquivo.TipoDeMidia, arquivo.TamanhoBytes, arquivo.HashSha256, arquivo.ConfirmadoEm!.Value,
             CodigoComRotulo<SituacaoDoArquivoDoCandidato>.De(arquivo.Situacao), arquivo.MensagemAoCandidato, rotulo, NomeDeDownload(arquivo, apresentacao, rotulo),
-            arquivo.ApresentacaoDaCorrecaoPendenteId.HasValue, retiradoNaCorrecaoPendente);
+            arquivo.ApresentacaoDaCorrecaoPendenteId.HasValue, retiradoNaCorrecaoPendente, new AcoesDoArquivoDto(podeRemover));
     }
 
-    private static string? NomeDeDownload(ArquivoDaApresentacao arquivo, IDocumentoDaInscricao apresentacao, string rotulo) =>
+    internal static string? NomeDeDownload(ArquivoDaApresentacao arquivo, IDocumentoDaInscricao apresentacao, string rotulo) =>
         arquivo.Situacao == SituacaoDoArquivoDoCandidato.Verificado && arquivo.HashSha256 is { } hash
             ? $"{rotulo} - {NomeSeguroParaArquivo(apresentacao.NomeDoDocumento)} - {hash[..Math.Min(TamanhoDoHashNoNome, hash.Length)].ToLowerInvariant()}"
                 + $".{FormatosDoArquivoDoCandidato.Extensao(arquivo.Formato)}"
@@ -81,6 +81,8 @@ public sealed record ArquivoDaApresentacaoDto(
         return (limpo.Length > TamanhoMaximoDoNomeDoDocumento ? limpo[..TamanhoMaximoDoNomeDoDocumento] : limpo).TrimEnd();
     }
 }
+
+public sealed record AcoesDoArquivoDto(bool PodeRemover);
 
 /// <summary>
 /// A URL pré-assinada, de validade curta, do arquivo verificado no bucket definitivo.

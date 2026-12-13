@@ -12,9 +12,12 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -107,7 +110,7 @@ public sealed class ProjecaoDaAvaliacaoDaInscricaoTests
         IEnderecoNoAcervoPublico acervo = Substitute.For<IEnderecoNoAcervoPublico>();
         acervo.De(Arg.Any<string>()).Returns(static chamada => new Uri($"https://acervo.teste/{chamada.Arg<string>()}"));
         ContextoDaVersaoFixada contexto = ContextoDeTeste() with { ModelosDasExigencias = new Dictionary<Guid, ModeloDaExigencia> { [documento.Id] = modelo } };
-        Result<AvaliacaoDaInscricaoDto> resultado = ProjecaoDaAvaliacaoDaInscricao.Projetar(ResultadoDaAvaliacao(cenario.ComAsSituacoesDaAvaliacao(), null), contexto, acervo, []);
+        Result<AvaliacaoDaInscricaoDto> resultado = ProjecaoDaAvaliacaoDaInscricao.Projetar(ResultadoDaAvaliacao(cenario.ComAsSituacoesDaAvaliacao(), null), contexto, acervo, ArquivosVazios());
         ModeloDocumentalCertameDto projetado = resultado.Value!.Documentos.Fases.SelectMany(f => f.Documentos).Single(d => d.ExigenciaId == documento.Id).Modelo!;
         projetado.Nome.Should().Be("Declaração");
         projetado.Arquivos.Select(a => (a.Formato.Codigo, a.TamanhoBytes, a.UrlDownload.ToString())).Should().Equal(
@@ -118,13 +121,24 @@ public sealed class ProjecaoDaAvaliacaoDaInscricaoTests
         IEnumerable<(DocumentoExigido Documento, SituacaoDoDocumento Situacao)> documentos,
         Guid? faseId,
         IReadOnlyDictionary<Guid, IReadOnlyList<PendenciaDaAvaliacao>>? pendencias = null,
-        IReadOnlyList<ArquivoDaApresentacaoDto>? arquivos = null)
+        ArquivosDaInscricao? arquivos = null)
     {
         ResultadoDaAvaliacaoDaInscricao resultado = ResultadoDaAvaliacao(documentos, pendencias);
         IEnderecoNoAcervoPublico acervo = Substitute.For<IEnderecoNoAcervoPublico>();
         acervo.De(Arg.Any<string>()).Returns(static chamada => new Uri($"https://acervo.teste/{chamada.Arg<string>()}"));
 
-        return ProjecaoDaAvaliacaoDaInscricao.Projetar(resultado, ContextoDeTeste(), acervo, arquivos ?? [], faseId);
+        return ProjecaoDaAvaliacaoDaInscricao.Projetar(resultado, ContextoDeTeste(), acervo, arquivos ?? ArquivosVazios(), faseId);
+    }
+
+    private static ArquivosDaInscricao ArquivosVazios() => ArquivosDaInscricao.Criar(
+        new Dictionary<Guid, IDocumentoDaInscricao>(), [], null, new Dictionary<Guid, string>(),
+        PermissaoDeTeste());
+
+    private static PermissaoParaAlterarArquivos PermissaoDeTeste()
+    {
+        Inscricao inscricao = new CenarioDosDocumentosDaInscricaoDeTeste().Rascunho();
+        CorrecoesDaInscricao correcoes = new(inscricao.Id, new Dictionary<string, Guid>(), []);
+        return new PermissaoParaAlterarArquivos(inscricao, correcoes, null, null, null, new Dictionary<string, DomainError?>());
     }
 
     private static ResultadoDaAvaliacaoDaInscricao ResultadoDaAvaliacao(
@@ -196,27 +210,45 @@ public sealed class ProjecaoDaAvaliacaoDaInscricaoTests
     }
 
     /// <summary>Uma exigência com formatos e limites próprios e com arquivo enviado, ao lado de outra sem nenhum dos dois.</summary>
-    private sealed record ExigenciasComArquivoEnviado(DocumentoExigido Laudo, DocumentoExigido Outro, ArquivoDaApresentacaoDto ArquivoDoLaudo)
+    private sealed record ExigenciasComArquivoEnviado(DocumentoExigido Laudo, DocumentoExigido Outro, ArquivoDaApresentacaoDto ArquivoDoLaudo, ArquivosDaInscricao Arquivos)
     {
         internal static ExigenciasComArquivoEnviado Novas()
         {
-            DocumentoExigido laudo = DocumentoExigidoDeTeste.Novo()
-                .NaFase(FaseDaInscricao.Id)
-                .ComTipo("LAUDO", "Laudo", "CAT")
-                .ComFormatos(FormatosPermitidos.Criar(false, [("PDF", 1_000_000), ("JPEG", 3_000_000)]).Value!)
-                .ComTamanhoMaximo(2_000_000)
-                .NoFormulario(PapelDoFormularioDeTeste.Inscricao)
-                .Criar().Value!;
-            ArquivoDaApresentacaoDto arquivo = new(Guid.CreateVersion7(), Guid.CreateVersion7(), laudo.Id, null, "application/pdf", 10, new string('a', 64), DateTimeOffset.UnixEpoch, CodigoComRotulo<SituacaoDoArquivoDoCandidato>.De(SituacaoDoArquivoDoCandidato.Verificado), null, "Arquivo 1", null, false, false);
+            DocumentoExigido laudo = LaudoComLimites();
+            DocumentoExigido outro = Documento(FaseDaInscricao, PapelDoFormularioDeTeste.Inscricao);
+            (ApresentacaoDeDocumento apresentacao, ArquivoDaApresentacao arquivo) = Enviar(laudo);
+            (ApresentacaoDeDocumento outraApresentacao, ArquivoDaApresentacao outroArquivo) = Enviar(outro);
+            ArquivosDaInscricao arquivos = ArquivosDaInscricao.Criar(
+                new Dictionary<Guid, IDocumentoDaInscricao> { [apresentacao.Id] = apresentacao, [outraApresentacao.Id] = outraApresentacao },
+                [arquivo, outroArquivo], null, new Dictionary<Guid, string>(),
+                PermissaoDeTeste());
+            return new ExigenciasComArquivoEnviado(laudo, outro, ArquivoDaApresentacaoDto.De(arquivo, apresentacao, "Arquivo 1", false, false), arquivos);
+        }
 
-            return new ExigenciasComArquivoEnviado(laudo, Documento(FaseDaInscricao, PapelDoFormularioDeTeste.Inscricao), arquivo);
+        private static DocumentoExigido LaudoComLimites() => DocumentoExigidoDeTeste.Novo()
+            .NaFase(FaseDaInscricao.Id)
+            .ComTipo("LAUDO", "Laudo", "CAT")
+            .ComFormatos(FormatosPermitidos.Criar(false, [("PDF", 1_000_000), ("JPEG", 3_000_000)]).Value!)
+            .ComTamanhoMaximo(2_000_000)
+            .NoFormulario(PapelDoFormularioDeTeste.Inscricao)
+            .Criar().Value!;
+
+        private static (ApresentacaoDeDocumento, ArquivoDaApresentacao) Enviar(DocumentoExigido exigencia)
+        {
+            Guid inscricaoId = Guid.CreateVersion7();
+            ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(inscricaoId, Guid.CreateVersion7(), exigencia, null, null).Value!;
+            RelogioFixo relogio = new(DateTimeOffset.UnixEpoch);
+            ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(apresentacao.Id), inscricaoId, exigencia, "application/pdf", 10, relogio, TimeSpan.FromMinutes(15)).Value!;
+            arquivo.Confirmar("\"etag\"", relogio);
+            arquivo.RegistrarVerificado(10, new string('a', 64), FormatoPermitido.Pdf);
+            return (apresentacao, arquivo);
         }
 
         internal IReadOnlyList<DocumentoDaInscricaoDto> DocumentosDaFaseDaInscricao() =>
             Projetar(
                 [(Laudo, SituacaoDoDocumento.Satisfeita), (Outro, SituacaoDoDocumento.Pendente)],
                 faseId: null,
-                arquivos: [ArquivoDoLaudo, ArquivoDoLaudo with { ArquivoId = Guid.CreateVersion7(), ExigenciaId = Outro.Id }])
+                arquivos: Arquivos)
                 .Value!.Documentos.Fases.Single(static f => f.Codigo == "INSCRICAO").Documentos;
     }
 }

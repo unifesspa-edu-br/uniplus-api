@@ -98,7 +98,14 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
         return inscricao;
     }
 
-    public PrazoDoFormularioResolver ResolverPrazo() => new(Processos, Codecs, DivulgacaoDeTeste.Fuso());
+    public async Task<ContextoDaVersaoFixada> ContextoAsync() =>
+        (await new ContextoDaVersaoFixadaResolver(Processos, Codecs)
+            .ResolverAsync(VersaoId, ProcessoId, null, null, CancellationToken.None)).Value!;
+
+    public PrazoDoFormularioResolver ResolverPrazo() => new(Processos, Codecs);
+
+    public PermissaoParaAlterarArquivosResolver ResolverPermissao() =>
+        new(Processos, Codecs, new PeriodoDaInscricaoResolver(Processos, Codecs, DivulgacaoDeTeste.Fuso()), DivulgacaoDeTeste.Fuso());
 
     public VersaoConfiguracao RetificarPrazoDoFormulario(CodigoDoFormulario codigo, DateTimeOffset fim)
     {
@@ -136,14 +143,14 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
         IniciarEnvioDeDocumentoDaInscricaoCommandHandler.Handle(new IniciarEnvioDeDocumentoDaInscricaoCommand(ProcessoId, exigencia.Id, ocorrenciaId, apresentacaoId, "application/pdf", 2048),
             Acesso(relogio: new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo)),
             new InicioDoEnvioDeDocumento(new VersaoDaInscricaoResolver(Processos, Codecs),
-                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Armazenamento, new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo), new PrazoDoFormularioResolver(Processos, Codecs, DivulgacaoDeTeste.Fuso()), new DocumentoDoArquivoNovo(Documentos, Correcoes, new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo))),
+                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Armazenamento, new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo), ResolverPermissao(), new DocumentoDoArquivoNovo(Documentos, Correcoes, new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo))),
             Correcoes, UnidadeDeTrabalho, CancellationToken.None);
 
     public Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> IniciarComo(IUserContext usuario) =>
         IniciarEnvioDeDocumentoDaInscricaoCommandHandler.Handle(new IniciarEnvioDeDocumentoDaInscricaoCommand(ProcessoId, Laudo.Id, null, null, "application/pdf", 2048),
             Acesso(usuario), new InicioDoEnvioDeDocumento(new VersaoDaInscricaoResolver(Processos, Codecs),
                 new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Armazenamento, DivulgacaoDeTeste.Relogio,
-                ResolverPrazo(), new DocumentoDoArquivoNovo(Documentos, Correcoes, DivulgacaoDeTeste.Relogio)),
+                ResolverPermissao(), new DocumentoDoArquivoNovo(Documentos, Correcoes, DivulgacaoDeTeste.Relogio)),
             Correcoes, UnidadeDeTrabalho, CancellationToken.None);
 
     /// <summary>O início do envio com a exigência e o tamanho do pedido tais como informados, inclusive ausentes.</summary>
@@ -152,7 +159,7 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
         IniciarEnvioDeDocumentoDaInscricaoCommandHandler.Handle(new IniciarEnvioDeDocumentoDaInscricaoCommand(ProcessoId, exigenciaId, ocorrenciaId, apresentacaoId, tipoDeMidia, tamanhoBytes),
             Acesso(relogio: new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
             new InicioDoEnvioDeDocumento(new VersaoDaInscricaoResolver(Processos, Codecs),
-                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Armazenamento, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo), new PrazoDoFormularioResolver(Processos, Codecs, DivulgacaoDeTeste.Fuso()), new DocumentoDoArquivoNovo(Documentos, Correcoes, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo))),
+                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Armazenamento, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo), ResolverPermissao(), new DocumentoDoArquivoNovo(Documentos, Correcoes, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo))),
             Correcoes, UnidadeDeTrabalho, CancellationToken.None);
 
     public Task<(Result<ArquivoDaApresentacaoDto> Resposta, IEnumerable<object> Mensagens)> Confirmar(
@@ -169,12 +176,12 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
     }
 
     public ConfirmacaoDoEnvioDeDocumento Confirmacao() =>
-        new(Inscricoes, Documentos, new DocumentosEnviadosDaInscricao(Documentos, Correcoes),
-            Options.Create(new ReconciliacaoDaVerificacaoOptions()), DivulgacaoDeTeste.Relogio, Correcoes, ResolverPrazo());
+        new(Inscricoes, Documentos, new DocumentosEnviadosDaInscricao(Documentos, Correcoes, ResolverPermissao()),
+            Options.Create(new ReconciliacaoDaVerificacaoOptions()), DivulgacaoDeTeste.Relogio);
 
     public Task<Result> Remover(Guid arquivoId, IUserContext? usuario = null) =>
         RemoverArquivoDaInscricaoCommandHandler.Handle(new RemoverArquivoDaInscricaoCommand(ProcessoId, arquivoId), Acesso(usuario),
-            new RemocaoDoArquivoDaInscricao(Inscricoes, Documentos, Correcoes, ResolverPrazo(), new PeriodoDaInscricaoResolver(Processos, Codecs, DivulgacaoDeTeste.Fuso()), DivulgacaoDeTeste.Relogio), UnidadeDeTrabalho, CancellationToken.None);
+            new RemocaoDoArquivoDaInscricao(Inscricoes, Documentos, Correcoes, new DocumentosEnviadosDaInscricao(Documentos, Correcoes, ResolverPermissao()), DivulgacaoDeTeste.Relogio), UnidadeDeTrabalho, CancellationToken.None);
 
     public ArquivoDaApresentacao ArquivoPendente(Inscricao inscricao, TimeProvider? relogio = null)
     {
@@ -183,7 +190,8 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
             DocumentoDoArquivo.DoPreenchimento(apresentacao.Id), inscricao.Id, Laudo, "application/pdf", 2048, relogio ?? DivulgacaoDeTeste.Relogio, PrazosDoArquivoEnviado.Envio).Value!;
         Documentos.ObterArquivoAsync(arquivo.Id, Arg.Any<CancellationToken>()).Returns(arquivo);
         Documentos.ObterApresentacaoAsync(apresentacao.Id, Arg.Any<CancellationToken>()).Returns(apresentacao);
-        Documentos.ObterFormularioDoPreenchimentoAsync(apresentacao.PreenchimentoId, Arg.Any<CancellationToken>()).Returns(Laudo.FormularioCodigo.Valor);
+        Documentos.ListarFormulariosDosPreenchimentosAsync(inscricao.Id, Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, string> { [apresentacao.PreenchimentoId] = Laudo.FormularioCodigo.Valor });
         Documentos.ListarApresentacoesDaInscricaoAsync(inscricao.Id, Arg.Any<CancellationToken>()).Returns([apresentacao]);
         Documentos.ListarArquivosDaInscricaoAsync(inscricao.Id, Arg.Any<CancellationToken>()).Returns([arquivo]);
         return arquivo;

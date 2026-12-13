@@ -45,9 +45,9 @@ public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoReposi
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<string?> ObterFormularioDoPreenchimentoAsync(Guid preenchimentoId, CancellationToken cancellationToken = default) =>
-        await _context.PreenchimentosDoFormulario.Where(p => p.Id == preenchimentoId)
-            .Select(p => p.FormularioCodigo).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+    public async Task<IReadOnlyDictionary<Guid, string>> ListarFormulariosDosPreenchimentosAsync(Guid inscricaoId, CancellationToken cancellationToken = default) =>
+        await _context.PreenchimentosDoFormulario.AsNoTracking().Where(p => p.InscricaoId == inscricaoId && p.FormularioCodigo != null)
+            .ToDictionaryAsync(p => p.Id, p => p.FormularioCodigo!, cancellationToken).ConfigureAwait(false);
 
     public async Task<Guid?> ObterPreenchimentoAsync(Guid inscricaoId, string formularioCodigo, CancellationToken cancellationToken = default)
     {

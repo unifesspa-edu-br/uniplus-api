@@ -55,10 +55,11 @@ public sealed class PrazoDaConfirmacaoDoDocumentoTests
     {
         CorrecoesDaInscricao correcoes = await _cenario.Correcoes.ObterDaInscricaoAsync(inscricao.Id, CancellationToken.None);
         Guid preenchimento = correcoes.Todas.Single(c => c.Id == apresentacao.CorrecaoPendenteId).PreenchimentoId;
-        _cenario.Documentos.ObterFormularioDoPreenchimentoAsync(preenchimento, Arg.Any<CancellationToken>()).Returns(_cenario.Laudo.FormularioCodigo.Valor);
+        _cenario.Documentos.ListarFormulariosDosPreenchimentosAsync(inscricao.Id, Arg.Any<CancellationToken>()).Returns(
+            new Dictionary<Guid, string> { [preenchimento] = _cenario.Laudo.FormularioCodigo.Valor });
         ConfirmacaoDoEnvioDeDocumento confirmacao = new(_cenario.Inscricoes, _cenario.Documentos,
-            new DocumentosEnviadosDaInscricao(_cenario.Documentos, _cenario.Correcoes),
-            Options.Create(new ReconciliacaoDaVerificacaoOptions()), relogio, _cenario.Correcoes, _cenario.ResolverPrazo());
+            new DocumentosEnviadosDaInscricao(_cenario.Documentos, _cenario.Correcoes, _cenario.ResolverPermissao()),
+            Options.Create(new ReconciliacaoDaVerificacaoOptions()), relogio);
         return await confirmacao.ConfirmarAsync(inscricao, arquivo, new ConfirmarEnvioDeDocumentoDaInscricaoCommand(_cenario.ProcessoId, arquivo.Id, "\"etag\""), CancellationToken.None);
     }
 }

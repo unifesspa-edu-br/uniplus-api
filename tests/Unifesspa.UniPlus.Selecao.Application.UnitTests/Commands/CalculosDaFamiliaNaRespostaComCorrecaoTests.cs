@@ -31,8 +31,8 @@ public sealed class CalculosDaFamiliaNaRespostaComCorrecaoTests
         Cenario cenario = await CriarAsync();
         cenario.GravarCalculosDistintos(maiorGravado);
         PedidoDoRascunho pedido = await PedidoAsync(cenario, raiz, alterado);
-        FluxoDaInscricaoDeTeste fluxo = new();
-        RespostaDoRascunho resposta = new(new DocumentosEnviadosDaInscricao(fluxo.Documentos, fluxo.Correcoes),
+        FluxoDaInscricaoDeTeste fluxo = new() { Processos = cenario.Processos, Codecs = cenario.Codecs };
+        RespostaDoRascunho resposta = new(new DocumentosEnviadosDaInscricao(fluxo.Documentos, fluxo.Correcoes, fluxo.Permissao),
             new PreparacaoDaAvaliacaoDaInscricao(fluxo.Geo), fluxo.Enderecos);
         Result<InscricaoDto> resultado = await resposta.ResponderAsync(pedido, CancellationToken.None);
         Conferir(resultado, "candidato", raiz && alterado, maiorGravado);

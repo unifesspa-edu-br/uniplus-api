@@ -43,7 +43,8 @@ internal sealed class SubmissaoDeTeste(
     {
         ICertameDivulgadoRepository certames = DivulgacaoDeTeste.Certame(ProcessoId);
         IResolvedorFusoInstitucional fuso = DivulgacaoDeTeste.Fuso();
-        DocumentosEnviadosDaInscricao enviados = new(Documentos, Substitute.For<ICorrecaoPendenteRepository>());
+        DocumentosEnviadosDaInscricao enviados = new(Documentos, Substitute.For<ICorrecaoPendenteRepository>(),
+            new PermissaoParaAlterarArquivosResolver(processos, codecs, new PeriodoDaInscricaoResolver(processos, codecs, fuso), fuso));
         return new SubmissaoDaInscricao(
             new PreparacaoDoEnvioDaInscricao(new PeriodoDaInscricaoResolver(processos, codecs, fuso),
                 new VersaoDaInscricaoResolver(processos, codecs), new ContextoDaVersaoFixadaResolver(processos, codecs), Relogio),

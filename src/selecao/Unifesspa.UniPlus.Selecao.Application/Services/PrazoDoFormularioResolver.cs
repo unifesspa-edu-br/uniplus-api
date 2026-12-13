@@ -15,31 +15,25 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 
 public sealed class PrazoDoFormularioResolver(
     IProcessoSeletivoRepository processos,
-    IRegistroCodecsEnvelope codecs, IResolvedorFusoInstitucional fusos)
+    IRegistroCodecsEnvelope codecs)
 {
     public async Task<Result<IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo>>> PrazosAsync(
         Guid processoId, CancellationToken cancellationToken)
     {
-        Result<VersaoConfiguracao> versao = await VersaoAtualDoProcessoResolver.ResolverAsync(processoId, processos, cancellationToken).ConfigureAwait(false);
-        if (versao.IsFailure)
-            return Result<IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo>>.Failure(versao.Error!);
-        Result<EnvelopeReidratado> envelope = ContextoDaVersaoFixadaResolver.Reidratar(versao.Value!, codecs);
+        Result<EnvelopeReidratado> envelope = await VersaoAtualDoProcessoResolver.EnvelopeAtualAsync(processoId, processos, codecs, cancellationToken).ConfigureAwait(false);
         if (envelope.IsFailure)
             return Result<IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo>>.Failure(envelope.Error!);
-        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(envelope.Value!.Configuracao.Cronograma.CronogramaFases);
-        IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo> prazos = envelope.Value.Configuracao.Coleta.Formularios
-            .ToDictionary(f => f.Codigo, f => PrazosDeEnvioDosFormularios.Resolvido(f, cronograma));
-        return Result<IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo>>.Success(prazos);
+        return Result<IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo>>.Success(PrazosDo(envelope.Value!));
     }
 
-    public async Task<DomainError?> ConferirAsync(Guid processoId, CodigoDoFormulario codigo, DateTimeOffset agora, CancellationToken cancellationToken)
+    public static IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo> PrazosDo(EnvelopeReidratado envelope)
     {
-        Result<IReadOnlyDictionary<CodigoDoFormulario, JanelaDeTempo>> prazos = await PrazosAsync(processoId, cancellationToken).ConfigureAwait(false);
-        if (prazos.IsFailure)
-            return prazos.Error;
-        if (!prazos.Value!.TryGetValue(codigo, out JanelaDeTempo? prazo))
-            return new DomainError(FormularioProcessoErrorCodes.EnvioForaDoPrazo, "Este formulário não recebe mais envios.");
-        Result<TimeZoneInfo> fuso = fusos.Resolver();
-        return fuso.IsFailure ? fuso.Error : PrazosDeEnvioDosFormularios.RecusaDoEnvio(prazo, agora, fuso.Value!);
+        ArgumentNullException.ThrowIfNull(envelope);
+        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(envelope.Configuracao.Cronograma.CronogramaFases);
+        return envelope.Configuracao.Coleta.Formularios
+            .ToDictionary(f => f.Codigo, f => PrazosDeEnvioDosFormularios.Resolvido(f, cronograma));
     }
+
+    public static DomainError FormularioSemPrazo { get; } =
+        new(FormularioProcessoErrorCodes.EnvioForaDoPrazo, "Este formulário não recebe mais envios.");
 }

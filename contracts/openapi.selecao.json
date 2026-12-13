@@ -14353,6 +14353,28 @@
           }
         }
       },
+      "AcoesDoArquivoDto": {
+        "required": [
+          "podeRemover"
+        ],
+        "type": "object",
+        "properties": {
+          "podeRemover": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AcoesDoDocumentoDto": {
+        "required": [
+          "podeEnviarArquivo"
+        ],
+        "type": "object",
+        "properties": {
+          "podeEnviarArquivo": {
+            "type": "boolean"
+          }
+        }
+      },
       "AgregadoPortavel": {
         "required": [
           "codigo",
@@ -15011,7 +15033,8 @@
           "rotulo",
           "nomeParaDownload",
           "daCorrecaoPendente",
-          "retiradoNaCorrecaoPendente"
+          "retiradoNaCorrecaoPendente",
+          "acoes"
         ],
         "type": "object",
         "properties": {
@@ -15076,6 +15099,9 @@
           },
           "retiradoNaCorrecaoPendente": {
             "type": "boolean"
+          },
+          "acoes": {
+            "$ref": "#/components/schemas/AcoesDoArquivoDto"
           }
         }
       },
@@ -23265,7 +23291,8 @@
           "formatosAceitos",
           "tamanhoMaximoBytes",
           "quantidadeMinima",
-          "arquivos"
+          "arquivos",
+          "acoes"
         ],
         "type": "object",
         "properties": {
@@ -23354,6 +23381,9 @@
             "items": {
               "$ref": "#/components/schemas/ArquivoDaApresentacaoDto"
             }
+          },
+          "acoes": {
+            "$ref": "#/components/schemas/AcoesDoDocumentoDto"
           }
         }
       },

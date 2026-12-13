@@ -115,7 +115,7 @@ public sealed class SalvarCorrecaoConcorrenciaTests
         HandleComPrazo(new SalvarInscricaoCommand(ProcessoId, request ?? new InscricaoRequest(null, null, null, null), PrecondicaoIfMatch.DeTags([etag])),
             Rascunho(cenario.Consultas, cenario.Processos, cenario.Codecs, DivulgacaoDeTeste.Relogio, cenario.Correcoes),
             cenario.Inscricoes, cenario.UnidadeDeTrabalho, UsuarioComCpf(PersonasDeTeste.KevinCarvalho), null,
-            (cenario.Correcoes, new PrazoDoFormularioResolver(cenario.Processos, cenario.Codecs, DivulgacaoDeTeste.Fuso())));
+            (cenario.Correcoes, new PrazoDoFormularioResolver(cenario.Processos, cenario.Codecs)));
 
     private static Cenario CriarCenario()
     {

@@ -63,7 +63,8 @@ public sealed class RemoverArquivoDaInscricaoCommandHandlerTests
             inscricao.Id, _cenario.Laudo, "application/pdf", 2048, DivulgacaoDeTeste.Relogio, PrazosDoArquivoEnviado.Envio).Value!;
         _cenario.Documentos.ObterArquivoAsync(arquivo.Id, Arg.Any<CancellationToken>()).Returns(arquivo);
         _cenario.Documentos.ListarDocumentosDaCorrecaoAsync(inscricao.Id, Arg.Any<CancellationToken>()).Returns([documento]);
-        _cenario.Documentos.ObterFormularioDoPreenchimentoAsync(correcao.PreenchimentoId, Arg.Any<CancellationToken>()).Returns(_cenario.Laudo.FormularioCodigo.Valor);
+        _cenario.Documentos.ListarFormulariosDosPreenchimentosAsync(inscricao.Id, Arg.Any<CancellationToken>()).Returns(
+            new Dictionary<Guid, string> { [correcao.PreenchimentoId] = _cenario.Laudo.FormularioCodigo.Valor });
         (await _cenario.Remover(arquivo.Id)).IsSuccess.Should().BeTrue();
         await _cenario.Documentos.Received(1).RemoverArquivoAsync(arquivo, Arg.Any<CancellationToken>());
         await _cenario.Inscricoes.Received(1).TentarAvancarRevisaoAsync(inscricao.Id, inscricao.Revisao, false, Arg.Any<CancellationToken>());

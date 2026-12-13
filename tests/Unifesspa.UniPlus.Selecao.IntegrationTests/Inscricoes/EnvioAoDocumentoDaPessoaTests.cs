@@ -72,7 +72,7 @@ public sealed class EnvioAoDocumentoDaPessoaTests(InscricaoDbFixture fixture)
 
     private InicioDoEnvioDeDocumento Inicio(UniPlusDbContext db, IInscricaoRepository inscricoes, IProcessoSeletivoRepository processos, IArquivoDoCandidatoStorage storage) => new(new VersaoDaInscricaoResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs),
             new ContextoDaVersaoFixadaResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs), inscricoes, storage, CenarioDeInscricaoPublicada.DentroDoPeriodo,
-            new PrazoDoFormularioResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs, CenarioDeInscricaoPublicada.Fuso()),
+            CenarioDeInscricaoPublicada.PermissaoParaAlterarArquivos(processos),
             new DocumentoDoArquivoNovo(new DocumentoDaInscricaoRepository(db), new CorrecaoPendenteRepository(db, fixture.Encryption, CenarioDeInscricaoPublicada.DentroDoPeriodo), CenarioDeInscricaoPublicada.DentroDoPeriodo));
 
     private async Task<IniciarEnvioDeDocumentoDaInscricaoDto> IniciarAsync(Guid inscricaoId, Guid exigenciaId, string pessoa)

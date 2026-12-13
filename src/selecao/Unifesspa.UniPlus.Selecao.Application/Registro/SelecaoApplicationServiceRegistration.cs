@@ -104,6 +104,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<InscricaoDoDono>();
         services.AddScoped<PeriodoDaInscricaoResolver>();
         services.AddScoped<PrazoDoFormularioResolver>();
+        services.AddScoped<PermissaoParaAlterarArquivosResolver>();
         services.AddScoped<PrazosAEncerrarDoProcesso>();
         services.AddScoped<VersaoDaInscricaoResolver>();
         services.AddScoped<ContextoDaVersaoFixadaResolver>();
