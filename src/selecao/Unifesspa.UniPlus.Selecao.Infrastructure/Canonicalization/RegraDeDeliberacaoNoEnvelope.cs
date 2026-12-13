@@ -12,8 +12,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class RegraDeDeliberacaoNoEnvelope
 {
-    private static readonly string[] Chaves =
+    private static readonly string[] ChavesComuns =
         ["modo", "integrantes", "suplentes", "quorum", "criterio", "desempate", "encerramento", "semUnanimidade"];
+
+    private static string[] Chaves(string versao) =>
+        ComposicaoDaRegraNoEnvelope.Guarda(versao) ? [.. ChavesComuns, .. ComposicaoDaRegraNoEnvelope.Chaves] : ChavesComuns;
 
     internal static JsonNode? Serializar(RegraDeDeliberacao? regra)
     {
@@ -22,6 +25,7 @@ internal static class RegraDeDeliberacaoNoEnvelope
             return null;
         }
         JsonObject objeto = CamposDaRegra(regra);
+        ComposicaoDaRegraNoEnvelope.Escrever(objeto, regra.FaixaDeIntegrantes, regra.TemVicePresidente);
         ContextoDosRotulos.Acrescentar(objeto, "modo", regra.Modo);
         ContextoDosRotulos.Acrescentar(objeto, "criterio", regra.Criterio);
         ContextoDosRotulos.Acrescentar(objeto, "desempate", regra.Desempate);
@@ -62,16 +66,23 @@ internal static class RegraDeDeliberacaoNoEnvelope
 
     private static DeclaracaoDaDeliberacao? LerDeclaracao(LeitorEnvelope leitor, JsonObject bloco, string path)
     {
-        leitor.ExigirChaves(bloco, path, Chaves);
+        leitor.ExigirChaves(bloco, path, Chaves(leitor.SchemaVersion));
         DeclaracaoDaDeliberacao declaracao = new(
             leitor.Texto(bloco, "modo", path),
-            leitor.Inteiro(bloco, "integrantes", path),
+            LerIntegrantes(leitor, bloco, path),
             leitor.Inteiro(bloco, "suplentes", path),
             new(leitor.InteiroOpcional(bloco, "quorum", path),
             leitor.TextoOpcional(bloco, "criterio", path),
             leitor.TextoOpcional(bloco, "desempate", path),
             leitor.TextoOpcional(bloco, "encerramento", path),
             leitor.TextoOpcional(bloco, "semUnanimidade", path)));
-        return leitor.Falhou ? null : declaracao;
+        (FaixaDeIntegrantes? faixa, bool? vice) = ComposicaoDaRegraNoEnvelope.Ler(leitor, bloco, path);
+        return leitor.Falhou ? null : declaracao with { FaixaDeIntegrantes = faixa, TemVicePresidente = vice };
     }
+
+    // Com a faixa declarada, os integrantes podem faltar; nos envelopes sem faixa, continuam obrigatórios.
+    private static int? LerIntegrantes(LeitorEnvelope leitor, JsonObject bloco, string path) =>
+        ComposicaoDaRegraNoEnvelope.Guarda(leitor.SchemaVersion)
+            ? leitor.InteiroOpcional(bloco, "integrantes", path)
+            : leitor.Inteiro(bloco, "integrantes", path);
 }

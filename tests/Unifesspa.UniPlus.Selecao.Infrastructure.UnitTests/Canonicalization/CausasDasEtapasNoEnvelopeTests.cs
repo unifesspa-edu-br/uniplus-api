@@ -97,6 +97,8 @@ public sealed class CausasDasEtapasNoEnvelopeTests
             ["desempate"] = null,
             ["encerramento"] = null,
             ["semUnanimidade"] = null,
+            ["faixaDeIntegrantes"] = null,
+            ["temVicePresidente"] = null,
         },
     };
 }
