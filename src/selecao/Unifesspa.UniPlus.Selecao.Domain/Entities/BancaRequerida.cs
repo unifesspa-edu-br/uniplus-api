@@ -60,6 +60,10 @@ public sealed class BancaRequerida : EntityBase, IBancaDoLugar<BancaRequerida>
     /// <summary>Consequência própria da ausência do candidato, quando declarada.</summary>
     public ConsequenciaDoDescumprimento? ConsequenciaDaAusencia { get; private set; }
 
+    public string? TipoDocumentoDoTermoCodigo { get; private set; }
+
+    public Guid? TipoDocumentoDoTermoOrigemId { get; private set; }
+
     private BancaRequerida() { }
 
     public static BancaRequerida Criar(

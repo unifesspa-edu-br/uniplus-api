@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -21,6 +22,8 @@ public sealed class BancaRequeridaConfiguration : IEntityTypeConfiguration<Banca
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
+
+        ConfigurarTipoDocumentoDoTermo(builder);
 
         builder.ToTable("bancas_requeridas", tabela => tabela.HasCheckConstraint("ck_bancas_requeridas_consequencia_da_ausencia",
             $"consequencia_da_ausencia IS NULL OR consequencia_da_ausencia IN ({SqlDosCodigosDeContrato.Lista<ConsequenciaDoDescumprimento>()})"));
@@ -50,4 +53,13 @@ public sealed class BancaRequeridaConfiguration : IEntityTypeConfiguration<Banca
         builder.Navigation(b => b.CandidatosAtendidos)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
+    private static void ConfigurarTipoDocumentoDoTermo(EntityTypeBuilder<BancaRequerida> builder)
+    {
+        builder.ToTable("bancas_requeridas", tabela => tabela.HasCheckConstraint("ck_bancas_requeridas_tipo_documento_do_termo",
+            "(tipo_documento_do_termo_codigo IS NULL AND tipo_documento_do_termo_origem_id IS NULL) OR (tipo_documento_do_termo_codigo IS NOT NULL AND tipo_documento_do_termo_origem_id IS NOT NULL)"));
+        builder.Property(b => b.TipoDocumentoDoTermoCodigo).HasMaxLength(TamanhosMaximosDosDocumentos.CodigoDoTipo).HasComment("Código do tipo de documento do termo da banca.");
+        builder.Property(b => b.TipoDocumentoDoTermoOrigemId).HasComment("Identificador de origem do tipo de documento do termo da banca.");
+        builder.HasIndex(b => b.TipoDocumentoDoTermoOrigemId).HasDatabaseName("ix_bancas_requeridas_tipo_documento_do_termo_origem_id");
+    }
+
 }
