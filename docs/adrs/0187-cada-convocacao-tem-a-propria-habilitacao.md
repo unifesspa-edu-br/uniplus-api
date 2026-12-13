@@ -26,7 +26,13 @@ Cada convocação tem sua própria habilitação. Esta decisão emenda a [ADR-01
 - A convocação guarda o grupo de origem da pessoa: oferta de curso e modalidade, com código e nome. A cópia é feita na criação e nunca muda; no remanejamento vale o grupo de origem (UNI-REQ-0147).
 - Cada inscrição tem no máximo uma convocação ativa em cada chamada, garantida por índice único no banco. A convocação é criada somente pela chamada.
 - O preenchimento de formulário de fase organizada em chamadas é ligado à convocação e guarda cópia da modalidade e da versão da chamada, conforme as [ADRs 0061](0061-referencia-cross-modulo-via-snapshot-copy.md) e [0075](0075-snapshot-do-ato-resolvido-no-instante.md). A versão não muda enquanto o preenchimento for rascunho. A unicidade do preenchimento passa a incluir a convocação.
+
+*A Emenda 1 identifica o preenchimento pela convocação e pelo formulário.*
+
 - O valor vigente por dado e o documento vigente por exigência continuam por inscrição. A nova convocação pede só o que muda, aproveita documento válido e mantém a aprovação anterior. Durante o período da chamada, a pessoa pode alterar resposta já enviada; o que mudou volta à análise. Termo já aceito é aceito novamente na nova convocação.
+
+*A Emenda 1 define o prazo efetivo de cada formulário.*
+
 - A Seleção lê a convocação por leitor do módulo Ingresso, sem evento e sem chave estrangeira entre os módulos, conforme as [ADRs 0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md) e [0056](0056-modulo-configuracao-e-read-side-via-reader.md).
 
 ## Consequências
@@ -34,3 +40,19 @@ Cada convocação tem sua própria habilitação. Esta decisão emenda a [ADR-01
 A análise da habilitação por convocação refere a convocação e o arquivo analisado. O comprovante de envio guarda a modalidade e a versão da chamada. Formulários de outras fases não mudam.
 
 A alteração do banco usa migration nova. A tabela de convocações está vazia, pois nenhum código grava convocações; essa condição deve ser garantida antes da migration, sem inventar modalidade para registros existentes.
+
+*A Emenda 1 trata esta condição como estado da entrega original.*
+
+## Emenda 1 (2026-12-12) — Preenchimento por convocação e prazo efetivo do reenvio da pré-análise
+
+**Contexto.** Uma inscrição pode ser convocada mais de uma vez. Cada convocação tem seus próprios preenchimentos. A pré-análise pode pedir reenvio de dados de mais de um formulário, com prazos diferentes.
+
+**Decisão.** A pré-análise é uma etapa de conferência, sem datas próprias, ligada à fase ou à etapa que produz os dados. A análise indica a etapa de conferência da qual aproveita os pedidos. Cada pedido registra o preenchimento, o campo ou a exigência, a versão recebida e o motivo. Seu prazo é o fim efetivo **daquele formulário**. Nos processos em que a fase se organiza em chamadas, a chamada da convocação fornece o período de envio, respeitado o prazo próprio do formulário. A prorrogação válida, gravada antes do fim efetivo, alcança o pedido do formulário afetado e conserva a convocação, a modalidade de origem e a versão do edital fixada no preenchimento.
+
+O preenchimento de habilitação é identificado pela convocação e pelo código do formulário. O mesmo formulário pode ter um preenchimento em cada convocação, inclusive na mesma modalidade. A Seleção consulta a convocação pelo leitor do Ingresso, sem chave estrangeira entre os módulos. Respostas e documentos vigentes continuam por inscrição, com o histórico de cada envio e a origem da versão aceita.
+
+A API confere o fim efetivo ao iniciar e ao confirmar o reenvio. A confirmação e o encerramento decidem sobre o mesmo estado de gravação, com o relógio oficial e o fuso institucional. O arquivo cuja recepção foi confirmada no prazo segue para verificação, ainda que a verificação termine depois. Só a substituição aceita passa a valer. Sem substituição aceita, a análise usa o valor anterior. A conclusão da pré-análise libera espaço no limite do avaliador. Se houver reenvio, o mesmo avaliador pode reabrir a mesma pré-análise para revê-lo enquanto o formulário estiver aberto, sem voltar a ocupar espaço no limite. O reenvio pedido na análise, com prazo próprio, e o reenvio pelo recurso seguem suas regras específicas.
+
+**Consequências.** A consulta informa à pessoa candidata o fim efetivo de cada pedido. A análise autorizada vê o motivo e a marca de reenvio, com o dado vigente. O aviso é efeito do pedido, por consumidor próprio, com referência opaca e sem dado pessoal na mensagem. A prova cobre duas convocações da mesma inscrição, dois formulários com fins distintos e a disputa entre confirmação, prorrogação e encerramento.
+
+**Referências e alcance.** Rege a [api#3713](https://github.com/unifesspa-edu-br/uniplus-api/issues/3713), usa os vínculos da [api#3701](https://github.com/unifesspa-edu-br/uniplus-api/issues/3701) e depende do período e da prorrogação da chamada da [api#2249](https://github.com/unifesspa-edu-br/uniplus-api/issues/2249). UNI-REQ-0344, 0550, 0552, 0625 e 0642–0645. [Prazo na API atual](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/src/selecao/Unifesspa.UniPlus.Selecao.Application/Services/PrazoDoFormularioResolver.cs:20) · [Chamada atual](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/src/ingresso/Unifesspa.UniPlus.Ingresso.Domain/Entities/Chamada.cs:15) · [Unicidade atual do preenchimento](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/src/selecao/Unifesspa.UniPlus.Selecao.Infrastructure/Persistence/Configurations/PreenchimentoDoFormularioRecordConfiguration.cs:68)

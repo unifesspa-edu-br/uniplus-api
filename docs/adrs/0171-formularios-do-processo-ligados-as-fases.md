@@ -36,6 +36,9 @@ Com a finalidade fixa, a mesma marca é ao mesmo tempo a identidade do formulár
 
 - **Identidade:** cada formulário tem um código único no processo, que não muda depois de criado. Não há lista fixa de finalidades.
 - **Fase:** o formulário fica ligado a uma fase do cronograma do processo e só é publicado se essa fase existe. Uma fase pode ter mais de um formulário.
+
+*A Emenda 9 admite vínculo do formulário à etapa produtora.*
+
 - **Obrigatoriedade:** cada formulário é obrigatório ou facultativo. O que a fase é (inscrição, janela de isenção, habilitação) vem do cronograma, e não do formulário.
 - **Pertença:** campos, grupos, termos e exigências de documento pertencem a um formulário do processo. A exigência de documento declara o formulário que a entrega, e não a finalidade, como pedia a emenda de 2026-10-04 da ADR-0137.
 <!-- Cláusula alterada pela Emenda 1 (2026-11-20), no fim deste documento: o pedido de isenção reaproveita a resposta do formulário obrigatório da inscrição já enviado, mesmo com a isenção antes na ordem. -->
@@ -106,8 +109,14 @@ A decisão permanece. No item "Exigência", a gravação dos documentos exigidos
 **Decisão.** A decisão permanece, com este acréscimo ao item "Fase":
 
 - O formulário pode declarar o início e o fim do envio, cada um opcional, na mesma forma de instante em UTC do período da fase. O que ele não declara vem da fase. O prazo resolvido é o início declarado ou, na falta, o início da fase, e o fim declarado ou, na falta, o fim da fase.
+
+*A Emenda 9 prevê prazo herdado da chamada na habilitação.*
+
 - Não existe marca de modo de entrega: a forma de entrega sai do formulário que a exigência de documento cita.
 - A versão publicada guarda, em cada formulário, o início e o fim declarados e o prazo resolvido. O resolvido é o que vale para abrir e fechar o envio, para a alteração do que foi enviado e para o momento em que o documento passa a contar como apresentado. O declarado é o que a exportação da versão devolve, para que a retificação que muda o período da fase leve junto o prazo herdado.
+
+*A Emenda 9 trata o prazo herdado e o efeito da prorrogação.*
+
 - A gravação aceita qualquer prazo. A publicação e a retificação o conferem, junto das demais causas da configuração (ADR-0174), logo depois da conferência da fase dos formulários. As recusas saem por formulário, na posição dele no documento, e dentro do formulário nesta ordem: início antes do início da fase; fim depois do fim da fase; início depois do fim, conferido com os valores resolvidos. A conferência que depende de um extremo que a fase não tem não é feita. Também não são conferidos o formulário sem fase, o formulário com fase fora do cronograma e o de fase com período invertido, porque essas faltas têm recusa própria. O instante igual ao início ou ao fim da fase está dentro do período.
 - O painel de conformidade ganha um item derivado da mesma conferência. O item fica pendente, e não aprovado, quando a fase do formulário que declara prazo não pôde ser julgada.
 
@@ -115,6 +124,9 @@ A decisão permanece. No item "Exigência", a gravação dos documentos exigidos
 
 - O envio próprio de uma banca é configuração, sem código por tipo de fase ou de processo.
 - O envelope da versão publicada muda de forma e de hash. Ele é editado no lugar, sem leitor da forma antiga, porque não há produção.
+
+*A Emenda 9 remete à ADR-0175 para preservar as versões publicadas.*
+
 - Três códigos de erro novos, com texto público no contrato de descrições de erros e página no portal.
 
 ## Emenda 5 (2026-11-30) — prazo do formulário obrigatório da inscrição
@@ -122,6 +134,8 @@ A decisão permanece. No item "Exigência", a gravação dos documentos exigidos
 **Decisão.** Por decisão do líder técnico em 30/11/2026, e no mesmo sentido da ADR-0179, a publicação e a retificação recusam, com `uniplus.selecao.formulario_processo.prazo_menor_que_inscricao`, prazo de envio que não abranja todo o período da inscrição no formulário obrigatório que a inscrição responde. Os demais formulários, como os de banca e habilitação, mantêm seus prazos próprios.
 
 **Consequência.** Cada formulário recebe envio somente no seu prazo próprio ou, na falta dele, no prazo da fase; fora desse prazo, o envio é recusado com `envio_fora_do_prazo`.
+
+*A Emenda 9 também admite prazo herdado da chamada.*
 
 ## Emenda 6 (2026-12-05) — modalidade de concorrência no modelo
 
@@ -152,3 +166,15 @@ A modalidade de concorrência citada em regra é a união das modalidades das op
 Valores conhecidos de modalidade, modalidade da convocação, opções do processo ou do catálogo podem aparecer em mensagem como “código — nome”, ampliando a exceção à [ADR-0022](0022-contrato-rest-canonico-umbrella.md). Valor fora da lista conhecida não é repetido: a mensagem aponta o campo e lista as opções aceitas.
 
 **Consequências.** Dados calculados e resumos cadastrados podem ser citados conforme essas condições. A gravação direta do formulário do processo ainda não reconhece o resumo de grupo; a publicação confere o conjunto. A semente da habilitação cita a modalidade da convocação. A mensagem de valor fora do domínio no validador de predicados ainda precisa ser ajustada à decisão acima.
+
+## Emenda 9 (2026-12-12) — Formulário ligado à etapa que produz os dados e prazo efetivo da pré-análise
+
+**Contexto.** Uma fase pode ter vários formulários. Quando uma etapa específica produz os dados que a pré-análise confere, a fase do formulário sozinha não identifica essa origem.
+
+**Decisão.** O formulário mantém seu código único e a ligação à fase. Quando coleta dados de uma etapa produtora, declara também `etapaProdutoraChave`. A etapa referida pertence ao mesmo processo e é coerente com a fase do formulário. A exigência documental continua pertencendo ao formulário que a entrega. A ligação com a etapa produtora indica a origem dos dados e preserva a identidade do formulário.
+
+O início e o fim próprios podem ser declarados separadamente. O limite omitido usa o da fase ou, na habilitação organizada em chamadas, o da chamada da convocação, conforme a ADR-0187. O reenvio da pré-análise usa o fim efetivo desse formulário. Quando o fim é herdado, a prorrogação válida da origem alcança o formulário. Quando é explícito, sua alteração depende de retificação admitida pela ADR-0175. O prazo só é estendido para pedido de reenvio quando a prorrogação foi formalizada antes do vencimento aplicável.
+
+**Consequências.** Formulários da mesma fase podem ter origens e fins distintos. A exportação devolve os limites declarados, preservando a diferença entre prazo próprio e herdado. A conferência de vínculo entra na família de referências do formulário. A conferência do prazo usa os limites resolvidos e a ordem da Emenda 4.
+
+**Referências e alcance.** Rege o vínculo de formulário da [api#3701](https://github.com/unifesspa-edu-br/uniplus-api/issues/3701) e a fonte do prazo na [api#3713](https://github.com/unifesspa-edu-br/uniplus-api/issues/3713). UNI-REQ-0144, 0344, 0642 e 0643. ADRs-0172, 0175 e 0187. [Identidade e fase no esquema do formulário](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/contracts/selecao/configuracao/v1/formulario.schema.json:12)

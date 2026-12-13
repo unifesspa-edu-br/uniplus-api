@@ -233,6 +233,8 @@ Decisão do líder técnico (05/12/2026). Os modelos de documento da Configuraç
 
 **Trechos substituídos.** Em "O único caminho de escrita no acervo público é a publicação de um ato" e na confirmação "caminho único de escrita", passam a existir dois movimentos autorizados: a publicação de um ato e a cópia de cada arquivo confirmado de um modelo de documento ativo da Configuração. A cópia do ato continua sujeita à divulgação efetivada, conforme a emenda 2.
 
+*A partir de fevereiro de 2027, a Emenda 1 da ADR-0188 restringe a cópia de modelos aos destinados à divulgação.*
+
 ### 3.1 — Entrada pelo armazenamento privado
 
 O envio direto ao acervo público continua proibido. Cada arquivo do modelo entra no armazenamento privado em três passos: pedir o envio, enviar pelo endereço assinado e confirmar, com conferência no servidor. Só um arquivo confirmado pode ser copiado ao acervo público depois da ativação do modelo. Documento do candidato continua sem caminho até o acervo público.
@@ -243,7 +245,11 @@ Antes da primeira ativação do modelo com o arquivo confirmado, esse arquivo n�
 
 A cópia ocorre depois da gravação da ativação, por efeito durável, com nova tentativa e fila de falhas, como já ocorre com a cópia do ato, que continua posterior à gravação ([ADR-0133](0133-divulgacao-do-certame-materializada-no-registro-do-ato.md), emenda 3, e [ADR-0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md)). Há um efeito para cada arquivo confirmado. A confirmação de um arquivo acrescentado a modelo que já está ativo também gera esse efeito. Ao executar, o efeito só copia se o modelo ainda estiver ativo e o arquivo ainda confirmado: arquivo retirado ou modelo inativado antes da cópia não ganha objeto novo, sem apagar o que já tenha sido copiado, e um modelo reativado volta a ter copiados os arquivos que ainda não tinham objeto. Se a retirada ou a inativação acontecer entre essa conferência e a gravação no acervo, a cópia pode terminar: o objeto é o mesmo que a cópia normal do arquivo confirmado produziria, a lista pública não oferece o seu endereço, e ele passa a seguir a regra de 3.4, de não ser apagado. A condição para copiar é a ativação gravada; não existe registro de ato em Publicações para o modelo. O encadeamento ao registro do ato descrito no corpo trata apenas de ato e foi substituído pela emenda 2, que exige a divulgação efetivada.
 
+*A partir de fevereiro de 2027, a Emenda 1 da ADR-0188 exclui os modelos protegidos deste caminho.*
+
 Cada formato aparece na lista pública assim que sua cópia termina; o link nunca aponta para arquivo inexistente. O modelo sem nenhuma cópia concluída não aparece. Enquanto houver cópia pendente de algum formato, a resposta não é guardada em cache, em nenhuma camada, para que o portal não continue sem o formato depois de ele estar disponível; é a mesma regra que o corpo desta ADR aplica ao estado transitório da cópia do ato.
+
+*A partir de fevereiro de 2027, a Emenda 1 da ADR-0188 restringe esta listagem aos modelos destinados à divulgação.*
 
 ### 3.3 — Chave e cabeçalhos de cada arquivo
 
@@ -264,6 +270,9 @@ Inativar o modelo o retira da lista pública, mas não remove seus objetos do ac
 - **Arquivo acrescentado, retirado e reativação:** ensaios conferem a cópia do arquivo acrescentado a modelo ativo, a ausência de objeto novo quando a retirada ou a inativação ocorre antes da conferência que precede a cópia, a conclusão da cópia quando ela ocorre entre a conferência e a gravação (sem que a lista pública ofereça o endereço), a preservação de objeto já existente, e a cópia, ao reativar, só dos arquivos que ainda não tinham objeto.
 - **Chave e leitura:** os ensaios conferem a procedência, o resumo, a extensão e os cabeçalhos; o mesmo endereço serve o mesmo conteúdo. O arquivo é legível pela borda e sua leitura anônima é recusada pela porta de dados do armazenamento.
 - **Inativação e retirada:** os ensaios conferem que a lista deixa de oferecer o modelo inativo ou o arquivo retirado, mas os objetos permanecem acessíveis pelos endereços já divulgados.
+
+*A partir de fevereiro de 2027, a Emenda 1 da ADR-0188 restringe estas confirmações aos modelos destinados à divulgação.*
+
 - **Metadados de autoria:** a verificação do tratamento desses dados pertence à issue uniplus-api#3438.
 
 ### 3.6 — Fora do alcance

@@ -48,6 +48,8 @@ Não é a opção C: a decisão é por permissão e contexto, pedida ao ponto de
 
 Vale para as rotas administrativas, inclusive exportação e relatório. O titular fica fora: acessa os próprios dados sem concessão ([ADR-0152](0152-governanca-das-concessoes-de-acesso.md)). A exceção é a leitura feita pelas partes de um pedido de concessão, registrada com a fonte `titularidade` desde a [ADR-0166](0166-registro-da-leitura-das-partes-do-pedido-por-titularidade.md).
 
+*A Emenda 7 distingue a consulta individual e a validação pública da declaração.*
+
 ### Vocabulário
 
 No Uni+, **recurso** é termo de negócio: o recurso contra uma decisão, o recurso de acessibilidade, o recurso da etapa. O alvo técnico de uma decisão de acesso (o processo, a inscrição, o arquivo, o cadastro) é o **resource**, e o código de permissão segue o formato `{módulo}:{resource}:{ação}`. A decisão sem alvo próprio, inclusive a tomada por unidade, usa o tipo fixo `operacao`.
@@ -107,6 +109,8 @@ Um único resolvedor responde qual é a proteção de cada item:
 | Dado derivado | a do derivado, congelada na publicação ([ADR-0154](0154-classificacao-da-modalidade-e-dos-opt-ins.md)) | publicação |
 | Arquivo | a da exigência, congelada do tipo de documento (UNI-REQ-0183) | publicação |
 | Valor derivado no DTO | declarada onde o valor nasce, com a transformação | compilação |
+
+*A Emenda 7 também trata a classificação do arquivo da designação.*
 
 - **Valor derivado:** o identificador mascarado (o CPF no padrão `***.999.999-**`, os demais com máscara total) mantém a classe `Identificador` e é decidido pelo par (dado, `Identificador`), com `dados-identificadores:consultar`; já não sai por `dados-pessoais`. A fonte sem transformação nunca sai.
 - **Classificação no modelo:** declarada por extensão Fluent na configuração do EF, o único lugar que alcança de forma uniforme records da Infrastructure, owned types e shadow properties, no mesmo padrão da [ADR-0124](0124-comentarios-schema-postgresql-via-hascomment-ef-core.md). Toda entidade declara uma classificação padrão, e a propriedade só é anotada quando difere. Os membros de auditoria (`CreatedBy`, `UpdatedBy`, `DeletedBy`) são classificados `Pessoal` uma vez, pela interface ou pela base. O owned type com dado pessoal declara a própria classificação, sem herdar a do dono. Coluna sem classificação resolvida reprova a conferência.
@@ -170,6 +174,9 @@ Passam pelo projetor, na aplicação. View de banco está descartada: o banco n�
 A banca não é desenhada aqui, mas a base não a bloqueia:
 
 - o resource da banca é a avaliação da inscrição na etapa, com só os fatos e documentos que a etapa declara analisar; a seleção desses fatos e documentos vem do resource, e as permissões de classificação continuam por módulo;
+
+*A Emenda 7 inclui a avaliação da convocação por banca na habilitação.*
+
 - o escopo é a designação da banca (processo, fase, etapa e código da banca), fato da Seleção conferido a cada acesso por verificação de contexto declarada na permissão; revogar a designação corta o acesso na hora;
 - a concessão de quem integra a banca é na unidade da fase ou da etapa da banca, conforme a [ADR-0159](0159-acao-interna-da-fase-decidida-na-unidade-responsavel-pela-fase.md), e a concessão de quem integra a banca da própria fase também é na unidade da fase;
 - a decisão de acesso não considera escopo de negócio: a concessão diz o que a pessoa pode fazer, em que unidade e até quando, e o escopo de negócio entra pela verificação do módulo. Por isso a chamada e o processo deixam de ser escopo de concessão na decisão de acesso, em trabalho próprio: o escopo de negócio da concessão excepcional da [ADR-0084](0084-concessao-excepcional-e-atuacao-institucional-server-side.md) (processo, fase, banca) passa à designação, e a concessão excepcional fica com unidade e tipo de resource.
@@ -177,6 +184,8 @@ A banca não é desenhada aqui, mas a base não a bloqueia:
 ### Aprovação da proteção de dados como pré-condição
 
 Todo tipo de documento e todo fato do catálogo, em qualquer classificação, passa pela aprovação do Representante do controlador na criação e quando muda a classificação, a hipótese legal ou a finalidade, inclusive o catálogo semeado. No fato de sistema, a classificação, a hipótese legal e a finalidade deixam de ser fixas na semente: a semente dá só o valor inicial, e a mudança passa pela tela e pela mesma aprovação; a definição que o código do sistema calcula ou lê continua travada. O Representante aprova, recomenda ajuste ou devolve o item ao administrador, sempre com justificativa no ato de devolução; o item fica na situação devolvida. O gestor de proteção de dados pode registrar manifestação técnica, sem decidir. O projetor respeita a classificação como está, então esse fluxo é o que impede, por exemplo, um laudo cadastrado como `Interno` por engano. Ele entra **no mesmo deploy** do projetor. As permissões sobre dado pessoal, identificador ou sensível seguem a dupla aprovação da ADR-0152.
+
+*A Emenda 7 exige aprovação expressa para a consulta nominal por código.*
 
 ### Contrato
 
@@ -279,3 +288,19 @@ Os testes comparam o resultado à referência aprovada e indicam o arquivo obtid
 ## Emenda (2026-11-24) — vocabulário da proteção do catálogo
 
 Códigos: situação `DEVOLVIDA`; decisões e atos `APROVACAO`, `AJUSTE_RECOMENDADO` e `DEVOLUCAO`; pareceres `RECOMENDA_APROVACAO`, `RECOMENDA_AJUSTE` e `RECOMENDA_NAO_USO`; perfil `GESTOR_DE_PROTECAO_DE_DADOS`.
+
+## Emenda 7 (2026-12-12) — Proteção dos registros da banca e validação pública da declaração
+
+**Contexto.** O trabalho da banca reúne informações de naturezas diferentes. A fundamentação publicada atende à pessoa avaliada, o termo assinado pertence à designação e a validação da declaração atende a quem recebe o código de conferência.
+
+**Decisão.** Na habilitação, o alvo do acesso da banca é a avaliação da convocação naquela banca, no contexto do processo, da fase e da etapa, quando houver. O Uni+ decide a permissão efetiva, a unidade, o alcance sobre o objeto e a designação vigente antes de carregar conteúdo protegido. A projeção administrativa decide separadamente por natureza e classificação e audita a leitura permitida. A autoria interna do parecer e os votos ficam sujeitos ao alcance e à proteção correspondentes. Avaliações, votos, marcações e aspectos sensíveis associados à pessoa avaliada recebem cifra individual conforme a ADR-0121. A descrição genérica de um critério declarado no edital é configuração. A aplicação do critério a uma pessoa recebe a proteção da avaliação.
+
+A consulta da própria pessoa candidata confere titularidade e publicação antes de ler a fundamentação entregue. Sua resposta inclui os campos previstos na ADR-0150 e omite autoria, votos e identificadores que permitam atribuí-los a alguém. A consulta administrativa autorizada e a resposta individual usam projeções próprias. A lista pública de resultados segue sua finalidade e seu contrato.
+
+O modelo em branco do termo é material de cadastro de acesso autorizado. O PDF preenchido e assinado é um arquivo da designação, por integrante, tratado como sensível, cifrado individualmente no armazenamento privado e associado à sua referência de integridade. Nome, e-mail institucional e vínculo de designação são dados pessoais. A leitura do arquivo exige, além do alcance sobre a designação, permissão correspondente à natureza e à classificação do arquivo. O acesso ao modelo e ao PDF fica fora do acervo público. O aceite de acesso da ADR-0183 é uma obrigação própria.
+
+A validação pública da declaração é uma projeção específica, com a finalidade de comprovar a participação. O código válido permite devolver **somente nome do integrante, banca, processo seletivo e data da emissão**. CPF, inclusive mascarado, fica fora da resposta. A autorização pública se limita a essa consulta por código e depende de aprovação expressa da finalidade, da base legal e dos quatro campos pelo Representante do controlador, com manifestação técnica da proteção de dados conforme a governança vigente. A decisão do líder técnico sobre o conteúdo da página precede essa aprovação e tem alcance de produto.
+
+**Consequências.** O termo assinado, o parecer interno e a declaração completa não ficam disponíveis pela consulta pública. A validação usa resposta própria, sem pesquisa nominal, sem cache público e sem incorporar dados de outras consultas. Os testes cobrem a recusa antes da leitura protegida, a omissão por campo, a ausência de autoria no texto e nos metadados da fundamentação e a resposta pública restrita aos quatro campos.
+
+**Referências e alcance.** Rege proteção nas issues [#3710](https://github.com/unifesspa-edu-br/uniplus-api/issues/3710), [#3698](https://github.com/unifesspa-edu-br/uniplus-api/issues/3698), [#3715](https://github.com/unifesspa-edu-br/uniplus-api/issues/3715), [#3716](https://github.com/unifesspa-edu-br/uniplus-api/issues/3716) e [#3717](https://github.com/unifesspa-edu-br/uniplus-api/issues/3717). UNI-REQ-0650, 0652, 0653, 0657 e 0664. ADRs-0078, 0081, 0121, 0146, 0159, 0162, 0183 e 0188. [Atribuições da governança](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/docs/adrs/0162-separacao-das-atribuicoes-de-governanca.md:45)
