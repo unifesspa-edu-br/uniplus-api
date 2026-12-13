@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
 /// <summary>
 /// O que o documento enviado muda em relação à versão base, pelo que se grava: cada diferença diz o bloco, a parte (pela chave
 /// que ela tem no documento), o campo e o ponteiro que a aponta no documento enviado. Diferença só em campo de leitura não
@@ -11,6 +13,17 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
     internal const string BlocoDosDocumentosExigidos = "/documentosExigidos";
     internal const string PonteiroDasExigencias = BlocoDosDocumentosExigidos + "/exigencias";
     internal const string PonteiroDasRegrasDeComprovacao = BlocoDosDocumentosExigidos + "/regrasDeComprovacao";
+
+    /// <summary>Os blocos alterados, na ordem das diferenças do documento.</summary>
+    public IReadOnlyList<ParteAlterada> PartesAlteradas() =>
+        [.. Itens.Select(static item => ParteDoDocumento(item.Ponteiro)).DistinctBy(static parte => parte.Ponteiro, StringComparer.Ordinal)];
+
+    private static ParteAlterada ParteDoDocumento(string ponteiro)
+    {
+        string codigo = DimensaoConformidade.DoBlocoDoDocumento(ponteiro);
+        string bloco = "/" + ponteiro.TrimStart('/').Split('/', 2)[0];
+        return new ParteAlterada(codigo, DimensaoConformidade.Nome(codigo), bloco);
+    }
 
     /// <summary>Indica se o bloco de exigências mudou.</summary>
     public bool MudamAsExigencias => Itens.Any(static item => item.Bloco == BlocoDosDocumentosExigidos || item.Bloco.StartsWith(BlocoDosDocumentosExigidos + "/", StringComparison.Ordinal));

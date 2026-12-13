@@ -24,12 +24,22 @@ public static class TransicoesDaVersao
     public static Result ConferirEstadoParaPublicar(SituacaoDoProcessoSeletivo situacao) =>
         ComoResultado(RecusaDaPublicacao(situacao));
 
+    /// <summary>Somente um processo publicado pode ser retificado.</summary>
+    public static Result ConferirSituacaoParaRetificar(SituacaoDoProcessoSeletivo situacao) =>
+        ComoResultado(situacao == SituacaoDoProcessoSeletivo.Publicado ? null : TransicaoDeRetificacaoInvalida(situacao));
+
     /// <summary>O que impede retificar (ADR-0101/0103): a situação, o motivo e a versão corrente.</summary>
     public static Result ConferirEstadoParaRetificar(Guid processoId, SituacaoDoProcessoSeletivo situacao, VersaoConfiguracao versaoAtual, string motivo)
     {
         ArgumentNullException.ThrowIfNull(versaoAtual);
 
-        DomainError? recusa = RecusaDaRetificacao(processoId, situacao, versaoAtual, motivo);
+        Result situacaoConferida = ConferirSituacaoParaRetificar(situacao);
+        if (situacaoConferida.IsFailure)
+        {
+            return situacaoConferida;
+        }
+
+        DomainError? recusa = RecusaDoMotivoOuDaVersao(processoId, versaoAtual, motivo);
         return recusa?.Code == CodigoDoMotivoObrigatorio
             ? Result.ValidationFailure([new FieldError("motivo", recusa)])
             : ComoResultado(recusa);
@@ -108,11 +118,12 @@ public static class TransicoesDaVersao
 
     private static DomainError? RecusaDaRetificacao(Guid processoId, SituacaoDoProcessoSeletivo situacao, VersaoConfiguracao versaoAtual, string motivo)
     {
-        if (situacao != SituacaoDoProcessoSeletivo.Publicado)
-        {
-            return TransicaoDeRetificacaoInvalida(situacao);
-        }
+        Result situacaoConferida = ConferirSituacaoParaRetificar(situacao);
+        return situacaoConferida.IsFailure ? situacaoConferida.Error : RecusaDoMotivoOuDaVersao(processoId, versaoAtual, motivo);
+    }
 
+    private static DomainError? RecusaDoMotivoOuDaVersao(Guid processoId, VersaoConfiguracao versaoAtual, string motivo)
+    {
         if (string.IsNullOrWhiteSpace(motivo))
         {
             return new DomainError(CodigoDoMotivoObrigatorio, "O motivo da retificação é obrigatório.");
