@@ -54,10 +54,13 @@ public static class CaraterDaEtapa
     /// </para>
     /// </remarks>
     public static List<FieldError> ValidarAdmitido(
-        CaraterEtapa carater, bool admitePontuacao, bool admiteEliminacao, string nomeDoTipo)
+        CaraterEtapa carater, bool admitePontuacao, bool admiteEliminacao, string nomeDoTipo, bool admiteConferencia = false)
     {
         FieldError?[] recusas =
         [
+            carater == CaraterEtapa.Conferencia && !admiteConferencia
+                ? NaoAdmitido($"O tipo de etapa '{nomeDoTipo}' não admite conferência.")
+                : null,
             Pontua(carater) && !admitePontuacao
                 ? NaoAdmitido($"O tipo de etapa '{nomeDoTipo}' não compõe a nota final, então a etapa não pode ter caráter que pontua.")
                 : null,
@@ -89,7 +92,7 @@ public static class CaraterDaEtapa
                 "EtapaProcesso.PesoInvalido", "O peso da etapa, quando informado, deve ser maior que zero."));
         }
 
-        return peso.HasValue && carater is CaraterEtapa.Eliminatoria
+        return peso.HasValue && carater is CaraterEtapa.Eliminatoria or CaraterEtapa.Conferencia
             ? new("peso", new DomainError(
                 "EtapaProcesso.PesoSemCaraterQuePontua",
                 "Peso só se aplica a etapa cujo caráter compõe a nota final; etapa apenas eliminatória aprova ou reprova sem pontuar."))
@@ -104,7 +107,7 @@ public static class CaraterDaEtapa
                 "EtapaProcesso.NotaMinimaInvalida", "A nota mínima, quando informada, não pode ser negativa."));
         }
 
-        return notaMinima.HasValue && carater is CaraterEtapa.Classificatoria
+        return notaMinima.HasValue && carater is CaraterEtapa.Classificatoria or CaraterEtapa.Conferencia
             ? new("notaMinima", new DomainError(
                 "EtapaProcesso.NotaMinimaSemCaraterQueElimina",
                 "Nota mínima só se aplica a etapa cujo caráter elimina; etapa apenas classificatória pontua sem reprovar."))

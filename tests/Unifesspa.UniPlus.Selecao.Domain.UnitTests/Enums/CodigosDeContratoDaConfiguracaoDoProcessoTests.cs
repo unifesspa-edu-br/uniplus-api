@@ -18,6 +18,7 @@ public sealed class CodigosDeContratoDaConfiguracaoDoProcessoTests
             [CaraterEtapa.Classificatoria] = "CLASSIFICATORIA",
             [CaraterEtapa.Eliminatoria] = "ELIMINATORIA",
             [CaraterEtapa.Ambas] = "AMBAS",
+            [CaraterEtapa.Conferencia] = "CONFERENCIA",
         });
 
     [Fact(DisplayName = "Cada forma de avaliação tem o código que o contrato publica")]

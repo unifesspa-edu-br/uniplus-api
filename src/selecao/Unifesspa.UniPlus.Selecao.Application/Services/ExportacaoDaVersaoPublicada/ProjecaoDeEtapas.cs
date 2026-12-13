@@ -20,6 +20,7 @@ internal static class ProjecaoDeEtapas
         JsonObject origem = (JsonObject)etapa.DeepClone();
         ProjecaoDeParte.Transferir(origem, "tipoEtapaCodigo", etapa["tipoEtapa"]?["codigo"]);
         ProjecaoDeParte.Transferir(origem, "tipoEtapaNome", etapa["tipoEtapa"]?["nome"]);
+        ProjecaoDeParte.Transferir(origem, "admiteConferencia", etapa["tipoEtapa"]?["admiteConferencia"]);
         if (etapa["faseCodigo"] is { } fase)
         {
             origem["faseChave"] = chaves.FasePeloCodigo(fase.ToString());

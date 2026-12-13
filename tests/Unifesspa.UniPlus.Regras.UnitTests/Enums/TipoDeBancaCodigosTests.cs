@@ -22,6 +22,7 @@ public sealed class TipoDeBancaCodigosTests
                 [TipoDeBanca.ImportacaoDasNotasDoInep] = "BANCA_IMPORTACAO_NOTAS_INEP",
                 [TipoDeBanca.ImportacaoDeCandidatos] = "BANCA_IMPORTACAO_CANDIDATOS",
                 [TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia] = "BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA",
+                [TipoDeBanca.PreAnaliseDocumental] = "BANCA_PRE_ANALISE_DOCUMENTAL",
             });
 
     [Fact(DisplayName = "O vocabulário de tipos de banca é publicado na ordem de exibição")]
@@ -36,7 +37,8 @@ public sealed class TipoDeBancaCodigosTests
             TipoDeBanca.HomologacaoDasInscricoes,
             TipoDeBanca.ImportacaoDasNotasDoInep,
             TipoDeBanca.ImportacaoDeCandidatos,
-            TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia);
+            TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia,
+            TipoDeBanca.PreAnaliseDocumental);
 
     [Fact(DisplayName = "Todo tipo de banca tem rótulo")]
     public void Rotulo_DeCadaTipo_NaoEstaVazio() =>

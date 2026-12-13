@@ -8662,6 +8662,13 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.tipo_banca.marca_incompativel_com_conferencia",
+      "requisitos": ["UNI-REQ-0139"],
+      "oQueAconteceu": ["Uma marca incompatível com o papel de conferência foi ligada."],
+      "comoResolver": ["Desligue as marcas de exigência de bancas e encerramento de recurso."],
+      "ondeAparece": ["- Criação de um tipo de banca\n- Atualização de um tipo de banca"]
+    },
+    {
       "codigo": "uniplus.configuracao.tipo_banca.tipos_de_decisao_incoerentes_com_o_papel",
       "requisitos": [
         "UNI-REQ-0139"

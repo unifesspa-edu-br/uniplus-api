@@ -28,7 +28,9 @@ public sealed record AvaliacaoDasEtapasInput(
     [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     bool? ExigeCorrecaoIndependente,
     [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
-    IReadOnlyList<string>? ConceitosAdmitidos)
+    IReadOnlyList<string>? ConceitosAdmitidos,
+    [property: Description("Opcional; a omissão no PUT integral retira a admissão de conferência.")]
+    bool AdmiteConferencia = false)
 {
     /// <summary>A avaliação de um tipo enviado sem ela: todos os campos ausentes.</summary>
     public static AvaliacaoDasEtapasInput Ausente { get; } = new(null, null, null, null);

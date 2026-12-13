@@ -114,7 +114,7 @@ public sealed class TipoBancaTests
             + "Banca de análise de recursos; Banca de heteroidentificação; "
             + "Banca de avaliação biopsicossocial; Banca de homologação das inscrições; "
             + "Banca de importação das notas do INEP; Banca de importação de candidatos; "
-            + "Banca de análise de recursos de 2ª instância.");
+            + "Banca de análise de recursos de 2ª instância; Banca de pré-análise documental.");
         r.Error!.Message.Should().NotContain("BANCA_LOGISTICA");
     }
 

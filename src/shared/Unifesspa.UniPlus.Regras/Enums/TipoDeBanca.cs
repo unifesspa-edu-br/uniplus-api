@@ -39,4 +39,7 @@ public enum TipoDeBanca
 
     [CodigoDeContrato("BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA", "Banca de análise de recursos de 2ª instância")]
     AnaliseDeRecursosDeSegundaInstancia = 10,
+
+    [CodigoDeContrato("BANCA_PRE_ANALISE_DOCUMENTAL", "Banca de pré-análise documental")]
+    PreAnaliseDocumental = 11,
 }

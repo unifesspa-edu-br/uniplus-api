@@ -43,7 +43,7 @@ internal static class ProjecaoDaEtapaDoProcesso
         etapa.FaseCodigo);
 
     private static TipoEtapaSnapshotDto ProjetarTipoDeEtapa(TipoEtapaSnapshot tipo) =>
-        new(tipo.OrigemId, tipo.Codigo, tipo.Nome, tipo.NotaDeOrigemNoEnem, tipo.ExigeCorrecaoIndependente);
+        new(tipo.OrigemId, tipo.Codigo, tipo.Nome, tipo.NotaDeOrigemNoEnem, tipo.ExigeCorrecaoIndependente, tipo.AdmiteConferencia);
 
     private static NotaDaEtapaDto ProjetarNota(EtapaProcesso etapa) => new(
         Peso: etapa.Peso,

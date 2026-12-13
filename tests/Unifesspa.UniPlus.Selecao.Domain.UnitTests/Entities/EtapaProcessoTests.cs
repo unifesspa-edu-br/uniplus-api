@@ -254,10 +254,10 @@ public sealed class EtapaProcessoTests
     public void Criar_CaraterForaDoEnum_Falha()
     {
         // O JsonStringEnumConverter global aceita inteiro cru (allowIntegerValues: true por
-        // padrão) — sem esta checagem, "carater": 4 bindaria como (CaraterEtapa)4 e passaria
+        // padrão) — sem esta checagem, "carater": 5 bindaria como (CaraterEtapa)5 e passaria
         // pela checagem de Nenhum, sendo persistido como valor indefinido.
         Result<EtapaProcesso> resultado = EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
-            new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: (CaraterEtapa)4, TipoEtapa: TipoEtapaProvaObjetiva(), Ordem: 1, FaseCodigo: null),
+            new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: (CaraterEtapa)5, TipoEtapa: TipoEtapaProvaObjetiva(), Ordem: 1, FaseCodigo: null),
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: null, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null));
 
         resultado.IsFailure.Should().BeTrue();

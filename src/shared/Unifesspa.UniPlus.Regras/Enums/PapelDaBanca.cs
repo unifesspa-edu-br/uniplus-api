@@ -23,4 +23,7 @@ public enum PapelDaBanca
 
     [CodigoDeContrato("JULGA_A_SEGUNDA_INSTANCIA", "Julga o recurso em 2ª instância")]
     JulgaASegundaInstancia = 5,
+
+    [CodigoDeContrato("CONFERE_E_PEDE_REENVIO", "Confere e pede reenvio")]
+    ConfereEPedeReenvio = 6,
 }

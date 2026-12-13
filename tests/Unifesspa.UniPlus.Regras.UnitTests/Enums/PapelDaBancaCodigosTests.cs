@@ -17,6 +17,7 @@ public sealed class PapelDaBancaCodigosTests
                 [PapelDaBanca.ImportaAsNotasDoInep] = ("IMPORTA_AS_NOTAS_DO_INEP", "Importa as notas do INEP"),
                 [PapelDaBanca.ImportaCandidatos] = ("IMPORTA_CANDIDATOS", "Importa candidatos"),
                 [PapelDaBanca.JulgaASegundaInstancia] = ("JULGA_A_SEGUNDA_INSTANCIA", "Julga o recurso em 2ª instância"),
+                [PapelDaBanca.ConfereEPedeReenvio] = ("CONFERE_E_PEDE_REENVIO", "Confere e pede reenvio"),
             });
 
     [Fact(DisplayName = "O vocabulário de papéis de banca é publicado na ordem de exibição")]
@@ -26,7 +27,8 @@ public sealed class PapelDaBancaCodigosTests
             PapelDaBanca.JulgaAPrimeiraInstancia,
             PapelDaBanca.ImportaAsNotasDoInep,
             PapelDaBanca.ImportaCandidatos,
-            PapelDaBanca.JulgaASegundaInstancia);
+            PapelDaBanca.JulgaASegundaInstancia,
+            PapelDaBanca.ConfereEPedeReenvio);
 
     [Fact(DisplayName = "O catálogo lê o papel pelo código exato, e não reconhece caixa diferente, espaço nem texto ausente")]
     public void TentarObter_SoReconheceOCodigoExato()

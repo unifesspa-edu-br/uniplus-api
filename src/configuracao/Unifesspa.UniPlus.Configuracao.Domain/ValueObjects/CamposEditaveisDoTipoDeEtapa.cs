@@ -6,4 +6,5 @@ public sealed record CamposEditaveisDoTipoDeEtapa(
     string? Descricao,
     bool AdmitePontuacao,
     bool AdmiteEliminacao,
-    bool ExigeCorrecaoIndependente);
+    bool ExigeCorrecaoIndependente,
+    bool AdmiteConferencia);

@@ -16,7 +16,7 @@ public static class TipoEtapaMapping
             new AvaliacaoDasEtapasDto(
                 tipo.AdmitePontuacao, tipo.AdmiteEliminacao, tipo.NotaDeOrigemNoEnem, tipo.ExigeCorrecaoIndependente,
                 [.. tipo.ConceitosAdmitidos.Select(conceito => new ConceitoAdmitidoDto(
-                    conceito.Codigo, conceito.Nome, CodigoComRotulo<FormaDoConceito>.De(conceito.Natureza)))]),
+                    conceito.Codigo, conceito.Nome, CodigoComRotulo<FormaDoConceito>.De(conceito.Natureza)))], tipo.AdmiteConferencia),
             tipo.CreatedAt);
     }
 }

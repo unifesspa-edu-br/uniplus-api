@@ -26,7 +26,7 @@ public sealed class TipoEtapaConfiguration : IEntityTypeConfiguration<TipoEtapa>
             t.HasCheckConstraint("ck_tipos_etapa_codigo_formato", $"codigo ~ '{FormatoDoCodigo.ExpressaoNoBanco}'");
             t.HasCheckConstraint(
                 "ck_tipos_etapa_carater_admitido",
-                "admite_pontuacao OR admite_eliminacao");
+                "admite_pontuacao OR admite_eliminacao OR admite_conferencia");
 
             // A etapa de nota do ENEM compõe a média: um tipo com essa origem que não
             // pontuasse não configuraria etapa nenhuma.
@@ -47,6 +47,8 @@ public sealed class TipoEtapaConfiguration : IEntityTypeConfiguration<TipoEtapa>
         builder.Property(tipo => tipo.Ativo).IsRequired();
         builder.Property(tipo => tipo.AdmitePontuacao).IsRequired();
         builder.Property(tipo => tipo.AdmiteEliminacao).IsRequired();
+        builder.Property(tipo => tipo.AdmiteConferencia).IsRequired().HasDefaultValue(false)
+            .HasComment("Indica se o tipo admite etapas de conferência.");
         builder.Property(tipo => tipo.ExigeCorrecaoIndependente).IsRequired();
 
         // Token de concorrência otimista na coluna de sistema `xmin` do Postgres (shadow property

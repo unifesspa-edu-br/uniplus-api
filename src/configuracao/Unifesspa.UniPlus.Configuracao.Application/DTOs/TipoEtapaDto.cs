@@ -30,7 +30,8 @@ public sealed record AvaliacaoDasEtapasDto(
     bool AdmiteEliminacao,
     bool NotaDeOrigemNoEnem,
     bool ExigeCorrecaoIndependente,
-    IReadOnlyList<ConceitoAdmitidoDto> ConceitosAdmitidos);
+    IReadOnlyList<ConceitoAdmitidoDto> ConceitosAdmitidos,
+    bool AdmiteConferencia = false);
 
 /// <summary>Um tipo de conceito admitido pelo tipo de etapa; a natureza sai com código e rótulo.</summary>
 public sealed record ConceitoAdmitidoDto(string Codigo, string Nome, CodigoComRotulo<FormaDoConceito> Natureza);

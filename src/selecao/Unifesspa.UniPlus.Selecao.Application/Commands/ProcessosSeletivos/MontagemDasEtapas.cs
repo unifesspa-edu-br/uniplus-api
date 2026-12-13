@@ -100,7 +100,7 @@ internal static class MontagemDasEtapas
         {
             TipoEtapaSnapshot congelado = conferida.Existente!.TipoEtapa;
             return Result<TipoEtapaSnapshot>.Success(conferida.TipoLido is { } relido
-                ? congelado.ComSinalizadores(relido.Avaliacao.AdmitePontuacao, relido.Avaliacao.AdmiteEliminacao, relido.Avaliacao.ExigeCorrecaoIndependente)
+                ? congelado.ComSinalizadores(relido.Avaliacao.AdmitePontuacao, relido.Avaliacao.AdmiteEliminacao, relido.Avaliacao.ExigeCorrecaoIndependente, relido.Avaliacao.AdmiteConferencia)
                 : congelado);
         }
 
