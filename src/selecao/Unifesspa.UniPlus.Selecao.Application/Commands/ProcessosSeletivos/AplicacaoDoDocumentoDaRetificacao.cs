@@ -20,7 +20,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         PeriodosRetificados periodos = documento.Periodos.SomenteDasPartesDe(configuracao);
         if (!documento.Alteracoes.IncluemPartes)
             return await AplicarSemInclusoesAsync(documento, versaoBase, processo, configuracao, periodos, instante, cancellationToken).ConfigureAwait(false);
-        Result<InclusoesDaRetificacaoLidas> lidas = await leituraDasInclusoes.LerAsync(documento.Declaracoes, configuracao, instante, cancellationToken, VersaoConfiguracao.NumeroDaSucessora(versaoBase.NumeroVersao)).ConfigureAwait(false);
+        Result<InclusoesDaRetificacaoLidas> lidas = await leituraDasInclusoes.LerAsync(documento.Declaracoes, configuracao, instante, cancellationToken, VersaoConfiguracao.NumeroDaSucessora(versaoBase.NumeroVersao), documento.Alteracoes.MudamAsExigencias).ConfigureAwait(false);
         if (lidas.IsFailure) return Result<DocumentoAplicado>.Failure(lidas.Error!);
         return await AplicarComInclusoesAsync(documento, versaoBase, processo, periodos, lidas.Value!, instante, cancellationToken).ConfigureAwait(false);
     }
@@ -51,9 +51,10 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
     private static Result<DocumentoAplicado> AplicarPlano(ProcessoSeletivo processo, PlanoDaRetificacao plano, OrigemNoDocumento origem, AlteracoesDoDocumento alteracoes, DocumentoDaRetificacao documento)
     {
         ManifestacaoLida manifestacao = LerManifestacao(documento);
+        HashSet<int> novas = PartesNovasDaRetificacao.De(documento.Declaracoes, processo.Declaracao()).MotivosDe(documento.Declaracoes).Select(m => m.PosicaoNoDocumento).ToHashSet();
         Result aplicada = processo.AplicarDocumentoDaRetificacao(plano with { Manifestacao = manifestacao.Valor });
         return aplicada.IsFailure ? Result<DocumentoAplicado>.ValidationFailure(aplicada.Errors)
-            : Result<DocumentoAplicado>.Success(new(OrigemNoDocumento.Reunir([origem, manifestacao.Origem, OrigemDosMotivosDaRetificacao.Das(documento.Declaracoes, processo.Declaracao())]), alteracoes, plano.Inclusoes?.Motivos ?? []));
+            : Result<DocumentoAplicado>.Success(new(OrigemNoDocumento.Reunir([origem, manifestacao.Origem, OrigemDosMotivosDaRetificacao.Das(documento.Declaracoes, processo.Declaracao(), novas, (plano.Inclusoes?.PosicoesDosMotivosAdotados ?? []).ToHashSet())]), alteracoes, plano.Inclusoes?.Motivos ?? []));
     }
 
     private static Result<DocumentoAplicado> AplicarPeriodos(ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, PeriodosRetificados periodos, DocumentoDaRetificacao documento)
