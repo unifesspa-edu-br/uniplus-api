@@ -223,7 +223,7 @@ A separação em dois armazenamentos, o endereço derivado do conteúdo, os cabe
 - **Documento preparado em armazenamento privado.** O documento do ato, antes de divulgado, fica no armazenamento privado, sem acesso anônimo, e a consulta nesse período é só administrativa, por quem tem permissão.
 - **Leitura pública só depois da divulgação efetivada.** O download direto pelo acervo, o `Publicacoes` e o cache só servem o documento depois dela. Antes, o contrato público não oferece endereço algum.
 - **Acesso anônimo negado ao preparado e ao recusado.** O documento preparado e o do ato recusado por versão defasada (ADR-0133, emenda 2) nunca estão no acervo público, e o acesso anônimo a eles é negado.
-- **Documento das decisões do recurso.** O documento que reúne as decisões de uma janela de recurso ([ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md)) é **arquivado** no armazenamento privado, à parte dos documentos do candidato, e nunca vai ao acervo público nem é enviado ao candidato.
+- **Documento das decisões do recurso.** O documento que reúne as decisões de uma janela de recurso ([ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md)) é **arquivado** no armazenamento privado, à parte dos documentos do candidato, e nunca vai ao acervo público nem é enviado ao candidato. *Veja a Emenda 8 da ADR-0158.*
 
 Nenhum outro trecho desta ADR muda.
 

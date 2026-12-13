@@ -36,7 +36,7 @@ A conferência única da configuração ([ADR-0174](0174-conferencia-unica-da-co
 1. O processo só aceita gravação da configuração em rascunho. Publicado, a gravação é recusada com `mutacao_pos_publicacao_bloqueada`; em qualquer outro estado que não seja rascunho, com `mutacao_fora_de_estado_editavel`. A recusa precede a leitura de cadastros.
 2. Não existem abrir, alterar, descartar nem fechar retificação. O processo publicado muda por uma versão nova, congelada pela retificação a partir do documento de configuração enviado de uma vez. O processo não guarda rascunho de retificação, nem revisão, nem `ETag` da configuração.
 3. A leitura do envelope publicado permanece: o codec único ([ADR-0110](0110-retificacao-como-sessao-editorial.md), Emenda 2, e a emenda da [ADR-0137](0137-formularios-por-finalidade-e-modelos-por-tipo-de-processo.md)) lê e reidrata a versão corrente, conferindo a evidência congelada. A reposição da configuração congelada no processo vivo, com sombra de verificação, deixa de existir.
-4. As gravações por dimensão perdem o `If-Match`: só atingem rascunho, e o controle que vale é o bloqueio da linha do processo, a chave de idempotência e a espera esgotada pelo bloqueio. O `If-Match` e o `ETag` ficam na inscrição e nas leituras do certame.
+4. As gravações por dimensão perdem o `If-Match`: só atingem rascunho, e o controle que vale é o bloqueio da linha do processo, a chave de idempotência e a espera esgotada pelo bloqueio. O `If-Match` e o `ETag` ficam na inscrição e nas leituras do certame. *Ampliado pela Emenda 3.*
 5. Três regras que a sessão aplicava na gravação passam a ser conferidas no congelamento da retificação, contra as versões publicadas: o fato que o formulário usa de outra finalidade tem de ter sido coletado em todas as versões publicadas; o fato já coletado não é retirado; o identificador legível já publicado não muda. A inclusão de motivo depois da publicação, com justificativa, e a sua retirada passam a ser conferidas pelo documento da retificação, e não por rotas de gravação.
 
 ## Consequências
@@ -49,12 +49,12 @@ A conferência única da configuração ([ADR-0174](0174-conferencia-unica-da-co
 
 ### Negativas
 
-- Além da inclusão e retirada de exigências de documento, a retificação pelo documento aceita apenas mudanças nos prazos de fases e etapas.
+- Além da inclusão e retirada de exigências de documento, a retificação pelo documento aceita apenas mudanças nos prazos de fases e etapas. *Superado pela Emenda 3.*
 - O cliente que usava a sessão editorial deixa de ter rascunho de retificação persistido.
 
 ### Neutras
 
-- A migration inicial do módulo é regerada sem a tabela do rascunho de retificação.
+- A migration inicial do módulo é regerada sem a tabela do rascunho de retificação. *Superado pela ADR-0170, Emendas 2 e 3; veja a Emenda 3 desta ADR.*
 - A [ADR-0110](0110-retificacao-como-sessao-editorial.md) passa a substituída; o que ela decidiu sobre codecs e identidade das filhas continua valendo como registro, no escopo do item 3.
 
 ## Confirmação
@@ -96,4 +96,20 @@ A retificação aceita incluir e retirar exigências de documento em fases não 
 
 A chave identifica a exigência durante toda a vida do processo. Reincluí-la recupera o identificador da última versão publicada que a contém; o tipo de documento não identifica a exigência. O arquivo antes associado permanece guardado e volta a contar se ainda for válido. Não há migração: a identidade vem do envelope publicado.
 
-Esta emenda altera a consequência negativa “Até a retificação pelo documento entrar…”: fora as exigências de documento, o documento continua aceitando somente o início e o fim de fases e etapas.
+Esta emenda altera a consequência negativa “Até a retificação pelo documento entrar…”: fora as exigências de documento, o documento continua aceitando somente o início e o fim de fases e etapas. *Superado pela Emenda 3.*
+
+## Emenda 3 (2026-12-12) — alcance da retificação do processo publicado
+
+**Contexto.** A unidade precisa completar o cronograma de um processo publicado antes das fases futuras. A retificação deve permitir que a unidade acrescente uma fase e todas as suas dependências no mesmo envio, com preservação do que já foi publicado, executado e enviado.
+
+**Decisão.** A unidade autorizada retifica o processo por um envio único do documento integral da configuração. A retificação admite acrescentar fases futuras, cada uma com a unidade responsável declarada, e as etapas, os atos previstos, as matérias de recurso, as bancas e os formulários que compõem a configuração. Admite também acrescentar declarações de reserva por número da chamada e de manifestação de interesse para chamadas futuras. Cada inclusão entra ao fim da lista a que pertence. As partes mantidas conservam suas chaves, identificadores e posições. As referências entre partes incluídas no mesmo envio são resolvidas no conjunto resultante, dentro do próprio processo.
+
+- **Limites da alteração.** Ficam protegidas as fases concluídas e as partes em execução. A inclusão de partes futuras preserva a estrutura e os atos já em execução, os ciclos recursais abertos, as ofertas, as vagas, as modalidades de concorrência e a identificação do processo. Continuam valendo as proteções da taxa e dos critérios de isenção. A chamada já publicada continua regida pela versão que fixou. A inclusão ou retirada de exigências de documento segue as condições da Emenda 2.
+- **Formulários.** Quem tem permissão efetiva para publicar a retificação pode acrescentar ou retirar um formulário de fase não iniciada ou em andamento. A retirada deixa de oferecê-lo na nova versão, inclusive quando há envio anterior. Envio, respostas, arquivos, aceites, comprovantes e conclusões já registradas permanecem ligados ao formulário e à versão em que ocorreram. A retirada é recusada quando resta uma exigência ligada ao formulário ou quando a configuração resultante deixa de ser publicável. Formulário obrigatório com envio continua sem poder passar a facultativo. Quem já concluiu a fase conserva a conclusão. Quando uma retirada autorizada ou a passagem autorizada a facultativo faz alguém abrangido pela nova versão cumprir os obrigatórios restantes, a conclusão é gravada uma só vez, com a nova versão e o instante da retificação.
+- **Prazos.** A situação da fase é a da versão vigente no instante oficial do comando. Uma fase com resultados definitivos próprios conclui com a publicação do último. Uma fase sem definitivo conclui no fim efetivo do período, desde que tenha começado. A exceção para fase concluída permite apenas prorrogar o término de fase sem definitivo enquanto nenhuma fase posterior tiver começado. Se houver definitivo pendente, a fase ainda pode ter o término prorrogado depois do fim do período, inclusive com fase posterior iniciada por sobreposição prevista. O início de fase já iniciada e o término de fase em andamento ficam protegidos contra mudança do início e antecipação do fim. O período de isenção que começou e terminou continua sem reabertura. Aplicam-se as demais condições do UNI-REQ-0211, inclusive a conferência de encerramento dos preenchimentos quando se altera prazo de formulário já vencido. A prorrogação vale desde a divulgação da retificação.
+- **Versão e gravação.** Depois da autorização e das conferências de forma que podem ser feitas sobre o pedido, o sistema obtém a trava do processo e só então confere o `If-Match` contra a versão vigente. Se a base estiver superada, responde `412`. Sob a mesma trava, confere a situação das fases, dos envios e das conclusões. Fonte indisponível impede a decisão. Configuração, nova versão congelada, ato, divulgação e conclusões decorrentes são confirmados juntos. As recusas independentes são reunidas na ordem do UNI-REQ-0429 e das ADRs 0167 e 0174.
+- **Bancas.** A retificação de dezembro confere a composição e a autoridade de publicação declaradas e se as referências são válidas no conjunto. A designação das pessoas, sua vigência e eventual substituição de quem preside são conferidas na operação correspondente.
+
+**Consequências.** O UNI-REQ-0211 rege o estado das fases, a ordem das inclusões e os prazos. Os UNI-REQ-0212 e 0144 admitem a retirada autorizada com preservação dos envios e das conclusões. O UNI-REQ-0084 continua protegendo o formulário e o preenchimento na versão em que o envio ocorreu. O rascunho segue a versão aplicável e, em fase organizada em chamadas, vale a versão fixada na publicação da chamada, inclusive durante o preenchimento. A `Inicial` fica fixa. Mudança de modelo entra por migration nova que preserva os registros, conforme a ADR-0170, Emendas 2 e 3.
+
+**Referências.** UNI-REQ-0211, 0212, 0144, 0084 e 0429. [api#3158](https://github.com/unifesspa-edu-br/uniplus-api/issues/3158) · [api#3706](https://github.com/unifesspa-edu-br/uniplus-api/issues/3706) · [api#3707](https://github.com/unifesspa-edu-br/uniplus-api/issues/3707) · [api#3708](https://github.com/unifesspa-edu-br/uniplus-api/issues/3708) · [api#3159](https://github.com/unifesspa-edu-br/uniplus-api/issues/3159) · [api#2211](https://github.com/unifesspa-edu-br/uniplus-api/issues/2211)
