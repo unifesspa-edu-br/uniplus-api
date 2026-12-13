@@ -13,7 +13,7 @@ informed:
 
 ## Contexto e enunciado do problema
 
-O congelamento da configuração (RN08) materializa-se num único artefato: os **bytes canônicos** de `VersaoConfiguracao.ConfiguracaoCongeladaCanonica`, dos quais o hash e o `jsonb` de consulta são derivados dentro da factory. Esses bytes são produzidos pelo canonicalizador, que monta um envelope de **17 chaves**. Sete delas são hoje o literal `{"status":"nao_construido"}`: `vagas`, `documentosExigidos`, `formulario`, `cascataRemanejamento`, `divulgacao`, `cronogramaFases` e `identidadesUnidade`.
+O congelamento da configuração (RN08) materializa-se num único artefato: os **bytes padrão** de `VersaoConfiguracao.ConfiguracaoCongeladaCanonica`, dos quais o hash e o `jsonb` de consulta são derivados dentro da factory. Esses bytes são produzidos pelo canonicalizador, que monta um envelope de **17 chaves**. Sete delas são hoje o literal `{"status":"nao_construido"}`: `vagas`, `documentosExigidos`, `formulario`, `cascataRemanejamento`, `divulgacao`, `cronogramaFases` e `identidadesUnidade`.
 
 **Todas as stories restantes da Feature #40 escrevem nesse envelope.** Sem um contrato fechado, cada uma responderia por conta própria a cinco perguntas que precisam ter **uma** resposta — e a segunda story re-litigaria a decisão da primeira. Só que o envelope é append-only: **o passado não se muta**. Uma resposta errada na primeira story não se corrige na segunda; ela fica congelada em documento com peso jurídico.
 
@@ -48,13 +48,13 @@ Guids v7 gerados pela entidade variam a cada execução: são identidade técnic
 
 **Consequência:** a fixture é possível sem deixar de proteger o que é conteúdo. Três **canários** provam que ela protege de fato: acrescentar uma chave, trocar um stub por objeto, e substituir `null` explícito por omissão — os três **fazem a fixture falhar**. Sem os canários, uma fixture sempre-verde passaria pela verificação.
 
-### D4 — `null` explícito é a forma canônica da ausência
+### D4 — `null` explícito é a forma padrão da ausência
 
 `null` explícito é preservado — no envelope **e** nos campos de topo do hash de entidade. A **única** exceção é o interior do predicado (`PredicadoObrigatoriedade`), que é serializado com `CanonicalOptions` (`WhenWritingNull`) e portanto omite os seus opcionais.
 
 O item 4 da ADR-0100 ("campo opcional sem valor é omitido") foi lido como regra geral. **Não é** — e nunca foi, nem no caminho de entidade: `HashCanonicalComputer.Compute` escreve `"portariaInternaCodigo": null` e `"vigenciaFim": null` no `JsonObject` de topo, e esses nulls **entram no hash**. `CanonicalOptions` governa a serialização do predicado, não a montagem do payload que o contém. A ADR-0100 recebe uma **emenda** que corrige a descrição.
 
-**Consequência:** a emenda **descreve**, não altera. Nada nos bytes muda. `CanonicalOptions` permanece byte-idêntico — mexer nele, ou passar a omitir os nulls de topo, mudaria os hashes de `ObrigatoriedadeLegal` já gravados e quebraria a `UNIQUE (hash)` parcial e a trilha forense. Um teste congela o hash de uma regra de referência **por valor literal**, para que essa quebra não passe em silêncio. A escolha é coerente com o item 10 da própria ADR-0100 ("todo bloco canônico está presente"): se o bloco está sempre lá, o campo do bloco também está — com `null` quando não tem valor.
+**Consequência:** a emenda **descreve**, não altera. Nada nos bytes muda. `CanonicalOptions` permanece byte-idêntico — mexer nele, ou passar a omitir os nulls de topo, mudaria os hashes de `ObrigatoriedadeLegal` já gravados e quebraria a `UNIQUE (hash)` parcial e a trilha forense. Um teste congela o hash de uma regra de referência **por valor literal**, para que essa quebra não passe em silêncio. A escolha é coerente com o item 10 da própria ADR-0100 (todos os blocos no formato padrão estão presentes): se o bloco está sempre lá, o campo do bloco também está — com `null` quando não tem valor.
 
 ### D5 — A verificação de conformidade vale para **publicar e retificar**
 
@@ -83,7 +83,7 @@ O literal é reservado às 7 dimensões sem dono. Se uma dimensão é obrigatór
 
 ### D9 — Arrays sem chave natural ordenam pela **chave de conteúdo**
 
-Onde a coleção não tem chave de negócio (as regras de eliminação: cardinalidade múltipla, duas do mesmo código são válidas), a ordenação é pelos **bytes canônicos do próprio item**.
+Onde a coleção não tem chave de negócio (as regras de eliminação: cardinalidade múltipla, duas do mesmo código são válidas), a ordenação é pelos **bytes padrão do próprio item**.
 
 **Consequência:** ordenar por `Id` (Guid v7) era determinístico entre leituras da mesma linha, mas **não entre configurações equivalentes** — as mesmas regras inseridas em ordem inversa recebem Guids distintos e produziriam envelopes distintos para a mesma configuração. A identidade técnica da linha vazava para dentro do hash. Agora o envelope depende **só do que ele diz**.
 
@@ -168,7 +168,7 @@ Registrar a camada não basta — nomear cada array de `Ordem` semântica pelo q
 ### E1.2 — `grafoDependencia.nos`/`arestas`/`ordemTopologica` é delegação, não uma quarta camada
 
 O grafo de dependência conjunto não é ordenado pela projeção do envelope: o value object de
-domínio já devolve nós, arestas e ordem topológica na sua forma canônica (Kahn, com a ordem
+domínio já devolve nós, arestas e ordem topológica na sua forma padrão (Kahn, com a ordem
 de coleta efetiva como prioridade e `(Classe, Codigo)` como desempate), e o canonicalizador só
 serializa o que recebe, sem reordenar. Registrar isto como delegação evita a leitura de que
 "toda ordenação acontece na projeção": quem reordenasse `ordemTopologica` alfabeticamente, por
@@ -238,7 +238,7 @@ As golden fixtures passam a se chamar `envelope.json`, `envelope-cascata.json` e
 `envelope-rico.json`. A `schema_version` que elas congelam é declarada em
 `Fixtures/schema-version.txt` e comparada à do canonicalizador por teste próprio.
 
-A versão não pode entrar no conteúdo da fixture: ela é o payload canônico puro, e qualquer
+A versão não pode entrar no conteúdo da fixture: ela é o payload padrão puro, e qualquer
 acréscimo a faria deixar de ser byte-idêntica ao envelope emitido — que é a única coisa que a
 fixture existe para provar.
 
@@ -333,7 +333,7 @@ Decisão do líder técnico (23/11/2026). O envelope atual ganha dois blocos, qu
 - **`motivosDeDecisao`**: os motivos de decisão do processo em vigor na versão, cada um com o lugar (`faseChave` ou `etapaChave`), `tipoDeDecisaoCodigo`, `codigo`, `descricao`, `subclassificacao`, `sentido`, `versaoDoEditalDeEntrada` e `justificativaDaInclusao`. O rótulo do sentido vai no `contexto` (ADR-0176, emenda 3). O motivo retirado numa retificação não aparece na versão em que saiu nem nas seguintes. Lista vazia quando o processo não escolheu motivo.
 - **`provaPresencial`**: `temProvaPresencial` e `municipios`, cada um com `codigoIbge`, `uf` e `nome`. O nome é o que o Geo devolveu na conferência da publicação ou da retificação. Ele é campo comum do bloco, e não vai no `contexto`, porque não é rótulo de valor de enum. Sem prova presencial, `municipios` é a lista vazia. Os municípios são as cidades em que o candidato pode fazer a prova, e não o local exato: o endereço e a sala saem no ensalamento e na distribuição dos candidatos (UNI-REQ-0042), fora deste bloco.
 
-Os dois blocos estão sempre presentes, como manda a D4 ("todo bloco canônico está presente", item 10 da ADR-0100).
+Os dois blocos estão sempre presentes, como manda a D4 (todos os blocos no formato padrão estão presentes, item 10 da ADR-0100).
 
 ### E6.2 — Ordem e identidade
 
