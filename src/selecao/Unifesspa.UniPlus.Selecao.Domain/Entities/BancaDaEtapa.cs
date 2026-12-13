@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -41,6 +43,10 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
 
     /// <summary>Consequência própria da ausência do candidato, quando declarada.</summary>
     public ConsequenciaDoDescumprimento? ConsequenciaDaAusencia { get; private set; }
+
+    public int? LimiteDeCadastrosPorAvaliador { get; private set; }
+
+    public FormaDeAtribuicaoAosAvaliadores? FormaDeAtribuicaoAosAvaliadores { get; private set; }
 
     public string? TipoDocumentoDoTermoCodigo { get; private set; }
 
@@ -82,6 +88,16 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
         };
     }
 
+    public Result DeclararDistribuicaoDosCadastros(decimal? limite, string? forma)
+    {
+        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(limite, forma);
+        if (resultado.IsFailure) return Result.ValidationFailure(resultado.Errors);
+
+        LimiteDeCadastrosPorAvaliador = resultado.Value!.LimiteDeCadastrosPorAvaliador;
+        FormaDeAtribuicaoAosAvaliadores = resultado.Value.FormaDeAtribuicaoAosAvaliadores;
+        return Result.Success();
+    }
+
     /// <summary>
     /// Assume a declaração que substitui esta banca, preservando o <see cref="EntityBase.Id"/>: a banca que continua
     /// declarada continua sendo a mesma linha, a cópia do tipo só é trocada quando o tipo muda, e é a posição no tipo que a ordena.
@@ -93,6 +109,8 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
         Tipo = Tipo.OrigemId == declarada.Tipo.OrigemId ? Tipo : declarada.Tipo;
         RegraDeDeliberacao = declarada.RegraDeDeliberacao;
         ConsequenciaDaAusencia = declarada.ConsequenciaDaAusencia;
+        LimiteDeCadastrosPorAvaliador = declarada.LimiteDeCadastrosPorAvaliador;
+        FormaDeAtribuicaoAosAvaliadores = declarada.FormaDeAtribuicaoAosAvaliadores;
         PosicaoNoTipo = declarada.PosicaoNoTipo;
     }
 

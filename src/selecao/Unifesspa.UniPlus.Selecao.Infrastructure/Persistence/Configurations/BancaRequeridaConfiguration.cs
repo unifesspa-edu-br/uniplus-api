@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Converters;
 
 /// <summary>Configuração EF Core de <see cref="BancaRequerida"/> — filha 0..* de <see cref="FaseCronograma"/>.</summary>
@@ -24,6 +25,7 @@ public sealed class BancaRequeridaConfiguration : IEntityTypeConfiguration<Banca
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
 
         ConfigurarTipoDocumentoDoTermo(builder);
+        ConfigurarDistribuicaoDosCadastros(builder);
 
         builder.ToTable("bancas_requeridas", tabela => tabela.HasCheckConstraint("ck_bancas_requeridas_consequencia_da_ausencia",
             $"consequencia_da_ausencia IS NULL OR consequencia_da_ausencia IN ({SqlDosCodigosDeContrato.Lista<ConsequenciaDoDescumprimento>()})"));
@@ -53,6 +55,18 @@ public sealed class BancaRequeridaConfiguration : IEntityTypeConfiguration<Banca
         builder.Navigation(b => b.CandidatosAtendidos)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
+    private static void ConfigurarDistribuicaoDosCadastros(EntityTypeBuilder<BancaRequerida> builder)
+    {
+        builder.ToTable("bancas_requeridas", tabela =>
+        {
+            tabela.HasCheckConstraint("ck_bancas_requeridas_limite_de_cadastros_por_avaliador", "limite_de_cadastros_por_avaliador IS NULL OR limite_de_cadastros_por_avaliador > 0");
+            tabela.HasCheckConstraint("ck_bancas_requeridas_forma_de_atribuicao", $"forma_de_atribuicao IS NULL OR forma_de_atribuicao IN ({SqlDosCodigosDeContrato.Lista<FormaDeAtribuicaoAosAvaliadores>()})");
+        });
+        builder.Property(b => b.LimiteDeCadastrosPorAvaliador).HasComment("Limite de cadastros por avaliador da banca.");
+        builder.Property(b => b.FormaDeAtribuicaoAosAvaliadores).HasColumnName("forma_de_atribuicao").HasColumnType("text")
+            .HasComment("Forma de atribuição dos cadastros aos avaliadores da banca.");
+    }
+
     private static void ConfigurarTipoDocumentoDoTermo(EntityTypeBuilder<BancaRequerida> builder)
     {
         builder.ToTable("bancas_requeridas", tabela => tabela.HasCheckConstraint("ck_bancas_requeridas_tipo_documento_do_termo",
