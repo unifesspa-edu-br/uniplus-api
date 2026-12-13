@@ -164,7 +164,7 @@ internal sealed partial class ConferenciaEnderecoGeo : IConferenciaEnderecoGeo
 
     private static DomainError ErroIndisponivel() => new(
         ConferenciaEnderecoGeoErrorCodes.GeoIndisponivel,
-        "O Geo não respondeu — o envio é recusado, mas o rascunho continua salvável.");
+        "O serviço de conferência de endereço não respondeu. Tente de novo em alguns minutos.");
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "O Geo não respondeu à conferência de {Recurso}.")]
     private static partial void LogGeoIndisponivel(ILogger logger, string recurso, Exception exception);

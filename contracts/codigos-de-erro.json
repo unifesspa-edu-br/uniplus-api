@@ -4789,7 +4789,7 @@
     {
       "codigo": "uniplus.selecao.conferencia_endereco_geo.geo_indisponivel",
       "status": 503,
-      "titulo": "O Geo não respondeu — o envio é recusado, mas o rascunho continua salvável"
+      "titulo": "Não foi possível conferir o endereço agora"
     },
     {
       "codigo": "uniplus.selecao.conferencia_endereco_geo.municipio_divergente",
@@ -8024,7 +8024,7 @@
     {
       "codigo": "uniplus.selecao.processo_seletivo.transicao_invalida",
       "status": 422,
-      "titulo": "Só é possível publicar um processo em rascunho"
+      "titulo": "A situação do processo seletivo não permite esta operação"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.unidade_administradora_ausente",
