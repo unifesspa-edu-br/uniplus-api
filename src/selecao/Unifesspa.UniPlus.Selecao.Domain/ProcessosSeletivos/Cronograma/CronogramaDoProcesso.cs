@@ -76,6 +76,9 @@ public sealed record CronogramaDoProcesso
     /// <summary>Se alguma fase tem o código, ainda que mais de uma o tenha.</summary>
     public bool TemFaseDeCodigo(string codigo) => Fases.Any(fase => TemOCodigo(fase, codigo));
 
+    /// <summary>As fases que têm o código, na ordem em que foram declaradas.</summary>
+    public IEnumerable<FaseDeclarada> FasesDeCodigo(string codigo) => Fases.Where(fase => TemOCodigo(fase, codigo));
+
     /// <summary>Se mais de uma fase tem o código: nenhuma regra sabe qual delas o código designa.</summary>
     public bool CodigoAmbiguo(string codigo) => Fases.Count(fase => TemOCodigo(fase, codigo)) > 1;
 
