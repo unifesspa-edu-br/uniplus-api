@@ -31,7 +31,7 @@ public sealed class RetificacaoComAtosEBancaNaFaseIncluidaTests(CascadingFixture
     private const string Etapa = "etapa_nova_atos_banca";
     private const string Banca = "banca_nova";
     private const string TipoEtapa = "ETAPA_INCLUSAO_TESTE";
-    private const string TipoBanca = "ANALISE_DOCUMENTAL";
+    private const string TipoBanca = "BANCA_ANALISE_DOCUMENTAL";
     private const string Ato = "RESULTADO_INCLUSAO_TESTE";
     private const string OutroAto = "RESULTADO_MATRICULA_TESTE";
 
