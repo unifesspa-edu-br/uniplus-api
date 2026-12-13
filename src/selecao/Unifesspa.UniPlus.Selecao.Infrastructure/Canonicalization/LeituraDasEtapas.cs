@@ -362,7 +362,7 @@ internal static class LeituraDasEtapas
 
     private static (BancaDaEtapa, BancaLida)? LerBancaDaEtapa(LeitorEnvelope leitor, JsonObject itemBanca, string caminhoBanca)
     {
-        leitor.ExigirChaves(itemBanca, caminhoBanca, [.. TipoDeBancaNoEnvelope.Chaves, "id", "chave", "posicaoNoTipo", "consequenciaDaAusencia", "regraDeDeliberacao"]);
+        leitor.ExigirChaves(itemBanca, caminhoBanca, ChavesDaBancaNoEnvelope.DaEtapa(leitor.SchemaVersion));
         BancaLida? lida = BancaLida.Ler(leitor, itemBanca, caminhoBanca);
 
         return lida is null
