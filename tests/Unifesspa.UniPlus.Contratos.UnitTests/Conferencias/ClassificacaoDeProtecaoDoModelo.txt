@@ -1407,6 +1407,11 @@ selecao.comprovantes_inscricao.oferta_curso_segunda_opcao_id: Interno
 selecao.comprovantes_inscricao.respostas: Sensivel
 selecao.comprovantes_inscricao.sensiveis_cifrados: Sensivel
 selecao.comprovantes_inscricao.sensiveis_hmac: Sensivel
+selecao.conclusoes_de_fase.concluida_em: Pessoal
+selecao.conclusoes_de_fase.fase_chave: Interno
+selecao.conclusoes_de_fase.inscricao_id: Interno
+selecao.conclusoes_de_fase.origem: Pessoal
+selecao.conclusoes_de_fase.versao_configuracao_id: Interno
 selecao.condicoes_das_exigencias.alternativa: Interno
 selecao.condicoes_das_exigencias.codigo_do_dado: Interno
 selecao.condicoes_das_exigencias.created_at: Interno
@@ -1992,8 +1997,8 @@ selecao.paginas_do_formulario.updated_at: Interno
 selecao.preenchimentos_do_formulario.created_at: Interno
 selecao.preenchimentos_do_formulario.enviado_em: Pessoal
 selecao.preenchimentos_do_formulario.enviado_por: Pessoal
-selecao.preenchimentos_do_formulario.fase_chave: Interno
-selecao.preenchimentos_do_formulario.formulario_codigo: Interno
+selecao.preenchimentos_do_formulario.fase_chave: Pessoal
+selecao.preenchimentos_do_formulario.formulario_codigo: Pessoal
 selecao.preenchimentos_do_formulario.id: Interno
 selecao.preenchimentos_do_formulario.inscricao_id: Interno
 selecao.preenchimentos_do_formulario.motivo: Interno
@@ -2002,7 +2007,7 @@ selecao.preenchimentos_do_formulario.prazo_encerrado_no_fim: Interno
 selecao.preenchimentos_do_formulario.recurso_id: Interno
 selecao.preenchimentos_do_formulario.situacao: Interno
 selecao.preenchimentos_do_formulario.updated_at: Interno
-selecao.preenchimentos_do_formulario.versao_configuracao_id: Interno
+selecao.preenchimentos_do_formulario.versao_configuracao_id: Pessoal
 selecao.processos_seletivos.algoritmo_contagem_prazo_codigo: Interno
 selecao.processos_seletivos.algoritmo_contagem_prazo_hash: Interno
 selecao.processos_seletivos.algoritmo_contagem_prazo_versao: Interno

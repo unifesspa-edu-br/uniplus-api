@@ -23777,6 +23777,31 @@
         "type": "string",
         "description": "- \u0060TODOS_OS_TITULARES\u0060: Todos os titulares votam\n- \u0060PRESIDENCIA_NO_QUORUM\u0060: A presid\u00EAncia encerra ao atingir o qu\u00F3rum"
       },
+      "EnvioDeFormulario": {
+        "required": [
+          "formularioCodigo",
+          "faseChave",
+          "versaoConfiguracaoId",
+          "enviadoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "formularioCodigo": {
+            "type": "string"
+          },
+          "faseChave": {
+            "type": "string"
+          },
+          "versaoConfiguracaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "enviadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "EnvioDoComprovanteDto": {
         "required": [
           "numeroInscricao",
@@ -26090,21 +26115,6 @@
           }
         }
       },
-      "EnvioDeFormulario": {
-        "required": [
-          "formularioCodigo",
-          "faseChave",
-          "versaoConfiguracaoId",
-          "enviadoEm"
-        ],
-        "type": "object",
-        "properties": {
-          "formularioCodigo": { "type": "string" },
-          "faseChave": { "type": "string" },
-          "versaoConfiguracaoId": { "type": "string", "format": "uuid" },
-          "enviadoEm": { "type": "string", "format": "date-time" }
-        }
-      },
       "InscricaoAdministrativaDto": {
         "required": [
           "id",
@@ -26190,6 +26200,13 @@
           "podeEmitirComprovante": {
             "type": "boolean"
           },
+          "numeroDoUltimoComprovante": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
           "formulariosEnviados": {
             "type": [
               "null",
@@ -26198,13 +26215,6 @@
             "items": {
               "$ref": "#/components/schemas/EnvioDeFormulario"
             }
-          },
-          "numeroDoUltimoComprovante": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
           }
         }
       },
