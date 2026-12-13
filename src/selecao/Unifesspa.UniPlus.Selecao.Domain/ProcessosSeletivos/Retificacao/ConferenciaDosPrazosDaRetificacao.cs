@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -21,7 +22,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public static class ConferenciaDosPrazosDaRetificacao
 {
     public static IReadOnlyList<FieldError> Conferir(
-        IReadOnlyCollection<FaseCronograma> fasesNovas, IReadOnlyCollection<EtapaProcesso> etapasNovas, AndamentoDasFases andamento)
+        IReadOnlyCollection<FaseCronograma> fasesNovas, IReadOnlyCollection<EtapaProcesso> etapasNovas, AndamentoDasFases andamento, OrigemNoDocumento? origem = null)
     {
         ArgumentNullException.ThrowIfNull(fasesNovas);
         ArgumentNullException.ThrowIfNull(etapasNovas);
@@ -33,6 +34,8 @@ public static class ConferenciaDosPrazosDaRetificacao
             .. ConferenciaDasPartesNovasNoCronograma.Fases(fasesNovas, andamento),
             .. RecusasDasEtapasIniciadas(etapasNovas, andamento),
             .. ConferenciaDasPartesNovasNoCronograma.Etapas(etapasNovas, andamento),
+            .. ConferenciaDasPartesNovasNoCronograma.BancasDasFases(fasesNovas, andamento, origem ?? OrigemNoDocumento.Identidade),
+            .. ConferenciaDasPartesNovasNoCronograma.BancasDasEtapas(etapasNovas, andamento, origem ?? OrigemNoDocumento.Identidade),
         ];
     }
 

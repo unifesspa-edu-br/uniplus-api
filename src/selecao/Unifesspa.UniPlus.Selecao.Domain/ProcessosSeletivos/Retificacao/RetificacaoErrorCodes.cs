@@ -59,6 +59,9 @@ public static class RetificacaoErrorCodes
     /// <summary>A etapa nova foi incluída em uma fase iniciada.</summary>
     public const string EtapaNovaEmFaseIniciada = "Retificacao.EtapaNovaEmFaseIniciada";
 
+    /// <summary>A banca nova foi incluída em uma fase concluída.</summary>
+    public const string BancaNovaEmFaseConcluida = "Retificacao.BancaNovaEmFaseConcluida";
+
     /// <summary>A retificação muda no documento algo além do início e do fim de fases e etapas, que é o que ela aceita hoje.</summary>
     public const string AlteracaoAindaNaoAceita = "Retificacao.AlteracaoAindaNaoAceita";
 
