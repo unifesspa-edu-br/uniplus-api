@@ -28,7 +28,7 @@ public sealed class DistribuicaoDosCadastrosNoEnvelopeTests
         LeitorEnvelope leitor = new();
         BancaRequerida lida = LeituraDoCronograma.LerBancasRequeridas(leitor, fase, "fase").Bancas.Single();
         leitor.Falhou.Should().BeFalse();
-        (lida.LimiteDeCadastrosPorAvaliador, lida.FormaDeAtribuicaoAosAvaliadores).Should().Be((3, FormaDeAtribuicaoAosAvaliadores.EscolhaDoAvaliador));
+        (lida.Distribuicao.LimiteDeCadastrosPorAvaliador, lida.Distribuicao.FormaDeAtribuicaoAosAvaliadores).Should().Be((3, FormaDeAtribuicaoAosAvaliadores.EscolhaDoAvaliador));
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public sealed class DistribuicaoDosCadastrosNoEnvelopeTests
         LeitorEnvelope leitor = new();
         BancaRequerida lida = LeituraDoCronograma.LerBancasRequeridas(leitor, fase, "fase").Bancas.Single();
         leitor.Falhou.Should().BeFalse();
-        (lida.LimiteDeCadastrosPorAvaliador, lida.FormaDeAtribuicaoAosAvaliadores).Should().Be((null, null));
+        (lida.Distribuicao.LimiteDeCadastrosPorAvaliador, lida.Distribuicao.FormaDeAtribuicaoAosAvaliadores).Should().Be((null, null));
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public sealed class DistribuicaoDosCadastrosNoEnvelopeTests
         LeitorEnvelope leitor = new();
         BancaDaEtapa lida = LeituraDasEtapas.LerEtapas(leitor, etapas).Single().Bancas.Single();
         leitor.Falhou.Should().BeFalse();
-        (lida.LimiteDeCadastrosPorAvaliador, lida.FormaDeAtribuicaoAosAvaliadores).Should().Be((2, FormaDeAtribuicaoAosAvaliadores.Manual));
+        (lida.Distribuicao.LimiteDeCadastrosPorAvaliador, lida.Distribuicao.FormaDeAtribuicaoAosAvaliadores).Should().Be((2, FormaDeAtribuicaoAosAvaliadores.Manual));
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed class DistribuicaoDosCadastrosNoEnvelopeTests
         LeitorEnvelope leitor = new();
         BancaDaEtapa lida = LeituraDasEtapas.LerEtapas(leitor, etapas).Single().Bancas.Single();
         leitor.Falhou.Should().BeFalse();
-        (lida.LimiteDeCadastrosPorAvaliador, lida.FormaDeAtribuicaoAosAvaliadores).Should().Be((null, null));
+        (lida.Distribuicao.LimiteDeCadastrosPorAvaliador, lida.Distribuicao.FormaDeAtribuicaoAosAvaliadores).Should().Be((null, null));
     }
 
     [Theory]
@@ -90,7 +90,7 @@ public sealed class DistribuicaoDosCadastrosNoEnvelopeTests
         JsonObject fase = Fase(null, null);
         JsonObject banca = fase["bancasRequeridas"]![0]!.AsObject();
         banca.Remove(chave == Limite ? Forma : Limite);
-        SemAsChavesDaSessaoEDaLiberacao(banca);
+        SemAsChavesDasOutrasDeclaracoes(banca);
         LeitorEnvelope leitor = new("0.0.59");
         LeituraDoCronograma.LerBancasRequeridas(leitor, fase, "fase");
         leitor.Falhou.Should().BeTrue();
@@ -104,27 +104,22 @@ public sealed class DistribuicaoDosCadastrosNoEnvelopeTests
         JsonObject banca = fase["bancasRequeridas"]![0]!.AsObject();
         banca.Remove(Limite);
         banca.Remove(Forma);
-        SemAsChavesDaSessaoEDaLiberacao(banca);
+        SemAsChavesDasOutrasDeclaracoes(banca);
         LeitorEnvelope leitor = new("0.0.59");
         BancaRequerida lida = LeituraDoCronograma.LerBancasRequeridas(leitor, fase, "fase").Bancas.Single();
         leitor.Falhou.Should().BeFalse();
-        (lida.LimiteDeCadastrosPorAvaliador, lida.FormaDeAtribuicaoAosAvaliadores).Should().Be((null, null));
+        (lida.Distribuicao.LimiteDeCadastrosPorAvaliador, lida.Distribuicao.FormaDeAtribuicaoAosAvaliadores).Should().Be((null, null));
     }
 
     [Fact]
     public void BancaDaEtapa_ChaveNovaNaVersaoAnterior_EhMalformada()
     {
         JsonObject etapas = Etapas(null, null);
-        etapas["etapas"]![0]!.AsObject().Remove(RegraDeDivisaoDeVotosNoEnvelope.Chave);
-        etapas["etapas"]![0]!["tipoEtapa"]!.AsObject().Remove("admiteConferencia");
-        foreach (string chave in VinculosDaPreAnaliseNoEnvelope.DaEtapa("0.0.60"))
-        {
-            etapas["etapas"]![0]!.AsObject().Remove(chave);
-        }
+        EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.RetirarAsChavesNovasDaEtapa(etapas["etapas"]![0]!.AsObject());
 
         JsonObject banca = etapas["etapas"]![0]!["bancas"]![0]!.AsObject();
         banca.Remove(Forma);
-        SemAsChavesDaSessaoEDaLiberacao(banca);
+        SemAsChavesDasOutrasDeclaracoes(banca);
         LeitorEnvelope leitor = new("0.0.59");
         LeituraDasEtapas.LerEtapas(leitor, etapas);
         leitor.Falhou.Should().BeTrue();
@@ -152,6 +147,34 @@ public sealed class DistribuicaoDosCadastrosNoEnvelopeTests
         LeitorEnvelope leitor = new();
         LeituraDoCronograma.LerBancasRequeridas(leitor, fase, "fase");
         leitor.Falhou.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(Limite)]
+    [InlineData(Forma)]
+    public void BancaDaFase_DistribuicaoInvalida_NaoRetornaBanca(string chave)
+    {
+        JsonObject fase = Fase(3, FormaDeAtribuicaoAosAvaliadores.Manual);
+        fase["bancasRequeridas"]![0]![chave] = chave == Limite ? JsonValue.Create(0) : JsonValue.Create("DESCONHECIDA");
+        LeitorEnvelope leitor = new();
+        List<BancaRequerida> bancas = LeituraDoCronograma.LerBancasRequeridas(leitor, fase, "fase").Bancas;
+        bancas.Should().BeEmpty();
+        leitor.Falhou.Should().BeTrue();
+        leitor.Erro.Message.Should().Contain($"fase.bancasRequeridas[0].{chave}");
+    }
+
+    [Theory]
+    [InlineData(Limite)]
+    [InlineData(Forma)]
+    public void BancaDaEtapa_DistribuicaoInvalida_NaoRetornaEtapa(string chave)
+    {
+        JsonObject etapas = Etapas(3, FormaDeAtribuicaoAosAvaliadores.Manual);
+        etapas["etapas"]![0]!["bancas"]![0]![chave] = chave == Limite ? JsonValue.Create(0) : JsonValue.Create("DESCONHECIDA");
+        LeitorEnvelope leitor = new();
+        IReadOnlyList<EtapaProcesso> lidas = LeituraDasEtapas.LerEtapas(leitor, etapas);
+        lidas.Should().BeEmpty();
+        leitor.Falhou.Should().BeTrue();
+        leitor.Erro.Message.Should().Contain($"etapas[0].bancas[0].{chave}");
     }
 
     [Fact]
@@ -184,9 +207,9 @@ public sealed class DistribuicaoDosCadastrosNoEnvelopeTests
         return JsonNode.Parse(PerfilCanonicoV1.Instancia.Serializar(documento))!.AsObject();
     }
 
-    private static void SemAsChavesDaSessaoEDaLiberacao(JsonObject banca)
+    private static void SemAsChavesDasOutrasDeclaracoes(JsonObject banca)
     {
-        foreach (string chave in SessaoELiberacaoDaBancaNoEnvelope.Chaves)
+        foreach (string chave in SessaoELiberacaoDaBancaNoEnvelope.Chaves.Concat(ConferenciaDaBancaNoEnvelope.Chaves))
         {
             banca.Remove(chave);
         }

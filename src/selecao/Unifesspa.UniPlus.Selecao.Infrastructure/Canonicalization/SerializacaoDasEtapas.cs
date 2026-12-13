@@ -163,6 +163,7 @@ internal static class SerializacaoDasEtapas
             ["papel"] = produto.Papel?.Codigo(),
         };
         ContextoDosRotulos.Acrescentar(objeto, "papel", produto.Papel);
+        BancasDaPublicacaoPrevistaNoEnvelope.Escrever(objeto, produto);
         return objeto;
     }
 

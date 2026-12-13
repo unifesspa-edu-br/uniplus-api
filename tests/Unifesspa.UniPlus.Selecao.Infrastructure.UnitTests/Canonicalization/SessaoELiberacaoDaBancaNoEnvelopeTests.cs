@@ -28,7 +28,7 @@ public sealed class SessaoELiberacaoDaBancaNoEnvelopeTests
         LeitorEnvelope leitor = new();
         BancaRequerida lida = LeituraDoCronograma.LerBancasRequeridas(leitor, fase, "fase").Bancas.Single();
         leitor.Falhou.Should().BeFalse();
-        (lida.FormaDaSessao, lida.LocalDaSessao, lida.EnderecoInstitucionalDaSessao, lida.DataDeLiberacaoDaDeclaracao).Should().Be(("PRESENCIAL", "Sala 3", null, Data));
+        (lida.Sessao?.Forma, lida.Sessao?.Local, lida.Sessao?.EnderecoInstitucional, lida.Liberacao?.Data).Should().Be(("PRESENCIAL", "Sala 3", null, Data));
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class SessaoELiberacaoDaBancaNoEnvelopeTests
         LeitorEnvelope leitor = new();
         BancaRequerida lida = LeituraDoCronograma.LerBancasRequeridas(leitor, fase, "fase").Bancas.Single();
         leitor.Falhou.Should().BeFalse();
-        (lida.FormaDaSessao, lida.LocalDaSessao, lida.EnderecoInstitucionalDaSessao, lida.DataDeLiberacaoDaDeclaracao).Should().Be((null, null, null, null));
+        (lida.Sessao?.Forma, lida.Sessao?.Local, lida.Sessao?.EnderecoInstitucional, lida.Liberacao?.Data).Should().Be((null, null, null, null));
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed class SessaoELiberacaoDaBancaNoEnvelopeTests
         LeitorEnvelope leitor = new();
         BancaDaEtapa lida = LeituraDasEtapas.LerEtapas(leitor, etapas).Single().Bancas.Single();
         leitor.Falhou.Should().BeFalse();
-        (lida.FormaDaSessao, lida.LocalDaSessao, lida.EnderecoInstitucionalDaSessao, lida.DataDeLiberacaoDaDeclaracao).Should().Be(("VIDEOCONFERENCIA", null, "https://sala.exemplo.test/a", Data));
+        (lida.Sessao?.Forma, lida.Sessao?.Local, lida.Sessao?.EnderecoInstitucional, lida.Liberacao?.Data).Should().Be(("VIDEOCONFERENCIA", null, "https://sala.exemplo.test/a", Data));
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class SessaoELiberacaoDaBancaNoEnvelopeTests
         LeitorEnvelope leitor = new();
         BancaDaEtapa lida = LeituraDasEtapas.LerEtapas(leitor, etapas).Single().Bancas.Single();
         leitor.Falhou.Should().BeFalse();
-        (lida.FormaDaSessao, lida.DataDeLiberacaoDaDeclaracao).Should().Be((null, null));
+        (lida.Sessao?.Forma, lida.Liberacao?.Data).Should().Be((null, null));
     }
 
     [Theory]
@@ -89,7 +89,7 @@ public sealed class SessaoELiberacaoDaBancaNoEnvelopeTests
     {
         JsonObject fase = Fase(null, null);
         JsonObject banca = fase["bancasRequeridas"]![0]!.AsObject();
-        foreach (string outra in ChavesDaBancaNoEnvelope.ChavesDaDistribuicao.Concat(SessaoELiberacaoDaBancaNoEnvelope.Chaves).Where(outra => outra != chave))
+        foreach (string outra in ChavesDaBancaNoEnvelope.ChavesDaDistribuicao.Concat(SessaoELiberacaoDaBancaNoEnvelope.Chaves).Concat(ConferenciaDaBancaNoEnvelope.Chaves).Where(outra => outra != chave))
         {
             banca.Remove(outra);
         }
@@ -117,7 +117,7 @@ public sealed class SessaoELiberacaoDaBancaNoEnvelopeTests
     {
         JsonObject fase = Fase(null, null);
         JsonObject banca = fase["bancasRequeridas"]![0]!.AsObject();
-        foreach (string chave in ChavesDaBancaNoEnvelope.ChavesDaDistribuicao.Concat(SessaoELiberacaoDaBancaNoEnvelope.Chaves))
+        foreach (string chave in ChavesDaBancaNoEnvelope.ChavesDaDistribuicao.Concat(SessaoELiberacaoDaBancaNoEnvelope.Chaves).Concat(ConferenciaDaBancaNoEnvelope.Chaves))
         {
             banca.Remove(chave);
         }
@@ -125,7 +125,7 @@ public sealed class SessaoELiberacaoDaBancaNoEnvelopeTests
         LeitorEnvelope leitor = new("0.0.59");
         BancaRequerida lida = LeituraDoCronograma.LerBancasRequeridas(leitor, fase, "fase").Bancas.Single();
         leitor.Falhou.Should().BeFalse();
-        (lida.FormaDaSessao, lida.DataDeLiberacaoDaDeclaracao).Should().Be((null, null));
+        (lida.Sessao?.Forma, lida.Liberacao?.Data).Should().Be((null, null));
     }
 
     [Theory]

@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
-/// <summary>Acrescenta, a um envelope escrito antes dessas declarações, as chaves da distribuição dos cadastros, da sessão e da liberação da declaração em cada banca, as da faixa e do vice em cada regra de deliberação, a da regra de divisão de votos em cada etapa, a da forma de abertura nos parâmetros de cada recurso, os vínculos da pré-análise nas etapas e nos formulários e o `admiteConferencia` falso no tipo de cada etapa que a versão atual exige, com null por ausência.</summary>
+/// <summary>Acrescenta, a um envelope escrito antes dessas declarações, as chaves da distribuição dos cadastros, da sessão e da liberação da declaração em cada banca, as da faixa e do vice em cada regra de deliberação, a da regra de divisão de votos em cada etapa, a da forma de abertura nos parâmetros de cada recurso, os vínculos da pré-análise nas etapas e nos formulários e o `admiteConferencia` falso no tipo de cada etapa, as bancas citadas em cada publicação prevista e o filtro de modalidades e os itens de conferência de cada banca que a versão atual exige, com null, falso ou lista vazia por ausência.</summary>
 internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
 {
     internal static byte[] De(byte[] envelope)
@@ -33,9 +33,23 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
     internal static void RetirarAsChavesNovasDaEtapa(JsonObject etapa)
     {
         etapa["tipoEtapa"]!.AsObject().Remove("admiteConferencia");
-        foreach (string chave in VinculosDaPreAnaliseNoEnvelope.DaEtapa("0.0.60").Append(RegraDeDivisaoDeVotosNoEnvelope.Chave))
+        RetirarChaves(etapa, VinculosDaPreAnaliseNoEnvelope.DaEtapa("0.0.60").Append(RegraDeDivisaoDeVotosNoEnvelope.Chave));
+        foreach (JsonObject produto in etapa["publicacoesPrevistas"]!.AsArray().OfType<JsonObject>())
         {
-            etapa.Remove(chave);
+            RetirarChaves(produto, BancasDaPublicacaoPrevistaNoEnvelope.ChavesDaVersao("0.0.60"));
+        }
+
+        foreach (JsonObject banca in etapa["bancas"]!.AsArray().OfType<JsonObject>())
+        {
+            RetirarChaves(banca, ConferenciaDaBancaNoEnvelope.Chaves);
+        }
+    }
+
+    private static void RetirarChaves(JsonObject objeto, IEnumerable<string> chaves)
+    {
+        foreach (string chave in chaves)
+        {
+            objeto.Remove(chave);
         }
     }
 
@@ -72,6 +86,7 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
         foreach (JsonObject etapa in etapas.OfType<JsonObject>())
         {
             AcrescentarOsVinculosDaEtapa(etapa);
+            AcrescentarNoTipoDaEtapa(etapa);
             etapa[RegraDeDivisaoDeVotosNoEnvelope.Chave] = null;
         }
     }
@@ -94,13 +109,9 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
         foreach ((string nome, JsonNode? filho) in objeto.ToArray())
         {
             AcrescentarNasBancas(nome, filho);
+            AcrescentarNasPublicacoes(nome, filho);
             AcrescentarNasEtapas(nome, filho);
             AcrescentarNosFormularios(nome, filho);
-            if (nome == "tipoEtapa" && filho is JsonObject tipo)
-            {
-                tipo["admiteConferencia"] = false;
-            }
-
             AcrescentarNaRegra(nome, filho);
             AcrescentarNosParametrosDoRecurso(nome, filho);
             Acrescentar(filho);
@@ -145,10 +156,33 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
 
         foreach (JsonObject banca in bancas.OfType<JsonObject>())
         {
-            foreach (string chave in ChavesDaBancaNoEnvelope.ChavesDaDistribuicao.Concat(SessaoELiberacaoDaBancaNoEnvelope.Chaves))
-            {
-                banca[chave] = null;
-            }
+            AcrescentarNaBanca(banca);
+        }
+    }
+
+    private static void AcrescentarNaBanca(JsonObject banca)
+    {
+        foreach (string chave in ChavesDaBancaNoEnvelope.ChavesDaDistribuicao.Concat(SessaoELiberacaoDaBancaNoEnvelope.Chaves))
+        {
+            banca[chave] = null;
+        }
+
+        FiltroDeModalidadesNoEnvelope.Escrever(banca, false, []);
+        ItensDeConferenciaNoEnvelope.Escrever(banca, []);
+    }
+
+    private static void AcrescentarNasPublicacoes(string nome, JsonNode? filho)
+    {
+        if (nome != "publicacoesPrevistas" || filho is not JsonArray publicacoes)
+        {
+            return;
+        }
+
+        foreach (JsonObject publicacao in publicacoes.OfType<JsonObject>())
+        {
+            publicacao["bancaResponsavelChave"] = null;
+            publicacao["bancaResponsavelId"] = null;
+            publicacao["bancasQuePublicam"] = new JsonArray();
         }
     }
 }

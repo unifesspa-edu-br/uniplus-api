@@ -6,8 +6,8 @@ internal static class ChavesDaBancaNoEnvelope
     internal static string[] DaEtapa(string versao) => versao switch
     {
         "0.0.59" => Comuns(),
-        // Os campos da distribuição dos cadastros, da sessão e da liberação da declaração entram somente nesta forma e são obrigatórios, inclusive quando nulos.
-        "0.0.60" => [.. Comuns(), .. ChavesDaDistribuicao, .. SessaoELiberacaoDaBancaNoEnvelope.Chaves],
+        // Os campos da distribuição dos cadastros, da sessão, da liberação da declaração, das modalidades atendidas e dos itens de conferência entram somente nesta forma e são obrigatórios, inclusive quando nulos.
+        "0.0.60" => [.. Comuns(), .. ChavesDaDistribuicao, .. SessaoELiberacaoDaBancaNoEnvelope.Chaves, .. ConferenciaDaBancaNoEnvelope.Chaves],
         _ => throw new ArgumentOutOfRangeException(nameof(versao)),
     };
 

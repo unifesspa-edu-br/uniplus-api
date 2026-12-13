@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
 using System.Text.Json.Nodes;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
@@ -32,22 +34,18 @@ internal sealed record BancaLida(ChaveLocal Chave, Guid Id, int PosicaoNoTipo, T
 
     private static DeclaracoesOpcionaisDaBancaLidas LerDeclaracoesOpcionais(LeitorEnvelope leitor, JsonObject item, string path) =>
         ChavesDaBancaNoEnvelope.GuardaAsDeclaracoesOpcionais(leitor.SchemaVersion) && !leitor.Falhou
-            ? new(LerDistribuicao(leitor, item, path), SessaoELiberacaoDaBancaNoEnvelope.Ler(leitor, item, path))
+            ? new(LerDistribuicao(leitor, item, path), SessaoELiberacaoDaBancaNoEnvelope.Ler(leitor, item, path), ConferenciaDaBancaNoEnvelope.Ler(leitor, item, path))
             : DeclaracoesOpcionaisDaBancaLidas.Ausentes;
 
-    private static DistribuicaoLida LerDistribuicao(LeitorEnvelope leitor, JsonObject item, string path)
+    private static DistribuicaoDosCadastrosDaBanca LerDistribuicao(LeitorEnvelope leitor, JsonObject item, string path)
     {
-        if (leitor.Falhou || !ChavesDaBancaNoEnvelope.GuardaAsDeclaracoesOpcionais(leitor.SchemaVersion))
-        {
-            return DistribuicaoLida.Ausente;
-        }
-
         int? limite = leitor.InteiroOpcional(item, "limiteDeCadastrosPorAvaliador", path);
         FormaDeAtribuicaoAosAvaliadores? forma = leitor.CodigoDeContratoOpcional<FormaDeAtribuicaoAosAvaliadores>(item, "formaDeAtribuicaoAosAvaliadores", path);
-
-        return limite is < 1
-            ? leitor.Malformado<DistribuicaoLida>($"{path}.limiteDeCadastrosPorAvaliador", "o limite de cadastros começa em 1.")
-            : new DistribuicaoLida(limite, forma);
+        if (leitor.Falhou) return DistribuicaoDosCadastrosDaBanca.NaoDeclarada;
+        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(limite, forma?.Codigo(), path);
+        if (resultado.Value is { } distribuicao) return distribuicao;
+        FieldError erro = resultado.Errors[0];
+        return leitor.Malformado<DistribuicaoDosCadastrosDaBanca>($"{path}.{erro.Field}", erro.Error.Message);
     }
 
     private static int LerPosicaoNoTipo(LeitorEnvelope leitor, JsonObject item, string path)
@@ -60,14 +58,11 @@ internal sealed record BancaLida(ChaveLocal Chave, Guid Id, int PosicaoNoTipo, T
     }
 }
 
-/// <summary>O limite de cadastros por avaliador e a forma de atribuição da banca como o envelope os guarda; ambos nulos quando a banca não os declara.</summary>
-internal readonly record struct DistribuicaoLida(int? Limite, FormaDeAtribuicaoAosAvaliadores? Forma)
+/// <summary>As declarações opcionais da banca como o envelope as guarda: a distribuição dos cadastros, a sessão, a liberação da declaração de participação, as modalidades atendidas e os itens de conferência.</summary>
+internal readonly record struct DeclaracoesOpcionaisDaBancaLidas(DistribuicaoDosCadastrosDaBanca Distribuicao, SessaoELiberacaoDaBanca SessaoELiberacao, ConferenciaDaBancaLida Conferencia)
 {
-    internal static DistribuicaoLida Ausente => new(null, null);
-}
+    internal static DeclaracoesOpcionaisDaBancaLidas Ausentes => new(DistribuicaoDosCadastrosDaBanca.NaoDeclarada, new(null, null), ConferenciaDaBancaLida.Ausente);
 
-/// <summary>As declarações opcionais da banca como o envelope as guarda: a distribuição dos cadastros, a sessão e a liberação da declaração de participação.</summary>
-internal readonly record struct DeclaracoesOpcionaisDaBancaLidas(DistribuicaoLida Distribuicao, SessaoELiberacaoDaBanca SessaoELiberacao)
-{
-    internal static DeclaracoesOpcionaisDaBancaLidas Ausentes => new(DistribuicaoLida.Ausente, new(null, null));
+    internal DeclaracoesOpcionaisDaBanca ParaBanca() => new(
+        Distribuicao, SessaoELiberacao, Conferencia.Modalidades.Declaradas, Conferencia.Itens);
 }

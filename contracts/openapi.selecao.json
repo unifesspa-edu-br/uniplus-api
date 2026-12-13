@@ -6860,7 +6860,7 @@
           "ProcessoSeletivo"
         ],
         "summary": "Substitui as etapas e as bancas do processo",
-        "description": "Devolva consequenciaDaAusencia em cada banca para preserv\u00E1-la; se omitida, ela \u00E9 apagada. Substitui as etapas e as bancas de cada etapa inteiras: o que o corpo n\u00E3o traz deixa de existir no processo. A regra de delibera\u00E7\u00E3o de uma banca \u00E9 opcional neste pedido, e a banca que a omite apaga a regra que j\u00E1 estava gravada. A obrigatoriedade da regra de delibera\u00E7\u00E3o \u00E9 conferida na publica\u00E7\u00E3o. Para preservar as chaves, devolva o id de cada etapa, item e banca que permanece e a chave de cada n\u00EDvel que permanece. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. As chaves novas v\u00EAm na releitura pelo GET.",
+        "description": "Devolva faixaDeIntegrantes e temVicePresidente na regra de cada banca para preservar essas declara\u00E7\u00F5es; a omiss\u00E3o as retira. Devolva consequenciaDaAusencia em cada banca para preserv\u00E1-la; se omitida, ela \u00E9 apagada. Devolva limiteDeCadastrosPorAvaliador e formaDeAtribuicaoAosAvaliadores em cada banca para preserv\u00E1-los; a omiss\u00E3o os retira. Devolva modalidadesDaConvocacao em cada banca para preserv\u00E1-las; omitir a lista retira a declara\u00E7\u00E3o e a banca passa a atender todas as modalidades, e a lista vazia ([]) declara que a banca n\u00E3o atende nenhuma, o que \u00E9 diferente de omitir. Devolva itensDeConferencia em cada banca para preservar os itens; omitir a lista retira todos os itens, a chave de cada item \u00E9 \u00FAnica na banca e mant\u00E9m a identidade dele, o texto tem at\u00E9 500 caracteres, e a lista modalidadesDaConvocacao de um item s\u00F3 pode citar modalidades que a pr\u00F3pria banca atende (omitida, o item vale para toda a banca; vazia, para nenhuma). Devolva formaDaSessao e declaracaoDeParticipacao em cada banca para preserv\u00E1-las; a omiss\u00E3o as retira. Devolva formaDeAberturaDoRecurso em cada recurso da etapa para preserv\u00E1-la; a omiss\u00E3o a retira. Devolva regraDeDivisaoDeVotos em cada etapa para preserv\u00E1-la; a omiss\u00E3o a retira. Devolva faseProdutoraChave, etapaProdutoraChave e etapaDePreAnaliseChave em cada etapa para preservar os v\u00EDnculos da pr\u00E9-an\u00E1lise; a omiss\u00E3o os retira. Substitui as etapas e as bancas de cada etapa inteiras: o que o corpo n\u00E3o traz deixa de existir no processo. A regra de delibera\u00E7\u00E3o de uma banca \u00E9 opcional neste pedido, e a banca que a omite apaga a regra que j\u00E1 estava gravada. A obrigatoriedade da regra de delibera\u00E7\u00E3o \u00E9 conferida na publica\u00E7\u00E3o. Para preservar as chaves, devolva o id de cada etapa, item e banca que permanece e a chave de cada n\u00EDvel que permanece. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. As chaves novas v\u00EAm na releitura pelo GET.",
         "operationId": "DefinirEtapasDoProcesso",
         "parameters": [
           {
@@ -9893,7 +9893,7 @@
         "tags": [
           "ProcessoSeletivo"
         ],
-        "description": "Substitui o cronograma de fases do processo por inteiro: cada fase enviada toma o lugar da que existia, e a fase que n\u00E3o for enviada sai, junto com as etapas dela, os motivos de decis\u00E3o escolhidos na fase e nas etapas e os documentos exigidos nela, com as regras de comprova\u00E7\u00E3o que ficarem sem documento. A grava\u00E7\u00E3o \u00E9 recusada (422) quando a fase que sai \u00E9 usada como refer\u00EAncia por outra exig\u00EAncia, tem etapa usada na classifica\u00E7\u00E3o ou tem formul\u00E1rio configurado para ser respondido nela. Devolva consequenciaDaAusencia em cada banca para preserv\u00E1-la; se omitida, ela \u00E9 apagada. Para preservar as chaves, devolva o tipo de cada fase e o id de cada banca que permanece. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. As chaves da fase e da banca novas v\u00EAm na releitura pelo GET.",
+        "description": "Substitui o cronograma de fases do processo por inteiro: cada fase enviada toma o lugar da que existia, e a fase que n\u00E3o for enviada sai, junto com as etapas dela, os motivos de decis\u00E3o escolhidos na fase e nas etapas e os documentos exigidos nela, com as regras de comprova\u00E7\u00E3o que ficarem sem documento. A grava\u00E7\u00E3o \u00E9 recusada (422) quando a fase que sai \u00E9 usada como refer\u00EAncia por outra exig\u00EAncia, tem etapa usada na classifica\u00E7\u00E3o ou tem formul\u00E1rio configurado para ser respondido nela. Devolva faixaDeIntegrantes e temVicePresidente na regra de cada banca para preservar essas declara\u00E7\u00F5es; a omiss\u00E3o as retira. Devolva consequenciaDaAusencia em cada banca para preserv\u00E1-la; se omitida, ela \u00E9 apagada. Devolva limiteDeCadastrosPorAvaliador e formaDeAtribuicaoAosAvaliadores em cada banca para preserv\u00E1-los; a omiss\u00E3o os retira. Devolva modalidadesDaConvocacao em cada banca para preserv\u00E1-las; omitir a lista retira a declara\u00E7\u00E3o e a banca passa a atender todas as modalidades, e a lista vazia ([]) declara que a banca n\u00E3o atende nenhuma, o que \u00E9 diferente de omitir. Devolva itensDeConferencia em cada banca para preservar os itens; omitir a lista retira todos os itens, a chave de cada item \u00E9 \u00FAnica na banca e mant\u00E9m a identidade dele, o texto tem at\u00E9 500 caracteres, e a lista modalidadesDaConvocacao de um item s\u00F3 pode citar modalidades que a pr\u00F3pria banca atende (omitida, o item vale para toda a banca; vazia, para nenhuma). Devolva formaDaSessao e declaracaoDeParticipacao em cada banca para preserv\u00E1-las; a omiss\u00E3o as retira. Devolva formaDeAberturaDoRecurso na regra de recurso de cada fase para preserv\u00E1-la; a omiss\u00E3o a retira. Para preservar as chaves, devolva o tipo de cada fase e o id de cada banca que permanece. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. As chaves da fase e da banca novas v\u00EAm na releitura pelo GET.",
         "operationId": "DefinirCronogramaDeFases",
         "parameters": [
           {
@@ -15688,6 +15688,61 @@
                 "$ref": "#/components/schemas/ConsequenciaDoDescumprimento"
               }
             ]
+          },
+          "limiteDeCadastrosPorAvaliador": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "formaDeAtribuicaoAosAvaliadores": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FormaDeAtribuicaoAosAvaliadores"
+              }
+            ]
+          },
+          "modalidadesDaConvocacao": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "itensDeConferencia": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ItemDeConferenciaDto"
+            }
+          },
+          "formaDaSessao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SessaoDaBancaDto"
+              }
+            ]
+          },
+          "declaracaoDeParticipacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeclaracaoDeParticipacaoDto"
+              }
+            ]
           }
         }
       },
@@ -15727,6 +15782,63 @@
                 "$ref": "#/components/schemas/ConsequenciaDoDescumprimentoCodigo"
               }
             ]
+          },
+          "limiteDeCadastrosPorAvaliador": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "formaDeAtribuicaoAosAvaliadores": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FormaDeAtribuicaoAosAvaliadoresCodigo"
+              }
+            ]
+          },
+          "formaDaSessao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SessaoDaBancaInput"
+              }
+            ]
+          },
+          "declaracaoDeParticipacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeclaracaoDeParticipacaoInput"
+              }
+            ]
+          },
+          "modalidadesDaConvocacao": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "C\u00F3digos das modalidades da convoca\u00E7\u00E3o que a banca atende. Omitir retira a declara\u00E7\u00E3o e a banca atende todas; lista vazia declara nenhuma modalidade (diferente de omitir)."
+          },
+          "itensDeConferencia": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ItemDeConferenciaInput"
+            },
+            "description": "Itens de confer\u00EAncia da banca, na ordem. Omitir retira os itens; cada item tem chave \u00FAnica na banca e texto de at\u00E9 500 caracteres."
           }
         }
       },
@@ -15808,6 +15920,61 @@
                 "$ref": "#/components/schemas/ConsequenciaDoDescumprimento"
               }
             ]
+          },
+          "limiteDeCadastrosPorAvaliador": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "formaDeAtribuicaoAosAvaliadores": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FormaDeAtribuicaoAosAvaliadores"
+              }
+            ]
+          },
+          "modalidadesDaConvocacao": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "itensDeConferencia": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ItemDeConferenciaDto"
+            }
+          },
+          "formaDaSessao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SessaoDaBancaDto"
+              }
+            ]
+          },
+          "declaracaoDeParticipacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeclaracaoDeParticipacaoDto"
+              }
+            ]
           }
         }
       },
@@ -15855,6 +16022,63 @@
                 "$ref": "#/components/schemas/ConsequenciaDoDescumprimentoCodigo"
               }
             ]
+          },
+          "limiteDeCadastrosPorAvaliador": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "formaDeAtribuicaoAosAvaliadores": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FormaDeAtribuicaoAosAvaliadoresCodigo"
+              }
+            ]
+          },
+          "formaDaSessao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SessaoDaBancaInput"
+              }
+            ]
+          },
+          "declaracaoDeParticipacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeclaracaoDeParticipacaoInput"
+              }
+            ]
+          },
+          "modalidadesDaConvocacao": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "C\u00F3digos das modalidades da convoca\u00E7\u00E3o que a banca atende. Omitir retira a declara\u00E7\u00E3o e a banca atende todas; lista vazia declara nenhuma modalidade (diferente de omitir)."
+          },
+          "itensDeConferencia": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ItemDeConferenciaInput"
+            },
+            "description": "Itens de confer\u00EAncia da banca, na ordem. Omitir retira os itens; cada item tem chave \u00FAnica na banca e texto de at\u00E9 500 caracteres."
           }
         }
       },
@@ -16227,10 +16451,11 @@
         "enum": [
           "CLASSIFICATORIA",
           "ELIMINATORIA",
-          "AMBAS"
+          "AMBAS",
+          "CONFERENCIA"
         ],
         "type": "string",
-        "description": "- \u0060CLASSIFICATORIA\u0060: Classificat\u00F3ria \u2014 A nota da etapa entra na nota final e na ordem de classifica\u00E7\u00E3o dos candidatos.\n- \u0060ELIMINATORIA\u0060: Eliminat\u00F3ria \u2014 A etapa aprova ou reprova o candidato, sem pontuar.\n- \u0060AMBAS\u0060: Classificat\u00F3ria e eliminat\u00F3ria \u2014 A nota da etapa entra na nota final e, al\u00E9m disso, pode eliminar o candidato."
+        "description": "- \u0060CLASSIFICATORIA\u0060: Classificat\u00F3ria \u2014 A nota da etapa entra na nota final e na ordem de classifica\u00E7\u00E3o dos candidatos.\n- \u0060ELIMINATORIA\u0060: Eliminat\u00F3ria \u2014 A etapa aprova ou reprova o candidato, sem pontuar.\n- \u0060AMBAS\u0060: Classificat\u00F3ria e eliminat\u00F3ria \u2014 A nota da etapa entra na nota final e, al\u00E9m disso, pode eliminar o candidato.\n- \u0060CONFERENCIA\u0060: Confer\u00EAncia \u2014 A etapa confere informa\u00E7\u00F5es sem pontuar ou eliminar."
       },
       "CardinalidadeQualificadaDto": {
         "required": [
@@ -18149,6 +18374,39 @@
           }
         }
       },
+      "DeclaracaoDeParticipacaoDto": {
+        "required": [
+          "liberacao"
+        ],
+        "type": "object",
+        "properties": {
+          "liberacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiberacaoDaDeclaracaoDto"
+              }
+            ]
+          }
+        }
+      },
+      "DeclaracaoDeParticipacaoInput": {
+        "type": "object",
+        "properties": {
+          "liberacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiberacaoDaDeclaracaoInput"
+              }
+            ]
+          }
+        }
+      },
       "DeficienciaAtendidaDto": {
         "required": [
           "id",
@@ -18494,6 +18752,13 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "etapaProdutoraChave": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Opcional; chave local da etapa que produz os dados do formul\u00E1rio. S\u00F3 etapa produz formul\u00E1rio. A aus\u00EAncia retira a declara\u00E7\u00E3o."
           }
         }
       },
@@ -19362,8 +19627,143 @@
             },
             "readOnly": true
           },
+          "limiteDeCadastrosPorAvaliador": {
+            "title": "Limite de cadastros por avaliador",
+            "description": "N\u00FAmero m\u00E1ximo de cadastros por avaliador; ausente quando n\u00E3o declarado.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
+            "type": "integer",
+            "minimum": 1
+          },
+          "formaDeAtribuicaoAosAvaliadores": {
+            "title": "Forma de atribui\u00E7\u00E3o aos avaliadores",
+            "description": "Forma de distribuir os cadastros; ausente quando n\u00E3o declarada.",
+            "enum": [
+              "AUTOMATICA",
+              "MANUAL",
+              "ESCOLHA_DO_AVALIADOR"
+            ]
+          },
+          "formaDeAtribuicaoAosAvaliadoresRotulo": {
+            "title": "R\u00F3tulo da forma de atribui\u00E7\u00E3o aos avaliadores",
+            "description": "R\u00F3tulo registrado na publica\u00E7\u00E3o. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o; a refer\u00EAncia \u00E9 o c\u00F3digo.",
+            "type": "string",
+            "readOnly": true
+          },
+          "modalidadesDaConvocacao": {
+            "title": "Modalidades da convoca\u00E7\u00E3o atendidas",
+            "description": "C\u00F3digos das modalidades da convoca\u00E7\u00E3o que a banca atende. Ausente, a banca atende o p\u00FAblico inteiro; lista vazia declara que n\u00E3o atende nenhuma modalidade (diferente de omitir). Cada c\u00F3digo existe uma \u00FAnica vez na lista e \u00E9 conferido no cat\u00E1logo de modalidades; a repeti\u00E7\u00E3o e o c\u00F3digo desconhecido s\u00E3o recusados pelo dom\u00EDnio, com o c\u00F3digo de erro de cada um. Bancas do mesmo tipo e lugar usam conjuntos iguais ou sem modalidades em comum. Na exporta\u00E7\u00E3o, s\u00F3 o c\u00F3digo aparece.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsCodigoDeCadastro",
+              "maxLength": 60
+            }
+          },
+          "itensDeConferencia": {
+            "title": "Itens de confer\u00EAncia",
+            "description": "Itens que a banca de confer\u00EAncia verifica, na ordem em que aparecem. A chave de cada item \u00E9 \u00FAnica na banca e mant\u00E9m a identidade dele ao editar o texto ou reordenar. Ausente, a banca n\u00E3o tem itens; no PUT integral, omitir a lista retira os itens. Cada item pode declarar as modalidades da convoca\u00E7\u00E3o a que se aplica, s\u00F3 entre as que a pr\u00F3pria banca atende.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentoDaConfiguracaoBancasItemDeConferencia"
+            }
+          },
+          "formaDaSessao": {
+            "title": "Forma da sess\u00E3o",
+            "description": "Como a banca faz a sess\u00E3o; ausente quando n\u00E3o declarada. Na sess\u00E3o presencial informe s\u00F3 o local; na videoconfer\u00EAncia, s\u00F3 o endere\u00E7o institucional HTTPS. Omitir o bloco retira a declara\u00E7\u00E3o.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "forma"
+            ],
+            "properties": {
+              "forma": {
+                "title": "Forma",
+                "description": "Sess\u00E3o em local f\u00EDsico (PRESENCIAL) ou por videoconfer\u00EAncia (VIDEOCONFERENCIA).",
+                "enum": [
+                  "PRESENCIAL",
+                  "VIDEOCONFERENCIA"
+                ]
+              },
+              "formaRotulo": {
+                "title": "R\u00F3tulo da forma da sess\u00E3o",
+                "description": "R\u00F3tulo registrado na publica\u00E7\u00E3o. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o; a refer\u00EAncia \u00E9 o c\u00F3digo.",
+                "type": "string",
+                "readOnly": true
+              },
+              "local": {
+                "title": "Local da sess\u00E3o presencial",
+                "description": "Onde a sess\u00E3o presencial acontece. S\u00F3 na forma PRESENCIAL.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "enderecoInstitucional": {
+                "title": "Endere\u00E7o institucional da videoconfer\u00EAncia",
+                "description": "Endere\u00E7o HTTPS da sala, sem usu\u00E1rio nem senha. S\u00F3 na forma VIDEOCONFERENCIA.",
+                "type": "string",
+                "format": "uri",
+                "maxLength": 2048
+              }
+            }
+          },
+          "declaracaoDeParticipacao": {
+            "title": "Declara\u00E7\u00E3o de participa\u00E7\u00E3o",
+            "description": "Quando a declara\u00E7\u00E3o de participa\u00E7\u00E3o da banca \u00E9 liberada; ausente quando n\u00E3o declarada. Omitir o bloco retira a declara\u00E7\u00E3o.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "liberacao": {
+                "title": "Libera\u00E7\u00E3o",
+                "description": "Momento em que a declara\u00E7\u00E3o \u00E9 liberada. O marco de libera\u00E7\u00E3o ainda n\u00E3o \u00E9 aceito.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "data"
+                ],
+                "properties": {
+                  "data": {
+                    "title": "Data de libera\u00E7\u00E3o",
+                    "description": "Instante em UTC a partir do qual a declara\u00E7\u00E3o \u00E9 liberada.",
+                    "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInstante"
+                  }
+                }
+              }
+            }
+          },
           "regraDeDeliberacao": {
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoBancasRegraDeDeliberacao"
+          }
+        }
+      },
+      "DocumentoDaConfiguracaoBancasItemDeConferencia": {
+        "title": "Item de confer\u00EAncia",
+        "description": "Um item que a banca de confer\u00EAncia verifica.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "chave",
+          "texto"
+        ],
+        "properties": {
+          "chave": {
+            "title": "Chave do item",
+            "description": "Chave local do item, \u00FAnica na banca. \u00C9 escolhida por quem escreve o documento.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsChave"
+          },
+          "texto": {
+            "title": "Texto do item",
+            "description": "O que a banca verifica neste item.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "modalidadesDaConvocacao": {
+            "title": "Modalidades da convoca\u00E7\u00E3o do item",
+            "description": "C\u00F3digos das modalidades da convoca\u00E7\u00E3o a que o item se aplica, entre as que a pr\u00F3pria banca atende. Ausente, o item vale para tudo o que a banca atende; lista vazia declara que n\u00E3o se aplica a nenhuma modalidade (diferente de omitir). Cada c\u00F3digo existe uma \u00FAnica vez na lista. Na exporta\u00E7\u00E3o, s\u00F3 o c\u00F3digo aparece.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsCodigoDeCadastro",
+              "maxLength": 60
+            }
           }
         }
       },
@@ -19393,6 +19793,35 @@
             "description": "N\u00FAmero de titulares da banca.",
             "type": "integer",
             "minimum": 0
+          },
+          "minimoDeIntegrantesExigido": {
+            "title": "M\u00EDnimo de integrantes exigido",
+            "description": "Valor calculado pelo sistema, somente leitura e ignorado na importa\u00E7\u00E3o.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
+            "readOnly": true
+          },
+          "faixaDeIntegrantes": {
+            "title": "Faixa de integrantes",
+            "description": "Limites inclusivos de titulares, em ato individual sem vota\u00E7\u00E3o, inclusive no recurso.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "minimo",
+              "maximo"
+            ],
+            "properties": {
+              "minimo": {
+                "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits"
+              },
+              "maximo": {
+                "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits"
+              }
+            }
+          },
+          "temVicePresidente": {
+            "title": "Vice-presidente da banca",
+            "description": "Indica se a composi\u00E7\u00E3o admite um vice-presidente entre os integrantes.",
+            "type": "boolean"
           },
           "suplentes": {
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
@@ -19985,6 +20414,19 @@
             "type": "string",
             "readOnly": true
           },
+          "formaDeAberturaDoRecurso": {
+            "title": "Forma de abertura do recurso",
+            "description": "Como o recurso \u00E9 aberto em rela\u00E7\u00E3o aos resultados preliminares: a partir do resultado preliminar consolidado (RESULTADO_PRELIMINAR_CONSOLIDADO). Opcional: ausente, o recurso conserva a forma anterior. Na importa\u00E7\u00E3o, omitir retira a declara\u00E7\u00E3o.",
+            "enum": [
+              "RESULTADO_PRELIMINAR_CONSOLIDADO"
+            ]
+          },
+          "formaDeAberturaDoRecursoRotulo": {
+            "title": "R\u00F3tulo da forma de abertura do recurso",
+            "description": "R\u00F3tulo da forma de abertura do recurso. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o; a refer\u00EAncia \u00E9 o c\u00F3digo.",
+            "type": "string",
+            "readOnly": true
+          },
           "procedimentosDeRecurso": {
             "title": "Procedimentos de recurso",
             "description": "O procedimento que revisa o recurso de cada mat\u00E9ria que a fase ou a etapa decide. Cada mat\u00E9ria tem um \u00FAnico procedimento, e um tipo de decis\u00E3o n\u00E3o mistura procedimento para o tipo inteiro com procedimento por alvo.",
@@ -20024,6 +20466,19 @@
               "PRELIMINAR",
               "DEFINITIVO"
             ]
+          },
+          "bancaResponsavelChave": {
+            "title": "Banca respons\u00E1vel pela publica\u00E7\u00E3o",
+            "description": "Chave local da banca respons\u00E1vel pelo resultado.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsChave"
+          },
+          "bancasQuePublicamChaves": {
+            "title": "Bancas que publicam",
+            "description": "Chaves locais das bancas que publicam este ato, na ordem em que a lista \u00E9 mostrada; cada banca aparece uma s\u00F3 vez. Ausente e lista vazia valem o mesmo; ao substituir o documento, omitir retira a lista j\u00E1 declarada. O sistema liga cada chave \u00E0 banca do processo; o identificador da banca nunca \u00E9 enviado nem exportado.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsChave"
+            }
           },
           "papelRotulo": {
             "title": "R\u00F3tulo do papel do ato",
@@ -21234,11 +21689,12 @@
           },
           "carater": {
             "title": "Car\u00E1ter da etapa",
-            "description": "Se a etapa classifica (CLASSIFICATORIA), elimina (ELIMINATORIA) ou faz as duas coisas (AMBAS).",
+            "description": "Se a etapa classifica (CLASSIFICATORIA), elimina (ELIMINATORIA), faz as duas coisas (AMBAS) ou confere dados (CONFERENCIA).",
             "enum": [
               "CLASSIFICATORIA",
               "ELIMINATORIA",
-              "AMBAS"
+              "AMBAS",
+              "CONFERENCIA"
             ]
           },
           "caraterRotulo": {
@@ -21323,6 +21779,21 @@
             "description": "Chave local da fase do cronograma que cont\u00E9m a etapa.",
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsChave"
           },
+          "faseProdutoraChave": {
+            "title": "Fase produtora",
+            "description": "S\u00F3 na etapa de confer\u00EAncia: chave local da fase que produz os dados conferidos. Exclusiva com etapaProdutoraChave. Ausente: a etapa n\u00E3o declara fase produtora.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsChave"
+          },
+          "etapaProdutoraChave": {
+            "title": "Etapa produtora",
+            "description": "S\u00F3 na etapa de confer\u00EAncia: chave local da etapa que produz os dados conferidos. Exclusiva com faseProdutoraChave. Ausente: a etapa n\u00E3o declara etapa produtora.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsChave"
+          },
+          "etapaDePreAnaliseChave": {
+            "title": "Etapa de pr\u00E9-an\u00E1lise",
+            "description": "Na etapa de an\u00E1lise documental: chave local da etapa de confer\u00EAncia que a antecede. Ausente: a an\u00E1lise n\u00E3o tem pr\u00E9-an\u00E1lise.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsChave"
+          },
           "inicio": {
             "title": "In\u00EDcio da etapa",
             "description": "Instante em que a etapa come\u00E7a, em UTC. Ausente quando ela segue o per\u00EDodo da fase.",
@@ -21385,6 +21856,19 @@
             "items": {
               "type": "string"
             },
+            "readOnly": true
+          },
+          "regraDeDivisaoDeVotos": {
+            "title": "Regra de divis\u00E3o de votos",
+            "description": "Como a etapa resolve a divis\u00E3o de votos. Opcional: ausente, a etapa conserva o comportamento anterior. Na importa\u00E7\u00E3o, omitir retira a declara\u00E7\u00E3o.",
+            "enum": [
+              "RESULTADO_FAVORAVEL_A_PESSOA_CANDIDATA"
+            ]
+          },
+          "regraDeDivisaoDeVotosRotulo": {
+            "title": "R\u00F3tulo da regra de divis\u00E3o de votos",
+            "description": "R\u00F3tulo registrado na publica\u00E7\u00E3o. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o; a refer\u00EAncia \u00E9 o c\u00F3digo.",
+            "type": "string",
             "readOnly": true
           }
         }
@@ -22008,6 +22492,11 @@
           "faseChave": {
             "title": "Fase do formul\u00E1rio",
             "description": "Chave local da fase do cronograma a que o formul\u00E1rio pertence.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsChave"
+          },
+          "etapaProdutoraChave": {
+            "title": "Etapa produtora",
+            "description": "Chave local da etapa que produz os dados do formul\u00E1rio. S\u00F3 etapa produz formul\u00E1rio. Ausente: o formul\u00E1rio n\u00E3o declara etapa produtora.",
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsChave"
           },
           "titulo": {
@@ -24098,6 +24587,16 @@
           },
           "chave": {
             "type": "string"
+          },
+          "regraDeDivisaoDeVotos": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RegraDeDivisaoDeVotos"
+              }
+            ]
           }
         }
       },
@@ -24254,6 +24753,37 @@
             "items": {
               "$ref": "#/components/schemas/TipoMotivoDeDecisaoCodigo"
             }
+          },
+          "regraDeDivisaoDeVotos": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RegraDeDivisaoDeVotosCodigo"
+              }
+            ]
+          },
+          "faseProdutoraChave": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Chave local da fase que produz os dados conferidos; s\u00F3 na etapa de confer\u00EAncia e exclusiva com etapaProdutoraChave. Na substitui\u00E7\u00E3o integral, omitir retira a declara\u00E7\u00E3o."
+          },
+          "etapaProdutoraChave": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Chave local da etapa que produz os dados conferidos; s\u00F3 na etapa de confer\u00EAncia e exclusiva com faseProdutoraChave. Na substitui\u00E7\u00E3o integral, omitir retira a declara\u00E7\u00E3o."
+          },
+          "etapaDePreAnaliseChave": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Chave local da etapa de confer\u00EAncia que antecede esta etapa de an\u00E1lise documental. Na substitui\u00E7\u00E3o integral, omitir retira a declara\u00E7\u00E3o."
           }
         }
       },
@@ -24384,6 +24914,23 @@
                 "$ref": "#/components/schemas/ModeloDocumentalCertameDto"
               }
             ]
+          }
+        }
+      },
+      "FaixaDeIntegrantes": {
+        "required": [
+          "minimo",
+          "maximo"
+        ],
+        "type": "object",
+        "properties": {
+          "minimo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maximo": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -24678,6 +25225,75 @@
         ],
         "type": "string",
         "description": "- \u0060DOCUMENTO_DO_EDITAL\u0060: Documento do edital \u2014 Documento principal do edital.\n- \u0060ANEXO_DO_EDITAL\u0060: Anexo do edital \u2014 Documento que acompanha o edital.\n- \u0060DOCUMENTO_DE_ATO\u0060: Documento de ato \u2014 Documento de um ato do processo."
+      },
+      "FormaDaSessao": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/FormaDaSessaoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "FormaDaSessaoCodigo": {
+        "enum": [
+          "PRESENCIAL",
+          "VIDEOCONFERENCIA"
+        ],
+        "type": "string",
+        "description": "- \u0060PRESENCIAL\u0060: Presencial\n- \u0060VIDEOCONFERENCIA\u0060: Videoconfer\u00EAncia"
+      },
+      "FormaDeAberturaDoRecurso": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/FormaDeAberturaDoRecursoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "FormaDeAberturaDoRecursoCodigo": {
+        "enum": [
+          "RESULTADO_PRELIMINAR_CONSOLIDADO"
+        ],
+        "type": "string",
+        "description": "- \u0060RESULTADO_PRELIMINAR_CONSOLIDADO\u0060: Resultado preliminar consolidado \u2014 O recurso se abre a partir do resultado preliminar consolidado, publicado em um \u00FAnico ato."
+      },
+      "FormaDeAtribuicaoAosAvaliadores": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/FormaDeAtribuicaoAosAvaliadoresCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "FormaDeAtribuicaoAosAvaliadoresCodigo": {
+        "enum": [
+          "AUTOMATICA",
+          "MANUAL",
+          "ESCOLHA_DO_AVALIADOR"
+        ],
+        "type": "string",
+        "description": "- \u0060AUTOMATICA\u0060: Autom\u00E1tica \u2014 O sistema atribui os cadastros aos avaliadores.\n- \u0060MANUAL\u0060: Manual \u2014 Uma pessoa autorizada atribui os cadastros aos avaliadores.\n- \u0060ESCOLHA_DO_AVALIADOR\u0060: Escolha pelo avaliador \u2014 O avaliador assume cadastros dispon\u00EDveis."
       },
       "FormaDeAvaliacao": {
         "required": [
@@ -25105,6 +25721,12 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "etapaProdutoraChave": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -25714,6 +26336,24 @@
             "format": "int32"
           },
           "faseCodigo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "faseProdutoraChave": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "etapaProdutoraChave": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "etapaDePreAnaliseChave": {
             "type": [
               "null",
               "string"
@@ -26565,6 +27205,61 @@
           }
         }
       },
+      "ItemDeConferenciaDto": {
+        "required": [
+          "chave",
+          "texto"
+        ],
+        "type": "object",
+        "properties": {
+          "chave": {
+            "type": "string"
+          },
+          "texto": {
+            "type": "string"
+          },
+          "modalidadesDaConvocacao": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ItemDeConferenciaInput": {
+        "required": [
+          "chave",
+          "texto"
+        ],
+        "type": "object",
+        "properties": {
+          "chave": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "texto": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "modalidadesDaConvocacao": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "C\u00F3digos das modalidades da convoca\u00E7\u00E3o a que o item se aplica, entre as que a banca atende. Omitir retira a declara\u00E7\u00E3o e o item vale para toda a banca; lista vazia declara nenhuma modalidade (diferente de omitir)."
+          }
+        }
+      },
       "ItemDeErroDeCampo": {
         "required": [
           "code",
@@ -26905,6 +27600,36 @@
               "integer"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "LiberacaoDaDeclaracaoDto": {
+        "required": [
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LiberacaoDaDeclaracaoInput": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "marco": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -28813,10 +29538,11 @@
           "JULGA_A_PRIMEIRA_INSTANCIA",
           "IMPORTA_AS_NOTAS_DO_INEP",
           "IMPORTA_CANDIDATOS",
-          "JULGA_A_SEGUNDA_INSTANCIA"
+          "JULGA_A_SEGUNDA_INSTANCIA",
+          "CONFERE_E_PEDE_REENVIO"
         ],
         "type": "string",
-        "description": "O que as bancas de um tipo fazem no processo seletivo. Cada tipo de banca cadastrado tem exatamente um papel; as regras da sele\u00E7\u00E3o decidem pelo papel, e n\u00E3o pelo c\u00F3digo do tipo.\n\n- \u0060AVALIA_O_MERITO\u0060: Avalia o m\u00E9rito\n- \u0060JULGA_A_PRIMEIRA_INSTANCIA\u0060: Julga o recurso em 1\u00AA inst\u00E2ncia\n- \u0060IMPORTA_AS_NOTAS_DO_INEP\u0060: Importa as notas do INEP\n- \u0060IMPORTA_CANDIDATOS\u0060: Importa candidatos\n- \u0060JULGA_A_SEGUNDA_INSTANCIA\u0060: Julga o recurso em 2\u00AA inst\u00E2ncia"
+        "description": "O que as bancas de um tipo fazem no processo seletivo. Cada tipo de banca cadastrado tem exatamente um papel; as regras da sele\u00E7\u00E3o decidem pelo papel, e n\u00E3o pelo c\u00F3digo do tipo.\n\n- \u0060AVALIA_O_MERITO\u0060: Avalia o m\u00E9rito\n- \u0060JULGA_A_PRIMEIRA_INSTANCIA\u0060: Julga o recurso em 1\u00AA inst\u00E2ncia\n- \u0060IMPORTA_AS_NOTAS_DO_INEP\u0060: Importa as notas do INEP\n- \u0060IMPORTA_CANDIDATOS\u0060: Importa candidatos\n- \u0060JULGA_A_SEGUNDA_INSTANCIA\u0060: Julga o recurso em 2\u00AA inst\u00E2ncia\n- \u0060CONFERE_E_PEDE_REENVIO\u0060: Confere e pede reenvio"
       },
       "PapelDaPublicacaoPrevista": {
         "required": [
@@ -29057,6 +29783,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "formaDeAberturaDoRecurso": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FormaDeAberturaDoRecurso"
+              }
             ]
           }
         }
@@ -30245,6 +30981,21 @@
                 "$ref": "#/components/schemas/PapelDaPublicacaoPrevista"
               }
             ]
+          },
+          "bancaResponsavelChave": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bancasQuePublicamChaves": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -30267,6 +31018,23 @@
                 "$ref": "#/components/schemas/PapelDaPublicacaoPrevistaCodigo"
               }
             ]
+          },
+          "bancaResponsavelChave": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Chave local da banca respons\u00E1vel. Na substitui\u00E7\u00E3o integral, omitir retira a declara\u00E7\u00E3o."
+          },
+          "bancasQuePublicamChaves": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Chaves locais das bancas que publicam, na ordem em que a lista \u00E9 mostrada; cada banca s\u00F3 uma vez. Omitir a lista e enviar lista vazia valem o mesmo; na substitui\u00E7\u00E3o integral, omitir retira a lista j\u00E1 declarada."
           }
         }
       },
@@ -30294,6 +31062,21 @@
                 "$ref": "#/components/schemas/PapelDaPublicacaoPrevista"
               }
             ]
+          },
+          "bancaResponsavelChave": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bancasQuePublicamChaves": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -30316,6 +31099,23 @@
                 "$ref": "#/components/schemas/PapelDaPublicacaoPrevistaCodigo"
               }
             ]
+          },
+          "bancaResponsavelChave": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Chave local da banca respons\u00E1vel. Na substitui\u00E7\u00E3o integral, omitir retira a declara\u00E7\u00E3o."
+          },
+          "bancasQuePublicamChaves": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Chaves locais das bancas que publicam, na ordem em que a lista \u00E9 mostrada; cada banca s\u00F3 uma vez. Omitir a lista e enviar lista vazia valem o mesmo; na substitui\u00E7\u00E3o integral, omitir retira a lista j\u00E1 declarada."
           }
         }
       },
@@ -31061,6 +31861,17 @@
             "items": {
               "$ref": "#/components/schemas/ProcedimentoDeRecursoInput"
             }
+          },
+          "formaDeAberturaDoRecurso": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FormaDeAberturaDoRecursoCodigo"
+              }
+            ],
+            "description": "Como o recurso \u00E9 aberto; hoje s\u00F3 RESULTADO_PRELIMINAR_CONSOLIDADO. Na substitui\u00E7\u00E3o integral, omitir retira a declara\u00E7\u00E3o e o recurso volta \u00E0 forma anterior; o c\u00F3digo desconhecido \u00E9 recusado (422)."
           }
         }
       },
@@ -31564,8 +32375,27 @@
             "$ref": "#/components/schemas/ModoDeDeliberacao"
           },
           "integrantes": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
+          },
+          "faixaDeIntegrantes": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FaixaDeIntegrantes"
+              }
+            ]
+          },
+          "temVicePresidente": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "suplentes": {
             "type": "integer",
@@ -31623,7 +32453,6 @@
       "RegraDeDeliberacaoInput": {
         "required": [
           "modo",
-          "integrantes",
           "suplentes"
         ],
         "type": "object",
@@ -31633,14 +32462,33 @@
             "$ref": "#/components/schemas/ModoDeDeliberacaoCodigo"
           },
           "integrantes": {
-            "type": "integer",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "N\u00FAmero exato de titulares; use este campo ou a faixa de integrantes.",
             "format": "int32"
           },
           "suplentes": {
             "type": "integer",
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "int32"
+          },
+          "faixaDeIntegrantes": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FaixaDeIntegrantes"
+              }
+            ]
+          },
+          "temVicePresidente": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "quorum": {
             "type": [
@@ -31690,6 +32538,28 @@
             ]
           }
         }
+      },
+      "RegraDeDivisaoDeVotos": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/RegraDeDivisaoDeVotosCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "RegraDeDivisaoDeVotosCodigo": {
+        "enum": [
+          "RESULTADO_FAVORAVEL_A_PESSOA_CANDIDATA"
+        ],
+        "type": "string",
+        "description": "- \u0060RESULTADO_FAVORAVEL_A_PESSOA_CANDIDATA\u0060: Resultado favor\u00E1vel \u00E0 pessoa candidata \u2014 Na divis\u00E3o de votos, vale o resultado favor\u00E1vel \u00E0 pessoa candidata."
       },
       "RegraDeHomologacaoDto": {
         "required": [
@@ -32031,6 +32901,17 @@
             "items": {
               "$ref": "#/components/schemas/ProcedimentoDeRecursoInput"
             }
+          },
+          "formaDeAberturaDoRecurso": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FormaDeAberturaDoRecursoCodigo"
+              }
+            ],
+            "description": "Como o recurso \u00E9 aberto; hoje s\u00F3 RESULTADO_PRELIMINAR_CONSOLIDADO. Na substitui\u00E7\u00E3o integral, omitir retira a declara\u00E7\u00E3o e o recurso volta \u00E0 forma anterior; o c\u00F3digo desconhecido \u00E9 recusado (422)."
           }
         }
       },
@@ -32608,6 +33489,58 @@
         ],
         "type": "string",
         "description": "- \u0060FAVORAVEL\u0060: favor\u00E1vel \u2014 O motivo \u00E9 favor\u00E1vel \u00E0 pessoa.\n- \u0060DESFAVORAVEL\u0060: desfavor\u00E1vel \u2014 O motivo \u00E9 desfavor\u00E1vel \u00E0 pessoa."
+      },
+      "SessaoDaBancaDto": {
+        "required": [
+          "forma",
+          "local",
+          "enderecoInstitucional"
+        ],
+        "type": "object",
+        "properties": {
+          "forma": {
+            "$ref": "#/components/schemas/FormaDaSessao"
+          },
+          "local": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "enderecoInstitucional": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SessaoDaBancaInput": {
+        "type": "object",
+        "properties": {
+          "forma": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FormaDaSessaoCodigo"
+              }
+            ]
+          },
+          "local": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "enderecoInstitucional": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       },
       "SituacaoDasModalidades": {
         "required": [
@@ -33192,10 +34125,11 @@
           "BANCA_HOMOLOGACAO_INSCRICOES",
           "BANCA_IMPORTACAO_NOTAS_INEP",
           "BANCA_IMPORTACAO_CANDIDATOS",
-          "BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA"
+          "BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA",
+          "BANCA_PRE_ANALISE_DOCUMENTAL"
         ],
         "type": "string",
-        "description": "O tipo de banca que a sele\u00E7\u00E3o pode prever em uma fase ou em uma etapa. O c\u00F3digo e o r\u00F3tulo do tipo s\u00E3o fixos; o nome do cadastro de tipos de banca pode ser editado.\n\n- \u0060BANCA_ANALISE_DOCUMENTAL\u0060: Banca de an\u00E1lise documental\n- \u0060BANCA_ENTREVISTA\u0060: Banca de entrevista\n- \u0060BANCA_CORRECAO_REDACOES\u0060: Banca de corre\u00E7\u00E3o de reda\u00E7\u00F5es\n- \u0060BANCA_ANALISE_RECURSOS\u0060: Banca de an\u00E1lise de recursos\n- \u0060BANCA_HETEROIDENTIFICACAO\u0060: Banca de heteroidentifica\u00E7\u00E3o\n- \u0060BANCA_BIOPSICOSSOCIAL\u0060: Banca de avalia\u00E7\u00E3o biopsicossocial\n- \u0060BANCA_HOMOLOGACAO_INSCRICOES\u0060: Banca de homologa\u00E7\u00E3o das inscri\u00E7\u00F5es\n- \u0060BANCA_IMPORTACAO_NOTAS_INEP\u0060: Banca de importa\u00E7\u00E3o das notas do INEP\n- \u0060BANCA_IMPORTACAO_CANDIDATOS\u0060: Banca de importa\u00E7\u00E3o de candidatos\n- \u0060BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA\u0060: Banca de an\u00E1lise de recursos de 2\u00AA inst\u00E2ncia"
+        "description": "O tipo de banca que a sele\u00E7\u00E3o pode prever em uma fase ou em uma etapa. O c\u00F3digo e o r\u00F3tulo do tipo s\u00E3o fixos; o nome do cadastro de tipos de banca pode ser editado.\n\n- \u0060BANCA_ANALISE_DOCUMENTAL\u0060: Banca de an\u00E1lise documental\n- \u0060BANCA_ENTREVISTA\u0060: Banca de entrevista\n- \u0060BANCA_CORRECAO_REDACOES\u0060: Banca de corre\u00E7\u00E3o de reda\u00E7\u00F5es\n- \u0060BANCA_ANALISE_RECURSOS\u0060: Banca de an\u00E1lise de recursos\n- \u0060BANCA_HETEROIDENTIFICACAO\u0060: Banca de heteroidentifica\u00E7\u00E3o\n- \u0060BANCA_BIOPSICOSSOCIAL\u0060: Banca de avalia\u00E7\u00E3o biopsicossocial\n- \u0060BANCA_HOMOLOGACAO_INSCRICOES\u0060: Banca de homologa\u00E7\u00E3o das inscri\u00E7\u00F5es\n- \u0060BANCA_IMPORTACAO_NOTAS_INEP\u0060: Banca de importa\u00E7\u00E3o das notas do INEP\n- \u0060BANCA_IMPORTACAO_CANDIDATOS\u0060: Banca de importa\u00E7\u00E3o de candidatos\n- \u0060BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA\u0060: Banca de an\u00E1lise de recursos de 2\u00AA inst\u00E2ncia\n- \u0060BANCA_PRE_ANALISE_DOCUMENTAL\u0060: Banca de pr\u00E9-an\u00E1lise documental"
       },
       "TipoDeCampo": {
         "required": [
@@ -33369,6 +34303,10 @@
           },
           "exigeCorrecaoIndependente": {
             "type": "boolean"
+          },
+          "admiteConferencia": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

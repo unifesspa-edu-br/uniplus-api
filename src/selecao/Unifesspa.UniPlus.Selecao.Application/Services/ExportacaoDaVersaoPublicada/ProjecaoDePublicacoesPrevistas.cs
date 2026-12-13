@@ -24,6 +24,24 @@ internal static class ProjecaoDePublicacoesPrevistas
                 throw new DocumentoCongeladoIlegivelException("tipo de ato", "publicacoesPrevistas.atoCodigo");
             ProjecaoDeParte.Transferir(copia, "atoNome", ato["nome"]);
         }
+        return BancasCitadas(copia, publicacao);
+    }
+
+    // O documento cita as bancas só pela chave: as identidades guardadas no conteúdo congelado não saem, e a banca sem indicação sai sem o campo.
+    private static JsonObject BancasCitadas(JsonObject copia, JsonObject publicacao)
+    {
+        copia.Remove("bancaResponsavelId");
+        copia.Remove("bancasQuePublicam");
+        if (publicacao["bancaResponsavelChave"] is null)
+        {
+            copia.Remove("bancaResponsavelChave");
+        }
+
+        if (publicacao["bancasQuePublicam"] is JsonArray bancas)
+        {
+            copia["bancasQuePublicamChaves"] = new JsonArray([.. bancas.OfType<JsonObject>().Select(static banca => banca["chave"]?.DeepClone())]);
+        }
+
         return copia;
     }
 
