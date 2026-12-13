@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
+using System.Text.Json.Nodes;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -7,6 +9,14 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
 internal static class SituacaoParaAnaliseDeTeste
 {
+    internal static async Task<HttpRequestMessage> PedidoValidoAsync(CascadingFixture fixture, HttpClient client, Guid id, string situacao)
+    {
+        if (situacao != "RASCUNHO") return await PedidoDeAnaliseDeTeste.PedidoAsync(client, id);
+        (HttpClient origem, Guid publicado, _) = await RetificacaoDeProcessoPublicadoDeTeste.PublicadoAsync(fixture, nameof(PedidoValidoAsync));
+        (JsonObject documento, string etag) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(origem, publicado);
+        return PedidoDeAnaliseDeTeste.Pedido(id, documento, etag);
+    }
+
     internal static async Task<(HttpClient Client, Guid Id)> PrepararAsync(CascadingFixture fixture, string situacao)
     {
         if (situacao == "RASCUNHO")
