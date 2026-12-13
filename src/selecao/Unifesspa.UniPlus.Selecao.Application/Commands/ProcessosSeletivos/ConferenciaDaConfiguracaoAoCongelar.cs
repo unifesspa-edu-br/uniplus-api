@@ -70,13 +70,50 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
             return Result<ConfiguracaoConferida>.ValidationFailure(leitura.Errors);
         }
 
-        Result<LeiturasDoCongelamento> lidos = await ConcluirLeituraAsync(processo, ato, origem, leitura.Value.Fuso, leitura.Value.Vivo, cancellationToken).ConfigureAwait(false);
+        Result<LeiturasDoCongelamento> lidos = await ConcluirLeituraAsync(processo, ReferenciasDaOperacao.DoEnvio(ato, null), origem, leitura.Value.Fuso, leitura.Value.Vivo, cancellationToken).ConfigureAwait(false);
         if (lidos.IsFailure)
         {
             return await RecusarPelosCadastrosAsync(processo, edital, ato, origem, lidos.Errors, cancellationToken).ConfigureAwait(false);
         }
 
         return await ConferirComOsCadastrosAsync(processo, edital, ato, origem, lidos.Value!, cancellationToken).ConfigureAwait(false);
+    }
+
+    internal async Task<Result<DocumentoDaConfiguracaoConferido>> ConferirODocumentoAsync(
+        ProcessoSeletivo processo, ReferenciasDaOperacao referencias, OrigemDoCongelamento origem, CancellationToken cancellationToken)
+    {
+        Result<(TimeZoneInfo Fuso, Result<CatalogoERecopia> Vivo)> leitura = await LerOFusoEOCatalogoAsync(processo, origem, cancellationToken).ConfigureAwait(false);
+        if (leitura.IsFailure)
+        {
+            return Result<DocumentoDaConfiguracaoConferido>.ValidationFailure(leitura.Errors);
+        }
+        Result<LeiturasDoCongelamento> lidos = await ConcluirLeituraAsync(processo, referencias, origem, leitura.Value.Fuso, leitura.Value.Vivo, cancellationToken).ConfigureAwait(false);
+        return lidos.IsFailure
+            ? await RecusarDocumentoPelosCadastrosAsync(processo, referencias, origem, lidos.Errors, cancellationToken).ConfigureAwait(false)
+            : await ConferirDocumentoComCadastrosAsync(processo, referencias, origem, lidos.Value!, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<DocumentoDaConfiguracaoConferido>> ConferirDocumentoComCadastrosAsync(
+        ProcessoSeletivo processo, ReferenciasDaOperacao referencias, OrigemDoCongelamento origem,
+        LeiturasDoCongelamento lidos, CancellationToken cancellationToken)
+    {
+        Result<ConfiguracaoAptaACongelar> apta = ConfiguracaoAptaACongelar.Conferir(processo.Id, origem.DeclaracaoConferida(processo), lidos.Cadastros);
+        ConferenciaDoDocumento documento = await operacao.ConferirODocumentoAsync(processo, referencias, origem, lidos, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<FieldError> causas = NaOrdemDaResposta(
+            [.. lidos.CausasDaAprovacao, .. lidos.Recopiado.RecusasDosFormatos, .. apta.Errors, .. documento.Documento.Causas],
+            [], documento.Dados.Causas, documento.Condicoes, origem.DeclaracaoConferida(processo), origem);
+        return causas.Count > 0
+            ? Result<DocumentoDaConfiguracaoConferido>.ValidationFailure(causas)
+            : Result<DocumentoDaConfiguracaoConferido>.Success(new(apta.Value!, documento, lidos));
+    }
+
+    private async Task<Result<DocumentoDaConfiguracaoConferido>> RecusarDocumentoPelosCadastrosAsync(
+        ProcessoSeletivo processo, ReferenciasDaOperacao referencias, OrigemDoCongelamento origem,
+        IReadOnlyList<FieldError> causas, CancellationToken cancellationToken)
+    {
+        CondicoesConferidas conferidas = await operacao.ConferirAsCondicoesAsync(processo, referencias.Instante, origem, cancellationToken).ConfigureAwait(false);
+        return Result<DocumentoDaConfiguracaoConferido>.ValidationFailure(
+            NaOrdemDaResposta(causas, [], [], conferidas, origem.DeclaracaoConferida(processo), origem));
     }
 
     private async Task<Result<ConfiguracaoConferida>> ConferirComOsCadastrosAsync(
@@ -124,7 +161,7 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
 
     // O catálogo com a cópia refeita dos dados do item e os tipos que a versão vigente já congelou são leituras independentes e acumulam as causas.
     private async Task<Result<LeiturasDoCongelamento>> ConcluirLeituraAsync(
-        ProcessoSeletivo processo, AtoEDocumentoConferidos ato, OrigemDoCongelamento origem, TimeZoneInfo fuso,
+        ProcessoSeletivo processo, ReferenciasDaOperacao referencias, OrigemDoCongelamento origem, TimeZoneInfo fuso,
         Result<CatalogoERecopia> vivo, CancellationToken cancellationToken)
     {
         Result<IReadOnlyDictionary<string, TipoDeAtoCongelado>> jaCongelados = origem.TiposJaCongelados();
@@ -135,7 +172,7 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
             return Result<LeiturasDoCongelamento>.ValidationFailure([.. daAprovacao.Concat(vivo.Errors).Concat(dosFormatos).Concat(jaCongelados.Errors).Distinct()]);
         }
 
-        CadastrosDaConfiguracao lidos = await cadastros.LerAsync(processo, ato, origem, jaCongelados.Value!, vivo.Value!, cancellationToken).ConfigureAwait(false);
+        CadastrosDaConfiguracao lidos = await cadastros.LerAsync(processo, referencias, origem, jaCongelados.Value!, vivo.Value!, cancellationToken).ConfigureAwait(false);
         return Result<LeiturasDoCongelamento>.Success(
             new LeiturasDoCongelamento(vivo.Value!.Catalogo, vivo.Value.Recopiado, fuso, lidos, vivo.Value.CausasDaAprovacao));
     }
@@ -209,3 +246,6 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         };
 
 }
+
+internal sealed record DocumentoDaConfiguracaoConferido(
+    ConfiguracaoAptaACongelar ConfiguracaoApta, ConferenciaDoDocumento Documento, LeiturasDoCongelamento Leituras);

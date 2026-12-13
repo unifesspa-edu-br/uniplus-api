@@ -30,23 +30,24 @@ public sealed class ConferenciaDosDocumentosDaOperacao(
     ConferenciaDosAnexosDoEdital anexos,
     ConferenciaDeConformidadeLegal conformidadeLegal)
 {
-    internal async Task<DocumentosConferidos> ConferirAsync(
-        ProcessoSeletivo processo,
-        EditalDeclarado edital,
-        AtoEDocumentoConferidos ato,
-        OrigemDoCongelamento origem,
-        LeiturasDoCongelamento lidos,
-        CancellationToken cancellationToken)
+    internal async Task<EditalResolvido> ConferirOPedidoAsync(
+        ProcessoSeletivo processo, EditalDeclarado edital, AtoEDocumentoConferidos ato,
+        OrigemDoCongelamento origem, CancellationToken cancellationToken)
+    {
+        AnexosConferidos conferidos = await anexos.ConferirAsync(
+            processo.Id, edital.Anexos, origem.AnexosVigentes(herdaOsDaVersao: edital.Anexos is null), cancellationToken).ConfigureAwait(false);
+        return ResolverOEdital(processo, edital, ato.Documento, conferidos);
+    }
+
+    internal async Task<DocumentoConferido> ConferirODocumentoAsync(
+        ProcessoSeletivo processo, ReferenciasDaOperacao referencias, OrigemDoCongelamento origem,
+        LeiturasDoCongelamento lidos, CancellationToken cancellationToken)
     {
         IReadOnlyDictionary<string, TipoDeAtoCongelado> tipos = CongelamentoDosTiposDeAto.Resolver(origem.DeclaracaoConferida(processo), lidos.Cadastros.TiposDeAtoUnicos);
-        AnexosConferidos anexosConferidos = await anexos.ConferirAsync(processo.Id, edital.Anexos, origem.AnexosVigentes(herdaOsDaVersao: edital.Anexos is null), cancellationToken).ConfigureAwait(false);
-        EditalResolvido resolvido = ResolverOEdital(processo, edital, ato.Documento, anexosConferidos);
-        Result<ResultadoConformidade>? conformidade = resolvido.Periodo is { } periodo && processo.Identidade.TipoProcesso is { } tipo
+        Result<ResultadoConformidade>? conformidade = referencias.Periodo is { } periodo && processo.Identidade.TipoProcesso is { } tipo
             ? await AvaliarAsync(processo, tipo.Codigo, periodo, lidos, cancellationToken).ConfigureAwait(false)
             : null;
-
-        return new DocumentosConferidos(
-            resolvido.Dados, conformidade?.Value, tipos, [.. conformidade?.Errors ?? []], resolvido.Recusas);
+        return new DocumentoConferido(conformidade?.Value, tipos, [.. conformidade?.Errors ?? []]);
     }
 
     internal Task<AnexosConferidos> ConferirOsAnexosComCadastroRecusadoAsync(
@@ -78,5 +79,11 @@ public sealed class ConferenciaDosDocumentosDaOperacao(
         conformidadeLegal.AvaliarAsync(
             processo, tipoProcessoCodigo, DadosEdital.DiaDeReferenciaLegal(periodo.Inicio, lidos.Fuso), lidos.Catalogo.DadosDeModalidade, cancellationToken);
 
-    private sealed record EditalResolvido(DadosEdital? Dados, IReadOnlyList<FieldError> Recusas, PeriodoDeInscricaoResolvido? Periodo);
 }
+
+internal sealed record EditalResolvido(DadosEdital? Dados, IReadOnlyList<FieldError> Recusas, PeriodoDeInscricaoResolvido? Periodo);
+
+internal sealed record DocumentoConferido(
+    ResultadoConformidade? Conformidade,
+    IReadOnlyDictionary<string, TipoDeAtoCongelado> TiposDeAto,
+    IReadOnlyList<FieldError> Causas);

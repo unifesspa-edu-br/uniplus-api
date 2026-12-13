@@ -43,8 +43,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 /// </remarks>
 public sealed class ResolucaoDosTiposDeAtoUnicos(
     ITipoAtoPublicadoReader tipoAtoReader,
-    IAtoDoProcessoRepository atoDoProcessoRepository,
-    TimeProvider relogio)
+    IAtoDoProcessoRepository atoDoProcessoRepository)
 {
     /// <summary>
     /// Resolve os tipos únicos da operação, só a leitura: quem recusa o tipo repetido é a conferência da configuração. O
@@ -88,14 +87,13 @@ public sealed class ResolucaoDosTiposDeAtoUnicos(
     internal async Task<TiposDeAtoUnicosPorObjeto> ParaChecklistAsync(
         ProcessoSeletivo processo,
         IReadOnlyList<Guid> atosDaLinhagem,
-        TimeZoneInfo? fusoInstitucional,
+        DateOnly dia,
         IReadOnlyDictionary<string, TipoDeAtoCongelado> jaCongelados,
         CancellationToken cancellationToken)
     {
-        DateOnly hoje = Hoje(relogio, fusoInstitucional);
         IReadOnlyList<string> ocupados = await TiposOcupadosAsync(atosDaLinhagem, cancellationToken).ConfigureAwait(false);
         LeituraDoCatalogo leitura = await LerDoCatalogoAsync(
-            processo, ocupados, null, hoje, jaCongelados, cancellationToken)
+            processo, ocupados, null, dia, jaCongelados, cancellationToken)
             .ConfigureAwait(false);
 
         return TiposDeAtoUnicosPorObjeto.ParaChecklist(leitura.Unicos, ocupados, leitura.Classificacoes, leitura.Nomes);
