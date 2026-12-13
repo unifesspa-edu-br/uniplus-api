@@ -122,7 +122,7 @@ public sealed class ConferenciaDoAtoEDoDocumento(
                 .ConfigureAwait(false)
             : null;
 
-    private async Task<Result<TipoAtoPublicadoView>?> ConferirOTipoAsync(
+    internal async Task<Result<TipoAtoPublicadoView>?> ConferirOTipoAsync(
         DadosDoAto? ato, InstanteDoComando instante, CancellationToken cancellationToken) =>
         string.IsNullOrWhiteSpace(ato?.TipoAtoCodigo)
             ? null
