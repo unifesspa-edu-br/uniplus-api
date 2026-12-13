@@ -15,8 +15,6 @@ using Unifesspa.UniPlus.Regras.Formularios;
 
 internal static class CadastrosDaPublicacaoDoRetrato
 {
-    private static readonly DateTimeOffset Instante = new(2026, 12, 16, 12, 0, 0, TimeSpan.Zero);
-
     internal static async Task SemearAsync(UniPlusDbContext banco, JsonElement[] documentos)
     {
         await SemearCalendarioAsync(banco);
@@ -69,8 +67,8 @@ internal static class CadastrosDaPublicacaoDoRetrato
             new DescritivoDoDado(codigo, "Justificativa do recurso", "Fundamentação fictícia do recurso."),
             new DefinicaoDoDado(TipoDoDado.Texto, QuantidadeDeValores.ValorUnico, null, FormatoTexto.Livre, "RESULTADO_FINAL",
                 EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, "Análise do recurso", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)));
-        Exigir(dado.SolicitarAprovacaoDaProtecao("solicitante-ficticio", Instante.AddDays(-1)));
-        Exigir(dado.AprovarProtecao("aprovador-ficticio", Instante));
+        Exigir(dado.SolicitarAprovacaoDaProtecao("solicitante-ficticio", InstanteDoRetrato.Valor.AddDays(-1)));
+        Exigir(dado.AprovarProtecao("aprovador-ficticio", InstanteDoRetrato.Valor));
         banco.DadosCandidato.Add(dado);
     }
 

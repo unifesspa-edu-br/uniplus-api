@@ -17,8 +17,6 @@ using Unifesspa.UniPlus.OrganizacaoInstitucional.Infrastructure.Persistence;
 
 internal static class CadastrosDoRetrato
 {
-    private static readonly DateTimeOffset Instante = new(2026, 12, 16, 12, 0, 0, TimeSpan.Zero);
-
     internal static async Task SemearAsync(IServiceProvider servicos)
     {
         string pasta = DocumentosDosProcessos.Pasta;
@@ -69,7 +67,7 @@ internal static class CadastrosDoRetrato
         string codigo = Texto(dados, "ofertaCursoCodigo");
         Unidade unidade = ObterUnidade(banco, dados, cidade, unidades);
         Curso curso = Exigir(Curso.Criar(codigo, Texto(dados, "cursoNome"), Texto(dados, "cursoGrau"), "Graduação", grupo));
-        LocalOferta local = Exigir(LocalOferta.Criar(new("CAMPUS_SEDE", null, Texto(cidade, "codigoIbge"), Texto(cidade, "nome"), Texto(cidade, "uf"), null, null), Instante));
+        LocalOferta local = Exigir(LocalOferta.Criar(new("CAMPUS_SEDE", null, Texto(cidade, "codigoIbge"), Texto(cidade, "nome"), Texto(cidade, "uf"), null, null), InstanteDoRetrato.Valor));
         UnidadeOfertante copia = Exigir(UnidadeOfertante.Criar(unidade.Id, unidade.Sigla, Texto(dados, "unidadeOfertanteNome"), nameof(TipoUnidade.Instituto)));
         string?[] turnos = [.. dados.GetProperty("turnos").EnumerateArray().Select(turno => turno.GetString())];
         OfertaCurso oferta = Exigir(OfertaCurso.Criar(curso.Id, local.Id, copia,
