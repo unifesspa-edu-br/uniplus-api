@@ -68,6 +68,18 @@
       },
       "readOnly": true
     },
+    "limiteDeCadastrosPorAvaliador": {
+      "title": "Limite de cadastros por avaliador",
+      "description": "Número máximo de cadastros por avaliador; ausente quando não declarado.",
+      "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
+      "type": "integer",
+      "minimum": 1
+    },
+    "formaDeAtribuicaoAosAvaliadores": {
+      "title": "Forma de atribuição aos avaliadores",
+      "description": "Forma de distribuir os cadastros; ausente quando não declarada.",
+      "enum": ["AUTOMATICA", "MANUAL", "ESCOLHA_DO_AVALIADOR"]
+    },
     "regraDeDeliberacao": {
       "$ref": "#/$defs/regraDeDeliberacao"
     }

@@ -15080,7 +15080,7 @@
         "O limite de cadastros por avaliador é inválido."
       ],
       "comoResolver": [
-        "Informe um número de cadastros por avaliador maior que zero."
+        "Informe um número inteiro de cadastros por avaliador maior que zero."
       ],
       "ondeAparece": [
         "Definição do cronograma de fases do processo seletivo",
@@ -15094,7 +15094,7 @@
         "A forma de atribuição dos cadastros é desconhecida."
       ],
       "comoResolver": [
-        "Informe uma forma de atribuição conhecida."
+        "Use automática, manual ou escolha pelo avaliador."
       ],
       "ondeAparece": [
         "Definição do cronograma de fases do processo seletivo",

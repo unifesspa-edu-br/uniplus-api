@@ -189,6 +189,8 @@
         "bancasRequeridas": [
           {
             "chave": "banca_analise_recursos",
+            "limiteDeCadastrosPorAvaliador": 10,
+            "formaDeAtribuicaoAosAvaliadores": "MANUAL",
             "tipoBancaCodigo": "BANCA_ANALISE_RECURSOS",
             "categoriasDocumentoCodigos": [],
             "regraDeDeliberacao": {
@@ -247,6 +249,8 @@
       "bancas": [
         {
           "chave": "banca_correcao_redacoes",
+          "limiteDeCadastrosPorAvaliador": 20,
+          "formaDeAtribuicaoAosAvaliadores": "AUTOMATICA",
           "tipoBancaCodigo": "BANCA_CORRECAO_REDACOES",
           "consequenciaDaAusencia": "ELIMINA_DO_PROCESSO",
           "regraDeDeliberacao": {"modo": "ATO_INDIVIDUAL", "integrantes": 1, "suplentes": 0}
