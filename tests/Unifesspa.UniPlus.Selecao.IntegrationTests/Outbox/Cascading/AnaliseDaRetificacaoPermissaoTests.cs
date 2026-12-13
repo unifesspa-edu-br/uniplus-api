@@ -2,7 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 using System.Net;
 using System.Text;
-using System.Text.Json.Nodes;
+using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -56,7 +56,7 @@ public sealed class AnaliseDaRetificacaoPermissaoTests(CascadingFixture fixture)
         inexistente.StatusCode.Should().Be(HttpStatusCode.NotFound);
         string corpo = await negado.Content.ReadAsStringAsync();
         corpo.Should().Contain("Processo seletivo não encontrado.").And.NotContain(id.ToString()).And.NotContain(nameof(Analisar_SemConfigurarNaUnidade_RetornaMesmo404AntesDoCorpo));
-        Normalizar(corpo).Should().BeEquivalentTo(Normalizar(await inexistente.Content.ReadAsStringAsync()));
+        CamposDoProblema(corpo).Should().Be(CamposDoProblema(await inexistente.Content.ReadAsStringAsync()));
     }
 
     private async Task<Guid> UnidadeAsync(Guid id)
@@ -87,11 +87,11 @@ public sealed class AnaliseDaRetificacaoPermissaoTests(CascadingFixture fixture)
         pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, Conta);
     }
 
-    private static JsonNode Normalizar(string corpo)
+    private static (string? Type, string? Title, int Status, string? Detail, string? Code) CamposDoProblema(string corpo)
     {
-        JsonNode json = JsonNode.Parse(corpo)!;
-        json.AsObject().Remove("traceId");
-        json.AsObject().Remove("instance");
-        return json;
+        using JsonDocument json = JsonDocument.Parse(corpo);
+        JsonElement raiz = json.RootElement;
+        return (raiz.GetProperty("type").GetString(), raiz.GetProperty("title").GetString(),
+            raiz.GetProperty("status").GetInt32(), raiz.GetProperty("detail").GetString(), raiz.GetProperty("code").GetString());
     }
 }

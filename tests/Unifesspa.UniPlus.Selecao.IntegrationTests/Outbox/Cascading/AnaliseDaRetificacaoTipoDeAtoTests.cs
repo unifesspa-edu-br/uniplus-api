@@ -6,6 +6,9 @@ using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.ComparacaoDaAnaliseDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.PedidoDeAnaliseDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.RetificacaoDeProcessoPublicadoDeTeste;
@@ -22,10 +25,17 @@ public sealed class AnaliseDaRetificacaoTipoDeAtoTests(CascadingFixture fixture)
     [InlineData(false)]
     public async Task Analisar_TipoUnicoNoProduto_ContaTipoDoAtoQuandoInformado(bool informado)
     {
-        await using CenarioDaRetificacaoAtomica cenario = await CenarioDaRetificacaoAtomica.PublicadoAsync(fixture, nameof(Analisar_TipoUnicoNoProduto_ContaTipoDoAtoQuandoInformado));
-        string tipo = await cenario.SemearTipoDeAtoUnicoPorObjetoAsync();
+        string tipo = $"RETIFICACAO_UNICA_{string.Concat(Guid.CreateVersion7().ToString("N").Select(c => (char)('A' + Convert.ToInt32(c.ToString(), 16))))}";
+        await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
+        await TiposDeAtoSeeder.SemearTipoAsync(fixture.Factory.Services, tipo, unicoPorObjeto: true);
+        OpcoesDoProcessoSeletivoPublicavel opcoes = new()
+        {
+            Nome = $"Tipo único {Guid.CreateVersion7()}",
+            ProdutosDaFase =
+            [ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Definitivo), ProdutoDaFase.Criar(tipo, null)]
+        };
+        await using CenarioDaRetificacaoAtomica cenario = await CenarioDaRetificacaoAtomica.PublicadoComOpcoesAsync(fixture, opcoes, DateTimeOffset.UtcNow);
         (JsonObject documento, string etag) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cenario.Cliente, cenario.ProcessoId);
-        documento["cronograma"]!["fases"]![0]!["produtos"]!.AsArray().Add(new JsonObject { ["atoCodigo"] = tipo });
         using HttpRequestMessage pedido = Pedido(cenario.ProcessoId, documento, etag);
         pedido.Content = JsonContent.Create(new { configuracao = documento, ato = informado ? new { tipoAtoCodigo = tipo } : null });
         using HttpResponseMessage resposta = await cenario.Cliente.SendAsync(pedido);

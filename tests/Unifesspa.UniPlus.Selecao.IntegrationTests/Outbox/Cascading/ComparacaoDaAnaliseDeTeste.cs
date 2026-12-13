@@ -13,7 +13,11 @@ internal static class ComparacaoDaAnaliseDeTeste
     {
         resposta.StatusCode.Should().Be(status, await resposta.Content.ReadAsStringAsync());
         JsonElement corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
-        return [.. corpo.GetProperty("errors").EnumerateArray().Select(static e =>
+        if (!corpo.TryGetProperty("errors", out JsonElement errors))
+        {
+            return [(corpo.GetProperty("code").GetString(), null)];
+        }
+        return [.. errors.EnumerateArray().Select(static e =>
             (e.GetProperty("code").GetString(), e.TryGetProperty("field", out JsonElement campo) ? campo.GetString() : null))];
     }
 

@@ -51,7 +51,7 @@ public sealed class AnaliseDaRetificacaoSemGravacaoTests(CascadingFixture fixtur
     public async Task Analisar_SituacaoInvalida_NaoGrava(string situacao)
     {
         (HttpClient client, Guid id) = await SituacaoParaAnaliseDeTeste.PrepararAsync(fixture, situacao);
-        using HttpRequestMessage pedido = await PedidoAsync(client, id);
+        using HttpRequestMessage pedido = await SituacaoParaAnaliseDeTeste.PedidoValidoAsync(fixture, client, id, situacao);
         (string[] Versoes, string[] Motivos, string[] Atos, string[] Documentos, string Situacao, string[] Mensagens) antes = await RetratoDaAnaliseNoBanco.LerAsync(fixture, id);
         using HttpResponseMessage resposta = await client.SendAsync(pedido);
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, await resposta.Content.ReadAsStringAsync());

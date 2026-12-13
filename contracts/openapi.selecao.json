@@ -11223,6 +11223,171 @@
         "x-uniplus-idempotent": true
       }
     },
+    "/api/selecao/processos-seletivos/{id}/retificacoes/analise": {
+      "post": {
+        "tags": [
+          "ProcessoSeletivo"
+        ],
+        "operationId": "AnalisarRetificacao",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalisarRetificacaoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalisarRetificacaoRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalisarRetificacaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.analise-da-retificacao.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnaliseDaRetificacaoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "If-Match malformado (uniplus.selecao.precondicao_malformada).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso impedido por inscri\u00E7\u00E3o no processo (uniplus.auth.impedido_por_inscricao_no_processo).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Processo n\u00E3o encontrado.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Vers\u00E3o de m\u00EDdia n\u00E3o aceita.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "A base n\u00E3o \u00E9 mais a vigente (uniplus.selecao.precondicao_falhou).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "O corpo passa de 2 MiB (uniplus.requisicao.corpo_acima_do_limite), ou o documento passa do limite de profundidade ou de n\u00F3s do formato (uniplus.selecao.documento_da_configuracao.acima_do_limite).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Situa\u00E7\u00E3o n\u00E3o permite a opera\u00E7\u00E3o (uniplus.selecao.processo_seletivo.transicao_invalida).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match obrigat\u00F3rio (uniplus.selecao.precondicao_requerida).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "N\u00E3o foi poss\u00EDvel conferir o endere\u00E7o agora.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/processos-seletivos/{id}/conformidade": {
       "get": {
         "tags": [
@@ -14315,6 +14480,71 @@
           }
         }
       },
+      "AnalisarRetificacaoRequest": {
+        "required": [
+          "configuracao"
+        ],
+        "type": "object",
+        "properties": {
+          "configuracao": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "ciclosNovos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CicloNovoDeclaradoRequest"
+            }
+          },
+          "periodoInscricaoInicio": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "periodoInscricaoFim": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "ato": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AtoDaAnaliseRequest"
+              }
+            ]
+          }
+        }
+      },
+      "AnaliseDaRetificacaoResponse": {
+        "required": [
+          "partesAlteradas",
+          "errors"
+        ],
+        "type": "object",
+        "properties": {
+          "partesAlteradas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParteAlterada"
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDeErroDeCampo"
+            }
+          }
+        }
+      },
       "AndamentoDaFase": {
         "required": [
           "codigo",
@@ -14948,6 +15178,20 @@
             "items": {
               "$ref": "#/components/schemas/DeficienciaAtendidaDto"
             }
+          }
+        }
+      },
+      "AtoDaAnaliseRequest": {
+        "required": [
+          "tipoAtoCodigo"
+        ],
+        "type": "object",
+        "properties": {
+          "tipoAtoCodigo": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -28709,6 +28953,25 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ParteAlterada": {
+        "required": [
+          "codigo",
+          "nome",
+          "ponteiro"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "ponteiro": {
+            "type": "string"
           }
         }
       },

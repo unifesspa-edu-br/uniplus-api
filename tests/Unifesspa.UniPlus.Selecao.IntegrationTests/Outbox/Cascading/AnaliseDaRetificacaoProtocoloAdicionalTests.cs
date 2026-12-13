@@ -38,7 +38,7 @@ public sealed class AnaliseDaRetificacaoProtocoloAdicionalTests(CascadingFixture
     public async Task Analisar_SituacaoInvalida_RetornaTituloECodigo(string situacao)
     {
         (HttpClient client, Guid id) = await SituacaoParaAnaliseDeTeste.PrepararAsync(fixture, situacao);
-        using HttpRequestMessage pedido = await PedidoAsync(client, id);
+        using HttpRequestMessage pedido = await SituacaoParaAnaliseDeTeste.PedidoValidoAsync(fixture, client, id, situacao);
         using HttpResponseMessage resposta = await client.SendAsync(pedido);
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, await resposta.Content.ReadAsStringAsync());
         JsonElement corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
@@ -49,9 +49,8 @@ public sealed class AnaliseDaRetificacaoProtocoloAdicionalTests(CascadingFixture
     [Fact]
     public async Task Analisar_GeoIndisponivel_Retorna503()
     {
-        (HttpClient client, Guid id, _) = await PublicadoAsync(fixture, nameof(Analisar_GeoIndisponivel_Retorna503));
+        (HttpClient client, Guid id, Guid edital) = await PublicadoComMunicipioAsync();
         (JsonObject documento, string etag) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(client, id);
-        documento["provaPresencial"] = JsonNode.Parse("""{"temProvaPresencial":true,"municipios":[{"codigoIbge":"1504208","uf":"PA"}]}""");
         using HttpRequestMessage pedido = Pedido(id, documento, etag);
         await using WebApplicationFactory<HostAssemblyMarker> host = ClienteDoRascunhoDeTeste.HostComGeo(fixture, new FakeConferenciaEnderecoGeo().Indisponivel());
         using HttpClient clienteSemGeo = host.CreateClient();
@@ -59,5 +58,20 @@ public sealed class AnaliseDaRetificacaoProtocoloAdicionalTests(CascadingFixture
         resposta.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable, await resposta.Content.ReadAsStringAsync());
         JsonElement corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
         corpo.GetProperty("title").GetString().Should().Be("Não foi possível conferir o endereço agora");
+        using HttpResponseMessage envio = await EnviarComAConfiguracaoAsync(clienteSemGeo, id, edital, documento);
+        envio.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable, await envio.Content.ReadAsStringAsync());
+    }
+
+    private async Task<(HttpClient Client, Guid Id, Guid Edital)> PublicadoComMunicipioAsync()
+    {
+        await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
+        (Guid id, Guid abertura) = await PublicacaoPeloEndpointDeTeste.SemearProcessoAsync(fixture.Factory, nameof(PublicadoComMunicipioAsync),
+            processo => processo.DefinirProvaPresencial(true, [new("1504208", "PA")], 100).IsSuccess.Should().BeTrue());
+        await using WebApplicationFactory<HostAssemblyMarker> host = ClienteDoRascunhoDeTeste.HostComGeo(fixture,
+            new FakeConferenciaEnderecoGeo().ComMunicipio("1504208", "PA", "Marabá"));
+        using HttpClient client = host.CreateClient();
+        using HttpResponseMessage resposta = await PublicacaoPeloEndpointDeTeste.PublicarAsync(client, id, abertura);
+        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
+        return (fixture.Factory.CreateClient(), id, await PublicacaoPeloEndpointDeTeste.SemearDocumentoConfirmadoAsync(fixture.Factory, id));
     }
 }
