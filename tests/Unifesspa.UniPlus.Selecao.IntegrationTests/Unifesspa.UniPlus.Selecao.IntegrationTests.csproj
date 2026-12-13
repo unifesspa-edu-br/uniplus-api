@@ -62,6 +62,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Envelopes e exportações dos processos publicados em produção, mantidos no projeto de testes unitários. -->
+    <None Include="../Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests/Canonicalization/Fixtures/historicos-prd/*.json" Link="Canonicalization/Fixtures/historicos-prd/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="../../seeds/seed-tipos-ato.json" Link="seeds/seed-tipos-ato.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

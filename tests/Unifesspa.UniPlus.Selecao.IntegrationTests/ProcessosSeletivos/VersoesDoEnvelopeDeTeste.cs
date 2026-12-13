@@ -16,9 +16,9 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 /// </summary>
 internal static class VersoesDoEnvelopeDeTeste
 {
-    public static ProcessoSeletivo ProcessoPublicado()
+    public static ProcessoSeletivo ProcessoPublicado(int variante = 0)
     {
-        ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico(comBancasExigidasNaPublicacao: true);
+        ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico(variante, comBancasExigidasNaPublicacao: true);
         ExemploDeProcessoSeletivoEntrada.Publicar(processo);
         return processo;
     }
