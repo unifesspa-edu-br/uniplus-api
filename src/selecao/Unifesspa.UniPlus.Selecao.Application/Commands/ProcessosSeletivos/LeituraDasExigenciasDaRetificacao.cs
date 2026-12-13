@@ -16,9 +16,11 @@ public sealed class LeituraDasExigenciasDaRetificacao(LeituraDosCadastrosCitados
     ExigenciasJaPublicadas identidades, ComparacaoComAVersaoBase comparacao)
 {
     internal async Task<Result<ExigenciasDaRetificacaoLidas>> LerAsync(DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase,
-        ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, InstanteDoComando instante, CancellationToken cancellationToken)
+        ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, InstanteDoComando instante, CancellationToken cancellationToken,
+        CadastrosCitadosNoDocumento? cadastrosJaLidos = null)
     {
-        Result<CadastrosCitadosNoDocumento> lidos = await cadastros.LerAsync(CodigosCitadosNoDocumento.NasExigencias(documento.Declaracoes), instante, cancellationToken).ConfigureAwait(false);
+        Result<CadastrosCitadosNoDocumento> lidos = cadastrosJaLidos is not null ? Result<CadastrosCitadosNoDocumento>.Success(cadastrosJaLidos)
+            : await cadastros.LerAsync(CodigosCitadosNoDocumento.NasExigencias(documento.Declaracoes), instante, cancellationToken).ConfigureAwait(false);
         if (lidos.IsFailure) return Result<ExigenciasDaRetificacaoLidas>.Failure(lidos.Error!);
         Result<IReadOnlyDictionary<string, ExigenciaJaPublicada>> publicadas = await identidades.LerAsync(processo.Id, cancellationToken).ConfigureAwait(false);
         if (publicadas.IsFailure) return Result<ExigenciasDaRetificacaoLidas>.Failure(publicadas.Error!);
