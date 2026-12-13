@@ -43,4 +43,13 @@ public sealed class DistribuicaoDosCadastrosDaBancaTests
             ("limiteDeCadastrosPorAvaliador", BancaErrorCodes.LimiteDeCadastrosInvalido, $"O limite de cadastros \"{textoDoLimite}\" informado na banca \"Entrevista 1\" não é aceito. Informe um número inteiro maior que zero."),
             ("formaDeAtribuicaoAosAvaliadores", BancaErrorCodes.FormaDeAtribuicaoInvalida, "A forma de atribuição \"DESCONHECIDA\" informada na banca \"Entrevista 1\" não é aceita. Use automática, manual ou escolha pelo avaliador."));
     }
+
+    [Fact]
+    public void Criar_FormaMuitoLonga_CitaApenasOsPrimeirosSessentaCaracteres()
+    {
+        string longa = new('x', 200);
+        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(null, longa, "Entrevista 1");
+        string mensagem = resultado.Errors.Should().ContainSingle().Subject.Error.Message;
+        mensagem.Should().Contain(new string('x', 60) + "…").And.NotContain(new string('x', 61));
+    }
 }
