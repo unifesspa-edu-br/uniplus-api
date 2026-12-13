@@ -5,19 +5,34 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Relaciona a ordem de exportação dos motivos à ordem do documento recebido.</summary>
 public static class OrigemDosMotivosDaRetificacao
 {
-    public static OrigemNoDocumento Das(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao, IReadOnlySet<int> posicoesNovas, IReadOnlySet<int> adotadas)
+    public static OrigemNoDocumento Das(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao, IReadOnlyList<MotivoNoDocumento> publicados, IReadOnlySet<int> adotadas)
     {
         ArgumentNullException.ThrowIfNull(declaracoes);
         ArgumentNullException.ThrowIfNull(configuracao);
-        Entrada[] entradas = [.. declaracoes.MotivosDeDecisao.Where(m => !posicoesNovas.Contains(m.PosicaoNoDocumento) || adotadas.Contains(m.PosicaoNoDocumento)).Select(m => Resolver(m, configuracao)).OfType<Entrada>()];
+        ArgumentNullException.ThrowIfNull(publicados);
+        ArgumentNullException.ThrowIfNull(adotadas);
+        Entrada[] entradas = [.. MantidosOuAdotados(declaracoes.MotivosDeDecisao, publicados, adotadas).Select(m => Resolver(m, configuracao)).OfType<Entrada>()];
         return OrigemNoDocumento.DaLista(LeituraDosMotivosDoDocumento.Lista,
             [.. entradas.Select(e => (e, e.Posicao))],
             static itens => OrdemDosMotivosNaExportacao.Ordenar(itens, static e => e.Tipo, static e => e.Codigo, static e => e.Lugar), []);
+    }
+
+    private static IEnumerable<MotivoNoDocumento> MantidosOuAdotados(IReadOnlyList<MotivoNoDocumento> enviados,
+        IReadOnlyList<MotivoNoDocumento> publicados, IReadOnlySet<int> adotadas)
+    {
+        List<MotivoNoDocumento> restantes = [.. publicados];
+        foreach (MotivoNoDocumento motivo in enviados)
+        {
+            int indice = restantes.FindIndex(p => MotivosDaRetificacao.MesmaIdentidade(p, motivo));
+            if (indice >= 0) restantes.RemoveAt(indice);
+            if (indice >= 0 || adotadas.Contains(motivo.PosicaoNoDocumento)) yield return motivo;
+        }
     }
 
     private static Entrada? Resolver(MotivoNoDocumento motivo, ConfiguracaoDeclarada configuracao)

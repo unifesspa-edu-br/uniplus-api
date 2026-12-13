@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -28,10 +29,10 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
     private async Task<Result<DocumentoAplicado>> AplicarSemInclusoesAsync(DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase,
         ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, PeriodosRetificados periodos, InstanteDoComando instante, CancellationToken cancellationToken)
     {
-        if (!documento.Alteracoes.MudamAsExigencias) return AplicarPeriodos(processo, configuracao, periodos, documento);
+        if (!documento.Alteracoes.MudamAsExigencias) return AplicarPeriodos(processo, configuracao, periodos, documento, versaoBase);
         Result<ExigenciasDaRetificacaoLidas> lidas = await leitura.LerAsync(documento, versaoBase, processo, configuracao, instante, cancellationToken).ConfigureAwait(false);
         if (lidas.IsFailure) return Result<DocumentoAplicado>.Failure(lidas.Error!);
-        return AplicarPlano(processo, new(periodos, lidas.Value!.Exigencias.Exigencias), lidas.Value.Exigencias.Origem, lidas.Value.Alteracoes, documento);
+        return AplicarPlano(processo, new(periodos, lidas.Value!.Exigencias.Exigencias), lidas.Value.Exigencias.Origem, lidas.Value.Alteracoes, documento, versaoBase);
     }
 
     private async Task<Result<DocumentoAplicado>> AplicarComInclusoesAsync(DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase,
@@ -41,26 +42,26 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         InclusoesLidas inclusoes = lidas.Inclusoes;
         ConfiguracaoDeclarada ampliada = processo.Declaracao().ComPartesIncluidas(inclusoes.Fases, inclusoes.Etapas);
         if (!documento.Alteracoes.MudamAsExigencias)
-            return AplicarPlano(processo, new(periodos, null, inclusoes), OrigemNoDocumento.Reunir([inclusoes.Origem, ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, ampliada)]), documento.Alteracoes, documento);
+            return AplicarPlano(processo, new(periodos, null, inclusoes), OrigemNoDocumento.Reunir([inclusoes.Origem, ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, ampliada)]), documento.Alteracoes, documento, versaoBase);
         Result<ExigenciasDaRetificacaoLidas> exigencias = await leitura.LerAsync(documento, versaoBase, processo, ampliada, instante, cancellationToken, lidas.Cadastros).ConfigureAwait(false);
         if (exigencias.IsFailure) return Result<DocumentoAplicado>.Failure(exigencias.Error!);
         return AplicarPlano(processo, new(periodos, exigencias.Value!.Exigencias.Exigencias, inclusoes),
-            OrigemNoDocumento.Reunir([inclusoes.Origem, exigencias.Value.Exigencias.Origem]), exigencias.Value.Alteracoes, documento);
+            OrigemNoDocumento.Reunir([inclusoes.Origem, exigencias.Value.Exigencias.Origem]), exigencias.Value.Alteracoes, documento, versaoBase);
     }
 
-    private static Result<DocumentoAplicado> AplicarPlano(ProcessoSeletivo processo, PlanoDaRetificacao plano, OrigemNoDocumento origem, AlteracoesDoDocumento alteracoes, DocumentoDaRetificacao documento)
+    private Result<DocumentoAplicado> AplicarPlano(ProcessoSeletivo processo, PlanoDaRetificacao plano, OrigemNoDocumento origem, AlteracoesDoDocumento alteracoes, DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase)
     {
         ManifestacaoLida manifestacao = LerManifestacao(documento);
-        HashSet<int> novas = PartesNovasDaRetificacao.De(documento.Declaracoes, processo.Declaracao()).MotivosDe(documento.Declaracoes).Select(m => m.PosicaoNoDocumento).ToHashSet();
+        IReadOnlyList<MotivoNoDocumento> publicados = documento.Declaracoes.MotivosDeDecisao.Count == 0 ? [] : DeclaracoesDoDocumentoLidas.De(leitura.Comparacao.Projetar(versaoBase)).MotivosDeDecisao;
         Result aplicada = processo.AplicarDocumentoDaRetificacao(plano with { Manifestacao = manifestacao.Valor });
         return aplicada.IsFailure ? Result<DocumentoAplicado>.ValidationFailure(aplicada.Errors)
-            : Result<DocumentoAplicado>.Success(new(OrigemNoDocumento.Reunir([origem, manifestacao.Origem, OrigemDosMotivosDaRetificacao.Das(documento.Declaracoes, processo.Declaracao(), novas, (plano.Inclusoes?.PosicoesDosMotivosAdotados ?? []).ToHashSet())]), alteracoes, plano.Inclusoes?.Motivos ?? []));
+            : Result<DocumentoAplicado>.Success(new(OrigemNoDocumento.Reunir([origem, manifestacao.Origem, OrigemDosMotivosDaRetificacao.Das(documento.Declaracoes, processo.Declaracao(), publicados, (plano.Inclusoes?.PosicoesDosMotivosAdotados ?? []).ToHashSet())]), alteracoes, plano.Inclusoes?.Motivos ?? []));
     }
 
-    private static Result<DocumentoAplicado> AplicarPeriodos(ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, PeriodosRetificados periodos, DocumentoDaRetificacao documento)
+    private Result<DocumentoAplicado> AplicarPeriodos(ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, PeriodosRetificados periodos, DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase)
     {
         return AplicarPlano(processo, PlanoDaRetificacao.DosPeriodos(periodos),
-            ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, configuracao), documento.Alteracoes, documento);
+            ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, configuracao), documento.Alteracoes, documento, versaoBase);
     }
     private static ManifestacaoLida LerManifestacao(DocumentoDaRetificacao documento) => documento.Alteracoes.MudaAManifestacao
         ? ManifestacaoDaRetificacao.Ler(documento.Declaracoes)
