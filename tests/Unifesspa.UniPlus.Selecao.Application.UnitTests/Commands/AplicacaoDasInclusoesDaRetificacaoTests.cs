@@ -41,7 +41,7 @@ public sealed class AplicacaoDasInclusoesDaRetificacaoTests
         DeclaracoesDoDocumento declaracoes = new(new(null, null, null, null, null, null, null),
             [new(3, "nova_fase", new("AUSENTE", null), new(null, null), new([], null, null), [], null)])
         { Exigencias = new([new(2, "nova_exigencia", "AUSENTE", null, null, null)], []) };
-        AlteracoesDoDocumento alteracoes = new([new("/documentosExigidos", null, "campo", "/documentosExigidos", TipoDaAlteracao.CampoAlterado)]);
+        AlteracoesDoDocumento alteracoes = new([new("/cronograma/fases", "nova_fase", null, "/cronograma/fases/3", TipoDaAlteracao.ParteIncluida), new("/documentosExigidos", null, "campo", "/documentosExigidos", TipoDaAlteracao.CampoAlterado)]);
         return new(alteracoes, new([], []), declaracoes, new JsonObject());
     }
 
