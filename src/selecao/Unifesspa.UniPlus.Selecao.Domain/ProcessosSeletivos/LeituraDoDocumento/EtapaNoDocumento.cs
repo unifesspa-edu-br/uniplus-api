@@ -22,6 +22,9 @@ public sealed record EtapaNoDocumento(
     /// <summary>Os tipos de decisão que a etapa declara produzir, como foram escritos; ausente é nulo.</summary>
     public IReadOnlyList<string?>? TiposDeDecisao { get; init; }
 
+    /// <summary>A regra de divisão de votos, como foi escrita; ausente é nulo, e o código desconhecido é recusado na leitura.</summary>
+    public string? RegraDeDivisaoDeVotos { get; init; }
+
     /// <summary>Os prazos de recurso que a etapa abre, na ordem do documento; o campo ausente é a lista vazia.</summary>
     public IReadOnlyList<RecursoDaEtapaNoDocumento> Recursos { get; init; } = [];
 }

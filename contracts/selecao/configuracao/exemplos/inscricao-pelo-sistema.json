@@ -291,7 +291,8 @@
           ]
         }
       ],
-      "tiposDeDecisao": ["CLASSIFICACAO"]
+      "tiposDeDecisao": ["CLASSIFICACAO"],
+      "regraDeDivisaoDeVotos": "RESULTADO_FAVORAVEL_A_PESSOA_CANDIDATA"
     }
   ],
   "taxaDeInscricao": {"cobra": true, "valor": 50.0, "fundamentos": ["CADASTRO_UNICO", "DOACAO_MEDULA_OSSEA"]},

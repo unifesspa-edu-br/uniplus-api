@@ -15128,6 +15128,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.processo_seletivo.regra_de_divisao_de_votos_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A regra de divisão de votos declarada na etapa é desconhecida."
+      ],
+      "comoResolver": [
+        "Selecione uma regra que resolva a divisão a favor da pessoa candidata: RESULTADO_FAVORAVEL_A_PESSOA_CANDIDATA. Para a etapa seguir o comportamento anterior, retire a declaração."
+      ],
+      "ondeAparece": [
+        "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.faixa_de_integrantes_invalida",
       "requisitos": [
         "UNI-REQ-0275",

@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
-/// <summary>Acrescenta, a um envelope escrito antes dessas declarações, as chaves da distribuição dos cadastros, da sessão e da liberação da declaração em cada banca e as da faixa e do vice em cada regra de deliberação que a versão atual exige, com null por ausência.</summary>
+/// <summary>Acrescenta, a um envelope escrito antes dessas declarações, as chaves da distribuição dos cadastros, da sessão e da liberação da declaração em cada banca, as da faixa e do vice em cada regra de deliberação e a da regra de divisão de votos em cada etapa, que a versão atual exige, com null por ausência.</summary>
 internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
 {
     internal static byte[] De(byte[] envelope)
@@ -32,6 +32,7 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
     {
         foreach ((string nome, JsonNode? filho) in objeto.ToArray())
         {
+            AcrescentarNasEtapas(nome, filho);
             AcrescentarNasBancas(nome, filho);
             AcrescentarNaRegra(nome, filho);
             Acrescentar(filho);
@@ -56,6 +57,19 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
         foreach (string chave in ComposicaoDaRegraNoEnvelope.Chaves)
         {
             regra[chave] = null;
+        }
+    }
+
+    private static void AcrescentarNasEtapas(string nome, JsonNode? filho)
+    {
+        if (nome != "etapas" || filho is not JsonArray etapas)
+        {
+            return;
+        }
+
+        foreach (JsonObject etapa in etapas.OfType<JsonObject>())
+        {
+            etapa[RegraDeDivisaoDeVotosNoEnvelope.Chave] = null;
         }
     }
 

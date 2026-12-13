@@ -27,6 +27,10 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 /// mantém os motivos escolhidos daquele tipo: o congelamento da versão recusa até que sejam retirados ou o tipo volte a ser
 /// declarado.
 /// </param>
+/// <param name="RegraDeDivisaoDeVotos">
+/// Como a etapa resolve a divisão de votos; hoje só <c>RESULTADO_FAVORAVEL_A_PESSOA_CANDIDATA</c>. Na substituição integral, omitir
+/// retira a declaração e a etapa volta ao comportamento anterior; o código desconhecido é recusado (422).
+/// </param>
 /// <param name="TipoEtapaOrigemId">
 /// Id do tipo de etapa ativo em Configuração. Obrigatório em toda
 /// definição — o handler resolve o item via <c>ITipoEtapaReader</c> e congela um
@@ -99,7 +103,8 @@ public sealed record EtapaProcessoInput(
     string? RegraConsolidacaoVersao = null,
     IReadOnlyList<ItemDeAvaliacaoInput>? ItensDeAvaliacao = null,
     IReadOnlyList<NivelDeAtendimentoInput>? EscalaDeAtendimento = null,
-    [property: AceitaCodigosDe<TipoMotivoDeDecisao>] IReadOnlyList<string?>? TiposDeDecisao = null);
+    [property: AceitaCodigosDe<TipoMotivoDeDecisao>] IReadOnlyList<string?>? TiposDeDecisao = null,
+    [property: AceitaCodigosDe<RegraDeDivisaoDeVotos>] string? RegraDeDivisaoDeVotos = null);
 
 /// <summary>Um item de avaliação (critério ou bloco) da etapa e a pontuação máxima que ele vale.</summary>
 public sealed record ItemDeAvaliacaoInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Rotulo, decimal PontuacaoMaxima, Guid? Id = null);

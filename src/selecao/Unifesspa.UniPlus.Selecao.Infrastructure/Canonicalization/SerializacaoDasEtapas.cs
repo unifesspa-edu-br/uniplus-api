@@ -90,6 +90,7 @@ internal static class SerializacaoDasEtapas
         item["publicacoesPrevistas"] = SerializarProdutos(etapa);
         item["tiposDeDecisao"] = TiposDeDecisaoNoEnvelope.Serializar(etapa.TiposDeDecisao);
         TiposDeDecisaoNoEnvelope.AcrescentarContexto(item, "tiposDeDecisao", etapa.TiposDeDecisao);
+        RegraDeDivisaoDeVotosNoEnvelope.Escrever(item, etapa.RegraDeDivisaoDeVotos);
     }
 
     private static string? SerializarDecimalOpcional(decimal? valor) =>

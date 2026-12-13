@@ -35,6 +35,9 @@ public sealed class EtapaProcessoConfiguration : IEntityTypeConfiguration<EtapaP
             t.HasCheckConstraint(
                 "ck_etapas_processo_forma_de_avaliacao_valida",
                 $"forma_de_avaliacao IS NULL OR forma_de_avaliacao IN ({SqlDosCodigosDeContrato.Lista<FormaDeAvaliacao>()})");
+            t.HasCheckConstraint(
+                "ck_etapas_processo_regra_de_divisao_de_votos_valida",
+                $"regra_de_divisao_de_votos IS NULL OR regra_de_divisao_de_votos IN ({SqlDosCodigosDeContrato.Lista<RegraDeDivisaoDeVotos>()})");
             t.HasCheckConstraint("ck_etapas_processo_carater_valido", $"carater IN ({SqlDosCodigosDeContrato.Lista<CaraterEtapa>()})");
         });
         builder.HasKey(e => e.Id);
@@ -132,6 +135,11 @@ public sealed class EtapaProcessoConfiguration : IEntityTypeConfiguration<EtapaP
             .HasColumnName("forma_de_avaliacao")
             .HasMaxLength(TamanhoDoCodigoDeContrato.Maximo)
             .HasComment("Como a nota da etapa é obtida; ausente quando não definida.");
+
+        builder.Property(e => e.RegraDeDivisaoDeVotos)
+            .HasColumnName("regra_de_divisao_de_votos")
+            .HasMaxLength(TamanhoDoCodigoDeContrato.Maximo)
+            .HasComment("Como a etapa resolve a divisão de votos; ausente conserva o comportamento anterior.");
 
         // Só a forma humana tem regra de consolidação, mas a coerência é regra de gravação do
         // domínio, não de armazenamento: a coluna não a repete.

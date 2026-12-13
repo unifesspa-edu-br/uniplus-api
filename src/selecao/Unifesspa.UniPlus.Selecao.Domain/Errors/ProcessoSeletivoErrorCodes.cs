@@ -110,6 +110,9 @@ public static class ProcessoSeletivoErrorCodes
 
     public const string RemanejamentoIncoerenteComANatureza = "ProcessoSeletivo.RemanejamentoIncoerenteComANatureza";
 
+    /// <summary>A regra de divisão de votos declarada na etapa não é uma opção conhecida.</summary>
+    public const string RegraDeDivisaoDeVotosInvalida = "ProcessoSeletivo.RegraDeDivisaoDeVotosInvalida";
+
     /// <summary>
     /// O tipo de documento congelado na exigência é menos protegido que o mais protegido dos dados
     /// que ela comprova, na classificação congelada de cada dado no processo.
