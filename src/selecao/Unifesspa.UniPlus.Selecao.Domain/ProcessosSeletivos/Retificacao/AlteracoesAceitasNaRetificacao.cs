@@ -62,6 +62,6 @@ public static class AlteracoesAceitasNaRetificacao
     private static DomainError Recusa(AlteracoesDoDocumento.Alteracao alteracao) => new(
         RetificacaoErrorCodes.AlteracaoAindaNaoAceita,
         alteracao.Campo is null
-            ? "A retificação aceita mudanças de prazos, inclusão e retirada de exigências de documento e inclusão de novas fases e etapas ao fim e inclusão de manifestação de interesse quando não prevista."
-            : "A retificação ainda não aceita mudar este valor. São aceitas mudanças de prazos, inclusão e retirada de exigências de documento e inclusão de novas fases e etapas ao fim e inclusão de manifestação de interesse quando não prevista.");
+            ? "A retificação aceita mudanças no início e no fim de fases e etapas, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas e declaração de manifestação de interesse quando não prevista."
+            : "A retificação ainda não aceita mudar este valor. São aceitas mudanças no início e no fim de fases e etapas, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas e declaração de manifestação de interesse quando não prevista.");
 }

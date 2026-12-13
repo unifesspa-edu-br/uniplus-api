@@ -66,7 +66,7 @@ public static class IdentificacaoDosItensDaCausa
             return [];
         }
 
-        IdentificadorDoItem daFase = new(CronogramaDoProcesso.ListaDasFases, fase.Codigo);
+        IdentificadorDoItem daFase = IdentificadorDaFase(fase);
 
         return [daFase, .. DoItem(caminho.Resto, FaseDeclarada.ListaDasBancasRequeridas, [.. fase.BancasRequeridas.Select(static banca => banca.Id)])];
     }
@@ -78,10 +78,14 @@ public static class IdentificacaoDosItensDaCausa
             return [];
         }
 
-        IdentificadorDoItem daEtapa = new(ListaDasEtapas, Texto(etapa.Id));
+        IdentificadorDoItem daEtapa = IdentificadorDaEtapa(etapa);
 
         return [daEtapa, .. DoFilhoDaEtapa(caminho.Resto, etapa)];
     }
+
+    internal static IdentificadorDoItem IdentificadorDaFase(FaseCronograma fase) => new(CronogramaDoProcesso.ListaDasFases, fase.Codigo);
+
+    internal static IdentificadorDoItem IdentificadorDaEtapa(EtapaProcesso etapa) => new(ListaDasEtapas, Texto(etapa.Id));
 
     private static IEnumerable<IdentificadorDoItem> DoFilhoDaEtapa(string caminho, EtapaProcesso etapa) =>
     [

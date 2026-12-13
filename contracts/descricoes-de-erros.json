@@ -28797,11 +28797,25 @@
         "UNI-REQ-0211"
       ],
       "oQueAconteceu": [
-        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças de prazos, inclusão e retirada de exigência de documento em fase não concluída, inclusão de fases e etapas novas ao fim, com seus motivos de decisão, e a declaração da manifestação de interesse quando o processo ainda não a previa.",
+        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, inclusão e retirada de exigência de documento em fase não concluída, inclusão de fases e etapas novas ao fim com seus motivos de decisão, inclusão de bancas novas em fases não concluídas e a declaração da manifestação de interesse quando o processo ainda não a previa.",
         "A recusa é **422** e aponta, no campo, o lugar do documento que foi alterado. Se houver mais de uma alteração recusada, as causas são devolvidas juntas."
       ],
       "comoResolver": [
         "Devolva ao documento os valores da versão publicada nos lugares apontados. Exigências mantidas devem permanecer idênticas, e as regras de comprovação só podem mudar conforme a inclusão ou retirada de exigências. A reserva por número da chamada e a retirada de fases, etapas ou motivos já publicados ainda não são aceitas."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.banca_nova_em_fase_concluida",
+      "requisitos": [
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "O documento inclui uma banca nova em uma fase já concluída, diretamente na fase ou em uma etapa dela.",
+        "A recusa é **422** e aponta a banca no documento, em `/cronograma/fases/N/bancasRequeridas/M` ou `/etapas/N/bancas/M`, em que N é a posição da fase ou da etapa enviada e M é a posição da banca."
+      ],
+      "comoResolver": [
+        "Inclua a banca somente em uma fase que ainda não foi concluída."
       ]
     },
     {
