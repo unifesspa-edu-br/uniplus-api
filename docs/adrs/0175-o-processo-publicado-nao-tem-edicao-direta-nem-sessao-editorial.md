@@ -121,3 +121,17 @@ A forma coordenada `0.0.60` congela a chave e o UUID das referências aceitas. A
 A retificação é um envio único, sem rascunho de retificação, com a mesma conferência em conjunto e a mesma gravação da publicação. A existência e o alcance da banca citada são diagnóstico na configuração editável e no processo em rascunho; na publicação e na retificação, são conferidos em conjunto, na ordem de entrada. A recusa de código de catálogo inexistente no cadastro segue a regra vigente.
 
 O alcance da retificação segue a Emenda 3. Quando ela incluir bancas, usa o mesmo plano de identidades das bancas da edição do rascunho, e a conferência usa a configuração resultante, sob a trava do processo e o `If-Match` vigentes, antes do congelamento. A versão publicada usa a cópia congelada, mesmo quando a banca deixa a configuração vigente; a exportação projeta as chaves. A única `0.0.60` coordenada segue a ADR-0109, Emenda 16.
+
+## Emenda 5 (2026-12-13) — banca incluída em fase ou etapa já existente
+
+**Contexto.** A Emenda 3 admite acrescentar bancas junto com fases futuras, mas não dizia se a retificação pode incluir uma banca numa fase ou etapa que já existe. Em 10/12/2026, o LT decidiu para os formulários que só a fase encerrada fica fixa. A coordenação estende essa regra às bancas.
+
+**Decisão.** Na retificação, a banca incluída numa fase ou etapa já existente é recusada quando a fase está concluída; nas fases não iniciadas ou em curso é aceita. A banca que continua mantém o identificador e a posição no seu tipo; a banca nova recebe a posição seguinte à maior já existente do mesmo tipo, e a ordem em que aparece no documento serve apenas para apontar as recusas.
+
+- **Recusa:** `uniplus.selecao.retificacao.banca_nova_em_fase_concluida` (422, «Banca nova em fase já concluída»), conferida em conjunto com as demais causas, conforme a ADR-0174.
+- **Fase concluída:** a situação da fase segue a Emenda 3. Para a banca de etapa, vale a situação da fase a que a etapa pertence.
+- **Identidade:** a banca incluída usa o mesmo plano de identidades das bancas da Emenda 4, sob a trava do processo e o `If-Match` vigentes. As bancas mantidas conservam o UUID e a chave local.
+
+**Consequências.** A proteção das fases concluídas da Emenda 3 passa a cobrir a inclusão de banca. Se o LT decidir de outro modo para as bancas, esta emenda é revista.
+
+**Referências.** [api#3707](https://github.com/unifesspa-edu-br/uniplus-api/issues/3707) · ADR-0174 · ADR-0175, Emendas 3 e 4.
