@@ -73,6 +73,20 @@ public sealed class LeituraDasInclusoesDaRetificacaoTests
         await cenario.TiposDeDocumento.Received(1).ListarVivosPorCodigosAsync(Arg.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(new[] { "COMUM" })), Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task LerAsync_BancaNovaNaFase_ConsultaCodigosEDevolveRecusas()
+    {
+        CenarioDoRascunho cenario = new();
+        ConfiguracaoDeclarada configuracao = Configuracao();
+        string chave = configuracao.Cronograma.CronogramaFases.Single().Chave.Valor;
+        FaseNoDocumento fase = Fase(chave, "MANTIDA", null) with
+        { Bancas = [new(0, "nova", "TIPO_NOVO", ["CATEGORIA_NOVA"], null)] };
+        InclusoesDaRetificacaoLidas lidas = await LerAsync(cenario, Documento(fase), configuracao);
+        lidas.Inclusoes.BancasIncluidas!.Origem.PartesRecusadas.Should().HaveCount(2);
+        CodigosCitadosNoDocumento.NasInclusoes(Documento(fase), configuracao).TiposDeBanca.Should().Equal("TIPO_NOVO");
+        CodigosCitadosNoDocumento.NasInclusoes(Documento(fase), configuracao).CategoriasDeDocumento.Should().Equal("CATEGORIA_NOVA");
+    }
+
     private static ConfiguracaoDeclarada Configuracao() => PublicacaoDeTeste.NovoProcessoConforme().Declaracao();
 
     private static DeclaracoesDoDocumento Documento(params FaseNoDocumento[] fases) => new(new(null, null, null, null, null, null, null), fases);

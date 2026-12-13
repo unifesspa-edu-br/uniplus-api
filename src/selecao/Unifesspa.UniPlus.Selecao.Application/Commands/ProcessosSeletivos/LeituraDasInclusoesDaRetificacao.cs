@@ -16,7 +16,8 @@ public sealed class LeituraDasInclusoesDaRetificacao(LeituraDosCadastrosCitados 
             CodigosCitadosNoDocumento.NasInclusoes(declaracoes, configuracao, mudamAsExigencias), instante, cancellationToken).ConfigureAwait(false);
         return lidos.IsFailure
             ? Result<InclusoesDaRetificacaoLidas>.Failure(lidos.Error!)
-            : Result<InclusoesDaRetificacaoLidas>.Success(new(lidos.Value!, InclusoesDaRetificacao.Ler(declaracoes, lidos.Value!, configuracao, numeroDaVersaoQueNasce)));
+            : Result<InclusoesDaRetificacaoLidas>.Success(new(lidos.Value!, InclusoesDaRetificacao.Ler(declaracoes, lidos.Value!, configuracao, numeroDaVersaoQueNasce) with
+            { BancasIncluidas = BancasIncluidasNaRetificacao.Ler(declaracoes, lidos.Value!, configuracao) }));
     }
 }
 
