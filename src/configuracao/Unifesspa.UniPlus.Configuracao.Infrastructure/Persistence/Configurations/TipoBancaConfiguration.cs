@@ -83,6 +83,7 @@ internal sealed class TipoBancaConfiguration : IEntityTypeConfiguration<TipoBanc
 
     private static void ConfigurarChecks(TableBuilder<TipoBanca> table)
     {
+        table.HasComment("Tipos de banca disponíveis e suas atribuições no processo seletivo.");
         // Domínio fechado do vocabulário de tipos de banca (defesa em profundidade).
         table.HasCheckConstraint(
             "ck_tipos_de_banca_codigo_canonico",
@@ -93,5 +94,8 @@ internal sealed class TipoBancaConfiguration : IEntityTypeConfiguration<TipoBanc
         table.HasCheckConstraint(
             "ck_tipos_de_banca_decisoes",
             $"tipos_de_decisao_julgados <@ ARRAY[{SqlDosCodigosDeContrato.Lista<TipoMotivoDeDecisao>()}]::text[]");
+        table.HasCheckConstraint(
+            "ck_tipos_de_banca_conferencia_sem_decisoes_e_marcas",
+            $"papel <> {SqlDosCodigosDeContrato.Literal(PapelDaBanca.ConfereEPedeReenvio)} OR (cardinality(tipos_de_decisao_julgados) = 0 AND NOT exige_duas_ou_mais_bancas AND NOT encerra_recurso_na_primeira_instancia)");
     }
 }
