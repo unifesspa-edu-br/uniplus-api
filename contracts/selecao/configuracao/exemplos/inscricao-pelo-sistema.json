@@ -252,6 +252,10 @@
           "limiteDeCadastrosPorAvaliador": 20,
           "formaDeAtribuicaoAosAvaliadores": "AUTOMATICA",
           "modalidadesDaConvocacao": ["AC", "AC_PCD"],
+          "itensDeConferencia": [
+            {"chave": "legibilidade_da_redacao", "texto": "Verificar se a redação enviada está legível."},
+            {"chave": "laudo_da_redacao", "texto": "Verificar o laudo que acompanha a redação.", "modalidadesDaConvocacao": ["AC_PCD"]}
+          ],
           "tipoBancaCodigo": "BANCA_CORRECAO_REDACOES",
           "consequenciaDaAusencia": "ELIMINA_DO_PROCESSO",
           "regraDeDeliberacao": {"modo": "ATO_INDIVIDUAL", "integrantes": 1, "suplentes": 0}

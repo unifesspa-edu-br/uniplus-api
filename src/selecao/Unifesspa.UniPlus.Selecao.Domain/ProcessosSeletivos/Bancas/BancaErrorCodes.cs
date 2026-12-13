@@ -36,6 +36,7 @@ public static class BancaErrorCodes
     public const string ModalidadeDaConvocacaoDesconhecida = "Banca.ModalidadeDaConvocacaoDesconhecida";
     public const string ModalidadeDaConvocacaoRepetida = "Banca.ModalidadeDaConvocacaoRepetida";
     public const string CompetenciasSobrepostas = "Banca.CompetenciasSobrepostas";
+    public const string ModalidadeDoItemForaDaCompetencia = "Banca.ModalidadeDoItemForaDaCompetencia";
     public const string ModalidadeSemAtendimento = "Banca.ModalidadeSemAtendimento";
     public const string IdDuplicado = "Banca.IdDuplicado";
     public const string RecursoSemBanca = "Cronograma.RecursoSemBanca";

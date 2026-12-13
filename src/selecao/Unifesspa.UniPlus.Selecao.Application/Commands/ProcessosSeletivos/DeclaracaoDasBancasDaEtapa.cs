@@ -55,22 +55,12 @@ internal sealed class DeclaracaoDasBancasDaEtapa(
         Result<ConsequenciaDoDescumprimento?> consequencia = ConsequenciaDaAusenciaNaBanca.Ler(declarada.ConsequenciaDaAusencia, $"{banca}.consequenciaDaAusencia");
         string citacao = CitacaoDaBancaNaLista.De([.. declaradas.Select(static banca => banca.TipoBancaId)], posicao, tipo);
         Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao);
-        Result<IReadOnlyList<ModalidadeDaConvocacaoCopiada>>? modalidades = modalidadesDaConvocacao.Resolver(declarada.ModalidadesDaConvocacao, banca, citacao);
+        CompetenciaDaBancaDeclarada modalidades = modalidadesDaConvocacao.ResolverCompetencia(declarada.ModalidadesDaConvocacao, declarada.ItensDeConferencia, banca, citacao);
         FieldError[] erros = [.. TipoNaoEncontrado(tipo, banca), .. regra.Errors, .. consequencia.Errors, .. ViolacaoDaConsequencia(tipo, consequencia.Value, banca),
-            .. distribuicao.Errors.Select(erro => new FieldError($"{banca}.{erro.Field}", erro.Error)), .. modalidades?.Errors ?? []];
+            .. distribuicao.Errors.Select(erro => new FieldError($"{banca}.{erro.Field}", erro.Error)), .. modalidades.Errors];
         return tipo is null || erros.Length > 0
             ? Result<BancaDaEtapa>.ValidationFailure(erros)
-            : Result<BancaDaEtapa>.Success(ComModalidades(Nova(declarada, tipo, regra.Value, consequencia.Value, gravadas, citacao), modalidades));
-    }
-
-    private static BancaDaEtapa ComModalidades(BancaDaEtapa banca, Result<IReadOnlyList<ModalidadeDaConvocacaoCopiada>>? modalidades)
-    {
-        if (modalidades is not null)
-        {
-            banca.DeclararModalidades(modalidades.Value!);
-        }
-
-        return banca;
+            : Result<BancaDaEtapa>.Success(modalidades.AplicarEm(Nova(declarada, tipo, regra.Value, consequencia.Value, gravadas, citacao)));
     }
 
     private BancaDaEtapa Nova(

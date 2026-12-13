@@ -8,7 +8,7 @@ public sealed record BancasDaEtapa
 {
     internal BancasDaEtapa(IReadOnlyList<BancaDaEtapa> bancas) =>
         Declaradas = [.. BancaDeclarada.De([.. bancas.Select(static banca => (banca.Tipo, banca.RegraDeDeliberacao, banca.ConsequenciaDaAusencia))])
-            .Select(banca => banca with { Modalidades = bancas[banca.Posicao].Filtro })];
+            .Select(banca => banca with { Modalidades = bancas[banca.Posicao].Filtro, Itens = ItemDeclarado.De(bancas[banca.Posicao].ItensDeConferencia) })];
 
     public bool TemBancas => Declaradas.Count > 0;
 

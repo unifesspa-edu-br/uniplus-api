@@ -28,6 +28,7 @@ public sealed class BancaRequeridaConfiguration : IEntityTypeConfiguration<Banca
         ConfigurarDistribuicaoDosCadastros(builder);
         RestricoesDaFaixaDeIntegrantes.Configurar(builder, "bancas_requeridas");
         ModalidadesDaBancaNoModelo.Configurar(builder, b => b.FiltroDeModalidadesDeclarado, b => b.ModalidadesDaConvocacao, "modalidades_da_banca_de_fase", "BancaRequeridaId");
+        ItensDeConferenciaNoModelo.Configurar(builder, b => b.ItensDeConferencia, "itens_de_conferencia_da_fase", "modalidades_do_item_de_fase", "BancaRequeridaId");
 
         builder.ToTable("bancas_requeridas", tabela => tabela.HasCheckConstraint("ck_bancas_requeridas_consequencia_da_ausencia",
             $"consequencia_da_ausencia IS NULL OR consequencia_da_ausencia IN ({SqlDosCodigosDeContrato.Lista<ConsequenciaDoDescumprimento>()})"));

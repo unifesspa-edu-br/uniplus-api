@@ -40,6 +40,7 @@ public sealed class LimitesDoEsquemaDaConfiguracaoTests
         (nameof(LimitesDoEnvelope.NivelDeAtendimentoRotulo), LimitesDoEnvelope.NivelDeAtendimentoRotulo, Etapas, "/$defs/nivelDeAtendimento/properties/rotulo", true),
         (nameof(LimitesDoEnvelope.TipoBancaCodigo), LimitesDoEnvelope.TipoBancaCodigo, "bancas.schema.json", "/properties/tipoBancaCodigo", true),
         (nameof(LimitesDoEnvelope.TipoBancaNome), LimitesDoEnvelope.TipoBancaNome, "bancas.schema.json", "/properties/tipoBancaNome", true),
+        (nameof(LimitesDoEnvelope.TextoDoItemDeConferencia), LimitesDoEnvelope.TextoDoItemDeConferencia, "bancas.schema.json", "/$defs/itemDeConferencia/properties/texto", true),
         (nameof(LimitesDoEnvelope.TipoEtapaNome), LimitesDoEnvelope.TipoEtapaNome, Etapas, "/properties/tipoEtapaNome", true),
         (nameof(LimitesDoEnvelope.CategoriaDocumentoCodigo), LimitesDoEnvelope.CategoriaDocumentoCodigo, "bancas.schema.json", "/properties/categoriasDocumentoCodigos/items", true),
         (nameof(LimitesDoEnvelope.TipoAtoCodigo), LimitesDoEnvelope.TipoAtoCodigo, Comuns, "/$defs/publicacaoPrevista/properties/atoCodigo", true),

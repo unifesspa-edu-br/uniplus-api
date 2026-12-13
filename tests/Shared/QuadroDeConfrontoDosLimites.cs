@@ -40,6 +40,7 @@ internal static class QuadroDeConfrontoDosLimites
         new(nameof(LimitesDoEnvelope.TipoAtoNome), LimitesDoEnvelope.TipoAtoNome, ClasseDeConfrontoDoLimite.Comprimento),
         new(nameof(LimitesDoEnvelope.TipoBancaCodigo), LimitesDoEnvelope.TipoBancaCodigo, ClasseDeConfrontoDoLimite.Comprimento),
         new(nameof(LimitesDoEnvelope.TipoBancaNome), LimitesDoEnvelope.TipoBancaNome, ClasseDeConfrontoDoLimite.Comprimento),
+        new(nameof(LimitesDoEnvelope.TextoDoItemDeConferencia), LimitesDoEnvelope.TextoDoItemDeConferencia, ClasseDeConfrontoDoLimite.Comprimento),
         new(nameof(LimitesDoEnvelope.ItemDeAvaliacaoRotulo), LimitesDoEnvelope.ItemDeAvaliacaoRotulo, ClasseDeConfrontoDoLimite.Comprimento),
         new(nameof(LimitesDoEnvelope.NivelDeAtendimentoRotulo), LimitesDoEnvelope.NivelDeAtendimentoRotulo, ClasseDeConfrontoDoLimite.SemColuna, "jsonb, teto do domínio"),
         new(nameof(LimitesDoEnvelope.CategoriaDocumentoCodigo), LimitesDoEnvelope.CategoriaDocumentoCodigo, ClasseDeConfrontoDoLimite.Comprimento),

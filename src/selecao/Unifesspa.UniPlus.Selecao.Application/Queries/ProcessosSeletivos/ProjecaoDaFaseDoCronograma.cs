@@ -89,7 +89,7 @@ internal static class ProjecaoDaFaseDoCronograma
         ProjetarCandidatosAtendidos(banca),
         banca.ConsequenciaDaAusencia is { } consequencia ? CodigoComRotulo<ConsequenciaDoDescumprimento>.De(consequencia) : null,
         banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores is { } forma ? CodigoComRotulo<FormaDeAtribuicaoAosAvaliadores>.De(forma) : null,
-        ProjecaoDasModalidadesDaBanca.Codigos(banca.FiltroDeModalidadesDeclarado, banca.ModalidadesDaConvocacao));
+        ProjecaoDasModalidadesDaBanca.Codigos(banca.FiltroDeModalidadesDeclarado, banca.ModalidadesDaConvocacao), ProjecaoDosItensDeConferencia.De(banca.ItensDeConferencia));
 
     private static CategoriaJulgadaDto[] ProjetarCandidatosAtendidos(BancaRequerida banca) =>
         [.. OrdemDaConfiguracao.CandidatosAtendidos(banca.CandidatosAtendidos)

@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class ModalidadesDaBancaNoModelo
 {
-    private const string UuidVazio = "00000000-0000-0000-0000-000000000000";
+    internal const string UuidVazio = "00000000-0000-0000-0000-000000000000";
 
     /// <param name="banca">O mapeamento da banca.</param>
     /// <param name="filtroDeclarado">A marca de que a banca declarou as modalidades.</param>
@@ -53,7 +53,7 @@ internal static class ModalidadesDaBancaNoModelo
         modalidade.Property(m => m.Codigo).HasColumnName("modalidade_codigo").HasMaxLength(ModalidadeDaConvocacaoCopiada.ComprimentoMaximoDoCodigo).IsRequired()
             .HasComment("Código da modalidade da convocação copiado do cadastro.");
         modalidade.Property(m => m.OrigemId).HasColumnName("modalidade_origem_id").IsRequired()
-            .HasComment("Identificador da modalidade no cadastro de origem, sem chave estrangeira entre esquemas; único na banca (restrição adiada criada por script).");
+            .HasComment("Modalidade da convocação, no cadastro de onde ela vem; não se repete na mesma banca.");
         modalidade.HasIndex(m => m.OrigemId).HasDatabaseName($"ix_{tabela}_origem");
     }
 }

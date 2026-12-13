@@ -127,6 +127,10 @@ public sealed record BancaDaEtapaInput(Guid TipoBancaId, RegraDeDeliberacaoInput
     /// </summary>
     [Description("Códigos das modalidades da convocação que a banca atende. Omitir retira a declaração e a banca atende todas; lista vazia declara nenhuma modalidade (diferente de omitir).")]
     public IReadOnlyList<string>? ModalidadesDaConvocacao { get; init; }
+
+    /// <summary>Os itens que a banca de conferência verifica, na ordem. Na substituição integral, omitir a lista a retira.</summary>
+    [Description("Itens de conferência da banca, na ordem. Omitir retira os itens; cada item tem chave única na banca e texto de até 500 caracteres.")]
+    public IReadOnlyList<ItemDeConferenciaInput>? ItensDeConferencia { get; init; }
 }
 
 /// <summary>
