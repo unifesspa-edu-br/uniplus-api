@@ -14,7 +14,7 @@ informed:
 
 ## Contexto e enunciado do problema
 
-A configuração de um processo seletivo precisa sair de um processo e entrar em outro, e de uma versão do sistema para outra, por um contrato público, estável e validável fora da API: quem importa, quem exporta e quem escreve um rascunho à mão precisam saber o que é válido sem ler o código. O envelope canônico da publicação ([ADR-0109](0109-envelope-canonico-v2-do-congelamento.md)) serve ao congelamento e à prova de integridade, e não a esse papel: ele carrega identificadores internos e a forma dele é decidida pela publicação.
+A configuração de um processo seletivo precisa sair de um processo e entrar em outro, e de uma versão do sistema para outra, por um contrato público, estável e validável fora da API: quem importa, quem exporta e quem escreve um rascunho à mão precisam saber o que é válido sem ler o código. O envelope no formato padrão da publicação ([ADR-0109](0109-envelope-canonico-v2-do-congelamento.md)) serve ao congelamento e à prova de integridade, e não a esse papel: ele carrega identificadores internos e a forma dele é decidida pela publicação.
 
 A [ADR-0051](0051-apicurio-schema-registry-avro-wolverine.md) define o registro de esquemas, que também guarda esquema JSON 2020-12, e a [ADR-0066](0066-ofertacurso-modelo-tres-niveis-emec-por-campus.md) trata a oferta de curso como cadastro citado pelo processo. Falta decidir como o documento de configuração é descrito, referenciado e evoluído.
 
@@ -28,7 +28,7 @@ A [ADR-0051](0051-apicurio-schema-registry-avro-wolverine.md) define o registro 
 ## Opções consideradas
 
 - Esquema JSON 2020-12 versionado no repositório, dividido por assunto, com referências por código e por chave local.
-- Reaproveitar o envelope canônico como contrato de troca.
+- Reaproveitar o envelope no formato padrão como contrato de troca.
 - Esquema único, em um só arquivo, sem versionamento por pasta.
 
 ## Resultado da decisão
@@ -201,7 +201,7 @@ Os caminhos dos erros dos motivos acompanham o nome novo (`motivosDeDecisao[i]`)
 
 ### Neutras
 
-- O envelope canônico de publicação continua como está; esquema e envelope têm funções distintas e nomes que devem coincidir nos conceitos que compartilham.
+- O envelope no formato padrão de publicação continua como está; esquema e envelope têm funções distintas e nomes que devem coincidir nos conceitos que compartilham.
 
 *A Emenda 17 admite a evolução independente da forma congelada.*
 
@@ -218,7 +218,7 @@ Os caminhos dos erros dos motivos acompanham o nome novo (`motivosDeDecisao[i]`)
 - Bom, porque separa o contrato de troca do envelope, evita identificador interno e se verifica por teste.
 - Ruim, porque exige código estável e leitura por código em cada catálogo citado.
 
-### Reaproveitar o envelope canônico
+### Reaproveitar o envelope no formato padrão
 
 - Bom, porque não cria um segundo formato.
 - Ruim, porque o envelope carrega identificador interno e muda conforme a publicação; vincular a importação a ele travaria os dois.
