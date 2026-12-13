@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
@@ -19,7 +20,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         PeriodosRetificados periodos = documento.Periodos.SomenteDasPartesDe(configuracao);
         if (!documento.Alteracoes.IncluemPartes)
             return await AplicarSemInclusoesAsync(documento, versaoBase, processo, configuracao, periodos, instante, cancellationToken).ConfigureAwait(false);
-        Result<InclusoesDaRetificacaoLidas> lidas = await leituraDasInclusoes.LerAsync(documento.Declaracoes, configuracao, instante, cancellationToken).ConfigureAwait(false);
+        Result<InclusoesDaRetificacaoLidas> lidas = await leituraDasInclusoes.LerAsync(documento.Declaracoes, configuracao, instante, cancellationToken, VersaoConfiguracao.NumeroDaSucessora(versaoBase.NumeroVersao)).ConfigureAwait(false);
         if (lidas.IsFailure) return Result<DocumentoAplicado>.Failure(lidas.Error!);
         return await AplicarComInclusoesAsync(documento, versaoBase, processo, periodos, lidas.Value!, instante, cancellationToken).ConfigureAwait(false);
     }
@@ -52,7 +53,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         ManifestacaoLida manifestacao = LerManifestacao(documento);
         Result aplicada = processo.AplicarDocumentoDaRetificacao(plano with { Manifestacao = manifestacao.Valor });
         return aplicada.IsFailure ? Result<DocumentoAplicado>.ValidationFailure(aplicada.Errors)
-            : Result<DocumentoAplicado>.Success(new(OrigemNoDocumento.Reunir([origem, manifestacao.Origem]), alteracoes));
+            : Result<DocumentoAplicado>.Success(new(OrigemNoDocumento.Reunir([origem, manifestacao.Origem, OrigemDosMotivosDaRetificacao.Das(documento.Declaracoes, processo.Declaracao())]), alteracoes, plano.Inclusoes?.Motivos ?? []));
     }
 
     private static Result<DocumentoAplicado> AplicarPeriodos(ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, PeriodosRetificados periodos, DocumentoDaRetificacao documento)
@@ -65,4 +66,4 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         : new(null, OrigemNoDocumento.Identidade);
 }
 
-internal sealed record DocumentoAplicado(OrigemNoDocumento Origem, AlteracoesDoDocumento Alteracoes);
+internal sealed record DocumentoAplicado(OrigemNoDocumento Origem, AlteracoesDoDocumento Alteracoes, IReadOnlyList<MotivoEscolhidoComOrigem> MotivosNovos);

@@ -90,7 +90,7 @@ internal static class CodigosCitadosNoDocumento
         PartesNovasDaRetificacao novas = PartesNovasDaRetificacao.De(declaracoes, configuracao);
         DeclaracoesDoDocumento partes = new(new(null, null, null, null, null, null, null), novas.Fases) { Etapas = novas.Etapas };
         CodigosCitadosPorCadastro citados = Unir(DaIdentificacaoEDasFases(partes), CodigosCitadosNaAvaliacao.Em(partes), CodigosCitadosNasVagasENasExigencias.Em(partes));
-        return Unir(citados, NasExigencias(declaracoes));
+        return Unir(citados, NasExigencias(declaracoes)) with { Motivos = MotivosEm(declaracoes with { MotivosDeDecisao = novas.MotivosDe(declaracoes) }) };
     }
 
     private static CodigosCitadosPorCadastro Unir(CodigosCitadosPorCadastro partes, CodigosCitadosPorCadastro exigencias) => partes with

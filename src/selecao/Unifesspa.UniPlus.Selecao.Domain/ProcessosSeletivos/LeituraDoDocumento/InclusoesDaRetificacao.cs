@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
@@ -10,21 +11,23 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed record InclusoesLidas(
     IReadOnlyList<FaseCronograma> Fases, IReadOnlyList<EtapaProcesso> Etapas, OrigemNoDocumento Origem)
 {
+    public IReadOnlyList<MotivoEscolhidoComOrigem> Motivos { get; init; } = [];
+
     public IReadOnlyList<ParteRecusada> Recusas => Origem.PartesRecusadas;
 }
 
 /// <summary>Lê somente as fases e etapas que o processo ainda não tem.</summary>
 public static class InclusoesDaRetificacao
 {
-    public static InclusoesLidas Ler(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, ConfiguracaoDeclarada configuracao)
+    public static InclusoesLidas Ler(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, ConfiguracaoDeclarada configuracao, int numeroDaVersaoQueNasce = 0)
     {
         ArgumentNullException.ThrowIfNull(declaracoes);
         ArgumentNullException.ThrowIfNull(cadastros);
         ArgumentNullException.ThrowIfNull(configuracao);
-        return LerPartes(declaracoes, cadastros, configuracao);
+        return LerPartes(declaracoes, cadastros, configuracao, numeroDaVersaoQueNasce);
     }
 
-    private static InclusoesLidas LerPartes(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, ConfiguracaoDeclarada configuracao)
+    private static InclusoesLidas LerPartes(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, ConfiguracaoDeclarada configuracao, int numeroDaVersaoQueNasce)
     {
         IReadOnlyList<FaseCronograma> fases = configuracao.Cronograma.CronogramaFases;
         IReadOnlyList<EtapaProcesso> etapas = configuracao.Avaliacao.Etapas;
@@ -37,7 +40,16 @@ public static class InclusoesDaRetificacao
         IReadOnlyList<EtapaNoDocumento> novasEtapas = novas.Etapas;
         EtapasLidas etapasLidas = LeituraDasEtapas.Ler(novasEtapas, lidas, cadastros, etapas.Select(e => e.Ordem).DefaultIfEmpty(0).Max() + 1,
             Posicoes(origemAnterior, ListasDasEtapas.ListaDasEtapas, etapas.Count));
-        return new([.. lidas.Fases.Skip(fases.Count)], etapasLidas.Etapas, OrigemNoDocumento.Reunir([lidas.Origem, .. etapasLidas.Origens]));
+        MotivosLidos motivos = LerMotivos(declaracoes with { MotivosDeDecisao = novas.MotivosDe(declaracoes) }, cadastros, lidas, etapasLidas, numeroDaVersaoQueNasce);
+        return new([.. lidas.Fases.Skip(fases.Count)], etapasLidas.Etapas,
+            OrigemNoDocumento.Reunir([lidas.Origem, .. etapasLidas.Origens, OrigemNoDocumento.SoComPartesRecusadas(motivos.Origem.PartesRecusadas)])) { Motivos = motivos.Escolhidos };
+    }
+
+    private static MotivosLidos LerMotivos(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros,
+        FasesLidas fases, EtapasLidas etapas, int numeroDaVersaoQueNasce)
+    {
+        if (declaracoes.MotivosDeDecisao.Count > 0 && numeroDaVersaoQueNasce <= 0) throw new ArgumentOutOfRangeException(nameof(numeroDaVersaoQueNasce));
+        return LeituraDosMotivosDoDocumento.Ler(declaracoes, cadastros, fases, etapas, numeroDaVersaoQueNasce);
     }
 
     private static FasesLidas FasesExistentes(IReadOnlyList<FaseCronograma> fases) => new(
