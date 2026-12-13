@@ -94,6 +94,34 @@ public static class DimensaoConformidade
         ["documentosExigidos"] = ExigenciasDocumentais,
     };
 
+    private static readonly Dictionary<string, string> NomesDasDimensoes = new(StringComparer.Ordinal)
+    {
+        [Identificacao] = "Identificação",
+        [ContagemDePrazos] = "Contagem de prazos",
+        [AtendimentoEspecializado] = "Atendimento especializado",
+        [DistribuicaoVagas] = "Distribuição de vagas",
+        [Classificacao] = "Classificação",
+        [Desempate] = "Desempate",
+        [Cronograma] = "Cronograma",
+        [Etapas] = "Etapas",
+        [TaxaInscricao] = "Taxa de inscrição",
+        [ExigenciasDocumentais] = "Documentos exigidos",
+        [CascataRemanejamento] = "Ordem de remanejamento",
+        [ColetaDeDados] = "Formulário de inscrição",
+        [Fada] = "Fator de Atenuação das Desigualdades de Acesso",
+        [ProvaPresencial] = "Prova presencial",
+        [ImportacaoDoResultado] = "Importação do resultado",
+        [Divulgacao] = "Divulgação",
+        [CadastroDeReserva] = "Cadastro de reserva",
+        [ManifestacaoDeInteresse] = "Manifestação de interesse",
+    };
+
+    /// <summary>O nome legível da dimensão de conformidade.</summary>
+    public static string Nome(string dimensao) =>
+        dimensao is not null && NomesDasDimensoes.TryGetValue(dimensao, out string? nome)
+            ? nome
+            : throw new ArgumentOutOfRangeException(nameof(dimensao), dimensao, "Dimensão de conformidade desconhecida.");
+
     private static readonly string[] CamposDaContagemDePrazos =
     [
         "/identificacao/localidadeCodigoIbge",
