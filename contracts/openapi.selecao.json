@@ -26285,7 +26285,8 @@
           "formulario",
           "escolhasDeCurso",
           "eTag",
-          "avaliacao"
+          "avaliacao",
+          "formulariosEnviados"
         ],
         "type": "object",
         "properties": {

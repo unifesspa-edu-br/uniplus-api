@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
@@ -32,7 +33,7 @@ public sealed class CalculosDaFamiliaNaRespostaComCorrecaoTests
         cenario.GravarCalculosDistintos(maiorGravado);
         PedidoDoRascunho pedido = await PedidoAsync(cenario, raiz, alterado);
         FluxoDaInscricaoDeTeste fluxo = new() { Processos = cenario.Processos, Codecs = cenario.Codecs };
-        RespostaDoRascunho resposta = new(new DocumentosEnviadosDaInscricao(fluxo.Documentos, fluxo.Correcoes, fluxo.Permissao),
+        RespostaDoRascunho resposta = new(new VisaoDaInscricaoDoCandidato(fluxo.Correcoes, new DocumentosEnviadosDaInscricao(fluxo.Documentos, fluxo.Correcoes, fluxo.Permissao), fluxo.Envios),
             new PreparacaoDaAvaliacaoDaInscricao(fluxo.Geo), fluxo.Enderecos);
         Result<InscricaoDto> resultado = await resposta.ResponderAsync(pedido, CancellationToken.None);
         Conferir(resultado, "candidato", raiz && alterado, maiorGravado);

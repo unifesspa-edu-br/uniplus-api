@@ -69,15 +69,14 @@ public sealed record InscricaoDto
     public required EscolhasDeCursoDaInscricaoDto EscolhasDeCurso { get; init; }
     public required string ETag { get; init; }
     public required AvaliacaoDaInscricaoDto Avaliacao { get; init; }
-    public IReadOnlyList<EnvioDeFormulario> FormulariosEnviados { get; init; } = [];
+    public required IReadOnlyList<EnvioDeFormulario> FormulariosEnviados { get; init; }
 
     /// <summary>Projeta o agregado e os dados da versão no contrato da inscrição.</summary>
     public static InscricaoDto De(
-        Inscricao inscricao, AvaliacaoDaInscricaoDto avaliacao, OpcoesDeCursoDoProcesso opcoesDoProcesso, IReadOnlyList<OfertaDeCursoCertameDto> ofertas)
+        Inscricao inscricao, AvaliacaoDaInscricaoDto avaliacao, EscolhasDeCursoDaInscricaoDto escolhas, IReadOnlyList<EnvioDeFormulario> enviados)
     {
         ArgumentNullException.ThrowIfNull(inscricao);
         ArgumentNullException.ThrowIfNull(avaliacao);
-
         return new InscricaoDto
         {
             Id = inscricao.Id,
@@ -85,9 +84,10 @@ public sealed record InscricaoDto
             Situacao = CodigoComRotulo<SituacaoInscricao>.De(inscricao.Estado.Situacao),
             NumeroInscricao = inscricao.Estado.NumeroInscricao,
             Formulario = FormularioDe(inscricao),
-            EscolhasDeCurso = EscolhasDe(inscricao, opcoesDoProcesso ?? throw new ArgumentNullException(nameof(opcoesDoProcesso)), ofertas),
+            EscolhasDeCurso = escolhas,
             ETag = inscricao.ETag,
             Avaliacao = avaliacao,
+            FormulariosEnviados = enviados,
         };
     }
 
@@ -103,9 +103,11 @@ public sealed record InscricaoDto
             StringComparer.Ordinal),
         [.. inscricao.Formulario.Preenchimento.Aceites.Select(static a => new AceiteDeTermoInput(a.FormularioCodigo, a.Codigo, a.VersaoId, a.HashVersao))]);
 
-    private static EscolhasDeCursoDaInscricaoDto EscolhasDe(
+    public static EscolhasDeCursoDaInscricaoDto EscolhasDe(
         Inscricao inscricao, OpcoesDeCursoDoProcesso opcoesDoProcesso, IReadOnlyList<OfertaDeCursoCertameDto> ofertas)
     {
+        ArgumentNullException.ThrowIfNull(inscricao);
+        ArgumentNullException.ThrowIfNull(opcoesDoProcesso);
         ArgumentNullException.ThrowIfNull(ofertas);
         return new EscolhasDeCursoDaInscricaoDto(
             inscricao.Formulario.Preenchimento.Opcoes.Primeira,

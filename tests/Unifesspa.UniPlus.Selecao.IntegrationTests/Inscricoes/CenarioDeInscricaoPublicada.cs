@@ -97,13 +97,13 @@ internal sealed class CenarioDeInscricaoPublicada
     }
 
     public async Task<Result<InscricaoDto>> ObterAsync(UniPlusDbContext db, Guid processoId, IUserContext usuario) =>
-        await ObterInscricaoQueryHandler.Handle(new ObterInscricaoQuery(processoId), new InscricaoDoDono(RepositoriosDaInscricaoDeTeste.Consultas(db, _fixture), usuario), new ConsultaDaInscricaoDoTitular(Leitura(db), new EnviosDeFormulario(db)), CancellationToken.None);
+        await ObterInscricaoQueryHandler.Handle(new ObterInscricaoQuery(processoId), new InscricaoDoDono(RepositoriosDaInscricaoDeTeste.Consultas(db, _fixture), usuario), Leitura(db), CancellationToken.None);
 
     private LeituraDaInscricao Leitura(UniPlusDbContext db, IConferenciaEnderecoGeo? geo = null) =>
         new(new VersaoDaInscricaoResolver(ProcessoSeletivoRepositoryDeTeste.Criar(db), RegistroCodecs),
             new ContextoDaVersaoFixadaResolver(ProcessoSeletivoRepositoryDeTeste.Criar(db), RegistroCodecs),
             new VisaoDaInscricaoDoCandidato(CenarioDeInscricaoPublicada.CorrecoesSemPendencia(),
-                new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(), CenarioDeInscricaoPublicada.CorrecoesSemPendencia(), PermissaoParaAlterarArquivos(ProcessoSeletivoRepositoryDeTeste.Criar(db)))),
+                new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(), CenarioDeInscricaoPublicada.CorrecoesSemPendencia(), PermissaoParaAlterarArquivos(ProcessoSeletivoRepositoryDeTeste.Criar(db))), new EnviosDeFormulario(db)),
             new PreparacaoDaAvaliacaoDaInscricao(geo ?? Substitute.For<IConferenciaEnderecoGeo>()), EnderecosSemCopia(), Fuso(), _relogio);
 
     public async Task<Result<IReadOnlyList<FormularioApresentadoDoProcessoDto>>> ObterFormulariosAsync(UniPlusDbContext db, Guid processoId, IUserContext usuario) =>
@@ -171,7 +171,7 @@ internal sealed class CenarioDeInscricaoPublicada
             new SalvamentoDoRascunho(new ConferenciaDoPedidoDoRascunho(new ConferenciaDoEnderecoDaInscricao(geo ?? GeoQueConfirma())), inscricoes, db),
             new SalvamentoDaCorrecao(new ConferenciaDoPedidoDoRascunho(new ConferenciaDoEnderecoDaInscricao(geo ?? GeoQueConfirma())), inscricoes, correcoes, db,
                 new PrazoDoFormularioResolver(processos, RegistroCodecs)),
-            new RespostaDoRascunho(new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(), CenarioDeInscricaoPublicada.CorrecoesSemPendencia(), PermissaoParaAlterarArquivos(ProcessoSeletivoRepositoryDeTeste.Criar(db))), new PreparacaoDaAvaliacaoDaInscricao(geo ?? GeoQueConfirma()), EnderecosSemCopia()),
+            new RespostaDoRascunho(new VisaoDaInscricaoDoCandidato(CenarioDeInscricaoPublicada.CorrecoesSemPendencia(), new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(), CenarioDeInscricaoPublicada.CorrecoesSemPendencia(), PermissaoParaAlterarArquivos(ProcessoSeletivoRepositoryDeTeste.Criar(db))), new EnviosDeFormulario(db)), new PreparacaoDaAvaliacaoDaInscricao(geo ?? GeoQueConfirma()), EnderecosSemCopia()),
             usuario,
             CancellationToken.None);
     }

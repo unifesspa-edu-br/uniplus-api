@@ -62,15 +62,19 @@ public sealed class LeituraDaInscricao(
             new Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>(StringComparer.Ordinal), envio, arquivos.DosEnviados(), cancellationToken, original.Formulario.Preenchimento).ConfigureAwait(false);
         return avaliacao.IsFailure
             ? Result<InscricaoDto>.Failure(avaliacao.Error!)
-            : Projetar(inscricao, fixado, avaliacao.Value!, arquivos);
+            : await ProjetarAsync(inscricao, fixado, avaliacao.Value!, arquivos, cancellationToken).ConfigureAwait(false);
     }
 
-    private Result<InscricaoDto> Projetar(
-        Inscricao inscricao, ContextoDaVersaoFixada fixado, ResultadoDaAvaliacaoDaInscricao avaliacao, ArquivosDaInscricao arquivos)
+    private async Task<Result<InscricaoDto>> ProjetarAsync(
+        Inscricao inscricao, ContextoDaVersaoFixada fixado, ResultadoDaAvaliacaoDaInscricao avaliacao, ArquivosDaInscricao arquivos, CancellationToken cancellationToken)
     {
         Result<AvaliacaoDaInscricaoDto> projetada = ProjecaoDaAvaliacaoDaInscricao.Projetar(avaliacao, fixado, enderecos, arquivos);
-        return projetada.IsFailure
-            ? Result<InscricaoDto>.Failure(projetada.Error!)
-            : Result<InscricaoDto>.Success(InscricaoDto.De(inscricao, projetada.Value!, fixado.Admitidas.OpcoesDeCurso, fixado.OfertasDeCurso));
+        if (projetada.IsFailure)
+        {
+            return Result<InscricaoDto>.Failure(projetada.Error!);
+        }
+        IReadOnlyList<EnvioDeFormulario> enviados = await visao.EnviosAsync(inscricao, cancellationToken).ConfigureAwait(false);
+        EscolhasDeCursoDaInscricaoDto escolhas = InscricaoDto.EscolhasDe(inscricao, fixado.Admitidas.OpcoesDeCurso, fixado.OfertasDeCurso);
+        return Result<InscricaoDto>.Success(InscricaoDto.De(inscricao, projetada.Value!, escolhas, enviados));
     }
 }
